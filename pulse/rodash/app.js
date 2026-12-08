@@ -233,7 +233,8 @@
     } else {
       c.__rows = part("mrst").then(function (j) {
         var d = j.data || {};
-        c.__date = d.as_of || ""; c.__built = d.cached_at || ""; if (d.report_url) c.page = d.report_url;
+        // 08-Dec-2026 security: report_url becomes a link href - only a same-site path or http(s) URL (no javascript: etc.)
+        c.__date = d.as_of || ""; c.__built = d.cached_at || ""; if (d.report_url && /^(\/(?![\/\\])|https?:\/\/)/i.test(String(d.report_url))) c.page = d.report_url;
         return (d.stores || []).map(function (s) {
           var o = { code: s.ST_CD, name: s.ST_NM, state: s.STATE, zone: s.ZONE_CODE, cluster: s.CLUSTER_CODE, f: {} };
           MRSTF.forEach(function (f) { var v = n(s[f]); if (v !== null) o.f[f] = v; });
@@ -1670,7 +1671,8 @@
       var s = {}, n2 = 0, off = 0;
       rows.forEach(function (r) { if (r.f.MTD_ACTUAL > 0) n2++; if (!(r.f.TD_ACTUAL > 0)) off++; for (var k in r.f) s[k] = (s[k] || 0) + r.f[k]; });
       var dt = cardOf("rxl").__date || "";
-      var v = [[n2, "n", off + " with no sale on TD" + (dt ? " (" + dt + ")" : "")],
+      // 08-Dec-2026 security: the third cell goes to innerHTML - escape the server's date
+      var v = [[n2, "n", off + " with no sale on TD" + (dt ? " (" + esc(dt) + ")" : "")],
                [dv(s.TD_ACTUAL, s.TD_AREA_DAY), "n", "TD sale / sq ft"],
                [dv(s.YTD_ACTUAL, s.YTD_AREA_DAY), "n", "since 1-Apr, per sq ft per day"],
                [dv(s.MTD_ACTUAL, s.MTD_AREA_DAY), "n", "this month, per sq ft per day"],

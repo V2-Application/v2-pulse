@@ -403,7 +403,7 @@
           STATUS.forEach(function (st0) { var a = ap[st0.k]; tb.appendChild(el("tr", {}, [st0.label, a ? a.by || "" : "", a ? fmtT(a.at) : "", a ? a.remark || "" : ""].map(function (v) { return el("td", { text: String(v) }); }))); });
           M.clear(side);
           [x, el("div", { style: { fontWeight: "700", marginBottom: "6px" }, text: r.FOLDER_NAME }),
-           el("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", text: "Open the full photo ↗", style: { display: "inline-block", marginBottom: "6px" } }),
+           el("a", { href: /^(https?:\/\/|\/(?!\/))/i.test(String(p.url)) ? p.url : "#", /* 08-Dec-2026 security: http(s) / same-site only */ target: "_blank", rel: "noopener noreferrer", text: "Open the full photo ↗", style: { display: "inline-block", marginBottom: "6px" } }),
            el("div", { style: { marginBottom: "8px" } }, ["Current status: ", el("b", { text: s0 ? s0.label : "PENDING", style: { background: s0 ? s0.bg : "#EDEDED", padding: "1px 6px" } })]),
            el("div", { style: { fontWeight: "600", margin: "6px 0 2px" }, text: "APPROVAL" }), boxes, remark,
            el("div", { style: { fontWeight: "600", margin: "6px 0 4px" }, text: "APPROVAL ROUTING" }), tb].forEach(function (n) { side.appendChild(n); });

@@ -683,7 +683,8 @@ def spa(path: str):
     if path.startswith(("api/", "auth/")):
         return problem(404, "Not found", "No such endpoint.")
     f = os.path.join(STATIC, path)
-    if path and os.path.isfile(f) and os.path.realpath(f).startswith(os.path.realpath(STATIC)):
+    # 08-Dec-2026 security: + os.sep, so a sibling folder whose name starts with "static" cannot pass the check
+    if path and os.path.isfile(f) and os.path.realpath(f).startswith(os.path.realpath(STATIC) + os.sep):
         return FileResponse(f)
     index = os.path.join(STATIC, "index.html")
     if os.path.isfile(index):

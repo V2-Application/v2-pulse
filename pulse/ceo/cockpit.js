@@ -1,6 +1,7 @@
 (function () {
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // 08-Dec-2026 security: esc also encodes the single quote; note kinds / exception days from the API are escaped where shown
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = v => v === null || v === undefined || v === '' || isNaN(+v) ? null : +v;
   const f = (v, d = 1) => { v = num(v); return v === null ? '–' : v.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }); };
   const FMT = {
@@ -713,7 +714,7 @@
   const KIND = { ack: 'Acknowledged', action: 'Action', note: 'Note', resolved: 'Resolved' };
   function lastNote(key, withBtn, label) {
     const n = NOTES[key];
-    const txt = n ? `<span class="nt" title="${esc((n.by_name || n.by) + ', ' + new Date(n.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }))}"><b>${KIND[n.kind] || n.kind}</b>${n.action_date ? ' · ' + dmy(n.action_date).slice(0, 6) : ''}${n.note ? ': ' + esc(n.note) : ''} <small>— ${esc(n.by_name || n.by)}, ${dmy(n.at.slice(0, 10)).slice(0, 6)}${n.count > 1 ? ` · ${n.count} notes` : ''}</small></span>` : '<span class="nt na">–</span>';
+    const txt = n ? `<span class="nt" title="${esc((n.by_name || n.by) + ', ' + new Date(n.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }))}"><b>${KIND[n.kind] || esc(n.kind)}</b>${n.action_date ? ' · ' + dmy(n.action_date).slice(0, 6) : ''}${n.note ? ': ' + esc(n.note) : ''} <small>— ${esc(n.by_name || n.by)}, ${dmy(n.at.slice(0, 10)).slice(0, 6)}${n.count > 1 ? ` · ${n.count} notes` : ''}</small></span>` : '<span class="nt na">–</span>';
     return txt + (withBtn && DATA.can_note ? ` <button class="btn sm" data-note="${esc(key)}" data-nlabel="${esc(label || '')}">Log</button>` : '');
   }
 
@@ -850,7 +851,7 @@
       const metric = [sortC, ...cols.filter(c => c[2] !== 'txt' && c !== sortC)].filter(Boolean).slice(0, 4);
       const hasDays = W.exc.some(r => r.exc_days);
       const ecols = [...ids, ...metric,
-        ...(hasDays ? [['exc_days', 'Days in exception', 'int', r => r.exc_days ? `${r.exc_days}${r.exc_capped ? '+' : ''} <small>since ${dmy(r.exc_since).slice(0, 6)}</small>` : '–']] : []),
+        ...(hasDays ? [['exc_days', 'Days in exception', 'int', r => r.exc_days ? `${esc(r.exc_days)}${r.exc_capped ? '+' : ''} <small>since ${dmy(r.exc_since).slice(0, 6)}</small>` : '–']] : []),
         ['_own', 'Owner', 'txt', r => ownerOf(ent, r) || '<span class="dn2">owner not set</span>'],
         ['_note', 'Last action', 'txt', r => lastNote(lineKey(ent, r.ent_code), true, `${r.ent_code}${r.ent_name && r.ent_name !== r.ent_code ? ' · ' + r.ent_name : ''}`)]];
       W.ecols = ecols;
@@ -927,7 +928,7 @@
     }));
     h += `<h4>In these lists today</h4><div style="padding:0 16px">${[...new Set(tags)].join(' ') || '<span class="note">None.</span>'}</div>`;
     h += `<h4>Actions and notes ${DATA.can_note ? `<button class="btn sm" data-note="STORE|${esc(h0.code)}" data-nlabel="${esc(h0.code + ' · ' + (h0.name || ''))}">Log an action</button>` : ''}</h4>`
-      + ((d.notes || []).length ? `<ul class="nl">${d.notes.map(n => `<li><b>${KIND[n.kind] || n.kind}</b>${n.action_date ? ' · ' + dmy(n.action_date) : ''}${n.note ? ': ' + esc(n.note) : ''} <small>— ${esc(n.by_name || n.by)}, ${new Date(n.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</small></li>`).join('')}</ul>` : '<p class="note" style="margin:0 16px">No actions logged yet.</p>');
+      + ((d.notes || []).length ? `<ul class="nl">${d.notes.map(n => `<li><b>${KIND[n.kind] || esc(n.kind)}</b>${n.action_date ? ' · ' + dmy(n.action_date) : ''}${n.note ? ': ' + esc(n.note) : ''} <small>— ${esc(n.by_name || n.by)}, ${new Date(n.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</small></li>`).join('')}</ul>` : '<p class="note" style="margin:0 16px">No actions logged yet.</p>');
     $('dbody').innerHTML = h;
   }
 
@@ -938,8 +939,10 @@
     (v.t === 'w' ? openWin(v.spec, false) : openStore(v.code, false));
     STACK = keep; $('dback').hidden = !STACK.length;
   }
+  // 08-Dec-2026 security: CSV formula injection - text cells starting = + - @ (or tab/CR) get a leading ' (numbers unchanged)
+  const csvSafe = v => { const s = String(v ?? ''); return typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s) ? "'" + s : s; };
   function csvOf(cols, rows, name) {
-    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const q = v => '"' + csvSafe(v).replace(/"/g, '""') + '"';
     const val = (c, r) => {
       if (c[0] === '_own') return ownerOf(W.ent, r).replace(/<[^>]+>/g, '');
       if (c[0] === '_note') { const n = NOTES[lineKey(W.ent, r.ent_code)]; return n ? `${KIND[n.kind]}: ${n.note} (${n.by_name || n.by}, ${n.at.slice(0, 10)})` : ''; }
@@ -1143,7 +1146,7 @@
     CVIEW = { rows, COLS, tot };
   }
   function cCsv() {
-    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const q = v => '"' + csvSafe(v).replace(/"/g, '""') + '"';   // 08-Dec-2026 security: formula-safe CSV cells
     const val = (c, r) => c[2] === 'txt' ? r[c[0]] : num(r[c[0]]) === null ? '' : c[2] === 'lakh' ? (r[c[0]] / 1e5).toFixed(2) : (c[2] === 'pct' || c[2] === 'gpct') ? (r[c[0]] * 100).toFixed(1) : Math.round(r[c[0]] * 100) / 100;
     if (!CVIEW) return;
     const lines = [CVIEW.COLS.map(c => q(c[1])).join(',')].concat(CVIEW.rows.map(r => CVIEW.COLS.map(c => q(val(c, r))).join(',')),

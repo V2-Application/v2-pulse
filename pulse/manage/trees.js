@@ -23,6 +23,8 @@
       opts.headers["X-CSRF-Token"] = csrf();
       opts.body = JSON.stringify(body);
     }
+    // 08-Dec-2026 security: every non-GET call carries the CSRF token, with or without a body
+    if (method !== "GET") opts.headers["X-CSRF-Token"] = csrf();
     return fetch(url, opts).then(function (r) {
       return r.text().then(function (t) {
         var data = null;

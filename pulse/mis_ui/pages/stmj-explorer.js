@@ -4685,7 +4685,8 @@
           r.cols.forEach(function (c, i) {
             var v = row[i], td = el("td", { style: { padding: "2px 6px", whiteSpace: "nowrap", textAlign: c.f === "n" || c.f === "v" ? "right" : "left" } });
             if (v == null || v === "") td.textContent = "";
-            else if (c.f === "u") { var a = el("a", { href: String(v).split(/[\s,;]+/)[0], target: "_blank", rel: "noopener", text: "View" }); td.appendChild(a); }
+            else if (c.f === "u") { var u0 = String(v).split(/[\s,;]+/)[0];   // 08-Dec-2026 security: only http(s) / same-site links (no javascript:/data:)
+              if (/^(https?:\/\/|\/(?!\/))/i.test(u0)) td.appendChild(el("a", { href: u0, target: "_blank", rel: "noopener noreferrer", text: "View" })); else td.textContent = u0; }
             else if (c.f === "n" || c.f === "v") td.textContent = M.fmt(v, "int");
             else td.textContent = String(v);
             tr.appendChild(td);
@@ -4695,7 +4696,8 @@
         t.appendChild(tb); M.clear(box).appendChild(t);
         dl.disabled = false;
         dl.addEventListener("click", function () {
-          var q = function (x) { x = x == null ? "" : String(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+          // 08-Dec-2026 security: CSV formula injection - a text cell starting with = + - @ tab CR gets a leading '
+          var q = function (x) { x = x == null ? "" : String(x); if (/^[=+\-@\t\r]/.test(x) && !/^[-+]?\d[\d,]*(\.\d+)?(e[-+]?\d+)?%?$/i.test(x)) x = "'" + x; return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
           var csv = [r.cols.map(function (c) { return q(c.l); }).join(",")].concat(r.rows.map(function (row) { return row.map(q).join(","); })).join("\r\n");
           var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
           a.download = "TNA_PO_LINES_" + String(m.k) + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -5570,7 +5572,8 @@
         dl.removeAttribute("disabled");
         dl.addEventListener("click", function () {
           var rows = rowsNow(), ccols = [{ k: "ST_CD", l: "ST CD" }, { k: "ST_NM", l: "ST NM" }].concat((res.columns || []).filter(function (c) { return c.k !== "ST_CD" && c.k !== "ST_NM"; }));
-          var q = function (v) { v = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+          // 08-Dec-2026 security: CSV formula injection - a text cell starting with = + - @ tab CR gets a leading '
+          var q = function (v) { v = v === null || v === undefined ? "" : String(v); if (/^[=+\-@\t\r]/.test(v) && !/^[-+]?\d[\d,]*(\.\d+)?(e[-+]?\d+)?%?$/i.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
           var csv = [ccols.map(function (c) { return q(c.l); }).join(",")].concat(rows.map(function (x) { return ccols.map(function (c) { return q(x[c.k]); }).join(","); })).join("\r\n");
           var a = el("a", { href: URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" })), download: (isMj ? "DC_MJ_" : isAt ? "DC_GEN_ARTTYPE_" : "DC_GEN_") + band + "_" + what.replace(/[^A-Za-z0-9]+/g, "_").slice(0, 60) + "_" + res.as_of + ".csv" });
           document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);

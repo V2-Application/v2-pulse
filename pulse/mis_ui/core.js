@@ -33,7 +33,8 @@
     return new URLSearchParams(location.search).get(k);
   };
   MIS.debounce = function (fn, ms) { var t; return function () { var a = arguments, s = this; clearTimeout(t); t = setTimeout(function () { fn.apply(s, a); }, ms || 250); }; };
-  MIS.esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  // 08-Dec-2026 security: MIS.esc also encodes the single quote (defence in depth for attribute values)
+  MIS.esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 
   // ── icons (inline SVG, 24px grid) ──────────────────────────────────────────────────────────────
   var P = {

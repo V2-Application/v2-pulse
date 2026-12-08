@@ -75,7 +75,7 @@ def _ua(req):
 # ------------------------------------------------------------------ access log writer
 _COLS = ("ts", "request_id", "actor_id", "actor_emp_code", "kind", "method", "path", "query", "status", "ms",
          "ip", "user_agent", "session_id")
-_SQL = "insert into audit.access (%s) values (%s)" % (", ".join(_COLS), ", ".join(["%s"] * len(_COLS)))
+_SQL = "insert into audit.access (%s) values (%s)" % (", ".join(_COLS), ", ".join(["%s"] * len(_COLS)))  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
 
 
 class AccessLog:

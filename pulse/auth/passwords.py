@@ -23,6 +23,18 @@ def verify_password(pw: str, stored: str) -> bool:
         return False
 
 
+_DUMMY: list = []
+
+
+def burn(pw: str) -> bool:
+    """08-Dec-2026 security: spend the same PBKDF2 time when there is no account / no password to check, so the
+    sign-in answer time does not tell an unknown employee code from a wrong password. Always False."""
+    if not _DUMMY:
+        _DUMMY.append(hash_password(secrets.token_urlsafe(16)))
+    verify_password(pw or "", _DUMMY[0])
+    return False
+
+
 def problem(pw: str) -> str | None:
     if len(pw or "") < 10:
         return "Password must be at least 10 characters."

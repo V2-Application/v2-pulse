@@ -555,6 +555,10 @@ def ask(body: AskIn, request: Request, ctx: Ctx = Depends(USE)):
     except gateway.GatewayError:
         raise HTTPException(429, "You have asked %d questions this hour. Try again later." % RATE_PER_HOUR)
     src, obj_type, obj_id = None, "page", body.path[:200]
+    # 08-Dec-2026 security: report data (table reports and BI dashboards) is read with reports.view only, as on
+    # /reports/{code}/data and /bi/query; analytics.view / mis.view alone must not open it through the assistant.
+    if (body.report_code or body.bi_report_id) and not ctx.can("reports.view"):
+        raise HTTPException(403, "You do not have access to this. Ask your V2Pulse administrator.")
     if body.report_code:
         tsrc, r = _table_source(body, ctx)
         obj_type, obj_id = "report", body.report_code

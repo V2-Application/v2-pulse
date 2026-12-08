@@ -627,7 +627,8 @@ class BuildReq(BaseModel):
 def dash_build(req: BuildReq):
     conn = base._conn()
     try:
-        d, info = _resolve(conn, req.as_of, req.user, force=True)
+        from .. import CURRENT_USER   # 08-Dec-2026 security: built-by is the signed-in user, not the browser's value
+        d, info = _resolve(conn, req.as_of, CURRENT_USER.get() or req.user, force=True)
     finally:
         conn.close()
     _cache.clear()

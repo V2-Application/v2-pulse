@@ -241,7 +241,11 @@ def _coerce(v, t, col, rowno, bad):
 
 @router.post("/upload")
 async def upload(request: Request, file: UploadFile = File(...), ctx: Ctx = Depends(require(ADMIN))):
-    data = await file.read()
+    # 08-Dec-2026 security: only the types _parse can read (anything else failed inside openpyxl with a 500), and the
+    # body is read only up to the limit + 1 byte instead of whole into memory before the size check
+    if not (file.filename or "upload.xlsx").lower().endswith((".xlsx", ".xlsm", ".csv")):
+        raise HTTPException(400, "Upload an Excel (.xlsx) or CSV file.")
+    data = await file.read(25 * 1024 * 1024 + 1)
     if len(data) > 25 * 1024 * 1024:
         raise HTTPException(413, "The file is larger than 25 MB.")
     from starlette.concurrency import run_in_threadpool

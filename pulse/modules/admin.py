@@ -127,11 +127,15 @@ class RoleGrant(BaseModel):
 def grant_role(uid: str, body: RoleGrant, request: Request, ctx: Ctx = Depends(require("admin.users.manage"))):
     with db.tx() as cur:
         u = _user(cur, uid)
-        cur.execute("select 1 from iam.role where code = %s", (body.role_code,))
-        if not cur.fetchone():
+        cur.execute("select permissions from iam.role where code = %s", (body.role_code,))
+        role = cur.fetchone()
+        if not role:
             raise HTTPException(422, "Unknown role.")
         if body.role_code == "PORTAL_ADMIN" and "PORTAL_ADMIN" not in ctx.roles:
             raise HTTPException(403, "Only a portal administrator can make another.")
+        # 08-Dec-2026 security: same rule as Roles > Add members - nobody hands out (e.g. to themselves) a role carrying
+        # permissions they do not hold. This endpoint skipped it, so a user manager could grant any other role.
+        _check_beyond(role["permissions"] or [], ctx)
         cur.execute("insert into iam.user_role (user_id, role_code, source, valid_to, granted_by, reason)"
                     " values (%s,%s,'manual',%s,%s,%s) on conflict (user_id, role_code, source) do update"
                     " set valid_to = excluded.valid_to, granted_by = excluded.granted_by, reason = excluded.reason",
@@ -146,6 +150,9 @@ def revoke_role(uid: str, role_code: str, request: Request, ctx: Ctx = Depends(r
         u = _user(cur, uid)
         if uid == ctx.user_id and role_code == "PORTAL_ADMIN":
             raise HTTPException(409, "You cannot remove your own administrator role.")
+        # 08-Dec-2026 security: only a portal administrator can take the administrator role away from someone
+        if role_code == "PORTAL_ADMIN" and "PORTAL_ADMIN" not in ctx.roles:
+            raise HTTPException(403, "Only a portal administrator can remove another portal administrator.")
         cur.execute("delete from iam.user_role where user_id = %s and role_code = %s and source = 'manual'", (uid, role_code))
         if not cur.rowcount:
             raise HTTPException(409, "No manual grant of that role (rule-based roles follow HR data).")
@@ -259,14 +266,14 @@ def live_sessions(q: str = "", channel: str = "", limit: int = 500, ctx: Ctx = D
         where.append("(u.emp_code ilike %s or u.display_name ilike %s or coalesce(u.location_code, '') ilike %s)")
         args += ["%" + q.strip() + "%"] * 3
     with db.tx() as cur:
-        cur.execute("select s.id, s.user_id, u.emp_code, u.display_name, u.designation, u.location_code, s.channel, s.provider,"
+        cur.execute("select s.id, s.user_id, u.emp_code, u.display_name, u.designation, u.location_code, s.channel, s.provider,"  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
                     " s.created_at, s.last_seen_at, s.ip, s.user_agent from iam.session s join iam.users u on u.id = s.user_id"
                     " where " + " and ".join(where) + " order by s.last_seen_at desc limit %s", args + [max(1, min(limit, 2000))])
         rows = [{**r, "id": str(r["id"]), "user_id": str(r["user_id"]), "me": str(r["id"]) == ctx.session_id} for r in cur.fetchall()]
-        cur.execute("select s.channel, count(*) n, count(distinct s.user_id) users from iam.session s where " + _LIVE +
+        cur.execute("select s.channel, count(*) n, count(distinct s.user_id) users from iam.session s where " + _LIVE +  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
                     " group by 1")
         totals = {r["channel"]: {"sessions": r["n"], "users": r["users"]} for r in cur.fetchall()}
-        cur.execute("select count(distinct s.user_id) n from iam.session s where " + _LIVE)
+        cur.execute("select count(distinct s.user_id) n from iam.session s where " + _LIVE)  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
         users = cur.fetchone()["n"]
     return {"data": rows, "totals": totals, "users": users}
 
@@ -302,7 +309,7 @@ def revoke_all_sessions(body: SignOutIn, request: Request, ctx: Ctx = Depends(re
     if len(body.reason.strip()) < 3:
         raise HTTPException(422, "Write a reason of at least 3 characters (it goes into the action log).")
     with db.tx() as cur:
-        cur.execute("update iam.session s set revoked_at = now() where " + _LIVE + " and s.channel = any(%s)"
+        cur.execute("update iam.session s set revoked_at = now() where " + _LIVE + " and s.channel = any(%s)"  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
                     " and s.id is distinct from %s::uuid", (list(_CH[body.channel]), ctx.session_id))
         n = cur.rowcount or 0
         audit.action(cur, ctx, "admin.sessions.revoke_all", "session", body.channel,
@@ -340,13 +347,23 @@ def _range(frm: str, to: str):
     return start, end
 
 
+def _cell(v):
+    """08-Dec-2026 security: a logged value (path, user agent, details typed by a caller) starting with = + - @ would run as
+    an Excel formula when the export is opened - prefix it with ' so Excel shows it as text."""
+    if isinstance(v, (dict, list)):
+        v = str(v)   # what csv.writer wrote for these before
+    if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + v
+    return v
+
+
 def _csv(name, cols, rows):
     def gen():
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(cols)
         for r in rows:
-            w.writerow([r.get(c) for c in cols])
+            w.writerow([_cell(r.get(c)) for c in cols])
             if buf.tell() > 65536:
                 yield buf.getvalue()
                 buf.seek(0)
@@ -380,7 +397,7 @@ def log_actions(request: Request, actor: str = "", action: str = "", outcome: st
         w.append("e.id < %s")
         p.append(int(cursor))
     with db.tx() as cur:
-        cur.execute("select e.*, u.display_name actor_name from audit.event e left join iam.users u on u.id = e.actor_id"
+        cur.execute("select e.*, u.display_name actor_name from audit.event e left join iam.users u on u.id = e.actor_id"  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
                     " where " + " and ".join(w) + " order by e.id desc limit %s", p + [cap + 1])
         rows = cur.fetchall()
     more = len(rows) > cap
@@ -421,7 +438,7 @@ def log_access(request: Request, actor: str = "", kind: str = "", path: str = ""
         w.append("a.id < %s")
         p.append(int(cursor))
     with db.tx() as cur:
-        cur.execute("select a.*, u.display_name actor_name from audit.access a left join iam.users u on u.id = a.actor_id"
+        cur.execute("select a.*, u.display_name actor_name from audit.access a left join iam.users u on u.id = a.actor_id"  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
                     " where " + " and ".join(w) + " order by a.id desc limit %s", p + [cap + 1])
         rows = cur.fetchall()
     more = len(rows) > cap
@@ -556,7 +573,7 @@ def permissions(ctx: Ctx = Depends(require("admin.roles.view", "admin.users.view
 
 
 def _role(cur, code, lock=False):
-    cur.execute("select * from iam.role where code = %s" + (" for update" if lock else ""), (code,))
+    cur.execute("select * from iam.role where code = %s" + (" for update" if lock else ""), (code,))  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
     r = cur.fetchone()
     if not r:
         raise HTTPException(404, "Role not found.")
@@ -567,6 +584,14 @@ def _check_perms(perms: list[str], ctx: Ctx):
     unknown = sorted(set(perms) - set(R.ALL))
     if unknown:
         raise HTTPException(422, "Unknown permission(s): %s." % ", ".join(unknown))
+    beyond = sorted(set(perms) - ctx.permissions)
+    if beyond and "PORTAL_ADMIN" not in ctx.roles:
+        raise HTTPException(403, "You can only give permissions you hold yourself: %s." % ", ".join(beyond))
+
+
+def _check_beyond(perms: list[str], ctx: Ctx):
+    """08-Dec-2026 security: _check_perms without the unknown-permission check, for an EXISTING role's stored list (a
+    retired permission still stored on a role must not block an administrator)."""
     beyond = sorted(set(perms) - ctx.permissions)
     if beyond and "PORTAL_ADMIN" not in ctx.roles:
         raise HTTPException(403, "You can only give permissions you hold yourself: %s." % ", ".join(beyond))
@@ -643,6 +668,8 @@ def delete_role(code: str, request: Request, ctx: Ctx = Depends(require("admin.r
         r = _role(cur, code, lock=True)
         if r["is_system"]:
             raise HTTPException(409, "System roles cannot be deleted; reset or edit them instead.")
+        # 08-Dec-2026 security: deleting a role takes its permissions away from every holder - same standing as editing it
+        _check_beyond(r["permissions"] or [], ctx)
         cur.execute("select count(*) n from iam.role_rule where role_code = %s", (code,))
         if cur.fetchone()["n"]:
             raise HTTPException(409, "Delete the HR rules that assign this role first.")
@@ -710,6 +737,9 @@ def remove_member(code: str, uid: str, request: Request, ctx: Ctx = Depends(requ
         u = _user(cur, uid)
         if uid == ctx.user_id and code == "PORTAL_ADMIN":
             raise HTTPException(409, "You cannot remove your own administrator role.")
+        # 08-Dec-2026 security: only a portal administrator can take the administrator role away from someone
+        if code == "PORTAL_ADMIN" and "PORTAL_ADMIN" not in ctx.roles:
+            raise HTTPException(403, "Only a portal administrator can remove another portal administrator.")
         cur.execute("delete from iam.user_role where user_id = %s and role_code = %s and source = 'manual'", (uid, code))
         if not cur.rowcount:
             raise HTTPException(409, "No manual grant of that role (rule-based roles follow HR data; change the rule).")

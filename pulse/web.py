@@ -27,7 +27,7 @@ def _nets(spec: str):
 
 
 def client_ip(request: Request) -> str:
-    peer = request.client.host if request.client else "0.0.0.0"
+    peer = request.client.host if request.client else "0.0.0.0"   # nosec B104 - placeholder address, not a bind; fails ip_allowed
     s = settings()
     try:
         if s.trusted_proxies and any(ipaddress.ip_address(peer) in n for n in _nets(s.trusted_proxies)):
@@ -193,6 +193,14 @@ def _security_headers(resp, path):
         resp.headers.setdefault("Strict-Transport-Security", "max-age=%d" % settings().hsts_max_age_s)
     if path.startswith(("/api/", "/auth/")):
         resp.headers.setdefault("Cache-Control", "no-store")
+    # 08-Dec-2026 security (VAPT): headers the scan reported missing. Clipboard stays allowed (copy buttons on reports);
+    # popups keep window.opener (channel.js reads it); other v2retail.com sites may still link our files.
+    resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+    resp.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
+    resp.headers.setdefault("Cross-Origin-Resource-Policy", "same-site")
+    resp.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+    if (resp.headers.get("content-type") or "").startswith("text/html"):
+        resp.headers.setdefault("Cache-Control", "no-cache")   # pages are always revalidated (most already say so)
 
 
 def current(request: Request) -> Ctx:

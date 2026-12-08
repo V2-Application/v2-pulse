@@ -405,6 +405,11 @@ def _is_sm(c):
 def _norm_dim(x):
     """'pm:size1' -> 'PM:SIZE1', 'sm:zone' -> 'SM:ZONE', 'mj' -> 'MJ'."""
     c = str(x).strip()
+    # 08-Dec-2026 security: a 'PM:<col>' condition / grid name reaches SQL as pd."<col>" and MAX("<col>")
+    # without a catalogue check (dim_conds from the request), so a double quote would close the identifier
+    # and inject SQL. No real column has one - refuse it here, the one door every dimension name passes.
+    if '"' in c:
+        raise HTTPException(400, f"'{c}' is not a column")
     for pre in (PM_PREFIX, SM_PREFIX):
         if c.upper().startswith(pre):
             return pre + c[len(pre):].upper()
@@ -793,7 +798,8 @@ def via_build(req: BuildReq):
         if not _build_lock.acquire(timeout=5):
             raise HTTPException(409, "A build is already running - try again in a few seconds")
         try:
-            _build(conn, d, req.user)
+            from .. import CURRENT_USER   # 08-Dec-2026 security: built-by is the signed-in user, not the browser's value
+            _build(conn, d, CURRENT_USER.get() or req.user)
         finally:
             _build_lock.release()
         info = _last_build(cur, d)

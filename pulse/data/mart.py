@@ -1183,7 +1183,7 @@ def _swap(pc, table, d, dcol):
     pc.execute("select indexname from pg_indexes where schemaname = 'mart' and tablename = %s", (table,))
     for i, (ix,) in enumerate(pc.fetchall()):
         pc.execute('alter index mart."%s" rename to "%s_ix%d_%s"' % (ix, table[:40], i, hashlib.md5(
-            (ix + str(time.time())).encode()).hexdigest()[:6]))
+            (ix + str(time.time())).encode(), usedforsecurity=False).hexdigest()[:6]))   # 08-Dec-2026 security: md5 only makes a unique index name
 
 
 def _too_big(d, st, total, why) -> dict:

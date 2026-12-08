@@ -515,8 +515,9 @@
     ".pulse-tc-bar .muted,.pulse-tc .na,.pulse-tc-cpop label em{color:#93a1b0}}";
   var tc = { tree: null, cfg: null, sheets: {}, loading: {}, fail: {}, key: null, q: "", f: {}, offset: 0, sig: null, opts: {}, empty: {}, cols: {} };
 
+  // 08-Dec-2026 security: tcEsc / esc helpers in this file also encode the single quote; option counts from the API escaped
   function tcEsc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
   }
   function tcId(key) { return tc.tree + "|" + key; }
   function tcGet(path) {
@@ -597,7 +598,7 @@
     function fill() {
       if (box.getAttribute("data-key") !== tcId(key) || !Array.isArray(tc.opts[k])) return;
       sel.innerHTML = '<option value="">' + tcEsc(label) + ": all</option>" + tc.opts[k].filter(function (v) { return v[0] !== ""; })
-        .map(function (v) { return '<option value="' + tcEsc(v[0]) + '">' + tcEsc(v[0]) + " (" + v[1] + ")</option>"; }).join("");
+        .map(function (v) { return '<option value="' + tcEsc(v[0]) + '">' + tcEsc(v[0]) + " (" + tcEsc(v[1]) + ")</option>"; }).join("");
       sel.value = tc.f[col] || "";
     }
   }
@@ -1158,7 +1159,7 @@
   }
   function mtd() { var t = periods()[0].t; return { k: "MTD", f: t.slice(0, 8) + "01", t: t }; }   // 1st of LD's month to LD
   function fmtDay(s) { var m = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]; return s.slice(8, 10) + "-" + m[+s.slice(5, 7) - 1]; }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function num(n) { return Number(n || 0).toLocaleString("en-IN"); }
 
   function load() {
@@ -1454,7 +1455,7 @@
   var queued = false, lastKey = "";
 
   function code() { var m = RX.exec(location.pathname); return m && CFG[m[1]] ? m[1] : null; }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function fmt(v, kind) {
     v = Number(v || 0);
     if (kind === "v") return (v / 100000).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " L";
@@ -1658,7 +1659,7 @@
   var queued = false, lastKey = "";
 
   function code() { var m = RX.exec(location.pathname); return m && PAGES[m[1]] ? m[1] : null; }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function num(v) { return Math.round(Number(v || 0)).toLocaleString("en-IN"); }
   function hidden() { try { return localStorage.getItem("pmg.hide") === "1"; } catch (e) { return false; } }
   function setHidden(v) { try { if (v) localStorage.setItem("pmg.hide", "1"); else localStorage.removeItem("pmg.hide"); } catch (e) { /* private */ } }
@@ -3006,7 +3007,7 @@
   var RXM = /^\/masters\/view\/([a-z0-9-]+)/, RXB = /^\/reports\/dynamic\/([0-9a-f-]{36})\/?$/;
   var queued = false, lastKey = "", vals = {}, autoDone = {}, note = "";
 
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function ist() { var n = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 60000); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
   function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function addM(d, m) { var x = new Date(d.getFullYear(), d.getMonth() + m, 1), last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(d.getDate(), last)); return x; }

@@ -79,7 +79,8 @@
 
   // ---------------------------------------------------------------- markdown (escaped first, then a safe subset)
   function esc(s) {
-    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    // 08-Dec-2026 security: the single quote is encoded too (defence in depth for attribute values)
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
   function inline(s) {
     return s.replace(/`([^`]+)`/g, "<code>$1</code>")

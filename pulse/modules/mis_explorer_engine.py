@@ -203,7 +203,7 @@ MAX_VIEWS = 50
 def _login_tag(ctx) -> str | None:
     """A short tag for this sign-in: changes at every new login, so the page knows to open the viewer's default preset."""
     sid = getattr(ctx, "session_id", None)
-    return hashlib.sha1(str(sid).encode()).hexdigest()[:16] if sid else None
+    return hashlib.sha1(str(sid).encode(), usedforsecurity=False).hexdigest()[:16] if sid else None   # 08-Dec-2026 security: a tag, not a security hash
 
 
 class ConfigReq(BaseModel):
@@ -564,7 +564,8 @@ def _tree_xlsx(req, formats):
     if len(req.rows) > 100_000:
         raise HTTPException(422, "Too many rows to export - collapse some of the tree first.")
     buf = io.BytesIO()
-    wb = xlsxwriter.Workbook(buf, {"in_memory": True})
+    # 08-Dec-2026 security: strings_to_formulas off - a text value starting with "=" is written as text (formulas use write_formula)
+    wb = xlsxwriter.Workbook(buf, {"in_memory": True, "strings_to_formulas": False})
     ws = wb.add_worksheet("Explorer")
     hdr_p = {"bold": False, "font_name": "Calibri", "font_size": 8, "bg_color": "#DBEEF4", "font_color": "#000000", "border": 1, "align": "center", "valign": "vcenter", "text_wrap": True}   # the MR-ST-ART template's headings
     hdr = wb.add_format(hdr_p)
@@ -745,7 +746,7 @@ def split_aggregates(expr):
             key = (up, norm)
             alias = seen.get(key)
             if alias is None:
-                alias = "XA_" + hashlib.sha1(f"{up}|{norm}".encode()).hexdigest()[:10].upper()
+                alias = "XA_" + hashlib.sha1(f"{up}|{norm}".encode(), usedforsecurity=False).hexdigest()[:10].upper()   # 08-Dec-2026 security: alias only
                 seen[key] = alias
                 terms.append((alias, up, inner))
             out.append(f"{'SUM' if up == 'COUNT' else up}({alias})")
@@ -782,7 +783,7 @@ def link_col_id(src_key, col_id):
     cid = f"K__{src_key.upper()}__{col_id}"
     if _LK_ID.match(cid):
         return cid
-    h = hashlib.sha1(str(col_id).encode()).hexdigest()[:8]
+    h = hashlib.sha1(str(col_id).encode(), usedforsecurity=False).hexdigest()[:8]   # 08-Dec-2026 security: id only, not a security hash
     return f"K__{src_key.upper()}__{re.sub(r'[^A-Za-z0-9_]', '_', str(col_id))[:50]}_{h}"
 
 
@@ -1286,7 +1287,7 @@ class Explorer:
             m2 = dict(m)
             m2["cat"] = dict(cat, groups=groups, byId=by_id)
             m2["notices"], m2["links"], m2["_xl"] = notices, links, xl
-            m2["_xl_sig"] = hashlib.sha1(sig.encode()).hexdigest()[:12]
+            m2["_xl_sig"] = hashlib.sha1(sig.encode(), usedforsecurity=False).hexdigest()[:12]   # 08-Dec-2026 security: cache key only
             self._lk_aug.update(key=ak, val=m2)
             return m2
         except Exception as e:  # noqa: BLE001 - linked columns never take the explorer down
@@ -1832,7 +1833,8 @@ class Explorer:
                 cur.execute(f"SELECT * FROM ({inner}){ow} ORDER BY {order}", params)
                 names = [d[0] for d in cur.description]
                 buf = io.BytesIO()
-                wb = xlsxwriter.Workbook(buf, {"in_memory": True, "constant_memory": True})
+                # 08-Dec-2026 security: strings_to_formulas off - a data value starting with "=" is written as text (totals use write_formula)
+                wb = xlsxwriter.Workbook(buf, {"in_memory": True, "constant_memory": True, "strings_to_formulas": False})
                 ws = wb.add_worksheet(f"{ex.file_stem.replace('_', '-')} detail"[:31])
                 xo = req.xl or {}
                 _hex = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -2186,7 +2188,7 @@ def _xlink_state(refresh=False):
         ok = sorted((d for d, v in st["days"].items() if v["status"] == "OK"), reverse=True)
         for d in ok[LINK_KEEP_DAYS:]:   # days the table no longer keeps
             st["days"].pop(d, None)
-        st["sig"] = hashlib.sha1("|".join(sorted(st.pop("ok"))).encode()).hexdigest()[:12]
+        st["sig"] = hashlib.sha1("|".join(sorted(st.pop("ok"))).encode(), usedforsecurity=False).hexdigest()[:12]   # 08-Dec-2026 security: cache key only
     cc.update(at=time.time(), val=val)
     return val
 

@@ -68,7 +68,8 @@
 
   // ---------------------------------------------------------------- helpers
   function esc(v) {
-    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    // 08-Dec-2026 security: the single quote is encoded too (defence in depth for attribute values)
+    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
   function toks(s) { return String(s || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); }
   function has(t, list) { for (var i = 0; i < list.length; i++) if (t.indexOf(list[i]) >= 0) return true; return false; }
@@ -703,8 +704,9 @@
          ["between", "is between"], ["nonblank", "is not blank"], ["blank", "is blank"]].map(function (o) {
           return '<option value="' + o[0] + '"' + (f.op === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
         }).join("") + "</select>" +
-        '<div class="daterow"><input class="txt" id="cfA" type="number" step="any" value="' + (f.a != null ? f.a : 0) + '" aria-label="Value">' +
-        '<span id="cfAnd">and</span><input class="txt" id="cfB" type="number" step="any" value="' + (f.b != null ? f.b : "") + '" aria-label="Second value"></div>' +
+        // 08-Dec-2026 security: S.cf can come from a shared saved view's definition - escape the values in the attribute
+        '<div class="daterow"><input class="txt" id="cfA" type="number" step="any" value="' + esc(f.a != null ? f.a : 0) + '" aria-label="Value">' +
+        '<span id="cfAnd">and</span><input class="txt" id="cfB" type="number" step="any" value="' + esc(f.b != null ? f.b : "") + '" aria-label="Second value"></div>' +
         '<div class="note">' + (isPct(c) ? "Type percent, e.g. 25 for 25%." : scaleOf(c) !== 1 ? "Type the value as shown (in " + (scaleOf(c) === 1e5 ? "lakhs" : "thousands") + ")." : "Type the value as shown.") + "</div>";
     }
     html += '<div class="pacts"><button class="btn" type="button" id="cfClr">Clear filter</button><button class="btn primary" type="button" id="cfOk">Apply</button></div>';
@@ -895,7 +897,8 @@
   }
 
   // ---------------------------------------------------------------- CSV
-  function csvCell(v) { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  // 08-Dec-2026 security: CSV formula injection - text cells starting = + - @ TAB CR get a leading ' (numbers untouched)
+  function csvCell(v) { v = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(v) && !/^[-+]?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function downloadCsv() {
     var lines = [], gc = S.res.gc;
     if (S.lastCols) {
@@ -942,7 +945,8 @@
   }
   function renderViews() {
     var mine = S.views.filter(function (v) { return v.mine; }), shared = S.views.filter(function (v) { return !v.mine; });
-    function opts(list) { return list.map(function (v) { return '<option value="' + v.id + '">' + esc(v.name) + (v.isShared && v.mine ? " (shared)" : "") + "</option>"; }).join(""); }
+    // 08-Dec-2026 security: escape the server/localStorage view id in the attribute
+    function opts(list) { return list.map(function (v) { return '<option value="' + esc(v.id) + '">' + esc(v.name) + (v.isShared && v.mine ? " (shared)" : "") + "</option>"; }).join(""); }
     $("views").innerHTML = '<option value="">' + (S.views.length ? "Open a saved view…" : "No saved views yet") + "</option>" +
       (mine.length ? '<optgroup label="My views">' + opts(mine) + "</optgroup>" : "") + (shared.length ? '<optgroup label="Shared">' + opts(shared) + "</optgroup>" : "");
     $("views").value = S.view ? String(S.view.id) : "";

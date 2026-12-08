@@ -33,8 +33,8 @@ def redirect_uri() -> str:
     return settings().base_url.rstrip("/") + "/auth/entra/callback"
 
 
-def begin(cur, next_url: str) -> str:
-    """Store state + PKCE verifier, return the Microsoft authorize URL."""
+def begin(cur, next_url: str) -> tuple[str, str]:
+    """Store state + PKCE verifier, return (the Microsoft authorize URL, state)."""
     state, nonce = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
     verifier = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -45,7 +45,8 @@ def begin(cur, next_url: str) -> str:
     q = {"client_id": s.entra_client_id, "response_type": "code", "redirect_uri": redirect_uri(),
          "response_mode": "query", "scope": "openid profile email", "state": state, "nonce": nonce,
          "code_challenge": challenge, "code_challenge_method": "S256", "prompt": "select_account"}
-    return "https://login.microsoftonline.com/%s/oauth2/v2.0/authorize?%s" % (s.entra_tenant_id, urlencode(q))
+    # 08-Dec-2026 security: state is also returned so the route can pin it to this browser (cookie, routes.py)
+    return "https://login.microsoftonline.com/%s/oauth2/v2.0/authorize?%s" % (s.entra_tenant_id, urlencode(q)), state
 
 
 def finish(cur, code: str, state: str) -> tuple[dict, str]:
@@ -75,8 +76,9 @@ def verify_id_token(id_token: str) -> dict:
             "https://login.microsoftonline.com/%s/discovery/v2.0/keys" % s.entra_tenant_id)
         _jwks_cache["at"] = time.time()
     key = _jwks_cache["client"].get_signing_key_from_jwt(id_token)
+    # 08-Dec-2026 security: exp / iat / aud / iss must be present (PyJWT checks exp only when the claim exists)
     return jwt.decode(id_token, key.key, algorithms=["RS256"], audience=s.entra_client_id, issuer=_authority(),
-                      leeway=300)  # servers here have drifted clocks (up to ~190 s seen); allow 5 min
+                      leeway=300, options={"require": ["exp", "iat", "aud", "iss"]})  # servers here have drifted clocks (up to ~190 s seen); allow 5 min
 
 
 def claim_emails(claims: dict) -> list[str]:
@@ -90,6 +92,7 @@ def claim_emails(claims: dict) -> list[str]:
 
 def safe_next(url: str | None) -> str:
     """Only same-site relative paths, so the login cannot be used as an open redirect."""
-    if not url or not url.startswith("/") or url.startswith("//") or "\\" in url:
+    # 08-Dec-2026 security: + no control characters or spaces (browsers drop tab / newline, so "/<tab>/x" = "//x")
+    if not url or not url.startswith("/") or url.startswith("//") or "\\" in url or any(ord(c) <= 32 or ord(c) == 127 for c in url):
         return "/"
     return url

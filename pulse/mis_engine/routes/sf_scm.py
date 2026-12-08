@@ -943,7 +943,8 @@ def scm_export(req: ScmReq, fmt: str = "csv"):
         head = [c[0] for c in cur.description]
         fd, path = tempfile.mkstemp(suffix=".xlsx", prefix=f"scm_{slug}_")
         os.close(fd)
-        wb = xlsxwriter.Workbook(path, {"constant_memory": True, "use_zip64": True})
+        # 08-Dec-2026 security: strings_to_formulas off - ws.write() would turn a data value starting '=' into a live formula
+        wb = xlsxwriter.Workbook(path, {"constant_memory": True, "use_zip64": True, "strings_to_formulas": False})
         ws = wb.add_worksheet(spec["view"][:31])
         head_fmt = wb.add_format({"bold": True, "font_size": 9, "bg_color": "#DDEBF7"})
         # The header BEFORE any data row: constant memory flushes a row to disk the moment the next
