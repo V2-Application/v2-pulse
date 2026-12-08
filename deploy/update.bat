@@ -1,14 +1,25 @@
 @echo off
-:: After new code has been copied to the share: install pinned packages, migrate, restart. Run as Administrator.
+:: After new code is in place: install pinned packages, migrate, restart. Run as Administrator.
+:: Also run automatically by the GitHub Actions deploy (.github\workflows\deploy-production.yml).
+:: Exit code: 0 = ok, 1 = pip install failed, 2 = migration failed. Services are restarted either way.
+setlocal
 cd /d D:\Mahesh\Python\v2pulse
 call .\env.bat
 set NSSM=D:\Mahesh\Python\tools\nssm-2.24-101-g897c7ad\win64\nssm.exe
+set RC=0
 %NSSM% stop V2PulseWorker
 %NSSM% stop V2Pulse
 venv\Scripts\python.exe -m pip install -r requirements.txt -q
-venv\Scripts\python.exe -m pulse.migrate
+if errorlevel 1 set RC=1
+if %RC%==0 (
+    venv\Scripts\python.exe -m pulse.migrate
+    if errorlevel 1 set RC=2
+)
 %NSSM% start V2Pulse
 %NSSM% start V2PulseWorker
 %NSSM% status V2Pulse
 %NSSM% status V2PulseWorker
-pause
+if %RC% neq 0 echo *** update.bat FAILED with code %RC% ***
+:: No pause when run by CI (GitHub Actions sets CI=true), so the deploy never hangs.
+if not defined CI pause
+exit /b %RC%

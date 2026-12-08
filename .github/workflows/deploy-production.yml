@@ -1,0 +1,70 @@
+# Deploys V2Pulse to production (DataCenter, D:\Mahesh\Python\v2pulse) on every push to main.
+# Runs on the self-hosted runner installed on that server (deploy\install-runner.ps1), label v2pulse-prod.
+name: Deploy to production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # "Run workflow" button in the Actions tab, for a manual redeploy
+
+# One deploy at a time; a newer push waits for the running deploy instead of cancelling it mid-restart.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, windows, v2pulse-prod]
+    timeout-minutes: 30
+    env:
+      APP_DIR: D:\Mahesh\Python\v2pulse
+    defaults:
+      run:
+        shell: powershell
+        working-directory: D:\Mahesh\Python\v2pulse
+
+    steps:
+      - name: Stop if production has uncommitted edits
+        run: |
+          $dirty = git -c safe.directory=* status --porcelain --untracked-files=no
+          if ($LASTEXITCODE -ne 0) { throw "git status failed" }
+          if ($dirty) {
+            Write-Host "::error::Production has local edits to tracked files. Commit and push them (or revert them) first; nothing was deployed."
+            $dirty
+            exit 1
+          }
+
+      - name: Pull the pushed commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GH_TOKEN"))
+          git -c safe.directory=* -c "http.extraheader=AUTHORIZATION: basic $auth" fetch origin main
+          if ($LASTEXITCODE -ne 0) { throw "git fetch failed" }
+          $before = git -c safe.directory=* rev-parse HEAD
+          git -c safe.directory=* merge --ff-only $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw "Production cannot fast-forward to $env:GITHUB_SHA (local commits, or an untracked file in the way). Nothing was changed." }
+          Write-Host "Deployed $before -> $(git -c safe.directory=* rev-parse HEAD)"
+          git -c safe.directory=* log --oneline "$before..HEAD"
+
+      - name: Run deploy\update.bat (pip install, migrate, restart services)
+        run: |
+          cmd /c "deploy\update.bat"
+          if ($LASTEXITCODE -ne 0) { throw "update.bat failed with exit code $LASTEXITCODE" }
+
+      - name: Health check
+        run: |
+          foreach ($svc in 'V2Pulse', 'V2PulseWorker') {
+            (Get-Service $svc).WaitForStatus('Running', [TimeSpan]::FromSeconds(60))
+            Write-Host "$svc is running"
+          }
+          for ($i = 1; $i -le 20; $i++) {
+            $body = curl.exe -s -m 10 http://127.0.0.1:8875/healthz
+            if ($LASTEXITCODE -eq 0 -and $body -match '"ok":\s*true') { Write-Host "Healthy: $body"; exit 0 }
+            Start-Sleep -Seconds 6
+          }
+          Write-Host "::error::/healthz did not report ok within 2 minutes. Last response: $body"
+          exit 1
