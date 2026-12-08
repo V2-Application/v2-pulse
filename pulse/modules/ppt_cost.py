@@ -6,11 +6,22 @@ PASS DT, PPT NO, PHOTO (link), REMARKS. Rows live in Postgres ops.ppt_cost_row (
 same rows. Who may read and edit: anyone who can open the PPT TO PO report's master (bm-ppt-to-po). Each change saves one
 row's changed cells only (data || patch), so two people editing different cells of a row do not overwrite each other.
 Every write is audited (bm.ppt_cost.*). Front end: pulse/mis_ui/pages/ppt-to-po.js (tab DETAILS).
+
+08-Dec-2026: SRM look-ups for the sheet (read-only, passed through from the v2srm Edge Function settings().srm_ppt_feed):
+GET /srm/masters = major categories with their division / sub division + vendor names; GET /srm/ppts?vendor=&mc=&date=
+= that vendor's PPTs of that major category around the date, with their photos (PPT NO and PHOTO on the sheet).
 """
+import json
+import pathlib
+import threading
+import time
+
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from .. import audit, db
+from ..config import settings
 from ..iam.context import Ctx
 from ..web import require
 from .masters import _master
@@ -19,7 +30,7 @@ router = APIRouter(prefix="/api/v1/ppt-cost", tags=["bm"])
 VIEW = require("masters.view")
 MASTER = "bm-ppt-to-po"
 FIELDS = ("REC_DT", "VENDOR_NAME", "DIV", "SUB_DIV", "MAJ_CAT", "CUT_COST", "ST_COST", "IR_COST", "FIN_COST",
-          "PASS_DT", "PPT_NO", "PHOTO", "REMARKS")
+          "TOT_COST", "PASS_DT", "PPT_NO", "PHOTO", "REMARKS")   # 08-Dec-2026: TOT_COST typed (empty = the 4 costs added up)
 MAX_LEN = {"PHOTO": 1000, "REMARKS": 1000}
 MAX_ROWS = 5000
 COLS = "id, sort_key, data, created_by_name, updated_by_name, created_at, updated_at"
@@ -60,6 +71,79 @@ def _row(r) -> dict:
 
 def _who(ctx: Ctx):
     return (ctx.emp_code or "")[:20], (ctx.display_name or "")[:120]
+
+
+_MC_FILE = pathlib.Path(__file__).with_name("bm_majcat.json")
+
+
+def majcats() -> list[dict]:
+    """B&M major categories (MAJ CAT MASTER of WEAVE WISE REPORT.xlsx, 398) with division / sub division (bm_majcat.json)."""
+    try:
+        return json.loads(_MC_FILE.read_text(encoding="utf-8")).get("major_categories") or []
+    except (OSError, ValueError):
+        return []
+
+
+_srm_cache: dict = {}
+_srm_lock = threading.Lock()
+
+
+def _srm(params: dict, ttl: int) -> dict:
+    """GET the SRM PPT feed (kept ttl seconds per query)."""
+    url = settings().srm_ppt_feed
+    if not url:
+        raise HTTPException(503, "The SRM PPT look-up is not configured.")
+    key = tuple(sorted(params.items()))
+    with _srm_lock:
+        hit = _srm_cache.get(key)
+        if hit and time.time() - hit[0] < ttl:
+            return hit[1]
+    try:
+        r = httpx.get(url, params=params, timeout=20.0)
+        r.raise_for_status()
+        data = r.json() or {}
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, "Could not read SRM (%s)." % type(e).__name__)
+    with _srm_lock:
+        if len(_srm_cache) > 2000:
+            _srm_cache.clear()
+        _srm_cache[key] = (time.time(), data)
+    return data
+
+
+@router.get("/srm/masters")
+def srm_masters(ctx: Ctx = Depends(VIEW)):
+    with db.tx() as cur:
+        _check(cur, ctx)
+    try:   # vendor names from SRM; a SRM outage still leaves the MAJ CAT drop-down working
+        sm = _srm({"action": "masters"}, 600)
+    except HTTPException:
+        sm = {}
+    mine = majcats()
+    have = {str(m.get("major_category") or "").upper() for m in mine}
+    # 08-Dec-2026 (b): SRM categories outside the B&M master (fabric PPTs such as W_C_DBY = woven cotton dobby), offered
+    # only when typed, after the master
+    other = [m for m in (sm.get("major_categories") or []) if str(m.get("major_category") or "").upper() not in have]
+    return {"data": {"major_categories": mine, "srm_major_categories": other, "vendors": sm.get("vendors") or []}}
+
+
+@router.get("/srm/ppts")
+def srm_ppts(vendor: str = "", mc: str = "", date: str = "", days: int = 0, ctx: Ctx = Depends(VIEW)):
+    """08-Dec-2026 (b): mc and date optional - vendor only = that vendor's recent PPTs of every category (for the picker)."""
+    with db.tx() as cur:
+        _check(cur, ctx)
+    vendor, mc, date = vendor.strip()[:120], mc.strip()[:60], date.strip()[:10]
+    if not vendor:
+        raise HTTPException(422, "Give the vendor.")
+    params = {"vendor": vendor}
+    if mc:
+        params["mc"] = mc
+    if len(date) == 10:
+        params["date"] = date
+    if days:
+        params["days"] = str(max(1, min(int(days), 90)))
+    d = _srm(params, 30)
+    return {"data": d.get("ppts") or []}
 
 
 @router.get("/rows")

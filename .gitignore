@@ -45,3 +45,10 @@ summary.txt
 # Deploy-time backup snapshots
 deploy/backup-*/
 *.broken-*
+
+# Excel / CSV files the code reads (from the old V2pulse repo) - committed on purpose
+!pulse/mis_engine/routes/gap_templates/*.xlsx
+!pulse/modules/scmfreight_data/*.xlsx
+!pulse/modules/scminward_data/*.xlsx
+!deploy/xlsx-export-2026-11-16/*.xlsx
+!snowflake/platform/serverless-tasks/tasks.csv

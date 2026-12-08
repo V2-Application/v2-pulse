@@ -99,12 +99,25 @@ def _status(t: dict) -> str:
     return "PENDING"
 
 
-def _shape(u: dict, t: dict) -> dict:
+def _divisions() -> dict:
+    """MAJ CAT -> {division, sub_division} from the SRM masters (08-Dec-2026: DIV / SUB DIV of the report); {} if SRM is down."""
+    from .ppt_cost import _srm, majcats
+    out = {}
+    try:
+        out = {str(m.get("major_category") or "").upper(): m for m in (_srm({"action": "masters"}, 600).get("major_categories") or [])}
+    except Exception:  # noqa: BLE001
+        pass
+    out.update({str(m.get("major_category") or "").upper(): m for m in majcats() if m.get("division")})   # B&M master first
+    return out
+
+
+def _shape(u: dict, t: dict, div: dict | None = None) -> dict:
     base = settings().ac_weave_photo_base.rstrip("/")
+    d = (div or {}).get(str(u.get("major_category") or "").upper()) or {}
     return {"id": u["id"], "folder": u.get("folder_name"), "weave": u.get("weave"), "mvgr": u.get("mvgr"),
             "maj_cat": u.get("major_category"), "url": base + "/" + quote(u.get("r2_key") or "", safe="/"),
             "file": u.get("file_name"), "uploaded_by": u.get("uploaded_by"), "uploaded_at": u.get("created_at"),
-            "approvals": t, "status": _status(t)}
+            "division": d.get("division"), "sub_division": d.get("sub_division"), "approvals": t, "status": _status(t)}
 
 
 @router.get("")
@@ -113,8 +126,8 @@ def photos(ctx: Ctx = Depends(VIEW)):
     rows = _uploads()
     if rows is None:
         return {"data": {"configured": False, "photos": []}}
-    ticks = _ticks([int(u["id"]) for u in rows])
-    return {"data": {"configured": True, "photos": [_shape(u, ticks.get(int(u["id"]), {})) for u in rows]}}
+    ticks, div = _ticks([int(u["id"]) for u in rows]), _divisions()
+    return {"data": {"configured": True, "photos": [_shape(u, ticks.get(int(u["id"]), {}), div) for u in rows]}}
 
 
 @router.post("/{image_id}/approval")

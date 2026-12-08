@@ -1,0 +1,406 @@
+[
+ {
+  "name": "TASK_REFRESH_ALC_ST_MJ_LATEST",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 20 * * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_REFRESH_ALC_ST_MJ_LATEST_GATED()",
+  "flag": false
+ },
+ {
+  "name": "T_GM_ARTICLE_MASTER_NEW_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 5,35 6-23 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_GM_ARTICLE_MASTER_REFRESH('NEW')",
+  "flag": false
+ },
+ {
+  "name": "T_ART360_GAP_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 25 * * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_ART360_GAP_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "T_ART360_BI_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 10 * * * * Asia/Kolkata",
+  "defn": "insert overwrite into V2RETAIL.PULSE.ART360_BI_BASE select * from V2RETAIL.PULSE.V_MST_ART",
+  "flag": false
+ },
+ {
+  "name": "TASK_ISSUE_TRACKERS_META",
+  "wh": "V2_WH",
+  "owner": "ACCOUNTADMIN",
+  "preds": [],
+  "schedule": "USING CRON 25 * * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_ISSUE_TRACKERS_META()",
+  "flag": false
+ },
+ {
+  "name": "TASK_KARMA_REPORTS_META",
+  "wh": "V2_WH",
+  "owner": "ACCOUNTADMIN",
+  "preds": [],
+  "schedule": "USING CRON 20 * * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_KARMA_REPORTS_META()",
+  "flag": false
+ },
+ {
+  "name": "TASK_KPRJ_META",
+  "wh": "V2_WH",
+  "owner": "ACCOUNTADMIN",
+  "preds": [],
+  "schedule": "USING CRON 10 * * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_KARMA_PAGES_SNAPSHOT()",
+  "flag": false
+ },
+ {
+  "name": "TASK_REFRESH_DFS_RPTS",
+  "wh": "V2_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON */20 5-14 * * * Asia/Kolkata",
+  "defn": "CALL V2RETAIL.PULSE.SP_REFRESH_DFS_RPT('V2RETAIL.SILVER.VW_MIS_DAY_WISE_RXL_SUMMARY', 'DWR",
+  "flag": false
+ },
+ {
+  "name": "T_MDM_GAP_BRIEF",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 50 7-22 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_MDM_GAP_BRIEF_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "T_FAB_ART_GAP_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 40 6-22/2 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_FAB_ART_GAP_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "TASK_REFRESH_INV_MRST_MIS",
+  "wh": "AKS_WH_L",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 45 9,11,13 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_REFRESH_INV_MRST_MIS(3)",
+  "flag": false
+ },
+ {
+  "name": "T_APP_ART_GAP_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [
+   "V2RETAIL.PULSE.T_APP_ARTICLE_MASTER_REFRESH"
+  ],
+  "schedule": null,
+  "defn": "call V2RETAIL.PULSE.SP_APP_ART_GAP_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "TASK_REFRESH_DO_PEND",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 55 6,8,13,17,21 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_REFRESH_DO_PEND()",
+  "flag": false
+ },
+ {
+  "name": "TSK_CEO_CKPT_GRCYR",
+  "wh": "V2_WH",
+  "owner": "ACCOUNTADMIN",
+  "preds": [],
+  "schedule": "USING CRON 10 7-23 * * * Asia/Kolkata",
+  "defn": "CALL V2RETAIL.PULSE.SP_CEO_CKPT_GRCYR()",
+  "flag": false
+ },
+ {
+  "name": "T_GM_ARTICLE_MASTER_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 20 6-22/2 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_GM_ARTICLE_MASTER_REFRESH('OLD')",
+  "flag": false
+ },
+ {
+  "name": "TASK_REFRESH_ART_HYG_STORE",
+  "wh": "V2_WH",
+  "owner": "ACCOUNTADMIN",
+  "preds": [],
+  "schedule": "USING CRON 30 8,12,16,20 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_REFRESH_ART_HYG_STORE()",
+  "flag": false
+ },
+ {
+  "name": "T_BM_VENDOR_TYPE_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 15 6-22/2 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_BM_VENDOR_TYPE_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "T_APP_ARTICLE_MASTER_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 50 6-22/2 * * * Asia/Kolkata",
+  "defn": "insert overwrite into V2RETAIL.PULSE.APP_ARTICLE_MASTER_BASE select * from V2RETAIL.PULSE.",
+  "flag": false
+ },
+ {
+  "name": "TASK_BUILD_SP_GAP",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 15 8-22 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_BUILD_SP_GAP()",
+  "flag": false
+ },
+ {
+  "name": "T_NOM_ART_GAP_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 50 6-22/2 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_NOM_ART_GAP_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "T_BM_PRODUCT_GAP",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 40 7,13,19 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_BM_PRODUCT_GAP_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "TASK_REFRESH_SCM_HOURLY_SCANNING",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 0 7,11,13,16,19 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_REFRESH_SCM_HOURLY_SCANNING()",
+  "flag": false
+ },
+ {
+  "name": "T_APP_VAR_GAP_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 0 10,16,22 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_APP_VAR_GAP_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "TASK_REFRESH_INV_LOC_FMT_RECON",
+  "wh": "AKS_WH_L",
+  "owner": "ACCOUNTADMIN",
+  "preds": [
+   "V2RETAIL.PULSE.TASK_REFRESH_INV_LOC_FMT"
+  ],
+  "schedule": null,
+  "defn": "call V2RETAIL.PULSE.SP_REFRESH_INV_LOC_FMT_RECON(3)",
+  "flag": false
+ },
+ {
+  "name": "T_MDM_BNMSAP_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 20 8,13,18 * * * Asia/Kolkata",
+  "defn": "call SP_MDM_BNMSAP_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "T_APP_VV_V_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 20 9,15 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_APP_VV_V_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "TASK_BUILD_BM_DASHBOARD_SUBDIV",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 30 11,18 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_BUILD_BM_DASHBOARD_SUBDIV()",
+  "flag": false
+ },
+ {
+  "name": "TASK_BUILD_GRC_TRACKER_MJ",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 40 9,12,16,18 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_BUILD_GRC_TRACKER_MJ()",
+  "flag": false
+ },
+ {
+  "name": "T_BM_VENDOR_GAP_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [
+   "V2RETAIL.PULSE.T_BM_VENDOR_TYPE_REFRESH"
+  ],
+  "schedule": null,
+  "defn": "call V2RETAIL.PULSE.SP_BM_VENDOR_GAP_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "T_PO_EXT_GAP",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 45 7,13 * * * Asia/Kolkata",
+  "defn": "insert overwrite into V2RETAIL.PULSE.PO_EXT_GAP with ev as (   select po_number, try_to_nu",
+  "flag": false
+ },
+ {
+  "name": "TASK_LOY_GAP_BUILD",
+  "wh": "V2_WH",
+  "owner": "ACCOUNTADMIN",
+  "preds": [],
+  "schedule": "USING CRON 30 9,13,18 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_LOY_GAP_BUILD()",
+  "flag": false
+ },
+ {
+  "name": "T_APP_HH_H_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 15 9,15 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_APP_HH_H_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "TSK_BM_CKPT_DAILY",
+  "wh": "V2_WH",
+  "owner": "ACCOUNTADMIN",
+  "preds": [],
+  "schedule": "USING CRON 20 7,11,15 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_BM_CKPT_BUILD()",
+  "flag": false
+ },
+ {
+  "name": "TASK_BUILD_KARMA_REVIEW_EMP",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 0 6,12 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_BUILD_KARMA_REVIEW_EMP()",
+  "flag": false
+ },
+ {
+  "name": "TASK_V2PULSE_GND",
+  "wh": "WH_SAP_LOAD",
+  "owner": "ACCOUNTADMIN",
+  "preds": [],
+  "schedule": "USING CRON 0 6,10,14 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_V2PULSE_GND_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "TSK_HR_CKPT_DAILY",
+  "wh": "V2_WH",
+  "owner": "ACCOUNTADMIN",
+  "preds": [],
+  "schedule": "USING CRON 35 7,10,13 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_HR_CKPT_BUILD()",
+  "flag": false
+ },
+ {
+  "name": "TASK_REFRESH_SIM_REBAL_STYLE",
+  "wh": "V2_WH",
+  "owner": "ACCOUNTADMIN",
+  "preds": [],
+  "schedule": "USING CRON 30 6 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_REFRESH_SIM_REBAL_STYLE()",
+  "flag": false
+ },
+ {
+  "name": "TSK_IST_BGT_INPUT",
+  "wh": "V2_WH",
+  "owner": "ACCOUNTADMIN",
+  "preds": [],
+  "schedule": "USING CRON 30 8 * * * UTC",
+  "defn": "insert overwrite into v2retail.pulse.ist_bgt_input select * from v2retail.pulse.v_ist_bgt_",
+  "flag": false
+ },
+ {
+  "name": "T_VEND_CAP_DEL_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 0 6 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_VEND_CAP_DEL_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "T_VEND_CAP_PO_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 30 7 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_VEND_CAP_PO_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "TASK_COST_DAILY",
+  "wh": "COMPUTE_WH",
+  "owner": "ACCOUNTADMIN",
+  "preds": [],
+  "schedule": "USING CRON 20 7 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_COST_DAILY(4)",
+  "flag": false
+ },
+ {
+  "name": "T_BM_VENDOR_GRC_ANNUAL_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [],
+  "schedule": "USING CRON 15 7 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_BM_VENDOR_GRC_ANNUAL_REFRESH()",
+  "flag": false
+ },
+ {
+  "name": "TASK_COST_BUDGET_ALERT",
+  "wh": "COMPUTE_WH",
+  "owner": "ACCOUNTADMIN",
+  "preds": [],
+  "schedule": "USING CRON 40 7 * * * Asia/Kolkata",
+  "defn": "call V2RETAIL.PULSE.SP_COST_BUDGET_ALERT(FALSE, NULL)",
+  "flag": false
+ },
+ {
+  "name": "T_BM_VENDOR_GRC_GAP_REFRESH",
+  "wh": "COMPUTE_WH",
+  "owner": "DATA_PLATFORM_ADMIN",
+  "preds": [
+   "V2RETAIL.PULSE.T_BM_VENDOR_GRC_ANNUAL_REFRESH"
+  ],
+  "schedule": null,
+  "defn": "call V2RETAIL.PULSE.SP_BM_VENDOR_GRC_GAP_REFRESH()",
+  "flag": false
+ }
+]
