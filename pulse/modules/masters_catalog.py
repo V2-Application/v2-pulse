@@ -374,6 +374,39 @@ MASTERS += [
                   C("CLUSTER_HEAD_ECODE", label_="Cluster head (code)"), C("CLUSTER_HEAD_NAME", label_="Cluster head"),
                   C("SYNCED_AT", TS, hidden=True)],
          placements=[("central", ["Store & location"]), ("dept:RETAIL_OPS", ["Store masters"])]),
+    # 08-Dec-2026, Harsh Yadav (Admin): store-wise admin function owners. Read-only for everyone: territory, zone and
+    # cluster come live from the HRMS store master, the 16 T1/T2 owners from GOLD.ADMIN_HIER_RULE, which only the data
+    # team changes on a mail from Admin (snowflake/admin-hierarchy/01_admin_hierarchy.sql).
+    dict(code="admin-hierarchy", name="Admin hierarchy (store-wise)", layer="central", owner_dept="IT_ADMIN",
+         view="V_ADMIN_HIERARCHY", source=None, sort="ST_CD",
+         description="Every store, Head Office, DC and hub with its admin owner for each function: admin manager, AC, "
+                     "DG / panel / servo / transformer, DC / hub / facilities / fire training, electricity bills, equipment, "
+                     "R&M / refurbishment and rent bills. A new store gets its owners automatically once HRMS gives it T1 or T2.",
+         refresh="Live. Territory, zone and cluster from the HRMS store master (daily); owner changes go to the data team "
+                 "by mail from Admin.",
+         tags=["admin", "hierarchy", "function owner", "t1", "t2", "ac", "dg", "electricity", "equipment", "rent"],
+         columns=[C("ST_CD", key=True, label_="Store code"), C("ST_NM", label_="Store name"), C("STATE"),
+                  C("SITE_TYPE", label_="Site type"), C("IS_ACTIVE", B, label_="Active"),
+                  C("HIER_STATUS", label_="Hierarchy status"), C("TERRITORY"), C("TERRITORY_HEAD"), C("ZONE"),
+                  C("ZONAL_NAME", label_="Zonal head"), C("CLUSTER"), C("CM_NAME", label_="Cluster manager"),
+                  C("ADMIN_MANAGER"), C("AC", label_="AC"),
+                  C("DG_PANEL_SERVO_TRANSFORMER", label_="DG, panel, servo, transformer"),
+                  C("DC_HUB_ADMIN_FACILITIES_FIRE_TRAINING", label_="DC, hub, admin, facilities, fire training"),
+                  C("ELECTRICITY_BILLS"), C("EQUIPMENT"), C("RM_REFURBISHMENT", label_="R&M / refurbishment"),
+                  C("RENT_BILLS"), C("LAST_REFRESHED", TS, hidden=True)],
+         placements=[("central", ["Store & location"]), ("dept:IT_ADMIN", ["Admin hierarchy"])]),
+    dict(code="admin-hierarchy-summary", name="Admin hierarchy (T1 / T2 summary)", layer="central", owner_dept="IT_ADMIN",
+         view="V_ADMIN_HIERARCHY_SUMMARY", source=None, sort="SORT_NO",
+         description="The 8 admin functions with the T1 and T2 owner of each, active store counts, and when and by whom "
+                     "an owner was last changed.",
+         refresh="Live. Owner changes go to the data team by mail from Admin.",
+         tags=["admin", "hierarchy", "function owner", "t1", "t2", "summary"],
+         columns=[C("SORT_NO", N, label_="#", key=True), C("FUNCTION_NAME", label_="Function"), C("COVERS"),
+                  C("T1_PERSON", label_="T1 owner"), C("T2_PERSON", label_="T2 owner"),
+                  C("T1_ACTIVE_STORES", N, label_="T1 active stores"), C("T2_ACTIVE_STORES", N, label_="T2 active stores"),
+                  C("LAST_CHANGED_ON", TS, label_="Last changed on"), C("LAST_CHANGED_BY", label_="Last changed by"),
+                  C("LAST_REFRESHED", TS, hidden=True)],
+         placements=[("central", ["Store & location"]), ("dept:IT_ADMIN", ["Admin hierarchy"])]),
     dict(code="sap-plant", name="SAP plants", layer="central", owner_dept="IT_ADMIN", view="V_MST_SAP_PLANT",
          source="GOLD.ET_PLANT", sort="PLANT",
          description="SAP plants (stores, RDCs, hubs, vendors' sites) with city, PIN code, state and sales / purchasing org.",
@@ -593,6 +626,7 @@ MASTERS += [
 
 FOLDER_DESC.update({
     "Calendar": "Calendar, fiscal and retail weeks, festivals.",
+    "Admin hierarchy": "Store-wise admin function owners (T1 / T2), read-only.",
 })
 
 
