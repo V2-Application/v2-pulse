@@ -1,6 +1,5 @@
 # Deploys V2Pulse to production (DataCenter, D:\Mahesh\Python\v2pulse) on every push to main.
-# Runs on the self-hosted runner installed on that server (deploy\install-runner.ps1), label v2pulse-prod.
-name: Deploy to production
+# Runs on the self-hosted runner installed on that server (deploy\install-runner.ps1), label v2pulse-prod.name: Deploy to production
 
 on:
   push:
@@ -27,17 +26,25 @@ jobs:
         working-directory: D:\Mahesh\Python\v2pulse
 
     steps:
-      - name: Stop if production has uncommitted edits
+      # GitHub main is the source of truth. Files edited directly on the server are copied to
+      # _pulsebak\<time>-predeploy\ (not in git) and then overwritten, so the deploy never blocks.
+      - name: Back up edits made directly on the server
         run: |
-          $dirty = git -c safe.directory=* status --porcelain --untracked-files=no
-          if ($LASTEXITCODE -ne 0) { throw "git status failed" }
-          if ($dirty) {
-            Write-Host "::error::Production has local edits to tracked files. Commit and push them (or revert them) first; nothing was deployed."
-            $dirty
-            exit 1
+          $dirty = git -c safe.directory=* diff --name-only HEAD
+          if ($LASTEXITCODE -ne 0) { throw "git diff failed" }
+          if (-not $dirty) { Write-Host "No server-side edits."; exit 0 }
+          $dest = Join-Path $env:APP_DIR ("_pulsebak\" + (Get-Date -Format 'yyyyMMdd_HHmmss') + "-predeploy")
+          foreach ($f in $dirty) {
+            $src = Join-Path $env:APP_DIR $f
+            if (Test-Path $src) {
+              $to = Join-Path $dest $f
+              New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null
+              Copy-Item $src $to -Force
+            }
           }
+          Write-Host "::warning::These server-side edits were backed up to $dest and replaced by GitHub main: $($dirty -join ', ')"
 
-      - name: Pull the pushed commit
+      - name: Update code to the pushed commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -45,8 +52,8 @@ jobs:
           git -c safe.directory=* -c "http.extraheader=AUTHORIZATION: basic $auth" fetch origin main
           if ($LASTEXITCODE -ne 0) { throw "git fetch failed" }
           $before = git -c safe.directory=* rev-parse HEAD
-          git -c safe.directory=* merge --ff-only $env:GITHUB_SHA
-          if ($LASTEXITCODE -ne 0) { throw "Production cannot fast-forward to $env:GITHUB_SHA (local commits, or an untracked file in the way). Nothing was changed." }
+          git -c safe.directory=* reset --hard $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw "git reset to $env:GITHUB_SHA failed" }
           Write-Host "Deployed $before -> $(git -c safe.directory=* rev-parse HEAD)"
           git -c safe.directory=* log --oneline "$before..HEAD"
 
