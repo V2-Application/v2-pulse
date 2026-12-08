@@ -3,7 +3,7 @@
 :: Also run automatically by the GitHub Actions deploy (.github\workflows\deploy-production.yml).
 :: Exit code: 0 = ok, 1 = pip install failed, 2 = migration failed. Services are restarted either way.
 setlocal
-cd /d D:\Mahesh\Python\v2pulse
+cd /d C:\nikhil-project\v2pulse
 call .\env.bat
 set NSSM=D:\Mahesh\Python\tools\nssm-2.24-101-g897c7ad\win64\nssm.exe
 set RC=0

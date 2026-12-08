@@ -1,4 +1,4 @@
-# Deploys V2Pulse to production (DataCenter, D:\Mahesh\Python\v2pulse) on every push to main.
+# Deploys V2Pulse to production (DataCenter, C:\nikhil-project\v2pulse) on every push to main.
 # Runs on the self-hosted runner installed on that server (deploy\install-runner.ps1), label v2pulse-prod.name: Deploy to production
 
 on:
@@ -19,11 +19,11 @@ jobs:
     runs-on: [self-hosted, windows, v2pulse-prod]
     timeout-minutes: 30
     env:
-      APP_DIR: D:\Mahesh\Python\v2pulse
+      APP_DIR: C:\nikhil-project\v2pulse
     defaults:
       run:
         shell: powershell
-        working-directory: D:\Mahesh\Python\v2pulse
+        working-directory: C:\nikhil-project\v2pulse
 
     steps:
       # GitHub main is the source of truth. Files edited directly on the server are copied to

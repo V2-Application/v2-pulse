@@ -3,9 +3,9 @@
 :: Windows service V2PulseDB. Data lives in D:\V2PulseData (outside the code folder, so a redeploy can
 :: never touch it). It does NOT touch the existing Postgres instances on 5432 / 5433 / 5434.
 setlocal
-cd /d D:\Mahesh\Python\v2pulse
+cd /d C:\nikhil-project\v2pulse
 call .\env.bat
-set PGBIN=D:\Mahesh\Python\v2pulse\pgsql\bin
+set PGBIN=C:\nikhil-project\v2pulse\pgsql\bin
 set PGDATA=D:\V2PulseData\pgdata
 if exist "%PGDATA%\PG_VERSION" (echo Database already initialised at %PGDATA%. & goto service)
 mkdir D:\V2PulseData 2>nul

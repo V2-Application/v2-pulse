@@ -1,4 +1,4 @@
-$log = 'D:\Mahesh\Python\v2pulse\logs\watchdog.log'
+$log = 'C:\nikhil-project\v2pulse\logs\watchdog.log'
 function Up { try { (Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8875/' -TimeoutSec 15).StatusCode -lt 500 } catch { $_.Exception.Response -ne $null } }
 if (-not (Up)) {
     Start-Sleep 20

@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     # Snowflake: V2Pulse's own service identity (reads V2RETAIL.PULSE views).
     sf_account: str = "a3121383155871-hh80816"
     sf_user: str = "PULSE_SVC"
-    sf_key_path: str = r"D:\Mahesh\Python\v2pulse\keys\pulse_svc_rsa.p8"
+    sf_key_path: str = r"C:\nikhil-project\v2pulse\keys\pulse_svc_rsa.p8"
     sf_role: str = "PULSE_SVC_ROLE"
     sf_warehouse: str = "COMPUTE_WH"
     sf_source_schema: str = "V2RETAIL.PULSE"   # where the curated views live
@@ -93,7 +93,7 @@ class Settings(BaseSettings):
 
     hr_max_deactivate_pct: float = 2.0    # HR sync refuses to mark more users as left in one run
     bootstrap_admins: str = ""            # comma list of employee codes made PORTAL_ADMIN with company scope
-    pg_bin: str = r"D:\Mahesh\Python\v2pulse\pgsql\bin"
+    pg_bin: str = r"C:\nikhil-project\v2pulse\pgsql\bin"
     backup_dir: str = r"D:\V2PulseData\backup"
     backup_keep_days: int = 14
     files_root: str = r"\\DataCenter.v2rd.com\Python\sf-daily-exports"   # kind=file reports must live under here

@@ -1,4 +1,4 @@
-"""Server-side admin commands (run over RDP from D:\Mahesh\Python\v2pulse after `call env.bat`).
+"""Server-side admin commands (run over RDP from C:\nikhil-project\v2pulse after `call env.bat`).
 
     venv\Scripts\python.exe -m pulse.cli set-password V23375     # prompts; break-glass password
     venv\Scripts\python.exe -m pulse.cli make-admin RTNR63 "NIKHIL VIG" RH01 HO-NEW "ASST HEAD"   # admin outside the HR sync

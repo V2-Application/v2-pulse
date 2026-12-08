@@ -1,17 +1,17 @@
 # V2Pulse file permissions (02-Dec-2026, user approved). Run ON THE SERVER (DataCenter 192.168.151.27) in an
-# ADMINISTRATOR PowerShell:   powershell -ExecutionPolicy Bypass -File D:\Mahesh\Python\v2pulse\tools\fix-acl.ps1
+# ADMINISTRATOR PowerShell:   powershell -ExecutionPolicy Bypass -File C:\nikhil-project\v2pulse\tools\fix-acl.ps1
 #
 # Why: D:\ is shared and 'Everyone' had FULL CONTROL over the V2Pulse code, env.bat (database / SMTP / Parivar passwords),
 # the live Postgres data folder and the database backups. Anyone on the network could read the passwords, copy the
 # database, or change the code (= run their own program on this server as SYSTEM).
 #
 # After this:
-#   code  D:\Mahesh\Python\v2pulse      Administrators + SYSTEM full; $Developers modify; other users read only
+#   code  C:\nikhil-project\v2pulse      Administrators + SYSTEM full; $Developers modify; other users read only
 #   secrets  env.bat*, recruitai.txt    Administrators + SYSTEM + $SecretReaders only
-#   logs  D:\Mahesh\Python\v2pulse\logs Administrators + SYSTEM full; $Developers read
+#   logs  C:\nikhil-project\v2pulse\logs Administrators + SYSTEM full; $Developers read
 #   data  D:\V2PulseData                Administrators + SYSTEM full; Postgres service account modify; nobody else
 #
-# Undo (restores every permission exactly as it was):  powershell -File D:\Mahesh\Python\v2pulse\tools\fix-acl.ps1 -Undo
+# Undo (restores every permission exactly as it was):  powershell -File C:\nikhil-project\v2pulse\tools\fix-acl.ps1 -Undo
 param([switch]$Undo)
 $ErrorActionPreference = 'Stop'
 
@@ -20,7 +20,7 @@ $Developers    = @('V2RD\Nikhil.Chhokra')     # add e.g. 'V2RD\<mahesh account>'
 $SecretReaders = @('V2RD\Nikhil.Chhokra')     # may read / edit env.bat remotely; everyone else uses RDP
 # -----------------------------------------------------------------------------------------------------
 
-$Code   = 'D:\Mahesh\Python\v2pulse'
+$Code   = 'C:\nikhil-project\v2pulse'
 $Data   = 'D:\V2PulseData'
 $Backup = 'D:\V2PulseData\acl-backup-20261202'
 $Admins = '*S-1-5-32-544'   # BUILTIN\Administrators

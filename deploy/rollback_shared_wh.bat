@@ -1,7 +1,7 @@
 @echo off
 :: ROLLBACK for switch_to_shared_wh.bat: put V2Pulse back on PULSE_WH / AKS_WH_XS, then restart.
 :: Run as Administrator over RDP. Safe to run twice.
-cd /d D:\Mahesh\Python\v2pulse
+cd /d C:\nikhil-project\v2pulse
 set NSSM=D:\Mahesh\Python\tools\nssm-2.24-101-g897c7ad\win64\nssm.exe
 echo === 1/2 Restoring the warehouse lines in env.bat ===
 powershell -NoProfile -ExecutionPolicy Bypass -File deploy\shared_wh_env.ps1 -Mode off

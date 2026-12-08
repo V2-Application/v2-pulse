@@ -4,7 +4,7 @@
 # Prepared 2026-11-06 for the Saturday 07-Nov change. Called by switch_to_shared_wh.bat / rollback_shared_wh.bat.
 param(
     [Parameter(Mandatory = $true)][ValidateSet('on', 'off')][string]$Mode,
-    [string]$EnvFile = 'D:\Mahesh\Python\v2pulse\env.bat'
+    [string]$EnvFile = 'C:\nikhil-project\v2pulse\env.bat'
 )
 $ErrorActionPreference = 'Stop'
 $backup = $EnvFile + '.bak_before_shared_wh_20261107'

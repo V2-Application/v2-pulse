@@ -2,7 +2,7 @@
 # changes (scroll + fixed header, HL link, hidden _link column), it re-applies them with patch_frontend_grid.ps1. If everything is already in
 # place it does nothing (no backup folders, no writes). Result lines go to logs\frontend_heal.log.
 $ErrorActionPreference = 'Stop'
-$root   = 'D:\Mahesh\Python\v2pulse'
+$root   = 'C:\nikhil-project\v2pulse'
 $static = "$root\pulse\static"
 $here   = Split-Path -Parent $MyInvocation.MyCommand.Path
 $log    = "$root\logs\frontend_heal.log"

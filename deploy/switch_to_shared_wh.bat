@@ -1,7 +1,7 @@
 @echo off
 :: Saturday 07-Nov-2026: point V2Pulse at SHARED_XS_WH, then restart the two services.
 :: Run as Administrator over RDP. Safe to run twice. Undo with rollback_shared_wh.bat.
-cd /d D:\Mahesh\Python\v2pulse
+cd /d C:\nikhil-project\v2pulse
 call .\env.bat
 set NSSM=D:\Mahesh\Python\tools\nssm-2.24-101-g897c7ad\win64\nssm.exe
 echo === 1/3 Pre-check: does SHARED_XS_WH exist and can V2Pulse use it? ===

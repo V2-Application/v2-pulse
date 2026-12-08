@@ -4,7 +4,7 @@
 # 1. On GitHub: repo V2-Application/v2-pulse > Settings > Actions > Runners > New self-hosted runner > Windows.
 #    Copy the token shown after "--token" (valid for 1 hour).
 # 2. In an Administrator PowerShell on this server:
-#    powershell -ExecutionPolicy Bypass -File D:\Mahesh\Python\v2pulse\deploy\install-runner.ps1 -Token <TOKEN>
+#    powershell -ExecutionPolicy Bypass -File C:\nikhil-project\v2pulse\deploy\install-runner.ps1 -Token <TOKEN>
 param(
     [Parameter(Mandatory = $true)][string]$Token,
     [string]$RunnerDir = 'D:\actions-runner-v2pulse',

@@ -1,6 +1,6 @@
 @echo off
 :: Service entry for the V2Pulse web service (NSSM runs this). Reads env.bat on every start.
-cd /d D:\Mahesh\Python\v2pulse
+cd /d C:\nikhil-project\v2pulse
 call .\env.bat
 set TLS=
 if not "%PULSE_TLS_CERT%"=="" set TLS=--ssl-certfile "%PULSE_TLS_CERT%" --ssl-keyfile "%PULSE_TLS_KEY%"

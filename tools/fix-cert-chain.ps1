@@ -1,5 +1,5 @@
 # Fix "Not secure" on https://v2pulse.v2retail.com (02-Dec-2026). Run ON THE SERVER in an ADMINISTRATOR PowerShell:
-#     powershell -ExecutionPolicy Bypass -File D:\Mahesh\Python\v2pulse\tools\fix-cert-chain.ps1
+#     powershell -ExecutionPolicy Bypass -File C:\nikhil-project\v2pulse\tools\fix-cert-chain.ps1
 #
 # Why: the *.v2retail.com certificate (renewed Jun-2026) is issued under GoDaddy's NEW root "GoDaddy TLS Root CA - R1".
 # Chrome / Edge and older PCs do not trust that root yet, so they show "Not secure". GoDaddy's fix: the server must also

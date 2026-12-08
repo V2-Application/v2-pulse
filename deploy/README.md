@@ -8,12 +8,12 @@ V2Pulse runs as three Windows services on the DataCenter box, beside the Report 
 | `V2Pulse` | Web app + API (uvicorn, 2 workers) | 8875 |
 | `V2PulseWorker` | Background jobs (HR sync, snapshots, Control Tower, portal checks, log partitions) | — |
 
-Code lives in `D:\Mahesh\Python\v2pulse` (`\\DataCenter.v2rd.com\Python\v2pulse`). The existing
+Code lives in `C:\nikhil-project\v2pulse` (`\\DataCenter.v2rd.com\Python\v2pulse`). The existing
 Postgres instances on 5432, 5433 and 5434 (PostgreSQL 15/17/18) are not touched.
 
 ## One-time install (over RDP, as Administrator)
 
-1. **Settings.** Copy `deploy\env.bat.example` to `D:\Mahesh\Python\v2pulse\env.bat` and fill it in.
+1. **Settings.** Copy `deploy\env.bat.example` to `C:\nikhil-project\v2pulse\env.bat` and fill it in.
    Postgres passwords: 24+ characters, letters and digits only (they go into connection URLs and batch files).
 2. **Snowflake, Part B.** Someone with ACCOUNTADMIN runs Part B of `deploy\snowflake_setup.sql`
    (creates `PULSE_SVC` and `PULSE_SVC_ROLE`; uses the existing `COMPUTE_WH`, no new warehouse).

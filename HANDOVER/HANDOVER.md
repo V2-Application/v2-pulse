@@ -22,7 +22,7 @@ Folder contents:
   Health check: `GET /healthz` returns `{"ok":true,"db":true}`.
 - **Server:** DataCenter (192.168.151.27). It runs three Windows services (NSSM): `V2Pulse` (API + web, port 8875),
   `V2PulseWorker` (background jobs and explorer builds) and `V2PulseDB` (Postgres 16, localhost:5435 only).
-- **Live code = the share** `\\DataCenter\Python\v2pulse` (on the server: `D:\Mahesh\Python\v2pulse`).
+- **Live code = the share** `\\DataCenter\Python\v2pulse` (on the server: `C:\nikhil-project\v2pulse`).
   **There is no git.** Other developers (Akash, Mahesh, the T&A and CEO-cockpit work) edit the same files, sometimes on the same day.
   So: always start from the live file, never from an old copy. Back up before every change (`_pulsebak\<stamp>-<label>`).
 - **Data:** Snowflake `V2RETAIL`. V2Pulse's own objects are in schema **`V2RETAIL.PULSE`**, owned by role **`DATA_PLATFORM_ADMIN` (DPA)**.
@@ -79,7 +79,7 @@ claude mcp add --transport http --scope user v2 https://universal-mcp.akash-bab.
    In that case re-fetch and re-apply your edit; do **not** force it.
 5. **If .py/.sql changed:** check that no build is running first:
    `SELECT * FROM V2RETAIL.PULSE.<X>_META ORDER BY STARTED_AT DESC LIMIT 3` (no `BUILDING` row). Then RDP to DataCenter
-   and run `D:\Mahesh\Python\v2pulse\deploy\update.bat` **as Administrator**. It stops the services, installs requirements, migrates and restarts.
+   and run `C:\nikhil-project\v2pulse\deploy\update.bat` **as Administrator**. It stops the services, installs requirements, migrates and restarts.
    Then check `/healthz`. If the API won't start (502), read the tail of `logs\api.log` first. A failing seed step blocks the whole startup.
 6. **If only .js/.css changed:** bump `?v=` in `pulse/mis_ui/index.html`. No restart; Ctrl+F5 in the browser.
 7. **Verify** in Chrome (page opens, numbers match the source, no console errors).

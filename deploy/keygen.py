@@ -6,7 +6,7 @@ import sys
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else r"D:\Mahesh\Python\v2pulse\keys")
+out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else r"C:\nikhil-project\v2pulse\keys")
 out.mkdir(parents=True, exist_ok=True)
 priv = out / "pulse_svc_rsa.p8"
 if priv.exists():
