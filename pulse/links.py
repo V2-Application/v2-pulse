@@ -3,7 +3,7 @@ Report SQL still builds drill links as http://datacenter.v2rd.com:8875/..., so r
 are turned into a V2Pulse path (/masters/view/...), which opens on whatever V2Pulse address the viewer is on."""
 import re
 
-_DC_8875 = re.compile(r"^https?://(?:datacenter(?:\.v2rd\.com)?|192\.168\.151\.27|v2pulse\.v2retail\.com):8875(?=/|$)", re.I)
+_DC_8875 = re.compile(r"^https?://(?:datacenter(?:\.v2rd\.com)?|192\.168\.151\.27|v2pulse\.v2retail\.com):(?:8875|8881)(?=/|$)", re.I)
 
 
 def local(v):

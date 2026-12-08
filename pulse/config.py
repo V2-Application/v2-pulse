@@ -8,8 +8,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PULSE_", env_file=".env", extra="ignore")
 
     env: str = "prod"                     # dev | prod ; dev enables the dev login (02-Dec-2026: default prod, dev must be set)
-    base_url: str = "http://127.0.0.1:8875"
-    port: int = 8875
+    base_url: str = "http://127.0.0.1:8881"
+    port: int = 8881
     # 19-Nov-2026: V2Pulse answers only on these host names (any port); every other address (DataCenter, the
     # server IP, ...) is refused with a page pointing to canonical_url. localhost works only from the server itself.
     # Empty allowed_hosts = no host check.

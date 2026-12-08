@@ -5,7 +5,7 @@ V2Pulse runs as three Windows services on the DataCenter box, beside the Report 
 | Service | What | Port |
 | --- | --- | --- |
 | `V2PulseDB` | Dedicated PostgreSQL 16 instance, data in `D:\V2PulseData\pgdata` | 127.0.0.1:5435 (not reachable from the LAN) |
-| `V2Pulse` | Web app + API (uvicorn, 2 workers) | 8875 |
+| `V2Pulse` | Web app + API (uvicorn, 2 workers) | 8881 |
 | `V2PulseWorker` | Background jobs (HR sync, snapshots, Control Tower, portal checks, log partitions) | — |
 
 Code lives in `C:\nikhil-project\v2pulse` (`\\DataCenter.v2rd.com\Python\v2pulse`). The existing
@@ -22,8 +22,8 @@ Postgres instances on 5432, 5433 and 5434 (PostgreSQL 15/17/18) are not touched.
    private key never leaves it). It prints an `alter user PULSE_SVC set rsa_public_key = ...` line:
    run that in Snowflake as ACCOUNTADMIN.
 4. `deploy\install-postgres.bat` — creates the `V2PulseDB` service, roles, database, and applies migrations.
-5. `deploy\install-services.bat` — installs and starts `V2Pulse` and `V2PulseWorker`, opens port 8875.
-6. Open `http://DataCenter.v2rd.com:8875/healthz` → `{"ok": true, ...}`.
+5. `deploy\install-services.bat` — installs and starts `V2Pulse` and `V2PulseWorker`, opens port 8881.
+6. Open `http://DataCenter.v2rd.com:8881/healthz` → `{"ok": true, ...}`.
 
 ## Masters (Part C)
 
@@ -60,7 +60,7 @@ Until Microsoft sign-in is registered (below), the pilot uses break-glass passwo
    codes in `PULSE_BOOTSTRAP_ADMINS` portal administrators with company scope.
 2. On the server, set the first admin's password once:
    `venv\Scripts\python.exe -m pulse.cli set-password V23375`
-3. Sign in at `http://DataCenter.v2rd.com:8875` with employee code + password. Then use
+3. Sign in at `http://DataCenter.v2rd.com:8881` with employee code + password. Then use
    Admin › Users to give pilot users roles and (where needed) passwords.
 
 ## Web address: http://v2pulse.v2retail.com
@@ -69,7 +69,7 @@ IIS site **V2Pulse** (app pool V2Pulse, no managed code) binds `http *:80` for h
 proxies to the service with ARR + URL Rewrite (`deploy\iis-site\web.config`, same pattern as LoyaltyDash). env.bat sets
 `PULSE_BASE_URL=http://v2pulse.v2retail.com` and `PULSE_TRUSTED_PROXIES=127.0.0.1/32,::1/128` so the logs keep each
 person's real IP (ARR's `ip:port` X-Forwarded-For is handled). Internal DNS needs an A record
-`v2pulse.v2retail.com -> 192.168.151.27`, like loyalty / karma / crm. Port 8875 keeps working directly.
+`v2pulse.v2retail.com -> 192.168.151.27`, like loyalty / karma / crm. Port 8881 keeps working directly.
 For HTTPS add an `https *:443` binding for the same host with a valid `*.v2retail.com` certificate (the one on this
 server expired on 4 Jun 2026), then set `PULSE_BASE_URL=https://v2pulse.v2retail.com` and `PULSE_COOKIE_SECURE=true`.
 
@@ -96,9 +96,9 @@ Entra accepts only **https** redirect addresses (except localhost), so this need
 
 1. A DNS name for the server (e.g. `pulse.v2retail.com` → 192.168.151.27 on the internal DNS) and a
    certificate for it (PEM cert + key). Put their paths in `PULSE_TLS_CERT` / `PULSE_TLS_KEY`, set
-   `PULSE_BASE_URL=https://pulse.v2retail.com:8875` and `PULSE_COOKIE_SECURE=true`.
+   `PULSE_BASE_URL=https://pulse.v2retail.com:8881` and `PULSE_COOKIE_SECURE=true`.
 2. An app registration in Entra: single tenant, Web platform, redirect URI
-   `https://pulse.v2retail.com:8875/auth/entra/callback`, a client secret, optional claim `email`.
+   `https://pulse.v2retail.com:8881/auth/entra/callback`, a client secret, optional claim `email`.
    Put tenant id, client id and secret into env.bat.
 3. `deploy\update.bat`. The "Sign in with Microsoft" button appears. Accounts are matched to employees
    by email; staff whose HRMS email is missing or shared get linked in Admin › Users › Link email.

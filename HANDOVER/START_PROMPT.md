@@ -15,7 +15,7 @@ I am taking over V2Pulse MIS work from Nikhil Vig. The handover is in C:\V2PULSE
    - I can read \\DataCenter\Python\v2pulse (list pulse\modules\mis_*.py with dates).
    - The v2 MCP works: run SELECT CURRENT_ROLE(), CURRENT_WAREHOUSE() and
      SELECT 'STMJ', STATUS, STARTED_AT FROM V2RETAIL.PULSE.STMJ_EXP_META ORDER BY STARTED_AT DESC LIMIT 1.
-   - http://v2pulse.v2retail.com:8875/healthz answers {"ok":true,...}.
+   - http://v2pulse.v2retail.com:8881/healthz answers {"ok":true,...}.
    - In my Chrome (Claude in Chrome) I am signed in to V2Pulse, and /mis/stmj-explorer opens.
 3. Then summarise in 10 lines: which MIS explorers exist, how they are built and when, how I deploy a change, and the open items.
 Do not change or rebuild anything yet.

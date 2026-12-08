@@ -74,7 +74,7 @@ REGIONAL_HEAD, AREA_MGR, STORE_MGR, WH_OPS. Store scope (ST_CD) is applied by th
 ## Library tree names (third deploy, 2026-10-16)
 Tree names (Central and each department tree, in Reports and in Masters) are data in `nav.tree_name`
 (migration `0006_tree_names.sql`, which starts both Central trees as "Central"). Rename them at
-**http://192.168.151.27:8875/manage/trees** (needs the tree's edit permission: `reports.tree.central` /
+**http://192.168.151.27:8881/manage/trees** (needs the tree's edit permission: `reports.tree.central` /
 `.tree.dept` / `.tree.all`, and the same for masters), or `PUT /api/v1/<reports|masters>/trees/<tree>`
 with `{"name": ..., "name_hi": ...}`; an empty name resets to the default. Names must be unique per library;
 every rename is in the action log (`reports.tree.rename`). Files: `pulse/modules/reports.py`,

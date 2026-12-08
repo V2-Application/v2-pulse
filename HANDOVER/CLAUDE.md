@@ -1,6 +1,6 @@
 # Claude Code instructions: V2Pulse MIS work
 
-You are helping maintain **V2Pulse MIS** (http://v2pulse.v2retail.com:8875/mis) for V2 Retail. The work was handed over by Nikhil Vig (RTNR63).
+You are helping maintain **V2Pulse MIS** (http://v2pulse.v2retail.com:8881/mis) for V2 Retail. The work was handed over by Nikhil Vig (RTNR63).
 The handover folder holds `HANDOVER.md` (access, deploy routine, rules, open items) and `knowledge/*.md` (one note per report or feature,
 with decisions, object names and traps). **Before any V2Pulse task, read HANDOVER.md, then every knowledge note that touches the task.**
 After you finish a piece of work, add what you learned (new tables, decisions, traps, dates) to the matching knowledge note,

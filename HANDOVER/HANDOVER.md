@@ -18,9 +18,9 @@ Folder contents:
 
 ## 1. What V2Pulse MIS is
 
-- **URL:** http://v2pulse.v2retail.com:8875 (same as 192.168.151.27:8875). MIS workspace: `/mis`.
+- **URL:** http://v2pulse.v2retail.com:8881 (same as 192.168.151.27:8881). MIS workspace: `/mis`.
   Health check: `GET /healthz` returns `{"ok":true,"db":true}`.
-- **Server:** DataCenter (192.168.151.27). It runs three Windows services (NSSM): `V2Pulse` (API + web, port 8875),
+- **Server:** DataCenter (192.168.151.27). It runs three Windows services (NSSM): `V2Pulse` (API + web, port 8881),
   `V2PulseWorker` (background jobs and explorer builds) and `V2PulseDB` (Postgres 16, localhost:5435 only).
 - **Live code = the share** `\\DataCenter\Python\v2pulse` (on the server: `C:\nikhil-project\v2pulse`).
   **There is no git.** Other developers (Akash, Mahesh, the T&A and CEO-cockpit work) edit the same files, sometimes on the same day.

@@ -35,7 +35,7 @@ def pulse_url(url):
     if not m:
         return url
     port, path, rest = m.group(1), m.group(2) or "", m.group(3) or ""
-    if port == "8875":
+    if port in ("8875", "8881"):   # 08-Dec-2026: V2Pulse moved 8875 -> 8881; old links still work
         return (path or "/") + rest
     if port == "8874":
         return "/control-tower"
