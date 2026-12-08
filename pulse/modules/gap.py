@@ -1161,7 +1161,8 @@ def _stfilter(t: dict, st: str, acts: dict, binds: dict) -> tuple[list[str], lis
         return (["1=0"] if keep else []), [st]
     binds["st_keys"] = json.dumps(keys)
     cond = "array_contains(%s::variant, parse_json(%%(st_keys)s))" % _rk(t)
-    return [cond if keep else "not " + cond], [st, hashlib.sha1(binds["st_keys"].encode()).hexdigest()[:16]]
+    # 08-Dec-2026 security: sha1 here is only a cache-key fingerprint (usedforsecurity=False, for scanners).
+    return [cond if keep else "not " + cond], [st, hashlib.sha1(binds["st_keys"].encode(), usedforsecurity=False).hexdigest()[:16]]
 
 
 def _reopen(key: str, rks: list[str]):
@@ -1216,7 +1217,8 @@ def _tab(key: str, ctx: Ctx | None = None) -> dict:
 def _run(code: str, sql: str, binds: dict, key: list, ctx: Ctx, max_rows: int) -> tuple[list[dict], str | None]:
     # The gateway caches by key, not by SQL text: a fingerprint of the SQL makes a changed query (new deploy) skip
     # results cached by the old one.
-    key = list(key) + [hashlib.sha1(sql.encode("utf-8")).hexdigest()[:12]]
+    # 08-Dec-2026 security: sha1 here is only a cache-key fingerprint (usedforsecurity=False, for scanners).
+    key = list(key) + [hashlib.sha1(sql.encode("utf-8"), usedforsecurity=False).hexdigest()[:12]]
     try:
         res = gateway.run_sql("gap:" + code, sql, binds, key, ctx.user_id, cache_seconds=CACHE_SECONDS,
                               max_rows=max_rows, bucket="bi", limit=RATE_PER_HOUR)
@@ -1519,9 +1521,10 @@ def _status_counts(t: dict, key: str, acts: dict, where: list, binds: dict, ck: 
         b = dict(binds)
         b["sc_keys"] = json.dumps(marked)
         rk = _rk(t)
+        # 08-Dec-2026 security: the sha1 below is only a cache-key fingerprint (usedforsecurity=False, for scanners).
         rows, _ = _run(key + ":sc", "select %s K, count(*) N from %s%s where %s and array_contains(%s::variant,"
                        " parse_json(%%(sc_keys)s)) group by 1" % (rk, DB, t["src"], " and ".join(where), rk),
-                       b, ["sc"] + ck[:3] + [hashlib.sha1(b["sc_keys"].encode()).hexdigest()[:16]], ctx, len(marked))
+                       b, ["sc"] + ck[:3] + [hashlib.sha1(b["sc_keys"].encode(), usedforsecurity=False).hexdigest()[:16]], ctx, len(marked))
         for r in rows:
             if r["K"] in acts:
                 counts[acts[r["K"]]["status"]] += int(r["N"])

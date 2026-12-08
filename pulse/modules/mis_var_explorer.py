@@ -609,7 +609,8 @@ def export(req: ExportReq, ctx: Ctx = Depends(require(EXPORT))):
     if len(req.rows) > 100_000:
         raise HTTPException(422, "Too many rows to export - collapse some of the tree first.")
     buf = io.BytesIO()
-    wb = xlsxwriter.Workbook(buf, {"in_memory": True})
+    # 08-Dec-2026 security: strings_to_formulas off - a text value starting with "=" is written as text
+    wb = xlsxwriter.Workbook(buf, {"in_memory": True, "strings_to_formulas": False})
     ws = wb.add_worksheet("Explorer")
     hdr = wb.add_format({"bold": True, "bg_color": "#0f2747", "font_color": "#ffffff", "border": 1})
     fmts = {"int": wb.add_format({"num_format": "#,##0"}), "dec": wb.add_format({"num_format": "#,##0.00"}),

@@ -14,8 +14,9 @@
             k: null, fopts: {} };
   var HIDDEN = { resolved: 1, ignored: 1 };   // statuses the default view leaves out
 
+  // 08-Dec-2026 security: also escape the single quote (defence in depth for attribute values)
   function esc(v) {
-    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
   var inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
   var one = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -312,7 +313,8 @@
     });
     $("run").disabled = miss.length > 0;
     $("fnote").innerHTML = miss.length
-      ? '<span class="bad">Choose a ' + miss.map(function (m) { return m[1]; }).join(" and ") + " to run.</span> All three are required on every report."
+      // 08-Dec-2026 security: level names come from the server catalog - escape them
+      ? '<span class="bad">Choose a ' + miss.map(function (m) { return esc(m[1]); }).join(" and ") + " to run.</span> All three are required on every report."
       : "The division, sub-division and category stay chosen when you switch reports.";
     syncUrl();
   }
@@ -502,8 +504,9 @@
         var a = actOf(it.k), on = !!S.pick[it.k];
         pre = (S.canAct ? '<td class="ck"><input type="checkbox" class="rk" data-k="' + esc(it.k) + '"' + (on ? " checked" : "") +
                           ' aria-label="Select row"></td>' : "") +
-          '<td class="stc"><button type="button" class="stb st-' + a.status + '" data-k="' + esc(it.k) + '" title="' +
-          esc(a.remark ? a.label + ": " + a.remark : a.label) + (a.by ? " · " + (a.by_name || a.by) + ", " + when(a.at).text : "") + '">' +
+          // 08-Dec-2026 security: the marker's name / time were outside esc() inside title="..." (attribute injection)
+          '<td class="stc"><button type="button" class="stb st-' + esc(a.status) + '" data-k="' + esc(it.k) + '" title="' +
+          esc((a.remark ? a.label + ": " + a.remark : a.label) + (a.by ? " · " + (a.by_name || a.by) + ", " + when(a.at).text : "")) + '">' +
           esc(a.label) + (a.reopened ? ' <span class="reo">reopened</span>' : "") + "</button>" +
           (a.remark ? '<div class="rmk" title="' + esc(a.remark) + '">' + esc(a.remark) + "</div>" : "") + "</td>";
       }
@@ -536,7 +539,8 @@
     if (!el || !S.data.status) return;
     el.innerHTML = '<span class="stk">Action status</span>' + S.data.status.map(function (s) {
       var cur = S.st === s.key;
-      return '<button type="button" class="stchip st-' + s.key + '" data-st="' + s.key + '" aria-pressed="' + cur + '">' +
+      // 08-Dec-2026 security: escape the server status key in attributes
+      return '<button type="button" class="stchip st-' + esc(s.key) + '" data-st="' + esc(s.key) + '" aria-pressed="' + cur + '">' +
         esc(s.label) + " <b>" + (s.n == null ? "—" : inr.format(s.n)) + "</b>" +
         (s.hidden && S.st === "active" ? ' <small>hidden</small>' : "") + "</button>";
     }).join("") + (S.st !== "active" ? '<button type="button" class="linkbtn" data-st="active">Back to open work</button>' : "") +
@@ -549,7 +553,7 @@
 
   function statusOptions(cur) {
     return S.statuses.map(function (s) {
-      return '<option value="' + s.key + '"' + (s.key === cur ? " selected" : "") + ">" + esc(s.label) + "</option>";
+      return '<option value="' + esc(s.key) + '"' + (s.key === cur ? " selected" : "") + ">" + esc(s.label) + "</option>";   // 08-Dec-2026 security: esc key
     }).join("");
   }
 
@@ -619,13 +623,14 @@
     pop.innerHTML = '<div class="cfh">Action status</div>' +
       (S.canAct
         ? '<div class="strad">' + S.statuses.map(function (s) {
-            return '<label class="cfrow"><input type="radio" name="ast" value="' + s.key + '"' + (s.key === a.status ? " checked" : "") +
-              '> <span class="stb st-' + s.key + '">' + esc(s.label) + "</span></label>";
+            // 08-Dec-2026 security: escape the server status key in attributes
+            return '<label class="cfrow"><input type="radio" name="ast" value="' + esc(s.key) + '"' + (s.key === a.status ? " checked" : "") +
+              '> <span class="stb st-' + esc(s.key) + '">' + esc(s.label) + "</span></label>";
           }).join("") + "</div>" +
           '<textarea id="aRm" class="search arm" maxlength="500" rows="2" placeholder="Remark (optional)" aria-label="Remark">' +
           esc(a.remark || "") + "</textarea>" +
           '<div class="cfacts"><button type="button" class="btn" id="aCx">Cancel</button><button type="button" class="btn primary" id="aOk">Save</button></div>'
-        : '<div><span class="stb st-' + a.status + '">' + esc(a.label) + "</span>" + (a.remark ? " " + esc(a.remark) : "") + "</div>") +
+        : '<div><span class="stb st-' + esc(a.status) + '">' + esc(a.label) + "</span>" + (a.remark ? " " + esc(a.remark) : "") + "</div>") +
       '<div class="cfh hh">History</div><div class="hist" id="aHist"><div class="cfnote">Loading…</div></div>';
     if (S.canAct) {
       $("aCx").addEventListener("click", closeFilter);
@@ -796,7 +801,7 @@
     S.statuses = b.statuses || []; S.reopenDays = b.reopen_days || 7;
     S.canAct = !!(b.user && b.user.can_act);
     $("selSt").innerHTML = '<option value="active">Open work (hide Resolved, Ignore)</option><option value="all">Everything</option>' +
-      S.statuses.map(function (s) { return '<option value="' + s.key + '">' + esc(s.label) + " only</option>"; }).join("");
+      S.statuses.map(function (s) { return '<option value="' + esc(s.key) + '">' + esc(s.label) + " only</option>"; }).join("");   // 08-Dec-2026 security: esc key
     if (b.user) $("who").innerHTML = esc(b.user.name) + (b.user.scope ? " · " + esc(b.user.scope) : "");
     var want = p.get("tab");
     selectTab(S.tabs.some(function (t) { return t.key === want; }) ? want : S.tabs[0].key);

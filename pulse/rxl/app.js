@@ -335,7 +335,8 @@
     var val = function (m, a) { var v = M[m].f(a); return Number.isFinite(v) ? (M[m].t === "amt" || M[m].t === "gap" || M[m].t === "int" ? Math.round(v) : +v.toFixed(4)) : ""; };
     rowsOut.push(["Total"].concat(t.keyCols.slice(1).map(function () { return ""; })).concat(t.measures.map(function (m) { return val(m, t.tot); })));
     t.list.forEach(function (g) { rowsOut.push(t.keyCols.map(function (k) { return g.keys[k.k]; }).concat(t.measures.map(function (m) { return val(m, g.a); }))); });
-    var s = rowsOut.map(function (r) { return r.map(function (c) { c = String(c == null ? "" : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\r\n");
+    // 08-Dec-2026 security: CSV formula injection - text cells starting = + - @ TAB CR get a leading ' (numbers untouched)
+    var s = rowsOut.map(function (r) { return r.map(function (c) { c = String(c == null ? "" : c); if (/^[=+\-@\t\r]/.test(c) && !/^[-+]?\d+(\.\d+)?$/.test(c)) c = "'" + c; return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\r\n");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + s], { type: "text/csv" }));
     a.download = "RXL " + t.title + " " + D.from + " to " + D.to + ".csv"; document.body.appendChild(a); a.click(); a.remove();
   }
@@ -399,7 +400,8 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest("#fav"); if (!b || b.disabled) return;
     var on = b.getAttribute("aria-pressed") === "true"; b.disabled = true;
-    (on ? fetch("/api/v1/me/favorites/" + FAV.kind + "/" + FAV.ref, { method: "DELETE", credentials: "same-origin", headers: { "X-CSRF-Token": csrf() } })
+    // 08-Dec-2026 security: encode the path segment (constant today; matches rhd)
+    (on ? fetch("/api/v1/me/favorites/" + FAV.kind + "/" + encodeURIComponent(FAV.ref), { method: "DELETE", credentials: "same-origin", headers: { "X-CSRF-Token": csrf() } })
         : fetch("/api/v1/me/favorites", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() }, body: JSON.stringify(FAV) }))
       .then(function (r) { if (r.ok) favShow(!on); }).finally(function () { b.disabled = false; });
   });

@@ -1,0 +1,2006 @@
+{
+"_note": "B&M major categories for the VENDOR PPT TO PRESENTATION sheet (MAJ CAT drop-down) = MAJ CAT MASTER of Desktop WEAVE WISE REPORT.xlsx (Snowflake PULSE.PD_WEAVE_WISE_MASTER, 398, sheet order). DIV / SUB DIV = most common in GOLD.DIM_PRODUCT_V2, else the SRM masters (ppt-lookup). 08-Dec-2026 piyush. Regenerate with the query in this file's commit message. Rows with inferred=true had no division in either source and take the one of their neighbours (same prefix).",
+"major_categories": [
+{
+"major_category": "IB_B_SUIT_FS",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_BERMUDA",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_DNGR_SUIT",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_DNGR_SUIT_FS",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_H_B_SUIT_FS",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_H_B_SUIT_HS",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_H_DNGR_SUIT",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_HALF_PANT",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_JEANS",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_KURTA_ST",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_PYJAMA",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_ROMPER_SUIT",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_SHIRT_FS",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_SHIRT_HS",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_SUIT",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_T_B_SUIT_FS",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_T_DNGR_SUIT",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_TEES_FS",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_TEES_HS",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_TRSR",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IB_VEST",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "IBW_B_SUIT",
+"division": "KIDS",
+"sub_division": "IBW"
+},
+{
+"major_category": "IBW_FLC_B_SUIT",
+"division": "KIDS",
+"sub_division": "KIW"
+},
+{
+"major_category": "IBW_JKT_FS",
+"division": "KIDS",
+"sub_division": "IBW"
+},
+{
+"major_category": "IBW_PLFL_B_SUIT",
+"division": "KIDS",
+"sub_division": "IBW"
+},
+{
+"major_category": "IBW_PYJAMA",
+"division": "KIDS",
+"sub_division": "IBW"
+},
+{
+"major_category": "IBW_SHRN_B_SUIT",
+"division": "KIDS",
+"sub_division": "KIW"
+},
+{
+"major_category": "IBW_SWEATER",
+"division": "KIDS",
+"sub_division": "IBW"
+},
+{
+"major_category": "IBW_T_SHIRT",
+"division": "KIDS",
+"sub_division": "IBW"
+},
+{
+"major_category": "IBW_THRM_L",
+"division": "KIDS",
+"sub_division": "IBW",
+"inferred": true
+},
+{
+"major_category": "IBW_THRM_U",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "IBW_THRM_W",
+"division": "KIDS",
+"sub_division": "IBW"
+},
+{
+"major_category": "IBW_WLN_B_SUIT",
+"division": "KIDS",
+"sub_division": "IBW",
+"inferred": true
+},
+{
+"major_category": "IG_DNGR_SUIT",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "IG_FNC_FROCK",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "IG_FROCK_FS",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "IG_FROCK_HSR",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "IG_FROCK_TXL",
+"division": "KIDS",
+"sub_division": "IG",
+"inferred": true
+},
+{
+"major_category": "IG_FROCK_TXT",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "IG_HOT_PANT",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "IG_HOT_PANT_ST",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "IG_N_SUIT_FS",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "IG_SLIPS",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "IG_ST",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "IG_ST_FS",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "IG_TOP_FS",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "IG_TOP_HS",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "IGW_JKT_FS",
+"division": "KIDS",
+"sub_division": "IGW"
+},
+{
+"major_category": "JB_B_SUIT_SL",
+"division": "KIDS",
+"sub_division": "KB-SETS"
+},
+{
+"major_category": "JB_B_SUIT_ST_FS",
+"division": "KIDS",
+"sub_division": "KB-SETS"
+},
+{
+"major_category": "JB_B_SUIT_ST_HS",
+"division": "KIDS",
+"sub_division": "KB-SETS"
+},
+{
+"major_category": "JB_BRIEF",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "JB_CRG",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "JB_H_B_SUIT_FS",
+"division": "KIDS",
+"sub_division": "KB-SETS"
+},
+{
+"major_category": "JB_H_B_SUIT_HS",
+"division": "KIDS",
+"sub_division": "KB-SETS"
+},
+{
+"major_category": "JB_H_BERMUDA",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "JB_H_PYJAMA",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "JB_JEANS",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "JB_K_SHIRT_HS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "JB_KURTA_ST",
+"division": "KIDS",
+"sub_division": "KB-SETS"
+},
+{
+"major_category": "JB_SHIRT_FS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "JB_SHIRT_HS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "JB_SUIT",
+"division": "KIDS",
+"sub_division": "KB-SETS"
+},
+{
+"major_category": "JB_T_B_SUIT_FS",
+"division": "KIDS",
+"sub_division": "KB-SETS"
+},
+{
+"major_category": "JB_T_B_SUIT_HS",
+"division": "KIDS",
+"sub_division": "KB-SETS"
+},
+{
+"major_category": "JB_T_BERMUDA",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "JB_T_JAMAICAN",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "JB_T_PYJAMA",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "JB_T_SHIRT_PN_HS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "JB_TEES_FS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "JB_TEES_HD_FS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "JB_TEES_HOLI",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "JB_TEES_HS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "JB_TEES_SL",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "JB_TRSR",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "JB_VEST",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "JBW_B_SUIT",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "JBW_JKT_FS",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "JBW_JKT_SL",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "JBW_PYJAMA",
+"division": "KIDS",
+"sub_division": "KBW-L"
+},
+{
+"major_category": "JBW_SHACKET",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "JBW_SWEATER_FS",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "JBW_SWEATER_SL",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "JBW_T_SHIRT_FS",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "JBW_T_SHIRT_HD_FS",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "JBW_T_SUIT",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "JBW_THRM_L",
+"division": "KIDS",
+"sub_division": "KBW-L"
+},
+{
+"major_category": "JBW_THRM_U",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "JBW_THRM_W",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "JBW_WNDCHTR",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "JG_BLOOMER",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_CARGO",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_CO_ORD_ST_FS",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_D_HOT_PANT",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_H_FROCK",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_H_HOT_PANT",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_H_HOT_PANT_ST",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_H_PYJAMA",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_H_SKRT",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_H_SKRT_TOP_ST",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_H_ST",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_H_TOP_FS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_H_TOP_HS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_HAREMS",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_HOT_PANT_ST",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_JEANS",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_KURTI_FS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_N_SUIT_FS",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_PANTY",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_PW_FROCK",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_SKRT_TOP_ST",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_SLIPS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_ST",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_ST_FS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_T_FROCK",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_T_HOT_PANT",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_T_HOT_PANT_ST",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_T_M_FROCK_HS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_T_PYJAMA",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_T_SKRT",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "JG_T_SKRT_TOP_ST",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_T_ST",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_T_TOP_FS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JG_T_TOP_HS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "JGW_BLAZER",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "JGW_FLC_TOP",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "JGW_JKT_FS",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "JGW_JKT_SL",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "JGW_LEGGING",
+"division": "KIDS",
+"sub_division": "KGW-L"
+},
+{
+"major_category": "JGW_PYJAMA",
+"division": "KIDS",
+"sub_division": "KGW-L"
+},
+{
+"major_category": "JGW_SKEEVY",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "JGW_ST",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "JGW_SWEATER_FS",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "JGW_SWEATER_SL",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "JGW_THRM_L",
+"division": "KIDS",
+"sub_division": "KGW-L"
+},
+{
+"major_category": "JGW_THRM_U",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "JGW_THRM_W",
+"division": "KIDS",
+"sub_division": "KGW-L"
+},
+{
+"major_category": "JGW_TOP",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "JGW_W_PONCHO",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "KBW_CAP",
+"division": "KIDS",
+"sub_division": "KBW-L"
+},
+{
+"major_category": "KBW_EAR_BAND",
+"division": "KIDS",
+"sub_division": "KBW-L"
+},
+{
+"major_category": "KBW_GLOVES",
+"division": "KIDS",
+"sub_division": "KBW-L"
+},
+{
+"major_category": "KGW_CAP",
+"division": "KIDS",
+"sub_division": "KGW-L"
+},
+{
+"major_category": "KGW_EAR_BAND",
+"division": "KIDS",
+"sub_division": "KGW-L"
+},
+{
+"major_category": "KGW_GLOVES",
+"division": "KIDS",
+"sub_division": "KGW-L"
+},
+{
+"major_category": "KI_ACC",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KI_B_SUIT_SL",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "KI_B_SUIT_ST_HS",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "KI_BIB",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KI_BLOOMER",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "KI_BOOTY",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KI_FEEDING_BOTTLE",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KI_GIFT_ST_FS",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KI_MOSQUITO_NET",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KI_PILLOW",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KI_SIPPER",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KI_SKRT_TOP_ST",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "KI_T_B_SUIT_HS",
+"division": "KIDS",
+"sub_division": "IB"
+},
+{
+"major_category": "KI_TOWEL",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KIW_BLANKET",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KIW_BOOTY",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KIW_CAP",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KIW_GIFT_ST",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KIW_GLOVES",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KIW_JKT_SL",
+"division": "KIDS",
+"sub_division": "IBW"
+},
+{
+"major_category": "KIW_SLEEP_BAG_SL",
+"division": "KIDS",
+"sub_division": "IA"
+},
+{
+"major_category": "KIW_ST",
+"division": "KIDS",
+"sub_division": "IGW"
+},
+{
+"major_category": "KIW_TOP",
+"division": "KIDS",
+"sub_division": "IG"
+},
+{
+"major_category": "L_AW_TOP_Hs",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_BACK PACK",
+"division": "TA",
+"sub_division": "TA"
+},
+{
+"major_category": "L_BLAZER_MW",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_BRA",
+"division": "LADIES",
+"sub_division": "LN&L"
+},
+{
+"major_category": "L_CARGO",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "L_CIG_PANT",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "L_CO-ORD_SET",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_CULOTTES",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "L_D_JKT",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_DUFFLE",
+"division": "TA",
+"sub_division": "TA"
+},
+{
+"major_category": "L_DUFFLE_TROLEY",
+"division": "TA",
+"sub_division": "TA"
+},
+{
+"major_category": "L_DUPATTA",
+"division": "LADIES",
+"sub_division": "LK&L"
+},
+{
+"major_category": "L_H_CAPRI",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "L_H_CROP_TOP_FS",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_H_CROP_TOP_HS",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_H_HOT_PANT",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "L_H_NIGHTY",
+"division": "LADIES",
+"sub_division": "LN&L"
+},
+{
+"major_category": "L_H_PYJAMA",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "L_H_TOP_FS",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_H_TOP_HOLI",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_H_TOP_HS",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_HAREMS",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "L_HW_FLC_TOP",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "L_HW_PYJAMA",
+"division": "LADIES",
+"sub_division": "LW",
+"inferred": true
+},
+{
+"major_category": "L_HW_STOLE",
+"division": "LADIES",
+"sub_division": "LW",
+"inferred": true
+},
+{
+"major_category": "L_HW_SWEATER_FS",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "L_HW_TOP",
+"division": "LADIES",
+"sub_division": "LW",
+"inferred": true
+},
+{
+"major_category": "L_JEANS",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "L_JOGGER",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "L_KURTI_FS",
+"division": "LADIES",
+"sub_division": "LK&L"
+},
+{
+"major_category": "L_KURTI_HS",
+"division": "LADIES",
+"sub_division": "LK&L"
+},
+{
+"major_category": "L_KURTI_ST",
+"division": "LADIES",
+"sub_division": "LK&L"
+},
+{
+"major_category": "L_LEGGING",
+"division": "LADIES",
+"sub_division": "LK&L"
+},
+{
+"major_category": "L_LNG_SKIRT",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "L_LW_FLC_TOP",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "L_LW_PYJAMA",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "L_LW_STOLE",
+"division": "LADIES",
+"sub_division": "LW",
+"inferred": true
+},
+{
+"major_category": "L_LW_SWEATER_FS",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "L_LW_TOP",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "L_N_SUIT",
+"division": "LADIES",
+"sub_division": "LN&L"
+},
+{
+"major_category": "L_PANTY",
+"division": "LADIES",
+"sub_division": "LN&L"
+},
+{
+"major_category": "L_PLAZO",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "L_RAINCOAT",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_SCARF",
+"division": "LADIES",
+"sub_division": "LK&L"
+},
+{
+"major_category": "L_SCHOOL BAG",
+"division": "TA",
+"sub_division": "TA"
+},
+{
+"major_category": "L_SHIRTS",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_SLIPS",
+"division": "LADIES",
+"sub_division": "LN&L"
+},
+{
+"major_category": "L_SPRT_BRA",
+"division": "LADIES",
+"sub_division": "LN&L"
+},
+{
+"major_category": "L_T_HOT_PANT",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "L_T_M_FRK_FS",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_T_M_FRK_HS",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_T_NIGHTY",
+"division": "LADIES",
+"sub_division": "LN&L"
+},
+{
+"major_category": "L_T_PYJAMA",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "L_T_TOP_FS",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_T_TOP_HS",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_T_TOP_SL",
+"division": "LADIES",
+"sub_division": "LU"
+},
+{
+"major_category": "L_TRACKING_BAG",
+"division": "TA",
+"sub_division": "TA"
+},
+{
+"major_category": "L_UPRIGHT",
+"division": "TA",
+"sub_division": "TA"
+},
+{
+"major_category": "L_W_TRSR",
+"division": "LADIES",
+"sub_division": "LL"
+},
+{
+"major_category": "LW_BLAZER",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_BLAZER_WLN",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_CAP",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_CO_ORD_SET",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_EAR_BAND",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_FLC_TOP",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_GLOVES",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_HW_JKT_FS",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_JKT_SL",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_KURTI",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_KURTI_ST",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_LEGGING",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_LTW_JKT_FS",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_NIGHT_SUIT",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_PLAZO",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_PYJAMA",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_SHACKET",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_SHAWL",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_SKEEVY",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_STOLE",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_SWEATER_FS",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_SWEATER_SL",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_THRM_LOWER",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_THRM_UPPER",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_TOP",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "LW_WNDCHTR_JKT_FS",
+"division": "LADIES",
+"sub_division": "LW"
+},
+{
+"major_category": "M_BLAZER",
+"division": "MENS",
+"sub_division": "MO"
+},
+{
+"major_category": "M_BOXER",
+"division": "MENS",
+"sub_division": "MS-IW"
+},
+{
+"major_category": "M_BRIEF",
+"division": "MENS",
+"sub_division": "MS-IW"
+},
+{
+"major_category": "M_CARGO",
+"division": "MENS",
+"sub_division": "ML"
+},
+{
+"major_category": "M_F_SHIRT_FS",
+"division": "MENS",
+"sub_division": "MU"
+},
+{
+"major_category": "M_F_TRSR",
+"division": "MENS",
+"sub_division": "ML"
+},
+{
+"major_category": "M_HOLI",
+"division": "MENS",
+"sub_division": "MO"
+},
+{
+"major_category": "M_HOLI_KURTA_HS",
+"division": "MENS",
+"sub_division": "MU"
+},
+{
+"major_category": "M_HOLI_SHIRT_HS",
+"division": "MENS",
+"sub_division": "MU"
+},
+{
+"major_category": "M_HOLI_TEES_HS",
+"division": "MENS",
+"sub_division": "MS-U"
+},
+{
+"major_category": "M_HW_JKT_FS",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "M_HW_PYJAMA",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "M_HW_SWEATER_FS",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "M_HW_TEES_FS",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "M_JEANS",
+"division": "MENS",
+"sub_division": "ML"
+},
+{
+"major_category": "M_K_BERMUDA",
+"division": "MENS",
+"sub_division": "MS-L"
+},
+{
+"major_category": "M_K_CO_ORD_SET",
+"division": "MENS",
+"sub_division": "MS-U"
+},
+{
+"major_category": "M_K_PYJAMA",
+"division": "MENS",
+"sub_division": "MS-L"
+},
+{
+"major_category": "M_K_SHIRT_HS",
+"division": "MENS",
+"sub_division": "MU"
+},
+{
+"major_category": "M_K_TRSR",
+"division": "MENS",
+"sub_division": "ML"
+},
+{
+"major_category": "M_KRT_PYJ",
+"division": "MENS",
+"sub_division": "MO"
+},
+{
+"major_category": "M_KRT_PYJAMA_3PC",
+"division": "MENS",
+"sub_division": "MO"
+},
+{
+"major_category": "M_KURTA_FS",
+"division": "MENS",
+"sub_division": "MU"
+},
+{
+"major_category": "M_KURTA_HS",
+"division": "MENS",
+"sub_division": "MU"
+},
+{
+"major_category": "M_LW_JKT_FS",
+"division": "MENS",
+"sub_division": "MW",
+"inferred": true
+},
+{
+"major_category": "M_LW_PYJAMA",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "M_LW_SWEATER_FS",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "M_LW_TEES_FS",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "M_MODI_JKT",
+"division": "MENS",
+"sub_division": "MO"
+},
+{
+"major_category": "M_PRW_SHIRT_FS",
+"division": "MENS",
+"sub_division": "MU"
+},
+{
+"major_category": "M_PW_SHIRT_FS",
+"division": "MENS",
+"sub_division": "MU"
+},
+{
+"major_category": "M_RNCT",
+"division": "MENS",
+"sub_division": "MS-L"
+},
+{
+"major_category": "M_SANDO",
+"division": "MENS",
+"sub_division": "MS-U"
+},
+{
+"major_category": "M_SF_SHIRT_FS",
+"division": "MENS",
+"sub_division": "MU"
+},
+{
+"major_category": "M_SUIT",
+"division": "MENS",
+"sub_division": "MO"
+},
+{
+"major_category": "M_TEES_FS",
+"division": "MENS",
+"sub_division": "MS-U"
+},
+{
+"major_category": "M_TEES_HS",
+"division": "MENS",
+"sub_division": "MS-U"
+},
+{
+"major_category": "M_TEES_PN_HS",
+"division": "MENS",
+"sub_division": "MS-U"
+},
+{
+"major_category": "M_TEES_SL",
+"division": "MENS",
+"sub_division": "MS-U"
+},
+{
+"major_category": "M_TIGHTS_FS",
+"division": "MENS",
+"sub_division": "MS-U"
+},
+{
+"major_category": "M_TIGHTS_HS",
+"division": "MENS",
+"sub_division": "MS-U"
+},
+{
+"major_category": "M_VEST",
+"division": "MENS",
+"sub_division": "MS-IW"
+},
+{
+"major_category": "M_W_BERMUDA",
+"division": "MENS",
+"sub_division": "MS-L"
+},
+{
+"major_category": "M_W_CO_ORD_SET",
+"division": "MENS",
+"sub_division": "MU"
+},
+{
+"major_category": "M_W_JAMAICAN",
+"division": "MENS",
+"sub_division": "MS-L"
+},
+{
+"major_category": "M_W_PYJAMA",
+"division": "MENS",
+"sub_division": "MS-L"
+},
+{
+"major_category": "M_W_SHIRT_FS",
+"division": "MENS",
+"sub_division": "MU"
+},
+{
+"major_category": "M_W_SHIRT_HS",
+"division": "MENS",
+"sub_division": "MU"
+},
+{
+"major_category": "M_W_TRSR",
+"division": "MENS",
+"sub_division": "ML"
+},
+{
+"major_category": "MW_BLAZER",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_CAP",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_DNM_JKT_FS",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_EAR_CAP",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_GLOVES",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_HRY_SWTR_FS",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_HW_JKT_FS",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_JKT_FS",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_JKT_SL",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_LW_JKT_FS",
+"division": "MENS",
+"sub_division": "MW",
+"inferred": true
+},
+{
+"major_category": "MW_MODI_JKT",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_MUFFLER",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_POLY_JKT_FS",
+"division": "MENS",
+"sub_division": "MW",
+"inferred": true
+},
+{
+"major_category": "MW_PU_JKT_FS",
+"division": "MENS",
+"sub_division": "MW",
+"inferred": true
+},
+{
+"major_category": "MW_PYJAMA",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_SHACKET",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_SWEATER_SL",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_SWTR_FS",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_TEES_FS",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_TEES_HUD_FS",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_TEES_SL",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_THRM_LOWER",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_THRM_UPPER",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_TRACK_SUIT",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "MW_WNDCHTR_JKT_FS",
+"division": "MENS",
+"sub_division": "MW"
+},
+{
+"major_category": "YB_BRIEF",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "YB_CRG",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "YB_H_B_SUIT_HS",
+"division": "KIDS",
+"sub_division": "KB-SETS"
+},
+{
+"major_category": "YB_H_BERMUDA",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "YB_H_PYJAMA",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "YB_JEANS",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "YB_K_SHIRT_HS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "YB_KURTA_ST",
+"division": "KIDS",
+"sub_division": "KB-SETS"
+},
+{
+"major_category": "YB_SHIRT_FS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "YB_SHIRT_HS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "YB_SUIT",
+"division": "KIDS",
+"sub_division": "KB-SETS"
+},
+{
+"major_category": "YB_T_BERMUDA",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "YB_T_JAMAICAN",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "YB_T_PYJAMA",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "YB_T_SHIRT_PN_HS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "YB_TEES_FS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "YB_TEES_HD_FS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "YB_TEES_HOLI",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "YB_TEES_HS",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "YB_TEES_SL",
+"division": "KIDS",
+"sub_division": "KB-U"
+},
+{
+"major_category": "YB_TRSR",
+"division": "KIDS",
+"sub_division": "KB-L"
+},
+{
+"major_category": "YBW_JKT_FS",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "YBW_JKT_SL",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "YBW_PYJAMA",
+"division": "KIDS",
+"sub_division": "KBW-L"
+},
+{
+"major_category": "YBW_SHACKET",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "YBW_SWEATER_FS",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "YBW_T_SHIRT_FS",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "YBW_T_SHIRT_HD_FS",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "YBW_T_SUIT",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "YBW_THRM_L",
+"division": "KIDS",
+"sub_division": "KBW-L"
+},
+{
+"major_category": "YBW_THRM_U",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "YBW_THRM_W",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "YBW_WNDCHTR",
+"division": "KIDS",
+"sub_division": "KBW-U"
+},
+{
+"major_category": "YG_CARGO",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "YG_CO_ORD_ST_FS",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "YG_D_HOT_PANT",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "YG_H_FROCK",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "YG_H_HOT_PANT",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "YG_H_PYJAMA",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "YG_H_SKRT",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "YG_H_TOP_FS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "YG_H_TOP_HS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "YG_HAREMS",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "YG_JEANS",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "YG_N_SUIT_FS",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "YG_PANTY",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "YG_PW_FROCK",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "YG_SKRT_TOP_ST",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "YG_SLIPS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "YG_ST",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "YG_ST_FS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "YG_T_FROCK",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "YG_T_HOT_PANT",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "YG_T_M_FROCK_HS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "YG_T_PYJAMA",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "YG_T_SKRT",
+"division": "KIDS",
+"sub_division": "KG-L"
+},
+{
+"major_category": "YG_T_TOP_FS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "YG_T_TOP_HS",
+"division": "KIDS",
+"sub_division": "KG-U"
+},
+{
+"major_category": "YGW_BLAZER",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "YGW_FLC_TOP",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "YGW_JKT_FS",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "YGW_JKT_SL",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "YGW_LEGGING",
+"division": "KIDS",
+"sub_division": "KGW-L"
+},
+{
+"major_category": "YGW_PYJAMA",
+"division": "KIDS",
+"sub_division": "KGW-L"
+},
+{
+"major_category": "YGW_SKEEVY",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "YGW_ST",
+"division": "KIDS",
+"sub_division": "KGW-L"
+},
+{
+"major_category": "YGW_SWEATER_FS",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "YGW_THRM_L",
+"division": "KIDS",
+"sub_division": "KGW-L"
+},
+{
+"major_category": "YGW_THRM_U",
+"division": "KIDS",
+"sub_division": "KGW-U"
+},
+{
+"major_category": "YGW_THRM_W",
+"division": "KIDS",
+"sub_division": "KGW-L"
+},
+{
+"major_category": "YGW_TOP",
+"division": "KIDS",
+"sub_division": "KGW-U"
+}
+]
+}

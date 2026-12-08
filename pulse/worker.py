@@ -141,14 +141,16 @@ def _jobs():
         """Nightly pg_dump (custom format) as the owner; keeps the newest N days. Snapshot rows (snap.*) are
         left out: refresh jobs rebuild them from Snowflake, and forced row-level security refuses to dump them."""
         import os
-        import subprocess
+        import subprocess  # nosec B404 - 08-Dec-2026 security review: pg_dump only, argument list, no shell
         from urllib.parse import urlparse, unquote
         s = settings()
         u = urlparse(s.database_owner_url)
         os.makedirs(s.backup_dir, exist_ok=True)
         name = os.path.join(s.backup_dir, "pulse-%s.dump" % datetime.now().strftime("%Y%m%d-%H%M"))
         env = {**os.environ, "PGPASSWORD": unquote(u.password or "")}
-        r = subprocess.run([os.path.join(s.pg_bin, "pg_dump.exe"), "-h", u.hostname, "-p", str(u.port), "-U",
+        # 08-Dec-2026 security review: no shell; every argument comes from server settings (env.bat), none from a request;
+        # the password goes through PGPASSWORD, not the command line
+        r = subprocess.run([os.path.join(s.pg_bin, "pg_dump.exe"), "-h", u.hostname, "-p", str(u.port), "-U",  # nosec B603
                             unquote(u.username), "-Fc", "--exclude-table-data=snap.*", "-f", name,
                             u.path.lstrip("/")],
                            env=env, capture_output=True, text=True, timeout=3600, stdin=subprocess.DEVNULL)

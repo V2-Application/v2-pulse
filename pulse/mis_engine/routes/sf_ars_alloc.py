@@ -924,7 +924,8 @@ def alloc_export(req: AllocReq):
     order = ", ".join(f'"{c}"' for c in lvl.order_by)
     cur.execute(f"SELECT {proj} FROM {lvl.view}{where} ORDER BY {order}")
     hdr = [c[0] for c in cur.description]
-    tag = "" if ses == NO_SESSION else f"_{ses}"
+    # 08-Dec-2026 security: the session comes from the request and lands in Content-Disposition - keep only safe characters
+    tag = "" if ses == NO_SESSION else "_" + "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in ses)
     return _stream_csv(cur, hdr, f"ARS_ALLOCATION_{lvl.key.upper()}{tag}.csv")
 
 

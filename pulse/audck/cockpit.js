@@ -1,6 +1,7 @@
 (function () {
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // 08-Dec-2026 security: esc also encodes the single quote (defence in depth for attribute values)
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = v => v === null || v === undefined || v === '' || isNaN(+v) ? null : +v;
   const f = (v, d = 0) => { v = num(v); return v === null ? '–' : v.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }); };
   const lakh = v => num(v) === null ? '–' : '₹' + f(v / 1e5, 2) + ' L';
@@ -58,7 +59,7 @@
       const x = r.cells[p] || {}, cnt = num(x.n);
       const v = show === 'val' ? lakh(x.val) : show === 'loc' ? f(x.loc) : f(x.n);
       const dis = !cnt;
-      return `<button class="chip ${dis ? 'na' : tone}" ${dis ? 'disabled' : ''} data-seq="${r.seq}" data-per="${p}"
+      return `<button class="chip ${dis ? 'na' : tone}" ${dis ? 'disabled' : ''} data-seq="${esc(r.seq)}" data-per="${esc(p)}"
         data-title="${esc(r.parameter + ' · ' + r.sub + ' · ' + PLABEL[p])}"><div class="l">${esc(label)}</div><div class="v num">${v}</div>
         <div class="s">${show === 'n' ? esc(unitOf(r, p)) : show === 'loc' ? 'locations' : 'value'}</div></button>`;
     };
@@ -100,7 +101,8 @@
   }
   function closeDrill() { $('dr').classList.remove('open'); document.body.style.overflow = ''; }
   function csv() {
-    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    // 08-Dec-2026 security: CSV formula injection - text cells starting = + - @ (or tab/CR) get a leading ' so Excel shows them as text
+    const q = v => { let t = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(t) && !/^[+-]?\d+(\.\d+)?$/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     const lines = [DCOL.map(c => q(c[1])).join(',')].concat(DROWS.map(r => DCOL.map(c => q(r[c[0]])).join(',')));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' }));

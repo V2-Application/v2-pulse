@@ -253,7 +253,8 @@
           var i = list.length, img0 = c.querySelector("img");
           // photo host not allowed by the page's image policy (web.py CSP img-src) -> card opens the photo in a new tab instead
           img0.addEventListener("error", function () { c._bad = true; M.clear(img0.parentNode).appendChild(el("span", { "class": "ph-no", text: "Click to open photo ↗" })); });
-          c.addEventListener("click", function () { if (c._bad) window.open(it.url, "_blank", "noopener"); else zoom(i); });
+          // 08-Dec-2026 security: open only http(s) / same-site photo URLs in the new tab (no javascript:/data:)
+          c.addEventListener("click", function () { if (c._bad) { if (/^(https?:\/\/|\/(?!\/))/i.test(String(it.url))) window.open(it.url, "_blank", "noopener"); } else zoom(i); });
         }
         list.push(c); grid.appendChild(c);
       });

@@ -77,7 +77,8 @@
     var row = el("div", { "class": "item" }, [
       el("div", { style: "flex:1 1 340px;min-width:0" }, [
         el("div", { "class": "row", style: "gap:6px" }, [el("span", { "class": "name", text: x.name }), x.enabled ? null : el("span", { "class": "chip grey", text: "disabled" }),
-          live ? el("span", { "class": "chip", html: '<span class="spin"></span> ' + live + (x.live_rows ? " · " + M.fmtNum(x.live_rows) + " rows" : "") }) : statusChip(x.last_status)]),
+          // 08-Dec-2026 security: live_status comes from the API - escaped before it goes into html
+          live ? el("span", { "class": "chip", html: '<span class="spin"></span> ' + M.esc(live) + (x.live_rows ? " · " + M.fmtNum(x.live_rows) + " rows" : "") }) : statusChip(x.last_status)]),
         el("div", { "class": "muted small", text: { master: "Master", mis_report: "MIS report", mis_book: "MIS workbook" }[x.kind] + ": " + x.target + " · " + x.format.toUpperCase() +
           " · " + cronText(x) + " · next " + (x.next_run_at ? M.fmtDate(x.next_run_at) : "-") + " · owner " + x.owner_emp_code }),
         el("div", { "class": "muted small", text: x.folder + (x.live_progress ? " · " + x.live_progress : "") })]),

@@ -27,7 +27,7 @@ def _nets(spec: str):
 
 
 def client_ip(request: Request) -> str:
-    peer = request.client.host if request.client else "0.0.0.0"
+    peer = request.client.host if request.client else "0.0.0.0"   # nosec B104 - placeholder address, not a bind; fails ip_allowed
     s = settings()
     try:
         if s.trusted_proxies and any(ipaddress.ip_address(peer) in n for n in _nets(s.trusted_proxies)):
@@ -185,13 +185,22 @@ def _security_headers(resp, path):
     resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN" if own else "DENY")
     # 04-Dec-2026: + article photo host (PD nominated fabric FG_PHOTO_HYP) - FG photo viewer on /mis/nomfab-weave
     # 08-Dec-2026: + pub-6d446... = Article Creation WEAVE WISE photo bucket (weave-wise-mc/), shown on /mis/pd-weave-wise
+    # 08-Dec-2026: + SRM PPT photo hosts (storage, R2 pub-01a3c..., api.v2retail.com) - PPT photos on the VENDOR PPT TO PRESENTATION sheet
     resp.headers.setdefault("Content-Security-Policy",
-                            "default-src 'self'; img-src 'self' data: https://files.v2retail.net https://pub-fef1ebc0d586419e95e342b7b73a655d.r2.dev https://pub-6d446c8877b540c49d306be2eedbf3b4.r2.dev; style-src 'self' 'unsafe-inline'; "
+                            "default-src 'self'; img-src 'self' data: https://files.v2retail.net https://pub-fef1ebc0d586419e95e342b7b73a655d.r2.dev https://pub-6d446c8877b540c49d306be2eedbf3b4.r2.dev https://pymdqnnwwxrgeolvgvgv.supabase.co https://pub-01a3c658c14f45ba8bf91adee0e497b0.r2.dev https://api.v2retail.com; style-src 'self' 'unsafe-inline'; "
                             "script-src 'self'; connect-src 'self'; frame-ancestors " + ("'self'" if own else "'none'") + "; base-uri 'self'")
     if settings().cookie_secure:
         resp.headers.setdefault("Strict-Transport-Security", "max-age=%d" % settings().hsts_max_age_s)
     if path.startswith(("/api/", "/auth/")):
         resp.headers.setdefault("Cache-Control", "no-store")
+    # 08-Dec-2026 security (VAPT): headers the scan reported missing. Clipboard stays allowed (copy buttons on reports);
+    # popups keep window.opener (channel.js reads it); other v2retail.com sites may still link our files.
+    resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+    resp.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
+    resp.headers.setdefault("Cross-Origin-Resource-Policy", "same-site")
+    resp.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+    if (resp.headers.get("content-type") or "").startswith("text/html"):
+        resp.headers.setdefault("Cache-Control", "no-cache")   # pages are always revalidated (most already say so)
 
 
 def current(request: Request) -> Ctx:

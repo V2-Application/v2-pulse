@@ -1,9 +1,11 @@
 (function () {
   var CELLS = ["oneliner_report", "oneliner_gap", "detail_report", "detail_gap"], data = [];
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  // 08-Dec-2026 security: report links from the API must be same-site paths or http(s) - a javascript:/data: URL becomes "#"
+  function safeUrl(u) { u = String(u == null ? "" : u).trim(); return /^(\/(?![\/\\])|https?:\/\/)/i.test(u) ? u : "#"; }
   function cell(list) {
     if (!list.length) return '<span class="na">Not available</span>';
-    return "<ul>" + list.map(function (r) { return '<li><a href="' + esc(r.url) + '">' + esc(r.name) + "</a></li>"; }).join("") + "</ul>";
+    return "<ul>" + list.map(function (r) { return '<li><a href="' + esc(safeUrl(r.url)) + '">' + esc(r.name) + "</a></li>"; }).join("") + "</ul>";
   }
   function render() {
     var q = document.getElementById("q").value.trim().toLowerCase(), html = "", shown = 0, links = 0;
@@ -11,7 +13,7 @@
       var hay = (r.subject + " " + CELLS.map(function (c) { return r[c].map(function (x) { return x.name; }).join(" "); }).join(" ")).toLowerCase();
       if (q && hay.indexOf(q) < 0) return;
       shown++;
-      html += '<tr><td class="sn">' + r.sn + '</td><td class="dept">' + esc(r.department) + '</td><td class="subj">' + esc(r.subject) + "</td>";
+      html += '<tr><td class="sn">' + esc(r.sn) + '</td><td class="dept">' + esc(r.department) + '</td><td class="subj">' + esc(r.subject) + "</td>";
       CELLS.forEach(function (c) { links += r[c].length; html += "<td>" + cell(r[c]) + "</td>"; });
       html += "</tr>";
     });

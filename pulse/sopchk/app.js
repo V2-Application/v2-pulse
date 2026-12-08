@@ -67,16 +67,17 @@
     return [String(v), "t"];
   }
   // Excel colours from the spec (optional): "bg" = header fill of the column, "rules" = conditional fill of its cells
-  function hbg(c) { return c && c.bg ? ";background:" + c.bg + ";color:" + (c.fg || "#000") : ""; }   // "fg" = header text colour (e.g. white on dark red)
+  // 08-Dec-2026 security: spec colours / rule classes go inside style="..." / class="..." - escape them (hbg, gbg, rule)
+  function hbg(c) { return c && c.bg ? ";background:" + esc(c.bg) + ";color:" + esc(c.fg || "#000") : ""; }   // "fg" = header text colour (e.g. white on dark red)
   // "gbg" = fill of each group row above the column (Excel colours its header rows differently, e.g. ST FLR FIX); "" = no fill
-  function gbg(c, i) { return c && c.gbg && i < c.gbg.length ? (c.gbg[i] ? ";background:" + c.gbg[i] + ";color:#000" : "") : hbg(c); }
+  function gbg(c, i) { return c && c.gbg && i < c.gbg.length ? (c.gbg[i] ? ";background:" + esc(c.gbg[i]) + ";color:#000" : "") : hbg(c); }
   function rule(c, v) {
     if (!c || !c.rules || v === null || v === undefined || v === "") return "";
     var x = Number(v), s = String(v).trim().toUpperCase();
     for (var k = 0; k < c.rules.length; k++) {
       var r = c.rules[k], ok = r[0] === "eq" ? s === String(r[1]).toUpperCase() : r[0] === "has" ? s.indexOf(String(r[1]).toUpperCase()) >= 0
         : isNaN(x) ? false : r[0] === "gt" ? x > r[1] : r[0] === "lt" ? x < r[1] : r[0] === "ge" ? x >= r[1] : r[0] === "le" ? x <= r[1] : false;
-      if (ok) return " x" + r[2];
+      if (ok) return " x" + esc(r[2]);
     }
     return "";
   }

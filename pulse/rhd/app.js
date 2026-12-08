@@ -338,7 +338,8 @@
   }
   function cmpCSV() {
     if (!CI || !CI.items) return;
-    var q = function (v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    // 08-Dec-2026 security: CSV formula injection - text cells starting = + - @ TAB CR get a leading ' (numbers untouched)
+    var q = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(v) && !/^[-+]?\d+(\.\d+)?$/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [[CI.lvlName, C.lvl === "store" ? "Festivals" : "Stores", "Current sale (Rs)", "LY sale (Rs)", "Growth %", "Difference (Rs)"].join(",")];
     CI.items.forEach(function (e) {
       lines.push([q(e.name), q(C.lvl === "store" ? e.fest : e.n), Math.round(e.cy), Math.round(e.ly), Number.isFinite(e.g) ? (e.g * 100).toFixed(2) : "", Math.round(e.d)].join(","));

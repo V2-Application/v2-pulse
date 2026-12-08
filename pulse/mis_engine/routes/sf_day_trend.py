@@ -755,7 +755,8 @@ def trend_export(req: TrendReq, fmt: str = "xlsx"):
         cur.execute(sql)
         fd, path = tempfile.mkstemp(suffix=".xlsx", prefix="day_trend_")
         os.close(fd)
-        wb = xlsxwriter.Workbook(path, {"constant_memory": True, "use_zip64": True})
+        # 08-Dec-2026 security: strings_to_formulas off - ws.write() would turn a data value starting '=' into a live formula
+        wb = xlsxwriter.Workbook(path, {"constant_memory": True, "use_zip64": True, "strings_to_formulas": False})
         ws = wb.add_worksheet("Sheet1")
         band_fmt = wb.add_format({"bold": True, "align": "center", "bg_color": "#DDEBF7",
                                   "font_size": 8})

@@ -92,9 +92,8 @@ SQL["stock"] = ("i.STORE_CODE", "with m as (select max(SNAP_DATE) L from " + INV
                  " sum(iff(i.SNAP_DATE = f.F, i.MIS_CL_Q, 0)) MS_Q, sum(iff(i.SNAP_DATE = f.F, i.MIS_CL_V, 0)) MS_V, to_varchar(max(m.L)) L, to_varchar(max(f.F)) F"
                  " from " + INV + " i cross join m cross join f left join " + _SSNMAP + " s on s.MJ = i.MJ"
                  " where i.SLOC in ('0017', '0006') and i.SNAP_DATE in (m.L, f.F) and %s group by 1, 2, 3")
-SQL["v01"] = ("v.PLANT", "select v.PLANT ST_CD, coalesce(s.SSN, '(BLANK)') SSN, sum(v.QTY_OVER_1D) Q1, sum(v.VALUE_OVER_1D) V1, sum(v.QTY) Q,"
-                         " count(distinct iff(v.QTY_OVER_1D > 0, v.HU, null)) HU1, max(v.LAST_REFRESHED) L"
-                         " from " + V01 + " v left join " + _SSNMAP + " s on s.MJ = v.MAJ_CAT where v.PLANT_TYPE = 'STORE' and v.ROW_TYPE = 'HU' and %s group by 1, 2")
+# 08-Dec-2026: V01 per store and season from PULSE.V_RODASH_V01_SSN (season per article: DC bin stock class, else the MIS grid) - no (BLANK) season
+SQL["v01"] = ("ST_CD", "select ST_CD, SSN, Q1, V1, Q, HU1, L from V2RETAIL.PULSE.V_RODASH_V01_SSN where %s")
 # V02 STOCK card = stores only (07-Dec-2026): each store's own MSA storage type in SAP warehouse SDC (LX03 / LQUA), view PULSE.V_RODASH_STORE_MSA
 SQL["v02"] = ("ST_CD", "select ST_CD, Q, V, ARTS, L from V2RETAIL.PULSE.V_RODASH_STORE_MSA where %s")
 # 08-Dec-2026: the same store MSA stock by season (V02 card SSN WISE tab); CM / RM / ZM scorecard status (Karma SCORECARD FOR CM / RM / ZM)

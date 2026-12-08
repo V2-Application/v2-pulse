@@ -64,6 +64,19 @@
       ".ww-ticks{display:flex;flex-direction:column;gap:4px;margin:2px 0 4px}",
       ".ww-ticks label{display:flex;align-items:center;gap:6px;border:1px solid #8c8c8c;border-radius:3px;padding:3px 8px;font-weight:600;color:#000;cursor:pointer}",
       ".ww-ticks input:disabled{cursor:not-allowed} .ww-ticks label:has(input:disabled){opacity:.6;cursor:not-allowed}",
+      ".ww-galbox{flex-direction:column;width:min(1200px,96vw);gap:8px}",
+      ".ww-galbox .hd{display:flex;justify-content:space-between;align-items:center;font-size:14px}",
+      ".ww-bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 8px;background:#F4F7FB;border:1px solid #d0d7e2;border-radius:6px;position:sticky;top:0;z-index:2}",
+      ".ww-bulk .btn{font-weight:700} .ww-bulk .btn:disabled{opacity:.45;cursor:not-allowed}",
+      ".ww-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;padding:4px 2px;overflow:auto;max-height:68vh}",
+      ".ww-card{border:1px solid #d0d7e2;border-radius:8px;padding:8px;background:#fff;display:flex;flex-direction:column;gap:6px}",
+      ".ww-card.on{border-color:#1f6fd1;box-shadow:0 0 0 2px #1f6fd1 inset;background:#F3F8FF}",
+      ".ww-card .ph{height:190px;border:3px solid #c9ced6;border-radius:6px;overflow:hidden;background:#fafafa;cursor:zoom-in}",
+      ".ww-card .ph img{width:100%;height:100%;object-fit:contain;display:block}",
+      ".ww-card .ft{display:flex;justify-content:space-between;align-items:center} .ww-card label{cursor:pointer;font-weight:600}",
+      ".ww-card .chip{font-size:10px;padding:2px 6px;border-radius:3px;border:1px solid #8c8c8c}",
+      ".ww-card .fn{font-size:11px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      "table.pp td.ww-all a{font-weight:700;color:#1f6fd1;text-decoration:underline;cursor:pointer}",
       ".ww-grid{display:flex;flex-wrap:wrap;gap:6px;max-height:80vh;overflow:auto;padding:4px}",
       ".ww-grid .pb{display:inline-block;width:110px;height:110px;border:3px solid #c9ced6;border-radius:3px;position:relative;box-sizing:border-box;background:#fafafa}",
       ".ww-grid .pb i{position:absolute;left:0;right:0;bottom:0;font:700 9px/13px Calibri,Arial,sans-serif;font-style:normal;text-align:center;color:#000}",
@@ -313,22 +326,56 @@
           var stamp = now.getFullYear() + "-" + z(now.getMonth() + 1) + "-" + z(now.getDate()) + " " + z(now.getHours()) + ":" + z(now.getMinutes());
           all = Object.keys(by).map(function (f) {   // one row per folder that has photos
             var p0 = by[f][0], mc = MCMAP[String(p0.maj_cat || "").toUpperCase()] || {};
-            return { WEAVE01: p0.weave, MVGR_2: p0.mvgr, DIV: mc.DIV || "", SUB_DIV: mc.SUB_DIV || "", MAJ_CAT: p0.maj_cat, FOLDER_NAME: f, ALL_PHOTO: by[f].length, LAST_REFRESHED: stamp };
+            return { WEAVE01: p0.weave, MVGR_2: p0.mvgr, DIV: p0.division || mc.DIV || "", SUB_DIV: p0.sub_division || mc.SUB_DIV || "", MAJ_CAT: p0.maj_cat, FOLDER_NAME: f, ALL_PHOTO: by[f].length, LAST_REFRESHED: stamp };
           }).sort(function (a, b) { return String(a.MAJ_CAT).localeCompare(String(b.MAJ_CAT)) || String(a.WEAVE01).localeCompare(String(b.WEAVE01)) || String(a.MVGR_2).localeCompare(String(b.MVGR_2)); });
           if (!PCONF) M.toast("Photos are not connected yet (server setting PULSE_AC_SUPABASE_KEY).", "bad");
         }, function (e) { if (!PHOTOS) PHOTOS = {}; M.toast("Could not load the photos: " + ((e && e.message) || e), "bad"); });
       }
-      function openAll(r) {   // gallery: every uploaded photo of the combination
+      function openAll(r) {   // 08-Dec-2026 (user): every photo of the folder, roomy cards; tick several and approve them in one go
         var ps = (PHOTOS && PHOTOS[r.FOLDER_NAME]) || [], mo = el("div", { "class": "ww-modal" }), x = el("button", { type: "button", "class": "x", text: "×", title: "Close" });
-        var grid = el("div", { "class": "ww-grid" });
-        ps.forEach(function (p) { grid.appendChild(photoBox(r, p)); });
-        mo.appendChild(el("div", { "class": "bx", style: { flexDirection: "column", minWidth: "min(900px,94vw)" } }, [el("div", {}, [x, el("b", { text: r.FOLDER_NAME + " · " + ps.length + " photos" })]), grid]));
+        var sel = {}, grid = el("div", { "class": "ww-gal" }), remark = el("input", { type: "text", "class": "input", placeholder: "Remark (optional, for all selected)", maxlength: "500" });
+        var cnt = el("span", { "class": "muted" }), allCb = el("input", { type: "checkbox" }), busy = false;
+        var acts = STATUS.map(function (st0) { var b = el("button", { type: "button", "class": "btn sm", text: st0.label, style: { background: st0.bg, borderColor: st0.bd, color: "#000" } }); b.addEventListener("click", function () { bulk(st0); }); return b; });
+        function count() { var n = Object.keys(sel).length; cnt.textContent = n ? n + " selected" : "tick photos to approve several at once"; acts.forEach(function (b) { b.disabled = !n || busy; }); allCb.checked = n > 0 && n === ps.length; }
+        function card(p) {
+          var s0 = stOf(p.status), cb = el("input", { type: "checkbox" }); cb.checked = !!sel[p.id];
+          var im = el("img", { src: p.url, alt: p.file || "", loading: "lazy" });
+          var c = el("div", { "class": "ww-card" + (sel[p.id] ? " on" : "") }, [
+            el("div", { "class": "ph", style: { borderColor: s0 ? s0.bd : "#c9ced6" } }, im),
+            el("div", { "class": "ft" }, [el("label", {}, [cb, el("span", { text: " select" })]),
+              el("b", { "class": "chip", text: s0 ? s0.label.replace("APP ", "").replace(" CAT HEAD LEVEL", "") : "PENDING", style: { background: s0 ? s0.bg : "#EDEDED" } })]),
+            el("div", { "class": "fn", text: p.file || "", title: (p.file || "") + (p.uploaded_by ? " · " + p.uploaded_by : "") })]);
+          cb.addEventListener("change", function () { if (cb.checked) sel[p.id] = p; else delete sel[p.id]; c.classList.toggle("on", cb.checked); count(); });
+          im.addEventListener("click", function () { openPhoto(r, p, function () { paint(); }); });
+          return c;
+        }
+        function paint() { M.clear(grid); ps.forEach(function (p) { grid.appendChild(card(p)); }); count(); }
+        allCb.addEventListener("change", function () { sel = {}; if (allCb.checked) ps.forEach(function (p) { sel[p.id] = p; }); paint(); });
+        function bulk(st0) {   // tick this level on every selected photo (one call each; the server keeps the order rules)
+          var list = Object.keys(sel).map(function (k) { return sel[k]; }), ok = 0, skip = [];
+          if (!list.length || busy) return;
+          busy = true; count(); cnt.textContent = "Saving " + list.length + "…";
+          list.reduce(function (pr, p) {
+            return pr.then(function () {
+              if ((p.approvals || {})[st0.k]) { ok++; return; }
+              return M.post(WAPI + "/" + p.id + "/approval", { level: st0.k, checked: true, remark: remark.value }).then(function (b) {
+                var np = b && b.data; if (np) { p.approvals = np.approvals; p.status = np.status; } ok++;
+              }, function (e) { skip.push((p.file || p.id) + ": " + ((e && e.message) || e)); });
+            });
+          }, Promise.resolve()).then(function () {
+            busy = false; sel = {}; paint(); refreshCell(r.FOLDER_NAME);
+            M.toast(st0.label + ": " + ok + " photo(s)" + (skip.length ? " · " + skip.length + " not done - " + skip[0] : ""), skip.length ? "bad" : "ok");
+          });
+        }
+        var bar = el("div", { "class": "ww-bulk" }, [el("label", {}, [allCb, el("b", { text: " Select all" })]), cnt, el("span", { style: { flex: "1" } }), el("span", { "class": "muted", text: "Approve selected:" })].concat(acts));
+        mo.appendChild(el("div", { "class": "bx ww-galbox" }, [el("div", { "class": "hd" }, [el("b", { text: r.FOLDER_NAME + " · " + ps.length + " photo(s)" }), x]), bar, remark, grid]));
+        paint();
         var esc = function (e) { if (e.key === "Escape" && !document.querySelectorAll(".ww-modal")[1]) close(); };
         var close = function () { mo.remove(); document.removeEventListener("keydown", esc); };
         x.addEventListener("click", close); mo.addEventListener("click", function (e) { if (e.target === mo) close(); }); document.addEventListener("keydown", esc);
         document.body.appendChild(mo);
       }
-      function openPhoto(r, p) {
+      function openPhoto(r, p, after) {
         var mo = el("div", { "class": "ww-modal" }), x = el("button", { type: "button", "class": "x", text: "×", title: "Close" });
         var img = el("img", { src: p.url, alt: p.file || r.FOLDER_NAME });
         var side = el("div", { style: { minWidth: "320px" } });
@@ -346,7 +393,7 @@
               cb.disabled = true;
               M.post(WAPI + "/" + p.id + "/approval", { level: st0.k, checked: cb.checked, remark: remark.value }).then(function (b) {
                 var np = b && b.data; if (np) { p.approvals = np.approvals; p.status = np.status; }
-                paint(); refreshCell(r.FOLDER_NAME); M.toast((cb.checked ? "Ticked " : "Unticked ") + st0.label, "ok");
+                paint(); refreshCell(r.FOLDER_NAME); if (after) after(); M.toast((cb.checked ? "Ticked " : "Unticked ") + st0.label, "ok");
               }, function (e) { cb.checked = !cb.checked; cb.disabled = false; M.toast("Not saved: " + ((e && e.message) || e), "bad"); });
             });
             boxes.appendChild(el("label", { style: { background: st0.bg, borderColor: st0.bd }, title: allowed ? "" : (on ? "Untick the next level first" : "Tick the level before first") }, [cb, " " + st0.label]));
@@ -356,7 +403,7 @@
           STATUS.forEach(function (st0) { var a = ap[st0.k]; tb.appendChild(el("tr", {}, [st0.label, a ? a.by || "" : "", a ? fmtT(a.at) : "", a ? a.remark || "" : ""].map(function (v) { return el("td", { text: String(v) }); }))); });
           M.clear(side);
           [x, el("div", { style: { fontWeight: "700", marginBottom: "6px" }, text: r.FOLDER_NAME }),
-           el("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", text: "Open the full photo ↗", style: { display: "inline-block", marginBottom: "6px" } }),
+           el("a", { href: /^(https?:\/\/|\/(?!\/))/i.test(String(p.url)) ? p.url : "#", /* 08-Dec-2026 security: http(s) / same-site only */ target: "_blank", rel: "noopener noreferrer", text: "Open the full photo ↗", style: { display: "inline-block", marginBottom: "6px" } }),
            el("div", { style: { marginBottom: "8px" } }, ["Current status: ", el("b", { text: s0 ? s0.label : "PENDING", style: { background: s0 ? s0.bg : "#EDEDED", padding: "1px 6px" } })]),
            el("div", { style: { fontWeight: "600", margin: "6px 0 2px" }, text: "APPROVAL" }), boxes, remark,
            el("div", { style: { fontWeight: "600", margin: "6px 0 4px" }, text: "APPROVAL ROUTING" }), tb].forEach(function (n) { side.appendChild(n); });
@@ -419,6 +466,7 @@
           var tr = el("tr");
           cs.forEach(function (c) {
             if (c.k === "p") { tr.appendChild(photoCell(r)); return; }
+            if (c.f === "ALL_PHOTO" && Number(r.ALL_PHOTO) > 0) { var ta = el("td", { "class": "n ww-all", title: "Open all " + r.ALL_PHOTO + " photo(s) of this folder - approve several at once" }, el("a", { href: "#", text: fmt(r.ALL_PHOTO, "n") })); ta.addEventListener("click", function (e) { e.preventDefault(); openAll(r); }); tr.appendChild(ta); return; }
             var v = r[c.f], td = el("td", { "class": c.k === "n" ? "n" : c.k === "d" ? "d" : "", text: fmt(v, c.k), title: c.k === "t" && v ? String(v) : null });
             var g = c.rule ? rate(v, c.rule) : null; if (g) { td.style.background = CLR[g][0]; td.style.color = CLR[g][1]; }
             tr.appendChild(td);

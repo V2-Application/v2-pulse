@@ -105,7 +105,8 @@
     const r = k.co, rag = (r && r.rag) || 'N', m = K[k.kpi] || GEN;
     const stale = r && r.data_dt && (new Date(DATA.as_of) - new Date(r.data_dt)) / 864e5 > (monthly(k) ? 62 : 2);
     const when = r && monthly(k) ? F.mon(r.data_dt) : '';
-    return `<button class="card ${rag}" type="button" data-kpi="${k.kpi}" aria-label="${esc(k.title)}: ${r ? esc(fmtVal(k, r.val)) : 'no data'}, ${RAGW[rag]}">
+    // 08-Dec-2026 security: API values in attributes are escaped
+    return `<button class="card ${esc(rag)}" type="button" data-kpi="${esc(k.kpi)}" aria-label="${esc(k.title)}: ${r ? esc(fmtVal(k, r.val)) : 'no data'}, ${RAGW[rag]}">
       <div class="ct"><span class="dot"></span>${esc(k.title)}</div>
       <div class="cv">${r ? esc(fmtVal(k, r.val)) : '–'}</div>
       <div class="cs">${r ? esc(m.sub(r)) : 'No data today'}</div>
@@ -180,7 +181,8 @@
     cols.forEach((c, i) => { const s = ST.sort && ST.sort.i === i ? (ST.sort.dir > 0 ? ' ↑' : ' ↓') : ''; h += `<th class="${NUM[c[2]] ? 'n' : ''}" data-s="${i}" scope="col">${esc(c[1])}${s}</th>`; });
     h += (canDrill ? '<th aria-label="Open"></th>' : '') + '</tr></thead><tbody>';
     rows.forEach((r, i) => {
-      h += `<tr class="${r.rag || 'N'}${canDrill ? ' go' : ''}" data-i="${i}"><td class="d"><span class="dot" title="${RAGW[r.rag || 'N']}"></span></td>`;
+      // 08-Dec-2026 security: r.rag comes from the API - escaped in the class attribute
+      h += `<tr class="${esc(r.rag || 'N')}${canDrill ? ' go' : ''}" data-i="${i}"><td class="d"><span class="dot" title="${RAGW[r.rag || 'N']}"></span></td>`;
       cols.forEach(c => {
         const v = cell(r, c), f = c[2];
         h += f === 'wrap' ? `<td class="w">${esc(v)}</td>` : `<td class="${NUM[f] ? 'n' : ''}">${esc((F[f] || F.txt)(v))}</td>`;
@@ -198,7 +200,8 @@
   function csv() {
     if (!ST) return;
     const cols = [['div', 'Location type', 'txt'], ...colsFor().filter(c => c[0] !== 'div'), [r => RAGW[r.rag || 'N'], 'Status', 'txt']];
-    const q = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    // 08-Dec-2026 security: CSV formula injection - text cells starting = + - @ (or tab/CR) get a leading '
+    const q = v => { let s = v == null ? '' : String(v); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const lines = [cols.map(c => q(c[1])).join(',')].concat((ST.view || []).map(r => cols.map(c => q(cell(r, c))).join(',')));
     const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
     const u = URL.createObjectURL(blob), el = document.createElement('a');

@@ -233,6 +233,8 @@ class AnnIn(BaseModel):
 def _check_ann(b: AnnIn):
     if b.link_url and not b.link_url.startswith(("http://", "https://", "/")):
         raise HTTPException(422, "Links must start with http://, https:// or /.")
+    if b.link_url and b.link_url.startswith(("//", "/\\")):   # 08-Dec-2026 security: "//host" is another site, not a V2Pulse path
+        raise HTTPException(422, "Links must start with http://, https:// or /.")
     if b.ends_at and b.starts_at and b.ends_at <= b.starts_at:
         raise HTTPException(422, "The end must be after the start.")
 

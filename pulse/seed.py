@@ -37,7 +37,7 @@ def contracts(sch: str):
         "code": "store_directory", "name": "Store directory", "owner_dept": "PLATFORM",
         "description": "Every store with its zone, region and cluster and the named area heads.",
         "source_object": sch + ".V_STORE_HIERARCHY (Retail Hub STORE_HIERARCHY)",
-        "source_sql": ("select store_code, store_name, state, zone_code, region_code, cluster_code, cluster_head_ecode,"
+        "source_sql": ("select store_code, store_name, state, zone_code, region_code, cluster_code, cluster_head_ecode,"  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
                        " cluster_head_name, region_head_ecode, zone_head_ecode, synced_at from %s.V_STORE_HIERARCHY" % sch),
         "freshness_column": "synced_at", "target_table": "snap.store_directory", "cadence_minutes": 1440,
         "min_rows": 300, "max_swing_pct": 20,
@@ -47,7 +47,7 @@ def contracts(sch: str):
 def query_defs(sch: str):
     return [{
         "code": "org.store_hierarchy", "name": "Store hierarchy (live)",
-        "sql_template": ("select store_code, store_name, state, zone_code, region_code, cluster_code, cluster_head_ecode,"
+        "sql_template": ("select store_code, store_name, state, zone_code, region_code, cluster_code, cluster_head_ecode,"  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
                          " cluster_head_name, synced_at from %s.V_STORE_HIERARCHY where {scope}"
                          " and (%%(zone)s is null or zone_code = %%(zone)s) order by store_code" % sch),
         "params": {"zone": {"type": "str", "required": False, "max_len": 20}},
@@ -64,12 +64,12 @@ def run(cur):
     portals.seed(cur)
     for c in contracts(s.sf_source_schema):
         cols = list(c)
-        cur.execute("insert into data.contract (%s) values (%s) on conflict (code) do update set %s, updated_at = now()"
+        cur.execute("insert into data.contract (%s) values (%s) on conflict (code) do update set %s, updated_at = now()"  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
                     % (", ".join(cols), ", ".join(["%s"] * len(cols)),
                        ", ".join("%s = excluded.%s" % (k, k) for k in cols if k != "code")), [c[k] for k in cols])
     for q in query_defs(s.sf_source_schema):
         cols = list(q)
-        cur.execute("insert into data.query_def (%s) values (%s) on conflict (code) do update set %s"
+        cur.execute("insert into data.query_def (%s) values (%s) on conflict (code) do update set %s"  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
                     % (", ".join(cols), ", ".join(["%s"] * len(cols)),
                        ", ".join("%s = excluded.%s" % (k, k) for k in cols if k != "code")),
                     [json.dumps(q[k]) if k == "params" else q[k] for k in cols])

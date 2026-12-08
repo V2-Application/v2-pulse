@@ -186,7 +186,7 @@ class Pack:
             buf = io.StringIO()
             w = csv.writer(buf)
             w.writerow([" - ".join(list(cols[i].get("groups") or []) + [cols[i]["name"].replace(chr(10), " ")]) for i in keep])
-            w.writerows([["" if r[i] is None else r[i] for i in keep] for r in rows])
+            w.writerows([["" if r[i] is None else _csv_safe(r[i]) for i in keep] for r in rows])   # 08-Dec-2026 security: CSV formula injection
             name = "%s %s %s.csv" % (self.tag, s["sheet"], d or self._meta(ctx.user_id)[0].get("td", ""))
             return Response(chr(0xFEFF) + buf.getvalue(), media_type="text/csv; charset=utf-8",
                             headers={"Content-Disposition": 'attachment; filename="%s"' % name.strip().replace('"', "")})
@@ -405,7 +405,7 @@ class Pack:
         return out + body
 
     def _run(self, key, sql, binds, parts, max_rows, uid):
-        parts = list(parts) + [self._meta(uid)[1] if key not in ("meta", "dates") else "", hashlib.sha1(sql.encode("utf-8")).hexdigest()[:12]]
+        parts = list(parts) + [self._meta(uid)[1] if key not in ("meta", "dates") else "", hashlib.sha1(sql.encode("utf-8"), usedforsecurity=False).hexdigest()[:12]]   # 08-Dec-2026 security: cache key only
         try:
             res = gateway.run_sql("%s:%s" % (self.code, key), sql, binds, parts, uid, cache_seconds=CACHE_SECONDS,
                                   max_rows=max_rows, bucket="bi", limit=RATE_PER_HOUR)
@@ -737,6 +737,16 @@ def _store_idx(s):
     return next((i for i, c in enumerate(s["columns"]) if c["col"] == s.get("store_col")), None)
 
 
+# 08-Dec-2026 security: CSV formula injection - a text cell starting with = + - @ (or tab / CR) that is not a plain number
+# gets a leading apostrophe, so Excel shows it as text instead of running it. Numbers (also "-5" as text) are unchanged.
+def _csv_safe(v):
+    if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        if v[:1] in ("+", "-") and all(ch in "0123456789.,% +-" for ch in v[1:]):
+            return v   # a signed number / percentage such as -1,234.5 or +12%, or a "-" / "--" placeholder
+        return "'" + v
+    return v
+
+
 def _xlsx_sheet(ws, spec, s, cols, keep, rows, h=None, w=None, g=None, fz=None, ug=None, rm=None):
     """One sheet of the workbook export (spec "xlsx", e.g. ST FLR FIX) in the Excel's layout: the grouped header rows merged and coloured
     ("gbg" / "bg"), the Excel's column groups ("ol" on the columns, outline level 1, +/- right of each group) folded as left on the page
@@ -811,7 +821,9 @@ def _xlsx_sheet(ws, spec, s, cols, keep, rows, h=None, w=None, g=None, fz=None, 
             elif f == "date" and isinstance(v, str) and re.match(r"^\d{4}-\d{2}-\d{2}", v):
                 v = datetime.date(int(v[:4]), int(v[5:7]), int(v[8:10]))
             cell = ws.cell(row=depth + n + 1, column=j + 1, value=v)
-            link = isinstance(v, str) and (v.lower().startswith(("http://", "https://")) or v.startswith("\\\\"))
+            if cell.data_type == "f":   # 08-Dec-2026 security: a cell value starting with "=" is written as text, never as a formula
+                cell.data_type = "s"
+            link =isinstance(v, str) and (v.lower().startswith(("http://", "https://")) or v.startswith("\\\\"))
             if link:
                 cell.hyperlink, cell.style = v, "Hyperlink"
             cell.border = box

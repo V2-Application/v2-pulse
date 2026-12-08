@@ -1858,6 +1858,16 @@ def _fmt_str(v):
     return "" if v is None else v
 
 
+def _xl_text(ws, v):
+    # 08-Dec-2026 security: openpyxl writes a str starting '=' as a FORMULA; keep such data values as plain text
+    if isinstance(v, str) and v.startswith("="):
+        from openpyxl.cell import WriteOnlyCell
+        c = WriteOnlyCell(ws, value=v)
+        c.data_type = "s"
+        return c
+    return v
+
+
 def _f(v):
     return None if v is None else float(v)
 
@@ -3029,8 +3039,10 @@ def sf_var_combined_kpi_load(req: KpiLoadReq):
     # from_dt and to_dt are both the anchor: the log's range columns describe WHAT WAS ASKED FOR,
     # and what was asked for is one day. The windows the proc actually read reach a year back and
     # are named in the proc's own return message, which the log keeps verbatim.
+    from .. import CURRENT_USER   # 08-Dec-2026 security: the log's OPERATOR is the signed-in user, not the browser's value
+    operator = CURRENT_USER.get() or req.operator
     run_id = mis_run_log.start(run_group=run_group, kind="kpi", from_dt=anc, to_dt=anc,
-                               stores=stores, triggered_by=trig, operator=req.operator)
+                               stores=stores, triggered_by=trig, operator=operator)
     t0 = time.time()
     conn = _conn()
     try:
@@ -3079,7 +3091,7 @@ def sf_var_combined_export(req: CombinedExportReq):
                     sheet += 1
                     ws = wb.create_sheet(f"Data{sheet}")
                     ws.append(cols)
-                ws.append([_fmt_str(v) for v in r])
+                ws.append([_xl_text(ws, _fmt_str(v)) for v in r])
                 n += 1
         conn.close()
         buf = io.BytesIO(); wb.save(buf); buf.seek(0)
@@ -3259,6 +3271,8 @@ def sf_var_combined_load(req: LoadReq):
         trig = "manual"
 
     heal_days = max(0, min(int(req.heal_days or 0), MAX_HEAL_DAYS))
+    from .. import CURRENT_USER   # 08-Dec-2026 security: the log's OPERATOR is the signed-in user, not the browser's value
+    operator = CURRENT_USER.get() or req.operator
     out, healed, et_missing = {}, {}, []
     conn = _conn()
     try:
@@ -3269,11 +3283,11 @@ def sf_var_combined_load(req: LoadReq):
         if heal_days and not stores:
             ha = (datetime.fromisoformat(a) - timedelta(days=heal_days)).date().isoformat()
             hb = (datetime.fromisoformat(a) - timedelta(days=1)).date().isoformat()
-            healed = _et_heal(cur, ha, hb, run_group, trig, req.operator)
+            healed = _et_heal(cur, ha, hb, run_group, trig, operator)
         for label, proc in (("sale", "SP_DAY_WISE_ST_VAR_SALE_LOAD"),
                             ("stock", "SP_DAY_WISE_ST_VAR_STOCK_LOAD")):
             run_id = mis_run_log.start(run_group=run_group, kind=label, from_dt=a, to_dt=b,
-                                       stores=stores, triggered_by=trig, operator=req.operator)
+                                       stores=stores, triggered_by=trig, operator=operator)
             t0 = time.time()
             try:
                 cur.execute(f"CALL V2RETAIL.BRONZE.{proc}({_q(a)}::DATE, {_q(b)}::DATE, {st_lit})")

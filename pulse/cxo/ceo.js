@@ -1,6 +1,7 @@
 (function(){
   const $=id=>document.getElementById(id);
-  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  // 08-Dec-2026 security: esc also encodes the single quote; Snowflake plant codes and dates are escaped where interpolated
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num=v=>v===null||v===undefined||v===''||isNaN(+v)?null:+v;
   const f=(v,d=1)=>{v=num(v);return v===null?'–':v.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});};
   const cr=(v,d=1)=>num(v)===null?'–':'₹'+f(v,d)+' Cr';
@@ -113,7 +114,7 @@
     $('b-inv').innerHTML=TOT?`<div class="tiles" style="--n:4">
         ${tile('b','Net stock value',cr(TOT.VAL_CR,0),'as of '+stockAsOf)}
         ${ST?tile('','Stores',cr(ST.VAL_CR,0),f(ST.PLANTS,0)+' stores'):''}
-        ${DC?tile('','DCs',cr(DC.VAL_CR,0),dcs.map(r=>r.PLANT).join(' · ')):''}
+        ${DC?tile('','DCs',cr(DC.VAL_CR,0),dcs.map(r=>esc(r.PLANT)).join(' · ')):''}
         ${HB?tile('','Hubs',cr(HB.VAL_CR,0),f(HB.PLANTS,0)+' hubs'):''}
       </div>
       <div class="box"><h3>DC net value</h3><div class="tw"><table><thead><tr><th>DC</th><th class="n">Net value</th><th class="n">Qty</th></tr></thead><tbody>
@@ -156,7 +157,7 @@
       TOT?k('var(--t-inv)','Net Stock Value',cr(TOT.VAL_CR,0),f(TOT.QTY/1e7,2)+' Cr pcs','as of '+stockAsOf):dash('Net Stock Value'),
       ST&&DC?k('var(--t-inv)','Stores / DCs',cr(ST.VAL_CR,0)+' / '+cr(DC.VAL_CR,0),'net value',HB?'hubs '+cr(HB.VAL_CR,0):''):dash('Stores / DCs'),
       PO?k('var(--t-pur)','PO Raised '+esc(PS),cr(PO.PO_RAISED_GROSS_CR,0),f(PO.POS,0)+' POs','net '+cr(PO.PO_RAISED_NET_CR,0)):dash('PO Raised'),
-      OD?k('var(--t-fa)','Trading Overdue',cr(OD.OVERDUE_CR,0),f(OD.WTD_AVG_DAYS_OVERDUE,0)+' days avg',`as of ${dshort(P.to)}`):dash('Trading Overdue')
+      OD?k('var(--t-fa)','Trading Overdue',cr(OD.OVERDUE_CR,0),f(OD.WTD_AVG_DAYS_OVERDUE,0)+' days avg',`as of ${esc(dshort(P.to))}`):dash('Trading Overdue')
     ].join('');
     drawCharts();
   }

@@ -208,6 +208,8 @@ def template_fill(tpl_path, meta, hdr, cur, max_rows=200_000):
             c = ws.cell(start + n, col)
             v = _cell(r[i])
             c.value = None if v == "" else v
+            if isinstance(v, str) and v.startswith("="):
+                c.data_type = "s"   # 08-Dec-2026 security: openpyxl makes a '=...' string a FORMULA; data stays text (formula injection)
             if col in styles:
                 c._style = copy.copy(styles[col])
         n += 1

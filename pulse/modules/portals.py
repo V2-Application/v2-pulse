@@ -213,6 +213,9 @@ FIELDS = list(PortalIn.model_fields)
 def _check_url(body: PortalIn):
     if not body.is_placeholder and not body.url.startswith(("http://", "https://")):
         raise HTTPException(422, "The link must start with http:// or https:// (or mark the portal as a placeholder).")
+    # 08-Dec-2026 security: the health-check address is fetched by the server, so it gets the same http(s)-only rule
+    if body.health_url and not body.health_url.strip().startswith(("http://", "https://")):
+        raise HTTPException(422, "The health-check link must start with http:// or https:// (or leave it empty).")
 
 
 @router.get("/admin/portals")
@@ -232,7 +235,7 @@ def create_portal(body: PortalIn, request: Request, ctx: Ctx = Depends(require("
         if cur.fetchone():
             raise HTTPException(409, "A portal with code %s already exists." % body.code)
         cols = FIELDS + ["updated_by"]
-        cur.execute("insert into portal.portal (%s) values (%s) returning id" % (", ".join(cols), ", ".join(["%s"] * len(cols))),
+        cur.execute("insert into portal.portal (%s) values (%s) returning id" % (", ".join(cols), ", ".join(["%s"] * len(cols))),  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
                     [getattr(body, f) for f in FIELDS] + [ctx.user_id])
         pid = cur.fetchone()["id"]
         audit.action(cur, ctx, "portal.create", "portal", body.code, body.model_dump(), req=request)
@@ -249,7 +252,7 @@ def update_portal(pid: str, body: PortalIn, request: Request, ctx: Ctx = Depends
             raise HTTPException(404, "Portal not found.")
         new = body.model_dump()
         changes = {k: {"from": before[k], "to": v} for k, v in new.items() if before.get(k) != v}
-        cur.execute("update portal.portal set %s, updated_at = now(), updated_by = %%s where id = %%s"
+        cur.execute("update portal.portal set %s, updated_at = now(), updated_by = %%s where id = %%s"  # nosec B608 - only fixed column names / constant SQL fragments are joined; values are bound parameters
                     % ", ".join("%s = %%s" % f for f in FIELDS), [new[f] for f in FIELDS] + [ctx.user_id, pid])
         audit.action(cur, ctx, "portal.update", "portal", body.code, {"changes": changes}, req=request)
     return {"ok": True}
@@ -276,7 +279,10 @@ def probe(p: dict) -> dict:
     url = p["health_url"] or p["url"]
     t0 = time.perf_counter()
     try:
-        r = httpx.get(url, timeout=settings().portal_check_timeout_s, follow_redirects=True, verify=False)
+        # 08-Dec-2026 security review: verify=False kept on purpose - an up/down probe only; it sends no credentials or
+        # cookies and reads only the status code, and several LAN portals (FRAMS 192.168.155.124, ...) use self-signed
+        # certificates that would otherwise always show "down".
+        r = httpx.get(url, timeout=settings().portal_check_timeout_s, follow_redirects=True, verify=False)  # nosec B501
         ms = int((time.perf_counter() - t0) * 1000)
         if r.status_code >= 500:
             return {"id": p["id"], "status": "down", "latency_ms": ms, "detail": "HTTP %d" % r.status_code}

@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hero Articles Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a field guide. Sticky contents rail on wide screens, one reading column; sections read top to bottom. */
+:root{
+  --bg:#f5f7f9; --surface:#ffffff; --fg:#17212b; --muted:#56636f; --line:#dbe1e7;
+  --accent:#0d6b6b; --accent-soft:#e1f0ef; --tag:#f2b705; --tag-ink:#3d2e00;
+  --red:#b42318; --red-soft:#fdeceb; --amber:#a15c00; --amber-soft:#fdf1df; --blue:#1f5fa8; --blue-soft:#e6eff9;
+  --green:#21703a; --green-soft:#e5f3e8; --grey-soft:#eef1f4;
+  --display:"Archivo","Segoe UI",system-ui,sans-serif;
+  --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10161c; --surface:#171f27; --fg:#e6ebf0; --muted:#9aa7b3; --line:#2a3540;
+  --accent:#4fb8b4; --accent-soft:#163331; --tag:#f2c230; --tag-ink:#2a2000;
+  --red:#f0857c; --red-soft:#3a1d1b; --amber:#f0b35c; --amber-soft:#36280f; --blue:#7fb0ea; --blue-soft:#172a40;
+  --green:#7fcf93; --green-soft:#16301d; --grey-soft:#1f2932; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10161c; --surface:#171f27; --fg:#e6ebf0; --muted:#9aa7b3; --line:#2a3540;
+  --accent:#4fb8b4; --accent-soft:#163331; --tag:#f2c230; --tag-ink:#2a2000;
+  --red:#f0857c; --red-soft:#3a1d1b; --amber:#f0b35c; --amber-soft:#36280f; --blue:#7fb0ea; --blue-soft:#172a40;
+  --green:#7fcf93; --green-soft:#16301d; --grey-soft:#1f2932; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:17px/1.6 var(--body)}
+.wrap{max-width:1180px;margin:0 auto;padding-block:32px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;font-size:14px}
+nav.toc p{font:700 12px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+nav.toc a{display:block;color:var(--muted);text-decoration:none;padding:5px 0 5px 12px;border-left:2px solid var(--line)}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--accent);border-left-color:var(--accent);outline:none}
+main{min-width:0;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:28px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:18px;font-weight:700}
+p{margin:0;max-width:68ch}
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:24px}
+.eyebrow{font:700 12px/1 var(--display);letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+.lede{font-size:20px;color:var(--muted);max-width:60ch}
+code,.mono{font-family:var(--mono);font-size:.86em}
+.where{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:15px}
+.crumb{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-weight:600}
+.sep{color:var(--muted)}
+
+/* price-tag style label for the hero definition */
+.tagcard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px}
+.pricetag{background:var(--tag);color:var(--tag-ink);font:800 15px/1.1 var(--display);padding:16px 18px 16px 30px;border-radius:4px 10px 10px 4px;position:relative;text-align:center;min-width:120px}
+.pricetag::before{content:"";position:absolute;left:10px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--surface)}
+.pricetag b{display:block;font-size:30px}
+.tiers{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{font:600 13px/1 var(--body);padding:6px 10px;border-radius:999px;background:var(--grey-soft);color:var(--fg);white-space:nowrap}
+.chip.a{background:var(--tag);color:var(--tag-ink)} .chip.x{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+
+/* snapshot figures */
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.fig{background:var(--surface);padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+.fig .n{font:700 26px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.fig .l{font-size:14px;color:var(--muted)}
+.note{font-size:14px;color:var(--muted)}
+
+/* audience table */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15px;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--line)}
+th{font:700 12px/1.2 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--grey-soft)}
+tr:last-child td{border-bottom:0}
+td .who{display:flex;flex-wrap:wrap;gap:6px}
+td .who span{font-size:13px;background:var(--accent-soft);color:var(--accent);padding:2px 8px;border-radius:5px;font-weight:600}
+td.name{font-weight:700;min-width:170px}
+
+/* stock pipeline */
+.pipe{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding-bottom:4px}
+.stage{flex:1 1 0;min-width:132px;background:var(--surface);border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:6px;position:relative}
+.stage+.stage{border-left:0}
+.stage:first-child{border-radius:10px 0 0 10px} .stage:last-child{border-radius:0 10px 10px 0}
+.stage .k{font:700 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stage .t{font-weight:700;line-height:1.25}
+.stage .s{font-size:13px;color:var(--muted);line-height:1.4}
+.stage.in{background:var(--accent-soft)} .stage.in .k{color:var(--accent)}
+.bracket{display:flex;font-size:13px;color:var(--muted);gap:0}
+.bracket span{border-top:2px solid var(--accent);padding-top:6px;color:var(--accent);font-weight:600}
+.bracket i{border-top:2px solid var(--line);padding-top:6px;font-style:normal}
+
+/* formula */
+.formula{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;font-family:var(--mono);font-size:15px;overflow-x:auto}
+.formula div{white-space:nowrap}
+.formula em{font-style:normal;color:var(--accent);font-weight:600}
+
+/* gap ladder */
+.ladder{display:flex;flex-direction:column;gap:10px}
+.rung{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1.1fr);gap:16px;background:var(--surface);border:1px solid var(--line);border-left-width:5px;border-radius:8px;padding:14px 16px;align-items:start}
+.rung .g{font-weight:700}
+.rung .when,.rung .do{font-size:15px}
+.rung .do b{display:block;font:700 11px/1.4 var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.rung .when b{display:block;font:700 11px/1.4 var(--display);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.r1{border-left-color:var(--red)} .r2{border-left-color:var(--red)} .r3{border-left-color:var(--amber)} .r4{border-left-color:var(--amber)} .r5{border-left-color:var(--blue)} .r6{border-left-color:var(--green)}
+.sev{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:5px;margin-top:4px}
+.r1 .sev,.r2 .sev{background:var(--red-soft);color:var(--red)} .r3 .sev,.r4 .sev{background:var(--amber-soft);color:var(--amber)} .r5 .sev{background:var(--blue-soft);color:var(--blue)} .r6 .sev{background:var(--green-soft);color:var(--green)}
+
+/* worked example */
+.example{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.example header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}
+.example header .art{font-family:var(--mono);font-size:14px;color:var(--muted)}
+.exgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.exgrid div{padding:14px 20px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.exgrid div:nth-child(3n){border-right:0}
+.exgrid .n{font:700 20px/1.2 var(--display);font-variant-numeric:tabular-nums}
+.exgrid .l{font-size:13px;color:var(--muted)}
+.example footer{padding:16px 20px;font-size:15px;display:flex;flex-direction:column;gap:8px}
+
+/* drivers + glossary */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.card p{font-size:15px;color:var(--muted)}
+dl.gloss{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:0;margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+dl.gloss dt,dl.gloss dd{margin:0;padding:11px 16px;border-bottom:1px solid var(--line);font-size:15px}
+dl.gloss dt{font-weight:700;background:var(--grey-soft)}
+dl.gloss dt:nth-last-of-type(1),dl.gloss dd:last-child{border-bottom:0}
+ol.steps,ul.plain{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;max-width:72ch}
+.callout{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.callout h3{font-size:16px}
+footer.end{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:18px}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+@media (max-width:900px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:28px}
+  nav.toc{position:static;display:flex;flex-wrap:wrap;gap:6px}
+  nav.toc p{width:100%;margin-bottom:4px}
+  nav.toc a{border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--surface)}
+}
+@media (max-width:640px){
+  body{font-size:16px}
+  .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tagcard{grid-template-columns:minmax(0,1fr)}
+  .pricetag{justify-self:start}
+  .rung{grid-template-columns:minmax(0,1fr);gap:8px}
+  .cards{grid-template-columns:minmax(0,1fr)}
+  .exgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .exgrid div:nth-child(3n){border-right:1px solid var(--line)}
+  .exgrid div:nth-child(2n){border-right:0}
+  dl.gloss{grid-template-columns:minmax(0,1fr)}
+  dl.gloss dt{border-bottom:0;padding-bottom:2px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Contents">
+    <p>Contents</p>
+    <a href="#what">What a hero is</a>
+    <a href="#open">Opening the module</a>
+    <a href="#which">Which dashboard</a>
+    <a href="#stock">Stock behind a hero</a>
+    <a href="#forecast">Forecast and gap</a>
+    <a href="#gaps">Gap types and actions</a>
+    <a href="#example">A worked example</a>
+    <a href="#drivers">What moves next month</a>
+    <a href="#howto">Everyday tasks</a>
+    <a href="#terms">Terms</a>
+    <a href="#data">Data and limits</a>
+  </nav>
+
+  <main>
+    <header style="display:flex;flex-direction:column;gap:14px">
+      <span class="eyebrow">V2Pulse · Libraries › Analytics</span>
+      <h1>Hero Articles guide</h1>
+      <p class="lede">How to find the articles that carry our sale, check whether every store that should have them does, and act on the gaps before they cost a week of sales.</p>
+    </header>
+
+    <section id="what">
+      <span class="eyebrow">Definition</span>
+      <h2>What a hero article is</h2>
+      <div class="tagcard">
+        <div class="pricetag">Hero<b>Top 100</b>L30D sale</div>
+        <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+          <p>A hero is one of the company's <strong>100 best-selling generic articles by sale value over the last 30 days</strong>, across all stores. The ranking is rebuilt every morning, so a hero can move in or out of the list as its sale changes.</p>
+          <div class="tiers" aria-label="Hero tiers">
+            <span class="chip a">A · Top 100</span><span class="chip">B · 101–500</span><span class="chip">C · 501–2000</span><span class="chip">D · Rest</span><span class="chip x">X · Non-merchandise</span>
+          </div>
+        </div>
+      </div>
+      <p>Gift and marketing items (steel flasks, tiffins), non-trading items, trims and accessories, fabric and scrap are never ranked. They sit in tier X so they do not push real merchandise out of the list.</p>
+      <p>The company rank is fixed for everyone. To see the top 100 of a zone, a store or a category instead, use the Explorer dashboard: it ranks whatever you select.</p>
+
+      <div class="figs" role="list" aria-label="Snapshot of the top 100 on 15 October 2026">
+        <div class="fig" role="listitem"><span class="n">₹22.6 Cr</span><span class="l">Top 100 sale, last 30 days</span></div>
+        <div class="fig" role="listitem"><span class="n">77%</span><span class="l">Availability where they should be</span></div>
+        <div class="fig" role="listitem"><span class="n">729</span><span class="l">Store × hero out of stock</span></div>
+        <div class="fig" role="listitem"><span class="n">₹9.9 L</span><span class="l">Sale at risk in the next 7 days</span></div>
+      </div>
+      <p class="note">Company figures as of sale date 15 Oct 2026, stock as of 14 Oct. Your dashboard shows your own stores.</p>
+    </section>
+
+    <section id="open">
+      <span class="eyebrow">Getting there</span>
+      <h2>Opening the module</h2>
+      <div class="where"><span class="crumb">V2Pulse</span><span class="sep">›</span><span class="crumb">Libraries</span><span class="sep">›</span><span class="crumb">Analytics</span></div>
+      <p>The sidebar tab opens the <strong>Analytics</strong> dashboard. Its page tabs across the top are the navigation: <strong>Overview · Top 100 · Locations · Products · Period top 100 · Trend · Time × merchandise · Store actions · Store heroes · Replenishment · RDC &amp; vendor · Drivers</strong>. Every tab keeps your store scope and has its own slicers.</p>
+      <p>Five focused dashboards with the same data are also in <strong>Reports › Dynamic reports</strong>, category <strong>Analytics</strong>, for people who want only their part. They are listed below.</p>
+      <p>You only ever see your own stores. A store manager sees their store, an area manager their cluster, a regional or zonal head their region or zone, and head office the whole company. The lock tag at the top of each dashboard shows the scope you are seeing.</p>
+      <p>If Analytics is missing from your sidebar, your role does not have it yet. Ask your V2Pulse administrator.</p>
+    </section>
+
+    <section id="which">
+      <span class="eyebrow">Focused dashboards</span>
+      <h2>Which dashboard to use</h2>
+      <p>Most people only need the Analytics tab. These five cover the same ground for one audience each.</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Dashboard</th><th>Use it to</th><th>Pages</th><th>Who can open it</th></tr></thead>
+          <tbody>
+            <tr><td class="name">Top 100 command centre</td><td>See how the company's 100 heroes are doing in your stores, and where they are missing.</td><td>Overview · Top 100 list · Gaps by location · Gaps by product · What drives next month</td><td><div class="who"><span>Everyone below</span></div></td></tr>
+            <tr><td class="name">Explorer</td><td>Rank any selection: the top 100 of a zone, a store, a division or a category.</td><td>Top 100 in your selection · Category heroes · Store heroes</td><td><div class="who"><span>Everyone below</span></div></td></tr>
+            <tr><td class="name">Store action list</td><td>Get each store's to-do list: what is out of stock or not stocked, and what to do about it.</td><td>Actions · By store · By action</td><td><div class="who"><span>Store managers</span><span>Area managers</span><span>Regional heads</span><span>Zonal heads</span><span>Management</span><span>Central MIS</span></div></td></tr>
+            <tr><td class="name">Replenishment &amp; buying</td><td>Check the top 500 heroes' gap against DC stock, by RDC and vendor, and find excess to move.</td><td>DC backing · By RDC · By vendor · Excess to re-deploy</td><td><div class="who"><span>Merchandising</span><span>Sourcing / buying</span><span>RDC &amp; hub</span><span>Management</span><span>Central MIS</span><span>Department MIS</span></div></td></tr>
+            <tr><td class="name">Sales over time</td><td>Find the top 100 of any period, from a day to the fiscal year, against last year.</td><td>Top 100 for the period · Trend · Time × merchandise · Locations</td><td><div class="who"><span>Everyone below</span></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Everyone: management, Central MIS, department MIS owners, HO staff, merchandising, sourcing, finance, RDC / hub operations, zonal and regional heads, area managers and store managers. Your role follows your HR department.</p>
+    </section>
+
+    <section id="stock">
+      <span class="eyebrow">Stock</span>
+      <h2>The stock behind each hero</h2>
+      <p>Every row shows the article's stock at each stage on its way to the shelf. The first four stages count as <strong>available</strong> to the store. RDC stock is what could be sent next.</p>
+      <div class="pipe" role="list" aria-label="Stock stages from RDC to store floor">
+        <div class="stage" role="listitem"><span class="k">RDC</span><span class="t">DC stock</span><span class="s">Unrestricted stock at DH24, DW01 or DK04. Shown for the store's own RDC and for all three.</span></div>
+        <div class="stage in" role="listitem"><span class="k">Picked</span><span class="t">Picked for store</span><span class="s">Picked and ready to dispatch for this store: PRD at the RDC, PTL, or PRD at the hub.</span></div>
+        <div class="stage in" role="listitem"><span class="k">Road</span><span class="t">On the road</span><span class="s">Packed in HUs on their way to this store, through the hub.</span></div>
+        <div class="stage in" role="listitem"><span class="k">0002</span><span class="t">Backroom</span><span class="s">The store DC storage location.</span></div>
+        <div class="stage in" role="listitem"><span class="k">0001</span><span class="t">Floor</span><span class="s">The sales area. What the customer can buy.</span></div>
+      </div>
+      <div class="bracket" aria-hidden="true"><i style="flex:1 1 0;min-width:132px">next to send</i><span style="flex:4 1 0">available to the store = picked + on the road + backroom + floor</span></div>
+      <p class="note">DC stock belongs to the article, not to the store, so it repeats on every store's row. Read it per article. Never add it up across stores or articles.</p>
+    </section>
+
+    <section id="forecast">
+      <span class="eyebrow">Next 30 days</span>
+      <h2>Forecast and gap</h2>
+      <p>For every store and article, the dashboards estimate the next 30 days of sale and compare it with the stock the store has or has on the way.</p>
+      <div class="formula" aria-label="Forecast formulas">
+        <div><em>Rate of sale</em> = 0.6 × (last 7 days qty ÷ 7) + 0.4 × (last 30 days qty ÷ 30)</div>
+        <div><em>Season factor</em> = last year's next 30 days ÷ last year's last 30 days, for the category at that store</div>
+        <div><em>Forecast</em> = rate of sale × 30 × season factor</div>
+        <div><em>Gap</em> = forecast − available, never below 0</div>
+      </div>
+      <p>The rate of sale leans on the last week so it reacts to change quickly. The season factor carries last year's shape forward: a category that grew into Diwali last year gets a factor above 1. It is kept between 0.5 and 3, and falls back to the company figure for the category when a store has too little history.</p>
+      <p><strong>Sale at risk</strong> is only counted where a store is out of stock: 7 days at the article's current rate of sale, at its selling price.</p>
+    </section>
+
+    <section id="gaps">
+      <span class="eyebrow">Gaps</span>
+      <h2>Gap types and what to do</h2>
+      <p>Each store × article row gets one gap type, the first that applies in this order. The Store action list shows the first four.</p>
+      <div class="ladder">
+        <div class="rung r1"><div><div class="g">Out of stock</div><span class="sev">Act today</span></div><div class="when"><b>When</b>Sold in the last 30 days, nothing on the floor or in the backroom.</div><div class="do"><b>Suggested action</b>Expedite if stock is on the way · replenish from own RDC · replenish from another RDC · if no DC stock, reorder or transfer from another store.</div></div>
+        <div class="rung r2"><div><div class="g">Hero not ranged</div><span class="sev">Act today</span></div><div class="when"><b>When</b>A top-500 article that the store has not sold, does not hold and has nothing on the way.</div><div class="do"><b>Suggested action</b>Allocate from the RDC. If the RDC has none, buying decides.</div></div>
+        <div class="rung r3"><div><div class="g">Low cover</div><span class="sev">This week</span></div><div class="when"><b>When</b>In stock, but under 7 days of sale at the current rate.</div><div class="do"><b>Suggested action</b>Replenish from own RDC, or watch the stock already on the way.</div></div>
+        <div class="rung r4"><div><div class="g">Broken sizes</div><span class="sev">This week</span></div><div class="when"><b>When</b>Selling, but under 60% of its core sizes are in stock. A core size is one that makes at least 5% of the article's company sale.</div><div class="do"><b>Suggested action</b>Fill the missing core sizes.</div></div>
+        <div class="rung r5"><div><div class="g">Excess</div><span class="sev">Plan</span></div><div class="when"><b>When</b>Stock covers more than 90 days, or nothing sold in 30 days.</div><div class="do"><b>Suggested action</b>Transfer to stores that are out of stock, or mark down.</div></div>
+        <div class="rung r6"><div><div class="g">Healthy</div><span class="sev">No action</span></div><div class="when"><b>When</b>Selling with 7 to 90 days of cover and its sizes in place.</div><div class="do"><b>Suggested action</b>None.</div></div>
+      </div>
+    </section>
+
+    <section id="example">
+      <span class="eyebrow">Worked example</span>
+      <h2>Reading a hero's row</h2>
+      <div class="example">
+        <header><h3>Company rank 1 · Men's jeans</h3><span class="art">1112095054 · C-KNIT-MTY-PLN-LCR-A_FIT-OD-5_PKT-4*1 · MRP ₹800</span></header>
+        <div class="exgrid">
+          <div><div class="n">₹1.07 Cr</div><div class="l">Sale, last 30 days</div></div>
+          <div><div class="n">14,106</div><div class="l">Units, last 30 days</div></div>
+          <div><div class="n">427</div><div class="l">Stores selling it</div></div>
+          <div><div class="n">0</div><div class="l">Stores out of stock</div></div>
+          <div><div class="n">24</div><div class="l">Stores on low cover</div></div>
+          <div><div class="n">22</div><div class="l">Stores with broken sizes</div></div>
+          <div><div class="n">21,857</div><div class="l">Units in stores</div></div>
+          <div><div class="n">860</div><div class="l">Units on the way</div></div>
+          <div><div class="n">774</div><div class="l">Units in the RDCs</div></div>
+        </div>
+        <footer>
+          <p>No store has run out, but 24 are under a week of cover and 22 are missing core sizes. The RDCs hold only 774 units against about 470 units sold a day. The low-cover stores need replenishing now, and buying needs to know the DC is close to empty for the company's best seller.</p>
+          <p class="note">Figures as of 15 Oct 2026, company scope.</p>
+        </footer>
+      </div>
+    </section>
+
+    <section id="drivers">
+      <span class="eyebrow">Signals</span>
+      <h2>What moves next month's sale</h2>
+      <p>The page <strong>What drives next month</strong> in the command centre splits the heroes by the signals below. The same fields are slicers in every dashboard.</p>
+      <div class="cards">
+        <div class="card"><h3>Momentum</h3><p>Last 7 days against the 7 days before: rising (over +20%), steady, falling (under −20%), or new this week.</p></div>
+        <div class="card"><h3>Season outlook</h3><p>Whether last year's sale of the category grew or faded over the coming 30 days. The forecast already includes it.</p></div>
+        <div class="card"><h3>Discount depth</h3><p>Discount as a share of the sale before discount: none, under 10%, 10–20%, 20% and more.</p></div>
+        <div class="card"><h3>Price realisation</h3><p>What the article actually sold for against its MRP.</p></div>
+        <div class="card"><h3>Article age</h3><p>Days since the article came in: 0–30, 31–90, 91–180, 181–365 days, over a year.</p></div>
+        <div class="card"><h3>Stock cover and sizes</h3><p>Days of sale the store can cover, and the share of core sizes in stock. A thin size set slows sale before the stock runs out.</p></div>
+      </div>
+    </section>
+
+    <section id="howto">
+      <span class="eyebrow">How to</span>
+      <h2>Everyday tasks</h2>
+      <div class="cards">
+        <div class="callout"><h3>Store manager: today's list</h3><ol class="steps"><li>Open <strong>Store action list › Actions</strong>.</li><li>The table is sorted by gap value. Work from the top.</li><li>Use the <em>Gap type</em> slicer to see only out-of-stock rows first.</li></ol></div>
+        <div class="callout"><h3>Area or regional head: which stores</h3><ol class="steps"><li>Open <strong>Command centre › Gaps by location</strong>.</li><li>The store table is sorted by sale at risk.</li><li>Click a store or region in a chart to filter the rest of the page to it.</li></ol></div>
+        <div class="callout"><h3>Category manager: top 100 of my category</h3><ol class="steps"><li>Open <strong>Explorer › Top 100 in your selection</strong>.</li><li>Pick your division and major category in the slicers.</li><li>The table re-ranks to the top 100 of that category.</li></ol></div>
+        <div class="callout"><h3>Buyer: what to reorder</h3><ol class="steps"><li>Open <strong>Replenishment &amp; buying › DC backing</strong>.</li><li>Rows where <em>DC stock / gap</em> is under 100% cannot be filled from the RDCs.</li><li>Check <em>Excess to re-deploy</em> before ordering: some stores may hold too much.</li></ol></div>
+        <div class="callout"><h3>Last Diwali's heroes</h3><ol class="steps"><li>Open <strong>Sales over time › Top 100 for the period</strong>.</li><li>Set the date range to 10–25 Oct 2025.</li><li>The table shows that period's top 100, with today's tier beside each.</li></ol></div>
+        <div class="callout"><h3>Keep your own version</h3><ol class="steps"><li>Open any hero dashboard.</li><li>Use <em>Save a copy</em> to put it in My reports.</li><li>Change slicers and visuals there without affecting anyone else.</li></ol></div>
+      </div>
+    </section>
+
+    <section id="terms">
+      <span class="eyebrow">Glossary</span>
+      <h2>Terms on the dashboards</h2>
+      <dl class="gloss">
+        <dt>Generic article</dt><dd>The article across its sizes and colours. The dashboards rank and count at this level.</dd>
+        <dt>L7D, L30D, MTD</dt><dd>Last 7 days, last 30 days and month to date, ending on the last full sale day.</dd>
+        <dt>Availability %</dt><dd>Of the stores that should have the article (they sold it, or it is a top-500 hero), the share that have it in stock.</dd>
+        <dt>Store × hero rows</dt><dd>One row per store and article. "729 out of stock" means 729 such pairs, not 729 stores.</dd>
+        <dt>Cover (days)</dt><dd>Store stock divided by the daily rate of sale.</dd>
+        <dt>Sell-through</dt><dd>Units sold in 30 days divided by units sold plus units in stock.</dd>
+        <dt>Category hero</dt><dd>Top 10, or 11–50, in its major category by 30-day sale.</dd>
+        <dt>In the store's top 100</dt><dd>Y when the article is one of that store's own 100 best sellers.</dd>
+        <dt>Growth vs LY (same article)</dt><dd>On the stock dashboards, compares an article with itself a year earlier. Use Sales over time for growth of a store, zone or category.</dd>
+        <dt>LY</dt><dd>The same store and article 364 days earlier, so weekdays line up.</dd>
+      </dl>
+    </section>
+
+    <section id="data">
+      <span class="eyebrow">Freshness</span>
+      <h2>Data and its limits</h2>
+      <ul class="plain">
+        <li>Refreshed every day at 09:30 and again at 13:30 IST. Sale runs to yesterday; store stock is the close of the day before.</li>
+        <li>Sale is SAP billing from the MIS daily sale feed. On days that feed is incomplete (Apr–Jun 2025 and Oct 2025–Jan 2026) a second daily sale table fills in. It has no margin or discount and runs about 4% higher, so growth against those months reads about 4% low.</li>
+        <li>There is no last-year sale before 1 April 2025.</li>
+        <li>Stock is shown for articles that sold somewhere in the company in the last 30 days.</li>
+        <li>New stores grow the company total against last year. Compare like for like with the store status slicer (OLD / NEW).</li>
+      </ul>
+      <p>Questions or a number that looks wrong: raise it with Central MIS and quote the dashboard, page and the "As of" date.</p>
+    </section>
+
+    <footer class="end">Analytics, V2Pulse. Figures in this guide are company totals as of 15 Oct 2026.</footer>
+  </main>
+</div>
+
+</html>

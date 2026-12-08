@@ -130,6 +130,16 @@ def detail(code: str, ctx: Ctx = Depends(VIEW)):
     return {"data": out}
 
 
+# 08-Dec-2026 security: CSV formula injection - a text cell starting with = + - @ (or tab / CR) that is not a plain number
+# gets a leading apostrophe, so Excel shows it as text instead of running it. Numbers (also "-5" as text) are unchanged.
+def csv_safe(v):
+    if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        if v[:1] in ("+", "-") and all(ch in "0123456789.,% +-" for ch in v[1:]):
+            return v   # a signed number / percentage such as -1,234.5 or +12%, or a "-" / "--" placeholder
+        return "'" + v
+    return v
+
+
 # ---------------------------------------------------------------- query building
 def _cols(m) -> list[dict]:
     return [c for c in m["columns"] if COL.match(c.get("name", ""))]
@@ -146,8 +156,9 @@ def parse_filters(raw: str, m: dict) -> list[dict]:
         return []
     try:
         fl = json.loads(raw)
-        assert isinstance(fl, list) and len(fl) <= 20
-    except (ValueError, AssertionError):
+        if not (isinstance(fl, list) and len(fl) <= 20):   # 08-Dec-2026 security: was an assert (dropped under python -O)
+            raise ValueError("filters")
+    except ValueError:
         raise HTTPException(422, "Filters must be a JSON list of at most 20 conditions.")
     names = {c["name"]: c for c in _cols(m)}
     out = []
@@ -382,6 +393,8 @@ def _xlsx(m, cols, rows, idx, scales) -> bytes:
                 except ValueError:
                     pass
             x = cell(v.strip() if isinstance(v, str) else v, alignment=middle, border=border)
+            if x.data_type == "f":   # 08-Dec-2026 security: a cell value starting with "=" is written as text, never as a formula
+                x.data_type = "s"
             if f:
                 x.number_format = f
             out.append(x)
@@ -410,7 +423,9 @@ def export(code: str, request: Request, q: str = "", filters: str = "", sort: st
     with db.tx() as cur:
         m = _master(cur, code, ctx)
     fl = parse_filters(filters, m)
-    if format != "csv" and not q.strip() and not fl:
+    # 08-Dec-2026 security: the prebuilt file holds EVERY row, so it is only served when the master is not store-scoped or the
+    # caller sees all stores; a store-scoped caller gets the live, scope-filtered export below.
+    if format != "csv" and not q.strip() and not fl and (not m["scope_column"] or ctx.scope.all):
         pre = _prebuilt_xlsx(code)
         if pre:
             audit.action_now(ctx, "master.export", "master", code, {"prebuilt": os.path.basename(pre), "bytes": os.path.getsize(pre), "format": "xlsx"}, req=request)
@@ -444,7 +459,7 @@ def export(code: str, request: Request, q: str = "", filters: str = "", sort: st
         w = csv.writer(buf)
         w.writerow([c["label"] for c in cols])
         for r in res["rows"]:
-            w.writerow([r[idx[c["name"].lower()]] if c["name"].lower() in idx else "" for c in cols])
+            w.writerow([csv_safe(r[idx[c["name"].lower()]]) if c["name"].lower() in idx else "" for c in cols])
             if buf.tell() > 65536:
                 yield buf.getvalue()
                 buf.seek(0)

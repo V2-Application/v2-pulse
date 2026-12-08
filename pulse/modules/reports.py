@@ -679,6 +679,17 @@ for _section in SECTIONS:
     _tree_routes(_section)
 
 
+# 08-Dec-2026 security: CSV formula injection - a text cell starting with = + - @ (or tab / CR) that is not a plain number
+# gets a leading apostrophe, so Excel shows it as text instead of running it. Numbers (also "-5" as text) are unchanged.
+# (Kept here, not imported from masters.py, which imports this module.)
+def _csv_safe(v):
+    if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        if v[:1] in ("+", "-") and all(ch in "0123456789.,% +-" for ch in v[1:]):
+            return v   # a signed number / percentage such as -1,234.5 or +12%, or a "-" / "--" placeholder
+        return "'" + v
+    return v
+
+
 # ---------------------------------------------------------------- catalog and viewer
 def _report(cur, code, ctx):
     cur.execute("select * from rpt.report where code = %s", (code,))
@@ -810,7 +821,7 @@ def report_data(code: str, request: Request, sort: str = "", dir: str = "asc", c
             w = csv.writer(buf)
             w.writerow(cols)
             for row in rows:
-                w.writerow(row)
+                w.writerow([_csv_safe(v) for v in row])   # 08-Dec-2026 security: CSV formula injection
                 if buf.tell() > 65536:
                     yield buf.getvalue()
                     buf.seek(0)

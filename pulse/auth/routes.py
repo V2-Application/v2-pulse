@@ -20,6 +20,9 @@ def _start_session(cur, request: Request, user_id: str, provider: str):
     ctx = load_ctx(cur, user_id, None, provider)
     channel = sessions.login_channel(request)   # 23-Nov-2026: 'app' (installed app window) or 'browser'
     request.state.login_channel = channel
+    # 08-Dec-2026 security: a new sign-in ends the session this channel's cookie held before (no stale / planted
+    # session left alive behind the new one); the other channel's sign-in is untouched
+    sessions.revoke(cur, request.cookies.get(sessions.cookie_name(channel)))
     token = sessions.create(cur, user_id, provider, request.state.client_ip, request.headers.get("user-agent"),
                             elevated=ctx.elevated, channel=channel)
     audit.action(cur, ctx, "auth.login", "user", user_id, {"provider": provider, "channel": channel}, req=request)
@@ -73,8 +76,11 @@ def local_login(body: LocalLogin, request: Request):
                          outcome="failed", req=request, actor_emp_code=code)
         return problem(429, "Account locked", "Too many wrong passwords. Try again after %s IST." %
                        (row["locked_until"] + timedelta(hours=5, minutes=30)).strftime("%H:%M"), request)
-    ok = bool(row and row["status"] == "active" and row["password_hash"]
-              and passwords.verify_password(body.password, row["password_hash"]))
+    # 08-Dec-2026 security: unknown code / no password still costs one PBKDF2 check (no timing user enumeration)
+    if row and row["password_hash"]:
+        ok = passwords.verify_password(body.password, row["password_hash"]) and row["status"] == "active"
+    else:
+        ok = passwords.burn(body.password)
     if not ok:
         with db.tx() as cur:
             if row and row["password_hash"]:
@@ -145,8 +151,16 @@ def entra_login(next: str = "/"):
     if not entra.enabled():
         raise HTTPException(404, "Microsoft sign-in is not configured yet.")
     with db.tx() as cur:
-        url = entra.begin(cur, next)
-    return RedirectResponse(url, status_code=302)
+        url, state = entra.begin(cur, next)
+    resp = RedirectResponse(url, status_code=302)
+    # 08-Dec-2026 security: pin the sign-in to the browser that started it, so a callback link carrying someone else's
+    # code + state cannot sign this browser in as them (login CSRF). Lax: sent on Microsoft's top-level redirect back.
+    resp.set_cookie(OIDC_COOKIE, state, max_age=900, httponly=True, secure=settings().cookie_secure, samesite="lax",
+                    path="/auth/entra")
+    return resp
+
+
+OIDC_COOKIE = "pulse_oidc"
 
 
 @router.get("/auth/entra/callback")
@@ -154,13 +168,17 @@ def entra_callback(request: Request, code: str = "", state: str = "", error: str
     if error:
         audit.action_now(None, "auth.login", details={"provider": "entra", "reason": error, "detail": error_description[:300]},
                          outcome="failed", req=request)
-        return RedirectResponse("/login?error=" + quote(error), status_code=302)
+        return RedirectResponse("/login?error=" + quote(error[:60]), status_code=302)
     try:
+        # 08-Dec-2026 security: the state must be the one this browser was given at /auth/entra/login
+        if not sessions.csrf_ok(request.cookies.get(OIDC_COOKIE), state):
+            raise ValueError("Sign-in was started in another browser or has expired. Please try again.")
         with db.tx() as cur:
             claims, next_url = entra.finish(cur, code, state)
     except Exception as e:  # noqa: BLE001
         audit.action_now(None, "auth.login", details={"provider": "entra", "reason": str(e)[:300]}, outcome="failed", req=request)
-        return RedirectResponse("/login?error=" + quote(str(e)[:200]), status_code=302)
+        # 08-Dec-2026 security: the reason stays in the action log; the address bar gets a fixed code, not internal text
+        return RedirectResponse("/login?error=signin_failed", status_code=302)
     emails = entra.claim_emails(claims)
     with db.tx() as cur:
         cur.execute("select id, emp_code from iam.users where status = 'active' and lower(email) = any(%s) limit 2", (emails,))
@@ -172,8 +190,9 @@ def entra_callback(request: Request, code: str = "", state: str = "", error: str
             return RedirectResponse("/login?error=not_linked&email=" + quote(emails[0] if emails else ""), status_code=302)
         request.state.actor_emp_code = found[0]["emp_code"]
         token = _start_session(cur, request, str(found[0]["id"]), "entra")
-    resp = RedirectResponse(next_url, status_code=302)
+    resp = RedirectResponse(entra.safe_next(next_url), status_code=302)   # 08-Dec-2026 security: re-checked on the way out
     _set(resp, request, token)
+    resp.delete_cookie(OIDC_COOKIE, path="/auth/entra", secure=settings().cookie_secure, httponly=True, samesite="lax")
     return resp
 
 
@@ -215,6 +234,10 @@ def _dev_only(request: Request):
 def logout(request: Request):
     # 23-Nov-2026: signs out only the channel the click came from (the app window or the browser), not both
     channel = sessions.request_channel(request) or "browser"
+    # 08-Dec-2026 security: sign-out is a state change too - same CSRF header check as every other POST (the web app
+    # sends X-CSRF-Token on all its POSTs), so another site cannot sign people out
+    if not sessions.csrf_ok(request.cookies.get(sessions.CSRF_COOKIE), request.headers.get("x-csrf-token")):
+        raise HTTPException(403, "Security token missing or expired. Reload the page and try again.")
     token = request.cookies.get(sessions.cookie_name(channel))
     with db.tx() as cur:
         sess = sessions.lookup(cur, token, channel)

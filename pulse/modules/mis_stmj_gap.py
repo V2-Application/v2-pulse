@@ -380,7 +380,8 @@ def export(as_of: str, view: str = "store", blocks: str = "", zone: str = "", re
     bl = [b for b in blocks.split(",") if b in BLOCK] or DEFAULT_BLOCKS
     f = {"zone": zone, "reg": reg, "seg": seg, "div": div}
     buf = io.BytesIO()
-    wb = xlsxwriter.Workbook(buf, {"in_memory": True})
+    # 08-Dec-2026 security: strings_to_formulas off - a data value starting with "=" is written as text (formulas use write_formula)
+    wb = xlsxwriter.Workbook(buf, {"in_memory": True, "strings_to_formulas": False})
     base = {"font_name": "Calibri", "font_size": 8}
     bd = {"border": 1}
     blue, green = "#DDEBF7", "#E2EFDA"

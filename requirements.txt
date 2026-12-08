@@ -14,3 +14,4 @@ snowflake-connector-python==4.8.0
 requests==2.34.2
 tzdata==2026.5
 openpyxl==3.1.5      # 16-11-2026: master Export downloads .xlsx in the department layout
+python-multipart==0.0.34   # 08-Dec-2026: FastAPI Form/File routes need it (the server venv has it; a fresh install did not start without it)

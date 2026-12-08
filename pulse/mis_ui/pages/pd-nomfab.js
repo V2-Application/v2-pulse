@@ -199,7 +199,8 @@
     if (v === null || v === undefined || v === "") return '<c r="' + ref + '" s="5"/>';
     if (k === "n0" || k === "n2" || k === "n3") { var n = num(v); if (n !== null) return '<c r="' + ref + '" s="' + (k === "n0" ? 8 : k === "n2" ? 6 : 7) + '"><v>' + n + "</v></c>"; }
     if (k === "d") { var d = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v)); if (d) return '<c r="' + ref + '" s="9"><v>' + (Date.UTC(+d[1], +d[2] - 1, +d[3]) / 86400000 + 25569) + "</v></c>"; }
-    if (k === "u") return '<c r="' + ref + '" s="10" t="str"><f>HYPERLINK("' + esc(String(v).replace(/"/g, '""')) + '","Photo")</f><v>Photo</v></c>';
+    // 08-Dec-2026 security: the photo HYPERLINK formula only for http(s) URLs; anything else goes in as plain text
+    if (k === "u" && /^https?:\/\//i.test(String(v))) return '<c r="' + ref + '" s="10" t="str"><f>HYPERLINK("' + esc(String(v).replace(/"/g, '""')) + '","Photo")</f><v>Photo</v></c>';
     return '<c r="' + ref + '" s="5" t="inlineStr"><is><t xml:space="preserve">' + esc(v) + "</t></is></c>";
   }
   function xlsx(rows, W, H) {
@@ -366,7 +367,8 @@
           COLS.forEach(function (c) {
             if (c.div) { tr.appendChild(el("td", { "class": "dv" })); return; }
             var v = r[c.f];
-            if (c.k === "u") { tr.appendChild(el("td", { "class": "c" }, v ? el("a", { href: v, target: "_blank", rel: "noopener", text: "Photo" }) : null)); return; }
+            // 08-Dec-2026 security: the photo link only for http(s) / same-site URLs (no javascript:/data:)
+            if (c.k === "u") { tr.appendChild(el("td", { "class": "c" }, v && /^(https?:\/\/|\/(?!\/))/i.test(String(v)) ? el("a", { href: v, target: "_blank", rel: "noopener noreferrer", text: "Photo" }) : null)); return; }
             var t = fmt(v, c.k);
             tr.appendChild(el("td", { "class": c.k === "t" ? "" : (c.k === "d" ? "c" : "n"), text: t, title: c.k === "t" && t.length > 12 ? t : null }));
           });

@@ -109,6 +109,8 @@ class Settings(BaseSettings):
     # 08-Dec-2026: public read-only list of the uploads (Article Creation Edge Function weave-wise-images, no key needed);
     # used first, the REST API with ac_supabase_key only if this is empty.
     ac_weave_photo_feed: str = "https://hgdftqswlvkspzjtlrll.supabase.co/functions/v1/weave-wise-images"
+    # 08-Dec-2026: SRM PPT lookup (v2srm Edge Function ppt-lookup, public read-only): ?action=masters / ?vendor=&mc=&date=
+    srm_ppt_feed: str = "https://pymdqnnwwxrgeolvgvgv.supabase.co/functions/v1/ppt-lookup"
 
     @property
     def is_dev(self) -> bool:

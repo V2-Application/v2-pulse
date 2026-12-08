@@ -100,6 +100,7 @@
       .catch(e => { $('main').innerHTML = `<p class="warnbar">Could not load the cockpit: ${esc(e.message)}</p>`; $('sub').textContent = ''; });
   }
 
+  // 08-Dec-2026 security: KPI codes, RAG values, action ids / status from the API are escaped in attributes and text
   function render() {
     const d = DATA;
     const built = d.built_at ? new Date(d.built_at.replace(' ', 'T')).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
@@ -115,7 +116,7 @@
     const reds = d.kpis.filter(k => k.co && k.co.rag === 'R');
     const focus = reds.map(k => {
       const worst = k.divs.filter(x => x.rag === 'R').slice(0, 3).map(x => x.code).join(', ');
-      return `<button class="fitem" type="button" data-kpi="${k.kpi}"><b>${esc(k.title)}</b> ${esc(fmtVal(k, k.co.val))}${worst ? ` · worst ${esc(worst)}` : ''}</button>`;
+      return `<button class="fitem" type="button" data-kpi="${esc(k.kpi)}"><b>${esc(k.title)}</b> ${esc(fmtVal(k, k.co.val))}${worst ? ` · worst ${esc(worst)}` : ''}</button>`;
     }).join('') || '<span class="note">No KPI is Red at company level.</span>';
     h += `<div class="sum"><div class="box"><div class="cnt">
         <div><b style="color:var(--bad)">${cnt.R}</b><span>Red</span></div><div><b style="color:var(--warn)">${cnt.A}</b><span>Amber</span></div>
@@ -148,11 +149,11 @@
       trend += `<span class="${cls}">${dlt >= 0 ? '▲' : '▼'} ${k.unit === 'days' ? nf(Math.abs(dlt), 0) + ' d' : nf(Math.abs(dlt), 1) + ' pts'}</span> vs ${lbl} · `;
     }
     const stale = r && r.data_dt && (new Date(DATA.as_of) - new Date(r.data_dt)) / 864e5 > 2;
-    const divs = k.divs.map(x => `<button class="dv ${x.rag || 'N'}" type="button" data-kpi="${k.kpi}" data-div="${esc(x.code)}"
+    const divs = k.divs.map(x => `<button class="dv ${esc(x.rag || 'N')}" type="button" data-kpi="${esc(k.kpi)}" data-div="${esc(x.code)}"
         title="${esc(x.code)}: ${esc(fmtVal(k, x.val))} (${RAGW[x.rag || 'N']})">${esc(x.code)} ${esc(k.unit === 'days' ? (x.val >= 999 ? '∞' : nf(x.val || 0, 0)) : nf(x.val || 0, 0))}</button>`).join('');
-    return `<div class="tile ${rag}" role="button" tabindex="0" data-kpi="${k.kpi}" aria-label="${esc(k.title)}: ${r ? esc(fmtVal(k, r.val)) : 'no data'}, ${RAGW[rag]}">
+    return `<div class="tile ${esc(rag)}" role="button" tabindex="0" data-kpi="${esc(k.kpi)}" aria-label="${esc(k.title)}: ${r ? esc(fmtVal(k, r.val)) : 'no data'}, ${RAGW[rag]}">
       <span class="bar"></span><div class="tin">
-        <div><div class="tt">${esc(k.title)} <span class="rag ${rag}">${RAGW[rag]}</span>${ab ? ` <span class="abadge ${ab.overdue ? 'od' : ''}">${ab.open} action${ab.open > 1 ? 's' : ''}${ab.overdue ? `, ${ab.overdue} overdue` : ''}</span>` : ''}</div>
+        <div><div class="tt">${esc(k.title)} <span class="rag ${esc(rag)}">${RAGW[rag]}</span>${ab ? ` <span class="abadge ${ab.overdue ? 'od' : ''}">${ab.open} action${ab.open > 1 ? 's' : ''}${ab.overdue ? `, ${ab.overdue} overdue` : ''}</span>` : ''}</div>
           <div class="val">${r ? esc(fmtVal(k, r.val)) : '–'}</div>
           <div class="rule">${esc(k.rule_text || '')}</div>
           <div class="subl">${r ? esc(m.sub(r)) : 'No data in today\'s build'}</div>
@@ -236,9 +237,9 @@
     cols.forEach((c, i) => { const n = raw[c[2]] ? ' n' : ''; const s = ST.sort && ST.sort.i === i ? (ST.sort.dir > 0 ? ' ▲' : ' ▼') : ''; h += `<th class="${n}" data-s="${i}" scope="col">${esc(c[1])}${s}</th>`; });
     h += (canDrill ? '<th aria-label="Open"></th>' : '') + '</tr></thead><tbody>';
     rows.forEach((r, i) => {
-      h += `<tr class="${r.rag || 'N'}${canDrill ? ' drill' : ''}" data-i="${i}"><td class="rc"></td><td><span class="rag ${r.rag || 'N'}">${r.rag || '–'}</span></td>`;
+      h += `<tr class="${esc(r.rag || 'N')}${canDrill ? ' drill' : ''}" data-i="${i}"><td class="rc"></td><td><span class="rag ${esc(r.rag || 'N')}">${esc(r.rag || '–')}</span></td>`;
       const a = r.action;
-      h += '<td>' + (a ? `<button type="button" class="own ${a.overdue ? 'od' : ''}" data-act="${a.id}" title="${esc(a.note)}">${esc(a.owner_name)} · ${esc(F.date(a.due_date))}${a.overdue ? ' · overdue' : ''}</button>`
+      h += '<td>' + (a ? `<button type="button" class="own ${a.overdue ? 'od' : ''}" data-act="${esc(a.id)}" title="${esc(a.note)}">${esc(a.owner_name)} · ${esc(F.date(a.due_date))}${a.overdue ? ' · overdue' : ''}</button>`
         : actCol ? `<button type="button" class="btn sm" data-assign="${i}">Assign</button>` : '') + '</td>';
       cols.forEach(c => {
         const v = cell(r, c), f = c[2];
@@ -265,7 +266,8 @@
         ['owner_code', 'Owner code', 'txt'], ['owner_name', 'Owner', 'txt'], ['due_date', 'Due', 'txt'], ['status', 'Status', 'txt'], ['note', 'Note', 'txt'], ['created_by_name', 'Raised by', 'txt'], ['created_at', 'Raised at', 'txt']];
       rows = ACTS.view || []; name = 'bm-cockpit-actions';
     } else return;
-    const q = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    // 08-Dec-2026 security: CSV formula injection - text cells starting = + - @ (or tab/CR) get a leading ' (numbers unchanged)
+    const q = v => { let s = v == null ? '' : String(v); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+(\.\d+)?$/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const lines = [cols.map(c => q(c[1])).join(',')].concat(rows.map(r => cols.map(c => q(cell(r, c))).join(',')));
     const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
     const u = URL.createObjectURL(blob), el = document.createElement('a');
@@ -357,12 +359,12 @@
     const lv = { CO: 'Company', DIV: 'Division', MJ: 'Category', ITEM: 'Item' };
     let h = '<table class="acts"><thead><tr><th>Status</th><th>KPI</th><th>Row</th><th>Owner</th><th>Due</th><th>What to do</th><th>Raised</th><th></th></tr></thead><tbody>';
     rows.forEach((a, i) => {
-      const st = a.overdue ? '<span class="st od">overdue</span>' : `<span class="st ${a.status}">${a.status}</span>`;
+      const st = a.overdue ? '<span class="st od">overdue</span>' : `<span class="st ${esc(a.status)}">${esc(a.status)}</span>`;
       const row = `${lv[a.lvl]} <b>${esc(a.code)}</b>${a.name && a.name !== a.code ? ' – ' + esc(a.name) : ''}${a.lvl === 'ITEM' && a.mj ? ` <span class="note">(${esc(a.mj)})</span>` : ''}`;
       const btns = !DATA.can_act ? '' : a.status === 'open'
         ? `<button type="button" class="btn sm" data-done="${i}">Done</button> <button type="button" class="btn sm" data-edit="${i}">Edit</button> <button type="button" class="btn sm" data-drop="${i}">Drop</button>`
         : `<button type="button" class="btn sm" data-reopen="${i}">Reopen</button>`;
-      h += `<tr><td>${st}</td><td>${esc((BY[a.kpi] || {}).title || a.kpi)}${a.rag ? ` <span class="rag ${a.rag}">${a.rag}</span>` : ''}</td><td class="wrap">${row}</td>
+      h += `<tr><td>${st}</td><td>${esc((BY[a.kpi] || {}).title || a.kpi)}${a.rag ? ` <span class="rag ${esc(a.rag)}">${esc(a.rag)}</span>` : ''}</td><td class="wrap">${row}</td>
         <td>${esc(a.owner_name)} <span class="note">${esc(a.owner_code)}</span></td><td>${esc(F.date(a.due_date))}</td>
         <td class="wrap">${esc(a.note)}${a.close_note ? `<br><span class="note">Closed: ${esc(a.close_note)}</span>` : ''}</td>
         <td><span class="note">${esc(a.created_by_name || a.created_by)} · ${esc(F.date((a.created_at || '').slice(0, 10)))}</span></td><td>${btns}</td></tr>`;

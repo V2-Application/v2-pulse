@@ -146,7 +146,8 @@ def set_cookies(resp, token: str, channel: str = "browser", csrf: str | None = N
 
 def clear_cookies(resp, channel: str = "browser"):
     """Sign-out: only this channel's session cookie. The CSRF cookie stays (shared with the other channel)."""
-    resp.delete_cookie(cookie_name(channel), path="/")
+    # 08-Dec-2026 security: the removal carries the same flags as the cookie (Secure / HttpOnly / SameSite)
+    resp.delete_cookie(cookie_name(channel), path="/", secure=settings().cookie_secure, httponly=True, samesite="lax")
 
 
 def csrf_ok(cookie_val: str | None, header_val: str | None) -> bool:

@@ -16,6 +16,8 @@
       opts.headers["X-CSRF-Token"] = csrf();
       opts.body = JSON.stringify(body);
     }
+    // 08-Dec-2026 security: every non-GET call carries the CSRF token, with or without a body
+    if (method !== "GET") opts.headers["X-CSRF-Token"] = csrf();
     return fetch(url, opts).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
     });
@@ -207,7 +209,8 @@
   function downloadCsv() {
     if (!last || !last.rows.length) return;
     var cols = ["store", "store_name", "zone", "div", "maj_cat", "mbq", "stock", "units", "rate", "extra_sales", "fr_before", "fr_after"];
-    var esc = function (v) { var s = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    // 08-Dec-2026 security: CSV formula injection - a text cell starting with = + - @ tab CR gets a leading '
+    var esc = function (v) { var s = v === null || v === undefined ? "" : String(v); if (/^[=+\-@\t\r]/.test(s) && !/^[-+]?\d[\d,]*(\.\d+)?(e[-+]?\d+)?%?$/i.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     var lines = [cols.join(",")].concat(last.rows.map(function (r) { return cols.map(function (c) { return esc(r[c]); }).join(","); }));
     var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
     var a = el("a", { href: URL.createObjectURL(blob), download: "store-revival-" + (last.as_of || "latest") + ".csv" });
@@ -437,7 +440,8 @@
     var cols = rst.level === "style"
       ? ["from", "from_name", "to", "to_name", "maj_cat", "div", "gen_art", "gen_art_desc", "to_need", "units", "km", "same_cluster"]
       : ["from", "from_name", "to", "to_name", "maj_cat", "div", "from_excess", "to_need", "units", "km", "same_cluster"];
-    var esc = function (v) { var s = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    // 08-Dec-2026 security: CSV formula injection - a text cell starting with = + - @ tab CR gets a leading '
+    var esc = function (v) { var s = v === null || v === undefined ? "" : String(v); if (/^[=+\-@\t\r]/.test(s) && !/^[-+]?\d[\d,]*(\.\d+)?(e[-+]?\d+)?%?$/i.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     var lines = [cols.join(",")].concat(rlast.rows.map(function (r) { return cols.map(function (c) { return esc(r[c]); }).join(","); }));
     var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
     var a = el("a", { href: URL.createObjectURL(blob), download: "rebalancing-" + rst.level + "-" + rst.horizon + "-" + (rlast.as_of || "latest") + ".csv" });
