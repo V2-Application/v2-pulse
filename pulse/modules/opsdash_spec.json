@@ -1,0 +1,7679 @@
+{
+ "source": "Retail app and SAP via Snowflake",
+ "loaded_at": "",
+ "meta_table": "OPSX_META",
+ "sheets": [
+  {
+   "key": "OPS",
+   "sheet": "DASHBOARD - RETAIL OPS",
+   "kind": "one",
+   "title": "OPS dashboard — Retail Ops (store wise)",
+   "table": "OPSX_OPS",
+   "depth": 4,
+   "store_col": "C007",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "RM",
+     "fmt": "text",
+     "x": 0,
+     "hidden": true,
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "x": 1,
+     "hidden": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "x": 2,
+     "hidden": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONAL\nHEAD",
+     "fmt": "text",
+     "x": 3,
+     "hidden": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "x": 4,
+     "hidden": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CM\nNAME",
+     "fmt": "text",
+     "x": 5,
+     "hidden": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "x": 6,
+     "hidden": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "x": 7
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "ST OPENING DATE",
+     "fmt": "text",
+     "x": 8
+    },
+    {
+     "col": "C011",
+     "groups": [
+      ""
+     ],
+     "name": "LAST WORKING DATE &TIME",
+     "fmt": "text",
+     "x": 12
+    },
+    {
+     "col": "C012",
+     "groups": [
+      ""
+     ],
+     "name": "AGEING",
+     "fmt": "num",
+     "x": 13
+    },
+    {
+     "col": "C013",
+     "groups": [
+      ""
+     ],
+     "name": "PROOF",
+     "fmt": "text",
+     "x": 14
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "ST PLANNING MAKER-CHECKER"
+     ],
+     "name": "LAST WORKING DATE &TIME",
+     "fmt": "text",
+     "x": 17
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "ST PLANNING MAKER-CHECKER"
+     ],
+     "name": "AGEING",
+     "fmt": "num",
+     "x": 18
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "ST PLANNING MAKER-CHECKER"
+     ],
+     "name": "PROOF",
+     "fmt": "text",
+     "x": 19
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "FESTIVAL STATUS",
+     "fmt": "text",
+     "x": 21
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "STORE 0001 MNPR PLANNING"
+     ],
+     "name": "YD",
+     "fmt": "text",
+     "x": 23
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "STORE 0001 MNPR PLANNING"
+     ],
+     "name": "PROOF",
+     "fmt": "text",
+     "x": 27
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "STORE CASHIER MNPR PLANNING"
+     ],
+     "name": "YD",
+     "fmt": "text",
+     "x": 33
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "STORE CASHIER MNPR PLANNING"
+     ],
+     "name": "PROOF",
+     "fmt": "text",
+     "x": 37
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "CTP TRAINING DETAIL"
+     ],
+     "name": "YD",
+     "fmt": "text",
+     "x": 42
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "CTP TRAINING DETAIL"
+     ],
+     "name": "PROOF",
+     "fmt": "text",
+     "x": 44
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "BILL CUT",
+      ""
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 46
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "BILL CUT",
+      ""
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 47
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "BILL CUT",
+      ""
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 48
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "BILL CUT",
+      ""
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 49
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "BILL CUT",
+      "G/D"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 50
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "BILL CUT",
+      "G/D"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 51
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "TOTAL",
+      "CARD SALE QTY"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 53
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "TOTAL",
+      "CARD SALE QTY"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 54
+    },
+    {
+     "col": "C048",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "TOTAL",
+      "CONVERSION"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 55
+    },
+    {
+     "col": "C049",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "TOTAL",
+      "CONVERSION"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 56
+    },
+    {
+     "col": "C050",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "TOTAL",
+      "CUST COUNT REDEEMED"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 57
+    },
+    {
+     "col": "C051",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "TOTAL",
+      "CUST COUNT REDEEMED"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 58
+    },
+    {
+     "col": "C052",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "LOY_CARD-200",
+      "CARD SALE-QTY"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 59
+    },
+    {
+     "col": "C053",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "LOY_CARD-200",
+      "CARD SALE-QTY"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 60
+    },
+    {
+     "col": "C054",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "LOY_CARD-200",
+      "CUST COUNT REDEEMED"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 61
+    },
+    {
+     "col": "C055",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "LOY_CARD-200",
+      "CUST COUNT REDEEMED"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 62
+    },
+    {
+     "col": "C056",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "LOY_CARD-500",
+      "CARD SALE-QTY"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 63
+    },
+    {
+     "col": "C057",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "LOY_CARD-500",
+      "CARD SALE-QTY"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 64
+    },
+    {
+     "col": "C058",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "LOY_CARD-500",
+      "CUST COUNT REDEEMED"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 65
+    },
+    {
+     "col": "C059",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "LOY_CARD-500",
+      "CUST COUNT REDEEMED"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 66
+    },
+    {
+     "col": "C060",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "LOY_CARD-1000",
+      "CARD SALE-QTY"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 67
+    },
+    {
+     "col": "C061",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "LOY_CARD-1000",
+      "CARD SALE-QTY"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 68
+    },
+    {
+     "col": "C062",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "LOY_CARD-1000",
+      "CUST COUNT REDEEMED"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 69
+    },
+    {
+     "col": "C063",
+     "groups": [
+      "LOYALTY CARD DETAILS",
+      "LOY_CARD-1000",
+      "CUST COUNT REDEEMED"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 70
+    },
+    {
+     "col": "C067",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "BGT",
+      ""
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 75
+    },
+    {
+     "col": "C068",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "BGT",
+      ""
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 76
+    },
+    {
+     "col": "C069",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "ACT",
+      ""
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 77
+    },
+    {
+     "col": "C070",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "ACT",
+      ""
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 78
+    },
+    {
+     "col": "C071",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "COMPL%",
+      ""
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 79
+    },
+    {
+     "col": "C072",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "COMPL%",
+      ""
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 80
+    },
+    {
+     "col": "C076",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "NON BARCODE"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 84
+    },
+    {
+     "col": "C077",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "NON BARCODE"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 85
+    },
+    {
+     "col": "C078",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "NON BARCODE",
+      "ATR"
+     ],
+     "name": "TD",
+     "fmt": "text",
+     "x": 86
+    },
+    {
+     "col": "C079",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "NON BARCODE",
+      "ATR"
+     ],
+     "name": "MTD",
+     "fmt": "text",
+     "x": 87
+    },
+    {
+     "col": "C083",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "WRONG BARCODE",
+      "TD"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 91
+    },
+    {
+     "col": "C084",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "WRONG BARCODE",
+      "MTD"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 92
+    },
+    {
+     "col": "C085",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "WRONG BARCODE",
+      "ATR"
+     ],
+     "name": "TD",
+     "fmt": "text",
+     "x": 93
+    },
+    {
+     "col": "C086",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "WRONG BARCODE",
+      "ATR"
+     ],
+     "name": "MTD",
+     "fmt": "text",
+     "x": 94
+    },
+    {
+     "col": "C090",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "DIRTY MERCHANDISE",
+      "TD"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 98
+    },
+    {
+     "col": "C091",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "DIRTY MERCHANDISE",
+      "MTD"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 99
+    },
+    {
+     "col": "C092",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "DIRTY MERCHANDISE",
+      "ATR"
+     ],
+     "name": "TD",
+     "fmt": "text",
+     "x": 100
+    },
+    {
+     "col": "C093",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "DIRTY MERCHANDISE",
+      "ATR"
+     ],
+     "name": "MTD",
+     "fmt": "text",
+     "x": 101
+    },
+    {
+     "col": "C097",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "DEFECTED MERCHANDISE",
+      "TD"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 105
+    },
+    {
+     "col": "C098",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "DEFECTED MERCHANDISE",
+      "MTD"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 106
+    },
+    {
+     "col": "C099",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "DEFECTED MERCHANDISE",
+      "ATR"
+     ],
+     "name": "TD",
+     "fmt": "text",
+     "x": 107
+    },
+    {
+     "col": "C100",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "DEFECTED MERCHANDISE",
+      "ATR"
+     ],
+     "name": "MTD",
+     "fmt": "text",
+     "x": 108
+    },
+    {
+     "col": "C104",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "UNDERDENSITY IROD",
+      "TD"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 112
+    },
+    {
+     "col": "C105",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "UNDERDENSITY IROD",
+      "MTD"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 113
+    },
+    {
+     "col": "C106",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "UNDERDENSITY IROD",
+      "ATR"
+     ],
+     "name": "TD",
+     "fmt": "text",
+     "x": 114
+    },
+    {
+     "col": "C107",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "UNDERDENSITY IROD",
+      "ATR"
+     ],
+     "name": "MTD",
+     "fmt": "text",
+     "x": 115
+    },
+    {
+     "col": "C111",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "OVER DENSITY IROD",
+      "TD"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 119
+    },
+    {
+     "col": "C112",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "OVER DENSITY IROD",
+      "MTD"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 120
+    },
+    {
+     "col": "C113",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "OVER DENSITY IROD",
+      "ATR"
+     ],
+     "name": "TD",
+     "fmt": "text",
+     "x": 121
+    },
+    {
+     "col": "C114",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "OVER DENSITY IROD",
+      "ATR"
+     ],
+     "name": "MTD",
+     "fmt": "text",
+     "x": 122
+    },
+    {
+     "col": "C118",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "SINGLE SIZE IROD",
+      "TD"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 126
+    },
+    {
+     "col": "C119",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "SINGLE SIZE IROD",
+      "MTD"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 127
+    },
+    {
+     "col": "C120",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "SINGLE SIZE IROD",
+      "ATR"
+     ],
+     "name": "TD",
+     "fmt": "text",
+     "x": 128
+    },
+    {
+     "col": "C121",
+     "groups": [
+      "PHYSICAL GNDL REVIEW",
+      "SINGLE SIZE IROD",
+      "ATR"
+     ],
+     "name": "MTD",
+     "fmt": "text",
+     "x": 129
+    },
+    {
+     "col": "C125",
+     "groups": [
+      "TTL  BGT_VS_ACT_GND"
+     ],
+     "name": "INT GND",
+     "fmt": "num",
+     "x": 134
+    },
+    {
+     "col": "C128",
+     "groups": [
+      "TTL  BGT_VS_ACT_GND"
+     ],
+     "name": "TTL BGT GND",
+     "fmt": "num",
+     "x": 137
+    },
+    {
+     "col": "C129",
+     "groups": [
+      "TTL  BGT_VS_ACT_GND"
+     ],
+     "name": "TTL ACT GND",
+     "fmt": "num",
+     "x": 138
+    },
+    {
+     "col": "C130",
+     "groups": [
+      "TTL  BGT_VS_ACT_GND"
+     ],
+     "name": "DIFF",
+     "fmt": "num",
+     "x": 139
+    },
+    {
+     "col": "C131",
+     "groups": [
+      "TTL  BGT_VS_ACT_GND"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "x": 140
+    },
+    {
+     "col": "C132",
+     "groups": [
+      "N-BGT/ACT"
+     ],
+     "name": "N BGT",
+     "fmt": "num",
+     "x": 142
+    },
+    {
+     "col": "C133",
+     "groups": [
+      "N-BGT/ACT"
+     ],
+     "name": "N ACT GND",
+     "fmt": "num",
+     "x": 143
+    },
+    {
+     "col": "C134",
+     "groups": [
+      "N-BGT/ACT"
+     ],
+     "name": "SET WISE",
+     "fmt": "num",
+     "x": 144
+    },
+    {
+     "col": "C135",
+     "groups": [
+      "N-BGT/ACT"
+     ],
+     "name": "MIX",
+     "fmt": "num",
+     "x": 145
+    },
+    {
+     "col": "C136",
+     "groups": [
+      "N-BGT/ACT"
+     ],
+     "name": "BIG SIZE BGT",
+     "fmt": "num",
+     "x": 146
+    },
+    {
+     "col": "C137",
+     "groups": [
+      "N-BGT/ACT"
+     ],
+     "name": "BIG SIZE",
+     "fmt": "num",
+     "x": 147
+    },
+    {
+     "col": "C138",
+     "groups": [
+      "OLD BOOK FOLD BGT/ACT"
+     ],
+     "name": "BOOK FOLD BGT",
+     "fmt": "num",
+     "x": 149
+    },
+    {
+     "col": "C139",
+     "groups": [
+      "OLD BOOK FOLD BGT/ACT"
+     ],
+     "name": "BOOK FOLD ACT",
+     "fmt": "num",
+     "x": 150
+    },
+    {
+     "col": "C140",
+     "groups": [
+      "OLD BOOK FOLD BGT/ACT"
+     ],
+     "name": "DIFF",
+     "fmt": "num",
+     "x": 151
+    },
+    {
+     "col": "C141",
+     "groups": [
+      "OLD BOOK FOLD BGT/ACT"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "x": 152
+    },
+    {
+     "col": "C142",
+     "groups": [
+      "NEW BOOK FOLD BGT/ACT"
+     ],
+     "name": "TTL BK BGT",
+     "fmt": "num",
+     "x": 154
+    },
+    {
+     "col": "C143",
+     "groups": [
+      "NEW BOOK FOLD BGT/ACT"
+     ],
+     "name": "TTL BK ACT",
+     "fmt": "num",
+     "x": 155
+    },
+    {
+     "col": "C144",
+     "groups": [
+      "NEW BOOK FOLD BGT/ACT"
+     ],
+     "name": "DIFF",
+     "fmt": "num",
+     "x": 156
+    },
+    {
+     "col": "C145",
+     "groups": [
+      "NEW BOOK FOLD BGT/ACT"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "x": 157
+    },
+    {
+     "col": "C150",
+     "groups": [
+      "NEW BOOK FOLD BGT/ACT"
+     ],
+     "name": "PROOF",
+     "fmt": "text",
+     "x": 162
+    },
+    {
+     "col": "C154",
+     "groups": [
+      "C ART BGT_VS_ACT_GND"
+     ],
+     "name": "C ART BGT",
+     "fmt": "num",
+     "x": 167
+    },
+    {
+     "col": "C155",
+     "groups": [
+      "C ART BGT_VS_ACT_GND"
+     ],
+     "name": "C ART ACT",
+     "fmt": "num",
+     "x": 168
+    },
+    {
+     "col": "C156",
+     "groups": [
+      "C ART BGT_VS_ACT_GND"
+     ],
+     "name": "DIFF",
+     "fmt": "num",
+     "x": 169
+    },
+    {
+     "col": "C157",
+     "groups": [
+      "C ART BGT_VS_ACT_GND"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "x": 170
+    },
+    {
+     "col": "C161",
+     "groups": [
+      "STORE TASK_TRACKER",
+      ""
+     ],
+     "name": "TD TASK CREATED",
+     "fmt": "num",
+     "x": 175
+    },
+    {
+     "col": "C162",
+     "groups": [
+      "STORE TASK_TRACKER",
+      ""
+     ],
+     "name": "TD TASK CLOSED",
+     "fmt": "num",
+     "x": 176
+    },
+    {
+     "col": "C163",
+     "groups": [
+      "STORE TASK_TRACKER",
+      ""
+     ],
+     "name": "TASK PEND >= 15 DAYS",
+     "fmt": "num",
+     "x": 177
+    },
+    {
+     "col": "C164",
+     "groups": [
+      "STORE TASK_TRACKER",
+      ""
+     ],
+     "name": "TTL TASK PENDING",
+     "fmt": "num",
+     "x": 178
+    },
+    {
+     "col": "C165",
+     "groups": [
+      "STORE TASK_TRACKER",
+      ""
+     ],
+     "name": "MTD PEND",
+     "fmt": "num",
+     "x": 179
+    },
+    {
+     "col": "C166",
+     "groups": [
+      "STORE TASK_TRACKER",
+      ""
+     ],
+     "name": "OVERAGING",
+     "fmt": "num",
+     "x": 180
+    },
+    {
+     "col": "C167",
+     "groups": [
+      "STORE TASK_TRACKER",
+      ""
+     ],
+     "name": "MTD DONE",
+     "fmt": "num",
+     "x": 181
+    },
+    {
+     "col": "L182",
+     "groups": [
+      "STORE TASK_TRACKER",
+      ""
+     ],
+     "name": "HL",
+     "fmt": "link",
+     "x": 182
+    },
+    {
+     "col": "C171",
+     "groups": [
+      "N ART PARAS-PATHAR-PHOTO-GAP",
+      ""
+     ],
+     "name": "GND ACT",
+     "fmt": "num",
+     "x": 187
+    },
+    {
+     "col": "C172",
+     "groups": [
+      "N ART PARAS-PATHAR-PHOTO-GAP",
+      ""
+     ],
+     "name": "PIC_COUNT",
+     "fmt": "num",
+     "x": 188
+    },
+    {
+     "col": "C173",
+     "groups": [
+      "N ART PARAS-PATHAR-PHOTO-GAP",
+      ""
+     ],
+     "name": "> 15 DAYS PIC",
+     "fmt": "num",
+     "x": 189
+    },
+    {
+     "col": "C174",
+     "groups": [
+      "N ART PARAS-PATHAR-PHOTO-GAP",
+      ""
+     ],
+     "name": "SHORT/EXCESS",
+     "fmt": "num",
+     "x": 190
+    },
+    {
+     "col": "L191",
+     "groups": [
+      "N ART PARAS-PATHAR-PHOTO-GAP",
+      ""
+     ],
+     "name": "HL",
+     "fmt": "link",
+     "x": 191
+    },
+    {
+     "col": "C178",
+     "groups": [
+      "C ART PARAS-PATHAR-PHOTO-GAP",
+      ""
+     ],
+     "name": "GND ACT",
+     "fmt": "num",
+     "x": 195
+    },
+    {
+     "col": "C179",
+     "groups": [
+      "C ART PARAS-PATHAR-PHOTO-GAP",
+      ""
+     ],
+     "name": "PIC_COUNT",
+     "fmt": "num",
+     "x": 196
+    },
+    {
+     "col": "C180",
+     "groups": [
+      "C ART PARAS-PATHAR-PHOTO-GAP",
+      ""
+     ],
+     "name": "> 15 DAYS PIC",
+     "fmt": "num",
+     "x": 197
+    },
+    {
+     "col": "C181",
+     "groups": [
+      "C ART PARAS-PATHAR-PHOTO-GAP",
+      ""
+     ],
+     "name": "SHORT/EXCESS",
+     "fmt": "num",
+     "x": 198
+    },
+    {
+     "col": "L199",
+     "groups": [
+      "C ART PARAS-PATHAR-PHOTO-GAP",
+      ""
+     ],
+     "name": "HL",
+     "fmt": "link",
+     "x": 199
+    },
+    {
+     "col": "C185",
+     "groups": [
+      "FOOT FALL MACHINE STATUS",
+      ""
+     ],
+     "name": "WORKING/NOT WORKING",
+     "fmt": "text",
+     "x": 204
+    },
+    {
+     "col": "C186",
+     "groups": [
+      "COUNTER WISE BGT VS ACT RUNNING STATUS",
+      ""
+     ],
+     "name": "TTL COUNTER AVAILABLE",
+     "fmt": "num",
+     "x": 206
+    },
+    {
+     "col": "C187",
+     "groups": [
+      "COUNTER WISE BGT VS ACT RUNNING STATUS",
+      ""
+     ],
+     "name": "TD CASH COUNTER OPENING PLAN",
+     "fmt": "num",
+     "x": 207
+    },
+    {
+     "col": "C188",
+     "groups": [
+      "COUNTER WISE BGT VS ACT RUNNING STATUS",
+      ""
+     ],
+     "name": "TD ACT CASH COUNTER OPEN",
+     "fmt": "num",
+     "x": 208
+    },
+    {
+     "col": "C189",
+     "groups": [
+      "COUNTER WISE BGT VS ACT RUNNING STATUS",
+      ""
+     ],
+     "name": "SHORT/EXCESS",
+     "fmt": "num",
+     "x": 209
+    },
+    {
+     "col": "C193",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "DAILY GAP REPORT RELEASED TD",
+     "fmt": "num",
+     "x": 214
+    },
+    {
+     "col": "C194",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "DAILY WORKING DONE TD",
+     "fmt": "num",
+     "x": 215
+    },
+    {
+     "col": "C195",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "x": 216
+    },
+    {
+     "col": "C196",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "DAILY GAP REPORT RELEASED FROM 01-11-2026 TILL TD",
+     "fmt": "num",
+     "x": 217
+    },
+    {
+     "col": "C197",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "DAILY GAP WORKING DONE FROM 1-11-2026 TILL TD",
+     "fmt": "num",
+     "x": 218
+    },
+    {
+     "col": "C198",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "x": 219
+    },
+    {
+     "col": "C199",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "WEEKLY GAP REPORT RELEASED FROM WEEK-1 TILL TD",
+     "fmt": "num",
+     "x": 220
+    },
+    {
+     "col": "C200",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "WEEKLY GAP WORKING DONE WEEK-1 TILL TD",
+     "fmt": "num",
+     "x": 221
+    },
+    {
+     "col": "C201",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "x": 222
+    },
+    {
+     "col": "C202",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "MONTHLY GAP REPORT RELEASED",
+     "fmt": "num",
+     "x": 223
+    },
+    {
+     "col": "C203",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "MONTHLY GAP WORKING DONE",
+     "fmt": "num",
+     "x": 224
+    },
+    {
+     "col": "C204",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "x": 225
+    },
+    {
+     "col": "C205",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "MTD GAP REPORT RELEASED",
+     "fmt": "num",
+     "x": 226
+    },
+    {
+     "col": "C206",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "MTD GAP REPORT WORKING DONE",
+     "fmt": "num",
+     "x": 227
+    },
+    {
+     "col": "C207",
+     "groups": [
+      "GAP REPORT RELEASED VS WORKING"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "x": 228
+    },
+    {
+     "col": "C211",
+     "groups": [
+      "SWITCH ON AND OFF COMP%"
+     ],
+     "name": "TD BGT SCHDULE",
+     "fmt": "pct",
+     "x": 233
+    },
+    {
+     "col": "C212",
+     "groups": [
+      "SWITCH ON AND OFF COMP%"
+     ],
+     "name": "TD ACT FOLLOW",
+     "fmt": "pct",
+     "x": 234
+    },
+    {
+     "col": "C213",
+     "groups": [
+      "SWITCH ON AND OFF COMP%"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "x": 235
+    },
+    {
+     "col": "C214",
+     "groups": [
+      ""
+     ],
+     "name": "MTD BGT SCHDULE",
+     "fmt": "num",
+     "x": 237
+    },
+    {
+     "col": "C215",
+     "groups": [
+      ""
+     ],
+     "name": "MTD ACT FOLLOW",
+     "fmt": "num",
+     "x": 238
+    },
+    {
+     "col": "C216",
+     "groups": [
+      ""
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "x": 239
+    },
+    {
+     "col": "L240",
+     "groups": [
+      ""
+     ],
+     "name": "HL",
+     "fmt": "link",
+     "x": 240
+    },
+    {
+     "col": "C217",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "TD ST REVIEW DONE BY CM",
+     "fmt": "text",
+     "x": 242
+    },
+    {
+     "col": "C218",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "MTD ST REVIEW DONE BY CM",
+     "fmt": "num",
+     "x": 243
+    },
+    {
+     "col": "C219",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "ACT NUMBER GIVEN BY CM (OUT OFF 100)",
+     "fmt": "text",
+     "x": 244
+    },
+    {
+     "col": "C220",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "STORE GRADING AS PER TD REVIEW",
+     "fmt": "text",
+     "x": 245
+    },
+    {
+     "col": "C221",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "TD SM CONDUCTED THE REVIEW",
+     "fmt": "text",
+     "x": 246
+    },
+    {
+     "col": "C222",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "MTD SM CONDUCTED THE REVIEW",
+     "fmt": "num",
+     "x": 247
+    },
+    {
+     "col": "C223",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "TD ASM CONDUCTED THE REVIEW",
+     "fmt": "text",
+     "x": 248
+    },
+    {
+     "col": "C224",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "MTD ASM CONDUCTED THE REVIEW",
+     "fmt": "num",
+     "x": 249
+    },
+    {
+     "col": "L250",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "HL",
+     "fmt": "link",
+     "x": 250
+    },
+    {
+     "col": "C225",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "30 SALE INCREASE POINTS",
+     "fmt": "text",
+     "x": 251
+    },
+    {
+     "col": "C226",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "NEGATIVE EBITA WORKING STATUS",
+     "fmt": "text",
+     "x": 252
+    },
+    {
+     "col": "C227",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "REASON",
+     "fmt": "text",
+     "x": 253
+    },
+    {
+     "col": "C228",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "ACTION",
+     "fmt": "text",
+     "x": 254
+    },
+    {
+     "col": "C229",
+     "groups": [
+      "ST REVIEW BY CM & SM"
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 255
+    }
+   ],
+   "rows": 433
+  },
+  {
+   "key": "DC",
+   "sheet": "DASHBOARD-0002 DC RETAIL OPS",
+   "kind": "one",
+   "title": "OPS dashboard — 0002 DC Retail Ops (store wise)",
+   "table": "OPSX_DC",
+   "depth": 3,
+   "store_col": "C007",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "RM",
+     "fmt": "text",
+     "x": 0,
+     "hidden": true,
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "x": 1,
+     "hidden": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "x": 2,
+     "hidden": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONAL\nHEAD",
+     "fmt": "text",
+     "x": 3,
+     "hidden": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "x": 4,
+     "hidden": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CM\nNAME",
+     "fmt": "text",
+     "x": 5,
+     "hidden": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "x": 6,
+     "hidden": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "x": 7
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "LOVABLE 0002 MNPR PLANNING"
+     ],
+     "name": "YD",
+     "fmt": "text",
+     "x": 9
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "LOVABLE 0002 MNPR PLANNING"
+     ],
+     "name": "PROOF",
+     "fmt": "text",
+     "x": 13
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "ST-STK-Q",
+      ""
+     ],
+     "name": "MBQ",
+     "fmt": "num",
+     "x": 31
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "ST-STK-Q",
+      ""
+     ],
+     "name": "ACT-STK",
+     "fmt": "num",
+     "x": 32
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "ST-STK-Q",
+      ""
+     ],
+     "name": "FR%",
+     "fmt": "num",
+     "x": 33
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "VEHICLE RECEIVING STATUS",
+      ""
+     ],
+     "name": "FILLED/NOT FILLED",
+     "fmt": "text",
+     "x": 34
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "STOCK RECEIVING DETAILS",
+      "V01 PENDING >1 DAY"
+     ],
+     "name": "TTL QTY",
+     "fmt": "num",
+     "x": 36
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "STOCK RECEIVING DETAILS",
+      "V01 PENDING >1 DAY"
+     ],
+     "name": ">1 DAY QTY",
+     "fmt": "num",
+     "x": 37
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "STOCK RECEIVING DETAILS",
+      "MTD RECEIVED"
+     ],
+     "name": "HU",
+     "fmt": "num",
+     "x": 41
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "STOCK RECEIVING DETAILS",
+      "MTD RECEIVED"
+     ],
+     "name": "QTY",
+     "fmt": "num",
+     "x": 42
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "STOCK RECEIVING DETAILS",
+      "LAST VEHICLE RECEIVED"
+     ],
+     "name": "DATE",
+     "fmt": "text",
+     "x": 43
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "STOCK RECEIVING DETAILS",
+      "LAST VEHICLE RECEIVED"
+     ],
+     "name": "AGEING",
+     "fmt": "num",
+     "x": 44
+    },
+    {
+     "col": "C048",
+     "groups": [
+      "PENDING PROCESSING STOCK STATUS-LOVABLE",
+      "PHY CONFIRMATION"
+     ],
+     "name": "HU",
+     "fmt": "num",
+     "x": 52
+    },
+    {
+     "col": "C049",
+     "groups": [
+      "PENDING PROCESSING STOCK STATUS-LOVABLE",
+      "PHY CONFIRMATION"
+     ],
+     "name": "QTY",
+     "fmt": "num",
+     "x": 53
+    },
+    {
+     "col": "C050",
+     "groups": [
+      "PENDING PROCESSING STOCK STATUS-LOVABLE",
+      "PROCESSED HU"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 54
+    },
+    {
+     "col": "C051",
+     "groups": [
+      "PENDING PROCESSING STOCK STATUS-LOVABLE",
+      "PROCESSED HU"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 55
+    },
+    {
+     "col": "C052",
+     "groups": [
+      "PENDING PROCESSING STOCK STATUS-LOVABLE",
+      "PROCESSED QTY"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 56
+    },
+    {
+     "col": "C053",
+     "groups": [
+      "PENDING PROCESSING STOCK STATUS-LOVABLE",
+      "PROCESSED QTY"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 57
+    },
+    {
+     "col": "C057",
+     "groups": [
+      ""
+     ],
+     "name": "V02 BIN STOCK QTY",
+     "fmt": "num",
+     "x": 62
+    },
+    {
+     "col": "C058",
+     "groups": [
+      "PROCESSING PENDING - LOVABLE",
+      "MTD"
+     ],
+     "name": "PENDING HU",
+     "fmt": "num",
+     "x": 64
+    },
+    {
+     "col": "C059",
+     "groups": [
+      "PROCESSING PENDING - LOVABLE",
+      "MTD"
+     ],
+     "name": "PENDING QTY",
+     "fmt": "num",
+     "x": 65
+    },
+    {
+     "col": "C060",
+     "groups": [
+      "PROCESSING PENDING - LOVABLE",
+      "V01 >1 DAY PENDING PROCESSING HU"
+     ],
+     "name": "V01 >1 DAY PENDING PROCESSING HU",
+     "fmt": "num",
+     "x": 66
+    },
+    {
+     "col": "C061",
+     "groups": [
+      "PROCESSING PENDING - LOVABLE",
+      "V01 >1 DAY PENDING PROCESSING QTY"
+     ],
+     "name": "V01 >1 DAY PENDING PROCESSING QTY",
+     "fmt": "num",
+     "x": 67
+    },
+    {
+     "col": "C065",
+     "groups": [
+      "PRD DETAILS (0005)"
+     ],
+     "name": "HU",
+     "fmt": "num",
+     "x": 72
+    },
+    {
+     "col": "C066",
+     "groups": [
+      "PRD DETAILS (0005)"
+     ],
+     "name": "QTY",
+     "fmt": "num",
+     "x": 73
+    },
+    {
+     "col": "C067",
+     "groups": [
+      "PRD DETAILS (0005)"
+     ],
+     "name": "STORE PHY HU",
+     "fmt": "num",
+     "x": 74
+    },
+    {
+     "col": "C068",
+     "groups": [
+      "PRD DETAILS (0005)"
+     ],
+     "name": "STORE PHY QTY",
+     "fmt": "num",
+     "x": 75
+    },
+    {
+     "col": "C069",
+     "groups": [
+      "PRD DETAILS (0005)"
+     ],
+     "name": "CREATED DATE",
+     "fmt": "num",
+     "x": 76
+    },
+    {
+     "col": "C070",
+     "groups": [
+      "PRD DETAILS (0005)"
+     ],
+     "name": "AGEING",
+     "fmt": "text",
+     "x": 77
+    },
+    {
+     "col": "C071",
+     "groups": [
+      "PRD DETAILS (0005)"
+     ],
+     "name": "STORE CERTIFICATION",
+     "fmt": "text",
+     "x": 78
+    },
+    {
+     "col": "C075",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "DC BIN GND INSTALLATION STATUS"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "x": 83
+    },
+    {
+     "col": "C076",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "DC BIN GND INSTALLATION STATUS"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "x": 84
+    },
+    {
+     "col": "C077",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "DC BIN GND INSTALLATION STATUS"
+     ],
+     "name": "PENDING",
+     "fmt": "num",
+     "x": 85
+    },
+    {
+     "col": "C081",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "PROCESSING GONDOLA STATUS"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "x": 91
+    },
+    {
+     "col": "C082",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "PROCESSING GONDOLA STATUS"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "x": 92
+    },
+    {
+     "col": "C083",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "PROCESSING GONDOLA STATUS"
+     ],
+     "name": "PENDING",
+     "fmt": "num",
+     "x": 93
+    },
+    {
+     "col": "C087",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "TTL DC GND INSTALLATION STATUS"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "x": 99
+    },
+    {
+     "col": "C088",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "TTL DC GND INSTALLATION STATUS"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "x": 100
+    },
+    {
+     "col": "C089",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "TTL DC GND INSTALLATION STATUS"
+     ],
+     "name": "PENDING",
+     "fmt": "num",
+     "x": 101
+    },
+    {
+     "col": "C093",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "TTL DC BIN PASTING"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "x": 106
+    },
+    {
+     "col": "C094",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "TTL DC BIN PASTING"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "x": 107
+    },
+    {
+     "col": "C095",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "TTL DC BIN PASTING"
+     ],
+     "name": "PENDING",
+     "fmt": "num",
+     "x": 108
+    },
+    {
+     "col": "C099",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "EXCESS NON TRADING"
+     ],
+     "name": "GRT STATUS",
+     "fmt": "text",
+     "x": 113
+    },
+    {
+     "col": "C103",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "0001 FIXTURES DETAILS"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "x": 117
+    },
+    {
+     "col": "C104",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "0001 FIXTURES DETAILS"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "x": 118
+    },
+    {
+     "col": "C105",
+     "groups": [
+      "DC INSTALLATION STATUS",
+      "0001 FIXTURES DETAILS"
+     ],
+     "name": "DIFF",
+     "fmt": "num",
+     "x": 119
+    }
+   ],
+   "rows": 433
+  },
+  {
+   "key": "AUDIT",
+   "sheet": "DASHBOARD - RETAIL AUDIT",
+   "kind": "one",
+   "title": "OPS dashboard — Retail Audit (store wise)",
+   "table": "OPSX_AUDIT",
+   "depth": 3,
+   "store_col": "C007",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "RM",
+     "fmt": "text",
+     "x": 0,
+     "hidden": true,
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "x": 1,
+     "hidden": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "x": 2,
+     "hidden": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONAL\nHEAD",
+     "fmt": "text",
+     "x": 3,
+     "hidden": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "x": 4,
+     "hidden": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CM\nNAME",
+     "fmt": "text",
+     "x": 5,
+     "hidden": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "x": 6,
+     "hidden": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "x": 7
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "CCTV REPORT",
+      "COMPL%"
+     ],
+     "name": "TD",
+     "fmt": "text",
+     "x": 13
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "CCTV REPORT",
+      "COMPL%"
+     ],
+     "name": "MTD",
+     "fmt": "text",
+     "x": 14
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "CCTV REPORT"
+     ],
+     "name": "GRADE",
+     "fmt": "text",
+     "x": 15
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "CCTV REPORT"
+     ],
+     "name": "REASON",
+     "fmt": "text",
+     "x": 16
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "CCTV REPORT"
+     ],
+     "name": "ACTION",
+     "fmt": "text",
+     "x": 17
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "CCTV REPORT"
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 18
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "BAY WISE VIDEO"
+     ],
+     "name": "VIDEO BGT",
+     "fmt": "num",
+     "x": 20
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "BAY WISE VIDEO"
+     ],
+     "name": "ACT VIDEO DUMP",
+     "fmt": "num",
+     "x": 21
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "BAY WISE VIDEO"
+     ],
+     "name": "COMP",
+     "fmt": "pct",
+     "x": 22
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "BAY WISE VIDEO"
+     ],
+     "name": "DISCREPANCY POINT TD",
+     "fmt": "num",
+     "x": 23
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "BAY WISE VIDEO"
+     ],
+     "name": "ACTION POINT TD",
+     "fmt": "num",
+     "x": 24
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "BAY WISE VIDEO"
+     ],
+     "name": "COMP TD %",
+     "fmt": "pct",
+     "x": 25
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "BAY WISE VIDEO"
+     ],
+     "name": "DISCREPANCY POINT MTD",
+     "fmt": "num",
+     "x": 26
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "BAY WISE VIDEO"
+     ],
+     "name": "ACTION POINT MTD",
+     "fmt": "num",
+     "x": 27
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "BAY WISE VIDEO"
+     ],
+     "name": "COMP MTD %",
+     "fmt": "pct",
+     "x": 28
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "BAY WISE VIDEO"
+     ],
+     "name": "REASON",
+     "fmt": "text",
+     "x": 29
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "BAY WISE VIDEO"
+     ],
+     "name": "ACTION",
+     "fmt": "text",
+     "x": 30
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "BAY WISE VIDEO"
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 31
+    },
+    {
+     "col": "L032",
+     "groups": [
+      "BAY WISE VIDEO"
+     ],
+     "name": "HL",
+     "fmt": "link",
+     "x": 32
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "SOP_COMPLIANCE",
+      "TD"
+     ],
+     "name": "C0MP%",
+     "fmt": "num",
+     "x": 39
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "SOP_COMPLIANCE",
+      "MTD"
+     ],
+     "name": "C0MP%",
+     "fmt": "num",
+     "x": 43
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "SOP_COMPLIANCE",
+      "MTD"
+     ],
+     "name": "RPT HL",
+     "fmt": "text",
+     "x": 44
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "SOP_COMPLIANCE"
+     ],
+     "name": "REASON",
+     "fmt": "text",
+     "x": 45
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "SOP_COMPLIANCE"
+     ],
+     "name": "ACTION",
+     "fmt": "text",
+     "x": 46
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "SOP_COMPLIANCE"
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 47
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "HK CHECKLIST DONE/PENDING"
+     ],
+     "name": "STATUS",
+     "fmt": "text",
+     "x": 49
+    },
+    {
+     "col": "C050",
+     "groups": [
+      "HK CHECKLIST DONE/PENDING"
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 53
+    },
+    {
+     "col": "C052",
+     "groups": [
+      "STORE DAY END CLOSING CHECKLIST DONE/PENDING"
+     ],
+     "name": "STATUS",
+     "fmt": "text",
+     "x": 55
+    },
+    {
+     "col": "C056",
+     "groups": [
+      "STORE DAY END CLOSING CHECKLIST DONE/PENDING"
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 59
+    },
+    {
+     "col": "C057",
+     "groups": [],
+     "name": "DIRTY MERCHANDISE QTY",
+     "fmt": "num",
+     "x": 60
+    },
+    {
+     "col": "C058",
+     "groups": [],
+     "name": "DEFECTED MERCHANDISE QTY",
+     "fmt": "num",
+     "x": 61
+    },
+    {
+     "col": "C059",
+     "groups": [],
+     "name": "REASON",
+     "fmt": "text",
+     "x": 62
+    },
+    {
+     "col": "C060",
+     "groups": [],
+     "name": "ACTION",
+     "fmt": "text",
+     "x": 63
+    },
+    {
+     "col": "C061",
+     "groups": [],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 64
+    },
+    {
+     "col": "C062",
+     "groups": [
+      "CM VISIT CHECKLIST NOVEMBER",
+      ""
+     ],
+     "name": "MARKS OBTAINED (OUT OF 200)",
+     "fmt": "text",
+     "x": 65
+    },
+    {
+     "col": "C063",
+     "groups": [
+      "CM VISIT CHECKLIST NOVEMBER",
+      ""
+     ],
+     "name": "COMP %",
+     "fmt": "pct",
+     "x": 66
+    },
+    {
+     "col": "C064",
+     "groups": [
+      "CM VISIT CHECKLIST NOVEMBER",
+      ""
+     ],
+     "name": "DISCREPANCY",
+     "fmt": "num",
+     "x": 67
+    },
+    {
+     "col": "C065",
+     "groups": [
+      "CM VISIT CHECKLIST NOVEMBER",
+      ""
+     ],
+     "name": "DAY 1 HL",
+     "fmt": "text",
+     "x": 68
+    },
+    {
+     "col": "C066",
+     "groups": [
+      "CM VISIT CHECKLIST NOVEMBER",
+      ""
+     ],
+     "name": "DAY 2 HL",
+     "fmt": "text",
+     "x": 69
+    }
+   ],
+   "rows": 433
+  },
+  {
+   "key": "PLANNING",
+   "sheet": "DASHBOARD - RETAIL PLANNING",
+   "kind": "one",
+   "title": "OPS dashboard — Retail Planning (store wise)",
+   "table": "OPSX_PLANNING",
+   "depth": 3,
+   "store_col": "C007",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "RM",
+     "fmt": "text",
+     "x": 0,
+     "hidden": true,
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "x": 1,
+     "hidden": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "x": 2,
+     "hidden": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONAL\nHEAD",
+     "fmt": "text",
+     "x": 3,
+     "hidden": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "x": 4,
+     "hidden": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CM\nNAME",
+     "fmt": "text",
+     "x": 5,
+     "hidden": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "x": 6,
+     "hidden": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "x": 7
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "ST OPENING DATE",
+     "fmt": "text",
+     "x": 8,
+     "hidden": true
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "STR DR RAISE"
+     ],
+     "name": "TD RAISE QTY",
+     "fmt": "num",
+     "x": 10
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "STR DR RAISE"
+     ],
+     "name": "MTD RAISE FROM 1 OCT",
+     "fmt": "num",
+     "x": 11
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "STR DR RAISE"
+     ],
+     "name": "CM TD APPROVE",
+     "fmt": "num",
+     "x": 12
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "STR DR RAISE"
+     ],
+     "name": "CM MTD APPROVE",
+     "fmt": "num",
+     "x": 13
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "STR DR RAISE"
+     ],
+     "name": "CM MTD PENDING",
+     "fmt": "num",
+     "x": 14
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "STR DR RAISE"
+     ],
+     "name": "FINAL PLANNING APPROVED",
+     "fmt": "num",
+     "x": 15
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "STR DR RAISE"
+     ],
+     "name": "COMP",
+     "fmt": "pct",
+     "x": 16
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "DR APPROVED SCANNING"
+     ],
+     "name": "TD SCAN QTY",
+     "fmt": "num",
+     "x": 18
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "DR APPROVED SCANNING"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "x": 19
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "DR APPROVED SCANNING"
+     ],
+     "name": "MTD SCAN QTY",
+     "fmt": "num",
+     "x": 20
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "DR APPROVED SCANNING"
+     ],
+     "name": "COMP",
+     "fmt": "text",
+     "x": 21
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "EXCESS SIZE GRT"
+     ],
+     "name": "TD ACT",
+     "fmt": "num",
+     "x": 23
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "EXCESS SIZE GRT"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "x": 24
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "EXCESS SIZE GRT"
+     ],
+     "name": "MTD ACT",
+     "fmt": "num",
+     "x": 25
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "EXCESS SIZE GRT"
+     ],
+     "name": "COMP",
+     "fmt": "text",
+     "x": 26
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "EXCESS SIZE GRT"
+     ],
+     "name": "PROOF",
+     "fmt": "text",
+     "x": 27
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "C ART INTER STORE GRT"
+     ],
+     "name": "TD ACT",
+     "fmt": "num",
+     "x": 29
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "C ART INTER STORE GRT"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "x": 30
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "C ART INTER STORE GRT"
+     ],
+     "name": "MTD ACT",
+     "fmt": "num",
+     "x": 31
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "C ART INTER STORE GRT"
+     ],
+     "name": "COMP",
+     "fmt": "text",
+     "x": 32
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "C ART 0 SALE"
+     ],
+     "name": "TD ACT",
+     "fmt": "num",
+     "x": 34
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "C ART 0 SALE"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "x": 35
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "C ART 0 SALE"
+     ],
+     "name": "MTD ACT",
+     "fmt": "num",
+     "x": 36
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "C ART 0 SALE"
+     ],
+     "name": "COMP",
+     "fmt": "text",
+     "x": 37
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "C ART SCANNING"
+     ],
+     "name": "TD ACT",
+     "fmt": "num",
+     "x": 39
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "C ART SCANNING"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "x": 40
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "C ART SCANNING"
+     ],
+     "name": "MTD ACT",
+     "fmt": "num",
+     "x": 41
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "C ART SCANNING"
+     ],
+     "name": "COMP",
+     "fmt": "text",
+     "x": 42
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "VV ART WORKING"
+     ],
+     "name": "TD BGT",
+     "fmt": "num",
+     "x": 44
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "VV ART WORKING"
+     ],
+     "name": "TD ACT",
+     "fmt": "num",
+     "x": 45
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "VV ART WORKING"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "x": 46
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "VV ART WORKING"
+     ],
+     "name": "MTD ACT",
+     "fmt": "num",
+     "x": 47
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "VV ART WORKING"
+     ],
+     "name": "COMP TD",
+     "fmt": "pct",
+     "x": 48
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "VV ART WORKING"
+     ],
+     "name": "COMP MTD",
+     "fmt": "pct",
+     "x": 49
+    },
+    {
+     "col": "L050",
+     "groups": [
+      "VV ART WORKING"
+     ],
+     "name": "HL",
+     "fmt": "link",
+     "x": 50
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "VV ART WORKING"
+     ],
+     "name": "REASON",
+     "fmt": "text",
+     "x": 51
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "VV ART WORKING"
+     ],
+     "name": "ACTION",
+     "fmt": "text",
+     "x": 52
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "VV ART WORKING"
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 53
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "VV MAJ CAT WORKING"
+     ],
+     "name": "TD WORKING BGT",
+     "fmt": "num",
+     "x": 55
+    },
+    {
+     "col": "C048",
+     "groups": [
+      "VV MAJ CAT WORKING"
+     ],
+     "name": "TD ATR",
+     "fmt": "num",
+     "x": 56
+    },
+    {
+     "col": "C049",
+     "groups": [
+      "VV MAJ CAT WORKING"
+     ],
+     "name": "MTD WORKING BGT",
+     "fmt": "num",
+     "x": 57
+    },
+    {
+     "col": "C050",
+     "groups": [
+      "VV MAJ CAT WORKING"
+     ],
+     "name": "MTD ATR",
+     "fmt": "num",
+     "x": 58
+    },
+    {
+     "col": "C051",
+     "groups": [
+      "VV MAJ CAT WORKING"
+     ],
+     "name": "COMP TD",
+     "fmt": "pct",
+     "x": 59
+    },
+    {
+     "col": "C052",
+     "groups": [
+      "VV MAJ CAT WORKING"
+     ],
+     "name": "COMP MTD",
+     "fmt": "pct",
+     "x": 60
+    },
+    {
+     "col": "L061",
+     "groups": [
+      "VV MAJ CAT WORKING"
+     ],
+     "name": "HL",
+     "fmt": "link",
+     "x": 61
+    },
+    {
+     "col": "C053",
+     "groups": [
+      "VV MAJ CAT WORKING"
+     ],
+     "name": "REASON",
+     "fmt": "text",
+     "x": 62
+    },
+    {
+     "col": "C054",
+     "groups": [
+      "VV MAJ CAT WORKING"
+     ],
+     "name": "ACTION",
+     "fmt": "text",
+     "x": 63
+    },
+    {
+     "col": "C055",
+     "groups": [
+      "VV MAJ CAT WORKING"
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 64
+    },
+    {
+     "col": "C056",
+     "groups": [
+      "ST-STK-QV",
+      "0001-ACT STK-Q"
+     ],
+     "name": "MBQ",
+     "fmt": "num",
+     "x": 66
+    },
+    {
+     "col": "C057",
+     "groups": [
+      "ST-STK-QV",
+      "0001-ACT STK-Q"
+     ],
+     "name": "ACT-STK",
+     "fmt": "num",
+     "x": 67
+    },
+    {
+     "col": "C058",
+     "groups": [
+      "ST-STK-QV",
+      "0001-ACT STK-Q"
+     ],
+     "name": "FR%",
+     "fmt": "num",
+     "x": 68
+    },
+    {
+     "col": "C059",
+     "groups": [
+      "ST-STK-QV",
+      "0001-STK-V"
+     ],
+     "name": "MBV",
+     "fmt": "num",
+     "x": 69
+    },
+    {
+     "col": "C060",
+     "groups": [
+      "ST-STK-QV",
+      "0001-STK-V"
+     ],
+     "name": "ACT-V",
+     "fmt": "num",
+     "x": 70
+    },
+    {
+     "col": "C061",
+     "groups": [
+      "ST-STK-QV",
+      "0001-STK-V"
+     ],
+     "name": "FR%",
+     "fmt": "num",
+     "x": 71
+    },
+    {
+     "col": "C062",
+     "groups": [
+      "ST-STK-QV",
+      "ST-STK-Q"
+     ],
+     "name": "MBQ",
+     "fmt": "num",
+     "x": 72
+    },
+    {
+     "col": "C063",
+     "groups": [
+      "ST-STK-QV",
+      "ST-STK-Q"
+     ],
+     "name": "ACT-STK",
+     "fmt": "num",
+     "x": 73
+    },
+    {
+     "col": "C064",
+     "groups": [
+      "ST-STK-QV",
+      "ST-STK-Q"
+     ],
+     "name": "FR%",
+     "fmt": "num",
+     "x": 74
+    },
+    {
+     "col": "C073",
+     "groups": [
+      "ST-STK-QV",
+      "V04"
+     ],
+     "name": "QTY",
+     "fmt": "num",
+     "x": 84
+    },
+    {
+     "col": "C074",
+     "groups": [
+      "ST-STK-QV",
+      "V04"
+     ],
+     "name": "VAL",
+     "fmt": "num",
+     "x": 85
+    },
+    {
+     "col": "C075",
+     "groups": [
+      "ST-STK-QV",
+      "0003 QTY"
+     ],
+     "name": "TTL",
+     "fmt": "num",
+     "x": 86
+    },
+    {
+     "col": "C076",
+     "groups": [
+      "ST-STK-QV",
+      "0003 QTY"
+     ],
+     "name": "VAL",
+     "fmt": "num",
+     "x": 87
+    },
+    {
+     "col": "C077",
+     "groups": [
+      "ST-STK-QV",
+      "0003 QTY"
+     ],
+     "name": "QTY",
+     "fmt": "num",
+     "x": 88
+    },
+    {
+     "col": "C078",
+     "groups": [
+      "ST-STK-QV",
+      "0003 QTY"
+     ],
+     "name": "VAL",
+     "fmt": "num",
+     "x": 89
+    },
+    {
+     "col": "C079",
+     "groups": [
+      "ST-STK-QV",
+      "0005 AGEING>3DAYS"
+     ],
+     "name": "QTY",
+     "fmt": "num",
+     "x": 90
+    },
+    {
+     "col": "C080",
+     "groups": [
+      "ST-STK-QV",
+      "0005 AGEING>3DAYS"
+     ],
+     "name": "VAL",
+     "fmt": "num",
+     "x": 91
+    },
+    {
+     "col": "C081",
+     "groups": [
+      ""
+     ],
+     "name": "REASON",
+     "fmt": "text",
+     "x": 92
+    },
+    {
+     "col": "C082",
+     "groups": [
+      ""
+     ],
+     "name": "ACTION",
+     "fmt": "text",
+     "x": 93
+    },
+    {
+     "col": "C083",
+     "groups": [
+      ""
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 94
+    }
+   ],
+   "rows": 433
+  },
+  {
+   "key": "ADMIN",
+   "sheet": "DASHBOARD - RETAIL ADMIN",
+   "kind": "one",
+   "title": "OPS dashboard — Retail Admin (store wise)",
+   "table": "OPSX_ADMIN",
+   "depth": 3,
+   "store_col": "C007",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "RM",
+     "fmt": "text",
+     "x": 0,
+     "hidden": true,
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "x": 1,
+     "hidden": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "x": 2,
+     "hidden": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONAL\nHEAD",
+     "fmt": "text",
+     "x": 3,
+     "hidden": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "x": 4,
+     "hidden": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CM\nNAME",
+     "fmt": "text",
+     "x": 5,
+     "hidden": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "x": 6,
+     "hidden": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "x": 7
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "ISSUE_TRACKER",
+      "TTL COUNT"
+     ],
+     "name": "TD ISSUE RAISED",
+     "fmt": "num",
+     "x": 9
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "ISSUE_TRACKER",
+      "TTL COUNT"
+     ],
+     "name": "TD CLOSED",
+     "fmt": "num",
+     "x": 10
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "ISSUE_TRACKER",
+      "TTL COUNT"
+     ],
+     "name": "TTL PEND & WIP",
+     "fmt": "num",
+     "x": 11
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "ISSUE_TRACKER",
+      "TTL COUNT"
+     ],
+     "name": "PEND >15 DAYS",
+     "fmt": "num",
+     "x": 12
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "ISSUE_TRACKER",
+      "TTL COUNT"
+     ],
+     "name": "MTD DONE",
+     "fmt": "num",
+     "x": 13
+    },
+    {
+     "col": "L014",
+     "groups": [
+      "ISSUE_TRACKER",
+      "TTL COUNT"
+     ],
+     "name": "HL",
+     "fmt": "link",
+     "x": 14
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "ISSUE_TRACKER",
+      "ADMIN ISSUE"
+     ],
+     "name": "TD ISSUE RAISED",
+     "fmt": "num",
+     "x": 16
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "ISSUE_TRACKER",
+      "ADMIN ISSUE"
+     ],
+     "name": "TD CLOSED",
+     "fmt": "num",
+     "x": 17
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "ISSUE_TRACKER",
+      "ADMIN ISSUE"
+     ],
+     "name": "TTL PEND & WIP",
+     "fmt": "num",
+     "x": 18
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "ISSUE_TRACKER",
+      "ADMIN ISSUE"
+     ],
+     "name": "PEND >15 DAYS",
+     "fmt": "num",
+     "x": 19
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "ISSUE_TRACKER",
+      "ADMIN ISSUE"
+     ],
+     "name": "MTD DONE",
+     "fmt": "num",
+     "x": 20
+    },
+    {
+     "col": "L021",
+     "groups": [
+      "ISSUE_TRACKER",
+      "ADMIN ISSUE"
+     ],
+     "name": "HL",
+     "fmt": "link",
+     "x": 21
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "ADMIN DASHBOARD CHECKLIST DONE/PENDING",
+      "TD"
+     ],
+     "name": "STATUS",
+     "fmt": "text",
+     "x": 24
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "ADMIN DASHBOARD CHECKLIST DONE/PENDING"
+     ],
+     "name": "MTD FILLED COUNT",
+     "fmt": "num",
+     "x": 25
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "REASON",
+     "fmt": "text",
+     "x": 26
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "ACTION",
+     "fmt": "text",
+     "x": 27
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 28
+    }
+   ],
+   "rows": 433
+  },
+  {
+   "key": "FINANCE",
+   "sheet": "DASHBOARD - RETAIL FINANCE",
+   "kind": "one",
+   "title": "OPS dashboard — Retail Finance (store wise)",
+   "table": "OPSX_FINANCE",
+   "depth": 3,
+   "store_col": "C007",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "RM",
+     "fmt": "text",
+     "x": 0,
+     "hidden": true,
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "x": 1,
+     "hidden": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "x": 2,
+     "hidden": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONAL\nHEAD",
+     "fmt": "text",
+     "x": 3,
+     "hidden": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "x": 4,
+     "hidden": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CM\nNAME",
+     "fmt": "text",
+     "x": 5,
+     "hidden": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "x": 6,
+     "hidden": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "x": 7
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "HC REPORT SH/EX",
+      ""
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "x": 13
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "HC REPORT SH/EX",
+      ""
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "x": 14
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "HC REPORT SH/EX"
+     ],
+     "name": "PROOF",
+     "fmt": "text",
+     "x": 15
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "STORE SHORT BANKING",
+      ""
+     ],
+     "name": "Latest Short Amt",
+     "fmt": "num",
+     "x": 17
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "STORE SHORT BANKING"
+     ],
+     "name": "MTD Days Short",
+     "fmt": "num",
+     "x": 18
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "STORE SHORT BANKING"
+     ],
+     "name": "PROOF",
+     "fmt": "text",
+     "x": 19
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "CASHIER WISE-CASH-RPT"
+     ],
+     "name": "PAYABLE",
+     "fmt": "num",
+     "x": 21
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "CASHIER WISE-CASH-RPT"
+     ],
+     "name": "PAID",
+     "fmt": "num",
+     "x": 22
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "CASHIER WISE-CASH-RPT"
+     ],
+     "name": "(SH)/EX",
+     "fmt": "num",
+     "x": 23
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "CASHIER WISE-CASH-RPT"
+     ],
+     "name": "PROOF",
+     "fmt": "text",
+     "x": 24
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "FBCJ ENTRY",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "x": 26
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "FBCJ ENTRY",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "x": 27
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "FBCJ ENTRY",
+      "TD"
+     ],
+     "name": "STATUS",
+     "fmt": "text",
+     "x": 28
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "FBCJ ENTRY",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "x": 30
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "FBCJ ENTRY",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "x": 31
+    },
+    {
+     "col": "C027",
+     "groups": [
+      ""
+     ],
+     "name": "REASON",
+     "fmt": "text",
+     "x": 32
+    },
+    {
+     "col": "C028",
+     "groups": [
+      ""
+     ],
+     "name": "ACTION",
+     "fmt": "text",
+     "x": 33
+    },
+    {
+     "col": "C029",
+     "groups": [
+      ""
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 34
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "FBCJ  HEAD CASHIER ENTRY OCT 2026",
+      ""
+     ],
+     "name": "ENTRY  DONE/PENDING",
+     "fmt": "text",
+     "x": 36
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "FBCJ  HEAD CASHIER ENTRY OCT 2026",
+      ""
+     ],
+     "name": "OP_BAL",
+     "fmt": "num",
+     "x": 37
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "FBCJ  HEAD CASHIER ENTRY OCT 2026",
+      ""
+     ],
+     "name": "FLOAT_AMT",
+     "fmt": "num",
+     "x": 38
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "FBCJ  HEAD CASHIER ENTRY OCT 2026",
+      ""
+     ],
+     "name": "CASH_REC_BY_HC",
+     "fmt": "num",
+     "x": 39
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "FBCJ  HEAD CASHIER ENTRY OCT 2026",
+      ""
+     ],
+     "name": "CASH_PICKUP",
+     "fmt": "num",
+     "x": 40
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "FBCJ  HEAD CASHIER ENTRY OCT 2026",
+      ""
+     ],
+     "name": "EXPENSE",
+     "fmt": "num",
+     "x": 41
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "FBCJ  HEAD CASHIER ENTRY OCT 2026",
+      ""
+     ],
+     "name": "CL_BAL",
+     "fmt": "num",
+     "x": 42
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "REASON",
+     "fmt": "text",
+     "x": 43
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "ACTION",
+     "fmt": "text",
+     "x": 44
+    },
+    {
+     "col": "C039",
+     "groups": [],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 45
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "SALE GROWTH & D-GROWTH",
+      ""
+     ],
+     "name": "MONTH BGT",
+     "fmt": "num",
+     "x": 47
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "SALE GROWTH & D-GROWTH",
+      ""
+     ],
+     "name": "TD TGT",
+     "fmt": "num",
+     "x": 48
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "SALE GROWTH & D-GROWTH",
+      ""
+     ],
+     "name": "TD ACH.",
+     "fmt": "num",
+     "x": 49
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "SALE GROWTH & D-GROWTH",
+      ""
+     ],
+     "name": "ACH.%",
+     "fmt": "num",
+     "x": 50
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "SALE GROWTH & D-GROWTH",
+      ""
+     ],
+     "name": "LY-25",
+     "fmt": "num",
+     "x": 51
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "SALE GROWTH & D-GROWTH",
+      ""
+     ],
+     "name": "TD LY-25 G/DG",
+     "fmt": "num",
+     "x": 52
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "SALE GROWTH & D-GROWTH",
+      ""
+     ],
+     "name": "MTD ACH.",
+     "fmt": "num",
+     "x": 53
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "SALE GROWTH & D-GROWTH",
+      ""
+     ],
+     "name": "LYSP-MTD-25",
+     "fmt": "num",
+     "x": 54
+    },
+    {
+     "col": "C048",
+     "groups": [
+      "SALE GROWTH & D-GROWTH",
+      ""
+     ],
+     "name": "MTD LY-25 G/DG",
+     "fmt": "num",
+     "x": 55
+    },
+    {
+     "col": "C049",
+     "groups": [
+      "SALE GROWTH & D-GROWTH",
+      ""
+     ],
+     "name": "MTD ACH.%",
+     "fmt": "num",
+     "x": 56
+    },
+    {
+     "col": "C050",
+     "groups": [],
+     "name": "REASON",
+     "fmt": "text",
+     "x": 57
+    },
+    {
+     "col": "C051",
+     "groups": [],
+     "name": "ACTION",
+     "fmt": "text",
+     "x": 58
+    },
+    {
+     "col": "C052",
+     "groups": [],
+     "name": "REMARK",
+     "fmt": "text",
+     "x": 59
+    }
+   ],
+   "rows": 433
+  },
+  {
+   "key": "D_CLOSING",
+   "sheet": "STORE CLOSING CHECKLIST",
+   "kind": "detail",
+   "title": "Store closing checklist (detail)",
+   "table": "OPSX_D_CLOSING",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "ALL COMPUTERS HAVE BEEN SHUT DOWN.",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "ENTER NUMBER OF SYSTEMS KEPT OPEN AT THE TIME OF CLOSING",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "AIR-CONDITIONING HAVE BEEN SHUT DOWN.",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "ENTER NUMBER OF AC KEPT RUNNING AT THE TIME OF CLOSING.",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "SECURITY GUARDINTYERNAL PRESENT AT THE TIME OF STORE CLOSING FOR STAFF FRISKING",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "STORE CLOSING DONE IN THE PRESENCE OF STORE CLOSING TEAM",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "STORE IS CLOSED AS PER THE DEFINED TIMELINE",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "ENTER STORE CLOSING TIME & MENTION REASON FOR DELAY IN REMARKS SECTION",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "ANNOUNCEMENT MADE IN DISPLAY AREA FOR SHOP CLOSING",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "STORES VERIFICATION CHECK TO IDENTIFY ANY CUSTOMER STORE EMPLOYEE LEFT OUT INSIDE STORE",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "STORE ENTRANCE DOOR IS LOCKED AND SEALED.",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "CLEANING ROSTER PERFORMED (IF APPLICABLE FOR ANY STORE)",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "CUSTOMER BAGGAGE AREA HAS BEEN LOCKED",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "ALL CASH COUNTER CABINETS ARE LOCKED",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "ENTER NO OF CASH COUNTER CABINETS LEFT OPEN",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "MANAGER ROOM HAS BEEN KEPT LOCK",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "STORE GENERATOR ROOM HAS BEEN KEPT LOCK.",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "ALL CASH HANDLING AND MIS REPORTS ARE COMPILED.",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "ALL THE COMPUTERS, POS, PRINTERS WERE SHUT DOWN AT THE TIME OF STORES CLOSING",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "ENTER NUMBER OF EQUIPMENTS LEFT OPEN AT THE TIME OF STORE CLOSING",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "CASH MANAGEMENT CHECKLIST SIGNED OFF",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "IS TIJORI/SAFE LOCKED PROPERLY BY BOTH KEYS.?",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "SAFETY VAULT IS LOCKED AND SEALED",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "SERVER ROOM LOCKED AND SEALED",
+     "fmt": "text"
+    },
+    {
+     "col": "C035",
+     "groups": [],
+     "name": "SECURITY SURVEILLANCE SYSTEM ACTIVATED.",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [],
+     "name": "BACK DOOR HAS BEEN LOCKED AND SEALED",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "SHOP FLOOR LIGHTS, BACKLIGHT OF BRANDS AND THE RELEVANT EMERGENCY SIGN LIGHTS ARE OFF",
+     "fmt": "text"
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "WHETHER EMERGENCY EXIT DOORS ARE KEPT LOCK & SEALED",
+     "fmt": "text"
+    },
+    {
+     "col": "C039",
+     "groups": [],
+     "name": "WHETHER APPAREL GONDOLA IS COVERED",
+     "fmt": "text"
+    },
+    {
+     "col": "C040",
+     "groups": [],
+     "name": "ALL THE TOILET TAPS HAS BEEN CLOSED",
+     "fmt": "text"
+    },
+    {
+     "col": "C041",
+     "groups": [],
+     "name": "LAST BILL TIME & PHOTO",
+     "fmt": "text"
+    },
+    {
+     "col": "C042",
+     "groups": [],
+     "name": "FOOTFALL MACHINE STATUS.",
+     "fmt": "text"
+    },
+    {
+     "col": "C043",
+     "groups": [],
+     "name": "TD TOTAL FOOTFALL",
+     "fmt": "text"
+    },
+    {
+     "col": "C044",
+     "groups": [],
+     "name": "STORE CLOSING BGT TIME",
+     "fmt": "num"
+    },
+    {
+     "col": "C045",
+     "groups": [],
+     "name": "STORE CLOSING ACT TIME",
+     "fmt": "num"
+    },
+    {
+     "col": "C046",
+     "groups": [],
+     "name": "STORE CLOSING REMARKS FOR DEVIATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C047",
+     "groups": [],
+     "name": "FBCJ SAP ENTRY STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C048",
+     "groups": [],
+     "name": "MANUAL CASH FLOW REGISTER UPDATE STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C049",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C050",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 1691,
+   "process": "CLOSING MANAGER- ST CLOSING CHECKLIST"
+  },
+  {
+   "key": "D_HK",
+   "sheet": "HK CHECKLIST",
+   "kind": "detail",
+   "title": "HK checklist (detail)",
+   "table": "OPSX_D_HK",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "IS CLEANING AS PER SCHEDULE TIME (MORNING SCHEDULE )",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "Are doormats, door handles, and doors being cleaned properly or not?",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Are dustbins being cleaned properly or not?",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Is the cash counter being cleaned properly or not?",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Is the trial room being cleaned properly or not?",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Are channels, browsers, and gondolas being cleaned properly or not?",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "Server room being cleaned properly or not?",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "IS WASH ROOM AREA CLEANING AS PER SCHEDULE TIME (MORNING AND EVENING)",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "Are toilets being cleaned and properly maintained or not?",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "Is there any blockage in the washrooms and are any taps broken?",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "Are mirrors being cleaned properly or not?",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "Is hand wash (soap) available or not?",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "Is freshener being sprayed in the store or not?",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "IS FLOOR AREA CLEANING AS PER SCHEDULE TIME (MORNING AND EVENING)",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "Has floor mopping been done or not?",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "Has garbage been removed from the floor / cash counter area or not?",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "Are corners and ceilings being cleaned (cobweb removal) or not?",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 1684,
+   "process": "HK CHECKLIST WITH PROOF"
+  },
+  {
+   "key": "D_STGRADING",
+   "sheet": "ST GRADING",
+   "kind": "detail",
+   "title": "Store review by CM / SM — ST GRADING (detail)",
+   "table": "OPSX_D_STGRADING",
+   "depth": 1,
+   "store_col": "C004",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "COMB",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TODAY STORE REVIEW DONE BY CM",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "ACT NUMBER GIVEN BY CM (OUT OFF 100)",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "STORE GRADING BY CM",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "SM CONDUCTED THE REVIEW TODAY",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "WHICH DESIGNATION REVIEW BY SM",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "E-CODE OF THE EMP REVIEWED BY SM",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "NAME OF THE EMP REVIEWED BY SM",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "ACT NUMBER GIVEN BY SM (OUT OFF 10)",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "GRADING GIVEN BY SM",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "ASM CONDUCTED THE REVIEW TODAY",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "E-CODE OF THE EMP REVIEWED BY ASM",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "NAME OF THE EMP REVIEWED BY ASM",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "ACT NUMBER GIVEN BY ASM (OUT OFF 10)",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "GRADING GIVEN BY ASM",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "30 SALE INCREASE POINTS",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "NEGATIVE EBITA WORKING STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 1407,
+   "process": "STORE REVIEW"
+  },
+  {
+   "key": "D_FMGND",
+   "sheet": "FM GND REVIEW",
+   "kind": "detail",
+   "title": "FM physical GND review (detail)",
+   "table": "OPSX_D_FMGND",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date (mm/dd/yyyy)",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Reference No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "StoreID",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Store",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "FM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "FM EMP_ID",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "FM STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "MJ_CAT NAME IN GONDOLA",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "MJCAT-GND-TTL-BGT-",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "MJCAT-GND-TTL-ACT-",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "GND_NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "GND-PHOTO HL BEFORE-",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "GDN OWNER NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "DISPLAY PRIORITY -1",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "DISPLAY PRIORITY -2",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "DISPLAY PRIORITY -3",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "NUMBER OF I-ROD-L-ARTICLE-",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "NO. OF I-ROD HAVING MIX-ARTICLE-",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "REPETATION ART-(MORE THAN ONE I-ROD)-",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "COUNT OF ACCESSORY SIGNAGE MATCHING WITH PHY DISPLAY-",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "MIX ARTICLE NOT DISPLAYED MVGR WISE I-ROD COUNT-",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "I-ROD SIGNAGE CORRECT AS PER SOP",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "UNDER DENSITY I-ROD COUNT-",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "OVER DENSITY I-ROD COUNT-",
+     "fmt": "num"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "CLEANING AND DUSTING OF FIXTURE DONE? (YESNO)-",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "DIRTY MERCHANDISE (If found update QTY)",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "ACTION TAKEN / DR RAISED ON DIRTY MERCHANDISE (YES/NO)",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "DEFECTED MERCHANDISE (If found update QTY)",
+     "fmt": "num"
+    },
+    {
+     "col": "C035",
+     "groups": [],
+     "name": "ACTION TAKEN  (DR RAISED OR TRANSFER IN 0009) ON DEFECTED MERCHANDISE (YES/NO)",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [],
+     "name": "DR_REQUEST-ARTICLE-COUNT-",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "GND-PHOTO HL AFTER-",
+     "fmt": "num"
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "IS NBC DETAIL FILLED IN LOVABLE (YES/NO)",
+     "fmt": "num"
+    },
+    {
+     "col": "C039",
+     "groups": [],
+     "name": "NON BARCODE QTY FOUND-",
+     "fmt": "text"
+    },
+    {
+     "col": "C040",
+     "groups": [],
+     "name": "IS WBC DETAIL FILLED IN LOVABLE (YES/NO)",
+     "fmt": "text"
+    },
+    {
+     "col": "C041",
+     "groups": [],
+     "name": "WRONG BARCODE QTY FOUND-",
+     "fmt": "num"
+    },
+    {
+     "col": "C042",
+     "groups": [],
+     "name": "SINGLE SIZE IROD-",
+     "fmt": "num"
+    },
+    {
+     "col": "C043",
+     "groups": [],
+     "name": "REMARKS IF ANY-",
+     "fmt": "text"
+    },
+    {
+     "col": "C044",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C045",
+     "groups": [],
+     "name": "Submitted By(login_id)",
+     "fmt": "num"
+    },
+    {
+     "col": "C046",
+     "groups": [],
+     "name": "Submission Date UTC +05:30 (dd/mm/yyyy)",
+     "fmt": "text"
+    }
+   ],
+   "rows": 33467,
+   "process": "4.FM Y/N PHY GND REVIEW "
+  },
+  {
+   "key": "D_ADMIN",
+   "sheet": "ADMIN DASHBOARD",
+   "kind": "detail",
+   "title": "Admin dashboard checklist (detail)",
+   "table": "OPSX_D_ADMIN",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "ST_STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "AC WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "AC NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "TTL AC BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "GENSET WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "GENSET NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "TTL GENSET BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "CCTV WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "CCTV NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "TTL CCTV BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "SENSOMATIC WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "SENSOMATIC NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "TTL-SENSOMATIC BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "RO WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "RO NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "TTL-RO BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "AIR- CURTAIN WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "AIR- CURTAIN NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "TTL AIR- CURTAIN BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "WATER COOLER WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "WATER COOLER NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "TTL-WATER COOLER BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "UPS WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "UPS NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C035",
+     "groups": [],
+     "name": "TTL-UPS BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [],
+     "name": "INVERTER WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "INVERTER NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "TTL-INVERTER BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C039",
+     "groups": [],
+     "name": "SERVER WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C040",
+     "groups": [],
+     "name": "SERVER NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C041",
+     "groups": [],
+     "name": "TTL-SERVER BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C042",
+     "groups": [],
+     "name": "ELECTRIC PANEL WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C043",
+     "groups": [],
+     "name": "ELECTRIC PANEL NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C044",
+     "groups": [],
+     "name": "TTL-ELECTRIC PANEL BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C045",
+     "groups": [],
+     "name": "MUSIC SYSTEM WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C046",
+     "groups": [],
+     "name": "MUSIC SYSTEM NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C047",
+     "groups": [],
+     "name": "TTL-MUSIC SYSTEM BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C048",
+     "groups": [],
+     "name": "BARCODE PRINTER WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C049",
+     "groups": [],
+     "name": "BARCODE PRINTER NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C050",
+     "groups": [],
+     "name": "TTL-BARCODE PRINTER BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C051",
+     "groups": [],
+     "name": "HP PRINTER WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C052",
+     "groups": [],
+     "name": "HP PRINTER NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C053",
+     "groups": [],
+     "name": "TTL-HP PRINTER BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C054",
+     "groups": [],
+     "name": "INSIDE LIGHT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C055",
+     "groups": [],
+     "name": "INSIDE LIGHT NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C056",
+     "groups": [],
+     "name": "TTL-INSIDE LIGHT BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C057",
+     "groups": [],
+     "name": "METAL LIGHT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C058",
+     "groups": [],
+     "name": "METAL LIGHT NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C059",
+     "groups": [],
+     "name": "TTL-METAL LIGHT BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C060",
+     "groups": [],
+     "name": "TTL HHT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C061",
+     "groups": [],
+     "name": "TTL HHT NOT WORKING",
+     "fmt": "text"
+    },
+    {
+     "col": "C062",
+     "groups": [],
+     "name": "TTL EDC WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C063",
+     "groups": [],
+     "name": "TTL EDC NOT WORKING",
+     "fmt": "num"
+    },
+    {
+     "col": "C064",
+     "groups": [],
+     "name": "BGT HK AS PER DUTY ROASTER",
+     "fmt": "num"
+    },
+    {
+     "col": "C065",
+     "groups": [],
+     "name": "ACT HK PRESENT AS PER DUTY ROASTER",
+     "fmt": "num"
+    },
+    {
+     "col": "C066",
+     "groups": [],
+     "name": "BGT SG AS PER DUTY ROASTER",
+     "fmt": "num"
+    },
+    {
+     "col": "C067",
+     "groups": [],
+     "name": "ACT SG PRESENT AS PER DUTY ROASTER",
+     "fmt": "num"
+    },
+    {
+     "col": "C068",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C069",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 1703,
+   "process": "ADMIN-DASHBOARD"
+  },
+  {
+   "key": "D_STOREPRD",
+   "sheet": "STORE PRD",
+   "kind": "detail",
+   "title": "Store PRD detail checklist (detail)",
+   "table": "OPSX_D_STOREPRD",
+   "depth": 2,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Status",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "STORE PRD DETAIL"
+     ],
+     "name": "STORE PRD AVAILABLE STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "STORE PRD DETAIL"
+     ],
+     "name": "TTL PRD HU COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "STORE PRD DETAIL"
+     ],
+     "name": "TTL PRD STOCK QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "STORE PRD DETAIL"
+     ],
+     "name": "STORE PRD PROOF CERTIFICATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "TRADING PRD STOCK DETAIL"
+     ],
+     "name": "PRD TRADING STOCK STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "TRADING PRD STOCK DETAIL"
+     ],
+     "name": "PRD HU COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "TRADING PRD STOCK DETAIL"
+     ],
+     "name": "PRD STOCK QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "NON-TRADING PRD STOCK DETAIL"
+     ],
+     "name": "PRD NON-TRADING STOCK STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "NON-TRADING PRD STOCK DETAIL"
+     ],
+     "name": "PRD HU COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "NON-TRADING PRD STOCK DETAIL"
+     ],
+     "name": "PRD STOCK QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 191,
+   "process": "STORE PRD DETAIL CHECKLIST"
+  },
+  {
+   "key": "D_PENDPROC",
+   "sheet": "PENDING PROCESSING STOCK STATUS",
+   "kind": "detail",
+   "title": "Pending processing stock status (detail)",
+   "table": "OPSX_D_PENDPROC",
+   "depth": 2,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TTL PENDING"
+     ],
+     "name": "Processing Stock Pending",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "TTL PENDING"
+     ],
+     "name": "TD Process Pending HU Count:",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "TTL PENDING"
+     ],
+     "name": "TD Process Pending Stock Qty:",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "8:00 TO 12:00 PM"
+     ],
+     "name": "PROCESSING STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "8:00 TO 12:00 PM"
+     ],
+     "name": "Total Processed HU Count:",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "8:00 TO 12:00 PM"
+     ],
+     "name": "Total Processed Stock Qty:",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "12:00 TO 04:00 PM"
+     ],
+     "name": "PROCESSING STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "12:00 TO 04:00 PM"
+     ],
+     "name": "Total Processed HU Count",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "12:00 TO 04:00 PM"
+     ],
+     "name": "Total Processed Stock Qty:",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "04:00 TO 08:00 PM"
+     ],
+     "name": "PROCESSING STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "04:00 TO 08:00 PM"
+     ],
+     "name": "Total Processed HU Count",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "04:00 TO 08:00 PM"
+     ],
+     "name": "Total Processed Stock Qty:",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "04:00 TO 08:00 PM"
+     ],
+     "name": "BALANCE STOCK PENDING",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "04:00 TO 08:00 PM"
+     ],
+     "name": "Balance HU Count Pending",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "04:00 TO 08:00 PM"
+     ],
+     "name": "Balance Stock Qty Pending:",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "04:00 TO 08:00 PM"
+     ],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "04:00 TO 08:00 PM"
+     ],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "04:00 TO 08:00 PM"
+     ],
+     "name": "FINAL STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "04:00 TO 08:00 PM"
+     ],
+     "name": "TTL HU",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "04:00 TO 08:00 PM"
+     ],
+     "name": "TTL QTY",
+     "fmt": "num"
+    }
+   ],
+   "rows": 1187,
+   "process": "PENDING PROCESSING STOCK STATUS"
+  },
+  {
+   "key": "D_VEHICLE",
+   "sheet": "VHCLE RECVNG PREPARATION CHECK",
+   "kind": "detail",
+   "title": "Vehicle receiving preparation check (detail)",
+   "table": "OPSX_D_VEHICLE",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "VEHICLE RECEIVE STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "ENTER VEHICLE UNLOAD TEAM NAME AND DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "ENTER SEAL VERIFICATION PERSON NAME AND DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "ENTER GATE ENTRY PERSON NAME AND DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "ENTER HHT GRC PERSON NAME AND DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "ENTER HU PHYSICAL COUNTING PERSON NAME AND DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "HU UNLOAD BY",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "ENTER UNLOADING  VEHICLE TO V01 TEAM DETAILS (NAME AND DESIGNATION)",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "ENTER V01 TO V09 TRANSFER PERSON NAME AND DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "STOCK TRANSFERRED FROM V09 TO 0001 PERSON NAME AND DESIGNATION (PROCESS  AND DISPLAY)",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 421,
+   "process": "VEHICLE RECEIVING PROCESS"
+  },
+  {
+   "key": "D_MP0002",
+   "sheet": "0002 MAN POWER PLANING",
+   "kind": "detail",
+   "title": "0002 manpower planning (detail)",
+   "table": "OPSX_D_MP0002",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "STATUS.",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "IS THEIR GAP FOUND",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "TYPE OF GAP FOUND",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "ATR FOR GAP FOUND.",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "STAFF NAME.",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "DESIGNATION.",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "MANPOWER PLANNING DUMP STATUS IN FTP.",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "TOTAL CASH COUNTER AVAILABLE IN STORE",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "TD NUMBER OF CASH COUNTER OPENING PLAN",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "STAFF NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "MANPOWER PLANNING  DUMP STATUS IN FTP",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 375,
+   "process": "CASHIER MANPOWER PLANNING "
+  },
+  {
+   "key": "D_CTP",
+   "sheet": "CTP TRAINING DETAILS",
+   "kind": "detail",
+   "title": "CTP training details (detail)",
+   "table": "OPSX_D_CTP",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Q.No",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "Question",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Answer",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Remarks",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Evidence",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 23775,
+   "process": "CTP TRANING DETAILS CHECKLIST"
+  },
+  {
+   "key": "D_VISIT1",
+   "sheet": "VISIT CHECKLIST 1",
+   "kind": "detail",
+   "title": "CM visit checklist day 1 (detail)",
+   "table": "OPSX_D_VISIT1",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "VISIT DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "VISIT LOCATION ST CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "VISIT LOCATION ST NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "VISITOR NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "IS PRESCRIBED TOKENS AVAILABLE AT BAGGAGE COUNTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "IS PRESCRIBED TOKENS AVAILABLE AT BAGGAGE COUNTER GIVE MARKS OUT OF 1",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "DOES THE BAGGAGE COUNTER POLICY BEING PLACED",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "DOES THE BAGGAGE COUNTER POLICY BEING PLACED GIVE MARKS OUT OF 1",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "MANPOWER GAP (BGT-VS-ACT)- STORE MANAGEMENT TEAM GRADING",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "MANPOWER GAP (BGT-VS-ACT)- STORE MANAGEMENT TEAM GRADING GIVE MARKS OUT OF 2",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "DR WORKING RPT-DAILY & MTD RAISE QTY (SOP FOLLOWED OR NOT)",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "DR WORKING RPT-DAILY & MTD RAISE QTY (SOP FOLLOWED OR NOT) GIVE MARKS OUT OF 1",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "IS CLEANING HAPPENING USING VACUUM CLEANER",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "IS CLEANING HAPPENING USING VACUUM CLEANER GIVE MARKS OUT OF 2",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "ZONNING (BGT-VS-ACT)",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "ZONNING (BGT-VS-ACT) GIVE MARKS OUT OF 4",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "MERCHANDISE ISSUE TRACKER",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "MERCHANDISE ISSUE TRACKER GIVE MARKS OUT OF 1",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "DOES THE CASHIER HAVE BEEN WELL KNOWN ABOUT THE CURRENT RUNNING OFFER'S AND SCHEMES OF THE COMPANY/STORE ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "DOES THE CASHIER HAVE BEEN WELL KNOWN ABOUT THE CURRENT RUNNING OFFER'S AND SCHEMES OF THE COMPANY/STORE ? GIVE MARKS OUT OF 5",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "IS CARRY BAG , BILL ROLL , EDC , FEEDBACK REGISTER AND DETACHER ARE AVAILABLE AT CASH COUNTER IN ADEQUATE QUANTITY",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "IS CARRY BAG , BILL ROLL , EDC , FEEDBACK REGISTER AND DETACHER ARE AVAILABLE AT CASH COUNTER IN ADEQUATE QUANTITY GIVE MARKS OUT OF 1",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "IS NOT SCAN BAR CODE REGISTER MAINTAINED ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "IS NOT SCAN BAR CODE REGISTER MAINTAINED ? GIVE MARKS OUT OF 1",
+     "fmt": "text"
+    },
+    {
+     "col": "C035",
+     "groups": [],
+     "name": "DOES THE YELLOW LINE MADE AT CASH COUNTER (IF QUE NOT AVAILABLE) ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [],
+     "name": "DOES THE YELLOW LINE MADE AT CASH COUNTER (IF QUE NOT AVAILABLE) ? (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "IF CUSTOMER RETURN SIGN BOARD IMPLEMENTED ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "IF CUSTOMER RETURN SIGN BOARD IMPLEMENTED ? (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C039",
+     "groups": [],
+     "name": "WHISTLE BLOWER SIGNAGE BEING AVAILABLE ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C040",
+     "groups": [],
+     "name": "WHISTLE BLOWER SIGNAGE BEING AVAILABLE ? (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C041",
+     "groups": [],
+     "name": "KNOW YOUR MANAGER ( MOB ,PHOTO& EMAIL ID) BEING IMPLEMENTED ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C042",
+     "groups": [],
+     "name": "KNOW YOUR MANAGER ( MOB ,PHOTO& EMAIL ID) BEING IMPLEMENTED ? (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C043",
+     "groups": [],
+     "name": "MANUAL BILL PENDING FOR UPDATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C044",
+     "groups": [],
+     "name": "MANUAL BILL PENDING FOR UPDATION (GIVE MARKS OUT OF 2)",
+     "fmt": "text"
+    },
+    {
+     "col": "C045",
+     "groups": [],
+     "name": "IS CREDIT NOTE BEING ISSUED BY AUTHORIZED PERSON ONLY ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C046",
+     "groups": [],
+     "name": "IS CREDIT NOTE BEING ISSUED BY AUTHORIZED PERSON ONLY ? (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C047",
+     "groups": [],
+     "name": "CUSTOMER RETURN PROCESS FOLLOWED OR NOT",
+     "fmt": "text"
+    },
+    {
+     "col": "C048",
+     "groups": [],
+     "name": "CUSTOMER RETURN PROCESS FOLLOWED OR NOT (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C049",
+     "groups": [],
+     "name": "IS STEEL BOX AVAILABLE TO KEEP THE RETURNED MERCHANDISE ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C050",
+     "groups": [],
+     "name": "IS STEEL BOX AVAILABLE TO KEEP THE RETURNED MERCHANDISE ? (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C051",
+     "groups": [],
+     "name": "FIRST AID KITS FULLY STOCKED & READILY AVAILABLE.",
+     "fmt": "text"
+    },
+    {
+     "col": "C052",
+     "groups": [],
+     "name": "FIRST AID KITS FULLY STOCKED & READILY AVAILABLE. (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C053",
+     "groups": [],
+     "name": "IS SECURITY GUARD ISSUING RETRUN GATE PASS SLIP OR SIGNED ON IT ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C054",
+     "groups": [],
+     "name": "IS SECURITY GUARD ISSUING RETRUN GATE PASS SLIP OR SIGNED ON IT ? (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C055",
+     "groups": [],
+     "name": "ARE ALL LIGHTS WORKING",
+     "fmt": "text"
+    },
+    {
+     "col": "C056",
+     "groups": [],
+     "name": "ARE ALL LIGHTS WORKING (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C057",
+     "groups": [],
+     "name": "GLOW SIGN BOARD & LIGHT ARE IN GOOD CONDITION",
+     "fmt": "text"
+    },
+    {
+     "col": "C058",
+     "groups": [],
+     "name": "GLOW SIGN BOARD & LIGHT ARE IN GOOD CONDITION (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C059",
+     "groups": [],
+     "name": "LOLIPOP LIGHTS ARE IN WORKING CONDITION",
+     "fmt": "text"
+    },
+    {
+     "col": "C060",
+     "groups": [],
+     "name": "LOLIPOP LIGHTS ARE IN WORKING CONDITION ?(GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C061",
+     "groups": [],
+     "name": "FLEX CONDITION- PLEASE MENTION THE ISSUE IN REMARKS IF ANY",
+     "fmt": "text"
+    },
+    {
+     "col": "C062",
+     "groups": [],
+     "name": "FLEX CONDITION- PLEASE MENTION THE ISSUE IN REMARKS IF ANY (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C063",
+     "groups": [],
+     "name": "WINDOW THEME IS IMPLEMENTED AS PER CURRENT SEASON",
+     "fmt": "text"
+    },
+    {
+     "col": "C064",
+     "groups": [],
+     "name": "WINDOW THEME IS IMPLEMENTED AS PER CURRENT SEASON (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C065",
+     "groups": [],
+     "name": "MARKETING ELEMENTS LIKE:-RICKSHAW ROUNDING , UMBRELLA , LEAFLET DISTRIBUTION ETC",
+     "fmt": "text"
+    },
+    {
+     "col": "C066",
+     "groups": [],
+     "name": "MARKETING ELEMENTS LIKE:-RICKSHAW ROUNDING , UMBRELLA , LEAFLET DISTRIBUTION ETC. (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C067",
+     "groups": [],
+     "name": "ANY STOCK IN STORE PENDING FOR WRITE OFF",
+     "fmt": "text"
+    },
+    {
+     "col": "C068",
+     "groups": [],
+     "name": "ANY STOCK IN STORE PENDING FOR WRITE OFF (GIVE MARKS OUT OF 3)",
+     "fmt": "text"
+    },
+    {
+     "col": "C069",
+     "groups": [],
+     "name": "ANY WBC STOCK LYING IN STORE PENDING FOR WORKING",
+     "fmt": "text"
+    },
+    {
+     "col": "C070",
+     "groups": [],
+     "name": "ANY WBC STOCK LYING IN STORE PENDING FOR WORKING (GIVE MARKS OUT OF 3)",
+     "fmt": "text"
+    },
+    {
+     "col": "C071",
+     "groups": [],
+     "name": "CHECK 0005 PENDING- CHECK SOP IS FOLLOWED",
+     "fmt": "text"
+    },
+    {
+     "col": "C072",
+     "groups": [],
+     "name": "CHECK 0005 PENDING- CHECK SOP IS FOLLOWED (GIVE MARKS OUT OF 2)",
+     "fmt": "text"
+    },
+    {
+     "col": "C073",
+     "groups": [],
+     "name": "ADMIN ISSUE PENDING AGING MORE THAN 3 DAYS",
+     "fmt": "text"
+    },
+    {
+     "col": "C074",
+     "groups": [],
+     "name": "ADMIN ISSUE PENDING AGING MORE THAN 3 DAYS (GIVE MARKS OUT OF 6)",
+     "fmt": "text"
+    },
+    {
+     "col": "C075",
+     "groups": [],
+     "name": "CHECK FALL CEILING , LIGHTS AND AC WORKING",
+     "fmt": "text"
+    },
+    {
+     "col": "C076",
+     "groups": [],
+     "name": "CHECK FALL CEILING , LIGHTS AND AC WORKING (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C077",
+     "groups": [],
+     "name": "TASK TRACKER GREATER THEN 3 DAY'S PENDING",
+     "fmt": "text"
+    },
+    {
+     "col": "C078",
+     "groups": [],
+     "name": "TASK TRACKER GREATER THEN 3 DAY'S PENDING (GIVE MARKS OUT OF 6)",
+     "fmt": "text"
+    },
+    {
+     "col": "C079",
+     "groups": [],
+     "name": "C-ART IMPLEMENTATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C080",
+     "groups": [],
+     "name": "C-ART IMPLEMENTATION (GIVE MARKS OUT OF 6)",
+     "fmt": "text"
+    },
+    {
+     "col": "C081",
+     "groups": [],
+     "name": "0001 MANPOWR PLANNING AND EXECUTION- REVIEW STORE STAFF PRODUCITIVITY FOR LAST 7 DAYS",
+     "fmt": "text"
+    },
+    {
+     "col": "C082",
+     "groups": [],
+     "name": "0001 MANPOWR PLANNING AND EXECUTION- REVIEW STORE STAFF PRODUCITIVITY FOR LAST 7 DAYS (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C083",
+     "groups": [],
+     "name": "ONE MAJ_CAT COUNTING",
+     "fmt": "text"
+    },
+    {
+     "col": "C084",
+     "groups": [],
+     "name": "ONE MAJ_CAT COUNTING (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C085",
+     "groups": [],
+     "name": "UNIFORMED STAFF AVAILABLE- NO STAFF WITHOUT UNIFORM IN STORE",
+     "fmt": "text"
+    },
+    {
+     "col": "C086",
+     "groups": [],
+     "name": "UNIFORMED STAFF AVAILABLE- NO STAFF WITHOUT UNIFORM IN STORE (GIVE MARKS OUT OF 2)",
+     "fmt": "text"
+    },
+    {
+     "col": "C087",
+     "groups": [],
+     "name": "CHECK PANEL ROOM FOR ANY SCRAP/MERCHANDISE LYING INSIDE",
+     "fmt": "text"
+    },
+    {
+     "col": "C088",
+     "groups": [],
+     "name": "CHECK PANEL ROOM FOR ANY SCRAP/MERCHANDISE LYING INSIDE (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C089",
+     "groups": [],
+     "name": "SUFFICIENT LIGHTING BEING AVAILABLE IN PARKING / IN OR OUT OF THE PARKING IS CLEAR",
+     "fmt": "text"
+    },
+    {
+     "col": "C090",
+     "groups": [],
+     "name": "SUFFICIENT LIGHTING BEING AVAILABLE IN PARKING / IN OR OUT OF THE PARKING IS CLEAR. (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C091",
+     "groups": [],
+     "name": "PARKING AREA NUMBERING DONE AS PER LAYOUT OR NOT IF NOT DONE THEN COMPLETE",
+     "fmt": "text"
+    },
+    {
+     "col": "C092",
+     "groups": [],
+     "name": "PARKING AREA NUMBERING DONE AS PER LAYOUT OR NOT IF NOT DONE THEN COMPLETE (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C093",
+     "groups": [],
+     "name": "IS PROCESSING GANDOLA MADE FLOOR WISE & MAINTAIN PROPERLY",
+     "fmt": "text"
+    },
+    {
+     "col": "C094",
+     "groups": [],
+     "name": "IS PROCESSING GANDOLA MADE FLOOR WISE & MAINTAIN PROPERLY  (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C095",
+     "groups": [],
+     "name": "IS STORE USING THE DISPLAY TROLLY FOR STOCK MOVEMENT FROM PROCESSING GANDOLA TO FLOOR DISPLAY?",
+     "fmt": "text"
+    },
+    {
+     "col": "C096",
+     "groups": [],
+     "name": "IS STORE USING THE DISPLAY TROLLEY FOR STOCK MOVEMENT FROM PROCESSING GANDOLA TO FLOOR DISPLAY?(GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C097",
+     "groups": [],
+     "name": "GRT HU KEPT MORE THAN 2 DAYS BUT NOT DISPATCH",
+     "fmt": "text"
+    },
+    {
+     "col": "C098",
+     "groups": [],
+     "name": "GRT HU KEPT MORE THAN 2 DAYS BUT NOT DISPATCH  (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C099",
+     "groups": [],
+     "name": "C ARTICLE BOOK FOLD DISPLAY MAINTAIN OR NOT ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C100",
+     "groups": [],
+     "name": "C ARTICLE BOOK FOLD DISPLAY MAINTAIN OR NOT ?  (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C101",
+     "groups": [],
+     "name": "IS BOOK FOLD DISPLAY MAINTAINED AS PER THE NORMS ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C102",
+     "groups": [],
+     "name": "IS BOOK FOLD DISPLAY MAINTAINED AS PER THE NORMS ? (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C103",
+     "groups": [],
+     "name": "SWITCH ON OFF LEVEL PASTE IN MCB WISE STATUS?",
+     "fmt": "text"
+    },
+    {
+     "col": "C104",
+     "groups": [],
+     "name": "SWITCH ON OFF LEVEL PASTE IN MCB WISE STATUS? (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C105",
+     "groups": [],
+     "name": "SWITCH ON OFF SCHEDULE FOLLOW OR NOT?",
+     "fmt": "text"
+    },
+    {
+     "col": "C106",
+     "groups": [],
+     "name": "SWITCH ON OFF SCHEDULE FOLLOW OR NOT? (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C107",
+     "groups": [],
+     "name": "ANY EXCESS NON TRADING STOCK LYING IN STORE  IF YES UPDATE DETAIL.",
+     "fmt": "text"
+    },
+    {
+     "col": "C108",
+     "groups": [],
+     "name": "ANY EXCESS NON TRADING STOCK LYING IN STORE  IF YES UPDATE DETAIL. (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C109",
+     "groups": [],
+     "name": "VV ART WORKING OR NOT IN KARMA ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C110",
+     "groups": [],
+     "name": "VV ART WORKING OR NOT IN KARMA ?(GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C111",
+     "groups": [],
+     "name": "0001 FLOOR AREA BINNING COMPLETE STATUS.",
+     "fmt": "text"
+    },
+    {
+     "col": "C112",
+     "groups": [],
+     "name": "0001 FLOOR AREA BINNING COMPLETE STATUS.(GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C113",
+     "groups": [],
+     "name": "IS TRAINING HAPPENING AT STORE ON DAILY BASIS.",
+     "fmt": "text"
+    },
+    {
+     "col": "C114",
+     "groups": [],
+     "name": "IS TRAINING HAPPENING AT STORE ON DAILY BASIS.(GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C115",
+     "groups": [],
+     "name": "CARRY BAG,POSS ROLL CONSUMPTION BOOKED BY STORE OR NOT?",
+     "fmt": "text"
+    },
+    {
+     "col": "C116",
+     "groups": [],
+     "name": "CARRY BAG,POSS ROLL CONSUMPTION BOOKED BY STORE OR NOT? (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C117",
+     "groups": [],
+     "name": "REFURBISHMENT UPDATE AS PER NEW PROCESS.",
+     "fmt": "text"
+    },
+    {
+     "col": "C118",
+     "groups": [],
+     "name": "REFURBISHMENT UPDATE AS PER NEW PROCESS  (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C119",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C120",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C121",
+     "groups": [],
+     "name": "SCORE",
+     "fmt": "text"
+    }
+   ],
+   "rows": 0,
+   "process": "CM VISIT CHECKLIST DAY 1"
+  },
+  {
+   "key": "D_VISIT2",
+   "sheet": "VISIT CHECKLIST 2",
+   "kind": "detail",
+   "title": "CM visit checklist day 2 (detail)",
+   "table": "OPSX_D_VISIT2",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "VISIT DATE DAY",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "VISIT LOCATION ST CD DAY 2",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "VISIT LOCATION ST NAME DAY 2",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "VISITOR NAME DAY 2",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "CAUTION & WAY OF PARKING SIGNAGE BEING IMPLEMENTED",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "CAUTION & WAY OF PARKING SIGNAGE BEING IMPLEMENTED.(GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "IS SHUTTER LOCK/SEN-SOMATIC MACHINE/CCTV IN WORKING CONDITION ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "IS SHUTTER LOCK/SEN-SOMATIC MACHINE/CCTV IN WORKING CONDITION ?(GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "DOES THE STORE AND TIJORI KEY BEING ISSUED TO ONLY RESPONSIBLE PERSONALS AS PER THE SOP",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "DOES THE STORE AND TIJORI KEY BEING ISSUED TO ONLY RESPONSIBLE PERSONALS AS PER THE SOP. (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "EXTERNAL GUARD CHECKS THE MERCHANDISE AS PER INVOICE AND THANKS THE CUSTOMER FOR VISITING THE STORE",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "EXTERNAL GUARD CHECKS THE MERCHANDISE AS PER INVOICE AND THANKS THE CUSTOMER FOR VISITING THE STORE (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "ALL DVR IN WORKING CONDITION",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "ALL DVR IN WORKING CONDITION (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "ARE SAFE KEY AVAILABE IN THE CUSTODY OF THE DESIGNATED MANAGER ALL TIMES?",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "ARE SAFE KEY AVAILABLE IN THE CUSTODY OF THE DESIGNATED MANAGER ALL TIMES? (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "EITHER STORE MANAGER OR ASST STORE MANAGER ARE IN THE PART OF OPENING & CLOSING TEAM",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "EITHER STORE MANAGER OR ASST STORE MANAGER ARE IN THE PART OF OPENING & CLOSING TEAM (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "0002 MANPOWER PLANNING AND EXECUTION- REVIEW STORE STAFF PRODUCITIVITY FOR LAST 7 DAYS",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "0002 MANPOWER PLANNING AND EXECUTION- REVIEW STORE STAFF PRODUCTIVITY FOR LAST 7 DAYS (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "IS THERE STORE USING DC TROLLY FOR STOCK MOVEMENT FROM DC TO FLOOR ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "IS THERE STORE USING DC TROLLEY FOR STOCK MOVEMENT FROM DC TO FLOOR ?(GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "ARE HHT DEVICES IN WORKING CONDITION ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "ARE HHT DEVICES IN WORKING CONDITION ?(GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C035",
+     "groups": [],
+     "name": "HARD TAG MANAGEMENT PROCESS IS FOLLOW IN STORE DC.",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [],
+     "name": "HARD TAG MANAGEMENT PROCESS IS FOLLOW IN STORE DC. (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "NEGATIVE WORKING- (MENTION NO OF NEGATIVES OF PREVIOUS DAY)",
+     "fmt": "text"
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "NEGATIVE WORKING- (MENTION NO OF NEGATIVES OF PREVIOUS DAY) (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C039",
+     "groups": [],
+     "name": "OLD BILLS PENDING STATUS AND CLOSURE",
+     "fmt": "text"
+    },
+    {
+     "col": "C040",
+     "groups": [],
+     "name": "OLD BILLS PENDING STATUS AND CLOSURE (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C041",
+     "groups": [],
+     "name": "DPN FOLLOWED (SOP VS ACTUAL)",
+     "fmt": "text"
+    },
+    {
+     "col": "C042",
+     "groups": [],
+     "name": "DPN FOLLOWED (SOP VS ACTUAL)  (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C043",
+     "groups": [],
+     "name": "VV-ART & VV-MAJ_CAT, C-ART , L AND MIX EXECUTION,GAP REPORT WORKING",
+     "fmt": "text"
+    },
+    {
+     "col": "C044",
+     "groups": [],
+     "name": "VV-ART & VV-MAJ_CAT, C-ART , L AND MIX EXECUTION,GAP REPORT WORKING (GIVE MARKS OUT OF 10)",
+     "fmt": "text"
+    },
+    {
+     "col": "C045",
+     "groups": [],
+     "name": "UNUSED FIXTURE , IT AND ADMIN EQUIPMENT'S LYING IN STORE TO BE GRT",
+     "fmt": "text"
+    },
+    {
+     "col": "C046",
+     "groups": [],
+     "name": "UNUSED FIXTURE , IT AND ADMIN EQUIPMENT'S LYING IN STORE TO BE GRT (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C047",
+     "groups": [],
+     "name": "HK CHECKLIST BEING PASTE ON THE DOOR OR NOT",
+     "fmt": "text"
+    },
+    {
+     "col": "C048",
+     "groups": [],
+     "name": "HK CHECKLIST BEING PASTE ON THE DOOR OR NOT (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C049",
+     "groups": [],
+     "name": "WASH ROOM-DOES THE LIQUID SOAP IS AVAILABLE ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C050",
+     "groups": [],
+     "name": "WASH ROOM-DOES THE LIQUID SOAP IS AVAILABLE ?(GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C051",
+     "groups": [],
+     "name": "WASH ROOM-DOES THE MIRROR BEING FOUND CLEAN",
+     "fmt": "text"
+    },
+    {
+     "col": "C052",
+     "groups": [],
+     "name": "WASH ROOM-DOES THE MIRROR BEING FOUND CLEAN ?(GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C053",
+     "groups": [],
+     "name": "WASH ROOM-TAPS ARE WORKING CONDITION",
+     "fmt": "text"
+    },
+    {
+     "col": "C054",
+     "groups": [],
+     "name": "WASH ROOM-TAPS ARE WORKING CONDITION (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C055",
+     "groups": [],
+     "name": "DOES THE WASH BASIN/URINALS/WASTE BIN/ FOUND CLEAN",
+     "fmt": "text"
+    },
+    {
+     "col": "C056",
+     "groups": [],
+     "name": "DOES THE WASH BASIN/URINALS/WASTE BIN/ FOUND CLEAN (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C057",
+     "groups": [],
+     "name": "DOES ALL THE LIGHTS BEING FOUND IN WORKING CONDITION ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C058",
+     "groups": [],
+     "name": "DOES ALL THE LIGHTS BEING FOUND IN WORKING CONDITION ?(GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C059",
+     "groups": [],
+     "name": "MENS & LADIES SIGNAGE BEING AVAILABLE IN FRONT OF WASHROOM DOOR?",
+     "fmt": "text"
+    },
+    {
+     "col": "C060",
+     "groups": [],
+     "name": "MENS & LADIES SIGNAGE BEING AVAILABLE IN FRONT OF WASHROOM DOOR? (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C061",
+     "groups": [],
+     "name": "RANDOM CHECK OF STORE WASHROOM FALSE CEILING IS ANY STOCK AVAILABLE ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C062",
+     "groups": [],
+     "name": "RANDOM CHECK OF STORE WASHROOM FALSE CEILING IS ANY STOCK AVAILABLE ? (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C063",
+     "groups": [],
+     "name": "DOES THE TERRACE GATE BEING OPEN AND LOCKED IN THE PRESENCE OF AUTHORIZED PERSON ONLY ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C064",
+     "groups": [],
+     "name": "DOES THE TERRACE GATE BEING OPEN AND LOCKED IN THE PRESENCE OF AUTHORIZED PERSON ONLY ? (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C065",
+     "groups": [],
+     "name": "THEY SHOULD NOT BE ANY HOLE OR WATER LOGIN",
+     "fmt": "text"
+    },
+    {
+     "col": "C066",
+     "groups": [],
+     "name": "THEY SHOULD NOT BE ANY HOLE OR WATER LOGIN (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C067",
+     "groups": [],
+     "name": "ADJACENT BUILDINGS SHOULD NOT HAVE ANY ACCESS TO OUR TERRACE",
+     "fmt": "text"
+    },
+    {
+     "col": "C068",
+     "groups": [],
+     "name": "ADJACENT BUILDINGS SHOULD NOT HAVE ANY ACCESS TO OUR TERRACE.(GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C069",
+     "groups": [],
+     "name": "WATER TANK MUST BE HAVING COVERED AND LOCKED",
+     "fmt": "text"
+    },
+    {
+     "col": "C070",
+     "groups": [],
+     "name": "WATER TANK MUST BE HAVING COVERED AND LOCKED (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C071",
+     "groups": [],
+     "name": "AC OUTDOOR SHOULD NOT BE BLOCKED",
+     "fmt": "text"
+    },
+    {
+     "col": "C072",
+     "groups": [],
+     "name": "AC OUTDOOR SHOULD NOT BE BLOCKED (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C073",
+     "groups": [],
+     "name": "DOES THE TERRACE NEAT AND CLEAN AND DRAINAGE SHOULD NOT BLOCKED?",
+     "fmt": "text"
+    },
+    {
+     "col": "C074",
+     "groups": [],
+     "name": "DOES THE TERRACE NEAT AND CLEAN AND DRAINAGE SHOULD NOT BLOCKED? (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C075",
+     "groups": [],
+     "name": "CCTV CAMERA BEING INSTALLED",
+     "fmt": "text"
+    },
+    {
+     "col": "C076",
+     "groups": [],
+     "name": "CCTV CAMERA BEING INSTALLED (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C077",
+     "groups": [],
+     "name": "PHY-GND REVIEW & ONE MAJ_CAT REVIEW",
+     "fmt": "text"
+    },
+    {
+     "col": "C078",
+     "groups": [],
+     "name": "PHY-GND REVIEW & ONE MAJ_CAT REVIEW (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C079",
+     "groups": [],
+     "name": "KARMA APP YES NO TRAINING",
+     "fmt": "text"
+    },
+    {
+     "col": "C080",
+     "groups": [],
+     "name": "KARMA APP YES NO TRAINING (GIVE MARKS OUT OF 10)",
+     "fmt": "text"
+    },
+    {
+     "col": "C081",
+     "groups": [],
+     "name": "MOTHER DASHBOARD REPORT",
+     "fmt": "text"
+    },
+    {
+     "col": "C082",
+     "groups": [],
+     "name": "MOTHER DASHBOARD REPORT (GIVE MARKS OUT OF 10)",
+     "fmt": "text"
+    },
+    {
+     "col": "C083",
+     "groups": [],
+     "name": "REFURBISHMENT PROJECT TRACKER",
+     "fmt": "text"
+    },
+    {
+     "col": "C084",
+     "groups": [],
+     "name": "REFURBISHMENT PROJECT TRACKER (GIVE MARKS OUT OF 10)",
+     "fmt": "text"
+    },
+    {
+     "col": "C085",
+     "groups": [],
+     "name": "DPN TRAINING",
+     "fmt": "text"
+    },
+    {
+     "col": "C086",
+     "groups": [],
+     "name": "DPN TRAINING (GIVE MARKS OUT OF 10)",
+     "fmt": "text"
+    },
+    {
+     "col": "C087",
+     "groups": [],
+     "name": "NEW STORES PROJECT PENDING TRACKER",
+     "fmt": "text"
+    },
+    {
+     "col": "C088",
+     "groups": [],
+     "name": "NEW STORES PROJECT PENDING TRACKER (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C089",
+     "groups": [],
+     "name": "SOP CHECKLIST TRAINING",
+     "fmt": "text"
+    },
+    {
+     "col": "C090",
+     "groups": [],
+     "name": "SOP CHECKLIST TRAINING (GIVE MARKS OUT OF 10)",
+     "fmt": "text"
+    },
+    {
+     "col": "C091",
+     "groups": [],
+     "name": "COMPETITOR BENCH MARKING",
+     "fmt": "text"
+    },
+    {
+     "col": "C092",
+     "groups": [],
+     "name": "COMPETITOR BENCH MARKING (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C093",
+     "groups": [],
+     "name": "IF CUSTOMER RETURN SIGN BOARD IMPLEMENTED ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C094",
+     "groups": [],
+     "name": "GRT NEW PROCESS AWARENESS & TRAINING TO STORE ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C095",
+     "groups": [],
+     "name": "GRT NEW PROCESS AWARENESS & TRAINING TO STORE ?(GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C096",
+     "groups": [],
+     "name": "BIG SIZE DISPLAY SAPRATE IN MENS & LADIES?",
+     "fmt": "text"
+    },
+    {
+     "col": "C097",
+     "groups": [],
+     "name": "BIG SIZE DISPLAY SAPRATE IN MENS & LADIES? (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C098",
+     "groups": [],
+     "name": "ALL EMP SYSTEM AND EXCEL TRAINING?",
+     "fmt": "text"
+    },
+    {
+     "col": "C099",
+     "groups": [],
+     "name": "ALL EMP SYSTEM AND EXCEL TRAINING ? (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C100",
+     "groups": [],
+     "name": "ALL APPLICATION AVAILABLE IN STAFF MOBILE OR NOT?",
+     "fmt": "text"
+    },
+    {
+     "col": "C101",
+     "groups": [],
+     "name": "ALL APPLICATION AVAILABLE IN STAFF MOBILE OR NOT? (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C102",
+     "groups": [],
+     "name": "STORE MAKER CHECKER UPDATE OR NOT ALL 6 SHEETS?",
+     "fmt": "text"
+    },
+    {
+     "col": "C103",
+     "groups": [],
+     "name": "STORE MAKER CHECKER UPDATE OR NOT ALL 6 SHEETS?(GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C104",
+     "groups": [],
+     "name": "DC DISMENTAL FLOOR WISE STATUS VS DISPLAY IMPLEMENTATION?",
+     "fmt": "text"
+    },
+    {
+     "col": "C105",
+     "groups": [],
+     "name": "DC DISMENTAL FLOOR WISE STATUS VS DISPLAY IMPLEMENTATION? (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C106",
+     "groups": [],
+     "name": "NEW YES/NO TRAINING",
+     "fmt": "text"
+    },
+    {
+     "col": "C107",
+     "groups": [],
+     "name": "NEW YES NO TRAINING (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C108",
+     "groups": [],
+     "name": "NEW TASK/ISSUE/PROJECT TRAINING DONE OR NOT?",
+     "fmt": "text"
+    },
+    {
+     "col": "C109",
+     "groups": [],
+     "name": "NEW TASK/ISSUE/PROJECT TRAINING DONE OR NOT? (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C110",
+     "groups": [],
+     "name": "V2 PARIVAR AWARENESS OR NOT IN STORE TEAM.?",
+     "fmt": "text"
+    },
+    {
+     "col": "C111",
+     "groups": [],
+     "name": "V2 PARIVAR AWARENESS OR NOT IN STORE TEAM? (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C112",
+     "groups": [],
+     "name": "STORE DAILY ATTENDANCE GAP REPORT REVIEW DONE BY SM/ASM OR NOT?",
+     "fmt": "text"
+    },
+    {
+     "col": "C113",
+     "groups": [],
+     "name": "STORE DAILY ATTENDANCE GAP REPORT REVIEW DONE BY SM/ASM OR NOT? (GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C114",
+     "groups": [],
+     "name": "EMP MASTER UPDATED AND CORRECTED IN V2 PARIVAR-CHECK RANDOM 5 EMPLOYEES MASTER VS PHY DOCUMENTS..",
+     "fmt": "text"
+    },
+    {
+     "col": "C115",
+     "groups": [],
+     "name": "EMP MASTER UPDATED AND CORRECTED IN V2 PARIVAR-CHECK RANDOM 5 EMPLOYEES MASTER VS PHY DOCUMENTS.(GIVE MARKS OUT OF 5)",
+     "fmt": "text"
+    },
+    {
+     "col": "C116",
+     "groups": [],
+     "name": "HARD TAG MANAGEMENT PROCESS IS FOLLOW IN STORE.",
+     "fmt": "text"
+    },
+    {
+     "col": "C117",
+     "groups": [],
+     "name": "HARD TAG MANAGEMENT PROCESS IS FOLLOW IN STORE. (GIVE MARKS OUT OF 1)",
+     "fmt": "text"
+    },
+    {
+     "col": "C118",
+     "groups": [],
+     "name": "STORE MAKER CHECKER UPDATE OR NOT ALL 6 SHEETS.",
+     "fmt": "text"
+    },
+    {
+     "col": "C119",
+     "groups": [],
+     "name": "STORE MAKER CHECKER UPDATE OR NOT ALL 6 SHEETS. (GIVE MARKS OUT OF 10)",
+     "fmt": "text"
+    },
+    {
+     "col": "C120",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C121",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C122",
+     "groups": [],
+     "name": "SCORE",
+     "fmt": "text"
+    }
+   ],
+   "rows": 0,
+   "process": "CM VISIT CHECKLIST DAY 2"
+  }
+ ]
+}

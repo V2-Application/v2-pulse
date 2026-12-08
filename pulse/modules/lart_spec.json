@@ -1,0 +1,1066 @@
+{
+ "source": "Retail app (Article Tagging) via Snowflake",
+ "loaded_at": "",
+ "meta_table": "LARX_META",
+ "sheets": [
+  {
+   "key": "REGION",
+   "sheet": "TERRITORY WISE",
+   "kind": "one",
+   "title": "L-ART tagging - Territory Wise",
+   "table": "LARX_REGION",
+   "depth": 2,
+   "store_col": null,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "STORES",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "FM BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "GEN ART_CLR COUNT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "DAILY TAGGING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "TD TAGGING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TD COMP %",
+     "fmt": "pct",
+     "ratio": [
+      "C008",
+      "C007"
+     ]
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "MTD TAGGING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "MTD TAGGING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "MTD COMP %",
+     "fmt": "pct",
+     "ratio": [
+      "C011",
+      "C010"
+     ]
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "TD CORRECT I-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "MTD CORRECT \nI-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "TD INCORRECT\nI-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "MTD INCORRECT \nI-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "IROD ACCURACY %",
+     "fmt": "pct",
+     "ratio": [
+      "C014",
+      "C011"
+     ]
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "N-L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "RL",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BOOK FOLD - MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "C - L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BOOK FOLD - L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "C - MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BIG SIZE - L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BIG SIZE - MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "OTHER / BLANK",
+     "fmt": "num",
+     "sum": true
+    }
+   ],
+   "rows": 450
+  },
+  {
+   "key": "ZONE",
+   "sheet": "ZONE WISE",
+   "kind": "one",
+   "title": "L-ART tagging - Zone Wise",
+   "table": "LARX_ZONE",
+   "depth": 2,
+   "store_col": null,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "STORES",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "FM BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "GEN ART_CLR COUNT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "DAILY TAGGING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "TD TAGGING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "TD COMP %",
+     "fmt": "pct",
+     "ratio": [
+      "C007",
+      "C006"
+     ]
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "MTD TAGGING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "MTD TAGGING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "MTD COMP %",
+     "fmt": "pct",
+     "ratio": [
+      "C010",
+      "C009"
+     ]
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TD CORRECT I-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "MTD CORRECT \nI-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "TD INCORRECT\nI-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "MTD INCORRECT \nI-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "IROD ACCURACY %",
+     "fmt": "pct",
+     "ratio": [
+      "C013",
+      "C010"
+     ]
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "N-L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "RL",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BOOK FOLD - MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "C - L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BOOK FOLD - L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "C - MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BIG SIZE - L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BIG SIZE - MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "OTHER / BLANK",
+     "fmt": "num",
+     "sum": true
+    }
+   ],
+   "rows": 450
+  },
+  {
+   "key": "CLUSTER",
+   "sheet": "CLUSTER WISE",
+   "kind": "one",
+   "title": "L-ART tagging - Cluster Wise",
+   "table": "LARX_CLUSTER",
+   "depth": 2,
+   "store_col": null,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "STORES",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "FM BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "GEN ART_CLR COUNT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "DAILY TAGGING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TD TAGGING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "TD COMP %",
+     "fmt": "pct",
+     "ratio": [
+      "C009",
+      "C008"
+     ]
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "MTD TAGGING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "MTD TAGGING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "MTD COMP %",
+     "fmt": "pct",
+     "ratio": [
+      "C012",
+      "C011"
+     ]
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "TD CORRECT I-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "MTD CORRECT \nI-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "TD INCORRECT\nI-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "MTD INCORRECT \nI-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "IROD ACCURACY %",
+     "fmt": "pct",
+     "ratio": [
+      "C015",
+      "C012"
+     ]
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "N-L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "RL",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BOOK FOLD - MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "C - L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BOOK FOLD - L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "C - MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BIG SIZE - L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BIG SIZE - MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "OTHER / BLANK",
+     "fmt": "num",
+     "sum": true
+    }
+   ],
+   "rows": 450
+  },
+  {
+   "key": "STORE",
+   "sheet": "STORE WISE",
+   "kind": "one",
+   "title": "L-ART tagging - Store Wise",
+   "table": "LARX_STORE",
+   "depth": 2,
+   "store_col": "C002",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ST_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "OPENING DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "FM BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "GEN ART_CLR COUNT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "DAILY TAGGING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "TD TAGGING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TD COMP %",
+     "fmt": "pct",
+     "ratio": [
+      "C011",
+      "C010"
+     ]
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "MTD TAGGING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "MTD TAGGING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "MTD COMP %",
+     "fmt": "pct",
+     "ratio": [
+      "C014",
+      "C013"
+     ]
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "TD CORRECT I-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "MTD CORRECT \nI-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "TD INCORRECT\nI-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "MTD INCORRECT \nI-ROD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "IROD ACCURACY %",
+     "fmt": "pct",
+     "ratio": [
+      "C017",
+      "C014"
+     ]
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "N-L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "RL",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BOOK FOLD - MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "C - L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BOOK FOLD - L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "C - MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BIG SIZE - L",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "BIG SIZE - MIX",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "Tagging Type  COUNT MTD"
+     ],
+     "name": "OTHER / BLANK",
+     "fmt": "num",
+     "sum": true
+    }
+   ],
+   "rows": 450
+  },
+  {
+   "key": "RAW",
+   "sheet": "RAW DATA",
+   "kind": "detail",
+   "title": "L-ART tagging - raw data (tagging x GEN ART_CLR)",
+   "table": "LARX_RAW",
+   "depth": 1,
+   "store_col": "C002",
+   "export": true,
+   "rows": 600000,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Employee",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "GEN ART_CLR",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "IROD",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Tagging Type",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Line No",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "Color",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "Major Category",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "MRP",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Qty",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "Photo URL",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "IROD STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "NEW ART FLAG",
+     "fmt": "num"
+    }
+   ]
+  }
+ ]
+}

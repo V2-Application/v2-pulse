@@ -1,0 +1,69 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VDR CRTN PROCESS T-CODE 1_LINER</title><style>
+:root{--ink:#1d2733;--mut:#5b6675;--line:#dde3ea;--bg:#f5f7fb;--card:#fff;
+--c1:#2563eb;--c1s:#e8f0fe;--c2:#d97706;--c2s:#fef3e2;--c3:#7c3aed;--c3s:#f1ebfe;--c4:#059669;--c4s:#e3f6ef;--c5:#dc2626;--c5s:#fdeaea}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 18px 40px}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:.02em}.sub{color:var(--mut);font-size:13px;margin-bottom:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}.bar a{font-size:12.5px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.bar a.p{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sys{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;margin-bottom:16px}
+.pill{padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:600}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;position:relative}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.stage .hd{padding:10px 12px;color:#fff;font-weight:700;letter-spacing:.02em}
+.stage .hd small{display:block;font-weight:500;opacity:.9;font-size:11.5px;letter-spacing:0}
+.stage .bd{padding:10px 12px;flex:1}.stage ol{margin:0;padding-left:18px}.stage li{margin:4px 0}
+.s1 .hd{background:var(--c1)}.s1{border-top:0}.s1 .bd{background:var(--c1s)}
+.s2 .hd{background:var(--c2)}.s2 .bd{background:var(--c2s)}
+.s3 .hd{background:var(--c3)}.s3 .bd{background:var(--c3s)}
+.s4 .hd{background:var(--c4)}.s4 .bd{background:var(--c4s)}
+.stage .hd::before{content:"";}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.chain span.n{background:#fff;border:1px solid #f2c48d;border-radius:7px;padding:4px 8px;font-weight:600;font-size:12.5px}
+.chain span.a{color:var(--c2);font-weight:700}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;margin-right:4px}
+.t1{background:var(--c1);color:#fff}.t2{background:var(--c2);color:#fff}.t3{background:var(--c3);color:#fff}.t4{background:var(--c4);color:#fff}.t5{background:var(--c5);color:#fff}
+.grid2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.box h3{margin:0 0 6px;font-size:13.5px;letter-spacing:.02em}
+.box ul{margin:0;padding-left:18px}.box li{margin:3px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:var(--c3s);border:1px solid #d9c8fb;border-radius:7px;padding:3px 8px;font-size:12.5px;font-weight:600}
+.reject{margin-top:14px;background:var(--c5s);border:1px solid #f5b5b5;border-radius:12px;padding:10px 14px;font-size:13px}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#eef2f7;font-weight:700;font-size:12.5px;letter-spacing:.02em}
+h2{font-size:16.5px;margin:26px 0 8px;padding:6px 10px;border-left:5px solid var(--c1);background:#fff;border-radius:6px}
+h2.c2{border-color:var(--c2)}h2.c3{border-color:var(--c3)}h2.c4{border-color:var(--c4)}h2.c5{border-color:var(--c5)}
+.toc{columns:2;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 18px}.toc a{color:var(--ink)}
+.note{font-size:12px;color:var(--mut);margin-top:24px}
+@media(max-width:899px){.flow,.grid2{grid-template-columns:1fr}.toc{columns:1}}
+@media print{.bar{display:none}body{background:#fff}}
+</style></head><body><div class="wrap">
+<h1>1. VDR CRTN PROCESS T-CODE 1_LINER</h1>
+<div class="sub">Vendor creation process: SRM portal to SAP BP. 4 stages, one direction, no step can be skipped.</div>
+<div class="bar"><a class="p" href="/assets/mdm-sop/vdr-crtn-sop-1liner.html">1_LINER</a><a class="" href="/assets/mdm-sop/vdr-crtn-sop.html">DETAILED PROCESS</a><a href="javascript:window.print()">PRINT / PDF</a></div>
+<div class="sys"><span class="pill">FIRST SOURCE: SRM</span><span class="pill">SECOND SOURCE: SAP</span><span class="pill">T-CODE: BP</span>
+<span class="pill">OWNER: B&amp;M - MDM</span></div>
+<div class="flow">
+ <div class="stage s1"><div class="hd">STEP-01 &middot; BASIC INPUT DATA<small>Vendor self-service in SRM</small></div><div class="bd"><ol>
+  <li><b>VENDOR CREATION FORM</b> - Vendor fills the vendor creation form in the SRM portal (self-service).</li><li><b>MANDATORY FIELDS</b> - Vendor fills all mandatory fields; SRM does not allow submit until every mandatory field is filled.</li><li><b>DOCUMENT UPLOAD</b> - Vendor uploads the required documents in SRM.</li><li><b>AUTO DUPLICATE CHECK</b> - SRM checks GST number / PAN number against the SAP vendor master; if the vendor already exists the request is blocked and the existing vendor code is shown.</li><li><b>194-Q TAX AUTO UPDATE</b> - For TRADING vendors the 194-Q withholding tax data is updated automatically.</li></ol></div></div>
+ <div class="stage s2"><div class="hd">STEP-02 &middot; APPROVAL STAGE<small>Sequential, in SRM, with remarks</small></div><div class="bd">
+  <div class="chain"><span class="n">SUB-DV HEAD</span><span class="a">&#10140;</span><span class="n">ACCOUNTS APPROVAL</span><span class="a">&#10140;</span><span class="n">CATEGORY HEAD</span><span class="a">&#10140;</span><span class="n">PO CMT</span><span class="a">&#10140;</span><span class="n">AKASH SIR</span><span class="a">&#10140;</span><span class="n">MDM TEAM</span></div>
+  <p style="margin:8px 0 0">Each approver: <b>APPROVE / REJECT / SEND BACK</b> with remarks. ACCOUNTS updates tax % for all SERVICE vendors.</p></div></div>
+ <div class="stage s3"><div class="hd">STEP-03 &middot; VDR DATA CHECK<small>MDM team - 16 fields</small></div><div class="bd">
+  <div class="chips"><span class="chip">VENDOR NAME</span><span class="chip">VENDOR TYPE</span><span class="chip">VENDOR GROUP</span><span class="chip">ADDRESS</span><span class="chip">COUNTRY</span><span class="chip">STATE</span><span class="chip">TAX NUMBER</span><span class="chip">PAN</span><span class="chip">BANK DETAILS</span><span class="chip">PAYMENT TERMS</span><span class="chip">CURRENCY</span><span class="chip">PURCHASING ORGANIZATION</span><span class="chip">COMPANY CODE</span><span class="chip">CONTACT PERSON</span><span class="chip">EMAIL</span><span class="chip">PHONE NUMBER</span></div></div></div>
+ <div class="stage s4"><div class="hd">STEP-04 &middot; SAP CREATION<small>Auto in T-code BP after MDM sign-off</small></div><div class="bd"><ol>
+  <li>BP created with grouping (ZDTV / ZNTV / ZSER / ZSUB / ZFCC)</li><li>Role <b>FLVN01</b>: purch. org 1100 + payment term</li>
+  <li>Role <b>FLVN00</b>: GST number</li><li>Company code 1100: PAN, payment term, recon account</li><li>194-Q withholding tax for TRADING</li>
+  <li>Vendor code ACTIVE in SAP</li></ol></div></div>
+</div>
+<h2 class="c3">MAKER - CHECKER - APPROVER MATRIX</h2><table><tr><th>LAYER</th><th>WHO</th><th>T-CODE</th><th>RESPONSIBILITY</th></tr><tr><td><b>MAKER</b></td><td>SUB-DIV (sub-div wise)</td><td><b>BP</b> (via SRM request)</td><td>Raises / submits the vendor creation request with data and documents, sub-div wise</td></tr><tr><td><b>SAP RUN</b></td><td>MDM TEAM</td><td><b>BP</b></td><td>Runs the vendor data in SAP (auto creation from SRM after MDM sign-off)</td></tr><tr><td><b>CHECKER</b></td><td>DIVISION HEAD</td><td><b>BP / LFA1</b> (display)</td><td>Verifies the vendor data against the request</td></tr><tr><td><b>APPROVER / REVIEWER</b></td><td>B&amp;M HEAD + MDM TEAM</td><td><b>BP / LFA1</b> (display)</td><td>Reviews and gives final approval; MDM checks the 16 fields before SAP creation</td></tr></table>
+<div class="grid2">
+ <div class="box"><h3><span class="tag t1">STEP-01</span>MANDATORY FIELDS</h3><ul><li>VENDOR NAME</li><li>VENDOR MOBILE NUMBER</li><li>VENDOR EMAIL ID</li><li>VENDOR ADDRESS</li><li>VENDOR BANK DETAIL (IFSC CODE / ACCOUNT NUMBER / ACCOUNT HOLDER NAME)</li><li>VENDOR GST / PAN</li><li>PAYMENT TERM</li></ul></div>
+ <div class="box"><h3><span class="tag t1">STEP-01</span>DOCUMENTS TO UPLOAD</h3><ul><li>AADHAR CARD</li><li>PAN CARD</li><li>GST CERTIFICATE</li><li>MSME CERTIFICATE</li><li>CANCELLED CHEQUE</li></ul></div>
+ <div class="box"><h3><span class="tag t5">CHECK</span>DUPLICATE RULE</h3><ul><li>PRIMARY KEY: GST number checked against all active SAP vendor masters (BP).</li><li>SECONDARY KEY: PAN number checked in parallel (covers vendors without GST).</li><li>Same PAN with different GST (multi-state GST) is allowed - check at GST + PAN combination level.</li></ul></div>
+</div>
+<div class="reject"><b>REJECT / SEND BACK:</b> request returns to the vendor / originator in SRM with the specific reason for correction.
+<b>DUPLICATE (GST / PAN found):</b> stopped at STEP-01, existing vendor code shown. MDM can reject at STEP-03 even after all approvals.</div>
+<div class="note">Source: MDM PROJECT TRACKER - AUTO VND CRTN + BRD / supporting documents. Process only (no project status).</div>
+</div></body></html>

@@ -1,0 +1,764 @@
+{
+ "source": "Karma app Projects via Snowflake (KARMA.PROJECTS_REPORT), refreshed daily 04:00 IST",
+ "loaded_at": "",
+ "meta_table": "KPRJ_META",
+ "sheets": [
+  {
+   "key": "DEPT",
+   "sheet": "DEPT WISE",
+   "kind": "one",
+   "title": "Karma projects — Dept Wise",
+   "table": "KPRJ_DEPT",
+   "depth": 2,
+   "store_col": null,
+   "rows": 30,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TOTAL\nPROJECTS",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "DELAYED",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "ON TIME",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "DELAYED %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "AVG PROGRESS %",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "COMPLETED"
+     ],
+     "name": "COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "COMPLETED"
+     ],
+     "name": "DELAYED",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "COMPLETED"
+     ],
+     "name": "ON TIME %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "THIS MONTH"
+     ],
+     "name": "CREATED",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "THIS MONTH"
+     ],
+     "name": "COMPLETED",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "TOTAL",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "OWNER",
+   "sheet": "OWNER WISE",
+   "kind": "one",
+   "title": "Karma projects — Owner Wise",
+   "table": "KPRJ_OWNER",
+   "depth": 2,
+   "store_col": null,
+   "rows": 300,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "OWNER",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TOTAL\nPROJECTS",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "DELAYED",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "ON TIME",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "DELAYED %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "AVG PROGRESS %",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "COMPLETED"
+     ],
+     "name": "COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "COMPLETED"
+     ],
+     "name": "DELAYED",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "COMPLETED"
+     ],
+     "name": "ON TIME %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "THIS MONTH"
+     ],
+     "name": "CREATED",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "THIS MONTH"
+     ],
+     "name": "COMPLETED",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "TOTAL",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "MODULE",
+   "sheet": "MODULE WISE",
+   "kind": "one",
+   "title": "Karma projects — Module Wise",
+   "table": "KPRJ_MODULE",
+   "depth": 2,
+   "store_col": null,
+   "rows": 12,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "MODULE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TOTAL\nPROJECTS",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "DELAYED",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "ON TIME",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "DELAYED %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "AVG PROGRESS %",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "COMPLETED"
+     ],
+     "name": "COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "COMPLETED"
+     ],
+     "name": "DELAYED",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "COMPLETED"
+     ],
+     "name": "ON TIME %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "THIS MONTH"
+     ],
+     "name": "CREATED",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "THIS MONTH"
+     ],
+     "name": "COMPLETED",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "TOTAL",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "ACTIVE",
+   "sheet": "PENDING",
+   "kind": "detail",
+   "title": "Karma projects — Pending",
+   "table": "KPRJ_ACTIVE",
+   "depth": 2,
+   "store_col": null,
+   "rows": 610,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "LOCATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "PROJECT\nTYPE",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "MODULE",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "PROJECT",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "PRIORITY",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "PROGRESS %",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "DONE/TOTAL",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "TOTAL",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "TEAM"
+     ],
+     "name": "COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "TEAM"
+     ],
+     "name": "MEMBERS",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "OWNER",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "OWNER\nECODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "ASSIGNED\nBY",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "BUSINESS\nOWNER",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "CMD\nSUPPORT",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "CREATED",
+     "fmt": "date"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "TIMELINE"
+     ],
+     "name": "START",
+     "fmt": "date"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "TIMELINE"
+     ],
+     "name": "END",
+     "fmt": "date"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "OVER AGEING"
+     ],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "OVER AGEING"
+     ],
+     "name": "DAYS",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "DELIVERY"
+     ],
+     "name": "COMPLETED",
+     "fmt": "date"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "DELIVERY"
+     ],
+     "name": "ACTUAL\nDELIVERY",
+     "fmt": "date"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "BUDGET",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "DESCRIPTION",
+     "fmt": "text"
+    }
+   ]
+  },
+  {
+   "key": "COMPLETED",
+   "sheet": "COMPLETED",
+   "kind": "detail",
+   "title": "Karma projects — Completed",
+   "table": "KPRJ_COMPLETED",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1759,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "LOCATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "PROJECT\nTYPE",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "MODULE",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "PROJECT",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "PRIORITY",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "PROGRESS %",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "DONE/TOTAL",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "TOTAL",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "TEAM"
+     ],
+     "name": "COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "TEAM"
+     ],
+     "name": "MEMBERS",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "OWNER",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "OWNER\nECODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "ASSIGNED\nBY",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "BUSINESS\nOWNER",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "CMD\nSUPPORT",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "CREATED",
+     "fmt": "date"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "TIMELINE"
+     ],
+     "name": "START",
+     "fmt": "date"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "TIMELINE"
+     ],
+     "name": "END",
+     "fmt": "date"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "OVER AGEING"
+     ],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "OVER AGEING"
+     ],
+     "name": "DAYS",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "DELIVERY"
+     ],
+     "name": "COMPLETED",
+     "fmt": "date"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "DELIVERY"
+     ],
+     "name": "ACTUAL\nDELIVERY",
+     "fmt": "date"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "BUDGET",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "DESCRIPTION",
+     "fmt": "text"
+    }
+   ]
+  }
+ ]
+}

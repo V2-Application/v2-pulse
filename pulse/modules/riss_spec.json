@@ -1,0 +1,582 @@
+{
+ "source": "Karma app All Issues via Snowflake (KARMA.ISSUE_REPORT), refreshed daily ~04:00 IST - Retail Operations only (issues raised by a store or a Retail Operations employee)",
+ "loaded_at": "",
+ "meta_table": "RISS_META",
+ "sheets": [
+  {
+   "key": "CAT",
+   "sheet": "CATEGORY WISE",
+   "kind": "one",
+   "title": "Retail Ops Issue Tracker — Category Wise",
+   "table": "RISS_CAT",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "CATEGORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TOTAL",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "TO DO",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "IN PROGRESS",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "OVERAGED (>2 DAYS)",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "DONE %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "AVG AGE (OPEN)",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "THIS MONTH"
+     ],
+     "name": "RAISED",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "DEPT",
+   "sheet": "DEPT WISE",
+   "kind": "one",
+   "title": "Retail Ops Issue Tracker — Dept Wise",
+   "table": "RISS_DEPT",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DEPARTMENT",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TOTAL",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "TO DO",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "IN PROGRESS",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "OVERAGED (>2 DAYS)",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "DONE %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "AVG AGE (OPEN)",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "THIS MONTH"
+     ],
+     "name": "RAISED",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "STORE",
+   "sheet": "STORE WISE",
+   "kind": "one",
+   "title": "Retail Ops Issue Tracker — Store Wise",
+   "table": "RISS_STORE",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "STORE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TOTAL",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "TO DO",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "IN PROGRESS",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "OVERAGED (>2 DAYS)",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "DONE %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "AVG AGE (OPEN)",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "THIS MONTH"
+     ],
+     "name": "RAISED",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "GRP",
+   "sheet": "GROUP WISE",
+   "kind": "one",
+   "title": "Retail Ops Issue Tracker — Group Wise",
+   "table": "RISS_GRP",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TOTAL",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "TO DO",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "IN PROGRESS",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "OVERAGED (>2 DAYS)",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "DONE %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "AVG AGE (OPEN)",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "THIS MONTH"
+     ],
+     "name": "RAISED",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "ISSUES",
+   "sheet": "ALL ISSUES",
+   "kind": "detail",
+   "title": "Retail Ops Issue Tracker — All Issues",
+   "table": "RISS_ISSUES",
+   "depth": 2,
+   "store_col": null,
+   "rows": 24528,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ISSUE #",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "CREATED",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "STORE",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "DEPARTMENT",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CATEGORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "CATEGORY EMAIL",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "CLAIMED BY"
+     ],
+     "name": "E CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "CLAIMED BY"
+     ],
+     "name": "NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "SUB CAT",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "ISSUE TYPE",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "TITLE",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "DESCRIPTION",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "QTY"
+     ],
+     "name": "BGT QTY",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "QTY"
+     ],
+     "name": "QUOTE 1",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "QTY"
+     ],
+     "name": "QUOTE 2",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "QTY"
+     ],
+     "name": "WIP QTY",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "AGE",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "ASSIGNED BY"
+     ],
+     "name": "NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "ASSIGNED BY"
+     ],
+     "name": "ECODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "ASSIGNED BY"
+     ],
+     "name": "EMAIL",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "CONTACT 1",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "ACTION DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "COMPLETED DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "LATEST"
+     ],
+     "name": "REMARK",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "LATEST"
+     ],
+     "name": "REMARK DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "LATEST"
+     ],
+     "name": "COMMENT",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "LATEST"
+     ],
+     "name": "COMMENT DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "ARTICLE"
+     ],
+     "name": "BARCODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "ARTICLE"
+     ],
+     "name": "NUMBER",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "ARTICLE"
+     ],
+     "name": "DESCRIPTION",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "ARTICLE"
+     ],
+     "name": "DIVISION",
+     "fmt": "text"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "ARTICLE"
+     ],
+     "name": "MC",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "ARTICLE"
+     ],
+     "name": "VENDOR",
+     "fmt": "text"
+    }
+   ]
+  }
+ ]
+}

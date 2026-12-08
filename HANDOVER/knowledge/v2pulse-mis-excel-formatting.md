@@ -1,0 +1,14 @@
+---
+name: v2pulse-mis-excel-formatting
+description: 6-Nov-2026 Excel-style column formatting for the 3 MIS explorers (Format bar, conditional formatting, formatted Excel downloads) - design decisions and files
+metadata:
+  type: project
+---
+
+User asked (6-Nov-2026) for Excel-like formatting in the V2Pulse MIS explorers and chose: **admin formats for everyone** (no per-user formats), **Format bar + right-click heading menu**, all 4 groups (font/fill/align, number formats, conditional formatting, painter/clear/undo + Excel export keeps formats), **keep the Heat colours toggle** alongside (rule fill wins over heat on a cell).
+Design: formats belong to COLUMNS + rules, never single cells (rows change per build/filter/page). Stored in the explorer's config row as config.formats {id: {cell, head, num, rules}} (shape documented in pulse/modules/mis_xl_format.py). Statistic rules (top/bottom, avg, scale, bar, icons) computed over rows on screen (Detail page / each tree level), never the total row. Compare-with-another-column rule (e.g. CURRENT GND < ST-MDL) compares raw values. Rule thresholds stored in data units (rupees / %).
+Files: NEW pulse/mis_ui/pages/sx-format.js (window.SXF.create, loaded by stmj-explorer.js loadFX, FX_VER), NEW pulse/modules/mis_xl_format.py (clean_formats + ColumnXL -> xlsxwriter num formats + conditional_format); patched mis_explorer_engine.py (ConfigReq.formats kept across other saves, rows-export + own _tree_xlsx with formats, exports take `unit` = viewer's Rs/L/Cr and now write values IN that unit with (L)/(Cr) in headings) and stmj-explorer.js. Excel "#,##0" relies on India regional settings for 1,23,456 grouping.
+Tested locally (jsdom UI test, xlsx XML checks, engine import with stubs). Deploy script scratchpad fmt/deploy_format.sh; needs update.bat (Python changed).
+Related: [[v2pulse-stmj-explorer]] [[v2pulse-mis-display-panel]] [[v2pulse-inv-vert-grid-explorers]]
+- Round 2 (6-Nov, user: "format single/multiple cells, rows, columns", "toolbar looks messy", "New rule menu shows behind dialog"): user chose cell/row formats FOLLOW THE DATA and are kept (config.formats["@r"] {rowkey: style}, ["@c"] {rowkey: {col: style}}; rowkey "D:"[+pick|]+grain values joined "|" / "T:"+tree path "LEVEL=val/..."), priority column < row < cell < rules; one-row compact ribbon (no captions, number options in "123▾" menu). Excel-like selection in format mode: click/drag cells, Shift/Ctrl, # column (Detail) or tree name cell = rows, headings = columns, # corner / Ctrl+A = all. Number formats + rules stay column-level (selection's columns). Bug cause: .pop z-index 60 < .modal-bg 70 -> sx-format CSS ".modal-bg ~ .pop{z-index:75}". meta now returns "grain"; exports apply row/cell styles. Tested with real page in jsdom + mocked API (t2.js). Deploy script fmt/deploy_format2.sh; needs update.bat.
+- User asked: formatting persists across logins - yes, it's in the server config row, not the browser.

@@ -1,0 +1,1476 @@
+{
+ "source": "Retail app (VV article list + VV article actions) via Snowflake, refreshed every 2 hours 09:00-21:00 IST and 02:00",
+ "loaded_at": "",
+ "meta_table": "VVX_META",
+ "sheets": [
+  {
+   "key": "REGION",
+   "sheet": "TERRITORY WISE",
+   "kind": "one",
+   "title": "VV Article Working Report - Territory",
+   "table": "VVX_REGION",
+   "depth": 3,
+   "store_col": null,
+   "rows": 120,
+   "export": false,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "RM_NM",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "FM BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "DAILY WORKING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "NEW BGT",
+      "VV-ART DETAILS"
+     ],
+     "name": "NO. OF VV ART",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "NEW BGT",
+      "VV-ART DETAILS"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "NEW BGT",
+      "VV-ART DETAILS"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "NEW BGT",
+      "VV-ART QTY"
+     ],
+     "name": "0001\nACT-Q",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "NEW BGT",
+      "VV-ART QTY"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "NEW BGT",
+      "VV-ART QTY"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "C-ART SCAN QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "DR RAISE QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "GRT QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "DISPLAY QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C016",
+      "C015"
+     ]
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C019",
+      "C018"
+     ]
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C022",
+      "C019"
+     ]
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD REJECTED (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL PENDING (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "G",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "HH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "NA",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "TTL CONVERT VV TO HH,G,NA,H",
+     "fmt": "num",
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "ZONE",
+   "sheet": "ZONE",
+   "kind": "one",
+   "title": "VV Article Working Report - Zone",
+   "table": "VVX_ZONE",
+   "depth": 3,
+   "store_col": null,
+   "rows": 120,
+   "export": false,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZM_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "FM BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "DAILY WORKING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "NEW BGT",
+      "VV-ART DETAILS"
+     ],
+     "name": "NO. OF VV ART",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "NEW BGT",
+      "VV-ART DETAILS"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "NEW BGT",
+      "VV-ART DETAILS"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "NEW BGT",
+      "VV-ART QTY"
+     ],
+     "name": "0001\nACT-Q",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "NEW BGT",
+      "VV-ART QTY"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "NEW BGT",
+      "VV-ART QTY"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "C-ART SCAN QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "DR RAISE QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "GRT QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "DISPLAY QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C016",
+      "C015"
+     ]
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C019",
+      "C018"
+     ]
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C022",
+      "C019"
+     ]
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD REJECTED (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL PENDING (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "G",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "HH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "NA",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "TTL CONVERT VV TO HH,G,NA,H",
+     "fmt": "num",
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "CLUSTER",
+   "sheet": "CLUSTER",
+   "kind": "one",
+   "title": "VV Article Working Report - Cluster",
+   "table": "VVX_CLUSTER",
+   "depth": 3,
+   "store_col": null,
+   "rows": 120,
+   "export": false,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "RM_NM",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "CM_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "FM BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "DAILY WORKING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "NEW BGT",
+      "VV-ART DETAILS"
+     ],
+     "name": "NO. OF VV ART",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "NEW BGT",
+      "VV-ART DETAILS"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "NEW BGT",
+      "VV-ART DETAILS"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "NEW BGT",
+      "VV-ART QTY"
+     ],
+     "name": "0001\nACT-Q",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "NEW BGT",
+      "VV-ART QTY"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "NEW BGT",
+      "VV-ART QTY"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "C-ART SCAN QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "DR RAISE QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "GRT QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "DISPLAY QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C018",
+      "C017"
+     ]
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C021",
+      "C020"
+     ]
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C024",
+      "C021"
+     ]
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD REJECTED (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL PENDING (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "G",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "HH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "NA",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "TTL CONVERT VV TO HH,G,NA,H",
+     "fmt": "num",
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "ST",
+   "sheet": "ST-WISE",
+   "kind": "one",
+   "title": "VV Article Working Report - St-Wise",
+   "table": "VVX_ST",
+   "depth": 3,
+   "store_col": "C003",
+   "rows": 600,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S\nNO",
+     "fmt": "num"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ST_CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "CLUSTER MANAGER",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "FM BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "DAILY WORKING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "NEW BGT",
+      "VV-ART DETAILS"
+     ],
+     "name": "NO. OF VV ART",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "NEW BGT",
+      "VV-ART DETAILS"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "NEW BGT",
+      "VV-ART DETAILS"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "NEW BGT",
+      "VV-ART QTY"
+     ],
+     "name": "0001\nACT-Q",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "NEW BGT",
+      "VV-ART QTY"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "NEW BGT",
+      "VV-ART QTY"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "C-ART SCAN QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "DR RAISE QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "GRT QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "NEW BGT",
+      "ACTION QUANTITY STATUS"
+     ],
+     "name": "DISPLAY QTY",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C021",
+      "C020"
+     ]
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C024",
+      "C023"
+     ]
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C027",
+      "C024"
+     ]
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD REJECTED (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "NEW BGT",
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD PENDING (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "G",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "HH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "NA",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "NEW BGT",
+      "CONVERT STATUS"
+     ],
+     "name": "TTL CONVERT VV TO HH,G,NA,H",
+     "fmt": "num",
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "SUMMARY",
+   "sheet": "SUMMARY",
+   "kind": "detail",
+   "title": "VV Article Working Report - Summary (action rows of the cycle)",
+   "table": "VVX_SUMMARY",
+   "depth": 1,
+   "store_col": "C003",
+   "rows": 400000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Article",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Color",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Action Type",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Act Qty",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "C-Art Scan Qty",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "DR Raise Qty",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "GRT Qty",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "Display Qty",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Reason",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Remarks",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "Reviewer Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Reviewer Designation",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "WORKING DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Proposed Action",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Action Status",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "Action Taken",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "Discount %",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "MRP",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "After Discount MRP",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "Proof URL",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "Status",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "Submitted At",
+     "fmt": "date"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "Reviewed By",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "Reviewed At",
+     "fmt": "date"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "Review Remarks",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "H/V STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "DDDDDDD",
+     "fmt": "text"
+    }
+   ]
+  }
+ ]
+}

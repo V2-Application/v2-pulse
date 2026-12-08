@@ -1,0 +1,523 @@
+{
+ "source": "SAP via Snowflake (DO vs scanning, DH24), refreshed 08:30, 13:30 and 17:30 IST",
+ "loaded_at": "",
+ "meta_table": "MSAX_META",
+ "sheets": [
+  {
+   "key": "DONE",
+   "sheet": "DONE",
+   "kind": "detail",
+   "title": "DO vs Scanning - DONE DH24",
+   "table": "MSAX_DONE_DH24",
+   "depth": 1,
+   "store_col": null,
+   "rows": 3000000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DO-NO.",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "DO DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "DO START DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "DO END DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "DO START TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "DO END TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "SITE",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "STORE NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "CARD_NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "ART",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "SEGMENT",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "STO-NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "SECTION+FLOOR",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "SECTION",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "FL0OR",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "BIN",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "CRATE -NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "VENDOR SITE",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "MSA HU TYPE",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "MC -NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "MC_DISCREPTION",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "DO QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "NET DO QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "SCAN",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "DIFF QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "DIFF %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "ACH %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "REMARKS-MSA",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "GAP-MSA-REMARK",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "MSA ATR",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "INVENTORY ATR",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "INVENTORY REMARK",
+     "fmt": "text"
+    }
+   ]
+  },
+  {
+   "key": "DATA",
+   "sheet": "DATA",
+   "kind": "one",
+   "title": "DO vs Scanning - DONE DH24 - DIV wise ACH % (cycle)",
+   "table": "MSAX_DATA_DH24",
+   "depth": 2,
+   "store_col": null,
+   "rows": 60,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "VALUES"
+     ],
+     "name": "Sum of NET DO QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "VALUES"
+     ],
+     "name": "Sum of SCAN",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "VALUES"
+     ],
+     "name": "Sum of DIFF QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "VALUES"
+     ],
+     "name": "Sum of ACH%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "26",
+     "fmt": "pct"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "27",
+     "fmt": "pct"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "28",
+     "fmt": "pct"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "29",
+     "fmt": "pct"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "30",
+     "fmt": "pct"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "31",
+     "fmt": "pct"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "1",
+     "fmt": "pct"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "2",
+     "fmt": "pct"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "3",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "4",
+     "fmt": "pct"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "5",
+     "fmt": "pct"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "6",
+     "fmt": "pct"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "7",
+     "fmt": "pct"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "8",
+     "fmt": "pct"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "9",
+     "fmt": "pct"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "10",
+     "fmt": "pct"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "11",
+     "fmt": "pct"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "12",
+     "fmt": "pct"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "13",
+     "fmt": "pct"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "14",
+     "fmt": "pct"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "15",
+     "fmt": "pct"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "16",
+     "fmt": "pct"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "17",
+     "fmt": "pct"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "18",
+     "fmt": "pct"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "19",
+     "fmt": "pct"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "20",
+     "fmt": "pct"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "21",
+     "fmt": "pct"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "22",
+     "fmt": "pct"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "23",
+     "fmt": "pct"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "24",
+     "fmt": "pct"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "ACH % BY DO START DATE (CYCLE 26th - 25th)"
+     ],
+     "name": "25",
+     "fmt": "pct"
+    }
+   ]
+  }
+ ]
+}

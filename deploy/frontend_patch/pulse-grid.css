@@ -1,0 +1,12 @@
+/* V2Pulse report grids: the table scrolls inside its card (up/down and left/right), so the header row stays fixed while the rows scroll.
+   The header cells are already position:sticky; top:0 - they only need a scrolling container with a height. Added 2026-10-21 (grid scroll). */
+.overflow-x-auto.card:has(> table.data) {
+  max-height: calc(100vh - 300px);
+  min-height: 220px;
+  overflow: auto;
+}
+.overflow-x-auto.card > table.data thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}

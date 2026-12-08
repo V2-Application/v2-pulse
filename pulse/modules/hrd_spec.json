@@ -1,0 +1,9516 @@
+{
+ "source": "HRMS (employee master, seat master, attendance) + retail app Karma uniform checklists, via Snowflake; refreshed daily 07:00 and 13:00 IST (T-1D)",
+ "loaded_at": "",
+ "meta_table": "HRD_META",
+ "sheets": [
+  {
+   "key": "DASH",
+   "sheet": "HR DASHBOARD",
+   "kind": "one",
+   "title": "HR Dashboard One Liner - Hr Dashboard",
+   "table": "HRD_DASH",
+   "depth": 3,
+   "store_col": "C001",
+   "rows": 700,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ST-CD",
+     "fmt": "text",
+     "bg": "#FFF2CC"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST-NAME",
+     "fmt": "text",
+     "bg": "#FFF2CC"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "CM_NAME",
+     "fmt": "text",
+     "bg": "#FFF2CC"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ST.OP.DATE",
+     "fmt": "text",
+     "bg": "#FFF2CC"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST-STATUS OLD/NEW",
+     "fmt": "text",
+     "bg": "#FFF2CC"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "STAFF UNIFORM DETAIL"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "STAFF UNIFORM DETAIL"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "STAFF UNIFORM DETAIL"
+     ],
+     "name": "DIFF",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "STAFF AVAIL IN UNIFORM DETAIL"
+     ],
+     "name": "TTL PRESENT STAFF",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "STAFF AVAIL IN UNIFORM DETAIL"
+     ],
+     "name": "STAFF IN UNIFORM",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "STAFF AVAIL IN UNIFORM DETAIL"
+     ],
+     "name": "DIFF",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "GENDER (LOBM + CASHIER + DC EXECUTIVE)"
+     ],
+     "name": "TOTAL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "GENDER (LOBM + CASHIER + DC EXECUTIVE)"
+     ],
+     "name": "MALE",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "GENDER (LOBM + CASHIER + DC EXECUTIVE)"
+     ],
+     "name": "FEMALE",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "GENDER (LOBM + CASHIER + DC EXECUTIVE)"
+     ],
+     "name": "PERSENTAGE",
+     "fmt": "pct",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "ratio": [
+      "C014",
+      "C012"
+     ]
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "CANDIDATE REFERRAL PROGRAM"
+     ],
+     "name": "TD REFER",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ]
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "CANDIDATE REFERRAL PROGRAM"
+     ],
+     "name": "MTD REFER",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ]
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "BGT AS PER SEAT BGT-MASTER",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EMP AVL AS PER SEAT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EMP VACANT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EXCESS DESG EMP",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "WRONG DEPARTMENT UPDATED",
+     "fmt": "num",
+     "bg": "#C00000",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#C00000"
+     ],
+     "fg": "#FFFFFF",
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EMP AVAILABLE",
+     "fmt": "num",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#FFFF00"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "EMPLOYEE DATA",
+      ""
+     ],
+     "name": "TTL MNPR SHORT/EXCESS",
+     "fmt": "num",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#FFFF00"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "EMPLOYEE DATA",
+      "D.O.J"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "EMPLOYEE DATA",
+      "D.O.J"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "EMPLOYEE DATA",
+      "NAME OF BANK"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "EMPLOYEE DATA",
+      "NAME OF BANK"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "EMPLOYEE DATA",
+      "A/C NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "EMPLOYEE DATA",
+      "A/C NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "EMPLOYEE DATA",
+      "IFSC CODE"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "EMPLOYEE DATA",
+      "IFSC CODE"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PERMANENT ADDESS"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PERMANENT ADDESS"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PRESENT ADDRESS"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PRESENT ADDRESS"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "EMPLOYEE DATA",
+      "MOB NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "EMPLOYEE DATA",
+      "MOB NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "EMPLOYEE DATA",
+      "EMAIL ID"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "EMPLOYEE DATA",
+      "EMAIL ID"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "EMPLOYEE DATA",
+      "AADHAR NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "EMPLOYEE DATA",
+      "AADHAR NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PAN NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PAN NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "EMPLOYEE DATA",
+      "REPORTING HEAD ECODE"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "EMPLOYEE DATA",
+      "REPORTING HEAD ECODE"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "EMPLOYEE DATA",
+      "UAN"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C048",
+     "groups": [
+      "EMPLOYEE DATA",
+      "UAN"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C049",
+     "groups": [
+      "EMPLOYEE DATA",
+      "ESIC"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C050",
+     "groups": [
+      "EMPLOYEE DATA",
+      "ESIC"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C051",
+     "groups": [
+      "EMPLOYEE DATA",
+      "DISP. TOTAL"
+     ],
+     "name": "TTL AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C052",
+     "groups": [
+      "EMPLOYEE DATA",
+      "DISP. TOTAL"
+     ],
+     "name": "TTL NOT AVL",
+     "fmt": "num",
+     "bg": "#F4B084",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#F4B084"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C053",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C054",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C055",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "COMP",
+     "fmt": "pct",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "ratio": [
+      "C054",
+      "C053"
+     ]
+    },
+    {
+     "col": "C056",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "SHT/EXC",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C057",
+     "groups": [
+      "ATTENDANCE",
+      "PRESENT"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C058",
+     "groups": [
+      "ATTENDANCE",
+      "PRESENT"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C059",
+     "groups": [
+      "ATTENDANCE",
+      "ABSENT"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C060",
+     "groups": [
+      "ATTENDANCE",
+      "ABSENT"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C061",
+     "groups": [
+      "ATTENDANCE",
+      "MISS PUNCH"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C062",
+     "groups": [
+      "ATTENDANCE",
+      "MISS PUNCH"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C063",
+     "groups": [
+      "ATTENDANCE",
+      "LEAVE"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C064",
+     "groups": [
+      "ATTENDANCE",
+      "LEAVE"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C065",
+     "groups": [
+      "JOINING / SEPARATION",
+      "JOINING"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C066",
+     "groups": [
+      "JOINING / SEPARATION",
+      "JOINING"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C067",
+     "groups": [
+      "JOINING / SEPARATION",
+      "E- CODE ISSUE"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C068",
+     "groups": [
+      "JOINING / SEPARATION",
+      "E- CODE ISSUE"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C069",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "TD APPROVED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C070",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "TD REJECTED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C071",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "MTD APPROVED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C072",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "MTD REJECTED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C073",
+     "groups": [
+      "JOINING / SEPARATION",
+      "SEPERATION"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C074",
+     "groups": [
+      "JOINING / SEPARATION",
+      "SEPERATION"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C075",
+     "groups": [
+      "JOINING / SEPARATION",
+      "ATTRITION %"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C076",
+     "groups": [
+      "JOINING / SEPARATION",
+      "ATTRITION %"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C077",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TOTAL"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C078",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TOTAL"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C079",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TOTAL"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C080",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      ""
+     ],
+     "name": "REASON",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFF2CC",
+      "#FFFF00",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C081",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      ""
+     ],
+     "name": "ACTION",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFF2CC",
+      "#FFFF00",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C082",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      ""
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFF2CC",
+      "#FFFF00",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C083",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C084",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C085",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C086",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "NAPS COMP%",
+     "fmt": "pct",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ]
+    },
+    {
+     "col": "C087",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C088",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C089",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C090",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-SM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C091",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-SM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C092",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-SM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C093",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ASM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C094",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ASM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C095",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ASM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C096",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-ASM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C097",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-ASM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C098",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-ASM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C099",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LP"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C100",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LP"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C101",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LP"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C102",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "FM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C103",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "FM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C104",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "FM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C105",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HEAD CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C106",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HEAD CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C107",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HEAD CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C108",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ELECTRICIAN"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C109",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ELECTRICIAN"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C110",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ELECTRICIAN"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C111",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "INTERNAL"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C112",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "INTERNAL"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C113",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "INTERNAL"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C114",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C115",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C116",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C117",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LOBM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C118",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LOBM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C119",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LOBM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C120",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TINNY/WINNY - LOBM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C121",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TINNY/WINNY - LOBM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C122",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TINNY/WINNY - LOBM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C123",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC EXECUTIVE"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C124",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC EXECUTIVE"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C125",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC EXECUTIVE"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C126",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC HEAD"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C127",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC HEAD"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C128",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC HEAD"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C129",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C130",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "V2 PAYROLL",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C131",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "3RD PARTY",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C132",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C133",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C134",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "V2 PAYROLL",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C135",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "3RD PARTY",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C136",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C137",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TTL-BENCH"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C138",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TTL-BENCH"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C139",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TTL-BENCH"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C140",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-FM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C141",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-FM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C142",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-FM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C143",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC HEAD"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C144",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC HEAD"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C145",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC HEAD"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C146",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC EXECUTIVE"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C147",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC EXECUTIVE"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C148",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC EXECUTIVE"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C149",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-HEAD CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C150",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-HEAD CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C151",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-HEAD CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C152",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C153",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C154",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C155",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-LOBM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C156",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-LOBM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C157",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-LOBM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "CLUSTER",
+   "sheet": "CLUSTER WISE",
+   "kind": "one",
+   "title": "HR Dashboard One Liner - Cluster Wise",
+   "table": "HRD_CLUSTER",
+   "depth": 3,
+   "store_col": null,
+   "rows": 120,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#FFF2CC"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "CM_NAME",
+     "fmt": "text",
+     "bg": "#FFF2CC"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "BGT AS PER SEAT BGT-MASTER",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EMP AVL AS PER SEAT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EMP VACANT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EXCESS DESG EMP",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "WRONG DEPARTMENT UPDATED",
+     "fmt": "num",
+     "bg": "#C00000",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#C00000"
+     ],
+     "fg": "#FFFFFF",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EMP AVAILABLE",
+     "fmt": "num",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#FFFF00"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "EMPLOYEE DATA",
+      ""
+     ],
+     "name": "TTL MNPR SHORT/EXCESS",
+     "fmt": "num",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#FFFF00"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "EMPLOYEE DATA",
+      "D.O.J"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "EMPLOYEE DATA",
+      "D.O.J"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "EMPLOYEE DATA",
+      "NAME OF BANK"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "EMPLOYEE DATA",
+      "NAME OF BANK"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "EMPLOYEE DATA",
+      "A/C NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "EMPLOYEE DATA",
+      "A/C NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "EMPLOYEE DATA",
+      "IFSC CODE"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "EMPLOYEE DATA",
+      "IFSC CODE"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PERMANENT ADDESS"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PERMANENT ADDESS"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PRESENT ADDRESS"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PRESENT ADDRESS"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "EMPLOYEE DATA",
+      "MOB NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "EMPLOYEE DATA",
+      "MOB NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "EMPLOYEE DATA",
+      "EMAIL ID"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "EMPLOYEE DATA",
+      "EMAIL ID"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "EMPLOYEE DATA",
+      "AADHAR NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "EMPLOYEE DATA",
+      "AADHAR NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PAN NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PAN NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "EMPLOYEE DATA",
+      "REPORTING HEAD ECODE"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "EMPLOYEE DATA",
+      "REPORTING HEAD ECODE"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "EMPLOYEE DATA",
+      "UAN"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "EMPLOYEE DATA",
+      "UAN"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "EMPLOYEE DATA",
+      "ESIC"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "EMPLOYEE DATA",
+      "ESIC"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "EMPLOYEE DATA",
+      "DISP. TOTAL"
+     ],
+     "name": "TTL AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "EMPLOYEE DATA",
+      "DISP. TOTAL"
+     ],
+     "name": "TTL NOT AVL",
+     "fmt": "num",
+     "bg": "#F4B084",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#F4B084"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "COMP",
+     "fmt": "pct",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "ratio": [
+      "C039",
+      "C038"
+     ]
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "SHT/EXC",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "ATTENDANCE",
+      "PRESENT"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "ATTENDANCE",
+      "PRESENT"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "ATTENDANCE",
+      "ABSENT"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "ATTENDANCE",
+      "ABSENT"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "ATTENDANCE",
+      "MISS PUNCH"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "ATTENDANCE",
+      "MISS PUNCH"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C048",
+     "groups": [
+      "ATTENDANCE",
+      "LEAVE"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C049",
+     "groups": [
+      "ATTENDANCE",
+      "LEAVE"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C050",
+     "groups": [
+      "JOINING / SEPARATION",
+      "JOINING"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C051",
+     "groups": [
+      "JOINING / SEPARATION",
+      "JOINING"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C052",
+     "groups": [
+      "JOINING / SEPARATION",
+      "E- CODE ISSUE"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C053",
+     "groups": [
+      "JOINING / SEPARATION",
+      "E- CODE ISSUE"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C054",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "TD APPROVED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C055",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "TD REJECTED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C056",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "MTD APPROVED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C057",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "MTD REJECTED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C058",
+     "groups": [
+      "JOINING / SEPARATION",
+      "SEPERATION"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C059",
+     "groups": [
+      "JOINING / SEPARATION",
+      "SEPERATION"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C060",
+     "groups": [
+      "JOINING / SEPARATION",
+      "ATTRITION %"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C061",
+     "groups": [
+      "JOINING / SEPARATION",
+      "ATTRITION %"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C062",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TOTAL"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C063",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TOTAL"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C064",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TOTAL"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C065",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      ""
+     ],
+     "name": "REASON",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFF2CC",
+      "#FFFF00",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C066",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      ""
+     ],
+     "name": "ACTION",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFF2CC",
+      "#FFFF00",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C067",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      ""
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFF2CC",
+      "#FFFF00",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C068",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C069",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C070",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C071",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "NAPS COMP%",
+     "fmt": "pct",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ]
+    },
+    {
+     "col": "C072",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C073",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C074",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C075",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-SM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C076",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-SM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C077",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-SM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C078",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ASM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C079",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ASM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C080",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ASM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C081",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-ASM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C082",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-ASM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C083",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-ASM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C084",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LP"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C085",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LP"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C086",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LP"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C087",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "FM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C088",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "FM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C089",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "FM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C090",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HEAD CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C091",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HEAD CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C092",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HEAD CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C093",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ELECTRICIAN"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C094",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ELECTRICIAN"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C095",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ELECTRICIAN"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C096",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "INTERNAL"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C097",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "INTERNAL"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C098",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "INTERNAL"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C099",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C100",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C101",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C102",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LOBM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C103",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LOBM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C104",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LOBM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C105",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TINNY/WINNY - LOBM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C106",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TINNY/WINNY - LOBM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C107",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TINNY/WINNY - LOBM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C108",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC EXECUTIVE"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C109",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC EXECUTIVE"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C110",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC EXECUTIVE"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C111",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC HEAD"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C112",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC HEAD"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C113",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC HEAD"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C114",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C115",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "V2 PAYROLL",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C116",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "3RD PARTY",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C117",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C118",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C119",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "V2 PAYROLL",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C120",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "3RD PARTY",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C121",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C122",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TTL-BENCH"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C123",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TTL-BENCH"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C124",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TTL-BENCH"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C125",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-FM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C126",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-FM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C127",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-FM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C128",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC HEAD"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C129",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC HEAD"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C130",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC HEAD"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C131",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC EXECUTIVE"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C132",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC EXECUTIVE"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C133",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC EXECUTIVE"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C134",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-HEAD CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C135",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-HEAD CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C136",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-HEAD CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C137",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C138",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C139",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C140",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-LOBM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C141",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-LOBM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C142",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-LOBM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "REG",
+   "sheet": "TERRITORY WISE",
+   "kind": "one",
+   "title": "HR Dashboard One Liner - Territory Wise",
+   "table": "HRD_REG",
+   "depth": 3,
+   "store_col": null,
+   "rows": 120,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#FFF2CC"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "RM NAME",
+     "fmt": "text",
+     "bg": "#FFF2CC",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "BGT AS PER SEAT BGT-MASTER",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EMP AVL AS PER SEAT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EMP VACANT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EXCESS DESG EMP",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "WRONG DEPARTMENT UPDATED",
+     "fmt": "num",
+     "bg": "#C00000",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#C00000"
+     ],
+     "fg": "#FFFFFF",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EMP AVAILABLE",
+     "fmt": "num",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#FFFF00"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "EMPLOYEE DATA",
+      ""
+     ],
+     "name": "TTL MNPR SHORT/EXCESS",
+     "fmt": "num",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#FFFF00"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "EMPLOYEE DATA",
+      "D.O.J"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "EMPLOYEE DATA",
+      "D.O.J"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "EMPLOYEE DATA",
+      "NAME OF BANK"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "EMPLOYEE DATA",
+      "NAME OF BANK"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "EMPLOYEE DATA",
+      "A/C NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "EMPLOYEE DATA",
+      "A/C NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "EMPLOYEE DATA",
+      "IFSC CODE"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "EMPLOYEE DATA",
+      "IFSC CODE"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PERMANENT ADDESS"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PERMANENT ADDESS"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PRESENT ADDRESS"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PRESENT ADDRESS"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "EMPLOYEE DATA",
+      "MOB NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "EMPLOYEE DATA",
+      "MOB NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "EMPLOYEE DATA",
+      "EMAIL ID"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "EMPLOYEE DATA",
+      "EMAIL ID"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "EMPLOYEE DATA",
+      "AADHAR NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "EMPLOYEE DATA",
+      "AADHAR NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PAN NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PAN NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "EMPLOYEE DATA",
+      "REPORTING HEAD ECODE"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "EMPLOYEE DATA",
+      "REPORTING HEAD ECODE"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "EMPLOYEE DATA",
+      "UAN"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "EMPLOYEE DATA",
+      "UAN"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "EMPLOYEE DATA",
+      "ESIC"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "EMPLOYEE DATA",
+      "ESIC"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "EMPLOYEE DATA",
+      "DISP. TOTAL"
+     ],
+     "name": "TTL AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "EMPLOYEE DATA",
+      "DISP. TOTAL"
+     ],
+     "name": "TTL NOT AVL",
+     "fmt": "num",
+     "bg": "#F4B084",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#F4B084"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "COMP",
+     "fmt": "pct",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "ratio": [
+      "C039",
+      "C038"
+     ]
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "SHT/EXC",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "ATTENDANCE",
+      "PRESENT"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "ATTENDANCE",
+      "PRESENT"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "ATTENDANCE",
+      "ABSENT"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "ATTENDANCE",
+      "ABSENT"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "ATTENDANCE",
+      "MISS PUNCH"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "ATTENDANCE",
+      "MISS PUNCH"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C048",
+     "groups": [
+      "ATTENDANCE",
+      "LEAVE"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C049",
+     "groups": [
+      "ATTENDANCE",
+      "LEAVE"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C050",
+     "groups": [
+      "JOINING / SEPARATION",
+      "JOINING"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C051",
+     "groups": [
+      "JOINING / SEPARATION",
+      "JOINING"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C052",
+     "groups": [
+      "JOINING / SEPARATION",
+      "E- CODE ISSUE"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C053",
+     "groups": [
+      "JOINING / SEPARATION",
+      "E- CODE ISSUE"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C054",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "TD APPROVED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C055",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "TD REJECTED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C056",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "MTD APPROVED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C057",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "MTD REJECTED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C058",
+     "groups": [
+      "JOINING / SEPARATION",
+      "SEPERATION"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C059",
+     "groups": [
+      "JOINING / SEPARATION",
+      "SEPERATION"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C060",
+     "groups": [
+      "JOINING / SEPARATION",
+      "ATTRITION %"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C061",
+     "groups": [
+      "JOINING / SEPARATION",
+      "ATTRITION %"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C062",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TOTAL"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C063",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TOTAL"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C064",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TOTAL"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C065",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      ""
+     ],
+     "name": "REASON",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFF2CC",
+      "#FFFF00",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C066",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      ""
+     ],
+     "name": "ACTION",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFF2CC",
+      "#FFFF00",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C067",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      ""
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFF2CC",
+      "#FFFF00",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C068",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C069",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C070",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C071",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "NAPS COMP%",
+     "fmt": "pct",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ]
+    },
+    {
+     "col": "C072",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C073",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C074",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C075",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-SM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C076",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-SM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C077",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-SM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C078",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ASM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C079",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ASM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C080",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ASM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C081",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-ASM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C082",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-ASM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C083",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-ASM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C084",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LP"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C085",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LP"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C086",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LP"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C087",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "FM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C088",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "FM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C089",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "FM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C090",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HEAD CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C091",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HEAD CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C092",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HEAD CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C093",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ELECTRICIAN"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C094",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ELECTRICIAN"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C095",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ELECTRICIAN"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C096",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "INTERNAL"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C097",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "INTERNAL"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C098",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "INTERNAL"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C099",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C100",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C101",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C102",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LOBM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C103",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LOBM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C104",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LOBM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C105",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TINNY/WINNY - LOBM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C106",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TINNY/WINNY - LOBM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C107",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TINNY/WINNY - LOBM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C108",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC EXECUTIVE"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C109",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC EXECUTIVE"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C110",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC EXECUTIVE"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C111",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC HEAD"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C112",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC HEAD"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C113",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC HEAD"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C114",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C115",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "V2 PAYROLL",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C116",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "3RD PARTY",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C117",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C118",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C119",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "V2 PAYROLL",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C120",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "3RD PARTY",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C121",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C122",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TTL-BENCH"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C123",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TTL-BENCH"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C124",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TTL-BENCH"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C125",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-FM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C126",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-FM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C127",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-FM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C128",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC HEAD"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C129",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC HEAD"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C130",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC HEAD"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C131",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC EXECUTIVE"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C132",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC EXECUTIVE"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C133",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC EXECUTIVE"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C134",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-HEAD CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C135",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-HEAD CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C136",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-HEAD CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C137",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C138",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C139",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C140",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-LOBM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C141",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-LOBM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C142",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-LOBM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "ZONE",
+   "sheet": "ZONE WISE",
+   "kind": "one",
+   "title": "HR Dashboard One Liner - Zone Wise",
+   "table": "HRD_ZONE",
+   "depth": 3,
+   "store_col": null,
+   "rows": 120,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#FFF2CC"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZM NM",
+     "fmt": "text",
+     "bg": "#FFF2CC"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "BGT AS PER SEAT BGT-MASTER",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EMP AVL AS PER SEAT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EMP VACANT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EXCESS DESG EMP",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "WRONG DEPARTMENT UPDATED",
+     "fmt": "num",
+     "bg": "#C00000",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#C00000"
+     ],
+     "fg": "#FFFFFF",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "EMPLOYEE DATA",
+      "SEAT MASTER"
+     ],
+     "name": "TTL EMP AVAILABLE",
+     "fmt": "num",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#FFFF00"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "EMPLOYEE DATA",
+      ""
+     ],
+     "name": "TTL MNPR SHORT/EXCESS",
+     "fmt": "num",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#FFFF00"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "EMPLOYEE DATA",
+      "D.O.J"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "EMPLOYEE DATA",
+      "D.O.J"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "EMPLOYEE DATA",
+      "NAME OF BANK"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "EMPLOYEE DATA",
+      "NAME OF BANK"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "EMPLOYEE DATA",
+      "A/C NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "EMPLOYEE DATA",
+      "A/C NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "EMPLOYEE DATA",
+      "IFSC CODE"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "EMPLOYEE DATA",
+      "IFSC CODE"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PERMANENT ADDESS"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PERMANENT ADDESS"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PRESENT ADDRESS"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PRESENT ADDRESS"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "EMPLOYEE DATA",
+      "MOB NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "EMPLOYEE DATA",
+      "MOB NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "EMPLOYEE DATA",
+      "EMAIL ID"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "EMPLOYEE DATA",
+      "EMAIL ID"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "EMPLOYEE DATA",
+      "AADHAR NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "EMPLOYEE DATA",
+      "AADHAR NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PAN NO."
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "EMPLOYEE DATA",
+      "PAN NO."
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "EMPLOYEE DATA",
+      "REPORTING HEAD ECODE"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "EMPLOYEE DATA",
+      "REPORTING HEAD ECODE"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "EMPLOYEE DATA",
+      "UAN"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "EMPLOYEE DATA",
+      "UAN"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "EMPLOYEE DATA",
+      "ESIC"
+     ],
+     "name": "AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "EMPLOYEE DATA",
+      "ESIC"
+     ],
+     "name": "NOT AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "EMPLOYEE DATA",
+      "DISP. TOTAL"
+     ],
+     "name": "TTL AVL",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "EMPLOYEE DATA",
+      "DISP. TOTAL"
+     ],
+     "name": "TTL NOT AVL",
+     "fmt": "num",
+     "bg": "#F4B084",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7",
+      "#F4B084"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "COMP",
+     "fmt": "pct",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "ratio": [
+      "C039",
+      "C038"
+     ]
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "SHT/EXC",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "ATTENDANCE",
+      "PRESENT"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "ATTENDANCE",
+      "PRESENT"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "ATTENDANCE",
+      "ABSENT"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "ATTENDANCE",
+      "ABSENT"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "ATTENDANCE",
+      "MISS PUNCH"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "ATTENDANCE",
+      "MISS PUNCH"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C048",
+     "groups": [
+      "ATTENDANCE",
+      "LEAVE"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C049",
+     "groups": [
+      "ATTENDANCE",
+      "LEAVE"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C050",
+     "groups": [
+      "JOINING / SEPARATION",
+      "JOINING"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C051",
+     "groups": [
+      "JOINING / SEPARATION",
+      "JOINING"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C052",
+     "groups": [
+      "JOINING / SEPARATION",
+      "E- CODE ISSUE"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C053",
+     "groups": [
+      "JOINING / SEPARATION",
+      "E- CODE ISSUE"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C054",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "TD APPROVED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C055",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "TD REJECTED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C056",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "MTD APPROVED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C057",
+     "groups": [
+      "JOINING / SEPARATION",
+      "BGV VERIFICATION"
+     ],
+     "name": "MTD REJECTED",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C058",
+     "groups": [
+      "JOINING / SEPARATION",
+      "SEPERATION"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C059",
+     "groups": [
+      "JOINING / SEPARATION",
+      "SEPERATION"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C060",
+     "groups": [
+      "JOINING / SEPARATION",
+      "ATTRITION %"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C061",
+     "groups": [
+      "JOINING / SEPARATION",
+      "ATTRITION %"
+     ],
+     "name": "COMP%",
+     "fmt": "pct",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C062",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TOTAL"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C063",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TOTAL"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C064",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TOTAL"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C065",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      ""
+     ],
+     "name": "REASON",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFF2CC",
+      "#FFFF00",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C066",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      ""
+     ],
+     "name": "ACTION",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFF2CC",
+      "#FFFF00",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C067",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      ""
+     ],
+     "name": "REMARK",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFF2CC",
+      "#FFFF00",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C068",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C069",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C070",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C071",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "NAPS*"
+     ],
+     "name": "NAPS COMP%",
+     "fmt": "pct",
+     "bg": "#8EA9DB",
+     "gbg": [
+      "#8EA9DB",
+      "#8EA9DB",
+      "#8EA9DB"
+     ]
+    },
+    {
+     "col": "C072",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C073",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C074",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C075",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-SM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C076",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-SM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C077",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-SM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C078",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ASM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C079",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ASM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C080",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ASM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C081",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-ASM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C082",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-ASM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C083",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-ASM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C084",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LP"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C085",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LP"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C086",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LP"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C087",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "FM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C088",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "FM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C089",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "FM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C090",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HEAD CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C091",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HEAD CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C092",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HEAD CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C093",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ELECTRICIAN"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C094",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ELECTRICIAN"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C095",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "ELECTRICIAN"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C096",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "INTERNAL"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C097",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "INTERNAL"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C098",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "INTERNAL"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C099",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C100",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C101",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C102",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LOBM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C103",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LOBM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C104",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "LOBM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C105",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TINNY/WINNY - LOBM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C106",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TINNY/WINNY - LOBM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C107",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TINNY/WINNY - LOBM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C108",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC EXECUTIVE"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C109",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC EXECUTIVE"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C110",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC EXECUTIVE"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C111",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC HEAD"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C112",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC HEAD"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C113",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "DC HEAD"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C114",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C115",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "V2 PAYROLL",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C116",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "3RD PARTY",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C117",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "HK"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C118",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C119",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "V2 PAYROLL",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C120",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "3RD PARTY",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ]
+    },
+    {
+     "col": "C121",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "SG"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C122",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TTL-BENCH"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C123",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TTL-BENCH"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C124",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "TTL-BENCH"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C125",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-FM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C126",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-FM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C127",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-FM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C128",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC HEAD"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C129",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC HEAD"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C130",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC HEAD"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C131",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC EXECUTIVE"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C132",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC EXECUTIVE"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C133",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-DC EXECUTIVE"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C134",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-HEAD CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C135",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-HEAD CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C136",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-HEAD CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C137",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-CASHIER"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C138",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-CASHIER"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C139",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-CASHIER"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C140",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-LOBM"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C141",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-LOBM"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C142",
+     "groups": [
+      "HIERARCHY BGT VS ACT",
+      "BENCH-LOBM"
+     ],
+     "name": "SH/EX",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "SEAT",
+   "sheet": "ST SEAT WISE RAW",
+   "kind": "detail",
+   "title": "HR Dashboard - ST Seat Wise Raw (HRMS seat master, store seats)",
+   "table": "HRD_SEAT",
+   "depth": 1,
+   "store_col": "C001",
+   "rows": 20000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ST_CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Loc Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Desg Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Dept Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Seat Master No.",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Emp Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Emp Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "Report Head Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "Report Head Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Report Mngr. Desg.",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Active",
+     "fmt": "text"
+    }
+   ]
+  },
+  {
+   "key": "PUNCH",
+   "sheet": "PUNCH DETAIL",
+   "kind": "detail",
+   "title": "HR Dashboard - Punch Detail (HRMS attendance, month to date)",
+   "table": "HRD_PUNCH",
+   "depth": 1,
+   "store_col": "C001",
+   "rows": 600000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "EMP WORK LOC-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "LOCATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "EMP CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "EMP NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "DEPARTMENT",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ATTENDANCE-DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "ON LEAVE",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "SHIFT",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "SHIFT START",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "SHIFT END",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "PUNCH IN",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "PUNCH OUT",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "NO OF PUNCH",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "1 / IN",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "2 / OUT",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "3 / IN",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "4 / OUT",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "5 / IN",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "6 / OUT",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "7 / IN",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "8 / OUT",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "9 / IN",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "10 / OUT",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "REGULARIZED",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "WORKING MINUTES",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "LATE MINUTES",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "EARLY MINUTES",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "PUNCH SOURCE",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "MACHINE",
+     "fmt": "text"
+    }
+   ]
+  }
+ ]
+}

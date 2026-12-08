@@ -1,0 +1,3322 @@
+{
+ "source": "Retail app CCTV monitoring via Snowflake (RETAIL_HUB.CCTV_ISSUES_FEED), refreshed every 2 hours; TD = yesterday",
+ "loaded_at": "",
+ "meta_table": "CCTVX_META",
+ "sheets": [
+  {
+   "key": "SUMMARY",
+   "sheet": "SUMMARY-1",
+   "kind": "one",
+   "title": "CCTV - Pan India Summary",
+   "table": "CCTVX_SUMMARY",
+   "depth": 2,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "DISC-POINT"
+     ],
+     "name": "TD-DISC-POINT",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "DISC-POINT"
+     ],
+     "name": "MTD DISC-POINT",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "ATR-DONE"
+     ],
+     "name": "TD-DISC-ATR",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "ATR-DONE"
+     ],
+     "name": "MTD DISC-ATR",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "PENDING-DISC"
+     ],
+     "name": "TD-PENDING ATR",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "PENDING-DISC"
+     ],
+     "name": "MTD-PENDING ATR",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "ATR-DONE %"
+     ],
+     "name": "TD-ATR DONE COM%",
+     "fmt": "pct",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "lt",
+       0.899,
+       "bad"
+      ],
+      [
+       "gt",
+       0.9,
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "ATR-DONE %"
+     ],
+     "name": "MTD- ATR DONE COMP%",
+     "fmt": "pct",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "lt",
+       0.899,
+       "bad"
+      ],
+      [
+       "gt",
+       0.9,
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    }
+   ]
+  },
+  {
+   "key": "REGION",
+   "sheet": "REGION-WISE-DISC-RPT",
+   "kind": "one",
+   "title": "CCTV - Region Wise",
+   "table": "CCTVX_REGION",
+   "depth": 2,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "REGION WISE",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "RM",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "TD NO OF DISC",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "TD SCORE",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "MTD SCORE",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "MTD NO OF DISC",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "MTD DISC ATR",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "PENDING",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "COMP%",
+     "fmt": "pct",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "lt",
+       0.899,
+       "bad"
+      ],
+      [
+       "gt",
+       0.9,
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-1",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-2",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-3",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-4",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-5",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "WEEK WISE COMP% - CW VS LW",
+     "fmt": "pct",
+     "bg": "#DCE6F2"
+    }
+   ]
+  },
+  {
+   "key": "CLUSTER",
+   "sheet": "CLUSTER-WISE-DISC-RPT",
+   "kind": "one",
+   "title": "CCTV - Cluster Wise",
+   "table": "CCTVX_CLUSTER",
+   "depth": 2,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZM NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "eq",
+       "VACANT",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "RM-NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "NO OF STORES",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "CM-NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "eq",
+       "VACANT",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "TD DISC POINT",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TD NO OF DISC",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "TD  SCORE",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "MTD SCORE",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "gt",
+       250,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TD DISC POINT",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "MTD DISC POINT",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "OPERATION",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "PLANNING",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "MTD DISC ATR",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "MTD DISC PENDING",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "gt",
+       15,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "COMP%",
+     "fmt": "pct",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "lt",
+       0.899,
+       "bad"
+      ],
+      [
+       "gt",
+       0.9,
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "CLUSTER WISE - WEEK WISE"
+     ],
+     "name": "WEEK-1",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "CLUSTER WISE - WEEK WISE"
+     ],
+     "name": "WEEK-2",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "CLUSTER WISE - WEEK WISE"
+     ],
+     "name": "WEEK-3",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "CLUSTER WISE - WEEK WISE"
+     ],
+     "name": "WEEK-4",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "CLUSTER WISE - WEEK WISE"
+     ],
+     "name": "WEEK-5",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "WEEK WISE COMP% - CW VS LW",
+     "fmt": "pct",
+     "bg": "#DBEEF4"
+    }
+   ]
+  },
+  {
+   "key": "WEEK",
+   "sheet": "WEEK WISE PERFROMANCE",
+   "kind": "detail",
+   "title": "CCTV - Week Wise Performance",
+   "table": "CCTVX_WEEK",
+   "depth": 2,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "TD DISC POINT",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "MTD DISC POINTS",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "MTD ATR"
+     ],
+     "name": "DONE",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "MTD ATR"
+     ],
+     "name": "PENDING",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "GRADE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-1",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       10,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "GRADE",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-2",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       10,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "GRADE",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-3",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       10,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "GRADE",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-4",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       10,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "GRADE",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-5",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       10,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "GRADE",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "key": "STORE",
+   "sheet": "STORE-WISE-DISC RPT",
+   "kind": "detail",
+   "title": "CCTV - Store Wise Disc",
+   "table": "CCTVX_STORE",
+   "depth": 2,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "TD DISC POINT",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "TD SCORE",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "gt",
+       29,
+       "bad"
+      ],
+      [
+       "lt",
+       10,
+       "good"
+      ],
+      [
+       "lt",
+       30,
+       "warn"
+      ]
+     ]
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "MTD SCORE",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "DAILY"
+     ],
+     "name": "M",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "DAILY"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "DAILY"
+     ],
+     "name": "VH",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "MONTHLY"
+     ],
+     "name": "M",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "MONTHLY"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "MONTHLY"
+     ],
+     "name": "VH",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "TD DISC POINT",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "MTD DISC POINTS",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "MTD ATR",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "GRADE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "TINY WINY"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "TINY WINY"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "PACKERS PLANING"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "PACKERS PLANING"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "01",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "02",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "03",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "04",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "05",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "06",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "07",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "08",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "09",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "10",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "11",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "12",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "13",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "14",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "15",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "16",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "17",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "18",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "19",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "20",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "21",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "22",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "23",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "24",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C048",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "25",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C049",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "26",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C050",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "27",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C051",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "28",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C052",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "29",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C053",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "30",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C054",
+     "groups": [
+      "DAY WISE DISC"
+     ],
+     "name": "31",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       5,
+       "bad"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "key": "LOC",
+   "sheet": "PAN INDIA LOC-WISE -DISC",
+   "kind": "one",
+   "title": "CCTV - Pan India Location Wise",
+   "table": "CCTVX_LOC",
+   "depth": 1,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "PARAMTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "NO OF DISC",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "STLOC",
+   "sheet": "ST-LOC WISE DISC RPT",
+   "kind": "detail",
+   "title": "CCTV - Store x Location",
+   "table": "CCTVX_STLOC",
+   "depth": 1,
+   "store_col": null,
+   "rows": 20000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "PARAMTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "NO OF DISC",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    }
+   ]
+  },
+  {
+   "key": "EMP",
+   "sheet": "EMP WISE SUMMARY",
+   "kind": "one",
+   "title": "CCTV - Emp Wise Summary",
+   "table": "CCTVX_EMP",
+   "depth": 1,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "EMP. NAME",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "TD DISC.",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "MTD DISC.",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "MTD ATR",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "PENDING ATR DIFF",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "YELLOW",
+   "sheet": "YELLOW CARD",
+   "kind": "detail",
+   "title": "CCTV - Yellow Card",
+   "table": "CCTVX_YELLOW",
+   "depth": 1,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       8,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "WEEK-1",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "WEEK-2",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "WEEK-3",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "WEEK-4",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "WEEK-5",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "key": "CRITSUM",
+   "sheet": "CRITICAL SUMMERY",
+   "kind": "detail",
+   "title": "CCTV - Critical Summary",
+   "table": "CCTVX_CRITSUM",
+   "depth": 1,
+   "store_col": null,
+   "rows": 20000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "PARAMETER",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "NO OF DISC",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       8,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "WEEK-1",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "WEEK-2",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "WEEK-3",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "WEEK-4",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "WEEK-5",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "key": "CRITDISC",
+   "sheet": "CRTICAL DISC POINT",
+   "kind": "detail",
+   "title": "CCTV - Critical Disc Points",
+   "table": "CCTVX_CRITDISC",
+   "depth": 2,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REVIEW-DT",
+     "fmt": "date",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "WEEK",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ST-CD",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST-NME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "MONITER BY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "PARAMETER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "COUNT",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "DISCREPANCY DETAILS",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "ACTION TAKEN"
+     ],
+     "name": "DATE",
+     "fmt": "date",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "DISCREPANCY FOUND"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "DISCREPANCY FOUND"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "RESPONSIBLE PERSON",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "PROOF"
+     ],
+     "name": "BEFORE",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "PROOF"
+     ],
+     "name": "AFTER",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "eq",
+       "DONE",
+       "good"
+      ],
+      [
+       "has",
+       "PENDING",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    }
+   ]
+  },
+  {
+   "key": "CCTV",
+   "sheet": "CCTV REPORT",
+   "kind": "detail",
+   "title": "CCTV - CCTV Report (all discrepancies)",
+   "table": "CCTVX_CCTV",
+   "depth": 2,
+   "store_col": null,
+   "rows": 20000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REVIEW-DT",
+     "fmt": "date",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST-CD",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "ST-NME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "MONITER BY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "REVIEW TIME"
+     ],
+     "name": "START TIME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "REVIEW TIME"
+     ],
+     "name": "END TIME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "TAT TIME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "SUB-DEPT",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "COUNT",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "DISCREPANCY DETAILS",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "TYPES OF DISC",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "SCORE",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "FREQ",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "DISCREPANCY PRIORITY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "PROOF"
+     ],
+     "name": "BEFORE",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "PROOF"
+     ],
+     "name": "AFTER",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "AGEING",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "ATR BY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "eq",
+       "DONE",
+       "good"
+      ],
+      [
+       "has",
+       "PENDING",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "RCA",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "PARMANENT SOLUTION",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "PARMANENT SOLUTION  DONE DATE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    }
+   ]
+  },
+  {
+   "key": "PARAM",
+   "sheet": "REVIEW PARAMETER",
+   "kind": "detail",
+   "title": "CCTV - Review Parameters",
+   "table": "CCTVX_PARAM",
+   "depth": 1,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "date",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "SUBJECT",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "PRIORITY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "DISC PRIORITY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "SUB-DEPT",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "SCORE",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "RESPONSIBLE DESIG",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "NO OF DISC",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "RESPONSIBLE TYPE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    }
+   ]
+  },
+  {
+   "key": "GAP_LOWOBS",
+   "sheet": "LOWEST OBSERVATION STORES",
+   "kind": "detail",
+   "title": "CCTV Gap - Lowest Observation Stores (bottom 10% by MTD observations)",
+   "table": "CCTVX_GAP_LOWOBS",
+   "depth": 2,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "CM-NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "MTD OBSERVATIONS",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "eq",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TD OBSERVATIONS",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "LAST OBSERVATION",
+     "fmt": "date",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "DAYS SINCE LAST",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "RANK (LOWEST)",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "WEEK WISE DISC"
+     ],
+     "name": "WEEK-1",
+     "fmt": "num",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "WEEK WISE DISC"
+     ],
+     "name": "WEEK-2",
+     "fmt": "num",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "WEEK WISE DISC"
+     ],
+     "name": "WEEK-3",
+     "fmt": "num",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "WEEK WISE DISC"
+     ],
+     "name": "WEEK-4",
+     "fmt": "num",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "WEEK WISE DISC"
+     ],
+     "name": "WEEK-5",
+     "fmt": "num",
+     "bg": "#DCE6F2"
+    }
+   ],
+   "group": "GAP",
+   "matrix": "gap"
+  },
+  {
+   "key": "GAP_HIGHDISC",
+   "sheet": "HIGH DISCREPANCY STORES",
+   "kind": "detail",
+   "title": "CCTV Gap - High Discrepancy Stores (top 10% by MTD score)",
+   "table": "CCTVX_GAP_HIGHDISC",
+   "depth": 2,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "CM-NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "MTD SCORE",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "gt",
+       250,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "MTD DISC POINTS",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "TD DISC POINT",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "MTD ATR",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "PENDING",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "gt",
+       15,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "COMP%",
+     "fmt": "pct",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "lt",
+       0.899,
+       "bad"
+      ],
+      [
+       "gt",
+       0.9,
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "GRADE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "RANK (HIGHEST)",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "WEEK WISE DISC"
+     ],
+     "name": "WEEK-1",
+     "fmt": "num",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "WEEK WISE DISC"
+     ],
+     "name": "WEEK-2",
+     "fmt": "num",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "WEEK WISE DISC"
+     ],
+     "name": "WEEK-3",
+     "fmt": "num",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "WEEK WISE DISC"
+     ],
+     "name": "WEEK-4",
+     "fmt": "num",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "WEEK WISE DISC"
+     ],
+     "name": "WEEK-5",
+     "fmt": "num",
+     "bg": "#DCE6F2"
+    }
+   ],
+   "group": "GAP",
+   "matrix": "gap"
+  },
+  {
+   "key": "GAP_CGRADE",
+   "sheet": "C GRADE STORES",
+   "kind": "detail",
+   "title": "CCTV Gap - C Grade Stores (MTD grade C)",
+   "table": "CCTVX_GAP_CGRADE",
+   "depth": 2,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "CM-NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "C GRADE IN",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "MTD DISC POINTS",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "MTD SCORE",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "MTD GRADE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "MTD ATR",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "PENDING",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "gt",
+       15,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "WEEK WISE GRADE"
+     ],
+     "name": "WEEK-1",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "WEEK WISE GRADE"
+     ],
+     "name": "WEEK-2",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "WEEK WISE GRADE"
+     ],
+     "name": "WEEK-3",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "WEEK WISE GRADE"
+     ],
+     "name": "WEEK-4",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "WEEK WISE GRADE"
+     ],
+     "name": "WEEK-5",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    }
+   ],
+   "group": "GAP",
+   "matrix": "gap"
+  },
+  {
+   "key": "GAP_YELLOW",
+   "sheet": "YELLOW CARD ISSUED STORES",
+   "kind": "detail",
+   "title": "CCTV Gap - Yellow Card Issued Stores (critical discrepancies MTD)",
+   "table": "CCTVX_GAP_YELLOW",
+   "depth": 2,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "CM-NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "YELLOW CARDS MTD",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "gt",
+       8,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "PENDING ATR",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "gt",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "LAST YELLOW CARD",
+     "fmt": "date",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "MTD DISC POINTS",
+     "fmt": "num",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "MTD GRADE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "rules": [
+      [
+       "eq",
+       "A",
+       "good"
+      ],
+      [
+       "eq",
+       "B",
+       "warn"
+      ],
+      [
+       "eq",
+       "C",
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "WEEK WISE YELLOW CARD"
+     ],
+     "name": "WEEK-1",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "WEEK WISE YELLOW CARD"
+     ],
+     "name": "WEEK-2",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "WEEK WISE YELLOW CARD"
+     ],
+     "name": "WEEK-3",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "WEEK WISE YELLOW CARD"
+     ],
+     "name": "WEEK-4",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "WEEK WISE YELLOW CARD"
+     ],
+     "name": "WEEK-5",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       3,
+       "bad"
+      ]
+     ]
+    }
+   ],
+   "group": "GAP",
+   "matrix": "gap"
+  }
+ ]
+}

@@ -1,0 +1,717 @@
+{
+ "source": "Karma app Emp Report via Snowflake (KARMA.EMP_REPORT), refreshed daily ~04:00 IST",
+ "loaded_at": "",
+ "meta_table": "KEMP_META",
+ "sheets": [
+  {
+   "key": "DPT",
+   "sheet": "DEPT WISE",
+   "kind": "one",
+   "title": "Karma — Emp report — Dept Wise",
+   "table": "KEMP_DPT",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "EMPLOYEES",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "YES / NO FILLED"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "YES / NO FILLED"
+     ],
+     "name": "TD %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "7 DAYS"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "7 DAYS"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "7 DAYS"
+     ],
+     "name": "ACH %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "PENDING TASKS"
+     ],
+     "name": "OVERAGED",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "PENDING TASKS"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TASKS L7D"
+     ],
+     "name": "RAISED",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TASKS L7D"
+     ],
+     "name": "COMPLETED",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "HOURS"
+     ],
+     "name": "AVG 7D",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "ATTENDANCE"
+     ],
+     "name": "PRESENT TODAY",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "LOC",
+   "sheet": "LOCATION WISE",
+   "kind": "one",
+   "title": "Karma — Emp report — Location Wise",
+   "table": "KEMP_LOC",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "LOC",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "EMPLOYEES",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "YES / NO FILLED"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "YES / NO FILLED"
+     ],
+     "name": "TD %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "7 DAYS"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "7 DAYS"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "7 DAYS"
+     ],
+     "name": "ACH %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "PENDING TASKS"
+     ],
+     "name": "OVERAGED",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "PENDING TASKS"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TASKS L7D"
+     ],
+     "name": "RAISED",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TASKS L7D"
+     ],
+     "name": "COMPLETED",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "HOURS"
+     ],
+     "name": "AVG 7D",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "ATTENDANCE"
+     ],
+     "name": "PRESENT TODAY",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "MGR",
+   "sheet": "MANAGER WISE",
+   "kind": "one",
+   "title": "Karma — Emp report — Manager Wise",
+   "table": "KEMP_MGR",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "REPORTING MANAGER",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "EMPLOYEES",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "YES / NO FILLED"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "YES / NO FILLED"
+     ],
+     "name": "TD %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "7 DAYS"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "7 DAYS"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "7 DAYS"
+     ],
+     "name": "ACH %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "PENDING TASKS"
+     ],
+     "name": "OVERAGED",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "PENDING TASKS"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TASKS L7D"
+     ],
+     "name": "RAISED",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TASKS L7D"
+     ],
+     "name": "COMPLETED",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "HOURS"
+     ],
+     "name": "AVG 7D",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "ATTENDANCE"
+     ],
+     "name": "PRESENT TODAY",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "EMP",
+   "sheet": "EMP REPORT",
+   "kind": "detail",
+   "title": "Karma — Emp report — Emp Report",
+   "table": "KEMP_EMP",
+   "depth": 2,
+   "store_col": null,
+   "rows": 17241,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "LOC",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "E CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "EMP NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "DPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "SUB 1",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "SUB 2",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "SUB 3",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "REPORTING MANAGER"
+     ],
+     "name": "E CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "REPORTING MANAGER"
+     ],
+     "name": "NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "YES / NO"
+     ],
+     "name": "TD",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "YES / NO"
+     ],
+     "name": "L1D",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "YES / NO"
+     ],
+     "name": "L7D",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "YES / NO"
+     ],
+     "name": "L30D",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "L7D FILL"
+     ],
+     "name": "EFF DAYS",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "L7D FILL"
+     ],
+     "name": "COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "L7D FILL"
+     ],
+     "name": "RATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "1 DAY"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "1 DAY"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "1 DAY"
+     ],
+     "name": "ACH",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "7 DAYS"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "7 DAYS"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "7 DAYS"
+     ],
+     "name": "ACH",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "30 DAYS"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "30 DAYS"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "30 DAYS"
+     ],
+     "name": "ACH",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "PENDING TASKS"
+     ],
+     "name": "OVERAGED",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "PENDING TASKS"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "TASKS RAISED"
+     ],
+     "name": "L1D",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "TASKS RAISED"
+     ],
+     "name": "L7D",
+     "fmt": "num"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "TASKS RAISED"
+     ],
+     "name": "L30D",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "TASKS COMPLETED"
+     ],
+     "name": "L1D",
+     "fmt": "num"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "TASKS COMPLETED"
+     ],
+     "name": "L7D",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "TASKS COMPLETED"
+     ],
+     "name": "L30D",
+     "fmt": "num"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "TASKS DELEGATED"
+     ],
+     "name": "L1D",
+     "fmt": "num"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "TASKS DELEGATED"
+     ],
+     "name": "L7D",
+     "fmt": "num"
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "TASKS DELEGATED"
+     ],
+     "name": "L30D",
+     "fmt": "num"
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "HOURS"
+     ],
+     "name": "TODAY",
+     "fmt": "num"
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "HOURS"
+     ],
+     "name": "YESTERDAY",
+     "fmt": "num"
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "HOURS"
+     ],
+     "name": "AVG 7D",
+     "fmt": "num"
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "HOURS"
+     ],
+     "name": "AVG 30D",
+     "fmt": "num"
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "HOURS"
+     ],
+     "name": "EFF DAYS 30D",
+     "fmt": "num"
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "ATTENDANCE"
+     ],
+     "name": "TODAY",
+     "fmt": "text"
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "ATTENDANCE"
+     ],
+     "name": "YESTERDAY",
+     "fmt": "text"
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "PROJECTS"
+     ],
+     "name": "COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "PROJECTS"
+     ],
+     "name": "NAMES",
+     "fmt": "text"
+    },
+    {
+     "col": "C047",
+     "groups": [],
+     "name": "REPORT\nDATE",
+     "fmt": "date"
+    }
+   ]
+  }
+ ]
+}

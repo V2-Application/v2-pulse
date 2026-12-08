@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report Builder · V2Pulse</title>
+<link rel="stylesheet" href="/theme/overrides.css">
+<style>
+  /* Report builder (/report-builder): Dynamic reports > Report grid / Analysis grid. Department -> data set -> the four
+     hierarchies (time, product, plant, parameter) -> report type -> KPI groups and columns -> grid. Numbers from
+     /api/v1/bi/query; saved views from /api/v1/rbuilder. Tokens match /gap. */
+  :root {
+    --bg:#eef1f5; --surface:#ffffff; --surface-2:#f6f8fb; --fg:#0f1b2a; --fg-2:#3f4c5c; --muted:#6a7787; --line:#dde3ea;
+    --mast:#0b1626; --mast-2:#13233a; --mast-fg:#e8eef6; --mast-muted:#9fb0c4;
+    --accent:#0f6b5c; --accent-soft:#e2f2ee; --brand:#1d4ed8; --brand-soft:#e3ecfd; --up:#1b7f3b; --down:#b3261e; --down-soft:#fbe7e5;
+    --warn:#9a5b00; --warn-soft:#fbf1df; --total:#f1f4f8;
+    --shadow:0 1px 2px rgba(15,27,42,.06), 0 4px 16px rgba(15,27,42,.05);
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg:#0b1119; --surface:#131c27; --surface-2:#18222f; --fg:#e6ecf2; --fg-2:#c3cdd8; --muted:#93a1b0; --line:#243243;
+    --mast:#070d16; --mast-2:#101b2b; --accent:#4fc3a8; --accent-soft:#12302a; --brand:#8fb0ff; --brand-soft:#152447;
+    --up:#5fd17f; --down:#ff8a80; --down-soft:#3a1a18; --warn:#f0b057; --warn-soft:#2c2212; --total:#1b2634; --shadow:none; color-scheme:dark; } }
+  :root[data-theme="dark"] {
+    --bg:#0b1119; --surface:#131c27; --surface-2:#18222f; --fg:#e6ecf2; --fg-2:#c3cdd8; --muted:#93a1b0; --line:#243243;
+    --mast:#070d16; --mast-2:#101b2b; --accent:#4fc3a8; --accent-soft:#12302a; --brand:#8fb0ff; --brand-soft:#152447;
+    --up:#5fd17f; --down:#ff8a80; --down-soft:#3a1a18; --warn:#f0b057; --warn-soft:#2c2212; --total:#1b2634; --shadow:none; color-scheme:dark; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif }
+  a { color:var(--brand) } :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+  [hidden] { display:none !important }
+
+  .mast { background:linear-gradient(180deg, var(--mast), var(--mast-2)); color:var(--mast-fg) }
+  .mast-in { max-width:1600px; margin:0 auto; padding:14px 20px 16px; display:flex; flex-wrap:wrap; gap:10px 20px; align-items:flex-end; justify-content:space-between }
+  .brand { display:flex; align-items:center; gap:10px; color:#fff; text-decoration:none; font-weight:700; font-size:15px }
+  .brand i { width:26px; height:26px; border-radius:7px; background:#1d4ed8; display:inline-block }
+  .crumb { color:var(--mast-muted); font-size:12.5px; margin-top:6px } .crumb a { color:var(--mast-muted) }
+  .mast h1 { margin:2px 0 0; font-size:22px; font-weight:700; letter-spacing:-.01em }
+  .mast p { margin:2px 0 0; color:var(--mast-muted); font-size:13.5px; max-width:80ch }
+  .gridsw { display:inline-flex; background:rgba(255,255,255,.08); border-radius:9px; padding:3px; gap:3px }
+  .gridsw button { font:600 13px inherit; font-family:inherit; border:0; border-radius:7px; padding:7px 14px; background:transparent; color:var(--mast-muted); cursor:pointer }
+  .gridsw button[aria-pressed="true"] { background:#fff; color:#0b1626 }
+  .gridsw small { display:block; font-weight:400; font-size:11px; opacity:.8 }
+
+  main { max-width:1600px; margin:0 auto; padding:14px 20px 40px; display:grid; gap:12px }
+  .step { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center }
+  .stepk { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); min-width:96px }
+  .chip { font:600 13px inherit; font-family:inherit; padding:5px 12px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--fg); cursor:pointer; white-space:nowrap }
+  .chip small { font-weight:400; color:var(--muted); margin-left:4px }
+  .chip[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff } .chip[aria-pressed="true"] small { color:#e2f2ee }
+  .chip.kpi[aria-pressed="mixed"] { background:var(--accent-soft); border-color:var(--accent); color:var(--fg) }
+  select, input.txt { font:inherit; font-size:13px; padding:6px 8px; border:1px solid var(--line); border-radius:7px; background:var(--surface); color:var(--fg); min-width:0 }
+  .src { max-width:420px }
+  .note { font-size:12.5px; color:var(--muted) }
+
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); min-width:0 }
+  .card-h { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 14px; border-bottom:1px solid var(--line) }
+  .card-h h2 { margin:0; font-size:14.5px }
+  .hiers { display:grid; gap:10px; grid-template-columns:repeat(4, minmax(0, 1fr)) }
+  @media (max-width:1100px) { .hiers { grid-template-columns:repeat(2, minmax(0, 1fr)) } }
+  @media (max-width:620px) { .hiers { grid-template-columns:1fr } }
+  .hier { padding:10px 12px 12px; display:grid; gap:8px; align-content:start }
+  .hier h3 { margin:0; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); display:flex; justify-content:space-between; align-items:center }
+  .hier h3 .cnt { font-weight:400; text-transform:none; letter-spacing:0 }
+  .hier label.l { font-size:12px; color:var(--fg-2); display:grid; gap:3px }
+  .hier select { width:100% }
+  .fchips { display:flex; flex-wrap:wrap; gap:5px }
+  .fchip { display:inline-flex; align-items:center; gap:4px; font-size:12px; padding:2px 3px 2px 9px; border-radius:999px; background:var(--accent-soft); max-width:100% }
+  .fchip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .fchip button { font:inherit; border:0; background:transparent; color:var(--muted); cursor:pointer; padding:0 5px; font-size:14px; line-height:1 }
+  .addf { font:inherit; font-size:12.5px; border:1px dashed var(--line); background:transparent; color:var(--brand); border-radius:7px; padding:4px 8px; cursor:pointer; justify-self:start }
+  .periods { display:flex; flex-wrap:wrap; gap:4px }
+  .periods .chip { font-size:12px; padding:3px 9px }
+  .daterow { display:flex; gap:6px; align-items:center; font-size:12px; color:var(--muted) } .daterow input { flex:1; min-width:0 }
+  .pmulti { display:flex; flex-wrap:wrap; gap:4px }
+
+  .types { display:grid; grid-template-columns:auto repeat(2, minmax(110px, 160px)); gap:4px 6px; align-items:center }
+  .types .th { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); text-align:center }
+  .types .rh { font-size:12.5px; font-weight:600; padding-right:6px }
+  .types button { font:600 12.5px inherit; font-family:inherit; padding:6px 8px; border-radius:7px; border:1px solid var(--line); background:var(--surface); color:var(--fg); cursor:pointer }
+  .types button[aria-pressed="true"] { background:var(--brand); border-color:var(--brand); color:#fff }
+  .typerow { display:flex; flex-wrap:wrap; gap:14px 28px; align-items:flex-start; padding:12px 14px }
+  .gapbox { display:grid; gap:6px; min-width:260px; flex:1 }
+  .gapbox .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center }
+  .gapbox select { max-width:100% }
+  .pivbox { display:grid; gap:6px; min-width:220px }
+
+  .kpibar { padding:10px 14px; display:grid; gap:8px }
+  .kpigrid { display:grid; gap:10px 16px; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); padding:4px 14px 12px }
+  .kg h4 { margin:0 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); display:flex; justify-content:space-between }
+  .kg h4 button { font:inherit; font-size:11.5px; text-transform:none; letter-spacing:0; border:0; background:transparent; color:var(--brand); cursor:pointer }
+  .kg label { display:flex; gap:7px; align-items:flex-start; font-size:12.5px; padding:2px 0; cursor:pointer }
+  .kg input { accent-color:var(--accent); margin-top:3px }
+  .kg .more { font:inherit; font-size:12px; border:0; background:transparent; color:var(--brand); cursor:pointer; padding:2px 0 }
+  .colsearch { width:240px; max-width:100% }
+
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 14px }
+  .bar .l, .bar .r { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+  .btn { font:600 13px inherit; font-family:inherit; padding:7px 14px; border-radius:7px; border:1px solid var(--line); background:var(--surface); color:var(--fg); cursor:pointer; white-space:nowrap; text-decoration:none }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff }
+  .btn:disabled { opacity:.45; cursor:not-allowed }
+  .check { display:flex; gap:6px; align-items:center; font-size:13px } .check input { accent-color:var(--accent) }
+  .sumline { display:flex; flex-wrap:wrap; gap:6px 18px; padding:8px 14px; border-bottom:1px solid var(--line); font-size:12.5px; color:var(--muted) }
+  .sumline b { color:var(--fg); font-variant-numeric:tabular-nums }
+  .sumline .gapn b { color:var(--down) }
+  .warnline { background:var(--warn-soft); border-left:3px solid var(--warn); padding:8px 14px; font-size:12.5px }
+
+  .tw { overflow:auto; max-height:70vh }
+  table { border-collapse:separate; border-spacing:0; width:100%; font-size:12.5px }
+  th { position:sticky; top:0; z-index:2; text-align:left; font-size:11px; font-weight:600; letter-spacing:.03em; color:var(--muted); padding:7px 9px; border-bottom:1px solid var(--line); background:var(--surface-2); white-space:nowrap; cursor:pointer; user-select:none }
+  thead tr.r2 th { top:31px }
+  th.grp { text-align:center; color:var(--fg-2); border-left:1px solid var(--line); cursor:default }
+  th[draggable="true"] { cursor:grab }
+  th.dragover { box-shadow:inset 3px 0 0 var(--brand) }
+  th .x { font:inherit; border:0; background:transparent; color:var(--muted); cursor:pointer; padding:0 0 0 5px; opacity:0 }
+  th:hover .x { opacity:1 }
+  th[aria-sort="ascending"] .lb::after { content:" ▲" } th[aria-sort="descending"] .lb::after { content:" ▼" }
+  /* column filter + sort (header ▾) */
+  .cfb { font:inherit; font-size:10px; line-height:1; margin-left:4px; padding:2px 4px; border:1px solid var(--line); border-radius:4px; background:var(--surface); color:var(--muted); cursor:pointer; vertical-align:1px }
+  .cfb:hover { border-color:var(--brand); color:var(--brand) }
+  .cfb[aria-pressed="true"] { background:var(--brand); border-color:var(--brand); color:#fff }
+  .cfchips { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 14px; border-bottom:1px solid var(--line); background:var(--surface-2) }
+  .cfchips .fchip { background:var(--brand-soft) }
+  td { padding:6px 9px; border-bottom:1px solid var(--line); white-space:nowrap }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums }
+  td.d { color:var(--fg) } td.dl { border-left:1px solid var(--line) }
+  tr.tot td { background:var(--total); font-weight:700; position:sticky; bottom:0 }
+  tr.gap td:first-child { box-shadow:inset 3px 0 0 var(--down) }
+  td.gapv { background:var(--down-soft); color:var(--down); font-weight:600 }
+  .neg { color:var(--down) }
+  .flag { font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px; background:var(--down-soft); color:var(--down) }
+  .flag.ok { background:var(--accent-soft); color:var(--accent) }
+  .foot { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:8px 14px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted) }
+  .state { padding:40px 16px; text-align:center; color:var(--muted) } .state b { display:block; color:var(--fg); font-size:15px; margin-bottom:4px }
+  .busy { opacity:.5; pointer-events:none; transition:opacity .15s }
+
+  .pop { position:absolute; z-index:2147483000; width:320px; max-height:calc(100vh - 96px); overflow:auto; max-width:calc(100vw - 16px); background:var(--surface); color:var(--fg); border:1px solid var(--line); border-radius:10px; box-shadow:0 8px 28px rgba(15,27,42,.2); padding:12px; display:grid; gap:8px }
+  .pop h5 { margin:0; font-size:13px }
+  .pop select, .pop input.txt { width:100% }
+  .plist { max-height:min(260px, 40vh); overflow:auto; border:1px solid var(--line); border-radius:7px; padding:4px 0 }
+  .plist label { display:flex; gap:8px; align-items:center; padding:3px 8px; font-size:12.5px; cursor:pointer }
+  .plist label span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .pacts { display:flex; justify-content:space-between; gap:8px; align-items:center }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:60; background:var(--fg); color:var(--bg); padding:10px 16px; border-radius:8px; font-size:13.5px; max-width:calc(100vw - 32px) }
+  .toast.bad { background:var(--down); color:#fff }
+  @media (max-width:620px) { main { padding:12px 16px 32px } .mast-in { padding:12px 16px } .stepk { min-width:0; width:100% } }
+  @media (prefers-reduced-motion: reduce) { .busy { transition:none } }
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="mast-in">
+    <div>
+      <a class="brand" href="/"><i></i>V2Pulse</a>
+      <div class="crumb"><a href="/reports?section=dynamic">Dynamic reports</a> › <span id="crumbGrid">Report grid</span></div>
+      <h1>Report Builder</h1>
+      <p>Pick a department, narrow the four hierarchies, choose the report type and the KPI groups. Add or remove columns, then save the result as your own view.</p>
+    </div>
+    <div class="gridsw" role="group" aria-label="Grid">
+      <button type="button" data-grid="report" aria-pressed="true">Report grid<small>rows × KPI columns</small></button>
+      <button type="button" data-grid="analysis" aria-pressed="false">Analysis grid<small>rows × pivot columns</small></button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="step" id="deptStep"><span class="stepk">1 · Department</span><span id="depts" class="step"></span></div>
+  <div class="step" id="srcStep" hidden>
+    <span class="stepk">Data set</span>
+    <select id="src" class="src" aria-label="Data set"></select>
+    <span class="note" id="srcNote"></span>
+    <span style="flex:1"></span>
+    <label class="note" for="views">Saved views</label>
+    <select id="views" aria-label="Saved views"><option value="">—</option></select>
+  </div>
+
+  <section id="builder" hidden>
+    <div style="display:grid; gap:12px">
+      <div class="step"><span class="stepk">2 · Filters</span><span class="note">Each hierarchy sets the row level and filters its values. "—" leaves that hierarchy out of the rows.</span></div>
+      <div class="hiers" id="hiers"></div>
+
+      <div class="card">
+        <div class="card-h"><h2>3 · Report type</h2><span class="note" id="typeNote"></span></div>
+        <div class="typerow">
+          <div class="types" role="group" aria-label="Report type">
+            <span></span><span class="th">One liner</span><span class="th">Detailed</span>
+            <span class="rh">Report</span>
+            <button type="button" data-type="report_one" aria-pressed="true">Report · One liner</button>
+            <button type="button" data-type="report_detail" aria-pressed="false">Report · Detailed</button>
+            <span class="rh">Gap</span>
+            <button type="button" data-type="gap_one" aria-pressed="false">Gap · One liner</button>
+            <button type="button" data-type="gap_detail" aria-pressed="false">Gap · Detailed</button>
+          </div>
+          <div class="gapbox" id="gapbox" hidden>
+            <label class="note" for="gapRule">Gap rule</label>
+            <select id="gapRule"></select>
+            <div class="row" id="gapCustom" hidden>
+              <select id="gapMeasure" aria-label="Gap measure"></select>
+              <select id="gapOp" aria-label="Condition"><option value="gt">&gt;</option><option value="ge">≥</option><option value="lt">&lt;</option><option value="le">≤</option><option value="eq">=</option><option value="ne">≠</option></select>
+              <input id="gapVal" class="txt" type="number" step="any" value="0" style="width:90px" aria-label="Value">
+            </div>
+            <label class="check"><input type="checkbox" id="gapOnly" checked> Show gap rows only</label>
+          </div>
+          <div class="pivbox" id="pivbox" hidden>
+            <label class="note" for="pivot">Columns across (analysis grid)</label>
+            <select id="pivot"></select>
+            <span class="note">A field shows its top 24 values by the first KPI, plus a Total.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h">
+          <h2>4 · KPI groups &amp; columns</h2>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+            <input id="colq" class="txt colsearch" type="search" placeholder="Find a column…" aria-label="Find a column">
+            <button class="btn" type="button" id="kpiToggle" aria-expanded="false">Choose columns</button>
+          </div>
+        </div>
+        <div class="kpibar"><div class="step" id="kgroups"></div><div class="note" id="kpiNote"></div></div>
+        <div class="kpigrid" id="kpigrid" hidden></div>
+      </div>
+
+      <div class="card" id="out">
+        <div class="bar">
+          <div class="l">
+            <button class="btn primary" type="button" id="run">Run</button>
+            <label class="check"><input type="checkbox" id="lakh"> Values in lakhs, qty in thousands</label>
+            <label class="note">Rows <select id="limit"><option>500</option><option selected>2000</option><option>5000</option></select></label>
+          </div>
+          <div class="r">
+            <input id="q" class="txt" type="search" placeholder="Search rows…" aria-label="Search rows" style="width:180px">
+            <button class="btn" type="button" id="csv" disabled>Download CSV</button>
+            <button class="btn" type="button" id="save">Save view</button>
+            <button class="btn" type="button" id="del" hidden>Delete view</button>
+          </div>
+        </div>
+        <div id="result"><div class="state"><b>Nothing run yet</b>Choose the levels and KPIs, then press Run.</div></div>
+      </div>
+    </div>
+  </section>
+  <div class="state" id="empty"><b>Choose a department</b>Each department lists the data sets you may open.</div>
+</main>
+<div class="toast" id="toast" hidden role="status"></div>
+<script src="/report-builder/app.js" defer></script>
+</body>
+</html>

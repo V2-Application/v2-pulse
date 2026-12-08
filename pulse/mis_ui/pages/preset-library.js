@@ -1,0 +1,624 @@
+/* MIS Workspace - PRESET LIBRARY (18-Nov-2026, user: "a file manager where it is the user's choice which presets show in
+   which folder / sub folder / n number of folders; in it no other user can change anything, just view the presets as saved").
+   Folders any depth; a folder's creator owns it and alone renames / moves / deletes it, makes sub-folders in it and files
+   presets into it. Everyone else browses and opens (view only - the server refuses their changes too).
+   A filed preset is a link: it OPENS HERE, in this page (MIS.embed with the report's ?rpt= / ?preset=; user: "open preset
+   here, not route me to a different page"), as its owner saved it, in the viewer's own screen; "Preset Library" in the
+   crumbs comes back to the folder.
+   VIEW like Windows File Explorer (user, 18-Nov-2026): Extra large / Large / Medium / Small icons, List, Details, Tiles,
+   Content; Details pane, Preview pane; Show > Navigation pane, Compact view, Item check boxes; Sort by name / report /
+   owner / date. Click selects, double-click (or Enter) opens; on a phone a tap opens.
+   Server: pulse/modules/mis_preset_library.py (/api/v1/mis/preset-lib). */
+(function () {
+  "use strict";
+  var M = window.MIS, el = M.el, API = "/api/v1/mis/preset-lib";
+  var MODES = [["xl", "Extra large icons"], ["lg", "Large icons"], ["md", "Medium-sized icons"], ["sm", "Small icons"], ["list", "List"],
+    ["details", "Details"], ["tiles", "Tiles"], ["content", "Content"]];
+  var SORTS = [["name", "Name"], ["report", "Report / type"], ["owner", "Saved by / owner"], ["date", "Date saved"]];
+
+  function css() {
+    if (document.getElementById("plib-css")) return;
+    document.head.appendChild(el("style", { id: "plib-css", text: [
+      "html.plib-home .content{padding-bottom:16px}",
+      ".plib{display:grid;border:1px solid var(--line);border-radius:10px;background:var(--surface);height:calc(100vh - 230px);min-height:420px;overflow:hidden;grid-template-rows:auto auto minmax(0,1fr) auto}",
+      ".plib-bar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}",
+      ".plib-cmd{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 8px;border-bottom:1px solid var(--line)}",
+      ".plib-cmd .btn{display:inline-flex;align-items:center;gap:5px}",
+      ".plib-cmd .vr{width:1px;height:20px;background:var(--line);margin:0 4px}",
+      ".plib-cmd .sp{flex:1}",
+      ".plib-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-weight:600;min-width:0;flex:1}",
+      ".plib-crumbs button{border:0;background:none;color:var(--accent,#2a78d6);cursor:pointer;padding:2px 4px;border-radius:4px;font:inherit}",
+      ".plib-crumbs button:hover{background:var(--hover,rgba(0,0,0,.05))}.plib-crumbs .cur{color:inherit;cursor:default}.plib-crumbs .sep{color:var(--muted);padding:0 1px}",
+      ".plib-q{width:240px;max-width:100%}",
+      ".plib-side{border-right:1px solid var(--line);overflow:auto;padding:6px 0}",
+      ".plib-mid{display:flex;flex-direction:column;min-width:0;min-height:0}",
+      ".plib-note{padding:6px 10px;font-size:12px;border-bottom:1px solid var(--line)}",
+      ".plib-note.ro{background:#fff7e0}.plib-note.mine{background:#eaf7ee}",
+      "@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .plib-note.ro{background:#3a3020}:root:not([data-theme=light]) .plib-note.mine{background:#1d3324}}",
+      ":root[data-theme=dark] .plib-note.ro{background:#3a3020}:root[data-theme=dark] .plib-note.mine{background:#1d3324}",
+      ".plib-list{overflow:auto;flex:1;min-height:0;outline:none}",
+      ".plib-pane{border-left:1px solid var(--line);overflow:auto;padding:12px;font-size:13px;min-width:0}",
+      ".plib-pane h3{margin:8px 0 2px;font-size:15px;word-break:break-word}.plib-pane .big{display:flex;justify-content:center;padding:10px 0}",
+      ".plib-pane dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:10px 0}.plib-pane dt{color:var(--muted)}.plib-pane dd{margin:0;word-break:break-word}",
+      ".plib-pane .chips span{display:inline-block;border:1px solid var(--line);border-radius:9px;padding:0 6px;margin:1px 2px 1px 0;font-size:12px}",
+      ".plib-pane .muted{color:var(--muted)}",
+      ".plib-status{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:3px 10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}",
+      ".plib-status .sp{flex:1}.plib-status button{border:0;background:none;cursor:pointer;color:var(--muted);padding:2px;border-radius:4px}",
+      ".plib-status button.on{color:inherit;background:var(--hover,rgba(0,0,0,.08))}",
+      // folder / preset icon colours
+      ".plib .ico-f{color:#d9a23a}.plib .ico-p{color:var(--accent,#2a78d6)}",
+      // DETAILS (table)
+      ".plib-t{width:100%;border-collapse:collapse;font-size:13px}",
+      ".plib-t th{position:sticky;top:0;z-index:1;background:var(--surface);text-align:left;font-weight:600;font-size:12px;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}",
+      ".plib-t th:hover{color:inherit}.plib-t td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}",
+      ".plib.compact .plib-t td{padding:2px 8px}.plib.compact .plib-t th{padding:3px 8px}",
+      ".plib-t .nm{display:flex;align-items:center;gap:7px;min-width:0}.plib-t .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".plib-t .sub{color:var(--muted);font-size:12px}.plib-t .act{white-space:nowrap;text-align:right;width:1%}",
+      ".plib-t .act button{border:0;background:none;cursor:pointer;color:var(--muted);padding:3px;border-radius:4px}.plib-t .act button:hover{color:inherit;background:var(--hover,rgba(0,0,0,.06))}",
+      // every item, any view
+      ".plib-it{cursor:default;user-select:none}.plib-it:hover{background:var(--hover,rgba(0,0,0,.04))}",
+      ".plib-it.sel,.plib-it.sel:hover{background:var(--sel,rgba(42,120,214,.16))}.plib-it.miss{opacity:.55}.plib-it.miss .nmx{text-decoration:line-through}",
+      ".plib-it input[type=checkbox]{margin:0;flex:none}",
+      // ICONS (xl / lg / md / sm)
+      ".plib-grid{display:grid;gap:4px;padding:10px;align-content:start}",
+      ".plib-grid.xl{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.plib-grid.lg{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}",
+      ".plib-grid.md{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}",
+      ".plib-grid .plib-it{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 4px;border-radius:6px;position:relative}",
+      ".plib-grid .plib-it .nmx{font-size:12.5px;line-height:1.25;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px}",
+      ".plib-grid .plib-it .rp{font-size:11px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}",
+      ".plib-grid .plib-it input[type=checkbox]{position:absolute;top:5px;left:5px}",
+      ".plib-grid.sm{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1px}",
+      ".plib-grid.sm .plib-it,.plib-cols .plib-it{flex-direction:row;text-align:left;gap:6px;padding:3px 6px;align-items:center}",
+      ".plib-grid.sm .plib-it .nmx,.plib-cols .plib-it .nmx{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-size:13px}",
+      ".plib-grid.sm .plib-it input[type=checkbox]{position:static}",
+      // LIST (columns, top to bottom)
+      ".plib-cols{column-width:230px;column-gap:8px;padding:8px 10px}.plib-cols .plib-it{display:flex;break-inside:avoid;border-radius:4px}",
+      // TILES
+      ".plib-grid.tiles{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px}",
+      ".plib-grid.tiles .plib-it{flex-direction:row;text-align:left;align-items:center;gap:10px;padding:8px}",
+      ".plib-grid.tiles .plib-it .tx{min-width:0}.plib-grid.tiles .plib-it .nmx{margin:0;font-weight:600;-webkit-line-clamp:2}",
+      ".plib-grid.tiles .plib-it .rp{-webkit-line-clamp:2}.plib-grid.tiles .plib-it input[type=checkbox]{position:static}",
+      // CONTENT
+      ".plib-content .plib-it{display:flex;align-items:center;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line)}",
+      ".plib.compact .plib-content .plib-it{padding:4px 12px}.plib.compact .plib-grid .plib-it{padding:4px}",
+      ".plib-content .tx{min-width:0;flex:1}.plib-content .nmx{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".plib-content .rp{font-size:12px;color:var(--muted)}.plib-content .rt{text-align:right;font-size:12px;color:var(--muted);white-space:nowrap}",
+      ".plib-own{font-size:11px;padding:1px 6px;border-radius:9px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}.plib-own.me{border-color:#3c9a5f;color:#3c9a5f}",
+      // tree
+      ".plib-node{display:flex;align-items:center;gap:4px;padding:3px 8px 3px 0;cursor:pointer;font-size:13px;white-space:nowrap}",
+      ".plib.compact .plib-node{padding-top:1px;padding-bottom:1px}",
+      ".plib-node:hover{background:var(--hover,rgba(0,0,0,.04))}.plib-node.on{background:var(--sel,rgba(42,120,214,.12));font-weight:600}",
+      ".plib-node .tw{width:16px;text-align:center;color:var(--muted);flex:none;font-size:10px}.plib-node svg{color:#d9a23a;flex:none}",
+      ".plib-node .c{color:var(--muted);font-size:11px;margin-left:auto;padding-left:6px}",
+      ".plib-empty{padding:28px 16px;text-align:center;color:var(--muted)}",
+      // menus
+      ".plib-menu{min-width:230px;padding:4px 0;font-size:13px}.plib-menu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:6px 12px;cursor:pointer;text-align:left;color:inherit;font:inherit}",
+      ".plib-menu button:hover{background:var(--hover,rgba(0,0,0,.06))}.plib-menu .dot{width:14px;text-align:center;flex:none}",
+      ".plib-menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}.plib-menu h6{margin:6px 12px 2px;font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}",
+      // add-presets picker
+      ".plib-pick{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:8px}",
+      ".plib-pick h5{margin:0;padding:6px 8px;font-size:12px;background:var(--surface);position:sticky;top:0;border-bottom:1px solid var(--line)}",
+      ".plib-pick label{display:flex;gap:8px;align-items:center;padding:4px 8px;font-size:13px;cursor:pointer}.plib-pick label:hover{background:var(--hover,rgba(0,0,0,.04))}.plib-pick label.had{color:var(--muted)}",
+      "@media (max-width:760px){.plib{grid-template-columns:minmax(0,1fr)!important;height:auto;min-height:60vh}.plib-side,.plib-pane{display:none}.plib-t .hide-sm{display:none}.plib-q{width:100%}}"
+    ].join("\n") }));
+  }
+
+  M.page("preset-library", {
+    render: function (ctx) {
+      css();
+      // V2 WORKSPACE VIEWER (18-Nov-2026, user: "CENTRAL-REPORTS shows in the V2 workspace with view rights only - no folder
+      // added, nothing modified; whatever is built in the MIS workspace's CENTRAL-REPORTS shows there live"): V2Pulse's
+      // /reports?view=central-reports frames this page with ?embed=1&view=1 - no MIS menu, no create / edit command at all,
+      // the same folders and presets read live; a preset opens in place, view only (as here)
+      var VIEWER = /[?&]view=1(&|$)/.test(location.search);
+      if (/[?&]embed=1(&|$)/.test(location.search) && !document.getElementById("plib-embed-css")) {
+        document.documentElement.classList.add("mis-embed");
+        document.head.appendChild(el("style", { id: "plib-embed-css", text: "html.mis-embed .side,html.mis-embed .mast-top,html.mis-embed #pa-root,html.mis-embed .title-row .sub{display:none!important}" +
+          "html.mis-embed .app{grid-template-columns:minmax(0,1fr)!important}html.mis-embed .mast-in{padding-top:8px!important;padding-bottom:8px!important}html.mis-embed .content{padding:8px 10px 16px!important}" +
+          "html.mis-embed .plib{height:calc(100vh - 120px)}html.mis-embed.plib-home header.mast{display:none!important}html.mis-embed.plib-home .plib{height:calc(100vh - 24px)}" }));
+      }
+      // in the V2 frame the library's own masthead repeats V2Pulse's heading: hidden while the folders show (an opened
+      // preset brings it back - its tiles and the back button live there)
+      document.documentElement.classList.add("plib-home");
+      ctx.onLeave(function () { document.documentElement.classList.remove("plib-home"); });
+      M.setHeader({ title: "CENTRAL-REPORTS", crumbs: [{ label: "CENTRAL-REPORTS" }],
+        sub: VIEWER ? "The central reports, kept by the MIS team. Double-click a preset to open it - view only." :
+          "Presets filed in folders, like a file manager. Double-click a preset to open it here. Only a folder's owner can change it; for everyone else it is view only. What is filed here shows live, view only, in the V2 workspace's CENTRAL-REPORTS." });
+      var D = { folders: [], items: [], me: "" }, cur = M.store.get("plib.folder", null) || null, q = "", open = M.store.get("plib.open", {}) || {};
+      var V = Object.assign({ mode: "details", nav: true, compact: false, checks: false, pane: "", sort: "name", desc: false }, M.store.get("plib.view", {}) || {});
+      var sel = null, checked = {}, phone = function () { return window.innerWidth <= 760; };
+      function saveV() { M.store.set("plib.view", V); }
+
+      var side = el("nav", { "class": "plib-side", "aria-label": "Folders" });
+      var crumbs = el("div", { "class": "plib-crumbs" });
+      var find = el("input", { type: "search", "class": "plib-q", placeholder: "Search folders and presets…", "aria-label": "Search the library" });
+      var refB = el("button", { type: "button", "class": "btn sm ghost", title: "Refresh", "aria-label": "Refresh" }, [M.icon("refresh", 14)]);
+      var cmd = el("div", { "class": "plib-cmd" });
+      var note = el("div", { "class": "plib-note" });
+      var list = el("div", { "class": "plib-list", tabindex: "0", "aria-label": "Folder contents" });
+      var pane = el("aside", { "class": "plib-pane", "aria-label": "Details" });
+      var status = el("div", { "class": "plib-status" });
+      var mid = el("div", { "class": "plib-mid" }, [note, list]);
+      var box = el("div", { "class": "plib" }, [el("div", { "class": "plib-bar" }, [crumbs, find, refB]), cmd, side, mid, pane, status]);
+      ctx.main.appendChild(box);
+      // 20-Nov-2026 (user: "check screen size and use it accordingly"): the file manager fills the window down to its
+      // bottom edge, whatever the screen, header or zoom (was a fixed 100vh - 230px from the old tall header)
+      function fitBox() {
+        if (!box.isConnected) { window.removeEventListener("resize", fitBox); return; }
+        if (window.innerWidth <= 760) { box.style.height = ""; return; }   // phones: the page scrolls
+        var top = box.getBoundingClientRect().top + window.scrollY;
+        box.style.height = Math.max(420, Math.round(window.innerHeight - top - 16)) + "px";
+      }
+      window.addEventListener("resize", fitBox);
+      ctx.onLeave(function () { window.removeEventListener("resize", fitBox); });
+      requestAnimationFrame(fitBox); setTimeout(fitBox, 300);
+
+      // ── data helpers ──
+      // INDEXES (18-Nov-2026, user: "a folder can hold 100 or lots"): built once per load - folder by id, children and
+      // presets per folder, preset totals - so every draw stays instant however big the library grows
+      var IX = { by: {}, kid: {}, its: {}, tot: {} };
+      function reindex() {
+        IX = { by: {}, kid: {}, its: {}, tot: {} };
+        D.folders.forEach(function (f) { IX.by[f.id] = f; });
+        D.folders.forEach(function (f) { var p = f.parent_id && IX.by[f.parent_id] ? f.parent_id : ""; (IX.kid[p] = IX.kid[p] || []).push(f); });
+        D.items.forEach(function (i) { (IX.its[i.folder_id] = IX.its[i.folder_id] || []).push(i); });
+        Object.keys(IX.kid).forEach(function (k) { IX.kid[k].sort(function (a, b) { return cmpName(a.name, b.name); }); });
+      }
+      function F(id) { return (id && IX.by[id]) || null; }
+      function cmpName(a, b) { return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" }); }
+      function kids(id) { return IX.kid[id || ""] || []; }
+      function itemsIn(id) { return (id && IX.its[id]) || []; }
+      function mine(f) { return !VIEWER && !!f && f.owner === D.me; }   // the V2 viewer owns nothing: no command changes anything
+      function path(id) { var out = [], f = F(id), n = 0; while (f && n++ < 30) { out.unshift(f); f = F(f.parent_id); } return out; }
+      function count(id, d) {
+        if (IX.tot[id] !== undefined) return IX.tot[id];
+        if ((d || 0) > 40) return 0;
+        var n = itemsIn(id).length; kids(id).forEach(function (k) { n += count(k.id, (d || 0) + 1); });
+        return (IX.tot[id] = n);
+      }
+      function where(id) { return path(id).map(function (f) { return f.name; }).join(" › ") || "CENTRAL-REPORTS"; }
+      function icoF(sz) { var s = M.icon("folder", sz); s.classList.add("ico-f"); s.setAttribute("fill", "#f6cd62"); s.setAttribute("stroke", "#d39a2c"); if (sz >= 40) s.setAttribute("stroke-width", "1.2"); return s; }
+      function icoP(sz) { var s = M.icon("star", sz); s.classList.add("ico-p"); return s; }
+      function kOf(x) { return x.f ? "f:" + x.f.id : "p:" + x.i.id; }
+
+      // OPEN IN PLACE: the preset's explorer inside this page (its ?rpt= and the one-time ?preset=)
+      function openPreset(it) {
+        if (it.missing) { M.toast("This preset is no longer saved - its owner may have renamed or deleted it.", "bad"); return; }
+        if (!it.page) { M.toast("This preset's report is not available.", "bad"); return; }
+        var u = new URL(it.page, location.origin), id = u.pathname.replace(/^\/mis\//, ""), qs = {};
+        u.searchParams.forEach(function (v, k) { qs[k] = v; });
+        qs.preset = "@" + it.owner + ":" + it.name;
+        // 18-Nov-2026 (user: "view rights only in the V2 workspace, edit and full rights in the MIS workspace"): opened here
+        // the report has every right (the V2 workspace's Report library opens the same presets view only - ?ro=1)
+        if (VIEWER) qs.ro = "1";
+        if (M.embed && M.TABS.some(function (t) { return t.id === id; })) M.embed(id, it.name + " · " + it.report, qs);
+        else M.go(it.page + (it.page.indexOf("?") >= 0 ? "&" : "?") + "preset=" + encodeURIComponent(qs.preset));
+      }
+      function go(id) { showN = SHOWN; cur = id || null; sel = null; checked = {}; M.store.set("plib.folder", cur); path(cur).forEach(function (f) { open[f.id] = true; }); M.store.set("plib.open", open); draw(); }
+      function activate(x) { if (x.f) { q = ""; find.value = ""; go(x.f.id); } else openPreset(x.i); }
+
+      function load() {
+        return M.get(API + "/tree").then(function (r) {
+          if (!ctx.alive()) return;
+          D = { folders: r.folders || [], items: r.items || [], me: String(r.me || "") }; reindex();
+          if (cur && !F(cur)) cur = null;
+          draw();
+        }, function (e) { M.clear(list).appendChild(el("div", { "class": "notice bad", text: "The library could not be loaded: " + e.message })); });
+      }
+
+      // ── what the current view lists ──
+      function entries() {
+        var rows = [], qq = q.toLowerCase();
+        if (qq) {
+          D.folders.forEach(function (f) { if (f.name.toLowerCase().indexOf(qq) >= 0) rows.push({ f: f, where: true }); });
+          D.items.forEach(function (i) { if ((i.name + " " + i.report + " " + i.owner_name).toLowerCase().indexOf(qq) >= 0) rows.push({ i: i, where: true }); });
+        } else {
+          kids(cur).forEach(function (f) { rows.push({ f: f }); });
+          if (cur) itemsIn(cur).forEach(function (i) { rows.push({ i: i }); });
+        }
+        function val(x) {
+          if (V.sort === "report") return x.f ? "" : x.i.report;
+          if (V.sort === "owner") return x.f ? (mine(x.f) ? "" : x.f.owner_name) : (x.i.owner === D.me ? "" : x.i.owner_name);
+          if (V.sort === "date") return x.f ? String(x.f.created_at || "") : String(x.i.saved_at || "");
+          return x.f ? x.f.name : x.i.name;
+        }
+        rows.sort(function (a, b) {   // folders first, as File Explorer
+          if (!!a.f !== !!b.f) return a.f ? -1 : 1;
+          var c = cmpName(val(a), val(b)) || cmpName(a.f ? a.f.name : a.i.name, b.f ? b.f.name : b.i.name);
+          return V.desc ? -c : c;
+        });
+        return rows;
+      }
+
+      // ── left: navigation pane ──
+      function drawSide() {
+        M.clear(side);
+        var root = el("div", { "class": "plib-node" + (cur ? "" : " on"), style: { paddingLeft: "6px" } }, [el("span", { "class": "tw" }), icoF(15), el("span", { text: "CENTRAL-REPORTS" })]);
+        root.addEventListener("click", function () { go(null); });
+        side.appendChild(root);
+        (function walk(pid, depth) {
+          kids(pid).forEach(function (f) {
+            var has = kids(f.id).length > 0, isOpen = !!open[f.id];
+            var tw = el("span", { "class": "tw", text: has ? (isOpen ? "▾" : "▸") : "" });
+            var n = el("div", { "class": "plib-node" + (cur === f.id ? " on" : ""), style: { paddingLeft: (6 + depth * 14) + "px" }, title: f.name + " - " + (mine(f) ? "your folder" : "owned by " + f.owner_name) },
+              [tw, icoF(15), el("span", { text: f.name }), el("span", { "class": "c", text: String(count(f.id) || "") })]);
+            tw.addEventListener("click", function (e) { e.stopPropagation(); open[f.id] = !isOpen; M.store.set("plib.open", open); drawSide(); });
+            n.addEventListener("click", function () { go(f.id); });
+            side.appendChild(n);
+            if (has && isOpen) walk(f.id, depth + 1);
+          });
+        })(null, 1);
+      }
+
+      // ── top: address bar, command bar (New / Sort / View / actions / Details) ──
+      function menu(anchor, items) {
+        var m = el("div", { "class": "plib-menu", role: "menu" });
+        items.forEach(function (it) {
+          if (it === "-") { m.appendChild(el("hr")); return; }
+          if (it.h) { m.appendChild(el("h6", { text: it.h })); return; }
+          var b = el("button", { type: "button", role: "menuitem" }, [el("span", { "class": "dot", text: it.on ? (it.check ? "✓" : "•") : "" }), it.icon ? M.icon(it.icon, 15) : null, el("span", { text: it.label })]);
+          b.addEventListener("click", function () { M.closePop(); it.fn(); });
+          m.appendChild(b);
+        });
+        M.popover(anchor, m);
+      }
+      function cbtn(icon, label, fn, cls) { var b = el("button", { type: "button", "class": "btn sm " + (cls || "ghost"), title: label }, [icon ? M.icon(icon, 15) : null, el("span", { text: label })]); b.addEventListener("click", function () { fn(b); }); return b; }
+      function selected() {   // the items an action applies to: the ticked ones, else the selected one
+        var all = entries(), ks = Object.keys(checked).filter(function (k) { return checked[k]; });
+        if (!ks.length && sel) ks = [sel];
+        return all.filter(function (x) { return ks.indexOf(kOf(x)) >= 0; });
+      }
+      function drawCmd() {
+        M.clear(cmd);
+        var f = F(cur), can = !VIEWER && (!cur || mine(f)), canItems = cur && mine(f) && !q;
+        if (can) cmd.appendChild(cbtn("plus", cur ? "New sub-folder" : "New folder", function () { newFolder(); }));
+        if (canItems) cmd.appendChild(cbtn("plus", "Add presets", function () { addPresets(); }, "primary"));
+        cmd.appendChild(el("span", { "class": "vr" }));
+        var s = selected(), one = s.length === 1 ? s[0] : null;
+        if (one) cmd.appendChild(cbtn("play", "Open", function () { activate(one); }));
+        if (one && one.f && mine(one.f)) cmd.appendChild(cbtn("edit", "Rename", function () { renameFolder(one.f); }));
+        var ownSel = s.length && s.every(function (x) { return x.f ? mine(x.f) : mine(F(x.i.folder_id)); });
+        if (ownSel) {
+          cmd.appendChild(cbtn("chev", "Move", function () { moveMany(s); }));
+          cmd.appendChild(cbtn("trash", s.every(function (x) { return x.i; }) ? "Take out of folder" : "Delete", function () { deleteMany(s); }));
+        }
+        if (s.length) cmd.appendChild(el("span", { "class": "vr" }));
+        cmd.appendChild(cbtn("sort", "Sort", function (b) {
+          menu(b, SORTS.map(function (x) { return { label: x[1], on: V.sort === x[0], fn: function () { V.sort = x[0]; saveV(); drawList(); } }; })
+            .concat(["-", { label: "Ascending", on: !V.desc, fn: function () { V.desc = false; saveV(); drawList(); } }, { label: "Descending", on: V.desc, fn: function () { V.desc = true; saveV(); drawList(); } }]));
+        }));
+        cmd.appendChild(cbtn("view", "View", function (b) {
+          menu(b, MODES.map(function (x) { return { label: x[1], icon: "density", on: V.mode === x[0], fn: function () { V.mode = x[0]; saveV(); drawList(); drawStatus(); } }; })
+            .concat(["-", { label: "Details pane", on: V.pane === "details", fn: function () { V.pane = V.pane === "details" ? "" : "details"; saveV(); layout(); drawPane(); } },
+              { label: "Preview pane", on: V.pane === "preview", fn: function () { V.pane = V.pane === "preview" ? "" : "preview"; saveV(); layout(); drawPane(); } },
+              "-", { h: "Show" },
+              { label: "Navigation pane", check: true, on: V.nav, fn: function () { V.nav = !V.nav; saveV(); layout(); } },
+              { label: "Compact view", check: true, on: V.compact, fn: function () { V.compact = !V.compact; saveV(); layout(); } },
+              { label: "Item check boxes", check: true, on: V.checks, fn: function () { V.checks = !V.checks; if (!V.checks) checked = {}; saveV(); drawList(); drawCmd(); } }]));
+        }));
+        cmd.appendChild(el("span", { "class": "sp" }));
+        var dp = cbtn("info", "Details", function () { V.pane = V.pane === "details" ? "" : "details"; saveV(); layout(); drawPane(); drawCmd(); });
+        if (V.pane === "details") dp.classList.add("on");
+        cmd.appendChild(dp);
+      }
+      function drawBar() {
+        M.clear(crumbs);
+        var p = path(cur);
+        var home = el("button", { type: "button", "class": p.length ? "" : "cur", text: "CENTRAL-REPORTS" });
+        home.addEventListener("click", function () { go(null); }); crumbs.appendChild(home);
+        p.forEach(function (f, i) {
+          crumbs.appendChild(el("span", { "class": "sep", text: "›" }));
+          var b = el("button", { type: "button", "class": i === p.length - 1 ? "cur" : "", text: f.name });
+          b.addEventListener("click", function () { go(f.id); }); crumbs.appendChild(b);
+        });
+        var f = F(cur);
+        M.clear(note); note.className = "plib-note";
+        if (VIEWER) note.appendChild(el("span", { text: "View only: the central reports as the MIS team keeps them. Double-click a preset to open it; nothing here can be changed." }));
+        else if (!cur) note.appendChild(el("span", { text: "Make your own folders and file presets in them. Folders other people made are view only for you: open their presets, nothing else." }));
+        else if (mine(f)) { note.classList.add("mine"); note.appendChild(el("span", { text: "Your folder: only you choose what it holds, rename, move or delete it. Everyone else can only open its presets." })); }
+        else { note.classList.add("ro"); note.appendChild(el("span", { text: "View only: this folder belongs to " + f.owner_name + " (" + f.owner + "). Open any preset; to keep one as your own, open it and use Presets › Copy." })); }
+      }
+      function layout() {
+        var cols = [];
+        if (V.nav) cols.push("240px"); cols.push("minmax(0,1fr)"); if (V.pane) cols.push("300px");
+        box.style.gridTemplateColumns = cols.join(" ");
+        side.style.display = V.nav ? "" : "none"; pane.style.display = V.pane ? "" : "none";
+        box.classList.toggle("compact", !!V.compact);
+      }
+
+      // ── the items, in the chosen view ──
+      function pick(x, e) {
+        var k = kOf(x);
+        if (phone() && !V.checks) { activate(x); return; }
+        if (V.checks && (e.ctrlKey || e.metaKey || e.target.type === "checkbox")) { checked[k] = !checked[k]; }
+        else if (e.ctrlKey || e.metaKey) { checked[k] = !checked[k]; if (sel && !checked[sel]) checked[sel] = true; }
+        else { checked = {}; sel = k; }
+        drawList(true); drawPane(); drawCmd(); drawStatus();
+      }
+      function item(x, tag, kidsFn) {
+        var k = kOf(x), on = sel === k || !!checked[k];
+        var n = el(tag, { "class": "plib-it" + (on ? " sel" : "") + (x.i && x.i.missing ? " miss" : ""), "data-k": k,
+          title: x.f ? x.f.name + " (folder)" : x.i.name + " - " + x.i.report + (x.i.missing ? " (no longer saved)" : "") });
+        var cb = V.checks ? el("input", { type: "checkbox", checked: checked[k] ? "checked" : null, "aria-label": "Select" }) : null;
+        if (cb) cb.addEventListener("click", function (e) { e.stopPropagation(); checked[k] = cb.checked; drawList(true); drawPane(); drawCmd(); drawStatus(); });
+        kidsFn(n, cb);
+        n.addEventListener("click", function (e) { pick(x, e); });
+        n.addEventListener("dblclick", function () { activate(x); });
+        return n;
+      }
+      function ownChip(isMe, name) { return el("span", { "class": "plib-own" + (isMe ? " me" : ""), text: isMe ? "You" : name }); }
+      function sub(x) {   // the second line: report / folder contents
+        if (x.f) { var n = count(x.f.id); return "Folder · " + n + " preset" + (n === 1 ? "" : "s"); }
+        return x.i.report;
+      }
+      var SHOWN = 300, showN = SHOWN;
+      function drawList(keepScroll) {
+        var y = list.scrollTop; M.clear(list);
+        var allRows = entries(), rows = allRows.slice(0, showN);
+        if (!rows.length) {
+          var msg = q ? "Nothing in the library matches “" + q + "”." : VIEWER ? (cur ? "This folder is empty." : "Nothing has been filed in CENTRAL-REPORTS yet.") : !cur ? "No folders yet. Use New folder to make one, then file presets in it."
+            : mine(F(cur)) ? "This folder is empty. Use Add presets to file presets here, or New sub-folder." : "This folder is empty.";
+          list.appendChild(el("div", { "class": "plib-empty", text: msg })); return;
+        }
+        var m = V.mode;
+        if (m === "details") {
+          var hd = function (key, label, cls) {
+            var th = el("th", { "class": cls || "", text: label + (V.sort === key ? (V.desc ? " ▾" : " ▴") : "") });
+            th.addEventListener("click", function () { if (V.sort === key) V.desc = !V.desc; else { V.sort = key; V.desc = false; } saveV(); drawList(); });
+            return th;
+          };
+          var tb = el("tbody");
+          list.appendChild(el("table", { "class": "plib-t" }, [el("thead", {}, el("tr", {}, [hd("name", "Name"), hd("report", "Report / type", "hide-sm"),
+            hd("owner", "Saved by / owner", "hide-sm"), hd("date", q ? "In folder" : "Date saved", "hide-sm"), el("th", { "class": "act" })])), tb]));
+          rows.forEach(function (x) {
+            tb.appendChild(item(x, "tr", function (n, cb) {
+              var act = el("td", { "class": "act" });
+              var ob = el("button", { type: "button", title: "Open", "aria-label": "Open" }, [M.icon("play", 14)]);
+              ob.addEventListener("click", function (e) { e.stopPropagation(); activate(x); });
+              if (!(x.i && x.i.missing)) act.appendChild(ob);
+              n.appendChild(el("td", {}, el("div", { "class": "nm" }, [cb, x.f ? icoF(16) : icoP(15), el("span", { "class": "nmx", text: x.f ? x.f.name : x.i.name })])));
+              n.appendChild(el("td", { "class": "sub hide-sm", text: sub(x) }));
+              n.appendChild(el("td", { "class": "hide-sm" }, x.f ? ownChip(mine(x.f), x.f.owner_name) : ownChip(x.i.owner === D.me, x.i.owner_name)));
+              n.appendChild(el("td", { "class": "sub hide-sm", text: x.where ? where(x.f ? x.f.parent_id : x.i.folder_id) : x.f ? String(x.f.created_at || "").slice(0, 16) : x.i.missing ? "no longer saved" : String(x.i.saved_at || "").slice(0, 16).replace("T", " ") }));
+              n.appendChild(act);
+            }));
+          });
+        } else if (m === "list") {
+          var cl = el("div", { "class": "plib-cols" });
+          rows.forEach(function (x) { cl.appendChild(item(x, "div", function (n, cb) { if (cb) n.appendChild(cb); n.appendChild(x.f ? icoF(16) : icoP(15)); n.appendChild(el("span", { "class": "nmx", text: x.f ? x.f.name : x.i.name })); })); });
+          list.appendChild(cl);
+        } else if (m === "content") {
+          var ct = el("div", { "class": "plib-content" });
+          rows.forEach(function (x) {
+            ct.appendChild(item(x, "div", function (n, cb) {
+              if (cb) n.appendChild(cb);
+              n.appendChild(x.f ? icoF(30) : icoP(28));
+              n.appendChild(el("div", { "class": "tx" }, [el("div", { "class": "nmx", text: x.f ? x.f.name : x.i.name }), el("div", { "class": "rp", text: sub(x) + (x.where ? " · in " + where(x.f ? x.f.parent_id : x.i.folder_id) : "") })]));
+              n.appendChild(el("div", { "class": "rt" }, [x.f ? ownChip(mine(x.f), x.f.owner_name) : ownChip(x.i.owner === D.me, x.i.owner_name),
+                el("div", { text: x.f ? "Created " + String(x.f.created_at || "").slice(0, 10) : x.i.missing ? "no longer saved" : "Saved " + String(x.i.saved_at || "").slice(0, 16).replace("T", " ") })]));
+            }));
+          });
+          list.appendChild(ct);
+        } else {   // xl / lg / md / sm / tiles
+          var sz = { xl: 88, lg: 60, md: 40, sm: 16, tiles: 40 }[m] || 40;
+          var g = el("div", { "class": "plib-grid " + m });
+          rows.forEach(function (x) {
+            g.appendChild(item(x, "div", function (n, cb) {
+              if (cb) n.appendChild(cb);
+              n.appendChild(x.f ? icoF(sz) : icoP(Math.round(sz * 0.9)));
+              if (m === "tiles") n.appendChild(el("div", { "class": "tx" }, [el("div", { "class": "nmx", text: x.f ? x.f.name : x.i.name }), el("div", { "class": "rp", text: sub(x) }),
+                el("div", { "class": "rp", text: x.f ? (mine(x.f) ? "Your folder" : "Owner: " + x.f.owner_name) : "Saved by " + (x.i.owner === D.me ? "you" : x.i.owner_name) })]));
+              else { n.appendChild(el("span", { "class": "nmx", text: x.f ? x.f.name : x.i.name })); if (m === "xl" || m === "lg") n.appendChild(el("span", { "class": "rp", text: sub(x) })); }
+            }));
+          });
+          list.appendChild(g);
+        }
+        if (allRows.length > rows.length) {
+          var mb = el("button", { type: "button", "class": "btn sm", style: { margin: "8px auto 14px", display: "block" }, text: "Show more (" + (allRows.length - rows.length) + " more)" });
+          mb.addEventListener("click", function () { showN += SHOWN; drawList(true); });
+          list.appendChild(mb);
+        }
+        if (keepScroll) list.scrollTop = y;
+      }
+      function drawStatus() {
+        M.clear(status);
+        var rows = entries(), s = selected();
+        status.appendChild(el("span", { text: rows.length + " item" + (rows.length === 1 ? "" : "s") }));
+        if (s.length) status.appendChild(el("span", { text: s.length + " selected" }));
+        status.appendChild(el("span", { "class": "sp" }));
+        [["details", "density", "Details"], ["lg", "dash", "Large icons"]].forEach(function (b) {
+          var x = el("button", { type: "button", "class": V.mode === b[0] ? "on" : "", title: b[2], "aria-label": b[2] }, [M.icon(b[1], 15)]);
+          x.addEventListener("click", function () { V.mode = b[0]; saveV(); drawList(); drawStatus(); });
+          status.appendChild(x);
+        });
+      }
+
+      // ── right: Details pane / Preview pane ──
+      var pvSeq = 0;
+      function drawPane() {
+        if (!V.pane) return;
+        M.clear(pane);
+        var s = selected(), x = s.length === 1 ? s[0] : null;
+        if (s.length > 1) { pane.appendChild(el("div", { "class": "plib-empty", text: s.length + " items selected" })); return; }
+        if (!x) {   // nothing selected: the folder itself
+          var f = F(cur), nf = kids(cur).length, np = cur ? itemsIn(cur).length : 0;
+          pane.appendChild(el("div", { "class": "big" }, icoF(72)));
+          pane.appendChild(el("h3", { text: f ? f.name : "CENTRAL-REPORTS" }));
+          pane.appendChild(el("dl", {}, [el("dt", { text: "Contains" }), el("dd", { text: nf + " folder" + (nf === 1 ? "" : "s") + ", " + np + " preset" + (np === 1 ? "" : "s") }),
+            el("dt", { text: "Owner" }), el("dd", { text: f ? (mine(f) ? "You" : f.owner_name + " (" + f.owner + ")") : "Everyone - top level" }),
+            el("dt", { text: "Your access" }), el("dd", { text: !f || mine(f) ? "You can change it" : "View only" })]));
+          pane.appendChild(el("div", { "class": "muted", text: "Select a folder or preset to see its details." }));
+          return;
+        }
+        if (x.f) {
+          var n = count(x.f.id), sf = kids(x.f.id);
+          pane.appendChild(el("div", { "class": "big" }, icoF(72)));
+          pane.appendChild(el("h3", { text: x.f.name }));
+          pane.appendChild(el("dl", {}, [el("dt", { text: "Type" }), el("dd", { text: "Folder" }), el("dt", { text: "Location" }), el("dd", { text: where(x.f.parent_id) }),
+            el("dt", { text: "Contains" }), el("dd", { text: sf.length + " sub-folder" + (sf.length === 1 ? "" : "s") + ", " + n + " preset" + (n === 1 ? "" : "s") + " in all" }),
+            el("dt", { text: "Owner" }), el("dd", { text: mine(x.f) ? "You" : x.f.owner_name + " (" + x.f.owner + ")" }),
+            el("dt", { text: "Created" }), el("dd", { text: String(x.f.created_at || "").slice(0, 16) }),
+            el("dt", { text: "Your access" }), el("dd", { text: mine(x.f) ? "You can change it" : "View only" })]));
+          if (V.pane === "preview") {   // the folder's contents
+            var lst = el("div", {});
+            sf.forEach(function (k) { lst.appendChild(el("div", { style: { display: "flex", gap: "6px", alignItems: "center", padding: "2px 0" } }, [icoF(14), el("span", { text: k.name })])); });
+            itemsIn(x.f.id).forEach(function (i) { lst.appendChild(el("div", { style: { display: "flex", gap: "6px", alignItems: "center", padding: "2px 0" } }, [icoP(13), el("span", { text: i.name })])); });
+            if (!lst.childNodes.length) lst.appendChild(el("div", { "class": "muted", text: "Empty folder" }));
+            pane.appendChild(lst);
+          }
+          pane.appendChild(openBtn(x));
+          return;
+        }
+        var it = x.i;
+        pane.appendChild(el("div", { "class": "big" }, icoP(64)));
+        pane.appendChild(el("h3", { text: it.name }));
+        pane.appendChild(el("dl", {}, [el("dt", { text: "Report" }), el("dd", { text: it.report }), el("dt", { text: "Saved by" }), el("dd", { text: it.owner === D.me ? "You" : it.owner_name + " (" + it.owner + ")" }),
+          el("dt", { text: "Saved" }), el("dd", { text: it.missing ? "No longer saved" : String(it.saved_at || "").slice(0, 16).replace("T", " ") }),
+          el("dt", { text: "Folder" }), el("dd", { text: where(it.folder_id) }), el("dt", { text: "Filed by" }), el("dd", { text: it.added_by === D.me ? "You" : String(it.added_by || "") }),
+          el("dt", { text: "Filed on" }), el("dd", { text: String(it.added_at || "").slice(0, 16) })]));
+        if (!it.missing) pane.appendChild(openBtn(x));
+        if (V.pane === "preview" && !it.missing) {   // what the preset shows
+          var pv = el("div", { "class": "muted", html: '<span class="spin"></span> Reading the preset…' }), my = ++pvSeq;
+          pane.appendChild(pv);
+          M.get(API + "/preset?api=" + encodeURIComponent(it.api) + "&owner=" + encodeURIComponent(it.owner) + "&name=" + encodeURIComponent(it.name)).then(function (r) {
+            if (my !== pvSeq || !pv.isConnected) return;
+            var nice = function (k) { return String(k).replace(/^_d_/, "").replace(/_/g, " "); };
+            var chips = function (arr) { return el("dd", { "class": "chips" }, (arr && arr.length ? arr : ["–"]).map(function (v) { return el("span", { text: nice(v) }); })); };
+            var fl = Object.keys(r.filters || {});
+            var dl = el("dl", {}, [el("dt", { text: "View" }), el("dd", { text: r.view }), el("dt", { text: "Drill path" }), chips(r.levels),
+              el("dt", { text: "Rows level" }), chips(r.rows_level), el("dt", { text: "Filters" }),
+              el("dd", { "class": "chips" }, fl.length ? fl.map(function (k) { var v = r.filters[k] || []; return el("span", { text: nice(k) + ": " + v.slice(0, 4).join(", ") + (v.length > 4 ? " +" + (v.length - 4) : "") }); }) : [el("span", { text: "none" })]),
+              el("dt", { text: "Column filters" }), el("dd", { text: String(r.col_filters || 0) }),
+              el("dt", { text: "Own columns" }), el("dd", { text: r.own_columns ? r.own_columns + " columns" : "the columns everyone sees" }),
+              el("dt", { text: "Sort" }), el("dd", { text: r.sort ? nice(r.sort) + (r.desc ? " (largest first)" : " (smallest first)") : "standard" })]);
+            pv.replaceWith(el("div", {}, [el("h6", { text: "What it shows", style: { margin: "10px 0 0", fontSize: "11px", textTransform: "uppercase", color: "var(--muted)" } }), dl]));
+          }, function (e) { if (my === pvSeq && pv.isConnected) pv.textContent = "Preview not available: " + e.message; });
+        }
+      }
+      function openBtn(x) { var b = el("button", { type: "button", "class": "btn sm primary", style: { marginTop: "8px" } }, [M.icon("play", 14), el("span", { text: x.f ? "Open folder" : "Open preset" })]); b.addEventListener("click", function () { activate(x); }); return b; }
+      function draw() { layout(); drawSide(); drawBar(); drawCmd(); drawList(); drawPane(); drawStatus(); }
+
+      // keyboard: Enter opens, arrows move, Backspace = up a folder, Ctrl+A ticks all, Delete = delete / take out (owner)
+      list.addEventListener("keydown", function (e) {
+        var rows = entries(), i = rows.findIndex(function (x) { return kOf(x) === sel; });
+        if (e.key === "Enter" && i >= 0) { e.preventDefault(); activate(rows[i]); }
+        else if ((e.key === "ArrowDown" || e.key === "ArrowRight") && rows.length) { e.preventDefault(); sel = kOf(rows[Math.min(rows.length - 1, i + 1)]); checked = {}; drawList(true); drawPane(); drawCmd(); drawStatus(); }
+        else if ((e.key === "ArrowUp" || e.key === "ArrowLeft") && rows.length) { e.preventDefault(); sel = kOf(rows[Math.max(0, i - 1)]); checked = {}; drawList(true); drawPane(); drawCmd(); drawStatus(); }
+        else if (e.key === "Backspace" && cur && !q) { e.preventDefault(); go(F(cur).parent_id || null); }
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") { e.preventDefault(); rows.forEach(function (x) { checked[kOf(x)] = true; }); drawList(true); drawPane(); drawCmd(); drawStatus(); }
+        else if (e.key === "Delete") { var s = selected(); if (s.length && s.every(function (x) { return x.f ? mine(x.f) : mine(F(x.i.folder_id)); })) deleteMany(s); }
+        else return;
+        var n = list.querySelector('[data-k="' + sel + '"]'); if (n) n.scrollIntoView({ block: "nearest" });
+      });
+      list.addEventListener("click", function (e) { if (e.target === list || e.target.classList.contains("plib-grid") || e.target.classList.contains("plib-cols")) { sel = null; checked = {}; drawList(true); drawPane(); drawCmd(); drawStatus(); } });
+
+      // ── changes (owner only - the server checks again) ──
+      function ask(title, label, value, okLabel) {
+        return new Promise(function (res) {
+          var inp = el("input", { type: "text", value: value || "", maxlength: "80", "aria-label": label, style: { width: "100%" } });
+          var ok = el("button", { type: "button", "class": "btn primary", text: okLabel || "OK" }), no = el("button", { type: "button", "class": "btn", text: "Cancel" });
+          var m = M.modal(title, [el("label", { "class": "muted small", text: label }), inp], [no, ok], { onClose: function () { res(null); } });
+          function done() { var v = inp.value.replace(/\s+/g, " ").trim(); if (!v) { inp.focus(); return; } res(v); m.close(); }
+          ok.addEventListener("click", done); no.addEventListener("click", function () { m.close(); });
+          inp.addEventListener("keydown", function (e) { if (e.key === "Enter") done(); });
+          setTimeout(function () { inp.select(); }, 0);
+        });
+      }
+      function fail(e) { M.toast(e.message, "bad"); }
+      function newFolder() {
+        ask(cur ? "New sub-folder in “" + F(cur).name + "”" : "New folder", "Folder name", "", "Create").then(function (n) {
+          if (!n) return;
+          M.api("POST", API + "/folders", { name: n, parent_id: cur }).then(function (r) { M.toast("Folder “" + n + "” made - only you can change it.", "ok"); sel = "f:" + (r && r.id); load(); }, fail);
+        });
+      }
+      function renameFolder(f) {
+        ask("Rename folder", "Folder name", f.name, "Rename").then(function (n) {
+          if (!n || n === f.name) return;
+          M.api("PUT", API + "/folders/" + f.id, { name: n }).then(function () { M.toast("Renamed to “" + n + "”.", "ok"); load(); }, fail);
+        });
+      }
+      function pickFolder(title, exclude, allowRoot) {   // one of MY folders, not inside the folders being moved
+        return new Promise(function (res) {
+          var bad = {}; (exclude || []).forEach(function (id) { (function mark(x) { bad[x] = true; kids(x).forEach(function (k) { mark(k.id); }); })(id); });
+          var s = el("select", { "aria-label": "Folder", style: { width: "100%" } });
+          if (allowRoot) s.appendChild(el("option", { value: "", text: "CENTRAL-REPORTS (top level)" }));
+          (function walk(pid, depth) { kids(pid).forEach(function (f) { if (mine(f) && !bad[f.id]) s.appendChild(el("option", { value: f.id, text: new Array(depth + 1).join("    ") + f.name })); if (!bad[f.id]) walk(f.id, depth + 1); }); })(null, 0);
+          if (!s.options.length) { M.toast("You have no other folder to move it to - make one first.", "bad"); res(undefined); return; }
+          var ok = el("button", { type: "button", "class": "btn primary", text: "Move" }), no = el("button", { type: "button", "class": "btn", text: "Cancel" });
+          var m = M.modal(title, [el("label", { "class": "muted small", text: "Move to (your folders)" }), s], [no, ok], { onClose: function () { res(undefined); } });
+          ok.addEventListener("click", function () { res(s.value); m.close(); }); no.addEventListener("click", function () { m.close(); });
+        });
+      }
+      function moveMany(s) {
+        var fs = s.filter(function (x) { return x.f; }), is = s.filter(function (x) { return x.i; });
+        pickFolder(s.length === 1 ? "Move “" + (s[0].f ? s[0].f.name : s[0].i.name) + "”" : "Move " + s.length + " items", fs.map(function (x) { return x.f.id; }), !is.length).then(function (to) {
+          if (to === undefined || (is.length && !to)) return;
+          var calls = fs.map(function (x) { return function () { return M.api("PUT", API + "/folders/" + x.f.id, { move: true, parent_id: to || null }); }; })
+            .concat(is.filter(function (x) { return x.i.folder_id !== to; }).map(function (x) { return function () { return M.api("PUT", API + "/items/" + x.i.id, { parent_id: to }); }; }));
+          calls.reduce(function (p, fn) { return p.then(fn); }, Promise.resolve()).then(function () { M.toast("Moved.", "ok"); checked = {}; sel = null; load(); }, function (e) { fail(e); load(); });
+        });
+      }
+      function deleteMany(s) {
+        var fs = s.filter(function (x) { return x.f; }), is = s.filter(function (x) { return x.i; });
+        var n = fs.reduce(function (a, x) { return a + count(x.f.id); }, 0);
+        var txt = (fs.length ? fs.length + " folder" + (fs.length === 1 ? "" : "s") + " (with " + n + " preset link" + (n === 1 ? "" : "s") + " and every sub-folder) will go from the library for everyone. " : "") +
+          (is.length ? is.length + " preset" + (is.length === 1 ? "" : "s") + " will be taken out of the folder. " : "") + "The presets themselves stay with their owners.";
+        M.confirm(fs.length ? "Delete?" : "Take out of the folder?", txt, fs.length ? "Delete" : "Take out", true).then(function (y) {
+          if (!y) return;
+          var calls = fs.map(function (x) { return function () { return M.api("DELETE", API + "/folders/" + x.f.id); }; })
+            .concat(is.map(function (x) { return function () { return M.api("DELETE", API + "/items/" + x.i.id); }; }));
+          calls.reduce(function (p, fn) { return p.then(fn); }, Promise.resolve()).then(function () {
+            if (fs.some(function (x) { return x.f.id === cur || path(cur).some(function (p) { return p.id === x.f.id; }); })) { cur = null; M.store.set("plib.folder", null); }
+            M.toast("Done.", "ok"); checked = {}; sel = null; load();
+          }, function (e) { fail(e); load(); });
+        });
+      }
+      // ADD PRESETS: every preset of every explorer (yours and everyone's shared ones), by report; tick and Add
+      function addPresets() {
+        var f = F(cur); if (!mine(f)) return;
+        var pk = el("div", { "class": "plib-pick" }, el("div", { "class": "plib-empty", html: '<span class="spin"></span> Reading every explorer\'s presets…' }));
+        var s = el("input", { type: "search", placeholder: "Search by preset, report or who saved it…", "aria-label": "Search presets", style: { width: "100%" } });
+        var ok = el("button", { type: "button", "class": "btn primary", text: "Add" }), no = el("button", { type: "button", "class": "btn", text: "Cancel" });
+        var cnt = el("span", { "class": "muted small", style: { marginRight: "auto" } });
+        var m = M.modal("Add presets to “" + f.name + "”", [s, pk], [cnt, no, ok], { wide: true });
+        var all = [], picked = {}, had = {};
+        itemsIn(f.id).forEach(function (i) { had[i.api + "|" + i.owner + "|" + i.name] = true; });
+        function key(p) { return p.api + "|" + p.owner + "|" + p.name; }
+        function paint() {
+          M.clear(pk); var qq = s.value.trim().toLowerCase(), by = {}, order = [];
+          all.forEach(function (p) {
+            if (qq && (p.name + " " + p.report + " " + p.owner_name + " " + p.owner).toLowerCase().indexOf(qq) < 0) return;
+            if (!by[p.report]) { by[p.report] = []; order.push(p.report); } by[p.report].push(p);
+          });
+          if (!order.length) pk.appendChild(el("div", { "class": "plib-empty", text: all.length ? "No preset matches." : "Nobody has saved a preset yet." }));
+          order.forEach(function (rep) {
+            pk.appendChild(el("h5", { text: rep + " (" + by[rep].length + ")" }));
+            by[rep].forEach(function (p) {
+              var k = key(p), cb = el("input", { type: "checkbox", checked: had[k] || picked[k] ? "checked" : null, disabled: had[k] ? "disabled" : null });
+              cb.addEventListener("change", function () { if (cb.checked) picked[k] = p; else delete picked[k]; tally(); });
+              pk.appendChild(el("label", { "class": had[k] ? "had" : "" }, [cb, el("span", { text: p.name }), ownChip(p.owner === D.me, p.owner_name),
+                el("span", { "class": "muted small", text: had[k] ? "already in the folder" : String(p.saved_at || "").slice(0, 16) })]));
+            });
+          });
+        }
+        function tally() { var n = Object.keys(picked).length; cnt.textContent = n ? n + " picked" : ""; ok.disabled = !n; }
+        s.addEventListener("input", M.debounce ? M.debounce(paint, 150) : paint);
+        no.addEventListener("click", function () { m.close(); });
+        ok.addEventListener("click", function () {
+          var items = Object.keys(picked).map(function (k) { var p = picked[k]; return { api: p.api, owner: p.owner, name: p.name }; });
+          if (!items.length) return;
+          M.action(ok, "Adding…", function () { return M.post(API + "/folders/" + f.id + "/items", { items: items }); }).then(function (r) {
+            m.close(); M.toast((r && r.added) + " preset" + ((r && r.added) === 1 ? "" : "s") + " filed in “" + f.name + "”.", "ok"); load();
+          }, function () { /* toasted */ });
+        });
+        tally();
+        M.get(API + "/presets?refresh=1").then(function (r) { all = r.presets || []; paint(); }, function (e) { M.clear(pk).appendChild(el("div", { "class": "notice bad", text: e.message })); });
+      }
+      find.addEventListener("input", M.debounce ? M.debounce(function () { q = find.value.trim(); sel = null; checked = {}; drawList(); drawCmd(); drawStatus(); drawPane(); }, 150) : function () { q = find.value.trim(); drawList(); });
+      refB.addEventListener("click", function () { load(); });
+      layout();
+      list.appendChild(el("div", { "class": "plib-empty", html: '<span class="spin"></span> Loading…' }));
+      return load();
+    }
+  });
+})();

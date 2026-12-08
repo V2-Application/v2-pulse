@@ -1,0 +1,699 @@
+"""V2Pulse web service. Run: python -m uvicorn pulse.app:app --host 0.0.0.0 --port 8875"""
+import os
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import __version__, db, seed
+from .audit import access_log
+from .auth.routes import router as auth_router
+from .modules import admin, analytics, assist, bi, control_tower, dumps, home, masters, mis, portals, reports, simulation, workspace
+from .modules import cxo
+from .modules import rhd
+from .modules import rxl
+from .modules import ceo_cockpit
+from .modules import bm_cockpit
+from .modules import hr_cockpit
+from .modules import audit_cockpit
+from .modules import gap
+from .modules import rbuilder
+from .modules import sopchk
+from .modules import retailops_nav
+from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
+from .modules import pdremark
+from .modules import ppt_cost
+from .modules import weave_photo
+from .modules import pdbody_edit
+from .modules import pdbody_photo
+from .web import middleware, problem
+
+STATIC = os.path.join(os.path.dirname(__file__), "static")
+# Look-and-feel overrides (e.g. Microsoft-yellow folders). Outside static/ so a web-app rebuild keeps them.
+THEME_CSS = os.path.join(os.path.dirname(__file__), "theme", "overrides.css")
+THEME_LINK = '<link rel="stylesheet" href="/theme/overrides.css">'
+THEME_JS = os.path.join(os.path.dirname(__file__), "theme", "overrides.js")
+THEME_SCRIPT = '<script src="/theme/overrides.js" defer></script>'
+ANALYTICS = os.path.join(os.path.dirname(__file__), "analytics")
+# "Ask me a question" (Claude) panel, on the web app and on the server pages; answers from modules/assist.py.
+ASSIST_JS = os.path.join(os.path.dirname(__file__), "theme", "assist.js")
+ASSIST_CSS = os.path.join(os.path.dirname(__file__), "theme", "assist.css")
+ASSIST_TAGS = '<link rel="stylesheet" href="/theme/assist.css"><script src="/theme/assist.js" defer></script>'
+
+
+def with_assist(path: str) -> HTMLResponse:
+    """A server page (Analytics, MIS, Simulation) with the Ask-me-a-question panel added."""
+    with open(path, encoding="utf-8") as fh:
+        html = fh.read()
+    if ASSIST_TAGS not in html and os.path.isfile(ASSIST_JS):
+        html = html.replace("</head>", ASSIST_TAGS + "\n</head>", 1)
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+
+
+def _ensure_session_channel():
+    """23-Nov-2026: sign-in needs iam.session.channel (db/migrations/0025_session_channel.sql). update.bat applies it before
+    the start; a restart without update.bat (watchdog, manual) would otherwise break every sign-in, so pending migrations
+    are applied here when that column is missing - the same step update.bat runs."""
+    import logging
+    try:
+        with db.tx() as cur:
+            cur.execute("select 1 from information_schema.columns where table_schema = 'iam' and table_name = 'session'"
+                        " and column_name = 'channel'")
+            if cur.fetchone():
+                return
+        from .migrate import migrate
+        migrate(quiet=True)
+    except Exception:  # noqa: BLE001 - the other API process may be applying it at the same moment
+        logging.getLogger("pulse").exception("applying migration 0025 (iam.session.channel)")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    _ensure_session_channel()
+    with db.tx() as cur:
+        seed.run(cur)
+    access_log.start()
+    yield
+    access_log.stop()
+    db.close_pool()
+
+
+# 02-Dec-2026 security: the API docs / OpenAPI listing (every endpoint) are served only in dev, not in prod
+from .config import settings as _settings
+_DEV = _settings().is_dev
+app = FastAPI(title="V2Pulse", version=__version__, lifespan=lifespan, docs_url="/api/docs" if _DEV else None, redoc_url=None,
+              openapi_url="/api/openapi.json" if _DEV else None)
+app.middleware("http")(middleware)
+# 08-Dec-2026 speed: compress pages, scripts and report data (nothing was compressed - ~1.5 MB of scripts per page
+# load went raw). Added after the V2Pulse middleware so it wraps it and compresses the final response.
+from starlette.middleware.gzip import GZipMiddleware
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
+
+for r in (auth_router, home.router, portals.router, reports.router, masters.router, bi.router, workspace.router, control_tower.router, admin.router,
+          analytics.router, dumps.router, simulation.router, assist.router):
+    app.include_router(r)
+mis.include(app)   # MIS engine routes (copied from DFS) behind V2Pulse sign-in + mis.* permissions
+app.include_router(rxl.router)   # RXL report page API (/api/v1/rxl): sale vs budget, LYSP same day / festival / custom
+app.include_router(rhd.router)   # Retail Head Dashboard API (/api/v1/retail-head): Retail Mother Dashboard
+app.include_router(cxo.router)   # CXO dashboards API (/api/v1/cxo): CEO Command Centre snapshot
+app.include_router(audit_cockpit.router)   # Audit Cockpit API (/api/v1/audit-cockpit): CEO-style audit exception deck
+app.include_router(ceo_cockpit.router)   # CEO Cockpit API (/api/v1/ceo): CEO Office department exception deck
+app.include_router(bm_cockpit.router)   # B&M Head Cockpit API (/api/v1/bm): RAG KPIs, drill-through, actions
+app.include_router(hr_cockpit.router)   # HR Head Cockpit API (/api/v1/hrck): RAG KPIs, drill-through, actions
+app.include_router(rodash.router)   # Retail Ops Dashboard (/api/v1/retail-ops-dashboard/mrst)
+app.include_router(retailops_nav.router)   # Retail Ops navigation grid (/api/v1/retail-ops-nav)
+app.include_router(sopchk.yn_router)   # Yes-No store wise workbooks (/api/v1/yes-no)
+app.include_router(sopchk.itpt_router)   # IT PROJECT TRACKER (/api/v1/it-project-tracker)
+app.include_router(sopchk.audx_router)   # AUDIT REPORTS (/api/v1/audit-reports)
+app.include_router(sopchk.opsd_router)   # OPS DASHBOARD (/api/v1/ops-dashboard)
+app.include_router(sopchk.msax_router)   # DO VS SCANNING DONE DH24 (/api/v1/do-vs-scanning)
+app.include_router(sopchk.kprj_router)   # Karma Projects (/api/v1/karma-projects)
+app.include_router(sopchk.tcode_router)   # Function wise T-code master (/api/v1/tcode-master)
+app.include_router(sopchk.mkck_router)   # Maker-Checker matrix (/api/v1/maker-checker)
+for _r in sopchk.karma_routers:   # Central > KARMA: Emp Report / Detailed / All Tasks / All Issues
+    app.include_router(_r)
+app.include_router(sopchk.lart_router)   # L-ART TAGGING REPORT (/api/v1/lart-tagging)
+app.include_router(sopchk.prodx_router)   # PRODUCTIVITY REPORT (/api/v1/productivity-report)
+for _r in sopchk.ro_karma_routers:   # Retail Operations > PROJECT / TASK / ISSUE TRACKER (Karma, Retail Operations only)
+    app.include_router(_r)
+app.include_router(sopchk.cctvx_router)   # CCTV MONITORING REPORT (/api/v1/cctv-monitoring)
+app.include_router(sopchk.stfx_router)   # ST FLR FIX DETAILS (/api/v1/st-flr-fix-details)
+app.include_router(sopchk.vvx_router)   # VV ARTICLE WORKING REPORT (/api/v1/vv-article-report)
+app.include_router(sopchk.vvm_router)   # VV MAJ CAT WORKING REPORT (/api/v1/vv-majcat-report)
+app.include_router(sopchk.eyn_router)   # EMP WISE YN (/api/v1/emp-wise-yn)
+app.include_router(sopchk.hrd_router)   # HR DASHBOARD ONE LINER (/api/v1/hr-dashboard)
+app.include_router(sopchk.gnd_router)   # PAN INDIA SSN WISE GND tracker (/api/v1/gnd-tracker)
+app.include_router(sopchk.router)   # SOP Checklist xlsb sheets (/api/v1/sop-checklist)
+app.include_router(gap.router)   # Gap Reports API (/api/v1/gap): one tab per gap data set
+app.include_router(rbuilder.router)   # Report builder saved views (/api/v1/rbuilder)
+app.include_router(pdremark.router)   # PD report editable remarks (/api/v1/pd-remarks): CRTN WIP DD03 REMARK
+app.include_router(weave_photo.router)   # WEAVE WISE REPORT photos (Article Creation weave_wise_image) + approvals (/api/v1/weave-photos)
+app.include_router(ppt_cost.router)   # PPT TO PO REPORT tab DETAILS: shared user-edited sheet (/api/v1/ppt-cost)
+app.include_router(pdbody_edit.router)   # PD body edits (/api/v1/pd-body-edits): BODY FABRIC CONSUMPTION - PD (03-12-2026)
+app.include_router(pdbody_photo.router)   # PD body photo upload (/api/v1/pd-body-photo): PIC column (07-12-2026)
+
+
+@app.exception_handler(HTTPException)
+async def http_problem(request: Request, exc: HTTPException):
+    titles = {400: "Bad request", 401: "Not signed in", 403: "Not allowed", 404: "Not found", 409: "Conflict",
+              422: "Check the input", 429: "Too many requests", 502: "Upstream failed", 503: "Not ready"}
+    return problem(exc.status_code, titles.get(exc.status_code, "Error"), str(exc.detail), request)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_problem(request: Request, exc: RequestValidationError):
+    errs = [{"field": ".".join(str(x) for x in e["loc"][1:]), "message": e["msg"]} for e in exc.errors()]
+    return problem(422, "Check the input", "; ".join("%s: %s" % (e["field"], e["message"]) for e in errs[:5]), request,
+                   errors=errs)
+
+
+@app.exception_handler(Exception)
+async def unhandled(request: Request, exc: Exception):
+    import traceback
+    traceback.print_exc()
+    return problem(500, "Something went wrong", "The error was logged. Quote the trace id to the V2Pulse team.", request)
+
+
+@app.get("/healthz")
+def healthz():
+    try:
+        with db.tx() as cur:
+            cur.execute("select 1")
+        ok = True
+    except Exception:  # noqa: BLE001
+        ok = False
+    return JSONResponse({"ok": ok, "db": ok, "version": __version__, "access_log_written": access_log.written},
+                        status_code=200 if ok else 503)
+
+
+if os.path.isdir(os.path.join(STATIC, "assets")):
+    app.mount("/assets", StaticFiles(directory=os.path.join(STATIC, "assets")), name="assets")
+
+
+@app.get("/theme/overrides.css", include_in_schema=False)
+def theme_css():
+    if not os.path.isfile(THEME_CSS):
+        return HTMLResponse("", media_type="text/css")
+    return FileResponse(THEME_CSS, media_type="text/css", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/theme/overrides.js", include_in_schema=False)
+def theme_js():
+    return FileResponse(THEME_JS, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/theme/channel.js", include_in_schema=False)
+def channel_js():
+    # 23-Nov-2026: app-window vs browser marker, loaded first by every page (web._with_channel_script)
+    return FileResponse(os.path.join(os.path.dirname(__file__), "theme", "channel.js"), media_type="text/javascript",
+                        headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/theme/assist.js", include_in_schema=False)
+def assist_js():
+    return FileResponse(ASSIST_JS, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/theme/assist.css", include_in_schema=False)
+def assist_css():
+    return FileResponse(ASSIST_CSS, media_type="text/css", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/analytics", include_in_schema=False)
+def analytics_home():
+    """Analytics landing page (the sidebar tab): dashboard menu and headline figures; data from /api/v1/analytics."""
+    return with_assist(os.path.join(ANALYTICS, "index.html"))
+
+
+@app.get("/analytics/app.js", include_in_schema=False)
+def analytics_js():
+    return FileResponse(os.path.join(ANALYTICS, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+SIMULATION = os.path.join(os.path.dirname(__file__), "simulation")
+
+
+@app.get("/simulation", include_in_schema=False)
+def simulation_home():
+    """Simulation page (sidebar tab under Libraries): what-if tools; data from /api/v1/simulation."""
+    return with_assist(os.path.join(SIMULATION, "index.html"))
+
+
+@app.get("/simulation/app.js", include_in_schema=False)
+def simulation_js():
+    return FileResponse(os.path.join(SIMULATION, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# CXO Dashboards: CEO command centre (linked from the Reports tree "CXO Dashboards"). Plain HTML served outside the web app.
+CXO = os.path.join(os.path.dirname(__file__), "cxo")
+
+
+@app.get("/cxo/ceo", include_in_schema=False)
+def cxo_ceo():
+    """CEO dashboard (CMD CEO daily layout): sales, margin, inventory, purchase, F&A, planning calendar."""
+    return with_assist(os.path.join(CXO, "ceo.html"))
+
+
+@app.get("/cxo/ceo.js", include_in_schema=False)
+def cxo_ceo_js():
+    return FileResponse(os.path.join(CXO, "ceo.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# Retail Head Dashboard (Retail section > MOTHER DASHBOARD): tabs per subject, Sales first. Plain HTML like the CXO page.
+RHD = os.path.join(os.path.dirname(__file__), "rhd")
+
+
+# RXL report page (Central > RXL): store sale vs budget with the LYSP basis picked by the user. Plain HTML like the CXO page.
+RXL = os.path.join(os.path.dirname(__file__), "rxl")
+
+
+@app.get("/rxl", include_in_schema=False)
+def rxl_page():
+    """RXL report: overview, rows by level, store-wise, store growth, trend; LYSP same day / festival dates / custom dates."""
+    return with_assist(os.path.join(RXL, "index.html"))
+
+
+@app.get("/rxl.js", include_in_schema=False)
+def rxl_js():
+    return FileResponse(os.path.join(RXL, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/retail-head", include_in_schema=False)
+def retail_head_page():
+    """Retail Head Dashboard: sales growth, value, same-store, GM growth and season growth by store / cluster / region / zone / state."""
+    return with_assist(os.path.join(RHD, "index.html"))
+
+
+@app.get("/retail-head.js", include_in_schema=False)
+def retail_head_js():
+    return FileResponse(os.path.join(RHD, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# CEO Office department: the CEO Cockpit (linked from the Reports tree 'CEO Office'). Plain HTML like the CXO page.
+CEO = os.path.join(os.path.dirname(__file__), "ceo")
+
+
+# Audit Cockpit: the audit exception deck in the CEO Cockpit style (Audit > AUDIT-COCKPIT). Plain HTML like the CEO page.
+AUDCK = os.path.join(os.path.dirname(__file__), "audck")
+
+
+@app.get("/audit/cockpit", include_in_schema=False)
+def audit_cockpit_page():
+    return with_assist(os.path.join(AUDCK, "index.html"))
+
+
+@app.get("/audit/cockpit.js", include_in_schema=False)
+def audit_cockpit_js():
+    return FileResponse(os.path.join(AUDCK, "cockpit.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/ceo/cockpit", include_in_schema=False)
+def ceo_cockpit_page():
+    """CEO Cockpit: sale, margin, inventory, OTB, allocation, PO, GRC, floor pending, funds and expenditure exceptions."""
+    return with_assist(os.path.join(CEO, "cockpit.html"))
+
+
+@app.get("/ceo/cockpit.js", include_in_schema=False)
+def ceo_cockpit_js():
+    return FileResponse(os.path.join(CEO, "cockpit.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# B&M Head Cockpit (linked from the B&M Reports tree, folder 'B&M Cockpit'). Plain HTML like the CEO page.
+BMCK = os.path.join(os.path.dirname(__file__), "bm")
+
+
+@app.get("/bm/cockpit", include_in_schema=False)
+def bm_cockpit_page():
+    """B&M Head Cockpit: sale, inventory, buying and supply RAG KPIs with drill-through and actions."""
+    return with_assist(os.path.join(BMCK, "cockpit.html"))
+
+
+@app.get("/bm/cockpit.js", include_in_schema=False)
+def bm_cockpit_js():
+    return FileResponse(os.path.join(BMCK, "cockpit.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# HR Head Cockpit (linked from the HR Reports tree, folder 'HR Cockpit'). Same page design as the B&M Head Cockpit.
+HRCK = os.path.join(os.path.dirname(__file__), "hrck")
+
+
+@app.get("/hr/cockpit", include_in_schema=False)
+def hr_cockpit_page():
+    """HR Head Cockpit: manpower, attendance, exits and cost RAG KPIs with drill-through and actions."""
+    return with_assist(os.path.join(HRCK, "cockpit.html"))
+
+
+@app.get("/hr/cockpit.js", include_in_schema=False)
+def hr_cockpit_js():
+    return FileResponse(os.path.join(HRCK, "cockpit.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# Gap Reports (Library section): one page, a tab per gap data set; data from /api/v1/gap. Plain HTML like Simulation.
+GAP = os.path.join(os.path.dirname(__file__), "gap")
+
+
+@app.get("/gap", include_in_schema=False)
+def gap_home():
+    """Gap Reports page: MDM, gondola, fixture, ARS, sale and allocation-check gaps by division / sub-division / category."""
+    return with_assist(os.path.join(GAP, "index.html"))
+
+
+@app.get("/gap/app.js", include_in_schema=False)
+def gap_js():
+    return FileResponse(os.path.join(GAP, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+# Report builder (Dynamic reports > Report grid / Analysis grid): department -> four hierarchies -> report type -> KPI
+# columns. Numbers from /api/v1/bi/query, saved views from /api/v1/rbuilder. Plain HTML like Gap Reports.
+RBUILDER = os.path.join(os.path.dirname(__file__), "rbuilder")
+
+
+@app.get("/report-builder", include_in_schema=False)
+def rbuilder_home():
+    return with_assist(os.path.join(RBUILDER, "index.html"))
+
+
+@app.get("/report-builder/app.js", include_in_schema=False)
+def rbuilder_js():
+    return FileResponse(os.path.join(RBUILDER, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# Retail Ops Dashboard (2026-12-04): a card per Retail Ops report, read live from each report's own API (user scope applies there);
+# shown inside the Report library when the Retail Operations tab opens (static/assets/pulse-rodash.js, ?embed=1).
+RODASH = os.path.join(os.path.dirname(__file__), "rodash")
+
+
+@app.get("/retail-ops-dashboard", include_in_schema=False)
+def rodash_page(embed: int = 0):
+    if embed:   # inside the library: no second Ask panel
+        return FileResponse(os.path.join(RODASH, "index.html"), media_type="text/html", headers={"Cache-Control": "no-cache"})
+    return with_assist(os.path.join(RODASH, "index.html"))
+
+
+@app.get("/retail-ops-dashboard/app.js", include_in_schema=False)
+def rodash_js():
+    return FileResponse(os.path.join(RODASH, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# Retail Operations navigation: the ALL DEPT NAVIGATION grid (subject x one-liner / detail x report / gap); data from /api/v1/retail-ops-nav.
+RONAV = os.path.join(os.path.dirname(__file__), "retailops_nav")
+
+
+@app.get("/retail-ops-nav", include_in_schema=False)
+def retailops_nav_page():
+    return with_assist(os.path.join(RONAV, "index.html"))
+
+
+@app.get("/retail-ops-nav/app.js", include_in_schema=False)
+def retailops_nav_js():
+    return FileResponse(os.path.join(RONAV, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# SOP Checklist: the SOP-CHECKLIST-PAN-INDIA xlsb, a tab per sheet with its grouped headers; data from /api/v1/sop-checklist.
+SOPCHK = os.path.join(os.path.dirname(__file__), "sopchk")
+
+
+@app.get("/sop-checklist", include_in_schema=False)
+def sopchk_page():
+    return with_assist(os.path.join(SOPCHK, "index.html"))
+
+
+# Yes-No: the STORE WISE YN workbooks, same page as the SOP Checklist (its app.js), data from /api/v1/yes-no.
+YESNO = os.path.join(os.path.dirname(__file__), "yesno")
+
+
+@app.get("/yes-no", include_in_schema=False)
+def yesno_page():
+    return with_assist(os.path.join(YESNO, "index.html"))
+
+
+# GND tracker: PAN INDIA SSN WISE GND workbook, same page as the SOP Checklist (its app.js), data from /api/v1/gnd-tracker.
+GNDTRK = os.path.join(os.path.dirname(__file__), "gndtrk")
+
+
+@app.get("/gnd-tracker", include_in_schema=False)
+def gndtrk_page():
+    return with_assist(os.path.join(GNDTRK, "index.html"))
+
+
+# IT PROJECT TRACKER: IT_PROJECT_TRACKER-RPT workbook layout, same page as the SOP Checklist (its app.js), data from /api/v1/it-project-tracker.
+ITPT = os.path.join(os.path.dirname(__file__), "itpt")
+
+
+@app.get("/it-project-tracker", include_in_schema=False)
+def itpt_page():
+    return with_assist(os.path.join(ITPT, "index.html"))
+
+
+# AUDIT REPORTS: Audit OUT PUT DATA FORMAT workbooks layout, same page as the SOP Checklist (its app.js), data from /api/v1/audit-reports.
+AUDX = os.path.join(os.path.dirname(__file__), "audx")
+
+
+@app.get("/audit-reports", include_in_schema=False)
+def audx_page():
+    return with_assist(os.path.join(AUDX, "index.html"))
+
+
+# OPS DASHBOARD: STR-DASHBOARD xlsb layout (6 dashboard sheets), same page as the SOP Checklist (its app.js), data from /api/v1/ops-dashboard.
+OPSDASH = os.path.join(os.path.dirname(__file__), "opsdash")
+
+
+@app.get("/ops-dashboard", include_in_schema=False)
+def opsdash_page():
+    return with_assist(os.path.join(OPSDASH, "index.html"))
+
+
+# DO VS SCANNING: 01-MSA DO-VS-SCANNING-DONE xlsb layout (DONE + DATA, DH24), same page as the SOP Checklist (its app.js), data from /api/v1/do-vs-scanning.
+MSAXDIR = os.path.join(os.path.dirname(__file__), "msax")
+
+
+@app.get("/do-vs-scanning", include_in_schema=False)
+def msax_page():
+    return with_assist(os.path.join(MSAXDIR, "index.html"))
+
+
+# Karma Projects (Central > KARMA > Project), same page as the SOP Checklist (its app.js), data from /api/v1/karma-projects.
+KPRJ = os.path.join(os.path.dirname(__file__), "kprj")
+
+
+@app.get("/karma-projects", include_in_schema=False)
+def kprj_page():
+    return with_assist(os.path.join(KPRJ, "index.html"))
+
+
+# Function wise T-code master (Reports > TCode), same page as the SOP Checklist (its app.js), data from /api/v1/tcode-master.
+TCODEDIR = os.path.join(os.path.dirname(__file__), "tcode")
+
+
+@app.get("/tcode-master", include_in_schema=False)
+def tcode_page():
+    return with_assist(os.path.join(TCODEDIR, "index.html"))
+
+
+# Maker-Checker matrix (Reports > Maker-Checker), same page as the SOP Checklist (its app.js), data from /api/v1/maker-checker.
+MKCKDIR = os.path.join(os.path.dirname(__file__), "makerchecker")
+
+
+@app.get("/maker-checker", include_in_schema=False)
+def mkck_page():
+    return with_assist(os.path.join(MKCKDIR, "index.html"))
+
+
+# Central > KARMA reports, same page as the SOP Checklist (its app.js), one folder per page.
+
+
+@app.get("/karma-emp-report", include_in_schema=False)
+def karma_emp_report_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "kemp", "index.html"))
+
+
+@app.get("/karma-detailed", include_in_schema=False)
+def karma_detailed_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "kynd", "index.html"))
+
+
+@app.get("/karma-all-tasks", include_in_schema=False)
+def karma_all_tasks_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "ktsk", "index.html"))
+
+
+@app.get("/karma-all-issues", include_in_schema=False)
+def karma_all_issues_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "kiss", "index.html"))
+
+
+# Central > KARMA > All Issues: the 4 issue trackers, same page as the SOP Checklist (its app.js), one folder per page.
+
+
+@app.get("/karma-central-issue-tracker", include_in_schema=False)
+def karma_central_issue_tracker_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "icen", "index.html"))
+
+
+@app.get("/karma-admin-issue-tracker", include_in_schema=False)
+def karma_admin_issue_tracker_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "iadm", "index.html"))
+
+
+@app.get("/karma-product-issue-tracker", include_in_schema=False)
+def karma_product_issue_tracker_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "iprd", "index.html"))
+
+
+@app.get("/karma-barcode-issue-tracker", include_in_schema=False)
+def karma_barcode_issue_tracker_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "ibar", "index.html"))
+
+
+# L-ART TAGGING REPORT: same page as the SOP Checklist (its app.js), data from /api/v1/lart-tagging.
+LART = os.path.join(os.path.dirname(__file__), "lart")
+
+
+@app.get("/lart-tagging", include_in_schema=False)
+def lart_page():
+    return with_assist(os.path.join(LART, "index.html"))
+
+
+# PRODUCTIVITY REPORT: same page as the SOP Checklist (its app.js), data from /api/v1/productivity-report.
+PRODX = os.path.join(os.path.dirname(__file__), "prodx")
+
+
+@app.get("/productivity-report", include_in_schema=False)
+def prodx_page():
+    return with_assist(os.path.join(PRODX, "index.html"))
+
+
+# Retail Operations > PROJECT / TASK / ISSUE TRACKER: Central > KARMA pages filtered to Retail Operations, same page as the SOP Checklist (its app.js).
+
+
+@app.get("/retail-ops-project-tracker", include_in_schema=False)
+def rprj_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rprj", "index.html"))
+
+
+@app.get("/retail-ops-task-tracker", include_in_schema=False)
+def rtsk_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rtsk", "index.html"))
+
+
+@app.get("/retail-ops-issue-tracker", include_in_schema=False)
+def riss_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "riss", "index.html"))
+
+
+# CCTV MONITORING REPORT: same page as the SOP Checklist (its app.js), data from /api/v1/cctv-monitoring.
+CCTVX = os.path.join(os.path.dirname(__file__), "cctvx")
+
+
+@app.get("/cctv-monitoring", include_in_schema=False)
+def cctvx_page():
+    return with_assist(os.path.join(CCTVX, "index.html"))
+
+
+# ST FLR FIX DETAILS: same page as the SOP Checklist (its app.js), data from /api/v1/st-flr-fix-details.
+STFX = os.path.join(os.path.dirname(__file__), "stfx")
+
+
+@app.get("/st-flr-fix-details", include_in_schema=False)
+def stfx_page():
+    return with_assist(os.path.join(STFX, "index.html"))
+
+
+# VV ARTICLE WORKING REPORT: same page as the SOP Checklist (its app.js), data from /api/v1/vv-article-report.
+VVX = os.path.join(os.path.dirname(__file__), "vvx")
+
+
+@app.get("/vv-article-report", include_in_schema=False)
+def vvx_page():
+    return with_assist(os.path.join(VVX, "index.html"))
+
+
+# VV MAJ CAT WORKING REPORT: same page as the SOP Checklist (its app.js), data from /api/v1/vv-majcat-report.
+VVM = os.path.join(os.path.dirname(__file__), "vvm")
+
+
+@app.get("/vv-majcat-report", include_in_schema=False)
+def vvm_page():
+    return with_assist(os.path.join(VVM, "index.html"))
+
+
+# EMP WISE YN: same page as the SOP Checklist (its app.js), data from /api/v1/emp-wise-yn.
+EYN = os.path.join(os.path.dirname(__file__), "eyn")
+
+
+@app.get("/emp-wise-yn", include_in_schema=False)
+def eyn_page():
+    return with_assist(os.path.join(EYN, "index.html"))
+
+
+# HR DASHBOARD ONE LINER: same page as the SOP Checklist (its app.js), data from /api/v1/hr-dashboard.
+HRD = os.path.join(os.path.dirname(__file__), "hrd")
+
+
+@app.get("/hr-dashboard", include_in_schema=False)
+def hrd_page():
+    return with_assist(os.path.join(HRD, "index.html"))
+
+
+@app.get("/sop-checklist/app.js", include_in_schema=False)
+def sopchk_js():
+    return FileResponse(os.path.join(SOPCHK, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# MIS workspace (all 19 DFS MIS tabs + the Dump Scheduler): ONE page (pulse/mis_ui/index.html) for every /mis/... address;
+# its own router (mis_ui/core.js) shows the tab. Plain HTML / JS served outside the web app, like Analytics.
+MIS_UI = os.path.join(os.path.dirname(__file__), "mis_ui")
+UI_TYPES = {".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".svg": "image/svg+xml"}
+
+
+def _mis_file(name):
+    f = os.path.realpath(os.path.join(MIS_UI, name))
+    if not f.startswith(os.path.realpath(MIS_UI) + os.sep) or not os.path.isfile(f):
+        return problem(404, "Not found", "No such file.")
+    return FileResponse(f, media_type=UI_TYPES.get(os.path.splitext(f)[1], "application/octet-stream"),
+                        headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/mis", include_in_schema=False)
+@app.get("/mis/{rest:path}", include_in_schema=False)
+def mis_pages(rest: str = ""):
+    """Every /mis/... address is the MIS workspace page; static files under /mis/static/."""
+    if rest.startswith("static/"):
+        return _mis_file(rest[len("static/"):])
+    return with_assist(os.path.join(MIS_UI, "index.html"))
+
+
+@app.get("/dumps", include_in_schema=False)
+def dumps_page():
+    """The Dump Scheduler lives in the MIS workspace now."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/mis/dumps", status_code=302)
+
+
+MANAGE = os.path.join(os.path.dirname(__file__), "manage")
+
+
+@app.get("/manage/trees", include_in_schema=False)
+def manage_trees():
+    """Library trees page: rename the Reports / Masters trees (served outside the web app, like the theme)."""
+    return FileResponse(os.path.join(MANAGE, "trees.html"), media_type="text/html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/manage/trees.js", include_in_schema=False)
+def manage_trees_js():
+    return FileResponse(os.path.join(MANAGE, "trees.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# 17-Nov-2026: simple access console - give/remove roles and scope, test a user's effective permissions, bulk role grant.
+# The page is static; every read/write goes through /api/v1/admin/* so the server keeps enforcing admin.users.view/manage.
+@app.get("/manage/access", include_in_schema=False)
+def manage_access():
+    return FileResponse(os.path.join(MANAGE, "access.html"), media_type="text/html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/manage/access.js", include_in_schema=False)
+def manage_access_js():
+    return FileResponse(os.path.join(MANAGE, "access.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/{path:path}", include_in_schema=False)
+def spa(path: str):
+    """Every non-API route returns the single-page app; it routes on the client."""
+    if path.startswith(("api/", "auth/")):
+        return problem(404, "Not found", "No such endpoint.")
+    f = os.path.join(STATIC, path)
+    if path and os.path.isfile(f) and os.path.realpath(f).startswith(os.path.realpath(STATIC)):
+        return FileResponse(f)
+    index = os.path.join(STATIC, "index.html")
+    if os.path.isfile(index):
+        with open(index, encoding="utf-8") as fh:
+            html = fh.read()
+        if THEME_LINK not in html:   # after the app's own stylesheet, so the overrides win
+            html = html.replace("</head>", "  " + THEME_LINK + "\n  </head>", 1)
+        if THEME_SCRIPT not in html and os.path.isfile(THEME_JS):   # sidebar labels, links to server pages
+            html = html.replace("</head>", "  " + THEME_SCRIPT + "\n  </head>", 1)
+        if ASSIST_TAGS not in html and os.path.isfile(ASSIST_JS):   # Ask-me-a-question panel
+            html = html.replace("</head>", "  " + ASSIST_TAGS + "\n  </head>", 1)
+        return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+    return HTMLResponse("<h1>V2Pulse API is running</h1><p>The web app has not been built yet (npm run build in web/).</p>")

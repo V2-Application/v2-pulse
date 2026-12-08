@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MRP CRTN PROCESS T-CODE</title><style>
+:root{--ink:#1d2733;--mut:#5b6675;--line:#dde3ea;--bg:#f5f7fb;--card:#fff;
+--c1:#2563eb;--c1s:#e8f0fe;--c2:#d97706;--c2s:#fef3e2;--c3:#7c3aed;--c3s:#f1ebfe;--c4:#059669;--c4s:#e3f6ef;--c5:#dc2626;--c5s:#fdeaea}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 18px 40px}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:.02em}.sub{color:var(--mut);font-size:13px;margin-bottom:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}.bar a{font-size:12.5px;font-weight:600;text-decoration:none;padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.bar a.p{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sys{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;margin-bottom:16px}
+.pill{padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:600}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;position:relative}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.stage .hd{padding:10px 12px;color:#fff;font-weight:700;letter-spacing:.02em}
+.stage .hd small{display:block;font-weight:500;opacity:.9;font-size:11.5px;letter-spacing:0}
+.stage .bd{padding:10px 12px;flex:1}.stage ol{margin:0;padding-left:18px}.stage li{margin:4px 0}
+.s1 .hd{background:var(--c1)}.s1{border-top:0}.s1 .bd{background:var(--c1s)}
+.s2 .hd{background:var(--c2)}.s2 .bd{background:var(--c2s)}
+.s3 .hd{background:var(--c3)}.s3 .bd{background:var(--c3s)}
+.s4 .hd{background:var(--c4)}.s4 .bd{background:var(--c4s)}
+.stage .hd::before{content:"";}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.chain span.n{background:#fff;border:1px solid #f2c48d;border-radius:7px;padding:4px 8px;font-weight:600;font-size:12.5px}
+.chain span.a{color:var(--c2);font-weight:700}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;margin-right:4px}
+.t1{background:var(--c1);color:#fff}.t2{background:var(--c2);color:#fff}.t3{background:var(--c3);color:#fff}.t4{background:var(--c4);color:#fff}.t5{background:var(--c5);color:#fff}
+.grid2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.box h3{margin:0 0 6px;font-size:13.5px;letter-spacing:.02em}
+.box ul{margin:0;padding-left:18px}.box li{margin:3px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:var(--c3s);border:1px solid #d9c8fb;border-radius:7px;padding:3px 8px;font-size:12.5px;font-weight:600}
+.reject{margin-top:14px;background:var(--c5s);border:1px solid #f5b5b5;border-radius:12px;padding:10px 14px;font-size:13px}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#eef2f7;font-weight:700;font-size:12.5px;letter-spacing:.02em}
+h2{font-size:16.5px;margin:26px 0 8px;padding:6px 10px;border-left:5px solid var(--c1);background:#fff;border-radius:6px}
+h2.c2{border-color:var(--c2)}h2.c3{border-color:var(--c3)}h2.c4{border-color:var(--c4)}h2.c5{border-color:var(--c5)}
+.toc{columns:2;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 18px}.toc a{color:var(--ink)}
+.note{font-size:12px;color:var(--mut);margin-top:24px}
+@media(max-width:899px){.flow,.grid2{grid-template-columns:1fr}.toc{columns:1}}
+@media print{.bar{display:none}body{background:#fff}}
+.flow2{display:grid;grid-template-columns:1fr 60px 1fr 60px 1fr;gap:0;align-items:stretch;margin:8px 0 18px}
+.arr{display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800}
+.card{border:2px solid;border-radius:12px;overflow:hidden;background:#fff}.card .hd{color:#fff;font-weight:800;letter-spacing:.05em;padding:9px 12px}
+.card .bd{padding:10px 12px}.tc{display:inline-block;font-family:Consolas,monospace;font-weight:700;font-size:15px;padding:3px 9px;border-radius:7px;margin:3px 4px 3px 0}
+.card small{display:block;color:#5b6675;font-size:12px;margin-top:2px}
+.mk{border-color:#2563eb}.mk .hd{background:#2563eb}.mk .tc{background:#e8f0fe;color:#1e40af}
+.ck{border-color:#059669}.ck .hd{background:#059669}.ck .tc{background:#e3f6ef;color:#065f46}
+.ok{border-color:#7c3aed}.ok .hd{background:#7c3aed}.ok .bd b{font-size:14.5px}
+@media(max-width:899px){.flow2{grid-template-columns:1fr}.arr{transform:rotate(90deg);height:40px}}</style></head><body><div class="wrap"><h1 style="border-left:6px solid #dc2626;padding-left:10px">27. MRP CRTN PROCESS T-CODE</h1>
+<div class="sub">Subject: MAP-MRP-HSN &middot; Maker - checker - approver process &middot; Application: SAP &middot; Source: MAKER - CHECKER (Mother dashboard format 11.05.2026)</div><div class="bar"><a href="/assets/mdm-tcode/map-update-process-t-code.html?v=1795787123">&larr; PREVIOUS: MAP UPDATE PROCESS T-CODE</a><a class="p" href="/assets/mdm-tcode/mrp-changes-gen-var-process-t-code.html?v=1795787123">NEXT: MRP CHANGES (GEN / VAR) PROCESS T-CODE &rarr;</a></div>
+<div class="flow2"><div class="card mk"><div class="hd">1. MAKER - SUB-DIV WISE</div><div class="bd"><small style="margin:0 0 6px;color:#1e40af"><b>Data run in SAP by MDM TEAM</b></small><div><span class="tc">VK11</span><small>Create pricing condition</small></div></div></div><div class="arr" style="color:#dc2626">&#10140;</div>
+<div class="card ck"><div class="hd">2. CHECKER - DIVISION HEAD</div><div class="bd"><div><span class="tc">VK13</span><small>Display pricing condition</small></div></div></div><div class="arr" style="color:#dc2626">&#10140;</div>
+<div class="card ok"><div class="hd">3. APPROVER / REVIEWER</div><div class="bd"><b>B&amp;M HEAD + MDM TEAM</b><small>Review and final approval. Rejection goes back to the maker.</small></div></div></div>
+<h2 class="c3">MAKER - CHECKER - APPROVER MATRIX</h2><table><tr><th>LAYER</th><th>WHO</th><th>T-CODE</th><th>RESPONSIBILITY</th></tr><tr><td><b>MAKER</b></td><td>SUB-DIV (sub-div wise)</td><td><b>VK11</b></td><td>Prepares and submits the data, sub-div wise</td></tr><tr><td><b>SAP RUN</b></td><td>MDM TEAM</td><td><b>VK11</b></td><td>Runs the maker data in SAP (on behalf of the sub-div maker)</td></tr><tr><td><b>CHECKER</b></td><td>DIVISION HEAD</td><td><b>VK13</b></td><td>Verifies the maker's entry against the request</td></tr><tr><td><b>APPROVER / REVIEWER</b></td><td>B&amp;M HEAD + MDM TEAM</td><td><b>VK13</b></td><td>Reviews the checked entry and gives final approval (MDM: master data standard)</td></tr></table>
+<h2>PROCESS STEPS</h2><ol><li><b>MAKER (SUB-DIV WISE)</b> - Sub-division prepares and submits the mrp creation data, sub-div wise.</li><li><b>SAP RUN (MDM TEAM)</b> - MDM TEAM runs VK11 in SAP with the sub-div data and saves; notes the document / article / vendor number.</li><li><b>CHECKER (DIVISION HEAD)</b> - Opens VK13 and verifies the entry made by the maker (fields, values, status).</li><li><b>APPROVER / REVIEWER</b> - B&amp;M HEAD and MDM TEAM review the checked entry and give final approval.</li><li><b>REJECTION</b> - Checker or approver returns it to the maker (SUB-DIV) with the reason; MDM TEAM corrects in SAP with the same maker T-code and it goes through check and approval again.</li><li><b>CLOSE</b> - After approval by B&amp;M HEAD + MDM TEAM the process is complete.</li></ol>
+<h2 class="c2">TRANSACTION DETAIL</h2><table><tr><th>ROLE</th><th>T-CODE</th><th>TRANSACTION / REPORT NAME</th><th>WHAT IT DOES</th><th>TYPE</th><th>PROCESS ID</th><th>APPLICATION</th></tr><tr><td><b>MAKER (SUB-DIV WISE) - RUN BY MDM TEAM</b></td><td><b>VK11</b></td><td>MRP CREATION</td><td>Create pricing condition</td><td>TRANSACTION</td><td>M22</td><td>SAP</td></tr><tr><td><b>CHECKER (DIVISION HEAD)</b></td><td><b>VK13</b></td><td>MRP DISPLAY</td><td>Display pricing condition</td><td>MASTER</td><td>R14</td><td>SAP</td></tr></table>
+<div class="note">Process and T-code as per the MAKER - CHECKER sheet. Generated 27-Nov-2026.</div></div></body></html>

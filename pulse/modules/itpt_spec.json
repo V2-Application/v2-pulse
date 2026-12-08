@@ -1,0 +1,493 @@
+{
+ "source": "IT Project Tracker app via Snowflake (KARMA.IT_PROJECT_TRACKER_*), refreshed daily ~04:00 IST",
+ "loaded_at": "",
+ "meta_table": "ITPX_META",
+ "sheets": [
+  {
+   "key": "PENDING",
+   "sheet": "PENDING",
+   "kind": "detail",
+   "title": "IT project tracker — Pending",
+   "table": "ITPX_PENDING",
+   "depth": 2,
+   "store_col": null,
+   "rows": 133,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S NO.",
+     "fmt": "num"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "PROJ\nNO",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "MODULE",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "TYPE",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "PRIORITY",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "DOC"
+     ],
+     "name": "BRD",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "DOC"
+     ],
+     "name": "AI",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "DOC"
+     ],
+     "name": "FSD",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "SUB TASKS\nCOUNT"
+     ],
+     "name": "LINK",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "SUB TASKS\nCOUNT"
+     ],
+     "name": "COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "OVER AGEING"
+     ],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "OVER AGEING"
+     ],
+     "name": "DAYS",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "MAKER",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "BGT-DT"
+     ],
+     "name": "ST",
+     "fmt": "date"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "BGT-DT"
+     ],
+     "name": "END",
+     "fmt": "date"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "BGT-DT"
+     ],
+     "name": "TAT",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "ACTUAL-DT"
+     ],
+     "name": "ST",
+     "fmt": "date"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "ACTUAL-DT"
+     ],
+     "name": "END",
+     "fmt": "date"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "ACTUAL-DT"
+     ],
+     "name": "TAT",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "COMP %",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "DELIVERY\nMTH",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "ASSIGNED\nDATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "TECHLEAD",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "TESTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "LEADCHECKER",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "GUIDE",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "CMDSUPPORT",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "REVISIONS",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "ATTACHMENTS",
+     "fmt": "num"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "BUSINESS\nVALUE",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "ACTIVE",
+     "fmt": "text"
+    }
+   ]
+  },
+  {
+   "key": "DONE",
+   "sheet": "DONE",
+   "kind": "detail",
+   "title": "IT project tracker — Done",
+   "table": "ITPX_DONE",
+   "depth": 2,
+   "store_col": null,
+   "rows": 106,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S NO.",
+     "fmt": "num"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "PROJ\nNO",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "MODULE",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "TYPE",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "PRIORITY",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "DOC"
+     ],
+     "name": "BRD",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "DOC"
+     ],
+     "name": "AI",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "DOC"
+     ],
+     "name": "FSD",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "SUB TASKS\nCOUNT"
+     ],
+     "name": "LINK",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "SUB TASKS\nCOUNT"
+     ],
+     "name": "COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "OVER AGEING"
+     ],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "OVER AGEING"
+     ],
+     "name": "DAYS",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "MAKER",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "BGT-DT"
+     ],
+     "name": "ST",
+     "fmt": "date"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "BGT-DT"
+     ],
+     "name": "END",
+     "fmt": "date"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "BGT-DT"
+     ],
+     "name": "TAT",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "ACTUAL-DT"
+     ],
+     "name": "ST",
+     "fmt": "date"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "ACTUAL-DT"
+     ],
+     "name": "END",
+     "fmt": "date"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "ACTUAL-DT"
+     ],
+     "name": "TAT",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "COMP %",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "DELIVERY\nMTH",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "ASSIGNED\nDATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "TECHLEAD",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "TESTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "LEADCHECKER",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "GUIDE",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "CMDSUPPORT",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "REVISIONS",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "ATTACHMENTS",
+     "fmt": "num"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "BUSINESS\nVALUE",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "ACTIVE",
+     "fmt": "text"
+    }
+   ]
+  }
+ ]
+}

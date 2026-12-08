@@ -1,0 +1,34 @@
+-- V2Pulse Planning > FESTIVAL (27-Nov-2026, user: "create report there with this snowflake view AKS_GOLD.VW_DAY_WISE_FESTIVAL_SPLIT").
+-- Explorer view over the DFS view (sale-plan db-scripts/589): store hierarchy as V_PLN_SALE_PLAN + FEST_*/NF_* split columns.
+-- Read by pulse/modules/mis_pln_explorers.py report pln-fest-split. Created 27-Nov as DATA_PLATFORM_ADMIN (owner). Safe to re-run.
+-- 27-Nov 13:10: DFS view gained 'D GROWTH %' status rows (% in BGT columns) -> BGT nulled on them, DFS_D_GROWTH_*, GR_FD_*/GR_ND_* per-day columns added.
+
+CREATE OR REPLACE VIEW V2RETAIL.PULSE.V_PLN_FEST_SPLIT
+  COMMENT = 'V2Pulse Planning > FESTIVAL: day-wise approved plan split FESTIVAL / NON-FESTIVAL days + D GROWTH % rows, store x maj-cat x month, over AKS_GOLD.VW_DAY_WISE_FESTIVAL_SPLIT (27-Nov-2026). D GROWTH rows carry no BGT sale (DFS puts the % there) but GR_FD_* / GR_ND_* per-day values so the % re-computes on any total.'
+AS
+WITH sm AS (SELECT TRIM(ST_CD) AS K, ZONE, REG, STATE, ST_TYP, ST_STAT, OLD_NEW, RDC_CD, RDC_NM FROM V2RETAIL.SILVER.VW_MIS_STORE_MASTER QUALIFY ROW_NUMBER() OVER (PARTITION BY TRIM(ST_CD) ORDER BY 1) = 1),
+     ds AS (SELECT TRIM(ST_CD) AS K, CLUSTER, STATUS AS DS_STATUS FROM V2RETAIL.AKS_SILVER.SLV_DIM_STORE QUALIFY ROW_NUMBER() OVER (PARTITION BY TRIM(ST_CD) ORDER BY 1) = 1),
+     g AS (SELECT v.*,
+                  MAX(IFF(v.STATUS = 'FESTIVAL', v.BGT_STR_SALE_Q / NULLIF(v.DAYS, 0), NULL)) OVER (PARTITION BY v.ST_CD, v.MONTH_DATE, v.SEG, v.DIV, v.SUB_DIV, v.MAJ_CAT) AS F_Q_D,
+                  MAX(IFF(v.STATUS = 'FESTIVAL', v.BGT_STR_SALE_V / NULLIF(v.DAYS, 0), NULL)) OVER (PARTITION BY v.ST_CD, v.MONTH_DATE, v.SEG, v.DIV, v.SUB_DIV, v.MAJ_CAT) AS F_V_D,
+                  MAX(IFF(v.STATUS = 'NON-FESTIVAL', v.BGT_STR_SALE_Q / NULLIF(v.DAYS, 0), NULL)) OVER (PARTITION BY v.ST_CD, v.MONTH_DATE, v.SEG, v.DIV, v.SUB_DIV, v.MAJ_CAT) AS N_Q_D,
+                  MAX(IFF(v.STATUS = 'NON-FESTIVAL', v.BGT_STR_SALE_V / NULLIF(v.DAYS, 0), NULL)) OVER (PARTITION BY v.ST_CD, v.MONTH_DATE, v.SEG, v.DIV, v.SUB_DIV, v.MAJ_CAT) AS N_V_D
+             FROM V2RETAIL.AKS_GOLD.VW_DAY_WISE_FESTIVAL_SPLIT v)
+SELECT TO_NUMBER(TO_CHAR(g.MONTH_DATE, 'YYYYMM')) AS MONTH_ID, g.MONTH_DATE, g.MONTH AS MONTH_YEAR, g.FY, g.FY_MONTH,
+       COALESCE(sm.ZONE, IFF(ds.DS_STATUS = 'UPC', 'UPCOMING STORES', 'NOT IN STORE MASTER')) AS ZONE,
+       COALESCE(sm.REG, IFF(ds.DS_STATUS = 'UPC', 'UPCOMING STORES', 'NOT IN STORE MASTER')) AS REG,
+       sm.STATE, ds.CLUSTER, sm.RDC_CD, sm.RDC_NM, g.ST_CD, g.ST_NM, sm.ST_TYP, sm.ST_STAT, sm.OLD_NEW,
+       g.SEG, g.DIV, g.SUB_DIV, g.MAJ_CAT,
+       g.STATUS, g.STATUS_ORD, g.FESTIVAL_NAME, g.DAYS,
+       IFF(g.STATUS = 'D GROWTH %', NULL, g.BGT_STR_SALE_Q) AS BGT_STR_SALE_Q,
+       IFF(g.STATUS = 'D GROWTH %', NULL, g.BGT_STR_SALE_V) AS BGT_STR_SALE_V,
+       IFF(g.STATUS = 'D GROWTH %', g.BGT_STR_SALE_Q, NULL) AS DFS_D_GROWTH_Q,
+       IFF(g.STATUS = 'D GROWTH %', g.BGT_STR_SALE_V, NULL) AS DFS_D_GROWTH_V,
+       IFF(g.STATUS = 'D GROWTH %', g.F_Q_D, NULL) AS GR_FD_Q, IFF(g.STATUS = 'D GROWTH %', g.N_Q_D, NULL) AS GR_ND_Q,
+       IFF(g.STATUS = 'D GROWTH %', g.F_V_D, NULL) AS GR_FD_V, IFF(g.STATUS = 'D GROWTH %', g.N_V_D, NULL) AS GR_ND_V,
+       IFF(g.STATUS = 'FESTIVAL', g.DAYS, 0) AS FEST_DAYS, IFF(g.STATUS = 'NON-FESTIVAL', g.DAYS, 0) AS NF_DAYS,
+       IFF(g.STATUS = 'FESTIVAL', g.BGT_STR_SALE_Q, 0) AS FEST_Q, IFF(g.STATUS = 'NON-FESTIVAL', g.BGT_STR_SALE_Q, 0) AS NF_Q,
+       IFF(g.STATUS = 'FESTIVAL', g.BGT_STR_SALE_V, 0) AS FEST_V, IFF(g.STATUS = 'NON-FESTIVAL', g.BGT_STR_SALE_V, 0) AS NF_V
+  FROM g
+  LEFT JOIN sm ON sm.K = g.ST_CD LEFT JOIN ds ON ds.K = g.ST_CD
+;

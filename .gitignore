@@ -1,0 +1,47 @@
+# --- Secrets / credentials (never commit) ---
+env.bat
+env.bat.bak*
+keys/
+*.p8
+*.pem
+*.key
+*.pfx
+*.crt
+.env
+recruitai.txt
+
+# --- Sensitive business data ---
+*.xlsb
+*.xlsx
+*.xls
+*.csv
+
+# --- Runtimes, environments, generated ---
+venv/
+.venv/
+pgsql/
+__pycache__/
+*.pyc
+logs/
+*.log
+Thumbs.db
+
+# --- Backups ---
+_pulsebak/
+**/_pulsebak/
+*.bak
+*.bak*
+*.bak-*
+*.before-*
+*.NOT_NEEDED
+db/url_backup_*.json
+
+# --- Misc local files ---
+sc1.png
+txt.txt
+summary.txt
+*.pdf
+
+# Deploy-time backup snapshots
+deploy/backup-*/
+*.broken-*

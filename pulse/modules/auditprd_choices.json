@@ -1,0 +1,73 @@
+{
+"ZONE": [
+"EAST",
+"NA",
+"NORTH"
+],
+"SEG": [
+"APP",
+"GM",
+"MKT",
+"NT"
+],
+"DIV_TYPE": [
+"NT",
+"TRD"
+],
+"AGEING_STATUS": [
+"< 3DAYS",
+"> 3DAYS"
+],
+"REGION": [
+"R1",
+"R10",
+"R11",
+"R12",
+"R13",
+"R14",
+"R15",
+"R17",
+"R2",
+"R3",
+"R4",
+"R5",
+"R6",
+"R7",
+"R8",
+"R9"
+],
+"STATE": [
+"ANDHRA PRADESH",
+"ARUNACHAL PRADESH",
+"ASSAM",
+"Andhra Pradesh",
+"BIHAR",
+"CHHATTISGARH",
+"DELHI",
+"GOA",
+"GUJRAT",
+"HARYANA",
+"HIMANCHAL PRADESH",
+"Haryana",
+"JAMMU & KASHMIR",
+"JHARKHAND",
+"KARNATAKA",
+"MADHYA PRADESH",
+"MAHARASHTRA",
+"MEGHALAYA",
+"Manipur",
+"NAGALAND",
+"ODISHA",
+"PUNJAB",
+"Punjab",
+"RAJASTHAN",
+"Rajasthan",
+"TELANGANA",
+"TRIPURA",
+"Telangana",
+"UTTAR PRADESH",
+"UTTARAKHAND",
+"Uttarakhand",
+"WEST BENGAL"
+]
+}

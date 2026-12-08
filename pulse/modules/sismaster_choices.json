@@ -1,0 +1,66 @@
+{
+"DETAILS|ZONE": [
+"Z1",
+"Z2",
+"Z3",
+"Z4",
+"Z5"
+],
+"DETAILS|REGION": [
+"Z1-R1(BR)",
+"Z1-R2(BR-2)",
+"Z1-R3(MP-JH)",
+"Z1-R4(MP)",
+"Z2-R5(DL-HR-UK)",
+"Z2-R6(PB-HP)",
+"Z2-R7(NE)",
+"Z2-R8(J&K-NE-2)",
+"Z3-R10(UP-EAST)",
+"Z3-R11(UP-WEST -CG)",
+"Z3-R9(UP-CENTRAL)",
+"Z4-R15(ORISSA)",
+"Z4-R16(AP-TL-OR)",
+"Z5-R17(WB-BR-JH)"
+],
+"DETAILS|COUNTER_TYPE": [
+"INSURANCE",
+"JEWELLERY",
+"MEHANDI"
+],
+"DETAILS|LOCATION": [
+"-",
+"ALL",
+"BM",
+"EXIT GATE",
+"FF",
+"GF",
+"SF"
+],
+"SUMMARY|ZONE": [
+"Z1",
+"Z2",
+"Z3",
+"Z4",
+"Z5"
+],
+"SUMMARY|REGION": [
+"Z1-R1(BR)",
+"Z1-R2(BR-2)",
+"Z1-R3(JK)",
+"Z2-R4(MP)",
+"Z2-R5(NE-1)",
+"Z2-R6(NE-2)",
+"Z3-R10(PB-J&K)",
+"Z3-R7(PB-HP)",
+"Z3-R8(DL-HR)",
+"Z3-R9(RJ-UK)",
+"Z4-R11(ODISHA)",
+"Z4-R12(GOA-KR-MH)",
+"Z4-R13(AP-WB)",
+"Z4-R14(OD-KR)",
+"Z5-R15(UP-1)",
+"Z5-R16(HP-UP-2)",
+"Z5-R17(UP-3-GJ)"
+],
+"SUMMARY|STATUS": null
+}

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail Ops Dashboard</title>
+<style>
+  /* Retail Operations dashboard (2026-12-04): one card per Retail Ops report, its main figures read live from that report's own API
+     (the user's store scope applies there, TOTAL recomputed for scoped users). Layout from OPS DASHBOARD IN 1 PAGE.xlsx /
+     ops_kpi_dashboard_v3.html (KRA tiles, KPI cards, detail dialog). V2Pulse portal theme. */
+  :root { --bg:#f4f6f9; --surface:#fff; --surface-2:#f1f4f8; --head:#e8edf3; --fg:#121826; --muted:#5c6778; --line:#dfe4ec; --brand:#2453d3; --brand-soft:#e8eefc; --chip:#eef1f6; --tot:#fcf0d4; --good:#137a3a; --good-bg:#e2f5eb; --warn:#8a5a00; --warn-bg:#fcf1dd; --bad:#b42318; --bad-bg:#fde8e6; --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.05); color-scheme:light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0d1117; --surface:#151b24; --surface-2:#1b2330; --head:#222c3b; --fg:#e6eaf0; --muted:#a3acb8; --line:#2a3444; --brand:#7aa2ff; --brand-soft:#1a2846; --chip:#1e2533; --tot:#2c2612; --good:#5fd17f; --good-bg:#15301f; --warn:#e0b04f; --warn-bg:#312612; --bad:#ff8a80; --bad-bg:#3a1714; --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark; } }
+  :root[data-theme="dark"] { --bg:#0d1117; --surface:#151b24; --surface-2:#1b2330; --head:#222c3b; --fg:#e6eaf0; --muted:#a3acb8; --line:#2a3444; --brand:#7aa2ff; --brand-soft:#1a2846; --chip:#1e2533; --tot:#2c2612; --good:#5fd17f; --good-bg:#15301f; --warn:#e0b04f; --warn-bg:#312612; --bad:#ff8a80; --bad-bg:#3a1714; --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif; padding:18px max(16px, env(safe-area-inset-left, 0px)) 32px }
+  body.embed { padding-top:12px }
+  .wrap { max-width:1400px; margin:0 auto; min-width:0 }
+  button, select, input { font:inherit; color:inherit }
+  :focus-visible { outline:2px solid var(--brand); outline-offset:2px }
+  [hidden] { display:none !important }
+  .hero { display:flex; flex-wrap:wrap; gap:12px 20px; justify-content:space-between; align-items:flex-end; margin-bottom:14px }
+  .eyebrow { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:600 }
+  h1 { margin:4px 0 0; font-size:22px; line-height:1.2 }
+  .hero p { margin:4px 0 0; color:var(--muted); font-size:12.5px }
+  .hero a { color:var(--brand); text-decoration:none } .hero a:hover { text-decoration:underline }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; min-width:0 }
+  .ctl { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); font-weight:600 }
+  .search, .sel { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 11px; box-shadow:var(--shadow); min-width:0 }
+  .search { width:230px; max-width:100% }
+  .sel { max-width:220px; color:var(--fg); font-weight:500 }
+  .seg { display:inline-flex; gap:3px; background:var(--chip); padding:3px; border-radius:10px }
+  .seg button { font-size:12px; font-weight:600; color:var(--muted); background:transparent; border:0; border-radius:7px; padding:6px 11px; cursor:pointer; white-space:nowrap }
+  .seg button[aria-pressed="true"] { background:var(--surface); color:var(--fg); box-shadow:var(--shadow) }
+  .btn { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 12px; cursor:pointer; font-size:12.5px; font-weight:600; color:var(--fg); text-decoration:none; display:inline-flex; align-items:center; gap:6px; white-space:nowrap }
+  .btn:hover { border-color:var(--brand); color:var(--brand) }
+  .btn.pri { background:var(--brand); border-color:var(--brand); color:#fff } .btn.pri:hover { color:#fff; filter:brightness(1.08) }
+
+  .tiles { display:grid; gap:10px; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); margin-bottom:18px }
+  .tile { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 14px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:4px; text-align:left; cursor:pointer; min-width:0 }
+  .tile:hover { border-color:var(--brand) }
+  .tile[aria-pressed="true"] { border-color:var(--brand); background:var(--brand-soft) }
+  .tile .k { font-size:11.5px; color:var(--muted); font-weight:700; letter-spacing:.03em; text-transform:uppercase; overflow-wrap:anywhere }
+  .tile .v { font-size:24px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1 }
+  .tile .s { font-size:11.5px; color:var(--muted) }
+
+  section.sec { margin-bottom:24px; min-width:0 }
+  .sec-h { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:0 2px 10px }
+  .sec-h h2 { margin:0; font-size:15px; letter-spacing:.02em }
+  .sec-h span { font-size:12px; color:var(--muted) }
+  .cards { display:grid; gap:12px; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)) }
+  .kcard { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:13px 13px 11px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:9px; min-width:0; transition:border-color .15s, transform .15s }
+  .kcard:hover { border-color:var(--brand) }
+  .ktop { display:flex; justify-content:space-between; align-items:center; gap:8px }
+  .idx { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .pill { font-size:11px; font-weight:600; padding:3px 9px; border-radius:999px; white-space:nowrap; background:var(--good-bg); color:var(--good) }
+  .pill.z { background:var(--warn-bg); color:var(--warn) } .pill.na { background:var(--chip); color:var(--muted) }
+  .kcard h3 { margin:0; font-size:15px; line-height:1.3 }
+  .kcard h3 button { all:unset; cursor:pointer } .kcard h3 button:hover { color:var(--brand) }
+  .kcard h3 button:focus-visible { outline:2px solid var(--brand); outline-offset:2px; border-radius:4px }
+  .sub { font-size:11.5px; color:var(--muted); margin-top:2px }
+  /* the group filter: a horizontally scrolling chip row, one chip per group of the report (TD / MTD / zone blocks ...) */
+  .chips { display:flex; gap:6px; overflow-x:auto; scrollbar-width:thin; padding-bottom:3px; scroll-behavior:smooth }
+  .chip { flex:none; font-size:11.5px; font-weight:600; padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:var(--surface-2); color:var(--muted); cursor:pointer; white-space:nowrap; max-width:240px; overflow:hidden; text-overflow:ellipsis }
+  .chip[aria-pressed="true"] { background:var(--brand); border-color:var(--brand); color:#fff }
+  /* the groups themselves: side by side, scrolled one at a time */
+  .panels { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:10px; scrollbar-width:none; scroll-behavior:smooth }
+  .panels::-webkit-scrollbar { display:none }
+  .panel { flex:0 0 100%; scroll-snap-align:start; min-width:0; background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:10px }
+  .panel h4 { margin:0 0 8px; font-size:12px; font-weight:700; color:var(--fg); display:flex; justify-content:space-between; gap:8px; text-transform:uppercase; letter-spacing:.02em }
+  .panel h4 span { color:var(--muted); font-weight:600; white-space:nowrap }
+  .mets { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; max-height:176px; overflow-y:auto }
+  .m { background:var(--surface); border:1px solid var(--line); border-radius:9px; padding:6px 8px; min-width:0 }
+  .m .l { font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .m .x { font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .good { color:var(--good) } .warn { color:var(--warn) } .bad { color:var(--bad) } .dash { color:var(--muted); font-weight:500 }
+  .mets.lst { display:block; max-height:196px; overflow:auto; border-radius:9px; background:var(--surface); border:1px solid var(--line) }
+  .mets.lst table { font-size:12px } .mets.lst th, .mets.lst td { padding:5px 8px }
+  .kbar { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px }
+  h3.kra { margin:14px 2px 8px; font-size:13px; letter-spacing:.04em } h3.kra span { color:var(--muted); font-weight:500; font-size:12px }
+  .pill.s { background:var(--brand-soft); color:var(--brand) }
+  .msg.pend { text-align:left; padding:10px 12px; font-size:12px; color:var(--warn); border-color:var(--warn-bg); background:var(--warn-bg) }
+  a.open { font-weight:700; color:var(--brand); text-decoration:none; font-size:12px } a.open:hover { text-decoration:underline }
+  .kpi .mets.lst { margin-top:8px; max-height:170px }
+  .seg.lvt { margin-top:10px } .seg.lvt button { padding:4px 9px; font-size:11px }
+  .bar { height:6px; background:var(--chip); border-radius:999px; overflow:hidden; margin-top:8px }
+  .bar i { display:block; height:100%; background:var(--brand); border-radius:999px }
+  .kfoot { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--muted) }
+  .nav2 { display:flex; gap:4px }
+  .nav2 button { width:28px; height:26px; border-radius:8px; border:1px solid var(--line); background:var(--surface); cursor:pointer; color:var(--fg) }
+  .nav2 button:disabled { opacity:.4; cursor:default }
+  .kfoot .open { font-weight:700; color:var(--brand); background:none; border:0; cursor:pointer; padding:4px 0 }
+  .msg { padding:22px 10px; text-align:center; color:var(--muted); font-size:12.5px; border:1px dashed var(--line); border-radius:12px }
+  .msg.err { color:var(--bad) }
+  .empty { padding:48px 12px; text-align:center; color:var(--muted) }
+
+  dialog { width:min(1180px, calc(100vw - 24px)); max-height:calc(100dvh - 32px); padding:0; border:1px solid var(--line); border-radius:16px; background:var(--surface); color:var(--fg); box-shadow:0 20px 50px rgba(0,0,0,.35) }
+  dialog::backdrop { background:rgba(8,10,16,.55) }
+  .dlg { display:flex; flex-direction:column; gap:12px; padding:18px; max-height:calc(100dvh - 34px) }
+  .dlg-h { display:flex; justify-content:space-between; align-items:flex-start; gap:12px }
+  .dlg-h h2 { margin:4px 0 0; font-size:19px; line-height:1.25 }
+  .x-close { background:var(--chip); border:0; border-radius:10px; width:36px; height:36px; cursor:pointer; font-size:18px; flex:none }
+  .dlg-c { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+  .dlg .chips { flex:1 1 300px; min-width:0 }
+  .grid { overflow:auto; border:1px solid var(--line); border-radius:12px; min-height:120px; flex:1 1 auto }
+  table { border-collapse:separate; border-spacing:0; width:100%; font-size:12.5px; font-variant-numeric:tabular-nums }
+  th, td { padding:7px 10px; border-bottom:1px solid var(--line); white-space:nowrap; text-align:right }
+  th { position:sticky; top:0; background:var(--head); font-size:11px; text-transform:uppercase; letter-spacing:.03em; z-index:1; vertical-align:bottom }
+  th.t, td.t { text-align:left }
+  th .g { display:block; font-weight:500; color:var(--muted); text-transform:none; letter-spacing:0 }
+  tr.tot td { background:var(--tot); font-weight:700 }
+  tbody tr:hover td { background:var(--surface-2) } tbody tr.tot:hover td { background:var(--tot) }
+  .dlg-f { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; font-size:12px; color:var(--muted) }
+  /* 2026-12-04 redesign: TD + MTD pairs, hover lift + accent, count-up, KPI dialog */
+  .kcard { position:relative; transition:border-color .18s, transform .18s, box-shadow .18s }
+  .kcard::before { content:""; position:absolute; left:-1px; right:-1px; top:-1px; height:3px; border-radius:14px 14px 0 0; background:var(--brand); opacity:0; transition:opacity .18s }
+  .kcard:hover { transform:translateY(-2px); box-shadow:0 2px 4px rgba(16,24,40,.06),0 12px 28px rgba(16,24,40,.12) }
+  .kcard:hover::before, .kcard:focus-visible::before { opacity:1 }
+  .kpi { cursor:pointer }
+  .kpi .mets.lst, .kpi .seg, .kpi a { cursor:auto } .kpi .seg button, .kpi a { cursor:pointer }
+  .pill.per { background:var(--brand-soft); color:var(--brand); font-weight:700 } .pill.per.mtd { background:var(--good-bg); color:var(--good) }
+  .kpair { grid-column:span 2; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; padding:8px; border-radius:18px; background:var(--surface-2); border:1px solid var(--line); min-width:0 }
+  .kpair > .kcard { box-shadow:none }
+  .kx { margin:12px 0 6px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.02em; color:var(--fg) }
+  .kcard.flash { animation:kflash 1.6s ease-out }
+  @keyframes kflash { 0%, 40% { box-shadow:0 0 0 3px var(--brand) } 100% { box-shadow:0 0 0 0 transparent } }
+  .btn.sm { padding:5px 10px; font-size:12px }
+  .kbar .seg { flex-wrap:wrap }
+  .msg.kempty { display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap }
+  .kmeta { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin:0 }
+  .kmeta div { background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:7px 10px; min-width:0 }
+  .kmeta dt { font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700 }
+  .kmeta dd { margin:2px 0 0; font-weight:600; font-size:13px; overflow-wrap:anywhere }
+  .kdbody { overflow:auto; min-height:80px; display:flex; flex-direction:column; gap:10px }
+  .mets.big { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); max-height:none } .mets.big .x { font-size:19px }
+  .mets.lst.full { max-height:none; overflow:visible }
+  #kdlg-note:empty { display:none }
+  @media (max-width:740px) { .kpair { grid-column:auto; grid-template-columns:1fr } }
+  @media (prefers-reduced-motion: reduce) { .kcard, .kcard::before { transition:none } .kcard:hover { transform:none } .kcard.flash { animation:none; outline:3px solid var(--brand) } }
+  @media (max-width:560px) { .search { width:100% } .cards { grid-template-columns:1fr } .mets { grid-template-columns:repeat(2, minmax(0, 1fr)) } }
+  /* 2026-12-08 summary tiles above OPS KPI */
+  .kstat { grid-template-columns:repeat(5, minmax(0, 1fr)); margin:0 0 16px } .kstat .tile { cursor:default } .kstat .tile:hover { border-color:var(--line) }
+  @media (max-width:900px) { .kstat { grid-template-columns:repeat(3, minmax(0, 1fr)) } }
+  @media (max-width:560px) { .kstat { grid-template-columns:repeat(2, minmax(0, 1fr)) } }
+  /* 2026-12-08 responsive pass (user: tabs ran out of the cards) */
+  .seg { max-width:100%; flex-wrap:wrap; box-sizing:border-box }
+  .seg.lvt { display:flex; width:100%; gap:4px }
+  .seg.lvt button { flex:1 1 auto; min-width:0; text-align:center; padding:5px 8px; overflow:hidden; text-overflow:ellipsis }
+  .cards { grid-template-columns:repeat(auto-fill, minmax(min(330px, 100%), 1fr)) }
+  .kpair { grid-column:1 / -1 }                                   /* a TD + MTD pair takes a full row unless two columns fit */
+  @media (min-width:1180px) { .kpair { grid-column:span 2 } }
+  .kcard { overflow:hidden }
+  .kcard h3 { overflow-wrap:anywhere }
+  .ktop { flex-wrap:wrap; row-gap:4px } .ktop .idx { flex:1 1 120px; min-width:0 }
+  .kpi .mets:not(.lst) { grid-template-columns:repeat(auto-fill, minmax(min(104px, 100%), 1fr)) }
+  .kpi .mets.lst { max-width:100% }
+  .kfoot { flex-wrap:wrap }
+  .sel { max-width:min(260px, 100%) }
+  .kbar { align-items:stretch } .kbar .seg { flex:1 1 auto }
+  .dlg .seg { width:100% }
+  @media (max-width:740px) {
+    .wrap { padding-left:12px; padding-right:12px }
+    .controls, .ctl { width:100% } .ctl .sel, .ctl .search { flex:1 1 auto; max-width:none }
+    .kpair { padding:6px; gap:8px; grid-template-columns:minmax(0, 1fr) }
+    .tiles { grid-template-columns:repeat(2, minmax(0, 1fr)) } .tile .v { font-size:20px }
+    .sec-h { flex-wrap:wrap }
+    .seg button { padding:5px 8px; font-size:11.5px }
+    dialog { width:calc(100vw - 12px) } .dlg { padding:12px }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Retail Operations · one page</div>
+      <h1>Retail Ops Dashboard</h1>
+      <p id="src"><span id="who"></span>
+        <a id="folders" href="/reports?tree=dept:RETAIL_OPS">‹ Back to Retail Operations</a></p>
+    </div>
+    <div class="controls">
+      <input class="search" id="q" type="search" placeholder="Search report, group or KPI" aria-label="Search report, group or KPI">
+      <label class="ctl">Month <select class="sel" id="month" aria-label="Month: current or a past month (sale cards)"><option value="">CURRENT (LIVE)</option></select></label>
+      <label class="ctl">Scope <select class="sel" id="scope" aria-label="Scope: total, territory or zone"><option value="">TOTAL (all my stores)</option></select></label>
+      <div class="seg" id="gf" role="group" aria-label="Group filter">
+        <button type="button" data-g="" aria-pressed="true">All groups</button><button type="button" data-g="TD" aria-pressed="false">TD</button><button type="button" data-g="MTD" aria-pressed="false">MTD</button>
+      </div>
+      <button type="button" class="btn" id="theme">☾ Dark</button>
+    </div>
+  </header>
+  <nav class="tiles" id="tiles" aria-label="Sections"></nav>
+  <section class="sec" id="kpi" aria-label="OPS KPI, one page"></section>
+  <main id="main"></main>
+  <div class="empty" id="empty" hidden>No report matches. Change the search or the filters.</div>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <div class="dlg">
+    <div class="dlg-h">
+      <div><div class="eyebrow" id="dlg-eb"></div><h2 id="dlg-title"></h2><div class="sub" id="dlg-sub"></div></div>
+      <button type="button" class="x-close" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="dlg-c"><div class="seg" id="dlg-lv" role="group" aria-label="Level"></div><div class="chips" id="dlg-chips" role="group" aria-label="Group"></div></div>
+    <div class="grid" id="dlg-grid"></div>
+    <div class="dlg-f"><span id="dlg-stat"></span><a class="btn pri" id="dlg-open" target="_top" href="#">Open full report ↗</a></div>
+  </div>
+</dialog>
+
+<dialog id="kdlg" aria-labelledby="kdlg-title">
+  <div class="dlg">
+    <div class="dlg-h">
+      <div><div class="eyebrow" id="kdlg-eb"></div><h2 id="kdlg-title"></h2></div>
+      <button type="button" class="x-close" data-close aria-label="Close">✕</button>
+    </div>
+    <dl class="kmeta" id="kdlg-meta"></dl>
+    <div class="kdbody" id="kdlg-body"></div>
+    <div class="sub" id="kdlg-note"></div>
+    <div class="dlg-f"><button type="button" class="btn" id="kdlg-pair" hidden></button><a class="btn pri" id="kdlg-open" target="_top" href="#" hidden>Open full report ↗</a></div>
+  </div>
+</dialog>
+
+<script src="/retail-ops-dashboard/app.js?v=20261208rd36"></script>
+
+</body>
+</html>

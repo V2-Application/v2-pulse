@@ -1,0 +1,2794 @@
+{
+ "source": "SAP via Snowflake (0003 / 0005 store stock, FBCJ cash book GL 4321000030, POS cashier reconciliation, MB52 for MAJ CAT counting) and the retail app (MAJ CAT COUNTING), refreshed daily",
+ "loaded_at": "",
+ "meta_table": "AUDX_META",
+ "sheets": [
+  {
+   "key": "STK_PIVOT",
+   "sheet": "PIVOT",
+   "kind": "one",
+   "title": "0003 SYS STK — Pivot",
+   "table": "AUDX_STK_PIVOT",
+   "depth": 1,
+   "store_col": "C001",
+   "rows": 443,
+   "group": "STK",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Plnt",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Name 1",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Sum of QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Sum of VAL",
+     "fmt": "num"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "STK_DETAIL",
+   "sheet": "0003 SYS STK",
+   "kind": "detail",
+   "title": "0003 SYS STK — Detail",
+   "table": "AUDX_STK_DETAIL",
+   "depth": 1,
+   "store_col": "C001",
+   "rows": 655063,
+   "group": "STK",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Plnt",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Name 1",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Matl Group",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Material",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Material Description",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "SLoc",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "VAL",
+     "fmt": "num"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "PRD_SUMMARY",
+   "sheet": "SUMMARY",
+   "kind": "one",
+   "title": "0005 PRD — Stores GRT summary",
+   "table": "AUDX_PRD_SUMMARY",
+   "depth": 2,
+   "store_col": "C002",
+   "rows": 381,
+   "group": "PRD",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "> 3 DAYS HU COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "> 3 DAYS HU VAL",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "TTL HU",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "TTL VALUE",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "TRADING (TRD)"
+     ],
+     "name": "> 3 DAYS HU COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "TRADING (TRD)"
+     ],
+     "name": "TTL HU COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TRADING (TRD)"
+     ],
+     "name": "TTL QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TRADING (TRD)"
+     ],
+     "name": "TTL Value",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "TRADING (TRD)"
+     ],
+     "name": "> 3 DAYS HU VAL",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "NOT TRADING (NT)"
+     ],
+     "name": "> 3 DAYS HU COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "NOT TRADING (NT)"
+     ],
+     "name": "TTL HU COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "NOT TRADING (NT)"
+     ],
+     "name": "TTL QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "NOT TRADING (NT)"
+     ],
+     "name": "TTL Value",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "NOT TRADING (NT)"
+     ],
+     "name": "> 3 DAYS HU VAL",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "PRD_DETAILS",
+   "sheet": "DETAILS",
+   "kind": "detail",
+   "title": "0005 PRD — Store PRD details",
+   "table": "AUDX_PRD_DETAILS",
+   "depth": 1,
+   "store_col": "C002",
+   "rows": 18705,
+   "group": "PRD",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ship. Point",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Ship. Party",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "S.Loc Desc.",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Storage Loc",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "FROM TO",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Store",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "Ship to Party",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "SEG",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "DIV_TYPE",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Created Date",
+     "fmt": "date"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "HU No",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Count",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Pre Pack Net Qty",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Value",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Ageing",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "Ageing Status",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "STORE REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "INV REMARKS",
+     "fmt": "text"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "CSE_SITE",
+   "sheet": "04-SITE-SUB-GL",
+   "kind": "one",
+   "title": "Cash short excess — Site wise (Rs. lakh)",
+   "table": "AUDX_CSE_SITE",
+   "depth": 2,
+   "store_col": "C001",
+   "rows": 442,
+   "group": "CSE",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SITE CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "STATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "SITE NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "GROUP GL",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "GL CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "GL NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "GL-OWNER-1",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "GL-OWNER-2",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Area",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TD"
+     ],
+     "name": "EXP-BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "TD"
+     ],
+     "name": "PARK-BOOK-V",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "TD"
+     ],
+     "name": "ACT-EXP\nBOOK",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "TD"
+     ],
+     "name": "PROV-EXP BOOK",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "TD"
+     ],
+     "name": "PROV-EXP REV",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "TD"
+     ],
+     "name": "LYSP-TD\nEXP-BOOK",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "TD"
+     ],
+     "name": "BGT Vs ACT\nDIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "TD"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "MTD"
+     ],
+     "name": "EXP-BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "MTD"
+     ],
+     "name": "PARK-BOOK-V",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "MTD"
+     ],
+     "name": "ACT-EXP\nBOOK",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "MTD"
+     ],
+     "name": "PROV-EXP BOOK",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "MTD"
+     ],
+     "name": "PROV-EXP REV",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "MTD"
+     ],
+     "name": "LYSP\nEXP-BOOK",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "MTD"
+     ],
+     "name": "BGT Vs ACT\nDIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "MTD"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "CSE_DETAIL",
+   "sheet": "DETAIL",
+   "kind": "detail",
+   "title": "Cash short excess — Posting detail",
+   "table": "AUDX_CSE_DETAIL",
+   "depth": 1,
+   "store_col": "C001",
+   "rows": 5817,
+   "group": "CSE",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "LOC\nCD",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "LOC\nNM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "LOC\nSTATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "GL\nCD",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "SAP-GL\nNAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "SAP-GRP-GL\nNM",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "Document Number",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Document Type",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Document Date",
+     "fmt": "date"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "Posting Date",
+     "fmt": "date"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Text",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Created by",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "SHORT / EXCESS",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "VALUE (Rs.)",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "VAL IN LAC",
+     "fmt": "num"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "CSE_CASHIER",
+   "sheet": "CASHIER",
+   "kind": "detail",
+   "title": "Cash short excess — Cashier wise",
+   "table": "AUDX_CSE_CASHIER",
+   "depth": 1,
+   "store_col": "C005",
+   "rows": 14074,
+   "group": "CSE",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "STATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "STORE",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "STORE NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "TILL NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "CASHIER CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "CASHIER NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "NO OF BILLS",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "FLOAT REC",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "CASH SALE",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "PAYABLE",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "PAID",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "SHORT(+) / EXCESS(-)",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "SHORT / EXCESS",
+     "fmt": "text"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "MJC_SUM_APPS",
+   "sheet": "SUMMERY(APPS)",
+   "kind": "one",
+   "title": "MAJ CAT counting — Store summary (Apparel)",
+   "table": "AUDX_MJC_SUM_APPS",
+   "depth": 2,
+   "store_col": "C005",
+   "rows": 480,
+   "group": "MJC",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "CM-NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "NO OF MAJ CAT",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "NO OF HIGH VAR MAJ CAT",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "COUNTING"
+     ],
+     "name": "PHY QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "COUNTING"
+     ],
+     "name": "DIFF-QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "COUNTING"
+     ],
+     "name": "DIFF-QTY %",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "RE-COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "RE-COUNTING"
+     ],
+     "name": "PHY QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "RE-COUNTING"
+     ],
+     "name": "DIFF-QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "RE-COUNTING"
+     ],
+     "name": "DIFF-QTY %",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "SCANNING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "SCANNING"
+     ],
+     "name": "PHY QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "SCANNING"
+     ],
+     "name": "DIFF-QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "SCANNING"
+     ],
+     "name": "DIFF-QTY %",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "MJC_GRP_APPS",
+   "sheet": "MJ CAT-GRP(APPS)",
+   "kind": "one",
+   "title": "MAJ CAT counting — Group wise (Apparel)",
+   "table": "AUDX_MJC_GRP_APPS",
+   "depth": 2,
+   "store_col": "C004",
+   "rows": 6189,
+   "group": "MJC",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST-NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST_MAJ CAT GP",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "COUNT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "BGT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "ACT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "RE-COUNT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "BGT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "ACT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "SCAN QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "MJC_PIVOT",
+   "sheet": "PIVOT (MAJ CAT)",
+   "kind": "one",
+   "title": "MAJ CAT counting — Pivot (store x group)",
+   "table": "AUDX_MJC_PIVOT",
+   "depth": 2,
+   "store_col": "C002",
+   "rows": 0,
+   "group": "MJC",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ST-CDGROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "COUNT QTY",
+     "fmt": "num"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "MJC_WISE",
+   "sheet": "MAJ CAT WISE",
+   "kind": "one",
+   "title": "MAJ CAT counting — Maj cat wise",
+   "table": "AUDX_MJC_WISE",
+   "depth": 2,
+   "store_col": "C004",
+   "rows": 16388,
+   "group": "MJC",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST-NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "SUB-DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "ST_GRP",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "MJ CAT NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "ST_MAJ CAT GP",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "COUNT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "BGT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "ACT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "RE-COUNT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "BGT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "ACT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "SCAN QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "INVENTORY REMARK",
+     "fmt": "text"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "MJC_GRP_LS",
+   "sheet": "MJ CAT-GRP(LS)",
+   "kind": "one",
+   "title": "MAJ CAT counting — Group wise (LS)",
+   "table": "AUDX_MJC_GRP_LS",
+   "depth": 2,
+   "store_col": "C004",
+   "rows": 3214,
+   "group": "MJC",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST-NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST_MAJ CAT GP",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "COUNT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "BGT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "ACT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "RE-COUNT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "BGT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "ACT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "SCAN QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "FRIDAY SCANNING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "MJC_SUM_LS",
+   "sheet": "SUMMERY(LS)",
+   "kind": "one",
+   "title": "MAJ CAT counting — Store summary (LS)",
+   "table": "AUDX_MJC_SUM_LS",
+   "depth": 2,
+   "store_col": "C005",
+   "rows": 480,
+   "group": "MJC",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "CM-NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "NO OF MAJ CAT",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "NO OF HIGH VAR MAJ CAT",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "COUNTING"
+     ],
+     "name": "PHY QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "COUNTING"
+     ],
+     "name": "DIFF-QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "COUNTING"
+     ],
+     "name": "DIFF-QTY %",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "RE-COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "RE-COUNTING"
+     ],
+     "name": "PHY QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "RE-COUNTING"
+     ],
+     "name": "DIFF-QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "RE-COUNTING"
+     ],
+     "name": "DIFF-QTY %",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "SCANNING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "SCANNING"
+     ],
+     "name": "PHY QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "SCANNING"
+     ],
+     "name": "DIFF-QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "SCANNING"
+     ],
+     "name": "DIFF-QTY %",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "MJC_EXEC",
+   "sheet": "EXECUTION",
+   "kind": "one",
+   "title": "MAJ CAT counting — Re-counting execution (app)",
+   "table": "AUDX_MJC_EXEC",
+   "depth": 2,
+   "store_col": "C006",
+   "rows": 0,
+   "group": "MJC",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REF NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZM ECODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "STORE CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "COVERAGE",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "QUESTIONS ATTEMPTED",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "TOTAL QUESTIONS",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "COMPLETION %",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "MAJ CAT RE-COUNTING DETAILS"
+     ],
+     "name": "TODAY MAJ CAT RE-COUNTING STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "MAJ CAT RE-COUNTING DETAILS"
+     ],
+     "name": "RE-COUNTING START TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "MAJ CAT RE-COUNTING DETAILS"
+     ],
+     "name": "FM E-CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "MAJ CAT RE-COUNTING DETAILS"
+     ],
+     "name": "FM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "MAJ CAT RE-COUNTING DETAILS"
+     ],
+     "name": "LP E-CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "MAJ CAT RE-COUNTING DETAILS"
+     ],
+     "name": "LP NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "MAJ CAT RE-COUNTING DETAILS"
+     ],
+     "name": "MAJ CAT RE-COUNTING",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "MAJ CAT RE-COUNTING DETAILS"
+     ],
+     "name": "ACT QUANTITY OF SELECTED MAJ CAT",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "MAJ CAT RE-COUNTING DETAILS"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "SUBMITTED BY",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "SUBMITTED DATETIME",
+     "fmt": "text"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "MJC_SCHED",
+   "sheet": "SCHEDULE",
+   "kind": "one",
+   "title": "MAJ CAT counting — Schedule (maj cats counted per day)",
+   "table": "AUDX_MJC_SCHED",
+   "depth": 2,
+   "rows": 0,
+   "group": "MJC",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "COUNT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "DAY",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "SEG",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "SUB_DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "MAJ_CAT_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "STORES COUNTED",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "DAY PLAN"
+     ],
+     "name": "LS MAJ CATS (GROUP)",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "DAY PLAN"
+     ],
+     "name": "OTHER GROUP(S)",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "DAY PLAN"
+     ],
+     "name": "DIV (OTHER GROUPS)",
+     "fmt": "text"
+    }
+   ],
+   "export": true
+  },
+  {
+   "key": "MJC_GAP",
+   "sheet": "GAP REPORT (ALL)",
+   "kind": "one",
+   "title": "MAJ CAT gap report — All (SOP v1.0)",
+   "table": "AUDX_MJC_GAP",
+   "depth": 2,
+   "store_col": "C004",
+   "rows": 1605,
+   "group": "MJC",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST-NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "SUB-DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "ST_GRP",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "MJ CAT NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "ST_MAJ CAT GP",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "COUNT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "BGT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "ACT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "RE-COUNT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "BGT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "ACT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "SCAN QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "INVENTORY REMARK",
+     "fmt": "text"
+    }
+   ],
+   "export": true,
+   "matrix": "gap",
+   "folder": "GAP"
+  },
+  {
+   "key": "MJC_GAP_APPS",
+   "sheet": "GAP REPORT (APPS)",
+   "kind": "one",
+   "title": "MAJ CAT gap report — Apparel (SOP v1.0)",
+   "table": "AUDX_MJC_GAP_APPS",
+   "depth": 2,
+   "store_col": "C004",
+   "rows": 438,
+   "group": "MJC",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST-NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "SUB-DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "ST_GRP",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "MJ CAT NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "ST_MAJ CAT GP",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "COUNT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "BGT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "ACT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "RE-COUNT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "BGT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "ACT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "SCAN QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "INVENTORY REMARK",
+     "fmt": "text"
+    }
+   ],
+   "export": true,
+   "matrix": "gap",
+   "folder": "GAP"
+  },
+  {
+   "key": "MJC_GAP_LS",
+   "sheet": "GAP REPORT (LS)",
+   "kind": "one",
+   "title": "MAJ CAT gap report — Lifestyle (SOP v1.0)",
+   "table": "AUDX_MJC_GAP_LS",
+   "depth": 2,
+   "store_col": "C004",
+   "rows": 1168,
+   "group": "MJC",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "AREA",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ST-NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "SUB-DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "ST_GRP",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "MJ CAT NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "ST_MAJ CAT GP",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "COUNT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "1 ST COUNTING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "BGT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "ACT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "RE-COUNT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "2 ND RE-COUNTING"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "BGT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "ACT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "SYS QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "SCAN QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "DIFF",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "DIFF %",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "3 RD SCANNING"
+     ],
+     "name": "INVENTORY REMARK",
+     "fmt": "text"
+    }
+   ],
+   "export": true,
+   "matrix": "gap",
+   "folder": "GAP"
+  }
+ ]
+}

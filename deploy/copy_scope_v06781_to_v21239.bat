@@ -1,0 +1,11 @@
+@echo off
+rem 08-Dec-2026: give V21239 V06781 data scope. Output: deploy\copy_scope_v06781_to_v21239.log
+cd /d "%~dp0.."
+call env.bat >nul
+> deploy\copy_scope_v06781_to_v21239.log 2>&1 (
+  pgsql\bin\psql.exe -w -v ON_ERROR_STOP=1 -f deploy\copy_scope_v06781_to_v21239.sql -d "%PULSE_DATABASE_OWNER_URL%"
+  if errorlevel 1 (echo GRANT FAILED) else (echo GRANT OK)
+  echo DONE
+)
+type deploy\copy_scope_v06781_to_v21239.log
+

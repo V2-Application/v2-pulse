@@ -1,0 +1,22 @@
+-- V2Pulse Planning > SALE PLAN: MRDC MJ GRID-WISE (1-Dec-2026, user: "MRDC-MJ-GRID-WISE-REPORT-2026-11-30 ... D E F G AL ... create one vw
+-- from grid and show in V2Pulse under Planning > Sale Plan"). Source: AKS_GOLD.VW_MRDC_MJ_GRID_LIVE (sale-plan db-scripts/596) = company
+-- month x MAJ_CAT x grid level x grid value Sale BGT + SALE BGT CONT%. That view re-aggregates ~7 crore grid rows (12-15 s a query), so
+-- it is kept as a DYNAMIC TABLE (recomputed only when the Grid / Month Plan Live tables change, within 30 min) and V2Pulse reads the
+-- small result (~75k rows). Read by report pln-mrdc-mj-grid. Safe to re-run (run as ACCOUNTADMIN).
+CREATE OR REPLACE DYNAMIC TABLE V2RETAIL.PULSE.DT_PLN_MRDC_MJ_GRID
+  TARGET_LAG = '30 minutes'
+  WAREHOUSE = SHARED_XS_WH
+  REFRESH_MODE = FULL
+  COMMENT = 'V2Pulse MRDC MJ GRID-WISE: AKS_GOLD.VW_MRDC_MJ_GRID_LIVE (sale-plan db-scripts/596) kept as a dynamic table (refreshes when the Grid / Month Plan Live change).'
+AS SELECT * FROM V2RETAIL.AKS_GOLD.VW_MRDC_MJ_GRID_LIVE;
+GRANT SELECT ON DYNAMIC TABLE V2RETAIL.PULSE.DT_PLN_MRDC_MJ_GRID TO ROLE DATA_PLATFORM_ADMIN;
+GRANT SELECT ON DYNAMIC TABLE V2RETAIL.PULSE.DT_PLN_MRDC_MJ_GRID TO ROLE PULSE_SVC_ROLE;
+CREATE OR REPLACE VIEW V2RETAIL.PULSE.V_PLN_MRDC_MJ_GRID
+  COMMENT = 'V2Pulse Planning: MRDC MJ GRID-WISE (company month x MAJ_CAT x grid level x grid value, Sale BGT + SALE BGT CONT%) over PULSE.DT_PLN_MRDC_MJ_GRID.'
+AS
+SELECT FY, MONTH_YEAR, MONTH_DATE, SEG, DIV, SUB_DIV, MAJ_CAT, SSN,
+       FATHER_GRID, COALESCE(CHILD_GRID, '') AS CHILD_GRID, ALL_GRID,
+       BGT_SALE_Q, BGT_SALE_V, BASE_SALE_V, SALE_BGT_CONT_PCT
+  FROM V2RETAIL.PULSE.DT_PLN_MRDC_MJ_GRID;
+GRANT OWNERSHIP ON VIEW V2RETAIL.PULSE.V_PLN_MRDC_MJ_GRID TO ROLE DATA_PLATFORM_ADMIN COPY CURRENT GRANTS;
+GRANT SELECT ON VIEW V2RETAIL.PULSE.V_PLN_MRDC_MJ_GRID TO ROLE PULSE_SVC_ROLE;

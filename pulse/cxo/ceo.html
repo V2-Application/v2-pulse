@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEO Dashboard · V2Pulse</title>
+<style>
+/* Layout: navy rail + header filter bar, KPI strip, then numbered department panels in a 12-col grid (mirrors the CMD CEO Excel row order) */
+:root{
+  --bg:#eef1f6; --panel:#ffffff; --ink:#152238; --muted:#5d6b82; --line:#dbe1ea;
+  --navy:#0f2a5c; --navy-2:#173a7a; --rail-ink:#c9d5ee; --accent:#1f6fe0; --accent-soft:#e3edfc;
+  --good:#1a9a5a; --good-soft:#e2f5ea; --warn:#d99a06; --warn-soft:#fdf3d9; --bad:#d23a3a; --bad-soft:#fbe4e4;
+  --bar-a:#1f4fa8; --bar-b:#8fb4ee; --grid:#e6eaf1;
+  --t-sales:#1f6fe0; --t-margin:#c2410c; --t-inv:#0e8a6a; --t-pur:#7c3aed; --t-fa:#0e7490; --t-plan:#b45309;
+  --display:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif; --body:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1220; --panel:#131c2e; --ink:#e6ecf7; --muted:#93a1ba; --line:#24314a;
+  --navy:#08142c; --navy-2:#13294f; --rail-ink:#b3c3e3; --accent:#5b9bff; --accent-soft:#18284a;
+  --good:#3cc47f; --good-soft:#123326; --warn:#f0b429; --warn-soft:#3a2f10; --bad:#ff6b6b; --bad-soft:#3d1a1d;
+  --bar-a:#5b9bff; --bar-b:#2f4f86; --grid:#1f2b42;
+  --t-sales:#5b9bff; --t-margin:#fb8c4f; --t-inv:#34c9a0; --t-pur:#a78bfa; --t-fa:#38bdd8; --t-plan:#f0a640; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1220; --panel:#131c2e; --ink:#e6ecf7; --muted:#93a1ba; --line:#24314a;
+  --navy:#08142c; --navy-2:#13294f; --rail-ink:#b3c3e3; --accent:#5b9bff; --accent-soft:#18284a;
+  --good:#3cc47f; --good-soft:#123326; --warn:#f0b429; --warn-soft:#3a2f10; --bad:#ff6b6b; --bad-soft:#3d1a1d;
+  --bar-a:#5b9bff; --bar-b:#2f4f86; --grid:#1f2b42;
+  --t-sales:#5b9bff; --t-margin:#fb8c4f; --t-inv:#34c9a0; --t-pur:#a78bfa; --t-fa:#38bdd8; --t-plan:#f0a640; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:13px;line-height:1.35}
+.num,td.n,.kv b{font-variant-numeric:tabular-nums}
+.app{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:100vh}
+/* rail */
+.rail{background:var(--navy);color:var(--rail-ink);padding-block:14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:0 16px 14px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:8px}
+.brand .logo{width:38px;height:38px;border-radius:8px;background:#fff;color:#0f2a5c;font:700 18px/38px var(--display);text-align:center}
+.brand small{display:block;font-size:10px;letter-spacing:.12em;opacity:.7}
+.brand strong{font:700 15px var(--display);color:#fff;letter-spacing:.04em}
+.rail a{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;padding:8px 16px;font-weight:500;border-left:3px solid transparent}
+.rail a:hover,.rail a:focus-visible{background:rgba(255,255,255,.06);outline:none}
+.rail a.on{background:var(--navy-2);color:#fff;border-left-color:#5b9bff}
+.rail a i{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font:700 11px var(--display);background:rgba(255,255,255,.1);font-style:normal}
+.rail .foot{margin-top:auto;padding:12px 16px;font-size:11px;opacity:.75;border-top:1px solid rgba(255,255,255,.08)}
+/* main */
+main{min-width:0;padding-block:12px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+.top h1{margin:0;font:700 28px/1 var(--display);color:var(--navy);letter-spacing:.02em;text-wrap:balance}
+:root[data-theme="dark"] .top h1{color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .top h1{color:var(--ink)}}
+.top .sub{color:var(--muted);font-size:12px;margin-top:4px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.filters label{display:flex;flex-direction:column;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);gap:2px}
+.filters select{font:500 12px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:110px}
+.datechip{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px}
+.datechip b{display:block;font:700 15px var(--display)}
+.sample{background:var(--warn-soft);color:var(--ink);border:1px dashed var(--warn);border-radius:8px;padding:6px 10px;font-size:12px}
+/* kpi strip */
+.kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;border-top:3px solid var(--c,var(--accent));min-width:0}
+.kpi .l{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.kpi .v{font:700 26px/1.1 var(--display);margin-top:4px}
+.kpi .d{font-size:12px;font-weight:600}
+.kpi .s{font-size:11px;color:var(--muted)}
+.up{color:var(--good)} .dn{color:var(--bad)} .wa{color:var(--warn)}
+/* grid of panels */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.p{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.c6{grid-column:span 6}.c4{grid-column:span 4}.c8{grid-column:span 8}.c3{grid-column:span 3}.c5{grid-column:span 5}.c12{grid-column:span 12}
+.ph{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--navy);color:#fff}
+.ph .no{width:22px;height:22px;border-radius:5px;background:var(--t);display:grid;place-items:center;font:700 13px var(--display)}
+.ph h2{margin:0;font:700 14px var(--display);letter-spacing:.06em;text-transform:uppercase}
+.ph .dept{font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.14)}
+.ph .more{margin-left:auto;font-size:11px;color:#c9d5ee;text-decoration:none;border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:2px 8px;background:none;cursor:pointer;font-family:inherit}
+.ph .more:hover,.ph .more:focus-visible{background:rgba(255,255,255,.12);outline:none}
+.pb{padding:10px;display:flex;flex-direction:column;gap:10px;flex:1}
+.tiles{display:grid;gap:8px;grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}
+.tile{border-radius:8px;padding:8px 10px;background:var(--bg);min-width:0}
+.tile.g{background:var(--good-soft)}.tile.r{background:var(--bad-soft)}.tile.a{background:var(--warn-soft)}.tile.b{background:var(--accent-soft)}
+.tile .l{font-size:11px;font-weight:600;color:var(--muted)}
+.tile .v{font:700 22px/1.15 var(--display)}
+.tile .s{font-size:11px;color:var(--muted)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.box{border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+.box h3{margin:0 0 6px;font:600 12px var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto auto auto;gap:2px 10px;align-items:baseline}
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--muted);font:10px var(--body)}
+svg .gl{stroke:var(--grid)} svg .ba{fill:var(--bar-a)} svg .bb{fill:var(--bar-b)} svg .bg{fill:var(--good)} svg .br{fill:var(--bad)} svg .bw{fill:var(--warn)}
+svg .ln{fill:none;stroke:var(--warn);stroke-width:2} svg .dot{fill:var(--warn)} svg .lbl{fill:var(--ink);font-weight:600}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:var(--sw);vertical-align:-1px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:11px;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.n,th.n{text-align:right}
+tr:last-child td{border-bottom:none}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.pill.g{background:var(--good-soft);color:var(--good)}.pill.r{background:var(--bad-soft);color:var(--bad)}.pill.a{background:var(--warn-soft);color:var(--warn)}.pill.n{background:var(--bg);color:var(--muted)}
+.dotr{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.meter{height:8px;border-radius:4px;background:var(--grid);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--c,var(--accent))}
+.mrow{display:grid;grid-template-columns:70px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:12px}
+.rag{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.rag div{border-radius:10px;padding:10px 4px}
+.rag b{display:block;font:700 26px var(--display)}
+.rag small{font-size:11px;color:var(--muted)}
+.notes{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.notes h2{margin:0 0 6px;font:700 15px var(--display);letter-spacing:.04em;text-transform:uppercase}
+.notes ol{margin:0;padding-left:20px;display:grid;gap:4px;max-width:110ch}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted)}
+@media (max-width:1280px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.c3,.c4,.c5{grid-column:span 6}.c8{grid-column:span 12}}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.rail{display:none}.c3,.c4,.c5,.c6,.c8{grid-column:span 12}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{margin-left:0}}
+@media (max-width:520px){.split{grid-template-columns:minmax(0,1fr)}.tiles{--n:2!important}.rag{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<style>
+.na{color:var(--muted);font-size:12px;font-style:italic}
+.period{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.pseg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.pseg button{font:600 12px var(--body);padding:7px 11px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.pseg button+button{border-left:1px solid var(--line)}
+.pseg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.pseg button:focus-visible,.pcustom button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pcustom{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.pcustom input{font:500 12px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 6px}
+.pcustom button{font:600 12px var(--body);padding:6px 12px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+.pcustom button:disabled{opacity:.5;cursor:default}
+.status{border-radius:8px;padding:6px 10px;font-size:12px;background:var(--accent-soft);border:1px solid var(--line)}
+.status.err{background:var(--bad-soft);border-color:var(--bad)}
+.foot-note{margin:0;font-size:11px;color:var(--muted)}
+.ph h2 small{font:500 11px var(--body);letter-spacing:0;text-transform:none;opacity:.75;margin-left:6px}
+.wip{border:1px dashed var(--line);border-radius:8px;padding:8px 10px;color:var(--muted);background:var(--bg);font-size:12px}
+.wip b{display:block;font:600 11px var(--display);letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.wip ul{margin:4px 0 0;padding-left:16px}
+.p.off{opacity:.6}
+.p.off .ph{background:var(--muted)}
+.tag-wip{font:600 10px var(--body);letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.2);margin-left:auto}
+.rail a.off{opacity:.45}
+
+/* Type scale: one family (Segoe UI, the Windows UI font, same as the rest of V2Pulse), equal-width digits,
+   five sizes, nothing under 12px. Placed last so it settles the sizes set rule by rule above. */
+body{font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+.top h1{font-size:24px;font-weight:700;letter-spacing:.01em}
+.top .sub,.datechip,.status,.na,.wip,.pcustom,.foot-note,footer,.legend,.rail .foot{font-size:12.5px}
+.datechip b{font-size:15px;font-weight:700}
+.brand strong{font-size:15px}.brand small{font-size:11px;letter-spacing:.08em}
+.rail a{font-size:13.5px}.rail a i{font-size:12px;font-weight:700}
+.kpi .l,.tile .l,th{font-size:12px;font-weight:600;letter-spacing:.02em}
+.kpi .v{font-size:24px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+.kpi .d{font-size:13px;font-weight:600}.kpi .s,.tile .s{font-size:12.5px}
+.tile .v{font-size:20px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.ph h2{font-size:14px;font-weight:700;letter-spacing:.04em}
+.ph .no{font-size:13px;font-weight:700}.ph .dept,.ph h2 small,.tag-wip{font-size:11.5px;letter-spacing:.04em}
+.box h3,.wip b{font-size:12.5px;font-weight:700;letter-spacing:.04em}
+table{font-size:13px}td{font-variant-numeric:tabular-nums}
+.pill{font-size:12px}
+.pseg button,.pcustom input,.pcustom button{font-size:13px}
+svg text{font-size:11px}svg .lbl{font-size:11px;font-weight:600}
+.notes ol{font-size:13.5px;line-height:1.55}.notes h2{font-size:15px}
+</style>
+<div class="app">
+<nav class="rail" aria-label="Sections">
+  <a class="brand" href="/" title="Back to V2Pulse home" style="border-left:0"><div class="logo">V2</div><div><strong>V2 PULSE</strong><small>CXO DASHBOARDS</small></div></a>
+  <a href="#top" class="on"><i>◆</i>Command Centre</a>
+  <a href="#s1"><i>1</i>Sales</a>
+  <a href="#s2"><i>2</i>Margin</a>
+  <a href="#s3"><i>3</i>Inventory</a>
+  <a href="#s4"><i>4</i>Purchase</a>
+  <a href="#s7"><i>5</i>Overdue</a>
+  <a href="#wip" class="off"><i>…</i>In progress</a>
+  <a href="#about"><i>?</i>About the data</a>
+  <div class="foot">Snapshot built<br><b id="built">…</b><br>Source: Snowflake V2RETAIL</div>
+</nav>
+
+<main id="top">
+  <header class="top">
+    <div>
+      <h1>CEO COMMAND CENTRE</h1>
+      <div class="sub">Sales · Margin · Inventory · Purchase · Finance (CMD daily)</div>
+    </div>
+    <div class="period" aria-label="Period">
+      <div class="pseg" role="group" aria-label="Choose period">
+        <button type="button" data-p="day" aria-pressed="false">Latest day</button>
+        <button type="button" data-p="mtd" aria-pressed="true">MTD</button>
+        <button type="button" data-p="ytd" aria-pressed="false">YTD</button>
+        <button type="button" data-p="custom" aria-pressed="false">Custom</button>
+      </div>
+      <div class="pcustom" id="pCustom" hidden>
+        <label for="pFrom">From</label><input type="date" id="pFrom">
+        <label for="pTo">To</label><input type="date" id="pTo">
+        <button type="button" id="pApply">Apply</button>
+      </div>
+      <div class="datechip">Showing<b id="asof">…</b><span id="mtd"></span></div>
+    </div>
+  </header>
+  <div class="status" id="status">Loading the latest snapshot…</div>
+
+  <section class="kpis" aria-label="Headline KPIs" id="kpis"></section>
+
+  <section class="grid">
+    <article class="p c6" id="s1" style="--t:var(--t-sales)">
+      <div class="ph"><span class="no">1</span><h2>Sales<small>actuals · budgets</small></h2><span class="dept">Central</span></div>
+      <div class="pb" id="b-sales"></div>
+    </article>
+    <article class="p c6" id="s2" style="--t:var(--t-margin)">
+      <div class="ph"><span class="no">2</span><h2>Margin<small>actuals</small></h2><span class="dept">Central</span></div>
+      <div class="pb" id="b-margin"></div>
+    </article>
+    <article class="p c6" id="s3" style="--t:var(--t-inv)">
+      <div class="ph"><span class="no">3</span><h2>Inventory<small>net value</small></h2><span class="dept">TTL SCM</span></div>
+      <div class="pb" id="b-inv"></div>
+    </article>
+    <article class="p c6" id="s4" style="--t:var(--t-pur)">
+      <div class="ph"><span class="no">4</span><h2>Purchase<small>PO raised · OTB</small></h2><span class="dept">B&amp;M</span></div>
+      <div class="pb" id="b-pur"></div>
+    </article>
+    <article class="p c6" id="s7" style="--t:var(--t-fa)">
+      <div class="ph"><span class="no">5</span><h2>Overdue<small>payables</small></h2><span class="dept">F&amp;A</span></div>
+      <div class="pb" id="b-od"></div>
+    </article>
+    <article class="p c6 off" id="wip" style="--t:var(--muted)">
+      <div class="ph"><span class="no">…</span><h2>In progress</h2><span class="tag-wip">Not yet verified</span></div>
+      <div class="pb">
+        <p class="foot-note">These parts of the CMD CEO layout are switched off until their data is confirmed. They are not shown so that nothing unverified reaches this page.</p>
+        <div class="wip"><b>Sales and margin vs budget</b>Achievement %, budget PSF, stores and sub-divisions under/over, daily budget, GP budget. Needs the MIS revised (REV) budget and a signed-off GP budget in Snowflake.</div>
+        <div class="wip"><b>Inventory norms</b>Short and excess vs MBQ, C articles. Needs a current MBQ run and the business definition of C articles.</div>
+        <div class="wip"><b>Purchase control</b>PO-raising budget, T&amp;A dicey vs in control, GRC % compliance, PO deletion, OTB in ₹. Needs B&amp;M to confirm the budget and rules.</div>
+        <div class="wip"><b>Finance</b>Cash flow (UPI/card collections post only at month end), expenditure vs budget (no budget in Snowflake), debtors.</div>
+        <div class="wip"><b>Planning calendar and RAG summary</b>Calendar dates are not recorded anywhere yet; RAG needs the budgets above.</div>
+      </div>
+    </article>
+  </section>
+
+  <section class="notes" id="about">
+    <h2>About the data</h2>
+    <ol>
+      <li><b>All figures come from Snowflake only.</b> MIS and SCM Excel reports were used once to validate them.</li>
+      <li><b>Sales and margin</b> come from MIS store-day sales and match the MIS daily Excel within 0.1%. PSF = MTD sales (or GM) ÷ days elapsed ÷ total area of trading stores, in ₹ per sq ft per day. A store is <b>Old</b> if it opened before the first day of the same month last year. Two month budgets are shown: <b>Initial</b> (the INT budget from the auto-sale plan, which matches the MIS file store by store) and <b>Revised</b> (MIS's REV budget). All achievement and budget comparisons use the Revised budget; it is not in Snowflake yet, so they stay off until MIS publishes it there.</li>
+      <li><b>Inventory</b> is net value at cost (negative stock netted) for APP + GM, on the same basis as the SCM stock report (MR-ST-MJ TTL-SCM &amp; INVT-STK-MVT): all stores, the DCs DH24, DW01 and DK04 without short/excess (loc 44) and the warehouse interim area, and the hubs except DB01. Own factories and offices are not counted. Checked against the SCM report for 21-Oct-2026: total within 1.5%; DK04 is higher because Snowflake has no warehouse data for it.</li>
+      <li><b>PO raised</b> is merchandise PO value (ZMNB, DCs DH24 and DW01) by PO date this month; "net" leaves out lines deleted since. <b>OTB</b> is in pieces, from the PRPO OTB table (budget − GRC − open PO per major category): negative means bought ahead of budget, positive means still open to buy.</li>
+      <li><b>Overdue</b> follows Finance's creditor report: open vendor items past their payment-term due date. Trading = merchandise vendors (codes starting 2). Days overdue is value-weighted.</li>
+    </ol>
+  </section>
+  <footer><span>Company level · refreshed daily at 07:30 and 11:30 IST</span><span>V2 Pulse · CXO Dashboards › CEO Dashboard</span></footer>
+</main>
+</div>
+
+<script src="/cxo/ceo.js"></script>
+</body>
+</html>

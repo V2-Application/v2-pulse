@@ -1,0 +1,125 @@
+"""T&A PO DELETION - Excel grid (30-Nov-2026, Pinku: "same Excel grid as the LIVE GRC TRACKER" for the PO deletion report
+2f09b76a in B&M > T&A): the MIS explorer page (filter row under SUB TOTAL, frozen columns, Presets / Tree / Detail,
+row / column selection, Excel download) over the deleted PO lines.
+
+DATA: V2RETAIL.PULSE.V_BI_PO_DELETION - one row per deleted PO line (SAP, GOLD.BM_DELETED_PO_LINES, rebuilt daily), with
+the re-raise match (same vendor + article raised again after the delete), age band (PO date -> delete date) and Rs values.
+Lines deleted before 30-09-2025 have no delete date / user (not in SAP's change log).
+"""
+import collections
+import time
+
+from .mis_explorer_engine import Explorer, make_reader
+
+SCH = "V2RETAIL.PULSE"
+VIEW_ = f"{SCH}.V_BI_PO_DELETION"
+
+_read, _connect = make_reader("mis-tna-po-del")
+_META = {"at": 0.0, "val": None}
+
+
+def _m(cid, col, label, band, sql=None, fmt="q"):
+    return {"id": cid, "col": col, "label": label, "kind": "measure", "fmt": fmt, "qty": False,
+            "sql": sql or f"SUM({col})", "band": band, "shown": True}
+
+
+MEASURES = [
+    _m("x_lines", "LINE_CNT", "DEL LINES", "DELETED"),
+    _m("x_qty", "QTY", "DEL QTY", "DELETED"),
+    _m("x_val", "VALUE", "DEL VALUE (Rs)", "DELETED"),
+    _m("x_rr_lines", "RERAISED_LINE", "RE-RAISED LINES", "RE-RAISED"),
+    _m("x_rr_qty", "RERAISED_QTY", "RE-RAISED QTY", "RE-RAISED"),
+    _m("x_rr_val", "RERAISED_VAL", "RE-RAISED VALUE (Rs)", "RE-RAISED"),
+    _m("x_rr_pct", "RERAISED_LINE", "RE-RAISED %", "RE-RAISED", sql="SUM(RERAISED_LINE) * 100 / NULLIF(SUM(LINE_CNT), 0)", fmt="p"),
+    _m("x_nr_qty", "NOT_RERAISED_QTY", "NOT RE-RAISED QTY", "NOT RE-RAISED"),
+    _m("x_nr_val", "NOT_RERAISED_VAL", "NOT RE-RAISED VALUE (Rs)", "NOT RE-RAISED"),
+    _m("x_whole_po", "WHOLE_PO_LINE", "WHOLE-PO LINES", "HOW"),
+    _m("x_blocked", "BLOCKED_LINE", "BLOCKED LINES", "HOW"),
+    _m("x_days", "DAYS_PO_TO_DELETE", "DAYS PO TO DELETE", "AGEING", sql="AVG(DAYS_PO_TO_DELETE)", fmt="x"),
+]
+# detail columns (one row = one deleted PO line), in the order shown
+DIMS = [("PO_NO", "PO NO."), ("PO_ITEM", "PO ITEM"), ("SEG", "SEG"), ("DIVISION", "DIV"), ("SUB_DIV", "SUB-DIV"),
+        ("MAJ_CAT", "MAJ-CAT"), ("PO_TYPE", "PO TYPE"), ("PO_DATE", "PO DATE"),
+        ("VENDOR_CODE", "VND CD"), ("VENDOR_NAME", "VND NM"), ("VENDOR_CITY", "VND CITY"), ("PLANT", "PLANT"),
+        ("ARTICLE", "ARTICLE"), ("ARTICLE_DESC", "ARTICLE DESC"), ("MC_DESC", "MC"),
+        ("STATUS", "STATUS"), ("PO_DELETE_SCOPE", "DELETE SCOPE"), ("DELETED_DATE", "DEL DATE"), ("DELETED_BY", "DEL BY"),
+        ("DELETED_TCODE", "DEL TCODE"), ("AGE_BAND", "AGE BAND"), ("RERAISE_STATUS", "RE-RAISE STATUS"),
+        ("RERAISED_PO", "RE-RAISED PO"), ("RERAISED_PO_DATE", "RE-RAISED PO DATE"), ("PO_CREATED_BY", "PO CREATED BY")]
+BASE_COLS = sorted({c["col"] for c in MEASURES} | {d for d, _l in DIMS} | {"LINE_KEY", "DELETED_MONTH", "PO_MONTH", "VENDOR"})
+LEVELS = collections.OrderedDict([
+    ("SEGMENT", ("SEG", "SEG", None)), ("DIVISION", ("DIV", "DIVISION", None)), ("SUB_DIVISION", ("SUB-DIV", "SUB_DIV", None)),
+    ("MAJOR_CATEGORY", ("MAJ-CAT", "MAJ_CAT", None)),
+    ("VENDOR", ("VENDOR", "VENDOR", None)), ("PO", ("PO NO.", "PO_NO", None)), ("PO_TYPE", ("PO TYPE", "PO_TYPE", None)),
+    ("AGE_BAND", ("AGE BAND", "AGE_BAND", None)), ("RERAISE", ("RE-RAISE", "RERAISE_STATUS", None)),
+    ("DELETED_MONTH", ("DEL MONTH", "DELETED_MONTH", None)), ("PO_MONTH", ("PO MONTH", "PO_MONTH", None)),
+    ("DELETED_BY", ("DEL BY", "DELETED_BY", None))])
+
+
+def _catalogue():
+    groups = collections.OrderedDict()
+    for c in MEASURES:
+        groups.setdefault(c["band"], []).append({"id": c["id"], "label": c["label"].strip(), "fmt": c["fmt"], "sql": c["sql"]})
+    gl = [{"group": g, "cols": cs} for g, cs in groups.items()]
+    return {"groups": gl, "byId": {c["id"]: c for g in gl for c in g["cols"]}, "cols": BASE_COLS}
+
+
+def _meta(refresh=False):
+    if not refresh and _META["val"] is not None and time.time() - _META["at"] < 300:
+        return _META["val"]
+    _n, rows = _read(f"SELECT MAX(LAST_REFRESHED), MAX(DELETED_DATE), COUNT(*) FROM {VIEW_}")
+    ref, last_del, n = rows[0] if rows else (None, None, 0)
+    ready = None
+    if n:
+        as_of = last_del.isoformat() if hasattr(last_del, "isoformat") else str(last_del or "")[:10]
+        ready = {"run_id": as_of, "as_of": as_of, "status": "OK", "started_at": None, "finished_at": ref, "rows": int(n),
+                 "requested_by": None, "build_id": f"{as_of}:{ref}:{int(n)}"}
+    val = {"ready": ready, "latest": ready, "history": [ready] if ready else [], "cat": _catalogue() if ready else None,
+           "notices": [f"Deleted PO lines from SAP (one row per PO line), refreshed daily - last refresh {ref or ''}. "
+                       "Re-raised = same vendor and article raised on a new PO after the delete. Lines deleted before "
+                       "30-09-2025 have no delete date / user (not in SAP's change log)."]}
+    _META.update(at=time.time(), val=val)
+    return val
+
+
+def _src(ready):
+    return VIEW_
+
+
+EXP = Explorer(
+    key="tnapodel", prefix="/api/v1/mis/tna-po-deletion", name="T&A PO Deletion", read=_read, connect=_connect,
+    meta=_meta, source=_src, source_label="PULSE.V_BI_PO_DELETION (SAP deleted PO lines)",
+    levels=LEVELS,
+    presets={"store": ["SEGMENT", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY"],
+             "product": ["VENDOR", "PO", "AGE_BAND", "RERAISE", "DELETED_MONTH", "PO_MONTH", "PO_TYPE", "DELETED_BY"]},
+    cfg_table=f"{SCH}.TNA_PO_DEL_EXP_CONFIG",   # made by the engine on an admin's first save
+    default_cols=[c["id"] for c in MEASURES],
+    tile_sql={"T_LINES": "SUM(LINE_CNT)", "T_VAL": "SUM(VALUE)", "T_RR": "SUM(RERAISED_LINE)", "T_NRV": "SUM(NOT_RERAISED_VAL)"},
+    grain=["LINE_KEY"],
+    first_dims=DIMS,
+    unique_grain=True,
+    detail_levels=[],
+    level_order={k: "1" for k in LEVELS},
+    search=["PO_NO", "VENDOR_NAME", "MAJ_CAT", "ARTICLE"], rank_sql="SUM(VALUE)",
+    sort_re=r"^x_val$", file_stem="TNA_PO_DELETION")
+_engine_config = EXP.config
+
+
+def _default_layout():
+    groups = collections.OrderedDict()
+    for c in MEASURES:
+        groups.setdefault(c["band"], []).append(c["id"])
+    return {"order": ["_d_" + d for d, _l in DIMS] + [c["id"] for c in MEASURES],
+            "groups": [{"name": g, "cols": ids} for g, ids in groups.items()],
+            "frozen": {"_d_PO_NO": 1, "_d_PO_ITEM": 1}}
+
+
+def _config(refresh=False):
+    """Until an admin saves a layout, the report's blocks are the layout (nothing is written)."""
+    v = _engine_config(refresh)
+    if not v.get("updated_by"):
+        v = dict(v, layout=dict(_default_layout(), **(v.get("layout") or {})))
+    return v
+
+
+EXP.config = _config
+router = EXP.router

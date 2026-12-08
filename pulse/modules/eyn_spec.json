@@ -1,0 +1,5512 @@
+{
+ "source": "Retail app Karma Yes/No checklists (E-CODE + today status), HRMS employee master + attendance, via Snowflake; refreshed daily 06:30 IST (T-1D)",
+ "loaded_at": "",
+ "meta_table": "EYN_METAV",
+ "sheets": [
+  {
+   "key": "SUMMARY",
+   "sheet": "SUMMARY",
+   "kind": "detail",
+   "title": "Emp Wise Yes/No - Summary (zone x group)",
+   "table": "EYN_SUMMARY",
+   "depth": 2,
+   "store_col": null,
+   "rows": 120,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [
+      "ZONE"
+     ],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "ZONE"
+     ],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "ZONE"
+     ],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "EMPLOYEES"
+     ],
+     "name": "EMP COUNT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "EMPLOYEES"
+     ],
+     "name": "EMP Y (MTD)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "EMPLOYEES"
+     ],
+     "name": "EMP N (MTD)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "EMPLOYEES"
+     ],
+     "name": "EMP Y %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "T-1D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "L7D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    }
+   ]
+  },
+  {
+   "key": "EMP",
+   "sheet": "EMP WISE",
+   "kind": "detail",
+   "title": "Emp Wise Yes/No - Emp Wise",
+   "table": "EYN_EMP",
+   "depth": 3,
+   "store_col": "C007",
+   "rows": 13000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C003",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C001",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "RM NAME",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "ATTENDANCE (YD STATUS + MTD)"
+     ],
+     "name": "YD STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "ATTENDANCE (YD STATUS + MTD)"
+     ],
+     "name": "PRESENT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "ATTENDANCE (YD STATUS + MTD)"
+     ],
+     "name": "ABSENT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "ATTENDANCE (YD STATUS + MTD)"
+     ],
+     "name": "LEAVE",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "ATTENDANCE (YD STATUS + MTD)"
+     ],
+     "name": "WEEK OFF",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "BGT VS ACT",
+      "T-1D"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "BGT VS ACT",
+      "T-1D"
+     ],
+     "name": "ACH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "BGT VS ACT",
+      "L7D"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "BGT VS ACT",
+      "L7D"
+     ],
+     "name": "ACH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "BGT VS ACT",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "BGT VS ACT",
+      "MTD"
+     ],
+     "name": "ACH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "T-1D",
+     "fmt": "pct",
+     "ratio": [
+      "C019",
+      "C018"
+     ]
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "L7D",
+     "fmt": "pct",
+     "ratio": [
+      "C021",
+      "C020"
+     ]
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "MTD",
+     "fmt": "pct",
+     "ratio": [
+      "C023",
+      "C022"
+     ]
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "HL",
+     "fmt": "text"
+    }
+   ],
+   "click": {
+    "row": {
+     "sheet": "DET",
+     "map": {
+      "0": 8
+     }
+    }
+   }
+  },
+  {
+   "key": "DAY",
+   "sheet": "DAY WISE",
+   "kind": "detail",
+   "title": "Emp Wise Yes/No - Day Wise (Y = all daily checklists filled, N = pending, WO / LV / AB = week off / leave / absent)",
+   "table": "EYN_DAY",
+   "depth": 2,
+   "store_col": "C007",
+   "rows": 13000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C003",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C001",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "RM NAME",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "01",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "02",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "03",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "04",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "05",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "06",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "07",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "08",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "09",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "10",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "11",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "12",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "13",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "14",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "15",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "16",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "17",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "18",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "19",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "20",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "21",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "22",
+     "fmt": "text"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "23",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "24",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "25",
+     "fmt": "text"
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "26",
+     "fmt": "text"
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "27",
+     "fmt": "text"
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "28",
+     "fmt": "text"
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "29",
+     "fmt": "text"
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "30",
+     "fmt": "text"
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "DAY WISE STATUS (DAY OF MONTH)"
+     ],
+     "name": "31",
+     "fmt": "text"
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "MTD"
+     ],
+     "name": "Y DAYS",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "MTD"
+     ],
+     "name": "N DAYS",
+     "fmt": "num",
+     "sum": true
+    }
+   ],
+   "click": {
+    "row": {
+     "sheet": "DET",
+     "map": {
+      "0": 8
+     }
+    }
+   }
+  },
+  {
+   "key": "ST",
+   "sheet": "ST WISE",
+   "kind": "one",
+   "title": "Emp Wise Yes/No - Store Wise (filled / expected of all mapped staff)",
+   "table": "EYN_ST",
+   "depth": 2,
+   "store_col": "C007",
+   "rows": 600,
+   "export": true,
+   "columns": [
+    {
+     "col": "C003",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C001",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "RM NAME",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "ALL - YES/NO COMPLIANCE %"
+     ],
+     "name": "TOTAL EMP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "ALL - YES/NO COMPLIANCE %"
+     ],
+     "name": "T-1D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "ALL - YES/NO COMPLIANCE %"
+     ],
+     "name": "L7D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "ALL - YES/NO COMPLIANCE %"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "SM"
+     ],
+     "name": "EMP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "SM"
+     ],
+     "name": "MTD %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "ASM"
+     ],
+     "name": "EMP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "ASM"
+     ],
+     "name": "MTD %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "FM"
+     ],
+     "name": "EMP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "FM"
+     ],
+     "name": "MTD %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "LOBM"
+     ],
+     "name": "EMP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "LOBM"
+     ],
+     "name": "MTD %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "LP"
+     ],
+     "name": "EMP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "LP"
+     ],
+     "name": "MTD %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "ELECTRICIAN"
+     ],
+     "name": "EMP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "ELECTRICIAN"
+     ],
+     "name": "MTD %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "OTHER"
+     ],
+     "name": "EMP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "OTHER"
+     ],
+     "name": "MTD %",
+     "fmt": "pct"
+    }
+   ],
+   "click": {
+    "row": {
+     "sheet": "EMP",
+     "map": {
+      "6": 6
+     }
+    }
+   }
+  },
+  {
+   "key": "SM",
+   "sheet": "SM WISE",
+   "kind": "detail",
+   "title": "Emp Wise Yes/No - Sm Wise (per checklist: TD = T-1D, MTD = filled / expected)",
+   "table": "EYN_SMV",
+   "depth": 3,
+   "store_col": "C007",
+   "rows": 6000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C003",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C001",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "RM NAME",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "T-1D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "L7D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "HL",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "1.SM Y_N FLOOR WALK CHECKLIST"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "1.SM Y_N FLOOR WALK CHECKLIST"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "1.1 SM Y_N MANPOWER PLANNING"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "1.1 SM Y_N MANPOWER PLANNING"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "2.SM Y_N 0002 PROCESS & COMPLIANCE CHECK"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "2.SM Y_N 0002 PROCESS & COMPLIANCE CHECK"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "3. SM Y_N OPS DASHBOARD REVIEW & ATR"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "3. SM Y_N OPS DASHBOARD REVIEW & ATR"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "5.SM Y_N GAP REPORT WORKING"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "5.SM Y_N GAP REPORT WORKING"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "6.SM Y_N ISSUE TRACKER - FOLLOW UPS & ATR"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "6.SM Y_N ISSUE TRACKER - FOLLOW UPS & ATR"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "7.SM Y_N DR RAISE ACTIVITY ON VV ARTICLE"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "7.SM Y_N DR RAISE ACTIVITY ON VV ARTICLE"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "8.SM Y_N CCTV MONITORING"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "8.SM Y_N CCTV MONITORING"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "9.SM Y_N TASK TRACKER"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "9.SM Y_N TASK TRACKER"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "10. SM Y_N CASH & EXP SETTLEMENT"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "10. SM Y_N CASH & EXP SETTLEMENT"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "11.SM Y_N DAY END CHECKLIST"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "11.SM Y_N DAY END CHECKLIST"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "13.SM Y_N WEEKLY REVIEW (7D) [WEEKLY]"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "13.SM Y_N WEEKLY REVIEW (7D) [WEEKLY]"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "14. SM Y_N MONTHLY TASK & REVIEW (1M) [MONTHLY]"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "14. SM Y_N MONTHLY TASK & REVIEW (1M) [MONTHLY]"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "15. SM Y_N LAYOUT PLAN (7D) [WEEKLY]"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "15. SM Y_N LAYOUT PLAN (7D) [WEEKLY]"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "SM Y_N ALLOCATION PLAN (7D) [WEEKLY]"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "SM Y_N ALLOCATION PLAN (7D) [WEEKLY]"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    }
+   ],
+   "click": {
+    "row": {
+     "sheet": "ANS",
+     "map": {
+      "3": [
+       8,
+       "STORE {6}"
+      ]
+     },
+     "set": {
+      "1": [
+       "1.SM Y_N FLOOR WALK CHECKLIST",
+       "1.1 SM Y_N MANPOWER PLANNING",
+       "2.SM Y_N 0002 PROCESS & COMPLIANCE CHECK",
+       "3. SM Y_N OPS DASHBOARD REVIEW & ATR",
+       "5.SM Y_N GAP REPORT WORKING",
+       "6.SM Y_N ISSUE TRACKER - FOLLOW UPS & ATR",
+       "7.SM Y_N DR RAISE ACTIVITY ON VV ARTICLE",
+       "8.SM Y_N CCTV MONITORING",
+       "9.SM Y_N TASK TRACKER",
+       "10. SM Y_N CASH & EXP SETTLEMENT",
+       "11.SM Y_N DAY END CHECKLIST",
+       "13.SM Y_N WEEKLY REVIEW (7D) [WEEKLY]",
+       "14. SM Y_N MONTHLY TASK & REVIEW (1M) [MONTHLY]",
+       "15. SM Y_N LAYOUT PLAN (7D) [WEEKLY]",
+       "SM Y_N ALLOCATION PLAN (7D) [WEEKLY]"
+      ]
+     }
+    },
+    "cols": {
+     "17": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "1.SM Y_N FLOOR WALK CHECKLIST"
+       ]
+      }
+     },
+     "18": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "1.SM Y_N FLOOR WALK CHECKLIST"
+       ]
+      }
+     },
+     "19": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "1.1 SM Y_N MANPOWER PLANNING"
+       ]
+      }
+     },
+     "20": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "1.1 SM Y_N MANPOWER PLANNING"
+       ]
+      }
+     },
+     "21": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "2.SM Y_N 0002 PROCESS & COMPLIANCE CHECK"
+       ]
+      }
+     },
+     "22": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "2.SM Y_N 0002 PROCESS & COMPLIANCE CHECK"
+       ]
+      }
+     },
+     "23": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "3. SM Y_N OPS DASHBOARD REVIEW & ATR"
+       ]
+      }
+     },
+     "24": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "3. SM Y_N OPS DASHBOARD REVIEW & ATR"
+       ]
+      }
+     },
+     "25": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "5.SM Y_N GAP REPORT WORKING"
+       ]
+      }
+     },
+     "26": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "5.SM Y_N GAP REPORT WORKING"
+       ]
+      }
+     },
+     "27": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "6.SM Y_N ISSUE TRACKER - FOLLOW UPS & ATR"
+       ]
+      }
+     },
+     "28": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "6.SM Y_N ISSUE TRACKER - FOLLOW UPS & ATR"
+       ]
+      }
+     },
+     "29": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "7.SM Y_N DR RAISE ACTIVITY ON VV ARTICLE"
+       ]
+      }
+     },
+     "30": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "7.SM Y_N DR RAISE ACTIVITY ON VV ARTICLE"
+       ]
+      }
+     },
+     "31": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "8.SM Y_N CCTV MONITORING"
+       ]
+      }
+     },
+     "32": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "8.SM Y_N CCTV MONITORING"
+       ]
+      }
+     },
+     "33": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "9.SM Y_N TASK TRACKER"
+       ]
+      }
+     },
+     "34": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "9.SM Y_N TASK TRACKER"
+       ]
+      }
+     },
+     "35": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "10. SM Y_N CASH & EXP SETTLEMENT"
+       ]
+      }
+     },
+     "36": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "10. SM Y_N CASH & EXP SETTLEMENT"
+       ]
+      }
+     },
+     "37": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "11.SM Y_N DAY END CHECKLIST"
+       ]
+      }
+     },
+     "38": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "11.SM Y_N DAY END CHECKLIST"
+       ]
+      }
+     },
+     "39": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "13.SM Y_N WEEKLY REVIEW (7D) [WEEKLY]"
+       ]
+      }
+     },
+     "40": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "13.SM Y_N WEEKLY REVIEW (7D) [WEEKLY]"
+       ]
+      }
+     },
+     "41": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "14. SM Y_N MONTHLY TASK & REVIEW (1M) [MONTHLY]"
+       ]
+      }
+     },
+     "42": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "14. SM Y_N MONTHLY TASK & REVIEW (1M) [MONTHLY]"
+       ]
+      }
+     },
+     "43": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "15. SM Y_N LAYOUT PLAN (7D) [WEEKLY]"
+       ]
+      }
+     },
+     "44": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "15. SM Y_N LAYOUT PLAN (7D) [WEEKLY]"
+       ]
+      }
+     },
+     "45": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "SM Y_N ALLOCATION PLAN (7D) [WEEKLY]"
+       ]
+      }
+     },
+     "46": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "SM Y_N ALLOCATION PLAN (7D) [WEEKLY]"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "key": "ASM",
+   "sheet": "ASM WISE",
+   "kind": "detail",
+   "title": "Emp Wise Yes/No - Asm Wise (per checklist: TD = T-1D, MTD = filled / expected)",
+   "table": "EYN_ASMV",
+   "depth": 3,
+   "store_col": "C007",
+   "rows": 6000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C003",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C001",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "RM NAME",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "T-1D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "L7D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "HL",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "1.ASM Y_N FLOOR WALK CHECKLIST"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "1.ASM Y_N FLOOR WALK CHECKLIST"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "2.ASM Y_N DASHBOARD REVIEW"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "2.ASM Y_N DASHBOARD REVIEW"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "3.ASM Y_N SALES & DISPLAY PLAN"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "3.ASM Y_N SALES & DISPLAY PLAN"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "4.ASM Y_N L-ART TAGGING"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "4.ASM Y_N L-ART TAGGING"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "5.ASM Y_N GAP REPORT WORKING"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "5.ASM Y_N GAP REPORT WORKING"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "6.ASM Y_N DR RAISE ACTIVITY ON VV ARTICLE"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "6.ASM Y_N DR RAISE ACTIVITY ON VV ARTICLE"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "7.ASM Y_N MONTHLY REPORT REVIEW [MONTHLY]"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "7.ASM Y_N MONTHLY REPORT REVIEW [MONTHLY]"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "8.ASM Y_N DAY END CHECKLIST"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "8.ASM Y_N DAY END CHECKLIST"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "9.ASM Y_N VV MAJ CAT WORKING"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "9.ASM Y_N VV MAJ CAT WORKING"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "10.ASM Y_N PLANO GRAM PLAN"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "10.ASM Y_N PLANO GRAM PLAN"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    }
+   ],
+   "click": {
+    "row": {
+     "sheet": "ANS",
+     "map": {
+      "3": [
+       8,
+       "STORE {6}"
+      ]
+     },
+     "set": {
+      "1": [
+       "1.ASM Y_N FLOOR WALK CHECKLIST",
+       "2.ASM Y_N DASHBOARD REVIEW",
+       "3.ASM Y_N SALES & DISPLAY PLAN",
+       "4.ASM Y_N L-ART TAGGING",
+       "5.ASM Y_N GAP REPORT WORKING",
+       "6.ASM Y_N DR RAISE ACTIVITY ON VV ARTICLE",
+       "7.ASM Y_N MONTHLY REPORT REVIEW [MONTHLY]",
+       "8.ASM Y_N DAY END CHECKLIST",
+       "9.ASM Y_N VV MAJ CAT WORKING",
+       "10.ASM Y_N PLANO GRAM PLAN"
+      ]
+     }
+    },
+    "cols": {
+     "17": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "1.ASM Y_N FLOOR WALK CHECKLIST"
+       ]
+      }
+     },
+     "18": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "1.ASM Y_N FLOOR WALK CHECKLIST"
+       ]
+      }
+     },
+     "19": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "2.ASM Y_N DASHBOARD REVIEW"
+       ]
+      }
+     },
+     "20": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "2.ASM Y_N DASHBOARD REVIEW"
+       ]
+      }
+     },
+     "21": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "3.ASM Y_N SALES & DISPLAY PLAN"
+       ]
+      }
+     },
+     "22": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "3.ASM Y_N SALES & DISPLAY PLAN"
+       ]
+      }
+     },
+     "23": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "4.ASM Y_N L-ART TAGGING"
+       ]
+      }
+     },
+     "24": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "4.ASM Y_N L-ART TAGGING"
+       ]
+      }
+     },
+     "25": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "5.ASM Y_N GAP REPORT WORKING"
+       ]
+      }
+     },
+     "26": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "5.ASM Y_N GAP REPORT WORKING"
+       ]
+      }
+     },
+     "27": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "6.ASM Y_N DR RAISE ACTIVITY ON VV ARTICLE"
+       ]
+      }
+     },
+     "28": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "6.ASM Y_N DR RAISE ACTIVITY ON VV ARTICLE"
+       ]
+      }
+     },
+     "29": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "7.ASM Y_N MONTHLY REPORT REVIEW [MONTHLY]"
+       ]
+      }
+     },
+     "30": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "7.ASM Y_N MONTHLY REPORT REVIEW [MONTHLY]"
+       ]
+      }
+     },
+     "31": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "8.ASM Y_N DAY END CHECKLIST"
+       ]
+      }
+     },
+     "32": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "8.ASM Y_N DAY END CHECKLIST"
+       ]
+      }
+     },
+     "33": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "9.ASM Y_N VV MAJ CAT WORKING"
+       ]
+      }
+     },
+     "34": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "9.ASM Y_N VV MAJ CAT WORKING"
+       ]
+      }
+     },
+     "35": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "10.ASM Y_N PLANO GRAM PLAN"
+       ]
+      }
+     },
+     "36": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "10.ASM Y_N PLANO GRAM PLAN"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "key": "FM",
+   "sheet": "FM WISE",
+   "kind": "detail",
+   "title": "Emp Wise Yes/No - Fm Wise (per checklist: TD = T-1D, MTD = filled / expected)",
+   "table": "EYN_FMV",
+   "depth": 3,
+   "store_col": "C007",
+   "rows": 6000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C003",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C001",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "RM NAME",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "T-1D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "L7D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "HL",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "1.FM YN - FLOOR WALK"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "1.FM YN - FLOOR WALK"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "2.FM Y_N MAJ CAT COUNTING"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "2.FM Y_N MAJ CAT COUNTING"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "3.FM Y_N - C ARTICLE IMPLEMENTATION & LIQUIDATION"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "3.FM Y_N - C ARTICLE IMPLEMENTATION & LIQUIDATION"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "4.FM Y_N PHY GND REVIEW"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "4.FM Y_N PHY GND REVIEW"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "5.FM YN -ONE MAJ CAT REVIEW"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "5.FM YN -ONE MAJ CAT REVIEW"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "6.FM Y_N - GAP REPORT WORKING & ATR"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "6.FM Y_N - GAP REPORT WORKING & ATR"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "7.FM Y_N - DPN & PLANOGRAM BGT VS ACT"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "7.FM Y_N - DPN & PLANOGRAM BGT VS ACT"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "8.FM Y_N - L ARTICLE & MIX ARTICLE WORKING"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "8.FM Y_N - L ARTICLE & MIX ARTICLE WORKING"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "9.FM Y_N - DAY END CHECKLIST"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "9.FM Y_N - DAY END CHECKLIST"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "10. FM YN - BAY WISE VIDEO"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "10. FM YN - BAY WISE VIDEO"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    }
+   ],
+   "click": {
+    "row": {
+     "sheet": "ANS",
+     "map": {
+      "3": [
+       8,
+       "STORE {6}"
+      ]
+     },
+     "set": {
+      "1": [
+       "1.FM YN - FLOOR WALK",
+       "2.FM Y_N MAJ CAT COUNTING",
+       "3.FM Y_N - C ARTICLE IMPLEMENTATION & LIQUIDATION",
+       "4.FM Y_N PHY GND REVIEW",
+       "5.FM YN -ONE MAJ CAT REVIEW",
+       "6.FM Y_N - GAP REPORT WORKING & ATR",
+       "7.FM Y_N - DPN & PLANOGRAM BGT VS ACT",
+       "8.FM Y_N - L ARTICLE & MIX ARTICLE WORKING",
+       "9.FM Y_N - DAY END CHECKLIST",
+       "10. FM YN - BAY WISE VIDEO"
+      ]
+     }
+    },
+    "cols": {
+     "17": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "1.FM YN - FLOOR WALK"
+       ]
+      }
+     },
+     "18": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "1.FM YN - FLOOR WALK"
+       ]
+      }
+     },
+     "19": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "2.FM Y_N MAJ CAT COUNTING"
+       ]
+      }
+     },
+     "20": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "2.FM Y_N MAJ CAT COUNTING"
+       ]
+      }
+     },
+     "21": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "3.FM Y_N - C ARTICLE IMPLEMENTATION & LIQUIDATION"
+       ]
+      }
+     },
+     "22": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "3.FM Y_N - C ARTICLE IMPLEMENTATION & LIQUIDATION"
+       ]
+      }
+     },
+     "23": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "4.FM Y_N PHY GND REVIEW"
+       ]
+      }
+     },
+     "24": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "4.FM Y_N PHY GND REVIEW"
+       ]
+      }
+     },
+     "25": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "5.FM YN -ONE MAJ CAT REVIEW"
+       ]
+      }
+     },
+     "26": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "5.FM YN -ONE MAJ CAT REVIEW"
+       ]
+      }
+     },
+     "27": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "6.FM Y_N - GAP REPORT WORKING & ATR"
+       ]
+      }
+     },
+     "28": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "6.FM Y_N - GAP REPORT WORKING & ATR"
+       ]
+      }
+     },
+     "29": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "7.FM Y_N - DPN & PLANOGRAM BGT VS ACT"
+       ]
+      }
+     },
+     "30": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "7.FM Y_N - DPN & PLANOGRAM BGT VS ACT"
+       ]
+      }
+     },
+     "31": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "8.FM Y_N - L ARTICLE & MIX ARTICLE WORKING"
+       ]
+      }
+     },
+     "32": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "8.FM Y_N - L ARTICLE & MIX ARTICLE WORKING"
+       ]
+      }
+     },
+     "33": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "9.FM Y_N - DAY END CHECKLIST"
+       ]
+      }
+     },
+     "34": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "9.FM Y_N - DAY END CHECKLIST"
+       ]
+      }
+     },
+     "35": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "10. FM YN - BAY WISE VIDEO"
+       ]
+      }
+     },
+     "36": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "10. FM YN - BAY WISE VIDEO"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "key": "LOBM",
+   "sheet": "LOBM WISE",
+   "kind": "detail",
+   "title": "Emp Wise Yes/No - Lobm Wise (per checklist: TD = T-1D, MTD = filled / expected)",
+   "table": "EYN_LOBMV",
+   "depth": 3,
+   "store_col": "C007",
+   "rows": 6000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C003",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C001",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "RM NAME",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "T-1D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "L7D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "HL",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "LOBM YN - PHYSICAL GANDOLA REVIEW"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "LOBM YN - PHYSICAL GANDOLA REVIEW"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "LOBM YN - STOCK DISPLAY & DISPLAY MAINTAINANCE"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "LOBM YN - STOCK DISPLAY & DISPLAY MAINTAINANCE"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "LOBM YN - C ARTICLE DISPLAY AS PER SOP"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "LOBM YN - C ARTICLE DISPLAY AS PER SOP"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "LOBM YN - GND CLEANING & DUSTING"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "LOBM YN - GND CLEANING & DUSTING"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    }
+   ],
+   "click": {
+    "row": {
+     "sheet": "ANS",
+     "map": {
+      "3": [
+       8,
+       "STORE {6}"
+      ]
+     },
+     "set": {
+      "1": [
+       "LOBM YN - PHYSICAL GANDOLA REVIEW",
+       "LOBM YN - STOCK DISPLAY & DISPLAY MAINTAINANCE",
+       "LOBM YN - C ARTICLE DISPLAY AS PER SOP",
+       "LOBM YN - GND CLEANING & DUSTING"
+      ]
+     }
+    },
+    "cols": {
+     "17": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "LOBM YN - PHYSICAL GANDOLA REVIEW"
+       ]
+      }
+     },
+     "18": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "LOBM YN - PHYSICAL GANDOLA REVIEW"
+       ]
+      }
+     },
+     "19": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "LOBM YN - STOCK DISPLAY & DISPLAY MAINTAINANCE"
+       ]
+      }
+     },
+     "20": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "LOBM YN - STOCK DISPLAY & DISPLAY MAINTAINANCE"
+       ]
+      }
+     },
+     "21": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "LOBM YN - C ARTICLE DISPLAY AS PER SOP"
+       ]
+      }
+     },
+     "22": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "LOBM YN - C ARTICLE DISPLAY AS PER SOP"
+       ]
+      }
+     },
+     "23": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "LOBM YN - GND CLEANING & DUSTING"
+       ]
+      }
+     },
+     "24": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "LOBM YN - GND CLEANING & DUSTING"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "key": "LP",
+   "sheet": "LP WISE",
+   "kind": "detail",
+   "title": "Emp Wise Yes/No - Lp Wise (per checklist: TD = T-1D, MTD = filled / expected)",
+   "table": "EYN_LPV",
+   "depth": 3,
+   "store_col": "C007",
+   "rows": 6000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C003",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C001",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "RM NAME",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "T-1D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "L7D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "HL",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "LP FLOOR WALK CHECKLIST"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "LP FLOOR WALK CHECKLIST"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "LP YES_NO"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "LP YES_NO"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "DAILY DG METER READING"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "DAILY DG METER READING"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "DIESEL SOP CHECKLIST"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "DIESEL SOP CHECKLIST"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "DIESEL CONSUMPTION TRACKER"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "DIESEL CONSUMPTION TRACKER"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "INVERTER BACKUP TRACKER"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "INVERTER BACKUP TRACKER"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "BANKING REVIEW"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "BANKING REVIEW"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "SCRAP SALE"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "SCRAP SALE"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "VEHICLE RECEIVING PROCESS"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "VEHICLE RECEIVING PROCESS"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    }
+   ],
+   "click": {
+    "row": {
+     "sheet": "ANS",
+     "map": {
+      "3": [
+       8,
+       "STORE {6}"
+      ]
+     },
+     "set": {
+      "1": [
+       "LP FLOOR WALK CHECKLIST",
+       "LP YES_NO",
+       "DAILY DG METER READING",
+       "DIESEL SOP CHECKLIST",
+       "DIESEL CONSUMPTION TRACKER",
+       "INVERTER BACKUP TRACKER",
+       "BANKING REVIEW",
+       "SCRAP SALE",
+       "VEHICLE RECEIVING PROCESS"
+      ]
+     }
+    },
+    "cols": {
+     "17": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "LP FLOOR WALK CHECKLIST"
+       ]
+      }
+     },
+     "18": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "LP FLOOR WALK CHECKLIST"
+       ]
+      }
+     },
+     "19": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "LP YES_NO"
+       ]
+      }
+     },
+     "20": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "LP YES_NO"
+       ]
+      }
+     },
+     "21": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "DAILY DG METER READING"
+       ]
+      }
+     },
+     "22": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "DAILY DG METER READING"
+       ]
+      }
+     },
+     "23": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "DIESEL SOP CHECKLIST"
+       ]
+      }
+     },
+     "24": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "DIESEL SOP CHECKLIST"
+       ]
+      }
+     },
+     "25": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "DIESEL CONSUMPTION TRACKER"
+       ]
+      }
+     },
+     "26": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "DIESEL CONSUMPTION TRACKER"
+       ]
+      }
+     },
+     "27": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "INVERTER BACKUP TRACKER"
+       ]
+      }
+     },
+     "28": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "INVERTER BACKUP TRACKER"
+       ]
+      }
+     },
+     "29": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "BANKING REVIEW"
+       ]
+      }
+     },
+     "30": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "BANKING REVIEW"
+       ]
+      }
+     },
+     "31": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "SCRAP SALE"
+       ]
+      }
+     },
+     "32": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "SCRAP SALE"
+       ]
+      }
+     },
+     "33": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "VEHICLE RECEIVING PROCESS"
+       ]
+      }
+     },
+     "34": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "VEHICLE RECEIVING PROCESS"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "key": "ELEC",
+   "sheet": "ELECTRICIAN WISE",
+   "kind": "detail",
+   "title": "Emp Wise Yes/No - Electrician Wise (per checklist: TD = T-1D, MTD = filled / expected)",
+   "table": "EYN_ELECV",
+   "depth": 3,
+   "store_col": "C007",
+   "rows": 6000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C003",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C001",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "RM NAME",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "CM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "HIERARCHY"
+     ],
+     "name": "ST NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "T-1D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "L7D",
+     "fmt": "pct"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "YES/NO COMPLIANCE %"
+     ],
+     "name": "HL",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "ELECTRICIAN YN"
+     ],
+     "name": "TD",
+     "fmt": "pct"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "CHECKLIST WISE % (TD = T-1D, MTD)",
+      "ELECTRICIAN YN"
+     ],
+     "name": "MTD",
+     "fmt": "pct"
+    }
+   ],
+   "click": {
+    "row": {
+     "sheet": "ANS",
+     "map": {
+      "3": [
+       8,
+       "STORE {6}"
+      ]
+     },
+     "set": {
+      "1": [
+       "ELECTRICIAN YN"
+      ]
+     }
+    },
+    "cols": {
+     "17": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "ELECTRICIAN YN"
+       ]
+      }
+     },
+     "18": {
+      "sheet": "ANS",
+      "map": {
+       "3": [
+        8,
+        "STORE {6}"
+       ]
+      },
+      "set": {
+       "1": [
+        "ELECTRICIAN YN"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "key": "DET",
+   "sheet": "EMP DETAIL",
+   "kind": "detail",
+   "title": "Emp Wise Yes/No - Emp Detail (date x checklist: Y = filled, N = pending, - = no data, blank = off day; click a filled row = answers)",
+   "table": "EYN_DET",
+   "depth": 2,
+   "store_col": "C005",
+   "rows": 3000000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "EMP NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "EMPLOYEE"
+     ],
+     "name": "ST NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "DAY"
+     ],
+     "name": "DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "DAY"
+     ],
+     "name": "DAY STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "CHECKLIST"
+     ],
+     "name": "CHECKLIST",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "CHECKLIST"
+     ],
+     "name": "FILLED",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "CHECKLIST"
+     ],
+     "name": "TODAY STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "CHECKLIST"
+     ],
+     "name": "ATTENDANCE STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "CHECKLIST"
+     ],
+     "name": "MATCH",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "CHECKLIST"
+     ],
+     "name": "ENTRY",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "FILLED"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "sum": true
+    }
+   ],
+   "click": {
+    "row": {
+     "sheet": "ANS",
+     "map": {
+      "0": 6,
+      "1": 8,
+      "3": 13
+     },
+     "when": {
+      "9": "Y"
+     }
+    }
+   }
+  },
+  {
+   "key": "ANS",
+   "sheet": "ANSWERS",
+   "kind": "detail",
+   "title": "Emp Wise Yes/No - Answers (one row per filled entry, questions across; 📷 = evidence photo)",
+   "table": "EYN_ANS",
+   "depth": 2,
+   "store_col": "C003",
+   "rows": 3000000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [
+      "ENTRY"
+     ],
+     "name": "DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "ENTRY"
+     ],
+     "name": "CHECKLIST",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "ENTRY"
+     ],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "ENTRY"
+     ],
+     "name": "ENTRY",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "ENTRY"
+     ],
+     "name": "E-CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "ENTRY"
+     ],
+     "name": "TODAY STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "ENTRY"
+     ],
+     "name": "ATTENDANCE STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "ENTRY"
+     ],
+     "name": "SUBMITTED AT",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "ENTRY"
+     ],
+     "name": "QUESTIONS",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q1",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q2",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q3",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q4",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q5",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q6",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q7",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q8",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q9",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q10",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q11",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q12",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q13",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q14",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q15",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q16",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q17",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q18",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q19",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q20",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q21",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q22",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q23",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q24",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q25",
+     "fmt": "text"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q26",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q27",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q28",
+     "fmt": "text"
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q29",
+     "fmt": "text"
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q30",
+     "fmt": "text"
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q31",
+     "fmt": "text"
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q32",
+     "fmt": "text"
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q33",
+     "fmt": "text"
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q34",
+     "fmt": "text"
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q35",
+     "fmt": "text"
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q36",
+     "fmt": "text"
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q37",
+     "fmt": "text"
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q38",
+     "fmt": "text"
+    },
+    {
+     "col": "C048",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q39",
+     "fmt": "text"
+    },
+    {
+     "col": "C049",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q40",
+     "fmt": "text"
+    },
+    {
+     "col": "C050",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q41",
+     "fmt": "text"
+    },
+    {
+     "col": "C051",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q42",
+     "fmt": "text"
+    },
+    {
+     "col": "C052",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q43",
+     "fmt": "text"
+    },
+    {
+     "col": "C053",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q44",
+     "fmt": "text"
+    },
+    {
+     "col": "C054",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q45",
+     "fmt": "text"
+    },
+    {
+     "col": "C055",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q46",
+     "fmt": "text"
+    },
+    {
+     "col": "C056",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q47",
+     "fmt": "text"
+    },
+    {
+     "col": "C057",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q48",
+     "fmt": "text"
+    },
+    {
+     "col": "C058",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q49",
+     "fmt": "text"
+    },
+    {
+     "col": "C059",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q50",
+     "fmt": "text"
+    },
+    {
+     "col": "C060",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q51",
+     "fmt": "text"
+    },
+    {
+     "col": "C061",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q52",
+     "fmt": "text"
+    },
+    {
+     "col": "C062",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q53",
+     "fmt": "text"
+    },
+    {
+     "col": "C063",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q54",
+     "fmt": "text"
+    },
+    {
+     "col": "C064",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q55",
+     "fmt": "text"
+    },
+    {
+     "col": "C065",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q56",
+     "fmt": "text"
+    },
+    {
+     "col": "C066",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q57",
+     "fmt": "text"
+    },
+    {
+     "col": "C067",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q58",
+     "fmt": "text"
+    },
+    {
+     "col": "C068",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q59",
+     "fmt": "text"
+    },
+    {
+     "col": "C069",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q60",
+     "fmt": "text"
+    },
+    {
+     "col": "C070",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q61",
+     "fmt": "text"
+    },
+    {
+     "col": "C071",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q62",
+     "fmt": "text"
+    },
+    {
+     "col": "C072",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q63",
+     "fmt": "text"
+    },
+    {
+     "col": "C073",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q64",
+     "fmt": "text"
+    },
+    {
+     "col": "C074",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q65",
+     "fmt": "text"
+    },
+    {
+     "col": "C075",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q66",
+     "fmt": "text"
+    },
+    {
+     "col": "C076",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q67",
+     "fmt": "text"
+    },
+    {
+     "col": "C077",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q68",
+     "fmt": "text"
+    },
+    {
+     "col": "C078",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q69",
+     "fmt": "text"
+    },
+    {
+     "col": "C079",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q70",
+     "fmt": "text"
+    },
+    {
+     "col": "C080",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q71",
+     "fmt": "text"
+    },
+    {
+     "col": "C081",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q72",
+     "fmt": "text"
+    },
+    {
+     "col": "C082",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q73",
+     "fmt": "text"
+    },
+    {
+     "col": "C083",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q74",
+     "fmt": "text"
+    },
+    {
+     "col": "C084",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q75",
+     "fmt": "text"
+    },
+    {
+     "col": "C085",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q76",
+     "fmt": "text"
+    },
+    {
+     "col": "C086",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q77",
+     "fmt": "text"
+    },
+    {
+     "col": "C087",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q78",
+     "fmt": "text"
+    },
+    {
+     "col": "C088",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q79",
+     "fmt": "text"
+    },
+    {
+     "col": "C089",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q80",
+     "fmt": "text"
+    },
+    {
+     "col": "C090",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q81",
+     "fmt": "text"
+    },
+    {
+     "col": "C091",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q82",
+     "fmt": "text"
+    },
+    {
+     "col": "C092",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q83",
+     "fmt": "text"
+    },
+    {
+     "col": "C093",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q84",
+     "fmt": "text"
+    },
+    {
+     "col": "C094",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q85",
+     "fmt": "text"
+    },
+    {
+     "col": "C095",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q86",
+     "fmt": "text"
+    },
+    {
+     "col": "C096",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q87",
+     "fmt": "text"
+    },
+    {
+     "col": "C097",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q88",
+     "fmt": "text"
+    },
+    {
+     "col": "C098",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q89",
+     "fmt": "text"
+    },
+    {
+     "col": "C099",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q90",
+     "fmt": "text"
+    },
+    {
+     "col": "C100",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q91",
+     "fmt": "text"
+    },
+    {
+     "col": "C101",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q92",
+     "fmt": "text"
+    },
+    {
+     "col": "C102",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q93",
+     "fmt": "text"
+    },
+    {
+     "col": "C103",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q94",
+     "fmt": "text"
+    },
+    {
+     "col": "C104",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q95",
+     "fmt": "text"
+    },
+    {
+     "col": "C105",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q96",
+     "fmt": "text"
+    },
+    {
+     "col": "C106",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q97",
+     "fmt": "text"
+    },
+    {
+     "col": "C107",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q98",
+     "fmt": "text"
+    },
+    {
+     "col": "C108",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q99",
+     "fmt": "text"
+    },
+    {
+     "col": "C109",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q100",
+     "fmt": "text"
+    },
+    {
+     "col": "C110",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q101",
+     "fmt": "text"
+    },
+    {
+     "col": "C111",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q102",
+     "fmt": "text"
+    },
+    {
+     "col": "C112",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q103",
+     "fmt": "text"
+    },
+    {
+     "col": "C113",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q104",
+     "fmt": "text"
+    },
+    {
+     "col": "C114",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q105",
+     "fmt": "text"
+    },
+    {
+     "col": "C115",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q106",
+     "fmt": "text"
+    },
+    {
+     "col": "C116",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q107",
+     "fmt": "text"
+    },
+    {
+     "col": "C117",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q108",
+     "fmt": "text"
+    },
+    {
+     "col": "C118",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q109",
+     "fmt": "text"
+    },
+    {
+     "col": "C119",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q110",
+     "fmt": "text"
+    },
+    {
+     "col": "C120",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q111",
+     "fmt": "text"
+    },
+    {
+     "col": "C121",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q112",
+     "fmt": "text"
+    },
+    {
+     "col": "C122",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q113",
+     "fmt": "text"
+    },
+    {
+     "col": "C123",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q114",
+     "fmt": "text"
+    },
+    {
+     "col": "C124",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q115",
+     "fmt": "text"
+    },
+    {
+     "col": "C125",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q116",
+     "fmt": "text"
+    },
+    {
+     "col": "C126",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q117",
+     "fmt": "text"
+    },
+    {
+     "col": "C127",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q118",
+     "fmt": "text"
+    },
+    {
+     "col": "C128",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q119",
+     "fmt": "text"
+    },
+    {
+     "col": "C129",
+     "groups": [
+      "ANSWERS (question texts in the blue row above each checklist)"
+     ],
+     "name": "Q120",
+     "fmt": "text"
+    }
+   ],
+   "qhdr": {
+    "qs": 8,
+    "ck": 1,
+    "q0": 9
+   }
+  }
+ ]
+}

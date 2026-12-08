@@ -1,0 +1,20 @@
+/* 17-Nov-2026: folder tree on phones. The library (Reports / Masters) hides its "Folders" panel below 768px
+   ("hidden md:block" in the Browser chunk), so on a phone only the current folder's sub-folders showed and the tree was gone.
+   Below 768px the panel now shows above the folder contents: not sticky (it would sit over the list), and it scrolls inside
+   itself so a long tree does not push the reports off the screen. Desktop is unchanged. Loaded from index.html. */
+@media (max-width: 767px) {
+  aside[aria-label="Folders"] {
+    display: block !important;
+    position: static !important;
+    max-height: 45vh !important;
+    overflow: auto !important;
+  }
+  /* overrides.css hides the "Hide / Show folders" button on phones ("the tree is not shown on phones anyway"); it is now, so bring the button back. */
+  .pulse-lib-bar button.pulse-lib-tree {
+    display: inline-flex !important;
+  }
+  aside[aria-label="Folders"] [role="treeitem"] > div,
+  aside[aria-label="Folders"] [role="treeitem"] button {
+    min-height: 40px;
+  }
+}

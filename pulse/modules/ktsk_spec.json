@@ -1,0 +1,401 @@
+{
+ "source": "Karma app All Tasks via Snowflake (KARMA.TASKS_REPORT), refreshed daily ~04:00 IST",
+ "loaded_at": "",
+ "meta_table": "KTSK_META",
+ "sheets": [
+  {
+   "key": "DEPT",
+   "sheet": "DEPT WISE",
+   "kind": "one",
+   "title": "Karma — All tasks — Dept Wise",
+   "table": "KTSK_DEPT",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ASSIGNED TO DEPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TOTAL",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "COMPLETED",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "OVERAGING",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "HOLD",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "OTHER",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "COMPLETED %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "AVG AGEING (OPEN)",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "MTH",
+   "sheet": "MONTH WISE",
+   "kind": "one",
+   "title": "Karma — All tasks — Month Wise",
+   "table": "KTSK_MTH",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "MTH",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TOTAL",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "COMPLETED",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "OVERAGING",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "HOLD",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "OTHER",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "COMPLETED %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "AVG AGEING (OPEN)",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "TYPE",
+   "sheet": "TASK TYPE WISE",
+   "kind": "one",
+   "title": "Karma — All tasks — Task Type Wise",
+   "table": "KTSK_TYPE",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "TASK TYPE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TOTAL",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "COMPLETED",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "OVERAGING",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "HOLD",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "STATUS"
+     ],
+     "name": "OTHER",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "COMPLETED %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "AVG AGEING (OPEN)",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "TASKS",
+   "sheet": "ALL TASKS",
+   "kind": "detail",
+   "title": "Karma — All tasks — All Tasks",
+   "table": "KTSK_TASKS",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1627289,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "TASK #",
+     "fmt": "num"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "MTH",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "TASK TYPE",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "SOURCE TYPE",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "ASSIGNED BY"
+     ],
+     "name": "NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "ASSIGNED BY"
+     ],
+     "name": "ECODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "ASSIGNED BY"
+     ],
+     "name": "DEPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TASK",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "DESCRIPTION",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "PROJECT",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "ASSIGNED TO"
+     ],
+     "name": "NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "ASSIGNED TO"
+     ],
+     "name": "ECODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "ASSIGNED TO"
+     ],
+     "name": "DEPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "ACTION DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "TASK AGEING",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "HL",
+     "fmt": "text"
+    }
+   ]
+  }
+ ]
+}

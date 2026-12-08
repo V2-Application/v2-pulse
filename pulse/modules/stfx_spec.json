@@ -1,0 +1,1295 @@
+{
+ "source": "Retail app (Retail Planning > ST FLR FIX) via Snowflake, refreshed every 2 hours 07:00-23:00 IST",
+ "loaded_at": "",
+ "meta_table": "STFX_META",
+ "xlsx": {
+  "tot": "#FBE4D5"
+ },
+ "sheets": [
+  {
+   "key": "FLR",
+   "sheet": "01-ST_FLR_FIX",
+   "kind": "detail",
+   "title": "ST FLR FIX - store floor wise fixtures (BGT vs ACT)",
+   "table": "STFX_FLR",
+   "depth": 4,
+   "store_col": "C001",
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "name": "ST CD",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C001"
+    },
+    {
+     "name": "ST NM",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C002"
+    },
+    {
+     "name": "TERRITORY",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C004",
+     "ol": 1
+    },
+    {
+     "name": "ZONE",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C003",
+     "ol": 1
+    },
+    {
+     "name": "CL",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C005"
+    },
+    {
+     "name": "CM",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C006",
+     "ol": 2
+    },
+    {
+     "name": "ST OP DT",
+     "groups": [],
+     "fmt": "date",
+     "bg": "#B4C6E7",
+     "col": "C007",
+     "ol": 2
+    },
+    {
+     "name": "COMB",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C008"
+    },
+    {
+     "name": "FLR",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C009"
+    },
+    {
+     "name": "BLNK LAYOUT",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C010"
+    },
+    {
+     "name": "ST WRK PATH",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C011"
+    },
+    {
+     "name": "TTL FIX",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C012"
+    },
+    {
+     "name": "WALL GND",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C013"
+    },
+    {
+     "name": "FLOOR GND",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C014"
+    },
+    {
+     "name": "IMP GND",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C015"
+    },
+    {
+     "name": "TTL DISC TBLE",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7"
+     ],
+     "col": "C016"
+    },
+    {
+     "name": "SIZE-1",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-1"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C017"
+    },
+    {
+     "name": "QTY",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-1"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C018"
+    },
+    {
+     "name": "SIZE",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-2"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C019",
+     "ol": 3,
+     "olc": true
+    },
+    {
+     "name": "QTY",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-2"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C020",
+     "ol": 3,
+     "olc": true
+    },
+    {
+     "name": "SIZE",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-3"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C021",
+     "ol": 3,
+     "olc": true
+    },
+    {
+     "name": "QTY",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-3"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C022",
+     "ol": 3,
+     "olc": true
+    },
+    {
+     "name": "TW GLS CNTR",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C023"
+    },
+    {
+     "name": "PILLAR GND",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C024"
+    },
+    {
+     "name": "DC- GND ",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C025"
+    },
+    {
+     "name": "DC PROCESS GND",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C026",
+     "ol": 4
+    },
+    {
+     "name": "TTL FIX",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C027"
+    },
+    {
+     "name": "WALL GND",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C028"
+    },
+    {
+     "name": "FLOOR GND",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C029"
+    },
+    {
+     "name": "IMP GND",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C030"
+    },
+    {
+     "name": "TTL DISC TBLE",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7"
+     ],
+     "col": "C031"
+    },
+    {
+     "name": "SIZE-1",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-1"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C032"
+    },
+    {
+     "name": "QTY",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-1"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C033"
+    },
+    {
+     "name": "SIZE",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-2"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C034",
+     "ol": 5,
+     "olc": true
+    },
+    {
+     "name": "QTY",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-2"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C035",
+     "ol": 5,
+     "olc": true
+    },
+    {
+     "name": "SIZE",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-3"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C036",
+     "ol": 5,
+     "olc": true
+    },
+    {
+     "name": "QTY",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-3"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C037",
+     "ol": 5,
+     "olc": true
+    },
+    {
+     "name": "TW GLS CNTR",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C038"
+    },
+    {
+     "name": "PILLAR GND",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C039"
+    },
+    {
+     "name": "DC- GND ",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C040"
+    },
+    {
+     "name": "DC PROCESS GND",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C041",
+     "ol": 6
+    },
+    {
+     "name": "WG",
+     "groups": [
+      "SHORT & EXCESS FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C042",
+     "ol": 6
+    },
+    {
+     "name": "FG",
+     "groups": [
+      "SHORT & EXCESS FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C043",
+     "ol": 6
+    },
+    {
+     "name": "TTL",
+     "groups": [
+      "SHORT & EXCESS FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C044",
+     "ol": 6
+    },
+    {
+     "name": "ST_REMARKS",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C045"
+    },
+    {
+     "name": "CM_REMARKS",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C046"
+    },
+    {
+     "name": "RM_REMARKS",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C047"
+    },
+    {
+     "name": "ZM_REMARKS",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C048"
+    },
+    {
+     "name": "LAOUT CORRECTION",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C049"
+    },
+    {
+     "name": "ATTACH PHOTO",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C050"
+    },
+    {
+     "name": "NO OF PHOTOS",
+     "groups": [],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "col": "C051"
+    },
+    {
+     "name": "ACT STATUS",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C052"
+    }
+   ]
+  },
+  {
+   "key": "ST",
+   "sheet": "02-ST_WISE_SUMMARY",
+   "kind": "one",
+   "title": "ST WISE FIXTURES DETAIL - store wise summary",
+   "table": "STFX_ST",
+   "depth": 4,
+   "store_col": "C001",
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "name": "ST CD",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C001"
+    },
+    {
+     "name": "ST NM",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C002"
+    },
+    {
+     "name": "TERRITORY",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C004",
+     "ol": 1
+    },
+    {
+     "name": "ZONE",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C003",
+     "ol": 1
+    },
+    {
+     "name": "CL",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C005"
+    },
+    {
+     "name": "CM",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C006",
+     "ol": 2
+    },
+    {
+     "name": "ST OP DT",
+     "groups": [],
+     "fmt": "date",
+     "bg": "#B4C6E7",
+     "col": "C007",
+     "ol": 2
+    },
+    {
+     "name": "BLNK LAYOUT",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C008"
+    },
+    {
+     "name": "ST WRK PATH",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C009"
+    },
+    {
+     "name": "TTL FIX",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C010"
+    },
+    {
+     "name": "WALL GND",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C011"
+    },
+    {
+     "name": "FLOOR GND",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C012"
+    },
+    {
+     "name": "IMP GND",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C013"
+    },
+    {
+     "name": "TTL DISC TBLE",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7"
+     ],
+     "col": "C014"
+    },
+    {
+     "name": "SIZE-1",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-1"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C015"
+    },
+    {
+     "name": "QTY",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-1"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C016"
+    },
+    {
+     "name": "SIZE",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-2"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C017",
+     "ol": 3,
+     "olc": true
+    },
+    {
+     "name": "QTY",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-2"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C018",
+     "ol": 3,
+     "olc": true
+    },
+    {
+     "name": "SIZE",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-3"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C019",
+     "ol": 3,
+     "olc": true
+    },
+    {
+     "name": "QTY",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-3"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFC000",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C020",
+     "ol": 3,
+     "olc": true
+    },
+    {
+     "name": "TW GLS CNTR",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C021"
+    },
+    {
+     "name": "PILLAR GND",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C022"
+    },
+    {
+     "name": "DC- GND ",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C023"
+    },
+    {
+     "name": "DC PROCESS GND",
+     "groups": [
+      "FINAL-ST-FLR- BGT FIX AS PER LAYOUT WITH 5% DC"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFC000"
+     ],
+     "col": "C024",
+     "ol": 4
+    },
+    {
+     "name": "TTL FIX",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C025"
+    },
+    {
+     "name": "WALL GND",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C026"
+    },
+    {
+     "name": "FLOOR GND",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C027"
+    },
+    {
+     "name": "IMP GND",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C028"
+    },
+    {
+     "name": "TTL DISC TBLE",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7"
+     ],
+     "col": "C029"
+    },
+    {
+     "name": "SIZE-1",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-1"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C030"
+    },
+    {
+     "name": "QTY",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-1"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C031"
+    },
+    {
+     "name": "SIZE",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-2"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C032",
+     "ol": 5,
+     "olc": true
+    },
+    {
+     "name": "QTY",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-2"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C033",
+     "ol": 5,
+     "olc": true
+    },
+    {
+     "name": "SIZE",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-3"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C034",
+     "ol": 5,
+     "olc": true
+    },
+    {
+     "name": "QTY",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX",
+      "PERMANENT DISCOUNT TABLE",
+      "SIZE-3"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#FBE4D5",
+     "gbg": [
+      "#FFFF00",
+      "#B4C6E7",
+      "#B4C6E7"
+     ],
+     "col": "C035",
+     "ol": 5,
+     "olc": true
+    },
+    {
+     "name": "TW GLS CNTR",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C036"
+    },
+    {
+     "name": "PILLAR GND",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C037"
+    },
+    {
+     "name": "DC- GND ",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C038"
+    },
+    {
+     "name": "DC PROCESS GND",
+     "groups": [
+      "RETAIL VETTING (RETAIL APP: APPROVED + PENDING APPROVAL, SEE ACT STATUS) / FINAL-ST-FLR- ACT PHYSICAL FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C039",
+     "ol": 6
+    },
+    {
+     "name": "WG",
+     "groups": [
+      "SHORT & EXCESS FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C040",
+     "ol": 6
+    },
+    {
+     "name": "FG",
+     "groups": [
+      "SHORT & EXCESS FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C041",
+     "ol": 6
+    },
+    {
+     "name": "TTL",
+     "groups": [
+      "SHORT & EXCESS FIX"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFFF00"
+     ],
+     "col": "C042",
+     "ol": 6
+    },
+    {
+     "name": "ST_REMARKS",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C043"
+    },
+    {
+     "name": "CM_REMARKS",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C044"
+    },
+    {
+     "name": "RM_REMARKS",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C045"
+    },
+    {
+     "name": "ZM_REMARKS",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C046"
+    },
+    {
+     "name": "ATTACH PHOTO",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C047"
+    },
+    {
+     "name": "NO OF PHOTOS",
+     "groups": [],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#B4C6E7",
+     "col": "C048"
+    },
+    {
+     "name": "ACT STATUS",
+     "groups": [],
+     "fmt": "text",
+     "bg": "#B4C6E7",
+     "col": "C049"
+    }
+   ]
+  }
+ ]
+}

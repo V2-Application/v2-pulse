@@ -1,0 +1,367 @@
+/* V2Pulse look-and-feel overrides, injected into every page by pulse/app.py (spa).
+   Kept outside pulse/static so a web-app rebuild (which empties static/) does not remove them. */
+
+/* Folders in the Reports and Masters libraries use the Microsoft File Explorer folder yellow.
+   The icons are line drawings coloured with currentColor; the folder shapes are matched by their path. */
+svg path[d^="M3 6a1 1 0 0 1 1-1h5l2 2h9"],
+svg path[d^="M3 6a1 1 0 0 1 1-1h5l2 2h8"] {
+  fill: #ffc83d;
+  stroke: #d39b0a;
+}
+/* ...but not the Reports entry in the dark sidebar, which stays a plain line icon like its neighbours. */
+.rail-link svg path[d^="M3 6a1 1 0 0 1 1-1h5l2 2h9"],
+.rail-link svg path[d^="M3 6a1 1 0 0 1 1-1h5l2 2h8"] {
+  fill: none;
+  stroke: currentColor;
+}
+
+/* Sidebar: a tab overrides.js marked data-pulse-inactive is drawn as not active even though the web app set
+   aria-current on it (two tabs on the same path, e.g. Reports and Scheduled Reports). */
+.rail-link[data-pulse-inactive][aria-current=page] {
+  background: transparent;
+  color: var(--rail-text);
+  font-weight: 500;
+}
+.rail-link[data-pulse-inactive][aria-current=page]:hover {
+  background: var(--rail-2);
+  color: var(--rail-text-strong);
+}
+.rail-link[data-pulse-inactive][aria-current=page]:before {
+  display: none;
+}
+
+/* Library chips overrides.js hides: the Scheduled Reports section on the Reports page, and every other section on
+   the Scheduled Reports tab. */
+[role="group"][aria-label="Library"] button.chip[data-pulse-hidden] {
+  display: none !important;
+}
+
+/* Reports library, compact once a department is picked (overrides.js, 2026-10-28): the subtitle, the
+   Static/Dynamic switcher and the department chips give way to one slim bar, the title shrinks to one line. */
+[data-pulse-compact] > header {
+  align-items: center;
+  margin-bottom: 8px;
+}
+[data-pulse-compact] > header .icon-tile,
+[data-pulse-compact] > header h1 + div,
+[data-pulse-compact] > [data-pulse-switcher],
+[data-pulse-compact] > [role="group"][aria-label="Library"] {
+  display: none !important;
+}
+[data-pulse-compact] > header h1 {
+  font-size: 18px;
+}
+[data-pulse-compact] > header .input {
+  min-height: 34px;
+}
+.pulse-lib-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px 5px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--brand-soft);
+}
+.pulse-lib-bar[hidden] {
+  display: none;
+}
+.pulse-lib-cur {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text);
+}
+.pulse-lib-toggle {
+  margin-left: auto;
+}
+
+/* Report matrix (overrides.js): a folder's reports in Report / Gap x One liner / Detailed columns; the web app's
+   own list is hidden while the matrix shows it (it comes back in edit mode). */
+[data-pulse-matrix] > ul.card {
+  display: none !important;
+}
+/* The folder cards and the "Looking for a report..." hint go too: the folder tree on the left is the navigation.
+   With "Hide folders" the cards stay, as they are then the only way into a folder. */
+[data-pulse-lib]:not([data-pulse-notree]) [data-pulse-matrix] > ul.grid,
+[data-pulse-lib] [data-pulse-matrix] > p.text-xs.muted {
+  display: none !important;
+}
+.pulse-mx-folder {
+  margin: 8px 8px 2px;
+  padding-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  border-top: 1px dashed var(--border);
+}
+.pulse-mx-col ul > .pulse-mx-folder:first-child {
+  margin-top: 2px;
+  padding-top: 0;
+  border-top: 0;
+}
+.pulse-matrix {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.pulse-matrix[hidden] {
+  display: none;
+}
+.pulse-mx-group {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.pulse-mx-head {
+  padding: 6px 12px;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text);
+  background: var(--brand-soft);
+  border-bottom: 1px solid var(--border);
+}
+.pulse-mx-gap .pulse-mx-head {
+  background: var(--warn-soft);
+}
+.pulse-mx-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.pulse-mx-col + .pulse-mx-col {
+  border-left: 1px solid var(--border);
+}
+.pulse-mx-sub {
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.pulse-mx-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+}
+.pulse-mx-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--brand);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--brand) 35%, transparent);
+  text-underline-offset: 3px;
+}
+.pulse-mx-item:hover {
+  background: var(--brand-soft);
+  text-decoration-color: var(--brand);
+}
+.pulse-mx-item:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.pulse-mx-none {
+  padding: 6px 8px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+/* Row layout (2026-10-28): one row per subject folder, Report / Gap x One liner / Detailed side by side. */
+.pulse-matrix:has(> .pulse-mx-table) {
+  display: block;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.pulse-mx-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.pulse-mx-table th, .pulse-mx-table td {
+  border: 1px solid var(--border);
+  vertical-align: top;
+  text-align: left;
+  padding: 0;
+}
+.pulse-mx-table thead .pulse-mx-head { text-align: center; }
+.pulse-mx-table thead .pulse-mx-gaph { background: var(--warn-soft); }
+.pulse-mx-table thead .pulse-mx-subj { background: var(--surface-2); padding: 6px 12px; font-size: 12px; color: var(--text-2); }
+.pulse-mx-table thead th.pulse-mx-subj, .pulse-mx-table tbody th.pulse-mx-subj { width: 200px; }
+.pulse-mx-table tbody th.pulse-mx-subj {
+  padding: 8px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  background: var(--surface-2);
+}
+.pulse-mx-table td ul { list-style: none; margin: 0; padding: 4px; }
+.pulse-mx-table thead .pulse-mx-head { padding: 7px 12px; }
+.pulse-mx-table thead .pulse-mx-sub { text-align: left; border-bottom: 0; }
+.pulse-mx-table td.pulse-mx-pick {
+  padding: 18px 14px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+/* Admin > Reports catalog: the "Matrix column" dropdown (overrides.js). */
+.pulse-mx-select {
+  min-width: 170px;
+  min-height: 30px;
+  font-size: 12.5px;
+  transition: box-shadow .2s;
+}
+.pulse-mx-select.pulse-mx-saved {
+  box-shadow: 0 0 0 2px var(--ok, #16a34a);
+}
+
+/* Breadcrumb moved into the bar (overrides.js): the web app's own breadcrumb row is hidden. */
+[data-pulse-lib] .pulse-lib-bar:not([hidden]) ~ * section[aria-label="Folder contents"] > nav[aria-label="Breadcrumb"] {
+  display: none !important;
+}
+.pulse-lib-crumbs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.pulse-lib-crumbs .pulse-crumb {
+  font: inherit;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.pulse-lib-crumbs button.pulse-crumb {
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--brand);
+}
+.pulse-lib-crumbs button.pulse-crumb:hover {
+  background: var(--surface);
+  text-decoration: underline;
+}
+.pulse-lib-crumbs .pulse-crumb[aria-current] {
+  font-weight: 600;
+  color: var(--text);
+  padding: 2px 4px;
+}
+.pulse-lib-crumbs .pulse-crumb-sep {
+  color: var(--text-3);
+}
+
+/* Folder tree folded with the bar's "Hide folders" button: the contents take the full width. */
+[data-pulse-notree] aside[aria-label="Folders"] {
+  display: none !important;
+}
+@media (max-width: 767px) {
+  .pulse-lib-tree {
+    display: none !important;   /* the tree is not shown on phones anyway */
+  }
+}
+@media (min-width: 768px) {
+  [data-pulse-lib][data-pulse-notree] .md\:grid-cols-\[280px_1fr\] {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Reports library density (always): a narrower folder tree, tighter tree rows and smaller folder cards, more per row. */
+@media (min-width: 768px) {
+  [data-pulse-lib] .md\:grid-cols-\[280px_1fr\] {
+    grid-template-columns: 240px 1fr;
+  }
+}
+[data-pulse-lib] aside[aria-label="Folders"] li[role="treeitem"] button.py-1\.5 {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  font-size: 13.5px;
+}
+[data-pulse-lib] section[aria-label="Folder contents"] > ul.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)) !important;
+  gap: 6px;
+}
+[data-pulse-lib] section[aria-label="Folder contents"] > ul.grid > li.card {
+  padding: 2px 6px;
+}
+[data-pulse-lib] section[aria-label="Folder contents"] > ul.grid > li.card > button {
+  min-height: 36px !important;
+  gap: 8px;
+}
+[data-pulse-lib] section[aria-label="Folder contents"] > nav[aria-label="Breadcrumb"] {
+  margin-bottom: 8px;
+}
+
+/* 2026-11-12 inventory reports (html[data-pulse-fitcols], set by overrides.js): tables fill the visible width, headers wrap, text cells wrap at 150px, compact padding. */
+html[data-pulse-fitcols] table.data.xl { width: calc(100% - 2px) !important; min-width: 0 !important; table-layout: auto !important; }
+html[data-pulse-fitcols] table.data.xl th, html[data-pulse-fitcols] table.data.xl th.num {
+  white-space: normal !important; overflow-wrap: anywhere; word-break: normal; min-width: 0 !important; max-width: none !important;
+  font-size: 11px; line-height: 1.15; padding: 3px 4px; vertical-align: bottom; }
+html[data-pulse-fitcols] table.data.xl td { padding: 2px 4px; font-size: 11.5px; }
+html[data-pulse-fitcols] table.data.xl td:not(.num) { white-space: normal; overflow-wrap: anywhere; max-width: 150px; }
+
+/* 2026-11-26 Home > Recently opened / My favourites / Pinned (user screenshot view.png): a long title (e.g. "VV Article Working
+   Report - Summary (action rows of the cycle)") widened the single grid column past the card, so the "5 min ago" label was cut
+   off at the card edge. Keep the column at the card width, let the title truncate with an ellipsis, never shrink the time label. */
+.grid > section.card { min-width: 0; }
+section.card ul.list-none.grid { grid-template-columns: minmax(0, 1fr); }
+section.card ul.list-none.grid > li { min-width: 0; }
+section.card ul.list-none.grid > li > a { min-width: 0; }
+section.card ul.list-none.grid > li > a > span.whitespace-nowrap { flex-shrink: 0; padding-left: 8px; }
+
+/* MDM FOLDER PANEL 2026-11-27 (user): MDM folder tree wider when shown, long names wrap; Show folders button stands out. */
+[data-pulse-mdmtree] aside[aria-label="Folders"] li[role="treeitem"] button span {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+[data-pulse-mdmtree] .pulse-lib-tree[aria-pressed="true"] {
+  background: var(--brand, #2f5bd3);
+  color: #fff;
+  border-color: var(--brand, #2f5bd3);
+  font-weight: 600;
+}
+
+/* MDM FOLDER ICON 2026-11-27 (user): every MDM folder shows its icon; long names wrap instead of squeezing the icon. */
+[data-pulse-mdmtree] section[aria-label="Folder contents"] > ul.grid button > span:first-child,
+[data-pulse-mdmtree] section[aria-label="Folder contents"] > ul.grid svg,
+[data-pulse-mdmtree] aside[aria-label="Folders"] svg {
+  flex-shrink: 0 !important;
+}
+[data-pulse-mdmtree] section[aria-label="Folder contents"] > ul.grid button .truncate,
+[data-pulse-mdmtree] aside[aria-label="Folders"] li[role="treeitem"] button span {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere;
+}
+
+/* MDM FOLDER WIDTH 290 2026-11-27 (user: "slightly wider folder tab"): MDM folder tree 290px (others stay 240px). */
+@media (min-width: 768px) {
+  [data-pulse-lib][data-pulse-mdmtree]:not([data-pulse-notree]) .md\:grid-cols-\[280px_1fr\] {
+    grid-template-columns: 290px 1fr;
+  }
+}

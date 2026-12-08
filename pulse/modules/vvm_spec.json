@@ -1,0 +1,1346 @@
+{
+ "source": "Retail app (VV maj-cat list + VV maj-cat actions) via Snowflake, H/V from V2 MIS; refreshed every 2 hours 09:00-21:00 IST and 02:00",
+ "loaded_at": "",
+ "meta_table": "VVM_META",
+ "sheets": [
+  {
+   "key": "REGION",
+   "sheet": "TERRITORY WISE",
+   "kind": "one",
+   "title": "VV Maj Cat Working Report - Territory",
+   "table": "VVM_REGION",
+   "depth": 3,
+   "store_col": null,
+   "rows": 120,
+   "export": false,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "RM_NM",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "FM BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "DAILY WORKING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "VV-MAJ CAT DETAILS"
+     ],
+     "name": "NO. OF VV MAJ",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "VV-MAJ CAT DETAILS"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "VV-MAJ CAT DETAILS"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "VV-MAJ CAT QTY"
+     ],
+     "name": "0001\nACT-Q",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "VV-MAJ CAT QTY"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "VV-MAJ CAT QTY"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C012",
+      "C011"
+     ]
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C015",
+      "C014"
+     ]
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C018",
+      "C015"
+     ]
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL TD PENDING (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "HH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "NA",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "V",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "TTL CONVERT VV TO HH,H,NA,V",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "HH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "NA",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "V",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "TTL CONVERT VV TO HH,H,NA,V",
+     "fmt": "num",
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "ZONE",
+   "sheet": "ZONE",
+   "kind": "one",
+   "title": "VV Maj Cat Working Report - Zone",
+   "table": "VVM_ZONE",
+   "depth": 3,
+   "store_col": null,
+   "rows": 120,
+   "export": false,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZM_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "FM BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "DAILY WORKING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "VV-MAJ CAT DETAILS"
+     ],
+     "name": "NO. OF VV MAJ",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "VV-MAJ CAT DETAILS"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "VV-MAJ CAT DETAILS"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "VV-MAJ CAT QTY"
+     ],
+     "name": "0001\nACT-Q",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "VV-MAJ CAT QTY"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "VV-MAJ CAT QTY"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C012",
+      "C011"
+     ]
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C015",
+      "C014"
+     ]
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C018",
+      "C015"
+     ]
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL TD PENDING (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "HH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "NA",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "V",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "TTL CONVERT VV TO HH,H,NA,V",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "HH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "NA",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "V",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "TTL CONVERT VV TO HH,H,NA,V",
+     "fmt": "num",
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "CLUSTER",
+   "sheet": "CLUSTER",
+   "kind": "one",
+   "title": "VV Maj Cat Working Report - Cluster",
+   "table": "VVM_CLUSTER",
+   "depth": 3,
+   "store_col": null,
+   "rows": 120,
+   "export": false,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "RM_NM",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "CM_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "FM BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "DAILY WORKING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "VV-MAJ CAT DETAILS"
+     ],
+     "name": "NO. OF VV MAJ",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "VV-MAJ CAT DETAILS"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "VV-MAJ CAT DETAILS"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "VV-MAJ CAT QTY"
+     ],
+     "name": "0001\nACT-Q",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "VV-MAJ CAT QTY"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "VV-MAJ CAT QTY"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C014",
+      "C013"
+     ]
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C017",
+      "C016"
+     ]
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C020",
+      "C017"
+     ]
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL TD PENDING (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "HH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "NA",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "V",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "TTL CONVERT VV TO HH,H,NA,V",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "HH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "NA",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "V",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "TTL CONVERT VV TO HH,H,NA,V",
+     "fmt": "num",
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "ST",
+   "sheet": "ST-WISE",
+   "kind": "one",
+   "title": "VV Maj Cat Working Report - St-Wise",
+   "table": "VVM_ST",
+   "depth": 3,
+   "store_col": "C003",
+   "rows": 600,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S\nNO",
+     "fmt": "num"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ST_CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "CLUSTER MANAGER",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "OPENING DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "FM BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "DAILY WORKING BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "VV-MAJ CAT DETAILS"
+     ],
+     "name": "NO. OF VV MAJ",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "VV-MAJ CAT DETAILS"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "VV-MAJ CAT DETAILS"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "VV-MAJ CAT QTY"
+     ],
+     "name": "0001\nACT-Q",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "VV-MAJ CAT QTY"
+     ],
+     "name": "APP",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "VV-MAJ CAT QTY"
+     ],
+     "name": "GM",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C018",
+      "C017"
+     ]
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD BGT",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD WORKING",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C021",
+      "C020"
+     ]
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "TD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD APPROVE (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "APPROVAL COMP%",
+     "fmt": "pct",
+     "ratio": [
+      "C024",
+      "C021"
+     ]
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "WORKING VS APPROVED STATUS"
+     ],
+     "name": "MTD PENDING (CM)",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "HH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "NA",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "V",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "CONVERT STATUS",
+      "L7D CONVERT STATUS"
+     ],
+     "name": "TTL CONVERT VV TO HH,H,NA,V",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "HH",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "H",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "NA",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "V",
+     "fmt": "num",
+     "sum": true
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "CONVERT STATUS",
+      "L30D CONVERT STATUS"
+     ],
+     "name": "TTL CONVERT VV TO HH,H,NA,V",
+     "fmt": "num",
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "SUMMARY",
+   "sheet": "SUMMARY",
+   "kind": "detail",
+   "title": "VV Maj Cat Working Report - Summary (action rows of the cycle)",
+   "table": "VVM_SUMMARY",
+   "depth": 1,
+   "store_col": "C002",
+   "rows": 100000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "MAJ-CAT",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Store",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Action",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "PHY QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "PHY GND REVIEW COUNT",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Reason",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Remarks",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "Submitted At",
+     "fmt": "date"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Status",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Reviewed By",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "Reviewed At",
+     "fmt": "date"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Time",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Review Remarks",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Proof URL",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "L7D STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "L30 STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "COMB",
+     "fmt": "text"
+    }
+   ]
+  }
+ ]
+}

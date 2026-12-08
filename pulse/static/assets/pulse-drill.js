@@ -1,0 +1,434 @@
+/* pulse-drill.js - 03-Dec-2026: CLICK A TABLE ROW -> POP-UP DETAIL TABLE, set per dashboard (request: Anupam, Inventory Summary).
+   Any dynamic report can turn it on for one of its TABLE visuals by adding a "drill" block to that visual in the report
+   definition (Designer JSON / PUT /api/v1/bi/reports/<id>). No server change; the Designer keeps the block on save.
+
+     "drill": {
+       "title": "HU detail - {line_label}",                 // {key} = a field of the clicked row or of the detail rows
+       "when": {"measure": "prd_hu", "gt": 0},              // optional: only these rows open a pop-up (see below)
+       "dims": ["hu_no", "hu_label", "hier"],               // detail columns (fields of the SAME dataset)
+       "measures": ["hu_qty", "hu_val", "prd_age"],
+       "passFilters": true,                                 // default true: page filters + slicers + report filters
+       "rowDims": ["row_no"],                               // optional: which clicked-row fields filter the detail
+       "filters": [{"dim": "x", "op": "in", "values": ["A"]}],   // optional: extra fixed filters
+       "sort": {"by": "hu_val", "dir": "desc"},             // optional; the user can also click a heading
+       "limit": 5000                                        // optional, 1..5000 (server maximum)
+     }
+
+   - Click: the filters are the ones the table itself last used (page filters, slicers, report filters, cross-filter)
+     plus "<field> in [value]" for every grouping field of the clicked row, hidden columns too (e.g. row_no).
+     rowDims narrows that to the fields listed. Blank row values are skipped (the server ignores them anyway).
+   - "when": {dim|measure: key, notNull | in:[..] | notIn:[..] | gt | ge | lt | le | eq | ne: value}; a list = all must hold.
+     If the key is a column of the table, rows that fail are not clickable (no pointer). If it is not (e.g. a dim like
+     hu_line that the table does not group by), every row is clickable and detail rows that fail it are dropped.
+   - {key} in the title is filled from the clicked row; a dataset field that is not in the row is fetched with the
+     detail (it must have one value per clicked row, e.g. line_label) and not shown as a column.
+   - Pop-up: sortable headings, Find box, Total row (sum measures only), "Download Excel" (.xlsx of the loaded rows),
+     Esc / x / click outside to close. Clicks on the table's own buttons, inputs and links are left alone, as is
+     a row click while text is being selected. The table's own row click (cross-filter) is replaced on drill tables.
+   Plain tables only (the Total row and "Rows by" tree tables are skipped). Designer (/edit) is left alone.
+   Loaded from index.html: <script defer src="/assets/pulse-drill.js?v=20261203dr1"></script>. Undo: remove the tag. */
+(function () {
+  "use strict";
+  if (window.__pulseDrill) return;
+  window.__pulseDrill = true;
+
+  var MAX = 5000;
+  var cache = {};                         // request body -> {t, data}
+  var CACHE_MS = 60000;
+
+  function onReport() { return /^\/reports\/dynamic\/[^\/]+\/?$/.test(location.pathname); }
+
+  /* ---------- the clicked row: read it from the table's React props ---------- */
+  function fiberOf(el) {
+    for (var k in el) if (k.indexOf("__reactFiber") === 0) return el[k];
+    return null;
+  }
+  function ctxOf(tr) {
+    var f = fiberOf(tr);
+    if (!f) return null;
+    var key = f.key, res = null, tbl = null, vis = null;
+    for (var i = 0; f && i < 30; i++, f = f.return) {
+      var p = f.memoizedProps;
+      if (!p || typeof p !== "object") continue;
+      if (!res && p.res && p.res.columns && p.res.rows) { res = p.res; tbl = p.tbl || null; }
+      if (p.v && p.ds && Array.isArray(p.filters)) { vis = p; break; }
+    }
+    if (!res || !vis || !vis.v || vis.v.type !== "table" || !vis.v.drill) return null;
+    return { key: key, res: res, tbl: tbl, v: vis.v, ds: vis.ds, filters: vis.filters };
+  }
+  function txt(el) { return (el.textContent || "").replace(/\s+/g, " ").trim(); }
+  function same(v, cell) {
+    if (v === null || v === undefined || v === "") return cell === "" || cell === "—" || cell === "-";
+    var s = String(v).trim();
+    return s === cell || /^\d{4}-\d{2}-\d{2}/.test(s);          // dates are shown formatted
+  }
+  function rowFits(c, row, cells) {
+    var cols = c.res.columns, at = {};
+    cols.forEach(function (x, i) { at[x.key] = i; });
+    var vis = c.tbl && Array.isArray(c.tbl.visible) ? c.tbl.visible : null;
+    if (vis && vis.length === cells.length) {                       // cells line up with the visible columns
+      for (var j = 0; j < vis.length; j++) {
+        var i = at[vis[j]];
+        if (i !== undefined && cols[i].kind === "dim" && !same(row[i], cells[j])) return false;
+      }
+      return true;
+    }
+    var hidden = c.v.hiddenCols || [];
+    for (var k = 0; k < cols.length; k++) {
+      if (cols[k].kind !== "dim" || hidden.indexOf(cols[k].key) >= 0) continue;
+      var v = row[k];
+      if (v === null || v === undefined || v === "" || /^\d{4}-\d{2}-\d{2}/.test(String(v))) continue;
+      if (cells.indexOf(String(v).trim()) < 0) return false;
+    }
+    return true;
+  }
+  function rowOf(c, tr) {
+    var rows = c.res.rows;
+    var cells = [].map.call(tr.children, txt);
+    if (/^total$/i.test(cells[0] || "") || /^total$/i.test(cells[1] || "")) return null;
+    if (!c.res.columns.some(function (x) { return x.kind === "dim"; })) return null;
+    var i = Number(c.key);
+    if (c.key != null && isFinite(i) && rows[i] && rowFits(c, rows[i], cells)) return rows[i];
+    var hit = null;
+    for (var j = 0; j < rows.length; j++) {
+      if (rowFits(c, rows[j], cells)) { if (hit) return null; hit = rows[j]; }   // ambiguous -> no pop-up
+    }
+    return hit;
+  }
+  function asObj(cols, row) {
+    var o = {};
+    cols.forEach(function (c, i) { o[c.key] = row[i]; });
+    return o;
+  }
+
+  /* ---------- "when" ---------- */
+  function conds(w) { return !w ? [] : Array.isArray(w) ? w : [w]; }
+  function test(cd, v) {
+    var blank = v === null || v === undefined || v === "";
+    if (cd.notNull && blank) return false;
+    if (cd.isNull && !blank) return false;
+    if (cd.in && cd.in.map(String).indexOf(String(v)) < 0) return false;
+    if (cd.notIn && cd.notIn.map(String).indexOf(String(v)) >= 0) return false;
+    var n = Number(v || 0);
+    if ("gt" in cd && !(n > cd.gt)) return false;
+    if ("ge" in cd && !(n >= cd.ge)) return false;
+    if ("lt" in cd && !(n < cd.lt)) return false;
+    if ("le" in cd && !(n <= cd.le)) return false;
+    if ("eq" in cd && String(v) !== String(cd.eq) && !(n === Number(cd.eq))) return false;
+    if ("ne" in cd && (String(v) === String(cd.ne) || n === Number(cd.ne))) return false;
+    return true;
+  }
+  function condKey(cd) { return cd.dim || cd.measure; }
+  function rowAllowed(dr, obj) {                     // conditions on columns the table has
+    return conds(dr.when).every(function (cd) { return !(condKey(cd) in obj) || test(cd, obj[condKey(cd)]); });
+  }
+
+  /* ---------- query ---------- */
+  function csrf() { var m = /(?:^|;\s*)pulse_csrf=([^;]+)/.exec(document.cookie); return m ? decodeURIComponent(m[1]) : ""; }
+  function query(body) {
+    var k = JSON.stringify(body), hit = cache[k];
+    if (hit && Date.now() - hit.t < CACHE_MS) return Promise.resolve(hit.data);
+    return fetch("/api/v1/bi/query", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() }, body: k
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { /* not JSON */ }
+        if (!r.ok) {
+          var d = j && (j.detail || j.title || (j.error && j.error.message));
+          throw new Error(typeof d === "string" ? d : "V2Pulse answered " + r.status);
+        }
+        var data = j && j.data ? j.data : j;
+        cache[k] = { t: Date.now(), data: data };
+        return data;
+      });
+    });
+  }
+
+  /* ---------- formatting ---------- */
+  var nf0 = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+  var nf1 = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
+  var nf2 = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+  function fmt(v, f, kind) {
+    if (v === null || v === undefined || v === "") return "—";
+    if (kind === "dim") {
+      var s = String(v), d = /^(\d{4})-(\d{2})-(\d{2})(?:$|[ T])/.exec(s);
+      return d && s.length <= 19 ? d[3] + "-" + d[2] + "-" + d[1] : s;
+    }
+    var n = Number(v);
+    if (!isFinite(n)) return String(v);
+    if (f === "pct") return nf1.format(n * 100) + "%";
+    if (f === "count" || f === "int" || f === "inr" || f === "money") return nf0.format(n);
+    return Number.isInteger(n) ? nf0.format(n) : Math.abs(n) < 10 ? nf2.format(n) : nf1.format(n);
+  }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+  /* ---------- pop-up ---------- */
+  var css = document.createElement("style");
+  css.textContent =
+    ".pdr-bk{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9000;display:flex;align-items:center;justify-content:center;padding:24px}" +
+    ".pdr-md{background:var(--surface,#fff);color:inherit;border-radius:10px;box-shadow:0 20px 50px rgba(0,0,0,.3);width:min(1200px,96vw);max-height:90vh;display:flex;flex-direction:column;border-top:3px solid var(--brand,#1d4ed8)}" +
+    ".pdr-hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border,#e5e7eb)}" +
+    ".pdr-hd strong{font-size:14px}.pdr-hd .pdr-sp{flex:1}.pdr-hd .muted{font-size:12px}" +
+    ".pdr-hd input{font-size:12px;padding:3px 8px;border:1px solid var(--border,#d1d5db);border-radius:6px;width:180px;background:transparent;color:inherit}" +
+    ".pdr-hd button{font-size:12px;padding:3px 10px;border:1px solid var(--border,#d1d5db);border-radius:6px;background:transparent;color:inherit;cursor:pointer}" +
+    ".pdr-hd button:disabled{opacity:.5;cursor:default}.pdr-x{font-size:16px!important;line-height:1;padding:2px 8px!important}" +
+    ".pdr-bd{overflow:auto;flex:1;min-height:80px}.pdr-bd table{width:100%;font-size:12.5px}" +
+    ".pdr-bd th{position:sticky;top:0;z-index:1;cursor:pointer;white-space:nowrap;background:var(--surface-2,#f3f4f6)}" +
+    ".pdr-bd td.num,.pdr-bd th.num{text-align:right}.pdr-bd tr.pdr-tot td{font-weight:600;position:sticky;bottom:0;background:var(--surface-2,#f3f4f6)}" +
+    ".pdr-msg{padding:18px;font-size:13px}.pdr-err{color:var(--bad,#b91c1c)}" +
+    "tr[data-pdr]{cursor:pointer}tr[data-pdr]:hover td{background:rgba(29,78,216,.07)}";
+  document.head.appendChild(css);
+
+  var open = null;   // the open pop-up {bk, alive}
+
+  function close() { if (open) { open.alive = false; open.bk.remove(); open = null; document.removeEventListener("keydown", onKey, true); } }
+  function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+
+  function show(c, rowObj, label) {
+    close();
+    var dr = c.v.drill, ds = c.ds;
+    var dimsDef = {}, measDef = {};
+    (ds.dimensions || []).forEach(function (d) { dimsDef[d.key] = d; });
+    (ds.measures || []).forEach(function (m) { measDef[m.key] = m; });
+    var dims = (dr.dims || []).filter(function (k) { return dimsDef[k]; });
+    var meas = (dr.measures || []).filter(function (k) { return measDef[k]; });
+    var extra = [];                                           // fetched but not shown
+    var title = String(dr.title || ((c.v.title || "Detail").split(/[.(]/)[0].trim() + " - {__row}"));
+    title.replace(/\{(\w+)\}/g, function (_, k) {
+      if (!(k in rowObj) && dimsDef[k] && dims.indexOf(k) < 0 && extra.indexOf(k) < 0) extra.push(k);
+    });
+    conds(dr.when).forEach(function (cd) {
+      var k = condKey(cd);
+      if (!(k in rowObj) && dimsDef[k] && dims.indexOf(k) < 0 && extra.indexOf(k) < 0) extra.push(k);
+      if (!(k in rowObj) && measDef[k] && meas.indexOf(k) < 0 && extra.indexOf(k) < 0) extra.push(k);
+    });
+    var qDims = dims.concat(extra.filter(function (k) { return dimsDef[k]; }));
+    var qMeas = meas.concat(extra.filter(function (k) { return measDef[k]; }));
+
+    var filters = dr.passFilters === false ? [] : (c.filters || []).slice();
+    var rowDims = Array.isArray(dr.rowDims) ? dr.rowDims : c.res.columns.filter(function (x) { return x.kind === "dim"; }).map(function (x) { return x.key; });
+    rowDims.forEach(function (k) {
+      var v = rowObj[k];
+      if (v === null || v === undefined || v === "" || !dimsDef[k]) return;
+      filters = filters.filter(function (f) { return f.dim !== k; });
+      filters.push({ dim: k, op: "in", values: [v] });
+    });
+    (dr.filters || []).forEach(function (f) { if (f && dimsDef[f.dim]) filters.push(f); });
+    var limit = Math.max(1, Math.min(MAX, Number(dr.limit) || MAX));
+    var body = { dataset: ds.code, dims: qDims, measures: qMeas, filters: filters, limit: limit };
+    if (dr.sort && dr.sort.by) body.sort = { by: dr.sort.by, dir: dr.sort.dir === "asc" ? "asc" : "desc" };
+
+    function fill(t, obj) {
+      return t.replace(/\{(\w+)\}/g, function (_, k) {
+        if (k === "__row") return label;
+        var v = obj && k in obj ? obj[k] : rowObj[k];
+        return v === null || v === undefined || v === "" ? (k in rowObj || (obj && k in obj) ? "—" : label) : fmt(v, (measDef[k] || {}).format, dimsDef[k] ? "dim" : "m");
+      });
+    }
+
+    var bk = document.createElement("div");
+    bk.className = "pdr-bk";
+    bk.innerHTML = '<div class="pdr-md" role="dialog" aria-modal="true"><div class="pdr-hd"><strong></strong><span class="muted pdr-ct"></span>' +
+      '<span class="pdr-sp"></span><input type="search" placeholder="Find…" aria-label="Find in the detail"/>' +
+      '<button type="button" class="pdr-xl" disabled title="Download these lines as an Excel file (.xlsx)">Download Excel</button>' +
+      '<button type="button" class="pdr-x" title="Close (Esc)" aria-label="Close">×</button></div>' +
+      '<div class="pdr-bd"><p class="pdr-msg muted">Loading the detail…</p></div></div>';
+    document.body.appendChild(bk);
+    var st = { bk: bk, alive: true };
+    open = st;
+    var hd = bk.querySelector("strong"), ct = bk.querySelector(".pdr-ct"), bd = bk.querySelector(".pdr-bd");
+    var find = bk.querySelector("input"), xl = bk.querySelector(".pdr-xl");
+    hd.textContent = fill(title, null);
+    bk.addEventListener("mousedown", function (e) { if (e.target === bk) close(); });
+    bk.querySelector(".pdr-x").addEventListener("click", close);
+    document.addEventListener("keydown", onKey, true);
+
+    var t0 = Date.now();
+    query(body).then(function (data) {
+      if (!st.alive) return;
+      var secs = ((Date.now() - t0) / 1000).toFixed(1);
+      var cols = data.columns || [], idx = {};
+      cols.forEach(function (x, i) { idx[x.key] = i; });
+      var rows = (data.rows || []).filter(function (r) {
+        return conds(dr.when).every(function (cd) { var k = condKey(cd); return k in rowObj || !(k in idx) || test(cd, r[idx[k]]); });
+      });
+      var first = rows.length ? asObj(cols, rows[0]) : null;
+      hd.textContent = fill(title, first);
+      var show = cols.filter(function (x) { return extra.indexOf(x.key) < 0; });
+      var meta = show.map(function (x) {
+        var d = x.kind === "dim" ? dimsDef[x.key] : measDef[x.key];
+        return { key: x.key, i: idx[x.key], dim: x.kind === "dim", label: (d && d.label) || x.key, format: d && d.format,
+          sum: x.kind !== "dim" && d && /^(sum|count)$/i.test(d.agg || "sum") };
+      });
+      var sort = body.sort ? { by: body.sort.by, dir: body.sort.dir } : null, q = "";
+      function view() {
+        var out = rows;
+        if (q) {
+          var s = q.toLowerCase();
+          out = out.filter(function (r) { return meta.some(function (m) { return String(fmt(r[m.i], m.format, m.dim ? "dim" : "m")).toLowerCase().indexOf(s) >= 0; }); });
+        }
+        if (sort && sort.by in idx) {
+          var k = idx[sort.by], dir = sort.dir === "asc" ? 1 : -1;
+          out = out.slice().sort(function (a, b) {
+            var x = a[k], y = b[k];
+            if (x == null || x === "") return 1;
+            if (y == null || y === "") return -1;
+            var nx = Number(x), ny = Number(y);
+            return (!isNaN(nx) && !isNaN(ny) ? nx - ny : String(x).localeCompare(String(y))) * dir;
+          });
+        }
+        return out;
+      }
+      function draw() {
+        var out = view();
+        ct.textContent = nf0.format(out.length) + (out.length !== rows.length ? " of " + nf0.format(rows.length) : "") + " lines" +
+          (data.truncated ? " · first " + nf0.format(limit) + " only" : "") + (data.snapshot ? " · " + fmt(data.snapshot, null, "dim") : "") +
+          " · " + secs + " s";
+        if (!rows.length) { bd.innerHTML = '<p class="pdr-msg muted">No detail lines for this row.</p>'; return; }
+        var h = ['<table class="data zebra compact"><thead><tr><th class="num">#</th>'];
+        meta.forEach(function (m) {
+          var arrow = sort && sort.by === m.key ? (sort.dir === "asc" ? " ▲" : " ▼") : "";
+          h.push('<th scope="col" data-k="' + esc(m.key) + '"' + (m.dim ? "" : ' class="num"') + ">" + esc(m.label) + arrow + "</th>");
+        });
+        h.push("</tr></thead><tbody>");
+        var tot = meta.map(function () { return 0; }), show2 = out.length > 3000 ? out.slice(0, 3000) : out;
+        out.forEach(function (r) { meta.forEach(function (m, j) { if (m.sum) tot[j] += Number(r[m.i]) || 0; }); });
+        show2.forEach(function (r, n) {
+          h.push('<tr><td class="num muted">' + (n + 1) + "</td>");
+          meta.forEach(function (m) { h.push("<td" + (m.dim ? "" : ' class="num"') + ">" + esc(fmt(r[m.i], m.format, m.dim ? "dim" : "m")) + "</td>"); });
+          h.push("</tr>");
+        });
+        if (meta.some(function (m) { return m.sum; })) {
+          h.push('<tr class="pdr-tot"><td></td>');
+          meta.forEach(function (m, j) { h.push("<td" + (m.dim ? "" : ' class="num"') + ">" + (j === 0 && m.dim ? "Total" : m.sum ? esc(fmt(tot[j], m.format, "m")) : "") + "</td>"); });
+          h.push("</tr>");
+        }
+        h.push("</tbody></table>");
+        if (show2.length < out.length) h.push('<p class="pdr-msg muted">Showing ' + nf0.format(show2.length) + " of " + nf0.format(out.length) + " lines on screen; Download Excel has all of them.</p>");
+        bd.innerHTML = h.join("");
+      }
+      bd.addEventListener("click", function (e) {
+        var th = e.target.closest("th[data-k]");
+        if (!th) return;
+        var k = th.getAttribute("data-k");
+        sort = sort && sort.by === k ? { by: k, dir: sort.dir === "asc" ? "desc" : "asc" } : { by: k, dir: measDef[k] ? "desc" : "asc" };
+        draw();
+      });
+      var ft = null;
+      find.addEventListener("input", function () { clearTimeout(ft); ft = setTimeout(function () { q = find.value.trim(); draw(); }, 200); });
+      xl.disabled = !rows.length;
+      xl.addEventListener("click", function () {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(xlsx(hd.textContent, meta, view()));
+        a.download = hd.textContent.replace(/[\\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) + ".xlsx";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      });
+      draw();
+      find.focus();
+    }).catch(function (e) {
+      if (!st.alive) return;
+      bd.innerHTML = '<p class="pdr-msg pdr-err">Could not load the detail: ' + esc(e.message || e) + "</p>";
+    });
+  }
+
+  /* ---------- Excel (.xlsx built in the browser) ---------- */
+  var CRC = (function () { var t = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zip(files) {
+    var enc = new TextEncoder(), parts = [], central = [], off = 0;
+    function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+    function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+    files.forEach(function (f) {
+      var nm = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data), sz = data.length;
+      var head = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz), u16(nm.length), u16(0));
+      parts.push(new Uint8Array(head), nm, data);
+      central.push(new Uint8Array([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz),
+        u16(nm.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off))), nm);
+      off += head.length + nm.length + sz;
+    });
+    var cd = 0; central.forEach(function (p) { cd += p.length; });
+    var end = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(cd), u32(off), u16(0)));
+    return new Blob(parts.concat(central, [end]), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  function xe(s) { return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function col(i) { var s = ""; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function cell(ref, v, num, style) {
+    if (v === null || v === undefined || v === "") return "";
+    if (num) { var n = Number(v); if (isFinite(n)) return '<c r="' + ref + '" s="' + (style || 2) + '"><v>' + n + "</v></c>"; }
+    return '<c r="' + ref + '" t="inlineStr"' + (style ? ' s="' + style + '"' : "") + '><is><t xml:space="preserve">' + xe(v) + "</t></is></c>";
+  }
+  function xlsx(title, meta, rows) {
+    var x = [], n = rows.length, last = col(meta.length - 1);
+    x.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>');
+    meta.forEach(function (m, i) { x.push('<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (m.dim ? 30 : 14) + '" customWidth="1"/>'); });
+    x.push('</cols><sheetData><row r="1">' + cell("A1", title, false, 3) + "</row>");
+    x.push('<row r="2">' + meta.map(function (m, i) { return cell(col(i) + "2", m.label, false, 1); }).join("") + "</row>");
+    rows.forEach(function (r, j) {
+      var rn = j + 3;
+      x.push('<row r="' + rn + '">' + meta.map(function (m, i) {
+        var v = r[m.i];
+        if (m.dim && v != null) v = fmt(v, null, "dim");
+        return cell(col(i) + rn, v, !m.dim, m.format === "pct" ? 4 : 2);
+      }).join("") + "</row>");
+    });
+    x.push('</sheetData><autoFilter ref="A2:' + last + (n + 2) + '"/></worksheet>');
+    var H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    return zip([
+      { name: "[Content_Types].xml", text: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+      { name: "_rels/.rels", text: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: "xl/workbook.xml", text: H + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="DETAIL" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">DETAIL!$A$2:$' + last + "$" + (n + 2) + "</definedName></definedNames></workbook>" },
+      { name: "xl/_rels/workbook.xml.rels", text: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+      { name: "xl/styles.xml", text: H + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="165" formatCode="#,##0.##;[Red]-#,##0.##"/><numFmt numFmtId="166" formatCode="0.0%"/></numFmts>' +
+        '<fonts count="3"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font></fonts>' +
+        '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1E3A8A"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+        '<borders count="2"><border/><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs>' +
+        '<cellXfs count="5"><xf borderId="1" applyBorder="1"/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="165" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf fontId="2" applyFont="1"/><xf numFmtId="166" borderId="1" applyNumberFormat="1" applyBorder="1"/></cellXfs>' +
+        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' },
+      { name: "xl/worksheets/sheet1.xml", text: x.join("") }
+    ]);
+  }
+
+  /* ---------- wiring ---------- */
+  function target(e) {
+    if (!onReport() || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
+    var t = e.target;
+    if (!t || !t.closest || t.closest(".pdr-bk")) return null;
+    if (t.closest("button,a,input,select,textarea,label,[role=button],[role=checkbox],summary")) return null;
+    var tr = t.closest("table.data > tbody > tr");
+    if (!tr) return null;
+    var c = ctxOf(tr);
+    if (!c) return null;
+    var row = rowOf(c, tr);
+    if (!row) return null;
+    var obj = asObj(c.res.columns, row);
+    if (!rowAllowed(c.v.drill, obj)) return null;
+    return { c: c, tr: tr, obj: obj };
+  }
+  function labelOf(c, tr, obj) {
+    var dims = c.res.columns.filter(function (x) { return x.kind === "dim" && (c.v.hiddenCols || []).indexOf(x.key) < 0; });
+    for (var i = dims.length - 1; i >= 0; i--) { var v = obj[dims[i].key]; if (v != null && v !== "") return String(v); }
+    return txt(tr.children[0] || tr);
+  }
+  document.addEventListener("click", function (e) {
+    var h = target(e);
+    if (!h) return;
+    var sel = window.getSelection && String(window.getSelection() || "");
+    if (sel && sel.trim().length > 1) return;              // selecting text, not opening
+    e.stopPropagation();
+    e.preventDefault();
+    show(h.c, h.obj, labelOf(h.c, h.tr, h.obj));
+  }, true);
+  var lastTr = null;
+  document.addEventListener("mouseover", function (e) {
+    var tr = e.target && e.target.closest && e.target.closest("table.data > tbody > tr");
+    if (!tr || tr === lastTr) return;
+    lastTr = tr;
+    var h = target({ target: tr.children[0] || tr, button: 0 });
+    if (h) { tr.setAttribute("data-pdr", "1"); tr.title = "Click for detail"; }
+    else if (tr.hasAttribute("data-pdr")) { tr.removeAttribute("data-pdr"); tr.removeAttribute("title"); }
+  }, true);
+})();

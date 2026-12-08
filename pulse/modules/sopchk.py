@@ -1,0 +1,1175 @@
+"""Excel-style report packs in Retail Operations: a workbook as it is, one page per pack with a tab per sheet.
+
+  SOP     /sop-checklist   SOP-CHECKLIST-PAN-INDIA-<MON>-<YYYY>.xlsb      sopchk_spec.json   PULSE.SOPX_<KEY>   (load_sop_xlsb.py)
+  YES-NO  /yes-no          STORE WISE YN\\<MON>\\<DD> (5 workbooks)       yesno_spec.json    PULSE.YNX_<KEY>    (load_yn_xlsb.py)
+  GND     /gnd-tracker     PAN INDIA SSN WISE GND <DD-MM-YYYY> NEW.xlsx  gnd_spec.json      PULSE.GNDX_<KEY>   (load_gnd_xlsx.py)
+
+One liner sheets (zone / region / cluster / store-wise) and Detailed sheets (the checklists). Every sheet keeps its own column names and
+its grouped headers (group > sub-group > column, merged as in Excel), read from the pack's spec. The data is a snapshot of the workbook:
+reload it with the loader. Store sheets are limited to the caller's stores. Each sheet is also a link report in its folder, filed in the
+library matrix as One liner / Detailed. Gate: reports.view.
+
+Small sheets are read from Snowflake ONCE per sheet and store scope (cached here and in the gateway) and paged / searched / filtered in
+memory; sheets over BIG rows (the 100k-750k row FM / LOBM checklists) are paged, searched and filtered in Snowflake, one query per page."""
+import copy
+import csv
+import hashlib
+import io
+import json
+import os
+import re
+import time
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import Response
+
+from ..data import gateway
+from ..iam.context import Ctx
+from ..web import require
+
+VIEW = require("reports.view")
+DB = "V2RETAIL.PULSE."
+TREE_CODE = "RETAIL_OPS"
+PAGE_ROWS = 200
+CACHE_SECONDS = 1800
+MAX_ROWS = 60000        # whole-sheet reads; larger sheets go through the BIG path
+BIG = 50000
+EXPORT_ROWS = 300000   # rows in one export (sheets whose spec has "export": true); filter first for more
+RATE_PER_HOUR = 900     # live Snowflake reads per user per hour, as Gap Reports
+MAX_VALUES = 2000       # values listed in a column filter
+TOTAL_LABELS = ("TOTAL", "TTL")
+# Retail Ops report packs whose rows follow the retail app's org hierarchy: a scoped user (zone / cluster head, store) sees only
+# their own stores / clusters / zones / territories on every sheet, totals recomputed (2026-12-03)
+HIER_PACKS = ("sopchk", "yn", "gnd", "opsd", "lart", "prodx", "stfx", "vvx", "vvm", "eyn", "hrd")
+META_SECONDS = 600      # how often a Snowflake-built pack re-reads its report date / build time
+
+
+def _load_spec(name):
+    with open(os.path.join(os.path.dirname(__file__), name), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+# 2026-12-07 GAP REPORTS (user: gap reports of all Retail Ops reports in GAP REPORTS): a report's gap sheet = one of its own sheets
+# filtered to the rows that miss (same columns and headers, live, login scope as usual; TOTAL rows dropped, the page's SUB TOTAL and
+# STORE / CLUSTER / ZONE view work on the gap rows). Library: Retail Operations > GAP REPORTS > <folder>, matrix Gap one liner / detailed.
+# pack code -> (folder under GAP REPORTS, [(sheet key, tab label, title, gap condition over the view's C-columns)]). Percentages are
+# stored as fractions (1 = 100 %); a blank % (no budget) is not a gap.
+def _gn(c):
+    return "try_to_double(to_varchar(%s))" % c
+
+
+def _below(*cs):
+    return " or ".join("%s < 1" % _gn(c) for c in cs)
+
+
+GAPS = {
+    "sopchk": ("SOP CHECKLIST", [
+        ("STORE", "GAP - STORE WISE", "SOP Gap - stores below 100% checklist completion (TD or MTD)", _below("C012", "C015"))]),
+    "yn": ("YES NO", [
+        ("ALL_STORE", "GAP - ALL YN", "Yes/No Gap - stores below 100% completion, all roles (TD or MTD)", _below("C010", "C013")),
+        ("SM_STORE", "GAP - SM YN", "SM Yes/No Gap - stores below 100% completion (TD or MTD)", _below("C011", "C014")),
+        ("ASM_STORE", "GAP - ASM YN", "ASM Yes/No Gap - stores below 100% completion (TD or MTD)", _below("C011", "C014")),
+        ("FM_STORE", "GAP - FM YN", "FM Yes/No Gap - stores below 100% completion (TD or MTD)", _below("C012", "C015")),
+        ("LOBM_STORE", "GAP - LOBM YN", "LOBM Yes/No Gap - stores below 100% completion (TD or MTD)", _below("C012", "C015"))]),
+    "gnd": ("GND TRACKER", [
+        ("STORE", "GAP - STORE WISE", "GND Gap - stores below 100% gondola compliance (TTL GND ACT vs BGT)", _below("C014")),
+        ("GONDOLA", "GAP - GONDOLA", "GND Gap - gondola lines with TOTAL GAP (ACT differs from BGT)", "%s <> 0" % _gn("C022"))]),
+    "lart": ("L-ART TAGGING", [
+        ("STORE", "GAP - STORE WISE", "L-ART Gap - stores below 100% tagging (TD or MTD)", _below("C012", "C015")),
+        ("RAW", "GAP - INCORRECT I-ROD", "L-ART Gap - tagging lines with INCORRECT I-ROD", "upper(to_varchar(C013)) = 'INCORRECT'")]),
+    "stfx": ("ST FLR FIX DETAILS", [
+        ("ST", "GAP - STORE WISE", "ST FLR FIX Gap - stores with ACT fixtures below BGT (TTL FIX)", "%s < %s" % (_gn("C025"), _gn("C010"))),
+        ("FLR", "GAP - FLOOR WISE", "ST FLR FIX Gap - store floors with ACT fixtures below BGT (TTL FIX)", "%s < %s" % (_gn("C027"), _gn("C012")))]),
+    "vvx": ("VV ARTICLE", [
+        ("ST", "GAP - STORE WISE", "VV Article Gap - stores below 100% working vs BGT (TD or MTD)", _below("C022", "C025")),
+        ("SUMMARY", "GAP - NOT APPROVED", "VV Article Gap - actions pending or rejected by CM", "lower(to_varchar(C022)) <> 'approved'")]),
+    "vvm": ("VV MAJ CAT", [
+        ("ST", "GAP - STORE WISE", "VV Maj Cat Gap - stores below 100% working vs BGT (TD or MTD)", _below("C019", "C022")),
+        ("SUMMARY", "GAP - NOT APPROVED", "VV Maj Cat Gap - actions pending or rejected", "lower(to_varchar(C010)) <> 'approved'")]),
+    "eyn": ("EMP WISE YN", [
+        ("ST", "GAP - STORE WISE", "Emp Wise Yes/No Gap - stores below 100% compliance (T-1D or MTD)", _below("C010", "C012")),
+        ("EMP", "GAP - EMP WISE", "Emp Wise Yes/No Gap - employees below 100% MTD compliance", _below("C026"))]),
+    "hrd": ("HR DASHBOARD", [
+        ("DASH", "GAP - STORE WISE", "HR Gap - stores with vacant seats or a uniform BGT vs ACT difference",
+         "%s > 0 or %s <> 0" % (_gn("C020"), _gn("C008")))]),
+}
+
+
+def _add_gaps(pack):
+    """The pack's gap sheets (GAPS), appended to its spec after its own sheets; folder group "GAP"."""
+    g = GAPS.get(pack.code)
+    if not g:
+        return
+    pack.folders = dict(pack.folders, GAP="/GAP REPORTS/" + g[0])
+    base = {s["key"]: s for s in pack.spec["sheets"]}
+    for key, label, title, cond in g[1]:
+        b = base.get(key)
+        if not b or ("GAP_" + key) in base:
+            continue
+        s = copy.deepcopy(b)
+        s.update(key="GAP_" + key, sheet=label, title=title, group="GAP", folder="GAP", matrix="gap", gap=cond)
+        pack.spec["sheets"].append(s)
+
+
+class Pack:
+    def __init__(self, code, api, page, spec_file, folders, drop, tag, tree=TREE_CODE, new_folders=False, owner=None, retire=(), top=(), move=None, exclusive=False):
+        self.code, self.page, self.tag = code, page, tag
+        self.tree, self.new_folders = tree, new_folders   # department code or "central"; new_folders = create missing folders
+        self.owner = owner or (tree if tree != "central" else TREE_CODE)
+        self.spec = _load_spec(spec_file)
+        self.by_key = {s["key"]: s for s in self.spec["sheets"]}
+        self.folders = folders          # sheet group -> library folder name ("" = every sheet)
+        self.drop = drop                # report codes taken out of those folders (they stay in the catalog)
+        self.top = top                  # top-level folders of the tree, created when missing and kept in this order
+        self.move = move or {}          # existing folder name -> top folder it is moved under (with its sub-folders and reports)
+        self.retire = retire            # "Parent/Child" folders to archive (emptied first), e.g. a folder this pack used to create
+        self.exclusive = exclusive      # True: this pack's reports are listed ONLY in its own folders (links elsewhere removed)
+        _add_gaps(self)                 # GAP REPORTS sheets (GAPS)
+        self.by_key = {s["key"]: s for s in self.spec["sheets"]}
+        self.router = APIRouter(prefix=api)
+        self._routes()
+
+    def sheet(self, key):
+        s = self.by_key.get(key)
+        if not s:
+            raise HTTPException(404, "No such sheet.")
+        return s
+
+    def _routes(self):
+        r = self.router
+
+        @r.get("")
+        def sheets(d: str = "", ctx: Ctx = Depends(VIEW)):
+            d = self._asof(d)
+            rep, loaded = self._meta(ctx.user_id, d)
+            return {"source": self.spec["source"], "loaded_at": loaded, "report": rep, "date": d or "", "dates": self._dates(ctx.user_id),
+                    "xlsx": bool(self.spec.get("xlsx")), "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr")}, levels=self._levels(s))
+                               for s in self.spec["sheets"]]}
+
+        @r.get("/export-book")
+        def export_book(q: str = "", d: str = "", lvl: str = "", st: str = "", ctx: Ctx = Depends(VIEW)):
+            """Every exportable sheet in one .xlsx workbook (packs whose spec has "xlsx", e.g. ST FLR FIX: both sheets, in the Excel's
+            order). st = {sheet key: {"f": filters, "sort": "col:a|d", "h": [hidden], "w": {col: px}, "g": {group: 1 folded / 0 open},
+            "fz": frozen column, "ug": the user's own column groups [[key, first, last]], "rm": Excel groups the user ungrouped}} as each sheet was left on the page; the search and the zone / region / cluster view apply to all."""
+            if not self.spec.get("xlsx"):
+                raise HTTPException(404, "This report has no workbook export.")
+            d = self._asof(d)
+            try:
+                state = json.loads(st) if st else {}
+                state = state if isinstance(state, dict) else {}
+            except ValueError:
+                state = {}
+            from openpyxl import Workbook
+            wb = Workbook()
+            wb.remove(wb.active)
+            for s in self.spec["sheets"]:
+                if not s.get("export"):
+                    continue
+                o = state.get(s["key"]) if isinstance(state.get(s["key"]), dict) else {}
+                cols, keep, rows = self._export_rows(s, s["key"], ctx, q, json.dumps(o["f"]) if o.get("f") else "", str(o.get("sort") or ""), d, lvl)
+                _xlsx_sheet(wb.create_sheet(), self.spec, s, cols, keep, rows, o.get("h"), o.get("w"), o.get("g"), o.get("fz"), o.get("ug"), o.get("rm"))
+            out = io.BytesIO()
+            wb.save(out)
+            name = "%s %s.xlsx" % (self.tag, d or self._meta(ctx.user_id)[0].get("td", ""))
+            return Response(out.getvalue(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            headers={"Content-Disposition": 'attachment; filename="%s"' % name.strip().replace('"', "")})
+
+        @r.get("/{key}/export")
+        def export(key: str, q: str = "", f: str = "", sort: str = "", d: str = "", lvl: str = "", ctx: Ctx = Depends(VIEW)):
+            """The sheet as a CSV for Excel, with the page's search, column filters and sort applied (up to EXPORT_ROWS rows).
+            Only sheets whose spec has "export": true."""
+            s, d = self.sheet(key), self._asof(d)
+            if not s.get("export"):
+                raise HTTPException(404, "This sheet has no export.")
+            cols, keep, rows = self._export_rows(s, key, ctx, q, f, sort, d, lvl)
+            buf = io.StringIO()
+            w = csv.writer(buf)
+            w.writerow([" - ".join(list(cols[i].get("groups") or []) + [cols[i]["name"].replace(chr(10), " ")]) for i in keep])
+            w.writerows([["" if r[i] is None else r[i] for i in keep] for r in rows])
+            name = "%s %s %s.csv" % (self.tag, s["sheet"], d or self._meta(ctx.user_id)[0].get("td", ""))
+            return Response(chr(0xFEFF) + buf.getvalue(), media_type="text/csv; charset=utf-8",
+                            headers={"Content-Disposition": 'attachment; filename="%s"' % name.strip().replace('"', "")})
+
+        @r.get("/{key}/values")
+        def values(key: str, col: int, q: str = "", f: str = "", d: str = "", ctx: Ctx = Depends(VIEW)):
+            """The values of one column (for its filter list), given the search and the OTHER columns' filters, with row counts."""
+            s, d = self.sheet(key), self._asof(d)
+            if not 0 <= col < len(s["columns"]):
+                raise HTTPException(422, "No such column.")
+            flt = _filters(f, len(s["columns"]))
+            if s["rows"] > BIG:
+                counts = self._sql_values(s, key, ctx, q, flt, col, d)
+            else:
+                counts = {}
+                for row in _apply(s, self._data(s, key, ctx, d), q, flt, skip=col):
+                    v = "" if row[col] is None else str(row[col])
+                    counts[v] = counts.get(v, 0) + 1
+            vals = sorted(counts, key=_order(s["columns"][col]["fmt"] in ("num", "pct")))
+            return {"col": col, "values": [[v, counts[v]] for v in vals[:MAX_VALUES]], "more": len(vals) > MAX_VALUES}
+
+        @r.get("/{key}")
+        def sheet(key: str, request: Request, q: str = "", f: str = "", offset: int = 0, sort: str = "", d: str = "", lvl: str = "",
+                  ctx: Ctx = Depends(VIEW)):
+            s, d = self.sheet(key), self._asof(d)
+            offset = max(0, offset)
+            flt = _filters(f, len(s["columns"]))
+            srt, sub = _sort(sort, len(s["columns"])), None
+            lv = (lvl or "").upper()
+            lv = lv if lv in LEVELS and self._levels(s) else ""
+            cols, hide = _level_cols(s, lv) if lv else (s["columns"], [])
+            hide = sorted(set(hide) | set(_hidden(s)))   # + columns the spec hides (e.g. RM NAME while the app's Region layer is off)
+            if s["rows"] > BIG:
+                rows, total = self._sql_page(s, key, ctx, q, flt, offset, srt, d)
+            else:
+                data = _apply(s, self._data(s, key, ctx, d), q, flt)
+                sub = _subtotal(s, data) if s["kind"] == "one" else None   # of the filtered stores, at every level
+                if lv:
+                    data = _rollup(s, data, lv)
+                    if sub:
+                        sub = _label_total(s, sub, hide)
+                if srt:   # Excel's Sort A to Z / Z to A: the TOTAL / TTL rows stay on top, blanks last either way
+                    col, desc = srt
+                    tot = [r for r in data if _is_total(r)]
+                    body = [r for r in data if not _is_total(r)]
+                    full = [r for r in body if r[col] not in (None, "")]
+                    full.sort(key=lambda r: _order(True)(str(r[col])), reverse=desc)
+                    data = tot + full + [r for r in body if r[col] in (None, "")]
+                rows, total = data[offset:offset + PAGE_ROWS], len(data)
+            rows, sub = _show_total_label(s, rows, hide), (_show_total_label(s, [sub], hide)[0] if sub else sub)
+            return {"key": key, "sheet": s["sheet"], "title": s["title"], "kind": s["kind"], "depth": s["depth"], "columns": cols,
+                    "rows": rows, "total": total, "offset": offset, "page_rows": PAGE_ROWS, "level": lv, "hide": hide,
+                    "source": self.spec["source"], "loaded_at": self._meta(ctx.user_id, d)[1], "date": d or "",
+                    "subtotal": sub if s["rows"] <= BIG else None}
+
+    def _export_rows(self, s, key, ctx, q, f, sort, d, lvl):
+        """An export's columns, the column indexes it keeps and its rows: the page's search, column filters, sort and level view applied."""
+        flt, srt = _filters(f, len(s["columns"])), _sort(sort, len(s["columns"]))
+        if s["rows"] > BIG:
+            binds = {}
+            where, parts = self._where(s, ctx, q, flt, binds, d=d)
+            order = "ROW_NO"
+            if srt:
+                c, dd = s["columns"][srt[0]]["col"], " desc" if srt[1] else ""
+                order = "nullif(%s, '') is null, try_to_double(%s)%s nulls last, lower(%s)%s, ROW_NO" % (c, c, dd, c, dd)
+            sql = "select %s from %s %s order by %s limit %d" % (", ".join(c["col"] for c in s["columns"]), self._src(s, d),
+                                                                ("where " + " and ".join(where)) if where else "", order, EXPORT_ROWS)
+            names, raw = self._run(key, sql, binds, [key, "export", list(srt or [])] + parts, EXPORT_ROWS, ctx.user_id)
+            idx = [names.index(c["col"]) for c in s["columns"]] if raw else []
+            rows = [[r[i] for i in idx] for r in raw]
+        else:
+            rows = _apply(s, self._data(s, key, ctx, d), q, flt)[:EXPORT_ROWS]
+        cols, keep = s["columns"], [i for i in range(len(s["columns"])) if i not in _hidden(s)]
+        lv = (lvl or "").upper()
+        if lv in LEVELS and self._levels(s):   # the zone / region / cluster view: its label columns and the measures
+            cols, hide = _level_cols(s, lv)
+            rows = _rollup(s, rows, lv)
+            keep = [i for i in keep if i not in hide]
+        rows = _show_total_label(s, rows, [i for i in range(len(cols)) if i not in keep])
+        return cols, keep, rows
+
+    def _levels(self, s):
+        """A Retail Ops store-wise one liner (one row per store, with ZONE / REGION / CLUSTER columns) whose pack has no zone-wise
+        sheet of its own (OPS Dashboard, Yes-No SM / ASM / FM / LOBM): the page offers View STORE / CLUSTER / REGION / ZONE, rolled up here."""
+        if self.tree != TREE_CODE or s["kind"] != "one" or not s.get("store_col") or s["rows"] > BIG or "ZONE" not in _hier(s):
+            return False
+        return not any(o is not s and (o.get("group") or "") == (s.get("group") or "") and o["key"].upper().endswith("ZONE")
+                       for o in self.spec["sheets"])
+
+    # ---- Snowflake
+    def _scope(self, s, ctx, binds, d=None, totals=False):
+        """Store scope + the report date: a picked date reads the dated copy <table>_H (AS_OF = that date).
+        totals=True (whole-sheet reads): the TOTAL rows come too, to be recomputed over the user's rows (_scoped)."""
+        where, key = self._scope_sites(s, ctx, binds, totals)
+        if s.get("gap"):   # a GAP REPORTS sheet: only the rows that miss, never the TOTAL rows (blank store)
+            sc = s.get("store_col")
+            where = where + ["(%s)" % s["gap"]] + (["nullif(trim(to_varchar(%s)), '') is not null" % sc] if sc else [])
+        if d:
+            binds["asof"] = d
+            where, key = where + ["AS_OF = %(asof)s"], key + [d]
+        return where, key
+
+    def _src(self, s, d):
+        return "%s%s%s" % (DB, s["table"], "_H" if d else "")
+
+    def _asof(self, d):
+        """A picked report date (YYYY-MM-DD) for a pack built in Snowflake; None = the latest build."""
+        d = (d or "").strip()
+        if not d or not self.spec.get("meta_table"):
+            return None
+        try:
+            time.strptime(d, "%Y-%m-%d")
+        except ValueError:
+            raise HTTPException(422, "Bad date.")
+        return d
+
+    def _dates(self, uid):
+        """Report dates that have a dated copy, newest first (the date picker's choices)."""
+        mt = self.spec.get("meta_table")
+        if not mt:
+            return []
+        names, raw = self._run("dates", "select to_varchar(AS_OF, 'YYYY-MM-DD') D from %s%s_H order by 1 desc" % (DB, mt), {},
+                               [int(time.time() // META_SECONDS)], 400, uid)
+        return [r[0] for r in raw]
+
+    def _scope_sites(self, s, ctx, binds, totals=False):
+        """The user's rows (2026-12-03: by the retail app's org hierarchy, which the V2Pulse login scope is built from):
+        a store-wise sheet -> its stores; a Retail Ops TERRITORY / ZONE / CLUSTER wise sheet -> the territories / zones / clusters
+        whose stores are ALL in the user's scope (a zone head sees their zone and its clusters, not the rest of the territory);
+        a Retail Ops sheet with neither (company-wide, e.g. ACTIVITY WISE) -> nothing for a scoped user."""
+        hc = None if s.get("store_col") else self._scope_col(s)
+        if not s.get("store_col") and (hc is None and self.code not in HIER_PACKS):
+            return [], []
+        if ctx.scope.all or not ctx.store_count:   # head-office / DC user with page access but no stores: all stores
+            return [], ["ALL"]
+        sites = sorted(ctx.scope.sites or [])
+        if s.get("store_col"):
+            col, vals, tag = s["store_col"], sites, "S"
+        elif hc is None:
+            return ["1=0"], ["NONE"]
+        else:
+            col, lv = s["columns"][hc[0]]["col"], hc[1]
+            vals, tag = sorted(self._allowed(ctx, lv)), "H" + lv
+        for i, v in enumerate(vals):
+            binds["site%d" % i] = v
+        cond = "%s in (%s)" % (col, ", ".join("%%(site%d)s" % i for i in range(len(vals)))) if vals else "1=0"
+        totals = bool(totals) and self.code in HIER_PACKS
+        if totals:   # TOTAL rows have the scope column blank
+            cond = "(%s or nullif(trim(%s), '') is null)" % (cond, col)
+        return [cond], [tag, sites or "NONE", totals]
+
+    def _scope_col(self, s):
+        """(column index, level) of a Retail Ops sheet's finest shown hierarchy column: CLUSTER, else ZONE, else TERRITORY."""
+        if self.code not in HIER_PACKS:
+            return None
+        found = {}
+        for i, c in enumerate(s["columns"]):
+            if c.get("omit"):
+                continue
+            g = [str(x).strip().upper() for x in (c.get("groups") or [])]
+            if g and g[0] not in ("HIERARCHY", "ZONE", "TERRITORY", "CLUSTER", "STORE"):
+                continue
+            n = " ".join(str(c["name"]).split()).upper()
+            lv = "CLUSTER" if n in ("CLUSTER", "CL") else n if n in ("ZONE", "TERRITORY") else None
+            if lv and lv not in found:
+                found[lv] = i
+        for lv in ("CLUSTER", "ZONE", "TERRITORY"):
+            if lv in found:
+                return found[lv], lv
+        return None
+
+    _HMAP = {}   # hour -> {level: {code: set(stores)}} from PULSE.V_STORE_HIERARCHY (the app's hierarchy; the login scope's source)
+
+    def _allowed(self, ctx, lv):
+        """The territory / zone / cluster codes all of whose stores are in the user's scope."""
+        hr = int(time.time() // 3600)
+        m = Pack._HMAP.get(hr)
+        if m is None:
+            raw, names = None, []
+            for sql in ("select STORE_CODE, TERRITORY_CODE, ZONE_CODE, CLUSTER_CODE from %sV_STORE_HIERARCHY" % DB,
+                        "select STORE_CODE, null as TERRITORY_CODE, ZONE_CODE, CLUSTER_CODE from %sV_STORE_HIERARCHY" % DB):
+                try:
+                    names, raw = self._run("hier", sql, {}, [hr], 5000, ctx.user_id)
+                    break
+                except HTTPException:
+                    raw = None
+            m = {"TERRITORY": {}, "ZONE": {}, "CLUSTER": {}}
+            for r in raw or []:
+                st = str(r[0] or "").strip().upper()
+                for k, v in zip(("TERRITORY", "ZONE", "CLUSTER"), r[1:4]):
+                    v = str(v or "").strip()
+                    if st and v:
+                        m[k].setdefault(v, set()).add(st)
+            Pack._HMAP.clear()
+            Pack._HMAP[hr] = m
+        sites = {str(x).strip().upper() for x in (ctx.scope.sites or [])}
+        return {code for code, sts in m.get(lv, {}).items() if sts <= sites}
+
+    def _scoped(self, s, ctx, rows, ckey):
+        """Whole-sheet read of a scoped user: the TOTAL rows recomputed over the user's own rows (never the company figure)."""
+        if not ckey or ckey[0] in ("ALL", "NONE") or not isinstance(ckey[0], str) or len(ckey) < 3 or not ckey[2]:
+            return rows
+        tot = [r for r in rows if _is_total(r)]
+        i = _store_idx(s) if ckey[0] == "S" else (self._scope_col(s) or (None,))[0]
+        body = [r for r in rows if not _is_total(r) and (i is None or str(r[i] or "").strip() != "")]
+        if not tot or not body:   # no rows of the user's own: no TOTAL either
+            return body
+        sub = _subtotal(s, body, every=True)
+        out = []
+        for t in tot:
+            t = list(t)
+            for i, c in enumerate(s["columns"]):
+                if i and c["fmt"] in ("num", "pct") and not _no_sum(c):
+                    t[i] = sub[i] if body else None
+            out.append(t)
+        return out + body
+
+    def _run(self, key, sql, binds, parts, max_rows, uid):
+        parts = list(parts) + [self._meta(uid)[1] if key not in ("meta", "dates") else "", hashlib.sha1(sql.encode("utf-8")).hexdigest()[:12]]
+        try:
+            res = gateway.run_sql("%s:%s" % (self.code, key), sql, binds, parts, uid, cache_seconds=CACHE_SECONDS,
+                                  max_rows=max_rows, bucket="bi", limit=RATE_PER_HOUR)
+        except gateway.GatewayError as e:
+            raise HTTPException(e.status, str(e)) from e
+        names = [str(c).upper() for c in res["columns"]]
+        return names, res["rows"]
+
+    def _meta(self, uid, d=None):
+        """(report date block, loaded at). A pack built in Snowflake from the retail app (spec "meta_table", e.g. Yes-No) reads them
+        from that table, rebuilt every night; the time it was built also keys the caches, so a rebuild shows at once. Excel-snapshot
+        packs keep the spec's."""
+        mt = self.spec.get("meta_table")
+        if not mt:
+            return self.spec.get("report") or {}, self.spec["loaded_at"]
+        hit = Pack._MEM.get(("meta", self.code, d))
+        if hit and time.time() - hit[0] < META_SECONDS:
+            return hit[1]
+        sql = ("select to_varchar(AS_OF, 'DD-Mon-YYYY') TD, dayname(AS_OF) DAY, to_varchar(MTD_FROM, 'DD-Mon-YYYY') MTD_FROM, MTD_DAYS, "
+               "to_varchar(BUILT_AT, 'DD-Mon-YYYY HH24:MI') BUILT from %s%s%s" % (DB, mt, "_H where AS_OF = %(asof)s" if d else ""))
+        names, raw = self._run("meta", sql, {"asof": d} if d else {}, [int(time.time() // META_SECONDS), d or ""], 1, uid)
+        if not raw:
+            raise HTTPException(404 if d else 503, "No report for that date." if d else "The report has not been built yet.")
+        r = dict(zip(names, raw[0]))
+        out = ({"title": "%s — %s" % (self.tag, r["TD"]), "td": r["TD"], "day": r["DAY"], "mtd_from": r["MTD_FROM"], "mtd_days": r["MTD_DAYS"]},
+               r["BUILT"])
+        Pack._MEM[("meta", self.code, d)] = (time.time(), out)
+        return out
+
+    _MEM = {}   # (pack, sheet, scope, snapshot) -> (time read, rows): small sheets as lists of rows in the spec's column order
+
+    def _data(self, s, key, ctx, d=None):
+        binds = {}
+        where, ckey = self._scope(s, ctx, binds, d, totals=True)
+        mk = json.dumps([self.code, key, ckey, self._meta(ctx.user_id)[1]], default=str)
+        hit = Pack._MEM.get(mk)
+        if hit and time.time() - hit[0] < CACHE_SECONDS:
+            return hit[1]
+        sql = "select %s from %s %s order by ROW_NO" % (", ".join(c["col"] for c in s["columns"]), self._src(s, d),
+                                                         ("where " + " and ".join(where)) if where else "")
+        names, raw = self._run(key, sql, binds, [key, ckey], MAX_ROWS, ctx.user_id)
+        idx = [names.index(c["col"]) for c in s["columns"]] if raw else []   # no rows (e.g. a user whose stores have none) -> no columns
+        rows = self._scoped(s, ctx, [[r[i] for i in idx] for r in raw], ckey[:3] if ckey else ckey)
+        if len(Pack._MEM) > 60:
+            Pack._MEM.clear()
+        Pack._MEM[mk] = (time.time(), rows)
+        return rows
+
+    def _where(self, s, ctx, q, flt, binds, skip=None, d=None):
+        where, ckey = self._scope(s, ctx, binds, d)
+        q = q.strip()[:80]
+        if q:
+            binds["q"] = q
+            texts = [c["col"] for c in s["columns"] if c["fmt"] == "text"]
+            where.append("(%s)" % " or ".join("%s ilike '%%%%' || %%(q)s || '%%%%'" % c for c in texts))
+        for n, vs in sorted(flt.items()):
+            if n == skip:
+                continue
+            col, parts, blank = s["columns"][n]["col"], [], "" in vs
+            for i, v in enumerate(sorted(x for x in vs if x != "")):
+                binds["f%d_%d" % (n, i)] = v
+                parts.append("%%(f%d_%d)s" % (n, i))
+            conds = (["%s in (%s)" % (col, ", ".join(parts))] if parts else []) + (["%s is null" % col] if blank else [])
+            where.append("(%s)" % " or ".join(conds) if conds else "1=0")
+        return where, [ckey, q, sorted((k, sorted(v)) for k, v in flt.items() if k != skip)]
+
+    def _sql_page(self, s, key, ctx, q, flt, offset, srt=None, d=None):
+        binds = {}
+        where, parts = self._where(s, ctx, q, flt, binds, d=d)
+        order = "ROW_NO"
+        if srt:   # numbers by value, then text; blanks last
+            c, d = s["columns"][srt[0]]["col"], " desc" if srt[1] else ""
+            order = "nullif(%s, '') is null, try_to_double(%s)%s nulls last, lower(%s)%s, ROW_NO" % (c, c, d, c, d)
+        sql = "select %s, count(*) over () as TOTAL_ROWS from %s %s order by %s limit %d offset %d" % (
+            ", ".join(c["col"] for c in s["columns"]), self._src(s, d), ("where " + " and ".join(where)) if where else "", order, PAGE_ROWS, offset)
+        names, raw = self._run(key, sql, binds, [key, "page", offset, list(srt or [])] + parts, PAGE_ROWS, ctx.user_id)
+        idx = [names.index(c["col"]) for c in s["columns"]] if raw else []
+        total = int(raw[0][names.index("TOTAL_ROWS")]) if raw else 0
+        if not raw and offset:   # past the end: count only
+            total = offset
+        return [[r[i] for i in idx] for r in raw], total
+
+    def _sql_values(self, s, key, ctx, q, flt, col, d=None):
+        binds = {}
+        where, parts = self._where(s, ctx, q, flt, binds, skip=col, d=d)
+        c = s["columns"][col]["col"]
+        sql = "select %s as V, count(*) as N from %s %s group by 1 order by 2 desc limit %d" % (
+            c, self._src(s, d), ("where " + " and ".join(where)) if where else "", MAX_VALUES + 1)
+        names, raw = self._run(key, sql, binds, [key, "values", col] + parts, MAX_VALUES + 1, ctx.user_id)
+        if not raw:
+            return {}
+        iv, inn = names.index("V"), names.index("N")
+        return {("" if r[iv] is None else str(r[iv])): int(r[inn]) for r in raw}
+
+    # ---- library
+    def seed(self, cur):
+        """One link report per sheet, in its folder, matrix column One liner / Detailed (idempotent)."""
+        tree = self.tree if self.tree == "central" or ":" in self.tree else "dept:" + self.tree   # custom:<slug> sections too (T-code master)
+        for path in self.retire:
+            f = None
+            for part in path.split("/"):
+                cur.execute("select id from nav.folder where tree = %s and section = 'reports' and parent_id is not distinct from %s"
+                            " and lower(name) = lower(%s) and not is_archived order by created_at limit 1", (tree, f["id"] if f else None, part))
+                f = cur.fetchone()
+                if not f:
+                    break
+            if f:
+                cur.execute("delete from nav.item where folder_id = %s", (f["id"],))
+                cur.execute("update nav.folder set is_archived = true where id = %s", (f["id"],))
+        top = {}
+        for n, name in enumerate(self.top):
+            cur.execute("select id, path from nav.folder where tree = %s and section = 'reports' and parent_id is null and lower(name) = lower(%s)"
+                        " and not is_archived order by created_at limit 1", (tree, name))
+            f = cur.fetchone()
+            if not f:
+                fid = uuid.uuid4()
+                cur.execute("insert into nav.folder (id, tree, name, description, path, sort_order) values (%s,%s,%s,'',%s,%s) returning id, path",
+                            (fid, tree, name, "/%s/" % fid, 10 * (n + 1)))
+                f = cur.fetchone()
+            cur.execute("update nav.folder set sort_order = %s where id = %s", (10 * (n + 1), f["id"]))
+            top[name.lower()] = f
+        for name, parent in self.move.items():
+            p = top.get(parent.lower())
+            cur.execute("select id, path from nav.folder where tree = %s and section = 'reports' and parent_id is null and lower(name) = lower(%s)"
+                        " and not is_archived", (tree, name))
+            for f in cur.fetchall() if p else []:
+                # a folder of the same name already under the parent (one made again at the top by an older pack): moving would break
+                # the unique name rule, so the top copy is merged into it instead
+                cur.execute("select id from nav.folder where tree = %s and section = 'reports' and parent_id = %s"
+                            " and lower(name) = lower(%s) and id <> %s and not is_archived", (tree, p["id"], name, f["id"]))
+                keep = cur.fetchone()
+                if keep:   # 12-Nov-2026: merge the top-level copy into it (its reports, then its sub-folders) and archive the copy
+                    cur.execute("delete from nav.item i using nav.item k where i.folder_id = %s and k.folder_id = %s and k.report_id = i.report_id",
+                                (f["id"], keep["id"]))
+                    cur.execute("update nav.item set folder_id = %s where folder_id = %s", (keep["id"], f["id"]))
+                    cur.execute("select id, path from nav.folder where id = %s", (keep["id"],))
+                    kp = cur.fetchone()["path"]
+                    cur.execute("update nav.folder set parent_id = %s where parent_id = %s and not is_archived", (keep["id"], f["id"]))
+                    cur.execute("update nav.folder set path = %s || substr(path, %s) where tree = %s and path like %s and id <> %s",
+                                (kp, len(f["path"]) + 1, tree, f["path"] + "%", f["id"]))
+                    cur.execute("update nav.folder set is_archived = true where id = %s", (f["id"],))
+                    continue
+                new = p["path"] + str(f["id"]) + "/"
+                cur.execute("update nav.folder set parent_id = %s where id = %s", (p["id"], f["id"]))
+                cur.execute("update nav.folder set path = %s || substr(path, %s) where tree = %s and path like %s",
+                            (new, len(f["path"]) + 1, tree, f["path"] + "%"))
+        folder_ids = {}
+        for group, name in self.folders.items():
+            if "/" in name:   # a nested path such as "KARMA/Project", walked (and created when missing) from the top of the tree
+                f = None
+                for part in name.strip("/").split("/"):   # "/REPORTS" = the top-level REPORTS folder, never a nested one
+                    cur.execute("select id, path from nav.folder where tree = %s and section = 'reports' and parent_id is not distinct from %s"
+                                " and lower(name) = lower(%s) and not is_archived order by created_at limit 1",
+                                (tree, f["id"] if f else None, part))
+                    nxt = cur.fetchone()
+                    if not nxt and (self.new_folders or group == "GAP"):   # GAP REPORTS/<report> made for every pack
+                        fid = uuid.uuid4()
+                        cur.execute("insert into nav.folder (id, tree, parent_id, name, description, path, sort_order) values (%s,%s,%s,%s,'',%s,"
+                                    " (select coalesce(max(sort_order), 0) + 10 from nav.folder where section = 'reports' and tree = %s"
+                                    " and parent_id is not distinct from %s)) returning id, path",
+                                    (fid, tree, f["id"] if f else None, part, (f["path"] if f else "/") + str(fid) + "/", tree, f["id"] if f else None))
+                        nxt = cur.fetchone()
+                    f = nxt
+                    if not f:
+                        break
+                if f:
+                    folder_ids[group] = f["id"]
+                continue
+            cur.execute("select id from nav.folder where tree = %s and section = 'reports' and lower(name) = lower(%s) and not is_archived"
+                        " order by (parent_id is null), created_at limit 1", (tree, name))
+            f = cur.fetchone()
+            if not f and self.new_folders:
+                fid = uuid.uuid4()
+                cur.execute("insert into nav.folder (id, tree, name, description, path, sort_order) values (%s,%s,%s,'',%s,"
+                            " (select coalesce(max(sort_order), 0) + 10 from nav.folder where section = 'reports' and tree = %s"
+                            " and parent_id is null)) returning id", (fid, tree, name, "/%s/" % fid, tree))
+                f = cur.fetchone()
+            if f:
+                folder_ids[group] = f["id"]
+                cur.execute("update nav.folder set description = '' where id = %s and description = 'Test'", (f["id"],))
+                cur.execute("delete from nav.item i using rpt.report r where i.folder_id = %s and i.report_id = r.id and r.code like any(%s)",
+                            (f["id"], self.drop))
+        placed = {}
+        for n, s in enumerate(self.spec["sheets"]):
+            fid = folder_ids.get(s.get("folder") or s.get("group", "")) or folder_ids.get("")   # a sheet's own "folder" wins over its group
+            if not fid:
+                continue
+            code = "%s-%s" % (self.code, s["key"].lower().replace("_", "-"))
+            matrix = ("gap_" if s.get("matrix") == "gap" else "report_") + ("one" if s["kind"] == "one" else "detail")
+            desc = "%s sheet of %s (%s rows), same columns and grouped headers as the Excel." % (s["sheet"], self.spec["source"], s["rows"])
+            cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
+                        " values (%s,%s,%s,%s,%s,'Data Platform','link',%s,%s,%s) on conflict (code) do update"
+                        " set name = excluded.name, description = excluded.description, url = excluded.url, matrix = excluded.matrix returning id",
+                        (code, s["title"], desc, "central" if self.tree == "central" else "department", self.owner, "%s?sheet=%s" % (self.page, s["key"]), [self.tag, "Excel"], matrix))
+            rpt = cur.fetchone()["id"]
+            placed[rpt] = fid
+            cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (fid, rpt))
+            if not cur.fetchone():
+                cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s,'report',%s,%s)", (fid, rpt, 100 + n))
+        if self.exclusive:   # e.g. moved from REPORTS into REPORTS/<report>, or a gap sheet into GAP RPT/<report>: each sheet is
+            # linked only in its own folder (old links elsewhere are dropped)
+            for rpt, fid in placed.items():
+                cur.execute("delete from nav.item where report_id = %s and folder_id <> %s", (rpt, fid))
+
+
+def _is_total(r):
+    """TOTAL / TTL / SUB TOTAL in the first column, or in the second when the first is blank (TERRITORY moved before ZONE)."""
+    v = str(r[0] or "").strip().upper()
+    if not v and len(r) > 1:
+        v = str(r[1] or "").strip().upper()
+    return v in TOTAL_LABELS
+
+
+def _show_total_label(s, rows, hide):
+    """TOTAL rows whose label sits in a hidden column (RM, column 0): the label also in the first shown column if that one is blank."""
+    hs = set(hide)
+    if 0 not in hs:
+        return rows
+    first = next((i for i in range(len(s["columns"])) if i not in hs), None)
+    out = []
+    for r in rows:
+        if first is not None and _is_total(r) and r[first] in (None, ""):
+            r = list(r)
+            r[first] = r[0]
+        out.append(r)
+    return out
+
+
+def _hidden(s):
+    """Indexes of the columns the spec omits ("omit": true): kept in the data (positions, TOTAL labels) but not shown or exported."""
+    return [i for i, c in enumerate(s["columns"]) if c.get("omit")]
+
+
+def _subtotal(s, data, every=False):
+    """Excel's SUBTOTAL row: the measures summed over the rows left after search and filters (the TOTAL row is all rows); a
+    percentage is recomputed from its block's summed ACT / BGT, never summed."""
+    cols, body = s["columns"], [r for r in data if not _is_total(r)]
+    out = ["SUB TOTAL"] + [None] * (len(cols) - 1)
+
+    def num(v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return 0.0
+    for i, c in enumerate(cols):
+        if i and (c.get("groups") or c.get("sum") or every) and c["fmt"] == "num" and not (every and _no_sum(c)):   # "sum": a flat-headed measure (L-ART TAGGING)
+            if every and re.search(r"AGEING|AGE\b|AVG|AVERAGE|RANK|%", " ".join(str(c["name"]).split()).upper()):   # level views: averaged
+                xs = [float(r[i]) for r in body if _isnum(r[i])]
+                out[i] = sum(xs) / len(xs) if xs else None
+            else:
+                out[i] = sum(num(r[i]) for r in body)
+    by_col = {c["col"]: k for k, c in enumerate(cols)}
+    for i, c in enumerate(cols):
+        if c.get("ratio") and c["ratio"][0] in by_col and c["ratio"][1] in by_col:   # "ratio": [numerator col, denominator col]
+            a, b = by_col[c["ratio"][0]], by_col[c["ratio"][1]]
+            out[i] = (out[a] / out[b]) if out[a] is not None and out[b] else 0.0
+            continue
+        if not (i and c.get("groups") and c["fmt"] == "pct"):
+            continue
+        # the block's ACT and BGT: the nearest columns to the left named ACT* / BGT* (MAJ CAT ones skipped)
+        a = b = None
+        if every:   # level views: ACT / BGT inside the same block only, by looser names (VIDEO BGT, ACT VIDEO DUMP, PLAN)
+            blk = []   # the number columns since the previous % of the same block
+            for j in range(i - 1, 0, -1):
+                if cols[j]["fmt"] == "pct" or (cols[j].get("groups") or [None])[0] != c["groups"][0]:
+                    break
+                if cols[j]["fmt"] == "num" and not cols[j]["name"].upper().strip().startswith("MAJ CAT"):
+                    blk.append(j)
+            a = next((j for j in blk if "ACT" in cols[j]["name"].upper()), None)
+            b = next((j for j in blk if re.search(r"BGT|TGT|TARGET|PLAN", cols[j]["name"].upper())), None)
+        else:
+            for j in range(i - 1, 0, -1):
+                n = cols[j]["name"].upper().strip()
+                if cols[j]["fmt"] != "num" or n.startswith("MAJ CAT"):
+                    continue
+                if a is None and n.startswith("ACT"):
+                    a = j
+                elif b is None and n.startswith("BGT"):
+                    b = j
+                if a is not None and b is not None:
+                    break
+        if a is not None and b is not None:
+            out[i] = (out[a] / out[b]) if out[b] else 0.0
+        elif every:   # level views, no ACT / BGT pair in the block: the average of the stores
+            xs = [float(r[i]) for r in body if _isnum(r[i])]
+            out[i] = sum(xs) / len(xs) if xs else None
+    if every:   # level views, flat % columns (no block): the average of the stores
+        for i, c in enumerate(cols):
+            if i and c["fmt"] == "pct" and not c.get("groups") and not c.get("ratio"):
+                xs = [float(r[i]) for r in body if _isnum(r[i])]
+                out[i] = sum(xs) / len(xs) if xs else None
+    return out
+
+
+def _isnum(v):
+    try:
+        float(v)
+        return v not in (None, "")
+    except (TypeError, ValueError):
+        return False
+
+
+LEVELS = ("TERRITORY", "ZONE", "REGION", "CLUSTER")
+_HIER = {"TERRITORY": ("TERRITORY",), "ZONE": ("ZONE",), "ZM": ("ZONAL HEAD", "ZM", "ZM_NM", "ZM NAME", "ZH"), "REGION": ("REGION", "REG"),
+         "RM": ("RM", "RM_NM", "RM NAME", "REG MANAGER"), "CLUSTER": ("CLUSTER", "CL"), "CM": ("CM NAME", "CM_NM", "CLUSTER MANAGER")}
+_KEEP = {"TERRITORY": ("TERRITORY",), "ZONE": ("TERRITORY", "ZONE", "ZM"), "REGION": ("TERRITORY", "ZONE", "ZM", "REGION", "RM"),
+         "CLUSTER": ("TERRITORY", "ZONE", "ZM", "REGION", "RM", "CLUSTER", "CM")}
+_NO_SUM = ("S NO", "S.NO", "SNO", "SR NO", "SR.NO", "ROW")
+
+
+def _no_sum(c):
+    return " ".join(str(c["name"]).split()).upper() in _NO_SUM
+
+
+def _hier(s):
+    """{role: column index} of a sheet's flat (ungrouped) hierarchy columns, by their Excel names."""
+    out = {}
+    for i, c in enumerate(s["columns"]):
+        if c.get("groups"):
+            continue
+        n = " ".join(str(c["name"]).split()).upper()
+        for role, names in _HIER.items():
+            if n in names and role not in out:
+                out[role] = i
+    return out
+
+
+def _store_idx(s):
+    return next((i for i, c in enumerate(s["columns"]) if c["col"] == s.get("store_col")), None)
+
+
+def _xlsx_sheet(ws, spec, s, cols, keep, rows, h=None, w=None, g=None, fz=None, ug=None, rm=None):
+    """One sheet of the workbook export (spec "xlsx", e.g. ST FLR FIX) in the Excel's layout: the grouped header rows merged and coloured
+    ("gbg" / "bg"), the Excel's column groups ("ol" on the columns, outline level 1, +/- right of each group) folded as left on the page
+    (g = {group: 1 folded / 0 open}, else "olc"), the page's hidden columns (h), its widths (w, px) and frozen columns (fz), the TOTAL rows
+    bold on the total colour, numbers / dates typed, links clickable, the header frozen with a filter row."""
+    import datetime
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+
+    hid = {int(x) for x in h if str(x).lstrip("-").isdigit()} if isinstance(h, list) else set()
+    wid = {}
+    for k, v in (w.items() if isinstance(w, dict) else []):
+        try:
+            wid[int(k)] = float(v)
+        except (TypeError, ValueError):
+            pass
+    g = g if isinstance(g, dict) else {}
+    cfg = spec.get("xlsx") if isinstance(spec.get("xlsx"), dict) else {}
+    tot_fill = PatternFill("solid", fgColor=str(cfg.get("tot", "#FBE4D5")).lstrip("#"))
+    fills = {}
+
+    def fill(c):
+        c = (c or "").lstrip("#")
+        return fills.setdefault(c, PatternFill("solid", fgColor=c)) if c else PatternFill()
+    thin = Side(style="thin", color="808080")
+    box = Border(left=thin, right=thin, top=thin, bottom=thin)
+    hfont, bold, mid = Font(bold=True, size=10), Font(bold=True), Alignment(horizontal="center", vertical="center", wrap_text=True)
+    wrap = Alignment(wrap_text=True, vertical="top")
+    ws.title = re.sub(r"[\[\]:*?/\\]", "", s["sheet"])[:31] or "Sheet"
+    cs = [cols[i] for i in keep]
+    depth = max([int(s.get("depth") or 1)] + [len(c.get("groups") or []) + 1 for c in cs])
+    # header: row r holds each column's r-th group merged across neighbours with the same groups so far; the name spans to the bottom
+    for r in range(depth):
+        j = 0
+        while j < len(cs):
+            gr = list(cs[j].get("groups") or [])
+            if r == len(gr):
+                cell = ws.cell(row=r + 1, column=j + 1, value=cs[j]["name"].strip())
+                cell.fill, cell.font, cell.alignment = fill(cs[j].get("bg")), hfont, mid
+                for rr in range(r, depth):
+                    ws.cell(row=rr + 1, column=j + 1).border = box
+                if depth - r > 1:
+                    ws.merge_cells(start_row=r + 1, start_column=j + 1, end_row=depth, end_column=j + 1)
+                j += 1
+            elif r < len(gr):
+                span = 1
+                while j + span < len(cs) and list(cs[j + span].get("groups") or [])[:r + 1] == gr[:r + 1]:
+                    span += 1
+                gb = cs[j].get("gbg")
+                cell = ws.cell(row=r + 1, column=j + 1, value=gr[r] or None)
+                cell.fill = fill(gb[r] if gb is not None and r < len(gb) else cs[j].get("bg"))
+                cell.font, cell.alignment = hfont, mid
+                for jj in range(j, j + span):
+                    ws.cell(row=r + 1, column=jj + 1).border = box
+                if span > 1:
+                    ws.merge_cells(start_row=r + 1, start_column=j + 1, end_row=r + 1, end_column=j + span)
+                j += span
+            else:
+                j += 1
+    for n, row in enumerate(rows):
+        tot = str(row[0] or "").strip().upper() in TOTAL_LABELS + ("SUB TOTAL",)
+        for j, i in enumerate(keep):
+            v, f = row[i], cols[i].get("fmt")
+            if v is None or v == "":
+                v = None
+            elif f in ("num", "pct"):
+                try:
+                    x = float(v)
+                    v = int(x) if x.is_integer() and f == "num" else x
+                except (ValueError, TypeError):
+                    pass
+            elif f == "date" and isinstance(v, str) and re.match(r"^\d{4}-\d{2}-\d{2}", v):
+                v = datetime.date(int(v[:4]), int(v[5:7]), int(v[8:10]))
+            cell = ws.cell(row=depth + n + 1, column=j + 1, value=v)
+            link = isinstance(v, str) and (v.lower().startswith(("http://", "https://")) or v.startswith("\\\\"))
+            if link:
+                cell.hyperlink, cell.style = v, "Hyperlink"
+            cell.border = box
+            if f == "num":
+                cell.number_format = "#,##0.00" if isinstance(v, float) else "#,##0"
+            elif f == "pct":
+                cell.number_format = "0.0%"
+            elif f == "date":
+                cell.number_format = "DD-MMM-YYYY"
+            if tot:
+                cell.fill, cell.font = tot_fill, bold
+    # column groups: the Excel's ("ol") less the ones the user ungrouped on the page (rm), plus the user's own (ug = [[key, first, last]])
+    rm = {str(x) for x in rm} if isinstance(rm, (dict, list)) else set()
+    gm = {i: str(c["ol"]) for i, c in enumerate(cols) if c.get("ol") and str(c["ol"]) not in rm}
+    for u in (ug if isinstance(ug, list) else []):
+        try:
+            k, a, b = str(u[0]), int(u[1]), int(u[2])
+        except (TypeError, ValueError, IndexError):
+            continue
+        for i in range(max(0, a), min(len(cols) - 1, b) + 1):
+            gm[i] = k
+    folded = {}
+    for i, k in gm.items():
+        if k not in folded:
+            folded[k] = bool(g[k]) if k in g else (bool(cols[i].get("olc")) and not k.startswith("u"))
+    for j, i in enumerate(keep):
+        c = cs[j]
+        dim = ws.column_dimensions[get_column_letter(j + 1)]
+        if i in wid:
+            dim.width = max(2.0, round(wid[i] / 7.0, 1))
+        else:
+            ln = max([len(x) for x in str(c["name"]).split("\n")] + [len(str(r[i])) for r in rows[:300] if r[i] is not None and not
+                                                                     str(r[i]).lower().startswith(("http", "\\\\"))] + [6])
+            dim.width = min(40, ln + 2)
+        if i in gm:
+            dim.outline_level = 1
+            if folded[gm[i]]:
+                dim.hidden = True
+                if j + 1 >= len(keep) or keep[j + 1] not in gm:   # the column right of a folded group carries its + (adjacent groups are one run in Excel)
+                    ws.column_dimensions[get_column_letter(j + 2)].collapsed = True
+        if i in hid:
+            dim.hidden = True
+    ws.sheet_properties.outlinePr.summaryRight = True
+    ws.sheet_format.outlineLevelCol = 1 if folded else 0
+    for r in range(depth):
+        ws.row_dimensions[r + 1].height = 30 if r == depth - 1 else 18
+    ws.auto_filter.ref = "A%d:%s%d" % (depth, get_column_letter(max(1, len(cs))), depth + len(rows))
+    try:
+        fz = int(fz)
+    except (TypeError, ValueError):
+        fz = -1
+    ws.freeze_panes = ws.cell(row=depth + 1, column=(sum(1 for i in keep if i <= fz) if fz >= 0 else 0) + 1)
+
+
+def _level_cols(s, lv):
+    """The columns of the zone / region / cluster view (the store code column becomes the store count) and the ones it hides:
+    store-only text columns (names, dates, statuses), serial numbers and the hierarchy columns below the level."""
+    h, cols, st = _hier(s), [dict(c) for c in s["columns"]], _store_idx(s)
+    keep = {h[r] for r in _KEEP[lv] if r in h}
+    if st is not None:
+        cols[st].update(name="STORES", fmt="num", groups=[])
+    hide = [i for i, c in enumerate(cols) if i != st and i not in keep and (c["fmt"] not in ("num", "pct") or _no_sum(c))]
+    return cols, hide
+
+
+def _natural(v):
+    return [(0, int(t), "") if t.isdigit() else (1, 0, t) for t in re.split(r"(\d+)", str(v or "").upper()) if t]
+
+
+def _label_total(s, row, hide):
+    """A TOTAL / SUB TOTAL row: its label also in the first hierarchy column the level view shows (column 0 may be hidden, e.g. RM)."""
+    row = list(row)
+    first = min((i for i in _hier(s).values() if i not in hide), default=None)
+    if first:
+        row[first] = row[0]
+    return row
+
+
+def _rollup(s, data, lv):
+    """Store rows -> one row per zone / region / cluster: numbers summed (AGEING / AVG columns averaged), a % recomputed from its
+    block's summed ACT / BGT as in the SUB TOTAL (else the average of the stores), the store code column = number of stores;
+    the TOTAL rows stay on top."""
+    h, cols, st = _hier(s), s["columns"], _store_idx(s)
+    keys = [h[r] for r in LEVELS[:LEVELS.index(lv) + 1] if r in h]
+    names = [h[r] for r in _KEEP[lv] if r in h and h[r] not in keys]
+    hide = _level_cols(s, lv)[1]
+    tots = [_label_total(s, r, hide) for r in data if _is_total(r)]
+    groups = {}
+    for r in data:
+        if not _is_total(r):
+            groups.setdefault(tuple(str(r[k] or "").strip() for k in keys), []).append(r)
+    out = []
+    for n, (k, rs) in enumerate(sorted(groups.items(), key=lambda kv: [_natural(x) for x in kv[0]])):
+        row = _subtotal(s, rs, every=True)
+        row[0] = None
+        for i, v in zip(keys, k):
+            row[i] = v
+        for i in names:   # the zone / region / cluster head: the name most of its stores carry
+            vals = [str(r[i]).strip() for r in rs if r[i] not in (None, "")]
+            row[i] = max(set(vals), key=vals.count) if vals else None
+        for i, c in enumerate(cols):
+            if _no_sum(c):
+                row[i] = n + 1
+        if st is not None:
+            row[st] = len(rs)
+        out.append(row)
+    return tots + out
+
+
+def _filters(f: str, ncols: int) -> dict:
+    """f = JSON {"<column index>": [values]} as sent by the page's Excel-style column filters ("" = (Blanks))."""
+    if not f:
+        return {}
+    try:
+        raw = json.loads(f)
+        return {int(k): {"" if v is None else str(v) for v in vs} for k, vs in raw.items() if 0 <= int(k) < ncols and isinstance(vs, list)}
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(422, "Bad column filter.")
+
+
+def _sort(sort: str, ncols: int):
+    """sort = "<column index>:a" or ":d" (Sort A to Z / Z to A) -> (index, descending) or None."""
+    try:
+        col, d = sort.split(":") if sort else ("", "")
+        return (int(col), d == "d") if sort and 0 <= int(col) < ncols and d in ("a", "d") else None
+    except ValueError:
+        raise HTTPException(422, "Bad sort.")
+
+
+def _apply(s, data, q, flt, skip=None):
+    """Search and column filters, as Excel's AutoFilter: the TOTAL / TTL rows above the data stay, unfiltered."""
+    q = q.strip().lower()[:80]
+    texts = [n for n, c in enumerate(s["columns"]) if c["fmt"] == "text"]
+    act = [(n, vs) for n, vs in flt.items() if n != skip]
+    out = []
+    for r in data:
+        if _is_total(r):
+            if skip is None:
+                out.append(r)
+            continue
+        if q and not any(r[n] and q in str(r[n]).lower() for n in texts):
+            continue
+        if any(("" if r[n] is None else str(r[n])) not in vs for n, vs in act):
+            continue
+        out.append(r)
+    return out
+
+
+def _order(num):
+    def key(v):
+        if v == "":
+            return (2, 0, "")
+        if num:
+            try:
+                return (0, float(v), "")
+            except ValueError:
+                pass
+        return (1, 0, v.lower())
+    return key
+
+
+SOP = Pack("sopchk", "/api/v1/sop-checklist", "/sop-checklist", "sopchk_spec.json", {"": "SOP Checklist"},
+           ["karma-sop-summary", "karma-sop-dashboard"], "SOP")
+router = SOP.router
+try:   # the Yes-No pack needs its spec (load_yn_xlsb.py); without it the SOP pack still works
+    YN = Pack("yn", "/api/v1/yes-no", "/yes-no", "yesno_spec.json",
+              {"ALL": "YES/NO", "SM": "SM YES NO", "ASM": "ASM YES NO", "FM": "FM Yes No", "LOBM": "LOBM Yes No"},
+              ["karma-%-summary", "karma-%-dashboard"], "Yes-No")
+    yn_router = YN.router
+except FileNotFoundError:
+    YN, yn_router = None, APIRouter()
+
+
+try:   # PAN INDIA SSN WISE GND tracker (load_gnd_xlsx.py), in SCORE-CARD > GND TRACKER
+    GND = Pack("gnd", "/api/v1/gnd-tracker", "/gnd-tracker", "gnd_spec.json", {"": "GND TRACKER"}, [], "GND")
+    gnd_router = GND.router
+except FileNotFoundError:
+    GND, gnd_router = None, APIRouter()
+
+
+try:   # IT PROJECT TRACKER (PENDING / DONE), live views over KARMA.IT_PROJECT_TRACKER_*, in IT > IT PROJECT TRACKER
+    ITPT = Pack("itpt", "/api/v1/it-project-tracker", "/it-project-tracker", "itpt_spec.json", {"": "IT PROJECT TRACKER"}, [], "IT Projects",
+                tree="IT_ADMIN", new_folders=True)
+    itpt_router = ITPT.router
+except FileNotFoundError:
+    ITPT, itpt_router = None, APIRouter()
+
+
+try:   # Audit Excel-style reports (0003 SYS STK, 0005 PRD, CASH SHORT EXCESS, MAJ CAT COUNTING), live views PULSE.AUDX_* over GOLD stock, SAP cash book + MB52 and the retail app, in Audit > <report>
+    AUDX = Pack("audx", "/api/v1/audit-reports", "/audit-reports", "audx_spec.json", {"STK": "0003 SYS STK", "PRD": "0005 PRD", "CSE": "CASH SHORT EXCESS", "MJC": "/REPORTS/MAJ CAT COUNTING",
+                 "GAP": "/GAP RPT/MAJ CAT COUNTING"}, ["audx-mjc-gap%"],
+                "Audit", tree="AUDIT", new_folders=True, retire=("MAJ CAT COUNTING/GAP",),
+                top=("ABP", "MASTERS", "T-CODE", "MAKERCHECKER", "REPORTS", "GAP RPT", "YES-NO", "PROJECT", "TASK TRACKER", "ISSUE TRACKER", "INVENTORY", "HR"),
+                move={n: "REPORTS" for n in ("0003 SYS STK", "0005 PRD", "CASH SHORT EXCESS", "BANKING SHORT EXCESS", "MAJ CAT COUNTING", "CCTV")},
+                exclusive=True)   # 24-Nov-2026: Audit gap reports live in GAP RPT/<report> only (one sub-folder per report), CCTV under REPORTS
+    audx_router = AUDX.router
+except FileNotFoundError:
+    AUDX, audx_router = None, APIRouter()
+
+
+try:   # OPS DASHBOARD (STR-DASHBOARD xlsb layout: 6 dashboard sheets), PULSE.OPSX_* built in Snowflake (build_opsdash_sql.py), in Retail Operations > OPS Dashboard RPT
+    OPSD = Pack("opsd", "/api/v1/ops-dashboard", "/ops-dashboard", "opsdash_spec.json", {"": "OPS Dashboard RPT"}, [], "OPS Dashboard",
+                new_folders=True)
+    opsd_router = OPSD.router
+except FileNotFoundError:
+    OPSD, opsd_router = None, APIRouter()
+
+
+try:   # L-ART TAGGING REPORT (ZONE / REGION / CLUSTER / STORE WISE + RAW DATA), PULSE.LARX_* built in Snowflake from the retail app's
+    # Article Tagging (build_lart_sql.py, inside the OPS Dashboard build), in Retail Operations > REPORTS
+    LART = Pack("lart", "/api/v1/lart-tagging", "/lart-tagging", "lart_spec.json", {"": "/REPORTS/L-ART TAGGING"}, [], "L-ART Tagging",
+                new_folders=True, exclusive=True)
+    lart_router = LART.router
+except FileNotFoundError:
+    LART, lart_router = None, APIRouter()
+
+
+try:   # PRODUCTIVITY REPORT MANPOWER PLAN (the retail app's SOMPS dashboard export layout), PULSE.PRODX_* built in Snowflake from the
+    # retail app's daily manpower + cashier planning (build_prodx_sql.py, TASK_V2PULSE_PRODX), in Retail Operations > REPORTS
+    PRODX = Pack("prodx", "/api/v1/productivity-report", "/productivity-report", "prodx_spec.json", {"": "/REPORTS/PRODUCTIVITY REPORT"}, [], "Productivity Report",
+                  new_folders=True, exclusive=True)
+    prodx_router = PRODX.router
+except FileNotFoundError:
+    PRODX, prodx_router = None, APIRouter()
+
+
+try:   # ST FLR FIX DETAILS (ST_FLR_FIX DETAIL UPDATED.xlsx layout: 01-ST_FLR_FIX floor wise + 02-ST_WISE_SUMMARY), PULSE.STFX_* built in
+    # Snowflake from the retail app's Retail Planning > ST FLR FIX (build_stfx.py, TASK_V2PULSE_STFX), in Retail Operations > RETAIL PLANNING
+    STFX = Pack("stfx", "/api/v1/st-flr-fix-details", "/st-flr-fix-details", "stfx_spec.json", {"": "/RETAIL PLANNING/ST FLR FIX DETAILS"}, [],
+                "ST FLR FIX Details", new_folders=True, exclusive=True)
+    stfx_router = STFX.router
+except FileNotFoundError:
+    STFX, stfx_router = None, APIRouter()
+
+
+try:   # VV ARTICLE WORKING REPORT (ZONE / REGION / CLUSTER / ST-WISE / SUMMARY), PULSE.VVX_* built in Snowflake from the retail app's VV article
+    # list + actions (KARMA_FEED.SP_VV_FEED, build_vvx_sql.py, TASK_V2PULSE_VVX), in Retail Operations > REPORTS > VV ARTICLE
+    VVX = Pack("vvx", "/api/v1/vv-article-report", "/vv-article-report", "vvx_spec.json", {"": "/REPORTS/VV ARTICLE"}, [], "VV Article Report",
+               new_folders=True, exclusive=True)
+    vvx_router = VVX.router
+except FileNotFoundError:
+    VVX, vvx_router = None, APIRouter()
+
+
+try:   # VV MAJ CAT WORKING REPORT (ZONE / REGION / CLUSTER / ST-WISE / SUMMARY), PULSE.VVM_* built in Snowflake from the retail app's VV maj-cat
+    # list + actions (KARMA_FEED.SP_VVM_FEED, build_vvm_sql.py, TASK_V2PULSE_VVM), in Retail Operations > REPORTS > VV MAJ CAT
+    VVM = Pack("vvm", "/api/v1/vv-majcat-report", "/vv-majcat-report", "vvm_spec.json", {"": "/REPORTS/VV MAJ CAT"}, [], "VV Maj Cat Report",
+               new_folders=True, exclusive=True)
+    vvm_router = VVM.router
+except FileNotFoundError:
+    VVM, vvm_router = None, APIRouter()
+
+
+try:   # EMP WISE YN (SUMMARY / EMP WISE / DAY WISE / ST WISE / SM..ELECTRICIAN WISE), PULSE.EYN_* built in Snowflake from the retail app's Karma
+    # Yes/No submissions + HRMS master / attendance (build_eyn_sql.py, TASK_V2PULSE_EYN), in Retail Operations > REPORTS > EMP WISE YN
+    EYN = Pack("eyn", "/api/v1/emp-wise-yn", "/emp-wise-yn", "eyn_spec.json", {"": "/REPORTS/EMP WISE YN"}, [], "Emp Wise Yes/No",
+               new_folders=True, exclusive=True)
+    eyn_router = EYN.router
+except FileNotFoundError:
+    EYN, eyn_router = None, APIRouter()
+
+
+try:   # HR DASHBOARD ONE LINER (HR DASHBOARD / CLUSTER / REG / ZONE WISE, ST SEAT WISE RAW, PUNCH DETAIL), PULSE.HRD_* built in Snowflake from HRMS
+    # (employee view, seat master, attendance) + Karma uniform checklists (build_hrd_sql.py, TASK_V2PULSE_HRD), in Retail Operations > HR
+    HRD = Pack("hrd", "/api/v1/hr-dashboard", "/hr-dashboard", "hrd_spec.json", {"": "/HR"}, [], "HR Dashboard One Liner",
+               new_folders=True, exclusive=True)
+    hrd_router = HRD.router
+except FileNotFoundError:
+    HRD, hrd_router = None, APIRouter()
+
+
+try:   # DO vs Scanning - DONE DH24 (01-MSA - DO-VS-SCANNING-DONE xlsb layout: DONE + DATA), PULSE.MSAX_* built in Snowflake (build_msax_sql.py), in SCM > DO VS SCANNING
+    MSAX = Pack("msax", "/api/v1/do-vs-scanning", "/do-vs-scanning", "msax_spec.json", {"": "DO VS SCANNING"}, [], "DO vs Scanning",
+                tree="WAREHOUSE", new_folders=True)
+    msax_router = MSAX.router
+except FileNotFoundError:
+    MSAX, msax_router = None, APIRouter()
+
+
+try:   # Karma app Projects (PENDING = not completed / COMPLETED), live views PULSE.KPRJ_* over KARMA.PROJECTS_REPORT, in Central > KARMA > Project
+    KPRJ = Pack("kprj", "/api/v1/karma-projects", "/karma-projects", "kprj_spec.json", {"": "KARMA/Project"}, [], "Karma Projects",
+                tree="central", new_folders=True, owner="IT_ADMIN")
+    kprj_router = KPRJ.router
+except FileNotFoundError:
+    KPRJ, kprj_router = None, APIRouter()
+
+
+try:   # FUNCTION WISE T-CODE MASTER (IT xlsx, sheet FUNCTION), Snowflake PULSE.TCODE_MASTER + PULSE.TCODE_<DEPT> views (2026-11-10),
+    # in Reports > TCode: one folder per department, each with its department's sheet (overrides.js shows it in the folder)
+    _tc_spec = _load_spec("tcode_spec.json")
+    TCODE = Pack("tcode", "/api/v1/tcode-master", "/tcode-master", "tcode_spec.json",
+                 {s["folder"]: s["folder"] for s in _tc_spec["sheets"] if s.get("folder")}, [], "T-Code Master",
+                 tree="custom:tcode", new_folders=True, owner="IT_ADMIN")
+    tcode_router = TCODE.router
+except FileNotFoundError:
+    TCODE, tcode_router = None, APIRouter()
+
+
+try:   # MAKER CHECKER matrix (MAKER CHECKER.xlsx, SCM), Snowflake PULSE.MAKER_CHECKER + PULSE.MKCK_<DEPT> views (2026-11-26),
+    # in Reports > Maker-Checker: one folder per department, like TCode (overrides.js PANELS shows the rows in the folder)
+    _mk_spec = _load_spec("mkck_spec.json")
+    MKCK = Pack("mkck", "/api/v1/maker-checker", "/maker-checker", "mkck_spec.json",
+                {s["folder"]: s["folder"] for s in _mk_spec["sheets"] if s.get("folder")}, [], "Maker-Checker",
+                tree="custom:makerchecker", new_folders=True, owner="IT_ADMIN")
+    mkck_router = MKCK.router
+except FileNotFoundError:
+    MKCK, mkck_router = None, APIRouter()
+
+
+# Karma app reports (build_karma_reports.py): live views PULSE.K<EMP|YND|TSK|ISS>_* over KARMA.*_REPORT (Karma sync ~04:00 IST),
+# each in its own folder under Central > KARMA, one liner dashboards + the detail sheet
+KARMA_PACKS = []
+for _code, _page, _folder, _tag in (("kemp", "/karma-emp-report", "KARMA/Emp Report", "Karma Emp Report"),
+                                    ("kynd", "/karma-detailed", "KARMA/Detailed", "Karma Detailed"),
+                                    ("ktsk", "/karma-all-tasks", "KARMA/All Tasks", "Karma All Tasks"),
+                                    ("kiss", "/karma-all-issues", "KARMA/All Issues", "Karma All Issues"),
+                                    # the 4 issue trackers (build_issue_trackers_pulse.py): *_ISSUE_TRACKER-RPT workbook tabs, live PULSE.I<CEN|ADM|PRD|BAR>_*
+                                    ("icen", "/karma-central-issue-tracker", "KARMA/All Issues/Central Issue Tracker", "Central Issue Tracker"),
+                                    ("iadm", "/karma-admin-issue-tracker", "KARMA/All Issues/Admin Issue Tracker", "Admin Issue Tracker"),
+                                    ("iprd", "/karma-product-issue-tracker", "KARMA/All Issues/Product Issue Tracker", "Product Issue Tracker"),
+                                    ("ibar", "/karma-barcode-issue-tracker", "KARMA/All Issues/Barcode Issue Tracker", "Barcode Issue Tracker")):
+    try:
+        KARMA_PACKS.append(Pack(_code, "/api/v1" + _page, _page, _code + "_spec.json", {"": _folder}, [], _tag,
+                                tree="central", new_folders=True, owner="IT_ADMIN"))
+    except FileNotFoundError:
+        pass
+karma_routers = [p.router for p in KARMA_PACKS]
+
+
+try:   # CCTV MONITORING REPORT (the 13 sheets of CCTV MONITORING REPORT <MON>-<YYYY>.xlsb, workbook colours), live views PULSE.CCTVX_* over the
+    # retail app's CCTV module (KARMA_FEED.SP_CCTV_FEED, build_cctvx.py), in Audit > CCTV
+    CCTVX = Pack("cctvx", "/api/v1/cctv-monitoring", "/cctv-monitoring", "cctvx_spec.json", {"": "/REPORTS/CCTV", "GAP": "/GAP RPT/CCTV"}, [], "CCTV Monitoring",
+                 tree="AUDIT", new_folders=True, exclusive=True)
+    cctvx_router = CCTVX.router
+except FileNotFoundError:
+    CCTVX, cctvx_router = None, APIRouter()
+
+
+# Retail Operations > PROJECT TRACKER / TASK TRACKER / ISSUE TRACKER: the Central > KARMA Project / All Tasks / All Issues pages filtered to
+# Retail Operations (views PULSE.RPRJ_* / RTSK_* / RISS_* from PULSE.SP_KARMA_RO_VIEWS; build_karma_ro_pages.py writes the specs)
+RO_KARMA_PACKS = []
+for _code, _page, _folder, _tag in (("rprj", "/retail-ops-project-tracker", "/PROJECT TRACKER", "Retail Ops Project Tracker"),
+                                    ("rtsk", "/retail-ops-task-tracker", "/TASK TRACKER", "Retail Ops Task Tracker"),
+                                    ("riss", "/retail-ops-issue-tracker", "/ISSUE TRACKER", "Retail Ops Issue Tracker")):
+    try:
+        RO_KARMA_PACKS.append(Pack(_code, "/api/v1" + _page, _page, _code + "_spec.json", {"": _folder}, [], _tag))
+    except FileNotFoundError:
+        pass
+ro_karma_routers = [p.router for p in RO_KARMA_PACKS]
+
+
+def seed(cur, rid=None):
+    SOP.seed(cur)
+    for p in (YN, GND, ITPT, AUDX, OPSD, LART, PRODX, STFX, VVX, VVM, EYN, HRD, MSAX, KPRJ, TCODE, MKCK, *KARMA_PACKS, *RO_KARMA_PACKS, CCTVX):
+        if p:
+            p.seed(cur)
+    try:   # Audit > AUDIT-COCKPIT: link to the CEO-style Audit Cockpit page (audit_cockpit.py), after the Audit folders exist
+        from . import audit_cockpit
+        audit_cockpit.seed(cur)
+    except ImportError:
+        pass

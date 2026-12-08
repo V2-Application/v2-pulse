@@ -1,0 +1,497 @@
+{
+ "source": "Karma app Detailed via Snowflake (KARMA.YES_NO_REPORT), refreshed daily ~04:00 IST",
+ "loaded_at": "",
+ "meta_table": "KYND_META",
+ "sheets": [
+  {
+   "key": "DEPT",
+   "sheet": "DEPT WISE",
+   "kind": "one",
+   "title": "Karma — Detailed (Yes / No) — Dept Wise",
+   "table": "KYND_DEPT",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ITEMS",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "EMPLOYEES",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "FILLED",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "FILL %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "QTY"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "QTY"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "QTY"
+     ],
+     "name": "ACH %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TTL HRS",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "LINKED",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "TD CLOSED",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "LOC",
+   "sheet": "LOCATION WISE",
+   "kind": "one",
+   "title": "Karma — Detailed (Yes / No) — Location Wise",
+   "table": "KYND_LOC",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "LOCATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ITEMS",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "EMPLOYEES",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "FILLED",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "FILL %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "QTY"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "QTY"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "QTY"
+     ],
+     "name": "ACH %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TTL HRS",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "LINKED",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "TD CLOSED",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "DAY",
+   "sheet": "DAY WISE",
+   "kind": "one",
+   "title": "Karma — Detailed (Yes / No) — Day Wise",
+   "table": "KYND_DAY",
+   "depth": 2,
+   "store_col": null,
+   "rows": 1000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ACT DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ITEMS",
+     "fmt": "num"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "EMPLOYEES",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "FILLED",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "FILL %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "QTY"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "QTY"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "QTY"
+     ],
+     "name": "ACH %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TTL HRS",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "LINKED",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "TD CLOSED",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "DETAIL",
+   "sheet": "DETAILED",
+   "kind": "detail",
+   "title": "Karma — Detailed (Yes / No) — Detailed",
+   "table": "KYND_DETAIL",
+   "depth": 2,
+   "store_col": null,
+   "rows": 245000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ACT DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "LOCATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "SUB DEPT 1",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "SUB DEPT 2",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "SUB DEPT 3",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "DESG",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "EMP ID",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "EMP NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "REPORTING MANAGER"
+     ],
+     "name": "ID",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "REPORTING MANAGER"
+     ],
+     "name": "NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "FREQ",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "BUDGET"
+     ],
+     "name": "SUBJECT",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "BUDGET"
+     ],
+     "name": "ST TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "BUDGET"
+     ],
+     "name": "END TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "BUDGET"
+     ],
+     "name": "TAT",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "BUDGET"
+     ],
+     "name": "QTY",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "ACTUAL"
+     ],
+     "name": "SUBJECT",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "ACTUAL"
+     ],
+     "name": "DATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "ACTUAL"
+     ],
+     "name": "ST TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "ACTUAL"
+     ],
+     "name": "END TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "ACTUAL"
+     ],
+     "name": "TAT",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "ACTUAL"
+     ],
+     "name": "QTY",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "TAT DIFF",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "ACH %",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "TTL HRS",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "KRA",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "LINKED",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "TASKS"
+     ],
+     "name": "TD CLOSED",
+     "fmt": "num"
+    }
+   ]
+  }
+ ]
+}

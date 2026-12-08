@@ -1,0 +1,129 @@
+--- orig/pulse/modules/masters.py	2026-11-16 15:37:02.058556400 +0530
++++ new/pulse/modules/masters.py	2026-11-16 15:39:51.507694500 +0530
+@@ -289,9 +289,94 @@
+     return {"data": [{"value": dict(zip(cols, r)).get("value"), "count": dict(zip(cols, r)).get("n")} for r in res["rows"]]}
+ 
+ 
++def _scales(m, ctx) -> dict:
++    """Decimal places of each NUMBER column of the master's view (PROD_Q NUMBER(18,3) -> 3), so the Excel
++    export shows 1.000 where the report does. Metadata only (no warehouse), cached for a day."""
++    parts = m["source_object"].split(".")
++    if len(parts) != 3:
++        return {}
++    sql = ("select column_name, numeric_scale from %s.information_schema.columns"
++           " where table_schema = %%(s)s and table_name = %%(t)s and numeric_scale is not null" % _qi(parts[0].upper()))
++    try:
++        res = gateway.run_sql("master:%s:scales" % m["code"], sql, {"s": parts[1].upper(), "t": parts[2].upper()},
++                              [m["source_object"], "scales"], ctx.user_id, cache_seconds=86400, max_rows=2000,
++                              bucket="mst", limit=MASTER_RATE_PER_HOUR, executor=EXECUTOR)
++    except gateway.GatewayError:
++        return {}   # no scales -> numbers export as they are
++    return {str(r[0]).upper(): int(r[1]) for r in res["rows"]}
++
++
++def _xlsx(m, cols, rows, idx, scales) -> bytes:
++    """The layout the departments keep their daily Excels in (e.g. WIP_REPORT_DD03_<date>.xlsx):
++    row 1 title + date, row 3 blue wrapped headers, row 4 a live row count (SUBTOTAL, follows the filter),
++    row 5 the filter buttons, data from row 6 centred with thin borders, panes frozen under the header."""
++    from openpyxl import Workbook
++    from openpyxl.cell import WriteOnlyCell
++    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
++    from openpyxl.utils import get_column_letter
++
++    wb = Workbook(write_only=True)
++    ws = wb.create_sheet("DATA")
++    thin = Side(style="thin", color="808080")
++    border = Border(left=thin, right=thin, top=thin, bottom=thin)
++    centre = Alignment(horizontal="center", vertical="center", wrap_text=True)   # headers wrap
++    middle = Alignment(horizontal="center", vertical="center")                   # data rows stay one line
++    n, last = len(cols), len(rows) + 5
++    letter = get_column_letter
++
++    for i, c in enumerate(cols):
++        j = idx.get(c["name"].lower())
++        longest = max((len(str(r[j]).strip()) for r in rows[:500] if j is not None and r[j] is not None), default=0)
++        ws.column_dimensions[letter(i + 1)].width = min(max(longest + 2, max(len(w) for w in c["label"].split()) + 2, 7), 40)
++    ws.freeze_panes = "A6"
++    ws.auto_filter.ref = "A5:%s%d" % (letter(n), last)
++
++    def cell(v, **style):
++        x = WriteOnlyCell(ws, value=v)
++        for k, s in style.items():
++            setattr(x, k, s)
++        return x
++
++    title = "%s_%s" % (m["name"].upper(), datetime.now(timezone.utc).astimezone().strftime("%d.%m.%Y"))
++    ws.append([cell(title, font=Font(bold=True, size=12))])
++    ws.append([])
++    ws.append([cell(c["label"], font=Font(bold=True), fill=PatternFill("solid", fgColor="BDD7EE"),
++                    alignment=centre, border=border) for c in cols])
++    count_col = 2 if n > 1 else 1
++    pink = PatternFill("solid", fgColor="FCE4D6")
++    ws.append([cell("=SUBTOTAL(3,%s6:%s%d)" % (letter(i + 1), letter(i + 1), max(last, 6)) if i + 1 == count_col
++                    else None, fill=pink, alignment=centre, border=border) for i in range(n)])
++    ws.append([cell(None, border=border) for _ in range(n)])
++
++    fmts = []
++    for c in cols:
++        s = scales.get(c["name"].upper())
++        fmts.append("0" if s == 0 else "0." + "0" * s if s else
++                    "DD-MM-YYYY" if c.get("type") == "date" else "DD-MM-YYYY HH:MM" if c.get("type") == "datetime"
++                    else None)
++    for r in rows:
++        out = []
++        for c, f in zip(cols, fmts):
++            j = idx.get(c["name"].lower())
++            v = r[j] if j is not None else None
++            if f and f.startswith("DD") and isinstance(v, str) and v:
++                try:
++                    v = datetime.fromisoformat(v.replace("Z", "+00:00")).replace(tzinfo=None)
++                except ValueError:
++                    pass
++            x = cell(v.strip() if isinstance(v, str) else v, alignment=middle, border=border)
++            if f:
++                x.number_format = f
++            out.append(x)
++        ws.append(out)
++    buf = io.BytesIO()
++    wb.save(buf)
++    return buf.getvalue()
++
++
+ @router.get("/masters/{code}/export")
+ def export(code: str, request: Request, q: str = "", filters: str = "", sort: str = "", dir: str = "asc",
+-           columns: str = "", ctx: Ctx = Depends(require("masters.export"))):
++           columns: str = "", format: str = "xlsx", ctx: Ctx = Depends(require("masters.export"))):
+     with db.tx() as cur:
+         m = _master(cur, code, ctx)
+     fl = parse_filters(filters, m)
+@@ -308,8 +393,14 @@
+         raise HTTPException(e.status, str(e))
+     audit.action_now(ctx, "master.export", "master", code,
+                      {"rows": len(res["rows"]), "q": q, "filters": fl, "columns": [c["name"] for c in cols],
+-                      "truncated": len(res["rows"]) >= EXPORT_MAX_ROWS}, req=request)
++                      "truncated": len(res["rows"]) >= EXPORT_MAX_ROWS, "format": format}, req=request)
+     idx = {c.lower(): i for i, c in enumerate(res["columns"])}
++    stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
++    if format != "csv":   # 16-11-2026: the Export button downloads Excel in the department layout; ?format=csv = old CSV
++        body = _xlsx(m, cols, res["rows"], idx, _scales(m, ctx))
++        return StreamingResponse(iter([body]),
++                                 media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
++                                 headers={"Content-Disposition": 'attachment; filename="%s-%s.xlsx"' % (code, stamp)})
+ 
+     def gen():
+         buf = io.StringIO()
+@@ -323,7 +414,6 @@
+                 buf.seek(0)
+                 buf.truncate()
+         yield buf.getvalue()
+-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
+     return StreamingResponse(gen(), media_type="text/csv; charset=utf-8",
+                              headers={"Content-Disposition": 'attachment; filename="%s-%s.csv"' % (code, stamp)})
+ 
+--- orig/requirements.txt	2026-11-16 15:37:02.292476400 +0530
++++ new/requirements.txt	2026-11-16 15:38:08.115466500 +0530
+@@ -13,3 +13,4 @@
+ snowflake-connector-python==4.8.0
+ requests==2.34.2
+ tzdata==2026.5
++openpyxl==3.1.5      # 16-11-2026: master Export downloads .xlsx in the department layout

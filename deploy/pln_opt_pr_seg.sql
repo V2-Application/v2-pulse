@@ -1,0 +1,15 @@
+-- V2Pulse Planning > OPT PR (25-Nov-2026): the explorer view over DFS's OPT PR Live (SEG level).
+-- Source AKS_GOLD.VW_OPT_PR_SEG_LIVE (approved months only, each from its approved Option PR run); product hierarchy
+-- from AKS_SILVER.SLV_DIM_PRODUCT (read only). Read by pulse/modules/mis_pln_explorers.py report "pln-opt-pr-seg".
+CREATE OR REPLACE VIEW V2RETAIL.PULSE.V_PLN_OPT_PR_SEG
+  COMMENT = 'V2Pulse Planning: OPT PR Live (SEG) - AKS_GOLD.VW_OPT_PR_SEG_LIVE with SEG / DIV / SUB_DIV, RDC x maj-cat x month x range seg x option'
+AS
+WITH pm AS (SELECT MAJ_CAT AS K, SEG, DIV, SUB_DIV FROM V2RETAIL.AKS_SILVER.SLV_DIM_PRODUCT
+             QUALIFY ROW_NUMBER() OVER (PARTITION BY MAJ_CAT ORDER BY 1) = 1)
+SELECT s.RDC_CD, COALESCE(pm.SEG, '(not in product master)') AS SEG, pm.DIV, pm.SUB_DIV, s.MAJ_CAT,
+       s.MONTH_YEAR, s.MONTH_DATE, s.RNG_SEG, s.OPT_NO, s.TTL_OPT, s.PUR_OP_QTY, 1 AS N_REC, a.APPROVED_AT
+  FROM V2RETAIL.AKS_GOLD.VW_OPT_PR_SEG_LIVE s
+  LEFT JOIN V2RETAIL.AKS_OPS.CO_OPT_PR_MONTH_APPROVAL a ON a.LEVEL_ID = 'SEG' AND a.MONTH_YEAR = s.MONTH_YEAR
+  LEFT JOIN pm ON pm.K = s.MAJ_CAT;
+GRANT SELECT ON VIEW V2RETAIL.PULSE.V_PLN_OPT_PR_SEG TO ROLE PULSE_SVC_ROLE;
+GRANT SELECT ON VIEW V2RETAIL.PULSE.V_PLN_OPT_PR_SEG TO ROLE DATA_PLATFORM_ADMIN;

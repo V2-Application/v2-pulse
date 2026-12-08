@@ -1,0 +1,2079 @@
+{
+ "source": "Retail app (gondola tracker) via Snowflake, refreshed 02:00, 06:00, 10:00 and 14:00 IST",
+ "loaded_at": "28-Oct-2026 14:39",
+ "sheets": [
+  {
+   "key": "REGION",
+   "sheet": "TERRITORY WISE",
+   "kind": "one",
+   "title": "Gondola tracker — Territory wise",
+   "table": "GNDX_REGION",
+   "depth": 2,
+   "store_col": null,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "RM",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONAL\nHEAD",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "DISC"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "DISC"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "DISC"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "DISC"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "A"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "A"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "A"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "A"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "S"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "S"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "S"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "S"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "PW"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "PW"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "PW"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "PW"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "W"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "W"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "W"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "W"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "OC"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "OC"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "OC"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "OC"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "BF"
+     ],
+     "name": "MAJ CAT BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "BF"
+     ],
+     "name": "BGT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "BF"
+     ],
+     "name": "ACT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "BF"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "RM REMARKS"
+     ],
+     "name": "REASON",
+     "fmt": "num"
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "RM REMARKS"
+     ],
+     "name": "ACTION",
+     "fmt": "num"
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "RM REMARKS"
+     ],
+     "name": "REMARKS",
+     "fmt": "num"
+    }
+   ],
+   "rows": 17,
+   "group": ""
+  },
+  {
+   "key": "ZONE",
+   "sheet": "ZONE WISE",
+   "kind": "one",
+   "title": "Gondola tracker — Zone wise",
+   "table": "GNDX_ZONE",
+   "depth": 2,
+   "store_col": null,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONAL\nHEAD",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "DISC"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "DISC"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "DISC"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "DISC"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "A"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "A"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "A"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "A"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "S"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "S"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "S"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "S"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "PW"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "PW"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "PW"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "PW"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "W"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "W"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "W"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "W"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "OC"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "OC"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "OC"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "OC"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "BF"
+     ],
+     "name": "MAJ CAT BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "BF"
+     ],
+     "name": "BGT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "BF"
+     ],
+     "name": "ACT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "BF"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "ZM REMARKS"
+     ],
+     "name": "REASON",
+     "fmt": "num"
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "ZM REMARKS"
+     ],
+     "name": "ACTION",
+     "fmt": "num"
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "ZM REMARKS"
+     ],
+     "name": "REMARKS",
+     "fmt": "num"
+    }
+   ],
+   "rows": 7,
+   "group": ""
+  },
+  {
+   "key": "CLUSTER",
+   "sheet": "CL WISE",
+   "kind": "one",
+   "title": "Gondola tracker — Cluster wise",
+   "table": "GNDX_CLUSTER",
+   "depth": 2,
+   "store_col": null,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "CM_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "RM",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "ZONAL\nHEAD",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "DISC"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "DISC"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "DISC"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "DISC"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "A"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "A"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "A"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "A"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "S"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "S"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "S"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "S"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "PW"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "PW"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "PW"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "PW"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "W"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "W"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "W"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "W"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "HW"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "HW"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "HW"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "HW"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "OC"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "OC"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "OC"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "OC"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "BF"
+     ],
+     "name": "MAJ CAT BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C048",
+     "groups": [
+      "BF"
+     ],
+     "name": "BGT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C049",
+     "groups": [
+      "BF"
+     ],
+     "name": "ACT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C050",
+     "groups": [
+      "BF"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C051",
+     "groups": [
+      "CM REMARKS"
+     ],
+     "name": "REASON",
+     "fmt": "text"
+    },
+    {
+     "col": "C052",
+     "groups": [
+      "CM REMARKS"
+     ],
+     "name": "ACTION",
+     "fmt": "text"
+    },
+    {
+     "col": "C053",
+     "groups": [
+      "CM REMARKS"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    }
+   ],
+   "rows": 69,
+   "group": ""
+  },
+  {
+   "key": "SSN",
+   "sheet": "SSN WISE GND",
+   "kind": "one",
+   "title": "Gondola tracker — Store x season wise (SSN WISE GND)",
+   "table": "GNDX_SSN",
+   "depth": 2,
+   "store_col": "C001",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ST_CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "CM_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "RM",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ZONAL\nHEAD",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "ST OPENING DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "ST_AREA",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "TOTAL"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "DISC"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "DISC"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "DISC"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "DISC"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "A"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "A"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "A"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "A"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "S"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "S"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "S"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "S"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "PW"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "PW"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "PW"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "PW"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "W"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "W"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "W"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "W"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "SSNL"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "OC"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "OC"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "OC"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "OC"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "BF"
+     ],
+     "name": "MAJ CAT BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C048",
+     "groups": [
+      "BF"
+     ],
+     "name": "MAJ CAT ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C049",
+     "groups": [
+      "BF"
+     ],
+     "name": "BGT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C050",
+     "groups": [
+      "BF"
+     ],
+     "name": "ACT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C051",
+     "groups": [
+      "BF"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C052",
+     "groups": [
+      "BOOK FOLD COMPLIANCE"
+     ],
+     "name": "COMPL.%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C053",
+     "groups": [
+      "CM REMARKS"
+     ],
+     "name": "REASON",
+     "fmt": "text"
+    },
+    {
+     "col": "C054",
+     "groups": [
+      "CM REMARKS"
+     ],
+     "name": "ACTION",
+     "fmt": "text"
+    },
+    {
+     "col": "C055",
+     "groups": [
+      "CM REMARKS"
+     ],
+     "name": "REMARKS",
+     "fmt": "text"
+    }
+   ],
+   "rows": 435,
+   "group": ""
+  },
+  {
+   "key": "STORE",
+   "sheet": "STORE WISE",
+   "kind": "one",
+   "title": "Gondola tracker — Store wise (TBF / BF / C-ART / BIG SIZE)",
+   "table": "GNDX_STORE",
+   "depth": 2,
+   "store_col": "C001",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ST_CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "CM_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "RM",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ZONAL\nHEAD",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "ST OPENING DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "ST_AREA",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TTL GND"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "TTL GND"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "TTL GND"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "TTL GND"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "NOR"
+     ],
+     "name": "MAJ CAT BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "NOR"
+     ],
+     "name": "MAJ CAT ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "NOR"
+     ],
+     "name": "BGT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "NOR"
+     ],
+     "name": "ACT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "NOR"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "NOR"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "BF"
+     ],
+     "name": "MAJ CAT BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "BF"
+     ],
+     "name": "MAJ CAT ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "BF"
+     ],
+     "name": "BGT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "BF"
+     ],
+     "name": "ACT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "BF"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "BOOK FOLD COMPLIANCE"
+     ],
+     "name": "COMPL.%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "C-ART"
+     ],
+     "name": "BGT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "C-ART"
+     ],
+     "name": "ACT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "C-ART"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "C-ART"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "BGT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "ACT GND",
+     "fmt": "num"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "DIFF.",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "BIG SIZE"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    }
+   ],
+   "rows": 435,
+   "group": ""
+  },
+  {
+   "key": "GONDOLA",
+   "sheet": "Gandola_Report_1787714504020",
+   "kind": "detail",
+   "title": "Gondola report — detail (store x floor x season x MC, with photos)",
+   "table": "GNDX_GONDOLA",
+   "depth": 1,
+   "store_col": "C001",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ST_CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST-NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "SUB_DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "FLR",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "SSN",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "MC-DESC",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "BOOK FLD STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "Normal GND BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Normal GND SET",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Normal GND MIX",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "Normal GND ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Normal GND GAP",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "BK FOLD BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "BK FOLD ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "BK FOLD GAP",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "BIG SIZE BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "BIG SIZE ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "BIG SIZE GAP",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "TOTAL BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "TOTAL ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "TOTAL GAP",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "PHOTOS",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "LINK",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "Status",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "UpdatedOn",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "Reason",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "Feedback",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "Remarks",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "OLD PHOTO",
+     "fmt": "text"
+    }
+   ],
+   "rows": 282532,
+   "group": ""
+  }
+ ],
+ "meta_table": "GNDX_META"
+}

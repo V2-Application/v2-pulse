@@ -1,0 +1,357 @@
+"""T&A GRC PEND PO WISE Explorer (19-Nov-2026): the V2Pulse report "GRC-PEND PO-wise (T&A)" (Dynamic report b7398d21)
+on the explorer page, for the points of Vaibhav's 19-Nov mail the report table cannot do (sub-totals, resize / auto-fit,
+column groups like the MIS Excel, decimals, a Qty unit, month filters on dates). Same engine as the T&A Routing Explorer.
+
+DATA: V2RETAIL.PULSE.V_BI_TNA_GRC_PEND_RPT - the report's own view, one row per GRC-pending PO x article line (S_NO is
+unique), rebuilt every morning by the T&A build. No Snowflake change: V2Pulse already reads it.
+
+COLUMNS: the report's "GRC PEND CLR" Excel view - its 265 columns in the same order, names and formulas, generated from
+the report's settings (mis_tna_grc_cols.py, by reports/tna_grc_pend_ui_20261119/build_grc_cols.py). Text / date columns
+are the grid's text columns, numbers are value columns. The MIS Excel's opening set (31 columns) shows; the other columns
+sit in folded column groups (Excel's +), each block under its heading. Views (?rpt=): clr = every line, reval = lines with
+Delivery Count >= 4 (the REVALIDATION sheet).
+"""
+import collections
+import time
+
+from .mis_explorer_engine import Explorer, make_reader
+from .mis_tna_grc_cols import COLUMNS, LEVELS as _LEVELS, DATE_MONTHS
+
+SCH = "V2RETAIL.PULSE"
+VIEW_ = f"{SCH}.V_BI_TNA_GRC_PEND_RPT"
+# the three month filters on dates (Vaibhav point 4): YYYY-MM of the date, next to the date itself
+_MTH = ", ".join(f"TO_CHAR(r.{src}, 'YYYY-MM') AS {mth}" for mth, src in DATE_MONTHS.items())
+SRC = f"(SELECT r.*, {_MTH} FROM {VIEW_} r)"          # RPT - still used by the dashboards page (mis_tna_grc_dsbd.py)
+# 26-Nov-2026 (Pinku: "switch grid to HIST"): this explorer reads the Excel's own lines - PULSE.V_BI_TNA_GRC_PEND_HIST (latest
+# snapshot of GOLD.TNA_GRC_PEND_PO_WISE_XL = HIST + OTB blocks, in RPT's column names; 26-Nov 20,461 lines = the V2Pulse report
+# d6911d0e and the Excel, RPT had 20,383). If that view cannot be read, it falls back to RPT (tried again every 5 minutes).
+VIEW_HIST = f"{SCH}.V_BI_TNA_GRC_PEND_HIST"
+_USE = {"view": VIEW_HIST}
+
+
+# 01-Dec-2026 (Pinku: T&A gap reports on this grid - "where STD DEGREE and DEGREE RANGE"): the gap report's STD DEGREE /
+# DEGREE RANGE, worked out per line with the same rules as PULSE.TNA_GAP_PARAM (tna_gap_param_RUN_THIS_SNOWSIGHT.sql):
+#  OD_* = gap #3 DELIVERY DATE OVERDUE  (CRNT.DEL-AGING > 1; ranges 1-5 / 5-10 / 10-15 / 15-20 / > 20 days)
+#  RV_* = gap #4 PO DELIVERY DT REVISED (Delivery Count > 1; days CUR_DELIVERY_DATE - DEL_EXTEND_1: 0 OR EARLIER / 1-10 / 10-20 / > 20)
+#  RV2_* = the same, PREVIEW 04-Dec-2026: ranges = revision count 2 / 3-6 / 7-10 / > 10
+# Blank on lines without that gap. Shown only on the ?rpt=overdue / ?rpt=revised views (the page hides them elsewhere).
+# 02-Dec-2026 (Pinku, Excel 'TNA - GAP REPORT PARAMETER...27.11.26 1.xlsx' row 13 = TTL 86 POs / 4.6 L, 1-5 = 68): the Excel's
+# DELIVERY DATE OVERDUE counts CRNT.DEL-AGING >= 1 (1 day late or more; checked on MIS GRC-PEND xlsb 2026-12-01: 86 POs / 180
+# lines / 4.60 L, 1-5 68 POs). Was > 1 (left out every line exactly 1 day late). STD label stays the Excel's "> 1".
+_GAP = ("IFF(r.CRNT_DEL_AGING >= 1, '> 1', NULL) AS OD_STD_DEGREE, "
+        "CASE WHEN r.CRNT_DEL_AGING >= 1 THEN CASE WHEN r.CRNT_DEL_AGING <= 5 THEN '1-5' WHEN r.CRNT_DEL_AGING <= 10 THEN '5-10' "
+        "WHEN r.CRNT_DEL_AGING <= 15 THEN '10-15' WHEN r.CRNT_DEL_AGING <= 20 THEN '15-20' ELSE '> 20' END END AS OD_DEGREE_RANGE, "
+        "IFF(r.DELIVERY_COUNT > 1, '> 1', NULL) AS RV_STD_DEGREE, "
+        "CASE WHEN r.DELIVERY_COUNT > 1 THEN CASE WHEN DATEDIFF(DAY, r.DEL_EXTEND_1, r.CUR_DELIVERY_DATE) <= 0 THEN '0 OR EARLIER' "
+        "WHEN DATEDIFF(DAY, r.DEL_EXTEND_1, r.CUR_DELIVERY_DATE) <= 10 THEN '1-10' "
+        "WHEN DATEDIFF(DAY, r.DEL_EXTEND_1, r.CUR_DELIVERY_DATE) <= 20 THEN '10-20' ELSE '> 20' END END AS RV_DEGREE_RANGE, "
+        # RV2_* = PREVIEW (04-Dec-2026, review with Yogi ji; Pinku: "T&A changes appear to me, not others"): DEGREE RANGE = how
+        # many times the delivery date was revised (Delivery Count), buckets 2 / 3-6 / 7-10 / > 10 (= PULSE.SP_BUILD_TNA_GAP_PARAM
+        # P_NO 4 since 04-Dec). The page (stmj-explorer.js tna-grc, ?rpt=revised) uses RV2_* only for /pinku/ viewers.
+        "IFF(r.DELIVERY_COUNT > 1, '> 1', NULL) AS RV2_STD_DEGREE, "
+        "CASE WHEN r.DELIVERY_COUNT > 1 THEN CASE WHEN r.DELIVERY_COUNT <= 2 THEN '2' WHEN r.DELIVERY_COUNT <= 6 THEN '3-6' "
+        "WHEN r.DELIVERY_COUNT <= 10 THEN '7-10' ELSE '> 10' END END AS RV2_DEGREE_RANGE, "
+        # gap #19 ASN NOT REQUESTED (01-Dec-2026): QC done, no ASN applied, days QC done -> report date > 2
+        # (= PULSE.TNA_GAP_PARAM S_NO 19: 286 lines / 225 POs on 01-Dec); ranges 1-5 / 5-10 / 10-15 / 15-20 / > 20
+        "IFF(r.STG_QC_DONE IS NOT NULL AND r.STG_ASN_APPLIED IS NULL AND DATEDIFF(DAY, r.STG_QC_DONE, r.AS_OF) > 2, '> 2', NULL) AS AN_STD_DEGREE, "
+        "CASE WHEN r.STG_QC_DONE IS NOT NULL AND r.STG_ASN_APPLIED IS NULL AND DATEDIFF(DAY, r.STG_QC_DONE, r.AS_OF) > 2 THEN "
+        "CASE WHEN DATEDIFF(DAY, r.STG_QC_DONE, r.AS_OF) <= 5 THEN '1-5' WHEN DATEDIFF(DAY, r.STG_QC_DONE, r.AS_OF) <= 10 THEN '5-10' "
+        "WHEN DATEDIFF(DAY, r.STG_QC_DONE, r.AS_OF) <= 15 THEN '10-15' WHEN DATEDIFF(DAY, r.STG_QC_DONE, r.AS_OF) <= 20 THEN '15-20' "
+        "ELSE '> 20' END END AS AN_DEGREE_RANGE, "
+        # gap #20 ASN RECEIVED BUT NOT APPROVED (01-Dec-2026, Pinku: "STD > 1 and ASN Applied > 2 days"): ASN applied, not
+        # approved, days ASN applied -> report date > 2 (01-Dec: 324 lines; the gap table's > 1 day gives 325); STD label "> 1"
+        "IFF(r.STG_ASN_APPLIED IS NOT NULL AND r.STG_ASN_APPROVED IS NULL AND DATEDIFF(DAY, r.STG_ASN_APPLIED, r.AS_OF) > 2, '> 1', NULL) AS AR_STD_DEGREE, "
+        "CASE WHEN r.STG_ASN_APPLIED IS NOT NULL AND r.STG_ASN_APPROVED IS NULL AND DATEDIFF(DAY, r.STG_ASN_APPLIED, r.AS_OF) > 2 THEN CASE WHEN DATEDIFF(DAY, r.STG_ASN_APPLIED, r.AS_OF) <= 5 THEN '1-5' WHEN DATEDIFF(DAY, r.STG_ASN_APPLIED, r.AS_OF) <= 10 THEN '5-10' "
+        "WHEN DATEDIFF(DAY, r.STG_ASN_APPLIED, r.AS_OF) <= 15 THEN '10-15' WHEN DATEDIFF(DAY, r.STG_ASN_APPLIED, r.AS_OF) <= 20 THEN '15-20' ELSE '> 20' END END AS AR_DEGREE_RANGE, "
+        # gap #21 ASN REJECTED (01-Dec-2026): current status ASN Rejected (= gap table S_NO 21: 219 lines / 190 POs); STD "COUNT"
+        "IFF(CONTAINS(UPPER(r.STATUS), 'ASN REJ'), 'COUNT', NULL) AS AJ_STD_DEGREE, "   # no '%' - the query runs with %s params
+        # gap #1 PO ACCEPTENCE DELAY. 04-Dec-2026 (review with Yogi ji: "only POs currently pending vendor acknowledgement,
+        # not all POs with a historical delay"): lines whose CRNT STAT is still "PO Created" (not acknowledged) and RTNG AGING
+        # (CRNT_STAT_AGEING, days since the PO) > 3 = PULSE.SP_BUILD_TNA_GAP_PARAM P_NO 1 since 03-Dec. Ranges 3-5 / 5-7 /
+        # 7-10 / 10-15 / > 15. Was DATEDIFF(DOC_DT, COALESCE(STG_PO_ACKNOWLEDGED, AS_OF)) > 3 (also late-but-accepted POs:
+        # 13,247 lines on 02-Dec; now ~1,130).
+        # 08-Dec-2026 (SRM Phase 2, Shubham "make the case change in pulse"): also SRM's FINAL name PO CREATE DONE. At the
+        # switch-on SRM merges PO ACKNOWLEDGED into it, so this gap then counts acknowledged POs too (simulated 1,271 -> 2,441).
+        "IFF(UPPER(TRIM(r.STATUS)) IN ('PO CREATED', 'PO CREATE DONE') AND r.CRNT_STAT_AGEING > 3, '> 3', NULL) AS PA_STD_DEGREE, "
+        "IFF(UPPER(TRIM(r.STATUS)) IN ('PO CREATED', 'PO CREATE DONE') AND r.CRNT_STAT_AGEING > 3, "
+        "CASE WHEN r.CRNT_STAT_AGEING <= 5 THEN '3-5' WHEN r.CRNT_STAT_AGEING <= 7 THEN '5-7' WHEN r.CRNT_STAT_AGEING <= 10 THEN '7-10' "
+        "WHEN r.CRNT_STAT_AGEING <= 15 THEN '10-15' ELSE '> 15' END, NULL) AS PA_DEGREE_RANGE, "
+        # gap #28 / #29 INITIAL DELIVERY VS ACTUAL DELIVERY (04-Dec-2026, Pinku: "gap = initial del date - ex factory del date,
+        # filter < 5 and > 10"): days INT_DEL_DT - EX_FACTORY_DEL_DT; STD DEGREE "< 5" (#28) or "> 10" (#29), blank 5-10.
+        # Ranges 0 OR LESS / 1-2 / 3-4 and 10-20 / 20-30 / > 30 (= PULSE.SP_BUILD_TNA_GAP_PARAM P_NO 28 / 29 from 04-Dec;
+        # 04-Dec: 9,595 lines < 5, 4 lines > 10 of 19,290)
+        "CASE WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) < 5 THEN '< 5' "
+        "WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) > 10 THEN '> 10' END AS ID_STD_DEGREE, "
+        "CASE WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) IS NULL THEN NULL "
+        "WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) <= 0 THEN '0 OR LESS' "
+        "WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) <= 2 THEN '1-2' WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) < 5 THEN '3-4' "
+        "WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) <= 10 THEN NULL "
+        "WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) <= 20 THEN '10-20' "
+        "WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) <= 30 THEN '20-30' ELSE '> 30' END AS ID_DEGREE_RANGE")
+GAP_DIMS = [("OD_STD_DEGREE", "STD DEGREE"), ("OD_DEGREE_RANGE", "DEGREE RANGE"), ("RV_STD_DEGREE", "STD DEGREE"), ("RV_DEGREE_RANGE", "DEGREE RANGE"),
+            ("RV2_STD_DEGREE", "STD DEGREE"), ("RV2_DEGREE_RANGE", "DEGREE RANGE"),
+            ("AN_STD_DEGREE", "STD DEGREE"), ("AN_DEGREE_RANGE", "DEGREE RANGE"), ("AR_STD_DEGREE", "STD DEGREE"), ("AR_DEGREE_RANGE", "DEGREE RANGE"), ("AJ_STD_DEGREE", "STD DEGREE"),
+            ("PA_STD_DEGREE", "STD DEGREE"), ("PA_DEGREE_RANGE", "DEGREE RANGE"),
+            ("ID_STD_DEGREE", "STD DEGREE"), ("ID_DEGREE_RANGE", "DEGREE RANGE")]
+
+
+# 03-Dec-2026 (Pinku: one report per process-delay parameter, "same like PO DELIVERY DT REVISED - COUNT"): T&A gap
+# S.NO 5-15 = PO lines whose current routing stage (STATUS = CRNT STAT) is that parameter's stage and RTNG AGING
+# (CRNT_STAT_AGEING, days in the stage) > STD - the same rule as PULSE.SP_BUILD_TNA_GAP_PARAM. Ranges start at the STD:
+# STD-5 / 5-7 / 7-10 / 10-15 / > 15 (fabric in-house > 30: 30-40 / 40-50 / 50-60 / > 60).
+STAGE_GAPS = [   # (token, S.NO, rpt key, title, STD, CRNT STAT values)
+    ("FB", 5, "fabbook", "FABRIC BOOKING", 3, ["Fabric Ordered"]),
+    ("FI", 6, "fabin", "FABRIC IN-HOUSE", 30, ["Fabric Received"]),
+    ("PP", 7, "ppappr", "PP SAMPLE APPROVAL", 3, ["PP Making", "PP Send to V2", "PP Dispatch by V2", "PP Received at V2", "PP Packed by V2",
+                                                   "PP APPROVAL", "PP Rejected"]),
+    ("CU", 8, "cutting", "CUTTING START", 3, ["Cutting"]),
+    ("SN", 9, "stitch", "STITCHING START", 3, ["Stitching"]),
+    ("VA", 10, "vadd", "WASHING / VALUE ADDITION", 3, ["Value Addition", "Printing", "Printing Started", "Embroidery"]),
+    ("FN", 11, "finish", "FINISHING", 2, ["Finishing", "Ironing", "End Line QC"]),
+    ("QI", 12, "qcinsp", "QC INSPECTION", 2, ["RFQC", "QC Done"]),
+    ("PK", 13, "packing", "PACKING / LABEL & BARCODE APPROVAL", 3, ["Barcoding", "Packing", "Packing Done", "Packed through HU"]),
+    ("DP", 14, "dispatch", "DISPATCH", 3, ["In Transit", "In India Port", "Staging DC"]),
+    ("DD", 15, "dcdel", "DC DELIVERY", 3, ["Gate Entry", "Vehicle Unloading"]),
+]
+
+
+def _stage_ranges(std):
+    return ["30-40", "40-50", "50-60", "> 60"] if std == 30 else ([f"{std}-5"] if std < 5 else []) + ["5-7", "7-10", "10-15", "> 15"]
+
+
+# SRM Phase 2 (08-Dec-2026, Shubham "make the case change in pulse"): at the switch-on SRM's CRNT_STAT moves to the FINAL
+# routing names (upper case; SRM_Locally/reports/TNA_ROUTING_P2_PULSE_KEYS_20261208.csv). Every stage list also accepts the
+# new name of each old name in it, so the gap columns work on both sides of the switch-on (compared UPPER(TRIM)).
+P2_NAME = {
+    "PO CREATED": "PO CREATE DONE", "PO ACKNOWLEDGED": "PO CREATE DONE", "FABRIC ORDERED": "FABRIC ORDER DONE",
+    "FABRIC RECEIVED": "FABRIC RECEIVE DONE", "PP MAKING": "PP MAKING DONE", "PP SEND TO V2": "PP SEND TO V2 DONE",
+    "PP RECEIVED AT V2": "PP RECEIVE AT V2 DONE", "PP APPROVED": "PP APPROVAL DONE",   # not "PP APPROVAL" (no SRM status
+    # has that name; mapping it would pull the approved-done POs into the PP approval gap)
+    "PP DISPATCH BY V2": "PP DISPATCH TO VENDOR DONE", "PP RECEIVED BY VENDOR": "PP RECEIVE BY VENDOR DONE",
+    "PO HOLD V2": "PO HOLD BY V2", "CUTTING": "CUTTING DONE", "CUTTING STARTED": "CUTTING PENDING", "PRINTING": "PRINTING DONE",
+    "PRINTING STARTED": "PRINTING PENDING", "EMBROIDERY": "EMBROIDERY DONE", "EMBROIDERY STARTED": "EMBROIDERY PENDING",
+    "STITCHING": "STITCHING DONE", "STITCHING STARTED": "STITCHING PENDING", "VALUE ADDITION": "VALUE ADDITION DONE",
+    "VALUE ADDITION STARTED": "VALUE ADDITION PENDING", "FINISHING": "FINISHING DONE", "FINISHING STARTED": "FINISHING PENDING",
+    "BARCODING": "BARCODING DONE", "BARCODING STARTED": "BARCODING PENDING", "HU PACKING STARTED": "PACKING THROUGH HU PENDING",
+    "PACKED THROUGH HU": "PACKING THROUGH HU DONE", "RFQC": "RFQC DONE", "QC DONE": "QC PASS DONE", "ASN APPLIED": "ASN APPLY DONE",
+    "ASN APPROVED": "ASN APPROVAL DONE", "IN TRANSIT STARTED": "IN TRANSIT PENDING", "IN TRANSIT": "IN TRANSIT DONE",
+    "GATE ENTRY STARTED": "GATE ENTRY PENDING", "GATE ENTRY": "GATE ENTRY DONE", "VEHICLE UNLOADING": "VEHICLE UNLOADING DONE",
+    "SORTING STARTED": "SORTING PENDING", "SORTING": "SORTING DONE", "BARCODING DC": "BARCODING DC DONE",
+    "STAGING STARTED": "STAGING PENDING", "STAGING DC": "STAGING DONE", "GRC STARTED": "GRC PENDING",
+}
+
+
+def _with_p2(stages):
+    out = [x.upper() for x in stages]
+    for x in list(out):
+        if P2_NAME.get(x) and P2_NAME[x] not in out:
+            out.append(P2_NAME[x])
+    return out
+
+
+def _stage_sql(tok, std, stages):
+    inn = ", ".join("'" + x + "'" for x in _with_p2(stages))
+    a = f"IFF(UPPER(TRIM(r.STATUS)) IN ({inn}), r.CRNT_STAT_AGEING, NULL)"
+    if std == 30:
+        rng = f"CASE WHEN {a} <= 40 THEN '30-40' WHEN {a} <= 50 THEN '40-50' WHEN {a} <= 60 THEN '50-60' ELSE '> 60' END"
+    else:
+        rng = (f"CASE WHEN {a} <= 5 THEN '{std}-5' WHEN {a} <= 7 THEN '5-7' WHEN {a} <= 10 THEN '7-10' "
+               f"WHEN {a} <= 15 THEN '10-15' ELSE '> 15' END")
+    return (f", IFF({a} > {std}, '> {std}', NULL) AS {tok}_STD_DEGREE"
+            f", IFF({a} > {std}, {rng}, NULL) AS {tok}_DEGREE_RANGE")
+
+
+_GAP = _GAP + "".join(_stage_sql(t, std, st) for t, _n, _k, _ti, std, st in STAGE_GAPS)
+GAP_DIMS = GAP_DIMS + [d for t, *_x in STAGE_GAPS for d in ((f"{t}_STD_DEGREE", "STD DEGREE"), (f"{t}_DEGREE_RANGE", "DEGREE RANGE"))]
+
+
+def _src():
+    return f"(SELECT r.*, {_MTH}, {_GAP} FROM {_USE['view']} r)"
+
+
+TOKENS = ["M0", "M1", "M2", "M3", "M4", "M5"]   # {M0}.. in headings = the report's month labels (NOV-26, DEC-26 ..)
+
+DIMS = [c for c in COLUMNS if c["kind"] == "dim"]
+MEAS = [c for c in COLUMNS if c["kind"] == "measure"]
+BASE_COLS = sorted({c["col"] for c in COLUMNS} | {lv[2] for lv in _LEVELS} | {"S_NO", "AS_OF", "PO_NUMBER", "PEND_PO_QTY", "PEND_PO_VAL"}
+                   | {c for c, _l in GAP_DIMS})
+
+_read, _connect = make_reader("mis-tna-grc-explorer")
+_META = {"at": 0.0, "val": None}
+MONTHS = {}
+
+
+def _heading(band):
+    """A block name as a heading: the page splits "TOP / SUB" names into two heading rows, so " / " becomes " - "."""
+    return (band or "OTHER").replace(" / ", " - ")
+
+
+def _label(s):
+    for t in TOKENS:
+        s = s.replace("{" + t + "}", MONTHS.get(t) or t)
+    return s
+
+
+# 27-Nov-2026 (Pinku): TOTAL / SUB TOTAL of the ageing columns = the AVERAGE over the lines (was MAX); a single line is
+# still its own value (the engine's _rowify strips AVG like MAX)
+AVG_IDS = {"x_po_raised_del_ageing", "x_org_del_aging", "x_crnt_del_aging", "x_crnt_stat_over_aging"}
+
+
+def _catalogue():
+    groups = collections.OrderedDict()
+    for c in MEAS:
+        sql = f"AVG({c['col']})" if c["id"] in AVG_IDS else c["sql"]
+        groups.setdefault(_heading(c["band"]), []).append({"id": c["id"], "label": _label(c["label"]), "fmt": c["fmt"], "sql": sql})
+    gl = [{"group": g, "cols": cs} for g, cs in groups.items()]
+    return {"groups": gl, "byId": {c["id"]: c for g in gl for c in g["cols"]}, "cols": BASE_COLS}
+
+
+def _meta(refresh=False):
+    if not refresh and _META["val"] is not None and time.time() - _META["at"] < 300:
+        return _META["val"]
+    q = f"SELECT MAX(AS_OF), COUNT(*), ROUND(SUM(PEND_PO_VAL)), {', '.join('ANY_VALUE(' + t + '_LABEL)' for t in TOKENS)} FROM "
+    try:
+        names, rows = _read(q + VIEW_HIST)
+        _USE["view"] = VIEW_HIST
+    except Exception as e:  # noqa: BLE001 - the HIST view not made / not granted yet: the RPT view as before
+        print("tna-grc explorer: HIST view not readable, using RPT:", e)
+        _USE["view"] = VIEW_
+        names, rows = _read(q + VIEW_)
+    as_of, n, v = rows[0][:3] if rows else (None, 0, 0)
+    for t, lab in zip(TOKENS, rows[0][3:] if rows else []):
+        if lab:
+            MONTHS[t] = str(lab)
+    ready = None
+    if as_of is not None and n:
+        as_of = as_of.isoformat() if hasattr(as_of, "isoformat") else str(as_of)
+        ready = {"run_id": as_of, "as_of": as_of, "status": "OK", "started_at": None, "finished_at": None, "rows": n,
+                 "requested_by": None, "build_id": f"{as_of}:{n}:{v}"}
+    val = {"ready": ready, "latest": ready, "history": [ready] if ready else [], "cat": _catalogue() if ready else None,
+           "notices": ["One row per GRC-pending PO x article line of the T&A report (" + _USE["view"].split(".")[-1] + "), the columns of "
+                       "the report's GRC PEND CLR sheet in the same order. The MIS Excel's columns show; the others are in the "
+                       "folded column groups (+ above a heading). Refreshed every morning with the T&A report."]}
+    _META.update(at=time.time(), val=val)
+    return val
+
+
+LEVELS = collections.OrderedDict((k, (lab, col, None)) for k, lab, col in _LEVELS)
+# 01-Dec-2026 (Pinku: "filter by DEGREE RANGE and STD DEGREE"): the gap columns as filter levels too - a Filters pill and
+# "Rows by DEGREE RANGE" (one row per range with counts / totals) on the ?rpt=overdue / ?rpt=revised views
+LEVELS["OD_RANGE"] = ("DEGREE RANGE", "OD_DEGREE_RANGE", None)
+LEVELS["OD_STD"] = ("STD DEGREE", "OD_STD_DEGREE", None)
+LEVELS["RV_RANGE"] = ("DEGREE RANGE", "RV_DEGREE_RANGE", None)
+LEVELS["RV_STD"] = ("STD DEGREE", "RV_STD_DEGREE", None)
+LEVELS["RV2_RANGE"] = ("DEGREE RANGE", "RV2_DEGREE_RANGE", None)   # gap #4 PREVIEW buckets (04-Dec-2026)
+LEVELS["RV2_STD"] = ("STD DEGREE", "RV2_STD_DEGREE", None)
+LEVELS["AN_RANGE"] = ("DEGREE RANGE", "AN_DEGREE_RANGE", None)   # gap #19 ASN NOT REQUESTED
+LEVELS["AN_STD"] = ("STD DEGREE", "AN_STD_DEGREE", None)
+LEVELS["AR_RANGE"] = ("DEGREE RANGE", "AR_DEGREE_RANGE", None)   # gap #20 ASN RECEIVED BUT NOT APPROVED
+LEVELS["AR_STD"] = ("STD DEGREE", "AR_STD_DEGREE", None)
+LEVELS["AJ_STD"] = ("STD DEGREE", "AJ_STD_DEGREE", None)   # gap #21 ASN REJECTED (COUNT, no day ranges)
+LEVELS["PA_RANGE"] = ("DEGREE RANGE", "PA_DEGREE_RANGE", None)   # gap #1 PO ACCEPTENCE DELAY (02-Dec-2026)
+LEVELS["PA_STD"] = ("STD DEGREE", "PA_STD_DEGREE", None)
+LEVELS["ID_RANGE"] = ("DEGREE RANGE", "ID_DEGREE_RANGE", None)   # gap #28 / #29 INITIAL DELIVERY VS ACTUAL DELIVERY (04-Dec-2026)
+LEVELS["ID_STD"] = ("STD DEGREE", "ID_STD_DEGREE", None)
+_RANGE_ORDER = {"OD_RANGE": "CASE K WHEN '1-5' THEN 1 WHEN '5-10' THEN 2 WHEN '10-15' THEN 3 WHEN '15-20' THEN 4 WHEN '> 20' THEN 5 ELSE 9 END",
+                "RV_RANGE": "CASE K WHEN '0 OR EARLIER' THEN 1 WHEN '1-10' THEN 2 WHEN '10-20' THEN 3 WHEN '> 20' THEN 4 ELSE 9 END",
+                "RV2_RANGE": "CASE K WHEN '2' THEN 1 WHEN '3-6' THEN 2 WHEN '7-10' THEN 3 WHEN '> 10' THEN 4 ELSE 9 END",
+                "AN_RANGE": "CASE K WHEN '1-5' THEN 1 WHEN '5-10' THEN 2 WHEN '10-15' THEN 3 WHEN '15-20' THEN 4 WHEN '> 20' THEN 5 ELSE 9 END",
+                "AR_RANGE": "CASE K WHEN '1-5' THEN 1 WHEN '5-10' THEN 2 WHEN '10-15' THEN 3 WHEN '15-20' THEN 4 WHEN '> 20' THEN 5 ELSE 9 END",
+                "PA_RANGE": "CASE K WHEN '3-5' THEN 1 WHEN '5-7' THEN 2 WHEN '7-10' THEN 3 WHEN '10-15' THEN 4 WHEN '> 15' THEN 5 ELSE 9 END",
+                "ID_RANGE": "CASE K WHEN '0 OR LESS' THEN 1 WHEN '1-2' THEN 2 WHEN '3-4' THEN 3 WHEN '10-20' THEN 4 WHEN '20-30' THEN 5 WHEN '> 30' THEN 6 ELSE 9 END",
+                "ID_STD": "CASE K WHEN '< 5' THEN 1 WHEN '> 10' THEN 2 ELSE 9 END"}
+
+for _t, _n, _k, _ti, _std, _st in STAGE_GAPS:   # gap S.NO 5-15 (03-Dec-2026)
+    LEVELS[f"{_t}_RANGE"] = ("DEGREE RANGE", f"{_t}_DEGREE_RANGE", None)
+    LEVELS[f"{_t}_STD"] = ("STD DEGREE", f"{_t}_STD_DEGREE", None)
+    _RANGE_ORDER[f"{_t}_RANGE"] = "CASE K " + " ".join(f"WHEN '{r}' THEN {i + 1}" for i, r in enumerate(_stage_ranges(_std))) + " ELSE 9 END"
+
+EXP = Explorer(
+    key="tnagrc", prefix="/api/v1/mis/tna-grc-explorer", name="T&A GRC Pending Explorer", read=_read, connect=_connect,
+    meta=_meta, source=lambda ready: _src(), source_label="PULSE.V_BI_TNA_GRC_PEND_HIST (T&A GRC-PEND, Excel lines)",
+    levels=LEVELS,
+    presets={"store": ["DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY"], "product": ["VENDOR"]},
+    cfg_table=f"{SCH}.TNA_GRC_EXP_CONFIG",          # made by the engine on an admin's first save (CREATE TABLE IF NOT EXISTS)
+    default_cols=[c["id"] for c in COLUMNS],
+    # one row per line: the grid reads rows as they are, so each tile is a per-row value summed (COUNT(S_NO) -> 1 a row;
+    # a distinct-PO count cannot be summed that way, so there is no "Pending POs" tile)
+    # 26-Nov-2026 (Pinku: "summary tiles should follow the grid's filters"): the V2Pulse report's 8 tiles, worked out over
+    # the rows the filters leave (TOTAL / SUB TOTAL of /totals): POs = distinct PO, overdue = DEL-OVR-AGING > 3 / 7 / 15,
+    # stage over-ageing = CRNT-STAT OVER-AGING > 0 (= the report's F_DEL_OVR_* / F_STAT_OVR, checked 26-Nov: 1,091/393/161/2,675)
+    tile_sql={"T_LINES": "COUNT(S_NO)", "T_Q": "SUM(PEND_PO_QTY)", "T_V": "SUM(PEND_PO_VAL)",
+              "T_PO": "COUNT(DISTINCT PO_NO)", "T_O3": "SUM(IFF(DEL_OVR_AGING > 3, 1, 0))", "T_O7": "SUM(IFF(DEL_OVR_AGING > 7, 1, 0))",
+              "T_O15": "SUM(IFF(DEL_OVR_AGING > 15, 1, 0))", "T_SO": "SUM(IFF(CRNT_STAT_OVER_AGING > 0, 1, 0))",
+              # 27-Nov-2026: tells the page the ageing totals are AVERAGES (AVG_IDS) - it shows them only when this is 1
+              "T_AVG": "MAX(1)"},
+    grain=["S_NO"],
+    first_dims=[(c["col"], c["label"]) for c in DIMS] + GAP_DIMS,   # + the gap columns (01-Dec-2026)
+    unique_grain=True,                               # one row per line: the grid reads rows as they are (no GROUP BY)
+    detail_levels=[],                                # the filters are not extra grid columns
+    level_order=dict({k: "1" for k in LEVELS}, **_RANGE_ORDER),   # ranges in their own order (01-Dec-2026)
+    search=["VENDOR", "MAJOR_CATEGORY", "SUB_DIVISION", "STATUS", "SITE"], rank_sql="COUNT(*)",
+    sort_re=r"^x_s_no$", file_stem="TNA_GRC_PEND")
+_engine_config = EXP.config
+
+
+def _default_layout():
+    """The MIS Excel's opening view: blocks as headings, the hidden columns in column groups (folded per viewer by
+    the page, P.oclDefault), PO NO .. VND NM frozen, the Excel's order."""
+    groups = collections.OrderedDict()
+    for c in COLUMNS:
+        groups.setdefault(_heading(c["band"]), []).append(c["id"])
+    return {"order": [c["id"] for c in COLUMNS], "groups": [{"name": g, "cols": ids} for g, ids in groups.items()],
+            "outline": {c["id"]: 1 for c in COLUMNS if not c["shown"]},
+            "frozen": {"_d_PO_NO": 1, "_d_SITE_CD": 1, "_d_VND_DZN_NO": 1, "_d_VENDOR_NAME": 1}}
+
+
+def _config(refresh=False):
+    """Until an admin saves a layout of their own, the Excel's opening view is the layout (nothing is written)."""
+    v = _engine_config(refresh)
+    if not v.get("updated_by"):
+        v = dict(v, layout=dict(_default_layout(), **(v.get("layout") or {})))
+    return v
+
+
+EXP.config = _config
+
+# ── WARM-UP (19-Nov-2026): the first viewer of the day would pay Snowflake's cold start (3-5 s). After each T&A build
+# (the report task runs 09:15 - 12:15 IST) the two opening views - GRC PEND CLR and REVALIDATION, page 1 sorted by PO -
+# and their TOTAL / SUB TOTAL rows are asked for once here, exactly as the page asks, so they come from the cache.
+import threading  # noqa: E402
+from datetime import datetime, timedelta  # noqa: E402
+from .mis_explorer_engine import RowsReq  # noqa: E402
+from .mis_var_explorer import IST  # noqa: E402
+
+# 03-Dec-2026: the T&A chain now builds by ~07:16 IST (PO_WISE 06:50, RPT 07:05, retries 07:50 / 08:50) - warm just after it
+WARM_AT = [(7, 22), (8, 22), (9, 22), (10, 22)]
+WARM_VIEWS = [{}, {"REVALIDATION": ["Yes"]}]          # ?rpt=clr, ?rpt=reval (the page's own opening filters)
+
+
+def _warm_once():
+    rows, totals = getattr(EXP, "rows_data", None), getattr(EXP, "totals_data", None)
+    if rows is None or totals is None:
+        return
+    try:
+        _meta(refresh=True)
+        for f in WARM_VIEWS:
+            rows(RowsReq(filters=f, sort="PO_NO", desc=False))
+            totals(RowsReq(filters=f))
+    except Exception as e:  # noqa: BLE001 - a warm-up never breaks the page
+        print("tna-grc warm-up:", e)
+
+
+def _warm_loop():
+    time.sleep(100)
+    _warm_once()
+    while True:
+        now = datetime.now(IST)
+        nxt = min(now.replace(hour=h, minute=mi, second=0, microsecond=0) + timedelta(days=1)
+                  if now.replace(hour=h, minute=mi, second=0, microsecond=0) <= now
+                  else now.replace(hour=h, minute=mi, second=0, microsecond=0) for h, mi in WARM_AT)
+        time.sleep(max(60.0, (nxt - now).total_seconds()))
+        _warm_once()
+
+
+threading.Thread(target=_warm_loop, name="tna-grc-warm", daemon=True).start()
+
+router = EXP.router

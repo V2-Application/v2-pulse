@@ -1,0 +1,7909 @@
+{
+ "source": "Retail app (Karma) via Snowflake, refreshed nightly 02:00 IST",
+ "loaded_at": "29-Oct-2026 08:36",
+ "sheets": [
+  {
+   "key": "ALL_REGION",
+   "sheet": "TERRITORY WISE",
+   "kind": "one",
+   "title": "Yes/No compliance — Territory wise",
+   "table": "YNX_ALL_REGION",
+   "depth": 4,
+   "store_col": null,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REG MANAGER",
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "COMPLETION %",
+      "TD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "COMPLETION %",
+      "MTD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "",
+      "SM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "",
+      "SM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "",
+      "SM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "",
+      "SM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "",
+      "SM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "",
+      "SM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "",
+      "ASM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "",
+      "ASM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "",
+      "ASM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "",
+      "ASM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "",
+      "ASM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "",
+      "ASM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "",
+      "FM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "",
+      "FM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "",
+      "FM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "",
+      "FM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "",
+      "FM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "",
+      "FM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "",
+      "LOBM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "",
+      "LOBM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "",
+      "LOBM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "",
+      "LOBM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "",
+      "LOBM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "",
+      "LOBM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    }
+   ],
+   "rows": 17,
+   "group": "ALL"
+  },
+  {
+   "key": "ALL_ZONE",
+   "sheet": "ZONE WISE",
+   "kind": "one",
+   "title": "Yes/No compliance — Zone wise",
+   "table": "YNX_ALL_ZONE",
+   "depth": 4,
+   "store_col": null,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "COMPLETION %",
+      "TD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "COMPLETION %",
+      "MTD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "",
+      "SM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "",
+      "SM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "",
+      "SM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "",
+      "SM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "",
+      "SM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "",
+      "SM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "",
+      "ASM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "",
+      "ASM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "",
+      "ASM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "",
+      "ASM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "",
+      "ASM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "",
+      "ASM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "",
+      "FM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "",
+      "FM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "",
+      "FM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "",
+      "FM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "",
+      "FM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "",
+      "FM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "",
+      "LOBM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "",
+      "LOBM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "",
+      "LOBM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "",
+      "LOBM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "",
+      "LOBM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "",
+      "LOBM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    }
+   ],
+   "rows": 7,
+   "group": "ALL"
+  },
+  {
+   "key": "ALL_CLUSTER",
+   "sheet": "CLUSTER WISE",
+   "kind": "one",
+   "title": "Yes/No compliance — Cluster wise",
+   "table": "YNX_ALL_CLUSTER",
+   "depth": 4,
+   "store_col": null,
+   "columns": [
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "CLUSTER MANAGER",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "COMPLETION %",
+      "TD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "COMPLETION %",
+      "MTD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "",
+      "SM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "",
+      "SM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "",
+      "SM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "",
+      "SM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "",
+      "SM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "",
+      "SM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "",
+      "ASM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "",
+      "ASM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "",
+      "ASM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "",
+      "ASM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "",
+      "ASM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "",
+      "ASM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "",
+      "FM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "",
+      "FM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "",
+      "FM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "",
+      "FM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "",
+      "FM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "",
+      "FM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "",
+      "LOBM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "",
+      "LOBM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "",
+      "LOBM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "",
+      "LOBM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "",
+      "LOBM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "",
+      "LOBM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    }
+   ],
+   "rows": 69,
+   "group": "ALL"
+  },
+  {
+   "key": "ALL_STORE",
+   "sheet": "ST WISE",
+   "kind": "one",
+   "title": "Yes/No compliance — Store wise (SM / ASM / FM / LOBM)",
+   "table": "YNX_ALL_STORE",
+   "depth": 4,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S\nNO",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ST_CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "CLUSTER MANAGER",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "COMPLETION %",
+      "TD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "COMPLETION %",
+      "MTD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "",
+      "SM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "",
+      "SM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "",
+      "SM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "",
+      "SM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "",
+      "SM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "",
+      "SM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "",
+      "ASM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "",
+      "ASM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "",
+      "ASM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "",
+      "ASM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "",
+      "ASM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "",
+      "ASM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "",
+      "FM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "",
+      "FM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "",
+      "FM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "",
+      "FM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "",
+      "FM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "",
+      "FM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "",
+      "LOBM",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "",
+      "LOBM",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "",
+      "LOBM",
+      "TD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "",
+      "LOBM",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "",
+      "LOBM",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "",
+      "LOBM",
+      "MTD"
+     ],
+     "name": "COMP",
+     "fmt": "pct"
+    }
+   ],
+   "rows": 435,
+   "group": "ALL"
+  },
+  {
+   "key": "SM_STORE",
+   "sheet": "SM YN",
+   "kind": "one",
+   "title": "SM Yes/No — store wise (SM YN)",
+   "table": "YNX_SM_STORE",
+   "depth": 6,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S\nNO",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ST_CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "CLUSTER MANAGER",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ST OPENING DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "COMPLETION %",
+      "TD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "COMPLETION %",
+      "MTD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "",
+      "1.SM Y_N FLOOR WALK CHECKLIST_2024851129269",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "",
+      "1.SM Y_N FLOOR WALK CHECKLIST_2024851129269",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "",
+      "1.1 SM Y_N MANPOWER PLANNING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "",
+      "1.1 SM Y_N MANPOWER PLANNING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "",
+      "2.SM Y_N 0002 PROCESS & COMPLIANCE CHECK",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "",
+      "2.SM Y_N 0002 PROCESS & COMPLIANCE CHECK",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "",
+      "3.SM Y_N OPS DASHBOARD REVIEW & ATR",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "",
+      "3.SM Y_N OPS DASHBOARD REVIEW & ATR",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "",
+      "5.SM Y_N GAP REPORT WORKING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "",
+      "5.SM Y_N GAP REPORT WORKING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "",
+      "6.SM Y_N ISSUE TRACKER - FOLLOW UPS & ATR",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "",
+      "6.SM Y_N ISSUE TRACKER - FOLLOW UPS & ATR",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "",
+      "7.SM Y_N DR RAISE ACTIVITY ON VV ARTICLE",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "",
+      "7.SM Y_N DR RAISE ACTIVITY ON VV ARTICLE",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "",
+      "8.SM Y_N CCTV MONITORING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "",
+      "8.SM Y_N CCTV MONITORING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "",
+      "9.SM Y_N TASK TRACKER",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "",
+      "9.SM Y_N TASK TRACKER",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "",
+      "10.SM  Y_N CASH & EXP SETTLE",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "",
+      "10.SM  Y_N CASH & EXP SETTLE",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "",
+      "11.SM Y_N DAY END CHECKLIST",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "",
+      "11.SM Y_N DAY END CHECKLIST",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    }
+   ],
+   "rows": 435,
+   "group": "SM"
+  },
+  {
+   "key": "SM_1_FLOOR_WALK_CHECKLIST",
+   "sheet": "1.SM Y_N FLOOR WALK CHECKLIST",
+   "kind": "detail",
+   "title": "1.SM Y_N FLOOR WALK CHECKLIST — detail",
+   "table": "YNX_SM_1_FLOOR_WALK_CHECKLIST",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date (mm/dd/yyyy)",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Enter your Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "Select Your Today Status",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "HARD TAGS AND PINS SEPARATED DURING NIGHT CLOSING?",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "HARD TAG AND PINS ARE TRANSFERRED TO PROCESSING GND",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "IS DPN BEING FOLLOWED MAJ CAT WISE - TO BE CHECK IN DPN LINK",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "IS L & MIX & \"C-ART\" GND MAINTAINED AS PE THE DPN, NO OF GANDOLA NOT DISPLAYED AS PER DPN ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "NO OF GANDOLA WITH NOT FOLLOWING THE DPN",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "NO OF GND CORRECTION DONE AS PER THE DPN ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "ENTER NUMBER OF I-ROD/SHELF HAVING REPETITION",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "ENTER NUMBER OF I-ROD/SELF HAVING OVER DENSITY:",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "NO OF OVER DENSITY I-ROD CORRECTION ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "ENTER NUMBER OF I-ROD/SHELF HAVING UNDER DENSITY:",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "NO OF UNDER DENSITY I-ROD CORRECTION ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "NO OF I-ROD/SHELF FOUND WITH MISSING SIGNAGE- HEADER SIGNAGE,I-ROD,SHELF SIGNAGE",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "NO OF I-ROD/SHELF SIGNAGES CORRECTION DONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "NO OF THE DAMAGE,DIRTY & WRONG SIGNAGE FOUND ON I-ROD/SHELF",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "NO OF DAMAGED/DIRTY I-ROD/SHELF SIGNAGES CORRECTION DONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "ENTER NUMBER OF CARTON/HU LAYING AT FLOOR",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "ENTER NUMBER OF CARTON/HU CLEAR TODAY?",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "HOW MANY GANDOLA HAVING BASE STOCK ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "HOW MANY GANDOLA BASE STOCK CLEAR TODAY?",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "TODAY'S V01 OPENING STOCK ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "TODAY'S STOCK TRANSFER FROM V01 TO V09 LOCATION?",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "TODAY'S V09 OPENING STOCK ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C035",
+     "groups": [],
+     "name": "TODAY'S STOCK TRANSFER FROM V09 TO 0001 LOCATION?",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [],
+     "name": "NO OF I-ROD DOESN'T HAVE ACCESSORIES NUMBERING ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "NO OF I-ROD ACCESSORIES NUMBERING DONE ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "DOES THE FLOOR WISE C-ARTICLE ZONE BEING MAINTAINED?",
+     "fmt": "text"
+    },
+    {
+     "col": "C039",
+     "groups": [],
+     "name": "C-ARTICLE IMPLEMENTATION BOOK FOLD IMPLEMENTATION DONE OR NOT?",
+     "fmt": "text"
+    },
+    {
+     "col": "C040",
+     "groups": [],
+     "name": "NO OF C-ARTICLE GND BGT ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C041",
+     "groups": [],
+     "name": "NO OF C-ARTICLE GND ACT ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C042",
+     "groups": [],
+     "name": "NO OF GND HAVING BOOK FOLD",
+     "fmt": "text"
+    },
+    {
+     "col": "C043",
+     "groups": [],
+     "name": "NO OF C-ARTICLE TABLES AVAILABLE",
+     "fmt": "text"
+    },
+    {
+     "col": "C044",
+     "groups": [],
+     "name": "NO OF C-ARTICLE GND NORMAL  DISPLAY",
+     "fmt": "text"
+    },
+    {
+     "col": "C045",
+     "groups": [],
+     "name": "DOES THE PARKING AREA CLEAN & NO SCRAP LYING",
+     "fmt": "text"
+    },
+    {
+     "col": "C046",
+     "groups": [],
+     "name": "IF GAP FOUND IN PARKING THAN ATR?",
+     "fmt": "text"
+    },
+    {
+     "col": "C047",
+     "groups": [],
+     "name": "DOES THE ENTRY GATE MAT & FALL CEILING CLEAN",
+     "fmt": "text"
+    },
+    {
+     "col": "C048",
+     "groups": [],
+     "name": "DOES THE ENTRY GATE MAT IS IN GOOD CONDITION?",
+     "fmt": "text"
+    },
+    {
+     "col": "C049",
+     "groups": [],
+     "name": "IF NOT IN GOOD CONDITION ATR?",
+     "fmt": "text"
+    },
+    {
+     "col": "C050",
+     "groups": [],
+     "name": "DOES THE FALSE CEILING/PAINT IS IN GOOD CONDITION?",
+     "fmt": "text"
+    },
+    {
+     "col": "C051",
+     "groups": [],
+     "name": "IF FALSE CEILING/PAINT NOT IN GOOD CONDITION ATR?",
+     "fmt": "text"
+    },
+    {
+     "col": "C052",
+     "groups": [],
+     "name": "IF FRONT FACADE FADED /DAMAGED THAN SHARE ISSUE LOGIN NO.",
+     "fmt": "text"
+    },
+    {
+     "col": "C053",
+     "groups": [],
+     "name": "DOES THE MERCHANDISE BEING LAYING IN TRIAL ROOM,MENTION QTY?",
+     "fmt": "text"
+    },
+    {
+     "col": "C054",
+     "groups": [],
+     "name": "IF TRIAL ROOM CLEAR THAN ATR WITH QTY?",
+     "fmt": "text"
+    },
+    {
+     "col": "C055",
+     "groups": [],
+     "name": "DOES ALL STAFF ARE PRESENT AS PER DUTY ROASTER BGT?",
+     "fmt": "text"
+    },
+    {
+     "col": "C056",
+     "groups": [],
+     "name": "BGT STAFF AS PER DUTY ROSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C057",
+     "groups": [],
+     "name": "STAFF DRESS AVAILABLE?",
+     "fmt": "text"
+    },
+    {
+     "col": "C058",
+     "groups": [],
+     "name": "TODAY ACT STAFF WEARING DRESS?",
+     "fmt": "text"
+    },
+    {
+     "col": "C059",
+     "groups": [],
+     "name": "IS FRONT FAÇADE FADDED OR NOT AS PER THE COMPANY NORMS",
+     "fmt": "text"
+    },
+    {
+     "col": "C060",
+     "groups": [],
+     "name": "FRONT FACADE CONDITION",
+     "fmt": "text"
+    },
+    {
+     "col": "C061",
+     "groups": [],
+     "name": "IS CASH COUNTER CLEAN?",
+     "fmt": "text"
+    },
+    {
+     "col": "C062",
+     "groups": [],
+     "name": "IS TOILET CLEAN?",
+     "fmt": "text"
+    },
+    {
+     "col": "C063",
+     "groups": [],
+     "name": "IS LIGHTS ON/OFF SOP BEING FOLLOWED OR NOT",
+     "fmt": "text"
+    },
+    {
+     "col": "C064",
+     "groups": [],
+     "name": "DOES THE STAFF AVAILABLE AT GATE AS PER THE MANPOWER PLANNING",
+     "fmt": "text"
+    },
+    {
+     "col": "C065",
+     "groups": [],
+     "name": "DOES THE STAFF AVAILABLE AT CASH COUNTER AS PER THE MANPOWER PLANNING",
+     "fmt": "text"
+    },
+    {
+     "col": "C066",
+     "groups": [],
+     "name": "SHOPPING BASKET AND BAGGAGE COUNTER CLEAN",
+     "fmt": "text"
+    },
+    {
+     "col": "C067",
+     "groups": [],
+     "name": "DOES THE LOOSE PCS FOUND NEARBY THE CASH COUNTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C068",
+     "groups": [],
+     "name": "DOES MERCHANDISE ON MANNEQUIN ARE DRESSED PROPERLY AND PLACED AT APPROPRIATE LOCATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C069",
+     "groups": [],
+     "name": "DOES THE DISCOUNT ZONE BEING MAINTAINED",
+     "fmt": "text"
+    },
+    {
+     "col": "C070",
+     "groups": [],
+     "name": "IS ANY CARTON OR BORA LYING ON FLOOR",
+     "fmt": "text"
+    },
+    {
+     "col": "C071",
+     "groups": [],
+     "name": "DOES ALL STAFF ARE PRESENT AS PER DUTY ROASTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C072",
+     "groups": [],
+     "name": "ENTER NAME, DESIGNATION & REASON FOR CHANGES",
+     "fmt": "text"
+    },
+    {
+     "col": "C073",
+     "groups": [],
+     "name": "DOES ALL STAFF ARE IN PROPER UNIFORM",
+     "fmt": "text"
+    },
+    {
+     "col": "C074",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C075",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C076",
+     "groups": [],
+     "name": "SCORE",
+     "fmt": "num"
+    },
+    {
+     "col": "C077",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 11401,
+   "group": "SM"
+  },
+  {
+   "key": "SM_1_1_MANPOWER_PLANNING",
+   "sheet": "1.1 SM Y_N MANPOWER PLANNING",
+   "kind": "detail",
+   "title": "1.1 SM Y_N MANPOWER PLANNING — detail",
+   "table": "YNX_SM_1_1_MANPOWER_PLANNING",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "CASHIER MANPOWER PLANNING- NEXT DAY",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "CASHIER MANPOWER PLANNING- NEXT DAY START TIME",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "CASHIER MANPOWER PLANNING- NEXT DAY END TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9928,
+   "group": "SM"
+  },
+  {
+   "key": "SM_2_0002_PROCESS_COMPLIA",
+   "sheet": "2.SM Y_N 0002 PROCESS & COMPLIA",
+   "kind": "detail",
+   "title": "2.SM Y_N 0002 PROCESS & COMPLIA — detail",
+   "table": "YNX_SM_2_0002_PROCESS_COMPLIA",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "IS 0002 MANPOWER ALIGNED AS PER THE MANPOWER PLANNING",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "IS CASHIER MANPOWER CORRECTLY MADE & MANPOWER ALIGNED AS PER PLANNING",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9793,
+   "group": "SM"
+  },
+  {
+   "key": "SM_3_OPS_DASHBOARD_REVIEW",
+   "sheet": "3.SM Y_N OPS DASHBOARD REVIEW",
+   "kind": "detail",
+   "title": "3.SM Y_N OPS DASHBOARD REVIEW — detail",
+   "table": "YNX_SM_3_OPS_DASHBOARD_REVIEW",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "IS OPS DASHBOARD REVIEW DONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TD DASHBOARD REVIEW ACTION POINTS MADE",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "TD ATR ON GAP FOUND",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9353,
+   "group": "SM"
+  },
+  {
+   "key": "SM_5_GAP_REPORT_WORKING",
+   "sheet": "5.SM Y_N GAP REPORT WORKING",
+   "kind": "detail",
+   "title": "5.SM Y_N GAP REPORT WORKING — detail",
+   "table": "YNX_SM_5_GAP_REPORT_WORKING",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "MAJ CAT COUNTING VARIANCE & ATR'",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "CCTV OBSERVATION & ATR",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "L ARTICLE WORKING BGT VS ACT GAP REPORT",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "GND BGT VS ACT DIFF GAP REPORT WORKING",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "PARAS PATHAR PICS BGT VS ACT GAP REPORT",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "C ARTICLE BGT VS ACT GND DIFF",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "C ARTICLE BGT VS ACT SCANNING COMPLIANCE",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "UNDER DENSITY / OVER DENSITY GAP REPORT",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9213,
+   "group": "SM"
+  },
+  {
+   "key": "SM_6_ISSUE_TRACKER_FOLLOW",
+   "sheet": "6.SM Y_N ISSUE TRACKER - FOLLOW",
+   "kind": "detail",
+   "title": "6.SM Y_N ISSUE TRACKER - FOLLOW — detail",
+   "table": "YNX_SM_6_ISSUE_TRACKER_FOLLOW",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "TTL ISSUE PENDING",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TD ISSUE RAISED",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "TD ISSUE SOLVED",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "PENDING ISSUE IN CLOSING",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9303,
+   "group": "SM"
+  },
+  {
+   "key": "SM_7_DR_RAISE_ACTIVITY",
+   "sheet": "7.SM Y_N DR RAISE ACTIVITY",
+   "kind": "detail",
+   "title": "7.SM Y_N DR RAISE ACTIVITY — detail",
+   "table": "YNX_SM_7_DR_RAISE_ACTIVITY",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "TD DR RAISED ON VV ARTICLE OR REDISCOUNT ON C ARTICLE",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "MTD DR RAISED QTY",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "MTD DR APPROVED QTY",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9268,
+   "group": "SM"
+  },
+  {
+   "key": "SM_8_CCTV_MONITORING",
+   "sheet": "8.SM Y_N CCTV MONITORING",
+   "kind": "detail",
+   "title": "8.SM Y_N CCTV MONITORING — detail",
+   "table": "YNX_SM_8_CCTV_MONITORING",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "TD CCTV GAP POINTS RECEIVED",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TD CCTV GAP POINTS ATR",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9277,
+   "group": "SM"
+  },
+  {
+   "key": "SM_9_TASK_TRACKER",
+   "sheet": "9.SM Y_N TASK TRACKER",
+   "kind": "detail",
+   "title": "9.SM Y_N TASK TRACKER — detail",
+   "table": "YNX_SM_9_TASK_TRACKER",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "NO OF OPENING TASK",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TD RAISE TASK",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "TD CLOSED TASK",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "PENDING TASK.",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9244,
+   "group": "SM"
+  },
+  {
+   "key": "SM_10_CASH_EXP_SETTLE",
+   "sheet": "10.SM  Y_N CASH & EXP SETTLE",
+   "kind": "detail",
+   "title": "10.SM  Y_N CASH & EXP SETTLE — detail",
+   "table": "YNX_SM_10_CASH_EXP_SETTLE",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "PETTY CASH REGISTER & REPORT",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "PETTY CASH REGISTER & REPORT START TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "PETTY CASH REGISTER & REPORT END TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "CREDIT CARD SETTLEMENT REPORT",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "CREDIT CARD SETTLEMENT REPORT START TIME",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "CREDIT CARD SETTLEMENT REPORT END TIME",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "CASH COUNTER - DAY END PROCESS",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "CASH COUNTER - DAY END PROCESS START TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "CASH COUNTER - DAY END PROCESS END TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 8976,
+   "group": "SM"
+  },
+  {
+   "key": "SM_11_DAY_END_CHECKLIST",
+   "sheet": "11.SM Y_N DAY END CHECKLIST",
+   "kind": "detail",
+   "title": "11.SM Y_N DAY END CHECKLIST — detail",
+   "table": "YNX_SM_11_DAY_END_CHECKLIST",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "NIGHT RECOVERY STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TASK TRACKER UPDATION STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "GAP REPORT MASTER UPDATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "CASH FLOW DUMP STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9016,
+   "group": "SM"
+  },
+  {
+   "key": "ASM_STORE",
+   "sheet": "ASM YN",
+   "kind": "one",
+   "title": "ASM Yes/No — store wise (ASM YN)",
+   "table": "YNX_ASM_STORE",
+   "depth": 6,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S\nNO",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ST_CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "CLUSTER MANAGER",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ST OPENING DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "COMPLETION %",
+      "TD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "COMPLETION %",
+      "MTD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "",
+      "1.ASM Y_N FLOOR WALK CHECKLIST",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "",
+      "1.ASM Y_N FLOOR WALK CHECKLIST",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "",
+      "2.ASM Y_N DASHBOARD REVIEW",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "",
+      "2.ASM Y_N DASHBOARD REVIEW",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "",
+      "4.ASM Y_N L-ART TAGGING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "",
+      "4.ASM Y_N L-ART TAGGING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "",
+      "5.ASM Y_N GAP REPORT WORKING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "",
+      "5.ASM Y_N GAP REPORT WORKING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "",
+      "6.ASM Y_N DR RAISE ACTIVITY ON VV ARTICLE",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "",
+      "6.ASM Y_N DR RAISE ACTIVITY ON VV ARTICLE",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "",
+      "8.ASM Y_N DAY END CHECKLIST",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "",
+      "8.ASM Y_N DAY END CHECKLIST",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "",
+      "9.ASM Y_N VV MAJ CAT WORKING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "",
+      "9.ASM Y_N VV MAJ CAT WORKING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    }
+   ],
+   "rows": 435,
+   "group": "ASM"
+  },
+  {
+   "key": "ASM_1_FLOOR_WALK_CHECKLIST",
+   "sheet": "1.ASM Y_N FLOOR WALK CHECKLIST",
+   "kind": "detail",
+   "title": "1.ASM Y_N FLOOR WALK CHECKLIST — detail",
+   "table": "YNX_ASM_1_FLOOR_WALK_CHECKLIST",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Enter your Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "Select Your Today Status",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "IS DPN BEING FOLLOWED MAJ CAT WISE - TO BE CHECK IN DPN LINK",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "IS L & MIX & \"C-ART\" GND MAINTAINED AS PE THE DPN, NO OF GANDOLA NOT DISPLAYED AS PER DPN ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "NO OF GANDOLA WITH NOT FOLLOWING THE DPN",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "NO OF GND CORRECTION DONE AS PER THE DPN ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "ENTER NUMBER OF I-ROD/SHELF HAVING REPETITION",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "ENTER NUMBER OF I-ROD/SELF HAVING OVER DENSITY:",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "NO OF OVER DENSITY I-ROD CORRECTION ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "ENTER NUMBER OF I-ROD/SHELF HAVING UNDER DENSITY:",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "NO OF UNDER DENSITY I-ROD CORRECTION ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "NO OF I-ROD/SHELF FOUND WITH MISSING SIGNAGE- HEADER SIGNAGE,I-ROD,SHELF SIGNAGE",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "NO OF I-ROD/SHELF SIGNAGES CORRECTION DONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "NO OF THE DAMAGE,DIRTY & WRONG SIGNAGE FOUND ON I-ROD/SHELF",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "NO OF DAMAGED/DIRTY I-ROD/SHELF SIGNAGES CORRECTION DONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "ENTER NUMBER OF CARTON/HU LAYING AT FLOOR",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "ENTER NUMBER OF CARTON/HU CLEAR TODAY?",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "HOW MANY GANDOLA HAVING BASE STOCK ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "HOW MANY GANDOLA BASE STOCK CLEAR TODAY?",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "TODAY'S V01 OPENING STOCK ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "TODAY'S STOCK TRANSFER FROM V01 TO V09 LOCATION?",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "TODAY'S V09 OPENING STOCK ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "TODAY'S STOCK TRANSFER FROM V09 TO 0001 LOCATION?",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "NO OF I-ROD DOESN'T HAVE ACCESSORIES NUMBERING ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C035",
+     "groups": [],
+     "name": "NO OF I-ROD ACCESSORIES NUMBERING DONE ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [],
+     "name": "DOES THE FLOOR WISE C-ARTICLE ZONE BEING MAINTAINED?",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "C-ARTICLE IMPLEMENTATION BOOK FOLD IMPLEMENTATION DONE OR NOT?",
+     "fmt": "text"
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "NO OF C-ARTICLE GND BGT ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C039",
+     "groups": [],
+     "name": "NO OF C-ARTICLE GND ACT ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C040",
+     "groups": [],
+     "name": "NO OF GND HAVING BOOK FOLD",
+     "fmt": "text"
+    },
+    {
+     "col": "C041",
+     "groups": [],
+     "name": "NO OF C-ARTICLE TABLES AVAILABLE",
+     "fmt": "text"
+    },
+    {
+     "col": "C042",
+     "groups": [],
+     "name": "NO OF C-ARTICLE GND NORMAL  DISPLAY",
+     "fmt": "text"
+    },
+    {
+     "col": "C043",
+     "groups": [],
+     "name": "DOES THE PARKING AREA CLEAN & NO SCRAP LYING",
+     "fmt": "text"
+    },
+    {
+     "col": "C044",
+     "groups": [],
+     "name": "IF GAP FOUND IN PARKING THAN ATR?",
+     "fmt": "text"
+    },
+    {
+     "col": "C045",
+     "groups": [],
+     "name": "DOES THE ENTRY GATE MAT & FALL CEILING CLEAN",
+     "fmt": "text"
+    },
+    {
+     "col": "C046",
+     "groups": [],
+     "name": "DOES THE ENTRY GATE MAT IS IN GOOD CONDITION?",
+     "fmt": "text"
+    },
+    {
+     "col": "C047",
+     "groups": [],
+     "name": "IF NOT IN GOOD CONDITION ATR?",
+     "fmt": "text"
+    },
+    {
+     "col": "C048",
+     "groups": [],
+     "name": "DOES THE FALSE CEILING/PAINT IS IN GOOD CONDITION?",
+     "fmt": "text"
+    },
+    {
+     "col": "C049",
+     "groups": [],
+     "name": "IF FALSE CEILING/PAINT NOT IN GOOD CONDITION ATR?",
+     "fmt": "text"
+    },
+    {
+     "col": "C050",
+     "groups": [],
+     "name": "IF FRONT FACADE FADED /DAMAGED THAN SHARE ISSUE LOGIN NO.",
+     "fmt": "text"
+    },
+    {
+     "col": "C051",
+     "groups": [],
+     "name": "DOES THE MERCHANDISE BEING LAYING IN TRIAL ROOM,MENTION QTY?",
+     "fmt": "text"
+    },
+    {
+     "col": "C052",
+     "groups": [],
+     "name": "IF TRIAL ROOM CLEAR THAN ATR WITH QTY?",
+     "fmt": "text"
+    },
+    {
+     "col": "C053",
+     "groups": [],
+     "name": "DOES ALL STAFF ARE PRESENT AS PER DUTY ROASTER BGT?",
+     "fmt": "text"
+    },
+    {
+     "col": "C054",
+     "groups": [],
+     "name": "BGT STAFF AS PER DUTY ROSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C055",
+     "groups": [],
+     "name": "STAFF DRESS AVAILABLE?",
+     "fmt": "text"
+    },
+    {
+     "col": "C056",
+     "groups": [],
+     "name": "TODAY ACT STAFF WEARING DRESS?",
+     "fmt": "text"
+    },
+    {
+     "col": "C057",
+     "groups": [],
+     "name": "IS FRONT FAÇADE FADDED OR NOT AS PER THE COMPANY NORMS",
+     "fmt": "text"
+    },
+    {
+     "col": "C058",
+     "groups": [],
+     "name": "IS LIGHTS ON/OFF SOP BEING FOLLOWED OR NOT",
+     "fmt": "text"
+    },
+    {
+     "col": "C059",
+     "groups": [],
+     "name": "DOES THE STAFF AVAILABLE AT GATE AS PER THE MANPOWER PLANNING",
+     "fmt": "text"
+    },
+    {
+     "col": "C060",
+     "groups": [],
+     "name": "DOES THE STAFF AVAILABLE AT CASH COUNTER AS PER THE MANPOWER PLANNING",
+     "fmt": "text"
+    },
+    {
+     "col": "C061",
+     "groups": [],
+     "name": "SHOPPING BASKET AND BAGGAGE COUNTER CLEAN",
+     "fmt": "text"
+    },
+    {
+     "col": "C062",
+     "groups": [],
+     "name": "DOES THE LOOSE PCS FOUND NEARBY THE CASH COUNTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C063",
+     "groups": [],
+     "name": "DOES MERCHANDISE ON MANNEQUIN ARE DRESSED PROPERLY AND PLACED AT APPROPRIATE LOCATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C064",
+     "groups": [],
+     "name": "DOES THE DISCOUNT ZONE BEING MAINTAINED",
+     "fmt": "text"
+    },
+    {
+     "col": "C065",
+     "groups": [],
+     "name": "IS ANY CARTON OR BORA LYING ON FLOOR",
+     "fmt": "text"
+    },
+    {
+     "col": "C066",
+     "groups": [],
+     "name": "DOES ALL STAFF ARE PRESENT AS PER DUTY ROASTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C067",
+     "groups": [],
+     "name": "ENTER NAME, DESIGNATION & REASON FOR CHANGES",
+     "fmt": "text"
+    },
+    {
+     "col": "C068",
+     "groups": [],
+     "name": "DOES ALL STAFF ARE IN PROPER UNIFORM",
+     "fmt": "text"
+    },
+    {
+     "col": "C069",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C070",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C071",
+     "groups": [],
+     "name": "SCORE",
+     "fmt": "num"
+    },
+    {
+     "col": "C072",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 11406,
+   "group": "ASM"
+  },
+  {
+   "key": "ASM_2_DASHBOARD_REVIEW",
+   "sheet": "2.ASM Y_N DASHBOARD REVIEW",
+   "kind": "detail",
+   "title": "2.ASM Y_N DASHBOARD REVIEW — detail",
+   "table": "YNX_ASM_2_DASHBOARD_REVIEW",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "DASHBOARD REVIEW STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9365,
+   "group": "ASM"
+  },
+  {
+   "key": "ASM_4_L_ART_TAGGING",
+   "sheet": "4.ASM Y_N L-ART TAGGING",
+   "kind": "detail",
+   "title": "4.ASM Y_N L-ART TAGGING — detail",
+   "table": "YNX_ASM_4_L_ART_TAGGING",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "TD ARTICLE BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TD ARTICLE TAGGED",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9327,
+   "group": "ASM"
+  },
+  {
+   "key": "ASM_5_GAP_REPORT_WORKING",
+   "sheet": "5.ASM Y_N GAP REPORT WORKING",
+   "kind": "detail",
+   "title": "5.ASM Y_N GAP REPORT WORKING — detail",
+   "table": "YNX_ASM_5_GAP_REPORT_WORKING",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "C ARTICLE IMPLEMENTATION START TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "C ARTICLE IMPLEMENTATION END TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "VV-C ARTICLE GAP REPORT WORKING",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "VV-C ARTICLE GAP REPORT WORKING START TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "VV-C ARTICLE GAP REPORT WORKING END TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "VV MAJ CAT WORKING & ATR",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "VV MAJ CAT WORKING & ATR START TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "VV MAJ CAT WORKING & ATR END TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "PLANOGRAM & DPN IMPLEMENTATION BGT VS ACT GAP REPORT",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "PLANOGRAM & DPN IMPLEMENTATION BGT VS ACT GAP REPORT \n START TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "PLANOGRAM & DPN IMPLEMENTATION BGT VS ACT GAP REPORT \n END TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "GND BGT VS ACT DIFF GAP REPORT",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "GND BGT VS ACT DIFF GAP REPORT START TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "GND BGT VS ACT DIFF GAP REPORT END TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "PARAS PATHAR BGT VS ACT DUMP GAP REPORT",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "PARAS PATHAR BGT VS ACT DUMP GAP REPORT START TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "PARAS PATHAR BGT VS ACT DUMP GAP REPORT END TIME",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9062,
+   "group": "ASM"
+  },
+  {
+   "key": "ASM_6_DR_RAISE_ACVTY_VV_ART",
+   "sheet": "6.ASM YN DR RAISE ACVTY VV ART",
+   "kind": "detail",
+   "title": "6.ASM YN DR RAISE ACVTY VV ART — detail",
+   "table": "YNX_ASM_6_DR_RAISE_ACVTY_VV_ART",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "DID THE DR RAISE ON VV ARTICLES? MENTION QTY AND DR NUMBER",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TEAM NAME PRESENT DURING THE DR RAISE ACTIVITY",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9258,
+   "group": "ASM"
+  },
+  {
+   "key": "ASM_8_DAY_END_CHECKLIST",
+   "sheet": "8.ASM Y_N DAY END CHECKLIST",
+   "kind": "detail",
+   "title": "8.ASM Y_N DAY END CHECKLIST — detail",
+   "table": "YNX_ASM_8_DAY_END_CHECKLIST",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "TD FLOOR - CCTV DISCREPANCIES RECEIVED",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TD FLOOR - CCTV DISCREPANCIES RECEIVED VS ATR DONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "TD GAP REPORT RECEIVED",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "TD GAP REPORT RECEIVED VS ATR",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "IS FLOOR HYGIENE MAINTAIN",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "NO OF GANDOLA HAVING UNDER DENSITY",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "NO OF GANDOLA HAVING OVER DENSITY",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9082,
+   "group": "ASM"
+  },
+  {
+   "key": "ASM_9_VV_MAJ_CAT_WORKING",
+   "sheet": "9.ASM Y_N VV MAJ CAT WORKING",
+   "kind": "detail",
+   "title": "9.ASM Y_N VV MAJ CAT WORKING — detail",
+   "table": "YNX_ASM_9_VV_MAJ_CAT_WORKING",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "ASM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "ASM EMP ID",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "ASM STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "VV MAJ CAT NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "VV MAJ CAT STR",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "VV MAJ CAT WORKING TD (attach excel)",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "VV MAJ CAT ATR TD",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "FEEDBACK (attach video)",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "BENEFITS AND IMPACT ON SALE",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 9496,
+   "group": "ASM"
+  },
+  {
+   "key": "FM_STORE",
+   "sheet": "FM YN",
+   "kind": "one",
+   "title": "FM Yes/No — store wise (FM YN)",
+   "table": "YNX_FM_STORE",
+   "depth": 6,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S\nNO",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ST_CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "CLUSTER MANAGER",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ST OPENING DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "FM BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "COMPLETION %",
+      "TD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "COMPLETION %",
+      "MTD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "",
+      "1.FM YN - FLOOR WALK",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "",
+      "1.FM YN - FLOOR WALK",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "",
+      "2.FM YN MAJ CAT COUNTING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "",
+      "2.FM YN MAJ CAT COUNTING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "",
+      "3.FM YN - C ARTICLE IMPLEMENTATION & LIQUIDATION",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "",
+      "3.FM YN - C ARTICLE IMPLEMENTATION & LIQUIDATION",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "",
+      "4.FM YN PHY GND REVIEW",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "",
+      "4.FM YN PHY GND REVIEW",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "",
+      "5.FM YN -ONE MAJ CAT REVIEW",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "",
+      "5.FM YN -ONE MAJ CAT REVIEW",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "",
+      "5.FM YN -ONE MAJ CAT REVIEW",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "",
+      "6.FM YN - GAP REPORT WORKING & ATR",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "",
+      "6.FM YN - GAP REPORT WORKING & ATR",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "",
+      "7.FM YN - DPN & PLANO-GRAM BGT VS ACT",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "",
+      "7.FM YN - DPN & PLANO-GRAM BGT VS ACT",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "",
+      "8.FM YN - L ARTICLE & MIX ARTICLE WORKING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "",
+      "8.FM YN - L ARTICLE & MIX ARTICLE WORKING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "",
+      "9.FM YN - DAY END CHECKLIST",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "",
+      "9.FM YN - DAY END CHECKLIST",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    }
+   ],
+   "rows": 435,
+   "group": "FM"
+  },
+  {
+   "key": "FM_1_FLOOR_WALK",
+   "sheet": "1.FM YN - FLOOR WALK",
+   "kind": "detail",
+   "title": "1.FM YN - FLOOR WALK — detail",
+   "table": "YNX_FM_1_FLOOR_WALK",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "ENTER YOUR NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "SELECT YOUR TODAY STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "IS THERE ANY GANDOLA FOUND WITH REPETITION ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "ENTER NUMBER OF GANDOLA HAVING REPETITIONS",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "NO OF GONDOLA REPETITION REMOVED.",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "IS THERE ANY GANDOLA FOUND WITH OVER DENSITY ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "ENTER NUMBER OF GANDOLA HAVING OVER DENSITY",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "NO OF GONDOLA OVER DENSITY REMOVED.",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "IS THERE ANY GONDOLA FOUND WITH UNDER DENSITY ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "ENTER NUMBER OF GANDOLA HAVING UNDER DENSITY",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "UNDER DENSITY NO OF GONDOLA STOCK REFILL.",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "IS THERE ANY GONDOLAS ACCESORIES FOUND WITH MISSING SIGNAGE- I-RODS,SHELF SIGNAGE ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "NUMBER OF IROD/SHELF HAVING SIGNAGE'S MISSING",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "NUMBER OF IROD/SHELF SINAGE IMPLEMENT.",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "DOES THE L ARTICLE- DISPLAY BEING MAINTAINED ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "NUMBER OF GANDOLA NOT HAVING L DISPLAY MAINTAINED",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "NUMBER OF GONDOLA L ARTICLE DISPLAY CORRECT.",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "DOES THE MIX ARTICLE DISPLAY BEING MAINTAINED AS PER THE COMPANY NORMS.",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "NO OF GANDOLA NOT MAINTAIN THE MIX ARTICLE DISPLAY",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "NO OF GONDOLA MIX ARTICLE DISPLAY CORRECT AS PER COMPANY NORMS.",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "DOES ANY DAMAGE OR DIRTY SIGNAGE FOUND IN I-ROD/SHELF ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "NUMBER OF I-ROD/SHELF HAVING DAMAGE OR DIRTY SIGNAGE.",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "NO OF IROD/SHELF DAMAGE OR DIRTY SINAGE CORRECT.",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "DOES ANY MERCHANDISE IS LAYING IN TRAIL ROOM ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C035",
+     "groups": [],
+     "name": "NUMBER OF QTY FOUND IN TRIAL ROOM",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [],
+     "name": "QTY REMOVE FROM TRIAL ROOM",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "IS SHOPPING BASKET AND BAGGAGE COUNTER CLEAN ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "DOES DISCOUNT STICKER BEING IMPLEMENTED ON DISCOUNTED PRODUCT ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C039",
+     "groups": [],
+     "name": "BGT QTY OF DISCOUNT STICKER IMPLEMENT",
+     "fmt": "text"
+    },
+    {
+     "col": "C040",
+     "groups": [],
+     "name": "ACT QTY OF DISCOUNT STICKER IMPLEMENT",
+     "fmt": "text"
+    },
+    {
+     "col": "C041",
+     "groups": [],
+     "name": "DOES THE FLOOR WISE DISCOUNTED ZONE IMPLEMENTED AS PER THE LAYOUT ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C042",
+     "groups": [],
+     "name": "ENTER TTL NUMBER OF DISCOUNTED GONDOLA AVAILABLE",
+     "fmt": "text"
+    },
+    {
+     "col": "C043",
+     "groups": [],
+     "name": "ENTER BOOK-FOLD NUMBER OF DISCOUNTED GONDOLA AVAILABLE",
+     "fmt": "text"
+    },
+    {
+     "col": "C044",
+     "groups": [],
+     "name": "ENTER NORMAL NUMBER OF DISCOUNTED GONDOLA AVAILABLE",
+     "fmt": "text"
+    },
+    {
+     "col": "C045",
+     "groups": [],
+     "name": "IS THERE ANY STOCK FOUND IN DISPLAY WITHOUT HARD-TAG ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C046",
+     "groups": [],
+     "name": "ENTER QTY FOUND WITHOUT HARD-TAG",
+     "fmt": "text"
+    },
+    {
+     "col": "C047",
+     "groups": [],
+     "name": "ENTER NO OF QTY HARD TAG IMPLEMENT.",
+     "fmt": "text"
+    },
+    {
+     "col": "C048",
+     "groups": [],
+     "name": "DOES DUSTING & CLEANING OF ALL GONDOLAS HAS BEEN DONE PROPERLY ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C049",
+     "groups": [],
+     "name": "BGT GND DUSTING/CLEANING",
+     "fmt": "text"
+    },
+    {
+     "col": "C050",
+     "groups": [],
+     "name": "ACT GND DUSTING/CLEANING",
+     "fmt": "text"
+    },
+    {
+     "col": "C051",
+     "groups": [],
+     "name": "IS THERE ANY HU LYING ON FLOOR ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C052",
+     "groups": [],
+     "name": "ENTER NUMBER OF HU LAYING AT STORE",
+     "fmt": "text"
+    },
+    {
+     "col": "C053",
+     "groups": [],
+     "name": "ENTER NO OF HU PROCESSING DONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C054",
+     "groups": [],
+     "name": "ENTER NO OF HU PROCESSING PENDING",
+     "fmt": "text"
+    },
+    {
+     "col": "C055",
+     "groups": [],
+     "name": "DOES POCKET DIARY MAINTAINED BY ALL LOBM",
+     "fmt": "text"
+    },
+    {
+     "col": "C056",
+     "groups": [],
+     "name": "DOES THE TINY WINY STAFF AVAILABLE AT COUNTER AS PER BGT",
+     "fmt": "text"
+    },
+    {
+     "col": "C057",
+     "groups": [],
+     "name": "DOES THE TINY WINY DPN IS BEING FOLLOWED",
+     "fmt": "text"
+    },
+    {
+     "col": "C058",
+     "groups": [],
+     "name": "DOES THE TINY WINY STOCK BILLING GOING ON AT TINY WINY BILLING COUNTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C059",
+     "groups": [],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C060",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C061",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C062",
+     "groups": [],
+     "name": "SCORE",
+     "fmt": "num"
+    }
+   ],
+   "rows": 22759,
+   "group": "FM"
+  },
+  {
+   "key": "FM_2_MAJ_CAT_COUNTING",
+   "sheet": "2.FM YN MAJ CAT COUNTING",
+   "kind": "detail",
+   "title": "2.FM YN MAJ CAT COUNTING — detail",
+   "table": "YNX_FM_2_MAJ_CAT_COUNTING",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": ".NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "MAJ CAT COUNTING - BGT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "MAJ CAT COUNTING - ACT QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 20531,
+   "group": "FM"
+  },
+  {
+   "key": "FM_3_C_ARTICLE_IMPLEMENTAT",
+   "sheet": "3.FM YN - C ARTICLE IMPLEMENTAT",
+   "kind": "detail",
+   "title": "3.FM YN - C ARTICLE IMPLEMENTAT — detail",
+   "table": "YNX_FM_3_C_ARTICLE_IMPLEMENTAT",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "FM. NAME.",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "C ARTICLE TTL BGT QTY - IN DIVISION/FLR",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "C ARTICLE ACT SCAN QTY - IN DIVISION/FLR",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "C ART BGT GANDOLA - IN FLOOR",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "C ARTICLE ACT GANDOLA - IN FLOOR",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 20353,
+   "group": "FM"
+  },
+  {
+   "key": "FM_4_PHY_GND_REVIEW",
+   "sheet": "4.FM YN PHY GND REVIEW",
+   "kind": "detail",
+   "title": "4.FM YN PHY GND REVIEW — detail",
+   "table": "YNX_FM_4_PHY_GND_REVIEW",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "NAME.",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "EMP_ID",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "MJ_CAT NAME IN GONDOLA",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "MJCAT-GND-TTL-BGT-",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "MJCAT-GND-TTL-ACT-",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "GND_NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "GND-PHOTO HL BEFORE-",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "GDN OWNER NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "DISPLAY PRIORITY -1",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "DISPLAY PRIORITY -2",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "DISPLAY PRIORITY -3",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "NUMBER OF I-ROD-L-ARTICLE-",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "NO. OF I-ROD HAVING MIX-ARTICLE-",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "REPETATION ART-(MORE THAN ONE I-ROD)-",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "COUNT OF ACCESSORY SIGNAGE MATCHING WITH PHY DISPLAY-",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "MIX ARTICLE NOT DISPLAYED MVGR WISE I-ROD COUNT-",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "I-ROD SIGNAGE CORRECT AS PER SOP",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "UNDER DENSITY I-ROD COUNT-",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "OVER DENSITY I-ROD COUNT-",
+     "fmt": "num"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "CLEANING AND DUSTING OF FIXTURE DONE? (YESNO)-",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "DIRTY MERCHANDISE (If found update QTY)",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "DEFECTED MERCHANDISE (If found update QTY)",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "DR_REQUEST-ARTICLE-COUNT-",
+     "fmt": "num"
+    },
+    {
+     "col": "C035",
+     "groups": [],
+     "name": "GND-PHOTO HL AFTER-",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [],
+     "name": "NON BARCODE QTY FOUND-",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "WRONG BARCODE QTY FOUND-",
+     "fmt": "num"
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "SINGLE SIZE IROD-",
+     "fmt": "num"
+    },
+    {
+     "col": "C039",
+     "groups": [],
+     "name": "REMARKS IF ANY-",
+     "fmt": "text"
+    },
+    {
+     "col": "C040",
+     "groups": [],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C041",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C042",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 214816,
+   "group": "FM"
+  },
+  {
+   "key": "FM_5_ONE_MAJ_CAT_REVIEW",
+   "sheet": "5.FM YN -ONE MAJ CAT REVIEW",
+   "kind": "detail",
+   "title": "5.FM YN -ONE MAJ CAT REVIEW — detail",
+   "table": "YNX_FM_5_ONE_MAJ_CAT_REVIEW",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "E-CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "EMP NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "EMP DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "BGT DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "ACT  DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "MAJ CAT NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "SEGMENT",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "SUB DIV",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "SEASON",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "MAJ CAT GND DISPLAY BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "MAJ CAT GND DISPLAY ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "MAJ CAT SALES TARGET IN VALUE",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "MAJ CAT SALES ACHIEVEMENT IN VALUE",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "PHYSICAL GND REVIEW",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "DPN IMPLEMENTATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "MAJ CAT I ROD/SHELF DENSITY BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "MAJ CAT I ROD/SHELF DENSITY ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "FAST MOVING SIZE",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "SLOW MOVING SIZE",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "ACTION PROPOSED -SIZE",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "ACTION TAKEN - SIZE",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "FAST MOVING COLOUR",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "SLOW MOVING COLOUR",
+     "fmt": "text"
+    },
+    {
+     "col": "C035",
+     "groups": [],
+     "name": "ACTION PROPOSED COLOUR",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [],
+     "name": "ACTION TAKEN",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "FAST MOVING MVGR",
+     "fmt": "text"
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "SLOW MOVING MVGR",
+     "fmt": "text"
+    },
+    {
+     "col": "C039",
+     "groups": [],
+     "name": "ACTION PROPOSED MVGR",
+     "fmt": "text"
+    },
+    {
+     "col": "C040",
+     "groups": [],
+     "name": "ACTION TAKEN MVGR",
+     "fmt": "text"
+    },
+    {
+     "col": "C041",
+     "groups": [],
+     "name": "ANY OTHER PATTERN REQUIRED AS PER MARKET TREND/ CUSTOMER FEEDBACK",
+     "fmt": "text"
+    },
+    {
+     "col": "C042",
+     "groups": [],
+     "name": "FAST MOVING RANGE",
+     "fmt": "text"
+    },
+    {
+     "col": "C043",
+     "groups": [],
+     "name": "SLOW MOVING RANGE",
+     "fmt": "text"
+    },
+    {
+     "col": "C044",
+     "groups": [],
+     "name": "ACTION PROPOSED .RANGE",
+     "fmt": "text"
+    },
+    {
+     "col": "C045",
+     "groups": [],
+     "name": "ACTION TAKEN RANGE",
+     "fmt": "text"
+    },
+    {
+     "col": "C046",
+     "groups": [],
+     "name": "NO OF VV ARTICLE BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C047",
+     "groups": [],
+     "name": "NO OF VV ARTICLE WORKING ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C048",
+     "groups": [],
+     "name": "NO OF L ARTICLE QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C049",
+     "groups": [],
+     "name": "NO OF MIX ARTICLE QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C050",
+     "groups": [],
+     "name": "C ARTICLE IMPLEMENTED QTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C051",
+     "groups": [],
+     "name": "ACTION PROPOSED ON STK AGEING",
+     "fmt": "text"
+    },
+    {
+     "col": "C052",
+     "groups": [],
+     "name": "ACTION TAKEN ON STK AGEING",
+     "fmt": "text"
+    },
+    {
+     "col": "C053",
+     "groups": [],
+     "name": "MAJ CAT VIDEO HL",
+     "fmt": "text"
+    },
+    {
+     "col": "C054",
+     "groups": [],
+     "name": "REMARKS IF ANY",
+     "fmt": "text"
+    },
+    {
+     "col": "C055",
+     "groups": [],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C056",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C057",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 17715,
+   "group": "FM"
+  },
+  {
+   "key": "FM_5_1_ONE_MAJ_CAT_REVIEW_D",
+   "sheet": "5.1.FM YN -ONE MAJ CAT REVIEW-D",
+   "kind": "detail",
+   "title": "5.1.FM YN -ONE MAJ CAT REVIEW-D — detail",
+   "table": "YNX_FM_5_1_ONE_MAJ_CAT_REVIEW_D",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Q.No",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "Question",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Answer",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Remarks",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Evidence",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "LINK",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "Evidence",
+     "fmt": "num"
+    }
+   ],
+   "rows": 747098,
+   "group": "FM"
+  },
+  {
+   "key": "FM_6_GAP_REPORT_WORKING",
+   "sheet": "6.FM YN - GAP REPORT WORKING",
+   "kind": "detail",
+   "title": "6.FM YN - GAP REPORT WORKING — detail",
+   "table": "YNX_FM_6_GAP_REPORT_WORKING",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "FM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "GND BGT VS ACT DIFF GAP REPORT - BGT LINE ITEMS",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "GND BGT VS ACT DIFF GAP REPORT - LINE ITEM WORKED",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "PARAS PATHAR PHOTO BGT VS ACT GAP LINE ITEMS - BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "PARAS PATHAR PHOTO BGT VS ACT GAP LINE ITEMS - ACT WORKED",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "VV-C ARTICLE GAP REPORT - BGT ARTICLES",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "VV-C ARTICLE GAP REPORT - TD ARTICLES WORKED",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "VILLIAN MAJ CAT GAP REPORT - LINE ITEM BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "VILLIAN MAJ CAT GAP REPORT - LINE ITEMS WORKED",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "VV ARTICLE GAP REPORT WORKING - NO OF ARTICLE BGT TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "VV ARTICLE GAP REPORT - NO OF ARTICLE TD WORKED (ACT)",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 20052,
+   "group": "FM"
+  },
+  {
+   "key": "FM_7_DPN_PLANO_GRAM_BGT",
+   "sheet": "7.FM YN - DPN & PLANO-GRAM BGT",
+   "kind": "detail",
+   "title": "7.FM YN - DPN & PLANO-GRAM BGT — detail",
+   "table": "YNX_FM_7_DPN_PLANO_GRAM_BGT",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": ".FM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "DPN & PLANOGRAM WORKING BGT MAJ CAT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "DPN & PLANOGRAM - NO OF MAJ CAT WORKED",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 20250,
+   "group": "FM"
+  },
+  {
+   "key": "FM_8_L_ARTICLE_MIX_ART",
+   "sheet": "8.FM YN - L ARTICLE & MIX ART",
+   "kind": "detail",
+   "title": "8.FM YN - L ARTICLE & MIX ART — detail",
+   "table": "YNX_FM_8_L_ARTICLE_MIX_ART",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "FM. NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TD L ARTICLE BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "TD L ARTICLE TAGGED",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 20237,
+   "group": "FM"
+  },
+  {
+   "key": "FM_9_DAY_END_CHECKLIST",
+   "sheet": "9.FM YN - DAY END CHECKLIST",
+   "kind": "detail",
+   "title": "9.FM YN - DAY END CHECKLIST — detail",
+   "table": "YNX_FM_9_DAY_END_CHECKLIST",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "FM NAME.",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "IS ALL RECOVERY DONE AS PER THE DPN",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "IS L&M DISPLAY PROPERLY MAINTAINED",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "IS NON BARCODE DETAILS SUBMITTED TO ASM/SM/LP FOR ATR - FOUND IN FM PHYSICAL GANDOLA REVIEW",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "IS WRONG BARCODE DETAILS SUBMITTED TO ASM/SM/LP FOR ATR - FOUND IN FM PHYSICAL GANDOLA REVIEW",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "IS BGT VS ACT GND MATCHED & UPDATED IN GANDOLA TRACKER",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "PROOF",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    }
+   ],
+   "rows": 20032,
+   "group": "FM"
+  },
+  {
+   "key": "LOBM_STORE",
+   "sheet": "LOBM YN SOP COMP",
+   "kind": "one",
+   "title": "LOBM Yes/No — store wise (LOBM YN SOP COMP)",
+   "table": "YNX_LOBM_STORE",
+   "depth": 6,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S\nNO",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST_NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ST_CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "CLUSTER MANAGER",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ST OPENING DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TTL LOBM BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "COMPLETION %",
+      "TD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "COMPLETION %",
+      "TD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "BGT",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "COMPLETION %",
+      "MTD"
+     ],
+     "name": "ACT",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "COMPLETION %",
+      "MTD",
+      "COMP%"
+     ],
+     "name": "%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "",
+      "LOBM YN - PHYSICAL GANDOLA REVIEW",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "",
+      "LOBM YN - PHYSICAL GANDOLA REVIEW",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "",
+      "LOBM YN - PICKING STOCK DISPLAY & DISPLAY MAINTAINANCE",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "",
+      "LOBM YN - PICKING STOCK DISPLAY & DISPLAY MAINTAINANCE",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "",
+      "LOBM YN - C ARTICLE DISPLAY AS PER SOP",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "",
+      "LOBM YN - C ARTICLE DISPLAY AS PER SOP",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "",
+      "LOBM YN - GND CLEANING & DUSTING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "",
+      "LOBM YN - GND CLEANING & DUSTING",
+      "",
+      "",
+      "FILL COUNT"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    }
+   ],
+   "rows": 435,
+   "group": "LOBM"
+  },
+  {
+   "key": "LOBM_PHYSICAL_GND_REVIEW",
+   "sheet": "LOBM YN - PHYSICAL GND REVIEW",
+   "kind": "detail",
+   "title": "LOBM YN - PHYSICAL GND REVIEW — detail",
+   "table": "YNX_LOBM_PHYSICAL_GND_REVIEW",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "LOBM NAME.LOBM",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "E CODE?",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "EMPLOYEE STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "WHAT IS THE MJ_CAT NAME?",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "TOTAL GONDOLA BUDGET?",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "ACTUAL GANDOLA WORKING DONE?",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "GONDOLA NUMBER WITH PHOTO.",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "DISPLAY PRIORITY 01? पDISPLAY",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "DISPLAY PRIORITY 02? DISPLAY",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "DISPLAY PRIORITY 03? DISPLAY",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "WHAT IS THE NUMBER OF L_ARTICLE I_RODS? L_ARTICLE I_RODS",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "WHAT IS THE NUMBER OF M_ARTICLE I_RODS? M_ARTICLE I_RODS",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "REPEATED ARTICLES COUNT(MORE THAN 1 I_ROD)?",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "IN HOW MANY I_RODS DOES THE DPN NOT FOLLOWED?",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "UNDER/OVER DENSITY I_RODS FOUND?",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "DIRTY/DAMAGE/UNSALABLE ARITCLES COUNT?",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "DR RAISED QTY? DR RAISED",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 105597,
+   "group": "LOBM"
+  },
+  {
+   "key": "LOBM_PICKING_STOCK_DISPLAY",
+   "sheet": "LOBM YN - PICKING STOCK DISPLAY",
+   "kind": "detail",
+   "title": "LOBM YN - PICKING STOCK DISPLAY — detail",
+   "table": "YNX_LOBM_PICKING_STOCK_DISPLAY",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "EMPLOYEE NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "E-CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "EMP TD STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "DOES ANY ARTICLE FOUND UNIRONED?",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "DOES ANY ARTICLE FOUND WITHOUT HARD TAG?",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "DOES ANY ARTICLE FOUND WITHOUT BARCODE?",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 105930,
+   "group": "LOBM"
+  },
+  {
+   "key": "LOBM_C_ART_DSPLY_AS_SOP",
+   "sheet": "LOBM YN - C ART DSPLY AS SOP",
+   "kind": "detail",
+   "title": "LOBM YN - C ART DSPLY AS SOP — detail",
+   "table": "YNX_LOBM_C_ART_DSPLY_AS_SOP",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "EMPLOYEE NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "E-CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "EMP. TD STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "ARE THE C_ARTICLES SEGREGATED AND DISPLAYED AS PER THE LAYOUT?",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "IS FLAT 50 TO 200 DISPLAYED ON THE HALLA BOL TABLE?",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "DOES THE I_ROD SIGNAGE PASTED AS PER THE DISPLAY?",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "IS THE HALLA BOL ANNOUNCEMENT BEING DONE?",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "IS THE REAL TIME RECOVERY BEING DONE?",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 106681,
+   "group": "LOBM"
+  },
+  {
+   "key": "LOBM_GND_CLEANING_DUSTING",
+   "sheet": "LOBM YN-GND CLEANING & DUSTING",
+   "kind": "detail",
+   "title": "LOBM YN-GND CLEANING & DUSTING — detail",
+   "table": "YNX_LOBM_GND_CLEANING_DUSTING",
+   "depth": 1,
+   "store_col": "C003",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Ref No",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Coverage",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Earned Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Deducted Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Total Available Score",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "QuestionsAttempted",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "TotalQuestions",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Completion Percentage(%)",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Q.No",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "Question",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Answer",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Remarks",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Evidence",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "Submitted By",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "Submitted DateTime",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "EMPLOYEE NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "E-CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "EMP. TD. STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "HAS THE GND CLEANING & DUSTING DONE?",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "TOTAL GONDOLA BUDGET.",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "ACTUAL GONDOLA CLEANING DONE?",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "Proof",
+     "fmt": "text"
+    }
+   ],
+   "rows": 496485,
+   "group": "LOBM"
+  }
+ ],
+ "meta_table": "YNX_META"
+}

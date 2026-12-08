@@ -1,0 +1,1820 @@
+{
+ "source": "Karma app issues via Snowflake (KARMA.ISSUE_REPORT + store hierarchy), refreshed daily ~04:00 IST",
+ "loaded_at": "",
+ "meta_table": "IADM_META",
+ "sheets": [
+  {
+   "key": "DEPT",
+   "sheet": "DEPT-WISE",
+   "kind": "one",
+   "title": "ADMIN ISSUE TRACKER — DEPT-WISE",
+   "table": "IADM_DEPT",
+   "depth": 2,
+   "store_col": null,
+   "rows": 2000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DEPARTMENT",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "CATEGORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "HELPDESK E-MAIL",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "TTL ISSUES RAISED"
+     ],
+     "name": "ALL",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "TTL ISSUES RAISED"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "TTL ISSUES RAISED"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "TTL",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "WIP"
+     ],
+     "name": "TTL",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "OVER AGEING"
+     ],
+     "name": "> 7 DAYS",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "COMPLETED (DONE)"
+     ],
+     "name": "TTL",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "COMPLETED (DONE)"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "COMPLETED (DONE)"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "RATIO %"
+     ],
+     "name": "PEND %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "RATIO %"
+     ],
+     "name": "COMP % TTL",
+     "fmt": "pct"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "RATIO %"
+     ],
+     "name": "COMP % MTD",
+     "fmt": "pct"
+    }
+   ]
+  },
+  {
+   "key": "ADEPT",
+   "sheet": "ADMIN-DEPT",
+   "kind": "one",
+   "title": "ADMIN ISSUE TRACKER — ADMIN-DEPT",
+   "table": "IADM_ADEPT",
+   "depth": 2,
+   "store_col": null,
+   "rows": 2000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "RM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ST-NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "REPAIR & MAINTENANCE"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "REPAIR & MAINTENANCE"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "REPAIR & MAINTENANCE"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "REPAIR & MAINTENANCE"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "AC"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "AC"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "AC"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "AC"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "LIGHT"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "LIGHT"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "LIGHT"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "LIGHT"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "EQUIPMENT ISSUE"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "EQUIPMENT ISSUE"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "EQUIPMENT ISSUE"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "EQUIPMENT ISSUE"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "CIVIL"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "CIVIL"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "CIVIL"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "CIVIL"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "CCTV"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "CCTV"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "CCTV"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "CCTV"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "DG"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "DG"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "DG"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "DG"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C037",
+     "groups": [
+      "ADMIN HO"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C038",
+     "groups": [
+      "ADMIN HO"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C039",
+     "groups": [
+      "ADMIN HO"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C040",
+     "groups": [
+      "ADMIN HO"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C041",
+     "groups": [
+      "FIRE SAFETY"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C042",
+     "groups": [
+      "FIRE SAFETY"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C043",
+     "groups": [
+      "FIRE SAFETY"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C044",
+     "groups": [
+      "FIRE SAFETY"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C045",
+     "groups": [
+      "ONLINE UPS"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C046",
+     "groups": [
+      "ONLINE UPS"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C047",
+     "groups": [
+      "ONLINE UPS"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C048",
+     "groups": [
+      "ONLINE UPS"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C049",
+     "groups": [
+      "AIR CURTAIN"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C050",
+     "groups": [
+      "AIR CURTAIN"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C051",
+     "groups": [
+      "AIR CURTAIN"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C052",
+     "groups": [
+      "AIR CURTAIN"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C053",
+     "groups": [
+      "PANEL"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C054",
+     "groups": [
+      "PANEL"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C055",
+     "groups": [
+      "PANEL"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C056",
+     "groups": [
+      "PANEL"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C057",
+     "groups": [
+      "LIFT"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C058",
+     "groups": [
+      "LIFT"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C059",
+     "groups": [
+      "LIFT"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C060",
+     "groups": [
+      "LIFT"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C061",
+     "groups": [
+      "FAN"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C062",
+     "groups": [
+      "FAN"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C063",
+     "groups": [
+      "FAN"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C064",
+     "groups": [
+      "FAN"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C065",
+     "groups": [
+      "SEN-SOMATIC"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C066",
+     "groups": [
+      "SEN-SOMATIC"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C067",
+     "groups": [
+      "SEN-SOMATIC"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C068",
+     "groups": [
+      "SEN-SOMATIC"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C069",
+     "groups": [
+      "SERVO"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C070",
+     "groups": [
+      "SERVO"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C071",
+     "groups": [
+      "SERVO"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C072",
+     "groups": [
+      "SERVO"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C073",
+     "groups": [
+      "TRANSFORMER"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C074",
+     "groups": [
+      "TRANSFORMER"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C075",
+     "groups": [
+      "TRANSFORMER"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C076",
+     "groups": [
+      "TRANSFORMER"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    },
+    {
+     "col": "C077",
+     "groups": [
+      "AX POS"
+     ],
+     "name": "PEND",
+     "fmt": "num"
+    },
+    {
+     "col": "C078",
+     "groups": [
+      "AX POS"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C079",
+     "groups": [
+      "AX POS"
+     ],
+     "name": "OVER",
+     "fmt": "num"
+    },
+    {
+     "col": "C080",
+     "groups": [
+      "AX POS"
+     ],
+     "name": "DONE",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "TEAM",
+   "sheet": "TEAM-WISE",
+   "kind": "one",
+   "title": "ADMIN ISSUE TRACKER — TEAM-WISE",
+   "table": "IADM_TEAM",
+   "depth": 2,
+   "store_col": null,
+   "rows": 2000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "E-CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "EMPLOYEE NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "DESIGNATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "RM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "TTL ISSUES RAISED"
+     ],
+     "name": "ALL",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "TTL ISSUES RAISED"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "TTL ISSUES RAISED"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "TTL",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "WIP"
+     ],
+     "name": "TTL",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "OVER AGEING"
+     ],
+     "name": "> 7 DAYS",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "COMPLETED (DONE)"
+     ],
+     "name": "TTL",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "COMPLETED (DONE)"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "COMPLETED (DONE)"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "RATIO %"
+     ],
+     "name": "PEND %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "RATIO %"
+     ],
+     "name": "COMP % TTL",
+     "fmt": "pct"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "RATIO %"
+     ],
+     "name": "COMP % MTD",
+     "fmt": "pct"
+    }
+   ]
+  },
+  {
+   "key": "ZONE",
+   "sheet": "ZONE WISE",
+   "kind": "one",
+   "title": "ADMIN ISSUE TRACKER — ZONE WISE",
+   "table": "IADM_ZONE",
+   "depth": 2,
+   "store_col": null,
+   "rows": 2000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "COMP%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "TTL"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "TTL"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "TTL"
+     ],
+     "name": "OVERAGING",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "TTL"
+     ],
+     "name": "COMPLETED",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "TD"
+     ],
+     "name": "RAISED",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "TD"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TD"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TD"
+     ],
+     "name": "OVERAGING",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "TD"
+     ],
+     "name": "CLOSED",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "MTD"
+     ],
+     "name": "RAISED",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "MTD"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "MTD"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "MTD"
+     ],
+     "name": "OVERAGING",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "MTD"
+     ],
+     "name": "CLOSED",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "REGION",
+   "sheet": "REGION WISE",
+   "kind": "one",
+   "title": "ADMIN ISSUE TRACKER — REGION WISE",
+   "table": "IADM_REGION",
+   "depth": 2,
+   "store_col": null,
+   "rows": 2000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REG",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "RM NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "COMP%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "TTL"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "TTL"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "TTL"
+     ],
+     "name": "OVERAGING",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "TTL"
+     ],
+     "name": "COMPLETED",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "TD"
+     ],
+     "name": "RAISED",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TD"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TD"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "TD"
+     ],
+     "name": "OVERAGING",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "TD"
+     ],
+     "name": "CLOSED",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "MTD"
+     ],
+     "name": "RAISED",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "MTD"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "MTD"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "MTD"
+     ],
+     "name": "OVERAGING",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "MTD"
+     ],
+     "name": "CLOSED",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "CLUSTER",
+   "sheet": "CLUSTER WISE",
+   "kind": "one",
+   "title": "ADMIN ISSUE TRACKER — CLUSTER WISE",
+   "table": "IADM_CLUSTER",
+   "depth": 2,
+   "store_col": null,
+   "rows": 2000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "REG",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "CM NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "COMP%",
+     "fmt": "pct"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "TTL"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "TTL"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "TTL"
+     ],
+     "name": "OVERAGING",
+     "fmt": "num"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "TTL"
+     ],
+     "name": "COMPLETED",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TD"
+     ],
+     "name": "RAISED",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TD"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "TD"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "TD"
+     ],
+     "name": "OVERAGING",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "TD"
+     ],
+     "name": "CLOSED",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "MTD"
+     ],
+     "name": "RAISED",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "MTD"
+     ],
+     "name": "PENDING",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "MTD"
+     ],
+     "name": "WIP",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "MTD"
+     ],
+     "name": "OVERAGING",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "MTD"
+     ],
+     "name": "CLOSED",
+     "fmt": "num"
+    }
+   ]
+  },
+  {
+   "key": "ST",
+   "sheet": "ST-WISE",
+   "kind": "one",
+   "title": "ADMIN ISSUE TRACKER — ST-WISE",
+   "table": "IADM_ST",
+   "depth": 2,
+   "store_col": null,
+   "rows": 2000,
+   "group": "",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "RM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CM NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ST-CD",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ST-NM",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "TTL ISSUES RAISED"
+     ],
+     "name": "ALL",
+     "fmt": "num"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "TTL ISSUES RAISED"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "TTL ISSUES RAISED"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "TTL",
+     "fmt": "num"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "WIP"
+     ],
+     "name": "TTL",
+     "fmt": "num"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "WIP"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "WIP"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "OVER AGEING"
+     ],
+     "name": "TTL",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "OVER AGEING"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "OVER AGEING"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "COMPLETED (DONE)"
+     ],
+     "name": "TTL",
+     "fmt": "num"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "COMPLETED (DONE)"
+     ],
+     "name": "MTD",
+     "fmt": "num"
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "COMPLETED (DONE)"
+     ],
+     "name": "TD",
+     "fmt": "num"
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "RATIO %"
+     ],
+     "name": "PEND %",
+     "fmt": "pct"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "RATIO %"
+     ],
+     "name": "COMP % TTL",
+     "fmt": "pct"
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "RATIO %"
+     ],
+     "name": "COMP % MTD",
+     "fmt": "pct"
+    }
+   ]
+  },
+  {
+   "key": "DETAIL",
+   "sheet": "DETAIL SHEET",
+   "kind": "detail",
+   "title": "ADMIN ISSUE TRACKER — DETAIL SHEET",
+   "table": "IADM_DETAIL",
+   "depth": 1,
+   "store_col": null,
+   "rows": 6000,
+   "group": "",
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ISSUE #",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "STORECODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "CREATED AT",
+     "fmt": "date"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "DEPARTMENT",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "CATEGORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CATEGORY EMAIL",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "CLAIMED BY E CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "CLAIMED BY NAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "GROUP",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "ISSUESUBCATEGORY",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "ISSUETYPE",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "TITLE",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "DESCRIPTION",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "BGTQTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "QUOTATION 1",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "QUOTATION 2",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "WIPQTY",
+     "fmt": "num"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "TASKAGEING",
+     "fmt": "num"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "ASSIGNEDBYNAME",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "ASSIGNEDBYEMAIL",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "ASSIGNEDBYECODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "CONTACTNO1",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "CONTACTNO2",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "ACTIONDATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "COMPLETEDDATE",
+     "fmt": "date"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "LATEST REMARK",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "REMARK DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "LATEST COMMENT",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "COMMENT DATE",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "ATTACHMENTS",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "QUOTATION FILES",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "STATUS GRP",
+     "fmt": "text"
+    },
+    {
+     "col": "C035",
+     "groups": [],
+     "name": "OVER AGEING FLAG",
+     "fmt": "num"
+    },
+    {
+     "col": "C036",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "REGION",
+     "fmt": "text"
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text"
+    }
+   ]
+  }
+ ]
+}

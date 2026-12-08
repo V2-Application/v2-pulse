@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail Ops Navigation · V2Pulse</title>
+<link rel="stylesheet" href="/theme/overrides.css">
+<style>
+  /* Retail Operations navigation (/retail-ops-nav): the ALL DEPT NAVIGATION grid - department, subject, then
+     ONE-LINER (report, gap) and DETAIL REPORT (report, gap). Data from /api/v1/retail-ops-nav; tokens match /gap. */
+  :root { --bg:#eef1f5; --surface:#fff; --surface-2:#f6f8fb; --fg:#0f1b2a; --muted:#6a7787; --line:#dde3ea;
+    --mast:#0b1626; --mast-fg:#e8eef6; --mast-muted:#9fb0c4; --brand:#1d4ed8; --one:#e2f2ee; --one-fg:#0f6b5c;
+    --det:#e6ecfb; --det-fg:#1d4ed8; --gap-fg:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg:#0b1119; --surface:#131c27; --surface-2:#18222f; --fg:#e6ecf2; --muted:#93a1b0; --line:#243243; --mast:#070d16;
+    --brand:#8fb0ff; --one:#12302a; --one-fg:#4fc3a8; --det:#16213a; --det-fg:#8fb0ff; --gap-fg:#ff8a80; color-scheme:dark; } }
+  :root[data-theme="dark"] { --bg:#0b1119; --surface:#131c27; --surface-2:#18222f; --fg:#e6ecf2; --muted:#93a1b0; --line:#243243;
+    --mast:#070d16; --brand:#8fb0ff; --one:#12302a; --one-fg:#4fc3a8; --det:#16213a; --det-fg:#8fb0ff; --gap-fg:#ff8a80; color-scheme:dark; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 "Segoe UI", system-ui, sans-serif }
+  header { background:var(--mast); color:var(--mast-fg); padding:18px 24px }
+  header h1 { margin:0; font-size:20px } header p { margin:4px 0 0; color:var(--mast-muted); font-size:13px }
+  header a { color:var(--mast-muted) }
+  main { padding:16px 24px 40px }
+  .bar { display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap }
+  .bar input { padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--fg); min-width:240px }
+  .bar .muted { color:var(--muted); font-size:13px }
+  .wrap { overflow-x:auto; background:var(--surface); border:1px solid var(--line); border-radius:8px }
+  table { border-collapse:collapse; width:100%; min-width:960px }
+  th, td { border:1px solid var(--line); padding:8px 10px; vertical-align:top; text-align:left }
+  thead th { background:var(--surface-2); font-size:12px; letter-spacing:.04em; text-transform:uppercase }
+  thead tr:first-child th.one { background:var(--one); color:var(--one-fg); text-align:center }
+  thead tr:first-child th.det { background:var(--det); color:var(--det-fg); text-align:center }
+  th.gap { color:var(--gap-fg) }
+  td.sn { width:44px; color:var(--muted); text-align:right } td.dept { width:140px; color:var(--muted) }
+  td.subj { width:190px; font-weight:600 }
+  td ul { margin:0; padding:0; list-style:none } td li + li { margin-top:4px }
+  td a { color:var(--brand); text-decoration:none } td a:hover { text-decoration:underline }
+  .na { color:var(--muted); font-style:italic; font-size:12.5px }
+  .err { padding:14px; color:var(--gap-fg) }
+  @media (max-width:640px) { header, main { padding-left:16px; padding-right:16px } }
+  /* V2Pulse portal theme (as Report library / Retail Head Dashboard): light grey page, white cards, blue accent */
+  :root { --bg:#f4f6f9; --surface:#fff; --surface-2:#f1f4f8; --head:#e8edf3; --fg:#121826; --muted:#5c6778; --line:#dfe4ec; --brand:#2453d3; --mast:#fff; --mast-fg:#121826; --mast-muted:#5c6778; --ink:#2453d3; --bar:#2453d3; --one:#e8eefc; --one-fg:#1b3fa8; --det:#f1f4f8; --det-fg:#3f4a5c; --tot:#fcf0d4; --good:#137a3a; --warn:#8a5a00; --bad:#b42318; color-scheme:light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0d1117; --surface:#151b24; --surface-2:#1b2330; --head:#222c3b; --fg:#e6eaf0; --muted:#a3acb8; --line:#2a3444; --brand:#7aa2ff; --mast:#151b24; --mast-fg:#e6eaf0; --mast-muted:#a3acb8; --ink:#7aa2ff; --bar:#7aa2ff; --one:#1a2846; --one-fg:#9db9ff; --det:#1b2330; --det-fg:#b6c0ce; --tot:#2c2612; --good:#5fd17f; --warn:#e0b04f; --bad:#ff8a80; color-scheme:dark; } }
+  :root[data-theme="dark"] { --bg:#0d1117; --surface:#151b24; --surface-2:#1b2330; --head:#222c3b; --fg:#e6eaf0; --muted:#a3acb8; --line:#2a3444; --brand:#7aa2ff; --mast:#151b24; --mast-fg:#e6eaf0; --mast-muted:#a3acb8; --ink:#7aa2ff; --bar:#7aa2ff; --one:#1a2846; --one-fg:#9db9ff; --det:#1b2330; --det-fg:#b6c0ce; --tot:#2c2612; --good:#5fd17f; --warn:#e0b04f; --bad:#ff8a80; color-scheme:dark; }
+  body { font-family:ui-sans-serif, system-ui, "Segoe UI", sans-serif }
+  header { border-bottom:1px solid var(--line) }
+  header a { color:var(--brand) }
+</style>
+</head>
+<body>
+<header>
+  <h1>Retail Operations — navigation</h1>
+  <p>Every subject with its one-liner and detail reports, report and gap. Same layout as ALL DEPT NAVIGATION. <a href="/reports?tree=dept:RETAIL_OPS">Back to Retail Operations</a></p>
+</header>
+<main>
+  <div class="bar"><input id="q" type="search" placeholder="Filter subjects or reports" aria-label="Filter"><span class="muted" id="stat"></span></div>
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr><th rowspan="2">SN.</th><th rowspan="2">Department</th><th rowspan="2">Subject</th>
+            <th colspan="2" class="one">One-liner</th><th colspan="2" class="det">Detail report</th></tr>
+        <tr><th>Report</th><th class="gap">Gap</th><th>Report</th><th class="gap">Gap</th></tr>
+      </thead>
+      <tbody id="rows"><tr><td colspan="7" class="na">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</main>
+<script src="/retail-ops-nav/app.js"></script>
+</body>
+</html>
