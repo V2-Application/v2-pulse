@@ -585,8 +585,14 @@
     // P.forceHid (opt-in, 01-Dec-2026): columns a view always hides (1) or always shows (0), set every time the grid opens
     if (P.forceHid) { var fh0 = P.forceHid() || {}; Object.keys(fh0).forEach(function (k) { if (fh0[k]) st.hid[k] = 1; else delete st.hid[k]; }); }
     if (P.dropFilters) (P.dropFilters() || []).forEach(function (k) { delete st.filters[k]; });   // 01-Dec-2026
+    // P.forceUnits (opt-in, 08-Dec-2026, Pinku: "show qty in 1000s and Rs in lakhs"): { q: qty unit, v: value unit } set
+    // every time the grid opens, so a saved layout in pieces / Rs does not win
+    if (P.forceUnits) { var fu0 = typeof P.forceUnits === "function" ? P.forceUnits() : P.forceUnits; if (fu0) { if (fu0.q) st.qunit = fu0.q; if (fu0.v) st.unit = fu0.v; } }
     // P.ensureFilters (opt-in, 01-Dec-2026): slicer picks a view always opens with (e.g. STD DEGREE = > 1, shown active)
-    if (P.ensureFilters) { var ef0 = P.ensureFilters() || {}; Object.keys(ef0).forEach(function (k) { if (LV[k]) st.filters[k] = ef0[k].slice(); }); }
+    // P.efFallback (opt-in, 08-Dec-2026): { level: { otherLevel: [values] } } - picks used instead when the server does not have
+    // that level yet (a new module column before the V2Pulse restart), so the view still opens on its own lines
+    if (P.ensureFilters) { var ef0 = P.ensureFilters() || {}; Object.keys(ef0).forEach(function (k) { if (LV[k]) st.filters[k] = ef0[k].slice();
+      else if (P.efFallback && P.efFallback[k]) { var fb = P.efFallback[k]; Object.keys(fb).forEach(function (j) { if (LV[j]) st.filters[j] = fb[j].slice(); }); } }); }
     // GROUP BY BY DEFAULT (26-Nov-2026, user: "by default set group by, do not see duplicate records again"): a page with
     // P.groupDefault (Planning) opens its Detail view grouped by the whole drill path - one row per path value, never the
     // raw grain rows (store x maj-cat x MONTH, which repeat a store); Filter rows still works when picked, until reload
@@ -1105,6 +1111,20 @@
         if (f.op === "in" || f.op === "nin") return { col: k.indexOf("_d_") === 0 ? k.slice(3) : realKey(k), op: f.op, vals: f.vals || [] };
         return k.indexOf("_d_") === 0 ? { col: k.slice(3), op: f.op, v1: f.v1 } : { col: realKey(k), op: f.op, v1: f.r1, v2: f.r2 };
       });
+    }
+    // P.baseTotal (opt-in, 08-Dec-2026, Pinku: "why TOTAL not match SUB TOTAL"): on a report view (?rpt=...) TOTAL is the
+    // view's own lines - its base slicer picks (P.baseFilters + P.ensureFilters, P.efFallback before a restart) and locked
+    // column conditions (P.baseCf) - not every GRC-pending line; the viewer's own filters only move SUB TOTAL
+    function baseTotReq() {
+      var bf = {}, b0 = P.baseFilters ? P.baseFilters() || {} : {};
+      Object.keys(b0).forEach(function (k) { if (LV[k] && b0[k] && b0[k].length) bf[k] = b0[k].slice(); });
+      var e0 = P.ensureFilters ? P.ensureFilters() || {} : {};
+      Object.keys(e0).forEach(function (k) { if (LV[k]) bf[k] = e0[k].slice();
+        else if (P.efFallback && P.efFallback[k]) { var fb = P.efFallback[k]; Object.keys(fb).forEach(function (j) { if (LV[j]) bf[j] = fb[j].slice(); }); } });
+      var c0 = P.baseCf ? P.baseCf() || {} : {}, cf = Object.keys(c0).map(function (k) { var f = c0[k];
+        if (f.op === "in" || f.op === "nin") return { col: k.indexOf("_d_") === 0 ? k.slice(3) : realKey(k), op: f.op, vals: f.vals || [] };
+        return k.indexOf("_d_") === 0 ? { col: k.slice(3), op: f.op, v1: f.v1 } : { col: realKey(k), op: f.op, v1: f.r1, v2: f.r2 }; });
+      return { filters: F(bf), col_filters: cf };
     }
     function sortKey() { return st.sort && st.sort.indexOf("_d_") === 0 ? st.sort.slice(3) : st.sort ? realKey(st.sort) : st.sort; }
 
@@ -4202,6 +4222,11 @@
         if (P.totalRows) M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() }).then(function (tt) {
           if (my !== dseq || !ctx.alive()) return;
           D.tot = { grand: slotVals(tt.grand || {}), sub: slotVals(tt.sub || {}), filtered: !!tt.filtered }; drawDetail();
+          if (P.baseTotal) { var bq = baseTotReq();   // TOTAL = the view's own lines (see baseTotReq)
+            M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: bq.filters, col_filters: bq.col_filters, group_by: gbyKeys() }).then(function (tb) {
+              if (my !== dseq || !ctx.alive() || !D.tot) return;
+              D.tot.grand = slotVals(tb.sub || {}); D.tot.filtered = true; drawDetail();
+            }, function () { /* keep the server's TOTAL */ }); }
           // P.postTotals (T&A GRC 26-Nov-2026): shown inside the V2Pulse report, the report's own summary tiles follow the
           // grid's filters - the page above gets the SUB TOTAL figures (T_* tile keys) of the rows the filters leave
           if (P.postTotals && window.parent !== window) {
@@ -5993,7 +6018,11 @@
       // gap reports #28 / #29 INITIAL DELIVERY VS ACTUAL DELIVERY (04-Dec-2026, Pinku): days INT DEL DT - EX FACTORY DEL DT
       // < 5 (#28) or > 10 (#29) - the rule IS the STD DEGREE pick (server ID_STD_DEGREE blank on 5-10 lines), always on;
       // both values by default, &std=lt5 / &std=gt10 (PARAMETER WISE HL of row 28 / 29) opens one side
-      intdel: { t: "INITIAL DELIVERY VS ACTUAL DELIVERY", f: { ID_STD: ["< 5", "> 10"] } } };
+      intdel: { t: "INITIAL DELIVERY VS ACTUAL DELIVERY", f: { ID_STD: ["< 5", "> 10"] } },
+      // T&A GAP - ASN ON HOLD (07-Dec-2026, again 08-Dec-2026 Pinku: "everything of DELIVERY DATE OVERDUE on ASN ON HOLD"):
+      // current status ASN On Hold = STD DEGREE "COUNT" (server HD_STD_DEGREE, needs the module); DEGREE RANGE = days on
+      // hold 0-2 DAYS / 3-7 DAYS / ABOVE 7 DAYS (server HD_DEGREE_RANGE)
+      asnhold: { t: "ASN ON HOLD", f: { HD_STD: ["COUNT"] } } };   // 08-Dec-2026: rule = server HD_STD only (CONTAINS ASN ON HOLD - also SRM's upper-case name), no exact STATUS pick
     // 03-Dec-2026 (Pinku: a report per process-delay parameter, "same like PO DELIVERY DT REVISED - COUNT"): T&A gap S.NO 5-15
     // = lines whose CRNT STAT is that stage and RTNG AGING > STD (server mis_tna_grc_explorer.py STAGE_GAPS, same rule as the
     // PARAMETER WISE report); the rule IS the STD DEGREE pick (always on), DEGREE RANGE is the filter pill / &rng= target
@@ -6002,6 +6031,13 @@
       finish: ["FN", "FINISHING", 2], qcinsp: ["QI", "QC INSPECTION", 2], packing: ["PK", "PACKING / LABEL & BARCODE APPROVAL", 3],
       dispatch: ["DP", "DISPATCH", 3], dcdel: ["DD", "DC DELIVERY", 3] };
     Object.keys(STG).forEach(function (k) { var g = STG[k], f = {}; f[g[0] + "_STD"] = ["> " + g[2]]; RPT[k] = { t: g[1] + " - PLAN VS ACTUAL DELAY", f: f }; });
+    // 08-Dec-2026 (Pinku: "same theme, same functionality" as ASN ON HOLD): the T&A GAP (P1) reports - [server token, title,
+    // STD text]; rule + DEGREE RANGE = server P1_GAPS (mis_tna_grc_explorer.py), opened from pulse-tnagaprpt.js tr27
+    var P1V = { citystat: ["CS", "CITY WISE STATUS OVERDUE", "> 0"], gate2d: ["GE", "GATE ENTRY ABOVE 02 DAYS", "> 2"],
+      transit3d: ["TR", "INTRANSIT ABOVE 03 BGT DAYS", "> 3"], delovr: ["DO", "PO DEL OVERAGING", "> 0"],
+      delext3: ["DX", "PO DELIVERY DATE EXT. MORE THAN 3 DAYS", "> 3"], raisedlt7: ["RL", "PO RAISED WITH DEL AGEING LESS THAN 7 DAYS", "<= 7"],
+      proc7d: ["PS", "PROCESS STATUS AGEING GREATER THAN 7 DAYS", "> 7"], vndconf2d: ["VC", "VEND PO CONF PENDING GREATER THAN 2 DAYS", "> 2"] };
+    Object.keys(P1V).forEach(function (k) { var g = P1V[k], f = {}; f[g[0] + "_STD"] = [g[2]]; RPT[k] = { t: g[1], f: f }; });
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "clr"; }
     function rs(v) { return "Rs " + M.compact(Number(v || 0)); }
     if (!document.getElementById("tnagrc-css")) document.head.appendChild(el("style", { id: "tnagrc-css",
@@ -6061,6 +6097,10 @@
         var f = RPT[rk()].f; Object.keys(f).forEach(function (k) { if (LV[k]) st.filters[k] = f[k].slice(); });
       }
     });
+    // 08-Dec-2026 (Pinku: "show qty in 1000s and Rs in lakhs"): T&A grid always opens with qty in 000 and value in lakh, and
+    // every qty / value heading names its unit - (000) / (Rs L). PREVIEW: only viewers matching UNIT_PV_RE until approved.
+    var UNIT_PV_ALL = true, UNIT_PV_RE = /pinku/i;   // 08-Dec-2026 Pinku: "make it visible every user" -> everyone
+    if (UNIT_PV_ALL || UNIT_PV_RE.test(String((M.me && M.me.name) || ""))) { P.forceUnits = { q: "K", v: "L" }; P.unitHead = true; P.baseTotal = true; }
     P.olLeft = true;   // [+] / [-] at the start of each column group, line from it (26-Nov-2026)
     P.fitAlways = true;   // columns always fit their content (26-Nov-2026)
     P.fitData = ["_d_EX_FACTORY_DEL_DT", "_d_INT_DEL_DT", "_d_VND_DZN_NO", "_d_ROUTING_IMAGES"];   // width by value, heading wraps (26-Nov-2026)
@@ -6078,7 +6118,8 @@
     // tnagrc3 (26-Nov-2026): everyone starts once from the new defaults above (000 / lakh, columns shown, fitted widths)
     // tnagrc4 (27-Nov-2026): the Excel column order restored in the admin layout (V2S401 moved PO-VENDOR at 10:02) reaches everyone
     P.baseCf = function () { return RPT[rk()].cf || null; };   // ?rpt=overdue: CRNT.DEL-AGING > 1 always on
-    P.ensureFilters = function () { return rk() === "overdue" ? { OD_STD: ["> 1"] } : rk() === "revised" ? (tnaPv() ? { RV2_STD: ["> 1"] } : { RV_STD: ["> 1"] }) : rk() === "asnnr" ? { AN_STD: ["> 2"] } : rk() === "asnra" ? { AR_STD: ["> 1"] } : rk() === "asnrj" ? { STATUS: ["ASN Rejected"], AJ_STD: ["COUNT"] } : rk() === "poacc" ? { PA_STD: ["> 3"] } : {}; };
+    P.efFallback = { HD_STD: { STATUS: ["ASN On Hold"] } };   // 08-Dec-2026: ?rpt=asnhold before the server has HD_* (restart)
+    P.ensureFilters = function () { return rk() === "overdue" ? { OD_STD: ["> 1"] } : rk() === "revised" ? (tnaPv() ? { RV2_STD: ["> 1"] } : { RV_STD: ["> 1"] }) : rk() === "asnnr" ? { AN_STD: ["> 2"] } : rk() === "asnra" ? { AR_STD: ["> 1"] } : rk() === "asnrj" ? { STATUS: ["ASN Rejected"], AJ_STD: ["COUNT"] } : rk() === "asnhold" ? { HD_STD: ["COUNT"] } : rk() === "poacc" ? { PA_STD: ["> 3"] } : {}; };
     P.rangeBarOff = function () {   // (range button bar - switched off 01-Dec-2026, Pinku wants the Filters dropdowns)
       if (rk() === "overdue") return { fixed: ["STD DEGREE", "> 1"], label: "DEGREE RANGE", level: "OD_RANGE", vals: ["1-5", "5-10", "10-15", "15-20", "> 20"] };
       if (rk() === "revised") return { fixed: ["STD DEGREE", "> 1"], label: "DEGREE RANGE", level: "RV_RANGE", vals: ["2", "3-6", "7-10", "> 10"] };
@@ -6088,14 +6129,14 @@
     // revised pair only on ?rpt=revised, none on the other views
     // 01-Dec-2026 later (Pinku: "now remove STD column and DEGREE RANGE"): the 4 columns are hidden on every view; the
     // DEGREE RANGE / STD DEGREE filter pills (levels below) stay on the overdue / revised views
-    P.forceHid = function () { return { _d_OD_STD_DEGREE: 1, _d_OD_DEGREE_RANGE: 1, _d_RV_STD_DEGREE: 1, _d_RV_DEGREE_RANGE: 1, _d_RV2_STD_DEGREE: 1, _d_RV2_DEGREE_RANGE: 1, _d_AN_STD_DEGREE: 1, _d_AN_DEGREE_RANGE: 1, _d_AR_STD_DEGREE: 1, _d_AR_DEGREE_RANGE: 1, _d_AJ_STD_DEGREE: 1, _d_PA_STD_DEGREE: 1, _d_PA_DEGREE_RANGE: 1 }; };
+    P.forceHid = function () { return { _d_OD_STD_DEGREE: 1, _d_OD_DEGREE_RANGE: 1, _d_RV_STD_DEGREE: 1, _d_RV_DEGREE_RANGE: 1, _d_RV2_STD_DEGREE: 1, _d_RV2_DEGREE_RANGE: 1, _d_AN_STD_DEGREE: 1, _d_AN_DEGREE_RANGE: 1, _d_AR_STD_DEGREE: 1, _d_AR_DEGREE_RANGE: 1, _d_AJ_STD_DEGREE: 1, _d_PA_STD_DEGREE: 1, _d_PA_DEGREE_RANGE: 1, _d_HD_STD_DEGREE: 1, _d_HD_DEGREE_RANGE: 1 }; };
     // ... and as filter pills / Rows by levels (server LEVELS OD_RANGE, OD_STD, RV_RANGE, RV_STD) on those two views only
     (function () {
       // 01-Dec-2026 later (Pinku: "STD DEGREE > 1 as default, not a filter; DEGREE RANGE 1-5, 5-10, 10-15, 15-20"): no
       // STD DEGREE / DEGREE RANGE pills - the range bar above the grid (P.rangeBar) does it; Rows by DEGREE RANGE stays
       // 01-Dec-2026 last (Pinku: "DEGREE RANGE in the Filters, not buttons; STD DEGREE active > 1 by default in the Filters,
       // like before"): both as Filters-bar dropdowns; STD DEGREE opens on "> 1" (P.ensureFilters + RPT .f keep it on Clear)
-      var gl = rk() === "overdue" ? ["OD_RANGE", "OD_STD"] : rk() === "revised" ? (tnaPv() ? ["RV2_RANGE", "RV2_STD"] : ["RV_RANGE", "RV_STD"]) : rk() === "asnnr" ? ["AN_RANGE", "AN_STD"] : rk() === "asnra" ? ["AR_RANGE", "AR_STD"] : rk() === "asnrj" ? ["AJ_STD"] : rk() === "poacc" ? ["PA_RANGE", "PA_STD"] : [];
+      var gl = rk() === "overdue" ? ["OD_RANGE", "OD_STD"] : rk() === "revised" ? (tnaPv() ? ["RV2_RANGE", "RV2_STD"] : ["RV_RANGE", "RV_STD"]) : rk() === "asnnr" ? ["AN_RANGE", "AN_STD"] : rk() === "asnra" ? ["AR_RANGE", "AR_STD"] : rk() === "asnrj" ? ["AJ_STD"] : rk() === "asnhold" ? ["HD_RANGE", "HD_STD"] : rk() === "poacc" ? ["PA_RANGE", "PA_STD"] : [];
       // 02-Dec-2026 (Pinku: "remove STD DEGREE from filters"): no STD DEGREE pill - its rule (> 1 / > 2 / COUNT) stays applied
       // by P.ensureFilters + RPT .f; only DEGREE RANGE is a pill
       if (gl.length) { P.quickF = gl.filter(function (k) { return !/_STD$/.test(k); }).concat(P.quickF || []); P.noSlicerBox = gl; }   // pills only, no extra boxes (Pinku: "remove this")
@@ -6104,7 +6145,7 @@
     // 02-Dec-2026 (Pinku: summary PARAMETER WISE rows link to these reports, a range row "1-5" opens the same report on that
     // range): &rng=<range> in the frame address opens the gap report with DEGREE RANGE = that range (applied every open), and
     // keeps its saved view apart from the plain report's (state key + ".r<range>")
-    var RNG_LV = { overdue: "OD_RANGE", revised: "RV_RANGE", asnnr: "AN_RANGE", asnra: "AR_RANGE", poacc: "PA_RANGE" };
+    var RNG_LV = { overdue: "OD_RANGE", revised: "RV_RANGE", asnnr: "AN_RANGE", asnra: "AR_RANGE", poacc: "PA_RANGE", asnhold: "HD_RANGE" };
     // 04-Dec-2026: #4 REVISED preview buckets (server RV2_*: 2 / 3-6 / 7-10 / > 10) for T&A preview viewers (tnaPv)
     if (tnaPv()) RNG_LV.revised = "RV2_RANGE";
     (function () {   // gap S.NO 5-15 views (STG above, 03-Dec-2026)
@@ -6113,6 +6154,15 @@
       P.ensureFilters = function () { var x = STG[rk()]; if (!x) return ef0 ? ef0() : {}; var o = {}; o[x[0] + "_STD"] = ["> " + x[2]]; return o; };
       P.forceHid = function () { var o = Object.assign({}, fh0 ? fh0() || {} : {});
         Object.keys(STG).forEach(function (k) { o["_d_" + STG[k][0] + "_STD_DEGREE"] = 1; o["_d_" + STG[k][0] + "_DEGREE_RANGE"] = 1; }); return o; };
+      if (g) { P.quickF = [g[0] + "_RANGE"].concat(P.quickF || []); P.noSlicerBox = [g[0] + "_RANGE", g[0] + "_STD"]; P.noClrLv = true; P.noPillCnt = true; }
+    })();
+    (function () {   // T&A GAP (P1) views (P1V above, 08-Dec-2026): as ASN ON HOLD - rule always on (STD DEGREE, no pill),
+      // DEGREE RANGE pill + Rows by, both gap columns hidden, &rng= opens one range
+      Object.keys(P1V).forEach(function (k) { RNG_LV[k] = P1V[k][0] + "_RANGE"; });
+      var ef0 = P.ensureFilters, fh0 = P.forceHid, g = P1V[rk()];
+      P.ensureFilters = function () { var x = P1V[rk()]; if (!x) return ef0 ? ef0() : {}; var o = {}; o[x[0] + "_STD"] = [x[2]]; return o; };
+      P.forceHid = function () { var o = Object.assign({}, fh0 ? fh0() || {} : {});
+        Object.keys(P1V).forEach(function (k) { o["_d_" + P1V[k][0] + "_STD_DEGREE"] = 1; o["_d_" + P1V[k][0] + "_DEGREE_RANGE"] = 1; }); return o; };
       if (g) { P.quickF = [g[0] + "_RANGE"].concat(P.quickF || []); P.noSlicerBox = [g[0] + "_RANGE", g[0] + "_STD"]; P.noClrLv = true; P.noPillCnt = true; }
     })();
     // #28 / #29 INITIAL DELIVERY VS ACTUAL DELIVERY (04-Dec-2026): STD DEGREE stays a pill here (Pinku: "filter < 5 and > 10"),
