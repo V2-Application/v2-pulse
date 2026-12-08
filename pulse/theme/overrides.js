@@ -950,21 +950,16 @@
       .catch(function () { /* signed out or offline: nothing to fix */ });
   }
 
-  // 08-Dec-2026 (user): tabs renamed on the server (pulse/modules/home.py NAV) whose built-in web-app label would
-  // otherwise win. For these paths the /api/v1/me label always replaces the web app's own text.
-  var FORCE_LABEL = { "/": true };
-
   function fixLabels() {
     if (!labels) return;
     var links = document.querySelectorAll("a.rail-link");
     for (var i = 0; i < links.length; i++) {
-      var a = links[i], href = a.getAttribute("href"), label = labels[href];
+      var a = links[i], label = labels[a.getAttribute("href")];
       if (!label) continue;
-      var force = FORCE_LABEL[href] === true;
-      if (force || !a.getAttribute("title")) { if (a.getAttribute("title") !== label) a.setAttribute("title", label); }
-      if (force || !a.getAttribute("aria-label")) { if (a.getAttribute("aria-label") !== label) a.setAttribute("aria-label", label); }
+      if (!a.getAttribute("title")) a.setAttribute("title", label);
+      if (!a.getAttribute("aria-label")) a.setAttribute("aria-label", label);
       var span = a.querySelector("span.truncate");
-      if (span && (force ? span.textContent !== label : !span.textContent.trim())) span.textContent = label;
+      if (span && !span.textContent.trim()) span.textContent = label;
     }
   }
 
