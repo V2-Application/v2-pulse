@@ -214,7 +214,7 @@
   }
   var PARTS = { "/api/v1/retail-ops-dashboard/cart": "cart", "/api/v1/retail-ops-dashboard/ssn": "ssn", "/api/v1/retail-ops-dashboard/prd0005": "prd0005",
                 "/api/v1/retail-ops-dashboard/joined": "joined", "/api/v1/retail-ops-dashboard/stock": "stock", "/api/v1/retail-ops-dashboard/v01": "v01", "/api/v1/retail-ops-dashboard/cctv": "cctv", "/api/v1/retail-ops-dashboard/cctvm": "cctvm",
-                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc" };
+                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts" };
   function vrows(c) {
     if (c.__rows) return c.__rows;
     setTimeout(function () { if (c.__rows) c.__rows.catch(function () { c.__rows = null; }); }, 0);
@@ -1072,6 +1072,7 @@
       case "v01": return ["SSN"].concat(ST3);
       case "v01prod": return ZC.concat(["SSN"]);
       case "grt": case "hrmove": case "grt2": return ST3;
+      case "grtbgt": return ["ZONE", "STATE", "CLUSTER", "STORE"];
       case "hrgrp": return o.what === "VACANT" ? ["DESIGNATION", "ZONE", "STATE", "CLUSTER"] : o.what === "SHORTAGE" ? ["DESIGNATION", "ZONE", "STATE", "CLUSTER", "STORE"]
                                                  : ["DESIGNATION", "STATE", "ZONE", "CLUSTER"];
       case "cstr": return ST3.concat(["SLAB", "STORE"]);
@@ -1393,7 +1394,27 @@
                  rows: v.rows.map(function (r) { return [r[0], head.map(function (h) { return val(r[1], h[1]); })]; }), page: v.page }, extra || {}));
       });
     }
-    if (o.k === "grtbgt") {   // 08-Dec-2026 (user): GRT BGT from the retail app's Manpower Planning dashboard (SOMPS GRT blocks, Productivity report)
+    if (o.k === "grtbgt") {   // 08-Dec-2026 (user): SAP YWM_PRDNEW (store PRD 0005), season S, territory 2 stores only
+      return Promise.all([part("grts"), storeMap()]).then(function (r) {
+        var d = r[0].data, at = r[1], td = per === "TD";
+        var rows = inScope(d.stores.map(function (s) {
+          var a = at[up(s.STORE_CODE)] || {};
+          return { code: up(s.STORE_CODE), zone: a.zone || "", state: a.state || "", cluster: a.cluster || "", slab: a.slab || "",
+                   o: { CL: n(s.CL) || 0, A: n(td ? s.TD : s.MTD) || 0 } };
+        }).filter(function (x) { return terr(x.zone) === "T2"; }));
+        function agg(rs) { var o2 = { CL: 0, A: 0, N: rs.length }; rs.forEach(function (x) { o2.CL += x.o.CL; o2.A += x.o.A; }); o2.B = o2.CL + o2.A; return o2; }
+        var t = agg(rows), lv = byLevel(rows, L === "TERRITORY" ? "ZONE" : L, agg);
+        return done({ tiles: [["BGT (S IN 0005 AT START)", t.B, "n"], ["ACT DISPATCHED " + per, t.A, "n"], ["BALANCE IN 0005", t.CL, "n"], ["T2 STORES", t.N, "n"]],
+                 ach: dv(t.A, t.B),
+                 head: ["BGT", "ACT", "ACH %", "BALANCE"], kinds: ["n", "n", "p", "n"],
+                 rows: lv.map(function (x) { var q = x[1]; return [x[0], [q.B, q.A, dv(q.A, q.B), q.CL]]; }).sort(function (a, b) { return (b[1][3] || 0) - (a[1][3] || 0); }),
+                 page: "",
+                 note: "SAP YWM_PRDNEW data (store PRD, storage location 0005), season S only, territory 2 stores only. ACT = season-S qty dispatched (HU gate exit) " +
+                   (td ? "on " + (d.date || "the latest day") : "this month to " + (d.date || "the latest day")) + "; BALANCE = season-S qty still in 0005 (loose + packed HUs, latest closing); " +
+                   "BGT = BALANCE + ACT = the season-S qty that was in 0005 at the start of the " + (td ? "day" : "month") + ". ACH % = ACT / BGT. Season of a dispatched article = its season in SAP (0005 closing rows)." });
+      });
+    }
+    if (o.k === "grtbgt_prodx") {   // 08-Dec-2026 (user): GRT BGT from the retail app's Manpower Planning dashboard (SOMPS GRT blocks, Productivity report)
       var G = "0001 DAILY MANPOWER - GRT ", ST = [["SEARCHING", "SRCH"], ["SCANNING", "SCAN"], ["PROCESSING", "PROC"]], gw = {};
       ST.forEach(function (s) {
         var b = G + s[0] + " / QTY TGT / ";

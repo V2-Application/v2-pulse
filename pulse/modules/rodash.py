@@ -123,11 +123,24 @@ SQL["cstr"] = ("k.PLANT", "with s as (select PLANT, ARTICLE, sum(L7_QTY) Q, sum(
                           " sum(iff(s.Q > 0 and s.Q / (s.Q + k.S) >= 0.5, s.Q, 0)) HI_Q, sum(iff(s.Q > 0 and s.Q / (s.Q + k.S) >= 0.5, s.V, 0)) HI_V,"
                           " sum(iff(s.Q > 0 and s.Q / (s.Q + k.S) >= 0.5, k.S, 0)) HI_S, max(s.P) L"
                           " from k left join s on s.PLANT = k.PLANT and s.ARTICLE = k.ARTICLE where %s group by k.PLANT")
+# 08-Dec-2026 GRT BGT VS ACT cards (user): SAP YWM_PRDNEW data = store PRD 0005 (PRD5), season S only (territory 2 filter on the page)
+SQL["grts"] = ("STORE_CODE", "select * from (with v as (select * from " + PRD5 + "),"
+                             " l as (select max(EVENT_DATE) L from v where ROW_TYPE = 'TD HU' and EVENT = 'DISPATCHED' and EVENT_DATE >= dateadd(day, -10, current_date())),"
+                             " a as (select ARTICLE, max(SSN) SSN from v where ROW_TYPE = 'CLOSING' and SSN is not null group by 1),"
+                             " m as (select MAJ_CAT, mode(SSN) SSN from v where ROW_TYPE = 'CLOSING' and SSN is not null group by 1),"
+                             " c as (select STORE_CODE, sum(QTY) CL from v where ROW_TYPE = 'CLOSING' and SSN = 'S'"
+                             " and CLOSING_DATE = (select max(CLOSING_DATE) from v where ROW_TYPE = 'CLOSING') group by 1),"
+                             " d2 as (select v.STORE_CODE, sum(iff(v.EVENT_DATE = l.L, v.DISPATCHED_QTY, 0)) TD, sum(v.DISPATCHED_QTY) MTD"
+                             " from v cross join l left join a on a.ARTICLE = v.ARTICLE left join m on m.MAJ_CAT = v.MAJ_CAT"
+                             " where v.ROW_TYPE = 'TD HU' and v.EVENT = 'DISPATCHED' and v.EVENT_DATE between date_trunc('month', l.L) and l.L"
+                             " and coalesce(a.SSN, m.SSN) = 'S' group by 1)"
+                             " select coalesce(c.STORE_CODE, d2.STORE_CODE) STORE_CODE, coalesce(c.CL, 0) CL, coalesce(d2.TD, 0) TD, coalesce(d2.MTD, 0) MTD,"
+                             " (select to_varchar(L) from l) L from c full join d2 on d2.STORE_CODE = c.STORE_CODE) where %s")
 # today's C-articles sold on the same date last year / last year's same month to date (article-level history, PULSE.V_RODASH_CART_LY)
 SQL["cartly"] = ("PLANT", "select PLANT, LY_TD_Q, LY_TD_V, LY_MTD_Q, LY_MTD_V, LYD L from V2RETAIL.PULSE.V_RODASH_CART_LY where %s")
-KEYS = {"v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
+KEYS = {"grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
 ACCESS = {"mrst": (MRST, "MRST one liner"), "cart": (CART, "C-article report"), "cstr": (CART, "C-article report"), "ssn": (HERO, "hero sales report"),
-          "prd0005": (PRD5, "store 0005 PRD report"), "joined": (EMP, "HR employee master"), "stock": (INV, "MIS stock report"),
+          "prd0005": (PRD5, "store 0005 PRD report"), "grts": (PRD5, "store 0005 PRD report"), "joined": (EMP, "HR employee master"), "stock": (INV, "MIS stock report"),
           "v01": (V01, "V01 pending report"), "v02": (INV, "MIS stock report"), "v02s": (INV, "MIS stock report")}
 
 
