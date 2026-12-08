@@ -11,7 +11,7 @@ from . import portals as portals_mod
 router = APIRouter(prefix="/api/v1")
 
 NAV = [  # key, label, path, icon, any-of permissions, sidebar group
-    ("home", "Home", "/", "home", ["home.view"], "Workspace"),
+    ("home", "Nikhil", "/", "home", ["home.view"], "Workspace"),   # 08-Dec-2026 (user): sidebar "Home" renamed to "Nikhil"
     ("portals", "Portals", "/portals", "grid", ["portals.view"], "Workspace"),
     ("reports", "Reports", "/reports", "folder", ["reports.view"], "Libraries"),
     ("masters", "Masters", "/masters", "layers", ["masters.view"], "Libraries"),
