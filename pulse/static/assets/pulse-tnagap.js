@@ -477,6 +477,8 @@
       var pb = parseFloat(getComputedStyle(card).paddingBottom) || 0;
       var sp = "span " + Math.max(4, Math.ceil((tp + hs + pb + 12) / 68));
       if (card.style.gridRow !== sp) card.style.gridRow = sp;
+      // tg29: the span is rounded up to whole 68 px grid rows; the card ends under the frame instead of stretching over them
+      if (card.style.alignSelf !== "start") card.style.alignSelf = "start";
       if (f.style.height !== hs + "px") f.style.height = hs + "px";
       return;
     }
@@ -551,6 +553,9 @@
   function fitCard(t) {
     var card = t.closest("section.card"), grid = card && card.parentElement, area = t.parentElement;
     if (!card || !grid || !area) return;
+    // tg29 (09-Dec-2026, Pinku picture: empty band under the Excel grid): a card showing the Excel view (data-gapx) is sized
+    // by gxFit; its table is hidden (0 px), so measuring it here counted the whole card as chrome and added a grid row
+    if (card.hasAttribute("data-gapx")) return;
     var gs = getComputedStyle(grid), rowH = parseFloat(gs.gridAutoRows) || 56, gap = parseFloat(gs.rowGap) || 12;
     var chrome = card.getBoundingClientRect().height - area.getBoundingClientRect().height;
     var want = Math.min(t.getBoundingClientRect().height + 30, Math.max(300, window.innerHeight * 0.8 - chrome)) + chrome;
