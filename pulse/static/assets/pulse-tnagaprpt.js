@@ -200,7 +200,10 @@
         ".sx-tb .btn.sm{padding-left:7px!important;padding-right:7px!important}button[title^='Full screen']{display:none!important}" +
         // tr11 (02-Dec-2026, Pinku: "why the popup at the bottom"): the grid's messages (saved / reset / removed...) sat at the
         // frame's bottom-right, which is usually below the screen in the report - now top centre, under the toolbar
-        ".toasts{top:44px!important;bottom:auto!important;right:auto!important;left:50%!important;transform:translateX(-50%)!important;align-items:center}";
+        // tr24 (09-Dec-2026, Pinku picture: "this msg show bottom right" - top centre covered the Drill path bar): bottom-right
+        // of the part of the grid on screen; --tgr-hb (hbPos) = frame part below the window, +24 px clears the pinned scroll bar,
+        // right 44 px clears V2Pulse's round assistant button
+        ".toasts{top:auto!important;bottom:calc(var(--tgr-hb,0px) + 24px)!important;right:44px!important;left:auto!important;transform:none!important;align-items:flex-end}";
       fd.head.appendChild(sx);
     }
     // tr19 (08-Dec-2026, Pinku: "top filters and horizontal / vertical scroll bars always show"): at the first / last row the
