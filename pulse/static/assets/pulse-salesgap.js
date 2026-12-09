@@ -979,7 +979,7 @@
     }
     var ref = refCache[c], rt = ref ? "Refreshed " + ref : "";
     var rs = bar.querySelector(".sg-ref"); if (rs.textContent !== rt) rs.textContent = rt;
-    var bt = bar.querySelector("button"), lab = isFs() ? "✕ Exit full screen" : "⛶ Full screen";
+    var bt = bar.querySelector("button"), lab = c === "pln-grid-plan-avg-all" ? (isFs() ? "✕" : "⛶") : (isFs() ? "✕ Exit full screen" : "⛶ Full screen");   // sg57: icon only on ROLLING MONTH PLAN
     if (bt.textContent !== lab) { bt.textContent = lab; bt.title = isFs() ? "Back to the normal page (Esc)" : "Show the table on the whole screen"; }
   }
   var timer = null, lastCode = null;

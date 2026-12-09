@@ -6367,6 +6367,54 @@
     register("audit-scrap-sale", P);
   })();
 
+  // ── HR RETAIL - HR DASHBOARD ONE LINER Excel grid (09-Dec-2026, V64150: "same format detailed section report like the Excel"):
+  // sheet HR RETAIL, one row per store, the Excel's sections as 3-row headings (BLOCK / SUB-BLOCK / column); the tree's Zone and
+  // Territory rows are the ZONE SUMMARY / TERRITORY SUMMARY sheets. Server pulse/modules/mis_hr_retail_explorer.py over
+  // PULSE.HR_RETAIL_EXP (V2 Parivar HRMS, daily). Opened from Reports > Retail Support > 03-RETAIL HR > Dashboard.
+  (function () {
+    if (/^\/mis\/hr-retail/.test(location.pathname)) document.documentElement.setAttribute("data-srmgrc", "1");
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/hr-retail", short: "HR Retail", frozen0: "_d_ST_CD",
+      dimFmt: { NEW_ST_OP_DATE: xlDate },
+      dimNames: { ST_CD: "ST-CD", ST_NAME: "ST-NAME", STORE_AREA: "STORE AREA", LOC_TYPE: "LOC TYPE", TERRITORY: "TERRIOTORY",
+        TERRITORY_NM: "TERRITORY NM", ZM_NM: "ZM NM", NEW_ST_OP_MONTH: "NEW ST.OP.MONTH", NEW_ST_OP_DATE: "NEW ST.OP.DATE",
+        ST_STATUS_OLD_NEW: "ST-STATUS OLD/NEW", ST_STATUS: "STATUS", GAP_REMARK: "GAP REMARK" },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["COMPANY", "ZONE", "TERRITORY", "REGION", "CLUSTER", "ST"], storeAttrH: [],
+      prodH: ["STATUS", "OLD_NEW"], attrH: [],
+      storePill: "Store", prodPill: "Status", wideDims: ["ST_NAME", "ZM_NM", "CM_NAME", "TERRITORY_NM", "RM"],
+      sub: "HR DASHBOARD ONE LINER - HR RETAIL from V2 Parivar HRMS: seat budget vs actual, employee data, attendance TD / MTD, joining, separation, NAPS and designation-wise budget vs actual.",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["ZONE", "TERRITORY", "REGION", "CLUSTER", "ST", "STATUS", "OLD_NEW"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^h_emp_act$/, notBuilt: "The HR RETAIL data is not loaded yet - it refreshes at 07:45 and 13:45 IST after the HRMS sync.",
+      presetLabels: { store: "ZONE › TERRITORY › STORE", product: "Status / old-new / region / cluster" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Active stores", "Seat budget", "Employees", "Present TD", "Separation MTD"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(x, "int"); };
+        return [asOfTile(ready, "Joining / separation up to " + ((ready && ready.as_of) || "")),
+          { k: "Active stores", v: n(v.T_ST), s: "store status Active" },
+          { k: "Seat budget", v: n(v.T_BGT), s: "BGT as per seat master" },
+          { k: "Employees", v: n(v.T_ACT), s: "short / excess " + n((v.T_ACT || 0) - (v.T_BGT || 0)) },
+          { k: "Present TD", v: n(v.T_PRES), s: "attendance TD" },
+          { k: "Separation MTD", v: n(v.T_SEP), s: n(v.T_JOIN) + " joined MTD" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["ZONE", "TERRITORY", "ST"].filter(function (k) { return LV[k]; });
+        st.sort = "h_emp_act"; st.desc = true; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;   // plain cells as in the Excel
+      }
+    });
+    P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.resetWidthBtn = true; P.xlTitle = "HR-DASHBOARD-ONE-LINER-HR-RETAIL-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrretail1.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "HR DASHBOARD ONE LINER - HR RETAIL"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "HR_RETAIL"; } });
+    register("hr-retail", P);
+  })();
+
   // ── T&A GAP REPORT - FUNCTION WISE (28-Nov-2026, Pinku: "same like the T&A - GRC PEND PO WISE grid"): the Excel
   // 'TNA - GAP REPORT PARAMETER FOR ALL COMPANY' (S.NO .. RCA(HL), 29 parameters, TTL + degree ranges, COUNT = POs, QTY) from
   // the GRC pending master. Server pulse/modules/mis_tna_gap_explorer.py over PULSE.V_BI_TNA_GAP_PARAM. Same Excel grid

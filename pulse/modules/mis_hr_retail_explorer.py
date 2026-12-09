@@ -1,0 +1,191 @@
+"""HR DASHBOARD ONE LINER - sheet HR RETAIL as an Excel grid (09-Dec-2026, V64150: "create the same format detailed section report
+like the Excel"): the MIS explorer page /mis/hr-retail - the Excel's column sections and 3-row headings (BLOCK / SUB-BLOCK /
+column), one row per store in Detail, and the ZONE SUMMARY / TERRITORY SUMMARY sheets as the tree's Zone and Territory rows.
+Opened from Reports > Retail Support > 03-RETAIL HR > Dashboard (report hr-retail-detailed).
+
+DATA: V2RETAIL.PULSE.HR_RETAIL_EXP - a daily copy (task TSK_HR_RETAIL_DAILY, 07:45 and 13:45 IST, after the HRMS sync) of
+PULSE.V_HR_RETAIL_ONE_LINER (snowflake/hr-retail/build_view.py: V2 Parivar HRMS in BRONZE.HRMS_*). Counts only.
+Blank columns (no source yet): BGV, RETAIL HR name, store area, handover ageing, op-date revision count, other-location
+punching, gap remark.
+
+ACCESS: HR, EXEC and PLATFORM only (mis.py includes the router with hr_only), like the report in the library - every role
+holds mis.view, so the role check is added here.
+"""
+import collections
+import re
+import time
+
+from fastapi import Depends, HTTPException
+
+from ..iam.context import Ctx
+from ..web import require
+from .mis_explorer_engine import VIEW, Explorer, make_reader
+
+SCH = "V2RETAIL.PULSE"
+T_DATA = f"{SCH}.HR_RETAIL_EXP"
+AUDIENCE = {"HR", "EXEC", "PLATFORM"}
+
+_read, _connect = make_reader("mis-hr-retail")
+_META = {"at": 0.0, "val": None}
+
+
+def hr_only(ctx: Ctx = Depends(require(VIEW))):
+    if not (set(ctx.roles or []) & AUDIENCE) and not ctx.can("reports.tree.all"):
+        raise HTTPException(403, "HR RETAIL is open to HR, EXEC and PLATFORM roles only.")
+    return ctx
+
+
+def _slug(s):
+    return re.sub(r"[^A-Z0-9]+", "_", s.upper()).strip("_")
+
+
+MEASURES = []
+
+
+def _m(col, label, band, sql=None, fmt="q"):
+    MEASURES.append({"id": "h_" + col.lower(), "col": col, "label": label, "kind": "measure", "fmt": fmt, "qty": False,
+                     "sql": sql or f"SUM({col})", "band": band, "shown": True})
+
+
+def _ratio(cid, num, den, label, band):
+    MEASURES.append({"id": cid, "col": num, "label": label, "kind": "measure", "fmt": "p", "qty": False,
+                     "sql": f"SUM({num}) * 100 / NULLIF(SUM({den}), 0)", "band": band, "shown": True})
+
+
+# ---- the Excel's sections, in its order (row 1 / row 2 headings -> band "BLOCK / SUB-BLOCK", row 3 -> label)
+_m("ST_CNT", "TOTAL STORES", "STATUS", sql="COUNT(*)")
+_m("ST_ACTIVE", "ACTIVE STORES", "STATUS", sql="COUNT_IF(ST_STATUS = 'Active')")
+_m("ST_UPC", "UPC STORES", "STATUS", sql="COUNT_IF(ST_STATUS = 'Upcoming')")
+_m("ST_CLOSED", "CLOSED STORES", "STATUS", sql="COUNT_IF(ST_STATUS = 'Closed')")
+_m("STORE_OP_DT_REVISED_COUNT", "STORE OP DT REVISED COUNT", "STATUS")
+_m("HANDOVER_AGING", "HANDOVER AGING", "STATUS")
+for col, label in [("BGT_SEATS", "BGT AS PER SEAT BGT-MASTER"), ("EMP_ACT", "TTL EMP ACT."), ("EMP_VACANT", "TTL EMP VACANT"),
+                   ("EMP_EXCESS", "TTL EXCESS DESG EMP"), ("WRONG_DEPT_UPDATED", "WRONG DEPARTMENT UPDATED"),
+                   ("EMP_AVAILABLE", "TTL EMP AVAILABLE"), ("MNPR_SHORT_EXCESS", "TTL MNPR SHORT/EXCESS")]:
+    _m(col, label, "SEAT MASTER")
+for pre, head in [("DOJ", "D.O.J"), ("BANK_NAME", "NAME OF BANK"), ("AC_NO", "A/C NO."), ("IFSC", "IFSC CODE"),
+                  ("PERMANENT_ADDRESS", "PERMANENT ADDRESS"), ("PRESENT_ADDRESS", "PRESENT ADDRESS"), ("MOBILE", "MOB NO."),
+                  ("EMAIL", "EMAIL ID"), ("AADHAAR", "AADHAR NO."), ("PAN", "PAN NO."), ("REPORTING_HEAD", "REPORTING HEAD ECODE"),
+                  ("UAN", "UAN"), ("ESIC", "ESIC")]:
+    _m(pre + "_AVL", "AVL", head)
+    _m(pre + "_NOT_AVL", "NOT AVL", head)
+_m("TTL_AVL", "TTL AVL", "DISP. TOTAL")
+_m("TTL_NOT_AVL", "TTL NOT AVL", "DISP. TOTAL")
+_m("ATT_MANPOWER_BGT", "BGT", "TTL PRESENT ATT. MANPOWER")
+_m("ATT_MANPOWER_ACT", "ACT", "TTL PRESENT ATT. MANPOWER")
+_ratio("h_att_manpower_comp", "ATT_MANPOWER_ACT", "ATT_MANPOWER_BGT", "COMP", "TTL PRESENT ATT. MANPOWER")
+_m("ATT_MANPOWER_SHT_EXC", "SHT/EXC", "TTL PRESENT ATT. MANPOWER")
+for pre, head in [("PRESENT", "PRESENT"), ("ABSENT", "ABSENT"), ("MIS", "MIS"), ("QTR_DAY_ABSENT", "QUARTER DAY ABSENT"),
+                  ("HALF_DAY_ABSENT", "HALF DAY ABSENT"), ("GF", "GF"), ("OTHER_LOC_PUNCH", "OTHER LOCATION PUNCHING"), ("JOINING", "JOINING")]:
+    _m(pre + "_TD", "TD", head)
+    _m(pre + "_MTD", "MTD", head)
+for col, label in [("BGV_TD_APPROVED", "TD APPROVED"), ("BGV_TD_REJECTED", "TD REJECTED"), ("BGV_TD_HOLD", "TD HOLD"),
+                   ("BGV_MTD_APPROVED", "MTD APPROVED"), ("BGV_MTD_REJECTED", "MTD REJECTED"), ("BGV_MTD_HOLD", "MTD HOLD")]:
+    _m(col, label, "BGV")
+_m("SEPARATION_TD", "TD", "SEPERATION")
+_m("SEPARATION_MTD", "MTD", "SEPERATION")
+_ratio("h_attrition_mtd", "SEPARATION_MTD", "EMP_ACT", "MTD", "ATTRITION %")
+_m("STORE_NAPS_BGT", "BGT", "STORE NAPS")
+_m("STORE_NAPS_ACT", "ACT", "STORE NAPS")
+_m("STORE_NAPS_SH_EX", "SH/EX", "STORE NAPS")
+_ratio("h_naps_comp", "STORE_NAPS_ACT", "STORE_NAPS_BGT", "NAPS COMP%", "STORE NAPS")
+for d in ["NAPS DC EXECUTIVE", "NAPS TINNY/WINNY - LOBM", "NAPS SG", "NAPS CASHIER", "NAPS HK", "NAPS LOBM", "NAPS HANDLER",
+          "NAPS COMMANDO-LOBM", "NAPS COMMANDO-DC EXECUTIVE"]:
+    s = _slug(d)
+    _m(s + "_BGT", "BGT", d)
+    _m(s + "_ACT", "V2 PAYROLL", d)
+    _m(s + "_SH_EX", "SH/EX", d)
+_m("WITHOUT_NAPS_STORE", "WITHOUT NAPS STORE", "WITHOUT NAPS STORE")
+_CMD = "COMMANDO HIERARCHY BGT VS ACT"
+for d in ["SM", "BENCH-SM", "ASM", "BENCH-ASM", "LP", "FM", "HEAD CASHIER", "ELECTRICIAN", "INTERNAL", "CASHIER", "LOBM", "LCM",
+          "TINNY/WINNY - LOBM", "DC EXECUTIVE", "DC HEAD", "HK", "SG", "CUSTOMER RETURN", "MANAGEMENT TRAINEE", "EXECUTIVE", "CSD",
+          "COMMANDO-SM", "COMMANDO-ASM", "COMMANDO-CASHIER", "COMMANDO-LOBM", "COMMANDO-FM", "COMMANDO-DCH", "COMMANDO-DC EXECUTIVE",
+          "COMMANDO-HEAD CASHIER"]:
+    s = _slug(d)
+    _m(s + "_BGT", "BGT", f"{_CMD} / {d}")
+    _m(s + "_ACT", "ACT", f"{_CMD} / {d}")
+    _m(s + "_SH_EX", "SH/EX", f"{_CMD} / {d}")
+_TTL = "TTL SM,ASM,BENCH SM, ASM,COMM"
+for d in ["SM", "ASM"]:
+    _m(f"TTL_{d}_BGT", "BGT", f"{_TTL} / TTL {d}")
+    _m(f"TTL_{d}_ACT", "ACT", f"{_TTL} / TTL {d}")
+    _m(f"TTL_{d}_SH_EX", "SH/EX", f"{_TTL} / TTL {d}")
+
+# detail (store) columns, in the Excel's order; GAP REMARK is the Excel's last column
+DIMS = [("ST_CD", "ST-CD"), ("ST_NAME", "ST-NAME"), ("STATE", "STATE"), ("STORE_AREA", "STORE AREA"), ("LOC_TYPE", "LOC TYPE"),
+        ("RETAIL_HR_NM", "RETAIL_HR_NM"), ("TERRITORY", "TERRIOTORY"), ("TERRITORY_NM", "TERRITORY NM"), ("ZONE", "ZONE"),
+        ("ZM_NM", "ZM NM"), ("CLUSTER", "CLUSTER"), ("CM_NAME", "CM_NAME"), ("REGION", "REGION"), ("RM", "RM"),
+        ("NEW_ST_OP_MONTH", "NEW ST.OP.MONTH"), ("NEW_ST_OP_DATE", "NEW ST.OP.DATE"), ("ST_STATUS_OLD_NEW", "ST-STATUS OLD/NEW"),
+        ("ST_STATUS", "STATUS"), ("GAP_REMARK", "GAP REMARK")]
+BASE_COLS = sorted({c["col"] for c in MEASURES if not c["sql"].startswith("COUNT")} | {d for d, _l in DIMS} | {"TD_DATE", "ATTENDANCE_TD_DATE"})
+LEVELS = collections.OrderedDict([
+    ("ZONE", ("ZONE", "ZONE", "ZM_NM")), ("TERRITORY", ("TERRITORY", "TERRITORY", "TERRITORY_NM")),
+    ("REGION", ("REGION", "REGION", "RM")), ("CLUSTER", ("CLUSTER", "CLUSTER", "CM_NAME")),
+    ("ST", ("STORE", "ST_CD", "ST_NAME")), ("STATUS", ("ST STATUS", "ST_STATUS", None)), ("OLD_NEW", ("OLD / NEW", "ST_STATUS_OLD_NEW", None))])
+
+
+def _catalogue():
+    groups = collections.OrderedDict()
+    for c in MEASURES:
+        groups.setdefault(c["band"], []).append({"id": c["id"], "label": c["label"], "fmt": c["fmt"], "sql": c["sql"]})
+    gl = [{"group": g, "cols": cs} for g, cs in groups.items()]
+    return {"groups": gl, "byId": {c["id"]: c for g in gl for c in g["cols"]}, "cols": BASE_COLS}
+
+
+def _meta(refresh=False):
+    if not refresh and _META["val"] is not None and time.time() - _META["at"] < 300:
+        return _META["val"]
+    _n, rows = _read(f"SELECT MAX(TD_DATE), MAX(ATTENDANCE_TD_DATE), MAX(LAST_REFRESHED), COUNT(*) FROM {T_DATA}")
+    td, att, ref, n = rows[0] if rows else (None, None, None, 0)
+    iso = lambda d: d.isoformat() if hasattr(d, "isoformat") else str(d or "")[:10]   # noqa: E731
+    ready = None
+    if n:
+        ready = {"run_id": iso(ref), "as_of": iso(td), "status": "OK", "started_at": None, "finished_at": iso(ref),
+                 "rows": int(n), "requested_by": None, "build_id": f"{iso(ref)}:{int(n)}"}
+    val = {"ready": ready, "latest": ready, "history": [ready] if ready else [], "cat": _catalogue() if ready else None,
+           "notices": [f"HR DASHBOARD ONE LINER - HR RETAIL from V2 Parivar HRMS. Attendance TD = {iso(att)}, joining / separation "
+                       f"TD = {iso(td)}, MTD from the 1st. Refreshed {iso(ref)[:16].replace('T', ' ')} (07:45 and 13:45 IST). "
+                       "Blank until a source exists: BGV, RETAIL HR name, store area, handover ageing, other-location punching, gap remark."]}
+    _META.update(at=time.time(), val=val)
+    return val
+
+
+EXP = Explorer(
+    key="hrretail", prefix="/api/v1/mis/hr-retail", name="HR Retail", read=_read, connect=_connect,
+    meta=_meta, source=lambda ready: T_DATA, source_label="PULSE.HR_RETAIL_EXP (V2 Parivar HRMS, daily)",
+    levels=LEVELS,
+    presets={"store": ["ZONE", "TERRITORY", "ST"], "product": ["STATUS", "OLD_NEW", "REGION", "CLUSTER"]},
+    cfg_table=f"{SCH}.HR_RETAIL_EXP_CONFIG",   # made by the engine on an admin's first save
+    default_cols=[c["id"] for c in MEASURES],
+    tile_sql={"T_ST": "COUNT_IF(ST_STATUS = 'Active')", "T_BGT": "SUM(BGT_SEATS)", "T_ACT": "SUM(EMP_ACT)",
+              "T_PRES": "SUM(PRESENT_TD)", "T_SEP": "SUM(SEPARATION_MTD)", "T_JOIN": "SUM(JOINING_MTD)"},
+    grain=["ST_CD"],
+    first_dims=DIMS,
+    unique_grain=False,   # ~600 rows: GROUP BY is cheap, and the store-count columns (COUNT_IF) need it
+    detail_levels=[],
+    level_order={"ZONE": "1", "TERRITORY": "1", "REGION": "1", "CLUSTER": "1", "STATUS": "1", "OLD_NEW": "1"},
+    search=["ST", "ZONE", "TERRITORY", "CLUSTER"], rank_sql="SUM(EMP_ACT)",
+    sort_re=r"^h_emp_act$", file_stem="HR_RETAIL")
+_engine_config = EXP.config
+
+
+def _default_layout():
+    groups = collections.OrderedDict()
+    for c in MEASURES:
+        groups.setdefault(c["band"], []).append(c["id"])
+    dims = ["_d_" + d for d, _l in DIMS if d != "GAP_REMARK"]
+    return {"order": dims + [c["id"] for c in MEASURES] + ["_d_GAP_REMARK"],
+            "groups": [{"name": g, "cols": ids} for g, ids in groups.items()],
+            "frozen": {"_d_ST_CD": 1, "_d_ST_NAME": 1}}
+
+
+def _config(refresh=False):
+    """Until an admin saves a layout, the Excel's sections and column order are the layout (nothing is written)."""
+    v = _engine_config(refresh)
+    if not v.get("updated_by"):
+        v = dict(v, layout=dict(_default_layout(), **(v.get("layout") or {})))
+    return v
+
+
+EXP.config = _config
+router = EXP.router
