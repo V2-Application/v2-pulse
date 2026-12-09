@@ -894,9 +894,9 @@
                page: c.page + "?sheet=" + encodeURIComponent(src(c, "STORE").sheet), state: true };
     });
   }
-  function packVals(id, want, L) {
-    var c = cardOf(id), lv = L === "CLUSTER" ? "CLUSTER" : "ZONE";
-    if ((st.scope[0] === "S" || L === "STATE") && levelsOf(c).indexOf("STORE") >= 0) return packStore(c, want, L);
+  function packVals(id, want, L, scope) {   // scope: overrides the picked Scope (09-Dec-2026: GRT cards = territory 2 only)
+    var c = cardOf(id), lv = L === "CLUSTER" ? "CLUSTER" : "ZONE", sc0 = scope !== undefined ? scope : st.scope;
+    if ((sc0[0] === "S" || L === "STATE") && levelsOf(c).indexOf("STORE") >= 0) return packStore(c, want, L);
     return Promise.all([load(c, "ZONE"), lv === "ZONE" ? null : load(c, lv)]).then(function (ms) {
       var m = ms[0], mb = ms[1] || ms[0];
       if (!m) throw new Error("No zone view.");
@@ -909,7 +909,7 @@
       var ix = cols(m), ib = cols(mb);
       function pick(r, x) { var o = {}; Object.keys(x).forEach(function (k) { o[k] = n(r[x[k]]); }); return o; }
       function sum(rs, x) { var o = {}; Object.keys(x).forEach(function (k) { var s = null; rs.forEach(function (r) { var v = n(r[x[k]]); if (v !== null) s = (s || 0) + v; }); o[k] = s; }); return o; }
-      var sc = st.scope, v = sc.slice(2);
+      var sc = sc0, v = sc.slice(2);
       if (sc[0] === "S") throw new Error("State view: this report has no store-wise sheet, so it can't be cut by state. Pick TOTAL or a zone.");
       function inSc(mm, r) {
         if (!sc) return true;
@@ -1028,7 +1028,7 @@
   function kpiOf(x) {   // what the row measures: {k: kind, per: TD|MTD, ...}
     var sub = x[1], kra = x[2], meas = x[3], period = x[4], q = x[6], per = /^MTD/.test(period) ? "MTD" : "TD";
     var desg = (q.match(/^(SM|ASM|FM|DCH|LP) (VACANT|JOINED|SEPERATED)$/) || []);
-    if (q === "GRT BGT VS ACT") return { k: "grtbgt", per: per };
+    if (q === "GRT BGT VS ACT") return { k: "grtbgt_prodx", per: per };   // 09-Dec-2026 (user): from the retail app (SOMPS), T2 only
     if (q === "0005 HU MADE VS DISPATCHED") return { k: "grt2", per: per };
     var hg = /^MANPOWER (SHORT \/ EXCESS|SHORTAGE|JOINED|SEPARATED)$/.exec(q);
     if (hg) return { k: "hrgrp", what: hg[1] === "SHORT / EXCESS" ? "VACANT" : hg[1], per: per };
@@ -1074,6 +1074,7 @@
       case "v01prod": return ZC.concat(["SSN"]);
       case "grt": case "hrmove": case "grt2": return ST3;
       case "grtbgt": return ["ZONE", "STATE", "CLUSTER", "STORE"];
+      case "grtbgt_prodx": return ["ZONE", "CLUSTER"];
       case "hrgrp": return o.what === "VACANT" ? ["DESIGNATION", "ZONE", "STATE", "CLUSTER"] : o.what === "SHORTAGE" ? ["DESIGNATION", "ZONE", "STATE", "CLUSTER", "STORE"]
                                                  : ["DESIGNATION", "STATE", "ZONE", "CLUSTER"];
       case "cstr": return ST3.concat(["SLAB", "STORE"]);
@@ -1420,19 +1421,23 @@
       var G = "0001 DAILY MANPOWER - GRT ", ST = [["SEARCHING", "SRCH"], ["SCANNING", "SCAN"], ["PROCESSING", "PROC"]], gw = {};
       ST.forEach(function (s) {
         var b = G + s[0] + " / QTY TGT / ";
-        gw[s[1] + "B"] = b + "BGT"; gw[s[1] + "P"] = b + "TD / PLAN"; gw[s[1] + "T"] = b + "TD / ACT"; gw[s[1] + "M"] = b + "MTD / ACT"; gw[s[1] + "L"] = b + "BALANCE QTY";
+        gw[s[1] + "B"] = b + "BGT"; gw[s[1] + "P"] = b + "TD / PLAN"; gw[s[1] + "T"] = b + "TD / ACT"; gw[s[1] + "M"] = b + "MTD / ACT"; gw[s[1] + "L"] = b + "BALANCE QTY"; gw[s[1] + "Q"] = b + "MTD / PLAN";
       });
-      return packVals("prodx", gw, L).then(function (v) {
+      // 09-Dec-2026 (user): territory 2 only. TOTAL -> T2; a T1 territory / zone has nothing to show; a T2 zone stays as picked
+      var gsc = st.scope || "T:T2";
+      if ((gsc[0] === "T" && gsc !== "T:T2") || (gsc[0] === "Z" && gsc.indexOf("Z:T2-") !== 0))
+        return Promise.reject(new Error("GRT BGT VS ACT is for territory 2 stores only: pick TOTAL, TERRITORY T2 or a T2 zone."));
+      return packVals("prodx", gw, L, gsc).then(function (v) {
         var t = v.tot, td = per === "TD";
         function a(b, k) { return td ? b[k + "T"] : b[k + "M"]; }
         var bgt = function (b) { return td ? b.PROCP : b.PROCB; };   // TD: today's target (plan); MTD: the GRT budget
-        return done({ tiles: [[td ? "GRT TGT TD (PLAN)" : "GRT BGT", bgt(t), "n"], ["SEARCHING ACT", a(t, "SRCH"), "n"], ["SCANNING ACT", a(t, "SCAN"), "n"],
+        return done({ tiles: [[td ? "BGT TD (DAY PLAN)" : "TTL BGT (MONTH)", bgt(t), "n"], td ? ["TTL BGT (MONTH)", t.PROCB, "n"] : ["MTD PLAN", t.PROCQ, "n"], ["SEARCHING ACT", a(t, "SRCH"), "n"], ["SCANNING ACT", a(t, "SCAN"), "n"],
                               ["PROCESSING ACT", a(t, "PROC"), "n"], ["SHORT / EXCESS", (a(t, "PROC") || 0) - (bgt(t) || 0), "s"]].concat(td ? [] : [["BALANCE QTY", t.PROCL, "n"]]),
                  ach: dv(a(t, "PROC"), bgt(t)),
                  head: [td ? "TGT" : "BGT", "SEARCH", "SCAN", "PROCESS", "ACH %"].concat(td ? [] : ["BALANCE"]), kinds: ["n", "n", "n", "n", "p"].concat(td ? [] : ["n"]),
                  rows: v.rows.map(function (r) { var b = r[1]; return [r[0], [bgt(b), a(b, "SRCH"), a(b, "SCAN"), a(b, "PROC"), dv(a(b, "PROC"), bgt(b))].concat(td ? [] : [b.PROCL])]; }),
                  page: v.page,
-                 note: "Retail app Manpower Planning (SOMPS) GRT blocks, via the Productivity report: " + (td ? "TGT = today's GRT plan, ACT = today's qty per step." :
+                 note: "Territory 2 stores. Retail app Manpower Planning (SOMPS) GRT blocks, via the Productivity report (" + (v.loaded || "refreshed every 2 hours") + "): " + (td ? "TGT = today's GRT plan (day-wise BGT), ACT = today's qty per step; TTL BGT = the month's GRT budget." :
                    "BGT = the store's GRT budget, ACT = qty done this month per step (searching > scanning > processing), BALANCE = budget still to do.") +
                    " ACH % = processing ACT / " + (td ? "TGT" : "BGT") + "." });
       });
