@@ -2,6 +2,9 @@
 -- Retail Ops Dashboard, card V01>1DAY'S: tile "V01 >1 DAY HU" counts each real HU once.        RUN 09-Dec-2026 ~12:50 IST
 -- Created as ACCOUNTADMIN (MCP connection), then GRANT OWNERSHIP TO ROLE DATA_PLATFORM_ADMIN COPY CURRENT GRANTS.
 -- Checked after: sum(HU1) = distinct store HUs with >1-day qty (8,641 with ageing to 08-Dec), Q/V1/Q unchanged.
+-- Re-run ~13:35 IST the same day with SEG in ('APP','GM') (user request). Before -> after, stores:
+--   total qty 9,92,065 -> 6,70,415 | >1-day qty 6,51,106 -> 4,01,996 | >1-day HUs 10,561 -> 9,435 | value 10.06 -> 9.76 Cr
+--   (left out: NT carry bags CO_CARRY_BAG-PAPER / -N_WVN 3,11,700 pcs, MKT gifts 9,950 pcs)
 -- =====================================================================================================================
 -- Why
 --   PULSE.V_RODASH_V01_SSN gives one row per store x season, and the dashboard (pulse/rodash/app.js, k = "v01") adds
@@ -26,12 +29,12 @@
 use role ACCOUNTADMIN;
 
 create or replace view V2RETAIL.PULSE.V_RODASH_V01_SSN copy grants
-  comment = 'Retail Ops Dashboard V01>1DAY''S: store x season V01 pending (HU rows of V_CO_V01_PENDING_BI). HU1 = real HUs with >1-day qty, each HU on the season with most of its >1-day qty (sums to distinct HUs per store); 09-Dec-2026.'
+  comment = 'Retail Ops Dashboard V01>1DAY''S: store x season V01 pending (HU rows of V_CO_V01_PENDING_BI), segments APP and GM only (user 09-Dec-2026: no NT carry bags, no MKT). HU1 = real HUs with >1-day qty, each HU on the season with most of its >1-day qty (sums to distinct HUs per store); 09-Dec-2026.'
 as
 with v as (
   select PLANT, ARTICLE, MC_CODE, MAJ_CAT, HU, QTY, QTY_OVER_1D, VALUE_OVER_1D, LAST_REFRESHED
   from V2RETAIL.PULSE.V_CO_V01_PENDING_BI
-  where PLANT_TYPE = 'STORE' and ROW_TYPE = 'HU'
+  where PLANT_TYPE = 'STORE' and ROW_TYPE = 'HU' and SEG in ('APP', 'GM')   -- 09-Dec-2026 ~13:35 IST, user: APP + GM only
 ),
 g  as (select MJ, max(SSN) SSN from V2RETAIL.PULSE.INV_GRID_MIS_DAY
        where SNAP_DATE = (select max(SNAP_DATE) from V2RETAIL.PULSE.INV_GRID_MIS_DAY) group by MJ),
