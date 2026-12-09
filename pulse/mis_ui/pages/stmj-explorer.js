@@ -4598,7 +4598,9 @@
         FITX.on = true;
         try {
           // P.fitData (26-Nov-2026, Pinku): these columns take the width of their VALUES only - the heading wraps
-          fks.forEach(function (k) { var byVal = (P.fitData || []).indexOf(k) >= 0; if (k && k !== "_gut" && (byVal || !(st.mw || {})[k])) autofit(k, true, byVal || st.fm === "s"); });   // P.fitData wins over a dragged width
+          fks.forEach(function (k) { var byVal = (P.fitData || []).indexOf(k) >= 0; if (k && k !== "_gut" && !(st.mw || {})[k]) autofit(k, true, byVal || st.fm === "s"); });   // a dragged width wins, P.fitData too
+          // 09-Dec-2026 (Pinku: "INT. DEL DT. does not resize, I want it same as other columns"): a P.fitData column the viewer
+          // dragged keeps that width like any other column (st.mw); it opens fitted to its values and Auto-fit brings that back
           // P.head2 (27-Nov-2026, Pinku: "2 words a line, every column"): no column is narrower than its longest heading
           // line, so a heading never wraps past its 2-word lines (also over P.fitData and dragged widths)
           if (P.head2) fks.forEach(function (k) {   // Shrink mode (st.fm "s"): headings wrap between WORDS - never narrower than the longest word
