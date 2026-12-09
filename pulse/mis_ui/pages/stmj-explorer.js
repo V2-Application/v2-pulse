@@ -192,7 +192,9 @@
       "table.sx th,table.sx td{border-right:1.5px solid var(--sx-bd)!important;border-bottom:1.5px solid var(--sx-bd)!important;border-left:0!important;border-top:0!important}",
       "table.sx thead tr:first-child th{border-top:1.5px solid var(--sx-bd)!important}",
       "table.sx thead tr:first-child th:first-child,table.sx tbody td:first-child{border-left:1.5px solid var(--sx-bd)!important}",
-      "table.sx.det tbody td:first-child:not(.frz){position:static}table.sx.det thead tr:first-child th:first-child:not(.frz){left:auto}",
+      // 09-Dec-2026: not on the frozen TOTAL / SUB TOTAL / filter rows - this rule outranks their sticky rule, so their first
+      // cell (the "TOTAL" / "SUB TOTAL" label) scrolled up under the headings while the rest of the row stayed
+      "table.sx.det tbody tr:not(.sx-totfz) td:first-child:not(.frz){position:static}table.sx.det thead tr:first-child th:first-child:not(.frz){left:auto}",
       ".card.sx-full{position:fixed;inset:0;z-index:55;margin:0;border-radius:0;overflow:auto;display:flex;flex-direction:column}",
       ".card.sx-full .sx-wrap{max-height:none;flex:1 1 auto;min-height:0}",
       "table.sx th.d{vertical-align:bottom;text-align:left}table.sx th.d .nm{cursor:pointer}",
@@ -1093,6 +1095,26 @@
       var top = 0;
       [].forEach.call(table.tHead ? table.tHead.rows : [], function (tr) {
         [].forEach.call(tr.cells, function (c) { c.style.top = top + "px"; }); top += tr.offsetHeight; });
+    }
+    // 09-Dec-2026 (user: "why do total and sub total move up while scrolling" - CURRENT MRST DISPLAY GAP, ST DIV): the sticky
+    // tops were measured once, right after drawing; the headings grow afterwards (column formats, 2-3 line wrapped names,
+    // the sort arrow), so the frozen TOTAL / SUB TOTAL rows stuck too high, half under the headings, with a data row showing
+    // between them. Measure again whenever the headings or those rows change size.
+    var TOPS_RO = null;
+    function watchTops(table, withTot) {
+      if (TOPS_RO) { TOPS_RO.disconnect(); TOPS_RO = null; }
+      if (typeof ResizeObserver === "undefined" || !table.tHead) return;
+      var raf = 0;
+      TOPS_RO = new ResizeObserver(function () {
+        if (raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = 0;
+          if (!table.isConnected) { if (TOPS_RO) { TOPS_RO.disconnect(); TOPS_RO = null; } return; }
+          fixHeadTops(table); if (withTot) totTops(table);
+        });
+      });
+      TOPS_RO.observe(table.tHead);
+      if (withTot) [].forEach.call(table.querySelectorAll("tr.sx-tot,tr.sx-afr"), function (tr) { TOPS_RO.observe(tr); });
     }
     function widthOf(k) { return st.widths[k] || (k === "_tree" ? TREE_W : k.indexOf("_lv_") === 0 ? 130 : COL_W); }
     function svg(d, size) {
@@ -3958,7 +3980,7 @@
             var cb = el("input", { type: "checkbox" }); cb.checked = !!vis[c.k]; cb.disabled = lock(c);
             cb.addEventListener("change", function () { if (cb.checked) vis[c.k] = 1; else delete vis[c.k]; draw(); });
             wrap.appendChild(el("label", { title: lock(c) ? "A drill-path column - remove it from the Drill path above the grid to hide it" : (c.base || c.l || ""), style: { display: "flex", gap: "6px", alignItems: "center", cursor: lock(c) ? "default" : "pointer", opacity: lock(c) ? ".65" : "1" } },
-              [cb, el("span", { text: (c.l || "blank column") + (c.gb ? "  (drill path)" : "") })]));
+              [cb, el("span", { text: (c.l || "blank column") + (lock(c) ? "  (drill path)" : "") })]));
           });
           list.appendChild(wrap);
         });
@@ -4570,7 +4592,7 @@
       if (!D.rows.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String((order.length || 1) + (GUT ? 1 : 0)), style: { textAlign: "left", padding: "16px" }, text: D.loading ? "Loading…" : "No rows match." })]));
       t.appendChild(tb);
       var keepX = wrap.scrollLeft, keepY = wrap.scrollTop;   // a re-draw (rename, width, format, a save) stays where the viewer was
-      M.clear(wrap).appendChild(t); wrap.scrollTop = keepY; wrap.scrollLeft = keepX; fixHeadTops(t); totTops(t); FX.afterDraw(); fitHeight();
+      M.clear(wrap).appendChild(t); wrap.scrollTop = keepY; wrap.scrollLeft = keepX; fixHeadTops(t); totTops(t); FX.afterDraw(); fitHeight(); watchTops(t, true);
       // P.crosshair (27-Nov-2026, Pinku: "selection - row and x and y axis"): a click on a cell tints its whole row (Y) and
       // its whole column (X), heading included, and rings the cell; click it again (or Esc) to clear. Kept across re-draws.
       if (P.crosshair) {
@@ -4901,7 +4923,7 @@
       if (!vis.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String(cs.length + L.length), style: { textAlign: "left", padding: "16px" }, text: DR.root && DR.root.loading ? "Loading…" : "No rows match." })]));
       t.appendChild(tb);
       var keepScroll = wrap.scrollTop, keepX = wrap.scrollLeft;
-      M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight();
+      M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight(); watchTops(t, false);
       // P.autoFit (T&A 18-Nov-2026, Vaibhav point 3): a column nobody has sized is fitted to its data (not saved for everyone)
       if (P.autoFit && !DR.fitting && vis.length > 1) {
         var colKs = [].map.call(t.querySelectorAll("colgroup col"), function (c) { return c.getAttribute("data-k"); });
@@ -4984,7 +5006,7 @@
       });
       t.appendChild(tb);
       var keepScroll = wrap.scrollTop, keepX = wrap.scrollLeft;
-      M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight();
+      M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight(); watchTops(t, false);
       var shown = vis.filter(function (x) { return x.node && !x.total; }).length;
       M.clear(foot).appendChild(el("span", { text: M.fmt(shown, "int") + " rows shown · " + cs.length + " columns" }));
       foot.appendChild(el("span", { text: "· " + P.short + " report (" + meta.source + ") as of " + ready.as_of + ", built " + String(ready.finished_at || "").replace("T", " ").slice(0, 16) + " IST" }));
@@ -5142,7 +5164,18 @@
         st.levels = lv.slice(); st.view = "detail"; st.gmode = "group"; st.dgk = lv.slice(); st.dstack = [];
       }
     });
-    Object.defineProperty(P, "stateKey", { get: function () { return "stkpl.state." + tk(); } });
+    // 09-Dec-2026 (user: "replicate the Excel format, ST DIV first", then "the same format for the rest of the tabs"): every
+    // tab uses the Excel-format engine (pulse/modules/mis_stk_plan_div.py) - its columns, headings and formulas - grouped at
+    // the tab's own grain; PRODUCT HIREARCHY shows the tab's fields (FL / DIV / SUB DIV / SSN / MAJ CAT)
+    P.api = "/api/v1/mis/stk-plan-div";
+    // PRODUCT HIREARCHY (Excel A:E): ST STATUS and SEG stand after the store code / name as the store level's own columns -
+    // shown on every row, never added to the drill path (which stays the tab's levels)
+    // (user: "enable these columns inside PRODUCT HIREARCHY"): the drill columns can be hidden / shown like any column
+    // (P.gbFree, as on ROLLING GAP) - the rows stay at the tab's grain either way
+    P.gbFree = function () { return true; };
+    P.levelExtras = { ST: [["OLD_NEW", "ST STATUS"], ["SEG", "SEG"]] };
+    // ".x4": the Excel-format columns; a tab's state saved with the old ST-MJ columns is not reused
+    Object.defineProperty(P, "stateKey", { get: function () { return "stkpl.state." + tk() + ".x4"; } });
     Object.defineProperty(P, "title", { get: function () { return "CURRENT MRST DISPLAY GAP"; } });
     Object.defineProperty(P, "stem", { get: function () { return "CURRENT_MRST_DISPLAY_GAP_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
     register("stk-plan-explorer", P);

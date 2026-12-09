@@ -122,6 +122,13 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("STK PLAN explorer not loaded")
+    # CURRENT MRST DISPLAY GAP - ST DIV tab in the Excel format (09-Dec-2026, V65022). Guarded.
+    try:
+        from . import mis_stk_plan_div
+        app.include_router(mis_stk_plan_div.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("STK PLAN ST DIV tab not loaded")
     # AUDIT SCRAP SALE - SALES CONSILDATE Excel grid (02-Dec-2026, Pinku). Guarded: a problem here never stops the app.
     try:
         from . import mis_audit_scrap_explorer
