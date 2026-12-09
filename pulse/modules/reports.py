@@ -240,9 +240,9 @@ def _load_tree(cur, tree, ctx, section="reports"):
             if not portal_visible({"is_active": i["p_active"], "audience_roles": i["p_aud"]}, ctx):
                 continue
             extra = {"portal": {"id": str(i["p_id"]), "code": i["p_code"], "name": i["p_name"],
-                                "url": None if i["p_ph"] else i["p_url"], "status": i["p_status"]}}
+                                "url": None if i["p_ph"] else pulse_url(i["p_url"]), "status": i["p_status"]}}
         else:
-            extra = {"url": i["url"]}
+            extra = {"url": pulse_url(i["url"])}  # 09-Dec-2026: stored DataCenter :8875 links -> V2Pulse path
         ref = extra.get("report") or extra.get("master") or extra.get("portal") or {}
         items.append({"id": str(i["id"]), "folder_id": str(i["folder_id"]), "kind": i["kind"], "sort_order": i["sort_order"],
                       "title": i["title"] or ref.get("name") or i["url"], **extra})
