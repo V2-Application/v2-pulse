@@ -1431,15 +1431,17 @@
         var t = v.tot, td = per === "TD";
         function a(b, k) { return td ? b[k + "T"] : b[k + "M"]; }
         var bgt = function (b) { return td ? b.PROCP : b.PROCB; };   // TD: today's target (plan); MTD: the GRT budget
+        var pl = function (b) { return td ? b.PROCP : b.PROCQ; };     // 09-Dec-2026 (user): ACH % against the plan (TD plan / MTD plan)
         return done({ tiles: [[td ? "BGT TD (DAY PLAN)" : "TTL BGT (MONTH)", bgt(t), "n"], td ? ["TTL BGT (MONTH)", t.PROCB, "n"] : ["MTD PLAN", t.PROCQ, "n"], ["SEARCHING ACT", a(t, "SRCH"), "n"], ["SCANNING ACT", a(t, "SCAN"), "n"],
-                              ["PROCESSING ACT", a(t, "PROC"), "n"], ["SHORT / EXCESS", (a(t, "PROC") || 0) - (bgt(t) || 0), "s"]].concat(td ? [] : [["BALANCE QTY", t.PROCL, "n"]]),
-                 ach: dv(a(t, "PROC"), bgt(t)),
-                 head: [td ? "TGT" : "BGT", "SEARCH", "SCAN", "PROCESS", "ACH %"].concat(td ? [] : ["BALANCE"]), kinds: ["n", "n", "n", "n", "p"].concat(td ? [] : ["n"]),
-                 rows: v.rows.map(function (r) { var b = r[1]; return [r[0], [bgt(b), a(b, "SRCH"), a(b, "SCAN"), a(b, "PROC"), dv(a(b, "PROC"), bgt(b))].concat(td ? [] : [b.PROCL])]; }),
+                              ["PROCESSING ACT", a(t, "PROC"), "n"], ["SHORT / EXCESS VS PLAN", (a(t, "PROC") || 0) - (pl(t) || 0), "s"]].concat(td ? [] : [["BALANCE QTY", t.PROCL, "n"]]),
+                 ach: dv(a(t, "PROC"), pl(t)),
+                 head: (td ? ["TGT"] : ["BGT", "MTD PLAN"]).concat(["SEARCH", "SCAN", "PROCESS", "ACH %"]).concat(td ? [] : ["BALANCE"]),
+                 kinds: (td ? ["n"] : ["n", "n"]).concat(["n", "n", "n", "p"]).concat(td ? [] : ["n"]),
+                 rows: v.rows.map(function (r) { var b = r[1]; return [r[0], (td ? [bgt(b)] : [bgt(b), pl(b)]).concat([a(b, "SRCH"), a(b, "SCAN"), a(b, "PROC"), dv(a(b, "PROC"), pl(b))]).concat(td ? [] : [b.PROCL])]; }),
                  page: v.page,
-                 note: "Territory 2 stores. Retail app Manpower Planning (SOMPS) GRT blocks, via the Productivity report (" + (v.loaded || "refreshed every 2 hours") + "): " + (td ? "TGT = today's GRT plan (day-wise BGT), ACT = today's qty per step; TTL BGT = the month's GRT budget." :
+                 note: "Territory 2 stores. Retail app Manpower Planning (SOMPS) GRT blocks, via the Productivity report (refreshed every 2 hours): " + (td ? "TGT = today's GRT plan (day-wise BGT), ACT = today's qty per step; TTL BGT = the month's GRT budget." :
                    "BGT = the store's GRT budget, ACT = qty done this month per step (searching > scanning > processing), BALANCE = budget still to do.") +
-                   " ACH % = processing ACT / " + (td ? "TGT" : "BGT") + "." });
+                   " ACH % = processing ACT / " + (td ? "TGT" : "MTD PLAN") + "." });
       });
     }
     if (o.k === "v01prod") {
