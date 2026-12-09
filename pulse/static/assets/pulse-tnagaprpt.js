@@ -40,7 +40,22 @@
     "076850bf-f2c5-4c14-ba8d-30ab62bb8d8e": { url: "/mis/tna-grc-explorer?embed=1&rpt=dispatch", card: /^DISPATCH - PO LINES/i },
     "3c16fbf4-6455-4a56-8f3f-647553605838": { url: "/mis/tna-grc-explorer?embed=1&rpt=dcdel", card: /^DC DELIVERY - PO LINES/i },
     // tr15 (04-Dec-2026): #28 / #29 INITIAL DELIVERY VS ACTUAL DELIVERY (INT DEL DT - EX FACTORY DEL DT < 5 or > 10 days)
-    "47296f9c-2eaa-450e-a87e-cbee62c9824f": { url: "/mis/tna-grc-explorer?embed=1&rpt=intdel", card: /^INITIAL DELIVERY VS ACTUAL DELIVERY - PO LINES/i }
+    "47296f9c-2eaa-450e-a87e-cbee62c9824f": { url: "/mis/tna-grc-explorer?embed=1&rpt=intdel", card: /^INITIAL DELIVERY VS ACTUAL DELIVERY - PO LINES/i },
+    // tr18 (08-Dec-2026, Pinku: "everything used in DELIVERY DATE OVERDUE on T&A GAP - ASN ON HOLD, collapsible columns, every
+    // filter"): the live report ece07ba3 - only its first tab (page 0) table card "ASN ON HOLD"; the tiles, chart and the
+    // other tabs stay. pv = PREVIEW: only viewers whose V2Pulse name matches /pinku/ (PV_ALL below = go-live switch)
+    "ece07ba3-14f4-47ac-8913-f21ebd1b7e8a": { url: "/mis/tna-grc-explorer?embed=1&rpt=asnhold", card: /^ASN ON HOLD$/i, page: 0, pv: true },
+    // tr27 (08-Dec-2026, Pinku: "same theme, same functionality on these reports"): the T&A GAP (P1) reports - first tab's
+    // table card -> the grid view with that report's own rule (server P1_GAPS, mis_tna_grc_explorer.py). need = the grid
+    // level that rule needs: until the V2Pulse restart brings it, the report keeps its own table (no wrong lines)
+    "e81b66ad-2d28-4b91-98ed-775508bcb4ee": { url: "/mis/tna-grc-explorer?embed=1&rpt=citystat", card: /^CITY WISE STATUS OVERDUE$/i, page: 0, need: "CS_STD" },
+    "750cd43e-9c58-4d41-ad02-1b4436ac90ca": { url: "/mis/tna-grc-explorer?embed=1&rpt=gate2d", card: /^GATE ENTRY ABOVE 02 DAYS$/i, page: 0, need: "GE_STD" },
+    "c40fbe99-c8bf-469e-bf5b-0e196a19b70b": { url: "/mis/tna-grc-explorer?embed=1&rpt=transit3d", card: /^INTRANSIT ABOVE 03 BGT DAYS$/i, page: 0, need: "TR_STD" },
+    "87016e06-c041-4447-84c6-279c60a30296": { url: "/mis/tna-grc-explorer?embed=1&rpt=delovr", card: /^PO DEL OVERAGING$/i, page: 0, need: "DO_STD" },
+    "05445e9e-15ac-4e46-b620-9766fa5be82f": { url: "/mis/tna-grc-explorer?embed=1&rpt=delext3", card: /^PO DELIVERY DATE EXT\. MORE THAN 3 DAYS$/i, page: 0, need: "DX_STD" },
+    "37c83146-4448-4107-a427-77f591106879": { url: "/mis/tna-grc-explorer?embed=1&rpt=raisedlt7", card: /^PO RAISED WITH DEL AGEING LESS THAN 7 DAYS$/i, page: 0, need: "RL_STD" },
+    "05f2a274-cc2f-4313-944d-536fc1903143": { url: "/mis/tna-grc-explorer?embed=1&rpt=proc7d", card: /^PROCESS STATUS AGEING GREATER THAN 7 DAYS$/i, page: 0, need: "PS_STD" },
+    "64ffb1a4-c215-487d-b5b7-5ced61175a06": { url: "/mis/tna-grc-explorer?embed=1&rpt=vndconf2d", card: /^VEND PO CONF PENDING GREATER THAN 2 DAYS$/i, page: 0, need: "VC_STD" }
   };
   // tr8 (02-Dec-2026, Pinku: "on reload the report shows the OLD UI first"): the report draws its own fallback table
   // (~0.3 s) before the two server checks below finish (~0.8 s, longer when V2Pulse is busy). Now:
@@ -48,9 +63,18 @@
   //  - the check result is remembered in this browser (localStorage, 12 h): later reloads start the grid frame at once
   //    and re-check in the background; if the grid is not allowed / not readable, the class goes and the table shows.
   var OKKEY = "pulse.tnagaprpt.ok", OKTTL = 12 * 3600 * 1000;
+  // tr18 (08-Dec-2026): REPORTS entries with pv show the grid only to preview viewers (name from /api/v1/me, cached in
+  // localStorage like pulse-tnagap.js), entries with page only on that report tab (?page=N; no ?page = tab 0)
+  var PV_ALL = true, PV_RE = /pinku/i, MEKEY = "pulse.me.name";   // 08-Dec-2026 Pinku: "make it visible every user" -> everyone
+  function meName() { try { return localStorage.getItem(MEKEY); } catch (e) { return null; } }
+  if (meName() === null) fetch("/api/v1/me", { credentials: "include" }).then(function (r) { return r.json(); })
+    .then(function (j) { try { localStorage.setItem(MEKEY, String((j && j.user && j.user.display_name) || "")); } catch (e) { /* private window */ } later(); }, function () { /* next load */ });
+  function pageNo() { var v = new URLSearchParams(location.search).get("page"); return v && /^\d+$/.test(v) ? +v : 0; }
   function okSaved() { try { var v = JSON.parse(localStorage.getItem(OKKEY) || "null"); return v && Date.now() - v.at < OKTTL ? v.ok : null; } catch (e) { return null; } }
   function okSave(v) { try { localStorage.setItem(OKKEY, JSON.stringify({ ok: v, at: Date.now() })); } catch (e) { /* private window */ } }
   var ok = okSaved() === "y" ? "y" : null, checked = false;
+  // tr27: the grid's filter levels (from /meta), so an entry with need waits for its level (null = not read yet)
+  var LVS = null;
   if (!document.getElementById("tnagaprpt-css")) {
     var cs = document.createElement("style"); cs.id = "tnagaprpt-css";
     cs.textContent =
@@ -58,7 +82,12 @@
       "html.tgr-wait main section.card:has(table):not([data-tnagaprpt]){position:relative}" +
       "html.tgr-wait main section.card:has(table):not([data-tnagaprpt])::after{content:'Loading Excel grid...';position:absolute;left:50%;top:120px;" +
       "transform:translateX(-50%);color:var(--text-3,#6b7280);font-size:13px}" +
-      "section.card[data-tnagaprpt]>:not(:first-child):not(iframe.tnagaprpt-x){display:none!important}";
+      "section.card[data-tnagaprpt]>:not(:first-child):not(iframe.tnagaprpt-x){display:none!important}" +
+      // tr23 (08-Dec-2026, preview): one thin box around the grid - card padding 6 px, no frame border
+      "html.tgr-pv section.card[data-tnagaprpt]{padding:6px 6px 4px!important}html.tgr-pv section.card[data-tnagaprpt]>header{margin-bottom:4px!important}" +
+      "html.tgr-pv iframe.tnagaprpt-x{border:0!important;border-radius:0!important}" +
+      // tr25: the card hugs the grid (the report's 56 px row grid rounded it up: ~48 px of empty white under the grid)
+      "html.tgr-pv section.card[data-tnagaprpt]{align-self:start!important;height:auto!important}";
     (document.head || document.documentElement).appendChild(cs);
   }
   function wait(on) { document.documentElement.classList.toggle("tgr-wait", !!on); }
@@ -66,10 +95,28 @@
     if (checked) return; checked = true;
     Promise.all([
       fetch("/mis/tna-grc-explorer", { credentials: "same-origin" }).then(function (r) { return /sameorigin/i.test(r.headers.get("x-frame-options") || ""); }),
-      fetch("/api/v1/mis/tna-grc-explorer/meta", { credentials: "same-origin" }).then(function (r) { return r.ok; })
+      fetch("/api/v1/mis/tna-grc-explorer/meta", { credentials: "same-origin" }).then(function (r) {
+        if (!r.ok) { LVS = {}; return false; }
+        return r.json().then(function (j) { var o = {}; ((j && j.levels) || []).forEach(function (l) { if (l && l.key) o[l.key] = 1; }); LVS = o; return true; },
+          function () { LVS = {}; return true; });
+      })
     ]).then(function (a) { var v = a[0] && a[1] ? "y" : "n"; okSave(v); ok = v; later(); }, function () { ok = ok === "y" ? "y" : "n"; later(); });
   }
-  function cur() { var m = /^\/reports\/dynamic\/([0-9a-f-]{36})/.exec(location.pathname); return m && REPORTS[m[1]] ? REPORTS[m[1]] : null; }
+  function cur() {
+    var m = /^\/reports\/dynamic\/([0-9a-f-]{36})/.exec(location.pathname), c = m && REPORTS[m[1]];
+    if (!c) return null;
+    if (c.pv && !PV_ALL && !PV_RE.test(meName() || "")) return null;   // tr18: preview viewers only
+    if (c.page != null && pageNo() !== c.page) return null;             // tr18: that report tab only
+    if (c.need) { if (!LVS) { check(); return null; } if (!LVS[c.need]) return null; }   // tr27: the grid has this view's rule
+    return c;
+  }
+  function undo() {   // tr18: other tab / not a preview viewer - a grid card gets its own table back
+    var oc = document.querySelector("section.card[data-tnagaprpt]"); if (!oc) return;
+    oc.removeAttribute("data-tnagaprpt"); oc.style.gridRow = ""; oc.__tnagapTop = false; oc.__tnagapAt = 0;
+    var of = oc.querySelector("iframe.tnagaprpt-x"); if (of) of.remove();
+    for (var i = 1; i < oc.children.length; i++) oc.children[i].style.display = "";
+    var dl = oc.firstElementChild && oc.firstElementChild.querySelector("button"); if (dl) dl.style.display = "";
+  }
   function card(cfg) {
     var hs = document.querySelectorAll("section.card h3");
     for (var i = 0; i < hs.length; i++) if (cfg.card.test(hs[i].textContent.trim())) return hs[i].closest("section.card");
@@ -82,20 +129,28 @@
     // top). On opening, the page scrolls once so the box sits right under the top bar; after that only the rows scroll
     // (inside the grid: headings, TOTAL / SUB TOTAL / filter row and frozen columns stay), the Filters always show.
     var h = Math.max(420, window.innerHeight - 64);
+    // tr19 (08-Dec-2026): on a reload the browser put back the old page scroll AFTER this one-time alignment, so the toolbar
+    // sat above the screen - for preview viewers the page does not restore its scroll and the alignment repeats for 3 s
+    var pv19 = PV_ALL || PV_RE.test(meName() || "");
+    if (pv19 && "scrollRestoration" in history && history.scrollRestoration !== "manual") history.scrollRestoration = "manual";
+    if (pv19 && c.__tnagapTop && Date.now() - (c.__tnagapAt || 0) < 3000 && Math.abs(f.getBoundingClientRect().top - 60) > 4) c.__tnagapTop = false;
     if (!c.__tnagapTop && f.getBoundingClientRect().height > 50) {
-      c.__tnagapTop = true;
+      c.__tnagapTop = true; if (!c.__tnagapAt) c.__tnagapAt = Date.now();
       var y = f.getBoundingClientRect().top + window.scrollY - 60;
       if (y > 0) window.scrollTo({ top: y, behavior: "auto" });
     }
     var padB = parseFloat(getComputedStyle(c).paddingBottom) || 0;
-    var n = Math.max(4, Math.ceil((top + h + padB + 12) / 68)), want = "span " + n;
+    // tr25: preview - round the row count DOWN (the card hugs the grid with align-self:start, so no empty band under it)
+    var pv25 = PV_ALL || PV_RE.test(meName() || "");
+    var n = Math.max(4, (pv25 ? Math.floor : Math.ceil)((top + h + padB + 12) / 68)), want = "span " + n;
     var start = getComputedStyle(c).gridRowStart, val = (/^\d+$/.test(String(start).trim()) ? start + " / " : "") + want;
     if (c.style.gridRow !== val) c.style.gridRow = val;
     var fill = h; if (f.style.height !== fill + "px") f.style.height = fill + "px";   // tr4: exactly the screen-fitting height
   }
   function run() {
     var cfg = cur();
-    if (!cfg) { wait(false); return; }
+    document.documentElement.classList.toggle("tgr-pv", !!cfg && (PV_ALL || PV_RE.test(meName() || "")));
+    if (!cfg) { wait(false); undo(); return; }
     check();
     if (ok === "n") {   // grid not available for this viewer: give the report's own table back
       wait(false);
@@ -127,7 +182,18 @@
     fit(c, f);
     var fd = null; try { fd = f.contentDocument; } catch (e) { fd = null; }
     if (fd) frameCss(fd);
+    hbPos();
   }
+  // tr22 (08-Dec-2026, Pinku: "why not show horizontal scrolling" - page scrolled so the frame bottom was below the window):
+  // the pinned bar sits at the frame bottom OR the window bottom, whichever is higher (--tgr-hb = frame part below the window)
+  function hbPos() {
+    var f = document.querySelector("iframe.tnagaprpt-x"); if (!f) return;
+    var fd = null; try { fd = f.contentDocument; } catch (e) { fd = null; } if (!fd || !fd.documentElement) return;
+    var r = f.getBoundingClientRect(), below = Math.max(0, Math.min(r.bottom - window.innerHeight, r.height - 60));
+    var v = Math.round(below) + "px"; if (fd.documentElement.style.getPropertyValue("--tgr-hb") !== v) fd.documentElement.style.setProperty("--tgr-hb", v);
+    fd.documentElement.classList.toggle("tgr-hbfix", below > 2);   // tr23: in the grid normally, on the window bottom when cut off
+  }
+  window.addEventListener("scroll", hbPos, { passive: true }); window.addEventListener("resize", hbPos);
   function frameCss(fd) {
     if (fd && fd.head && !fd.getElementById("tnagaprpt-in")) {   // inside the frame: no MIS menu / header strip, one-line toolbar, no Full screen
       var sx = fd.createElement("style"); sx.id = "tnagaprpt-in";
@@ -140,6 +206,52 @@
         ".toasts{top:44px!important;bottom:auto!important;right:auto!important;left:50%!important;transform:translateX(-50%)!important;align-items:center}";
       fd.head.appendChild(sx);
     }
+    // tr19 (08-Dec-2026, Pinku: "top filters and horizontal / vertical scroll bars always show"): at the first / last row the
+    // mouse wheel went on to scroll the REPORT page, so the toolbar + Filters left the top (or the horizontal bar went below
+    // the screen) - most on ASN ON HOLD, where tiles + chart sit above the grid. The wheel now stays inside the grid.
+    // PREVIEW (same gate as pv entries)
+    if (fd && fd.head && !fd.getElementById("tnagaprpt-osb") && (PV_ALL || PV_RE.test(meName() || ""))) {
+      var so = fd.createElement("style"); so.id = "tnagaprpt-osb";
+      so.textContent = "html,body,.sx-wrap{overscroll-behavior:contain!important}" +
+        // tr20 / tr22 / tr23 (08-Dec-2026, Pinku: "horizontal scrolling at the bottom", "better UI to show the report, on the
+        // window with horizontal"): the pinned horizontal bar sits right under the rows (part of the grid); only when the frame's
+        // bottom is below the window it is fixed to the window bottom (html.tgr-hbfix + --tgr-hb, see hbPos). One thin box:
+        // no page padding / extra borders inside the frame, compact page-number line
+        ".sx-hbar{height:14px!important;z-index:40!important;border-top:1px solid #cbd5e1}" +
+        "html.tgr-hbfix .sx-hbar{position:fixed!important;left:2px!important;right:2px!important;bottom:var(--tgr-hb,0px)!important;box-shadow:0 -2px 6px rgba(15,23,42,.10)}" +
+        // tr25 (08-Dec-2026, Pinku picture "does not show this space"): beats html.mis-embed .content (8px 10px 16px)
+        "html[class] body main.content.content{padding:2px 2px 0!important;gap:4px!important}" +
+        ".sx-foot{padding:2px 8px!important;min-height:0!important;font-size:11px!important;line-height:1.2!important}" +
+        ".sx-foot .sx-pg .btn,.sx-foot .sx-pg input{height:22px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;font-size:11px!important}";
+      fd.head.appendChild(so);
+    }
+    // tr20 (08-Dec-2026, Pinku: "cursor on the top filters, moving top / bottom is not working"): the wheel over the toolbar,
+    // Filters, drill path or headings strip scrolls the grid rows (sideways with Shift / touchpad); a list or box that can
+    // scroll itself (filter dropdowns, menus) keeps the wheel. PREVIEW like tr19
+    if (fd && !fd.__tgrWheel && (PV_ALL || PV_RE.test(meName() || ""))) {
+      fd.__tgrWheel = true;
+      // tr21 (08-Dec-2026, Pinku: "when the scrolling is finished, why does it not move top and bottom"): the grid rows scroll
+      // first; at the first / last row the wheel goes on to the REPORT page (tiles and chart above), anywhere in the frame
+      fd.addEventListener("wheel", function (e) {
+        var w = fd.querySelector(".sx-wrap"); if (!w || e.ctrlKey) return;
+        // tr24 (08-Dec-2026, Pinku picture: red line round title / toolbar / drill path / column headings - "pointer there:
+        // the PAGE moves, not the report"): over the toolbar, Filters, drill path and the heading rows the wheel scrolls the
+        // page; only over the data rows it scrolls the report first (then the page at the first / last row)
+        var t = e.target, inW = !!(t && t.closest && t.closest(".sx-wrap,.sx-hbar")) && !(t.closest && t.closest("thead"));
+        var dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX, dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
+        if (!inW) for (var n = t; n && n !== fd.body && n.nodeType === 1 && n !== w; n = n.parentElement) {   // own scroller first (not the grid box: headings)
+          var cs = fd.defaultView.getComputedStyle(n);
+          if ((dy && /(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1) ||
+              (dx && /(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 1)) return;
+        }
+        var k = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? w.clientHeight : 1;
+        var canY = dy > 0 ? w.scrollTop + w.clientHeight < w.scrollHeight - 1 : dy < 0 ? w.scrollTop > 0 : false;
+        if (inW && (canY || !dy)) return;   // rows (or sideways) scroll by themselves
+        if (dy) { if (inW && canY) w.scrollTop += dy * k; else window.scrollBy(0, dy * k); }   // tr24: outside the rows -> page
+        if (!inW && dx) w.scrollLeft += dx * k;
+        e.preventDefault();
+      }, { passive: false });
+    }
   }
   // tr10 (02-Dec-2026): run at most every 150 ms but never starve - the old debounce kept restarting while the report was
   // still drawing, so the fallback table stayed on screen until the drawing stopped. The fallback is hidden at once.
@@ -149,5 +261,6 @@
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener("popstate", later);
   window.addEventListener("resize", later);
+  window.addEventListener("scroll", later, { passive: true });   // tr19: a late scroll restore re-aligns (first 3 s only, see fit)
   later();
 })();
