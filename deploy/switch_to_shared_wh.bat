@@ -3,7 +3,7 @@
 :: Run as Administrator over RDP. Safe to run twice. Undo with rollback_shared_wh.bat.
 cd /d C:\nikhil-project\v2pulse
 call .\env.bat
-set NSSM=D:\Mahesh\Python\tools\nssm-2.24-101-g897c7ad\win64\nssm.exe
+set NSSM=C:\nikhil-project\tools\nssm\nssm.exe
 echo === 1/3 Pre-check: does SHARED_XS_WH exist and can V2Pulse use it? ===
 venv\Scripts\python.exe deploy\shared_wh_preflight.py
 if errorlevel 1 goto :stop

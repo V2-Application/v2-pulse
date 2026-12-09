@@ -66,7 +66,7 @@ class Settings(BaseSettings):
 
     # Snowflake: the Report Portal identity, reused by the Control Tower collector.
     ct_sf_user: str = "REPORT_PORTAL_SVC"
-    ct_sf_key_path: str = r"D:\Mahesh\Python\report-portal\keys\report_portal_svc_rsa.p8"
+    ct_sf_key_path: str = r"C:\nikhil-project\v2pulse\keys\report_portal_svc_rsa.p8"
     ct_sf_role: str = "REPORT_PORTAL_SVC_ROLE"
     ct_sf_warehouse: str = "COMPUTE_WH"
 

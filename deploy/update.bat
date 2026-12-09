@@ -5,7 +5,7 @@
 setlocal
 cd /d C:\nikhil-project\v2pulse
 call .\env.bat
-set NSSM=D:\Mahesh\Python\tools\nssm-2.24-101-g897c7ad\win64\nssm.exe
+set NSSM=C:\nikhil-project\tools\nssm\nssm.exe
 set RC=0
 %NSSM% stop V2PulseWorker
 %NSSM% stop V2Pulse

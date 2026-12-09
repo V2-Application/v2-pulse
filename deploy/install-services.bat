@@ -2,7 +2,7 @@
 :: Step 3 of 3. Run as Administrator. Installs the two boot-start services and opens the port.
 cd /d C:\nikhil-project\v2pulse
 call .\env.bat
-set NSSM=D:\Mahesh\Python\tools\nssm-2.24-101-g897c7ad\win64\nssm.exe
+set NSSM=C:\nikhil-project\tools\nssm\nssm.exe
 %NSSM% install V2Pulse C:\nikhil-project\v2pulse\deploy\run-api.bat
 %NSSM% set V2Pulse AppDirectory C:\nikhil-project\v2pulse
 %NSSM% set V2Pulse DisplayName "V2Pulse intranet portal"
