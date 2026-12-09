@@ -10,14 +10,15 @@
   "use strict";
   if (window.__pulseXlSheet) return;
   window.__pulseXlSheet = true;
-  var CODES = { "alc-st-one-linear-gap": { date: "REPORT_DATE", avg: ["C_CN", "C_CW", "C_CX", "C_CY"] } };
+  var CODES = { "alc-st-one-linear-gap": { date: "REPORT_DATE", avg: ["C_CN", "C_CW", "C_CX", "C_CY"] },
+    "alc-aging-gap": { date: "REPORT_DATE", avg: ["ACC_DEN", "F_LAST_AGING_DAYS", "CO_MJ_SH"] } };   // 09-Dec-2026 AGING GAP REPORT (until its explorer is live)
   var MAX_PAGES = 20, SIZE = 500;
 
   function code() { var m = /^\/masters\/view\/([^\/?#]+)/.exec(location.pathname); return m ? decodeURIComponent(m[1]) : null; }
 
   // 08-Dec-2026 (user: "the excel layout full is not applied"): the masters page of a report that has its full Excel layout
   // (MIS allocation explorer, /api/v1/mis/alc-x/<code>) goes to the report page that shows it. ?raw=1 keeps the plain table.
-  var EXPLORER = ["alc-st-one-linear-gap", "alc-co-mj-option-gap", "alc-st-mj-option-gap", "alc-st-stk-vs-mis-st-stk"];
+  var EXPLORER = ["alc-st-one-linear-gap", "alc-co-mj-option-gap", "alc-st-mj-option-gap", "alc-st-stk-vs-mis-st-stk", "alc-aging-gap"];
   // Checked on every page change (sched below), not only on a full load: V2Pulse moves between pages without reloading.
   var goneFor = null;
   function goExplorer() {
