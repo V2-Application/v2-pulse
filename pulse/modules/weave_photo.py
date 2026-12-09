@@ -36,6 +36,10 @@ MASTER = "pd-weave-wise"
 LEVELS = ("L1", "L2", "FINAL")
 ALL_LEVELS = LEVELS + ("REJECT",)
 CACHE_S = 30
+# 09-Dec-2026 (user): approvals are read-only in V2Pulse. They will be given in the source app and fetched here; until then
+# the ticks already saved (ops.weave_photo_approval) are shown as they are and POST /{id}/approval is refused.
+LOCKED = True
+LOCKED_MSG = "WEAVE WISE approvals are read-only in V2Pulse: they are given in the source app."
 _cache = {"at": 0.0, "rows": None}
 _lock = threading.Lock()
 
@@ -145,13 +149,16 @@ def photos(ctx: Ctx = Depends(VIEW)):
     _check(ctx)
     rows = _uploads()
     if rows is None:
-        return {"data": {"configured": False, "photos": [], "options": _options()}}
+        return {"data": {"configured": False, "photos": [], "options": _options(), "locked": LOCKED}}
     ticks, div = _ticks([int(u["id"]) for u in rows]), _divisions()
-    return {"data": {"configured": True, "photos": [_shape(u, ticks.get(int(u["id"]), {}), div) for u in rows], "options": _options()}}
+    return {"data": {"configured": True, "photos": [_shape(u, ticks.get(int(u["id"]), {}), div) for u in rows], "options": _options(),
+                     "locked": LOCKED}}
 
 
 @router.post("/{image_id}/approval")
 def tick(image_id: int, body: TickIn, request: Request, ctx: Ctx = Depends(VIEW)):
+    if LOCKED:
+        raise HTTPException(403, LOCKED_MSG)
     _check(ctx)
     rows = _uploads(fresh=True)
     if rows is None:

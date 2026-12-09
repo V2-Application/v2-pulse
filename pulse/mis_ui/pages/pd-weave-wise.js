@@ -12,7 +12,7 @@
   "use strict";
   var M = window.MIS, el = M.el, NPH = 8, CFG = {
   id: "pd-weave-wise", title: "WEAVE01 WISE_MVGR-02 WISE_MAJ CAT WISE_PHOTO WISE_APPROVAL STATUS", file: "WEAVE WISE REPORT", refreshed: "LAST_REFRESHED",
-  sub: "FG articles of Article Creation by WEAVE01 + MVGR-2 + MAJ CAT (masters: WEAVE WISE REPORT.xlsx) · Only folders with uploaded photos · ALL PHOTO = photos uploaded for the combination · PHOTO = those photos with their approval status (click one to approve / reject and see the routing) · drag a heading to move it, its edge to resize, ▾ to filter, ☰ to hide columns",
+  sub: "FG articles of Article Creation by WEAVE01 + MVGR-2 + MAJ CAT (masters: WEAVE WISE REPORT.xlsx) · Only folders with uploaded photos · ALL PHOTO = photos uploaded for the combination · PHOTO = those photos with their approval status (click one to see the routing; read-only - approvals are given in the source app) · drag a heading to move it, its edge to resize, ▾ to filter, ☰ to hide columns",
   searchHint: "Search weave / MVGR-2 / category / folder…",
   rowsFor: function (t, all) { return all; },
   tabs: [{ id: "all", label: "WEAVE WISE", cols: [
@@ -22,6 +22,9 @@
 };
   // Photos: uploaded in Article Creation (weave_wise_image), live through Pulse; approvals saved in Pulse (ops.weave_photo_approval)
   var WAPI = "/api/v1/weave-photos", PHOTOS = null, PCONF = true, OPTS = { by_div: {} };
+  // 09-Dec-2026 (user): approvals are read-only in V2Pulse (given in the source app, fetched here later). RO comes from the
+  // server (data.locked) and is on until it says otherwise; the ticks already saved stay visible, nothing can be changed.
+  var RO = true, RO_TXT = "Read-only in V2Pulse: approvals are given in the source app.";
   function fmtT(v) { var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(v || "")); if (!m) return v ? String(v) : ""; var d = new Date(String(v).replace(" ", "T")); if (isNaN(d)) return m[3] + "-" + m[2] + "-" + m[1] + " " + m[4] + ":" + m[5]; var z = function (n) { return (n < 10 ? "0" : "") + n; }; return z(d.getDate()) + "-" + z(d.getMonth() + 1) + "-" + d.getFullYear() + " " + z(d.getHours()) + ":" + z(d.getMinutes()); }
   var STATUS = [   // legend of the xlsx (I19:I22)
     { k: "L1", label: "APP 1ST LEVEL", bg: "#FFEB9C", bd: "#C9A100" }, { k: "L2", label: "APP 2ND LEVEL", bg: "#BDD7EE", bd: "#2F75B5" },
@@ -307,7 +310,7 @@
         var b = el("span", { "class": "pb" + (p ? " on" : "") });
         if (p) {
           var s0 = stOf(p.status), im = el("img", { src: p.url, alt: p.file || "", loading: "lazy", decoding: "async" });
-          b.appendChild(im); b.title = (p.file || "") + " · " + (s0 ? s0.label : "PENDING") + " - click to approve / see the routing";
+          b.appendChild(im); b.title = (p.file || "") + " · " + (s0 ? s0.label : "PENDING") + (RO ? " - click to see the approval routing" : " - click to approve / see the routing");
           if (s0) b.style.borderColor = s0.bd;
           b.appendChild(el("i", { text: s0 ? s0.label.replace("APP ", "").replace(" CAT HEAD LEVEL", "") : "PENDING", style: { background: s0 ? s0.bg : "#EDEDED" } }));
           b.addEventListener("click", function () { openPhoto(r, p); });
@@ -326,7 +329,7 @@
       function loadPhotos() {   // every uploaded photo with its approvals (one call), then merge into the rows
         return M.get(WAPI).then(function (b) {
           var d = (b && b.data) || {}, by = {};
-          PCONF = d.configured !== false; if (d.options) OPTS = d.options;
+          PCONF = d.configured !== false; if (d.options) OPTS = d.options; RO = d.locked !== false;
           (d.photos || []).forEach(function (p) { if (p.folder) (by[p.folder] = by[p.folder] || []).push(p); });
           PHOTOS = by;
           var now = new Date(), z = function (n) { return (n < 10 ? "0" : "") + n; };
@@ -349,7 +352,7 @@
           var im = el("img", { src: p.url, alt: p.file || "", loading: "lazy" });
           var c = el("div", { "class": "ww-card" + (sel[p.id] ? " on" : "") }, [
             el("div", { "class": "ph", style: { borderColor: s0 ? s0.bd : "#c9ced6" } }, im),
-            el("div", { "class": "ft" }, [el("label", {}, [cb, el("span", { text: " select" })]),
+            el("div", { "class": "ft" }, [RO ? el("span") : el("label", {}, [cb, el("span", { text: " select" })]),
               el("b", { "class": "chip", text: s0 ? s0.label.replace("APP ", "").replace(" CAT HEAD LEVEL", "") : "PENDING", style: { background: s0 ? s0.bg : "#EDEDED" } })]),
             el("div", { "class": "fn", text: p.file || "", title: (p.file || "") + (p.uploaded_by ? " · " + p.uploaded_by : "") })]);
           cb.addEventListener("change", function () { if (cb.checked) sel[p.id] = p; else delete sel[p.id]; c.classList.toggle("on", cb.checked); count(); });
@@ -374,8 +377,9 @@
             M.toast(st0.label + ": " + ok + " photo(s)" + (skip.length ? " · " + skip.length + " not done - " + skip[0] : ""), skip.length ? "bad" : "ok");
           });
         }
-        var bar = el("div", { "class": "ww-bulk" }, [el("label", {}, [allCb, el("b", { text: " Select all" })]), cnt, el("span", { style: { flex: "1" } }), el("span", { "class": "muted", text: "Approve selected:" })].concat(acts));
-        mo.appendChild(el("div", { "class": "bx ww-galbox" }, [el("div", { "class": "hd" }, [el("b", { text: r.FOLDER_NAME + " · " + ps.length + " photo(s)" }), x]), bar, remark, grid]));
+        var bar = RO ? el("div", { "class": "ww-bulk" }, el("span", { "class": "muted", text: RO_TXT + " Click a photo to see its approval routing." }))
+          : el("div", { "class": "ww-bulk" }, [el("label", {}, [allCb, el("b", { text: " Select all" })]), cnt, el("span", { style: { flex: "1" } }), el("span", { "class": "muted", text: "Approve selected:" })].concat(acts));
+        mo.appendChild(el("div", { "class": "bx ww-galbox" }, [el("div", { "class": "hd" }, [el("b", { text: r.FOLDER_NAME + " · " + ps.length + " photo(s)" }), x]), bar, RO ? null : remark, grid]));
         paint();
         var esc = function (e) { if (e.key === "Escape" && !document.querySelectorAll(".ww-modal")[1]) close(); };
         var close = function () { mo.remove(); document.removeEventListener("keydown", esc); };
@@ -394,16 +398,16 @@
           STATUS.forEach(function (st0, i) {
             var on = !!ap[st0.k], cb = el("input", { type: "checkbox" }); cb.checked = on;
             var lvI = LEVELS.indexOf(st0.k);
-            var allowed = st0.k === "REJECT" || (on ? !(lvI < LEVELS.length - 1 && ap[LEVELS[lvI + 1]]) : (lvI === 0 || !!ap[LEVELS[lvI - 1]]));
+            var allowed = !RO && (st0.k === "REJECT" || (on ? !(lvI < LEVELS.length - 1 && ap[LEVELS[lvI + 1]]) : (lvI === 0 || !!ap[LEVELS[lvI - 1]])));
             cb.disabled = !allowed;
-            cb.addEventListener("change", function () {
+            if (!RO) cb.addEventListener("change", function () {
               cb.disabled = true;
               M.post(WAPI + "/" + p.id + "/approval", { level: st0.k, checked: cb.checked, remark: remark.value }).then(function (b) {
                 var np = b && b.data; if (np) { p.approvals = np.approvals; p.status = np.status; }
                 paint(); refreshCell(r.FOLDER_NAME); if (after) after(); M.toast((cb.checked ? "Ticked " : "Unticked ") + st0.label, "ok");
               }, function (e) { cb.checked = !cb.checked; cb.disabled = false; M.toast("Not saved: " + ((e && e.message) || e), "bad"); });
             });
-            boxes.appendChild(el("label", { style: { background: st0.bg, borderColor: st0.bd }, title: allowed ? "" : (on ? "Untick the next level first" : "Tick the level before first") }, [cb, " " + st0.label]));
+            boxes.appendChild(el("label", { style: { background: st0.bg, borderColor: st0.bd }, title: RO ? RO_TXT : allowed ? "" : (on ? "Untick the next level first" : "Tick the level before first") }, [cb, " " + st0.label]));
           });
           var tb = el("table", {}, [el("tr", {}, ["STEP", "BY", "DATE", "REMARK"].map(function (h) { return el("th", { text: h }); }))]);
           tb.appendChild(el("tr", {}, ["UPLOADED", p.uploaded_by || "", fmtT(p.uploaded_at), p.file || ""].map(function (v) { return el("td", { text: String(v) }); })));
@@ -412,7 +416,7 @@
           [x, el("div", { style: { fontWeight: "700", marginBottom: "6px" }, text: r.FOLDER_NAME }),
            el("a", { href: /^(https?:\/\/|\/(?!\/))/i.test(String(p.url)) ? p.url : "#", /* 08-Dec-2026 security: http(s) / same-site only */ target: "_blank", rel: "noopener noreferrer", text: "Open the full photo ↗", style: { display: "inline-block", marginBottom: "6px" } }),
            el("div", { style: { marginBottom: "8px" } }, ["Current status: ", el("b", { text: s0 ? s0.label : "PENDING", style: { background: s0 ? s0.bg : "#EDEDED", padding: "1px 6px" } })]),
-           el("div", { style: { fontWeight: "600", margin: "6px 0 2px" }, text: "APPROVAL" }), boxes, remark,
+           el("div", { style: { fontWeight: "600", margin: "6px 0 2px" }, text: "APPROVAL" }), boxes, RO ? el("div", { "class": "muted", style: { margin: "2px 0 8px" }, text: RO_TXT }) : remark,
            el("div", { style: { fontWeight: "600", margin: "6px 0 4px" }, text: "APPROVAL ROUTING" }), tb].forEach(function (n) { side.appendChild(n); });
         }
         paint();
@@ -506,7 +510,7 @@
           var tr = el("tr");
           cs.forEach(function (c) {
             if (c.k === "p") { tr.appendChild(photoCell(r)); return; }
-            if (c.f === "ALL_PHOTO" && Number(r.ALL_PHOTO) > 0) { var ta = el("td", { "class": "n ww-all", title: "Open all " + r.ALL_PHOTO + " photo(s) of this folder - approve several at once" }, el("a", { href: "#", text: fmt(r.ALL_PHOTO, "n") })); ta.addEventListener("click", function (e) { e.preventDefault(); openAll(r); }); tr.appendChild(ta); return; }
+            if (c.f === "ALL_PHOTO" && Number(r.ALL_PHOTO) > 0) { var ta = el("td", { "class": "n ww-all", title: "Open all " + r.ALL_PHOTO + " photo(s) of this folder" + (RO ? "" : " - approve several at once") }, el("a", { href: "#", text: fmt(r.ALL_PHOTO, "n") })); ta.addEventListener("click", function (e) { e.preventDefault(); openAll(r); }); tr.appendChild(ta); return; }
             var v = r[c.f], td = el("td", { "class": c.k === "n" ? "n" : c.k === "d" ? "d" : "", text: fmt(v, c.k), title: c.k === "t" && v ? String(v) : null });
             var g = c.rule ? rate(v, c.rule) : null; if (g) { td.style.background = CLR[g][0]; td.style.color = CLR[g][1]; }
             tr.appendChild(td);

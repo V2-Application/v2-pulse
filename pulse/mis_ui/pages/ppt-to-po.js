@@ -42,6 +42,10 @@
 };
   var API = "/api/v1/masters/bm-ppt-to-po", SIZE = 500, PAR = 4, LS = "mis." + CFG.id + ".";
   var SAPI = "/api/v1/ppt-cost/rows", SRM = "/api/v1/ppt-cost/srm", COSTS = ["CUT_COST", "ST_COST", "IR_COST", "FIN_COST"];
+  // 09-Dec-2026 (user): the DETAILS sheet is read-only in V2Pulse (its data is entered in the source app and fetched here later).
+  // RO comes from the server (locked on GET /rows) and is on until it says otherwise: same columns, saved rows shown as text,
+  // no typing / add / delete / move / PPT picker, and nothing is saved by a look-up either.
+  var RO = true, RO_TXT = "read-only in V2Pulse: the data is entered in the source app";
   var MCS = null, MCX = [], MCMAP = {}, LOOK = {}, VENDORS = [], CB = null;   // MCX = SRM categories outside the B&M master
   function passDt(x) { return x && String(x.status || "").toLowerCase() === "approved" && x.approved_at ? ymd(x.approved_at) : ""; }   // PASS DT of an approved PPT   // SRM major categories (drop-down), MAJ CAT -> DIV / SUB DIV, PPT look-ups by vendor|mc|date
   function ymd(v) { var d = new Date(v); if (isNaN(d)) return String(v || "").slice(0, 10); var z = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); }
@@ -248,6 +252,7 @@
       var sheet = null, sheetErr = "";
       var addB = el("button", { type: "button", "class": "btn sm sheet-only", text: "+ Add row", title: "Add an empty row at the end" });
       var relB = el("button", { type: "button", "class": "btn sm sheet-only", text: "↻ Reload", title: "Show what others saved since you opened the page" });
+      if (RO) addB.style.display = "none";
       var bar = el("div", { "class": "pp-bar" }, [tabs, search, info, clr, el("span", { style: { flex: "1" } }), addB, relB, colB, rst, xl]);
       M.setHeader({ title: CFG.title, sub: CFG.sub, actions: [], tiles: [], crumbs: [{ label: "B&M › PPT TO PO", href: "/" }, { label: CFG.title, href: "/mis/" + CFG.id }] });
       ctx.main.appendChild(el("div", { "class": "card pp-card" }, el("div", { "class": "card-b" }, [bar, box])));
@@ -270,7 +275,8 @@
       function sheetRows() { return (sheet || []).slice().sort(function (a, b) { return a._sk - b._sk || a._id - b._id; }); }
       function loadSheet() {
         sheetErr = "";
-        var rows = M.get(SAPI).then(function (b) { sheet = ((b && b.data) || []).map(asRow); }, function (e) { sheet = []; sheetErr = (e && e.message) || String(e); });
+        var rows = M.get(SAPI).then(function (b) { sheet = ((b && b.data) || []).map(asRow); RO = !b || b.locked !== false; addB.style.display = RO ? "none" : ""; },
+          function (e) { sheet = []; sheetErr = (e && e.message) || String(e); });
         var mst = MCS ? Promise.resolve() : M.get(SRM + "/masters").then(function (b) {
           var d = (b && b.data) || {};
           MCS = (d.major_categories || []).map(function (m) { MCMAP[String(m.major_category).toUpperCase()] = m; return m.major_category; }).filter(Boolean);
@@ -344,7 +350,7 @@
         function refreshTot() {
           var tt = totals(view());
           Object.keys(totTh).forEach(function (f) { var x = totTh[f]; x.th.textContent = x.pre + fmt(tt[f], x.k); });
-          info.textContent = view().length.toLocaleString("en-IN") + " of " + base().length.toLocaleString("en-IN") + " rows · saved for everyone";
+          info.textContent = view().length.toLocaleString("en-IN") + " of " + base().length.toLocaleString("en-IN") + " rows · " + (RO ? RO_TXT : "saved for everyone");
         }
         function link(td, v) {
           var a = td.querySelector("a"); if (a) a.remove();
@@ -411,7 +417,7 @@
               else if (!list.length) M.toast("No PPT in SRM for " + o.VENDOR_NAME + " / " + o.MAJ_CAT + " around " + o.REC_DT, "bad");
             }
             var cur = list.filter(function (x) { return String(x.ppt_no) === String(o.PPT_NO || ""); })[0];
-            if (cur && passDt(cur) && !o.PASS_DT && tr._id && !tr._passing) {   // approved PPT -> PASS DT = approval date
+            if (!RO && cur && passDt(cur) && !o.PASS_DT && tr._id && !tr._passing) {   // approved PPT -> PASS DT = approval date
               tr._passing = true;
               M.api("PATCH", SAPI + "/" + tr._id, { data: { PASS_DT: passDt(cur) } }).then(function (b) {
                 var o2 = upsert(b.data); tr._row = o2; var pi = Array.prototype.filter.call(tr.querySelectorAll("input"), function (x) { return x.getAttribute("aria-label") === "PASS DT"; })[0];
@@ -510,8 +516,8 @@
         function rowTr(r, no) {
           var tr = el("tr", { "class": r ? "" : "ghost" }); tr._id = r ? r._id : null; tr._row = r || null; tr._calc = {};
           var rx = el("button", { type: "button", "class": "rx", text: "x", title: "Delete this row" });
-          var hn = el("td", { "class": "hn", title: r ? "Drag to move the row" : "Type in this row to add it" }, [el("span", { "class": "rn", text: r ? String(no) : "" }), r ? rx : ""]);
-          hn.draggable = !!r; tr._hn = hn; tr.appendChild(hn);
+          var hn = el("td", { "class": "hn", title: RO ? "" : r ? "Drag to move the row" : "Type in this row to add it", style: RO ? { cursor: "default" } : null }, [el("span", { "class": "rn", text: r ? String(no) : "" }), r && !RO ? rx : ""]);
+          hn.draggable = !!r && !RO; tr._hn = hn; tr.appendChild(hn);
           rx.addEventListener("click", function (e) {
             e.stopPropagation(); if (!tr._id) return;
             if (!window.confirm("Delete row " + no + "? Everyone will stop seeing it.")) return;
@@ -535,6 +541,13 @@
             var v = r ? r[c.f] : null;
             if (c.k === "sph") { var tdp = el("td", { "class": "sph" }); tr._phTd = tdp; tr.appendChild(tdp); return; }
             if (!c.ed) { var tdc = el("td", { "class": "calc" + (c.k === "t" ? " t" : ""), text: fmt(v, c.k) }); if (c.f === "TOT_COST") tr._tot = tdc; else tr._calc[c.f] = tdc; tr.appendChild(tdc); return; }
+            if (RO) {   // read-only: the saved value as text, aligned like its column
+              var tdr = el("td", { "class": c.k === "n2" ? "n" : c.k === "d" ? "d" : "", text: fmt(v, c.k === "n2" || c.k === "d" ? c.k : "t"), title: v ? String(v) : null });
+              if (c.f === "TOT_COST" && r && r._totAuto) { tdr.style.color = "#666"; tdr.style.fontStyle = "italic"; tdr.title = "CUT + ST + IR + FIN"; }
+              if (c.k === "ppt") tr._pptTd = tdr;
+              if (c.k === "u") link(tdr, v);
+              tr.appendChild(tdr); return;
+            }
             var inp;
             inp = el("input", { type: c.k === "d" ? "date" : "text", value: v == null ? "" : String(v), "aria-label": c.h, spellcheck: "false" });
             if (c.k === "mc") inp.setAttribute("placeholder", MCS ? "pick…" : "");
@@ -571,8 +584,8 @@
           return tr;
         }
         rows.forEach(function (r, j) { var tr0 = rowTr(r, j + 1); tb.appendChild(tr0); lookup(tr0, false); });
-        if (!Object.keys(filters).length && !q) for (var g = 0; g < 5; g++) tb.appendChild(rowTr(null, 0));
-        else if (!rows.length) tb.appendChild(el("tr", {}, el("td", { colspan: cs.length + 1, text: "No rows." })));
+        if (!RO && !Object.keys(filters).length && !q) for (var g = 0; g < 5; g++) tb.appendChild(rowTr(null, 0));
+        if (!rows.length && (RO || Object.keys(filters).length || q)) tb.appendChild(el("tr", {}, el("td", { colspan: cs.length + 1, text: "No rows." })));
       }
       function pin(t) { if (!t || !t.tHead) return; var top = 0; Array.prototype.forEach.call(t.tHead.rows, function (tr) { Array.prototype.forEach.call(tr.cells, function (th) { th.style.top = Math.floor(top) + "px"; }); top += tr.getBoundingClientRect().height; }); }
       function draw() {
@@ -587,7 +600,7 @@
         }
         var cs = cols(), rows = view(), tot = totals(rows), W = st("widths") || {};
         info.textContent = rows.length.toLocaleString("en-IN") + " of " + base().length.toLocaleString("en-IN") + " rows" +
-          (S ? (sheetErr ? " · could not load the sheet: " + sheetErr : " · type in a cell, it is saved for everyone") : (CFG.refreshed && all[0] ? " · data " + (all[0][CFG.refreshed] || "") : ""));
+          (S ? (sheetErr ? " · could not load the sheet: " + sheetErr : (RO ? " · " + RO_TXT : " · type in a cell, it is saved for everyone")) : (CFG.refreshed && all[0] ? " · data " + (all[0][CFG.refreshed] || "") : ""));
         if (!S && loadErr) info.textContent = loadErr;
         clr.style.display = Object.keys(filters).length || q ? "" : "none";
         var t = el("table", { "class": "pp" }), cg = el("colgroup"), tw = 0;
