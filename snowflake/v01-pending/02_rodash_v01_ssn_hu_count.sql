@@ -15,11 +15,15 @@
 --   HU1 counts only on that row. '(no HU)' is never counted. Q1, V1, Q and L are unchanged.
 --   Checked read-only 09-Dec-2026: sum(HU1) = 2,719 = count of distinct store x HU; Q1, V1, Q identical to the live view.
 --
--- Run as DATA_PLATFORM_ADMIN (owner). COPY GRANTS keeps SELECT for PULSE_SVC_ROLE and PROGRAMMER_DEV_ROLE.
+-- ALREADY APPLIED - do not run again unless re-deploying.
+-- Run as ACCOUNTADMIN, NOT as DATA_PLATFORM_ADMIN: the source view PULSE.V_CO_V01_PENDING_BI is owned by ACCOUNTADMIN and
+-- only PULSE_SVC_ROLE has SELECT on it, so CREATE VIEW as DATA_PLATFORM_ADMIN fails with "Object
+-- 'V2RETAIL.PULSE.V_CO_V01_PENDING_BI' does not exist or not authorized". After creating, hand the view back to its
+-- owner (last statement). COPY GRANTS keeps SELECT for PULSE_SVC_ROLE and PROGRAMMER_DEV_ROLE.
 -- The dashboard caches results, so the card changes at its next refresh.
 -- =====================================================================================================================
 
-use role DATA_PLATFORM_ADMIN;
+use role ACCOUNTADMIN;
 
 create or replace view V2RETAIL.PULSE.V_RODASH_V01_SSN copy grants
   comment = 'Retail Ops Dashboard V01>1DAY''S: store x season V01 pending (HU rows of V_CO_V01_PENDING_BI). HU1 = real HUs with >1-day qty, each HU on the season with most of its >1-day qty (sums to distinct HUs per store); 09-Dec-2026.'
@@ -55,6 +59,8 @@ select s.PLANT ST_CD, s.SSN,
 from s
 left join hs on hs.PLANT = s.PLANT and hs.HU = s.HU and hs.SSN = s.SSN
 group by 1, 2;
+
+grant ownership on view V2RETAIL.PULSE.V_RODASH_V01_SSN to role DATA_PLATFORM_ADMIN copy current grants;
 
 -- Check (expect HU1 = HUS, other figures as before):
 -- select sum(Q1), sum(HU1), sum(V1), sum(Q) from V2RETAIL.PULSE.V_RODASH_V01_SSN;

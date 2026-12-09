@@ -41,7 +41,8 @@
 --
 -- Owner: PROGRAMMER_DEV_ROLE owns the table and both dynamic tables. Agree with Anupam before running (his laptop
 -- script may be used for something else; after step 2 it would fail on INSERT into a view, which is the intent).
--- Run as PROGRAMMER_DEV_ROLE, one step at a time.
+-- ALREADY APPLIED on 09-Dec-2026 - do not run again (step 2 would fail: V01_DLV_HU is now a view).
+-- To re-deploy: run as PROGRAMMER_DEV_ROLE, one step at a time.
 -- =====================================================================================================================
 
 use role PROGRAMMER_DEV_ROLE;
