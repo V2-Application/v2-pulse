@@ -471,11 +471,8 @@
     // scroll (headings, TOTAL / SUB TOTAL, filter row and S.NO. column stay frozen inside the grid).
     if (flOn()) {
       var hs = Math.max(420, window.innerHeight - 64);
-      if (!card.__gxTop && f.getBoundingClientRect().height > 50) {
-        card.__gxTop = true;
-        var y = f.getBoundingClientRect().top + window.scrollY - 60;
-        if (y > 0) window.scrollTo({ top: y, behavior: "auto" });
-      }
+      // tg28 (09-Dec-2026, Pinku: "show the starting point"): no one-time page scroll to the grid any more - the report
+      // opens at the top; the grid keeps its screen-fitting height below the summary.
       var tp = f.getBoundingClientRect().top - card.getBoundingClientRect().top;
       var pb = parseFloat(getComputedStyle(card).paddingBottom) || 0;
       var sp = "span " + Math.max(4, Math.ceil((tp + hs + pb + 12) / 68));

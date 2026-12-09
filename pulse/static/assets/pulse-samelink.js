@@ -24,6 +24,7 @@
     var st = { usr: null, key: Math.random().toString(36).slice(2, 10), idx: ((history.state && history.state.idx) || 0) + 1 };
     history.pushState(st, "", p);
     window.dispatchEvent(new PopStateEvent("popstate", { state: st }));   // the router follows the new address
+    window.scrollTo(0, 0);   // sl2: the report opens at its top (filters / tiles), not at the folder page's scroll position
     return null;
   };
 })();
