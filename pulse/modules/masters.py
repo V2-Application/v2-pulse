@@ -317,6 +317,32 @@ def values(code: str, column: str, q: str = "", filters: str = "", ctx: Ctx = De
     return {"data": [{"value": dict(zip(cols, r)).get("value"), "count": dict(zip(cols, r)).get("n")} for r in res["rows"]]}
 
 
+@router.get("/masters/{code}/emptycols")
+def empty_cols(code: str, q: str = "", filters: str = "", ctx: Ctx = Depends(VIEW)):
+    """09-Dec-2026 (user, Planning > PLANNOGRAM & DPN: "when I filter MAJ CAT, the columns that contain 0 or blank should
+    hide"): the columns that are 0 / blank on EVERY row matching the page's search + filters (not only the page on screen) -
+    numbers 0 or null, text and dates null, '' or '0' (DFS's ST BOM grid rule). Read by pulse-hidezero.js."""
+    with db.tx() as cur:
+        m = _master(cur, code, ctx)
+    cols = [c for c in _cols(m) if not c.get("hidden")]
+    fl = parse_filters(filters, m)
+    where, binds = build_where(m, ctx, q, fl)
+    nz = ", ".join('count_if(%s) as "%s"' % (
+        ("coalesce(%s, 0) <> 0" % _qi(c["name"])) if c.get("type") == "number"
+        else ("coalesce(trim(to_varchar(%s)), '') not in ('', '0')" % _qi(c["name"])), c["name"]) for c in cols)
+    sql = 'select count(*) as "__N", %s from %s where %s' % (nz, m["source_object"], where)
+    try:
+        res = gateway.run_sql("master:%s:empty" % code, sql, binds, _key(m, ctx, "emptycols", q.strip().lower(), fl),
+                              ctx.user_id, cache_seconds=max(m["cache_seconds"], 900), max_rows=1, bucket="mstv",
+                              limit=MASTER_RATE_PER_HOUR * 2, executor=EXECUTOR)
+    except gateway.GatewayError as e:
+        raise HTTPException(e.status, str(e))
+    names = [c.lower() for c in res["columns"]]
+    row = dict(zip(names, res["rows"][0])) if res["rows"] else {}
+    n = int(row.get("__n") or 0)
+    return {"rows": n, "empty": [c["name"] for c in cols if n and not int(row.get(c["name"].lower()) or 0)]}
+
+
 def _scales(m, ctx) -> dict:
     """Decimal places of each NUMBER column of the master's view (PROD_Q NUMBER(18,3) -> 3), so the Excel
     export shows 1.000 where the report does. Metadata only (no warehouse), cached for a day."""

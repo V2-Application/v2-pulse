@@ -33,3 +33,15 @@ Library link in Reports > Planning > STK PLAN to be added after the restart.
 **Renamed 08-Dec-2026 (user):** title "Current MRST Display Gap" (page title, server name, Excel stem CURRENT_MRST_DISPLAY_GAP_<TAB>); URL / API / config table unchanged. Backup _pulsebak\20261208-090955-mrst-display-gap-rename.
 
 **Library (08-Dec-2026):** `deploy/add_current_mrst_display_gap.sql`, run at every start-up by seed.py DEPLOY_FOLDER_SQL (idempotent): report `pln-current-mrst-display-gap` (link, matrix/folder copied from the ROLLING GAP · ST-MJ report, url /mis/stk-plan-explorer?tab=st-div) filed in STK PLAN; renames ROLLING GAP · ST-MJ to "Planning Rolling GAP ST-MJ" only while it has the old name. Failure is logged in api.log ("deploy folder script"), never blocks start-up.
+
+**ST DIV tab in the user's Excel format (09-Dec-2026, V65022 with Claude Code; FORMAT FOR GAP.xlsx, sheet DIV):** own engine
+`pulse/modules/mis_stk_plan_div.py` (key `stkdv`, `/api/v1/mis/stk-plan-div`, config table `PULSE.STKPLN_DIV_CONFIG` made on the
+first admin save; until then `config()` returns the Excel's 71 columns + heading blocks as layout groups). The page switches
+`P.api` to it only for `?tab=st-div` (stateKey `stkpl.state.st-div.x4`); the other four tabs are unchanged. Same rows as the
+STK PLAN explorer (STMJ_EXP + floor/season) plus at query time: LYSP fix / MBQ of the report month from `PULSE.V_RPT_DISPLAY_GAP`
+(split over the 81 store x maj-cat keys that have 2 rows), MODEL MBQ = model fix x BGT density, and store totals (window) for
+CONT%, ST-FLR INST GND, INST VS BGT FIX, ST-GP-PSF. Column map and the Excel's broken formulas (QTY GAP E/D-1, CONTB% BA/AY-1,
+TD STR -> EH/EI/CQ/DR) are in the module docstring. GAP flags are text columns (fmt "t": 'GAP' beyond +/-20%).
+**Blank until a source is named (user: "we will update it later"):** BGT GND FRESH / C_ART / BS_FIX split, ACT GND (4 columns),
+LYSP-GND AUTO, SSN TILL-LM, BGT-GP AVG-PSF. AUTO-GND TD = L_<cm>__AUTO_FIX_MTD (equals L-7D in the current data).
+Checked 09-Dec on HA10: INST 715 - store BGT fix 713.94 = 1.06 (= V_RPT_DISPLAY_GAP FIX_BGT); 18 divisions in ~5 s.
