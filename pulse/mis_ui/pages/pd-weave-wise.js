@@ -21,7 +21,7 @@
     { f: "ALL_PHOTO", h: "ALL PHOTO", k: "n", w: 8, tot: "sum" }, { f: "PHOTO", h: "PHOTO", k: "p", w: NPH * 9 }] }]
 };
   // Photos: uploaded in Article Creation (weave_wise_image), live through Pulse; approvals saved in Pulse (ops.weave_photo_approval)
-  var WAPI = "/api/v1/weave-photos", PHOTOS = null, PCONF = true;
+  var WAPI = "/api/v1/weave-photos", PHOTOS = null, PCONF = true, OPTS = { by_div: {} };
   function fmtT(v) { var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(v || "")); if (!m) return v ? String(v) : ""; var d = new Date(String(v).replace(" ", "T")); if (isNaN(d)) return m[3] + "-" + m[2] + "-" + m[1] + " " + m[4] + ":" + m[5]; var z = function (n) { return (n < 10 ? "0" : "") + n; }; return z(d.getDate()) + "-" + z(d.getMonth() + 1) + "-" + d.getFullYear() + " " + z(d.getHours()) + ":" + z(d.getMinutes()); }
   var STATUS = [   // legend of the xlsx (I19:I22)
     { k: "L1", label: "APP 1ST LEVEL", bg: "#FFEB9C", bd: "#C9A100" }, { k: "L2", label: "APP 2ND LEVEL", bg: "#BDD7EE", bd: "#2F75B5" },
@@ -87,6 +87,12 @@
       ".ww-modal img{max-width:min(620px,60vw);max-height:86vh;object-fit:contain;border:4px solid #ccc;border-radius:4px}",
       ".ww-modal table{border-collapse:collapse;min-width:300px} .ww-modal th,.ww-modal td{border:1px solid #c0c0c0;padding:3px 6px;text-align:left}",
       ".ww-modal th{background:#DDEBF7} .ww-modal .x{float:right;border:0;background:none;font-size:18px;cursor:pointer}",
+      ".ww-st{margin:0 0 8px;overflow:auto}",
+      ".ww-st table{border-collapse:collapse;font:12px Calibri,Carlito,'Segoe UI',Arial,sans-serif;color:#000;background:#fff;font-variant-numeric:tabular-nums}",
+      ".ww-st th,.ww-st td{border:1px solid #8c8c8c;padding:2px 10px;white-space:nowrap;min-width:70px}",
+      ".ww-st th{background:" + HEAD + ";font-weight:700;text-align:left} .ww-st th.grp{background:#FFFF00;text-align:center}",
+      ".ww-st td.n{text-align:right} .ww-st tr.t td{background:" + TOT + ";font-weight:700}",
+      ".ww-st tbody tr.d{cursor:pointer} .ww-st tbody tr.d:hover td{filter:brightness(.95)} .ww-st tbody tr.on td{background:#F3F8FF;box-shadow:inset 0 0 0 1px #1f6fd1}",
       ".pp-tabs{display:inline-flex;border:1px solid #9aa4b2;border-radius:4px;overflow:hidden}",
       ".pp-tabs button{border:0;background:#fff;color:#111;padding:4px 14px;font-weight:600;cursor:pointer}",
       ".pp-tabs button.on{background:" + HEAD + ";color:#000}",
@@ -231,9 +237,10 @@
       pNext.addEventListener("click", function () { pg++; draw(); box.scrollTop = 0; });
       var onlyB = el("button", { type: "button", "class": "btn sm", text: "↻ Refresh photos", title: "Read the uploads again now (also every 60 seconds)" });
       onlyB.addEventListener("click", function () { onlyB.disabled = true; loadPhotos().then(function () { onlyB.disabled = false; if (ctx.alive()) draw(); }); });
+      var statsBox = el("div", { "class": "ww-st" });   // 09-Dec-2026: STATUS table by DIV (see stats())
       function legend() { return el("span", { "class": "ww-leg", title: "Photo border / label colour = current approval status" }, STATUS.map(function (x) { return el("span", { style: { background: x.bg, borderColor: x.bd }, text: x.label }); })); }
       M.setHeader({ title: "WEAVE WISE REPORT", sub: CFG.sub, actions: [], tiles: [], crumbs: [{ label: "B&M › PRODUCT DEVELOPMENT › DETAILED", href: "/" }, { label: "WEAVE WISE REPORT", href: "/mis/" + CFG.id }] });
-      ctx.main.appendChild(el("div", { "class": "card pp-card" }, el("div", { "class": "card-b" }, [el("div", { "class": "pp-bar" }, [legend(), search, info, clr, onlyB, el("span", { style: { flex: "1" } }), pgBox, colB, rst, xl]), box])));
+      ctx.main.appendChild(el("div", { "class": "card pp-card" }, el("div", { "class": "card-b" }, [el("div", { "class": "pp-bar" }, [legend(), search, info, clr, onlyB, el("span", { style: { flex: "1" } }), pgBox, colB, rst, xl]), statsBox, box])));
       ctx.onLeave(function () { closePop(); });
       var tm = null; search.addEventListener("input", function () { clearTimeout(tm); tm = setTimeout(function () { q = search.value.trim().toLowerCase(); pg = 0; draw(); }, 200); });
       clr.addEventListener("click", function () { filters = {}; q = ""; search.value = ""; pg = 0; draw(); });
@@ -315,11 +322,11 @@
         if (ps.length > NPH) { var all2 = el("button", { type: "button", "class": "btn sm", text: "+" + (ps.length - NPH), title: "Show all " + ps.length + " photos" }); all2.addEventListener("click", function () { openAll(r); }); td.appendChild(all2); }
         return td;
       }
-      function refreshCell(folder) { Array.prototype.forEach.call(box.querySelectorAll("td.ph"), function (td) { if (td._f === folder) td.parentNode.replaceChild(photoCell(td._r), td); }); }
+      function refreshCell(folder) { Array.prototype.forEach.call(box.querySelectorAll("td.ph"), function (td) { if (td._f === folder) td.parentNode.replaceChild(photoCell(td._r), td); }); stats(); }
       function loadPhotos() {   // every uploaded photo with its approvals (one call), then merge into the rows
         return M.get(WAPI).then(function (b) {
           var d = (b && b.data) || {}, by = {};
-          PCONF = d.configured !== false;
+          PCONF = d.configured !== false; if (d.options) OPTS = d.options;
           (d.photos || []).forEach(function (p) { if (p.folder) (by[p.folder] = by[p.folder] || []).push(p); });
           PHOTOS = by;
           var now = new Date(), z = function (n) { return (n < 10 ? "0" : "") + n; };
@@ -415,9 +422,42 @@
         x.addEventListener("click", close); mo.addEventListener("click", function (e) { if (e.target === mo) close(); }); document.addEventListener("keydown", esc);
         document.body.appendChild(mo);
       }
+      // 09-Dec-2026 (user, format "STATUS" sheet): one row per DIV (MENS / LADIES / KIDS) - TOT. OP = options of the DIV from Deepak's
+      // OPT WORKING sheet (server pd_weave_opt.json), then every uploaded photo of the DIV once, by its current status. All photos,
+      // not only the filtered grid; click a DIV to filter the grid to it (again to show all).
+      var SC = [{ k: "UP", h: "TOT PHOTO UPLOAD" }, { k: "PENDING", h: "PENDING" }, { k: "L1", h: "1ST APPROVAL" }, { k: "L2", h: "2ND APPROVAL" },
+                { k: "FINAL", h: "FINAL APPROVAL" }, { k: "REJECT", h: "REJECT" }];
+      function stats() {
+        M.clear(statsBox);
+        if (!PHOTOS) return;
+        var by = {}, z = function () { return { UP: 0, PENDING: 0, L1: 0, L2: 0, FINAL: 0, REJECT: 0, OP: 0 }; }, tot = z();
+        ["MENS", "LADIES", "KIDS"].concat(Object.keys(OPTS.by_div || {})).forEach(function (d) { if (!by[d]) by[d] = z(); });
+        Object.keys(OPTS.by_div || {}).forEach(function (d) { by[d].OP = Number(OPTS.by_div[d]) || 0; });
+        all.forEach(function (r) {
+          var d = String(r.DIV || "").toUpperCase() || "(Blanks)", o = by[d] = by[d] || z();
+          o.key = fmt(r.DIV, "t") || "(Blanks)";   // the grid's own DIV value, for the click filter
+          ((PHOTOS && PHOTOS[r.FOLDER_NAME]) || []).forEach(function (p) { var s0 = stOf(p.status), k = s0 ? s0.k : "PENDING"; o.UP++; o[k]++; });
+        });
+        var divs = Object.keys(by), sel = filters.DIV;
+        divs.forEach(function (d) { Object.keys(tot).forEach(function (k) { tot[k] += by[d][k]; }); if (!by[d].key) by[d].key = d; });
+        var nf = function (v) { return Number(v || 0).toLocaleString("en-IN"); };
+        var thead = el("thead", {}, [
+          el("tr", {}, [el("th", { rowspan: "2", text: "DIV" }), el("th", { rowspan: "2", text: "TOT. OP", title: "Options from OPT WORKING - PD" + (OPTS.period ? " (" + OPTS.period + ")" : "") }),
+            el("th", { "class": "grp", colspan: String(SC.length), text: "STATUS" })]),
+          el("tr", {}, SC.map(function (s) { return el("th", { text: s.h }); }))]);
+        var body = el("tbody", {}, el("tr", { "class": "t" }, [el("td", { text: "TOTAL" }), el("td", { "class": "n", text: nf(tot.OP) })]
+          .concat(SC.map(function (s) { return el("td", { "class": "n", text: nf(tot[s.k]) }); }))));
+        divs.forEach(function (d) {
+          var o = by[d], k = o.key, tr = el("tr", { "class": "d" + (sel && sel[k] ? " on" : ""), title: "Click to show only " + d + " in the grid (click again to show all)" },
+            [el("td", { text: d }), el("td", { "class": "n", text: nf(o.OP) })].concat(SC.map(function (s) { return el("td", { "class": "n", text: nf(o[s.k]) }); })));
+          tr.addEventListener("click", function () { if (sel && sel[k] && Object.keys(sel).length === 1) delete filters.DIV; else { filters.DIV = {}; filters.DIV[k] = 1; } pg = 0; draw(); });
+          body.appendChild(tr);
+        });
+        statsBox.appendChild(el("table", {}, [thead, body]));
+      }
       function pin(t) { if (!t || !t.tHead) return; var top = 0; Array.prototype.forEach.call(t.tHead.rows, function (tr) { Array.prototype.forEach.call(tr.cells, function (th) { th.style.top = Math.floor(top) + "px"; }); top += tr.getBoundingClientRect().height; }); }
       function draw() {
-        closePop();
+        closePop(); stats();
         Object.keys(tabB).forEach(function (k) { tabB[k].className = k === tab ? "on" : ""; });
         var cs = cols(), rows = view(), tot = totals(rows), W = st("widths") || {};
         info.textContent = rows.length.toLocaleString("en-IN") + " of " + base().length.toLocaleString("en-IN") + " rows" + (CFG.refreshed && all[0] ? " · data " + fmtTs(all[0][CFG.refreshed]) : "");

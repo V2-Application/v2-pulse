@@ -14,6 +14,8 @@ FINAL (APP FINAL CAT HEAD LEVEL); REJECT at any time. A level can be ticked only
 only when the one after it is not. Status: REJECT if rejected, else the highest level ticked, else PENDING.
 Who may see and tick: whoever can open the report's master (pd-weave-wise). Every change is audited (pd.weave_photo.*).
 """
+import json
+import pathlib
 import threading
 import time
 from urllib.parse import quote
@@ -42,6 +44,24 @@ class TickIn(BaseModel):
     level: str = Field(pattern="^(L1|L2|FINAL|REJECT)$")
     checked: bool
     remark: str = Field("", max_length=500)
+
+
+_OPT_FILE = pathlib.Path(__file__).with_name("pd_weave_opt.json")
+
+
+def _options() -> dict:
+    """09-Dec-2026: TOT. OP of the report's stats table = options per DIV, summed from pd_weave_opt.json (sheet NAT, column
+    FINAL, of Deepak's OPT WORKING - PD workbook). Read on every call (small file), so a replaced file shows without a restart."""
+    try:
+        doc = json.loads(_OPT_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"period": None, "by_div": {}}
+    by = {}
+    for m in doc.get("majcats") or []:
+        d = str(m.get("div") or "").strip().upper()
+        if d:
+            by[d] = by.get(d, 0) + int(m.get("opt") or 0)
+    return {"period": doc.get("period"), "by_div": by}
 
 
 def _check(ctx: Ctx):
@@ -125,9 +145,9 @@ def photos(ctx: Ctx = Depends(VIEW)):
     _check(ctx)
     rows = _uploads()
     if rows is None:
-        return {"data": {"configured": False, "photos": []}}
+        return {"data": {"configured": False, "photos": [], "options": _options()}}
     ticks, div = _ticks([int(u["id"]) for u in rows]), _divisions()
-    return {"data": {"configured": True, "photos": [_shape(u, ticks.get(int(u["id"]), {}), div) for u in rows]}}
+    return {"data": {"configured": True, "photos": [_shape(u, ticks.get(int(u["id"]), {}), div) for u in rows], "options": _options()}}
 
 
 @router.post("/{image_id}/approval")
