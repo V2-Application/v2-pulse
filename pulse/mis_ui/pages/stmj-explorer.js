@@ -2730,22 +2730,10 @@
     var pathF = el("div", { "class": "sx-pathrow", title: "Drill path - drag the levels to reorder · double-click a row to go to the next level · double-click a column you drilled on to go back up" }, [el("span", { "class": "muted tiny", text: "Drill path" }), pathBox]);
     var fitBtn = el("button", { type: "button", "class": "btn sm", title: "Fit every column to its content (an admin's fit is saved for everyone)" }, [svg("M4 12h16 M8 8l-4 4 4 4 M16 8l4 4-4 4", 13), el("span", { text: "Fit" })]);
     if (P.autoFit) { fitBtn.lastChild.textContent = "Auto-fit"; fitBtn.title = "Auto-fit every column to its content - one click"; }
+    if (P.fitAlways) fitBtn.title = "Auto-fit - every column back to the width of its heading and data, undoing Shrink and dragged widths (only for you)";
     fitBtn.addEventListener("click", function () { fitAll(); });
-    // P.resetWidthBtn (T&A GRC 26-Nov-2026, Pinku: "reset width button"): forget this viewer's column widths - every column
-    // is fitted again to its heading and data (P.autoFit does it on the redraw); nothing is saved for anyone else
-    var rwBtn = null;
-    if (P.resetWidthBtn) {
-      rwBtn = el("button", { type: "button", "class": "btn sm", title: "Reset width - every column back to the width of its heading and data (only for you)" }, [svg("M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4 M12 4v16", 13), el("span", { text: "Reset width" })]);
-      rwBtn.addEventListener("click", function () {
-        st.widths = {}; st.mw = {}; if (P.fitAlways) { st.fm = ""; wrap.classList.remove("sx-shrink"); } redraw();
-        // fit each shown column to its heading + data (same measure as Auto-fit), kept only for this viewer
-        setTimeout(function () {
-          var t = wrap.querySelector("table.sx");
-          if (t) [].forEach.call(t.querySelectorAll("colgroup col"), function (c) { var k = c.getAttribute("data-k"); if (k && k !== "_gut") autofit(k, true); });
-          persist(); redraw(); M.toast("Column widths reset - fitted to their content.", "ok");
-        }, 30);
-      });
-    }
+    // 09-Dec-2026 (Pinku: "if both buttons do the same work remove one"): the Reset width button (P.resetWidthBtn) is gone -
+    // every grid that had it is a P.fitAlways grid, where Auto-fit already clears this viewer's widths and fits each column again
     // P.navBtns (T&A GRC 26-Nov-2026, first-cut testing): two plain buttons always on the toolbar -
     //   "Clear all filters": every slicer, column filter and month pick off (the view's own opening filter, P.baseFilters, stays)
     //   "Back to report": after Rows by / drilling down (or in Tree), straight back to the report's own flat line rows,
@@ -2921,7 +2909,7 @@
       })));
     }
     card.appendChild(el("div", { "class": "sx-tb" }, [prTb, viewSeg, search, xrBtn, fBtn, backBtn, clrAllBtn, el("span", { "class": "sp" }),
-      el("span", { "class": "lbl", text: "Icons" }), iconSeg, fitBtn, rwBtn, ldBtn, shrinkBtn, rhBtn, cwBtn, FX.button, colsBtn, P.totalRows ? frzBtn : null, fullBtn, fxTb, xlTb, tbHideB].filter(Boolean)));
+      el("span", { "class": "lbl", text: "Icons" }), iconSeg, fitBtn, ldBtn, shrinkBtn, rhBtn, cwBtn, FX.button, colsBtn, P.totalRows ? frzBtn : null, fullBtn, fxTb, xlTb, tbHideB].filter(Boolean)));
     tbEl = card.lastChild; card.insertBefore(tbShow, tbEl);
     navUpd();   // P.navBtns: the first refresh ran before the toolbar existed
     FXO.card = card;
@@ -4150,7 +4138,7 @@
       // follows, for this viewer: Shrink = width by the data (headings wrap), Auto-fit = heading + data (the default)
       if (P.fitAlways) {
         st.fm = noHead ? "s" : ""; st.mw = {}; st.widths = {}; wrap.classList.toggle("sx-shrink", st.fm === "s"); persist(); redraw();
-        M.toast(noHead ? "Columns shrunk to their data - headings wrap (for you; Auto-fit or Reset width undoes it)." : "Columns fitted to heading and data (for you).", "ok");
+        M.toast(noHead ? "Columns shrunk to their data - headings wrap (for you; Auto-fit undoes it)." : "Columns fitted to heading and data (for you).", "ok");
         return;
       }
       [].forEach.call(t.querySelectorAll("colgroup col"), function (c) { var k = c.getAttribute("data-k"); if (k && k !== "_gut") autofit(k, true, noHead); });
@@ -4592,7 +4580,7 @@
       }
       // P.fitAlways (T&A GRC 26-Nov-2026, Pinku: "default fit width - columns and rows by their content"): every time the
       // rows are drawn (load, page, filter, sort, columns shown) each column fits its heading and the rows on screen - not
-      // saved; a column the viewer dragged keeps that width (st.mw) until "Reset width"
+      // saved; a column the viewer dragged keeps that width (st.mw) until Auto-fit
       if (P.fitAlways && !FITX.on && !D.loading && t.tBodies[0] && t.tBodies[0].rows.length > 2) {
         var fks = [].map.call(t.querySelectorAll("colgroup col"), function (c) { return c.getAttribute("data-k"); }), wb = JSON.stringify(st.widths);
         FITX.on = true;
@@ -6114,7 +6102,7 @@
     P.dateTree = true;    // date columns' filter list = Year > Month > Day (27-Nov-2026)
     P.filterRow = true;   // Excel AutoFilter row under SUB TOTAL; no filter icon in the heading hover (27-Nov-2026)
     P.postTotals = true;  // the report's summary tiles follow the grid's filters (26-Nov-2026, pulse-grcclr.js)
-    P.totIds = ["x_pend_po_qty", "x_pend_po_val", "x_po_qty", "x_po_val"]; P.totDec = 1; P.resetWidthBtn = true;   // totals: 1 decimal, in the column's unit
+    P.totIds = ["x_pend_po_qty", "x_pend_po_val", "x_po_qty", "x_po_val"]; P.totDec = 1;   // totals: 1 decimal, in the column's unit
     // tnagrc3 (26-Nov-2026): everyone starts once from the new defaults above (000 / lakh, columns shown, fitted widths)
     // tnagrc4 (27-Nov-2026): the Excel column order restored in the admin layout (V2S401 moved PO-VENDOR at 10:02) reaches everyone
     P.baseCf = function () { return RPT[rk()].cf || null; };   // ?rpt=overdue: CRNT.DEL-AGING > 1 always on
@@ -6259,7 +6247,7 @@
       }
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.dateTree = true; P.xlSame = true;
-    P.navBtns = true; P.resetWidthBtn = true; P.xlTitle = "T&A-ONE-LINER-LIVE-GRC-TRACKER-";
+    P.navBtns = true; P.xlTitle = "T&A-ONE-LINER-LIVE-GRC-TRACKER-";
     Object.defineProperty(P, "stateKey", { get: function () { return "srmgrc2.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "T&A ONE LINER - LIVE GRC TRACKER (SRM)"; } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_ONE_LINER_LIVE_GRC_TRACKER"; } });
@@ -6313,7 +6301,7 @@
       }
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.dateTree = true; P.xlSame = true;
-    P.navBtns = true; P.resetWidthBtn = true; P.xlTitle = "T&A-PO-DELETION-";
+    P.navBtns = true; P.xlTitle = "T&A-PO-DELETION-";
     Object.defineProperty(P, "stateKey", { get: function () { return "tnapodel2.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "T&A PO DELETION - DETAILED"; } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_PO_DELETION"; } });
@@ -6360,7 +6348,7 @@
       }
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.dateTree = true; P.xlSame = true;
-    P.navBtns = true; P.resetWidthBtn = true; P.xlTitle = "AUDIT-SCRAP-SALE-REPORT-SALES-CONSILDATE-";
+    P.navBtns = true; P.xlTitle = "AUDIT-SCRAP-SALE-REPORT-SALES-CONSILDATE-";
     Object.defineProperty(P, "stateKey", { get: function () { return "auditscrap2.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "AUDIT SCRAP SALE REPORT - SALES CONSILDATE"; } });
     Object.defineProperty(P, "stem", { get: function () { return "AUDIT_SCRAP_SALE"; } });
@@ -6408,7 +6396,7 @@
       }
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
-    P.navBtns = true; P.resetWidthBtn = true; P.xlTitle = "HR-DASHBOARD-ONE-LINER-HR-RETAIL-";
+    P.navBtns = true; P.xlTitle = "HR-DASHBOARD-ONE-LINER-HR-RETAIL-";
     Object.defineProperty(P, "stateKey", { get: function () { return "hrretail1.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "HR DASHBOARD ONE LINER - HR RETAIL"; } });
     Object.defineProperty(P, "stem", { get: function () { return "HR_RETAIL"; } });
@@ -6573,7 +6561,7 @@
       }
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
-    P.navBtns = true; P.resetWidthBtn = true; P.xlTitle = "TNA-GAP-REPORT-FUNCTION-WISE-RPT-HL-";
+    P.navBtns = true; P.xlTitle = "TNA-GAP-REPORT-FUNCTION-WISE-RPT-HL-";
     // 04-Dec-2026 (review with Yogi ji: "subtotal and total rows update"): the server QTY now counts each PO line once in any
     // group, so TOTAL / SUB TOTAL show QTY on screen (was blank). The Excel download writes its TOTAL rows as SUM formulas over
     // the rows (TTL + range rows -> double count), so there COUNT / QTY totals stay blank (P.xlNoTotRe: download only).
