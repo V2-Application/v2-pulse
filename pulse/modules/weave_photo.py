@@ -14,6 +14,8 @@ FINAL (APP FINAL CAT HEAD LEVEL); REJECT at any time. A level can be ticked only
 only when the one after it is not. Status: REJECT if rejected, else the highest level ticked, else PENDING.
 Who may see and tick: whoever can open the report's master (pd-weave-wise). Every change is audited (pd.weave_photo.*).
 """
+import json
+import pathlib
 import threading
 import time
 from urllib.parse import quote
@@ -34,6 +36,10 @@ MASTER = "pd-weave-wise"
 LEVELS = ("L1", "L2", "FINAL")
 ALL_LEVELS = LEVELS + ("REJECT",)
 CACHE_S = 30
+# 09-Dec-2026 (user): approvals are read-only in V2Pulse. They will be given in the source app and fetched here; until then
+# the ticks already saved (ops.weave_photo_approval) are shown as they are and POST /{id}/approval is refused.
+LOCKED = True
+LOCKED_MSG = "WEAVE WISE approvals are read-only in V2Pulse: they are given in the source app."
 _cache = {"at": 0.0, "rows": None}
 _lock = threading.Lock()
 
@@ -42,6 +48,24 @@ class TickIn(BaseModel):
     level: str = Field(pattern="^(L1|L2|FINAL|REJECT)$")
     checked: bool
     remark: str = Field("", max_length=500)
+
+
+_OPT_FILE = pathlib.Path(__file__).with_name("pd_weave_opt.json")
+
+
+def _options() -> dict:
+    """09-Dec-2026: TOT. OP of the report's stats table = options per DIV, summed from pd_weave_opt.json (sheet NAT, column
+    FINAL, of Deepak's OPT WORKING - PD workbook). Read on every call (small file), so a replaced file shows without a restart."""
+    try:
+        doc = json.loads(_OPT_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"period": None, "by_div": {}}
+    by = {}
+    for m in doc.get("majcats") or []:
+        d = str(m.get("div") or "").strip().upper()
+        if d:
+            by[d] = by.get(d, 0) + int(m.get("opt") or 0)
+    return {"period": doc.get("period"), "by_div": by}
 
 
 def _check(ctx: Ctx):
@@ -125,13 +149,16 @@ def photos(ctx: Ctx = Depends(VIEW)):
     _check(ctx)
     rows = _uploads()
     if rows is None:
-        return {"data": {"configured": False, "photos": []}}
+        return {"data": {"configured": False, "photos": [], "options": _options(), "locked": LOCKED}}
     ticks, div = _ticks([int(u["id"]) for u in rows]), _divisions()
-    return {"data": {"configured": True, "photos": [_shape(u, ticks.get(int(u["id"]), {}), div) for u in rows]}}
+    return {"data": {"configured": True, "photos": [_shape(u, ticks.get(int(u["id"]), {}), div) for u in rows], "options": _options(),
+                     "locked": LOCKED}}
 
 
 @router.post("/{image_id}/approval")
 def tick(image_id: int, body: TickIn, request: Request, ctx: Ctx = Depends(VIEW)):
+    if LOCKED:
+        raise HTTPException(403, LOCKED_MSG)
     _check(ctx)
     rows = _uploads(fresh=True)
     if rows is None:

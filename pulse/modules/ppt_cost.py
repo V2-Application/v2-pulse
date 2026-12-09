@@ -29,6 +29,15 @@ from .masters import _master
 router = APIRouter(prefix="/api/v1/ppt-cost", tags=["bm"])
 VIEW = require("masters.view")
 MASTER = "bm-ppt-to-po"
+# 09-Dec-2026 (user): the DETAILS sheet is read-only in V2Pulse. Its data will be entered in the source apps and fetched
+# here; until then the rows already saved are shown as they are and every write (add / edit / move / delete) is refused.
+LOCKED = True
+LOCKED_MSG = "The DETAILS sheet is read-only in V2Pulse: its data is entered in the source app."
+
+
+def _locked():
+    if LOCKED:
+        raise HTTPException(403, LOCKED_MSG)
 FIELDS = ("REC_DT", "VENDOR_NAME", "DIV", "SUB_DIV", "MAJ_CAT", "CUT_COST", "ST_COST", "IR_COST", "FIN_COST",
           "TOT_COST", "PASS_DT", "PPT_NO", "PHOTO", "REMARKS")   # 08-Dec-2026: TOT_COST typed (empty = the 4 costs added up)
 MAX_LEN = {"PHOTO": 1000, "REMARKS": 1000}
@@ -151,11 +160,12 @@ def rows(ctx: Ctx = Depends(VIEW)):
     with db.tx() as cur:
         _check(cur, ctx)
         cur.execute(f"select {COLS} from ops.ppt_cost_row where deleted_at is null order by sort_key, id")
-        return {"data": [_row(r) for r in cur.fetchall()], "fields": list(FIELDS)}
+        return {"data": [_row(r) for r in cur.fetchall()], "fields": list(FIELDS), "locked": LOCKED}
 
 
 @router.post("/rows")
 def add(body: RowIn, request: Request, ctx: Ctx = Depends(VIEW)):
+    _locked()
     from psycopg.types.json import Jsonb
     data, (emp, name) = _clean(body.data), _who(ctx)
     with db.tx() as cur:
@@ -174,6 +184,7 @@ def add(body: RowIn, request: Request, ctx: Ctx = Depends(VIEW)):
 
 @router.patch("/rows/{rid}")
 def edit(rid: int, body: PatchIn, request: Request, ctx: Ctx = Depends(VIEW)):
+    _locked()
     from psycopg.types.json import Jsonb
     data, (emp, name) = _clean(body.data), _who(ctx)
     if not data:
@@ -191,6 +202,7 @@ def edit(rid: int, body: PatchIn, request: Request, ctx: Ctx = Depends(VIEW)):
 
 @router.patch("/rows/{rid}/move")
 def move(rid: int, body: MoveIn, request: Request, ctx: Ctx = Depends(VIEW)):
+    _locked()
     with db.tx() as cur:
         _check(cur, ctx)
         cur.execute(f"update ops.ppt_cost_row set sort_key = %s where id = %s and deleted_at is null returning {COLS}",
@@ -204,6 +216,7 @@ def move(rid: int, body: MoveIn, request: Request, ctx: Ctx = Depends(VIEW)):
 
 @router.delete("/rows/{rid}")
 def remove(rid: int, request: Request, ctx: Ctx = Depends(VIEW)):
+    _locked()
     emp, name = _who(ctx)
     with db.tx() as cur:
         _check(cur, ctx)

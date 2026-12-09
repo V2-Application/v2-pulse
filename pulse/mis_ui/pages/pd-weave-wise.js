@@ -12,7 +12,7 @@
   "use strict";
   var M = window.MIS, el = M.el, NPH = 8, CFG = {
   id: "pd-weave-wise", title: "WEAVE01 WISE_MVGR-02 WISE_MAJ CAT WISE_PHOTO WISE_APPROVAL STATUS", file: "WEAVE WISE REPORT", refreshed: "LAST_REFRESHED",
-  sub: "FG articles of Article Creation by WEAVE01 + MVGR-2 + MAJ CAT (masters: WEAVE WISE REPORT.xlsx) · Only folders with uploaded photos · ALL PHOTO = photos uploaded for the combination · PHOTO = those photos with their approval status (click one to approve / reject and see the routing) · drag a heading to move it, its edge to resize, ▾ to filter, ☰ to hide columns",
+  sub: "FG articles of Article Creation by WEAVE01 + MVGR-2 + MAJ CAT (masters: WEAVE WISE REPORT.xlsx) · Only folders with uploaded photos · ALL PHOTO = photos uploaded for the combination · PHOTO = those photos with their approval status (click one to see the routing; read-only - approvals are given in the source app) · drag a heading to move it, its edge to resize, ▾ to filter, ☰ to hide columns",
   searchHint: "Search weave / MVGR-2 / category / folder…",
   rowsFor: function (t, all) { return all; },
   tabs: [{ id: "all", label: "WEAVE WISE", cols: [
@@ -21,7 +21,10 @@
     { f: "ALL_PHOTO", h: "ALL PHOTO", k: "n", w: 8, tot: "sum" }, { f: "PHOTO", h: "PHOTO", k: "p", w: NPH * 9 }] }]
 };
   // Photos: uploaded in Article Creation (weave_wise_image), live through Pulse; approvals saved in Pulse (ops.weave_photo_approval)
-  var WAPI = "/api/v1/weave-photos", PHOTOS = null, PCONF = true;
+  var WAPI = "/api/v1/weave-photos", PHOTOS = null, PCONF = true, OPTS = { by_div: {} };
+  // 09-Dec-2026 (user): approvals are read-only in V2Pulse (given in the source app, fetched here later). RO comes from the
+  // server (data.locked) and is on until it says otherwise; the ticks already saved stay visible, nothing can be changed.
+  var RO = true, RO_TXT = "Read-only in V2Pulse: approvals are given in the source app.";
   function fmtT(v) { var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(v || "")); if (!m) return v ? String(v) : ""; var d = new Date(String(v).replace(" ", "T")); if (isNaN(d)) return m[3] + "-" + m[2] + "-" + m[1] + " " + m[4] + ":" + m[5]; var z = function (n) { return (n < 10 ? "0" : "") + n; }; return z(d.getDate()) + "-" + z(d.getMonth() + 1) + "-" + d.getFullYear() + " " + z(d.getHours()) + ":" + z(d.getMinutes()); }
   var STATUS = [   // legend of the xlsx (I19:I22)
     { k: "L1", label: "APP 1ST LEVEL", bg: "#FFEB9C", bd: "#C9A100" }, { k: "L2", label: "APP 2ND LEVEL", bg: "#BDD7EE", bd: "#2F75B5" },
@@ -87,6 +90,12 @@
       ".ww-modal img{max-width:min(620px,60vw);max-height:86vh;object-fit:contain;border:4px solid #ccc;border-radius:4px}",
       ".ww-modal table{border-collapse:collapse;min-width:300px} .ww-modal th,.ww-modal td{border:1px solid #c0c0c0;padding:3px 6px;text-align:left}",
       ".ww-modal th{background:#DDEBF7} .ww-modal .x{float:right;border:0;background:none;font-size:18px;cursor:pointer}",
+      ".ww-st{margin:0 0 8px;overflow:auto}",
+      ".ww-st table{border-collapse:collapse;font:12px Calibri,Carlito,'Segoe UI',Arial,sans-serif;color:#000;background:#fff;font-variant-numeric:tabular-nums}",
+      ".ww-st th,.ww-st td{border:1px solid #8c8c8c;padding:2px 10px;white-space:nowrap;min-width:70px}",
+      ".ww-st th{background:" + HEAD + ";font-weight:700;text-align:left} .ww-st th.grp{background:#FFFF00;text-align:center}",
+      ".ww-st td.n{text-align:right} .ww-st tr.t td{background:" + TOT + ";font-weight:700}",
+      ".ww-st tbody tr.d{cursor:pointer} .ww-st tbody tr.d:hover td{filter:brightness(.95)} .ww-st tbody tr.on td{background:#F3F8FF;box-shadow:inset 0 0 0 1px #1f6fd1}",
       ".pp-tabs{display:inline-flex;border:1px solid #9aa4b2;border-radius:4px;overflow:hidden}",
       ".pp-tabs button{border:0;background:#fff;color:#111;padding:4px 14px;font-weight:600;cursor:pointer}",
       ".pp-tabs button.on{background:" + HEAD + ";color:#000}",
@@ -231,9 +240,10 @@
       pNext.addEventListener("click", function () { pg++; draw(); box.scrollTop = 0; });
       var onlyB = el("button", { type: "button", "class": "btn sm", text: "↻ Refresh photos", title: "Read the uploads again now (also every 60 seconds)" });
       onlyB.addEventListener("click", function () { onlyB.disabled = true; loadPhotos().then(function () { onlyB.disabled = false; if (ctx.alive()) draw(); }); });
+      var statsBox = el("div", { "class": "ww-st" });   // 09-Dec-2026: STATUS table by DIV (see stats())
       function legend() { return el("span", { "class": "ww-leg", title: "Photo border / label colour = current approval status" }, STATUS.map(function (x) { return el("span", { style: { background: x.bg, borderColor: x.bd }, text: x.label }); })); }
       M.setHeader({ title: "WEAVE WISE REPORT", sub: CFG.sub, actions: [], tiles: [], crumbs: [{ label: "B&M › PRODUCT DEVELOPMENT › DETAILED", href: "/" }, { label: "WEAVE WISE REPORT", href: "/mis/" + CFG.id }] });
-      ctx.main.appendChild(el("div", { "class": "card pp-card" }, el("div", { "class": "card-b" }, [el("div", { "class": "pp-bar" }, [legend(), search, info, clr, onlyB, el("span", { style: { flex: "1" } }), pgBox, colB, rst, xl]), box])));
+      ctx.main.appendChild(el("div", { "class": "card pp-card" }, el("div", { "class": "card-b" }, [el("div", { "class": "pp-bar" }, [legend(), search, info, clr, onlyB, el("span", { style: { flex: "1" } }), pgBox, colB, rst, xl]), statsBox, box])));
       ctx.onLeave(function () { closePop(); });
       var tm = null; search.addEventListener("input", function () { clearTimeout(tm); tm = setTimeout(function () { q = search.value.trim().toLowerCase(); pg = 0; draw(); }, 200); });
       clr.addEventListener("click", function () { filters = {}; q = ""; search.value = ""; pg = 0; draw(); });
@@ -300,7 +310,7 @@
         var b = el("span", { "class": "pb" + (p ? " on" : "") });
         if (p) {
           var s0 = stOf(p.status), im = el("img", { src: p.url, alt: p.file || "", loading: "lazy", decoding: "async" });
-          b.appendChild(im); b.title = (p.file || "") + " · " + (s0 ? s0.label : "PENDING") + " - click to approve / see the routing";
+          b.appendChild(im); b.title = (p.file || "") + " · " + (s0 ? s0.label : "PENDING") + (RO ? " - click to see the approval routing" : " - click to approve / see the routing");
           if (s0) b.style.borderColor = s0.bd;
           b.appendChild(el("i", { text: s0 ? s0.label.replace("APP ", "").replace(" CAT HEAD LEVEL", "") : "PENDING", style: { background: s0 ? s0.bg : "#EDEDED" } }));
           b.addEventListener("click", function () { openPhoto(r, p); });
@@ -315,11 +325,11 @@
         if (ps.length > NPH) { var all2 = el("button", { type: "button", "class": "btn sm", text: "+" + (ps.length - NPH), title: "Show all " + ps.length + " photos" }); all2.addEventListener("click", function () { openAll(r); }); td.appendChild(all2); }
         return td;
       }
-      function refreshCell(folder) { Array.prototype.forEach.call(box.querySelectorAll("td.ph"), function (td) { if (td._f === folder) td.parentNode.replaceChild(photoCell(td._r), td); }); }
+      function refreshCell(folder) { Array.prototype.forEach.call(box.querySelectorAll("td.ph"), function (td) { if (td._f === folder) td.parentNode.replaceChild(photoCell(td._r), td); }); stats(); }
       function loadPhotos() {   // every uploaded photo with its approvals (one call), then merge into the rows
         return M.get(WAPI).then(function (b) {
           var d = (b && b.data) || {}, by = {};
-          PCONF = d.configured !== false;
+          PCONF = d.configured !== false; if (d.options) OPTS = d.options; RO = d.locked !== false;
           (d.photos || []).forEach(function (p) { if (p.folder) (by[p.folder] = by[p.folder] || []).push(p); });
           PHOTOS = by;
           var now = new Date(), z = function (n) { return (n < 10 ? "0" : "") + n; };
@@ -342,7 +352,7 @@
           var im = el("img", { src: p.url, alt: p.file || "", loading: "lazy" });
           var c = el("div", { "class": "ww-card" + (sel[p.id] ? " on" : "") }, [
             el("div", { "class": "ph", style: { borderColor: s0 ? s0.bd : "#c9ced6" } }, im),
-            el("div", { "class": "ft" }, [el("label", {}, [cb, el("span", { text: " select" })]),
+            el("div", { "class": "ft" }, [RO ? el("span") : el("label", {}, [cb, el("span", { text: " select" })]),
               el("b", { "class": "chip", text: s0 ? s0.label.replace("APP ", "").replace(" CAT HEAD LEVEL", "") : "PENDING", style: { background: s0 ? s0.bg : "#EDEDED" } })]),
             el("div", { "class": "fn", text: p.file || "", title: (p.file || "") + (p.uploaded_by ? " · " + p.uploaded_by : "") })]);
           cb.addEventListener("change", function () { if (cb.checked) sel[p.id] = p; else delete sel[p.id]; c.classList.toggle("on", cb.checked); count(); });
@@ -367,8 +377,9 @@
             M.toast(st0.label + ": " + ok + " photo(s)" + (skip.length ? " · " + skip.length + " not done - " + skip[0] : ""), skip.length ? "bad" : "ok");
           });
         }
-        var bar = el("div", { "class": "ww-bulk" }, [el("label", {}, [allCb, el("b", { text: " Select all" })]), cnt, el("span", { style: { flex: "1" } }), el("span", { "class": "muted", text: "Approve selected:" })].concat(acts));
-        mo.appendChild(el("div", { "class": "bx ww-galbox" }, [el("div", { "class": "hd" }, [el("b", { text: r.FOLDER_NAME + " · " + ps.length + " photo(s)" }), x]), bar, remark, grid]));
+        var bar = RO ? el("div", { "class": "ww-bulk" }, el("span", { "class": "muted", text: RO_TXT + " Click a photo to see its approval routing." }))
+          : el("div", { "class": "ww-bulk" }, [el("label", {}, [allCb, el("b", { text: " Select all" })]), cnt, el("span", { style: { flex: "1" } }), el("span", { "class": "muted", text: "Approve selected:" })].concat(acts));
+        mo.appendChild(el("div", { "class": "bx ww-galbox" }, [el("div", { "class": "hd" }, [el("b", { text: r.FOLDER_NAME + " · " + ps.length + " photo(s)" }), x]), bar, RO ? null : remark, grid]));
         paint();
         var esc = function (e) { if (e.key === "Escape" && !document.querySelectorAll(".ww-modal")[1]) close(); };
         var close = function () { mo.remove(); document.removeEventListener("keydown", esc); };
@@ -387,16 +398,16 @@
           STATUS.forEach(function (st0, i) {
             var on = !!ap[st0.k], cb = el("input", { type: "checkbox" }); cb.checked = on;
             var lvI = LEVELS.indexOf(st0.k);
-            var allowed = st0.k === "REJECT" || (on ? !(lvI < LEVELS.length - 1 && ap[LEVELS[lvI + 1]]) : (lvI === 0 || !!ap[LEVELS[lvI - 1]]));
+            var allowed = !RO && (st0.k === "REJECT" || (on ? !(lvI < LEVELS.length - 1 && ap[LEVELS[lvI + 1]]) : (lvI === 0 || !!ap[LEVELS[lvI - 1]])));
             cb.disabled = !allowed;
-            cb.addEventListener("change", function () {
+            if (!RO) cb.addEventListener("change", function () {
               cb.disabled = true;
               M.post(WAPI + "/" + p.id + "/approval", { level: st0.k, checked: cb.checked, remark: remark.value }).then(function (b) {
                 var np = b && b.data; if (np) { p.approvals = np.approvals; p.status = np.status; }
                 paint(); refreshCell(r.FOLDER_NAME); if (after) after(); M.toast((cb.checked ? "Ticked " : "Unticked ") + st0.label, "ok");
               }, function (e) { cb.checked = !cb.checked; cb.disabled = false; M.toast("Not saved: " + ((e && e.message) || e), "bad"); });
             });
-            boxes.appendChild(el("label", { style: { background: st0.bg, borderColor: st0.bd }, title: allowed ? "" : (on ? "Untick the next level first" : "Tick the level before first") }, [cb, " " + st0.label]));
+            boxes.appendChild(el("label", { style: { background: st0.bg, borderColor: st0.bd }, title: RO ? RO_TXT : allowed ? "" : (on ? "Untick the next level first" : "Tick the level before first") }, [cb, " " + st0.label]));
           });
           var tb = el("table", {}, [el("tr", {}, ["STEP", "BY", "DATE", "REMARK"].map(function (h) { return el("th", { text: h }); }))]);
           tb.appendChild(el("tr", {}, ["UPLOADED", p.uploaded_by || "", fmtT(p.uploaded_at), p.file || ""].map(function (v) { return el("td", { text: String(v) }); })));
@@ -405,7 +416,7 @@
           [x, el("div", { style: { fontWeight: "700", marginBottom: "6px" }, text: r.FOLDER_NAME }),
            el("a", { href: /^(https?:\/\/|\/(?!\/))/i.test(String(p.url)) ? p.url : "#", /* 08-Dec-2026 security: http(s) / same-site only */ target: "_blank", rel: "noopener noreferrer", text: "Open the full photo ↗", style: { display: "inline-block", marginBottom: "6px" } }),
            el("div", { style: { marginBottom: "8px" } }, ["Current status: ", el("b", { text: s0 ? s0.label : "PENDING", style: { background: s0 ? s0.bg : "#EDEDED", padding: "1px 6px" } })]),
-           el("div", { style: { fontWeight: "600", margin: "6px 0 2px" }, text: "APPROVAL" }), boxes, remark,
+           el("div", { style: { fontWeight: "600", margin: "6px 0 2px" }, text: "APPROVAL" }), boxes, RO ? el("div", { "class": "muted", style: { margin: "2px 0 8px" }, text: RO_TXT }) : remark,
            el("div", { style: { fontWeight: "600", margin: "6px 0 4px" }, text: "APPROVAL ROUTING" }), tb].forEach(function (n) { side.appendChild(n); });
         }
         paint();
@@ -415,9 +426,42 @@
         x.addEventListener("click", close); mo.addEventListener("click", function (e) { if (e.target === mo) close(); }); document.addEventListener("keydown", esc);
         document.body.appendChild(mo);
       }
+      // 09-Dec-2026 (user, format "STATUS" sheet): one row per DIV (MENS / LADIES / KIDS) - TOT. OP = options of the DIV from Deepak's
+      // OPT WORKING sheet (server pd_weave_opt.json), then every uploaded photo of the DIV once, by its current status. All photos,
+      // not only the filtered grid; click a DIV to filter the grid to it (again to show all).
+      var SC = [{ k: "UP", h: "TOT PHOTO UPLOAD" }, { k: "PENDING", h: "PENDING" }, { k: "L1", h: "1ST APPROVAL" }, { k: "L2", h: "2ND APPROVAL" },
+                { k: "FINAL", h: "FINAL APPROVAL" }, { k: "REJECT", h: "REJECT" }];
+      function stats() {
+        M.clear(statsBox);
+        if (!PHOTOS) return;
+        var by = {}, z = function () { return { UP: 0, PENDING: 0, L1: 0, L2: 0, FINAL: 0, REJECT: 0, OP: 0 }; }, tot = z();
+        ["MENS", "LADIES", "KIDS"].concat(Object.keys(OPTS.by_div || {})).forEach(function (d) { if (!by[d]) by[d] = z(); });
+        Object.keys(OPTS.by_div || {}).forEach(function (d) { by[d].OP = Number(OPTS.by_div[d]) || 0; });
+        all.forEach(function (r) {
+          var d = String(r.DIV || "").toUpperCase() || "(Blanks)", o = by[d] = by[d] || z();
+          o.key = fmt(r.DIV, "t") || "(Blanks)";   // the grid's own DIV value, for the click filter
+          ((PHOTOS && PHOTOS[r.FOLDER_NAME]) || []).forEach(function (p) { var s0 = stOf(p.status), k = s0 ? s0.k : "PENDING"; o.UP++; o[k]++; });
+        });
+        var divs = Object.keys(by), sel = filters.DIV;
+        divs.forEach(function (d) { Object.keys(tot).forEach(function (k) { tot[k] += by[d][k]; }); if (!by[d].key) by[d].key = d; });
+        var nf = function (v) { return Number(v || 0).toLocaleString("en-IN"); };
+        var thead = el("thead", {}, [
+          el("tr", {}, [el("th", { rowspan: "2", text: "DIV" }), el("th", { rowspan: "2", text: "TOT. OP", title: "Options from OPT WORKING - PD" + (OPTS.period ? " (" + OPTS.period + ")" : "") }),
+            el("th", { "class": "grp", colspan: String(SC.length), text: "STATUS" })]),
+          el("tr", {}, SC.map(function (s) { return el("th", { text: s.h }); }))]);
+        var body = el("tbody", {}, el("tr", { "class": "t" }, [el("td", { text: "TOTAL" }), el("td", { "class": "n", text: nf(tot.OP) })]
+          .concat(SC.map(function (s) { return el("td", { "class": "n", text: nf(tot[s.k]) }); }))));
+        divs.forEach(function (d) {
+          var o = by[d], k = o.key, tr = el("tr", { "class": "d" + (sel && sel[k] ? " on" : ""), title: "Click to show only " + d + " in the grid (click again to show all)" },
+            [el("td", { text: d }), el("td", { "class": "n", text: nf(o.OP) })].concat(SC.map(function (s) { return el("td", { "class": "n", text: nf(o[s.k]) }); })));
+          tr.addEventListener("click", function () { if (sel && sel[k] && Object.keys(sel).length === 1) delete filters.DIV; else { filters.DIV = {}; filters.DIV[k] = 1; } pg = 0; draw(); });
+          body.appendChild(tr);
+        });
+        statsBox.appendChild(el("table", {}, [thead, body]));
+      }
       function pin(t) { if (!t || !t.tHead) return; var top = 0; Array.prototype.forEach.call(t.tHead.rows, function (tr) { Array.prototype.forEach.call(tr.cells, function (th) { th.style.top = Math.floor(top) + "px"; }); top += tr.getBoundingClientRect().height; }); }
       function draw() {
-        closePop();
+        closePop(); stats();
         Object.keys(tabB).forEach(function (k) { tabB[k].className = k === tab ? "on" : ""; });
         var cs = cols(), rows = view(), tot = totals(rows), W = st("widths") || {};
         info.textContent = rows.length.toLocaleString("en-IN") + " of " + base().length.toLocaleString("en-IN") + " rows" + (CFG.refreshed && all[0] ? " · data " + fmtTs(all[0][CFG.refreshed]) : "");
@@ -466,7 +510,7 @@
           var tr = el("tr");
           cs.forEach(function (c) {
             if (c.k === "p") { tr.appendChild(photoCell(r)); return; }
-            if (c.f === "ALL_PHOTO" && Number(r.ALL_PHOTO) > 0) { var ta = el("td", { "class": "n ww-all", title: "Open all " + r.ALL_PHOTO + " photo(s) of this folder - approve several at once" }, el("a", { href: "#", text: fmt(r.ALL_PHOTO, "n") })); ta.addEventListener("click", function (e) { e.preventDefault(); openAll(r); }); tr.appendChild(ta); return; }
+            if (c.f === "ALL_PHOTO" && Number(r.ALL_PHOTO) > 0) { var ta = el("td", { "class": "n ww-all", title: "Open all " + r.ALL_PHOTO + " photo(s) of this folder" + (RO ? "" : " - approve several at once") }, el("a", { href: "#", text: fmt(r.ALL_PHOTO, "n") })); ta.addEventListener("click", function (e) { e.preventDefault(); openAll(r); }); tr.appendChild(ta); return; }
             var v = r[c.f], td = el("td", { "class": c.k === "n" ? "n" : c.k === "d" ? "d" : "", text: fmt(v, c.k), title: c.k === "t" && v ? String(v) : null });
             var g = c.rule ? rate(v, c.rule) : null; if (g) { td.style.background = CLR[g][0]; td.style.color = CLR[g][1]; }
             tr.appendChild(td);
