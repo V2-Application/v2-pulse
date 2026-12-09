@@ -20,6 +20,10 @@
   window.open = function (url, target) {
     var p = libraryPage() && (target === undefined || target === "_blank") ? ownPath(url) : null;
     if (!p) return open.apply(window, arguments);
+    // sl3 (09-Dec-2026): only the app's own pages (/reports/..., /masters/...) go through its router. Pages the server
+    // serves itself (/retail-ops-dashboard, /rxl, /gnd-tracker, /mis/..., /productivity-report ...) are unknown to the
+    // router, which then fell back to Home; they now load normally, still in the same tab.
+    if (!/^\/(reports|masters)\//i.test(p)) { location.assign(p); return null; }
     // same history entry shape React Router writes ({usr, key, idx}), so Back / Forward keep working
     var st = { usr: null, key: Math.random().toString(36).slice(2, 10), idx: ((history.state && history.state.idx) || 0) + 1 };
     history.pushState(st, "", p);
