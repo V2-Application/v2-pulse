@@ -26,7 +26,8 @@ DC = "http://DataCenter.v2rd.com"
 # DataCenter address (:8875) become V2Pulse paths, so they open on whatever host the viewer signed in on
 # (v2pulse.v2retail.com, IP or LAN name) instead of jumping to the DataCenter URL.
 # 09-Dec-2026: also v2pulse.v2retail.com:8875 (port 8875 is not reachable from browsers; only https on 443 is).
-_DC_LINK = re.compile(r"^https?://(?:datacenter(?:\.v2rd\.com)?|192\.168\.151\.27|v2pulse\.v2retail\.com)(?::(\d+))?(/[^?#]*)?(.*)$", re.I)
+# 09-Dec-2026: host must end there (lookahead), so look-alikes such as v2pulse.v2retail.com.example.com never match.
+_DC_LINK = re.compile(r"^https?://(datacenter(?:\.v2rd\.com)?|192\.168\.151\.27|v2pulse\.v2retail\.com)(?=[:/?#]|$)(?::(\d+))?(/[^?#]*)?(.*)$", re.I)
 
 
 def pulse_url(url):
@@ -35,8 +36,10 @@ def pulse_url(url):
     m = _DC_LINK.match(url.strip())
     if not m:
         return url
-    port, path, rest = m.group(1), m.group(2) or "", m.group(3) or ""
+    host, port, path, rest = m.group(1).lower(), m.group(2), m.group(3) or "", m.group(4) or ""
     if port in ("8875", "8881"):   # 08-Dec-2026: V2Pulse moved 8875 -> 8881; old links still work
+        return (path or "/") + rest
+    if port is None and host == "v2pulse.v2retail.com":   # 09-Dec-2026: http:// or https:// V2Pulse links -> V2Pulse path
         return (path or "/") + rest
     if port == "8874":
         return "/control-tower"
