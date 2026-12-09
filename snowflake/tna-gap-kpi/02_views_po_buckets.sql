@@ -18,3 +18,15 @@ create or replace view V2RETAIL.PULSE.V_BI_TNA_GAP_TRANSIT_3D copy grants commen
 
 create or replace view V2RETAIL.PULSE.V_BI_TNA_GAP_VND_CONF_2D copy grants comment = 'T&A GAP VEND PO CONF PENDING GREATER THAN 2 DAYS (Excel 04-GAP-REPORTS) from GOLD.TNA_GAP_HIST' as SELECT *, IFF(F_B1 = 1, PO_NUMBER, NULL) AS PO_B1, IFF(F_B2 = 1, PO_NUMBER, NULL) AS PO_B2, IFF(F_B3 = 1, PO_NUMBER, NULL) AS PO_B3 FROM V2RETAIL.GOLD.TNA_GAP_HIST WHERE GAP_CODE = 'VND_CONF_2D';
 
+-- 09-Dec-2026: the live app reads these views as PULSE_SVC_ROLE (env.bat PULSE_SF_ROLE). "copy grants" keeps
+-- grants only when a view is replaced, so a first create needs them explicitly. Safe to re-run.
+grant select on view V2RETAIL.PULSE.V_BI_TNA_GAP_ASN_APPR_4D to role PULSE_SVC_ROLE;
+grant select on view V2RETAIL.PULSE.V_BI_TNA_GAP_ASN_HOLD to role PULSE_SVC_ROLE;
+grant select on view V2RETAIL.PULSE.V_BI_TNA_GAP_CITY_STAT_OVR to role PULSE_SVC_ROLE;
+grant select on view V2RETAIL.PULSE.V_BI_TNA_GAP_DEL_EXT_3 to role PULSE_SVC_ROLE;
+grant select on view V2RETAIL.PULSE.V_BI_TNA_GAP_DEL_OVR to role PULSE_SVC_ROLE;
+grant select on view V2RETAIL.PULSE.V_BI_TNA_GAP_GATE_2D to role PULSE_SVC_ROLE;
+grant select on view V2RETAIL.PULSE.V_BI_TNA_GAP_PROC_7D to role PULSE_SVC_ROLE;
+grant select on view V2RETAIL.PULSE.V_BI_TNA_GAP_RAISED_LT7 to role PULSE_SVC_ROLE;
+grant select on view V2RETAIL.PULSE.V_BI_TNA_GAP_TRANSIT_3D to role PULSE_SVC_ROLE;
+grant select on view V2RETAIL.PULSE.V_BI_TNA_GAP_VND_CONF_2D to role PULSE_SVC_ROLE;
