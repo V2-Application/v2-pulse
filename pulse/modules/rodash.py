@@ -234,8 +234,17 @@ _B = {"at": 0.0, "data": None, "busy": False}
 _BL = threading.Lock()
 
 
+# 09-Dec-2026: V01 reads dynamic tables refreshed hourly by GOLD.TASK_LQUA_V01_SDC_INTRADAY. The change token of
+# PULSE.V_RODASH_V01_SSN does not move when they refresh, so its cached answer lived 12 h (VERSIONED_TTL) and the live
+# card showed old numbers. A 15-minute slot in its cache key makes it re-read at least every 15 minutes.
+LIVE = {"v01"}
+
+
 def _q(code, sql, binds=None):
-    res = _gw.run_sql("rodash:" + code, sql, binds or {}, ["bundle", code, sql], None, cache_seconds=300, max_rows=200000,
+    key = ["bundle", code, sql]
+    if code in LIVE:
+        key.append(int(_time.time() // 900))
+    res = _gw.run_sql("rodash:" + code, sql, binds or {}, key, None, cache_seconds=300, max_rows=200000,
                       bucket="bi", limit=900)
     names = [str(c).upper() for c in res["columns"]]
     return [dict(zip(names, r)) for r in res["rows"]]
