@@ -60,9 +60,14 @@ _GAP = ("IFF(r.CRNT_DEL_AGING >= 1, '> 1', NULL) AS OD_STD_DEGREE, "
         "ELSE '> 20' END END AS AN_DEGREE_RANGE, "
         # gap #20 ASN RECEIVED BUT NOT APPROVED (01-Dec-2026, Pinku: "STD > 1 and ASN Applied > 2 days"): ASN applied, not
         # approved, days ASN applied -> report date > 2 (01-Dec: 324 lines; the gap table's > 1 day gives 325); STD label "> 1"
-        "IFF(r.STG_ASN_APPLIED IS NOT NULL AND r.STG_ASN_APPROVED IS NULL AND DATEDIFF(DAY, r.STG_ASN_APPLIED, r.AS_OF) > 2, '> 1', NULL) AS AR_STD_DEGREE, "
-        "CASE WHEN r.STG_ASN_APPLIED IS NOT NULL AND r.STG_ASN_APPROVED IS NULL AND DATEDIFF(DAY, r.STG_ASN_APPLIED, r.AS_OF) > 2 THEN CASE WHEN DATEDIFF(DAY, r.STG_ASN_APPLIED, r.AS_OF) <= 5 THEN '1-5' WHEN DATEDIFF(DAY, r.STG_ASN_APPLIED, r.AS_OF) <= 10 THEN '5-10' "
-        "WHEN DATEDIFF(DAY, r.STG_ASN_APPLIED, r.AS_OF) <= 15 THEN '10-15' WHEN DATEDIFF(DAY, r.STG_ASN_APPLIED, r.AS_OF) <= 20 THEN '15-20' ELSE '> 20' END END AS AR_DEGREE_RANGE, "
+        # 08-Dec-2026 (Pinku: "fix #19 and #20", PARAMETER WISE HL links gave "No rows match"): same rule as
+        # PULSE.SP_BUILD_TNA_GAP_PARAM P_NO 20 since 03-Dec = current routing stage ASN APPLIED / ASN ON HOLD (+ SRM Phase 2
+        # name ASN APPLY DONE) and RTNG AGING (CRNT_STAT_AGEING) > 1; ranges on RTNG AGING. Was STG_ASN_APPLIED set +
+        # STG_ASN_APPROVED empty + days since applied > 2 (08-Dec: 220 lines vs the parameter table's 114).
+        "IFF(UPPER(TRIM(r.STATUS)) IN ('ASN APPLIED', 'ASN ON HOLD', 'ASN APPLY DONE') AND r.CRNT_STAT_AGEING > 1, '> 1', NULL) AS AR_STD_DEGREE, "
+        "IFF(UPPER(TRIM(r.STATUS)) IN ('ASN APPLIED', 'ASN ON HOLD', 'ASN APPLY DONE') AND r.CRNT_STAT_AGEING > 1, "
+        "CASE WHEN r.CRNT_STAT_AGEING <= 5 THEN '1-5' WHEN r.CRNT_STAT_AGEING <= 10 THEN '5-10' "
+        "WHEN r.CRNT_STAT_AGEING <= 15 THEN '10-15' WHEN r.CRNT_STAT_AGEING <= 20 THEN '15-20' ELSE '> 20' END, NULL) AS AR_DEGREE_RANGE, "
         # gap #21 ASN REJECTED (01-Dec-2026): current status ASN Rejected (= gap table S_NO 21: 219 lines / 190 POs); STD "COUNT"
         "IFF(CONTAINS(UPPER(r.STATUS), 'ASN REJ'), 'COUNT', NULL) AS AJ_STD_DEGREE, "   # no '%' - the query runs with %s params
         # gap #1 PO ACCEPTENCE DELAY. 04-Dec-2026 (review with Yogi ji: "only POs currently pending vendor acknowledgement,
@@ -87,12 +92,19 @@ _GAP = ("IFF(r.CRNT_DEL_AGING >= 1, '> 1', NULL) AS OD_STD_DEGREE, "
         "WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) <= 2 THEN '1-2' WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) < 5 THEN '3-4' "
         "WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) <= 10 THEN NULL "
         "WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) <= 20 THEN '10-20' "
-        "WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) <= 30 THEN '20-30' ELSE '> 30' END AS ID_DEGREE_RANGE")
+        "WHEN DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.INT_DEL_DT) <= 30 THEN '20-30' ELSE '> 30' END AS ID_DEGREE_RANGE, "
+        # T&A GAP - ASN ON HOLD (07-Dec-2026, Pinku: "same theme as GRC PEND PO WISE"): current status ASN On Hold (= the old
+        # report ece07ba3 / GOLD.TNA_GAP_HIST GAP_CODE ASN_HOLD: 79 lines / 72 POs on 07-Dec); STD "COUNT"; DEGREE RANGE = days
+        # on hold (CRNT_STAT_AGEING) 0-2 DAYS / 3-7 DAYS / ABOVE 7 DAYS, the old report's buckets. CONTAINS, not LIKE: no '%'
+        "IFF(CONTAINS(UPPER(r.STATUS), 'ASN ON HOLD'), 'COUNT', NULL) AS HD_STD_DEGREE, "
+        "IFF(CONTAINS(UPPER(r.STATUS), 'ASN ON HOLD'), CASE WHEN r.CRNT_STAT_AGEING <= 2 THEN '0-2 DAYS' "
+        "WHEN r.CRNT_STAT_AGEING <= 7 THEN '3-7 DAYS' ELSE 'ABOVE 7 DAYS' END, NULL) AS HD_DEGREE_RANGE")
 GAP_DIMS = [("OD_STD_DEGREE", "STD DEGREE"), ("OD_DEGREE_RANGE", "DEGREE RANGE"), ("RV_STD_DEGREE", "STD DEGREE"), ("RV_DEGREE_RANGE", "DEGREE RANGE"),
             ("RV2_STD_DEGREE", "STD DEGREE"), ("RV2_DEGREE_RANGE", "DEGREE RANGE"),
             ("AN_STD_DEGREE", "STD DEGREE"), ("AN_DEGREE_RANGE", "DEGREE RANGE"), ("AR_STD_DEGREE", "STD DEGREE"), ("AR_DEGREE_RANGE", "DEGREE RANGE"), ("AJ_STD_DEGREE", "STD DEGREE"),
             ("PA_STD_DEGREE", "STD DEGREE"), ("PA_DEGREE_RANGE", "DEGREE RANGE"),
-            ("ID_STD_DEGREE", "STD DEGREE"), ("ID_DEGREE_RANGE", "DEGREE RANGE")]
+            ("ID_STD_DEGREE", "STD DEGREE"), ("ID_DEGREE_RANGE", "DEGREE RANGE"),
+            ("HD_STD_DEGREE", "STD DEGREE"), ("HD_DEGREE_RANGE", "DEGREE RANGE")]
 
 
 # 03-Dec-2026 (Pinku: one report per process-delay parameter, "same like PO DELIVERY DT REVISED - COUNT"): T&A gap
@@ -163,6 +175,41 @@ def _stage_sql(tok, std, stages):
 
 _GAP = _GAP + "".join(_stage_sql(t, std, st) for t, _n, _k, _ti, std, st in STAGE_GAPS)
 GAP_DIMS = GAP_DIMS + [d for t, *_x in STAGE_GAPS for d in ((f"{t}_STD_DEGREE", "STD DEGREE"), (f"{t}_DEGREE_RANGE", "DEGREE RANGE"))]
+
+# 08-Dec-2026 (Pinku: "same theme, same functionality" as T&A GAP - ASN ON HOLD on the (P1) reports): the 8 T&A GAP (P1)
+# reports, each a view of this grid. Rule = the report's own dataset rule (bm_tna_gap_*, V2Pulse BI dataset description);
+# DEGREE RANGE = the report's own tile buckets. Counts checked against the reports' tiles on 08-Dec (GAP POs = distinct
+# PO_NO): city 6,756 / gate 35 / transit 84 / del-ovr 384 / del-ext 345 / raised 68 / process 3,218 / vendor conf 1,145.
+# (token, rpt key, STD text, condition, value the ranges use, [(range label, upper bound or None), ...])
+_P1_ST = lambda xs: "UPPER(TRIM(r.STATUS)) IN (" + ", ".join("'" + x + "'" for x in _with_p2(xs)) + ")"
+P1_GAPS = [
+    ("CS", "citystat", "> 0", "r.CRNT_STAT_OVER_AGING > 0", "r.CRNT_STAT_OVER_AGING",
+     [("1-3 DAYS", 3), ("4-7 DAYS", 7), ("ABOVE 7 DAYS", None)]),
+    ("GE", "gate2d", "> 2", _P1_ST(["Gate Entry"]) + " AND r.CRNT_STAT_AGEING > 2", "r.CRNT_STAT_AGEING",
+     [("3-5 DAYS", 5), ("6-10 DAYS", 10), ("ABOVE 10 DAYS", None)]),
+    ("TR", "transit3d", "> 3", _P1_ST(["In Transit"]) + " AND r.CRNT_STAT_AGEING > 3", "r.CRNT_STAT_AGEING",
+     [("4-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    ("DO", "delovr", "> 0", "r.CRNT_DEL_AGING > 0", "r.CRNT_DEL_AGING",
+     [("1-3 DAYS", 3), ("4-7 DAYS", 7), ("ABOVE 7 DAYS", None)]),
+    ("DX", "delext3", "> 3", "r.DELIVERY_COUNT > 3", "r.DELIVERY_COUNT",
+     [("4-5 TIMES", 5), ("6-8 TIMES", 8), ("ABOVE 8 TIMES", None)]),
+    ("RL", "raisedlt7", "<= 7", "DATEDIFF(DAY, r.DOC_DT, r.EX_FACTORY_DEL_DT) <= 7", "DATEDIFF(DAY, r.DOC_DT, r.EX_FACTORY_DEL_DT)",
+     [("0-3 DAYS", 3), ("4-6 DAYS", 6), ("7 DAYS", None)]),
+    ("PS", "proc7d", "> 7", "r.CRNT_STAT_OVER_AGING > 7", "r.CRNT_STAT_OVER_AGING",
+     [("8-15 DAYS", 15), ("16-30 DAYS", 30), ("ABOVE 30 DAYS", None)]),
+    ("VC", "vndconf2d", "> 2", _P1_ST(["PO Created"]) + " AND r.CRNT_STAT_AGEING > 2", "r.CRNT_STAT_AGEING",
+     [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+]
+
+
+def _p1_sql(tok, std, cond, val, rngs):
+    case = "CASE " + " ".join(f"WHEN {val} <= {hi} THEN '{lab}'" for lab, hi in rngs if hi is not None) +            " ELSE '" + rngs[-1][0] + "' END"
+    return (f", IFF({cond}, '{std}', NULL) AS {tok}_STD_DEGREE"
+            f", IFF({cond}, {case}, NULL) AS {tok}_DEGREE_RANGE")
+
+
+_GAP = _GAP + "".join(_p1_sql(t, std, c, v, r) for t, _k, std, c, v, r in P1_GAPS)
+GAP_DIMS = GAP_DIMS + [d for t, *_x in P1_GAPS for d in ((f"{t}_STD_DEGREE", "STD DEGREE"), (f"{t}_DEGREE_RANGE", "DEGREE RANGE"))]
 
 
 def _src():
@@ -252,6 +299,8 @@ LEVELS["PA_RANGE"] = ("DEGREE RANGE", "PA_DEGREE_RANGE", None)   # gap #1 PO ACC
 LEVELS["PA_STD"] = ("STD DEGREE", "PA_STD_DEGREE", None)
 LEVELS["ID_RANGE"] = ("DEGREE RANGE", "ID_DEGREE_RANGE", None)   # gap #28 / #29 INITIAL DELIVERY VS ACTUAL DELIVERY (04-Dec-2026)
 LEVELS["ID_STD"] = ("STD DEGREE", "ID_STD_DEGREE", None)
+LEVELS["HD_RANGE"] = ("DEGREE RANGE", "HD_DEGREE_RANGE", None)   # T&A GAP - ASN ON HOLD (07-Dec-2026)
+LEVELS["HD_STD"] = ("STD DEGREE", "HD_STD_DEGREE", None)
 _RANGE_ORDER = {"OD_RANGE": "CASE K WHEN '1-5' THEN 1 WHEN '5-10' THEN 2 WHEN '10-15' THEN 3 WHEN '15-20' THEN 4 WHEN '> 20' THEN 5 ELSE 9 END",
                 "RV_RANGE": "CASE K WHEN '0 OR EARLIER' THEN 1 WHEN '1-10' THEN 2 WHEN '10-20' THEN 3 WHEN '> 20' THEN 4 ELSE 9 END",
                 "RV2_RANGE": "CASE K WHEN '2' THEN 1 WHEN '3-6' THEN 2 WHEN '7-10' THEN 3 WHEN '> 10' THEN 4 ELSE 9 END",
@@ -259,12 +308,18 @@ _RANGE_ORDER = {"OD_RANGE": "CASE K WHEN '1-5' THEN 1 WHEN '5-10' THEN 2 WHEN '1
                 "AR_RANGE": "CASE K WHEN '1-5' THEN 1 WHEN '5-10' THEN 2 WHEN '10-15' THEN 3 WHEN '15-20' THEN 4 WHEN '> 20' THEN 5 ELSE 9 END",
                 "PA_RANGE": "CASE K WHEN '3-5' THEN 1 WHEN '5-7' THEN 2 WHEN '7-10' THEN 3 WHEN '10-15' THEN 4 WHEN '> 15' THEN 5 ELSE 9 END",
                 "ID_RANGE": "CASE K WHEN '0 OR LESS' THEN 1 WHEN '1-2' THEN 2 WHEN '3-4' THEN 3 WHEN '10-20' THEN 4 WHEN '20-30' THEN 5 WHEN '> 30' THEN 6 ELSE 9 END",
-                "ID_STD": "CASE K WHEN '< 5' THEN 1 WHEN '> 10' THEN 2 ELSE 9 END"}
+                "ID_STD": "CASE K WHEN '< 5' THEN 1 WHEN '> 10' THEN 2 ELSE 9 END",
+                "HD_RANGE": "CASE K WHEN '0-2 DAYS' THEN 1 WHEN '3-7 DAYS' THEN 2 WHEN 'ABOVE 7 DAYS' THEN 3 ELSE 9 END"}
 
 for _t, _n, _k, _ti, _std, _st in STAGE_GAPS:   # gap S.NO 5-15 (03-Dec-2026)
     LEVELS[f"{_t}_RANGE"] = ("DEGREE RANGE", f"{_t}_DEGREE_RANGE", None)
     LEVELS[f"{_t}_STD"] = ("STD DEGREE", f"{_t}_STD_DEGREE", None)
     _RANGE_ORDER[f"{_t}_RANGE"] = "CASE K " + " ".join(f"WHEN '{r}' THEN {i + 1}" for i, r in enumerate(_stage_ranges(_std))) + " ELSE 9 END"
+
+for _t, _k, _std, _c, _v, _r in P1_GAPS:   # T&A GAP (P1) reports (08-Dec-2026)
+    LEVELS[f"{_t}_RANGE"] = ("DEGREE RANGE", f"{_t}_DEGREE_RANGE", None)
+    LEVELS[f"{_t}_STD"] = ("STD DEGREE", f"{_t}_STD_DEGREE", None)
+    _RANGE_ORDER[f"{_t}_RANGE"] = "CASE K " + " ".join(f"WHEN '{lab}' THEN {i + 1}" for i, (lab, _h) in enumerate(_r)) + " ELSE 9 END"
 
 EXP = Explorer(
     key="tnagrc", prefix="/api/v1/mis/tna-grc-explorer", name="T&A GRC Pending Explorer", read=_read, connect=_connect,
