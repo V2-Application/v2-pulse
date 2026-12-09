@@ -4009,6 +4009,9 @@
       // 23-Nov-2026 (coarser links): a parent column "⤓" (th.sx-lkp), an allocated one (th.sx-lka) - the marker comes from
       // the group name (data-mk, shown by CSS), the tooltip line says what the figure is
       var nm = el("span", { "class": "nm", "data-mk": m.lk && m.lv ? m.lmk || srcMk(m.lk) : null, title: (m.lk ? lvTitle(m.lk, m.lv) + "\n" : "") + famTitle(m.gl) + " · " + m.l + (m.l !== m.base ? " (" + m.base + ")" : "") + " · click to sort" + (meta.can.columns ? " · double-click to rename" : ""), text: (P.head2 ? head2(hl) : hl) + unit + (curSort() === m.k ? (st.desc ? " ▼" : " ▲") : "") });
+      // 09-Dec-2026 (Pinku: "ROUTING_IMAGES column not resizable properly"): P.head2 headings get a break chance after _ . -
+      // so a one-word heading such as ROUTING_IMAGES can wrap when its column is dragged narrower (see the min-width pass)
+      if (P.head2 && /[._\-]./.test(nm.textContent)) { var nmT = nm.textContent; M.clear(nm); nmT.split(/(?<=[._\-])/).forEach(function (pc, i) { if (i) nm.appendChild(document.createElement("wbr")); nm.appendChild(document.createTextNode(pc)); }); }
       // click = sort (after a moment, so a double-click does not sort twice); double-click = rename in place (admin)
       var sortT = null, lastC = 0;
       nm.addEventListener("click", function (e) {
@@ -4593,7 +4596,11 @@
           // line, so a heading never wraps past its 2-word lines (also over P.fitData and dragged widths)
           if (P.head2) fks.forEach(function (k) {   // Shrink mode (st.fm "s"): headings wrap between WORDS - never narrower than the longest word
             var th = k && t.querySelector('th.c[data-k="' + k + '"] .nm'); if (!th) return;
-            var hw = Math.max.apply(null, th.textContent.split(st.fm === "s" ? /\s+/ : "\n").map(function (ln) { return textW(ln, fontOf(th)); }));
+            // word mode (Shrink, or a column this viewer dragged): the heading wraps at spaces and after _ . - so the column
+            // can be as narrow as its longest WORD; otherwise it keeps its 2-word lines
+            var wm = st.fm === "s" || !!(st.mw || {})[k];
+            th.style.setProperty("white-space", wm ? "pre-wrap" : "", wm ? "important" : "");
+            var hw = Math.max.apply(null, th.textContent.split(wm ? /\s+|(?<=[._\-])/ : "\n").map(function (ln) { return textW(ln, fontOf(th)); }));
             var need = Math.ceil(hw + 14);
             if ((st.widths[k] || 0) < need) st.widths[k] = need;
           });
