@@ -25,7 +25,8 @@ DC = "http://DataCenter.v2rd.com"
 # 2026-11-17: keep people inside V2Pulse. Links to the old Report Portal (:8874) or to V2Pulse's own raw
 # DataCenter address (:8875) become V2Pulse paths, so they open on whatever host the viewer signed in on
 # (v2pulse.v2retail.com, IP or LAN name) instead of jumping to the DataCenter URL.
-_DC_LINK = re.compile(r"^https?://(?:datacenter(?:\.v2rd\.com)?|192\.168\.151\.27)(?::(\d+))?(/[^?#]*)?(.*)$", re.I)
+# 09-Dec-2026: also v2pulse.v2retail.com:8875 (port 8875 is not reachable from browsers; only https on 443 is).
+_DC_LINK = re.compile(r"^https?://(?:datacenter(?:\.v2rd\.com)?|192\.168\.151\.27|v2pulse\.v2retail\.com)(?::(\d+))?(/[^?#]*)?(.*)$", re.I)
 
 
 def pulse_url(url):
