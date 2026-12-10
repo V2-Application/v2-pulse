@@ -6490,6 +6490,149 @@
     register("hr-manpower-plan", P);
   })();
 
+  // ── VENDOR PERFORMANCE (10-Dec-2026, V60755: "replicate srm.v2retail.com/analytics/vendor-performance in B&M > VENDOR, format
+  // like the T&A routing ?rpt=macro dashboard"). Server pulse/modules/mis_vendor_perf_explorer.py over PULSE.V_BI_SRM_VENDOR_PERF
+  // (daily copy of SRM vendor_performance_comprehensive_mv). ?rpt=mc (Division › Major cat › Vendor, SRM "Vendor + Major
+  // Category") | vendor (Vendor › Major cat, SRM "Vendor-wise"). Summary = SRM company totals + vendors by score band per division.
+  (function () {
+    var RPT = { mc: { t: "DIVISION › MAJOR CATEGORY › VENDOR", lv: ["DIV", "MC", "VENDOR"] },
+      vendor: { t: "VENDOR-WISE", lv: ["VENDOR", "MC"] } };
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "mc"; }
+    function pct(a, b) { a = Number(a); b = Number(b); return b ? (a / b * 100).toFixed(1) + "%" : "–"; }
+    function money(v) {
+      v = Number(v || 0);
+      var two = function (x) { return x.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+      return P._unit === "L" ? "Rs " + two(v / 1e5) + " L" : P._unit === "C" ? "Rs " + two(v / 1e7) + " Cr" : P._unit === "1" ? "Rs " + M.fmt(v, "int") : "₹ " + M.compact(v);
+    }
+    function css() {
+      if (document.getElementById("vpx-css")) return;
+      // score bands: green -> red, the SRM score badge colours (Excellent .. Poor)
+      document.head.appendChild(el("style", { id: "vpx-css", text: [
+        ".vpx{border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:6px 0;padding:6px 10px;--vb1:#15803d;--vb2:#22c55e;--vb3:#eab308;--vb4:#f97316;--vb5:#dc2626}",
+        ".vpx-hd{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:2px 0;color:var(--fg);font:inherit;font-weight:600;cursor:pointer;text-align:left}",
+        ".vpx-hd .muted{font-weight:400}.vpx.busy .vpx-bd{opacity:.55}",
+        ".vpx-bd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;margin:6px 0 4px}",
+        "@media (max-width:1100px){.vpx-bd{grid-template-columns:minmax(0,1fr)}}",
+        ".vpx-kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start}",
+        ".vpx-k{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--surface-2);min-width:0}",
+        ".vpx-k .l{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        ".vpx-k .v{font-size:19px;font-weight:700;color:var(--fg);font-variant-numeric:tabular-nums;line-height:1.3}",
+        ".vpx-k .s{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        ".vpx-ch .t{font-size:12px;font-weight:600;color:var(--fg)}.vpx-ch .t span{font-weight:400;color:var(--muted)}",
+        ".vpx-lg{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--muted);margin:4px 0 6px}",
+        ".vpx-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}",
+        ".vpx-r{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;align-items:center;gap:8px;min-height:20px;font-size:12px;border-radius:4px;padding:0 2px}",
+        ".vpx-r:hover{background:var(--surface-2)}.vpx-r .n{color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        ".vpx-r .x{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.vpx-r .x b{color:var(--fg);font-weight:600}",
+        ".vpx-tr{display:flex;gap:2px;height:12px}.vpx-tr i{display:block;height:100%;min-width:2px}.vpx-tr i:last-child{border-radius:0 4px 4px 0}",
+        ".vpx-tip{position:fixed;z-index:9999;pointer-events:none;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);padding:6px 9px;font-size:12px;line-height:1.5;max-width:260px}",
+        ".vpx-tip b{font-weight:700}.vpx-tip .m{color:var(--muted)}.vpx-tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}"
+      ].join("\n") }));
+    }
+    var OPEN = "vpx.summary.open";
+    function summary(box, filters, api) {
+      css();
+      var open = true;
+      try { open = localStorage.getItem(OPEN) !== "0"; } catch (e) { /* storage off */ }
+      if (!box.firstChild) {
+        var hd = el("button", { type: "button", "class": "vpx-hd", "aria-expanded": "true" });
+        box.appendChild(el("div", { "class": "vpx" }, [hd, el("div", { "class": "vpx-bd" })]));
+        hd.addEventListener("click", function () {
+          var bd = box.querySelector(".vpx-bd"), now = bd.style.display === "none";
+          bd.style.display = now ? "" : "none"; hd.setAttribute("aria-expanded", String(now)); paintHd(now);
+          try { localStorage.setItem(OPEN, now ? "1" : "0"); } catch (e) { /* storage off */ }
+        });
+      }
+      var wrapEl = box.firstChild, head = wrapEl.firstChild, body = wrapEl.lastChild;
+      function paintHd(isOpen) {
+        M.clear(head);
+        head.appendChild(el("span", { text: isOpen ? "▾" : "▸" }));
+        head.appendChild(el("span", { text: "Summary" }));
+        head.appendChild(el("span", { "class": "muted tiny", text: Object.keys(filters).some(function (k) { return (filters[k] || []).length; }) ? "· rows matching the filters" : "· all vendors" }));
+      }
+      paintHd(open); body.style.display = open ? "" : "none";
+      wrapEl.classList.add("busy");
+      M.post(api + "/summary", { filters: filters }).then(function (r) {
+        wrapEl.classList.remove("busy"); M.clear(body);
+        var t = r.total || {}, n = function (x) { return M.fmt(x, "int"); };
+        function card(l, v, s, tip) { return el("div", { "class": "vpx-k", title: tip || "" }, [el("div", { "class": "l", text: l }), el("div", { "class": "v", text: v }), el("div", { "class": "s", text: s })]); }
+        body.appendChild(el("div", { "class": "vpx-kp" }, [
+          card("Vendors", n(t.VND), n(t.VND_PO) + " with open PO"),
+          card("Qualified articles", n(t.QA), "lifetime sale >= Rs 1 lakh"),
+          card("HH articles", n(t.HH), pct(t.HH, t.RA) + " of rated articles"),
+          card("Total sales", money(t.SALES), "lifetime, qualified articles"),
+          card("Open PO value", money(t.PO), "PO coverage " + pct(t.PO, t.SALES)),
+          card("GRC value", money(t.GRC), "GRC / PO " + (Number(t.PO) ? (Number(t.GRC) / Number(t.PO)).toFixed(2) : "–")),
+          card("Vendor score", t.SCORE === null || t.SCORE === undefined ? "–" : M.fmt(t.SCORE, "int"), "GP PSF ach " + (t.ACH == null ? "–" : Number(t.ACH).toFixed(0) + "%") + " · ROI " + (t.ROI == null ? "–" : Number(t.ROI).toFixed(0) + "%"),
+            "GP PSF achievement 40 + ROI 35 + HH% 25 points, on these rows' totals"),
+          card("PO shortage", money(t.SHORT), n(t.VND_SHORT) + " vendors need PO", "Required PO (10% / 5% / 3% of sales by HH%) - open PO"),
+          card("Weighted ROI", t.ROI == null ? "–" : Number(t.ROI).toFixed(1) + "%", "EBITDA / investment x 1200")]));
+        var bands = r.bands || [], divs = r.divisions || [], max = Math.max.apply(null, divs.map(function (x) { return x.N; }).concat([1]));
+        var ch = el("div", { "class": "vpx-ch" }, [el("div", { "class": "t" }, [document.createTextNode("Vendors by score band "), el("span", { text: "· per division, each vendor scored on its division totals" })]),
+          el("div", { "class": "vpx-lg" }, bands.map(function (b, i) { return el("span", {}, [el("i", { style: { background: "var(--vb" + (i + 1) + ")" } }), document.createTextNode(b.label)]); }))]);
+        var tip = document.querySelector(".vpx-tip") || document.body.appendChild(el("div", { "class": "vpx-tip", role: "tooltip" }));
+        tip.style.display = "none";
+        divs.forEach(function (x) {
+          var tr = el("div", { "class": "vpx-tr", style: { width: (x.N / max * 100) + "%" } });
+          bands.forEach(function (b, i) { if (x[b.key]) tr.appendChild(el("i", { style: { flexGrow: String(x[b.key]), background: "var(--vb" + (i + 1) + ")" } })); });
+          var good = Number(x.B1 || 0) + Number(x.B2 || 0);
+          var row = el("div", { "class": "vpx-r", tabindex: "0", "aria-label": x.DIVISION + ": " + x.N + " vendors, " + good + " good or excellent" }, [
+            el("span", { "class": "n", text: x.DIVISION }), el("div", {}, [tr]),
+            el("span", { "class": "x" }, [el("b", { text: n(x.N) }), document.createTextNode(" · " + (x.N ? (good / x.N * 100).toFixed(0) : 0) + "% good")])]);
+          function show(e) {
+            M.clear(tip);
+            tip.appendChild(el("div", {}, [el("b", { text: x.DIVISION })]));
+            tip.appendChild(el("div", { "class": "m", text: n(x.N) + " vendors · sales " + money(x.SALES) }));
+            bands.forEach(function (b, i) { tip.appendChild(el("div", {}, [el("i", { style: { background: "var(--vb" + (i + 1) + ")" } }), document.createTextNode(b.label + ": " + n(x[b.key]))])); });
+            var rc = row.getBoundingClientRect(), px = e && e.clientX ? e.clientX + 14 : rc.left + 110, py = e && e.clientY ? e.clientY + 12 : rc.bottom + 4;
+            tip.style.display = ""; tip.style.left = Math.min(px, window.innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = Math.min(py, window.innerHeight - tip.offsetHeight - 8) + "px";
+          }
+          function hide() { tip.style.display = "none"; }
+          row.addEventListener("mousemove", show); row.addEventListener("mouseleave", hide); row.addEventListener("focus", show); row.addEventListener("blur", hide);
+          ch.appendChild(row);
+        });
+        body.appendChild(ch);
+      }, function () { wrapEl.classList.remove("busy"); M.clear(body); body.appendChild(el("div", { "class": "muted small", text: "The summary could not be loaded - refresh the page to try again." })); });
+    }
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/vendor-perf", short: "Vendor performance", frozen0: "_d_DIVISION", leadDims: ["DEPT"],
+      // the T&A routing dashboard's format: Excel-style drill-down with sub-totals + Grand total, every level open
+      drill: true, drillOpenAll: true, drillRollup: true, noticeTip: true,
+      stickyHScroll: true, autoFit: true, unitNote: true, sumUnit: true, drillRepeat: true, dblFilter: true, fullGrid: true, leadToggle: true,
+      storeH: ["COMPANY", "DIV", "MC"], storeAttrH: [], prodH: ["VENDOR"], attrH: ["BAND", "POST"],
+      storePill: "Division / MC", prodPill: "Vendor", wideDims: ["VENDOR_NC", "VENDOR_NAME"],
+      sub: "SRM Vendor Performance (srm.v2retail.com/analytics/vendor-performance): every vendor by division and major category - articles by performance bucket (HH / H / N / V / VV), lifetime / YTD / MTD sales of qualified articles, GP per sq ft and achievement, ROI, open PO and GRC value, PO coverage and shortage, vendor score (0-100) and rank in the major category. Copied from SRM every morning.",
+      grain: "vendor x major category", allName: "all vendors", rowLabel: "Division › major category › vendor",
+      gbyNames: { DIV: "DIVISION", MC: "MAJOR CAT", VENDOR: "VENDOR" },
+      quickF: ["DIV", "MC", "VENDOR", "BAND", "POST"],
+      summary: summary,
+      gbyCommon: [["DIV"], ["DIV", "MC"], ["DIV", "MC", "VENDOR"], ["VENDOR"], ["VENDOR", "MC"], ["BAND", "VENDOR"]],
+      sortRe: /^m_sales$/, notBuilt: "The vendor performance data has not loaded from SRM yet - it is copied every morning after SRM refreshes it.",
+      presetLabels: { store: "Division › Major cat › Vendor", product: "Vendor › Major cat (vendor-wise)" },
+      searchPh: "Jump to vendor, major category, division…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Vendors", "Total sales", "Open PO value", "HH %", "Vendor score"],
+      tiles: function (v, ready) {
+        return [asOfTile(ready, "copied from SRM"),
+          { k: "Vendors", v: M.fmt(v.T_VND, "int"), s: "with sales or open PO" },
+          { k: "Total sales", v: money(v.T_SALES), s: "lifetime, qualified articles" },
+          { k: "Open PO value", v: money(v.T_PO), s: "PO coverage " + pct(v.T_PO, v.T_SALES) },
+          { k: "HH %", v: pct(v.T_HH, v.T_RATED), s: M.fmt(v.T_HH, "int") + " HH articles" },
+          { k: "Vendor score", v: v.T_SCORE === null || v.T_SCORE === undefined ? "–" : M.fmt(v.T_SCORE, "int"), s: "PO shortage " + money(v.T_SHORT) }];
+      },
+      init: function (st, LV) {
+        var lv = RPT[rk()].lv.filter(function (k) { return LV[k]; });
+        if (!lv.length) return;
+        st.levels = lv.slice(); st.view = "detail"; st.gmode = "drill"; st.dgk = lv.slice();
+        st.sort = "m_sales"; st.desc = true;
+      }
+    });
+    Object.defineProperty(P, "stateKey", { get: function () { return "vpx1.state." + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return "VENDOR PERFORMANCE - " + RPT[rk()].t; } });
+    Object.defineProperty(P, "stem", { get: function () { return "VENDOR_PERFORMANCE_" + rk().toUpperCase(); } });
+    register("vendor-perf", P);
+  })();
+
   // ── T&A GAP REPORT - FUNCTION WISE (28-Nov-2026, Pinku: "same like the T&A - GRC PEND PO WISE grid"): the Excel
   // 'TNA - GAP REPORT PARAMETER FOR ALL COMPANY' (S.NO .. RCA(HL), 29 parameters, TTL + degree ranges, COUNT = POs, QTY) from
   // the GRC pending master. Server pulse/modules/mis_tna_gap_explorer.py over PULSE.V_BI_TNA_GAP_PARAM. Same Excel grid
