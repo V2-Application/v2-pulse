@@ -17,17 +17,32 @@
   var D = SEL + ":has(> button)", C = SEL + ":has(> span.truncate):has(> button)";
   // dc3 (Pinku: "same also use hide button"): the icon is both the show AND the hide control - it stays after the title
   // text in both states (open = highlighted); the description text opens below the title
+  // dc5 (Pinku: "do attractive ui of icons"): a round chip with a drawn "i" (SVG mask, crisp at any zoom) instead of the
+  // thin text glyph - soft blue at rest, lifts on hover, solid blue with a white "i" while open; the text fades in
+  var I = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='6.6' r='1.9'/%3E" +
+    "%3Cpath d='M12 11v7.2' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E\")";
+  var B = D + " > button";
   var css =
     "main#main header:has(> div.flex.items-start.muted > button){position:relative}" +
     D + " > span.truncate{display:none !important}" +
     C + "{margin:0 !important;height:0;overflow:visible}" +
     // the icon, after the title text (placed by place() below), open or closed
-    D + " > button{position:absolute;left:var(--pdc-x,0);top:var(--pdc-y,0);z-index:2;font-size:0 !important;padding:2px !important;" +
-      "min-height:0;height:auto;line-height:1;border-radius:50%}" +
+    B + "{position:absolute;left:var(--pdc-x,0);top:var(--pdc-y,0);z-index:2;font-size:0 !important;padding:0 !important;" +
+      "width:22px;height:22px;min-height:0;display:inline-grid;place-items:center;border-radius:50%;cursor:pointer;" +
+      "color:var(--brand,#2563eb);background:linear-gradient(180deg,#f4f8ff,#e6efff) !important;border:1px solid #c7d8fb !important;" +
+      "box-shadow:0 1px 2px rgba(16,24,40,.08);transition:background .18s,color .18s,border-color .18s,box-shadow .18s,transform .18s}" +
     "main#main header:not(.pdc-ok) > div.flex.items-start.muted > button{visibility:hidden}" +
-    D + " > button::after{font-size:15px;line-height:1;color:var(--brand,#2563eb);content:\"\\24D8\"}" +
-    // open: the same icon, highlighted
-    D + " > span:not(.truncate) + button{background:rgba(37,99,235,.14) !important}";
+    B + "::after{content:\"\";width:13px;height:13px;background:currentColor;-webkit-mask:" + I + " center/contain no-repeat;mask:" + I + " center/contain no-repeat}" +
+    B + ":hover{background:linear-gradient(180deg,#e9f1ff,#d6e4ff) !important;border-color:#93b4f5 !important;" +
+      "box-shadow:0 3px 8px rgba(37,99,235,.22);transform:translateY(-1px)}" +
+    B + ":active{transform:translateY(0) scale(.94)}" +
+    B + ":focus-visible{outline:2px solid var(--brand,#2563eb);outline-offset:2px}" +
+    // open: the same icon, solid blue with a white "i"
+    D + " > span:not(.truncate) + button{color:#fff;background:linear-gradient(180deg,#3b82f6,#2563eb) !important;" +
+      "border-color:#1d4ed8 !important;box-shadow:0 2px 8px rgba(37,99,235,.38)}" +
+    D + " > span:not(.truncate){animation:pdc-in .2s ease-out}" +
+    "@keyframes pdc-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}" +
+    "@media (prefers-reduced-motion:reduce){" + B + "," + D + " > span{transition:none;animation:none}}";
   function addCss() {
     if (document.getElementById("pulse-desccollapse-css")) return;
     var s = document.createElement("style");
