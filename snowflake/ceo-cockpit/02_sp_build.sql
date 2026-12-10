@@ -1186,6 +1186,16 @@ begin
   end;
 
   commit;
+
+  -- 2026-12-10 change set (PO menu, B&M panel, grades, stock per sq ft, Finance, new stores): its own procedure, run after this
+  -- build has committed (a live build deletes every cell of the day, so the extension must come after it). A failure there is
+  -- logged in CEO_CKPT_RUN and does not fail this build.
+  begin
+    call V2RETAIL.PULSE.SP_CEO_CKPT_EXT(:asof);
+  exception when other then
+    e := sqlerrm;
+    insert into V2RETAIL.PULSE.CEO_CKPT_RUN (AS_OF, SECTION, STATUS, ERROR) values (:asof, 'x_extension', 'FAILED', :e);
+  end;
   return 'CEO cockpit ' || :asof || ': ' || ok || ' sections ok, ' || bad || ' failed' || iff(live, '', ' (history rebuild: live-only sections skipped)');
 end;
 $$;
