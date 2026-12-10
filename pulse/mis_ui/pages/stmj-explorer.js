@@ -6298,13 +6298,13 @@
 
   // ── T&A PO DELETION - Excel grid (30-Nov-2026, Pinku: "same Excel grid as LIVE GRC TRACKER" for report 2f09b76a):
   // one row per deleted PO line (SAP). Server pulse/modules/mis_tna_po_del_explorer.py over PULSE.V_BI_PO_DELETION.
-  // Same look as the SRM GRC tracker (navy headings, yellow TOTAL / SUB TOTAL) - the page sets data-srmgrc for that CSS.
+  // 10-Dec-2026 (Pinku: "same like T&A GAP - ASN ON HOLD"): the T&A GRC PEND look - light-blue PART-A bands and headings,
+  // key headings yellow (server default formats), peach TOTAL / SUB TOTAL, yellow divider; no navy SRM theme (data-srmgrc).
   (function () {
-    if (/^\/mis\/tna-po-deletion/.test(location.pathname)) document.documentElement.setAttribute("data-srmgrc", "1");
     var cr = function (v) { var n = Number(v || 0); return n >= 1e7 ? "Rs " + (n / 1e7).toFixed(1) + " Cr" : n >= 1e5 ? "Rs " + (n / 1e5).toFixed(1) + " L" : "Rs " + Math.round(n).toLocaleString("en-IN"); };
     var P = Object.assign({}, SHARED, {
       api: "/api/v1/mis/tna-po-deletion", short: "PO Deletion", frozen0: "_d_PO_NO",
-      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: true,
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,   // 10-Dec: no Units line (as ASN ON HOLD)
       // 01-Dec-2026 (Pinku: "same functionality as LIVE GRC TRACKER"): the report's slicers -> this grid's slicers
       extFilters: { seg: "SEGMENT", division: "DIVISION", sub_div: "SUB_DIVISION", maj_cat: "MAJOR_CATEGORY", vendor: "VENDOR",
         po_type: "PO_TYPE", age_band: "AGE_BAND", reraise_status: "RERAISE", deleted_month: "DELETED_MONTH", po_month: "PO_MONTH", deleted_by: "DELETED_BY" },
@@ -6344,7 +6344,8 @@
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.dateTree = true; P.xlSame = true;
     P.navBtns = true; P.xlTitle = "T&A-PO-DELETION-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "tnapodel2.state"; } });
+    P.totIds = ["x_qty", "x_val", "x_rr_qty", "x_rr_val", "x_nr_qty", "x_nr_val"]; P.totDec = 1;   // 10-Dec: totals 1 decimal, as ASN ON HOLD
+    Object.defineProperty(P, "stateKey", { get: function () { return "tnapodel3.state"; } });   // 3: everyone starts once from the new look
     Object.defineProperty(P, "title", { get: function () { return "T&A PO DELETION - DETAILED"; } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_PO_DELETION"; } });
     register("tna-po-deletion", P);

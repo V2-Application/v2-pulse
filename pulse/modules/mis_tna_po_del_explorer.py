@@ -104,21 +104,62 @@ EXP = Explorer(
 _engine_config = EXP.config
 
 
+# 10-Dec-2026 (Pinku: "same like T&A GAP - ASN ON HOLD"): the detail columns in Excel bands (PART-A ...) as the T&A GRC
+# PEND grid, the key columns' headings yellow, the rest light blue (#DDEBF7), white cells - the GRC PEND admin formats.
+DIM_BANDS = [
+    ("PART-A PO - VENDOR", ["PO_NO", "PO_ITEM", "PO_TYPE", "PO_DATE", "VENDOR_CODE", "VENDOR_NAME", "VENDOR_CITY", "PLANT",
+                            "PO_CREATED_BY"]),
+    ("PART-A PRODUCT", ["SEG", "DIVISION", "SUB_DIV", "MAJ_CAT", "ARTICLE", "ARTICLE_DESC", "MC_DESC"]),
+    ("PART-A DELETION", ["STATUS", "PO_DELETE_SCOPE", "DELETED_DATE", "DELETED_BY", "DELETED_TCODE", "AGE_BAND"]),
+    ("PART-A RE-RAISE", ["RERAISE_STATUS", "RERAISED_PO", "RERAISED_PO_DATE"]),
+]
+YELLOW_HEAD = {"PO_NO", "VENDOR_NAME", "SEG", "DIVISION", "SUB_DIV", "MAJ_CAT", "DELETED_DATE", "RERAISE_STATUS"}
+_HEAD = {"al": "c", "bg": "#DDEBF7", "fc": "#000000", "wr": 1}
+_CELL = {"bg": "#FFFFFF", "fc": "#000000"}
+
+
+def _default_formats():
+    out = {}
+    for d, _l in DIMS:
+        out["_d_" + d] = {"head": dict(_HEAD, bg="#FFFF00") if d in YELLOW_HEAD else dict(_HEAD), "cell": dict(_CELL)}
+    for c in MEASURES:
+        out[c["id"]] = {"head": dict(_HEAD), "cell": dict(_CELL)}
+    return out
+
+
 def _default_layout():
     groups = collections.OrderedDict()
     for c in MEASURES:
         groups.setdefault(c["band"], []).append(c["id"])
-    return {"order": ["_d_" + d for d, _l in DIMS] + [c["id"] for c in MEASURES],
-            "groups": [{"name": g, "cols": ids} for g, ids in groups.items()],
+    dim_ids = ["_d_" + d for _b, ds in DIM_BANDS for d in ds]
+    return {"order": dim_ids + [c["id"] for c in MEASURES],
+            "groups": [{"name": b, "cols": ["_d_" + d for d in ds]} for b, ds in DIM_BANDS]
+            + [{"name": g, "cols": ids} for g, ids in groups.items()],
             "frozen": {"_d_PO_NO": 1, "_d_PO_ITEM": 1}}
 
 
 def _config(refresh=False):
-    """Until an admin saves a layout, the report's blocks are the layout (nothing is written)."""
+    """Until an admin saves a layout, the report's blocks are the layout (nothing is written). A saved layout without
+    bands on the detail columns gets the PART-A bands (and their column order) in front of its own; saved formats
+    win per column, the ASN ON HOLD look fills the rest."""
     v = _engine_config(refresh)
+    dflt = _default_layout()
     if not v.get("updated_by"):
-        v = dict(v, layout=dict(_default_layout(), **(v.get("layout") or {})))
-    return v
+        v = dict(v, layout=dict(dflt, **(v.get("layout") or {})))
+    else:
+        lay = dict(v.get("layout") or {})
+        groups = list(lay.get("groups") or [])
+        if not any(str(c).startswith("_d_") for g in groups for c in (g.get("cols") or [])):
+            dim_groups = dflt["groups"][:len(DIM_BANDS)]
+            dim_ids = [c for g in dim_groups for c in g["cols"]]
+            rest = [c for c in (lay.get("order") or dflt["order"]) if c not in set(dim_ids)]
+            # the saved freeze (PO, SEG .. MAJ-CAT, VND CD) is no longer a left-hand block in the band order: PO NO. + ITEM
+            lay.update(groups=dim_groups + groups, order=dim_ids + rest, frozen=dict(dflt["frozen"]))
+            v = dict(v, layout=lay)
+    fm = _default_formats()
+    for k, f in (v.get("formats") or {}).items():
+        fm[k] = f
+    return dict(v, formats=fm)
 
 
 EXP.config = _config
