@@ -47,8 +47,11 @@
     { id: "riss", sec: "TRACKERS", title: "Issue Tracker", api: "/api/v1/retail-ops-issue-tracker", page: "/retail-ops-issue-tracker",
       lv: { DEPT: "DEPT" }, depth: 1, flat: "SUMMARY", noscope: true }
   ];
+  // 11-Dec-2026 (user): these report cards are not shown on the page. They stay defined because the KPI cards read their data.
+  var HIDE = { rxl: 1, mrst: 1, sop: 1, yn: 1, stfx: 1, vvx: 1, vvm: 1, ops: 1, dc: 1, aud: 1, pln: 1, adm: 1, fin: 1, prodx: 1, hrd: 1 };
+  function libShown(c) { return !HIDE[c.id]; }
   var SECS = [];
-  CARDS.forEach(function (c) { if (SECS.indexOf(c.sec) < 0) SECS.push(c.sec); });
+  CARDS.filter(libShown).forEach(function (c) { if (SECS.indexOf(c.sec) < 0) SECS.push(c.sec); });
   var LEVELS = ["TERRITORY", "ZONE", "CLUSTER", "STORE", "DEPT"];
   var TOTALS = ["TOTAL", "TTL", "SUB TOTAL", "PAN INDIA"];
   var EMBED = /[?&]embed=1/.test(location.search);
@@ -122,8 +125,8 @@
 
   // ── SALES: store rows (RXL page API: TD = last sale date, MTD = month to that date, LY = same date last year;
   //    MRST one liner: /api/v1/retail-ops-dashboard/mrst, its latest day) summed per territory / zone / state / cluster / store
-  function dv(a, b) { return b ? a / b : null; }
-  function gr(a, b) { return b ? a / b - 1 : null; }
+  function dv(a, b) { var x = b ? a / b : null; return x === null || isFinite(x) ? x : null; }   // 11-Dec-2026: no NaN on screen
+  function gr(a, b) { var x = b ? a / b - 1 : null; return x === null || isFinite(x) ? x : null; }
   // PSF slab of a store (08-Dec-2026, user: slab = MTD sale per sq ft per day, as RXL's PSF / day)
   var SLABS = ["1. PSF < 20", "2. PSF 20-30", "3. PSF 30-40", "4. PSF 40+"];
   function slabOf(sale, areaDays) {
@@ -416,6 +419,7 @@
 
   // ── page
   function visible(c) {
+    if (!libShown(c)) return false;
     if (st.month && c.id !== "rxl") return false;   // a past month: only the RXL card has history
     if (st.sec && c.sec !== st.sec) return false;
     if (!st.q) return true;
@@ -454,8 +458,8 @@
     tiles();
   }
   function tiles() {
-    var t = [{ k: "", label: "All reports", n: CARDS.length, s: SECS.length + " sections" }, { k: "OPS KPI", label: "OPS KPI · 1 PAGE", n: XL.length, s: "KPI from the Excel" }].concat(SECS.map(function (s) {
-      return { k: s, label: s, n: CARDS.filter(function (c) { return c.sec === s; }).length, s: "reports" };
+    var t = [{ k: "", label: "All reports", n: CARDS.filter(libShown).length, s: SECS.length + " sections" }, { k: "OPS KPI", label: "OPS KPI · 1 PAGE", n: XL.length, s: "KPI from the Excel" }].concat(SECS.map(function (s) {
+      return { k: s, label: s, n: CARDS.filter(function (c) { return libShown(c) && c.sec === s; }).length, s: "reports" };
     }));
     document.getElementById("tiles").innerHTML = t.map(function (x) {
       return '<button type="button" class="tile" data-sec="' + esc(x.k) + '" aria-pressed="' + (st.sec === x.k) + '"><span class="k">' + esc(x.label) +
@@ -822,7 +826,7 @@
   ];
   // one card per KPI and period: the TOTAL / ZONE / STATE / SSN / CLUSTER / STORE WISE rows of a KPI are its breakdown tabs, not separate cards
   var XL = [], XIX = {};
-  var DROP = { 301: 1, 302: 1, 303: 1, 304: 1, 305: 1, 307: 1, 306: 1 };   // 10-Dec-2026 (user): MANPOWER SHORTAGE removed. 08-Dec-2026 (user): DAY WISE SALE, SALE GROWTH TD/MTD, PSF · GM · AREA, SLAB WISE, HIGH STR C-ARTICLE removed
+  var DROP = { 179: 1, 180: 1, 187: 1, 189: 1, 301: 1, 302: 1, 303: 1, 304: 1, 305: 1, 307: 1, 306: 1 };   // 11-Dec-2026 (user): VV ART / VV MAJ CAT CONVERTED INTO H/HH/G/N TD cards removed (MTD kept). 10-Dec-2026 (user): MANPOWER SHORTAGE removed. 08-Dec-2026 (user): DAY WISE SALE, SALE GROWTH TD/MTD, PSF · GM · AREA, SLAB WISE, HIGH STR C-ARTICLE removed
   XL0.forEach(function (x) {
     if (DROP[x[0]]) return;
     if (x[1] === "GAP REPORT") return;   // 07-Dec-2026: GAP REPORT release / working cards removed (user)
@@ -1251,6 +1255,9 @@
     if (o.k === "pending") return Promise.resolve(done({ pending: o.why }));
     if (o.k === "saleday" || o.k === "grow" || o.k === "psf" || o.k === "slab") return kSale2(o, L, done);
     if (o.k === "sale") {
+      // 11-Dec-2026 (user): the SLAB tab of the TOTAL SALE card shows MTD figures (also on the TD card)
+      var slabMtd = L === "SLAB" && per === "TD";
+      if (slabMtd) { per = "MTD"; ly = "LYSP"; var done0 = done; done = function (r) { r = done0(r); r.note = "SLAB tab: MTD figures (month to date). " + (r.note || ""); return r; }; }
       if (L === "SSN") return ssnVals(per, o.ss, "SEASON", true).then(function (v) {
         return rxlVals(per, o.ss, "ZONE").then(function (r) {
           var t = r.tot;
@@ -1791,8 +1798,12 @@
     var el = document.getElementById("kstat"); if (!el) return;
     vrows(cardOf("rxl")).then(function (rows) {
       rows = inScope(rows);
-      var s = {}, n2 = 0, off = 0;
-      rows.forEach(function (r) { if (r.f.MTD_ACTUAL > 0) n2++; if (!(r.f.TD_ACTUAL > 0)) off++; for (var k in r.f) s[k] = (s[k] || 0) + r.f[k]; });
+      var s = {}, n2 = 0, off = 0, pm = { s: 0, a: 0, n: 0 }, py = { s: 0, a: 0 };
+      rows.forEach(function (r) {
+        if (r.f.MTD_ACTUAL > 0) n2++; if (!(r.f.TD_ACTUAL > 0)) off++; for (var k in r.f) s[k] = (s[k] || 0) + r.f[k];
+        // 11-Dec-2026 (user): PSF = sale / store sq ft for the period (not per day), stores with a known area only
+        if (r.f.AREA_SQFT > 0) { pm.s += r.f.MTD_ACTUAL || 0; pm.a += r.f.AREA_SQFT; pm.n++; py.s += r.f.YTD_ACTUAL || 0; py.a += r.f.AREA_SQFT; }
+      });
       var dt = cardOf("rxl").__date || "";
       // 08-Dec-2026 security: the third cell goes to innerHTML - escape the server's date
       // 10-Dec-2026 (user): last financial year (full) and this financial year to date, after TOTAL STORES
@@ -1804,9 +1815,8 @@
       var v = [[n2, "n", off + " with no sale on TD" + (dt ? " (" + esc(dt) + ")" : "")],
                [s.LFY_ACTUAL, "m", "1-Apr-" + (fy0 === null ? "" : fy0 - 1) + " to 31-Mar-" + (fy0 === null ? "" : fy0) + ", full year"],
                [s.YTD_ACTUAL, "m", "1-Apr to " + esc(dt) + (gy === null ? "" : ' · <b class="' + ktone(gy, "g") + '">' + kfmt(gy, "g") + "</b> vs LY same dates")],
-               [dv(s.TD_ACTUAL, s.TD_AREA_DAY), "n", "TD sale / sq ft"],
-               [dv(s.YTD_ACTUAL, s.YTD_AREA_DAY), "n", "since 1-Apr, per sq ft per day"],
-               [dv(s.MTD_ACTUAL, s.MTD_AREA_DAY), "n", "this month, per sq ft per day"],
+               [dv(pm.s, pm.a), "n", "MTD sale / sq ft (" + kfmt(pm.a, "n") + " sq ft, " + pm.n + " stores)"],
+               [dv(py.s, py.a), "n", "YTD sale (since 1-Apr) / sq ft"],
                [s.MTD_GM, "m", "GM " + kfmt(dv(s.MTD_GM, s.MTD_ACTUAL), "p") + " of MTD sale " + kfmt(s.MTD_ACTUAL, "m")]];
       Array.prototype.forEach.call(el.children, function (t, i) {
         t.querySelector(".v").innerHTML = v[i][0] === null || v[i][0] === undefined ? '<span class="dash">–</span>' : kfmt(v[i][1] === "n" && v[i][0] % 1 ? Math.round(v[i][0] * 100) / 100 : v[i][0], v[i][1]);
@@ -1823,7 +1833,7 @@
     vis.forEach(function (x) { vno[x[0]] = 1; });
     var tiles = [{ k: "", label: "ALL KPI", n: XL.length }].concat(KRAS.map(function (k) { return { k: k, label: k, n: XL.filter(function (x) { return x[1] === k; }).length }; }));
     var filtered = !!(kst.kra || st.q || st.g);
-    box.innerHTML = '<div class="tiles kstat" id="kstat" aria-label="Store summary">' + ["TOTAL STORES", "LAST FY SALE", "THIS FY SALE", "PSF / DAY (TD)", "YTD PSF / DAY", "MTD PSF / DAY", "MTD GM"].map(function (k) {
+    box.innerHTML = '<div class="tiles kstat" id="kstat" aria-label="Store summary">' + ["TOTAL STORES", "LAST FY SALE", "THIS FY SALE", "MTD PSF", "YTD PSF", "MTD GM"].map(function (k) {
         return '<div class="tile"><span class="k">' + k + '</span><span class="v">…</span><span class="s">&nbsp;</span></div>'; }).join("") + "</div>" +
       '<div class="sec-h"><h2>OPS KPI · 1 PAGE</h2><span>' + vis.length + " of " + XL.length + " KPI · scope " + esc(scopeName()) + (st.month ? " · <b>" + esc(monLab(st.month)) + "</b> (TD = its last sale day, MTD = the whole month; only sale cards keep month-wise history)" : "") + "</span></div>" +
       '<div class="kbar"><div class="seg" id="kkra" role="group" aria-label="Sub department">' + tiles.map(function (t) {
