@@ -111,8 +111,8 @@ _engine_config = EXP.config
 # outline, folded by default - page P.oclDefault). Each run of OUTLINE keys is one fold and stays inside its band.
 DIM_BAND = "PART-A PRODUCT"
 OUTLINE = ["x_mtd_del_pend",                                            # PLAN: REV PR stays
-           "x_mtd_grc",                                                 # GRC: MINI GRC, MTD GRC % stay
-           "x_in_transit", "x_asn", "x_qc", "x_rfqc", "x_finishing"]    # PIPELINE: DC FLR PENDING stays
+           # GRC not folded: MTD GRC sits next to MTD DEL PEND, the two would become one fold across PLAN and GRC
+           "x_in_transit","x_asn", "x_qc", "x_rfqc", "x_finishing"]    # PIPELINE: DC FLR PENDING stays
 YELLOW_HEAD = {"_d_SEG", "_d_DIVISION", "_d_SUB_DIV", "_d_MAJ_CAT", "x_rv_pr"}
 _HEAD = {"al": "c", "bg": "#DDEBF7", "fc": "#000000", "wr": 1}
 _CELL = {"bg": "#FFFFFF", "fc": "#000000"}

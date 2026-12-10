@@ -879,7 +879,8 @@
     var GRPS = JSON.parse(JSON.stringify(st.groups || LAY.groups || []));
     // OUTLINE (Excel's column grouping): {column id: 1} set by the admin (Format › Group), shown to everyone; which
     // groups a viewer has folded is theirs (st.ocl, kept in this browser)
-    var OUT = Object.assign({}, (st.pLay && saved.outline) || LAY.outline || {});
+    // P.outline0 (opt-in, 10-Dec-2026): the page's own column folds while the admin has saved none
+    var OUT = Object.assign({}, (st.pLay && saved.outline) || (Object.keys(LAY.outline || {}).length ? LAY.outline : P.outline0) || {});
     // P.oclDefault (opt-in, T&A GRC 19-Nov-2026): a viewer who never opened / folded a column group starts with all folded
     if (P.oclDefault && !saved.ocl) { var prevO = false; Object.keys(st.frozen || {}).concat(LAY.order || []).forEach(function (k) { var o = !!OUT[k]; if (o && !prevO) st.ocl[k] = 1; prevO = o; }); }
     // P.dividerBefore (opt-in, T&A GRC 19-Nov-2026, point 1a): a yellow divider before these columns
@@ -6297,6 +6298,9 @@
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.dateTree = true; P.xlSame = true;
     P.navBtns = true; P.xlTitle = "T&A-ONE-LINER-LIVE-GRC-TRACKER-";
     P.oclDefault = true;   // 10-Dec-2026: column folds ([+]) start closed, as GRC PEND PO WISE
+    // 10-Dec-2026 (Pinku: "use collapsible column"): [+] / [-] folds - same as the server default (mis_srm_grc_tracker.py
+    // OUTLINE): PLAN keeps REV PR, PIPELINE keeps DC FLR PENDING (GRC not folded: MTD GRC next to MTD DEL PEND would join the two folds)
+    P.outline0 = { x_mtd_del_pend: 1, x_in_transit: 1, x_asn: 1, x_qc: 1, x_rfqc: 1, x_finishing: 1 };
     Object.defineProperty(P, "stateKey", { get: function () { return "srmgrc3.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "T&A ONE LINER - LIVE GRC TRACKER (SRM)"; } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_ONE_LINER_LIVE_GRC_TRACKER"; } });
