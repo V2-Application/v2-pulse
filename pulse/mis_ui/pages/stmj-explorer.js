@@ -6514,6 +6514,50 @@
     register("hr-manpower-plan", P);
   })();
 
+  // ── HIGH ATTRITION STORE GAP REPORT (10-Dec-2026, Pinku: the Retail HR Excel 2.68 ATTRITION TREND REPORT in Retail Support >
+  // 01-PAN INDIA SUPPORT, "same format, same theme with colour"). Server pulse/modules/mis_hr_attrition_explorer.py over
+  // PULSE.V_HR_HIGH_ATTRITION_STORE (HRMS). One row per store as the sheet "Store Attrition %" (light-blue headings, month %
+  // green-yellow-red, 12M % bold), then the Store Exits / Store Headcount sheets as navy-headed blocks folded behind [+];
+  // the colours, folds and freeze are the server's default config. Opens as the flat store list, most 12M exits first (a % sort would put stores with almost no staff on top).
+  (function () {
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/hr-attrition-gap", short: "High Attrition", frozen0: "_d_ST_CD",
+      dimNames: { ST_CD: "Store Code", ST_STATUS: "Status", STATE: "State", LOCATION: "Location", ZM_NM: "ZM NM", CM_NAME: "CM NAME", OLD_NEW: "OLD / NEW" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      storeH: ["COMPANY", "TERRITORY", "ZONE", "CLUSTER", "STATE", "ST"], storeAttrH: [],
+      prodH: ["STATUS", "OLD_NEW"], attrH: [],
+      storePill: "Store", prodPill: "Status", wideDims: ["LOCATION", "ZM_NM", "CM_NAME"],
+      sub: "Store staff attrition, last 13 complete months, from HRMS: attrition % per month (exits / average of opening and closing headcount), 12M exits, average headcount and 12M attrition %, then exits and month-end headcount by month ([+] to open).",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["TERRITORY", "ZONE", "CLUSTER", "STATE", "ST", "STATUS"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^x_ex12$/, notBuilt: "The attrition data is not available yet (PULSE.V_HR_HIGH_ATTRITION_STORE).",
+      presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "Store status / old-new / state" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "12M Exits", "Avg Headcount", "12M Attrition %", "Last month"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(x, "int"); }, avg = Number(v.T_AVG || 0), hc = (Number(v.T_HC || 0) + Number(v.T_HCB || 0)) / 2;
+        return [asOfTile(ready, "HRMS, daily"),
+          { k: "Stores", v: n(v.T_ST), s: "with staff in the 13 months" },
+          { k: "12M Exits", v: n(v.T_EX12), s: "last 12 complete months" },
+          { k: "Avg Headcount", v: n(Math.round(avg)), s: "12-month average" },
+          { k: "12M Attrition %", v: avg ? Math.round(Number(v.T_EX12 || 0) * 100 / avg) + "%" : "-", s: "12M exits / avg headcount" },
+          { k: "Last month", v: hc ? (Number(v.T_EXM || 0) * 100 / hc).toFixed(1) + "%" : "-", s: n(v.T_EXM) + " exits · " + n(v.T_HC) + " month-end headcount" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "CLUSTER"].filter(function (k) { return LV[k]; });
+        st.sort = "x_ex12"; st.desc = true; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "HIGH-ATTRITION-STORE-GAP-REPORT-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrattrition1.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "HIGH ATTRITION STORE GAP REPORT"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "HIGH_ATTRITION_STORE_GAP"; } });
+    register("hr-attrition-gap", P);
+  })();
+
   // ── VENDOR PERFORMANCE (10-Dec-2026, V60755: "replicate srm.v2retail.com/analytics/vendor-performance in B&M > VENDOR, format
   // like the T&A routing ?rpt=macro dashboard"). Server pulse/modules/mis_vendor_perf_explorer.py over PULSE.V_BI_SRM_VENDOR_PERF
   // (daily copy of SRM vendor_performance_comprehensive_mv). ?rpt=mc (Division › Major cat › Vendor, SRM "Vendor + Major
