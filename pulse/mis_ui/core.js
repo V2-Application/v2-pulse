@@ -685,7 +685,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261208cm10tna3";
+  var PAGES_V = "20261210actgap2";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {
