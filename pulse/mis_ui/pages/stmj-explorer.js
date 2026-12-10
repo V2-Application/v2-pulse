@@ -1160,7 +1160,7 @@
     });
     if (latest && (latest.status === "BUILDING" || latest.status === "REQUESTED")) {
       var poll = setInterval(function () {
-        M.get(API + "/meta?refresh=1").then(function (m2) {
+        M.get(API + "/meta?refresh=1", { quiet: true }).then(function (m2) {
           if (!ctx.alive()) return;
           if (!m2.latest || (m2.latest.status !== "BUILDING" && m2.latest.status !== "REQUESTED")) {
             clearInterval(poll);
@@ -4580,7 +4580,7 @@
        });
       });
       var order = cs;
-      if (!D.rows.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String((order.length || 1) + (GUT ? 1 : 0)), style: { textAlign: "left", padding: "16px" }, text: D.loading ? "Loading…" : "No rows match." })]));
+      if (!D.rows.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String((order.length || 1) + (GUT ? 1 : 0)), style: { textAlign: "left", padding: "16px" }, text: D.loading ? " " : "No rows match." })]));
       t.appendChild(tb);
       var keepX = wrap.scrollLeft, keepY = wrap.scrollTop;   // a re-draw (rename, width, format, a save) stays where the viewer was
       M.clear(wrap).appendChild(t); wrap.scrollTop = keepY; wrap.scrollLeft = keepX; fixHeadTops(t); totTops(t); FX.afterDraw(); fitHeight(); watchTops(t, true);
@@ -4629,7 +4629,7 @@
           if (JSON.stringify(st.widths) !== wb) drawDetail();
         } finally { FITX.on = false; }
       }
-      if (D.loading) wrap.appendChild(el("div", { "class": "muted small", style: { padding: "6px 16px" } }, [el("span", { "class": "spin" }), " Loading rows…"]));
+      // (10-Dec-2026: the "Loading rows..." line is gone - the table's own loader (core.js busy overlay) shows instead)
       var pages = Math.max(1, Math.ceil(D.total / D.limit)), a = D.total ? (D.page - 1) * D.limit + 1 : 0, b = Math.min(D.total, D.page * D.limit);
       M.clear(foot).appendChild(el("span", { text: M.fmt(a, "int") + "–" + M.fmt(b, "int") + " of " + M.fmt(D.total, "int") + " " + (gbyKeys().length ? gbyKeys().map(function (k) { return LV[k].label.toLowerCase(); }).join(" › ") : P.grain) + " rows · " + cs.length + " columns" }));
       if (D.ms !== null) foot.appendChild(el("span", { text: "· last query " + D.ms + " ms" }));
@@ -4917,7 +4917,7 @@
         }
         tb.appendChild(tr);
       });
-      if (!vis.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String(cs.length + L.length), style: { textAlign: "left", padding: "16px" }, text: DR.root && DR.root.loading ? "Loading…" : "No rows match." })]));
+      if (!vis.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String(cs.length + L.length), style: { textAlign: "left", padding: "16px" }, text: DR.root && DR.root.loading ? " " : "No rows match." })]));
       t.appendChild(tb);
       var keepScroll = wrap.scrollTop, keepX = wrap.scrollLeft;
       M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight(); watchTops(t, false);
@@ -5129,11 +5129,16 @@
   // its levels - one row per store x division / floor x division / floor x sub-division / season / maj-cat, ratios recomputed
   // on each row's totals. ?tab=<key>; each tab keeps its own saved state. Filed in V2Pulse Reports > Planning > STK PLAN.
   (function () {
-    var TABS = [{ k: "st-div", t: "ST DIV", lv: ["ST", "DIV"], tip: "Store x division" },
+    // 10-Dec-2026 (user: "a ONE LINER report which covers all the tabs, before the ST DIV tab"): one line per store - the
+    // store's totals in the same columns, what every other tab adds up to (store-level ST-FLR INST GND, as on ST DIV)
+    var TABS = [{ k: "one-liner", t: "ONE LINER", lv: ["ST"], tip: "One line per store - the store's totals" },
+      { k: "st-div", t: "ST DIV", lv: ["ST", "DIV"], tip: "Store x division" },
       { k: "st-fl-div", t: "ST FL DIV", lv: ["ST", "FL", "DIV"], tip: "Store x floor x division" },
       { k: "st-fl-subdiv", t: "ST FL SUBDIV", lv: ["ST", "FL", "SUB_DIV"], tip: "Store x floor x sub-division" },
       { k: "st-ssn", t: "ST-SSN", lv: ["ST", "SSN"], tip: "Store x season" },
-      { k: "st-majcat", t: "ST_MAJCAT", lv: ["ST", "MAJ_CAT"], tip: "Store x maj-cat" }];
+      { k: "st-majcat", t: "ST_MAJCAT", lv: ["ST", "FL", "DIV", "SUB_DIV", "SSN", "MAJ_CAT"], tip: "Store x maj-cat, with its floor, division, sub-division and season" }];
+    // 10-Dec-2026 (user: "ST_MAJCAT - all the previous tabs' fields should display"): a maj-cat has one floor, division,
+    // sub-division and season, so grouping by all of them keeps one row per store x maj-cat and shows every field
     function tk() { var k = String(M.qs("tab") || "").toLowerCase(); return TABS.some(function (t) { return t.k === k; }) ? k : TABS[0].k; }
     function tab() { var k = tk(); return TABS.filter(function (t) { return t.k === k; })[0]; }
     var P = Object.assign({}, SHARED, {
@@ -5164,15 +5169,18 @@
     // 09-Dec-2026 (user: "replicate the Excel format, ST DIV first", then "the same format for the rest of the tabs"): every
     // tab uses the Excel-format engine (pulse/modules/mis_stk_plan_div.py) - its columns, headings and formulas - grouped at
     // the tab's own grain; PRODUCT HIREARCHY shows the tab's fields (FL / DIV / SUB DIV / SSN / MAJ CAT)
-    P.api = "/api/v1/mis/stk-plan-div";
+    // 10-Dec-2026 (user: "ST FL DIV - only FLOOR, line items by floor, floor is the priority"): the floor tabs use the floor
+    // engine - one row per store x space-plan floor, ST-FLR INST GND / INST VS BGT FIX of the floor
+    Object.defineProperty(P, "api", { get: function () { return /^st-fl-|^st-majcat$/.test(tk()) ? "/api/v1/mis/stk-plan-div-fl" : "/api/v1/mis/stk-plan-div"; } });
     // PRODUCT HIREARCHY (Excel A:E): ST STATUS and SEG stand after the store code / name as the store level's own columns -
     // shown on every row, never added to the drill path (which stays the tab's levels)
     // (user: "enable these columns inside PRODUCT HIREARCHY"): the drill columns can be hidden / shown like any column
     // (P.gbFree, as on ROLLING GAP) - the rows stay at the tab's grain either way
     P.gbFree = function () { return true; };
-    P.levelExtras = { ST: [["OLD_NEW", "ST STATUS"], ["SEG", "SEG"]] };
+    // ONE LINER: no SEG - a store has several segments, one of them would mislead
+    Object.defineProperty(P, "levelExtras", { get: function () { return tk() === "one-liner" ? { ST: [["OLD_NEW", "ST STATUS"]] } : { ST: [["OLD_NEW", "ST STATUS"], ["SEG", "SEG"]] }; } });
     // ".x4": the Excel-format columns; a tab's state saved with the old ST-MJ columns is not reused
-    Object.defineProperty(P, "stateKey", { get: function () { return "stkpl.state." + tk() + ".x4"; } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "stkpl.state." + tk() + (tk() === "st-majcat" ? ".x5" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path
     Object.defineProperty(P, "title", { get: function () { return "CURRENT MRST DISPLAY GAP"; } });
     Object.defineProperty(P, "stem", { get: function () { return "CURRENT_MRST_DISPLAY_GAP_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
     register("stk-plan-explorer", P);
