@@ -120,7 +120,7 @@
     // while a build is running, look again every minute and reload once it is done
     if (latest && (latest.status === "BUILDING" || latest.status === "REQUESTED")) {
       var poll = setInterval(function () {
-        M.get(API + "/meta?refresh=1").then(function (m2) {
+        M.get(API + "/meta?refresh=1", { quiet: true }).then(function (m2) {
           if (!ctx.alive()) return;
           if (!m2.latest || (m2.latest.status !== "BUILDING" && m2.latest.status !== "REQUESTED")) {
             clearInterval(poll);

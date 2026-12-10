@@ -133,6 +133,7 @@ def include(app):
     try:
         from . import mis_stk_plan_div
         app.include_router(mis_stk_plan_div.router)
+        app.include_router(mis_stk_plan_div.router_fl)   # 10-Dec-2026: the floor tabs (ST FL DIV, ST FL SUBDIV)
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("STK PLAN ST DIV tab not loaded")

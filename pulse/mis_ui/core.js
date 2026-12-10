@@ -119,14 +119,67 @@
     if (method !== "GET") o.headers["X-CSRF-Token"] = csrf();
     if (body instanceof FormData) o.body = body;
     else if (body !== undefined) { o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(body); }
+    if (!opts.quiet) busyOn();
     return fetch(url, o).then(function (r) {
       return r.text().then(function (t) {
         var d = null; try { d = t ? JSON.parse(t) : null; } catch (e) { d = null; }
         if (!r.ok) { var err = new Error(errText(r.status, d)); err.status = r.status; throw err; }
         return d;
       });
-    });
+    }).then(function (d) { if (!opts.quiet) busyOff(); return d; }, function (e) { if (!opts.quiet) busyOff(); throw e; });
   };
+  // 10-Dec-2026 (user: "whenever I filter the data show loading or a loader so we know data is loading"; then: "add the
+  // loader inside the table, else 2 loadings show at the same time"): while a data request runs, the report's table is
+  // dimmed and a "Loading data..." spinner sits in the middle of its visible part. No table on the page yet (the page's
+  // own "Loading <report>..." card is showing) or a pop-up / dialog open (they carry their own loader) = nothing extra.
+  // Shown only after 250 ms, so quick calls do not flicker; it goes as soon as the last request answers (or fails).
+  var busyN = 0, busyT = null, busyEl = null, busyTgt = null;
+  function busyBox() {
+    if (busyEl) return busyEl;
+    var css = document.createElement("style");
+    css.textContent = "#mis-busy{position:fixed;z-index:900;pointer-events:none;display:none;align-items:center;justify-content:center;" +
+      "background:rgba(255,255,255,.55);border-radius:6px}#mis-busy.on{display:flex}" +
+      "#mis-busy .pill{display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:var(--card,#fff);" +
+      "border:1px solid var(--line,#ddd);box-shadow:0 4px 14px rgba(0,0,0,.15);font-size:13px;font-weight:600}";
+    document.head.appendChild(css);
+    busyEl = el("div", { id: "mis-busy", role: "status", "aria-live": "polite" },
+      [el("div", { "class": "pill", html: '<span class="spin"></span> Loading data…' })]);
+    document.body.appendChild(busyEl);
+    return busyEl;
+  }
+  function busyFind() {
+    if (document.querySelector(".modal-bg, .pop")) return null;
+    var ws = document.querySelectorAll(".sx-wrap");
+    for (var i = 0; i < ws.length; i++) if (ws[i].offsetParent && ws[i].querySelector("table")) return ws[i];
+    return null;
+  }
+  function busyPlace() {
+    if (!busyTgt || !busyEl) return;
+    var r = busyTgt.getBoundingClientRect(), top = Math.max(r.top, 0), bot = Math.min(Math.max(r.bottom, r.top + 140), window.innerHeight),
+      lft = Math.max(r.left, 0), rgt = Math.min(r.right, window.innerWidth);
+    if (!busyTgt.isConnected || bot - top < 30 || rgt - lft < 60) { busyEl.classList.remove("on"); return; }
+    busyEl.style.top = top + "px"; busyEl.style.left = lft + "px"; busyEl.style.width = (rgt - lft) + "px"; busyEl.style.height = (bot - top) + "px";
+    busyEl.classList.add("on");
+  }
+  // the table may not be drawn yet when loading starts (a tab just opened: /meta first, then the rows) - look again
+  // every 200 ms while data is still loading, so every tab gets the same loader once its table is on the page
+  function busyShow() {
+    busyTgt = busyFind();
+    if (!busyTgt) { if (busyN > 0) busyT = setTimeout(function () { busyT = null; if (busyN > 0) busyShow(); }, 200); return; }
+    busyBox(); busyPlace();
+    window.addEventListener("scroll", busyPlace, true); window.addEventListener("resize", busyPlace);
+  }
+  function busyOn() {
+    busyN++;
+    if (busyN === 1 && !busyT) busyT = setTimeout(function () { busyT = null; if (busyN > 0) busyShow(); }, 250);
+  }
+  function busyOff() {
+    busyN = Math.max(0, busyN - 1);
+    if (busyN) return;
+    if (busyT) { clearTimeout(busyT); busyT = null; }
+    busyTgt = null; window.removeEventListener("scroll", busyPlace, true); window.removeEventListener("resize", busyPlace);
+    if (busyEl) busyEl.classList.remove("on");
+  }
   MIS.get = function (url, opts) { return MIS.api("GET", url, undefined, opts); };
   MIS.post = function (url, body, opts) { return MIS.api("POST", url, body, opts); };
   MIS.download = function (method, url, body, fallback) {
@@ -688,7 +741,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261210scm2";   // 10-Dec-2026: scm-summary.js framed (embed=1)
+  var PAGES_V = "20261210srmbusy4";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {

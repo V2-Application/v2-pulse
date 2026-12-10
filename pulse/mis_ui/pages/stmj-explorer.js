@@ -879,7 +879,8 @@
     var GRPS = JSON.parse(JSON.stringify(st.groups || LAY.groups || []));
     // OUTLINE (Excel's column grouping): {column id: 1} set by the admin (Format › Group), shown to everyone; which
     // groups a viewer has folded is theirs (st.ocl, kept in this browser)
-    var OUT = Object.assign({}, (st.pLay && saved.outline) || LAY.outline || {});
+    // P.outline0 (opt-in, 10-Dec-2026): the page's own column folds while the admin has saved none
+    var OUT = Object.assign({}, (st.pLay && saved.outline) || (Object.keys(LAY.outline || {}).length ? LAY.outline : P.outline0) || {});
     // P.oclDefault (opt-in, T&A GRC 19-Nov-2026): a viewer who never opened / folded a column group starts with all folded
     if (P.oclDefault && !saved.ocl) { var prevO = false; Object.keys(st.frozen || {}).concat(LAY.order || []).forEach(function (k) { var o = !!OUT[k]; if (o && !prevO) st.ocl[k] = 1; prevO = o; }); }
     // P.dividerBefore (opt-in, T&A GRC 19-Nov-2026, point 1a): a yellow divider before these columns
@@ -1160,7 +1161,7 @@
     });
     if (latest && (latest.status === "BUILDING" || latest.status === "REQUESTED")) {
       var poll = setInterval(function () {
-        M.get(API + "/meta?refresh=1").then(function (m2) {
+        M.get(API + "/meta?refresh=1", { quiet: true }).then(function (m2) {
           if (!ctx.alive()) return;
           if (!m2.latest || (m2.latest.status !== "BUILDING" && m2.latest.status !== "REQUESTED")) {
             clearInterval(poll);
@@ -4580,7 +4581,7 @@
        });
       });
       var order = cs;
-      if (!D.rows.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String((order.length || 1) + (GUT ? 1 : 0)), style: { textAlign: "left", padding: "16px" }, text: D.loading ? "Loading…" : "No rows match." })]));
+      if (!D.rows.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String((order.length || 1) + (GUT ? 1 : 0)), style: { textAlign: "left", padding: "16px" }, text: D.loading ? " " : "No rows match." })]));
       t.appendChild(tb);
       var keepX = wrap.scrollLeft, keepY = wrap.scrollTop;   // a re-draw (rename, width, format, a save) stays where the viewer was
       M.clear(wrap).appendChild(t); wrap.scrollTop = keepY; wrap.scrollLeft = keepX; fixHeadTops(t); totTops(t); FX.afterDraw(); fitHeight(); watchTops(t, true);
@@ -4629,7 +4630,7 @@
           if (JSON.stringify(st.widths) !== wb) drawDetail();
         } finally { FITX.on = false; }
       }
-      if (D.loading) wrap.appendChild(el("div", { "class": "muted small", style: { padding: "6px 16px" } }, [el("span", { "class": "spin" }), " Loading rows…"]));
+      // (10-Dec-2026: the "Loading rows..." line is gone - the table's own loader (core.js busy overlay) shows instead)
       var pages = Math.max(1, Math.ceil(D.total / D.limit)), a = D.total ? (D.page - 1) * D.limit + 1 : 0, b = Math.min(D.total, D.page * D.limit);
       M.clear(foot).appendChild(el("span", { text: M.fmt(a, "int") + "–" + M.fmt(b, "int") + " of " + M.fmt(D.total, "int") + " " + (gbyKeys().length ? gbyKeys().map(function (k) { return LV[k].label.toLowerCase(); }).join(" › ") : P.grain) + " rows · " + cs.length + " columns" }));
       if (D.ms !== null) foot.appendChild(el("span", { text: "· last query " + D.ms + " ms" }));
@@ -4917,7 +4918,7 @@
         }
         tb.appendChild(tr);
       });
-      if (!vis.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String(cs.length + L.length), style: { textAlign: "left", padding: "16px" }, text: DR.root && DR.root.loading ? "Loading…" : "No rows match." })]));
+      if (!vis.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String(cs.length + L.length), style: { textAlign: "left", padding: "16px" }, text: DR.root && DR.root.loading ? " " : "No rows match." })]));
       t.appendChild(tb);
       var keepScroll = wrap.scrollTop, keepX = wrap.scrollLeft;
       M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight(); watchTops(t, false);
@@ -5129,11 +5130,16 @@
   // its levels - one row per store x division / floor x division / floor x sub-division / season / maj-cat, ratios recomputed
   // on each row's totals. ?tab=<key>; each tab keeps its own saved state. Filed in V2Pulse Reports > Planning > STK PLAN.
   (function () {
-    var TABS = [{ k: "st-div", t: "ST DIV", lv: ["ST", "DIV"], tip: "Store x division" },
+    // 10-Dec-2026 (user: "a ONE LINER report which covers all the tabs, before the ST DIV tab"): one line per store - the
+    // store's totals in the same columns, what every other tab adds up to (store-level ST-FLR INST GND, as on ST DIV)
+    var TABS = [{ k: "one-liner", t: "ONE LINER", lv: ["ST"], tip: "One line per store - the store's totals" },
+      { k: "st-div", t: "ST DIV", lv: ["ST", "DIV"], tip: "Store x division" },
       { k: "st-fl-div", t: "ST FL DIV", lv: ["ST", "FL", "DIV"], tip: "Store x floor x division" },
       { k: "st-fl-subdiv", t: "ST FL SUBDIV", lv: ["ST", "FL", "SUB_DIV"], tip: "Store x floor x sub-division" },
       { k: "st-ssn", t: "ST-SSN", lv: ["ST", "SSN"], tip: "Store x season" },
-      { k: "st-majcat", t: "ST_MAJCAT", lv: ["ST", "MAJ_CAT"], tip: "Store x maj-cat" }];
+      { k: "st-majcat", t: "ST_MAJCAT", lv: ["ST", "FL", "DIV", "SUB_DIV", "SSN", "MAJ_CAT"], tip: "Store x maj-cat, with its floor, division, sub-division and season" }];
+    // 10-Dec-2026 (user: "ST_MAJCAT - all the previous tabs' fields should display"): a maj-cat has one floor, division,
+    // sub-division and season, so grouping by all of them keeps one row per store x maj-cat and shows every field
     function tk() { var k = String(M.qs("tab") || "").toLowerCase(); return TABS.some(function (t) { return t.k === k; }) ? k : TABS[0].k; }
     function tab() { var k = tk(); return TABS.filter(function (t) { return t.k === k; })[0]; }
     var P = Object.assign({}, SHARED, {
@@ -5164,15 +5170,18 @@
     // 09-Dec-2026 (user: "replicate the Excel format, ST DIV first", then "the same format for the rest of the tabs"): every
     // tab uses the Excel-format engine (pulse/modules/mis_stk_plan_div.py) - its columns, headings and formulas - grouped at
     // the tab's own grain; PRODUCT HIREARCHY shows the tab's fields (FL / DIV / SUB DIV / SSN / MAJ CAT)
-    P.api = "/api/v1/mis/stk-plan-div";
+    // 10-Dec-2026 (user: "ST FL DIV - only FLOOR, line items by floor, floor is the priority"): the floor tabs use the floor
+    // engine - one row per store x space-plan floor, ST-FLR INST GND / INST VS BGT FIX of the floor
+    Object.defineProperty(P, "api", { get: function () { return /^st-fl-|^st-majcat$/.test(tk()) ? "/api/v1/mis/stk-plan-div-fl" : "/api/v1/mis/stk-plan-div"; } });
     // PRODUCT HIREARCHY (Excel A:E): ST STATUS and SEG stand after the store code / name as the store level's own columns -
     // shown on every row, never added to the drill path (which stays the tab's levels)
     // (user: "enable these columns inside PRODUCT HIREARCHY"): the drill columns can be hidden / shown like any column
     // (P.gbFree, as on ROLLING GAP) - the rows stay at the tab's grain either way
     P.gbFree = function () { return true; };
-    P.levelExtras = { ST: [["OLD_NEW", "ST STATUS"], ["SEG", "SEG"]] };
+    // ONE LINER: no SEG - a store has several segments, one of them would mislead
+    Object.defineProperty(P, "levelExtras", { get: function () { return tk() === "one-liner" ? { ST: [["OLD_NEW", "ST STATUS"]] } : { ST: [["OLD_NEW", "ST STATUS"], ["SEG", "SEG"]] }; } });
     // ".x4": the Excel-format columns; a tab's state saved with the old ST-MJ columns is not reused
-    Object.defineProperty(P, "stateKey", { get: function () { return "stkpl.state." + tk() + ".x4"; } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "stkpl.state." + tk() + (tk() === "st-majcat" ? ".x5" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path
     Object.defineProperty(P, "title", { get: function () { return "CURRENT MRST DISPLAY GAP"; } });
     Object.defineProperty(P, "stem", { get: function () { return "CURRENT_MRST_DISPLAY_GAP_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
     register("stk-plan-explorer", P);
@@ -6233,8 +6242,14 @@
         "html[data-srmgrc] table.sx:has(.sx-ydiv) tr.sx-tot td{background:#FFF4C2!important;color:#1E1E1E}" +
         "html[data-srmgrc] table.sx tbody tr:not(.sx-tot):not(.sx-afr):nth-child(even) td{background:#F7F9FD}" +
         "html[data-srmgrc] table.sx tbody td.srm-pc{font-weight:700}" +
-        "html[data-srmgrc] table.sx tbody td.srm-pc.lo{color:#B42318;background:#FDECEA!important}html[data-srmgrc] table.sx tbody td.srm-pc.mid{color:#9A6700;background:#FFF6DB!important}html[data-srmgrc] table.sx tbody td.srm-pc.hi{color:#067647;background:#E7F6EC!important}" }));
-    if (/^\/mis\/srm-grc-tracker/.test(location.pathname)) document.documentElement.setAttribute("data-srmgrc", "1");
+        "html[data-srmgrc] table.sx tbody td.srm-pc.lo{color:#B42318;background:#FDECEA!important}html[data-srmgrc] table.sx tbody td.srm-pc.mid{color:#9A6700;background:#FFF6DB!important}html[data-srmgrc] table.sx tbody td.srm-pc.hi{color:#067647;background:#E7F6EC!important}" +
+        // 10-Dec-2026: % cell tints without the navy theme (LIVE GRC TRACKER now in the GRC PEND look)
+        "html[data-srmpc] table.sx tbody tr:not(.sx-tot):not(.sx-afr) td.srm-pc{font-weight:700}" +
+        "html[data-srmpc] table.sx tbody tr:not(.sx-tot):not(.sx-afr) td.srm-pc.lo{color:#B42318;background:#FDECEA!important}html[data-srmpc] table.sx tbody tr:not(.sx-tot):not(.sx-afr) td.srm-pc.mid{color:#9A6700;background:#FFF6DB!important}html[data-srmpc] table.sx tbody tr:not(.sx-tot):not(.sx-afr) td.srm-pc.hi{color:#067647;background:#E7F6EC!important}" }));
+    // 10-Dec-2026 (Pinku: "same theme" as T&A GRC PEND PO WISE): no navy SRM theme (data-srmgrc) on this grid any more -
+    // light-blue / yellow headings and the PART-A band come from the server's default formats, peach TOTAL / SUB TOTAL
+    // from the yellow divider; only the % tints stay (data-srmpc)
+    if (/^\/mis\/srm-grc-tracker/.test(location.pathname)) document.documentElement.setAttribute("data-srmpc", "1");
     var PCT = { x_grc_pct: 1, x_ttl_grc_pct: 1, x_ttl_wo_pct: 1, x_ttl_w_pct: 1 };
     // % cells green (>= 90) / amber (70-90) / red (< 70) - after every draw
     function tintPct() {
@@ -6290,7 +6305,11 @@
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.dateTree = true; P.xlSame = true;
     P.navBtns = true; P.xlTitle = "T&A-ONE-LINER-LIVE-GRC-TRACKER-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "srmgrc2.state"; } });
+    P.oclDefault = true;   // 10-Dec-2026: column folds ([+]) start closed, as GRC PEND PO WISE
+    // 10-Dec-2026 (Pinku: "use collapsible column"): [+] / [-] folds - same as the server default (mis_srm_grc_tracker.py
+    // OUTLINE): PLAN keeps REV PR, PIPELINE keeps DC FLR PENDING (GRC not folded: MTD GRC next to MTD DEL PEND would join the two folds)
+    P.outline0 = { x_mtd_del_pend: 1, x_in_transit: 1, x_asn: 1, x_qc: 1, x_rfqc: 1, x_finishing: 1 };
+    Object.defineProperty(P, "stateKey", { get: function () { return "srmgrc3.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "T&A ONE LINER - LIVE GRC TRACKER (SRM)"; } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_ONE_LINER_LIVE_GRC_TRACKER"; } });
     register("srm-grc-tracker", P);
@@ -6298,13 +6317,17 @@
 
   // ── T&A PO DELETION - Excel grid (30-Nov-2026, Pinku: "same Excel grid as LIVE GRC TRACKER" for report 2f09b76a):
   // one row per deleted PO line (SAP). Server pulse/modules/mis_tna_po_del_explorer.py over PULSE.V_BI_PO_DELETION.
-  // Same look as the SRM GRC tracker (navy headings, yellow TOTAL / SUB TOTAL) - the page sets data-srmgrc for that CSS.
+  // 10-Dec-2026 (Pinku: "same like T&A GAP - ASN ON HOLD"): the T&A GRC PEND look - light-blue PART-A bands and headings,
+  // key headings yellow (server default formats), peach TOTAL / SUB TOTAL, yellow divider; no navy SRM theme (data-srmgrc).
   (function () {
-    if (/^\/mis\/tna-po-deletion/.test(location.pathname)) document.documentElement.setAttribute("data-srmgrc", "1");
     var cr = function (v) { var n = Number(v || 0); return n >= 1e7 ? "Rs " + (n / 1e7).toFixed(1) + " Cr" : n >= 1e5 ? "Rs " + (n / 1e5).toFixed(1) + " L" : "Rs " + Math.round(n).toLocaleString("en-IN"); };
+    // 10-Dec-2026 (Pinku: "exactly same theme" as GRC PEND PO WISE): dates DD-MM-YYYY as that grid (display only)
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
     var P = Object.assign({}, SHARED, {
       api: "/api/v1/mis/tna-po-deletion", short: "PO Deletion", frozen0: "_d_PO_NO",
-      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: true,
+      dimFmt: { PO_DATE: xlDate, DELETED_DATE: xlDate, RERAISED_PO_DATE: xlDate },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,   // 10-Dec: no Units line (as ASN ON HOLD)
+      oclDefault: true,   // 10-Dec-2026 (Pinku: "column collapsible plus icons"): the column folds (server OUTLINE) start folded, [+] opens
       // 01-Dec-2026 (Pinku: "same functionality as LIVE GRC TRACKER"): the report's slicers -> this grid's slicers
       extFilters: { seg: "SEGMENT", division: "DIVISION", sub_div: "SUB_DIVISION", maj_cat: "MAJOR_CATEGORY", vendor: "VENDOR",
         po_type: "PO_TYPE", age_band: "AGE_BAND", reraise_status: "RERAISE", deleted_month: "DELETED_MONTH", po_month: "PO_MONTH", deleted_by: "DELETED_BY" },
@@ -6344,7 +6367,8 @@
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.dateTree = true; P.xlSame = true;
     P.navBtns = true; P.xlTitle = "T&A-PO-DELETION-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "tnapodel2.state"; } });
+    P.totIds = ["x_qty", "x_val", "x_rr_qty", "x_rr_val", "x_nr_qty", "x_nr_val"]; P.totDec = 1;   // 10-Dec: totals 1 decimal, as ASN ON HOLD
+    Object.defineProperty(P, "stateKey", { get: function () { return "tnapodel3.state"; } });   // 3: everyone starts once from the new look
     Object.defineProperty(P, "title", { get: function () { return "T&A PO DELETION - DETAILED"; } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_PO_DELETION"; } });
     register("tna-po-deletion", P);
