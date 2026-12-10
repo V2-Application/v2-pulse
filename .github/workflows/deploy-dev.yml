@@ -28,6 +28,13 @@ jobs:
         working-directory: D:\project\v2-pulse
 
     steps:
+      # The runner runs as LocalSystem; Git on this machine is a per-user install, so put it on PATH.
+      - name: Add Git to PATH
+        run: |
+          $git = 'C:\Users\nikhil.vij\AppData\Local\Programs\Git\cmd'
+          if (-not (Test-Path "$git\git.exe")) { throw "git.exe not found in $git" }
+          $git | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
       - name: Back up edits made directly on the server
         run: |
           $dirty = git -c safe.directory=* diff --name-only HEAD
