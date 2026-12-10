@@ -54,6 +54,7 @@ from .mis_explorer_engine import Explorer
 SCH = stmj.SCH
 T_CFG = f"{SCH}.STKPLN_DIV_CONFIG"
 DGAP_VIEW = f"{SCH}.V_RPT_DISPLAY_GAP"
+SP_VIEW = f"{SCH}.V_PLN_LAYOUT"          # DFS SP Live (accepted space plan), store x floor x maj-cat per month
 _MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
 
@@ -69,10 +70,11 @@ def _source(ready):
     cm = _cm(ready)
     t_ = stmj.T_DATA
     st = "PARTITION BY u.ST_CD"
+    sf = "PARTITION BY u.ST_CD, u.STK_FLR"
     # inner: the rows + season, floor, LYSP (split over a key's rows) and model MBQ; outer: the store's totals (Snowflake
     # cannot nest one window function inside another)
     inner = (
-        "SELECT t.*, NULLIF(TRIM(t.Z__FLR), '') AS STK_FLR, NULLIF(TRIM(pm.SSN), '') AS STK_SSN,"
+        "SELECT t.*, NULLIF(TRIM(sp.SP_FL), '') AS STK_FLR, sp.SP_INST AS SDH_FL_INST, NULLIF(TRIM(pm.SSN), '') AS STK_SSN,"
         " lg.FIX_LYSP / COUNT(*) OVER (PARTITION BY t.ST_CD, t.MAJ_CAT) AS SDH_LYSP_FIX,"
         " lg.MBQ_LYSP / COUNT(*) OVER (PARTITION BY t.ST_CD, t.MAJ_CAT) AS SDH_LYSP_MBQ,"
         f" IFF(t.D_{cm}__CURR_FIX > 0, t.D_{cm}__MODEL_FIX * t.L_{cm}__DISPLAY / t.D_{cm}__CURR_FIX, NULL) AS SDH_MODEL_MBQ"
@@ -81,7 +83,12 @@ def _source(ready):
         " QUALIFY ROW_NUMBER() OVER (PARTITION BY UPPER(TRIM(MAJ_CAT)) ORDER BY UPDATED_AT DESC NULLS LAST) = 1) pm"
         " ON pm.PM_MC = UPPER(TRIM(t.MAJ_CAT))"
         f" LEFT JOIN (SELECT ST_CD, MAJ_CAT, SUM(FIX_LYSP) AS FIX_LYSP, SUM(MBQ_LYSP) AS MBQ_LYSP FROM {DGAP_VIEW}"
-        f" WHERE MONTH_ID = {int(cm)} GROUP BY 1, 2) lg ON lg.ST_CD = t.ST_CD AND lg.MAJ_CAT = t.MAJ_CAT")
+        f" WHERE MONTH_ID = {int(cm)} GROUP BY 1, 2) lg ON lg.ST_CD = t.ST_CD AND lg.MAJ_CAT = t.MAJ_CAT"
+        # 10-Dec-2026 (user: "ST FL DIV - the column should only be FLOOR and the line items should increase by floor, floor is
+        # the priority"): the floor of each store x maj-cat is DFS's accepted space plan (SP Live) of the report month - one
+        # floor per store x maj-cat (0, 1, 2, -1 ...), with that floor's installed fixtures (the same on every maj-cat of it)
+        f" LEFT JOIN (SELECT TRIM(ST_CD) AS SP_ST, TRIM(MAJ_CAT) AS SP_MC, MAX(TRIM(FL)) AS SP_FL, MAX(INSTALLED_FIX) AS SP_INST"
+        f" FROM {SP_VIEW} WHERE MONTH_ID = {int(cm)} GROUP BY 1, 2) sp ON sp.SP_ST = TRIM(t.ST_CD) AND sp.SP_MC = TRIM(t.MAJ_CAT)")
     return (
         "(SELECT u.*,"
         f" COUNT(*) OVER ({st}) AS SDH_ST_N,"
@@ -92,7 +99,10 @@ def _source(ready):
         f" SUM(u.L_{cm}__DISPLAY) OVER ({st}) AS SDH_ST_BGT_DISP,"
         f" SUM(u.K_0001__STOCK_Q) OVER ({st}) AS SDH_ST_0001_Q,"
         f" SUM(u.D_{cm}__AUTO_DISP_Q) OVER ({st}) AS SDH_ST_AUTO_Q,"
-        f" SUM(u.SDH_LYSP_MBQ) OVER ({st}) AS SDH_ST_LYSP_Q"
+        f" SUM(u.SDH_LYSP_MBQ) OVER ({st}) AS SDH_ST_LYSP_Q,"
+        # the store x floor's row count, installed fixtures and BGT fix (floor tabs: ST-FLR INST GND, INST VS BGT FIX)
+        f" COUNT(*) OVER ({sf}) AS SDH_SF_N, MAX(u.SDH_FL_INST) OVER ({sf}) AS SDH_SF_INST,"
+        f" SUM(u.D_{cm}__CURR_FIX) OVER ({sf}) AS SDH_SF_BGT_FIX"
         + "".join(f", SUM(u.W_{w}__AVG_GM_V) OVER ({st}) AS SDH_ST_{w}_GM, SUM(u.W_{w}__AVG_AREA) OVER ({st}) AS SDH_ST_{w}_AREA"
                   for w in ("TD", "L7D", "L30D"))
         + f" FROM ({inner}) u)")
@@ -105,6 +115,12 @@ def _s(c):
 def _st(c):
     """A store-level helper (same value on every row of a store): one store shows it as is; several stores add it once each."""
     return f"IFF(COUNT(DISTINCT ST_CD) = 1, MAX({c}), SUM({c} / NULLIF(SDH_ST_N, 0)))"
+
+
+def _sf(c):
+    """A store x floor helper (same value on every row of a store's floor): one store x floor shows it as is; a group of
+    several adds it once per store x floor."""
+    return f"IFF(COUNT(DISTINCT ST_CD) = 1 AND COUNT(DISTINCT STK_FLR) <= 1, MAX({c}), SUM({c} / NULLIF(SDH_SF_N, 0)))"
 
 
 def _pct(num, den):
@@ -123,9 +139,11 @@ def _share(c, tot):
 NULLN = "CAST(NULL AS NUMBER)"
 
 
-def _cols(cm):
-    """[(band, id, label, fmt, sql)] in the Excel's order. fmt: x decimal, q quantity, v value, p percent (x100), t text."""
+def _cols(cm, floor=False):
+    """[(band, id, label, fmt, sql)] in the Excel's order. floor=True (ST FL DIV / ST FL SUBDIV): ST-FLR INST GND and INST
+    GONDOLA VS BGT FIX are the store x FLOOR's (installed fixtures of the floor, BGT fix of the floor), not the store's. fmt: x decimal, q quantity, v value, p percent (x100), t text."""
     mon = _MON[int(cm[4:]) - 1]
+    inst, inst_bgt = ((_sf("SDH_SF_INST"), _sf("SDH_SF_BGT_FIX")) if floor else (_st("SDH_ST_INST"), _st("SDH_ST_BGT_FIX")))
     days = calendar.monthrange(int(cm[:4]), int(cm[4:]))[1]
     bgt, mdl, l7d = _s(f"D_{cm}__CURR_FIX"), _s(f"D_{cm}__MODEL_FIX"), _s(f"L_{cm}__AUTO_FIX_L7D")
     bmbq, mmbq, ambq, lmbq = _s(f"L_{cm}__DISPLAY"), _s("SDH_MODEL_MBQ"), _s(f"D_{cm}__AUTO_DISP_Q"), _s("SDH_LYSP_MBQ")
@@ -152,7 +170,7 @@ def _cols(cm):
     q_mdl, q_auto, q_lysp = _pct(bmbq, mmbq), _pct(bmbq, ambq), _pct(bmbq, lmbq)
     cb_bgt, cb_mtd = _pct(sh_0001, sh_bgt), _pct(sh_0001, sh_mtd)
     return [
-        ("ST-FLR INST GND", "SD_FLR_INST", "ST-FLR\nINST\nGND", "x", _st("SDH_ST_INST")),
+        ("ST-FLR INST GND", "SD_FLR_INST", "ST-FLR\nINST\nGND", "x", inst),
         (F, "SD_MDL_GND", "ST\nMDL\nGND", "x", mdl),
         (FB, "SD_BGT_FIX", "TTL BGT\nFIX-MTH", "x", bgt),
         (FB, "SD_BGT_FRESH", "FRESH\nGND", "x", NULLN),
@@ -172,7 +190,7 @@ def _cols(cm):
         (G, "SD_GAP_MDL_PCT", "BGT VS\nMODEL-G/D%", "p", p_mdl),
         (G, "SD_GAP_L7D", "BGT VS\nAUTO(L7D)-FIX", "x", f"{bgt} - {l7d}"),
         (G, "SD_GAP_L7D_PCT", "BGT VS\nAUTO(L7D)-G/D%", "p", p_l7d),
-        (G, "SD_INST_VS_BGT", "INST GONDOLA\nVS BGT FIX", "x", f"{_st('SDH_ST_INST')} - {_st('SDH_ST_BGT_FIX')}"),
+        (G, "SD_INST_VS_BGT", "INST GONDOLA\nVS BGT FIX", "x", f"{inst} - {inst_bgt}"),
         (Q, "SD_QG_MDL", "BGT VS MODEL\nQTY GAP", "p", q_mdl),
         (Q, "SD_QG_MDL_F", "GAP", "t", _flag(q_mdl)),
         (Q, "SD_QG_AUTO", "BGT VS AUTO\nQTY GAP", "p", q_auto),
@@ -226,33 +244,35 @@ def _cols(cm):
     ]
 
 
-_CAT = {"key": None, "val": None}
+_CAT = {False: {"key": None, "val": None}, True: {"key": None, "val": None}}
 
 
-def _catalogue(base, ready):
+def _catalogue(base, ready, floor=False):
     """The ST DIV columns (one group per Excel heading block) + the base table's columns (levels / filters read them)."""
-    cm = _cm(ready)
-    if _CAT["key"] == (cm, id(base)):
-        return _CAT["val"]
+    cm, cache = _cm(ready), _CAT[floor]
+    if cache["key"] == (cm, id(base)):
+        return cache["val"]
     # 09-Dec-2026 (user: "the placement of sections should be the same as in the Excel"): the groups follow the Excel
     # left to right - a heading that comes back later (FIXTURE(GONDOLA) after BGT GND) is a new group, never merged
     # into its earlier one, so the page (which lists columns group by group) keeps the Excel's order
     gl = []
-    for band, cid, lab, fmt, sql in _cols(cm):
+    for band, cid, lab, fmt, sql in _cols(cm, floor):
         if not gl or gl[-1]["group"] != band:
             gl.append({"group": band, "cols": []})
         gl[-1]["cols"].append({"id": cid, "label": lab, "fmt": fmt, "sql": sql})
     phys = list(base["cols"]) + ["STK_FLR", "STK_SSN"]
     val = {"groups": gl, "byId": {c["id"]: c for g in gl for c in g["cols"]}, "cols": phys}
-    _CAT.update(key=(cm, id(base)), val=val)
+    cache.update(key=(cm, id(base)), val=val)
     return val
 
 
-def _meta(refresh=False):
-    m = stmj._meta(refresh)
-    if not m.get("cat"):
-        return m
-    return dict(m, cat=_catalogue(m["cat"], m.get("ready")))
+def _meta_fn(floor):
+    def _meta(refresh=False):
+        m = stmj._meta(refresh)
+        if not m.get("cat"):
+            return m
+        return dict(m, cat=_catalogue(m["cat"], m.get("ready"), floor))
+    return _meta
 
 
 def default_cols(cm=None):
@@ -262,7 +282,7 @@ def default_cols(cm=None):
 # PRODUCT HIREARCHY (the Excel's A:E): store code / name = the ST level, ST STATUS + SEG = the ST level's extra columns
 # (page P.levelExtras - shown, never added to the drill path), DIV = the DIV level. Keys = the page's "_d_<column>" ids.
 # The other tabs' own fields (FL = floor, SUB-DIV, SSN = season, MAJ CAT) follow in the same group; a tab shows the ones it has.
-DIM_LABELS = {"_d_ST_CD": "ST\nCD", "_d_ST_NM": "ST\nNM", "_d_OLD_NEW": "ST\nSTATUS", "_d_SEG": "SEG", "_d_STK_FLR": "FL",
+DIM_LABELS = {"_d_ST_CD": "ST\nCD", "_d_ST_NM": "ST\nNM", "_d_OLD_NEW": "ST\nSTATUS", "_d_SEG": "SEG", "_d_STK_FLR": "FLOOR",
               "_d_DIV": "DIV", "_d_SUB_DIV": "SUB\nDIV", "_d_STK_SSN": "SSN", "_d_MAJ_CAT": "MAJ\nCAT"}
 
 
@@ -285,15 +305,42 @@ class _StkPlanDiv(Explorer):
         if own.get("updated_by") is None and own.get("updated_at") is None:
             cm = _cm(stmj._meta(False).get("ready"))
             return dict(own, cols=default_cols(cm), layout=default_layout(cm), labels=dict(DIM_LABELS))
-        return own
+        # 10-Dec-2026: a set saved while only ST DIV had this format has no names for the other tabs' fields (FLOOR, SUB DIV,
+        # SSN, MAJ CAT - the page then showed "STK-FLR"): add the missing names and place the fields in PRODUCT HIREARCHY
+        # in DIM_LABELS order, never changing a name or place the admin set
+        labels = dict(DIM_LABELS, **(own.get("labels") or {}))
+        layout = dict(own.get("layout") or {})
+        groups = [dict(g) for g in layout.get("groups") or []]
+        ph = next((g for g in groups if str(g.get("name", "")).upper().startswith("PRODUCT")), None)
+        if ph is not None:
+            have, keys = list(ph.get("cols") or []), list(DIM_LABELS)
+            for k in keys:
+                if k not in have:
+                    nxt = [x for x in keys[keys.index(k) + 1:] if x in have]
+                    have.insert(have.index(nxt[0]) if nxt else len(have), k)
+            ph["cols"] = have
+            layout["groups"] = groups
+        return dict(own, labels=labels, layout=layout)
 
 
 ENGINE = _StkPlanDiv(
     key="stkdv", prefix="/api/v1/mis/stk-plan-div", name="CURRENT MRST DISPLAY GAP", read=stmj._read,
-    connect=stmj._connect, meta=_meta, source=_source, source_label=f"{stmj.SRC_VIEW} (via {stmj.T_DATA})",
+    connect=stmj._connect, meta=_meta_fn(False), source=_source, source_label=f"{stmj.SRC_VIEW} (via {stmj.T_DATA})",
     levels=stk.LEVELS, presets=stk.PRESETS, cfg_table=T_CFG, default_cols=default_cols(), tile_sql=stmj.TILE_SQL,
     grain=["ST_CD", "MAJ_CAT"], first_dims=[("ST_CD", "Store"), ("ST_NM", "Store name"), ("MAJ_CAT", "Maj-cat")],
     search=["ST", "MAJ_CAT", "SUB_DIV", "DIV", "FL", "SSN", "SEG", "REG"], rank_sql="SUM(S_MTD__SALE_V)", sort_re=r"^SD_S_MTD$",
     level_extras={"ST": [("OLD_NEW", "ST\nSTATUS"), ("SEG", "SEG")]},
     file_stem="CURRENT_MRST_DISPLAY_GAP", rebuild=None, link_source=False)
 router = ENGINE.router
+
+# 10-Dec-2026 (user: "floor is the priority" on ST FL DIV): the floor tabs (ST FL DIV, ST FL SUBDIV) - same columns, headings
+# and saved column set, rows split by the space-plan floor, the two fixture columns at store x floor
+ENGINE_FL = _StkPlanDiv(
+    key="stkdvf", prefix="/api/v1/mis/stk-plan-div-fl", name="CURRENT MRST DISPLAY GAP (FLOOR)", read=stmj._read,
+    connect=stmj._connect, meta=_meta_fn(True), source=_source, source_label=f"{stmj.SRC_VIEW} (via {stmj.T_DATA}) + {SP_VIEW}",
+    levels=stk.LEVELS, presets=stk.PRESETS, cfg_table=T_CFG, default_cols=default_cols(), tile_sql=stmj.TILE_SQL,
+    grain=["ST_CD", "MAJ_CAT"], first_dims=[("ST_CD", "Store"), ("ST_NM", "Store name"), ("MAJ_CAT", "Maj-cat")],
+    search=["ST", "MAJ_CAT", "SUB_DIV", "DIV", "FL", "SSN", "SEG", "REG"], rank_sql="SUM(S_MTD__SALE_V)", sort_re=r"^SD_S_MTD$",
+    level_extras=ENGINE.level_extras if hasattr(ENGINE, "level_extras") else {"ST": [("OLD_NEW", "ST STATUS"), ("SEG", "SEG")]},
+    file_stem="CURRENT_MRST_DISPLAY_GAP", rebuild=None, link_source=False)
+router_fl = ENGINE_FL.router
