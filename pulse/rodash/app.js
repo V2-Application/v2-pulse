@@ -52,7 +52,7 @@
   var LEVELS = ["TERRITORY", "ZONE", "CLUSTER", "STORE", "DEPT"];
   var TOTALS = ["TOTAL", "TTL", "SUB TOTAL", "PAN INDIA"];
   var EMBED = /[?&]embed=1/.test(location.search);
-  var st = { q: "", g: "", sec: "", scope: "", month: "" };   // month "" = current (live), else "YYYY-MM" (sale cards only)   // scope "" = TOTAL, "T:<territory>", "Z:<zone>"
+  var st = { q: "", g: "", sec: "", scope: "", month: "", sort: "" };   // month "" = current (live), else "YYYY-MM" (sale cards only)   // scope "" = TOTAL, "T:<territory>", "Z:<zone>"
   var CACHE = {}, META = {}, SEL = {};            // SEL[card id] = the picked group key
 
   if (EMBED) document.body.classList.add("embed");
@@ -172,9 +172,11 @@
                "K0017_V", "K0017_Q", "KTTL_V", "KTTL_Q", "STR_TD", "STR_NUM", "STR_DEN", "HV_RATED", "HV_G", "HV_HH", "HV_H", "HV_N", "HV_V", "HV_VV", "HV_D", "HV_NA"];
   function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   var BUNDLE = null, NAMES = { ZONE: {}, CLUSTER: {}, STORE: {} };
+  var ACTIVE = null;   // 10-Dec-2026 (user): active store codes (MIS store status ACTIVE); null = not known (nothing cut)
   function bundle() {
     if (!BUNDLE) (BUNDLE = limited("/api/v1/retail-ops-dashboard/bundle").then(function (j) {
       var d = j.data || {};
+      if (d.active_filter && d.active && (d.active.stores || []).length) { ACTIVE = {}; d.active.stores.forEach(function (r) { ACTIVE[up(r.ST)] = 1; }); }
       ((d.names || {}).stores || []).forEach(function (r) {
         if (r.Z && r.ZN) NAMES.ZONE[up(r.Z)] = norm(r.ZN);
         if (r.C && r.CN) NAMES.CLUSTER[up(r.C)] = norm(r.CN);
@@ -204,16 +206,18 @@
   function part(k) {   // one dataset of the bundle, as {data: {stores, date, ...}} like its own endpoint
     if (st.month && (k === "rxl" || k === "rxld")) return hist(st.month).then(function (b) {
       var v = b[k] || {};
-      return { data: { stores: v.stores || [], date: v.date, td_date: v.date, as_of: v.date, ly_date: v.ly_date, cached_at: "" } };
+      return { data: { stores: v.stores || [], date: v.date, td_date: v.date, as_of: v.date, ly_date: v.ly_date, fy: v.fy, lfy: v.lfy, ly_to: v.ly_to, cached_at: "" } };
     });
     return bundle().then(function (b) {
       var v = b[k] || {};
       if (v.error && !(v.stores || []).length) throw new Error(v.error);
-      return { data: { stores: v.stores || [], date: v.date, td_date: v.date, as_of: v.date, report_url: b.mrst_report, cached_at: b.built_at } };
+      return { data: { stores: v.stores || [], date: v.date, td_date: v.date, as_of: v.date, report_url: b.mrst_report, cached_at: b.built_at,
+                       fy: v.fy, lfy: v.lfy, ly_to: v.ly_to } };
     });
   }
   var PARTS = { "/api/v1/retail-ops-dashboard/cart": "cart", "/api/v1/retail-ops-dashboard/ssn": "ssn", "/api/v1/retail-ops-dashboard/prd0005": "prd0005",
                 "/api/v1/retail-ops-dashboard/joined": "joined", "/api/v1/retail-ops-dashboard/stock": "stock", "/api/v1/retail-ops-dashboard/v01": "v01", "/api/v1/retail-ops-dashboard/cctv": "cctv", "/api/v1/retail-ops-dashboard/cctvm": "cctvm",
+                "/api/v1/retail-ops-dashboard/trf0617": "trf0617",
                 "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts" };
   function vrows(c) {
     if (c.__rows) return c.__rows;
@@ -222,10 +226,10 @@
       c.__rows = part("rxl").then(function (j) {
         var d = j.data;
         if (!d.date) throw new Error("RXL has no sale date yet.");
-        c.__date = d.date; c.__built = d.cached_at || "";
+        c.__date = d.date; c.__built = d.cached_at || ""; c.__fy = d.fy || ""; c.__lfy = d.lfy || ""; c.__lyTo = d.ly_to || "";
         return d.stores.map(function (s) {
           var o = { code: s.STORE_CODE, name: s.STORE_NAME, state: s.STATE, zone: s.ZONE, cluster: s.CLUSTER, f: {} };
-          for (var k in s) if (/^(TD_|MTD_|YTD_)/.test(k) || k === "AREA_SQFT") { var v = n(s[k]); if (v !== null) o.f[k] = v; }
+          for (var k in s) if (/^(TD_|MTD_|YTD_|LFY_|LFYTD_)/.test(k) || k === "AREA_SQFT") { var v = n(s[k]); if (v !== null) o.f[k] = v; }
           o.slab = slabOf(o.f.MTD_ACTUAL, o.f.MTD_AREA_DAY);
           return o;
         });
@@ -672,7 +676,7 @@
     [306, "MANPOWER & PRODUCTIVITY", "MANPOWER", "SHORTAGE", "TD", "T2", "MANPOWER SHORTAGE", "TOTAL"],
     [309, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "TD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
     [310, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "MTD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
-    [308, "MONTH CLOSING", "SCORE CARD", "CM / RM / ZM SCORECARD", "MTD", "T2", "CM / RM / ZM SCORECARD STATUS", "TOTAL"],   // 08-Dec-2026 (user list)
+    [308, "MONTH CLOSING", "SCORE CARD", "CM / ZM SCORECARD", "MTD", "T2", "CM / ZM SCORECARD STATUS", "TOTAL"],   // 08-Dec-2026 (user list); 10-Dec-2026: RM dropped (no RM hierarchy)
     [93, "MANPOWER & PRODUCTIVITY", "NON-MANAGEMENT", "VACANT", "TD", "T2", "NON-MANAGEMENT VACANT", "TOTAL"],
     [94, "MANPOWER & PRODUCTIVITY", "NON-MANAGEMENT", "VACANT", "TD", "T2", "NON-MANAGEMENT VACANT", "ZONE WISE"],
     [95, "MANPOWER & PRODUCTIVITY", "NON-MANAGEMENT", "VACANT", "TD", "T2", "NON-MANAGEMENT VACANT", "STATE WISE"],
@@ -818,7 +822,7 @@
   ];
   // one card per KPI and period: the TOTAL / ZONE / STATE / SSN / CLUSTER / STORE WISE rows of a KPI are its breakdown tabs, not separate cards
   var XL = [], XIX = {};
-  var DROP = { 301: 1, 302: 1, 303: 1, 304: 1, 305: 1, 307: 1 };   // 08-Dec-2026 (user): DAY WISE SALE, SALE GROWTH TD/MTD, PSF · GM · AREA, SLAB WISE, HIGH STR C-ARTICLE removed
+  var DROP = { 301: 1, 302: 1, 303: 1, 304: 1, 305: 1, 307: 1, 306: 1 };   // 10-Dec-2026 (user): MANPOWER SHORTAGE removed. 08-Dec-2026 (user): DAY WISE SALE, SALE GROWTH TD/MTD, PSF · GM · AREA, SLAB WISE, HIGH STR C-ARTICLE removed
   XL0.forEach(function (x) {
     if (DROP[x[0]]) return;
     if (x[1] === "GAP REPORT") return;   // 07-Dec-2026: GAP REPORT release / working cards removed (user)
@@ -877,16 +881,34 @@
   // a report's figures: TOTAL / scope from its zone-wise sheet, the breakdown from its zone- or cluster-wise sheet
   // a report's figures from its store-wise sheet, each store placed by the store map (zone / state / cluster): the state scope and STATE WISE
   var SCD = /^(ST ?[-_]? ?CD|ST ?CODE|STORE ?CODE|STORE ?CD|STOREID|STORE ID|EMP WORK LOC-CD)$/;
-  function packStore(c, want, L) {
-    return Promise.all([load(c, "STORE"), storeMap()]).then(function (r) {
+  // 10-Dec-2026: a report's store sheet comes 200 rows a page - every page is read (before, only the first 200 stores were summed)
+  var STALL = {};
+  function loadStoreAll(c) {
+    var s = src(c, "STORE"); if (!s) return Promise.resolve(null);
+    var key = c.id + "|" + s.sheet + "|" + s.lvl;
+    if (STALL[key]) return STALL[key];
+    STALL[key] = load(c, "STORE").then(function (m) {
+      if (!m || !(m.total > m.rows.length) || c.virtual) return m;
+      var base = c.api + "/" + encodeURIComponent(s.sheet) + "?" + (s.lvl ? "lvl=" + s.lvl + "&" : ""), size = m.rows.length, calls = [];
+      for (var off = size; off < m.total && calls.length < 40; off += size) calls.push(limited(base + "offset=" + off));
+      return Promise.all(calls).then(function (js) {
+        var all = m.rows.slice(); js.forEach(function (j) { all = all.concat(j.rows || []); });
+        var o = {}; for (var k in m) o[k] = m[k]; o.rows = all; return o;
+      });
+    }).catch(function (e) { delete STALL[key]; throw e; });
+    return STALL[key];
+  }
+  function packStore(c, want, L, strict) {
+    return Promise.all([loadStoreAll(c), storeMap(), bundle()]).then(function (r) {
       var m = r[0], at = r[1];
       if (!m) throw new Error("No store view.");
       var sc = -1; m.lab.forEach(function (k) { if (sc < 0 && SCD.test(up(norm(m.cols[k].name)))) sc = k; });
       if (sc < 0) throw new Error("The report's store sheet has no store code column.");
       var ix = {}; Object.keys(want).forEach(function (k) { ix[k] = colOf(m, want[k]); });
       var miss = Object.keys(ix).filter(function (k) { return ix[k] < 0; });   // a column the store sheet lacks stays blank
+      if (strict && miss.length) { var er = new Error("store sheet lacks " + want[miss[0]]); er.fallback = true; throw er; }
       if (miss.length === Object.keys(ix).length) throw new Error("Column not found in the report's store sheet: " + want[miss[0]]);
-      var rows = inScope(m.rows.filter(function (x) { return !isTot(m, x) && norm(x[sc]); }).map(function (x) {
+      var rows = inScope(m.rows.filter(function (x) { return !isTot(m, x) && norm(x[sc]) && (!ACTIVE || ACTIVE[up(x[sc])]); }).map(function (x) {
         var a = at[up(x[sc])] || {}; return { code: up(x[sc]), zone: a.zone || "", state: a.state || "", cluster: a.cluster || "", slab: a.slab || "", x: x };
       }));
       function sum(rs) { var o = {}; Object.keys(ix).forEach(function (k) { var s = null; if (ix[k] >= 0) rs.forEach(function (q) { var v = n(q.x[ix[k]]); if (v !== null) s = (s || 0) + v; }); o[k] = s; }); return o; }
@@ -897,7 +919,12 @@
   function packVals(id, want, L, scope) {   // scope: overrides the picked Scope (09-Dec-2026: GRT cards = territory 2 only)
     var c = cardOf(id), lv = L === "CLUSTER" ? "CLUSTER" : "ZONE", sc0 = scope !== undefined ? scope : st.scope;
     if ((sc0[0] === "S" || L === "STATE") && levelsOf(c).indexOf("STORE") >= 0) return packStore(c, want, L);
-    return Promise.all([load(c, "ZONE"), lv === "ZONE" ? null : load(c, lv)]).then(function (ms) {
+    // 10-Dec-2026 (user): active stores only - a report with a store sheet is summed from it (closed stores left out);
+    // when that sheet lacks a column the zone / cluster sheet is used as before (it cannot leave out a closed store)
+    if (scope === undefined && levelsOf(c).indexOf("STORE") >= 0)
+      return packStore(c, want, L, true).catch(function (e) { if (e && e.fallback) return packZone(); throw e; });
+    return packZone();
+    function packZone() { return Promise.all([load(c, "ZONE"), lv === "ZONE" ? null : load(c, lv)]).then(function (ms) {
       var m = ms[0], mb = ms[1] || ms[0];
       if (!m) throw new Error("No zone view.");
       function cols(mm) {
@@ -924,7 +951,7 @@
         .map(function (r) { return [norm(r[kc]), pick(r, ib)]; });
       return { tot: t ? pick(t, ix) : sum(body, ix), rows: rows,
                page: c.page + "?sheet=" + encodeURIComponent(src(c, lv).sheet) + (c.store ? "&lvl=" + lv : "") };
-    });
+    }); }
   }
   function rxlVals(per, ss, L) {
     return vrows(cardOf("rxl")).then(function (rows) {
@@ -964,11 +991,13 @@
       });
     })).catch(function () { CARTP = null; });
     return CARTP.then(function (d) {
-      var rows = inScope(d.rows), cp = per === "TD" ? "LW" : "LMTD", lk = "LY_" + per + "_Q";
+      // 10-Dec-2026 (user): as the C-ARTICLE REPORT - TD vs the previous day (P-day), MTD vs last month's same days (L-MTD); growth on value
+      var rows = inScope(d.rows), cp = per === "TD" ? "PD" : "LMTD", lk = "LY_" + per + "_Q", lkv = "LY_" + per + "_V";
       function agg(rs) {
         var o = {}; rs.forEach(function (r) { for (var f in r.f) o[f] = (o[f] || 0) + r.f[f]; });
         var q = o[per + "_Q"] || 0, c = o[cp + "_Q"] || 0, l = d.hasLy ? o[lk] || 0 : null;
-        return { q: q, cq: c, ly: l, v: o[per + "_V"], dc: q - c, dl: l === null ? null : q - l, gc: gr(q, c), gl: l === null ? null : gr(q, l) };
+        var v = o[per + "_V"] || 0, cv = o[cp + "_V"] || 0, lv = d.hasLy ? o[lkv] || 0 : null;
+        return { q: q, cq: c, ly: l, v: v, cv: cv, lyv: lv, gc: gr(v, cv), gl: lv === null ? null : gr(v, lv), gcq: gr(q, c), glq: l === null ? null : gr(q, l) };
       }
       var lv = L === "SSN" ? rows.filter(function (r) { return !r.ly; }) : rows;   // last year has no season split
       return { tot: agg(rows), rows: byLevel(lv, L, agg, "q"), date: d.date, lwDate: d.lwDate, lyDate: d.lyDate, hasLy: d.hasLy, ssnNoLy: L === "SSN" };
@@ -1008,11 +1037,12 @@
   var SAGG = {};
   function upper(v) { return up(v); }
   function storeAgg(url, pick, L) {
-    if (!SAGG[url]) (SAGG[url] = Promise.all([limited(url), storeMap()]).then(function (r) {
+    if (!SAGG[url]) (SAGG[url] = Promise.all([limited(url), storeMap(), bundle()]).then(function (r) {
       var d = r[0].data || {}, at = r[1], hasMap = Object.keys(at).length > 0;   // no RXL / MRST access: every store counts (no split)
       return { date: d.date, raw: (d.stores || []).map(function (s) {
         var k = upper(s.ST_CD || s.STORE_CODE || s.ST || s.PLANT), a = at[k] || {};
-        return { s: s, code: k, zone: a.zone || "", state: a.state || "", cluster: a.cluster || "", slab: a.slab || "", ssn: norm(s.SSN), known: !hasMap || !!at[k] };
+        return { s: s, code: k, zone: a.zone || "", state: a.state || "", cluster: a.cluster || "", slab: a.slab || "", ssn: norm(s.SSN),
+                 known: (!hasMap || !!at[k]) && (!ACTIVE || !!ACTIVE[k]) };   // 10-Dec-2026: active stores only
       }) };
     })).catch(function () { delete SAGG[url]; });
     return SAGG[url].then(function (d) {
@@ -1053,7 +1083,7 @@
     if (sub === "CCTV C-GRADE") return { k: period === "MONTH WISE" ? "cctvm" : "cctv", per: per };
     if (sub === "GAP REPORT") return { k: "gap", rel: /RELEASE/.test(q), per: per };
     if (meas === "V02") return { k: "v02", per: per };
-    if (q === "CM / RM / ZM SCORECARD STATUS") return { k: "mgrsc", per: "MTD" };
+    if (q === "CM / ZM SCORECARD STATUS") return { k: "mgrsc", per: "MTD" };
     if (sub === "MONTH CLOSING" && meas === "SCORE CARD") return { k: "score", per: "MTD" };
     if (sub === "MONTH CLOSING" && /CHE?C?KLIST|CHEKCLIST/.test(meas)) return { k: "mclose", per: "MTD" };
     if (sub === "MONTH CLOSING") return { k: "pending", why: meas === "SCORE CARD"
@@ -1075,7 +1105,7 @@
       case "grt": case "hrmove": case "grt2": return ST3;
       case "grtbgt": return ["ZONE", "STATE", "CLUSTER", "STORE", "SSN"];   // 10-Dec-2026 (user): STORE after CLUSTER, SSN tab
       case "grtbgt_prodx": return ["ZONE", "CLUSTER", "STORE"];   // 10-Dec-2026 (user): STORE tab after CLUSTER
-      case "hrgrp": return o.what === "VACANT" ? ["DESIGNATION", "ZONE", "STATE", "CLUSTER"] : o.what === "SHORTAGE" ? ["DESIGNATION", "ZONE", "STATE", "CLUSTER", "STORE"]
+      case "hrgrp": return o.what === "VACANT" ? ["DESIGNATION", "ZONE", "STATE", "CLUSTER", "STORE"] : o.what === "SHORTAGE" ? ["DESIGNATION", "ZONE", "STATE", "CLUSTER", "STORE"]
                                                  : ["DESIGNATION", "STATE", "ZONE", "CLUSTER"];
       case "cstr": return ST3.concat(["SLAB", "STORE"]);
       case "gap": return ["GAP REPORT"].concat(ST3);
@@ -1244,27 +1274,51 @@
       });
     }
     if (o.k === "cart") return cartVals(per, L).then(function (v) {
-      var t = v.tot, td = per === "TD", C = td ? "LWSD" : "LMTD", Y = td ? "LYSD" : "LYSP";
-      return done({ tiles: [["C-ART ACT QTY", t.q, "n"], [C + " QTY", t.cq, "n"], [Y + " QTY", t.ly, "n"],
-                            ["SHORT / EXCESS VS " + C, t.dc, "s"], ["SHORT / EXCESS VS " + Y, t.dl, "s"], ["C-ART VALUE", t.v, "m"]],
-               growth: t.gl !== null ? t.gl : t.gc,
-               head: ["ACT QTY", C, Y, "+/- " + C, "+/- " + Y], kinds: ["n", "n", "n", "s", "s"],
-               rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.q, q.cq, v.ssnNoLy ? null : q.ly, q.dc, v.ssnNoLy ? null : q.dl]]; }), page: "",
-               note: "C-article sale in pieces (C-article report)" + (v.date ? ", TD " + v.date : "") + ". " + (td ? "LWSD = same weekday last week (" + (v.lwDate || "") + ")" : "LMTD = last month's same days") +
+      // 10-Dec-2026 (user): no short / excess; growth (+) / de-growth (-) instead, figures straight from the C-ARTICLE REPORT (PULSE.V_CO_C_ARTICLE_BI)
+      var t = v.tot, td = per === "TD", C = td ? "P-DAY" : "L-MTD", Y = td ? "LYSD" : "LYSP";
+      return done({ tiles: [[per + " SALE VALUE", t.v, "m"], [per + " SALE QTY", t.q, "n"], [C + " VALUE", t.cv, "m"], ["G/DG % VS " + C, t.gc, "g"],
+                            [Y + " VALUE", t.lyv, "m"], ["G/DG % VS " + Y, t.gl, "g"]],
+               growth: t.gc,
+               head: ["VALUE", "QTY", C + " VALUE", "G/DG % " + C, Y + " VALUE", "G/DG % " + Y], kinds: ["m", "n", "m", "g", "m", "g"],
+               rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.v, q.q, q.cv, q.gc, v.ssnNoLy ? null : q.lyv, v.ssnNoLy ? null : q.gl]]; }), page: "",
+               note: "C-article sale from the C-ARTICLE REPORT (SAP ZDISC_ARTL C-articles, PULSE.V_CO_C_ARTICLE_BI)" + (v.date ? ", TD " + v.date : "") + ". " +
+                 (td ? "P-DAY = the previous day, as the report's TD-G%(P-day)" : "L-MTD = last month's same days, as the report's MTD-G%(L-MTD)") +
                  "; " + Y + " = today's C-articles sold on " + (td ? "the same date last year" : "the same days last year") + (v.lyDate ? " (" + v.lyDate + ")" : "") +
-                 (v.hasLy ? "" : " - not loaded yet") + ". Short / excess = ACT QTY - that figure. Growth = vs " + (v.hasLy ? Y : C) + ". No C-article sale budget exists." });
+                 (v.hasLy ? "" : " - not loaded yet") + ". G/DG % = sale value / that value - 1 (+ growth, - de-growth). Active stores only." });
     });
     if (o.k === "stock") {
       return storeAgg("/api/v1/retail-ops-dashboard/stock", function (s) {
         return s.SLOC === o.sloc ? { Q: n(s.TD_Q) || 0, V: n(s.TD_V) || 0, MQ: n(s.MS_Q) || 0, MV: n(s.MS_V) || 0 } : null;
-      }, L).then(function (v) {
+      }, L).catch(function (e) {   // stock not readable: the 0017 card still shows the transfer
+        if (o.sloc !== "0017") throw e;
+        return { tot: { Q: null, V: null, MQ: null }, rows: [], date: "", err: e.message };
+      }).then(function (v) {
         var t = v.tot, td = per === "TD";
-        return done({ tiles: td ? [[o.sloc + " QTY", t.Q, "n"], [o.sloc + " VALUE", t.V, "m"]]
-                                : [[o.sloc + " QTY NOW", t.Q, "n"], ["QTY 1ST OF MONTH", t.MQ, "n"], ["CHANGE", (t.Q || 0) - (t.MQ || 0), "n"]],
-                 head: td ? ["QTY", "VALUE"] : ["QTY NOW", "1ST OF MONTH", "VALUE"], kinds: td ? ["n", "m"] : ["n", "n", "m"],
-                 rows: v.rows.map(function (r) { return [r[0], td ? [r[1].Q, r[1].V] : [r[1].Q, r[1].MQ, r[1].V]]; }), page: "",
-                 note: o.sloc + " stock from the MIS stock report (store x maj cat, " + (v.date || "latest day") + "). " + (td ? "TD-STOCK-LYSD" : "MTD-STOCK-LYSP") +
-                   ": the stock history in Snowflake starts 29-Oct-2026, so last year's stock is not available." });
+        // 10-Dec-2026 (user): 0017 cards also show the C-article transfer 0017 -> 0006 (C-ARTICLE REPORT tab 'Transfer 0017 -> 0006'), TD / MTD
+        var trf = o.sloc === "0017" ? storeAgg("/api/v1/retail-ops-dashboard/trf0617", function (s) {
+          return { TQ: n(s[per + "_Q"]) || 0, TV: n(s[per + "_V"]) || 0 };
+        }, L === "SSN" ? "ZONE" : L).catch(function () { return null; }) : Promise.resolve(null);
+        return trf.then(function (tr) {
+          if (v.err && !tr) throw new Error(v.err);
+          var tt = tr ? tr.tot : null, tb = {}, has = !!tr && L !== "SSN";
+          if (tr) tr.rows.forEach(function (r) { tb[r[0]] = r[1]; });
+          if (v.err && L !== "SSN") v.rows = tr.rows.map(function (r) { return [r[0], {}]; });   // stock missing: one row per transfer area
+          var TL = "TRF 0017→0006 " + per;
+          var tiles = td ? [[o.sloc + " QTY", t.Q, "n"], [o.sloc + " VALUE", t.V, "m"]]
+                         : [[o.sloc + " QTY NOW", t.Q, "n"], ["QTY 1ST OF MONTH", t.MQ, "n"], ["CHANGE", (t.Q || 0) - (t.MQ || 0), "n"]];
+          if (tr) tiles = tiles.concat([[TL + " QTY", tt.TQ || 0, "n"], [TL + " VALUE", tt.TV || 0, "m"]]);
+          var head = td ? ["QTY", "VALUE"] : ["QTY NOW", "1ST OF MONTH", "VALUE"], kinds = td ? ["n", "m"] : ["n", "n", "m"];
+          if (has) { head = head.concat(["TRF→0006 QTY", "TRF→0006 VALUE"]); kinds = kinds.concat(["n", "m"]); }
+          return done({ tiles: tiles, head: head, kinds: kinds,
+                   rows: v.rows.map(function (r) {
+                     var a = td ? [r[1].Q, r[1].V] : [r[1].Q, r[1].MQ, r[1].V], b = tb[r[0]] || {};
+                     return [r[0], has ? a.concat([b.TQ || 0, b.TV || 0]) : a];
+                   }), page: "",
+                   note: (v.err ? "Stock: " + v.err + " " : "") + o.sloc + " stock from the MIS stock report (store x maj cat, " + (v.date || "latest day") + "). " + (td ? "TD-STOCK-LYSD" : "MTD-STOCK-LYSP") +
+                     ": the stock history in Snowflake starts 29-Oct-2026, so last year's stock is not available." +
+                     (tr ? " Transfer 0017 → 0006 = C-article qty moved from 0017 back to 0006 (C-ARTICLE REPORT, tab Transfer 0017 -> 0006), value at MRP, " +
+                           (td ? "on " : "this month to ") + (tr.date || "the latest day") + (L === "SSN" ? "; it has no season split." : ".") : "") });
+        });
       });
     }
     if (o.k === "v01") {
@@ -1278,15 +1332,22 @@
     }
     if (o.k === "grt2") {   // 0005: BGT = HUs made (packed), ACT = HUs dispatched (gate exit), same period
       return storeAgg("/api/v1/retail-ops-dashboard/prd0005", function (s) {
-        return { M: n(s[per + "_PACK_HU"]) || 0, D: n(s[per + "_DISP_HU"]) || 0, IP: n(s.INPROC_HU) || 0 };
+        return { M: n(s[per + "_PACK_HU"]) || 0, D: n(s[per + "_DISP_HU"]) || 0, IP: n(s.INPROC_HU) || 0,
+                 MQ: n(s[per + "_PACK_Q"]) || 0, DQ: n(s[per + "_DISP_Q"]) || 0, IPQ: n(s.INPROC_Q) || 0 };
       }, L).then(function (v) {
         var t = v.tot;
+        // 10-Dec-2026 (user): HU quantity (pieces) made / dispatched alongside the HU counts
         return done({ tiles: [["BGT · HU MADE " + per, t.M || 0, "n"], ["ACT · HU DISPATCHED " + per, t.D || 0, "n"],
-                              ["PENDING DISPATCH", Math.max(0, (t.M || 0) - (t.D || 0)), "n"], ["IN PROCESS HU (NOW)", t.IP || 0, "n"]],
-                 ach: dv(t.D, t.M), head: ["MADE", "DISPATCHED", "PENDING", "ACH %"], kinds: ["n", "n", "n", "p"],
-                 rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.M || 0, q.D || 0, Math.max(0, (q.M || 0) - (q.D || 0)), dv(q.D, q.M)]]; }), page: "",
+                              ["PENDING DISPATCH", Math.max(0, (t.M || 0) - (t.D || 0)), "n"], ["IN PROCESS HU (NOW)", t.IP || 0, "n"],
+                              ["HU MADE QTY " + per, t.MQ || 0, "n"], ["HU DISPATCHED QTY " + per, t.DQ || 0, "n"],
+                              ["PENDING QTY", Math.max(0, (t.MQ || 0) - (t.DQ || 0)), "n"], ["IN PROCESS QTY (NOW)", t.IPQ || 0, "n"]],
+                 ach: dv(t.D, t.M), head: ["MADE HU", "DISP HU", "PEND HU", "ACH %", "MADE QTY", "DISP QTY", "PEND QTY", "QTY ACH %"], kinds: ["n", "n", "n", "p", "n", "n", "n", "p"],
+                 rows: v.rows.map(function (r) {
+                   var q = r[1];
+                   return [r[0], [q.M || 0, q.D || 0, Math.max(0, (q.M || 0) - (q.D || 0)), dv(q.D, q.M), q.MQ || 0, q.DQ || 0, Math.max(0, (q.MQ || 0) - (q.DQ || 0)), dv(q.DQ, q.MQ)]];
+                 }), page: "",
                  note: "Store 0005 (GRT) PRD report, " + (per === "TD" ? "on " : "this month to ") + (v.date || "the latest day") +
-                   ": BGT = HUs made (packed / created), ACT = HUs dispatched (gate exit). Ach % = dispatched / made. In process = HUs not yet dispatched now." });
+                   ": BGT = HUs made (packed / created), ACT = HUs dispatched (gate exit). Ach % = dispatched / made. QTY = pieces in those HUs (created qty / dispatched qty). In process = HUs not yet dispatched now." });
       });
     }
     if (o.k === "hrgrp" && o.what === "SHORTAGE") {   // 08-Dec-2026: per store BGT - ACT where short, summed (an excess elsewhere does not offset it)
@@ -1332,25 +1393,45 @@
                  page: "", note: "C-article report: store x article sell-through over the last 7 days (" + (v.date || "") + ") = L7D sale qty / (L7D sale qty + stock now). High STR = 50 % or more (user). Stock left = what those articles still have in the store - candidates for replenishment." });
       });
     }
-    if (o.k === "hrgrp" && o.what === "VACANT") {   // one card: BGT / ACT / VACANT per designation (HR Dashboard hierarchy BGT vs ACT)
+    if (o.k === "hrgrp" && o.what === "VACANT") {   // one card: BGT / ACT / SHORT / EXCESS per designation (HR Dashboard hierarchy BGT vs ACT)
+      // 10-Dec-2026 (user): SHORT and EXCESS shown apart (tiles + grid columns), worked out store by store: a store's short is not offset by another's excess
       var DG = [["NON-MGMT", null], ["SM", "SM"], ["ASM", "ASM"], ["FM", "FM"], ["DCH", "DC HEAD"], ["LP", "LP"]], hw = {};
       hw.b = "HIERARCHY BGT VS ACT / TOTAL / BGT"; hw.a = "HIERARCHY BGT VS ACT / TOTAL / ACT";
       DG.forEach(function (g, i) { if (g[1]) { hw["b" + i] = "HIERARCHY BGT VS ACT / " + g[1] + " / BGT"; hw["a" + i] = "HIERARCHY BGT VS ACT / " + g[1] + " / ACT"; } });
-      var hb = function (b, i) { if (DG[i][1]) return b["b" + i]; var s = b.b; DG.forEach(function (g, j) { if (g[1]) s -= b["b" + j] || 0; }); return s; };
-      var ha = function (b, i) { if (DG[i][1]) return b["a" + i]; var s = b.a; DG.forEach(function (g, j) { if (g[1]) s -= b["a" + j] || 0; }); return s; };
-      var hv = function (b, i) { var p = hb(b, i), a = ha(b, i); return p === null || a === null || p === undefined || a === undefined ? null : a - p; };   // 08-Dec-2026: short (-) / excess (+)
-      var hvt = function (b) { var s = 0; DG.forEach(function (g, i) { s += hv(b, i) || 0; }); return s; };
-      var desgRows = function (b) { return DG.map(function (g, i) { return [g[0], [hb(b, i), ha(b, i), hv(b, i), dv(ha(b, i), hb(b, i))]]; }); };
-      var lvlRows = function (rs) { return rs.map(function (r) { return [r[0], DG.map(function (g, i) { return hv(r[1], i); }).concat([hvt(r[1])])]; }); };
-      var LH = DG.map(function (g) { return g[0]; }).concat(["TOTAL"]), LK = LH.map(function () { return "s"; });
-      return packVals("hrd", hw, L === "DESIGNATION" ? "ZONE" : L).then(function (v) {
-        var t = v.tot, dsg = L === "DESIGNATION";
-        return done({ tiles: [["BGT", t.b, "n"], ["ACT", t.a, "n"], ["SHORT / EXCESS", hvt(t), "s"]], ach: dv(t.a, t.b),
-                 head: dsg ? ["BGT", "ACT", "SHORT / EXCESS", "ACH %"] : LH, kinds: dsg ? ["n", "n", "s", "p"] : LK,
-                 rows: dsg ? desgRows(t) : lvlRows(v.rows), page: v.page,
-                 extra: dsg ? { title: "SHORT / EXCESS · ZONE WISE x DESIGNATION", lvl: "ZONE", head: LH, kinds: LK, rows: lvlRows(v.rows) }
-                            : { title: "DESIGNATION WISE", lvl: "DESIGNATION", head: ["BGT", "ACT", "SHORT / EXCESS", "ACH %"], kinds: ["n", "n", "s", "p"], rows: desgRows(t) },
-                 note: "HR Dashboard, HIERARCHY BGT VS ACT (seat master budget vs employees). Short / excess = ACT - BGT per designation: minus = short, plus = excess (netted within the area). Store-by-store shortage: MANPOWER SHORTAGE card. NON-MGMT = all designations except SM, ASM, FM, LP and DC HEAD." });
+      var hcard = cardOf("hrd");
+      return Promise.all([loadStoreAll(hcard), storeMap(), bundle()]).then(function (r) {
+        var m = r[0], at = r[1];
+        if (!m) throw new Error("HR Dashboard has no store sheet.");
+        var sc = -1; m.lab.forEach(function (k) { if (sc < 0 && SCD.test(up(norm(m.cols[k].name)))) sc = k; });
+        var ix = {}; Object.keys(hw).forEach(function (k) { ix[k] = colOf(m, hw[k]); });
+        if (sc < 0 || ix.b < 0 || ix.a < 0) throw new Error("HR Dashboard store sheet: store code or HIERARCHY BGT VS ACT columns not found.");
+        var rows = inScope(m.rows.filter(function (x) { return !isTot(m, x) && norm(x[sc]) && (!ACTIVE || ACTIVE[up(x[sc])]); }).map(function (x) {
+          var a = at[up(x[sc])] || {}, o2 = {}, v = {};
+          Object.keys(ix).forEach(function (k) { v[k] = ix[k] >= 0 ? n(x[ix[k]]) || 0 : 0; });
+          DG.forEach(function (g, i) {
+            var b = v["b" + i], c = v["a" + i];
+            if (!g[1]) { b = v.b; c = v.a; DG.forEach(function (h, j) { if (h[1]) { b -= v["b" + j]; c -= v["a" + j]; } }); }
+            o2["B" + i] = b; o2["A" + i] = c; o2["S" + i] = Math.max(0, b - c); o2["E" + i] = Math.max(0, c - b);
+          });
+          var tb = 0, ta = 0, ts = 0, te = 0;
+          DG.forEach(function (g, i) { tb += o2["B" + i]; ta += o2["A" + i]; ts += o2["S" + i]; te += o2["E" + i]; });
+          o2.B = tb; o2.A = ta; o2.S = ts; o2.E = te; o2.NS = ts > 0 ? 1 : 0; o2.NE = te > 0 ? 1 : 0;
+          return { code: up(x[sc]), zone: a.zone || "", state: a.state || "", cluster: a.cluster || "", slab: a.slab || "", o: o2 };
+        }));
+        function agg(rs) { var s = {}; rs.forEach(function (q) { for (var k in q.o) s[k] = (s[k] || 0) + q.o[k]; }); return s; }
+        var t = agg(rows), dsg = L === "DESIGNATION", lv = dsg ? [] : byLevel(rows, L, agg);
+        var DH = ["BGT", "ACT", "SHORT", "EXCESS", "ACH %"], DK = ["n", "n", "n", "n", "p"];
+        var desgRows = DG.map(function (g, i) { return [g[0], [t["B" + i] || 0, t["A" + i] || 0, t["S" + i] || 0, t["E" + i] || 0, dv(t["A" + i], t["B" + i])]]; });
+        var lvlRows = function (rs) { return rs.map(function (q) { var b = q[1]; return [q[0], [b.B || 0, b.A || 0, b.S || 0, b.E || 0, dv(b.A, b.B)]]; }); };
+        var XH = [], XK = []; DG.forEach(function (g) { XH.push(g[0] + " SHORT", g[0] + " EXCESS"); XK.push("n", "n"); });
+        var xRows = function (rs) { return rs.map(function (q) { var b = q[1], a = []; DG.forEach(function (g, i) { a.push(b["S" + i] || 0, b["E" + i] || 0); }); return [q[0], a]; }); };
+        return done({ tiles: [["BGT", t.B || 0, "n"], ["ACT", t.A || 0, "n"], ["SHORT", t.S || 0, "n"], ["EXCESS", t.E || 0, "n"],
+                              ["STORES SHORT", t.NS || 0, "n"], ["STORES EXCESS", t.NE || 0, "n"]], ach: dv(t.A, t.B),
+                 head: DH, kinds: DK, rows: dsg ? desgRows : lvlRows(lv), page: hcard.page + "?sheet=" + encodeURIComponent(src(hcard, "STORE").sheet),
+                 extra: dsg ? { title: "SHORT / EXCESS · ZONE WISE x DESIGNATION", lvl: "ZONE", head: XH, kinds: XK, rows: xRows(byLevel(rows, "ZONE", agg)) }
+                            : { title: "DESIGNATION WISE", lvl: "DESIGNATION", head: DH, kinds: DK, rows: desgRows },
+                 note: "HR Dashboard store sheet, HIERARCHY BGT VS ACT (seat master budget vs employees on roll), active stores only. SHORT = BGT - ACT of every store and designation where it is short, added up; " +
+                   "EXCESS = ACT - BGT where it is over, added up - an excess in one store does not cover a shortage in another. NON-MGMT = all designations except SM, ASM, FM, LP and DC HEAD." });
       });
     }
     if (o.k === "hrgrp") {   // one card: joined / separated per designation, TD and MTD
@@ -1572,7 +1653,8 @@
         var t = v.tot, ms = Object.keys(t).filter(function (k) { return k[0] === "C"; }).map(function (k) { return k.slice(1); }).sort();   // every month in the files (2026); the card shows the last 3
         var MN = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
         function ml(m) { return MN[Number(m.slice(5, 7)) - 1] + "-" + m.slice(2, 4); }
-        return done({ tiles: ms.slice(-3).reverse().map(function (m) { return ["C-GRADE " + ml(m), t["C" + m] || 0, "n"]; }),
+        // 10-Dec-2026 (user): a small card per month (every month in the files, latest first)
+        return done({ small: true, tiles: ms.slice().reverse().map(function (m) { return [ml(m), t["C" + m] || 0, "n"]; }),
                  head: ms.map(ml), kinds: ms.map(function () { return "n"; }),
                  rows: v.rows.map(function (r) { return [r[0], ms.map(function (m) { return r[1]["C" + m] || 0; })]; })
                    .filter(function (r) { return L !== "STORE" || r[1].some(function (x) { return x > 0; }); })
@@ -1614,8 +1696,9 @@
     if (o.k === "mgrsc") {   // 08-Dec-2026 (user): CM / RM / ZM scorecard status, Karma 'SCORECARD FOR CM / RM / ZM', this month (last month alongside)
       return Promise.all([part("mgrsc"), storeMap()]).then(function (r) {
         var d = r[0].data, at = r[1], hasMap = Object.keys(at).length > 0;
-        var mons = d.stores.map(function (s) { return String(s.MON).slice(0, 7); }).sort(), cur = mons[mons.length - 1] || "";
-        var rows = inScope(d.stores.map(function (s) {
+        // 10-Dec-2026 (user): MTD = this calendar month (IST) from the 1st to today, not the latest month that has data; RM left out (no RM hierarchy)
+        var now = new Date(Date.now() + 330 * 60000), cur = now.getUTCFullYear() + "-" + ("0" + (now.getUTCMonth() + 1)).slice(-2);
+        var rows = inScope(d.stores.filter(function (s) { return up(s.ROLE) !== "RM"; }).map(function (s) {
           var a = at[up(s.ST)] || {};
           return { s: s, code: up(s.ST), zone: a.zone || "", state: a.state || "", cluster: a.cluster || "", known: !hasMap || !!at[up(s.ST)] };
         }).filter(function (x) { return x.known; }));
@@ -1641,13 +1724,14 @@
         var lv = Object.keys(g).sort().map(function (k) { return [k, agg(g[k])]; }), t = agg(rows);
         var exp = { CM: Object.keys(ncl).length, ZM: Object.keys(nz).length };
         var role = function (R) { return agg(rows.filter(function (x) { return up(x.s.ROLE) === R; })); };
-        return done({ tiles: [["CM SUBMITTED", role("CM").M, "n"], ["CLUSTERS (CM BGT)", exp.CM, "n"], ["ZM SUBMITTED", role("ZM").M, "n"], ["ZONES (ZM BGT)", exp.ZM, "n"],
-                              ["RM SUBMITTED", role("RM").M, "n"], ["REVIEW DONE", t.DONE, "n"], ["REVIEW PENDING", t.PEND, "n"]],
+        var ML = monLab(cur);
+        return done({ tiles: [["CM SUBMITTED MTD", role("CM").M, "n"], ["CLUSTERS (CM BGT)", exp.CM, "n"], ["ZM SUBMITTED MTD", role("ZM").M, "n"], ["ZONES (ZM BGT)", exp.ZM, "n"],
+                              ["REVIEW DONE MTD", t.DONE, "n"], ["REVIEW PENDING MTD", t.PEND, "n"], ["LAST MONTH SUBMISSIONS", t.LN, "n"]],
                  ach: dv(t.DONE, t.N),
-                 head: ["MANAGERS", "SUBMISSIONS", "DONE", "PENDING", "AVG BGT SCORE", "AVG ACT SCORE", "LAST MONTH SUBS"], kinds: ["n", "n", "n", "n", "n", "n", "n"],
+                 head: ["MANAGERS MTD", "SUBMISSIONS MTD", "DONE MTD", "PENDING MTD", "AVG BGT SCORE", "AVG ACT SCORE", "LAST MONTH SUBS"], kinds: ["n", "n", "n", "n", "n", "n", "n"],
                  rows: lv.map(function (x) { var q = x[1]; return [x[0], [q.M, q.N, q.DONE, q.PEND, q.B, q.A, q.LN]]; })
                    .sort(function (a, b) { return (b[1][3] || 0) - (a[1][3] || 0); }), page: "",
-                 note: "Karma checklists SCORECARD FOR CM / RM / ZM, " + (cur ? cur : "this month") + " (last month's submissions alongside). BGT for CM = clusters in the scope, for ZM = zones; RM has no master list. ACH % = reviews DONE / submissions. ACT score = after reportee review, else as per scorecard (0-100 only)." });
+                 note: "Karma checklists SCORECARD FOR CM / ZM, month to date: " + ML + " from the 1st to today (last month's submissions alongside). BGT for CM = clusters in the scope, for ZM = zones. RM is left out: there is no RM level in the store hierarchy. ACH % = reviews DONE / submissions. ACT score = after reportee review, else as per scorecard (0-100 only)." });
       });
     }
     if (o.k === "v02") {
@@ -1711,7 +1795,15 @@
       rows.forEach(function (r) { if (r.f.MTD_ACTUAL > 0) n2++; if (!(r.f.TD_ACTUAL > 0)) off++; for (var k in r.f) s[k] = (s[k] || 0) + r.f[k]; });
       var dt = cardOf("rxl").__date || "";
       // 08-Dec-2026 security: the third cell goes to innerHTML - escape the server's date
+      // 10-Dec-2026 (user): last financial year (full) and this financial year to date, after TOTAL STORES
+      var rc = cardOf("rxl"), fy0 = rc.__fy ? Number(rc.__fy.slice(0, 4)) : null;
+      function fyl(y) { return y === null ? "FY" : "FY " + y + "-" + String(y + 1).slice(2); }
+      var hd = el.querySelectorAll(".tile .k");
+      if (hd.length >= 3) { hd[1].textContent = fyl(fy0 === null ? null : fy0 - 1) + " SALE"; hd[2].textContent = fyl(fy0) + " SALE (YTD)"; }
+      var gy = gr(s.YTD_ACTUAL, s.LFYTD_ACTUAL);
       var v = [[n2, "n", off + " with no sale on TD" + (dt ? " (" + esc(dt) + ")" : "")],
+               [s.LFY_ACTUAL, "m", "1-Apr-" + (fy0 === null ? "" : fy0 - 1) + " to 31-Mar-" + (fy0 === null ? "" : fy0) + ", full year"],
+               [s.YTD_ACTUAL, "m", "1-Apr to " + esc(dt) + (gy === null ? "" : ' · <b class="' + ktone(gy, "g") + '">' + kfmt(gy, "g") + "</b> vs LY same dates")],
                [dv(s.TD_ACTUAL, s.TD_AREA_DAY), "n", "TD sale / sq ft"],
                [dv(s.YTD_ACTUAL, s.YTD_AREA_DAY), "n", "since 1-Apr, per sq ft per day"],
                [dv(s.MTD_ACTUAL, s.MTD_AREA_DAY), "n", "this month, per sq ft per day"],
@@ -1731,7 +1823,7 @@
     vis.forEach(function (x) { vno[x[0]] = 1; });
     var tiles = [{ k: "", label: "ALL KPI", n: XL.length }].concat(KRAS.map(function (k) { return { k: k, label: k, n: XL.filter(function (x) { return x[1] === k; }).length }; }));
     var filtered = !!(kst.kra || st.q || st.g);
-    box.innerHTML = '<div class="tiles kstat" id="kstat" aria-label="Store summary">' + ["TOTAL STORES", "PSF / DAY (TD)", "YTD PSF / DAY", "MTD PSF / DAY", "MTD GM"].map(function (k) {
+    box.innerHTML = '<div class="tiles kstat" id="kstat" aria-label="Store summary">' + ["TOTAL STORES", "LAST FY SALE", "THIS FY SALE", "PSF / DAY (TD)", "YTD PSF / DAY", "MTD PSF / DAY", "MTD GM"].map(function (k) {
         return '<div class="tile"><span class="k">' + k + '</span><span class="v">…</span><span class="s">&nbsp;</span></div>'; }).join("") + "</div>" +
       '<div class="sec-h"><h2>OPS KPI · 1 PAGE</h2><span>' + vis.length + " of " + XL.length + " KPI · scope " + esc(scopeName()) + (st.month ? " · <b>" + esc(monLab(st.month)) + "</b> (TD = its last sale day, MTD = the whole month; only sale cards keep month-wise history)" : "") + "</span></div>" +
       '<div class="kbar"><div class="seg" id="kkra" role="group" aria-label="Sub department">' + tiles.map(function (t) {
@@ -1784,10 +1876,28 @@
     p.catch(function () { if (KRES[key] === p) delete KRES[key]; });
     return p;
   }
+  // 10-Dec-2026 (user): sort for the card grids - the Sort control (all cards) or a click on a column heading (that card)
+  var KSORT = {};
+  function sortSpec(no) {
+    if (KSORT[no]) return KSORT[no];
+    return st.sort === "desc" ? { c: 0, d: -1 } : st.sort === "asc" ? { c: 0, d: 1 } : st.sort === "az" ? { c: -1, d: 1 } : st.sort === "za" ? { c: -1, d: -1 } : null;
+  }
+  function sortRows(rows, sp, names) {
+    if (!sp) return rows;
+    var ix = rows.map(function (r, i) { return i; });
+    ix.sort(function (a, b) {
+      if (sp.c < 0) return sp.d * String(names ? names[a] : rows[a][0]).localeCompare(String(names ? names[b] : rows[b][0]), "en", { numeric: true });
+      var x = n(rows[a][1][sp.c]), y = n(rows[b][1][sp.c]);
+      if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1;   // blanks last
+      return sp.d * (x - y);
+    });
+    return ix;
+  }
+  function sortHead(sp, c) { return ' data-ks="' + c + '" aria-sort="' + (sp && sp.c === c ? (sp.d > 0 ? "ascending" : "descending") : "none") + '" title="Sort"'; }
   // a KPI's figures: tiles, growth / ach bar, breakdown tabs + table (the card and the dialog share it)
-  function kbody(r, full) {
+  function kbody(r, full, no) {
     var h = "";
-    if (r.tiles) h += '<div class="mets' + (full ? " big" : "") + '">' + r.tiles.map(function (t) {
+    if (r.tiles) h += '<div class="mets' + (full ? " big" : "") + (r.small ? " small" : "") + '">' + r.tiles.map(function (t) {
       return '<div class="m"><div class="l">' + esc(t[0]) + '</div><div class="x ' + ktone(t[1], t[2]) + '">' + kfmt(t[1], t[2]) + "</div></div>";
     }).join("") + "</div>";
     if (!r.pending && (r.growth !== undefined || r.ach !== undefined)) {
@@ -1802,10 +1912,12 @@
     }
     if (r.rows && !r.rows.length && !r.pending) h += '<div class="msg">No ' + esc((r.lvl || "").toLowerCase()) + " rows for this scope.</div>";
     if (r.rows && r.rows.length) {
-      h += '<div class="mets lst' + (full ? " full" : "") + '"><table><thead><tr><th class="t">' + esc(r.lvl) + "</th>" + r.head.map(function (c) { return "<th>" + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      var sp = sortSpec(no);
+      h += '<div class="mets lst' + (full ? " full" : "") + '"><table><thead><tr><th class="t"' + sortHead(sp, -1) + ">" + esc(r.lvl) + "</th>" + r.head.map(function (c, i) { return "<th" + sortHead(sp, i) + ">" + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
         (function () {
           var nm = r.lvl === "ZONE" || r.lvl === "CLUSTER" || r.lvl === "STORE" ? dlabels(r.lvl, r.rows.map(function (row) { return row[0]; })) : null;
-          return r.rows.map(function (row, j) {
+          var order = sortRows(r.rows, sp, nm);
+          return (order === r.rows ? r.rows.map(function (row, j) { return j; }) : order).map(function (j) { var row = r.rows[j];
             return '<tr><td class="t"' + (nm && nm[j] !== row[0] ? ' title="' + esc(row[0]) + '"' : "") + ">" + esc(nm ? nm[j] : row[0]) + "</td>" +
               row[1].map(function (v, i) { return '<td class="' + ktone(v, r.kinds[i]) + '">' + kfmt(v, r.kinds[i]) + "</td>"; }).join("") + "</tr>";
           }).join("");
@@ -1827,7 +1939,7 @@
     kres(x).then(function (r) {
       var el = document.querySelector('.kpi[data-no="' + x[0] + '"] [data-kbody]');
       if (!el) return;
-      var h = kbody(r, false);
+      var h = kbody(r, false, x[0]);
       if (r.page) h += '<div class="kfoot"><span></span><a class="open" href="' + esc(r.page) + '" target="_top">Open report ›</a></div>';
       el.innerHTML = h;
     }).catch(function (e) {
@@ -1856,7 +1968,7 @@
     box.innerHTML = '<div class="msg">Loading…</div>'; note.textContent = ""; lnk.hidden = true;
     kres(x).then(function (r) {
       if (KD.no !== x[0]) return;
-      box.innerHTML = kbody(r, true);
+      box.innerHTML = kbody(r, true, x[0]);
       note.textContent = r.note || "";
       if (r.page) { lnk.hidden = false; lnk.href = r.page; }
     }).catch(function (e) { if (KD.no === x[0]) box.innerHTML = '<div class="msg err">' + esc(e.message) + "</div>"; });
@@ -1887,6 +1999,13 @@
   document.addEventListener("click", function (e) {
     if (!e.target.closest) return;
     if (e.target.closest("[data-kreset]")) { kreset(); return; }
+    var th = e.target.closest(".mets.lst th[data-ks]"), host = th && (th.closest(".kpi[data-no]") || th.closest("#kdlg"));
+    if (th && host) {
+      var sno = host.id === "kdlg" ? KD.no : host.getAttribute("data-no"), sx = xOf(sno), c0 = Number(th.getAttribute("data-ks")), cur = sortSpec(sno);
+      KSORT[sno] = cur && cur.c === c0 ? { c: c0, d: -cur.d } : { c: c0, d: c0 < 0 ? 1 : -1 };
+      if (sx) { kfill(sx); if (host.id === "kdlg") kdlgFill(sx); }
+      return;
+    }
     var v = e.target.closest("#kview button[data-view]");
     if (v) { kst.view = v.getAttribute("data-view"); renderKpi(); return; }
     var kl = e.target.closest(".kpi button[data-kl]");
@@ -2046,6 +2165,10 @@
     themeBtn();
   });
   document.getElementById("scope").addEventListener("change", function (e) { st.scope = e.target.value; render(); });
+  (function () {   // 10-Dec-2026: Sort control - every card grid (a heading click on a card overrides it for that card)
+    var ss = document.getElementById("ksort"); if (!ss) return;
+    ss.addEventListener("change", function () { st.sort = ss.value; KSORT = {}; XL.forEach(function (x) { if (document.querySelector('.kpi[data-no="' + x[0] + '"]')) kfill(x); }); });
+  })();
   (function () {
     var sel = document.getElementById("month"); if (!sel) return;
     var d = new Date(), y = d.getFullYear(), m = d.getMonth(), h = "";   // from last month back to Apr-2025
