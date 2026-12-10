@@ -93,6 +93,11 @@ export default function LibraryBrowser() {
   const openItem = (it: FolderItem) => {
     if (it.kind === "report" && it.report) navigate(`/reports/view/${encodeURIComponent(it.report.code)}`);
     else if (it.kind === "portal" && it.portal) void openPortal({ ...it.portal, category: "", status: it.portal.status });
+    // 09-Dec-2026: a link to a V2Pulse page ("/reports/dynamic/...", e.g. B&M > T&A gap reports) opens in this tab
+    // only the app's own pages go through the router; pages the server serves itself (/retail-ops-dashboard, /rxl, /mis/...)
+    // load normally in this tab - the router does not know them and fell back to Home
+    else if (it.url && /^\/(reports|masters)\//i.test(it.url)) navigate(it.url);
+    else if (it.url && /^\/(?![\/\\])/.test(it.url) && !/^\/(api|assets)\//i.test(it.url)) window.location.assign(it.url);
     else if (it.url) window.open(it.url, "_blank", "noopener");
   };
 

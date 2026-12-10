@@ -19,6 +19,7 @@ recruitai.txt
 # --- Runtimes, environments, generated ---
 venv/
 .venv/
+.dev/
 pgsql/
 __pycache__/
 *.pyc

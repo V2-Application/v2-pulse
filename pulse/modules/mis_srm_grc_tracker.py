@@ -106,21 +106,53 @@ EXP = Explorer(
 _engine_config = EXP.config
 
 
+# 10-Dec-2026 (Pinku: "same theme" as T&A GRC PEND PO WISE / T&A PO DELETION): the product columns under a PART-A band,
+# key headings yellow, the rest light blue (#DDEBF7), white cells; detail columns fold behind [+] / [-] (Excel column
+# outline, folded by default - page P.oclDefault). Each run of OUTLINE keys is one fold and stays inside its band.
+DIM_BAND = "PART-A PRODUCT"
+OUTLINE = ["x_mtd_del_pend",                                            # PLAN: REV PR stays
+           # GRC not folded: MTD GRC sits next to MTD DEL PEND, the two would become one fold across PLAN and GRC
+           "x_in_transit","x_asn", "x_qc", "x_rfqc", "x_finishing"]    # PIPELINE: DC FLR PENDING stays
+YELLOW_HEAD = {"_d_SEG", "_d_DIVISION", "_d_SUB_DIV", "_d_MAJ_CAT", "x_rv_pr"}
+_HEAD = {"al": "c", "bg": "#DDEBF7", "fc": "#000000", "wr": 1}
+_CELL = {"bg": "#FFFFFF", "fc": "#000000"}
+
+
+def _default_formats():
+    ids = ["_d_" + d for d, _l in DIMS] + [c["id"] for c in MEASURES]
+    return {k: {"head": dict(_HEAD, bg="#FFFF00") if k in YELLOW_HEAD else dict(_HEAD), "cell": dict(_CELL)} for k in ids}
+
+
 def _default_layout():
     groups = collections.OrderedDict()
     for c in MEASURES:
         groups.setdefault(c["band"], []).append(c["id"])
     return {"order": ["_d_" + d for d, _l in DIMS] + [c["id"] for c in MEASURES],
-            "groups": [{"name": g, "cols": ids} for g, ids in groups.items()],
-            "frozen": {"_d_SEG": 1, "_d_DIVISION": 1, "_d_SUB_DIV": 1, "_d_MAJ_CAT": 1}}
+            "groups": [{"name": DIM_BAND, "cols": ["_d_" + d for d, _l in DIMS]}]
+            + [{"name": g, "cols": ids} for g, ids in groups.items()],
+            "frozen": {"_d_SEG": 1, "_d_DIVISION": 1, "_d_SUB_DIV": 1, "_d_MAJ_CAT": 1},
+            "outline": {k: 1 for k in OUTLINE}}
 
 
 def _config(refresh=False):
-    """Until an admin saves a layout, the SRM page's blocks are the layout (nothing is written)."""
+    """Until an admin saves a layout, the SRM page's blocks are the layout (nothing is written). A saved layout without a
+    band on the product columns gets the PART-A band; no saved folds -> the default ones; the GRC PEND heading / cell
+    colours fill in under each column's saved format (saved keys win)."""
     v = _engine_config(refresh)
+    dflt = _default_layout()
     if not v.get("updated_by"):
-        v = dict(v, layout=dict(_default_layout(), **(v.get("layout") or {})))
-    return v
+        v = dict(v, layout=dict(dflt, **(v.get("layout") or {})))
+    else:
+        lay = dict(v.get("layout") or {})
+        groups = list(lay.get("groups") or [])
+        if not any(str(c).startswith("_d_") for g in groups for c in (g.get("cols") or [])):
+            v = dict(v, layout=dict(lay, groups=dflt["groups"][:1] + groups))
+    if not (v.get("layout") or {}).get("outline"):
+        v = dict(v, layout=dict(v.get("layout") or {}, outline=dict(dflt["outline"])))
+    fm = _default_formats()
+    for k, f in (v.get("formats") or {}).items():
+        fm[k] = dict(fm.get(k) or {}, **(f or {}))
+    return dict(v, formats=fm)
 
 
 EXP.config = _config

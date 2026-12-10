@@ -247,8 +247,36 @@ def _select_list(m) -> str:
     return ", ".join(_qi(c["name"]) for c in _cols(m))
 
 
+# GROUPED MASTERS (10-Dec-2026, user, Retail Support > GAP REPORT: "the same table in the ZONE and TERRITORY option - just
+# group it and give the summary"): a master whose rows are ITS OWN source view grouped by a few text columns - every other
+# NUMBER column of the master summed, STORES = rows in the group, REFRESHED_AT = the newest. No Snowflake object: the FROM
+# is a subquery over the store view, so the page is the normal masters grid (filters, sort, columns, paging, Excel) on
+# grouped rows. code -> the group columns (blank / null group values show as "-"). The profile job leaves these alone.
+GROUPED = {
+    "hr-mngmt-gap-zone": ["ZONE", "ZM_NM"], "hr-mngmt-gap-territory": ["TERRITORY", "TERRITORY_NM"],
+    "hr-non-mngmt-gap-zone": ["ZONE", "ZM_NM"], "hr-non-mngmt-gap-territory": ["TERRITORY", "TERRITORY_NM"],
+}
+
+
+def _src(m) -> str:
+    """What a master's queries read FROM: its view, or for a GROUPED master the view grouped by its group columns."""
+    keys = GROUPED.get(m.get("code"))
+    if not keys:
+        return m["source_object"]
+    names = {c["name"]: c for c in _cols(m)}
+    nums = [n for n, c in names.items() if c.get("type") == "number" and n not in keys and n != "STORES"]
+    parts = ["coalesce(nullif(trim(to_varchar(%s)), ''), '-') as %s" % (_qi(k), _qi(k)) for k in keys]
+    if "STORES" in names:
+        parts.append('count(*) as "STORES"')
+    parts += ["sum(%s) as %s" % (_qi(n), _qi(n)) for n in nums]
+    if "REFRESHED_AT" in names:
+        parts.append('max("REFRESHED_AT") as "REFRESHED_AT"')
+    return "(select %s from %s group by %s)" % (", ".join(parts), m["source_object"], ", ".join(_qi(k) for k in keys))
+
+
 def _key(m, ctx, *rest):
-    return [m["source_object"], m["updated_at"].isoformat() if m["updated_at"] else "", "ALL" if ctx.scope.all
+    return [m["source_object"] + ("#" + m["code"] if m.get("code") in GROUPED else ""),
+            m["updated_at"].isoformat() if m["updated_at"] else "", "ALL" if ctx.scope.all
             else sorted(ctx.scope.sites) if m["scope_column"] else "-", *rest]
 
 
@@ -263,7 +291,7 @@ def rows(code: str, request: Request, q: str = "", filters: str = "", sort: str 
     fl = parse_filters(filters, m)
     where, binds = build_where(m, ctx, q, fl)
     sql = ('select %s, count(*) over () as "__TOTAL" from %s where %s%s limit %d offset %d'
-           % (_select_list(m), m["source_object"], where, _order(m, sort, dir), size, (page - 1) * size))
+           % (_select_list(m), _src(m), where, _order(m, sort, dir), size, (page - 1) * size))
     try:
         res = gateway.run_sql("master:" + code, sql, binds, _key(m, ctx, q.strip().lower(), fl, sort, dir, page, size),
                               ctx.user_id, cache_seconds=m["cache_seconds"], max_rows=size, bucket="mst",
@@ -303,7 +331,7 @@ def values(code: str, column: str, q: str = "", filters: str = "", ctx: Ctx = De
     # (Excel-style "(Blanks)" in the picker); a value search (q) still skips them as before.
     sql = ("select iff(%s is null or to_varchar(%s) = '', %%(__blk)s, to_varchar(%s)) as \"VALUE\", count(*) as \"N\""
            ' from %s where %s group by 1 order by iff("VALUE" = %%(__blk)s, 0, 1), 2 desc, 1 limit 100'
-           % (_qi(column), _qi(column), _qi(column), m["source_object"], where))
+           % (_qi(column), _qi(column), _qi(column), _src(m), where))
     binds["__blk"] = BLANKS
     try:
         res = gateway.run_sql("master:%s:values" % code, sql, binds,
@@ -315,6 +343,62 @@ def values(code: str, column: str, q: str = "", filters: str = "", ctx: Ctx = De
         raise HTTPException(e.status, str(e))
     cols = [c.lower() for c in res["columns"]]
     return {"data": [{"value": dict(zip(cols, r)).get("value"), "count": dict(zip(cols, r)).get("n")} for r in res["rows"]]}
+
+
+@router.get("/masters/{code}/emptycols")
+def empty_cols(code: str, q: str = "", filters: str = "", ctx: Ctx = Depends(VIEW)):
+    """09-Dec-2026 (user, Planning > PLANNOGRAM & DPN: "when I filter MAJ CAT, the columns that contain 0 or blank should
+    hide"): the columns that are 0 / blank on EVERY row matching the page's search + filters (not only the page on screen) -
+    numbers 0 or null, text and dates null, '' or '0' (DFS's ST BOM grid rule). Read by pulse-hidezero.js."""
+    with db.tx() as cur:
+        m = _master(cur, code, ctx)
+    cols = [c for c in _cols(m) if not c.get("hidden")]
+    fl = parse_filters(filters, m)
+    where, binds = build_where(m, ctx, q, fl)
+    nz = ", ".join('count_if(%s) as "%s"' % (
+        ("coalesce(%s, 0) <> 0" % _qi(c["name"])) if c.get("type") == "number"
+        else ("coalesce(trim(to_varchar(%s)), '') not in ('', '0')" % _qi(c["name"])), c["name"]) for c in cols)
+    sql = 'select count(*) as "__N", %s from %s where %s' % (nz, _src(m), where)
+    try:
+        res = gateway.run_sql("master:%s:empty" % code, sql, binds, _key(m, ctx, "emptycols", q.strip().lower(), fl),
+                              ctx.user_id, cache_seconds=max(m["cache_seconds"], 900), max_rows=1, bucket="mstv",
+                              limit=MASTER_RATE_PER_HOUR * 2, executor=EXECUTOR)
+    except gateway.GatewayError as e:
+        raise HTTPException(e.status, str(e))
+    names = [c.lower() for c in res["columns"]]
+    row = dict(zip(names, res["rows"][0])) if res["rows"] else {}
+    n = int(row.get("__n") or 0)
+    return {"rows": n, "empty": [c["name"] for c in cols if n and not int(row.get(c["name"].lower()) or 0)]}
+
+
+@router.get("/masters/{code}/summary")
+def summary(code: str, by: str, q: str = "", filters: str = "", ctx: Ctx = Depends(VIEW)):
+    """10-Dec-2026 (user, Retail Support > GAP REPORT > MANAGEMENT GAP REPORT: "add ZONE, TERRITORY and STORE - 3 buttons
+    for 3 summary views of the whole data"): the master's rows (same search + filters + scope as /rows) grouped by `by` -
+    1 to 3 of its text columns, comma-separated (e.g. TERRITORY,TERRITORY_NM) - with every NUMBER column summed and a row
+    count. Every group, no paging (capped at 5,000). Read by pulse-mgapsum.js. No data change."""
+    with db.tx() as cur:
+        m = _master(cur, code, ctx)
+    known = {c["name"]: c for c in _cols(m) if not c.get("hidden")}
+    keys = [k.strip() for k in (by or "").split(",") if k.strip()]
+    if not (1 <= len(keys) <= 3) or any(k not in known or known[k].get("type") == "number" for k in keys):
+        raise HTTPException(422, "by must be 1 to 3 text columns of this master.")
+    nums = [c["name"] for c in known.values() if c.get("type") == "number"]
+    fl = parse_filters(filters, m)
+    where, binds = build_where(m, ctx, q, fl)
+    gk = ", ".join(_qi(k) for k in keys)
+    agg = ", ".join(['count(*) as "__ROWS"'] + ['sum(%s) as %s' % (_qi(n), _qi(n)) for n in nums])
+    sql = "select %s, %s from %s where %s group by %s order by %s limit 5000" % (gk, agg, _src(m), where, gk, gk)
+    try:
+        res = gateway.run_sql("master:%s:summary" % code, sql, binds, _key(m, ctx, "summary", keys, q.strip().lower(), fl),
+                              ctx.user_id, cache_seconds=max(m["cache_seconds"], 300), max_rows=5000, bucket="mstv",
+                              limit=MASTER_RATE_PER_HOUR * 2, executor=EXECUTOR)
+    except gateway.GatewayError as e:
+        raise HTTPException(e.status, str(e))
+    cols = [c.lower() for c in res["columns"]]
+    names = keys + ["__ROWS"] + nums
+    out = [{n: dict(zip(cols, r)).get(n.lower()) for n in names} for r in res["rows"]]
+    return envelope(out, as_of=res["as_of"], cache_hit=res["cache_hit"], by=keys, numbers=nums)
 
 
 def _scales(m, ctx) -> dict:
@@ -434,7 +518,7 @@ def export(code: str, request: Request, q: str = "", filters: str = "", sort: st
     where, binds = build_where(m, ctx, q, fl)
     wanted = [c for c in columns.split(",") if c] if columns else [c["name"] for c in _cols(m) if not c.get("hidden")]
     cols = [c for c in _cols(m) if c["name"] in wanted] or _cols(m)
-    sql = "select %s from %s where %s%s limit %d" % (", ".join(_qi(c["name"]) for c in cols), m["source_object"], where,
+    sql = "select %s from %s where %s%s limit %d" % (", ".join(_qi(c["name"]) for c in cols), _src(m), where,
                                                       _order(m, sort, dir), EXPORT_MAX_ROWS)
     try:
         res = gateway.run_sql("master:%s:export" % code, sql, binds, _key(m, ctx, "export", q, fl, sort, dir, wanted),
@@ -593,6 +677,8 @@ def _bulk_meta(ms: list, executor=None):
 def profile(cur, m: dict, executor=None, meta=None) -> dict:
     """Read the view's columns and row count from Snowflake; keep admin labels/flags for known columns.
     meta = (columns map, row-count map) from _bulk_meta lets profile_all skip the per-master queries."""
+    if m.get("code") in GROUPED:   # columns are set by hand (grouped rows), not read from the view
+        return {"ok": True, "skipped": "grouped master"}
     obj = m["source_object"].split(".")
     sql_cols = ("select column_name, data_type from V2RETAIL.information_schema.columns"
                 " where table_schema = %(s)s and table_name = %(t)s order by ordinal_position")

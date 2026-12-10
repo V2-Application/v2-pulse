@@ -546,7 +546,7 @@ def _clean_layout(lay):
     # OUTLINE (Excel's column grouping, 6-Nov-2026): {column id: 1} - the columns that fold away under a group's [-]
     outline = {str(k): 1 for k, v in list((lay.get("outline") or {}).items())[:800] if v and _ID.match(str(k))}
     groups = []
-    for g in (lay.get("groups") or [])[:60]:
+    for g in (lay.get("groups") or [])[:120]:   # 09-Dec-2026: 60 -> 120 (HR RETAIL grid has 70 Excel sections)
         if not isinstance(g, dict):
             continue
         name = " ".join(str(g.get("name") or "").split())[:90]   # "BLOCK / SUB-BLOCK" = two heading tiers

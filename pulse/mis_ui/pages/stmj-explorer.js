@@ -192,7 +192,9 @@
       "table.sx th,table.sx td{border-right:1.5px solid var(--sx-bd)!important;border-bottom:1.5px solid var(--sx-bd)!important;border-left:0!important;border-top:0!important}",
       "table.sx thead tr:first-child th{border-top:1.5px solid var(--sx-bd)!important}",
       "table.sx thead tr:first-child th:first-child,table.sx tbody td:first-child{border-left:1.5px solid var(--sx-bd)!important}",
-      "table.sx.det tbody td:first-child:not(.frz){position:static}table.sx.det thead tr:first-child th:first-child:not(.frz){left:auto}",
+      // 09-Dec-2026: not on the frozen TOTAL / SUB TOTAL / filter rows - this rule outranks their sticky rule, so their first
+      // cell (the "TOTAL" / "SUB TOTAL" label) scrolled up under the headings while the rest of the row stayed
+      "table.sx.det tbody tr:not(.sx-totfz) td:first-child:not(.frz){position:static}table.sx.det thead tr:first-child th:first-child:not(.frz){left:auto}",
       ".card.sx-full{position:fixed;inset:0;z-index:55;margin:0;border-radius:0;overflow:auto;display:flex;flex-direction:column}",
       ".card.sx-full .sx-wrap{max-height:none;flex:1 1 auto;min-height:0}",
       "table.sx th.d{vertical-align:bottom;text-align:left}table.sx th.d .nm{cursor:pointer}",
@@ -877,7 +879,8 @@
     var GRPS = JSON.parse(JSON.stringify(st.groups || LAY.groups || []));
     // OUTLINE (Excel's column grouping): {column id: 1} set by the admin (Format › Group), shown to everyone; which
     // groups a viewer has folded is theirs (st.ocl, kept in this browser)
-    var OUT = Object.assign({}, (st.pLay && saved.outline) || LAY.outline || {});
+    // P.outline0 (opt-in, 10-Dec-2026): the page's own column folds while the admin has saved none
+    var OUT = Object.assign({}, (st.pLay && saved.outline) || (Object.keys(LAY.outline || {}).length ? LAY.outline : P.outline0) || {});
     // P.oclDefault (opt-in, T&A GRC 19-Nov-2026): a viewer who never opened / folded a column group starts with all folded
     if (P.oclDefault && !saved.ocl) { var prevO = false; Object.keys(st.frozen || {}).concat(LAY.order || []).forEach(function (k) { var o = !!OUT[k]; if (o && !prevO) st.ocl[k] = 1; prevO = o; }); }
     // P.dividerBefore (opt-in, T&A GRC 19-Nov-2026, point 1a): a yellow divider before these columns
@@ -1094,6 +1097,26 @@
       [].forEach.call(table.tHead ? table.tHead.rows : [], function (tr) {
         [].forEach.call(tr.cells, function (c) { c.style.top = top + "px"; }); top += tr.offsetHeight; });
     }
+    // 09-Dec-2026 (user: "why do total and sub total move up while scrolling" - CURRENT MRST DISPLAY GAP, ST DIV): the sticky
+    // tops were measured once, right after drawing; the headings grow afterwards (column formats, 2-3 line wrapped names,
+    // the sort arrow), so the frozen TOTAL / SUB TOTAL rows stuck too high, half under the headings, with a data row showing
+    // between them. Measure again whenever the headings or those rows change size.
+    var TOPS_RO = null;
+    function watchTops(table, withTot) {
+      if (TOPS_RO) { TOPS_RO.disconnect(); TOPS_RO = null; }
+      if (typeof ResizeObserver === "undefined" || !table.tHead) return;
+      var raf = 0;
+      TOPS_RO = new ResizeObserver(function () {
+        if (raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = 0;
+          if (!table.isConnected) { if (TOPS_RO) { TOPS_RO.disconnect(); TOPS_RO = null; } return; }
+          fixHeadTops(table); if (withTot) totTops(table);
+        });
+      });
+      TOPS_RO.observe(table.tHead);
+      if (withTot) [].forEach.call(table.querySelectorAll("tr.sx-tot,tr.sx-afr"), function (tr) { TOPS_RO.observe(tr); });
+    }
     function widthOf(k) { return st.widths[k] || (k === "_tree" ? TREE_W : k.indexOf("_lv_") === 0 ? 130 : COL_W); }
     function svg(d, size) {
       var s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -1138,7 +1161,7 @@
     });
     if (latest && (latest.status === "BUILDING" || latest.status === "REQUESTED")) {
       var poll = setInterval(function () {
-        M.get(API + "/meta?refresh=1").then(function (m2) {
+        M.get(API + "/meta?refresh=1", { quiet: true }).then(function (m2) {
           if (!ctx.alive()) return;
           if (!m2.latest || (m2.latest.status !== "BUILDING" && m2.latest.status !== "REQUESTED")) {
             clearInterval(poll);
@@ -2730,22 +2753,10 @@
     var pathF = el("div", { "class": "sx-pathrow", title: "Drill path - drag the levels to reorder · double-click a row to go to the next level · double-click a column you drilled on to go back up" }, [el("span", { "class": "muted tiny", text: "Drill path" }), pathBox]);
     var fitBtn = el("button", { type: "button", "class": "btn sm", title: "Fit every column to its content (an admin's fit is saved for everyone)" }, [svg("M4 12h16 M8 8l-4 4 4 4 M16 8l4 4-4 4", 13), el("span", { text: "Fit" })]);
     if (P.autoFit) { fitBtn.lastChild.textContent = "Auto-fit"; fitBtn.title = "Auto-fit every column to its content - one click"; }
+    if (P.fitAlways) fitBtn.title = "Auto-fit - every column back to the width of its heading and data, undoing Shrink and dragged widths (only for you)";
     fitBtn.addEventListener("click", function () { fitAll(); });
-    // P.resetWidthBtn (T&A GRC 26-Nov-2026, Pinku: "reset width button"): forget this viewer's column widths - every column
-    // is fitted again to its heading and data (P.autoFit does it on the redraw); nothing is saved for anyone else
-    var rwBtn = null;
-    if (P.resetWidthBtn) {
-      rwBtn = el("button", { type: "button", "class": "btn sm", title: "Reset width - every column back to the width of its heading and data (only for you)" }, [svg("M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4 M12 4v16", 13), el("span", { text: "Reset width" })]);
-      rwBtn.addEventListener("click", function () {
-        st.widths = {}; st.mw = {}; if (P.fitAlways) { st.fm = ""; wrap.classList.remove("sx-shrink"); } redraw();
-        // fit each shown column to its heading + data (same measure as Auto-fit), kept only for this viewer
-        setTimeout(function () {
-          var t = wrap.querySelector("table.sx");
-          if (t) [].forEach.call(t.querySelectorAll("colgroup col"), function (c) { var k = c.getAttribute("data-k"); if (k && k !== "_gut") autofit(k, true); });
-          persist(); redraw(); M.toast("Column widths reset - fitted to their content.", "ok");
-        }, 30);
-      });
-    }
+    // 09-Dec-2026 (Pinku: "if both buttons do the same work remove one"): the Reset width button (P.resetWidthBtn) is gone -
+    // every grid that had it is a P.fitAlways grid, where Auto-fit already clears this viewer's widths and fits each column again
     // P.navBtns (T&A GRC 26-Nov-2026, first-cut testing): two plain buttons always on the toolbar -
     //   "Clear all filters": every slicer, column filter and month pick off (the view's own opening filter, P.baseFilters, stays)
     //   "Back to report": after Rows by / drilling down (or in Tree), straight back to the report's own flat line rows,
@@ -2921,7 +2932,7 @@
       })));
     }
     card.appendChild(el("div", { "class": "sx-tb" }, [prTb, viewSeg, search, xrBtn, fBtn, backBtn, clrAllBtn, el("span", { "class": "sp" }),
-      el("span", { "class": "lbl", text: "Icons" }), iconSeg, fitBtn, rwBtn, ldBtn, shrinkBtn, rhBtn, cwBtn, FX.button, colsBtn, P.totalRows ? frzBtn : null, fullBtn, fxTb, xlTb, tbHideB].filter(Boolean)));
+      el("span", { "class": "lbl", text: "Icons" }), iconSeg, fitBtn, ldBtn, shrinkBtn, rhBtn, cwBtn, FX.button, colsBtn, P.totalRows ? frzBtn : null, fullBtn, fxTb, xlTb, tbHideB].filter(Boolean)));
     tbEl = card.lastChild; card.insertBefore(tbShow, tbEl);
     navUpd();   // P.navBtns: the first refresh ran before the toolbar existed
     FXO.card = card;
@@ -3958,7 +3969,7 @@
             var cb = el("input", { type: "checkbox" }); cb.checked = !!vis[c.k]; cb.disabled = lock(c);
             cb.addEventListener("change", function () { if (cb.checked) vis[c.k] = 1; else delete vis[c.k]; draw(); });
             wrap.appendChild(el("label", { title: lock(c) ? "A drill-path column - remove it from the Drill path above the grid to hide it" : (c.base || c.l || ""), style: { display: "flex", gap: "6px", alignItems: "center", cursor: lock(c) ? "default" : "pointer", opacity: lock(c) ? ".65" : "1" } },
-              [cb, el("span", { text: (c.l || "blank column") + (c.gb ? "  (drill path)" : "") })]));
+              [cb, el("span", { text: (c.l || "blank column") + (lock(c) ? "  (drill path)" : "") })]));
           });
           list.appendChild(wrap);
         });
@@ -4021,6 +4032,9 @@
       // 23-Nov-2026 (coarser links): a parent column "⤓" (th.sx-lkp), an allocated one (th.sx-lka) - the marker comes from
       // the group name (data-mk, shown by CSS), the tooltip line says what the figure is
       var nm = el("span", { "class": "nm", "data-mk": m.lk && m.lv ? m.lmk || srcMk(m.lk) : null, title: (m.lk ? lvTitle(m.lk, m.lv) + "\n" : "") + famTitle(m.gl) + " · " + m.l + (m.l !== m.base ? " (" + m.base + ")" : "") + " · click to sort" + (meta.can.columns ? " · double-click to rename" : ""), text: (P.head2 ? head2(hl) : hl) + unit + (curSort() === m.k ? (st.desc ? " ▼" : " ▲") : "") });
+      // 09-Dec-2026 (Pinku: "ROUTING_IMAGES column not resizable properly"): P.head2 headings get a break chance after _ . -
+      // so a one-word heading such as ROUTING_IMAGES can wrap when its column is dragged narrower (see the min-width pass)
+      if (P.head2 && /[._\-]./.test(nm.textContent)) { var nmT = nm.textContent; M.clear(nm); nmT.split(/(?<=[._\-])/).forEach(function (pc, i) { if (i) nm.appendChild(document.createElement("wbr")); nm.appendChild(document.createTextNode(pc)); }); }
       // click = sort (after a moment, so a double-click does not sort twice); double-click = rename in place (admin)
       var sortT = null, lastC = 0;
       nm.addEventListener("click", function (e) {
@@ -4150,7 +4164,7 @@
       // follows, for this viewer: Shrink = width by the data (headings wrap), Auto-fit = heading + data (the default)
       if (P.fitAlways) {
         st.fm = noHead ? "s" : ""; st.mw = {}; st.widths = {}; wrap.classList.toggle("sx-shrink", st.fm === "s"); persist(); redraw();
-        M.toast(noHead ? "Columns shrunk to their data - headings wrap (for you; Auto-fit or Reset width undoes it)." : "Columns fitted to heading and data (for you).", "ok");
+        M.toast(noHead ? "Columns shrunk to their data - headings wrap (for you; Auto-fit undoes it)." : "Columns fitted to heading and data (for you).", "ok");
         return;
       }
       [].forEach.call(t.querySelectorAll("colgroup col"), function (c) { var k = c.getAttribute("data-k"); if (k && k !== "_gut") autofit(k, true, noHead); });
@@ -4567,10 +4581,10 @@
        });
       });
       var order = cs;
-      if (!D.rows.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String((order.length || 1) + (GUT ? 1 : 0)), style: { textAlign: "left", padding: "16px" }, text: D.loading ? "Loading…" : "No rows match." })]));
+      if (!D.rows.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String((order.length || 1) + (GUT ? 1 : 0)), style: { textAlign: "left", padding: "16px" }, text: D.loading ? " " : "No rows match." })]));
       t.appendChild(tb);
       var keepX = wrap.scrollLeft, keepY = wrap.scrollTop;   // a re-draw (rename, width, format, a save) stays where the viewer was
-      M.clear(wrap).appendChild(t); wrap.scrollTop = keepY; wrap.scrollLeft = keepX; fixHeadTops(t); totTops(t); FX.afterDraw(); fitHeight();
+      M.clear(wrap).appendChild(t); wrap.scrollTop = keepY; wrap.scrollLeft = keepX; fixHeadTops(t); totTops(t); FX.afterDraw(); fitHeight(); watchTops(t, true);
       // P.crosshair (27-Nov-2026, Pinku: "selection - row and x and y axis"): a click on a cell tints its whole row (Y) and
       // its whole column (X), heading included, and rings the cell; click it again (or Esc) to clear. Kept across re-draws.
       if (P.crosshair) {
@@ -4592,25 +4606,31 @@
       }
       // P.fitAlways (T&A GRC 26-Nov-2026, Pinku: "default fit width - columns and rows by their content"): every time the
       // rows are drawn (load, page, filter, sort, columns shown) each column fits its heading and the rows on screen - not
-      // saved; a column the viewer dragged keeps that width (st.mw) until "Reset width"
+      // saved; a column the viewer dragged keeps that width (st.mw) until Auto-fit
       if (P.fitAlways && !FITX.on && !D.loading && t.tBodies[0] && t.tBodies[0].rows.length > 2) {
         var fks = [].map.call(t.querySelectorAll("colgroup col"), function (c) { return c.getAttribute("data-k"); }), wb = JSON.stringify(st.widths);
         FITX.on = true;
         try {
           // P.fitData (26-Nov-2026, Pinku): these columns take the width of their VALUES only - the heading wraps
-          fks.forEach(function (k) { var byVal = (P.fitData || []).indexOf(k) >= 0; if (k && k !== "_gut" && (byVal || !(st.mw || {})[k])) autofit(k, true, byVal || st.fm === "s"); });   // P.fitData wins over a dragged width
+          fks.forEach(function (k) { var byVal = (P.fitData || []).indexOf(k) >= 0; if (k && k !== "_gut" && !(st.mw || {})[k]) autofit(k, true, byVal || st.fm === "s"); });   // a dragged width wins, P.fitData too
+          // 09-Dec-2026 (Pinku: "INT. DEL DT. does not resize, I want it same as other columns"): a P.fitData column the viewer
+          // dragged keeps that width like any other column (st.mw); it opens fitted to its values and Auto-fit brings that back
           // P.head2 (27-Nov-2026, Pinku: "2 words a line, every column"): no column is narrower than its longest heading
           // line, so a heading never wraps past its 2-word lines (also over P.fitData and dragged widths)
           if (P.head2) fks.forEach(function (k) {   // Shrink mode (st.fm "s"): headings wrap between WORDS - never narrower than the longest word
             var th = k && t.querySelector('th.c[data-k="' + k + '"] .nm'); if (!th) return;
-            var hw = Math.max.apply(null, th.textContent.split(st.fm === "s" ? /\s+/ : "\n").map(function (ln) { return textW(ln, fontOf(th)); }));
+            // word mode (Shrink, or a column this viewer dragged): the heading wraps at spaces and after _ . - so the column
+            // can be as narrow as its longest WORD; otherwise it keeps its 2-word lines
+            var wm = st.fm === "s" || !!(st.mw || {})[k];
+            th.style.setProperty("white-space", wm ? "pre-wrap" : "", wm ? "important" : "");
+            var hw = Math.max.apply(null, th.textContent.split(wm ? /\s+|(?<=[._\-])/ : "\n").map(function (ln) { return textW(ln, fontOf(th)); }));
             var need = Math.ceil(hw + 14);
             if ((st.widths[k] || 0) < need) st.widths[k] = need;
           });
           if (JSON.stringify(st.widths) !== wb) drawDetail();
         } finally { FITX.on = false; }
       }
-      if (D.loading) wrap.appendChild(el("div", { "class": "muted small", style: { padding: "6px 16px" } }, [el("span", { "class": "spin" }), " Loading rows…"]));
+      // (10-Dec-2026: the "Loading rows..." line is gone - the table's own loader (core.js busy overlay) shows instead)
       var pages = Math.max(1, Math.ceil(D.total / D.limit)), a = D.total ? (D.page - 1) * D.limit + 1 : 0, b = Math.min(D.total, D.page * D.limit);
       M.clear(foot).appendChild(el("span", { text: M.fmt(a, "int") + "–" + M.fmt(b, "int") + " of " + M.fmt(D.total, "int") + " " + (gbyKeys().length ? gbyKeys().map(function (k) { return LV[k].label.toLowerCase(); }).join(" › ") : P.grain) + " rows · " + cs.length + " columns" }));
       if (D.ms !== null) foot.appendChild(el("span", { text: "· last query " + D.ms + " ms" }));
@@ -4898,10 +4918,10 @@
         }
         tb.appendChild(tr);
       });
-      if (!vis.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String(cs.length + L.length), style: { textAlign: "left", padding: "16px" }, text: DR.root && DR.root.loading ? "Loading…" : "No rows match." })]));
+      if (!vis.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String(cs.length + L.length), style: { textAlign: "left", padding: "16px" }, text: DR.root && DR.root.loading ? " " : "No rows match." })]));
       t.appendChild(tb);
       var keepScroll = wrap.scrollTop, keepX = wrap.scrollLeft;
-      M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight();
+      M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight(); watchTops(t, false);
       // P.autoFit (T&A 18-Nov-2026, Vaibhav point 3): a column nobody has sized is fitted to its data (not saved for everyone)
       if (P.autoFit && !DR.fitting && vis.length > 1) {
         var colKs = [].map.call(t.querySelectorAll("colgroup col"), function (c) { return c.getAttribute("data-k"); });
@@ -4984,7 +5004,7 @@
       });
       t.appendChild(tb);
       var keepScroll = wrap.scrollTop, keepX = wrap.scrollLeft;
-      M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight();
+      M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight(); watchTops(t, false);
       var shown = vis.filter(function (x) { return x.node && !x.total; }).length;
       M.clear(foot).appendChild(el("span", { text: M.fmt(shown, "int") + " rows shown · " + cs.length + " columns" }));
       foot.appendChild(el("span", { text: "· " + P.short + " report (" + meta.source + ") as of " + ready.as_of + ", built " + String(ready.finished_at || "").replace("T", " ").slice(0, 16) + " IST" }));
@@ -5110,11 +5130,16 @@
   // its levels - one row per store x division / floor x division / floor x sub-division / season / maj-cat, ratios recomputed
   // on each row's totals. ?tab=<key>; each tab keeps its own saved state. Filed in V2Pulse Reports > Planning > STK PLAN.
   (function () {
-    var TABS = [{ k: "st-div", t: "ST DIV", lv: ["ST", "DIV"], tip: "Store x division" },
+    // 10-Dec-2026 (user: "a ONE LINER report which covers all the tabs, before the ST DIV tab"): one line per store - the
+    // store's totals in the same columns, what every other tab adds up to (store-level ST-FLR INST GND, as on ST DIV)
+    var TABS = [{ k: "one-liner", t: "ONE LINER", lv: ["ST"], tip: "One line per store - the store's totals" },
+      { k: "st-div", t: "ST DIV", lv: ["ST", "DIV"], tip: "Store x division" },
       { k: "st-fl-div", t: "ST FL DIV", lv: ["ST", "FL", "DIV"], tip: "Store x floor x division" },
       { k: "st-fl-subdiv", t: "ST FL SUBDIV", lv: ["ST", "FL", "SUB_DIV"], tip: "Store x floor x sub-division" },
       { k: "st-ssn", t: "ST-SSN", lv: ["ST", "SSN"], tip: "Store x season" },
-      { k: "st-majcat", t: "ST_MAJCAT", lv: ["ST", "MAJ_CAT"], tip: "Store x maj-cat" }];
+      { k: "st-majcat", t: "ST_MAJCAT", lv: ["ST", "FL", "DIV", "SUB_DIV", "SSN", "MAJ_CAT"], tip: "Store x maj-cat, with its floor, division, sub-division and season" }];
+    // 10-Dec-2026 (user: "ST_MAJCAT - all the previous tabs' fields should display"): a maj-cat has one floor, division,
+    // sub-division and season, so grouping by all of them keeps one row per store x maj-cat and shows every field
     function tk() { var k = String(M.qs("tab") || "").toLowerCase(); return TABS.some(function (t) { return t.k === k; }) ? k : TABS[0].k; }
     function tab() { var k = tk(); return TABS.filter(function (t) { return t.k === k; })[0]; }
     var P = Object.assign({}, SHARED, {
@@ -5142,7 +5167,21 @@
         st.levels = lv.slice(); st.view = "detail"; st.gmode = "group"; st.dgk = lv.slice(); st.dstack = [];
       }
     });
-    Object.defineProperty(P, "stateKey", { get: function () { return "stkpl.state." + tk(); } });
+    // 09-Dec-2026 (user: "replicate the Excel format, ST DIV first", then "the same format for the rest of the tabs"): every
+    // tab uses the Excel-format engine (pulse/modules/mis_stk_plan_div.py) - its columns, headings and formulas - grouped at
+    // the tab's own grain; PRODUCT HIREARCHY shows the tab's fields (FL / DIV / SUB DIV / SSN / MAJ CAT)
+    // 10-Dec-2026 (user: "ST FL DIV - only FLOOR, line items by floor, floor is the priority"): the floor tabs use the floor
+    // engine - one row per store x space-plan floor, ST-FLR INST GND / INST VS BGT FIX of the floor
+    Object.defineProperty(P, "api", { get: function () { return /^st-fl-|^st-majcat$/.test(tk()) ? "/api/v1/mis/stk-plan-div-fl" : "/api/v1/mis/stk-plan-div"; } });
+    // PRODUCT HIREARCHY (Excel A:E): ST STATUS and SEG stand after the store code / name as the store level's own columns -
+    // shown on every row, never added to the drill path (which stays the tab's levels)
+    // (user: "enable these columns inside PRODUCT HIREARCHY"): the drill columns can be hidden / shown like any column
+    // (P.gbFree, as on ROLLING GAP) - the rows stay at the tab's grain either way
+    P.gbFree = function () { return true; };
+    // ONE LINER: no SEG - a store has several segments, one of them would mislead
+    Object.defineProperty(P, "levelExtras", { get: function () { return tk() === "one-liner" ? { ST: [["OLD_NEW", "ST STATUS"]] } : { ST: [["OLD_NEW", "ST STATUS"], ["SEG", "SEG"]] }; } });
+    // ".x4": the Excel-format columns; a tab's state saved with the old ST-MJ columns is not reused
+    Object.defineProperty(P, "stateKey", { get: function () { return "stkpl.state." + tk() + (tk() === "st-majcat" ? ".x5" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path
     Object.defineProperty(P, "title", { get: function () { return "CURRENT MRST DISPLAY GAP"; } });
     Object.defineProperty(P, "stem", { get: function () { return "CURRENT_MRST_DISPLAY_GAP_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
     register("stk-plan-explorer", P);
@@ -6114,7 +6153,7 @@
     P.dateTree = true;    // date columns' filter list = Year > Month > Day (27-Nov-2026)
     P.filterRow = true;   // Excel AutoFilter row under SUB TOTAL; no filter icon in the heading hover (27-Nov-2026)
     P.postTotals = true;  // the report's summary tiles follow the grid's filters (26-Nov-2026, pulse-grcclr.js)
-    P.totIds = ["x_pend_po_qty", "x_pend_po_val", "x_po_qty", "x_po_val"]; P.totDec = 1; P.resetWidthBtn = true;   // totals: 1 decimal, in the column's unit
+    P.totIds = ["x_pend_po_qty", "x_pend_po_val", "x_po_qty", "x_po_val"]; P.totDec = 1;   // totals: 1 decimal, in the column's unit
     // tnagrc3 (26-Nov-2026): everyone starts once from the new defaults above (000 / lakh, columns shown, fitted widths)
     // tnagrc4 (27-Nov-2026): the Excel column order restored in the admin layout (V2S401 moved PO-VENDOR at 10:02) reaches everyone
     P.baseCf = function () { return RPT[rk()].cf || null; };   // ?rpt=overdue: CRNT.DEL-AGING > 1 always on
@@ -6203,8 +6242,14 @@
         "html[data-srmgrc] table.sx:has(.sx-ydiv) tr.sx-tot td{background:#FFF4C2!important;color:#1E1E1E}" +
         "html[data-srmgrc] table.sx tbody tr:not(.sx-tot):not(.sx-afr):nth-child(even) td{background:#F7F9FD}" +
         "html[data-srmgrc] table.sx tbody td.srm-pc{font-weight:700}" +
-        "html[data-srmgrc] table.sx tbody td.srm-pc.lo{color:#B42318;background:#FDECEA!important}html[data-srmgrc] table.sx tbody td.srm-pc.mid{color:#9A6700;background:#FFF6DB!important}html[data-srmgrc] table.sx tbody td.srm-pc.hi{color:#067647;background:#E7F6EC!important}" }));
-    if (/^\/mis\/srm-grc-tracker/.test(location.pathname)) document.documentElement.setAttribute("data-srmgrc", "1");
+        "html[data-srmgrc] table.sx tbody td.srm-pc.lo{color:#B42318;background:#FDECEA!important}html[data-srmgrc] table.sx tbody td.srm-pc.mid{color:#9A6700;background:#FFF6DB!important}html[data-srmgrc] table.sx tbody td.srm-pc.hi{color:#067647;background:#E7F6EC!important}" +
+        // 10-Dec-2026: % cell tints without the navy theme (LIVE GRC TRACKER now in the GRC PEND look)
+        "html[data-srmpc] table.sx tbody tr:not(.sx-tot):not(.sx-afr) td.srm-pc{font-weight:700}" +
+        "html[data-srmpc] table.sx tbody tr:not(.sx-tot):not(.sx-afr) td.srm-pc.lo{color:#B42318;background:#FDECEA!important}html[data-srmpc] table.sx tbody tr:not(.sx-tot):not(.sx-afr) td.srm-pc.mid{color:#9A6700;background:#FFF6DB!important}html[data-srmpc] table.sx tbody tr:not(.sx-tot):not(.sx-afr) td.srm-pc.hi{color:#067647;background:#E7F6EC!important}" }));
+    // 10-Dec-2026 (Pinku: "same theme" as T&A GRC PEND PO WISE): no navy SRM theme (data-srmgrc) on this grid any more -
+    // light-blue / yellow headings and the PART-A band come from the server's default formats, peach TOTAL / SUB TOTAL
+    // from the yellow divider; only the % tints stay (data-srmpc)
+    if (/^\/mis\/srm-grc-tracker/.test(location.pathname)) document.documentElement.setAttribute("data-srmpc", "1");
     var PCT = { x_grc_pct: 1, x_ttl_grc_pct: 1, x_ttl_wo_pct: 1, x_ttl_w_pct: 1 };
     // % cells green (>= 90) / amber (70-90) / red (< 70) - after every draw
     function tintPct() {
@@ -6259,8 +6304,12 @@
       }
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.dateTree = true; P.xlSame = true;
-    P.navBtns = true; P.resetWidthBtn = true; P.xlTitle = "T&A-ONE-LINER-LIVE-GRC-TRACKER-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "srmgrc2.state"; } });
+    P.navBtns = true; P.xlTitle = "T&A-ONE-LINER-LIVE-GRC-TRACKER-";
+    P.oclDefault = true;   // 10-Dec-2026: column folds ([+]) start closed, as GRC PEND PO WISE
+    // 10-Dec-2026 (Pinku: "use collapsible column"): [+] / [-] folds - same as the server default (mis_srm_grc_tracker.py
+    // OUTLINE): PLAN keeps REV PR, PIPELINE keeps DC FLR PENDING (GRC not folded: MTD GRC next to MTD DEL PEND would join the two folds)
+    P.outline0 = { x_mtd_del_pend: 1, x_in_transit: 1, x_asn: 1, x_qc: 1, x_rfqc: 1, x_finishing: 1 };
+    Object.defineProperty(P, "stateKey", { get: function () { return "srmgrc3.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "T&A ONE LINER - LIVE GRC TRACKER (SRM)"; } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_ONE_LINER_LIVE_GRC_TRACKER"; } });
     register("srm-grc-tracker", P);
@@ -6268,13 +6317,17 @@
 
   // ── T&A PO DELETION - Excel grid (30-Nov-2026, Pinku: "same Excel grid as LIVE GRC TRACKER" for report 2f09b76a):
   // one row per deleted PO line (SAP). Server pulse/modules/mis_tna_po_del_explorer.py over PULSE.V_BI_PO_DELETION.
-  // Same look as the SRM GRC tracker (navy headings, yellow TOTAL / SUB TOTAL) - the page sets data-srmgrc for that CSS.
+  // 10-Dec-2026 (Pinku: "same like T&A GAP - ASN ON HOLD"): the T&A GRC PEND look - light-blue PART-A bands and headings,
+  // key headings yellow (server default formats), peach TOTAL / SUB TOTAL, yellow divider; no navy SRM theme (data-srmgrc).
   (function () {
-    if (/^\/mis\/tna-po-deletion/.test(location.pathname)) document.documentElement.setAttribute("data-srmgrc", "1");
     var cr = function (v) { var n = Number(v || 0); return n >= 1e7 ? "Rs " + (n / 1e7).toFixed(1) + " Cr" : n >= 1e5 ? "Rs " + (n / 1e5).toFixed(1) + " L" : "Rs " + Math.round(n).toLocaleString("en-IN"); };
+    // 10-Dec-2026 (Pinku: "exactly same theme" as GRC PEND PO WISE): dates DD-MM-YYYY as that grid (display only)
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
     var P = Object.assign({}, SHARED, {
       api: "/api/v1/mis/tna-po-deletion", short: "PO Deletion", frozen0: "_d_PO_NO",
-      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: true,
+      dimFmt: { PO_DATE: xlDate, DELETED_DATE: xlDate, RERAISED_PO_DATE: xlDate },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,   // 10-Dec: no Units line (as ASN ON HOLD)
+      oclDefault: true,   // 10-Dec-2026 (Pinku: "column collapsible plus icons"): the column folds (server OUTLINE) start folded, [+] opens
       // 01-Dec-2026 (Pinku: "same functionality as LIVE GRC TRACKER"): the report's slicers -> this grid's slicers
       extFilters: { seg: "SEGMENT", division: "DIVISION", sub_div: "SUB_DIVISION", maj_cat: "MAJOR_CATEGORY", vendor: "VENDOR",
         po_type: "PO_TYPE", age_band: "AGE_BAND", reraise_status: "RERAISE", deleted_month: "DELETED_MONTH", po_month: "PO_MONTH", deleted_by: "DELETED_BY" },
@@ -6313,8 +6366,9 @@
       }
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.dateTree = true; P.xlSame = true;
-    P.navBtns = true; P.resetWidthBtn = true; P.xlTitle = "T&A-PO-DELETION-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "tnapodel2.state"; } });
+    P.navBtns = true; P.xlTitle = "T&A-PO-DELETION-";
+    P.totIds = ["x_qty", "x_val", "x_rr_qty", "x_rr_val", "x_nr_qty", "x_nr_val"]; P.totDec = 1;   // 10-Dec: totals 1 decimal, as ASN ON HOLD
+    Object.defineProperty(P, "stateKey", { get: function () { return "tnapodel3.state"; } });   // 3: everyone starts once from the new look
     Object.defineProperty(P, "title", { get: function () { return "T&A PO DELETION - DETAILED"; } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_PO_DELETION"; } });
     register("tna-po-deletion", P);
@@ -6360,11 +6414,295 @@
       }
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.dateTree = true; P.xlSame = true;
-    P.navBtns = true; P.resetWidthBtn = true; P.xlTitle = "AUDIT-SCRAP-SALE-REPORT-SALES-CONSILDATE-";
+    P.navBtns = true; P.xlTitle = "AUDIT-SCRAP-SALE-REPORT-SALES-CONSILDATE-";
     Object.defineProperty(P, "stateKey", { get: function () { return "auditscrap2.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "AUDIT SCRAP SALE REPORT - SALES CONSILDATE"; } });
     Object.defineProperty(P, "stem", { get: function () { return "AUDIT_SCRAP_SALE"; } });
     register("audit-scrap-sale", P);
+  })();
+
+  // ── HR RETAIL - HR DASHBOARD ONE LINER Excel grid (09-Dec-2026, V64150: "same format detailed section report like the Excel"):
+  // sheet HR RETAIL, one row per store, the Excel's sections as 3-row headings (BLOCK / SUB-BLOCK / column); the tree's Zone and
+  // Territory rows are the ZONE SUMMARY / TERRITORY SUMMARY sheets. Server pulse/modules/mis_hr_retail_explorer.py over
+  // PULSE.HR_RETAIL_EXP (V2 Parivar HRMS, daily). Opened from Reports > Retail Support > 03-RETAIL HR > Dashboard.
+  (function () {
+    if (/^\/mis\/hr-retail/.test(location.pathname)) document.documentElement.setAttribute("data-srmgrc", "1");
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/hr-retail", short: "HR Retail", frozen0: "_d_ST_CD",
+      dimFmt: { NEW_ST_OP_DATE: xlDate },
+      dimNames: { ST_CD: "ST-CD", ST_NAME: "ST-NAME", STORE_AREA: "STORE AREA", LOC_TYPE: "LOC TYPE", TERRITORY: "TERRIOTORY",
+        TERRITORY_NM: "TERRITORY NM", ZM_NM: "ZM NM", NEW_ST_OP_MONTH: "NEW ST.OP.MONTH", NEW_ST_OP_DATE: "NEW ST.OP.DATE",
+        ST_STATUS_OLD_NEW: "ST-STATUS OLD/NEW", ST_STATUS: "STATUS", GAP_REMARK: "GAP REMARK" },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["COMPANY", "ZONE", "TERRITORY", "REGION", "CLUSTER", "ST"], storeAttrH: [],
+      prodH: ["STATUS", "OLD_NEW"], attrH: [],
+      storePill: "Store", prodPill: "Status", wideDims: ["ST_NAME", "ZM_NM", "CM_NAME", "TERRITORY_NM", "RM"],
+      sub: "HR DASHBOARD ONE LINER - HR RETAIL from V2 Parivar HRMS: seat budget vs actual, employee data, attendance TD / MTD, joining, separation, NAPS and designation-wise budget vs actual.",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["ZONE", "TERRITORY", "REGION", "CLUSTER", "ST", "STATUS", "OLD_NEW"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^h_emp_act$/, notBuilt: "The HR RETAIL data is not loaded yet - it refreshes at 07:45 and 13:45 IST after the HRMS sync.",
+      presetLabels: { store: "TERRITORY › ZONE › STORE", product: "Status / old-new / region / cluster" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Active stores", "Seat budget", "Employees", "Present TD", "Separation MTD"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(x, "int"); };
+        return [asOfTile(ready, "Joining / separation up to " + ((ready && ready.as_of) || "")),
+          { k: "Active stores", v: n(v.T_ST), s: "store status Active" },
+          { k: "Seat budget", v: n(v.T_BGT), s: "BGT as per seat master" },
+          { k: "Employees", v: n(v.T_ACT), s: "short / excess " + n((v.T_ACT || 0) - (v.T_BGT || 0)) },
+          { k: "Present TD", v: n(v.T_PRES), s: "attendance TD" },
+          { k: "Separation MTD", v: n(v.T_SEP), s: n(v.T_JOIN) + " joined MTD" }];
+      },
+      init: function (st, LV) {
+        // 10-Dec-2026 V64150: "HR RETAIL - STORE ONE LINER in tree format, in the Detailed section" - opens as the tree
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "ST"].filter(function (k) { return LV[k]; });
+        st.sort = "h_emp_act"; st.desc = true; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;   // plain cells as in the Excel
+      }
+    });
+    P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "HR-DASHBOARD-ONE-LINER-HR-RETAIL-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrretail2.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "HR RETAIL - STORE ONE LINER (TREE)"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "HR_RETAIL"; } });
+    register("hr-retail", P);
+  })();
+
+  // ── HIERARCHY TRACKER - MANPOWER PLAN tree (10-Dec-2026, V64150: "this report in tree format like the ST-MJ Explorer"): sheet
+  // MANPOWER PLAN-FINAL-1 as a drill-down tree - Territory > Zone > Cluster > Store, TOTAL / SUB TOTAL rows, Tree / Detail.
+  // Server pulse/modules/mis_hr_manpower_explorer.py over PULSE.V_HR_HIER_MANPOWER_PLAN (10:45 / 16:45 IST). Opened from
+  // Reports > Retail Support > 01-PAN INDIA SUPPORT. The dynamic report 4d58b3fe stays as it is.
+  (function () {
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/hr-manpower-plan", short: "Manpower Plan", frozen0: "_d_ST_CD",
+      dimFmt: { MOU_DT: xlDate, ST_OP_DT: xlDate },
+      dimNames: { ST_CD: "ST-CD", ST_NM: "ST-NAME", TERRITORY_HEAD: "T_NM", ZM_NM: "ZM_NM", DISP_TYPE: "ST DISP TYPE", CM_NM: "CM_NM",
+        ST_STATUS: "OPENING STATUS", MOU_DT: "ST-MOU DATE", ST_OP_DT: "ST-OP DATE", OLD_NEW: "OLD / NEW" },
+      stickyHScroll: true, unitNote: false,
+      storeH: ["COMPANY", "TERRITORY", "ZONE", "CLUSTER", "STATE", "ST"], storeAttrH: [],
+      prodH: ["STATUS", "DISP", "OLD_NEW"], attrH: [],
+      storePill: "Store", prodPill: "Status", wideDims: ["ST_NM", "ZM_NM", "CM_NM", "TERRITORY_HEAD"],
+      sub: "HIERARCHY TRACKER - MANPOWER PLAN-FINAL-1, all stores: role-wise BGT (Excel sheet formulas) vs ACT (HR active staff), EXCESS, seat-master BGT, sale in Rs lakhs. Expand Territory > Zone > Cluster > Store.",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["TERRITORY", "ZONE", "CLUSTER", "ST", "STATUS", "DISP"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^m_ttl_act$/, notBuilt: "The manpower plan is not loaded yet - it refreshes at 10:45 and 16:45 IST.",
+      presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "Opening status / display type / old-new / state" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "New BGT", "Act", "Excess", "Seat BGT"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(x, "int"); };
+        return [asOfTile(ready, "Refreshed 10:45 and 16:45 IST"),
+          { k: "Stores", v: n(v.T_ST), s: "all stores" },
+          { k: "New BGT", v: n(v.T_BGT), s: "Excel sheet formulas" },
+          { k: "Act", v: n(v.T_ACT), s: "HR active staff" },
+          { k: "Excess", v: n(v.T_EXC), s: "ACT - NEW BGT" },
+          { k: "Seat BGT", v: n(v.T_SEAT), s: "HR seat master" }];
+      },
+      init: function (st, LV) {
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "CLUSTER", "ST"].filter(function (k) { return LV[k]; });
+        st.sort = null; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrmanpower1.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "HIERARCHY TRACKER - MANPOWER PLAN (TREE)"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "HR_MANPOWER_PLAN"; } });
+    register("hr-manpower-plan", P);
+  })();
+
+  // ── HIGH ATTRITION STORE GAP REPORT (10-Dec-2026, Pinku: the Retail HR Excel 2.68 ATTRITION TREND REPORT in Retail Support >
+  // 01-PAN INDIA SUPPORT, "same format, same theme with colour"). Server pulse/modules/mis_hr_attrition_explorer.py over
+  // PULSE.V_HR_HIGH_ATTRITION_STORE (HRMS). One row per store as the sheet "Store Attrition %" (light-blue headings, month %
+  // green-yellow-red, 12M % bold), then the Store Exits / Store Headcount sheets as navy-headed blocks folded behind [+];
+  // the colours, folds and freeze are the server's default config. Opens as the flat store list, most 12M exits first (a % sort would put stores with almost no staff on top).
+  (function () {
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/hr-attrition-gap", short: "High Attrition", frozen0: "_d_ST_CD",
+      dimNames: { ST_CD: "Store Code", ST_STATUS: "Status", STATE: "State", LOCATION: "Location", ZM_NM: "ZM NM", CM_NAME: "CM NAME", OLD_NEW: "OLD / NEW" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      storeH: ["COMPANY", "TERRITORY", "ZONE", "CLUSTER", "STATE", "ST"], storeAttrH: [],
+      prodH: ["STATUS", "OLD_NEW"], attrH: [],
+      storePill: "Store", prodPill: "Status", wideDims: ["LOCATION", "ZM_NM", "CM_NAME"],
+      sub: "Store staff attrition, last 13 complete months, from HRMS: attrition % per month (exits / average of opening and closing headcount), 12M exits, average headcount and 12M attrition %, then exits and month-end headcount by month ([+] to open).",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["TERRITORY", "ZONE", "CLUSTER", "STATE", "ST", "STATUS"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^x_ex12$/, notBuilt: "The attrition data is not available yet (PULSE.V_HR_HIGH_ATTRITION_STORE).",
+      presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "Store status / old-new / state" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "12M Exits", "Avg Headcount", "12M Attrition %", "Last month"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(x, "int"); }, avg = Number(v.T_AVG || 0), hc = (Number(v.T_HC || 0) + Number(v.T_HCB || 0)) / 2;
+        return [asOfTile(ready, "HRMS, daily"),
+          { k: "Stores", v: n(v.T_ST), s: "with staff in the 13 months" },
+          { k: "12M Exits", v: n(v.T_EX12), s: "last 12 complete months" },
+          { k: "Avg Headcount", v: n(Math.round(avg)), s: "12-month average" },
+          { k: "12M Attrition %", v: avg ? Math.round(Number(v.T_EX12 || 0) * 100 / avg) + "%" : "-", s: "12M exits / avg headcount" },
+          { k: "Last month", v: hc ? (Number(v.T_EXM || 0) * 100 / hc).toFixed(1) + "%" : "-", s: n(v.T_EXM) + " exits · " + n(v.T_HC) + " month-end headcount" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "CLUSTER"].filter(function (k) { return LV[k]; });
+        st.sort = "x_ex12"; st.desc = true; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "HIGH-ATTRITION-STORE-GAP-REPORT-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrattrition1.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "HIGH ATTRITION STORE GAP REPORT"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "HIGH_ATTRITION_STORE_GAP"; } });
+    register("hr-attrition-gap", P);
+  })();
+
+  // ── VENDOR PERFORMANCE (10-Dec-2026, V60755: "replicate srm.v2retail.com/analytics/vendor-performance in B&M > VENDOR, format
+  // like the T&A routing ?rpt=macro dashboard"). Server pulse/modules/mis_vendor_perf_explorer.py over PULSE.V_BI_SRM_VENDOR_PERF
+  // (daily copy of SRM vendor_performance_comprehensive_mv). ?rpt=mc (Division › Major cat › Vendor, SRM "Vendor + Major
+  // Category") | vendor (Vendor › Major cat, SRM "Vendor-wise"). Summary = SRM company totals + vendors by score band per division.
+  (function () {
+    var RPT = { mc: { t: "DIVISION › MAJOR CATEGORY › VENDOR", lv: ["DIV", "MC", "VENDOR"] },
+      vendor: { t: "VENDOR-WISE", lv: ["VENDOR", "MC"] } };
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "mc"; }
+    function pct(a, b) { a = Number(a); b = Number(b); return b ? (a / b * 100).toFixed(1) + "%" : "–"; }
+    function money(v) {
+      v = Number(v || 0);
+      var two = function (x) { return x.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+      return P._unit === "L" ? "Rs " + two(v / 1e5) + " L" : P._unit === "C" ? "Rs " + two(v / 1e7) + " Cr" : P._unit === "1" ? "Rs " + M.fmt(v, "int") : "₹ " + M.compact(v);
+    }
+    function css() {
+      if (document.getElementById("vpx-css")) return;
+      // score bands: green -> red, the SRM score badge colours (Excellent .. Poor)
+      document.head.appendChild(el("style", { id: "vpx-css", text: [
+        ".vpx{border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:6px 0;padding:6px 10px;--vb1:#15803d;--vb2:#22c55e;--vb3:#eab308;--vb4:#f97316;--vb5:#dc2626}",
+        ".vpx-hd{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:2px 0;color:var(--fg);font:inherit;font-weight:600;cursor:pointer;text-align:left}",
+        ".vpx-hd .muted{font-weight:400}.vpx.busy .vpx-bd{opacity:.55}",
+        ".vpx-bd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;margin:6px 0 4px}",
+        "@media (max-width:1100px){.vpx-bd{grid-template-columns:minmax(0,1fr)}}",
+        ".vpx-kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start}",
+        ".vpx-k{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--surface-2);min-width:0}",
+        ".vpx-k .l{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        ".vpx-k .v{font-size:19px;font-weight:700;color:var(--fg);font-variant-numeric:tabular-nums;line-height:1.3}",
+        ".vpx-k .s{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        ".vpx-ch .t{font-size:12px;font-weight:600;color:var(--fg)}.vpx-ch .t span{font-weight:400;color:var(--muted)}",
+        ".vpx-lg{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--muted);margin:4px 0 6px}",
+        ".vpx-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}",
+        ".vpx-r{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;align-items:center;gap:8px;min-height:20px;font-size:12px;border-radius:4px;padding:0 2px}",
+        ".vpx-r:hover{background:var(--surface-2)}.vpx-r .n{color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        ".vpx-r .x{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.vpx-r .x b{color:var(--fg);font-weight:600}",
+        ".vpx-tr{display:flex;gap:2px;height:12px}.vpx-tr i{display:block;height:100%;min-width:2px}.vpx-tr i:last-child{border-radius:0 4px 4px 0}",
+        ".vpx-tip{position:fixed;z-index:9999;pointer-events:none;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);padding:6px 9px;font-size:12px;line-height:1.5;max-width:260px}",
+        ".vpx-tip b{font-weight:700}.vpx-tip .m{color:var(--muted)}.vpx-tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}"
+      ].join("\n") }));
+    }
+    var OPEN = "vpx.summary.open";
+    function summary(box, filters, api) {
+      css();
+      var open = true;
+      try { open = localStorage.getItem(OPEN) !== "0"; } catch (e) { /* storage off */ }
+      if (!box.firstChild) {
+        var hd = el("button", { type: "button", "class": "vpx-hd", "aria-expanded": "true" });
+        box.appendChild(el("div", { "class": "vpx" }, [hd, el("div", { "class": "vpx-bd" })]));
+        hd.addEventListener("click", function () {
+          var bd = box.querySelector(".vpx-bd"), now = bd.style.display === "none";
+          bd.style.display = now ? "" : "none"; hd.setAttribute("aria-expanded", String(now)); paintHd(now);
+          try { localStorage.setItem(OPEN, now ? "1" : "0"); } catch (e) { /* storage off */ }
+        });
+      }
+      var wrapEl = box.firstChild, head = wrapEl.firstChild, body = wrapEl.lastChild;
+      function paintHd(isOpen) {
+        M.clear(head);
+        head.appendChild(el("span", { text: isOpen ? "▾" : "▸" }));
+        head.appendChild(el("span", { text: "Summary" }));
+        head.appendChild(el("span", { "class": "muted tiny", text: Object.keys(filters).some(function (k) { return (filters[k] || []).length; }) ? "· rows matching the filters" : "· all vendors" }));
+      }
+      paintHd(open); body.style.display = open ? "" : "none";
+      wrapEl.classList.add("busy");
+      M.post(api + "/summary", { filters: filters }).then(function (r) {
+        wrapEl.classList.remove("busy"); M.clear(body);
+        var t = r.total || {}, n = function (x) { return M.fmt(x, "int"); };
+        function card(l, v, s, tip) { return el("div", { "class": "vpx-k", title: tip || "" }, [el("div", { "class": "l", text: l }), el("div", { "class": "v", text: v }), el("div", { "class": "s", text: s })]); }
+        body.appendChild(el("div", { "class": "vpx-kp" }, [
+          card("Vendors", n(t.VND), n(t.VND_PO) + " with open PO"),
+          card("Qualified articles", n(t.QA), "lifetime sale >= Rs 1 lakh"),
+          card("HH articles", n(t.HH), pct(t.HH, t.RA) + " of rated articles"),
+          card("Total sales", money(t.SALES), "lifetime, qualified articles"),
+          card("Period sales", money(t.PSALE), "billing sales in the time filter's period", "Year / Quarter / Month / Week / Day filter; all dates from Jan 2025 when none is picked"),
+          card("Open PO value", money(t.PO), "PO coverage " + pct(t.PO, t.SALES)),
+          card("GRC value", money(t.GRC), "GRC / PO " + (Number(t.PO) ? (Number(t.GRC) / Number(t.PO)).toFixed(2) : "–")),
+          card("Vendor score", t.SCORE === null || t.SCORE === undefined ? "–" : M.fmt(t.SCORE, "int"), "GP PSF ach " + (t.ACH == null ? "–" : Number(t.ACH).toFixed(0) + "%") + " · ROI " + (t.ROI == null ? "–" : Number(t.ROI).toFixed(0) + "%"),
+            "GP PSF achievement 40 + ROI 35 + HH% 25 points, on these rows' totals"),
+          card("PO shortage", money(t.SHORT), n(t.VND_SHORT) + " vendors need PO", "Required PO (10% / 5% / 3% of sales by HH%) - open PO"),
+          card("Weighted ROI", t.ROI == null ? "–" : Number(t.ROI).toFixed(1) + "%", "EBITDA / investment x 1200")]));
+        var bands = r.bands || [], divs = r.divisions || [], max = Math.max.apply(null, divs.map(function (x) { return x.N; }).concat([1]));
+        var ch = el("div", { "class": "vpx-ch" }, [el("div", { "class": "t" }, [document.createTextNode("Vendors by score band "), el("span", { text: "· per division, each vendor scored on its division totals" })]),
+          el("div", { "class": "vpx-lg" }, bands.map(function (b, i) { return el("span", {}, [el("i", { style: { background: "var(--vb" + (i + 1) + ")" } }), document.createTextNode(b.label)]); }))]);
+        var tip = document.querySelector(".vpx-tip") || document.body.appendChild(el("div", { "class": "vpx-tip", role: "tooltip" }));
+        tip.style.display = "none";
+        divs.forEach(function (x) {
+          var tr = el("div", { "class": "vpx-tr", style: { width: (x.N / max * 100) + "%" } });
+          bands.forEach(function (b, i) { if (x[b.key]) tr.appendChild(el("i", { style: { flexGrow: String(x[b.key]), background: "var(--vb" + (i + 1) + ")" } })); });
+          var good = Number(x.B1 || 0) + Number(x.B2 || 0);
+          var row = el("div", { "class": "vpx-r", tabindex: "0", "aria-label": x.DIVISION + ": " + x.N + " vendors, " + good + " good or excellent" }, [
+            el("span", { "class": "n", text: x.DIVISION }), el("div", {}, [tr]),
+            el("span", { "class": "x" }, [el("b", { text: n(x.N) }), document.createTextNode(" · " + (x.N ? (good / x.N * 100).toFixed(0) : 0) + "% good")])]);
+          function show(e) {
+            M.clear(tip);
+            tip.appendChild(el("div", {}, [el("b", { text: x.DIVISION })]));
+            tip.appendChild(el("div", { "class": "m", text: n(x.N) + " vendors · sales " + money(x.SALES) }));
+            bands.forEach(function (b, i) { tip.appendChild(el("div", {}, [el("i", { style: { background: "var(--vb" + (i + 1) + ")" } }), document.createTextNode(b.label + ": " + n(x[b.key]))])); });
+            var rc = row.getBoundingClientRect(), px = e && e.clientX ? e.clientX + 14 : rc.left + 110, py = e && e.clientY ? e.clientY + 12 : rc.bottom + 4;
+            tip.style.display = ""; tip.style.left = Math.min(px, window.innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = Math.min(py, window.innerHeight - tip.offsetHeight - 8) + "px";
+          }
+          function hide() { tip.style.display = "none"; }
+          row.addEventListener("mousemove", show); row.addEventListener("mouseleave", hide); row.addEventListener("focus", show); row.addEventListener("blur", hide);
+          ch.appendChild(row);
+        });
+        body.appendChild(ch);
+      }, function () { wrapEl.classList.remove("busy"); M.clear(body); body.appendChild(el("div", { "class": "muted small", text: "The summary could not be loaded - refresh the page to try again." })); });
+    }
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/vendor-perf", short: "Vendor performance", frozen0: "_d_DIVISION", leadDims: ["DEPT"],
+      // the T&A routing dashboard's format: Excel-style drill-down with sub-totals + Grand total, every level open
+      drill: true, drillOpenAll: true, drillRollup: true, noticeTip: true,
+      stickyHScroll: true, autoFit: true, unitNote: true, sumUnit: true, drillRepeat: true, dblFilter: true, fullGrid: true, leadToggle: true,
+      storeH: ["COMPANY", "DIV", "MC"], storeAttrH: [], prodH: ["VENDOR"], attrH: ["BAND", "POST"],
+      storePill: "Division / MC", prodPill: "Vendor", wideDims: ["VENDOR_NC", "VENDOR_NAME"],
+      // 10-Dec-2026 V60755: time hierarchy - filters the PERIOD SALES columns only (server: SRM rows pass every time filter)
+      timeH: ["FY", "QTR", "MON", "WK", "DAY"], timeAttrH: [], timePill: "Time hierarchy",
+      sub: "SRM Vendor Performance (srm.v2retail.com/analytics/vendor-performance): every vendor by division and major category - articles by performance bucket (HH / H / N / V / VV), lifetime / YTD / MTD sales of qualified articles, GP per sq ft and achievement, ROI, open PO and GRC value, PO coverage and shortage, vendor score (0-100) and rank in the major category. Copied from SRM every morning. The Time hierarchy (Year › Quarter › Month › Week › Day) changes the PERIOD SALES columns (billing sales from Jan 2025); the SRM columns stay as of today.",
+      grain: "vendor x major category", allName: "all vendors", rowLabel: "Division › major category › vendor",
+      gbyNames: { DIV: "DIVISION", MC: "MAJOR CAT", VENDOR: "VENDOR" },
+      quickF: ["DIV", "MC", "VENDOR", "BAND", "POST"],
+      summary: summary,
+      gbyCommon: [["DIV"], ["DIV", "MC"], ["DIV", "MC", "VENDOR"], ["VENDOR"], ["VENDOR", "MC"], ["BAND", "VENDOR"]],
+      sortRe: /^m_sales$/, notBuilt: "The vendor performance data has not loaded from SRM yet - it is copied every morning after SRM refreshes it.",
+      presetLabels: { store: "Division › Major cat › Vendor", product: "Vendor › Major cat (vendor-wise)" },
+      searchPh: "Jump to vendor, major category, division…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Vendors", "Total sales", "Period sales", "Open PO value", "HH %", "Vendor score"],
+      tiles: function (v, ready) {
+        return [asOfTile(ready, "copied from SRM"),
+          { k: "Vendors", v: M.fmt(v.T_VND, "int"), s: "with sales or open PO" },
+          { k: "Total sales", v: money(v.T_SALES), s: "lifetime, qualified articles" },
+          { k: "Period sales", v: money(v.T_PSALE), s: "billing, the time filter's period" },
+          { k: "Open PO value", v: money(v.T_PO), s: "PO coverage " + pct(v.T_PO, v.T_SALES) },
+          { k: "HH %", v: pct(v.T_HH, v.T_RATED), s: M.fmt(v.T_HH, "int") + " HH articles" },
+          { k: "Vendor score", v: v.T_SCORE === null || v.T_SCORE === undefined ? "–" : M.fmt(v.T_SCORE, "int"), s: "PO shortage " + money(v.T_SHORT) }];
+      },
+      init: function (st, LV) {
+        var lv = RPT[rk()].lv.filter(function (k) { return LV[k]; });
+        if (!lv.length) return;
+        st.levels = lv.slice(); st.view = "detail"; st.gmode = "drill"; st.dgk = lv.slice();
+        st.sort = "m_sales"; st.desc = true;
+      }
+    });
+    Object.defineProperty(P, "stateKey", { get: function () { return "vpx1.state." + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return "VENDOR PERFORMANCE - " + RPT[rk()].t; } });
+    Object.defineProperty(P, "stem", { get: function () { return "VENDOR_PERFORMANCE_" + rk().toUpperCase(); } });
+    register("vendor-perf", P);
   })();
 
   // ── T&A GAP REPORT - FUNCTION WISE (28-Nov-2026, Pinku: "same like the T&A - GRC PEND PO WISE grid"): the Excel
@@ -6525,7 +6863,7 @@
       }
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
-    P.navBtns = true; P.resetWidthBtn = true; P.xlTitle = "TNA-GAP-REPORT-FUNCTION-WISE-RPT-HL-";
+    P.navBtns = true; P.xlTitle = "TNA-GAP-REPORT-FUNCTION-WISE-RPT-HL-";
     // 04-Dec-2026 (review with Yogi ji: "subtotal and total rows update"): the server QTY now counts each PO line once in any
     // group, so TOTAL / SUB TOTAL show QTY on screen (was blank). The Excel download writes its TOTAL rows as SUM formulas over
     // the rows (TTL + range rows -> double count), so there COUNT / QTY totals stay blank (P.xlNoTotRe: download only).
@@ -6614,7 +6952,7 @@
       document.head.appendChild(el("style", { text: "html.mis-embed .side,html.mis-embed .mast-top,html.mis-embed #pa-root,html.mis-embed .title-row .sub{display:none!important}" +
         "html.mis-embed .app{grid-template-columns:minmax(0,1fr)!important}html.mis-embed .mast-in{padding-top:8px!important;padding-bottom:8px!important}html.mis-embed .content{padding:8px 10px 16px!important}" }));
     }
-    var RPT = {"alc-gap-cm10-latest":{"t":"BGT-DISP VS ALC-DISP","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C10","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MAJ-CAT","C05":"SSN","C10":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm11-latest":{"t":"PACK-SIZE GAP","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C06","C07","C11","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB-DIV","C04":"MAJ_CAT","C05":"SSN","C06":"MJ-STS","C07":"SZ-APP","C11":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-sm03-latest":{"t":"EXCESS ALC @ ST-MJ LEVEL","st":["C01"],"pr":["C04","C05","C06","C07"],"at":["C02","C03","C08","C18","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-NM","C04":"SEG","C05":"DIV","C06":"SUB DIV","C07":"MJ","C08":"SSN","C18":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-sm05-latest":{"t":"ST-MAJ_CAT FR% (H OR L)","st":["C01"],"pr":["C04","C05","C06","C07"],"at":["C02","C03","C08","C12","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-NM","C04":"SEG","C05":"DIV","C06":"SUB DIV","C07":"MJ","C08":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-st03-latest":{"t":"ZERO ALC IN SCHEDULE ST","st":["C05","C01"],"pr":[],"at":["C02","C03","C04","C12","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-OP-DT","C04":"ST-NM","C05":"RDC","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-allvar-gm":{"t":"MR-ST-MJ-ALL-VAR-ALC-GAP-REPORT (ALL SEG)","st":["C_D","C_A"],"pr":["C_F","C_G","C_H","C_I","C_P"],"at":["REPORT_DATE","C_B","C_C","C_E","C_J","C_L","C_N","C_O","C_R","C_S","C_T","C_U","C_V","C_W","C_X","C_AH","C_AU","C_AV","C_AW","C_AX","C_AZ","C_BA","C_BB"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"ST-CD","C_B":"ST STAT","C_C":"ST-NM","C_D":"RDC CD","C_E":"RDC NM","C_F":"SEG","C_G":"DIV","C_H":"SUB DIV","C_I":"MJ","C_J":"SSN","C_L":"GEN-DESC","C_N":"VAR ART-DESC","C_O":"SZ","C_P":"CLR","C_R":"RNG SEG","C_S":"RNG SEG (MERGE)","C_T":"FAB MAIN MVGR-1","C_U":"FAB MAIN MVGR-2","C_V":"ART TYP (LISTING)","C_W":"ART TYP (FINAL)","C_X":"HOW0.35","C_AH":"OVER AGING STK-Q","C_AU":"BGT-SZ COUNT","C_AV":"SZ COUNT (WITH-MSA)","C_AW":"AW","C_AX":"ALLOC WAVE","C_AZ":"ALLOC STATUS","C_BA":"ALLOC REMARKS","C_BB":"SKIP REASON"},"f0":"_d_C_A"},"alc-gap-st01-latest":{"t":"ST-ONE-LINER FR% (H OR L)","st":["C01"],"pr":[],"at":["C02","C03","C04","C10","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-OP-DT","C04":"ST-NM","C10":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-sm04-latest":{"t":"MSA STK AVAILABLE VS STORE SHORT (ST-MJ)","st":["C01"],"pr":["C04","C05","C06","C07"],"at":["C02","C03","C08","C13","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-NM","C04":"SEG","C05":"DIV","C06":"SUB DIV","C07":"MJ","C08":"SSN","C13":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm01-latest":{"t":"ZERO ALLOCATION GAP REPORT (MAJ-CAT)","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C12","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-genclr-gm":{"t":"MR-ST-MJ-GEN-CLR-ALC-GAP-REPORT (ALL SEG)","st":["C_D","C_A"],"pr":["C_F","C_G","C_H","C_I","C_N"],"at":["REPORT_DATE","C_B","C_C","C_E","C_K","C_M","C_P","C_Q","C_R","C_S","C_T","C_U","C_V","C_Y","C_Z","C_AK","C_BF","C_BI","C_EG","C_EH","C_EI","C_W","C_EJ","C_EL","C_EN","C_EO","C_EP"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"ST-CD","C_B":"ST STAT","C_C":"ST-NM","C_D":"RDC CD","C_E":"RDC NM","C_F":"SEG","C_G":"DIV","C_H":"SUB DIV","C_I":"MJ","C_K":"SSN","C_M":"GEN-DESC","C_N":"CLR","C_P":"RNG SEG","C_Q":"RNG SEG (MERGE)","C_R":"FAB MAIN MVGR-1","C_S":"FAB MAIN MVGR-2","C_T":"FIT","C_U":"ALC GRID","C_V":"ART TYP (LISTING)","C_Y":"LAST AGING","C_Z":"HOW0.35","C_AK":"OVER AGING STK-Q","C_BF":"COL-GEN SZ","C_BI":"BI","C_EG":"LISTED REASON","C_EH":"ALLOC REASON","C_EI":"ALLOC REMARKS","C_W":"ART TYP (FINAL)","C_EJ":"GAP (HOLD-Q)","C_EL":"LISTING GAP","C_EN":"ALC-Q GAP","C_EO":"PARTIAL ALC DONE","C_EP":"I-ROD GAP"},"f0":"_d_C_A"},"alc-gap-cm09-latest":{"t":"MSA AVAILABLE BUT DISP NOT GIVEN","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C08","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C08":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm02-latest":{"t":"ZERO OR LOW MSA","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C12","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-gc02-latest":{"t":"LOW MSA-Q, ALC NOT DONE (MJ-RDC WISE)","st":["C15"],"pr":["C01","C02","C03","C04","C06"],"at":["C05","C07","C14","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"GEN","C06":"CLR","C07":"SSN","C14":"GAP","C15":"RDC","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-sm01-latest":{"t":"DISPLAY NOT MADE BUT ALC DONE (ST-MJ)","st":["C01"],"pr":["C04","C05","C06","C07"],"at":["C02","C03","C08","C11","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-NM","C04":"SEG","C05":"DIV","C06":"SUB DIV","C07":"MJ","C08":"SSN","C11":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-gc01-latest":{"t":"HIGH MSA","st":["C10"],"pr":["C01","C02","C03","C04","C07"],"at":["C05","C06","C09","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C06":"GEN","C07":"CLR","C09":"GAP","C10":"RDC","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-sm02-latest":{"t":"DISP VS ACC-DENSITY","st":["C01"],"pr":["C04","C05","C06","C07"],"at":["C02","C03","C08","C12","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-NM","C04":"SEG","C05":"DIV","C06":"SUB DIV","C07":"MJ","C08":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-st04-latest":{"t":"DISP GIVEN BUT ALC NOT DONE","st":["C01"],"pr":[],"at":["C02","C03","C04","C07","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-OP-DT","C04":"ST-NM","C07":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm08-latest":{"t":"HOLD MSA GAP","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C11","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C11":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-st02-latest":{"t":"INSTALLED VS ALLOCATION GND","st":["C01"],"pr":[],"at":["C02","C03","C04","C08","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-OP-DT","C04":"ST-NM","C08":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm07-latest":{"t":"HOLD GAP","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C12","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm06-latest":{"t":"UN-PROC-GRT VS CO-SHORT","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C12","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm05-latest":{"t":"PROC-GRT VS CO-SHORT","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C12","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-st-mj-latest":{"t":"MR-ST-MJ-ALC 02-ST-MJ (ARS runs, by report date)","st":["RDC_NM","ST_CD"],"pr":["SEG","DIV","SUB_DIV","MJ"],"at":["REPORT_DATE","ST_STAT","ST_NM","HUB","MJ_STAT","SSN","ST_PIC","SCHLD_ST","PUJA_ST","PUJA_MJ","ALC_FREQ","ST_CD_MJ","PUJA_ST_PUJA_MJ","GAP_ST_MJ_ALC_CHECK","GAP_EXC_ALC_ST_MJ","GAP_MSA_VS_ST_SHORT","GAP_DISP0_ALC_DONE","GAP_DISP_GIVEN_NO_ALC","GAP_RL_SHORT_NL_ALC","GAP_HOLD_ALC_CHECK","GAP_MBQ","GAP_DISP","REM","MTF_SSN","SZ_APPLICABLE"],"dn":{"REPORT_DATE":"REPORT DATE","ST_CD":"ST-CD","ST_STAT":"ST STAT","ST_NM":"ST-NM","RDC_NM":"RDC NM","HUB":"HUB","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MJ":"MJ","MJ_STAT":"MJ STAT (ACT/INACT)","SSN":"SSN","ST_PIC":"ST PIC","SCHLD_ST":"SCHLD ST","PUJA_ST":"PUJA ST","PUJA_MJ":"PUJA MJ","ALC_FREQ":"ALC FREQ","ST_CD_MJ":"ST-CDMJ","PUJA_ST_PUJA_MJ":"PUJA ST PUJA MJ","GAP_ST_MJ_ALC_CHECK":"ST-MJ ALC-CHECK","GAP_EXC_ALC_ST_MJ":"EXC-ALC ST-MJ","GAP_MSA_VS_ST_SHORT":"MSA STK AVAILABLE VS ST-SHORT (ST_MAJ)","GAP_DISP0_ALC_DONE":"DISP=0 & ALC DONE","GAP_DISP_GIVEN_NO_ALC":"DISP GIVEN & ALC NOT DONE","GAP_RL_SHORT_NL_ALC":"RL SHORT BUT NL ALC DONE","GAP_HOLD_ALC_CHECK":"HOLD ALC CHECK","GAP_MBQ":"MBQ GAP","GAP_DISP":"DISP GAP","REM":"REM","MTF_SSN":"SSN (MTF)","SZ_APPLICABLE":"SZ APPLICABLE"},"f0":"_d_ST_CD"},"alc-gap-cm03-latest":{"t":"MSA STK AVAILABLE VS NO ALC (CO_MAJ)","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C12","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-mrst-div-summary-latest":{"t":"MR-ST-MJ-ALC-GAP-REPORT DIV-SUMMARY (ARS runs, by report date)","st":[],"pr":["C_A","C_B"],"at":["REPORT_DATE","C_C","C_D","C_L","C_M","C_U","C_V","C_AD","C_AE","C_AM","C_AN","C_AV","C_AW","C_BE","C_BF"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"SEG","C_B":"DIV","C_C":"BGT DISP","C_D":"BGT MBQ","C_L":"BGT DISP","C_M":"BGT MBQ","C_U":"BGT DISP","C_V":"BGT MBQ","C_AD":"BGT DISP","C_AE":"BGT MBQ","C_AM":"BGT DISP","C_AN":"BGT MBQ","C_AV":"BGT DISP","C_AW":"BGT MBQ","C_BE":"BGT DISP","C_BF":"BGT MBQ"},"f0":"_d_C_A"},"alc-gap-cm04-latest":{"t":"GRT STOCK AVAILABLE BUT ST-SHORT (CO-MJ)","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C14","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C14":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-mrst-st-cmd-latest":{"t":"MR-ST-MJ-ALC-GAP-REPORT 01-ST-ONE-LINER CMD (ARS runs, by report date)","st":["C_A"],"pr":[],"at":["REPORT_DATE","C_B","C_C","C_D","C_N","C_O","C_P","C_R","C_S","C_T","C_U","C_V","C_W","C_AE","C_AF","C_AJ","C_AK","C_BB","C_BE","C_BG","C_BK","C_CO","C_CQ","C_CR","C_CS","C_CU","C_DE","C_DF","C_DG","C_DK","C_DL","C_DM","C_DN","C_DO","C_DQ","C_DR","C_DS","C_DT","C_DU","C_DV","C_DX","C_DY","C_DZ","C_EB","C_EC","C_ED","C_EF","C_EG","C_EH","C_EI","C_EJ"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"ST-CD","C_B":"ST STAT","C_C":"ST OP DT","C_D":"ST-NM","C_N":"PUJA ST","C_O":"SCHLD ST","C_P":"ALC FREQ","C_R":"BGT GND","C_S":"ALC GND","C_T":"DIFF-Q","C_U":"DIFF-%","C_V":"INSTALL GND","C_W":"INT VS ALC  GND","C_AE":"0006 ACT STK","C_AF":"0017 ACT STK","C_AJ":"FRK (DH24)","C_AK":"KOL (DH24)","C_BB":"DC PEND-Q","C_BE":"BGT 'DISP-Q","C_BG":"ALC COVER DAYS","C_BK":"BGT (MBQ) ST-TTL","C_CO":"ST FR% W/O INTRA","C_CQ":"ST-STK W/O EXCESS STK","C_CR":"FR% W/O EXCESS STK","C_CS":"OVER AGING STK-Q","C_CU":"SHORT-Q AFTER ALC-BGT DISP","C_DE":"RL ALC-Q","C_DF":"RL ALC-Q (OPTION)","C_DG":"NL ALC-Q","C_DK":"RL- ART CNT","C_DL":"WRL- ART CNT","C_DM":"NL- ART CNT","C_DN":"MIX OPT CNT","C_DO":"TTL-ACT OPT CNT","C_DQ":"RL ALC CNT","C_DR":"RL ALC QTY","C_DS":"RL-VAR SHORT BTM-UP-Q","C_DT":"NL ALC CNT","C_DU":"NL ALC QTY","C_DV":"UN-LISTED OPT CNT","C_DX":"V02 (W/O HOLD)","C_DY":"OPT COUNT","C_DZ":"HOLD MSA-Q","C_EB":"REM MSA-Q","C_EC":"OPT","C_ED":"HOLD MSA-Q","C_EF":"0-90","C_EG":"91-180","C_EH":"181-360","C_EI":"360 ABOVE","C_EJ":"INT VS ALC GND"},"f0":"_d_C_A"},"alc-st-one-linear-gap":{"t":"ST-ONE LINEAR GAP","st":["C_A"],"pr":[],"at":["REPORT_DATE","C_B","C_D","GAP"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"ST-CD","C_B":"ST STAT","C_D":"ST-NM","GAP":"GAP"},"f0":"_d_C_A"},"alc-co-mj-option-gap":{"t":"CO-MJ OPTION GAP","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["SSN","MJ_STS","GAP","REPORT_DATE"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","SSN":"SSN","MAJ_CAT":"MAJ-CAT","MJ_STS":"MJ STS","GAP":"GAP","REPORT_DATE":"REPORT DATE"},"f0":"_d_SEG"},"alc-st-mj-option-gap":{"t":"ST MJ OPTION GAP","st":["ST_CD"],"pr":["SEG","DIV","SUB_DIV","MJ"],"at":["ST_NM","SSN","GAP","REPORT_DATE"],"dn":{"ST_CD":"ST-CD","ST_NM":"ST-NM","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MJ":"MJ","SSN":"SSN","GAP":"GAP","REPORT_DATE":"REPORT DATE"},"f0":"_d_ST_CD"},"alc-st-stk-vs-mis-st-stk":{"t":"ALC ST STK VS MIS ST STK","st":["ST_CD"],"pr":["SEG","DIV","SUB_DIV","MJ"],"at":["ST_NM","SSN","STOCK_DATE"],"dn":{"ST_CD":"ST-CD","ST_NM":"ST-NM","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MJ":"MJ","SSN":"SSN","STOCK_DATE":"STOCK DATE"},"f0":"_d_ST_CD"},"wm-zstodo5-do":{"t":"ZSTODO5 - STO / DO / TO list","st":["DC","HUB","STORE"],"pr":[],"at":["POST_DATE","POST_DAY","POST_MONTH","DAY_FLAG","POST_TIME","SOURCE","PORTAL_DO","DO_GROUP","STATUS","CREATED","STO","SAP_DO","SAP_TO","DO_DAY","DO_TIME","PGI_STATUS","PGI_DAY","PGI_AGEING","ISSUE_TYPE","ISSUE_BIN","ISSUE_ARTICLE","ISSUE_PLANT","SPLIT_DOS","SPLIT_BY","SAP_MESSAGE","POSTED_BY","PICKLIST_FILE","RUN_ID","BATCH","PICK_STATUS","PICKER","PICK_START","PICK_END","ONE_LINER","LAST_REFRESHED"],"dn":{"POST_DATE":"Post date","POST_DAY":"Post day","POST_MONTH":"Post month","DAY_FLAG":"Day flag","POST_TIME":"Post time","SOURCE":"Source","DC":"DC","HUB":"Hub","STORE":"Store","PORTAL_DO":"Portal do","DO_GROUP":"Do group","STATUS":"Status","CREATED":"Created","STO":"Sto","SAP_DO":"SAP do","SAP_TO":"SAP to","DO_DAY":"Do day","DO_TIME":"Do time","PGI_STATUS":"Pgi status","PGI_DAY":"Pgi day","PGI_AGEING":"Pgi ageing","ISSUE_TYPE":"Issue type","ISSUE_BIN":"Issue bin","ISSUE_ARTICLE":"Issue article","ISSUE_PLANT":"Issue plant","SPLIT_DOS":"Split dos","SPLIT_BY":"Split by","SAP_MESSAGE":"SAP message","POSTED_BY":"Posted by","PICKLIST_FILE":"Picklist file","RUN_ID":"Run ID","BATCH":"Batch","PICK_STATUS":"Pick status","PICKER":"Picker","PICK_START":"Pick start","PICK_END":"Pick end","ONE_LINER":"One liner","LAST_REFRESHED":"Last refreshed"},"f0":"_d_STORE"},"wm-zstodo5-do-art":{"t":"ZSTODO5 - DO list article wise","st":["DC","HUB","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["POST_DATE","POST_DAY","POST_MONTH","DAY_FLAG","BATCH","PORTAL_DO","DO_GROUP","STATUS","STO","SAP_DO","SAP_TO","DO_DAY","DO_TIME","PGI_STATUS","PGI_DAY","ARTICLE","ARTICLE_DESC","GEN_ART","COLOR","SIZE","PICK_BINS","REDUCTION_REASON","ART_STATUS","POSTED_BY","PICKLIST_FILE","RUN_ID","LAST_REFRESHED"],"dn":{"POST_DATE":"Post date","POST_DAY":"Post day","POST_MONTH":"Post month","DAY_FLAG":"Day flag","BATCH":"Batch","DC":"DC","HUB":"Hub","STORE":"Store","PORTAL_DO":"Portal do","DO_GROUP":"Do group","STATUS":"Status","STO":"Sto","SAP_DO":"SAP do","SAP_TO":"SAP to","DO_DAY":"Do day","DO_TIME":"Do time","PGI_STATUS":"Pgi status","PGI_DAY":"Pgi day","ARTICLE":"Article","ARTICLE_DESC":"Article desc","GEN_ART":"Gen art","COLOR":"Color","SIZE":"Size","SEG":"Seg","DIV":"Div","SUB_DIV":"Sub div","MAJ_CAT":"Maj cat","PICK_BINS":"Pick bins","REDUCTION_REASON":"Reduction reason","ART_STATUS":"Art status","POSTED_BY":"Posted by","PICKLIST_FILE":"Picklist file","RUN_ID":"Run ID","LAST_REFRESHED":"Last refreshed"},"f0":"_d_STORE"},"wm-zstodo5-gap":{"t":"ZSTODO5 - allocation gap lines","st":["DC","HUB","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RUN_DATE","RUN_DAY","RUN_MONTH","ALLOC_NO","ARTICLE","GAP_REASON","GAP_FLAG","PORTAL_DOS","PICKLIST_FILE","RUN_ID","BATCH","LAST_REFRESHED","SAP_FAIL_CATEGORY","SAP_FAIL_REMARK","SAP_FAIL_FLAG"],"dn":{"RUN_DATE":"Run date","RUN_DAY":"Run day","RUN_MONTH":"Run month","DC":"DC","HUB":"Hub","STORE":"Store","ALLOC_NO":"Alloc no","ARTICLE":"Article","SEG":"Seg","DIV":"Div","SUB_DIV":"Sub div","MAJ_CAT":"Maj cat","GAP_REASON":"Gap reason","GAP_FLAG":"Gap flag","PORTAL_DOS":"Portal dos","PICKLIST_FILE":"Picklist file","RUN_ID":"Run ID","BATCH":"Batch","LAST_REFRESHED":"Last refreshed","SAP_FAIL_CATEGORY":"SAP fail category","SAP_FAIL_REMARK":"SAP fail remark","SAP_FAIL_FLAG":"SAP fail flag"},"f0":"_d_STORE"},"wm-zstodo5-to-pick":{"t":"ZSTODO5 - TO line vs picked","st":["DC","HUB","STORE"],"pr":["SEG","DIV","MAJ_CAT"],"at":["POST_DATE","POST_DAY","POST_MONTH","SOURCE","PORTAL_DO","BATCH","STO","SAP_DO","SAP_TO","TO_ITEMS","STORAGE_TYPE","BIN","ARTICLE","PICK_STATUS","PICKER","HU","FIRST_SCAN","LAST_SCAN","PGI_STATUS","LAST_REFRESHED"],"dn":{"POST_DATE":"Post date","POST_DAY":"Post day","POST_MONTH":"Post month","SOURCE":"Source","DC":"DC","HUB":"Hub","STORE":"Store","PORTAL_DO":"Portal do","BATCH":"Batch","STO":"Sto","SAP_DO":"SAP do","SAP_TO":"SAP to","TO_ITEMS":"To items","STORAGE_TYPE":"Storage type","BIN":"Bin","ARTICLE":"Article","SEG":"Seg","DIV":"Div","MAJ_CAT":"Maj cat","PICK_STATUS":"Pick status","PICKER":"Picker","HU":"Hu","FIRST_SCAN":"First scan","LAST_SCAN":"Last scan","PGI_STATUS":"Pgi status","LAST_REFRESHED":"Last refreshed"},"f0":"_d_STORE"},"wm-zstodo5-batch-bin":{"t":"ZSTODO5 - batch bin impact, bin list","st":["DC","HUB","STORE"],"pr":[],"at":["POST_DATE","POST_DAY","BATCH","SAP_DO","STORAGE_TYPE","BIN","ARTICLE_LIST","BIN_RESULT","TO_SIZE","LAST_REFRESHED"],"dn":{"POST_DATE":"Post date","POST_DAY":"Post day","BATCH":"Batch","DC":"DC","HUB":"Hub","STORE":"Store","SAP_DO":"SAP do","STORAGE_TYPE":"Storage type","BIN":"Bin","ARTICLE_LIST":"Article list","BIN_RESULT":"Bin result","TO_SIZE":"To size","LAST_REFRESHED":"Last refreshed"},"f0":"_d_STORE"},"alc-mrst-st-one-latest":{"t":"MR-ST-MJ-ALC-GAP-REPORT 01-ST-ONE-LINER (ARS runs, by report date)","st":["C_A"],"pr":[],"at":["REPORT_DATE","C_B","C_C","C_D","C_N","C_O","C_P","C_R","C_S","C_T","C_U","C_AC","C_AD","C_AH","C_AI","C_AZ","C_BC","C_BE","C_BI","C_CM","C_CO","C_CP","C_CQ","C_CS","C_CZ","C_DA","C_DB","C_DC","C_DD","C_DF","C_DG","C_DH","C_DI","C_DJ","C_DK","C_DM","C_DN","C_DO","C_DQ","C_DR","C_DS","C_DU","C_DV","C_DW","C_DX","C_DY"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"ST-CD","C_B":"ST STAT","C_C":"ST OP DT","C_D":"ST-NM","C_N":"PUJA ST","C_O":"SCHLD ST","C_P":"ALC FREQ","C_R":"BGT GND","C_S":"ALC GND","C_T":"INSTALL GND","C_U":"INT VS ALC  GND","C_AC":"0006 ACT STK","C_AD":"0017 ACT STK","C_AH":"FRK (DH24)","C_AI":"KOL (DH24)","C_AZ":"DC PEND-Q","C_BC":"BGT 'DISP-Q","C_BE":"ALC COVER DAYS","C_BI":"BGT (MBQ) ST-TTL","C_CM":"ST FR% W/O INTRA","C_CO":"ST-STK W/O EXCESS STK","C_CP":"FR% W/O EXCESS STK","C_CQ":"OVER AGING STK-Q","C_CS":"SHORT-Q AFTER ALC-BGT DISP","C_CZ":"RL- ART CNT","C_DA":"WRL- ART CNT","C_DB":"NL- ART CNT","C_DC":"MIX OPT CNT","C_DD":"TTL-ACT OPT CNT","C_DF":"RL ALC CNT","C_DG":"RL ALC QTY","C_DH":"RL-VAR SHORT BTM-UP-Q","C_DI":"NL ALC CNT","C_DJ":"NL ALC QTY","C_DK":"UN-LISTED OPT CNT","C_DM":"V02 (W/O HOLD)","C_DN":"OPT COUNT","C_DO":"HOLD MSA-Q","C_DQ":"REM MSA-Q","C_DR":"OPT","C_DS":"HOLD MSA-Q","C_DU":"0-90","C_DV":"91-180","C_DW":"181-360","C_DX":"360 ABOVE","C_DY":"INT VS ALC GND"},"f0":"_d_C_A"},"alc-mrst-co-mj-latest":{"t":"MR-ST-MJ-ALC-GAP-REPORT 03-CO-MJ (ARS runs, by report date)","st":[],"pr":["C_A","C_B","C_C","C_E"],"at":["REPORT_DATE","C_D","C_F","C_G","C_H","C_K","C_W","C_X","C_AX","C_BC","C_CA","C_CB","C_CC","C_CD","C_CE","C_CG","C_CH","C_CY","C_CZ","C_DN","C_DO","C_DP","C_DQ","C_DR","C_DS","C_DT","C_DU","C_DW","C_DX","C_DY","C_EB"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"SEG","C_B":"DIV","C_C":"SUB DIV","C_D":"SSN","C_E":"MAJ-CAT","C_F":"MJ STS","C_G":"PUJA MJ","C_H":"MJ-SZ APPLI CABLE","C_K":"ALC GND","C_W":"FRK (DH24)","C_X":"KOL (DH24)","C_AX":"DC PEND-Q","C_BC":"BGT (MBQ) ST-TTL","C_CA":"RL- ART CNT","C_CB":"WRL- ART CNT","C_CC":"NL- ART CNT","C_CD":"MIX OPT CNT","C_CE":"TTL-ACT OPT CNT","C_CG":"RL ALC CNT","C_CH":"NL ALC CNT","C_CY":"DH24 ASR SZ MSA-Q","C_CZ":"DW01 ASR SZ MSA-Q","C_DN":"ZERO ALC","C_DO":"CO SHORT VS LOW OR ZERO MSA","C_DP":"CO SHORT VS OPT- SHORT","C_DQ":"MSA VS CO-SHORT","C_DR":"MSA VS ZERO ALC CO-SHORT","C_DS":"PROC-GRT STK VS CO-SHORT","C_DT":"UN-PROC GRT STK VS CO-SHORT","C_DU":"HOLD MSA GAP","C_DW":"HOLD GAP","C_DX":"DISP ZERO","C_DY":"LOW MSA","C_EB":"PRO GRT MSA-Q"},"f0":"_d_C_A"},"alc-mrst-co-art-latest":{"t":"MR-ST-MJ-ALC-GAP-REPORT 04-CO-ART (ARS runs, by report date)","st":[],"pr":["C_E","C_F","C_G","C_H","C_I","C_L"],"at":["REPORT_DATE","C_B","C_D","C_J","C_K","C_M","C_N","C_O","C_Q","C_R","C_S","C_T","C_U","C_V","C_W","C_X","C_Y","C_Z","C_AC","C_AT","C_AU","C_AV","C_AW","C_AX","C_CG","C_CH","C_CI","C_CS","C_CT","C_CU","C_CV","C_CW"],"dn":{"REPORT_DATE":"REPORT DATE","C_B":"MERG V-NM","C_D":"VEND-NM","C_E":"SEG","C_F":"DIV","C_G":"SUB DIV","C_H":"MAJ CAT","C_I":"GEN-ART","C_J":"ART DESC","C_K":"REF ART","C_L":"CLR","C_M":"MAJ CATGEN-ARTCLR","C_N":"FAB ART","C_O":"FAB-VND-NM","C_Q":"VND DZN NO","C_R":"ART TYPE","C_S":"SZ APP","C_T":"RNG SEG","C_U":"FAB-MAIN-MVGR-1 (WEAVE-01)","C_V":"FAB-MAIN-MVGR-2 (WEAVE-02)","C_W":"M_FIT","C_X":"MAJ STAT","C_Y":"ART STAT","C_Z":"SSN","C_AC":"LAST DO CREATE DT","C_AT":"INTRA (in-transit to store, latest session)","C_AU":"INTRA HUB (in-transit via hub, latest session)","C_AV":"PRD","C_AW":"PRD HUB","C_AX":"TTL STO","C_CG":"I-ROD COUNT","C_CH":"DH24 ASSORTED SZ MSA-Q","C_CI":"DW01 ASSORTED SZ MSA-Q","C_CS":"DO GAPS","C_CT":"AGING GAP","C_CU":"MANUAL ALC","C_CV":"MSA HIGH AGING STK NOT DISPATCHED (CO-ART LEVEL)","C_CW":"MSA LOW AGING STK NOT DISPATCHED (CO-ART LEVEL)"},"f0":"_d_C_B"},"alc-comj-zero-alc":{"t":"CO-MJ GAP · ZERO ALC","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["SSN","GAP","REPORT_DATE"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","SSN":"SSN","GAP":"GAP","REPORT_DATE":"REPORT DATE"},"f0":"_d_SEG"},"alc-comj-low-msa":{"t":"CO-MJ GAP · LOW MSA","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["SSN","GAP","REPORT_DATE"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","SSN":"SSN","GAP":"GAP","REPORT_DATE":"REPORT DATE"},"f0":"_d_SEG"},"alc-comj-msa-vs-co-short":{"t":"CO-MJ GAP · MSA AVAILABLE VS CO-SHORT","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["SSN","GAP","REPORT_DATE"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","SSN":"SSN","GAP":"GAP","REPORT_DATE":"REPORT DATE"},"f0":"_d_SEG"},"alc-sv-mj":{"t":"MSA VS ALLOC - STORE VIEW · MJ","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-merge-rng-seg":{"t":"MSA VS ALLOC - STORE VIEW · MERGE_RNG_SEG","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"MERGE_RNG_SEG","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-rng-seg":{"t":"MSA VS ALLOC - STORE VIEW · RNG_SEG","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"RNG_SEG","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-fit":{"t":"MSA VS ALLOC - STORE VIEW · FIT","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"FIT","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-m-yarn-02":{"t":"MSA VS ALLOC - STORE VIEW · M_YARN_02","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"M_YARN_02","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-weave-2":{"t":"MSA VS ALLOC - STORE VIEW · WEAVE_2","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"WEAVE_2","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-fab":{"t":"MSA VS ALLOC - STORE VIEW · FAB","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"FAB","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-clr":{"t":"MSA VS ALLOC - STORE VIEW · CLR","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"CLR","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-m-vnd-cd":{"t":"MSA VS ALLOC - STORE VIEW · M_VND_CD","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"M_VND_CD","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-mv-mj":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · MJ","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-merge-rng-seg":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · MERGE_RNG_SEG","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"MERGE_RNG_SEG","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-rng-seg":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · RNG_SEG","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"RNG_SEG","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-fit":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · FIT","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"FIT","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-m-yarn-02":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · M_YARN_02","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"M_YARN_02","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-weave-2":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · WEAVE_2","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"WEAVE_2","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-fab":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · FAB","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"FAB","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-clr":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · CLR","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"CLR","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-m-vnd-cd":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · M_VND_CD","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"M_VND_CD","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-msa-rdc":{"t":"MSA VS ALLOC - MSA BY RDC","st":["RDC"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RUN_DATE"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","RDC":"RDC"},"f0":"_d_SEG"},"alc-store-options":{"t":"MSA VS ALLOC - STORE OPTIONS","st":["STORE_RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GEN_ART_NUMBER","CLR"],"at":["RUN_DATE","GEN_ART_DESC","OPT_TYPE","AT_STAGE","AT_THIS_STORE","RULE_TEXT","RULE_CODE","MSA_BY_RDC"],"dn":{"RUN_DATE":"RUN DATE","STORE_RDC":"RDC","STORE":"ST-CD","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GEN_ART_NUMBER":"GEN-ART","CLR":"CLR","GEN_ART_DESC":"DESC","OPT_TYPE":"TYPE","AT_STAGE":"STAGE","AT_THIS_STORE":"AT THIS STORE","RULE_TEXT":"RULE","RULE_CODE":"RULE CODE","MSA_BY_RDC":"MSA BY RDC"},"f0":"_d_STORE"},"alc-sv-grt":{"t":"MSA VS ALLOC - GRT LIST (EXCESS TO SEND BACK)","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-st-gen-clr-alc":{"t":"ST-GEN-CLR ALC","st":["ST_CD"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GEN_ART","CLR"],"at":["RUN_DATE","SM_ST_NM","SSN","GEN_ART_DESC","RNG_SEG","M_RNG_SEG","FAB_MAIN_MVGR_1","FAB_MAIN_MVGR_2","FIT","SIZE_APPLICABLE","ALC_GRID","ART_TYPE"],"dn":{"RUN_DATE":"RUN DATE","ST_CD":"ST_CD","SM_ST_NM":"ST_NM","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB_DIV","MAJ_CAT":"MAJ_CAT","SSN":"SSN","GEN_ART":"GEN_ART","GEN_ART_DESC":"GEN_ART_DESC","CLR":"CLR","RNG_SEG":"RNG_SEG","M_RNG_SEG":"M_RNG_SEG","FAB_MAIN_MVGR_1":"FAB_MAIN_MVGR_1","FAB_MAIN_MVGR_2":"FAB_MAIN_MVGR_2","FIT":"FIT","SIZE_APPLICABLE":"SIZE_APPLICABLE","ALC_GRID":"ALC_GRID","ART_TYPE":"ART_TYPE"},"f0":"_d_ST_CD"}};
+    var RPT = {"alc-gap-cm10-latest":{"t":"BGT-DISP VS ALC-DISP","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C10","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MAJ-CAT","C05":"SSN","C10":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm11-latest":{"t":"PACK-SIZE GAP","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C06","C07","C11","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB-DIV","C04":"MAJ_CAT","C05":"SSN","C06":"MJ-STS","C07":"SZ-APP","C11":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-sm03-latest":{"t":"EXCESS ALC @ ST-MJ LEVEL","st":["C01"],"pr":["C04","C05","C06","C07"],"at":["C02","C03","C08","C18","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-NM","C04":"SEG","C05":"DIV","C06":"SUB DIV","C07":"MJ","C08":"SSN","C18":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-sm05-latest":{"t":"ST-MAJ_CAT FR% (H OR L)","st":["C01"],"pr":["C04","C05","C06","C07"],"at":["C02","C03","C08","C12","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-NM","C04":"SEG","C05":"DIV","C06":"SUB DIV","C07":"MJ","C08":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-st03-latest":{"t":"ZERO ALC IN SCHEDULE ST","st":["C05","C01"],"pr":[],"at":["C02","C03","C04","C12","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-OP-DT","C04":"ST-NM","C05":"RDC","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-allvar-gm":{"t":"MR-ST-MJ-ALL-VAR-ALC-GAP-REPORT (ALL SEG)","st":["C_D","C_A"],"pr":["C_F","C_G","C_H","C_I","C_P"],"at":["REPORT_DATE","C_B","C_C","C_E","C_J","C_L","C_N","C_O","C_R","C_S","C_T","C_U","C_V","C_W","C_X","C_AH","C_AU","C_AV","C_AW","C_AX","C_AZ","C_BA","C_BB"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"ST-CD","C_B":"ST STAT","C_C":"ST-NM","C_D":"RDC CD","C_E":"RDC NM","C_F":"SEG","C_G":"DIV","C_H":"SUB DIV","C_I":"MJ","C_J":"SSN","C_L":"GEN-DESC","C_N":"VAR ART-DESC","C_O":"SZ","C_P":"CLR","C_R":"RNG SEG","C_S":"RNG SEG (MERGE)","C_T":"FAB MAIN MVGR-1","C_U":"FAB MAIN MVGR-2","C_V":"ART TYP (LISTING)","C_W":"ART TYP (FINAL)","C_X":"HOW0.35","C_AH":"OVER AGING STK-Q","C_AU":"BGT-SZ COUNT","C_AV":"SZ COUNT (WITH-MSA)","C_AW":"AW","C_AX":"ALLOC WAVE","C_AZ":"ALLOC STATUS","C_BA":"ALLOC REMARKS","C_BB":"SKIP REASON"},"f0":"_d_C_A"},"alc-gap-st01-latest":{"t":"ST-ONE-LINER FR% (H OR L)","st":["C01"],"pr":[],"at":["C02","C03","C04","C10","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-OP-DT","C04":"ST-NM","C10":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-sm04-latest":{"t":"MSA STK AVAILABLE VS STORE SHORT (ST-MJ)","st":["C01"],"pr":["C04","C05","C06","C07"],"at":["C02","C03","C08","C13","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-NM","C04":"SEG","C05":"DIV","C06":"SUB DIV","C07":"MJ","C08":"SSN","C13":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm01-latest":{"t":"ZERO ALLOCATION GAP REPORT (MAJ-CAT)","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C12","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-genclr-gm":{"t":"MR-ST-MJ-GEN-CLR-ALC-GAP-REPORT (ALL SEG)","st":["C_D","C_A"],"pr":["C_F","C_G","C_H","C_I","C_N"],"at":["REPORT_DATE","C_B","C_C","C_E","C_K","C_M","C_P","C_Q","C_R","C_S","C_T","C_U","C_V","C_Y","C_Z","C_AK","C_BF","C_BI","C_EG","C_EH","C_EI","C_W","C_EJ","C_EL","C_EN","C_EO","C_EP"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"ST-CD","C_B":"ST STAT","C_C":"ST-NM","C_D":"RDC CD","C_E":"RDC NM","C_F":"SEG","C_G":"DIV","C_H":"SUB DIV","C_I":"MJ","C_K":"SSN","C_M":"GEN-DESC","C_N":"CLR","C_P":"RNG SEG","C_Q":"RNG SEG (MERGE)","C_R":"FAB MAIN MVGR-1","C_S":"FAB MAIN MVGR-2","C_T":"FIT","C_U":"ALC GRID","C_V":"ART TYP (LISTING)","C_Y":"LAST AGING","C_Z":"HOW0.35","C_AK":"OVER AGING STK-Q","C_BF":"COL-GEN SZ","C_BI":"BI","C_EG":"LISTED REASON","C_EH":"ALLOC REASON","C_EI":"ALLOC REMARKS","C_W":"ART TYP (FINAL)","C_EJ":"GAP (HOLD-Q)","C_EL":"LISTING GAP","C_EN":"ALC-Q GAP","C_EO":"PARTIAL ALC DONE","C_EP":"I-ROD GAP"},"f0":"_d_C_A"},"alc-gap-cm09-latest":{"t":"MSA AVAILABLE BUT DISP NOT GIVEN","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C08","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C08":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm02-latest":{"t":"ZERO OR LOW MSA","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C12","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-gc02-latest":{"t":"LOW MSA-Q, ALC NOT DONE (MJ-RDC WISE)","st":["C15"],"pr":["C01","C02","C03","C04","C06"],"at":["C05","C07","C14","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"GEN","C06":"CLR","C07":"SSN","C14":"GAP","C15":"RDC","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-sm01-latest":{"t":"DISPLAY NOT MADE BUT ALC DONE (ST-MJ)","st":["C01"],"pr":["C04","C05","C06","C07"],"at":["C02","C03","C08","C11","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-NM","C04":"SEG","C05":"DIV","C06":"SUB DIV","C07":"MJ","C08":"SSN","C11":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-gc01-latest":{"t":"HIGH MSA","st":["C10"],"pr":["C01","C02","C03","C04","C07"],"at":["C05","C06","C09","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C06":"GEN","C07":"CLR","C09":"GAP","C10":"RDC","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-sm02-latest":{"t":"DISP VS ACC-DENSITY","st":["C01"],"pr":["C04","C05","C06","C07"],"at":["C02","C03","C08","C12","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-NM","C04":"SEG","C05":"DIV","C06":"SUB DIV","C07":"MJ","C08":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-st04-latest":{"t":"DISP GIVEN BUT ALC NOT DONE","st":["C01"],"pr":[],"at":["C02","C03","C04","C07","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-OP-DT","C04":"ST-NM","C07":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm08-latest":{"t":"HOLD MSA GAP","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C11","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C11":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-st02-latest":{"t":"INSTALLED VS ALLOCATION GND","st":["C01"],"pr":[],"at":["C02","C03","C04","C08","RUN_DATE"],"dn":{"C01":"ST-CD","C02":"ST-STAT","C03":"ST-OP-DT","C04":"ST-NM","C08":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm07-latest":{"t":"HOLD GAP","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C12","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm06-latest":{"t":"UN-PROC-GRT VS CO-SHORT","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C12","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-gap-cm05-latest":{"t":"PROC-GRT VS CO-SHORT","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C12","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-st-mj-latest":{"t":"MR-ST-MJ-ALC 02-ST-MJ (ARS runs, by report date)","st":["RDC_NM","ST_CD"],"pr":["SEG","DIV","SUB_DIV","MJ"],"at":["REPORT_DATE","ST_STAT","ST_NM","HUB","MJ_STAT","SSN","ST_PIC","SCHLD_ST","PUJA_ST","PUJA_MJ","ALC_FREQ","ST_CD_MJ","PUJA_ST_PUJA_MJ","GAP_ST_MJ_ALC_CHECK","GAP_EXC_ALC_ST_MJ","GAP_MSA_VS_ST_SHORT","GAP_DISP0_ALC_DONE","GAP_DISP_GIVEN_NO_ALC","GAP_RL_SHORT_NL_ALC","GAP_HOLD_ALC_CHECK","GAP_MBQ","GAP_DISP","REM","MTF_SSN","SZ_APPLICABLE"],"dn":{"REPORT_DATE":"REPORT DATE","ST_CD":"ST-CD","ST_STAT":"ST STAT","ST_NM":"ST-NM","RDC_NM":"RDC NM","HUB":"HUB","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MJ":"MJ","MJ_STAT":"MJ STAT (ACT/INACT)","SSN":"SSN","ST_PIC":"ST PIC","SCHLD_ST":"SCHLD ST","PUJA_ST":"PUJA ST","PUJA_MJ":"PUJA MJ","ALC_FREQ":"ALC FREQ","ST_CD_MJ":"ST-CDMJ","PUJA_ST_PUJA_MJ":"PUJA ST PUJA MJ","GAP_ST_MJ_ALC_CHECK":"ST-MJ ALC-CHECK","GAP_EXC_ALC_ST_MJ":"EXC-ALC ST-MJ","GAP_MSA_VS_ST_SHORT":"MSA STK AVAILABLE VS ST-SHORT (ST_MAJ)","GAP_DISP0_ALC_DONE":"DISP=0 & ALC DONE","GAP_DISP_GIVEN_NO_ALC":"DISP GIVEN & ALC NOT DONE","GAP_RL_SHORT_NL_ALC":"RL SHORT BUT NL ALC DONE","GAP_HOLD_ALC_CHECK":"HOLD ALC CHECK","GAP_MBQ":"MBQ GAP","GAP_DISP":"DISP GAP","REM":"REM","MTF_SSN":"SSN (MTF)","SZ_APPLICABLE":"SZ APPLICABLE"},"f0":"_d_ST_CD"},"alc-gap-cm03-latest":{"t":"MSA STK AVAILABLE VS NO ALC (CO_MAJ)","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C12","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C12":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-mrst-div-summary-latest":{"t":"MR-ST-MJ-ALC-GAP-REPORT DIV-SUMMARY (ARS runs, by report date)","st":[],"pr":["C_A","C_B"],"at":["REPORT_DATE","C_C","C_D","C_L","C_M","C_U","C_V","C_AD","C_AE","C_AM","C_AN","C_AV","C_AW","C_BE","C_BF"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"SEG","C_B":"DIV","C_C":"BGT DISP","C_D":"BGT MBQ","C_L":"BGT DISP","C_M":"BGT MBQ","C_U":"BGT DISP","C_V":"BGT MBQ","C_AD":"BGT DISP","C_AE":"BGT MBQ","C_AM":"BGT DISP","C_AN":"BGT MBQ","C_AV":"BGT DISP","C_AW":"BGT MBQ","C_BE":"BGT DISP","C_BF":"BGT MBQ"},"f0":"_d_C_A"},"alc-gap-cm04-latest":{"t":"GRT STOCK AVAILABLE BUT ST-SHORT (CO-MJ)","st":[],"pr":["C01","C02","C03","C04"],"at":["C05","C14","RUN_DATE"],"dn":{"C01":"SEG","C02":"DIV","C03":"SUB DIV","C04":"MJ","C05":"SSN","C14":"GAP","RUN_DATE":"RUN DATE"},"f0":"_d_C01"},"alc-mrst-st-cmd-latest":{"t":"MR-ST-MJ-ALC-GAP-REPORT 01-ST-ONE-LINER CMD (ARS runs, by report date)","st":["C_A"],"pr":[],"at":["REPORT_DATE","C_B","C_C","C_D","C_N","C_O","C_P","C_R","C_S","C_T","C_U","C_V","C_W","C_AE","C_AF","C_AJ","C_AK","C_BB","C_BE","C_BG","C_BK","C_CO","C_CQ","C_CR","C_CS","C_CU","C_DE","C_DF","C_DG","C_DK","C_DL","C_DM","C_DN","C_DO","C_DQ","C_DR","C_DS","C_DT","C_DU","C_DV","C_DX","C_DY","C_DZ","C_EB","C_EC","C_ED","C_EF","C_EG","C_EH","C_EI","C_EJ"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"ST-CD","C_B":"ST STAT","C_C":"ST OP DT","C_D":"ST-NM","C_N":"PUJA ST","C_O":"SCHLD ST","C_P":"ALC FREQ","C_R":"BGT GND","C_S":"ALC GND","C_T":"DIFF-Q","C_U":"DIFF-%","C_V":"INSTALL GND","C_W":"INT VS ALC  GND","C_AE":"0006 ACT STK","C_AF":"0017 ACT STK","C_AJ":"FRK (DH24)","C_AK":"KOL (DH24)","C_BB":"DC PEND-Q","C_BE":"BGT 'DISP-Q","C_BG":"ALC COVER DAYS","C_BK":"BGT (MBQ) ST-TTL","C_CO":"ST FR% W/O INTRA","C_CQ":"ST-STK W/O EXCESS STK","C_CR":"FR% W/O EXCESS STK","C_CS":"OVER AGING STK-Q","C_CU":"SHORT-Q AFTER ALC-BGT DISP","C_DE":"RL ALC-Q","C_DF":"RL ALC-Q (OPTION)","C_DG":"NL ALC-Q","C_DK":"RL- ART CNT","C_DL":"WRL- ART CNT","C_DM":"NL- ART CNT","C_DN":"MIX OPT CNT","C_DO":"TTL-ACT OPT CNT","C_DQ":"RL ALC CNT","C_DR":"RL ALC QTY","C_DS":"RL-VAR SHORT BTM-UP-Q","C_DT":"NL ALC CNT","C_DU":"NL ALC QTY","C_DV":"UN-LISTED OPT CNT","C_DX":"V02 (W/O HOLD)","C_DY":"OPT COUNT","C_DZ":"HOLD MSA-Q","C_EB":"REM MSA-Q","C_EC":"OPT","C_ED":"HOLD MSA-Q","C_EF":"0-90","C_EG":"91-180","C_EH":"181-360","C_EI":"360 ABOVE","C_EJ":"INT VS ALC GND"},"f0":"_d_C_A"},"alc-st-one-linear-gap":{"t":"ST-ONE LINEAR GAP","st":["C_A"],"pr":[],"at":["REPORT_DATE","C_B","C_D","GAP"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"ST-CD","C_B":"ST STAT","C_D":"ST-NM","GAP":"GAP"},"f0":"_d_C_A"},"alc-aging-gap":{"t":"AGING GAP REPORT","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["GEN_ART","CLR","RNG_SEG","FAB_MAIN_MVGR_1","SSN","AGING_GAP","REPORT_DATE"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ CAT","GEN_ART":"GEN-ART","CLR":"CLR","RNG_SEG":"RNG SEG","FAB_MAIN_MVGR_1":"FAB-MAIN-MVGR-1","SSN":"SSN","AGING_GAP":"AGING GAP","REPORT_DATE":"REPORT DATE"},"f0":"_d_SEG"},"alc-co-mj-option-gap":{"t":"CO-MJ OPTION GAP","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["SSN","MJ_STS","GAP","REPORT_DATE"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","SSN":"SSN","MAJ_CAT":"MAJ-CAT","MJ_STS":"MJ STS","GAP":"GAP","REPORT_DATE":"REPORT DATE"},"f0":"_d_SEG"},"alc-st-mj-option-gap":{"t":"ST MJ OPTION GAP","st":["ST_CD"],"pr":["SEG","DIV","SUB_DIV","MJ"],"at":["ST_NM","SSN","GAP","REPORT_DATE"],"dn":{"ST_CD":"ST-CD","ST_NM":"ST-NM","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MJ":"MJ","SSN":"SSN","GAP":"GAP","REPORT_DATE":"REPORT DATE"},"f0":"_d_ST_CD"},"alc-st-stk-vs-mis-st-stk":{"t":"ALC ST STK VS MIS ST STK","st":["ST_CD"],"pr":["SEG","DIV","SUB_DIV","MJ"],"at":["ST_NM","SSN","STOCK_DATE"],"dn":{"ST_CD":"ST-CD","ST_NM":"ST-NM","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MJ":"MJ","SSN":"SSN","STOCK_DATE":"STOCK DATE"},"f0":"_d_ST_CD"},"wm-zstodo5-do":{"t":"ZSTODO5 - STO / DO / TO list","st":["DC","HUB","STORE"],"pr":[],"at":["POST_DATE","POST_DAY","POST_MONTH","DAY_FLAG","POST_TIME","SOURCE","PORTAL_DO","DO_GROUP","STATUS","CREATED","STO","SAP_DO","SAP_TO","DO_DAY","DO_TIME","PGI_STATUS","PGI_DAY","PGI_AGEING","ISSUE_TYPE","ISSUE_BIN","ISSUE_ARTICLE","ISSUE_PLANT","SPLIT_DOS","SPLIT_BY","SAP_MESSAGE","POSTED_BY","PICKLIST_FILE","RUN_ID","BATCH","PICK_STATUS","PICKER","PICK_START","PICK_END","ONE_LINER","LAST_REFRESHED"],"dn":{"POST_DATE":"Post date","POST_DAY":"Post day","POST_MONTH":"Post month","DAY_FLAG":"Day flag","POST_TIME":"Post time","SOURCE":"Source","DC":"DC","HUB":"Hub","STORE":"Store","PORTAL_DO":"Portal do","DO_GROUP":"Do group","STATUS":"Status","CREATED":"Created","STO":"Sto","SAP_DO":"SAP do","SAP_TO":"SAP to","DO_DAY":"Do day","DO_TIME":"Do time","PGI_STATUS":"Pgi status","PGI_DAY":"Pgi day","PGI_AGEING":"Pgi ageing","ISSUE_TYPE":"Issue type","ISSUE_BIN":"Issue bin","ISSUE_ARTICLE":"Issue article","ISSUE_PLANT":"Issue plant","SPLIT_DOS":"Split dos","SPLIT_BY":"Split by","SAP_MESSAGE":"SAP message","POSTED_BY":"Posted by","PICKLIST_FILE":"Picklist file","RUN_ID":"Run ID","BATCH":"Batch","PICK_STATUS":"Pick status","PICKER":"Picker","PICK_START":"Pick start","PICK_END":"Pick end","ONE_LINER":"One liner","LAST_REFRESHED":"Last refreshed"},"f0":"_d_STORE"},"wm-zstodo5-do-art":{"t":"ZSTODO5 - DO list article wise","st":["DC","HUB","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["POST_DATE","POST_DAY","POST_MONTH","DAY_FLAG","BATCH","PORTAL_DO","DO_GROUP","STATUS","STO","SAP_DO","SAP_TO","DO_DAY","DO_TIME","PGI_STATUS","PGI_DAY","ARTICLE","ARTICLE_DESC","GEN_ART","COLOR","SIZE","PICK_BINS","REDUCTION_REASON","ART_STATUS","POSTED_BY","PICKLIST_FILE","RUN_ID","LAST_REFRESHED"],"dn":{"POST_DATE":"Post date","POST_DAY":"Post day","POST_MONTH":"Post month","DAY_FLAG":"Day flag","BATCH":"Batch","DC":"DC","HUB":"Hub","STORE":"Store","PORTAL_DO":"Portal do","DO_GROUP":"Do group","STATUS":"Status","STO":"Sto","SAP_DO":"SAP do","SAP_TO":"SAP to","DO_DAY":"Do day","DO_TIME":"Do time","PGI_STATUS":"Pgi status","PGI_DAY":"Pgi day","ARTICLE":"Article","ARTICLE_DESC":"Article desc","GEN_ART":"Gen art","COLOR":"Color","SIZE":"Size","SEG":"Seg","DIV":"Div","SUB_DIV":"Sub div","MAJ_CAT":"Maj cat","PICK_BINS":"Pick bins","REDUCTION_REASON":"Reduction reason","ART_STATUS":"Art status","POSTED_BY":"Posted by","PICKLIST_FILE":"Picklist file","RUN_ID":"Run ID","LAST_REFRESHED":"Last refreshed"},"f0":"_d_STORE"},"wm-zstodo5-gap":{"t":"ZSTODO5 - allocation gap lines","st":["DC","HUB","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RUN_DATE","RUN_DAY","RUN_MONTH","ALLOC_NO","ARTICLE","GAP_REASON","GAP_FLAG","PORTAL_DOS","PICKLIST_FILE","RUN_ID","BATCH","LAST_REFRESHED","SAP_FAIL_CATEGORY","SAP_FAIL_REMARK","SAP_FAIL_FLAG"],"dn":{"RUN_DATE":"Run date","RUN_DAY":"Run day","RUN_MONTH":"Run month","DC":"DC","HUB":"Hub","STORE":"Store","ALLOC_NO":"Alloc no","ARTICLE":"Article","SEG":"Seg","DIV":"Div","SUB_DIV":"Sub div","MAJ_CAT":"Maj cat","GAP_REASON":"Gap reason","GAP_FLAG":"Gap flag","PORTAL_DOS":"Portal dos","PICKLIST_FILE":"Picklist file","RUN_ID":"Run ID","BATCH":"Batch","LAST_REFRESHED":"Last refreshed","SAP_FAIL_CATEGORY":"SAP fail category","SAP_FAIL_REMARK":"SAP fail remark","SAP_FAIL_FLAG":"SAP fail flag"},"f0":"_d_STORE"},"wm-zstodo5-to-pick":{"t":"ZSTODO5 - TO line vs picked","st":["DC","HUB","STORE"],"pr":["SEG","DIV","MAJ_CAT"],"at":["POST_DATE","POST_DAY","POST_MONTH","SOURCE","PORTAL_DO","BATCH","STO","SAP_DO","SAP_TO","TO_ITEMS","STORAGE_TYPE","BIN","ARTICLE","PICK_STATUS","PICKER","HU","FIRST_SCAN","LAST_SCAN","PGI_STATUS","LAST_REFRESHED"],"dn":{"POST_DATE":"Post date","POST_DAY":"Post day","POST_MONTH":"Post month","SOURCE":"Source","DC":"DC","HUB":"Hub","STORE":"Store","PORTAL_DO":"Portal do","BATCH":"Batch","STO":"Sto","SAP_DO":"SAP do","SAP_TO":"SAP to","TO_ITEMS":"To items","STORAGE_TYPE":"Storage type","BIN":"Bin","ARTICLE":"Article","SEG":"Seg","DIV":"Div","MAJ_CAT":"Maj cat","PICK_STATUS":"Pick status","PICKER":"Picker","HU":"Hu","FIRST_SCAN":"First scan","LAST_SCAN":"Last scan","PGI_STATUS":"Pgi status","LAST_REFRESHED":"Last refreshed"},"f0":"_d_STORE"},"wm-zstodo5-batch-bin":{"t":"ZSTODO5 - batch bin impact, bin list","st":["DC","HUB","STORE"],"pr":[],"at":["POST_DATE","POST_DAY","BATCH","SAP_DO","STORAGE_TYPE","BIN","ARTICLE_LIST","BIN_RESULT","TO_SIZE","LAST_REFRESHED"],"dn":{"POST_DATE":"Post date","POST_DAY":"Post day","BATCH":"Batch","DC":"DC","HUB":"Hub","STORE":"Store","SAP_DO":"SAP do","STORAGE_TYPE":"Storage type","BIN":"Bin","ARTICLE_LIST":"Article list","BIN_RESULT":"Bin result","TO_SIZE":"To size","LAST_REFRESHED":"Last refreshed"},"f0":"_d_STORE"},"alc-mrst-st-one-latest":{"t":"MR-ST-MJ-ALC-GAP-REPORT 01-ST-ONE-LINER (ARS runs, by report date)","st":["C_A"],"pr":[],"at":["REPORT_DATE","C_B","C_C","C_D","C_N","C_O","C_P","C_R","C_S","C_T","C_U","C_AC","C_AD","C_AH","C_AI","C_AZ","C_BC","C_BE","C_BI","C_CM","C_CO","C_CP","C_CQ","C_CS","C_CZ","C_DA","C_DB","C_DC","C_DD","C_DF","C_DG","C_DH","C_DI","C_DJ","C_DK","C_DM","C_DN","C_DO","C_DQ","C_DR","C_DS","C_DU","C_DV","C_DW","C_DX","C_DY"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"ST-CD","C_B":"ST STAT","C_C":"ST OP DT","C_D":"ST-NM","C_N":"PUJA ST","C_O":"SCHLD ST","C_P":"ALC FREQ","C_R":"BGT GND","C_S":"ALC GND","C_T":"INSTALL GND","C_U":"INT VS ALC  GND","C_AC":"0006 ACT STK","C_AD":"0017 ACT STK","C_AH":"FRK (DH24)","C_AI":"KOL (DH24)","C_AZ":"DC PEND-Q","C_BC":"BGT 'DISP-Q","C_BE":"ALC COVER DAYS","C_BI":"BGT (MBQ) ST-TTL","C_CM":"ST FR% W/O INTRA","C_CO":"ST-STK W/O EXCESS STK","C_CP":"FR% W/O EXCESS STK","C_CQ":"OVER AGING STK-Q","C_CS":"SHORT-Q AFTER ALC-BGT DISP","C_CZ":"RL- ART CNT","C_DA":"WRL- ART CNT","C_DB":"NL- ART CNT","C_DC":"MIX OPT CNT","C_DD":"TTL-ACT OPT CNT","C_DF":"RL ALC CNT","C_DG":"RL ALC QTY","C_DH":"RL-VAR SHORT BTM-UP-Q","C_DI":"NL ALC CNT","C_DJ":"NL ALC QTY","C_DK":"UN-LISTED OPT CNT","C_DM":"V02 (W/O HOLD)","C_DN":"OPT COUNT","C_DO":"HOLD MSA-Q","C_DQ":"REM MSA-Q","C_DR":"OPT","C_DS":"HOLD MSA-Q","C_DU":"0-90","C_DV":"91-180","C_DW":"181-360","C_DX":"360 ABOVE","C_DY":"INT VS ALC GND"},"f0":"_d_C_A"},"alc-mrst-co-mj-latest":{"t":"MR-ST-MJ-ALC-GAP-REPORT 03-CO-MJ (ARS runs, by report date)","st":[],"pr":["C_A","C_B","C_C","C_E"],"at":["REPORT_DATE","C_D","C_F","C_G","C_H","C_K","C_W","C_X","C_AX","C_BC","C_CA","C_CB","C_CC","C_CD","C_CE","C_CG","C_CH","C_CY","C_CZ","C_DN","C_DO","C_DP","C_DQ","C_DR","C_DS","C_DT","C_DU","C_DW","C_DX","C_DY","C_EB"],"dn":{"REPORT_DATE":"REPORT DATE","C_A":"SEG","C_B":"DIV","C_C":"SUB DIV","C_D":"SSN","C_E":"MAJ-CAT","C_F":"MJ STS","C_G":"PUJA MJ","C_H":"MJ-SZ APPLI CABLE","C_K":"ALC GND","C_W":"FRK (DH24)","C_X":"KOL (DH24)","C_AX":"DC PEND-Q","C_BC":"BGT (MBQ) ST-TTL","C_CA":"RL- ART CNT","C_CB":"WRL- ART CNT","C_CC":"NL- ART CNT","C_CD":"MIX OPT CNT","C_CE":"TTL-ACT OPT CNT","C_CG":"RL ALC CNT","C_CH":"NL ALC CNT","C_CY":"DH24 ASR SZ MSA-Q","C_CZ":"DW01 ASR SZ MSA-Q","C_DN":"ZERO ALC","C_DO":"CO SHORT VS LOW OR ZERO MSA","C_DP":"CO SHORT VS OPT- SHORT","C_DQ":"MSA VS CO-SHORT","C_DR":"MSA VS ZERO ALC CO-SHORT","C_DS":"PROC-GRT STK VS CO-SHORT","C_DT":"UN-PROC GRT STK VS CO-SHORT","C_DU":"HOLD MSA GAP","C_DW":"HOLD GAP","C_DX":"DISP ZERO","C_DY":"LOW MSA","C_EB":"PRO GRT MSA-Q"},"f0":"_d_C_A"},"alc-mrst-co-art-latest":{"t":"MR-ST-MJ-ALC-GAP-REPORT 04-CO-ART (ARS runs, by report date)","st":[],"pr":["C_E","C_F","C_G","C_H","C_I","C_L"],"at":["REPORT_DATE","C_B","C_D","C_J","C_K","C_M","C_N","C_O","C_Q","C_R","C_S","C_T","C_U","C_V","C_W","C_X","C_Y","C_Z","C_AC","C_AT","C_AU","C_AV","C_AW","C_AX","C_CG","C_CH","C_CI","C_CS","C_CT","C_CU","C_CV","C_CW"],"dn":{"REPORT_DATE":"REPORT DATE","C_B":"MERG V-NM","C_D":"VEND-NM","C_E":"SEG","C_F":"DIV","C_G":"SUB DIV","C_H":"MAJ CAT","C_I":"GEN-ART","C_J":"ART DESC","C_K":"REF ART","C_L":"CLR","C_M":"MAJ CATGEN-ARTCLR","C_N":"FAB ART","C_O":"FAB-VND-NM","C_Q":"VND DZN NO","C_R":"ART TYPE","C_S":"SZ APP","C_T":"RNG SEG","C_U":"FAB-MAIN-MVGR-1 (WEAVE-01)","C_V":"FAB-MAIN-MVGR-2 (WEAVE-02)","C_W":"M_FIT","C_X":"MAJ STAT","C_Y":"ART STAT","C_Z":"SSN","C_AC":"LAST DO CREATE DT","C_AT":"INTRA (in-transit to store, latest session)","C_AU":"INTRA HUB (in-transit via hub, latest session)","C_AV":"PRD","C_AW":"PRD HUB","C_AX":"TTL STO","C_CG":"I-ROD COUNT","C_CH":"DH24 ASSORTED SZ MSA-Q","C_CI":"DW01 ASSORTED SZ MSA-Q","C_CS":"DO GAPS","C_CT":"AGING GAP","C_CU":"MANUAL ALC","C_CV":"MSA HIGH AGING STK NOT DISPATCHED (CO-ART LEVEL)","C_CW":"MSA LOW AGING STK NOT DISPATCHED (CO-ART LEVEL)"},"f0":"_d_C_B"},"alc-comj-zero-alc":{"t":"CO-MJ GAP · ZERO ALC","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["SSN","GAP","REPORT_DATE"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","SSN":"SSN","GAP":"GAP","REPORT_DATE":"REPORT DATE"},"f0":"_d_SEG"},"alc-comj-low-msa":{"t":"CO-MJ GAP · LOW MSA","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["SSN","GAP","REPORT_DATE"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","SSN":"SSN","GAP":"GAP","REPORT_DATE":"REPORT DATE"},"f0":"_d_SEG"},"alc-comj-msa-vs-co-short":{"t":"CO-MJ GAP · MSA AVAILABLE VS CO-SHORT","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["SSN","GAP","REPORT_DATE"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","SSN":"SSN","GAP":"GAP","REPORT_DATE":"REPORT DATE"},"f0":"_d_SEG"},"alc-sv-mj":{"t":"MSA VS ALLOC - STORE VIEW · MJ","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-merge-rng-seg":{"t":"MSA VS ALLOC - STORE VIEW · MERGE_RNG_SEG","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"MERGE_RNG_SEG","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-rng-seg":{"t":"MSA VS ALLOC - STORE VIEW · RNG_SEG","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"RNG_SEG","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-fit":{"t":"MSA VS ALLOC - STORE VIEW · FIT","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"FIT","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-m-yarn-02":{"t":"MSA VS ALLOC - STORE VIEW · M_YARN_02","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"M_YARN_02","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-weave-2":{"t":"MSA VS ALLOC - STORE VIEW · WEAVE_2","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"WEAVE_2","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-fab":{"t":"MSA VS ALLOC - STORE VIEW · FAB","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"FAB","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-clr":{"t":"MSA VS ALLOC - STORE VIEW · CLR","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"CLR","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-sv-m-vnd-cd":{"t":"MSA VS ALLOC - STORE VIEW · M_VND_CD","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"M_VND_CD","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-mv-mj":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · MJ","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-merge-rng-seg":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · MERGE_RNG_SEG","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"MERGE_RNG_SEG","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-rng-seg":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · RNG_SEG","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"RNG_SEG","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-fit":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · FIT","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"FIT","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-m-yarn-02":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · M_YARN_02","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"M_YARN_02","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-weave-2":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · WEAVE_2","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"WEAVE_2","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-fab":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · FAB","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"FAB","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-clr":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · CLR","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"CLR","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-mv-m-vnd-cd":{"t":"MSA VS ALLOC - MAJ_CAT VIEW · M_VND_CD","st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VAL"],"at":["RUN_DATE","PARAMETER","MAJCAT_STATUS"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_VAL":"M_VND_CD","PARAMETER":"PARAMETER","MAJCAT_STATUS":"ALC STATUS"},"f0":"_d_SEG"},"alc-msa-rdc":{"t":"MSA VS ALLOC - MSA BY RDC","st":["RDC"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RUN_DATE"],"dn":{"RUN_DATE":"RUN DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","RDC":"RDC"},"f0":"_d_SEG"},"alc-store-options":{"t":"MSA VS ALLOC - STORE OPTIONS","st":["STORE_RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GEN_ART_NUMBER","CLR"],"at":["RUN_DATE","GEN_ART_DESC","OPT_TYPE","AT_STAGE","AT_THIS_STORE","RULE_TEXT","RULE_CODE","MSA_BY_RDC"],"dn":{"RUN_DATE":"RUN DATE","STORE_RDC":"RDC","STORE":"ST-CD","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GEN_ART_NUMBER":"GEN-ART","CLR":"CLR","GEN_ART_DESC":"DESC","OPT_TYPE":"TYPE","AT_STAGE":"STAGE","AT_THIS_STORE":"AT THIS STORE","RULE_TEXT":"RULE","RULE_CODE":"RULE CODE","MSA_BY_RDC":"MSA BY RDC"},"f0":"_d_STORE"},"alc-sv-grt":{"t":"MSA VS ALLOC - GRT LIST (EXCESS TO SEND BACK)","st":["RDC","STORE"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RUN_DATE","STORE_NAME","STORE_STATUS","STATUS"],"dn":{"RUN_DATE":"RUN DATE","RDC":"RDC","STORE":"ST-CD","STORE_NAME":"ST-NM","STORE_STATUS":"ST STAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","STATUS":"STATUS"},"f0":"_d_STORE"},"alc-st-gen-clr-alc":{"t":"ST-GEN-CLR ALC","st":["ST_CD"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","GEN_ART","CLR"],"at":["RUN_DATE","SM_ST_NM","SSN","GEN_ART_DESC","RNG_SEG","M_RNG_SEG","FAB_MAIN_MVGR_1","FAB_MAIN_MVGR_2","FIT","SIZE_APPLICABLE","ALC_GRID","ART_TYPE"],"dn":{"RUN_DATE":"RUN DATE","ST_CD":"ST_CD","SM_ST_NM":"ST_NM","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB_DIV","MAJ_CAT":"MAJ_CAT","SSN":"SSN","GEN_ART":"GEN_ART","GEN_ART_DESC":"GEN_ART_DESC","CLR":"CLR","RNG_SEG":"RNG_SEG","M_RNG_SEG":"M_RNG_SEG","FAB_MAIN_MVGR_1":"FAB_MAIN_MVGR_1","FAB_MAIN_MVGR_2":"FAB_MAIN_MVGR_2","FIT":"FIT","SIZE_APPLICABLE":"SIZE_APPLICABLE","ALC_GRID":"ALC_GRID","ART_TYPE":"ART_TYPE"},"f0":"_d_ST_CD"}};
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : CODES[0]; }
     function R() { return RPT[rk()]; }
@@ -6681,7 +7019,7 @@
     // page, which shows this same Excel layout inside V2Pulse. Runs after the slicer hand-over above, so a jump keeps its filter.
     // Inside the V2Pulse frame (embed=1 / framed) nothing changes. ?mis=1 keeps the MIS workspace page.
     // 08-Dec-2026 (user): CM10 (alc-gap-cm10-latest) taken out of X2V - it stays on the MIS workspace page.
-    var X2V = {"alc-st-mj-latest":"alc-st-mj-latest-rpt","alc-allvar-gm":"alc-allvar-gm-rpt","alc-mrst-div-summary-latest":"alc-mrst-div-summary-latest-rpt","alc-genclr-gm":"alc-genclr-gm-rpt","alc-gap-st03-latest":"alc-st03","wm-zstodo5-to-pick":"WM_ZSTODO5_TO_PICK_LINES","alc-comj-zero-alc":"alc-comj-zero-alc-rpt","alc-gap-sm03-latest":"alc-sm03","alc-mrst-st-cmd-latest":"alc-mrst-st-cmd-latest-rpt","wm-zstodo5-do":"WM_ZSTODO5_DO_LIST","alc-gap-sm04-latest":"alc-sm04","wm-zstodo5-gap":"WM_ZSTODO5_GAP_LINES","alc-comj-low-msa":"alc-comj-low-msa-rpt","alc-gap-sm05-latest":"alc-sm05","alc-mrst-st-one-latest":"alc-mrst-st-one-latest-rpt","wm-zstodo5-batch-bin":"WM_ZSTODO5_BATCH_BIN","wm-zstodo5-do-art":"WM_ZSTODO5_DO_ART_LIST","alc-comj-msa-vs-co-short":"alc-comj-msa-vs-co-short-rpt","alc-gap-cm11-latest":"alc-cm11","alc-mrst-co-mj-latest":"alc-mrst-co-mj-latest-rpt","alc-gap-st01-latest":"alc-st01","alc-mrst-co-art-latest":"alc-mrst-co-art-latest-rpt","alc-gap-st02-latest":"alc-st02","alc-st-one-linear-gap":"alc-st-one-linear-gap-rpt","alc-gap-st04-latest":"alc-st04","alc-co-mj-option-gap":"alc-co-mj-option-gap-rpt","alc-gap-sm01-latest":"alc-sm01","alc-st-mj-option-gap":"alc-st-mj-option-gap-rpt","alc-gap-sm02-latest":"alc-sm02","alc-st-stk-vs-mis-st-stk":"alc-st-stk-vs-mis-st-stk-rpt","alc-gap-cm01-latest":"alc-cm01","alc-gap-cm02-latest":"alc-cm02","alc-gap-cm03-latest":"alc-cm03","alc-gap-cm04-latest":"alc-cm04","alc-gap-cm05-latest":"alc-cm05","alc-gap-cm06-latest":"alc-cm06","alc-gap-cm07-latest":"alc-cm07","alc-gap-cm08-latest":"alc-cm08","alc-gap-cm09-latest":"alc-cm09","alc-gap-gc01-latest":"alc-gc01","alc-gap-gc02-latest":"alc-gc02"};
+    var X2V = {"alc-st-mj-latest":"alc-st-mj-latest-rpt","alc-allvar-gm":"alc-allvar-gm-rpt","alc-mrst-div-summary-latest":"alc-mrst-div-summary-latest-rpt","alc-genclr-gm":"alc-genclr-gm-rpt","alc-gap-st03-latest":"alc-st03","wm-zstodo5-to-pick":"WM_ZSTODO5_TO_PICK_LINES","alc-comj-zero-alc":"alc-comj-zero-alc-rpt","alc-gap-sm03-latest":"alc-sm03","alc-mrst-st-cmd-latest":"alc-mrst-st-cmd-latest-rpt","wm-zstodo5-do":"WM_ZSTODO5_DO_LIST","alc-gap-sm04-latest":"alc-sm04","wm-zstodo5-gap":"WM_ZSTODO5_GAP_LINES","alc-comj-low-msa":"alc-comj-low-msa-rpt","alc-gap-sm05-latest":"alc-sm05","alc-mrst-st-one-latest":"alc-mrst-st-one-latest-rpt","wm-zstodo5-batch-bin":"WM_ZSTODO5_BATCH_BIN","wm-zstodo5-do-art":"WM_ZSTODO5_DO_ART_LIST","alc-comj-msa-vs-co-short":"alc-comj-msa-vs-co-short-rpt","alc-gap-cm11-latest":"alc-cm11","alc-mrst-co-mj-latest":"alc-mrst-co-mj-latest-rpt","alc-gap-st01-latest":"alc-st01","alc-mrst-co-art-latest":"alc-mrst-co-art-latest-rpt","alc-gap-st02-latest":"alc-st02","alc-st-one-linear-gap":"alc-st-one-linear-gap-rpt","alc-gap-st04-latest":"alc-st04","alc-co-mj-option-gap":"alc-co-mj-option-gap-rpt","alc-aging-gap":"alc-aging-gap-rpt","alc-gap-sm01-latest":"alc-sm01","alc-st-mj-option-gap":"alc-st-mj-option-gap-rpt","alc-gap-sm02-latest":"alc-sm02","alc-st-stk-vs-mis-st-stk":"alc-st-stk-vs-mis-st-stk-rpt","alc-gap-cm01-latest":"alc-cm01","alc-gap-cm02-latest":"alc-cm02","alc-gap-cm03-latest":"alc-cm03","alc-gap-cm04-latest":"alc-cm04","alc-gap-cm05-latest":"alc-cm05","alc-gap-cm06-latest":"alc-cm06","alc-gap-cm07-latest":"alc-cm07","alc-gap-cm08-latest":"alc-cm08","alc-gap-cm09-latest":"alc-cm09","alc-gap-gc01-latest":"alc-gc01","alc-gap-gc02-latest":"alc-gc02"};
     if (window.top === window && !/\bembed=1\b/.test(location.search) && !/[?&]mis=1\b/.test(location.search) && X2V[rk()]) {
       location.replace("/reports/view/" + encodeURIComponent(X2V[rk()]));
       return;

@@ -91,6 +91,13 @@ def include(app):
     from . import mis_tna_rtng_explorer   # T&A Routing Explorer (10-Nov-2026)
     app.include_router(mis_tna_rtng_explorer.router)
     from . import mis_tna_grc_explorer   # T&A GRC Pending Explorer (19-Nov-2026)
+    # Vendor Performance (10-Dec-2026, V60755): the SRM page /analytics/vendor-performance, B&M > VENDOR. Guarded.
+    try:
+        from . import mis_vendor_perf_explorer
+        app.include_router(mis_vendor_perf_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Vendor performance explorer not loaded")
     app.include_router(mis_tna_grc_explorer.router)
     from . import mis_tna_grc_dsbd   # T&A GRC Pending Dashboards, the report's grouped tabs (19-Nov-2026)
     app.include_router(mis_tna_grc_dsbd.router)
@@ -122,6 +129,14 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("STK PLAN explorer not loaded")
+    # CURRENT MRST DISPLAY GAP - ST DIV tab in the Excel format (09-Dec-2026, V65022). Guarded.
+    try:
+        from . import mis_stk_plan_div
+        app.include_router(mis_stk_plan_div.router)
+        app.include_router(mis_stk_plan_div.router_fl)   # 10-Dec-2026: the floor tabs (ST FL DIV, ST FL SUBDIV)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("STK PLAN ST DIV tab not loaded")
     # AUDIT SCRAP SALE - SALES CONSILDATE Excel grid (02-Dec-2026, Pinku). Guarded: a problem here never stops the app.
     try:
         from . import mis_audit_scrap_explorer
@@ -129,6 +144,30 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Audit scrap sale explorer not loaded")
+    # HR RETAIL Excel grid - HR DASHBOARD ONE LINER sheet HR RETAIL (09-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_retail_explorer
+        app.include_router(mis_hr_retail_explorer.router, dependencies=[_Depends(mis_hr_retail_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR RETAIL explorer not loaded")
+    # HIERARCHY TRACKER - MANPOWER PLAN tree (10-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_manpower_explorer
+        app.include_router(mis_hr_manpower_explorer.router, dependencies=[_Depends(mis_hr_manpower_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR manpower plan explorer not loaded")
+    # HIGH ATTRITION STORE GAP REPORT Excel grid (10-Dec-2026, Pinku). HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_attrition_explorer
+        app.include_router(mis_hr_attrition_explorer.router, dependencies=[_Depends(mis_hr_attrition_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR high attrition explorer not loaded")
     from . import mis_day_trend_explorer   # Day Wise Trend Explorer - periods as rows (10-Nov-2026)
     app.include_router(mis_day_trend_explorer.router)
     for r in mis_inv_vert_explorer.routers():

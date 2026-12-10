@@ -23365,5 +23365,172 @@
   "frozen0": "_d_STORE",
   "pick_label": "Day",
   "note": "The rows are the report's own (ZSTODO5 - batch bin impact, bin list), for the day(s) picked in the dropdown - the last 15 days that have data, newest first (copy refreshed every 30 min). Subtotals add the quantity columns; % and days columns show their average."
+ },
+ "alc-aging-gap": {
+  "title": "AGING GAP REPORT",
+  "view": "V2RETAIL.PULSE.V_RPT_ALC_AGING_GAP",
+  "date_col": "REPORT_DATE",
+  "levels": [
+   [
+    "SEG",
+    "SEG",
+    "SEG"
+   ],
+   [
+    "DIV",
+    "DIV",
+    "DIV"
+   ],
+   [
+    "SUB_DIV",
+    "SUB DIV",
+    "SUB_DIV"
+   ],
+   [
+    "MAJ_CAT",
+    "MAJ CAT",
+    "MAJ_CAT"
+   ],
+   [
+    "GEN_ART",
+    "GEN-ART",
+    "GEN_ART"
+   ],
+   [
+    "CLR",
+    "CLR",
+    "CLR"
+   ],
+   [
+    "RNG_SEG",
+    "RNG SEG",
+    "RNG_SEG"
+   ],
+   [
+    "FAB_MAIN_MVGR_1",
+    "FAB-MAIN-MVGR-1",
+    "FAB_MAIN_MVGR_1"
+   ],
+   [
+    "SSN",
+    "SSN",
+    "SSN"
+   ],
+   [
+    "AGING_GAP",
+    "AGING GAP",
+    "AGING_GAP"
+   ],
+   [
+    "REPORT_DATE",
+    "REPORT DATE",
+    "REPORT_DATE"
+   ]
+  ],
+  "meas": [
+   {
+    "id": "ACC_DEN",
+    "label": "ACC DEN",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "MAX(ACC_DEN)",
+    "hidden": false
+   },
+   {
+    "id": "F_LAST_AGING_DAYS",
+    "label": "F-LAST AGING DAYS",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "MAX(F_LAST_AGING_DAYS)",
+    "hidden": false
+   },
+   {
+    "id": "TTL_ST_STK_AFTER_ALC",
+    "label": "TTL ST-STK AFTER ALC",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(TTL_ST_STK_AFTER_ALC)",
+    "hidden": false
+   },
+   {
+    "id": "TTL_ALC_Q",
+    "label": "TTL ALC-Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(TTL_ALC_Q)",
+    "hidden": false
+   },
+   {
+    "id": "TTL_REM_MSA_AFT_ALLOC",
+    "label": "TTL REM MSA-Q AFT ALLOC",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(TTL_REM_MSA_AFT_ALLOC)",
+    "hidden": false
+   },
+   {
+    "id": "CO_MJ_SH",
+    "label": "CO.MJ-SH",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "MAX(CO_MJ_SH)",
+    "hidden": false
+   }
+  ],
+  "default_cols": [
+   "ACC_DEN",
+   "F_LAST_AGING_DAYS",
+   "TTL_ST_STK_AFTER_ALC",
+   "TTL_ALC_Q",
+   "TTL_REM_MSA_AFT_ALLOC",
+   "CO_MJ_SH"
+  ],
+  "order": [
+   "_d_SEG",
+   "_d_DIV",
+   "_d_SUB_DIV",
+   "_d_MAJ_CAT",
+   "_d_GEN_ART",
+   "_d_CLR",
+   "_d_RNG_SEG",
+   "_d_FAB_MAIN_MVGR_1",
+   "_d_SSN",
+   "ACC_DEN",
+   "F_LAST_AGING_DAYS",
+   "TTL_ST_STK_AFTER_ALC",
+   "TTL_ALC_Q",
+   "TTL_REM_MSA_AFT_ALLOC",
+   "CO_MJ_SH",
+   "_d_AGING_GAP",
+   "_d_REPORT_DATE"
+  ],
+  "groups": [],
+  "labels": {
+   "_d_SEG": "SEG",
+   "_d_DIV": "DIV",
+   "_d_SUB_DIV": "SUB DIV",
+   "_d_MAJ_CAT": "MAJ CAT",
+   "_d_GEN_ART": "GEN-ART",
+   "_d_CLR": "CLR",
+   "_d_RNG_SEG": "RNG SEG",
+   "_d_FAB_MAIN_MVGR_1": "FAB-MAIN-MVGR-1",
+   "_d_SSN": "SSN",
+   "_d_AGING_GAP": "AGING GAP",
+   "_d_REPORT_DATE": "REPORT DATE",
+   "ACC_DEN": "ACC DEN",
+   "F_LAST_AGING_DAYS": "F-LAST AGING DAYS",
+   "TTL_ST_STK_AFTER_ALC": "TTL ST-STK AFTER ALC",
+   "TTL_ALC_Q": "TTL ALC-Q",
+   "TTL_REM_MSA_AFT_ALLOC": "TTL REM MSA-Q AFT ALLOC",
+   "CO_MJ_SH": "CO.MJ-SH"
+  },
+  "store": [],
+  "prod": [
+   "SEG",
+   "DIV",
+   "SUB_DIV",
+   "MAJ_CAT"
+  ],
+  "frozen0": "_d_SEG"
  }
 }

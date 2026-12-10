@@ -133,12 +133,9 @@
     // sat above the screen - for preview viewers the page does not restore its scroll and the alignment repeats for 3 s
     var pv19 = PV_ALL || PV_RE.test(meName() || "");
     if (pv19 && "scrollRestoration" in history && history.scrollRestoration !== "manual") history.scrollRestoration = "manual";
-    if (pv19 && c.__tnagapTop && Date.now() - (c.__tnagapAt || 0) < 3000 && Math.abs(f.getBoundingClientRect().top - 60) > 4) c.__tnagapTop = false;
-    if (!c.__tnagapTop && f.getBoundingClientRect().height > 50) {
-      c.__tnagapTop = true; if (!c.__tnagapAt) c.__tnagapAt = Date.now();
-      var y = f.getBoundingClientRect().top + window.scrollY - 60;
-      if (y > 0) window.scrollTo({ top: y, behavior: "auto" });
-    }
+    // tr28 (09-Dec-2026, Pinku: "why does it directly show the report section - show the starting point"): the one-time
+    // scroll that put the grid under the top bar (tr4 / tr19) is gone - a T&A gap report opens at the TOP (filters, tiles,
+    // chart); the grid keeps its screen-fitting height below them. (scrollRestoration manual above = a reload starts at the top.)
     var padB = parseFloat(getComputedStyle(c).paddingBottom) || 0;
     // tr25: preview - round the row count DOWN (the card hugs the grid with align-self:start, so no empty band under it)
     var pv25 = PV_ALL || PV_RE.test(meName() || "");
@@ -203,7 +200,10 @@
         ".sx-tb .btn.sm{padding-left:7px!important;padding-right:7px!important}button[title^='Full screen']{display:none!important}" +
         // tr11 (02-Dec-2026, Pinku: "why the popup at the bottom"): the grid's messages (saved / reset / removed...) sat at the
         // frame's bottom-right, which is usually below the screen in the report - now top centre, under the toolbar
-        ".toasts{top:44px!important;bottom:auto!important;right:auto!important;left:50%!important;transform:translateX(-50%)!important;align-items:center}";
+        // tr24 (09-Dec-2026, Pinku picture: "this msg show bottom right" - top centre covered the Drill path bar): bottom-right
+        // of the part of the grid on screen; --tgr-hb (hbPos) = frame part below the window, +24 px clears the pinned scroll bar,
+        // right 44 px clears V2Pulse's round assistant button
+        ".toasts{top:auto!important;bottom:calc(var(--tgr-hb,0px) + 24px)!important;right:44px!important;left:auto!important;transform:none!important;align-items:flex-end}";
       fd.head.appendChild(sx);
     }
     // tr19 (08-Dec-2026, Pinku: "top filters and horizontal / vertical scroll bars always show"): at the first / last row the

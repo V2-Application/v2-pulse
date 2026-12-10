@@ -862,6 +862,12 @@ except Exception as _plnm_err:  # noqa: BLE001
     _plnm = None
     import logging as _lg
     _lg.getLogger('pulse').warning('plnmaster pack not loaded: %s', _plnm_err)
+try:  # optional pack: Planning > PLANNOGRAM & DPN, the four DFS Planogram grids (09-Dec-2026)
+    from . import planogram2_reports as _pl2  # noqa: E402
+except Exception as _pl2_err:  # noqa: BLE001
+    _pl2 = None
+    import logging as _lg
+    _lg.getLogger('pulse').warning('planogram2_reports pack not loaded: %s', _pl2_err)
 try:  # optional pack: a missing or broken module must not stop the portal starting
     from . import esicmaster as _esic  # noqa: E402
     DATASETS.extend(_esic.DATASETS)
@@ -1104,6 +1110,8 @@ def seed(cur):
         _artm.seed(cur, rid)
     if _plnm:
         _plnm.seed(cur, rid)
+    if _pl2:
+        _pl2.seed(cur, rid)
     if _esic:
         _esic.seed(cur, rid)
     if _fest:

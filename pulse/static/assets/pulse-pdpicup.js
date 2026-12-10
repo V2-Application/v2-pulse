@@ -147,6 +147,9 @@
           if (!td.classList.contains("pdpu-c")) td.classList.add("pdpu-c");
           if (NEWTH[ba]) showNew(td, ba);
           var has = !!td.querySelector("img.pdb-th,img.pdpu-th") || td.classList.contains("pdb-wait");
+          // pu3 (09-Dec-2026, Pinku: "remove upload icon from pic row"): no upload badge on a photo - only bodies without a
+          // photo keep the "Upload" pill
+          if (has) { if (w) w.remove(); continue; }
           if (!w || w.getAttribute("data-ba") !== ba) {
             if (w) w.remove();
             w = document.createElement("span"); w.className = "pdpu"; w.setAttribute("data-ba", ba);

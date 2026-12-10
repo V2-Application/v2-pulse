@@ -119,14 +119,67 @@
     if (method !== "GET") o.headers["X-CSRF-Token"] = csrf();
     if (body instanceof FormData) o.body = body;
     else if (body !== undefined) { o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(body); }
+    if (!opts.quiet) busyOn();
     return fetch(url, o).then(function (r) {
       return r.text().then(function (t) {
         var d = null; try { d = t ? JSON.parse(t) : null; } catch (e) { d = null; }
         if (!r.ok) { var err = new Error(errText(r.status, d)); err.status = r.status; throw err; }
         return d;
       });
-    });
+    }).then(function (d) { if (!opts.quiet) busyOff(); return d; }, function (e) { if (!opts.quiet) busyOff(); throw e; });
   };
+  // 10-Dec-2026 (user: "whenever I filter the data show loading or a loader so we know data is loading"; then: "add the
+  // loader inside the table, else 2 loadings show at the same time"): while a data request runs, the report's table is
+  // dimmed and a "Loading data..." spinner sits in the middle of its visible part. No table on the page yet (the page's
+  // own "Loading <report>..." card is showing) or a pop-up / dialog open (they carry their own loader) = nothing extra.
+  // Shown only after 250 ms, so quick calls do not flicker; it goes as soon as the last request answers (or fails).
+  var busyN = 0, busyT = null, busyEl = null, busyTgt = null;
+  function busyBox() {
+    if (busyEl) return busyEl;
+    var css = document.createElement("style");
+    css.textContent = "#mis-busy{position:fixed;z-index:900;pointer-events:none;display:none;align-items:center;justify-content:center;" +
+      "background:rgba(255,255,255,.55);border-radius:6px}#mis-busy.on{display:flex}" +
+      "#mis-busy .pill{display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:var(--card,#fff);" +
+      "border:1px solid var(--line,#ddd);box-shadow:0 4px 14px rgba(0,0,0,.15);font-size:13px;font-weight:600}";
+    document.head.appendChild(css);
+    busyEl = el("div", { id: "mis-busy", role: "status", "aria-live": "polite" },
+      [el("div", { "class": "pill", html: '<span class="spin"></span> Loading data…' })]);
+    document.body.appendChild(busyEl);
+    return busyEl;
+  }
+  function busyFind() {
+    if (document.querySelector(".modal-bg, .pop")) return null;
+    var ws = document.querySelectorAll(".sx-wrap");
+    for (var i = 0; i < ws.length; i++) if (ws[i].offsetParent && ws[i].querySelector("table")) return ws[i];
+    return null;
+  }
+  function busyPlace() {
+    if (!busyTgt || !busyEl) return;
+    var r = busyTgt.getBoundingClientRect(), top = Math.max(r.top, 0), bot = Math.min(Math.max(r.bottom, r.top + 140), window.innerHeight),
+      lft = Math.max(r.left, 0), rgt = Math.min(r.right, window.innerWidth);
+    if (!busyTgt.isConnected || bot - top < 30 || rgt - lft < 60) { busyEl.classList.remove("on"); return; }
+    busyEl.style.top = top + "px"; busyEl.style.left = lft + "px"; busyEl.style.width = (rgt - lft) + "px"; busyEl.style.height = (bot - top) + "px";
+    busyEl.classList.add("on");
+  }
+  // the table may not be drawn yet when loading starts (a tab just opened: /meta first, then the rows) - look again
+  // every 200 ms while data is still loading, so every tab gets the same loader once its table is on the page
+  function busyShow() {
+    busyTgt = busyFind();
+    if (!busyTgt) { if (busyN > 0) busyT = setTimeout(function () { busyT = null; if (busyN > 0) busyShow(); }, 200); return; }
+    busyBox(); busyPlace();
+    window.addEventListener("scroll", busyPlace, true); window.addEventListener("resize", busyPlace);
+  }
+  function busyOn() {
+    busyN++;
+    if (busyN === 1 && !busyT) busyT = setTimeout(function () { busyT = null; if (busyN > 0) busyShow(); }, 250);
+  }
+  function busyOff() {
+    busyN = Math.max(0, busyN - 1);
+    if (busyN) return;
+    if (busyT) { clearTimeout(busyT); busyT = null; }
+    busyTgt = null; window.removeEventListener("scroll", busyPlace, true); window.removeEventListener("resize", busyPlace);
+    if (busyEl) busyEl.classList.remove("on");
+  }
   MIS.get = function (url, opts) { return MIS.api("GET", url, undefined, opts); };
   MIS.post = function (url, body, opts) { return MIS.api("POST", url, body, opts); };
   MIS.download = function (method, url, body, fallback) {
@@ -199,7 +252,7 @@
         if (lastR) { var dy = lastPY !== null ? (lastPY - window.scrollY) : 0; r = { top: lastR.top + dy, bottom: lastR.bottom + dy, left: lastR.left, right: lastR.right, width: lastR.width, height: lastR.height }; }
       } else { lastR = { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; lastPY = window.scrollY; }
       p.style.maxWidth = (vw - 16) + "px"; p.style.maxHeight = (vh - 16) + "px";
-      var xmBox = p.querySelector(".sx-xl") && /^\/mis\/(tna-grc-explorer|srm-grc-tracker|tna-po-deletion|tna-gap-explorer|audit-scrap-sale)/.test(location.pathname);
+      var xmBox = p.querySelector(".sx-xl") && /^\/mis\/(tna-grc-explorer|srm-grc-tracker|tna-po-deletion|tna-gap-explorer|audit-scrap-sale|hr-retail)/.test(location.pathname);
       // 26-Nov-2026 (T&A GRC testing: "filter pop-up should open as per the screen's top and bottom"): shown inside the V2Pulse
       // report page, only part of this frame may be on the screen - measure against that visible part (vT..vB), not the frame
       var vT = 0, vB = vh;
@@ -422,6 +475,10 @@
     { g: "Sourcing", id: "srm-grc-tracker", path: "/mis/srm-grc-tracker", label: "T&A One Liner - Live GRC Tracker", icon: "tree" },
     { g: "Sourcing", id: "tna-po-deletion", path: "/mis/tna-po-deletion", label: "T&A PO Deletion", icon: "tree" },   // 30-Nov-2026 Pinku: PO deletion Excel grid   // 27-Nov-2026 Pinku: SRM Live GRC Tracker (Excel grid)
     { g: "Sourcing", id: "audit-scrap-sale", path: "/mis/audit-scrap-sale", label: "Audit Scrap Sale (SALES CONSILDATE)", icon: "tree" },   // 02-Dec-2026 Pinku: Audit scrap sale Excel grid (report a60d93aa)
+    { g: "HR", id: "hr-retail", path: "/mis/hr-retail", label: "HR Retail (HR DASHBOARD ONE LINER)", icon: "tree" },   // 09-Dec-2026 V64150: HR RETAIL Excel grid (Retail Support > 03-RETAIL HR > Dashboard)
+    { g: "HR", id: "hr-manpower-plan", path: "/mis/hr-manpower-plan", label: "HIERARCHY TRACKER - MANPOWER PLAN", icon: "tree" },   // 10-Dec-2026 V64150: manpower plan tree (Retail Support > 01-PAN INDIA SUPPORT)
+    { g: "HR", id: "hr-attrition-gap", path: "/mis/hr-attrition-gap", label: "HIGH ATTRITION STORE GAP REPORT", icon: "tree" },   // 10-Dec-2026 Pinku: Retail HR attrition trend Excel (Retail Support > 01-PAN INDIA SUPPORT)
+    { g: "Sourcing", id: "vendor-perf", path: "/mis/vendor-perf", label: "Vendor Performance (SRM)", icon: "tree" },   // 10-Dec-2026 V60755: SRM /analytics/vendor-performance (B&M > VENDOR)
     { g: "Sourcing", id: "tna-gap-explorer", path: "/mis/tna-gap-explorer", label: "T&A Gap Report - function wise", icon: "tree" },   // 28-Nov-2026 Pinku: T&A gap parameters (Excel grid)
     { g: "Sourcing", id: "po-var-explorer", path: "/mis/po-var-explorer", label: "PO Variant Explorer", icon: "tree" },   // 12-Nov-2026: DFS PO Variant / PO Pending
     { g: "Sourcing", id: "pd-nomfab", path: "/mis/pd-nomfab", label: "Nominated Fabric to PO (PD)", icon: "report" },   // 20-Nov-2026 piyush: B&M PD NOMINATED FABRIC TO PO CREAT-DASHBOARD.xlsx layout (pages/pd-nomfab.js, data = master pd-nominated-fab-to-po)
@@ -452,7 +509,7 @@
   MIS.VISIBLE = ["preset-library", "stmj-explorer", "inv-vert-explorer", "inv-grid-explorer", "st-art-explorer", "day-trend-explorer", "dfs-explorer", "po-var-explorer", "stmj-gap", "display-gap", "sales-gap", "dc-mj", "dc-gen", "pd-nomfab", "scm-summary", "alc-st-gen-clr"];   // 23-Nov-2026: + DC Maj-cat / DC Generic   // + ST-ARTICLE 6-Nov-2026
   // 25-Nov-2026 piyush (Nikhil): pages that open only by their own link, with no sidebar tab - the Allocation / Planning explorers
   // (13-Nov) and the 3 T&A pages, which open from V2Pulse B&M > T&A
-  MIS.LINK_ONLY = ["alc-explorer", "pln-explorer", "stk-plan-explorer", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise"];
+  MIS.LINK_ONLY = ["alc-explorer", "pln-explorer", "stk-plan-explorer", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "hr-retail", "hr-manpower-plan", "hr-attrition-gap", "vendor-perf", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise"];
   MIS.HOME = "/mis/stmj-explorer";
   // path -> page id (+ params). Sub-pages: /mis/r/<slug>, /mis/inv-reports/r/<slug>, /mis/day-trend-reports/r/<slug>, /mis/tna/r/<slug>.
   MIS.route = function (path) {
@@ -472,7 +529,7 @@
   }
   // Which page module file a page id lives in (several ids share a module).
   var MODULE = { "report": "reports", "sale-trend": "trend", "stock-trend": "trend", "inv-report": "inv-reports", "variant-data": "variant", "day-trend-reports": "day-trend-reports",
-    "inv-vert-explorer": "stmj-explorer", "inv-grid-explorer": "stmj-explorer", "st-art-explorer": "stmj-explorer", "day-trend-explorer": "stmj-explorer", "tna-rtng-explorer": "stmj-explorer", "tna-grc-explorer": "stmj-explorer", "tna-grc-dsbd": "stmj-explorer", "srm-grc-tracker": "stmj-explorer", "tna-po-deletion": "stmj-explorer", "audit-scrap-sale": "stmj-explorer", "tna-gap-explorer": "stmj-explorer", "po-var-explorer": "stmj-explorer", "alc-explorer": "stmj-explorer", "pln-explorer": "stmj-explorer", "stk-plan-explorer": "stmj-explorer", "dfs-explorer": "stmj-explorer", "stmj-gap": "stmj-explorer", "display-gap": "stmj-explorer", "sales-gap": "stmj-explorer", "dc-mj": "stmj-explorer", "dc-gen": "stmj-explorer" };   // 23-Nov-2026: + DC reports   // 19-Nov-2026: ST-MJ Gap is an explorer
+    "inv-vert-explorer": "stmj-explorer", "inv-grid-explorer": "stmj-explorer", "st-art-explorer": "stmj-explorer", "day-trend-explorer": "stmj-explorer", "tna-rtng-explorer": "stmj-explorer", "tna-grc-explorer": "stmj-explorer", "tna-grc-dsbd": "stmj-explorer", "srm-grc-tracker": "stmj-explorer", "tna-po-deletion": "stmj-explorer", "audit-scrap-sale": "stmj-explorer", "hr-retail": "stmj-explorer", "hr-manpower-plan": "stmj-explorer", "hr-attrition-gap": "stmj-explorer", "vendor-perf": "stmj-explorer", "tna-gap-explorer": "stmj-explorer", "po-var-explorer": "stmj-explorer", "alc-explorer": "stmj-explorer", "pln-explorer": "stmj-explorer", "stk-plan-explorer": "stmj-explorer", "dfs-explorer": "stmj-explorer", "stmj-gap": "stmj-explorer", "display-gap": "stmj-explorer", "sales-gap": "stmj-explorer", "dc-mj": "stmj-explorer", "dc-gen": "stmj-explorer" };   // 23-Nov-2026: + DC reports   // 19-Nov-2026: ST-MJ Gap is an explorer
 
   // ── shell ──────────────────────────────────────────────────────────────────────────────────────
   // RESPONSIVE (12-Nov-2026): html.mis-phone (up to 640 px wide) / html.mis-tablet (641-1024 px) / neither = desktop;
@@ -685,7 +742,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261210actgap2";
+  var PAGES_V = "20261210merge1";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {
