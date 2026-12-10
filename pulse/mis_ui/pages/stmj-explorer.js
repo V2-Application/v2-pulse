@@ -6305,6 +6305,7 @@
     var P = Object.assign({}, SHARED, {
       api: "/api/v1/mis/tna-po-deletion", short: "PO Deletion", frozen0: "_d_PO_NO",
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,   // 10-Dec: no Units line (as ASN ON HOLD)
+      oclDefault: true,   // 10-Dec-2026 (Pinku: "column collapsible plus icons"): the column folds (server OUTLINE) start folded, [+] opens
       // 01-Dec-2026 (Pinku: "same functionality as LIVE GRC TRACKER"): the report's slicers -> this grid's slicers
       extFilters: { seg: "SEGMENT", division: "DIVISION", sub_div: "SUB_DIVISION", maj_cat: "MAJOR_CATEGORY", vendor: "VENDOR",
         po_type: "PO_TYPE", age_band: "AGE_BAND", reraise_status: "RERAISE", deleted_month: "DELETED_MONTH", po_month: "PO_MONTH", deleted_by: "DELETED_BY" },
