@@ -6419,7 +6419,7 @@
       quickF: ["ZONE", "TERRITORY", "REGION", "CLUSTER", "ST", "STATUS", "OLD_NEW"],
       qtyUnit: false, qtyIds: [],
       sortRe: /^h_emp_act$/, notBuilt: "The HR RETAIL data is not loaded yet - it refreshes at 07:45 and 13:45 IST after the HRMS sync.",
-      presetLabels: { store: "ZONE › TERRITORY › STORE", product: "Status / old-new / region / cluster" },
+      presetLabels: { store: "TERRITORY › ZONE › STORE", product: "Status / old-new / region / cluster" },
       searchPh: "Jump to store, zone, territory, cluster…",
       rebuildTitle: "", rebuildAsk: ["", ""],
       tileKeys: ["As of", "Active stores", "Seat budget", "Employees", "Present TD", "Separation MTD"],
@@ -6433,14 +6433,15 @@
           { k: "Separation MTD", v: n(v.T_SEP), s: n(v.T_JOIN) + " joined MTD" }];
       },
       init: function (st, LV) {
-        st.view = "detail"; st.gmode = "filter"; st.levels = ["ZONE", "TERRITORY", "ST"].filter(function (k) { return LV[k]; });
+        // 10-Dec-2026 V64150: "HR RETAIL - STORE ONE LINER in tree format, in the Detailed section" - opens as the tree
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "ST"].filter(function (k) { return LV[k]; });
         st.sort = "h_emp_act"; st.desc = true; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;   // plain cells as in the Excel
       }
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.xlTitle = "HR-DASHBOARD-ONE-LINER-HR-RETAIL-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "hrretail1.state"; } });
-    Object.defineProperty(P, "title", { get: function () { return "HR DASHBOARD ONE LINER - HR RETAIL"; } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrretail2.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "HR RETAIL - STORE ONE LINER (TREE)"; } });
     Object.defineProperty(P, "stem", { get: function () { return "HR_RETAIL"; } });
     register("hr-retail", P);
   })();

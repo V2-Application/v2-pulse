@@ -154,7 +154,7 @@ EXP = Explorer(
     key="hrretail", prefix="/api/v1/mis/hr-retail", name="HR Retail", read=_read, connect=_connect,
     meta=_meta, source=lambda ready: T_DATA, source_label="PULSE.HR_RETAIL_EXP (V2 Parivar HRMS, daily)",
     levels=LEVELS,
-    presets={"store": ["ZONE", "TERRITORY", "ST"], "product": ["STATUS", "OLD_NEW", "REGION", "CLUSTER"]},
+    presets={"store": ["TERRITORY", "ZONE", "ST"], "product": ["STATUS", "OLD_NEW", "REGION", "CLUSTER"]},
     cfg_table=f"{SCH}.HR_RETAIL_EXP_CONFIG",   # made by the engine on an admin's first save
     default_cols=[c["id"] for c in MEASURES],
     tile_sql={"T_ST": "COUNT_IF(ST_STATUS = 'Active')", "T_BGT": "SUM(BGT_SEATS)", "T_ACT": "SUM(EMP_ACT)",
