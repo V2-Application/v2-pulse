@@ -1,0 +1,75 @@
+# Deploys V2Pulse to the DEV server (DFS, D:\project\v2-pulse) on every push to dev.
+# Runs on the self-hosted runner installed on that server (deploy\dev\install-dev.ps1), label v2pulse-dev.
+# Production is separate: deploy-production.yml, branch main, runner label v2pulse-prod.
+# Dev shares the production database (pulse_dev login), so this deploy never migrates and never runs the worker.
+name: Deploy to dev
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: dev-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, windows, v2pulse-dev]
+    timeout-minutes: 30
+    env:
+      APP_DIR: D:\project\v2-pulse
+    defaults:
+      run:
+        shell: powershell
+        working-directory: D:\project\v2-pulse
+
+    steps:
+      - name: Back up edits made directly on the server
+        run: |
+          $dirty = git -c safe.directory=* diff --name-only HEAD
+          if ($LASTEXITCODE -ne 0) { throw "git diff failed" }
+          if (-not $dirty) { Write-Host "No server-side edits."; exit 0 }
+          $dest = Join-Path $env:APP_DIR ("_pulsebak\" + (Get-Date -Format 'yyyyMMdd_HHmmss') + "-predeploy")
+          foreach ($f in $dirty) {
+            $src = Join-Path $env:APP_DIR $f
+            if (Test-Path $src) {
+              $to = Join-Path $dest $f
+              New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null
+              Copy-Item $src $to -Force
+            }
+          }
+          Write-Host "::warning::These server-side edits were backed up to $dest and replaced by GitHub dev: $($dirty -join ', ')"
+
+      - name: Update code to the pushed commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GH_TOKEN"))
+          git -c safe.directory=* -c "http.extraheader=AUTHORIZATION: basic $auth" fetch origin dev
+          if ($LASTEXITCODE -ne 0) { throw "git fetch failed" }
+          $before = git -c safe.directory=* rev-parse HEAD
+          git -c safe.directory=* checkout -B dev $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw "git checkout of $env:GITHUB_SHA failed" }
+          git -c safe.directory=* reset --hard $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw "git reset to $env:GITHUB_SHA failed" }
+          Write-Host "Deployed $before -> $(git -c safe.directory=* rev-parse HEAD)"
+
+      - name: Run deploy\dev\update-dev.bat (pip install, restart V2PulseDev)
+        run: |
+          cmd /c "deploy\dev\update-dev.bat"
+          if ($LASTEXITCODE -ne 0) { throw "update-dev.bat failed with exit code $LASTEXITCODE" }
+
+      - name: Health check
+        run: |
+          (Get-Service V2PulseDev).WaitForStatus('Running', [TimeSpan]::FromSeconds(60))
+          for ($i = 1; $i -le 20; $i++) {
+            $body = curl.exe -s -m 10 http://127.0.0.1:8881/healthz
+            if ($LASTEXITCODE -eq 0 -and $body -match '"ok":\s*true') { Write-Host "Healthy: $body"; exit 0 }
+            Start-Sleep -Seconds 6
+          }
+          Write-Host "::error::/healthz did not report ok within 2 minutes. Last response: $body"
+          exit 1
