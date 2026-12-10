@@ -6460,11 +6460,15 @@
         // 10-Dec-2026 V64150: "HR RETAIL - STORE ONE LINER in tree format, in the Detailed section" - opens as the tree
         st.view = "tree"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "ST"].filter(function (k) { return LV[k]; });
         st.sort = "h_emp_act"; st.desc = true; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;   // plain cells as in the Excel
+        // 10-Dec-2026 V64150 ("any user opens, the default view is these columns"): these store columns start hidden for every
+        // viewer - Columns › Show / hide columns brings them back for that viewer
+        ["STORE_AREA", "RETAIL_HR_NM", "TERRITORY_NM", "ZM_NM", "CM_NAME", "REGION", "RM"].forEach(function (d) { st.hid["_d_" + d] = 1; });
       }
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.xlTitle = "HR-DASHBOARD-ONE-LINER-HR-RETAIL-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "hrretail2.state"; } });
+    // hrretail3 (10-Dec-2026): a new key, so viewers who opened the page before also start with the default columns above
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrretail3.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "HR RETAIL - STORE ONE LINER (TREE)"; } });
     Object.defineProperty(P, "stem", { get: function () { return "HR_RETAIL"; } });
     register("hr-retail", P);
@@ -6512,6 +6516,54 @@
     Object.defineProperty(P, "title", { get: function () { return "HIERARCHY TRACKER - MANPOWER PLAN (TREE)"; } });
     Object.defineProperty(P, "stem", { get: function () { return "HR_MANPOWER_PLAN"; } });
     register("hr-manpower-plan", P);
+  })();
+
+  // ── GAP-GENDER RATIO tree (10-Dec-2026, V64150: "the tree format report of this inside the PAN INDIA SUPPORT detailed gap
+  // section"): the Retail HR Excel GAP GENDER RATIO.xlsx - Territory > Zone > Cluster > Store, seat-master BGT / ACT, active
+  // employees by gender at their last punch location, female / male % against BGT and against ACT. Server
+  // pulse/modules/mis_hr_gender_explorer.py over PULSE.V_HR_GENDER_RATIO + HR_RETAIL_EXP (HRMS, daily). Opened from
+  // Reports > Retail Support > 01-PAN INDIA SUPPORT > Gap · Detailed.
+  (function () {
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    function plainNum(v) { return v == null || v === "" ? "" : String(Math.round(Number(v)) || v); }   // STORE AREA without commas
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/hr-gender-ratio", short: "Gender Ratio", frozen0: "_d_ST_CD",
+      dimFmt: { NEW_ST_OP_DATE: xlDate, STORE_AREA: plainNum },
+      dimNames: { ST_CD: "ST-CD", ST_NAME: "ST-NAME", STORE_AREA: "STORE AREA", LOC_TYPE: "LOC TYPE", TERRITORY: "TERRIOTORY",
+        TERRITORY_NM: "TERRITORY NM", ZM_NM: "ZM NM", NEW_ST_OP_MONTH: "NEW ST.OP.MONTH", NEW_ST_OP_DATE: "NEW ST.OP.DATE",
+        ST_STATUS_OLD_NEW: "ST-STATUS OLD/NEW", ST_STATUS: "STATUS" },
+      stickyHScroll: true, unitNote: false,
+      storeH: ["COMPANY", "TERRITORY", "ZONE", "REGION", "CLUSTER", "STATE", "ST"], storeAttrH: [],
+      prodH: ["STATUS", "OLD_NEW"], attrH: [],
+      storePill: "Store", prodPill: "Status", wideDims: ["ST_NAME", "ZM_NM", "CM_NAME", "TERRITORY_NM", "RM"],
+      sub: "GAP-GENDER RATIO from V2 Parivar HRMS: seat-master BGT / ACT, active employees by gender at their last punch location, female / male % against BGT and against ACT. Expand Territory > Zone > Cluster > Store.",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["TERRITORY", "ZONE", "CLUSTER", "ST", "STATUS", "OLD_NEW"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^g_act$/, notBuilt: "The gender ratio data is not loaded yet - it refreshes daily after the HRMS sync.",
+      presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "Status / old-new / region / state" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "BGT", "ACT", "Male", "Female"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(x, "int"); };
+        var pc = function (a, b) { return b ? (Math.round(a * 1000 / b) / 10) + "%" : "-"; };
+        return [asOfTile(ready, "HRMS, refreshed daily"),
+          { k: "Stores", v: n(v.T_ST), s: "LOC TYPE STORE" },
+          { k: "BGT", v: n(v.T_BGT), s: "seat master" },
+          { k: "ACT", v: n(v.T_ACT), s: "seat master" },
+          { k: "Male", v: n(v.T_M), s: pc(v.T_M || 0, v.T_ACT) + " of ACT" },
+          { k: "Female", v: n(v.T_F), s: pc(v.T_F || 0, v.T_ACT) + " of ACT" }];
+      },
+      init: function (st, LV) {
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "CLUSTER", "ST"].filter(function (k) { return LV[k]; });
+        st.sort = null; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrgender1.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "GAP-GENDER RATIO (TREE)"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "GAP_GENDER_RATIO"; } });
+    register("hr-gender-ratio", P);
   })();
 
   // ── HIGH ATTRITION STORE GAP REPORT (10-Dec-2026, Pinku: the Retail HR Excel 2.68 ATTRITION TREND REPORT in Retail Support >
