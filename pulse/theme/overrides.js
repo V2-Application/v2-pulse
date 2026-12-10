@@ -144,7 +144,7 @@
   // "ONE LINER" fell to Detailed. Links listed here keep a fixed column (match = part of the link URL).
   var LINK_MATRIX = [["/reports/dynamic/f7cb2540-0b54-4563-bb47-1a391e293e50", "report_one"],   // LIVE GRC TRACKER (B&M > T&A)
                      ["/reports/dynamic/92ae0cc5-738e-4725-8d5c-228830a4da55", "gap_one"],      // 04-Dec-2026: T&A GAP REPORT - PARAMETER WISE (B&M > T&A)
-                     ["v2retail.com/mis/hr-retail", "report_detail"]];   // 10-Dec-2026 V64150: HR RETAIL - STORE ONE LINER (TREE) (Retail Support > 03-RETAIL HR), opens directly
+                     ["/mis/hr-retail", "report_detail"]];   // 10-Dec-2026 V64150: HR RETAIL - STORE ONE LINER (TREE) (Retail Support > 03-RETAIL HR), opens directly
   function linkMatrix(it) {
     var u = String((it && it.url) || "");
     for (var k = 0; k < LINK_MATRIX.length; k++) if (u.indexOf(LINK_MATRIX[k][0]) >= 0) return MATRIX_KEYS.indexOf(LINK_MATRIX[k][1]);
