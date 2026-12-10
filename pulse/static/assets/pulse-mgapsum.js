@@ -2,7 +2,7 @@
    ZONE, TERRITORY and STORE - 3 buttons for 3 summary views of the whole data"). Masters page /masters/view/<code> of the
    masters in VIEWS: a button row ZONE | TERRITORY | STORE above the grid.
      STORE      the page's own grid, as before (the default)
-     ZONE       one row per zone (territory, zone, zone manager), every number column summed, + STORES (row count)
+     ZONE       one row per zone (zone, zone manager), every number column summed, + STORES (row count)
      TERRITORY  one row per territory (territory, territory head), the same
    A summary has a TOTAL row on top, follows the page's search and filters (the same as the page's last /rows request),
    and has its own Excel (CSV) download. Numbers from /api/v1/masters/<code>/summary (masters.py). No data change.
@@ -12,7 +12,7 @@
   if (window.__pulseMgapSum) return;
   window.__pulseMgapSum = true;
   var HR_GAP = [
-    { k: "ZONE", t: "ZONE", one: "zone", many: "zones", by: ["TERRITORY", "ZONE", "ZM_NM"] },
+    { k: "ZONE", t: "ZONE", one: "zone", many: "zones", by: ["ZONE", "ZM_NM"] },   // 10-Dec-2026 user: no TERRITORY column in the zone summary
     { k: "TERRITORY", t: "TERRITORY", one: "territory", many: "territories", by: ["TERRITORY", "TERRITORY_NM"] },
     { k: "STORE", t: "STORE", by: null }];
   // 10-Dec-2026: + NON MANAGEMENT GAP REPORT (user: "add same buttons in non management gap report")
