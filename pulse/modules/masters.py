@@ -343,6 +343,36 @@ def empty_cols(code: str, q: str = "", filters: str = "", ctx: Ctx = Depends(VIE
     return {"rows": n, "empty": [c["name"] for c in cols if n and not int(row.get(c["name"].lower()) or 0)]}
 
 
+@router.get("/masters/{code}/summary")
+def summary(code: str, by: str, q: str = "", filters: str = "", ctx: Ctx = Depends(VIEW)):
+    """10-Dec-2026 (user, Retail Support > GAP REPORT > MANAGEMENT GAP REPORT: "add ZONE, TERRITORY and STORE - 3 buttons
+    for 3 summary views of the whole data"): the master's rows (same search + filters + scope as /rows) grouped by `by` -
+    1 to 3 of its text columns, comma-separated (e.g. TERRITORY,TERRITORY_NM) - with every NUMBER column summed and a row
+    count. Every group, no paging (capped at 5,000). Read by pulse-mgapsum.js. No data change."""
+    with db.tx() as cur:
+        m = _master(cur, code, ctx)
+    known = {c["name"]: c for c in _cols(m) if not c.get("hidden")}
+    keys = [k.strip() for k in (by or "").split(",") if k.strip()]
+    if not (1 <= len(keys) <= 3) or any(k not in known or known[k].get("type") == "number" for k in keys):
+        raise HTTPException(422, "by must be 1 to 3 text columns of this master.")
+    nums = [c["name"] for c in known.values() if c.get("type") == "number"]
+    fl = parse_filters(filters, m)
+    where, binds = build_where(m, ctx, q, fl)
+    gk = ", ".join(_qi(k) for k in keys)
+    agg = ", ".join(['count(*) as "__ROWS"'] + ['sum(%s) as %s' % (_qi(n), _qi(n)) for n in nums])
+    sql = "select %s, %s from %s where %s group by %s order by %s limit 5000" % (gk, agg, m["source_object"], where, gk, gk)
+    try:
+        res = gateway.run_sql("master:%s:summary" % code, sql, binds, _key(m, ctx, "summary", keys, q.strip().lower(), fl),
+                              ctx.user_id, cache_seconds=max(m["cache_seconds"], 300), max_rows=5000, bucket="mstv",
+                              limit=MASTER_RATE_PER_HOUR * 2, executor=EXECUTOR)
+    except gateway.GatewayError as e:
+        raise HTTPException(e.status, str(e))
+    cols = [c.lower() for c in res["columns"]]
+    names = keys + ["__ROWS"] + nums
+    out = [{n: dict(zip(cols, r)).get(n.lower()) for n in names} for r in res["rows"]]
+    return envelope(out, as_of=res["as_of"], cache_hit=res["cache_hit"], by=keys, numbers=nums)
+
+
 def _scales(m, ctx) -> dict:
     """Decimal places of each NUMBER column of the master's view (PROD_Q NUMBER(18,3) -> 3), so the Excel
     export shows 1.000 where the report does. Metadata only (no warehouse), cached for a day."""
