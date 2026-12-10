@@ -13,8 +13,8 @@
   window.__pulseMgapSum = true;
   var VIEWS = {
     "hr-mngmt-gap-report": [
-      { k: "ZONE", t: "ZONE", by: ["TERRITORY", "ZONE", "ZM_NM"] },
-      { k: "TERRITORY", t: "TERRITORY", by: ["TERRITORY", "TERRITORY_NM"] },
+      { k: "ZONE", t: "ZONE", one: "zone", many: "zones", by: ["TERRITORY", "ZONE", "ZM_NM"] },
+      { k: "TERRITORY", t: "TERRITORY", one: "territory", many: "territories", by: ["TERRITORY", "TERRITORY_NM"] },
       { k: "STORE", t: "STORE", by: null }]
   };
   var BAR = "pulse-mgs-bar", PANEL = "pulse-mgs-panel";
@@ -148,7 +148,7 @@
         p.setAttribute("data-s", sig); p.innerHTML = "";
         var tb = table(d, v, res), head = mk("div", "display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:12px;color:#475569");
         var lr = lastRows(c), filt = (lr.q || (lr.f && lr.f !== "[]")) ? " · follows the page's search / filters" : " · whole data";
-        head.appendChild(mk("span", "", v.t + " SUMMARY - " + (res.data || []).length + " " + v.t.toLowerCase() + (res.data && res.data.length === 1 ? "" : "s") + filt));
+        head.appendChild(mk("span", "", v.t + " SUMMARY - " + (res.data || []).length + " " + (res.data && res.data.length === 1 ? v.one : v.many) + filt));
         var x = mk("button", "margin-left:auto;border:1px solid #16a34a;background:#16a34a;color:#fff;border-radius:6px;padding:3px 12px;cursor:pointer;font-size:12px;font-weight:600", "Download Excel (CSV)");
         x.type = "button"; x.addEventListener("click", function () { csv(d.name, v.k, tb.heads, tb.rows); });
         head.appendChild(x);
