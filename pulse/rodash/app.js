@@ -1028,7 +1028,7 @@
   function kpiOf(x) {   // what the row measures: {k: kind, per: TD|MTD, ...}
     var sub = x[1], kra = x[2], meas = x[3], period = x[4], q = x[6], per = /^MTD/.test(period) ? "MTD" : "TD";
     var desg = (q.match(/^(SM|ASM|FM|DCH|LP) (VACANT|JOINED|SEPERATED)$/) || []);
-    if (q === "GRT BGT VS ACT") return { k: "grtbgt_prodx", per: per };   // 09-Dec-2026 (user): from the retail app (SOMPS), T2 only
+    if (q === "GRT BGT VS ACT") return { k: "grtbgt", per: per };   // 10-Dec-2026 (user): back to SAP 0005, season S, 01-date BGT (grtbgt_prodx = the retail app version, kept)
     if (q === "0005 HU MADE VS DISPATCHED") return { k: "grt2", per: per };
     var hg = /^MANPOWER (SHORT \/ EXCESS|SHORTAGE|JOINED|SEPARATED)$/.exec(q);
     if (hg) return { k: "hrgrp", what: hg[1] === "SHORT / EXCESS" ? "VACANT" : hg[1], per: per };
@@ -1073,7 +1073,7 @@
       case "v01": return ["SSN"].concat(ST3, ["STORE"]);   // 10-Dec-2026 (user): STORE tab after CLUSTER
       case "v01prod": return ZC.concat(["SSN"]);
       case "grt": case "hrmove": case "grt2": return ST3;
-      case "grtbgt": return ["ZONE", "STATE", "CLUSTER", "STORE"];
+      case "grtbgt": return ["ZONE", "STATE", "CLUSTER", "STORE", "SSN"];   // 10-Dec-2026 (user): STORE after CLUSTER, SSN tab
       case "grtbgt_prodx": return ["ZONE", "CLUSTER", "STORE"];   // 10-Dec-2026 (user): STORE tab after CLUSTER
       case "hrgrp": return o.what === "VACANT" ? ["DESIGNATION", "ZONE", "STATE", "CLUSTER"] : o.what === "SHORTAGE" ? ["DESIGNATION", "ZONE", "STATE", "CLUSTER", "STORE"]
                                                  : ["DESIGNATION", "STATE", "ZONE", "CLUSTER"];
@@ -1397,25 +1397,29 @@
                  rows: v.rows.map(function (r) { return [r[0], head.map(function (h) { return val(r[1], h[1]); })]; }), page: v.page }, extra || {}));
       });
     }
-    if (o.k === "grtbgt") {   // 08-Dec-2026 (user): SAP YWM_PRDNEW (store PRD 0005), season S, territory 2 stores only
+    if (o.k === "grtbgt") {   // SAP YWM_PRDNEW (store PRD 0005), season S, territory 2 stores only
+      // 10-Dec-2026 (user): BGT = the season-S qty in 0005 on the 1st of the month (PULSE.RODASH_GRT_BGT, frozen); TD BGT = month BGT / days;
+      // ACT = season-S qty dispatched TD / MTD; ACH % = ACT / BGT; BALANCE = month BGT - MTD ACT; tabs ZONE, STATE, CLUSTER, STORE, SSN
       return Promise.all([part("grts"), storeMap()]).then(function (r) {
         var d = r[0].data, at = r[1], td = per === "TD";
         var rows = inScope(d.stores.map(function (s) {
-          var a = at[up(s.STORE_CODE)] || {};
-          return { code: up(s.STORE_CODE), zone: a.zone || "", state: a.state || "", cluster: a.cluster || "", slab: a.slab || "",
-                   // 09-Dec-2026 (user): BGT = the month budget frozen per store (PULSE.RODASH_GRT_BGT); TD BGT = month BGT / days in the month
-                   o: { CL: n(s.CL) || 0, A: n(td ? s.TD : s.MTD) || 0, B: (n(s.BGT) || 0) / (td ? (n(s.DIM) || 30) : 1) } };
+          var a = at[up(s.STORE_CODE)] || {}, bm = n(s.BGT) || 0, mtd = n(s.MTD) || 0;
+          return { code: up(s.STORE_CODE), zone: a.zone || "", state: a.state || "", cluster: a.cluster || "", slab: a.slab || "", ssn: "S",
+                   o: { A: n(td ? s.TD : s.MTD) || 0, B: bm / (td ? (n(s.DIM) || 30) : 1), BAL: bm - mtd, CL: n(s.CL) || 0 } };
         }).filter(function (x) { return terr(x.zone) === "T2"; }));
-        function agg(rs) { var o2 = { CL: 0, A: 0, B: 0, N: rs.length }; rs.forEach(function (x) { o2.CL += x.o.CL; o2.A += x.o.A; o2.B += x.o.B; }); o2.B = Math.round(o2.B); return o2; }
+        function agg(rs) { var o2 = { A: 0, B: 0, BAL: 0, CL: 0, N: rs.length }; rs.forEach(function (x) { o2.A += x.o.A; o2.B += x.o.B; o2.BAL += x.o.BAL; o2.CL += x.o.CL; }); o2.B = Math.round(o2.B); return o2; }
         var t = agg(rows), lv = byLevel(rows, L === "TERRITORY" ? "ZONE" : L, agg);
-        return done({ tiles: [[td ? "BGT TD (MONTH BGT / DAYS)" : "BGT MONTH (FROZEN)", t.B, "n"], ["ACT DISPATCHED " + per, t.A, "n"], ["BALANCE IN 0005", t.CL, "n"], ["T2 STORES", t.N, "n"]],
+        var mon = d.date ? ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"][Number(String(d.date).slice(5, 7)) - 1] : "";
+        return done({ tiles: [[(td ? "BGT TD (01-" + mon + " BGT / DAYS)" : "BGT (01-" + mon + ")"), t.B, "n"], ["ACT DISPATCHED " + per, t.A, "n"],
+                              ["BALANCE (BGT - MTD ACT)", t.BAL, "n"], ["0005 STOCK NOW", t.CL, "n"], ["T2 STORES", t.N, "n"]],
                  ach: dv(t.A, t.B),
                  head: ["BGT", "ACT", "ACH %", "BALANCE"], kinds: ["n", "n", "p", "n"],
-                 rows: lv.map(function (x) { var q = x[1]; return [x[0], [q.B, q.A, dv(q.A, q.B), q.CL]]; }).sort(function (a, b) { return (b[1][3] || 0) - (a[1][3] || 0); }),
+                 rows: lv.map(function (x) { var q = x[1]; return [x[0], [q.B, q.A, dv(q.A, q.B), q.BAL]]; }).sort(function (a, b) { return (b[1][3] || 0) - (a[1][3] || 0); }),
                  page: "",
-                 note: "SAP YWM_PRDNEW data (store PRD, storage location 0005), season S only, territory 2 stores only. ACT = season-S qty dispatched (HU gate exit) " +
-                   (td ? "on " + (d.date || "the latest day") : "this month to " + (d.date || "the latest day")) + "; BALANCE = season-S qty still in 0005 (loose + packed HUs, latest closing); " +
-                   "BGT = the month budget, frozen per store: the season-S qty in 0005 at the start of the month (" + (td ? "TD BGT = month BGT / days in the month" : "it does not change during the month") + "). ACH % = ACT / BGT. Season of a dispatched article = its season in SAP (0005 closing rows)." });
+                 note: "SAP YWM_PRDNEW data (store PRD, storage location 0005), season S only, territory 2 stores only. BGT = the season-S qty in 0005 on the 1st of the month, " +
+                   "frozen per store" + (td ? " (TD BGT = month BGT / days in the month)" : "") + ". ACT = season-S qty dispatched (HU gate exit) " +
+                   (td ? "on " + (d.date || "the latest day") : "this month to " + (d.date || "the latest day")) + ". ACH % = ACT / BGT. BALANCE = month BGT - MTD ACT. " +
+                   "0005 STOCK NOW = season-S qty in 0005 at the latest closing. Season of a dispatched article = its season in SAP (0005 closing rows)." });
       });
     }
     if (o.k === "grtbgt_prodx") {   // 08-Dec-2026 (user): GRT BGT from the retail app's Manpower Planning dashboard (SOMPS GRT blocks, Productivity report)
