@@ -576,15 +576,24 @@
     if (card.style.gridRow !== val) card.style.gridRow = val;
     var fill = n * 68 - 12 - top - padB; if (f.style.height !== fill + "px") f.style.height = fill + "px";
   }
+  function sxUndo() {   // sg33: the check said no frame - the report's own sheet back
+    var card = document.querySelector("iframe.srm-sx"); card = card && card.closest("section.card"); if (!card) return;
+    [].forEach.call(card.querySelectorAll("iframe.srm-sx,button.srm-sx-xl"), function (x) { x.remove(); });
+    for (var i = 1; i < card.children.length; i++) card.children[i].style.display = "";
+    card.style.gridRow = card.getAttribute("data-sx-row") || "";
+  }
   function sxEmbed() {
     var card = sxCard(); if (!card) return;
     if (sxOk === null) {
-      sxOk = "?";
+      // sg33 10-Dec-2026 (Pinku: "reload shows the old report view ~5 seconds, then the new view"): the grid frame goes in
+      // at once ("y") and the frame / mis.view check runs alongside; any other answer takes the frame out again (sxUndo)
+      // and the older paths below run. Before, the report's own sheet stayed up until the check ended.
+      sxOk = "y";
       Promise.all([
         fetch("/mis/srm-grc-tracker", { method: "HEAD", credentials: "same-origin" }).then(function (r) { return /sameorigin/i.test(r.headers.get("x-frame-options") || ""); }),
         fetch("/api/v1/mis/srm-grc-tracker/meta", { credentials: "same-origin" }).then(function (r) { return r.ok; })
-      ]).then(function (a) { sxOk = a[1] ? (a[0] ? "y" : "m") : "n"; later(); }, function () { sxOk = "n"; });
-      return;
+      ]).then(function (a) { var v = a[1] ? (a[0] ? "y" : "m") : "n"; if (v !== "y") sxUndo(); sxOk = v; later(); },
+        function () { sxUndo(); sxOk = "n"; later(); });
     }
     // sg19 (Pinku: "show the filters here in the same report, not another page"): until the restart lets the grid page itself
     // be framed, the frame starts on an MIS address the server already lets V2Pulse frame (/mis/dc-mj-boot - no such page, so
@@ -607,10 +616,13 @@
     if (sxOk !== "y" && sxOk !== "b") return;
     var f = card.querySelector("iframe.srm-sx");
     if (!f) {
+      if (!card.hasAttribute("data-sx-row")) card.setAttribute("data-sx-row", card.style.gridRow || "");
       f = document.createElement("iframe"); f.className = "srm-sx"; f.src = sxOk === "y" ? SX_URL : "/mis/dc-mj-boot?embed=1"; f.title = "LIVE GRC TRACKER - Excel grid";
-      f.style.cssText = "display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:8px;background:#fff";
+      // sg33: hidden until loaded and styled (no flash of the MIS side menu inside the frame)
+      f.style.cssText = "display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:8px;background:#fff;visibility:hidden";
       card.appendChild(f);
       f.addEventListener("load", function () {
+        paint2(); f.style.visibility = "";
         if (sxOk === "b" && !f.getAttribute("data-sw")) {
           f.setAttribute("data-sw", "1");
           try {
@@ -641,6 +653,7 @@
     if (fd && fd.head && !fd.getElementById("srm-sx-in")) {   // inside the frame: no MIS header strip, one-line toolbar
       var sx = fd.createElement("style"); sx.id = "srm-sx-in";
       sx.textContent = "header.mast{display:none!important}.content{padding:4px 6px 4px!important}" +
+        ".side,#pa-root{display:none!important}.app{grid-template-columns:minmax(0,1fr)!important}" +   // sg33: no side menu while the page draws
         ".sx-tb{gap:4px!important;flex-wrap:nowrap!important}.sx-tb .lbl{display:none!important}.sx-tb input[type=search],.sx-tb input[type=text]{width:120px!important;min-width:0!important}" +
         ".sx-tb .btn.sm{padding-left:7px!important;padding-right:7px!important}" +
         // sg20 (Pinku picture "fix this"): the heading hover buttons (freeze, move, +, x, rename) took the navy heading's white
@@ -654,7 +667,7 @@
         // cell a 40 px box: see-through TOTAL / SUB TOTAL % (rows showed behind) and the filter-row arrow out of line
         "html[data-srmgrc] body table.sx td.sx-pg{display:table-cell!important;margin-left:0!important;gap:0!important}" +
         // 01-Dec-2026 (Pinku: "remove full screen option"): the grid's Full screen button is not shown in the report
-        "html[data-srmgrc] body button[title^='Full screen']{display:none!important}";
+        "html[data-srmgrc] body button[title^='Full screen'],button[title^='Full screen']{display:none!important}";   // sg33: also without the navy theme
       fd.head.appendChild(sx);
     }
   }
@@ -680,7 +693,8 @@
     var b = [].filter.call(document.querySelectorAll("button"), function (x) { return /^Product hierarchy\s*:/.test(x.textContent.trim()); })[0];
     if (b && /:\s*All\s*$/.test(b.textContent.trim())) { EXTF = []; sendExtF(); }
   }
-  function later() { clearTimeout(tmr); tmr = setTimeout(function () { paint(); paint2(); syncAll(); }, 120); }
+  // sg33: at most 120 ms after a change (was 120 ms after the page went quiet - started the grid frame seconds late)
+  function later() { if (!tmr) tmr = setTimeout(function () { tmr = null; paint(); paint2(); syncAll(); }, 120); }
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   window.addEventListener("popstate", later);
   later();
