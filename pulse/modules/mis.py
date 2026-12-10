@@ -91,6 +91,13 @@ def include(app):
     from . import mis_tna_rtng_explorer   # T&A Routing Explorer (10-Nov-2026)
     app.include_router(mis_tna_rtng_explorer.router)
     from . import mis_tna_grc_explorer   # T&A GRC Pending Explorer (19-Nov-2026)
+    # Vendor Performance (10-Dec-2026, V60755): the SRM page /analytics/vendor-performance, B&M > VENDOR. Guarded.
+    try:
+        from . import mis_vendor_perf_explorer
+        app.include_router(mis_vendor_perf_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Vendor performance explorer not loaded")
     app.include_router(mis_tna_grc_explorer.router)
     from . import mis_tna_grc_dsbd   # T&A GRC Pending Dashboards, the report's grouped tabs (19-Nov-2026)
     app.include_router(mis_tna_grc_dsbd.router)
