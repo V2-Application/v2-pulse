@@ -6233,8 +6233,14 @@
         "html[data-srmgrc] table.sx:has(.sx-ydiv) tr.sx-tot td{background:#FFF4C2!important;color:#1E1E1E}" +
         "html[data-srmgrc] table.sx tbody tr:not(.sx-tot):not(.sx-afr):nth-child(even) td{background:#F7F9FD}" +
         "html[data-srmgrc] table.sx tbody td.srm-pc{font-weight:700}" +
-        "html[data-srmgrc] table.sx tbody td.srm-pc.lo{color:#B42318;background:#FDECEA!important}html[data-srmgrc] table.sx tbody td.srm-pc.mid{color:#9A6700;background:#FFF6DB!important}html[data-srmgrc] table.sx tbody td.srm-pc.hi{color:#067647;background:#E7F6EC!important}" }));
-    if (/^\/mis\/srm-grc-tracker/.test(location.pathname)) document.documentElement.setAttribute("data-srmgrc", "1");
+        "html[data-srmgrc] table.sx tbody td.srm-pc.lo{color:#B42318;background:#FDECEA!important}html[data-srmgrc] table.sx tbody td.srm-pc.mid{color:#9A6700;background:#FFF6DB!important}html[data-srmgrc] table.sx tbody td.srm-pc.hi{color:#067647;background:#E7F6EC!important}" +
+        // 10-Dec-2026: % cell tints without the navy theme (LIVE GRC TRACKER now in the GRC PEND look)
+        "html[data-srmpc] table.sx tbody tr:not(.sx-tot):not(.sx-afr) td.srm-pc{font-weight:700}" +
+        "html[data-srmpc] table.sx tbody tr:not(.sx-tot):not(.sx-afr) td.srm-pc.lo{color:#B42318;background:#FDECEA!important}html[data-srmpc] table.sx tbody tr:not(.sx-tot):not(.sx-afr) td.srm-pc.mid{color:#9A6700;background:#FFF6DB!important}html[data-srmpc] table.sx tbody tr:not(.sx-tot):not(.sx-afr) td.srm-pc.hi{color:#067647;background:#E7F6EC!important}" }));
+    // 10-Dec-2026 (Pinku: "same theme" as T&A GRC PEND PO WISE): no navy SRM theme (data-srmgrc) on this grid any more -
+    // light-blue / yellow headings and the PART-A band come from the server's default formats, peach TOTAL / SUB TOTAL
+    // from the yellow divider; only the % tints stay (data-srmpc)
+    if (/^\/mis\/srm-grc-tracker/.test(location.pathname)) document.documentElement.setAttribute("data-srmpc", "1");
     var PCT = { x_grc_pct: 1, x_ttl_grc_pct: 1, x_ttl_wo_pct: 1, x_ttl_w_pct: 1 };
     // % cells green (>= 90) / amber (70-90) / red (< 70) - after every draw
     function tintPct() {
@@ -6290,7 +6296,8 @@
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.dateTree = true; P.xlSame = true;
     P.navBtns = true; P.xlTitle = "T&A-ONE-LINER-LIVE-GRC-TRACKER-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "srmgrc2.state"; } });
+    P.oclDefault = true;   // 10-Dec-2026: column folds ([+]) start closed, as GRC PEND PO WISE
+    Object.defineProperty(P, "stateKey", { get: function () { return "srmgrc3.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "T&A ONE LINER - LIVE GRC TRACKER (SRM)"; } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_ONE_LINER_LIVE_GRC_TRACKER"; } });
     register("srm-grc-tracker", P);
