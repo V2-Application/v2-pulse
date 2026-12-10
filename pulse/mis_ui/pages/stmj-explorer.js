@@ -6302,8 +6302,11 @@
   // key headings yellow (server default formats), peach TOTAL / SUB TOTAL, yellow divider; no navy SRM theme (data-srmgrc).
   (function () {
     var cr = function (v) { var n = Number(v || 0); return n >= 1e7 ? "Rs " + (n / 1e7).toFixed(1) + " Cr" : n >= 1e5 ? "Rs " + (n / 1e5).toFixed(1) + " L" : "Rs " + Math.round(n).toLocaleString("en-IN"); };
+    // 10-Dec-2026 (Pinku: "exactly same theme" as GRC PEND PO WISE): dates DD-MM-YYYY as that grid (display only)
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
     var P = Object.assign({}, SHARED, {
       api: "/api/v1/mis/tna-po-deletion", short: "PO Deletion", frozen0: "_d_PO_NO",
+      dimFmt: { PO_DATE: xlDate, DELETED_DATE: xlDate, RERAISED_PO_DATE: xlDate },
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,   // 10-Dec: no Units line (as ASN ON HOLD)
       oclDefault: true,   // 10-Dec-2026 (Pinku: "column collapsible plus icons"): the column folds (server OUTLINE) start folded, [+] opens
       // 01-Dec-2026 (Pinku: "same functionality as LIVE GRC TRACKER"): the report's slicers -> this grid's slicers

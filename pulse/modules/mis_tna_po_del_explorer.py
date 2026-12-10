@@ -145,7 +145,8 @@ def _default_layout():
     return {"order": dim_ids + [c["id"] for c in MEASURES],
             "groups": [{"name": b, "cols": ["_d_" + d for d in ds]} for b, ds in DIM_BANDS]
             + [{"name": g, "cols": ids} for g, ids in groups.items()],
-            "frozen": {"_d_PO_NO": 1, "_d_PO_ITEM": 1}, "outline": {k: 1 for k in OUTLINE}}
+            # frozen as GRC PEND PO WISE (PO NO., SITE CD, VND NM, MAJ CAT): PO NO., PO ITEM, VND NM, MAJ-CAT
+            "frozen": {"_d_PO_NO": 1, "_d_PO_ITEM": 1, "_d_VENDOR_NAME": 1, "_d_MAJ_CAT": 1}, "outline": {k: 1 for k in OUTLINE}}
 
 
 def _config(refresh=False):
@@ -163,7 +164,7 @@ def _config(refresh=False):
             dim_groups = dflt["groups"][:len(DIM_BANDS)]
             dim_ids = [c for g in dim_groups for c in g["cols"]]
             rest = [c for c in (lay.get("order") or dflt["order"]) if c not in set(dim_ids)]
-            # the saved freeze (PO, SEG .. MAJ-CAT, VND CD) is no longer a left-hand block in the band order: PO NO. + ITEM
+            # the saved freeze (PO, SEG .. MAJ-CAT, VND CD) -> the GRC PEND PO WISE freeze (default above)
             lay.update(groups=dim_groups + groups, order=dim_ids + rest, frozen=dict(dflt["frozen"]))
             v = dict(v, layout=lay)
     if not (v.get("layout") or {}).get("outline"):   # no saved column folds: the default ones
