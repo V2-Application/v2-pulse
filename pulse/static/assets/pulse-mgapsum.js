@@ -82,33 +82,95 @@
       }).catch(function () { st.busy = null; st.err = "Could not load the summary."; paint(); });
   }
 
-  function table(d, v, res) {
-    var lab = {}; (d.columns || []).forEach(function (x) { lab[x.name] = x.label || x.name; });
-    var nums = (res.meta && res.meta.numbers) || [], rows = res.data || [];
-    var heads = v.by.map(function (k) { return { k: k, l: lab[k] || k, t: 1 }; }).concat([{ k: "__ROWS", l: "STORES" }],
-      nums.map(function (k) { return { k: k, l: lab[k] || k }; }));
+  // 10-Dec-2026 (user: "give filter and sorting option in the zone and territory summary"): click a heading to sort (A-Z /
+  // high first, again to reverse, a third time back to the original order); the row under the headings filters - text
+  // columns "contains", number columns a value or a condition (<0, >10, >=5, <=2, =0, <>0, 5-10). TOTAL is the filtered rows'
+  // total; the CSV downloads what is on screen. Kept per view (ZONE / TERRITORY) until the page is reloaded.
+  var SF = {};
+  function sfOf(k) { return SF[k] || (SF[k] = { sort: null, dir: 1, f: {} }); }
+  function numTest(expr) {
+    var e = String(expr).replace(/[,\s]/g, ""), m;
+    if (!e) return null;
+    if ((m = /^(-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)$/.exec(e))) { var lo = +m[1], hi = +m[2]; return function (n) { return n >= lo && n <= hi; }; }
+    if ((m = /^(>=|<=|<>|!=|>|<|=)?(-?\d+(?:\.\d+)?)$/.exec(e))) {
+      var x = +m[2];
+      switch (m[1] || "=") {
+        case ">": return function (n) { return n > x; }; case "<": return function (n) { return n < x; };
+        case ">=": return function (n) { return n >= x; }; case "<=": return function (n) { return n <= x; };
+        case "<>": case "!=": return function (n) { return n !== x; }; default: return function (n) { return n === x; };
+      }
+    }
+    return false;   // not understood -> the box turns red, nothing is filtered by it
+  }
+  function view(heads, all, v) {
+    var sf = sfOf(v.k), rows = all.slice(), bad = {};
+    heads.forEach(function (h) {
+      var val = sf.f[h.k]; if (val == null || String(val).trim() === "") return;
+      if (h.t) { var q = String(val).trim().toLowerCase(); rows = rows.filter(function (r) { return String(r[h.k] == null ? "-" : r[h.k]).toLowerCase().indexOf(q) >= 0; }); }
+      else { var fn = numTest(val); if (fn === false) { bad[h.k] = 1; return; } if (fn) rows = rows.filter(function (r) { return fn(Number(r[h.k]) || 0); }); }
+    });
+    if (sf.sort) {
+      var hd = heads.filter(function (h) { return h.k === sf.sort; })[0];
+      if (hd) rows.sort(function (a, b) {
+        var x = a[hd.k], y = b[hd.k];
+        if (hd.t) { x = x == null ? "" : String(x); y = y == null ? "" : String(y); return sf.dir * x.localeCompare(y, "en", { numeric: true }); }
+        return sf.dir * ((Number(x) || 0) - (Number(y) || 0));
+      });
+    }
     var tot = {}; heads.forEach(function (h) { if (!h.t) tot[h.k] = rows.reduce(function (s, r) { return s + (Number(r[h.k]) || 0); }, 0); });
     tot[v.by[0]] = "TOTAL";
+    return { rows: rows, tot: tot, bad: bad };
+  }
+
+  function table(d, v, res, onChange) {
+    var lab = {}; (d.columns || []).forEach(function (x) { lab[x.name] = x.label || x.name; });
+    var nums = (res.meta && res.meta.numbers) || [], all = res.data || [], sf = sfOf(v.k);
+    var heads = v.by.map(function (k) { return { k: k, l: lab[k] || k, t: 1 }; }).concat([{ k: "__ROWS", l: "STORES" }],
+      nums.map(function (k) { return { k: k, l: lab[k] || k }; }));
     var wrap = mk("div", "overflow:auto;max-height:calc(100vh - 260px);border:1px solid #e2e8f0;border-radius:8px;background:#fff");
     var t = mk("table", "border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap;min-width:100%");
-    var th = t.createTHead().insertRow();
+    var thead = t.createTHead(); thead.style.cssText = "position:sticky;top:0;z-index:3";
+    var th = thead.insertRow(), fr = thead.insertRow(), inputs = {};
+    var out = { el: wrap, heads: heads, rows: [] };
+    function cellBg(i, bg) { return i === 0 ? ";position:sticky;left:0;z-index:2;background:" + bg : ";background:" + bg; }
     heads.forEach(function (h, i) {
-      var c = mk("th", "position:sticky;top:0;z-index:" + (i < v.by.length ? 3 : 2) + ";background:#e8eef8;color:#1e293b;padding:6px 10px;border-bottom:1px solid #cbd5e1;border-right:1px solid #e2e8f0;text-align:" + (h.t ? "left" : "right") + (i === 0 ? ";left:0" : ""), h.l);
+      var on = sf.sort === h.k, c = mk("th", "color:#1e293b;padding:6px 10px;border-right:1px solid #e2e8f0;cursor:pointer;user-select:none;text-align:" +
+        (h.t ? "left" : "right") + cellBg(i, on ? "#dbe5f6" : "#e8eef8"));
+      c.textContent = h.l + (on ? (sf.dir > 0 ? " \u25B2" : " \u25BC") : "");
+      c.title = "Sort by " + h.l + " (click again to reverse, a third time to clear)";
+      c.addEventListener("click", function () {
+        if (sf.sort !== h.k) { sf.sort = h.k; sf.dir = h.t ? 1 : -1; }
+        else if (sf.dir === (h.t ? 1 : -1)) sf.dir = -sf.dir;
+        else sf.sort = null;
+        onChange(true);
+      });
       th.appendChild(c);
+      var fc = mk("th", "padding:3px 4px;border-bottom:1px solid #cbd5e1;border-right:1px solid #e2e8f0" + cellBg(i, "#f8fafc"));
+      var inp = mk("input", "width:100%;min-width:" + (h.t ? "80" : "56") + "px;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:4px;padding:2px 4px;font-size:11px;font-weight:400;text-align:" + (h.t ? "left" : "right"));
+      inp.type = "text"; inp.placeholder = h.t ? "contains\u2026" : "e.g. <0"; inp.value = sf.f[h.k] || "";
+      inp.title = h.t ? "Show rows whose " + h.l + " contains this text" : "Filter " + h.l + ": a value or <0, >10, >=5, <=2, =0, <>0, 5-10";
+      inp.addEventListener("input", function () { sf.f[h.k] = inp.value; body(); onChange(false); });
+      inputs[h.k] = inp; fc.appendChild(inp); fr.appendChild(fc);
     });
     var tb = t.createTBody();
-    [tot].concat(rows).forEach(function (r, ri) {
-      var tr = tb.insertRow(); if (ri === 0) tr.style.cssText = "font-weight:700;background:#fef3c7";
-      heads.forEach(function (h, i) {
-        var val = r[h.k], n = Number(val), c = tr.insertCell();
-        c.style.cssText = "padding:4px 10px;border-bottom:1px solid #eef2f7;border-right:1px solid #f1f5f9;text-align:" + (h.t ? "left" : "right") +
-          (i === 0 ? ";position:sticky;left:0;background:" + (ri === 0 ? "#fef3c7" : "#fff") + ";z-index:1" : "") +
-          (!h.t && isFinite(n) && n < 0 ? ";color:#dc2626" : "");
-        c.textContent = h.t ? (val == null || val === "" ? "-" : String(val)) : fmt(val);
+    function body() {
+      var vw = view(heads, all, v); tb.innerHTML = "";
+      Object.keys(inputs).forEach(function (k) { inputs[k].style.borderColor = vw.bad[k] ? "#dc2626" : "#cbd5e1"; });
+      [vw.tot].concat(vw.rows).forEach(function (r, ri) {
+        var tr = tb.insertRow(); if (ri === 0) tr.style.cssText = "font-weight:700";
+        heads.forEach(function (h, i) {
+          var val = r[h.k], n = Number(val), c = tr.insertCell();
+          c.style.cssText = "padding:4px 10px;border-bottom:1px solid #eef2f7;border-right:1px solid #f1f5f9;text-align:" + (h.t ? "left" : "right") +
+            (ri === 0 || i === 0 ? cellBg(i, ri === 0 ? "#fef3c7" : "#fff") : "") + (!h.t && isFinite(n) && n < 0 ? ";color:#dc2626" : "");
+          c.textContent = h.t ? (val == null || val === "" ? "-" : String(val)) : fmt(val);
+        });
       });
-    });
+      if (!vw.rows.length) { var e = tb.insertRow().insertCell(); e.colSpan = heads.length; e.style.cssText = "padding:10px;color:#64748b"; e.textContent = "No rows match the filters."; }
+      out.rows = [vw.tot].concat(vw.rows); out.shown = vw.rows.length;
+    }
+    body();
     wrap.appendChild(t);
-    return { el: wrap, heads: heads, rows: [tot].concat(rows) };
+    return out;
   }
 
   function csv(name, view, heads, rows) {
@@ -146,9 +208,19 @@
         var sig = st.key + "|" + v.k;
         if (p.getAttribute("data-s") === sig) return;
         p.setAttribute("data-s", sig); p.innerHTML = "";
-        var tb = table(d, v, res), head = mk("div", "display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:12px;color:#475569");
         var lr = lastRows(c), filt = (lr.q || (lr.f && lr.f !== "[]")) ? " · follows the page's search / filters" : " · whole data";
-        head.appendChild(mk("span", "", v.t + " SUMMARY - " + (res.data || []).length + " " + (res.data && res.data.length === 1 ? v.one : v.many) + filt));
+        var n = (res.data || []).length, head = mk("div", "display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:12px;color:#475569");
+        var lbl = mk("span", ""), clr = mk("button", "border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:2px 10px;cursor:pointer;font-size:12px", "Clear filters & sort");
+        clr.type = "button";
+        clr.addEventListener("click", function () { SF[v.k] = null; p.removeAttribute("data-s"); paint(); });
+        var tb = table(d, v, res, function (full) { if (full) { p.removeAttribute("data-s"); paint(); } else info(); });
+        function info() {
+          var sf = sfOf(v.k), any = sf.sort || Object.keys(sf.f).some(function (k) { return String(sf.f[k] || "").trim(); });
+          lbl.textContent = v.t + " SUMMARY - " + (tb.shown === n ? "" : tb.shown + " of ") + n + " " + (n === 1 ? v.one : v.many) + filt;
+          clr.style.display = any ? "" : "none";
+        }
+        info();
+        head.appendChild(lbl); head.appendChild(clr);
         var x = mk("button", "margin-left:auto;border:1px solid #16a34a;background:#16a34a;color:#fff;border-radius:6px;padding:3px 12px;cursor:pointer;font-size:12px;font-weight:600", "Download Excel (CSV)");
         x.type = "button"; x.addEventListener("click", function () { csv(d.name, v.k, tb.heads, tb.rows); });
         head.appendChild(x);
