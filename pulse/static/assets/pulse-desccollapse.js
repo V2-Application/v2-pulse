@@ -52,7 +52,7 @@
     var tr = r.getBoundingClientRect(), hr = h1.getBoundingClientRect(), hh = hd.getBoundingClientRect();
     var right = Math.min(tr.right, hr.right);
     var bh = b.getBoundingClientRect().height || 18;
-    var x = Math.round(right - hh.left + 4) + "px", y = Math.round(hr.top - hh.top + (hr.height - bh) / 2) + "px";
+    var x = Math.round(right - hh.left + 10) + "px", y = Math.round(hr.top - hh.top + (hr.height - bh) / 2) + "px";
     // on the header (the button's positioned ancestor in both states)
     if (hd.style.getPropertyValue("--pdc-x") !== x) hd.style.setProperty("--pdc-x", x);
     if (hd.style.getPropertyValue("--pdc-y") !== y) hd.style.setProperty("--pdc-y", y);
