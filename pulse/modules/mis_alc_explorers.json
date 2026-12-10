@@ -23588,7 +23588,7 @@
    {
     "id": "OP_LOT",
     "label": "NO OF LOT",
-    "group": "OPENING PEND (GRT)",
+    "group": "OPENING PEND",
     "fmt": "q",
     "sql": "SUM(OP_LOT)",
     "hidden": false
@@ -23596,7 +23596,7 @@
    {
     "id": "OP_QTY",
     "label": "Q",
-    "group": "OPENING PEND (GRT)",
+    "group": "OPENING PEND",
     "fmt": "q",
     "sql": "SUM(OP_QTY)",
     "hidden": false
@@ -23604,7 +23604,7 @@
    {
     "id": "OP_VAL",
     "label": "V",
-    "group": "OPENING PEND (GRT)",
+    "group": "OPENING PEND",
     "fmt": "q",
     "sql": "SUM(OP_VAL)",
     "hidden": false
