@@ -257,6 +257,12 @@
 
   M.page("scm-summary", {
     render: function (ctx) {
+      // 10-Dec-2026: opened inside its V2Pulse report page (?embed=1, report scm-central-summary-all-rpt): no MIS menu, like the explorers
+      if (/[?&]embed=1(&|$)/.test(location.search) && !document.getElementById("scm-embed-css")) {
+        document.documentElement.classList.add("mis-embed");
+        document.head.appendChild(el("style", { id: "scm-embed-css", text: "html.mis-embed .side,html.mis-embed .mast-top,html.mis-embed #pa-root,html.mis-embed .title-row .sub{display:none!important}" +
+          "html.mis-embed .app{grid-template-columns:minmax(0,1fr)!important}html.mis-embed .mast-in{padding-top:8px!important;padding-bottom:8px!important}html.mis-embed .content{padding:8px 10px 16px!important}" }));
+      }
       css();
       var all = [], dates = [], sheet = ls("sheet") === "GRT" ? "GRT" : "REGULAR", rdc = ls("rdc") || "ALL", date = "", showHid = ls("hid") === "1";
       var tabs = el("span", { "class": "scs-tabs" }), tabB = {};
