@@ -173,6 +173,9 @@
     function decOf(m) { var d = (F(m.k).num || {}).dec; return d === undefined || d === null ? defDec(m) : d; }
     function fmt(m, v) {
       if (m.f === "t") return { t: blankV(v) ? "" : String(v) };
+      // 9-Dec-2026 (BGT vs LYSP SALE GAP - GAP V / GAP Q): "f" = a value column that holds a word (a flag such as GAP), shown as it is.
+      // Not "t": "t" is a store / product column, read from the row's labels.
+      if (m.f === "f") return { t: blankV(v) ? "" : String(v) };
       var n = F(m.k).num || {}, cat = n.cat || "num", grp = n.sep !== "none", dec = decOf(m);
       if (blankV(v) || !isFinite(Number(v))) { if (n.blank === "dash") return { t: "–" }; if (n.blank !== "zero") return { t: "" }; v = 0; }
       if (cat === "txt") return { t: String(v) };

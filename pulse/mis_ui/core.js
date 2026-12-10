@@ -742,7 +742,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261210hratt1";
+  var PAGES_V = "20261210merge1";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {
