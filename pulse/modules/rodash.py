@@ -241,7 +241,7 @@ _BL = threading.Lock()
 # 09-Dec-2026: V01 reads dynamic tables refreshed hourly by GOLD.TASK_LQUA_V01_SDC_INTRADAY. The change token of
 # PULSE.V_RODASH_V01_SSN does not move when they refresh, so its cached answer lived 12 h (VERSIONED_TTL) and the live
 # card showed old numbers. A 15-minute slot in its cache key makes it re-read at least every 15 minutes.
-LIVE = {"v01"}
+LIVE = {"v01", "grts"}   # 10-Dec-2026: grts too - its frozen MB52 BGT table changes without moving the 0005 mart token
 
 
 def _q(code, sql, binds=None):

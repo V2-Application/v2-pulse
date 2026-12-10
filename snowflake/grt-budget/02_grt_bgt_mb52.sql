@@ -11,18 +11,24 @@
 --      else MARD as it is now (no movement since the 1st).
 --   3. Season = ZMC_MASTER.SEASON of the article's MATKL (BRONZE.MARA). SAP LABST comes as text, negatives as '1.000-'.
 --   4. PULSE.RODASH_GRT_BGT_MB52: the frozen 1st-of-month budget per store (Q0001, Q0006, Q0017, BGT).
---      PULSE.V_RODASH_GRT_MB52_NOW: today's season-S MB52 stock per store (latest pull).
---   5. GOLD.TASK_SAP_MARD_GRT: daily 06:15 IST - pull MARD (and MARDH while the month is not frozen), then freeze.
+--   5. Direct per-store pull (user chose "Direct SAP, T2, monthly"): an all-plant MARD pull is ~13M rows / 4-5 h, so
+--      GOLD.SP_SAP_MARD_GRT('T2', true) pulls the 236 T2 stores one by one (~2 min each: MARD + MARDH) into GOLD.GRT_MB52_RAW,
+--      stops after 45 min (V2_WH caps statements at 1 h) and freezes the stores that have both parts. Resumable.
+--      GOLD.TASK_SAP_MARD_GRT runs it hourly at :30 IST on the 1st-3rd of every month (done in ~8 runs on the 1st).
+--      GOLD.TASK_SAP_MARD_GRT_DEC10: one-off hourly catch-up on 10-Dec-2026 (Dec started mid-month) - drop it afterwards.
+--   SAP filters (RFC_MASTER LOAD_SAP_MARD_GRT_ST / LOAD_SAP_MARDH_GRT) are rewritten per store by the procedure.
+--   LOAD_SAP_MARD_GRT (all plants) is set Inactive.
 --
 -- The objects were created with the Snowflake MCP (ACCOUNTADMIN); this file is the record. See the bottom for rollback.
 
 -- (objects as created - see SHOW / GET_DDL in Snowflake for the live text)
 --   BRONZE.SAP_MARD_GRT, BRONZE.SAP_MARDH_GRT, GOLD.RFC_MASTER rows LOAD_SAP_MARD_GRT / LOAD_SAP_MARDH_GRT,
---   GOLD.SP_SAP_MARD_GRT, PULSE.RODASH_GRT_BGT_MB52, PULSE.V_RODASH_GRT_MB52_NOW, GOLD.TASK_SAP_MARD_GRT
+--   BRONZE.SAP_MARD_GRT_ST, GOLD.GRT_MB52_RAW, GOLD.SP_SAP_MARD_GRT(PLANTS, FREEZE), PULSE.RODASH_GRT_BGT_MB52 (select to PULSE_SVC_ROLE),
+--   GOLD.TASK_SAP_MARD_GRT, GOLD.TASK_SAP_MARD_GRT_DEC10
 
 -- Rollback:
---   alter task V2RETAIL.GOLD.TASK_SAP_MARD_GRT suspend; drop task V2RETAIL.GOLD.TASK_SAP_MARD_GRT;
---   drop view V2RETAIL.PULSE.V_RODASH_GRT_MB52_NOW; drop table V2RETAIL.PULSE.RODASH_GRT_BGT_MB52;
---   drop procedure V2RETAIL.GOLD.SP_SAP_MARD_GRT();
---   delete from V2RETAIL.GOLD.RFC_MASTER where RFC_CODE in ('LOAD_SAP_MARD_GRT', 'LOAD_SAP_MARDH_GRT');
---   drop table V2RETAIL.BRONZE.SAP_MARD_GRT; drop table V2RETAIL.BRONZE.SAP_MARDH_GRT;
+--   drop task V2RETAIL.GOLD.TASK_SAP_MARD_GRT; drop task V2RETAIL.GOLD.TASK_SAP_MARD_GRT_DEC10;
+--   drop table V2RETAIL.PULSE.RODASH_GRT_BGT_MB52; drop table V2RETAIL.GOLD.GRT_MB52_RAW;
+--   drop procedure V2RETAIL.GOLD.SP_SAP_MARD_GRT(varchar, boolean);
+--   delete from V2RETAIL.GOLD.RFC_MASTER where RFC_CODE in ('LOAD_SAP_MARD_GRT', 'LOAD_SAP_MARD_GRT_ST', 'LOAD_SAP_MARDH_GRT');
+--   drop table V2RETAIL.BRONZE.SAP_MARD_GRT; drop table V2RETAIL.BRONZE.SAP_MARD_GRT_ST; drop table V2RETAIL.BRONZE.SAP_MARDH_GRT;
