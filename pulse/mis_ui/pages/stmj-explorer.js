@@ -6445,6 +6445,50 @@
     register("hr-retail", P);
   })();
 
+  // ── HIERARCHY TRACKER - MANPOWER PLAN tree (10-Dec-2026, V64150: "this report in tree format like the ST-MJ Explorer"): sheet
+  // MANPOWER PLAN-FINAL-1 as a drill-down tree - Territory > Zone > Cluster > Store, TOTAL / SUB TOTAL rows, Tree / Detail.
+  // Server pulse/modules/mis_hr_manpower_explorer.py over PULSE.V_HR_HIER_MANPOWER_PLAN (10:45 / 16:45 IST). Opened from
+  // Reports > Retail Support > 01-PAN INDIA SUPPORT. The dynamic report 4d58b3fe stays as it is.
+  (function () {
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/hr-manpower-plan", short: "Manpower Plan", frozen0: "_d_ST_CD",
+      dimFmt: { MOU_DT: xlDate, ST_OP_DT: xlDate },
+      dimNames: { ST_CD: "ST-CD", ST_NM: "ST-NAME", TERRITORY_HEAD: "T_NM", ZM_NM: "ZM_NM", DISP_TYPE: "ST DISP TYPE", CM_NM: "CM_NM",
+        ST_STATUS: "OPENING STATUS", MOU_DT: "ST-MOU DATE", ST_OP_DT: "ST-OP DATE", OLD_NEW: "OLD / NEW" },
+      stickyHScroll: true, unitNote: false,
+      storeH: ["COMPANY", "TERRITORY", "ZONE", "CLUSTER", "STATE", "ST"], storeAttrH: [],
+      prodH: ["STATUS", "DISP", "OLD_NEW"], attrH: [],
+      storePill: "Store", prodPill: "Status", wideDims: ["ST_NM", "ZM_NM", "CM_NM", "TERRITORY_HEAD"],
+      sub: "HIERARCHY TRACKER - MANPOWER PLAN-FINAL-1, all stores: role-wise BGT (Excel sheet formulas) vs ACT (HR active staff), EXCESS, seat-master BGT, sale in Rs lakhs. Expand Territory > Zone > Cluster > Store.",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["TERRITORY", "ZONE", "CLUSTER", "ST", "STATUS", "DISP"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^m_ttl_act$/, notBuilt: "The manpower plan is not loaded yet - it refreshes at 10:45 and 16:45 IST.",
+      presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "Opening status / display type / old-new / state" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "New BGT", "Act", "Excess", "Seat BGT"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(x, "int"); };
+        return [asOfTile(ready, "Refreshed 10:45 and 16:45 IST"),
+          { k: "Stores", v: n(v.T_ST), s: "all stores" },
+          { k: "New BGT", v: n(v.T_BGT), s: "Excel sheet formulas" },
+          { k: "Act", v: n(v.T_ACT), s: "HR active staff" },
+          { k: "Excess", v: n(v.T_EXC), s: "ACT - NEW BGT" },
+          { k: "Seat BGT", v: n(v.T_SEAT), s: "HR seat master" }];
+      },
+      init: function (st, LV) {
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "CLUSTER", "ST"].filter(function (k) { return LV[k]; });
+        st.sort = null; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrmanpower1.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "HIERARCHY TRACKER - MANPOWER PLAN (TREE)"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "HR_MANPOWER_PLAN"; } });
+    register("hr-manpower-plan", P);
+  })();
+
   // ── T&A GAP REPORT - FUNCTION WISE (28-Nov-2026, Pinku: "same like the T&A - GRC PEND PO WISE grid"): the Excel
   // 'TNA - GAP REPORT PARAMETER FOR ALL COMPANY' (S.NO .. RCA(HL), 29 parameters, TTL + degree ranges, COUNT = POs, QTY) from
   // the GRC pending master. Server pulse/modules/mis_tna_gap_explorer.py over PULSE.V_BI_TNA_GAP_PARAM. Same Excel grid
