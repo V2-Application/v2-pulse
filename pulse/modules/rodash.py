@@ -133,10 +133,11 @@ SQL["grts"] = ("STORE_CODE", "select * from (with v as (select * from " + PRD5 +
                              " from v cross join l left join a on a.ARTICLE = v.ARTICLE left join m on m.MAJ_CAT = v.MAJ_CAT"
                              " where v.ROW_TYPE = 'TD HU' and v.EVENT = 'DISPATCHED' and v.EVENT_DATE between date_trunc('month', l.L) and l.L"
                              " and coalesce(a.SSN, m.SSN) = 'S' group by 1),"
-                             # 09-Dec-2026 (user): the month's budget is frozen per store (PULSE.RODASH_GRT_BGT, snowflake/grt-budget); DIM = days in that month
-                             " b as (select STORE_CODE, BGT from V2RETAIL.PULSE.RODASH_GRT_BGT where MON = (select date_trunc('month', L) from l))"
+                             # 10-Dec-2026 (user): BGT = season-S SAP MB52 stock (MARD) in 0001/0006/0017 on the 1st of the month, frozen per store
+                             # (PULSE.RODASH_GRT_BGT_MB52, pulled per T2 store once a month, snowflake/grt-budget/02); DIM = days in the month
+                             " b as (select STORE_CODE, BGT, Q0001, Q0006, Q0017 from V2RETAIL.PULSE.RODASH_GRT_BGT_MB52 where MON = (select date_trunc('month', L) from l))"
                              " select coalesce(c.STORE_CODE, d2.STORE_CODE, b.STORE_CODE) STORE_CODE, coalesce(c.CL, 0) CL, coalesce(d2.TD, 0) TD, coalesce(d2.MTD, 0) MTD,"
-                             " b.BGT, (select day(last_day(L)) from l) DIM, (select to_varchar(L) from l) L"
+                             " b.BGT, b.Q0001, b.Q0006, b.Q0017, (select day(last_day(L)) from l) DIM, (select to_varchar(L) from l) L"
                              " from c full join d2 on d2.STORE_CODE = c.STORE_CODE full join b on b.STORE_CODE = coalesce(c.STORE_CODE, d2.STORE_CODE)) where %s")
 # today's C-articles sold on the same date last year / last year's same month to date (article-level history, PULSE.V_RODASH_CART_LY)
 SQL["cartly"] = ("PLANT", "select PLANT, LY_TD_Q, LY_TD_V, LY_MTD_Q, LY_MTD_V, LYD L from V2RETAIL.PULSE.V_RODASH_CART_LY where %s")

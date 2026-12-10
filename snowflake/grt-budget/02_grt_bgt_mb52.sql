@@ -1,0 +1,28 @@
+-- GRT BGT VS ACT cards: BGT straight from SAP MB52 stock (MARD), locations 0001 / 0006 / 0017, season S.   10-Dec-2026 (user)
+--
+-- User: "fetch direct from SAP table MB52, location 0001, 0006, 0017, only season = S"; BGT = that stock on the 1st of the month (frozen).
+-- ACT stays = season-S HU dispatched from store 0005 (PULSE.V_WM_STORE_PRD_0005_BI), TD / MTD.
+--
+--   1. BRONZE.SAP_MARD_GRT   : MARD (what MB52 shows) for 0001/0006/0017, non-zero stock, all plants, pulled from SAP
+--                              through sap-api (GOLD.RFC_MASTER LOAD_SAP_MARD_GRT) by GOLD.SP_SAP_MARD_GRT.
+--   2. BRONZE.SAP_MARDH_GRT  : MARDH (stock at the end of the previous fiscal period) for the same locations
+--                              (LOAD_SAP_MARDH_GRT). Fiscal year starts in April: Dec = period 09, Nov = 08.
+--      Stock on the 1st = MARDH(previous period) for rows that moved this period (MARD.LFMON = this period),
+--      else MARD as it is now (no movement since the 1st).
+--   3. Season = ZMC_MASTER.SEASON of the article's MATKL (BRONZE.MARA). SAP LABST comes as text, negatives as '1.000-'.
+--   4. PULSE.RODASH_GRT_BGT_MB52: the frozen 1st-of-month budget per store (Q0001, Q0006, Q0017, BGT).
+--      PULSE.V_RODASH_GRT_MB52_NOW: today's season-S MB52 stock per store (latest pull).
+--   5. GOLD.TASK_SAP_MARD_GRT: daily 06:15 IST - pull MARD (and MARDH while the month is not frozen), then freeze.
+--
+-- The objects were created with the Snowflake MCP (ACCOUNTADMIN); this file is the record. See the bottom for rollback.
+
+-- (objects as created - see SHOW / GET_DDL in Snowflake for the live text)
+--   BRONZE.SAP_MARD_GRT, BRONZE.SAP_MARDH_GRT, GOLD.RFC_MASTER rows LOAD_SAP_MARD_GRT / LOAD_SAP_MARDH_GRT,
+--   GOLD.SP_SAP_MARD_GRT, PULSE.RODASH_GRT_BGT_MB52, PULSE.V_RODASH_GRT_MB52_NOW, GOLD.TASK_SAP_MARD_GRT
+
+-- Rollback:
+--   alter task V2RETAIL.GOLD.TASK_SAP_MARD_GRT suspend; drop task V2RETAIL.GOLD.TASK_SAP_MARD_GRT;
+--   drop view V2RETAIL.PULSE.V_RODASH_GRT_MB52_NOW; drop table V2RETAIL.PULSE.RODASH_GRT_BGT_MB52;
+--   drop procedure V2RETAIL.GOLD.SP_SAP_MARD_GRT();
+--   delete from V2RETAIL.GOLD.RFC_MASTER where RFC_CODE in ('LOAD_SAP_MARD_GRT', 'LOAD_SAP_MARDH_GRT');
+--   drop table V2RETAIL.BRONZE.SAP_MARD_GRT; drop table V2RETAIL.BRONZE.SAP_MARDH_GRT;
