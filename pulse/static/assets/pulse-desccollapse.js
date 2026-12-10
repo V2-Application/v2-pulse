@@ -18,7 +18,7 @@
   // dc3 (Pinku: "same also use hide button"): the icon is both the show AND the hide control - it stays after the title
   // text in both states (open = highlighted); the description text opens below the title
   // dc5 (Pinku: "do attractive ui of icons"): a round chip with a drawn "i" (SVG mask, crisp at any zoom) instead of the
-  // thin text glyph - soft blue at rest, lifts on hover, solid blue with a white "i" while open; the text fades in
+  // thin text glyph - soft blue at rest (no hover effect), solid blue with a white "i" while open; the text fades in
   var I = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='6.6' r='1.9'/%3E" +
     "%3Cpath d='M12 11v7.2' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E\")";
   var B = D + " > button";
@@ -33,9 +33,9 @@
       "box-shadow:0 1px 2px rgba(16,24,40,.08);transition:background .18s,color .18s,border-color .18s,box-shadow .18s,transform .18s}" +
     "main#main header:not(.pdc-ok) > div.flex.items-start.muted > button{visibility:hidden}" +
     B + "::after{content:\"\";width:13px;height:13px;background:currentColor;-webkit-mask:" + I + " center/contain no-repeat;mask:" + I + " center/contain no-repeat}" +
-    B + ":hover{background:linear-gradient(180deg,#e9f1ff,#d6e4ff) !important;border-color:#93b4f5 !important;" +
-      "box-shadow:0 3px 8px rgba(37,99,235,.22);transform:translateY(-1px)}" +
-    B + ":active{transform:translateY(0) scale(.94)}" +
+    // dc6 (Pinku: "remove hover"): no hover effect - the page's own ghost-button hover is cancelled too
+    B + ":hover{background:linear-gradient(180deg,#f4f8ff,#e6efff) !important;border-color:#c7d8fb !important}" +
+    D + " > span:not(.truncate) + button:hover{background:linear-gradient(180deg,#3b82f6,#2563eb) !important;border-color:#1d4ed8 !important}" +
     B + ":focus-visible{outline:2px solid var(--brand,#2563eb);outline-offset:2px}" +
     // open: the same icon, solid blue with a white "i"
     D + " > span:not(.truncate) + button{color:#fff;background:linear-gradient(180deg,#3b82f6,#2563eb) !important;" +
