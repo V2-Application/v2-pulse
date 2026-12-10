@@ -67,11 +67,15 @@ SQL = {
     "prd0005": ("v.STORE_CODE", "with m as (select max(EVENT_DATE) L from " + PRD5 + " where EVENT = 'DISPATCHED' and EVENT_DATE >= dateadd(day, -10, current_date()))"
                                 " select v.STORE_CODE,"
                                 " count(distinct iff(v.EVENT = 'DISPATCHED' and v.EVENT_DATE = m.L, v.HU, null)) TD_DISP_HU,"
-                                " sum(iff(v.EVENT = 'DISPATCHED' and v.EVENT_DATE = m.L, v.QTY, 0)) TD_DISP_Q,"
+                                " sum(iff(v.EVENT = 'DISPATCHED' and v.EVENT_DATE = m.L, v.DISPATCHED_QTY, 0)) TD_DISP_Q,"
                                 " count(distinct iff(v.EVENT = 'DISPATCHED' and v.EVENT_DATE >= date_trunc('month', m.L), v.HU, null)) MTD_DISP_HU,"
-                                " sum(iff(v.EVENT = 'DISPATCHED' and v.EVENT_DATE >= date_trunc('month', m.L), v.QTY, 0)) MTD_DISP_Q,"
+                                " sum(iff(v.EVENT = 'DISPATCHED' and v.EVENT_DATE >= date_trunc('month', m.L), v.DISPATCHED_QTY, 0)) MTD_DISP_Q,"
                                 " count(distinct iff(v.EVENT = 'CREATED' and v.EVENT_DATE = m.L, v.HU, null)) TD_PACK_HU,"
                                 " count(distinct iff(v.EVENT = 'CREATED' and v.EVENT_DATE >= date_trunc('month', m.L), v.HU, null)) MTD_PACK_HU,"
+                                # 10-Dec-2026 (user): HU made / dispatched in pieces too (the view's QTY column is empty: CREATED_QTY / DISPATCHED_QTY)
+                                " sum(iff(v.EVENT = 'CREATED' and v.EVENT_DATE = m.L, v.CREATED_QTY, 0)) TD_PACK_Q,"
+                                " sum(iff(v.EVENT = 'CREATED' and v.EVENT_DATE >= date_trunc('month', m.L), v.CREATED_QTY, 0)) MTD_PACK_Q,"
+                                " sum(iff(v.EVENT = 'IN PROCESS', v.IN_PROCESS_QTY, 0)) INPROC_Q,"
                                 " count(distinct iff(v.EVENT = 'IN PROCESS', v.HU, null)) INPROC_HU, to_varchar(max(m.L)) L"
                                 " from " + PRD5 + " v, m where v.ROW_TYPE = 'TD HU' and (v.EVENT_DATE between date_trunc('month', m.L) and m.L or v.EVENT = 'IN PROCESS')"
                                 " and %s group by v.STORE_CODE"),
@@ -133,15 +137,26 @@ SQL["grts"] = ("STORE_CODE", "select * from (with v as (select * from " + PRD5 +
                              " from v cross join l left join a on a.ARTICLE = v.ARTICLE left join m on m.MAJ_CAT = v.MAJ_CAT"
                              " where v.ROW_TYPE = 'TD HU' and v.EVENT = 'DISPATCHED' and v.EVENT_DATE between date_trunc('month', l.L) and l.L"
                              " and coalesce(a.SSN, m.SSN) = 'S' group by 1),"
-                             # 09-Dec-2026 (user): the month's budget is frozen per store (PULSE.RODASH_GRT_BGT, snowflake/grt-budget); DIM = days in that month
-                             " b as (select STORE_CODE, BGT from V2RETAIL.PULSE.RODASH_GRT_BGT where MON = (select date_trunc('month', L) from l))"
+                             # 10-Dec-2026 (user): BGT = season-S SAP MB52 stock (MARD) in 0001/0006/0017 on the 1st of the month, frozen per store
+                             # (PULSE.RODASH_GRT_BGT_MB52, pulled per T2 store once a month, snowflake/grt-budget/02); DIM = days in the month
+                             " b as (select STORE_CODE, BGT, Q0001, Q0006, Q0017 from V2RETAIL.PULSE.RODASH_GRT_BGT_MB52 where MON = (select date_trunc('month', L) from l))"
                              " select coalesce(c.STORE_CODE, d2.STORE_CODE, b.STORE_CODE) STORE_CODE, coalesce(c.CL, 0) CL, coalesce(d2.TD, 0) TD, coalesce(d2.MTD, 0) MTD,"
-                             " b.BGT, (select day(last_day(L)) from l) DIM, (select to_varchar(L) from l) L"
+                             " b.BGT, b.Q0001, b.Q0006, b.Q0017, (select day(last_day(L)) from l) DIM, (select to_varchar(L) from l) L"
                              " from c full join d2 on d2.STORE_CODE = c.STORE_CODE full join b on b.STORE_CODE = coalesce(c.STORE_CODE, d2.STORE_CODE)) where %s")
 # today's C-articles sold on the same date last year / last year's same month to date (article-level history, PULSE.V_RODASH_CART_LY)
 SQL["cartly"] = ("PLANT", "select PLANT, LY_TD_Q, LY_TD_V, LY_MTD_Q, LY_MTD_V, LYD L from V2RETAIL.PULSE.V_RODASH_CART_LY where %s")
-KEYS = {"grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
-ACCESS = {"mrst": (MRST, "MRST one liner"), "cart": (CART, "C-article report"), "cstr": (CART, "C-article report"), "ssn": (HERO, "hero sales report"),
+# 10-Dec-2026 (user): C-article transfer 0017 -> 0006 (C-ARTICLE REPORT tab 'Transfer 0017 -> 0006': REV_QTY / REV_MRP_VALUE of its TRF rows), TD = latest day, MTD
+SQL["trf0617"] = ("PLANT", "with m as (select max(TRF_DATE) L from " + CART + " where ROW_KIND = 'TRF 0001-0017' and REV_QTY <> 0)"
+                           " select PLANT, sum(iff(TRF_DATE = m.L, REV_QTY, 0)) TD_Q, sum(iff(TRF_DATE = m.L, REV_MRP_VALUE, 0)) TD_V,"
+                           " sum(REV_QTY) MTD_Q, sum(REV_MRP_VALUE) MTD_V, to_varchar(max(m.L)) L from " + CART + ", m"
+                           " where ROW_KIND = 'TRF 0001-0017' and TRF_DATE between date_trunc('month', m.L) and m.L and %s group by PLANT")
+# 10-Dec-2026 (user): the dashboard shows ACTIVE stores only = MIS store status Active (OLD + NEW stores; not Closed / Upcoming).
+# Read through PULSE.V_HR_RETAIL_ONE_LINER (its ST_STATUS = GOLD.V_MIS_NAV_STORE_STATUS, latest row per store): the service role reads the PULSE schema only
+STM = "V2RETAIL.PULSE.V_HR_RETAIL_ONE_LINER"
+ACTIVE_STATUS = ("ACTIVE",)
+SQL["active"] = ("upper(trim(ST_CD))", "select upper(trim(ST_CD)) ST, max(upper(trim(ST_STATUS))) S from " + STM + " where %s group by 1")
+KEYS = {"trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
+ACCESS = {"mrst": (MRST, "MRST one liner"), "cart": (CART, "C-article report"), "trf0617": (CART, "C-article report"), "cstr": (CART, "C-article report"), "ssn": (HERO, "hero sales report"),
           "prd0005": (PRD5, "store 0005 PRD report"), "grts": (PRD5, "store 0005 PRD report"), "joined": (EMP, "HR employee master"), "stock": (INV, "MIS stock report"),
           "v01": (V01, "V01 pending report"), "v02": (INV, "MIS stock report"), "v02s": (INV, "MIS stock report")}
 
@@ -240,7 +255,7 @@ _BL = threading.Lock()
 # 09-Dec-2026: V01 reads dynamic tables refreshed hourly by GOLD.TASK_LQUA_V01_SDC_INTRADAY. The change token of
 # PULSE.V_RODASH_V01_SSN does not move when they refresh, so its cached answer lived 12 h (VERSIONED_TTL) and the live
 # card showed old numbers. A 15-minute slot in its cache key makes it re-read at least every 15 minutes.
-LIVE = {"v01"}
+LIVE = {"v01", "grts"}   # 10-Dec-2026: grts too - its frozen MB52 BGT table changes without moving the 0005 mart token
 
 
 def _q(code, sql, binds=None):
@@ -298,6 +313,21 @@ def _b_rxl(L=None):
         if o is not None:
             for f in ("ACTUAL", "GM", "AREA_DAY", "BUDGET"):
                 o["YTD_" + f] = r.get(f)
+    # 10-Dec-2026 (user): last financial year's sale (1-Apr to 31-Mar) and last FY to the same date (growth of this FY's YTD)
+    lfy = _date(int(fy[:4]) - 1, 4, 1)
+    try:
+        ly_to = d0.replace(year=d0.year - 1)
+    except ValueError:   # 29-Feb
+        ly_to = d0.replace(year=d0.year - 1, day=28)
+    lfy_sql = ("select STORE_CODE, max(STORE_NAME) STORE_NAME, max(STATE) STATE, max(ZONE_CODE) ZONE, max(CLUSTER_CODE) CLUSTER, sum(SALE_V) S,"
+               " sum(iff(SALES_DATE <= %%(y)s::date, SALE_V, 0)) Y from %s where SALES_DATE between %%(f)s::date and %%(t)s::date group by 1" % rxl.V)
+    for r in _q("rxl-lfy-" + lfy.isoformat() + "-" + ly_to.isoformat(), lfy_sql,
+                {"f": lfy.isoformat(), "t": _date(lfy.year + 1, 3, 31).isoformat(), "y": ly_to.isoformat()}):
+        o = by.get(r["STORE_CODE"])
+        if o is None:   # a store with sale last FY but none this month still counts in last FY's total
+            o = by.setdefault(r["STORE_CODE"], {"STORE_CODE": r["STORE_CODE"], "STORE_NAME": r.get("STORE_NAME"), "STATE": r.get("STATE"),
+                                                "ZONE": r.get("ZONE"), "CLUSTER": r.get("CLUSTER")})
+        o["LFY_ACTUAL"], o["LFYTD_ACTUAL"] = r.get("S"), r.get("Y")
     for r in _q("rxl-area-" + L, "select STORE_CODE, max(AREA_SQFT) A from %s where SALES_DATE = %%(t)s::date group by 1" % rxl.V, {"t": L}):
         o = by.get(r["STORE_CODE"])
         if o is not None:
@@ -309,7 +339,8 @@ def _b_rxl(L=None):
             o[pre + "LYSP"], o[pre + "LY_GM"] = ly, o.get(pre + "LYW_GM")
             ss = bool(ly) and float(ly) > 0 and str(o.get("OPENING_DATE") or "9999")[:10] <= lyd
             o[pre + "SSCY"], o[pre + "SSLY"] = (o.get(pre + "ACTUAL"), ly) if ss else (None, None)
-    return {"date": L, "stores": list(by.values()), "ly_date": _date.fromordinal(d0.toordinal() - 364).isoformat(), "fy": fy}
+    return {"date": L, "stores": list(by.values()), "ly_date": _date.fromordinal(d0.toordinal() - 364).isoformat(), "fy": fy,
+            "lfy": lfy.isoformat(), "ly_to": ly_to.isoformat()}
 
 
 def _b_rxld(L=None):
@@ -401,6 +432,14 @@ _HIST = {}
 _HIST_LOCK = threading.Lock()
 
 
+def _active_set(data=None):
+    """Codes of the active stores (MIS store status ACTIVE), or None when the master could not be read (then nothing is cut)."""
+    data = data if data is not None else (_B["data"] or _bundle_all())
+    rows = (data.get("active") or {}).get("stores") or []
+    s = {str(r.get("ST") or "").strip().upper() for r in rows if str(r.get("S") or "").strip().upper() in ACTIVE_STATUS}
+    return s or None
+
+
 @router.get("/rxl-month")
 def rxl_month(request: Request, m: str, ctx: Ctx = Depends(VIEW)):
     """Month picker (08-Dec-2026): the RXL sale datasets (rxl + rxld) of a past month - TD = its last day with sale, MTD = the whole month,
@@ -422,13 +461,16 @@ def rxl_month(request: Request, m: str, ctx: Ctx = Depends(VIEW)):
         with _HIST_LOCK:
             _HIST[m] = h
     sites = None if ctx.scope.all else {str(s).strip().upper() for s in (ctx.scope.sites or [])}
+    act = _active_set()
     out = {}
     for k in ("rxl", "rxld"):
         v = h[k]
         rows = v.get("stores") or []
         if sites is not None:
             rows = [r for r in rows if str(r.get("STORE_CODE") or "").strip().upper() in sites]
-        out[k] = {"date": v.get("date"), "stores": rows, "ly_date": v.get("ly_date"), "fy": v.get("fy")}
+        if act is not None:
+            rows = [r for r in rows if str(r.get("STORE_CODE") or "").strip().upper() in act]
+        out[k] = {"date": v.get("date"), "stores": rows, "ly_date": v.get("ly_date"), "fy": v.get("fy"), "lfy": v.get("lfy"), "ly_to": v.get("ly_to")}
     body = _json.dumps({"data": out}, default=str, separators=(",", ":")).encode()
     if "gzip" in (request.headers.get("accept-encoding") or ""):
         return Response(gzip.compress(body, 5), media_type="application/json", headers={"Content-Encoding": "gzip", "Cache-Control": "no-store"})
@@ -440,7 +482,8 @@ def bundle(request: Request, ctx: Ctx = Depends(VIEW)):
     """Every store-level dataset in one call, from memory, limited to the caller's stores and the datasets the caller may read."""
     data = _bundle_all()
     sites = None if ctx.scope.all else {str(s).strip().upper() for s in (ctx.scope.sites or [])}
-    out = {"built_at": data.get("built_at"), "mrst_report": _mrst_report()}
+    act = _active_set(data)   # 10-Dec-2026 (user): active stores only, in every card
+    out = {"built_at": data.get("built_at"), "mrst_report": _mrst_report(), "active_filter": act is not None}
     for k, key in KEYS.items():
         v = data.get(k) or {"stores": []}
         try:
@@ -451,7 +494,12 @@ def bundle(request: Request, ctx: Ctx = Depends(VIEW)):
         rows = v.get("stores") or []
         if sites is not None and key:
             rows = [r for r in rows if str(r.get(key) or "").strip().upper() in sites]
-        out[k] = {"date": v.get("date"), "error": v.get("error"), "stores": rows, "ly_date": v.get("ly_date"), "fy": v.get("fy")}
+        if act is not None and key:
+            rows = [r for r in rows if str(r.get(key) or "").strip().upper() in act]
+        if k == "active":   # the page needs the codes only
+            rows = [{"ST": r.get("ST")} for r in rows]
+        out[k] = {"date": v.get("date"), "error": v.get("error"), "stores": rows, "ly_date": v.get("ly_date"), "fy": v.get("fy"),
+                  "lfy": v.get("lfy"), "ly_to": v.get("ly_to")}
     body = _json.dumps({"data": out}, default=str, separators=(",", ":")).encode()
     if "gzip" in (request.headers.get("accept-encoding") or ""):
         return Response(gzip.compress(body, 5), media_type="application/json", headers={"Content-Encoding": "gzip", "Cache-Control": "no-store"})
