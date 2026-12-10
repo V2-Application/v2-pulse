@@ -1070,7 +1070,7 @@
       case "grow": case "psf": return ST3.concat(["SLAB", "STORE"]);
       case "slab": return ["SLAB", "ZONE", "STATE"];
       case "stock": return ["SSN"].concat(ST3).concat(["SLAB"]);
-      case "v01": return ["SSN"].concat(ST3);
+      case "v01": return ["SSN"].concat(ST3, ["STORE"]);   // 10-Dec-2026 (user): STORE tab after CLUSTER
       case "v01prod": return ZC.concat(["SSN"]);
       case "grt": case "hrmove": case "grt2": return ST3;
       case "grtbgt": return ["ZONE", "STATE", "CLUSTER", "STORE"];
@@ -1271,7 +1271,8 @@
       return storeAgg("/api/v1/retail-ops-dashboard/v01", function (s) { return { Q1: n(s.Q1) || 0, V1: n(s.V1) || 0, HU1: n(s.HU1) || 0, Q: n(s.Q) || 0 }; }, L).then(function (v) {
         var t = v.tot;
         return done({ tiles: [["V01 >1 DAY QTY", t.Q1, "n"], ["V01 >1 DAY HU", t.HU1, "n"], ["V01 >1 DAY VALUE", t.V1, "m"], ["V01 TOTAL QTY", t.Q, "n"]],
-                 head: [">1D QTY", ">1D HU", "TOTAL QTY"], kinds: ["n", "n", "n"], rows: v.rows.map(function (r) { return [r[0], [r[1].Q1, r[1].HU1, r[1].Q]]; }), page: "",
+                 head: [">1D QTY", ">1D HU", "TOTAL QTY"], kinds: ["n", "n", "n"],
+                 rows: (function (rs) { return L === "STORE" ? rs.sort(function (a, b) { return (b[1][0] || 0) - (a[1][0] || 0); }) : rs; })(v.rows.map(function (r) { return [r[0], [r[1].Q1, r[1].HU1, r[1].Q]]; })), page: "",   // stores: most >1 day qty first
                  note: "Store V01 pending stock older than 1 day (V01 pending report, HU rows), as of " + (v.date || "the latest refresh") + "." });
       });
     }
