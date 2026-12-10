@@ -15,6 +15,12 @@ own (aggregated) achievement, ROI and HH%, so a vendor's score at division or co
 score. RANK VALUE = sales x GP factor x ROI multiplier x HH multiplier; RANK IN MC = the vendor's position in its major
 category by rank value (SRM "Vendor Rank in MC"). REQUIRED PO = 10% / 5% / 3% of sales for HH% >= 70 / >= 50 / lower,
 PO SHORTAGE = required - open PO (summed over vendor x major category rows).
+
+TIME HIERARCHY (10-Dec-2026, V60755 "Need Time hierarchy also"): the source is V_BI_SRM_VENDOR_PERF_T = the SRM rows above
+(ROW_KIND 'P') + daily billing sales of the same vendors per major category (ROW_KIND 'S', only the vendor x major category pairs SRM lists, PULSE.VND_PERF_SALE_DAY from
+SILVER.FACT_SALES_BILLING via the article master's vendor, since 1-Jan-2025, task TASK_VND_PERF_SALE_DAY 09:30 / 13:30 IST).
+The Year / Quarter / Month / Week / Day slicers filter the S rows only (_where below), so the PERIOD SALES columns follow the
+period picked while every SRM column stays as of today. Score band / PO status of an S row = its vendor x major category's.
 """
 import collections
 import time
@@ -22,7 +28,7 @@ import time
 from .mis_explorer_engine import Explorer, make_reader
 
 SCH = "V2RETAIL.PULSE"
-VIEW_ = f"{SCH}.V_BI_SRM_VENDOR_PERF"
+VIEW_ = f"{SCH}.V_BI_SRM_VENDOR_PERF_T"
 
 _read, _connect = make_reader("mis-vendor-perf")
 
@@ -54,7 +60,7 @@ def _m(mid, label, band, sql, fmt="q"):
 
 
 _A = "ARTICLES"
-_m("m_vendors", "Vendors", _A, "COUNT(DISTINCT VENDOR_CODE)")
+_m("m_vendors", "Vendors", _A, "COUNT(DISTINCT IFF(ROW_KIND = 'P', VENDOR_CODE, NULL))")
 _m("m_all_art", "All Art", _A, "SUM(ALL_ARTICLES_COUNT)")
 _m("m_qual_art", "Qualified Art (>= 1 L sale)", _A, "SUM(QUALIFIED_ARTICLES)")
 for _k, _l in (("HH", "HH"), ("H", "H"), ("N", "N"), ("V", "V"), ("VV", "VV")):
@@ -67,6 +73,11 @@ _m("m_sales", "Lifetime Sales", _S, "SUM(TOTAL_SALES)", "v")
 _m("m_ytd", "YTD Sales", _S, "SUM(YTD_SALES)", "v")
 _m("m_mtd", "MTD Sales", _S, "SUM(MTD_SALES)", "v")
 _m("m_all_sales", "All-Art Lifetime Sales", _S, "SUM(ALL_ARTICLES_LIFETIME_SALES)", "v")
+_T = "PERIOD SALES (time filter)"
+_m("m_p_v", "Period Sales", _T, "SUM(P_SALE_V)", "v")
+_m("m_p_q", "Period Sales Qty", _T, "SUM(P_SALE_Q)")
+_m("m_p_asp", "Period ASP", _T, "SUM(P_SALE_V) / NULLIF(SUM(P_SALE_Q), 0)", "x")
+_m("m_p_day", "Period Sales / Day", _T, "SUM(P_SALE_V) / NULLIF(COUNT(DISTINCT DT), 0)", "v")
 _P = "PROFITABILITY"
 _m("m_gp_psf", "GP / Sq Ft", _P, "SUM(GP_PSF_WEIGHTED_SUM) / NULLIF(SUM(ROI_AREA_SQFT), 0)", "x")
 _m("m_ach", "GP PSF Ach %", _P, "SUM(GP_PSF_ACH_WEIGHTED_SUM) / NULLIF(SUM(ROI_AREA_SQFT), 0)", "p")
@@ -89,14 +100,16 @@ BANDS = [("B1", "Excellent (80+)", 80, None), ("B2", "Good (60-79)", 60, 80), ("
          ("B4", "Below avg (20-39)", 20, 40), ("B5", "Poor (< 20)", None, 20)]
 
 # the view + the row's score band (SRM getScoreBadge) as a slicer
-SRC = (f"(SELECT v.*, CASE WHEN VENDOR_SCORE >= 80 THEN '1 EXCELLENT' WHEN VENDOR_SCORE >= 60 THEN '2 GOOD'"
-       f" WHEN VENDOR_SCORE >= 40 THEN '3 AVERAGE' WHEN VENDOR_SCORE >= 20 THEN '4 BELOW AVG' ELSE '5 POOR' END AS SCORE_BAND,"
-       f" IFF(PO_DEFICIT > 0, 'NEED PO', 'COVERED') AS PO_STATUS FROM {VIEW_} v)")
+SRC = (f"(SELECT v.*, CASE WHEN ROW_SCORE IS NULL THEN '6 NOT IN SRM' WHEN ROW_SCORE >= 80 THEN '1 EXCELLENT'"
+       f" WHEN ROW_SCORE >= 60 THEN '2 GOOD' WHEN ROW_SCORE >= 40 THEN '3 AVERAGE' WHEN ROW_SCORE >= 20 THEN '4 BELOW AVG'"
+       f" ELSE '5 POOR' END AS SCORE_BAND, CASE WHEN ROW_SCORE IS NULL THEN 'NOT IN SRM' WHEN ROW_PO_DEF > 0 THEN 'NEED PO'"
+       f" ELSE 'COVERED' END AS PO_STATUS FROM {VIEW_} v)")
 COLS = ["AS_OF", "DEPT", "VENDOR_CODE", "VENDOR_NAME", "VENDOR_NC", "DIVISION", "MAJOR_CATEGORY", "SCORE_BAND", "PO_STATUS",
         "ALL_ARTICLES_COUNT", "ALL_ARTICLES_LIFETIME_SALES", "QUALIFIED_ARTICLES", "TOTAL_SALES", "YTD_SALES", "MTD_SALES",
         "HH_COUNT", "H_COUNT", "N_COUNT", "V_COUNT", "VV_COUNT", "RATED_ART", "ROI_AREA_SQFT", "GP_PSF_WEIGHTED_SUM",
         "GP_PSF_ACH_WEIGHTED_SUM", "ROI_EBITDA_SUM", "ROI_INVESTMENT_SUM", "ACTIVE_PO_COUNT", "TOTAL_PO_VALUE",
-        "TOTAL_GRC_VALUE", "REQ_PO_VALUE", "PO_DEFICIT", "VENDOR_SCORE", "RANK_VALUE", "RANK_IN_MC", "VENDORS_IN_MC"]
+        "TOTAL_GRC_VALUE", "REQ_PO_VALUE", "PO_DEFICIT", "VENDOR_SCORE", "RANK_VALUE", "RANK_IN_MC", "VENDORS_IN_MC",
+        "ROW_KIND", "DT", "P_SALE_Q", "P_SALE_V", "FY_LBL", "QTR_LBL", "MON_LBL", "WK_LBL", "DAY_LBL"]
 
 
 def _catalogue():
@@ -113,7 +126,8 @@ _META = {"at": 0.0, "val": None}
 def _meta(refresh=False):
     if not refresh and _META["val"] is not None and time.time() - _META["at"] < 300:
         return _META["val"]
-    _n, rows = _read(f"SELECT MAX(AS_OF), COUNT(*), ROUND(SUM(TOTAL_SALES), 0), MAX(SRM_REFRESHED_AT) FROM {VIEW_}")
+    _n, rows = _read(f"SELECT MAX(AS_OF), COUNT_IF(ROW_KIND = 'P'), ROUND(SUM(TOTAL_SALES), 0) || ':' || MAX(DT),"
+                     f" MAX(SRM_REFRESHED_AT) FROM {VIEW_}")
     as_of, n, v, ref = rows[0] if rows else (None, 0, 0, None)
     ready = None
     if as_of is not None and n:
@@ -126,7 +140,11 @@ def _meta(refresh=False):
                        "lifetime sale of Rs 1 lakh or more; sales = lifetime sales of qualified articles. Vendor score (0-100) = "
                        "GP PSF achievement 40 + ROI 35 + HH% 25 points, from the row's own totals. Rank in MC = position in the "
                        "major category by rank value (sales x GP factor x ROI multiplier x HH multiplier). Required PO = 10% / 5% "
-                       "/ 3% of sales for HH% 70+ / 50+ / lower; PO shortage = required PO - open PO."]}
+                       "/ 3% of sales for HH% 70+ / 50+ / lower; PO shortage = required PO - open PO.",
+                       "Time hierarchy: the Year / Quarter / Month / Week / Day filters change only the PERIOD SALES columns "
+                       "(billing net sales from 1-Jan-2025 of each vendor x major category row, matched through the article master's "
+                       "vendor; "
+                       "all dates when no period is picked). Every SRM column stays as of today."]}
     _META.update(at=time.time(), val=val)
     return val
 
@@ -137,7 +155,13 @@ LEVELS = collections.OrderedDict([
     ("VENDOR", ("Vendor", "VENDOR_NC", None)),
     ("BAND", ("Score band", "SCORE_BAND", None)),
     ("POST", ("PO status", "PO_STATUS", None)),
+    ("FY", ("Year (FY)", "FY_LBL", None)),
+    ("QTR", ("Quarter", "QTR_LBL", None)),
+    ("MON", ("Month", "MON_LBL", None)),
+    ("WK", ("Week", "WK_LBL", None)),
+    ("DAY", ("Day", "DAY_LBL", None)),
 ])
+TIME_LV = ("FY", "QTR", "MON", "WK", "DAY")
 
 DEFAULT_COLS = [c["id"] for c in MEASURES if c["id"] not in ("m_all_sales", "m_grc_po", "m_vnd_mc", "m_rank_val")]
 
@@ -148,7 +172,7 @@ EXP = Explorer(
     presets={"store": ["DIV", "MC", "VENDOR"], "product": ["VENDOR", "MC"]},
     cfg_table=f"{SCH}.VENDOR_PERF_EXP_CONFIG",
     default_cols=DEFAULT_COLS,
-    tile_sql={"T_VND": "COUNT(DISTINCT VENDOR_CODE)", "T_SALES": "SUM(TOTAL_SALES)", "T_PO": "SUM(TOTAL_PO_VALUE)",
+    tile_sql={"T_VND": "COUNT(DISTINCT IFF(ROW_KIND = 'P', VENDOR_CODE, NULL))", "T_PSALE": "SUM(P_SALE_V)", "T_SALES": "SUM(TOTAL_SALES)", "T_PO": "SUM(TOTAL_PO_VALUE)",
               "T_GRC": "SUM(TOTAL_GRC_VALUE)", "T_HH": "SUM(HH_COUNT)", "T_RATED": "SUM(RATED_ART)",
               "T_SHORT": "SUM(PO_DEFICIT)", "T_SCORE": SCORE_SQL},
     grain=["DEPT", "DIVISION", "MAJOR_CATEGORY", "VENDOR_NC"],
@@ -156,10 +180,28 @@ EXP = Explorer(
     detail_levels=[],
     lead_dims=[("DEPT", "DEPT")],
     rollup=True,
-    level_order={"DIV": "1", "MC": "1", "BAND": "1", "POST": "1"},   # vendors: largest sales first (rank_sql)
+    level_order={"DIV": "1", "MC": "1", "BAND": "1", "POST": "1", "FY": "1 DESC", "QTR": "1 DESC", "MON": "1 DESC",
+                 "WK": "1 DESC", "DAY": "1 DESC"},   # vendors: largest sales first (rank_sql)
     search=["VENDOR", "MC", "DIV"], rank_sql="SUM(TOTAL_SALES)",
     sort_re=r"^m_sales$", file_stem="VENDOR_PERFORMANCE")
 _engine_config = EXP.config
+_engine_where = EXP._where
+
+
+def _where(path, filters):
+    """Time slicers / time path steps apply to the daily sales rows only: an SRM row (ROW_KIND 'P') always passes them."""
+    filters = dict(filters or {})
+    tf = {k: filters.pop(k) for k in list(filters) if k in TIME_LV and filters[k]}
+    tp = [p for p in (path or []) if str(p.get("level")) in TIME_LV]
+    conds, params = _engine_where([p for p in (path or []) if p not in tp], filters)
+    if tf or tp:
+        tc, tpar = _engine_where(tp, tf)
+        conds.append("(ROW_KIND = 'P' OR (" + " AND ".join(tc) + "))")
+        params.extend(tpar)
+    return conds, params
+
+
+EXP._where = _where
 
 
 def _default_layout():
@@ -201,7 +243,7 @@ def summary(req: SummaryReq, ctx: Ctx = Depends(require("mis.view"))):
     conds, params = EXP._where([], req.filters or {})
     where = (" WHERE " + " AND ".join(conds)) if conds else ""
     src = EXP.source(m["ready"])
-    sql_t = (f"SELECT COUNT(DISTINCT VENDOR_CODE) VND, SUM(QUALIFIED_ARTICLES) QA, SUM(HH_COUNT) HH, SUM(RATED_ART) RA,"
+    sql_t = (f"SELECT COUNT(DISTINCT IFF(ROW_KIND = 'P', VENDOR_CODE, NULL)) VND, SUM(P_SALE_V) PSALE, SUM(QUALIFIED_ARTICLES) QA, SUM(HH_COUNT) HH, SUM(RATED_ART) RA,"
              f" SUM(TOTAL_SALES) SALES, SUM(TOTAL_PO_VALUE) PO, SUM(TOTAL_GRC_VALUE) GRC, SUM(PO_DEFICIT) SHORT,"
              f" COUNT(DISTINCT IFF(TOTAL_PO_VALUE > 0, VENDOR_CODE, NULL)) VND_PO,"
              f" COUNT(DISTINCT IFF(PO_DEFICIT > 0, VENDOR_CODE, NULL)) VND_SHORT, {SCORE_SQL} SCORE,"
@@ -210,7 +252,7 @@ def summary(req: SummaryReq, ctx: Ctx = Depends(require("mis.view"))):
     band = ", ".join(f"COUNT_IF(S >= {lo if lo is not None else -1}" + (f" AND S < {hi}" if hi else "") + f") AS {k}"
                      for k, _l, lo, hi in BANDS)
     sql_d = (f"SELECT DIVISION, COUNT(*) N, {band}, SUM(SALES) SALES FROM (SELECT DIVISION, VENDOR_CODE, {SCORE_SQL} S,"
-             f" SUM(TOTAL_SALES) SALES FROM {src}{where} GROUP BY 1, 2) GROUP BY 1 ORDER BY SALES DESC NULLS LAST")
+             f" SUM(TOTAL_SALES) SALES FROM {src}{where}{' AND' if where else ' WHERE'} ROW_KIND = 'P' GROUP BY 1, 2) GROUP BY 1 ORDER BY SALES DESC NULLS LAST")
 
     def run():
         names, rows = EXP.read(sql_t, params)

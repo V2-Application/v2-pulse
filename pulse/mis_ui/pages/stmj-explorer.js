@@ -6561,6 +6561,7 @@
           card("Qualified articles", n(t.QA), "lifetime sale >= Rs 1 lakh"),
           card("HH articles", n(t.HH), pct(t.HH, t.RA) + " of rated articles"),
           card("Total sales", money(t.SALES), "lifetime, qualified articles"),
+          card("Period sales", money(t.PSALE), "billing sales in the time filter's period", "Year / Quarter / Month / Week / Day filter; all dates from Jan 2025 when none is picked"),
           card("Open PO value", money(t.PO), "PO coverage " + pct(t.PO, t.SALES)),
           card("GRC value", money(t.GRC), "GRC / PO " + (Number(t.PO) ? (Number(t.GRC) / Number(t.PO)).toFixed(2) : "–")),
           card("Vendor score", t.SCORE === null || t.SCORE === undefined ? "–" : M.fmt(t.SCORE, "int"), "GP PSF ach " + (t.ACH == null ? "–" : Number(t.ACH).toFixed(0) + "%") + " · ROI " + (t.ROI == null ? "–" : Number(t.ROI).toFixed(0) + "%"),
@@ -6601,7 +6602,9 @@
       stickyHScroll: true, autoFit: true, unitNote: true, sumUnit: true, drillRepeat: true, dblFilter: true, fullGrid: true, leadToggle: true,
       storeH: ["COMPANY", "DIV", "MC"], storeAttrH: [], prodH: ["VENDOR"], attrH: ["BAND", "POST"],
       storePill: "Division / MC", prodPill: "Vendor", wideDims: ["VENDOR_NC", "VENDOR_NAME"],
-      sub: "SRM Vendor Performance (srm.v2retail.com/analytics/vendor-performance): every vendor by division and major category - articles by performance bucket (HH / H / N / V / VV), lifetime / YTD / MTD sales of qualified articles, GP per sq ft and achievement, ROI, open PO and GRC value, PO coverage and shortage, vendor score (0-100) and rank in the major category. Copied from SRM every morning.",
+      // 10-Dec-2026 V60755: time hierarchy - filters the PERIOD SALES columns only (server: SRM rows pass every time filter)
+      timeH: ["FY", "QTR", "MON", "WK", "DAY"], timeAttrH: [], timePill: "Time hierarchy",
+      sub: "SRM Vendor Performance (srm.v2retail.com/analytics/vendor-performance): every vendor by division and major category - articles by performance bucket (HH / H / N / V / VV), lifetime / YTD / MTD sales of qualified articles, GP per sq ft and achievement, ROI, open PO and GRC value, PO coverage and shortage, vendor score (0-100) and rank in the major category. Copied from SRM every morning. The Time hierarchy (Year › Quarter › Month › Week › Day) changes the PERIOD SALES columns (billing sales from Jan 2025); the SRM columns stay as of today.",
       grain: "vendor x major category", allName: "all vendors", rowLabel: "Division › major category › vendor",
       gbyNames: { DIV: "DIVISION", MC: "MAJOR CAT", VENDOR: "VENDOR" },
       quickF: ["DIV", "MC", "VENDOR", "BAND", "POST"],
@@ -6611,11 +6614,12 @@
       presetLabels: { store: "Division › Major cat › Vendor", product: "Vendor › Major cat (vendor-wise)" },
       searchPh: "Jump to vendor, major category, division…",
       rebuildTitle: "", rebuildAsk: ["", ""],
-      tileKeys: ["As of", "Vendors", "Total sales", "Open PO value", "HH %", "Vendor score"],
+      tileKeys: ["As of", "Vendors", "Total sales", "Period sales", "Open PO value", "HH %", "Vendor score"],
       tiles: function (v, ready) {
         return [asOfTile(ready, "copied from SRM"),
           { k: "Vendors", v: M.fmt(v.T_VND, "int"), s: "with sales or open PO" },
           { k: "Total sales", v: money(v.T_SALES), s: "lifetime, qualified articles" },
+          { k: "Period sales", v: money(v.T_PSALE), s: "billing, the time filter's period" },
           { k: "Open PO value", v: money(v.T_PO), s: "PO coverage " + pct(v.T_PO, v.T_SALES) },
           { k: "HH %", v: pct(v.T_HH, v.T_RATED), s: M.fmt(v.T_HH, "int") + " HH articles" },
           { k: "Vendor score", v: v.T_SCORE === null || v.T_SCORE === undefined ? "–" : M.fmt(v.T_SCORE, "int"), s: "PO shortage " + money(v.T_SHORT) }];
