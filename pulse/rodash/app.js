@@ -1074,7 +1074,7 @@
       case "v01prod": return ZC.concat(["SSN"]);
       case "grt": case "hrmove": case "grt2": return ST3;
       case "grtbgt": return ["ZONE", "STATE", "CLUSTER", "STORE"];
-      case "grtbgt_prodx": return ["ZONE", "CLUSTER"];
+      case "grtbgt_prodx": return ["ZONE", "CLUSTER", "STORE"];   // 10-Dec-2026 (user): STORE tab after CLUSTER
       case "hrgrp": return o.what === "VACANT" ? ["DESIGNATION", "ZONE", "STATE", "CLUSTER"] : o.what === "SHORTAGE" ? ["DESIGNATION", "ZONE", "STATE", "CLUSTER", "STORE"]
                                                  : ["DESIGNATION", "STATE", "ZONE", "CLUSTER"];
       case "cstr": return ST3.concat(["SLAB", "STORE"]);
@@ -1428,8 +1428,33 @@
       var gsc = st.scope || "T:T2";
       if ((gsc[0] === "T" && gsc !== "T:T2") || (gsc[0] === "Z" && gsc.indexOf("Z:T2-") !== 0))
         return Promise.reject(new Error("GRT BGT VS ACT is for territory 2 stores only: pick TOTAL, TERRITORY T2 or a T2 zone."));
-      return packVals("prodx", gw, L, gsc).then(function (v) {
-        var t = v.tot, td = per === "TD";
+      // 10-Dec-2026 (user): STORE tab = the report's store sheet (MAIN, one row per store, 200 a page), T2 stores of the scope
+      function grtStores() {
+        var base = "/api/v1/productivity-report/MAIN", all = [];
+        function page(off) {
+          return limited(base + "?offset=" + off).then(function (d) {
+            all = all.concat(d.rows || []);
+            return off + (d.page_rows || 200) < (d.total || 0) ? page(off + (d.page_rows || 200)) : d;
+          });
+        }
+        return page(0).then(function (d) {
+          var cols = d.columns || [];
+          function ci(path) { for (var i = 0; i < cols.length; i++) if (cols[i].groups.concat([cols[i].name]).join(" / ") === path) return i; return -1; }
+          function li(nm) { for (var i = 0; i < cols.length; i++) if (!cols[i].groups.length && up(norm(cols[i].name)) === nm) return i; return -1; }
+          var tc = li("TERRITORY"), zc = li("ZONE"), sc = li("ST CD"), nc = li("ST NM"), ix = {};
+          Object.keys(gw).forEach(function (k) { ix[k] = ci(gw[k]); });
+          if (sc < 0 || tc < 0) throw new Error("Productivity report store sheet: store code or territory column not found.");
+          return all.filter(function (r) {
+            return norm(r[sc]) && up(norm(r[tc])) === "T2" && (gsc[0] !== "Z" || up(norm(r[zc])) === up(gsc.slice(2)));
+          }).map(function (r) {
+            var o = {}; Object.keys(ix).forEach(function (k) { o[k] = ix[k] >= 0 ? n(r[ix[k]]) : null; });
+            return [sname(r[sc], nc >= 0 ? r[nc] : ""), o];
+          });
+        });
+      }
+      return Promise.all([packVals("prodx", gw, L, gsc), L === "STORE" ? grtStores() : null]).then(function (pr) {
+        var v = pr[0], td = per === "TD", t = v.tot;
+        if (pr[1]) v.rows = pr[1];
         function a(b, k) { return td ? b[k + "T"] : b[k + "M"]; }
         var bgt = function (b) { return td ? b.PROCP : b.PROCB; };   // TD: today's target (plan); MTD: the GRT budget
         var pl = function (b) { return td ? b.PROCP : b.PROCQ; };     // 09-Dec-2026 (user): ACH % against the plan (TD plan / MTD plan)
@@ -1438,7 +1463,7 @@
                  ach: dv(a(t, "PROC"), pl(t)),
                  head: (td ? ["TGT"] : ["BGT", "MTD PLAN"]).concat(["SEARCH", "SCAN", "PROCESS", "ACH %"]).concat(td ? [] : ["BALANCE"]),
                  kinds: (td ? ["n"] : ["n", "n"]).concat(["n", "n", "n", "p"]).concat(td ? [] : ["n"]),
-                 rows: v.rows.map(function (r) { var b = r[1]; return [r[0], (td ? [bgt(b)] : [bgt(b), pl(b)]).concat([a(b, "SRCH"), a(b, "SCAN"), a(b, "PROC"), dv(a(b, "PROC"), pl(b))]).concat(td ? [] : [b.PROCL])]; }),
+                 rows: (L === "STORE" ? v.rows.slice().sort(function (x, y) { return (pl(y[1]) || 0) - (pl(x[1]) || 0); }) : v.rows).map(function (r) { var b = r[1]; return [r[0], (td ? [bgt(b)] : [bgt(b), pl(b)]).concat([a(b, "SRCH"), a(b, "SCAN"), a(b, "PROC"), dv(a(b, "PROC"), pl(b))]).concat(td ? [] : [b.PROCL])]; }),
                  page: v.page,
                  note: "Territory 2 stores. Retail app Manpower Planning (SOMPS) GRT blocks, via the Productivity report (refreshed every 2 hours): " + (td ? "TGT = today's GRT plan (day-wise BGT), ACT = today's qty per step; TTL BGT = the month's GRT budget." :
                    "BGT = the store's GRT budget, ACT = qty done this month per step (searching > scanning > processing), BALANCE = budget still to do.") +
