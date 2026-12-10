@@ -11,12 +11,12 @@
   "use strict";
   if (window.__pulseMgapSum) return;
   window.__pulseMgapSum = true;
-  var VIEWS = {
-    "hr-mngmt-gap-report": [
-      { k: "ZONE", t: "ZONE", one: "zone", many: "zones", by: ["TERRITORY", "ZONE", "ZM_NM"] },
-      { k: "TERRITORY", t: "TERRITORY", one: "territory", many: "territories", by: ["TERRITORY", "TERRITORY_NM"] },
-      { k: "STORE", t: "STORE", by: null }]
-  };
+  var HR_GAP = [
+    { k: "ZONE", t: "ZONE", one: "zone", many: "zones", by: ["TERRITORY", "ZONE", "ZM_NM"] },
+    { k: "TERRITORY", t: "TERRITORY", one: "territory", many: "territories", by: ["TERRITORY", "TERRITORY_NM"] },
+    { k: "STORE", t: "STORE", by: null }];
+  // 10-Dec-2026: + NON MANAGEMENT GAP REPORT (user: "add same buttons in non management gap report")
+  var VIEWS = { "hr-mngmt-gap-report": HR_GAP, "hr-non-mngmt-gap-report": HR_GAP };
   var BAR = "pulse-mgs-bar", PANEL = "pulse-mgs-panel";
 
   function code() { var m = /^\/masters\/view\/([^\/?#]+)/.exec(location.pathname); return m ? decodeURIComponent(m[1]) : null; }
