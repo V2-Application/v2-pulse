@@ -263,13 +263,6 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("DC maj-cat / generic not loaded")
-    # CURRENT MRDC DISPLAY GAP (11-Dec-2026): CURRENT MRST's format at DC level, from the DC Maj-cat rows - /api/v1/mis/mrdc-gap
-    try:
-        from . import mis_mrdc_gap
-        app.include_router(mis_mrdc_gap.router)
-    except Exception:  # noqa: BLE001
-        import logging
-        logging.getLogger("pulse.mis").exception("CURRENT MRDC DISPLAY GAP not loaded")
     # DFS saved MIS reports as explorers (18-Nov-2026: DAY-WISE-RXL-SUMMARY) - /api/v1/mis/dfs-x/<slug>
     try:
         from . import mis_dfs_rpt_explorers
