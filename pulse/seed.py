@@ -92,7 +92,8 @@ def run(cur):
 
 # 25-Nov-2026: library folder scripts in deploy/ (Postgres takes only local connections, so they run at start-up
 # instead of by hand). Each is idempotent; a failure is logged and rolled back to its savepoint - it never stops the start.
-DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql"]   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
+DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
+                     "add_var_po_pr_po_mj_report.sql"]   # 11-Dec-2026: B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 
 
 def _deploy_folders(cur):
