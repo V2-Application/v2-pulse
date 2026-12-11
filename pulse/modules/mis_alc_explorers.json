@@ -20912,13 +20912,31 @@
     "fmt": "q",
     "sql": "SUM(OPT_SHORT_ST_COUNT)",
     "hidden": false
+   },
+   {
+    "id": "TTL_MSA",
+    "label": "TTL MSA",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(TTL_MSA)",
+    "hidden": false
+   },
+   {
+    "id": "TTL_MSA_OPT",
+    "label": "TTL MSA OPT",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(TTL_MSA_OPT)",
+    "hidden": false
    }
   ],
   "default_cols": [
    "BGT_OPT",
    "AVAILABLE_OPT",
    "OPT_SHORT",
-   "OPT_SHORT_ST_COUNT"
+   "OPT_SHORT_ST_COUNT",
+   "TTL_MSA",
+   "TTL_MSA_OPT"
   ],
   "order": [
    "_d_SEG",
@@ -20931,6 +20949,8 @@
    "AVAILABLE_OPT",
    "OPT_SHORT",
    "OPT_SHORT_ST_COUNT",
+   "TTL_MSA",
+   "TTL_MSA_OPT",
    "_d_GAP",
    "_d_REPORT_DATE"
   ],
@@ -20947,7 +20967,9 @@
    "BGT_OPT": "BGT OPT",
    "AVAILABLE_OPT": "AVAILABLE OPT",
    "OPT_SHORT": "OPT SHORT",
-   "OPT_SHORT_ST_COUNT": "OPTION SHORT STORE COUNT"
+   "OPT_SHORT_ST_COUNT": "OPTION SHORT STORE COUNT",
+   "TTL_MSA": "TTL MSA",
+   "TTL_MSA_OPT": "TTL MSA OPT"
   },
   "store": [],
   "prod": [
@@ -20957,7 +20979,7 @@
    "MAJ_CAT"
   ],
   "frozen0": "_d_SEG",
-  "note": "CO-MJ OPTION GAP - only the MAJ-CATs with a gap (GAP = OPTION SHORT), one row per MAJ-CAT for the ARS session picked in the dropdown (last session of each day, newest first), from the ARS run's 03-CO-MJ sheet. BGT OPT = MAX-BGT OPT CNT (budgeted options after allocation); OPT SHORT = SHORT OPT (AFT ALC), the options still short after allocation; AVAILABLE OPT = BGT OPT - OPT SHORT; OPTION SHORT STORE COUNT = number of stores short of options in the MAJ-CAT (OPT SH ST-COUNT). GAP = OPTION SHORT when OPT SHORT is above 10 AND OPTION SHORT STORE COUNT is above 50; every other MAJ-CAT is OK and is not shown. SSN MW / HW are shown as W. TOTAL / SUB TOTAL add the columns."
+  "note": "CO-MJ OPTION GAP - only the MAJ-CATs with a gap (GAP = OPTION SHORT), one row per MAJ-CAT for the ARS session picked in the dropdown (last session of each day, newest first), from the ARS run's 03-CO-MJ sheet. BGT OPT = MAX-BGT OPT CNT (budgeted options after allocation); OPT SHORT = SHORT OPT (AFT ALC), the options still short after allocation; AVAILABLE OPT = BGT OPT - OPT SHORT; OPTION SHORT STORE COUNT = number of stores short of options in the MAJ-CAT (OPT SH ST-COUNT). TTL MSA = 03-CO-MJ TTL MSA (MSA quantity left, DH24 + DW01); TTL MSA OPT = MSA options left (DH24-REM-MSA OPT + DW01-REM-MSA OPT). GAP = OPTION SHORT when OPT SHORT is above 10 AND OPTION SHORT STORE COUNT is above 50; every other MAJ-CAT is OK and is not shown. SSN MW / HW are shown as W. TOTAL / SUB TOTAL add the columns."
  },
  "alc-st-mj-option-gap": {
   "title": "ST MJ OPTION GAP",
