@@ -23532,5 +23532,568 @@
    "MAJ_CAT"
   ],
   "frozen0": "_d_SEG"
+ },
+ "scm-central-summary-all": {
+  "title": "CENTRAL SCM SUMMARY RPT (REGULAR + GRT)",
+  "view": "V2RETAIL.PULSE.V_RPT_SCM_CENTRAL_SUMMARY_X",
+  "date_col": "RPT_DATE",
+  "levels": [
+   [
+    "RPT_DATE",
+    "DATE",
+    "RPT_DATE"
+   ],
+   [
+    "RDC",
+    "RDC",
+    "RDC"
+   ],
+   [
+    "ROW_NO",
+    "S.NO",
+    "ROW_NO"
+   ],
+   [
+    "SHEET",
+    "SHEET",
+    "SHEET"
+   ],
+   [
+    "SECTION",
+    "SECTION",
+    "SECTION"
+   ],
+   [
+    "DEPT",
+    "DEPT",
+    "DEPT"
+   ],
+   [
+    "SUB_DEPT",
+    "SUB-DEPT",
+    "SUB_DEPT"
+   ],
+   [
+    "PROCESS",
+    "PROCESS",
+    "PROCESS"
+   ],
+   [
+    "REMARKS",
+    "REMARKS",
+    "REMARKS"
+   ]
+  ],
+  "meas": [
+   {
+    "id": "OP_LOT",
+    "label": "NO OF LOT",
+    "group": "OPENING PEND",
+    "fmt": "q",
+    "sql": "SUM(OP_LOT)",
+    "hidden": false
+   },
+   {
+    "id": "OP_QTY",
+    "label": "Q",
+    "group": "OPENING PEND",
+    "fmt": "q",
+    "sql": "SUM(OP_QTY)",
+    "hidden": false
+   },
+   {
+    "id": "OP_VAL",
+    "label": "V",
+    "group": "OPENING PEND",
+    "fmt": "q",
+    "sql": "SUM(OP_VAL)",
+    "hidden": false
+   },
+   {
+    "id": "CL_LOT",
+    "label": "NO OF LOT",
+    "group": "DAY CLOSING (PND) / CL-PEND",
+    "fmt": "q",
+    "sql": "SUM(CL_LOT)",
+    "hidden": false
+   },
+   {
+    "id": "CL_HU",
+    "label": "NO OF HU",
+    "group": "DAY CLOSING (PND) / CL-PEND",
+    "fmt": "q",
+    "sql": "SUM(CL_HU)",
+    "hidden": false
+   },
+   {
+    "id": "CL_QTY",
+    "label": "QTY",
+    "group": "DAY CLOSING (PND) / CL-PEND",
+    "fmt": "q",
+    "sql": "SUM(CL_QTY)",
+    "hidden": false
+   },
+   {
+    "id": "CL_VAL",
+    "label": "VAL",
+    "group": "DAY CLOSING (PND) / CL-PEND",
+    "fmt": "q",
+    "sql": "SUM(CL_VAL)",
+    "hidden": false
+   },
+   {
+    "id": "OA_LOT",
+    "label": "NO OF LOT",
+    "group": "OVERAGEING>2",
+    "fmt": "q",
+    "sql": "SUM(OA_LOT)",
+    "hidden": false
+   },
+   {
+    "id": "OA_HU",
+    "label": "NO OF HU",
+    "group": "OVERAGEING>2",
+    "fmt": "q",
+    "sql": "SUM(OA_HU)",
+    "hidden": false
+   },
+   {
+    "id": "OA_QTY",
+    "label": "QTY",
+    "group": "OVERAGEING>2",
+    "fmt": "q",
+    "sql": "SUM(OA_QTY)",
+    "hidden": false
+   },
+   {
+    "id": "OA_VAL",
+    "label": "VAL",
+    "group": "OVERAGEING>2",
+    "fmt": "q",
+    "sql": "SUM(OA_VAL)",
+    "hidden": false
+   },
+   {
+    "id": "TD_LOT_BGT",
+    "label": "LOT BGT",
+    "group": "PROCESS DONE - TD",
+    "fmt": "q",
+    "sql": "SUM(TD_LOT_BGT)",
+    "hidden": false
+   },
+   {
+    "id": "TD_LOT_ACT",
+    "label": "LOT ACT",
+    "group": "PROCESS DONE - TD",
+    "fmt": "q",
+    "sql": "SUM(TD_LOT_ACT)",
+    "hidden": false
+   },
+   {
+    "id": "TD_QTY_BGT",
+    "label": "QTY BGT",
+    "group": "PROCESS DONE - TD",
+    "fmt": "q",
+    "sql": "SUM(TD_QTY_BGT)",
+    "hidden": false
+   },
+   {
+    "id": "TD_QTY_ACT",
+    "label": "QTY ACT",
+    "group": "PROCESS DONE - TD",
+    "fmt": "q",
+    "sql": "SUM(TD_QTY_ACT)",
+    "hidden": false
+   },
+   {
+    "id": "TD_VAL_BGT",
+    "label": "VAL BGT",
+    "group": "PROCESS DONE - TD",
+    "fmt": "q",
+    "sql": "SUM(TD_VAL_BGT)",
+    "hidden": false
+   },
+   {
+    "id": "TD_VAL_ACT",
+    "label": "VAL ACT",
+    "group": "PROCESS DONE - TD",
+    "fmt": "q",
+    "sql": "SUM(TD_VAL_ACT)",
+    "hidden": false
+   },
+   {
+    "id": "TD_HU_BGT",
+    "label": "NO OF HU BGT",
+    "group": "PROCESS DONE - TD",
+    "fmt": "q",
+    "sql": "SUM(TD_HU_BGT)",
+    "hidden": false
+   },
+   {
+    "id": "TD_HU_ACT",
+    "label": "NO OF HU ACT",
+    "group": "PROCESS DONE - TD",
+    "fmt": "q",
+    "sql": "SUM(TD_HU_ACT)",
+    "hidden": false
+   },
+   {
+    "id": "TD_BOX",
+    "label": "BOX",
+    "group": "PROCESS DONE - TD",
+    "fmt": "q",
+    "sql": "SUM(TD_BOX)",
+    "hidden": false
+   },
+   {
+    "id": "TD_BORA",
+    "label": "BORA",
+    "group": "PROCESS DONE - TD",
+    "fmt": "q",
+    "sql": "SUM(TD_BORA)",
+    "hidden": false
+   },
+   {
+    "id": "MP_BENCH",
+    "label": "BENCHMARK",
+    "group": "TD MANPOWER (GRT)",
+    "fmt": "x",
+    "sql": "SUM(MP_BENCH) / NULLIF(COUNT(MP_BENCH), 0)",
+    "hidden": false
+   },
+   {
+    "id": "MP_BGT_HRS",
+    "label": "BGT",
+    "group": "TD MANPOWER (GRT)",
+    "fmt": "q",
+    "sql": "SUM(MP_BGT_HRS)",
+    "hidden": false
+   },
+   {
+    "id": "MP_ACT_HRS",
+    "label": "ACT",
+    "group": "TD MANPOWER (GRT)",
+    "fmt": "q",
+    "sql": "SUM(MP_ACT_HRS)",
+    "hidden": false
+   },
+   {
+    "id": "MP_BGT_MP",
+    "label": "BGT-COUNT",
+    "group": "TD MANPOWER (GRT)",
+    "fmt": "q",
+    "sql": "SUM(MP_BGT_MP)",
+    "hidden": false
+   },
+   {
+    "id": "MP_ACT_MP",
+    "label": "ACT-COUNT",
+    "group": "TD MANPOWER (GRT)",
+    "fmt": "q",
+    "sql": "SUM(MP_ACT_MP)",
+    "hidden": false
+   },
+   {
+    "id": "MP_PROD",
+    "label": "PRODUCTIVITY",
+    "group": "TD MANPOWER (GRT)",
+    "fmt": "x",
+    "sql": "SUM(MP_PROD) / NULLIF(COUNT(MP_PROD), 0)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_LOT_BGT",
+    "label": "LOT BGT",
+    "group": "PROCESS DONE - MTD",
+    "fmt": "q",
+    "sql": "SUM(MTD_LOT_BGT)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_LOT_ACT",
+    "label": "LOT ACT",
+    "group": "PROCESS DONE - MTD",
+    "fmt": "q",
+    "sql": "SUM(MTD_LOT_ACT)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_QTY_BGT",
+    "label": "Q BGT",
+    "group": "PROCESS DONE - MTD",
+    "fmt": "q",
+    "sql": "SUM(MTD_QTY_BGT)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_QTY_ACT",
+    "label": "Q ACT",
+    "group": "PROCESS DONE - MTD",
+    "fmt": "q",
+    "sql": "SUM(MTD_QTY_ACT)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_VAL_BGT",
+    "label": "VAL BGT",
+    "group": "PROCESS DONE - MTD",
+    "fmt": "q",
+    "sql": "SUM(MTD_VAL_BGT)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_VAL_ACT",
+    "label": "VAL ACT",
+    "group": "PROCESS DONE - MTD",
+    "fmt": "q",
+    "sql": "SUM(MTD_VAL_ACT)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_HU_BGT",
+    "label": "NO OF HU BGT",
+    "group": "PROCESS DONE - MTD",
+    "fmt": "q",
+    "sql": "SUM(MTD_HU_BGT)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_HU_ACT",
+    "label": "NO OF HU ACT",
+    "group": "PROCESS DONE - MTD",
+    "fmt": "q",
+    "sql": "SUM(MTD_HU_ACT)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_BOX",
+    "label": "BOX",
+    "group": "PROCESS DONE - MTD",
+    "fmt": "q",
+    "sql": "SUM(MTD_BOX)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_BORA",
+    "label": "BORA",
+    "group": "PROCESS DONE - MTD",
+    "fmt": "q",
+    "sql": "SUM(MTD_BORA)",
+    "hidden": false
+   },
+   {
+    "id": "MTDMP_BENCH",
+    "label": "BENCHMARK",
+    "group": "MTD MANPOWER (GRT)",
+    "fmt": "x",
+    "sql": "SUM(MTDMP_BENCH) / NULLIF(COUNT(MTDMP_BENCH), 0)",
+    "hidden": false
+   },
+   {
+    "id": "MTDMP_BGT_QTY",
+    "label": "BGT",
+    "group": "MTD MANPOWER (GRT)",
+    "fmt": "q",
+    "sql": "SUM(MTDMP_BGT_QTY)",
+    "hidden": false
+   },
+   {
+    "id": "MTDMP_ACT_QTY",
+    "label": "ACT",
+    "group": "MTD MANPOWER (GRT)",
+    "fmt": "q",
+    "sql": "SUM(MTDMP_ACT_QTY)",
+    "hidden": false
+   },
+   {
+    "id": "MTDMP_BGT_CNT",
+    "label": "BGT-COUNT",
+    "group": "MTD MANPOWER (GRT)",
+    "fmt": "q",
+    "sql": "SUM(MTDMP_BGT_CNT)",
+    "hidden": false
+   },
+   {
+    "id": "MTDMP_ACT_CNT",
+    "label": "ACT-COUNT",
+    "group": "MTD MANPOWER (GRT)",
+    "fmt": "q",
+    "sql": "SUM(MTDMP_ACT_CNT)",
+    "hidden": false
+   },
+   {
+    "id": "MTDMP_PROD",
+    "label": "PRODUCTIVITY",
+    "group": "MTD MANPOWER (GRT)",
+    "fmt": "x",
+    "sql": "SUM(MTDMP_PROD) / NULLIF(COUNT(MTDMP_PROD), 0)",
+    "hidden": false
+   }
+  ],
+  "default_cols": [
+   "OP_LOT",
+   "OP_QTY",
+   "OP_VAL",
+   "CL_LOT",
+   "CL_HU",
+   "CL_QTY",
+   "CL_VAL",
+   "OA_LOT",
+   "OA_HU",
+   "OA_QTY",
+   "OA_VAL",
+   "TD_LOT_BGT",
+   "TD_LOT_ACT",
+   "TD_QTY_BGT",
+   "TD_QTY_ACT",
+   "TD_VAL_BGT",
+   "TD_VAL_ACT",
+   "TD_HU_BGT",
+   "TD_HU_ACT",
+   "TD_BOX",
+   "TD_BORA",
+   "MP_BENCH",
+   "MP_BGT_HRS",
+   "MP_ACT_HRS",
+   "MP_BGT_MP",
+   "MP_ACT_MP",
+   "MP_PROD",
+   "MTD_LOT_BGT",
+   "MTD_LOT_ACT",
+   "MTD_QTY_BGT",
+   "MTD_QTY_ACT",
+   "MTD_VAL_BGT",
+   "MTD_VAL_ACT",
+   "MTD_HU_BGT",
+   "MTD_HU_ACT",
+   "MTD_BOX",
+   "MTD_BORA",
+   "MTDMP_BENCH",
+   "MTDMP_BGT_QTY",
+   "MTDMP_ACT_QTY",
+   "MTDMP_BGT_CNT",
+   "MTDMP_ACT_CNT",
+   "MTDMP_PROD"
+  ],
+  "order": [
+   "_d_RDC",
+   "_d_ROW_NO",
+   "_d_SHEET",
+   "_d_SECTION",
+   "_d_DEPT",
+   "_d_SUB_DEPT",
+   "_d_PROCESS",
+   "OP_LOT",
+   "OP_QTY",
+   "OP_VAL",
+   "CL_LOT",
+   "CL_HU",
+   "CL_QTY",
+   "CL_VAL",
+   "OA_LOT",
+   "OA_HU",
+   "OA_QTY",
+   "OA_VAL",
+   "TD_LOT_BGT",
+   "TD_LOT_ACT",
+   "TD_QTY_BGT",
+   "TD_QTY_ACT",
+   "TD_VAL_BGT",
+   "TD_VAL_ACT",
+   "TD_HU_BGT",
+   "TD_HU_ACT",
+   "TD_BOX",
+   "TD_BORA",
+   "MP_BENCH",
+   "MP_BGT_HRS",
+   "MP_ACT_HRS",
+   "MP_BGT_MP",
+   "MP_ACT_MP",
+   "MP_PROD",
+   "MTD_LOT_BGT",
+   "MTD_LOT_ACT",
+   "MTD_QTY_BGT",
+   "MTD_QTY_ACT",
+   "MTD_VAL_BGT",
+   "MTD_VAL_ACT",
+   "MTD_HU_BGT",
+   "MTD_HU_ACT",
+   "MTD_BOX",
+   "MTD_BORA",
+   "MTDMP_BENCH",
+   "MTDMP_BGT_QTY",
+   "MTDMP_ACT_QTY",
+   "MTDMP_BGT_CNT",
+   "MTDMP_ACT_CNT",
+   "MTDMP_PROD",
+   "_d_REMARKS"
+  ],
+  "groups": [],
+  "labels": {
+   "_d_RDC": "RDC",
+   "_d_ROW_NO": "S.NO",
+   "_d_SHEET": "SHEET",
+   "_d_SECTION": "SECTION",
+   "_d_DEPT": "DEPT",
+   "_d_SUB_DEPT": "SUB-DEPT",
+   "_d_PROCESS": "PROCESS",
+   "_d_REMARKS": "REMARKS",
+   "OP_LOT": "NO OF LOT",
+   "OP_QTY": "Q",
+   "OP_VAL": "V",
+   "CL_LOT": "NO OF LOT",
+   "CL_HU": "NO OF HU",
+   "CL_QTY": "QTY",
+   "CL_VAL": "VAL",
+   "OA_LOT": "NO OF LOT",
+   "OA_HU": "NO OF HU",
+   "OA_QTY": "QTY",
+   "OA_VAL": "VAL",
+   "TD_LOT_BGT": "LOT BGT",
+   "TD_LOT_ACT": "LOT ACT",
+   "TD_QTY_BGT": "QTY BGT",
+   "TD_QTY_ACT": "QTY ACT",
+   "TD_VAL_BGT": "VAL BGT",
+   "TD_VAL_ACT": "VAL ACT",
+   "TD_HU_BGT": "NO OF HU BGT",
+   "TD_HU_ACT": "NO OF HU ACT",
+   "TD_BOX": "BOX",
+   "TD_BORA": "BORA",
+   "MP_BENCH": "BENCHMARK",
+   "MP_BGT_HRS": "BGT",
+   "MP_ACT_HRS": "ACT",
+   "MP_BGT_MP": "BGT-COUNT",
+   "MP_ACT_MP": "ACT-COUNT",
+   "MP_PROD": "PRODUCTIVITY",
+   "MTD_LOT_BGT": "LOT BGT",
+   "MTD_LOT_ACT": "LOT ACT",
+   "MTD_QTY_BGT": "Q BGT",
+   "MTD_QTY_ACT": "Q ACT",
+   "MTD_VAL_BGT": "VAL BGT",
+   "MTD_VAL_ACT": "VAL ACT",
+   "MTD_HU_BGT": "NO OF HU BGT",
+   "MTD_HU_ACT": "NO OF HU ACT",
+   "MTD_BOX": "BOX",
+   "MTD_BORA": "BORA",
+   "MTDMP_BENCH": "BENCHMARK",
+   "MTDMP_BGT_QTY": "BGT",
+   "MTDMP_ACT_QTY": "ACT",
+   "MTDMP_BGT_CNT": "BGT-COUNT",
+   "MTDMP_ACT_CNT": "ACT-COUNT",
+   "MTDMP_PROD": "PRODUCTIVITY"
+  },
+  "store": [
+   "RDC"
+  ],
+  "prod": [
+   "SHEET",
+   "SECTION",
+   "DEPT",
+   "SUB_DEPT",
+   "PROCESS"
+  ],
+  "frozen0": "_d_PROCESS",
+  "pick_label": "Report date",
+  "note": "CENTRAL SCM SUMMARY RPT - both sheets of the CENTRAL SCM-SUMMRY-RPT format (SHEET REGULAR / GRT; S.NO 1- = REGULAR row, 2- = GRT row) for the report date picked in the dropdown (the last 31 days, newest first; built every day ~8:15 PM IST). DH24 = FRK, DW01 = KOL, DK04 = Bangalore RDC. Processes have different units: pick one RDC / process before reading TOTAL and SUB TOTAL. Benchmark and productivity show their average."
  }
 }
