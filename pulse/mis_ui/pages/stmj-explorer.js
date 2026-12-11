@@ -4536,6 +4536,8 @@
       D.rows.forEach(function (r, ri) {
        (TDN ? TDN.times : [null]).forEach(function (tt, ti) {
         var rk = detailRk(r) + (tt ? "~" + tt : ""), tr = el("tr", { "data-rk": rk, "class": TDN ? (ti === 0 ? "sx-tb1" : "sx-tbn") : null });
+        // P.rowCls (opt-in, 11-Dec-2026 LOC._ABSENT): a class for the whole detail row (the Excel's red rows)
+        if (P.rowCls) { var rcx = P.rowCls(r); if (rcx) tr.classList.add(rcx); }
         if (GUT) tr.appendChild(el("td", { "class": "sxf-gut", text: TDN ? (ti === 0 ? String((D.page - 1) * D.limit + ri + 1) : "") : String((D.page - 1) * D.limit + ri + 1) }));
         cs.forEach(function (m) {
           var td;
@@ -6495,13 +6497,16 @@
     var onPage = /^\/mis\/hr-gap/.test(location.pathname);
     // 11-Dec-2026: the MANAGEMENT / NON MANAGEMENT tabs keep the GRC PEND PO WISE look (server formats), not the navy SRM headings
     if (onPage && !/[?&]rpt=hr-gap-((non)?mngmt|absent)\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
-    // 11-Dec-2026 LOC._ABSENT TD/MTD GAP REPORT: the Excel's colours - ABSENT band yellow, other bands / SUBTOTAL light blue, bold
+    // 11-Dec-2026 LOC._ABSENT TD/MTD GAP REPORT: the Excel's colours (sheet LOC. WISE, theme accent 2 + 60% = #F8CBAD) -
+    // ABSENT band yellow, SUBTOTAL + filter row peach and bold, yellow column before ATR, red rows (sx-absred, P.rowCls)
     if (onPage && /[?&]rpt=hr-gap-absent\b/i.test(location.search)) {
       document.documentElement.setAttribute("data-hrabs", "1");
       document.head.appendChild(el("style", { text:
-        "html[data-hrabs] table.sx thead th.grp{background:#BDD7EE!important;color:#000!important;font-weight:700}" +
+        "html[data-hrabs] table.sx thead th.grp{background:#F8CBAD!important;color:#000!important;font-weight:700}" +
         "html[data-hrabs] table.sx thead th.grp[title=ABSENT]{background:#FFFF00!important}" +
-        "html[data-hrabs] table.sx tr.sx-tot td{background:#BDD7EE!important;color:#000!important;font-weight:700}" }));
+        "html[data-hrabs] table.sx tr.sx-tot td,html[data-hrabs] table.sx tr.sx-afr td{background:#F8CBAD!important;color:#000!important;font-weight:700}" +
+        "html[data-hrabs] table.sx th.sx-ydiv,html[data-hrabs] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" +
+        "html[data-hrabs] table.sx tbody tr.sx-absred td{background:#FF0000!important;color:#7B0000!important}" }));
     }
     if (onPage && /\bembed=1\b/.test(location.search)) {
       document.documentElement.classList.add("mis-embed");
@@ -6560,7 +6565,10 @@
       grain: "location", allName: "all locations", rowLabel: "locations", searchPh: "Jump to location…",
       presetLabels: { store: "LOC TYPE › LOCATION", product: "Loc status" },
       dn: { LOC_CD: "LOC CD", LOC_NM: "LOC NM", LOC_TYPE: "LOC TYPE", LOC_STATUS: "LOC STATUS", HR_REMARKS: "HR REMARKS",
-        REPORT_DATE: "REPORT DATE", REFRESHED_AT: "REFRESHED AT" } };
+        REPORT_DATE: "REPORT DATE", REFRESHED_AT: "REFRESHED AT" },
+      divider: ["_d_ATR"],
+      // the Excel's red rows are marked by hand; here a location is red when half or more of its staff are absent TD (5+ staff)
+      rowCls: function (r) { var a = Number(r.v && r.v.g_act_emp), t = Number(r.v && r.v.g_td); return a >= 5 && t * 2 >= a ? "sx-absred" : null; } };
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : CODES[0]; }
     function R() { return RPT[rk()]; }
@@ -6595,6 +6603,9 @@
     Object.defineProperty(P, "xlTitle", { get: function () { return R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true; P.navBtns = true;
     Object.defineProperty(P, "oclDefault", { get: function () { return !!R().ocl; } });   // folds closed at first (hr-gap-mngmt)
+    // hr-gap-absent: the Excel's yellow column I before ATR; undefined on the other tabs (keeps their block separators)
+    Object.defineProperty(P, "dividerBefore", { get: function () { return R().divider; } });
+    Object.defineProperty(P, "rowCls", { get: function () { return R().rowCls; } });
     register("hr-gap", P);
   })();
 

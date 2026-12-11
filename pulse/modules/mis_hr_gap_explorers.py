@@ -236,10 +236,10 @@ _mgap_spec("hr-gap-nonmngmt", "NON MANAGEMENT GAP REPORT", f"{SCH}.V_HR_NON_MNGM
 # ── LOC._ABSENT TD/MTD GAP REPORT (11-Dec-2026, Pinku: the Excel "LOC._ABSENT TD MTD GAP REPORT-2026-12-08", sheet LOC. WISE,
 # "exactly Excel format with colour"): one row per location (store / hub / DC / HO) - active employees, absent today (TD),
 # ACT - TD and absent days month to date (26th..report date), then the ATR / RCA / HR REMARKS columns the HR team fills.
-# PULSE.V_HR_LOC_ABSENT_GAP (snowflake/hr-attendance/01_v_hr_loc_absent_gap.sql). Look as the Excel: light-blue (#BDD7EE)
-# bold headings, ABSENT band yellow (page CSS), ATR / RCA / HR REMARKS headings green #92D050, numbers centred, absent TD in
-# red; RCA folded behind [+] as in the Excel's outline. Filed in HR > ATTENDANCE (deploy/add_hr_loc_absent_gap.sql).
-_A_HEAD = {"al": "c", "bg": "#BDD7EE", "fc": "#000000", "b": 1, "wr": 1}
+# PULSE.V_HR_LOC_ABSENT_GAP (snowflake/hr-attendance/01_v_hr_loc_absent_gap.sql). Look as the Excel: peach (#F8CBAD) bold
+# headings / SUBTOTAL, ABSENT band and column before ATR yellow, red rows (page CSS), ATR / RCA / HR REMARKS headings green
+# #92D050, numbers centred; RCA folded behind [+] as in the Excel's outline. Filed in HR > ATTENDANCE (deploy/add_hr_loc_absent_gap.sql).
+_A_HEAD = {"al": "c", "bg": "#F8CBAD", "fc": "#000000", "b": 1, "wr": 1}   # theme accent 2 + 60%
 _A_GRN = dict(_A_HEAD, bg="#92D050")
 s = _Spec("hr-gap-absent", "LOC._ABSENT TD/MTD GAP REPORT", f"{SCH}.V_HR_LOC_ABSENT_GAP", ["LOC_CD"])
 for c, lab in [("LOC_CD", "LOC CD"), ("LOC_NM", "LOC NM"), ("LOC_TYPE", "LOC TYPE"), ("LOC_STATUS", "LOC STATUS")]:
@@ -263,8 +263,6 @@ for x in s.items:
         f["cell"]["al"] = "c"
     if x[0] == "m":
         f["num"] = {"dec": 0, "sep": "in"}
-    if cid == "g_td":
-        f["rules"] = [{"t": "cell", "op": "gt", "v1": 0, "s": {"fc": "#FF0000", "b": 1}}]
     s.formats[cid] = f
 s.outline = {"_d_RCA": 1, "_d_REPORT_DATE": 1, "_d_REFRESHED_AT": 1}
 SPECS[s.code] = s
