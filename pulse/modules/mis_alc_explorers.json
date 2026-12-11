@@ -21046,11 +21046,29 @@
     "fmt": "q",
     "sql": "SUM(SHORT_OPT_CNT)",
     "hidden": false
+   },
+   {
+    "id": "AVAILABLE_OPT_CNT",
+    "label": "AVAILABLE OPT CNT",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(AVAILABLE_OPT_CNT)",
+    "hidden": false
+   },
+   {
+    "id": "TTL_MSA",
+    "label": "TTL MSA",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(TTL_MSA)",
+    "hidden": false
    }
   ],
   "default_cols": [
    "BGT_OPT_CNT",
-   "SHORT_OPT_CNT"
+   "SHORT_OPT_CNT",
+   "AVAILABLE_OPT_CNT",
+   "TTL_MSA"
   ],
   "order": [
    "_d_ST_CD",
@@ -21062,6 +21080,8 @@
    "_d_SSN",
    "BGT_OPT_CNT",
    "SHORT_OPT_CNT",
+   "AVAILABLE_OPT_CNT",
+   "TTL_MSA",
    "_d_GAP",
    "_d_REPORT_DATE"
   ],
@@ -21077,7 +21097,9 @@
    "_d_GAP": "GAP",
    "_d_REPORT_DATE": "REPORT DATE",
    "BGT_OPT_CNT": "BGT OPT CNT",
-   "SHORT_OPT_CNT": "SHORT OPT CNT"
+   "SHORT_OPT_CNT": "SHORT OPT CNT",
+   "AVAILABLE_OPT_CNT": "AVAILABLE OPT CNT",
+   "TTL_MSA": "TTL MSA"
   },
   "store": [
    "ST_CD"
@@ -21088,7 +21110,8 @@
    "SUB_DIV",
    "MJ"
   ],
-  "frozen0": "_d_ST_CD"
+  "frozen0": "_d_ST_CD",
+  "note": "ST MJ OPTION GAP - only the store x MJ lines with a gap (GAP), one row per store x MJ for the ARS session picked in the dropdown (last session of each day, newest first), from the ARS run's 02-ST-MJ sheet. BGT OPT CNT = OPT-COUNT DETAILS (AFT ALC) BGT OPT CNT (budgeted options); SHORT OPT CNT = SHORT OPT (AFT ALC), the options still short after allocation; AVAILABLE OPT CNT = BGT OPT CNT - SHORT OPT CNT; TTL MSA = TTL-REM-MSA REM MSA-Q, the MJ's MSA quantity left at DH24 + DW01 (the same figure on every store of that MJ, so TOTAL / SUB TOTAL count it once per store line). GAP when SHORT OPT CNT is above 5; every other line is OK and is not shown. SSN MW / HW are shown as W. TOTAL / SUB TOTAL add the option counts."
  },
  "alc-st-stk-vs-mis-st-stk": {
   "title": "ALC ST STK VS MIS ST STK",
