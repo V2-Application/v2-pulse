@@ -287,6 +287,10 @@
       html += "<tr" + (tot ? ' class="tot"' : clk ? ' class="clk" data-ri="' + ri + '"' : "") + ">";
       vis.forEach(function (i) {
         var v = r[i];
+        if (d.columns[i].remark) {   // GAP REMARKS (2026-12-11): why the row is in the gap, written by the system; wrapped
+          html += '<td class="t rmkc">' + esc(v == null ? "" : v) + "</td>";
+          return;
+        }
         var x = fmt(v, d.columns[i].fmt, d.columns[i].name), wd = XL ? xl().w[i] : 0;
         var lk = /^([^|]{1,24})\|(\?sheet=.*)$/.exec(x[0]);   // "LABEL|?sheet=..&f=..": a link to a tab of this page, filtered (e.g. HL)
         if (lk) { html += '<td class="t"><a href="#" class="inl" data-q="' + esc(lk[2].slice(1)) + '">' + esc(lk[1]) + "</a></td>"; return; }
@@ -521,7 +525,8 @@
       "tr.stk td{position:sticky;z-index:2}tr.stk td.frz{z-index:3}tr.tot td.frz{background:var(--tot)}tbody tr:hover td.frz{background:var(--surface-2)}.frzl{box-shadow:2px 0 0 var(--muted)}" +
       ".fpop .fm{display:block;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:inherit;padding:5px 6px;border-radius:4px;cursor:pointer}" +
       ".fpop .fm:hover{background:var(--surface-2)}.fpop .fm[aria-pressed=true]{color:var(--brand);font-weight:700}" +
-      ".fpop .fmsep{border-bottom:1px solid var(--line);border-radius:0;margin-bottom:6px}";
+      ".fpop .fmsep{border-bottom:1px solid var(--line);border-radius:0;margin-bottom:6px}" +
+      "td.rmkc{min-width:460px!important;max-width:680px;white-space:normal!important;line-height:1.35}";
     document.head.appendChild(st);
     document.getElementById("unfreeze").addEventListener("click", function () { freezes[cur] = -1; render(data); });
     document.getElementById("showall").addEventListener("click", function () { hides[cur] = {}; render(data); });
