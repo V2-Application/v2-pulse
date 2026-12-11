@@ -703,6 +703,38 @@ def _shape_report(r):
     return {k: (str(v) if k in ("id", "updated_by") and v else v) for k, v in r.items()}
 
 
+@router.get("/reports/placements")
+def placements_by_url(url: str, ctx: Ctx = Depends(VIEW)):
+    """Library folders that hold a link to a page (a report item whose url, or a link item, points at it), for the
+    breadcrumb of pages outside the library such as /reports/dynamic/<id>. Declared before /reports/{code}."""
+    path = (url or "").split("?", 1)[0].split("#", 1)[0].rstrip("/")
+    if not path.startswith("/") or len(path) < 3:
+        raise HTTPException(422, "Give the page path, e.g. /reports/dynamic/<id>.")
+    like = "%" + path.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    with db.tx() as cur:
+        cur.execute("select distinct f.tree, f.id, f.path from nav.item i join nav.folder f on f.id = i.folder_id"
+                    " left join rpt.report r on r.id = i.report_id"
+                    " where f.section = 'reports' and not f.is_archived"
+                    " and (coalesce(i.url, r.url) like %s or coalesce(i.url, r.url) like %s)"
+                    " order by f.tree, f.path", (like, like + "?%"))
+        rows = [p for p in cur.fetchall() if can_see_tree(ctx, p["tree"])]
+        names = tree_names(cur, "reports")
+        cur.execute("select code, name from iam.org_node where node_type = 'dept'")
+        depts = {"dept:" + d["code"]: d["name"] for d in cur.fetchall()}
+        places = []
+        for p in rows:
+            ids = [x for x in p["path"].strip("/").split("/") if x]
+            cur.execute("select id, name from nav.folder where id = any(%s::uuid[])", (ids,))
+            nm = {str(x["id"]): x["name"] for x in cur.fetchall()}
+            t = p["tree"]
+            label = (names.get(t) or {}).get("name") or depts.get(t) or (CENTRAL_DEFAULT if t == "central" else t)
+            places.append({"tree": t, "tree_name": label, "folder_id": str(p["id"]),
+                           "path": [{"id": i, "name": nm.get(i, "?")} for i in ids],
+                           "mine": ":" in t and t.split(":", 1)[1] in ctx.depts})
+    places.sort(key=lambda x: not x["mine"])   # the user's own department first
+    return {"data": places}
+
+
 @router.get("/reports/catalog")
 def catalog(q: str = "", kind: str = "", layer: str = "", owner_dept: str = "", ctx: Ctx = Depends(VIEW)):
     with db.tx() as cur:

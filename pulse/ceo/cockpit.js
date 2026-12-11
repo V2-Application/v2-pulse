@@ -61,6 +61,7 @@
       { row: 'INV_FR', label: 'Store fill rate', sub: 'Stock ÷ MBQ', kind: 'pos', ent: 'STFR', head: 'fr',
         chips: [['GT140', 'Stores above 140% fill rate', 'warn', 'n'], ['LT80', 'Stores below 80% fill rate', 'bad', 'n']] },
       // fresh + store returns + other bins = RDC stock; above 90 days is an age cut across all bins
+      { row: 'INV_PSF', label: 'Stock per sq ft', kind: 'x', fn: () => psfRow() },
       { row: 'INV_RDC', label: 'RDC stock', sub: 'RDC-1 FRK, RDC-2 KOL, RDC-3 KAR · fresh + returns + other bins = total', kind: 'pos', ent: 'RDC', head: 'stock',
         chips: [['FRESH', 'Fresh stock bins', 'good', 'share'], ['GRT', 'Store returns (GRT bins)', '', 'share'], ['OTHER', 'Other bins', '', 'share'],
                 ['AGE90', 'Above 90 days since receipt (any bin)', 'bad', 'share']] },
@@ -98,8 +99,13 @@
       { row: 'FLOOR_PA', label: 'RDC floor pending · stage 2', sub: 'GRC done, put-away pending', kind: 'fixed', ent: 'FLOORPA',
         chips: [['CO', 'Company', '', 'pa'], ['DH24', 'RDC-1 FRK', '', 'pa'], ['DW01', 'RDC-2 KOL', '', 'pa'], ['DK04', 'RDC-3 KAR', '', 'pa']] },
     ] },
-    { name: 'Funds', c: '--t-fund', rows: [
-      { row: '@FUNDS', label: 'Fund outlook', sub: 'Entered by Finance', kind: 'funds' },
+    // 2026-12-10: pending POs, presentations and ready-for-ASN
+    { name: 'Purchase orders', c: '--t-pur', rows: [
+      { row: 'POPND', label: 'Pending POs', kind: 'x', fn: () => poRows() },
+    ] },
+    { name: 'Finance', c: '--t-fund', rows: [
+      { row: 'FIN_BANK', label: 'Banks and working capital', kind: 'x', fn: () => { const x = finRows(); return x.r1 + x.r2 + x.r3 + x.r4 + x.r5 + x.r6; } },
+      { row: '@FUNDS', label: 'Fund outlook', sub: 'Worked out from the rows above', kind: 'funds' },
       { row: 'FUND_OD', label: 'Creditors overdue', sub: 'Open vendor items past due', kind: 'pos', ent: 'FUNDOD', head: 'od',
         chips: [['TRADING', 'Trading creditors', 'bad', 'od'], ['NON_TRADING', 'Non-trading creditors', 'bad', 'od']] },
     ] },
@@ -108,6 +114,9 @@
         chips: [['LM', 'Not submitted, last month', 'bad', 'exp'], ['CUR', 'Not yet booked, this month', 'warn', 'exp']] },
       { row: 'EXP_POW', label: 'Electricity bills', sub: 'Stores in the power plan with no bill booked', kind: 'fixed', ent: 'EXP',
         chips: [['LM', 'Not submitted, last month', 'bad', 'exp'], ['CUR', 'Not yet booked, this month', 'warn', 'exp']] },
+    ] },
+    { name: 'New stores', c: '--t-cart', rows: [
+      { row: 'NSO', label: "This year's openings: cost", kind: 'x', fn: () => nsoRows() },
     ] },
   ];
 
@@ -147,6 +156,24 @@
     ['m2', 'Invoice qty', 'int'], ['m3', 'Days pending', 'int'], ['m4', 'Crates scanned', 'int'], ['m6', 'POs', 'int']];
   DCOLS.FLOORPA = [['ent_code', 'PO', 'txt'], ['ent_name', 'Vendor', 'txt'], ['grp1', 'RDC', 'txt'], ['m1', 'Value ₹ L', 'lakh'], ['m2', 'Pcs', 'int'], ['m4', 'Crates', 'int'],
     ['m3', 'Oldest (days)', 'int'], ['m5', 'Articles', 'int']];
+  // 2026-12-10 lists
+  DCOLS.POPNDDIV = [['ent_code', 'Division', 'txt'], ['grp1', 'Group', 'txt'], ['m3', 'Pending ₹ L', 'lakh'], ['m2', 'Pending pcs', 'int'], ['m1', 'POs', 'int'], ['m4', 'Ex-factory passed ₹ L', 'lakh'],
+    ['m6', 'Ex-factory passed POs', 'int'], ['m5', 'Not released ₹ L', 'lakh'], ['m7', 'Plan POs ₹ L', 'lakh'], ['m8', 'Ad-hoc POs ₹ L', 'lakh']];
+  DCOLS.PPTDIV = [['grp2', 'Division', 'txt'], ['grp1', 'Type', 'txt'], ['m1', 'Pending', 'int'], ['m2', 'Older than 7 days', 'int'], ['m3', 'Average age (days)', 'd1'], ['m4', 'At approval', 'int']];
+  DCOLS.ASNDIV = [['grp1', 'Group', 'txt'], ['ent_code', 'Division', 'txt'], ['m1', 'POs ready', 'int'], ['m2', 'Pcs', 'int'], ['m3', 'Ready over 3 days', 'int'], ['m4', 'Average days ready', 'd1']];
+  DCOLS.GRADEDIV = [['ent_code', 'Division', 'txt'], ['grp1', 'Group', 'txt'], ['m1', 'HH', 'int'], ['m2', 'H', 'int'], ['m3', 'N', 'int'], ['m4', 'V', 'int'], ['m5', 'VV', 'int'], ['m6', 'Graded articles', 'int'], ['m7', 'Sale MTD ₹ L', 'lakh']];
+  DCOLS.STPSF = [...ST, ['m4', 'Stock ₹ / sq ft', 'rs'], ['m5', 'Floor #0001 ₹ / sq ft', 'rs'], ['m6', 'Pcs / sq ft', 'd1'], ['m7', 'Sale PSF / month, MTD', 'rs'], ['m1', 'Stock ₹ L', 'lakh'], ['m2', '#0001 ₹ L', 'lakh'], ['m3', 'Area sq ft', 'int']];
+  DCOLS.BANK = [['ent_code', 'Bank', 'txt'], ['ent_name', 'Account', 'txt'], ['m1', 'Book balance ₹ L', 'lakh'], ['m2', 'Cash credit used ₹ L', 'lakh'], ['m3', 'WCDL ₹ L', 'lakh'],
+    ['lim', 'Limit ₹ L', 'lakh'], ['unused', 'Unused limit ₹ L', 'lakh'], ['m6', 'Last SAP entry', 'ymd'], ['m7', 'Days since', 'int']];
+  DCOLS.CASHST = [...ST, ['m1', 'Cash not deposited ₹ L', 'lakh'], ['m2', 'Cash collected, last 7 days ₹ L', 'lakh'], ['m3', 'Days of cash held', 'd1'], ['m4', 'Last deposit', 'ymd'],
+    ['m5', 'Days since deposit', 'int'], ['m6', 'All tenders not settled ₹ L', 'lakh']];
+  DCOLS.PAIDV = [['ent_code', 'Payee', 'txt'], ['ent_name', 'Name', 'txt'], ['grp1', 'Paid for', 'txt'], ['m1', 'Paid this month ₹ L', 'lakh'], ['m2', 'Paid on the day ₹ L', 'lakh'], ['m3', 'Payments', 'int']];
+  DCOLS.DUEV = [['ent_code', 'Vendor', 'txt'], ['ent_name', 'Name', 'txt'], ['grp1', 'Type', 'txt'], ['m1', 'Still to pay this month ₹ L', 'lakh'], ['m2', 'Overdue ₹ L', 'lakh'], ['m3', 'Due next 7 days ₹ L', 'lakh'],
+    ['m4', 'Paid this month ₹ L', 'lakh'], ['m5', 'Due later ₹ L', 'lakh'], ['m6', 'Open, no payment term ₹ L', 'lakh']];
+  DCOLS.NSOST = [['ent_code', 'Store', 'txt'], ['ent_name', 'Name', 'txt'], ['grp1', 'Zone', 'txt'], ['grp2', 'State', 'txt'], ['m10', 'Opened', 'ymd'], ['m1', 'Cost ₹ L', 'lakh'], ['m2', 'Area sq ft', 'int'],
+    ['m3', 'Cost ₹ / sq ft', 'rs'], ['m4', 'Budget ₹ L', 'lakh'], ['m5', 'Budget ₹ / sq ft', 'rs'], ['m6', 'Over budget ₹ L', 'lakh'], ['m7', 'Contribution / month ₹ L', 'lakh'],
+    ['m8', 'Payback (months)', 'd1'], ['m9', 'Payback month', 'ym'], ['m11', 'Committed ₹ L', 'lakh'], ['m12', 'Still to pay ₹ L', 'lakh']];
+  DCOLS.NSOHD = [['ent_code', 'Store', 'txt'], ['ent_name', 'Name', 'txt'], ['grp1', 'Head', 'txt'], ['grp2', 'Status', 'txt'], ['m1', 'Actual ₹ L', 'lakh'], ['m2', 'Budget ₹ L', 'lakh'], ['m3', '₹ / sq ft', 'rs']];
   DCOLS.GRCPRMC = [['ent_code', 'Major category', 'txt'], ['grp1', 'Division', 'txt'], ['grp2', 'Sub-division', 'txt'], ['m1', 'PR pcs', 'int'], ['m2', 'GRC pcs (to PR)', 'int'],
     ['m3', 'GRC % of PR', 'pct'], ['m6', 'Pace', 'pct'], ['m4', 'Over PR pcs', 'int'], ['m5', 'PO pcs', 'int']];
 
@@ -285,7 +312,8 @@
   }
 
   function renderRow(r, blk) {
-    if (r.kind === 'funds') return fundsRow(r);
+    if (r.kind === 'funds') return outlookRow(r);
+    if (r.kind === 'x') return r.fn(r);
     // stock-type (pos) rows always show the latest position; another period adds a comparison with that earlier snapshot
     const per = r.kind === 'flow' ? P : 'TD';
     const cmpP = r.kind === 'pos' && P !== 'TD' ? P : null;
@@ -387,6 +415,246 @@
       <div class="chips">${one('month', 'Month outlook')}${one('week', 'Current-week outlook')}</div></div>`;
   }
 
+
+  // ==== change set of 2026-12-10 (PULSE.SP_CEO_CKPT_EXT): B&M divisions and grades, PO menu, stock per sq ft, Finance and new stores ====
+  // Figures no system holds (bank WC limits, new-store budget per sq ft, GST rate) are entered on this page into Pulse's own
+  // database (DATA.settings, ops.ceo_setting); the page adds them to the built figures: unused limit, available funds, weeks
+  // of payments covered, the fund outlook and budget vs actual. The build itself stays read-only for Pulse.
+  const BUCKETS = [['MENS', 'Mens'], ['LADIES', 'Ladies'], ['KIDS', 'Kids'], ['GM', 'GM']];
+  const GRADES = ['HH', 'H', 'N', 'V', 'VV'];
+  const NSO_HEADS = [['FITOUT', 'Fit-out'], ['FIXTURE', 'Fixtures'], ['IT', 'IT'], ['LAUNCH', 'Signage and launch'], ['DEPOSIT', 'Security deposit'],
+    ['PREOPEN', 'Pre-opening rent and salaries'], ['STOCK', 'Opening stock'], ['GST', 'GST on capex (estimate)'], ['OTHER', 'Other (brokerage, project)']];
+  const PAID_CATS = [['VENDORS', 'Vendors (goods)'], ['RENT', 'Rent'], ['SALARY', 'Salaries'], ['ELEC', 'Electricity'], ['CAPEX', 'New-store capex'],
+    ['TAXES', 'Taxes'], ['SERVICES', 'Other services'], ['LOANS', 'Loan repayments'], ['OTHER', 'Other']];
+  const SETV = k => { const s = (DATA && DATA.settings || {})[k]; return s ? num(s.val) : null; };
+  const c0 = (row, cell, per) => cellG(row, cell, per || 'TD', 'ALL');
+  const ymd = v => { v = num(v); if (!v) return '–'; const s = String(Math.round(v)); return dmy(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`); };
+  const ym = v => { v = num(v); if (!v) return '–'; const s = String(Math.round(v)); return new Date(`${s.slice(0, 4)}-${s.slice(4, 6)}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'short', year: '2-digit' }); };
+  FMT.ymd = ymd; FMT.ym = ym;
+  // a tile that opens a list; o: ent, per, flag, sort, grp, row, cell, label, title, n, tone, v, s, pp (TD | MTD | YTD values)
+  function xchip(o) {
+    const can = !!o.ent && o.ok !== false;
+    return `<button class="chip ${o.tone || ''}" ${can ? '' : 'disabled'} data-ent="${o.ent || ''}" data-per="${o.per || 'TD'}" data-flag="${o.flag || ''}" data-sort="${o.sort || ''}" data-grp="${o.grp || 'ALL'}"
+      data-row="${o.row || ''}" data-cell="${esc(o.cell || '')}" data-label="${esc(o.label)}" data-n="${o.n ?? ''}" data-title="${esc(o.title || o.label)}">
+      <div class="l">${esc(o.label)}</div>${o.pp ? ppHtml(o.pp, P) : `<div class="v num">${o.v}</div>`}<div class="s num">${o.s || ''}</div></button>`;
+  }
+  const xhl = (v, s, t) => `<div class="hl"><div class="v num"${t ? ` style="color:var(--${t})"` : ''}>${v}</div><div class="s num">${s || ''}</div></div>`;
+  const xrow = (row, label, sub, hl, chips, extra) => `<div class="row" ${rowIdOnce(row)}><div class="pl"><b>${esc(label)}</b><small>${esc(sub || '')}</small>${extra || ''}${freshNote(row)}</div>${hl}<div class="chips">${chips}</div></div>`;
+  const setBtn = (what, label) => DATA.can_edit_funds ? `<br><button class="btn sm" data-set="${what}" style="margin-top:6px">${label}</button>` : '';
+
+  // ---- banks, limits and available funds (the page's own arithmetic on top of the build) ----
+  function bankLines() {
+    return (DATA.banks || []).map(b => {
+      const used = (num(b.m2) || 0) + (num(b.m3) || 0), lim = SETV('WC_LIMIT_' + b.ent_code) ?? num(b.m4);
+      return { ...b, used, lim, unused: lim === null ? null : Math.max(0, lim - used) };
+    });
+  }
+  function fundsCalc() {
+    const B = bankLines(), cash = num((c0('FIN_BANK', 'CASH') || {}).val) || 0;
+    const wc = B.filter(b => b.used > 0), noLim = wc.filter(b => b.lim === null);
+    const lim = B.reduce((s, b) => s + (b.lim || 0), 0), used = B.reduce((s, b) => s + b.used, 0), unused = B.reduce((s, b) => s + (b.unused || 0), 0);
+    const avail = cash + unused, wk = c0('FIN_OUTLOOK', 'WEEKS'), weekly = num(wk && wk.qty);
+    const adj = k => { const c = c0('FIN_OUTLOOK', k); if (!c) return null; const sp = num(String(c.note || '').split('|')[0]) || 0; return { ...c, v: num(c.val) - sp + avail, parts: String(c.note || '').split('|').map(num) }; };
+    return { B, cash, lim, used, unused, avail, noLim, weekly, weeks: weekly ? avail / weekly : null, month: adj('MONTH'), week: adj('WEEK') };
+  }
+
+  // ---- the B&M division panel: always open, under the strip ----
+  function pieSvg(parts, title) {
+    const tot = parts.reduce((s, p) => s + (num(p[1]) || 0), 0);
+    if (!tot) return '<svg viewBox="-1 -1 2 2"></svg>';
+    let a = -Math.PI / 2;
+    return `<svg viewBox="-1.05 -1.05 2.1 2.1" role="img" aria-label="${esc(title)}">${parts.map(([g, n]) => {
+      n = num(n) || 0; if (!n) return '';
+      const tip = `<title>${esc(title)} · ${g}: ${f(n, 0)} articles (${FMT.pct(n / tot)})</title>`;
+      if (n >= tot) return `<circle r="1" class="g-${g}">${tip}</circle>`;
+      const a2 = a + n / tot * 2 * Math.PI, d = `M0 0L${Math.cos(a).toFixed(4)} ${Math.sin(a).toFixed(4)}A1 1 0 ${a2 - a > Math.PI ? 1 : 0} 1 ${Math.cos(a2).toFixed(4)} ${Math.sin(a2).toFixed(4)}Z`;
+      a = a2; return `<path d="${d}" class="g-${g}">${tip}</path>`;
+    }).join('')}</svg>`;
+  }
+  function gradePie(b, label) {
+    const parts = GRADES.map(g => [g, (c0('GRADE', b + ':' + g) || {}).n]), tot = parts.reduce((s, p) => s + (num(p[1]) || 0), 0);
+    return `<button class="bml pie" ${tot ? '' : 'disabled'} data-ent="GRADEDIV" data-per="TD" data-sort="m1" data-grp="ALL" data-row="GRADE" data-label="Article grades" data-title="Article grades by division${b === 'ALL' ? '' : ' · ' + esc(label)}">
+      ${pieSvg(parts, label)}<ul>${parts.map(([g, n]) => `<li><i class="g-${g}"></i>${g} <b class="num">${f(n, 0)}</b> <small>${tot ? FMT.pct(n / tot) : ''}</small></li>`).join('')}</ul></button>`;
+  }
+  function bml(o) {
+    return `<button class="bml ${o.tone || ''}" ${o.ent ? '' : 'disabled'} data-ent="${o.ent || ''}" data-per="${o.per || 'TD'}" data-flag="${o.flag || ''}" data-sort="${o.sort || ''}" data-grp="ALL"
+      data-row="${o.row || ''}" data-label="${esc(o.label)}" data-title="${esc(o.title || o.label)}"><span class="l">${esc(o.label)}</span><span class="v num">${o.v}</span><span class="s num">${o.s || ''}</span></button>`;
+  }
+  function bmPanel() {
+    if (!(DATA.cells || []).some(c => c.row === 'BM_SALE' || c.row === 'BM_POPND')) return '';
+    const per = P, bper = P === 'YTD' ? 'YTD' : 'MTD', thr = CFGV('SALE_ACH_RED'), gmT = CFGV('GM_TARGET'), gap = CFGV('GRC_BEHIND') ?? 0.1;
+    const card = ([b, name]) => {
+      const s = c0('BM_SALE', b, per), g = c0('BM_GM', b, per), r = c0('BM_GRC', b), o = c0('BM_OTB', b), y = c0('BM_BUY', b, bper), p = c0('BM_POPND', b);
+      const pace = r ? num(r.note) : null, oq = o ? num(o.qty) : null;
+      const ratio = y && num(y.val) ? `1 : ${f(y.qty / y.val, 1)}` : '–';
+      return `<div class="bmc"><h3>${name}</h3>
+        ${bml({ label: `Sale · ${per}`, v: FMT.pct(s && s.pct), s: s ? `${FMT.cr(s.val)} of budget ${FMT.cr(s.bgt)}` : 'no data', tone: s ? toneOf(s.pct, thr, 1) : '',
+          ent: 'DIV', per, sort: 'm3', row: 'SALE_SD', title: `Division sale vs budget · ${per}` })}
+        ${bml({ label: `Gross profit · ${per}`, v: FMT.cr(g && g.val), s: g ? `GM ${FMT.pct(g.pct)} on sale ${FMT.cr(g.qty)}` : 'no data', tone: g ? toneOf(g.pct, gmT, 1) : '',
+          ent: 'DIV', per, sort: 'm4', row: 'MRG_SD', title: `Division GM · ${per}` })}
+        ${bml({ label: 'GRC against PR · month', v: FMT.pct(r && r.pct), s: r ? `${FMT.pcsL(r.val)} of PR ${FMT.pcsL(r.bgt)} · pace ${FMT.pct(pace)}` : 'no PR this month',
+          tone: !r || pace === null ? '' : r.pct < pace - gap ? 'bad' : r.pct < pace ? 'warn' : 'good', ent: 'GRCPRMC', flag: b === 'GM' ? '' : 'GRCPR:' + b, sort: 'm1', row: 'GRCPR', title: `GRC against PR · ${name}` })}
+        ${bml({ label: 'OTB pending · this month', v: FMT.pcsL(oq), s: o ? `${oq < 0 ? 'over-bought · ' : ''}budget ${FMT.pcsL(o.bgt)} · future months ${FMT.pcsL(o.val)}` : 'no data',
+          tone: oq === null ? '' : oq < 0 ? 'bad' : 'good', ent: 'OTBDIV', sort: 'm1', row: 'OTB', title: 'OTB by division' })}
+        ${bml({ label: `Ready-stock : planned buying · ${bper}`, v: ratio, s: y ? `ready ${FMT.pct(y.pct)} of PO value · ${FMT.cr(y.val)} ready vs ${FMT.cr(y.qty)} planned · ${f(y.n, 0)} ready-stock vendors` : 'no PO',
+          ent: 'PODIV', per: 'TD', sort: 'm3', row: 'PO', title: 'PO raised by division' })}
+        ${bml({ label: 'Pending POs', v: FMT.cr(p && p.val), s: p ? `${FMT.pcsL(p.qty)} · ${f(p.n, 0)} POs` : 'none', ent: 'POPNDDIV', flag: 'POPND:' + b, sort: 'm3', row: 'POPND', title: `Pending POs · ${name}` })}
+        ${gradePie(b, name)}</div>`;
+    };
+    return `<section class="blk bmx" style="--c:var(--t-pur)"><div class="bh"><span class="dot"></span><h2>Divisions</h2><span class="sum num">sale, GP, GRC, OTB, buying mix, pending POs and article grades · ${per}</span></div>
+      <div class="bmg">${BUCKETS.map(card).join('')}<div class="bmc"><h3>All divisions · article grades</h3>${gradePie('ALL', 'All divisions')}
+      <p class="note" style="margin:6px 0 0">Article count by SRM grade (HH, H, N, V, VV), latest vendor-performance snapshot. Click a pie for the division list.</p></div></div></section>`;
+  }
+
+  // ---- extra rows inside the existing sections ----
+  function psfRow() {
+    const co = c0('INV_PSF', 'CO'), st = cellG('INV_PSF', 'STORE', 'TD', G), fl = cellG('INV_PSF', 'FLOOR', 'TD', G);
+    return xrow('INV_PSF', 'Stock per sq ft', 'Stock ₹ ÷ store area', xhl(co ? FMT.rs(co.pct) : '–', co ? `company stock ${FMT.cr(co.val)} ÷ ${f(co.qty, 0)} sq ft of ${f(co.n, 0)} stores` : 'no data'),
+      xchip({ label: 'Store stock per sq ft', v: FMT.rs(st && st.pct), s: st ? `${FMT.cr(st.val)} · ${f(st.n, 0)} stores${G !== 'ALL' ? ' · ' + GLABEL[G] : ''}` : 'no data', ent: st && 'STPSF', grp: G, sort: 'm4', row: 'INV_PSF', title: 'Stock per sq ft by store' })
+      + xchip({ label: 'Store floor stock per sq ft (#0001)', v: FMT.rs(fl && fl.pct), s: fl ? `${FMT.cr(fl.val)} on the floor` : 'no data', ent: fl && 'STPSF', grp: G, sort: 'm5', row: 'INV_PSF', title: 'Floor stock per sq ft by store' }),
+      `<br><small>as on ${dmy(DATA.as_of)}</small>`);
+  }
+  function poRows() {
+    const a = c0('POPND', 'ALL'), x = c0('POPND', 'EXF'), u = c0('POPND', 'UNREL');
+    const r1 = xrow('POPND', 'Pending POs', 'Open merchandise PO quantity and value', xhl(FMT.cr(a && a.val), a ? `${FMT.pcsL(a.qty)} · ${f(a.n, 0)} POs` : 'no data'),
+      BUCKETS.map(([b, name]) => { const c = c0('BM_POPND', b); return xchip({ label: name, v: FMT.cr(c && c.val), s: c ? `${FMT.pcsL(c.qty)} · ${f(c.n, 0)} POs` : 'none', ent: c && 'POPNDDIV', flag: 'POPND:' + b, sort: 'm3', row: 'POPND', title: `Pending POs · ${name}` }); }).join('')
+      + xchip({ label: 'Ex-factory date passed', tone: x && num(x.val) ? 'bad' : '', v: FMT.cr(x && x.val), s: x ? `${FMT.pcsL(x.qty)} · ${f(x.n, 0)} POs` : 'none', ent: 'POPNDDIV', sort: 'm4', row: 'POPND', title: 'Pending POs past the ex-factory date' })
+      + xchip({ label: 'Not yet released', tone: 'warn', v: FMT.cr(u && u.val), s: u ? `${FMT.pcsL(u.qty)} · ${f(u.n, 0)} POs` : 'none', ent: 'POPNDDIV', sort: 'm5', row: 'POPND', title: 'Pending POs not yet released' }),
+      `<br><small>as on ${dmy(DATA.as_of)}</small>`);
+    const pr = c0('PPT', 'PRES'), pd = c0('PPT', 'V2PD'), g7 = c0('PPT', 'GT7');
+    const tot = (num(pr && pr.n) || 0) + (num(pd && pd.n) || 0);
+    const r2 = xrow('PPT', 'Presentations pending', 'SRM presentations and product development not yet closed', xhl(f(tot, 0), `${g7 ? f(g7.n, 0) : 0} older than 7 days`, g7 && num(g7.n) ? 'bad' : ''),
+      xchip({ label: 'Presentations', v: f(pr && pr.n, 0), s: pr ? `${f(pr.qty, 0)} older than 7 days · average ${f(pr.pct, 0)} days` : 'none', ent: 'PPTDIV', flag: 'PPT:PRES', sort: 'm1', row: 'PPT', title: 'Presentations pending by division' })
+      + xchip({ label: 'Product development (V2PD)', v: f(pd && pd.n, 0), s: pd ? `${f(pd.qty, 0)} older than 7 days · average ${f(pd.pct, 0)} days` : 'none', ent: 'PPTDIV', flag: 'PPT:V2PD', sort: 'm1', row: 'PPT', title: 'Product development pending by division' })
+      + xchip({ label: 'Older than 7 days', tone: 'bad', v: f(g7 && g7.n, 0), s: `of ${f(tot, 0)} pending`, ent: 'PPTDIV', flag: 'PPT:GT7', sort: 'm2', row: 'PPT', title: 'Presentations older than 7 days' }));
+    const asn = c0('ASNRDY', 'ALL');
+    const r3 = xrow('ASNRDY', 'Ready for ASN', 'POs the vendor has marked ready, ASN not yet made', xhl(asn ? f(asn.n, 0) + ' POs' : '–', asn ? FMT.pcsL(asn.qty) : 'none'),
+      xchip({ label: 'Ready over 3 days', tone: asn && num(asn.pct) ? 'bad' : '', v: f(asn && asn.pct, 0) + ' POs', s: `of ${f(asn && asn.n, 0)} ready`, ent: 'ASNDIV', sort: 'm3', row: 'ASNRDY', title: 'Ready for ASN by division' }));
+    return r1 + r2 + r3;
+  }
+  function finRows() {
+    const F = fundsCalc(), per = P;
+    // banks and working capital
+    const stale = c0('FIN_BANK', 'STALE');
+    const bankChips = F.B.map(b => xchip({ label: b.ent_name || b.ent_code, tone: /STALE/.test(b.flags || '') ? 'warn' : '',
+      v: num(b.m1) < 0 ? '−' + FMT.cr(-b.m1) : FMT.cr(b.m1), s: `${b.used > 0 ? `WC used ${FMT.cr(b.used)} · ${b.lim === null ? '<b>limit not entered</b>' : `limit ${FMT.cr(b.lim)} · unused ${FMT.cr(b.unused)}`} · ` : ''}last entry ${ymd(b.m6)}`,
+      ent: 'BANK', sort: 'm1', row: 'FIN_BANK', title: 'Balance by bank' })).join('')
+      + (stale && num(stale.n) ? xchip({ label: 'No entry for over 3 days', tone: 'warn', v: f(stale.n, 0) + ' banks', s: `${FMT.cr(stale.val)} · reconcile with the bank statement`, ent: 'BANK', flag: 'FIN_BANK:STALE', sort: 'm7', row: 'FIN_BANK', n: stale.n, title: 'Banks with no SAP entry for over 3 days' }) : '');
+    const r1 = xrow('FIN_BANK', 'Banks and working capital', 'SAP book balance by bank; limits entered here',
+      xhl(FMT.cr(F.avail), `available funds = bank balance ${FMT.cr(F.cash)} + unused limit ${FMT.cr(F.unused)} · WC used ${FMT.cr(F.used)}${F.lim ? ' of ' + FMT.cr(F.lim) : ''}${F.noLim.length ? ` · <b>${F.noLim.length} bank limit${F.noLim.length > 1 ? 's' : ''} not entered</b>` : ''}`, F.avail < 0 ? 'bad' : ''),
+      bankChips, `<br><small>as on ${dmy(DATA.as_of)}</small>${setBtn('WC', 'Enter limits')}`);
+    // collections
+    const co = p => c0('FIN_COLL', 'ALL', p), cc = co(per);
+    const r2 = xrow('FIN_COLL', 'Sale collected and banked', 'Store collections (all tenders) and what the bank has credited',
+      xhl(FMT.pct(cc && cc.pct), cc ? `banked ${FMT.cr(cc.val)} of ${FMT.cr(cc.bgt)} collected · ${per}` : 'no data'),
+      xchip({ label: 'Collected (reported)', pp: p => FMT.cr((co(p) || {}).bgt), s: 'all tenders, as reported by the stores' })
+      + xchip({ label: 'Banked / settled', pp: p => FMT.cr((co(p) || {}).val), s: 'cash deposits and card / UPI settlements credited' })
+      + xchip({ label: 'Banked against reported', pp: p => FMT.pct((co(p) || {}).pct), s: 'card and UPI settle a day or two late, so TD and early MTD run low' })
+      + xchip({ label: 'of which cash collected', pp: p => FMT.cr((co(p) || {}).qty), s: 'cash tender only' }));
+    const ca = c0('FIN_CASH', 'ALL'), c2 = c0('FIN_CASH', 'GT2D'), cm = c0('FIN_CASH', 'ALLMOP');
+    const r3 = xrow('FIN_CASH', 'Store cash not yet deposited', 'Cash at stores not yet in the bank', xhl(FMT.cr(ca && ca.val), ca ? `${f(ca.n, 0)} stores · cash collected in the last 7 days ${FMT.cr(ca.qty)}` : 'no data', 'warn'),
+      xchip({ label: `Held over ${f(CFGV('CASH_HELD_DAYS') ?? 2, 0)} days of cash`, tone: 'bad', v: f(c2 && c2.n, 0) + ' stores', s: c2 ? FMT.cr(c2.val) : 'none', ent: 'CASHST', flag: 'FIN_CASH:GT2D', sort: 'm1', row: 'FIN_CASH', n: c2 && c2.n, title: 'Stores holding cash over the limit' })
+      + xchip({ label: 'All stores', v: FMT.cr(ca && ca.val), s: ca ? `${f(ca.n, 0)} stores` : '', ent: 'CASHST', sort: 'm1', row: 'FIN_CASH', title: 'Store cash not yet deposited' })
+      + xchip({ label: 'All tenders not yet settled', v: FMT.cr(cm && cm.val), s: 'cash + card + UPI', ent: 'CASHST', sort: 'm6', row: 'FIN_CASH', title: 'All tenders not yet settled by store' }), `<br><small>as on ${dmy(DATA.as_of)}</small>`);
+    // paid out
+    const pa = (k, p) => c0('FIN_PAID', k, p), fd = pa('FD', per);
+    const r4 = xrow('FIN_PAID', 'Paid out', 'Payments from the bank accounts, by what they paid', xhl(FMT.cr((pa('ALL', per) || {}).val), `${per} · fixed deposits placed are not counted${fd ? ' (' + FMT.cr(fd.val) + ')' : ''}`),
+      PAID_CATS.map(([k, l]) => xchip({ label: l, pp: p => FMT.cr((pa(k, p) || { val: 0 }).val), s: (() => { const c = pa(k, per); return c ? `${f(c.n, 0)} payments · ${FMT.pct(c.val / ((pa('ALL', per) || {}).val || 1))} of ${per}` : 'none in ' + per; })(),
+        ent: 'PAIDV', flag: 'FIN_PAID:' + k, sort: 'm1', row: 'FIN_PAID', title: `${l} paid this month, by payee` })).join(''));
+    // to be paid this month
+    const du = k => c0('FIN_DUE', 'ALL:' + k), tr = k => c0('FIN_DUE', 'TRADING:' + k), nt = k => c0('FIN_DUE', 'NON_TRADING:' + k);
+    const split = k => `trading ${FMT.cr((tr(k) || {}).val)} · non-trading ${FMT.cr((nt(k) || {}).val)}`;
+    const dc = (k, l, tone, sort, flag) => xchip({ label: l, tone, v: FMT.cr((du(k) || {}).val), s: split(k), ent: 'DUEV', flag, sort, row: 'FIN_DUE', title: l + ' · by vendor' });
+    const tot = du('TOTAL'), bal = du('BAL');
+    const r5 = xrow('FIN_DUE', 'To be paid this month', 'Vendor items due by month-end (payment-term date)', xhl(FMT.cr(bal && bal.val), `still to pay of ${FMT.cr(tot && tot.val)} due this month · ${FMT.cr((du('PAID') || {}).val)} paid`),
+      dc('TOTAL', 'Total due this month', '', 'm1') + dc('PAID', 'Paid so far', 'good', 'm4') + dc('BAL', 'Balance to pay', '', 'm1') + dc('OVERDUE', 'Already overdue', 'bad', 'm2', 'FIN_DUE:OVERDUE')
+      + dc('NEXT7', 'Falls due in the next 7 days', 'warn', 'm3', 'FIN_DUE:NEXT7') + dc('NOTERMS', 'Open items with no payment term (not counted above)', '', 'm6', 'FIN_DUE:NOTERMS'), `<br><small>as on ${dmy(DATA.as_of)}</small>`);
+    // net cash movement and cover
+    const ne = p => c0('FIN_NET', 'ALL', p), l28 = c0('FIN_NET', 'L28'), n0 = ne(per);
+    const r6 = xrow('FIN_NET', 'Net cash movement', 'Money in less money out of the bank accounts (fixed deposits left out)', xhl(n0 ? (n0.val >= 0 ? '+' : '−') + FMT.cr(Math.abs(n0.val)) : '–', n0 ? `in ${FMT.cr(n0.qty)} · out ${FMT.cr(n0.bgt)} · ${per}` : 'no data', n0 && n0.val < 0 ? 'bad' : 'good'),
+      xchip({ label: 'Money in', pp: p => FMT.cr((ne(p) || {}).qty), s: 'collections, settlements, loans drawn' })
+      + xchip({ label: 'Money out', pp: p => FMT.cr((ne(p) || {}).bgt), s: 'all payments' })
+      + xchip({ label: 'Net', pp: p => { const x = ne(p); return x ? (x.val >= 0 ? '+' : '−') + FMT.cr(Math.abs(x.val)) : '–'; }, s: l28 ? `last 28 days ${l28.val >= 0 ? '+' : '−'}${FMT.cr(Math.abs(l28.val))}` : '' })
+      + xchip({ label: 'Weeks of payments covered', tone: F.weeks === null ? '' : F.weeks < 1 ? 'bad' : F.weeks < 2 ? 'warn' : 'good', v: F.weeks === null ? '–' : f(F.weeks, 1) + ' weeks',
+        s: `available funds ${FMT.cr(F.avail)} ÷ average payments ${FMT.cr(F.weekly)} a week (last 28 days)${F.noLim.length ? ' · limits not all entered' : ''}` }));
+    return { r1, r2, r3, r4, r5, r6, F };
+  }
+  // the fund outlook, worked out: available funds + expected money in − vendor dues − other payments, to month-end / week-end
+  function outlookRow(r) {
+    const F = fundsCalc(), fd = DATA.funds || {};
+    const one = (x, label) => {
+      if (!x) return xchip({ label, v: '–', s: 'not built today' });
+      const [, inn, dues, oth] = x.parts;
+      return xchip({ label, tone: x.v < 0 ? 'bad' : 'good', v: (x.v < 0 ? 'Short ' : 'Surplus ') + FMT.cr(Math.abs(x.v)),
+        s: `funds ${FMT.cr(F.avail)} + money in ${FMT.cr(inn)} − vendor dues ${FMT.cr(dues)} − other payments ${FMT.cr(oth)}` });
+    };
+    const fin = k => { const x = fd[k] || {}, v = num(x.amount_cr); return v === null ? '' : xchip({ label: `Finance's view · ${k === 'month' ? 'month' : 'week'}`, tone: v < 0 ? 'bad' : 'good',
+      v: (v < 0 ? 'Short ₹' : 'Surplus ₹') + f(Math.abs(v), 2) + ' Cr', s: `${x.entered_by ? 'by ' + esc(x.entered_by) + ' · ' + new Date(x.entered_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}${x.note ? ' · ' + esc(x.note) : ''}` }); };
+    return xrow(r.row, 'Fund outlook', 'Worked out from the rows above', xhl(F.month ? (F.month.v < 0 ? 'Short ' : 'Surplus ') + FMT.cr(Math.abs(F.month.v)) : '–', 'by month-end · money in at the last 28 days\' daily rate',
+      F.month && F.month.v < 0 ? 'bad' : 'good'),
+      one(F.month, 'Month-end') + one(F.week, 'This week (to Sunday)') + fin('month') + fin('week'),
+      DATA.can_edit_funds ? '<br><button class="btn sm" id="fedit" style="margin-top:6px">Add Finance\'s own view</button>' : '');
+  }
+  // new stores: this year's openings against budget, by head; stores under fit-out
+  function nsoBudget() {
+    const rates = NSO_HEADS.map(([h]) => [h, SETV('NSO_BGT_' + h)]), set = rates.filter(x => x[1] !== null);
+    return { rates: Object.fromEntries(rates), psf: set.length ? set.reduce((s, x) => s + x[1], 0) : null, nSet: set.length };
+  }
+  function nsoGst() {
+    const r = SETV('NSO_GST_RATE'), sf = c0('NSO', 'GST');
+    if (r === null || !sf) return null;
+    const base = ['FITOUT', 'FIXTURE', 'IT'].reduce((s, h) => s + (num((c0('NSO', h) || {}).val) || 0), 0);
+    return { val: base * r, delta: base * r - (num(sf.val) || 0) };
+  }
+  function nsoRows() {
+    const all = c0('NSO', 'ALL'); if (!all) return '';
+    const bg = nsoBudget(), gst = nsoGst(), area = num(all.qty) || 0, n = num(all.n) || 0;
+    const tot = (num(all.val) || 0) + (gst ? gst.delta : 0), psf = area ? tot / area : null, perSt = n ? tot / n : null;
+    const vsB = bg.psf === null ? 'no budget entered' : `budget ${FMT.rs(bg.psf)} / sq ft${bg.nSet < NSO_HEADS.length ? ` (${bg.nSet} of ${NSO_HEADS.length} heads)` : ''} · ${psf > bg.psf ? '▲ over by ' : '▼ under by '}${FMT.rs(Math.abs(psf - bg.psf))}`;
+    const pb = c0('NSO', 'PAYBACK');
+    const heads = NSO_HEADS.map(([h, l]) => {
+      const c = c0('NSO', h); let v = num(c && c.val); if (h === 'GST' && gst) v = gst.val;
+      const r = bg.rates[h], ps = area && v !== null ? v / area : null;
+      return xchip({ label: l, tone: r === null || ps === null ? '' : ps > r ? 'bad' : 'good', v: FMT.rs(ps) + ' / sq ft', s: `${FMT.cr(v)}${r === null ? '' : ' · budget ' + FMT.rs(r)}${n ? ' · ' + FMT.L(v / n) + ' a store' : ''}`,
+        ent: 'NSOHD', sort: 'm1', row: 'NSO', title: `New-store cost by head and store` });
+    }).join('');
+    const r1 = xrow('NSO', "This year's openings: cost", 'Capex, deposits, pre-opening costs, GST and opening stock per store',
+      xhl(`${FMT.cr(perSt)} a store`, `${FMT.rs(psf)} per sq ft · ${f(n, 0)} stores · ${FMT.cr(tot)} in all · ${vsB}`, bg.psf === null ? '' : psf > bg.psf ? 'bad' : 'good'),
+      heads + xchip({ label: 'Payback (median)', v: pb ? f(pb.pct, 0) + ' months' : '–', s: pb ? `${f(pb.n, 0)} stores with 3 full months of trading · cost ÷ monthly contribution` : 'no store with 3 full months yet',
+        ent: 'NSOST', flag: 'NSO:OPENED', sort: 'm8', row: 'NSO', title: "This year's openings · cost, budget and payback" }),
+      setBtn('NSO', 'Enter budgets'));
+    const u = c0('NSO_UC', 'ALL');
+    const r2 = u ? xrow('NSO_UC', 'Stores under fit-out', 'UPC stores: fit-out and service POs raised', xhl(FMT.cr(u.val) + ' committed', `${FMT.cr(u.qty)} still to pay · ${f(u.n, 0)} stores`),
+      xchip({ label: 'Committed', v: FMT.cr(u.val), s: `${f(u.n, 0)} stores`, ent: 'NSOST', flag: 'NSO:UPC', sort: 'm11', row: 'NSO_UC', title: 'Stores under fit-out' })
+      + xchip({ label: 'Still to pay', tone: 'warn', v: FMT.cr(u.qty), s: 'PO value not yet invoiced', ent: 'NSOST', flag: 'NSO:UPC', sort: 'm12', row: 'NSO_UC', title: 'Stores under fit-out · still to pay' })
+      + xchip({ label: 'Expected payback (median)', v: f(u.pct, 0) + ' months', s: 'estimate: the larger of committed or the average cost per sq ft, ÷ the average contribution per sq ft', ent: 'NSOST', flag: 'NSO:UPC', sort: 'm8', row: 'NSO_UC', title: 'Stores under fit-out · expected payback' })) : '';
+    return r1 + r2;
+  }
+
+  // ---- settings entry: bank limits, new-store budget per sq ft, GST rate ----
+  function openSettings(what) {
+    const S = DATA.settings || {}, by = k => S[k] ? ` <small>· ${esc(S[k].by)}, ${new Date(S[k].at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</small>` : '';
+    const fields = what === 'WC'
+      ? bankLines().map(b => [`WC_LIMIT_${b.ent_code}`, `${b.ent_name || b.ent_code} · limit, ₹ crore`, b.lim === null ? '' : +(b.lim / 1e7).toFixed(2), 1e7])
+      : NSO_HEADS.map(([h, l]) => [`NSO_BGT_${h}`, `${l} · ₹ per sq ft`, SETV('NSO_BGT_' + h) ?? '', 1]).concat([['NSO_GST_RATE', 'GST rate on capex, %', SETV('NSO_GST_RATE') === null ? '' : SETV('NSO_GST_RATE') * 100, 0.01]]);
+    $('stitle').textContent = what === 'WC' ? 'Working-capital limits' : 'New-store budget';
+    $('snote').textContent = what === 'WC' ? 'Sanctioned limit per bank (cash credit + WCDL). Leave blank where there is none.' : 'Budget per sq ft of store area, entered once; the cockpit multiplies it by each store\'s area.';
+    $('sfields').innerHTML = fields.map(([k, l, v, mul]) => `<label>${esc(l)}${by(k)}<input type="number" step="any" min="0" data-k="${k}" data-mul="${mul}" data-was="${v}" value="${v}"></label>`).join('');
+    $('sdlg').showModal();
+  }
+  $('sform').addEventListener('submit', ev => {
+    if (ev.submitter && ev.submitter.value !== 'ok') return;
+    ev.preventDefault();
+    const ch = [...$('sfields').querySelectorAll('input')].filter(i => i.value !== i.dataset.was)
+      .map(i => ({ key: i.dataset.k, val: i.value === '' ? null : +i.value * +i.dataset.mul }));
+    if (!ch.length) { $('sdlg').close(); return; }
+    $('ssave').disabled = true;
+    ch.reduce((p, b) => p.then(() => api('/api/v1/ceo/settings', { method: 'PUT', body: JSON.stringify(b) })), Promise.resolve())
+      .then(() => { $('sdlg').close(); load(ASOF); })
+      .catch(e => { const i = $('sfields').querySelector('input'); if (i) { i.setCustomValidity(e.message); i.reportValidity(); setTimeout(() => i.setCustomValidity(''), 3000); } })
+      .finally(() => { $('ssave').disabled = false; });
+  });
+
   // ==== Phase 2 (2026-12-07): summary strip, needs-attention list, collapsible sections, data-pending list ===========
   const cellG = (row, cell, per, grp) => (DATA.cells || []).find(c => c.row === row && c.cell === cell && c.period === per && (c.grp || 'ALL') === grp);
   // thresholds and owners come from PULSE.CEO_CKPT_SETTING via the build (ROW_CODE 'CFG'): VAL in PCT, owner in NOTE
@@ -446,7 +714,7 @@
         s: top.map(c => { const [mc] = (c.note || '').split('|'); return `${esc(mc)} ${FMT.cr(c.val)} <span class="${c.val >= c.bgt ? 'up2' : 'dn2'}">${num(c.bgt) ? sgn(c.val / c.bgt - 1) : ''}</span>`; }).join('<br>') || 'no data', t: '' }); }
     { const co = cellG('STR', 'CO', 'TD', 'ALL'), st = cellG('STR', 'STORES', 'TD', G), stk = cellOf('INV_CO', 'ALL', 'TD'), nrm = CFGV('STR_NORM');
       T.push({ l: 'Stock and STR', go: 'INV_CO', key: 'STR', v: co ? f(co.pct, 0) + ' days' : '–',
-        s: `company stock ${FMT.cr(stk ? stk.val : co && co.val)} · stores ${st ? f(st.pct, 0) + ' days' : '–'}${nrm === null ? ' · no stock norm set' : ' · norm ' + f(nrm, 0) + ' days'}`,
+        s: `company stock ${FMT.cr(stk ? stk.val : co && co.val)} · stores ${st ? f(st.pct, 0) + ' days' : '–'}${nrm === null ? ' · no stock norm set' : ' · norm ' + f(nrm, 0) + ' days'}${(() => { const p = cellG('POPND', 'ALL', 'TD', 'ALL'); return p ? `<br>pending POs ${FMT.cr(p.val)} · ${FMT.pcsL(p.qty)}` : ''; })()}`,
         t: toneOf(co && co.pct, nrm, -1, 'STR') }); }
     { const c = cellOf('INV_FR', 'ALL', 'TD'), lo = cellOf('INV_FR', 'LT80', 'TD');
       T.push({ l: 'Store fill rate', go: 'INV_FR', key: 'FR', v: FMT.pct(c && c.pct),
@@ -462,11 +730,11 @@
     { const c = cellOf('STHRU', 'ALL', per), w = cellOf('STHRU', 'W', 'YTD'), plan = CFGV('STHRU_PLAN');
       T.push({ l: 'Sell-through', go: 'SALE_SSN', key: 'STHRU', pp: p => FMT.pct((cellOf('STHRU', 'ALL', p) || {}).pct),
         v: FMT.pct(c && c.pct), s: `sold ÷ (sold + stock), pcs · winter YTD ${FMT.pct(w && w.pct)}${plan === null ? ' · no plan set' : ''}`, t: toneOf(c && c.pct, plan, 1, 'STHRU') }); }
-    { const c = cellG('FUND_OD', 'ALL', 'TD', 'ALL'), m0 = cellG('FUND_OD', 'ALL', 'MTD', 'ALL'), fm = num(((DATA.funds || {}).month || {}).amount_cr);
+    { const c = cellG('FUND_OD', 'ALL', 'TD', 'ALL'), m0 = cellG('FUND_OD', 'ALL', 'MTD', 'ALL'), fo = fundsCalc().month, fm = fo ? fo.v / 1e7 : null;
       const rose = (DATA.cells || []).some(x => x.row === 'ATTN' && x.cell === 'FUND_OD');
       T.push({ l: 'Creditors overdue · funds', go: 'FUND_OD', key: 'OD', v: FMT.cr(c && c.val),
-        s: `${m0 ? `${arrow(c && c.val, m0.val)} ${FMT.cr(Math.abs((c ? c.val : 0) - m0.val))} since month start · ` : ''}fund outlook ${fm === null ? '<b>not entered</b>' : (fm < 0 ? 'short ₹' : 'surplus ₹') + f(Math.abs(fm), 2) + ' Cr'}`,
-        t: fm !== null && fm < 0 || rose ? 'bad' : fm === null ? 'warn' : '' }); }
+        s: `${m0 ? `${arrow(c && c.val, m0.val)} ${FMT.cr(Math.abs((c ? c.val : 0) - m0.val))} since month start · ` : ''}month-end funds ${fm === null ? '–' : (fm < 0 ? 'short ₹' : 'surplus ₹') + f(Math.abs(fm), 2) + ' Cr'}`,
+        t: fm !== null && fm < 0 || rose ? 'bad' : '' }); }
     { const tr = cellG('STORES', 'TRADING', 'TD', 'ALL'), om = cellG('STORES', 'OPENED_M', 'TD', 'ALL'), oy = cellG('STORES', 'OPENED_Y', 'TD', 'ALL'), pl = cellG('STORES', 'PIPELINE', 'TD', 'ALL');
       const plan = CFGV('STORES_PLAN_M'), n = om ? num(om.n) || 0 : 0;
       T.push({ l: 'Stores', go: 'SALE_ST', key: 'STORES', v: tr ? f(tr.n, 0) + ' trading' : '–',
@@ -510,10 +778,10 @@
       const row = c.cell.startsWith('WORSE_') ? TREND_ROW[c.cell.slice(6)] : RULE_ROW[c.cell];
       return { k: c.cell, what, size, sec, own: own || OWNER(c.cell.startsWith('WORSE_') ? 'WORSE' : c.cell), val: num(c.val), days: num(c.qty) || 1, row };
     });
-    const fd = DATA.funds || {};
-    const miss = ['month', 'week'].filter(k => num((fd[k] || {}).amount_cr) === null);
-    if (miss.length) it.push({ k: 'FUND_OUTLOOK', what: 'Fund outlook not entered', size: miss.map(k => k === 'month' ? 'month' : 'current week').join(' and ') + ' outlook missing',
-      sec: 'Funds', own: OWNER('FUND_OUTLOOK'), val: null, days: null, row: '@FUNDS' });
+    // 2026-12-10: the outlook is worked out, not entered; a month-end shortfall is an attention item
+    const fo = fundsCalc().month;
+    if (fo && fo.v < 0) it.push({ k: 'FUND_OUTLOOK', what: 'Funds short by month-end', size: `${FMT.cr(-fo.v)} short on the worked-out outlook`,
+      sec: 'Finance', own: OWNER('FUND_OUTLOOK') || OWNER('FIN'), val: -fo.v, days: null, row: '@FUNDS' });
     // ranked by rupee impact; items with no rupee figure follow
     return it.sort((a, b) => (b.val ?? -1) - (a.val ?? -1)).slice(0, 10);
   }
@@ -545,10 +813,12 @@
     failed.forEach(x => L.push(`Build step <b>${esc(x.SECTION || x.section)}</b> failed today: its rows show the last good figures or a dash.`));
     Object.entries(DATA.fresh || {}).filter(([, x]) => isBehind(x)).forEach(([k, x]) =>
       L.push(`<b>${esc(names[k] || k)}</b>: source ${esc(x.src || '')} has data to ${x.data_date ? dmy(x.data_date) : 'an earlier day'}, not ${dmy(DATA.as_of)}.`));
-    const fd = DATA.funds || {};
-    ['month', 'week'].forEach(k => { if (num((fd[k] || {}).amount_cr) === null) L.push(`Fund outlook (${k === 'month' ? 'month' : 'current week'}) not entered by Finance.`); });
+    const nl = fundsCalc().noLim;
+    if (nl.length) L.push(`Working-capital limit not entered for ${nl.map(b => esc(b.ent_name || b.ent_code)).join(', ')}: available funds and the outlook leave out their unused limit.`);
+    if (DATA.cells.some(c => c.row === 'NSO') && nsoBudget().psf === null) L.push('New-store budget per sq ft not entered: the openings show cost without a budget.');
     const cfg = (DATA.cells || []).filter(c => c.row === 'CFG');
-    const noThr = cfg.filter(c => !c.cell.startsWith('OWN_') && num(c.pct) === null).map(c => c.cell);
+    // bank limits and new-store budgets are entered on this page (ops.ceo_setting), not in the Snowflake settings
+    const noThr = cfg.filter(c => !c.cell.startsWith('OWN_') && !/^(WC_LIMIT_|NSO_BGT_)/.test(c.cell) && num(c.pct) === null).map(c => c.cell);
     if (noThr.length) L.push(`Thresholds not set (their tiles stay grey): ${noThr.map(esc).join(', ')}.`);
     const noOwn = cfg.filter(c => c.cell.startsWith('OWN_') && !c.note).map(c => c.cell.slice(4));
     if (noOwn.length) L.push(`Owners not set for ${noOwn.length} attention rules: ${noOwn.map(esc).join(', ')}.`);
@@ -569,7 +839,9 @@
       case 'Loyalty': { const a = c('LOY', 'CARDS', P); return a ? `${f(a.n, 0)} cards · ${P}` : ''; }
       case 'C-article': { const a = c('CART_SALE', 'ALL', P); return a ? `${FMT.cr(a.val)} sale · ${P}` : ''; }
       case 'Total Supply Chain': { const o = c('OTB', 'CUR', 'TD'), h = c('INV_HUB', 'GT15', 'TD'); return `${o ? 'OTB ' + FMT.pcsL(o.qty) : ''}${h ? ' · ' + f(h.n, 0) + ' HUs at hubs over 15 days' : ''}`; }
-      case 'Funds': { const a = c('FUND_OD', 'ALL', 'TD'); return a ? `${FMT.cr(a.val)} overdue` : ''; }
+      case 'Finance': { const F = fundsCalc(), a = c('FUND_OD', 'ALL', 'TD'); return `funds ${FMT.cr(F.avail)}${F.month ? ` · month-end ${F.month.v < 0 ? 'short' : 'surplus'} ${FMT.cr(Math.abs(F.month.v))}` : ''}${a ? ' · ' + FMT.cr(a.val) + ' overdue' : ''}`; }
+      case 'Purchase orders': { const a = cellG('POPND', 'ALL', 'TD', 'ALL'), g = cellG('PPT', 'GT7', 'TD', 'ALL'); return `${a ? FMT.cr(a.val) + ' pending · ' + FMT.pcsL(a.qty) : ''}${g ? ' · ' + f(g.n, 0) + ' presentations over 7 days' : ''}`; }
+      case 'New stores': { const a = cellG('NSO', 'PERSTORE', 'TD', 'ALL'), u = cellG('NSO_UC', 'ALL', 'TD', 'ALL'); return `${a ? FMT.cr(a.val) + ' a store · ' + f(a.n, 0) + ' openings' : ''}${u ? ' · ' + FMT.cr(u.val) + ' committed on ' + f(u.n, 0) + ' under fit-out' : ''}`; }
       case 'Expenditure': { const a = c('EXP_RENT', 'LM', 'TD'), e = c('EXP_POW', 'LM', 'TD'); return `${a ? f(a.n, 0) + ' rent' : ''}${e ? ' · ' + f(e.n, 0) + ' power bills' : ''} not submitted last month`; }
       default: return '';
     }
@@ -598,7 +870,7 @@
     BLOCKS.forEach(b => b.rows.forEach(r => { rowBlk[r.row] = rowBlk[r.row] || b.name; }));
     const nAtt = name => items.filter(x => rowBlk[x.row] === name).length;
     SEEN = new Set();
-    h += strip() + attention(items);
+    h += strip() + bmPanel() + attention(items);
     h += BLOCKS.map(b => `<section class="blk${OPEN.has(b.name) ? '' : ' shut'}" data-b="${esc(b.name)}" style="--c:var(${b.c})"><div class="bh" role="button" tabindex="0" aria-expanded="${OPEN.has(b.name)}"><span class="car">▶</span><span class="dot"></span><h2>${b.name}</h2>
       ${nAtt(b.name) ? `<span class="chip-n bad">${nAtt(b.name)} need${nAtt(b.name) > 1 ? '' : 's'} attention</span>` : ''}<span class="sum num">${blockSum(b)}</span></div>${b.rows.map(r => renderRow(r, b)).join('')}</section>`).join('');
     h += pending() + definitions();
@@ -622,7 +894,12 @@
       <li><b>Inventory</b> — net SAP stock (APP + GM) on the same basis as the CEO Command Centre and the SCM stock report: stores all SLocs; RDCs without SLoc 0044 and less the WM interim area V04 (valued at the RDC's article rate); hubs except DB01; own factories, offices and other plants left out. Company and season-wise stock use this basis; RDC ageing leaves out SLoc 0044. C-article = articles on the C-article clearance list. Store stock by type: main stock #0001 + clearance transfer #0006/#0017 + received-not-opened #0005 + other locations (0099, 0002, 0003, 0009 … less the negative stock in 0013) = store stock; C-article is a part of #0001. Pending at store: V01 = WM goods-receipt area not yet put away, quants older than 2 days by GR date, valued at the store's article rate; #0005 = SAP stock in SLoc 0005; PRD = HUs in #0005 not yet opened, with those older than 2 days (APP + GM, store plants only). Fill rate = stock ÷ MBQ per store over categories with an MBQ. RDC stock = the company stock basis for the three RDCs. Fresh / store returns (GRT) = WM bin classes, APP + GM, valued at the RDC's article rate; other bins = RDC stock − fresh − GRT (bins with no fresh / GRT class). Above 90 days = APP + GM stock whose last goods receipt is over 90 days old, in any bin (consumables such as tags and hangers are left out). Hubs = HUs received at the hub and not yet sent on. In-transit = live HUs on the road, ageing from PGI.</li>
       <li><b>OTB</b> — adjusted OTB of the PR/PO plan, pcs. <b>Allocation</b> — ship qty of the approved ARS sessions. <b>PO raised</b> — merchandise POs to the RDCs raised on the day / in the month (deleted lines out), against the whole month's budget (OTB plan × last-12-month PO rate, an estimate). POs are raised in lumps early in the month, so a day-by-day pro-rated budget is not used. <b>GRC value</b> — vendor goods receipts on those POs.</li>
       <li><b>Floor pending</b> — gate entry done but GRC pending (invoice value per gate entry), and GRC done but crates not yet put away (valued at the RDC's article rate).</li>
-      <li><b>Creditors overdue</b> — open vendor items past their payment-term date, plus items paid after the as-on day. Items with no payment term are never counted as overdue. <b>Fund outlook</b> — entered by Finance here.</li>
+      <li><b>Creditors overdue</b> — open vendor items past their payment-term date, plus items paid after the as-on day. Items with no payment term are never counted as overdue.</li>
+      <li><b>Divisions</b> (panel under the strip) — Mens, Ladies, Kids, and GM = every other merchandise division. Sale and GP follow the focus period; GRC against PR, OTB and pending POs are this month / as on the day. Ready-stock : planned buying = PO value raised with ready-stock vendors (trading vendors that delivered 75%+ within 30 days) against PO value with the rest, MTD (YTD with YTD in focus). Grades = article count per SRM grade, latest vendor-performance snapshot.</li>
+      <li><b>Purchase orders</b> — pending = open PO lines (qty and value) as on the day; ex-factory passed = ex-factory date already gone; not released = PO not yet released. Presentations = SRM PRES and V2PD items not closed. Ready for ASN = POs the vendor has marked ready with no ASN yet.</li>
+      <li><b>Stock per sq ft</b> — company stock ÷ the area of all trading stores; store stock (all SLocs) and floor stock (#0001) ÷ store area.</li>
+      <li><b>Finance</b> — bank balances are SAP book balances (house banks, company 1100) to the day, this year's opening carry-forward included; a negative cash-credit balance is working capital in use. Limits are entered on this page by Finance; unused limit = limit − (cash credit + WCDL used); available funds = positive bank balances + unused limits. Collected = all tenders reported by the stores (DC documents); banked = what the bank has credited (cash deposits and card / UPI settlements), so TD and early MTD run low. Store cash not deposited = MOP-cash GL balance per store. Paid out = bank payments split by what they cleared (fixed deposits and inter-unit transfers left out). To be paid this month = vendor items with a payment-term date this month or earlier. Net cash = money into the bank accounts − money out. Weeks covered = available funds ÷ the average weekly payments of the last 28 days. <b>Fund outlook</b> — worked out: available funds + money in to month-end (week-end) at the last 28 days' daily rate − vendor balance due − other payments at the 28-day rate. Finance can add its own view next to it.</li>
+      <li><b>New stores</b> — this year's openings: fit-out, fixtures and IT capex posted to the store's profit centre, security deposit, pre-opening rent and salaries, signage and launch marketing (90 days before to 30 days after opening), GST estimated at the rate set here on capex (SAP does not carry GST per store), and opening stock (the first stock snapshot after opening). Budget = ₹ per sq ft per head, entered once, × store area. Payback = cost ÷ the average monthly contribution (GM − rent − power − staff cost) of the last 3 full months, for stores with 3 full months. Under fit-out = UPC stores: committed = fit-out and service POs raised; still to pay = PO value not yet invoiced; expected payback is an estimate on the average cost and contribution per sq ft.</li>
       <li><b>Rent / electricity bills</b> — stores in the ABP rent / power plan for the month with no bill booked in SAP against the store's profit centre for that month. "This month" fills up as bills arrive.</li>
     </ul></details>`;
   }
@@ -633,25 +910,27 @@
   // natural hierarchy) and the controls (export, a link of its own, how the figure is worked out). A store name opens
   // the store page. Every window and store page has its own link (#w=… / #s=…), so it can be sent on WhatsApp or e-mail.
   let NOTES = {}, WIN = null, W = null, STACK = [], VIEW = null;
-  const STORE_E = new Set(['STORE', 'STSTK', 'STPND', 'STFR', 'LOYST', 'CARTST', 'EXP']);
-  const DIVCODE_E = new Set(['DIV', 'OTBDIV', 'PODIV', 'GRCDIV', 'ALCDIV', 'CARTDIV']);
+  const STORE_E = new Set(['STORE', 'STSTK', 'STPND', 'STFR', 'LOYST', 'CARTST', 'EXP', 'CASHST', 'STPSF']);
+  const DIVCODE_E = new Set(['DIV', 'OTBDIV', 'PODIV', 'GRCDIV', 'ALCDIV', 'CARTDIV', 'POPNDDIV', 'ASNDIV', 'GRADEDIV']);
   const SC_E = new Set(['RDC', 'HUB', 'ITUP', 'ITDN', 'FLOORGE', 'FLOORPA']);
   // a flag that picks a slice (season, RDC, division) filters the list; any other flag is an exception band
-  const FILTER_RE = /^(SALE_SSN|INV_SSN|INV_GRCYR|CART_SALE|FLOOR_GE|FLOOR_PA):|^GRCPR:(?!BEHIND$|BH_)/;
+  const FILTER_RE = /^(SALE_SSN|INV_SSN|INV_GRCYR|CART_SALE|FLOOR_GE|FLOOR_PA|POPND|FIN_PAID):|^GRCPR:(?!BEHIND$|BH_)|^PPT:(PRES|V2PD)$|^FIN_DUE:(TRADING|NON_TRADING)$|^NSO:(OPENED|UPC)$/;
   const cleanDiv = d => String(d || '').toUpperCase().replace(/[^A-Z0-9_]/g, '');
   // the exception list a window shows when its tile is not itself a band
   const DEFEXC = { SALE_ST: 'SALE_ST:LT70', SALE_PSF: 'SALE_PSF:B1', MRG_ST: 'MRG_ST:LT70', SALE_SD: 'SALE_SD:LT70', MRG_SD: 'MRG_SD:LT70',
     GPPSF_SD: 'GPPSF_SD:LT8', INV_FR: 'INV_FR:LT80', INV_STPD: 'INV_STPD:V01GT2', INV_HUB: 'INV_HUB:GT15', EXP_RENT: 'EXP_RENT:LM',
-    EXP_POW: 'EXP_POW:LM', GRCPR: 'GRCPR:BEHIND' };
+    EXP_POW: 'EXP_POW:LM', GRCPR: 'GRCPR:BEHIND', PPT: 'PPT:GT7', FIN_BANK: 'FIN_BANK:STALE', FIN_CASH: 'FIN_CASH:GT2D', FIN_DUE: 'FIN_DUE:OVERDUE' };
   const DEFEXC_LABEL = { SALE_ST: 'Stores below 70% of budget', SALE_PSF: 'Stores below ₹500 per sq ft', MRG_ST: 'Stores below 70% of the GM target',
     SALE_SD: 'Sub-divisions below 70% of budget', MRG_SD: 'Sub-divisions below 70% of the GM target', GPPSF_SD: 'Sub-divisions below ₹8 GP per sq ft',
     INV_FR: 'Stores below 80% fill rate', INV_STPD: 'Stores with put-away pending over 2 days', INV_HUB: 'Hubs with cartons over 15 days',
-    EXP_RENT: 'Rent bills not submitted, last month', EXP_POW: 'Electricity bills not submitted, last month', GRCPR: 'Categories behind the pro-rata pace' };
+    EXP_RENT: 'Rent bills not submitted, last month', EXP_POW: 'Electricity bills not submitted, last month', GRCPR: 'Categories behind the pro-rata pace',
+    PPT: 'Older than 7 days', FIN_BANK: 'Banks with no SAP entry for over 3 days', FIN_CASH: 'Stores holding cash over the limit', FIN_DUE: 'Vendors with overdue items' };
   // lists with no exception flag: the exception is read from the line itself
   const EXCFN = { ITUP: [r => num(r.m3) > 0, 'Lanes with HUs on the road over 3 days'], ITDN: [r => num(r.m3) > 0, 'Lanes with HUs on the road over 3 days'],
     RDC: [r => num(r.m1) > 0, 'RDCs with stock above 90 days'], OTBDIV: [r => num(r.m3) > 0 || num(r.m4) > 0, 'Divisions over-bought'],
     FUNDOD: [r => num(r.m2) > 0, 'Creditors with overdue items'], FLOORGE: [r => num(r.m3) > 7, 'Gate entries pending over 7 days'],
-    FLOORPA: [r => num(r.m3) > 2, 'POs with crates pending put-away over 2 days'] };
+    FLOORPA: [r => num(r.m3) > 2, 'POs with crates pending put-away over 2 days'],
+    POPNDDIV: [r => num(r.m4) > 0, 'Divisions with POs past the ex-factory date'], ASNDIV: [r => num(r.m3) > 0, 'Divisions with POs ready over 3 days'] };
   // the 30-day series (TREND keys) behind each row; sale rows also get the 12-month chart (TRENDM)
   const ROW_TREND = { SALE_ST: ['ACH_MTD', 'SALE_TD'], SALE_SD: ['SD_ACH'], SALE_SSN: ['SSN', 'STHRU'], SALE_PSF: ['PSF_MTD', 'PSF_B1'], MRG_ST: ['GM_MTD'],
     MRG_SD: ['MRGSD'], GPPSF_SD: ['GPPSF'], INV_CO: ['STOCK', 'STR'], INV_SSN: ['SSNSTK'], INV_STSL: ['STSTK'], INV_STPD: ['V01'], INV_FR: ['FR', 'FR80'],
@@ -673,14 +952,18 @@
   const STG = [['grp1', 'Zone'], ['grp2', 'Region']];
   const GROUPBY = { STORE: STG, STSTK: STG, STPND: STG, STFR: STG, LOYST: STG, CARTST: STG, EXP: STG, SUBDIV: [['grp1', 'Division']],
     GRCPRMC: [['grp1', 'Division'], ['grp2', 'Sub-division']], SSNDIV: [['grp1', 'Season'], ['grp2', 'Division']], SSNSTK: [['grp1', 'Season'], ['grp2', 'Division']],
-    FLOORGE: [['grp1', 'RDC'], ['ent_name', 'Vendor']], FLOORPA: [['grp1', 'RDC'], ['ent_name', 'Vendor']] };
+    FLOORGE: [['grp1', 'RDC'], ['ent_name', 'Vendor']], FLOORPA: [['grp1', 'RDC'], ['ent_name', 'Vendor']],
+    STPSF: STG, CASHST: STG, POPNDDIV: [['grp1', 'Group']], ASNDIV: [['grp1', 'Group']], GRADEDIV: [['grp1', 'Group']], PPTDIV: [['grp1', 'Type'], ['grp2', 'Division']],
+    PAIDV: [['grp1', 'Paid for']], DUEV: [['grp1', 'Type']], NSOST: [['grp1', 'Zone'], ['grp2', 'State']], NSOHD: [['grp1', 'Head'], ['grp2', 'Status'], ['ent_code', 'Store']] };
   const ROLL = { STORE: r => ({ m3: r.m2 ? r.m1 / r.m2 : null, ssg: r.m12 ? r.m11 / r.m12 - 1 : null }), SUBDIV: r => ({ m3: r.m2 ? r.m1 / r.m2 : null, m5: r.m1 ? r.m4 / r.m1 : null }),
-    GRCPRMC: r => ({ m3: r.m1 ? r.m2 / r.m1 : null }), STFR: r => ({ m1: r.m2 ? r.m3 / r.m2 : null }), LOYST: r => ({ m4: r.m3 ? r.m1 / r.m3 : null }) };
+    GRCPRMC: r => ({ m3: r.m1 ? r.m2 / r.m1 : null }), STFR: r => ({ m1: r.m2 ? r.m3 / r.m2 : null }), LOYST: r => ({ m4: r.m3 ? r.m1 / r.m3 : null }),
+    STPSF: r => ({ m4: r.m3 ? r.m1 / r.m3 : null, m5: r.m3 ? r.m2 / r.m3 : null }), CASHST: r => ({ m3: r.m2 ? r.m1 / (r.m2 / 7) : null }),
+    NSOST: r => ({ m3: r.m2 ? r.m1 / r.m2 : null, m5: r.m2 && r.m4 ? r.m4 / r.m2 : null }) };
   // columns a roll-up adds up (values, pieces, counts); every other number is a ratio or a maximum and is left blank
   const SUMMABLE = t => t === 'lakh' || t === 'int';
   const SUMN = { HUB: sp => [sp.flag ? 'm4' : 'm2', 'HUs'], ITUP: sp => [/GT3/.test(sp.flag || '') ? 'm3' : 'm1', 'HUs'],
     ITDN: sp => [/GT3/.test(sp.flag || '') ? 'm3' : 'm1', 'HUs'], FLOORPA: () => ['m4', 'crates'] };
-  const NOSUM = new Set(['STORE:m8', 'STFR:m5', 'STFR:m6', 'HUB:m5', 'ITUP:m5', 'ITDN:m5', 'FUNDOD:m4', 'CARTST:m9', 'FLOORGE:m3', 'FLOORPA:m3', 'FLOORGE:m7']);
+  const NOSUM = new Set(['STORE:m8', 'STFR:m5', 'STFR:m6', 'HUB:m5', 'ITUP:m5', 'ITDN:m5', 'FUNDOD:m4', 'CARTST:m9', 'FLOORGE:m3', 'FLOORPA:m3', 'FLOORGE:m7', 'BANK:m7', 'CASHST:m5']);
   const METHOD = {
     STORE: 'Store sale against the store-day budget of the MIS store-day table (stores missing from the annual budget take their team plan). Achievement counts sale on budgeted days. Same-store growth counts a store only when it traded on every day of the period this year and last year. PSF = sale ÷ area ÷ days traded × 30. GM % = GM ÷ sale.',
     SUBDIV: "Category sale and GM net of returns; budget = each store's budget split by its month category plan. GP per sq ft = GM ÷ the sub-division's floor area ÷ days.",
@@ -698,15 +981,27 @@
     FLOORGE: 'Gate entry done, GRC pending (GOLD.GE_GRC_PENDING): invoice value per gate entry, days since the gate entry.',
     FLOORPA: 'GRC done, crates not yet put away (WM GRC vs put-away lines), valued at the RDC article rate; one line per RDC + PO; the tile counts crates, and the count check adds up the crates column.',
     FUNDOD: 'Open vendor items past their payment-term date (BSIK, plus items paid after the day from BSAK), recon GL 132*.',
-    EXP: "Stores in the ABP rent / power plan for the month with no bill booked against the store's profit centre." };
+    EXP: "Stores in the ABP rent / power plan for the month with no bill booked against the store's profit centre.",
+    POPNDDIV: 'Open merchandise PO lines (GOLD.PO_PND_REPORT, as on the day): pending pcs and value; ex-factory passed = ex-factory date before the day; not released = PO not yet released to the vendor; plan vs ad-hoc as the PO is tagged.',
+    PPTDIV: 'SRM presentations (PRES) and product development (V2PD) not yet closed, latest snapshot (GOLD.V_SRM_PPT_PENDING); age in days since raised.',
+    ASNDIV: 'POs the vendor has marked ready for ASN with no ASN yet (GOLD.V_SRM_ASN_READY); days since marked ready.',
+    GRADEDIV: 'Article count by SRM grade per division (BRONZE.SRM_VENDOR_PERF_MV, latest snapshot).',
+    STPSF: 'Store stock (all SLocs) and floor stock (#0001) on the day ÷ store area (MIS store attributes); sale PSF from the Sale section.',
+    BANK: 'SAP book balance of each house-bank GL (company 1100), this year including the opening carry-forward, to the day. A negative balance on a cash-credit account is working capital in use; WCDL = working-capital demand loans (1230* GLs). Limits are entered on this page. Banks with no SAP entry for over 3 days and a balance over ₹1 L are flagged: reconcile with the bank statement.',
+    CASHST: "Cash tender collected (MOP-CASH GL 2358000010) not yet credited to the bank, per store; days of cash held = not deposited ÷ the store's average daily cash over the last 7 days.",
+    PAIDV: "Payments out of the bank accounts this month by payee. Each payment document is split by what it cleared: trading vendors' goods, rent, electricity, store capex, other services (by the vendor's last 12 months of invoices), salaries, taxes and loans (by GL). Inter-unit clearing and fixed deposits are left out.",
+    DUEV: 'Open vendor items whose payment-term date falls in this month or earlier (BSIK), and items cleared this month (BSAK). Overdue = term date before the day; items with no payment term are listed separately and not counted as due.',
+    NSOST: "This year's openings: capex posted to the store (fit-out, fixtures, IT), security deposit, pre-opening rent and salaries, launch marketing (90 days before to 30 days after opening), GST estimated on capex, and opening stock (first stock snapshot after opening). Budget = budget per sq ft entered here × area. Payback = cost ÷ the average monthly contribution (GM − rent − power − staff) of the last 3 full months. Under fit-out: committed = fit-out / service POs raised; still to pay = not yet invoiced.",
+    NSOHD: "New-store cost by head and store; budget = the head's budget per sq ft entered here × the store's area." };
 
-  const divOf = (ent, r) => ent === 'SUBDIV' || ent === 'GRCPRMC' ? r.grp1 : ent === 'SSNDIV' || ent === 'SSNSTK' ? r.grp2 : DIVCODE_E.has(ent) ? r.ent_code : null;
+  const divOf = (ent, r) => ent === 'SUBDIV' || ent === 'GRCPRMC' ? r.grp1 : ent === 'SSNDIV' || ent === 'SSNSTK' || ent === 'PPTDIV' ? r.grp2 : DIVCODE_E.has(ent) ? r.ent_code : null;
   function ownerOf(ent, r) {
     if (STORE_E.has(ent)) return r.owner_cm || r.owner_zm ? `${esc(r.owner_cm || '–')} <small>CM</small> · ${esc(r.owner_zm || '–')} <small>ZM</small>` : '';
     const d = divOf(ent, r);
     if (d) return esc(OWNER('DIV_' + cleanDiv(d)) || OWNER('DIV_GM') || '');
     if (SC_E.has(ent)) return esc(OWNER('SC') || '');
-    if (ent === 'FUNDOD') return esc(OWNER('FIN') || '');
+    if (ent === 'FUNDOD' || ent === 'BANK' || ent === 'PAIDV' || ent === 'DUEV') return esc(OWNER('FIN') || '');
+    if (ent === 'NSOST' || ent === 'NSOHD') return esc(OWNER('NSO') || '');
     return '';
   }
   const lineKey = (ent, code) => STORE_E.has(ent) ? 'STORE|' + String(code).toUpperCase()
@@ -797,7 +1092,15 @@
   function enrich(ent, rows) {
     return (rows || []).map(r => ({ ...r, ssg: num(r.m11) > 0 && num(r.m12) > 0 ? r.m11 / r.m12 - 1 : null,
       oth: ent === 'STSTK' ? (num(r.m7) || 0) - (num(r.m1) || 0) - (num(r.m3) || 0) - (num(r.m9) || 0) : null,
-      used: ent === 'PODIV' && num(r.m5) ? (num(r.m3) || 0) / r.m5 : null }));
+      used: ent === 'PODIV' && num(r.m5) ? (num(r.m3) || 0) / r.m5 : null, ...extraOf(ent, r) }));
+  }
+  // limits and budgets entered on the page, applied to the lines
+  function extraOf(ent, r) {
+    if (ent === 'BANK') { const b = bankLines().find(x => x.ent_code === r.ent_code); return b ? { lim: b.lim, unused: b.unused } : {}; }
+    const bg = nsoBudget();
+    if (ent === 'NSOST' && bg.psf !== null && num(r.m2)) { const m4 = bg.psf * r.m2; return { m4, m5: bg.psf, m6: Math.max(0, (num(r.m1) || 0) - m4) }; }
+    if (ent === 'NSOHD' && bg.rates[r.grp1] != null && num(r.m3)) return { m2: bg.rates[r.grp1] * (num(r.m1) || 0) / r.m3 };
+    return {};
   }
 
   // ---- the window ---------------------------------------------------------------------------------------------------
@@ -1024,11 +1327,12 @@
   });
   $('main').addEventListener('click', ev => {
     const nb = ev.target.closest('[data-note]'); if (nb) { openNote(nb.dataset.note, nb.dataset.nlabel); return; }
-    const b = ev.target.closest('.chip'); if (b && !b.disabled) { openDrill(b); return; }
+    const sb = ev.target.closest('[data-set]'); if (sb) { openSettings(sb.dataset.set); return; }
+    const b = ev.target.closest('.chip, .bml'); if (b && !b.disabled) { openDrill(b); return; }
     const t = ev.target.closest('.st, .att li'); if (t) { if (t.dataset.ent) openDrill(t); else if (t.dataset.go) goRow(t.dataset.go); return; }
-    const bh = ev.target.closest('.bh'); if (bh) toggleBlk(bh);
+    const bh = ev.target.closest('.bh'); if (bh && !bh.closest('.bmx')) toggleBlk(bh);
   });
-  $('main').addEventListener('keydown', ev => { const bh = ev.target.closest('.bh'); if (bh && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); toggleBlk(bh); } });
+  $('main').addEventListener('keydown', ev => { const bh = ev.target.closest('.bh'); if (bh && !bh.closest('.bmx') && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); toggleBlk(bh); } });
   function toggleBlk(bh) {
     const sec = bh.closest('section.blk'); const shut = sec.classList.toggle('shut');
     bh.setAttribute('aria-expanded', String(!shut));

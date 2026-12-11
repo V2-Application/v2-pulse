@@ -252,7 +252,7 @@
         if (lastR) { var dy = lastPY !== null ? (lastPY - window.scrollY) : 0; r = { top: lastR.top + dy, bottom: lastR.bottom + dy, left: lastR.left, right: lastR.right, width: lastR.width, height: lastR.height }; }
       } else { lastR = { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; lastPY = window.scrollY; }
       p.style.maxWidth = (vw - 16) + "px"; p.style.maxHeight = (vh - 16) + "px";
-      var xmBox = p.querySelector(".sx-xl") && /^\/mis\/(tna-grc-explorer|srm-grc-tracker|tna-po-deletion|tna-gap-explorer|audit-scrap-sale|hr-retail)/.test(location.pathname);
+      var xmBox = p.querySelector(".sx-xl") && /^\/mis\/(tna-grc-explorer|srm-grc-tracker|tna-po-deletion|tna-gap-explorer|audit-scrap-sale|hr-retail|hr-gap)/.test(location.pathname);
       // 26-Nov-2026 (T&A GRC testing: "filter pop-up should open as per the screen's top and bottom"): shown inside the V2Pulse
       // report page, only part of this frame may be on the screen - measure against that visible part (vT..vB), not the frame
       var vT = 0, vB = vh;
@@ -476,6 +476,7 @@
     { g: "Sourcing", id: "tna-po-deletion", path: "/mis/tna-po-deletion", label: "T&A PO Deletion", icon: "tree" },   // 30-Nov-2026 Pinku: PO deletion Excel grid   // 27-Nov-2026 Pinku: SRM Live GRC Tracker (Excel grid)
     { g: "Sourcing", id: "audit-scrap-sale", path: "/mis/audit-scrap-sale", label: "Audit Scrap Sale (SALES CONSILDATE)", icon: "tree" },   // 02-Dec-2026 Pinku: Audit scrap sale Excel grid (report a60d93aa)
     { g: "HR", id: "hr-retail", path: "/mis/hr-retail", label: "HR Retail (HR DASHBOARD ONE LINER)", icon: "tree" },   // 09-Dec-2026 V64150: HR RETAIL Excel grid (Retail Support > 03-RETAIL HR > Dashboard)
+    { g: "HR", id: "hr-gap", path: "/mis/hr-gap", label: "Retail HR gap reports (SEAT / NAPS / GEO / PUNCH)", icon: "tree" },   // 10-Dec-2026 V65022: Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT Excel grids (?rpt=)
     { g: "HR", id: "hr-manpower-plan", path: "/mis/hr-manpower-plan", label: "HIERARCHY TRACKER - MANPOWER PLAN", icon: "tree" },   // 10-Dec-2026 V64150: manpower plan tree (Retail Support > 01-PAN INDIA SUPPORT)
     { g: "HR", id: "hr-attrition-gap", path: "/mis/hr-attrition-gap", label: "HIGH ATTRITION STORE GAP REPORT", icon: "tree" },   // 10-Dec-2026 Pinku: Retail HR attrition trend Excel (Retail Support > 01-PAN INDIA SUPPORT)
     { g: "Sourcing", id: "vendor-perf", path: "/mis/vendor-perf", label: "Vendor Performance (SRM)", icon: "tree" },   // 10-Dec-2026 V60755: SRM /analytics/vendor-performance (B&M > VENDOR)
@@ -494,12 +495,13 @@
     { g: "Allocation & supply", id: "alc-explorer", path: "/mis/alc-explorer", label: "Allocation Explorer", icon: "tree" },
     { g: "Planning", id: "pln-explorer", path: "/mis/pln-explorer", label: "Planning Explorer", icon: "tree" },   // 17-Nov-2026: the Planning department's DFS reports (?rpt=<code>)   // 13-Nov-2026: the 30 V2Pulse allocation reports (?rpt=<code>)
     { g: "Planning", id: "stk-plan-explorer", path: "/mis/stk-plan-explorer", label: "CURRENT MRST DISPLAY GAP", icon: "tree" },   // 08-Dec-2026: MRST by ST DIV / ST FL DIV / ST FL SUBDIV / ST-SSN / ST_MAJCAT tabs (?tab=), link-only
+    { g: "Planning", id: "stk-plan-dc", path: "/mis/stk-plan-dc", label: "CURRENT MRDC DISPLAY GAP", icon: "tree" },   // 11-Dec-2026: CURRENT MRST format at DC level (maj-cat, all stores) from the DC Maj-cat rows, link-only
     { g: "Allocation & supply", id: "allocation", path: "/mis/allocation", label: "Allocation", icon: "alloc" },
     { g: "Allocation & supply", id: "alloc-gaps", path: "/mis/alloc-gaps", label: "Allocation Gaps", icon: "gap" },
     { g: "Allocation & supply", id: "plan-360", path: "/mis/plan-360", label: "Plan Live 360", icon: "plan" },
     { g: "Allocation & supply", id: "tna", path: "/mis/tna", label: "TNA Report", icon: "tna" },
     { g: "Allocation & supply", id: "scm", path: "/mis/scm", label: "SCM Report", icon: "scm" },
-    { g: "Allocation & supply", id: "scm-summary", path: "/mis/scm-summary", label: "Central SCM Summary", icon: "scm" },
+    { g: "Allocation & supply", id: "scm-summary", path: "/mis/alc-explorer?rpt=scm-central-summary-all", label: "Central SCM Summary", icon: "scm" },   // 10-Dec-2026: Excel layout (allocation explorer engine); old sheet page = /mis/scm-summary
     { g: "Allocation & supply", id: "alc-st-gen-clr", path: "/mis/alc-explorer?rpt=alc-st-gen-clr-alc", label: "ST-GEN-CLR ALC", icon: "alloc" },   // 03-Dec-2026: ARS report SILVER.VW_ALC_ST_GEN_CLR_ALC (allocation explorer, ?rpt=)   // 24-Nov-2026 piyush: CENTRAL SCM-SUMMRY-RPT.xlsb layout (pages/scm-summary.js, data = master scm-central-summary)
     { g: "Masters", id: "product-master", path: "/mis/product-master", label: "Product Master", icon: "master" },
     { g: "Masters", id: "store-master", path: "/mis/store-master", label: "Store Master", icon: "store" },
@@ -512,7 +514,7 @@
   MIS.VISIBLE = ["preset-library", "stmj-explorer", "inv-vert-explorer", "inv-grid-explorer", "st-art-explorer", "day-trend-explorer", "dfs-explorer", "po-var-explorer", "stmj-gap", "display-gap", "sales-gap", "dc-mj", "dc-gen", "pd-nomfab", "scm-summary", "alc-st-gen-clr"];   // 23-Nov-2026: + DC Maj-cat / DC Generic   // + ST-ARTICLE 6-Nov-2026
   // 25-Nov-2026 piyush (Nikhil): pages that open only by their own link, with no sidebar tab - the Allocation / Planning explorers
   // (13-Nov) and the 3 T&A pages, which open from V2Pulse B&M > T&A
-  MIS.LINK_ONLY = ["alc-explorer", "pln-explorer", "stk-plan-explorer", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "hr-retail", "hr-manpower-plan", "hr-attrition-gap", "vendor-perf", "hr-gender-ratio", "fbcj-entry-gap", "hr-smasm-gap", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise"];
+  MIS.LINK_ONLY = ["alc-explorer", "pln-explorer", "stk-plan-explorer", "stk-plan-dc", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "hr-retail", "hr-gap", "hr-manpower-plan", "hr-attrition-gap", "vendor-perf", "hr-gender-ratio", "fbcj-entry-gap", "hr-smasm-gap", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise"];
   MIS.HOME = "/mis/stmj-explorer";
   // path -> page id (+ params). Sub-pages: /mis/r/<slug>, /mis/inv-reports/r/<slug>, /mis/day-trend-reports/r/<slug>, /mis/tna/r/<slug>.
   MIS.route = function (path) {
@@ -532,7 +534,7 @@
   }
   // Which page module file a page id lives in (several ids share a module).
   var MODULE = { "report": "reports", "sale-trend": "trend", "stock-trend": "trend", "inv-report": "inv-reports", "variant-data": "variant", "day-trend-reports": "day-trend-reports",
-    "inv-vert-explorer": "stmj-explorer", "inv-grid-explorer": "stmj-explorer", "st-art-explorer": "stmj-explorer", "day-trend-explorer": "stmj-explorer", "tna-rtng-explorer": "stmj-explorer", "tna-grc-explorer": "stmj-explorer", "tna-grc-dsbd": "stmj-explorer", "srm-grc-tracker": "stmj-explorer", "tna-po-deletion": "stmj-explorer", "audit-scrap-sale": "stmj-explorer", "hr-retail": "stmj-explorer", "hr-manpower-plan": "stmj-explorer", "hr-gender-ratio": "stmj-explorer", "fbcj-entry-gap": "stmj-explorer", "hr-smasm-gap": "stmj-explorer", "hr-attrition-gap": "stmj-explorer", "vendor-perf": "stmj-explorer", "tna-gap-explorer": "stmj-explorer", "po-var-explorer": "stmj-explorer", "alc-explorer": "stmj-explorer", "pln-explorer": "stmj-explorer", "stk-plan-explorer": "stmj-explorer", "dfs-explorer": "stmj-explorer", "stmj-gap": "stmj-explorer", "display-gap": "stmj-explorer", "sales-gap": "stmj-explorer", "dc-mj": "stmj-explorer", "dc-gen": "stmj-explorer" };   // 23-Nov-2026: + DC reports   // 19-Nov-2026: ST-MJ Gap is an explorer
+    "stk-plan-dc": "stmj-explorer", "inv-vert-explorer": "stmj-explorer", "inv-grid-explorer": "stmj-explorer", "st-art-explorer": "stmj-explorer", "day-trend-explorer": "stmj-explorer", "tna-rtng-explorer": "stmj-explorer", "tna-grc-explorer": "stmj-explorer", "tna-grc-dsbd": "stmj-explorer", "srm-grc-tracker": "stmj-explorer", "tna-po-deletion": "stmj-explorer", "audit-scrap-sale": "stmj-explorer", "hr-retail": "stmj-explorer", "hr-gap": "stmj-explorer", "hr-manpower-plan": "stmj-explorer", "hr-gender-ratio": "stmj-explorer", "fbcj-entry-gap": "stmj-explorer", "hr-smasm-gap": "stmj-explorer", "hr-attrition-gap": "stmj-explorer", "vendor-perf": "stmj-explorer", "tna-gap-explorer": "stmj-explorer", "po-var-explorer": "stmj-explorer", "alc-explorer": "stmj-explorer", "pln-explorer": "stmj-explorer", "stk-plan-explorer": "stmj-explorer", "dfs-explorer": "stmj-explorer", "stmj-gap": "stmj-explorer", "display-gap": "stmj-explorer", "sales-gap": "stmj-explorer", "dc-mj": "stmj-explorer", "dc-gen": "stmj-explorer" };   // 23-Nov-2026: + DC reports   // 19-Nov-2026: ST-MJ Gap is an explorer
 
   // ── shell ──────────────────────────────────────────────────────────────────────────────────────
   // RESPONSIVE (12-Nov-2026): html.mis-phone (up to 640 px wide) / html.mis-tablet (641-1024 px) / neither = desktop;
@@ -745,7 +747,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261211smasm2";
+  var PAGES_V = "20261211smasm3";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {
@@ -764,6 +766,12 @@
   var renderSeq = 0, leaveFns = [];
   function render() {
     leaveFns.splice(0).forEach(function (fn) { try { fn(); } catch (e) { /* ignore */ } });
+    // 10-Dec-2026 (user: "i need the excel layout" like the allocation reports): CENTRAL SCM SUMMARY opens the Excel-layout
+    // explorer (same data, REGULAR + GRT); ?old=1 keeps the old sheet page
+    if (location.pathname === "/mis/scm-summary" && !/[?&]old=1(&|$)/.test(location.search)) {
+      location.replace("/mis/alc-explorer?rpt=scm-central-summary-all" + (/[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : ""));
+      return;
+    }
     var seq = ++renderSeq, r = MIS.route(location.pathname);
     if (r.id === "home") { history.replaceState({}, "", MIS.HOME); r = MIS.route(MIS.HOME); }
     MIS.current = r; MIS.closePop(); drawNav();

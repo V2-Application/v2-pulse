@@ -20,7 +20,7 @@ PERMISSIONS = {
     "cxo.ceo.view": "Open the CEO Command Centre (CXO Dashboards)",
     "rhd.view": "Open the Retail Head Dashboard (Retail > Mother Dashboard)",
     "ceo.cockpit.view": "Open the CEO Cockpit (CEO Office department)",
-    "ceo.funds.edit": "CEO Cockpit: enter the month / current-week fund outlook",
+    "ceo.funds.edit": "CEO Cockpit: enter bank working-capital limits, new-store budgets and Finance's own fund outlook",
     "ceo.cockpit.note": "CEO Cockpit: log an action or acknowledgement on an attention item, store or list line",
     "bm.cockpit.view": "Open the B&M Head Cockpit (RAG KPIs for sale, inventory, buying and supply)",
     "bm.cockpit.act": "B&M Head Cockpit: assign actions (owner + due date) and close them",
