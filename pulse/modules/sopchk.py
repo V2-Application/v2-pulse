@@ -192,18 +192,23 @@ class Pack:
                             headers={"Content-Disposition": 'attachment; filename="%s"' % name.strip().replace('"', "")})
 
         @r.get("/{key}/values")
-        def values(key: str, col: int, q: str = "", f: str = "", d: str = "", ctx: Ctx = Depends(VIEW)):
-            """The values of one column (for its filter list), given the search and the OTHER columns' filters, with row counts."""
+        def values(key: str, col: int, q: str = "", f: str = "", d: str = "", vs: str = "", ctx: Ctx = Depends(VIEW)):
+            """The values of one column (for its filter list), given the search and the OTHER columns' filters, with row counts.
+            vs = the text typed in the filter's own search box: only values containing it (any case), so a value past the first
+            MAX_VALUES can still be found (2026-12-11 user: EMP-CD search found only the first 2000 E-codes)."""
             s, d = self.sheet(key), self._asof(d)
             if not 0 <= col < len(s["columns"]):
                 raise HTTPException(422, "No such column.")
             flt = _filters(f, len(s["columns"]))
+            vs = vs.strip().lower()[:80]
             if s["rows"] > BIG:
-                counts = self._sql_values(s, key, ctx, q, flt, col, d)
+                counts = self._sql_values(s, key, ctx, q, flt, col, d, vs)
             else:
                 counts = {}
                 for row in _apply(s, self._data(s, key, ctx, d), q, flt, skip=col):
                     v = "" if row[col] is None else str(row[col])
+                    if vs and vs not in v.lower():
+                        continue
                     counts[v] = counts.get(v, 0) + 1
             vals = sorted(counts, key=_order(s["columns"][col]["fmt"] in ("num", "pct")))
             return {"col": col, "values": [[v, counts[v]] for v in vals[:MAX_VALUES]], "more": len(vals) > MAX_VALUES}
@@ -488,10 +493,14 @@ class Pack:
             total = offset
         return [[r[i] for i in idx] for r in raw], total
 
-    def _sql_values(self, s, key, ctx, q, flt, col, d=None):
+    def _sql_values(self, s, key, ctx, q, flt, col, d=None, vs=""):
         binds = {}
         where, parts = self._where(s, ctx, q, flt, binds, skip=col, d=d)
         c = s["columns"][col]["col"]
+        if vs:
+            binds["vs"] = vs
+            where.append("to_varchar(%s) ilike '%%%%' || %%(vs)s || '%%%%'" % c)
+            parts = parts + ["vs", vs]
         sql = "select %s as V, count(*) as N from %s %s group by 1 order by 2 desc limit %d" % (
             c, self._src(s, d), ("where " + " and ".join(where)) if where else "", MAX_VALUES + 1)
         names, raw = self._run(key, sql, binds, [key, "values", col] + parts, MAX_VALUES + 1, ctx.user_id)
