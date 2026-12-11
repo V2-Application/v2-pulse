@@ -358,7 +358,7 @@ s.levels = collections.OrderedDict([
     ("LOC_TYPE", ("LOC TYPE", "LOC_TYPE", None)), ("STATUS", ("ST-STATUS", "ST_STATUS", None)),
     ("ST", ("LOCATION", "LOC_CD", "LOC_NM")), ("DEPT", ("DEPT.", "DEPT", None)), ("SUBDEPT", ("SUB.-DEPT.", "SUB_DEPT", None)),
     ("DESIG", ("DESGN.", "DESGN", None)), ("EMP", ("EMPLOYEE", "EMP_CODE", "EMP_NM"))])
-s.frozen = {"_d_LOC_CD": 1, "_d_LOC_NM": 1, "_d_EMP_CODE": 1, "_d_EMP_NM": 1}
+s.frozen = {"_d_LOC_CD": 1, "_d_LOC_NM": 1, "_d_LOC_TYPE": 1, "_d_ST_STATUS": 1, "_d_EMP_CODE": 1, "_d_EMP_NM": 1}   # A..F frozen keeps the Excel order
 s.tiles = {"T_ST": "COUNT(*)", "T_BGT": "COUNT(DISTINCT LOC_CD)", "T_ACT": "SUM(TD)", "T_GAP": "SUM(MTD)"}
 s.formats = {}
 for x in s.items:
