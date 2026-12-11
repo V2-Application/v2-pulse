@@ -1875,6 +1875,41 @@ REPORTS.update([
 ])
 
 
+# ── B&M (SOURCING) > PO RAISING · PR vs PO vs GRC vs OTB · MAJ-CAT (11-Dec-2026, user: "add new report
+# V2RETAIL.SILVER.VW_VAR_PO_PR_PO_MJ_RPT_V here [B&M > PO RAISING] as we have developed planning folder reports"): the MIS VAR-PO
+# report pr-po-mj-rpt-v as a Detail explorer, one row per SEG x DIV x SUB_DIV x MAJ_CAT x delivery month (BAND CM .. CM+11), every
+# column under its source name. View PULSE.V_PLN_VAR_PO_PR_PO_MJ (deploy/pln_var_po_pr_po_mj.sql) only renames the hyphenated columns.
+# Remove this block + the RPT entry in stmj-explorer.js to undo.
+_VPO_DIMS = ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "DEL_MONTH", "BAND"]
+_VPO_SUM = ["INT-PR-Q", "AUTO-PR-Q", "TD-PO-RAISED-QTY", "MTD-PO-RAISED-QTY", "TD-PO-RAISED-VAL", "MTD-PO-RAISED-VAL",
+            "DEL-PEND-PO-QTY", "DEL-PEND-PO-VAL", "TOTAL-PO-RAISED-QTY", "TOTAL-PO-RAISED-VAL", "GRC-TD-QTY", "GRC-MTD-QTY",
+            "AUTO-GRC-Q", "AUTO-GRC-V", "GRC-TD-VAL", "GRC-MTD-VAL", "OTB-Q", "OTB-MAP", "OTB-VAL", "OPT-CNT", "AUTO-OTB-Q",
+            "AUTO-OTB-VAL", "AUTO-OPT-CNT", "DC-SHORT-QTY", "DC-SHORT-VAL", "DC-SH-OPT-CNT"]
+
+
+def _vpo_meas(lab):
+    col = lab.replace("-", "_")
+    if lab == "OTB-MAP":   # a price per piece: shown as the average, it does not add up
+        return AV(col, lab, col)
+    return S(col, lab, col, "v" if lab.endswith(("-VAL", "-V")) else "q" if "CNT" not in lab else "d")
+
+
+VIEWS["var-po-pr-po-mj"] = dict(
+    view=f"{SCH}.V_PLN_VAR_PO_PR_PO_MJ", month=False, asof=None, grain=["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "DEL_MONTH"],
+    stores=False, products=False,
+    src="MIS VAR-PO report pr-po-mj-rpt-v (V2RETAIL.SILVER.VW_VAR_PO_PR_PO_MJ_RPT_V, republished daily) via PULSE.V_PLN_VAR_PO_PR_PO_MJ",
+    note="PR vs PO vs GRC vs OTB by maj-cat and delivery month (BAND CM = this month .. CM+11): intended / auto PR qty, PO raised "
+         "(TD / MTD / total), delivery-pending PO, GRC (TD / MTD / auto), OTB (plan / auto) and DC short, every column as the "
+         "source view holds it. Quantities and values add up; OTB-MAP shows its average.",
+    extra=[("SEG", "SEG", "SEG", None), ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None),
+           ("MAJ_CAT", "MAJ-CAT", "MAJ_CAT", None), ("DEL_MONTH", "DEL MONTH", "DEL_MONTH", None), ("BAND", "BAND", "BAND", None)],
+    meas=[_vpo_meas(c) for c in _VPO_SUM] + [S("N", "ROWS", "N_REC", "d")],
+    sort_as={"BAND": "IFF({c} = 'CM', 0, TRY_TO_NUMBER(REPLACE({c}, 'CM+', '')))"},
+    tile=("TOTAL_PO_RAISED_VAL", "TOTAL PO RAISED VAL"))
+REPORTS["pln-var-po-pr-po-mj"] = ("var-po-pr-po-mj", "PR vs PO vs GRC vs OTB · MAJ-CAT (DEL MONTH)", "report_detail", "detail",
+                                  list(_VPO_DIMS), [c.replace("-", "_") for c in _VPO_SUM])
+
+
 EXPLORERS = {code: _make(code, spec) for code, spec in REPORTS.items()}
 
 
