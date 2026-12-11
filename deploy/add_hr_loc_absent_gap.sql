@@ -29,7 +29,7 @@ begin
                           scope_column, sensitivity, refresh_note, status, audience_roles, tags, cache_seconds)
   values ('hr-loc-absent-gap', 'LOC._ABSENT TD/MTD GAP REPORT',
           'One row per location (format LOC._ABSENT TD/MTD GAP REPORT): ACT EMP. = active employees in HRMS, TD = employees absent on the report date (yesterday), DIFF = ACT EMP. - TD, MTD = absent employee-days from the 26th (attendance month) to the report date. ATR / RCA / HR REMARKS are filled by HR and are blank here (not in HRMS).',
-          'department', 'HR', 'HR / Data Platform', 'V2RETAIL.PULSE.V_HR_LOC_ABSENT_GAP',
+          'department', 'HR', 'HR / Data Platform', 'V2RETAIL.PULSE.HR_LOC_ABSENT_GAP',
           $json$[
             {"name": "LOC_CD", "label": "LOC CD", "type": "text", "key": true, "searchable": true, "filterable": true, "hidden": false},
             {"name": "LOC_NM", "label": "LOC NM", "type": "text", "key": false, "searchable": true, "filterable": true, "hidden": false},

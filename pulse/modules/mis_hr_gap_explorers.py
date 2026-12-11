@@ -241,7 +241,9 @@ _mgap_spec("hr-gap-nonmngmt", "NON MANAGEMENT GAP REPORT", f"{SCH}.V_HR_NON_MNGM
 # #92D050, numbers centred; RCA folded behind [+] as in the Excel's outline. Filed in HR > ATTENDANCE (deploy/add_hr_loc_absent_gap.sql).
 _A_HEAD = {"al": "c", "bg": "#F8CBAD", "fc": "#000000", "b": 1, "wr": 1}   # theme accent 2 + 60%
 _A_GRN = dict(_A_HEAD, bg="#92D050")
-s = _Spec("hr-gap-absent", "LOC._ABSENT TD/MTD GAP REPORT", f"{SCH}.V_HR_LOC_ABSENT_GAP", ["LOC_CD"])
+# reads the stored copy PULSE.HR_LOC_ABSENT_GAP (02_hr_loc_absent_gap_table.sql, task 09:30 / 15:30 IST): the view itself
+# recomputes a month of HRMS attendance on every read and the page sat on "Loading..."
+s = _Spec("hr-gap-absent", "LOC._ABSENT TD/MTD GAP REPORT", f"{SCH}.HR_LOC_ABSENT_GAP", ["LOC_CD"])
 for c, lab in [("LOC_CD", "LOC CD"), ("LOC_NM", "LOC NM"), ("LOC_TYPE", "LOC TYPE"), ("LOC_STATUS", "LOC STATUS")]:
     s.col(c, lab, None)
 s.num("ACT_EMP", "ACT EMP.", None)
