@@ -152,6 +152,14 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("HR RETAIL explorer not loaded")
+    # Retail Support GAP REPORT in the Excel format - SEAT / NAPS / GEO ATTENDANCE / PUNCH LOCATION (10-Dec-2026, V65022). Guarded.
+    try:
+        from . import mis_hr_gap_explorers
+        for r in mis_hr_gap_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR GAP explorers not loaded")
     # HIERARCHY TRACKER - MANPOWER PLAN tree (10-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
     try:
         from fastapi import Depends as _Depends

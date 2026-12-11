@@ -1,0 +1,221 @@
+"""Retail Support GAP REPORT in the Excel format (10-Dec-2026, V65022: "change the format of this report, I want the Excel format
+like CURRENT MRST DISPLAY GAP"): the four Retail HR gap reports of Reports > Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT,
+each as a MIS explorer grid with the Excel's heading bands (STORE DETAILS / STORE NAPS / DC EXECUTIVE ...), frozen store
+columns, TOTAL rows, Tree by zone / territory and an Excel download in the same layout. Page /mis/hr-gap?rpt=<code>, opened
+inside the report page (pulse-misxl.js). Same pattern as mis_hr_retail_explorer.py (HR DASHBOARD ONE LINER).
+
+    hr-gap-seat   SEAT BGT VS ACT MANPOWER - GAP REPORT        PULSE.V_HR_SEAT_BGT_VS_ACT      (store)
+    hr-gap-naps   NAPS BGT VS ACT GAP REPORT                   PULSE.V_HR_NAPS_BGT_VS_ACT      (store)
+    hr-gap-geo    GEO FACING ATTENDANCE GAP REPORT             PULSE.V_HR_GEO_ATTENDANCE       (store)
+    hr-gap-punch  BASED LOCATION VS PUNCH LOCATION GAP REPORT  PULSE.V_HR_PUNCH_LOCATION_GAP   (employee)
+
+DATA: the same views the Masters grids (hr-seat-bgt-vs-act, hr-naps-bgt-vs-act, hr-geo-attendance, hr-punch-location-gap)
+read - V2 Parivar HRMS, refreshed by their own tasks. Nothing is copied. A row = a row of the view (S.N. = the view's order).
+TOTAL / SUB TOTAL add the counts up; COMP% on totals = ACT / BGT of the rows inside (GEO), NAPS COMP% = the rows' average
+(the view's NAPS COMP% is not NAPS ACT / NAPS BGT, so it cannot be rebuilt from the totals).
+
+ACCESS: as the master grids - everyone who sees the Retail Support folder (every role holds mis.view).
+Heading bands: the default layout below until a MIS admin saves another one (config table PULSE.HR_GAP_CFG_<code>).
+"""
+import collections
+import re
+import time
+
+from .mis_explorer_engine import Explorer, make_reader
+
+SCH = "V2RETAIL.PULSE"
+_read, _connect = make_reader("mis-hr-gap")
+
+# store columns of the three store reports (the Excel's A..Q), all in the STORE DETAILS band
+_STORE = [("S_N", "S.N."), ("ST_CD", "ST-CD"), ("ST_NM", "ST-NAME"), ("STATE", "STATE"), ("STORE_AREA", "STORE AREA"),
+          ("LOC_TYPE", "LOC TYPE"), ("TERRITORY", "TERRITORY"), ("ZONE", "ZONE"), ("ZM_NM", "ZM NM"), ("CLUSTER", "CLUSTER"),
+          ("CM_NAME", "CM_NAME"), ("REGION", "REGION"), ("RM", "RM"), ("NEW_ST_OP_MONTH", "NEW ST.OP.MONTH"),
+          ("NEW_ST_OP_DATE", "NEW ST.OP.DATE"), ("ST_STATUS", "ST-STATUS"), ("OLD_NEW", "OLD/NEW")]
+_STORE_LV = collections.OrderedDict([
+    ("ZONE", ("ZONE", "ZONE", "ZM_NM")), ("TERRITORY", ("TERRITORY", "TERRITORY", None)),
+    ("REGION", ("REGION", "REGION", "RM")), ("CLUSTER", ("CLUSTER", "CLUSTER", "CM_NAME")),
+    ("ST", ("STORE", "ST_CD", "ST_NM")), ("STATUS", ("ST-STATUS", "ST_STATUS", None)), ("OLD_NEW", ("OLD / NEW", "OLD_NEW", None))])
+
+
+def _slug(s):
+    return re.sub(r"[^A-Z0-9]+", "_", s.upper()).strip("_")
+
+
+class _Spec:
+    """One report: columns in the Excel's order. col(): a view column shown as it is (a Detail column, blank on TOTAL rows);
+    num(): a number that adds up (or `sql`) - each under its heading band."""
+
+    def __init__(self, code, title, view, grain):
+        self.code, self.title, self.view, self.grain = code, title, view, grain
+        self.items = []          # ("d", column, label, band) | ("m", measure dict, band)
+
+    def col(self, c, label, band):
+        self.items.append(("d", c, label, band))
+
+    def num(self, c, label, band, sql=None, fmt="q"):
+        m = {"id": "g_" + c.lower(), "col": c, "label": label, "kind": "measure", "fmt": fmt, "qty": False,
+             "sql": sql or f"SUM({c})", "band": band, "shown": True}
+        self.items.append(("m", m, band))
+
+    @property
+    def measures(self):
+        return [x[1] for x in self.items if x[0] == "m"]
+
+    @property
+    def dims(self):
+        return [(x[1], x[2]) for x in self.items if x[0] == "d"]
+
+    def layout(self):
+        """The Excel's heading bands, in its order; a column without a band is a single full-height heading."""
+        order, groups = [], []
+        for x in self.items:
+            cid = "_d_" + x[1] if x[0] == "d" else x[1]["id"]
+            band = x[3] if x[0] == "d" else x[2]
+            order.append(cid)
+            if not band:
+                continue
+            if groups and groups[-1]["name"] == band:
+                groups[-1]["cols"].append(cid)
+            else:
+                groups.append({"name": band, "cols": [cid]})
+        return {"order": order, "groups": groups, "frozen": self.frozen}
+
+
+SPECS = collections.OrderedDict()
+
+# ── SEAT BGT VS ACT MANPOWER ──
+s = _Spec("hr-gap-seat", "SEAT BGT VS ACT MANPOWER - GAP REPORT", f"{SCH}.V_HR_SEAT_BGT_VS_ACT", ["ST_CD"])
+for c, lab in _STORE:
+    s.col(c, lab, "STORE DETAILS")
+for c, lab in [("BGT_SEAT_MASTER", "BGT AS PER SEAT BGT-MASTER"), ("TTL_EMP_ACT", "TTL EMP ACT."), ("TTL_EMP_VACANT", "TTL EMP VACANT"),
+               ("TTL_EXCESS_DESG_EMP", "TTL EXCESS DESG EMP"), ("WRONG_DEPT_UPDATED", "WRONG DEPARTMENT UPDATED"),
+               ("TTL_EMP_AVAILABLE", "TTL EMP AVAILABLE"), ("TTL_MNPR_SHORT_EXCESS", "TTL MNPR SHORT/EXCESS")]:
+    s.num(c, lab, "MANPOWER")
+s.col("LAST_REFRESHED", "LAST REFRESHED", None)
+s.levels, s.frozen, s.tiles = _STORE_LV, {"_d_S_N": 1, "_d_ST_CD": 1, "_d_ST_NM": 1}, {
+    "T_ST": "COUNT(*)", "T_BGT": "SUM(BGT_SEAT_MASTER)", "T_ACT": "SUM(TTL_EMP_ACT)", "T_GAP": "SUM(TTL_MNPR_SHORT_EXCESS)"}
+SPECS[s.code] = s
+
+# ── NAPS BGT VS ACT ──
+s = _Spec("hr-gap-naps", "NAPS BGT VS ACT GAP REPORT", f"{SCH}.V_HR_NAPS_BGT_VS_ACT", ["ST_CD"])
+for c, lab in _STORE:
+    s.col(c, lab, "STORE DETAILS")
+s.num("STORE_NAPS_BGT", "BGT", "STORE NAPS")
+s.num("STORE_NAPS_ACT", "ACT", "STORE NAPS")
+s.num("STORE_NAPS_SH_EX", "SH/EX", "STORE NAPS")
+s.num("NAPS_COMP_PCT", "NAPS COMP%", "STORE NAPS", sql="ROUND(AVG(NAPS_COMP_PCT), 1)", fmt="d")   # rows: the view's value; totals: average
+for d in ["DC EXECUTIVE", "TINNY/WINNY - LOBM", "SG", "CASHIER", "HK", "LOBM", "HANDLER", "COMMANDO-LOBM", "COMMANDO-DC EXECUTIVE"]:
+    p = "NAPS_" + _slug(d)
+    s.num(p + "_BGT", "BGT", d)
+    s.num(p + "_V2_PAYROLL", "V2 PAYROLL", d)
+    s.num(p + "_SH_EX", "SH/EX", d)
+s.col("LAST_REFRESHED", "LAST REFRESHED", None)
+s.levels, s.frozen, s.tiles = _STORE_LV, {"_d_S_N": 1, "_d_ST_CD": 1, "_d_ST_NM": 1}, {
+    "T_ST": "COUNT(*)", "T_BGT": "SUM(STORE_NAPS_BGT)", "T_ACT": "SUM(STORE_NAPS_ACT)", "T_GAP": "SUM(STORE_NAPS_SH_EX)"}
+SPECS[s.code] = s
+
+# ── GEO FACING ATTENDANCE ──
+s = _Spec("hr-gap-geo", "GEO FACING ATTENDANCE GAP REPORT", f"{SCH}.V_HR_GEO_ATTENDANCE", ["ST_CD"])
+for c, lab in _STORE:
+    s.col(c, lab, "STORE DETAILS")
+_B = "TTL PRESENT ATT. MANPOWER"
+s.num("ATT_MANPOWER_BGT", "BGT", _B)
+s.num("ATT_MANPOWER_ACT", "ACT", _B)
+s.num("ATT_MANPOWER_COMP_PCT", "COMP%", _B, sql="COALESCE(ROUND(SUM(ATT_MANPOWER_ACT) * 100 / NULLIF(SUM(ATT_MANPOWER_BGT), 0), 0), 0)")   # = the view's value on a row
+s.num("ATT_MANPOWER_SHT_EXC", "SHT/EXC", _B)
+for p, band in [("PRESENT", "PRESENT"), ("ABSENT", "ABSENT"), ("MIS", "MIS"), ("QTR_DAY_ABSENT", "QUARTER DAY ABSENT"),
+                ("HALF_DAY_ABSENT", "HALF DAY ABSENT"), ("GF", "GF"), ("OTHER_LOC_PUNCH", "OTHER LOCATION PUNCHING")]:
+    s.num(p + "_TD", "TD", band)
+    s.num(p + "_MTD", "MTD", band)
+s.col("ATTENDANCE_TD", "ATTENDANCE TD DATE", None)
+s.col("LAST_REFRESHED", "LAST REFRESHED", None)
+s.levels, s.frozen, s.tiles = _STORE_LV, {"_d_S_N": 1, "_d_ST_CD": 1, "_d_ST_NM": 1}, {
+    "T_ST": "COUNT(*)", "T_BGT": "SUM(ATT_MANPOWER_BGT)", "T_ACT": "SUM(ATT_MANPOWER_ACT)", "T_GAP": "SUM(ATT_MANPOWER_SHT_EXC)"}
+SPECS[s.code] = s
+
+# ── BASED LOCATION VS PUNCH LOCATION (one row per employee) ──
+s = _Spec("hr-gap-punch", "BASED LOCATION VS PUNCH LOCATION GAP REPORT", f"{SCH}.V_HR_PUNCH_LOCATION_GAP", ["EMP_ID"])
+for c, lab in [("S_N", "S.NO."), ("EMP_ID", "EMP ID"), ("EMP_NAME", "EMPLOYEE NAME"), ("DEPARTMENT", "DEPARTMENT"),
+               ("DESIGNATION", "DESIGNATION"), ("DOJ", "DOJ")]:
+    s.col(c, lab, "EMPLOYEE")
+s.num("AGING", "AGING", "EMPLOYEE", sql="ROUND(AVG(AGING), 0)")   # an employee's aging; on totals the average
+for c, lab in [("REPORTING_EMP_ID", "REPORTING EMP. ID"), ("REPORTING_MANAGER", "REPORTING MANAGER")]:
+    s.col(c, lab, "EMPLOYEE")
+for c, lab in [("LOC_TYPE", "LOC TYPE"), ("JOINED_LOCATION", "JOINED LOCATION"), ("JOINED_LOCATION_NAME", "JOINED LOCATION NAME"),
+               ("TERRITORY", "TERRITORY"), ("ZONE", "ZONE"), ("CLUSTER", "CLUSTER"), ("ST_OP_MONTH", "ST. OP. MONTH"),
+               ("ST_OP_DATE", "ST. OP. DATE"), ("STORE_STATUS", "STORE STATUS")]:
+    s.col(c, lab, "LOCATION")
+for c, lab in [("LAST_PUNCH_DATE", "LAST PUNCH DATE"), ("LAST_PUNCH_LOCATION_CODE", "LAST PUNCH LOCATION CODE"),
+               ("LAST_PUNCH_LOCATION_NAME", "LAST PUNCH LOCATION NAME"), ("LOCATION_GAP", "LOCATION GAP"),
+               ("LOCATION_GAP_STATUS", "LOCATION GAP STATUS"), ("ACTION_REQUIRED", "ACTION REQUIRED"), ("REMARK", "REMARK")]:
+    s.col(c, lab, "LAST PUNCH & GAP")
+s.num("EMPLOYEES", "EMPLOYEES", None, sql="COUNT(*)")
+s.col("LAST_REFRESHED", "LAST REFRESHED", None)
+s.levels = collections.OrderedDict([
+    ("ZONE", ("ZONE", "ZONE", None)), ("TERRITORY", ("TERRITORY", "TERRITORY", None)), ("CLUSTER", ("CLUSTER", "CLUSTER", None)),
+    ("ST", ("JOINED LOCATION", "JOINED_LOCATION", "JOINED_LOCATION_NAME")), ("DEPT", ("DEPARTMENT", "DEPARTMENT", None)),
+    ("DESIG", ("DESIGNATION", "DESIGNATION", None)), ("GAP_STATUS", ("LOCATION GAP STATUS", "LOCATION_GAP_STATUS", None)),
+    ("ACTION", ("ACTION REQUIRED", "ACTION_REQUIRED", None)), ("EMP", ("EMPLOYEE", "EMP_ID", "EMP_NAME"))])
+s.frozen = {"_d_S_N": 1, "_d_EMP_ID": 1, "_d_EMP_NAME": 1}
+s.tiles = {"T_ST": "COUNT(*)", "T_GAP": "COUNT_IF(LOCATION_GAP_STATUS <> 'Joined Location')",
+           "T_ACT": "COUNT_IF(ACTION_REQUIRED ILIKE 'Verify%')", "T_BGT": "COUNT(DISTINCT JOINED_LOCATION)"}
+SPECS[s.code] = s
+
+
+def _make(spec):
+    cache = {"at": 0.0, "val": None}
+
+    def catalogue():
+        groups = collections.OrderedDict()
+        for m in spec.measures:
+            groups.setdefault(m["band"] or m["label"], []).append({"id": m["id"], "label": m["label"], "fmt": m["fmt"], "sql": m["sql"]})
+        gl = [{"group": g, "cols": cs} for g, cs in groups.items()]
+        cols = sorted({m["col"] for m in spec.measures if m["sql"] != "COUNT(*)"} | {c for c, _l in spec.dims})
+        return {"groups": gl, "byId": {c["id"]: c for g in gl for c in g["cols"]}, "cols": cols}
+
+    def meta(refresh=False):
+        if not refresh and cache["val"] is not None and time.time() - cache["at"] < 300:
+            return cache["val"]
+        _n, rows = _read(f"SELECT MAX(LAST_REFRESHED), COUNT(*) FROM {spec.view}")
+        ref, n = rows[0] if rows else (None, 0)
+        iso = ref.isoformat() if hasattr(ref, "isoformat") else str(ref or "")
+        ready = None
+        if n:
+            ready = {"run_id": iso[:16].replace("T", " "), "as_of": iso[:10], "status": "OK", "started_at": None, "finished_at": iso,
+                     "rows": int(n), "requested_by": None, "build_id": f"{iso}:{int(n)}"}
+        val = {"ready": ready, "latest": ready, "history": [ready] if ready else [], "cat": catalogue() if ready else None,
+               "notices": [f"{spec.title} - Retail HR, from V2 Parivar HRMS ({spec.view.split('.')[-1]}). Last refreshed "
+                           f"{iso[:16].replace('T', ' ')}. Same rows as the master grid; TOTAL / SUB TOTAL add the counts up."]}
+        cache.update(at=time.time(), val=val)
+        return val
+
+    ex = Explorer(
+        key="hrgap-" + spec.code, prefix=f"/api/v1/mis/hr-gap/{spec.code}", name=spec.title, read=_read, connect=_connect,
+        meta=meta, source=lambda ready: spec.view, source_label=f"PULSE.{spec.view.split('.')[-1]} (V2 Parivar HRMS)",
+        levels=spec.levels,
+        presets={"store": [k for k in ("ZONE", "TERRITORY", "ST") if k in spec.levels],
+                 "product": [k for k in spec.levels if k not in ("ZONE", "TERRITORY", "ST", "EMP")]},
+        cfg_table=f"{SCH}.HR_GAP_CFG_" + _slug(spec.code),   # made by the engine on an admin's first save
+        default_cols=[m["id"] for m in spec.measures], tile_sql=dict(spec.tiles),
+        grain=spec.grain, first_dims=spec.dims, unique_grain=False, detail_levels=[],
+        level_order={k: "1" for k in spec.levels},
+        search=[k for k in ("ST", "ZONE", "TERRITORY", "CLUSTER", "EMP") if k in spec.levels], rank_sql="COUNT(*)",
+        sort_re=r"^" + re.escape(spec.measures[0]["id"]) + r"$", file_stem=_slug(spec.code))
+    engine_config = ex.config
+
+    def config(refresh=False):
+        """Until an admin saves a layout, the Excel's bands and column order are the layout (nothing is written)."""
+        v = engine_config(refresh)
+        if not v.get("updated_by"):
+            v = dict(v, layout=dict(spec.layout(), **(v.get("layout") or {})))
+        return v
+
+    ex.config = config
+    return ex
+
+
+EXPLORERS = {code: _make(spec) for code, spec in SPECS.items()}
+
+
+def routers():
+    return [e.router for e in EXPLORERS.values()]
