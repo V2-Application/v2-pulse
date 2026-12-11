@@ -10,6 +10,10 @@ inside the report page (pulse-misxl.js). Same pattern as mis_hr_retail_explorer.
     hr-gap-punch  BASED LOCATION VS PUNCH LOCATION GAP REPORT  PULSE.V_HR_PUNCH_LOCATION_GAP   (employee)
     hr-gap-mngmt     MANAGEMENT GAP REPORT                     PULSE.V_HR_MNGMT_GAP_REPORT      (store) } 11-Dec-2026: GRC PEND
     hr-gap-nonmngmt  NON MANAGEMENT GAP REPORT                 PULSE.V_HR_NON_MNGMT_GAP_REPORT  (store) } PO WISE look + folds
+    hr-gap-absent    LOC._ABSENT TD/MTD GAP REPORT             PULSE.HR_LOC_ABSENT_GAP          (location) HR > ATTENDANCE
+    hr-gap-attend    LOC._ACT EMP. VS. ACT ATTEND. GAP REPORT  PULSE.HR_LOC_ATTEND_GAP          (location) HR > ATTENDANCE
+    hr-gap-bgt       LOC._BGT EMP. VS. ACT ATTEND. GAP REPORT  PULSE.V_HR_LOC_BGT_GAP           (location) HR > ATTENDANCE
+    hr-gap-empabs    LOC_EMP._TD/MTD ABSENT GAP REPORT         PULSE.HR_LOC_EMP_ABSENT_GAP      (employee) HR > ATTENDANCE
 
 DATA: the same views the Masters grids (hr-seat-bgt-vs-act, hr-naps-bgt-vs-act, hr-geo-attendance, hr-punch-location-gap)
 read - V2 Parivar HRMS, refreshed by their own tasks. Nothing is copied. A row = a row of the view (S.N. = the view's order).
@@ -231,6 +235,142 @@ _mgap_spec("hr-gap-nonmngmt", "NON MANAGEMENT GAP REPORT", f"{SCH}.V_HR_NON_MNGM
             ("EXECUTIVE", "EXECUTIVE", "V2 PAYROLL"), ("CSD", "CSD", "V2 PAYROLL"), ("COMMANDO_CASHIER", "COMMANDO-CASHIER", "ACT"),
             ("COMMANDO_LOBM", "COMMANDO-LOBM", "ACT"), ("COMMANDO_FM", "COMMANDO-FM", "ACT"), ("COMMANDO_DCH", "COMMANDO-DCH", "ACT"),
             ("COMMANDO_DC_EXECUTIVE", "COMMANDO-DC EXECUTIVE", "ACT"), ("COMMANDO_HEAD_CASHIER", "COMMANDO-HEAD CASHIER", "ACT")])
+
+# ── LOC._ABSENT TD/MTD GAP REPORT (11-Dec-2026, Pinku: the Excel "LOC._ABSENT TD MTD GAP REPORT-2026-12-08", sheet LOC. WISE,
+# "exactly Excel format with colour"): one row per location (store / hub / DC / HO) - active employees, absent today (TD),
+# ACT - TD and absent days month to date (26th..report date), then the ATR / RCA / HR REMARKS columns the HR team fills.
+# PULSE.V_HR_LOC_ABSENT_GAP (snowflake/hr-attendance/01_v_hr_loc_absent_gap.sql). Look as the Excel: peach (#F8CBAD) bold
+# headings / SUBTOTAL, ABSENT band and column before ATR yellow, red rows (page CSS), ATR / RCA / HR REMARKS headings green
+# #92D050, numbers centred; RCA folded behind [+] as in the Excel's outline. Filed in HR > ATTENDANCE (deploy/add_hr_loc_absent_gap.sql).
+_A_HEAD = {"al": "c", "bg": "#F8CBAD", "fc": "#000000", "b": 1, "wr": 1}   # theme accent 2 + 60%
+_A_GRN = dict(_A_HEAD, bg="#92D050")
+# reads the stored copy PULSE.HR_LOC_ABSENT_GAP (02_hr_loc_absent_gap_table.sql, task 09:30 / 15:30 IST): the view itself
+# recomputes a month of HRMS attendance on every read and the page sat on "Loading..."
+s = _Spec("hr-gap-absent", "LOC._ABSENT TD/MTD GAP REPORT", f"{SCH}.HR_LOC_ABSENT_GAP", ["LOC_CD"])
+for c, lab in [("LOC_CD", "LOC CD"), ("LOC_NM", "LOC NM"), ("LOC_TYPE", "LOC TYPE"), ("LOC_STATUS", "LOC STATUS")]:
+    s.col(c, lab, None)
+s.num("ACT_EMP", "ACT EMP.", None)
+for c in ("TD", "DIFF", "MTD"):
+    s.num(c, c, "ABSENT")
+for c, lab in [("ATR", "ATR"), ("RCA", "RCA"), ("HR_REMARKS", "HR REMARKS"), ("REPORT_DATE", "REPORT DATE"), ("REFRESHED_AT", "REFRESHED AT")]:
+    s.col(c, lab, None)
+s.ref_col = "REFRESHED_AT"
+s.levels = collections.OrderedDict([
+    ("LOC_TYPE", ("LOC TYPE", "LOC_TYPE", None)), ("STATUS", ("LOC STATUS", "LOC_STATUS", None)),
+    ("ST", ("LOCATION", "LOC_CD", "LOC_NM"))])
+s.frozen = {"_d_LOC_CD": 1, "_d_LOC_NM": 1}
+s.tiles = {"T_ST": "COUNT(*)", "T_BGT": "SUM(ACT_EMP)", "T_ACT": "SUM(TD)", "T_GAP": "SUM(MTD)"}
+s.formats = {}
+for x in s.items:
+    cid = "_d_" + x[1] if x[0] == "d" else x[1]["id"]
+    f = {"head": dict(_A_GRN if cid in ("_d_ATR", "_d_RCA", "_d_HR_REMARKS") else _A_HEAD), "cell": dict(_G_CELL, ff="Calibri", fs=8)}
+    if cid not in ("_d_LOC_NM", "_d_ATR", "_d_HR_REMARKS"):
+        f["cell"]["al"] = "c"
+    if x[0] == "m":
+        f["num"] = {"dec": 0, "sep": "in"}
+    s.formats[cid] = f
+s.outline = {"_d_RCA": 1, "_d_REPORT_DATE": 1, "_d_REFRESHED_AT": 1}
+SPECS[s.code] = s
+
+# ── LOC._ACT EMP. VS. ACT ATTEND. GAP REPORT (11-Dec-2026, Pinku: the Excel "LOC._ACT EMP. VS. ACT ATTEND. GAP REPORT-2026-12-08",
+# sheet LOC. WISE): one row per location - active employees vs employees attended on the report date (Present / MIS / Half or
+# Quarter Day Absent), DIFF. = ACT - ATTEND, then RCA / ATR / HR REMARKS for HR. Stored copy PULSE.HR_LOC_ATTEND_GAP
+# (snowflake/hr-attendance/03_hr_loc_attend_gap.sql, task 09:30 / 15:30 IST). Look as the Excel: peach headings, TD band over
+# ACT EMP. / ACT ATTEND. (yellow, page CSS), DIFF. heading yellow, yellow column before RCA, RCA / ATR / HR REMARKS green,
+# numbers right-aligned as in the sheet; HR REMARKS folded behind [+] as in the Excel's outline.
+s = _Spec("hr-gap-attend", "LOC._ACT EMP. VS. ACT ATTEND. GAP REPORT", f"{SCH}.HR_LOC_ATTEND_GAP", ["LOC_CD"])
+for c, lab in [("LOC_CD", "LOC CD"), ("LOC_NM", "LOC NM"), ("LOC_TYPE", "LOC TYPE"), ("LOC_STATUS", "LOC STATUS")]:
+    s.col(c, lab, None)
+s.num("ACT_EMP", "ACT EMP.", "TD")
+s.num("ACT_ATTEND", "ACT ATTEND.", "TD")
+s.num("DIFF", "DIFF.", None)
+for c, lab in [("RCA", "RCA"), ("ATR", "ATR"), ("HR_REMARKS", "HR REMARKS"), ("REPORT_DATE", "REPORT DATE"), ("REFRESHED_AT", "REFRESHED AT")]:
+    s.col(c, lab, None)
+s.ref_col = "REFRESHED_AT"
+s.levels = collections.OrderedDict([
+    ("LOC_TYPE", ("LOC TYPE", "LOC_TYPE", None)), ("STATUS", ("LOC STATUS", "LOC_STATUS", None)),
+    ("ST", ("LOCATION", "LOC_CD", "LOC_NM"))])
+s.frozen = {"_d_LOC_CD": 1, "_d_LOC_NM": 1}
+s.tiles = {"T_ST": "COUNT(*)", "T_BGT": "SUM(ACT_EMP)", "T_ACT": "SUM(ACT_ATTEND)", "T_GAP": "SUM(DIFF)"}
+s.formats = {}
+for x in s.items:
+    cid = "_d_" + x[1] if x[0] == "d" else x[1]["id"]
+    head = _A_GRN if cid in ("_d_RCA", "_d_ATR", "_d_HR_REMARKS") else dict(_A_HEAD, bg="#FFFF00") if cid == "g_diff" else _A_HEAD
+    f = {"head": dict(head), "cell": dict(_G_CELL, ff="Calibri", fs=8)}
+    if x[0] == "m":
+        f["num"] = {"dec": 0, "sep": "in"}
+        f["cell"]["al"] = "r"
+    elif cid == "_d_LOC_STATUS":
+        f["cell"]["al"] = "c"
+    s.formats[cid] = f
+s.outline = {"_d_HR_REMARKS": 1, "_d_REPORT_DATE": 1, "_d_REFRESHED_AT": 1}
+SPECS[s.code] = s
+
+# ── LOC._BGT EMP. VS. ACT ATTEND. GAP REPORT (11-Dec-2026, Pinku: the Excel "LOC._BGT EMP. VS. ACT ATTEND. GAP REPORT-2026-12-08",
+# sheet STORE): one row per location - seat budget (PULSE.HR_SEAT_MASTER) vs active HRMS employees (the Excel heads that column
+# ACT ATTEND.), DIFF. = BGT - ACT, then ATR / RCA for HR. View PULSE.V_HR_LOC_BGT_GAP (snowflake/hr-attendance/04_*.sql), read
+# live (no attendance rows, ~0.5 s). Look as the Excel: peach headings, DIFF. heading yellow, yellow column before ATR, ATR /
+# RCA green, numbers centred.
+s = _Spec("hr-gap-bgt", "LOC._BGT EMP. VS. ACT ATTEND. GAP REPORT", f"{SCH}.V_HR_LOC_BGT_GAP", ["LOC_CD"])
+for c, lab in [("LOC_CD", "LOC CD"), ("LOC_NM", "LOC NM"), ("LOC_TYPE", "LOC TYPE"), ("LOC_STATUS", "LOC STATUS")]:
+    s.col(c, lab, None)
+s.num("BGT_EMP", "BGT EMP.", None)
+s.num("ACT_ATTEND", "ACT ATTEND.", None)
+s.num("DIFF", "DIFF.", None)
+for c, lab in [("ATR", "ATR"), ("RCA", "RCA"), ("REFRESHED_AT", "REFRESHED AT")]:
+    s.col(c, lab, None)
+s.ref_col = "REFRESHED_AT"
+s.levels = collections.OrderedDict([
+    ("LOC_TYPE", ("LOC TYPE", "LOC_TYPE", None)), ("STATUS", ("LOC STATUS", "LOC_STATUS", None)),
+    ("ST", ("LOCATION", "LOC_CD", "LOC_NM"))])
+s.frozen = {"_d_LOC_CD": 1, "_d_LOC_NM": 1}
+s.tiles = {"T_ST": "COUNT(*)", "T_BGT": "SUM(BGT_EMP)", "T_ACT": "SUM(ACT_ATTEND)", "T_GAP": "SUM(DIFF)"}
+s.formats = {}
+for x in s.items:
+    cid = "_d_" + x[1] if x[0] == "d" else x[1]["id"]
+    head = _A_GRN if cid in ("_d_ATR", "_d_RCA") else dict(_A_HEAD, bg="#FFFF00") if cid == "g_diff" else _A_HEAD
+    f = {"head": dict(head), "cell": dict(_G_CELL, ff="Calibri", fs=8)}
+    if x[0] == "m":
+        f["num"] = {"dec": 0, "sep": "in"}
+    if cid not in ("_d_LOC_CD", "_d_LOC_NM", "_d_ATR", "_d_RCA"):
+        f["cell"]["al"] = "c"
+    s.formats[cid] = f
+s.outline = {"_d_REFRESHED_AT": 1}
+SPECS[s.code] = s
+
+# ── LOC_EMP._TD/MTD ABSENT GAP REPORT (11-Dec-2026, Pinku: the Excel "LOC_EMP._TD-MTD ABSENT GAP REPORT-2026-12-08", sheet
+# EMP.-WISE): one row per employee absent at least once this attendance month - location, employee, department, designation,
+# DOJ, absent TD / MTD, then ATR / HR REMARKS for HR. Stored copy PULSE.HR_LOC_EMP_ABSENT_GAP (snowflake/hr-attendance/
+# 05_hr_loc_emp_absent_gap.sql, task 09:30 / 15:30 IST). Look as the Excel: light blue (#DDEBF7) bold headings, ABSENT band
+# over TD / MTD yellow (page CSS), ATR / HR REMARKS green, DOJ / TD / MTD centred, SUBTOTAL light peach (page CSS).
+_E_HEAD = dict(_A_HEAD, bg="#DDEBF7")   # theme accent 5 + 80%
+s = _Spec("hr-gap-empabs", "LOC_EMP._TD/MTD ABSENT GAP REPORT", f"{SCH}.HR_LOC_EMP_ABSENT_GAP", ["EMP_CODE"])
+for c, lab in [("LOC_CD", "LOC CD"), ("LOC_NM", "LOC NM"), ("LOC_TYPE", "LOC TYPE"), ("ST_STATUS", "ST-STATUS"),
+               ("EMP_CODE", "EMP CODE"), ("EMP_NM", "EMP-NM"), ("DEPT", "DEPT."), ("SUB_DEPT", "SUB.-DEPT."), ("DESGN", "DESGN."),
+               ("DOJ", "DOJ")]:
+    s.col(c, lab, None)
+s.num("TD", "TD", "ABSENT")
+s.num("MTD", "MTD", "ABSENT")
+for c, lab in [("ATR", "ATR"), ("HR_REMARKS", "HR REMARKS"), ("REPORT_DATE", "REPORT DATE"), ("REFRESHED_AT", "REFRESHED AT")]:
+    s.col(c, lab, None)
+s.ref_col = "REFRESHED_AT"
+s.levels = collections.OrderedDict([
+    ("LOC_TYPE", ("LOC TYPE", "LOC_TYPE", None)), ("STATUS", ("ST-STATUS", "ST_STATUS", None)),
+    ("ST", ("LOCATION", "LOC_CD", "LOC_NM")), ("DEPT", ("DEPT.", "DEPT", None)), ("SUBDEPT", ("SUB.-DEPT.", "SUB_DEPT", None)),
+    ("DESIG", ("DESGN.", "DESGN", None)), ("EMP", ("EMPLOYEE", "EMP_CODE", "EMP_NM"))])
+s.frozen = {"_d_LOC_CD": 1, "_d_LOC_NM": 1, "_d_EMP_CODE": 1, "_d_EMP_NM": 1}
+s.tiles = {"T_ST": "COUNT(*)", "T_BGT": "COUNT(DISTINCT LOC_CD)", "T_ACT": "SUM(TD)", "T_GAP": "SUM(MTD)"}
+s.formats = {}
+for x in s.items:
+    cid = "_d_" + x[1] if x[0] == "d" else x[1]["id"]
+    f = {"head": dict(_A_GRN if cid in ("_d_ATR", "_d_HR_REMARKS") else _E_HEAD), "cell": dict(_G_CELL, ff="Calibri", fs=8)}
+    if x[0] == "m":
+        f["num"] = {"dec": 0, "sep": "in"}
+    if cid in ("_d_DOJ", "g_td", "g_mtd", "_d_ST_STATUS", "_d_REPORT_DATE", "_d_REFRESHED_AT"):
+        f["cell"]["al"] = "c"
+    s.formats[cid] = f
+s.outline = {"_d_REPORT_DATE": 1, "_d_REFRESHED_AT": 1}
+SPECS[s.code] = s
 
 
 def _make(spec):
