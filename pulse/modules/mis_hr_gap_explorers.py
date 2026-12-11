@@ -12,6 +12,7 @@ inside the report page (pulse-misxl.js). Same pattern as mis_hr_retail_explorer.
     hr-gap-nonmngmt  NON MANAGEMENT GAP REPORT                 PULSE.V_HR_NON_MNGMT_GAP_REPORT  (store) } PO WISE look + folds
     hr-gap-absent    LOC._ABSENT TD/MTD GAP REPORT             PULSE.HR_LOC_ABSENT_GAP          (location) HR > ATTENDANCE
     hr-gap-attend    LOC._ACT EMP. VS. ACT ATTEND. GAP REPORT  PULSE.HR_LOC_ATTEND_GAP          (location) HR > ATTENDANCE
+    hr-gap-bgt       LOC._BGT EMP. VS. ACT ATTEND. GAP REPORT  PULSE.V_HR_LOC_BGT_GAP           (location) HR > ATTENDANCE
 
 DATA: the same views the Masters grids (hr-seat-bgt-vs-act, hr-naps-bgt-vs-act, hr-geo-attendance, hr-punch-location-gap)
 read - V2 Parivar HRMS, refreshed by their own tasks. Nothing is copied. A row = a row of the view (S.N. = the view's order).
@@ -302,6 +303,38 @@ for x in s.items:
         f["cell"]["al"] = "c"
     s.formats[cid] = f
 s.outline = {"_d_HR_REMARKS": 1, "_d_REPORT_DATE": 1, "_d_REFRESHED_AT": 1}
+SPECS[s.code] = s
+
+# ── LOC._BGT EMP. VS. ACT ATTEND. GAP REPORT (11-Dec-2026, Pinku: the Excel "LOC._BGT EMP. VS. ACT ATTEND. GAP REPORT-2026-12-08",
+# sheet STORE): one row per location - seat budget (PULSE.HR_SEAT_MASTER) vs active HRMS employees (the Excel heads that column
+# ACT ATTEND.), DIFF. = BGT - ACT, then ATR / RCA for HR. View PULSE.V_HR_LOC_BGT_GAP (snowflake/hr-attendance/04_*.sql), read
+# live (no attendance rows, ~0.5 s). Look as the Excel: peach headings, DIFF. heading yellow, yellow column before ATR, ATR /
+# RCA green, numbers centred.
+s = _Spec("hr-gap-bgt", "LOC._BGT EMP. VS. ACT ATTEND. GAP REPORT", f"{SCH}.V_HR_LOC_BGT_GAP", ["LOC_CD"])
+for c, lab in [("LOC_CD", "LOC CD"), ("LOC_NM", "LOC NM"), ("LOC_TYPE", "LOC TYPE"), ("LOC_STATUS", "LOC STATUS")]:
+    s.col(c, lab, None)
+s.num("BGT_EMP", "BGT EMP.", None)
+s.num("ACT_ATTEND", "ACT ATTEND.", None)
+s.num("DIFF", "DIFF.", None)
+for c, lab in [("ATR", "ATR"), ("RCA", "RCA"), ("REFRESHED_AT", "REFRESHED AT")]:
+    s.col(c, lab, None)
+s.ref_col = "REFRESHED_AT"
+s.levels = collections.OrderedDict([
+    ("LOC_TYPE", ("LOC TYPE", "LOC_TYPE", None)), ("STATUS", ("LOC STATUS", "LOC_STATUS", None)),
+    ("ST", ("LOCATION", "LOC_CD", "LOC_NM"))])
+s.frozen = {"_d_LOC_CD": 1, "_d_LOC_NM": 1}
+s.tiles = {"T_ST": "COUNT(*)", "T_BGT": "SUM(BGT_EMP)", "T_ACT": "SUM(ACT_ATTEND)", "T_GAP": "SUM(DIFF)"}
+s.formats = {}
+for x in s.items:
+    cid = "_d_" + x[1] if x[0] == "d" else x[1]["id"]
+    head = _A_GRN if cid in ("_d_ATR", "_d_RCA") else dict(_A_HEAD, bg="#FFFF00") if cid == "g_diff" else _A_HEAD
+    f = {"head": dict(head), "cell": dict(_G_CELL, ff="Calibri", fs=8)}
+    if x[0] == "m":
+        f["num"] = {"dec": 0, "sep": "in"}
+    if cid not in ("_d_LOC_CD", "_d_LOC_NM", "_d_ATR", "_d_RCA"):
+        f["cell"]["al"] = "c"
+    s.formats[cid] = f
+s.outline = {"_d_REFRESHED_AT": 1}
 SPECS[s.code] = s
 
 

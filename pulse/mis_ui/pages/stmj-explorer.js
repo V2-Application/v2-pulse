@@ -6496,11 +6496,11 @@
   (function () {
     var onPage = /^\/mis\/hr-gap/.test(location.pathname);
     // 11-Dec-2026: the MANAGEMENT / NON MANAGEMENT tabs keep the GRC PEND PO WISE look (server formats), not the navy SRM headings
-    if (onPage && !/[?&]rpt=hr-gap-((non)?mngmt|absent|attend)\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
+    if (onPage && !/[?&]rpt=hr-gap-((non)?mngmt|absent|attend|bgt)\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
     // 11-Dec-2026 LOC._ABSENT TD/MTD GAP REPORT: the Excel's colours (sheet LOC. WISE, theme accent 2 + 60% = #F8CBAD) -
     // ABSENT band yellow, SUBTOTAL + filter row peach and bold, yellow column before ATR, red rows (sx-absred, P.rowCls)
-    // + LOC._ACT EMP. VS. ACT ATTEND. (hr-gap-attend): the same sheet look, its TD band yellow
-    if (onPage && /[?&]rpt=hr-gap-(absent|attend)\b/i.test(location.search)) {
+    // + LOC._ACT EMP. VS. ACT ATTEND. (hr-gap-attend): the same sheet look, its TD band yellow; + LOC._BGT EMP. (hr-gap-bgt)
+    if (onPage && /[?&]rpt=hr-gap-(absent|attend|bgt)\b/i.test(location.search)) {
       document.documentElement.setAttribute("data-hrabs", "1");
       document.head.appendChild(el("style", { text:
         "html[data-hrabs] table.sx thead th.grp{background:#F8CBAD!important;color:#000!important;font-weight:700}" +
@@ -6575,6 +6575,11 @@
       tiles: ["Active employees", "Attended TD", "Not attended (DIFF.)"],
       sub: "Location-wise from V2 Parivar HRMS attendance: ACT EMP. = active employees, ACT ATTEND. = employees Present / MIS / Half or Quarter Day Absent on the report date (yesterday), DIFF. = ACT EMP. - ACT ATTEND. RCA / ATR / HR REMARKS for the HR team; [+] opens HR REMARKS.",
       wideDims: ["LOC_NM", "RCA", "ATR"], divider: ["_d_RCA"], rowCls: null });
+    // 11-Dec-2026 (Pinku: the Excel "LOC._BGT EMP. VS. ACT ATTEND. GAP REPORT", sheet STORE): seat budget vs active employees
+    RPT["hr-gap-bgt"] = Object.assign({}, RPT["hr-gap-absent"], { t: "LOC._BGT EMP. VS. ACT ATTEND. GAP REPORT", ocl: false,
+      tiles: ["Budget (BGT EMP.)", "Active employees", "DIFF. (BGT - ACT)"],
+      sub: "Location-wise seat budget (seat budget master) vs active employees in V2 Parivar HRMS (the Excel's ACT ATTEND. column): DIFF. = BGT EMP. - ACT ATTEND.; below 0 = more staff than budget. ATR / RCA for the HR team.",
+      wideDims: ["LOC_NM", "ATR", "RCA"], divider: ["_d_ATR"], rowCls: null });
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : CODES[0]; }
     function R() { return RPT[rk()]; }
