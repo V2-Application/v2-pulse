@@ -52,7 +52,7 @@
       var c = cards[i]; if (c.getAttribute("data-alcx")) continue;
       var u = (c.querySelector(".break-all") || {}).textContent || "";
       // 17-Nov-2026 (user: "show the report in the V2 Retail intranet, not the MIS workspace"): + the Planning Explorer
-      var m = /\/mis\/(?:alc|pln|stk-plan)-explorer\?[^\s]*/.exec(u); if (!m) continue;   // 08-Dec-2026: + STK PLAN explorer (08-Dec fix: "if (!m) continue" had slipped into this comment -> every report card was hidden, Open button gone)
+      var m = /\/mis\/(?:(?:alc|pln|stk-plan)-explorer|hr-gap)\?[^\s]*/.exec(u); if (!m) continue;   // 10-Dec-2026: + Retail HR gap grids (/mis/hr-gap?rpt=)   // 08-Dec-2026: + STK PLAN explorer (08-Dec fix: "if (!m) continue" had slipped into this comment -> every report card was hidden, Open button gone)
       // only once the server allows the frame (after its restart); until then the card's Open button stays
       if (FRAME_OK === null) { FRAME_OK = "?"; fetch("/mis/alc-explorer", { method: "HEAD", credentials: "same-origin" }).then(function (r) {
         FRAME_OK = /sameorigin/i.test(r.headers.get("x-frame-options") || "") ? "y" : "n"; sched(); }, function () { FRAME_OK = "n"; }); }
@@ -61,7 +61,7 @@
       var p = c.previousElementSibling; if (p && p.tagName === "P") p.style.display = "none";
       var src = m[0] + (m[0].indexOf("embed=") < 0 ? "&embed=1" : "");
       var f = document.createElement("iframe");
-      f.src = src; f.title = /(pln|stk-plan)-explorer/.test(m[0]) ? "Planning explorer" : "Allocation explorer"; f.className = "alcx-frame";
+      f.src = src; f.title = /hr-gap/.test(m[0]) ? "Retail HR gap report" : /(pln|stk-plan)-explorer/.test(m[0]) ? "Planning explorer" : "Allocation explorer"; f.className = "alcx-frame";
       f.style.cssText = "display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:10px;background:var(--surface,#fff)";
       c.parentNode.insertBefore(f, c.nextSibling);
       var fit = function () { var top = f.getBoundingClientRect().top + window.scrollY; f.style.height = Math.max(520, window.innerHeight - top - 16) + "px"; };
@@ -90,7 +90,39 @@
       }
     }
   });
-  function sched() { if (busy) return; busy = true; requestAnimationFrame(function () { busy = false; try { run(); } catch (e) { /* never break the page */ } try { embed(); } catch (e) { /* never break the page */ } }); }
+  // 10-Dec-2026 (V65022: "it should link to the Excel format - when I open it, it opens the report in the previous format"): the
+  // 4 Retail HR gap masters of Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT open as their Excel grid (/mis/hr-gap?rpt=,
+  // pulse/modules/mis_hr_gap_explorers.py) in place of the plain master table. The master page's own content is hidden, not
+  // removed, so leaving the page restores it. Only once the server has the grid (HEAD /mis/hr-gap answers SAMEORIGIN).
+  var HRGAP = { "hr-seat-bgt-vs-act": "hr-gap-seat", "hr-naps-bgt-vs-act": "hr-gap-naps", "hr-geo-attendance": "hr-gap-geo",
+                "hr-punch-location-gap": "hr-gap-punch" }, HG_OK = null;
+  function hrGap() {
+    var m = /^\/masters\/view\/([^\/?#]+)/.exec(location.pathname), code = m ? HRGAP[decodeURIComponent(m[1])] : null;
+    var old = document.querySelector("iframe.hrgap-frame");
+    if (old && (!code || old.getAttribute("data-rpt") !== code)) { old.parentNode.removeChild(old); }
+    if (!code || (old && !old.isConnected)) {
+      var hid = document.querySelectorAll("[data-hrgap-hid]");
+      for (var h = 0; h < hid.length; h++) { hid[h].style.display = ""; hid[h].removeAttribute("data-hrgap-hid"); }
+    }
+    if (!code) return;
+    if (HG_OK === null) { HG_OK = "?"; fetch("/mis/hr-gap", { method: "HEAD", credentials: "same-origin" }).then(function (r) {
+      HG_OK = /sameorigin/i.test(r.headers.get("x-frame-options") || "") ? "y" : "n"; sched(); }, function () { HG_OK = "n"; }); }
+    if (HG_OK !== "y") return;
+    var main = document.querySelector("main"); if (!main) return;
+    for (var i = 0; i < main.children.length; i++) {
+      var ch = main.children[i];
+      if (!ch.classList.contains("hrgap-frame") && ch.style.display !== "none") { ch.setAttribute("data-hrgap-hid", "1"); ch.style.display = "none"; }
+    }
+    if (document.querySelector("iframe.hrgap-frame")) return;
+    var f = document.createElement("iframe");
+    f.src = "/mis/hr-gap?rpt=" + code + "&embed=1"; f.title = "Retail HR gap report"; f.className = "alcx-frame hrgap-frame";
+    f.setAttribute("data-rpt", code);
+    f.style.cssText = "display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:10px;background:var(--surface,#fff)";
+    main.insertBefore(f, main.firstChild);
+    var fit = function () { if (!f.isConnected || f.getAttribute("data-full")) return; var top = f.getBoundingClientRect().top + window.scrollY; f.style.height = Math.max(520, window.innerHeight - top - 16) + "px"; };
+    fit(); window.addEventListener("resize", fit);
+  }
+  function sched() { if (busy) return; busy = true; requestAnimationFrame(function () { busy = false; try { run(); } catch (e) { /* never break the page */ } try { embed(); } catch (e) { /* never break the page */ } try { hrGap(); } catch (e) { /* never break the page */ } }); }
   function start() { new MutationObserver(sched).observe(document.body, { childList: true, subtree: true }); sched(); }
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();

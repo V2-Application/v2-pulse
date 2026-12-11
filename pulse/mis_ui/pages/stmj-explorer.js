@@ -6453,6 +6453,83 @@
     register("hr-retail", P);
   })();
 
+  // ── RETAIL SUPPORT GAP REPORT - Excel grids (10-Dec-2026, V65022: "change the format of this report, the Excel format like
+  // CURRENT MRST DISPLAY GAP"): the 4 Retail HR gap reports of Reports > Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT,
+  // ?rpt=<code>, each with the Excel's heading bands (STORE DETAILS / MANPOWER / STORE NAPS / designation bands / TD-MTD bands),
+  // rows in S.N. order, TOTAL rows. Server pulse/modules/mis_hr_gap_explorers.py (/api/v1/mis/hr-gap/<code>) over the same
+  // PULSE.V_HR_* views as the master grids. Opened inside the report page (pulse-misxl.js).
+  (function () {
+    var onPage = /^\/mis\/hr-gap/.test(location.pathname);
+    if (onPage) document.documentElement.setAttribute("data-srmgrc", "1");
+    if (onPage && /\bembed=1\b/.test(location.search)) {
+      document.documentElement.classList.add("mis-embed");
+      document.head.appendChild(el("style", { text: "html.mis-embed .side,html.mis-embed .mast-top,html.mis-embed #pa-root,html.mis-embed .title-row .sub{display:none!important}" +
+        "html.mis-embed .app{grid-template-columns:minmax(0,1fr)!important}html.mis-embed .mast-in{padding-top:8px!important;padding-bottom:8px!important}html.mis-embed .content{padding:8px 10px 16px!important}" }));
+    }
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] + (m[4] ? " " + m[4] + ":" + m[5] : "") : v; }
+    var ST_H = ["COMPANY", "ZONE", "TERRITORY", "REGION", "CLUSTER", "ST"];
+    var ST_DN = { S_N: "S.N.", ST_CD: "ST-CD", ST_NM: "ST-NAME", STORE_AREA: "STORE AREA", LOC_TYPE: "LOC TYPE", ZM_NM: "ZM NM",
+      NEW_ST_OP_MONTH: "NEW ST.OP.MONTH", NEW_ST_OP_DATE: "NEW ST.OP.DATE", ST_STATUS: "ST-STATUS", OLD_NEW: "OLD/NEW",
+      ATTENDANCE_TD: "ATTENDANCE TD DATE", LAST_REFRESHED: "LAST REFRESHED" };
+    var STORE = { storeH: ST_H, prodH: ["STATUS", "OLD_NEW"], storePill: "Store", prodPill: "Status", frozen0: "_d_ST_CD",
+      wideDims: ["ST_NM", "ZM_NM", "CM_NAME", "RM"], quickF: ["ZONE", "TERRITORY", "REGION", "CLUSTER", "ST", "STATUS", "OLD_NEW"],
+      grain: "store", allName: "all stores", rowLabel: "stores", searchPh: "Jump to store, zone, territory, cluster…",
+      presetLabels: { store: "ZONE › TERRITORY › STORE", product: "Status / old-new / region / cluster" }, dn: ST_DN };
+    var RPT = {
+      "hr-gap-seat": Object.assign({ t: "SEAT BGT VS ACT MANPOWER - GAP REPORT", tiles: ["Seat budget", "Employees", "Short / excess"],
+        sub: "Store-wise seat budget (seat budget master) vs actual manpower from V2 Parivar HRMS: vacant and excess designation seats, wrong department, available manpower and short / excess." }, STORE),
+      "hr-gap-naps": Object.assign({ t: "NAPS BGT VS ACT GAP REPORT", tiles: ["NAPS budget", "NAPS on V2 payroll", "Short / excess"],
+        sub: "Store-wise NAPS seat budget vs NAPS staff on V2 payroll from V2 Parivar HRMS, then BGT / V2 PAYROLL / SH-EX for each NAPS designation. NAPS COMP% on TOTAL rows = the stores' average." }, STORE),
+      "hr-gap-geo": Object.assign({ t: "GEO FACING ATTENDANCE GAP REPORT", tiles: ["Manpower", "Present TD", "Short / excess"],
+        sub: "Store-wise attendance from V2 Parivar HRMS: staff vs present on TD, then PRESENT / ABSENT / MIS / QUARTER DAY / HALF DAY ABSENT / GF and OTHER LOCATION PUNCHING, TD and MTD." }, STORE),
+      "hr-gap-punch": { t: "BASED LOCATION VS PUNCH LOCATION GAP REPORT", tiles: ["Joined locations", "Verify / approval", "Location gap"],
+        sub: "Every active store employee from V2 Parivar HRMS: joined store vs the store of the last punch, with LOCATION GAP, STATUS and ACTION REQUIRED.",
+        storeH: ["COMPANY", "ZONE", "TERRITORY", "CLUSTER", "ST", "EMP"], prodH: ["GAP_STATUS", "ACTION", "DEPT", "DESIG"], storePill: "Location", prodPill: "Gap / employee",
+        frozen0: "_d_EMP_ID", wideDims: ["EMP_NAME", "REPORTING_MANAGER", "JOINED_LOCATION_NAME", "LAST_PUNCH_LOCATION_NAME", "REMARK", "ACTION_REQUIRED", "DESIGNATION"],
+        quickF: ["ZONE", "TERRITORY", "CLUSTER", "ST", "GAP_STATUS", "ACTION", "DEPT", "DESIG"],
+        grain: "employee", allName: "all employees", rowLabel: "employees", searchPh: "Jump to employee, store, zone, territory…",
+        presetLabels: { store: "ZONE › TERRITORY › JOINED LOCATION", product: "Gap status / action / department / designation" },
+        dn: { S_N: "S.NO.", EMP_ID: "EMP ID", EMP_NAME: "EMPLOYEE NAME", REPORTING_EMP_ID: "REPORTING EMP. ID", REPORTING_MANAGER: "REPORTING MANAGER",
+          LOC_TYPE: "LOC TYPE", JOINED_LOCATION: "JOINED LOCATION", JOINED_LOCATION_NAME: "JOINED LOCATION NAME", ST_OP_MONTH: "ST. OP. MONTH",
+          ST_OP_DATE: "ST. OP. DATE", STORE_STATUS: "STORE STATUS", LAST_PUNCH_DATE: "LAST PUNCH DATE", LAST_PUNCH_LOCATION_CODE: "LAST PUNCH LOCATION CODE",
+          LAST_PUNCH_LOCATION_NAME: "LAST PUNCH LOCATION NAME", LOCATION_GAP: "LOCATION GAP", LOCATION_GAP_STATUS: "LOCATION GAP STATUS",
+          ACTION_REQUIRED: "ACTION REQUIRED", LAST_REFRESHED: "LAST REFRESHED" } }
+    };
+    var CODES = Object.keys(RPT);
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : CODES[0]; }
+    function R() { return RPT[rk()]; }
+    var DATES = { NEW_ST_OP_DATE: xlDate, ATTENDANCE_TD: xlDate, LAST_REFRESHED: xlDate, DOJ: xlDate, ST_OP_DATE: xlDate, LAST_PUNCH_DATE: xlDate };
+    var P = Object.assign({}, SHARED, {
+      short: "Retail HR gap", dimFmt: DATES, attrH: [], storeAttrH: [],
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      qtyUnit: false, qtyIds: [], sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "This Retail HR report has no rows yet - it fills after the V2 Parivar HRMS sync.",
+      tileKeys: ["As of", "Rows", "A", "B", "C"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(x, "int"); }, t = R().tiles;
+        return [asOfTile(ready, "last refreshed " + ((ready && ready.run_id) || "")),
+          { k: R().rowLabel.charAt(0).toUpperCase() + R().rowLabel.slice(1), v: n(v.T_ST), s: "rows in this view" },
+          { k: t[0], v: n(v.T_BGT), s: "" }, { k: t[1], v: n(v.T_ACT), s: "" }, { k: t[2], v: n(v.T_GAP), s: "" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter";
+        st.levels = ["ZONE", "TERRITORY", "ST"].filter(function (k) { return LV[k]; });
+        st.sort = "S_N"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;   // plain cells as in the Excel
+      }
+    });
+    ["storeH", "prodH", "storePill", "prodPill", "frozen0", "wideDims", "quickF", "grain", "allName", "rowLabel", "searchPh", "presetLabels", "sub"].forEach(function (k) {
+      Object.defineProperty(P, k, { get: function () { return R()[k]; } });
+    });
+    Object.defineProperty(P, "dimNames", { get: function () { return R().dn; } });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/hr-gap/" + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return rk().toUpperCase().replace(/-/g, "_"); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrgap1.state." + rk(); } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
+    P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true; P.navBtns = true;
+    register("hr-gap", P);
+  })();
+
   // ── T&A GAP REPORT - FUNCTION WISE (28-Nov-2026, Pinku: "same like the T&A - GRC PEND PO WISE grid"): the Excel
   // 'TNA - GAP REPORT PARAMETER FOR ALL COMPANY' (S.NO .. RCA(HL), 29 parameters, TTL + degree ranges, COUNT = POs, QTY) from
   // the GRC pending master. Server pulse/modules/mis_tna_gap_explorer.py over PULSE.V_BI_TNA_GAP_PARAM. Same Excel grid
