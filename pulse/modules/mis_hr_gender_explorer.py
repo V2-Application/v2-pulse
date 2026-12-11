@@ -87,7 +87,7 @@ def _meta(refresh=False):
         ready = {"run_id": ref, "as_of": ref[:10], "status": "OK", "started_at": None, "finished_at": ref,
                  "rows": int(n), "requested_by": None, "build_id": f"{ref}:{int(n)}"}
     val = {"ready": ready, "latest": ready, "history": [ready] if ready else [], "cat": _catalogue() if ready else None,
-           "notices": ["GAP-GENDER RATIO from V2 Parivar HRMS, daily. BGT / ACT = HRMS Seat Master (seats minus excess / seats "
+           "notices": ["GENDER RATIO GAP REPORT from V2 Parivar HRMS, daily. BGT / ACT = HRMS Seat Master (seats minus excess / seats "
                        "minus vacant); MALE / FEMALE = active employees at their last punch location (employee master). "
                        "FEMALE% against BGT = MAX(MIN(FEMALE / BGT, 100% - MALE%), 0), as in the Excel."]}
     _META.update(at=time.time(), val=val)

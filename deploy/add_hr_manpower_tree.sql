@@ -20,7 +20,7 @@ begin
   if hier is null then raise exception 'Retail Support > 01-PAN INDIA SUPPORT > 07-HR > 01-HIERARCHY not found'; end if;
 
   insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, audience_roles, tags, matrix)
-  values ('hr-manpower-plan-tree', 'HIERARCHY TRACKER - MANPOWER PLAN (TREE)',
+  values ('hr-manpower-plan-tree', 'HIERARCHY TRACKER - MANPOWER PLAN',   -- 11-Dec-2026: "(TREE)" dropped from the name
           'Sheet MANPOWER PLAN-FINAL-1 of the HIERARCHY TRACKER as a drill-down tree: Territory > Zone > Cluster > Store with TOTAL / '
           'SUB TOTAL rows. Role-wise BGT (Excel sheet formulas) vs ACT (HR active staff) and EXCESS, AS PER SEAT BGT (HR seat master), '
           'sale in Rs lakhs. All stores, no cost columns. Refreshed 10:45 and 16:45 IST.',
