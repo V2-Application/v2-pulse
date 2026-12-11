@@ -6493,7 +6493,8 @@
   // PULSE.V_HR_* views as the master grids. Opened inside the report page (pulse-misxl.js).
   (function () {
     var onPage = /^\/mis\/hr-gap/.test(location.pathname);
-    if (onPage) document.documentElement.setAttribute("data-srmgrc", "1");
+    // 11-Dec-2026: the MANAGEMENT / NON MANAGEMENT tabs keep the GRC PEND PO WISE look (server formats), not the navy SRM headings
+    if (onPage && !/[?&]rpt=hr-gap-(non)?mngmt\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
     if (onPage && /\bembed=1\b/.test(location.search)) {
       document.documentElement.classList.add("mis-embed");
       document.head.appendChild(el("style", { text: "html.mis-embed .side,html.mis-embed .mast-top,html.mis-embed #pa-root,html.mis-embed .title-row .sub{display:none!important}" +
@@ -6529,7 +6530,7 @@
           ACTION_REQUIRED: "ACTION REQUIRED", LAST_REFRESHED: "LAST REFRESHED" } },
       // 11-Dec-2026 (Pinku: "MANAGEMENT GAP REPORT same like" SEAT BGT VS ACT): GRC PEND PO WISE look (server formats),
       // columns folded behind [+] at first (ocl), rows in store-code order
-      "hr-gap-mngmt": { t: "MANAGEMENT GAP REPORT", tiles: ["Management budget", "Management actual", "Short / excess"], sort: "ST_CD", ocl: true,
+      "hr-gap-mngmt": { t: "MANAGEMENT GAP REPORT", tiles: ["Management budget", "Management actual", "Short / excess"], sort: "_d_ST_CD", ocl: true,
         sub: "Store-wise management manpower from V2 Parivar HRMS: BGT / ACT / SH-EX / AGEING for TOTAL and each role (LCM, SM, BENCH-SM, ASM, BENCH-ASM, LP, FM, INTERNAL, DC HEAD, COMMANDO-SM, COMMANDO-ASM). Short in red; [+] opens the folded columns.",
         storeH: ["COMPANY", "ZONE", "TERRITORY", "ST"], prodH: ["STATUS", "LOC_TYPE", "STATE"], storePill: "Store", prodPill: "Status",
         frozen0: "_d_ST_CD", wideDims: ["ST_NAME", "ZM_NM", "TERRITORY_NM"], quickF: ["ZONE", "TERRITORY", "ST", "STATUS", "LOC_TYPE", "STATE"],
