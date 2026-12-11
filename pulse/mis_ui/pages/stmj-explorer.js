@@ -6538,6 +6538,10 @@
         dn: { ST_CD: "ST-CD", ST_NAME: "ST-NAME", LOC_TYPE: "LOC TYPE", TERRITORY_NM: "TERRITORY NM", ZM_NM: "ZM NM", OP_DT: "OP DT",
           LOC_STATUS: "LOC STATUS", REFRESHED_AT: "REFRESHED AT" } }
     };
+    // 11-Dec-2026 (Pinku: "NON MANAGEMENT GAP REPORT same like this"): the same page as MANAGEMENT, its own roles
+    RPT["hr-gap-nonmngmt"] = Object.assign({}, RPT["hr-gap-mngmt"], { t: "NON MANAGEMENT GAP REPORT",
+      tiles: ["Non-management budget", "Non-management actual", "Short / excess"],
+      sub: "Store-wise non-management manpower from V2 Parivar HRMS: BGT / ACT (V2 PAYROLL) / SH-EX / AGEING for TOTAL and each role (HEAD CASHIER, ELECTRICIAN, INTERNAL, CASHIER, LOBM, TINNY/WINNY - LOBM, DC EXECUTIVE, HK, SG, CUSTOMER RETURN, EXECUTIVE, CSD and the COMMANDO roles). Short in red; [+] opens the folded columns." });
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : CODES[0]; }
     function R() { return RPT[rk()]; }
