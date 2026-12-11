@@ -7,6 +7,12 @@
 -- by PUT /api/v1/emp-wise-yn/GAP_ST/remark (pulse/modules/sopchk.py, REMARK_SHEETS).
 -- The app writes as PULSE_SVC_ROLE; every save is also logged here and audited (ro.gap_remark).
 -- =====================================================================================
+-- 11-Dec-2026 later: NO LONGER USED. The user preferred a system-written remark
+-- ("WHY IN GAP", built in pulse/modules/sopchk.py _eyn_gap_why from the report's own figures),
+-- so the typed column and PUT /remark were removed. These two tables hold only 2 test log rows
+-- and no remark; they can be dropped:
+--   drop table V2RETAIL.PULSE.RO_GAP_REMARK;  drop table V2RETAIL.PULSE.RO_GAP_REMARK_LOG;
+-- =====================================================================================
 
 create table if not exists V2RETAIL.PULSE.RO_GAP_REMARK (
   PACK varchar not null, SHEET varchar not null, ST varchar not null, AS_OF date not null,

@@ -287,11 +287,8 @@
       html += "<tr" + (tot ? ' class="tot"' : clk ? ' class="clk" data-ri="' + ri + '"' : "") + ">";
       vis.forEach(function (i) {
         var v = r[i];
-        if (d.columns[i].remark) {   // ACTUAL REMARKS (2026-12-11): typed here, saved per store and report date
-          var rst = r[d.columns[i].st];
-          html += tot || lvl || !rst ? '<td class="t">' + esc(v == null ? "" : v) + "</td>"
-            : '<td class="t rmkc"><input type="text" class="rmk" maxlength="500" placeholder="Add remark" aria-label="Actual remarks for store ' +
-              esc(rst) + '" data-st="' + esc(rst) + '" data-ri="' + ri + '" data-col="' + i + '" value="' + esc(v == null ? "" : v) + '"></td>';
+        if (d.columns[i].remark) {   // GAP REMARKS (2026-12-11): why the row is in the gap, written by the system; wrapped
+          html += '<td class="t rmkc">' + esc(v == null ? "" : v) + "</td>";
           return;
         }
         var x = fmt(v, d.columns[i].fmt, d.columns[i].name), wd = XL ? xl().w[i] : 0;
@@ -529,9 +526,7 @@
       ".fpop .fm{display:block;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:inherit;padding:5px 6px;border-radius:4px;cursor:pointer}" +
       ".fpop .fm:hover{background:var(--surface-2)}.fpop .fm[aria-pressed=true]{color:var(--brand);font-weight:700}" +
       ".fpop .fmsep{border-bottom:1px solid var(--line);border-radius:0;margin-bottom:6px}" +
-      "td.rmkc{padding:2px 4px}input.rmk{width:260px;font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--fg)}" +
-      "input.rmk:focus{outline:2px solid var(--brand);border-color:var(--brand)}input.rmk.rmk-busy{opacity:.6}" +
-      "input.rmk.rmk-ok{border-color:#2e7d32;background:#eef7ee}input.rmk.rmk-err{border-color:#c62828;background:#fdecea}";
+      "td.rmkc{min-width:460px!important;max-width:680px;white-space:normal!important;line-height:1.35}";
     document.head.appendChild(st);
     document.getElementById("unfreeze").addEventListener("click", function () { freezes[cur] = -1; render(data); });
     document.getElementById("showall").addEventListener("click", function () { hides[cur] = {}; render(data); });
@@ -850,36 +845,6 @@
     Object.keys(c.map || {}).forEach(function (k) { f[k] = (Array.isArray(c.map[k]) ? c.map[k] : [c.map[k]]).map(val); });
     Object.keys(c.set || {}).forEach(function (k) { f[k] = Array.isArray(c.set[k]) ? c.set[k].map(String) : [String(c.set[k])]; });
     goSheet("sheet=" + encodeURIComponent(c.sheet) + "&f=" + encodeURIComponent(JSON.stringify(f)));
-  });
-  // ACTUAL REMARKS: saved when the box is left (or Enter) and the text changed
-  function csrf() { var m = /(?:^|;\s*)pulse_csrf=([^;]+)/.exec(document.cookie); return m ? decodeURIComponent(m[1]) : ""; }
-  document.getElementById("wrap").addEventListener("keydown", function (e) {
-    if (e.key === "Enter" && e.target.classList && e.target.classList.contains("rmk")) e.target.blur();
-    if (e.key === "Escape" && e.target.classList && e.target.classList.contains("rmk")) { e.target.value = e.target.defaultValue; e.target.blur(); }
-  });
-  document.getElementById("wrap").addEventListener("change", function (e) {
-    var inp = e.target;
-    if (!inp.classList || !inp.classList.contains("rmk")) return;
-    var val = inp.value.replace(/\s+/g, " ").trim(), sheet = cur;
-    inp.classList.remove("rmk-ok", "rmk-err");
-    inp.classList.add("rmk-busy");
-    fetch(API + "/" + encodeURIComponent(sheet) + "/remark", {
-      method: "PUT", credentials: "same-origin",
-      headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": csrf() },
-      body: JSON.stringify({ st: inp.getAttribute("data-st"), remark: val, d: rdate || "" })
-    }).then(function (r) {
-      if (r.status === 401) throw new Error("Your session has ended. Sign in to V2Pulse again, then reload this page.");
-      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.detail || ("Could not save (" + r.status + ").")); return j; });
-    }).then(function (j) {
-      inp.value = j.remark; inp.defaultValue = j.remark;
-      inp.classList.remove("rmk-busy"); inp.classList.add("rmk-ok");
-      inp.title = j.remark ? "Saved" + (j.by ? " by " + j.by : "") : "Remark cleared";
-      if (data && data.key === sheet && data.__rows) { var row = data.__rows[+inp.getAttribute("data-ri")]; if (row) row[+inp.getAttribute("data-col")] = j.remark || null; }
-    }).catch(function (err) {
-      inp.classList.remove("rmk-busy"); inp.classList.add("rmk-err");
-      inp.title = err.message;
-      alert(err.message);
-    });
   });
   document.getElementById("clear").addEventListener("click", function () { filters[cur] = {}; offset = 0; load(); });
   document.getElementById("prev").addEventListener("click", function () { offset = Math.max(0, offset - 200); load(); });
