@@ -6816,6 +6816,50 @@
     register("hr-attrition-gap", P);
   })();
 
+  // ── SEAT BGT VS ACT MANPOWER - GAP REPORT (11-Dec-2026, Pinku: "this report convert theme same like the PO pend wise report
+  // theme, everything with colour match"). Server pulse/modules/mis_hr_seat_gap_explorer.py over PULSE.V_HR_SEAT_BGT_VS_ACT
+  // (HRMS). The master hr-seat-bgt-vs-act's columns in the T&A - GRC PEND PO WISE grid look: #DDEBF7 headings, key columns
+  // yellow, peach TOTAL, Calibri 8, filter row; short (ACT below BGT) red. Opens as the flat store list in S.N. order.
+  (function () {
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/hr-seat-gap", short: "Seat BGT vs ACT", frozen0: "_d_ST_CD",
+      dimNames: { ST_CD: "ST-CD", ST_NM: "ST-NAME", STORE_AREA: "STORE AREA", LOC_TYPE: "LOC TYPE", ZM_NM: "ZM NM", CM_NAME: "CM_NAME",
+        NEW_ST_OP_MONTH: "NEW ST.OP.MONTH", NEW_ST_OP_DATE: "NEW ST.OP.DATE", ST_STATUS: "ST-STATUS", OLD_NEW: "OLD/NEW" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      storeH: ["COMPANY", "TERRITORY", "ZONE", "CLUSTER", "REGION", "STATE", "ST"], storeAttrH: [],
+      prodH: ["STATUS", "OLD_NEW", "LOC_TYPE"], attrH: [],
+      storePill: "Store", prodPill: "Status", wideDims: ["ST_NM", "ZM_NM", "CM_NAME", "RM"],
+      sub: "Store-wise seat budget vs actual manpower from V2 Parivar HRMS (NAPS included): BGT as per the seat budget master, active employees, vacant and excess designation seats, wrong department, available manpower and short / excess.",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["TERRITORY", "ZONE", "CLUSTER", "REGION", "STATE", "ST", "STATUS"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^x_sn$/, notBuilt: "The seat budget data is not available yet (PULSE.V_HR_SEAT_BGT_VS_ACT).",
+      presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "Store status / old-new / loc type" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "Seat BGT", "Act", "Vacant / Excess", "Short / Excess"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(x, "int"); };
+        return [asOfTile(ready, "HRMS, 07:45 / 13:45 IST"),
+          { k: "Stores", v: n(v.T_ST), s: "in the seat report" },
+          { k: "Seat BGT", v: n(v.T_BGT), s: "seat budget master, NAPS included" },
+          { k: "Act", v: n(v.T_ACT), s: n(v.T_WRD) + " in a wrong department" },
+          { k: "Vacant / Excess", v: n(v.T_VAC) + " / " + n(v.T_EXC), s: "designation seats" },
+          { k: "Short / Excess", v: n(v.T_SE), s: "ACT - BGT" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "CLUSTER"].filter(function (k) { return LV[k]; });
+        st.sort = "x_sn"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "SEAT-BGT-VS-ACT-MANPOWER-GAP-REPORT-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrseatgap2.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "SEAT BGT VS ACT MANPOWER - GAP REPORT"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "SEAT_BGT_VS_ACT_MANPOWER_GAP"; } });
+    register("hr-seat-gap", P);
+  })();
+
   // ── VENDOR PERFORMANCE (10-Dec-2026, V60755: "replicate srm.v2retail.com/analytics/vendor-performance in B&M > VENDOR, format
   // like the T&A routing ?rpt=macro dashboard"). Server pulse/modules/mis_vendor_perf_explorer.py over PULSE.V_BI_SRM_VENDOR_PERF
   // (daily copy of SRM vendor_performance_comprehensive_mv). ?rpt=mc (Division › Major cat › Vendor, SRM "Vendor + Major
