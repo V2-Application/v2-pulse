@@ -20614,6 +20614,7 @@
  },
  "alc-st-one-linear-gap": {
   "title": "ST-ONE LINEAR GAP",
+  "note": "GAP (last column, only when TTL ALC-Q > 0): FILL RATE% (AFT-ALC) = ST-TTL STK-Q (AFT ALC) / (MBQ) ST-TTL. LOW FILL RATE = fill rate below 0.80 (stock after allocation under 80% of MBQ); HIGH FILL RATE = fill rate above 1.30 (over 130% of MBQ); OK = 0.80 to 1.30. GAP is blank when TTL ALC-Q is 0. Rows = one per store for the ARS session picked in the dropdown (last session of each day, newest first). TOTAL / SUB TOTAL add the quantity and count columns; FILL RATE and EXCESS ALC-Q (110%) show their average.",
   "view": "V2RETAIL.PULSE.V_RPT_ALC_ST_ONE_LINEAR_GAP",
   "date_col": "REPORT_DATE",
   "levels": [
@@ -20728,16 +20729,16 @@
     "id": "C_CX",
     "label": "LOW FR% MJ-COUNT",
     "group": "Values",
-    "fmt": "x",
-    "sql": "SUM(C_CX) / NULLIF(COUNT(C_CX), 0)",
+    "fmt": "q",
+    "sql": "SUM(C_CX)",
     "hidden": false
    },
    {
     "id": "C_CY",
     "label": "HIGH FR% MJ-COUNT",
     "group": "Values",
-    "fmt": "x",
-    "sql": "SUM(C_CY) / NULLIF(COUNT(C_CY), 0)",
+    "fmt": "q",
+    "sql": "SUM(C_CY)",
     "hidden": false
    },
    {
@@ -20787,7 +20788,6 @@
    "_d_C_A",
    "_d_C_B",
    "_d_C_D",
-   "_d_GAP",
    "C_BF",
    "C_BL",
    "C_BR",
@@ -20802,7 +20802,8 @@
    "C_CY",
    "C_CZ",
    "C_DA",
-   "C_DB"
+   "C_DB",
+   "_d_GAP"
   ],
   "groups": [],
   "labels": {
