@@ -24,7 +24,6 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 
-from .. import audit
 from ..data import gateway
 from ..iam.context import Ctx
 from ..web import require
@@ -97,14 +96,11 @@ GAPS = {
 }
 
 
-# 2026-12-11 (user): ACTUAL REMARKS - a last column typed on the page, one remark per store and report date, on these gap sheets
-# (pack code, sheet key). Stored in V2RETAIL.PULSE.RO_GAP_REMARK (+ every save in RO_GAP_REMARK_LOG), written as PULSE_SVC_ROLE
-# (snowflake/eyn/03_gap_actual_remarks.sql); read fresh on every load (the sheet itself is cached), so a save shows at once.
-REMARK_SHEETS = {("eyn", "GAP_ST")}
-REMARK_TABLE = DB + "RO_GAP_REMARK"
-REMARK_MAX = 500
-REMARK_SECONDS = 20     # remarks re-read at most this often per sheet and date (a save clears it at once)
-NOW_IST = "convert_timezone('Asia/Kolkata', current_timestamp())::timestamp_ntz"
+# 2026-12-11 (user): GAP REMARKS - a last column on these gap sheets, written by the system: why the row is in the gap
+# (which rule it fails and who / what caused it). (pack code, sheet key) -> Pack method that returns {store: remark}.
+# (Replaces the typed ACTUAL REMARKS of earlier the same day - user: "i want system generated gap remarks".)
+REMARK_SHEETS = {("eyn", "GAP_ST"): "_eyn_gap_why"}
+REMARK_NAMES = 6        # employees named per role in a remark (the rest as "+N more")
 
 
 def _add_gaps(pack):
@@ -122,7 +118,7 @@ def _add_gaps(pack):
         s.update(key="GAP_" + key, sheet=label, title=title, group="GAP", folder="GAP", matrix="gap", gap=cond)
         if (pack.code, s["key"]) in REMARK_SHEETS and s.get("store_col"):
             st = next(i for i, c in enumerate(s["columns"]) if c["col"] == s["store_col"])
-            s["columns"].append({"col": "ACTUAL_REMARKS", "groups": ["REMARKS"], "name": "ACTUAL REMARKS", "fmt": "text", "remark": True, "st": st})
+            s["columns"].append({"col": "GAP_REMARKS", "groups": ["GAP REMARKS"], "name": "WHY IN GAP", "fmt": "text", "remark": True, "st": st})
         pack.spec["sheets"].append(s)
 
 
@@ -226,44 +222,6 @@ class Pack:
                     counts[v] = counts.get(v, 0) + 1
             vals = sorted(counts, key=_order(s["columns"][col]["fmt"] in ("num", "pct")))
             return {"col": col, "values": [[v, counts[v]] for v in vals[:MAX_VALUES]], "more": len(vals) > MAX_VALUES}
-
-        @r.put("/{key}/remark")
-        def save_remark(key: str, body: dict, request: Request, ctx: Ctx = Depends(VIEW)):
-            """ACTUAL REMARKS: save the remark of one store for the report date shown (body: st, remark, d = picked date or "").
-            Only on REMARK_SHEETS, only for a store in the caller's scope. A blank remark clears it."""
-            self.sheet(key)
-            if (self.code, key) not in REMARK_SHEETS:
-                raise HTTPException(404, "This sheet has no remarks.")
-            st = str(body.get("st") or "").strip().upper()
-            if not re.match(r"^[A-Z0-9]{2,12}$", st):
-                raise HTTPException(422, "Unknown store.")
-            if not (ctx.scope.all or not ctx.store_count) and st not in {str(x).strip().upper() for x in (ctx.scope.sites or [])}:
-                raise HTTPException(403, "That store is not in your scope.")
-            asof = self._remark_date(ctx, self._asof(str(body.get("d") or "")))
-            remark = " ".join(str(body.get("remark") or "").split())[:REMARK_MAX]
-            name, emp = (ctx.display_name or "")[:120], (ctx.emp_code or "")[:20]
-            b = {"p": self.code, "k": key, "s": st, "a": asof, "r": remark or None, "e": emp, "n": name}
-            try:
-                old = gateway._execute("select REMARK from %s where PACK = %%(p)s and SHEET = %%(k)s and ST = %%(s)s and AS_OF = %%(a)s"
-                                       % REMARK_TABLE, b, 1, "ro-gap-remark")[0]
-                gateway._execute(
-                    "merge into %s t using (select %%(p)s P, %%(k)s K, %%(s)s S, %%(a)s::date A, %%(r)s R, %%(e)s E, %%(n)s N) x"
-                    " on t.PACK = x.P and t.SHEET = x.K and t.ST = x.S and t.AS_OF = x.A"
-                    " when matched then update set REMARK = x.R, UPDATED_BY = x.E, UPDATED_BY_NAME = x.N, UPDATED_AT = %s"
-                    " when not matched then insert (PACK, SHEET, ST, AS_OF, REMARK, UPDATED_BY, UPDATED_BY_NAME, UPDATED_AT)"
-                    " values (x.P, x.K, x.S, x.A, x.R, x.E, x.N, %s)" % (REMARK_TABLE, NOW_IST, NOW_IST), b, 1, "ro-gap-remark")
-                gateway._execute(
-                    "insert into %s_LOG (PACK, SHEET, ST, AS_OF, OLD_REMARK, NEW_REMARK, UPDATED_BY, UPDATED_BY_NAME, UPDATED_AT)"
-                    " select %%(p)s, %%(k)s, %%(s)s, %%(a)s::date, %%(o)s, %%(r)s, %%(e)s, %%(n)s, %s" % (REMARK_TABLE, NOW_IST),
-                    dict(b, o=(old[0].get("remark") if old else None)), 1, "ro-gap-remark")
-            except Exception as e:  # noqa: BLE001
-                audit.action_now(ctx, "ro.gap_remark", "report", "%s:%s" % (self.code, key), {"st": st, "error": str(e)[:300]},
-                                 outcome="failed", req=request)
-                raise HTTPException(502, "Could not save the remark. Try again.")
-            Pack._RMK.pop((self.code, key, asof), None)
-            audit.action_now(ctx, "ro.gap_remark", "report", "%s:%s" % (self.code, key), {"st": st, "as_of": asof, "len": len(remark)},
-                             req=request)
-            return {"ok": True, "st": st, "as_of": asof, "remark": remark, "by": name}
 
         @r.get("/{key}")
         def sheet(key: str, request: Request, q: str = "", f: str = "", offset: int = 0, sort: str = "", d: str = "", lvl: str = "",
@@ -500,47 +458,28 @@ class Pack:
         mk = json.dumps([self.code, key, ckey, self._meta(ctx.user_id)[1]], default=str)
         hit = Pack._MEM.get(mk)
         if hit and time.time() - hit[0] < CACHE_SECONDS:
-            return self._remarks(s, key, hit[1], ctx, d)
+            return hit[1]
         sql = "select %s from %s %s order by ROW_NO" % (", ".join(c["col"] for c in s["columns"] if not c.get("remark")), self._src(s, d),
                                                          ("where " + " and ".join(where)) if where else "")
         names, raw = self._run(key, sql, binds, [key, ckey], MAX_ROWS, ctx.user_id)
         # no rows (e.g. a user whose stores have none) -> no columns; a remark column (not in the table) is filled by _remarks
         idx = [None if c.get("remark") else names.index(c["col"]) for c in s["columns"]] if raw else []
         rows = self._scoped(s, ctx, [[None if i is None else r[i] for i in idx] for r in raw], ckey[:3] if ckey else ckey)
+        rows = self._remarks(s, key, rows, ctx, d)
         if len(Pack._MEM) > 60:
             Pack._MEM.clear()
         Pack._MEM[mk] = (time.time(), rows)
-        return self._remarks(s, key, rows, ctx, d)
+        return rows
 
-    # ---- ACTUAL REMARKS (REMARK_SHEETS)
-    _RMK = {}   # (pack, sheet, date) -> (time read, {store: remark})
-
-    def _remark_date(self, ctx, d):
-        """The report date a remark belongs to: the picked date, else the latest build's (YYYY-MM-DD)."""
-        if d:
-            return d
-        return time.strftime("%Y-%m-%d", time.strptime(self._meta(ctx.user_id)[0]["td"], "%d-%b-%Y"))
-
-    def _remark_map(self, key, asof):
-        mk = (self.code, key, asof)
-        hit = Pack._RMK.get(mk)
-        if hit and time.time() - hit[0] < REMARK_SECONDS:
-            return hit[1]
-        raw = gateway._execute("select ST, REMARK from %s where PACK = %%(p)s and SHEET = %%(k)s and AS_OF = %%(a)s and REMARK is not null"
-                               % REMARK_TABLE, {"p": self.code, "k": key, "a": asof}, 20000, "ro-gap-remark")[0]
-        m = {str(r["st"]).strip().upper(): r["remark"] for r in raw}
-        if len(Pack._RMK) > 200:
-            Pack._RMK.clear()
-        Pack._RMK[mk] = (time.time(), m)
-        return m
-
+    # ---- GAP REMARKS (REMARK_SHEETS): why a row is in the gap, written from the report's own figures
     def _remarks(self, s, key, rows, ctx, d):
-        """A sheet with an ACTUAL REMARKS column: each store row gets its saved remark (new row lists; the cached rows stay as read)."""
+        """A sheet with a GAP REMARKS column: each store row gets its remark (TOTAL rows none)."""
         ri = [i for i, c in enumerate(s["columns"]) if c.get("remark")]
         st = _store_idx(s)
-        if not ri or st is None or not rows:
+        fn = REMARK_SHEETS.get((self.code, key))
+        if not ri or st is None or not rows or not fn:
             return rows
-        m = self._remark_map(key, self._remark_date(ctx, d))
+        m = getattr(self, fn)(s, rows, ctx, d)
         out = []
         for r in rows:
             v = None if _is_total(r) else m.get(str(r[st] or "").strip().upper())
@@ -548,6 +487,77 @@ class Pack:
             for i in ri:
                 r[i] = v
             out.append(r)
+        return out
+
+    def _eyn_gap_why(self, s, rows, ctx, d):
+        """Emp Wise Yes/No GAP - STORE WISE: a store is in the gap when its T-1D % or MTD % is below 100% (GAPS). The remark says
+        which, with ACH / BGT, and who: T-1D - the staff with checklists due yesterday who did not fill them all (by role, e-code
+        filled/due); MTD - the roles below 100% and their staff below 100% (e-code filled/due)."""
+        e = self.sheet("EMP")
+        ec = {c["col"]: i for i, c in enumerate(e["columns"])}
+        sc = {c["col"]: i for i, c in enumerate(s["columns"])}
+        emps = {}
+        for r in self._data(e, "EMP", ctx, d):
+            if not _is_total(r):
+                emps.setdefault(str(r[ec["C007"]] or "").strip().upper(), []).append(r)
+
+        def n(v):
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+
+        def pct(v):
+            return "%.1f%%" % (v * 100)
+
+        def who(rs, b, a):
+            """Staff short of their due checklists, worst first, grouped by role: 'FM V27913 0/4, V21300 1/4; LOBM V1 0/2'."""
+            short = [r for r in rs if (n(r[ec[b]]) or 0) > (n(r[ec[a]]) or 0)]
+            short.sort(key=lambda r: ((n(r[ec[a]]) or 0) / (n(r[ec[b]]) or 1), str(r[ec["C009"]])))
+            by = {}
+            for r in short:
+                by.setdefault(str(r[ec["C012"]] or "OTHER"), []).append("%s %d/%d" % (r[ec["C009"]], n(r[ec[a]]) or 0, n(r[ec[b]]) or 0))
+            order = ("SM", "ASM", "FM", "LOBM", "LP", "ELECTRICIAN", "OTHER")
+            parts = []
+            for g in sorted(by, key=lambda g: order.index(g) if g in order else 99):
+                xs = by[g]
+                parts.append("%s %s%s" % (g, ", ".join(xs[:REMARK_NAMES]), " +%d more" % (len(xs) - REMARK_NAMES) if len(xs) > REMARK_NAMES else ""))
+            return len(short), "; ".join(parts)
+
+        out = {}
+        for r in rows:
+            if _is_total(r):
+                continue
+            st = str(r[sc["C007"]] or "").strip().upper()
+            rs = emps.get(st, [])
+            td, mtd = n(r[sc["C010"]]), n(r[sc["C012"]])
+            b1 = sum(n(x[ec["C018"]]) or 0 for x in rs)
+            a1 = sum(min(n(x[ec["C019"]]) or 0, n(x[ec["C018"]]) or 0) for x in rs)
+            b3 = sum(n(x[ec["C022"]]) or 0 for x in rs)
+            a3 = sum(min(n(x[ec["C023"]]) or 0, n(x[ec["C022"]]) or 0) for x in rs)
+            msg = []
+            if td is not None and td < 1:
+                k, txt = who(rs, "C018", "C019")
+                msg.append("T-1D %s (%d/%d filled): %d checklist%s not filled by %d staff - %s" % (
+                    pct(td), a1, b1, b1 - a1, "" if b1 - a1 == 1 else "s", k, txt))
+            elif td is None:
+                msg.append("T-1D: no checklist due (all off / no record)")
+            else:
+                msg.append("T-1D OK 100%")
+            if mtd is not None and mtd < 1:
+                low = []
+                for g, cc in (("SM", "C014"), ("ASM", "C016"), ("FM", "C018"), ("LOBM", "C020"), ("LP", "C022"), ("ELECTRICIAN", "C024"),
+                              ("OTHER", "C026")):
+                    v = n(r[sc[cc]])
+                    if v is not None and v < 1:
+                        low.append((v, "%s %s" % (g, pct(v))))
+                low.sort()
+                k, txt = who(rs, "C022", "C023")
+                msg.append("MTD %s (%d/%d filled): below 100%% - %s. Staff short MTD: %s" % (
+                    pct(mtd), a3, b3, ", ".join(x[1] for x in low) or "-", txt or "-"))
+            elif mtd is not None:
+                msg.append("MTD OK 100%")
+            out[st] = " | ".join(msg)
         return out
 
     def _where(self, s, ctx, q, flt, binds, skip=None, d=None):
