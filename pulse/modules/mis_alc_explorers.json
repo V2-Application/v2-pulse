@@ -20614,7 +20614,7 @@
  },
  "alc-st-one-linear-gap": {
   "title": "ST-ONE LINEAR GAP",
-  "note": "GAP (last column, only when TTL ALC-Q > 0): FILL RATE% (AFT-ALC) = ST-TTL STK-Q (AFT ALC) / (MBQ) ST-TTL. LOW FILL RATE = fill rate below 0.80 (stock after allocation under 80% of MBQ); HIGH FILL RATE = fill rate above 1.30 (over 130% of MBQ); OK = 0.80 to 1.30. GAP is blank when TTL ALC-Q is 0. Rows = one per store for the ARS session picked in the dropdown (last session of each day, newest first). TOTAL / SUB TOTAL add the quantity and count columns; FILL RATE and EXCESS ALC-Q (110%) show their average.",
+  "note": "ST-ONE LINEAR GAP - one row per store for the ARS session picked in the dropdown (last session of each day, newest first). FILL RATE% (AFT-ALC) = ST-TTL STK-Q (AFT ALC) / (MBQ) ST-TTL. GAP: LOW FILL RATE = fill rate below 0.80 (stock after allocation under 80% of MBQ); HIGH FILL RATE = fill rate above 1.30 (over 130% of MBQ); OK = 0.80 to 1.30, and OK when TTL ALC-Q is 0. LOW FR% MJ-COUNT = number of the store's MJs with FR% after allocation below 80% (MJs with ALC MBQ > 0); HIGH FR% MJ-COUNT = number of the store's MJs with FR% after allocation above 120% (both counted on the 02-ST-MJ rows of the same ARS session). TOTAL / SUB TOTAL add the quantity and count columns; FILL RATE and EXCESS ALC-Q (110%) show their average.",
   "view": "V2RETAIL.PULSE.V_RPT_ALC_ST_ONE_LINEAR_GAP",
   "date_col": "REPORT_DATE",
   "levels": [
