@@ -1,7 +1,7 @@
 set client_encoding = 'UTF8';
 -- Planning > STK PLAN (11-Dec-2026, V65022): run at start-up by pulse/seed.py (DEPLOY_FOLDER_SQL), idempotent.
--- "CURRENT MRDC DISPLAY GAP" (MIS page /mis/stk-plan-dc, one tab MAJ_CAT: CURRENT MRST DISPLAY GAP's format at DC level, from
--- the DC Maj-cat rows) filed in Planning > STK PLAN right below CURRENT MRST DISPLAY GAP. The folder = the one holding the
+-- "CURRENT MRDC DISPLAY GAP" (MIS page /mis/stk-plan-dc = the DC Maj-cat report itself, 11-Dec user: "the exact same report as
+-- DC_MAJ, we will update it later") filed in Planning > STK PLAN right below CURRENT MRST DISPLAY GAP. The folder = the one holding the
 -- CURRENT MRST card (add_current_mrst_display_gap.sql runs first). A later move / rename in the library is never undone.
 do $$
 declare
@@ -17,7 +17,7 @@ begin
   if rid is null then
     insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)
     select 'pln-current-mrdc-display-gap', 'CURRENT MRDC DISPLAY GAP',
-           'CURRENT MRST DISPLAY GAP''s format at DC level: one line per maj-cat (all stores) from the DC Maj-cat report - fixtures and gaps, MBQ vs stock, the DCs'' stock, contribution, budget and sale, STR, GP-PSF vs its division. Tab MAJ_CAT.',
+           'The DC Maj-cat report (MIS workspace): per maj-cat, all stores - GND and its gaps, STR, MBQ vs 0001 stock, the DCs'' stock, GP-PSF vs its division, stores by H/V status, target and sale.',
            r.layer, r.owner_dept, r.owner_name, r.kind, 'https://v2pulse.v2retail.com/mis/stk-plan-dc', r.tags, r.matrix
       from rpt.report r where r.code = 'pln-current-mrst-display-gap'
     returning id into rid;
