@@ -1895,7 +1895,8 @@ def _vpo_meas(lab):
 
 
 VIEWS["var-po-pr-po-mj"] = dict(
-    view=f"{SCH}.V_PLN_VAR_PO_PR_PO_MJ", month=False, asof=None, grain=["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "DEL_MONTH"],
+    # asof LOADED_AT: rows are a copy refreshed every 30 min (deploy/pln_var_po_pr_po_mj.sql; the live view took ~18 s a click)
+    view=f"{SCH}.V_PLN_VAR_PO_PR_PO_MJ", month=False, asof="LOADED_AT", grain=["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "DEL_MONTH"],
     stores=False, products=False,
     src="MIS VAR-PO report pr-po-mj-rpt-v (V2RETAIL.SILVER.VW_VAR_PO_PR_PO_MJ_RPT_V, republished daily) via PULSE.V_PLN_VAR_PO_PR_PO_MJ",
     note="PR vs PO vs GRC vs OTB by maj-cat and delivery month (BAND CM = this month .. CM+11): intended / auto PR qty, PO raised "
