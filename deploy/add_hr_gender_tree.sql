@@ -16,8 +16,8 @@ begin
   if not found then raise exception 'Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT not found'; end if;
 
   insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, audience_roles, tags, matrix)
-  values ('hr-gender-ratio-tree', 'GAP-GENDER RATIO (TREE)',
-          'GAP-GENDER RATIO as a drill-down tree: Territory > Zone > Cluster > Store with TOTAL / SUB TOTAL rows. BGT / ACT from the '
+  values ('hr-gender-ratio-tree', 'GENDER RATIO GAP REPORT',   -- 11-Dec-2026: renamed from GAP-GENDER RATIO (TREE)
+          'GENDER RATIO GAP REPORT as a drill-down tree: Territory > Zone > Cluster > Store with TOTAL / SUB TOTAL rows. BGT / ACT from the '
           'HRMS Seat Master, MALE / FEMALE = active employees at their last punch location (HRMS employee master), FEMALE% / MALE% '
           'against BGT and against ACT as in the Excel. Store locations only, counts only. Refreshed daily after the HRMS sync.',
           'department', 'HR', 'Retail HR', 'link', '/mis/hr-gender-ratio', array['HR', 'EXEC', 'PLATFORM']::text[],

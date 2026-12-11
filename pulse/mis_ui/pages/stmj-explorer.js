@@ -6481,7 +6481,7 @@
     P.navBtns = true; P.xlTitle = "HR-DASHBOARD-ONE-LINER-HR-RETAIL-";
     // hrretail3 (10-Dec-2026): a new key, so viewers who opened the page before also start with the default columns above
     Object.defineProperty(P, "stateKey", { get: function () { return "hrretail3.state"; } });
-    Object.defineProperty(P, "title", { get: function () { return "HR RETAIL - STORE ONE LINER (TREE)"; } });
+    Object.defineProperty(P, "title", { get: function () { return "HR RETAIL STORE DASHBOARD"; } });   // 11-Dec-2026: renamed from HR RETAIL - STORE ONE LINER (TREE)
     Object.defineProperty(P, "stem", { get: function () { return "HR_RETAIL"; } });
     register("hr-retail", P);
   })();
@@ -6602,7 +6602,7 @@
       }
     });
     Object.defineProperty(P, "stateKey", { get: function () { return "hrmanpower1.state"; } });
-    Object.defineProperty(P, "title", { get: function () { return "HIERARCHY TRACKER - MANPOWER PLAN (TREE)"; } });
+    Object.defineProperty(P, "title", { get: function () { return "HIERARCHY TRACKER - MANPOWER PLAN"; } });
     Object.defineProperty(P, "stem", { get: function () { return "HR_MANPOWER_PLAN"; } });
     register("hr-manpower-plan", P);
   })();
@@ -6625,7 +6625,7 @@
       storeH: ["COMPANY", "TERRITORY", "ZONE", "REGION", "CLUSTER", "STATE", "ST"], storeAttrH: [],
       prodH: ["STATUS", "OLD_NEW"], attrH: [],
       storePill: "Store", prodPill: "Status", wideDims: ["ST_NAME", "ZM_NM", "CM_NAME", "TERRITORY_NM", "RM"],
-      sub: "GAP-GENDER RATIO from V2 Parivar HRMS: seat-master BGT / ACT, active employees by gender at their last punch location, female / male % against BGT and against ACT. Expand Territory > Zone > Cluster > Store.",
+      sub: "GENDER RATIO GAP REPORT from V2 Parivar HRMS: seat-master BGT / ACT, active employees by gender at their last punch location, female / male % against BGT and against ACT. Expand Territory > Zone > Cluster > Store.",
       grain: "store", allName: "all stores", rowLabel: "stores",
       quickF: ["TERRITORY", "ZONE", "CLUSTER", "ST", "STATUS", "OLD_NEW"],
       qtyUnit: false, qtyIds: [],
@@ -6650,8 +6650,8 @@
       }
     });
     Object.defineProperty(P, "stateKey", { get: function () { return "hrgender1.state"; } });
-    Object.defineProperty(P, "title", { get: function () { return "GAP-GENDER RATIO (TREE)"; } });
-    Object.defineProperty(P, "stem", { get: function () { return "GAP_GENDER_RATIO"; } });
+    Object.defineProperty(P, "title", { get: function () { return "GENDER RATIO GAP REPORT"; } });   // 11-Dec-2026: renamed from GAP-GENDER RATIO (TREE)
+    Object.defineProperty(P, "stem", { get: function () { return "GENDER_RATIO_GAP_REPORT"; } });
     register("hr-gender-ratio", P);
   })();
 

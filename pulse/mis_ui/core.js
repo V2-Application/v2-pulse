@@ -480,7 +480,7 @@
     { g: "HR", id: "hr-manpower-plan", path: "/mis/hr-manpower-plan", label: "HIERARCHY TRACKER - MANPOWER PLAN", icon: "tree" },   // 10-Dec-2026 V64150: manpower plan tree (Retail Support > 01-PAN INDIA SUPPORT)
     { g: "HR", id: "hr-attrition-gap", path: "/mis/hr-attrition-gap", label: "HIGH ATTRITION STORE GAP REPORT", icon: "tree" },   // 10-Dec-2026 Pinku: Retail HR attrition trend Excel (Retail Support > 01-PAN INDIA SUPPORT)
     { g: "Sourcing", id: "vendor-perf", path: "/mis/vendor-perf", label: "Vendor Performance (SRM)", icon: "tree" },   // 10-Dec-2026 V60755: SRM /analytics/vendor-performance (B&M > VENDOR)
-    { g: "HR", id: "hr-gender-ratio", path: "/mis/hr-gender-ratio", label: "GAP-GENDER RATIO", icon: "tree" },   // 10-Dec-2026 V64150: gender ratio tree (Retail Support > 01-PAN INDIA SUPPORT, Gap · Detailed)
+    { g: "HR", id: "hr-gender-ratio", path: "/mis/hr-gender-ratio", label: "GENDER RATIO GAP REPORT", icon: "tree" },   // 10-Dec-2026 V64150: gender ratio tree (Retail Support > 01-PAN INDIA SUPPORT, Gap · Detailed)
     { g: "Finance", id: "fbcj-entry-gap", path: "/mis/fbcj-entry-gap", label: "FBCJ ENTRY GAP REPORT", icon: "tree" },   // 11-Dec-2026 V64150: FBCJ entry gap Excel (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > Retail Finance)
     { g: "HR", id: "hr-smasm-gap", path: "/mis/hr-smasm-gap", label: "SM-ASM E-CODE RELEASE GAP REPORT", icon: "tree" },   // 11-Dec-2026 V64150: SM / ASM joinings and leavers from HRMS (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT)
     { g: "Sourcing", id: "tna-gap-explorer", path: "/mis/tna-gap-explorer", label: "T&A Gap Report - function wise", icon: "tree" },   // 28-Nov-2026 Pinku: T&A gap parameters (Excel grid)
@@ -747,7 +747,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261211smasm3";
+  var PAGES_V = "20261211smasm6";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {
