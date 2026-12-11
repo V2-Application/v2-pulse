@@ -23431,6 +23431,7 @@
  },
  "alc-aging-gap": {
   "title": "AGING GAP REPORT",
+  "note": "AGING GAP = NEED ALC IN ART when all 5 are true for the article colour: CO.MJ-SH > 1,000 (the company MAJ-CAT is short), F-LAST AGING DAYS > 15 (the article has been ageing more than 15 days), TTL ALC-Q = 0 (nothing allocated in this ARS run), TTL REM MSA-Q AFT ALLOC > 50 (more than 50 still in the MSA after allocation) and TTL ST-STK AFTER ALC = 0 (no stock in the stores). Only these gap rows are listed. Rows = one per article colour for the ARS session picked in the dropdown (last session of each day, newest first).",
   "view": "V2RETAIL.PULSE.V_RPT_ALC_AGING_GAP",
   "date_col": "REPORT_DATE",
   "levels": [

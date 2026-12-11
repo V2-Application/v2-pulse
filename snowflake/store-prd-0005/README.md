@@ -12,7 +12,7 @@ V2Pulse master `wm-store-prd-0005-hu-art` (11-Dec-2026). Base data = Anupam's `P
 
 Rules (D = closing date):
 - 0005 OPENING TD = SILVER.FACT_STOCK SLOC 0005 at D-1; MTD = at the last day of the previous month.
-- SCANNED 0005 TO 0018 / 0018 TO 0005 = BRONZE.MATDOC mvt 311/312, issuing line (SHKZG H, LGORT = from, UMLGO = to); TD = BUDAT D, MTD = 1st of month..D.
+- SCANNED 0001 TO 0018 / 0018 TO 0005 (0001 -> 0018 replaced 0005 -> 0018 on 11-Dec, user) = BRONZE.MATDOC mvt 311/312, issuing line (SHKZG H, LGORT = from, UMLGO = to); TD = BUDAT D, MTD = 1st of month..D.
 - 0005 CLOSING TD / MTD = SLOC 0005 stock at D.
 - Figures on the first HU line of each store x article (others 0) so totals add up; STOCK_TYPE `NO CLOSING STOCK` = opening or move but no 0005 stock at D.
 - SLOC 0005 = Grt Stock, 0018 = ST-GRT-PRCESSING (barely used on 11-Dec: only 0018 -> 0005, 223 qty in Dec).
