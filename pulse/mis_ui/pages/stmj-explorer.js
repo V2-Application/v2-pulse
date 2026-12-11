@@ -5646,7 +5646,7 @@
       qin.focus({ preventScroll: true });
     }, function (e) { M.clear(wrap).appendChild(el("div", { "class": "notice bad", text: e.message })); M.clear(paneG).appendChild(el("div", { "class": "notice bad", text: e.message })); });
   }
-  function dcReport(id, api, title, stem, key, sub, prodH, attrH, rows, gby, frozen0, wide, sortRe) {
+  function dcReport(id, api, title, stem, key, sub, prodH, attrH, rows, gby, frozen0, wide, sortRe, extra) {   // extra (11-Dec-2026): overrides, CURRENT MRDC
     register(id, Object.assign({}, SHARED, {
       api: api, title: title, short: title, stem: stem, stateKey: key, frozen0: frozen0,
       noticeFold: true, timePill: "Time hierarchy",
@@ -5712,13 +5712,25 @@
           { k: "DC stock Q", v: M.compact(v.T_DC_Q), s: "DH24 + DW01 + DK04" },
           { k: "Sale MTD", v: M.compact(v.T_MTD), s: name }];
       }
-    }));
+    }, extra || {}));
   }
   dcReport("dc-mj", "/api/v1/mis/dc-mj", "DC Maj-cat", "DC_MAJ_CAT", "dcmj.state",
     "DC MAJ-CAT (RAM SIR FORMAT, DC-MJ): per maj-cat, all stores - GND and its gaps, STR, model / display MBQ vs 0001 stock, the DCs' stock (DH24 / DW01 / DK04, MSA V02, company stock), GP-PSF vs its division, stores by H/V status, target, auto sale and sale.",
     ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"], ["SSN"],
     [["Maj-cat", ["MAJ_CAT"]], ["Division", ["DIV"]], ["Segment", ["SEG"]], ["Division × Maj-cat", ["DIV", "MAJ_CAT"]], ["Company", []]],
     [["MAJ_CAT"], ["DIV"], ["SEG"], ["SUB_DIV"], ["DIV", "MAJ_CAT"]], "_d_MAJ_CAT", [], /^V__CUR_GND$/);
+  // CURRENT MRDC DISPLAY GAP (11-Dec-2026, V65022, user: "the same report as CURRENT MRST DISPLAY GAP but for maj-cat at DC level
+  // (MRDC), DC MAJ_CAT is the reference, the same format, for now a single tab MAJ_CAT, data from DC MAJ_CAT"): DC Maj-cat's
+  // rows (one per maj-cat, all stores, per as-at day) in CURRENT MRST's columns + a DC STOCK block (server
+  // pulse/modules/mis_mrdc_gap.py, /api/v1/mis/mrdc-gap). Filed in V2Pulse Reports > Planning > STK PLAN below CURRENT MRST.
+  dcReport("stk-plan-dc", "/api/v1/mis/mrdc-gap", "CURRENT MRDC DISPLAY GAP", "CURRENT_MRDC_DISPLAY_GAP_MAJ_CAT", "mrdc.state",
+    "CURRENT MRDC DISPLAY GAP: CURRENT MRST DISPLAY GAP's format at DC level - one line per maj-cat (all stores) from the DC Maj-cat report: fixtures (GND) and their gaps, MBQ vs stock, the DCs' stock, contribution to the company, budget and sale, STR, GP-PSF vs its division.",
+    ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"], ["SSN"],
+    [["Maj-cat", ["MAJ_CAT"]], ["Division", ["DIV"]], ["Segment", ["SEG"]], ["Division × Maj-cat", ["DIV", "MAJ_CAT"]], ["Company", []]],
+    [["MAJ_CAT"], ["DIV"], ["SEG"], ["SUB_DIV"], ["DIV", "MAJ_CAT"]], "_d_MAJ_CAT", [], /^SD_BGT_FIX$|^SD_S_MTD$/,
+    { grain: "maj-cat x day (all stores)", rowLabel: "Maj-cat", cellLink: null,
+      tabs: function () { return [{ k: "majcat", t: "MAJ_CAT", tip: "One line per maj-cat, all stores (DC level)" }]; }, tabKey: function () { return "majcat"; },
+      rebuildTitle: "", rebuildAsk: ["", ""] });
   dcReport("dc-gen", "/api/v1/mis/dc-gen", "DC Generic", "DC_GENERIC", "dcgx.state",
     "DC GENERIC (RAM SIR FORMAT, DC-GEN-ART): per generic article × colour × MRP × range segment × vendor, all stores - the maj-cat's GND / MBQ / budget split by sale share, STR, 0001 and DC stock, GP-PSF vs its division and its H/V band, sale. \"(no article)\" = store × maj-cats with GND but no article rows.",
     ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART"], ["COLOR", "MRP", "REG_SEG", "VENDOR", "HV", "SSN"],
