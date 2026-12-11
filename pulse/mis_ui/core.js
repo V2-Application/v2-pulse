@@ -496,7 +496,7 @@
     { g: "Allocation & supply", id: "plan-360", path: "/mis/plan-360", label: "Plan Live 360", icon: "plan" },
     { g: "Allocation & supply", id: "tna", path: "/mis/tna", label: "TNA Report", icon: "tna" },
     { g: "Allocation & supply", id: "scm", path: "/mis/scm", label: "SCM Report", icon: "scm" },
-    { g: "Allocation & supply", id: "scm-summary", path: "/mis/scm-summary", label: "Central SCM Summary", icon: "scm" },
+    { g: "Allocation & supply", id: "scm-summary", path: "/mis/alc-explorer?rpt=scm-central-summary-all", label: "Central SCM Summary", icon: "scm" },   // 10-Dec-2026: Excel layout (allocation explorer engine); old sheet page = /mis/scm-summary
     { g: "Allocation & supply", id: "alc-st-gen-clr", path: "/mis/alc-explorer?rpt=alc-st-gen-clr-alc", label: "ST-GEN-CLR ALC", icon: "alloc" },   // 03-Dec-2026: ARS report SILVER.VW_ALC_ST_GEN_CLR_ALC (allocation explorer, ?rpt=)   // 24-Nov-2026 piyush: CENTRAL SCM-SUMMRY-RPT.xlsb layout (pages/scm-summary.js, data = master scm-central-summary)
     { g: "Masters", id: "product-master", path: "/mis/product-master", label: "Product Master", icon: "master" },
     { g: "Masters", id: "store-master", path: "/mis/store-master", label: "Store Master", icon: "store" },
@@ -761,6 +761,12 @@
   var renderSeq = 0, leaveFns = [];
   function render() {
     leaveFns.splice(0).forEach(function (fn) { try { fn(); } catch (e) { /* ignore */ } });
+    // 10-Dec-2026 (user: "i need the excel layout" like the allocation reports): CENTRAL SCM SUMMARY opens the Excel-layout
+    // explorer (same data, REGULAR + GRT); ?old=1 keeps the old sheet page
+    if (location.pathname === "/mis/scm-summary" && !/[?&]old=1(&|$)/.test(location.search)) {
+      location.replace("/mis/alc-explorer?rpt=scm-central-summary-all" + (/[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : ""));
+      return;
+    }
     var seq = ++renderSeq, r = MIS.route(location.pathname);
     if (r.id === "home") { history.replaceState({}, "", MIS.HOME); r = MIS.route(MIS.HOME); }
     MIS.current = r; MIS.closePop(); drawNav();
