@@ -5723,7 +5723,9 @@
   // which is in the MIS workspace; later we will update it as required"): DC Maj-cat itself - same API (/api/v1/mis/dc-mj), its
   // columns, admin layout and count pop-ups - under the name CURRENT MRDC DISPLAY GAP, with its own saved screen state.
   // Filed in V2Pulse Reports > Planning > STK PLAN below CURRENT MRST (deploy/add_current_mrdc_display_gap.sql).
-  dcReport("stk-plan-dc", "/api/v1/mis/dc-mj", "CURRENT MRDC DISPLAY GAP", "CURRENT_MRDC_DISPLAY_GAP", "mrdc.state.dcmj",
+  // 11-Dec-2026 (user: "add BGT vs model (difference) from GND, and in QTY BGT vs model and BGT vs auto"): its own engine
+  // /api/v1/mis/mrdc (pulse/modules/mis_mrdc.py) - DC Maj-cat's rows + those columns, its own admin column set
+  dcReport("stk-plan-dc", "/api/v1/mis/mrdc", "CURRENT MRDC DISPLAY GAP", "CURRENT_MRDC_DISPLAY_GAP", "mrdc.state.dcmj",
     "CURRENT MRDC DISPLAY GAP (DC MAJ-CAT, RAM SIR FORMAT, DC-MJ): per maj-cat, all stores - GND and its gaps, STR, model / display MBQ vs 0001 stock, the DCs' stock (DH24 / DW01 / DK04, MSA V02, company stock), GP-PSF vs its division, stores by H/V status, target, auto sale and sale.",
     ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"], ["SSN"],
     [["Maj-cat", ["MAJ_CAT"]], ["Division", ["DIV"]], ["Segment", ["SEG"]], ["Division × Maj-cat", ["DIV", "MAJ_CAT"]], ["Company", []]],
