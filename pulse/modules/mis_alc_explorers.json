@@ -20956,7 +20956,8 @@
    "SUB_DIV",
    "MAJ_CAT"
   ],
-  "frozen0": "_d_SEG"
+  "frozen0": "_d_SEG",
+  "note": "CO-MJ OPTION GAP - only the MAJ-CATs with a gap (GAP = OPTION SHORT), one row per MAJ-CAT for the ARS session picked in the dropdown (last session of each day, newest first), from the ARS run's 03-CO-MJ sheet. BGT OPT = MAX-BGT OPT CNT (budgeted options after allocation); OPT SHORT = SHORT OPT (AFT ALC), the options still short after allocation; AVAILABLE OPT = BGT OPT - OPT SHORT; OPTION SHORT STORE COUNT = number of stores short of options in the MAJ-CAT (OPT SH ST-COUNT). GAP = OPTION SHORT when OPT SHORT is above 10 AND OPTION SHORT STORE COUNT is above 50; every other MAJ-CAT is OK and is not shown. SSN MW / HW are shown as W. TOTAL / SUB TOTAL add the columns."
  },
  "alc-st-mj-option-gap": {
   "title": "ST MJ OPTION GAP",
