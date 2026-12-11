@@ -144,6 +144,13 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Audit scrap sale explorer not loaded")
+    # AUDIT SCRAP SALE REPORT - Summary Detailed as a Region > Area > Store tree with grouped columns (11-Dec-2026, V64150). Guarded.
+    try:
+        from . import mis_audit_scrap_summary_explorer
+        app.include_router(mis_audit_scrap_summary_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Audit scrap sale summary explorer not loaded")
     # HR RETAIL Excel grid - HR DASHBOARD ONE LINER sheet HR RETAIL (09-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
     try:
         from fastapi import Depends as _Depends
