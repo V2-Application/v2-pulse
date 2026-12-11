@@ -480,6 +480,8 @@
     { g: "HR", id: "hr-attrition-gap", path: "/mis/hr-attrition-gap", label: "HIGH ATTRITION STORE GAP REPORT", icon: "tree" },   // 10-Dec-2026 Pinku: Retail HR attrition trend Excel (Retail Support > 01-PAN INDIA SUPPORT)
     { g: "Sourcing", id: "vendor-perf", path: "/mis/vendor-perf", label: "Vendor Performance (SRM)", icon: "tree" },   // 10-Dec-2026 V60755: SRM /analytics/vendor-performance (B&M > VENDOR)
     { g: "HR", id: "hr-gender-ratio", path: "/mis/hr-gender-ratio", label: "GAP-GENDER RATIO", icon: "tree" },   // 10-Dec-2026 V64150: gender ratio tree (Retail Support > 01-PAN INDIA SUPPORT, Gap · Detailed)
+    { g: "Finance", id: "fbcj-entry-gap", path: "/mis/fbcj-entry-gap", label: "FBCJ ENTRY GAP REPORT", icon: "tree" },   // 11-Dec-2026 V64150: FBCJ entry gap Excel (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > Retail Finance)
+    { g: "HR", id: "hr-smasm-gap", path: "/mis/hr-smasm-gap", label: "SM-ASM E-CODE RELEASE GAP REPORT", icon: "tree" },   // 11-Dec-2026 V64150: SM / ASM joinings and leavers from HRMS (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT)
     { g: "Sourcing", id: "tna-gap-explorer", path: "/mis/tna-gap-explorer", label: "T&A Gap Report - function wise", icon: "tree" },   // 28-Nov-2026 Pinku: T&A gap parameters (Excel grid)
     { g: "Sourcing", id: "po-var-explorer", path: "/mis/po-var-explorer", label: "PO Variant Explorer", icon: "tree" },   // 12-Nov-2026: DFS PO Variant / PO Pending
     { g: "Sourcing", id: "pd-nomfab", path: "/mis/pd-nomfab", label: "Nominated Fabric to PO (PD)", icon: "report" },   // 20-Nov-2026 piyush: B&M PD NOMINATED FABRIC TO PO CREAT-DASHBOARD.xlsx layout (pages/pd-nomfab.js, data = master pd-nominated-fab-to-po)
@@ -510,7 +512,7 @@
   MIS.VISIBLE = ["preset-library", "stmj-explorer", "inv-vert-explorer", "inv-grid-explorer", "st-art-explorer", "day-trend-explorer", "dfs-explorer", "po-var-explorer", "stmj-gap", "display-gap", "sales-gap", "dc-mj", "dc-gen", "pd-nomfab", "scm-summary", "alc-st-gen-clr"];   // 23-Nov-2026: + DC Maj-cat / DC Generic   // + ST-ARTICLE 6-Nov-2026
   // 25-Nov-2026 piyush (Nikhil): pages that open only by their own link, with no sidebar tab - the Allocation / Planning explorers
   // (13-Nov) and the 3 T&A pages, which open from V2Pulse B&M > T&A
-  MIS.LINK_ONLY = ["alc-explorer", "pln-explorer", "stk-plan-explorer", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "hr-retail", "hr-manpower-plan", "hr-attrition-gap", "vendor-perf", "hr-gender-ratio", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise"];
+  MIS.LINK_ONLY = ["alc-explorer", "pln-explorer", "stk-plan-explorer", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "hr-retail", "hr-manpower-plan", "hr-attrition-gap", "vendor-perf", "hr-gender-ratio", "fbcj-entry-gap", "hr-smasm-gap", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise"];
   MIS.HOME = "/mis/stmj-explorer";
   // path -> page id (+ params). Sub-pages: /mis/r/<slug>, /mis/inv-reports/r/<slug>, /mis/day-trend-reports/r/<slug>, /mis/tna/r/<slug>.
   MIS.route = function (path) {
@@ -530,7 +532,7 @@
   }
   // Which page module file a page id lives in (several ids share a module).
   var MODULE = { "report": "reports", "sale-trend": "trend", "stock-trend": "trend", "inv-report": "inv-reports", "variant-data": "variant", "day-trend-reports": "day-trend-reports",
-    "inv-vert-explorer": "stmj-explorer", "inv-grid-explorer": "stmj-explorer", "st-art-explorer": "stmj-explorer", "day-trend-explorer": "stmj-explorer", "tna-rtng-explorer": "stmj-explorer", "tna-grc-explorer": "stmj-explorer", "tna-grc-dsbd": "stmj-explorer", "srm-grc-tracker": "stmj-explorer", "tna-po-deletion": "stmj-explorer", "audit-scrap-sale": "stmj-explorer", "hr-retail": "stmj-explorer", "hr-manpower-plan": "stmj-explorer", "hr-gender-ratio": "stmj-explorer", "hr-attrition-gap": "stmj-explorer", "vendor-perf": "stmj-explorer", "tna-gap-explorer": "stmj-explorer", "po-var-explorer": "stmj-explorer", "alc-explorer": "stmj-explorer", "pln-explorer": "stmj-explorer", "stk-plan-explorer": "stmj-explorer", "dfs-explorer": "stmj-explorer", "stmj-gap": "stmj-explorer", "display-gap": "stmj-explorer", "sales-gap": "stmj-explorer", "dc-mj": "stmj-explorer", "dc-gen": "stmj-explorer" };   // 23-Nov-2026: + DC reports   // 19-Nov-2026: ST-MJ Gap is an explorer
+    "inv-vert-explorer": "stmj-explorer", "inv-grid-explorer": "stmj-explorer", "st-art-explorer": "stmj-explorer", "day-trend-explorer": "stmj-explorer", "tna-rtng-explorer": "stmj-explorer", "tna-grc-explorer": "stmj-explorer", "tna-grc-dsbd": "stmj-explorer", "srm-grc-tracker": "stmj-explorer", "tna-po-deletion": "stmj-explorer", "audit-scrap-sale": "stmj-explorer", "hr-retail": "stmj-explorer", "hr-manpower-plan": "stmj-explorer", "hr-gender-ratio": "stmj-explorer", "fbcj-entry-gap": "stmj-explorer", "hr-smasm-gap": "stmj-explorer", "hr-attrition-gap": "stmj-explorer", "vendor-perf": "stmj-explorer", "tna-gap-explorer": "stmj-explorer", "po-var-explorer": "stmj-explorer", "alc-explorer": "stmj-explorer", "pln-explorer": "stmj-explorer", "stk-plan-explorer": "stmj-explorer", "dfs-explorer": "stmj-explorer", "stmj-gap": "stmj-explorer", "display-gap": "stmj-explorer", "sales-gap": "stmj-explorer", "dc-mj": "stmj-explorer", "dc-gen": "stmj-explorer" };   // 23-Nov-2026: + DC reports   // 19-Nov-2026: ST-MJ Gap is an explorer
 
   // ── shell ──────────────────────────────────────────────────────────────────────────────────────
   // RESPONSIVE (12-Nov-2026): html.mis-phone (up to 640 px wide) / html.mis-tablet (641-1024 px) / neither = desktop;
@@ -743,7 +745,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261210hratt1";
+  var PAGES_V = "20261211smasm2";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {

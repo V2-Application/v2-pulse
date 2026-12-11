@@ -6566,6 +6566,123 @@
     register("hr-gender-ratio", P);
   })();
 
+  // ── FBCJ ENTRY GAP REPORT (11-Dec-2026, V64150: the Retail Finance Excel "FBCJ ENTRY GAP REPORT.xlsx" in Retail Support >
+  // 01-PAN INDIA SUPPORT > GAP REPORT > Retail Finance - "exact excel structure, design, colour and format"). Server
+  // pulse/modules/mis_fbcj_gap_explorer.py over SAP FBCJ (GOLD.FBCJ_POS / FBCJ_CLOSING) + PULSE.V_ADMIN_HIERARCHY. One row per
+  // store as the Excel: store columns | AS PER SAP (FBCJ) CLOSING AMOUNT | FBCJ ENTRY TD (BGT, ACT, STATUS DONE green /
+  // PENDING red) and MTD (BGT, ACT) | REASON / ACTION / REMARK blank (yellow). Excel colours: headings #DAE3F3, TOTAL rows
+  // #E2EFDA, yellow separators; the column colours / rules are the server's default config.
+  (function () {
+    if (!document.getElementById("fbcjgap-css")) document.head.appendChild(el("style", { id: "fbcjgap-css",
+      text:
+        "html[data-fbcjgap] table.sx thead th{background:#DAE3F3!important;color:#000!important;border-color:#000!important;font-weight:700;font-family:Calibri,sans-serif}" +
+        "html[data-fbcjgap] table.sx thead th .nm,html[data-fbcjgap] table.sx thead th .ic button{color:#000!important}" +
+        "html[data-fbcjgap] table.sx thead th.grp{background:#DAE3F3!important;color:#000!important}" +
+        "html[data-fbcjgap] table.sx thead th[data-k^=\"B_\"]{background:#FFFF00!important}" +
+        "html[data-fbcjgap] table.sx thead tr.sx-olr th{background:var(--surface)!important}" +
+        "html[data-fbcjgap] table.sx tr.sx-tot td{background:#E2EFDA!important;color:#000;font-weight:700}" +
+        "html[data-fbcjgap] table.sx tbody td{border-color:#000!important}" +
+        // the Excel's narrow yellow columns between the blocks (I, L, P): the grid's block separator, kept yellow over the black borders
+        "html[data-fbcjgap] table.sx th.sx-blk,html[data-fbcjgap] table.sx td.sx-blk{border-left:4px solid #FFFF00!important}" }));
+    if (/^\/mis\/fbcj-entry-gap/.test(location.pathname)) document.documentElement.setAttribute("data-fbcjgap", "1");
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/fbcj-entry-gap", short: "FBCJ Entry Gap", frozen0: "_d_TERRITORY",
+      dimNames: { TERRITORY: "TERITORY", TERRITORY_HEAD: "TERITORY HEAD", ZONAL_NAME: "ZONAL NAME", CM_NAME: "CM NAME",
+        ST_CD: "ST CD", ST_NM: "ST NM", TD_STATUS: "STATUS" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      storeH: ["COMPANY", "TERRITORY", "ZONE", "CLUSTER", "ST"], storeAttrH: [],
+      prodH: ["STATUS"], attrH: [],
+      storePill: "Store", prodPill: "Status", wideDims: ["TERRITORY_HEAD", "ZONAL_NAME", "CM_NAME", "ST_NM"],
+      sub: "SAP cash journal (FBCJ) entry of every active store: TD = yesterday (DONE when the store posted in FBCJ that day), MTD = days with a posting this month, closing amount as per SAP. REASON / ACTION / REMARK are blank, as in the Excel.",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["TERRITORY", "ZONE", "CLUSTER", "ST", "STATUS"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^m_td_act$/, notBuilt: "The SAP FBCJ data is not available yet - it loads every morning at 06:00 IST.",
+      presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "TD status" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "TD Done", "TD Pending", "MTD Days", "TD Closing"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(x, "int"); }, b = Number(v.T_TDB || 0), a = Number(v.T_TDA || 0), mb = Number(v.T_MB || 0), ma = Number(v.T_MA || 0);
+        var pc = function (x, y) { return y ? (x * 100 / y).toFixed(2) + "%" : "-"; };
+        return [asOfTile(ready, "SAP FBCJ, loaded 06:00 IST"),
+          { k: "Stores", v: n(v.T_ST), s: "active T1 / T2 stores" },
+          { k: "TD Done", v: n(a), s: pc(a, b) + " of " + n(b) + (ready && ready.as_of ? " · TD " + ready.as_of : "") },
+          { k: "TD Pending", v: n(b - a), s: "no FBCJ posting on TD" },
+          { k: "MTD Days", v: n(ma), s: pc(ma, mb) + " of " + n(mb) + " store-days" },
+          { k: "TD Closing", v: "₹" + M.fmt(Math.round(Number(v.T_AMT || 0)), "int"), s: "SAP FBCJ closing balance" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "CLUSTER"].filter(function (k) { return LV[k]; });
+        st.sort = null; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.fitAlways = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "FBCJ-ENTRY-GAP-REPORT-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "fbcjgap1.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "FBCJ ENTRY GAP REPORT"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "FBCJ_ENTRY_GAP_REPORT"; } });
+    register("fbcj-entry-gap", P);
+  })();
+
+  // ── SM-ASM E-CODE RELEASE GAP REPORT (11-Dec-2026, V64150: the Retail HR Excel "SM  ASM E-CODE RELEASE GAP REPORT.xlsx" in
+  // Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT - "same Excel format, design, colour, structure"). Server
+  // pulse/modules/mis_hr_smasm_gap_explorer.py over PULSE.V_HR_EMPLOYEE_MASTER (HRMS) + PULSE.V_ADMIN_HIERARCHY. One row per
+  // store: store columns | SM JOINING STATUS (TD = yesterday, MTD, last 3 months) | LAST 3 MONTH LEFT SM COUNT | ASM JOINING
+  // STATUS | LAST 3 MONTH LEFT ASM COUNT. Excel colours: headings #DAE3F3, TOTAL rows #E2EFDA, yellow separators (I, N).
+  (function () {
+    if (!document.getElementById("smasmgap-css")) document.head.appendChild(el("style", { id: "smasmgap-css",
+      text:
+        "html[data-smasmgap] table.sx thead th{background:#DAE3F3!important;color:#000!important;border-color:#000!important;font-weight:700;font-family:Calibri,sans-serif}" +
+        "html[data-smasmgap] table.sx thead th .nm,html[data-smasmgap] table.sx thead th .ic button{color:#000!important}" +
+        "html[data-smasmgap] table.sx thead th.grp{background:#DAE3F3!important;color:#000!important}" +
+        "html[data-smasmgap] table.sx thead tr.sx-olr th{background:var(--surface)!important}" +
+        "html[data-smasmgap] table.sx tr.sx-tot td{background:#E2EFDA!important;color:#000;font-weight:700}" +
+        "html[data-smasmgap] table.sx tbody td{border-color:#000!important}" +
+        "html[data-smasmgap] table.sx th.sx-blk,html[data-smasmgap] table.sx td.sx-blk,html[data-smasmgap] table.sx th.sx-ydiv,html[data-smasmgap] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" }));
+    if (/^\/mis\/hr-smasm-gap/.test(location.pathname)) document.documentElement.setAttribute("data-smasmgap", "1");
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/hr-smasm-gap", short: "SM-ASM E-Code Gap", frozen0: "_d_TERRITORY",
+      dimNames: { TERRITORY: "TERITORY", TERRITORY_HEAD: "TERITORY HEAD", ZONAL_NAME: "ZONAL NAME", CM_NAME: "CM NAME",
+        ST_CD: "ST CD", ST_NM: "ST NM" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      dividerBefore: ["m_sm_td", "m_asm_td"],                    // the Excel's yellow columns I and N
+      storeH: ["COMPANY", "TERRITORY", "ZONE", "CLUSTER", "ST"], storeAttrH: [],
+      prodH: ["TERRITORY"], attrH: [],
+      storePill: "Store", prodPill: "Territory", wideDims: ["TERRITORY_HEAD", "ZONAL_NAME", "CM_NAME", "ST_NM"],
+      sub: "SM / ASM e-codes released in HRMS (employee master) for every active store: joined on TD (yesterday), this month and in the last 3 months, and SMs / ASMs who left in the last 3 months.",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["TERRITORY", "ZONE", "CLUSTER", "ST"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^m_sm_left$/, notBuilt: "The HRMS employee master is not available yet.",
+      presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "Territory" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "SM Joined MTD", "SM Joined L3M", "SM Left L3M", "ASM Joined MTD", "ASM Joined L3M", "ASM Left L3M"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "HRMS employee master"),
+          { k: "Stores", v: n(v.T_ST), s: "active T1 / T2 stores" },
+          { k: "SM Joined MTD", v: n(v.T_SMM), s: "e-codes released this month" },
+          { k: "SM Joined L3M", v: n(v.T_SM3), s: "last 3 months" },
+          { k: "SM Left L3M", v: n(v.T_SML), s: "left in the last 3 months" },
+          { k: "ASM Joined MTD", v: n(v.T_ASMM), s: "e-codes released this month" },
+          { k: "ASM Joined L3M", v: n(v.T_ASM3), s: "last 3 months" },
+          { k: "ASM Left L3M", v: n(v.T_ASML), s: "left in the last 3 months" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "CLUSTER"].filter(function (k) { return LV[k]; });
+        st.sort = null; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.fitAlways = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "SM-ASM-ECODE-RELEASE-GAP-REPORT-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "smasmgap1.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "SM-ASM E-CODE RELEASE GAP REPORT"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "SM_ASM_ECODE_RELEASE_GAP_REPORT"; } });
+    register("hr-smasm-gap", P);
+  })();
+
   // ── HIGH ATTRITION STORE GAP REPORT (10-Dec-2026, Pinku: the Retail HR Excel 2.68 ATTRITION TREND REPORT in Retail Support >
   // 01-PAN INDIA SUPPORT, "same format, same theme with colour"). Server pulse/modules/mis_hr_attrition_explorer.py over
   // PULSE.V_HR_HIGH_ATTRITION_STORE (HRMS). One row per store as the sheet "Store Attrition %" (light-blue headings, month %

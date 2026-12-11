@@ -1031,10 +1031,49 @@
     bar.parentNode.insertBefore(box, bar);
   }
 
+  // 7. Own pages are not external (11-Dec-2026, V64150: "why external link?"): the web app's report page says
+  //    "External report" and opens a new tab for every link report, also for V2Pulse's own pages (the MIS Excel grids
+  //    /mis/...). When the link's address is this site (a path, or the V2Pulse host), the card says "Opens in V2Pulse",
+  //    the button loses its external-link icon and opens the page in the same tab. The open is still logged
+  //    (POST /reports/<code>/open, as the web app does). Real external links are left as they are.
+  var OWN_HOSTS = ["v2pulse.v2retail.com"];
+  function ownPath(url) {
+    var u = String(url || "").trim();
+    if (/^\/(?!\/)/.test(u)) return u;
+    try {
+      var p = new URL(u);
+      if (p.host === location.host || OWN_HOSTS.indexOf(p.host) >= 0) return p.pathname + p.search + p.hash;
+    } catch (e) { /* not a URL */ }
+    return null;
+  }
+  function ownLinkCard() {
+    var m = /^\/reports\/view\/([^/?#]+)/.exec(location.pathname);
+    if (!m) return;
+    [].forEach.call(document.querySelectorAll("div.font-semibold"), function (t) {
+      if (t.getAttribute("data-pulse-own") || t.textContent.trim() !== "External report") return;
+      var box = t.parentNode, urlEl = box && box.querySelector(".muted"), path = urlEl && ownPath(urlEl.textContent);
+      var btn = box && box.parentNode && box.parentNode.querySelector("button.btn-primary");
+      if (!path || !btn) return;
+      t.setAttribute("data-pulse-own", "1");
+      setText(t, "Opens in V2Pulse");
+      var ic = btn.querySelector("svg"); if (ic) ic.style.display = "none";
+      var open = function (replace) {
+        var go = function () { if (replace) location.replace(path); else location.href = path; };
+        fetch("/api/v1/reports/" + m[1] + "/open", { method: "POST", credentials: "same-origin",
+          headers: { Accept: "application/json", "X-CSRF-Token": csrfToken() } }).then(go, go);
+      };
+      btn.addEventListener("click", function (e) { e.preventDefault(); e.stopImmediatePropagation(); open(false); }, true);
+      // "no external link, direct open" (11-Dec-2026, V64150): an own page opens straight away; the viewer card is
+      // replaced in the history, so Back returns to the folder.
+      setText(t, "Opening…");
+      open(true);
+    });
+  }
+
   function schedule() {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(function () { queued = false; fixLabels(); fixActive(); splitLibrary(); compactLibrary(); libMatrix(); catalogColumn(); builderEntry(); });
+    requestAnimationFrame(function () { queued = false; fixLabels(); fixActive(); splitLibrary(); compactLibrary(); libMatrix(); catalogColumn(); builderEntry(); ownLinkCard(); });
   }
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener("popstate", schedule);
