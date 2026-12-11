@@ -864,6 +864,166 @@ REPORTS.update([
 ])
 
 
+# ── GAP REPORTS · BGT vs LYSP SALE GAP (9-Dec-2026, user: "create a view in snowflake for pulse ... we want to create a
+# monthly report", column layout of the user's Book1.xlsx, then "add it in pulse ... BGT VS LYSP SALE GAP"): view
+# PULSE.V_PLN_SALE_MTH_RPT (deploy/pln_sale_mth_rpt.sql), store x maj-cat x month, only the user's columns: MONTH YEAR ST_CD
+# STORE_NAME STATE STATUS SEG DIV SUB_DIV MAJ_CAT SSN BOOKFOLD_STATUS | MTD_SALE_Q BGT SALE Q LYSP QTY BGT SALE V LYSP SALE V
+# MTD_SALE_V MTD ACH% DIFF-(BGT-LYSP)-V GAP-(BGT-LYSP)-Q. The three % are recomputed from the sums on every row and total
+# (the view's own *_PCT columns are per store x maj-cat only). No ZONE / REG / RDC (user: "remove rdc"). Filed in Planning >
+# GAP REPORTS. Remove this block + its RPT entry in stmj-explorer.js to undo.
+VIEWS["sale-mth-gap"] = dict(
+    view=f"{SCH}.V_PLN_SALE_MTH_RPT", month=False, asof=None, grain=["YEAR", "MONTH", "ST_CD", "MAJ_CAT"],
+    stores=False, products=False,
+    src="DFS › Sale Plan › Month Plan Live (BGT = WITH STR FINAL, LYSP) + Day Ref actual sale (MTD, as Auto Sale) - "
+        "AKS_GOLD.GLD_MONTH_PLAN_APPROVED, AKS_SILVER.SLV_FCT_DAY_REF, Product Master AKS_SILVER.SLV_DIM_PRODUCT via PULSE.V_PLN_SALE_MTH_RPT",
+    note="BGT vs LYSP SALE GAP: per store, maj-cat and month (months as rows). BGT SALE = the approved DFS month plan (Month Plan "
+         "Live, WITH STR FINAL); LYSP = last year same period sale of the sale plan; MTD SALE = actual sale (SAP FP bills, Day Ref) "
+         "from the 1st of the month to the last loaded day, as Auto Sale shows it - past months are the whole month, future months 0. "
+         "MTD ACH% V = MTD SALE V / BGT SALE V; MTD ACH% Q = MTD SALE Q / BGT SALE Q; DIFF-(BGT-LYSP)-V = BGT SALE V / LYSP SALE V - 1; GAP-(BGT-LYSP)-Q = BGT SALE Q / LYSP QTY - 1. "
+         "BGT VS LYSP DIFF GAP V = <70%, >130% or 70-130% by DIFF-(BGT-LYSP)-V; BGT VS LYSP DIFF GAP Q the same by GAP-(BGT-LYSP)-Q. Only maj-cats in the Product Master. BOOKFOLD STATUS = the maj-cat's Product Master book-fold flag.",
+    extra=[("MONTH", "Month", "MONTH", None), ("YEAR", "Year", "YEAR", None), ("ST", "Store", "ST_CD", "STORE_NAME"),
+           ("STATE", "State", "STATE", None), ("OLD_NEW", "Status (old / new)", "STATUS", None),
+           ("SEG", "Segment", "SEG", None), ("DIV", "Division", "DIV", None), ("SUB_DIV", "Sub-division", "SUB_DIV", None),
+           ("MAJ_CAT", "Maj-cat", "MAJ_CAT", None), ("SSN", "Season", "SSN", None),
+           ("BOOKFOLD", "Bookfold status", "BOOKFOLD_STATUS", None)],
+    meas=[S("MTD_Q", "MTD_SALE_Q", "MTD_SALE_Q"), S("BGT_Q", "BGT SALE Q", "BGT_SALE_Q"), S("LYSP_Q", "LYSP QTY", "LYSP_SALE_Q"),
+          S("BGT_V", "BGT SALE V", "BGT_SALE_V", "v"), S("LYSP_V", "LYSP SALE V", "LYSP_SALE_V", "v"),
+          S("MTD_V", "MTD_SALE_V", "MTD_SALE_V", "v"),
+          R("MTD_ACH", "MTD ACH% V", "MTD_SALE_V", "BGT_SALE_V"),
+          R("MTD_ACH_Q", "MTD ACH% Q", "MTD_SALE_Q", "BGT_SALE_Q"),   # 9-Dec user: + achievement on qty, suffix V / Q
+          R("DIFF_V", "DIFF-(BGT-LYSP)-V", "BGT_SALE_V", "LYSP_SALE_V", minus=True),
+          R("GAP_Q", "GAP-(BGT-LYSP)-Q", "BGT_SALE_Q", "LYSP_SALE_Q", minus=True),
+          # 9-Dec user: "GAP V is GAP when the V column (DIFF-(BGT-LYSP)-V) is less than 70 or more than 130, rest N; GAP Q the same
+          # on GAP-(BGT-LYSP)-Q": the rule reads the shown % (same SQL as those columns, 0 where LYSP is 0), on every row and total.
+          # 10-Dec user: "rename the columns bgt vs lysp diff gap q, and same for v" - shown as BGT VS LYSP DIFF GAP V / Q.
+          # 10-Dec user: "denote <70% / >130% rather than just gap" - <70%, >130%, or 70-130% (70 and 130 included);
+          # rounded to 2 decimals as the view's % (130.002 is 130.00 there, so 70-130% both places);
+          # the % sign as CHR(37): a literal % breaks the connector's %s parameters when a filter is on
+          RAW("GAP_V_F", "BGT VS LYSP DIFF GAP V", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(LYSP_SALE_V), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(LYSP_SALE_V), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
+                                  "ELSE '70-130' || CHR(37) END", "f"),
+          RAW("GAP_Q_F", "BGT VS LYSP DIFF GAP Q", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(LYSP_SALE_Q), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(LYSP_SALE_Q), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
+                                  "ELSE '70-130' || CHR(37) END", "f"),
+          # 9-Dec user: "IN THE ORIGINAL REPORT CREATE A BUTTON TO CLICK AND GET THESE SUMMARIES ON MULTIPLE LEVELS": the count
+          # columns of the GAP COUNT reports, here so the report's GAP COUNT SUMMARY panel counts the rows its filters leave
+          # (store, state, month...) at SEG / DIV / SUB DIV / MAJ CAT. Off the default layout; counts of source rows.
+          RAW("CNT_V_GT", "V >130% (count)", "SUM(IFF(DIFF_BGT_LYSP_V_PCT > 130, 1, 0))", "q"),
+          RAW("CNT_V_LT", "V <70% (count)", "SUM(IFF(DIFF_BGT_LYSP_V_PCT < 70, 1, 0))", "q"),
+          RAW("CNT_V_MID", "V 70-130% (count)", "SUM(IFF(DIFF_BGT_LYSP_V_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
+          RAW("CNT_Q_GT", "Q >130% (count)", "SUM(IFF(GAP_BGT_LYSP_Q_PCT > 130, 1, 0))", "q"),
+          RAW("CNT_Q_LT", "Q <70% (count)", "SUM(IFF(GAP_BGT_LYSP_Q_PCT < 70, 1, 0))", "q"),
+          RAW("CNT_Q_MID", "Q 70-130% (count)", "SUM(IFF(GAP_BGT_LYSP_Q_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
+          RAW("CNT_ROWS", "Rows (count)", "SUM(1)", "q")],
+    # months by calendar order, not alphabetically (Apr, Aug, Dec ...)
+    sort_as={"MONTH": "TO_DATE({c}, 'MON')"}, level_order={"MONTH": "TO_DATE(K, 'MON')", "YEAR": "1"},
+    sort_rows={"MONTH": "\"YEAR\" * 100 + MONTH(TO_DATE({c}, 'MON'))"},   # Oct-26, Nov-26 ... Nov-27 on a Month heading click
+    grain_order={"MONTH": "TO_DATE(MONTH, 'MON')"},
+    tile=("BGT_V", "BGT sale V (all months)"))
+REPORTS["pln-sale-mth-gap"] = ("sale-mth-gap", "BGT vs LYSP SALE GAP", "gap_detail", "detail",
+                               ["MONTH", "YEAR", "ST", "STATE", "OLD_NEW", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN", "BOOKFOLD"],
+                               ["MTD_Q", "BGT_Q", "LYSP_Q", "BGT_V", "LYSP_V", "MTD_V", "MTD_ACH", "MTD_ACH_Q", "DIFF_V", "GAP_Q", "GAP_V_F", "GAP_Q_F"])
+
+# ── GAP REPORTS · BGT vs AUTO SALE GAP (10-Dec-2026, user: "use the auto sale v and auto sale q columns from this [Auto Sale
+# Live (Ajay)] to create a similar report to bgt vs lysp", columns MONTH YEAR ST_CD ST_NAME STATE STATUS SEGMENT DIVISION
+# SUB DIVISION MAJOR CATEGORY SSN BOOKFOLD BGT SALE Q AUTO SALE Q BGT SALE V AUTO SALE V): view PULSE.V_PLN_SALE_AUTO_GAP
+# (deploy/pln_sale_auto_gap.sql), store x maj-cat x month for the approved Auto Sale Live (Ajay) months. AUTO SALE Q / V =
+# SALE_Q_RXL_CAP / SALE_V_RXL_CAP (lakhs x 1e5, rupees like BGT). Same levels as BGT vs LYSP SALE GAP. Remove this block +
+# its RPT entry in stmj-explorer.js to undo.
+VIEWS["sale-auto-gap"] = dict(VIEWS["sale-mth-gap"],
+    view=f"{SCH}.V_PLN_SALE_AUTO_GAP",
+    src="DFS › Sale Plan › Month Plan Live (BGT = WITH STR FINAL) + Auto Sale Live (Ajay) (AUTO SALE = SALE Q / V RXL CAP) - "
+        "AKS_GOLD.GLD_MONTH_PLAN_APPROVED, AKS_GOLD.VW_AUTO_SALE_AJAY_LIVE, Product Master AKS_SILVER.SLV_DIM_PRODUCT via PULSE.V_PLN_SALE_AUTO_GAP",
+    note="BGT vs AUTO SALE GAP: per store, maj-cat and month (months as rows), for the months with an approved Auto Sale Live (Ajay) run. "
+         "BGT SALE = the approved DFS month plan (Month Plan Live, WITH STR FINAL). AUTO SALE = the approved auto sale plan's final "
+         "numbers, AUTO-SALE QTY (TTL) / AUTO-SALE VAL (TTL) (SALE Q / V RXL CAP: MTD sale + auto sale per day x remaining days, "
+         "store total capped at budget RXL x 110%); AUTO SALE V is shown in rupees (DFS stores it in lakhs). "
+         "Only maj-cats in the Product Master. BOOKFOLD STATUS = the maj-cat's Product Master book-fold flag.",
+    meas=[S("BGT_Q", "BGT SALE Q", "BGT_SALE_Q"), S("AUTO_Q", "AUTO SALE Q", "AUTO_SALE_Q"),
+          S("BGT_V", "BGT SALE V", "BGT_SALE_V", "v"), S("AUTO_V", "AUTO SALE V", "AUTO_SALE_V", "v"),
+          # 10-Dec user: "add gap % and <70% / >130% columns like lysp difference columns as well" - same as sale-mth-gap, AUTO for LYSP:
+          # % recomputed from the sums on every row and total; labels on the shown % (2 decimals), % sign as CHR(37)
+          R("DIFF_V", "DIFF-(BGT-AUTO)-V", "BGT_SALE_V", "AUTO_SALE_V", minus=True),
+          R("GAP_Q", "GAP-(BGT-AUTO)-Q", "BGT_SALE_Q", "AUTO_SALE_Q", minus=True),
+          RAW("GAP_V_F", "BGT VS AUTO DIFF GAP V", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(AUTO_SALE_V), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(AUTO_SALE_V), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
+                                  "ELSE '70-130' || CHR(37) END", "f"),
+          RAW("GAP_Q_F", "BGT VS AUTO DIFF GAP Q", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(AUTO_SALE_Q), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(AUTO_SALE_Q), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
+                                  "ELSE '70-130' || CHR(37) END", "f"),
+          # counts for the GAP COUNT SUMMARY panel, off the default layout (as sale-mth-gap)
+          RAW("CNT_V_GT", "V >130% (count)", "SUM(IFF(DIFF_BGT_AUTO_V_PCT > 130, 1, 0))", "q"),
+          RAW("CNT_V_LT", "V <70% (count)", "SUM(IFF(DIFF_BGT_AUTO_V_PCT < 70, 1, 0))", "q"),
+          RAW("CNT_V_MID", "V 70-130% (count)", "SUM(IFF(DIFF_BGT_AUTO_V_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
+          RAW("CNT_Q_GT", "Q >130% (count)", "SUM(IFF(GAP_BGT_AUTO_Q_PCT > 130, 1, 0))", "q"),
+          RAW("CNT_Q_LT", "Q <70% (count)", "SUM(IFF(GAP_BGT_AUTO_Q_PCT < 70, 1, 0))", "q"),
+          RAW("CNT_Q_MID", "Q 70-130% (count)", "SUM(IFF(GAP_BGT_AUTO_Q_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
+          RAW("CNT_ROWS", "Rows (count)", "SUM(1)", "q")],
+    tile=("AUTO_V", "AUTO sale V (all months)"))
+REPORTS["pln-sale-auto-gap"] = ("sale-auto-gap", "BGT vs AUTO SALE GAP", "gap_detail", "detail",
+                                ["MONTH", "YEAR", "ST", "STATE", "OLD_NEW", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN", "BOOKFOLD"],
+                                ["BGT_Q", "AUTO_Q", "BGT_V", "AUTO_V", "DIFF_V", "GAP_Q", "GAP_V_F", "GAP_Q_F"])
+
+# ── GAP REPORTS · BGT vs ACTUAL SALE GAP (10-Dec-2026, user: "create bgt vs actual sales report", then "Mine: like AUTO"): copy of
+# BGT vs AUTO SALE GAP with the actual sale (Day Ref) in place of AUTO. View PULSE.V_PLN_SALE_ACT_GAP (deploy/pln_sale_act_gap.sql):
+# months of the month plan up to the last day with sale; BGT = whole month for completed months, day-wise plan till that day for the
+# current month. (Replaced a parallel ACH%-based version the same day.) Remove this block + its RPT entry in stmj-explorer.js to undo.
+VIEWS["sale-act-gap"] = dict(VIEWS["sale-mth-gap"],
+    view=f"{SCH}.V_PLN_SALE_ACT_GAP",
+    src="DFS › Sale Plan › Month Plan Live (BGT = WITH STR FINAL; current month day-wise till the last sale day) + Day Ref actual sale - "
+        "AKS_GOLD.GLD_MONTH_PLAN_APPROVED, AKS_GOLD.GLD_MONTH_PLAN_DAY_WISE_LIVE, AKS_SILVER.SLV_FCT_DAY_REF, Product Master AKS_SILVER.SLV_DIM_PRODUCT via PULSE.V_PLN_SALE_ACT_GAP",
+    note="BGT vs ACTUAL SALE GAP: per store, maj-cat and month (months as rows), from the first month of the sale plan to the current month. "
+         "ACT SALE = actual sale (SAP FP bills, Day Ref), the current month up to the last loaded day. BGT SALE = the approved DFS month plan "
+         "(Month Plan Live, WITH STR FINAL): the whole month for completed months, and for the current month the day-wise plan up to the same "
+         "last loaded day, so both sides cover the same days. DIFF-(BGT-ACT)-V = BGT SALE V / ACT SALE V - 1; GAP-(BGT-ACT)-Q the same on Q; "
+         "BGT VS ACT DIFF GAP V / Q = <70%, >130% or 70-130% by those %. Only maj-cats in the Product Master. BOOKFOLD STATUS = the maj-cat's Product Master book-fold flag.",
+    meas=[S("BGT_Q", "BGT SALE Q", "BGT_SALE_Q"), S("ACT_Q", "ACT SALE Q", "ACT_SALE_Q"),
+          S("BGT_V", "BGT SALE V", "BGT_SALE_V", "v"), S("ACT_V", "ACT SALE V", "ACT_SALE_V", "v"),
+          # 10-Dec user: "add gap % and <70% / >130% columns like lysp difference columns as well" - same as sale-mth-gap, AUTO for LYSP:
+          # % recomputed from the sums on every row and total; labels on the shown % (2 decimals), % sign as CHR(37)
+          R("DIFF_V", "DIFF-(BGT-ACT)-V", "BGT_SALE_V", "ACT_SALE_V", minus=True),
+          R("GAP_Q", "GAP-(BGT-ACT)-Q", "BGT_SALE_Q", "ACT_SALE_Q", minus=True),
+          RAW("GAP_V_F", "BGT VS ACT DIFF GAP V", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(ACT_SALE_V), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(ACT_SALE_V), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
+                                  "ELSE '70-130' || CHR(37) END", "f"),
+          RAW("GAP_Q_F", "BGT VS ACT DIFF GAP Q", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(ACT_SALE_Q), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(ACT_SALE_Q), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
+                                  "ELSE '70-130' || CHR(37) END", "f"),
+          # counts for the GAP COUNT SUMMARY panel, off the default layout (as sale-mth-gap)
+          RAW("CNT_V_GT", "V >130% (count)", "SUM(IFF(DIFF_BGT_ACT_V_PCT > 130, 1, 0))", "q"),
+          RAW("CNT_V_LT", "V <70% (count)", "SUM(IFF(DIFF_BGT_ACT_V_PCT < 70, 1, 0))", "q"),
+          RAW("CNT_V_MID", "V 70-130% (count)", "SUM(IFF(DIFF_BGT_ACT_V_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
+          RAW("CNT_Q_GT", "Q >130% (count)", "SUM(IFF(GAP_BGT_ACT_Q_PCT > 130, 1, 0))", "q"),
+          RAW("CNT_Q_LT", "Q <70% (count)", "SUM(IFF(GAP_BGT_ACT_Q_PCT < 70, 1, 0))", "q"),
+          RAW("CNT_Q_MID", "Q 70-130% (count)", "SUM(IFF(GAP_BGT_ACT_Q_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
+          RAW("CNT_ROWS", "Rows (count)", "SUM(1)", "q")],
+    tile=("ACT_V", "ACT sale V (all months)"))
+REPORTS["pln-sale-act-gap"] = ("sale-act-gap", "BGT vs ACTUAL SALE GAP", "gap_detail", "detail",
+                                ["MONTH", "YEAR", "ST", "STATE", "OLD_NEW", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN", "BOOKFOLD"],
+                                ["BGT_Q", "ACT_Q", "BGT_V", "ACT_V", "DIFF_V", "GAP_Q", "GAP_V_F", "GAP_Q_F"])
+
+
+# 9-Dec-2026 (user: "CREATE VIEWs ... SHOULD SHOW THE COUNTS ... ONE FOR SEG, ONE FOR DIVISION, ONE FOR SUB DIV, ONE FOR MAJ CAT ...
+# COUNTED LIKE THE EXCEL SCREENSHOT" [CATEGORY | 130%> | 70%< | NA], then "ADD IT ON PULSE SAME PLACE AS OLDER"): one report per
+# count view (deploy/pln_sale_gap_counts.sql) - store x maj-cat rows of BGT vs LYSP SALE GAP whose DIFF-(BGT-LYSP)-V /
+# GAP-(BGT-LYSP)-Q % is above 130, below 70, or NA (LYSP 0, BGT not 0), per month. Counts add up, so totals are sums.
+_CNT_DIMS = {"SEG": ("SEG", "Segment"), "DIV": ("DIV", "Division"), "SUB_DIV": ("SUB_DIV", "Sub-division"), "MAJ_CAT": ("MAJ_CAT", "Maj-cat")}
+for _sfx, _nm, _attrs in (("seg", "SEG", ["SEG"]), ("div", "DIV", ["SEG", "DIV"]), ("subdiv", "SUBDIV", ["SEG", "DIV", "SUB_DIV"]),
+                          ("majcat", "MAJCAT", ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"])):
+    VIEWS["sale-gap-cnt-" + _sfx] = dict(
+        view=f"{SCH}.V_PLN_SALE_GAP_CNT_{_nm}", month=False, asof=None, grain=["YEAR", "MONTH"] + _attrs,
+        stores=False, products=False,
+        src=f"PULSE.V_PLN_SALE_GAP_CNT_{_nm} (counts over PULSE.V_PLN_SALE_MTH_RPT)",
+        note="Counts of store x maj-cat rows of BGT vs LYSP SALE GAP. V >130% / V <70% / V 70-130% = DIFF-(BGT-LYSP)-V above 130 / below 70 / 70 to 130; "
+             "Q >130% / Q <70% / Q 70-130% the same on GAP-(BGT-LYSP)-Q - the GAP V / GAP Q labels of the report, so the three add up "
+             "to TOTAL ROWS (LYSP 0 reads 0%, so <70%).",
+        extra=[("MONTH", "Month", "MONTH", None), ("YEAR", "Year", "YEAR", None)] + [(a, _CNT_DIMS[a][1], _CNT_DIMS[a][0], None) for a in _attrs],
+        meas=[S("V_GT130", "V >130%", "V_ABOVE_130"), S("V_LT70", "V <70%", "V_BELOW_70"), S("V_MID", "V 70-130%", "V_70_130"),
+              S("Q_GT130", "Q >130%", "Q_ABOVE_130"), S("Q_LT70", "Q <70%", "Q_BELOW_70"), S("Q_MID", "Q 70-130%", "Q_70_130"),
+              S("ROWS", "TOTAL ROWS", "TOTAL_ROWS")],
+        sort_as={"MONTH": "TO_DATE({c}, 'MON')"}, level_order={"MONTH": "TO_DATE(K, 'MON')", "YEAR": "1"},
+        sort_rows={"MONTH": "\"YEAR\" * 100 + MONTH(TO_DATE({c}, 'MON'))"},
+        grain_order={"MONTH": "TO_DATE(MONTH, 'MON')"},
+        tile=("V_GT130", "V >130% (all months)"))
+    REPORTS["pln-sale-gap-cnt-" + _sfx] = ("sale-gap-cnt-" + _sfx, "BGT vs LYSP GAP COUNT - " + {"seg": "SEG", "div": "DIV", "subdiv": "SUB DIV", "majcat": "MAJ CAT"}[_sfx],
+                                           "gap_detail", "detail", ["MONTH", "YEAR"] + _attrs,
+                                           ["V_GT130", "V_LT70", "V_MID", "Q_GT130", "Q_LT70", "Q_MID", "ROWS"])
+
+
 # ── FESTIVAL · DAY WISE FESTIVAL SPLIT (27-Nov-2026, user: "create new report under planning folder, create new folder
 # FESTIVAL, create report there with this snowflake view AKS_GOLD.VW_DAY_WISE_FESTIVAL_SPLIT"): the approved day-wise plan
 # (GLD_MONTH_PLAN_DAY_WISE_LIVE WITH STR FINAL) split into FESTIVAL / NON-FESTIVAL days per store x maj-cat x month
@@ -1607,7 +1767,8 @@ def _make(code, spec):
                                                                                "PERIOD", "FY_WK", "MC", "ART", "CLR", "PLAN_STATUS", "VND", "PLAN_AREA", "PLAN", "ITEM")] or lead,
         rank_sql=tile_sql["T_MAIN"], sort_re=r"^" + re.escape(default_cols[0]) + r"$", file_stem=code.upper().replace("-", "_"),
         rebuild=None, unique_grain=False, detail_levels=[], rollup=True, grain_order=v.get("grain_order"),
-        level_order=v.get("level_order"), sort_as=v.get("sort_as"), pick=v.get("pick"))   # 3-Dec: pick (grid-avg-gap-dtl LEVEL)
+        level_order=v.get("level_order"), sort_as=v.get("sort_as"), pick=v.get("pick"),   # 3-Dec: pick (grid-avg-gap-dtl LEVEL)
+        sort_rows=v.get("sort_rows"))
 
 
 # ── STK PLAN · ROLLING CURRENT vs LYSP GAP (30-Nov-2026, V65022, user: "the rolling report in this format" = the MIS explorer

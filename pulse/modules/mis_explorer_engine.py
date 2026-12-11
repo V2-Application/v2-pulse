@@ -866,7 +866,8 @@ class Explorer:
                  default_cols, tile_sql, grain, first_dims, search, rank_sql, sort_re, file_stem, rebuild=None,
                  pick=None, unique_grain=False, detail_levels=None, level_order=None, lead_dims=None,
                  rollup=False, level_extras=None, link_keys=None, link_grain=None, link_rank=None, link_unique=False, link_part=None,
-                 link_source=True, link_gate=(), link_parent=False, link_name=None, link_alloc=None, grain_order=None, weigh=None, sort_as=None):
+                 link_source=True, link_gate=(), link_parent=False, link_name=None, link_alloc=None, grain_order=None, weigh=None, sort_as=None,
+                 sort_rows=None):
         self.key, self.name, self.read, self.connect, self.meta_fn, self.source = key, name, read, connect, meta, source
         # LINKED COLUMNS (23-Nov-2026): every route reads meta_fn, so wrapping it once gives them all the same catalogue
         # (the spec's own + the linked sources' families); _meta_raw is the spec's catalogue alone - what a SOURCE serves
@@ -920,6 +921,9 @@ class Explorer:
         # text does not sort in its real order (e.g. 'DEC-26' month labels) sorts by this expression instead, both on a heading
         # click and in its funnel value list; opt-in per explorer, None = A-Z as before
         self.sort_as = dict(sort_as or {})
+        # 9-Dec-2026 (BGT vs LYSP SALE GAP: MONTH 'Dec' + YEAR as two columns): {column: SQL template with {c}} used for the
+        # flat rows' heading sort only (it may name other row columns, e.g. "YEAR"); the funnel value list keeps sort_as
+        self.sort_rows = dict(sort_rows or {})
         self.lead_dims = list(lead_dims or [])
         #   rollup         True = the /rollup route answers (a whole drill path in one call); off = 404
         self.rollup = bool(rollup)
@@ -1047,6 +1051,12 @@ class Explorer:
                         seen.add(c["id"])
         return out or self._cfg_cols(cat)
 
+    @staticmethod
+    def _tkeys(cat):
+        """9-Dec-2026 (BGT vs LYSP SALE GAP flags GAP V / GAP Q): value columns that hold a word (format 'f', a flag) - filtered and
+        listed as text, like the store / product columns. Every other explorer has none, so nothing changes there."""
+        return {c["id"] for g in cat["groups"] for c in g["cols"] if c.get("fmt") == "f"}
+
     def _measure_sql(self, cat, cols=None):
         """SELECT terms for the admin-set columns (the same set for everyone), or a preset's own (cols)."""
         sel, keys = [], []
@@ -1145,11 +1155,15 @@ class Explorer:
         if calc:
             inner = f"SELECT *, {', '.join(q + ' AS ' + chr(34) + cid + chr(34) for cid, q in calc)} FROM ({inner})"
             keys = keys + [cid for cid, _q in calc]
-        hconds, hparams = _col_conds(req.col_filters, keys, [c for c, _l in dims])
+        hconds, hparams = _col_conds(req.col_filters, keys, [c for c, _l in dims] + sorted(self._tkeys(cat) & set(keys)))
         outer_where = (" WHERE " + " AND ".join(hconds)) if hconds else ""
         dim_cols = [c for c, _l in dims]
         sort = req.sort if req.sort in keys or req.sort in dim_cols else self._first_sort(keys, grain[0])
-        skey = self.sort_as[sort].format(c=f'"{sort}"') if sort in self.sort_as else f'"{sort}"'
+        sx = self.sort_rows.get(sort)
+        if sx and not set(re.findall(r'"([A-Z0-9_]+)"', sx)) <= set(keys) | set(dim_cols) | set(grain):
+            sx = None   # a column it names is not in these rows (e.g. grouped by MONTH alone): plain sort_as
+        sx = sx or self.sort_as.get(sort)
+        skey = sx.format(c=f'"{sort}"') if sx else f'"{sort}"'
         order = f"{skey} {'DESC' if req.desc else 'ASC'} NULLS LAST, {', '.join(self.grain_order.get(g, g) for g in grain)}"
         return dims, keys, inner, outer_where, order, params + hparams
 
@@ -1557,7 +1571,7 @@ class Explorer:
             kexpr = f"NVL(NULLIF(TO_VARCHAR({col}), ''), '(blank)')"
             lexpr = f"ANY_VALUE({lab_col})" if lab_col else "NULL"
             sort = req.sort if req.sort in keys or req.sort == "label" else ex._first_sort(keys, "label")
-            hconds, hparams = _col_conds(req.col_filters, keys)
+            hconds, hparams = _col_conds(req.col_filters, keys, ex._tkeys(m["cat"]) & set(keys))
             having = f" WHERE G = 1 OR ({' AND '.join(hconds)})" if hconds else ""
             params = params + hparams
             order = (f"K {'DESC' if req.desc else 'ASC'}" if sort == "label"
@@ -1607,7 +1621,7 @@ class Explorer:
             lx = [f"ANY_VALUE({ex.levels[k][2]})" if ex.levels[k][2] else "NULL" for k in levels]
             lead = [c for c, _l in ex.lead_dims if c in m["cat"]["cols"]]
             n = len(levels)
-            hconds, hparams = _col_conds(req.col_filters, keys)
+            hconds, hparams = _col_conds(req.col_filters, keys, ex._tkeys(m["cat"]) & set(keys))
             src = ex.src_for(m, keys)
             csel = "".join(f', {q} AS "{cid}"' for cid, q in calc)
             # one plain GROUP BY per level + one for the grand total, run side by side (13-Nov-2026: GROUPING SETS
@@ -1794,7 +1808,7 @@ class Explorer:
                          cols=req.cols, calcs=req.calcs)
             dims, keys, inner, ow, _order, params = ex._rows_sql(rr, m)
             dim_cols = [c for c, _l in dims]
-            if req.col in dim_cols:
+            if req.col in dim_cols or req.col in ex._tkeys(m["cat"]):
                 expr, text = f'NULLIF(TRIM(TO_VARCHAR("{req.col}")), \'\')', True
             elif req.col in keys:
                 expr, text = f'ROUND("{req.col}", 4)', False
