@@ -5455,7 +5455,7 @@
   function hvStores(id, api, title, m, r) {
     if (!document.getElementById("hvx-css")) document.head.appendChild(el("style", { id: "hvx-css", text: HVX_CSS }));
     var band = { X__ART_HH: "HH", X__ART_H: "H", X__ART_V: "V", X__ART_VV: "VV", X__AT_UNQ: "UNQ", X__AT_L: "L", X__AT_NL: "NL", X__AT_RL: "RL", X__AT_WRL: "WRL", X__AT_MIX: "MIX" }[m.k];
-    var isMj = id === "dc-mj";
+    var isMj = /^(dc-mj|stk-plan-dc)$/.test(id);
     var isAt = /^X__AT_/.test(m.k);   // 03-Dec-2026: DC Generic ART TYPE counts (ARS article type of the store x generic x colour)
     var KS = isMj ? ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"] : ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART", "NEW_COLOR_CODE", "MRP", "REG_SEG", "MERGE_VENDOR_NAME"];
     var KL = { SEG: "Seg", DIV: "Div", SUB_DIV: "Sub-div", MAJ_CAT: "Maj-cat", GEN_ART: "Generic", NEW_COLOR_CODE: "Colour", MRP: "MRP", REG_SEG: "Range", MERGE_VENDOR_NAME: "Vendor" };
@@ -5481,7 +5481,7 @@
     var bar = el("div", { "class": "hvx-bar" });
     var wrap = el("div", { "class": "hvx-wrap" }, [el("div", { "class": "hvx-empty", html: '<span class="spin"></span> Reading the ' + unit + "…" })]);
     var note = el("div", { "class": "hvx-note" });
-    var GP = id === "dc-mj" && !isAt
+    var GP = /^(dc-mj|stk-plan-dc)$/.test(id) && !isAt
       ? { page: "sales-gap", label: "Sales & Stock Gap", preset: "@RTNR63:MRST MJ SALE & STOCK GAP RAM SIR" }
       // 03-Dec-2026: the Sales Gap preset "MRST MJ GEN CLR SALE & STOCK GAP NIKHIL" no longer exists (deleted by its owner) -
       // DC Generic counts open the store x generic x colour report: ST-ARTICLE preset ST-MJ-GEN-CLR-GAP (with the ALC columns)
@@ -5669,14 +5669,14 @@
       timeH: ["FY", "QTR", "MON", "WK", "DAY"], timeAttrH: [],
       storeH: ["COMPANY"], storeAttrH: [], prodH: prodH, attrH: attrH,
       storePill: "Company", prodPill: "Product", wideDims: wide,
-      grain: id === "dc-mj" ? "maj-cat x day (all stores)" : "generic x colour x MRP x range segment x vendor x day (all stores)",
-      allName: "the company", rowLabel: id === "dc-mj" ? "Maj-cat" : "Generic × colour",
+      grain: /^(dc-mj|stk-plan-dc)$/.test(id) ? "maj-cat x day (all stores)" : "generic x colour x MRP x range segment x vendor x day (all stores)",
+      allName: "the company", rowLabel: /^(dc-mj|stk-plan-dc)$/.test(id) ? "Maj-cat" : "Generic × colour",
       gbyNames: { FY: "Year", QTR: "Quarter", MON: "Month", WK: "Week", DAY: "Day" },
       gbyCommon: gby,
       sortRe: sortRe,
       notBuilt: "The rows are built (a few minutes) once the Display Gap and ST-ARTICLE builds show the same new day - it starts by itself.",
       presetLabels: { store: "Division › Maj-cat" + (id === "dc-gen" ? " › Generic" : ""), product: "Segment › Division › Sub-division › Maj-cat" + (id === "dc-gen" ? " › Generic" : "") },
-      searchPh: id === "dc-mj" ? "Jump to a maj-cat, division, segment, day…" : "Jump to a generic article, maj-cat, vendor, colour, MRP…",
+      searchPh: /^(dc-mj|stk-plan-dc)$/.test(id) ? "Jump to a maj-cat, division, segment, day…" : "Jump to a generic article, maj-cat, vendor, colour, MRP…",
       sub: sub,
       rebuildTitle: "Build the rows again from the newest Display Gap, ST-ARTICLE and DC stock (a few minutes)",
       rebuildAsk: ["Rebuild the " + title + " rows?", "It re-reads the Display Gap rows, the ST-ARTICLE table (+ Day Trend) and the DCs' stock snapshot of the as-at day - a few minutes of warehouse time; both DC reports are rebuilt."],
@@ -5719,18 +5719,18 @@
     ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"], ["SSN"],
     [["Maj-cat", ["MAJ_CAT"]], ["Division", ["DIV"]], ["Segment", ["SEG"]], ["Division × Maj-cat", ["DIV", "MAJ_CAT"]], ["Company", []]],
     [["MAJ_CAT"], ["DIV"], ["SEG"], ["SUB_DIV"], ["DIV", "MAJ_CAT"]], "_d_MAJ_CAT", [], /^V__CUR_GND$/);
-  // CURRENT MRDC DISPLAY GAP (11-Dec-2026, V65022, user: "the same report as CURRENT MRST DISPLAY GAP but for maj-cat at DC level
-  // (MRDC), DC MAJ_CAT is the reference, the same format, for now a single tab MAJ_CAT, data from DC MAJ_CAT"): DC Maj-cat's
-  // rows (one per maj-cat, all stores, per as-at day) in CURRENT MRST's columns + a DC STOCK block (server
-  // pulse/modules/mis_mrdc_gap.py, /api/v1/mis/mrdc-gap). Filed in V2Pulse Reports > Planning > STK PLAN below CURRENT MRST.
-  dcReport("stk-plan-dc", "/api/v1/mis/mrdc-gap", "CURRENT MRDC DISPLAY GAP", "CURRENT_MRDC_DISPLAY_GAP_MAJ_CAT", "mrdc.state",
-    "CURRENT MRDC DISPLAY GAP: CURRENT MRST DISPLAY GAP's format at DC level - one line per maj-cat (all stores) from the DC Maj-cat report: fixtures (GND) and their gaps, MBQ vs stock, the DCs' stock, contribution to the company, budget and sale, STR, GP-PSF vs its division.",
+  // CURRENT MRDC DISPLAY GAP (11-Dec-2026, V65022, user: "the report name the same, but I want the exact same report, i.e. DC_MAJ
+  // which is in the MIS workspace; later we will update it as required"): DC Maj-cat itself - same API (/api/v1/mis/dc-mj), its
+  // columns, admin layout and count pop-ups - under the name CURRENT MRDC DISPLAY GAP, with its own saved screen state.
+  // Filed in V2Pulse Reports > Planning > STK PLAN below CURRENT MRST (deploy/add_current_mrdc_display_gap.sql).
+  dcReport("stk-plan-dc", "/api/v1/mis/dc-mj", "CURRENT MRDC DISPLAY GAP", "CURRENT_MRDC_DISPLAY_GAP", "mrdc.state.dcmj",
+    "CURRENT MRDC DISPLAY GAP (DC MAJ-CAT, RAM SIR FORMAT, DC-MJ): per maj-cat, all stores - GND and its gaps, STR, model / display MBQ vs 0001 stock, the DCs' stock (DH24 / DW01 / DK04, MSA V02, company stock), GP-PSF vs its division, stores by H/V status, target, auto sale and sale.",
     ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"], ["SSN"],
     [["Maj-cat", ["MAJ_CAT"]], ["Division", ["DIV"]], ["Segment", ["SEG"]], ["Division × Maj-cat", ["DIV", "MAJ_CAT"]], ["Company", []]],
-    [["MAJ_CAT"], ["DIV"], ["SEG"], ["SUB_DIV"], ["DIV", "MAJ_CAT"]], "_d_MAJ_CAT", [], /^SD_BGT_FIX$|^SD_S_MTD$/,
-    { grain: "maj-cat x day (all stores)", rowLabel: "Maj-cat", cellLink: null,
-      tabs: function () { return [{ k: "majcat", t: "MAJ_CAT", tip: "One line per maj-cat, all stores (DC level)" }]; }, tabKey: function () { return "majcat"; },
-      rebuildTitle: "", rebuildAsk: ["", ""] });
+    [["MAJ_CAT"], ["DIV"], ["SEG"], ["SUB_DIV"], ["DIV", "MAJ_CAT"]], "_d_MAJ_CAT", [], /^V__CUR_GND$/,
+    // 11-Dec-2026 (user: "enable the drill columns also for this report"): the drill columns (SEG / DIV / SUB-DIV / MAJ / DATE)
+    // can be hidden / shown in Columns like any column, as on CURRENT MRST (P.gbFree) - DC Maj-cat itself unchanged
+    { gbFree: function () { return true; } });
   dcReport("dc-gen", "/api/v1/mis/dc-gen", "DC Generic", "DC_GENERIC", "dcgx.state",
     "DC GENERIC (RAM SIR FORMAT, DC-GEN-ART): per generic article × colour × MRP × range segment × vendor, all stores - the maj-cat's GND / MBQ / budget split by sale share, STR, 0001 and DC stock, GP-PSF vs its division and its H/V band, sale. \"(no article)\" = store × maj-cats with GND but no article rows.",
     ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART"], ["COLOR", "MRP", "REG_SEG", "VENDOR", "HV", "SSN"],
@@ -6493,7 +6493,8 @@
   // PULSE.V_HR_* views as the master grids. Opened inside the report page (pulse-misxl.js).
   (function () {
     var onPage = /^\/mis\/hr-gap/.test(location.pathname);
-    if (onPage) document.documentElement.setAttribute("data-srmgrc", "1");
+    // 11-Dec-2026: the MANAGEMENT / NON MANAGEMENT tabs keep the GRC PEND PO WISE look (server formats), not the navy SRM headings
+    if (onPage && !/[?&]rpt=hr-gap-(non)?mngmt\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
     if (onPage && /\bembed=1\b/.test(location.search)) {
       document.documentElement.classList.add("mis-embed");
       document.head.appendChild(el("style", { text: "html.mis-embed .side,html.mis-embed .mast-top,html.mis-embed #pa-root,html.mis-embed .title-row .sub{display:none!important}" +
@@ -6526,12 +6527,27 @@
           LOC_TYPE: "LOC TYPE", JOINED_LOCATION: "JOINED LOCATION", JOINED_LOCATION_NAME: "JOINED LOCATION NAME", ST_OP_MONTH: "ST. OP. MONTH",
           ST_OP_DATE: "ST. OP. DATE", STORE_STATUS: "STORE STATUS", LAST_PUNCH_DATE: "LAST PUNCH DATE", LAST_PUNCH_LOCATION_CODE: "LAST PUNCH LOCATION CODE",
           LAST_PUNCH_LOCATION_NAME: "LAST PUNCH LOCATION NAME", LOCATION_GAP: "LOCATION GAP", LOCATION_GAP_STATUS: "LOCATION GAP STATUS",
-          ACTION_REQUIRED: "ACTION REQUIRED", LAST_REFRESHED: "LAST REFRESHED" } }
+          ACTION_REQUIRED: "ACTION REQUIRED", LAST_REFRESHED: "LAST REFRESHED" } },
+      // 11-Dec-2026 (Pinku: "MANAGEMENT GAP REPORT same like" SEAT BGT VS ACT): GRC PEND PO WISE look (server formats),
+      // columns folded behind [+] at first (ocl), rows in store-code order
+      "hr-gap-mngmt": { t: "MANAGEMENT GAP REPORT", tiles: ["Management budget", "Management actual", "Short / excess"], sort: "_d_ST_CD", ocl: true,
+        sub: "Store-wise management manpower from V2 Parivar HRMS: BGT / ACT / SH-EX / AGEING for TOTAL and each role (LCM, SM, BENCH-SM, ASM, BENCH-ASM, LP, FM, INTERNAL, DC HEAD, COMMANDO-SM, COMMANDO-ASM). Short in red; [+] opens the folded columns.",
+        storeH: ["COMPANY", "ZONE", "TERRITORY", "ST"], prodH: ["STATUS", "LOC_TYPE", "STATE"], storePill: "Store", prodPill: "Status",
+        frozen0: "_d_ST_CD", wideDims: ["ST_NAME", "ZM_NM", "TERRITORY_NM"], quickF: ["ZONE", "TERRITORY", "ST", "STATUS", "LOC_TYPE", "STATE"],
+        grain: "store", allName: "all stores", rowLabel: "stores", searchPh: "Jump to store, zone, territory…",
+        presetLabels: { store: "ZONE › TERRITORY › STORE", product: "Loc status / loc type / state" },
+        dn: { ST_CD: "ST-CD", ST_NAME: "ST-NAME", LOC_TYPE: "LOC TYPE", TERRITORY_NM: "TERRITORY NM", ZM_NM: "ZM NM", OP_DT: "OP DT",
+          LOC_STATUS: "LOC STATUS", REFRESHED_AT: "REFRESHED AT" } }
     };
+    // 11-Dec-2026 (Pinku: "NON MANAGEMENT GAP REPORT same like this"): the same page as MANAGEMENT, its own roles
+    RPT["hr-gap-nonmngmt"] = Object.assign({}, RPT["hr-gap-mngmt"], { t: "NON MANAGEMENT GAP REPORT",
+      tiles: ["Non-management budget", "Non-management actual", "Short / excess"],
+      sub: "Store-wise non-management manpower from V2 Parivar HRMS: BGT / ACT (V2 PAYROLL) / SH-EX / AGEING for TOTAL and each role (HEAD CASHIER, ELECTRICIAN, INTERNAL, CASHIER, LOBM, TINNY/WINNY - LOBM, DC EXECUTIVE, HK, SG, CUSTOMER RETURN, EXECUTIVE, CSD and the COMMANDO roles). Short in red; [+] opens the folded columns." });
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : CODES[0]; }
     function R() { return RPT[rk()]; }
-    var DATES = { NEW_ST_OP_DATE: xlDate, ATTENDANCE_TD: xlDate, LAST_REFRESHED: xlDate, DOJ: xlDate, ST_OP_DATE: xlDate, LAST_PUNCH_DATE: xlDate };
+    var DATES = { NEW_ST_OP_DATE: xlDate, ATTENDANCE_TD: xlDate, LAST_REFRESHED: xlDate, DOJ: xlDate, ST_OP_DATE: xlDate, LAST_PUNCH_DATE: xlDate,
+      OP_DT: xlDate, REFRESHED_AT: xlDate };
     var P = Object.assign({}, SHARED, {
       short: "Retail HR gap", dimFmt: DATES, attrH: [], storeAttrH: [],
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
@@ -6547,7 +6563,7 @@
       init: function (st, LV) {
         st.view = "detail"; st.gmode = "filter";
         st.levels = ["ZONE", "TERRITORY", "ST"].filter(function (k) { return LV[k]; });
-        st.sort = "S_N"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;   // plain cells as in the Excel
+        st.sort = R().sort || "S_N"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;   // plain cells as in the Excel
       }
     });
     ["storeH", "prodH", "storePill", "prodPill", "frozen0", "wideDims", "quickF", "grain", "allName", "rowLabel", "searchPh", "presetLabels", "sub"].forEach(function (k) {
@@ -6560,6 +6576,7 @@
     Object.defineProperty(P, "stateKey", { get: function () { return "hrgap1.state." + rk(); } });
     Object.defineProperty(P, "xlTitle", { get: function () { return R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true; P.navBtns = true;
+    Object.defineProperty(P, "oclDefault", { get: function () { return !!R().ocl; } });   // folds closed at first (hr-gap-mngmt)
     register("hr-gap", P);
   })();
 
@@ -6814,6 +6831,50 @@
     Object.defineProperty(P, "title", { get: function () { return "HIGH ATTRITION STORE GAP REPORT"; } });
     Object.defineProperty(P, "stem", { get: function () { return "HIGH_ATTRITION_STORE_GAP"; } });
     register("hr-attrition-gap", P);
+  })();
+
+  // ── SEAT BGT VS ACT MANPOWER - GAP REPORT (11-Dec-2026, Pinku: "this report convert theme same like the PO pend wise report
+  // theme, everything with colour match"). Server pulse/modules/mis_hr_seat_gap_explorer.py over PULSE.V_HR_SEAT_BGT_VS_ACT
+  // (HRMS). The master hr-seat-bgt-vs-act's columns in the T&A - GRC PEND PO WISE grid look: #DDEBF7 headings, key columns
+  // yellow, peach TOTAL, Calibri 8, filter row; short (ACT below BGT) red. Opens as the flat store list in S.N. order.
+  (function () {
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/hr-seat-gap", short: "Seat BGT vs ACT", frozen0: "_d_ST_CD",
+      dimNames: { ST_CD: "ST-CD", ST_NM: "ST-NAME", STORE_AREA: "STORE AREA", LOC_TYPE: "LOC TYPE", ZM_NM: "ZM NM", CM_NAME: "CM_NAME",
+        NEW_ST_OP_MONTH: "NEW ST.OP.MONTH", NEW_ST_OP_DATE: "NEW ST.OP.DATE", ST_STATUS: "ST-STATUS", OLD_NEW: "OLD/NEW" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      storeH: ["COMPANY", "TERRITORY", "ZONE", "CLUSTER", "REGION", "STATE", "ST"], storeAttrH: [],
+      prodH: ["STATUS", "OLD_NEW", "LOC_TYPE"], attrH: [],
+      storePill: "Store", prodPill: "Status", wideDims: ["ST_NM", "ZM_NM", "CM_NAME", "RM"],
+      sub: "Store-wise seat budget vs actual manpower from V2 Parivar HRMS (NAPS included): BGT as per the seat budget master, active employees, vacant and excess designation seats, wrong department, available manpower and short / excess.",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["TERRITORY", "ZONE", "CLUSTER", "REGION", "STATE", "ST", "STATUS"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^x_sn$/, notBuilt: "The seat budget data is not available yet (PULSE.V_HR_SEAT_BGT_VS_ACT).",
+      presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "Store status / old-new / loc type" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "Seat BGT", "Act", "Vacant / Excess", "Short / Excess"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(x, "int"); };
+        return [asOfTile(ready, "HRMS, 07:45 / 13:45 IST"),
+          { k: "Stores", v: n(v.T_ST), s: "in the seat report" },
+          { k: "Seat BGT", v: n(v.T_BGT), s: "seat budget master, NAPS included" },
+          { k: "Act", v: n(v.T_ACT), s: n(v.T_WRD) + " in a wrong department" },
+          { k: "Vacant / Excess", v: n(v.T_VAC) + " / " + n(v.T_EXC), s: "designation seats" },
+          { k: "Short / Excess", v: n(v.T_SE), s: "ACT - BGT" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "CLUSTER"].filter(function (k) { return LV[k]; });
+        st.sort = "x_sn"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "SEAT-BGT-VS-ACT-MANPOWER-GAP-REPORT-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrseatgap2.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "SEAT BGT VS ACT MANPOWER - GAP REPORT"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "SEAT_BGT_VS_ACT_MANPOWER_GAP"; } });
+    register("hr-seat-gap", P);
   })();
 
   // ── VENDOR PERFORMANCE (10-Dec-2026, V60755: "replicate srm.v2retail.com/analytics/vendor-performance in B&M > VENDOR, format
