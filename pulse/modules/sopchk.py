@@ -24,6 +24,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 
+from .. import audit
 from ..data import gateway
 from ..iam.context import Ctx
 from ..web import require
@@ -96,6 +97,16 @@ GAPS = {
 }
 
 
+# 2026-12-11 (user): ACTUAL REMARKS - a last column typed on the page, one remark per store and report date, on these gap sheets
+# (pack code, sheet key). Stored in V2RETAIL.PULSE.RO_GAP_REMARK (+ every save in RO_GAP_REMARK_LOG), written as PULSE_SVC_ROLE
+# (snowflake/eyn/03_gap_actual_remarks.sql); read fresh on every load (the sheet itself is cached), so a save shows at once.
+REMARK_SHEETS = {("eyn", "GAP_ST")}
+REMARK_TABLE = DB + "RO_GAP_REMARK"
+REMARK_MAX = 500
+REMARK_SECONDS = 20     # remarks re-read at most this often per sheet and date (a save clears it at once)
+NOW_IST = "convert_timezone('Asia/Kolkata', current_timestamp())::timestamp_ntz"
+
+
 def _add_gaps(pack):
     """The pack's gap sheets (GAPS), appended to its spec after its own sheets; folder group "GAP"."""
     g = GAPS.get(pack.code)
@@ -109,6 +120,9 @@ def _add_gaps(pack):
             continue
         s = copy.deepcopy(b)
         s.update(key="GAP_" + key, sheet=label, title=title, group="GAP", folder="GAP", matrix="gap", gap=cond)
+        if (pack.code, s["key"]) in REMARK_SHEETS and s.get("store_col"):
+            st = next(i for i, c in enumerate(s["columns"]) if c["col"] == s["store_col"])
+            s["columns"].append({"col": "ACTUAL_REMARKS", "groups": ["REMARKS"], "name": "ACTUAL REMARKS", "fmt": "text", "remark": True, "st": st})
         pack.spec["sheets"].append(s)
 
 
@@ -212,6 +226,44 @@ class Pack:
                     counts[v] = counts.get(v, 0) + 1
             vals = sorted(counts, key=_order(s["columns"][col]["fmt"] in ("num", "pct")))
             return {"col": col, "values": [[v, counts[v]] for v in vals[:MAX_VALUES]], "more": len(vals) > MAX_VALUES}
+
+        @r.put("/{key}/remark")
+        def save_remark(key: str, body: dict, request: Request, ctx: Ctx = Depends(VIEW)):
+            """ACTUAL REMARKS: save the remark of one store for the report date shown (body: st, remark, d = picked date or "").
+            Only on REMARK_SHEETS, only for a store in the caller's scope. A blank remark clears it."""
+            self.sheet(key)
+            if (self.code, key) not in REMARK_SHEETS:
+                raise HTTPException(404, "This sheet has no remarks.")
+            st = str(body.get("st") or "").strip().upper()
+            if not re.match(r"^[A-Z0-9]{2,12}$", st):
+                raise HTTPException(422, "Unknown store.")
+            if not (ctx.scope.all or not ctx.store_count) and st not in {str(x).strip().upper() for x in (ctx.scope.sites or [])}:
+                raise HTTPException(403, "That store is not in your scope.")
+            asof = self._remark_date(ctx, self._asof(str(body.get("d") or "")))
+            remark = " ".join(str(body.get("remark") or "").split())[:REMARK_MAX]
+            name, emp = (ctx.display_name or "")[:120], (ctx.emp_code or "")[:20]
+            b = {"p": self.code, "k": key, "s": st, "a": asof, "r": remark or None, "e": emp, "n": name}
+            try:
+                old = gateway._execute("select REMARK from %s where PACK = %%(p)s and SHEET = %%(k)s and ST = %%(s)s and AS_OF = %%(a)s"
+                                       % REMARK_TABLE, b, 1, "ro-gap-remark")[0]
+                gateway._execute(
+                    "merge into %s t using (select %%(p)s P, %%(k)s K, %%(s)s S, %%(a)s::date A, %%(r)s R, %%(e)s E, %%(n)s N) x"
+                    " on t.PACK = x.P and t.SHEET = x.K and t.ST = x.S and t.AS_OF = x.A"
+                    " when matched then update set REMARK = x.R, UPDATED_BY = x.E, UPDATED_BY_NAME = x.N, UPDATED_AT = %s"
+                    " when not matched then insert (PACK, SHEET, ST, AS_OF, REMARK, UPDATED_BY, UPDATED_BY_NAME, UPDATED_AT)"
+                    " values (x.P, x.K, x.S, x.A, x.R, x.E, x.N, %s)" % (REMARK_TABLE, NOW_IST, NOW_IST), b, 1, "ro-gap-remark")
+                gateway._execute(
+                    "insert into %s_LOG (PACK, SHEET, ST, AS_OF, OLD_REMARK, NEW_REMARK, UPDATED_BY, UPDATED_BY_NAME, UPDATED_AT)"
+                    " select %%(p)s, %%(k)s, %%(s)s, %%(a)s::date, %%(o)s, %%(r)s, %%(e)s, %%(n)s, %s" % (REMARK_TABLE, NOW_IST),
+                    dict(b, o=(old[0].get("remark") if old else None)), 1, "ro-gap-remark")
+            except Exception as e:  # noqa: BLE001
+                audit.action_now(ctx, "ro.gap_remark", "report", "%s:%s" % (self.code, key), {"st": st, "error": str(e)[:300]},
+                                 outcome="failed", req=request)
+                raise HTTPException(502, "Could not save the remark. Try again.")
+            Pack._RMK.pop((self.code, key, asof), None)
+            audit.action_now(ctx, "ro.gap_remark", "report", "%s:%s" % (self.code, key), {"st": st, "as_of": asof, "len": len(remark)},
+                             req=request)
+            return {"ok": True, "st": st, "as_of": asof, "remark": remark, "by": name}
 
         @r.get("/{key}")
         def sheet(key: str, request: Request, q: str = "", f: str = "", offset: int = 0, sort: str = "", d: str = "", lvl: str = "",
@@ -448,16 +500,55 @@ class Pack:
         mk = json.dumps([self.code, key, ckey, self._meta(ctx.user_id)[1]], default=str)
         hit = Pack._MEM.get(mk)
         if hit and time.time() - hit[0] < CACHE_SECONDS:
-            return hit[1]
-        sql = "select %s from %s %s order by ROW_NO" % (", ".join(c["col"] for c in s["columns"]), self._src(s, d),
+            return self._remarks(s, key, hit[1], ctx, d)
+        sql = "select %s from %s %s order by ROW_NO" % (", ".join(c["col"] for c in s["columns"] if not c.get("remark")), self._src(s, d),
                                                          ("where " + " and ".join(where)) if where else "")
         names, raw = self._run(key, sql, binds, [key, ckey], MAX_ROWS, ctx.user_id)
-        idx = [names.index(c["col"]) for c in s["columns"]] if raw else []   # no rows (e.g. a user whose stores have none) -> no columns
-        rows = self._scoped(s, ctx, [[r[i] for i in idx] for r in raw], ckey[:3] if ckey else ckey)
+        # no rows (e.g. a user whose stores have none) -> no columns; a remark column (not in the table) is filled by _remarks
+        idx = [None if c.get("remark") else names.index(c["col"]) for c in s["columns"]] if raw else []
+        rows = self._scoped(s, ctx, [[None if i is None else r[i] for i in idx] for r in raw], ckey[:3] if ckey else ckey)
         if len(Pack._MEM) > 60:
             Pack._MEM.clear()
         Pack._MEM[mk] = (time.time(), rows)
-        return rows
+        return self._remarks(s, key, rows, ctx, d)
+
+    # ---- ACTUAL REMARKS (REMARK_SHEETS)
+    _RMK = {}   # (pack, sheet, date) -> (time read, {store: remark})
+
+    def _remark_date(self, ctx, d):
+        """The report date a remark belongs to: the picked date, else the latest build's (YYYY-MM-DD)."""
+        if d:
+            return d
+        return time.strftime("%Y-%m-%d", time.strptime(self._meta(ctx.user_id)[0]["td"], "%d-%b-%Y"))
+
+    def _remark_map(self, key, asof):
+        mk = (self.code, key, asof)
+        hit = Pack._RMK.get(mk)
+        if hit and time.time() - hit[0] < REMARK_SECONDS:
+            return hit[1]
+        raw = gateway._execute("select ST, REMARK from %s where PACK = %%(p)s and SHEET = %%(k)s and AS_OF = %%(a)s and REMARK is not null"
+                               % REMARK_TABLE, {"p": self.code, "k": key, "a": asof}, 20000, "ro-gap-remark")[0]
+        m = {str(r["st"]).strip().upper(): r["remark"] for r in raw}
+        if len(Pack._RMK) > 200:
+            Pack._RMK.clear()
+        Pack._RMK[mk] = (time.time(), m)
+        return m
+
+    def _remarks(self, s, key, rows, ctx, d):
+        """A sheet with an ACTUAL REMARKS column: each store row gets its saved remark (new row lists; the cached rows stay as read)."""
+        ri = [i for i, c in enumerate(s["columns"]) if c.get("remark")]
+        st = _store_idx(s)
+        if not ri or st is None or not rows:
+            return rows
+        m = self._remark_map(key, self._remark_date(ctx, d))
+        out = []
+        for r in rows:
+            v = None if _is_total(r) else m.get(str(r[st] or "").strip().upper())
+            r = list(r)
+            for i in ri:
+                r[i] = v
+            out.append(r)
+        return out
 
     def _where(self, s, ctx, q, flt, binds, skip=None, d=None):
         where, ckey = self._scope(s, ctx, binds, d)
