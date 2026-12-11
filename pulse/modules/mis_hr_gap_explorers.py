@@ -8,6 +8,8 @@ inside the report page (pulse-misxl.js). Same pattern as mis_hr_retail_explorer.
     hr-gap-naps   NAPS BGT VS ACT GAP REPORT                   PULSE.V_HR_NAPS_BGT_VS_ACT      (store)
     hr-gap-geo    GEO FACING ATTENDANCE GAP REPORT             PULSE.V_HR_GEO_ATTENDANCE       (store)
     hr-gap-punch  BASED LOCATION VS PUNCH LOCATION GAP REPORT  PULSE.V_HR_PUNCH_LOCATION_GAP   (employee)
+    hr-gap-mngmt  MANAGEMENT GAP REPORT                        PULSE.V_HR_MNGMT_GAP_REPORT     (store; 11-Dec-2026, GRC PEND
+                  PO WISE look + column folds - a spec may carry default formats / outline)
 
 DATA: the same views the Masters grids (hr-seat-bgt-vs-act, hr-naps-bgt-vs-act, hr-geo-attendance, hr-punch-location-gap)
 read - V2 Parivar HRMS, refreshed by their own tasks. Nothing is copied. A row = a row of the view (S.N. = the view's order).
@@ -48,6 +50,9 @@ class _Spec:
     def __init__(self, code, title, view, grain):
         self.code, self.title, self.view, self.grain = code, title, view, grain
         self.items = []          # ("d", column, label, band) | ("m", measure dict, band)
+        self.ref_col = "LAST_REFRESHED"   # the view's refresh-time column
+        self.formats = None      # default column formats (saved formats win) - None = the engine's plain look
+        self.outline = None      # default column folds {column id: 1} ([+] / [-], folded at first)
 
     def col(self, c, label, band):
         self.items.append(("d", c, label, band))
@@ -78,7 +83,10 @@ class _Spec:
                 groups[-1]["cols"].append(cid)
             else:
                 groups.append({"name": band, "cols": [cid]})
-        return {"order": order, "groups": groups, "frozen": self.frozen}
+        out = {"order": order, "groups": groups, "frozen": self.frozen}
+        if self.outline:
+            out["outline"] = dict(self.outline)
+        return out
 
 
 SPECS = collections.OrderedDict()
@@ -161,6 +169,51 @@ s.tiles = {"T_ST": "COUNT(*)", "T_GAP": "COUNT_IF(LOCATION_GAP_STATUS <> 'Joined
            "T_ACT": "COUNT_IF(ACTION_REQUIRED ILIKE 'Verify%')", "T_BGT": "COUNT(DISTINCT JOINED_LOCATION)"}
 SPECS[s.code] = s
 
+# ── MANAGEMENT GAP REPORT (11-Dec-2026, Pinku: "MANAGEMENT GAP REPORT same like" the SEAT BGT VS ACT grid - the T&A - GRC PEND
+# PO WISE look with collapsible columns). Master hr-mngmt-gap-report's columns, one row per store; each role a band of
+# BGT / ACT / SH/EX / AGEING. AGEING adds up on TOTAL / ZONE / TERRITORY rows, as the master's ZONE / TERRITORY views do.
+s = _Spec("hr-gap-mngmt", "MANAGEMENT GAP REPORT", f"{SCH}.V_HR_MNGMT_GAP_REPORT", ["ST_CD"])
+for c, lab in [("ST_CD", "ST-CD"), ("ST_NAME", "ST-NAME"), ("STATE", "STATE"), ("LOC_TYPE", "LOC TYPE"), ("AREA", "AREA"),
+               ("TERRITORY", "TERRITORY"), ("TERRITORY_NM", "TERRITORY NM"), ("ZONE", "ZONE"), ("ZM_NM", "ZM NM"),
+               ("OP_DT", "OP DT"), ("LOC_STATUS", "LOC STATUS")]:
+    s.col(c, lab, "STORE DETAILS")
+_MG_ROLES = [("TTL", "TOTAL MANAGEMENT"), ("LCM", "LCM"), ("SM", "SM"), ("BENCH_SM", "BENCH-SM"), ("ASM", "ASM"),
+             ("BENCH_ASM", "BENCH-ASM"), ("LP", "LP"), ("FM", "FM"), ("INTERNAL", "INTERNAL"), ("DC_HEAD", "DC HEAD"),
+             ("COMMANDO_SM", "COMMANDO-SM"), ("COMMANDO_ASM", "COMMANDO-ASM")]
+for p, band in _MG_ROLES:
+    for sfx, lab in [("BGT", "BGT"), ("ACT", "ACT"), ("SH_EX", "SH/EX"), ("AGEING", "AGEING")]:
+        s.num(f"{p}_{sfx}", lab, band)
+s.col("REFRESHED_AT", "REFRESHED AT", None)
+s.ref_col = "REFRESHED_AT"
+s.levels = collections.OrderedDict([
+    ("ZONE", ("ZONE", "ZONE", "ZM_NM")), ("TERRITORY", ("TERRITORY", "TERRITORY", "TERRITORY_NM")),
+    ("ST", ("STORE", "ST_CD", "ST_NAME")), ("STATUS", ("LOC STATUS", "LOC_STATUS", None)), ("LOC_TYPE", ("LOC TYPE", "LOC_TYPE", None)),
+    ("STATE", ("STATE", "STATE", None))])
+s.frozen = {"_d_ST_CD": 1, "_d_ST_NAME": 1}
+s.tiles = {"T_ST": "COUNT(*)", "T_BGT": "SUM(TTL_BGT)", "T_ACT": "SUM(TTL_ACT)", "T_GAP": "SUM(TTL_SH_EX)"}
+# the GRC PEND PO WISE look (as /mis/hr-seat-gap): #DDEBF7 headings, key columns yellow, white cells, every SH/EX below 0
+# red; TOTAL / band row / Calibri 8 are the grid's own. Folds: LOC TYPE + AREA, TERRITORY NM, ZM NM + OP DT and each role's
+# AGEING (BGT / ACT / SH/EX stay open).
+_G_HEAD = {"al": "c", "bg": "#DDEBF7", "fc": "#000000", "wr": 1}
+_G_YEL = dict(_G_HEAD, bg="#FFFF00")
+_G_CELL = {"bg": "#FFFFFF", "fc": "#000000"}
+_G_RED = {"t": "cell", "op": "lt", "v1": 0, "s": {"fc": "#FF0000", "b": 1}}
+_yel = {"_d_ST_CD", "_d_ST_NAME", "_d_LOC_STATUS", "g_ttl_bgt", "g_ttl_act", "g_ttl_sh_ex"}
+s.formats = {}
+for x in s.items:
+    cid = "_d_" + x[1] if x[0] == "d" else x[1]["id"]
+    f = {"head": dict(_G_YEL if cid in _yel else _G_HEAD), "cell": dict(_G_CELL)}
+    if x[0] == "d" and x[1] not in ("ST_NAME", "ZM_NM", "TERRITORY_NM"):
+        f["cell"]["al"] = "c"
+    if x[0] == "m":
+        f["num"] = {"dec": 0, "sep": "in"}
+        if cid.endswith("_sh_ex"):
+            f["rules"] = [dict(_G_RED)]
+    s.formats[cid] = f
+s.outline = {k: 1 for k in ["_d_LOC_TYPE", "_d_AREA", "_d_TERRITORY_NM", "_d_ZM_NM", "_d_OP_DT"]
+             + [f"g_{p.lower()}_ageing" for p, _b in _MG_ROLES]}
+SPECS[s.code] = s
+
 
 def _make(spec):
     cache = {"at": 0.0, "val": None}
@@ -176,7 +229,7 @@ def _make(spec):
     def meta(refresh=False):
         if not refresh and cache["val"] is not None and time.time() - cache["at"] < 300:
             return cache["val"]
-        _n, rows = _read(f"SELECT MAX(LAST_REFRESHED), COUNT(*) FROM {spec.view}")
+        _n, rows = _read(f"SELECT MAX({spec.ref_col}), COUNT(*) FROM {spec.view}")
         ref, n = rows[0] if rows else (None, 0)
         iso = ref.isoformat() if hasattr(ref, "isoformat") else str(ref or "")
         ready = None
@@ -208,6 +261,13 @@ def _make(spec):
         v = engine_config(refresh)
         if not v.get("updated_by"):
             v = dict(v, layout=dict(spec.layout(), **(v.get("layout") or {})))
+        if spec.outline and not (v.get("layout") or {}).get("outline"):
+            v = dict(v, layout=dict(v.get("layout") or {}, outline=dict(spec.outline)))
+        if spec.formats:   # the spec's look under each column's saved format (saved keys win)
+            fm = {k: dict(f) for k, f in spec.formats.items()}
+            for k, f in (v.get("formats") or {}).items():
+                fm[k] = dict(fm.get(k) or {}, **(f or {}))
+            v = dict(v, formats=fm)
         return v
 
     ex.config = config

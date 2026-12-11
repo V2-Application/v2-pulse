@@ -95,7 +95,8 @@
   // pulse/modules/mis_hr_gap_explorers.py) in place of the plain master table. The master page's own content is hidden, not
   // removed, so leaving the page restores it. Only once the server has the grid (HEAD /mis/hr-gap answers SAMEORIGIN).
   var HRGAP = { "hr-seat-bgt-vs-act": "hr-gap-seat", "hr-naps-bgt-vs-act": "hr-gap-naps", "hr-geo-attendance": "hr-gap-geo",
-                "hr-punch-location-gap": "hr-gap-punch" }, HG_OK = null;
+                "hr-punch-location-gap": "hr-gap-punch",
+                "hr-mngmt-gap-report": "hr-gap-mngmt" }, HG_OK = null;   // 11-Dec-2026 Pinku: + MANAGEMENT GAP REPORT (GRC PEND look)
   function hrGap() {
     var m = /^\/masters\/view\/([^\/?#]+)/.exec(location.pathname), code = m ? HRGAP[decodeURIComponent(m[1])] : null;
     var old = document.querySelector("iframe.hrgap-frame");
