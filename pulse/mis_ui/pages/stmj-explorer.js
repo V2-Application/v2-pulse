@@ -6493,7 +6493,8 @@
   // PULSE.V_HR_* views as the master grids. Opened inside the report page (pulse-misxl.js).
   (function () {
     var onPage = /^\/mis\/hr-gap/.test(location.pathname);
-    if (onPage) document.documentElement.setAttribute("data-srmgrc", "1");
+    // 11-Dec-2026: the MANAGEMENT / NON MANAGEMENT tabs keep the GRC PEND PO WISE look (server formats), not the navy SRM headings
+    if (onPage && !/[?&]rpt=hr-gap-(non)?mngmt\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
     if (onPage && /\bembed=1\b/.test(location.search)) {
       document.documentElement.classList.add("mis-embed");
       document.head.appendChild(el("style", { text: "html.mis-embed .side,html.mis-embed .mast-top,html.mis-embed #pa-root,html.mis-embed .title-row .sub{display:none!important}" +
@@ -6526,12 +6527,27 @@
           LOC_TYPE: "LOC TYPE", JOINED_LOCATION: "JOINED LOCATION", JOINED_LOCATION_NAME: "JOINED LOCATION NAME", ST_OP_MONTH: "ST. OP. MONTH",
           ST_OP_DATE: "ST. OP. DATE", STORE_STATUS: "STORE STATUS", LAST_PUNCH_DATE: "LAST PUNCH DATE", LAST_PUNCH_LOCATION_CODE: "LAST PUNCH LOCATION CODE",
           LAST_PUNCH_LOCATION_NAME: "LAST PUNCH LOCATION NAME", LOCATION_GAP: "LOCATION GAP", LOCATION_GAP_STATUS: "LOCATION GAP STATUS",
-          ACTION_REQUIRED: "ACTION REQUIRED", LAST_REFRESHED: "LAST REFRESHED" } }
+          ACTION_REQUIRED: "ACTION REQUIRED", LAST_REFRESHED: "LAST REFRESHED" } },
+      // 11-Dec-2026 (Pinku: "MANAGEMENT GAP REPORT same like" SEAT BGT VS ACT): GRC PEND PO WISE look (server formats),
+      // columns folded behind [+] at first (ocl), rows in store-code order
+      "hr-gap-mngmt": { t: "MANAGEMENT GAP REPORT", tiles: ["Management budget", "Management actual", "Short / excess"], sort: "_d_ST_CD", ocl: true,
+        sub: "Store-wise management manpower from V2 Parivar HRMS: BGT / ACT / SH-EX / AGEING for TOTAL and each role (LCM, SM, BENCH-SM, ASM, BENCH-ASM, LP, FM, INTERNAL, DC HEAD, COMMANDO-SM, COMMANDO-ASM). Short in red; [+] opens the folded columns.",
+        storeH: ["COMPANY", "ZONE", "TERRITORY", "ST"], prodH: ["STATUS", "LOC_TYPE", "STATE"], storePill: "Store", prodPill: "Status",
+        frozen0: "_d_ST_CD", wideDims: ["ST_NAME", "ZM_NM", "TERRITORY_NM"], quickF: ["ZONE", "TERRITORY", "ST", "STATUS", "LOC_TYPE", "STATE"],
+        grain: "store", allName: "all stores", rowLabel: "stores", searchPh: "Jump to store, zone, territory…",
+        presetLabels: { store: "ZONE › TERRITORY › STORE", product: "Loc status / loc type / state" },
+        dn: { ST_CD: "ST-CD", ST_NAME: "ST-NAME", LOC_TYPE: "LOC TYPE", TERRITORY_NM: "TERRITORY NM", ZM_NM: "ZM NM", OP_DT: "OP DT",
+          LOC_STATUS: "LOC STATUS", REFRESHED_AT: "REFRESHED AT" } }
     };
+    // 11-Dec-2026 (Pinku: "NON MANAGEMENT GAP REPORT same like this"): the same page as MANAGEMENT, its own roles
+    RPT["hr-gap-nonmngmt"] = Object.assign({}, RPT["hr-gap-mngmt"], { t: "NON MANAGEMENT GAP REPORT",
+      tiles: ["Non-management budget", "Non-management actual", "Short / excess"],
+      sub: "Store-wise non-management manpower from V2 Parivar HRMS: BGT / ACT (V2 PAYROLL) / SH-EX / AGEING for TOTAL and each role (HEAD CASHIER, ELECTRICIAN, INTERNAL, CASHIER, LOBM, TINNY/WINNY - LOBM, DC EXECUTIVE, HK, SG, CUSTOMER RETURN, EXECUTIVE, CSD and the COMMANDO roles). Short in red; [+] opens the folded columns." });
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : CODES[0]; }
     function R() { return RPT[rk()]; }
-    var DATES = { NEW_ST_OP_DATE: xlDate, ATTENDANCE_TD: xlDate, LAST_REFRESHED: xlDate, DOJ: xlDate, ST_OP_DATE: xlDate, LAST_PUNCH_DATE: xlDate };
+    var DATES = { NEW_ST_OP_DATE: xlDate, ATTENDANCE_TD: xlDate, LAST_REFRESHED: xlDate, DOJ: xlDate, ST_OP_DATE: xlDate, LAST_PUNCH_DATE: xlDate,
+      OP_DT: xlDate, REFRESHED_AT: xlDate };
     var P = Object.assign({}, SHARED, {
       short: "Retail HR gap", dimFmt: DATES, attrH: [], storeAttrH: [],
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
@@ -6547,7 +6563,7 @@
       init: function (st, LV) {
         st.view = "detail"; st.gmode = "filter";
         st.levels = ["ZONE", "TERRITORY", "ST"].filter(function (k) { return LV[k]; });
-        st.sort = "S_N"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;   // plain cells as in the Excel
+        st.sort = R().sort || "S_N"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;   // plain cells as in the Excel
       }
     });
     ["storeH", "prodH", "storePill", "prodPill", "frozen0", "wideDims", "quickF", "grain", "allName", "rowLabel", "searchPh", "presetLabels", "sub"].forEach(function (k) {
@@ -6560,6 +6576,7 @@
     Object.defineProperty(P, "stateKey", { get: function () { return "hrgap1.state." + rk(); } });
     Object.defineProperty(P, "xlTitle", { get: function () { return R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true; P.navBtns = true;
+    Object.defineProperty(P, "oclDefault", { get: function () { return !!R().ocl; } });   // folds closed at first (hr-gap-mngmt)
     register("hr-gap", P);
   })();
 
