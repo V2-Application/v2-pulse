@@ -6685,7 +6685,7 @@
     });
     P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.xlTitle = "SEAT-BGT-VS-ACT-MANPOWER-GAP-REPORT-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "hrseatgap1.state"; } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrseatgap2.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "SEAT BGT VS ACT MANPOWER - GAP REPORT"; } });
     Object.defineProperty(P, "stem", { get: function () { return "SEAT_BGT_VS_ACT_MANPOWER_GAP"; } });
     register("hr-seat-gap", P);

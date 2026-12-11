@@ -101,7 +101,12 @@ _CELL = {"bg": "#FFFFFF", "fc": "#000000"}
 YELLOW = {"_d_ST_CD", "_d_ST_NM", "_d_ST_STATUS", "x_bgt", "x_act", "x_se"}
 NEG_RED = {"t": "cell", "op": "lt", "v1": 0, "s": {"fc": "#FF0000", "b": 1}}   # short (ACT below BGT) in red
 # column folds ([+] / [-], folded at first - page P.oclDefault): the hierarchy names and the new-store opening columns
-OUTLINE = ["_d_ZM_NM", "_d_CM_NAME", "_d_REGION", "_d_RM", "_d_NEW_ST_OP_MONTH", "_d_NEW_ST_OP_DATE"]
+# 11-Dec-2026 (Pinku: "add collapsible column"): as the GRC PEND PO WISE grid, every band keeps its yellow key columns (and the
+# store's place) open and folds the rest behind [+] - STORE DETAILS: STORE AREA / LOC TYPE, the ZM / CM / REGION / RM names,
+# the new-store opening columns and OLD/NEW; SEAT BGT VS ACT: VACANT, EXCESS, WRONG DEPARTMENT and AVAILABLE (BGT, ACT and
+# SHORT/EXCESS stay open). Each run of folded columns is its own [+].
+OUTLINE = ["_d_STORE_AREA", "_d_LOC_TYPE", "_d_ZM_NM", "_d_CM_NAME", "_d_REGION", "_d_RM", "_d_NEW_ST_OP_MONTH", "_d_NEW_ST_OP_DATE",
+           "_d_OLD_NEW", "x_vac", "x_exc", "x_wrd", "x_avl"]
 
 
 def _default_formats():
