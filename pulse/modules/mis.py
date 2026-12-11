@@ -91,6 +91,13 @@ def include(app):
     from . import mis_tna_rtng_explorer   # T&A Routing Explorer (10-Nov-2026)
     app.include_router(mis_tna_rtng_explorer.router)
     from . import mis_tna_grc_explorer   # T&A GRC Pending Explorer (19-Nov-2026)
+    # Vendor Performance (10-Dec-2026, V60755): the SRM page /analytics/vendor-performance, B&M > VENDOR. Guarded.
+    try:
+        from . import mis_vendor_perf_explorer
+        app.include_router(mis_vendor_perf_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Vendor performance explorer not loaded")
     app.include_router(mis_tna_grc_explorer.router)
     from . import mis_tna_grc_dsbd   # T&A GRC Pending Dashboards, the report's grouped tabs (19-Nov-2026)
     app.include_router(mis_tna_grc_dsbd.router)
@@ -153,6 +160,22 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("HR GAP explorers not loaded")
+    # HIERARCHY TRACKER - MANPOWER PLAN tree (10-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_manpower_explorer
+        app.include_router(mis_hr_manpower_explorer.router, dependencies=[_Depends(mis_hr_manpower_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR manpower plan explorer not loaded")
+    # HIGH ATTRITION STORE GAP REPORT Excel grid (10-Dec-2026, Pinku). HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_attrition_explorer
+        app.include_router(mis_hr_attrition_explorer.router, dependencies=[_Depends(mis_hr_attrition_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR high attrition explorer not loaded")
     from . import mis_day_trend_explorer   # Day Wise Trend Explorer - periods as rows (10-Nov-2026)
     app.include_router(mis_day_trend_explorer.router)
     for r in mis_inv_vert_explorer.routers():

@@ -247,6 +247,7 @@ TABS = [
      "breakdown": "FR_BAND", "order": "SHORT_V desc nulls last, ST_CD"},
 
     {"key": "alc-checks", "name": "Allocation Gap Checks", "group": "Store",
+     "restrict": "hidden",  # 09-Dec-2026 (Nikhil): hidden from the Gap Reports page for everyone, for now (not deleted). Remove this line to show it again.
      "description": "Latest ARS allocation run checked for gaps: zero allocation, MSA available but not allocated, display vs "
                     "allocation, pack size, fill rate and more. Company / RDC-level checks are visible to everyone.",
      "src": "V_BI_ALC_GAP", "grain": "Check × store / article × major category", "cols": ("DIV", "SUB_DIV", "MAJ_CAT"),

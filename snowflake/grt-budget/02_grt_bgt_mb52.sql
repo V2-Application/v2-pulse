@@ -1,0 +1,34 @@
+-- GRT BGT VS ACT cards: BGT straight from SAP MB52 stock (MARD), locations 0001 / 0006 / 0017, season S.   10-Dec-2026 (user)
+--
+-- User: "fetch direct from SAP table MB52, location 0001, 0006, 0017, only season = S"; BGT = that stock on the 1st of the month (frozen).
+-- ACT stays = season-S HU dispatched from store 0005 (PULSE.V_WM_STORE_PRD_0005_BI), TD / MTD.
+--
+--   1. BRONZE.SAP_MARD_GRT   : MARD (what MB52 shows) for 0001/0006/0017, non-zero stock, all plants, pulled from SAP
+--                              through sap-api (GOLD.RFC_MASTER LOAD_SAP_MARD_GRT) by GOLD.SP_SAP_MARD_GRT.
+--   2. BRONZE.SAP_MARDH_GRT  : MARDH (stock at the end of the previous fiscal period) for the same locations
+--                              (LOAD_SAP_MARDH_GRT). Fiscal year starts in April: Dec = period 09, Nov = 08.
+--      Stock on the 1st = MARDH(previous period) for rows that moved this period (MARD.LFMON = this period),
+--      else MARD as it is now (no movement since the 1st).
+--   3. Season = ZMC_MASTER.SEASON of the article's MATKL (BRONZE.MARA). SAP LABST comes as text, negatives as '1.000-'.
+--   4. PULSE.RODASH_GRT_BGT_MB52: the frozen 1st-of-month budget per store (Q0001, Q0006, Q0017, BGT).
+--   5. Direct per-store pull (user chose "Direct SAP, T2, monthly"): an all-plant MARD pull is ~13M rows / 4-5 h, so
+--      GOLD.SP_SAP_MARD_GRT('T2', true) pulls the 236 T2 stores one by one (~2 min each: MARD + MARDH) into GOLD.GRT_MB52_RAW,
+--      stops after 45 min (V2_WH caps statements at 1 h) and freezes the stores that have both parts. Resumable.
+--      GOLD.TASK_SAP_MARD_GRT runs it hourly at :30 IST on the 1st-3rd of every month (done in ~8 runs on the 1st).
+--      GOLD.TASK_SAP_MARD_GRT_DEC10: one-off hourly catch-up on 10-Dec-2026 (Dec started mid-month) - drop it afterwards.
+--   SAP filters (RFC_MASTER LOAD_SAP_MARD_GRT_ST / LOAD_SAP_MARDH_GRT) are rewritten per store by the procedure.
+--   LOAD_SAP_MARD_GRT (all plants) is set Inactive.
+--
+-- The objects were created with the Snowflake MCP (ACCOUNTADMIN); this file is the record. See the bottom for rollback.
+
+-- (objects as created - see SHOW / GET_DDL in Snowflake for the live text)
+--   BRONZE.SAP_MARD_GRT, BRONZE.SAP_MARDH_GRT, GOLD.RFC_MASTER rows LOAD_SAP_MARD_GRT / LOAD_SAP_MARDH_GRT,
+--   BRONZE.SAP_MARD_GRT_ST, GOLD.GRT_MB52_RAW, GOLD.SP_SAP_MARD_GRT(PLANTS, FREEZE), PULSE.RODASH_GRT_BGT_MB52 (select to PULSE_SVC_ROLE),
+--   GOLD.TASK_SAP_MARD_GRT, GOLD.TASK_SAP_MARD_GRT_DEC10
+
+-- Rollback:
+--   drop task V2RETAIL.GOLD.TASK_SAP_MARD_GRT; drop task V2RETAIL.GOLD.TASK_SAP_MARD_GRT_DEC10;
+--   drop table V2RETAIL.PULSE.RODASH_GRT_BGT_MB52; drop table V2RETAIL.GOLD.GRT_MB52_RAW;
+--   drop procedure V2RETAIL.GOLD.SP_SAP_MARD_GRT(varchar, boolean);
+--   delete from V2RETAIL.GOLD.RFC_MASTER where RFC_CODE in ('LOAD_SAP_MARD_GRT', 'LOAD_SAP_MARD_GRT_ST', 'LOAD_SAP_MARDH_GRT');
+--   drop table V2RETAIL.BRONZE.SAP_MARD_GRT; drop table V2RETAIL.BRONZE.SAP_MARD_GRT_ST; drop table V2RETAIL.BRONZE.SAP_MARDH_GRT;

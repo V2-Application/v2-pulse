@@ -139,11 +139,17 @@
   // 2026-11-12 (user): a DASHBOARD always goes in the One liner column (Report or Gap side), never in Detailed.
   var ONE_RE = /ONE[\s_-]*LINER|1[\s_-]*LINER|DASHBOARD|DSHBRD/i;   // 27-Nov-2026: short names 1_LINER / DSHBRD (MDM)
   var MATRIX = [["Report", "One liner"], ["Report", "Detailed"], ["Gap", "One liner"], ["Gap", "Detailed"]];
+  // 2026-12-10 (user: "make them look like mdm again", Planning > GAP REPORTS > BGT VS LYSP SALE GAP): these Planning gap folders
+  // use MDM's row matrix too (one band per sub-folder, its 1_LINER / GAP REPORT side by side) - GAP REPORTS and BGT VS LYSP SALE GAP
+  var PLN_BAND = false;   // set while the one top heading of a Planning gap folder is drawn
+  var PLN_GAP_ROWS = { "e7094994-7430-4261-9a57-95ce2b695726": 1, "6eac7e7f-4e1f-499e-b917-6b1dc4c4073f": 1,
+                       "5ae29f2d-499f-40c9-816b-f79a091edc19": 1, "1605763e-fee9-48c2-a036-755a0ffc7571": 1 };   // 10-Dec-2026: + BGT VS AUTO / ACTUAL SALE GAP
   var MATRIX_KEYS = ["report_one", "report_detail", "gap_one", "gap_detail"];
   // 30-Nov-2026 (Pinku): folder LINKS have no admin "Matrix column" (only catalog reports do), so a link whose name lost
   // "ONE LINER" fell to Detailed. Links listed here keep a fixed column (match = part of the link URL).
   var LINK_MATRIX = [["/reports/dynamic/f7cb2540-0b54-4563-bb47-1a391e293e50", "report_one"],   // LIVE GRC TRACKER (B&M > T&A)
-                     ["/reports/dynamic/92ae0cc5-738e-4725-8d5c-228830a4da55", "gap_one"]];     // 04-Dec-2026: T&A GAP REPORT - PARAMETER WISE (B&M > T&A)
+                     ["/reports/dynamic/92ae0cc5-738e-4725-8d5c-228830a4da55", "gap_one"],      // 04-Dec-2026: T&A GAP REPORT - PARAMETER WISE (B&M > T&A)
+                     ["/mis/hr-retail", "report_detail"]];   // 10-Dec-2026 V64150: HR RETAIL - STORE ONE LINER (TREE) (Retail Support > 03-RETAIL HR), opens directly
   function linkMatrix(it) {
     var u = String((it && it.url) || "");
     for (var k = 0; k < LINK_MATRIX.length; k++) if (u.indexOf(LINK_MATRIX[k][0]) >= 0) return MATRIX_KEYS.indexOf(LINK_MATRIX[k][1]);
@@ -281,7 +287,7 @@
       td0.textContent = "Select a folder on the left to see its reports and gap reports.";
       hint.appendChild(td0);
       tbody.appendChild(hint);
-    } else if (tree === "custom:mdm" && entries.some(function (e) { return e.where; })) {   /* MDM ROW MATRIX 2026-11-18 */
+    } else if ((tree === "custom:mdm" || (tree === "dept:MERCH" && PLN_GAP_ROWS[String(q.get("folder"))])) && entries.some(function (e) { return e.where; })) {   /* MDM ROW MATRIX 2026-11-18 */
       // MDM (user 18-Nov-2026): one row per sub-folder, its four columns side by side, so each folder's one liner /
       // detailed / gap dashboard / gap report sit in one straight row (easy to trace). Folder name as a band above the row.
       var groups = [], gi = {};
@@ -301,6 +307,10 @@
       var mains = [], fid = String(q.get("folder"));
       data.folders.forEach(function (f) { if (String(f.parent_id || "") === fid) mains.push(f.name); });
       function band(text, main) {
+        // 2026-12-10 (user: "these headers are not needed" / "just one BGT VS LYSP SALE GAP heading was enough"): in the Planning gap
+        // folders only the top heading stays - under GAP REPORTS the BGT VS LYSP SALE GAP band, no › DIFF GAP ... sub-bands (each
+        // link's name already says its condition); inside BGT VS LYSP SALE GAP itself (its name is the page title) no bands
+        if (tree === "dept:MERCH" && PLN_GAP_ROWS[fid] && !PLN_BAND) return;
         var lr = document.createElement("tr"), lt = document.createElement("td");
         lt.colSpan = 4;
         lt.className = main ? "pulse-mx-rowlab pulse-mx-main" : "pulse-mx-rowlab pulse-mx-subband";
@@ -337,6 +347,27 @@
         });
         tbody.appendChild(rr);
       }
+      if (tree === "dept:MERCH" && PLN_GAP_ROWS[fid]) {
+        // 2026-12-10 (user: "one blank in gap one liner is not needed, bring it up"): the Planning gap folders list each column
+        // from the top - REPORT's two entries and the four conditions' GAP entries share rows, no empty cells between them.
+        // Under GAP REPORTS one BGT VS LYSP SALE GAP heading on top.
+        // 2026-12-10 (user, screenshot "bring this here"): under GAP REPORTS each main folder (BGT VS LYSP SALE GAP, BGT VS AUTO
+        // SALE GAP ...) gets its own heading and its own packed rows, one block below the other, instead of all in one block.
+        var blocks = [], bi = {};
+        groups.filter(function (g) { return !g.where; }).concat(groups.filter(function (g) { return g.where; })).forEach(function (g) {
+          var m = g.where ? g.where.split(SEP)[0] : "";
+          if (fid !== "e7094994-7430-4261-9a57-95ce2b695726") m = "";   // inside one gap folder: one block, no heading
+          else if (!m) m = blocks.length ? blocks[0].name : "";        // loose reports join the first block, as before
+          if (!(m in bi)) { bi[m] = blocks.length; blocks.push({ name: m, pc: [[], [], [], []] }); }
+          var b = blocks[bi[m]];
+          g.cells.forEach(function (l, n) { b.pc[n] = b.pc[n].concat(l); });
+        });
+        blocks.forEach(function (b) {
+          if (b.name) { PLN_BAND = true; band(b.name, true); PLN_BAND = false; }
+          var nr = Math.max(b.pc[0].length, b.pc[1].length, b.pc[2].length, b.pc[3].length);
+          for (var ri = 0; ri < nr; ri++) cellsRow(b.pc.map(function (l) { return l[ri] ? [l[ri]] : []; }), ri > 0);
+        });
+      } else {
       groups.filter(function (g) { return !g.where; }).forEach(function (g) { cellsRow(g.cells, false); });
       groups.forEach(function (g) {   // a main folder with reports but not in the folder list (should not happen) still shows
         var t = g.where ? g.where.split(SEP)[0] : "";
@@ -364,6 +395,7 @@
           lastSub = sub;
         });
       });
+      }
     } else if (tree === "custom:mdm" && q.get("folder") === "81817ade-400e-4599-902a-f24e8933761d") {   /* MDM TCODE ONE COLUMN 2026-11-27 (user) */
       // T_CODE MASTER: one detailed column, process pages in sequence, bold header = "[SUBJECT]" at the start of the report description.
       thead.innerHTML = '<tr><th class="pulse-mx-head">PROCESS T-CODE</th></tr>';
@@ -3328,3 +3360,226 @@
   schedule();
 })();
 /* MDM GAP TIME FILTER END */
+
+/* 17. PLANNING GAP 1_LINER click-through (2026-12-10, user: "where does clicking on those blue values take you to?" [MDM's 1_LINER
+   number opens its GAP REPORT filtered to the clicked row, section 12] -> "Yes, add it"). On the BGT VS LYSP SALE GAP 1_LINER
+   dashboards (deploy/gen_pln_gap_1liners.py) every number - KPI card or table cell - opens BGT vs LYSP SALE GAP
+   (/mis/pln-explorer?rpt=pln-sale-mth-gap), locked to that 1_LINER's condition (&gap=) and opened on the clicked row plus the
+   dashboard's slicer picks (&pick=, read by stmj-explorer.js). The slicer picks are read from the dashboard's own /bi/query calls.
+   On the folder's own 1_LINER, a row of the GAP V / GAP Q tables opens that condition (70-130% has no gap report: no link). */
+(function () {
+  var BASE = "/mis/pln-explorer?rpt=pln-sale-mth-gap", DS = "pln_sale_mth_gap";
+  var RIDS = { "0763bdb0-090a-57ee-aa61-0756d4a8df4a": "", "803506a4-4fe4-5506-a65e-7d3006b434ca": "v-gt130",
+    "03c1d451-0d51-582e-998c-83a10e6ac672": "v-lt70", "c5702d1e-3b90-5c2d-9f6c-3ecb77fac8fb": "q-gt130", "3d7f7405-c514-5463-a51e-d04324b52697": "q-lt70" };
+  var RX = /^\/reports\/dynamic\/([0-9a-f-]{36})(\/|$)/;
+  // the dashboard's dimension keys / table headings -> the report's slicer levels
+  var DIMLV = { year: "YEAR", month: "MONTH", seg: "SEG", div: "DIV", sub_div: "SUB_DIV", mj_cat: "MAJ_CAT", ssn: "SSN", state: "STATE",
+    st_status: "OLD_NEW", st_cd: "ST" };
+  var HEADLV = { "YEAR": "YEAR", "MONTH": "MONTH", "SEG": "SEG", "DIV": "DIV", "SUB-DIV": "SUB_DIV", "MAJ CAT": "MAJ_CAT", "SEASON": "SSN",
+    "STATE": "STATE", "STATUS (OLD / NEW)": "OLD_NEW", "ST-CD": "ST" };
+  var MEAS = { "GAP ROWS (ST X MAJ-CAT)": 1, "NO OF STORES": 1, "NO OF MAJ-CAT": 1, "BGT SALE V": 1, "LYSP SALE V": 1, "BGT SALE Q": 1, "LYSP QTY": 1 };
+  var CARDS = { "TTL GAP ROWS": 1, "TTL ROWS": 1, "NO OF STORES": 1, "NO OF MAJ-CAT": 1, "TTL BGT SALE V": 1, "TTL BGT SALE Q": 1 };
+  var GAPHEAD = { "BGT VS LYSP DIFF GAP V": "v", "BGT VS LYSP DIFF GAP Q": "q" }, GAPVAL = { ">130%": "gt130", "<70%": "lt70" };
+  var slic = {}, queued = false;
+  function rid() { var m = RX.exec(location.pathname); return m && Object.prototype.hasOwnProperty.call(RIDS, m[1]) ? m[1] : null; }
+  function norm(t) { return (t || "").replace(/\s+/g, " ").trim().toUpperCase(); }
+  function isZero(t) { return !/[1-9]/.test(t || ""); }
+  // the slicer picks, from the dashboard's latest query of this dataset
+  var of = window.fetch;
+  if (of && !window.__plnGapFetch) {
+    window.__plnGapFetch = true;
+    window.fetch = function (u, o) {
+      try {
+        var url = typeof u === "string" ? u : (u && u.url) || "";
+        if (rid() && /\/api\/v1\/bi\/query/.test(url) && o && typeof o.body === "string") {
+          var b = JSON.parse(o.body);
+          if (b && b.dataset === DS) {
+            var s = {};
+            (b.filters || []).forEach(function (f) { var lv = DIMLV[f.dim]; if (lv && (f.op || "in") === "in" && (f.values || []).length) s[lv] = f.values.map(String); });
+            slic = s;
+          }
+        }
+      } catch (e) { /* not ours */ }
+      return of.apply(this, arguments);
+    };
+  }
+  // 10-Dec-2026: every number opens BGT vs LYSP SALE GAP in the explorer - locked to the 1_LINER's condition (&gap=), on the row
+  // + slicer picks (&pick=). (A Masters-page version, MDM style, was tried and dropped - user: "make it look like this again".)
+  function link(gap, rowPicks) {
+    var p = {}, k;
+    for (k in slic) p[k] = slic[k].slice();
+    for (k in rowPicks) p[k] = [rowPicks[k]];
+    var u = BASE + (gap ? "&gap=" + gap : "");
+    return Object.keys(p).length ? u + "&pick=" + encodeURIComponent(JSON.stringify(p)) : u;
+  }
+  function css() {
+    if (document.getElementById("plg-css")) return;
+    var st = document.createElement("style"); st.id = "plg-css";
+    st.textContent = '[data-plg]{cursor:pointer}td[data-plg]{color:#2563eb;text-decoration:underline}td[data-plg]:hover{color:#1d4ed8;background:#eff6ff}' +
+      'section[data-plg]:hover{box-shadow:0 0 0 2px #93c5fd}';
+    document.head.appendChild(st);
+  }
+  function mark(el, u) { if (el.getAttribute("data-plg") !== u) { el.setAttribute("data-plg", u); el.title = "Open the GAP REPORT"; } }
+  function unmark(el) { if (el.hasAttribute("data-plg")) { el.removeAttribute("data-plg"); el.removeAttribute("title"); } }
+  function apply() {
+    queued = false;
+    var r = rid(); if (!r) return;
+    css();
+    var gap0 = RIDS[r];
+    var tables = document.querySelectorAll("main table.data");
+    for (var t = 0; t < tables.length; t++) {
+      var tb = tables[t], hr = tb.tHead && tb.tHead.rows.length ? tb.tHead.rows[tb.tHead.rows.length - 1].cells : [], heads = [];
+      for (var j = 0; j < hr.length; j++) heads.push(norm(hr[j].textContent));
+      var rows = tb.tBodies[0] ? tb.tBodies[0].rows : [];
+      for (var i = 0; i < rows.length; i++) {
+        var cells = rows[i].cells, picks = {}, gap = gap0, noLink = false;
+        for (var d = 0; d < cells.length && d < heads.length; d++) {
+          var v = (cells[d].textContent || "").trim();
+          if (HEADLV[heads[d]]) picks[HEADLV[heads[d]]] = v;
+          else if (GAPHEAD[heads[d]]) { if (GAPVAL[v]) gap = GAPHEAD[heads[d]] + "-" + GAPVAL[v]; else noLink = true; }
+        }
+        if (/^total$/i.test((cells[0] && cells[0].textContent || "").trim())) noLink = true;
+        for (var x = 0; x < cells.length && x < heads.length; x++) {
+          var txt = (cells[x].textContent || "").trim();
+          if (MEAS[heads[x]] && !noLink && !isZero(txt)) mark(cells[x], link(gap, picks)); else unmark(cells[x]);
+        }
+      }
+    }
+    var cards = document.querySelectorAll("main section.card");
+    for (var c = 0; c < cards.length; c++) {
+      if (cards[c].querySelector("table")) continue;
+      var tl = cards[c].querySelector(".font-semibold"), key = tl ? norm(tl.textContent) : "";
+      var val = (cards[c].textContent || "").replace(tl ? tl.textContent : "", "");
+      if (CARDS[key] && !isZero(val)) mark(cards[c], link(gap0, {})); else unmark(cards[c]);
+    }
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 150); } }
+  function go(e) {
+    if (!rid()) return;
+    var el = e.target.closest ? e.target.closest("[data-plg]") : null;
+    if (!el || (e.type === "click" && e.button !== 0) || (e.type === "auxclick" && e.button !== 1)) return;
+    e.preventDefault(); e.stopPropagation();
+    var u = el.getAttribute("data-plg");
+    if (e.ctrlKey || e.metaKey || e.button === 1) window.open(u, "_blank", "noopener"); else location.href = u;
+  }
+  document.addEventListener("click", go, true);
+  document.addEventListener("auxclick", go, true);
+  new MutationObserver(function () { if (rid()) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+
+// Dynamic report breadcrumb (2026-12-10): the web app titles /reports/dynamic/<id> "Reports > Dynamic > <category>",
+// where the category is a free-text label of the dashboard, not where it lives in the library. The crumb row is
+// replaced (the web app's own row is hidden, not removed) by the library folder that holds the report:
+// "Reports > <department> > <folder> > ...", each part a link to that folder (/reports?tree=..&folder=..), from
+// GET /api/v1/reports/placements?url=/reports/dynamic/<id>. A report filed in no library folder keeps the web app's row.
+(function () {
+  "use strict";
+  var cache = {}, queued = false;
+  function rid() { var m = /^\/reports\/dynamic\/([0-9a-f-]{36})\/?$/i.exec(location.pathname); return m ? m[1].toLowerCase() : null; }
+  function load(id) {
+    if (cache[id] !== undefined) return;
+    cache[id] = null;   // loading
+    fetch("/api/v1/reports/placements?url=" + encodeURIComponent("/reports/dynamic/" + id),
+          { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (res) { cache[id] = (res && res.data && res.data[0]) || false; schedule(); })
+      .catch(function () { cache[id] = false; });
+  }
+  function folderUrl(tree, fid) { return "/reports?tree=" + encodeURIComponent(tree) + (fid ? "&folder=" + encodeURIComponent(fid) : ""); }
+  function sep() {
+    var s = document.createElement("span");
+    s.className = "pulse-dyn-sep"; s.setAttribute("aria-hidden", "true"); s.textContent = "›";
+    return s;
+  }
+  function link(text, href) {
+    var a = document.createElement("a");
+    a.href = href; a.textContent = text; a.setAttribute("data-pulse-nav", "1");
+    return a;
+  }
+  function build(p) {
+    var nav = document.createElement("nav");
+    nav.className = "pulse-dyn-crumbs"; nav.setAttribute("aria-label", "Breadcrumb");
+    nav.appendChild(link("Reports", "/reports"));
+    nav.appendChild(sep()); nav.appendChild(link(p.tree_name, folderUrl(p.tree, null)));
+    p.path.forEach(function (f) { nav.appendChild(sep()); nav.appendChild(link(f.name, folderUrl(p.tree, f.id))); });
+    return nav;
+  }
+  function apply() {
+    queued = false;
+    var id = rid();
+    var old = document.querySelectorAll(".pulse-dyn-crumbs");
+    if (!id) { for (var i = 0; i < old.length; i++) old[i].remove(); return; }
+    load(id);
+    var p = cache[id];
+    var dyn = document.querySelector('main a[href="/reports?section=dynamic"]');
+    var row = dyn && dyn.parentElement;
+    if (!p || !row) return;
+    var mine = row.previousElementSibling;
+    if (mine && mine.classList.contains("pulse-dyn-crumbs") && mine.getAttribute("data-rid") === id && row.hasAttribute("data-pulse-dyn-hidden")) return;
+    for (var j = 0; j < old.length; j++) old[j].remove();
+    var nav = build(p);
+    nav.setAttribute("data-rid", id);
+    row.setAttribute("data-pulse-dyn-hidden", "");
+    row.parentElement.insertBefore(nav, row);
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 60); } }
+  // In-app navigation for the crumb links (the web app's router follows popstate), new tab on ctrl/middle click.
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest(".pulse-dyn-crumbs a[data-pulse-nav]") : null;
+    if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    history.pushState(null, "", a.getAttribute("href"));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, true);
+  var st = document.createElement("style");
+  st.textContent = "[data-pulse-dyn-hidden]{display:none!important}" +
+    ".pulse-dyn-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;margin-bottom:4px}" +
+    ".pulse-dyn-crumbs a{color:var(--brand);text-decoration:none}.pulse-dyn-crumbs a:hover{text-decoration:underline}" +
+    ".pulse-dyn-crumbs a:last-child{color:inherit;font-weight:600}.pulse-dyn-sep{color:var(--text-2,#888)}";
+  document.head.appendChild(st);
+  new MutationObserver(function () { if (rid() || document.querySelector(".pulse-dyn-crumbs")) schedule(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+// Report viewer section names (2026-12-10): /reports/view/<code> titles a placement "MERCH › GAP REPORTS › ..." because
+// the web app labels a section by its code (dept:MERCH -> "MERCH", custom:x -> "custom:x"). The label's first text
+// is swapped for the section's name from /api/v1/reports/trees ("Planning › GAP REPORTS › ..."); only that text node
+// changes, so the web app's link stays its own.
+(function () {
+  "use strict";
+  var names = null, loading = false, queued = false;
+  function code(tree) { return tree === "central" ? "Central" : tree.indexOf("dept:") === 0 ? tree.slice(5) : tree; }
+  function load() {
+    if (loading) return;
+    loading = true;
+    fetch("/api/v1/reports/trees", { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (res) {
+        names = {};
+        ((res && res.data) || []).forEach(function (t) { names[t.tree] = t.name || t.default_name; });
+        schedule();
+      })
+      .catch(function () { loading = false; });
+  }
+  function apply() {
+    queued = false;
+    if (location.pathname.indexOf("/reports/view/") !== 0) return;
+    if (!names) { load(); return; }
+    var links = document.querySelectorAll('main a[href^="/reports?tree="]');
+    for (var i = 0; i < links.length; i++) {
+      var tree = new URLSearchParams(links[i].getAttribute("href").split("?")[1]).get("tree");
+      var first = links[i].firstChild, name = tree && names[tree];
+      if (name && first && first.nodeType === 3 && first.nodeValue === code(tree) && name !== first.nodeValue) first.nodeValue = name;
+    }
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 60); } }
+  new MutationObserver(function () { if (location.pathname.indexOf("/reports/view/") === 0) schedule(); })
+    .observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();

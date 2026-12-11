@@ -52,16 +52,16 @@
       var c = cards[i]; if (c.getAttribute("data-alcx")) continue;
       var u = (c.querySelector(".break-all") || {}).textContent || "";
       // 17-Nov-2026 (user: "show the report in the V2 Retail intranet, not the MIS workspace"): + the Planning Explorer
-      var m = /\/mis\/(?:(?:alc|pln|stk-plan)-explorer|hr-gap)\?[^\s]*/.exec(u); if (!m) continue;   // 10-Dec-2026: + Retail HR gap grids (/mis/hr-gap?rpt=)   // 08-Dec-2026: + STK PLAN explorer (08-Dec fix: "if (!m) continue" had slipped into this comment -> every report card was hidden, Open button gone)
+      var m = /\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?[^\s]*|hr-gap\?[^\s]*|scm-summary(?:\?[^\s]*)?)/.exec(u); if (!m) continue;   // 10-Dec-2026: + Retail HR gap grids (/mis/hr-gap?rpt=)   // 10-Dec-2026: + CENTRAL SCM SUMMARY RPT (/mis/scm-summary)   // 08-Dec-2026: + STK PLAN explorer (08-Dec fix: "if (!m) continue" had slipped into this comment -> every report card was hidden, Open button gone)
       // only once the server allows the frame (after its restart); until then the card's Open button stays
       if (FRAME_OK === null) { FRAME_OK = "?"; fetch("/mis/alc-explorer", { method: "HEAD", credentials: "same-origin" }).then(function (r) {
         FRAME_OK = /sameorigin/i.test(r.headers.get("x-frame-options") || "") ? "y" : "n"; sched(); }, function () { FRAME_OK = "n"; }); }
       if (FRAME_OK !== "y") return;
       c.setAttribute("data-alcx", "1"); c.style.display = "none";
       var p = c.previousElementSibling; if (p && p.tagName === "P") p.style.display = "none";
-      var src = m[0] + (m[0].indexOf("embed=") < 0 ? "&embed=1" : "");
+      var src = m[0] + (m[0].indexOf("embed=") < 0 ? (m[0].indexOf("?") < 0 ? "?embed=1" : "&embed=1") : "");
       var f = document.createElement("iframe");
-      f.src = src; f.title = /hr-gap/.test(m[0]) ? "Retail HR gap report" : /(pln|stk-plan)-explorer/.test(m[0]) ? "Planning explorer" : "Allocation explorer"; f.className = "alcx-frame";
+      f.src = src; f.title = /hr-gap/.test(m[0]) ? "Retail HR gap report" : /scm-summary/.test(m[0]) ? "CENTRAL SCM SUMMARY RPT" : /(pln|stk-plan)-explorer/.test(m[0]) ? "Planning explorer" : "Allocation explorer"; f.className = "alcx-frame";
       f.style.cssText = "display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:10px;background:var(--surface,#fff)";
       c.parentNode.insertBefore(f, c.nextSibling);
       var fit = function () { var top = f.getBoundingClientRect().top + window.scrollY; f.style.height = Math.max(520, window.innerHeight - top - 16) + "px"; };

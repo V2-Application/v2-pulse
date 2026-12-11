@@ -69,22 +69,28 @@
     if (!on()) return;
     syncAll();
     var c = card(); if (!c) return;
+    // pd4 10-Dec-2026 (Pinku: "reload shows the old report view ~5 seconds, then the new view"): the grid frame is put in
+    // at once and the frame / mis.view check runs alongside it; only a failed check (remembered for this tab) brings
+    // the report's own table back. Before, the old table stayed up until the check (HEAD + the Snowflake-backed /meta) ended.
     if (ok === null) {
+      var no = false; try { no = sessionStorage.getItem("podel.ok") === "n"; } catch (e) { /* ignore */ }
+      if (no) { ok = "n"; return; }
       ok = "?";
       Promise.all([
         fetch("/mis/tna-po-deletion", { method: "HEAD", credentials: "same-origin" }).then(function (r) { return /sameorigin/i.test(r.headers.get("x-frame-options") || ""); }),
         fetch("/api/v1/mis/tna-po-deletion/meta", { credentials: "same-origin" }).then(function (r) { return r.ok; })
-      ]).then(function (a) { ok = a[0] && a[1] ? "y" : "n"; later(); }, function () { ok = "n"; });
-      return;
+      ]).then(function (a) { ok = a[0] && a[1] ? "y" : "n"; done(); }, function () { ok = "n"; done(); });
     }
-    if (ok !== "y") return;
+    if (ok === "n") return;
+    if (!c.hasAttribute("data-podel-row")) c.setAttribute("data-podel-row", c.style.gridRow || "");
     c.setAttribute("data-podel", "1");
     var f = c.querySelector("iframe.podel-x");
     if (!f) {
       f = document.createElement("iframe"); f.className = "podel-x"; f.src = URL_; f.title = "PO DELETION - Excel grid";
-      f.style.cssText = "display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:8px;background:#fff";
+      // pd4: hidden until loaded and styled - no flash of the MIS side menu / header inside the frame
+      f.style.cssText = "display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:8px;background:#fff;visibility:hidden";
       c.appendChild(f);
-      f.addEventListener("load", function () { later(); });
+      f.addEventListener("load", function () { run(); f.style.visibility = ""; });
       var hd = c.firstElementChild, btn = document.createElement("button");
       btn.type = "button"; btn.className = "podel-xl"; btn.textContent = "Download Excel";
       btn.style.cssText = "display:none";   // pd3 01-Dec-2026 (Pinku): Download Excel button removed - grid toolbar download icon exports
@@ -103,14 +109,28 @@
     if (fd && fd.head && !fd.getElementById("podel-in")) {   // inside the frame: no MIS header strip, one-line toolbar
       var sx = fd.createElement("style"); sx.id = "podel-in";
       sx.textContent = "header.mast{display:none!important}.content{padding:4px 6px 4px!important}" +
+        ".side,#pa-root{display:none!important}.app{grid-template-columns:minmax(0,1fr)!important}" +   // pd4: no side menu while the page draws
+
         ".sx-tb{gap:4px!important;flex-wrap:nowrap!important}.sx-tb .lbl{display:none!important}.sx-tb input[type=search],.sx-tb input[type=text]{width:120px!important;min-width:0!important}" +
         ".sx-tb .btn.sm{padding-left:7px!important;padding-right:7px!important}" +
         "button[title^='Full screen']{display:none!important}";   // pd3: no Full screen in the report
       fd.head.appendChild(sx);
     }
   }
+  function done() {   // check finished: keep the grid, or remove it and show the report's own table again
+    if (ok !== "n") { later(); return; }
+    try { sessionStorage.setItem("podel.ok", "n"); } catch (e) { /* ignore */ }
+    var c = document.querySelector("section.card[data-podel]"); if (!c) return;
+    var f = c.querySelector("iframe.podel-x"); if (f) f.remove();
+    var b = c.querySelector("button.podel-xl"); if (b) b.remove();
+    for (var i = 1; i < c.children.length; i++) c.children[i].style.display = "";
+    c.style.gridRow = c.getAttribute("data-podel-row") || "";
+    c.removeAttribute("data-podel"); c.removeAttribute("data-podel-row");
+  }
   var tmr = null;
-  function later() { clearTimeout(tmr); tmr = setTimeout(run, 150); }
+  // pd4: at most 150 ms after a change (was: 150 ms after the page went quiet - the report page keeps changing while it
+  // loads, so the grid frame used to start ~2.4 s late)
+  function later() { if (!tmr) tmr = setTimeout(function () { tmr = null; run(); }, 150); }
   new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   window.addEventListener("popstate", later);
   window.addEventListener("resize", later);
