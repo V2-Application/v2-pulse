@@ -6496,18 +6496,20 @@
   (function () {
     var onPage = /^\/mis\/hr-gap/.test(location.pathname);
     // 11-Dec-2026: the MANAGEMENT / NON MANAGEMENT tabs keep the GRC PEND PO WISE look (server formats), not the navy SRM headings
-    if (onPage && !/[?&]rpt=hr-gap-((non)?mngmt|absent|attend|bgt)\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
+    if (onPage && !/[?&]rpt=hr-gap-((non)?mngmt|absent|attend|bgt|empabs)\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
     // 11-Dec-2026 LOC._ABSENT TD/MTD GAP REPORT: the Excel's colours (sheet LOC. WISE, theme accent 2 + 60% = #F8CBAD) -
     // ABSENT band yellow, SUBTOTAL + filter row peach and bold, yellow column before ATR, red rows (sx-absred, P.rowCls)
     // + LOC._ACT EMP. VS. ACT ATTEND. (hr-gap-attend): the same sheet look, its TD band yellow; + LOC._BGT EMP. (hr-gap-bgt)
-    if (onPage && /[?&]rpt=hr-gap-(absent|attend|bgt)\b/i.test(location.search)) {
-      document.documentElement.setAttribute("data-hrabs", "1");
+    // + LOC_EMP._TD/MTD ABSENT (hr-gap-empabs, data-hrabs=emp): its SUBTOTAL / filter row light peach (theme accent 2 + 80%)
+    if (onPage && /[?&]rpt=hr-gap-(absent|attend|bgt|empabs)\b/i.test(location.search)) {
+      document.documentElement.setAttribute("data-hrabs", /[?&]rpt=hr-gap-empabs\b/i.test(location.search) ? "emp" : "1");
       document.head.appendChild(el("style", { text:
         "html[data-hrabs] table.sx thead th.grp{background:#F8CBAD!important;color:#000!important;font-weight:700}" +
         "html[data-hrabs] table.sx thead th.grp[title=ABSENT],html[data-hrabs] table.sx thead th.grp[title=TD]{background:#FFFF00!important}" +
         "html[data-hrabs] table.sx tr.sx-tot td,html[data-hrabs] table.sx tr.sx-afr td{background:#F8CBAD!important;color:#000!important;font-weight:700}" +
         "html[data-hrabs] table.sx th.sx-ydiv,html[data-hrabs] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" +
-        "html[data-hrabs] table.sx tbody tr.sx-absred td{background:#FF0000!important;color:#7B0000!important}" }));
+        "html[data-hrabs] table.sx tbody tr.sx-absred td{background:#FF0000!important;color:#7B0000!important}" +
+        "html[data-hrabs=emp] table.sx tr.sx-tot td,html[data-hrabs=emp] table.sx tr.sx-afr td{background:#FCE4D6!important}" }));
     }
     if (onPage && /\bembed=1\b/.test(location.search)) {
       document.documentElement.classList.add("mis-embed");
@@ -6580,6 +6582,18 @@
       tiles: ["Budget (BGT EMP.)", "Active employees", "DIFF. (BGT - ACT)"],
       sub: "Location-wise seat budget (seat budget master) vs active employees in V2 Parivar HRMS (the Excel's ACT ATTEND. column): DIFF. = BGT EMP. - ACT ATTEND.; below 0 = more staff than budget. ATR / RCA for the HR team.",
       wideDims: ["LOC_NM", "ATR", "RCA"], divider: ["_d_ATR"], rowCls: null });
+    // 11-Dec-2026 (Pinku: the Excel "LOC_EMP._TD-MTD ABSENT GAP REPORT", sheet EMP.-WISE): one row per absent employee
+    RPT["hr-gap-empabs"] = Object.assign({}, RPT["hr-gap-absent"], { t: "LOC_EMP._TD/MTD ABSENT GAP REPORT", ocl: false,
+      tiles: ["Locations", "Absent TD", "Absent MTD"],
+      sub: "Employee-wise absent from V2 Parivar HRMS attendance: every active employee absent at least once this attendance month - TD = absent on the report date (yesterday), MTD = absent days from the 26th to the report date. ATR / HR REMARKS for the HR team.",
+      storeH: ["COMPANY", "LOC_TYPE", "ST", "EMP"], prodH: ["STATUS", "DEPT", "SUBDEPT", "DESIG"], storePill: "Location", prodPill: "Status / dept",
+      frozen0: "_d_LOC_CD", wideDims: ["LOC_NM", "EMP_NM", "DEPT", "SUB_DEPT", "DESGN", "ATR", "HR_REMARKS"],
+      quickF: ["LOC_TYPE", "STATUS", "ST", "DEPT", "SUBDEPT", "DESIG"],
+      grain: "employee", allName: "all employees", rowLabel: "employees", searchPh: "Jump to employee, location…",
+      presetLabels: { store: "LOC TYPE › LOCATION", product: "St-status / dept / sub-dept / designation" },
+      dn: { LOC_CD: "LOC CD", LOC_NM: "LOC NM", LOC_TYPE: "LOC TYPE", ST_STATUS: "ST-STATUS", EMP_CODE: "EMP CODE", EMP_NM: "EMP-NM",
+        DEPT: "DEPT.", SUB_DEPT: "SUB.-DEPT.", DESGN: "DESGN.", HR_REMARKS: "HR REMARKS", REPORT_DATE: "REPORT DATE", REFRESHED_AT: "REFRESHED AT" },
+      divider: [], rowCls: null });   // [] = no yellow column and no block separators, as the sheet
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : CODES[0]; }
     function R() { return RPT[rk()]; }
