@@ -6494,7 +6494,15 @@
   (function () {
     var onPage = /^\/mis\/hr-gap/.test(location.pathname);
     // 11-Dec-2026: the MANAGEMENT / NON MANAGEMENT tabs keep the GRC PEND PO WISE look (server formats), not the navy SRM headings
-    if (onPage && !/[?&]rpt=hr-gap-(non)?mngmt\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
+    if (onPage && !/[?&]rpt=hr-gap-((non)?mngmt|absent)\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
+    // 11-Dec-2026 LOC._ABSENT TD/MTD GAP REPORT: the Excel's colours - ABSENT band yellow, other bands / SUBTOTAL light blue, bold
+    if (onPage && /[?&]rpt=hr-gap-absent\b/i.test(location.search)) {
+      document.documentElement.setAttribute("data-hrabs", "1");
+      document.head.appendChild(el("style", { text:
+        "html[data-hrabs] table.sx thead th.grp{background:#BDD7EE!important;color:#000!important;font-weight:700}" +
+        "html[data-hrabs] table.sx thead th.grp[title=ABSENT]{background:#FFFF00!important}" +
+        "html[data-hrabs] table.sx tr.sx-tot td{background:#BDD7EE!important;color:#000!important;font-weight:700}" }));
+    }
     if (onPage && /\bembed=1\b/.test(location.search)) {
       document.documentElement.classList.add("mis-embed");
       document.head.appendChild(el("style", { text: "html.mis-embed .side,html.mis-embed .mast-top,html.mis-embed #pa-root,html.mis-embed .title-row .sub{display:none!important}" +
@@ -6543,11 +6551,21 @@
     RPT["hr-gap-nonmngmt"] = Object.assign({}, RPT["hr-gap-mngmt"], { t: "NON MANAGEMENT GAP REPORT",
       tiles: ["Non-management budget", "Non-management actual", "Short / excess"],
       sub: "Store-wise non-management manpower from V2 Parivar HRMS: BGT / ACT (V2 PAYROLL) / SH-EX / AGEING for TOTAL and each role (HEAD CASHIER, ELECTRICIAN, INTERNAL, CASHIER, LOBM, TINNY/WINNY - LOBM, DC EXECUTIVE, HK, SG, CUSTOMER RETURN, EXECUTIVE, CSD and the COMMANDO roles). Short in red; [+] opens the folded columns." });
+    // 11-Dec-2026 (Pinku: the Excel "LOC._ABSENT TD MTD GAP REPORT", "exactly Excel format with colour"): one row per location,
+    // rows in LOC CD order, RCA folded behind [+] as in the Excel. Filed in HR > ATTENDANCE.
+    RPT["hr-gap-absent"] = { t: "LOC._ABSENT TD/MTD GAP REPORT", tiles: ["Active employees", "Absent TD", "Absent MTD"], sort: "_d_LOC_CD", ocl: true,
+      sub: "Location-wise absent from V2 Parivar HRMS attendance: ACT EMP. = active employees, TD = absent on the report date (yesterday), DIFF = ACT - TD, MTD = absent days from the 26th (attendance month) to the report date. ATR / RCA / HR REMARKS for the HR team; [+] opens RCA.",
+      storeH: ["COMPANY", "LOC_TYPE", "ST"], prodH: ["STATUS"], storePill: "Location", prodPill: "Status",
+      frozen0: "_d_LOC_CD", wideDims: ["LOC_NM", "ATR", "HR_REMARKS"], quickF: ["LOC_TYPE", "STATUS", "ST"],
+      grain: "location", allName: "all locations", rowLabel: "locations", searchPh: "Jump to location…",
+      presetLabels: { store: "LOC TYPE › LOCATION", product: "Loc status" },
+      dn: { LOC_CD: "LOC CD", LOC_NM: "LOC NM", LOC_TYPE: "LOC TYPE", LOC_STATUS: "LOC STATUS", HR_REMARKS: "HR REMARKS",
+        REPORT_DATE: "REPORT DATE", REFRESHED_AT: "REFRESHED AT" } };
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : CODES[0]; }
     function R() { return RPT[rk()]; }
     var DATES = { NEW_ST_OP_DATE: xlDate, ATTENDANCE_TD: xlDate, LAST_REFRESHED: xlDate, DOJ: xlDate, ST_OP_DATE: xlDate, LAST_PUNCH_DATE: xlDate,
-      OP_DT: xlDate, REFRESHED_AT: xlDate };
+      OP_DT: xlDate, REFRESHED_AT: xlDate, REPORT_DATE: xlDate };
     var P = Object.assign({}, SHARED, {
       short: "Retail HR gap", dimFmt: DATES, attrH: [], storeAttrH: [],
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,

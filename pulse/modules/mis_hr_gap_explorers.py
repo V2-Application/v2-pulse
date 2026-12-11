@@ -10,6 +10,7 @@ inside the report page (pulse-misxl.js). Same pattern as mis_hr_retail_explorer.
     hr-gap-punch  BASED LOCATION VS PUNCH LOCATION GAP REPORT  PULSE.V_HR_PUNCH_LOCATION_GAP   (employee)
     hr-gap-mngmt     MANAGEMENT GAP REPORT                     PULSE.V_HR_MNGMT_GAP_REPORT      (store) } 11-Dec-2026: GRC PEND
     hr-gap-nonmngmt  NON MANAGEMENT GAP REPORT                 PULSE.V_HR_NON_MNGMT_GAP_REPORT  (store) } PO WISE look + folds
+    hr-gap-absent    LOC._ABSENT TD/MTD GAP REPORT             PULSE.V_HR_LOC_ABSENT_GAP        (location) HR > ATTENDANCE
 
 DATA: the same views the Masters grids (hr-seat-bgt-vs-act, hr-naps-bgt-vs-act, hr-geo-attendance, hr-punch-location-gap)
 read - V2 Parivar HRMS, refreshed by their own tasks. Nothing is copied. A row = a row of the view (S.N. = the view's order).
@@ -231,6 +232,42 @@ _mgap_spec("hr-gap-nonmngmt", "NON MANAGEMENT GAP REPORT", f"{SCH}.V_HR_NON_MNGM
             ("EXECUTIVE", "EXECUTIVE", "V2 PAYROLL"), ("CSD", "CSD", "V2 PAYROLL"), ("COMMANDO_CASHIER", "COMMANDO-CASHIER", "ACT"),
             ("COMMANDO_LOBM", "COMMANDO-LOBM", "ACT"), ("COMMANDO_FM", "COMMANDO-FM", "ACT"), ("COMMANDO_DCH", "COMMANDO-DCH", "ACT"),
             ("COMMANDO_DC_EXECUTIVE", "COMMANDO-DC EXECUTIVE", "ACT"), ("COMMANDO_HEAD_CASHIER", "COMMANDO-HEAD CASHIER", "ACT")])
+
+# ── LOC._ABSENT TD/MTD GAP REPORT (11-Dec-2026, Pinku: the Excel "LOC._ABSENT TD MTD GAP REPORT-2026-12-08", sheet LOC. WISE,
+# "exactly Excel format with colour"): one row per location (store / hub / DC / HO) - active employees, absent today (TD),
+# ACT - TD and absent days month to date (26th..report date), then the ATR / RCA / HR REMARKS columns the HR team fills.
+# PULSE.V_HR_LOC_ABSENT_GAP (snowflake/hr-attendance/01_v_hr_loc_absent_gap.sql). Look as the Excel: light-blue (#BDD7EE)
+# bold headings, ABSENT band yellow (page CSS), ATR / RCA / HR REMARKS headings green #92D050, numbers centred, absent TD in
+# red; RCA folded behind [+] as in the Excel's outline. Filed in HR > ATTENDANCE (deploy/add_hr_loc_absent_gap.sql).
+_A_HEAD = {"al": "c", "bg": "#BDD7EE", "fc": "#000000", "b": 1, "wr": 1}
+_A_GRN = dict(_A_HEAD, bg="#92D050")
+s = _Spec("hr-gap-absent", "LOC._ABSENT TD/MTD GAP REPORT", f"{SCH}.V_HR_LOC_ABSENT_GAP", ["LOC_CD"])
+for c, lab in [("LOC_CD", "LOC CD"), ("LOC_NM", "LOC NM"), ("LOC_TYPE", "LOC TYPE"), ("LOC_STATUS", "LOC STATUS")]:
+    s.col(c, lab, None)
+s.num("ACT_EMP", "ACT EMP.", None)
+for c in ("TD", "DIFF", "MTD"):
+    s.num(c, c, "ABSENT")
+for c, lab in [("ATR", "ATR"), ("RCA", "RCA"), ("HR_REMARKS", "HR REMARKS"), ("REPORT_DATE", "REPORT DATE"), ("REFRESHED_AT", "REFRESHED AT")]:
+    s.col(c, lab, None)
+s.ref_col = "REFRESHED_AT"
+s.levels = collections.OrderedDict([
+    ("LOC_TYPE", ("LOC TYPE", "LOC_TYPE", None)), ("STATUS", ("LOC STATUS", "LOC_STATUS", None)),
+    ("ST", ("LOCATION", "LOC_CD", "LOC_NM"))])
+s.frozen = {"_d_LOC_CD": 1, "_d_LOC_NM": 1}
+s.tiles = {"T_ST": "COUNT(*)", "T_BGT": "SUM(ACT_EMP)", "T_ACT": "SUM(TD)", "T_GAP": "SUM(MTD)"}
+s.formats = {}
+for x in s.items:
+    cid = "_d_" + x[1] if x[0] == "d" else x[1]["id"]
+    f = {"head": dict(_A_GRN if cid in ("_d_ATR", "_d_RCA", "_d_HR_REMARKS") else _A_HEAD), "cell": dict(_G_CELL, ff="Calibri", fs=8)}
+    if cid not in ("_d_LOC_NM", "_d_ATR", "_d_HR_REMARKS"):
+        f["cell"]["al"] = "c"
+    if x[0] == "m":
+        f["num"] = {"dec": 0, "sep": "in"}
+    if cid == "g_td":
+        f["rules"] = [{"t": "cell", "op": "gt", "v1": 0, "s": {"fc": "#FF0000", "b": 1}}]
+    s.formats[cid] = f
+s.outline = {"_d_RCA": 1, "_d_REPORT_DATE": 1, "_d_REFRESHED_AT": 1}
+SPECS[s.code] = s
 
 
 def _make(spec):
