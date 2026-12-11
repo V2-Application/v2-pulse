@@ -132,13 +132,20 @@
   .kmeta dd { margin:2px 0 0; font-weight:600; font-size:13px; overflow-wrap:anywhere }
   .kdbody { overflow:auto; min-height:80px; display:flex; flex-direction:column; gap:10px }
   .mets.big { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); max-height:none } .mets.big .x { font-size:19px }
+  /* 2026-12-10 CCTV month wise: a small card per month */
+  .kpi .mets.small:not(.lst), .mets.small { grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); gap:4px }
+  .mets.small .m { padding:4px 6px } .mets.small .l { font-size:9.5px } .mets.small .x { font-size:13px } .mets.big.small .x { font-size:15px }
+  /* 2026-12-10 sortable card grids (click a heading; the Sort control sets all of them) */
+  .mets.lst th[data-ks] { cursor:pointer; user-select:none; white-space:nowrap } .mets.lst th[data-ks]:hover { color:var(--brand) }
+  .mets.lst th[aria-sort="ascending"]::after { content:" ▲"; font-size:9px } .mets.lst th[aria-sort="descending"]::after { content:" ▼"; font-size:9px }
   .mets.lst.full { max-height:none; overflow:visible }
   #kdlg-note:empty { display:none }
   @media (max-width:740px) { .kpair { grid-column:auto; grid-template-columns:1fr } }
   @media (prefers-reduced-motion: reduce) { .kcard, .kcard::before { transition:none } .kcard:hover { transform:none } .kcard.flash { animation:none; outline:3px solid var(--brand) } }
   @media (max-width:560px) { .search { width:100% } .cards { grid-template-columns:1fr } .mets { grid-template-columns:repeat(2, minmax(0, 1fr)) } }
   /* 2026-12-08 summary tiles above OPS KPI */
-  .kstat { grid-template-columns:repeat(5, minmax(0, 1fr)); margin:0 0 16px } .kstat .tile { cursor:default } .kstat .tile:hover { border-color:var(--line) }
+  .kstat { grid-template-columns:repeat(6, minmax(0, 1fr)); margin:0 0 16px } .kstat .tile { cursor:default } .kstat .tile:hover { border-color:var(--line) }
+  @media (max-width:1180px) { .kstat { grid-template-columns:repeat(4, minmax(0, 1fr)) } }
   @media (max-width:900px) { .kstat { grid-template-columns:repeat(3, minmax(0, 1fr)) } }
   @media (max-width:560px) { .kstat { grid-template-columns:repeat(2, minmax(0, 1fr)) } }
   /* 2026-12-08 responsive pass (user: tabs ran out of the cards) */
@@ -181,6 +188,7 @@
       <input class="search" id="q" type="search" placeholder="Search report, group or KPI" aria-label="Search report, group or KPI">
       <label class="ctl">Month <select class="sel" id="month" aria-label="Month: current or a past month (sale cards)"><option value="">CURRENT (LIVE)</option></select></label>
       <label class="ctl">Scope <select class="sel" id="scope" aria-label="Scope: total, territory or zone"><option value="">TOTAL (all my stores)</option></select></label>
+      <label class="ctl">Sort <select class="sel" id="ksort" aria-label="Sort the card grids"><option value="">DEFAULT</option><option value="desc">HIGHEST FIRST</option><option value="asc">LOWEST FIRST</option><option value="az">NAME A-Z</option><option value="za">NAME Z-A</option></select></label>
       <div class="seg" id="gf" role="group" aria-label="Group filter">
         <button type="button" data-g="" aria-pressed="true">All groups</button><button type="button" data-g="TD" aria-pressed="false">TD</button><button type="button" data-g="MTD" aria-pressed="false">MTD</button>
       </div>
@@ -218,7 +226,7 @@
   </div>
 </dialog>
 
-<script src="/retail-ops-dashboard/app.js?v=20261210rd41"></script>
+<script src="/retail-ops-dashboard/app.js?v=20261211rd48"></script>
 
 </body>
 </html>

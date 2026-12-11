@@ -287,6 +287,10 @@
       html += "<tr" + (tot ? ' class="tot"' : clk ? ' class="clk" data-ri="' + ri + '"' : "") + ">";
       vis.forEach(function (i) {
         var v = r[i];
+        if (d.columns[i].remark) {   // GAP REMARKS (2026-12-11): why the row is in the gap, written by the system; wrapped
+          html += '<td class="t rmkc">' + esc(v == null ? "" : v) + "</td>";
+          return;
+        }
         var x = fmt(v, d.columns[i].fmt, d.columns[i].name), wd = XL ? xl().w[i] : 0;
         var lk = /^([^|]{1,24})\|(\?sheet=.*)$/.exec(x[0]);   // "LABEL|?sheet=..&f=..": a link to a tab of this page, filtered (e.g. HL)
         if (lk) { html += '<td class="t"><a href="#" class="inl" data-q="' + esc(lk[2].slice(1)) + '">' + esc(lk[1]) + "</a></td>"; return; }
@@ -420,20 +424,27 @@
     Object.keys(f).forEach(function (k) { if (Number(k) !== col) others[k] = f[k]; });
     var url = "/" + encodeURIComponent(cur) + "/values?col=" + col + qparam() + dparam() +
       (Object.keys(others).length ? "&f=" + encodeURIComponent(JSON.stringify(others)) : "");
-    var me = pop;
-    get(url).then(function (res) {
-      if (pop !== me) return;
-      var chosen = sel ? new Set(sel) : null;
-      var html = res.values.map(function (v) {
-        var label = v[0] === "" ? "(Blanks)" : fmt(v[0], c.fmt, c.name)[0];
-        return '<label class="fv"><input type="checkbox" value="' + esc(v[0]) + '"' + (!chosen || chosen.has(v[0]) ? " checked" : "") + "> <span>" +
-          esc(label) + '</span><em>' + v[1].toLocaleString("en-IN") + "</em></label>";
-      }).join("");
-      if (res.more) html += '<div class="na">Only the first ' + res.values.length + " values are listed; search to narrow.</div>";
-      pop.querySelector(".fl").innerHTML = html || '<div class="na">No values.</div>';
-      syncAll();
-      pop.querySelector(".fs").focus();
-    }).catch(function (e) { if (pop === me) pop.querySelector(".fl").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
+    var me = pop, capped = false, seq = 0, timer = null;
+    // the list; when the column has more than the server lists (2000), the search box asks the server again with &vs=
+    // so every value can be found, not only the first 2000 (2026-12-11 user: EMP-CD search)
+    function fill(vs) {
+      var n = ++seq;
+      get(url + (vs ? "&vs=" + encodeURIComponent(vs) : "")).then(function (res) {
+        if (pop !== me || n !== seq) return;
+        var chosen = sel ? new Set(sel) : null;
+        if (!vs) capped = !!res.more;
+        var html = res.values.map(function (v) {
+          var label = v[0] === "" ? "(Blanks)" : fmt(v[0], c.fmt, c.name)[0];
+          return '<label class="fv"><input type="checkbox" value="' + esc(v[0]) + '"' + (!chosen || chosen.has(v[0]) ? " checked" : "") + "> <span>" +
+            esc(label) + '</span><em>' + v[1].toLocaleString("en-IN") + "</em></label>";
+        }).join("");
+        if (res.more) html += '<div class="na">Only the first ' + res.values.length + " values are listed; search to narrow.</div>";
+        pop.querySelector(".fl").innerHTML = html || '<div class="na">No values.</div>';
+        filterShown();
+        if (!vs) pop.querySelector(".fs").focus();
+      }).catch(function (e) { if (pop === me && n === seq) pop.querySelector(".fl").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
+    }
+    fill("");
 
     function boxes(visibleOnly) {
       return Array.prototype.filter.call(pop.querySelectorAll(".fv"), function (l) { return !visibleOnly || !l.hidden; })
@@ -444,10 +455,17 @@
       all.checked = b.length > 0 && b.every(function (x) { return x.checked; });
       all.indeterminate = !all.checked && b.some(function (x) { return x.checked; });
     }
-    pop.querySelector(".fs").addEventListener("input", function () {
-      var t = this.value.trim().toLowerCase();
-      Array.prototype.forEach.call(pop.querySelectorAll(".fv"), function (l) { l.hidden = t && l.textContent.toLowerCase().indexOf(t) < 0; });
+    function filterShown() {
+      var t = pop.querySelector(".fs").value.trim().toLowerCase();
+      Array.prototype.forEach.call(pop.querySelectorAll(".fv"), function (l) { l.hidden = t && l.querySelector("span").textContent.toLowerCase().indexOf(t) < 0; });
       syncAll();
+    }
+    pop.querySelector(".fs").addEventListener("input", function () {
+      filterShown();
+      if (!capped) return;
+      var t = this.value.trim();
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (pop === me) fill(t); }, 300);
     });
     pop.querySelector(".fall").addEventListener("change", function () { var on = this.checked; boxes(true).forEach(function (x) { x.checked = on; }); });
     pop.querySelector(".fl").addEventListener("change", syncAll);
@@ -507,7 +525,8 @@
       "tr.stk td{position:sticky;z-index:2}tr.stk td.frz{z-index:3}tr.tot td.frz{background:var(--tot)}tbody tr:hover td.frz{background:var(--surface-2)}.frzl{box-shadow:2px 0 0 var(--muted)}" +
       ".fpop .fm{display:block;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:inherit;padding:5px 6px;border-radius:4px;cursor:pointer}" +
       ".fpop .fm:hover{background:var(--surface-2)}.fpop .fm[aria-pressed=true]{color:var(--brand);font-weight:700}" +
-      ".fpop .fmsep{border-bottom:1px solid var(--line);border-radius:0;margin-bottom:6px}";
+      ".fpop .fmsep{border-bottom:1px solid var(--line);border-radius:0;margin-bottom:6px}" +
+      "td.rmkc{min-width:460px!important;max-width:680px;white-space:normal!important;line-height:1.35}";
     document.head.appendChild(st);
     document.getElementById("unfreeze").addEventListener("click", function () { freezes[cur] = -1; render(data); });
     document.getElementById("showall").addEventListener("click", function () { hides[cur] = {}; render(data); });

@@ -152,6 +152,14 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("HR RETAIL explorer not loaded")
+    # Retail Support GAP REPORT in the Excel format - SEAT / NAPS / GEO ATTENDANCE / PUNCH LOCATION (10-Dec-2026, V65022). Guarded.
+    try:
+        from . import mis_hr_gap_explorers
+        for r in mis_hr_gap_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR GAP explorers not loaded")
     # HIERARCHY TRACKER - MANPOWER PLAN tree (10-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
     try:
         from fastapi import Depends as _Depends
@@ -160,6 +168,46 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("HR manpower plan explorer not loaded")
+    # HIGH ATTRITION STORE GAP REPORT Excel grid (10-Dec-2026, Pinku). HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_attrition_explorer
+        app.include_router(mis_hr_attrition_explorer.router, dependencies=[_Depends(mis_hr_attrition_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR high attrition explorer not loaded")
+    # GAP-GENDER RATIO tree (10-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_gender_explorer
+        app.include_router(mis_hr_gender_explorer.router, dependencies=[_Depends(mis_hr_gender_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR gender ratio explorer not loaded")
+    # FBCJ ENTRY GAP REPORT Excel grid (11-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > Retail Finance). Guarded.
+    try:
+        from . import mis_fbcj_gap_explorer
+        app.include_router(mis_fbcj_gap_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("FBCJ entry gap explorer not loaded")
+    # SM-ASM E-CODE RELEASE GAP REPORT Excel grid (11-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT).
+    # HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_smasm_gap_explorer
+        app.include_router(mis_hr_smasm_gap_explorer.router, dependencies=[_Depends(mis_hr_smasm_gap_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("SM-ASM e-code release gap explorer not loaded")
+    # SEAT BGT VS ACT MANPOWER - GAP REPORT Excel grid, GRC PEND PO WISE look (11-Dec-2026, Pinku). HR / EXEC / PLATFORM only.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_seat_gap_explorer
+        app.include_router(mis_hr_seat_gap_explorer.router, dependencies=[_Depends(mis_hr_seat_gap_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR seat gap explorer not loaded")
     from . import mis_day_trend_explorer   # Day Wise Trend Explorer - periods as rows (10-Nov-2026)
     app.include_router(mis_day_trend_explorer.router)
     for r in mis_inv_vert_explorer.routers():

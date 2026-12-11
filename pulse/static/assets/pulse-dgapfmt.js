@@ -12,6 +12,8 @@
      <script defer src="/assets/pulse-dgapfmt.js?v=20261202dg13"></script>      Undo: remove that tag.
    dg11 (1-Dec, V65778): DIV-BGT CONTB% VS AUTO CONTB% page (dgap-div-auto-contb) green -30..+30 inclusive; AUTO CONTB % = % sign only.
    dg12 (2-Dec, V65778): + FL SUB DIV-BGT CONTB% VS AUTO CONTB% page (dgap-fl-subdiv-auto-contb), same rule as dg11.
+   dg14 (10-Dec, V64150): fit / wide button also on the 4 Retail HR gap reports (hr-seat-bgt-vs-act, hr-naps-bgt-vs-act,
+     hr-geo-attendance, hr-punch-location-gap), without the % / red-green formatting. index.html tag ?v=20261210dg14
    dg13 (2-Dec, V65778): AUTO pages - GAP TYPE text green for ">= -30% TO <= +30%", red for "< -30%" / "> +30%".
    Backup of dg10: \\192.168.151.27\D\V2PulseData\backup\dgapfmt-before-auto-contb-20261201 */
 (function () {
@@ -121,7 +123,10 @@
   }
   // ---- FIT TO SCREEN (all DISPLAY GAP pages): wrapped headings, compact cells, font shrinks until the table fits ----
   var FIT_KEY = "dgapFit", FS_MAX = 12, FS_MIN = 10, FS_STEP = 0.5;
-  function fitPage() { return onPage(); }   // 23-Nov dg4: summary + every DISPLAY GAP page (same scope as the % / red formatting)
+  // dg14 (10-Dec, V64150): + the Retail HR gap reports (Retail Support > 01-PAN INDIA SUPPORT (KHUSHAL KUMAR)) - fit / wide
+  // button only, without the DISPLAY GAP % / red-green formatting
+  var FIT_ONLY_RE = /^\/(?:masters|reports)\/view\/hr-(?:seat-bgt-vs-act|naps-bgt-vs-act|geo-attendance|punch-location-gap)(?:[\/?#]|$)/i;
+  function fitPage() { return onPage() || FIT_ONLY_RE.test(location.pathname); }   // dg4: summary + every DISPLAY GAP page
   function fitWanted() { try { return localStorage.getItem(FIT_KEY) !== "0"; } catch (e) { return true; } }
   function fitCss() {
     if (document.getElementById("dgap-fit-css")) return;
@@ -232,5 +237,5 @@
     obs.disconnect(); clearAll();
     document.documentElement.classList.remove("dg-fit");
     var b = document.getElementById("dgap-fit-btn"); if (b) b.remove();
-  }, run: run, version: "20261124dg8" };
+  }, run: run, version: "20261210dg14" };
 })();
