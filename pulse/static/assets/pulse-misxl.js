@@ -97,7 +97,7 @@
   var HRGAP = { "hr-seat-bgt-vs-act": "hr-gap-seat", "hr-naps-bgt-vs-act": "hr-gap-naps", "hr-geo-attendance": "hr-gap-geo",
                 "hr-punch-location-gap": "hr-gap-punch",
                 "hr-mngmt-gap-report": "hr-gap-mngmt", "hr-non-mngmt-gap-report": "hr-gap-nonmngmt",   // 11-Dec-2026 Pinku: + MANAGEMENT GAP REPORT (GRC PEND look)
-                "hr-loc-absent-gap": "hr-gap-absent" }, HG_OK = null;   // 11-Dec-2026 Pinku: HR > ATTENDANCE > LOC._ABSENT TD/MTD GAP REPORT
+                "hr-loc-absent-gap": "hr-gap-absent", "hr-loc-attend-gap": "hr-gap-attend" }, HG_OK = null;   // 11-Dec-2026 Pinku: HR > ATTENDANCE > LOC._ABSENT TD/MTD GAP REPORT
   function hrGap() {
     var m = /^\/masters\/view\/([^\/?#]+)/.exec(location.pathname), code = m ? HRGAP[decodeURIComponent(m[1])] : null;
     var old = document.querySelector("iframe.hrgap-frame");

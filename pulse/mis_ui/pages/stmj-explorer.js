@@ -6496,14 +6496,15 @@
   (function () {
     var onPage = /^\/mis\/hr-gap/.test(location.pathname);
     // 11-Dec-2026: the MANAGEMENT / NON MANAGEMENT tabs keep the GRC PEND PO WISE look (server formats), not the navy SRM headings
-    if (onPage && !/[?&]rpt=hr-gap-((non)?mngmt|absent)\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
+    if (onPage && !/[?&]rpt=hr-gap-((non)?mngmt|absent|attend)\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
     // 11-Dec-2026 LOC._ABSENT TD/MTD GAP REPORT: the Excel's colours (sheet LOC. WISE, theme accent 2 + 60% = #F8CBAD) -
     // ABSENT band yellow, SUBTOTAL + filter row peach and bold, yellow column before ATR, red rows (sx-absred, P.rowCls)
-    if (onPage && /[?&]rpt=hr-gap-absent\b/i.test(location.search)) {
+    // + LOC._ACT EMP. VS. ACT ATTEND. (hr-gap-attend): the same sheet look, its TD band yellow
+    if (onPage && /[?&]rpt=hr-gap-(absent|attend)\b/i.test(location.search)) {
       document.documentElement.setAttribute("data-hrabs", "1");
       document.head.appendChild(el("style", { text:
         "html[data-hrabs] table.sx thead th.grp{background:#F8CBAD!important;color:#000!important;font-weight:700}" +
-        "html[data-hrabs] table.sx thead th.grp[title=ABSENT]{background:#FFFF00!important}" +
+        "html[data-hrabs] table.sx thead th.grp[title=ABSENT],html[data-hrabs] table.sx thead th.grp[title=TD]{background:#FFFF00!important}" +
         "html[data-hrabs] table.sx tr.sx-tot td,html[data-hrabs] table.sx tr.sx-afr td{background:#F8CBAD!important;color:#000!important;font-weight:700}" +
         "html[data-hrabs] table.sx th.sx-ydiv,html[data-hrabs] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" +
         "html[data-hrabs] table.sx tbody tr.sx-absred td{background:#FF0000!important;color:#7B0000!important}" }));
@@ -6569,6 +6570,11 @@
       divider: ["_d_ATR"],
       // the Excel's red rows are marked by hand; here a location is red when half or more of its staff are absent TD (5+ staff)
       rowCls: function (r) { var a = Number(r.v && r.v.g_act_emp), t = Number(r.v && r.v.g_td); return a >= 5 && t * 2 >= a ? "sx-absred" : null; } };
+    // 11-Dec-2026 (Pinku: the Excel "LOC._ACT EMP. VS. ACT ATTEND. GAP REPORT"): the ABSENT page's look, its own columns
+    RPT["hr-gap-attend"] = Object.assign({}, RPT["hr-gap-absent"], { t: "LOC._ACT EMP. VS. ACT ATTEND. GAP REPORT",
+      tiles: ["Active employees", "Attended TD", "Not attended (DIFF.)"],
+      sub: "Location-wise from V2 Parivar HRMS attendance: ACT EMP. = active employees, ACT ATTEND. = employees Present / MIS / Half or Quarter Day Absent on the report date (yesterday), DIFF. = ACT EMP. - ACT ATTEND. RCA / ATR / HR REMARKS for the HR team; [+] opens HR REMARKS.",
+      wideDims: ["LOC_NM", "RCA", "ATR"], divider: ["_d_RCA"], rowCls: null });
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : CODES[0]; }
     function R() { return RPT[rk()]; }
