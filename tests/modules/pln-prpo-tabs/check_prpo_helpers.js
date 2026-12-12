@@ -31,6 +31,9 @@ assert.strictEqual(u.searchParams.get("xj"), null);
 assert.strictEqual(u.searchParams.get("embed"), null);
 
 // a maj-cat with &, space and / survives the address round trip; xm carries the month offset
+// the TRF IN button / click opens the TRF IN REQ report (only the TRF IN REQ column)
+assert(/\["pln-trf-in-req", "TRF IN"\]/.test(src), "the TRF IN button must open pln-trf-in-req");
+assert(/prpoHref\("pln-trf-in-req", \{ xj:/.test(src), "the MAJ_CAT click must open pln-trf-in-req");
 u = new URL(h.prpoHref("pln-trf-in", { xj: { MAJ_CAT: "A&B C/D" }, xm: 2 }), "http://x");
 assert.deepStrictEqual(JSON.parse(u.searchParams.get("xj")), { MAJ_CAT: "A&B C/D" });
 assert.strictEqual(u.searchParams.get("xm"), "2");

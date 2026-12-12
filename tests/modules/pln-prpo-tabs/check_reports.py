@@ -17,11 +17,20 @@ assert r[0] == "trf-req-out" and r[1] == "TRF IN REQ vs TRF OUT · RDC-MJ", r[:2
 assert r[4] == ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], r[4]
 assert r[5] == ["TRF_IN_REQ", "CM_TRF_OUT", "REQ_OUT_DIFF", "STORES"], r[5]
 
+# 12-Dec-2026 (user: "why show all column i need only trf in req column"): the TRF IN button's own report - the TRF IN plan with
+# only TRF IN REQ by default (the menu's pln-trf-in keeps all its columns)
+q = px.REPORTS["pln-trf-in-req"]
+assert q[0] == "trf-req" and q[5] == ["TRF_IN_Q"], q
+assert q[4] == ["ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT"], q[4]
+lab = {m[0]: m[1] for m in px.VIEWS["trf-req"]["meas"]}
+assert lab["TRF_IN_Q"] == "TRF IN REQ-Q", lab["TRF_IN_Q"]
+assert {m[0]: m[1] for m in px.VIEWS["trf"]["meas"]}["TRF_IN_Q"] == "TRF-IN-Q", "the menu TRF IN keeps its heading"
+
 js = open("pulse/mis_ui/pages/stmj-explorer.js", encoding="utf-8").read()
 m = re.search(r'^\s*var RPT = (\{"pln-.*\});\s*$', js, re.M)
 assert m, "Planning RPT literal not found in stmj-explorer.js"
 rpt, spec = json.loads(m.group(1)), px.page_spec()
-for code in ("pln-var-po-pr-po-mj", "pln-trf-in", CODE):
+for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", CODE):
     assert rpt.get(code) == spec[code], f"RPT[{code!r}] in stmj-explorer.js differs from page_spec()"
 print("ok: report", CODE, "and the RPT entries of the 3 button reports")
 
