@@ -23,7 +23,7 @@ assert px.VIEWS["trf-req-out"]["tile"][0] == "CM_TRF_OUT", px.VIEWS["trf-req-out
 # only TRF IN REQ by default (the menu's pln-trf-in keeps all its columns)
 q = px.REPORTS["pln-trf-in-req"]
 assert q[0] == "trf-req" and q[5] == ["TRF_IN_Q"], q
-assert q[4] == ["ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT"], q[4]
+assert q[4] == ["ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH"], q[4]
 lab = {m[0]: m[1] for m in px.VIEWS["trf-req"]["meas"]}
 assert lab["TRF_IN_Q"] == "TRF IN REQ-Q", lab["TRF_IN_Q"]
 assert {m[0]: m[1] for m in px.VIEWS["trf"]["meas"]}["TRF_IN_Q"] == "TRF-IN-Q", "the menu TRF IN keeps its heading"
@@ -36,9 +36,10 @@ rpt, spec = json.loads(m.group(1)), px.page_spec()
 # (V_PLN_PP: BGT_PUR_Q = DFS's BGT_PURCHASE_INITIAL x 1000) by RDC, opening with only BGT INIT PUR-Q
 u = px.REPORTS["pln-pur-init"]
 assert u[0] == "pp-init" and u[5] == ["PUR_Q"], u
-assert u[4] == ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], u[4]
+# 12-Dec-2026 (user: "in purchase no need to show rdc cd rdc nm" / "seg div also"): no RDC / SEG / DIV - rows total over RDCs
+assert u[4] == ["MAJ_CAT", "MONTH"], u[4]   # + "sub division also no need" / "ssn also no need in purchase"
 assert {m[0]: m[1] for m in px.VIEWS["pp-init"]["meas"]}["PUR_Q"] == "BGT INIT PUR-Q"
-assert "RDC" in px._levels(px.VIEWS["pp-init"]), "PURCHASE needs the RDC level"
+assert "RDC" not in px._levels(px.VIEWS["pp-init"]), "PURCHASE shows no RDC"
 assert {m[0]: m[1] for m in px.VIEWS["pp"]["meas"]}["PUR_Q"] == "PUR-Q", "the menu's purchase plan keeps its heading"
 # 12-Dec-2026 (user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also auto pr"):
 # AUTO PR - DFS's auto PR by maj-cat (AKS_GOLD.VW_AUTO_PR_MAJ_LIVE, thousands -> pieces), month as a row level like PR-PO
@@ -49,6 +50,14 @@ v = px.VIEWS["auto-pr"]
 assert v["view"] == "V2RETAIL.AKS_GOLD.VW_AUTO_PR_MAJ_LIVE" and v["month"] is False, v["view"]
 assert "SUM(BGT_PUR_Q_INIT) * 1000" in px._sql({m[0]: m for m in v["meas"]}["AUTO_PR_Q"], lambda c: c)
 assert px._levels(v)["MONTH"][1] == "MONTH_YEAR"
+# 12-Dec-2026 (user: "verticle month column ... month year"): TRF IN and PURCHASE have MONTH ('JAN-2027') as a row level, as AUTO PR
+for vk, code, view in (("trf-req", "pln-trf-in-req", "V_PLN_TRF_IN_MY"), ("pp-init", "pln-pur-init", "V_PLN_PP_MY")):
+    vv = px.VIEWS[vk]
+    assert vv["view"] == "V2RETAIL.PULSE." + view and vv["month"] is False, (vk, vv["view"], vv["month"])
+    assert px._levels(vv)["MONTH"][1] == "MONTH_YEAR", vk
+    path = px.REPORTS[code][4]
+    assert path[path.index("MAJ_CAT") + 1] == "MONTH", (code, path)
+assert px.VIEWS["trf"]["month"] is True and px.VIEWS["pp"]["month"] is True, "the menu reports keep their M1 / M2 months"
 for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-auto-pr", CODE):
     assert rpt.get(code) == spec[code], f"RPT[{code!r}] in stmj-explorer.js differs from page_spec()"
 print("ok: report", CODE, "and the RPT entries of the 3 button reports")
