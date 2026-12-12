@@ -37,7 +37,7 @@ rpt, spec = json.loads(m.group(1)), px.page_spec()
 u = px.REPORTS["pln-pur-init"]
 assert u[0] == "pp-init" and u[5] == ["PUR_Q"], u
 # 12-Dec-2026 (user: "in purchase no need to show rdc cd rdc nm" / "seg div also"): no RDC / SEG / DIV - rows total over RDCs
-assert u[4] == ["SUB_DIV", "MAJ_CAT", "MONTH", "SSN"], u[4]
+assert u[4] == ["MAJ_CAT", "MONTH"], u[4]   # + "sub division also no need" / "ssn also no need in purchase"
 assert {m[0]: m[1] for m in px.VIEWS["pp-init"]["meas"]}["PUR_Q"] == "BGT INIT PUR-Q"
 assert "RDC" not in px._levels(px.VIEWS["pp-init"]), "PURCHASE shows no RDC"
 assert {m[0]: m[1] for m in px.VIEWS["pp"]["meas"]}["PUR_Q"] == "PUR-Q", "the menu's purchase plan keeps its heading"

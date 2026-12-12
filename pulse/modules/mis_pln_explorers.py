@@ -1944,7 +1944,7 @@ VIEWS["pp-init"] = dict(VIEWS["pp"], view=f"{SCH}.V_PLN_PP_MY", month=False, ext
                         meas=[(m[0], "BGT INIT PUR-Q") + m[2:] if m[0] == "PUR_Q" else m for m in VIEWS["pp"]["meas"]],
                         tile=("PUR_Q", "BGT INIT PUR (all months)"))
 REPORTS["pln-pur-init"] = ("pp-init", "BGT INIT PURCHASE · RDC-MJ (APPROVED)", "report_detail", "detail",
-                           ["SUB_DIV", "MAJ_CAT", "MONTH", "SSN"], ["PUR_Q"])   # user: "no need to show rdc cd rdc nm" / "seg div also"
+                           ["MAJ_CAT", "MONTH"], ["PUR_Q"])   # user: no RDC / SEG / DIV / SUB DIV / SSN - maj-cat x month
 # AUTO PR button (12-Dec-2026, user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also
 # auto pr, when open auto on that maj_cat"): DFS's auto PR (BGT_PUR_Q_INIT by month x RDC x maj-cat x season, GRID_LEVEL 'MAJ' only),
 # read straight from AKS_GOLD (the MIS role reads it; no PULSE view). DFS keeps thousands -> x 1000 = pieces, as V_PLN_PP. Month is a
