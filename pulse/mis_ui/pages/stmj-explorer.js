@@ -5771,7 +5771,7 @@
     gbyNames: { ART: "Variant article" },
     gbyCommon: [["ST"], ["MAJ_CAT"], ["ST", "MAJ_CAT"], ["GEN_ART"], ["ST", "GEN_ART"], ["ART"], ["ZONE", "ART"], ["GEN_ART", "ART"], ["VENDOR"], ["ST", "VENDOR"], ["MAJ_CAT", "VENDOR"], ["MRP"], ["SIZE"]], sortRe: /^S_\w+__SALE_V$/, notBuilt: BUILT_DAILY,
     prodH: ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MC", "GEN_ART", "ART"], wideDims: ["ST_NM", "RDC_NM", "GEN_ART_DESC", "MERGE_VENDOR_NAME", "MC_DESC"],
-    attrH: ["VENDOR", "VND", "VND_DESIGN", "MRP", "ART_DESC", "ART_STATUS", "ART_TYPE", "ALC_ART_TYPE", "NATURE", "SUB_CAT", "MACRO_MVGR", "MAIN_MVGR", "FAB1", "FAB2", "M_FAB", "M_FAB2",   // ALC_ART_TYPE: 03-Dec-2026 (user) ART_TYPE (ALC) in the Product hierarchy pill
+    attrH: ["VENDOR", "VND", "VND_DESIGN", "MRP", "ART_DESC", "ART_STATUS", "ART_TYPE", "ALC_ART_TYPE", "ART_HV", "C_ART", "NATURE", "SUB_CAT", "MACRO_MVGR", "MAIN_MVGR", "FAB1", "FAB2", "M_FAB", "M_FAB2",   // ALC_ART_TYPE: 03-Dec-2026 (user) ART_TYPE (ALC) in the Product hierarchy pill
             "SAP_CLR", "COLOR", "CLR_CODE_SAP", "CLR_CODE", "SAP_SIZE", "SIZE", "SIZE_DIM", "FIT", "PATTERN", "WEAVE1", "WEAVE2", "WEAVE3", "M_WEAVE_01", "M_WEAVE_02", "M_BODY_STYLE", "AGE_GRP", "BUY_TYPE", "REG_SEG", "SSN"],
     attrMore: /^(M_|PAK_SZ$|REF_ART$|CLR_MAP_DT$|SZ_MAP_DT$|PM_GA_DESC$|ART_CR_DT$|ART_COST$|F_GRC_DT$|L_GRC_DT$|VND_CITY$|MVND_CITY$|SUB_CAT_CODE$)/,
     trendTo: { page: "/mis/day-trend-explorer", key: "dtx.handoff",
