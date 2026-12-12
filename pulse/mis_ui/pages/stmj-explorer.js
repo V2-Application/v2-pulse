@@ -450,6 +450,18 @@
     Object.defineProperty(R, "stateKey", { get: function () { return base + ".hv"; } });
     return R;
   }
+  // HOVER MENU (12-Dec-2026, PR-PO "hover maj_cat - two options"): the cell's menu opens after a short hover or on a click, and
+  // closes when the pointer has left both the cell and the menu (or on Esc / a click elsewhere, M.menu's own rules)
+  function hoverMenu(cell, items, off) {
+    var tIn = 0, tOut = 0, pop = null;
+    function open() { if (off()) return; if (pop && document.body.contains(pop)) return; pop = M.menu(cell, items());
+      pop.addEventListener("mouseenter", function () { clearTimeout(tOut); });
+      pop.addEventListener("mouseleave", function () { tOut = setTimeout(shut, 250); }); }
+    function shut() { if (pop && document.body.contains(pop) && M.closePop) M.closePop(); pop = null; }
+    cell.addEventListener("mouseenter", function () { clearTimeout(tOut); tIn = setTimeout(open, 300); });
+    cell.addEventListener("mouseleave", function () { clearTimeout(tIn); tOut = setTimeout(shut, 250); });
+    cell.addEventListener("click", function (e) { if (off()) return; e.stopPropagation(); clearTimeout(tIn); open(); });
+  }
   function register(id, P0) {
     EXPL.push({ id: id, api: P0.api, title: P0.title || P0.short || id, stateKey: P0.stateKey });
     M.page(id, {
@@ -4570,8 +4582,11 @@
           if (BLK[m.k]) td.classList.add("sx-blk"); if (YDIV[m.k]) td.classList.add("sx-ydiv");
           // 25-Nov-2026 (P.jump, allocation reports): a click on a store / MAJ-CAT cell opens the next report on that value
           if (P.jump && m.f === "t" && !m.tcol && !(TDN && ti)) (function (td0, j) {
-            if (!j) return; td0.classList.add("sx-clink"); td0.title = "Click: open " + P.jump.label(j);
-            td0.addEventListener("click", function (e) { if (td0.closest(".sxf-mode") || (FX.mode && FX.mode())) return; e.stopPropagation(); P.jump.go(j, pickVals()); });
+            if (!j) return; td0.classList.add("sx-clink");
+            var off = function () { return td0.closest(".sxf-mode") || (FX.mode && FX.mode()); };
+            if (P.jump.items) { hoverMenu(td0, function () { return P.jump.items(j); }, off); return; }   // 12-Dec-2026: PR-PO's TRF IN / PURCHASE
+            td0.title = "Click: open " + P.jump.label(j);
+            td0.addEventListener("click", function (e) { if (off()) return; e.stopPropagation(); P.jump.go(j, pickVals()); });
           })(td, P.jump.of(m.src, r.d));
           onDouble(td, function () { drillCell(r, m); });
           // 18-Nov-2026 (user: find a value's allocation data in every allocation report): right-click a text cell
@@ -7610,16 +7625,21 @@
       return n >= 0 && n <= 11 ? n : null;
     }
     function nodeVals(n) { var o = {}; (n.path || []).forEach(function (p) { o[p.level] = p.value; }); if (n.level) o[n.level] = n.value; return o; }
+    // the MAJ_CAT menu (12-Dec-2026, user: "when i hover maj_cat so give two option trf in or purchase which i click open"):
+    // TRF IN and PURCHASE, both filtered to the maj-cat and on the row's month; full page loads, so the xj handler runs
+    function prpoLinks(j) {
+      var mo = j.n != null ? " \u00b7 " + (j.n ? "CM+" + j.n : "CM") : "";
+      return [["pln-trf-in-req", "TRF IN"], ["pln-trf-req-out", "PURCHASE"]].map(function (t) {
+        return { t: t[1], label: t[1] + " for " + j.mc + mo, href: prpoHref(t[0], { xj: { MAJ_CAT: j.mc }, xm: j.n }) }; });
+    }
+    function prpoItems(j) { return prpoLinks(j).map(function (x) { return { label: "Open " + x.label, icon: "search", fn: function () { location.href = x.href; } }; }); }
     P.jump = {
       of: function (col, d) { return prpoJumpOf(rk(), col, d); },
-      label: function (j) { return "TRF IN for " + j.mc + (j.n != null ? " · " + (j.n ? "CM+" + j.n : "CM") : ""); },
-      go: function (j) { location.href = prpoHref("pln-trf-in-req", { xj: { MAJ_CAT: j.mc }, xm: j.n }); }   // full load: the xj handler runs
+      label: function (j) { return "TRF IN or PURCHASE for " + j.mc; },
+      items: prpoItems   // Detail: hover / click the cell shows these (shared cell code), instead of opening one report
     };
-    // Tree: right-click a MAJ_CAT row (or a DEL MONTH / BAND row under it) -> the same click-through
-    P.nodeMenu = function (n) {
-      var j = prpoJumpOf(rk(), "MAJ_CAT", nodeVals(n));
-      return j ? [{ label: "Open " + P.jump.label(j), icon: "search", fn: function () { P.jump.go(j); } }] : [];
-    };
+    // Tree: right-click a MAJ_CAT row (or a DEL MONTH / BAND row under it) -> the same two
+    P.nodeMenu = function (n) { var j = prpoJumpOf(rk(), "MAJ_CAT", nodeVals(n)); return j ? prpoItems(j) : []; };
     Object.defineProperty(P, "tabs", { configurable: true, get: function () {
       var k = rk(); if (!PRPO.some(function (t) { return t[0] === k; })) return undefined;
       return function () { return PRPO.map(function (t) { return { k: t[0], t: t[1], href: prpoHref(t[0]), tip: RPT[t[0]] ? RPT[t[0]].t : t[1] }; }); }; } });

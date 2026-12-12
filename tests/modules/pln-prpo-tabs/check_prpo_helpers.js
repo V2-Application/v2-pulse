@@ -12,7 +12,7 @@ function grab(name) {
 }
 function load(search) {
   const location = { origin: "http://localhost:8881", search: search || "" };
-  return new Function("location", grab("bandNo") + "\n" + grab("prpoHref") + "\n" + grab("prpoJumpOf") + "\n" + grab("nodeVals") + "\n" + grab("delMonthNo") + "\n" + grab("applyPrpoJump") + "\nreturn { bandNo, prpoHref, prpoJumpOf, nodeVals, delMonthNo, applyPrpoJump };")(location);
+  return new Function("location", grab("bandNo") + "\n" + grab("prpoHref") + "\n" + grab("prpoJumpOf") + "\n" + grab("nodeVals") + "\n" + grab("delMonthNo") + "\n" + grab("applyPrpoJump") + "\n" + grab("prpoLinks") + "\nreturn { bandNo, prpoHref, prpoJumpOf, nodeVals, delMonthNo, applyPrpoJump, prpoLinks };")(location);
 }
 
 let h = load("?rpt=pln-var-po-pr-po-mj");
@@ -33,7 +33,6 @@ assert.strictEqual(u.searchParams.get("embed"), null);
 // a maj-cat with &, space and / survives the address round trip; xm carries the month offset
 // the TRF IN button / click opens the TRF IN REQ report (only the TRF IN REQ column)
 assert(/\["pln-trf-in-req", "TRF IN"\]/.test(src), "the TRF IN button must open pln-trf-in-req");
-assert(/prpoHref\("pln-trf-in-req", \{ xj:/.test(src), "the MAJ_CAT click must open pln-trf-in-req");
 u = new URL(h.prpoHref("pln-trf-in", { xj: { MAJ_CAT: "A&B C/D" }, xm: 2 }), "http://x");
 assert.deepStrictEqual(JSON.parse(u.searchParams.get("xj")), { MAJ_CAT: "A&B C/D" });
 assert.strictEqual(u.searchParams.get("xm"), "2");
@@ -75,4 +74,19 @@ assert.strictEqual(sv.view, "detail"); assert.strictEqual(sv.page, 1); assert.st
 assert.deepStrictEqual(sv.cols, ["X"]);
 assert.strictEqual(h.applyPrpoJump({ mA: "r:7" }, { MAJ_CAT: "M_JEANS" }, null).mA, "r:0");   // no month -> CM
 assert.strictEqual(h.applyPrpoJump({}, { MAJ_CAT: "M_JEANS" }, "99").mA, "r:0");             // out of range -> CM
-console.log("ok: bandNo + prpoHref + prpoJumpOf + nodeVals + delMonthNo + applyPrpoJump");
+
+// 12-Dec-2026 (user: "when i hover maj_cat so give two option trf in or purchase"): the MAJ_CAT menu - TRF IN and PURCHASE,
+// both filtered to the maj-cat and on the row's month
+let L = h.prpoLinks({ mc: "A&B C/D", n: 3 });
+assert.deepStrictEqual(L.map((x) => x.t), ["TRF IN", "PURCHASE"]);
+L.forEach((x, i) => {
+  const q = new URL(x.href, "http://x").searchParams;
+  assert.strictEqual(q.get("rpt"), ["pln-trf-in-req", "pln-trf-req-out"][i]);
+  assert.deepStrictEqual(JSON.parse(q.get("xj")), { MAJ_CAT: "A&B C/D" });
+  assert.strictEqual(q.get("xm"), "3");
+  assert.ok(/A&B C\/D/.test(x.label) && /CM\+3/.test(x.label), x.label);
+});
+L = h.prpoLinks({ mc: "M_JEANS", n: null });
+assert.strictEqual(new URL(L[1].href, "http://x").searchParams.get("xm"), null);
+assert.ok(!/CM/.test(L[0].label), L[0].label);
+console.log("ok: bandNo + prpoHref + prpoJumpOf + nodeVals + delMonthNo + applyPrpoJump + prpoLinks");
