@@ -7634,10 +7634,9 @@
       return ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"][t.getMonth()] + "-" + t.getFullYear();
     }
     function prpoLinks(j) {
-      var mo = j.n != null ? " \u00b7 " + (j.n ? "CM+" + j.n : "CM") : "";
       return [["pln-trf-in-req", "TRF IN"], ["pln-pur-init", "PURCHASE"], ["pln-auto-pr", "AUTO PR"]].map(function (t) {
-        var xj = { MAJ_CAT: j.mc }; if (j.n != null && t[0] !== "pln-pur-init") xj.MONTH = monLabel(j.n);   // PURCHASE: the maj-cat's every month (user, 12-Dec-2026)
-        return { t: t[1], label: t[1] + " for " + j.mc + (t[0] === "pln-pur-init" ? " \u00b7 all months" : mo), href: prpoHref(t[0], { xj: xj, xm: j.n }) }; });
+        var xj = { MAJ_CAT: j.mc };   // the maj-cat's every month (user, 12-Dec-2026: "... also open all month when open via maj_cat")
+        return { t: t[1], label: t[1] + " for " + j.mc + " \u00b7 all months", href: prpoHref(t[0], { xj: xj }) }; });
     }
     function prpoItems(j) { return prpoLinks(j).map(function (x) { return { label: "Open " + x.label, icon: "search", fn: function () { location.href = x.href; } }; }); }
     P.jump = {
