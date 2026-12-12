@@ -1,0 +1,44 @@
+// PR-PO | TRF IN | PURCHASE (12-Dec-2026): the pure helpers of the Planning block in stmj-explorer.js - bandNo (BAND -> month
+// offset) and prpoHref (button / click-through address). Pulled out of the page file by name and run here.
+// Run: node tests/modules/pln-prpo-tabs/check_prpo_helpers.js
+const fs = require("fs"), assert = require("assert");
+const src = fs.readFileSync("pulse/mis_ui/pages/stmj-explorer.js", "utf8");
+function grab(name) {
+  const i = src.indexOf("function " + name + "(");
+  assert(i >= 0, name + " not found in stmj-explorer.js");
+  let d = 0, j = src.indexOf("{", i);
+  for (let k = j; k < src.length; k++) { if (src[k] === "{") d++; else if (src[k] === "}" && --d === 0) return src.slice(i, k + 1); }
+  throw new Error("unbalanced " + name);
+}
+function load(search) {
+  const location = { origin: "http://localhost:8881", search: search || "" };
+  return new Function("location", grab("bandNo") + "\n" + grab("prpoHref") + "\nreturn { bandNo, prpoHref };")(location);
+}
+
+let h = load("?rpt=pln-var-po-pr-po-mj");
+assert.strictEqual(h.bandNo("CM"), 0);
+assert.strictEqual(h.bandNo("CM+3"), 3);
+assert.strictEqual(h.bandNo("CM+11"), 11);
+assert.strictEqual(h.bandNo(""), null);
+assert.strictEqual(h.bandNo(null), null);
+assert.strictEqual(h.bandNo("CM-1"), null);
+
+let u = new URL(h.prpoHref("pln-trf-req-out"), "http://x");
+assert.strictEqual(u.pathname, "/mis/pln-explorer");
+assert.strictEqual(u.searchParams.get("rpt"), "pln-trf-req-out");
+assert.strictEqual(u.searchParams.get("from"), "prpo");
+assert.strictEqual(u.searchParams.get("xj"), null);
+assert.strictEqual(u.searchParams.get("embed"), null);
+
+// a maj-cat with &, space and / survives the address round trip; xm carries the month offset
+u = new URL(h.prpoHref("pln-trf-in", { xj: { MAJ_CAT: "A&B C/D" }, xm: 2 }), "http://x");
+assert.deepStrictEqual(JSON.parse(u.searchParams.get("xj")), { MAJ_CAT: "A&B C/D" });
+assert.strictEqual(u.searchParams.get("xm"), "2");
+// no month -> no xm (TRF IN then opens on CM)
+u = new URL(h.prpoHref("pln-trf-in", { xj: { MAJ_CAT: "M_JEANS" }, xm: null }), "http://x");
+assert.strictEqual(u.searchParams.get("xm"), null);
+
+// inside the V2Pulse frame, embed=1 is kept
+h = load("?rpt=pln-var-po-pr-po-mj&embed=1");
+assert.strictEqual(new URL(h.prpoHref("pln-trf-in"), "http://x").searchParams.get("embed"), "1");
+console.log("ok: bandNo + prpoHref");
