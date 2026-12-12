@@ -5003,7 +5003,8 @@
           if (x.total) return; e.preventDefault();
           M.menu(tr.firstChild, [{ label: "Drill into " + n.value, icon: "chev", fn: function () { drillInto(n); } },
             { label: "Slice everything by " + LV[n.level].label + " = " + n.value, icon: "filter", fn: function () { st.filters[n.level] = [n.value]; persist(); drawSlicers(); refresh(); } },
-            { label: "Expand all under it (one level)", icon: "plus", fn: function () { expandLevel(n); } }].concat(P.xref && P.xref.field(n.level) ? [{ label: "Find \u201c" + n.value + "\u201d in all allocation reports", icon: "search", fn: function () { P.xref.open(n.level, String(n.value), pickVals()); } }] : []));
+            { label: "Expand all under it (one level)", icon: "plus", fn: function () { expandLevel(n); } }].concat(P.xref && P.xref.field(n.level) ? [{ label: "Find \u201c" + n.value + "\u201d in all allocation reports", icon: "search", fn: function () { P.xref.open(n.level, String(n.value), pickVals()); } }] : [])
+            .concat(P.nodeMenu ? (P.nodeMenu(n) || []) : []));   // P.nodeMenu (12-Dec-2026): report-specific items, e.g. PR-PO's "Open TRF IN for <maj-cat>"
         });
         tb.appendChild(tr);
       });
@@ -7593,6 +7594,22 @@
       if (x && x.xm != null) u.searchParams.set("xm", String(x.xm));
       return u.pathname + u.search;
     }
+    // the click: on the PR-PO report, a MAJ_CAT value -> {mc, n} (n = the row's BAND as CM+n, null without one)
+    function prpoJumpOf(code, col, d) {
+      if (code !== "pln-var-po-pr-po-mj" || col !== "MAJ_CAT" || !d || d.MAJ_CAT == null || d.MAJ_CAT === "") return null;
+      return { mc: String(d.MAJ_CAT), n: bandNo(d.BAND) };
+    }
+    function nodeVals(n) { var o = {}; (n.path || []).forEach(function (p) { o[p.level] = p.value; }); if (n.level) o[n.level] = n.value; return o; }
+    P.jump = {
+      of: function (col, d) { return prpoJumpOf(rk(), col, d); },
+      label: function (j) { return "TRF IN for " + j.mc + (j.n != null ? " · " + (j.n ? "CM+" + j.n : "CM") : ""); },
+      go: function (j) { location.href = prpoHref("pln-trf-in", { xj: { MAJ_CAT: j.mc }, xm: j.n }); }   // full load: the xj handler runs
+    };
+    // Tree: right-click a MAJ_CAT row (or a DEL MONTH / BAND row under it) -> the same click-through
+    P.nodeMenu = function (n) {
+      var j = prpoJumpOf(rk(), "MAJ_CAT", nodeVals(n));
+      return j ? [{ label: "Open " + P.jump.label(j), icon: "search", fn: function () { P.jump.go(j); } }] : [];
+    };
     Object.defineProperty(P, "tabs", { configurable: true, get: function () {
       var k = rk(); if (!(k === "pln-var-po-pr-po-mj" || k === "pln-trf-req-out" || (k === "pln-trf-in" && fromPrpo()))) return undefined;
       return function () { return PRPO.map(function (t) { return { k: t[0], t: t[1], href: prpoHref(t[0]), tip: RPT[t[0]] ? RPT[t[0]].t : t[1] }; }); }; } });

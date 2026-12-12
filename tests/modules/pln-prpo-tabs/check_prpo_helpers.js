@@ -12,7 +12,7 @@ function grab(name) {
 }
 function load(search) {
   const location = { origin: "http://localhost:8881", search: search || "" };
-  return new Function("location", grab("bandNo") + "\n" + grab("prpoHref") + "\nreturn { bandNo, prpoHref };")(location);
+  return new Function("location", grab("bandNo") + "\n" + grab("prpoHref") + "\n" + grab("prpoJumpOf") + "\n" + grab("nodeVals") + "\nreturn { bandNo, prpoHref, prpoJumpOf, nodeVals };")(location);
 }
 
 let h = load("?rpt=pln-var-po-pr-po-mj");
@@ -41,4 +41,17 @@ assert.strictEqual(u.searchParams.get("xm"), null);
 // inside the V2Pulse frame, embed=1 is kept
 h = load("?rpt=pln-var-po-pr-po-mj&embed=1");
 assert.strictEqual(new URL(h.prpoHref("pln-trf-in"), "http://x").searchParams.get("embed"), "1");
-console.log("ok: bandNo + prpoHref");
+
+// MAJ_CAT click (Detail): only on the PR-PO report, only the MAJ_CAT column, month from the row's BAND
+const PR = "pln-var-po-pr-po-mj";
+assert.deepStrictEqual(h.prpoJumpOf(PR, "MAJ_CAT", { MAJ_CAT: "M_JEANS", BAND: "CM+3" }), { mc: "M_JEANS", n: 3 });
+assert.deepStrictEqual(h.prpoJumpOf(PR, "MAJ_CAT", { MAJ_CAT: "M_JEANS" }), { mc: "M_JEANS", n: null });
+assert.strictEqual(h.prpoJumpOf(PR, "MAJ_CAT", { MAJ_CAT: "" }), null);
+assert.strictEqual(h.prpoJumpOf(PR, "SEG", { SEG: "APP", MAJ_CAT: "M_JEANS" }), null);
+assert.strictEqual(h.prpoJumpOf("pln-trf-in", "MAJ_CAT", { MAJ_CAT: "M_JEANS" }), null);
+
+// Tree node: its own level + its ancestors
+assert.deepStrictEqual(h.nodeVals({ level: "BAND", value: "CM+2", path: [{ level: "SEG", value: "APP" }, { level: "MAJ_CAT", value: "M_JEANS" }] }),
+  { SEG: "APP", MAJ_CAT: "M_JEANS", BAND: "CM+2" });
+assert.deepStrictEqual(h.nodeVals({ level: "MAJ_CAT", value: "M_JEANS" }), { MAJ_CAT: "M_JEANS" });
+console.log("ok: bandNo + prpoHref + prpoJumpOf + nodeVals");
