@@ -85,10 +85,11 @@ assert.strictEqual(h.monLabel(0), mon(0)); assert.strictEqual(h.monLabel(3), mon
 let L = h.prpoLinks({ mc: "A&B C/D", n: 3 });
 assert.deepStrictEqual(L.map((x) => x.t), ["TRF IN", "PURCHASE", "AUTO PR"]);
 assert.deepStrictEqual(JSON.parse(new URL(L[2].href, "http://x").searchParams.get("xj")), { MAJ_CAT: "A&B C/D", MONTH: mon(3) });
+// TRF IN and PURCHASE have the MONTH row level too (12-Dec-2026): all three filter MAJ_CAT + MONTH
 L.slice(0, 2).forEach((x, i) => {
   const q = new URL(x.href, "http://x").searchParams;
   assert.strictEqual(q.get("rpt"), ["pln-trf-in-req", "pln-pur-init"][i]);
-  assert.deepStrictEqual(JSON.parse(q.get("xj")), { MAJ_CAT: "A&B C/D" });
+  assert.deepStrictEqual(JSON.parse(q.get("xj")), { MAJ_CAT: "A&B C/D", MONTH: mon(3) });
   assert.strictEqual(q.get("xm"), "3");
   assert.ok(/A&B C\/D/.test(x.label) && /CM\+3/.test(x.label), x.label);
 });
