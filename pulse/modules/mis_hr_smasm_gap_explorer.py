@@ -9,7 +9,9 @@ TD, MTD, L-3 MONTH | LAST 3 MONTH LEFT SM COUNT | ASM JOINING STATUS (<TD date>)
 
 DATA (read straight from Snowflake; the source below is a sub-query, no view of its own):
   stores     PULSE.V_ADMIN_HIERARCHY: active stores of territory T1 / T2 with territory head, zone, zonal name, cluster, CM name
-             (live from the HRMS store master), as the FBCJ ENTRY GAP REPORT
+             (live from the HRMS store master), as the FBCJ ENTRY GAP REPORT; 11-Dec-2026 (option B): plus every other store
+             (inactive / not open yet, or not in the hierarchy) with an SM / ASM joining or leaving in the period, column
+             STORE STATUS = ACTIVE / INACTIVE / NOT OPEN / NOT IN HIERARCHY - e-codes released for new stores before they open
   employees  PULSE.V_HR_EMPLOYEE_MASTER (V2 Parivar HRMS, synced daily ~06:00 IST) at a STORE location; store = HRMS location
   SM         designation SM, BENCH-SM, COMMANDO-SM, STORE MANAGER, TRAINEE STORE MANAGER
   ASM        designation ASM, BENCH-ASM, COMMANDO-ASM, ASSISTANT STORE MANAGER, ASST.STORE MANAGER, ASST. STORE MANAGER
@@ -43,20 +45,22 @@ _SRC = f"""(
 WITH p AS (
   SELECT DATEADD(day, -1, CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::DATE) AS TD
 ),
-st AS (
-  SELECT UPPER(TRIM(h.ST_CD)) AS ST_CD, h.ST_NM, h.TERRITORY, h.TERRITORY_HEAD, h.ZONE, h.ZONAL_NAME, h.CLUSTER, h.CM_NAME
+h AS (
+  SELECT UPPER(TRIM(h.ST_CD)) AS ST_CD, h.ST_NM, h.TERRITORY, h.TERRITORY_HEAD, h.ZONE, h.ZONAL_NAME, h.CLUSTER, h.CM_NAME,
+         (h.IS_ACTIVE AND h.SITE_TYPE = 'STORE' AND h.TERRITORY IN ('T1', 'T2')) AS IS_OPEN
   FROM V2RETAIL.PULSE.V_ADMIN_HIERARCHY h
-  WHERE h.IS_ACTIVE AND h.SITE_TYPE = 'STORE' AND h.TERRITORY IN ('T1', 'T2')
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY UPPER(TRIM(h.ST_CD)) ORDER BY IFF(h.IS_ACTIVE, 0, 1)) = 1
 ),
+st AS (SELECT * FROM h WHERE IS_OPEN),
 e AS (
-  SELECT UPPER(TRIM(m.LOC_CD)) AS ST_CD, m.JOINING_DATE AS JD, m.LEAVING_DATE AS LD, m.STATUS,
+  SELECT UPPER(TRIM(m.LOC_CD)) AS ST_CD, m.LOCATION, m.JOINING_DATE AS JD, m.LEAVING_DATE AS LD, m.STATUS,
          CASE WHEN UPPER(TRIM(m.DESIGNATION)) IN ({_in(SM_DESG)}) THEN 'SM'
               WHEN UPPER(TRIM(m.DESIGNATION)) IN ({_in(ASM_DESG)}) THEN 'ASM' END AS R
   FROM V2RETAIL.PULSE.V_HR_EMPLOYEE_MASTER m
   WHERE m.LOC_TYPE = 'STORE' AND NULLIF(TRIM(m.LOC_CD), '') IS NOT NULL
 ),
 agg AS (
-  SELECT e.ST_CD,
+  SELECT e.ST_CD, MAX(e.LOCATION) AS LOC_NM,
          COUNT_IF(e.R = 'SM'  AND e.JD = p.TD)                                         AS SM_TD,
          COUNT_IF(e.R = 'SM'  AND e.JD BETWEEN DATE_TRUNC('month', p.TD) AND p.TD)      AS SM_MTD,
          COUNT_IF(e.R = 'SM'  AND e.JD BETWEEN DATEADD(day, -90, p.TD) AND p.TD)        AS SM_L3M,
@@ -72,7 +76,8 @@ agg AS (
 upd AS (
   SELECT MAX(UPDATED_ON) AS HRMS_UPDATED FROM V2RETAIL.PULSE.V_HR_EMPLOYEE_MASTER
 )
-SELECT st.ST_CD, st.ST_NM, st.TERRITORY, st.TERRITORY_HEAD, st.ZONE, st.ZONAL_NAME, st.CLUSTER, st.CM_NAME,
+SELECT st.ST_CD, st.ST_NM, 'ACTIVE' AS ST_STATUS, st.TERRITORY, st.TERRITORY_HEAD, st.ZONE, st.ZONAL_NAME, st.CLUSTER, st.CM_NAME,
+       1 AS IS_OPEN,
        COALESCE(a.SM_TD, 0) AS SM_TD, COALESCE(a.SM_MTD, 0) AS SM_MTD, COALESCE(a.SM_L3M, 0) AS SM_L3M,
        COALESCE(a.SM_LEFT_L3M, 0) AS SM_LEFT_L3M,
        COALESCE(a.ASM_TD, 0) AS ASM_TD, COALESCE(a.ASM_MTD, 0) AS ASM_MTD, COALESCE(a.ASM_L3M, 0) AS ASM_L3M,
@@ -80,6 +85,19 @@ SELECT st.ST_CD, st.ST_NM, st.TERRITORY, st.TERRITORY_HEAD, st.ZONE, st.ZONAL_NA
        p.TD AS TD_DATE, upd.HRMS_UPDATED AS LAST_REFRESHED
 FROM st CROSS JOIN p CROSS JOIN upd
 LEFT JOIN agg a ON a.ST_CD = st.ST_CD
+UNION ALL
+-- 11-Dec-2026 (V64150, option B): stores that are not open yet / inactive, or not in the hierarchy at all, that have an SM / ASM
+-- joining or leaving in the period - e-codes released for new stores (NSO) before opening. Marked in the STORE STATUS column.
+SELECT a.ST_CD, COALESCE(h.ST_NM, a.LOC_NM, a.ST_CD) AS ST_NM,
+       IFF(h.ST_CD IS NULL, 'NOT IN HIERARCHY', 'INACTIVE / NOT OPEN') AS ST_STATUS,
+       COALESCE(NULLIF(h.TERRITORY, ''), 'NOT MAPPED'), h.TERRITORY_HEAD, COALESCE(NULLIF(h.ZONE, ''), 'NOT MAPPED'), h.ZONAL_NAME,
+       COALESCE(NULLIF(h.CLUSTER, ''), 'NOT MAPPED'), h.CM_NAME, 0 AS IS_OPEN,
+       a.SM_TD, a.SM_MTD, a.SM_L3M, a.SM_LEFT_L3M, a.ASM_TD, a.ASM_MTD, a.ASM_L3M, a.ASM_LEFT_L3M,
+       p.TD, upd.HRMS_UPDATED
+FROM agg a CROSS JOIN p CROSS JOIN upd
+LEFT JOIN h ON h.ST_CD = a.ST_CD
+WHERE NOT COALESCE(h.IS_OPEN, FALSE)
+  AND a.SM_TD + a.SM_MTD + a.SM_L3M + a.SM_LEFT_L3M + a.ASM_TD + a.ASM_MTD + a.ASM_L3M + a.ASM_LEFT_L3M > 0
 ) smasm"""
 
 _read, _connect = make_reader("mis-hr-smasm")
@@ -105,8 +123,9 @@ _m("m_asm_l3m", "ASM_L3M", "L-3 MONTH", B_ASMJ)
 _m("m_asm_left", "ASM_LEFT_L3M", "LAST 3 MONTH LEFT ASM COUNT", None)
 
 DIMS = [("TERRITORY", "TERITORY"), ("TERRITORY_HEAD", "TERITORY HEAD"), ("ZONE", "ZONE"), ("ZONAL_NAME", "ZONAL NAME"),
-        ("CLUSTER", "CLUSTER"), ("CM_NAME", "CM NAME"), ("ST_CD", "ST CD"), ("ST_NM", "ST NM")]
-BASE_COLS = sorted({c["col"] for c in MEASURES} | {d for d, _l in DIMS} | {"TD_DATE", "LAST_REFRESHED"})
+        ("CLUSTER", "CLUSTER"), ("CM_NAME", "CM NAME"), ("ST_CD", "ST CD"), ("ST_NM", "ST NM"),
+        ("ST_STATUS", "STORE STATUS")]   # 11-Dec-2026: ACTIVE / INACTIVE / NOT OPEN / NOT IN HIERARCHY
+BASE_COLS = sorted({c["col"] for c in MEASURES} | {d for d, _l in DIMS} | {"TD_DATE", "LAST_REFRESHED", "IS_OPEN"})
 LEVELS = collections.OrderedDict([
     ("TERRITORY", ("TERRITORY", "TERRITORY", "TERRITORY_HEAD")), ("ZONE", ("ZONE", "ZONE", "ZONAL_NAME")),
     ("CLUSTER", ("CLUSTER", "CLUSTER", "CM_NAME")), ("ST", ("STORE", "ST_CD", "ST_NM"))])
@@ -150,7 +169,7 @@ EXP = Explorer(
     presets={"store": ["TERRITORY", "ZONE", "CLUSTER", "ST"], "product": ["TERRITORY"]},
     cfg_table=CFG_TABLE,
     default_cols=[c["id"] for c in MEASURES],
-    tile_sql={"T_ST": "COUNT(*)", "T_SMM": "SUM(SM_MTD)", "T_SM3": "SUM(SM_L3M)", "T_SML": "SUM(SM_LEFT_L3M)",
+    tile_sql={"T_ST": "SUM(IS_OPEN)", "T_NO": "COUNT(*) - SUM(IS_OPEN)", "T_SMM": "SUM(SM_MTD)", "T_SM3": "SUM(SM_L3M)", "T_SML": "SUM(SM_LEFT_L3M)",
               "T_ASMM": "SUM(ASM_MTD)", "T_ASM3": "SUM(ASM_L3M)", "T_ASML": "SUM(ASM_LEFT_L3M)"},   # summed by the engine: numbers only
     grain=["ST_CD"],
     first_dims=DIMS,
@@ -167,10 +186,15 @@ HEAD = {"al": "c", "bg": "#DAE3F3", "fc": "#000000", "b": 1, "wr": 1, "ff": "Cal
 CELL = {"al": "c", "fc": "#000000", "ff": "Calibri", "fs": 8, "bd": "a"}
 
 
+STATUS_RULES = [{"t": "text", "op": "is", "v1": "INACTIVE / NOT OPEN", "s": {"bg": "#FCE4D6", "fc": "#000000"}},
+                {"t": "text", "op": "is", "v1": "NOT IN HIERARCHY", "s": {"bg": "#F8CBAD", "fc": "#000000"}}]
+
+
 def _default_formats():
     out = {}
     for d, _l in DIMS:
         out["_d_" + d] = {"head": dict(HEAD), "cell": dict(CELL, **({"al": "l"} if d == "ST_NM" else {}))}
+    out["_d_ST_STATUS"]["rules"] = [dict(r) for r in STATUS_RULES]
     for c in MEASURES:
         out[c["id"]] = {"head": dict(HEAD), "cell": dict(CELL), "num": {"dec": 0, "sep": "in", "blank": "dash"}}
     return out
@@ -188,7 +212,7 @@ def _default_layout():
                        {"name": _band_name(B_ASMJ, td), "cols": ["m_asm_td", "m_asm_mtd", "m_asm_l3m"]}],
             "frozen": {"_d_" + d: 1 for d, _l in DIMS},
             "widths": {"_d_TERRITORY": 56, "_d_TERRITORY_HEAD": 96, "_d_ZONE": 52, "_d_ZONAL_NAME": 150, "_d_CLUSTER": 66,
-                       "_d_CM_NAME": 124, "_d_ST_CD": 68, "_d_ST_NM": 150, "m_sm_td": 66, "m_sm_mtd": 66, "m_sm_l3m": 66,
+                       "_d_CM_NAME": 124, "_d_ST_CD": 68, "_d_ST_NM": 150, "_d_ST_STATUS": 120, "m_sm_td": 66, "m_sm_mtd": 66, "m_sm_l3m": 66,
                        "m_sm_left": 96, "m_asm_td": 66, "m_asm_mtd": 66, "m_asm_l3m": 66, "m_asm_left": 96}}
 
 

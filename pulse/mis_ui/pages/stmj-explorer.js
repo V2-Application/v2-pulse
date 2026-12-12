@@ -6439,6 +6439,61 @@
     register("audit-scrap-sale", P);
   })();
 
+  // ── AUDIT SCRAP SALE REPORT - Summary Detailed as a tree (11-Dec-2026, V64150: "format this report to tree format and implement
+  // the grouped columns option"; was the dynamic dashboard c11f3d56). Server pulse/modules/mis_audit_scrap_summary_explorer.py over
+  // PULSE.V_AUDIT_SCRAP_SALE_SUMMARY: REGION › AREA › STORE, sums at every level, the Excel bands (STORE | SCRAP SALE DATE |
+  // STORE DATA | CONSOLIDATE (SYSTEM) | DIFF | HU | SALE | AUDIT) as column headings. No [+] / [-] column folds (removed 11-Dec: "not needed").
+  (function () {
+    if (!document.getElementById("scrapsum-css")) document.head.appendChild(el("style", { id: "scrapsum-css",
+      text:
+        "html[data-scrapsum] table.sx thead th{background:#DDEBF7!important;color:#000!important;border-color:#000!important;font-weight:700;font-family:Calibri,sans-serif}" +
+        "html[data-scrapsum] table.sx thead th .nm,html[data-scrapsum] table.sx thead th .ic button{color:#000!important}" +
+        "html[data-scrapsum] table.sx thead th.grp{background:#BDD7EE!important;color:#000!important}" +
+        "html[data-scrapsum] table.sx thead tr.sx-olr th{background:var(--surface)!important}" +
+        "html[data-scrapsum] table.sx tr.sx-tot td{background:#FFF2CC!important;color:#000;font-weight:700}" +
+        "html[data-scrapsum] table.sx tbody td{border-color:#000!important}" }));
+    if (/^\/mis\/audit-scrap-summary/.test(location.pathname)) document.documentElement.setAttribute("data-scrapsum", "1");
+    var rs = function (v) { return "Rs " + Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 }); };
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/audit-scrap-summary", short: "Scrap sale summary", frozen0: "_d_REGION",
+      dimNames: { ST_CD: "ST CD", ST_NM: "ST NM", LAST_MONTH_SALE_DATE: "LAST MONTH", LAST_UPDATED_DATE: "LAST UPDATED",
+        ACTION_POINTS: "ACTION POINTS", ACTION_TAKEN: "ACTION TAKEN" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, noticeTip: true, totalRows: true,
+      storeH: ["COMPANY", "REGION", "AREA", "ST"], storeAttrH: [],
+      prodH: ["REGION"], attrH: [],
+      storePill: "Store", prodPill: "Region", wideDims: ["REGION", "AREA", "ST_NM", "REMARKS", "ACTION_POINTS", "ACTION_TAKEN"],
+      sub: "Audit SCRAP SALE REPORT - SUMMARY, store-wise, month to date: store data (Karma scrap checklist) vs consolidate (system scrap bills) qty / value, difference, HU received / dispatched / PRD, MTD sale (lakh) and scrap contribution %.",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["REGION", "AREA", "ST"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^m_cs_val$/, notBuilt: "The scrap sale summary is not available yet (PULSE.V_AUDIT_SCRAP_SALE_SUMMARY).",
+      presetLabels: { store: "REGION › AREA › STORE", product: "Region" },
+      searchPh: "Jump to store, area, region…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "Store data value", "Consolidate value", "Diff value", "MTD sale", "HU"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); }, sale = Number(v.T_SALE || 0);
+        return [asOfTile(ready, "Month to date"),
+          { k: "Stores", v: n(v.T_ST), s: n(v.T_GAPST) + " with a difference" },
+          { k: "Store data value", v: rs(v.T_SDV), s: "Karma scrap checklist" },
+          { k: "Consolidate value", v: rs(v.T_CSV), s: "system scrap bills" },
+          { k: "Diff value", v: rs(v.T_DIFF), s: "store data - consolidate" },
+          { k: "MTD sale", v: sale.toLocaleString("en-IN", { maximumFractionDigits: 2 }) + " L", s: "cont " + (sale ? (Number(v.T_CSV || 0) * 100 / (sale * 100000)).toFixed(3) + "%" : "-") },
+          { k: "HU", v: n(v.T_HU) + " / " + n(v.T_HUD), s: "received / dispatched" }];
+      },
+      init: function (st, LV) {
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["REGION", "AREA", "ST"].filter(function (k) { return LV[k]; });   // opens as the tree
+        st.sort = null; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "AUDIT-SCRAP-SALE-REPORT-SUMMARY-DETAILED-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "auditscrapsum1.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "AUDIT SCRAP SALE REPORT - Summary Detailed"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "AUDIT_SCRAP_SALE_SUMMARY_DETAILED"; } });
+    register("audit-scrap-summary", P);
+  })();
+
   // ── HR RETAIL - HR DASHBOARD ONE LINER Excel grid (09-Dec-2026, V64150: "same format detailed section report like the Excel"):
   // sheet HR RETAIL, one row per store, the Excel's sections as 3-row headings (BLOCK / SUB-BLOCK / column); the tree's Zone and
   // Territory rows are the ZONE SUMMARY / TERRITORY SUMMARY sheets. Server pulse/modules/mis_hr_retail_explorer.py over
@@ -6808,13 +6863,13 @@
     var P = Object.assign({}, SHARED, {
       api: "/api/v1/mis/hr-smasm-gap", short: "SM-ASM E-Code Gap", frozen0: "_d_TERRITORY",
       dimNames: { TERRITORY: "TERITORY", TERRITORY_HEAD: "TERITORY HEAD", ZONAL_NAME: "ZONAL NAME", CM_NAME: "CM NAME",
-        ST_CD: "ST CD", ST_NM: "ST NM" },
+        ST_CD: "ST CD", ST_NM: "ST NM", ST_STATUS: "STORE STATUS" },
       stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
       dividerBefore: ["m_sm_td", "m_asm_td"],                    // the Excel's yellow columns I and N
       storeH: ["COMPANY", "TERRITORY", "ZONE", "CLUSTER", "ST"], storeAttrH: [],
       prodH: ["TERRITORY"], attrH: [],
-      storePill: "Store", prodPill: "Territory", wideDims: ["TERRITORY_HEAD", "ZONAL_NAME", "CM_NAME", "ST_NM"],
-      sub: "SM / ASM e-codes released in HRMS (employee master) for every active store: joined on TD (yesterday), this month and in the last 3 months, and SMs / ASMs who left in the last 3 months.",
+      storePill: "Store", prodPill: "Territory", wideDims: ["TERRITORY_HEAD", "ZONAL_NAME", "CM_NAME", "ST_NM", "ST_STATUS"],
+      sub: "SM / ASM e-codes released in HRMS (employee master) per store: joined on TD (yesterday), this month and in the last 3 months, and SMs / ASMs who left in the last 3 months. Every active store, plus stores not open yet / inactive or not in the hierarchy that have SM / ASM e-codes (STORE STATUS column).",
       grain: "store", allName: "all stores", rowLabel: "stores",
       quickF: ["TERRITORY", "ZONE", "CLUSTER", "ST"],
       qtyUnit: false, qtyIds: [],
@@ -6822,11 +6877,12 @@
       presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "Territory" },
       searchPh: "Jump to store, zone, territory, cluster…",
       rebuildTitle: "", rebuildAsk: ["", ""],
-      tileKeys: ["As of", "Stores", "SM Joined MTD", "SM Joined L3M", "SM Left L3M", "ASM Joined MTD", "ASM Joined L3M", "ASM Left L3M"],
+      tileKeys: ["As of", "Stores", "Not open / inactive", "SM Joined MTD", "SM Joined L3M", "SM Left L3M", "ASM Joined MTD", "ASM Joined L3M", "ASM Left L3M"],
       tiles: function (v, ready) {
         var n = function (x) { return M.fmt(Number(x || 0), "int"); };
         return [asOfTile(ready, "HRMS employee master"),
           { k: "Stores", v: n(v.T_ST), s: "active T1 / T2 stores" },
+          { k: "Not open / inactive", v: n(v.T_NO), s: "stores with SM / ASM e-codes, not open yet" },
           { k: "SM Joined MTD", v: n(v.T_SMM), s: "e-codes released this month" },
           { k: "SM Joined L3M", v: n(v.T_SM3), s: "last 3 months" },
           { k: "SM Left L3M", v: n(v.T_SML), s: "left in the last 3 months" },
