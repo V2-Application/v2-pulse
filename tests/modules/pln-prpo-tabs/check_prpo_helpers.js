@@ -12,7 +12,7 @@ function grab(name) {
 }
 function load(search) {
   const location = { origin: "http://localhost:8881", search: search || "" };
-  return new Function("location", grab("bandNo") + "\n" + grab("prpoHref") + "\n" + grab("prpoJumpOf") + "\n" + grab("nodeVals") + "\nreturn { bandNo, prpoHref, prpoJumpOf, nodeVals };")(location);
+  return new Function("location", grab("bandNo") + "\n" + grab("prpoHref") + "\n" + grab("prpoJumpOf") + "\n" + grab("nodeVals") + "\n" + grab("delMonthNo") + "\n" + grab("applyPrpoJump") + "\nreturn { bandNo, prpoHref, prpoJumpOf, nodeVals, delMonthNo, applyPrpoJump };")(location);
 }
 
 let h = load("?rpt=pln-var-po-pr-po-mj");
@@ -54,4 +54,22 @@ assert.strictEqual(h.prpoJumpOf("pln-trf-in", "MAJ_CAT", { MAJ_CAT: "M_JEANS" })
 assert.deepStrictEqual(h.nodeVals({ level: "BAND", value: "CM+2", path: [{ level: "SEG", value: "APP" }, { level: "MAJ_CAT", value: "M_JEANS" }] }),
   { SEG: "APP", MAJ_CAT: "M_JEANS", BAND: "CM+2" });
 assert.deepStrictEqual(h.nodeVals({ level: "MAJ_CAT", value: "M_JEANS" }), { MAJ_CAT: "M_JEANS" });
-console.log("ok: bandNo + prpoHref + prpoJumpOf + nodeVals");
+
+// review I2: a DEL MONTH row (no BAND) carries its own month - offset from this month
+const now = new Date(), ym = (k) => { const d = new Date(now.getFullYear(), now.getMonth() + k, 1); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); };
+assert.strictEqual(h.delMonthNo(ym(0)), 0);
+assert.strictEqual(h.delMonthNo(ym(4)), 4);
+assert.strictEqual(h.delMonthNo(ym(-1)), null);
+assert.strictEqual(h.delMonthNo("bad"), null);
+assert.deepStrictEqual(h.prpoJumpOf(PR, "MAJ_CAT", { MAJ_CAT: "M_JEANS", DEL_MONTH: ym(2) }), { mc: "M_JEANS", n: 2 });
+assert.deepStrictEqual(h.prpoJumpOf(PR, "MAJ_CAT", { MAJ_CAT: "M_JEANS", DEL_MONTH: ym(2), BAND: "CM+5" }), { mc: "M_JEANS", n: 5 });
+
+// review I1: the jump is applied onto whatever state the sign-in / default-preset steps left
+const sv = h.applyPrpoJump({ filters: { ST: ["HD22"] }, mA: "r:7", mB: "r:8", view: "tree", page: 4, cols: ["X"] }, { MAJ_CAT: "M_JEANS" }, "3");
+assert.deepStrictEqual(sv.filters, { MAJ_CAT: ["M_JEANS"] });
+assert.strictEqual(sv.mA, "r:3"); assert.strictEqual(sv.mB, "r:4");
+assert.strictEqual(sv.view, "detail"); assert.strictEqual(sv.page, 1); assert.strictEqual(sv.fopen, true);
+assert.deepStrictEqual(sv.cols, ["X"]);
+assert.strictEqual(h.applyPrpoJump({ mA: "r:7" }, { MAJ_CAT: "M_JEANS" }, null).mA, "r:0");   // no month -> CM
+assert.strictEqual(h.applyPrpoJump({}, { MAJ_CAT: "M_JEANS" }, "99").mA, "r:0");             // out of range -> CM
+console.log("ok: bandNo + prpoHref + prpoJumpOf + nodeVals + delMonthNo + applyPrpoJump");

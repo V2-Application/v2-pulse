@@ -511,6 +511,7 @@
               M.store.set(P.stateKey, s0);
             }
           }
+          if (P.afterState) P.afterState();   // 12-Dec-2026: report-specific state on top of the steps above (PR-PO click-through)
           return start(ctx, me, r[0], P, V);
         }, function (e) {
           if (!ctx.alive()) return;
@@ -7440,6 +7441,8 @@
     // opened from the panel: the value as this report's slicer, the same ARS session(s) (address cleaned afterwards)
     (function () {
       // xj (25-Nov-2026, click-through below): several slicers at once, {"<column>": "<value>", ...}
+      // 12-Dec-2026 (review): not on the Planning page - its PR-PO click-through uses ?xj= too (Planning block reads it)
+      if (/^\/mis\/pln-explorer/.test(location.pathname)) return;
       var xf = M.qs("xf"), xv = M.qs("xv"), xj = null;
       try { xj = M.qs("xj") ? JSON.parse(M.qs("xj")) : null; } catch (e) { xj = null; }
       if (!xj && (!xf || xv == null)) return;
@@ -7597,7 +7600,14 @@
     // the click: on the PR-PO report, a MAJ_CAT value -> {mc, n} (n = the row's BAND as CM+n, null without one)
     function prpoJumpOf(code, col, d) {
       if (code !== "pln-var-po-pr-po-mj" || col !== "MAJ_CAT" || !d || d.MAJ_CAT == null || d.MAJ_CAT === "") return null;
-      return { mc: String(d.MAJ_CAT), n: bandNo(d.BAND) };
+      var n = bandNo(d.BAND); if (n == null) n = delMonthNo(d.DEL_MONTH);
+      return { mc: String(d.MAJ_CAT), n: n };
+    }
+    // DEL MONTH "yyyy-mm" -> months from this month (0..11), null for past / unreadable (review 12-Dec-2026: a Tree DEL MONTH row)
+    function delMonthNo(dm) {
+      var m = /^(\d{4})-(\d{2})$/.exec(String(dm == null ? "" : dm)); if (!m) return null;
+      var t = new Date(), n = (Number(m[1]) - t.getFullYear()) * 12 + Number(m[2]) - 1 - t.getMonth();
+      return n >= 0 && n <= 11 ? n : null;
     }
     function nodeVals(n) { var o = {}; (n.path || []).forEach(function (p) { o[p.level] = p.value; }); if (n.level) o[n.level] = n.value; return o; }
     P.jump = {
@@ -7749,18 +7759,28 @@
     P.gbFree = function () { return rk() === "pln-roll-lysp"; };
     P.pickHid = function (pk) { return rk() === "pln-grid-avg-gap-dtl" && pk === "MRDC" ? { _d_ST_CD: 1, _d_ST_NM: 1, _d_STATE: 1, _d_RDC_CD: 1 } : null; };   // 03-Dec-2026 (user): MRDC hides the store columns   // 01-Dec-2026 (user): ROLLING GAP · ST-MJ - drill-path columns can be hidden too
     // PR-PO click-through, the receiving end (12-Dec-2026): ?xj={"MAJ_CAT":"<v>"} and ?xm=<n> become the report's own saved
-    // filters and month (M1 = the clicked delivery month CM+n, M2 = the month after - a blank M2 reloads as CM+1), as the allocation reports' xj; the jump is a full
-    // page load (P.jump.go), so this runs on it. No xm = CM.
-    (function () {
+    // filters and month (M1 = the clicked delivery month CM+n, M2 = the month after - a blank M2 reloads as CM+1). Read at load
+    // (the jump is a full page load, P.jump.go) and dropped from the address; applied by register() AFTER its sign-in / default-
+    // preset steps (P.afterState, review 12-Dec-2026), which would otherwise replace it. No / bad xm = CM.
+    function applyPrpoJump(sv, xj, xm) {
+      sv = sv || {}; sv.filters = {};
+      Object.keys(xj).forEach(function (c) { if (xj[c] != null && xj[c] !== "") sv.filters[c] = [String(xj[c])]; });
+      var n = /^\d{1,2}$/.test(String(xm == null ? "" : xm)) && Number(xm) <= 11 ? Number(xm) : 0;
+      sv.fopen = true; sv.view = "detail"; sv.page = 1; sv.mA = "r:" + n; sv.mB = "r:" + (n + 1);
+      return sv;
+    }
+    var PRPO_JUMP = (function () {
       var xj = null; try { xj = M.qs("xj") ? JSON.parse(M.qs("xj")) : null; } catch (e) { xj = null; }
-      if (!xj || typeof xj !== "object" || !fromPrpo()) return;
-      var key = P.stateKey, sv = M.store.get(key, {}) || {}, xm = String(M.qs("xm") == null ? "" : M.qs("xm"));
-      sv.filters = {}; Object.keys(xj).forEach(function (c) { if (xj[c] != null && xj[c] !== "") sv.filters[c] = [String(xj[c])]; });
-      sv.fopen = true; sv.view = "detail"; sv.page = 1;
-      var n = /^\d{1,2}$/.test(xm) ? Number(xm) : 0; sv.mA = "r:" + n; sv.mB = "r:" + (n + 1);
-      M.store.set(key, sv);
+      if (!xj || typeof xj !== "object" || !fromPrpo()) return null;
+      var j = { code: rk(), xj: xj, xm: M.qs("xm") };
       try { var u = new URL(location.href); ["xj", "xm"].forEach(function (k) { u.searchParams.delete(k); }); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) { /* old browser */ }
+      return j;
     })();
+    P.afterState = function () {
+      if (!PRPO_JUMP || PRPO_JUMP.code !== rk()) return;
+      M.store.set(P.stateKey, applyPrpoJump(M.store.get(P.stateKey, {}), PRPO_JUMP.xj, PRPO_JUMP.xm));
+      PRPO_JUMP = null;   // once: a later visit keeps the viewer's own changes
+    };
     register("pln-explorer", P);
   })();
 
