@@ -54,6 +54,12 @@ for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-ini
 print("ok: report", CODE, "and the RPT entries of the 3 button reports")
 
 if "--live" in sys.argv:
+    # 12-Dec-2026 (user: "AUTO PR HAVE NO DATA"): the engine's view read must find the columns of a view outside PULSE (AKS_GOLD)
+    for vk in ("auto-pr", "pp-init", "trf-req"):
+        m = px._vmeta(vk, refresh=True)
+        assert m["cols"] and m["n"] > 0, f"{vk}: no columns / rows read from {px.VIEWS[vk]['view']}"
+        assert "MAJ_CAT" in m["cols"], (vk, m["cols"][:5])
+    print("ok live: auto-pr / pp-init / trf-req views read (", px._vmeta("auto-pr")["n"], "AUTO PR rows )")
     v = px.VIEWS["trf-req-out"]
     cols = sorted({a for mm in v["meas"] for a in mm[4] if isinstance(a, str)} |
                   {lv[1] for lv in px._levels(v).values()} | {lv[2] for lv in px._levels(v).values() if lv[2]} | {"MONTH_ID"})

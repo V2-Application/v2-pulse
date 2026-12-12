@@ -1696,9 +1696,10 @@ def _vmeta(vk, refresh=False):
         c = _VCACHE.get(vk)
         if c and not refresh and time.time() - c["at"] < 300:
             return c
-        name = v["view"].split(".")[-1]
-        _n, cols = _read("SELECT COLUMN_NAME FROM V2RETAIL.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'PULSE'"
-                         " AND TABLE_NAME = %s ORDER BY ORDINAL_POSITION", [name])
+        # 12-Dec-2026: the view's own schema (AUTO PR reads AKS_GOLD directly; every other view is in PULSE)
+        schema, name = v["view"].split(".")[-2:]
+        _n, cols = _read("SELECT COLUMN_NAME FROM V2RETAIL.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = %s"
+                         " AND TABLE_NAME = %s ORDER BY ORDINAL_POSITION", [schema, name])
         cols = [x for (x,) in cols]
         sel = ["COUNT(*)", (f"MAX({v['asof']})" if v.get("asof") else "NULL")]
         sel.append("ARRAY_AGG(DISTINCT MONTH_ID) WITHIN GROUP (ORDER BY MONTH_ID)" if v["month"] else "NULL")
