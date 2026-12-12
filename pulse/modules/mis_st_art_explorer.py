@@ -26,7 +26,7 @@ from datetime import datetime
 
 from .. import db
 from .mis_explorer_engine import Explorer, make_reader
-from .mis_stmj_explorer import STORE_ATTRS, STORE_MASTER, TILE_SQL, _catalogue, dated_sql
+from .mis_stmj_explorer import ANCHOR, STORE_ATTRS, STORE_MASTER, TILE_SQL, _catalogue, dated_sql
 from .mis_stmj_explorer import T_DATA as STMJ_TABLE, T_META as STMJ_META
 from .mis_var_explorer import HOST, IST, LOAD_STATE_SQL, NOW_IST, rebuild_guard
 
@@ -94,6 +94,9 @@ LEVELS = collections.OrderedDict([
     # 03-Dec-2026 (user: "art_type from allocation not showing"): the ARS run's article type of the store x generic x colour
     # (TBL / L / TBC / RL / MIX, side table ST_ART_X_ALC via VW_ST_ART_COMBINED) - not the product master's ART_TYPE above
     ("ALC_ART_TYPE", ("ART_TYPE_FINAL (ALC)", "XA_ART_TYPE", None)),   # 04-Dec-2026: XA_ART_TYPE = ARS ART_TYPE_FINAL
+    # 12-Dec-2026 (user): DFS ST-MJ-GEN-CLR's "Article H/V" family - see _hv_join
+    ("ART_HV", ("ARTICLE H/V", "ARTICLE_HV", None)),
+    ("C_ART", ("C-ART", "C_ART_STATUS", None)),
 ])
 
 
@@ -161,6 +164,69 @@ def _pm_join(vcols, taken):
             f" QUALIFY ROW_NUMBER() OVER (PARTITION BY TRIM(TO_VARCHAR(ARTICLE_NUMBER)) ORDER BY 1) = 1) pm"
             f" ON pm.PM_ART = TRIM(TO_VARCHAR(q.ARTICLE_NUMBER))")
     return sel, join
+
+
+# ── ARTICLE H/V + C-ART (12-Dec-2026, user: "VW_MIS_ST_MJ_GEN_CLR column article H/V - I want it in ST-ARTICLE, column
+# name ARTICLE H/V, C-ART"): DFS's "Article H/V" family of the ST-MJ-GEN-CLR report (E_NOW__ARTICLE_HV, E_NOW__C_ART_STATUS).
+#   ARTICLE_HV    per store x generic article: DFS's own sub-query (alias ahv) taken from the view's DDL at build time and
+#                 dated to the build's day like the rest (D / VV / V / N / H / HH / G, NA) - never re-written here, so a DFS
+#                 change to the rule carries over by itself; NA where DFS has no row (as DFS's COALESCE)
+#   C_ART_STATUS  per store x variant article: SAP ZDISC_ARTL DISPER, latest row per store x article (as DFS)
+HV_VIEW = "V2RETAIL.SILVER.VW_MIS_ST_MJ_GEN_CLR"
+CART_SQL = ("SELECT UPPER(TRIM(WERKS)) AS CA_ST, TRY_TO_NUMBER(LTRIM(TRIM(MATNR), '0')) AS CA_ART,"
+            " NULLIF(TRIM(DISPER), '') AS C_ART_STATUS FROM V2RETAIL.BRONZE.ZDISC_ARTL"
+            " WHERE TRY_TO_NUMBER(LTRIM(TRIM(MATNR), '0')) IS NOT NULL"
+            " QUALIFY ROW_NUMBER() OVER (PARTITION BY UPPER(TRIM(WERKS)), TRY_TO_NUMBER(LTRIM(TRIM(MATNR), '0'))"
+            " ORDER BY UDATE DESC NULLS LAST, ERDAT DESC NULLS LAST, TRY_TO_NUMBER(VERSION) DESC NULLS LAST) = 1")
+
+
+def _sub_query(sql: str, alias: str) -> str | None:
+    """The text inside the parentheses that close right before `) <alias> ON` (quotes / -- comments skipped), else None."""
+    stack, i, n = [], 0, len(sql)
+    pat = re.compile(r"\)\s+" + alias + r"\s+ON\b", re.I)
+    while i < n:
+        ch = sql[i]
+        if ch == "'":
+            i += 1
+            while i < n and not (sql[i] == "'" and sql[i + 1:i + 2] != "'"):
+                i += 2 if sql[i] == "'" else 1
+        elif ch == "-" and sql[i + 1:i + 2] == "-":
+            i = sql.find("\n", i)
+            i = n if i < 0 else i
+        elif ch == "(":
+            stack.append(i)
+        elif ch == ")" and stack:
+            start = stack.pop()
+            if pat.match(sql, i):
+                return sql[start + 1:i]
+        i += 1
+    return None
+
+
+def _hv_join(cur, as_of: str, vcols) -> tuple[str, str]:
+    """(select list, joins) adding ARTICLE_HV and C_ART_STATUS - each left out (logged) when it cannot be read."""
+    sel, join = [], ""
+    if "ARTICLE_HV" not in vcols:
+        try:
+            cur.execute(f"SELECT GET_DDL('VIEW', '{HV_VIEW}')")
+            ahv = _sub_query(cur.fetchone()[0], "ahv")
+            if not ahv or not re.search(r"\bEND\s+HV\s+FROM\b", ahv, re.I) or "GEN_ART_NUMBER" not in ahv.upper():
+                raise RuntimeError("its ahv sub-query (ST_CD, GEN_ART_NUMBER, HV) is not there any more")
+            if ANCHOR not in ahv:
+                raise RuntimeError("its ahv sub-query no longer dates itself on the previous month-end")
+            ahv = ahv.replace(ANCHOR, f"'{as_of}'::DATE")
+            if re.search(r"CURRENT_TIMESTAMP|CURRENT_DATE|SYSDATE", ahv, re.I):
+                raise RuntimeError("its ahv sub-query has a date expression this build does not know")
+            sel.append("COALESCE(hv.HV, 'NA') AS ARTICLE_HV")
+            join += (f" LEFT JOIN ({ahv}) hv ON hv.ST_CD = UPPER(TRIM(TO_VARCHAR(q.ST_CD)))"
+                     f" AND hv.GEN_ART_NUMBER = TRY_TO_NUMBER(TO_VARCHAR(q.GEN_ART_NUMBER))")
+        except Exception as e:  # noqa: BLE001 - the build goes on without the column
+            log.warning("ST-ARTICLE explorer: ARTICLE H/V left out - %s: %s", HV_VIEW, e)
+    if "C_ART_STATUS" not in vcols:
+        sel.append("ca.C_ART_STATUS")
+        join += (f" LEFT JOIN ({CART_SQL}) ca ON ca.CA_ST = UPPER(TRIM(TO_VARCHAR(q.ST_CD)))"
+                 f" AND ca.CA_ART = TRY_TO_NUMBER(TO_VARCHAR(q.ARTICLE_NUMBER))")
+    return ", ".join(sel), join
 
 
 def _safe(c):
@@ -259,6 +325,9 @@ def build(as_of: str | None = None, requested_by: str = "schedule") -> dict:
         except Exception as e:  # noqa: BLE001 - no ST-MJ table: the article table without the context
             log.warning("ST-ARTICLE explorer: store x maj-cat context left out (%s)", e)
         pm_sel, pm_join = _pm_join(set(vcols), set(add))
+        hv_sel, hv_join = _hv_join(cur, as_of, set(vcols))   # 12-Dec-2026: ARTICLE H/V + C-ART (DFS ST-MJ-GEN-CLR)
+        pm_join += hv_join
+        pm_sel = ", ".join(x for x in (pm_sel, hv_sel) if x)
         cur.execute(f"CREATE OR REPLACE TABLE {T_DATA}_NEW AS SELECT {sm_sel + ', ' if add else ''}q.*{excl},"
                     f" '{as_of}'::DATE AS AS_OF_DT{jsel}{', ' + pm_sel if pm_sel else ''}"
                     f" FROM ({body}) q"
