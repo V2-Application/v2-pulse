@@ -40,7 +40,16 @@ assert u[4] == ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], u[4]
 assert {m[0]: m[1] for m in px.VIEWS["pp-init"]["meas"]}["PUR_Q"] == "BGT INIT PUR-Q"
 assert "RDC" in px._levels(px.VIEWS["pp-init"]), "PURCHASE needs the RDC level"
 assert {m[0]: m[1] for m in px.VIEWS["pp"]["meas"]}["PUR_Q"] == "PUR-Q", "the menu's purchase plan keeps its heading"
-for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", CODE):
+# 12-Dec-2026 (user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also auto pr"):
+# AUTO PR - DFS's auto PR by maj-cat (AKS_GOLD.VW_AUTO_PR_MAJ_LIVE, thousands -> pieces), month as a row level like PR-PO
+a = px.REPORTS["pln-auto-pr"]
+assert a[0] == "auto-pr" and a[5] == ["AUTO_PR_Q"], a
+assert a[4] == ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH", "RDC", "SSN"], a[4]
+v = px.VIEWS["auto-pr"]
+assert v["view"] == "V2RETAIL.AKS_GOLD.VW_AUTO_PR_MAJ_LIVE" and v["month"] is False, v["view"]
+assert "SUM(BGT_PUR_Q_INIT) * 1000" in px._sql({m[0]: m for m in v["meas"]}["AUTO_PR_Q"], lambda c: c)
+assert px._levels(v)["MONTH"][1] == "MONTH_YEAR"
+for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-auto-pr", CODE):
     assert rpt.get(code) == spec[code], f"RPT[{code!r}] in stmj-explorer.js differs from page_spec()"
 print("ok: report", CODE, "and the RPT entries of the 3 button reports")
 

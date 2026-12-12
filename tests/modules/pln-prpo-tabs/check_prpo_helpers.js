@@ -12,7 +12,7 @@ function grab(name) {
 }
 function load(search) {
   const location = { origin: "http://localhost:8881", search: search || "" };
-  return new Function("location", grab("bandNo") + "\n" + grab("prpoHref") + "\n" + grab("prpoJumpOf") + "\n" + grab("nodeVals") + "\n" + grab("delMonthNo") + "\n" + grab("applyPrpoJump") + "\n" + grab("prpoLinks") + "\nreturn { bandNo, prpoHref, prpoJumpOf, nodeVals, delMonthNo, applyPrpoJump, prpoLinks };")(location);
+  return new Function("location", grab("bandNo") + "\n" + grab("prpoHref") + "\n" + grab("prpoJumpOf") + "\n" + grab("nodeVals") + "\n" + grab("delMonthNo") + "\n" + grab("applyPrpoJump") + "\n" + grab("monLabel") + "\n" + grab("prpoLinks") + "\nreturn { monLabel, bandNo, prpoHref, prpoJumpOf, nodeVals, delMonthNo, applyPrpoJump, prpoLinks };")(location);
 }
 
 let h = load("?rpt=pln-var-po-pr-po-mj");
@@ -33,7 +33,7 @@ assert.strictEqual(u.searchParams.get("embed"), null);
 // a maj-cat with &, space and / survives the address round trip; xm carries the month offset
 // the TRF IN button / click opens the TRF IN REQ report (only the TRF IN REQ column)
 assert(/\["pln-trf-in-req", "TRF IN"\]/.test(src), "the TRF IN button must open pln-trf-in-req");
-assert(/\["pln-pur-init", "PURCHASE"\]/.test(src), "the PURCHASE button must open pln-pur-init (BGT INIT PUR)");
+assert(/\["pln-pur-init", "PURCHASE"\], \["pln-auto-pr", "AUTO PR"\]/.test(src), "AUTO PR is the button after PURCHASE");
 u = new URL(h.prpoHref("pln-trf-in", { xj: { MAJ_CAT: "A&B C/D" }, xm: 2 }), "http://x");
 assert.deepStrictEqual(JSON.parse(u.searchParams.get("xj")), { MAJ_CAT: "A&B C/D" });
 assert.strictEqual(u.searchParams.get("xm"), "2");
@@ -78,16 +78,23 @@ assert.strictEqual(h.applyPrpoJump({}, { MAJ_CAT: "M_JEANS" }, "99").mA, "r:0");
 
 // 12-Dec-2026 (user: "when i hover maj_cat so give two option trf in or purchase"): the MAJ_CAT menu - TRF IN and PURCHASE,
 // both filtered to the maj-cat and on the row's month
+// AUTO PR keeps month as a row level (MONTH = "JAN-2027"), so its link filters MONTH too
+const now2 = new Date(), MN = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const mon = (k) => { const d = new Date(now2.getFullYear(), now2.getMonth() + k, 1); return MN[d.getMonth()] + "-" + d.getFullYear(); };
+assert.strictEqual(h.monLabel(0), mon(0)); assert.strictEqual(h.monLabel(3), mon(3)); assert.strictEqual(h.monLabel(null), null);
 let L = h.prpoLinks({ mc: "A&B C/D", n: 3 });
-assert.deepStrictEqual(L.map((x) => x.t), ["TRF IN", "PURCHASE"]);
-L.forEach((x, i) => {
+assert.deepStrictEqual(L.map((x) => x.t), ["TRF IN", "PURCHASE", "AUTO PR"]);
+assert.deepStrictEqual(JSON.parse(new URL(L[2].href, "http://x").searchParams.get("xj")), { MAJ_CAT: "A&B C/D", MONTH: mon(3) });
+L.slice(0, 2).forEach((x, i) => {
   const q = new URL(x.href, "http://x").searchParams;
   assert.strictEqual(q.get("rpt"), ["pln-trf-in-req", "pln-pur-init"][i]);
   assert.deepStrictEqual(JSON.parse(q.get("xj")), { MAJ_CAT: "A&B C/D" });
   assert.strictEqual(q.get("xm"), "3");
   assert.ok(/A&B C\/D/.test(x.label) && /CM\+3/.test(x.label), x.label);
 });
+assert.strictEqual(new URL(L[2].href, "http://x").searchParams.get("rpt"), "pln-auto-pr");
 L = h.prpoLinks({ mc: "M_JEANS", n: null });
+assert.deepStrictEqual(JSON.parse(new URL(L[2].href, "http://x").searchParams.get("xj")), { MAJ_CAT: "M_JEANS" });
 assert.strictEqual(new URL(L[1].href, "http://x").searchParams.get("xm"), null);
 assert.ok(!/CM/.test(L[0].label), L[0].label);
-console.log("ok: bandNo + prpoHref + prpoJumpOf + nodeVals + delMonthNo + applyPrpoJump + prpoLinks");
+console.log("ok: bandNo + prpoHref + prpoJumpOf + nodeVals + delMonthNo + applyPrpoJump + prpoLinks + monLabel");

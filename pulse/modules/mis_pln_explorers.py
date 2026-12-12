@@ -1938,6 +1938,21 @@ VIEWS["pp-init"] = dict(VIEWS["pp"], extra=[("RDC", "RDC", "RDC_CD", "RDC_NM")],
                         tile=("PUR_Q", "BGT INIT PUR (all months)"))
 REPORTS["pln-pur-init"] = ("pp-init", "BGT INIT PURCHASE · RDC-MJ (APPROVED)", "report_detail", "detail",
                            ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["PUR_Q"])
+# AUTO PR button (12-Dec-2026, user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also
+# auto pr, when open auto on that maj_cat"): DFS's auto PR (BGT_PUR_Q_INIT by month x RDC x maj-cat x season, GRID_LEVEL 'MAJ' only),
+# read straight from AKS_GOLD (the MIS role reads it; no PULSE view). DFS keeps thousands -> x 1000 = pieces, as V_PLN_PP. Month is a
+# row level (MONTH = 'JAN-2027'), like DEL MONTH in PR-PO, so the MAJ_CAT menu filters it directly.
+VIEWS["auto-pr"] = dict(
+    view="V2RETAIL.AKS_GOLD.VW_AUTO_PR_MAJ_LIVE", month=False, asof=None, grain=["MONTH_YEAR", "RDC_CD", "MAJ_CAT", "SSN"], stores=False,
+    src="DFS › Akash sir module › Auto PR (AKS_GOLD.VW_AUTO_PR_MAJ_LIVE)",
+    note="DFS's auto PR by maj-cat: the initial purchase budget (BGT_PUR_Q_INIT) per month, RDC and season, in pieces "
+         "(DFS keeps thousands). Month is a row level - filter MONTH or drill to it.",
+    extra=[("MONTH", "MONTH", "MONTH_YEAR", None), ("RDC", "RDC", "RDC_CD", "RDC_NM")],
+    meas=[RAW("AUTO_PR_Q", "AUTO PR-Q (BGT PUR INIT)", "SUM(BGT_PUR_Q_INIT) * 1000", "q"), RAW("N", "ROWS", "COUNT(*)", "d")],
+    sort_as={"MONTH": "TO_DATE({c}, 'MON-YYYY')"},
+    tile=("AUTO_PR_Q", "AUTO PR (all months)"))
+REPORTS["pln-auto-pr"] = ("auto-pr", "AUTO PR · MAJ-CAT (LIVE)", "report_detail", "detail",
+                          ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH", "RDC", "SSN"], ["AUTO_PR_Q"])
 REPORTS["pln-trf-req-out"] = ("trf-req-out", "TRF IN REQ vs TRF OUT · RDC-MJ", "report_detail", "detail",
                               ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["CM_TRF_OUT"])   # 12-Dec-2026 (user): only CM TRF OUT; the rest in Columns
 
