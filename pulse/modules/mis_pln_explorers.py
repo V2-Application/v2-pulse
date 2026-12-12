@@ -1930,8 +1930,10 @@ VIEWS["trf-req-out"] = dict(
 # 12-Dec-2026 (user: "i want verticle month column" / "month year"): MONTH ('JAN-2027') is a row level, as in AUTO PR and PR-PO's
 # DEL MONTH, not the M1 / M2 month columns - PULSE.V_PLN_TRF_IN_MY / V_PLN_PP_MY (deploy/pln_month_year_views.sql) add MONTH_YEAR.
 _MONTH_ROW = ("MONTH", "MONTH", "MONTH_YEAR", None)
-_MONTH_SORT = {"MONTH": "TO_DATE({c}, 'MON-YYYY')"}
-VIEWS["trf-req"] = dict(VIEWS["trf"], view=f"{SCH}.V_PLN_TRF_IN_MY", month=False, extra=[_MONTH_ROW], sort_as=_MONTH_SORT,
+# month order, not A-Z (user: "how to sort month year"): sort_as by COLUMN (heading sort, value list), level_order by LEVEL (Tree)
+_MONTH_SORT = {"MONTH_YEAR": "TO_DATE({c}, 'MON-YYYY')"}
+_MONTH_ORDER = {"MONTH": "TO_DATE(K, 'MON-YYYY')"}
+VIEWS["trf-req"] = dict(VIEWS["trf"], view=f"{SCH}.V_PLN_TRF_IN_MY", month=False, extra=[_MONTH_ROW], sort_as=_MONTH_SORT, level_order=_MONTH_ORDER,
                         meas=[(m[0], "TRF IN REQ-Q") + m[2:] if m[0] == "TRF_IN_Q" else m for m in VIEWS["trf"]["meas"]],
                         tile=("TRF_IN_Q", "TRF IN REQ (all months)"))
 REPORTS["pln-trf-in-req"] = ("trf-req", "TRF IN REQ · ST-MJ (APPROVED)", "report_detail", "detail",
@@ -1940,7 +1942,7 @@ REPORTS["pln-trf-in-req"] = ("trf-req", "TRF IN REQ · ST-MJ (APPROVED)", "repor
 # the menu's RDC-MJ PURCHASE PLAN) by RDC, opening with only BGT INIT PUR - its BGT_PUR_Q (DFS's BGT_PURCHASE_INITIAL x 1000, the
 # vetted value applied, as VW_MTF_PP_PLAN_LIVE). The other measures (CM TRF-OUT, DC stock ...) stay in Columns.
 VIEWS["pp-init"] = dict(VIEWS["pp"], view=f"{SCH}.V_PLN_PP_MY", month=False, extra=[_MONTH_ROW],   # no RDC (user, 12-Dec-2026)
-                        sort_as=_MONTH_SORT,
+                        sort_as=_MONTH_SORT, level_order=_MONTH_ORDER,
                         meas=[(m[0], "BGT INIT PUR-Q") + m[2:] if m[0] == "PUR_Q" else m for m in VIEWS["pp"]["meas"]],
                         tile=("PUR_Q", "BGT INIT PUR (all months)"))
 REPORTS["pln-pur-init"] = ("pp-init", "BGT INIT PURCHASE · RDC-MJ (APPROVED)", "report_detail", "detail",
@@ -1956,7 +1958,7 @@ VIEWS["auto-pr"] = dict(
          "(DFS keeps thousands). Month is a row level - filter MONTH or drill to it.",
     extra=[("MONTH", "MONTH", "MONTH_YEAR", None), ("RDC", "RDC", "RDC_CD", "RDC_NM")],
     meas=[RAW("AUTO_PR_Q", "AUTO PR-Q (BGT PUR INIT)", "SUM(BGT_PUR_Q_INIT) * 1000", "q"), RAW("N", "ROWS", "COUNT(*)", "d")],
-    sort_as={"MONTH": "TO_DATE({c}, 'MON-YYYY')"},
+    sort_as={"MONTH_YEAR": "TO_DATE({c}, 'MON-YYYY')"}, level_order={"MONTH": "TO_DATE(K, 'MON-YYYY')"},   # month order, not A-Z
     tile=("AUTO_PR_Q", "AUTO PR (all months)"))
 REPORTS["pln-auto-pr"] = ("auto-pr", "AUTO PR · MAJ-CAT (LIVE)", "report_detail", "detail",
                           ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH", "RDC", "SSN"], ["AUTO_PR_Q"])
