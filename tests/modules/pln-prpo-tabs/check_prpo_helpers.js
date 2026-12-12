@@ -33,6 +33,7 @@ assert.strictEqual(u.searchParams.get("embed"), null);
 // a maj-cat with &, space and / survives the address round trip; xm carries the month offset
 // the TRF IN button / click opens the TRF IN REQ report (only the TRF IN REQ column)
 assert(/\["pln-trf-in-req", "TRF IN"\]/.test(src), "the TRF IN button must open pln-trf-in-req");
+assert(/\["pln-pur-init", "PURCHASE"\]/.test(src), "the PURCHASE button must open pln-pur-init (BGT INIT PUR)");
 u = new URL(h.prpoHref("pln-trf-in", { xj: { MAJ_CAT: "A&B C/D" }, xm: 2 }), "http://x");
 assert.deepStrictEqual(JSON.parse(u.searchParams.get("xj")), { MAJ_CAT: "A&B C/D" });
 assert.strictEqual(u.searchParams.get("xm"), "2");
@@ -81,7 +82,7 @@ let L = h.prpoLinks({ mc: "A&B C/D", n: 3 });
 assert.deepStrictEqual(L.map((x) => x.t), ["TRF IN", "PURCHASE"]);
 L.forEach((x, i) => {
   const q = new URL(x.href, "http://x").searchParams;
-  assert.strictEqual(q.get("rpt"), ["pln-trf-in-req", "pln-trf-req-out"][i]);
+  assert.strictEqual(q.get("rpt"), ["pln-trf-in-req", "pln-pur-init"][i]);
   assert.deepStrictEqual(JSON.parse(q.get("xj")), { MAJ_CAT: "A&B C/D" });
   assert.strictEqual(q.get("xm"), "3");
   assert.ok(/A&B C\/D/.test(x.label) && /CM\+3/.test(x.label), x.label);

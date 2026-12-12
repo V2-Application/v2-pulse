@@ -1930,6 +1930,14 @@ VIEWS["trf-req"] = dict(VIEWS["trf"], meas=[(m[0], "TRF IN REQ-Q") + m[2:] if m[
                         tile=("TRF_IN_Q", "TRF IN REQ (all months)"))
 REPORTS["pln-trf-in-req"] = ("trf-req", "TRF IN REQ · ST-MJ (APPROVED)", "report_detail", "detail",
                              ["ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT"], ["TRF_IN_Q"])
+# PURCHASE button (12-Dec-2026, user: "bgt init pur show in purchase not cm trf out"): the approved DFS purchase plan (V_PLN_PP, as
+# the menu's RDC-MJ PURCHASE PLAN) by RDC, opening with only BGT INIT PUR - its BGT_PUR_Q (DFS's BGT_PURCHASE_INITIAL x 1000, the
+# vetted value applied, as VW_MTF_PP_PLAN_LIVE). The other measures (CM TRF-OUT, DC stock ...) stay in Columns.
+VIEWS["pp-init"] = dict(VIEWS["pp"], extra=[("RDC", "RDC", "RDC_CD", "RDC_NM")],
+                        meas=[(m[0], "BGT INIT PUR-Q") + m[2:] if m[0] == "PUR_Q" else m for m in VIEWS["pp"]["meas"]],
+                        tile=("PUR_Q", "BGT INIT PUR (all months)"))
+REPORTS["pln-pur-init"] = ("pp-init", "BGT INIT PURCHASE · RDC-MJ (APPROVED)", "report_detail", "detail",
+                           ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["PUR_Q"])
 REPORTS["pln-trf-req-out"] = ("trf-req-out", "TRF IN REQ vs TRF OUT · RDC-MJ", "report_detail", "detail",
                               ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["CM_TRF_OUT"])   # 12-Dec-2026 (user): only CM TRF OUT; the rest in Columns
 

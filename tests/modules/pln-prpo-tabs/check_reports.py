@@ -32,7 +32,15 @@ js = open("pulse/mis_ui/pages/stmj-explorer.js", encoding="utf-8").read()
 m = re.search(r'^\s*var RPT = (\{"pln-.*\});\s*$', js, re.M)
 assert m, "Planning RPT literal not found in stmj-explorer.js"
 rpt, spec = json.loads(m.group(1)), px.page_spec()
-for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", CODE):
+# 12-Dec-2026 (user: "bgt init pur show in purchase not cm trf out"): the PURCHASE button's report - the approved DFS purchase plan
+# (V_PLN_PP: BGT_PUR_Q = DFS's BGT_PURCHASE_INITIAL x 1000) by RDC, opening with only BGT INIT PUR-Q
+u = px.REPORTS["pln-pur-init"]
+assert u[0] == "pp-init" and u[5] == ["PUR_Q"], u
+assert u[4] == ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], u[4]
+assert {m[0]: m[1] for m in px.VIEWS["pp-init"]["meas"]}["PUR_Q"] == "BGT INIT PUR-Q"
+assert "RDC" in px._levels(px.VIEWS["pp-init"]), "PURCHASE needs the RDC level"
+assert {m[0]: m[1] for m in px.VIEWS["pp"]["meas"]}["PUR_Q"] == "PUR-Q", "the menu's purchase plan keeps its heading"
+for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", CODE):
     assert rpt.get(code) == spec[code], f"RPT[{code!r}] in stmj-explorer.js differs from page_spec()"
 print("ok: report", CODE, "and the RPT entries of the 3 button reports")
 
