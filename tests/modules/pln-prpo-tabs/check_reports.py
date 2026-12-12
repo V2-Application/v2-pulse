@@ -1,0 +1,33 @@
+"""PR-PO | TRF IN | PURCHASE buttons (12-Dec-2026): the PURCHASE report pln-trf-req-out exists with its levels and default
+columns, and the page's hand-pasted RPT literal (stmj-explorer.js, Planning block) matches page_spec() for the three reports.
+--live: every column the report reads exists in V2RETAIL.PULSE.V_PLN_TRF_REQ_OUT.
+Run with the settings of env.bat loaded:  python tests/modules/pln-prpo-tabs/check_reports.py [--live]"""
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.getcwd())
+from pulse.modules import mis_pln_explorers as px  # noqa: E402
+
+CODE = "pln-trf-req-out"
+assert CODE in px.REPORTS and CODE in px.EXPLORERS, f"{CODE} is not a planning report"
+r = px.REPORTS[CODE]
+assert r[0] == "trf-req-out" and r[1] == "TRF IN REQ vs TRF OUT · RDC-MJ", r[:2]
+assert r[4] == ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], r[4]
+assert r[5] == ["TRF_IN_REQ", "CM_TRF_OUT", "REQ_OUT_DIFF", "STORES"], r[5]
+
+js = open("pulse/mis_ui/pages/stmj-explorer.js", encoding="utf-8").read()
+m = re.search(r'^\s*var RPT = (\{"pln-.*\});\s*$', js, re.M)
+assert m, "Planning RPT literal not found in stmj-explorer.js"
+rpt, spec = json.loads(m.group(1)), px.page_spec()
+for code in ("pln-var-po-pr-po-mj", "pln-trf-in", CODE):
+    assert rpt.get(code) == spec[code], f"RPT[{code!r}] in stmj-explorer.js differs from page_spec()"
+print("ok: report", CODE, "and the RPT entries of the 3 button reports")
+
+if "--live" in sys.argv:
+    v = px.VIEWS["trf-req-out"]
+    cols = sorted({a for mm in v["meas"] for a in mm[4] if isinstance(a, str)} |
+                  {lv[1] for lv in px._levels(v).values()} | {lv[2] for lv in px._levels(v).values() if lv[2]} | {"MONTH_ID"})
+    n, _rows = px._read(f"SELECT {', '.join(cols)} FROM {v['view']} LIMIT 1")
+    print("ok live:", len(cols), "columns readable from", v["view"])

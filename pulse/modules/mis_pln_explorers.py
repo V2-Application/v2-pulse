@@ -1909,6 +1909,23 @@ VIEWS["var-po-pr-po-mj"] = dict(
 REPORTS["pln-var-po-pr-po-mj"] = ("var-po-pr-po-mj", "PR vs PO vs GRC vs OTB · MAJ-CAT (DEL MONTH)", "report_detail", "detail",
                                   list(_VPO_DIMS), [c.replace("-", "_") for c in _VPO_SUM])
 
+# PURCHASE button of the PR vs PO report (12-Dec-2026, user: "i want button here pr-po, trf in, purchase ... in purchase trf in
+# out i want, i give already command in dfs"): DFS's transfer-in requirement vs the DC's current-month transfer-out, month x RDC
+# x maj-cat x season, from PULSE.V_PLN_TRF_REQ_OUT (deploy/pln_trf_req_out.sql over AKS_GOLD.VW_MTF_TRF_REQ_VS_OUT_LIVE).
+# Reached through the button strip of stmj-explorer.js (no menu entry). Remove this block + its RPT entry to undo.
+VIEWS["trf-req-out"] = dict(
+    view=f"{SCH}.V_PLN_TRF_REQ_OUT", month=True, asof=None, grain=["RDC_CD", "MAJ_CAT", "SSN"], stores=False,
+    src="DFS › Akash sir module › Transfer In & Purchase Plan › TRF IN REQ vs TRF OUT (AKS_GOLD.VW_MTF_TRF_REQ_VS_OUT_LIVE)",
+    note="The stores' transfer-in requirement (approved DFS Transfer In plan) against the DC's current-month transfer-out "
+         "(approved DFS Purchase plan), RDC x maj-cat x season, in pieces. REQ vs OUT DIFF = TRF IN REQ - CM TRF OUT "
+         "(positive = stores need more than the DC sends). STORES = stores planned for the maj-cat in the month.",
+    extra=[("RDC", "RDC", "RDC_CD", "RDC_NM")],
+    meas=[S("TRF_IN_REQ", "TRF IN REQ-Q", "TRF_IN_REQ_Q"), S("CM_TRF_OUT", "CM TRF-OUT-Q", "CM_TRF_OUT_Q"),
+          S("REQ_OUT_DIFF", "REQ vs OUT DIFF-Q", "REQ_VS_OUT_DIFF"), S("STORES", "STORES", "STORES", "d", flow=False)],
+    tile=("TRF_IN_REQ", "TRF IN REQ (all months)"))
+REPORTS["pln-trf-req-out"] = ("trf-req-out", "TRF IN REQ vs TRF OUT · RDC-MJ", "report_detail", "detail",
+                              ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["TRF_IN_REQ", "CM_TRF_OUT", "REQ_OUT_DIFF", "STORES"])
+
 
 EXPLORERS = {code: _make(code, spec) for code, spec in REPORTS.items()}
 
