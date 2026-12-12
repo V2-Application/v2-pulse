@@ -1696,9 +1696,10 @@ def _vmeta(vk, refresh=False):
         c = _VCACHE.get(vk)
         if c and not refresh and time.time() - c["at"] < 300:
             return c
-        name = v["view"].split(".")[-1]
-        _n, cols = _read("SELECT COLUMN_NAME FROM V2RETAIL.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'PULSE'"
-                         " AND TABLE_NAME = %s ORDER BY ORDINAL_POSITION", [name])
+        # 12-Dec-2026: the view's own schema (AUTO PR reads AKS_GOLD directly; every other view is in PULSE)
+        schema, name = v["view"].split(".")[-2:]
+        _n, cols = _read("SELECT COLUMN_NAME FROM V2RETAIL.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = %s"
+                         " AND TABLE_NAME = %s ORDER BY ORDINAL_POSITION", [schema, name])
         cols = [x for (x,) in cols]
         sel = ["COUNT(*)", (f"MAX({v['asof']})" if v.get("asof") else "NULL")]
         sel.append("ARRAY_AGG(DISTINCT MONTH_ID) WITHIN GROUP (ORDER BY MONTH_ID)" if v["month"] else "NULL")
@@ -1908,6 +1909,53 @@ VIEWS["var-po-pr-po-mj"] = dict(
     tile=("TOTAL_PO_RAISED_VAL", "TOTAL PO RAISED VAL"))
 REPORTS["pln-var-po-pr-po-mj"] = ("var-po-pr-po-mj", "PR vs PO vs GRC vs OTB · MAJ-CAT (DEL MONTH)", "report_detail", "detail",
                                   list(_VPO_DIMS), [c.replace("-", "_") for c in _VPO_SUM])
+
+# PURCHASE button of the PR vs PO report (12-Dec-2026, user: "i want button here pr-po, trf in, purchase ... in purchase trf in
+# out i want, i give already command in dfs"): DFS's transfer-in requirement vs the DC's current-month transfer-out, month x RDC
+# x maj-cat x season, from PULSE.V_PLN_TRF_REQ_OUT (deploy/pln_trf_req_out.sql over AKS_GOLD.VW_MTF_TRF_REQ_VS_OUT_LIVE).
+# Reached through the button strip of stmj-explorer.js (no menu entry). Remove this block + its RPT entry to undo.
+VIEWS["trf-req-out"] = dict(
+    view=f"{SCH}.V_PLN_TRF_REQ_OUT", month=True, asof=None, grain=["RDC_CD", "MAJ_CAT", "SSN"], stores=False,
+    src="DFS › Akash sir module › Transfer In & Purchase Plan › TRF IN REQ vs TRF OUT (AKS_GOLD.VW_MTF_TRF_REQ_VS_OUT_LIVE)",
+    note="The stores' transfer-in requirement (approved DFS Transfer In plan) against the DC's current-month transfer-out "
+         "(approved DFS Purchase plan), RDC x maj-cat x season, in pieces. REQ vs OUT DIFF = TRF IN REQ - CM TRF OUT "
+         "(positive = stores need more than the DC sends). STORES = stores planned for the maj-cat in the month.",
+    extra=[("RDC", "RDC", "RDC_CD", "RDC_NM")],
+    meas=[S("TRF_IN_REQ", "TRF IN REQ-Q", "TRF_IN_REQ_Q"), S("CM_TRF_OUT", "CM TRF-OUT-Q", "CM_TRF_OUT_Q"),
+          S("REQ_OUT_DIFF", "REQ vs OUT DIFF-Q", "REQ_VS_OUT_DIFF"), S("STORES", "STORES", "STORES", "d", flow=False)],
+    tile=("CM_TRF_OUT", "CM TRF OUT (all months)"))
+# TRF IN button (12-Dec-2026, user: "why show all column i need only trf in req column"): the TRF IN plan (same view and levels
+# as the menu's pln-trf-in) opening with only TRF IN REQ - its TRF_IN_STK_Q, headed "TRF IN REQ-Q". The other measures stay in
+# Columns. pln-trf-in itself is unchanged.
+VIEWS["trf-req"] = dict(VIEWS["trf"], meas=[(m[0], "TRF IN REQ-Q") + m[2:] if m[0] == "TRF_IN_Q" else m for m in VIEWS["trf"]["meas"]],
+                        tile=("TRF_IN_Q", "TRF IN REQ (all months)"))
+REPORTS["pln-trf-in-req"] = ("trf-req", "TRF IN REQ · ST-MJ (APPROVED)", "report_detail", "detail",
+                             ["ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT"], ["TRF_IN_Q"])
+# PURCHASE button (12-Dec-2026, user: "bgt init pur show in purchase not cm trf out"): the approved DFS purchase plan (V_PLN_PP, as
+# the menu's RDC-MJ PURCHASE PLAN) by RDC, opening with only BGT INIT PUR - its BGT_PUR_Q (DFS's BGT_PURCHASE_INITIAL x 1000, the
+# vetted value applied, as VW_MTF_PP_PLAN_LIVE). The other measures (CM TRF-OUT, DC stock ...) stay in Columns.
+VIEWS["pp-init"] = dict(VIEWS["pp"], extra=[("RDC", "RDC", "RDC_CD", "RDC_NM")],
+                        meas=[(m[0], "BGT INIT PUR-Q") + m[2:] if m[0] == "PUR_Q" else m for m in VIEWS["pp"]["meas"]],
+                        tile=("PUR_Q", "BGT INIT PUR (all months)"))
+REPORTS["pln-pur-init"] = ("pp-init", "BGT INIT PURCHASE · RDC-MJ (APPROVED)", "report_detail", "detail",
+                           ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["PUR_Q"])
+# AUTO PR button (12-Dec-2026, user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also
+# auto pr, when open auto on that maj_cat"): DFS's auto PR (BGT_PUR_Q_INIT by month x RDC x maj-cat x season, GRID_LEVEL 'MAJ' only),
+# read straight from AKS_GOLD (the MIS role reads it; no PULSE view). DFS keeps thousands -> x 1000 = pieces, as V_PLN_PP. Month is a
+# row level (MONTH = 'JAN-2027'), like DEL MONTH in PR-PO, so the MAJ_CAT menu filters it directly.
+VIEWS["auto-pr"] = dict(
+    view="V2RETAIL.AKS_GOLD.VW_AUTO_PR_MAJ_LIVE", month=False, asof=None, grain=["MONTH_YEAR", "RDC_CD", "MAJ_CAT", "SSN"], stores=False,
+    src="DFS › Akash sir module › Auto PR (AKS_GOLD.VW_AUTO_PR_MAJ_LIVE)",
+    note="DFS's auto PR by maj-cat: the initial purchase budget (BGT_PUR_Q_INIT) per month, RDC and season, in pieces "
+         "(DFS keeps thousands). Month is a row level - filter MONTH or drill to it.",
+    extra=[("MONTH", "MONTH", "MONTH_YEAR", None), ("RDC", "RDC", "RDC_CD", "RDC_NM")],
+    meas=[RAW("AUTO_PR_Q", "AUTO PR-Q (BGT PUR INIT)", "SUM(BGT_PUR_Q_INIT) * 1000", "q"), RAW("N", "ROWS", "COUNT(*)", "d")],
+    sort_as={"MONTH": "TO_DATE({c}, 'MON-YYYY')"},
+    tile=("AUTO_PR_Q", "AUTO PR (all months)"))
+REPORTS["pln-auto-pr"] = ("auto-pr", "AUTO PR · MAJ-CAT (LIVE)", "report_detail", "detail",
+                          ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH", "RDC", "SSN"], ["AUTO_PR_Q"])
+REPORTS["pln-trf-req-out"] = ("trf-req-out", "TRF IN REQ vs TRF OUT · RDC-MJ", "report_detail", "detail",
+                              ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["CM_TRF_OUT"])   # 12-Dec-2026 (user): only CM TRF OUT; the rest in Columns
 
 
 EXPLORERS = {code: _make(code, spec) for code, spec in REPORTS.items()}
