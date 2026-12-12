@@ -15,7 +15,9 @@ assert CODE in px.REPORTS and CODE in px.EXPLORERS, f"{CODE} is not a planning r
 r = px.REPORTS[CODE]
 assert r[0] == "trf-req-out" and r[1] == "TRF IN REQ vs TRF OUT · RDC-MJ", r[:2]
 assert r[4] == ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], r[4]
-assert r[5] == ["TRF_IN_REQ", "CM_TRF_OUT", "REQ_OUT_DIFF", "STORES"], r[5]
+# 12-Dec-2026 (user: "in purchase also i want only cm trf out"): PURCHASE opens with only CM TRF-OUT-Q (rest in Columns)
+assert r[5] == ["CM_TRF_OUT"], r[5]
+assert px.VIEWS["trf-req-out"]["tile"][0] == "CM_TRF_OUT", px.VIEWS["trf-req-out"]["tile"]
 
 # 12-Dec-2026 (user: "why show all column i need only trf in req column"): the TRF IN button's own report - the TRF IN plan with
 # only TRF IN REQ by default (the menu's pln-trf-in keeps all its columns)

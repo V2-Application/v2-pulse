@@ -1922,7 +1922,7 @@ VIEWS["trf-req-out"] = dict(
     extra=[("RDC", "RDC", "RDC_CD", "RDC_NM")],
     meas=[S("TRF_IN_REQ", "TRF IN REQ-Q", "TRF_IN_REQ_Q"), S("CM_TRF_OUT", "CM TRF-OUT-Q", "CM_TRF_OUT_Q"),
           S("REQ_OUT_DIFF", "REQ vs OUT DIFF-Q", "REQ_VS_OUT_DIFF"), S("STORES", "STORES", "STORES", "d", flow=False)],
-    tile=("TRF_IN_REQ", "TRF IN REQ (all months)"))
+    tile=("CM_TRF_OUT", "CM TRF OUT (all months)"))
 # TRF IN button (12-Dec-2026, user: "why show all column i need only trf in req column"): the TRF IN plan (same view and levels
 # as the menu's pln-trf-in) opening with only TRF IN REQ - its TRF_IN_STK_Q, headed "TRF IN REQ-Q". The other measures stay in
 # Columns. pln-trf-in itself is unchanged.
@@ -1931,7 +1931,7 @@ VIEWS["trf-req"] = dict(VIEWS["trf"], meas=[(m[0], "TRF IN REQ-Q") + m[2:] if m[
 REPORTS["pln-trf-in-req"] = ("trf-req", "TRF IN REQ · ST-MJ (APPROVED)", "report_detail", "detail",
                              ["ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT"], ["TRF_IN_Q"])
 REPORTS["pln-trf-req-out"] = ("trf-req-out", "TRF IN REQ vs TRF OUT · RDC-MJ", "report_detail", "detail",
-                              ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["TRF_IN_REQ", "CM_TRF_OUT", "REQ_OUT_DIFF", "STORES"])
+                              ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["CM_TRF_OUT"])   # 12-Dec-2026 (user): only CM TRF OUT; the rest in Columns
 
 
 EXPLORERS = {code: _make(code, spec) for code, spec in REPORTS.items()}
