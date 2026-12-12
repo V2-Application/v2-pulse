@@ -1,0 +1,67 @@
+"""PR-PO | TRF IN | PURCHASE buttons (12-Dec-2026): the PURCHASE report pln-trf-req-out exists with its levels and default
+columns, and the page's hand-pasted RPT literal (stmj-explorer.js, Planning block) matches page_spec() for the three reports.
+--live: every column the report reads exists in V2RETAIL.PULSE.V_PLN_TRF_REQ_OUT.
+Run with the settings of env.bat loaded:  python tests/modules/pln-prpo-tabs/check_reports.py [--live]"""
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.getcwd())
+from pulse.modules import mis_pln_explorers as px  # noqa: E402
+
+CODE = "pln-trf-req-out"
+assert CODE in px.REPORTS and CODE in px.EXPLORERS, f"{CODE} is not a planning report"
+r = px.REPORTS[CODE]
+assert r[0] == "trf-req-out" and r[1] == "TRF IN REQ vs TRF OUT · RDC-MJ", r[:2]
+assert r[4] == ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], r[4]
+# 12-Dec-2026 (user: "in purchase also i want only cm trf out"): PURCHASE opens with only CM TRF-OUT-Q (rest in Columns)
+assert r[5] == ["CM_TRF_OUT"], r[5]
+assert px.VIEWS["trf-req-out"]["tile"][0] == "CM_TRF_OUT", px.VIEWS["trf-req-out"]["tile"]
+
+# 12-Dec-2026 (user: "why show all column i need only trf in req column"): the TRF IN button's own report - the TRF IN plan with
+# only TRF IN REQ by default (the menu's pln-trf-in keeps all its columns)
+q = px.REPORTS["pln-trf-in-req"]
+assert q[0] == "trf-req" and q[5] == ["TRF_IN_Q"], q
+assert q[4] == ["ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT"], q[4]
+lab = {m[0]: m[1] for m in px.VIEWS["trf-req"]["meas"]}
+assert lab["TRF_IN_Q"] == "TRF IN REQ-Q", lab["TRF_IN_Q"]
+assert {m[0]: m[1] for m in px.VIEWS["trf"]["meas"]}["TRF_IN_Q"] == "TRF-IN-Q", "the menu TRF IN keeps its heading"
+
+js = open("pulse/mis_ui/pages/stmj-explorer.js", encoding="utf-8").read()
+m = re.search(r'^\s*var RPT = (\{"pln-.*\});\s*$', js, re.M)
+assert m, "Planning RPT literal not found in stmj-explorer.js"
+rpt, spec = json.loads(m.group(1)), px.page_spec()
+# 12-Dec-2026 (user: "bgt init pur show in purchase not cm trf out"): the PURCHASE button's report - the approved DFS purchase plan
+# (V_PLN_PP: BGT_PUR_Q = DFS's BGT_PURCHASE_INITIAL x 1000) by RDC, opening with only BGT INIT PUR-Q
+u = px.REPORTS["pln-pur-init"]
+assert u[0] == "pp-init" and u[5] == ["PUR_Q"], u
+assert u[4] == ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], u[4]
+assert {m[0]: m[1] for m in px.VIEWS["pp-init"]["meas"]}["PUR_Q"] == "BGT INIT PUR-Q"
+assert "RDC" in px._levels(px.VIEWS["pp-init"]), "PURCHASE needs the RDC level"
+assert {m[0]: m[1] for m in px.VIEWS["pp"]["meas"]}["PUR_Q"] == "PUR-Q", "the menu's purchase plan keeps its heading"
+# 12-Dec-2026 (user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also auto pr"):
+# AUTO PR - DFS's auto PR by maj-cat (AKS_GOLD.VW_AUTO_PR_MAJ_LIVE, thousands -> pieces), month as a row level like PR-PO
+a = px.REPORTS["pln-auto-pr"]
+assert a[0] == "auto-pr" and a[5] == ["AUTO_PR_Q"], a
+assert a[4] == ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH", "RDC", "SSN"], a[4]
+v = px.VIEWS["auto-pr"]
+assert v["view"] == "V2RETAIL.AKS_GOLD.VW_AUTO_PR_MAJ_LIVE" and v["month"] is False, v["view"]
+assert "SUM(BGT_PUR_Q_INIT) * 1000" in px._sql({m[0]: m for m in v["meas"]}["AUTO_PR_Q"], lambda c: c)
+assert px._levels(v)["MONTH"][1] == "MONTH_YEAR"
+for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-auto-pr", CODE):
+    assert rpt.get(code) == spec[code], f"RPT[{code!r}] in stmj-explorer.js differs from page_spec()"
+print("ok: report", CODE, "and the RPT entries of the 3 button reports")
+
+if "--live" in sys.argv:
+    # 12-Dec-2026 (user: "AUTO PR HAVE NO DATA"): the engine's view read must find the columns of a view outside PULSE (AKS_GOLD)
+    for vk in ("auto-pr", "pp-init", "trf-req"):
+        m = px._vmeta(vk, refresh=True)
+        assert m["cols"] and m["n"] > 0, f"{vk}: no columns / rows read from {px.VIEWS[vk]['view']}"
+        assert "MAJ_CAT" in m["cols"], (vk, m["cols"][:5])
+    print("ok live: auto-pr / pp-init / trf-req views read (", px._vmeta("auto-pr")["n"], "AUTO PR rows )")
+    v = px.VIEWS["trf-req-out"]
+    cols = sorted({a for mm in v["meas"] for a in mm[4] if isinstance(a, str)} |
+                  {lv[1] for lv in px._levels(v).values()} | {lv[2] for lv in px._levels(v).values() if lv[2]} | {"MONTH_ID"})
+    n, _rows = px._read(f"SELECT {', '.join(cols)} FROM {v['view']} LIMIT 1")
+    print("ok live:", len(cols), "columns readable from", v["view"])
