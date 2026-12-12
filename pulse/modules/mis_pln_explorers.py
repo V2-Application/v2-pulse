@@ -1939,12 +1939,12 @@ REPORTS["pln-trf-in-req"] = ("trf-req", "TRF IN REQ · ST-MJ (APPROVED)", "repor
 # PURCHASE button (12-Dec-2026, user: "bgt init pur show in purchase not cm trf out"): the approved DFS purchase plan (V_PLN_PP, as
 # the menu's RDC-MJ PURCHASE PLAN) by RDC, opening with only BGT INIT PUR - its BGT_PUR_Q (DFS's BGT_PURCHASE_INITIAL x 1000, the
 # vetted value applied, as VW_MTF_PP_PLAN_LIVE). The other measures (CM TRF-OUT, DC stock ...) stay in Columns.
-VIEWS["pp-init"] = dict(VIEWS["pp"], view=f"{SCH}.V_PLN_PP_MY", month=False, extra=[_MONTH_ROW, ("RDC", "RDC", "RDC_CD", "RDC_NM")],
+VIEWS["pp-init"] = dict(VIEWS["pp"], view=f"{SCH}.V_PLN_PP_MY", month=False, extra=[_MONTH_ROW],   # no RDC (user, 12-Dec-2026)
                         sort_as=_MONTH_SORT,
                         meas=[(m[0], "BGT INIT PUR-Q") + m[2:] if m[0] == "PUR_Q" else m for m in VIEWS["pp"]["meas"]],
                         tile=("PUR_Q", "BGT INIT PUR (all months)"))
 REPORTS["pln-pur-init"] = ("pp-init", "BGT INIT PURCHASE · RDC-MJ (APPROVED)", "report_detail", "detail",
-                           ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH", "SSN"], ["PUR_Q"])
+                           ["SUB_DIV", "MAJ_CAT", "MONTH", "SSN"], ["PUR_Q"])   # user: "no need to show rdc cd rdc nm" / "seg div also"
 # AUTO PR button (12-Dec-2026, user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also
 # auto pr, when open auto on that maj_cat"): DFS's auto PR (BGT_PUR_Q_INIT by month x RDC x maj-cat x season, GRID_LEVEL 'MAJ' only),
 # read straight from AKS_GOLD (the MIS role reads it; no PULSE view). DFS keeps thousands -> x 1000 = pieces, as V_PLN_PP. Month is a

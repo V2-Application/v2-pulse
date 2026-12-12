@@ -36,9 +36,10 @@ rpt, spec = json.loads(m.group(1)), px.page_spec()
 # (V_PLN_PP: BGT_PUR_Q = DFS's BGT_PURCHASE_INITIAL x 1000) by RDC, opening with only BGT INIT PUR-Q
 u = px.REPORTS["pln-pur-init"]
 assert u[0] == "pp-init" and u[5] == ["PUR_Q"], u
-assert u[4] == ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH", "SSN"], u[4]
+# 12-Dec-2026 (user: "in purchase no need to show rdc cd rdc nm" / "seg div also"): no RDC / SEG / DIV - rows total over RDCs
+assert u[4] == ["SUB_DIV", "MAJ_CAT", "MONTH", "SSN"], u[4]
 assert {m[0]: m[1] for m in px.VIEWS["pp-init"]["meas"]}["PUR_Q"] == "BGT INIT PUR-Q"
-assert "RDC" in px._levels(px.VIEWS["pp-init"]), "PURCHASE needs the RDC level"
+assert "RDC" not in px._levels(px.VIEWS["pp-init"]), "PURCHASE shows no RDC"
 assert {m[0]: m[1] for m in px.VIEWS["pp"]["meas"]}["PUR_Q"] == "PUR-Q", "the menu's purchase plan keeps its heading"
 # 12-Dec-2026 (user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also auto pr"):
 # AUTO PR - DFS's auto PR by maj-cat (AKS_GOLD.VW_AUTO_PR_MAJ_LIVE, thousands -> pieces), month as a row level like PR-PO
