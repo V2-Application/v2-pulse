@@ -85,13 +85,14 @@ assert.strictEqual(h.monLabel(0), mon(0)); assert.strictEqual(h.monLabel(3), mon
 let L = h.prpoLinks({ mc: "A&B C/D", n: 3 });
 assert.deepStrictEqual(L.map((x) => x.t), ["TRF IN", "PURCHASE", "AUTO PR"]);
 assert.deepStrictEqual(JSON.parse(new URL(L[2].href, "http://x").searchParams.get("xj")), { MAJ_CAT: "A&B C/D", MONTH: mon(3) });
-// TRF IN and PURCHASE have the MONTH row level too (12-Dec-2026): all three filter MAJ_CAT + MONTH
+// TRF IN filters MAJ_CAT + MONTH; PURCHASE only the maj-cat - all its months (12-Dec-2026, user: "when i click maj_cat open in
+// purchase so open that maj_cat all month")
 L.slice(0, 2).forEach((x, i) => {
   const q = new URL(x.href, "http://x").searchParams;
   assert.strictEqual(q.get("rpt"), ["pln-trf-in-req", "pln-pur-init"][i]);
-  assert.deepStrictEqual(JSON.parse(q.get("xj")), { MAJ_CAT: "A&B C/D", MONTH: mon(3) });
+  assert.deepStrictEqual(JSON.parse(q.get("xj")), i === 0 ? { MAJ_CAT: "A&B C/D", MONTH: mon(3) } : { MAJ_CAT: "A&B C/D" });
   assert.strictEqual(q.get("xm"), "3");
-  assert.ok(/A&B C\/D/.test(x.label) && /CM\+3/.test(x.label), x.label);
+  assert.ok(/A&B C\/D/.test(x.label) && (i === 0 ? /CM\+3/ : /all months/).test(x.label), x.label);
 });
 assert.strictEqual(new URL(L[2].href, "http://x").searchParams.get("rpt"), "pln-auto-pr");
 L = h.prpoLinks({ mc: "M_JEANS", n: null });
