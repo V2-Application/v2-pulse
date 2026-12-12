@@ -5771,7 +5771,7 @@
     gbyNames: { ART: "Variant article" },
     gbyCommon: [["ST"], ["MAJ_CAT"], ["ST", "MAJ_CAT"], ["GEN_ART"], ["ST", "GEN_ART"], ["ART"], ["ZONE", "ART"], ["GEN_ART", "ART"], ["VENDOR"], ["ST", "VENDOR"], ["MAJ_CAT", "VENDOR"], ["MRP"], ["SIZE"]], sortRe: /^S_\w+__SALE_V$/, notBuilt: BUILT_DAILY,
     prodH: ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MC", "GEN_ART", "ART"], wideDims: ["ST_NM", "RDC_NM", "GEN_ART_DESC", "MERGE_VENDOR_NAME", "MC_DESC"],
-    attrH: ["VENDOR", "VND", "VND_DESIGN", "MRP", "ART_DESC", "ART_STATUS", "ART_TYPE", "ALC_ART_TYPE", "NATURE", "SUB_CAT", "MACRO_MVGR", "MAIN_MVGR", "FAB1", "FAB2", "M_FAB", "M_FAB2",   // ALC_ART_TYPE: 03-Dec-2026 (user) ART_TYPE (ALC) in the Product hierarchy pill
+    attrH: ["VENDOR", "VND", "VND_DESIGN", "MRP", "ART_DESC", "ART_STATUS", "ART_TYPE", "ALC_ART_TYPE", "ART_HV", "C_ART", "NATURE", "SUB_CAT", "MACRO_MVGR", "MAIN_MVGR", "FAB1", "FAB2", "M_FAB", "M_FAB2",   // ALC_ART_TYPE: 03-Dec-2026 (user) ART_TYPE (ALC) in the Product hierarchy pill
             "SAP_CLR", "COLOR", "CLR_CODE_SAP", "CLR_CODE", "SAP_SIZE", "SIZE", "SIZE_DIM", "FIT", "PATTERN", "WEAVE1", "WEAVE2", "WEAVE3", "M_WEAVE_01", "M_WEAVE_02", "M_BODY_STYLE", "AGE_GRP", "BUY_TYPE", "REG_SEG", "SSN"],
     attrMore: /^(M_|PAK_SZ$|REF_ART$|CLR_MAP_DT$|SZ_MAP_DT$|PM_GA_DESC$|ART_CR_DT$|ART_COST$|F_GRC_DT$|L_GRC_DT$|VND_CITY$|MVND_CITY$|SUB_CAT_CODE$)/,
     trendTo: { page: "/mis/day-trend-explorer", key: "dtx.handoff",
@@ -7634,10 +7634,9 @@
       return ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"][t.getMonth()] + "-" + t.getFullYear();
     }
     function prpoLinks(j) {
-      var mo = j.n != null ? " \u00b7 " + (j.n ? "CM+" + j.n : "CM") : "";
       return [["pln-trf-in-req", "TRF IN"], ["pln-pur-init", "PURCHASE"], ["pln-auto-pr", "AUTO PR"]].map(function (t) {
-        var xj = { MAJ_CAT: j.mc }; if (j.n != null) xj.MONTH = monLabel(j.n);
-        return { t: t[1], label: t[1] + " for " + j.mc + mo, href: prpoHref(t[0], { xj: xj, xm: j.n }) }; });
+        var xj = { MAJ_CAT: j.mc };   // the maj-cat's every month (user, 12-Dec-2026: "... also open all month when open via maj_cat")
+        return { t: t[1], label: t[1] + " for " + j.mc + " \u00b7 all months", href: prpoHref(t[0], { xj: xj }) }; });
     }
     function prpoItems(j) { return prpoLinks(j).map(function (x) { return { label: "Open " + x.label, icon: "search", fn: function () { location.href = x.href; } }; }); }
     P.jump = {

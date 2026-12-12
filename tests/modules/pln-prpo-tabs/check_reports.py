@@ -58,6 +58,12 @@ for vk, code, view in (("trf-req", "pln-trf-in-req", "V_PLN_TRF_IN_MY"), ("pp-in
     path = px.REPORTS[code][4]
     assert path[path.index("MAJ_CAT") + 1] == "MONTH", (code, path)
 assert px.VIEWS["trf"]["month"] is True and px.VIEWS["pp"]["month"] is True, "the menu reports keep their M1 / M2 months"
+# 12-Dec-2026 (user: "how to sort month year trf and purchase"): MONTH sorts by date, not A-Z - sort_as is keyed by the COLUMN
+# (MONTH_YEAR, the engine's heading sort / value list) and level_order by the LEVEL (Tree / slicer order)
+for vk in ("trf-req", "pp-init", "auto-pr"):
+    vv = px.VIEWS[vk]
+    assert "TO_DATE" in vv.get("sort_as", {}).get("MONTH_YEAR", ""), (vk, vv.get("sort_as"))
+    assert "TO_DATE(K" in vv.get("level_order", {}).get("MONTH", ""), (vk, vv.get("level_order"))
 for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-auto-pr", CODE):
     assert rpt.get(code) == spec[code], f"RPT[{code!r}] in stmj-explorer.js differs from page_spec()"
 print("ok: report", CODE, "and the RPT entries of the 3 button reports")
