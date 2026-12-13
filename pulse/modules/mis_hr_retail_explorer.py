@@ -59,10 +59,31 @@ _m("ST_UPC", "UPC STORES", "STATUS", sql="COUNT_IF(ST_STATUS = 'Upcoming')")
 _m("ST_CLOSED", "CLOSED STORES", "STATUS", sql="COUNT_IF(ST_STATUS = 'Closed')")
 _m("STORE_OP_DT_REVISED_COUNT", "STORE OP DT REVISED COUNT", "STATUS")
 _m("HANDOVER_AGING", "HANDOVER AGING", "STATUS")
-for col, label in [("BGT_SEATS", "BGT AS PER SEAT BGT-MASTER"), ("EMP_ACT", "TTL EMP ACT."), ("EMP_VACANT", "TTL EMP VACANT"),
-                   ("EMP_EXCESS", "TTL EXCESS DESG EMP"), ("WRONG_DEPT_UPDATED", "WRONG DEPARTMENT UPDATED"),
-                   ("EMP_AVAILABLE", "TTL EMP AVAILABLE"), ("MNPR_SHORT_EXCESS", "TTL MNPR SHORT/EXCESS")]:
-    _m(col, label, "SEAT MASTER")
+# SEAT MASTER block = HRMS's Seat Master (bgt-seat-uploader / dbo.proc_BGTSEATMASTER): manpower AS PER E-CODE on the seats
+# (10-Dec-2026, V64150: "the seat master data fetching wrong", "take manpower as per ecode"). Source PULSE.HR_SEAT_MASTER,
+# one row per budget seat or excess employee, refreshed from HRMS daily: active employees placed on their location x
+# department x designation's budget seats in e-code order; seats left = VACANT, employees left = EXCESS. NAPS included, HRMS
+# store login accounts (no department / designation) left out - as the Seat Master screen. Checked against the Seat Master
+# download of 10-Dec 14:17 for the 445 active stores: BGT 12,217 vs 12,197 (HB39's 20 seats removed after the 06:00 sync),
+# ACT 11,973 vs 11,997, 387 stores exact, the rest +/-1-4 (employees moved after the sync). Before: BGT 11,526 (no NAPS),
+# ACT 12,325 (employees by HRMS location, login accounts included).
+# The per-store totals are joined to HR_RETAIL_EXP in SOURCE below; the designation blocks keep HR_RETAIL_EXP's counts.
+T_SEAT = f"{SCH}.HR_SEAT_MASTER"
+SOURCE = (f"(SELECT e.*, COALESCE(sm.SEATM_BGT, 0) AS SEATM_BGT, COALESCE(sm.SEATM_ACT, 0) AS SEATM_ACT, COALESCE(sm.SEATM_VACANT, 0) AS SEATM_VACANT, "
+          f"COALESCE(sm.SEATM_EXCESS, 0) AS SEATM_EXCESS, COALESCE(sm.SEATM_WRONG_DEPT, 0) AS SEATM_WRONG_DEPT FROM {T_DATA} e LEFT JOIN "
+          f"(SELECT UPPER(TRIM(ST_CODE)) AS ST, SUM(BGT) AS SEATM_BGT, SUM(ACT) AS SEATM_ACT, SUM(VACANT) AS SEATM_VACANT, SUM(EXCESS) AS SEATM_EXCESS, "
+          f"COUNT_IF(ACT = 1 AND COALESCE(UPPER(TRIM(DEPT)), '') <> 'RETAIL OPERATIONS') AS SEATM_WRONG_DEPT "
+          f"FROM {T_SEAT} GROUP BY 1) sm ON sm.ST = e.ST_CD)")
+for col, label, sql in [("SEATM_BGT", "BGT AS PER SEAT BGT-MASTER", None), ("SEATM_ACT", "TTL EMP ACT.", None),
+                        ("SEATM_VACANT", "TTL EMP VACANT", None), ("SEATM_EXCESS", "TTL EXCESS DESG EMP", None),
+                        ("SEATM_WRONG_DEPT", "WRONG DEPARTMENT UPDATED", None),
+                        ("SEATM_ACT", "TTL EMP AVAILABLE", "SUM(SEATM_ACT - SEATM_WRONG_DEPT)"),
+                        ("SEATM_ACT", "TTL MNPR SHORT/EXCESS", "SUM(SEATM_ACT - SEATM_BGT)")]:
+    _m(col, label, "SEAT MASTER", sql=sql)
+# keep the column ids the page and saved layouts use (h_bgt_seats, h_emp_act, ...)
+for _c, _id in zip(MEASURES[-7:], ["h_bgt_seats", "h_emp_act", "h_emp_vacant", "h_emp_excess", "h_wrong_dept_updated",
+                                   "h_emp_available", "h_mnpr_short_excess"]):
+    _c["id"] = _id
 for pre, head in [("DOJ", "D.O.J"), ("BANK_NAME", "NAME OF BANK"), ("AC_NO", "A/C NO."), ("IFSC", "IFSC CODE"),
                   ("PERMANENT_ADDRESS", "PERMANENT ADDRESS"), ("PRESENT_ADDRESS", "PRESENT ADDRESS"), ("MOBILE", "MOB NO."),
                   ("EMAIL", "EMAIL ID"), ("AADHAAR", "AADHAR NO."), ("PAN", "PAN NO."), ("REPORTING_HEAD", "REPORTING HEAD ECODE"),
@@ -152,12 +173,13 @@ def _meta(refresh=False):
 
 EXP = Explorer(
     key="hrretail", prefix="/api/v1/mis/hr-retail", name="HR Retail", read=_read, connect=_connect,
-    meta=_meta, source=lambda ready: T_DATA, source_label="PULSE.HR_RETAIL_EXP (V2 Parivar HRMS, daily)",
+    meta=_meta, source=lambda ready: SOURCE,
+    source_label="PULSE.HR_RETAIL_EXP + PULSE.HR_SEAT_MASTER (V2 Parivar HRMS, daily)",
     levels=LEVELS,
     presets={"store": ["TERRITORY", "ZONE", "ST"], "product": ["STATUS", "OLD_NEW", "REGION", "CLUSTER"]},
     cfg_table=f"{SCH}.HR_RETAIL_EXP_CONFIG",   # made by the engine on an admin's first save
     default_cols=[c["id"] for c in MEASURES],
-    tile_sql={"T_ST": "COUNT_IF(ST_STATUS = 'Active')", "T_BGT": "SUM(BGT_SEATS)", "T_ACT": "SUM(EMP_ACT)",
+    tile_sql={"T_ST": "COUNT_IF(ST_STATUS = 'Active')", "T_BGT": "SUM(SEATM_BGT)", "T_ACT": "SUM(SEATM_ACT)",
               "T_PRES": "SUM(PRESENT_TD)", "T_SEP": "SUM(SEPARATION_MTD)", "T_JOIN": "SUM(JOINING_MTD)"},
     grain=["ST_CD"],
     first_dims=DIMS,

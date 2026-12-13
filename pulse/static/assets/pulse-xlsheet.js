@@ -10,7 +10,7 @@
   "use strict";
   if (window.__pulseXlSheet) return;
   window.__pulseXlSheet = true;
-  var CODES = { "alc-st-one-linear-gap": { date: "REPORT_DATE", avg: ["C_CN", "C_CW", "C_CX", "C_CY"] },
+  var CODES = { "alc-st-one-linear-gap": { date: "REPORT_DATE", avg: ["C_CN", "C_CW"] },   // 11-Dec-2026: LOW / HIGH FR% MJ-COUNT now summed (whole counts)
     "alc-aging-gap": { date: "REPORT_DATE", avg: ["ACC_DEN", "F_LAST_AGING_DAYS", "CO_MJ_SH"] } };   // 09-Dec-2026 AGING GAP REPORT (until its explorer is live)
   var MAX_PAGES = 20, SIZE = 500;
 

@@ -96,6 +96,13 @@ GAPS = {
 }
 
 
+# 2026-12-11 (user): GAP REMARKS - a last column on these gap sheets, written by the system: why the row is in the gap
+# (which rule it fails and who / what caused it). (pack code, sheet key) -> Pack method that returns {store: remark}.
+# (Replaces the typed ACTUAL REMARKS of earlier the same day - user: "i want system generated gap remarks".)
+REMARK_SHEETS = {("eyn", "GAP_ST"): "_eyn_gap_why"}
+REMARK_NAMES = 6        # employees named per role in a remark (the rest as "+N more")
+
+
 def _add_gaps(pack):
     """The pack's gap sheets (GAPS), appended to its spec after its own sheets; folder group "GAP"."""
     g = GAPS.get(pack.code)
@@ -109,6 +116,9 @@ def _add_gaps(pack):
             continue
         s = copy.deepcopy(b)
         s.update(key="GAP_" + key, sheet=label, title=title, group="GAP", folder="GAP", matrix="gap", gap=cond)
+        if (pack.code, s["key"]) in REMARK_SHEETS and s.get("store_col"):
+            st = next(i for i, c in enumerate(s["columns"]) if c["col"] == s["store_col"])
+            s["columns"].append({"col": "GAP_REMARKS", "groups": ["GAP REMARKS"], "name": "WHY IN GAP", "fmt": "text", "remark": True, "st": st})
         pack.spec["sheets"].append(s)
 
 
@@ -192,18 +202,23 @@ class Pack:
                             headers={"Content-Disposition": 'attachment; filename="%s"' % name.strip().replace('"', "")})
 
         @r.get("/{key}/values")
-        def values(key: str, col: int, q: str = "", f: str = "", d: str = "", ctx: Ctx = Depends(VIEW)):
-            """The values of one column (for its filter list), given the search and the OTHER columns' filters, with row counts."""
+        def values(key: str, col: int, q: str = "", f: str = "", d: str = "", vs: str = "", ctx: Ctx = Depends(VIEW)):
+            """The values of one column (for its filter list), given the search and the OTHER columns' filters, with row counts.
+            vs = the text typed in the filter's own search box: only values containing it (any case), so a value past the first
+            MAX_VALUES can still be found (2026-12-11 user: EMP-CD search found only the first 2000 E-codes)."""
             s, d = self.sheet(key), self._asof(d)
             if not 0 <= col < len(s["columns"]):
                 raise HTTPException(422, "No such column.")
             flt = _filters(f, len(s["columns"]))
+            vs = vs.strip().lower()[:80]
             if s["rows"] > BIG:
-                counts = self._sql_values(s, key, ctx, q, flt, col, d)
+                counts = self._sql_values(s, key, ctx, q, flt, col, d, vs)
             else:
                 counts = {}
                 for row in _apply(s, self._data(s, key, ctx, d), q, flt, skip=col):
                     v = "" if row[col] is None else str(row[col])
+                    if vs and vs not in v.lower():
+                        continue
                     counts[v] = counts.get(v, 0) + 1
             vals = sorted(counts, key=_order(s["columns"][col]["fmt"] in ("num", "pct")))
             return {"col": col, "values": [[v, counts[v]] for v in vals[:MAX_VALUES]], "more": len(vals) > MAX_VALUES}
@@ -444,15 +459,106 @@ class Pack:
         hit = Pack._MEM.get(mk)
         if hit and time.time() - hit[0] < CACHE_SECONDS:
             return hit[1]
-        sql = "select %s from %s %s order by ROW_NO" % (", ".join(c["col"] for c in s["columns"]), self._src(s, d),
+        sql = "select %s from %s %s order by ROW_NO" % (", ".join(c["col"] for c in s["columns"] if not c.get("remark")), self._src(s, d),
                                                          ("where " + " and ".join(where)) if where else "")
         names, raw = self._run(key, sql, binds, [key, ckey], MAX_ROWS, ctx.user_id)
-        idx = [names.index(c["col"]) for c in s["columns"]] if raw else []   # no rows (e.g. a user whose stores have none) -> no columns
-        rows = self._scoped(s, ctx, [[r[i] for i in idx] for r in raw], ckey[:3] if ckey else ckey)
+        # no rows (e.g. a user whose stores have none) -> no columns; a remark column (not in the table) is filled by _remarks
+        idx = [None if c.get("remark") else names.index(c["col"]) for c in s["columns"]] if raw else []
+        rows = self._scoped(s, ctx, [[None if i is None else r[i] for i in idx] for r in raw], ckey[:3] if ckey else ckey)
+        rows = self._remarks(s, key, rows, ctx, d)
         if len(Pack._MEM) > 60:
             Pack._MEM.clear()
         Pack._MEM[mk] = (time.time(), rows)
         return rows
+
+    # ---- GAP REMARKS (REMARK_SHEETS): why a row is in the gap, written from the report's own figures
+    def _remarks(self, s, key, rows, ctx, d):
+        """A sheet with a GAP REMARKS column: each store row gets its remark (TOTAL rows none)."""
+        ri = [i for i, c in enumerate(s["columns"]) if c.get("remark")]
+        st = _store_idx(s)
+        fn = REMARK_SHEETS.get((self.code, key))
+        if not ri or st is None or not rows or not fn:
+            return rows
+        m = getattr(self, fn)(s, rows, ctx, d)
+        out = []
+        for r in rows:
+            v = None if _is_total(r) else m.get(str(r[st] or "").strip().upper())
+            r = list(r)
+            for i in ri:
+                r[i] = v
+            out.append(r)
+        return out
+
+    def _eyn_gap_why(self, s, rows, ctx, d):
+        """Emp Wise Yes/No GAP - STORE WISE: a store is in the gap when its T-1D % or MTD % is below 100% (GAPS). The remark says
+        which, with ACH / BGT, and who: T-1D - the staff with checklists due yesterday who did not fill them all (by role, e-code
+        filled/due); MTD - the roles below 100% and their staff below 100% (e-code filled/due)."""
+        e = self.sheet("EMP")
+        ec = {c["col"]: i for i, c in enumerate(e["columns"])}
+        sc = {c["col"]: i for i, c in enumerate(s["columns"])}
+        emps = {}
+        for r in self._data(e, "EMP", ctx, d):
+            if not _is_total(r):
+                emps.setdefault(str(r[ec["C007"]] or "").strip().upper(), []).append(r)
+
+        def n(v):
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+
+        def pct(v):
+            return "%.1f%%" % (v * 100)
+
+        def who(rs, b, a):
+            """Staff short of their due checklists, worst first, grouped by role: 'FM V27913 0/4, V21300 1/4; LOBM V1 0/2'."""
+            short = [r for r in rs if (n(r[ec[b]]) or 0) > (n(r[ec[a]]) or 0)]
+            short.sort(key=lambda r: ((n(r[ec[a]]) or 0) / (n(r[ec[b]]) or 1), str(r[ec["C009"]])))
+            by = {}
+            for r in short:
+                by.setdefault(str(r[ec["C012"]] or "OTHER"), []).append("%s %d/%d" % (r[ec["C009"]], n(r[ec[a]]) or 0, n(r[ec[b]]) or 0))
+            order = ("SM", "ASM", "FM", "LOBM", "LP", "ELECTRICIAN", "OTHER")
+            parts = []
+            for g in sorted(by, key=lambda g: order.index(g) if g in order else 99):
+                xs = by[g]
+                parts.append("%s %s%s" % (g, ", ".join(xs[:REMARK_NAMES]), " +%d more" % (len(xs) - REMARK_NAMES) if len(xs) > REMARK_NAMES else ""))
+            return len(short), "; ".join(parts)
+
+        out = {}
+        for r in rows:
+            if _is_total(r):
+                continue
+            st = str(r[sc["C007"]] or "").strip().upper()
+            rs = emps.get(st, [])
+            td, mtd = n(r[sc["C010"]]), n(r[sc["C012"]])
+            b1 = sum(n(x[ec["C018"]]) or 0 for x in rs)
+            a1 = sum(min(n(x[ec["C019"]]) or 0, n(x[ec["C018"]]) or 0) for x in rs)
+            b3 = sum(n(x[ec["C022"]]) or 0 for x in rs)
+            a3 = sum(min(n(x[ec["C023"]]) or 0, n(x[ec["C022"]]) or 0) for x in rs)
+            msg = []
+            if td is not None and td < 1:
+                k, txt = who(rs, "C018", "C019")
+                msg.append("T-1D %s (%d/%d filled): %d checklist%s not filled by %d staff - %s" % (
+                    pct(td), a1, b1, b1 - a1, "" if b1 - a1 == 1 else "s", k, txt))
+            elif td is None:
+                msg.append("T-1D: no checklist due (all off / no record)")
+            else:
+                msg.append("T-1D OK 100%")
+            if mtd is not None and mtd < 1:
+                low = []
+                for g, cc in (("SM", "C014"), ("ASM", "C016"), ("FM", "C018"), ("LOBM", "C020"), ("LP", "C022"), ("ELECTRICIAN", "C024"),
+                              ("OTHER", "C026")):
+                    v = n(r[sc[cc]])
+                    if v is not None and v < 1:
+                        low.append((v, "%s %s" % (g, pct(v))))
+                low.sort()
+                k, txt = who(rs, "C022", "C023")
+                msg.append("MTD %s (%d/%d filled): below 100%% - %s. Staff short MTD: %s" % (
+                    pct(mtd), a3, b3, ", ".join(x[1] for x in low) or "-", txt or "-"))
+            elif mtd is not None:
+                msg.append("MTD OK 100%")
+            out[st] = " | ".join(msg)
+        return out
 
     def _where(self, s, ctx, q, flt, binds, skip=None, d=None):
         where, ckey = self._scope(s, ctx, binds, d)
@@ -488,10 +594,14 @@ class Pack:
             total = offset
         return [[r[i] for i in idx] for r in raw], total
 
-    def _sql_values(self, s, key, ctx, q, flt, col, d=None):
+    def _sql_values(self, s, key, ctx, q, flt, col, d=None, vs=""):
         binds = {}
         where, parts = self._where(s, ctx, q, flt, binds, skip=col, d=d)
         c = s["columns"][col]["col"]
+        if vs:
+            binds["vs"] = vs
+            where.append("to_varchar(%s) ilike '%%%%' || %%(vs)s || '%%%%'" % c)
+            parts = parts + ["vs", vs]
         sql = "select %s as V, count(*) as N from %s %s group by 1 order by 2 desc limit %d" % (
             c, self._src(s, d), ("where " + " and ".join(where)) if where else "", MAX_VALUES + 1)
         names, raw = self._run(key, sql, binds, [key, "values", col] + parts, MAX_VALUES + 1, ctx.user_id)
