@@ -49,8 +49,13 @@
       return r.json();
     });
   }
-  function fmt(v, f, name) {
+  function fmt(v, f, name, c) {
     if (v === null || v === undefined || v === "") return ["", ""];
+    if (c && c.dp !== undefined && c.dp !== null && (f === "num" || f === "pct") && String(v).trim() !== "" && !isNaN(Number(v))) {
+      // the Excel's own number format (spec "dp" = decimals, e.g. DAY-WISE RXL): 0.00 / 0 / 0%, no good / bad colouring
+      var xd = Number(v) * (f === "pct" ? 100 : 1);
+      return [xd.toLocaleString("en-IN", { minimumFractionDigits: c.dp, maximumFractionDigits: c.dp }) + (f === "pct" ? "%" : ""), "n"];
+    }
     if (name && /DATE/i.test(name) && /^\d{5}(\.\d+)?$/.test(String(v)) && +v > 20000 && +v < 80000) {
       var d = new Date(Date.UTC(1899, 11, 30) + Math.floor(+v) * 86400000);
       return [("0" + d.getUTCDate()).slice(-2) + "-" + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getUTCMonth()] + "-" + d.getUTCFullYear(), "t"];
@@ -291,7 +296,7 @@
           html += '<td class="t rmkc">' + esc(v == null ? "" : v) + "</td>";
           return;
         }
-        var x = fmt(v, d.columns[i].fmt, d.columns[i].name), wd = XL ? xl().w[i] : 0;
+        var x = fmt(v, d.columns[i].fmt, d.columns[i].name, d.columns[i]), wd = XL ? xl().w[i] : 0;
         var lk = /^([^|]{1,24})\|(\?sheet=.*)$/.exec(x[0]);   // "LABEL|?sheet=..&f=..": a link to a tab of this page, filtered (e.g. HL)
         if (lk) { html += '<td class="t"><a href="#" class="inl" data-q="' + esc(lk[2].slice(1)) + '">' + esc(lk[1]) + "</a></td>"; return; }
         if (qh && i >= qh.q0 && /https?:\/\//.test(x[0])) {   // an answer with evidence photos: the answer + one camera link per photo
@@ -434,7 +439,7 @@
         var chosen = sel ? new Set(sel) : null;
         if (!vs) capped = !!res.more;
         var html = res.values.map(function (v) {
-          var label = v[0] === "" ? "(Blanks)" : fmt(v[0], c.fmt, c.name)[0];
+          var label = v[0] === "" ? "(Blanks)" : fmt(v[0], c.fmt, c.name, c)[0];
           return '<label class="fv"><input type="checkbox" value="' + esc(v[0]) + '"' + (!chosen || chosen.has(v[0]) ? " checked" : "") + "> <span>" +
             esc(label) + '</span><em>' + v[1].toLocaleString("en-IN") + "</em></label>";
         }).join("");
@@ -760,15 +765,66 @@
       var p = new URLSearchParams(location.search);
       if (rdate) p.set("date", rdate); else p.delete("date");
       history.replaceState(null, "", location.pathname + "?" + p.toString());
+      if (f0prev) {   // a pack that opens filtered to its report date (DAY-WISE RXL): the date filter follows the picked date
+        get("?d=" + encodeURIComponent(rdate)).then(function (m) { showMeta(m); applyF0(m); }).catch(function () {})
+          .then(function () { closePop(); offset = 0; tell(); load(); });
+        return;
+      }
       get("?d=" + encodeURIComponent(rdate)).then(showMeta).catch(function () {});
       closePop(); offset = 0; tell(); load();
     }
     inp.addEventListener("change", function () { if (inp.value) go(inp.value); });
     btn.addEventListener("click", function () { go(""); });
   }
+  // "f0" in the sheet list = filters a sheet opens with (DAY-WISE RXL: DATE = the report date, as the workbook is saved); kept
+  // while the user has not changed them, replaced when another report date is picked
+  var f0prev = null;
+  function applyF0(m) {
+    if (!m.f0) return;
+    Object.keys(m.f0).forEach(function (k) {
+      if (!filters[k] || !Object.keys(filters[k]).length || (f0prev && JSON.stringify(filters[k]) === JSON.stringify(f0prev[k] || {})))
+        filters[k] = JSON.parse(JSON.stringify(m.f0[k]));
+    });
+    f0prev = m.f0;
+  }
+  // "upload" in the sheet list (DAY-WISE RXL, mis.admin): Upload workbook = POST <api>/upload?check=1 (what would load), confirm, POST
+  function uploader(meta) {
+    if (!meta.upload) return;
+    var bar = document.getElementById("clear");
+    bar.insertAdjacentHTML("afterend", '<button type="button" id="upl">Upload workbook</button><input type="file" id="uplf" hidden accept="' +
+      esc(meta.accept || ".xlsb,.xlsx") + '">');
+    var btn = document.getElementById("upl"), inp = document.getElementById("uplf"), st = document.getElementById("stat");
+    function csrf() { var m = document.cookie.match(/(?:^|;\s*)pulse_csrf=([^;]+)/); return m ? decodeURIComponent(m[1]) : ""; }
+    function post(f, check) {
+      var fd = new FormData(); fd.append("file", f);
+      return fetch(API + "/upload?check=" + (check ? 1 : 0), { method: "POST", body: fd, credentials: "same-origin",
+        headers: { Accept: "application/json", "X-CSRF-Token": csrf() } }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.detail || "Upload failed (" + r.status + ")."); return j; });
+      });
+    }
+    btn.addEventListener("click", function () { inp.value = ""; inp.click(); });
+    inp.addEventListener("change", function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      btn.disabled = true; st.textContent = "Reading " + f.name + "…";
+      post(f, true).then(function (c) {
+        var lines = Object.keys(c.rows).map(function (k) { return "  " + k + ": " + c.rows[k].toLocaleString("en-IN") + " rows"; }).join("\n");
+        var msg = "Load " + c.file + " as the report of " + c.as_of + "?\n\n" + lines + "\n\n" +
+          (c.exists ? "A report of " + c.as_of + " is already loaded: it will be REPLACED by this file." : "This adds a new report date.") +
+          (c.latest && c.as_of < c.latest ? "\nThe latest report stays " + c.latest + "." : "");
+        if (!window.confirm(msg)) { st.textContent = "Upload cancelled."; btn.disabled = false; return; }
+        st.textContent = "Loading " + f.name + "…";
+        return post(f, false).then(function (r) {
+          st.textContent = r.message + " Reloading…";
+          setTimeout(function () { location.reload(); }, 800);
+        });
+      }).catch(function (e) { st.textContent = e.message; btn.disabled = false; });
+    });
+  }
   get(rdate ? "?d=" + encodeURIComponent(rdate) : "").then(function (meta) {
     showMeta(meta);
     datePicker(meta);
+    uploader(meta);
     var html = "";
     // one row of tabs for the one liners, then one row of detail tabs per group (SM / ASM / FM / LOBM in the Yes-No pack)
     var rows = meta.sheets.some(function (s) { return s.kind === "one"; }) ? [["one", "", "One liner"]] : [];
@@ -824,7 +880,8 @@
         filters[want] = fo;
       }
     } catch (x) {}
-    pick(meta.sheets.some(function (s) { return s.key === want; }) ? want : meta.sheets[0].key);
+    if (!(params.get("f") && want)) applyF0(meta);
+    pick(meta.sheets.some(function (s) { return s.key === want; }) ? want : meta.start || meta.sheets[0].key);
   }).catch(function (e) { document.getElementById("wrap").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
   document.getElementById("q").addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { offset = 0; load(); }, 350); });
   document.getElementById("wrap").addEventListener("click", function (e) {
