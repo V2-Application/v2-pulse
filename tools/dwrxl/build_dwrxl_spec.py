@@ -157,7 +157,7 @@ def build(path):
             ncols -= 1
         mm, hid = merge_map(ws), hidden_cols(ws)
         cols = [{"col": "C001", "name": "ROW", "groups": [], "fmt": "text", "omit": True}]
-        sample = list(ws.iter_rows(min_row=first, max_row=min(ws.max_row, first + 400), max_col=ncols))
+        sample = list(ws.iter_rows(min_row=first, max_row=ws.max_row, max_col=ncols))
         for c in range(1, ncols + 1):
             # header cells top to bottom: a cell inside a vertical merge below its anchor is skipped, a horizontal merge
             # continuation carries its anchor's text (the page joins neighbours with the same heading, as the merge)

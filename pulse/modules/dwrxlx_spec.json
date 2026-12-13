@@ -855,7 +855,7 @@
      "groups": [
       "LAST SAT"
      ],
-     "fmt": "text",
+     "fmt": "num",
      "x": "AD",
      "h": [
       [
@@ -867,6 +867,7 @@
        30
       ]
      ],
+     "dp": 2,
      "bg": "#FFFF00",
      "gbg": [
       "#FFFF00"
@@ -878,7 +879,7 @@
      "groups": [
       "LAST SAT"
      ],
-     "fmt": "text",
+     "fmt": "num",
      "x": "AE",
      "h": [
       [
@@ -890,6 +891,7 @@
        31
       ]
      ],
+     "dp": 2,
      "bg": "#FFFF00",
      "gbg": [
       "#FFFF00"
@@ -901,7 +903,7 @@
      "groups": [
       "LAST SAT"
      ],
-     "fmt": "text",
+     "fmt": "pct",
      "x": "AF",
      "h": [
       [
@@ -913,6 +915,7 @@
        32
       ]
      ],
+     "dp": 0,
      "bg": "#FFFF00",
      "gbg": [
       "#FFFF00"
@@ -924,7 +927,7 @@
      "groups": [
       "LAST SAT"
      ],
-     "fmt": "text",
+     "fmt": "pct",
      "x": "AG",
      "h": [
       [
@@ -936,6 +939,7 @@
        33
       ]
      ],
+     "dp": 0,
      "bg": "#FFFF00",
      "gbg": [
       "#FFFF00"
@@ -1240,7 +1244,7 @@
      "groups": [
       ""
      ],
-     "fmt": "text",
+     "fmt": "num",
      "x": "AT",
      "h": [
       [
@@ -1252,6 +1256,7 @@
        46
       ]
      ],
+     "dp": 0,
      "xhide": true,
      "bg": "#DEEBF7",
      "gbg": [
