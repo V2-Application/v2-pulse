@@ -724,9 +724,12 @@ class Pack:
             if not cur.fetchone():
                 cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s,'report',%s,%s)", (fid, rpt, 100 + n))
         if self.exclusive:   # e.g. moved from REPORTS into REPORTS/<report>, or a gap sheet into GAP RPT/<report>: each sheet is
-            # linked only in its own folder (old links elsewhere are dropped)
+            # linked only in its own folder (old links elsewhere are dropped). 14-Dec-2026 (user: SALE PLAN's DAY-WISE RXL
+            # reports added to B&M > SALES vanished at the next start): only within the pack's OWN tree - a link another
+            # department files in its tree (Paste design / Add report) is kept.
             for rpt, fid in placed.items():
-                cur.execute("delete from nav.item where report_id = %s and folder_id <> %s", (rpt, fid))
+                cur.execute("delete from nav.item i using nav.folder f where f.id = i.folder_id and i.report_id = %s"
+                            " and i.folder_id <> %s and f.tree = %s", (rpt, fid, tree))
 
 
 def _is_total(r):
