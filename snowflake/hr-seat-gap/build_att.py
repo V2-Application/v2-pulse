@@ -29,6 +29,11 @@ GEO = STORE + [("ATT_MANPOWER_BGT", "TTL PRESENT ATT. MANPOWER BGT", N), ("ATT_M
 for k, l in [("PRESENT", "PRESENT"), ("ABSENT", "ABSENT"), ("MIS", "MIS"), ("QTR_DAY_ABSENT", "QUARTER DAY ABSENT"),
              ("HALF_DAY_ABSENT", "HALF DAY ABSENT"), ("GF", "GF"), ("OTHER_LOC_PUNCH", "OTHER LOCATION PUNCHING")]:
     GEO += [(k + "_TD", l + " TD", N), (k + "_MTD", l + " MTD", N)]
+# geo-fence attendance approvals (14-Dec-2026, V64150), BRONZE.HRMS_GEO_ATTENDANCE_APPROVAL
+for k, l in [("GEO_REQ", "GEO ATT. REQUESTS"), ("GEO_APPROVED", "GEO ATT. APPROVED"), ("GEO_REJECTED", "GEO ATT. REJECTED"),
+             ("GEO_PENDING", "GEO ATT. PENDING")]:
+    GEO += [(k + "_TD", l + " TD", N), (k + "_MTD", l + " MTD", N)]
+GEO += [("GEO_PENDING_GT_2D", "GEO ATT. PENDING >2 DAYS", N)]
 GEO += [("ATTENDANCE_TD", "ATTENDANCE TD DATE", D), ("LAST_REFRESHED", "LAST REFRESHED", TS)]
 
 PUNCH = [("S_N", "S.NO.", N), ("EMP_ID", "EMP ID", T), ("EMP_NAME", "EMPLOYEE NAME", T), ("DEPARTMENT", "DEPARTMENT", T),
@@ -46,7 +51,8 @@ REPORTS = [
          sort="S_N", searchable=STORE_SEARCH, key=("ST_CD",), tags=["hr", "gap", "attendance", "geo facing"],
          description="Store-wise attendance from V2 Parivar HRMS (the Retail HR Excel GEO FACING ATTENDANCE REPORT REVIEW): staff "
                      "(NAPS included) vs present on TD, then PRESENT / ABSENT / MIS / QUARTER DAY / HALF DAY ABSENT / GF and "
-                     "OTHER LOCATION PUNCHING, TD (day before yesterday) and MTD, with territory, zone, cluster and region."),
+                     "OTHER LOCATION PUNCHING, TD (day before yesterday) and MTD, then GEO ATT. REQUESTS / APPROVED / REJECTED / "
+                     "PENDING (geo-fence attendance approvals, TD / MTD, pending >2 days), with territory, zone, cluster and region."),
     dict(code="hr-punch-location-gap", title="BASED LOCATION VS PUNCH LOCATION GAP REPORT", view="V2RETAIL.PULSE.V_HR_PUNCH_LOCATION_GAP",
          cols=PUNCH, sort="S_N", key=("EMP_ID",),
          searchable=("EMP_ID", "EMP_NAME", "DESIGNATION", "REPORTING_EMP_ID", "REPORTING_MANAGER", "JOINED_LOCATION",
