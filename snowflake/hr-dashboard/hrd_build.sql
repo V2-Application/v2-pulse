@@ -26,7 +26,7 @@ def sheet_sql(labels, dash, src):
         tot = ", ".join(["'TTL' C001"] + ["null C%03d" % (i + 1) for i in range(1, len(labels))])
         tv = ", ".join("to_varchar((%s)::float) C%03d" % (x[0].replace("S(", "sum("), len(labels) + 1 + k) if x[1] != "text" and not x[2]
                        else "null C%03d" % (len(labels) + 1 + k) for k, x in enumerate(ms))
-        return ("select 0 ROW_NO, %s, %s from %s union all select row_number() over (order by ZONE, REG, CLUSTER, ST) ROW_NO, %s, %s from %s"
+        return ("select 0 ROW_NO, %s, %s from %s where STAT = 'ACTIVE' union all select row_number() over (order by ZONE, REG, CLUSTER, ST) ROW_NO, %s, %s from %s"
                 % (tot, tv, src, body, vals, src))
     grp = labels[0][1]
     lab = ", ".join("case when grouping(%s) = 1 then %s else %s end C%03d" % (grp, "'TOTAL'" if i == 0 else "null", b if b == grp else "max(%s)" % b, i + 1)

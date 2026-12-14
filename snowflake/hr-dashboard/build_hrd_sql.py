@@ -149,6 +149,7 @@ def meas(dash):
     return M if dash else M[NDASH:]
 
 
+# HR DASHBOARD TTL row = open stores only (STAT ACTIVE), as the Excel: UPC stores and other locations are listed but not totalled (14-Dec-2026)
 def sheet_sql(labels, dash, src):
     ms = meas(dash)
     if dash:   # one row per location, TTL first
@@ -158,7 +159,7 @@ def sheet_sql(labels, dash, src):
         tot = ", ".join(["'TTL' C001"] + ["null C%03d" % (i + 1) for i in range(1, len(labels))])
         tv = ", ".join("to_varchar((%s)::float) C%03d" % (x["expr"].replace("S(", "sum("), len(labels) + 1 + k) if x["fmt"] != "text" and not x.get("nosum")
                        else "null C%03d" % (len(labels) + 1 + k) for k, x in enumerate(ms))
-        return ("select 0 ROW_NO, %s, %s from %s union all select row_number() over (order by ZONE, REG, CLUSTER, ST) ROW_NO, %s, %s from %s"
+        return ("select 0 ROW_NO, %s, %s from %s where STAT = 'ACTIVE' union all select row_number() over (order by ZONE, REG, CLUSTER, ST) ROW_NO, %s, %s from %s"
                 % (tot, tv, src, body, vals, src))
     grp = labels[0][1]
     lab = ", ".join("case when grouping(%s) = 1 then %s else %s end C%03d" % (grp, "'TOTAL'" if i == 0 else "null", b if b == grp else "max(%s)" % b, i + 1)
