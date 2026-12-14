@@ -7071,6 +7071,54 @@
     register("hr-seat-gap", P);
   })();
 
+  // ── B&M DASHBOARD (14-Dec-2026, Pinku: "enhance the report same like the GRC PO pend wise report grid format, with filter and
+  // everything"). Server pulse/modules/mis_bm_dsbd_explorer.py over PULSE.BM_DASHBOARD_GRID (the report's dataset, latest day).
+  // The report's DIV / SUB-DIV tables in the T&A - GRC PEND PO WISE grid look: #DDEBF7 headings, key columns yellow, peach TOTAL,
+  // Calibri 8, filter row; ACH% below 100 red. Shown inside report 6297b3ba by pulse-bmdsbd.js: ?lv=sub opens SEG > DIV >
+  // SUB-DIV (tab SUB-DIV), else SEG > DIV (tab DIV); the report's SEG / DIVISION slicers arrive by P.extFilters.
+  (function () {
+    var SUB = /[?&]lv=sub(&|$)/.test(location.search);
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/bm-dsbd", short: "B&M Dashboard", frozen0: "_d_SEG",
+      dimNames: { SEG: "SEG", DIVISION: "DIV", SUB_DIV: "SUB-DIV" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      storeH: ["COMPANY", "SEG", "DIV", "SUBDIV"], storeAttrH: [], prodH: [], attrH: [],
+      storePill: "Hierarchy", prodPill: "Division", wideDims: [],
+      sub: "B&M DASHBOARD by segment, division and sub-division: PRESENTATION (PPT routing), PR-PO by delivery month (REV PR, delivery pending, OTB, ACH% = PR covered / REV PR), PO PENDING, FLOOR PENDING, GRC ACH% (MIN GRC MJ_CAT / REV-PR 15-D MBQ), SALES ACH% and FINANCE. Values in lakh / thousand as on the dashboard.",
+      grain: "sub-division", allName: "all sub-divisions", rowLabel: "sub-divisions",
+      quickF: ["SEG", "DIV", "SUBDIV"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^ppt_v_total$/, notBuilt: "The B&M DASHBOARD grid has no rows yet (PULSE.BM_DASHBOARD_GRID).",
+      presetLabels: { store: "SEG › DIV › SUB-DIV", product: "DIV › SUB-DIV" },
+      searchPh: "Jump to segment, division, sub-division…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      extFilters: { seg: "SEG", division: "DIV", sub_div: "SUBDIV" },
+      tileKeys: ["As of", "Sales MTD (L)", "Sales ach %", "PO pending value (L)", "GRC ach % (MJ_CAT)", "PR-PO ach % (current month)", "Creditors (L)"],
+      tiles: function (v, ready) {
+        var d = function (x) { return M.fmt(x, "dec"); }, pc = function (a, b) { return Number(b) ? M.fmt(Number(a) * 100 / Number(b), "dec") + "%" : "—"; };
+        return [asOfTile(ready, "dashboard " + ((ready && ready.run_id) || "")),
+          { k: "Sales MTD (L)", v: d(v.T_SALE), s: "BGT " + d(v.T_BGT) },
+          { k: "Sales ach %", v: pc(v.T_SALE, v.T_BGT), s: "MTD / BGT" },
+          { k: "PO pending value (L)", v: d(v.T_PO), s: "PPT " + M.fmt(v.T_PPT, "int") + " · pending " + M.fmt(v.T_PPTP, "int") },
+          { k: "GRC ach % (MJ_CAT)", v: pc(v.T_MIN, v.T_MBQ), s: "MIN GRC / 15-D MBQ" },
+          { k: "PR-PO ach % (current month)", v: pc(v.T_COV, v.T_REV), s: "PR covered / REV PR" },
+          { k: "Creditors (L)", v: d(v.T_CRED), s: "" }];
+      },
+      init: function (st, LV) {
+        st.view = "tree"; st.gmode = "filter";
+        st.levels = (SUB ? ["SEG", "DIV", "SUBDIV"] : ["SEG", "DIV"]).filter(function (k) { return LV[k]; });
+        st.sort = "ppt_v_total"; st.desc = true; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "BM-DASHBOARD-" + (SUB ? "SUB-DIV-" : "DIV-");
+    // the DIV and SUB-DIV tabs keep their own saved view
+    Object.defineProperty(P, "stateKey", { get: function () { return "bmdsbd1." + (SUB ? "sub" : "div") + ".state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "B&M DASHBOARD - " + (SUB ? "SUB-DIV" : "DIV"); } });
+    Object.defineProperty(P, "stem", { get: function () { return "BM_DASHBOARD_" + (SUB ? "SUB_DIV" : "DIV"); } });
+    register("bm-dsbd", P);
+  })();
+
   // ── VENDOR PERFORMANCE (10-Dec-2026, V60755: "replicate srm.v2retail.com/analytics/vendor-performance in B&M > VENDOR, format
   // like the T&A routing ?rpt=macro dashboard"). Server pulse/modules/mis_vendor_perf_explorer.py over PULSE.V_BI_SRM_VENDOR_PERF
   // (daily copy of SRM vendor_performance_comprehensive_mv). ?rpt=mc (Division › Major cat › Vendor, SRM "Vendor + Major

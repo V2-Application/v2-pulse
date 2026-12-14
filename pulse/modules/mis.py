@@ -122,6 +122,13 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("T&A PO deletion explorer not loaded")
+    # B&M DASHBOARD - Excel grid, GRC PEND PO WISE look (14-Dec-2026, Pinku), shown inside report 6297b3ba. Guarded.
+    try:
+        from . import mis_bm_dsbd_explorer
+        app.include_router(mis_bm_dsbd_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("B&M dashboard grid not loaded")
     # STK PLAN Explorer - MRST by ST DIV / ST FL DIV / ST FL SUBDIV / ST-SSN / ST-MAJCAT tabs (08-Dec-2026, V65022). Guarded.
     try:
         from . import mis_stk_plan_explorer
