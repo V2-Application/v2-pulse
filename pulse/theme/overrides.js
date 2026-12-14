@@ -1077,6 +1077,8 @@
     } catch (e) { /* not a URL */ }
     return null;
   }
+  // same addresses as pulse-misxl.js embed(): those stay in the report page
+  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-dc(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$))/;
   function ownLinkCard() {
     var m = /^\/reports\/view\/([^/?#]+)/.exec(location.pathname);
     if (!m) return;
@@ -1085,6 +1087,10 @@
       var box = t.parentNode, urlEl = box && box.querySelector(".muted"), path = urlEl && ownPath(urlEl.textContent);
       var btn = box && box.parentNode && box.parentNode.querySelector("button.btn-primary");
       if (!path || !btn) return;
+      // 14-Dec-2026 (user: "these reports are not opening" - the 8 allocation GAP reports): the MIS Excel grids that
+      // pulse-misxl.js shows INSIDE this report page (embed=1 frame) must not be opened top-level here - the explorer
+      // sends a top-level open back to its report page, so the two redirects looped and the report never showed.
+      if (EMBEDDED.test(path)) return;
       t.setAttribute("data-pulse-own", "1");
       setText(t, "Opens in V2Pulse");
       var ic = btn.querySelector("svg"); if (ic) ic.style.display = "none";
