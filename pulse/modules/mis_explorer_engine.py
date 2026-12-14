@@ -650,6 +650,34 @@ _SA_TOK = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|[A-Za-z_][A-Za-z0-9_$]
 _SA_ALIAS = re.compile(r"\bXA_[0-9A-F]{10}\b")
 
 
+def psum_sql(expr, parts):
+    """14-Dec-2026 (V64150, DIV / SSN space vs sale contribution: "CONT%" = a row's share of its parent row): PSUM(x) in a
+    column's SQL is the PARENT row's SUM(x), so SUM(x) / NULLIF(PSUM(x), 0) is the share of the parent. It is rewritten per
+    query as the window SUM(SUM(x)) OVER (PARTITION BY <the parent's keys>): the tree's nodes query partitions by GROUPING()
+    (children vs the node's own total), the rollup's level d by its first d-1 keys, everything else (detail rows, totals,
+    the grand total) over the whole query (OVER ()). parts: a list of SQL expressions, a single one, or None."""
+    if "PSUM(" not in (expr or "").upper():
+        return expr
+    if isinstance(parts, str):
+        parts = [parts]
+    over = f"OVER (PARTITION BY {', '.join(parts)})" if parts else "OVER ()"
+    out, i, up = [], 0, expr.upper()
+    while True:
+        j = up.find("PSUM(", i)
+        while j > 0 and (up[j - 1].isalnum() or up[j - 1] == "_"):
+            j = up.find("PSUM(", j + 1)
+        if j < 0:
+            out.append(expr[i:])
+            return "".join(out)
+        k, depth = j + 5, 1
+        while k < len(expr) and depth:
+            depth += {"(": 1, ")": -1}.get(expr[k], 0)
+            k += 1
+        out.append(expr[i:j])
+        out.append(f"SUM(SUM({expr[j + 5:k - 1]})) {over}")
+        i = k
+
+
 def split_aggregates(expr):
     """Split a catalogue column's group SQL into per-key pre-aggregates (linked columns, 23-Nov-2026).
 
@@ -1057,13 +1085,15 @@ class Explorer:
         listed as text, like the store / product columns. Every other explorer has none, so nothing changes there."""
         return {c["id"] for g in cat["groups"] for c in g["cols"] if c.get("fmt") == "f"}
 
-    def _measure_sql(self, cat, cols=None):
-        """SELECT terms for the admin-set columns (the same set for everyone), or a preset's own (cols)."""
+    def _measure_sql(self, cat, cols=None, raw=False):
+        """SELECT terms for the admin-set columns (the same set for everyone), or a preset's own (cols). A PSUM(x) in a
+        column's SQL (share of the parent row, see psum_sql) becomes the whole query's SUM here; raw=True keeps it for the
+        tree queries (nodes / rollup) to partition by the parent."""
         sel, keys = [], []
         for cid in (self._own_cols(cat, cols) if cols else self._cfg_cols(cat)):
             c = cat["byId"].get(cid)
             if c:
-                sel.append(f"{c['sql']} AS \"{cid}\"")
+                sel.append(f"{c['sql'] if raw else psum_sql(c['sql'], None)} AS \"{cid}\"")
                 keys.append(cid)
         have = {c["id"] for g in cat["groups"] for c in g["cols"]} | set(cat["cols"])
         for k, expr in self.tile_sql.items():
@@ -1150,6 +1180,9 @@ class Explorer:
             inner = f"SELECT {dsel}, {', '.join(self._rowify(t) for t in sel)} FROM {self.src_for(m, keys)}{where}"
         else:
             dsel = ", ".join(grain + [f"MAX({c}) AS {c}" for c, _l in dims if c not in grain])
+            pr = [c for c in (getattr(self, "psum_rows", None) or []) if c in grain]
+            if pr:   # PSUM on the flat rows: the share within these grain columns (e.g. the store), not the whole report
+                sel = [psum_sql(t, pr) for t in self._measure_sql(cat, getattr(req, "cols", None), raw=True)[0]]
             inner = f"SELECT {dsel}, {', '.join(sel)} FROM {self.src_for(m, keys)}{where} GROUP BY {', '.join(grain)}"
         calc = _calc_terms(getattr(req, "calcs", None), keys)
         if calc:
@@ -1562,13 +1595,14 @@ class Explorer:
             m = ex._ready()
             _lab, col, lab_col = ex._col(req.level)
             conds, params = ex._where(req.path, req.filters)
-            sel, keys = ex._measure_sql(m["cat"], req.cols)
+            sel, keys = ex._measure_sql(m["cat"], req.cols, raw=True)
             calc = _calc_terms(req.calcs, keys)
             keys = keys + [cid for cid, _q in calc]
             limit = max(1, min(int(req.limit or 200), 1000))
             offset = max(0, int(req.offset or 0))
             where = (" WHERE " + " AND ".join(conds)) if conds else ""
             kexpr = f"NVL(NULLIF(TO_VARCHAR({col}), ''), '(blank)')"
+            sel = [psum_sql(t, f"GROUPING({kexpr})") for t in sel]   # share of the parent: the children's own total
             lexpr = f"ANY_VALUE({lab_col})" if lab_col else "NULL"
             sort = req.sort if req.sort in keys or req.sort == "label" else ex._first_sort(keys, "label")
             hconds, hparams = _col_conds(req.col_filters, keys, ex._tkeys(m["cat"]) & set(keys))
@@ -1613,11 +1647,12 @@ class Explorer:
             if not levels:
                 raise HTTPException(422, "No level to roll up.")
             conds, params = ex._where([], req.filters)
-            sel, keys = ex._measure_sql(m["cat"], req.cols)
+            sel0, keys = ex._measure_sql(m["cat"], req.cols, raw=True)
             calc = _calc_terms(req.calcs, keys)
             keys = keys + [cid for cid, _q in calc]
             where = (" WHERE " + " AND ".join(conds)) if conds else ""
             kx = [f"NVL(NULLIF(TO_VARCHAR({ex.levels[k][1]}), ''), '(blank)')" for k in levels]
+            sel = [psum_sql(t, None) for t in sel0]
             lx = [f"ANY_VALUE({ex.levels[k][2]})" if ex.levels[k][2] else "NULL" for k in levels]
             lead = [c for c, _l in ex.lead_dims if c in m["cat"]["cols"]]
             n = len(levels)
@@ -1631,6 +1666,9 @@ class Explorer:
             sqls = [(0, f"WITH g AS (SELECT 0 AS D, COUNT(*) AS N_ROWS, {wsel} FROM {wq(0)})"
                         f" SELECT *{csel} FROM g", params)]
             for d in range(1, n + 1):
+                if sel0 != sel:   # PSUM (share of the parent): level d's parent = its first d-1 keys
+                    sd = [psum_sql(t, kx[:d - 1] or None) for t in sel0]
+                    wsel = ", ".join(ex._wsel(sd) if ex.weigh else sd)
                 ksel = ", ".join(f"{kx[i]} AS K{i}" for i in range(d))
                 lsel = "".join(f', ANY_VALUE({c}) AS "LD_{c}"' for c in lead)
                 having = f" WHERE {' AND '.join(hconds)}" if hconds else ""
