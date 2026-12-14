@@ -322,12 +322,14 @@ def _json(d):
 def seed(cur, rid=None):
     """The grantable role BM_COCKPIT (view + act) and the cockpit's report row. 14-Dec-2026 (user: "remove cockpit, i want
     only B&M"): the 'B&M Cockpit' folder is no longer in the B&M (SOURCING) Reports tree - it and the link in it are
-    archived here, and nothing re-creates them. The page /bm/cockpit itself still works for people with bm.cockpit.view."""
+    archived here, and nothing re-creates them. The page /bm/cockpit itself still works for people with bm.cockpit.view.
+    The folder was renamed 'B&M' on the live site (it now holds B&M DASHBOARD as its one liner), so the cockpit link is
+    taken out of whichever folder of the tree holds it; only an empty folder still called 'B&M Cockpit' is archived."""
+    cur.execute("delete from nav.item i using nav.folder f where f.id = i.folder_id and f.section = 'reports' and f.tree = %s"
+                " and i.kind = 'report' and i.report_id in (select id from rpt.report where code = %s)", (TREE, REPORT_CODE))
     cur.execute("select id from nav.folder where section = 'reports' and tree = %s and parent_id is null and lower(name) = lower(%s)"
                 " and not is_archived", (TREE, FOLDER))
     for f in cur.fetchall():
-        cur.execute("delete from nav.item where folder_id = %s and kind = 'report'"
-                    " and report_id in (select id from rpt.report where code = %s)", (f["id"], REPORT_CODE))
         cur.execute("select 1 from nav.item where folder_id = %s union all"
                     " select 1 from nav.folder where parent_id = %s and not is_archived limit 1", (f["id"], f["id"]))
         if not cur.fetchone():   # only archive it when nothing else was put in it

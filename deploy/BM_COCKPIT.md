@@ -43,3 +43,6 @@ The user asked to remove the **B&M Cockpit** folder so that the B&M (SOURCING) R
 `bm_cockpit.seed()` now deletes the cockpit link from that folder and archives the folder (only if it is then empty) at
 startup, and no longer re-creates either. The page `/bm/cockpit`, its API, the role BM_COCKPIT and the Snowflake task are
 unchanged. Roll back by reverting the PR: the old seed re-creates the folder and the link at the next start.
+Same day: the folder was renamed **B&M** on the live site, B&M DASHBOARD (`/reports/dynamic/6297b3ba-…`) was added to it
+(One liner: the library puts every DASHBOARD there) and removed from SALES (library edits, not code). The seed therefore
+removes the cockpit link from any folder of the SOURCING tree, and archives only an empty folder still named 'B&M Cockpit'.
