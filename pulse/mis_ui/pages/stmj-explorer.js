@@ -6573,20 +6573,23 @@
   (function () {
     var onPage = /^\/mis\/hr-gap/.test(location.pathname);
     // 11-Dec-2026: the MANAGEMENT / NON MANAGEMENT tabs keep the GRC PEND PO WISE look (server formats), not the navy SRM headings
-    if (onPage && !/[?&]rpt=hr-gap-((non)?mngmt|absent|attend|bgt|empabs)\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
+    if (onPage && !/[?&]rpt=hr-gap-((non)?mngmt|absent|attend|bgt|empabs|sepage)\b/i.test(location.search)) document.documentElement.setAttribute("data-srmgrc", "1");
     // 11-Dec-2026 LOC._ABSENT TD/MTD GAP REPORT: the Excel's colours (sheet LOC. WISE, theme accent 2 + 60% = #F8CBAD) -
     // ABSENT band yellow, SUBTOTAL + filter row peach and bold, yellow column before ATR, red rows (sx-absred, P.rowCls)
     // + LOC._ACT EMP. VS. ACT ATTEND. (hr-gap-attend): the same sheet look, its TD band yellow; + LOC._BGT EMP. (hr-gap-bgt)
     // + LOC_EMP._TD/MTD ABSENT (hr-gap-empabs, data-hrabs=emp): its SUBTOTAL / filter row light peach (theme accent 2 + 80%)
-    if (onPage && /[?&]rpt=hr-gap-(absent|attend|bgt|empabs)\b/i.test(location.search)) {
-      document.documentElement.setAttribute("data-hrabs", /[?&]rpt=hr-gap-empabs\b/i.test(location.search) ? "emp" : "1");
+    // + LAST PUNCH VS. SEPERATION HIGH AGEING (hr-gap-sepage, data-hrabs=sep, 14-Dec-2026): SUBTOTAL / filter row light blue
+    if (onPage && /[?&]rpt=hr-gap-(absent|attend|bgt|empabs|sepage)\b/i.test(location.search)) {
+      document.documentElement.setAttribute("data-hrabs", /[?&]rpt=hr-gap-empabs\b/i.test(location.search) ? "emp" :
+        /[?&]rpt=hr-gap-sepage\b/i.test(location.search) ? "sep" : "1");
       document.head.appendChild(el("style", { text:
         "html[data-hrabs] table.sx thead th.grp{background:#F8CBAD!important;color:#000!important;font-weight:700}" +
         "html[data-hrabs] table.sx thead th.grp[title=ABSENT],html[data-hrabs] table.sx thead th.grp[title=TD]{background:#FFFF00!important}" +
         "html[data-hrabs] table.sx tr.sx-tot td,html[data-hrabs] table.sx tr.sx-afr td{background:#F8CBAD!important;color:#000!important;font-weight:700}" +
         "html[data-hrabs] table.sx th.sx-ydiv,html[data-hrabs] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" +
         "html[data-hrabs] table.sx tbody tr.sx-absred td{background:#FF0000!important;color:#7B0000!important}" +
-        "html[data-hrabs=emp] table.sx tr.sx-tot td,html[data-hrabs=emp] table.sx tr.sx-afr td{background:#FCE4D6!important}" }));
+        "html[data-hrabs=emp] table.sx tr.sx-tot td,html[data-hrabs=emp] table.sx tr.sx-afr td{background:#FCE4D6!important}" +
+        "html[data-hrabs=sep] table.sx tr.sx-tot td,html[data-hrabs=sep] table.sx tr.sx-afr td{background:#DDEBF7!important}" }));
     }
     if (onPage && /\bembed=1\b/.test(location.search)) {
       document.documentElement.classList.add("mis-embed");
@@ -6671,11 +6674,24 @@
       dn: { LOC_CD: "LOC CD", LOC_NM: "LOC NM", LOC_TYPE: "LOC TYPE", ST_STATUS: "ST-STATUS", EMP_CODE: "EMP CODE", EMP_NM: "EMP-NM",
         DEPT: "DEPT.", SUB_DEPT: "SUB.-DEPT.", DESGN: "DESGN.", HR_REMARKS: "HR REMARKS", REPORT_DATE: "REPORT DATE", REFRESHED_AT: "REFRESHED AT" },
       divider: [], rowCls: null });   // [] = no yellow column and no block separators, as the sheet
+    // 14-Dec-2026 (Pinku: the Excel "6.1.3-LAST PUNCH VS. SEPERATION HIGH AGEING GAP REPORT", sheet SEPARATION-PEND): one row per
+    // employee separated 4+ days after the last punch, newest employee codes first as the sheet, yellow column before RCA
+    RPT["hr-gap-sepage"] = Object.assign({}, RPT["hr-gap-empabs"], { t: "LAST PUNCH VS. SEPERATION HIGH AGEING GAP REPORT",
+      tiles: ["Locations", "Avg ageing (days)", "Ageing over 15 days"], sort: "_d_EMP_CODE", desc: true,
+      sub: "Employees separated in V2 Parivar HRMS from the 1st of last month, 4 or more days after their last punch: SEPERATION DATE = the day HR marked the employee inactive (the Excel's DOL), L.PUNCH DATE = last day with a valid punch, AGEING = SEPERATION DATE - L.PUNCH DATE (on TOTAL rows the average). RCA / ATR / HR REMARKS for the HR team.",
+      storeH: ["COMPANY", "LOC_TYPE", "ST", "EMP"], prodH: ["BUCKET", "STATUS", "DEPT", "SUBDEPT", "DESIG"], prodPill: "Ageing / dept",
+      wideDims: ["LOC_NM", "EMP_NM", "DEPT", "SUB_DEPT", "DESGN", "RCA", "ATR", "HR_REMARKS"],
+      quickF: ["LOC_TYPE", "BUCKET", "STATUS", "ST", "DEPT", "SUBDEPT", "DESIG"],
+      presetLabels: { store: "LOC TYPE › LOCATION", product: "Ageing bucket / old-new / dept / designation" },
+      dn: { LOC_CD: "LOC CD", LOC_NM: "LOC NM", LOC_TYPE: "LOC TYPE", OLD_NEW: "STATS OLD/NEW", EMP_CODE: "EMP CODE", EMP_NM: "EMP NM",
+        DEPT: "DEPT.", SUB_DEPT: "SUB.-DEPT.", DESGN: "DESGN.", EMP_STATUS: "EMP. STATUS (ACT/INACT)", SEP_DATE: "SEPERATION DATE",
+        L_PUNCH_DATE: "L.PUNCH DATE", HR_REMARKS: "HR REMARKS", AGEING_BUCKET: "AGEING BUCKET", REPORT_DATE: "REPORT DATE", REFRESHED_AT: "REFRESHED AT" },
+      divider: ["_d_RCA"] });
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : CODES[0]; }
     function R() { return RPT[rk()]; }
     var DATES = { NEW_ST_OP_DATE: xlDate, ATTENDANCE_TD: xlDate, LAST_REFRESHED: xlDate, DOJ: xlDate, ST_OP_DATE: xlDate, LAST_PUNCH_DATE: xlDate,
-      OP_DT: xlDate, REFRESHED_AT: xlDate, REPORT_DATE: xlDate };
+      OP_DT: xlDate, REFRESHED_AT: xlDate, REPORT_DATE: xlDate, DOL: xlDate, SEP_DATE: xlDate, L_PUNCH_DATE: xlDate };
     var P = Object.assign({}, SHARED, {
       short: "Retail HR gap", dimFmt: DATES, attrH: [], storeAttrH: [],
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
@@ -6691,7 +6707,7 @@
       init: function (st, LV) {
         st.view = "detail"; st.gmode = "filter";
         st.levels = ["ZONE", "TERRITORY", "ST"].filter(function (k) { return LV[k]; });
-        st.sort = R().sort || "S_N"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;   // plain cells as in the Excel
+        st.sort = R().sort || "S_N"; st.desc = !!R().desc; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;   // plain cells as in the Excel
       }
     });
     ["storeH", "prodH", "storePill", "prodPill", "frozen0", "wideDims", "quickF", "grain", "allName", "rowLabel", "searchPh", "presetLabels", "sub"].forEach(function (k) {

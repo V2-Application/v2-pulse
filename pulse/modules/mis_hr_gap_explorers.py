@@ -14,6 +14,7 @@ inside the report page (pulse-misxl.js). Same pattern as mis_hr_retail_explorer.
     hr-gap-attend    LOC._ACT EMP. VS. ACT ATTEND. GAP REPORT  PULSE.HR_LOC_ATTEND_GAP          (location) HR > ATTENDANCE
     hr-gap-bgt       LOC._BGT EMP. VS. ACT ATTEND. GAP REPORT  PULSE.V_HR_LOC_BGT_GAP           (location) HR > ATTENDANCE
     hr-gap-empabs    LOC_EMP._TD/MTD ABSENT GAP REPORT         PULSE.HR_LOC_EMP_ABSENT_GAP      (employee) HR > ATTENDANCE
+    hr-gap-sepage    LAST PUNCH VS. SEPERATION HIGH AGEING     PULSE.HR_SEP_AGEING_GAP          (employee) HR > ATTENDANCE
 
 DATA: the same views the Masters grids (hr-seat-bgt-vs-act, hr-naps-bgt-vs-act, hr-geo-attendance, hr-punch-location-gap)
 read - V2 Parivar HRMS, refreshed by their own tasks. Nothing is copied. A row = a row of the view (S.N. = the view's order).
@@ -370,6 +371,42 @@ for x in s.items:
         f["cell"]["al"] = "c"
     s.formats[cid] = f
 s.outline = {"_d_REPORT_DATE": 1, "_d_REFRESHED_AT": 1}
+SPECS[s.code] = s
+
+# ── LAST PUNCH VS. SEPERATION HIGH AGEING GAP REPORT (14-Dec-2026, Pinku: the Excel "6.1.3-LAST PUNCH VS. SEPERATION HIGH AGEING
+# GAP REPORT-2026-12-07", sheet SEPARATION-PEND): one row per employee separated in HRMS 4+ days after the last punch -
+# location, employee, DOJ / DOL, department, designation, separation date, last punch, AGEING (days), then RCA / ATR / HR
+# REMARKS for HR. Stored copy PULSE.HR_SEP_AGEING_GAP (snowflake/hr-attendance/07_hr_sep_ageing_gap.sql, task 09:30 / 15:30
+# IST). Look as the Excel: blue (#BDD7EE, theme accent 5 + 60%) bold headings, yellow column before RCA (page CSS), RCA / ATR /
+# HR REMARKS green, codes / dates / AGEING centred. AGEING on TOTAL rows = the average of the rows inside.
+_S_HEAD = dict(_A_HEAD, bg="#BDD7EE")
+s = _Spec("hr-gap-sepage", "LAST PUNCH VS. SEPERATION HIGH AGEING GAP REPORT", f"{SCH}.HR_SEP_AGEING_GAP", ["EMP_CODE"])
+for c, lab in [("LOC_CD", "LOC CD"), ("LOC_NM", "LOC NM"), ("LOC_TYPE", "LOC TYPE"), ("OLD_NEW", "STATS OLD/NEW"),
+               ("EMP_CODE", "EMP CODE"), ("EMP_NM", "EMP NM"), ("DOJ", "DOJ"), ("DOL", "DOL"), ("DEPT", "DEPT."),
+               ("SUB_DEPT", "SUB.-DEPT."), ("DESGN", "DESGN."), ("EMP_STATUS", "EMP. STATUS (ACT/INACT)"),
+               ("SEP_DATE", "SEPERATION DATE"), ("L_PUNCH_DATE", "L.PUNCH DATE")]:
+    s.col(c, lab, None)
+s.num("AGEING", "L.PUNCH VS. SEPERATION AGEING", None, sql="ROUND(AVG(AGEING), 0)")
+for c, lab in [("RCA", "RCA"), ("ATR", "ATR"), ("HR_REMARKS", "HR REMARKS"), ("AGEING_BUCKET", "AGEING BUCKET"),
+               ("REPORT_DATE", "REPORT DATE"), ("REFRESHED_AT", "REFRESHED AT")]:
+    s.col(c, lab, None)
+s.ref_col = "REFRESHED_AT"
+s.levels = collections.OrderedDict([
+    ("LOC_TYPE", ("LOC TYPE", "LOC_TYPE", None)), ("STATUS", ("STATS OLD/NEW", "OLD_NEW", None)),
+    ("ST", ("LOCATION", "LOC_CD", "LOC_NM")), ("BUCKET", ("AGEING BUCKET", "AGEING_BUCKET", None)), ("DEPT", ("DEPT.", "DEPT", None)),
+    ("SUBDEPT", ("SUB.-DEPT.", "SUB_DEPT", None)), ("DESIG", ("DESGN.", "DESGN", None)), ("EMP", ("EMPLOYEE", "EMP_CODE", "EMP_NM"))])
+s.frozen = {"_d_LOC_CD": 1, "_d_LOC_NM": 1, "_d_LOC_TYPE": 1, "_d_OLD_NEW": 1, "_d_EMP_CODE": 1, "_d_EMP_NM": 1}   # A..F, as the Excel
+s.tiles = {"T_ST": "COUNT(*)", "T_BGT": "COUNT(DISTINCT LOC_CD)", "T_ACT": "ROUND(AVG(AGEING), 0)", "T_GAP": "COUNT_IF(AGEING > 15)"}
+s.formats = {}
+for x in s.items:
+    cid = "_d_" + x[1] if x[0] == "d" else x[1]["id"]
+    f = {"head": dict(_A_GRN if cid in ("_d_RCA", "_d_ATR", "_d_HR_REMARKS") else _S_HEAD), "cell": dict(_G_CELL, ff="Calibri", fs=8)}
+    if x[0] == "m":
+        f["num"] = {"dec": 0, "sep": "in"}
+    if cid not in ("_d_LOC_NM", "_d_EMP_NM", "_d_DEPT", "_d_SUB_DEPT", "_d_DESGN", "_d_EMP_STATUS", "_d_ATR", "_d_HR_REMARKS"):
+        f["cell"]["al"] = "c"
+    s.formats[cid] = f
+s.outline = {"_d_AGEING_BUCKET": 1, "_d_REPORT_DATE": 1, "_d_REFRESHED_AT": 1}
 SPECS[s.code] = s
 
 

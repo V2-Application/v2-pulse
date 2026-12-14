@@ -750,7 +750,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261214bgv2";
+  var PAGES_V = "20261214sep1";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {
