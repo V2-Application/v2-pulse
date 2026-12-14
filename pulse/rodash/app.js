@@ -23,6 +23,9 @@
       lv: { TERRITORY: "ALL_REGION", ZONE: "ALL_ZONE", CLUSTER: "ALL_CLUSTER", STORE: "ALL_STORE" }, depth: 2 },
     { id: "eyn", sec: "SOP & YES/NO", title: "Emp Wise Yes/No", api: "/api/v1/emp-wise-yn", page: "/emp-wise-yn", lv: { ZONE: "SUMMARY" },
       split: "GROUP", total: "PAN INDIA", depth: 1 },
+    // 14-Dec-2026 (user): ZM, CM and territory heads' Yes/No from the Karma (issue tracker) app, after Emp Wise Yes/No
+    { id: "kmyn", sec: "SOP & YES/NO", title: "ZM / CM / Territory Yes/No", api: "/api/v1/retail-ops-dashboard/kmyn", page: "/karma-detailed", asof: 1,
+      lv: { ZONE: "SUMMARY" }, split: "GROUP", total: "PAN INDIA", depth: 1 },
     { id: "gnd", sec: "GND & PLANNING", title: "GND Tracker", api: "/api/v1/gnd-tracker", page: "/gnd-tracker", lv: LV4, depth: 1, skip: /REMARKS/ },
     { id: "stfx", sec: "GND & PLANNING", title: "ST FLR FIX Details", api: "/api/v1/st-flr-fix-details", page: "/st-flr-fix-details", store: "ST", depth: 2 },
     { id: "lart", sec: "GND & PLANNING", title: "L-ART Tagging", api: "/api/v1/lart-tagging", page: "/lart-tagging", lv: LV4, depth: 1, flat: "TAGGING" },
