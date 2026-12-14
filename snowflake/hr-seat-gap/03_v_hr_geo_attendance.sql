@@ -13,6 +13,11 @@
 --   OTHER LOCATION PUNCHING     employee-days with a punch at another store: punch device -> store by
 --              HRMS_BIOMAX_LOCATION_MAP, else the store code in brackets at the end of the device name ("PATRAN(HP25)").
 --              Matches the Excel store by store (HS05 1 / 7, HM48 1 / 6, HL08 0 / 1, HY02 0 / 0; HS07 1 / 9 vs 1 / 11).
+--   GEO ATT. APPROVAL (14-Dec-2026, V64150: "add geo approval columns")  geo-fence attendance requests from
+--              BRONZE.HRMS_GEO_ATTENDANCE_APPROVAL (HRMS dbo.GeoAttendanceApproval, daily sync from 14-Dec-2026), one per
+--              employee and punch date, counted on the employee's HRMS base store, same TD / MTD window as above by PunchDate.
+--              FinalStatusId 1 Approved, 2 Rejected, 4 Pending (manager, then master approval). PENDING >2 DAYS = still pending
+--              more than 48 h after the request (CreatedOn, UTC in HRMS) at the last successful sync of the table.
 -- Store columns from PULSE.HR_RETAIL_EXP (same as the other gap reports), STORE AREA from GOLD.DIM_STORE_V2. Left out (no source):
 -- RETAIL_HR_NM, TERRITORY NM and the hand-typed GAP REMARK block.
 --
@@ -69,7 +74,30 @@ oth as (   -- one row per employee-day with a punch at another store
     and coalesce(dev.ST_CD, regexp_substr(x."PunchLocation", '\\(([A-Z0-9]{3,5})\\)\\s*$', 1, 1, 'e', 1)) <> e.ST_CD
   group by e.ST_CD, upper(trim(x."ECode")), x."AttendanceDate"
 ),
-oth_s as (select o.ST_CD, count_if(o.D = p2.TD) as OTH_TD, count(*) as OTH_MTD from oth o cross join p2 group by 1)
+oth_s as (select o.ST_CD, count_if(o.D = p2.TD) as OTH_TD, count(*) as OTH_MTD from oth o cross join p2 group by 1),
+gsync as (   -- last successful sync of the geo approvals, in UTC like their CreatedOn
+  select convert_timezone('Asia/Kolkata', 'UTC', max(LOG_TS)) as AT_UTC from V2RETAIL.BRONZE.HRMS_SYNC_LOG
+  where TARGET_TABLE = 'HRMS_GEO_ATTENDANCE_APPROVAL' and STATUS = 'SUCCESS'
+),
+geo as (
+  select upper(trim(l."STCode")) as ST_CD,
+         count_if(g."PunchDate" = p2.TD)                                                   as REQ_TD,
+         count(*)                                                                         as REQ_MTD,
+         count_if(g."FinalStatusId" = 1 and g."PunchDate" = p2.TD)                         as APP_TD,
+         count_if(g."FinalStatusId" = 1)                                                   as APP_MTD,
+         count_if(g."FinalStatusId" = 2 and g."PunchDate" = p2.TD)                         as REJ_TD,
+         count_if(g."FinalStatusId" = 2)                                                   as REJ_MTD,
+         count_if(g."FinalStatusId" = 4 and g."PunchDate" = p2.TD)                         as PEND_TD,
+         count_if(g."FinalStatusId" = 4)                                                   as PEND_MTD,
+         count_if(g."FinalStatusId" = 4 and datediff('hour', g."CreatedOn", s.AT_UTC) > 48) as PEND_GT_2D
+  from V2RETAIL.BRONZE.HRMS_GEO_ATTENDANCE_APPROVAL g
+  cross join p2
+  cross join gsync s
+  join V2RETAIL.BRONZE.HRMS_EMP_MASTER e on e."EmployeeId" = g."EmployeeId"
+  join V2RETAIL.BRONZE.HRMS_LOCATION_MASTER l on l."LocationId" = e."LocationId"
+  where g."PunchDate" between p2.MS and p2.TD
+  group by 1
+)
 select r.ROW_SEQ                                                                         as S_N,
        r.ST_CD,
        r.ST_NAME                                                                         as ST_NM,
@@ -98,7 +126,12 @@ select r.ROW_SEQ                                                                
        coalesce(att.HALF_DAY_ABSENT_TD, 0)  as HALF_DAY_ABSENT_TD,  coalesce(att.HALF_DAY_ABSENT_MTD, 0)  as HALF_DAY_ABSENT_MTD,
        coalesce(att.GF_TD, 0)               as GF_TD,               coalesce(att.GF_MTD, 0)               as GF_MTD,
        coalesce(oth_s.OTH_TD, 0)            as OTHER_LOC_PUNCH_TD,  coalesce(oth_s.OTH_MTD, 0)            as OTHER_LOC_PUNCH_MTD,
-       p2.TD                                                                             as ATTENDANCE_TD,
+       coalesce(geo.REQ_TD, 0)              as GEO_REQ_TD,          coalesce(geo.REQ_MTD, 0)              as GEO_REQ_MTD,
+       coalesce(geo.APP_TD, 0)              as GEO_APPROVED_TD,     coalesce(geo.APP_MTD, 0)              as GEO_APPROVED_MTD,
+       coalesce(geo.REJ_TD, 0)              as GEO_REJECTED_TD,     coalesce(geo.REJ_MTD, 0)              as GEO_REJECTED_MTD,
+       coalesce(geo.PEND_TD, 0)             as GEO_PENDING_TD,      coalesce(geo.PEND_MTD, 0)             as GEO_PENDING_MTD,
+       coalesce(geo.PEND_GT_2D, 0)          as GEO_PENDING_GT_2D,
+       p2.TD                                                                            as ATTENDANCE_TD,
        convert_timezone('Asia/Kolkata', current_timestamp())::timestamp_ntz             as LAST_REFRESHED
 from V2RETAIL.PULSE.HR_RETAIL_EXP r
 cross join p2
@@ -106,7 +139,8 @@ left join (select upper(trim(STORE_CODE)) as ST_CD, max(FLOOR_AREA_SQFT) as FLOO
              from V2RETAIL.GOLD.DIM_STORE_V2 group by 1) ar on ar.ST_CD = r.ST_CD
 left join mp on mp.ST_CD = r.ST_CD
 left join att on att.ST_CD = r.ST_CD
-left join oth_s on oth_s.ST_CD = r.ST_CD;
+left join oth_s on oth_s.ST_CD = r.ST_CD
+left join geo on geo.ST_CD = r.ST_CD;
 
 grant select on view V2RETAIL.PULSE.V_HR_GEO_ATTENDANCE to role PULSE_SVC_ROLE;
 grant select on view V2RETAIL.PULSE.V_HR_GEO_ATTENDANCE to role PROGRAMMER_DEV_ROLE;

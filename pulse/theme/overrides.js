@@ -1077,6 +1077,8 @@
     } catch (e) { /* not a URL */ }
     return null;
   }
+  // same addresses as pulse-misxl.js embed(): those stay in the report page
+  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-dc(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$))/;
   function ownLinkCard() {
     var m = /^\/reports\/view\/([^/?#]+)/.exec(location.pathname);
     if (!m) return;
@@ -1085,6 +1087,10 @@
       var box = t.parentNode, urlEl = box && box.querySelector(".muted"), path = urlEl && ownPath(urlEl.textContent);
       var btn = box && box.parentNode && box.parentNode.querySelector("button.btn-primary");
       if (!path || !btn) return;
+      // 14-Dec-2026 (user: "these reports are not opening" - the 8 allocation GAP reports): the MIS Excel grids that
+      // pulse-misxl.js shows INSIDE this report page (embed=1 frame) must not be opened top-level here - the explorer
+      // sends a top-level open back to its report page, so the two redirects looped and the report never showed.
+      if (EMBEDDED.test(path)) return;
       t.setAttribute("data-pulse-own", "1");
       setText(t, "Opens in V2Pulse");
       var ic = btn.querySelector("svg"); if (ic) ic.style.display = "none";
@@ -3621,4 +3627,27 @@
     .observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   window.addEventListener("popstate", schedule);
   schedule();
+})();
+
+// Flat masters replaced by a tree grid (14-Dec-2026, V64150): the library entry of the flat master opens the tree. LOCAL STAFF
+// BGV GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT) -> /mis/hr-local-bgv (pulse/modules/mis_hr_local_bgv_explorer.py).
+// The redirect is here, not in the nav database, so it goes live together with the tree's code.
+(function () {
+  var TREE = { "/masters/view/hr-local-staff-bgv-gap-report": "/mis/hr-local-bgv" };
+  function to(path) { return TREE[String(path || "").replace(/\/+$/, "")]; }
+  function check() { var t = to(location.pathname); if (t) location.replace(t + location.search); }
+  // links to the flat master go straight to the tree (no flash of the flat page)
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a) return;
+    var t = to(a.pathname);
+    if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.ctrlKey || e.metaKey || e.button === 1 || a.target === "_blank") window.open(t, "_blank", "noopener"); else location.assign(t);
+  }, true);
+  var last = "";
+  new MutationObserver(function () { if (location.pathname !== last) { last = location.pathname; check(); } })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", check);
+  check();
 })();

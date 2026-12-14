@@ -21,6 +21,7 @@ from .modules import audit_cockpit
 from .modules import gap
 from .modules import rbuilder
 from .modules import sopchk
+from .modules import dwrxlx
 from .modules import retailops_nav
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
 from .modules import pdremark
@@ -120,6 +121,7 @@ for _r in sopchk.ro_karma_routers:   # Retail Operations > PROJECT / TASK / ISSU
     app.include_router(_r)
 app.include_router(sopchk.cctvx_router)   # CCTV MONITORING REPORT (/api/v1/cctv-monitoring)
 app.include_router(sopchk.stfx_router)   # ST FLR FIX DETAILS (/api/v1/st-flr-fix-details)
+app.include_router(dwrxlx.router)   # Planning: DAY-WISE RXL TD-MTD SALES SUMMARY, the uploaded workbook as is (/api/v1/day-wise-rxl-td-mtd-sales-summary)
 app.include_router(sopchk.vvx_router)   # VV ARTICLE WORKING REPORT (/api/v1/vv-article-report)
 app.include_router(sopchk.vvm_router)   # VV MAJ CAT WORKING REPORT (/api/v1/vv-majcat-report)
 app.include_router(sopchk.eyn_router)   # EMP WISE YN (/api/v1/emp-wise-yn)
@@ -300,7 +302,7 @@ def ceo_cockpit_js():
     return FileResponse(os.path.join(CEO, "cockpit.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
-# B&M Head Cockpit (linked from the B&M Reports tree, folder 'B&M Cockpit'). Plain HTML like the CEO page.
+# B&M Head Cockpit (no longer in the B&M Reports tree since 14-Dec-2026; open by URL). Plain HTML like the CEO page.
 BMCK = os.path.join(os.path.dirname(__file__), "bm")
 
 
@@ -569,6 +571,16 @@ CCTVX = os.path.join(os.path.dirname(__file__), "cctvx")
 @app.get("/cctv-monitoring", include_in_schema=False)
 def cctvx_page():
     return with_assist(os.path.join(CCTVX, "index.html"))
+
+
+# Planning > DAY-WISE RXL TD-MTD SALES SUMMARY: same page as the SOP Checklist (its app.js) + Upload workbook, data from
+# /api/v1/day-wise-rxl-td-mtd-sales-summary (dwrxlx.py).
+DWRXLX = os.path.join(os.path.dirname(__file__), "dwrxlx")
+
+
+@app.get("/day-wise-rxl-td-mtd-sales-summary", include_in_schema=False)
+def dwrxlx_page():
+    return with_assist(os.path.join(DWRXLX, "index.html"))
 
 
 # ST FLR FIX DETAILS: same page as the SOP Checklist (its app.js), data from /api/v1/st-flr-fix-details.

@@ -5,7 +5,8 @@ Opened from Reports > Retail Support > 03-RETAIL HR > Dashboard (report hr-retai
 
 DATA: V2RETAIL.PULSE.HR_RETAIL_EXP - a daily copy (task TSK_HR_RETAIL_DAILY, 07:45 and 13:45 IST, after the HRMS sync) of
 PULSE.V_HR_RETAIL_ONE_LINER (snowflake/hr-retail/build_view.py: V2 Parivar HRMS in BRONZE.HRMS_*). Counts only.
-Blank columns (no source yet): BGV, RETAIL HR name, store area, handover ageing, op-date revision count, other-location
+BGV block: HRMS Candidate List of the daily HRMS sync (BRONZE.HRMS_CANDIDATE + HRMS_CANDIDATE_APPROVAL), see _BGV.
+Blank columns (no source yet): RETAIL HR name, store area, handover ageing, op-date revision count, other-location
 punching, gap remark.
 
 ACCESS: HR, EXEC and PLATFORM only (mis.py includes the router with hr_only), like the report in the library - every role
@@ -47,6 +48,12 @@ def _m(col, label, band, sql=None, fmt="q"):
                      "sql": sql or f"SUM({col})", "band": band, "shown": True})
 
 
+def _mid(cid, col, label, band, sql=None):
+    """A measure with a fixed column id (kept when the source column changes)."""
+    _m(col, label, band, sql=sql)
+    MEASURES[-1]["id"] = cid
+
+
 def _ratio(cid, num, den, label, band):
     MEASURES.append({"id": cid, "col": num, "label": label, "kind": "measure", "fmt": "p", "qty": False,
                      "sql": f"SUM({num}) * 100 / NULLIF(SUM({den}), 0)", "band": band, "shown": True})
@@ -59,6 +66,17 @@ _m("ST_UPC", "UPC STORES", "STATUS", sql="COUNT_IF(ST_STATUS = 'Upcoming')")
 _m("ST_CLOSED", "CLOSED STORES", "STATUS", sql="COUNT_IF(ST_STATUS = 'Closed')")
 _m("STORE_OP_DT_REVISED_COUNT", "STORE OP DT REVISED COUNT", "STATUS")
 _m("HANDOVER_AGING", "HANDOVER AGING", "STATUS")
+# NON-MANAGEMENT / TTL SM / TTL ASM right after STATUS (14-Dec-2026, V64150: the Excel's NON-MANAGEMENT, TTL SM, TTL ASM blocks,
+# "arranged after the STATUS section"). From the Seat Master (PULSE.HR_SEAT_MASTER, as the SEAT MASTER block): TTL SM = SM +
+# BENCH-SM + COMMANDO-SM seats, TTL ASM = ASM + BENCH-ASM + COMMANDO-ASM, NON-MANAGEMENT = every other seat of the store, so the
+# three add up to the SEAT MASTER block. SH/EX = ACT - BGT. Checked against the Excel store by store (HS07 31/25, 1/1, 1/2; HY02,
+# HP24, HS05, HL08 exact). TTL SM / TTL ASM keep their column ids (they were the last block, from HR_RETAIL_EXP - same counts).
+for _p, _band, _ids in [("SEATM_NM", "NON-MANAGEMENT", ("h_nonmgmt_bgt", "h_nonmgmt_act", "h_nonmgmt_sh_ex")),
+                        ("SEATM_SM", "TTL SM", ("h_ttl_sm_bgt", "h_ttl_sm_act", "h_ttl_sm_sh_ex")),
+                        ("SEATM_ASM", "TTL ASM", ("h_ttl_asm_bgt", "h_ttl_asm_act", "h_ttl_asm_sh_ex"))]:
+    _mid(_ids[0], _p + "_BGT", "BGT", _band)
+    _mid(_ids[1], _p + "_ACT", "ACT", _band)
+    _mid(_ids[2], _p + "_ACT", "SH/EX", _band, sql=f"SUM({_p}_ACT - {_p}_BGT)")
 # SEAT MASTER block = HRMS's Seat Master (bgt-seat-uploader / dbo.proc_BGTSEATMASTER): manpower AS PER E-CODE on the seats
 # (10-Dec-2026, V64150: "the seat master data fetching wrong", "take manpower as per ecode"). Source PULSE.HR_SEAT_MASTER,
 # one row per budget seat or excess employee, refreshed from HRMS daily: active employees placed on their location x
@@ -69,11 +87,42 @@ _m("HANDOVER_AGING", "HANDOVER AGING", "STATUS")
 # ACT 12,325 (employees by HRMS location, login accounts included).
 # The per-store totals are joined to HR_RETAIL_EXP in SOURCE below; the designation blocks keep HR_RETAIL_EXP's counts.
 T_SEAT = f"{SCH}.HR_SEAT_MASTER"
-SOURCE = (f"(SELECT e.*, COALESCE(sm.SEATM_BGT, 0) AS SEATM_BGT, COALESCE(sm.SEATM_ACT, 0) AS SEATM_ACT, COALESCE(sm.SEATM_VACANT, 0) AS SEATM_VACANT, "
-          f"COALESCE(sm.SEATM_EXCESS, 0) AS SEATM_EXCESS, COALESCE(sm.SEATM_WRONG_DEPT, 0) AS SEATM_WRONG_DEPT FROM {T_DATA} e LEFT JOIN "
+# BGV block (14-Dec-2026, V64150: "all reports should use the new candidate list table data"): HR_RETAIL_EXP's BGV_* columns
+# are empty, so they are replaced here from the HRMS Candidate List of the daily HRMS sync (BRONZE.HRMS_CANDIDATE +
+# HRMS_CANDIDATE_APPROVAL, store = LOCATION -> HRMS_LOCATION_MASTER.STCode), as the BGV BGT VS ACT REPORT REVIEW counts them:
+# candidates by upload date (the approval row's CreatedOn) - TD = uploaded on the report's TD_DATE, MTD = from the 1st to
+# TD_DATE - by their status now: APPROVED = Status Approved, REJECTED = rejected at any stage (Status, LP, Cluster, HR),
+# HOLD = still pending. Job applicants (IsApplicant, no store) and deleted rows left out.
+BRZ = "V2RETAIL.BRONZE"
+_BGV = (f"(SELECT UPPER(TRIM(l.\"STCode\")) AS ST, "
+        f"COUNT_IF(c.UP = t.TD AND c.F = 'A') AS BGV_TD_APPROVED, COUNT_IF(c.UP = t.TD AND c.F = 'R') AS BGV_TD_REJECTED, "
+        f"COUNT_IF(c.UP = t.TD AND c.F = 'P') AS BGV_TD_HOLD, COUNT_IF(c.F = 'A') AS BGV_MTD_APPROVED, "
+        f"COUNT_IF(c.F = 'R') AS BGV_MTD_REJECTED, COUNT_IF(c.F = 'P') AS BGV_MTD_HOLD "
+        f"FROM (SELECT k.\"LOCATION\" AS LOC, a.\"CreatedOn\"::DATE AS UP, "
+        f"CASE WHEN k.\"StatusId\" = 1 THEN 'A' WHEN 2 IN (k.\"StatusId\", a.\"AuditApprovalStatus\", a.\"ClusterManagerApprovalStatus\", "
+        f"a.\"HRApprovalStatus\") THEN 'R' ELSE 'P' END AS F "
+        f"FROM {BRZ}.HRMS_CANDIDATE k JOIN {BRZ}.HRMS_CANDIDATE_APPROVAL a ON a.\"CandidateId\" = k.\"Id\" "
+        f"WHERE COALESCE(k.\"IsApplicant\", FALSE) = FALSE AND COALESCE(k.\"IsDeleted\", FALSE) = FALSE) c "
+        f"JOIN (SELECT MAX(TD_DATE) AS TD FROM {T_DATA}) t ON c.UP >= DATE_TRUNC('month', t.TD) AND c.UP <= t.TD "
+        f"JOIN {BRZ}.HRMS_LOCATION_MASTER l ON l.\"LocationId\" = TRY_TO_NUMBER(c.LOC) GROUP BY 1)")
+SOURCE = (f"(SELECT e.* EXCLUDE (BGV_TD_APPROVED, BGV_TD_REJECTED, BGV_TD_HOLD, BGV_MTD_APPROVED, BGV_MTD_REJECTED, BGV_MTD_HOLD), "
+          f"COALESCE(sm.SEATM_BGT, 0) AS SEATM_BGT, COALESCE(sm.SEATM_ACT, 0) AS SEATM_ACT, COALESCE(sm.SEATM_VACANT, 0) AS SEATM_VACANT, "
+          f"COALESCE(sm.SEATM_EXCESS, 0) AS SEATM_EXCESS, COALESCE(sm.SEATM_WRONG_DEPT, 0) AS SEATM_WRONG_DEPT, "
+          f"COALESCE(sm.SEATM_SM_BGT, 0) AS SEATM_SM_BGT, COALESCE(sm.SEATM_SM_ACT, 0) AS SEATM_SM_ACT, "
+          f"COALESCE(sm.SEATM_ASM_BGT, 0) AS SEATM_ASM_BGT, COALESCE(sm.SEATM_ASM_ACT, 0) AS SEATM_ASM_ACT, "
+          f"COALESCE(sm.SEATM_BGT - sm.SEATM_SM_BGT - sm.SEATM_ASM_BGT, 0) AS SEATM_NM_BGT, "
+          f"COALESCE(sm.SEATM_ACT - sm.SEATM_SM_ACT - sm.SEATM_ASM_ACT, 0) AS SEATM_NM_ACT, "
+          f"COALESCE(bg.BGV_TD_APPROVED, 0) AS BGV_TD_APPROVED, COALESCE(bg.BGV_TD_REJECTED, 0) AS BGV_TD_REJECTED, "
+          f"COALESCE(bg.BGV_TD_HOLD, 0) AS BGV_TD_HOLD, COALESCE(bg.BGV_MTD_APPROVED, 0) AS BGV_MTD_APPROVED, "
+          f"COALESCE(bg.BGV_MTD_REJECTED, 0) AS BGV_MTD_REJECTED, COALESCE(bg.BGV_MTD_HOLD, 0) AS BGV_MTD_HOLD FROM {T_DATA} e LEFT JOIN "
           f"(SELECT UPPER(TRIM(ST_CODE)) AS ST, SUM(BGT) AS SEATM_BGT, SUM(ACT) AS SEATM_ACT, SUM(VACANT) AS SEATM_VACANT, SUM(EXCESS) AS SEATM_EXCESS, "
-          f"COUNT_IF(ACT = 1 AND COALESCE(UPPER(TRIM(DEPT)), '') <> 'RETAIL OPERATIONS') AS SEATM_WRONG_DEPT "
-          f"FROM {T_SEAT} GROUP BY 1) sm ON sm.ST = e.ST_CD)")
+          f"COUNT_IF(ACT = 1 AND COALESCE(UPPER(TRIM(DEPT)), '') <> 'RETAIL OPERATIONS') AS SEATM_WRONG_DEPT, "
+          f"SUM(IFF(UPPER(TRIM(DESIG)) IN ('SM', 'BENCH-SM', 'COMMANDO-SM'), BGT, 0)) AS SEATM_SM_BGT, "
+          f"SUM(IFF(UPPER(TRIM(DESIG)) IN ('SM', 'BENCH-SM', 'COMMANDO-SM'), ACT, 0)) AS SEATM_SM_ACT, "
+          f"SUM(IFF(UPPER(TRIM(DESIG)) IN ('ASM', 'BENCH-ASM', 'COMMANDO-ASM'), BGT, 0)) AS SEATM_ASM_BGT, "
+          f"SUM(IFF(UPPER(TRIM(DESIG)) IN ('ASM', 'BENCH-ASM', 'COMMANDO-ASM'), ACT, 0)) AS SEATM_ASM_ACT "
+          f"FROM {T_SEAT} GROUP BY 1) sm ON sm.ST = e.ST_CD "
+          f"LEFT JOIN {_BGV} bg ON bg.ST = UPPER(TRIM(e.ST_CD)))")
 for col, label, sql in [("SEATM_BGT", "BGT AS PER SEAT BGT-MASTER", None), ("SEATM_ACT", "TTL EMP ACT.", None),
                         ("SEATM_VACANT", "TTL EMP VACANT", None), ("SEATM_EXCESS", "TTL EXCESS DESG EMP", None),
                         ("SEATM_WRONG_DEPT", "WRONG DEPARTMENT UPDATED", None),
@@ -126,11 +175,7 @@ for d in ["SM", "BENCH-SM", "ASM", "BENCH-ASM", "LP", "FM", "HEAD CASHIER", "ELE
     _m(s + "_BGT", "BGT", f"{_CMD} / {d}")
     _m(s + "_ACT", "ACT", f"{_CMD} / {d}")
     _m(s + "_SH_EX", "SH/EX", f"{_CMD} / {d}")
-_TTL = "TTL SM,ASM,BENCH SM, ASM,COMM"
-for d in ["SM", "ASM"]:
-    _m(f"TTL_{d}_BGT", "BGT", f"{_TTL} / TTL {d}")
-    _m(f"TTL_{d}_ACT", "ACT", f"{_TTL} / TTL {d}")
-    _m(f"TTL_{d}_SH_EX", "SH/EX", f"{_TTL} / TTL {d}")
+# (the TTL SM / TTL ASM block that ended the grid moved after STATUS, 14-Dec-2026 - see the top)
 
 # detail (store) columns, in the Excel's order; GAP REMARK is the Excel's last column
 DIMS = [("ST_CD", "ST-CD"), ("ST_NAME", "ST-NAME"), ("STATE", "STATE"), ("STORE_AREA", "STORE AREA"), ("LOC_TYPE", "LOC TYPE"),
@@ -166,7 +211,8 @@ def _meta(refresh=False):
     val = {"ready": ready, "latest": ready, "history": [ready] if ready else [], "cat": _catalogue() if ready else None,
            "notices": [f"HR DASHBOARD ONE LINER - HR RETAIL from V2 Parivar HRMS. Attendance TD = {iso(att)}, joining / separation "
                        f"TD = {iso(td)}, MTD from the 1st. Refreshed {iso(ref)[:16].replace('T', ' ')} (07:45 and 13:45 IST). "
-                       "Blank until a source exists: BGV, RETAIL HR name, store area, handover ageing, other-location punching, gap remark."]}
+                       "BGV = HRMS Candidate List by upload date (status now: approved / rejected at any stage / pending = HOLD). "
+                       "Blank until a source exists: RETAIL HR name, store area, handover ageing, other-location punching, gap remark."]}
     _META.update(at=time.time(), val=val)
     return val
 
@@ -174,7 +220,7 @@ def _meta(refresh=False):
 EXP = Explorer(
     key="hrretail", prefix="/api/v1/mis/hr-retail", name="HR Retail", read=_read, connect=_connect,
     meta=_meta, source=lambda ready: SOURCE,
-    source_label="PULSE.HR_RETAIL_EXP + PULSE.HR_SEAT_MASTER (V2 Parivar HRMS, daily)",
+    source_label="PULSE.HR_RETAIL_EXP + PULSE.HR_SEAT_MASTER + BRONZE.HRMS_CANDIDATE / HRMS_CANDIDATE_APPROVAL (V2 Parivar HRMS, daily)",
     levels=LEVELS,
     presets={"store": ["TERRITORY", "ZONE", "ST"], "product": ["STATUS", "OLD_NEW", "REGION", "CLUSTER"]},
     cfg_table=f"{SCH}.HR_RETAIL_EXP_CONFIG",   # made by the engine on an admin's first save
@@ -201,12 +247,44 @@ def _default_layout():
             "frozen": {"_d_ST_CD": 1, "_d_ST_NAME": 1}}
 
 
+# Every short / excess column (each SH/EX, SHT/EXC, TTL MNPR SHORT/EXCESS - 14-Dec-2026, V64150: "if the value is negative then
+# red cell colour and if positive then green ... cell colour, not text colour"): the whole cell filled, red below 0, green
+# above 0, text kept black (0 stays plain). Under any format an admin saves for the column (saved keys win).
+_SHEX_RULES = [{"t": "cell", "op": "lt", "v1": 0, "s": {"bg": "#FF7C80", "fc": "#000000"}},
+               {"t": "cell", "op": "gt", "v1": 0, "s": {"bg": "#92D050", "fc": "#000000"}}]
+FORMATS = {c["id"]: {"rules": [dict(r, s=dict(r["s"])) for r in _SHEX_RULES]}
+           for c in MEASURES if c["label"] in ("SH/EX", "SHT/EXC", "TTL MNPR SHORT/EXCESS")}
+
+
+def _outline():
+    """Excel-style column grouping (14-Dec-2026, V64150: "add the grouping option to this report"): [+] / [-] over the columns
+    fold the detail of each block and leave its summary column showing - as Excel's grouping, where the summary column sits
+    beside the group. Adjacent grouped columns would merge into one fold, so every group is followed by a column that stays:
+    NON-MANAGEMENT / TTL SM / TTL ASM, STORE NAPS, each NAPS and each COMMANDO designation -> SH/EX (STORE NAPS also NAPS
+    COMP%); SEAT MASTER -> TTL MNPR SHORT/EXCESS; the 13 document blocks -> DISP. TOTAL; TTL PRESENT ATT. MANPOWER -> SHT/EXC;
+    attendance PRESENT ... OTHER LOCATION PUNCHING -> JOINING; BGV -> SEPERATION. STATUS (6 store counts) is not grouped.
+    Everything starts open; a viewer's folds are kept in the browser."""
+    keep_bands = {"STATUS", "DISP. TOTAL", "JOINING", "SEPERATION", "ATTRITION %", "WITHOUT NAPS STORE"}
+    keep_labels = {"SH/EX", "TTL MNPR SHORT/EXCESS", "SHT/EXC", "NAPS COMP%"}
+    return {c["id"]: 1 for c in MEASURES if c["band"] not in keep_bands and c["label"] not in keep_labels}
+
+
+OUTLINE = _outline()
+
+
 def _config(refresh=False):
     """Until an admin saves a layout, the Excel's sections and column order are the layout (nothing is written)."""
     v = _engine_config(refresh)
     if not v.get("updated_by"):
         v = dict(v, layout=dict(_default_layout(), **(v.get("layout") or {})))
-    return v
+    lay = dict(v.get("layout") or {})
+    if not lay.get("outline"):   # an admin's own grouping (Format > Group) wins
+        lay["outline"] = dict(OUTLINE)
+        v = dict(v, layout=lay)
+    fm = {k: dict(f) for k, f in FORMATS.items()}
+    for k, f in (v.get("formats") or {}).items():
+        fm[k] = dict(fm.get(k) or {}, **(f or {}))
+    return dict(v, formats=fm)
 
 
 EXP.config = _config

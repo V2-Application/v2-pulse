@@ -139,6 +139,12 @@ for p, band in [("PRESENT", "PRESENT"), ("ABSENT", "ABSENT"), ("MIS", "MIS"), ("
                 ("HALF_DAY_ABSENT", "HALF DAY ABSENT"), ("GF", "GF"), ("OTHER_LOC_PUNCH", "OTHER LOCATION PUNCHING")]:
     s.num(p + "_TD", "TD", band)
     s.num(p + "_MTD", "MTD", band)
+# geo-fence attendance approvals (14-Dec-2026, V64150: "add geo approval columns"), BRONZE.HRMS_GEO_ATTENDANCE_APPROVAL via the view
+for p, band in [("GEO_REQ", "GEO ATT. REQUESTS"), ("GEO_APPROVED", "GEO ATT. APPROVED"), ("GEO_REJECTED", "GEO ATT. REJECTED"),
+                ("GEO_PENDING", "GEO ATT. PENDING")]:
+    s.num(p + "_TD", "TD", band)
+    s.num(p + "_MTD", "MTD", band)
+s.num("GEO_PENDING_GT_2D", "PENDING >2 DAYS", "GEO ATT. PENDING")
 s.col("ATTENDANCE_TD", "ATTENDANCE TD DATE", None)
 s.col("LAST_REFRESHED", "LAST REFRESHED", None)
 s.levels, s.frozen, s.tiles = _STORE_LV, {"_d_S_N": 1, "_d_ST_CD": 1, "_d_ST_NM": 1}, {

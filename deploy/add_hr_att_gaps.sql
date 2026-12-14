@@ -15,7 +15,7 @@ begin
   insert into mst.master (code, name, description, layer, owner_dept, steward_name, source_object, columns, default_sort,
                           scope_column, sensitivity, refresh_note, status, audience_roles, tags, cache_seconds)
   values ('hr-geo-attendance', 'GEO FACING ATTENDANCE GAP REPORT',
-          'Store-wise attendance from V2 Parivar HRMS (the Retail HR Excel GEO FACING ATTENDANCE REPORT REVIEW): staff (NAPS included) vs present on TD, then PRESENT / ABSENT / MIS / QUARTER DAY / HALF DAY ABSENT / GF and OTHER LOCATION PUNCHING, TD (day before yesterday) and MTD, with territory, zone, cluster and region.',
+          'Store-wise attendance from V2 Parivar HRMS (the Retail HR Excel GEO FACING ATTENDANCE REPORT REVIEW): staff (NAPS included) vs present on TD, then PRESENT / ABSENT / MIS / QUARTER DAY / HALF DAY ABSENT / GF and OTHER LOCATION PUNCHING, TD (day before yesterday) and MTD, then GEO ATT. REQUESTS / APPROVED / REJECTED / PENDING (geo-fence attendance approvals, TD / MTD, pending >2 days), with territory, zone, cluster and region.',
           'central', null, 'Retail Support / Data Platform', 'V2RETAIL.PULSE.V_HR_GEO_ATTENDANCE',
           $json$[
             {"name": "S_N", "label": "S.N.", "type": "number", "key": false, "searchable": false, "filterable": true, "hidden": false},
@@ -53,6 +53,15 @@ begin
             {"name": "GF_MTD", "label": "GF MTD", "type": "number", "key": false, "searchable": false, "filterable": true, "hidden": false},
             {"name": "OTHER_LOC_PUNCH_TD", "label": "OTHER LOCATION PUNCHING TD", "type": "number", "key": false, "searchable": false, "filterable": true, "hidden": false},
             {"name": "OTHER_LOC_PUNCH_MTD", "label": "OTHER LOCATION PUNCHING MTD", "type": "number", "key": false, "searchable": false, "filterable": true, "hidden": false},
+            {"name": "GEO_REQ_TD", "label": "GEO ATT. REQUESTS TD", "type": "number", "key": false, "searchable": false, "filterable": true, "hidden": false},
+            {"name": "GEO_REQ_MTD", "label": "GEO ATT. REQUESTS MTD", "type": "number", "key": false, "searchable": false, "filterable": true, "hidden": false},
+            {"name": "GEO_APPROVED_TD", "label": "GEO ATT. APPROVED TD", "type": "number", "key": false, "searchable": false, "filterable": true, "hidden": false},
+            {"name": "GEO_APPROVED_MTD", "label": "GEO ATT. APPROVED MTD", "type": "number", "key": false, "searchable": false, "filterable": true, "hidden": false},
+            {"name": "GEO_REJECTED_TD", "label": "GEO ATT. REJECTED TD", "type": "number", "key": false, "searchable": false, "filterable": true, "hidden": false},
+            {"name": "GEO_REJECTED_MTD", "label": "GEO ATT. REJECTED MTD", "type": "number", "key": false, "searchable": false, "filterable": true, "hidden": false},
+            {"name": "GEO_PENDING_TD", "label": "GEO ATT. PENDING TD", "type": "number", "key": false, "searchable": false, "filterable": true, "hidden": false},
+            {"name": "GEO_PENDING_MTD", "label": "GEO ATT. PENDING MTD", "type": "number", "key": false, "searchable": false, "filterable": true, "hidden": false},
+            {"name": "GEO_PENDING_GT_2D", "label": "GEO ATT. PENDING >2 DAYS", "type": "number", "key": false, "searchable": false, "filterable": true, "hidden": false},
             {"name": "ATTENDANCE_TD", "label": "ATTENDANCE TD DATE", "type": "date", "key": false, "searchable": false, "filterable": true, "hidden": false},
             {"name": "LAST_REFRESHED", "label": "LAST REFRESHED", "type": "datetime", "key": false, "searchable": false, "filterable": false, "hidden": true}
           ]$json$::jsonb,

@@ -1,0 +1,12293 @@
+{
+ "source": "DAY-WISE-RXL-TD-MTD-SALES-SUMMARY workbook (uploaded as is)",
+ "loaded_at": "",
+ "meta_table": "DWRXLX_META",
+ "xlsx": {
+  "tot": "#FBE4D5"
+ },
+ "report_cell": [
+  "01-DAY-WISE-TD-MTD-RXL",
+  1,
+  1
+ ],
+ "sheets": [
+  {
+   "key": "REG",
+   "sheet": "REG-WISE",
+   "kind": "detail",
+   "title": "REG-WISE - region x status TD / MTD growth (as in the workbook)",
+   "table": "DWRXLX_REG",
+   "depth": 3,
+   "rows": 5000,
+   "export": true,
+   "asis": true,
+   "nosub": true,
+   "hrows": [
+    2,
+    3,
+    4
+   ],
+   "top_rows": [
+    5,
+    6,
+    7
+   ],
+   "data_from": 9,
+   "ncols": 9,
+   "freeze": "B9",
+   "template_rows": 35,
+   "columns": [
+    {
+     "col": "C001",
+     "name": "ROW",
+     "groups": [],
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "name": "REG",
+     "groups": [
+      "REG",
+      ""
+     ],
+     "fmt": "text",
+     "x": "A",
+     "h": [
+      [
+       2,
+       1
+      ],
+      [
+       3,
+       1
+      ],
+      [
+       4,
+       1
+      ]
+     ],
+     "bg": "#E2F0D9"
+    },
+    {
+     "col": "C003",
+     "name": "STATS",
+     "groups": [
+      "STATUS",
+      ""
+     ],
+     "fmt": "text",
+     "x": "B",
+     "h": [
+      [
+       2,
+       2
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       4,
+       2
+      ]
+     ],
+     "bg": "#E2F0D9"
+    },
+    {
+     "col": "C004",
+     "name": "DDD",
+     "groups": [
+      "",
+      ""
+     ],
+     "fmt": "text",
+     "x": "C",
+     "h": [
+      [
+       2,
+       3
+      ],
+      [
+       3,
+       3
+      ],
+      [
+       4,
+       3
+      ]
+     ],
+     "xhide": true
+    },
+    {
+     "col": "C005",
+     "name": "TD",
+     "groups": [
+      "",
+      "2025"
+     ],
+     "fmt": "text",
+     "x": "D",
+     "h": [
+      [
+       2,
+       4
+      ],
+      [
+       3,
+       4
+      ],
+      [
+       4,
+       4
+      ]
+     ],
+     "bg": "#E2F0D9",
+     "gbg": [
+      "",
+      "#E2F0D9"
+     ]
+    },
+    {
+     "col": "C006",
+     "name": "MTD",
+     "groups": [
+      "",
+      "2025"
+     ],
+     "fmt": "text",
+     "x": "E",
+     "h": [
+      [
+       2,
+       5
+      ],
+      [
+       3,
+       4
+      ],
+      [
+       4,
+       5
+      ]
+     ],
+     "bg": "#E2F0D9",
+     "gbg": [
+      "",
+      "#E2F0D9"
+     ]
+    },
+    {
+     "col": "C007",
+     "name": "TD",
+     "groups": [
+      "",
+      "2024"
+     ],
+     "fmt": "text",
+     "x": "F",
+     "h": [
+      [
+       2,
+       6
+      ],
+      [
+       3,
+       6
+      ],
+      [
+       4,
+       6
+      ]
+     ],
+     "bg": "#E2F0D9",
+     "gbg": [
+      "",
+      "#E2F0D9"
+     ]
+    },
+    {
+     "col": "C008",
+     "name": "MTD",
+     "groups": [
+      "",
+      "2024"
+     ],
+     "fmt": "text",
+     "x": "G",
+     "h": [
+      [
+       2,
+       7
+      ],
+      [
+       3,
+       6
+      ],
+      [
+       4,
+       7
+      ]
+     ],
+     "bg": "#E2F0D9",
+     "gbg": [
+      "",
+      "#E2F0D9"
+     ]
+    },
+    {
+     "col": "C009",
+     "name": "TD",
+     "groups": [
+      "TD_GRTH%",
+      "GR %"
+     ],
+     "fmt": "pct",
+     "x": "H",
+     "h": [
+      [
+       2,
+       8
+      ],
+      [
+       3,
+       8
+      ],
+      [
+       4,
+       8
+      ]
+     ],
+     "dp": 0,
+     "bg": "#E2F0D9",
+     "gbg": [
+      "",
+      "#E2F0D9"
+     ]
+    },
+    {
+     "col": "C010",
+     "name": "MTD",
+     "groups": [
+      "MTD_GRTH%",
+      "GR %"
+     ],
+     "fmt": "pct",
+     "x": "I",
+     "h": [
+      [
+       2,
+       9
+      ],
+      [
+       3,
+       8
+      ],
+      [
+       4,
+       9
+      ]
+     ],
+     "dp": 0,
+     "bg": "#E2F0D9",
+     "gbg": [
+      "",
+      "#E2F0D9"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "DAY",
+   "sheet": "01-DAY-WISE-TD-MTD-RXL",
+   "kind": "detail",
+   "title": "01-DAY-WISE-TD-MTD-RXL - store x day TD / MTD sale vs budget, LYSP, GM, PSF, stock",
+   "table": "DWRXLX_DAY",
+   "depth": 2,
+   "rows": 20000,
+   "export": true,
+   "asis": true,
+   "nosub": true,
+   "hrows": [
+    7,
+    8
+   ],
+   "top_rows": [
+    10,
+    11,
+    12
+   ],
+   "data_from": 14,
+   "ncols": 84,
+   "freeze": "Y14",
+   "template_rows": 16136,
+   "columns": [
+    {
+     "col": "C001",
+     "name": "ROW",
+     "groups": [],
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "name": "ST-NM",
+     "groups": [],
+     "fmt": "text",
+     "x": "A",
+     "h": [
+      [
+       7,
+       1
+      ]
+     ],
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C003",
+     "name": "ST-CD",
+     "groups": [],
+     "fmt": "text",
+     "x": "B",
+     "h": [
+      [
+       7,
+       2
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C004",
+     "name": "ACT\nOP-DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "C",
+     "h": [
+      [
+       7,
+       3
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C005",
+     "name": "STATE-NM",
+     "groups": [],
+     "fmt": "text",
+     "x": "D",
+     "h": [
+      [
+       7,
+       4
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C006",
+     "name": "OFFER\nSTATUS",
+     "groups": [],
+     "fmt": "text",
+     "x": "E",
+     "h": [
+      [
+       7,
+       5
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C007",
+     "name": "AREA\nNEW",
+     "groups": [],
+     "fmt": "num",
+     "x": "F",
+     "h": [
+      [
+       7,
+       6
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C008",
+     "name": "AREA\nNEW",
+     "groups": [],
+     "fmt": "num",
+     "x": "G",
+     "h": [
+      [
+       7,
+       7
+      ]
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C009",
+     "name": "LYSM\nAREA\n2025",
+     "groups": [],
+     "fmt": "num",
+     "x": "H",
+     "h": [
+      [
+       7,
+       8
+      ]
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#FF0000"
+    },
+    {
+     "col": "C010",
+     "name": "TERITORY",
+     "groups": [],
+     "fmt": "text",
+     "x": "I",
+     "h": [
+      [
+       7,
+       9
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C011",
+     "name": "TERITORY HEAD",
+     "groups": [],
+     "fmt": "text",
+     "x": "J",
+     "h": [
+      [
+       7,
+       10
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C012",
+     "name": "ZONE",
+     "groups": [],
+     "fmt": "text",
+     "x": "K",
+     "h": [
+      [
+       7,
+       11
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C013",
+     "name": "ZONAL NAME",
+     "groups": [],
+     "fmt": "text",
+     "x": "L",
+     "h": [
+      [
+       7,
+       12
+      ]
+     ],
+     "xhide": true,
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C014",
+     "name": "CLUSTER",
+     "groups": [],
+     "fmt": "text",
+     "x": "M",
+     "h": [
+      [
+       7,
+       13
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C015",
+     "name": "CM NAME",
+     "groups": [],
+     "fmt": "text",
+     "x": "N",
+     "h": [
+      [
+       7,
+       14
+      ]
+     ],
+     "xhide": true,
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C016",
+     "name": "TD",
+     "groups": [
+      "ST-STATS"
+     ],
+     "fmt": "text",
+     "x": "O",
+     "h": [
+      [
+       7,
+       15
+      ],
+      [
+       8,
+       15
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C017",
+     "name": "MTD",
+     "groups": [
+      "ST-STATS"
+     ],
+     "fmt": "text",
+     "x": "P",
+     "h": [
+      [
+       7,
+       15
+      ],
+      [
+       8,
+       16
+      ]
+     ],
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C018",
+     "name": "ST-STATS",
+     "groups": [],
+     "fmt": "text",
+     "x": "Q",
+     "h": [
+      [
+       7,
+       17
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C019",
+     "name": "DAY\nWEEK",
+     "groups": [],
+     "fmt": "text",
+     "x": "R",
+     "h": [
+      [
+       7,
+       18
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C020",
+     "name": "MTH",
+     "groups": [],
+     "fmt": "date",
+     "x": "S",
+     "h": [
+      [
+       7,
+       19
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C021",
+     "name": "MIN",
+     "groups": [
+      "TEMPERATURE"
+     ],
+     "fmt": "num",
+     "x": "T",
+     "h": [
+      [
+       7,
+       20
+      ],
+      [
+       8,
+       20
+      ]
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C022",
+     "name": "MAX",
+     "groups": [
+      "TEMPERATURE"
+     ],
+     "fmt": "num",
+     "x": "U",
+     "h": [
+      [
+       7,
+       20
+      ],
+      [
+       8,
+       21
+      ]
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C023",
+     "name": "DATE",
+     "groups": [],
+     "fmt": "date",
+     "x": "V",
+     "h": [
+      [
+       7,
+       22
+      ]
+     ],
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C024",
+     "name": "WORKING\nSHEET",
+     "groups": [],
+     "fmt": "text",
+     "x": "W",
+     "h": [
+      [
+       7,
+       23
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C025",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "X",
+     "h": [
+      [
+       7,
+       24
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C026",
+     "name": "LYSP \nVAL",
+     "groups": [
+      "13-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "Y",
+     "h": [
+      [
+       7,
+       25
+      ],
+      [
+       8,
+       25
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#FFFF00",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C027",
+     "name": "INC\nBGT",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "Z",
+     "h": [
+      [
+       7,
+       26
+      ],
+      [
+       8,
+       26
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C028",
+     "name": "BGT \nVAL",
+     "groups": [
+      "TD"
+     ],
+     "fmt": "num",
+     "x": "AA",
+     "h": [
+      [
+       7,
+       27
+      ],
+      [
+       8,
+       27
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C029",
+     "name": "SALE\nACT",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AB",
+     "h": [
+      [
+       7,
+       28
+      ],
+      [
+       8,
+       28
+      ]
+     ],
+     "dp": 2,
+     "bg": "#92D050",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C030",
+     "name": "GM",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AC",
+     "h": [
+      [
+       7,
+       29
+      ],
+      [
+       8,
+       29
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C031",
+     "name": "SALE\nACT",
+     "groups": [
+      "LAST SAT"
+     ],
+     "fmt": "num",
+     "x": "AD",
+     "h": [
+      [
+       7,
+       30
+      ],
+      [
+       8,
+       30
+      ]
+     ],
+     "dp": 2,
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C032",
+     "name": "GM",
+     "groups": [
+      "LAST SAT"
+     ],
+     "fmt": "num",
+     "x": "AE",
+     "h": [
+      [
+       7,
+       30
+      ],
+      [
+       8,
+       31
+      ]
+     ],
+     "dp": 2,
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C033",
+     "name": "SALE GR%",
+     "groups": [
+      "LAST SAT"
+     ],
+     "fmt": "pct",
+     "x": "AF",
+     "h": [
+      [
+       7,
+       30
+      ],
+      [
+       8,
+       32
+      ]
+     ],
+     "dp": 0,
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C034",
+     "name": "GM GR%",
+     "groups": [
+      "LAST SAT"
+     ],
+     "fmt": "pct",
+     "x": "AG",
+     "h": [
+      [
+       7,
+       30
+      ],
+      [
+       8,
+       33
+      ]
+     ],
+     "dp": 0,
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C035",
+     "name": "LYSP\nGM",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AH",
+     "h": [
+      [
+       7,
+       34
+      ],
+      [
+       8,
+       34
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C036",
+     "name": "BGT\nPSF",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AI",
+     "h": [
+      [
+       7,
+       35
+      ],
+      [
+       8,
+       35
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C037",
+     "name": "ACT\nPSF",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AJ",
+     "h": [
+      [
+       7,
+       36
+      ],
+      [
+       8,
+       36
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C038",
+     "name": "LYSP\nPSF",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AK",
+     "h": [
+      [
+       7,
+       37
+      ],
+      [
+       8,
+       37
+      ]
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C039",
+     "name": "ACT\nGP-PSF",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AL",
+     "h": [
+      [
+       7,
+       38
+      ],
+      [
+       8,
+       38
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C040",
+     "name": "LYSP\nGP-PSF",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AM",
+     "h": [
+      [
+       7,
+       39
+      ],
+      [
+       8,
+       39
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C041",
+     "name": "STR",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AN",
+     "h": [
+      [
+       7,
+       40
+      ],
+      [
+       8,
+       40
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C042",
+     "name": "FILL\nRATE %",
+     "groups": [
+      ""
+     ],
+     "fmt": "pct",
+     "x": "AO",
+     "h": [
+      [
+       7,
+       41
+      ],
+      [
+       8,
+       41
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C043",
+     "name": "BGT\nSTK\nPSF",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AP",
+     "h": [
+      [
+       7,
+       42
+      ],
+      [
+       8,
+       42
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C044",
+     "name": "ACT\nSTK\nPSF",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AQ",
+     "h": [
+      [
+       7,
+       43
+      ],
+      [
+       8,
+       43
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C045",
+     "name": "BGT\nSTK",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AR",
+     "h": [
+      [
+       7,
+       44
+      ],
+      [
+       8,
+       44
+      ]
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C046",
+     "name": "ACT\nSTK",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AS",
+     "h": [
+      [
+       7,
+       45
+      ],
+      [
+       8,
+       45
+      ]
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C047",
+     "name": "0006-ACT\nSTK",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "AT",
+     "h": [
+      [
+       7,
+       46
+      ],
+      [
+       8,
+       46
+      ]
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C048",
+     "name": "TD-SALE\nLYSP\nGR %",
+     "groups": [
+      ""
+     ],
+     "fmt": "pct",
+     "x": "AU",
+     "h": [
+      [
+       7,
+       47
+      ],
+      [
+       8,
+       47
+      ]
+     ],
+     "dp": 0,
+     "bg": "#92D050",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C049",
+     "name": "TD-GP\nLYSP\nGR %",
+     "groups": [
+      ""
+     ],
+     "fmt": "pct",
+     "x": "AV",
+     "h": [
+      [
+       7,
+       48
+      ],
+      [
+       8,
+       48
+      ]
+     ],
+     "dp": 0,
+     "bg": "#92D050",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C050",
+     "name": "TD-SALE\nACH%\nINT",
+     "groups": [
+      ""
+     ],
+     "fmt": "pct",
+     "x": "AW",
+     "h": [
+      [
+       7,
+       49
+      ],
+      [
+       8,
+       49
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C051",
+     "name": "TD-SALE\nACH%\nREV",
+     "groups": [
+      ""
+     ],
+     "fmt": "pct",
+     "x": "AX",
+     "h": [
+      [
+       7,
+       50
+      ],
+      [
+       8,
+       50
+      ]
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C052",
+     "name": "TD-GM\n%",
+     "groups": [
+      ""
+     ],
+     "fmt": "pct",
+     "x": "AY",
+     "h": [
+      [
+       7,
+       51
+      ],
+      [
+       8,
+       51
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C053",
+     "name": "LYSP\nTD-GM\n%",
+     "groups": [
+      ""
+     ],
+     "fmt": "pct",
+     "x": "AZ",
+     "h": [
+      [
+       7,
+       52
+      ],
+      [
+       8,
+       52
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C054",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "BA",
+     "h": [
+      [
+       7,
+       53
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C055",
+     "name": "INC\nBGT",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BB",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       54
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C056",
+     "name": "BGT \nVAL",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BC",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       55
+      ]
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C057",
+     "name": "INC\nBGT-TILL-DT",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BD",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       56
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C058",
+     "name": "BGT \nTILL-DT",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BE",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       57
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C059",
+     "name": "INC\nAVG\nBGT",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BF",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       58
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C060",
+     "name": "AVG\nMTD\nBGT",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BG",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       59
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C061",
+     "name": "MTD\nSALE",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BH",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       60
+      ]
+     ],
+     "dp": 2,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C062",
+     "name": "YTD\nSALE",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BI",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       61
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C063",
+     "name": "YTLM\nSALE",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "text",
+     "x": "BJ",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       62
+      ]
+     ],
+     "xhide": true,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C064",
+     "name": "ACT\nMTD\nGM",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BK",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       63
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C065",
+     "name": "YTD\nGM",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "text",
+     "x": "BL",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       64
+      ]
+     ],
+     "xhide": true,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C066",
+     "name": "YTLM\nGM",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "text",
+     "x": "BM",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       65
+      ]
+     ],
+     "xhide": true,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C067",
+     "name": "LYSP\nGM",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BN",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       66
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C068",
+     "name": "MTD\nPD\nINT-BGT",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BO",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       67
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C069",
+     "name": "MTD\nPD\nREV-BGT",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BP",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       68
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C070",
+     "name": "MTD\nACT\nAVG",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BQ",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       69
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C071",
+     "name": "MTD\nGP-PSF",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BR",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       70
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C072",
+     "name": "LYSP\nGP-PSF",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BS",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       71
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C073",
+     "name": "MTH\nPD-BGT\nPSF",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BT",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       72
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C074",
+     "name": "MTH\nPD-ACT\nPSF",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BU",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       73
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C075",
+     "name": "H-V\nSTAT",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "text",
+     "x": "BV",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       74
+      ]
+     ],
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C076",
+     "name": "CO\nMTD\nACT",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BW",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       75
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C077",
+     "name": "MTD\nINT-PD\nACH %",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "pct",
+     "x": "BX",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       76
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C078",
+     "name": "MTD\nREV-PD\nACH %",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "pct",
+     "x": "BY",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       77
+      ]
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C079",
+     "name": "LYSP\nSALE",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "num",
+     "x": "BZ",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       78
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C080",
+     "name": "LYSP\nMTD \nGR %",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "pct",
+     "x": "CA",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       79
+      ]
+     ],
+     "dp": 0,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C081",
+     "name": "GP\nLYSP\nGR %",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "pct",
+     "x": "CB",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       80
+      ]
+     ],
+     "dp": 0,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C082",
+     "name": "GM\n %",
+     "groups": [
+      "MTD"
+     ],
+     "fmt": "pct",
+     "x": "CC",
+     "h": [
+      [
+       7,
+       54
+      ],
+      [
+       8,
+       81
+      ]
+     ],
+     "dp": 0,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C083",
+     "name": "LYSP\nGM %",
+     "groups": [
+      ""
+     ],
+     "fmt": "pct",
+     "x": "CD",
+     "h": [
+      [
+       7,
+       82
+      ],
+      [
+       8,
+       82
+      ]
+     ],
+     "dp": 0,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C084",
+     "name": "INC\nMTD",
+     "groups": [
+      "ACH%"
+     ],
+     "fmt": "pct",
+     "x": "CE",
+     "h": [
+      [
+       7,
+       83
+      ],
+      [
+       8,
+       83
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C085",
+     "name": "AUTO\nMTD",
+     "groups": [
+      ""
+     ],
+     "fmt": "pct",
+     "x": "CF",
+     "h": [
+      [
+       7,
+       84
+      ],
+      [
+       8,
+       84
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    }
+   ],
+   "dcol": 22
+  },
+  {
+   "key": "ZONE",
+   "sheet": "ZONE",
+   "kind": "detail",
+   "title": "ZONE - zone wise sale / GM PSF TD and MTD vs last year",
+   "table": "DWRXLX_ZONE",
+   "depth": 2,
+   "rows": 5000,
+   "export": true,
+   "asis": true,
+   "nosub": true,
+   "hrows": [
+    1,
+    3
+   ],
+   "top_rows": [
+    4
+   ],
+   "data_from": 6,
+   "ncols": 26,
+   "freeze": "C6",
+   "template_rows": 17,
+   "columns": [
+    {
+     "col": "C001",
+     "name": "ROW",
+     "groups": [],
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "name": "ZONE",
+     "groups": [
+      ""
+     ],
+     "fmt": "text",
+     "x": "A",
+     "h": [
+      [
+       1,
+       1
+      ],
+      [
+       3,
+       1
+      ]
+     ],
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C003",
+     "name": "AREA\n2026",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "B",
+     "h": [
+      [
+       1,
+       2
+      ],
+      [
+       3,
+       2
+      ]
+     ],
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C004",
+     "name": "AREA\n2025",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "C",
+     "h": [
+      [
+       1,
+       3
+      ],
+      [
+       3,
+       3
+      ]
+     ],
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C005",
+     "name": "SALE\nTD",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "D",
+     "h": [
+      [
+       1,
+       4
+      ],
+      [
+       3,
+       4
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C006",
+     "name": "SALE\nMTD",
+     "groups": [
+      "12-Dec-26"
+     ],
+     "fmt": "num",
+     "x": "E",
+     "h": [
+      [
+       1,
+       5
+      ],
+      [
+       3,
+       5
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C007",
+     "name": "GM\nTD",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "F",
+     "h": [
+      [
+       1,
+       6
+      ],
+      [
+       3,
+       6
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C008",
+     "name": "LYSM\nTD",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "G",
+     "h": [
+      [
+       1,
+       7
+      ],
+      [
+       3,
+       7
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C009",
+     "name": "LY-GM\nTD",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "H",
+     "h": [
+      [
+       1,
+       8
+      ],
+      [
+       3,
+       8
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C010",
+     "name": "LY-GM\nMTD",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "I",
+     "h": [
+      [
+       1,
+       9
+      ],
+      [
+       3,
+       9
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C011",
+     "name": "TD\nACT\nPSF",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "J",
+     "h": [
+      [
+       1,
+       10
+      ],
+      [
+       3,
+       10
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C012",
+     "name": "LYSM\nTD\nPSF",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "K",
+     "h": [
+      [
+       1,
+       11
+      ],
+      [
+       3,
+       11
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C013",
+     "name": "PSF\nTD",
+     "groups": [
+      "SALE-2026"
+     ],
+     "fmt": "num",
+     "x": "L",
+     "h": [
+      [
+       1,
+       12
+      ],
+      [
+       3,
+       12
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#C5E0B4"
+     ]
+    },
+    {
+     "col": "C014",
+     "name": "MTD\nPSF",
+     "groups": [
+      "SALE-2026"
+     ],
+     "fmt": "num",
+     "x": "M",
+     "h": [
+      [
+       1,
+       12
+      ],
+      [
+       3,
+       13
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#C5E0B4"
+     ]
+    },
+    {
+     "col": "C015",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "N",
+     "h": [
+      [
+       1,
+       14
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C016",
+     "name": "PSF\nTD",
+     "groups": [
+      "SALE-2025"
+     ],
+     "fmt": "num",
+     "x": "O",
+     "h": [
+      [
+       1,
+       15
+      ],
+      [
+       3,
+       15
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#D6DCE5"
+     ]
+    },
+    {
+     "col": "C017",
+     "name": "MTD\nPSF",
+     "groups": [
+      "SALE-2025"
+     ],
+     "fmt": "num",
+     "x": "P",
+     "h": [
+      [
+       1,
+       15
+      ],
+      [
+       3,
+       16
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#D6DCE5"
+     ]
+    },
+    {
+     "col": "C018",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "Q",
+     "h": [
+      [
+       1,
+       17
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C019",
+     "name": "TD",
+     "groups": [
+      "SALE-PSF-GR %"
+     ],
+     "fmt": "pct",
+     "x": "R",
+     "h": [
+      [
+       1,
+       18
+      ],
+      [
+       3,
+       18
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C020",
+     "name": "MTD",
+     "groups": [
+      "SALE-PSF-GR %"
+     ],
+     "fmt": "pct",
+     "x": "S",
+     "h": [
+      [
+       1,
+       18
+      ],
+      [
+       3,
+       19
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C021",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "T",
+     "h": [
+      [
+       1,
+       20
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C022",
+     "name": "TD\nGP-PSF",
+     "groups": [
+      "GP-PSF-26"
+     ],
+     "fmt": "num",
+     "x": "U",
+     "h": [
+      [
+       1,
+       21
+      ],
+      [
+       3,
+       21
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C023",
+     "name": "MTD-ACT\nGP-PSF",
+     "groups": [
+      "GP-PSF-26"
+     ],
+     "fmt": "num",
+     "x": "V",
+     "h": [
+      [
+       1,
+       21
+      ],
+      [
+       3,
+       22
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C024",
+     "name": "LYSP-TD\nGP-PSF",
+     "groups": [
+      "GP-PSF-25"
+     ],
+     "fmt": "num",
+     "x": "W",
+     "h": [
+      [
+       1,
+       23
+      ],
+      [
+       3,
+       23
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C025",
+     "name": "LYSP\nGP-PSF",
+     "groups": [
+      "GP-PSF-25"
+     ],
+     "fmt": "num",
+     "x": "X",
+     "h": [
+      [
+       1,
+       23
+      ],
+      [
+       3,
+       24
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C026",
+     "name": "TD",
+     "groups": [
+      "GP-PSF-GR %"
+     ],
+     "fmt": "pct",
+     "x": "Y",
+     "h": [
+      [
+       1,
+       25
+      ],
+      [
+       3,
+       25
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C027",
+     "name": "MTD",
+     "groups": [
+      "GP-PSF-GR %"
+     ],
+     "fmt": "pct",
+     "x": "Z",
+     "h": [
+      [
+       1,
+       25
+      ],
+      [
+       3,
+       26
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7"
+    }
+   ]
+  },
+  {
+   "key": "TER",
+   "sheet": "TERITORY",
+   "kind": "detail",
+   "title": "TERITORY - territory wise sale / GM PSF TD and MTD vs last year",
+   "table": "DWRXLX_TER",
+   "depth": 2,
+   "rows": 5000,
+   "export": true,
+   "asis": true,
+   "nosub": true,
+   "hrows": [
+    1,
+    3
+   ],
+   "top_rows": [
+    4
+   ],
+   "data_from": 6,
+   "ncols": 26,
+   "freeze": "C6",
+   "template_rows": 7,
+   "columns": [
+    {
+     "col": "C001",
+     "name": "ROW",
+     "groups": [],
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "name": "TERITORY",
+     "groups": [
+      ""
+     ],
+     "fmt": "text",
+     "x": "A",
+     "h": [
+      [
+       1,
+       1
+      ],
+      [
+       3,
+       1
+      ]
+     ],
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C003",
+     "name": "AREA\n2026",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "B",
+     "h": [
+      [
+       1,
+       2
+      ],
+      [
+       3,
+       2
+      ]
+     ],
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C004",
+     "name": "AREA\n2025",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "C",
+     "h": [
+      [
+       1,
+       3
+      ],
+      [
+       3,
+       3
+      ]
+     ],
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C005",
+     "name": "SALE\nTD",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "D",
+     "h": [
+      [
+       1,
+       4
+      ],
+      [
+       3,
+       4
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C006",
+     "name": "SALE\nMTD",
+     "groups": [
+      "12-Dec-26"
+     ],
+     "fmt": "num",
+     "x": "E",
+     "h": [
+      [
+       1,
+       5
+      ],
+      [
+       3,
+       5
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C007",
+     "name": "GM\nTD",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "F",
+     "h": [
+      [
+       1,
+       6
+      ],
+      [
+       3,
+       6
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C008",
+     "name": "LYSM\nTD",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "G",
+     "h": [
+      [
+       1,
+       7
+      ],
+      [
+       3,
+       7
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C009",
+     "name": "LY-GM\nTD",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "H",
+     "h": [
+      [
+       1,
+       8
+      ],
+      [
+       3,
+       8
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C010",
+     "name": "LY-GM\nMTD",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "I",
+     "h": [
+      [
+       1,
+       9
+      ],
+      [
+       3,
+       9
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C011",
+     "name": "TD\nACT\nPSF",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "J",
+     "h": [
+      [
+       1,
+       10
+      ],
+      [
+       3,
+       10
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C012",
+     "name": "LYSM\nTD\nPSF",
+     "groups": [
+      ""
+     ],
+     "fmt": "num",
+     "x": "K",
+     "h": [
+      [
+       1,
+       11
+      ],
+      [
+       3,
+       11
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C013",
+     "name": "PSF\nTD",
+     "groups": [
+      "SALE-2026"
+     ],
+     "fmt": "num",
+     "x": "L",
+     "h": [
+      [
+       1,
+       12
+      ],
+      [
+       3,
+       12
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#C5E0B4"
+     ]
+    },
+    {
+     "col": "C014",
+     "name": "MTD\nPSF",
+     "groups": [
+      "SALE-2026"
+     ],
+     "fmt": "num",
+     "x": "M",
+     "h": [
+      [
+       1,
+       12
+      ],
+      [
+       3,
+       13
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#C5E0B4"
+     ]
+    },
+    {
+     "col": "C015",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "N",
+     "h": [
+      [
+       1,
+       14
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C016",
+     "name": "PSF\nTD",
+     "groups": [
+      "SALE-2025"
+     ],
+     "fmt": "num",
+     "x": "O",
+     "h": [
+      [
+       1,
+       15
+      ],
+      [
+       3,
+       15
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#D6DCE5"
+     ]
+    },
+    {
+     "col": "C017",
+     "name": "MTD\nPSF",
+     "groups": [
+      "SALE-2025"
+     ],
+     "fmt": "num",
+     "x": "P",
+     "h": [
+      [
+       1,
+       15
+      ],
+      [
+       3,
+       16
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#D6DCE5"
+     ]
+    },
+    {
+     "col": "C018",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "Q",
+     "h": [
+      [
+       1,
+       17
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C019",
+     "name": "TD",
+     "groups": [
+      "SALE-PSF-GR %"
+     ],
+     "fmt": "pct",
+     "x": "R",
+     "h": [
+      [
+       1,
+       18
+      ],
+      [
+       3,
+       18
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C020",
+     "name": "MTD",
+     "groups": [
+      "SALE-PSF-GR %"
+     ],
+     "fmt": "pct",
+     "x": "S",
+     "h": [
+      [
+       1,
+       18
+      ],
+      [
+       3,
+       19
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C021",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "T",
+     "h": [
+      [
+       1,
+       20
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C022",
+     "name": "TD\nGP-PSF",
+     "groups": [
+      "GP-PSF-26"
+     ],
+     "fmt": "num",
+     "x": "U",
+     "h": [
+      [
+       1,
+       21
+      ],
+      [
+       3,
+       21
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C023",
+     "name": "MTD-ACT\nGP-PSF",
+     "groups": [
+      "GP-PSF-26"
+     ],
+     "fmt": "num",
+     "x": "V",
+     "h": [
+      [
+       1,
+       21
+      ],
+      [
+       3,
+       22
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C024",
+     "name": "LYSP-TD\nGP-PSF",
+     "groups": [
+      "GP-PSF-25"
+     ],
+     "fmt": "num",
+     "x": "W",
+     "h": [
+      [
+       1,
+       23
+      ],
+      [
+       3,
+       23
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C025",
+     "name": "LYSP\nGP-PSF",
+     "groups": [
+      "GP-PSF-25"
+     ],
+     "fmt": "num",
+     "x": "X",
+     "h": [
+      [
+       1,
+       23
+      ],
+      [
+       3,
+       24
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C026",
+     "name": "TD",
+     "groups": [
+      "GP-PSF-GR %"
+     ],
+     "fmt": "pct",
+     "x": "Y",
+     "h": [
+      [
+       1,
+       25
+      ],
+      [
+       3,
+       25
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C027",
+     "name": "MTD",
+     "groups": [
+      "GP-PSF-GR %"
+     ],
+     "fmt": "pct",
+     "x": "Z",
+     "h": [
+      [
+       1,
+       25
+      ],
+      [
+       3,
+       26
+      ]
+     ],
+     "dp": 0,
+     "bg": "#DEEBF7"
+    }
+   ]
+  },
+  {
+   "key": "LYSM_SALE",
+   "sheet": "LYSM-SALE",
+   "kind": "detail",
+   "title": "LYSM-SALE - last year same month sale by store and day (lakhs)",
+   "table": "DWRXLX_LYSM_SALE",
+   "depth": 2,
+   "rows": 5000,
+   "export": true,
+   "asis": true,
+   "nosub": true,
+   "hrows": [
+    3,
+    4
+   ],
+   "top_rows": [
+    5
+   ],
+   "data_from": 7,
+   "ncols": 57,
+   "freeze": "F7",
+   "template_rows": 299,
+   "columns": [
+    {
+     "col": "C001",
+     "name": "ROW",
+     "groups": [],
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "name": "STCD",
+     "groups": [
+      "ST"
+     ],
+     "fmt": "text",
+     "x": "A",
+     "h": [
+      [
+       3,
+       1
+      ],
+      [
+       4,
+       1
+      ]
+     ],
+     "bg": "#DEEBF7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C003",
+     "name": "ST\nNM",
+     "groups": [],
+     "fmt": "text",
+     "x": "B",
+     "h": [
+      [
+       3,
+       2
+      ]
+     ],
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C004",
+     "name": "13-Dec-25",
+     "groups": [
+      "LYSM\nTD"
+     ],
+     "fmt": "num",
+     "x": "C",
+     "h": [
+      [
+       3,
+       3
+      ],
+      [
+       4,
+       3
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#92D050",
+     "gbg": [
+      "#FFC000"
+     ]
+    },
+    {
+     "col": "C005",
+     "name": "LYSM\nMTD",
+     "groups": [],
+     "fmt": "num",
+     "x": "D",
+     "h": [
+      [
+       3,
+       4
+      ]
+     ],
+     "dp": 2,
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C006",
+     "name": "D.PUJA",
+     "groups": [],
+     "fmt": "text",
+     "x": "E",
+     "h": [
+      [
+       3,
+       5
+      ]
+     ],
+     "xhide": true,
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C007",
+     "name": "1-Dec-25",
+     "groups": [
+      "MON"
+     ],
+     "fmt": "num",
+     "x": "F",
+     "h": [
+      [
+       3,
+       6
+      ],
+      [
+       4,
+       6
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C008",
+     "name": "2-Dec-25",
+     "groups": [
+      "TUE"
+     ],
+     "fmt": "num",
+     "x": "G",
+     "h": [
+      [
+       3,
+       7
+      ],
+      [
+       4,
+       7
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C009",
+     "name": "3-Dec-25",
+     "groups": [
+      "WED"
+     ],
+     "fmt": "num",
+     "x": "H",
+     "h": [
+      [
+       3,
+       8
+      ],
+      [
+       4,
+       8
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C010",
+     "name": "4-Dec-25",
+     "groups": [
+      "THU"
+     ],
+     "fmt": "num",
+     "x": "I",
+     "h": [
+      [
+       3,
+       9
+      ],
+      [
+       4,
+       9
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C011",
+     "name": "5-Dec-25",
+     "groups": [
+      "FRI"
+     ],
+     "fmt": "num",
+     "x": "J",
+     "h": [
+      [
+       3,
+       10
+      ],
+      [
+       4,
+       10
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C012",
+     "name": "6-Dec-25",
+     "groups": [
+      "SAT"
+     ],
+     "fmt": "num",
+     "x": "K",
+     "h": [
+      [
+       3,
+       11
+      ],
+      [
+       4,
+       11
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C013",
+     "name": "7-Dec-25",
+     "groups": [
+      "SUN"
+     ],
+     "fmt": "num",
+     "x": "L",
+     "h": [
+      [
+       3,
+       12
+      ],
+      [
+       4,
+       12
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C014",
+     "name": "8-Dec-25",
+     "groups": [
+      "MON"
+     ],
+     "fmt": "num",
+     "x": "M",
+     "h": [
+      [
+       3,
+       13
+      ],
+      [
+       4,
+       13
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C015",
+     "name": "9-Dec-25",
+     "groups": [
+      "TUE"
+     ],
+     "fmt": "num",
+     "x": "N",
+     "h": [
+      [
+       3,
+       14
+      ],
+      [
+       4,
+       14
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C016",
+     "name": "10-Dec-25",
+     "groups": [
+      "WED"
+     ],
+     "fmt": "num",
+     "x": "O",
+     "h": [
+      [
+       3,
+       15
+      ],
+      [
+       4,
+       15
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C017",
+     "name": "11-Dec-25",
+     "groups": [
+      "THU"
+     ],
+     "fmt": "num",
+     "x": "P",
+     "h": [
+      [
+       3,
+       16
+      ],
+      [
+       4,
+       16
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C018",
+     "name": "12-Dec-25",
+     "groups": [
+      "FRI"
+     ],
+     "fmt": "num",
+     "x": "Q",
+     "h": [
+      [
+       3,
+       17
+      ],
+      [
+       4,
+       17
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C019",
+     "name": "13-Dec-25",
+     "groups": [
+      "SAT"
+     ],
+     "fmt": "num",
+     "x": "R",
+     "h": [
+      [
+       3,
+       18
+      ],
+      [
+       4,
+       18
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C020",
+     "name": "14-Dec-25",
+     "groups": [
+      "SUN"
+     ],
+     "fmt": "num",
+     "x": "S",
+     "h": [
+      [
+       3,
+       19
+      ],
+      [
+       4,
+       19
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C021",
+     "name": "15-Dec-25",
+     "groups": [
+      "MON"
+     ],
+     "fmt": "num",
+     "x": "T",
+     "h": [
+      [
+       3,
+       20
+      ],
+      [
+       4,
+       20
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C022",
+     "name": "16-Dec-25",
+     "groups": [
+      "TUE"
+     ],
+     "fmt": "num",
+     "x": "U",
+     "h": [
+      [
+       3,
+       21
+      ],
+      [
+       4,
+       21
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C023",
+     "name": "17-Dec-25",
+     "groups": [
+      "WED"
+     ],
+     "fmt": "num",
+     "x": "V",
+     "h": [
+      [
+       3,
+       22
+      ],
+      [
+       4,
+       22
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C024",
+     "name": "18-Dec-25",
+     "groups": [
+      "THU"
+     ],
+     "fmt": "num",
+     "x": "W",
+     "h": [
+      [
+       3,
+       23
+      ],
+      [
+       4,
+       23
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C025",
+     "name": "19-Dec-25",
+     "groups": [
+      "FRI"
+     ],
+     "fmt": "num",
+     "x": "X",
+     "h": [
+      [
+       3,
+       24
+      ],
+      [
+       4,
+       24
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C026",
+     "name": "20-Dec-25",
+     "groups": [
+      "SAT"
+     ],
+     "fmt": "num",
+     "x": "Y",
+     "h": [
+      [
+       3,
+       25
+      ],
+      [
+       4,
+       25
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C027",
+     "name": "21-Dec-25",
+     "groups": [
+      "SUN"
+     ],
+     "fmt": "num",
+     "x": "Z",
+     "h": [
+      [
+       3,
+       26
+      ],
+      [
+       4,
+       26
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C028",
+     "name": "22-Dec-25",
+     "groups": [
+      "MON"
+     ],
+     "fmt": "num",
+     "x": "AA",
+     "h": [
+      [
+       3,
+       27
+      ],
+      [
+       4,
+       27
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C029",
+     "name": "23-Dec-25",
+     "groups": [
+      "TUE"
+     ],
+     "fmt": "num",
+     "x": "AB",
+     "h": [
+      [
+       3,
+       28
+      ],
+      [
+       4,
+       28
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C030",
+     "name": "24-Dec-25",
+     "groups": [
+      "WED"
+     ],
+     "fmt": "num",
+     "x": "AC",
+     "h": [
+      [
+       3,
+       29
+      ],
+      [
+       4,
+       29
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C031",
+     "name": "25-Dec-25",
+     "groups": [
+      "THU"
+     ],
+     "fmt": "num",
+     "x": "AD",
+     "h": [
+      [
+       3,
+       30
+      ],
+      [
+       4,
+       30
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C032",
+     "name": "26-Dec-25",
+     "groups": [
+      "FRI"
+     ],
+     "fmt": "num",
+     "x": "AE",
+     "h": [
+      [
+       3,
+       31
+      ],
+      [
+       4,
+       31
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C033",
+     "name": "27-Dec-25",
+     "groups": [
+      "SAT"
+     ],
+     "fmt": "num",
+     "x": "AF",
+     "h": [
+      [
+       3,
+       32
+      ],
+      [
+       4,
+       32
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C034",
+     "name": "28-Dec-25",
+     "groups": [
+      "SUN"
+     ],
+     "fmt": "num",
+     "x": "AG",
+     "h": [
+      [
+       3,
+       33
+      ],
+      [
+       4,
+       33
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C035",
+     "name": "29-Dec-25",
+     "groups": [
+      "MON"
+     ],
+     "fmt": "num",
+     "x": "AH",
+     "h": [
+      [
+       3,
+       34
+      ],
+      [
+       4,
+       34
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C036",
+     "name": "30-Dec-25",
+     "groups": [
+      "TUE"
+     ],
+     "fmt": "num",
+     "x": "AI",
+     "h": [
+      [
+       3,
+       35
+      ],
+      [
+       4,
+       35
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C037",
+     "name": "31-Dec-25",
+     "groups": [
+      "WED"
+     ],
+     "fmt": "num",
+     "x": "AJ",
+     "h": [
+      [
+       3,
+       36
+      ],
+      [
+       4,
+       36
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C038",
+     "name": "1-Jan-26",
+     "groups": [
+      "THU"
+     ],
+     "fmt": "text",
+     "x": "AK",
+     "h": [
+      [
+       3,
+       37
+      ],
+      [
+       4,
+       37
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C039",
+     "name": "2-Jan-26",
+     "groups": [
+      "FRI"
+     ],
+     "fmt": "text",
+     "x": "AL",
+     "h": [
+      [
+       3,
+       38
+      ],
+      [
+       4,
+       38
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C040",
+     "name": "3-Jan-26",
+     "groups": [
+      "SAT"
+     ],
+     "fmt": "text",
+     "x": "AM",
+     "h": [
+      [
+       3,
+       39
+      ],
+      [
+       4,
+       39
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C041",
+     "name": "4-Jan-26",
+     "groups": [
+      "SUN"
+     ],
+     "fmt": "text",
+     "x": "AN",
+     "h": [
+      [
+       3,
+       40
+      ],
+      [
+       4,
+       40
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C042",
+     "name": "5-Jan-26",
+     "groups": [
+      "MON"
+     ],
+     "fmt": "text",
+     "x": "AO",
+     "h": [
+      [
+       3,
+       41
+      ],
+      [
+       4,
+       41
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C043",
+     "name": "6-Jan-26",
+     "groups": [
+      "TUE"
+     ],
+     "fmt": "text",
+     "x": "AP",
+     "h": [
+      [
+       3,
+       42
+      ],
+      [
+       4,
+       42
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C044",
+     "name": "7-Jan-26",
+     "groups": [
+      "WED"
+     ],
+     "fmt": "text",
+     "x": "AQ",
+     "h": [
+      [
+       3,
+       43
+      ],
+      [
+       4,
+       43
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C045",
+     "name": "8-Jan-26",
+     "groups": [
+      "THU"
+     ],
+     "fmt": "text",
+     "x": "AR",
+     "h": [
+      [
+       3,
+       44
+      ],
+      [
+       4,
+       44
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C046",
+     "name": "9-Jan-26",
+     "groups": [
+      "FRI"
+     ],
+     "fmt": "text",
+     "x": "AS",
+     "h": [
+      [
+       3,
+       45
+      ],
+      [
+       4,
+       45
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C047",
+     "name": "10-Jan-26",
+     "groups": [
+      "SAT"
+     ],
+     "fmt": "text",
+     "x": "AT",
+     "h": [
+      [
+       3,
+       46
+      ],
+      [
+       4,
+       46
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C048",
+     "name": "11-Jan-26",
+     "groups": [
+      "SUN"
+     ],
+     "fmt": "text",
+     "x": "AU",
+     "h": [
+      [
+       3,
+       47
+      ],
+      [
+       4,
+       47
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C049",
+     "name": "12-Jan-26",
+     "groups": [
+      "MON"
+     ],
+     "fmt": "text",
+     "x": "AV",
+     "h": [
+      [
+       3,
+       48
+      ],
+      [
+       4,
+       48
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C050",
+     "name": "13-Jan-26",
+     "groups": [
+      "TUE"
+     ],
+     "fmt": "text",
+     "x": "AW",
+     "h": [
+      [
+       3,
+       49
+      ],
+      [
+       4,
+       49
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C051",
+     "name": "14-Jan-26",
+     "groups": [
+      "WED"
+     ],
+     "fmt": "text",
+     "x": "AX",
+     "h": [
+      [
+       3,
+       50
+      ],
+      [
+       4,
+       50
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C052",
+     "name": "15-Jan-26",
+     "groups": [
+      "THU"
+     ],
+     "fmt": "text",
+     "x": "AY",
+     "h": [
+      [
+       3,
+       51
+      ],
+      [
+       4,
+       51
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C053",
+     "name": "16-Jan-26",
+     "groups": [
+      "FRI"
+     ],
+     "fmt": "text",
+     "x": "AZ",
+     "h": [
+      [
+       3,
+       52
+      ],
+      [
+       4,
+       52
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C054",
+     "name": "17-Jan-26",
+     "groups": [
+      "SAT"
+     ],
+     "fmt": "text",
+     "x": "BA",
+     "h": [
+      [
+       3,
+       53
+      ],
+      [
+       4,
+       53
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C055",
+     "name": "18-Jan-26",
+     "groups": [
+      "SUN"
+     ],
+     "fmt": "text",
+     "x": "BB",
+     "h": [
+      [
+       3,
+       54
+      ],
+      [
+       4,
+       54
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C056",
+     "name": "19-Jan-26",
+     "groups": [
+      "MON"
+     ],
+     "fmt": "text",
+     "x": "BC",
+     "h": [
+      [
+       3,
+       55
+      ],
+      [
+       4,
+       55
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C057",
+     "name": "20-Jan-26",
+     "groups": [
+      "TUE"
+     ],
+     "fmt": "text",
+     "x": "BD",
+     "h": [
+      [
+       3,
+       56
+      ],
+      [
+       4,
+       56
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "gbg": [
+      "#B4C7E7"
+     ]
+    },
+    {
+     "col": "C058",
+     "name": "12-Nov-25",
+     "groups": [
+      "WED"
+     ],
+     "fmt": "num",
+     "x": "BE",
+     "h": [
+      [
+       3,
+       57
+      ],
+      [
+       4,
+       57
+      ]
+     ],
+     "hf": [
+      null,
+      "[$-409]d\\-mmm\\-yy;@"
+     ],
+     "dp": 2,
+     "bg": "#FFFF00",
+     "gbg": [
+      "#FFFF00"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "LYSM_GM",
+   "sheet": "LYSM-GM",
+   "kind": "detail",
+   "title": "LYSM-GM - last year same month GM by store and day (lakhs)",
+   "table": "DWRXLX_LYSM_GM",
+   "depth": 2,
+   "rows": 5000,
+   "export": true,
+   "asis": true,
+   "nosub": true,
+   "hrows": [
+    4,
+    5
+   ],
+   "top_rows": [
+    6,
+    7
+   ],
+   "data_from": 9,
+   "ncols": 59,
+   "freeze": "H9",
+   "template_rows": 301,
+   "columns": [
+    {
+     "col": "C001",
+     "name": "ROW",
+     "groups": [],
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "name": "ST\nCD",
+     "groups": [],
+     "fmt": "text",
+     "x": "A",
+     "h": [
+      [
+       4,
+       1
+      ]
+     ],
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C003",
+     "name": "ST\nNM",
+     "groups": [],
+     "fmt": "text",
+     "x": "B",
+     "h": [
+      [
+       4,
+       2
+      ]
+     ],
+     "bg": "#DEEBF7"
+    },
+    {
+     "col": "C004",
+     "name": "D-PUJA",
+     "groups": [],
+     "fmt": "text",
+     "x": "C",
+     "h": [
+      [
+       4,
+       3
+      ]
+     ],
+     "xhide": true,
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C005",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "D",
+     "h": [
+      [
+       4,
+       4
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C006",
+     "name": "LYSM\nTD",
+     "groups": [],
+     "fmt": "num",
+     "x": "E",
+     "h": [
+      [
+       4,
+       5
+      ]
+     ],
+     "dp": 2,
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C007",
+     "name": "LYSM\nMTD",
+     "groups": [],
+     "fmt": "num",
+     "x": "F",
+     "h": [
+      [
+       4,
+       6
+      ]
+     ],
+     "dp": 2,
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C008",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "G",
+     "h": [
+      [
+       4,
+       7
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C009",
+     "name": "Mon",
+     "groups": [
+      "1-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "H",
+     "h": [
+      [
+       4,
+       8
+      ],
+      [
+       5,
+       8
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C010",
+     "name": "Tue",
+     "groups": [
+      "2-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "I",
+     "h": [
+      [
+       4,
+       9
+      ],
+      [
+       5,
+       9
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C011",
+     "name": "Wed",
+     "groups": [
+      "3-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "J",
+     "h": [
+      [
+       4,
+       10
+      ],
+      [
+       5,
+       10
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C012",
+     "name": "Thu",
+     "groups": [
+      "4-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "K",
+     "h": [
+      [
+       4,
+       11
+      ],
+      [
+       5,
+       11
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C013",
+     "name": "Fri",
+     "groups": [
+      "5-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "L",
+     "h": [
+      [
+       4,
+       12
+      ],
+      [
+       5,
+       12
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C014",
+     "name": "Sat",
+     "groups": [
+      "6-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "M",
+     "h": [
+      [
+       4,
+       13
+      ],
+      [
+       5,
+       13
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C015",
+     "name": "Sun",
+     "groups": [
+      "7-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "N",
+     "h": [
+      [
+       4,
+       14
+      ],
+      [
+       5,
+       14
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C016",
+     "name": "Mon",
+     "groups": [
+      "8-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "O",
+     "h": [
+      [
+       4,
+       15
+      ],
+      [
+       5,
+       15
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C017",
+     "name": "Tue",
+     "groups": [
+      "9-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "P",
+     "h": [
+      [
+       4,
+       16
+      ],
+      [
+       5,
+       16
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C018",
+     "name": "Wed",
+     "groups": [
+      "10-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "Q",
+     "h": [
+      [
+       4,
+       17
+      ],
+      [
+       5,
+       17
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C019",
+     "name": "Thu",
+     "groups": [
+      "11-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "R",
+     "h": [
+      [
+       4,
+       18
+      ],
+      [
+       5,
+       18
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C020",
+     "name": "Fri",
+     "groups": [
+      "12-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "S",
+     "h": [
+      [
+       4,
+       19
+      ],
+      [
+       5,
+       19
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C021",
+     "name": "Sat",
+     "groups": [
+      "13-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "T",
+     "h": [
+      [
+       4,
+       20
+      ],
+      [
+       5,
+       20
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C022",
+     "name": "Sun",
+     "groups": [
+      "14-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "U",
+     "h": [
+      [
+       4,
+       21
+      ],
+      [
+       5,
+       21
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C023",
+     "name": "Mon",
+     "groups": [
+      "15-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "V",
+     "h": [
+      [
+       4,
+       22
+      ],
+      [
+       5,
+       22
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C024",
+     "name": "Tue",
+     "groups": [
+      "16-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "W",
+     "h": [
+      [
+       4,
+       23
+      ],
+      [
+       5,
+       23
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C025",
+     "name": "Wed",
+     "groups": [
+      "17-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "X",
+     "h": [
+      [
+       4,
+       24
+      ],
+      [
+       5,
+       24
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C026",
+     "name": "Thu",
+     "groups": [
+      "18-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "Y",
+     "h": [
+      [
+       4,
+       25
+      ],
+      [
+       5,
+       25
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C027",
+     "name": "Fri",
+     "groups": [
+      "19-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "Z",
+     "h": [
+      [
+       4,
+       26
+      ],
+      [
+       5,
+       26
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C028",
+     "name": "Sat",
+     "groups": [
+      "20-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "AA",
+     "h": [
+      [
+       4,
+       27
+      ],
+      [
+       5,
+       27
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C029",
+     "name": "Sun",
+     "groups": [
+      "21-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "AB",
+     "h": [
+      [
+       4,
+       28
+      ],
+      [
+       5,
+       28
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C030",
+     "name": "Mon",
+     "groups": [
+      "22-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "AC",
+     "h": [
+      [
+       4,
+       29
+      ],
+      [
+       5,
+       29
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C031",
+     "name": "Tue",
+     "groups": [
+      "23-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "AD",
+     "h": [
+      [
+       4,
+       30
+      ],
+      [
+       5,
+       30
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C032",
+     "name": "Wed",
+     "groups": [
+      "24-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "AE",
+     "h": [
+      [
+       4,
+       31
+      ],
+      [
+       5,
+       31
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C033",
+     "name": "Thu",
+     "groups": [
+      "25-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "AF",
+     "h": [
+      [
+       4,
+       32
+      ],
+      [
+       5,
+       32
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C034",
+     "name": "Fri",
+     "groups": [
+      "26-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "AG",
+     "h": [
+      [
+       4,
+       33
+      ],
+      [
+       5,
+       33
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C035",
+     "name": "Sat",
+     "groups": [
+      "27-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "AH",
+     "h": [
+      [
+       4,
+       34
+      ],
+      [
+       5,
+       34
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C036",
+     "name": "Sun",
+     "groups": [
+      "28-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "AI",
+     "h": [
+      [
+       4,
+       35
+      ],
+      [
+       5,
+       35
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C037",
+     "name": "Mon",
+     "groups": [
+      "29-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "AJ",
+     "h": [
+      [
+       4,
+       36
+      ],
+      [
+       5,
+       36
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C038",
+     "name": "Tue",
+     "groups": [
+      "30-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "AK",
+     "h": [
+      [
+       4,
+       37
+      ],
+      [
+       5,
+       37
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C039",
+     "name": "Wed",
+     "groups": [
+      "31-Dec-25"
+     ],
+     "fmt": "num",
+     "x": "AL",
+     "h": [
+      [
+       4,
+       38
+      ],
+      [
+       5,
+       38
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C040",
+     "name": "Thu",
+     "groups": [
+      "1-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AM",
+     "h": [
+      [
+       4,
+       39
+      ],
+      [
+       5,
+       39
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C041",
+     "name": "Fri",
+     "groups": [
+      "2-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AN",
+     "h": [
+      [
+       4,
+       40
+      ],
+      [
+       5,
+       40
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C042",
+     "name": "Sat",
+     "groups": [
+      "3-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AO",
+     "h": [
+      [
+       4,
+       41
+      ],
+      [
+       5,
+       41
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C043",
+     "name": "Sun",
+     "groups": [
+      "4-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AP",
+     "h": [
+      [
+       4,
+       42
+      ],
+      [
+       5,
+       42
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C044",
+     "name": "Mon",
+     "groups": [
+      "5-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AQ",
+     "h": [
+      [
+       4,
+       43
+      ],
+      [
+       5,
+       43
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C045",
+     "name": "Tue",
+     "groups": [
+      "6-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AR",
+     "h": [
+      [
+       4,
+       44
+      ],
+      [
+       5,
+       44
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C046",
+     "name": "Wed",
+     "groups": [
+      "7-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AS",
+     "h": [
+      [
+       4,
+       45
+      ],
+      [
+       5,
+       45
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C047",
+     "name": "Thu",
+     "groups": [
+      "8-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AT",
+     "h": [
+      [
+       4,
+       46
+      ],
+      [
+       5,
+       46
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C048",
+     "name": "Fri",
+     "groups": [
+      "9-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AU",
+     "h": [
+      [
+       4,
+       47
+      ],
+      [
+       5,
+       47
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C049",
+     "name": "Sat",
+     "groups": [
+      "10-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AV",
+     "h": [
+      [
+       4,
+       48
+      ],
+      [
+       5,
+       48
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C050",
+     "name": "Sun",
+     "groups": [
+      "11-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AW",
+     "h": [
+      [
+       4,
+       49
+      ],
+      [
+       5,
+       49
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C051",
+     "name": "Mon",
+     "groups": [
+      "12-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AX",
+     "h": [
+      [
+       4,
+       50
+      ],
+      [
+       5,
+       50
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C052",
+     "name": "Tue",
+     "groups": [
+      "13-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AY",
+     "h": [
+      [
+       4,
+       51
+      ],
+      [
+       5,
+       51
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C053",
+     "name": "Wed",
+     "groups": [
+      "14-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "AZ",
+     "h": [
+      [
+       4,
+       52
+      ],
+      [
+       5,
+       52
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C054",
+     "name": "Thu",
+     "groups": [
+      "15-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "BA",
+     "h": [
+      [
+       4,
+       53
+      ],
+      [
+       5,
+       53
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C055",
+     "name": "Fri",
+     "groups": [
+      "16-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "BB",
+     "h": [
+      [
+       4,
+       54
+      ],
+      [
+       5,
+       54
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C056",
+     "name": "Sat",
+     "groups": [
+      "17-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "BC",
+     "h": [
+      [
+       4,
+       55
+      ],
+      [
+       5,
+       55
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C057",
+     "name": "Sun",
+     "groups": [
+      "18-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "BD",
+     "h": [
+      [
+       4,
+       56
+      ],
+      [
+       5,
+       56
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C058",
+     "name": "Mon",
+     "groups": [
+      "19-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "BE",
+     "h": [
+      [
+       4,
+       57
+      ],
+      [
+       5,
+       57
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C059",
+     "name": "Tue",
+     "groups": [
+      "20-Jan-26"
+     ],
+     "fmt": "text",
+     "x": "BF",
+     "h": [
+      [
+       4,
+       58
+      ],
+      [
+       5,
+       58
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "xhide": true,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C060",
+     "name": "Wed",
+     "groups": [
+      "12-Nov-25"
+     ],
+     "fmt": "num",
+     "x": "BG",
+     "h": [
+      [
+       4,
+       59
+      ],
+      [
+       5,
+       59
+      ]
+     ],
+     "hf": [
+      "[$-409]d\\-mmm\\-yy;@",
+      null
+     ],
+     "dp": 2,
+     "bg": "#B4C7E7",
+     "gbg": [
+      "#FFFF00"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "YTLM",
+   "sheet": "YTLM-RXL",
+   "kind": "detail",
+   "title": "YTLM-RXL - year till last month sale, GM, sale PSF and area by store and month",
+   "table": "DWRXLX_YTLM",
+   "depth": 3,
+   "rows": 5000,
+   "export": true,
+   "asis": true,
+   "nosub": true,
+   "hrows": [
+    3,
+    4,
+    5
+   ],
+   "top_rows": [
+    6,
+    7
+   ],
+   "data_from": 9,
+   "ncols": 117,
+   "freeze": "I9",
+   "template_rows": 462,
+   "columns": [
+    {
+     "col": "C001",
+     "name": "ROW",
+     "groups": [],
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "name": "ST-NM",
+     "groups": [
+      "ST-NM"
+     ],
+     "fmt": "text",
+     "x": "A",
+     "h": [
+      [
+       3,
+       1
+      ],
+      [
+       4,
+       1
+      ]
+     ],
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C003",
+     "name": "ST-CD",
+     "groups": [
+      "ST-CD"
+     ],
+     "fmt": "text",
+     "x": "B",
+     "h": [
+      [
+       3,
+       2
+      ],
+      [
+       4,
+       2
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C004",
+     "name": "ZONE",
+     "groups": [
+      "ZONE"
+     ],
+     "fmt": "text",
+     "x": "C",
+     "h": [
+      [
+       3,
+       3
+      ],
+      [
+       4,
+       3
+      ]
+     ],
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C005",
+     "name": "ST\nSTATS",
+     "groups": [
+      "ST-STATS"
+     ],
+     "fmt": "text",
+     "x": "D",
+     "h": [
+      [
+       3,
+       4
+      ],
+      [
+       4,
+       4
+      ]
+     ],
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C006",
+     "name": "ACT-OP-DT",
+     "groups": [
+      "ACT-OP-DT"
+     ],
+     "fmt": "date",
+     "x": "E",
+     "h": [
+      [
+       3,
+       5
+      ],
+      [
+       4,
+       5
+      ]
+     ],
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C007",
+     "name": "STATE-NM",
+     "groups": [
+      "STATE-NM"
+     ],
+     "fmt": "text",
+     "x": "F",
+     "h": [
+      [
+       3,
+       6
+      ],
+      [
+       4,
+       6
+      ]
+     ],
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C008",
+     "name": "AREA",
+     "groups": [
+      "AREA"
+     ],
+     "fmt": "num",
+     "x": "G",
+     "h": [
+      [
+       3,
+       7
+      ],
+      [
+       4,
+       7
+      ]
+     ],
+     "bg": "#DAE3F3"
+    },
+    {
+     "col": "C009",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "H",
+     "h": [
+      [
+       3,
+       8
+      ]
+     ]
+    },
+    {
+     "col": "C010",
+     "name": "SALE\n26",
+     "groups": [
+      "YTLM",
+      "YTLM"
+     ],
+     "fmt": "num",
+     "x": "I",
+     "h": [
+      [
+       3,
+       9
+      ],
+      [
+       4,
+       9
+      ],
+      [
+       5,
+       9
+      ]
+     ],
+     "dp": 2,
+     "bg": "#92D050",
+     "gbg": [
+      "",
+      "#92D050"
+     ]
+    },
+    {
+     "col": "C011",
+     "name": "SALE\nPSF-26",
+     "groups": [
+      "YTLM-PSF",
+      "YTLM"
+     ],
+     "fmt": "num",
+     "x": "J",
+     "h": [
+      [
+       3,
+       10
+      ],
+      [
+       4,
+       9
+      ],
+      [
+       5,
+       10
+      ]
+     ],
+     "dp": 0,
+     "bg": "#92D050",
+     "gbg": [
+      "",
+      "#92D050"
+     ]
+    },
+    {
+     "col": "C012",
+     "name": "SALE\n25",
+     "groups": [
+      "",
+      "YTLM"
+     ],
+     "fmt": "num",
+     "x": "K",
+     "h": [
+      [
+       3,
+       11
+      ],
+      [
+       4,
+       9
+      ],
+      [
+       5,
+       11
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#92D050",
+     "gbg": [
+      "",
+      "#92D050"
+     ]
+    },
+    {
+     "col": "C013",
+     "name": "SALE\nPSF-25",
+     "groups": [
+      "",
+      "YTLM"
+     ],
+     "fmt": "num",
+     "x": "L",
+     "h": [
+      [
+       3,
+       12
+      ],
+      [
+       4,
+       9
+      ],
+      [
+       5,
+       12
+      ]
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#92D050",
+     "gbg": [
+      "",
+      "#92D050"
+     ]
+    },
+    {
+     "col": "C014",
+     "name": "SALE\nGR %",
+     "groups": [
+      "",
+      "YTLM"
+     ],
+     "fmt": "pct",
+     "x": "M",
+     "h": [
+      [
+       3,
+       13
+      ],
+      [
+       4,
+       9
+      ],
+      [
+       5,
+       13
+      ]
+     ],
+     "dp": 0,
+     "bg": "#92D050",
+     "gbg": [
+      "",
+      "#92D050"
+     ]
+    },
+    {
+     "col": "C015",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "N",
+     "h": [
+      [
+       3,
+       14
+      ]
+     ]
+    },
+    {
+     "col": "C016",
+     "name": "APR",
+     "groups": [
+      "",
+      "2026-SALE"
+     ],
+     "fmt": "num",
+     "x": "O",
+     "h": [
+      [
+       3,
+       15
+      ],
+      [
+       4,
+       15
+      ],
+      [
+       5,
+       15
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C017",
+     "name": "MAY",
+     "groups": [
+      "",
+      "2026-SALE"
+     ],
+     "fmt": "num",
+     "x": "P",
+     "h": [
+      [
+       3,
+       16
+      ],
+      [
+       4,
+       15
+      ],
+      [
+       5,
+       16
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C018",
+     "name": "JUN",
+     "groups": [
+      "",
+      "2026-SALE"
+     ],
+     "fmt": "num",
+     "x": "Q",
+     "h": [
+      [
+       3,
+       17
+      ],
+      [
+       4,
+       15
+      ],
+      [
+       5,
+       17
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C019",
+     "name": "JUL",
+     "groups": [
+      "",
+      "2026-SALE"
+     ],
+     "fmt": "num",
+     "x": "R",
+     "h": [
+      [
+       3,
+       18
+      ],
+      [
+       4,
+       15
+      ],
+      [
+       5,
+       18
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C020",
+     "name": "AUG",
+     "groups": [
+      "",
+      "2026-SALE"
+     ],
+     "fmt": "num",
+     "x": "S",
+     "h": [
+      [
+       3,
+       19
+      ],
+      [
+       4,
+       15
+      ],
+      [
+       5,
+       19
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C021",
+     "name": "SEP",
+     "groups": [
+      "",
+      "2026-SALE"
+     ],
+     "fmt": "num",
+     "x": "T",
+     "h": [
+      [
+       3,
+       20
+      ],
+      [
+       4,
+       15
+      ],
+      [
+       5,
+       20
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C022",
+     "name": "OCT",
+     "groups": [
+      "",
+      "2026-SALE"
+     ],
+     "fmt": "num",
+     "x": "U",
+     "h": [
+      [
+       3,
+       21
+      ],
+      [
+       4,
+       15
+      ],
+      [
+       5,
+       21
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C023",
+     "name": "NOV",
+     "groups": [
+      "",
+      "2026-SALE"
+     ],
+     "fmt": "num",
+     "x": "V",
+     "h": [
+      [
+       3,
+       22
+      ],
+      [
+       4,
+       15
+      ],
+      [
+       5,
+       22
+      ]
+     ],
+     "dp": 2,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C024",
+     "name": "DEC",
+     "groups": [
+      "",
+      "2026-SALE"
+     ],
+     "fmt": "text",
+     "x": "W",
+     "h": [
+      [
+       3,
+       23
+      ],
+      [
+       4,
+       15
+      ],
+      [
+       5,
+       23
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C025",
+     "name": "JAN",
+     "groups": [
+      "",
+      "2026-SALE"
+     ],
+     "fmt": "text",
+     "x": "X",
+     "h": [
+      [
+       3,
+       24
+      ],
+      [
+       4,
+       15
+      ],
+      [
+       5,
+       24
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C026",
+     "name": "FEB",
+     "groups": [
+      "",
+      "2026-SALE"
+     ],
+     "fmt": "text",
+     "x": "Y",
+     "h": [
+      [
+       3,
+       25
+      ],
+      [
+       4,
+       15
+      ],
+      [
+       5,
+       25
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C027",
+     "name": "MAR",
+     "groups": [
+      "",
+      "2026-SALE"
+     ],
+     "fmt": "text",
+     "x": "Z",
+     "h": [
+      [
+       3,
+       26
+      ],
+      [
+       4,
+       15
+      ],
+      [
+       5,
+       26
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C028",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "AA",
+     "h": [
+      [
+       3,
+       27
+      ]
+     ]
+    },
+    {
+     "col": "C029",
+     "name": "APR",
+     "groups": [
+      "",
+      "2025-SALE"
+     ],
+     "fmt": "num",
+     "x": "AB",
+     "h": [
+      [
+       3,
+       28
+      ],
+      [
+       4,
+       28
+      ],
+      [
+       5,
+       28
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C030",
+     "name": "MAY",
+     "groups": [
+      "",
+      "2025-SALE"
+     ],
+     "fmt": "num",
+     "x": "AC",
+     "h": [
+      [
+       3,
+       29
+      ],
+      [
+       4,
+       28
+      ],
+      [
+       5,
+       29
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C031",
+     "name": "JUN",
+     "groups": [
+      "",
+      "2025-SALE"
+     ],
+     "fmt": "num",
+     "x": "AD",
+     "h": [
+      [
+       3,
+       30
+      ],
+      [
+       4,
+       28
+      ],
+      [
+       5,
+       30
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C032",
+     "name": "JUL",
+     "groups": [
+      "",
+      "2025-SALE"
+     ],
+     "fmt": "num",
+     "x": "AE",
+     "h": [
+      [
+       3,
+       31
+      ],
+      [
+       4,
+       28
+      ],
+      [
+       5,
+       31
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C033",
+     "name": "AUG",
+     "groups": [
+      "",
+      "2025-SALE"
+     ],
+     "fmt": "num",
+     "x": "AF",
+     "h": [
+      [
+       3,
+       32
+      ],
+      [
+       4,
+       28
+      ],
+      [
+       5,
+       32
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C034",
+     "name": "SEP",
+     "groups": [
+      "",
+      "2025-SALE"
+     ],
+     "fmt": "num",
+     "x": "AG",
+     "h": [
+      [
+       3,
+       33
+      ],
+      [
+       4,
+       28
+      ],
+      [
+       5,
+       33
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C035",
+     "name": "OCT",
+     "groups": [
+      "",
+      "2025-SALE"
+     ],
+     "fmt": "num",
+     "x": "AH",
+     "h": [
+      [
+       3,
+       34
+      ],
+      [
+       4,
+       28
+      ],
+      [
+       5,
+       34
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C036",
+     "name": "NOV",
+     "groups": [
+      "",
+      "2025-SALE"
+     ],
+     "fmt": "num",
+     "x": "AI",
+     "h": [
+      [
+       3,
+       35
+      ],
+      [
+       4,
+       28
+      ],
+      [
+       5,
+       35
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C037",
+     "name": "DEC",
+     "groups": [
+      "",
+      "2025-SALE"
+     ],
+     "fmt": "num",
+     "x": "AJ",
+     "h": [
+      [
+       3,
+       36
+      ],
+      [
+       4,
+       28
+      ],
+      [
+       5,
+       36
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C038",
+     "name": "JAN",
+     "groups": [
+      "",
+      "2025-SALE"
+     ],
+     "fmt": "num",
+     "x": "AK",
+     "h": [
+      [
+       3,
+       37
+      ],
+      [
+       4,
+       28
+      ],
+      [
+       5,
+       37
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C039",
+     "name": "FEB",
+     "groups": [
+      "",
+      "2025-SALE"
+     ],
+     "fmt": "num",
+     "x": "AL",
+     "h": [
+      [
+       3,
+       38
+      ],
+      [
+       4,
+       28
+      ],
+      [
+       5,
+       38
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C040",
+     "name": "MAR",
+     "groups": [
+      "",
+      "2025-SALE"
+     ],
+     "fmt": "num",
+     "x": "AM",
+     "h": [
+      [
+       3,
+       39
+      ],
+      [
+       4,
+       28
+      ],
+      [
+       5,
+       39
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C041",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "AN",
+     "h": [
+      [
+       3,
+       40
+      ]
+     ],
+     "xhide": true
+    },
+    {
+     "col": "C042",
+     "name": "APR",
+     "groups": [
+      "",
+      "2026-GM"
+     ],
+     "fmt": "num",
+     "x": "AO",
+     "h": [
+      [
+       3,
+       41
+      ],
+      [
+       4,
+       41
+      ],
+      [
+       5,
+       41
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C043",
+     "name": "MAY",
+     "groups": [
+      "",
+      "2026-GM"
+     ],
+     "fmt": "num",
+     "x": "AP",
+     "h": [
+      [
+       3,
+       42
+      ],
+      [
+       4,
+       41
+      ],
+      [
+       5,
+       42
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C044",
+     "name": "JUN",
+     "groups": [
+      "",
+      "2026-GM"
+     ],
+     "fmt": "num",
+     "x": "AQ",
+     "h": [
+      [
+       3,
+       43
+      ],
+      [
+       4,
+       41
+      ],
+      [
+       5,
+       43
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C045",
+     "name": "JUL",
+     "groups": [
+      "",
+      "2026-GM"
+     ],
+     "fmt": "num",
+     "x": "AR",
+     "h": [
+      [
+       3,
+       44
+      ],
+      [
+       4,
+       41
+      ],
+      [
+       5,
+       44
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C046",
+     "name": "AUG",
+     "groups": [
+      "",
+      "2026-GM"
+     ],
+     "fmt": "num",
+     "x": "AS",
+     "h": [
+      [
+       3,
+       45
+      ],
+      [
+       4,
+       41
+      ],
+      [
+       5,
+       45
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C047",
+     "name": "SEP",
+     "groups": [
+      "",
+      "2026-GM"
+     ],
+     "fmt": "num",
+     "x": "AT",
+     "h": [
+      [
+       3,
+       46
+      ],
+      [
+       4,
+       41
+      ],
+      [
+       5,
+       46
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C048",
+     "name": "OCT",
+     "groups": [
+      "",
+      "2026-GM"
+     ],
+     "fmt": "num",
+     "x": "AU",
+     "h": [
+      [
+       3,
+       47
+      ],
+      [
+       4,
+       41
+      ],
+      [
+       5,
+       47
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C049",
+     "name": "NOV",
+     "groups": [
+      "",
+      "2026-GM"
+     ],
+     "fmt": "num",
+     "x": "AV",
+     "h": [
+      [
+       3,
+       48
+      ],
+      [
+       4,
+       41
+      ],
+      [
+       5,
+       48
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C050",
+     "name": "DEC",
+     "groups": [
+      "",
+      "2026-GM"
+     ],
+     "fmt": "text",
+     "x": "AW",
+     "h": [
+      [
+       3,
+       49
+      ],
+      [
+       4,
+       41
+      ],
+      [
+       5,
+       49
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C051",
+     "name": "JAN",
+     "groups": [
+      "",
+      "2026-GM"
+     ],
+     "fmt": "text",
+     "x": "AX",
+     "h": [
+      [
+       3,
+       50
+      ],
+      [
+       4,
+       41
+      ],
+      [
+       5,
+       50
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C052",
+     "name": "FEB",
+     "groups": [
+      "",
+      "2026-GM"
+     ],
+     "fmt": "text",
+     "x": "AY",
+     "h": [
+      [
+       3,
+       51
+      ],
+      [
+       4,
+       41
+      ],
+      [
+       5,
+       51
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C053",
+     "name": "MAR",
+     "groups": [
+      "",
+      "2026-GM"
+     ],
+     "fmt": "text",
+     "x": "AZ",
+     "h": [
+      [
+       3,
+       52
+      ],
+      [
+       4,
+       41
+      ],
+      [
+       5,
+       52
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C054",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "BA",
+     "h": [
+      [
+       3,
+       53
+      ]
+     ],
+     "xhide": true
+    },
+    {
+     "col": "C055",
+     "name": "APR",
+     "groups": [
+      "",
+      "2025-GM"
+     ],
+     "fmt": "num",
+     "x": "BB",
+     "h": [
+      [
+       3,
+       54
+      ],
+      [
+       4,
+       54
+      ],
+      [
+       5,
+       54
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C056",
+     "name": "MAY",
+     "groups": [
+      "",
+      "2025-GM"
+     ],
+     "fmt": "num",
+     "x": "BC",
+     "h": [
+      [
+       3,
+       55
+      ],
+      [
+       4,
+       54
+      ],
+      [
+       5,
+       55
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C057",
+     "name": "JUN",
+     "groups": [
+      "",
+      "2025-GM"
+     ],
+     "fmt": "num",
+     "x": "BD",
+     "h": [
+      [
+       3,
+       56
+      ],
+      [
+       4,
+       54
+      ],
+      [
+       5,
+       56
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C058",
+     "name": "JUL",
+     "groups": [
+      "",
+      "2025-GM"
+     ],
+     "fmt": "num",
+     "x": "BE",
+     "h": [
+      [
+       3,
+       57
+      ],
+      [
+       4,
+       54
+      ],
+      [
+       5,
+       57
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C059",
+     "name": "AUG",
+     "groups": [
+      "",
+      "2025-GM"
+     ],
+     "fmt": "num",
+     "x": "BF",
+     "h": [
+      [
+       3,
+       58
+      ],
+      [
+       4,
+       54
+      ],
+      [
+       5,
+       58
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C060",
+     "name": "SEP",
+     "groups": [
+      "",
+      "2025-GM"
+     ],
+     "fmt": "num",
+     "x": "BG",
+     "h": [
+      [
+       3,
+       59
+      ],
+      [
+       4,
+       54
+      ],
+      [
+       5,
+       59
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C061",
+     "name": "OCT",
+     "groups": [
+      "",
+      "2025-GM"
+     ],
+     "fmt": "num",
+     "x": "BH",
+     "h": [
+      [
+       3,
+       60
+      ],
+      [
+       4,
+       54
+      ],
+      [
+       5,
+       60
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C062",
+     "name": "NOV",
+     "groups": [
+      "",
+      "2025-GM"
+     ],
+     "fmt": "num",
+     "x": "BI",
+     "h": [
+      [
+       3,
+       61
+      ],
+      [
+       4,
+       54
+      ],
+      [
+       5,
+       61
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C063",
+     "name": "DEC",
+     "groups": [
+      "",
+      "2025-GM"
+     ],
+     "fmt": "num",
+     "x": "BJ",
+     "h": [
+      [
+       3,
+       62
+      ],
+      [
+       4,
+       54
+      ],
+      [
+       5,
+       62
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C064",
+     "name": "JAN",
+     "groups": [
+      "",
+      "2025-GM"
+     ],
+     "fmt": "num",
+     "x": "BK",
+     "h": [
+      [
+       3,
+       63
+      ],
+      [
+       4,
+       54
+      ],
+      [
+       5,
+       63
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C065",
+     "name": "FEB",
+     "groups": [
+      "",
+      "2025-GM"
+     ],
+     "fmt": "num",
+     "x": "BL",
+     "h": [
+      [
+       3,
+       64
+      ],
+      [
+       4,
+       54
+      ],
+      [
+       5,
+       64
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C066",
+     "name": "MAR",
+     "groups": [
+      "",
+      "2025-GM"
+     ],
+     "fmt": "num",
+     "x": "BM",
+     "h": [
+      [
+       3,
+       65
+      ],
+      [
+       4,
+       54
+      ],
+      [
+       5,
+       65
+      ]
+     ],
+     "dp": 2,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DAE3F3"
+     ]
+    },
+    {
+     "col": "C067",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "BN",
+     "h": [
+      [
+       3,
+       66
+      ]
+     ],
+     "xhide": true
+    },
+    {
+     "col": "C068",
+     "name": "APR",
+     "groups": [
+      "30-Apr-26",
+      "SALE-PSF-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "BO",
+     "h": [
+      [
+       3,
+       67
+      ],
+      [
+       4,
+       67
+      ],
+      [
+       5,
+       67
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C069",
+     "name": "MAY",
+     "groups": [
+      "31-May-26",
+      "SALE-PSF-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "BP",
+     "h": [
+      [
+       3,
+       68
+      ],
+      [
+       4,
+       67
+      ],
+      [
+       5,
+       68
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C070",
+     "name": "JUN",
+     "groups": [
+      "30-Jun-26",
+      "SALE-PSF-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "BQ",
+     "h": [
+      [
+       3,
+       69
+      ],
+      [
+       4,
+       67
+      ],
+      [
+       5,
+       69
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C071",
+     "name": "JUL",
+     "groups": [
+      "31-Jul-26",
+      "SALE-PSF-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "BR",
+     "h": [
+      [
+       3,
+       70
+      ],
+      [
+       4,
+       67
+      ],
+      [
+       5,
+       70
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C072",
+     "name": "AUG",
+     "groups": [
+      "31-Aug-26",
+      "SALE-PSF-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "BS",
+     "h": [
+      [
+       3,
+       71
+      ],
+      [
+       4,
+       67
+      ],
+      [
+       5,
+       71
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C073",
+     "name": "SEP",
+     "groups": [
+      "30-Sep-26",
+      "SALE-PSF-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "BT",
+     "h": [
+      [
+       3,
+       72
+      ],
+      [
+       4,
+       67
+      ],
+      [
+       5,
+       72
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C074",
+     "name": "OCT",
+     "groups": [
+      "31-Oct-26",
+      "SALE-PSF-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "BU",
+     "h": [
+      [
+       3,
+       73
+      ],
+      [
+       4,
+       67
+      ],
+      [
+       5,
+       73
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C075",
+     "name": "NOV",
+     "groups": [
+      "30-Nov-26",
+      "SALE-PSF-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "BV",
+     "h": [
+      [
+       3,
+       74
+      ],
+      [
+       4,
+       67
+      ],
+      [
+       5,
+       74
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C076",
+     "name": "DEC",
+     "groups": [
+      "31-Dec-26",
+      "SALE-PSF-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "BW",
+     "h": [
+      [
+       3,
+       75
+      ],
+      [
+       4,
+       67
+      ],
+      [
+       5,
+       75
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C077",
+     "name": "JAN",
+     "groups": [
+      "31-Jan-27",
+      "SALE-PSF-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "BX",
+     "h": [
+      [
+       3,
+       76
+      ],
+      [
+       4,
+       67
+      ],
+      [
+       5,
+       76
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C078",
+     "name": "FEB",
+     "groups": [
+      "28-Feb-27",
+      "SALE-PSF-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "BY",
+     "h": [
+      [
+       3,
+       77
+      ],
+      [
+       4,
+       67
+      ],
+      [
+       5,
+       77
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C079",
+     "name": "MAR",
+     "groups": [
+      "31-Mar-27",
+      "SALE-PSF-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "BZ",
+     "h": [
+      [
+       3,
+       78
+      ],
+      [
+       4,
+       67
+      ],
+      [
+       5,
+       78
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C080",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "CA",
+     "h": [
+      [
+       3,
+       79
+      ]
+     ]
+    },
+    {
+     "col": "C081",
+     "name": "APR",
+     "groups": [
+      "30-Apr-25",
+      "SALE-PSF-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "CB",
+     "h": [
+      [
+       3,
+       80
+      ],
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       80
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C082",
+     "name": "MAY",
+     "groups": [
+      "31-May-25",
+      "SALE-PSF-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "CC",
+     "h": [
+      [
+       3,
+       81
+      ],
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       81
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C083",
+     "name": "JUN",
+     "groups": [
+      "30-Jun-25",
+      "SALE-PSF-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "CD",
+     "h": [
+      [
+       3,
+       82
+      ],
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       82
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C084",
+     "name": "JUL",
+     "groups": [
+      "31-Jul-25",
+      "SALE-PSF-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "CE",
+     "h": [
+      [
+       3,
+       83
+      ],
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       83
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C085",
+     "name": "AUG",
+     "groups": [
+      "31-Aug-25",
+      "SALE-PSF-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "CF",
+     "h": [
+      [
+       3,
+       84
+      ],
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       84
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C086",
+     "name": "SEP",
+     "groups": [
+      "30-Sep-25",
+      "SALE-PSF-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "CG",
+     "h": [
+      [
+       3,
+       85
+      ],
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       85
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C087",
+     "name": "OCT",
+     "groups": [
+      "31-Oct-25",
+      "SALE-PSF-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "CH",
+     "h": [
+      [
+       3,
+       86
+      ],
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       86
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C088",
+     "name": "NOV",
+     "groups": [
+      "30-Nov-25",
+      "SALE-PSF-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "CI",
+     "h": [
+      [
+       3,
+       87
+      ],
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       87
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C089",
+     "name": "DEC",
+     "groups": [
+      "31-Dec-25",
+      "SALE-PSF-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "CJ",
+     "h": [
+      [
+       3,
+       88
+      ],
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       88
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C090",
+     "name": "JAN",
+     "groups": [
+      "31-Jan-26",
+      "SALE-PSF-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "CK",
+     "h": [
+      [
+       3,
+       89
+      ],
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       89
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C091",
+     "name": "FEB",
+     "groups": [
+      "28-Feb-26",
+      "SALE-PSF-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "CL",
+     "h": [
+      [
+       3,
+       90
+      ],
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       90
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C092",
+     "name": "MAR",
+     "groups": [
+      "31-Mar-26",
+      "SALE-PSF-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "CM",
+     "h": [
+      [
+       3,
+       91
+      ],
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       91
+      ]
+     ],
+     "hf": [
+      "d-mmm-yy",
+      null,
+      null
+     ],
+     "dp": 0,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#DEEBF7"
+     ]
+    },
+    {
+     "col": "C093",
+     "name": "",
+     "groups": [],
+     "fmt": "num",
+     "x": "CN",
+     "h": [
+      [
+       3,
+       92
+      ]
+     ],
+     "dp": 0,
+     "xhide": true
+    },
+    {
+     "col": "C094",
+     "name": "APR",
+     "groups": [
+      "",
+      "AREA-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "CO",
+     "h": [
+      [
+       3,
+       93
+      ],
+      [
+       4,
+       93
+      ],
+      [
+       5,
+       93
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C095",
+     "name": "MAY",
+     "groups": [
+      "",
+      "AREA-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "CP",
+     "h": [
+      [
+       3,
+       94
+      ],
+      [
+       4,
+       93
+      ],
+      [
+       5,
+       94
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C096",
+     "name": "JUN",
+     "groups": [
+      "",
+      "AREA-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "CQ",
+     "h": [
+      [
+       3,
+       95
+      ],
+      [
+       4,
+       93
+      ],
+      [
+       5,
+       95
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C097",
+     "name": "JUL",
+     "groups": [
+      "",
+      "AREA-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "CR",
+     "h": [
+      [
+       3,
+       96
+      ],
+      [
+       4,
+       93
+      ],
+      [
+       5,
+       96
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C098",
+     "name": "AUG",
+     "groups": [
+      "",
+      "AREA-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "CS",
+     "h": [
+      [
+       3,
+       97
+      ],
+      [
+       4,
+       93
+      ],
+      [
+       5,
+       97
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C099",
+     "name": "SEP",
+     "groups": [
+      "",
+      "AREA-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "CT",
+     "h": [
+      [
+       3,
+       98
+      ],
+      [
+       4,
+       93
+      ],
+      [
+       5,
+       98
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C100",
+     "name": "OCT",
+     "groups": [
+      "",
+      "AREA-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "CU",
+     "h": [
+      [
+       3,
+       99
+      ],
+      [
+       4,
+       93
+      ],
+      [
+       5,
+       99
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C101",
+     "name": "NOV",
+     "groups": [
+      "",
+      "AREA-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "CV",
+     "h": [
+      [
+       3,
+       100
+      ],
+      [
+       4,
+       93
+      ],
+      [
+       5,
+       100
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C102",
+     "name": "DEC",
+     "groups": [
+      "",
+      "AREA-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "CW",
+     "h": [
+      [
+       3,
+       101
+      ],
+      [
+       4,
+       93
+      ],
+      [
+       5,
+       101
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C103",
+     "name": "JAN",
+     "groups": [
+      "",
+      "AREA-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "CX",
+     "h": [
+      [
+       3,
+       102
+      ],
+      [
+       4,
+       93
+      ],
+      [
+       5,
+       102
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C104",
+     "name": "FEB",
+     "groups": [
+      "",
+      "AREA-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "CY",
+     "h": [
+      [
+       3,
+       103
+      ],
+      [
+       4,
+       93
+      ],
+      [
+       5,
+       103
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C105",
+     "name": "MAR",
+     "groups": [
+      "",
+      "AREA-2026-2027"
+     ],
+     "fmt": "num",
+     "x": "CZ",
+     "h": [
+      [
+       3,
+       104
+      ],
+      [
+       4,
+       93
+      ],
+      [
+       5,
+       104
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C106",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "DA",
+     "h": [
+      [
+       3,
+       105
+      ]
+     ],
+     "xhide": true
+    },
+    {
+     "col": "C107",
+     "name": "APR",
+     "groups": [
+      "",
+      "AREA-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "DB",
+     "h": [
+      [
+       3,
+       106
+      ],
+      [
+       4,
+       106
+      ],
+      [
+       5,
+       106
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C108",
+     "name": "MAY",
+     "groups": [
+      "",
+      "AREA-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "DC",
+     "h": [
+      [
+       3,
+       107
+      ],
+      [
+       4,
+       106
+      ],
+      [
+       5,
+       107
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C109",
+     "name": "JUN",
+     "groups": [
+      "",
+      "AREA-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "DD",
+     "h": [
+      [
+       3,
+       108
+      ],
+      [
+       4,
+       106
+      ],
+      [
+       5,
+       108
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C110",
+     "name": "JUL",
+     "groups": [
+      "",
+      "AREA-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "DE",
+     "h": [
+      [
+       3,
+       109
+      ],
+      [
+       4,
+       106
+      ],
+      [
+       5,
+       109
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C111",
+     "name": "AUG",
+     "groups": [
+      "",
+      "AREA-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "DF",
+     "h": [
+      [
+       3,
+       110
+      ],
+      [
+       4,
+       106
+      ],
+      [
+       5,
+       110
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C112",
+     "name": "SEP",
+     "groups": [
+      "",
+      "AREA-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "DG",
+     "h": [
+      [
+       3,
+       111
+      ],
+      [
+       4,
+       106
+      ],
+      [
+       5,
+       111
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C113",
+     "name": "OCT",
+     "groups": [
+      "",
+      "AREA-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "DH",
+     "h": [
+      [
+       3,
+       112
+      ],
+      [
+       4,
+       106
+      ],
+      [
+       5,
+       112
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C114",
+     "name": "NOV",
+     "groups": [
+      "",
+      "AREA-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "DI",
+     "h": [
+      [
+       3,
+       113
+      ],
+      [
+       4,
+       106
+      ],
+      [
+       5,
+       113
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C115",
+     "name": "DEC",
+     "groups": [
+      "",
+      "AREA-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "DJ",
+     "h": [
+      [
+       3,
+       114
+      ],
+      [
+       4,
+       106
+      ],
+      [
+       5,
+       114
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C116",
+     "name": "JAN",
+     "groups": [
+      "",
+      "AREA-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "DK",
+     "h": [
+      [
+       3,
+       115
+      ],
+      [
+       4,
+       106
+      ],
+      [
+       5,
+       115
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C117",
+     "name": "FEB",
+     "groups": [
+      "",
+      "AREA-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "DL",
+     "h": [
+      [
+       3,
+       116
+      ],
+      [
+       4,
+       106
+      ],
+      [
+       5,
+       116
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    },
+    {
+     "col": "C118",
+     "name": "MAR",
+     "groups": [
+      "",
+      "AREA-2025-2026"
+     ],
+     "fmt": "num",
+     "x": "DM",
+     "h": [
+      [
+       3,
+       117
+      ],
+      [
+       4,
+       106
+      ],
+      [
+       5,
+       117
+      ]
+     ],
+     "xhide": true,
+     "bg": "#DAE3F3",
+     "gbg": [
+      "",
+      "#FFFF00"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "L30D",
+   "sheet": "ST-L30D AVG",
+   "kind": "detail",
+   "title": "ST-L30D AVG - store last 30 days sale qty / value / GM by day",
+   "table": "DWRXLX_L30D",
+   "depth": 1,
+   "rows": 5000,
+   "export": true,
+   "asis": true,
+   "nosub": true,
+   "hrows": [
+    3
+   ],
+   "top_rows": [
+    1,
+    2
+   ],
+   "data_from": 4,
+   "ncols": 160,
+   "freeze": "F4",
+   "template_rows": 247,
+   "columns": [
+    {
+     "col": "C001",
+     "name": "ROW",
+     "groups": [],
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "name": "STORE_CODE",
+     "groups": [],
+     "fmt": "text",
+     "x": "A",
+     "h": [
+      [
+       3,
+       1
+      ]
+     ]
+    },
+    {
+     "col": "C003",
+     "name": "AREA",
+     "groups": [],
+     "fmt": "num",
+     "x": "B",
+     "h": [
+      [
+       3,
+       2
+      ]
+     ]
+    },
+    {
+     "col": "C004",
+     "name": "L30-GP-PSF",
+     "groups": [],
+     "fmt": "text",
+     "x": "C",
+     "h": [
+      [
+       3,
+       3
+      ]
+     ]
+    },
+    {
+     "col": "C005",
+     "name": "L30-SALE-PSF",
+     "groups": [],
+     "fmt": "text",
+     "x": "D",
+     "h": [
+      [
+       3,
+       4
+      ]
+     ]
+    },
+    {
+     "col": "C006",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "E",
+     "h": [
+      [
+       3,
+       5
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C007",
+     "name": "2025-08-15_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "F",
+     "h": [
+      [
+       3,
+       6
+      ]
+     ]
+    },
+    {
+     "col": "C008",
+     "name": "2025-08-15_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "G",
+     "h": [
+      [
+       3,
+       7
+      ]
+     ]
+    },
+    {
+     "col": "C009",
+     "name": "2025-08-15_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "H",
+     "h": [
+      [
+       3,
+       8
+      ]
+     ]
+    },
+    {
+     "col": "C010",
+     "name": "2025-08-16_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "I",
+     "h": [
+      [
+       3,
+       9
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C011",
+     "name": "2025-08-16_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "J",
+     "h": [
+      [
+       3,
+       10
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C012",
+     "name": "2025-08-16_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "K",
+     "h": [
+      [
+       3,
+       11
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C013",
+     "name": "2025-08-17_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "L",
+     "h": [
+      [
+       3,
+       12
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C014",
+     "name": "2025-08-17_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "M",
+     "h": [
+      [
+       3,
+       13
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C015",
+     "name": "2025-08-17_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "N",
+     "h": [
+      [
+       3,
+       14
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C016",
+     "name": "2025-08-18_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "O",
+     "h": [
+      [
+       3,
+       15
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C017",
+     "name": "2025-08-18_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "P",
+     "h": [
+      [
+       3,
+       16
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C018",
+     "name": "2025-08-18_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "Q",
+     "h": [
+      [
+       3,
+       17
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C019",
+     "name": "2025-08-19_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "R",
+     "h": [
+      [
+       3,
+       18
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C020",
+     "name": "2025-08-19_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "S",
+     "h": [
+      [
+       3,
+       19
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C021",
+     "name": "2025-08-19_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "T",
+     "h": [
+      [
+       3,
+       20
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C022",
+     "name": "2025-08-20_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "U",
+     "h": [
+      [
+       3,
+       21
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C023",
+     "name": "2025-08-20_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "V",
+     "h": [
+      [
+       3,
+       22
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C024",
+     "name": "2025-08-20_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "W",
+     "h": [
+      [
+       3,
+       23
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C025",
+     "name": "2025-08-21_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "X",
+     "h": [
+      [
+       3,
+       24
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C026",
+     "name": "2025-08-21_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "Y",
+     "h": [
+      [
+       3,
+       25
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C027",
+     "name": "2025-08-21_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "Z",
+     "h": [
+      [
+       3,
+       26
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C028",
+     "name": "2025-08-22_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "AA",
+     "h": [
+      [
+       3,
+       27
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C029",
+     "name": "2025-08-22_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AB",
+     "h": [
+      [
+       3,
+       28
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C030",
+     "name": "2025-08-22_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AC",
+     "h": [
+      [
+       3,
+       29
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C031",
+     "name": "2025-08-23_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "AD",
+     "h": [
+      [
+       3,
+       30
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C032",
+     "name": "2025-08-23_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AE",
+     "h": [
+      [
+       3,
+       31
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C033",
+     "name": "2025-08-23_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AF",
+     "h": [
+      [
+       3,
+       32
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C034",
+     "name": "2025-08-24_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "AG",
+     "h": [
+      [
+       3,
+       33
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C035",
+     "name": "2025-08-24_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AH",
+     "h": [
+      [
+       3,
+       34
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C036",
+     "name": "2025-08-24_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AI",
+     "h": [
+      [
+       3,
+       35
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C037",
+     "name": "2025-08-25_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "AJ",
+     "h": [
+      [
+       3,
+       36
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C038",
+     "name": "2025-08-25_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AK",
+     "h": [
+      [
+       3,
+       37
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C039",
+     "name": "2025-08-25_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AL",
+     "h": [
+      [
+       3,
+       38
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C040",
+     "name": "2025-08-26_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "AM",
+     "h": [
+      [
+       3,
+       39
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C041",
+     "name": "2025-08-26_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AN",
+     "h": [
+      [
+       3,
+       40
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C042",
+     "name": "2025-08-26_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AO",
+     "h": [
+      [
+       3,
+       41
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C043",
+     "name": "2025-08-27_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "AP",
+     "h": [
+      [
+       3,
+       42
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C044",
+     "name": "2025-08-27_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AQ",
+     "h": [
+      [
+       3,
+       43
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C045",
+     "name": "2025-08-27_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AR",
+     "h": [
+      [
+       3,
+       44
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C046",
+     "name": "2025-08-28_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "AS",
+     "h": [
+      [
+       3,
+       45
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C047",
+     "name": "2025-08-28_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AT",
+     "h": [
+      [
+       3,
+       46
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C048",
+     "name": "2025-08-28_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AU",
+     "h": [
+      [
+       3,
+       47
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C049",
+     "name": "2025-08-29_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "AV",
+     "h": [
+      [
+       3,
+       48
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C050",
+     "name": "2025-08-29_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AW",
+     "h": [
+      [
+       3,
+       49
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C051",
+     "name": "2025-08-29_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AX",
+     "h": [
+      [
+       3,
+       50
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C052",
+     "name": "2025-08-30_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "AY",
+     "h": [
+      [
+       3,
+       51
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C053",
+     "name": "2025-08-30_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "AZ",
+     "h": [
+      [
+       3,
+       52
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C054",
+     "name": "2025-08-30_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BA",
+     "h": [
+      [
+       3,
+       53
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C055",
+     "name": "2025-08-31_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "BB",
+     "h": [
+      [
+       3,
+       54
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C056",
+     "name": "2025-08-31_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BC",
+     "h": [
+      [
+       3,
+       55
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C057",
+     "name": "2025-08-31_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BD",
+     "h": [
+      [
+       3,
+       56
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C058",
+     "name": "2025-09-01_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "BE",
+     "h": [
+      [
+       3,
+       57
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C059",
+     "name": "2025-09-01_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BF",
+     "h": [
+      [
+       3,
+       58
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C060",
+     "name": "2025-09-01_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BG",
+     "h": [
+      [
+       3,
+       59
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C061",
+     "name": "2025-09-02_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "BH",
+     "h": [
+      [
+       3,
+       60
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C062",
+     "name": "2025-09-02_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BI",
+     "h": [
+      [
+       3,
+       61
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C063",
+     "name": "2025-09-02_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BJ",
+     "h": [
+      [
+       3,
+       62
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C064",
+     "name": "2025-09-03_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "BK",
+     "h": [
+      [
+       3,
+       63
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C065",
+     "name": "2025-09-03_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BL",
+     "h": [
+      [
+       3,
+       64
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C066",
+     "name": "2025-09-03_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BM",
+     "h": [
+      [
+       3,
+       65
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C067",
+     "name": "2025-09-04_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "BN",
+     "h": [
+      [
+       3,
+       66
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C068",
+     "name": "2025-09-04_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BO",
+     "h": [
+      [
+       3,
+       67
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C069",
+     "name": "2025-09-04_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BP",
+     "h": [
+      [
+       3,
+       68
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C070",
+     "name": "2025-09-05_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "BQ",
+     "h": [
+      [
+       3,
+       69
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C071",
+     "name": "2025-09-05_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BR",
+     "h": [
+      [
+       3,
+       70
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C072",
+     "name": "2025-09-05_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BS",
+     "h": [
+      [
+       3,
+       71
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C073",
+     "name": "2025-09-06_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "BT",
+     "h": [
+      [
+       3,
+       72
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C074",
+     "name": "2025-09-06_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BU",
+     "h": [
+      [
+       3,
+       73
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C075",
+     "name": "2025-09-06_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BV",
+     "h": [
+      [
+       3,
+       74
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C076",
+     "name": "2025-09-07_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "BW",
+     "h": [
+      [
+       3,
+       75
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C077",
+     "name": "2025-09-07_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BX",
+     "h": [
+      [
+       3,
+       76
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C078",
+     "name": "2025-09-07_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "BY",
+     "h": [
+      [
+       3,
+       77
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C079",
+     "name": "2025-09-08_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "BZ",
+     "h": [
+      [
+       3,
+       78
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C080",
+     "name": "2025-09-08_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CA",
+     "h": [
+      [
+       3,
+       79
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C081",
+     "name": "2025-09-08_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CB",
+     "h": [
+      [
+       3,
+       80
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C082",
+     "name": "2025-09-09_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "CC",
+     "h": [
+      [
+       3,
+       81
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C083",
+     "name": "2025-09-09_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CD",
+     "h": [
+      [
+       3,
+       82
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C084",
+     "name": "2025-09-09_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CE",
+     "h": [
+      [
+       3,
+       83
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C085",
+     "name": "2025-09-10_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "CF",
+     "h": [
+      [
+       3,
+       84
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C086",
+     "name": "2025-09-10_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CG",
+     "h": [
+      [
+       3,
+       85
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C087",
+     "name": "2025-09-10_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CH",
+     "h": [
+      [
+       3,
+       86
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C088",
+     "name": "2025-09-11_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "CI",
+     "h": [
+      [
+       3,
+       87
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C089",
+     "name": "2025-09-11_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CJ",
+     "h": [
+      [
+       3,
+       88
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C090",
+     "name": "2025-09-11_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CK",
+     "h": [
+      [
+       3,
+       89
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C091",
+     "name": "2025-09-12_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "CL",
+     "h": [
+      [
+       3,
+       90
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C092",
+     "name": "2025-09-12_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CM",
+     "h": [
+      [
+       3,
+       91
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C093",
+     "name": "2025-09-12_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CN",
+     "h": [
+      [
+       3,
+       92
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C094",
+     "name": "2025-09-13_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "CO",
+     "h": [
+      [
+       3,
+       93
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C095",
+     "name": "2025-09-13_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CP",
+     "h": [
+      [
+       3,
+       94
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C096",
+     "name": "2025-09-13_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CQ",
+     "h": [
+      [
+       3,
+       95
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C097",
+     "name": "2025-09-14_SALE_QTY",
+     "groups": [],
+     "fmt": "num",
+     "x": "CR",
+     "h": [
+      [
+       3,
+       96
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C098",
+     "name": "2025-09-14_SALE_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CS",
+     "h": [
+      [
+       3,
+       97
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C099",
+     "name": "2025-09-14_GM_VAL",
+     "groups": [],
+     "fmt": "num",
+     "x": "CT",
+     "h": [
+      [
+       3,
+       98
+      ]
+     ],
+     "bg": "#FFC000"
+    },
+    {
+     "col": "C100",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "CU",
+     "h": [
+      [
+       3,
+       99
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C101",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "CV",
+     "h": [
+      [
+       3,
+       100
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C102",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "CW",
+     "h": [
+      [
+       3,
+       101
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C103",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "CX",
+     "h": [
+      [
+       3,
+       102
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C104",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "CY",
+     "h": [
+      [
+       3,
+       103
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C105",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "CZ",
+     "h": [
+      [
+       3,
+       104
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C106",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DA",
+     "h": [
+      [
+       3,
+       105
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C107",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DB",
+     "h": [
+      [
+       3,
+       106
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C108",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DC",
+     "h": [
+      [
+       3,
+       107
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C109",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DD",
+     "h": [
+      [
+       3,
+       108
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C110",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DE",
+     "h": [
+      [
+       3,
+       109
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C111",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DF",
+     "h": [
+      [
+       3,
+       110
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C112",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DG",
+     "h": [
+      [
+       3,
+       111
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C113",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DH",
+     "h": [
+      [
+       3,
+       112
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C114",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DI",
+     "h": [
+      [
+       3,
+       113
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C115",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DJ",
+     "h": [
+      [
+       3,
+       114
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C116",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DK",
+     "h": [
+      [
+       3,
+       115
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C117",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DL",
+     "h": [
+      [
+       3,
+       116
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C118",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DM",
+     "h": [
+      [
+       3,
+       117
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C119",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DN",
+     "h": [
+      [
+       3,
+       118
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C120",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DO",
+     "h": [
+      [
+       3,
+       119
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C121",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DP",
+     "h": [
+      [
+       3,
+       120
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C122",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DQ",
+     "h": [
+      [
+       3,
+       121
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C123",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DR",
+     "h": [
+      [
+       3,
+       122
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C124",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DS",
+     "h": [
+      [
+       3,
+       123
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C125",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DT",
+     "h": [
+      [
+       3,
+       124
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C126",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DU",
+     "h": [
+      [
+       3,
+       125
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C127",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DV",
+     "h": [
+      [
+       3,
+       126
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C128",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DW",
+     "h": [
+      [
+       3,
+       127
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C129",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DX",
+     "h": [
+      [
+       3,
+       128
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C130",
+     "name": "PD-SALE-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "DY",
+     "h": [
+      [
+       3,
+       129
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C131",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "DZ",
+     "h": [
+      [
+       3,
+       130
+      ]
+     ],
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C132",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EA",
+     "h": [
+      [
+       3,
+       131
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C133",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EB",
+     "h": [
+      [
+       3,
+       132
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C134",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EC",
+     "h": [
+      [
+       3,
+       133
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C135",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "ED",
+     "h": [
+      [
+       3,
+       134
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C136",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EE",
+     "h": [
+      [
+       3,
+       135
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C137",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EF",
+     "h": [
+      [
+       3,
+       136
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C138",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EG",
+     "h": [
+      [
+       3,
+       137
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C139",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EH",
+     "h": [
+      [
+       3,
+       138
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C140",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EI",
+     "h": [
+      [
+       3,
+       139
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C141",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EJ",
+     "h": [
+      [
+       3,
+       140
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C142",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EK",
+     "h": [
+      [
+       3,
+       141
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C143",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EL",
+     "h": [
+      [
+       3,
+       142
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C144",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EM",
+     "h": [
+      [
+       3,
+       143
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C145",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EN",
+     "h": [
+      [
+       3,
+       144
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C146",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EO",
+     "h": [
+      [
+       3,
+       145
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C147",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EP",
+     "h": [
+      [
+       3,
+       146
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C148",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EQ",
+     "h": [
+      [
+       3,
+       147
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C149",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "ER",
+     "h": [
+      [
+       3,
+       148
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C150",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "ES",
+     "h": [
+      [
+       3,
+       149
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C151",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "ET",
+     "h": [
+      [
+       3,
+       150
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C152",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EU",
+     "h": [
+      [
+       3,
+       151
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C153",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EV",
+     "h": [
+      [
+       3,
+       152
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C154",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EW",
+     "h": [
+      [
+       3,
+       153
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C155",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EX",
+     "h": [
+      [
+       3,
+       154
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C156",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EY",
+     "h": [
+      [
+       3,
+       155
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C157",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "EZ",
+     "h": [
+      [
+       3,
+       156
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C158",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "FA",
+     "h": [
+      [
+       3,
+       157
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C159",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "FB",
+     "h": [
+      [
+       3,
+       158
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C160",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "FC",
+     "h": [
+      [
+       3,
+       159
+      ]
+     ],
+     "dp": 2
+    },
+    {
+     "col": "C161",
+     "name": "PD-GP-PSF",
+     "groups": [],
+     "fmt": "num",
+     "x": "FD",
+     "h": [
+      [
+       3,
+       160
+      ]
+     ],
+     "dp": 2
+    }
+   ]
+  }
+ ]
+}

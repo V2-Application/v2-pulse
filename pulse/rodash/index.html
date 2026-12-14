@@ -144,7 +144,7 @@
   @media (prefers-reduced-motion: reduce) { .kcard, .kcard::before { transition:none } .kcard:hover { transform:none } .kcard.flash { animation:none; outline:3px solid var(--brand) } }
   @media (max-width:560px) { .search { width:100% } .cards { grid-template-columns:1fr } .mets { grid-template-columns:repeat(2, minmax(0, 1fr)) } }
   /* 2026-12-08 summary tiles above OPS KPI */
-  .kstat { grid-template-columns:repeat(6, minmax(0, 1fr)); margin:0 0 16px } .kstat .tile { cursor:default } .kstat .tile:hover { border-color:var(--line) }
+  .kstat { grid-template-columns:repeat(7, minmax(0, 1fr)); margin:0 0 16px } .kstat .tile { cursor:default } .kstat .tile:hover { border-color:var(--line) }
   @media (max-width:1180px) { .kstat { grid-template-columns:repeat(4, minmax(0, 1fr)) } }
   @media (max-width:900px) { .kstat { grid-template-columns:repeat(3, minmax(0, 1fr)) } }
   @media (max-width:560px) { .kstat { grid-template-columns:repeat(2, minmax(0, 1fr)) } }
@@ -186,7 +186,7 @@
     </div>
     <div class="controls">
       <input class="search" id="q" type="search" placeholder="Search report, group or KPI" aria-label="Search report, group or KPI">
-      <label class="ctl">Month <select class="sel" id="month" aria-label="Month: current or a past month (sale cards)"><option value="">CURRENT (LIVE)</option></select></label>
+      <label class="ctl">Date <input class="sel" id="rdate" type="date" aria-label="Report date: TD = this day, MTD = the 1st of its month to this day"></label>
       <label class="ctl">Scope <select class="sel" id="scope" aria-label="Scope: total, territory or zone"><option value="">TOTAL (all my stores)</option></select></label>
       <label class="ctl">Sort <select class="sel" id="ksort" aria-label="Sort the card grids"><option value="">DEFAULT</option><option value="desc">HIGHEST FIRST</option><option value="asc">LOWEST FIRST</option><option value="az">NAME A-Z</option><option value="za">NAME Z-A</option></select></label>
       <div class="seg" id="gf" role="group" aria-label="Group filter">
@@ -226,7 +226,7 @@
   </div>
 </dialog>
 
-<script src="/retail-ops-dashboard/app.js?v=20261211rd48"></script>
+<script src="/retail-ops-dashboard/app.js?v=20261214rd53"></script>
 
 </body>
 </html>
