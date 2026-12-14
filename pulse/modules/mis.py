@@ -167,6 +167,23 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("HR GAP explorers not loaded")
+    # DESIGNATION WISE SALARY GAP REPORT tree, previous month's payroll (14-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_salary_gap_explorer
+        app.include_router(mis_hr_salary_gap_explorer.router, dependencies=[_Depends(mis_hr_salary_gap_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR salary gap explorer not loaded")
+    # RETAIL RECRUITMENT TRACKER - SUMMARY-RPT / PENDING / DONE / HOLD / REJECTED trees (14-Dec-2026, V64150). HR / EXEC / PLATFORM only.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_recruit_explorers
+        for r in mis_hr_recruit_explorers.routers():
+            app.include_router(r, dependencies=[_Depends(mis_hr_recruit_explorers.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR recruitment explorers not loaded")
     # HIERARCHY TRACKER - MANPOWER PLAN tree (10-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
     try:
         from fastapi import Depends as _Depends
@@ -198,6 +215,14 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("FBCJ entry gap explorer not loaded")
+    # DIV / SSN WISE SPACE VS SALE CONTRIBUTION gap trees (14-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT >
+    # GAP REPORT): one explorer for both reports (DIV WISE | SSN DIV WISE, SSN WISE | SSN DIV WISE). Guarded.
+    try:
+        from . import mis_space_sale_gap_explorer
+        app.include_router(mis_space_sale_gap_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("space vs sale gap explorer not loaded")
     # SM-ASM E-CODE RELEASE GAP REPORT Excel grid (11-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT).
     # HR / EXEC / PLATFORM only. Guarded.
     try:
@@ -295,6 +320,22 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("CURRENT MRDC DISPLAY GAP not loaded")
+    # MRST / MRDC GAP reports (14-Dec-2026): one report per gap of CURRENT MRST / MRDC, each a drill-down tree -
+    # /api/v1/mis/mrst-gap-{fix,qty,contb}, /api/v1/mis/mrdc-gap-{gnd,qty,fill}. Guarded: a problem here never stops the app.
+    try:
+        from . import mis_mrst_gap_hier
+        for r in mis_mrst_gap_hier.routers:
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("MRST GAP reports not loaded")
+    try:
+        from . import mis_mrdc_gap_hier
+        for r in mis_mrdc_gap_hier.routers:
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("MRDC GAP reports not loaded")
     # DFS saved MIS reports as explorers (18-Nov-2026: DAY-WISE-RXL-SUMMARY) - /api/v1/mis/dfs-x/<slug>
     try:
         from . import mis_dfs_rpt_explorers

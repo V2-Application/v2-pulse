@@ -23,6 +23,9 @@
       lv: { TERRITORY: "ALL_REGION", ZONE: "ALL_ZONE", CLUSTER: "ALL_CLUSTER", STORE: "ALL_STORE" }, depth: 2 },
     { id: "eyn", sec: "SOP & YES/NO", title: "Emp Wise Yes/No", api: "/api/v1/emp-wise-yn", page: "/emp-wise-yn", lv: { ZONE: "SUMMARY" },
       split: "GROUP", total: "PAN INDIA", depth: 1 },
+    // 14-Dec-2026 (user): ZM, CM and territory heads' Yes/No from the Karma (issue tracker) app, after Emp Wise Yes/No
+    { id: "kmyn", sec: "SOP & YES/NO", title: "ZM / CM / Territory Yes/No", api: "/api/v1/retail-ops-dashboard/kmyn", page: "/karma-detailed", asof: 1,
+      lv: { ZONE: "SUMMARY" }, split: "GROUP", total: "PAN INDIA", depth: 1 },
     { id: "gnd", sec: "GND & PLANNING", title: "GND Tracker", api: "/api/v1/gnd-tracker", page: "/gnd-tracker", lv: LV4, depth: 1, skip: /REMARKS/ },
     { id: "stfx", sec: "GND & PLANNING", title: "ST FLR FIX Details", api: "/api/v1/st-flr-fix-details", page: "/st-flr-fix-details", store: "ST", depth: 2 },
     { id: "lart", sec: "GND & PLANNING", title: "L-ART Tagging", api: "/api/v1/lart-tagging", page: "/lart-tagging", lv: LV4, depth: 1, flat: "TAGGING" },
@@ -239,7 +242,7 @@
         if (!d.date) throw new Error("RXL has no sale date yet.");
         c.__date = d.date; c.__built = d.cached_at || ""; c.__fy = d.fy || ""; c.__lfy = d.lfy || ""; c.__lyTo = d.ly_to || "";
         return d.stores.map(function (s) {
-          var o = { code: s.STORE_CODE, name: s.STORE_NAME, state: s.STATE, zone: s.ZONE, cluster: s.CLUSTER, f: {} };
+          var o = { code: s.STORE_CODE, name: s.STORE_NAME, state: s.STATE, zone: s.ZONE, cluster: s.CLUSTER, open: s.OPENING_DATE ? String(s.OPENING_DATE).slice(0, 10) : "", f: {} };
           for (var k in s) if (/^(TD_|MTD_|YTD_|LFY_|LFYTD_)/.test(k) || k === "AREA_SQFT") { var v = n(s[k]); if (v !== null) o.f[k] = v; }
           o.slab = slabOf(o.f.MTD_ACTUAL, o.f.MTD_AREA_DAY);
           return o;
@@ -1806,11 +1809,12 @@
     var el = document.getElementById("kstat"); if (!el) return;
     vrows(cardOf("rxl")).then(function (rows) {
       rows = inScope(rows);
-      var s = {}, n2 = 0, off = 0, pm = { s: 0, a: 0, n: 0 }, py = { s: 0, a: 0 };
+      // 14-Dec-2026 (user): OLD = opened at least one year before the TD date, NEW = opened within the last year
+      var td0 = cardOf("rxl").__date || "", y1 = td0 ? (Number(td0.slice(0, 4)) - 1) + td0.slice(4, 10) : "", old = 0, nw = 0, nod = 0;
+      var s = {}, n2 = 0, off = 0, pm = { a: 0, n: 0 };
       rows.forEach(function (r) {
-        if (r.f.MTD_ACTUAL > 0) n2++; if (!(r.f.TD_ACTUAL > 0)) off++; for (var k in r.f) s[k] = (s[k] || 0) + r.f[k];
-        // 11-Dec-2026 (user): PSF = sale / store sq ft for the period (not per day), stores with a known area only
-        if (r.f.AREA_SQFT > 0) { pm.s += r.f.MTD_ACTUAL || 0; pm.a += r.f.AREA_SQFT; pm.n++; py.s += r.f.YTD_ACTUAL || 0; py.a += r.f.AREA_SQFT; }
+        if (r.f.MTD_ACTUAL > 0) { n2++; if (r.open && r.open <= y1) old++; else if (r.open) nw++; else nod++; } if (!(r.f.TD_ACTUAL > 0)) off++; for (var k in r.f) s[k] = (s[k] || 0) + r.f[k];
+        if (r.f.AREA_SQFT > 0) { pm.a += r.f.AREA_SQFT; pm.n++; }
       });
       var dt = cardOf("rxl").__date || "";
       // 08-Dec-2026 security: the third cell goes to innerHTML - escape the server's date
@@ -1818,13 +1822,18 @@
       var rc = cardOf("rxl"), fy0 = rc.__fy ? Number(rc.__fy.slice(0, 4)) : null;
       function fyl(y) { return y === null ? "FY" : "FY " + y + "-" + String(y + 1).slice(2); }
       var hd = el.querySelectorAll(".tile .k");
-      if (hd.length >= 3) { hd[1].textContent = fyl(fy0 === null ? null : fy0 - 1) + " SALE"; hd[2].textContent = fyl(fy0) + " SALE (YTD)"; }
+      if (hd.length >= 4) { hd[1].textContent = fyl(fy0 === null ? null : fy0 - 1) + " SALE"; hd[2].textContent = fyl(fy0 === null ? null : fy0 - 1) + " SALE (YTD)"; hd[3].textContent = fyl(fy0) + " SALE (YTD)"; }
+      var lyS = String(rc.__lyTo || ""), lyTo = lyS.length >= 10 ? Number(lyS.slice(8, 10)) + "-" + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(lyS.slice(5, 7)) - 1] + "-" + lyS.slice(0, 4) : "";
       var gy = gr(s.YTD_ACTUAL, s.LFYTD_ACTUAL);
-      var v = [[n2, "n", off + " with no sale on TD" + (dt ? " (" + esc(dt) + ")" : "")],
+      // 14-Dec-2026 (user): last FY's sale to the same date after last FY's full year; the sq ft line under TOTAL STORES;
+      // PSF as the RXL report has it: sale / (store area x days open), per sq ft per day
+      var v = [[n2, "n", "<b>OLD " + kfmt(old, "n") + "</b> · <b>NEW " + kfmt(nw, "n") + "</b>" + (nod ? " · " + nod + " no opening date" : "") + "<br>" +
+                 off + " with no sale on TD" + (dt ? " (" + esc(dt) + ")" : "") + " · " + kfmt(pm.a, "n") + " sq ft (" + pm.n + " stores)"],
                [s.LFY_ACTUAL, "m", "1-Apr-" + (fy0 === null ? "" : fy0 - 1) + " to 31-Mar-" + (fy0 === null ? "" : fy0) + ", full year"],
+               [s.LFYTD_ACTUAL, "m", "1-Apr-" + (fy0 === null ? "" : fy0 - 1) + " to " + esc(lyTo) + ", same dates last FY"],
                [s.YTD_ACTUAL, "m", "1-Apr to " + esc(dt) + (gy === null ? "" : ' · <b class="' + ktone(gy, "g") + '">' + kfmt(gy, "g") + "</b> vs LY same dates")],
-               [dv(pm.s, pm.a), "n", "MTD sale / sq ft (" + kfmt(pm.a, "n") + " sq ft, " + pm.n + " stores)"],
-               [dv(py.s, py.a), "n", "YTD sale (since 1-Apr) / sq ft"],
+               [dv(s.MTD_ACTUAL, s.MTD_AREA_DAY), "n", "PSF / day, as in RXL: MTD sale / (sq ft × days open)"],
+               [dv(s.YTD_ACTUAL, s.YTD_AREA_DAY), "n", "PSF / day, as in RXL: YTD sale (since 1-Apr) / (sq ft × days open)"],
                [s.MTD_GM, "m", "GM " + kfmt(dv(s.MTD_GM, s.MTD_ACTUAL), "p") + " of MTD sale " + kfmt(s.MTD_ACTUAL, "m")]];
       Array.prototype.forEach.call(el.children, function (t, i) {
         t.querySelector(".v").innerHTML = v[i][0] === null || v[i][0] === undefined ? '<span class="dash">–</span>' : kfmt(v[i][1] === "n" && v[i][0] % 1 ? Math.round(v[i][0] * 100) / 100 : v[i][0], v[i][1]);
@@ -1841,7 +1850,7 @@
     vis.forEach(function (x) { vno[x[0]] = 1; });
     var tiles = [{ k: "", label: "ALL KPI", n: XL.length }].concat(KRAS.map(function (k) { return { k: k, label: k, n: XL.filter(function (x) { return x[1] === k; }).length }; }));
     var filtered = !!(kst.kra || st.q || st.g);
-    box.innerHTML = '<div class="tiles kstat" id="kstat" aria-label="Store summary">' + ["TOTAL STORES", "LAST FY SALE", "THIS FY SALE", "MTD PSF", "YTD PSF", "MTD GM"].map(function (k) {
+    box.innerHTML = '<div class="tiles kstat" id="kstat" aria-label="Store summary">' + ["TOTAL STORES", "LAST FY SALE", "LAST FY SALE (YTD)", "THIS FY SALE", "MTD PSF", "YTD PSF", "MTD GM"].map(function (k) {
         return '<div class="tile"><span class="k">' + k + '</span><span class="v">…</span><span class="s">&nbsp;</span></div>'; }).join("") + "</div>" +
       '<div class="sec-h"><h2>OPS KPI · 1 PAGE</h2><span>' + vis.length + " of " + XL.length + " KPI · scope " + esc(scopeName()) + (st.month ? " · <b>" + esc(dayLab(st.month)) + "</b> (TD = that day, MTD = the 1st of its month to that day; only sale cards keep day-wise history)" : "") + "</span></div>" +
       '<div class="kbar"><div class="seg" id="kkra" role="group" aria-label="Sub department">' + tiles.map(function (t) {

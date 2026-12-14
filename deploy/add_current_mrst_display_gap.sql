@@ -42,7 +42,10 @@ begin
   update rpt.report set name = 'CURRENT MRST DISPLAY GAP', updated_at = now()
    where id = rid and name = 'Current MRST Display Gap';
 
-  delete from nav.item where report_id = rid and folder_id <> fid;   -- only this report's own card (v2 misfiled it)
+  -- only this report's own card (v2 misfiled it). 14-Dec-2026: only inside the Planning tree - the copy filed in
+  -- B&M > PLANNING > STK PLAN (another department's tree) was deleted at every start.
+  delete from nav.item where report_id = rid and folder_id <> fid
+     and folder_id in (select id from nav.folder where tree = 'dept:MERCH');
   if not exists (select 1 from nav.item where folder_id = fid and report_id = rid) then
     select coalesce(max(sort_order), 0) + 10 into so from nav.item where folder_id = fid;
     insert into nav.item (folder_id, kind, report_id, sort_order) values (fid, 'report', rid, so);

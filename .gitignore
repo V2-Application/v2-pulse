@@ -51,5 +51,6 @@ deploy/backup-*/
 !pulse/mis_engine/routes/gap_templates/*.xlsx
 !pulse/modules/scmfreight_data/*.xlsx
 !pulse/modules/scminward_data/*.xlsx
+!pulse/modules/rdcmasters_data/*.xlsx
 !deploy/xlsx-export-2026-11-16/*.xlsx
 !snowflake/platform/serverless-tasks/tasks.csv
