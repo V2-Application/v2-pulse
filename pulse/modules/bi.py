@@ -28,7 +28,9 @@ COL = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 KEY = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
 AGGS = {"sum", "avg", "min", "max", "count", "count_distinct", "ratio", "growth"}
 VISUALS = {"kpi", "column", "bar", "line", "area", "donut", "table", "matrix"}
-OPS = {"in", "not_in", "between", "gte", "lte", "last_days"}
+# contains (14-Dec-2026): text search, case-insensitive - a column filter whose list stops at MAX_ROWS values asks for
+# the values that contain what was typed (GRC vs Putaway: 21k GRC numbers, the 5,000 loaded did not have the one searched).
+OPS = {"in", "not_in", "between", "gte", "lte", "last_days", "contains"}
 MAX_ROWS = 5000
 BI_RATE_PER_HOUR = 900       # a report page fires several small queries; cache hits are free
 EXECUTOR = None              # tests inject a fake Snowflake here
@@ -235,6 +237,11 @@ def build_query(d: dict, q: Query, ctx: Ctx, pg: dict | None = None) -> tuple[st
                 raise HTTPException(422, "Give one value.")
             binds[k] = vals[0]
             where.append("%s %s %%(%s)s" % (col, ">=" if f.op == "gte" else "<=", k))
+        elif f.op == "contains":
+            if len(vals) != 1:
+                raise HTTPException(422, "Give one value.")
+            binds[k] = vals[0].lower()
+            where.append("position(%%(%s)s in lower(%s)) > 0" % (k, _text_sql(dims[f.dim], pg)))
         elif f.op == "last_days":
             try:
                 n = max(1, min(int(vals[0]), 1500))
