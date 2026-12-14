@@ -6923,7 +6923,7 @@
 
   // ── BGV BGT VS ACT REPORT REVIEW (14-Dec-2026, V64150: the Retail HR Excel "BGV_BGT_VS_ACT_REPORT_REVIEW (2).xlsx", sheet
   // GAP REPORT - "I need this format; tree report inside 01-PAN INDIA SUPPORT under the GAP REPORT folder"). Server
-  // pulse/modules/mis_hr_bgv_gap_explorer.py over PULSE.HR_LOCAL_STAFF_BGV_RAW (HRMS Candidate List) + PULSE.V_HR_EMPLOYEE_MASTER
+  // pulse/modules/mis_hr_bgv_gap_explorer.py over BRONZE.HRMS_CANDIDATE + HRMS_CANDIDATE_APPROVAL (daily HRMS sync) + PULSE.V_HR_EMPLOYEE_MASTER
   // (joinings = APPROVED) + PULSE.HR_RETAIL_EXP (stores). One row per store: STORE & HIERARCHY | TD (Report Date) | MTD |
   // MTD PENDING AT | GAP REVIEW (BGT, ACT, GAP, ACH %, STATUS, RCA, ATR). Excel colours: headings #DAE3F3, TOTAL rows #E2EFDA,
   // yellow separators before each block.
@@ -6981,6 +6981,65 @@
     Object.defineProperty(P, "title", { get: function () { return "BGV BGT VS ACT REPORT REVIEW"; } });
     Object.defineProperty(P, "stem", { get: function () { return "BGV_BGT_VS_ACT_REPORT_REVIEW"; } });
     register("hr-bgv-gap", P);
+  })();
+
+  // ── LOCAL STAFF BGV GAP REPORT as a tree (14-Dec-2026, V64150: "change the LOCAL STAFF report format to the tree format", data
+  // from the new HRMS candidate tables). Server pulse/modules/mis_hr_local_bgv_explorer.py over BRONZE.HRMS_CANDIDATE +
+  // HRMS_CANDIDATE_APPROVAL (daily HRMS sync) + PULSE.HR_SEAT_MASTER + GOLD.HR_HIER_STORE. Same columns as the flat report
+  // (mst.master hr-local-staff-bgv-gap-report): STORE | SEAT | UPLOADED | LP (AUDIT) | CM | HR | TOTAL PENDING, tree
+  // Territory > Zone > Cluster > Store. Excel colours as the other Retail HR gap grids.
+  (function () {
+    if (!document.getElementById("lbgv-css")) document.head.appendChild(el("style", { id: "lbgv-css",
+      text:
+        "html[data-lbgv] table.sx thead th{background:#DAE3F3!important;color:#000!important;border-color:#000!important;font-weight:700;font-family:Calibri,sans-serif}" +
+        "html[data-lbgv] table.sx thead th .nm,html[data-lbgv] table.sx thead th .ic button{color:#000!important}" +
+        "html[data-lbgv] table.sx thead th.grp{background:#DAE3F3!important;color:#000!important}" +
+        "html[data-lbgv] table.sx thead tr.sx-olr th{background:var(--surface)!important}" +
+        "html[data-lbgv] table.sx tr.sx-tot td{background:#E2EFDA!important;color:#000;font-weight:700}" +
+        "html[data-lbgv] table.sx tbody td{border-color:#000!important}" +
+        "html[data-lbgv] table.sx th.sx-blk,html[data-lbgv] table.sx td.sx-blk,html[data-lbgv] table.sx th.sx-ydiv,html[data-lbgv] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" }));
+    if (/^\/mis\/hr-local-bgv/.test(location.pathname)) document.documentElement.setAttribute("data-lbgv", "1");
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/hr-local-bgv", short: "Local staff BGV", frozen0: "_d_ST_CD",
+      dimNames: { ST_CD: "ST-CD", ST_NAME: "ST-NM", OP_MONTH: "ACT OP-MONTH", OP_DT: "ACT OP-DT", LOC_TYPE: "LOC TYPE",
+        TERRITORY: "TERITORY", TERRITORY_NM: "TERITORY HEAD", ZM_NM: "ZONAL NAME", CM_NM: "CM NAME", ST_STATUS: "ST TYPE" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      dividerBefore: ["m_bgt", "m_up", "m_lp_app", "m_cm_app", "m_hr_rej", "m_ttl_pend"],   // yellow separators before each block
+      storeH: ["COMPANY", "TERRITORY", "ZONE", "CLUSTER", "ST"], storeAttrH: [],
+      prodH: ["TERRITORY"], attrH: [],
+      storePill: "Store", prodPill: "Territory",
+      wideDims: ["ST_NAME", "TERRITORY_NM", "ZM_NM", "CM_NM"],
+      sub: "Local staff joining approval (BGV) per store from the HRMS Candidate List (daily sync): candidates still in approval, LP (audit), cluster manager and HR approved / rejected / pending with pending ageing (<=2 days / >2 days), and seat BGT / ACT.",
+      grain: "store", allName: "all locations", rowLabel: "locations",
+      quickF: ["TERRITORY", "ZONE", "CLUSTER", "ST"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^m_ttl_pend$/, notBuilt: "The HRMS candidate tables are not available yet.",
+      presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "Territory" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "Uploaded", "LP Pending", "CM Pending", "HR Pending", "TTL Pending", "Pending >2 days"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "HRMS sync"),
+          { k: "Stores", v: n(v.T_ST), s: "store locations" },
+          { k: "Uploaded", v: n(v.T_UP), s: "candidates still in approval" },
+          { k: "LP Pending", v: n(v.T_LP), s: "audit approval" },
+          { k: "CM Pending", v: n(v.T_CM), s: "after LP approval" },
+          { k: "HR Pending", v: n(v.T_HR), s: "after CM approval" },
+          { k: "TTL Pending", v: n(v.T_TP), s: "LP + CM + HR" },
+          { k: "Pending >2 days", v: n(v.T_GT2), s: "more than 48 hours" }];
+      },
+      init: function (st, LV) {
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "CLUSTER", "ST"].filter(function (k) { return LV[k]; });   // opens as the tree
+        st.sort = null; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.fitAlways = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "LOCAL-STAFF-BGV-GAP-REPORT-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "lbgv1.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "LOCAL STAFF BGV GAP REPORT"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "LOCAL_STAFF_BGV_GAP_REPORT"; } });
+    register("hr-local-bgv", P);
   })();
 
   // ── HIGH ATTRITION STORE GAP REPORT (10-Dec-2026, Pinku: the Retail HR Excel 2.68 ATTRITION TREND REPORT in Retail Support >
