@@ -5,7 +5,8 @@ Opened from Reports > Retail Support > 03-RETAIL HR > Dashboard (report hr-retai
 
 DATA: V2RETAIL.PULSE.HR_RETAIL_EXP - a daily copy (task TSK_HR_RETAIL_DAILY, 07:45 and 13:45 IST, after the HRMS sync) of
 PULSE.V_HR_RETAIL_ONE_LINER (snowflake/hr-retail/build_view.py: V2 Parivar HRMS in BRONZE.HRMS_*). Counts only.
-Blank columns (no source yet): BGV, RETAIL HR name, store area, handover ageing, op-date revision count, other-location
+BGV block: HRMS Candidate List of the daily HRMS sync (BRONZE.HRMS_CANDIDATE + HRMS_CANDIDATE_APPROVAL), see _BGV.
+Blank columns (no source yet): RETAIL HR name, store area, handover ageing, op-date revision count, other-location
 punching, gap remark.
 
 ACCESS: HR, EXEC and PLATFORM only (mis.py includes the router with hr_only), like the report in the library - every role
@@ -69,11 +70,34 @@ _m("HANDOVER_AGING", "HANDOVER AGING", "STATUS")
 # ACT 12,325 (employees by HRMS location, login accounts included).
 # The per-store totals are joined to HR_RETAIL_EXP in SOURCE below; the designation blocks keep HR_RETAIL_EXP's counts.
 T_SEAT = f"{SCH}.HR_SEAT_MASTER"
-SOURCE = (f"(SELECT e.*, COALESCE(sm.SEATM_BGT, 0) AS SEATM_BGT, COALESCE(sm.SEATM_ACT, 0) AS SEATM_ACT, COALESCE(sm.SEATM_VACANT, 0) AS SEATM_VACANT, "
-          f"COALESCE(sm.SEATM_EXCESS, 0) AS SEATM_EXCESS, COALESCE(sm.SEATM_WRONG_DEPT, 0) AS SEATM_WRONG_DEPT FROM {T_DATA} e LEFT JOIN "
+# BGV block (14-Dec-2026, V64150: "all reports should use the new candidate list table data"): HR_RETAIL_EXP's BGV_* columns
+# are empty, so they are replaced here from the HRMS Candidate List of the daily HRMS sync (BRONZE.HRMS_CANDIDATE +
+# HRMS_CANDIDATE_APPROVAL, store = LOCATION -> HRMS_LOCATION_MASTER.STCode), as the BGV BGT VS ACT REPORT REVIEW counts them:
+# candidates by upload date (the approval row's CreatedOn) - TD = uploaded on the report's TD_DATE, MTD = from the 1st to
+# TD_DATE - by their status now: APPROVED = Status Approved, REJECTED = rejected at any stage (Status, LP, Cluster, HR),
+# HOLD = still pending. Job applicants (IsApplicant, no store) and deleted rows left out.
+BRZ = "V2RETAIL.BRONZE"
+_BGV = (f"(SELECT UPPER(TRIM(l.\"STCode\")) AS ST, "
+        f"COUNT_IF(c.UP = t.TD AND c.F = 'A') AS BGV_TD_APPROVED, COUNT_IF(c.UP = t.TD AND c.F = 'R') AS BGV_TD_REJECTED, "
+        f"COUNT_IF(c.UP = t.TD AND c.F = 'P') AS BGV_TD_HOLD, COUNT_IF(c.F = 'A') AS BGV_MTD_APPROVED, "
+        f"COUNT_IF(c.F = 'R') AS BGV_MTD_REJECTED, COUNT_IF(c.F = 'P') AS BGV_MTD_HOLD "
+        f"FROM (SELECT k.\"LOCATION\" AS LOC, a.\"CreatedOn\"::DATE AS UP, "
+        f"CASE WHEN k.\"StatusId\" = 1 THEN 'A' WHEN 2 IN (k.\"StatusId\", a.\"AuditApprovalStatus\", a.\"ClusterManagerApprovalStatus\", "
+        f"a.\"HRApprovalStatus\") THEN 'R' ELSE 'P' END AS F "
+        f"FROM {BRZ}.HRMS_CANDIDATE k JOIN {BRZ}.HRMS_CANDIDATE_APPROVAL a ON a.\"CandidateId\" = k.\"Id\" "
+        f"WHERE COALESCE(k.\"IsApplicant\", FALSE) = FALSE AND COALESCE(k.\"IsDeleted\", FALSE) = FALSE) c "
+        f"JOIN (SELECT MAX(TD_DATE) AS TD FROM {T_DATA}) t ON c.UP >= DATE_TRUNC('month', t.TD) AND c.UP <= t.TD "
+        f"JOIN {BRZ}.HRMS_LOCATION_MASTER l ON l.\"LocationId\" = TRY_TO_NUMBER(c.LOC) GROUP BY 1)")
+SOURCE = (f"(SELECT e.* EXCLUDE (BGV_TD_APPROVED, BGV_TD_REJECTED, BGV_TD_HOLD, BGV_MTD_APPROVED, BGV_MTD_REJECTED, BGV_MTD_HOLD), "
+          f"COALESCE(sm.SEATM_BGT, 0) AS SEATM_BGT, COALESCE(sm.SEATM_ACT, 0) AS SEATM_ACT, COALESCE(sm.SEATM_VACANT, 0) AS SEATM_VACANT, "
+          f"COALESCE(sm.SEATM_EXCESS, 0) AS SEATM_EXCESS, COALESCE(sm.SEATM_WRONG_DEPT, 0) AS SEATM_WRONG_DEPT, "
+          f"COALESCE(bg.BGV_TD_APPROVED, 0) AS BGV_TD_APPROVED, COALESCE(bg.BGV_TD_REJECTED, 0) AS BGV_TD_REJECTED, "
+          f"COALESCE(bg.BGV_TD_HOLD, 0) AS BGV_TD_HOLD, COALESCE(bg.BGV_MTD_APPROVED, 0) AS BGV_MTD_APPROVED, "
+          f"COALESCE(bg.BGV_MTD_REJECTED, 0) AS BGV_MTD_REJECTED, COALESCE(bg.BGV_MTD_HOLD, 0) AS BGV_MTD_HOLD FROM {T_DATA} e LEFT JOIN "
           f"(SELECT UPPER(TRIM(ST_CODE)) AS ST, SUM(BGT) AS SEATM_BGT, SUM(ACT) AS SEATM_ACT, SUM(VACANT) AS SEATM_VACANT, SUM(EXCESS) AS SEATM_EXCESS, "
           f"COUNT_IF(ACT = 1 AND COALESCE(UPPER(TRIM(DEPT)), '') <> 'RETAIL OPERATIONS') AS SEATM_WRONG_DEPT "
-          f"FROM {T_SEAT} GROUP BY 1) sm ON sm.ST = e.ST_CD)")
+          f"FROM {T_SEAT} GROUP BY 1) sm ON sm.ST = e.ST_CD "
+          f"LEFT JOIN {_BGV} bg ON bg.ST = UPPER(TRIM(e.ST_CD)))")
 for col, label, sql in [("SEATM_BGT", "BGT AS PER SEAT BGT-MASTER", None), ("SEATM_ACT", "TTL EMP ACT.", None),
                         ("SEATM_VACANT", "TTL EMP VACANT", None), ("SEATM_EXCESS", "TTL EXCESS DESG EMP", None),
                         ("SEATM_WRONG_DEPT", "WRONG DEPARTMENT UPDATED", None),
@@ -166,7 +190,8 @@ def _meta(refresh=False):
     val = {"ready": ready, "latest": ready, "history": [ready] if ready else [], "cat": _catalogue() if ready else None,
            "notices": [f"HR DASHBOARD ONE LINER - HR RETAIL from V2 Parivar HRMS. Attendance TD = {iso(att)}, joining / separation "
                        f"TD = {iso(td)}, MTD from the 1st. Refreshed {iso(ref)[:16].replace('T', ' ')} (07:45 and 13:45 IST). "
-                       "Blank until a source exists: BGV, RETAIL HR name, store area, handover ageing, other-location punching, gap remark."]}
+                       "BGV = HRMS Candidate List by upload date (status now: approved / rejected at any stage / pending = HOLD). "
+                       "Blank until a source exists: RETAIL HR name, store area, handover ageing, other-location punching, gap remark."]}
     _META.update(at=time.time(), val=val)
     return val
 
@@ -174,7 +199,7 @@ def _meta(refresh=False):
 EXP = Explorer(
     key="hrretail", prefix="/api/v1/mis/hr-retail", name="HR Retail", read=_read, connect=_connect,
     meta=_meta, source=lambda ready: SOURCE,
-    source_label="PULSE.HR_RETAIL_EXP + PULSE.HR_SEAT_MASTER (V2 Parivar HRMS, daily)",
+    source_label="PULSE.HR_RETAIL_EXP + PULSE.HR_SEAT_MASTER + BRONZE.HRMS_CANDIDATE / HRMS_CANDIDATE_APPROVAL (V2 Parivar HRMS, daily)",
     levels=LEVELS,
     presets={"store": ["TERRITORY", "ZONE", "ST"], "product": ["STATUS", "OLD_NEW", "REGION", "CLUSTER"]},
     cfg_table=f"{SCH}.HR_RETAIL_EXP_CONFIG",   # made by the engine on an admin's first save
