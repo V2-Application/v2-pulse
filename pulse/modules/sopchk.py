@@ -153,9 +153,9 @@ class Pack:
         def sheets(d: str = "", ctx: Ctx = Depends(VIEW)):
             d = self._asof(d)
             rep, loaded = self._meta(ctx.user_id, d)
-            return {"source": self.spec["source"], "loaded_at": loaded, "report": rep, "date": d or "", "dates": self._dates(ctx.user_id),
+            return dict({"source": self.spec["source"], "loaded_at": loaded, "report": rep, "date": d or "", "dates": self._dates(ctx.user_id),
                     "xlsx": bool(self.spec.get("xlsx")), "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr")}, levels=self._levels(s))
-                               for s in self.spec["sheets"]]}
+                               for s in self.spec["sheets"]]}, **self._extra(ctx, d))
 
         @r.get("/export-book")
         def export_book(q: str = "", d: str = "", lvl: str = "", st: str = "", ctx: Ctx = Depends(VIEW)):
@@ -232,7 +232,7 @@ class Pack:
             srt, sub = _sort(sort, len(s["columns"])), None
             lv = (lvl or "").upper()
             lv = lv if lv in LEVELS and self._levels(s) else ""
-            cols, hide = _level_cols(s, lv) if lv else (s["columns"], [])
+            cols, hide = _level_cols(s, lv) if lv else (self._columns(s, d, ctx.user_id), [])
             hide = sorted(set(hide) | set(_hidden(s)))   # + columns the spec hides (e.g. RM NAME while the app's Region layer is off)
             if s["rows"] > BIG:
                 rows, total = self._sql_page(s, key, ctx, q, flt, offset, srt, d)
@@ -274,7 +274,7 @@ class Pack:
             rows = [[r[i] for i in idx] for r in raw]
         else:
             rows = _apply(s, self._data(s, key, ctx, d), q, flt)[:EXPORT_ROWS]
-        cols, keep = s["columns"], [i for i in range(len(s["columns"])) if i not in _hidden(s)]
+        cols, keep = self._columns(s, d, ctx.user_id), [i for i in range(len(s["columns"])) if i not in _hidden(s)]
         lv = (lvl or "").upper()
         if lv in LEVELS and self._levels(s):   # the zone / region / cluster view: its label columns and the measures
             cols, hide = _level_cols(s, lv)
@@ -282,6 +282,14 @@ class Pack:
             keep = [i for i in keep if i not in hide]
         rows = _show_total_label(s, rows, [i for i in range(len(cols)) if i not in keep])
         return cols, keep, rows
+
+    def _columns(self, s, d, uid):
+        """The sheet's columns as shown (a pack whose headings change with each file, e.g. DAY-WISE RXL in dwrxlx.py, overrides this)."""
+        return s["columns"]
+
+    def _extra(self, ctx, d):
+        """More keys of the sheet list (dwrxlx.py: upload allowed, the sheet opened first, filters it opens with)."""
+        return {}
 
     def _levels(self, s):
         """A Retail Ops store-wise one liner (one row per store, with ZONE / REGION / CLUSTER columns) whose pack has no zone-wise
@@ -732,7 +740,7 @@ def _is_total(r):
 def _show_total_label(s, rows, hide):
     """TOTAL rows whose label sits in a hidden column (RM, column 0): the label also in the first shown column if that one is blank."""
     hs = set(hide)
-    if 0 not in hs:
+    if 0 not in hs or s.get("asis"):   # "asis" (DAY-WISE RXL): the Excel's own summary rows, labels where the Excel has them
         return rows
     first = next((i for i in range(len(s["columns"])) if i not in hs), None)
     out = []
@@ -1290,6 +1298,8 @@ def seed(cur, rid=None):
     for p in (YN, GND, ITPT, AUDX, OPSD, LART, PRODX, STFX, VVX, VVM, EYN, HRD, MSAX, KPRJ, TCODE, MKCK, *KARMA_PACKS, *RO_KARMA_PACKS, CCTVX):
         if p:
             p.seed(cur)
+    from . import dwrxlx   # Planning > SALE PLAN > DAY-WISE RXL TD-MTD SALES SUMMARY (the uploaded workbook as is)
+    dwrxlx.seed(cur)
     try:   # Audit > AUDIT-COCKPIT: link to the CEO-style Audit Cockpit page (audit_cockpit.py), after the Audit folders exist
         from . import audit_cockpit
         audit_cockpit.seed(cur)
