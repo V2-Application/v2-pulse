@@ -26,9 +26,9 @@
     { id: "gnd", sec: "GND & PLANNING", title: "GND Tracker", api: "/api/v1/gnd-tracker", page: "/gnd-tracker", lv: LV4, depth: 1, skip: /REMARKS/ },
     { id: "stfx", sec: "GND & PLANNING", title: "ST FLR FIX Details", api: "/api/v1/st-flr-fix-details", page: "/st-flr-fix-details", store: "ST", depth: 2 },
     { id: "lart", sec: "GND & PLANNING", title: "L-ART Tagging", api: "/api/v1/lart-tagging", page: "/lart-tagging", lv: LV4, depth: 1, flat: "TAGGING" },
-    { id: "vvx", sec: "VV WORKING", title: "VV Article Report", api: "/api/v1/vv-article-report", page: "/vv-article-report",
+    { id: "vvx", sec: "VV WORKING", title: "VV Article Report", api: "/api/v1/vv-article-report", page: "/vv-article-report", asof: 1,
       lv: { TERRITORY: "REGION", ZONE: "ZONE", CLUSTER: "CLUSTER", STORE: "ST" }, depth: 2, flat: "BUDGET" },
-    { id: "vvm", sec: "VV WORKING", title: "VV Maj Cat Report", api: "/api/v1/vv-majcat-report", page: "/vv-majcat-report",
+    { id: "vvm", sec: "VV WORKING", title: "VV Maj Cat Report", api: "/api/v1/vv-majcat-report", page: "/vv-majcat-report", asof: 1,
       lv: { TERRITORY: "REGION", ZONE: "ZONE", CLUSTER: "CLUSTER", STORE: "ST" }, depth: 2, flat: "BUDGET" },
     { id: "ops", sec: "OPS DASHBOARD", title: "Retail Ops", api: "/api/v1/ops-dashboard", page: "/ops-dashboard", store: "OPS", depth: 1 },
     { id: "dc", sec: "OPS DASHBOARD", title: "0002 DC Retail Ops", api: "/api/v1/ops-dashboard", page: "/ops-dashboard", store: "DC", depth: 1 },
@@ -55,7 +55,7 @@
   var LEVELS = ["TERRITORY", "ZONE", "CLUSTER", "STORE", "DEPT"];
   var TOTALS = ["TOTAL", "TTL", "SUB TOTAL", "PAN INDIA"];
   var EMBED = /[?&]embed=1/.test(location.search);
-  var st = { q: "", g: "", sec: "", scope: "", month: "", sort: "" };   // month "" = current (live), else "YYYY-MM" (sale cards only)   // scope "" = TOTAL, "T:<territory>", "Z:<zone>"
+  var st = { q: "", g: "", sec: "", scope: "", month: "", sort: "" };   // month "" = live (the latest sale day), else a picked day "YYYY-MM-DD" (sale cards only; 14-Dec-2026 date picker)   // scope "" = TOTAL, "T:<territory>", "Z:<zone>"
   var CACHE = {}, META = {}, SEL = {};            // SEL[card id] = the picked group key
 
   if (EMBED) document.body.classList.add("embed");
@@ -106,6 +106,10 @@
     return c.lv[l] ? { sheet: c.lv[l], lvl: "" } : null;
   }
   function baseLevel(c) { return c.virtual || c.store ? "ZONE" : c.lv.ZONE ? "ZONE" : levelsOf(c)[0]; }
+  // 14-Dec-2026 (user: VV cards did not match the retail app): a report with dated copies (asof) is read for the dashboard's date
+  // (the Date picker, by default yesterday) - its latest build is today's, where TD is only the morning's working
+  function cday(c) { return c && c.asof ? ((document.getElementById("rdate") || {}).value || "") : ""; }
+  function dq(c, sep) { var d = cday(c); return d ? (sep || "&") + "date=" + d : ""; }   // the report page's link: the same date
   function load(c, l) {
     var s = src(c, l); if (!s) return Promise.resolve(null);
     if (c.virtual) {
@@ -113,14 +117,18 @@
         function (e) { delete CACHE["v:" + c.id + l]; throw e; });
       return CACHE["v:" + c.id + l];
     }
-    var url = c.api + "/" + encodeURIComponent(s.sheet) + (s.lvl ? "?lvl=" + s.lvl : "");
+    var qs = [], dd = cday(c);
+    if (s.lvl) qs.push("lvl=" + s.lvl);
+    if (dd) qs.push("d=" + dd);
+    var url = c.api + "/" + encodeURIComponent(s.sheet) + (qs.length ? "?" + qs.join("&") : "");
     if (!CACHE[url]) CACHE[url] = limited(url).then(model, function (e) { delete CACHE[url]; throw e; });
     return CACHE[url];
   }
   function meta(c) {
     if (c.virtual) return vrows(c).then(function () { return { report: { td: c.__date || "" }, loaded_at: c.__built || "" }; }, function () { return {}; });
-    if (!META[c.api]) META[c.api] = limited(c.api).then(function (j) { return j; }, function () { return {}; });
-    return META[c.api];
+    var mu = c.api + (cday(c) ? "?d=" + cday(c) : "");
+    if (!META[mu]) META[mu] = limited(mu).then(function (j) { return j; }, function () { return {}; });
+    return META[mu];
   }
 
   // ── SALES: store rows (RXL page API: TD = last sale date, MTD = month to that date, LY = same date last year;
@@ -202,7 +210,7 @@
   }
   var HIST = {};
   function hist(m) {
-    if (!HIST[m]) (HIST[m] = limited("/api/v1/retail-ops-dashboard/rxl-month?m=" + encodeURIComponent(m)).then(function (j) { return j.data || {}; }))
+    if (!HIST[m]) (HIST[m] = limited("/api/v1/retail-ops-dashboard/rxl-date?d=" + encodeURIComponent(m)).then(function (j) { return j.data || {}; }))
       .catch(function () { delete HIST[m]; });
     return HIST[m];
   }
@@ -420,7 +428,7 @@
   // ── page
   function visible(c) {
     if (!libShown(c)) return false;
-    if (st.month && c.id !== "rxl") return false;   // a past month: only the RXL card has history
+    if (st.month && c.id !== "rxl") return false;   // a picked past day: only the RXL card has history
     if (st.sec && c.sec !== st.sec) return false;
     if (!st.q) return true;
     var gs = (c.__g || []).map(function (g) { return g.label + " " + g.mets.map(function (x) { return x.label; }).join(" "); }).join(" ");
@@ -889,11 +897,11 @@
   var STALL = {};
   function loadStoreAll(c) {
     var s = src(c, "STORE"); if (!s) return Promise.resolve(null);
-    var key = c.id + "|" + s.sheet + "|" + s.lvl;
+    var key = c.id + "|" + s.sheet + "|" + s.lvl + "|" + cday(c);
     if (STALL[key]) return STALL[key];
     STALL[key] = load(c, "STORE").then(function (m) {
       if (!m || !(m.total > m.rows.length) || c.virtual) return m;
-      var base = c.api + "/" + encodeURIComponent(s.sheet) + "?" + (s.lvl ? "lvl=" + s.lvl + "&" : ""), size = m.rows.length, calls = [];
+      var base = c.api + "/" + encodeURIComponent(s.sheet) + "?" + (s.lvl ? "lvl=" + s.lvl + "&" : "") + (cday(c) ? "d=" + cday(c) + "&" : ""), size = m.rows.length, calls = [];
       for (var off = size; off < m.total && calls.length < 40; off += size) calls.push(limited(base + "offset=" + off));
       return Promise.all(calls).then(function (js) {
         var all = m.rows.slice(); js.forEach(function (j) { all = all.concat(j.rows || []); });
@@ -917,7 +925,7 @@
       }));
       function sum(rs) { var o = {}; Object.keys(ix).forEach(function (k) { var s = null; if (ix[k] >= 0) rs.forEach(function (q) { var v = n(q.x[ix[k]]); if (v !== null) s = (s || 0) + v; }); o[k] = s; }); return o; }
       return { tot: sum(rows), rows: byLevel(rows, L === "TERRITORY" ? "ZONE" : L, sum),
-               page: c.page + "?sheet=" + encodeURIComponent(src(c, "STORE").sheet), state: true };
+               page: c.page + "?sheet=" + encodeURIComponent(src(c, "STORE").sheet) + dq(c), state: true };
     });
   }
   function packVals(id, want, L, scope) {   // scope: overrides the picked Scope (09-Dec-2026: GRT cards = territory 2 only)
@@ -954,7 +962,7 @@
       var rows = kc < 0 ? [] : mb.rows.filter(function (r) { return !isTot(mb, r) && norm(r[kc]) && inSc(mb, r); })
         .map(function (r) { return [norm(r[kc]), pick(r, ib)]; });
       return { tot: t ? pick(t, ix) : sum(body, ix), rows: rows,
-               page: c.page + "?sheet=" + encodeURIComponent(src(c, lv).sheet) + (c.store ? "&lvl=" + lv : "") };
+               page: c.page + "?sheet=" + encodeURIComponent(src(c, lv).sheet) + (c.store ? "&lvl=" + lv : "") + dq(c) };
     }); }
   }
   function rxlVals(per, ss, L) {
@@ -1835,7 +1843,7 @@
     var filtered = !!(kst.kra || st.q || st.g);
     box.innerHTML = '<div class="tiles kstat" id="kstat" aria-label="Store summary">' + ["TOTAL STORES", "LAST FY SALE", "THIS FY SALE", "MTD PSF", "YTD PSF", "MTD GM"].map(function (k) {
         return '<div class="tile"><span class="k">' + k + '</span><span class="v">…</span><span class="s">&nbsp;</span></div>'; }).join("") + "</div>" +
-      '<div class="sec-h"><h2>OPS KPI · 1 PAGE</h2><span>' + vis.length + " of " + XL.length + " KPI · scope " + esc(scopeName()) + (st.month ? " · <b>" + esc(monLab(st.month)) + "</b> (TD = its last sale day, MTD = the whole month; only sale cards keep month-wise history)" : "") + "</span></div>" +
+      '<div class="sec-h"><h2>OPS KPI · 1 PAGE</h2><span>' + vis.length + " of " + XL.length + " KPI · scope " + esc(scopeName()) + (st.month ? " · <b>" + esc(dayLab(st.month)) + "</b> (TD = that day, MTD = the 1st of its month to that day; only sale cards keep day-wise history)" : "") + "</span></div>" +
       '<div class="kbar"><div class="seg" id="kkra" role="group" aria-label="Sub department">' + tiles.map(function (t) {
         return '<button type="button" data-kra="' + esc(t.k) + '" aria-pressed="' + (kst.kra === t.k) + '">' + esc(t.label) + ' · <b class="cu" data-cu="kra:' + esc(t.k) + '" data-to="' + t.n + '">' + t.n + "</b></button>";
       }).join("") + '</div><div class="seg" id="kview" role="group" aria-label="View">' +
@@ -2160,7 +2168,7 @@
         : '<div class="msg">No rows at this level' + (st.scope ? " for " + esc(st.scope.slice(2)) : "") + ".</div>";
       stat.textContent = body.length + " row" + (body.length === 1 ? "" : "s") + (m.total > m.rows.length ? " shown of " + m.total.toLocaleString("en-IN") + " — the full report has all" : "") +
         (st.scope && !c.noscope ? " · " + st.scope.slice(2) : "");
-      var u = c.virtual ? (c.page || "/reports?tree=dept:RETAIL_OPS") : c.page + "?sheet=" + encodeURIComponent(s.sheet) + (s.lvl ? "&lvl=" + s.lvl : "") + (f ? "&f=" + encodeURIComponent(JSON.stringify(f)) : "");
+      var u = c.virtual ? (c.page || "/reports?tree=dept:RETAIL_OPS") : c.page + "?sheet=" + encodeURIComponent(s.sheet) + (s.lvl ? "&lvl=" + s.lvl : "") + (f ? "&f=" + encodeURIComponent(JSON.stringify(f)) : "") + dq(c);
       lnk.href = u;
     }).catch(function (e) { if (D.key === key) box.innerHTML = '<div class="msg err">' + esc(e.message) + "</div>"; });
   }
@@ -2179,17 +2187,21 @@
     var ss = document.getElementById("ksort"); if (!ss) return;
     ss.addEventListener("change", function () { st.sort = ss.value; KSORT = {}; XL.forEach(function (x) { if (document.querySelector('.kpi[data-no="' + x[0] + '"]')) kfill(x); }); });
   })();
-  (function () {
-    var sel = document.getElementById("month"); if (!sel) return;
-    var d = new Date(), y = d.getFullYear(), m = d.getMonth(), h = "";   // from last month back to Apr-2025
-    for (;;) { m--; if (m < 0) { m = 11; y--; } if (y < 2025 || (y === 2025 && m < 3)) break; var v = y + "-" + ("0" + (m + 1)).slice(-2); h += '<option value="' + v + '">' + esc(monLab(v)) + "</option>"; }
-    sel.insertAdjacentHTML("beforeend", h);
-    sel.addEventListener("change", function () {
-      st.month = sel.value;
+  (function () {   // 14-Dec-2026 (user): a date picker instead of the month list - by default yesterday (IST); the data follows the picked day
+    var inp = document.getElementById("rdate"); if (!inp) return;
+    var ist = function (k) { return new Date(Date.now() + 330 * 60000 - k * 86400000).toISOString().slice(0, 10); };
+    var yday = ist(1), live = "";
+    inp.min = "2025-04-01"; inp.max = ist(0); inp.value = yday;
+    function apply(v) {
+      var want = v === live ? "" : v;   // the latest sale day = the live data (every card); any other day: the sale cards for that day
+      if (want === st.month) return;
+      st.month = want;
       var c = cardOf("rxl"); c.__rows = null;
       Object.keys(CACHE).forEach(function (k) { if (k.indexOf("v:rxl") === 0) delete CACHE[k]; });
       render();
-    });
+    }
+    inp.addEventListener("change", function () { if (!inp.value) inp.value = yday; apply(inp.value); });
+    bundle().then(function (b) { live = ((b.rxl || {}).date) || ""; apply(inp.value); }).catch(function () {});
   })();
   document.getElementById("gf").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-g]"); if (!b) return;

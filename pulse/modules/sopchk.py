@@ -1204,8 +1204,8 @@ except FileNotFoundError:
     EYN, eyn_router = None, APIRouter()
 
 
-try:   # HR DASHBOARD ONE LINER (HR DASHBOARD / CLUSTER / REG / ZONE WISE, ST SEAT WISE RAW, PUNCH DETAIL), PULSE.HRD_* built in Snowflake from HRMS
-    # (employee view, seat master, attendance) + Karma uniform checklists (build_hrd_sql.py, TASK_V2PULSE_HRD), in Retail Operations > HR
+try:   # HR DASHBOARD ONE LINER (HR DASHBOARD / CLUSTER / REG / ZONE WISE, ST SEAT WISE RAW, EMP MASTER, PUNCH DETAIL), PULSE.HRD_* built in Snowflake from HRMS
+    # (employee view, seat master, attendance) + Karma uniform checklists (snowflake/hr-dashboard/build_hrd_sql.py, TASK_V2PULSE_HRD), in Retail Operations > HR
     HRD = Pack("hrd", "/api/v1/hr-dashboard", "/hr-dashboard", "hrd_spec.json", {"": "/HR"}, [], "HR Dashboard One Liner",
                new_folders=True, exclusive=True)
     hrd_router = HRD.router

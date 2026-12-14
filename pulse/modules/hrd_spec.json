@@ -50,6 +50,63 @@
      "bg": "#FFF2CC"
     },
     {
+     "col": "C163",
+     "groups": [
+      "NO. OF STORE"
+     ],
+     "name": "ACTIVE",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "omit": true,
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C158",
+     "groups": [
+      "ST-MNGMT"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C159",
+     "groups": [
+      "ST-MNGMT"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C160",
+     "groups": [
+      "ST-MNGMT"
+     ],
+     "name": "DIFF",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
      "col": "C006",
      "groups": [
       "STAFF UNIFORM DETAIL"
@@ -180,7 +237,7 @@
      "groups": [
       "GENDER (LOBM + CASHIER + DC EXECUTIVE)"
      ],
-     "name": "PERSENTAGE",
+     "name": "FEMALE CONT%",
      "fmt": "pct",
      "bg": "#DDEBF7",
      "gbg": [
@@ -783,9 +840,9 @@
      "col": "C053",
      "groups": [
       "ATTENDANCE",
-      "MANPOWER"
+      "TTL ATTENDENCE STATUS"
      ],
-     "name": "BGT",
+     "name": "BGT STAFF",
      "fmt": "num",
      "bg": "#FFF2CC",
      "gbg": [
@@ -799,9 +856,9 @@
      "col": "C054",
      "groups": [
       "ATTENDANCE",
-      "MANPOWER"
+      "TTL ATTENDENCE STATUS"
      ],
-     "name": "ACT",
+     "name": "ACT PRESENT",
      "fmt": "num",
      "bg": "#FFF2CC",
      "gbg": [
@@ -815,7 +872,7 @@
      "col": "C055",
      "groups": [
       "ATTENDANCE",
-      "MANPOWER"
+      "TTL ATTENDENCE STATUS"
      ],
      "name": "COMP",
      "fmt": "pct",
@@ -834,7 +891,7 @@
      "col": "C056",
      "groups": [
       "ATTENDANCE",
-      "MANPOWER"
+      "TTL ATTENDENCE STATUS"
      ],
      "name": "SHT/EXC",
      "fmt": "num",
@@ -899,6 +956,38 @@
      "groups": [
       "ATTENDANCE",
       "ABSENT"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C161",
+     "groups": [
+      "ATTENDANCE",
+      "WEEK-OFF"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C162",
+     "groups": [
+      "ATTENDANCE",
+      "WEEK-OFF"
      ],
      "name": "MTD",
      "fmt": "num",
@@ -1165,7 +1254,7 @@
      "col": "C077",
      "groups": [
       "HIERARCHY BGT VS ACT",
-      "TOTAL"
+      "TOTAL STAFF AS PER SEAT MASTER"
      ],
      "name": "BGT",
      "fmt": "num",
@@ -1181,7 +1270,7 @@
      "col": "C078",
      "groups": [
       "HIERARCHY BGT VS ACT",
-      "TOTAL"
+      "TOTAL STAFF AS PER SEAT MASTER"
      ],
      "name": "ACT",
      "fmt": "num",
@@ -1197,7 +1286,7 @@
      "col": "C079",
      "groups": [
       "HIERARCHY BGT VS ACT",
-      "TOTAL"
+      "TOTAL STAFF AS PER SEAT MASTER"
      ],
      "name": "SH/EX",
      "fmt": "num",
@@ -2118,7 +2207,7 @@
     {
      "col": "C137",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "TTL-BENCH"
      ],
      "name": "BGT",
@@ -2134,7 +2223,7 @@
     {
      "col": "C138",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "TTL-BENCH"
      ],
      "name": "ACT",
@@ -2150,7 +2239,7 @@
     {
      "col": "C139",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "TTL-BENCH"
      ],
      "name": "SH/EX",
@@ -2166,7 +2255,7 @@
     {
      "col": "C140",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-FM"
      ],
      "name": "BGT",
@@ -2182,7 +2271,7 @@
     {
      "col": "C141",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-FM"
      ],
      "name": "ACT",
@@ -2198,7 +2287,7 @@
     {
      "col": "C142",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-FM"
      ],
      "name": "SH/EX",
@@ -2214,7 +2303,7 @@
     {
      "col": "C143",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC HEAD"
      ],
      "name": "BGT",
@@ -2230,7 +2319,7 @@
     {
      "col": "C144",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC HEAD"
      ],
      "name": "ACT",
@@ -2246,7 +2335,7 @@
     {
      "col": "C145",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC HEAD"
      ],
      "name": "SH/EX",
@@ -2262,7 +2351,7 @@
     {
      "col": "C146",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC EXECUTIVE"
      ],
      "name": "BGT",
@@ -2278,7 +2367,7 @@
     {
      "col": "C147",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC EXECUTIVE"
      ],
      "name": "ACT",
@@ -2294,7 +2383,7 @@
     {
      "col": "C148",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC EXECUTIVE"
      ],
      "name": "SH/EX",
@@ -2310,7 +2399,7 @@
     {
      "col": "C149",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-HEAD CASHIER"
      ],
      "name": "BGT",
@@ -2326,7 +2415,7 @@
     {
      "col": "C150",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-HEAD CASHIER"
      ],
      "name": "ACT",
@@ -2342,7 +2431,7 @@
     {
      "col": "C151",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-HEAD CASHIER"
      ],
      "name": "SH/EX",
@@ -2358,7 +2447,7 @@
     {
      "col": "C152",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-CASHIER"
      ],
      "name": "BGT",
@@ -2374,7 +2463,7 @@
     {
      "col": "C153",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-CASHIER"
      ],
      "name": "ACT",
@@ -2390,7 +2479,7 @@
     {
      "col": "C154",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-CASHIER"
      ],
      "name": "SH/EX",
@@ -2406,7 +2495,7 @@
     {
      "col": "C155",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-LOBM"
      ],
      "name": "BGT",
@@ -2422,7 +2511,7 @@
     {
      "col": "C156",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-LOBM"
      ],
      "name": "ACT",
@@ -2438,7 +2527,7 @@
     {
      "col": "C157",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-LOBM"
      ],
      "name": "SH/EX",
@@ -2479,6 +2568,63 @@
      "bg": "#FFF2CC"
     },
     {
+     "col": "C148",
+     "groups": [
+      "NO. OF STORE"
+     ],
+     "name": "ACTIVE",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "omit": true,
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C143",
+     "groups": [
+      "ST-MNGMT"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C144",
+     "groups": [
+      "ST-MNGMT"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C145",
+     "groups": [
+      "ST-MNGMT"
+     ],
+     "name": "DIFF",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
      "col": "C003",
      "groups": [
       "EMPLOYEE DATA",
@@ -3159,6 +3305,38 @@
      "groups": [
       "ATTENDANCE",
       "ABSENT"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C146",
+     "groups": [
+      "ATTENDANCE",
+      "WEEK-OFF"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C147",
+     "groups": [
+      "ATTENDANCE",
+      "WEEK-OFF"
      ],
      "name": "MTD",
      "fmt": "num",
@@ -4378,7 +4556,7 @@
     {
      "col": "C122",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "TTL-BENCH"
      ],
      "name": "BGT",
@@ -4394,7 +4572,7 @@
     {
      "col": "C123",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "TTL-BENCH"
      ],
      "name": "ACT",
@@ -4410,7 +4588,7 @@
     {
      "col": "C124",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "TTL-BENCH"
      ],
      "name": "SH/EX",
@@ -4426,7 +4604,7 @@
     {
      "col": "C125",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-FM"
      ],
      "name": "BGT",
@@ -4442,7 +4620,7 @@
     {
      "col": "C126",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-FM"
      ],
      "name": "ACT",
@@ -4458,7 +4636,7 @@
     {
      "col": "C127",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-FM"
      ],
      "name": "SH/EX",
@@ -4474,7 +4652,7 @@
     {
      "col": "C128",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC HEAD"
      ],
      "name": "BGT",
@@ -4490,7 +4668,7 @@
     {
      "col": "C129",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC HEAD"
      ],
      "name": "ACT",
@@ -4506,7 +4684,7 @@
     {
      "col": "C130",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC HEAD"
      ],
      "name": "SH/EX",
@@ -4522,7 +4700,7 @@
     {
      "col": "C131",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC EXECUTIVE"
      ],
      "name": "BGT",
@@ -4538,7 +4716,7 @@
     {
      "col": "C132",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC EXECUTIVE"
      ],
      "name": "ACT",
@@ -4554,7 +4732,7 @@
     {
      "col": "C133",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC EXECUTIVE"
      ],
      "name": "SH/EX",
@@ -4570,7 +4748,7 @@
     {
      "col": "C134",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-HEAD CASHIER"
      ],
      "name": "BGT",
@@ -4586,7 +4764,7 @@
     {
      "col": "C135",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-HEAD CASHIER"
      ],
      "name": "ACT",
@@ -4602,7 +4780,7 @@
     {
      "col": "C136",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-HEAD CASHIER"
      ],
      "name": "SH/EX",
@@ -4618,7 +4796,7 @@
     {
      "col": "C137",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-CASHIER"
      ],
      "name": "BGT",
@@ -4634,7 +4812,7 @@
     {
      "col": "C138",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-CASHIER"
      ],
      "name": "ACT",
@@ -4650,7 +4828,7 @@
     {
      "col": "C139",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-CASHIER"
      ],
      "name": "SH/EX",
@@ -4666,7 +4844,7 @@
     {
      "col": "C140",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-LOBM"
      ],
      "name": "BGT",
@@ -4682,7 +4860,7 @@
     {
      "col": "C141",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-LOBM"
      ],
      "name": "ACT",
@@ -4698,7 +4876,7 @@
     {
      "col": "C142",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-LOBM"
      ],
      "name": "SH/EX",
@@ -4734,10 +4912,65 @@
     {
      "col": "C002",
      "groups": [],
-     "name": "RM NAME",
+     "name": "TERRITORY HEAD",
      "fmt": "text",
-     "bg": "#FFF2CC",
-     "omit": true
+     "bg": "#FFF2CC"
+    },
+    {
+     "col": "C148",
+     "groups": [
+      "NO. OF STORE"
+     ],
+     "name": "ACTIVE",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C143",
+     "groups": [
+      "ST-MNGMT"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C144",
+     "groups": [
+      "ST-MNGMT"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C145",
+     "groups": [
+      "ST-MNGMT"
+     ],
+     "name": "DIFF",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
     },
     {
      "col": "C003",
@@ -5424,6 +5657,40 @@
      "name": "MTD",
      "fmt": "num",
      "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C146",
+     "groups": [
+      "ATTENDANCE",
+      "WEEK-OFF"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "omit": true,
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C147",
+     "groups": [
+      "ATTENDANCE",
+      "WEEK-OFF"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "omit": true,
      "gbg": [
       "#FFF2CC",
       "#FFF2CC",
@@ -6639,7 +6906,7 @@
     {
      "col": "C122",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "TTL-BENCH"
      ],
      "name": "BGT",
@@ -6655,7 +6922,7 @@
     {
      "col": "C123",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "TTL-BENCH"
      ],
      "name": "ACT",
@@ -6671,7 +6938,7 @@
     {
      "col": "C124",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "TTL-BENCH"
      ],
      "name": "SH/EX",
@@ -6687,7 +6954,7 @@
     {
      "col": "C125",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-FM"
      ],
      "name": "BGT",
@@ -6703,7 +6970,7 @@
     {
      "col": "C126",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-FM"
      ],
      "name": "ACT",
@@ -6719,7 +6986,7 @@
     {
      "col": "C127",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-FM"
      ],
      "name": "SH/EX",
@@ -6735,7 +7002,7 @@
     {
      "col": "C128",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC HEAD"
      ],
      "name": "BGT",
@@ -6751,7 +7018,7 @@
     {
      "col": "C129",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC HEAD"
      ],
      "name": "ACT",
@@ -6767,7 +7034,7 @@
     {
      "col": "C130",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC HEAD"
      ],
      "name": "SH/EX",
@@ -6783,7 +7050,7 @@
     {
      "col": "C131",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC EXECUTIVE"
      ],
      "name": "BGT",
@@ -6799,7 +7066,7 @@
     {
      "col": "C132",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC EXECUTIVE"
      ],
      "name": "ACT",
@@ -6815,7 +7082,7 @@
     {
      "col": "C133",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC EXECUTIVE"
      ],
      "name": "SH/EX",
@@ -6831,7 +7098,7 @@
     {
      "col": "C134",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-HEAD CASHIER"
      ],
      "name": "BGT",
@@ -6847,7 +7114,7 @@
     {
      "col": "C135",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-HEAD CASHIER"
      ],
      "name": "ACT",
@@ -6863,7 +7130,7 @@
     {
      "col": "C136",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-HEAD CASHIER"
      ],
      "name": "SH/EX",
@@ -6879,7 +7146,7 @@
     {
      "col": "C137",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-CASHIER"
      ],
      "name": "BGT",
@@ -6895,7 +7162,7 @@
     {
      "col": "C138",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-CASHIER"
      ],
      "name": "ACT",
@@ -6911,7 +7178,7 @@
     {
      "col": "C139",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-CASHIER"
      ],
      "name": "SH/EX",
@@ -6927,7 +7194,7 @@
     {
      "col": "C140",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-LOBM"
      ],
      "name": "BGT",
@@ -6943,7 +7210,7 @@
     {
      "col": "C141",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-LOBM"
      ],
      "name": "ACT",
@@ -6959,7 +7226,7 @@
     {
      "col": "C142",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-LOBM"
      ],
      "name": "SH/EX",
@@ -7000,6 +7267,63 @@
      "bg": "#FFF2CC"
     },
     {
+     "col": "C148",
+     "groups": [
+      "NO. OF STORE"
+     ],
+     "name": "ACTIVE",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "omit": true,
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C143",
+     "groups": [
+      "ST-MNGMT"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C144",
+     "groups": [
+      "ST-MNGMT"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C145",
+     "groups": [
+      "ST-MNGMT"
+     ],
+     "name": "DIFF",
+     "fmt": "num",
+     "bg": "#DDEBF7",
+     "gbg": [
+      "#DDEBF7",
+      "#DDEBF7"
+     ],
+     "sum": true
+    },
+    {
      "col": "C003",
      "groups": [
       "EMPLOYEE DATA",
@@ -7680,6 +8004,38 @@
      "groups": [
       "ATTENDANCE",
       "ABSENT"
+     ],
+     "name": "MTD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C146",
+     "groups": [
+      "ATTENDANCE",
+      "WEEK-OFF"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C147",
+     "groups": [
+      "ATTENDANCE",
+      "WEEK-OFF"
      ],
      "name": "MTD",
      "fmt": "num",
@@ -8899,7 +9255,7 @@
     {
      "col": "C122",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "TTL-BENCH"
      ],
      "name": "BGT",
@@ -8915,7 +9271,7 @@
     {
      "col": "C123",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "TTL-BENCH"
      ],
      "name": "ACT",
@@ -8931,7 +9287,7 @@
     {
      "col": "C124",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "TTL-BENCH"
      ],
      "name": "SH/EX",
@@ -8947,7 +9303,7 @@
     {
      "col": "C125",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-FM"
      ],
      "name": "BGT",
@@ -8963,7 +9319,7 @@
     {
      "col": "C126",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-FM"
      ],
      "name": "ACT",
@@ -8979,7 +9335,7 @@
     {
      "col": "C127",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-FM"
      ],
      "name": "SH/EX",
@@ -8995,7 +9351,7 @@
     {
      "col": "C128",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC HEAD"
      ],
      "name": "BGT",
@@ -9011,7 +9367,7 @@
     {
      "col": "C129",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC HEAD"
      ],
      "name": "ACT",
@@ -9027,7 +9383,7 @@
     {
      "col": "C130",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC HEAD"
      ],
      "name": "SH/EX",
@@ -9043,7 +9399,7 @@
     {
      "col": "C131",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC EXECUTIVE"
      ],
      "name": "BGT",
@@ -9059,7 +9415,7 @@
     {
      "col": "C132",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC EXECUTIVE"
      ],
      "name": "ACT",
@@ -9075,7 +9431,7 @@
     {
      "col": "C133",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-DC EXECUTIVE"
      ],
      "name": "SH/EX",
@@ -9091,7 +9447,7 @@
     {
      "col": "C134",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-HEAD CASHIER"
      ],
      "name": "BGT",
@@ -9107,7 +9463,7 @@
     {
      "col": "C135",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-HEAD CASHIER"
      ],
      "name": "ACT",
@@ -9123,7 +9479,7 @@
     {
      "col": "C136",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-HEAD CASHIER"
      ],
      "name": "SH/EX",
@@ -9139,7 +9495,7 @@
     {
      "col": "C137",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-CASHIER"
      ],
      "name": "BGT",
@@ -9155,7 +9511,7 @@
     {
      "col": "C138",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-CASHIER"
      ],
      "name": "ACT",
@@ -9171,7 +9527,7 @@
     {
      "col": "C139",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-CASHIER"
      ],
      "name": "SH/EX",
@@ -9187,7 +9543,7 @@
     {
      "col": "C140",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-LOBM"
      ],
      "name": "BGT",
@@ -9203,7 +9559,7 @@
     {
      "col": "C141",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-LOBM"
      ],
      "name": "ACT",
@@ -9219,7 +9575,7 @@
     {
      "col": "C142",
      "groups": [
-      "HIERARCHY BGT VS ACT",
+      "BENCH",
       "BENCH-LOBM"
      ],
      "name": "SH/EX",
@@ -9238,11 +9594,11 @@
    "key": "SEAT",
    "sheet": "ST SEAT WISE RAW",
    "kind": "detail",
-   "title": "HR Dashboard - ST Seat Wise Raw (HRMS seat master, store seats)",
+   "title": "HR Dashboard - ST Seat Wise Raw (HRMS seat master, every location)",
    "table": "HRD_SEAT",
    "depth": 1,
    "store_col": "C001",
-   "rows": 20000,
+   "rows": 25000,
    "export": true,
    "columns": [
     {
@@ -9314,11 +9670,852 @@
    ]
   },
   {
+   "key": "EMP",
+   "sheet": "EMP MASTER",
+   "kind": "detail",
+   "title": "HR Dashboard - Emp Master (HRMS employee view, active and separated)",
+   "table": "HRD_EMP",
+   "depth": 1,
+   "store_col": "C122",
+   "rows": 90000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "Employee Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "LocBasedECode",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Name of Employee",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Posted Location",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Joined Location",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Sex",
+     "fmt": "text"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "D.O.B.",
+     "fmt": "text"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "Department",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "Sub Department",
+     "fmt": "text"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Designation",
+     "fmt": "text"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Home Town",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "D.O.J.",
+     "fmt": "text"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "D.O.L.",
+     "fmt": "text"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Resignation Date",
+     "fmt": "text"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Name of Bank",
+     "fmt": "text"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "A/c No.",
+     "fmt": "text"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "IFSC Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "Permanent Addess",
+     "fmt": "text"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "Present Address",
+     "fmt": "text"
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "Mob No.",
+     "fmt": "text"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "Phone No.",
+     "fmt": "text"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "Email Id",
+     "fmt": "text"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "Aadhar No.",
+     "fmt": "text"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "PAN No.",
+     "fmt": "text"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "Qualification",
+     "fmt": "text"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "Father's Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "Mothers Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C028",
+     "groups": [],
+     "name": "Marital Status",
+     "fmt": "text"
+    },
+    {
+     "col": "C029",
+     "groups": [],
+     "name": "Reporting Head ECode",
+     "fmt": "text"
+    },
+    {
+     "col": "C030",
+     "groups": [],
+     "name": "Reporting Head Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C031",
+     "groups": [],
+     "name": "Relation",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "CHILD DOB",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "Company",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "Gross Salary",
+     "fmt": "text"
+    },
+    {
+     "col": "C035",
+     "groups": [],
+     "name": "Joining Salary",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [],
+     "name": "Annual CTC",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "Sal Structure",
+     "fmt": "text"
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "D.O.J.Group",
+     "fmt": "text"
+    },
+    {
+     "col": "C039",
+     "groups": [],
+     "name": "P.F. Applicable?",
+     "fmt": "text"
+    },
+    {
+     "col": "C040",
+     "groups": [],
+     "name": "P.F. No.",
+     "fmt": "text"
+    },
+    {
+     "col": "C041",
+     "groups": [],
+     "name": "Previous P.F. No.",
+     "fmt": "text"
+    },
+    {
+     "col": "C042",
+     "groups": [],
+     "name": "E.S.I. Applicable?",
+     "fmt": "text"
+    },
+    {
+     "col": "C043",
+     "groups": [],
+     "name": "ESIC_NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C044",
+     "groups": [],
+     "name": "E.S.I. No.",
+     "fmt": "text"
+    },
+    {
+     "col": "C045",
+     "groups": [],
+     "name": "Universal A/c Number",
+     "fmt": "text"
+    },
+    {
+     "col": "C046",
+     "groups": [],
+     "name": "Basic Salary",
+     "fmt": "text"
+    },
+    {
+     "col": "C047",
+     "groups": [],
+     "name": "D.A.",
+     "fmt": "text"
+    },
+    {
+     "col": "C048",
+     "groups": [],
+     "name": "H.R.A.",
+     "fmt": "text"
+    },
+    {
+     "col": "C049",
+     "groups": [],
+     "name": "C.C.A.",
+     "fmt": "text"
+    },
+    {
+     "col": "C050",
+     "groups": [],
+     "name": "Special Allowance",
+     "fmt": "text"
+    },
+    {
+     "col": "C051",
+     "groups": [],
+     "name": "Extra Allowance",
+     "fmt": "text"
+    },
+    {
+     "col": "C052",
+     "groups": [],
+     "name": "MONTHLY CTC.",
+     "fmt": "text"
+    },
+    {
+     "col": "C053",
+     "groups": [],
+     "name": "Annually Net CTC",
+     "fmt": "text"
+    },
+    {
+     "col": "C054",
+     "groups": [],
+     "name": "Salary Expectation",
+     "fmt": "text"
+    },
+    {
+     "col": "C055",
+     "groups": [],
+     "name": "Conveyance",
+     "fmt": "text"
+    },
+    {
+     "col": "C056",
+     "groups": [],
+     "name": "Medical Allowance",
+     "fmt": "text"
+    },
+    {
+     "col": "C057",
+     "groups": [],
+     "name": "Incentive",
+     "fmt": "text"
+    },
+    {
+     "col": "C058",
+     "groups": [],
+     "name": "Fooding Allowance",
+     "fmt": "text"
+    },
+    {
+     "col": "C059",
+     "groups": [],
+     "name": "Leave Encashment",
+     "fmt": "text"
+    },
+    {
+     "col": "C060",
+     "groups": [],
+     "name": "Medical Reim",
+     "fmt": "text"
+    },
+    {
+     "col": "C061",
+     "groups": [],
+     "name": "Lta",
+     "fmt": "text"
+    },
+    {
+     "col": "C062",
+     "groups": [],
+     "name": "Bonus/Ex-Gratia",
+     "fmt": "text"
+    },
+    {
+     "col": "C063",
+     "groups": [],
+     "name": "Cca",
+     "fmt": "text"
+    },
+    {
+     "col": "C064",
+     "groups": [],
+     "name": "P.Tax",
+     "fmt": "text"
+    },
+    {
+     "col": "C065",
+     "groups": [],
+     "name": "L.W.F.",
+     "fmt": "text"
+    },
+    {
+     "col": "C066",
+     "groups": [],
+     "name": "Inc.Paid",
+     "fmt": "text"
+    },
+    {
+     "col": "C067",
+     "groups": [],
+     "name": "Tds",
+     "fmt": "text"
+    },
+    {
+     "col": "C068",
+     "groups": [],
+     "name": "Esi",
+     "fmt": "text"
+    },
+    {
+     "col": "C069",
+     "groups": [],
+     "name": "Recovery",
+     "fmt": "text"
+    },
+    {
+     "col": "C070",
+     "groups": [],
+     "name": "Cash Short",
+     "fmt": "text"
+    },
+    {
+     "col": "C071",
+     "groups": [],
+     "name": "Diesel Deduction",
+     "fmt": "text"
+    },
+    {
+     "col": "C072",
+     "groups": [],
+     "name": "Penalty",
+     "fmt": "text"
+    },
+    {
+     "col": "C073",
+     "groups": [],
+     "name": "Lwf",
+     "fmt": "text"
+    },
+    {
+     "col": "C074",
+     "groups": [],
+     "name": "Medical",
+     "fmt": "text"
+    },
+    {
+     "col": "C075",
+     "groups": [],
+     "name": "Fuel & Maintenance",
+     "fmt": "text"
+    },
+    {
+     "col": "C076",
+     "groups": [],
+     "name": "Books & Periodicals",
+     "fmt": "text"
+    },
+    {
+     "col": "C077",
+     "groups": [],
+     "name": "Professional Attire",
+     "fmt": "text"
+    },
+    {
+     "col": "C078",
+     "groups": [],
+     "name": "Driver Wages",
+     "fmt": "text"
+    },
+    {
+     "col": "C079",
+     "groups": [],
+     "name": "Meal Voucher",
+     "fmt": "text"
+    },
+    {
+     "col": "C080",
+     "groups": [],
+     "name": "Gross Salary_2",
+     "fmt": "text"
+    },
+    {
+     "col": "C081",
+     "groups": [],
+     "name": "Employeer PF",
+     "fmt": "text"
+    },
+    {
+     "col": "C082",
+     "groups": [],
+     "name": "Employeer ESI",
+     "fmt": "text"
+    },
+    {
+     "col": "C083",
+     "groups": [],
+     "name": "AC NO.2",
+     "fmt": "text"
+    },
+    {
+     "col": "C084",
+     "groups": [],
+     "name": "AC NO.21",
+     "fmt": "text"
+    },
+    {
+     "col": "C085",
+     "groups": [],
+     "name": "GRATITY",
+     "fmt": "text"
+    },
+    {
+     "col": "C086",
+     "groups": [],
+     "name": "T.D.S.",
+     "fmt": "text"
+    },
+    {
+     "col": "C087",
+     "groups": [],
+     "name": "Payment Mode",
+     "fmt": "text"
+    },
+    {
+     "col": "C088",
+     "groups": [],
+     "name": "Passport No.",
+     "fmt": "text"
+    },
+    {
+     "col": "C089",
+     "groups": [],
+     "name": "FATHER DOB",
+     "fmt": "text"
+    },
+    {
+     "col": "C090",
+     "groups": [],
+     "name": "MOTHER DOB",
+     "fmt": "text"
+    },
+    {
+     "col": "C091",
+     "groups": [],
+     "name": "SPOUSE DOB",
+     "fmt": "text"
+    },
+    {
+     "col": "C092",
+     "groups": [],
+     "name": "CHILD NAME_2",
+     "fmt": "text"
+    },
+    {
+     "col": "C093",
+     "groups": [],
+     "name": "Relation_2",
+     "fmt": "text"
+    },
+    {
+     "col": "C094",
+     "groups": [],
+     "name": "CHILD DOB_2",
+     "fmt": "text"
+    },
+    {
+     "col": "C095",
+     "groups": [],
+     "name": "LIC No.",
+     "fmt": "text"
+    },
+    {
+     "col": "C096",
+     "groups": [],
+     "name": "P.A.policy no.",
+     "fmt": "text"
+    },
+    {
+     "col": "C097",
+     "groups": [],
+     "name": "Mediclaim No.",
+     "fmt": "text"
+    },
+    {
+     "col": "C098",
+     "groups": [],
+     "name": "Fooding Details",
+     "fmt": "text"
+    },
+    {
+     "col": "C099",
+     "groups": [],
+     "name": "Accomodation Details",
+     "fmt": "text"
+    },
+    {
+     "col": "C100",
+     "groups": [],
+     "name": "Desig. Band",
+     "fmt": "text"
+    },
+    {
+     "col": "C101",
+     "groups": [],
+     "name": "Annual Gross",
+     "fmt": "text"
+    },
+    {
+     "col": "C102",
+     "groups": [],
+     "name": "Hold Salary ?",
+     "fmt": "text"
+    },
+    {
+     "col": "C103",
+     "groups": [],
+     "name": "Hold Reason/Remark",
+     "fmt": "text"
+    },
+    {
+     "col": "C104",
+     "groups": [],
+     "name": "Reimbursement A/c No.",
+     "fmt": "text"
+    },
+    {
+     "col": "C105",
+     "groups": [],
+     "name": "Reimbursement Bank",
+     "fmt": "text"
+    },
+    {
+     "col": "C106",
+     "groups": [],
+     "name": "Notice Days",
+     "fmt": "text"
+    },
+    {
+     "col": "C107",
+     "groups": [],
+     "name": "Date of Confirmation",
+     "fmt": "text"
+    },
+    {
+     "col": "C108",
+     "groups": [],
+     "name": "branch",
+     "fmt": "text"
+    },
+    {
+     "col": "C109",
+     "groups": [],
+     "name": "empstatus",
+     "fmt": "text"
+    },
+    {
+     "col": "C110",
+     "groups": [],
+     "name": "trfreason",
+     "fmt": "text"
+    },
+    {
+     "col": "C111",
+     "groups": [],
+     "name": "trfrdate",
+     "fmt": "text"
+    },
+    {
+     "col": "C112",
+     "groups": [],
+     "name": "trfremark",
+     "fmt": "text"
+    },
+    {
+     "col": "C113",
+     "groups": [],
+     "name": "senior",
+     "fmt": "text"
+    },
+    {
+     "col": "C114",
+     "groups": [],
+     "name": "junior",
+     "fmt": "text"
+    },
+    {
+     "col": "C115",
+     "groups": [],
+     "name": "icustomer",
+     "fmt": "text"
+    },
+    {
+     "col": "C116",
+     "groups": [],
+     "name": "hod",
+     "fmt": "text"
+    },
+    {
+     "col": "C117",
+     "groups": [],
+     "name": "rmanager",
+     "fmt": "text"
+    },
+    {
+     "col": "C118",
+     "groups": [],
+     "name": "jbname",
+     "fmt": "text"
+    },
+    {
+     "col": "C119",
+     "groups": [],
+     "name": "jobprofile",
+     "fmt": "text"
+    },
+    {
+     "col": "C120",
+     "groups": [],
+     "name": "subdesig",
+     "fmt": "text"
+    },
+    {
+     "col": "C121",
+     "groups": [],
+     "name": "sdsgrade",
+     "fmt": "text"
+    },
+    {
+     "col": "C122",
+     "groups": [],
+     "name": "states",
+     "fmt": "text"
+    },
+    {
+     "col": "C123",
+     "groups": [],
+     "name": "Is Active/SEPARATED",
+     "fmt": "text"
+    },
+    {
+     "col": "C124",
+     "groups": [],
+     "name": "Is Store",
+     "fmt": "text"
+    },
+    {
+     "col": "C125",
+     "groups": [],
+     "name": "Employee Role ID",
+     "fmt": "text"
+    },
+    {
+     "col": "C126",
+     "groups": [],
+     "name": "Role Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C127",
+     "groups": [],
+     "name": "JOINING MONTH",
+     "fmt": "text"
+    },
+    {
+     "col": "C128",
+     "groups": [],
+     "name": "LEAVING MONTH",
+     "fmt": "text"
+    },
+    {
+     "col": "C129",
+     "groups": [],
+     "name": "EMAIL ID",
+     "fmt": "text"
+    },
+    {
+     "col": "C130",
+     "groups": [],
+     "name": "MOBILE NUMBER",
+     "fmt": "text"
+    },
+    {
+     "col": "C131",
+     "groups": [],
+     "name": "DATE OF JOINING",
+     "fmt": "text"
+    },
+    {
+     "col": "C132",
+     "groups": [],
+     "name": "NAME OF BANK",
+     "fmt": "text"
+    },
+    {
+     "col": "C133",
+     "groups": [],
+     "name": "A\\C NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C134",
+     "groups": [],
+     "name": "IFSC CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C135",
+     "groups": [],
+     "name": "PAN CARD",
+     "fmt": "text"
+    },
+    {
+     "col": "C136",
+     "groups": [],
+     "name": "ADHAR CARD",
+     "fmt": "text"
+    },
+    {
+     "col": "C137",
+     "groups": [],
+     "name": "UAN",
+     "fmt": "text"
+    },
+    {
+     "col": "C138",
+     "groups": [],
+     "name": "ESIC",
+     "fmt": "text"
+    }
+   ]
+  },
+  {
    "key": "PUNCH",
    "sheet": "PUNCH DETAIL",
    "kind": "detail",
-   "title": "HR Dashboard - Punch Detail (HRMS attendance, month to date)",
-   "table": "HRD_PUNCH",
+   "title": "HR Dashboard - Punch Detail (HRMS attendance, month to date, every location)",
+   "table": "HRD_PUNCHD",
    "depth": 1,
    "store_col": "C001",
    "rows": 600000,
@@ -9333,7 +10530,7 @@
     {
      "col": "C002",
      "groups": [],
-     "name": "LOCATION",
+     "name": "EMP WORK LOC-NM",
      "fmt": "text"
     },
     {
@@ -9351,163 +10548,271 @@
     {
      "col": "C005",
      "groups": [],
-     "name": "DESIGNATION",
+     "name": "D.O.J",
      "fmt": "text"
     },
     {
      "col": "C006",
      "groups": [],
-     "name": "DEPARTMENT",
+     "name": "D.O.L",
      "fmt": "text"
     },
     {
      "col": "C007",
      "groups": [],
-     "name": "ATTENDANCE-DATE",
+     "name": "CRNT-DEPT.",
      "fmt": "text"
     },
     {
      "col": "C008",
      "groups": [],
-     "name": "STATUS",
+     "name": "STATS ST/DC/ HO",
      "fmt": "text"
     },
     {
      "col": "C009",
      "groups": [],
-     "name": "ON LEAVE",
+     "name": "STATS OLD/NEW",
      "fmt": "text"
     },
     {
      "col": "C010",
      "groups": [],
-     "name": "SHIFT",
+     "name": "EMP ATTEND STATUS",
      "fmt": "text"
     },
     {
      "col": "C011",
      "groups": [],
-     "name": "SHIFT START",
+     "name": "AGEING",
      "fmt": "text"
     },
     {
      "col": "C012",
      "groups": [],
-     "name": "SHIFT END",
+     "name": "L WORKING DAY",
      "fmt": "text"
     },
     {
      "col": "C013",
      "groups": [],
-     "name": "PUNCH IN",
+     "name": "D O SEPETAION",
      "fmt": "text"
     },
     {
      "col": "C014",
      "groups": [],
-     "name": "PUNCH OUT",
+     "name": "ATTENDANCE-DATE",
      "fmt": "text"
     },
     {
      "col": "C015",
      "groups": [],
-     "name": "NO OF PUNCH",
+     "name": "FINAL STATUS FROM HRMS",
      "fmt": "text"
     },
     {
      "col": "C016",
      "groups": [],
-     "name": "1 / IN",
+     "name": "TOTAL_PRESENT_DAYS",
      "fmt": "text"
     },
     {
      "col": "C017",
      "groups": [],
-     "name": "2 / OUT",
+     "name": "MACHINE (FULL)",
      "fmt": "text"
     },
     {
      "col": "C018",
      "groups": [],
-     "name": "3 / IN",
+     "name": "MACHINE (HALF)",
      "fmt": "text"
     },
     {
      "col": "C019",
      "groups": [],
-     "name": "4 / OUT",
+     "name": "MANUAL (FULL)",
      "fmt": "text"
     },
     {
      "col": "C020",
      "groups": [],
-     "name": "5 / IN",
+     "name": "MANUAL (HALF)",
      "fmt": "text"
     },
     {
      "col": "C021",
      "groups": [],
-     "name": "6 / OUT",
+     "name": "FINAL STATUS FROM HRMS",
      "fmt": "text"
     },
     {
      "col": "C022",
      "groups": [],
-     "name": "7 / IN",
+     "name": "FINAL STATUS",
      "fmt": "text"
     },
     {
      "col": "C023",
      "groups": [],
-     "name": "8 / OUT",
+     "name": "MACHINE STATUS",
      "fmt": "text"
     },
     {
      "col": "C024",
      "groups": [],
-     "name": "9 / IN",
+     "name": "MIS PUNCH",
      "fmt": "text"
     },
     {
      "col": "C025",
      "groups": [],
-     "name": "10 / OUT",
+     "name": "MANUAL",
      "fmt": "text"
     },
     {
      "col": "C026",
      "groups": [],
-     "name": "REGULARIZED",
+     "name": "TTL WORK HRS (F)",
      "fmt": "text"
     },
     {
      "col": "C027",
      "groups": [],
-     "name": "WORKING MINUTES",
+     "name": "NO OF PUNCH",
      "fmt": "text"
     },
     {
      "col": "C028",
      "groups": [],
-     "name": "LATE MINUTES",
+     "name": "1 / IN",
      "fmt": "text"
     },
     {
      "col": "C029",
      "groups": [],
-     "name": "EARLY MINUTES",
+     "name": "2 / OUT",
      "fmt": "text"
     },
     {
      "col": "C030",
      "groups": [],
-     "name": "PUNCH SOURCE",
+     "name": "3 / IN",
      "fmt": "text"
     },
     {
      "col": "C031",
      "groups": [],
-     "name": "MACHINE",
+     "name": "4 / OUT",
+     "fmt": "text"
+    },
+    {
+     "col": "C032",
+     "groups": [],
+     "name": "5 / IN",
+     "fmt": "text"
+    },
+    {
+     "col": "C033",
+     "groups": [],
+     "name": "6 / OUT",
+     "fmt": "text"
+    },
+    {
+     "col": "C034",
+     "groups": [],
+     "name": "7 / IN",
+     "fmt": "text"
+    },
+    {
+     "col": "C035",
+     "groups": [],
+     "name": "8 / OUT",
+     "fmt": "text"
+    },
+    {
+     "col": "C036",
+     "groups": [],
+     "name": "9 / IN",
+     "fmt": "text"
+    },
+    {
+     "col": "C037",
+     "groups": [],
+     "name": "10 / OUT",
+     "fmt": "text"
+    },
+    {
+     "col": "C038",
+     "groups": [],
+     "name": "GEO FENCE IN",
+     "fmt": "text"
+    },
+    {
+     "col": "C039",
+     "groups": [],
+     "name": "GEO FENCE OUT",
+     "fmt": "text"
+    },
+    {
+     "col": "C040",
+     "groups": [],
+     "name": "MANUAL IN",
+     "fmt": "text"
+    },
+    {
+     "col": "C041",
+     "groups": [],
+     "name": "MANUAL OUT",
+     "fmt": "text"
+    },
+    {
+     "col": "C042",
+     "groups": [],
+     "name": "MCH-MTH-P CONT",
+     "fmt": "text"
+    },
+    {
+     "col": "C043",
+     "groups": [],
+     "name": "MANUAL-MTH-P CONT",
+     "fmt": "text"
+    },
+    {
+     "col": "C044",
+     "groups": [],
+     "name": "TTL-MTH-P CONT",
+     "fmt": "text"
+    },
+    {
+     "col": "C045",
+     "groups": [],
+     "name": "TTL-AVG ATTEND",
+     "fmt": "text"
+    },
+    {
+     "col": "C046",
+     "groups": [],
+     "name": "PUNCH IN LOCATION CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C047",
+     "groups": [],
+     "name": "PUNCH IN LOCATION",
+     "fmt": "text"
+    },
+    {
+     "col": "C048",
+     "groups": [],
+     "name": "PUNCH OUT LOCATION CODE",
+     "fmt": "text"
+    },
+    {
+     "col": "C049",
+     "groups": [],
+     "name": "PUNCH OUT LOCATION",
      "fmt": "text"
     }
    ]

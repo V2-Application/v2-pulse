@@ -216,6 +216,15 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("BGV BGT vs ACT report review explorer not loaded")
+    # LOCAL STAFF BGV GAP REPORT tree (14-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT, in the place of
+    # the flat master hr-local-staff-bgv-gap-report). HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_local_bgv_explorer
+        app.include_router(mis_hr_local_bgv_explorer.router, dependencies=[_Depends(mis_hr_local_bgv_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Local staff BGV gap explorer not loaded")
     # SEAT BGT VS ACT MANPOWER - GAP REPORT Excel grid, GRC PEND PO WISE look (11-Dec-2026, Pinku). HR / EXEC / PLATFORM only.
     try:
         from fastapi import Depends as _Depends
