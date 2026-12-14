@@ -35,11 +35,14 @@ DATA (read straight from Snowflake; the source below is a sub-query, no view of 
   stores      PULSE.HR_RETAIL_EXP - the HR RETAIL one-liner's store list and hierarchy (refreshed daily). ST STATUS = ACTIVE /
               CLOSED / UPC. Candidates with no store code, or at a location outside the list, are extra rows (ST STATUS NO
               STORE CODE / NOT IN STORE LIST) so the totals hold every candidate.
-  candidates  PULSE.HR_LOCAL_STAFF_BGV_RAW - the V2 Parivar HRMS Candidate List (status ids 1 Approved, 2 Rejected, 4 Pending).
+  candidates  BRONZE.HRMS_CANDIDATE + BRONZE.HRMS_CANDIDATE_APPROVAL (daily HRMS sync, from 14-Dec-2026; replaced the one-time
+              10-Dec snapshot PULSE.HR_LOCAL_STAFF_BGV_RAW). Upload date = the approval row's CreatedOn; LP = AuditApprovalStatus,
+              Cluster = ClusterManagerApprovalStatus, HR = HRApprovalStatus (1 Approved, 2 Rejected, 4 Pending); store =
+              LOCATION -> HRMS_LOCATION_MASTER.STCode. Every candidate counts, also those already approved at every stage (the
+              Candidate List screen hides those); job applicants (IsApplicant, no store) and deleted rows are left out.
   joinings    PULSE.V_HR_EMPLOYEE_MASTER (HRMS, synced daily) - JOINING_DATE at LOC_CD.
-  TD          the Excel's Report Date: the last full day in the candidate data - the day before it was loaded, and never later
-              than yesterday. The Candidate List is a one-time snapshot (10-Dec-2026) until it is in the daily HRMS sync;
-              then TD moves to yesterday by itself.
+  TD          the Excel's Report Date: yesterday, and never later than the day before the last successful candidate sync
+              (BRONZE.HRMS_SYNC_LOG).
 Zero shows as "-" (the Excel's number format). Every count is summed up the tree (Territory > Zone > Cluster > Store).
 
 ACCESS: HR, EXEC and PLATFORM only (mis.py includes the router with hr_only), like the other HRMS grids.
@@ -52,23 +55,31 @@ from .mis_explorer_engine import Explorer, make_reader
 from .mis_hr_retail_explorer import hr_only  # noqa: F401  (re-exported for mis.py)
 
 SCH = "V2RETAIL.PULSE"
+BRZ = "V2RETAIL.BRONZE"
 CFG_TABLE = f"{SCH}.HR_BGV_GAP_EXP_CONFIG"   # made by the engine on an admin's first save
-CAND = f"{SCH}.HR_LOCAL_STAFF_BGV_RAW"       # HRMS Candidate List (snapshot until it is in the HRMS sync)
+CAND = f"{BRZ}.HRMS_CANDIDATE"               # HRMS candidates (daily HRMS sync, from 14-Dec-2026)
+APPR = f"{BRZ}.HRMS_CANDIDATE_APPROVAL"      # their LP (audit) / Cluster / HR approvals, one row per candidate
 
 _SRC = f"""(
 WITH p AS (
   SELECT LEAST(DATEADD(day, -1, CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::DATE),
-               DATEADD(day, -1, MAX(LOADED_AT)::DATE)) AS TD,
-         MAX(LOADED_AT) AS LOADED
-  FROM {CAND}
+               DATEADD(day, -1, COALESCE(MAX(LOG_TS)::DATE, CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::DATE))) AS TD,
+         MAX(LOG_TS) AS LOADED
+  FROM {BRZ}.HRMS_SYNC_LOG
+  WHERE TARGET_TABLE = 'HRMS_CANDIDATE_APPROVAL' AND STATUS = 'SUCCESS'
 ),
 c AS (
-  SELECT COALESCE(NULLIF(UPPER(TRIM(ST_CD)), ''), 'NO STORE') AS ST_CD, ST_NAME AS LOC_NM, DOC_UPLOADED_ON::DATE AS UP,
-         CASE WHEN STATUS_ID = 1 THEN 'A'
-              WHEN 2 IN (STATUS_ID, LP_STATUS_ID, CM_STATUS_ID, HR_STATUS_ID) THEN 'R' ELSE 'P' END AS F,
-         CASE WHEN LP_STATUS_ID = 4 THEN 'LP' WHEN CM_STATUS_ID = 4 THEN 'CL' ELSE 'HR' END AS AT,
-         IFF(2 IN (STATUS_ID, LP_STATUS_ID, CM_STATUS_ID, HR_STATUS_ID), 0, 1) AS NOT_REJ
-  FROM {CAND}
+  SELECT COALESCE(NULLIF(UPPER(TRIM(l."STCode")), ''), 'NO STORE') AS ST_CD, l."LocationName" AS LOC_NM, a."CreatedOn"::DATE AS UP,
+         CASE WHEN k."StatusId" = 1 THEN 'A'
+              WHEN 2 IN (k."StatusId", a."AuditApprovalStatus", a."ClusterManagerApprovalStatus", a."HRApprovalStatus") THEN 'R'
+              ELSE 'P' END AS F,
+         CASE WHEN a."AuditApprovalStatus" = 4 THEN 'LP' WHEN a."ClusterManagerApprovalStatus" = 4 THEN 'CL' ELSE 'HR' END AS AT,
+         IFF(2 IN (k."StatusId", a."AuditApprovalStatus", a."ClusterManagerApprovalStatus", a."HRApprovalStatus"), 0, 1) AS NOT_REJ
+  FROM {CAND} k
+  JOIN {APPR} a ON a."CandidateId" = k."Id"
+  LEFT JOIN {BRZ}.HRMS_LOCATION_MASTER l ON l."LocationId" = TRY_TO_NUMBER(k."LOCATION")
+  WHERE COALESCE(k."IsApplicant", FALSE) = FALSE AND COALESCE(k."IsDeleted", FALSE) = FALSE
+    AND a."CreatedOn" >= (SELECT DATE_TRUNC('month', TD) FROM p)
 ),
 cagg AS (
   SELECT c.ST_CD, MAX(c.LOC_NM) AS LOC_NM,
@@ -207,8 +218,8 @@ def _meta(refresh=False):
            "notices": [f"Report Date (TD) {td:%d-%b-%y}, MTD {td.replace(day=1):%d-%b-%y} to {td:%d-%b-%y}. UPLOAD / REJECTED / "
                        f"PENDING / PENDING AT = V2 Parivar HRMS Candidate List by upload date (final status: Approved, Rejected "
                        f"at any stage, else Pending); APPROVED = HRMS employees who joined the store; BGT = the month's uploads "
-                       f"not rejected; ACT = MTD APPROVED. The Candidate List was loaded {ref} IST and is not in the daily HRMS "
-                       f"sync yet, so the Report Date stays at this load until it is."] if ready else []}
+                       f"not rejected; ACT = MTD APPROVED. Candidates from the daily HRMS sync, last synced {ref} IST."]
+                       if ready else []}
     _META.update(at=time.time(), val=val)
     return val
 
@@ -216,7 +227,7 @@ def _meta(refresh=False):
 EXP = Explorer(
     key="hrbgv", prefix="/api/v1/mis/hr-bgv-gap", name="BGV BGT vs ACT Report Review", read=_read, connect=_connect,
     meta=_meta, source=lambda ready: _SRC,
-    source_label="PULSE.HR_LOCAL_STAFF_BGV_RAW (HRMS Candidate List) + PULSE.V_HR_EMPLOYEE_MASTER + PULSE.HR_RETAIL_EXP",
+    source_label="BRONZE.HRMS_CANDIDATE + HRMS_CANDIDATE_APPROVAL (daily HRMS sync) + PULSE.V_HR_EMPLOYEE_MASTER + PULSE.HR_RETAIL_EXP",
     levels=LEVELS,
     presets={"store": ["TERRITORY", "ZONE", "CLUSTER", "ST"], "product": ["TERRITORY"]},
     cfg_table=CFG_TABLE,
