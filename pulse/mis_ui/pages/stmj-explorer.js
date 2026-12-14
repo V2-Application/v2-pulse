@@ -4218,7 +4218,10 @@
       }
       // P.autoFit: the cell's own side padding (+ border), not a guessed 16 px
       var padX = 16; if (P.autoFit && sample) { var scs = getComputedStyle(sample); padX = Math.max(16, (parseFloat(scs.paddingLeft) || 0) + (parseFloat(scs.paddingRight) || 0) + 6); }
-      st.widths[key] = Math.round(Math.max(key === "_tree" ? 80 : 30, Math.min(3000, w + padX)));
+      // P.fitMax (14-Dec-2026, V64150 RETAIL RECRUITMENT TRACKER: "the columns are very more width"): a fitted column is never
+      // wider than this - a long remark ends in "..." (full text on hover, see the fit block) instead of a 3000 px column
+      var cap = P.fitMax && key !== "_tree" ? P.fitMax : 3000;
+      st.widths[key] = Math.round(Math.max(key === "_tree" ? 80 : 30, Math.min(cap, w + padX)));
       if (quiet) return;
       layoutChanged(); redraw();
     }
@@ -4638,13 +4641,20 @@
           // dragged keeps that width like any other column (st.mw); it opens fitted to its values and Auto-fit brings that back
           // P.head2 (27-Nov-2026, Pinku: "2 words a line, every column"): no column is narrower than its longest heading
           // line, so a heading never wraps past its 2-word lines (also over P.fitData and dragged widths)
+          var hws = {};   // heading white-space per column, set again on the table drawn below (a redraw drops it)
           if (P.head2) fks.forEach(function (k) {   // Shrink mode (st.fm "s"): headings wrap between WORDS - never narrower than the longest word
             var th = k && t.querySelector('th.c[data-k="' + k + '"] .nm'); if (!th) return;
             // word mode (Shrink, or a column this viewer dragged): the heading wraps at spaces and after _ . - so the column
             // can be as narrow as its longest WORD; otherwise it keeps its 2-word lines
             var wm = st.fm === "s" || !!(st.mw || {})[k];
-            th.style.setProperty("white-space", wm ? "pre-wrap" : "", wm ? "important" : "");
-            var hw = Math.max.apply(null, th.textContent.split(wm ? /\s+|(?<=[._\-])/ : "\n").map(function (ln) { return textW(ln, fontOf(th)); }));
+            // P.headLines (14-Dec-2026, RECRUITMENT TRACKER score cards: "AVG. JOB TENURE (NO OF JOB SWITCHED IN LAST 5 YR.)"
+            // made 6 two-word lines and a 154 px heading row): a heading longer than that many 2-word lines wraps by width
+            // instead, the column wide enough for it to take at most that many lines
+            var hl = P.headLines && !wm ? th.textContent.split("\n") : null, lw = hl && hl.length > P.headLines;
+            hws[k] = wm ? "pre-wrap" : lw ? "normal" : "";
+            th.style.setProperty("white-space", hws[k], hws[k] ? "important" : "");
+            var hw = Math.max.apply(null, th.textContent.split(wm || lw ? /\s+|(?<=[._\-])/ : "\n").map(function (ln) { return textW(ln, fontOf(th)); }));
+            if (lw) hw = Math.max(hw, textW(hl.join(" "), fontOf(th)) * 1.4 / P.headLines);
             var need = Math.ceil(hw + 14);
             if ((st.widths[k] || 0) < need) st.widths[k] = need;
           });
@@ -4662,6 +4672,16 @@
             if (have < need) st.widths[ks[ks.length - 1]] += need - have;
           });
           if (JSON.stringify(st.widths) !== wb) drawDetail();
+          var tn = wrap.querySelector("table.sx");   // the table drawn again above, if the widths changed
+          if (tn && tn !== t) Object.keys(hws).forEach(function (k) {
+            var h = hws[k] && tn.querySelector('th.c[data-k="' + k + '"] .nm'); if (h) h.style.setProperty("white-space", hws[k], "important");
+          });
+          if (P.fitMax && tn && tn.tBodies[0]) {   // a value cut off at the P.fitMax width shows whole on hover
+            var capI = fks.map(function (k, i) { return k && st.widths[k] >= P.fitMax ? i : -1; }).filter(function (i) { return i >= 0; });
+            [].forEach.call(tn.tBodies[0].rows, function (tr) {
+              if (tr.cells.length === fks.length) capI.forEach(function (i) { var td = tr.cells[i]; if (!td.title && td.textContent) td.title = td.textContent; });
+            });
+          }
         } finally { FITX.on = false; }
       }
       // (10-Dec-2026: the "Loading rows..." line is gone - the table's own loader (core.js busy overlay) shows instead)
@@ -7278,6 +7298,10 @@
     Object.defineProperty(P, "xlTitle", { get: function () { return "RECRUITMENT-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
     Object.defineProperty(P, "dividerBefore", { get: function () { return R().dividerBefore; } });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true; P.navBtns = true;
+    // 14-Dec-2026 (V64150: "the columns are very more width, fix the ui issues"): remarks / education columns took the width of
+    // their longest text (up to 3000 px) and the score-card headings made a 154 px heading row - columns now fit up to 220 px
+    // (longer text cut with ..., whole on hover) and a heading takes at most 3 lines
+    P.fitMax = 220; P.headLines = 3;
     // 14-Dec-2026 (V64150: "merge these 5 reports into one report and add 5 tabs"): one menu entry, the 5 sheets as tabs
     // 14-Dec-2026 (V64150: "add the grouping option all reports"): the Excel's column grouping ([+] / [-] over the columns) on
     // the 4 candidate sheets, the same column blocks as each sheet; folded at first where the Excel has them folded (PENDING

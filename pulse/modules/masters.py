@@ -401,6 +401,51 @@ def summary(code: str, by: str, q: str = "", filters: str = "", ctx: Ctx = Depen
     return envelope(out, as_of=res["as_of"], cache_hit=res["cache_hit"], by=keys, numbers=nums)
 
 
+# 14-Dec-2026 (user, WAREHOUSE > LORRY RUNNING KM DC TO HUB / HUB TO STORE: "if user chooses any filter data the card
+# will show data accordingly"): the 4 KPI cards of the lorry masters over the SAME search + filters + scope as /rows.
+# "d" = the newest RUN_DATE left after the filters, "m" = 1st of that month to that day - the measures the unfiltered
+# cards read from the bi datasets (scm_lorry_running_km*), same keys, productivity as a fraction. Read by the Masters
+# page only while the table has a search or filter. No data change.
+LORRY_KPI = {"scm-lorry-running-km", "scm-lorry-running-km-dc-hub", "scm-lorry-running-km-hub-store"}
+_LORRY_MEAS = [("lorries", 'count(distinct f."LORRY_NO")'), ("lorry_days", 'sum(f."LORRY_CNT")'),
+               ("running_days", 'sum(f."RUNNING_CNT")'), ("hold_days", 'sum(f."HOLD_CNT")'),
+               ("bgt_km", 'sum(f."BGT_KM")'), ("act_km", 'sum(f."ACT_KM")'),
+               ("productivity", 'sum(f."ACT_KM") / nullif(sum(f."BGT_KM"), 0)'),
+               ("b_zero", 'sum(f."B_ZERO")'), ("b_lt25", 'sum(f."B_LT25")'), ("b_25_49", 'sum(f."B_25_49")'),
+               ("b_50_74", 'sum(f."B_50_74")'), ("b_75_94", 'sum(f."B_75_94")'), ("b_ge95", 'sum(f."B_GE95")')]
+
+
+@router.get("/masters/{code}/lorrykpi")
+def lorry_kpi(code: str, q: str = "", filters: str = "", ctx: Ctx = Depends(VIEW)):
+    if code not in LORRY_KPI:
+        raise HTTPException(404, "No KPI cards for this master.")
+    with db.tx() as cur:
+        m = _master(cur, code, ctx)
+    fl = parse_filters(filters, m)
+    where, binds = build_where(m, ctx, q, fl)
+    meas = ", ".join('%s as "%s"' % (e, k.upper()) for k, e in _LORRY_MEAS)
+    sql = ('with f as (select * from %s where %s), d as (select max("RUN_DATE") as dd from f) '
+           "select 'd' as \"K\", max(d.dd) as \"DAY\", %s from f join d on f.\"RUN_DATE\" = d.dd "
+           "union all select 'm', max(d.dd), %s from f join d on f.\"RUN_DATE\" between date_trunc('month', d.dd) and d.dd"
+           % (_src(m), where, meas, meas))
+    try:
+        res = gateway.run_sql("master:%s:lorrykpi" % code, sql, binds, _key(m, ctx, "lorrykpi", q.strip().lower(), fl),
+                              ctx.user_id, cache_seconds=max(m["cache_seconds"], 300), max_rows=2, bucket="mstv",
+                              limit=MASTER_RATE_PER_HOUR * 2, executor=EXECUTOR)
+    except gateway.GatewayError as e:
+        raise HTTPException(e.status, str(e))
+    cols = [c.lower() for c in res["columns"]]
+    got = {str(dict(zip(cols, r)).get("k")): dict(zip(cols, r)) for r in res["rows"]}
+    day = next((str(v["day"])[:10] for v in got.values() if v.get("day") is not None), None)
+    keys = [k for k, _ in _LORRY_MEAS]
+
+    def part(r):
+        r = r or {}
+        return {"columns": [{"key": k} for k in keys],
+                "rows": [[None if r.get(k) is None else float(r[k]) for k in keys]]}
+    return {"data": {"day": day, "d": part(got.get("d")), "m": part(got.get("m"))}}
+
+
 def _scales(m, ctx) -> dict:
     """Decimal places of each NUMBER column of the master's view (PROD_Q NUMBER(18,3) -> 3), so the Excel
     export shows 1.000 where the report does. Metadata only (no warehouse), cached for a day."""
