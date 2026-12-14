@@ -302,7 +302,7 @@ def ceo_cockpit_js():
     return FileResponse(os.path.join(CEO, "cockpit.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
-# B&M Head Cockpit (linked from the B&M Reports tree, folder 'B&M Cockpit'). Plain HTML like the CEO page.
+# B&M Head Cockpit (no longer in the B&M Reports tree since 14-Dec-2026; open by URL). Plain HTML like the CEO page.
 BMCK = os.path.join(os.path.dirname(__file__), "bm")
 
 

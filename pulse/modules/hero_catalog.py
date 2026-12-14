@@ -925,6 +925,14 @@ except Exception as _scmi_err:  # noqa: BLE001
     import logging as _lg
     _lg.getLogger('pulse').warning('scminward pack not loaded: %s', _scmi_err)
 try:  # optional pack: a missing or broken module must not stop the portal starting
+    from . import rdcmasters as _rdcm  # noqa: E402
+    DATASETS.extend(_rdcm.DATASETS)
+    REPORTS.extend(_rdcm.REPORTS)
+except Exception as _rdcm_err:  # noqa: BLE001
+    _rdcm = None
+    import logging as _lg
+    _lg.getLogger('pulse').warning('rdcmasters pack not loaded: %s', _rdcm_err)
+try:  # optional pack: a missing or broken module must not stop the portal starting
     from . import masterdash as _mdsh  # noqa: E402
     DATASETS.extend(_mdsh.DATASETS)
     REPORTS.extend(_mdsh.REPORTS)
@@ -1126,6 +1134,8 @@ def seed(cur):
         _scmf.seed(cur, rid)
     if _scmi:
         _scmi.seed(cur, rid)
+    if _rdcm:
+        _rdcm.seed(cur, rid)
     if _mdsh:
         _mdsh.seed(cur, rid)
     if _exps:
@@ -1177,7 +1187,7 @@ def seed(cur):
         cur.execute('rollback to savepoint ceo_ckpt')
         import logging
         logging.getLogger('pulse').warning('ceo_cockpit not seeded: %s', _ceo_err)
-    # B&M Head Cockpit link in the B&M (SOURCING) tree + grantable role BM_COCKPIT (bm_cockpit.py). Own savepoint.
+    # B&M Head Cockpit: grantable role BM_COCKPIT; archives the old 'B&M Cockpit' tree folder (bm_cockpit.py). Own savepoint.
     cur.execute('savepoint bm_ckpt')
     try:
         from . import bm_cockpit
