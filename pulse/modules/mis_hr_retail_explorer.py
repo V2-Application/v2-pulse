@@ -256,11 +256,31 @@ FORMATS = {c["id"]: {"rules": [dict(r, s=dict(r["s"])) for r in _SHEX_RULES]}
            for c in MEASURES if c["label"] in ("SH/EX", "SHT/EXC", "TTL MNPR SHORT/EXCESS")}
 
 
+def _outline():
+    """Excel-style column grouping (14-Dec-2026, V64150: "add the grouping option to this report"): [+] / [-] over the columns
+    fold the detail of each block and leave its summary column showing - as Excel's grouping, where the summary column sits
+    beside the group. Adjacent grouped columns would merge into one fold, so every group is followed by a column that stays:
+    NON-MANAGEMENT / TTL SM / TTL ASM, STORE NAPS, each NAPS and each COMMANDO designation -> SH/EX (STORE NAPS also NAPS
+    COMP%); SEAT MASTER -> TTL MNPR SHORT/EXCESS; the 13 document blocks -> DISP. TOTAL; TTL PRESENT ATT. MANPOWER -> SHT/EXC;
+    attendance PRESENT ... OTHER LOCATION PUNCHING -> JOINING; BGV -> SEPERATION. STATUS (6 store counts) is not grouped.
+    Everything starts open; a viewer's folds are kept in the browser."""
+    keep_bands = {"STATUS", "DISP. TOTAL", "JOINING", "SEPERATION", "ATTRITION %", "WITHOUT NAPS STORE"}
+    keep_labels = {"SH/EX", "TTL MNPR SHORT/EXCESS", "SHT/EXC", "NAPS COMP%"}
+    return {c["id"]: 1 for c in MEASURES if c["band"] not in keep_bands and c["label"] not in keep_labels}
+
+
+OUTLINE = _outline()
+
+
 def _config(refresh=False):
     """Until an admin saves a layout, the Excel's sections and column order are the layout (nothing is written)."""
     v = _engine_config(refresh)
     if not v.get("updated_by"):
         v = dict(v, layout=dict(_default_layout(), **(v.get("layout") or {})))
+    lay = dict(v.get("layout") or {})
+    if not lay.get("outline"):   # an admin's own grouping (Format > Group) wins
+        lay["outline"] = dict(OUTLINE)
+        v = dict(v, layout=lay)
     fm = {k: dict(f) for k, f in FORMATS.items()}
     for k, f in (v.get("formats") or {}).items():
         fm[k] = dict(fm.get(k) or {}, **(f or {}))

@@ -175,6 +175,15 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("HR salary gap explorer not loaded")
+    # RETAIL RECRUITMENT TRACKER - SUMMARY-RPT / PENDING / DONE / HOLD / REJECTED trees (14-Dec-2026, V64150). HR / EXEC / PLATFORM only.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_recruit_explorers
+        for r in mis_hr_recruit_explorers.routers():
+            app.include_router(r, dependencies=[_Depends(mis_hr_recruit_explorers.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR recruitment explorers not loaded")
     # HIERARCHY TRACKER - MANPOWER PLAN tree (10-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
     try:
         from fastapi import Depends as _Depends
@@ -206,6 +215,14 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("FBCJ entry gap explorer not loaded")
+    # DIV / SSN WISE SPACE VS SALE CONTRIBUTION gap trees (14-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT >
+    # GAP REPORT): one explorer for both reports (DIV WISE | SSN DIV WISE, SSN WISE | SSN DIV WISE). Guarded.
+    try:
+        from . import mis_space_sale_gap_explorer
+        app.include_router(mis_space_sale_gap_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("space vs sale gap explorer not loaded")
     # SM-ASM E-CODE RELEASE GAP REPORT Excel grid (11-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT).
     # HR / EXEC / PLATFORM only. Guarded.
     try:

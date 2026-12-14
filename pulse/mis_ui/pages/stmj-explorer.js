@@ -1084,9 +1084,9 @@
           var t = T[i], frz = !!st.frozen[m.k];
           if (r < t.length) {
             var key = t.slice(0, r + 1).join(" / ");   // same text = one merged heading, even across two heading entries
-            if (run && run.key === key && run.frz === frz) run.th.colSpan += 1;
+            if (run && run.key === key && run.frz === frz) { run.th.colSpan += 1; run.ks.push(m.k); run.th.setAttribute("data-ks", run.ks.join("|")); }
             else {
-              run = { key: key, frz: frz, th: el("th", { "class": "grp" + (frz ? " frz" : "") + (blk[m.k] ? " sx-blk" : ""), colspan: "1", text: t[r] + (r === t.length - 1 ? headSlot(groupOf(m.k)) : ""), title: t.slice(0, r + 1).join(" › "), style: frz ? { left: lefts[m.k] + "px" } : null }) };
+              run = { key: key, frz: frz, ks: [m.k], th: el("th", { "class": "grp" + (frz ? " frz" : "") + (blk[m.k] ? " sx-blk" : ""), colspan: "1", "data-ks": m.k, "data-nm": t[r], text: t[r] + (r === t.length - 1 ? headSlot(groupOf(m.k)) : ""), title: t.slice(0, r + 1).join(" › "), style: frz ? { left: lefts[m.k] + "px" } : null }) };
               rows[r].appendChild(run.th); headDrop(run.th, groupOf(m.k), t.slice(0, r + 1)); headEdit(run.th, t.slice(0, r + 1)); headDrag(run.th, t.slice(0, r + 1));
             }
           } else { run = null; if (r === t.length) rows[r].appendChild(cells[i]); }
@@ -4648,6 +4648,19 @@
             var need = Math.ceil(hw + 14);
             if ((st.widths[k] || 0) < need) st.widths[k] = need;
           });
+          // 14-Dec-2026 (V64150, HR RETAIL with its column groups folded: "the column names very big shape"): a block heading
+          // over few narrow columns (e.g. NON-MANAGEMENT over its one SH/EX column) broke letter by letter into a tall header.
+          // The columns under a block heading are together at least as wide as its longest word, so it wraps between words
+          // only; the shortfall goes to the block's last column.
+          [].forEach.call(t.querySelectorAll("thead th.grp[data-ks]"), function (g) {
+            var ks = g.getAttribute("data-ks").split("|"), nm = g.getAttribute("data-nm") || "";
+            if (!nm || ks.some(function (k) { return !st.widths[k]; })) return;
+            var gcs = getComputedStyle(g), pad = (parseFloat(gcs.paddingLeft) || 0) + (parseFloat(gcs.paddingRight) || 0) + (parseFloat(gcs.borderLeftWidth) || 0) + (parseFloat(gcs.borderRightWidth) || 0);
+            var gf = gcs.fontStyle + " " + gcs.fontWeight + " " + gcs.fontSize + " " + gcs.fontFamily, ls = parseFloat(gcs.letterSpacing) || 0;
+            var need = Math.ceil(Math.max.apply(null, nm.split(/\s+|(?<=[\/\-])/).map(function (w) { return textW(w, gf) + ls * w.length; })) + pad + 10);
+            var have = ks.reduce(function (a, k) { return a + st.widths[k]; }, 0);
+            if (have < need) st.widths[ks[ks.length - 1]] += need - have;
+          });
           if (JSON.stringify(st.widths) !== wb) drawDetail();
         } finally { FITX.on = false; }
       }
@@ -6862,6 +6875,80 @@
     register("fbcj-entry-gap", P);
   })();
 
+  // ── DIV / SSN WISE SPACE VS SALE CONTRIBUTION (14-Dec-2026, V64150: the Retail Planning Excel
+  // "DIV_SSN_WISE_SPACE_VS_SALE_UPDATED (2).xlsx" - "2 gap reports: DIV WISE | SSN DIV WISE and SSN WISE | SSN DIV WISE" in
+  // Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT). Server pulse/modules/mis_space_sale_gap_explorer.py (one explorer for
+  // both). Each report = one menu entry with its 2 sheets as tabs; each tab opens as the sheet's tree (store > DIV, store >
+  // SSN, store > SSN > DIV) with CONT% = share of the row above. Excel colours: headings white on #4F81BD (#375623 on SSN DIV
+  // WISE), REASON / ACTION / REMARKS yellow.
+  (function () {
+    var RPT = {
+      "div-dw": { g: "div", t: "DIV WISE", tree: ["ST", "DIV"] },
+      "div-sdw": { g: "div", t: "SSN DIV WISE", tree: ["ST", "SSN", "DIV"] },
+      "ssn-sw": { g: "ssn", t: "SSN WISE", tree: ["ST", "SSN"] },
+      "ssn-sdw": { g: "ssn", t: "SSN DIV WISE", tree: ["ST", "SSN", "DIV"] }
+    };
+    var NAME = { div: "DIV WISE SPACE VS SALE CONTRIBUTION", ssn: "SSN WISE SPACE VS SALE CONTRIBUTION" };
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "div-dw"; }
+    function R() { return RPT[rk()]; }
+    if (!document.getElementById("ssgap-css")) document.head.appendChild(el("style", { id: "ssgap-css",
+      text:
+        "html[data-ssgap] table.sx thead th{background:#4F81BD!important;color:#fff!important;border-color:#000!important;font-weight:700;font-family:Arial,sans-serif}" +
+        "html[data-ssgap] table.sx thead th .nm,html[data-ssgap] table.sx thead th .ic button{color:#fff!important}" +
+        "html[data-ssgap=sdw] table.sx thead th{background:#375623!important}" +
+        "html[data-ssgap] table.sx thead th[data-k^=\"B_\"]{background:#FFFF00!important;color:#000!important}" +
+        "html[data-ssgap] table.sx thead th[data-k^=\"B_\"] .nm,html[data-ssgap] table.sx thead th[data-k^=\"B_\"] .ic button{color:#000!important}" +
+        "html[data-ssgap] table.sx thead tr.sx-olr th{background:var(--surface)!important}" +
+        "html[data-ssgap] table.sx tr.sx-tot td{background:#DCE6F1!important;color:#000;font-weight:700}" +
+        "html[data-ssgap] table.sx tbody td{border-color:#000!important}" }));
+    if (/^\/mis\/space-sale-gap/.test(location.pathname)) document.documentElement.setAttribute("data-ssgap", /sdw$/.test(rk()) ? "sdw" : "1");
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/space-sale-gap", short: "Space vs Sale", frozen0: "_d_ST_CD",
+      dimNames: { ST_CD: "ST CD", ST_NM: "ST NM", DIV_NM: "DIV" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      storeH: ["COMPANY", "STATE", "ST"], storeAttrH: [],
+      prodH: ["SSN", "DIV"], attrH: [],
+      storePill: "Store", prodPill: "SSN / DIV", wideDims: ["ST_NM", "STATE"],
+      grain: "store x SSN x DIV", allName: "ALL STORES", rowLabel: "rows",
+      quickF: ["STATE", "ST", "SSN", "DIV"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^m_space$/, notBuilt: "The sale / space data is not available yet.",
+      presetLabels: { store: "STATE › STORE", product: "SSN › DIV" },
+      searchPh: "Jump to store, state, SSN, DIV…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "Space", "MTD Sale", "TD Sale"],
+      tiles: function (v, ready) {
+        var f2 = function (x) { return M.fmt(Number(x || 0), "dec"); };
+        return [asOfTile(ready, "sale up to"),
+          { k: "Stores", v: M.fmt(Number(v.T_ST || 0), "int"), s: "with space or sale" },
+          { k: "Space", v: f2(v.T_SP), s: "MRST budget gondolas" },
+          { k: "MTD Sale", v: f2(v.T_MTD), s: "Rs lakh" },
+          { k: "TD Sale", v: f2(v.T_TD), s: "Rs lakh" }];
+      },
+      init: function (st, LV) {
+        st.view = "tree"; st.gmode = "filter"; st.levels = R().tree.filter(function (k) { return LV[k]; });
+        st.sort = null; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Object.defineProperty(P, "sub", { get: function () {
+      return NAME[R().g] + " - " + R().t + ": space (MRST budget gondolas of the month) against MTD / TD sale (Rs lakh). CONT% = the row's share of the row above it (" +
+        (R().tree.length > 2 ? "SSN of its store, DIV of its store x SSN" : R().tree[1] === "DIV" ? "DIV of its store" : "SSN of its store") +
+        "; ALL STORES = share of all stores). DIFF = sale CONT% - space CONT%. REASON / ACTION / REMARKS are blank, as in the Excel.";
+    } });
+    P.olLeft = true; P.fitAlways = true; P.crosshair = true; P.filterRow = true; P.xlSame = true; P.navBtns = true;
+    Object.defineProperty(P, "stateKey", { get: function () { return "ssgap1.state." + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return NAME[R().g] + " - " + R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return (R().g + "_" + R().t).toUpperCase().replace(/[^A-Z0-9]+/g, "_") + "_SPACE_VS_SALE"; } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return (R().g.toUpperCase() + "-" + R().t).replace(/[^A-Z0-9]+/g, "-") + "-SPACE-VS-SALE-"; } });
+    P.tabKey = rk;
+    P.tabs = function () {
+      var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "", g = R().g;
+      return Object.keys(RPT).filter(function (k) { return RPT[k].g === g; })
+        .map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
+    };
+    register("space-sale-gap", P);
+  })();
+
   // ── SM-ASM E-CODE RELEASE GAP REPORT (11-Dec-2026, V64150: the Retail HR Excel "SM  ASM E-CODE RELEASE GAP REPORT.xlsx" in
   // Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT - "same Excel format, design, colour, structure"). Server
   // pulse/modules/mis_hr_smasm_gap_explorer.py over PULSE.V_HR_EMPLOYEE_MASTER (HRMS) + PULSE.V_ADMIN_HIERARCHY. One row per
@@ -7098,6 +7185,141 @@
     Object.defineProperty(P, "title", { get: function () { return "DESIGNATION WISE SALARY GAP REPORT"; } });
     Object.defineProperty(P, "stem", { get: function () { return "DESIGNATION_WISE_SALARY_GAP_REPORT"; } });
     register("hr-salary-gap", P);
+  })();
+
+  // ── RETAIL RECRUITMENT TRACKER (14-Dec-2026, V64150: the 5 sheets of RETAIL_RECRUITMENT_TRACKER.xlsx "same excel structure and
+  // in tree format", Retail Support > 03-RETAIL HR > Recruitment). ?rpt=rc-summary | rc-pending | rc-done | rc-hold | rc-rejected.
+  // Server pulse/modules/mis_hr_recruit_explorers.py over RETAIL_HUB.RC_CANDIDATES + RC_STAGES (the recruitment app).
+  (function () {
+    var onPage = /^\/mis\/hr-recruit/.test(location.pathname);
+    if (!document.getElementById("hrrc-css")) document.head.appendChild(el("style", { id: "hrrc-css",
+      text:
+        "html[data-hrrc] table.sx thead th{color:#000!important;border-color:#000!important;font-weight:700;font-family:Calibri,sans-serif}" +
+        "html[data-hrrc] table.sx thead th .nm,html[data-hrrc] table.sx thead th .ic button{color:#000!important}" +
+        "html[data-hrrc] table.sx thead th.grp{background:#BDD7EE!important;color:#000!important}" +
+        "html[data-hrrc] table.sx thead tr.sx-olr th{background:var(--surface)!important}" +
+        "html[data-hrrc] table.sx tr.sx-tot td{background:#E2EFDA!important;color:#000;font-weight:700}" +
+        "html[data-hrrc] table.sx tbody td{border-color:#000!important}" +
+        "html[data-hrrc] table.sx th.sx-blk,html[data-hrrc] table.sx td.sx-blk,html[data-hrrc] table.sx th.sx-ydiv,html[data-hrrc] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" }));
+    if (onPage) document.documentElement.setAttribute("data-hrrc", "1");
+    if (onPage && /\bembed=1\b/.test(location.search)) {
+      document.documentElement.classList.add("mis-embed");
+      document.head.appendChild(el("style", { text: "html.mis-embed .side,html.mis-embed .mast-top,html.mis-embed #pa-root,html.mis-embed .title-row .sub{display:none!important}" +
+        "html.mis-embed .app{grid-template-columns:minmax(0,1fr)!important}html.mis-embed .content{padding:8px 10px 16px!important}" }));
+    }
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    var DATES = {};
+    ["STATUS_ON", "SCREENING_ACT", "INT1_BGT", "INT1_ACT", "INT2_BGT", "INT2_ACT", "INT3_BGT", "INT3_ACT", "DOC_BGT", "DOC_ACT", "BGV_BGT",
+     "BGV_ACT", "SALARY_BGT", "SALARY_ACT", "OFFER_BGT", "OFFER_ACT", "PJ_RESIGN_ACT", "PJ_POLICE_ACT", "PREJOIN_BGT", "PJ_REV_DT",
+     "PREJOIN_ACT", "JOINING_BGT", "JOINING_ACT"].forEach(function (k) { DATES[k] = xlDate; });
+    var CAND = { storeH: ["COMPANY", "STAGE", "STATE", "LOC", "CAND"], prodH: ["ACCOUNTABLE", "SELECTED", "SOURCE"],
+      storePill: "Status / state", prodPill: "Accountable / role", frozen0: "_d_CAND_NO",
+      wideDims: ["APPLICANT_NM", "LOCATION", "ACCOUNTABLE", "REQUISITION_BY", "HR_REMARKS", "STATUS_REASON", "PC3_NAME", "PC2_NAME", "PC1_NAME",
+        "CC_NAME", "UNIVERSITY", "SCREENING_REMARKS", "INT1_REMARKS", "INT2_REMARKS", "INT3_REMARKS", "DOC_REMARKS", "BGV_REMARKS",
+        "SALARY_REMARKS", "OFFER_REMARKS", "PREJOIN_REMARKS", "JOINING_REMARKS"],
+      quickF: ["STAGE", "STATE", "LOC", "ACCOUNTABLE", "SELECTED", "SOURCE"],
+      grain: "candidate", allName: "all candidates", rowLabel: "candidates", searchPh: "Jump to state, location, candidate…",
+      presetLabels: { store: "FINAL STATUS › STATE › LOCATION › CANDIDATE", product: "Accountable / selected for / source" },
+      tree: ["STAGE", "STATE", "LOC", "CAND"], dividerBefore: [] };
+    var RPT = {
+      "rc-summary": { t: "SUMMARY-RPT", sub: "RETAIL RECRUITMENT TRACKER - SUMMARY-RPT: pending candidates by PARTICULAR (current stage, in the pipeline order) and the TO BE JOINED candidates expected to join this month / next month. Live from the recruitment app.",
+        tiles: [["Pending", "candidates in process"], ["Join this month", "to be joined"], ["Join next month", "to be joined"], ["States", ""]],
+        storeH: ["COMPANY", "STAGE", "STATE", "LOC", "CAND"], prodH: ["ACCOUNTABLE", "SELECTED"], storePill: "Particular", prodPill: "Accountable",
+        frozen0: null, wideDims: ["REMARKS"], quickF: ["STAGE", "STATE", "ACCOUNTABLE", "SELECTED"], grain: "candidate", allName: "all candidates",
+        rowLabel: "candidates", searchPh: "Jump to particular, state, candidate…",
+        presetLabels: { store: "PARTICULAR › STATE › CANDIDATE", product: "Accountable / selected for" }, tree: ["STAGE", "STATE", "CAND"], dividerBefore: [] },
+      "rc-pending": Object.assign({ t: "PENDING", sub: "RETAIL RECRUITMENT TRACKER - PENDING: candidates in process, the sheet's columns (tracker, previous companies, applicant detail, PART-1 screening ... PART-10 on-boarding, interview score cards). AGEING = days at the current stage. Live from the recruitment app.",
+        tiles: [["Candidates", "in process"], ["States", ""], ["Locations", ""], ["Avg ageing", "days at current stage"]] }, CAND),
+      "rc-done": Object.assign({ t: "DONE - JOINED & BACKOUT", sub: "RETAIL RECRUITMENT TRACKER - DONE: candidates who joined or backed out, the sheet's columns. Live from the recruitment app.",
+        tiles: [["Candidates", "joined + backout"], ["States", ""], ["Locations", ""], ["Backout", "candidates"]] }, CAND),
+      "rc-hold": Object.assign({ t: "HOLD", sub: "RETAIL RECRUITMENT TRACKER - HOLD: candidates on hold with the reason, the sheet's columns. AGEING = days at the current stage. Live from the recruitment app.",
+        tiles: [["Candidates", "on hold"], ["States", ""], ["Locations", ""], ["Avg ageing", "days at current stage"]] }, CAND),
+      "rc-rejected": Object.assign({ t: "REJECTED", sub: "RETAIL RECRUITMENT TRACKER - REJECTED: rejected candidates with the stage and reason, the sheet's columns. Live from the recruitment app.",
+        tiles: [["Candidates", "rejected"], ["States", ""], ["Locations", ""], ["-", ""]] }, CAND),
+      // 14-Dec-2026 (V64150: HR DASHBOARD ONE LINER sheet "HR RECRUITMENT DASHBOARD.", Retail Support > 03-RETAIL HR > Dashboard):
+      // its own menu entry, not one of the tracker's tabs (DASH below)
+      "rc-dash": { t: "HR RECRUITMENT DASHBOARD", full: true,
+        sub: "HR RECRUITMENT DASHBOARD: by state, SM & ASM vacant seats (HRMS seat master) and the recruitment stages from the recruitment app - PENDING = due this month, DONE / APPROVED / REJECTED / HOLD = closed this month, TD = today, MTD = this month. The INTERVIEW block is blank until the interview tracker is in the app.",
+        tiles: [["SM & ASM vacant", "seats"], ["Pending", "DOC + BGV + negotiation, due MTD"], ["Offers MTD", "letters released"], ["Joined MTD", "candidates"]],
+        storeH: ["STATE", "STAGE", "LOC", "CAND"], prodH: ["ACCOUNTABLE", "STAGE"], storePill: "State", prodPill: "Accountable",
+        frozen0: null, wideDims: [], quickF: ["STATE", "STAGE", "ACCOUNTABLE"], grain: "candidate", allName: "all states",
+        rowLabel: "rows", searchPh: "Jump to state, candidate…",
+        presetLabels: { store: "STATE › CANDIDATE", product: "Accountable / stage" }, tree: ["STATE", "CAND"], dividerBefore: [] }
+    };
+    var DASH = { "rc-dash": 1 };
+    var DN = { CAND_NO: "CAND. NO.", LOC_CODE: "LOC.CODE", LOCATION: "LOC.", SUB_DEPT: "SUB-DEPT.", REQUISITION_BY: "REQUISITION GIVEN BY",
+      APPLICANT_NM: "APPLICANT NM", FINAL_STATUS: "STATUS", HR_REMARKS: "HR REMARKS", STATUS_REASON: "REASON", STATUS_ON: "STATUS DATE" };
+    var CODES = Object.keys(RPT).filter(function (k) { return !DASH[k]; }), ALL = Object.keys(RPT);
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return ALL.indexOf(k) >= 0 ? k : CODES[0]; }
+    function R() { return RPT[rk()]; }
+    var P = Object.assign({}, SHARED, {
+      short: "Recruitment", dimFmt: DATES, dimNames: DN, attrH: [], storeAttrH: [],
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      qtyUnit: false, qtyIds: [], sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "The recruitment app's tables have no candidates for this sheet yet.",
+      tileKeys: ["As of", "A", "B", "C", "D"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); }, t = R().tiles;
+        return [asOfTile(ready, "recruitment app"), { k: t[0][0], v: n(v.T_N), s: t[0][1] }, { k: t[1][0], v: n(v.T_A), s: t[1][1] },
+          { k: t[2][0], v: n(v.T_B), s: t[2][1] }, { k: t[3][0], v: t[3][0] === "-" ? "-" : n(v.T_C), s: t[3][1] }];
+      },
+      init: function (st, LV) {
+        st.view = "tree"; st.gmode = "filter"; st.levels = R().tree.filter(function (k) { return LV[k]; });   // opens as the tree
+        st.sort = null; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    ["storeH", "prodH", "storePill", "prodPill", "frozen0", "wideDims", "quickF", "grain", "allName", "rowLabel", "searchPh", "presetLabels", "sub"].forEach(function (k) {
+      Object.defineProperty(P, k, { get: function () { return R()[k]; } });
+    });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/hr-recruit/" + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return R().full ? R().t : "RETAIL RECRUITMENT TRACKER - " + R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return "RECRUITMENT_" + rk().slice(3).toUpperCase(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrrc2.state." + rk(); } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return "RECRUITMENT-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
+    Object.defineProperty(P, "dividerBefore", { get: function () { return R().dividerBefore; } });
+    P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true; P.navBtns = true;
+    // 14-Dec-2026 (V64150: "merge these 5 reports into one report and add 5 tabs"): one menu entry, the 5 sheets as tabs
+    // 14-Dec-2026 (V64150: "add the grouping option all reports"): the Excel's column grouping ([+] / [-] over the columns) on
+    // the 4 candidate sheets, the same column blocks as each sheet; folded at first where the Excel has them folded (PENDING
+    // all, DONE all but the interview parts). A viewer's own [+] / [-] clicks are kept (st.ocl).
+    function d_(a) { return a.map(function (c) { return "_d_" + c; }); }
+    var G_DEPT = d_(["SUB_DEPT", "REQUISITION_BY"]), G_SRC = d_(["SOURCE", "REFERRED_BY_NAME", "REFERRED_BY_ECODE"]),
+      G_SEL = d_(["SELECTED_FOR"]), G_PREV = [], G_APP, G_APP2, G_INT = d_(["SCREENING_ACT", "SCREENING_NM", "SCREENING_STATUS", "SCREENING_REMARKS"]),
+      G_SC2 = ["m_int2_ttl"], G_SC3 = ["m_int3_ttl"],
+      SCK = ["FLOOR", "SOP", "SALES", "TEAM", "STOCK", "COMPLAINTS", "TENURE", "NEWSTORE", "EXCEL", "COMM"];
+    ["PC3", "PC2", "PC1"].forEach(function (p) { G_PREV.push("_d_" + p + "_NAME", "_d_" + p + "_DESIG", "m_" + p.toLowerCase() + "_years", "m_" + p.toLowerCase() + "_months"); });
+    G_APP2 = d_(["NOTICE_PERIOD", "CURRENT_LOCATION"]).concat(["m_current_ctc", "m_inhand", "m_expected_ctc", "m_v2_offered", "m_total_exp", "m_avg_tenure", "m_retail_exp", "_d_RETAIL_EXP_TYPE"]);
+    G_APP = ["m_age"].concat(G_APP2);
+    SCK.forEach(function (c) { G_SC2.push("m_int2_sc_" + c.toLowerCase()); G_SC3.push("m_int3_sc_" + c.toLowerCase()); });
+    ["INT1", "INT2", "INT3"].forEach(function (k) {
+      G_INT = G_INT.concat(d_([k + "_BGT", k + "_ACT", k + "_NM", k + "_DESG", k + "_STATUS"]), k === "INT1" ? ["m_int1_ai_marks"] : [], d_([k + "_REMARKS"]),
+        k === "INT2" ? G_SC2 : k === "INT3" ? G_SC3 : []);
+    });
+    var OUTL = {   // [column ids, folded at first]
+      "rc-pending": [[G_DEPT, 1], [G_SRC, 1], [G_SEL, 1], [G_PREV, 1], [G_APP, 1], [G_INT, 1]],
+      "rc-done": [[G_DEPT, 1], [G_SRC, 1], [G_PREV, 1], [G_APP2, 1], [G_INT, 0]],
+      "rc-hold": [[G_DEPT, 0], [G_SRC, 0], [G_PREV, 0], [G_APP2, 0], [G_INT, 0]],
+      "rc-rejected": [[G_DEPT, 0], [G_SRC, 0], [G_PREV, 0], [G_APP2, 0], [G_INT.slice(0, 4), 0], [G_SC2, 0], [G_SC3, 0]]
+    };
+    Object.defineProperty(P, "outline0", { get: function () {
+      var o = {}; (OUTL[rk()] || []).forEach(function (g) { g[0].forEach(function (k) { o[k] = 1; }); }); return o;
+    } });
+    var init0 = P.init;
+    P.init = function (st, LV, meta) {
+      init0(st, LV, meta);
+      st.ocl = st.ocl || {};
+      (OUTL[rk()] || []).forEach(function (g) { if (g[1]) g[0].forEach(function (k) { st.ocl[k] = 1; }); });
+    };
+    P.tabKey = rk;
+    // the tracker's 5 sheets as tabs; the HR RECRUITMENT DASHBOARD (DASH) opens on its own, without them
+    Object.defineProperty(P, "tabs", { get: function () {
+      if (DASH[rk()]) return null;
+      return function () {
+        var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
+        return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
+      };
+    } });
+    register("hr-recruit", P);
   })();
 
   // ── HIGH ATTRITION STORE GAP REPORT (10-Dec-2026, Pinku: the Retail HR Excel 2.68 ATTRITION TREND REPORT in Retail Support >
