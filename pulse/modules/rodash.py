@@ -522,6 +522,96 @@ def rxl_date(request: Request, d: str, ctx: Ctx = Depends(VIEW)):
     return Response(body, media_type="application/json", headers={"Cache-Control": "no-store"})
 
 
+# 14-Dec-2026 (user): ZM, CM and territory-head Yes/No from the Karma (issue tracker) app, a card after Emp Wise Yes/No.
+# Roster = the Karma employee snapshot (PULSE.V_RODASH_KMYN_ROSTER), filled = Karma Yes/No lines that day (PULSE.V_RODASH_KMYN_DAY).
+# Karma is filled Monday to Friday: T-1D = the last weekday up to the picked date, L7D / MTD count weekdays only.
+KMYN_COLS = [("ZONE", "text", ["ZONE"]), ("ZM NAME", "text", ["ZONE"]), ("GROUP", "text", ["ZONE"]),
+             ("EMP COUNT", "num", ["EMPLOYEES"]), ("EMP Y (T-1D)", "num", ["EMPLOYEES"]), ("EMP N (T-1D)", "num", ["EMPLOYEES"]),
+             ("T-1D", "pct", ["YES/NO FILLED %"]), ("L7D", "pct", ["YES/NO FILLED %"]), ("MTD", "pct", ["YES/NO FILLED %"]),
+             ("YES (MTD)", "num", ["ITEMS"]), ("NO (MTD)", "num", ["ITEMS"])]
+KMYN_GROUPS = ("ZM", "CM", "TERRITORY HEAD")
+
+
+def _kmyn_day(d):
+    if not d:
+        return _date.fromordinal(_date.today().toordinal() - 1)
+    try:
+        return _date.fromisoformat(d)
+    except ValueError:
+        raise HTTPException(400, "Date must be YYYY-MM-DD.")
+
+
+def _kmyn(day):
+    """The SUMMARY rows: zone x group (ZM / CM / TERRITORY HEAD / ALL) and PAN INDIA x group."""
+    from datetime import timedelta as _td
+    wd = lambda x: x.weekday() < 5
+    t1 = day
+    while not wd(t1):
+        t1 -= _td(days=1)
+    first = day.replace(day=1)
+    l7 = [day - _td(days=k) for k in range(7) if wd(day - _td(days=k))]
+    mtd = [first + _td(days=k) for k in range((day - first).days + 1) if wd(first + _td(days=k))]
+    lo = min([first, t1] + l7)
+    ds = day.isoformat()
+    ros = _q("kmyn-ros-" + ds, "select E_CODE, EMP_NAME, GRP, SUB_DEPT_2 ZONE from PULSE.V_RODASH_KMYN_ROSTER where REPORT_DATE = "
+             "(select max(REPORT_DATE) from PULSE.V_RODASH_KMYN_ROSTER where REPORT_DATE <= dateadd(day, 1, %(d)s::date))", {"d": ds})
+    days = _q("kmyn-day-" + lo.isoformat() + "-" + ds, "select E_CODE, to_varchar(ACT_DATE) D, YES_ITEMS Y, NO_ITEMS N from PULSE.V_RODASH_KMYN_DAY "
+              "where ACT_DATE between %(f)s::date and %(t)s::date", {"f": lo.isoformat(), "t": ds})
+    filled, items = {}, {}
+    for r in days:
+        filled.setdefault(r["E_CODE"], set()).add(r["D"])
+        if first.isoformat() <= r["D"] <= ds:
+            y, n = items.get(r["E_CODE"], (0, 0))
+            items[r["E_CODE"]] = (y + int(r["Y"] or 0), n + int(r["N"] or 0))
+    zm = {}
+    for r in ros:
+        if r["GRP"] == "ZM" and r["ZONE"] and r["EMP_NAME"] and r["EMP_NAME"] not in zm.setdefault(r["ZONE"], []):
+            zm[r["ZONE"]].append(r["EMP_NAME"])
+    agg = {}
+    for r in ros:
+        e, f = r["E_CODE"], filled.get(r["E_CODE"], set())
+        zone = r["ZONE"] or "-"
+        for key in ((zone, r["GRP"]), (zone, "ALL"), ("PAN INDIA", r["GRP"]), ("PAN INDIA", "ALL")):
+            a = agg.setdefault(key, [0, 0, 0, 0, 0, 0, 0, 0])
+            a[0] += 1
+            a[1] += 1 if t1.isoformat() in f else 0
+            a[2] += sum(1 for x in l7 if x.isoformat() in f)
+            a[3] += len(l7)
+            a[4] += sum(1 for x in mtd if x.isoformat() in f)
+            a[5] += len(mtd)
+            a[6] += items.get(e, (0, 0))[0]
+            a[7] += items.get(e, (0, 0))[1]
+    order = {g: i for i, g in enumerate(KMYN_GROUPS + ("ALL",))}
+    keys = sorted(agg, key=lambda k: (k[0] != "PAN INDIA", k[0], order.get(k[1], 9)))   # PAN INDIA first: the card takes its role order from the first rows
+    rows = []
+    for z, g in keys:
+        a = agg[(z, g)]
+        rows.append([z, " / ".join(sorted(zm.get(z, []))), g, a[0], a[1], a[0] - a[1], a[1] / a[0] if a[0] else None,
+                     a[2] / a[3] if a[3] else None, a[4] / a[5] if a[5] else None, a[6], a[7]])
+    return rows, t1
+
+
+@router.get("/kmyn")
+def kmyn_meta(d: str = "", ctx: Ctx = Depends(VIEW)):
+    day = _kmyn_day(d)
+    t1 = day
+    while t1.weekday() >= 5:
+        t1 = _date.fromordinal(t1.toordinal() - 1)
+    return {"source": "Karma (issue tracker) app Yes/No via Snowflake", "loaded_at": "", "date": day.isoformat(),
+            "report": {"td": t1.strftime("%d-%b-%Y")}, "sheets": [{"key": "SUMMARY", "sheet": "SUMMARY", "kind": "detail", "title": "ZM / CM / Territory Yes/No"}]}
+
+
+@router.get("/kmyn/{sheet}")
+def kmyn_sheet(sheet: str, d: str = "", ctx: Ctx = Depends(VIEW)):
+    if sheet.upper() != "SUMMARY":
+        raise HTTPException(404, "No such sheet.")
+    rows, t1 = _kmyn(_kmyn_day(d))
+    cols = [{"col": "C%03d" % (i + 1), "name": n, "fmt": f, "groups": g} for i, (n, f, g) in enumerate(KMYN_COLS)]
+    return {"key": "SUMMARY", "sheet": "SUMMARY", "title": "ZM / CM / Territory Yes/No (Karma) - T-1D " + t1.strftime("%d-%b-%Y"),
+            "kind": "detail", "depth": 1, "columns": cols, "rows": rows, "total": len(rows), "offset": 0, "page_rows": len(rows),
+            "level": "", "hide": [], "subtotal": None}
+
+
 @router.get("/bundle")
 def bundle(request: Request, ctx: Ctx = Depends(VIEW)):
     """Every store-level dataset in one call, from memory, limited to the caller's stores and the datasets the caller may read."""

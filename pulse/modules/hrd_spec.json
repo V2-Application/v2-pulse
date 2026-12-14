@@ -904,6 +904,38 @@
      "sum": true
     },
     {
+     "col": "C164",
+     "groups": [
+      "ATTENDANCE",
+      "TTL ATTENDENCE STATUS"
+     ],
+     "name": "SHORT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C165",
+     "groups": [
+      "ATTENDANCE",
+      "TTL ATTENDENCE STATUS"
+     ],
+     "name": "EXCESS",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
      "col": "C057",
      "groups": [
       "ATTENDANCE",
@@ -3243,6 +3275,38 @@
       "MANPOWER"
      ],
      "name": "SHT/EXC",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C149",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "SHORT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C150",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "EXCESS",
      "fmt": "num",
      "bg": "#FFF2CC",
      "gbg": [
@@ -5601,6 +5665,38 @@
      "sum": true
     },
     {
+     "col": "C149",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "SHORT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C150",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "EXCESS",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
      "col": "C042",
      "groups": [
       "ATTENDANCE",
@@ -7942,6 +8038,38 @@
       "MANPOWER"
      ],
      "name": "SHT/EXC",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C149",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "SHORT",
+     "fmt": "num",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#FFF2CC",
+      "#FFF2CC",
+      "#FFF2CC"
+     ],
+     "sum": true
+    },
+    {
+     "col": "C150",
+     "groups": [
+      "ATTENDANCE",
+      "MANPOWER"
+     ],
+     "name": "EXCESS",
      "fmt": "num",
      "bg": "#FFF2CC",
      "gbg": [
