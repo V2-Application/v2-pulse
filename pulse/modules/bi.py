@@ -28,8 +28,14 @@ COL = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 KEY = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
 AGGS = {"sum", "avg", "min", "max", "count", "count_distinct", "ratio", "growth"}
 VISUALS = {"kpi", "column", "bar", "line", "area", "donut", "table", "matrix"}
-OPS = {"in", "not_in", "between", "gte", "lte", "last_days"}
+# contains (14-Dec-2026): text search, case-insensitive - a column filter whose list stops at MAX_ROWS values asks for
+# the values that contain what was typed (GRC vs Putaway: 21k GRC numbers, the 5,000 loaded did not have the one searched).
+OPS = {"in", "not_in", "between", "gte", "lte", "last_days", "contains"}
 MAX_ROWS = 5000
+# 14-Dec-2026 (user: "i need all the rows"): a table visual may ask for up to TABLE_MAX_ROWS rows (its own "limit" in the
+# dashboard; most keep 500-5,000). GRC vs Putaway "Date wise - GRC no wise crate count" has ~22k rows and grows ~160 a day.
+# Slicer / column-filter value lists stay at MAX_ROWS.
+TABLE_MAX_ROWS = 100000
 BI_RATE_PER_HOUR = 900       # a report page fires several small queries; cache hits are free
 EXECUTOR = None              # tests inject a fake Snowflake here
 
@@ -98,7 +104,7 @@ class Query(BaseModel):
     filters: list[Filter] = Field(default_factory=list, max_length=30)
     having: list[Having] = Field(default_factory=list, max_length=5)
     sort: dict | None = None            # {"by": key, "dir": "asc"|"desc"}
-    limit: int = Field(500, ge=1, le=MAX_ROWS)
+    limit: int = Field(500, ge=1, le=TABLE_MAX_ROWS)
 
 
 def _qi(c: str) -> str:
@@ -235,6 +241,11 @@ def build_query(d: dict, q: Query, ctx: Ctx, pg: dict | None = None) -> tuple[st
                 raise HTTPException(422, "Give one value.")
             binds[k] = vals[0]
             where.append("%s %s %%(%s)s" % (col, ">=" if f.op == "gte" else "<=", k))
+        elif f.op == "contains":
+            if len(vals) != 1:
+                raise HTTPException(422, "Give one value.")
+            binds[k] = vals[0].lower()
+            where.append("position(%%(%s)s in lower(%s)) > 0" % (k, _text_sql(dims[f.dim], pg)))
         elif f.op == "last_days":
             try:
                 n = max(1, min(int(vals[0]), 1500))
@@ -284,11 +295,18 @@ def build_query(d: dict, q: Query, ctx: Ctx, pg: dict | None = None) -> tuple[st
     if hv:
         sql += " having " + " and ".join(hv)
     sort = q.sort or {}
-    by, dir_ = sort.get("by"), "desc" if sort.get("dir") == "desc" else "asc"
-    if by in q.dims:
-        sql += ' order by "d_%s" %s nulls last' % (by, dir_)
-    elif by in q.measures:
-        sql += ' order by "m_%s" %s nulls last' % (by, dir_)
+    # 14-Dec-2026: sort.then = more keys for rows that tie on the first one, e.g. the GRC vs Putaway "Day Wise"
+    # table: newest date first, then the biggest GRC crate count inside each date ({"by": "grc_date", "dir": "desc",
+    # "then": [{"by": "grc_crates", "dir": "desc"}]}). Keys that are not a dim / measure of the query are skipped.
+    keys = []
+    for k in [sort] + [x for x in (sort.get("then") or []) if isinstance(x, dict)][:4]:
+        by, dir_ = k.get("by"), "desc" if k.get("dir") == "desc" else "asc"
+        if by in q.dims:
+            keys.append('"d_%s" %s nulls last' % (by, dir_))
+        elif by in q.measures:
+            keys.append('"m_%s" %s nulls last' % (by, dir_))
+    if keys:
+        sql += " order by " + ", ".join(keys)
     elif q.dims:
         sql += " order by 1"
     sql += " limit %d" % q.limit
