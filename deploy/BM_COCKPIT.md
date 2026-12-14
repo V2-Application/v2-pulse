@@ -37,3 +37,9 @@ procedure `SP_BM_CKPT_BUILD()` (~50 s on V2_WH), task `TSK_BM_CKPT_DAILY` at 07:
 
 RAG thresholds are rows of `PULSE.BM_CKPT_KPI` (G_LO/G_HI/A_LO/A_HI, RULE_TEXT): update a row and the
 next build recolours. Source SQL: `Projects\bm-cockpit\snowflake\` on the builder's laptop.
+
+## 14-Dec-2026: folder removed from the B&M tree
+The user asked to remove the **B&M Cockpit** folder so that the B&M (SOURCING) Reports tree shows only the B&M folders.
+`bm_cockpit.seed()` now deletes the cockpit link from that folder and archives the folder (only if it is then empty) at
+startup, and no longer re-creates either. The page `/bm/cockpit`, its API, the role BM_COCKPIT and the Snowflake task are
+unchanged. Roll back by reverting the PR: the old seed re-creates the folder and the link at the next start.

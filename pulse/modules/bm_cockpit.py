@@ -10,7 +10,6 @@ Numbers: Snowflake V2RETAIL.PULSE.BM_CKPT_FACT, built by PULSE.SP_BM_CKPT_BUILD 
 07:20 / 11:20 / 15:20 IST). Thresholds are rows of PULSE.BM_CKPT_KPI: change them there, the next build applies them.
 Actions: Postgres ops.bm_action / ops.bm_action_log (migration 0024)."""
 import re
-import uuid
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -321,18 +320,22 @@ def _json(d):
 # ---- folder, link and grantable role ----------------------------------------------------------------------------------
 
 def seed(cur, rid=None):
-    """A 'B&M Cockpit' folder in the B&M (SOURCING) Reports tree, a link to the page, and the grantable role BM_COCKPIT
-    (view + act) for people whose role does not carry the permissions. Idempotent; a moved link is left where it is."""
+    """The grantable role BM_COCKPIT (view + act) and the cockpit's report row. 14-Dec-2026 (user: "remove cockpit, i want
+    only B&M"): the 'B&M Cockpit' folder is no longer in the B&M (SOURCING) Reports tree - it and the link in it are
+    archived here, and nothing re-creates them. The page /bm/cockpit itself still works for people with bm.cockpit.view."""
     cur.execute("select id from nav.folder where section = 'reports' and tree = %s and parent_id is null and lower(name) = lower(%s)"
                 " and not is_archived", (TREE, FOLDER))
-    f = cur.fetchone()
-    if f:
-        fid = f["id"]
-    else:
-        fid = uuid.uuid4()
-        cur.execute("insert into nav.folder (id, tree, name, description, path, sort_order) values (%s,%s,%s,%s,%s,5)",
-                    (fid, TREE, FOLDER, "The B&M head's single-page RAG view: sale, inventory, buying and supply, with actions.",
-                     "/%s/" % fid))
+    for f in cur.fetchall():
+        cur.execute("delete from nav.item where folder_id = %s and kind = 'report'"
+                    " and report_id in (select id from rpt.report where code = %s)", (f["id"], REPORT_CODE))
+        cur.execute("select 1 from nav.item where folder_id = %s union all"
+                    " select 1 from nav.folder where parent_id = %s and not is_archived limit 1", (f["id"], f["id"]))
+        if not cur.fetchone():   # only archive it when nothing else was put in it
+            cur.execute("update nav.folder set is_archived = true, updated_at = now() where id = %s", (f["id"],))
+    _seed_role(cur)
+
+
+def _seed_role(cur):
     cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags)"
                 " values (%s,%s,%s,'department','SOURCING','Data Platform','link','/bm/cockpit',%s)"
                 " on conflict (code) do update set url = excluded.url",
@@ -340,13 +343,6 @@ def seed(cur, rid=None):
                  " PO pending, T&A, vendor delivery). Click a tile for divisions, categories and the POs / vendors / articles"
                  " behind it; assign an owner and a due date on any row. Built 07:20 / 11:20 / 15:20 IST.",
                  ["B&M", "cockpit", "RAG"]))
-    cur.execute("select id from rpt.report where code = %s", (REPORT_CODE,))
-    rep = cur.fetchone()["id"]
-    cur.execute("select 1 from nav.item i join nav.folder f on f.id = i.folder_id where f.tree = %s and f.section = 'reports'"
-                " and i.report_id = %s", (TREE, rep))
-    if not cur.fetchone():
-        cur.execute("insert into nav.item (id, folder_id, kind, report_id, sort_order) values (%s,%s,'report',%s,5)",
-                    (uuid.uuid4(), fid, rep))
     cur.execute("insert into iam.role (code, name, description, permissions, is_system) values (%s,%s,%s,%s,false)"
                 " on conflict (code) do nothing",
                 (ROLE_CODE, "B&M Cockpit", "Open the B&M Head Cockpit and assign actions on it",

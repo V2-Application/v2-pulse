@@ -1177,7 +1177,7 @@ def seed(cur):
         cur.execute('rollback to savepoint ceo_ckpt')
         import logging
         logging.getLogger('pulse').warning('ceo_cockpit not seeded: %s', _ceo_err)
-    # B&M Head Cockpit link in the B&M (SOURCING) tree + grantable role BM_COCKPIT (bm_cockpit.py). Own savepoint.
+    # B&M Head Cockpit: grantable role BM_COCKPIT; archives the old 'B&M Cockpit' tree folder (bm_cockpit.py). Own savepoint.
     cur.execute('savepoint bm_ckpt')
     try:
         from . import bm_cockpit
