@@ -207,6 +207,15 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("SM-ASM e-code release gap explorer not loaded")
+    # BGV BGT VS ACT REPORT REVIEW tree (14-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT).
+    # HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_bgv_gap_explorer
+        app.include_router(mis_hr_bgv_gap_explorer.router, dependencies=[_Depends(mis_hr_bgv_gap_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("BGV BGT vs ACT report review explorer not loaded")
     # SEAT BGT VS ACT MANPOWER - GAP REPORT Excel grid, GRC PEND PO WISE look (11-Dec-2026, Pinku). HR / EXEC / PLATFORM only.
     try:
         from fastapi import Depends as _Depends
