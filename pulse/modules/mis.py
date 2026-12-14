@@ -277,6 +277,22 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("CURRENT MRDC DISPLAY GAP not loaded")
+    # MRST / MRDC GAP reports (14-Dec-2026): one report per gap of CURRENT MRST / MRDC, each a drill-down tree -
+    # /api/v1/mis/mrst-gap-{fix,qty,contb}, /api/v1/mis/mrdc-gap-{gnd,qty,fill}. Guarded: a problem here never stops the app.
+    try:
+        from . import mis_mrst_gap_hier
+        for r in mis_mrst_gap_hier.routers:
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("MRST GAP reports not loaded")
+    try:
+        from . import mis_mrdc_gap_hier
+        for r in mis_mrdc_gap_hier.routers:
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("MRDC GAP reports not loaded")
     # DFS saved MIS reports as explorers (18-Nov-2026: DAY-WISE-RXL-SUMMARY) - /api/v1/mis/dfs-x/<slug>
     try:
         from . import mis_dfs_rpt_explorers
