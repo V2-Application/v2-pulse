@@ -7042,6 +7042,64 @@
     register("hr-local-bgv", P);
   })();
 
+  // ── DESIGNATION WISE SALARY GAP REPORT (14-Dec-2026, V64150: the Retail HR Excel 2.82 DESIGNATION WISE HIGH SALARY GAP "in the
+  // tree format", the previous month by itself). Server pulse/modules/mis_hr_salary_gap_explorer.py over PULSE.HR_SALARY_MONTHLY
+  // (HRMS payroll). Each store employee's month CTC vs the average CTC of the same state + designation; the Excel's
+  // Designation / State / Store / Employee sheets are the tree's levels STATE > STORE > DESIGNATION > EMPLOYEE.
+  (function () {
+    if (!document.getElementById("salgap-css")) document.head.appendChild(el("style", { id: "salgap-css",
+      text:
+        "html[data-salgap] table.sx thead th{background:#DAE3F3!important;color:#000!important;border-color:#000!important;font-weight:700;font-family:Calibri,sans-serif}" +
+        "html[data-salgap] table.sx thead th .nm,html[data-salgap] table.sx thead th .ic button{color:#000!important}" +
+        "html[data-salgap] table.sx thead th.grp{background:#DAE3F3!important;color:#000!important}" +
+        "html[data-salgap] table.sx thead tr.sx-olr th{background:var(--surface)!important}" +
+        "html[data-salgap] table.sx tr.sx-tot td{background:#E2EFDA!important;color:#000;font-weight:700}" +
+        "html[data-salgap] table.sx tbody td{border-color:#000!important}" +
+        "html[data-salgap] table.sx th.sx-blk,html[data-salgap] table.sx td.sx-blk,html[data-salgap] table.sx th.sx-ydiv,html[data-salgap] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" }));
+    if (/^\/mis\/hr-salary-gap/.test(location.pathname)) document.documentElement.setAttribute("data-salgap", "1");
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/hr-salary-gap", short: "Salary gap", frozen0: "_d_ST_CD",
+      dimNames: { SAL_MONTH: "SALARY MONTH", ST_CD: "STORE CODE", ST_NAME: "STORE", E_CODE: "EMPLOYEE CODE", EMP_NAME: "EMPLOYEE NAME",
+        ORIG_DESIG: "ORIGINAL DESIGNATION", BENCH_DESIG: "BENCHMARK DESIGNATION", ABOVE_AVG: "ABOVE STATE AVG?", HO_REMARKS: "HO REMARKS" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      dividerBefore: ["s_emp", "s_avg_ctc", "s_excess"],   // yellow separators before each block
+      storeH: ["COMPANY", "STATE", "TERRITORY", "ZONE", "CLUSTER", "ST", "EMP"], storeAttrH: [],
+      prodH: ["DESIG", "STATUS", "ABOVE"], attrH: [],
+      storePill: "State / store", prodPill: "Designation",
+      wideDims: ["ST_NAME", "EMP_NAME", "ORIG_DESIG", "BENCH_DESIG", "HO_REMARKS"],
+      sub: "Store employees' salary of the previous month (V2 Parivar HRMS payroll; moves on by itself each month): month CTC (gross + employer PF / ESIC) vs the average CTC of the same state + designation - employees above it, more than 20% higher, monthly excess and gap %.",
+      grain: "employee", allName: "all employees", rowLabel: "employees",
+      quickF: ["STATE", "DESIG", "ZONE", "TERRITORY", "ST", "STATUS", "ABOVE"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^s_excess$/, notBuilt: "The HRMS payroll of the previous month is not available yet.",
+      presetLabels: { store: "STATE › STORE › DESIGNATION › EMPLOYEE", product: "DESIGNATION › STATE › EMPLOYEE" },
+      searchPh: "Jump to state, store, designation, employee…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["Salary month", "Employees", "Above state avg", "More than 20% higher", "Month CTC", "Monthly excess"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        var cr = function (x) { return "₹ " + (Number(x || 0) / 1e7).toFixed(2) + " Cr"; };
+        var mon = ((ready && ready.run_id) || "").split(" (")[0];
+        return [{ k: "Salary month", v: mon || "-", s: "previous month (auto)" },
+          { k: "Employees", v: n(v.T_EMP), s: "store employees paid" },
+          { k: "Above state avg", v: n(v.T_ABOVE), s: (v.T_EMP ? (100 * v.T_ABOVE / v.T_EMP).toFixed(1) + "% of employees" : "") },
+          { k: "More than 20% higher", v: n(v.T_GT20), s: "HO remark" },
+          { k: "Month CTC", v: cr(v.T_CTC), s: "benchmark " + cr(v.T_BENCH) },
+          { k: "Monthly excess", v: cr(v.T_EXCESS), s: "positive gaps only" }];
+      },
+      init: function (st, LV) {
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["STATE", "ST", "DESIG", "EMP"].filter(function (k) { return LV[k]; });   // opens as the tree
+        st.sort = "s_excess"; st.desc = true; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.fitAlways = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "DESIGNATION-WISE-SALARY-GAP-REPORT-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "salgap1.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "DESIGNATION WISE SALARY GAP REPORT"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "DESIGNATION_WISE_SALARY_GAP_REPORT"; } });
+    register("hr-salary-gap", P);
+  })();
+
   // ── HIGH ATTRITION STORE GAP REPORT (10-Dec-2026, Pinku: the Retail HR Excel 2.68 ATTRITION TREND REPORT in Retail Support >
   // 01-PAN INDIA SUPPORT, "same format, same theme with colour"). Server pulse/modules/mis_hr_attrition_explorer.py over
   // PULSE.V_HR_HIGH_ATTRITION_STORE (HRMS). One row per store as the sheet "Store Attrition %" (light-blue headings, month %

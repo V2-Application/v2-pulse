@@ -167,6 +167,14 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("HR GAP explorers not loaded")
+    # DESIGNATION WISE SALARY GAP REPORT tree, previous month's payroll (14-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_salary_gap_explorer
+        app.include_router(mis_hr_salary_gap_explorer.router, dependencies=[_Depends(mis_hr_salary_gap_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR salary gap explorer not loaded")
     # HIERARCHY TRACKER - MANPOWER PLAN tree (10-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
     try:
         from fastapi import Depends as _Depends
