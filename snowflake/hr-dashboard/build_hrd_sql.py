@@ -91,6 +91,7 @@ g, dg = ["ATTENDANCE", "MANPOWER"], ["ATTENDANCE", "TTL ATTENDENCE STATUS"]   # 
 m(g, "BGT", "num", "S(MP_BGT)", YEL, dgroups=dg, dname="BGT STAFF"); m(g, "ACT", "num", "S(PRES_TD)", YEL, dgroups=dg, dname="ACT PRESENT")
 m(g, "COMP", "pct", "S(PRES_TD) / nullif(S(MP_BGT), 0)", YEL, ratio=("ACT", "BGT"), dgroups=dg)
 m(g, "SHT/EXC", "num", "S(PRES_TD) - S(MP_BGT)", YEL, dgroups=dg)
+G_ATT, DG_ATT, SEQ_SE = g, dg, M[-1]["seq"]   # SHORT / EXCESS (14-Dec-2026) show right after SHT/EXC
 for h, k in (("PRESENT", "PRES"), ("ABSENT", "ABS"), ("MISS PUNCH", "MIS"), ("LEAVE", "LV")):
     m(["ATTENDANCE", h], "TD", "num", "S(%s_TD)" % k, YEL); m(["ATTENDANCE", h], "MTD", "num", "S(%s_MTD)" % k, YEL)
     if k == "ABS":
@@ -138,6 +139,9 @@ m(["ST-MNGMT"], "DIFF", "num", "(%s) - (%s)" % (ma, mb), BLU, seq=-28)
 m(["ATTENDANCE", "WEEK-OFF"], "TD", "num", "S(WO_TD)", YEL, seq=SEQ_WO, hide=("REG",))   # TERITORY WISE has no WEEK-OFF
 m(["ATTENDANCE", "WEEK-OFF"], "MTD", "num", "S(WO_MTD)", YEL, seq=SEQ_WO + 1, hide=("REG",))
 m(["NO. OF STORE"], "ACTIVE", "num", "S(ACT_ST)", BLU, seq=-40, hide=("DASH", "CLUSTER", "ZONE"))   # TERITORY WISE only
+# SHT/EXC split per store (14-Dec-2026, user): SHORT = stores below budget (negative), EXCESS = stores above; SHORT + EXCESS = SHT/EXC
+m(G_ATT, "SHORT", "num", "S(least(PRES_TD - MP_BGT, 0))", YEL, dgroups=DG_ATT, seq=SEQ_SE + 1)
+m(G_ATT, "EXCESS", "num", "S(greatest(PRES_TD - MP_BGT, 0))", YEL, dgroups=DG_ATT, seq=SEQ_SE + 2)
 
 SHEETS = [("DASH", "HR DASHBOARD", [("ST-CD", "ST"), ("ST-NAME", "STNM"), ("CM_NAME", "CM"), ("ST.OP.DATE", "OD"), ("ST-STATUS OLD/NEW", "STAT")], True),
           ("CLUSTER", "CLUSTER WISE", [("CLUSTER", "CLUSTER"), ("CM_NAME", "CM")], False),
