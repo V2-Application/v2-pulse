@@ -55,7 +55,7 @@
   var LEVELS = ["TERRITORY", "ZONE", "CLUSTER", "STORE", "DEPT"];
   var TOTALS = ["TOTAL", "TTL", "SUB TOTAL", "PAN INDIA"];
   var EMBED = /[?&]embed=1/.test(location.search);
-  var st = { q: "", g: "", sec: "", scope: "", month: "", sort: "" };   // month "" = current (live), else "YYYY-MM" (sale cards only)   // scope "" = TOTAL, "T:<territory>", "Z:<zone>"
+  var st = { q: "", g: "", sec: "", scope: "", month: "", sort: "" };   // month "" = live (the latest sale day), else a picked day "YYYY-MM-DD" (sale cards only; 14-Dec-2026 date picker)   // scope "" = TOTAL, "T:<territory>", "Z:<zone>"
   var CACHE = {}, META = {}, SEL = {};            // SEL[card id] = the picked group key
 
   if (EMBED) document.body.classList.add("embed");
@@ -202,7 +202,7 @@
   }
   var HIST = {};
   function hist(m) {
-    if (!HIST[m]) (HIST[m] = limited("/api/v1/retail-ops-dashboard/rxl-month?m=" + encodeURIComponent(m)).then(function (j) { return j.data || {}; }))
+    if (!HIST[m]) (HIST[m] = limited("/api/v1/retail-ops-dashboard/rxl-date?d=" + encodeURIComponent(m)).then(function (j) { return j.data || {}; }))
       .catch(function () { delete HIST[m]; });
     return HIST[m];
   }
@@ -420,7 +420,7 @@
   // ── page
   function visible(c) {
     if (!libShown(c)) return false;
-    if (st.month && c.id !== "rxl") return false;   // a past month: only the RXL card has history
+    if (st.month && c.id !== "rxl") return false;   // a picked past day: only the RXL card has history
     if (st.sec && c.sec !== st.sec) return false;
     if (!st.q) return true;
     var gs = (c.__g || []).map(function (g) { return g.label + " " + g.mets.map(function (x) { return x.label; }).join(" "); }).join(" ");
@@ -1835,7 +1835,7 @@
     var filtered = !!(kst.kra || st.q || st.g);
     box.innerHTML = '<div class="tiles kstat" id="kstat" aria-label="Store summary">' + ["TOTAL STORES", "LAST FY SALE", "THIS FY SALE", "MTD PSF", "YTD PSF", "MTD GM"].map(function (k) {
         return '<div class="tile"><span class="k">' + k + '</span><span class="v">…</span><span class="s">&nbsp;</span></div>'; }).join("") + "</div>" +
-      '<div class="sec-h"><h2>OPS KPI · 1 PAGE</h2><span>' + vis.length + " of " + XL.length + " KPI · scope " + esc(scopeName()) + (st.month ? " · <b>" + esc(monLab(st.month)) + "</b> (TD = its last sale day, MTD = the whole month; only sale cards keep month-wise history)" : "") + "</span></div>" +
+      '<div class="sec-h"><h2>OPS KPI · 1 PAGE</h2><span>' + vis.length + " of " + XL.length + " KPI · scope " + esc(scopeName()) + (st.month ? " · <b>" + esc(dayLab(st.month)) + "</b> (TD = that day, MTD = the 1st of its month to that day; only sale cards keep day-wise history)" : "") + "</span></div>" +
       '<div class="kbar"><div class="seg" id="kkra" role="group" aria-label="Sub department">' + tiles.map(function (t) {
         return '<button type="button" data-kra="' + esc(t.k) + '" aria-pressed="' + (kst.kra === t.k) + '">' + esc(t.label) + ' · <b class="cu" data-cu="kra:' + esc(t.k) + '" data-to="' + t.n + '">' + t.n + "</b></button>";
       }).join("") + '</div><div class="seg" id="kview" role="group" aria-label="View">' +
@@ -2179,17 +2179,21 @@
     var ss = document.getElementById("ksort"); if (!ss) return;
     ss.addEventListener("change", function () { st.sort = ss.value; KSORT = {}; XL.forEach(function (x) { if (document.querySelector('.kpi[data-no="' + x[0] + '"]')) kfill(x); }); });
   })();
-  (function () {
-    var sel = document.getElementById("month"); if (!sel) return;
-    var d = new Date(), y = d.getFullYear(), m = d.getMonth(), h = "";   // from last month back to Apr-2025
-    for (;;) { m--; if (m < 0) { m = 11; y--; } if (y < 2025 || (y === 2025 && m < 3)) break; var v = y + "-" + ("0" + (m + 1)).slice(-2); h += '<option value="' + v + '">' + esc(monLab(v)) + "</option>"; }
-    sel.insertAdjacentHTML("beforeend", h);
-    sel.addEventListener("change", function () {
-      st.month = sel.value;
+  (function () {   // 14-Dec-2026 (user): a date picker instead of the month list - by default yesterday (IST); the data follows the picked day
+    var inp = document.getElementById("rdate"); if (!inp) return;
+    var ist = function (k) { return new Date(Date.now() + 330 * 60000 - k * 86400000).toISOString().slice(0, 10); };
+    var yday = ist(1), live = "";
+    inp.min = "2025-04-01"; inp.max = ist(0); inp.value = yday;
+    function apply(v) {
+      var want = v === live ? "" : v;   // the latest sale day = the live data (every card); any other day: the sale cards for that day
+      if (want === st.month) return;
+      st.month = want;
       var c = cardOf("rxl"); c.__rows = null;
       Object.keys(CACHE).forEach(function (k) { if (k.indexOf("v:rxl") === 0) delete CACHE[k]; });
       render();
-    });
+    }
+    inp.addEventListener("change", function () { if (!inp.value) inp.value = yday; apply(inp.value); });
+    bundle().then(function (b) { live = ((b.rxl || {}).date) || ""; apply(inp.value); }).catch(function () {});
   })();
   document.getElementById("gf").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-g]"); if (!b) return;

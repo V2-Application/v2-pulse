@@ -477,6 +477,51 @@ def rxl_month(request: Request, m: str, ctx: Ctx = Depends(VIEW)):
     return Response(body, media_type="application/json", headers={"Cache-Control": "no-store"})
 
 
+@router.get("/rxl-date")
+def rxl_date(request: Request, d: str, ctx: Ctx = Depends(VIEW)):
+    """Date picker (14-Dec-2026, user: replaces the month picker): the RXL sale datasets (rxl + rxld) for a picked day - TD = that day,
+    MTD = the 1st of its month to that day, last year = the same weekdays (364 days back). 404 when the day has no sale (yet).
+    Kept 30 min in memory per day; rows limited to the caller's (active) stores."""
+    import re as _re
+    if not _re.fullmatch(r"\d{4}-\d{2}-\d{2}", d or ""):
+        raise HTTPException(400, "Date must be YYYY-MM-DD.")
+    try:
+        day = _date.fromisoformat(d)
+    except ValueError:
+        raise HTTPException(400, "Not a date.")
+    if day < rxl.FIRST_DAY or day > _date.today():
+        raise HTTPException(400, "Date out of range (from %s to today)." % rxl.FIRST_DAY.strftime("%d-%b-%Y"))
+    rxl._access(ctx)
+    key = "D" + d
+    with _HIST_LOCK:
+        h = _HIST.get(key)
+    if not h or _time.time() - h["at"] > 1800:
+        n = _q("rxl-has-" + d + "-" + str(int(_time.time() // 900)),
+               "select count(*) N from %s where SALES_DATE = %%(d)s::date and SALE_V <> 0" % rxl.V, {"d": d})
+        if not n or not n[0]["N"]:
+            raise HTTPException(404, "No sale on %s yet. Pick an earlier date." % day.strftime("%d-%b-%Y"))
+        h = {"at": _time.time(), "rxl": _b_rxl(d), "rxld": _b_rxld(d)}
+        with _HIST_LOCK:
+            if len(_HIST) > 60:
+                _HIST.clear()
+            _HIST[key] = h
+    sites = None if ctx.scope.all else {str(s).strip().upper() for s in (ctx.scope.sites or [])}
+    act = _active_set()
+    out = {}
+    for k in ("rxl", "rxld"):
+        v = h[k]
+        rows = v.get("stores") or []
+        if sites is not None:
+            rows = [r for r in rows if str(r.get("STORE_CODE") or "").strip().upper() in sites]
+        if act is not None:
+            rows = [r for r in rows if str(r.get("STORE_CODE") or "").strip().upper() in act]
+        out[k] = {"date": v.get("date"), "stores": rows, "ly_date": v.get("ly_date"), "fy": v.get("fy"), "lfy": v.get("lfy"), "ly_to": v.get("ly_to")}
+    body = _json.dumps({"data": out}, default=str, separators=(",", ":")).encode()
+    if "gzip" in (request.headers.get("accept-encoding") or ""):
+        return Response(gzip.compress(body, 5), media_type="application/json", headers={"Content-Encoding": "gzip", "Cache-Control": "no-store"})
+    return Response(body, media_type="application/json", headers={"Cache-Control": "no-store"})
+
+
 @router.get("/bundle")
 def bundle(request: Request, ctx: Ctx = Depends(VIEW)):
     """Every store-level dataset in one call, from memory, limited to the caller's stores and the datasets the caller may read."""
