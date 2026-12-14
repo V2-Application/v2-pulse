@@ -79,11 +79,11 @@ grant select on table V2RETAIL.PULSE.KRVW_DETAIL_H to role PULSE_SVC_ROLE;
 grant select on table V2RETAIL.PULSE.KRVW_META to role PULSE_SVC_ROLE;
 grant select on table V2RETAIL.PULSE.KRVW_META_H to role PULSE_SVC_ROLE;
 
--- Daily at 08:00 IST (user's ask, 14-Dec-2026), after TASK_BUILD_KARMA_REVIEW_EMP (06:00). NOTE: the V2Pulse schedule rule is
--- "every report rebuilt before 07:30 IST"; 08:00 was asked for explicitly - confirm with the V2Pulse owner before resuming.
+-- Daily at 07:15 IST (user, 14-Dec-2026: 08:00 first, then 07:15 to keep the V2Pulse rule "every report rebuilt before 07:30 IST"),
+-- after TASK_BUILD_KARMA_REVIEW_EMP (06:00).
 create or replace task V2RETAIL.PULSE.TASK_KRVW_DAILY
   warehouse = COMPUTE_WH
-  schedule = 'USING CRON 0 8 * * * Asia/Kolkata'
+  schedule = 'USING CRON 15 7 * * * Asia/Kolkata'
   comment = 'NEW-KARMA REVIEW-RPT as it is (V2Pulse /karma-review-report): PULSE.SP_KRVW_BUILD()'
 as call V2RETAIL.PULSE.SP_KRVW_BUILD();
 alter task V2RETAIL.PULSE.TASK_KRVW_DAILY resume;

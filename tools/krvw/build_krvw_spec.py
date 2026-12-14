@@ -1,7 +1,7 @@
 """Build pulse/modules/krvw_spec.json and deploy/krvw_build.sql for NEW-KARMA REVIEW-RPT (14-Dec-2026).
 
 User's ask (Rohit Singh, V55619): the NEW-KARMA REVIEW-RPT-<date>.xlsb workbook "as it is" in SCM > RDC-OPS > 10 COMMANDMENTS >
-YES/NO, "same format and colour", data synced daily from Snowflake at 08:00 IST. So unlike DAY-WISE RXL (dwrxlx, uploaded workbook)
+YES/NO, "same format and colour", data synced daily from Snowflake at 07:15 IST (asked 08:00, moved to 07:15). So unlike DAY-WISE RXL (dwrxlx, uploaded workbook)
 the layout comes from the workbook and the DATA from Snowflake:
 
   HO-DEPT-SUMMARY  PULSE.KRVW_SUMMARY  department rows of the HO (LOC RH01) employees, the workbook's COUNTIFS rebuilt in SQL
@@ -146,7 +146,7 @@ def build(xlsx):
         return " ".join(str(ws[ref].value or "").split())
 
     hidden = {}
-    spec = {"source": "Karma app via Snowflake (PULSE.V_BI_KARMA_REVIEW + PULSE.KYND_DETAIL), rebuilt daily 08:00 IST",
+    spec = {"source": "Karma app via Snowflake (PULSE.V_BI_KARMA_REVIEW + PULSE.KYND_DETAIL), rebuilt daily 07:15 IST",
             "loaded_at": "", "meta_table": "KRVW_META", "xlsx": {"tot": "#ADB9CA"}, "sheets": []}
     for sh in SHEETS:
         ws = wb[sh["sheet"]]
@@ -262,11 +262,11 @@ $$
     tabs = ["KRVW_%s%s" % (s["key"], h) for s in SHEETS for h in ("", "_H")] + ["KRVW_META", "KRVW_META_H"]
     out.append("\n".join("grant select on table V2RETAIL.PULSE.%s to role PULSE_SVC_ROLE;" % t for t in tabs))
     out.append("""
--- Daily at 08:00 IST (user's ask, 14-Dec-2026), after TASK_BUILD_KARMA_REVIEW_EMP (06:00). NOTE: the V2Pulse schedule rule is
--- "every report rebuilt before 07:30 IST"; 08:00 was asked for explicitly - confirm with the V2Pulse owner before resuming.
+-- Daily at 07:15 IST (user, 14-Dec-2026: 08:00 first, then 07:15 to keep the V2Pulse rule "every report rebuilt before 07:30 IST"),
+-- after TASK_BUILD_KARMA_REVIEW_EMP (06:00).
 create or replace task V2RETAIL.PULSE.TASK_KRVW_DAILY
   warehouse = COMPUTE_WH
-  schedule = 'USING CRON 0 8 * * * Asia/Kolkata'
+  schedule = 'USING CRON 15 7 * * * Asia/Kolkata'
   comment = 'NEW-KARMA REVIEW-RPT as it is (V2Pulse /karma-review-report): PULSE.SP_KRVW_BUILD()'
 as call V2RETAIL.PULSE.SP_KRVW_BUILD();
 alter task V2RETAIL.PULSE.TASK_KRVW_DAILY resume;

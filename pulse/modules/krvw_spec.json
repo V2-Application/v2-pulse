@@ -1,5 +1,5 @@
 {
- "source": "Karma app via Snowflake (PULSE.V_BI_KARMA_REVIEW + PULSE.KYND_DETAIL), rebuilt daily 08:00 IST",
+ "source": "Karma app via Snowflake (PULSE.V_BI_KARMA_REVIEW + PULSE.KYND_DETAIL), rebuilt daily 07:15 IST",
  "loaded_at": "",
  "meta_table": "KRVW_META",
  "xlsx": {

@@ -7,7 +7,7 @@ page or folder logic is changed.
   Layout   krvw_spec.json (tools/krvw/build_krvw_spec.py, from the workbook): the three sheets HO-DEPT-SUMMARY, Employee Report and
            Detailed Report with the workbook's headings, grouped headers, header fills and hidden columns.
   Data     PULSE.KRVW_SUMMARY / KRVW_EMP / KRVW_DETAIL (+ dated _H copies, KRVW_META), built by PULSE.SP_KRVW_BUILD from
-           PULSE.V_BI_KARMA_REVIEW (the workbook's employee list) and PULSE.KYND_DETAIL, task PULSE.TASK_KRVW_DAILY at 08:00 IST.
+           PULSE.V_BI_KARMA_REVIEW (the workbook's employee list) and PULSE.KYND_DETAIL, task PULSE.TASK_KRVW_DAILY at 07:15 IST.
            deploy/krvw_build.sql.
   Page     the shared Excel-style page (pulse/sopchk/app.js, sopchk.Pack): filters, sort, search, hidden columns, date picker,
            CSV and .xlsx export.
