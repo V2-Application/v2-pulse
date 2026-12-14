@@ -34,7 +34,7 @@ YEL, BLU, DBL, BRT, RED, ORG = "#FFF2CC", "#DDEBF7", "#8EA9DB", "#FFFF00", "#C00
 # designation blocks of HIERARCHY BGT VS ACT: (header, seat designations counted)
 DESIG = [("SM", ["SM"]), ("BENCH-SM", ["BENCH-SM"]), ("ASM", ["ASM"]), ("BENCH-ASM", ["BENCH-ASM"]), ("LP", ["LP"]), ("FM", ["FM"]),
          ("HEAD CASHIER", ["HEAD CASHIER"]), ("ELECTRICIAN", ["ELECTRICIAN"]), ("INTERNAL", ["INTERNAL"]),
-         ("CASHIER", ["CASHIER", "NAPS CASHIER"]), ("LOBM", ["LOBM", "NAPS LOBM"]),
+         ("CASHIER", ["CASHIER", "NAPS CASHIER"]), ("LOBM", ["LOBM"]),
          ("TINNY/WINNY - LOBM", ["TINNY/WINNY - LOBM", "NAPS TINNY/WINNY - LOBM"]), ("DC EXECUTIVE", ["DC EXECUTIVE", "NAPS DC EXECUTIVE"]),
          ("DC HEAD", ["DC HEAD"]), ("HK", ["HK", "NAPS HK"]), ("SG", ["SG", "NAPS SG"])]
 BENCH = [("BENCH-FM", ["BENCH-FM"]), ("BENCH-DC HEAD", ["BENCH-DC HEAD"]), ("BENCH-DC EXECUTIVE", ["BENCH-DC EXECUTIVE"]),
@@ -57,18 +57,22 @@ M = []
 
 
 def m(groups, name, fmt, expr, bg, **kw):
+    """A measure. Physical column = its place in M (new measures go at the end, so the dated _H copies keep their columns);
+    seq = where it shows (default: its place in M); dname / dgroups = its header on HR DASHBOARD when that differs; hide = sheet keys
+    where it is kept in the data but not shown."""
+    kw.setdefault("seq", len(M) * 10)
     M.append(dict(groups=groups, name=name, fmt=fmt, expr=expr, bg=bg, **kw))
 
 
 DASH_ONLY = []   # names of the blocks only on HR DASHBOARD (the ZONE / REG / CLUSTER sheets start at SEAT MASTER)
 g = ["STAFF UNIFORM DETAIL"]
-m(g, "BGT", "num", "S(SEATBGT)", BLU); m(g, "ACT", "num", "S(UNIF_ACT)", BLU); m(g, "DIFF", "num", "S(UNIF_ACT) - S(SEATBGT)", BLU)
+m(g, "BGT", "num", "S(SEATBGT) * 2", BLU); m(g, "ACT", "num", "S(UNIF_ACT)", BLU); m(g, "DIFF", "num", "S(UNIF_ACT) - S(SEATBGT) * 2", BLU)
 g = ["STAFF AVAIL IN UNIFORM DETAIL"]
 m(g, "TTL PRESENT STAFF", "num", "S(PRES_STAFF)", BLU)   # AVAILABLE UNIFORM: a 0.25-wide (hidden) column in the Excel - left out
 m(g, "STAFF IN UNIFORM", "num", "S(IN_UNIF)", BLU); m(g, "DIFF", "num", "S(IN_UNIF) - S(PRES_STAFF)", BLU)
 g = ["GENDER (LOBM + CASHIER + DC EXECUTIVE)"]
 m(g, "TOTAL", "num", "S(MALE) + S(FEMALE)", BLU); m(g, "MALE", "num", "S(MALE)", BLU); m(g, "FEMALE", "num", "S(FEMALE)", BLU)
-m(g, "PERSENTAGE", "pct", "S(FEMALE) / nullif(S(MALE) + S(FEMALE), 0)", BLU, ratio=("FEMALE", "TOTAL"))
+m(g, "FEMALE CONT%", "pct", "S(FEMALE) / nullif(S(MALE) + S(FEMALE), 0)", BLU, ratio=("FEMALE", "TOTAL"))
 g = ["CANDIDATE REFERRAL PROGRAM"]
 m(g, "TD REFER", "num", "null", BLU, nosum=True); m(g, "MTD REFER", "num", "null", BLU, nosum=True)
 DASH_ONLY = [x["name"] for x in M]
@@ -83,11 +87,14 @@ for h, k in KYC:
     m(["EMPLOYEE DATA", h], "NOT AVL", "num", "S(%s_N)" % k, BLU)
 m(["EMPLOYEE DATA", "DISP. TOTAL"], "TTL AVL", "num", " + ".join("S(%s_A)" % k for _, k in KYC), BLU)
 m(["EMPLOYEE DATA", "DISP. TOTAL"], "TTL NOT AVL", "num", " + ".join("S(%s_N)" % k for _, k in KYC), ORG)
-g = ["ATTENDANCE", "MANPOWER"]
-m(g, "BGT", "num", "S(MP_BGT)", YEL); m(g, "ACT", "num", "S(PRES_TD)", YEL)
-m(g, "COMP", "pct", "S(PRES_TD) / nullif(S(MP_BGT), 0)", YEL, ratio=("ACT", "BGT")); m(g, "SHT/EXC", "num", "S(PRES_TD) - S(MP_BGT)", YEL)
+g, dg = ["ATTENDANCE", "MANPOWER"], ["ATTENDANCE", "TTL ATTENDENCE STATUS"]   # HR DASHBOARD's name since Dec-2026; the sum sheets keep MANPOWER
+m(g, "BGT", "num", "S(MP_BGT)", YEL, dgroups=dg, dname="BGT STAFF"); m(g, "ACT", "num", "S(PRES_TD)", YEL, dgroups=dg, dname="ACT PRESENT")
+m(g, "COMP", "pct", "S(PRES_TD) / nullif(S(MP_BGT), 0)", YEL, ratio=("ACT", "BGT"), dgroups=dg)
+m(g, "SHT/EXC", "num", "S(PRES_TD) - S(MP_BGT)", YEL, dgroups=dg)
 for h, k in (("PRESENT", "PRES"), ("ABSENT", "ABS"), ("MISS PUNCH", "MIS"), ("LEAVE", "LV")):
     m(["ATTENDANCE", h], "TD", "num", "S(%s_TD)" % k, YEL); m(["ATTENDANCE", h], "MTD", "num", "S(%s_MTD)" % k, YEL)
+    if k == "ABS":
+        SEQ_WO = M[-1]["seq"] + 5   # WEEK-OFF (Dec-2026) shows after ABSENT
 for h in ("JOINING", "E- CODE ISSUE"):
     m(["JOINING / SEPARATION", h], "TD", "num", "S(JOIN_TD)", YEL); m(["JOINING / SEPARATION", h], "MTD", "num", "S(JOIN_MTD)", YEL)
 for n in ("TD APPROVED", "TD REJECTED", "MTD APPROVED", "MTD REJECTED"):
@@ -96,9 +103,12 @@ m(["JOINING / SEPARATION", "SEPERATION"], "TD", "num", "S(SEP_TD)", YEL); m(["JO
 m(["JOINING / SEPARATION", "ATTRITION %"], "MTD", "num", "S(SEP_MTD)", YEL)
 m(["JOINING / SEPARATION", "ATTRITION %"], "COMP%", "pct", "S(SEP_MTD) / nullif(S(EMP), 0)", YEL)
 H = "HIERARCHY BGT VS ACT"
-tb = " + ".join("S(%s_B)" % key(n) for n in IN_TOTAL) + " + " + " + ".join("S(%s_B)" % key(n) for n, _ in BENCH)
-ta = " + ".join("S(%s_A)" % key(n) for n in IN_TOTAL) + " + " + " + ".join("S(%s_A)" % key(n) for n, _ in BENCH)
-m([H, "TOTAL"], "BGT", "num", tb, YEL); m([H, "TOTAL"], "ACT", "num", ta, YEL); m([H, "TOTAL"], "SH/EX", "num", "(%s) - (%s)" % (ta, tb), YEL)
+# TOTAL (13-Dec Excel): NAPS* + the designation blocks + DC EXECUTIVE + DC HEAD, no bench (29-Nov: designations + TTL-BENCH)
+tb = "S(NAPS_B) + " + " + ".join("S(%s_B)" % key(n) for n in IN_TOTAL + ["DC EXECUTIVE", "DC HEAD"])
+ta = "S(NAPS_A) + " + " + ".join("S(%s_A)" % key(n) for n in IN_TOTAL + ["DC EXECUTIVE", "DC HEAD"])
+dg = [H, "TOTAL STAFF AS PER SEAT MASTER"]   # HR DASHBOARD's name since Dec-2026; the sum sheets keep TOTAL
+m([H, "TOTAL"], "BGT", "num", tb, YEL, dgroups=dg); m([H, "TOTAL"], "ACT", "num", ta, YEL, dgroups=dg)
+m([H, "TOTAL"], "SH/EX", "num", "(%s) - (%s)" % (ta, tb), YEL, dgroups=dg)
 for n in ("REASON", "ACTION", "REMARK"):
     m([H, ""], n, "text", "null", BRT, nosum=True)
 m([H, "NAPS*"], "BGT", "num", "S(NAPS_B)", DBL); m([H, "NAPS*"], "ACT", "num", "S(NAPS_A)", DBL)
@@ -112,12 +122,22 @@ for n, _ in DESIG:
     else:
         m([H, n], "ACT", "num", "S(%s_A)" % k, YEL)
     m([H, n], "SH/EX", "num", "S(%s_A) - S(%s_B)" % (k, k), YEL)
-m([H, "TTL-BENCH"], "BGT", "num", " + ".join("S(%s_B)" % key(n) for n, _ in BENCH), YEL)
-m([H, "TTL-BENCH"], "ACT", "num", " + ".join("S(%s_A)" % key(n) for n, _ in BENCH), YEL)
-m([H, "TTL-BENCH"], "SH/EX", "num", "(%s) - (%s)" % (" + ".join("S(%s_A)" % key(n) for n, _ in BENCH), " + ".join("S(%s_B)" % key(n) for n, _ in BENCH)), YEL)
+m(["BENCH", "TTL-BENCH"], "BGT", "num", " + ".join("S(%s_B)" % key(n) for n, _ in BENCH), YEL)
+m(["BENCH", "TTL-BENCH"], "ACT", "num", " + ".join("S(%s_A)" % key(n) for n, _ in BENCH), YEL)
+m(["BENCH", "TTL-BENCH"], "SH/EX", "num", "(%s) - (%s)" % (" + ".join("S(%s_A)" % key(n) for n, _ in BENCH), " + ".join("S(%s_B)" % key(n) for n, _ in BENCH)), YEL)
 for n, _ in BENCH:
     k = key(n)
-    m([H, n], "BGT", "num", "S(%s_B)" % k, YEL); m([H, n], "ACT", "num", "S(%s_A)" % k, YEL); m([H, n], "SH/EX", "num", "S(%s_A) - S(%s_B)" % (k, k), YEL)
+    m(["BENCH", n], "BGT", "num", "S(%s_B)" % k, YEL); m(["BENCH", n], "ACT", "num", "S(%s_A)" % k, YEL)
+    m(["BENCH", n], "SH/EX", "num", "S(%s_A) - S(%s_B)" % (k, k), YEL)
+
+# ---- added Dec-2026 (13-Dec Excel); new physical columns at the end, shown where the Excel has them
+MG = ["SM", "ASM", "BENCH-SM", "BENCH-ASM", "LP", "FM", "HEAD CASHIER", "DC HEAD"]   # ST-MNGMT = these designation blocks
+mb, ma = " + ".join("S(%s_B)" % key(n) for n in MG), " + ".join("S(%s_A)" % key(n) for n in MG)
+m(["ST-MNGMT"], "BGT", "num", mb, BLU, seq=-30); m(["ST-MNGMT"], "ACT", "num", ma, BLU, seq=-29)
+m(["ST-MNGMT"], "DIFF", "num", "(%s) - (%s)" % (ma, mb), BLU, seq=-28)
+m(["ATTENDANCE", "WEEK-OFF"], "TD", "num", "S(WO_TD)", YEL, seq=SEQ_WO, hide=("REG",))   # TERITORY WISE has no WEEK-OFF
+m(["ATTENDANCE", "WEEK-OFF"], "MTD", "num", "S(WO_MTD)", YEL, seq=SEQ_WO + 1, hide=("REG",))
+m(["NO. OF STORE"], "ACTIVE", "num", "S(ACT_ST)", BLU, seq=-40, hide=("DASH", "CLUSTER", "ZONE"))   # TERITORY WISE only
 
 SHEETS = [("DASH", "HR DASHBOARD", [("ST-CD", "ST"), ("ST-NAME", "STNM"), ("CM_NAME", "CM"), ("ST.OP.DATE", "OD"), ("ST-STATUS OLD/NEW", "STAT")], True),
           ("CLUSTER", "CLUSTER WISE", [("CLUSTER", "CLUSTER"), ("CM_NAME", "CM")], False),
@@ -161,7 +181,7 @@ seat_cols.append("count_if(BGTF and DS like 'NAPS%') NAPS_B, count_if(not VAC an
 
 BASE = r"""
 with hh as (select upper(STORE_CODE) ST, any_value(STORE_NAME) STNM, any_value(ZONE_LABEL) ZONE, any_value(ZH) ZM, any_value(TERRITORY) REG,
-                  any_value(RM) RM, any_value(CLUSTER_CODE) CLUSTER, any_value(CLUSTER_MANAGER) CM from {P}.OPSD_STORE group by 1),
+                  any_value(coalesce(TERRITORY_NAME, RM)) RM, any_value(CLUSTER_CODE) CLUSTER, any_value(CLUSTER_MANAGER) CM from {P}.OPSD_STORE group by 1),
 ah as (select upper(STORE_CODE) ST, any_value(STORE_NAME) STNM from V2RETAIL.RETAIL_HUB.STORE_HIERARCHY group by 1),
 sl as (select ST, any_value(LOCATION) LN from {P}.HRD_TMP_SEAT group by 1),
 u0 as (select coalesce(hh.ST, sl.ST) ST, hh.STNM, sl.LN, hh.ZONE, hh.ZM, hh.REG, hh.RM, hh.CLUSTER, hh.CM from hh full join sl on sl.ST = hh.ST),
@@ -192,11 +212,12 @@ s as (select ST, count(*) SEATS, count_if(VAC) VAC, count_if(EXC) EXC, count(*) 
       from {P}.HRD_TMP_SEAT group by 1),
 a as (select ST, count_if(D = :AD and S in ('PRESENT', 'HALF DAY ABSENT')) PRES_TD, count_if(S = 'PRESENT') PRES_MTD,
              count_if(D = :AD and S = 'ABSENT') ABS_TD, count_if(S = 'ABSENT') ABS_MTD, count_if(D = :AD and S = 'MIS') MIS_TD, count_if(S = 'MIS') MIS_MTD,
-             count_if(D = :AD and S = 'ON LEAVE') LV_TD, count_if(S = 'ON LEAVE') LV_MTD
+             count_if(D = :AD and S = 'ON LEAVE') LV_TD, count_if(S = 'ON LEAVE') LV_MTD,
+             count_if(D = :AD and S = 'WEEKLY OFF') WO_TD, count_if(S = 'WEEKLY OFF') WO_MTD
       from (select upper(trim(t."STCode")) ST, t."AttendanceDate"::date D, upper(trim(t."Status")) S from V2RETAIL.BRONZE.HRMS_ATTENDANCE t
             join e on e.EC = upper(trim(t."ECode")) and (e.ACT or e.DOL >= :MS)   -- employees active or separated in the month (as PUNCH DETAIL)
             where t."AttendanceDate"::date between :MS and :AD) group by 1),
-k as (select ST, max(iff(K = 'FW_DRESS', V, null)) UNIF_ACT, max(iff(K = 'DA_PRES', V, null)) PRES_STAFF,
+k as (select ST, max(iff(K = 'DA_DRESS', V, null)) UNIF_ACT, max(iff(K = 'DA_PRES', V, null)) PRES_STAFF,
              max(iff(K = 'DA_DRESS', V, null)) DRESS_AVL, max(iff(K = 'DA_UNIF', V, null)) IN_UNIF
       from (select upper(STORE_CODE) ST,
                    case when PROCESS_NAME ilike '1.SM Y%FLOOR WALK%' and upper(trim(QUESTION_TEXT)) = 'STAFF DRESS AVAILABLE?' then 'FW_DRESS'
@@ -214,6 +235,7 @@ select u.*, o.OD, iff(o.OD <= :D, 'ACTIVE', 'UPC') STAT,
        coalesce(ea.JOIN_TD, 0) JOIN_TD, coalesce(ea.JOIN_MTD, 0) JOIN_MTD, coalesce(ea.SEP_TD, 0) SEP_TD, coalesce(ea.SEP_MTD, 0) SEP_MTD,
        coalesce(a.PRES_TD, 0) PRES_TD, coalesce(a.PRES_MTD, 0) PRES_MTD, coalesce(a.ABS_TD, 0) ABS_TD, coalesce(a.ABS_MTD, 0) ABS_MTD,
        coalesce(a.MIS_TD, 0) MIS_TD, coalesce(a.MIS_MTD, 0) MIS_MTD, coalesce(a.LV_TD, 0) LV_TD, coalesce(a.LV_MTD, 0) LV_MTD,
+       coalesce(a.WO_TD, 0) WO_TD, coalesce(a.WO_MTD, 0) WO_MTD, iff(o.OD <= :D, 1, 0) ACT_ST,
        coalesce(k.UNIF_ACT, 0) UNIF_ACT, coalesce(k.PRES_STAFF, 0) PRES_STAFF, coalesce(k.DRESS_AVL, 0) DRESS_AVL, coalesce(k.IN_UNIF, 0) IN_UNIF
 from u left join o on o.ST = u.ST left join s on s.ST = u.ST left join ea on ea.ST = u.ST left join a on a.ST = u.ST left join k on k.ST = u.ST
 """
@@ -296,6 +318,11 @@ def run(session, as_of, set_current):
     for t, src in tabs:
         pre = "" if t == 'HRD_META' else "'%s'::date AS_OF, " % d
         session.sql("create table if not exists %s.%s_H as select %s* from %s where 1 = 0" % (P, t, pre, src)).collect()
+        if t != 'HRD_META':   # columns added to a sheet go to the end of its dated copy too (older dates: empty)
+            have = set(c.upper() for c in session.table('%s.%s_H' % (P, t)).columns)
+            for c in session.table(src).columns:
+                if c.upper() not in have:
+                    session.sql("alter table %s.%s_H add column %s varchar" % (P, t, c)).collect()
         session.sql("delete from %s.%s_H where AS_OF = '%s'" % (P, t, d)).collect()
         session.sql("insert into %s.%s_H select %s* from %s" % (P, t, pre, src)).collect()
         if set_current:
@@ -479,12 +506,15 @@ def emp_views():
     return out
 
 
-def spec_cols(labels, dash):
+def spec_cols(labels, dash, sk=""):
     ms = meas(dash)
     cols = [{"col": "C%03d" % (i + 1), "groups": [], "name": n, "fmt": "text", "bg": YEL} for i, (n, _) in enumerate(labels)]
     by = {}
     for x in ms:
-        c = {"col": "C%03d" % (len(cols) + 1), "groups": x["groups"], "name": x["name"], "fmt": x["fmt"], "bg": x["bg"]}
+        c = {"col": "C%03d" % (len(cols) + 1), "groups": (x.get("dgroups") or x["groups"]) if dash else x["groups"],
+             "name": (x.get("dname") or x["name"]) if dash else x["name"], "fmt": x["fmt"], "bg": x["bg"], "_seq": x["seq"]}
+        if sk in x.get("hide", ()):
+            c["omit"] = True
         gb = [x["bg"] if x["bg"] not in (BRT, RED, ORG) else (DBL if x["groups"][-1:] == ["NAPS*"] else (BLU if x["groups"][:1] in (["EMPLOYEE DATA"], ["STAFF UNIFORM DETAIL"], ["STAFF AVAIL IN UNIFORM DETAIL"]) else YEL)) for _ in x["groups"]]
         if x["groups"][-1:] in (["REASON"],) or x["name"] in ("REASON", "ACTION", "REMARK"):
             gb = [YEL, BRT]
@@ -497,7 +527,9 @@ def spec_cols(labels, dash):
             c["ratio"] = [by[x["ratio"][0]], by[x["ratio"][1]]]
         by[x["name"]] = c["col"]
         cols.append(c)
-    return cols
+    lab = cols[:len(labels)]
+    body = sorted(cols[len(labels):], key=lambda c: c.pop("_seq"))
+    return lab + body
 
 
 def main():
@@ -517,7 +549,7 @@ def main():
     specs = []
     for k, name, lab, dash in SHEETS:
         specs.append({"key": k, "sheet": name, "kind": "one", "title": "HR Dashboard One Liner - %s" % name.title(), "table": "HRD_%s" % k,
-                      "depth": 3, "store_col": "C001" if dash else None, "rows": 700 if dash else 120, "export": True, "columns": spec_cols(lab, dash)})
+                      "depth": 3, "store_col": "C001" if dash else None, "rows": 700 if dash else 120, "export": True, "columns": spec_cols(lab, dash, k)})
     seat_names = ["ST_CD", "Loc Name", "Desg Name", "Dept Name", "Seat Master No.", "Emp Code", "Emp Name", "Report Head Code", "Report Head Name",
                   "Report Mngr. Desg.", "Active"]
     specs.append({"key": "SEAT", "sheet": "ST SEAT WISE RAW", "kind": "detail", "title": "HR Dashboard - ST Seat Wise Raw (HRMS seat master, every location)",
@@ -535,6 +567,10 @@ def main():
             "loaded_at": "", "meta_table": "HRD_META", "sheets": specs}
     from territory_layout import apply as territory_layout
     territory_layout(spec)   # REGION -> TERRITORY, RM hidden, REG WISE -> TERRITORY WISE
+    for c in [x for x in spec["sheets"] if x["key"] == "REG"][0]["columns"][:2]:   # 13-Dec Excel: TERITORY WISE shows the territory head
+        if c["name"] == "RM NAME":
+            c["name"] = "TERRITORY HEAD"
+            c.pop("omit", None)
     with open(SPEC_OUT, "w", encoding="utf-8") as fh:
         json.dump(spec, fh, indent=1, ensure_ascii=False)
     print("hrd_build.sql + hrd_spec.json written:", len(M), "measures,", sum(len(s["columns"]) for s in specs[:1]), "HR DASHBOARD columns")
