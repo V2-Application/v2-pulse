@@ -25,6 +25,7 @@ JOBS = [  # code, name, schedule
     ("stmj_explorer_build", "ST-MJ Explorer: rebuild the ST-MJ table when a new day is loaded (05:00-15:00 IST)", "every:10m"),
     ("st_art_explorer_build", "ST-ARTICLE Explorer: rebuild the ST-ARTICLE table when a new day is loaded (05:00-15:00 IST)", "every:10m"),
     ("dt_trend_explorer_build", "Day Wise Trend Explorer: rebuild the store x article x day table when a new day is loaded (05:00-15:00 IST)", "every:10m"),
+    ("dtrxl_build", "MIS Day Wise RXL Summary (DT): store DFS's view VW_DT_DAY_WISE_RXL_SUMMARY when a new sale day is loaded (05:00-15:00 IST)", "every:20m"),
     # Change checks need no warehouse; only datasets whose source changed are copied (see data/mart.py)
     ("mart_sync", "Pulse Mart: copy changed dashboard data from Snowflake into Postgres", "every:5m"),
     # 20-Nov-2026: the V2Pulse health dashboard's 30-day summary (Postgres only, no Snowflake)
@@ -94,6 +95,7 @@ def run(cur):
 # instead of by hand). Each is idempotent; a failure is logged and rolled back to its savepoint - it never stops the start.
 DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_current_mrdc_display_gap.sql",
+                     "add_stk_plan_gap_hier.sql",   # 14-Dec-2026: + MRST GAP / MRDC GAP - HIERARCHY below CURRENT MRDC
                      "add_var_po_pr_po_mj_report.sql"]   # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 
 

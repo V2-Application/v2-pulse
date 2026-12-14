@@ -199,7 +199,7 @@ def _seed(cur, rid):
                     " values (%s,%s,%s,'department',%s,'Data Platform','link',%s,%s,%s) on conflict (code) do update set url = excluded.url",
                     (dash["report_code"], dash["name"], dash["description"], TREE_CODE, "/reports/dynamic/%s" % rid(dash), dash["audience"],
                      ["0005 PRD", "dashboard"]))
-    rp = _child(cur, tree, "REPORTS", None) or _create(cur, tree, "REPORTS", None, "")   # Audit > REPORTS > <folder> (12-Nov-2026)
+    rp = _child(cur, tree, "REPORT FORMATS", None) or _create(cur, tree, "REPORT FORMATS", None, "")   # Audit > REPORT FORMATS > <folder> (was REPORTS until 14-Dec-2026)
     f = _child(cur, tree, FOLDER, rp) or _create(cur, tree, FOLDER, rp, "Stock in storage location 0005 (store to hub GRT) by handling unit, with a dashboard.")
     for n, code in enumerate([t["code"] for t in TABLES] + [r["report_code"] for r in REPORTS]):
         cur.execute("select id from rpt.report where code = %s", (code,))

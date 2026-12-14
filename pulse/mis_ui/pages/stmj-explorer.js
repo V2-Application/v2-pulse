@@ -161,6 +161,8 @@
       "table.sx th.c{white-space:normal}table.sx th.c .nm{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}",
       "table.sx td.sx-clink{color:var(--brand,#1d4ed8);text-decoration:underline;cursor:pointer}table.sx td.sx-clink:hover{background:var(--brand-soft,#e8eefc)}" +
       "table.sx tr.sx-tot td{font-weight:700;background:#FFF2CC;border-bottom:1px solid #000}table.sx tr.sx-tot td.dim{color:#1F3864}" +
+      // 14-Dec-2026: P.totPeach - the DAY-WISE-RXL template's peach summary rows (light theme only)
+      "html[data-theme=light] table.sx.sx-peach tr.sx-tot td{background:#FCE4D6}@media (prefers-color-scheme: light){html:not([data-theme=dark]):not(.dark) table.sx.sx-peach tr.sx-tot td{background:#FCE4D6}}" +
       "table.sx tr.sx-tot.sx-totfz td{position:sticky;z-index:4}table.sx tr.sx-tot.sx-totfz td.frz{z-index:6}" +
       "table.sx.sx-hastot thead th{z-index:7}table.sx.sx-hastot thead th.frz,table.sx.sx-hastot thead tr:first-child th:first-child,table.sx.sx-hastot th.grp.frz{z-index:8}" +
       "table.sx.sx-hastot thead th:hover,table.sx.sx-hastot thead th:focus-within{z-index:9}table.sx.sx-hastot th.c.sx-fxon{z-index:20}" +
@@ -1086,7 +1088,9 @@
             var key = t.slice(0, r + 1).join(" / ");   // same text = one merged heading, even across two heading entries
             if (run && run.key === key && run.frz === frz) { run.th.colSpan += 1; run.ks.push(m.k); run.th.setAttribute("data-ks", run.ks.join("|")); }
             else {
-              run = { key: key, frz: frz, ks: [m.k], th: el("th", { "class": "grp" + (frz ? " frz" : "") + (blk[m.k] ? " sx-blk" : ""), colspan: "1", "data-ks": m.k, "data-nm": t[r], text: t[r] + (r === t.length - 1 ? headSlot(groupOf(m.k)) : ""), title: t.slice(0, r + 1).join(" › "), style: frz ? { left: lefts[m.k] + "px" } : null }) };
+              // P.grpStyle (opt-in, 14-Dec-2026, DAY-WISE-RXL template: the MTD band yellow): a heading's own colours
+              var gsty = Object.assign({}, frz ? { left: lefts[m.k] + "px" } : {}, P.grpStyle ? P.grpStyle(t[r]) || {} : {});
+              run = { key: key, frz: frz, ks: [m.k], th: el("th", { "class": "grp" + (frz ? " frz" : "") + (blk[m.k] ? " sx-blk" : ""), colspan: "1", "data-ks": m.k, "data-nm": t[r], text: t[r] + (r === t.length - 1 ? headSlot(groupOf(m.k)) : ""), title: t.slice(0, r + 1).join(" › "), style: Object.keys(gsty).length ? gsty : null }) };
               rows[r].appendChild(run.th); headDrop(run.th, groupOf(m.k), t.slice(0, r + 1)); headEdit(run.th, t.slice(0, r + 1)); headDrag(run.th, t.slice(0, r + 1));
             }
           } else { run = null; if (r === t.length) rows[r].appendChild(cells[i]); }
@@ -4255,6 +4259,15 @@
         if (P.totalRows) M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() }).then(function (tt) {
           if (my !== dseq || !ctx.alive()) return;
           D.tot = { grand: slotVals(tt.grand || {}), sub: slotVals(tt.sub || {}), filtered: !!tt.filtered }; drawDetail();
+          // P.extraTotals (opt-in, 14-Dec-2026, DAY-WISE-RXL template: CO-LEVEL, MTD-OLD-ST, MTD-NEW-ST): more summary rows on top,
+          // each the SUB TOTAL of the rows the filters leave narrowed to one slicer value ({label, key, vals})
+          if (P.extraTotals) P.extraTotals.forEach(function (xt, xi) {
+            var xf = Object.assign({}, F()); xf[xt.key] = xt.vals;
+            M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: xf, col_filters: cfServer(), group_by: gbyKeys() }).then(function (tx) {
+              if (my !== dseq || !ctx.alive() || !D.tot) return;
+              (D.tot.extra = D.tot.extra || [])[xi] = slotVals(tx.sub || {}); drawDetail();
+            }, function () { /* the row stays out */ });
+          });
           if (P.baseTotal) { var bq = baseTotReq();   // TOTAL = the view's own lines (see baseTotReq)
             M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: bq.filters, col_filters: bq.col_filters, group_by: gbyKeys() }).then(function (tb) {
               if (my !== dseq || !ctx.alive() || !D.tot) return;
@@ -4498,8 +4511,10 @@
       // TOTAL / SUB TOTAL on top (P.totalRows): each column's own figure for every row of the report / the filtered rows;
       // Freeze rows keeps them under the headings while the rows scroll
       if (P.totalRows && D.tot && !TDN && D.rows.length) t.classList.add("sx-hastot");
-      if (P.totalRows && D.tot && !TDN && D.rows.length) [["TOTAL", D.tot.grand, "every row of the report"],
-          ["SUB TOTAL", D.tot.sub, D.tot.filtered ? "the rows the slicers / filters leave" : "no filter - same as TOTAL"]].forEach(function (x, xi) {
+      if (P.totalRows && D.tot && !TDN && D.rows.length && P.totPeach) t.classList.add("sx-peach");
+      if (P.totalRows && D.tot && !TDN && D.rows.length) [[(P.totNames || [])[0] || "TOTAL", D.tot.grand, "every row of the report"],
+          [(P.totNames || [])[1] || "SUB TOTAL", D.tot.sub, D.tot.filtered ? "the rows the slicers / filters leave" : "no filter - same as TOTAL"]]
+          .concat((P.extraTotals || []).map(function (xt, xi) { return [xt.label, (D.tot.extra || [])[xi], xt.title || xt.label]; }).filter(function (x) { return x[1]; })).forEach(function (x, xi) {
         // 24-Nov-2026: a row key, so the format bar can select TOTAL / SUB TOTAL cells (their number format is the viewer's own)
         var tr = el("tr", { "class": "sx-tot" + (TOTFRZ.on ? " sx-totfz" : ""), "data-ti": String(xi), "data-rk": "_tot" + xi, title: x[0] + ": " + x[2] });
         if (GUT) tr.appendChild(el("td", { "class": "sxf-gut", text: "" }));
@@ -5242,6 +5257,38 @@
     register("stk-plan-explorer", P);
   })();
 
+  // MRST GAP reports (14-Dec-2026, user: "both reports have 3 or 4 gaps - a separate report per gap, with hierarchy, a separate
+  // link for each"): one page per gap of CURRENT MRST (server pulse/modules/mis_mrst_gap_hier.py, own admin column sets), each
+  // opening as the drill-down tree Zone > Region > Store > Floor > Division > Sub-division > Maj-cat; same rows and formulas as
+  // CURRENT MRST, each level's gap on its own totals
+  [["fix", "MRST FIXTURE GAP", "BGT fixtures vs model / auto (L-7D), installed vs BGT", /^SD_GAP_MDL$/],
+   ["qty", "MRST QTY GAP", "BGT MBQ vs model / auto / LYSP, GAP beyond +/-20%", /^SD_QG_MDL$/],
+   ["contb", "MRST CONTB% GAP", "0001 stock share vs BGT / MTD sale share, GAP beyond +/-20%", /^SD_CB_BGT$/]].forEach(function (g) {
+    register("stk-plan-mrst-gap-" + g[0], Object.assign({}, SHARED, {
+      api: "/api/v1/mis/mrst-gap-" + g[0], title: g[1], short: g[1], stem: g[1].replace(/[^A-Z0-9]+/g, "_"), stateKey: "mrstg" + g[0] + ".state", frozen0: "_d_ST_CD",
+      prodH: ["SEG", "FL", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"],
+      sub: g[1] + " (one gap of CURRENT MRST DISPLAY GAP) as a drill-down tree Zone > Region > Store > Floor > Division > Sub-division > Maj-cat - " + g[2] + ". Same rows and formulas as CURRENT MRST, rebuilt every morning; every level's gap is worked out on its own totals.",
+      grain: "store x maj-cat", allName: "all stores, all maj-cats", rowLabel: "Rows",
+      gbyCommon: [["ST"], ["ST", "FL"], ["ST", "DIV"], ["ST", "FL", "DIV"], ["DIV"], ["MAJ_CAT"]], sortRe: g[3], notBuilt: BUILT_DAILY,
+      presetLabels: { store: "Store-first: Zone › Region › Store › Floor › Division › Sub-division › Maj-cat", product: "Product-first: Division › Sub-division › Maj-cat › Zone › Store" },
+      searchPh: "Jump to store, floor, division, sub-division, season, maj-cat…",
+      levelExtras: { ST: [["OLD_NEW", "ST STATUS"]] },
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Sale MTD", "GM % MTD", "Store stock Q", "Rows"],
+      tiles: function (v, ready, name) {
+        var gm = Number(v.T_SALE_V) ? Number(v.T_GM_V) / Number(v.T_SALE_V) : null, l4 = Number(v.T_L4W_Q) || 0;
+        return [asOfTile(ready, "ST-MJ report, re-dated to the day"),
+          { k: "Sale MTD", v: M.compact(v.T_SALE_V), s: M.fmt(v.T_SALE_Q, "int") + " pcs · " + name },
+          { k: "GM % MTD", v: gm === null ? "–" : (gm * 100).toFixed(1) + "%", s: "GM " + M.compact(v.T_GM_V) },
+          { k: "Store stock Q", v: M.fmt(v.T_STK_Q, "int"), s: "TOTAL_STORE_STOCK" + (l4 > 0 ? " · " + M.fmt(Number(v.T_STK_Q) / (l4 / 28), "int") + " days cover" : "") },
+          { k: "Store x maj-cat rows", v: M.fmt(v.N_ROWS, "int"), s: name }];
+      },
+      init: function (st, LV) {
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["ZONE", "REG", "ST", "FL", "DIV", "SUB_DIV", "MAJ_CAT"].filter(function (k) { return LV[k]; });   // opens as the tree
+      }
+    }));
+  });
+
   // ST-MJ GAP DASHBOARD (19-Nov-2026, user: "I want it like this" - the standard explorer, not a page of its own): DFS's
   // ST-MJ Gap (sf-stmj-gap) - of each row's budgeted store x maj-cats, how many sit in each problem bucket - on the shared
   // engine over PULSE.STMJ_GAP_ROWS (store x maj-cat x stock day). Columns = the MRST-LINE-ITEM-WISE-DASHBOARD template's
@@ -5510,7 +5557,7 @@
   function hvStores(id, api, title, m, r) {
     if (!document.getElementById("hvx-css")) document.head.appendChild(el("style", { id: "hvx-css", text: HVX_CSS }));
     var band = { X__ART_HH: "HH", X__ART_H: "H", X__ART_V: "V", X__ART_VV: "VV", X__AT_UNQ: "UNQ", X__AT_L: "L", X__AT_NL: "NL", X__AT_RL: "RL", X__AT_WRL: "WRL", X__AT_MIX: "MIX" }[m.k];
-    var isMj = /^(dc-mj|stk-plan-dc)$/.test(id);
+    var isMj = /^(dc-mj|stk-plan-dc|stk-plan-mrdc-gap-\w+)$/.test(id);
     var isAt = /^X__AT_/.test(m.k);   // 03-Dec-2026: DC Generic ART TYPE counts (ARS article type of the store x generic x colour)
     var KS = isMj ? ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"] : ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART", "NEW_COLOR_CODE", "MRP", "REG_SEG", "MERGE_VENDOR_NAME"];
     var KL = { SEG: "Seg", DIV: "Div", SUB_DIV: "Sub-div", MAJ_CAT: "Maj-cat", GEN_ART: "Generic", NEW_COLOR_CODE: "Colour", MRP: "MRP", REG_SEG: "Range", MERGE_VENDOR_NAME: "Vendor" };
@@ -5536,7 +5583,7 @@
     var bar = el("div", { "class": "hvx-bar" });
     var wrap = el("div", { "class": "hvx-wrap" }, [el("div", { "class": "hvx-empty", html: '<span class="spin"></span> Reading the ' + unit + "…" })]);
     var note = el("div", { "class": "hvx-note" });
-    var GP = /^(dc-mj|stk-plan-dc)$/.test(id) && !isAt
+    var GP = /^(dc-mj|stk-plan-dc|stk-plan-mrdc-gap-\w+)$/.test(id) && !isAt
       ? { page: "sales-gap", label: "Sales & Stock Gap", preset: "@RTNR63:MRST MJ SALE & STOCK GAP RAM SIR" }
       // 03-Dec-2026: the Sales Gap preset "MRST MJ GEN CLR SALE & STOCK GAP NIKHIL" no longer exists (deleted by its owner) -
       // DC Generic counts open the store x generic x colour report: ST-ARTICLE preset ST-MJ-GEN-CLR-GAP (with the ALC columns)
@@ -5724,14 +5771,14 @@
       timeH: ["FY", "QTR", "MON", "WK", "DAY"], timeAttrH: [],
       storeH: ["COMPANY"], storeAttrH: [], prodH: prodH, attrH: attrH,
       storePill: "Company", prodPill: "Product", wideDims: wide,
-      grain: /^(dc-mj|stk-plan-dc)$/.test(id) ? "maj-cat x day (all stores)" : "generic x colour x MRP x range segment x vendor x day (all stores)",
-      allName: "the company", rowLabel: /^(dc-mj|stk-plan-dc)$/.test(id) ? "Maj-cat" : "Generic × colour",
+      grain: /^(dc-mj|stk-plan-dc|stk-plan-mrdc-gap-\w+)$/.test(id) ? "maj-cat x day (all stores)" : "generic x colour x MRP x range segment x vendor x day (all stores)",
+      allName: "the company", rowLabel: /^(dc-mj|stk-plan-dc|stk-plan-mrdc-gap-\w+)$/.test(id) ? "Maj-cat" : "Generic × colour",
       gbyNames: { FY: "Year", QTR: "Quarter", MON: "Month", WK: "Week", DAY: "Day" },
       gbyCommon: gby,
       sortRe: sortRe,
       notBuilt: "The rows are built (a few minutes) once the Display Gap and ST-ARTICLE builds show the same new day - it starts by itself.",
       presetLabels: { store: "Division › Maj-cat" + (id === "dc-gen" ? " › Generic" : ""), product: "Segment › Division › Sub-division › Maj-cat" + (id === "dc-gen" ? " › Generic" : "") },
-      searchPh: /^(dc-mj|stk-plan-dc)$/.test(id) ? "Jump to a maj-cat, division, segment, day…" : "Jump to a generic article, maj-cat, vendor, colour, MRP…",
+      searchPh: /^(dc-mj|stk-plan-dc|stk-plan-mrdc-gap-\w+)$/.test(id) ? "Jump to a maj-cat, division, segment, day…" : "Jump to a generic article, maj-cat, vendor, colour, MRP…",
       sub: sub,
       rebuildTitle: "Build the rows again from the newest Display Gap, ST-ARTICLE and DC stock (a few minutes)",
       rebuildAsk: ["Rebuild the " + title + " rows?", "It re-reads the Display Gap rows, the ST-ARTICLE table (+ Day Trend) and the DCs' stock snapshot of the as-at day - a few minutes of warehouse time; both DC reports are rebuilt."],
@@ -5788,6 +5835,22 @@
     // 11-Dec-2026 (user: "enable the drill columns also for this report"): the drill columns (SEG / DIV / SUB-DIV / MAJ / DATE)
     // can be hidden / shown in Columns like any column, as on CURRENT MRST (P.gbFree) - DC Maj-cat itself unchanged
     { gbFree: function () { return true; } });
+  // MRDC GAP reports (14-Dec-2026, user: "both reports have 3 or 4 gaps - a separate report per gap, with hierarchy, a separate
+  // link for each"): one page per gap of CURRENT MRDC (server pulse/modules/mis_mrdc_gap_hier.py, own admin column sets), each
+  // opening as the drill-down tree Segment > Division > Sub-division > Maj-cat, its own saved screen state
+  [["gnd", "MRDC GND GAP", "GND vs model / auto / LYSP: BGT-Vs-MDL fix and gap, BGT-Vs-AUTO both ways, BGT-Vs-LYSP"],
+   ["qty", "MRDC QTY GAP", "display MBQ vs model: BGT-Vs-MDL-Q, BGT-Vs-MDL-Q %, BGT-Vs-AUTO-Q"],
+   ["fill", "MRDC FILL RATE GAP", "0001 stock vs display MBQ: fill rate %, with DC stock"]].forEach(function (g) {
+    dcReport("stk-plan-mrdc-gap-" + g[0], "/api/v1/mis/mrdc-gap-" + g[0], g[1], g[1].replace(/[^A-Z0-9]+/g, "_"), "mrdcg" + g[0] + ".state",
+      g[1] + " (one gap of CURRENT MRDC DISPLAY GAP, DC level, all stores) as a drill-down tree Segment > Division > Sub-division > Maj-cat - " + g[2] + ". Every level's gap is worked out on its own totals.",
+      ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"], ["SSN"],
+      [["Maj-cat", ["MAJ_CAT"]], ["Division", ["DIV"]], ["Segment", ["SEG"]], ["Division × Maj-cat", ["DIV", "MAJ_CAT"]], ["Company", []]],
+      [["MAJ_CAT"], ["DIV"], ["SEG"], ["SUB_DIV"], ["DIV", "MAJ_CAT"]], "_d_MAJ_CAT", [], /^V__CUR_GND$/,
+      { gbFree: function () { return true; },
+        init: function (st, LV) {
+          st.view = "tree"; st.gmode = "filter"; st.levels = ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"].filter(function (k) { return LV[k]; });   // opens as the tree
+        } });
+  });
   dcReport("dc-gen", "/api/v1/mis/dc-gen", "DC Generic", "DC_GENERIC", "dcgx.state",
     "DC GENERIC (RAM SIR FORMAT, DC-GEN-ART): per generic article × colour × MRP × range segment × vendor, all stores - the maj-cat's GND / MBQ / budget split by sale share, STR, 0001 and DC stock, GP-PSF vs its division and its H/V band, sale. \"(no article)\" = store × maj-cats with GND but no article rows.",
     ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART"], ["COLOR", "MRP", "REG_SEG", "VENDOR", "HV", "SSN"],
@@ -8239,7 +8302,24 @@
   // saved report, re-dated to the newest loaded day and stored by Snowflake (PULSE.SP_REFRESH_DFS_RPT), as an explorer.
   // ?rpt=<slug>; server pulse/modules/mis_dfs_rpt_explorers.py (/api/v1/mis/dfs-x/<slug>).
   (function () {
-    var RPT = { "day-wise-rxl-summary": { t: "Day Wise RXL Summary", st: "DWRXL" } };
+    // 14-Dec-2026 (user: "under mis workspace add this report V2RETAIL.SILVER.VW_DT_DAY_WISE_RXL_SUMMARY"): + the DT report -
+    // DFS's Day Wise Trend DAY_WISE_RXL_SUMMARY, stored by V2Pulse (pulse/modules/mis_dt_rxl.py), with its own store hierarchy
+    // (territory › zone › cluster › store); its differences from the first report are in DT below
+    var RPT = { "day-wise-rxl-summary": { t: "Day Wise RXL Summary", st: "DWRXL" }, "dt-day-wise-rxl-summary": { t: "Day Wise RXL Summary (DT)", st: "DTRXL", dt: true } };
+    // 14-Dec-2026: the DT report's state starts again in the template look (".2")
+    function isDt() { return !!RPT[rk()].dt; }
+    var DT = {
+      rows: [["Store", ["ST"]], ["Territory", ["TERR"]], ["Zone", ["ZONE"]], ["Cluster", ["CLUSTER"]], ["Store status (old / new / INC)", ["ST_STATS"]],
+             ["HV status", ["HV"]], ["State", ["STATE"]], ["Zone × Store", ["ZONE", "ST"]], ["Company", []]],
+      storeH: ["COMPANY", "TERR", "ZONE", "CLUSTER", "ST"], storeAttrH: ["ST_STATS", "STM", "HV", "WS", "STATE", "DPUJA"],
+      levelExtras: { ST: [["ST_OP_DT", "ACT OP-DT"], ["STATE", "STATE-NM"], ["D_PUJA", "DURGA PUJA"], ["AREA", "AREA NEW"], ["TERRITORY", "TERRITORY"], ["ZONE", "ZONE"], ["CLUSTER", "CLUSTER"], ["ST_STATS_TD", "ST-STATS TD"], ["ST_STATS", "ST-STATS"], ["HV_STAT", "HV STAT"]] },
+      gbyCommon: [["ST"], ["ST_STATS"], ["TERR"], ["ZONE"], ["ZONE", "ST"], ["CLUSTER"], ["HV"], ["STATE"], ["DPUJA"]],
+      presetLabels: { store: "Day › Territory › Zone › Store", product: "Day › Territory › Zone › Store" },
+      searchPh: "Jump to a month, week, day, festival, store, cluster, zone, territory…",
+      sub: "DFS's Day Wise Trend report DAY_WISE_RXL_SUMMARY - one row per store per day of the month, TD and MTD columns of the workbook.",
+      notBuilt: "This report is stored automatically each morning once the day's sale is loaded.",
+      rebuildAsk: ["Rebuild this report?", "It reads DFS's view again and stores this month - about a minute of Snowflake time. The current rows stay in use until the new ones are in."]
+    };
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : CODES[0]; }
     var P = Object.assign({}, SHARED, {
@@ -8249,14 +8329,17 @@
       timePill: "Time hierarchy",
       period: { min: "2026-11-01",
         types: [["Day", "DAY"], ["Week", "WK"], ["Month", "MON"], ["Qtr", "QTR"], ["Year", "FY"], ["Festival", "FEST_YR"], ["Season", "SSN_YR"]],
-        rows: [["Store", ["ST"]], ["Zone (retail)", ["ZONE_R"]], ["Store status (old / new / INC)", ["ST_STATS"]], ["Region", ["REG"]], ["Cluster", ["CLUSTER"]],
-               ["State", ["STATE"]], ["Zone × Store", ["ZONE_R", "ST"]], ["Company", []]] },
+        get rows() { return isDt() ? DT.rows : [["Store", ["ST"]], ["Zone (retail)", ["ZONE_R"]], ["Store status (old / new / INC)", ["ST_STATS"]], ["Region", ["REG"]], ["Cluster", ["CLUSTER"]],
+               ["State", ["STATE"]], ["Zone × Store", ["ZONE_R", "ST"]], ["Company", []]]; } },
       noLabelCols: ["DAY", "MON"],
       // 18-Nov-2026: the headings of the user's Excel format DAY-WISE-RXL-TD-MTD-SALES-SUMMARY
       dimNames: { DAY_LBL: "DATE", WK_LBL: "TIME HIERARCHY (WEEK)", MON_LBL: "MTH", QTR_LBL: "TIME HIERARCHY (QTR)",
                   FY_LBL: "TIME HIERARCHY (YEAR)", FEST_YR: "TIME HIERARCHY (FESTIVAL)", SEASON_YR: "TIME HIERARCHY (SEASON)", WK_NM: "WEEK DATES",
                   ST_NM: "ST-NM", ST_CD: "ST-CD", ST_OP_DT: "ACT OP-DT", STATE: "STATE-NM", D_PUJA: "DURGA PUJA", ACT_ST_AREA: "AREA NEW (SQ FT)",
-                  ZONE_RETAIL: "ZONE", REG: "REG", CLUSTER: "CLUSTER", OLD_NEW: "ST-STATS TD", ST_STATS: "ST-STATS", WK_SHORT: "DAY WEEK" },
+                  ZONE_RETAIL: "ZONE", REG: "REG", CLUSTER: "CLUSTER", OLD_NEW: "ST-STATS TD", ST_STATS: "ST-STATS", WK_SHORT: "DAY WEEK",
+                  // 14-Dec-2026: the DT report's own columns
+                  AREA: "AREA NEW (SQ FT)", TERRITORY: "TERRITORY", TERRITORY_HEAD: "TERRITORY HEAD", ZONE: "ZONE", ZONAL_NAME: "ZONAL NAME", CM_NAME: "CM NAME",
+                  ST_STATS_TD: "ST-STATS TD", ST_STATS_MTD: "ST-STATS MTD", DAY_WEEK: "DAY WEEK", WORKING_SHEET: "WORKING SHEET", HV_STAT: "HV STAT" },
       dimFmt: {
         DAY_LBL: function (v) { var m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + "/" + m[2] + "/" + m[1] : v; },
         MON_LBL: function (v) { var m = v.match(/^(\d{4})-(\d{2})$/), N = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]; return m ? N[Number(m[2]) - 1] + "-" + m[1].slice(2) : v; } },
@@ -8266,7 +8349,7 @@
       // 19-Nov-2026: rows grouped by store (Period box: store x month…) keep the store's own columns (zone, region, opening date…)
       levelExtras: { ST: [["ST_OP_DT", "ACT OP-DT"], ["STATE", "STATE-NM"], ["D_PUJA", "DURGA PUJA"], ["ACT_ST_AREA", "AREA NEW"], ["ZONE_RETAIL", "ZONE"], ["REG", "REG"], ["CLUSTER", "CLUSTER"], ["OLD_NEW", "ST-STATS TD"], ["ST_STATS", "ST-STATS"]] },
       grain: "store", allName: "all stores", rowLabel: "Stores",
-      gbyNames: { AREA: "Area", ZONE_R: "Zone", ST_STATS: "ST-STATS", DPUJA: "Durga Puja", FY: "Year", QTR: "Quarter", MON: "Month", WK: "Week", DAY: "Day", FEST: "Festival", FEST_YR: "Festival × year", SSN_W: "Season", SSN_YR: "Season × year" },
+      gbyNames: { AREA: "Area", ZONE_R: "Zone", ST_STATS: "ST-STATS", DPUJA: "Durga Puja", TERR: "Territory", HV: "HV status", WS: "Working sheet", STM: "ST-STATS MTD", FY: "Year", QTR: "Quarter", MON: "Month", WK: "Week", DAY: "Day", FEST: "Festival", FEST_YR: "Festival × year", SSN_W: "Season", SSN_YR: "Season × year" },
       // the time comes from the Period box: a preset is the ROWS (x the picked period)
       gbyCommon: [["ST"], ["ST_STATS"], ["ZONE_R"], ["ZONE_R", "ST"], ["REG"], ["CLUSTER"], ["STATE"], ["DPUJA"]],
       sortRe: /^S_TD__SALE_V$/, notBuilt: "This DFS report is built automatically each morning once the day's sale and stock are loaded.",
@@ -8275,12 +8358,12 @@
       sub: "DFS's saved MIS report, one row per store, re-dated to the newest loaded day (DFS's own view reads last month's last day).",
       rebuildTitle: "Re-date and store the DFS report again now",
       rebuildAsk: ["Rebuild this DFS report?", "It re-reads DFS's report SQL for the newest loaded day - about a minute of Snowflake time. The current table stays in use until the new one is ready."],
-      tileKeys: ["As of", "Sale", "RXL", "LYSP", "Rows"],
+      tileKeys: ["As of", "Sale", "RXL", "LYSP", "Rows"],   // DT: RXL = the RXL till the report day (later days have no sale yet)
       tiles: function (v, ready, name) {
         var s = Number(v.T_SALE), r = Number(v.T_RXL), l = Number(v.T_LYSP);
         return [asOfTile(ready, "DFS report re-dated to this day"),
           { k: "Sale", v: M.compact(s), s: "the days in view · " + name },
-          { k: "RXL", v: M.compact(r), s: isFinite(s / r) && r ? "achieved " + (s / r * 100).toFixed(1) + "%" : "RXL sale of the day" },
+          { k: isDt() ? "RXL till date" : "RXL", v: M.compact(r), s: isFinite(s / r) && r ? "achieved " + (s / r * 100).toFixed(1) + "%" : "RXL sale of the day" },
           { k: "LYSP", v: M.compact(l), s: isFinite(s / l) && l ? "growth " + ((s / l - 1) * 100).toFixed(1) + "%" : "last year same day" },
           { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: "store x day rows matching the slicers / filters" }];
       }
@@ -8288,7 +8371,25 @@
     Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/dfs-x/" + rk(); } });
     Object.defineProperty(P, "title", { get: function () { return RPT[rk()].t; } });
     Object.defineProperty(P, "stem", { get: function () { return RPT[rk()].st; } });
-    Object.defineProperty(P, "stateKey", { get: function () { return "dfsx.state." + rk(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "dfsx.state." + rk() + (isDt() ? ".2" : ""); } });
+    // 14-Dec-2026: the DT report's own store hierarchy and wording (the first report keeps its values)
+    // 14-Dec-2026 (user: "this is the template i want layout as is with group, ungroup, headers"): the DT report in the
+    // DAY-WISE-RXL-TD-MTD-SALES-SUMMARY-TEMPLATE look - the server sends its headings, column order, [+] / [-] column groups,
+    // frozen columns and heading colours (mis_dt_rxl.default_config); here the Excel grid switches, the yellow MTD band, the
+    // thin yellow columns before TD and MTD, the CO-LEVEL / MTD-OLD-ST / MTD-NEW-ST rows on top and values in lakh
+    Object.assign(DT, {
+      totalRows: true, totPeach: true, totNames: ["CO-LEVEL", "SUB TOTAL"], head2: true, olLeft: true, oclDefault: true, fitAlways: true,
+      crosshair: true, xlTitle: "DAY-WISE-RXL-TD-MTD-SALES-SUMMARY-", dividerBefore: ["F_LYSP_V", "M_INC_BGT"],
+      extraTotals: [{ label: "MTD-OLD-ST", key: "STM", vals: ["OLD"], title: "old stores (ST-STATS MTD = OLD) among the rows the filters leave" },
+                    { label: "MTD-NEW-ST", key: "STM", vals: ["NEW"], title: "new stores (ST-STATS MTD = NEW) among the rows the filters leave" }],
+      grpStyle: function (name) { return name === "MTD" ? { background: "#FFFF00", color: "#000" } : name === "TD" || name === "ACH%" || name === "ST-STATS" || name === "TEMPERATURE" ? { background: "#DDEBF7", color: "#000" } : null; },
+      init: function (st) { st.view = "detail"; st.gmode = "filter"; st.unit = "L"; st.sort = "F_SALE"; st.desc = true; st.tfmt = { u: "", d: "", all: false }; }
+    });
+    ["storeH", "storeAttrH", "levelExtras", "gbyCommon", "presetLabels", "searchPh", "sub", "notBuilt", "rebuildAsk", "totalRows", "totPeach", "totNames",
+     "head2", "olLeft", "oclDefault", "fitAlways", "crosshair", "xlTitle", "dividerBefore", "extraTotals", "grpStyle", "init"].forEach(function (k) {
+      var base = P[k];
+      Object.defineProperty(P, k, { get: function () { return isDt() ? DT[k] : base; } });
+    });
     register("dfs-explorer", P);
   })();
 })();
