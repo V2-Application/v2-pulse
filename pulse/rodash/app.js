@@ -242,7 +242,7 @@
         if (!d.date) throw new Error("RXL has no sale date yet.");
         c.__date = d.date; c.__built = d.cached_at || ""; c.__fy = d.fy || ""; c.__lfy = d.lfy || ""; c.__lyTo = d.ly_to || "";
         return d.stores.map(function (s) {
-          var o = { code: s.STORE_CODE, name: s.STORE_NAME, state: s.STATE, zone: s.ZONE, cluster: s.CLUSTER, f: {} };
+          var o = { code: s.STORE_CODE, name: s.STORE_NAME, state: s.STATE, zone: s.ZONE, cluster: s.CLUSTER, open: s.OPENING_DATE ? String(s.OPENING_DATE).slice(0, 10) : "", f: {} };
           for (var k in s) if (/^(TD_|MTD_|YTD_|LFY_|LFYTD_)/.test(k) || k === "AREA_SQFT") { var v = n(s[k]); if (v !== null) o.f[k] = v; }
           o.slab = slabOf(o.f.MTD_ACTUAL, o.f.MTD_AREA_DAY);
           return o;
@@ -1809,9 +1809,11 @@
     var el = document.getElementById("kstat"); if (!el) return;
     vrows(cardOf("rxl")).then(function (rows) {
       rows = inScope(rows);
+      // 14-Dec-2026 (user): OLD = opened at least one year before the TD date, NEW = opened within the last year
+      var td0 = cardOf("rxl").__date || "", y1 = td0 ? (Number(td0.slice(0, 4)) - 1) + td0.slice(4, 10) : "", old = 0, nw = 0, nod = 0;
       var s = {}, n2 = 0, off = 0, pm = { a: 0, n: 0 };
       rows.forEach(function (r) {
-        if (r.f.MTD_ACTUAL > 0) n2++; if (!(r.f.TD_ACTUAL > 0)) off++; for (var k in r.f) s[k] = (s[k] || 0) + r.f[k];
+        if (r.f.MTD_ACTUAL > 0) { n2++; if (r.open && r.open <= y1) old++; else if (r.open) nw++; else nod++; } if (!(r.f.TD_ACTUAL > 0)) off++; for (var k in r.f) s[k] = (s[k] || 0) + r.f[k];
         if (r.f.AREA_SQFT > 0) { pm.a += r.f.AREA_SQFT; pm.n++; }
       });
       var dt = cardOf("rxl").__date || "";
@@ -1825,7 +1827,8 @@
       var gy = gr(s.YTD_ACTUAL, s.LFYTD_ACTUAL);
       // 14-Dec-2026 (user): last FY's sale to the same date after last FY's full year; the sq ft line under TOTAL STORES;
       // PSF as the RXL report has it: sale / (store area x days open), per sq ft per day
-      var v = [[n2, "n", off + " with no sale on TD" + (dt ? " (" + esc(dt) + ")" : "") + " · " + kfmt(pm.a, "n") + " sq ft (" + pm.n + " stores)"],
+      var v = [[n2, "n", "<b>OLD " + kfmt(old, "n") + "</b> · <b>NEW " + kfmt(nw, "n") + "</b>" + (nod ? " · " + nod + " no opening date" : "") + "<br>" +
+                 off + " with no sale on TD" + (dt ? " (" + esc(dt) + ")" : "") + " · " + kfmt(pm.a, "n") + " sq ft (" + pm.n + " stores)"],
                [s.LFY_ACTUAL, "m", "1-Apr-" + (fy0 === null ? "" : fy0 - 1) + " to 31-Mar-" + (fy0 === null ? "" : fy0) + ", full year"],
                [s.LFYTD_ACTUAL, "m", "1-Apr-" + (fy0 === null ? "" : fy0 - 1) + " to " + esc(lyTo) + ", same dates last FY"],
                [s.YTD_ACTUAL, "m", "1-Apr to " + esc(dt) + (gy === null ? "" : ' · <b class="' + ktone(gy, "g") + '">' + kfmt(gy, "g") + "</b> vs LY same dates")],
