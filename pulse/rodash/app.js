@@ -26,9 +26,9 @@
     { id: "gnd", sec: "GND & PLANNING", title: "GND Tracker", api: "/api/v1/gnd-tracker", page: "/gnd-tracker", lv: LV4, depth: 1, skip: /REMARKS/ },
     { id: "stfx", sec: "GND & PLANNING", title: "ST FLR FIX Details", api: "/api/v1/st-flr-fix-details", page: "/st-flr-fix-details", store: "ST", depth: 2 },
     { id: "lart", sec: "GND & PLANNING", title: "L-ART Tagging", api: "/api/v1/lart-tagging", page: "/lart-tagging", lv: LV4, depth: 1, flat: "TAGGING" },
-    { id: "vvx", sec: "VV WORKING", title: "VV Article Report", api: "/api/v1/vv-article-report", page: "/vv-article-report",
+    { id: "vvx", sec: "VV WORKING", title: "VV Article Report", api: "/api/v1/vv-article-report", page: "/vv-article-report", asof: 1,
       lv: { TERRITORY: "REGION", ZONE: "ZONE", CLUSTER: "CLUSTER", STORE: "ST" }, depth: 2, flat: "BUDGET" },
-    { id: "vvm", sec: "VV WORKING", title: "VV Maj Cat Report", api: "/api/v1/vv-majcat-report", page: "/vv-majcat-report",
+    { id: "vvm", sec: "VV WORKING", title: "VV Maj Cat Report", api: "/api/v1/vv-majcat-report", page: "/vv-majcat-report", asof: 1,
       lv: { TERRITORY: "REGION", ZONE: "ZONE", CLUSTER: "CLUSTER", STORE: "ST" }, depth: 2, flat: "BUDGET" },
     { id: "ops", sec: "OPS DASHBOARD", title: "Retail Ops", api: "/api/v1/ops-dashboard", page: "/ops-dashboard", store: "OPS", depth: 1 },
     { id: "dc", sec: "OPS DASHBOARD", title: "0002 DC Retail Ops", api: "/api/v1/ops-dashboard", page: "/ops-dashboard", store: "DC", depth: 1 },
@@ -106,6 +106,10 @@
     return c.lv[l] ? { sheet: c.lv[l], lvl: "" } : null;
   }
   function baseLevel(c) { return c.virtual || c.store ? "ZONE" : c.lv.ZONE ? "ZONE" : levelsOf(c)[0]; }
+  // 14-Dec-2026 (user: VV cards did not match the retail app): a report with dated copies (asof) is read for the dashboard's date
+  // (the Date picker, by default yesterday) - its latest build is today's, where TD is only the morning's working
+  function cday(c) { return c && c.asof ? ((document.getElementById("rdate") || {}).value || "") : ""; }
+  function dq(c, sep) { var d = cday(c); return d ? (sep || "&") + "date=" + d : ""; }   // the report page's link: the same date
   function load(c, l) {
     var s = src(c, l); if (!s) return Promise.resolve(null);
     if (c.virtual) {
@@ -113,14 +117,18 @@
         function (e) { delete CACHE["v:" + c.id + l]; throw e; });
       return CACHE["v:" + c.id + l];
     }
-    var url = c.api + "/" + encodeURIComponent(s.sheet) + (s.lvl ? "?lvl=" + s.lvl : "");
+    var qs = [], dd = cday(c);
+    if (s.lvl) qs.push("lvl=" + s.lvl);
+    if (dd) qs.push("d=" + dd);
+    var url = c.api + "/" + encodeURIComponent(s.sheet) + (qs.length ? "?" + qs.join("&") : "");
     if (!CACHE[url]) CACHE[url] = limited(url).then(model, function (e) { delete CACHE[url]; throw e; });
     return CACHE[url];
   }
   function meta(c) {
     if (c.virtual) return vrows(c).then(function () { return { report: { td: c.__date || "" }, loaded_at: c.__built || "" }; }, function () { return {}; });
-    if (!META[c.api]) META[c.api] = limited(c.api).then(function (j) { return j; }, function () { return {}; });
-    return META[c.api];
+    var mu = c.api + (cday(c) ? "?d=" + cday(c) : "");
+    if (!META[mu]) META[mu] = limited(mu).then(function (j) { return j; }, function () { return {}; });
+    return META[mu];
   }
 
   // ── SALES: store rows (RXL page API: TD = last sale date, MTD = month to that date, LY = same date last year;
@@ -889,11 +897,11 @@
   var STALL = {};
   function loadStoreAll(c) {
     var s = src(c, "STORE"); if (!s) return Promise.resolve(null);
-    var key = c.id + "|" + s.sheet + "|" + s.lvl;
+    var key = c.id + "|" + s.sheet + "|" + s.lvl + "|" + cday(c);
     if (STALL[key]) return STALL[key];
     STALL[key] = load(c, "STORE").then(function (m) {
       if (!m || !(m.total > m.rows.length) || c.virtual) return m;
-      var base = c.api + "/" + encodeURIComponent(s.sheet) + "?" + (s.lvl ? "lvl=" + s.lvl + "&" : ""), size = m.rows.length, calls = [];
+      var base = c.api + "/" + encodeURIComponent(s.sheet) + "?" + (s.lvl ? "lvl=" + s.lvl + "&" : "") + (cday(c) ? "d=" + cday(c) + "&" : ""), size = m.rows.length, calls = [];
       for (var off = size; off < m.total && calls.length < 40; off += size) calls.push(limited(base + "offset=" + off));
       return Promise.all(calls).then(function (js) {
         var all = m.rows.slice(); js.forEach(function (j) { all = all.concat(j.rows || []); });
@@ -917,7 +925,7 @@
       }));
       function sum(rs) { var o = {}; Object.keys(ix).forEach(function (k) { var s = null; if (ix[k] >= 0) rs.forEach(function (q) { var v = n(q.x[ix[k]]); if (v !== null) s = (s || 0) + v; }); o[k] = s; }); return o; }
       return { tot: sum(rows), rows: byLevel(rows, L === "TERRITORY" ? "ZONE" : L, sum),
-               page: c.page + "?sheet=" + encodeURIComponent(src(c, "STORE").sheet), state: true };
+               page: c.page + "?sheet=" + encodeURIComponent(src(c, "STORE").sheet) + dq(c), state: true };
     });
   }
   function packVals(id, want, L, scope) {   // scope: overrides the picked Scope (09-Dec-2026: GRT cards = territory 2 only)
@@ -954,7 +962,7 @@
       var rows = kc < 0 ? [] : mb.rows.filter(function (r) { return !isTot(mb, r) && norm(r[kc]) && inSc(mb, r); })
         .map(function (r) { return [norm(r[kc]), pick(r, ib)]; });
       return { tot: t ? pick(t, ix) : sum(body, ix), rows: rows,
-               page: c.page + "?sheet=" + encodeURIComponent(src(c, lv).sheet) + (c.store ? "&lvl=" + lv : "") };
+               page: c.page + "?sheet=" + encodeURIComponent(src(c, lv).sheet) + (c.store ? "&lvl=" + lv : "") + dq(c) };
     }); }
   }
   function rxlVals(per, ss, L) {
@@ -2160,7 +2168,7 @@
         : '<div class="msg">No rows at this level' + (st.scope ? " for " + esc(st.scope.slice(2)) : "") + ".</div>";
       stat.textContent = body.length + " row" + (body.length === 1 ? "" : "s") + (m.total > m.rows.length ? " shown of " + m.total.toLocaleString("en-IN") + " — the full report has all" : "") +
         (st.scope && !c.noscope ? " · " + st.scope.slice(2) : "");
-      var u = c.virtual ? (c.page || "/reports?tree=dept:RETAIL_OPS") : c.page + "?sheet=" + encodeURIComponent(s.sheet) + (s.lvl ? "&lvl=" + s.lvl : "") + (f ? "&f=" + encodeURIComponent(JSON.stringify(f)) : "");
+      var u = c.virtual ? (c.page || "/reports?tree=dept:RETAIL_OPS") : c.page + "?sheet=" + encodeURIComponent(s.sheet) + (s.lvl ? "&lvl=" + s.lvl : "") + (f ? "&f=" + encodeURIComponent(JSON.stringify(f)) : "") + dq(c);
       lnk.href = u;
     }).catch(function (e) { if (D.key === key) box.innerHTML = '<div class="msg err">' + esc(e.message) + "</div>"; });
   }
