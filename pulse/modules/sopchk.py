@@ -691,19 +691,14 @@ class Pack:
             for f in cur.fetchall() if p else []:
                 # a folder of the same name already under the parent (one made again at the top by an older pack): moving would break
                 # the unique name rule, so the top copy is merged into it instead
-                cur.execute("select id from nav.folder where tree = %s and section = 'reports' and parent_id = %s"
+                cur.execute("select id, name, path from nav.folder where tree = %s and section = 'reports' and parent_id = %s"
                             " and lower(name) = lower(%s) and id <> %s and not is_archived", (tree, p["id"], name, f["id"]))
                 keep = cur.fetchone()
                 if keep:   # 12-Nov-2026: merge the top-level copy into it (its reports, then its sub-folders) and archive the copy
-                    cur.execute("delete from nav.item i using nav.item k where i.folder_id = %s and k.folder_id = %s and k.report_id = i.report_id",
-                                (f["id"], keep["id"]))
-                    cur.execute("update nav.item set folder_id = %s where folder_id = %s", (keep["id"], f["id"]))
-                    cur.execute("select id, path from nav.folder where id = %s", (keep["id"],))
-                    kp = cur.fetchone()["path"]
-                    cur.execute("update nav.folder set parent_id = %s where parent_id = %s and not is_archived", (keep["id"], f["id"]))
-                    cur.execute("update nav.folder set path = %s || substr(path, %s) where tree = %s and path like %s and id <> %s",
-                                (kp, len(f["path"]) + 1, tree, f["path"] + "%", f["id"]))
-                    cur.execute("update nav.folder set is_archived = true where id = %s", (f["id"],))
+                    # 14-Dec-2026: through _merge_folder, at every depth. The one-level merge here moved the copy's sub-folders
+                    # under keep as they were, so a sub-folder both had (GAP RPT > MAJ CAT COUNTING, made again at the top by an
+                    # older pack on 14-Dec) broke the unique sibling-name rule - start-up failed (dev deploy run #56 health check)
+                    _merge_folder(cur, tree, dict(f, name=name), keep)
                     continue
                 new = p["path"] + str(f["id"]) + "/"
                 cur.execute("update nav.folder set parent_id = %s where id = %s", (p["id"], f["id"]))
