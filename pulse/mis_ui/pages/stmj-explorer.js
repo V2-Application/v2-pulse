@@ -6921,6 +6921,68 @@
     register("hr-smasm-gap", P);
   })();
 
+  // ── BGV BGT VS ACT REPORT REVIEW (14-Dec-2026, V64150: the Retail HR Excel "BGV_BGT_VS_ACT_REPORT_REVIEW (2).xlsx", sheet
+  // GAP REPORT - "I need this format; tree report inside 01-PAN INDIA SUPPORT under the GAP REPORT folder"). Server
+  // pulse/modules/mis_hr_bgv_gap_explorer.py over PULSE.HR_LOCAL_STAFF_BGV_RAW (HRMS Candidate List) + PULSE.V_HR_EMPLOYEE_MASTER
+  // (joinings = APPROVED) + PULSE.HR_RETAIL_EXP (stores). One row per store: STORE & HIERARCHY | TD (Report Date) | MTD |
+  // MTD PENDING AT | GAP REVIEW (BGT, ACT, GAP, ACH %, STATUS, RCA, ATR). Excel colours: headings #DAE3F3, TOTAL rows #E2EFDA,
+  // yellow separators before each block.
+  (function () {
+    if (!document.getElementById("bgvgap-css")) document.head.appendChild(el("style", { id: "bgvgap-css",
+      text:
+        "html[data-bgvgap] table.sx thead th{background:#DAE3F3!important;color:#000!important;border-color:#000!important;font-weight:700;font-family:Calibri,sans-serif}" +
+        "html[data-bgvgap] table.sx thead th .nm,html[data-bgvgap] table.sx thead th .ic button{color:#000!important}" +
+        "html[data-bgvgap] table.sx thead th.grp{background:#DAE3F3!important;color:#000!important}" +
+        "html[data-bgvgap] table.sx thead tr.sx-olr th{background:var(--surface)!important}" +
+        "html[data-bgvgap] table.sx tr.sx-tot td{background:#E2EFDA!important;color:#000;font-weight:700}" +
+        "html[data-bgvgap] table.sx tbody td{border-color:#000!important}" +
+        "html[data-bgvgap] table.sx th.sx-blk,html[data-bgvgap] table.sx td.sx-blk,html[data-bgvgap] table.sx th.sx-ydiv,html[data-bgvgap] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" }));
+    if (/^\/mis\/hr-bgv-gap/.test(location.pathname)) document.documentElement.setAttribute("data-bgvgap", "1");
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/hr-bgv-gap", short: "BGV BGT vs ACT", frozen0: "_d_S_N",
+      dimNames: { S_N: "S.N.", ST_CD: "ST-CD", ST_NAME: "ST-NAME", STORE_AREA: "STORE AREA", LOC_TYPE: "LOC TYPE",
+        RETAIL_HR_NM: "RETAIL HR", TERRITORY_NM: "TERRITORY NM", ZM_NM: "ZM NM", CM_NAME: "CM NAME",
+        NEW_ST_OP_MONTH: "NEW ST. OP. MONTH", NEW_ST_OP_DATE: "NEW ST. OP. DATE", ST_STATUS: "ST STATUS",
+        GAP_STATUS: "STATUS", RCA: "RCA (auto)", ATR: "ATR (auto)" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      dividerBefore: ["m_td_up", "m_mtd_up", "m_pa_lp", "m_bgt"],   // the Excel's yellow columns before each block
+      storeH: ["COMPANY", "TERRITORY", "ZONE", "CLUSTER", "ST"], storeAttrH: [],
+      prodH: ["TERRITORY"], attrH: [],
+      storePill: "Store", prodPill: "Territory",
+      wideDims: ["ST_NAME", "RETAIL_HR_NM", "TERRITORY_NM", "ZM_NM", "CM_NAME", "ST_STATUS", "GAP_STATUS", "RCA", "ATR"],
+      sub: "BGV of local staff per store, as the Retail HR Excel: candidates uploaded, rejected and pending (V2 Parivar HRMS Candidate List, by upload date) and employees joined (APPROVED, HRMS) on the Report Date and this month; where pending candidates wait (LP / Cluster / HR); BGT = the month's uploads not rejected vs ACT = joined this month, with STATUS, RCA and ATR.",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["TERRITORY", "ZONE", "CLUSTER", "ST"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^m_gap$/, notBuilt: "The HRMS Candidate List is not available yet.",
+      presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "Territory" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "MTD Upload", "MTD Approved", "MTD Rejected", "MTD Pending", "BGT", "GAP"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "Report Date"),
+          { k: "Stores", v: n(v.T_ST), s: "active + upcoming stores" },
+          { k: "MTD Upload", v: n(v.T_MU), s: "BGV documents uploaded" },
+          { k: "MTD Approved", v: n(v.T_MA), s: "employees joined (HRMS)" },
+          { k: "MTD Rejected", v: n(v.T_MR), s: "rejected at any stage" },
+          { k: "MTD Pending", v: n(v.T_MP), s: "at LP / Cluster / HR" },
+          { k: "BGT", v: n(v.T_BGT), s: "uploads not rejected" },
+          { k: "GAP", v: n(v.T_GAP), s: "BGT - ACT" }];
+      },
+      init: function (st, LV) {
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "CLUSTER", "ST"].filter(function (k) { return LV[k]; });   // opens as the tree
+        st.sort = null; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.fitAlways = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "BGV-BGT-VS-ACT-REPORT-REVIEW-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "bgvgap2.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "BGV BGT VS ACT REPORT REVIEW"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "BGV_BGT_VS_ACT_REPORT_REVIEW"; } });
+    register("hr-bgv-gap", P);
+  })();
+
   // ── HIGH ATTRITION STORE GAP REPORT (10-Dec-2026, Pinku: the Retail HR Excel 2.68 ATTRITION TREND REPORT in Retail Support >
   // 01-PAN INDIA SUPPORT, "same format, same theme with colour"). Server pulse/modules/mis_hr_attrition_explorer.py over
   // PULSE.V_HR_HIGH_ATTRITION_STORE (HRMS). One row per store as the sheet "Store Attrition %" (light-blue headings, month %
