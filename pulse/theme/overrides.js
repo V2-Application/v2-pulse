@@ -3622,3 +3622,26 @@
   window.addEventListener("popstate", schedule);
   schedule();
 })();
+
+// Flat masters replaced by a tree grid (14-Dec-2026, V64150): the library entry of the flat master opens the tree. LOCAL STAFF
+// BGV GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT) -> /mis/hr-local-bgv (pulse/modules/mis_hr_local_bgv_explorer.py).
+// The redirect is here, not in the nav database, so it goes live together with the tree's code.
+(function () {
+  var TREE = { "/masters/view/hr-local-staff-bgv-gap-report": "/mis/hr-local-bgv" };
+  function to(path) { return TREE[String(path || "").replace(/\/+$/, "")]; }
+  function check() { var t = to(location.pathname); if (t) location.replace(t + location.search); }
+  // links to the flat master go straight to the tree (no flash of the flat page)
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a) return;
+    var t = to(a.pathname);
+    if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.ctrlKey || e.metaKey || e.button === 1 || a.target === "_blank") window.open(t, "_blank", "noopener"); else location.assign(t);
+  }, true);
+  var last = "";
+  new MutationObserver(function () { if (location.pathname !== last) { last = location.pathname; check(); } })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", check);
+  check();
+})();
