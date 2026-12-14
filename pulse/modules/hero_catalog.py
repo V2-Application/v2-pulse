@@ -1153,6 +1153,11 @@ def seed(cur):
     # the copies that karma_sm / karma_yn re-create at the top each start (otherwise those items come back)
     from . import sopchk
     sopchk.seed(cur, rid)
+    try:   # SCM > RDC-OPS > 10 COMMANDMENTS > YES/NO: NEW-KARMA REVIEW-RPT as it is (krvw.py, 14-Dec-2026)
+        from . import krvw
+        krvw.seed(cur)
+    except (ImportError, FileNotFoundError):
+        pass
     if _pprag:
         _pprag.seed(cur, rid)
     if _prgrc:

@@ -22,6 +22,7 @@ from .modules import gap
 from .modules import rbuilder
 from .modules import sopchk
 from .modules import dwrxlx
+from .modules import krvw   # SCM > RDC-OPS > 10 COMMANDMENTS > YES/NO: NEW-KARMA REVIEW-RPT as it is, 2026-12-14
 from .modules import retailops_nav
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
 from .modules import pdremark
@@ -122,6 +123,7 @@ for _r in sopchk.ro_karma_routers:   # Retail Operations > PROJECT / TASK / ISSU
 app.include_router(sopchk.cctvx_router)   # CCTV MONITORING REPORT (/api/v1/cctv-monitoring)
 app.include_router(sopchk.stfx_router)   # ST FLR FIX DETAILS (/api/v1/st-flr-fix-details)
 app.include_router(dwrxlx.router)   # Planning: DAY-WISE RXL TD-MTD SALES SUMMARY, the uploaded workbook as is (/api/v1/day-wise-rxl-td-mtd-sales-summary)
+app.include_router(krvw.router)   # SCM: NEW-KARMA REVIEW-RPT as it is (/api/v1/karma-review-report)
 app.include_router(sopchk.vvx_router)   # VV ARTICLE WORKING REPORT (/api/v1/vv-article-report)
 app.include_router(sopchk.vvm_router)   # VV MAJ CAT WORKING REPORT (/api/v1/vv-majcat-report)
 app.include_router(sopchk.eyn_router)   # EMP WISE YN (/api/v1/emp-wise-yn)
@@ -581,6 +583,12 @@ DWRXLX = os.path.join(os.path.dirname(__file__), "dwrxlx")
 @app.get("/day-wise-rxl-td-mtd-sales-summary", include_in_schema=False)
 def dwrxlx_page():
     return with_assist(os.path.join(DWRXLX, "index.html"))
+
+
+# SCM > RDC-OPS > 10 COMMANDMENTS > YES/NO: NEW-KARMA REVIEW-RPT as it is (krvw.py), same page as the SOP Checklist (its app.js).
+@app.get("/karma-review-report", include_in_schema=False)
+def krvw_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "krvw", "index.html"))
 
 
 # ST FLR FIX DETAILS: same page as the SOP Checklist (its app.js), data from /api/v1/st-flr-fix-details.

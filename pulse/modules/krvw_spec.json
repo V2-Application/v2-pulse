@@ -1,0 +1,791 @@
+{
+ "source": "Karma app via Snowflake (PULSE.V_BI_KARMA_REVIEW + PULSE.KYND_DETAIL), rebuilt daily 08:00 IST",
+ "loaded_at": "",
+ "meta_table": "KRVW_META",
+ "xlsx": {
+  "tot": "#ADB9CA"
+ },
+ "sheets": [
+  {
+   "key": "SUMMARY",
+   "sheet": "HO-DEPT-SUMMARY",
+   "kind": "one",
+   "title": "Karma Review - HO-DEPT-SUMMARY",
+   "table": "KRVW_SUMMARY",
+   "depth": 2,
+   "store_col": null,
+   "rows": 200,
+   "group": "",
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [
+      "HO DEPARTMENT DETAIL REPORT | Checklist Compliance & Task Productivity"
+     ],
+     "name": "DEPARTMENT",
+     "fmt": "text",
+     "gbg": [
+      "#A9D18E"
+     ],
+     "bg": "#C5E0B4"
+    },
+    {
+     "col": "C002",
+     "groups": [
+      "HO DEPARTMENT DETAIL REPORT | Checklist Compliance & Task Productivity"
+     ],
+     "name": "TOTAL EMP",
+     "fmt": "num",
+     "gbg": [
+      "#A9D18E"
+     ],
+     "bg": "#C5E0B4"
+    },
+    {
+     "col": "C003",
+     "groups": [
+      "HO DEPARTMENT DETAIL REPORT | Checklist Compliance & Task Productivity"
+     ],
+     "name": "TTL FILLED",
+     "fmt": "num",
+     "gbg": [
+      "#A9D18E"
+     ],
+     "bg": "#C5E0B4"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "HO DEPARTMENT DETAIL REPORT | Checklist Compliance & Task Productivity"
+     ],
+     "name": "TTL NOT FILLED",
+     "fmt": "num",
+     "gbg": [
+      "#A9D18E"
+     ],
+     "bg": "#C5E0B4"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "HO DEPARTMENT DETAIL REPORT | Checklist Compliance & Task Productivity"
+     ],
+     "name": "ON LEAVE",
+     "fmt": "num",
+     "gbg": [
+      "#A9D18E"
+     ],
+     "bg": "#C5E0B4"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "HO DEPARTMENT DETAIL REPORT | Checklist Compliance & Task Productivity"
+     ],
+     "name": "≤5 HRS",
+     "fmt": "num",
+     "gbg": [
+      "#A9D18E"
+     ],
+     "bg": "#C5E0B4"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "HO DEPARTMENT DETAIL REPORT | Checklist Compliance & Task Productivity"
+     ],
+     "name": ">5 HRS (Active)",
+     "fmt": "num",
+     "gbg": [
+      "#A9D18E"
+     ],
+     "bg": "#C5E0B4"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "HO DEPARTMENT DETAIL REPORT | Checklist Compliance & Task Productivity"
+     ],
+     "name": "NO OF EMP TASKS NOT RAISED",
+     "fmt": "num",
+     "gbg": [
+      "#A9D18E"
+     ],
+     "bg": "#C5E0B4"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "HO DEPARTMENT DETAIL REPORT | Checklist Compliance & Task Productivity"
+     ],
+     "name": "TASKS RAISED TD (AI)",
+     "fmt": "num",
+     "gbg": [
+      "#A9D18E"
+     ],
+     "bg": "#C5E0B4"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "HO DEPARTMENT DETAIL REPORT | Checklist Compliance & Task Productivity"
+     ],
+     "name": "FILL RATE%",
+     "fmt": "pct",
+     "gbg": [
+      "#A9D18E"
+     ],
+     "bg": "#C5E0B4",
+     "dp": 0
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "HO DEPARTMENT DETAIL REPORT | Checklist Compliance & Task Productivity"
+     ],
+     "name": "FILL RATE% (OF ALL)",
+     "fmt": "pct",
+     "gbg": [
+      "#A9D18E"
+     ],
+     "bg": "#C5E0B4",
+     "dp": 0,
+     "xhide": true
+    }
+   ]
+  },
+  {
+   "key": "EMP",
+   "sheet": "Employee Report",
+   "kind": "detail",
+   "title": "Karma Review - Employee Report",
+   "table": "KRVW_EMP",
+   "depth": 3,
+   "store_col": null,
+   "rows": 2000,
+   "group": "",
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "E-CODE",
+     "fmt": "text",
+     "bg": "#9DC3E6",
+     "xhide": true
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Emp Name",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "SUB-DEPT-1",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "SUB-DEPT-2",
+     "fmt": "text",
+     "bg": "#9DC3E6",
+     "xhide": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "SUB-DEPT-3",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "LOC",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "DESG",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "Project name",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "RPT-MANAGER",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "YES/NO HRS"
+     ],
+     "name": "T-1D",
+     "fmt": "text",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "YES/NO HRS"
+     ],
+     "name": "L7D",
+     "fmt": "text",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "YES/NO HRS"
+     ],
+     "name": "L30D",
+     "fmt": "text",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "MAKER/CHEKER-QTY",
+      "T-1D"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6",
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "MAKER/CHEKER-QTY",
+      "T-1D"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6",
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "MAKER/CHEKER-QTY",
+      "T-1D"
+     ],
+     "name": "ACH%",
+     "fmt": "pct",
+     "gbg": [
+      "#9DC3E6",
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6",
+     "dp": 0
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "MAKER/CHEKER-QTY",
+      "L7D"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6",
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "MAKER/CHEKER-QTY",
+      "L7D"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6",
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "MAKER/CHEKER-QTY",
+      "L7D"
+     ],
+     "name": "ACH%",
+     "fmt": "pct",
+     "gbg": [
+      "#9DC3E6",
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6",
+     "dp": 0
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "MAKER/CHEKER-QTY",
+      "L30D"
+     ],
+     "name": "BGT",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6",
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C021",
+     "groups": [
+      "MAKER/CHEKER-QTY",
+      "L30D"
+     ],
+     "name": "ACT",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6",
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C022",
+     "groups": [
+      "MAKER/CHEKER-QTY",
+      "L30D"
+     ],
+     "name": "ACH%",
+     "fmt": "pct",
+     "gbg": [
+      "#9DC3E6",
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6",
+     "dp": 0
+    },
+    {
+     "col": "C023",
+     "groups": [
+      "Effective Days"
+     ],
+     "name": "L7D",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6",
+     "xhide": true
+    },
+    {
+     "col": "C024",
+     "groups": [
+      "Effective Days"
+     ],
+     "name": "L7D FILL COUNT",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C025",
+     "groups": [
+      "Effective Days"
+     ],
+     "name": "L7D FILL RATE",
+     "fmt": "pct",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6",
+     "dp": 0
+    },
+    {
+     "col": "C026",
+     "groups": [
+      "PENDING TASK Q"
+     ],
+     "name": "OVER AGEING",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C027",
+     "groups": [
+      "PENDING TASK Q"
+     ],
+     "name": "PENDING",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C028",
+     "groups": [
+      "Task Raised"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C029",
+     "groups": [
+      "Task Raised"
+     ],
+     "name": "L7D",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C030",
+     "groups": [
+      "Task Raised"
+     ],
+     "name": "L30D",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C031",
+     "groups": [
+      "Task Completed"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C032",
+     "groups": [
+      "Task Completed"
+     ],
+     "name": "L7D",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C033",
+     "groups": [
+      "Task Completed"
+     ],
+     "name": "L30D",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C034",
+     "groups": [
+      "Delegated Task"
+     ],
+     "name": "TD",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C035",
+     "groups": [
+      "Delegated Task"
+     ],
+     "name": "L7D",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C036",
+     "groups": [
+      "Delegated Task"
+     ],
+     "name": "L30D",
+     "fmt": "num",
+     "gbg": [
+      "#9DC3E6"
+     ],
+     "bg": "#9DC3E6"
+    }
+   ]
+  },
+  {
+   "key": "DETAIL",
+   "sheet": "Detailed Report",
+   "kind": "detail",
+   "title": "Karma Review - Detailed Report (YN-EMP WISE-DETAIL)",
+   "table": "KRVW_DETAIL",
+   "depth": 1,
+   "store_col": null,
+   "rows": 60000,
+   "group": "",
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "SUB-DEPT-1",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "SUB-DEPT-2",
+     "fmt": "text",
+     "bg": "#9DC3E6",
+     "xhide": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "SUB-DEPT-3",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "LOCATION",
+     "fmt": "text",
+     "bg": "#9DC3E6",
+     "xhide": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "DESG",
+     "fmt": "text",
+     "bg": "#9DC3E6",
+     "xhide": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "EMP-NAME",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "EMP-ID",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "REPORT-M",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "MGR-ID",
+     "fmt": "text",
+     "bg": "#9DC3E6",
+     "xhide": true
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "ACT-DT",
+     "fmt": "date",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "FREQ",
+     "fmt": "text",
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "BGT-SUBJECT",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "BGT-ST-TIME",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "xhide": true
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "BGT-END-TIME",
+     "fmt": "text",
+     "bg": "#FFFF00",
+     "xhide": true
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "BGT-TAT",
+     "fmt": "text",
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "ACT-SUBJECT",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "ACT-ST-TIME",
+     "fmt": "text",
+     "bg": "#9DC3E6",
+     "xhide": true
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "ACT-END-TIME",
+     "fmt": "text",
+     "bg": "#9DC3E6",
+     "xhide": true
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "ACT-TAT",
+     "fmt": "text",
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "TAT-DIFF",
+     "fmt": "text",
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C022",
+     "groups": [],
+     "name": "BGT-QTY",
+     "fmt": "num",
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C023",
+     "groups": [],
+     "name": "ACT-QTY",
+     "fmt": "num",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C024",
+     "groups": [],
+     "name": "ACH%",
+     "fmt": "text",
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C025",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C026",
+     "groups": [],
+     "name": "LINKED-TASKS",
+     "fmt": "num",
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C027",
+     "groups": [],
+     "name": "TD CLOSED TASKS",
+     "fmt": "num",
+     "bg": "#FFFF00"
+    }
+   ]
+  }
+ ]
+}
