@@ -32,6 +32,10 @@ VISUALS = {"kpi", "column", "bar", "line", "area", "donut", "table", "matrix"}
 # the values that contain what was typed (GRC vs Putaway: 21k GRC numbers, the 5,000 loaded did not have the one searched).
 OPS = {"in", "not_in", "between", "gte", "lte", "last_days", "contains"}
 MAX_ROWS = 5000
+# 14-Dec-2026 (user: "i need all the rows"): a table visual may ask for up to TABLE_MAX_ROWS rows (its own "limit" in the
+# dashboard; most keep 500-5,000). GRC vs Putaway "Date wise - GRC no wise crate count" has ~22k rows and grows ~160 a day.
+# Slicer / column-filter value lists stay at MAX_ROWS.
+TABLE_MAX_ROWS = 100000
 BI_RATE_PER_HOUR = 900       # a report page fires several small queries; cache hits are free
 EXECUTOR = None              # tests inject a fake Snowflake here
 
@@ -100,7 +104,7 @@ class Query(BaseModel):
     filters: list[Filter] = Field(default_factory=list, max_length=30)
     having: list[Having] = Field(default_factory=list, max_length=5)
     sort: dict | None = None            # {"by": key, "dir": "asc"|"desc"}
-    limit: int = Field(500, ge=1, le=MAX_ROWS)
+    limit: int = Field(500, ge=1, le=TABLE_MAX_ROWS)
 
 
 def _qi(c: str) -> str:
