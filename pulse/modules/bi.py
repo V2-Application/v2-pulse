@@ -284,11 +284,18 @@ def build_query(d: dict, q: Query, ctx: Ctx, pg: dict | None = None) -> tuple[st
     if hv:
         sql += " having " + " and ".join(hv)
     sort = q.sort or {}
-    by, dir_ = sort.get("by"), "desc" if sort.get("dir") == "desc" else "asc"
-    if by in q.dims:
-        sql += ' order by "d_%s" %s nulls last' % (by, dir_)
-    elif by in q.measures:
-        sql += ' order by "m_%s" %s nulls last' % (by, dir_)
+    # 14-Dec-2026: sort.then = more keys for rows that tie on the first one, e.g. the GRC vs Putaway "Day Wise"
+    # table: newest date first, then the biggest GRC crate count inside each date ({"by": "grc_date", "dir": "desc",
+    # "then": [{"by": "grc_crates", "dir": "desc"}]}). Keys that are not a dim / measure of the query are skipped.
+    keys = []
+    for k in [sort] + [x for x in (sort.get("then") or []) if isinstance(x, dict)][:4]:
+        by, dir_ = k.get("by"), "desc" if k.get("dir") == "desc" else "asc"
+        if by in q.dims:
+            keys.append('"d_%s" %s nulls last' % (by, dir_))
+        elif by in q.measures:
+            keys.append('"m_%s" %s nulls last' % (by, dir_))
+    if keys:
+        sql += " order by " + ", ".join(keys)
     elif q.dims:
         sql += " order by 1"
     sql += " limit %d" % q.limit
