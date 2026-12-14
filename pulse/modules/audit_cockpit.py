@@ -25,7 +25,7 @@ CACHE_SECONDS = 900
 PERIODS = {"OPEN": "OPEN", "TD": "TD", "L7D": "L_7D", "MTD": "MTD", "YTD": "YTD"}   # period -> column stem in the location view
 ZONE_RE = re.compile(r"^[A-Za-z0-9 _-]{1,20}$")
 
-TREE, FOLDER, REPORT_CODE = "dept:AUDIT", "AUDIT-COCKPIT", "audit-cockpit-page"
+TREE, FOLDER, REPORT_CODE = "dept:AUDIT", "REVIEW SCORE CARD", "audit-cockpit-page"   # was AUDIT-COCKPIT until 14-Dec-2026
 OLD_REPORT = "746cf818-5d0a-4b99-8daa-3026e19fc299"   # the dynamic AUDIT COCKPIT report this page replaces in the folder
 
 
