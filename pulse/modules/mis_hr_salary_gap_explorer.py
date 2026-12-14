@@ -35,6 +35,7 @@ import datetime
 import time
 
 from .mis_explorer_engine import Explorer, make_reader
+from . import rs_hier
 from .mis_hr_retail_explorer import hr_only  # noqa: F401  (re-exported for mis.py)
 
 SCH = "V2RETAIL.PULSE"
@@ -153,9 +154,14 @@ def _meta(refresh=False):
     return val
 
 
+# 14-Dec-2026 (V64150: "use the Retail Operations hierarchy, like the retail app"): territory / zone / cluster and their
+# heads from the Retail Ops store hierarchy (see rs_hier); a store not in it shows NOT IN HIERARCHY
+RS_SRC = rs_hier.over(_SRC, {"TERRITORY": "TERRITORY", "TERRITORY_NM": "TERRITORY_NM", "ZONE": "ZONE", "ZM_NM": "ZM_NM", "CLUSTER": "CLUSTER", "CM_NM": "CM_NM", "ST_NAME": "ST_NM"})
+
+
 EXP = Explorer(
     key="hrsalgap", prefix="/api/v1/mis/hr-salary-gap", name="Designation Wise Salary Gap Report", read=_read, connect=_connect,
-    meta=_meta, source=lambda ready: _SRC,
+    meta=_meta, source=lambda ready: RS_SRC,
     source_label="PULSE.HR_SALARY_MONTHLY (V2 Parivar HRMS payroll, previous month) + GOLD.HR_HIER_STORE",
     levels=LEVELS,
     presets={"store": ["STATE", "ST", "DESIG", "EMP"], "product": ["DESIG", "STATE", "EMP"]},

@@ -27,6 +27,7 @@ import collections
 import time
 
 from .mis_explorer_engine import Explorer, make_reader
+from . import rs_hier
 
 SCH = "V2RETAIL.PULSE"
 CFG_TABLE = f"{SCH}.SPACE_SALE_GAP_EXP_CONFIG"   # made by the engine on an admin's first save
@@ -142,9 +143,14 @@ def _meta(refresh=False):
     return val
 
 
+# 14-Dec-2026 (V64150: "use the Retail Operations hierarchy, like the retail app"): territory / zone / cluster and their
+# heads from the Retail Ops store hierarchy (see rs_hier); a store not in it shows NOT IN HIERARCHY
+RS_SRC = rs_hier.over(_SRC, {"ST_NM": "ST_NM", "STATE": "STATE"})
+
+
 EXP = Explorer(
     key="ssgap", prefix="/api/v1/mis/space-sale-gap", name="DIV / SSN Space vs Sale Gap", read=_read, connect=_connect,
-    meta=_meta, source=lambda ready: _SRC,
+    meta=_meta, source=lambda ready: RS_SRC,
     source_label="GOLD.ST_MJ_SALE (sale) + PULSE.V_MIS_MRST_GND (space) + PULSE.ALC_ST_MJ_LATEST (SSN / DIV) + store hierarchy",
     levels=LEVELS,
     presets={"store": ["STATE", "ST"], "product": ["SSN", "DIV"]},

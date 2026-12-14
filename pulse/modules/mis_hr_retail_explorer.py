@@ -21,6 +21,7 @@ from fastapi import Depends, HTTPException
 from ..iam.context import Ctx
 from ..web import require
 from .mis_explorer_engine import VIEW, Explorer, make_reader
+from . import rs_hier
 
 SCH = "V2RETAIL.PULSE"
 T_DATA = f"{SCH}.HR_RETAIL_EXP"
@@ -217,9 +218,14 @@ def _meta(refresh=False):
     return val
 
 
+# 14-Dec-2026 (V64150: "use the Retail Operations hierarchy, like the retail app"): territory / zone / cluster and their
+# heads from the Retail Ops store hierarchy (see rs_hier); a store not in it shows NOT IN HIERARCHY
+RS_SRC = rs_hier.over(SOURCE, {"TERRITORY": "TERRITORY", "TERRITORY_NM": "TERRITORY_NM", "ZONE": "ZONE", "ZM_NM": "ZM_NM", "REGION": "REGION", "RM": "RM_NM", "CLUSTER": "CLUSTER", "CM_NAME": "CM_NM", "ST_NAME": "ST_NM", "STATE": "STATE"}, keep_own="x.LOC_TYPE <> 'STORE'")
+
+
 EXP = Explorer(
     key="hrretail", prefix="/api/v1/mis/hr-retail", name="HR Retail", read=_read, connect=_connect,
-    meta=_meta, source=lambda ready: SOURCE,
+    meta=_meta, source=lambda ready: RS_SRC,
     source_label="PULSE.HR_RETAIL_EXP + PULSE.HR_SEAT_MASTER + BRONZE.HRMS_CANDIDATE / HRMS_CANDIDATE_APPROVAL (V2 Parivar HRMS, daily)",
     levels=LEVELS,
     presets={"store": ["TERRITORY", "ZONE", "ST"], "product": ["STATUS", "OLD_NEW", "REGION", "CLUSTER"]},
