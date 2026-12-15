@@ -261,7 +261,9 @@
 
   // Every item in the open folder and the folders under it (the whole department at its top level), depth first in
   // the tree's own order, each with the folder path below the open folder ("REVENUE > GAP REPORTS").
-  function matrixEntries(data, folderId) {
+  // 15-Dec-2026 (user: "root folder to show reports which are only tagged to root, not all reports of sub folder"):
+  // ownOnly = just the folder's own items, no sub-folders (used for top-level folders, see reportMatrix).
+  function matrixEntries(data, folderId, ownOnly) {
     var kids = {}, byId = {};
     data.folders.forEach(function (f) {
       var id = String(f.id), parent = f.parent_id ? String(f.parent_id) : "";
@@ -273,7 +275,7 @@
     var out = [];
     (function walk(id, trail) {
       (itemsOf[id] || []).forEach(function (it) { out.push({ it: it, where: trail.join(" \u203A "), names: trail }); });
-      (kids[id] || []).forEach(function (k) { walk(k, trail.concat([byId[k].name])); });
+      if (!ownOnly) (kids[id] || []).forEach(function (k) { walk(k, trail.concat([byId[k].name])); });
     })(folderId || "", []);
     return out;
   }
@@ -304,7 +306,12 @@
       return;
     }
     // Only after a folder is picked on the left: the folders are the subjects, the table shows the picked one.
-    var entries = q.get("folder") ? matrixEntries(data, q.get("folder")) : [];
+    // 15-Dec-2026 (user): a TOP-LEVEL folder shows only the reports filed in it, not its sub-folders' (open a sub-folder
+    // on the left for those); deeper folders still include their sub-folders. Not for the row layouts built to show
+    // sub-folders side by side: MDM (custom:mdm) and Planning GAP REPORTS (PLN_GAP_ROWS).
+    var fsel = q.get("folder"), frec = fsel ? data.folders.filter(function (f) { return String(f.id) === String(fsel); })[0] : null;
+    var ownOnly = !!(frec && !frec.parent_id && tree !== "custom:mdm" && !(tree === "dept:MERCH" && PLN_GAP_ROWS[String(fsel)]));
+    var entries = fsel ? matrixEntries(data, fsel, ownOnly) : [];
     var crumbs = crumbParts(root) || [];
     var here = crumbs.length > 1 ? crumbs[crumbs.length - 1].text : "";   // the open folder's name, for the Gap rule
     // 14-Dec-2026 (user, mdm.png): MDM > GAP REPORT (and its sub-folders) only - a third group ATR (ATR- Oneliner | ATR- Detailed
@@ -575,6 +582,14 @@
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
+    }
+    if (ownOnly && !entries.length && matrixEntries(data, fsel).length) {   // 15-Dec-2026: point to the sub-folders
+      var sh = document.createElement("tr"), sd = document.createElement("td");
+      sd.colSpan = cols.length;
+      sd.className = "pulse-mx-pick";
+      sd.textContent = "No reports are filed directly in this folder. Open a sub-folder on the left to see its reports.";
+      sh.appendChild(sd);
+      tbody.insertBefore(sh, tbody.firstChild);
     }
     table.appendChild(tbody);
     box.appendChild(table);
