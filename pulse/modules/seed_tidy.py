@@ -9,7 +9,8 @@ This runs LAST at start-up (seed.run) and undoes exactly those copies. Only fold
 null: folders made, moved or renamed in the library carry the user). Such a folder F is a re-created copy when, BEFORE F was made,
   1. someone moved a folder with the same name AWAY from F's place (audit log reports.folder.move, from_parent = F's parent) and
      that folder is still live -> F's reports and sub-folders are merged into it (no duplicates), F is deleted; or
-  2. a folder with the same name at F's place was ARCHIVED -> F's reports go back into that archived folder and its sub-folders
+  2. a folder with the same name at F's place was ARCHIVED by a person (updated_by set: the library's archive records who did it; seeds such as sopchk
+     that retire / merge folders archive them without a user, and those are not counted) -> F's reports go back into that archived folder and its sub-folders
      under it (archived too), F is deleted.
 Folders that were there before the move / archive, or that someone moved back, are never touched. Nothing a user filed is lost,
 nothing piles up from restart to restart.
@@ -18,6 +19,11 @@ import logging
 
 log = logging.getLogger("pulse")
 
+# Trees whose folders a start-up step lays out from code: that step decides every folder there and deletes the ones not in its
+# layout, so a namesake archived earlier must not undo it. dept:RETAIL_OPS = ro_layout.py (15 COMMANDANT layout, PR #108;
+# 15-Dec-2026 its RETAIL OPS DASHBOARD folder was folded into an archived namesake by this step - fixed here).
+CODE_LAYOUT_TREES = ("dept:RETAIL_OPS",)
+
 
 def _candidates(cur):
     """Live folders a seed made (updated_by is null), deepest first: a copy inside a copy is folded before its parent."""
@@ -25,12 +31,12 @@ def _candidates(cur):
     # does not run two lookups for each of the thousands of seeded folders
     cur.execute("""
         select f.id, f.tree, f.section, f.parent_id, f.name, f.path, f.created_at from nav.folder f
-         where not f.is_archived and f.updated_by is null
-           and (exists (select 1 from nav.folder a where a.is_archived and a.tree = f.tree and a.section = f.section
+         where not f.is_archived and f.updated_by is null and not (f.tree = any(%s))
+           and (exists (select 1 from nav.folder a where a.is_archived and a.updated_by is not null and a.tree = f.tree and a.section = f.section
                          and a.parent_id is not distinct from f.parent_id and lower(a.name) = lower(f.name) and a.updated_at < f.created_at)
                 or exists (select 1 from audit.event e where e.action = f.section || '.folder.move' and e.outcome = 'ok'
                             and coalesce(e.details->>'from_parent', '') = coalesce(f.parent_id::text, '') and e.ts < f.created_at))
-         order by length(f.path) desc""")
+         order by length(f.path) desc""", (list(CODE_LAYOUT_TREES),))
     return cur.fetchall()
 
 
@@ -52,7 +58,8 @@ def _archived_sibling(cur, f):
     """An archived folder with f's name at f's place, archived before f was made."""
     cur.execute("""
         select id, path from nav.folder
-         where is_archived and tree = %s and section = %s and parent_id is not distinct from %s and lower(name) = lower(%s)
+         where is_archived and updated_by is not null and tree = %s and section = %s and parent_id is not distinct from %s
+           and lower(name) = lower(%s)
            and updated_at < %s
          order by updated_at desc limit 1""", (f["tree"], f["section"], f["parent_id"], f["name"], f["created_at"]))
     return cur.fetchone()
