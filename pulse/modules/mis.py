@@ -215,6 +215,13 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("FBCJ entry gap explorer not loaded")
+    # GND GAP REPORT Excel grid (15-Dec-2026, Pinku; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT). Guarded.
+    try:
+        from . import mis_gnd_gap_explorer
+        app.include_router(mis_gnd_gap_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("GND gap explorer not loaded")
     # DIV / SSN WISE SPACE VS SALE CONTRIBUTION gap trees (14-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT >
     # GAP REPORT): one explorer for both reports (DIV WISE | SSN DIV WISE, SSN WISE | SSN DIV WISE). Guarded.
     try:

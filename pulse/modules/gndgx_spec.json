@@ -1,0 +1,1423 @@
+{
+ "source": "ST-MJ (MRST) table + DFS space plan via Snowflake, live",
+ "loaded_at": "",
+ "sheets": [
+  {
+   "key": "TERRITORY",
+   "sheet": "TERRITORY WISE",
+   "kind": "one",
+   "title": "GND Gap - Territory Wise",
+   "table": "",
+   "depth": 2,
+   "store_col": null,
+   "rows": 500,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "ST-INST GND\n(Installed)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "CURRENT GND",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "{M} BGT",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "ALC GND",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "1) INSTALLED vs CURRENT"
+     ],
+     "name": "GAP\n(Installed − Current)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "1) INSTALLED vs CURRENT"
+     ],
+     "name": "GAP STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "GAP\n(Current − ALC)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "SHORT STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "EXCESS STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "warn"
+      ]
+     ]
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "3) CURRENT vs {M} BGT"
+     ],
+     "name": "GAP\n(Current − {M} BGT)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "3) CURRENT vs {M} BGT"
+     ],
+     "name": "SHORT STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "3) CURRENT vs {M} BGT"
+     ],
+     "name": "EXCESS STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "warn"
+      ]
+     ]
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "GAP\n({M} BGT − ALC)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "SHORT STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "EXCESS STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "warn"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ZONE",
+   "sheet": "ZONE WISE",
+   "kind": "one",
+   "title": "GND Gap - Zone Wise",
+   "table": "",
+   "depth": 2,
+   "store_col": null,
+   "rows": 500,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "ST-INST GND\n(Installed)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "CURRENT GND",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "{M} BGT",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "ALC GND",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "1) INSTALLED vs CURRENT"
+     ],
+     "name": "GAP\n(Installed − Current)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "1) INSTALLED vs CURRENT"
+     ],
+     "name": "GAP STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "GAP\n(Current − ALC)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "SHORT STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "EXCESS STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "warn"
+      ]
+     ]
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "3) CURRENT vs {M} BGT"
+     ],
+     "name": "GAP\n(Current − {M} BGT)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "3) CURRENT vs {M} BGT"
+     ],
+     "name": "SHORT STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "3) CURRENT vs {M} BGT"
+     ],
+     "name": "EXCESS STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "warn"
+      ]
+     ]
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "GAP\n({M} BGT − ALC)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "SHORT STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "EXCESS STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "warn"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "key": "CLUSTER",
+   "sheet": "CLUSTER WISE",
+   "kind": "one",
+   "title": "GND Gap - Cluster Wise",
+   "table": "",
+   "depth": 2,
+   "store_col": null,
+   "rows": 500,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "ST-INST GND\n(Installed)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "CURRENT GND",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "{M} BGT",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "ALC GND",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "1) INSTALLED vs CURRENT"
+     ],
+     "name": "GAP\n(Installed − Current)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "1) INSTALLED vs CURRENT"
+     ],
+     "name": "GAP STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "GAP\n(Current − ALC)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "SHORT STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "EXCESS STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "warn"
+      ]
+     ]
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "3) CURRENT vs {M} BGT"
+     ],
+     "name": "GAP\n(Current − {M} BGT)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "3) CURRENT vs {M} BGT"
+     ],
+     "name": "SHORT STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "3) CURRENT vs {M} BGT"
+     ],
+     "name": "EXCESS STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "warn"
+      ]
+     ]
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "GAP\n({M} BGT − ALC)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "SHORT STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "bad"
+      ]
+     ]
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "EXCESS STORES",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "gt",
+       0,
+       "warn"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "key": "STORE",
+   "sheet": "STORE WISE",
+   "kind": "one",
+   "title": "GND Gap - Store Wise",
+   "table": "",
+   "depth": 2,
+   "store_col": "C002",
+   "rows": 500,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "ST-INST GND\n(Installed)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "CURRENT GND",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "{M} BGT",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "ALC GND",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "1) INSTALLED vs CURRENT"
+     ],
+     "name": "GAP\n(Installed − Current)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "1) INSTALLED vs CURRENT"
+     ],
+     "name": "FLAG",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "eq",
+       "GAP",
+       "bad"
+      ],
+      [
+       "eq",
+       "SHORT",
+       "bad"
+      ],
+      [
+       "eq",
+       "EXCESS",
+       "warn"
+      ],
+      [
+       "eq",
+       "OK",
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "GAP\n(Current − ALC)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "DIRECTION",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "eq",
+       "GAP",
+       "bad"
+      ],
+      [
+       "eq",
+       "SHORT",
+       "bad"
+      ],
+      [
+       "eq",
+       "EXCESS",
+       "warn"
+      ],
+      [
+       "eq",
+       "OK",
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "FLAG",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "eq",
+       "GAP",
+       "bad"
+      ],
+      [
+       "eq",
+       "SHORT",
+       "bad"
+      ],
+      [
+       "eq",
+       "EXCESS",
+       "warn"
+      ],
+      [
+       "eq",
+       "OK",
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "3) CURRENT vs {M} BGT"
+     ],
+     "name": "GAP\n(Current − {M} BGT)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "3) CURRENT vs {M} BGT"
+     ],
+     "name": "SHORT / EXCESS",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "eq",
+       "GAP",
+       "bad"
+      ],
+      [
+       "eq",
+       "SHORT",
+       "bad"
+      ],
+      [
+       "eq",
+       "EXCESS",
+       "warn"
+      ],
+      [
+       "eq",
+       "OK",
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "GAP\n({M} BGT − ALC)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "SHORT / EXCESS",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "eq",
+       "GAP",
+       "bad"
+      ],
+      [
+       "eq",
+       "SHORT",
+       "bad"
+      ],
+      [
+       "eq",
+       "EXCESS",
+       "warn"
+      ],
+      [
+       "eq",
+       "OK",
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "FLAG",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "eq",
+       "GAP",
+       "bad"
+      ],
+      [
+       "eq",
+       "SHORT",
+       "bad"
+      ],
+      [
+       "eq",
+       "EXCESS",
+       "warn"
+      ],
+      [
+       "eq",
+       "OK",
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "REVIEW FEEDBACK",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    }
+   ]
+  },
+  {
+   "key": "GAP_STORE",
+   "sheet": "GAP - STORE WISE",
+   "kind": "one",
+   "group": "GAP",
+   "matrix": "gap",
+   "title": "GND Gap - stores with a gondola gap beyond +/-10 (any block)",
+   "table": "",
+   "depth": 2,
+   "store_col": "C002",
+   "rows": 500,
+   "export": true,
+   "gap": "C012 = 'GAP' or C015 = 'GAP' or C017 <> 'OK' or C020 = 'GAP'",
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ST CD",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ST NM",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "ST-INST GND\n(Installed)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "CURRENT GND",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "{M} BGT",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "INPUTS"
+     ],
+     "name": "ALC GND",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "1) INSTALLED vs CURRENT"
+     ],
+     "name": "GAP\n(Installed − Current)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "1) INSTALLED vs CURRENT"
+     ],
+     "name": "FLAG",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "eq",
+       "GAP",
+       "bad"
+      ],
+      [
+       "eq",
+       "SHORT",
+       "bad"
+      ],
+      [
+       "eq",
+       "EXCESS",
+       "warn"
+      ],
+      [
+       "eq",
+       "OK",
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "GAP\n(Current − ALC)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "DIRECTION",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "eq",
+       "GAP",
+       "bad"
+      ],
+      [
+       "eq",
+       "SHORT",
+       "bad"
+      ],
+      [
+       "eq",
+       "EXCESS",
+       "warn"
+      ],
+      [
+       "eq",
+       "OK",
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "2) CURRENT vs ALC"
+     ],
+     "name": "FLAG",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "eq",
+       "GAP",
+       "bad"
+      ],
+      [
+       "eq",
+       "SHORT",
+       "bad"
+      ],
+      [
+       "eq",
+       "EXCESS",
+       "warn"
+      ],
+      [
+       "eq",
+       "OK",
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "3) CURRENT vs {M} BGT"
+     ],
+     "name": "GAP\n(Current − {M} BGT)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "3) CURRENT vs {M} BGT"
+     ],
+     "name": "SHORT / EXCESS",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "eq",
+       "GAP",
+       "bad"
+      ],
+      [
+       "eq",
+       "SHORT",
+       "bad"
+      ],
+      [
+       "eq",
+       "EXCESS",
+       "warn"
+      ],
+      [
+       "eq",
+       "OK",
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "GAP\n({M} BGT − ALC)",
+     "fmt": "num",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "SHORT / EXCESS",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "eq",
+       "GAP",
+       "bad"
+      ],
+      [
+       "eq",
+       "SHORT",
+       "bad"
+      ],
+      [
+       "eq",
+       "EXCESS",
+       "warn"
+      ],
+      [
+       "eq",
+       "OK",
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "4) {M} BGT vs ALLOCATION"
+     ],
+     "name": "FLAG",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF",
+     "rules": [
+      [
+       "eq",
+       "GAP",
+       "bad"
+      ],
+      [
+       "eq",
+       "SHORT",
+       "bad"
+      ],
+      [
+       "eq",
+       "EXCESS",
+       "warn"
+      ],
+      [
+       "eq",
+       "OK",
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "REVIEW FEEDBACK",
+     "fmt": "text",
+     "bg": "#1F4E78",
+     "fg": "#FFFFFF"
+    }
+   ]
+  }
+ ]
+}

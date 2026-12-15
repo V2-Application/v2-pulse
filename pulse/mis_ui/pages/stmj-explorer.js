@@ -6984,6 +6984,70 @@
     register("fbcj-entry-gap", P);
   })();
 
+  // ── GND GAP REPORT (15-Dec-2026, Pinku: the Retail Allocation Excel "GND_Gap_Report (1).xlsx" - 5.2 ALLOCATION GONDOLA PLAN VS
+  // INSTALLED GONDOLA - "same format", in Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT). Server
+  // pulse/modules/mis_gnd_gap_explorer.py over PULSE.STMJ_EXP + PULSE.V_PLN_LAYOUT + the Retail Ops hierarchy. One row per store
+  // as the sheet: store | INPUTS (installed, current, month BGT, ALC GND) | 1) INSTALLED vs CURRENT | 2) CURRENT vs ALC |
+  // 3) CURRENT vs BGT | 4) BGT vs ALLOCATION | REVIEW FEEDBACK (blank, yellow). The Excel's SUMMARY block = the tiles.
+  // Flags GAP / SHORT red, EXCESS amber, OK green (server default rules); the block headings in the Excel's colours.
+  (function () {
+    if (!document.getElementById("gndgap-css")) document.head.appendChild(el("style", { id: "gndgap-css",
+      text:
+        "html[data-gndgap] table.sx thead th{background:#1F4E78!important;color:#fff!important;border-color:#000!important;font-weight:700;font-family:Calibri,sans-serif}" +
+        "html[data-gndgap] table.sx thead th .nm,html[data-gndgap] table.sx thead th .ic button{color:#fff!important}" +
+        "html[data-gndgap] table.sx thead th.grp{background:#1F4E78!important;color:#fff!important}" +
+        "html[data-gndgap] table.sx thead th.grp[data-nm^=\"INPUTS\"]{background:#595959!important}" +
+        "html[data-gndgap] table.sx thead th.grp[data-nm^=\"1)\"]{background:#2F75B5!important}" +
+        "html[data-gndgap] table.sx thead th.grp[data-nm^=\"2)\"]{background:#C65911!important}" +
+        "html[data-gndgap] table.sx thead th.grp[data-nm^=\"3)\"]{background:#548235!important}" +
+        "html[data-gndgap] table.sx thead th.grp[data-nm^=\"4)\"]{background:#7030A0!important}" +
+        "html[data-gndgap] table.sx thead th[data-k^=\"B_\"]{background:#FFFF00!important;color:#000!important}" +
+        "html[data-gndgap] table.sx thead th[data-k^=\"B_\"] .nm{color:#000!important}" +
+        "html[data-gndgap] table.sx thead tr.sx-olr th{background:var(--surface)!important}" +
+        "html[data-gndgap] table.sx tr.sx-tot td{background:#DDEBF7!important;color:#000;font-weight:700}" +
+        "html[data-gndgap] table.sx tbody td{border-color:#000!important}" +
+        "html[data-gndgap] table.sx th.sx-blk,html[data-gndgap] table.sx td.sx-blk{border-left:3px solid #1F4E78!important}" }));
+    if (/^\/mis\/gnd-gap/.test(location.pathname)) document.documentElement.setAttribute("data-gndgap", "1");
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/gnd-gap", short: "GND Gap", frozen0: "_d_TERRITORY",
+      dimNames: { TERRITORY: "TERITORY", TERRITORY_HEAD: "TERITORY HEAD", ZONAL_NAME: "ZONAL NAME", CM_NAME: "CM NAME",
+        ST_CD: "ST CD", ST_NM: "ST NM", FLAG1: "FLAG", DIR2: "DIRECTION", FLAG2: "FLAG", SE3: "SHORT / EXCESS",
+        SE4: "SHORT / EXCESS", FLAG4: "FLAG" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      storeH: ["COMPANY", "TERRITORY", "ZONE", "CLUSTER", "ST"], storeAttrH: [],
+      prodH: ["SE3", "FLAG4"], attrH: [],
+      storePill: "Store", prodPill: "Gap", wideDims: ["TERRITORY_HEAD", "ZONAL_NAME", "CM_NAME", "ST_NM"],
+      sub: "Gondola (GND) gap of every store, as the Retail Allocation Excel: installed vs current, current vs ALC, current vs the month's BGT and BGT vs allocation. A gap beyond ±10 gondolas is flagged. REVIEW FEEDBACK is blank, as in the Excel.",
+      grain: "store", allName: "all stores", rowLabel: "stores",
+      quickF: ["TERRITORY", "ZONE", "CLUSTER", "ST", "SE3", "FLAG4"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^m_g[1-4]$/, notBuilt: "The ST-MJ data is not available yet.",
+      presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "Current vs BGT short / excess" },
+      searchPh: "Jump to store, zone, territory, cluster…",
+      rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Stores", "Installed vs Current", "Current vs ALC", "Current vs BGT", "BGT vs ALC"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(x, "int"); }, d = function (x) { return M.fmt(Math.round(Number(x || 0)), "int"); };
+        return [asOfTile(ready, "ST-MJ data" + (ready && ready.finished_at ? ", refreshed " + ready.finished_at : "")),
+          { k: "Stores", v: n(v.T_ST), s: "stores in report" },
+          { k: "Installed vs Current", v: n(v.T_G1), s: "GAP stores (|gap| > 10)" },
+          { k: "Current vs ALC", v: n(v.T_G2), s: "GAP stores (|gap| > 10)" },
+          { k: "Current vs BGT", v: n(v.T_S3) + " / " + n(v.T_E3), s: "SHORT / EXCESS stores · total " + d(v.T_TS3) + " / " + d(v.T_TE3) },
+          { k: "BGT vs ALC", v: n(v.T_S4) + " / " + n(v.T_E4), s: "SHORT / EXCESS stores · total " + d(v.T_TS4) + " / " + d(v.T_TE4) }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "CLUSTER"].filter(function (k) { return LV[k]; });
+        st.sort = null; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.fitAlways = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "GND-GAP-REPORT-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "gndgap1.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "GND GAP REPORT"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "GND_GAP_REPORT"; } });
+    register("gnd-gap", P);
+  })();
+
   // ── DIV / SSN WISE SPACE VS SALE CONTRIBUTION (14-Dec-2026, V64150: the Retail Planning Excel
   // "DIV_SSN_WISE_SPACE_VS_SALE_UPDATED (2).xlsx" - "2 gap reports: DIV WISE | SSN DIV WISE and SSN WISE | SSN DIV WISE" in
   // Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT). Server pulse/modules/mis_space_sale_gap_explorer.py (one explorer for
