@@ -186,6 +186,10 @@
       "table.sx th .nm{white-space:pre-line!important}textarea.sx-rnm{display:block;width:100%;min-width:60px;resize:none;font:inherit;text-align:center;line-height:1.2;padding:2px;box-sizing:border-box}",   // 16-Nov: line breaks typed in a heading
       "table.sx thead th[data-k=\"_tree\"]{white-space:normal}",
       "table.sx td.dim{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      // P.clampLines (15-Dec-2026, RETAIL RECRUITMENT TRACKER): a long text wraps to that many lines, then "..."; a click shows it whole
+      "table.sx td.dim.sx-cl{white-space:normal}.sx-clamp{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere}",
+      "table.sx td.dim.sx-cl.more{cursor:zoom-in}.sx-clpop{padding:10px 12px;max-width:420px;font-size:12.5px}.sx-clpop .h{font-weight:700;margin-bottom:6px;color:var(--fg-2)}",
+      ".sx-clpop .b{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto;color:var(--fg);line-height:1.4}.sx-clpop .f{display:flex;justify-content:flex-end;margin-top:8px}",
       ".sx-name{flex-wrap:nowrap;min-width:0}.sx-name .t,.sx-name .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}",
       // full grid: a 1.5px black line round every cell, headings / frozen / tree column included (2026-11-04, user);
       // light lines on the dark theme so the grid stays visible there
@@ -3477,6 +3481,27 @@
     // DOUBLE-TAP (12-Nov-2026): phones do not reliably send dblclick (iPhone Safari never does) - two taps within
     // 350 ms at the same spot count as a double; a dblclick that follows a handled double-tap is ignored
     var TAP = { t: 0, x: 0, y: 0, done: 0 };
+    // P.clampLines (15-Dec-2026, V64150 RETAIL RECRUITMENT TRACKER: "use 2 lines then click to see full text"): the cell's
+    // text wraps to P.clampLines lines, then "..."; a click on a cell whose text is cut shows it whole in a box, with Copy
+    function clampCell(td, m) {
+      var full = td.textContent, box = el("div", { "class": "sx-clamp", text: full });
+      box.style.webkitLineClamp = String(P.clampLines);
+      td.textContent = ""; td.appendChild(box); td.classList.add("sx-cl");
+      var cut = function () { return box.scrollHeight > box.clientHeight + 1; };
+      td.addEventListener("mouseenter", function () { td.classList.toggle("more", cut()); });
+      td.addEventListener("click", function (e) {
+        if (td.closest(".sxf-mode") || (FX.mode && FX.mode()) || !cut()) return;
+        if (e.detail > 1) { M.closePop(); return; }   // the 2nd click of a double-click drills down - no box
+        var cp = el("button", { type: "button", "class": "btn sm", text: "Copy" });
+        cp.addEventListener("click", function () {
+          if (navigator.clipboard) navigator.clipboard.writeText(full).then(function () { cp.textContent = "Copied"; }, function () {});
+        });
+        var tbl = td.closest("table"), hd = tbl && tbl.querySelector('thead th.c[data-k="' + m.k + '"] .nm');   // the column's heading as shown
+        M.popover(td, el("div", { "class": "sx-clpop" }, [
+          el("div", { "class": "h", text: (hd && hd.textContent.replace(/\s+/g, " ").trim()) || (P.dimNames || {})[m.src] || (LV[m.src] && LV[m.src].label) || m.src }),
+          el("div", { "class": "b", text: full }), el("div", { "class": "f" }, [cp])]));
+      });
+    }
     function onDouble(elm, fn) {
       elm.addEventListener("dblclick", function (e) { if (Date.now() - TAP.done < 700) return; fn(e); });
       elm.addEventListener("pointerup", function (e) {
@@ -4585,7 +4610,8 @@
               if (us.length) { M.clear(td); us.forEach(function (u, ui) { td.appendChild(el("a", { href: u, target: "_blank", rel: "noopener", title: u, text: P.linkCols[m.src] === "url" ? (ui ? " " : "") + u : typeof P.linkCols[m.src] === "string" ? (ui ? " " : "") + P.linkCols[m.src] : ui ? " " + (ui + 1) : "View" }));
                 if (typeof P.linkCols[m.src] === "string" && P.linkCols[m.src] !== "url") td.style.textAlign = "center"; });
                 // 04-Dec-2026 (P.picOpen, DC Generic PIC-URL): the photo opens in a slideshow popup (this colour, then the generic's others)
-                if (P.picOpen) (function (row, u0) { td.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); P.picOpen(row.d, u0); }); }); })(r, us[0]); } } }
+                if (P.picOpen) (function (row, u0) { td.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); P.picOpen(row.d, u0); }); }); })(r, us[0]); } }
+            if (P.clampLines && !td.children.length && td.textContent) clampCell(td, m); }
           else {
             var rm = m.mk ? TDN.MK[m.mk][tt] : m, v = rm ? r.v[rm.k] : null; td = el("td");
             var fx = FX.cell(td, rm || m, v, r.v, S, false, rk);
@@ -7283,6 +7309,9 @@
         "html[data-hrrc] table.sx thead tr.sx-olr th{background:var(--surface)!important}" +
         "html[data-hrrc] table.sx tr.sx-tot td{background:#E2EFDA!important;color:#000;font-weight:700}" +
         "html[data-hrrc] table.sx tbody td{border-color:#000!important}" +
+        // 15-Dec-2026 (V64150: "use wrap text ... 2 lines then click to see full text", then "the text alignment is not
+        // perfect"): a row is 2 lines tall when one of its remarks wraps - every cell of it sits in the middle, not at the top
+        "html[data-hrrc] table.sx tbody td{vertical-align:middle}" +
         "html[data-hrrc] table.sx th.sx-blk,html[data-hrrc] table.sx td.sx-blk,html[data-hrrc] table.sx th.sx-ydiv,html[data-hrrc] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" }));
     if (onPage) document.documentElement.setAttribute("data-hrrc", "1");
     if (onPage && /\bembed=1\b/.test(location.search)) {
@@ -7365,6 +7394,9 @@
     // their longest text (up to 3000 px) and the score-card headings made a 154 px heading row - columns now fit up to 220 px
     // (longer text cut with ..., whole on hover) and a heading takes at most 3 lines
     P.fitMax = 220; P.headLines = 3;
+    // 15-Dec-2026 (V64150: "use 2 lines then click to see full text"): a long text wraps to 2 lines, then "..."; a click on a
+    // cut cell shows the whole text (with Copy)
+    P.clampLines = 2;
     // 14-Dec-2026 (V64150: "merge these 5 reports into one report and add 5 tabs"): one menu entry, the 5 sheets as tabs
     // 14-Dec-2026 (V64150: "add the grouping option all reports"): the Excel's column grouping ([+] / [-] over the columns) on
     // the 4 candidate sheets, the same column blocks as each sheet; folded at first where the Excel has them folded (PENDING
