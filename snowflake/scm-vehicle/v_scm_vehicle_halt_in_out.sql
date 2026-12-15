@@ -12,6 +12,11 @@
 -- 15-Dec-2026: SAP vehicle-number typos mapped through V2RETAIL.PULSE.SCM_VEHICLE_NO_FIX (scm_vehicle_no_fix.sql - run it first);
 --   the loading columns (lt2 / gx) now use the same zero-padded key as the rest; blank driver name / number filled from the
 --   vehicle's nearest SAP trip within 3 days; AJMER-HUB (DR01) state = RAJASTHAN.
+-- 15-Dec-2026 (piyush, user: "data present in SAP is missing"): SAP gate exits that no GPS halt shows are added as their own
+--   rows (SAP_MATCH 'SAP ONLY - NO GPS' / 'SAP ONLY - GPS NO HALT'), arrival from SAP gate entry (BRONZE.ZGENHD), receiver
+--   name from T001W; SAP gate entry is also a driver name / number fallback for GPS rows. 1-13 Dec: 4,229 of 5,556 SAP exits
+--   were in no GPS halt (4,101 trucks without GPS, mostly QS SUPPLY CHAIN hub <-> store; hubs DU08 / DK05 / DL01 / DM03 /
+--   DK04 and ~30 new stores have no geofence). The GPS rows above are unchanged.
 -- EDIT THIS FILE, not an old copy: a CREATE OR REPLACE from an older script drops these fixes.
 create or replace view V2RETAIL.PULSE.V_SCM_VEHICLE_HALT_IN_OUT(
 	SHIP_POINT,
@@ -283,12 +288,31 @@ src_planned as (select id, store_code from prevs where planned = 1 qualify row_n
 src_any as (select id, store_code from prevs qualify row_number() over (partition by id order by in_at desc) = 1),
 -- 15-Dec-2026: driver name / number still blank -> the same vehicle's nearest SAP trip (any source) within 3 days of the arrival;
 -- the number prefers a trip with the same driver name
+-- 15-Dec-2026 (piyush): SAP gate ENTRY at the receiver (BRONZE.ZGENHD, YWM_GENR's entry side) - one row per entry document
+gen as (
+    select e.edocno, e.sdocno, upper(trim(e.eplant)) eplant, upper(trim(e.ssite)) ssite,
+           try_to_timestamp_ntz(e.edate || lpad(e.etime, 6, '0'), 'YYYYMMDDHH24MISS') ts,
+           nullif(trim(e.drnam), '') driver, e.zjour mob,
+           coalesce(fx.gps_key, regexp_replace(regexp_replace(upper(e.vehno), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3')) vkey
+    from V2RETAIL.BRONZE.ZGENHD e
+    left join fx on fx.sap_key = regexp_replace(regexp_replace(upper(e.vehno), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3')
+    where e.edate >= to_char(dateadd(day, -100, current_date()), 'YYYYMMDD') and nullif(trim(e.vehno), '') is not null
+      and coalesce(trim(e.delet), '') = ''
+),
 dsv as (
     select veh, ts, nullif(trim(driver), '') driver,
            iff(regexp_like(regexp_replace(coalesce(mob, ''), '[^0-9]', ''), '^(91)?[6-9][0-9]{9}$'), right(regexp_replace(mob, '[^0-9]', ''), 10), null) mob
     from (select veh, ts, driver, mob from lt union all select veh, ts, driver, mob from z
           union all select veh, ts, driver, mob from ge union all select veh, ts, driver, mob from hd)
     where ts is not null
+),
+-- 15-Dec-2026 (piyush): still blank after that -> the vehicle's nearest SAP gate ENTRY within 3 days (fills blanks only)
+den as (
+    select v.id, g.driver,
+           iff(regexp_like(regexp_replace(coalesce(g.mob, ''), '[^0-9]', ''), '^(91)?[6-9][0-9]{9}$'), right(regexp_replace(g.mob, '[^0-9]', ''), 10), null) mob
+    from v join gen g on g.vkey = v.veh and (g.driver is not null or regexp_like(regexp_replace(coalesce(g.mob, ''), '[^0-9]', ''), '^(91)?[6-9][0-9]{9}$'))
+     and g.ts between dateadd(day, -3, v.in_at) and dateadd(day, 3, v.in_at)
+    qualify row_number() over (partition by v.id order by abs(datediff(minute, g.ts, v.in_at))) = 1
 ),
 dn as (
     select v.id, d.driver
@@ -305,7 +329,8 @@ dm as (
     left join dn on dn.id = v.id
     qualify row_number() over (partition by v.id order by
         iff(upper(d.driver) = upper(coalesce(nullif(trim(b.driver), ''), bx.driver, dn.driver)), 0, 1), abs(datediff(minute, d.ts, v.in_at))) = 1
-)
+),
+gout as (   -- the GPS halts (one row per halt / DC destination) - unchanged; SAP-only trips are added below
 select
     -- 07-Dec-2026 leg logic (HUB / STORE / DC halts): source = previous stop of this trip, destination = this halt
     -- 15-Dec-2026: a DC halt where the truck was loaded / gate-exited ships FROM the DC
@@ -322,9 +347,9 @@ select
     v.store_code || ' - ' || coalesce(v.store_name, '')                as halting_location,
     v.vehicle_no                                                       as vehicle_no,
     coalesce(pm.paper_size, vm.vehicle_size)                           as size,
-    coalesce(nullif(trim(b.driver), ''), bx.driver, dn.driver)         as driver_name,
+    coalesce(nullif(trim(b.driver), ''), bx.driver, dn.driver, den.driver) as driver_name,
     coalesce(iff(regexp_like(regexp_replace(coalesce(b.mob, ''), '[^0-9]', ''), '^(91)?[6-9][0-9]{9}$'),
-        right(regexp_replace(b.mob, '[^0-9]', ''), 10), null), bx.mob, dm.mob) as driver_number,
+        right(regexp_replace(b.mob, '[^0-9]', ''), 10), null), bx.mob, dm.mob, den.mob) as driver_number,
     v.in_at::date                                                      as arrival_in_date,
     to_char(v.in_at, 'HH24:MI')                                        as arrival_in_time,
     iff(v.is_open, null, v.out_at::date)                               as departure_out_date,
@@ -373,4 +398,131 @@ left join nsc on nsc.id = v.id
 left join src_planned sp on sp.id = v.id
 left join src_any sa on sa.id = v.id
 left join dn on dn.id = v.id
-left join dm on dm.id = v.id) where minutes_inside >= 30;
+left join dm on dm.id = v.id
+left join den on den.id = v.id
+),
+-- ============================================================================================================================
+-- 15-Dec-2026 (piyush): SAP trips the GPS halts do not show. Every SAP gate exit (YWM_GENR, BRONZE.ZGEHD) since the first GPS
+-- day that has no GPS halt of the same vehicle at the sender (around the exit) or at the receiver (within 7 days after) becomes
+-- ONE row at the RECEIVER: SHIP POINT = sender (PCODE), DESTINATION / HALTING LOCATION = receiver (SCODE, name from T001W when
+-- it has no geofence), ARRIVAL = SAP gate entry at the receiver (BRONZE.ZGENHD, SDOCNO = exit DOCNO2), DEPARTURE = the
+-- vehicle's next SAP gate exit from the receiver (3 days), GATE EXIT = the exit from the sender, LOADING START / END / TIME =
+-- the SAP loading trip at a DC sender. SAP_MATCH 'SAP ONLY - NO GPS' (vehicle has no GPS feed: mostly QS SUPPLY CHAIN hub
+-- <-> store trucks) or 'SAP ONLY - GPS NO HALT' (GPS vehicle, but no halt: GPS silent / location without geofence such as
+-- DU08, DK05, DL01, DM03, DK04 and new stores). HALT_ID = 10^12 + hash of the exit document (never a GPS id).
+-- ============================================================================================================================
+gk as (   -- GPS halts in the output, vehicle key for the coverage check
+    select regexp_replace(regexp_replace(upper(vehicle_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3') vkey,
+           location_code, in_at_ist, coalesce(out_at_ist, '2099-01-01'::timestamp_ntz) out_at
+    from gout where minutes_inside >= 30
+    group by 1, 2, 3, 4
+),
+gpsv as (select distinct veh from v),
+sx as (   -- one row per SAP gate exit document and receiver
+    select z0.docno2, upper(trim(z0.pcode)) pcode, upper(trim(z0.scode)) scode, max(z0.lrno) lrno, max(z0.vkey) vkey,
+           max(nullif(trim(z0.drnam), '')) driver, max(z0.zjour) mob, max(z0.extract_date) extract_date,
+           min(coalesce(try_to_timestamp_ntz(z0.exdate || lpad(z0.extime, 6, '0'), 'YYYYMMDDHH24MISS'), try_to_date(z0.exdate, 'YYYYMMDD')::timestamp_ntz)) ts
+    from zv z0
+    where z0.exdate >= to_char((select min(in_at) from v)::date, 'YYYYMMDD')
+      and nullif(trim(z0.lrno), '') is not null and nullif(trim(z0.pcode), '') is not null and nullif(trim(z0.scode), '') is not null
+      and upper(trim(z0.pcode)) <> upper(trim(z0.scode))
+    group by 1, 2, 3
+),
+sx1 as (select sx.*, iff(sx.pcode in ('DH25', 'DH26', 'DH27', 'DH30'), 'DH24', sx.pcode) pc, iff(sx.scode in ('DH25', 'DH26', 'DH27', 'DH30'), 'DH24', sx.scode) sc from sx),
+cov as (   -- exits the GPS halts already show (same test as the 15-Dec comparison)
+    select sx1.docno2, sx1.scode from sx1 join gk on gk.vkey = sx1.vkey and gk.location_code = sx1.pc
+       and gk.in_at_ist <= dateadd(hour, 2, sx1.ts) and gk.out_at >= dateadd(hour, -6, sx1.ts)
+    union
+    select sx1.docno2, sx1.scode from sx1 join gk on gk.vkey = sx1.vkey and gk.location_code = sx1.sc
+       and gk.in_at_ist between sx1.ts and dateadd(day, 7, sx1.ts)
+),
+sm as (select sx1.* from sx1 where not exists (select 1 from cov where cov.docno2 = sx1.docno2 and cov.scode = sx1.scode)),
+sen as (   -- SAP gate entry at the receiver for this exit
+    select sm.docno2, sm.scode, min(g.ts) entry_ts, max(g.driver) driver, max(g.mob) mob
+    from sm join gen g on g.sdocno = sm.docno2 and g.eplant = sm.scode
+    group by 1, 2
+),
+sdep as (   -- the vehicle's next SAP gate exit from the receiver
+    select sm.docno2, sm.scode, min(z.ts) dep_ts
+    from sm left join sen on sen.docno2 = sm.docno2 and sen.scode = sm.scode
+    join z on z.veh = sm.vkey and z.ship_point = sm.scode
+     and z.ts > coalesce(sen.entry_ts, sm.ts) and z.ts <= dateadd(day, 3, coalesce(sen.entry_ts, sm.ts))
+    group by 1, 2
+),
+sld as (   -- SAP loading trip at a DC sender, started within 24 h before the exit
+    select sm.docno2, sm.scode, max(t.loading_start) loading_start, max_by(t.loading_end, t.loading_start) loading_end
+    from sm join ltv t on t.vkey = sm.vkey and t.source = sm.pc and t.loading_start between dateadd(hour, -24, sm.ts) and sm.ts
+    group by 1, 2
+),
+geo as (select store_code, max(store_name) store_name, max(plant_type) plant_type, max(state) state from V2RETAIL.BRONZE.SCM_GPS_STORE_GEOFENCE group by 1),
+w1 as (select upper(trim(werks)) werks, max(name1) name1, max(regio) regio from V2RETAIL.BRONZE.T001W group by 1),
+rst as (   -- SAP region -> state name, from the geofenced plants of that region
+    select w1.regio, mode(geo.state) state from w1 join geo on geo.store_code = w1.werks where geo.state is not null group by 1
+),
+sr as (
+    select sm.*, sen.entry_ts, sdep.dep_ts, sld.loading_start, sld.loading_end,
+           coalesce(sm.driver, sen.driver) drv,
+           coalesce(iff(regexp_like(regexp_replace(coalesce(sm.mob, ''), '[^0-9]', ''), '^(91)?[6-9][0-9]{9}$'), right(regexp_replace(sm.mob, '[^0-9]', ''), 10), null),
+                    iff(regexp_like(regexp_replace(coalesce(sen.mob, ''), '[^0-9]', ''), '^(91)?[6-9][0-9]{9}$'), right(regexp_replace(sen.mob, '[^0-9]', ''), 10), null)) mobn,
+           coalesce(geo.store_name, w1.name1) rname,
+           case when sm.sc in ('DH24', 'DW01') then 'DC' when geo.plant_type is not null then geo.plant_type
+                when w1.name1 ilike '%HUB%' or w1.name1 ilike '%RDC%' then 'HUB' else 'STORE' end rtype,
+           coalesce(geo.state, rst.state, iff(sm.sc = 'DR01', 'RAJASTHAN', null)) rstate,
+           iff(sen.entry_ts is not null and sdep.dep_ts is not null, datediff(minute, sen.entry_ts, sdep.dep_ts), null) mins,
+           iff(gpsv.veh is null, 'SAP ONLY - NO GPS', 'SAP ONLY - GPS NO HALT') smatch
+    from sm
+    left join sen on sen.docno2 = sm.docno2 and sen.scode = sm.scode
+    left join sdep on sdep.docno2 = sm.docno2 and sdep.scode = sm.scode
+    left join sld on sld.docno2 = sm.docno2 and sld.scode = sm.scode
+    left join geo on geo.store_code = sm.sc
+    left join w1 on w1.werks = sm.scode
+    left join rst on rst.regio = w1.regio
+    left join gpsv on gpsv.veh = sm.vkey
+),
+sout as (
+select
+    sr.pcode                                                          as ship_point,
+    sr.scode                                                          as destination,
+    sr.scode || ' - ' || coalesce(sr.rname, '')                       as halting_location,
+    sr.lrno                                                           as vehicle_no,
+    coalesce(pm.paper_size, vm.vehicle_size)                          as size,
+    sr.drv                                                            as driver_name,
+    sr.mobn                                                           as driver_number,
+    sr.entry_ts::date                                                 as arrival_in_date,
+    to_char(sr.entry_ts, 'HH24:MI')                                   as arrival_in_time,
+    sr.dep_ts::date                                                   as departure_out_date,
+    to_char(sr.dep_ts, 'HH24:MI')                                     as departure_out_time,
+    null::varchar                                                     as wait_for_unload,
+    null::varchar                                                     as unloading,
+    null::varchar                                                     as waiting_for_paper,
+    iff(sr.mins is null, null, iff(sr.mins < 600, '0', '') || floor(sr.mins / 60)::string || ':' || lpad(mod(sr.mins, 60)::string, 2, '0')) as total_halting_time,
+    to_char(sr.loading_start, 'DD-Mon HH24:MI')                       as loading_start,
+    to_char(sr.ts, 'DD-Mon HH24:MI')                                  as gate_exit,
+    iff(sr.ts >= sr.loading_start, iff(datediff(minute, sr.loading_start, sr.ts) < 600, '0', '') || floor(datediff(minute, sr.loading_start, sr.ts) / 60)::string || ':' || lpad(mod(datediff(minute, sr.loading_start, sr.ts), 60)::string, 2, '0'), null) as loading_time,
+    iff(sr.ts >= sr.loading_start, datediff(minute, sr.loading_start, sr.ts), null) as loading_minutes,
+    sr.rtype                                                          as location_type,
+    sr.scode                                                          as location_code,
+    sr.rname                                                          as location_name,
+    sr.rstate                                                         as state,
+    case when sr.dep_ts is not null then 'LEFT (SAP GATE EXIT)'
+         when sr.entry_ts is not null then 'ARRIVED (SAP GATE ENTRY)'
+         else 'NO SAP GATE ENTRY YET' end                             as status,
+    sr.mins                                                           as minutes_inside,
+    sr.smatch                                                         as sap_match,
+    sr.ts                                                             as sap_trip_time,
+    sr.entry_ts                                                       as in_at_ist,
+    sr.dep_ts                                                         as out_at_ist,
+    try_to_timestamp_ntz(sr.extract_date::varchar)                    as loaded_at,
+    sr.ts::date                                                       as date_of_exit,
+    sr.pcode                                                          as trip_source_sap,
+    to_char(sr.loading_end, 'DD-Mon HH24:MI')                         as loading_end,
+    1000000000000 + mod(abs(hash(sr.docno2, sr.scode)), 1000000000000) as halt_id,
+    1                                                                 as point_no,
+    sr.mins                                                           as halt_minutes
+from sr
+left join vm on vm.veh = upper(replace(sr.lrno, ' ', ''))
+left join pm on pm.veh = upper(replace(sr.lrno, ' ', ''))
+)
+select * from gout where minutes_inside >= 30
+union all
+select * from sout);
