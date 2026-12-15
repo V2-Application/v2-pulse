@@ -102,6 +102,41 @@ The 137 DIV misses were APPS / NON-APPS lines that finance splits per document; 
 the map now carries those documents. A document posted after the loaded file follows the vendor pick until the next
 file is loaded. The view rows (16,779), payable (Rs 685.98 Cr) and grants did not change.
 
+## Due date and overdue from the finance file (15-Dec-2026)
+
+The OVERDUE AGEING page now ages on finance's **DUE DATE** (CR_REPORT_O column 15), not SAP's due date. The loader
+adds two kinds of document rows to `CREDITORS_FIN_MAP`:
+
+- `DUE`: the file's DUE DATE where it differs from SAP. It is either a date (finance changed the credit term, NEW CR
+  TERM; 231 documents on 14-Dec) or a status: DRS, HOLD, SOR or TBC (3,604 documents).
+- `EXCLUDE`: documents open in SAP on the file date that finance left out of its file (48 on 14-Dec): the financier
+  offset pairs of UJJIVAN 204030 and ADITYA BIRLA CAPITAL 203907 (KA payable = SA advance, Rs 1.36 Cr each side),
+  SIMBA LOGISTICS 600653, three MIX VENDOR codes, VISHAL&SONS 600651 and V2 AFS SAMPLE 700152. The view does not show them.
+
+In the view, `DUE_DATE` and `OD_DAYS` follow the file (SAP values in `SAP_DUE_DATE`, `SAP_OD_DAYS`; `DUE_DATE_SOURCE`
+says which). A DRS / HOLD / SOR / TBC line goes to overdue group `X <status>`, to `FIN_DUE_STATUS` and to `OD_ON_HOLD`
+instead of a day bucket. `DUE_STATUS` shows the status too.
+
+Checked against the 14-Dec file, every one of the 16,731 lines: payable, advance, net, due date / status, overdue
+group, DIV, SUB-DIV and Nature all equal. Totals equal the file's Summary on Vendors: payable Rs 684.49 Cr,
+advances Rs 42.94 Cr, net Rs -641.55 Cr.
+
+| Overdue group (Rs Cr) | Payable | Advances |
+|---|---|---|
+| 0 NOT DUE | 390.26 | 0 |
+| 1 OD 1-30 | 114.86 | 0 |
+| 2 OD 31-60 | 116.22 | 0 |
+| 3 OD 61-90 | 22.54 | 0 |
+| 4 OD 91-180 | 2.34 | 0 |
+| 5 OD 181-365 | 2.35 | 0 |
+| 6 OD OVER 365 | 2.79 | 0 |
+| X DRS | 0 | 42.21 |
+| X HOLD | 26.81 | 0.20 |
+| X SOR | 5.81 | 0.23 |
+| X TBC | 0.52 | 0.30 |
+
+Documents posted after the loaded file use SAP's due date and are shown until finance's next file is loaded.
+
 ## Overdue ageing (15-Dec-2026)
 
 Page OVERDUE AGEING splits the payable by days past the due date (`OD_DAYS`). The AGEING page counts days since

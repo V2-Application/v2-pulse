@@ -11,6 +11,8 @@ vendor + document + posting date, because the file carries no SAP value of its o
   - a vendor with ONE value on all its lines in the file -> row (ATTR, VENDOR, '*', value)
   - a vendor with several values                         -> row per (ATTR, VENDOR, SAP value, file's most common value)
   - a document whose file value differs from the pick above -> row (ATTR, VENDOR, SAP value, value, DOC_NO, POSTING_DATE)
+  - DUE: a document whose file DUE DATE differs from SAP -> row ('DUE', VENDOR, SAP due, file due or DRS/HOLD/SOR/TBC, doc, date)
+  - EXCLUDE: a document open in GOLD on the file date but not in the file -> row ('EXCLUDE', ..., doc, date); the view drops it
 The view takes the document row, else the vendor row, else the vendor + SAP value row, else SAP's value (vendors new since the file).
 14-Dec check before document rows: DIV 16,594 / 16,731 lines right (APPS vs NON-APPS is chosen per document),
 SUB-DIV 16,728 / 16,731, Nature 16,731 / 16,731. Document rows (2026-12-15) close those gaps.
@@ -28,7 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sf_admin  # noqa: E402
 
 HEADER_ROW = 6   # CR_REPORT_O row 6: S.No, B Area, B DESC, Nature, DIV, SUB-DIV, VEND_CD, ... Document Number (col 30)
-C_NATURE, C_DIV, C_SUBDIV, C_VENDOR, C_POSTING, C_DOC = 3, 4, 5, 6, 11, 30
+C_NATURE, C_DIV, C_SUBDIV, C_VENDOR, C_POSTING, C_DUE, C_DOC = 3, 4, 5, 6, 11, 15, 30
 # attribute -> (file column, GOLD.CREDITORS_OPEN_ITEM column holding SAP's value)
 ATTRS = {"DIV": (C_DIV, "DIVISION"), "SUB_DIV": (C_SUBDIV, "SUB_DIVISION"), "NATURE": (C_NATURE, "NATURE")}
 
@@ -60,6 +62,7 @@ def read_file(path):
                 if i <= HEADER_ROW + 2 or s(v[C_VENDOR]) == "":
                     continue
                 vals = {a: s(v[c]).upper() for a, (c, _) in ATTRS.items()}
+                vals["_DUE"] = posting(v[C_DUE]).upper()   # a date (YYYY-MM-DD) or DRS / HOLD / SOR / TBC
                 out.append((s(v[C_VENDOR]).lstrip("0"), s(v[C_DOC]).lstrip("0"), posting(v[C_POSTING]), vals))
     return out
 
@@ -79,10 +82,11 @@ def main():
     cur = conn.cursor()
     cur.execute("select ltrim(VENDOR,'0'), ltrim(DOC_NO,'0'), POSTING_DATE::varchar, "
                 + ", ".join("coalesce(upper(trim(%s)),'')" % col for _, col in ATTRS.values())
+                + ", coalesce(DUE_DATE::varchar, '')"
                 + " from V2RETAIL.GOLD.CREDITORS_OPEN_ITEM where SNAP_DATE = %(d)s", {"d": snap})
     sap = {}
     for r in cur.fetchall():
-        sap.setdefault((r[0], r[1], r[2]), dict(zip(ATTRS, r[3:])))
+        sap.setdefault((r[0], r[1], r[2]), dict(zip(list(ATTRS) + ["_DUE"], r[3:])))
     if not sap:
         raise SystemExit("refused: GOLD.CREDITORS_OPEN_ITEM has no snapshot for %s" % snap)
     matched = sum(1 for x in lines if (x[0], x[1], x[2]) in sap)
@@ -118,6 +122,21 @@ def main():
                 docs.append((attr, vend, sv, want, doc, pdate))
         rows += docs
         print("%-8s vendor-level %d, vendor + SAP value %d, document %d" % (attr, len(single), len(pairs), len(docs)))
+
+    # 2026-12-15 (5) user: "use DUE DATE ... match the overdue, advance and other amounts to the excel".
+    # DUE: the file DUE DATE per document where it differs from SAP (finance NEW CR TERM, or text DRS / HOLD / SOR / TBC).
+    # EXCLUDE: documents open in GOLD on this date that finance left out of the file (e.g. financier KA/SA offset pairs).
+    by_due = collections.defaultdict(collections.Counter)
+    for vend, doc, pdate, vals in lines:
+        by_due[(vend, doc, pdate)][vals["_DUE"]] += 1
+    dues = [("DUE", k[0], sap[k]["_DUE"], cnt.most_common(1)[0][0], k[1], k[2])
+            for k, cnt in by_due.items() if k in sap and cnt.most_common(1)[0][0] != sap[k]["_DUE"]]
+    excl = [("EXCLUDE", k[0], "", "NOT IN FINANCE FILE", k[1], k[2]) for k in sap if k not in by_due]
+    if len(excl) > len(sap) * 0.02:
+        raise SystemExit("refused: %d of %d GOLD documents are not in the file - wrong file or date?" % (len(excl), len(sap)))
+    rows += dues + excl
+    print("DUE      document %d (text %d), EXCLUDE document %d"
+          % (len(dues), sum(1 for r in dues if not r[3][:1].isdigit()), len(excl)))
     if dry:
         return
 
