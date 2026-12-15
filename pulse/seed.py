@@ -96,7 +96,9 @@ def run(cur):
 DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_current_mrdc_display_gap.sql",
                      "add_stk_plan_gap_hier.sql",   # 14-Dec-2026: + MRST GAP / MRDC GAP - HIERARCHY below CURRENT MRDC
-                     "add_var_po_pr_po_mj_report.sql"]   # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
+                     "add_var_po_pr_po_mj_report.sql",
+                     "add_gnd_gap_report.sql"]   # 15-Dec-2026: + Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (/mis/gnd-gap)
+                       # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 
 
 def _deploy_folders(cur):
