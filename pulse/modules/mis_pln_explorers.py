@@ -1883,7 +1883,7 @@ REPORTS.update([
 # report pr-po-mj-rpt-v as a Detail explorer, one row per SEG x DIV x SUB_DIV x MAJ_CAT x delivery month (BAND CM .. CM+11), every
 # column under its source name. View PULSE.V_PLN_VAR_PO_PR_PO_MJ (deploy/pln_var_po_pr_po_mj.sql) only renames the hyphenated columns.
 # Remove this block + the RPT entry in stmj-explorer.js to undo.
-_VPO_DIMS = ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "DEL_MONTH", "BAND"]
+_VPO_DIMS = ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH"]   # 15-Dec-2026 (user): MONTH (MON-YYYY) in place of DEL MONTH / BAND - both stay in + Level
 _VPO_SUM = ["INT-PR-Q", "AUTO-PR-Q", "TD-PO-RAISED-QTY", "MTD-PO-RAISED-QTY", "TD-PO-RAISED-VAL", "MTD-PO-RAISED-VAL",
             "DEL-PEND-PO-QTY", "DEL-PEND-PO-VAL", "TOTAL-PO-RAISED-QTY", "TOTAL-PO-RAISED-VAL", "GRC-TD-QTY", "GRC-MTD-QTY",
             "AUTO-GRC-Q", "AUTO-GRC-V", "GRC-TD-VAL", "GRC-MTD-VAL", "OTB-Q", "OTB-MAP", "OTB-VAL", "OPT-CNT", "AUTO-OTB-Q",
@@ -1902,6 +1902,9 @@ _VPO_FROM = ("(WITH pp AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS PP_
              f" FROM {SCH}.V_PLN_VAR_PO_PR_PO_MJ r)"
              " SELECT t.* EXCLUDE (DC_SHORT_QTY, PP_RN), IFF(t.PP_RN = 1, p.PP_MBQ - p.PP_OP, NULL) AS DC_SHORT_QTY,"
              " IFF(t.PP_RN = 1, p.PP_MBQ, NULL) AS DC_MBQ_Q, IFF(t.PP_RN = 1, p.PP_OP, NULL) AS DC_OP_STK_Q,"
+             # 15-Dec-2026 (user: "in prpo tab in place of band need month column, month year, sorting according to month year"):
+             # DEL_MONTH 'yyyy-mm' as 'DEC-2026', like the TRF IN / PURCHASE / AUTO PR tabs' MONTH
+             " UPPER(TO_CHAR(TRY_TO_DATE(t.DEL_MONTH, 'YYYY-MM'), 'MON-YYYY')) AS MONTH_YEAR,"
              " t.DC_SHORT_QTY AS DC_SHORT_QTY_SRC FROM t LEFT JOIN pp p ON p.MAJ_CAT = t.MAJ_CAT AND p.PP_MONTH = t.DEL_MONTH)")
 
 
@@ -1921,11 +1924,13 @@ VIEWS["var-po-pr-po-mj"] = dict(
          "(TD / MTD / total), delivery-pending PO, GRC (TD / MTD / auto), OTB (plan / auto) and DC short, every column as the "
          "source view holds it. Quantities and values add up; OTB-MAP shows its average.",
     extra=[("SEG", "SEG", "SEG", None), ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None),
-           ("MAJ_CAT", "MAJ-CAT", "MAJ_CAT", None), ("DEL_MONTH", "DEL MONTH", "DEL_MONTH", None), ("BAND", "BAND", "BAND", None)],
+           ("MAJ_CAT", "MAJ-CAT", "MAJ_CAT", None), ("MONTH", "MONTH", "MONTH_YEAR", None),
+           ("DEL_MONTH", "DEL MONTH", "DEL_MONTH", None), ("BAND", "BAND", "BAND", None)],
     meas=[_vpo_meas(c) for c in _VPO_SUM] + [S("DC_MBQ_Q", "DC-MBQ", "DC_MBQ_Q"), S("DC_OP_STK_Q", "DC-OP-STK", "DC_OP_STK_Q"),
                                              S("N", "ROWS", "N_REC", "d")],
-    **{"from": _VPO_FROM, "add_cols": ["DC_MBQ_Q", "DC_OP_STK_Q", "DC_SHORT_QTY_SRC"]},   # DC SHORT from the purchase plan (15-Dec-2026)
-    sort_as={"BAND": "IFF({c} = 'CM', 0, TRY_TO_NUMBER(REPLACE({c}, 'CM+', '')))"},
+    **{"from": _VPO_FROM, "add_cols": ["DC_MBQ_Q", "DC_OP_STK_Q", "DC_SHORT_QTY_SRC", "MONTH_YEAR"]},   # DC SHORT from the purchase plan (15-Dec-2026)
+    sort_as={"BAND": "IFF({c} = 'CM', 0, TRY_TO_NUMBER(REPLACE({c}, 'CM+', '')))", "MONTH_YEAR": "TRY_TO_DATE({c}, 'MON-YYYY')"},
+    level_order={"MONTH": "TRY_TO_DATE(K, 'MON-YYYY')"},   # month order, not A-Z (heading sort, value list, Tree)
     tile=("TOTAL_PO_RAISED_VAL", "TOTAL PO RAISED VAL"))
 REPORTS["pln-var-po-pr-po-mj"] = ("var-po-pr-po-mj", "PR vs PO vs GRC vs OTB · MAJ-CAT (DEL MONTH)", "report_detail", "detail",
                                   list(_VPO_DIMS), [c.replace("-", "_") for c in _VPO_SUM])
@@ -1953,11 +1958,14 @@ _MONTH_ROW = ("MONTH", "MONTH", "MONTH_YEAR", None)
 # month order, not A-Z (user: "how to sort month year"): sort_as by COLUMN (heading sort, value list), level_order by LEVEL (Tree)
 _MONTH_SORT = {"MONTH_YEAR": "TO_DATE({c}, 'MON-YYYY')"}
 _MONTH_ORDER = {"MONTH": "TO_DATE(K, 'MON-YYYY')"}
-VIEWS["trf-req"] = dict(VIEWS["trf"], view=f"{SCH}.V_PLN_TRF_IN_MY", month=False, extra=[_MONTH_ROW], sort_as=_MONTH_SORT, level_order=_MONTH_ORDER,
+# 15-Dec-2026 (user: "no need st_cd seg div sub div" then "why you remove st_nm"): the store by its name alone - a level of its own
+# on ST_NM (666 stores, 666 names), so the rows keep the store without the ST-CD column
+_STNM_ROW = ("ST_NM", "ST-NM", "ST_NM", None)
+VIEWS["trf-req"] = dict(VIEWS["trf"], view=f"{SCH}.V_PLN_TRF_IN_MY", month=False, extra=[_STNM_ROW, _MONTH_ROW], sort_as=_MONTH_SORT, level_order=_MONTH_ORDER,
                         meas=[(m[0], "TRF IN REQ-Q") + m[2:] if m[0] == "TRF_IN_Q" else m for m in VIEWS["trf"]["meas"]],
                         tile=("TRF_IN_Q", "TRF IN REQ (all months)"))
 REPORTS["pln-trf-in-req"] = ("trf-req", "TRF IN REQ · ST-MJ (APPROVED)", "report_detail", "detail",
-                             ["ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH"],
+                             ["ST_NM", "MAJ_CAT", "MONTH"],   # 15-Dec-2026 (user): ST-NM, no ST-CD / SEG / DIV / SUB DIV
                              # 15-Dec-2026 (user: "opening stock, current sale, store mbq and bgt cl stk i want in this page"):
                              # VW_MTF_IN_PLAN_LIVE's OP_STK / CM_SALE_Q / BGT_ST_CL_MBQ / BGT_CL_STK next to TRF IN REQ
                              ["TRF_IN_Q", "OP_STK", "CM_SALE", "ST_MBQ", "CL_STK"])
@@ -1974,6 +1982,13 @@ VIEWS["pp-init"] = dict(VIEWS["pp"], view=f"{SCH}.V_PLN_PP_MY", month=False, ext
                         tile=("PUR_Q", "BGT INIT PUR (all months)"))
 REPORTS["pln-pur-init"] = ("pp-init", "BGT INIT PURCHASE · RDC-MJ (APPROVED)", "report_detail", "detail",
                            ["MAJ_CAT", "MONTH"], ["PUR_Q", "DC_MBQ", "DC_OP", "GRT_CONS"])   # user: no RDC / SEG / DIV / SUB DIV / SSN - maj-cat x month
+# TRF OUT button (15-Dec-2026, user: "right side of purchase one more button trf out, same as purchase data but extra column trf
+# out"; then "why you add trf in here"): the PURCHASE tab's plan (V_PLN_PP_MY, maj-cat x month, the same four columns) + TRF OUT-Q
+# (the plan's TTL_TRF_OUT_Q, the DC's planned despatch to stores). No TRF IN column.
+VIEWS["pp-trf"] = dict(VIEWS["pp-init"], tile=("TRF_OUT", "TRF OUT (all months)"),
+                       meas=[(m[0], "TRF OUT-Q") + m[2:] if m[0] == "TRF_OUT" else m for m in VIEWS["pp-init"]["meas"]])
+REPORTS["pln-trf-out"] = ("pp-trf", "TRF OUT · MAJ-CAT (APPROVED)", "report_detail", "detail",
+                          ["MAJ_CAT", "MONTH"], ["PUR_Q", "TRF_OUT", "DC_OP", "DC_MBQ", "GRT_CONS"])
 # AUTO PR button (12-Dec-2026, user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also
 # auto pr, when open auto on that maj_cat"): DFS's auto PR (BGT_PUR_Q_INIT by month x RDC x maj-cat x season, GRID_LEVEL 'MAJ' only),
 # read straight from AKS_GOLD (the MIS role reads it; no PULSE view). DFS keeps thousands -> x 1000 = pieces, as V_PLN_PP. Month is a
@@ -2000,6 +2015,11 @@ def routers():
     return [e.router for e in EXPLORERS.values()]
 
 
+# a new saved-screen key per report (page R().sv) when its default levels change, so viewers who opened it before get the new
+# layout instead of their saved one. 15-Dec-2026: PR-PO (MONTH in place of BAND), TRF IN (maj-cat x month only).
+PAGE_SV = {"pln-var-po-pr-po-mj": "m1", "pln-trf-in-req": "m2", "pln-trf-out": "m1"}   # m2: ST-NM back; TRF OUT m1: no TRF IN column
+
+
 def page_spec():
     """The page's per-report settings (stmj-explorer.js, PLN block): title, mode, levels and their names."""
     out = {}
@@ -2012,4 +2032,6 @@ def page_spec():
                      "dn": {k: lv[k][0] for k in lv}, "tl": VIEWS[vk]["tile"][1], "mx": matrix, "cm": vk in ("dst", "dmj", "sa") and code != "pln-art-plan",
                      "f0": "_d_" + lv[[k for k in path if k in lv][0]][1],
                      "tf": next(m[2] for m in VIEWS[vk]["meas"] if m[0] == VIEWS[vk]["tile"][0])}
+        if code in PAGE_SV:
+            out[code]["sv"] = PAGE_SV[code]
     return out
