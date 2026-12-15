@@ -7,7 +7,7 @@ import { Icon } from "../../components/Icon";
 import { Empty, ErrorState, errText, PageHeader, PortalStatusBadge, Spinner } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { openPortal } from "../../lib/portal";
-import { AddItemDialog, FolderDialog, MoveDialog, PasteDesignDialog } from "./Dialogs";
+import { AddItemDialog, FolderDialog, ItemMoveDialog, MoveDialog, PasteDesignDialog } from "./Dialogs";
 import { folderLabel, indexTree, isInSubtree, pathTo, treeLabel, type TreeIndex } from "./treeUtil";
 
 const KIND_ICON: Record<string, string> = { table: "table", file: "file", link: "link", portal: "grid", control_tower: "tower" };
@@ -33,6 +33,7 @@ export default function LibraryBrowser() {
   const [search, setSearch] = useState("");
   const [msg, setMsg] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const [dlg, setDlg] = useState<null | { type: "new" | "edit" | "move" | "add" | "paste"; folder?: Folder | null }>(null);
+  const [moveItem, setMoveItem] = useState<FolderItem | null>(null);
 
   const current = folderId ? idx.byId.get(folderId) ?? null : null;
   const crumbs = pathTo(idx, folderId);
@@ -306,6 +307,9 @@ export default function LibraryBrowser() {
                             <button className="btn btn-sm" aria-label={`Move ${it.title} down`} disabled={i === items.length - 1} onClick={() => reorderItem(it, 1)}>
                               <Icon name="down" size={12} />
                             </button>
+                            <button className="btn btn-sm" aria-label={`Move ${it.title} to another folder`} title="Move to another folder" onClick={() => setMoveItem(it)}>
+                              Move
+                            </button>
                             <button className="btn btn-sm btn-danger" aria-label={`Remove ${it.title}`} onClick={() => act(() => library.deleteItem(it.id), `Removed "${it.title}".`)}>
                               <Icon name="trash" size={12} />
                             </button>
@@ -359,6 +363,19 @@ export default function LibraryBrowser() {
           const f = dlg!.folder!;
           await library.moveFolder(f.id, parent, (idx.children.get(parent) ?? []).filter((x) => x.id !== f.id).length);
           setMsg({ tone: "ok", text: `Moved "${f.name}".` });
+          await refresh();
+        }}
+      />
+      <ItemMoveDialog
+        open={!!moveItem}
+        onClose={() => setMoveItem(null)}
+        item={moveItem}
+        idx={idx}
+        lang={lang}
+        onMove={async (target) => {
+          const it = moveItem!;
+          await library.updateItem(it.id, { folder_id: target });
+          setMsg({ tone: "ok", text: `Moved "${it.title}".` });
           await refresh();
         }}
       />

@@ -16,6 +16,11 @@
 //     so the folders get the screen. The bar's button unfolds them; picking a chip folds them again.
 //     The bar's "Hide folders" button also folds the folder tree on the left (remembered in this browser), and the
 //     folder cards take the full width.
+//  5b. Department rail (2026-12-15, user: "vertical ... once i click on one department all gets hide"): the
+//     department chips are a vertical list on the left (Central pinned on top, a filter box, counts right-aligned)
+//     whenever no department is picked yet or the list is reopened. The current department's contents stay on the
+//     right. A click on a department hides the list: the left column becomes that department's folder tree, and the
+//     bar's "All departments" button brings the list back ("Back to <dept>" closes it again).
 //  6. Report matrix (2026-10-28, "UI changes recommendation.xlsx"): a folder's reports are shown in four columns,
 //     Report (One liner | Detailed) and Gap (One liner | Detailed), instead of one long list. Sorted by name: GAP in
 //     the report or folder name -> Gap, ONE LINER / ONELINER -> One liner, everything else -> Report, Detailed.
@@ -104,6 +109,9 @@
     setAttr(root, "data-pulse-compact", picked && !libOpen);
     setAttr(root, "data-pulse-notree", picked && treeHiddenNow());
     setAttr(root, "data-pulse-mdmtree", picked && isMdm());
+    var rail = onReports && !sched && (!picked || libOpen);
+    setAttr(root, "data-pulse-rail", rail);
+    deptFilter(chips, rail);
     var seg = root.querySelector('[aria-label="Report library section"]');
     if (seg && seg.parentElement && seg.parentElement.parentElement === root) setAttr(seg.parentElement, "data-pulse-switcher", true);
 
@@ -129,10 +137,54 @@
     var th = treeHiddenNow();
     setText(tbtn, th ? "▸ Show folders" : "◂ Hide folders");
     if (tbtn.getAttribute("aria-pressed") !== String(th)) tbtn.setAttribute("aria-pressed", String(th));
+    if (tbtn.hidden !== libOpen) tbtn.hidden = libOpen;   // the department list holds the left column then
     var btn = bar.querySelector(".pulse-lib-toggle");
     if (btn.hidden !== sched) btn.hidden = sched;
-    setText(btn, libOpen ? "Hide departments ▴" : "Change department ▾");
+    setText(btn, libOpen ? "✕ Back to " + (cur ? chipName(cur) : "folders") : "☰ All departments");
     if (btn.getAttribute("aria-expanded") !== String(libOpen)) btn.setAttribute("aria-expanded", String(libOpen));
+  }
+
+  // The department rail's filter box (first child of the chip group; React leaves foreign nodes alone). Chips whose
+  // name does not contain the typed text get data-pulse-nomatch; the box empties when the list closes.
+  function deptFilter(chips, rail) {
+    var box = chips.querySelector(".pulse-dept-filter");
+    if (!rail) {
+      if (box && box.value) { box.value = ""; applyDeptFilter(chips, ""); }
+      return;
+    }
+    if (!box) {
+      box = document.createElement("input");
+      box.type = "search";
+      box.className = "input pulse-dept-filter";
+      box.placeholder = "Filter departments";
+      box.setAttribute("aria-label", "Filter departments");
+      box.autocomplete = "off";
+      box.addEventListener("input", function () { applyDeptFilter(chips, box.value); });
+      box.addEventListener("keydown", function (e) {   // Enter opens the first department that matches
+        if (e.key !== "Enter") return;
+        var first = chips.querySelector("button.chip:not([data-pulse-nomatch]):not([data-pulse-hidden])");
+        if (first) { e.preventDefault(); first.click(); }
+      });
+      chips.insertBefore(box, chips.firstChild);
+    }
+    applyDeptFilter(chips, box.value);
+  }
+  function applyDeptFilter(chips, q) {
+    q = (q || "").trim().toLowerCase();
+    var list = chips.querySelectorAll("button.chip"), shown = 0;
+    for (var i = 0; i < list.length; i++) {
+      var miss = !!q && chipName(list[i]).toLowerCase().indexOf(q) < 0;
+      setAttr(list[i], "data-pulse-nomatch", miss);
+      if (!miss && !list[i].hasAttribute("data-pulse-hidden")) shown++;
+    }
+    var none = chips.querySelector(".pulse-dept-none");
+    if (!none) {
+      none = document.createElement("p");
+      none.className = "pulse-dept-none muted";
+      none.textContent = "No department matches.";
+      chips.appendChild(none);
+    }
+    if (none.hidden !== (shown > 0 || !q)) none.hidden = shown > 0 || !q;
   }
 
   var GAP_RE = /(^|[^A-Z])GAPS?([^A-Z]|$)/i;
@@ -209,7 +261,9 @@
 
   // Every item in the open folder and the folders under it (the whole department at its top level), depth first in
   // the tree's own order, each with the folder path below the open folder ("REVENUE > GAP REPORTS").
-  function matrixEntries(data, folderId) {
+  // 15-Dec-2026 (user: "root folder to show reports which are only tagged to root, not all reports of sub folder"):
+  // ownOnly = just the folder's own items, no sub-folders (used for top-level folders, see reportMatrix).
+  function matrixEntries(data, folderId, ownOnly) {
     var kids = {}, byId = {};
     data.folders.forEach(function (f) {
       var id = String(f.id), parent = f.parent_id ? String(f.parent_id) : "";
@@ -221,7 +275,7 @@
     var out = [];
     (function walk(id, trail) {
       (itemsOf[id] || []).forEach(function (it) { out.push({ it: it, where: trail.join(" \u203A "), names: trail }); });
-      (kids[id] || []).forEach(function (k) { walk(k, trail.concat([byId[k].name])); });
+      if (!ownOnly) (kids[id] || []).forEach(function (k) { walk(k, trail.concat([byId[k].name])); });
     })(folderId || "", []);
     return out;
   }
@@ -252,7 +306,12 @@
       return;
     }
     // Only after a folder is picked on the left: the folders are the subjects, the table shows the picked one.
-    var entries = q.get("folder") ? matrixEntries(data, q.get("folder")) : [];
+    // 15-Dec-2026 (user): a TOP-LEVEL folder shows only the reports filed in it, not its sub-folders' (open a sub-folder
+    // on the left for those); deeper folders still include their sub-folders. Not for the row layouts built to show
+    // sub-folders side by side: MDM (custom:mdm) and Planning GAP REPORTS (PLN_GAP_ROWS).
+    var fsel = q.get("folder"), frec = fsel ? data.folders.filter(function (f) { return String(f.id) === String(fsel); })[0] : null;
+    var ownOnly = !!(frec && !frec.parent_id && tree !== "custom:mdm" && !(tree === "dept:MERCH" && PLN_GAP_ROWS[String(fsel)]));
+    var entries = fsel ? matrixEntries(data, fsel, ownOnly) : [];
     var crumbs = crumbParts(root) || [];
     var here = crumbs.length > 1 ? crumbs[crumbs.length - 1].text : "";   // the open folder's name, for the Gap rule
     // 14-Dec-2026 (user, mdm.png): MDM > GAP REPORT (and its sub-folders) only - a third group ATR (ATR- Oneliner | ATR- Detailed
@@ -523,6 +582,14 @@
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
+    }
+    if (ownOnly && !entries.length && matrixEntries(data, fsel).length) {   // 15-Dec-2026: point to the sub-folders
+      var sh = document.createElement("tr"), sd = document.createElement("td");
+      sd.colSpan = cols.length;
+      sd.className = "pulse-mx-pick";
+      sd.textContent = "No reports are filed directly in this folder. Open a sub-folder on the left to see its reports.";
+      sh.appendChild(sd);
+      tbody.insertBefore(sh, tbody.firstChild);
     }
     table.appendChild(tbody);
     box.appendChild(table);
