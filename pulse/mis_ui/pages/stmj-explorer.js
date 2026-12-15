@@ -5289,7 +5289,17 @@
   // CURRENT MRST, each level's gap on its own totals
   [["fix", "MRST FIXTURE GAP", "BGT fixtures vs model / auto (L-7D), installed vs BGT", /^SD_GAP_MDL$/],
    ["qty", "MRST QTY GAP", "BGT MBQ vs model / auto / LYSP, GAP beyond +/-20%", /^SD_QG_MDL$/],
-   ["contb", "MRST CONTB% GAP", "0001 stock share vs BGT / MTD sale share, GAP beyond +/-20%", /^SD_CB_BGT$/]].forEach(function (g) {
+   ["contb", "MRST CONTB% GAP", "0001 stock share vs BGT / MTD sale share, GAP beyond +/-20%", /^SD_CB_BGT$/],
+   // 15-Dec-2026 DISPLAY folder (user: "a separate report for each gap"): one gap column per report + the two numbers it
+   // compares - Planning > STK PLAN > DISPLAY > FIXTURE (GONDOLA) GAP (5) / STK QTY GAP (3)
+   ["dfixmdl", "BGT VS MODEL-FIX", "BGT fixtures - model fixtures", /^SD_GAP_MDL$/],
+   ["dfixmdlpct", "BGT VS MODEL-G/D%", "BGT fixtures / model fixtures - 1", /^SD_GAP_MDL_PCT$/],
+   ["dfixl7d", "BGT VS AUTO(L7D)-FIX", "BGT fixtures - auto fixtures (L-7D)", /^SD_GAP_L7D$/],
+   ["dfixl7dpct", "BGT VS AUTO(L7D)-G/D%", "BGT fixtures / auto fixtures (L-7D) - 1", /^SD_GAP_L7D_PCT$/],
+   ["dfixinst", "INST GONDOLA VS BGT FIX", "installed gondolas of the store floor - the floor's BGT fixtures", /^SD_INST_VS_BGT$/],
+   ["dqtymdl", "BGT VS MODEL QTY GAP", "BGT MBQ / model MBQ - 1, GAP beyond +/-20%", /^SD_QG_MDL$/],
+   ["dqtyauto", "BGT VS AUTO QTY GAP", "BGT MBQ / auto MBQ (L-7D) - 1, GAP beyond +/-20%", /^SD_QG_AUTO$/],
+   ["dqtylysp", "BGT VS LYSP QTY GAP", "BGT MBQ / LYSP MBQ - 1, GAP beyond +/-20%", /^SD_QG_LYSP$/]].forEach(function (g) {
     register("stk-plan-mrst-gap-" + g[0], Object.assign({}, SHARED, {
       api: "/api/v1/mis/mrst-gap-" + g[0], title: g[1], short: g[1], stem: g[1].replace(/[^A-Z0-9]+/g, "_"), stateKey: "mrstg" + g[0] + ".state", frozen0: "_d_ST_CD",
       prodH: ["SEG", "FL", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"],

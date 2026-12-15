@@ -1,5 +1,6 @@
 """Idempotent start-up seed: roles, rules, departments, portals, datasets, report queries, jobs."""
 import json
+import os
 import uuid
 
 from .config import settings
@@ -88,7 +89,10 @@ def run(cur):
     if new:
         f = _root_folder(cur, "central", "Company-wide", "Reports certified for the whole company.")
         cur.execute("insert into nav.item (folder_id, kind, report_id) values (%s,'report',%s)", (f, new["id"]))
-    _deploy_folders(cur)
+    # 15-Dec-2026: a local run on the live database sets PULSE_SKIP_DEPLOY_FOLDERS=1, so testing a new report never files
+    # its library cards before the server has its pages
+    if os.environ.get("PULSE_SKIP_DEPLOY_FOLDERS") != "1":
+        _deploy_folders(cur)
 
 
 # 25-Nov-2026: library folder scripts in deploy/ (Postgres takes only local connections, so they run at start-up
@@ -96,6 +100,7 @@ def run(cur):
 DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_current_mrdc_display_gap.sql",
                      "add_stk_plan_gap_hier.sql",   # 14-Dec-2026: + MRST GAP / MRDC GAP - HIERARCHY below CURRENT MRDC
+                     "add_stk_plan_display_folder.sql",   # 15-Dec-2026: STK PLAN > DISPLAY > FIXTURE (GONDOLA) GAP (5) / STK QTY GAP (3)
                      "add_var_po_pr_po_mj_report.sql",
                      "add_gnd_gap_report.sql"]   # 15-Dec-2026: + Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (/mis/gnd-gap)
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)

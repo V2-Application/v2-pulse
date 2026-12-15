@@ -45,3 +45,19 @@ TD STR -> EH/EI/CQ/DR) are in the module docstring. GAP flags are text columns (
 **Blank until a source is named (user: "we will update it later"):** BGT GND FRESH / C_ART / BS_FIX split, ACT GND (4 columns),
 LYSP-GND AUTO, SSN TILL-LM, BGT-GP AVG-PSF. AUTO-GND TD = L_<cm>__AUTO_FIX_MTD (equals L-7D in the current data).
 Checked 09-Dec on HA10: INST 715 - store BGT fix 713.94 = 1.06 (= V_RPT_DISPLAY_GAP FIX_BGT); 18 divisions in ~5 s.
+
+**DISPLAY folder (15-Dec-2026, user: "a separate gap report for each gap, under a new folder DISPLAY"):** Planning > STK PLAN >
+DISPLAY > FIXTURE (GONDOLA) GAP (BGT VS MODEL-FIX, BGT VS MODEL-G/D%, BGT VS AUTO(L7D)-FIX, BGT VS AUTO(L7D)-G/D%, INST GONDOLA
+VS BGT FIX) and DISPLAY > STK QTY GAP (BGT VS MODEL / AUTO / LYSP QTY GAP). One gap column (+ GAP flag for qty) and the two
+numbers it compares per report, same tree / rows / formulas as MRST FIXTURE GAP / MRST QTY GAP. Server: DISPLAY_GAPS in
+`pulse/modules/mis_mrst_gap_hier.py` (pages /mis/stk-plan-mrst-gap-d<key>, APIs /api/v1/mis/mrst-gap-d<key>, admin sets
+PULSE.MRST_GAP_D<KEY>_CFG); two columns only in these reports' catalogue: SD_FLR_BGT_FIX (store x floor BGT fix) and
+SD_LYSP_MBQ. Library: `deploy/add_stk_plan_display_folder.sql` (seed.py DEPLOY_FOLDER_SQL), report codes pln-disp-*.
+core.js / index.html version 20261215dispgap1.
+Same day: DISPLAY is a top-level Planning folder (after RXL- PLAN/TARGET), not inside STK PLAN (user). Fix: the gap reports
+(14-Dec MRST/MRDC GAP and the DISPLAY ones) jumped from the report page to the MIS workspace - `pulse/theme/overrides.js`
+EMBEDDED (own-link auto-open) lacked `stk-plan-(mrst|mrdc)-gap-*`, which pulse-misxl.js frames; both lists must name the same pages.
+Same day (user: "group / ungroup columns - keep as is what we have already developed"): the DISPLAY reports (`_DisplayGap`)
+open with CURRENT MRST DISPLAY GAP's SAVED layout (div.ENGINE config: heading blocks, column outline = the 1 2 / − group bar,
+names, widths) cut to the report's columns, until an admin saves the report's own layout. The two DISPLAY-only columns take
+the block / outline of their neighbour (SD_FLR_BGT_FIX ~ SD_FLR_INST, SD_LYSP_MBQ ~ SD_BGT_MBQ).
