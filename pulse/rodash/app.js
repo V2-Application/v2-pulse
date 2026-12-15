@@ -2117,10 +2117,10 @@
   }
 
   // ── the dialog: the report's rows at a level, one group's columns, a button to the full report
-  var D = { c: null, lvl: "", g: 0 };
+  var D = { c: null, lvl: "", g: 0, sort: null };   // sort: {k: column index, d: 1 asc / -1 desc} (15-Dec-2026, point 7)
   function openDlg(c) {
     if (!c.__g) return;
-    D.c = c;
+    D.c = c; D.sort = null;
     var lv = levelsOf(c), want = st.scope.slice(0, 2) === "T:" ? "ZONE" : st.scope ? (lv.indexOf("CLUSTER") >= 0 ? "CLUSTER" : "ZONE") : baseLevel(c);
     D.lvl = st.__dl || (lv.indexOf(want) >= 0 ? want : baseLevel(c));
     var gs = (c.__shown && c.__shown.length ? c.__shown : c.__g).filter(function (g) { return !g.list; });
@@ -2167,8 +2167,22 @@
       var scd = lab.filter(function (k) { return SCD.test(up(norm(m.cols[k].name))); })[0], snm = scd === undefined ? undefined : lab.filter(function (k) { return k !== scd && SNM.test(up(norm(m.cols[k].name))); })[0];
       if (scd !== undefined && snm !== undefined) lab = lab.filter(function (k) { return k !== snm; });
       function lcell(r, k) { return k === scd && r[k] != null && r[k] !== "" ? sname(r[k], snm === undefined ? "" : r[snm]) : r[k]; }
-      var head = '<table><thead><tr>' + lab.map(function (k) { return '<th class="t" scope="col">' + esc(k === scd ? "STORE" : norm(m.cols[k].name)) + "</th>"; }).join("") +
-        mets.map(function (x) { return '<th scope="col"><span class="g">' + esc(g.label) + "</span>" + esc(x.label) + "</th>"; }).join("") + "</tr></thead><tbody>";
+      // 15-Dec-2026 (user, point 7): a heading click sorts the rows (TOTAL stays on top); numbers high first, text A-Z, third click = report order
+      var sp = D.sort && (lab.indexOf(D.sort.k) >= 0 || mets.some(function (x) { return x.i === D.sort.k; })) ? D.sort : null;
+      if (sp) {
+        body = body.map(function (r, i) { return [r, i]; }).sort(function (a, b) {
+          var x = a[0][sp.k], y = b[0][sp.k], nx = n(x), ny = n(y);
+          if (nx === null && ny === null) { x = String(lcell(a[0], sp.k) == null ? "" : lcell(a[0], sp.k)); y = String(lcell(b[0], sp.k) == null ? "" : lcell(b[0], sp.k)); }
+          else { x = nx; y = ny; }
+          if (x === null || x === "") return (y === null || y === "") ? a[1] - b[1] : 1;
+          if (y === null || y === "") return -1;
+          var c0 = typeof x === "number" ? x - y : x.localeCompare(y, "en", { numeric: true });
+          return c0 ? c0 * sp.d : a[1] - b[1];
+        }).map(function (z) { return z[0]; });
+      }
+      function sh(k) { return ' data-sk="' + k + '" aria-sort="' + (sp && sp.k === k ? (sp.d > 0 ? "ascending" : "descending") : "none") + '" title="Sort"'; }
+      var head = '<table><thead><tr>' + lab.map(function (k) { return '<th class="t" scope="col"' + sh(k) + ">" + esc(k === scd ? "STORE" : norm(m.cols[k].name)) + "</th>"; }).join("") +
+        mets.map(function (x) { return '<th scope="col"' + sh(x.i) + '><span class="g">' + esc(g.label) + "</span>" + esc(x.label) + "</th>"; }).join("") + "</tr></thead><tbody>";
       function tr(r, t) {
         return "<tr" + (t ? ' class="tot"' : "") + ">" + lab.map(function (k, i) { var v = lcell(r, k); return '<td class="t">' + esc(v == null ? (t && i === 0 ? "TOTAL" : "") : v) + "</td>"; }).join("") +
           mets.map(function (x) { return '<td class="' + tone(r[x.i], x.pct, x.growth) + '">' + fmtv(r[x.i], x.pct, x.money) + "</td>"; }).join("") + "</tr>";
@@ -2241,6 +2255,12 @@
     if (e.target === dlg || e.target.closest("[data-close]")) { dlg.close(); return; }
     var l = e.target.closest("#dlg-lv button[data-l]");
     if (l) { D.lvl = l.getAttribute("data-l"); Array.prototype.forEach.call(document.querySelectorAll("#dlg-lv button"), function (b) { b.setAttribute("aria-pressed", String(b === l)); }); grid(); return; }
+    var sth = e.target.closest("#dlg-grid th[data-sk]");
+    if (sth) {
+      var k = Number(sth.getAttribute("data-sk")), num = !sth.classList.contains("t");
+      D.sort = !D.sort || D.sort.k !== k ? { k: k, d: num ? -1 : 1 } : D.sort.d === (num ? -1 : 1) ? { k: k, d: -D.sort.d } : null;
+      grid(); return;
+    }
     var ch = e.target.closest("#dlg-chips .chip");
     if (ch) { D.g = Number(ch.getAttribute("data-k")); Array.prototype.forEach.call(document.querySelectorAll("#dlg-chips .chip"), function (b) { b.setAttribute("aria-pressed", String(b === ch)); }); grid(); }
   });

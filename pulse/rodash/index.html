@@ -138,6 +138,8 @@
   /* 2026-12-10 sortable card grids (click a heading; the Sort control sets all of them) */
   .mets.lst th[data-ks] { cursor:pointer; user-select:none; white-space:nowrap } .mets.lst th[data-ks]:hover { color:var(--brand) }
   .mets.lst th[aria-sort="ascending"]::after { content:" ▲"; font-size:9px } .mets.lst th[aria-sort="descending"]::after { content:" ▼"; font-size:9px }
+  #dlg-grid th[data-sk] { cursor:pointer; user-select:none } #dlg-grid th[data-sk]:hover { color:var(--brand) }
+  #dlg-grid th[aria-sort="ascending"]::after { content:" ▲"; font-size:9px } #dlg-grid th[aria-sort="descending"]::after { content:" ▼"; font-size:9px }
   .mets.lst.full { max-height:none; overflow:visible }
   #kdlg-note:empty { display:none }
   @media (max-width:740px) { .kpair { grid-column:auto; grid-template-columns:1fr } }
@@ -226,7 +228,7 @@
   </div>
 </dialog>
 
-<script src="/retail-ops-dashboard/app.js?v=20261215rd54"></script>
+<script src="/retail-ops-dashboard/app.js?v=20261215rd55"></script>
 
 </body>
 </html>
