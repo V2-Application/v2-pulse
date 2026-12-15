@@ -1127,7 +1127,7 @@
       case "cctv": case "cctvm": return ["ZONE", "CLUSTER", "STATE", "STORE"];
       case "mclose": case "score": return ["ZONE", "CLUSTER", "STATE", "STORE"];
       case "v02": return ["ZONE", "STATE", "CLUSTER", "SSN", "STORE"];
-      case "mgrsc": return ["ROLE", "MANAGER", "ZONE", "STATE"];
+      case "mgrsc": return ["ROLE", "MANAGER", "ZONE", "CLUSTER", "STATE"];
       case "pending": return [];
       case "vvwork": case "vvappr": case "vvconv": case "vacant": return ZC.concat(["STATE"]);   // 08-Dec-2026: state-wise from the store sheet
       default: return ZC;
@@ -1715,16 +1715,44 @@
       return Promise.all([part("mgrsc"), storeMap()]).then(function (r) {
         var d = r[0].data, at = r[1], hasMap = Object.keys(at).length > 0;
         // 10-Dec-2026 (user): MTD = this calendar month (IST) from the 1st to today, not the latest month that has data; RM left out (no RM hierarchy)
-        var now = new Date(Date.now() + 330 * 60000), cur = now.getUTCFullYear() + "-" + ("0" + (now.getUTCMonth() + 1)).slice(-2);
-        var rows = inScope(d.stores.filter(function (s) { return up(s.ROLE) !== "RM"; }).map(function (s) {
-          var a = at[up(s.ST)] || {};
-          return { s: s, code: up(s.ST), zone: a.zone || "", state: a.state || "", cluster: a.cluster || "", known: !hasMap || !!at[up(s.ST)] };
-        }).filter(function (x) { return x.known; }));
+        // 15-Dec-2026 (user, point 8: MTD status wrong): MTD = the month of the dashboard's date; and a scorecard a CM / ZM submits for
+        // themself has no store code (only its area and the manager) - those were dropped, so the card counted only store-filed ones.
+        // Each row is now placed by its store, else its area (cluster / zone code, also without the territory: Z7-C04 = T2-Z7-C04),
+        // else the manager's name as the store master's CM / zonal head; a row still not placed counts in TOTAL only (NOT MAPPED)
+        var pd = (document.getElementById("rdate") || {}).value || "";
+        var now = new Date(Date.now() + 330 * 60000), cur = pd ? pd.slice(0, 7) : now.getUTCFullYear() + "-" + ("0" + (now.getUTCMonth() + 1)).slice(-2);
+        var CL = {}, ZN = {};
+        Object.keys(at).forEach(function (k) { var a = at[k]; if (a.cluster && !CL[up(a.cluster)]) CL[up(a.cluster)] = a; if (a.zone && !ZN[up(a.zone)]) ZN[up(a.zone)] = a; });
+        function byCode(idx, v) {
+          v = up(norm(v)); if (!v) return null; if (idx[v]) return idx[v];
+          var hit = Object.keys(idx).filter(function (k) { return k.slice(-v.length - 1) === "-" + v; });
+          return hit.length === 1 ? idx[hit[0]] : null;
+        }
+        function byHead(L, idx, nm) {
+          nm = up(norm(nm)); if (!nm) return null;
+          var hit = Object.keys(NAMES[L]).filter(function (k) { return up(NAMES[L][k]) === nm && idx[k]; });
+          return hit.length === 1 ? idx[hit[0]] : null;
+        }
+        function place(s) {
+          var a = at[up(s.ST)]; if (a) return { zone: a.zone, cluster: a.cluster, state: a.state };
+          var R = up(s.ROLE);
+          if (R === "ZM") { a = byCode(ZN, s.AREA) || byHead("ZONE", ZN, s.EMP_NAME); return a ? { zone: a.zone, cluster: "", state: a.state } : null; }
+          a = byCode(CL, s.AREA) || byHead("CLUSTER", CL, s.EMP_NAME);
+          return a ? { zone: a.zone, cluster: a.cluster, state: a.state } : null;
+        }
+        var all = d.stores.filter(function (s) { return up(s.ROLE) !== "RM"; }).map(function (s) {
+          var pl = hasMap ? place(s) : null;
+          return { s: s, code: up(s.ST), zone: pl ? pl.zone || "" : "", state: pl ? pl.state || "" : "", cluster: pl ? pl.cluster || "" : "", known: !!pl };
+        });
+        var rows = st.scope ? inScope(all.filter(function (x) { return x.known; })) : all;
         // expected managers in scope: CM = clusters, ZM = zones (from the store map); RM has no master, so it shows the managers who submitted
         var stores = inScope(Object.keys(at).map(function (k) { return at[k]; })), ncl = {}, nz = {};
         stores.forEach(function (x) { if (x.cluster) ncl[x.cluster] = 1; if (x.zone) nz[x.zone] = 1; });
-        function key(x) { return L === "ROLE" ? up(x.s.ROLE) : L === "MANAGER" ? up(x.s.ROLE) + " · " + (norm(x.s.EMP_NAME) || "(NO NAME)") + (x.s.EMP_ID ? " (" + x.s.EMP_ID + ")" : "")
-                                 : lkey(x, L); }
+        function mgr(x) {   // a store-filed scorecard without the manager: the CM / zonal head of that store's cluster / zone
+          return norm(x.s.EMP_NAME) || (up(x.s.ROLE) === "ZM" ? NAMES.ZONE[up(x.zone)] : NAMES.CLUSTER[up(x.cluster)]) || "";
+        }
+        function key(x) { return L === "ROLE" ? up(x.s.ROLE) : L === "MANAGER" ? up(x.s.ROLE) + " · " + (mgr(x) || "(NO NAME)") + (x.s.EMP_ID ? " (" + x.s.EMP_ID + ")" : "")
+                                 : x.known ? lkey(x, L) : "(NOT MAPPED)"; }
         function agg(rs) {
           var o2 = { N: 0, DONE: 0, PEND: 0, LN: 0, bs: 0, bn: 0, as: 0, an: 0, emp: {} };
           rs.forEach(function (x) {
@@ -1733,7 +1761,7 @@
             o2.N += n(s.N) || 0; o2.DONE += n(s.DONE) || 0; o2.PEND += n(s.PEND) || 0;
             if (n(s.BGT) !== null) { o2.bs += n(s.BGT); o2.bn++; }
             var a = n(s.ACT_REV) !== null ? n(s.ACT_REV) : n(s.ACT); if (a !== null) { o2.as += a; o2.an++; }
-            o2.emp[up(s.ROLE) + (s.EMP_ID || s.EMP_NAME || s.ST)] = 1;
+            o2.emp[up(s.ROLE) + (up(mgr(x)) || s.EMP_ID || s.ST)] = 1;   // by name: the same manager is filed with and without an ID, or under several IDs
           });
           o2.M = Object.keys(o2.emp).length; o2.B = o2.bn ? o2.bs / o2.bn : null; o2.A = o2.an ? o2.as / o2.an : null;
           return o2;
@@ -1749,7 +1777,7 @@
                  head: ["MANAGERS MTD", "SUBMISSIONS MTD", "DONE MTD", "PENDING MTD", "AVG BGT SCORE", "AVG ACT SCORE", "LAST MONTH SUBS"], kinds: ["n", "n", "n", "n", "n", "n", "n"],
                  rows: lv.map(function (x) { var q = x[1]; return [x[0], [q.M, q.N, q.DONE, q.PEND, q.B, q.A, q.LN]]; })
                    .sort(function (a, b) { return (b[1][3] || 0) - (a[1][3] || 0); }), page: "",
-                 note: "Karma checklists SCORECARD FOR CM / ZM, month to date: " + ML + " from the 1st to today (last month's submissions alongside). BGT for CM = clusters in the scope, for ZM = zones. RM is left out: there is no RM level in the store hierarchy. ACH % = reviews DONE / submissions. ACT score = after reportee review, else as per scorecard (0-100 only)." });
+                 note: "Karma checklists SCORECARD FOR CM / ZM, month to date: " + ML + " from the 1st to the dashboard's date (last month's submissions alongside). A scorecard is placed by its store, else its cluster / zone, else its manager as the store master's CM / zonal head; one not placed counts in TOTAL only (NOT MAPPED). BGT for CM = clusters in the scope, for ZM = zones. RM is left out: there is no RM level in the store hierarchy. ACH % = reviews DONE / submissions. ACT score = after reportee review, else as per scorecard (0-100 only)." });
       });
     }
     if (o.k === "v02") {
