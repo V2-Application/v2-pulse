@@ -1159,6 +1159,16 @@ def seed(cur):
     retailops_nav.seed(cur, rid)
     from . import ro_subjects   # after every Retail Operations seed: files their folders under the subject folders
     ro_subjects.seed(cur, rid)
+    # Retail Support tab: the 15 Audit folders, RETAIL PLANNING moved in as PLANNING (rs_subjects.py, 15-Dec-2026). Own savepoint.
+    cur.execute('savepoint rs_subj')
+    try:
+        from . import rs_subjects
+        rs_subjects.seed(cur, rid)
+        cur.execute('release savepoint rs_subj')
+    except Exception as _rs_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint rs_subj')
+        import logging
+        logging.getLogger('pulse').warning('rs_subjects not seeded: %s', _rs_err)
     # the Excel-style packs last: they take the Karma summary / dashboard out of the folders AFTER ro_subjects has merged
     # the copies that karma_sm / karma_yn re-create at the top each start (otherwise those items come back)
     from . import sopchk
@@ -1197,7 +1207,17 @@ def seed(cur):
         cur.execute('rollback to savepoint bm_ckpt')
         import logging
         logging.getLogger('pulse').warning('bm_cockpit not seeded: %s', _bm_err)
-    # Retail Operations > RETAIL PLANNING > LAYOUT folders (layout_folders.py). Own savepoint.
+    # 15-Dec-2026: B&M DASHBOARD PRPO columns, applied once to the library report (bm_dashboard_prpo.py). Own savepoint.
+    cur.execute('savepoint bm_prpo')
+    try:
+        from . import bm_dashboard_prpo
+        bm_dashboard_prpo.seed(cur)
+        cur.execute('release savepoint bm_prpo')
+    except Exception as _bmp_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint bm_prpo')
+        import logging
+        logging.getLogger('pulse').warning('bm_dashboard_prpo not applied: %s', _bmp_err)
+    # Retail Support > PLANNING > LAYOUT folders (layout_folders.py; was Retail Operations > RETAIL PLANNING). Own savepoint.
     cur.execute('savepoint layout_flds')
     try:
         from . import layout_folders

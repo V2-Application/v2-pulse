@@ -1,4 +1,5 @@
-"""Retail Operations > RETAIL PLANNING > LAYOUT with three empty sub-folders (19-Nov-2026).
+"""Retail Support > PLANNING > LAYOUT with three empty sub-folders (19-Nov-2026; the folder was Retail Operations > RETAIL PLANNING
+until 15-Dec-2026, moved by rs_subjects.py with its id kept).
 
 Run at every start from hero_catalog.seed; idempotent (a folder of the same name under the same parent is reused).
 """
