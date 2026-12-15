@@ -93,6 +93,17 @@ def run(cur):
     # its library cards before the server has its pages
     if os.environ.get("PULSE_SKIP_DEPLOY_FOLDERS") != "1":
         _deploy_folders(cur)
+    # 15-Dec-2026: Retail Operations tab in the 15 COMMANDANT layout (ro_layout.py), after every pack has filed its reports.
+    # Own savepoint: a failure is logged and leaves the tree as the packs filed it.
+    cur.execute("savepoint ro_layout")
+    try:
+        from .modules import ro_layout
+        ro_layout.seed(cur)
+        cur.execute("release savepoint ro_layout")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint ro_layout")
+        import logging
+        logging.getLogger("pulse").exception("Retail Ops layout not applied")
 
 
 # 25-Nov-2026: library folder scripts in deploy/ (Postgres takes only local connections, so they run at start-up

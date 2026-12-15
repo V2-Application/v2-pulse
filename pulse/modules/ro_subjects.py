@@ -84,6 +84,13 @@ def _merge(cur, src, dst, tree=TREE):
 
 
 def seed(cur, rid=None):
+    """15-Dec-2026: retired. The Retail Operations tab now follows the 15 COMMANDANT layout of ro_layout.py (run at the end of
+    seed.run); the subject folders made here would only be emptied and deleted there again. The helpers above stay: rs_subjects
+    and rp_dept use them."""
+    return None
+
+
+def _old_seed(cur, rid=None):   # the 2026-10-28 subject layout, kept for reference; not called
     cur.execute("select 1 from iam.org_node where node_type = 'dept' and code = 'RETAIL_OPS'")
     if not cur.fetchone():
         return
