@@ -58,9 +58,16 @@ def _make(code, s):
                              f" WHERE ARS_SESSION IS NOT NULL GROUP BY 1 ORDER BY 1 DESC NULLS LAST LIMIT 15")
             _n, cols = _read("SELECT COLUMN_NAME FROM V2RETAIL.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'PULSE'"
                              " AND TABLE_NAME = %s ORDER BY ORDINAL_POSITION", [view.split(".")[-1]])
-            opts = [{"value": r[1], "label": (_dd(r[0]) if s.get("pick_label") else f"{_dd(r[0])} · {r[1]}") + (" (latest)" if i == 0 else "")} for i, r in enumerate(rows)]
+            opts = [{"value": r[1], "label": (r[1] if s.get("pick_show") == "session" else _dd(r[0]) if s.get("pick_label") else f"{_dd(r[0])} · {r[1]}") + (" (latest)" if i == 0 else "")} for i, r in enumerate(rows)]   # pick_show: 15-Dec-2026 (DISPLAY MASTER: "DEC-2026")
             pick["options"] = opts                      # the dropdown: the last ARS session of each day, newest first
             pick["default"] = opts[0]["value"] if opts else ""
+            if s.get("pick_default") == "current" and rows:   # 15-Dec-2026 (AUTO SALE LIVE): plan months run ahead; open on this month
+                today = time.strftime("%Y-%m-%d")
+                cur = next((r[1] for r in rows if str(r[0])[:10] <= today), None)
+                if cur:
+                    pick["default"] = cur
+                    for o in opts:
+                        o["label"] = o["label"].replace(" (latest)", "") + (" (current)" if o["value"] == cur else "")
             notes = ["The rows are the report's own (" + s["title"] + "), one row per report row, for the ARS session picked "
                      "in the dropdown - the last ARS session of each day, the newest first. Subtotals add the quantity "
                      "columns; per-day, %, density, ageing and days columns show their average."]
