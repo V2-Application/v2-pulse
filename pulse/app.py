@@ -146,6 +146,11 @@ try:   # Retail Support > HIERARCHY TRACKER - MANPOWER PLAN in the Retail Ops de
         app.include_router(_p.router, dependencies=[Depends(rs_offer_reports.hr_only)])
 except Exception as _rsmp_err:  # noqa: BLE001  - must not stop the portal starting
     print("Retail Support Retail-Ops-design pages not loaded: %s" % _rsmp_err, flush=True)
+try:   # the other Retail Support reports, from their MIS explorers, same design (/rs/<slug>, /api/v1/rs/<slug>; rs_xpack.py)
+    from .modules import rs_xpack
+    rs_xpack.include(app)
+except Exception as _rsx_err:  # noqa: BLE001  - must not stop the portal starting
+    print("Retail Support explorer pages not loaded: %s" % _rsx_err, flush=True)
 app.include_router(sopchk.gnd_router)   # PAN INDIA SSN WISE GND tracker (/api/v1/gnd-tracker)
 app.include_router(sopchk.router)   # SOP Checklist xlsb sheets (/api/v1/sop-checklist)
 app.include_router(gap.router)   # Gap Reports API (/api/v1/gap): one tab per gap data set
@@ -687,6 +692,20 @@ def rs_manpower_page():
 @app.get("/retail-recruitment-tracker", include_in_schema=False)
 def rs_recruit_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "recruit.html"))
+
+
+# The other Retail Support reports in the Retail Ops design (rs_xpack.py): the same page, its data API and title per report.
+@app.get("/rs/{slug}", include_in_schema=False)
+def rs_xpack_page(slug: str):
+    from .modules import rs_xpack
+    p = rs_xpack.PACKS.get(slug)
+    if not p:
+        raise HTTPException(404, "No such Retail Support report.")
+    import html as _html
+    resp = with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "index.html"))
+    t = _html.escape(p.tag)
+    body = resp.body.decode("utf-8").replace("/api/v1/hr-manpower-plan", "/api/v1/rs/" + slug).replace("Hierarchy Tracker - Manpower Plan", t).replace("BGT vs ACT vs EXCESS per role · territory / zone / cluster / store · ", "")
+    return HTMLResponse(body, headers={"Cache-Control": "no-cache"})
 
 
 # Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT, same design: /api/v1/offer-letter-gap-report.
