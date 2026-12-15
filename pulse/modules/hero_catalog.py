@@ -1207,6 +1207,16 @@ def seed(cur):
         cur.execute('rollback to savepoint bm_ckpt')
         import logging
         logging.getLogger('pulse').warning('bm_cockpit not seeded: %s', _bm_err)
+    # 15-Dec-2026: B&M DASHBOARD PRPO columns, applied once to the library report (bm_dashboard_prpo.py). Own savepoint.
+    cur.execute('savepoint bm_prpo')
+    try:
+        from . import bm_dashboard_prpo
+        bm_dashboard_prpo.seed(cur)
+        cur.execute('release savepoint bm_prpo')
+    except Exception as _bmp_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint bm_prpo')
+        import logging
+        logging.getLogger('pulse').warning('bm_dashboard_prpo not applied: %s', _bmp_err)
     # Retail Support > PLANNING > LAYOUT folders (layout_folders.py; was Retail Operations > RETAIL PLANNING). Own savepoint.
     cur.execute('savepoint layout_flds')
     try:
