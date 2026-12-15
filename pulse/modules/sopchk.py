@@ -108,7 +108,7 @@ def _add_gaps(pack):
     g = GAPS.get(pack.code)
     if not g:
         return
-    pack.folders = dict(pack.folders, GAP="/GAP REPORTS/" + g[0])
+    pack.folders = dict({"GAP": "/GAP REPORTS/" + g[0]}, **pack.folders)   # a pack's own GAP folder wins (stfx: Retail Support > REPORT FORMATS > GAP RPT)
     base = {s["key"]: s for s in pack.spec["sheets"]}
     for key, label, title, cond in g[1]:
         b = base.get(key)
@@ -163,7 +163,7 @@ class Pack:
         self.code, self.page, self.tag = code, page, tag
         self.tree, self.new_folders = tree, new_folders   # department code or "central"; new_folders = create missing folders
         self.owner = owner or (tree if tree != "central" else TREE_CODE)
-        self.spec = _load_spec(spec_file)
+        self.spec = spec_file if isinstance(spec_file, dict) else _load_spec(spec_file)   # a dict: a spec built in code (rs_manpower.py)
         self.by_key = {s["key"]: s for s in self.spec["sheets"]}
         self.folders = folders          # sheet group -> library folder name ("" = every sheet)
         self.drop = drop                # report codes taken out of those folders (they stay in the catalog)
@@ -746,7 +746,8 @@ class Pack:
             if not fid:
                 continue
             code = "%s-%s" % (self.code, s["key"].lower().replace("_", "-"))
-            matrix = ("gap_" if s.get("matrix") == "gap" else "report_") + ("one" if s["kind"] == "one" else "detail")
+            # "mkind" (15-Dec-2026, INSTALLED FIXTURE VS BGT FIX GAP REPORT): the library section when it is not the sheet's kind
+            matrix = ("gap_" if s.get("matrix") == "gap" else "report_") + (s.get("mkind") or ("one" if s["kind"] == "one" else "detail"))
             desc = "%s sheet of %s (%s rows), same columns and grouped headers as the Excel." % (s["sheet"], self.spec["source"], s["rows"])
             cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
                         " values (%s,%s,%s,%s,%s,'Data Platform','link',%s,%s,%s) on conflict (code) do update"
@@ -1212,9 +1213,10 @@ except FileNotFoundError:
 
 
 try:   # ST FLR FIX DETAILS (ST_FLR_FIX DETAIL UPDATED.xlsx layout: 01-ST_FLR_FIX floor wise + 02-ST_WISE_SUMMARY), PULSE.STFX_* built in
-    # Snowflake from the retail app's Retail Planning > ST FLR FIX (build_stfx.py, TASK_V2PULSE_STFX), in Retail Operations > RETAIL PLANNING
-    STFX = Pack("stfx", "/api/v1/st-flr-fix-details", "/st-flr-fix-details", "stfx_spec.json", {"": "/RETAIL PLANNING/ST FLR FIX DETAILS"}, [],
-                "ST FLR FIX Details", new_folders=True, exclusive=True)
+    # Snowflake from the retail app's Retail Planning > ST FLR FIX (build_stfx.py, TASK_V2PULSE_STFX), in Retail Planning > PLANNING
+    STFX = Pack("stfx", "/api/v1/st-flr-fix-details", "/st-flr-fix-details", "stfx_spec.json", {"": "/PLANNING/ST FLR FIX DETAILS",
+                "GAP": "/REPORT FORMATS/GAP RPT/ST FLR FIX DETAILS"}, [],
+                "ST FLR FIX Details", tree="custom:retailplanning", owner="RETAIL_OPS", new_folders=True, exclusive=True)   # was Retail Operations > RETAIL PLANNING until 15-Dec-2026
     stfx_router = STFX.router
 except FileNotFoundError:
     STFX, stfx_router = None, APIRouter()
@@ -1343,6 +1345,9 @@ def seed(cur, rid=None):
             p.seed(cur)
     from . import dwrxlx   # Planning > SALE PLAN > DAY-WISE RXL TD-MTD SALES SUMMARY (the uploaded workbook as is)
     dwrxlx.seed(cur)
+    from . import instfix   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > INSTALLED FIXTURE VS BGT FIX GAP REPORT (15-Dec-2026)
+    if instfix.INSTFIX:
+        instfix.INSTFIX.seed(cur)
     from . import gndgx   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (L-ART layout, 15-Dec-2026)
     gndgx.seed(cur)
     try:   # Audit > AUDIT-COCKPIT: link to the CEO-style Audit Cockpit page (audit_cockpit.py), after the Audit folders exist

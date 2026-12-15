@@ -92,6 +92,9 @@ def _roles_ok(audience, ctx, section="reports"):
 # Tree names live in nav.tree_name (migration 0006) and are renamed from /manage/trees. A tree without a row
 # shows its default: "Central", or the department's name.
 CENTRAL_DEFAULT = "Central"
+# Custom trees are listed by name; these are listed right after another tree instead (15-Dec-2026, user: Retail Planning
+# "after retail support", which its name would put before).
+TREE_AFTER = {"custom:retailplanning": "custom:retailsupport"}
 
 
 def tree_names(cur, section: str) -> dict:
@@ -134,6 +137,11 @@ def _trees(ctx, section):
         if t.startswith("custom:") and can_see_tree(ctx, t, section):
             out.append({"tree": t, "name": r["name"], "name_hi": r["name_hi"], "default_name": r["name"],
                         "can_edit": can_edit_tree(ctx, t, section), "custom": True, **size(t)})
+    for t, after in TREE_AFTER.items():   # a tree pinned right after another one, whatever its name
+        i = next((n for n, e in enumerate(out) if e["tree"] == t), None)
+        if i is not None and any(e["tree"] == after for e in out):
+            e = out.pop(i)
+            out.insert(next(n for n, x in enumerate(out) if x["tree"] == after) + 1, e)
     return {"data": out}
 
 

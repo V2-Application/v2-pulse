@@ -4,21 +4,19 @@ set client_encoding = 'UTF8';
 -- BGT VS MODEL-FIX, BGT VS MODEL-G/D%, BGT VS AUTO(L7D)-FIX, BGT VS AUTO(L7D)-G/D%, INST GONDOLA VS BGT FIX (5); stk qty gap:
 -- BGT VS MODEL / AUTO / LYSP QTY GAP (3)". Folders (15-Dec, user: "not under STK PLAN - outside, after RXL- PLAN/TARGET"):
 -- DISPLAY is a top-level Planning folder (same tree / level as STK PLAN), placed right after RXL- PLAN/TARGET. The first run had
--- made it inside STK PLAN: that folder is moved out (with its sub-folders), once.
---   DISPLAY
---     FIXTURE (GONDOLA) GAP   5 reports   /mis/stk-plan-mrst-gap-dfix*
---     STK QTY GAP             3 reports   /mis/stk-plan-mrst-gap-dqty*
--- Pages / APIs: pulse/modules/mis_mrst_gap_hier.py (DISPLAY_GAPS). Layer / owner / matrix copied from MRST FIXTURE GAP.
+-- made it inside STK PLAN: that folder is moved out, once.
+--   DISPLAY    the 5 fixture gap reports directly in it (no sub-folders)   /mis/stk-plan-mrst-gap-dfix*
+--   STK PLAN   the 3 qty gap reports, after CURRENT MRDC DISPLAY GAP         /mis/stk-plan-mrst-gap-dqty*
+-- Pages / APIs: pulse/modules/mis_mrst_gap_hier.py (DISPLAY_GAPS). Layer / owner / matrix copied from CURRENT MRST DISPLAY GAP.
 -- A folder or card the user later moves, renames or archives is never re-made or moved back.
 do $$
 declare
   stk   nav.folder%rowtype;
   dsp   nav.folder%rowtype;
-  sub   nav.folder%rowtype;
   fid   uuid;
+  tgt   uuid;
   rid   uuid;
   so    int;
-  s     record;
   r     record;
 begin
   select f.* into stk from nav.folder f join nav.item i on i.folder_id = f.id join rpt.report rr on rr.id = i.report_id
@@ -42,7 +40,7 @@ begin
     fid := gen_random_uuid();
     insert into nav.folder (id, tree, section, parent_id, name, description, path, sort_order)
     values (fid, stk.tree, stk.section, stk.parent_id, 'DISPLAY',
-            'CURRENT MRST DISPLAY GAP split into one report per gap: fixture (gondola) gaps and stock qty gaps',
+            'CURRENT MRST DISPLAY GAP split into one report per fixture (gondola) gap',
             coalesce(left(stk.path, length(stk.path) - length(stk.id::text) - 1), '/') || fid || '/', 0)
     returning * into dsp;
   end if;
@@ -61,44 +59,46 @@ begin
     update nav.folder set sort_order = so + 1 where id = dsp.id returning * into dsp;
   end if;
 
-  for s in select * from (values
-      (10, 'FIXTURE (GONDOLA) GAP', 'BGT fixtures vs model / auto (L-7D), installed gondolas vs BGT fix - one gap per report', 'dfix'),
-      (20, 'STK QTY GAP', 'BGT MBQ vs model / auto / LYSP MBQ - one gap per report, GAP beyond +/-20%', 'dqty')
-    ) v(ord, name, descr, pfx) order by ord
+  -- the 8 reports sit directly in DISPLAY (15-Dec, user: "in display folder direct show, do not create sub folder").
+  -- The first version had them in sub-folders FIXTURE (GONDOLA) GAP / STK QTY GAP: their cards move up into DISPLAY
+  -- and the sub-folders are deleted once empty.
+  for r in select * from (values
+      (10, 'pln-disp-bgt-vs-model-fix', 'BGT VS MODEL-FIX', 'dfixmdl', 'BGT fixtures - model fixtures (TTL BGT FIX-MTH - ST MDL GND)'),
+      (20, 'pln-disp-bgt-vs-model-gd-pct', 'BGT VS MODEL-G/D%', 'dfixmdlpct', 'BGT fixtures / model fixtures - 1, in %'),
+      (30, 'pln-disp-bgt-vs-auto-l7d-fix', 'BGT VS AUTO(L7D)-FIX', 'dfixl7d', 'BGT fixtures - auto fixtures of the last 7 days'),
+      (40, 'pln-disp-bgt-vs-auto-l7d-gd-pct', 'BGT VS AUTO(L7D)-G/D%', 'dfixl7dpct', 'BGT fixtures / auto fixtures (L-7D) - 1, in %'),
+      (50, 'pln-disp-inst-gondola-vs-bgt-fix', 'INST GONDOLA VS BGT FIX', 'dfixinst', 'Installed gondolas of the store floor - the floor''s BGT fixtures'),
+      (110, 'pln-disp-bgt-vs-model-qty-gap', 'BGT VS MODEL QTY GAP', 'dqtymdl', 'BGT MBQ / model MBQ - 1, GAP beyond +/-20%'),
+      (120, 'pln-disp-bgt-vs-auto-qty-gap', 'BGT VS AUTO QTY GAP', 'dqtyauto', 'BGT MBQ / auto MBQ (L-7D) - 1, GAP beyond +/-20%'),
+      (130, 'pln-disp-bgt-vs-lysp-qty-gap', 'BGT VS LYSP QTY GAP', 'dqtylysp', 'BGT MBQ / LYSP MBQ - 1, GAP beyond +/-20%')
+    ) v(ord, code, name, k, descr) order by ord
   loop
-    select * into sub from nav.folder
-     where tree = dsp.tree and section is not distinct from dsp.section and parent_id = dsp.id and upper(name) = s.name limit 1;
-    if not found then
-      fid := gen_random_uuid();
-      insert into nav.folder (id, tree, section, parent_id, name, description, path, sort_order)
-      values (fid, dsp.tree, dsp.section, dsp.id, s.name, s.descr, dsp.path || fid || '/', s.ord)
-      returning * into sub;
+    select id into rid from rpt.report where code = r.code;
+    if rid is null then
+      insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)
+      select r.code, r.name,
+             r.descr || '. One gap of CURRENT MRST DISPLAY GAP as a drill-down tree Zone > Region > Store > Floor > Division > Sub-division > Maj-cat.',
+             t.layer, t.owner_dept, t.owner_name, t.kind, 'https://v2pulse.v2retail.com/mis/stk-plan-mrst-gap-' || r.k, t.tags, t.matrix
+        from rpt.report t where t.code = 'pln-current-mrst-display-gap'
+      returning id into rid;
+      if rid is null then raise exception 'template report pln-current-mrst-display-gap not found'; end if;
     end if;
-
-    for r in select * from (values
-        (10, 'dfix', 'pln-disp-bgt-vs-model-fix', 'BGT VS MODEL-FIX', 'dfixmdl', 'BGT fixtures - model fixtures (TTL BGT FIX-MTH - ST MDL GND)'),
-        (20, 'dfix', 'pln-disp-bgt-vs-model-gd-pct', 'BGT VS MODEL-G/D%', 'dfixmdlpct', 'BGT fixtures / model fixtures - 1, in %'),
-        (30, 'dfix', 'pln-disp-bgt-vs-auto-l7d-fix', 'BGT VS AUTO(L7D)-FIX', 'dfixl7d', 'BGT fixtures - auto fixtures of the last 7 days'),
-        (40, 'dfix', 'pln-disp-bgt-vs-auto-l7d-gd-pct', 'BGT VS AUTO(L7D)-G/D%', 'dfixl7dpct', 'BGT fixtures / auto fixtures (L-7D) - 1, in %'),
-        (50, 'dfix', 'pln-disp-inst-gondola-vs-bgt-fix', 'INST GONDOLA VS BGT FIX', 'dfixinst', 'Installed gondolas of the store floor - the floor''s BGT fixtures'),
-        (10, 'dqty', 'pln-disp-bgt-vs-model-qty-gap', 'BGT VS MODEL QTY GAP', 'dqtymdl', 'BGT MBQ / model MBQ - 1, GAP beyond +/-20%'),
-        (20, 'dqty', 'pln-disp-bgt-vs-auto-qty-gap', 'BGT VS AUTO QTY GAP', 'dqtyauto', 'BGT MBQ / auto MBQ (L-7D) - 1, GAP beyond +/-20%'),
-        (30, 'dqty', 'pln-disp-bgt-vs-lysp-qty-gap', 'BGT VS LYSP QTY GAP', 'dqtylysp', 'BGT MBQ / LYSP MBQ - 1, GAP beyond +/-20%')
-      ) v(ord, pfx, code, name, k, descr) where v.pfx = s.pfx order by ord
-    loop
-      select id into rid from rpt.report where code = r.code;
-      if rid is null then
-        insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)
-        select r.code, r.name,
-               r.descr || '. One gap of CURRENT MRST DISPLAY GAP as a drill-down tree Zone > Region > Store > Floor > Division > Sub-division > Maj-cat.',
-               t.layer, t.owner_dept, t.owner_name, t.kind, 'https://v2pulse.v2retail.com/mis/stk-plan-mrst-gap-' || r.k, t.tags, t.matrix
-          from rpt.report t where t.code = 'pln-mrst-fixture-gap'
-        returning id into rid;
-        if rid is null then raise exception 'template report pln-mrst-fixture-gap not found'; end if;
-      end if;
-      if not exists (select 1 from nav.item where report_id = rid) then
-        insert into nav.item (folder_id, kind, report_id, sort_order) values (sub.id, 'report', rid, r.ord);
-      end if;
-    end loop;
+    -- fixture gaps go in DISPLAY; the 3 qty gaps go in STK PLAN, after CURRENT MRDC DISPLAY GAP
+    -- (15-Dec, user: "put these three reports under STK PLAN folder")
+    tgt := case when r.k like 'dqty%' then stk.id else dsp.id end;
+    -- card still where an earlier version of this script put it (DISPLAY or its old sub-folders): move it
+    update nav.item i set folder_id = tgt, sort_order = r.ord
+      from nav.folder f
+     where i.report_id = rid and i.folder_id = f.id and f.id <> tgt
+       and (f.id = dsp.id or (f.parent_id = dsp.id and upper(f.name) in ('FIXTURE (GONDOLA) GAP', 'STK QTY GAP')));
+    if not exists (select 1 from nav.item where report_id = rid) then
+      insert into nav.item (folder_id, kind, report_id, sort_order) values (tgt, 'report', rid, r.ord);
+    end if;
   end loop;
+
+  -- old sub-folders, only when nothing is left in them
+  delete from nav.folder f
+   where f.parent_id = dsp.id and upper(f.name) in ('FIXTURE (GONDOLA) GAP', 'STK QTY GAP')
+     and not exists (select 1 from nav.item i where i.folder_id = f.id)
+     and not exists (select 1 from nav.folder c where c.parent_id = f.id);
 end $$;
