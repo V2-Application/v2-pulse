@@ -1701,9 +1701,11 @@ def _vmeta(vk, refresh=False):
         _n, cols = _read("SELECT COLUMN_NAME FROM V2RETAIL.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = %s"
                          " AND TABLE_NAME = %s ORDER BY ORDINAL_POSITION", [schema, name])
         cols = [x for (x,) in cols]
+        # 15-Dec-2026: a view read through V2Pulse's own query (v["from"]) carries the columns that query adds
+        cols += [c for c in v.get("add_cols", []) if c not in cols]
         sel = ["COUNT(*)", (f"MAX({v['asof']})" if v.get("asof") else "NULL")]
         sel.append("ARRAY_AGG(DISTINCT MONTH_ID) WITHIN GROUP (ORDER BY MONTH_ID)" if v["month"] else "NULL")
-        _n, rows = _read(f"SELECT {', '.join(sel)} FROM {v['view']}")
+        _n, rows = _read(f"SELECT {', '.join(sel)} FROM {v.get('from') or v['view']}")
         n, asof, months = rows[0] if rows else (0, None, None)
         if isinstance(months, str):
             import json
@@ -1761,7 +1763,7 @@ def _make(code, spec):
     first += [d for d in v.get("dims", []) if d[0] not in [f[0] for f in first]]
     return Explorer(
         key="plnx-" + code, prefix=f"/api/v1/mis/pln-x/{code}", name=title, read=_read, connect=_connect,
-        meta=meta, source=lambda ready: v["view"], source_label=v["src"], levels=levels,
+        meta=meta, source=lambda ready: v.get("from") or v["view"], source_label=v["src"], levels=levels,
         presets={"store": (store + prod) or lead, "product": (prod + store) or lead},
         cfg_table=cfg_table(code), default_cols=default_cols, tile_sql=tile_sql,
         grain=v["grain"], first_dims=first, search=[k for k in levels if k in ("ZONE", "REG", "STATE", "CLUSTER", "RDC", "ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FESTIVAL",
@@ -1886,6 +1888,21 @@ _VPO_SUM = ["INT-PR-Q", "AUTO-PR-Q", "TD-PO-RAISED-QTY", "MTD-PO-RAISED-QTY", "T
             "DEL-PEND-PO-QTY", "DEL-PEND-PO-VAL", "TOTAL-PO-RAISED-QTY", "TOTAL-PO-RAISED-VAL", "GRC-TD-QTY", "GRC-MTD-QTY",
             "AUTO-GRC-Q", "AUTO-GRC-V", "GRC-TD-VAL", "GRC-MTD-VAL", "OTB-Q", "OTB-MAP", "OTB-VAL", "OPT-CNT", "AUTO-OTB-Q",
             "AUTO-OTB-VAL", "AUTO-OPT-CNT", "DC-SHORT-QTY", "DC-SHORT-VAL", "DC-SH-OPT-CNT"]
+# DC SHORT from the purchase plan (15-Dec-2026, user: "DC SHORT HERE CALCULATE BY DC-MBQ - DC-OP-STK FROM PURCHASE PLAN DATA"):
+# the source view's DC-SHORT-QTY is always 0, so the report reads the rows through this query: DC_SHORT_QTY = the approved DFS
+# purchase plan's DC MBQ minus its DC opening stock (PULSE.V_PLN_PP_MY, pieces - V_PP_MONTH_LIVE has them in thousands), per
+# maj-cat and month (every RDC and season added up), month = DEL_MONTH; negative = the DC opens above its MBQ. A maj-cat x month
+# on two rows (the same maj-cat under two SEG / DIV / SUB DIV - 24 of 6,732) gets the plan on its first row only, so totals count
+# it once. DC-MBQ / DC-OP-STK are kept beside it (Columns); the source's own figure stays as DC_SHORT_QTY_SRC. Plan months with no
+# report row (before this month, maj-cats the report does not carry) are not shown. The same as deploy/pln_var_po_pr_po_mj_dc_short.sql,
+# which moves it into the Snowflake view - once that is applied, drop "from" / "add_cols" below.
+_VPO_FROM = ("(WITH pp AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS PP_MONTH, SUM(BGT_DC_MBQ) AS PP_MBQ,"
+             f" SUM(BGT_DC_OP_STK_Q) AS PP_OP FROM {SCH}.V_PLN_PP_MY GROUP BY 1, 2),"
+             " t AS (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY r.MAJ_CAT, r.DEL_MONTH ORDER BY r.SEG, r.DIV, r.SUB_DIV) AS PP_RN"
+             f" FROM {SCH}.V_PLN_VAR_PO_PR_PO_MJ r)"
+             " SELECT t.* EXCLUDE (DC_SHORT_QTY, PP_RN), IFF(t.PP_RN = 1, p.PP_MBQ - p.PP_OP, NULL) AS DC_SHORT_QTY,"
+             " IFF(t.PP_RN = 1, p.PP_MBQ, NULL) AS DC_MBQ_Q, IFF(t.PP_RN = 1, p.PP_OP, NULL) AS DC_OP_STK_Q,"
+             " t.DC_SHORT_QTY AS DC_SHORT_QTY_SRC FROM t LEFT JOIN pp p ON p.MAJ_CAT = t.MAJ_CAT AND p.PP_MONTH = t.DEL_MONTH)")
 
 
 def _vpo_meas(lab):
@@ -1905,7 +1922,9 @@ VIEWS["var-po-pr-po-mj"] = dict(
          "source view holds it. Quantities and values add up; OTB-MAP shows its average.",
     extra=[("SEG", "SEG", "SEG", None), ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None),
            ("MAJ_CAT", "MAJ-CAT", "MAJ_CAT", None), ("DEL_MONTH", "DEL MONTH", "DEL_MONTH", None), ("BAND", "BAND", "BAND", None)],
-    meas=[_vpo_meas(c) for c in _VPO_SUM] + [S("N", "ROWS", "N_REC", "d")],
+    meas=[_vpo_meas(c) for c in _VPO_SUM] + [S("DC_MBQ_Q", "DC-MBQ", "DC_MBQ_Q"), S("DC_OP_STK_Q", "DC-OP-STK", "DC_OP_STK_Q"),
+                                             S("N", "ROWS", "N_REC", "d")],
+    **{"from": _VPO_FROM, "add_cols": ["DC_MBQ_Q", "DC_OP_STK_Q", "DC_SHORT_QTY_SRC"]},   # DC SHORT from the purchase plan (15-Dec-2026)
     sort_as={"BAND": "IFF({c} = 'CM', 0, TRY_TO_NUMBER(REPLACE({c}, 'CM+', '')))"},
     tile=("TOTAL_PO_RAISED_VAL", "TOTAL PO RAISED VAL"))
 REPORTS["pln-var-po-pr-po-mj"] = ("var-po-pr-po-mj", "PR vs PO vs GRC vs OTB · MAJ-CAT (DEL MONTH)", "report_detail", "detail",
@@ -1938,16 +1957,23 @@ VIEWS["trf-req"] = dict(VIEWS["trf"], view=f"{SCH}.V_PLN_TRF_IN_MY", month=False
                         meas=[(m[0], "TRF IN REQ-Q") + m[2:] if m[0] == "TRF_IN_Q" else m for m in VIEWS["trf"]["meas"]],
                         tile=("TRF_IN_Q", "TRF IN REQ (all months)"))
 REPORTS["pln-trf-in-req"] = ("trf-req", "TRF IN REQ · ST-MJ (APPROVED)", "report_detail", "detail",
-                             ["ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH"], ["TRF_IN_Q"])
+                             ["ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH"],
+                             # 15-Dec-2026 (user: "opening stock, current sale, store mbq and bgt cl stk i want in this page"):
+                             # VW_MTF_IN_PLAN_LIVE's OP_STK / CM_SALE_Q / BGT_ST_CL_MBQ / BGT_CL_STK next to TRF IN REQ
+                             ["TRF_IN_Q", "OP_STK", "CM_SALE", "ST_MBQ", "CL_STK"])
 # PURCHASE button (12-Dec-2026, user: "bgt init pur show in purchase not cm trf out"): the approved DFS purchase plan (V_PLN_PP, as
 # the menu's RDC-MJ PURCHASE PLAN) by RDC, opening with only BGT INIT PUR - its BGT_PUR_Q (DFS's BGT_PURCHASE_INITIAL x 1000, the
 # vetted value applied, as VW_MTF_PP_PLAN_LIVE). The other measures (CM TRF-OUT, DC stock ...) stay in Columns.
 VIEWS["pp-init"] = dict(VIEWS["pp"], view=f"{SCH}.V_PLN_PP_MY", month=False, extra=[_MONTH_ROW],   # no RDC (user, 12-Dec-2026)
                         sort_as=_MONTH_SORT, level_order=_MONTH_ORDER,
-                        meas=[(m[0], "BGT INIT PUR-Q") + m[2:] if m[0] == "PUR_Q" else m for m in VIEWS["pp"]["meas"]],
+                        # 15-Dec-2026 (user: "PULSE.V_PP_MONTH_LIVE ... here i want DC-MBQ DC-OP-STK GRT CONSIDERATION QTY"):
+                        # the same plan as V_PP_MONTH_LIVE (thousands there, pieces here) - its BGT_DC_MBQ / BGT_DC_OP_STK_Q /
+                        # GRT_CONS_Q under the user's names
+                        meas=[(m[0], {"PUR_Q": "BGT INIT PUR-Q", "DC_MBQ": "DC-MBQ", "DC_OP": "DC-OP-STK",
+                                      "GRT_CONS": "GRT CONSIDERATION QTY"}.get(m[0], m[1])) + m[2:] for m in VIEWS["pp"]["meas"]],
                         tile=("PUR_Q", "BGT INIT PUR (all months)"))
 REPORTS["pln-pur-init"] = ("pp-init", "BGT INIT PURCHASE · RDC-MJ (APPROVED)", "report_detail", "detail",
-                           ["MAJ_CAT", "MONTH"], ["PUR_Q"])   # user: no RDC / SEG / DIV / SUB DIV / SSN - maj-cat x month
+                           ["MAJ_CAT", "MONTH"], ["PUR_Q", "DC_MBQ", "DC_OP", "GRT_CONS"])   # user: no RDC / SEG / DIV / SUB DIV / SSN - maj-cat x month
 # AUTO PR button (12-Dec-2026, user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also
 # auto pr, when open auto on that maj_cat"): DFS's auto PR (BGT_PUR_Q_INIT by month x RDC x maj-cat x season, GRID_LEVEL 'MAJ' only),
 # read straight from AKS_GOLD (the MIS role reads it; no PULSE view). DFS keeps thousands -> x 1000 = pieces, as V_PLN_PP. Month is a
