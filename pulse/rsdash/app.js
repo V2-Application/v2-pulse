@@ -56,7 +56,7 @@
       var c = chain(it.folder_id);
       if (!c.length || !subj[c[0].id]) return;
       var url = urlOf(it);
-      if (!url) return;
+      if (!url || url === "/retail-support-dashboard") return;   // this page's own link (in REVIEW SCORE CARD): not a card
       var s = subj[c[0].id], k = kindOf(it), key = s.id + "|" + url;
       if (seen[key]) return;   // the same report filed twice under one subject: one card
       seen[key] = 1;

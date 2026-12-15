@@ -1159,7 +1159,7 @@ def seed(cur):
     retailops_nav.seed(cur, rid)
     from . import ro_subjects   # after every Retail Operations seed: files their folders under the subject folders
     ro_subjects.seed(cur, rid)
-    # Retail Support tab in the Retail Operations hierarchy (rs_subjects.py, 15-Dec-2026). Own savepoint.
+    # Retail Support tab: the 15 Audit folders, RETAIL PLANNING moved in as PLANNING (rs_subjects.py, 15-Dec-2026). Own savepoint.
     cur.execute('savepoint rs_subj')
     try:
         from . import rs_subjects
@@ -1207,7 +1207,7 @@ def seed(cur):
         cur.execute('rollback to savepoint bm_ckpt')
         import logging
         logging.getLogger('pulse').warning('bm_cockpit not seeded: %s', _bm_err)
-    # Retail Operations > RETAIL PLANNING > LAYOUT folders (layout_folders.py). Own savepoint.
+    # Retail Support > PLANNING > LAYOUT folders (layout_folders.py; was Retail Operations > RETAIL PLANNING). Own savepoint.
     cur.execute('savepoint layout_flds')
     try:
         from . import layout_folders

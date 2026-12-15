@@ -12,8 +12,8 @@ DATA: live from Snowflake, nothing built or scheduled - each sheet is a query ov
 (mis_gnd_gap_explorer._source: PULSE.STMJ_EXP + PULSE.V_PLN_LAYOUT + the Retail Ops hierarchy), read once per sheet and cached
 (sopchk.CACHE_SECONDS). Report date = the ST-MJ table's as-of date (PULSE.STMJ_EXP_META); <MON> = its month.
 
-Library: Reports > Retail Support > ALL RETAIL SUPPORT > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT, one link per sheet (One liner / Gap one liner).
-(15-Dec-2026: the path starts at the subject folder - rs_subjects.py moves 01-PAN INDIA SUPPORT under ALL RETAIL SUPPORT before this seeds.)
+Library: Reports > Retail Support > DEPT STRUCTURE > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT, one link per sheet (One liner / Gap one liner).
+(15-Dec-2026: the path starts at DEPT STRUCTURE - rs_subjects.py moves 01-PAN INDIA SUPPORT there before this seeds.)
 Gate: reports.view; store sheets are limited to the caller's stores (sopchk.Pack)."""
 import time
 
@@ -105,7 +105,7 @@ class GndPack(sopchk.Pack):
 
 
 try:
-    GNDG = GndPack("gndg", API, PAGE, "gndgx_spec.json", {"": "/ALL RETAIL SUPPORT/01-PAN INDIA SUPPORT/GAP REPORT/GND GAP REPORT"}, [], "GND GAP REPORT",
+    GNDG = GndPack("gndg", API, PAGE, "gndgx_spec.json", {"": "/DEPT STRUCTURE/01-PAN INDIA SUPPORT/GAP REPORT/GND GAP REPORT"}, [], "GND GAP REPORT",
                    tree="custom:retailsupport", new_folders=True, owner="SOURCING")
     router = GNDG.router
 except FileNotFoundError:
