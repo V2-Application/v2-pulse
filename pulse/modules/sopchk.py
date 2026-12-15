@@ -1347,6 +1347,8 @@ def seed(cur, rid=None):
     from . import instfix   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > INSTALLED FIXTURE VS BGT FIX GAP REPORT (15-Dec-2026)
     if instfix.INSTFIX:
         instfix.INSTFIX.seed(cur)
+    from . import gndgx   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (L-ART layout, 15-Dec-2026)
+    gndgx.seed(cur)
     try:   # Audit > AUDIT-COCKPIT: link to the CEO-style Audit Cockpit page (audit_cockpit.py), after the Audit folders exist
         from . import audit_cockpit
         audit_cockpit.seed(cur)
