@@ -366,3 +366,144 @@ section.card ul.list-none.grid > li > a > span.whitespace-nowrap { flex-shrink: 
     grid-template-columns: 290px 1fr;
   }
 }
+
+/* Department rail (overrides.js 5b, 2026-12-15): while no department is picked, or the list is reopened with
+   "All departments", the department chips are a vertical list on the left and the current department's folders
+   stay on the right. A click on a department hides the list; the left column becomes its folder tree. */
+[data-pulse-rail] > [role="group"][aria-label="Library"] {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 1px;
+  padding: 8px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+[data-pulse-rail] > [role="group"][aria-label="Library"]::before {
+  content: "Departments";
+  padding: 2px 8px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+[data-pulse-rail] .pulse-dept-filter {
+  min-height: 32px;
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0 2px 6px;
+  font-size: 13px;
+}
+[data-pulse-rail] > [role="group"][aria-label="Library"] button.chip {
+  width: 100%;
+  min-height: 34px;
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  text-align: left;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 0 10px;
+  color: var(--text-2);
+}
+[data-pulse-rail] > [role="group"][aria-label="Library"] button.chip:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+[data-pulse-rail] > [role="group"][aria-label="Library"] button.chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+[data-pulse-rail] > [role="group"][aria-label="Library"] button.chip[aria-pressed="true"] {
+  background: var(--brand-soft);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+[data-pulse-rail] > [role="group"][aria-label="Library"] button.chip .tag {
+  margin-left: auto;   /* counts line up on the right */
+}
+/* Central is pinned on top, set apart from the departments by a rule */
+[data-pulse-rail] > [role="group"][aria-label="Library"] button.chip:first-of-type {
+  margin-bottom: 5px;
+  position: relative;
+}
+[data-pulse-rail] > [role="group"][aria-label="Library"] button.chip:first-of-type::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -3px;
+  border-bottom: 1px solid var(--border);
+}
+[data-pulse-rail] > [role="group"][aria-label="Library"] button.chip[data-pulse-nomatch] {
+  display: none !important;
+}
+.pulse-dept-none {
+  margin: 4px 10px;
+  font-size: 13px;
+}
+.pulse-dept-none[hidden],
+.pulse-dept-filter {
+  display: none;
+}
+[data-pulse-rail] .pulse-dept-filter {
+  display: block;
+}
+/* With the list open, the folder tree gives way to it, so the folder cards come back as the way into a folder. */
+[data-pulse-rail] aside[aria-label="Folders"] {
+  display: none !important;
+}
+[data-pulse-lib][data-pulse-rail] [data-pulse-matrix] > ul.grid {
+  display: grid !important;
+}
+@media (max-width: 767px) {
+  [data-pulse-rail] > [role="group"][aria-label="Library"] {
+    max-height: 50vh;
+    overflow: auto;
+  }
+}
+/* Desktop: list on the left, contents on the right. The page's inner two-column grid is flattened (display:
+   contents) so its contents section sits next to the list; header, switcher, bar and messages keep the full width. */
+@media (min-width: 768px) {
+  [data-pulse-rail] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: 16px;
+  }
+  [data-pulse-rail] > * {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  [data-pulse-rail] > [role="group"][aria-label="Library"] {
+    order: 5;
+    flex: 0 0 248px;
+    position: sticky;
+    top: 80px;
+    max-height: calc(100vh - 7rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  [data-pulse-rail] > [role="group"][aria-label="Library"] ~ * {
+    order: 6;
+    flex: 1 1 0;
+  }
+  [data-pulse-rail] > [role="group"][aria-label="Library"] ~ .card[role="alert"],
+  [data-pulse-rail] > [role="group"][aria-label="Library"] ~ .card[role="status"] {
+    order: 4;
+    flex: 1 1 100%;   /* messages stay full width, above the list */
+  }
+  [data-pulse-rail] > .md\:grid-cols-\[280px_1fr\] {
+    display: contents;
+  }
+  [data-pulse-rail] > .md\:grid-cols-\[280px_1fr\] > section {
+    order: 6;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}

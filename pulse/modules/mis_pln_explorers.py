@@ -871,6 +871,22 @@ REPORTS.update([
 # MTD_SALE_V MTD ACH% DIFF-(BGT-LYSP)-V GAP-(BGT-LYSP)-Q. The three % are recomputed from the sums on every row and total
 # (the view's own *_PCT columns are per store x maj-cat only). No ZONE / REG / RDC (user: "remove rdc"). Filed in Planning >
 # GAP REPORTS. Remove this block + its RPT entry in stmj-explorer.js to undo.
+_NO_LFL = "COUNT_IF(LFL_STORE <> 'N') = 0"   # 15-Dec-2026: no like-for-like row under the cell (all new stores)
+
+
+def _lfl_pct(bgt, lysp, rounded=True):
+    """BGT / LYSP - 1, x 100, over the like-for-like rows only (LFL_STORE <> 'N'): blank where their LYSP is 0, like R()."""
+    core = (f"(SUM(IFF(LFL_STORE = 'N', 0, {bgt})) / NULLIF(SUM(IFF(LFL_STORE = 'N', 0, {lysp})), 0) - 1) * 100")
+    return f"ROUND(COALESCE({core}, 0), 2)" if rounded else core
+
+
+def _lfl_label(bgt, lysp):
+    """<70% / >130% / 70-130% on the shown % (2 decimals, 0 where LYSP is 0), NA where no LFL row; % sign as CHR(37)."""
+    p = _lfl_pct(bgt, lysp)
+    return (f"CASE WHEN {_NO_LFL} THEN 'NA' WHEN {p} < 70 THEN '<70' || CHR(37) WHEN {p} > 130 THEN '>130' || CHR(37) "
+            "ELSE '70-130' || CHR(37) END")
+
+
 VIEWS["sale-mth-gap"] = dict(
     view=f"{SCH}.V_PLN_SALE_MTH_RPT", month=False, asof=None, grain=["YEAR", "MONTH", "ST_CD", "MAJ_CAT"],
     stores=False, products=False,
@@ -879,10 +895,14 @@ VIEWS["sale-mth-gap"] = dict(
     note="BGT vs LYSP SALE GAP: per store, maj-cat and month (months as rows). BGT SALE = the approved DFS month plan (Month Plan "
          "Live, WITH STR FINAL); LYSP = last year same period sale of the sale plan; MTD SALE = actual sale (SAP FP bills, Day Ref) "
          "from the 1st of the month to the last loaded day, as Auto Sale shows it - past months are the whole month, future months 0. "
-         "MTD ACH% V = MTD SALE V / BGT SALE V; MTD ACH% Q = MTD SALE Q / BGT SALE Q; DIFF-(BGT-LYSP)-V = BGT SALE V / LYSP SALE V - 1; GAP-(BGT-LYSP)-Q = BGT SALE Q / LYSP QTY - 1. "
-         "BGT VS LYSP DIFF GAP V = <70%, >130% or 70-130% by DIFF-(BGT-LYSP)-V; BGT VS LYSP DIFF GAP Q the same by GAP-(BGT-LYSP)-Q. Only maj-cats in the Product Master. BOOKFOLD STATUS = the maj-cat's Product Master book-fold flag.",
+         "MTD ACH% V = MTD SALE V / BGT SALE V; MTD ACH% Q = MTD SALE Q / BGT SALE Q; BGT vs LYSP % - V = BGT SALE V / LYSP SALE V - 1; BGT vs LYSP % - Q = BGT SALE Q / LYSP QTY - 1. "
+         "BGT VS LYSP DIFF GAP V = <70%, >130% or 70-130% by BGT vs LYSP % - V; BGT VS LYSP DIFF GAP Q the same by BGT vs LYSP % - Q. "
+         "New stores - opened (Store Master SLV_DIM_STORE OP_DATE) in the two months before the row's month last year, "
+         "e.g. 1-Oct-2025 to 30-Nov-2025 for Dec-2026 - have no like-for-like LYSP: their gap % are 0 and both gap labels NA; "
+         "subtotals take the % over the other stores only. A negative LYSP counts as 0. Only maj-cats in the Product Master. BOOKFOLD STATUS = the maj-cat's Product Master book-fold flag.",
     extra=[("MONTH", "Month", "MONTH", None), ("YEAR", "Year", "YEAR", None), ("ST", "Store", "ST_CD", "STORE_NAME"),
            ("STATE", "State", "STATE", None), ("OLD_NEW", "Status (old / new)", "STATUS", None),
+           ("OPEN_DT", "Store opening date", "ST_OPEN_DATE", None),   # 15-Dec-2026 user: "create a column of store opening date"
            ("SEG", "Segment", "SEG", None), ("DIV", "Division", "DIV", None), ("SUB_DIV", "Sub-division", "SUB_DIV", None),
            ("MAJ_CAT", "Maj-cat", "MAJ_CAT", None), ("SSN", "Season", "SSN", None),
            ("BOOKFOLD", "Bookfold status", "BOOKFOLD_STATUS", None)],
@@ -891,27 +911,31 @@ VIEWS["sale-mth-gap"] = dict(
           S("MTD_V", "MTD_SALE_V", "MTD_SALE_V", "v"),
           R("MTD_ACH", "MTD ACH% V", "MTD_SALE_V", "BGT_SALE_V"),
           R("MTD_ACH_Q", "MTD ACH% Q", "MTD_SALE_Q", "BGT_SALE_Q"),   # 9-Dec user: + achievement on qty, suffix V / Q
-          R("DIFF_V", "DIFF-(BGT-LYSP)-V", "BGT_SALE_V", "LYSP_SALE_V", minus=True),
-          R("GAP_Q", "GAP-(BGT-LYSP)-Q", "BGT_SALE_Q", "LYSP_SALE_Q", minus=True),
+          # 15-Dec-2026 (user: new stores - opened in the two months before the row's month last year -
+          # get gap % 0 and the labels NA (only stores opened in the 2 months before the row's month last year); view column LFL_STORE, deploy/pln_sale_mth_rpt.sql): % over the LFL rows' sums only
+          # (like-for-like), 0 where no LFL row is under the cell; labels NA there
+          RAW("DIFF_V", "BGT vs LYSP % - V", f"IFF({_NO_LFL}, 0, {_lfl_pct('BGT_SALE_V', 'LYSP_SALE_V', False)})", "p"),
+          RAW("GAP_Q", "BGT vs LYSP % - Q", f"IFF({_NO_LFL}, 0, {_lfl_pct('BGT_SALE_Q', 'LYSP_SALE_Q', False)})", "p"),
           # 9-Dec user: "GAP V is GAP when the V column (DIFF-(BGT-LYSP)-V) is less than 70 or more than 130, rest N; GAP Q the same
           # on GAP-(BGT-LYSP)-Q": the rule reads the shown % (same SQL as those columns, 0 where LYSP is 0), on every row and total.
           # 10-Dec user: "rename the columns bgt vs lysp diff gap q, and same for v" - shown as BGT VS LYSP DIFF GAP V / Q.
           # 10-Dec user: "denote <70% / >130% rather than just gap" - <70%, >130%, or 70-130% (70 and 130 included);
           # rounded to 2 decimals as the view's % (130.002 is 130.00 there, so 70-130% both places);
           # the % sign as CHR(37): a literal % breaks the connector's %s parameters when a filter is on
-          RAW("GAP_V_F", "BGT VS LYSP DIFF GAP V", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(LYSP_SALE_V), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(LYSP_SALE_V), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
-                                  "ELSE '70-130' || CHR(37) END", "f"),
-          RAW("GAP_Q_F", "BGT VS LYSP DIFF GAP Q", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(LYSP_SALE_Q), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(LYSP_SALE_Q), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
-                                  "ELSE '70-130' || CHR(37) END", "f"),
+          RAW("GAP_V_F", "BGT VS LYSP DIFF GAP V", _lfl_label("BGT_SALE_V", "LYSP_SALE_V"), "f"),
+          RAW("GAP_Q_F", "BGT VS LYSP DIFF GAP Q", _lfl_label("BGT_SALE_Q", "LYSP_SALE_Q"), "f"),
           # 9-Dec user: "IN THE ORIGINAL REPORT CREATE A BUTTON TO CLICK AND GET THESE SUMMARIES ON MULTIPLE LEVELS": the count
           # columns of the GAP COUNT reports, here so the report's GAP COUNT SUMMARY panel counts the rows its filters leave
           # (store, state, month...) at SEG / DIV / SUB DIV / MAJ CAT. Off the default layout; counts of source rows.
-          RAW("CNT_V_GT", "V >130% (count)", "SUM(IFF(DIFF_BGT_LYSP_V_PCT > 130, 1, 0))", "q"),
-          RAW("CNT_V_LT", "V <70% (count)", "SUM(IFF(DIFF_BGT_LYSP_V_PCT < 70, 1, 0))", "q"),
-          RAW("CNT_V_MID", "V 70-130% (count)", "SUM(IFF(DIFF_BGT_LYSP_V_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
-          RAW("CNT_Q_GT", "Q >130% (count)", "SUM(IFF(GAP_BGT_LYSP_Q_PCT > 130, 1, 0))", "q"),
-          RAW("CNT_Q_LT", "Q <70% (count)", "SUM(IFF(GAP_BGT_LYSP_Q_PCT < 70, 1, 0))", "q"),
-          RAW("CNT_Q_MID", "Q 70-130% (count)", "SUM(IFF(GAP_BGT_LYSP_Q_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
+          # 15-Dec-2026: new-store rows (LFL_STORE 'N', % 0 in the view) count as NA, not <70%, so the four add up to the rows
+          RAW("CNT_V_GT", "V >130% (count)", "SUM(IFF(LFL_STORE <> 'N' AND DIFF_BGT_LYSP_V_PCT > 130, 1, 0))", "q"),
+          RAW("CNT_V_LT", "V <70% (count)", "SUM(IFF(LFL_STORE <> 'N' AND DIFF_BGT_LYSP_V_PCT < 70, 1, 0))", "q"),
+          RAW("CNT_V_MID", "V 70-130% (count)", "SUM(IFF(LFL_STORE <> 'N' AND DIFF_BGT_LYSP_V_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
+          RAW("CNT_V_NA", "V NA (count)", "SUM(IFF(LFL_STORE = 'N', 1, 0))", "q"),
+          RAW("CNT_Q_GT", "Q >130% (count)", "SUM(IFF(LFL_STORE <> 'N' AND GAP_BGT_LYSP_Q_PCT > 130, 1, 0))", "q"),
+          RAW("CNT_Q_LT", "Q <70% (count)", "SUM(IFF(LFL_STORE <> 'N' AND GAP_BGT_LYSP_Q_PCT < 70, 1, 0))", "q"),
+          RAW("CNT_Q_MID", "Q 70-130% (count)", "SUM(IFF(LFL_STORE <> 'N' AND GAP_BGT_LYSP_Q_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
+          RAW("CNT_Q_NA", "Q NA (count)", "SUM(IFF(LFL_STORE = 'N', 1, 0))", "q"),
           RAW("CNT_ROWS", "Rows (count)", "SUM(1)", "q")],
     # months by calendar order, not alphabetically (Apr, Aug, Dec ...)
     sort_as={"MONTH": "TO_DATE({c}, 'MON')"}, level_order={"MONTH": "TO_DATE(K, 'MON')", "YEAR": "1"},
@@ -919,7 +943,7 @@ VIEWS["sale-mth-gap"] = dict(
     grain_order={"MONTH": "TO_DATE(MONTH, 'MON')"},
     tile=("BGT_V", "BGT sale V (all months)"))
 REPORTS["pln-sale-mth-gap"] = ("sale-mth-gap", "BGT vs LYSP SALE GAP", "gap_detail", "detail",
-                               ["MONTH", "YEAR", "ST", "STATE", "OLD_NEW", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN", "BOOKFOLD"],
+                               ["MONTH", "YEAR", "ST", "STATE", "OLD_NEW", "OPEN_DT", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN", "BOOKFOLD"],
                                ["MTD_Q", "BGT_Q", "LYSP_Q", "BGT_V", "LYSP_V", "MTD_V", "MTD_ACH", "MTD_ACH_Q", "DIFF_V", "GAP_Q", "GAP_V_F", "GAP_Q_F"])
 
 # ── GAP REPORTS · BGT vs AUTO SALE GAP (10-Dec-2026, user: "use the auto sale v and auto sale q columns from this [Auto Sale
@@ -929,6 +953,7 @@ REPORTS["pln-sale-mth-gap"] = ("sale-mth-gap", "BGT vs LYSP SALE GAP", "gap_deta
 # SALE_Q_RXL_CAP / SALE_V_RXL_CAP (lakhs x 1e5, rupees like BGT). Same levels as BGT vs LYSP SALE GAP. Remove this block +
 # its RPT entry in stmj-explorer.js to undo.
 VIEWS["sale-auto-gap"] = dict(VIEWS["sale-mth-gap"],
+    extra=[e for e in VIEWS["sale-mth-gap"]["extra"] if e[0] != "OPEN_DT"],   # no ST_OPEN_DATE in its view
     view=f"{SCH}.V_PLN_SALE_AUTO_GAP",
     src="DFS › Sale Plan › Month Plan Live (BGT = WITH STR FINAL) + Auto Sale Live (Ajay) (AUTO SALE = SALE Q / V RXL CAP) - "
         "AKS_GOLD.GLD_MONTH_PLAN_APPROVED, AKS_GOLD.VW_AUTO_SALE_AJAY_LIVE, Product Master AKS_SILVER.SLV_DIM_PRODUCT via PULSE.V_PLN_SALE_AUTO_GAP",
@@ -941,8 +966,8 @@ VIEWS["sale-auto-gap"] = dict(VIEWS["sale-mth-gap"],
           S("BGT_V", "BGT SALE V", "BGT_SALE_V", "v"), S("AUTO_V", "AUTO SALE V", "AUTO_SALE_V", "v"),
           # 10-Dec user: "add gap % and <70% / >130% columns like lysp difference columns as well" - same as sale-mth-gap, AUTO for LYSP:
           # % recomputed from the sums on every row and total; labels on the shown % (2 decimals), % sign as CHR(37)
-          R("DIFF_V", "DIFF-(BGT-AUTO)-V", "BGT_SALE_V", "AUTO_SALE_V", minus=True),
-          R("GAP_Q", "GAP-(BGT-AUTO)-Q", "BGT_SALE_Q", "AUTO_SALE_Q", minus=True),
+          R("DIFF_V", "BGT vs AUTO % - V", "BGT_SALE_V", "AUTO_SALE_V", minus=True),
+          R("GAP_Q", "BGT vs AUTO % - Q", "BGT_SALE_Q", "AUTO_SALE_Q", minus=True),
           RAW("GAP_V_F", "BGT VS AUTO DIFF GAP V", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(AUTO_SALE_V), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(AUTO_SALE_V), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
                                   "ELSE '70-130' || CHR(37) END", "f"),
           RAW("GAP_Q_F", "BGT VS AUTO DIFF GAP Q", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(AUTO_SALE_Q), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(AUTO_SALE_Q), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
@@ -965,31 +990,34 @@ REPORTS["pln-sale-auto-gap"] = ("sale-auto-gap", "BGT vs AUTO SALE GAP", "gap_de
 # months of the month plan up to the last day with sale; BGT = whole month for completed months, day-wise plan till that day for the
 # current month. (Replaced a parallel ACH%-based version the same day.) Remove this block + its RPT entry in stmj-explorer.js to undo.
 VIEWS["sale-act-gap"] = dict(VIEWS["sale-mth-gap"],
+    extra=[e for e in VIEWS["sale-mth-gap"]["extra"] if e[0] != "OPEN_DT"],   # no ST_OPEN_DATE in its view
     view=f"{SCH}.V_PLN_SALE_ACT_GAP",
     src="DFS › Sale Plan › Month Plan Live (BGT = WITH STR FINAL; current month day-wise till the last sale day) + Day Ref actual sale - "
         "AKS_GOLD.GLD_MONTH_PLAN_APPROVED, AKS_GOLD.GLD_MONTH_PLAN_DAY_WISE_LIVE, AKS_SILVER.SLV_FCT_DAY_REF, Product Master AKS_SILVER.SLV_DIM_PRODUCT via PULSE.V_PLN_SALE_ACT_GAP",
     note="BGT vs ACTUAL SALE GAP: per store, maj-cat and month (months as rows), from the first month of the sale plan to the current month. "
          "ACT SALE = actual sale (SAP FP bills, Day Ref), the current month up to the last loaded day. BGT SALE = the approved DFS month plan "
          "(Month Plan Live, WITH STR FINAL): the whole month for completed months, and for the current month the day-wise plan up to the same "
-         "last loaded day, so both sides cover the same days. DIFF-(BGT-ACT)-V = BGT SALE V / ACT SALE V - 1; GAP-(BGT-ACT)-Q the same on Q; "
+         "last loaded day, so both sides cover the same days. BGT vs ACT % - V = ACT SALE V / BGT SALE V x 100 (100% = actual equals budget; blank where BGT is 0); BGT vs ACT % - Q the same on Q; "
          "BGT VS ACT DIFF GAP V / Q = <70%, >130% or 70-130% by those %. Only maj-cats in the Product Master. BOOKFOLD STATUS = the maj-cat's Product Master book-fold flag.",
     meas=[S("BGT_Q", "BGT SALE Q", "BGT_SALE_Q"), S("ACT_Q", "ACT SALE Q", "ACT_SALE_Q"),
           S("BGT_V", "BGT SALE V", "BGT_SALE_V", "v"), S("ACT_V", "ACT SALE V", "ACT_SALE_V", "v"),
           # 10-Dec user: "add gap % and <70% / >130% columns like lysp difference columns as well" - same as sale-mth-gap, AUTO for LYSP:
           # % recomputed from the sums on every row and total; labels on the shown % (2 decimals), % sign as CHR(37)
-          R("DIFF_V", "DIFF-(BGT-ACT)-V", "BGT_SALE_V", "ACT_SALE_V", minus=True),
-          R("GAP_Q", "GAP-(BGT-ACT)-Q", "BGT_SALE_Q", "ACT_SALE_Q", minus=True),
-          RAW("GAP_V_F", "BGT VS ACT DIFF GAP V", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(ACT_SALE_V), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(ACT_SALE_V), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
+          # 15-Dec-2026 user: "the correct formula is (act sale divide by bgt sale) x 100" - % = ACT / BGT x 100 (was BGT / ACT - 1),
+          # bands and counts on the same % (counts per row inline, not the view's old DIFF_BGT_ACT_V_PCT / GAP_BGT_ACT_Q_PCT)
+          R("DIFF_V", "BGT vs ACT % - V", "ACT_SALE_V", "BGT_SALE_V"),
+          R("GAP_Q", "BGT vs ACT % - Q", "ACT_SALE_Q", "BGT_SALE_Q"),
+          RAW("GAP_V_F", "BGT VS ACT DIFF GAP V", "CASE WHEN ROUND(COALESCE(SUM(ACT_SALE_V) / NULLIF(SUM(BGT_SALE_V), 0) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE(SUM(ACT_SALE_V) / NULLIF(SUM(BGT_SALE_V), 0) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
                                   "ELSE '70-130' || CHR(37) END", "f"),
-          RAW("GAP_Q_F", "BGT VS ACT DIFF GAP Q", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(ACT_SALE_Q), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(ACT_SALE_Q), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
+          RAW("GAP_Q_F", "BGT VS ACT DIFF GAP Q", "CASE WHEN ROUND(COALESCE(SUM(ACT_SALE_Q) / NULLIF(SUM(BGT_SALE_Q), 0) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE(SUM(ACT_SALE_Q) / NULLIF(SUM(BGT_SALE_Q), 0) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
                                   "ELSE '70-130' || CHR(37) END", "f"),
           # counts for the GAP COUNT SUMMARY panel, off the default layout (as sale-mth-gap)
-          RAW("CNT_V_GT", "V >130% (count)", "SUM(IFF(DIFF_BGT_ACT_V_PCT > 130, 1, 0))", "q"),
-          RAW("CNT_V_LT", "V <70% (count)", "SUM(IFF(DIFF_BGT_ACT_V_PCT < 70, 1, 0))", "q"),
-          RAW("CNT_V_MID", "V 70-130% (count)", "SUM(IFF(DIFF_BGT_ACT_V_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
-          RAW("CNT_Q_GT", "Q >130% (count)", "SUM(IFF(GAP_BGT_ACT_Q_PCT > 130, 1, 0))", "q"),
-          RAW("CNT_Q_LT", "Q <70% (count)", "SUM(IFF(GAP_BGT_ACT_Q_PCT < 70, 1, 0))", "q"),
-          RAW("CNT_Q_MID", "Q 70-130% (count)", "SUM(IFF(GAP_BGT_ACT_Q_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
+          RAW("CNT_V_GT", "V >130% (count)", "SUM(IFF(ROUND(COALESCE(ACT_SALE_V / NULLIF(BGT_SALE_V, 0) * 100, 0), 2) > 130, 1, 0))", "q"),
+          RAW("CNT_V_LT", "V <70% (count)", "SUM(IFF(ROUND(COALESCE(ACT_SALE_V / NULLIF(BGT_SALE_V, 0) * 100, 0), 2) < 70, 1, 0))", "q"),
+          RAW("CNT_V_MID", "V 70-130% (count)", "SUM(IFF(ROUND(COALESCE(ACT_SALE_V / NULLIF(BGT_SALE_V, 0) * 100, 0), 2) BETWEEN 70 AND 130, 1, 0))", "q"),
+          RAW("CNT_Q_GT", "Q >130% (count)", "SUM(IFF(ROUND(COALESCE(ACT_SALE_Q / NULLIF(BGT_SALE_Q, 0) * 100, 0), 2) > 130, 1, 0))", "q"),
+          RAW("CNT_Q_LT", "Q <70% (count)", "SUM(IFF(ROUND(COALESCE(ACT_SALE_Q / NULLIF(BGT_SALE_Q, 0) * 100, 0), 2) < 70, 1, 0))", "q"),
+          RAW("CNT_Q_MID", "Q 70-130% (count)", "SUM(IFF(ROUND(COALESCE(ACT_SALE_Q / NULLIF(BGT_SALE_Q, 0) * 100, 0), 2) BETWEEN 70 AND 130, 1, 0))", "q"),
           RAW("CNT_ROWS", "Rows (count)", "SUM(1)", "q")],
     tile=("ACT_V", "ACT sale V (all months)"))
 REPORTS["pln-sale-act-gap"] = ("sale-act-gap", "BGT vs ACTUAL SALE GAP", "gap_detail", "detail",
@@ -1008,12 +1036,13 @@ for _sfx, _nm, _attrs in (("seg", "SEG", ["SEG"]), ("div", "DIV", ["SEG", "DIV"]
         view=f"{SCH}.V_PLN_SALE_GAP_CNT_{_nm}", month=False, asof=None, grain=["YEAR", "MONTH"] + _attrs,
         stores=False, products=False,
         src=f"PULSE.V_PLN_SALE_GAP_CNT_{_nm} (counts over PULSE.V_PLN_SALE_MTH_RPT)",
-        note="Counts of store x maj-cat rows of BGT vs LYSP SALE GAP. V >130% / V <70% / V 70-130% = DIFF-(BGT-LYSP)-V above 130 / below 70 / 70 to 130; "
-             "Q >130% / Q <70% / Q 70-130% the same on GAP-(BGT-LYSP)-Q - the GAP V / GAP Q labels of the report, so the three add up "
-             "to TOTAL ROWS (LYSP 0 reads 0%, so <70%).",
+        note="Counts of store x maj-cat rows of BGT vs LYSP SALE GAP. V >130% / V <70% / V 70-130% = BGT vs LYSP % - V above 130 / below 70 / 70 to 130; "
+             "Q >130% / Q <70% / Q 70-130% the same on BGT vs LYSP % - Q - the GAP V / GAP Q labels of the report, so the three add up "
+             "to TOTAL ROWS (LYSP 0 reads 0%, so <70%). V NA / Q NA (15-Dec-2026) = stores opened in the two months before the row's month "
+             "last year (new stores, no like-for-like LYSP): left out of the three, so the four add up.",
         extra=[("MONTH", "Month", "MONTH", None), ("YEAR", "Year", "YEAR", None)] + [(a, _CNT_DIMS[a][1], _CNT_DIMS[a][0], None) for a in _attrs],
-        meas=[S("V_GT130", "V >130%", "V_ABOVE_130"), S("V_LT70", "V <70%", "V_BELOW_70"), S("V_MID", "V 70-130%", "V_70_130"),
-              S("Q_GT130", "Q >130%", "Q_ABOVE_130"), S("Q_LT70", "Q <70%", "Q_BELOW_70"), S("Q_MID", "Q 70-130%", "Q_70_130"),
+        meas=[S("V_GT130", "V >130%", "V_ABOVE_130"), S("V_LT70", "V <70%", "V_BELOW_70"), S("V_MID", "V 70-130%", "V_70_130"), S("V_NA", "V NA", "V_NA"),
+              S("Q_GT130", "Q >130%", "Q_ABOVE_130"), S("Q_LT70", "Q <70%", "Q_BELOW_70"), S("Q_MID", "Q 70-130%", "Q_70_130"), S("Q_NA", "Q NA", "Q_NA"),
               S("ROWS", "TOTAL ROWS", "TOTAL_ROWS")],
         sort_as={"MONTH": "TO_DATE({c}, 'MON')"}, level_order={"MONTH": "TO_DATE(K, 'MON')", "YEAR": "1"},
         sort_rows={"MONTH": "\"YEAR\" * 100 + MONTH(TO_DATE({c}, 'MON'))"},
@@ -1021,7 +1050,7 @@ for _sfx, _nm, _attrs in (("seg", "SEG", ["SEG"]), ("div", "DIV", ["SEG", "DIV"]
         tile=("V_GT130", "V >130% (all months)"))
     REPORTS["pln-sale-gap-cnt-" + _sfx] = ("sale-gap-cnt-" + _sfx, "BGT vs LYSP GAP COUNT - " + {"seg": "SEG", "div": "DIV", "subdiv": "SUB DIV", "majcat": "MAJ CAT"}[_sfx],
                                            "gap_detail", "detail", ["MONTH", "YEAR"] + _attrs,
-                                           ["V_GT130", "V_LT70", "V_MID", "Q_GT130", "Q_LT70", "Q_MID", "ROWS"])
+                                           ["V_GT130", "V_LT70", "V_MID", "V_NA", "Q_GT130", "Q_LT70", "Q_MID", "Q_NA", "ROWS"])
 
 
 # ── FESTIVAL · DAY WISE FESTIVAL SPLIT (27-Nov-2026, user: "create new report under planning folder, create new folder
@@ -1701,9 +1730,11 @@ def _vmeta(vk, refresh=False):
         _n, cols = _read("SELECT COLUMN_NAME FROM V2RETAIL.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = %s"
                          " AND TABLE_NAME = %s ORDER BY ORDINAL_POSITION", [schema, name])
         cols = [x for (x,) in cols]
+        # 15-Dec-2026: a view read through V2Pulse's own query (v["from"]) carries the columns that query adds
+        cols += [c for c in v.get("add_cols", []) if c not in cols]
         sel = ["COUNT(*)", (f"MAX({v['asof']})" if v.get("asof") else "NULL")]
         sel.append("ARRAY_AGG(DISTINCT MONTH_ID) WITHIN GROUP (ORDER BY MONTH_ID)" if v["month"] else "NULL")
-        _n, rows = _read(f"SELECT {', '.join(sel)} FROM {v['view']}")
+        _n, rows = _read(f"SELECT {', '.join(sel)} FROM {v.get('from') or v['view']}")
         n, asof, months = rows[0] if rows else (0, None, None)
         if isinstance(months, str):
             import json
@@ -1723,9 +1754,14 @@ def _make(code, spec):
     def meta(refresh=False):
         c = _vmeta(vk, refresh)
         stamp = c["asof"].isoformat() if hasattr(c["asof"], "isoformat") else (str(c["asof"]) if c["asof"] else "")
+        # 15-Dec-2026 (user: "Yes, fix the cache"): build_id is the engine's cache key. A view with no as-of column (asof None:
+        # the GAP REPORTS, MTD from Day Ref) changes daily and on redeploy with the same row count, so its key never moved and
+        # results stayed cached until a restart (HW48 LYSP -47.62 kept showing after the view clamped it to 0). Such views
+        # get a 15-minute bucket in the key: fresh figures at most 15 minutes after Snowflake changes.
+        tick = "" if v.get("asof") else f"@t{int(time.time() // 900)}"
         ready = {"run_id": stamp[:16].replace("T", " ") or None, "as_of": date.today().isoformat(), "status": "OK",
                  "started_at": None, "finished_at": stamp or None, "rows": c["n"], "error": None,
-                 "build_id": f"{c['n']}@{stamp}@{','.join(map(str, c['months']))}"}
+                 "build_id": f"{c['n']}@{stamp}@{','.join(map(str, c['months']))}{tick}"}
         notes = [v["note"], "Source: " + v["src"] + "."]
         if v.get("roll"):
             rm = _roll_months()
@@ -1761,7 +1797,7 @@ def _make(code, spec):
     first += [d for d in v.get("dims", []) if d[0] not in [f[0] for f in first]]
     return Explorer(
         key="plnx-" + code, prefix=f"/api/v1/mis/pln-x/{code}", name=title, read=_read, connect=_connect,
-        meta=meta, source=lambda ready: v["view"], source_label=v["src"], levels=levels,
+        meta=meta, source=lambda ready: v.get("from") or v["view"], source_label=v["src"], levels=levels,
         presets={"store": (store + prod) or lead, "product": (prod + store) or lead},
         cfg_table=cfg_table(code), default_cols=default_cols, tile_sql=tile_sql,
         grain=v["grain"], first_dims=first, search=[k for k in levels if k in ("ZONE", "REG", "STATE", "CLUSTER", "RDC", "ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FESTIVAL",
@@ -1881,11 +1917,29 @@ REPORTS.update([
 # report pr-po-mj-rpt-v as a Detail explorer, one row per SEG x DIV x SUB_DIV x MAJ_CAT x delivery month (BAND CM .. CM+11), every
 # column under its source name. View PULSE.V_PLN_VAR_PO_PR_PO_MJ (deploy/pln_var_po_pr_po_mj.sql) only renames the hyphenated columns.
 # Remove this block + the RPT entry in stmj-explorer.js to undo.
-_VPO_DIMS = ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "DEL_MONTH", "BAND"]
+_VPO_DIMS = ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH"]   # 15-Dec-2026 (user): MONTH (MON-YYYY) in place of DEL MONTH / BAND - both stay in + Level
 _VPO_SUM = ["INT-PR-Q", "AUTO-PR-Q", "TD-PO-RAISED-QTY", "MTD-PO-RAISED-QTY", "TD-PO-RAISED-VAL", "MTD-PO-RAISED-VAL",
             "DEL-PEND-PO-QTY", "DEL-PEND-PO-VAL", "TOTAL-PO-RAISED-QTY", "TOTAL-PO-RAISED-VAL", "GRC-TD-QTY", "GRC-MTD-QTY",
             "AUTO-GRC-Q", "AUTO-GRC-V", "GRC-TD-VAL", "GRC-MTD-VAL", "OTB-Q", "OTB-MAP", "OTB-VAL", "OPT-CNT", "AUTO-OTB-Q",
             "AUTO-OTB-VAL", "AUTO-OPT-CNT", "DC-SHORT-QTY", "DC-SHORT-VAL", "DC-SH-OPT-CNT"]
+# DC SHORT from the purchase plan (15-Dec-2026, user: "DC SHORT HERE CALCULATE BY DC-MBQ - DC-OP-STK FROM PURCHASE PLAN DATA"):
+# the source view's DC-SHORT-QTY is always 0, so the report reads the rows through this query: DC_SHORT_QTY = the approved DFS
+# purchase plan's DC MBQ minus its DC opening stock (PULSE.V_PLN_PP_MY, pieces - V_PP_MONTH_LIVE has them in thousands), per
+# maj-cat and month (every RDC and season added up), month = DEL_MONTH; negative = the DC opens above its MBQ. A maj-cat x month
+# on two rows (the same maj-cat under two SEG / DIV / SUB DIV - 24 of 6,732) gets the plan on its first row only, so totals count
+# it once. DC-MBQ / DC-OP-STK are kept beside it (Columns); the source's own figure stays as DC_SHORT_QTY_SRC. Plan months with no
+# report row (before this month, maj-cats the report does not carry) are not shown. The same as deploy/pln_var_po_pr_po_mj_dc_short.sql,
+# which moves it into the Snowflake view - once that is applied, drop "from" / "add_cols" below.
+_VPO_FROM = ("(WITH pp AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS PP_MONTH, SUM(BGT_DC_MBQ) AS PP_MBQ,"
+             f" SUM(BGT_DC_OP_STK_Q) AS PP_OP FROM {SCH}.V_PLN_PP_MY GROUP BY 1, 2),"
+             " t AS (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY r.MAJ_CAT, r.DEL_MONTH ORDER BY r.SEG, r.DIV, r.SUB_DIV) AS PP_RN"
+             f" FROM {SCH}.V_PLN_VAR_PO_PR_PO_MJ r)"
+             " SELECT t.* EXCLUDE (DC_SHORT_QTY, PP_RN), IFF(t.PP_RN = 1, p.PP_MBQ - p.PP_OP, NULL) AS DC_SHORT_QTY,"
+             " IFF(t.PP_RN = 1, p.PP_MBQ, NULL) AS DC_MBQ_Q, IFF(t.PP_RN = 1, p.PP_OP, NULL) AS DC_OP_STK_Q,"
+             # 15-Dec-2026 (user: "in prpo tab in place of band need month column, month year, sorting according to month year"):
+             # DEL_MONTH 'yyyy-mm' as 'DEC-2026', like the TRF IN / PURCHASE / AUTO PR tabs' MONTH
+             " UPPER(TO_CHAR(TRY_TO_DATE(t.DEL_MONTH, 'YYYY-MM'), 'MON-YYYY')) AS MONTH_YEAR,"
+             " t.DC_SHORT_QTY AS DC_SHORT_QTY_SRC FROM t LEFT JOIN pp p ON p.MAJ_CAT = t.MAJ_CAT AND p.PP_MONTH = t.DEL_MONTH)")
 
 
 def _vpo_meas(lab):
@@ -1904,9 +1958,13 @@ VIEWS["var-po-pr-po-mj"] = dict(
          "(TD / MTD / total), delivery-pending PO, GRC (TD / MTD / auto), OTB (plan / auto) and DC short, every column as the "
          "source view holds it. Quantities and values add up; OTB-MAP shows its average.",
     extra=[("SEG", "SEG", "SEG", None), ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None),
-           ("MAJ_CAT", "MAJ-CAT", "MAJ_CAT", None), ("DEL_MONTH", "DEL MONTH", "DEL_MONTH", None), ("BAND", "BAND", "BAND", None)],
-    meas=[_vpo_meas(c) for c in _VPO_SUM] + [S("N", "ROWS", "N_REC", "d")],
-    sort_as={"BAND": "IFF({c} = 'CM', 0, TRY_TO_NUMBER(REPLACE({c}, 'CM+', '')))"},
+           ("MAJ_CAT", "MAJ-CAT", "MAJ_CAT", None), ("MONTH", "MONTH", "MONTH_YEAR", None),
+           ("DEL_MONTH", "DEL MONTH", "DEL_MONTH", None), ("BAND", "BAND", "BAND", None)],
+    meas=[_vpo_meas(c) for c in _VPO_SUM] + [S("DC_MBQ_Q", "DC-MBQ", "DC_MBQ_Q"), S("DC_OP_STK_Q", "DC-OP-STK", "DC_OP_STK_Q"),
+                                             S("N", "ROWS", "N_REC", "d")],
+    **{"from": _VPO_FROM, "add_cols": ["DC_MBQ_Q", "DC_OP_STK_Q", "DC_SHORT_QTY_SRC", "MONTH_YEAR"]},   # DC SHORT from the purchase plan (15-Dec-2026)
+    sort_as={"BAND": "IFF({c} = 'CM', 0, TRY_TO_NUMBER(REPLACE({c}, 'CM+', '')))", "MONTH_YEAR": "TRY_TO_DATE({c}, 'MON-YYYY')"},
+    level_order={"MONTH": "TRY_TO_DATE(K, 'MON-YYYY')"},   # month order, not A-Z (heading sort, value list, Tree)
     tile=("TOTAL_PO_RAISED_VAL", "TOTAL PO RAISED VAL"))
 REPORTS["pln-var-po-pr-po-mj"] = ("var-po-pr-po-mj", "PR vs PO vs GRC vs OTB · MAJ-CAT (DEL MONTH)", "report_detail", "detail",
                                   list(_VPO_DIMS), [c.replace("-", "_") for c in _VPO_SUM])
@@ -1934,20 +1992,37 @@ _MONTH_ROW = ("MONTH", "MONTH", "MONTH_YEAR", None)
 # month order, not A-Z (user: "how to sort month year"): sort_as by COLUMN (heading sort, value list), level_order by LEVEL (Tree)
 _MONTH_SORT = {"MONTH_YEAR": "TO_DATE({c}, 'MON-YYYY')"}
 _MONTH_ORDER = {"MONTH": "TO_DATE(K, 'MON-YYYY')"}
-VIEWS["trf-req"] = dict(VIEWS["trf"], view=f"{SCH}.V_PLN_TRF_IN_MY", month=False, extra=[_MONTH_ROW], sort_as=_MONTH_SORT, level_order=_MONTH_ORDER,
+# 15-Dec-2026 (user: "no need st_cd seg div sub div" then "why you remove st_nm"): the store by its name alone - a level of its own
+# on ST_NM (666 stores, 666 names), so the rows keep the store without the ST-CD column
+_STNM_ROW = ("ST_NM", "ST-NM", "ST_NM", None)
+VIEWS["trf-req"] = dict(VIEWS["trf"], view=f"{SCH}.V_PLN_TRF_IN_MY", month=False, extra=[_STNM_ROW, _MONTH_ROW], sort_as=_MONTH_SORT, level_order=_MONTH_ORDER,
                         meas=[(m[0], "TRF IN REQ-Q") + m[2:] if m[0] == "TRF_IN_Q" else m for m in VIEWS["trf"]["meas"]],
                         tile=("TRF_IN_Q", "TRF IN REQ (all months)"))
 REPORTS["pln-trf-in-req"] = ("trf-req", "TRF IN REQ · ST-MJ (APPROVED)", "report_detail", "detail",
-                             ["ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH"], ["TRF_IN_Q"])
+                             ["ST_NM", "MAJ_CAT", "MONTH"],   # 15-Dec-2026 (user): ST-NM, no ST-CD / SEG / DIV / SUB DIV
+                             # 15-Dec-2026 (user: "opening stock, current sale, store mbq and bgt cl stk i want in this page"):
+                             # VW_MTF_IN_PLAN_LIVE's OP_STK / CM_SALE_Q / BGT_ST_CL_MBQ / BGT_CL_STK next to TRF IN REQ
+                             ["TRF_IN_Q", "OP_STK", "CM_SALE", "ST_MBQ", "CL_STK"])
 # PURCHASE button (12-Dec-2026, user: "bgt init pur show in purchase not cm trf out"): the approved DFS purchase plan (V_PLN_PP, as
 # the menu's RDC-MJ PURCHASE PLAN) by RDC, opening with only BGT INIT PUR - its BGT_PUR_Q (DFS's BGT_PURCHASE_INITIAL x 1000, the
 # vetted value applied, as VW_MTF_PP_PLAN_LIVE). The other measures (CM TRF-OUT, DC stock ...) stay in Columns.
 VIEWS["pp-init"] = dict(VIEWS["pp"], view=f"{SCH}.V_PLN_PP_MY", month=False, extra=[_MONTH_ROW],   # no RDC (user, 12-Dec-2026)
                         sort_as=_MONTH_SORT, level_order=_MONTH_ORDER,
-                        meas=[(m[0], "BGT INIT PUR-Q") + m[2:] if m[0] == "PUR_Q" else m for m in VIEWS["pp"]["meas"]],
+                        # 15-Dec-2026 (user: "PULSE.V_PP_MONTH_LIVE ... here i want DC-MBQ DC-OP-STK GRT CONSIDERATION QTY"):
+                        # the same plan as V_PP_MONTH_LIVE (thousands there, pieces here) - its BGT_DC_MBQ / BGT_DC_OP_STK_Q /
+                        # GRT_CONS_Q under the user's names
+                        meas=[(m[0], {"PUR_Q": "BGT INIT PUR-Q", "DC_MBQ": "DC-MBQ", "DC_OP": "DC-OP-STK",
+                                      "GRT_CONS": "GRT CONSIDERATION QTY"}.get(m[0], m[1])) + m[2:] for m in VIEWS["pp"]["meas"]],
                         tile=("PUR_Q", "BGT INIT PUR (all months)"))
 REPORTS["pln-pur-init"] = ("pp-init", "BGT INIT PURCHASE · RDC-MJ (APPROVED)", "report_detail", "detail",
-                           ["MAJ_CAT", "MONTH"], ["PUR_Q"])   # user: no RDC / SEG / DIV / SUB DIV / SSN - maj-cat x month
+                           ["MAJ_CAT", "MONTH"], ["PUR_Q", "DC_MBQ", "DC_OP", "GRT_CONS"])   # user: no RDC / SEG / DIV / SUB DIV / SSN - maj-cat x month
+# TRF OUT button (15-Dec-2026, user: "right side of purchase one more button trf out, same as purchase data but extra column trf
+# out"; then "why you add trf in here"): the PURCHASE tab's plan (V_PLN_PP_MY, maj-cat x month, the same four columns) + TRF OUT-Q
+# (the plan's TTL_TRF_OUT_Q, the DC's planned despatch to stores). No TRF IN column.
+VIEWS["pp-trf"] = dict(VIEWS["pp-init"], tile=("TRF_OUT", "TRF OUT (all months)"),
+                       meas=[(m[0], "TRF OUT-Q") + m[2:] if m[0] == "TRF_OUT" else m for m in VIEWS["pp-init"]["meas"]])
+REPORTS["pln-trf-out"] = ("pp-trf", "TRF OUT · MAJ-CAT (APPROVED)", "report_detail", "detail",
+                          ["MAJ_CAT", "MONTH"], ["PUR_Q", "TRF_OUT", "DC_OP", "DC_MBQ", "GRT_CONS"])
 # AUTO PR button (12-Dec-2026, user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also
 # auto pr, when open auto on that maj_cat"): DFS's auto PR (BGT_PUR_Q_INIT by month x RDC x maj-cat x season, GRID_LEVEL 'MAJ' only),
 # read straight from AKS_GOLD (the MIS role reads it; no PULSE view). DFS keeps thousands -> x 1000 = pieces, as V_PLN_PP. Month is a
@@ -1974,6 +2049,11 @@ def routers():
     return [e.router for e in EXPLORERS.values()]
 
 
+# a new saved-screen key per report (page R().sv) when its default levels change, so viewers who opened it before get the new
+# layout instead of their saved one. 15-Dec-2026: PR-PO (MONTH in place of BAND), TRF IN (maj-cat x month only).
+PAGE_SV = {"pln-var-po-pr-po-mj": "m1", "pln-trf-in-req": "m2", "pln-trf-out": "m1"}   # m2: ST-NM back; TRF OUT m1: no TRF IN column
+
+
 def page_spec():
     """The page's per-report settings (stmj-explorer.js, PLN block): title, mode, levels and their names."""
     out = {}
@@ -1986,4 +2066,6 @@ def page_spec():
                      "dn": {k: lv[k][0] for k in lv}, "tl": VIEWS[vk]["tile"][1], "mx": matrix, "cm": vk in ("dst", "dmj", "sa") and code != "pln-art-plan",
                      "f0": "_d_" + lv[[k for k in path if k in lv][0]][1],
                      "tf": next(m[2] for m in VIEWS[vk]["meas"] if m[0] == VIEWS[vk]["tile"][0])}
+        if code in PAGE_SV:
+            out[code]["sv"] = PAGE_SV[code]
     return out

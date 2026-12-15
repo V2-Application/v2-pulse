@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { library, portals as portalsApi } from "../../api/endpoints";
-import type { Folder, ImportNode, ImportPreview } from "../../api/types";
+import type { Folder, FolderItem, ImportNode, ImportPreview } from "../../api/types";
 import { Icon, ICON_NAMES } from "../../components/Icon";
 import { errText, Field, Modal, RolePicker, Spinner, StatusBadge } from "../../components/ui";
 import { useRoleOptions } from "../../lib/roles";
@@ -175,6 +175,87 @@ export function MoveDialog({
             <option key={o.id} value={o.id} disabled={o.disabled}>
               {o.label}
               {o.disabled ? " (itself or inside it)" : ""}
+            </option>
+          ))}
+        </select>
+      </Field>
+      {err && (
+        <p role="alert" style={{ color: "var(--bad)" }}>
+          {err}
+        </p>
+      )}
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------- move a report to another folder
+
+export function ItemMoveDialog({
+  open,
+  onClose,
+  item,
+  idx,
+  lang,
+  onMove,
+}: {
+  open: boolean;
+  onClose: () => void;
+  item: FolderItem | null;
+  idx: TreeIndex;
+  lang: string;
+  onMove: (folderId: string) => Promise<void>;
+}) {
+  const [target, setTarget] = useState<string>("");
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (open) {
+      setTarget("");
+      setErr(null);
+    }
+  }, [open, item]);
+  if (!item) return null;
+
+  const options: { id: string; label: string; current: boolean }[] = [];
+  const walk = (parent: string | null, depth: number) => {
+    for (const f of idx.children.get(parent) ?? []) {
+      options.push({ id: f.id, label: `${"  ".repeat(depth)}${depth ? "└ " : ""}${folderLabel(f, lang)}`, current: f.id === item.folder_id });
+      walk(f.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+
+  const go = async () => {
+    if (!target) return;
+    try {
+      await onMove(target);
+      onClose();
+    } catch (e) {
+      setErr(errText(e));
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={`Move "${item.title}" to…`}
+      footer={
+        <>
+          <button className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn btn-primary" onClick={go} disabled={!target}>
+            Move
+          </button>
+        </>
+      }
+    >
+      <Field label="Folder" htmlFor="imv-target">
+        <select id="imv-target" className="select" size={14} style={{ height: "auto", whiteSpace: "pre" }} value={target} onChange={(e) => setTarget(e.target.value)}>
+          {options.map((o) => (
+            <option key={o.id} value={o.id} disabled={o.current}>
+              {o.label}
+              {o.current ? " (current)" : ""}
             </option>
           ))}
         </select>

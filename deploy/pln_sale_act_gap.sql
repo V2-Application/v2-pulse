@@ -9,7 +9,7 @@
 --                    (Checked 10-Dec: day-wise month totals = monthly plan for Nov / Dec-26; Oct-26 day-wise differs, so not used for
 --                    whole months.)
 --   Months: the month plan's months up to the month of LD (Oct-26 .. Dec-26 on 10-Dec). FULL join of BGT and ACT.
---   DIFF_BGT_ACT_V_PCT = (BGT_SALE_V / ACT_SALE_V - 1) x 100, GAP_BGT_ACT_Q_PCT the same on Q (2 decimals, 0 where ACT is 0);
+--   DIFF_BGT_ACT_V_PCT = ACT_SALE_V / BGT_SALE_V x 100 (15-Dec-2026, was BGT / ACT - 1), GAP_BGT_ACT_Q_PCT the same on Q (2 decimals, 0 where BGT is 0);
 --   GAP_V / GAP_Q = '<70%' / '>130%' / '70-130%' on that shown %, exactly as the LYSP / AUTO reports (user's rule).
 -- Store / product / STATUS / BOOKFOLD as V_PLN_SALE_MTH_RPT; maj-cats of the Product Master only.
 -- Read by pulse/modules/mis_pln_explorers.py report pln-sale-act-gap. Safe to re-run (run as DATA_PLATFORM_ADMIN).
@@ -48,8 +48,8 @@ SELECT MONTHNAME(x.MONTH_DATE) AS MONTH, YEAR(x.MONTH_DATE) AS YEAR,
        COALESCE(sm.STATE, ds.STATE) AS STATE, COALESCE(sm.OLD_NEW, ds.STATUS) AS STATUS,
        pm.SEG, pm.DIV, pm.SUB_DIV, x.MAJ_CAT, pm.SSN, COALESCE(pm.BOOK_FOLD_CAT, 'NO') AS BOOKFOLD_STATUS,
        x.BGT_SALE_Q, x.ACT_SALE_Q, x.BGT_SALE_V, x.ACT_SALE_V,
-       ROUND(COALESCE(x.BGT_SALE_V / NULLIF(x.ACT_SALE_V, 0) - 1, 0) * 100, 2) AS DIFF_BGT_ACT_V_PCT,
-       ROUND(COALESCE(x.BGT_SALE_Q / NULLIF(x.ACT_SALE_Q, 0) - 1, 0) * 100, 2) AS GAP_BGT_ACT_Q_PCT,
+       ROUND(COALESCE(x.ACT_SALE_V / NULLIF(x.BGT_SALE_V, 0), 0) * 100, 2) AS DIFF_BGT_ACT_V_PCT,
+       ROUND(COALESCE(x.ACT_SALE_Q / NULLIF(x.BGT_SALE_Q, 0), 0) * 100, 2) AS GAP_BGT_ACT_Q_PCT,
        CASE WHEN DIFF_BGT_ACT_V_PCT < 70 THEN '<70%' WHEN DIFF_BGT_ACT_V_PCT > 130 THEN '>130%' ELSE '70-130%' END AS GAP_V,
        CASE WHEN GAP_BGT_ACT_Q_PCT < 70 THEN '<70%' WHEN GAP_BGT_ACT_Q_PCT > 130 THEN '>130%' ELSE '70-130%' END AS GAP_Q
   FROM x
