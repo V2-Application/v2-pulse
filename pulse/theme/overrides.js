@@ -145,6 +145,16 @@
   var PLN_GAP_ROWS = { "e7094994-7430-4261-9a57-95ce2b695726": 1, "6eac7e7f-4e1f-499e-b917-6b1dc4c4073f": 1,
                        "5ae29f2d-499f-40c9-816b-f79a091edc19": 1, "1605763e-fee9-48c2-a036-755a0ffc7571": 1 };   // 10-Dec-2026: + BGT VS AUTO / ACTUAL SALE GAP
   var MATRIX_KEYS = ["report_one", "report_detail", "gap_one", "gap_detail"];
+  var MDM_GAP_FOLDER = "f3461795-f179-41f7-9928-3803bd2ccf3e";   // MDM > GAP REPORT: the only folder with the ATR group (14-Dec-2026)
+  var ATR_RE = /(^|[^A-Z])ATR([^A-Z]|$)/i;
+  var ATR_MATRIX = [["ATR", "ATR- Oneliner"], ["ATR", "ATR- Detailed Report"]];
+  // true when folder is top or anywhere under it in the library tree data
+  function inFolder(data, folder, top) {
+    var parent = {};
+    data.folders.forEach(function (f) { parent[String(f.id)] = f.parent_id ? String(f.parent_id) : ""; });
+    for (var id = folder ? String(folder) : "", n = 0; id && n < 50; id = parent[id], n++) if (id === top) return true;
+    return false;
+  }
   // 30-Nov-2026 (Pinku): folder LINKS have no admin "Matrix column" (only catalog reports do), so a link whose name lost
   // "ONE LINER" fell to Detailed. Links listed here keep a fixed column (match = part of the link URL).
   var LINK_MATRIX = [["/reports/dynamic/f7cb2540-0b54-4563-bb47-1a391e293e50", "report_one"],   // LIVE GRC TRACKER (B&M > T&A)
@@ -245,11 +255,16 @@
     var entries = q.get("folder") ? matrixEntries(data, q.get("folder")) : [];
     var crumbs = crumbParts(root) || [];
     var here = crumbs.length > 1 ? crumbs[crumbs.length - 1].text : "";   // the open folder's name, for the Gap rule
-    var cols = [[], [], [], []];
+    // 14-Dec-2026 (user, mdm.png): MDM > GAP REPORT (and its sub-folders) only - a third group ATR (ATR- Oneliner | ATR- Detailed
+    // Report) after Gap. A report with ATR in its name goes there: a one liner -> ATR- Oneliner, anything else -> ATR- Detailed Report.
+    var atr = tree === "custom:mdm" && inFolder(data, q.get("folder"), MDM_GAP_FOLDER);
+    var cols = atr ? [[], [], [], [], [], []] : [[], [], [], []];
     entries.forEach(function (e, i) {
       var t = e.it.title || "";
       var set = e.it.report ? MATRIX_KEYS.indexOf(e.it.report.matrix) : linkMatrix(e.it);   // 30-Nov: + fixed column for listed links
-      cols[set >= 0 ? set : byName(t, [here].concat(e.names).join(" | "))].push({ i: i, title: t, where: e.where,
+      if (set < 0) set = byName(t, [here].concat(e.names).join(" | "));
+      if (atr && ATR_RE.test(t)) set = set % 2 === 0 ? 4 : 5;
+      cols[set].push({ i: i, title: t, where: e.where,
         meta: e.it.report ? e.it.report.code + " \u00B7 " + e.it.report.kind : e.it.kind });
     });
     var sig = tree + "\u0002" + q.get("folder") + "\u0002" + cols.map(function (c) {
@@ -275,14 +290,15 @@
     table.className = "pulse-mx-table";
     var thead = document.createElement("thead");
     thead.innerHTML = '<tr><th colspan="2" class="pulse-mx-head">Report</th>' +
-      '<th colspan="2" class="pulse-mx-head pulse-mx-gaph">Gap</th></tr><tr>' + MATRIX.map(function (m, n) {
+      '<th colspan="2" class="pulse-mx-head pulse-mx-gaph">Gap</th>' +
+      (atr ? '<th colspan="2" class="pulse-mx-head pulse-mx-atrh">ATR</th>' : "") + "</tr><tr>" + (atr ? MATRIX.concat(ATR_MATRIX) : MATRIX).map(function (m, n) {
         return '<th class="pulse-mx-sub">' + m[1] + " (" + cols[n].length + ")</th>";
       }).join("") + "</tr>";
     table.appendChild(thead);
     var tbody = document.createElement("tbody");
     if (!q.get("folder")) {
       var hint = document.createElement("tr"), td0 = document.createElement("td");
-      td0.colSpan = 4;
+      td0.colSpan = cols.length;
       td0.className = "pulse-mx-pick";
       td0.textContent = "Select a folder on the left to see its reports and gap reports.";
       hint.appendChild(td0);
@@ -294,7 +310,7 @@
       cols.forEach(function (list, n) {
         list.forEach(function (x) {
           var k = x.where || "";
-          if (!(k in gi)) { gi[k] = groups.length; groups.push({ where: k, first: x.i, cells: [[], [], [], []] }); }
+          if (!(k in gi)) { gi[k] = groups.length; groups.push({ where: k, first: x.i, cells: cols.map(function () { return []; }) }); }
           var g = groups[gi[k]];
           if (x.i < g.first) g.first = x.i;
           g.cells[n].push(x);
@@ -312,7 +328,7 @@
         // link's name already says its condition); inside BGT VS LYSP SALE GAP itself (its name is the page title) no bands
         if (tree === "dept:MERCH" && PLN_GAP_ROWS[fid] && !PLN_BAND) return;
         var lr = document.createElement("tr"), lt = document.createElement("td");
-        lt.colSpan = 4;
+        lt.colSpan = cols.length;
         lt.className = main ? "pulse-mx-rowlab pulse-mx-main" : "pulse-mx-rowlab pulse-mx-subband";
         lt.style.cssText = main
           ? "background:transparent;color:var(--text,#1d2733);font-weight:700;font-size:13px;padding:10px 10px 4px;letter-spacing:.02em;border-bottom:1px solid var(--border,#d5dce5)"
@@ -378,7 +394,7 @@
         var mine = groups.filter(function (g) { return g.where && g.where.split(SEP)[0] === m; });
         if (!mine.length) {
           var er = document.createElement("tr"), et = document.createElement("td");
-          et.colSpan = 4;
+          et.colSpan = cols.length;
           et.className = "pulse-mx-none";
           et.style.cssText = "padding:6px 10px;color:var(--text-3,#8a94a3);font-size:12px";
           et.textContent = "No reports yet";
@@ -427,7 +443,7 @@
           if (!hs[h]) { hs[h] = { first: x.i, subs: {}, so: [] }; order.push(h); }
           var H = hs[h];
           if (x.i < H.first) H.first = x.i;
-          if (!H.subs[sub]) { H.subs[sub] = { first: x.i, cells: [[], [], [], []] }; H.so.push(sub); }
+          if (!H.subs[sub]) { H.subs[sub] = { first: x.i, cells: cols.map(function () { return []; }) }; H.so.push(sub); }
           if (x.i < H.subs[sub].first) H.subs[sub].first = x.i;
           H.subs[sub].cells[n].push(x);
         });
@@ -438,7 +454,7 @@
       order.forEach(function (h) {
         var H = hs[h];
         var lr = document.createElement("tr"), lt = document.createElement("td");
-        lt.colSpan = 4;
+        lt.colSpan = cols.length;
         lt.className = "pulse-mx-rowlab pulse-mx-main";
         lt.style.cssText = "background:transparent;color:var(--text,#1d2733);font-weight:700;font-size:13px;padding:10px 10px 4px;letter-spacing:.02em;border-bottom:1px solid var(--border,#d5dce5)";   /* 27-Nov user: no colour, bold name only */
         lt.textContent = h;
