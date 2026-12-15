@@ -9,6 +9,9 @@
 --     GATE EXIT = every point's exit ("DM01 15-Dec 02:26 | DM03 15-Dec 03:13"); loading times of 100+ hours no longer cut to 2 digits
 -- 15-Dec-2026 (3): DC halts ONE ROW PER DESTINATION (no lists in a cell): each point its own row with its own gate exit
 --     and its trip's loading start / end. HALT_ID / POINT_NO / HALT_MINUTES: count visits on HALT_ID, minutes on HALT_MINUTES
+-- 15-Dec-2026: SAP vehicle-number typos mapped through V2RETAIL.PULSE.SCM_VEHICLE_NO_FIX (scm_vehicle_no_fix.sql - run it first);
+--   the loading columns (lt2 / gx) now use the same zero-padded key as the rest; blank driver name / number filled from the
+--   vehicle's nearest SAP trip within 3 days; AJMER-HUB (DR01) state = RAJASTHAN.
 -- EDIT THIS FILE, not an old copy: a CREATE OR REPLACE from an older script drops these fixes.
 create or replace view V2RETAIL.PULSE.V_SCM_VEHICLE_HALT_IN_OUT(
 	SHIP_POINT,
@@ -79,40 +82,66 @@ v as (
     from vg b
     left join V2RETAIL.BRONZE.SCM_GPS_STORE_GEOFENCE f on f.store_code = b.store_code
 ),
+-- 15-Dec-2026: SAP vehicle-number typos (HR55BD4489 for HR55BC4489, HR55AV483, HE55.., RH55..) mapped to the GPS vehicle.
+-- The list is V2RETAIL.PULSE.SCM_VEHICLE_NO_FIX (snowflake/scm-vehicle/scm_vehicle_no_fix.sql), each pair checked against GPS
+-- (the GPS vehicle was at that DC / hub within 6 h of the SAP trip). Every SAP source below reads its vehicle key as VKEY.
+fx as (
+    select sap_key, max(gps_key) gps_key from V2RETAIL.PULSE.SCM_VEHICLE_NO_FIX group by sap_key
+),
+hdv as (
+    select h.*, coalesce(fx.gps_key, regexp_replace(regexp_replace(upper(h.vehicle_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3')) vkey
+    from V2RETAIL.GOLD.HUB_DISPATCH_HU h
+    left join fx on fx.sap_key = regexp_replace(regexp_replace(upper(h.vehicle_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3')
+),
+gev as (
+    select g.*, coalesce(fx.gps_key, regexp_replace(regexp_replace(upper(g.vehicle_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3')) vkey
+    from V2RETAIL.GOLD.RDC_GATE_EXIT_DETAIL g
+    left join fx on fx.sap_key = regexp_replace(regexp_replace(upper(g.vehicle_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3')
+),
+ltv as (
+    select t.*, coalesce(fx.gps_key, regexp_replace(regexp_replace(upper(t.vehicle_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3')) vkey
+    from V2RETAIL.GOLD.VEHICLE_LOADING_TRIP t
+    left join fx on fx.sap_key = regexp_replace(regexp_replace(upper(t.vehicle_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3')
+),
+zv as (
+    select z0.*, coalesce(fx.gps_key, regexp_replace(regexp_replace(upper(z0.lrno), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3')) vkey
+    from V2RETAIL.BRONZE.ZGEHD z0
+    left join fx on fx.sap_key = regexp_replace(regexp_replace(upper(z0.lrno), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3')
+),
 hd as (
-    select regexp_replace(regexp_replace(upper(vehicle_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3') veh, gate_exit_no, max(hub_code) ship_point,
+    select vkey veh, gate_exit_no, max(hub_code) ship_point,
            listagg(distinct store_code, ', ') within group (order by store_code) dests,
            ',' || listagg(distinct store_code, ',') || ',' places, max(driver) driver, max(journey_no) mob,
            max(coalesce(try_to_timestamp_ntz(to_char(gate_exit_date) || ' ' || left(gate_exit_time, 5), 'YYYY-MM-DD HH24:MI'), gate_exit_date::timestamp_ntz)) ts
-    from V2RETAIL.GOLD.HUB_DISPATCH_HU
+    from hdv
     where gate_exit_date >= dateadd(day, -90, current_date()) and vehicle_no is not null
     group by 1, 2
 ),
 ge as (
-    select regexp_replace(regexp_replace(upper(vehicle_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3') veh, gate_exit_no, max(rdc_code) ship_point,
+    select vkey veh, gate_exit_no, max(rdc_code) ship_point,
            listagg(distinct receiving_site, ', ') within group (order by receiving_site) dests,
            ',' || listagg(distinct receiving_site, ',') || ',' places, max(driver_name) driver, max(journey_no) mob,
            max(coalesce(try_to_timestamp_ntz(to_char(exit_date) || ' ' || left(exit_time, 5), 'YYYY-MM-DD HH24:MI'), exit_date::timestamp_ntz)) ts
-    from V2RETAIL.GOLD.RDC_GATE_EXIT_DETAIL
+    from gev
     where exit_date >= dateadd(day, -90, current_date()) and vehicle_no is not null
     group by 1, 2
 ),
 lt as (
-    select regexp_replace(regexp_replace(upper(vehicle_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3') veh, trip_id, source ship_point,
+    select vkey veh, trip_id, source ship_point,
            trim(replace(coalesce(hubs, '') || iff(coalesce(hubs, '') <> '' and coalesce(direct_stores, '') <> '', ', ', '') || coalesce(direct_stores, ''), '  ', ' ')) dests,
            ',' || replace(coalesce(source, '') || ',' || coalesce(hubs, '') || ',' || coalesce(direct_stores, '') || ',' || coalesce(all_stores, ''), ' ', '') || ',' places,
            driver, mobile mob, coalesce(loading_start, first_pgi_date_time, load_date::timestamp_ntz) ts, load_date
-    from V2RETAIL.GOLD.VEHICLE_LOADING_TRIP
+    from ltv
     where vehicle_no is not null
 ),
 z as (
-    select regexp_replace(regexp_replace(upper(lrno), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3') veh, pcode ship_point,
+    select vkey veh, pcode ship_point,
            coalesce(try_to_timestamp_ntz(exdate || lpad(extime, 6, '0'), 'YYYYMMDDHH24MISS'), try_to_date(exdate, 'YYYYMMDD')::timestamp_ntz) ts,
            listagg(distinct scode, ', ') within group (order by scode) dests,
            ',' || listagg(distinct scode, ',') || ',' places,
            max(nullif(trim(drnam), '')) driver,
            max(iff(regexp_like(regexp_replace(coalesce(zjour, ''), '[^0-9]', ''), '^(91)?[6-9][0-9]{9}$'), right(regexp_replace(zjour, '[^0-9]', ''), 10), null)) mob
-    from V2RETAIL.BRONZE.ZGEHD
+    from zv
     where exdate >= to_char(dateadd(day, -100, current_date()), 'YYYYMMDD')
       and nullif(trim(lrno), '') is not null and nullif(trim(pcode), '') is not null
     group by 1, 2, 3
@@ -162,19 +191,19 @@ pm as (
     qualify row_number() over (partition by upper(replace("VEHICLE_NO", ' ', '')) order by "AS_OF_DATE" desc nulls last) = 1
 ),
 lt2 as (
-    select upper(replace(vehicle_no, ' ', '')) veh, source, loading_start,
-           lead(loading_start) over (partition by upper(replace(vehicle_no, ' ', '')), source order by loading_start) next_start
-    from V2RETAIL.GOLD.VEHICLE_LOADING_TRIP where loading_start is not null and vehicle_no is not null
+    select vkey veh, source, loading_start,
+           lead(loading_start) over (partition by vkey, source order by loading_start) next_start
+    from ltv where loading_start is not null and vehicle_no is not null
 ),
 gx as (
-    select upper(replace(vehicle_no, ' ', '')) veh, rdc_code,
+    select vkey veh, rdc_code,
            try_to_timestamp_ntz(to_char(exit_date, 'YYYY-MM-DD') || ' ' || left(exit_time, 5), 'YYYY-MM-DD HH24:MI') exit_ts
-    from V2RETAIL.GOLD.RDC_GATE_EXIT_DETAIL where exit_date >= dateadd(day, -90, current_date()) and vehicle_no is not null
+    from gev where exit_date >= dateadd(day, -90, current_date()) and vehicle_no is not null
 ),
 ldt as (
     select v.id, lt2.loading_start, min(gx.exit_ts) exit_ts
     from v
-    join lt2 on lt2.veh = v.veh_raw and lt2.source = v.store_code and lt2.loading_start between v.in_at and v.out_at
+    join lt2 on lt2.veh = v.veh and lt2.source = v.store_code and lt2.loading_start between v.in_at and v.out_at
     left join gx on gx.veh = lt2.veh and gx.rdc_code = lt2.source and gx.exit_ts >= lt2.loading_start
          and gx.exit_ts <= dateadd(hour, 24, lt2.loading_start)
     group by v.id, lt2.loading_start
@@ -188,10 +217,10 @@ ld as (
 -- 15-Dec-2026: DC halts - ONE ROW PER DESTINATION: every point the truck was loaded for gets its own row with its own
 -- gate exit, the loading start / end of its trip and loading time = trip loading start to that point's gate exit
 gxe as (   -- one row per SAP gate exit (a receiving hub / store) from a DC
-    select regexp_replace(regexp_replace(upper(vehicle_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3') veh, rdc_code, gate_exit_no,
+    select vkey veh, rdc_code, gate_exit_no,
            max(receiving_site) site,
            min(try_to_timestamp_ntz(to_char(exit_date, 'YYYY-MM-DD') || ' ' || left(exit_time, 5), 'YYYY-MM-DD HH24:MI')) ts
-    from V2RETAIL.GOLD.RDC_GATE_EXIT_DETAIL
+    from gev
     where exit_date >= dateadd(day, -90, current_date()) and vehicle_no is not null and nullif(trim(receiving_site), '') is not null
     group by 1, 2, 3
 ),
@@ -199,8 +228,8 @@ ltt as (   -- loading trips started at this DC during the halt (vehicle key with
     select v.id, t.trip_id, t.loading_start, t.loading_end,
            coalesce(t.hubs, '') || ',' || coalesce(t.direct_stores, '') dest
     from v
-    join V2RETAIL.GOLD.VEHICLE_LOADING_TRIP t
-      on regexp_replace(regexp_replace(upper(t.vehicle_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3') = v.veh
+    join ltv t
+      on t.vkey = v.veh
      and t.source = v.store_code and t.loading_start >= dateadd(hour, -1, v.in_at)
      -- still inside (GPS data ends before the loading): any loading in the next 24 h belongs to this halt
      and t.loading_start <= dateadd(hour, iff(v.is_open, 24, 1), v.out_at)
@@ -227,8 +256,8 @@ ltp as (   -- points of a loading trip that have no gate exit yet (trip hubs / d
 nsc as (   -- a loading trip at this DC in the stay that SAP has no scan times for (loading start / end empty in the source)
     select distinct v.id
     from v
-    join V2RETAIL.GOLD.VEHICLE_LOADING_TRIP t
-      on regexp_replace(regexp_replace(upper(t.vehicle_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3') = v.veh
+    join ltv t
+      on t.vkey = v.veh
      and t.source = v.store_code and t.loading_start is null
      and coalesce(t.first_pgi_date_time, t.load_date::timestamp_ntz) between dateadd(hour, -1, v.in_at) and dateadd(hour, iff(v.is_open, 24, 1), v.out_at)
     where v.plant_type = 'DC'
@@ -251,7 +280,32 @@ prevs as (
     where h.plant_type in ('HUB', 'STORE', 'DC') and h.minutes_inside >= 30
 ),
 src_planned as (select id, store_code from prevs where planned = 1 qualify row_number() over (partition by id order by in_at desc) = 1),
-src_any as (select id, store_code from prevs qualify row_number() over (partition by id order by in_at desc) = 1)
+src_any as (select id, store_code from prevs qualify row_number() over (partition by id order by in_at desc) = 1),
+-- 15-Dec-2026: driver name / number still blank -> the same vehicle's nearest SAP trip (any source) within 3 days of the arrival;
+-- the number prefers a trip with the same driver name
+dsv as (
+    select veh, ts, nullif(trim(driver), '') driver,
+           iff(regexp_like(regexp_replace(coalesce(mob, ''), '[^0-9]', ''), '^(91)?[6-9][0-9]{9}$'), right(regexp_replace(mob, '[^0-9]', ''), 10), null) mob
+    from (select veh, ts, driver, mob from lt union all select veh, ts, driver, mob from z
+          union all select veh, ts, driver, mob from ge union all select veh, ts, driver, mob from hd)
+    where ts is not null
+),
+dn as (
+    select v.id, d.driver
+    from v join dsv d on d.veh = v.veh and d.driver is not null and upper(d.driver) <> upper(v.vehicle_no)
+     and d.ts between dateadd(day, -3, v.in_at) and dateadd(day, 3, v.in_at)
+    qualify row_number() over (partition by v.id order by abs(datediff(minute, d.ts, v.in_at))) = 1
+),
+dm as (
+    select v.id, d.mob
+    from v join dsv d on d.veh = v.veh and d.mob is not null
+     and d.ts between dateadd(day, -3, v.in_at) and dateadd(day, 3, v.in_at)
+    left join best b on b.id = v.id
+    left join bx on bx.id = v.id
+    left join dn on dn.id = v.id
+    qualify row_number() over (partition by v.id order by
+        iff(upper(d.driver) = upper(coalesce(nullif(trim(b.driver), ''), bx.driver, dn.driver)), 0, 1), abs(datediff(minute, d.ts, v.in_at))) = 1
+)
 select
     -- 07-Dec-2026 leg logic (HUB / STORE / DC halts): source = previous stop of this trip, destination = this halt
     -- 15-Dec-2026: a DC halt where the truck was loaded / gate-exited ships FROM the DC
@@ -268,9 +322,9 @@ select
     v.store_code || ' - ' || coalesce(v.store_name, '')                as halting_location,
     v.vehicle_no                                                       as vehicle_no,
     coalesce(pm.paper_size, vm.vehicle_size)                           as size,
-    coalesce(nullif(trim(b.driver), ''), bx.driver)                    as driver_name,
+    coalesce(nullif(trim(b.driver), ''), bx.driver, dn.driver)         as driver_name,
     coalesce(iff(regexp_like(regexp_replace(coalesce(b.mob, ''), '[^0-9]', ''), '^(91)?[6-9][0-9]{9}$'),
-        right(regexp_replace(b.mob, '[^0-9]', ''), 10), null), bx.mob) as driver_number,
+        right(regexp_replace(b.mob, '[^0-9]', ''), 10), null), bx.mob, dm.mob) as driver_number,
     v.in_at::date                                                      as arrival_in_date,
     to_char(v.in_at, 'HH24:MI')                                        as arrival_in_time,
     iff(v.is_open, null, v.out_at::date)                               as departure_out_date,
@@ -291,7 +345,7 @@ select
     v.plant_type                                                       as location_type,
     v.store_code                                                       as location_code,
     v.store_name                                                       as location_name,
-    v.state                                                            as state,
+    coalesce(v.state, iff(v.store_code = 'DR01', 'RAJASTHAN', null))   as state,          -- 15-Dec-2026: AJMER-HUB has no state in the geofence list
     case when not v.is_open then 'LEFT'
          when v.out_at >= dateadd(hour, -2, v.newest_out) then 'NOT LEFT YET (data till ' || to_char(v.newest_out, 'DD-Mon HH24:MI') || ')'
          else 'GPS STOPPED INSIDE' end                                 as status,
@@ -317,4 +371,6 @@ left join ld on ld.id = v.id
 left join pts on pts.id = v.id
 left join nsc on nsc.id = v.id
 left join src_planned sp on sp.id = v.id
-left join src_any sa on sa.id = v.id) where minutes_inside >= 30;
+left join src_any sa on sa.id = v.id
+left join dn on dn.id = v.id
+left join dm on dm.id = v.id) where minutes_inside >= 30;
