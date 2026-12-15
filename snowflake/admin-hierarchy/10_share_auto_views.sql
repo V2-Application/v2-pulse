@@ -108,6 +108,25 @@ function sqlNames(names, ncol) {
 function q(sql, binds) { return snowflake.createStatement({sqlText: sql, binds: binds || []}).execute(); }
 function one(sql, binds) { var r = q(sql, binds); r.next(); return r.getColumnValue(1); }
 function lit(t) { return "'" + String(t).replace(/'/g, "''") + "'"; }
+// 15-Dec-2026: the share copy keeps dates as text ("2026-06-21T00:00:00"). A column whose filled cells are all such dates
+// becomes a real DATE (Pulse shows and filters it as a date); in any other column a date-time cell loses its "T00:00:00".
+var MIDNIGHT_RE = '^[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00([.]0+)?Z?$';
+var ISO_RE = '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z?$';
+function dateCols(id, headerLast) {
+  var r = q("select c.index from " + ROWS + " r, lateral flatten(input => r.CELLS) c where r.SHEET_ID = ? and r.ROW_NO > ? " +
+            "and trim(c.value::varchar) <> '' group by 1 having count_if(not regexp_like(trim(c.value::varchar), '" + MIDNIGHT_RE + "')) = 0",
+            [id, headerLast]);
+  var out = {};
+  while (r.next()) out[r.getColumnValue(1)] = true;
+  return out;
+}
+function colExpr(j, isDate, name) {
+  var v = 'CELLS[' + j + ']::varchar';
+  if (isDate) return 'try_to_date(left(trim(' + v + '), 10)) as "' + name + '"';
+  return "case when regexp_like(trim(" + v + "), '" + MIDNIGHT_RE + "') then left(trim(" + v + "), 10) " +
+         "when regexp_like(trim(" + v + "), '" + ISO_RE + "') then replace(left(trim(" + v + "), 19), 'T', ' ') " +
+         "else " + v + ' end as "' + name + '"';
+}
 var REG = 'V2RETAIL.PULSE.SHARE_AUTO_SHEET', ROWS = 'V2RETAIL.PULSE.SHARE_AUTO_ROWS', RAW = 'V2RETAIL.BRONZE.DEPT_DASHBOARD_RAW';
 var out = {registered: 0, rows_rebuilt: false, created: 0, empty: 0, errors: []};
 // 1. register share sheets not seen before; "covered" = an existing SILVER VW_PRM_* / VW_PLM_* view already reads that file + sheet
@@ -162,7 +181,8 @@ while (pend.next()) {
     var ncol = width;
     for (var j = 0; j < d.names.length; j++) if (d.names[j]) ncol = Math.max(ncol, j + 1);
     var names = sqlNames(d.names, ncol), cols = [];
-    for (var j = 0; j < ncol; j++) cols.push('CELLS[' + j + ']::varchar as "' + names[j] + '"');
+    var dates = dateCols(id, headerLast);
+    for (var j = 0; j < ncol; j++) cols.push(colExpr(j, !!dates[j], names[j]));
     var stem = String(file).replace(/\.[^.]+$/, '');
     var view = 'V2RETAIL.PULSE.V_SHA_' + (dept === 'PROJECT' ? 'PRM_' : 'PLM_') + ident(stem).slice(0, 50) + '__' +
                ident(sheet).slice(0, 30) + '_' + id.slice(0, 6).toUpperCase();
