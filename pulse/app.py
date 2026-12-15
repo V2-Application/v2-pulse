@@ -139,6 +139,11 @@ try:   # Retail Support > HIERARCHY TRACKER - MANPOWER PLAN in the Retail Ops de
     app.include_router(rs_manpower.router, dependencies=[Depends(rs_manpower.hr_only)])
     from .modules import rs_recruit   # RETAIL RECRUITMENT TRACKER, same design (/api/v1/retail-recruitment-tracker)
     app.include_router(rs_recruit.router, dependencies=[Depends(rs_recruit.hr_only)])
+    from .modules import rs_offergap   # OFFER LETTER ISSUE - GAP REPORT, same design (/api/v1/offer-letter-gap-report)
+    app.include_router(rs_offergap.router, dependencies=[Depends(rs_offergap.hr_only)])
+    from .modules import rs_offer_reports   # OFFER LETTER TAT / ACCEPTANCE / OFFER OR NOT JOIN / SALARY gap reports, same design
+    for _p in rs_offer_reports.PACKS:
+        app.include_router(_p.router, dependencies=[Depends(rs_offer_reports.hr_only)])
 except Exception as _rsmp_err:  # noqa: BLE001  - must not stop the portal starting
     print("Retail Support Retail-Ops-design pages not loaded: %s" % _rsmp_err, flush=True)
 app.include_router(sopchk.gnd_router)   # PAN INDIA SSN WISE GND tracker (/api/v1/gnd-tracker)
@@ -682,6 +687,38 @@ def rs_manpower_page():
 @app.get("/retail-recruitment-tracker", include_in_schema=False)
 def rs_recruit_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "recruit.html"))
+
+
+# Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT, same design: /api/v1/offer-letter-gap-report.
+@app.get("/offer-letter-gap-report", include_in_schema=False)
+def rs_offergap_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "offergap.html"))
+
+
+# ... and the other recruitment gap reports in the same folder and design (rs_offer_reports.py).
+@app.get("/offer-letter-tat-gap-report", include_in_schema=False)
+def rs_offertat_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "offertat.html"))
+
+
+@app.get("/offer-letter-acceptance", include_in_schema=False)
+def rs_offeracc_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "offeracc.html"))
+
+
+@app.get("/offer-not-join-gap-report", include_in_schema=False)
+def rs_offernotjoin_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "offernotjoin.html"))
+
+
+@app.get("/offered-salary-structure-gap", include_in_schema=False)
+def rs_offersal_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "offersal.html"))
+
+
+@app.get("/salary-negotiation-tracker", include_in_schema=False)
+def rs_salnego_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "salnego.html"))
 
 
 @app.get("/hr-dashboard", include_in_schema=False)
