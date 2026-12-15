@@ -251,9 +251,12 @@
 })();
 
 /* 01-Dec-2026: dashboard table column filter (▽) popup was hidden under the frozen first column(s) (pulse-freeze: frozen th z-index 4,
-   other header cells z-index 1 -> the popup inside them is clipped). Raise the header cell that holds an open filter popup. */
+   other header cells z-index 1 -> the popup inside them is clipped). Raise the header cell that holds an open filter popup.
+   15-Dec-2026 (user: "fix ui" - the Rows by > Add level list was covered by the PRESENTATION heading): only a filter button
+   (aria-haspopup) counts; the block headings' fold buttons are aria-expanded="true" whenever the block is open, which lifted
+   every open block heading to 60, above the Add level list (z-30). */
 (function(){var s=document.createElement('style');s.id='px-colfilter-z';
-  s.textContent='th:has(> [aria-expanded="true"]),th:has(.card){z-index:60 !important}';
+  s.textContent='th:has(> [aria-haspopup][aria-expanded="true"]),th:has(.card){z-index:60 !important}';
   (document.head||document.documentElement).appendChild(s)})();
 
 /* 03-Dec-2026 (user: "in this report pls give the download excel ... bulk export, all data to be download at once, 72k line items" -
