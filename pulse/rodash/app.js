@@ -1066,7 +1066,9 @@
         var o = {}; rs.forEach(function (r) { for (var f in r.f) o[f] = (o[f] || 0) + r.f[f]; });
         var q = o[per + "_Q"] || 0, c = o[cp + "_Q"] || 0, l = d.hasLy ? o[lk] || 0 : null;
         var v = o[per + "_V"] || 0, cv = o[cp + "_V"] || 0, lv = d.hasLy ? o[lkv] || 0 : null;
-        return { q: q, cq: c, ly: l, v: v, cv: cv, lyv: lv, gc: gr(v, cv), gl: lv === null ? null : gr(v, lv), gcq: gr(q, c), glq: l === null ? null : gr(q, l) };
+        var lw = per === "TD" ? o.LW_Q || 0 : null;   // 15-Dec-2026 (user, point 10): last week's same day (TD - 7), quantity
+        return { q: q, cq: c, ly: l, v: v, cv: cv, lyv: lv, lw: lw, gc: gr(v, cv), gl: lv === null ? null : gr(v, lv), gcq: gr(q, c), glq: l === null ? null : gr(q, l),
+                 glw: lw === null ? null : gr(q, lw) };
       }
       var lv = L === "SSN" ? rows.filter(function (r) { return !r.ly; }) : rows;   // last year has no season split
       return { tot: agg(rows), rows: byLevel(lv, L, agg, "q"), date: d.date, lwDate: d.lwDate, lyDate: d.lyDate, hasLy: d.hasLy, ssnNoLy: L === "SSN" };
@@ -1346,17 +1348,19 @@
       });
     }
     if (o.k === "cart") return cartVals(per, L).then(function (v) {
-      // 10-Dec-2026 (user): no short / excess; growth (+) / de-growth (-) instead, figures straight from the C-ARTICLE REPORT (PULSE.V_CO_C_ARTICLE_BI)
-      var t = v.tot, td = per === "TD", C = td ? "P-DAY" : "L-MTD", Y = td ? "LYSD" : "LYSP";
-      return done({ tiles: [[per + " SALE VALUE", t.v, "m"], [per + " SALE QTY", t.q, "n"], [C + " VALUE", t.cv, "m"], ["G/DG % VS " + C, t.gc, "g"],
-                            [Y + " VALUE", t.lyv, "m"], ["G/DG % VS " + Y, t.gl, "g"]],
-               growth: t.gc,
-               head: ["VALUE", "QTY", C + " VALUE", "G/DG % " + C, Y + " VALUE", "G/DG % " + Y], kinds: ["m", "n", "m", "g", "m", "g"],
-               rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.v, q.q, q.cv, q.gc, v.ssnNoLy ? null : q.lyv, v.ssnNoLy ? null : q.gl]]; }), page: "",
-               note: "C-article sale from the C-ARTICLE REPORT (SAP ZDISC_ARTL C-articles, PULSE.V_CO_C_ARTICLE_BI)" + (v.date ? ", TD " + v.date : "") + ". " +
-                 (td ? "P-DAY = the previous day, as the report's TD-G%(P-day)" : "L-MTD = last month's same days, as the report's MTD-G%(L-MTD)") +
-                 "; " + Y + " = today's C-articles sold on " + (td ? "the same date last year" : "the same days last year") + (v.lyDate ? " (" + v.lyDate + ")" : "") +
-                 (v.hasLy ? "" : " - not loaded yet") + ". G/DG % = sale value / that value - 1 (+ growth, - de-growth). Active stores only." });
+      // 15-Dec-2026 (user, points 10-11): compared on quantity, not value - TD vs LWSD (last week's same day) and LYSD, MTD vs L-MTD
+      // (last month's same days) and LYSP; value kept alongside. Figures from the C-ARTICLE REPORT (PULSE.V_CO_C_ARTICLE_BI)
+      var t = v.tot, td = per === "TD", C = td ? "LWSD" : "L-MTD", Y = td ? "LYSD" : "LYSP", ly = !v.ssnNoLy;
+      var cq = function (q) { return td ? q.lw : q.cq; }, gq = function (q) { return td ? q.glw : q.gcq; };
+      return done({ tiles: [[per + " SALE QTY", t.q, "n"], [C + " QTY", cq(t), "n"], ["G/DG % VS " + C, gq(t), "g"],
+                            [Y + " QTY", t.ly, "n"], ["G/DG % VS " + Y, t.glq, "g"], [per + " SALE VALUE", t.v, "m"]],
+               growth: v.hasLy ? t.glq : gq(t),
+               head: [per + " QTY", C + " QTY", "G/DG % " + C, Y + " QTY", "G/DG % " + Y, per + " VALUE"], kinds: ["n", "n", "g", "n", "g", "m"],
+               rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.q, cq(q), gq(q), ly ? q.ly : null, ly ? q.glq : null, q.v]]; }), page: "",
+               note: "C-article sale quantity from the C-ARTICLE REPORT (SAP ZDISC_ARTL C-articles, PULSE.V_CO_C_ARTICLE_BI)" + (v.date ? ", TD " + v.date : "") + ". " +
+                 (td ? "LWSD = last week's same day (TD - 7 days" + (v.lwDate ? ", " + v.lwDate : "") + ")" : "L-MTD = last month's same days") +
+                 "; " + Y + " = " + (td ? "the same date last year" : "the same days last year") + (v.lyDate ? " (" + v.lyDate + ")" : "") +
+                 (v.hasLy ? "" : " - not loaded yet") + ". G/DG % = sale qty / that qty - 1 (+ growth, - de-growth); value shown alongside. Active stores only." });
     });
     if (o.k === "stock") {
       return storeAgg("/api/v1/retail-ops-dashboard/stock", function (s) {
