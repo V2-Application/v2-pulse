@@ -1228,6 +1228,16 @@ def seed(cur):
         cur.execute('rollback to savepoint bm_prpo')
         import logging
         logging.getLogger('pulse').warning('bm_dashboard_prpo not applied: %s', _bmp_err)
+    # 15-Dec-2026: PRODUCTION STYLES - APPROVED: master pd-prod-styles + link in B&M > PRODUCT DEVELOPMENT (pd_style_photo.py). Own savepoint.
+    cur.execute('savepoint pd_styles')
+    try:
+        from . import pd_style_photo
+        pd_style_photo.seed(cur)
+        cur.execute('release savepoint pd_styles')
+    except Exception as _pds_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint pd_styles')
+        import logging
+        logging.getLogger('pulse').warning('pd_style_photo not seeded: %s', _pds_err)
     # Retail Planning > PLANNING > LAYOUT folders (layout_folders.py; was Retail Operations > RETAIL PLANNING). Own savepoint.
     cur.execute('savepoint layout_flds')
     try:
