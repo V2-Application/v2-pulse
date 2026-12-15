@@ -23,6 +23,7 @@ from .modules import rbuilder
 from .modules import sopchk
 from .modules import krvw   # SCM > RDC-OPS > 10 COMMANDMENTS > YES/NO: NEW-KARMA REVIEW-RPT as it is, 2026-12-14
 from .modules import dwrxlx
+from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
 from .modules import retailops_nav
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
@@ -118,6 +119,7 @@ app.include_router(sopchk.mkck_router)   # Maker-Checker matrix (/api/v1/maker-c
 for _r in sopchk.karma_routers:   # Central > KARMA: Emp Report / Detailed / All Tasks / All Issues
     app.include_router(_r)
 app.include_router(sopchk.lart_router)   # L-ART TAGGING REPORT (/api/v1/lart-tagging)
+app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
 app.include_router(sopchk.prodx_router)   # PRODUCTIVITY REPORT (/api/v1/productivity-report)
 for _r in sopchk.ro_karma_routers:   # Retail Operations > PROJECT / TASK / ISSUE TRACKER (Karma, Retail Operations only)
@@ -562,6 +564,12 @@ LART = os.path.join(os.path.dirname(__file__), "lart")
 @app.get("/lart-tagging", include_in_schema=False)
 def lart_page():
     return with_assist(os.path.join(LART, "index.html"))
+
+
+# INSTALLED FIXTURE VS BGT FIX GAP REPORT (15-Dec-2026): the same page on /api/v1/inst-fix-gap (modules/instfix.py)
+@app.get("/inst-fix-gap", include_in_schema=False)
+def instfix_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "instfix", "index.html"))
 
 
 # GND GAP REPORT (L-ART layout): same page as the SOP Checklist (its app.js), data from /api/v1/gnd-gap-report (gndgx.py).
