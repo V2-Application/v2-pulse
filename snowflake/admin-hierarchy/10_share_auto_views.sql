@@ -109,7 +109,8 @@ function q(sql, binds) { return snowflake.createStatement({sqlText: sql, binds: 
 function one(sql, binds) { var r = q(sql, binds); r.next(); return r.getColumnValue(1); }
 function lit(t) { return "'" + String(t).replace(/'/g, "''") + "'"; }
 // 15-Dec-2026: the share copy keeps dates as text ("2026-06-21T00:00:00"). A column whose filled cells are all such dates
-// becomes a real DATE (Pulse shows and filters it as a date); in any other column a date-time cell loses its "T00:00:00".
+// becomes a real DATE (Pulse shows and filters it as a date); in any other column a date cell reads like Pulse's own dates
+// ("21-Jun-2026", with " 14:30" when it has a time), so one report never shows two date styles.
 var MIDNIGHT_RE = '^[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00([.]0+)?Z?$';
 var ISO_RE = '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z?$';
 function dateCols(id, headerLast) {
@@ -123,8 +124,8 @@ function dateCols(id, headerLast) {
 function colExpr(j, isDate, name) {
   var v = 'CELLS[' + j + ']::varchar';
   if (isDate) return 'try_to_date(left(trim(' + v + '), 10)) as "' + name + '"';
-  return "case when regexp_like(trim(" + v + "), '" + MIDNIGHT_RE + "') then left(trim(" + v + "), 10) " +
-         "when regexp_like(trim(" + v + "), '" + ISO_RE + "') then replace(left(trim(" + v + "), 19), 'T', ' ') " +
+  return "case when regexp_like(trim(" + v + "), '" + MIDNIGHT_RE + "') then to_char(try_to_date(left(trim(" + v + "), 10)), 'DD-Mon-YYYY') " +
+         "when regexp_like(trim(" + v + "), '" + ISO_RE + "') then to_char(try_to_timestamp_ntz(left(trim(" + v + "), 19)), 'DD-Mon-YYYY HH24:MI') " +
          "else " + v + ' end as "' + name + '"';
 }
 var REG = 'V2RETAIL.PULSE.SHARE_AUTO_SHEET', ROWS = 'V2RETAIL.PULSE.SHARE_AUTO_ROWS', RAW = 'V2RETAIL.BRONZE.DEPT_DASHBOARD_RAW';
