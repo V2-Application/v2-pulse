@@ -2171,7 +2171,8 @@
   }
 
   // ── the dialog: the report's rows at a level, one group's columns, a button to the full report
-  var D = { c: null, lvl: "", g: 0, sort: null };   // sort: {k: column index, d: 1 asc / -1 desc} (15-Dec-2026, point 7)
+  var D = { c: null, lvl: "", g: 0, sort: null };
+  var ZMRE = /^(ZONAL ?HEAD|ZM ?NAME|ZM_?NM|ZM|ZONAL ?MANAGER|ZH)$/, CMRE = /^(CM_?NM|CM ?NAME|CM|CLUSTER ?MANAGER)$/;   // sort: {k: column index, d: 1 asc / -1 desc} (15-Dec-2026, point 7)
   function openDlg(c) {
     if (!c.__g) return;
     D.c = c; D.sort = null;
@@ -2201,7 +2202,9 @@
     box.innerHTML = '<div class="msg">Loading…</div>'; stat.textContent = "";
     var key = D.c.id + D.lvl + D.g;
     D.key = key;
-    (c.virtual && st.scope ? vrows(c).then(function (rows) { return vmodel(c, inScope(rows), D.lvl); }) : load(c, D.lvl)).then(function (m) {
+    Promise.all([c.virtual && st.scope ? vrows(c).then(function (rows) { return vmodel(c, inScope(rows), D.lvl); }) : load(c, D.lvl),
+                 storeMap().catch(function () { return {}; })]).then(function (z) {
+      var m = z[0], SM = z[1] || {};
       if (D.key !== key) return;
       var s = src(c, D.lvl), gsel = D.gs[D.g], g = groups(c, m).filter(function (x) { return x.key === gsel.key; })[0];
       if (!g) { box.innerHTML = '<div class="msg">' + esc(gsel.label) + " is not on the " + esc(D.lvl.toLowerCase()) + " wise sheet. Pick another level or group.</div>"; return; }
@@ -2220,6 +2223,26 @@
       var SCD = /^(ST ?[-_]? ?CD|ST ?CODE|STORE ?CODE|STORE ?CD|STOREID|STORE ID|EMP WORK LOC-CD)$/, SNM = /^(ST ?[-_]? ?NM|ST ?[-_]? ?NAME|STORE ?NAME|STORE|LOC NAME|LOCATION)$/;
       var scd = lab.filter(function (k) { return SCD.test(up(norm(m.cols[k].name))); })[0], snm = scd === undefined ? undefined : lab.filter(function (k) { return k !== scd && SNM.test(up(norm(m.cols[k].name))); })[0];
       if (scd !== undefined && snm !== undefined) lab = lab.filter(function (k) { return k !== snm; });
+      // 15-Dec-2026 (user, point 5): the zone tab shows each zone's zonal head, the cluster tab its CM, the store tab the store's CM and
+      // zonal head - added after the level column when the sheet has no such column (names: the store master, as the cards' lists)
+      var cols = m.cols.slice(), xs = [];
+      function hasCol(re) { return m.lab.some(function (k) { return re.test(up(norm(m.cols[k].name))); }); }
+      function nm(L, v) { var x = norm(v), y = x ? NAMES[L][up(x)] : ""; return y || ""; }
+      function stOf(r) { return scd === undefined ? {} : SM[up(norm(r[scd]))] || {}; }
+      var kcol = D.lvl === "ZONE" ? m.zc : D.lvl === "CLUSTER" ? m.cc : D.lvl === "STORE" ? scd : undefined;
+      if (D.lvl === "ZONE" && m.zc >= 0 && !hasCol(ZMRE)) xs.push(["ZONAL HEAD", function (r) { return nm("ZONE", r[m.zc]); }]);
+      if (D.lvl === "CLUSTER" && m.cc >= 0 && !hasCol(CMRE)) xs.push(["CM", function (r) { return nm("CLUSTER", r[m.cc]); }]);
+      if (D.lvl === "STORE" && scd !== undefined) {
+        if (!hasCol(CMRE)) xs.push(["CM", function (r) { return nm("CLUSTER", m.cc >= 0 && norm(r[m.cc]) ? r[m.cc] : stOf(r).cluster); }]);
+        if (!hasCol(ZMRE)) xs.push(["ZONAL HEAD", function (r) { return nm("ZONE", m.zc >= 0 && norm(r[m.zc]) ? r[m.zc] : stOf(r).zone); }]);
+      }
+      if (xs.length && kcol !== undefined && kcol >= 0) {
+        var x0 = cols.length, at = lab.indexOf(kcol);
+        xs.forEach(function (x) { cols.push({ name: x[0], fmt: "text" }); });
+        Array.prototype.splice.apply(lab, [at < 0 ? lab.length : at + 1, 0].concat(xs.map(function (x, i) { return x0 + i; })));
+        var ext = function (r) { return isTot(m, r) ? r.concat(xs.map(function () { return ""; })) : r.concat(xs.map(function (x) { return x[1](r); })); };
+        tot = tot.map(ext); body = body.map(ext);
+      }
       function lcell(r, k) { return k === scd && r[k] != null && r[k] !== "" ? sname(r[k], snm === undefined ? "" : r[snm]) : r[k]; }
       // 15-Dec-2026 (user, point 7): a heading click sorts the rows (TOTAL stays on top); numbers high first, text A-Z, third click = report order
       var sp = D.sort && (lab.indexOf(D.sort.k) >= 0 || mets.some(function (x) { return x.i === D.sort.k; })) ? D.sort : null;
@@ -2235,7 +2258,7 @@
         }).map(function (z) { return z[0]; });
       }
       function sh(k) { return ' data-sk="' + k + '" aria-sort="' + (sp && sp.k === k ? (sp.d > 0 ? "ascending" : "descending") : "none") + '" title="Sort"'; }
-      var head = '<table><thead><tr>' + lab.map(function (k) { return '<th class="t" scope="col"' + sh(k) + ">" + esc(k === scd ? "STORE" : norm(m.cols[k].name)) + "</th>"; }).join("") +
+      var head = '<table><thead><tr>' + lab.map(function (k) { return '<th class="t" scope="col"' + sh(k) + ">" + esc(k === scd ? "STORE" : norm(cols[k].name)) + "</th>"; }).join("") +
         mets.map(function (x) { return '<th scope="col"' + sh(x.i) + '><span class="g">' + esc(g.label) + "</span>" + esc(x.label) + "</th>"; }).join("") + "</tr></thead><tbody>";
       function tr(r, t) {
         return "<tr" + (t ? ' class="tot"' : "") + ">" + lab.map(function (k, i) { var v = lcell(r, k); return '<td class="t">' + esc(v == null ? (t && i === 0 ? "TOTAL" : "") : v) + "</td>"; }).join("") +
