@@ -1,6 +1,7 @@
 /* 07-Dec-2026: hand-patched bundle chunks are served without Cache-Control, so Chrome may keep the OLD Canvas (old Time picker, no
    Date/Month/Year/Range tabs) from its heuristic cache. Once per CB version: re-download the patched chunks bypassing the cache, then reload once. */
-(function(){try{var V='20261207cb1',K='pxChunkV',C=['/assets/Canvas-CX7P4GnH.js','/assets/ReportView-BWRR0xh7.js'];
+/* 15-Dec-2026: rf1 = Canvas patched for the row-heading value filters (dashboard tree tables). */
+(function(){try{var V='20261215rf2',K='pxChunkV',C=['/assets/Canvas-CX7P4GnH.js','/assets/ReportView-BWRR0xh7.js'];
   if(typeof localStorage==='undefined'||localStorage.getItem(K)===V||!window.fetch)return;
   Promise.all(C.map(function(u){return fetch(u,{cache:'reload',credentials:'same-origin'}).catch(function(){})})).then(function(){
     localStorage.setItem(K,V);if(performance.getEntriesByType('resource').some(function(r){return C.some(function(c){return r.name.indexOf(c)>=0})}))location.reload()})}catch(e){}})();
@@ -250,9 +251,12 @@
 })();
 
 /* 01-Dec-2026: dashboard table column filter (▽) popup was hidden under the frozen first column(s) (pulse-freeze: frozen th z-index 4,
-   other header cells z-index 1 -> the popup inside them is clipped). Raise the header cell that holds an open filter popup. */
+   other header cells z-index 1 -> the popup inside them is clipped). Raise the header cell that holds an open filter popup.
+   15-Dec-2026 (user: "fix ui" - the Rows by > Add level list was covered by the PRESENTATION heading): only a filter button
+   (aria-haspopup) counts; the block headings' fold buttons are aria-expanded="true" whenever the block is open, which lifted
+   every open block heading to 60, above the Add level list (z-30). */
 (function(){var s=document.createElement('style');s.id='px-colfilter-z';
-  s.textContent='th:has(> [aria-expanded="true"]),th:has(.card){z-index:60 !important}';
+  s.textContent='th:has(> [aria-haspopup][aria-expanded="true"]),th:has(.card){z-index:60 !important}';
   (document.head||document.documentElement).appendChild(s)})();
 
 /* 03-Dec-2026 (user: "in this report pls give the download excel ... bulk export, all data to be download at once, 72k line items" -

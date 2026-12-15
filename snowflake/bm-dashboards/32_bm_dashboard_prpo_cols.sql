@@ -8,7 +8,12 @@
 --   M0_AUTO_OTB .. M5_AUTO_OTB    AUTO OTB per PR-PO month from PULSE.PLN_VAR_PO_PR_PO_MJ (PR-PO MJ, B&M > PO RAISING), '000
 --                                 like M*_OTB; only when its current month equals the dashboard's M0 month. (First version
 --                                 used GOLD.PROTB_PR_VS_PO - wrong per the user, replaced the same day.)
---   DC_SHORT_QTY / _VAL           DC short of the current month from the same PR-PO MJ data ('000 / lakh).
+--   DC_SHORT_QTY / _VAL           DC short of the current month ('000 / lakh). PR-PO MJ has 0 everywhere (its source hard-codes
+--                                 it), so per the user (15-Dec) "DC MBQ minus DC stock for now": per MAJ_CAT of the live
+--                                 purchase plan AKS_GOLD.MTF_PP_PLAN (RDC 'CO', current month), max(BGT_DC_MBQ - DC_STK_Q, 0),
+--                                 x1000 = pieces; MAJ_CAT -> SUB_DIVISION via BRONZE.ZMC_MASTER. Value = qty x ACP
+--                                 (GLD_STATE_MAJCAT_FIX, as Planning > DC & CO CF Stock), else the PR-PO MJ PO cost per piece.
+--                                 Replace with the MIS report's own DC SHORT once its source is known.
 --   OVERDUE_PO_QTY / _VAL         open PO qty ('000) / value (lakh) past the current delivery date (CRNT_DEL_AGING > 0).
 --   STAT_OVR_AGING_QTY / _VAL     open PO qty ('000) / value (lakh) whose current T&A status is over its ageing
 --                                 (CRNT_STAT_OVER_AGING > 0). Both from GOLD.TNA_GRC_PEND_RPT, latest REPORT_DATE.
@@ -64,15 +69,31 @@ pag as (
 -- 15-Dec-2026 (v2, user: "auto otb data is coming wrong"): AUTO OTB per month and DC SHORT from the PR-PO MJ data behind
 -- B&M > PO RAISING (PULSE.PLN_VAR_PO_PR_PO_MJ, copy of SILVER.VW_VAR_PO_PR_PO_MJ_RPT_V every 30 min). Qty in pieces there -> '000;
 -- value in rupees -> lakh. BAND_NO 0 = current month (CM) = the dashboard's M0; m0l guards the month alignment.
--- DC SHORT = current month (BAND_NO 0) only.
 ao as (
   select upper(trim(SUB_DIV)) sd,
     max(iff(BAND_NO = 0, upper(to_char(to_date(DEL_MONTH || '-01'), 'MON-YY')), null)) m0l,
     sum(iff(BAND_NO = 0, AUTO_OTB_Q, 0)) / 1e3 a0, sum(iff(BAND_NO = 1, AUTO_OTB_Q, 0)) / 1e3 a1,
     sum(iff(BAND_NO = 2, AUTO_OTB_Q, 0)) / 1e3 a2, sum(iff(BAND_NO = 3, AUTO_OTB_Q, 0)) / 1e3 a3,
-    sum(iff(BAND_NO = 4, AUTO_OTB_Q, 0)) / 1e3 a4, sum(iff(BAND_NO = 5, AUTO_OTB_Q, 0)) / 1e3 a5,
-    sum(iff(BAND_NO = 0, DC_SHORT_QTY, 0)) / 1e3 dcs_q, sum(iff(BAND_NO = 0, DC_SHORT_VAL, 0)) / 1e5 dcs_v
+    sum(iff(BAND_NO = 4, AUTO_OTB_Q, 0)) / 1e3 a4, sum(iff(BAND_NO = 5, AUTO_OTB_Q, 0)) / 1e3 a5
   from V2RETAIL.PULSE.PLN_VAR_PO_PR_PO_MJ
+  group by 1),
+-- 15-Dec-2026 (v3): DC SHORT = DC MBQ - DC stock, current month, per MAJ_CAT, never below 0 (see header)
+dcp as (
+  select p.MAJ_CAT, sum(greatest(coalesce(p.BGT_DC_MBQ, 0) - coalesce(p.DC_STK_Q, 0), 0)) * 1000 q
+  from V2RETAIL.AKS_GOLD.MTF_PP_PLAN p
+  where p.MONTH_ID = to_number(to_char(convert_timezone('Asia/Kolkata', current_timestamp())::date, 'YYYYMM'))
+  group by 1),
+dmj as (select MAJ_CAT, max(SUB_DIVISION) sd from V2RETAIL.BRONZE.ZMC_MASTER group by 1),
+dap as (select PERIOD from V2RETAIL.AKS_GOLD.GLD_STATE_MAJCAT_FIX where ACP > 0 group by 1 order by max(BUILT_AT) desc limit 1),
+dac as (select MAJ_CAT, avg(ACP) r from V2RETAIL.AKS_GOLD.GLD_STATE_MAJCAT_FIX where ACP > 0 and PERIOD = (select PERIOD from dap) group by 1),
+daa as (select MAJ_CAT, avg(ACP) r from V2RETAIL.AKS_GOLD.GLD_STATE_MAJCAT_FIX where ACP > 0 group by 1),
+dpo as (select upper(trim(MAJ_CAT)) MAJ_CAT, sum(TOTAL_PO_RAISED_VAL) / nullif(sum(TOTAL_PO_RAISED_QTY), 0) r
+        from V2RETAIL.PULSE.PLN_VAR_PO_PR_PO_MJ where TOTAL_PO_RAISED_QTY > 0 and TOTAL_PO_RAISED_VAL > 0 group by 1),
+dcs as (
+  select upper(trim(dmj.sd)) sd, sum(dcp.q) / 1e3 dcs_q, sum(dcp.q * coalesce(dac.r, daa.r, dpo.r, 0)) / 1e5 dcs_v
+  from dcp join dmj on dmj.MAJ_CAT = dcp.MAJ_CAT
+  left join dac on dac.MAJ_CAT = dcp.MAJ_CAT left join daa on daa.MAJ_CAT = dcp.MAJ_CAT
+  left join dpo on dpo.MAJ_CAT = upper(trim(dcp.MAJ_CAT))
   group by 1),
 -- 15-Dec-2026: overdue and status-over-ageing open POs from T&A (GOLD.TNA_GRC_PEND_RPT, latest REPORT_DATE)
 tna as (
@@ -98,7 +119,8 @@ select s.*,
   cast(a.a3 as number(18,2)) M3_AUTO_OTB, cast(a.a4 as number(18,2)) M4_AUTO_OTB, cast(a.a5 as number(18,2)) M5_AUTO_OTB,
   cast(t.od_q as number(18,2)) OVERDUE_PO_QTY, cast(t.od_v as number(18,2)) OVERDUE_PO_VAL,
   cast(t.so_q as number(18,2)) STAT_OVR_AGING_QTY, cast(t.so_v as number(18,2)) STAT_OVR_AGING_VAL,
-  cast(a.dcs_q as number(18,2)) DC_SHORT_QTY, cast(a.dcs_v as number(18,2)) DC_SHORT_VAL
+  cast(iff(s.REPORT_DATE = mx.rd, coalesce(d.dcs_q, 0), null) as number(18,2)) DC_SHORT_QTY,
+  cast(iff(s.REPORT_DATE = mx.rd, coalesce(d.dcs_v, 0), null) as number(18,2)) DC_SHORT_VAL
 from V2RETAIL.SILVER.V_BI_BM_DASHBOARD_SUBDIV s
 cross join mx
 left join flr f on f.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd
@@ -106,4 +128,5 @@ left join ppt p on p.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd
 left join pag pg on pg.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd
 cross join lab
 left join ao a on a.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd and a.m0l = lab.m0
-left join tna t on t.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd;
+left join tna t on t.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd
+left join dcs d on d.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd;

@@ -1,0 +1,149 @@
+-- CREDITORS REPORT (finance 04-CREDITORS-REPORT-WISE), 2026-10-21.
+-- Source: SAP ZRFI_CREDITOR02 (program ZFI_CREDITOR_NEW_REP) through its RFC wrapper ZRFC_CREDITORS_LOVABL,
+-- one call per vendor, open items as of SNAP_DATE. Loaded daily 05:50 IST (07:30 until 05-Dec-2026) by the VM job creditors_gold.py.
+-- Parity 20-Oct-2026 vs finance's file: 7 vendors (1,927..1 docs), every document and amount equal.
+-- Idempotent: create if not exists / create or replace ... copy grants.
+
+create table if not exists V2RETAIL.GOLD.CREDITORS_OPEN_ITEM (
+  SNAP_DATE DATE,                  -- open items as of this date (the RFC's POSTING_DATE)
+  COMPANY_CODE VARCHAR, VENDOR VARCHAR, VENDOR_NAME VARCHAR, CITY VARCHAR, RECON_ACCOUNT VARCHAR,
+  BUS_AREA VARCHAR, BUS_AREA_DESC VARCHAR, NATURE VARCHAR, DIVISION VARCHAR, SUB_DIVISION VARCHAR,
+  DOC_TYPE VARCHAR, DOC_NO VARCHAR, FISC_YEAR VARCHAR, DOC_DATE DATE, POSTING_DATE DATE,
+  PAY_TERM VARCHAR, CR_DAYS NUMBER, DUE_DATE DATE, OD_DAYS NUMBER, DAYS_SINCE_POSTING NUMBER, AGE_GROUP VARCHAR,
+  BASE_AMT NUMBER(18,2), TAX_AMT NUMBER(18,2), TDS NUMBER(18,2),
+  PAYABLE NUMBER(18,2),            -- net payable (positive)
+  ADVANCE NUMBER(18,2),            -- advance amount (positive)
+  NET_CREDITORS NUMBER(18,2),      -- advance - payable: negative = we owe the vendor (finance's NET AMT)
+  ADV_WITHOUT_PI NUMBER(18,2),
+  AGE_0_30 NUMBER(18,2), AGE_31_60 NUMBER(18,2), AGE_61_120 NUMBER(18,2), AGE_121_180 NUMBER(18,2),
+  AGE_181_365 NUMBER(18,2), AGE_366_730 NUMBER(18,2), AGE_OVER_730 NUMBER(18,2),
+  BILL_DETAIL VARCHAR, LINE_TEXT VARCHAR, MIRO_NO VARCHAR, MAT_DOC_YEAR VARCHAR, MAT_DOC VARCHAR,
+  GATE_ENTRY VARCHAR, VENDOR_INV_NO VARCHAR, VENDOR_INV_DATE DATE, VENDOR_INV_QTY NUMBER(18,3),
+  VENDOR_INV_VALUE NUMBER(18,2), PO_NO VARCHAR, SCHEDULE_GROUP VARCHAR, GL_ACCOUNT VARCHAR,
+  LOADED_AT TIMESTAMP_NTZ
+);
+grant select, insert, delete on table V2RETAIL.GOLD.CREDITORS_OPEN_ITEM to role CRM_DEV_ROLE;
+
+-- 2026-11-28 (user: "advances ageing, tagging and pure tagging, GST nos from the GRC bill check and the SAP"):
+-- per vendor, the GSTIN read from the vendor's scanned bills in FinanceHUB's GRC bill check (public.grc_check_rows:
+-- latest scan_gstin, and how many bills matched SAP / differed / had no GSTIN). Loaded from FinanceHUB (first load
+-- 28-Nov-2026 by hand: 832 vendors, 51,743 bills); a daily copy is a follow-up.
+create table if not exists V2RETAIL.GOLD.CREDITORS_GRC_GST (
+  VENDOR VARCHAR, BILL_GSTIN VARCHAR, BILLS_CHECKED NUMBER, BILLS_GST_SAME NUMBER, BILLS_GST_DIFFERENT NUMBER,
+  BILLS_GST_MISSING NUMBER, BILLS_GST_CHECK_MANUALLY NUMBER, BILL_GSTIN_COUNT NUMBER, LAST_CHECKED DATE, LOADED_AT TIMESTAMP_NTZ);
+-- the FinanceHUB edge function grc-gst-sf-sync (DHYANU_SVC as CRM_DEV_ROLE) replaces the rows daily
+grant select, insert, delete on table V2RETAIL.GOLD.CREDITORS_GRC_GST to role CRM_DEV_ROLE;
+
+-- 2026-12-15 (2): CREDITORS REPORT DIVISION, SUB_DIVISION and NATURE = the values in the finance creditors file
+-- (09-CREDITORS-REPORT-WISE), not the SAP values. Replaces snowflake_creditors_div_map.sql (DIV only, same day).
+-- 14-Dec: file vs SAP differed on DIV 5,295 / SUB-DIV 4,487 / Nature 7,623 of 16,731 lines.
+-- Map GOLD.CREDITORS_FIN_MAP is loaded by deploy/load_creditors_fin_map.py (delete + insert per finance file).
+-- Per attribute the view takes the vendor row (SAP_VALUE = *), else the vendor + SAP value row, else the SAP value
+-- (Nature then falls back to the vendor code first digit as before). New columns SAP_DIVISION, DIVISION_SOURCE,
+-- SAP_SUB_DIVISION, SUB_DIVISION_SOURCE, SAP_NATURE; NATURE_SOURCE gains FINANCE FILE. NOTE: CASHFLOW_GROUP and
+-- CASHFLOW_HEAD follow NATURE on non-advance lines, so they move with it.
+-- Run as DHYANU_SVC / PROGRAMMER_DEV_ROLE (sf_admin.py). No apostrophes in comments: sf_admin splits on quote counts.
+-- 2026-12-15 (3): OVERDUE AGEING columns OD_AGE_GROUP, OD_NOT_DUE, OD_TOTAL, OD_1_30 .. OD_OVER_365 (PAYABLE split by OD_DAYS).
+
+create table if not exists V2RETAIL.GOLD.CREDITORS_FIN_MAP (
+  ATTR varchar,
+  VENDOR varchar,
+  SAP_VALUE varchar,
+  FIN_VALUE varchar,
+  SRC_FILE varchar,
+  SRC_DATE date,
+  LOADED_AT timestamp_ntz);
+
+create or replace view V2RETAIL.PULSE.V_FIN_CREDITORS copy grants as
+  with fm as (select ATTR, VENDOR, SAP_VALUE, max(FIN_VALUE) FIN_VALUE from V2RETAIL.GOLD.CREDITORS_FIN_MAP group by 1, 2, 3),
+  v as (
+    select c.* exclude (NATURE, DIVISION, SUB_DIVISION),
+           coalesce(d1.FIN_VALUE, d2.FIN_VALUE, nullif(upper(trim(c.DIVISION)), '')) as DIVISION,
+           nullif(upper(trim(c.DIVISION)), '') as SAP_DIVISION,
+           iff(coalesce(d1.FIN_VALUE, d2.FIN_VALUE) is not null, 'FINANCE FILE', 'SAP') as DIVISION_SOURCE,
+           coalesce(s1.FIN_VALUE, s2.FIN_VALUE, nullif(upper(trim(c.SUB_DIVISION)), '')) as SUB_DIVISION,
+           nullif(upper(trim(c.SUB_DIVISION)), '') as SAP_SUB_DIVISION,
+           iff(coalesce(s1.FIN_VALUE, s2.FIN_VALUE) is not null, 'FINANCE FILE', 'SAP') as SUB_DIVISION_SOURCE,
+           coalesce(n1.FIN_VALUE, n2.FIN_VALUE, nullif(upper(trim(c.NATURE)), ''),
+                    case left(ltrim(c.VENDOR, '0'), 1) when '2' then 'TRADING' when '3' then 'CAPITAL' else 'EXPENSES' end) as NATURE,
+           nullif(upper(trim(c.NATURE)), '') as SAP_NATURE,
+           case when coalesce(n1.FIN_VALUE, n2.FIN_VALUE) is not null then 'FINANCE FILE'
+                when nullif(trim(c.NATURE), '') is not null then 'SAP' else 'VENDOR CODE' end as NATURE_SOURCE,
+           sum(c.PAYABLE) over (partition by c.SNAP_DATE, c.VENDOR) as V_PAYABLE,
+           sum(c.ADVANCE) over (partition by c.SNAP_DATE, c.VENDOR) as V_ADVANCE
+    from V2RETAIL.GOLD.CREDITORS_OPEN_ITEM c
+    left join fm d1 on d1.ATTR = 'DIV' and d1.VENDOR = ltrim(c.VENDOR, '0') and d1.SAP_VALUE = '*'
+    left join fm d2 on d2.ATTR = 'DIV' and d2.VENDOR = ltrim(c.VENDOR, '0') and d2.SAP_VALUE = coalesce(upper(trim(c.DIVISION)), '')
+    left join fm s1 on s1.ATTR = 'SUB_DIV' and s1.VENDOR = ltrim(c.VENDOR, '0') and s1.SAP_VALUE = '*'
+    left join fm s2 on s2.ATTR = 'SUB_DIV' and s2.VENDOR = ltrim(c.VENDOR, '0') and s2.SAP_VALUE = coalesce(upper(trim(c.SUB_DIVISION)), '')
+    left join fm n1 on n1.ATTR = 'NATURE' and n1.VENDOR = ltrim(c.VENDOR, '0') and n1.SAP_VALUE = '*'
+    left join fm n2 on n2.ATTR = 'NATURE' and n2.VENDOR = ltrim(c.VENDOR, '0') and n2.SAP_VALUE = coalesce(upper(trim(c.NATURE)), '')),
+  sg as (select ltrim(LIFNR, '0') VENDOR, max(nullif(upper(trim(STCD3)), '')) SAP_GSTIN from V2RETAIL.BRONZE.LFA1 group by 1),
+  ad as (select BELNR, GJAHR, VENDOR, max(ADV_GL) ADV_GL from V2RETAIL.GOLD.CREDITORS_ADV_DOC where UMSKZ = 'A' group by 1, 2, 3),
+  gl as (select ltrim(SAKNR, '0') GL, max(TXT50) GL_NAME from V2RETAIL.BRONZE.SKAT
+         where SPRAS in ('E', 'EN') and KTOPL = '1000' group by 1),
+  a as (
+    select v.*, ad.ADV_GL, ag.GL_NAME as ADV_GL_NAME,
+           case when ad.ADV_GL is null then null
+                when ag.GL_NAME ilike '%trade%' then 'TRADING'
+                when ag.GL_NAME ilike '%capex%' or ag.GL_NAME ilike '%capital%' then 'CAPITAL'
+                when ag.GL_NAME ilike '%employee%' then 'EMPLOYEE'
+                else 'EXPENSES' end as ADV_TYPE,
+           ap.EBELN as ADV_PO, ap.BSART as ADV_PO_TYPE, ap.ACCT_ASSIGN as ADV_PO_ACCT,
+           iff(ap.MATGRP_NAME ilike 'material group%', null, ap.MATGRP_NAME) as ADV_PO_MATGRP,
+           ap.PO_GL as ADV_PO_GL, pg.GL_NAME as ADV_PO_GL_NAME
+    from v
+    left join ad on ad.BELNR = ltrim(v.DOC_NO, '0') and ad.GJAHR = v.FISC_YEAR::varchar and ad.VENDOR = ltrim(v.VENDOR, '0')
+    left join gl ag on ag.GL = ltrim(ad.ADV_GL, '0')
+    left join V2RETAIL.GOLD.CREDITORS_ADV_PO ap
+           on ad.ADV_GL is not null and ap.EBELN = V2RETAIL.GOLD.FN_TEXT_PO(v.LINE_TEXT) and ap.VENDOR = ltrim(v.VENDOR, '0')
+    left join gl pg on pg.GL = ltrim(ap.PO_GL, '0'))
+  select v.* exclude (V_PAYABLE, V_ADVANCE),
+         iff(v.ADV_GL is not null, 'A', null) as SPL_GL,
+         iff(v.ADV_GL is not null, v.ADV_TYPE, v.NATURE) as CASHFLOW_GROUP,
+         iff(v.ADV_GL is not null, coalesce(v.ADV_PO_GL_NAME, v.ADV_PO_MATGRP, v.ADV_GL_NAME), v.NATURE) as CASHFLOW_HEAD,
+         case when v.ADV_GL is null then null when v.ADV_PO_GL is not null then 'PO GL'
+              when v.ADV_PO_MATGRP is not null then 'PO MATERIAL GROUP' else 'ADVANCE GL' end as CASHFLOW_HEAD_FROM,
+         iff(v.NET_CREDITORS < 0, 'PAYABLE', 'ADVANCE') as BALANCE_SIDE,
+         iff(v.OD_DAYS > 0, 'OVERDUE', 'NOT DUE') as DUE_STATUS,
+         -- 2026-12-15 (3) OVERDUE AGEING tab: payable split by days past the due date (OD_DAYS), advances not included
+         case when coalesce(v.OD_DAYS, 0) <= 0 then '0 NOT DUE' when v.OD_DAYS <= 30 then '1 OD 1-30'
+              when v.OD_DAYS <= 60 then '2 OD 31-60' when v.OD_DAYS <= 90 then '3 OD 61-90'
+              when v.OD_DAYS <= 180 then '4 OD 91-180' when v.OD_DAYS <= 365 then '5 OD 181-365'
+              else '6 OD OVER 365' end as OD_AGE_GROUP,
+         iff(coalesce(v.OD_DAYS, 0) <= 0, v.PAYABLE, 0) as OD_NOT_DUE,
+         iff(v.OD_DAYS > 0, v.PAYABLE, 0) as OD_TOTAL,
+         iff(v.OD_DAYS between 1 and 30, v.PAYABLE, 0) as OD_1_30,
+         iff(v.OD_DAYS between 31 and 60, v.PAYABLE, 0) as OD_31_60,
+         iff(v.OD_DAYS between 61 and 90, v.PAYABLE, 0) as OD_61_90,
+         iff(v.OD_DAYS between 91 and 180, v.PAYABLE, 0) as OD_91_180,
+         iff(v.OD_DAYS between 181 and 365, v.PAYABLE, 0) as OD_181_365,
+         iff(v.OD_DAYS > 365, v.PAYABLE, 0) as OD_OVER_365,
+         to_char(max(v.LOADED_AT) over (), 'DD-Mon-YYYY HH24:MI') || ' IST' as LAST_REFRESHED,
+         iff(v.ADVANCE > 0, v.AGE_0_30, 0) as ADV_AGE_0_30, iff(v.ADVANCE > 0, v.AGE_31_60, 0) as ADV_AGE_31_60,
+         iff(v.ADVANCE > 0, v.AGE_61_120, 0) as ADV_AGE_61_120, iff(v.ADVANCE > 0, v.AGE_121_180, 0) as ADV_AGE_121_180,
+         iff(v.ADVANCE > 0, v.AGE_181_365, 0) as ADV_AGE_181_365, iff(v.ADVANCE > 0, v.AGE_366_730, 0) as ADV_AGE_366_730,
+         iff(v.ADVANCE > 0, v.AGE_OVER_730, 0) as ADV_AGE_OVER_730,
+         v.V_PAYABLE as VENDOR_PAYABLE, v.V_ADVANCE as VENDOR_ADVANCE,
+         case when v.V_ADVANCE > 0 and v.V_PAYABLE > 0 and abs(v.V_ADVANCE - v.V_PAYABLE) <= 100 then 'PURE TAGGING'
+              when v.V_ADVANCE > 0 and v.V_PAYABLE > 0 then 'TAGGED'
+              when v.V_ADVANCE > 0 then 'ADVANCE ONLY' else 'PAYABLE ONLY' end as TAG_STATUS,
+         iff(v.ADVANCE > 0 and v.V_ADVANCE > 0, round(v.ADVANCE * least(v.V_ADVANCE, v.V_PAYABLE) / v.V_ADVANCE, 2), 0) as TAGGED_ADV,
+         iff(v.ADVANCE > 0 and v.V_ADVANCE > 0, v.ADVANCE - round(v.ADVANCE * least(v.V_ADVANCE, v.V_PAYABLE) / v.V_ADVANCE, 2), 0) as UNTAGGED_ADV,
+         iff(v.ADVANCE > 0 and v.V_PAYABLE > 0 and abs(v.V_ADVANCE - v.V_PAYABLE) <= 100, v.ADVANCE, 0) as PURE_TAG_ADV,
+         iff(v.V_ADVANCE > 0 and v.V_PAYABLE > 0 and abs(v.V_ADVANCE - v.V_PAYABLE) <= 100, v.VENDOR, null) as PURE_TAG_VENDOR,
+         iff(v.V_ADVANCE > 0 and v.V_PAYABLE > 0 and abs(v.V_ADVANCE - v.V_PAYABLE) > 100, v.VENDOR, null) as TAG_VENDOR,
+         iff(v.V_ADVANCE > 0 and v.V_PAYABLE > 0 and abs(v.V_ADVANCE - v.V_PAYABLE) <= 100, v.DOC_NO, null) as PURE_TAG_DOC,
+         iff(v.V_ADVANCE > 0 and v.V_PAYABLE > 0 and abs(v.V_ADVANCE - v.V_PAYABLE) > 100, v.DOC_NO, null) as TAG_DOC,
+         iff(v.ADVANCE > 0 and v.V_PAYABLE > 0 and abs(v.V_ADVANCE - v.V_PAYABLE) > 100, v.ADVANCE, 0) as TAG_ADV,
+         sg.SAP_GSTIN, g.BILL_GSTIN, g.BILLS_CHECKED, g.BILLS_GST_SAME, g.BILLS_GST_DIFFERENT, g.BILLS_GST_MISSING,
+         g.BILLS_GST_CHECK_MANUALLY, g.LAST_CHECKED as GST_LAST_CHECKED,
+         case when sg.SAP_GSTIN is null then 'NO GSTIN IN SAP'
+              when g.VENDOR is null then 'NOT IN GRC CHECK'
+              when g.BILL_GSTIN is null then 'NO GSTIN ON BILL'
+              when g.BILL_GSTIN = sg.SAP_GSTIN then 'MATCH' else 'DIFFERENT' end as GST_STATUS
+  from a v
+  left join sg on sg.VENDOR = ltrim(v.VENDOR, '0')
+  left join V2RETAIL.GOLD.CREDITORS_GRC_GST g on g.VENDOR = ltrim(v.VENDOR, '0');
+
+grant select on view V2RETAIL.PULSE.V_FIN_CREDITORS to role PULSE_SVC_ROLE;

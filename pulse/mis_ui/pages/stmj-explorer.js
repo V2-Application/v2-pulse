@@ -8189,7 +8189,7 @@
     Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/pln-x/" + rk(); } });
     Object.defineProperty(P, "title", { get: function () { return R().t + (dv() ? " · " + dv() : "") + (gp() ? " · " + gp().c[2] + (oneLiner() ? " 1_LINER" : " GAP REPORT") : "") + (pickTxt() ? " · " + pickTxt() : ""); } });
     Object.defineProperty(P, "stem", { get: function () { return rk().toUpperCase().replace(/-/g, "_") + (dv() ? "_" + dv() : ""); } });
-    Object.defineProperty(P, "stateKey", { get: function () { return "plnx3.state." + rk() + (dv() ? "." + dv() : "") + (R().sv ? "." + R().sv : "") + (gp() ? ".gap-" + gp().k : "") + (pickTxt() ? ".pick" : "") + (rk() === "pln-trf-in-req" ? ".my" : rk() === "pln-pur-init" ? ".my3" : ""); } });   // .my (12-Dec-2026): MONTH row level - start from the new standard layout
+    Object.defineProperty(P, "stateKey", { get: function () { return "plnx3.state." + rk() + (dv() ? "." + dv() : "") + (R().sv ? "." + R().sv : "") + (gp() ? ".gap-" + gp().k : "") + (pickTxt() ? ".pick" : "") + (rk() === "pln-trf-in-req" ? ".my2" :rk() === "pln-pur-init" ? ".my4" : ""); } });   // .my (12-Dec-2026): MONTH row level - start from the new standard layout
     // PR-PO | TRF IN | PURCHASE (12-Dec-2026, user: "i want button here pr-po, trf in, purchase - prpo has default report ... in
     // pr po report when click maj_cat so open that maj_cat trf in" / "filter month too"): the PR vs PO report, the TRF IN plan and
     // TRF IN REQ vs TRF OUT as one button strip. TRF IN is its own report, pln-trf-in-req: the TRF IN plan with only TRF IN REQ

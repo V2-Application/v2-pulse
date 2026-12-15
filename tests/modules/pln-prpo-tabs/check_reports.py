@@ -22,7 +22,7 @@ assert px.VIEWS["trf-req-out"]["tile"][0] == "CM_TRF_OUT", px.VIEWS["trf-req-out
 # 12-Dec-2026 (user: "why show all column i need only trf in req column"): the TRF IN button's own report - the TRF IN plan with
 # only TRF IN REQ by default (the menu's pln-trf-in keeps all its columns)
 q = px.REPORTS["pln-trf-in-req"]
-assert q[0] == "trf-req" and q[5] == ["TRF_IN_Q"], q
+assert q[0] == "trf-req" and q[5] == ["TRF_IN_Q", "OP_STK", "CM_SALE", "ST_MBQ", "CL_STK"], q   # 15-Dec-2026: + OP STK, CM SALE, ST MBQ, BGT CL STK
 assert q[4] == ["ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH"], q[4]
 lab = {m[0]: m[1] for m in px.VIEWS["trf-req"]["meas"]}
 assert lab["TRF_IN_Q"] == "TRF IN REQ-Q", lab["TRF_IN_Q"]
@@ -35,10 +35,12 @@ rpt, spec = json.loads(m.group(1)), px.page_spec()
 # 12-Dec-2026 (user: "bgt init pur show in purchase not cm trf out"): the PURCHASE button's report - the approved DFS purchase plan
 # (V_PLN_PP: BGT_PUR_Q = DFS's BGT_PURCHASE_INITIAL x 1000) by RDC, opening with only BGT INIT PUR-Q
 u = px.REPORTS["pln-pur-init"]
-assert u[0] == "pp-init" and u[5] == ["PUR_Q"], u
+assert u[0] == "pp-init" and u[5] == ["PUR_Q", "DC_MBQ", "DC_OP", "GRT_CONS"], u   # 15-Dec-2026: + DC-MBQ, DC-OP-STK, GRT CONSIDERATION QTY
 # 12-Dec-2026 (user: "in purchase no need to show rdc cd rdc nm" / "seg div also"): no RDC / SEG / DIV - rows total over RDCs
 assert u[4] == ["MAJ_CAT", "MONTH"], u[4]   # + "sub division also no need" / "ssn also no need in purchase"
 assert {m[0]: m[1] for m in px.VIEWS["pp-init"]["meas"]}["PUR_Q"] == "BGT INIT PUR-Q"
+_pl = {m[0]: m[1] for m in px.VIEWS["pp-init"]["meas"]}
+assert (_pl["DC_MBQ"], _pl["DC_OP"], _pl["GRT_CONS"]) == ("DC-MBQ", "DC-OP-STK", "GRT CONSIDERATION QTY"), _pl
 assert "RDC" not in px._levels(px.VIEWS["pp-init"]), "PURCHASE shows no RDC"
 assert {m[0]: m[1] for m in px.VIEWS["pp"]["meas"]}["PUR_Q"] == "PUR-Q", "the menu's purchase plan keeps its heading"
 # 12-Dec-2026 (user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also auto pr"):
