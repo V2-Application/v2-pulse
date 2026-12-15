@@ -1213,10 +1213,10 @@ except FileNotFoundError:
 
 
 try:   # ST FLR FIX DETAILS (ST_FLR_FIX DETAIL UPDATED.xlsx layout: 01-ST_FLR_FIX floor wise + 02-ST_WISE_SUMMARY), PULSE.STFX_* built in
-    # Snowflake from the retail app's Retail Planning > ST FLR FIX (build_stfx.py, TASK_V2PULSE_STFX), in Retail Support > PLANNING
+    # Snowflake from the retail app's Retail Planning > ST FLR FIX (build_stfx.py, TASK_V2PULSE_STFX), in Retail Planning > PLANNING
     STFX = Pack("stfx", "/api/v1/st-flr-fix-details", "/st-flr-fix-details", "stfx_spec.json", {"": "/PLANNING/ST FLR FIX DETAILS",
                 "GAP": "/REPORT FORMATS/GAP RPT/ST FLR FIX DETAILS"}, [],
-                "ST FLR FIX Details", tree="custom:retailsupport", owner="RETAIL_OPS", new_folders=True, exclusive=True)   # was Retail Operations > RETAIL PLANNING until 15-Dec-2026
+                "ST FLR FIX Details", tree="custom:retailplanning", owner="RETAIL_OPS", new_folders=True, exclusive=True)   # was Retail Operations > RETAIL PLANNING until 15-Dec-2026
     stfx_router = STFX.router
 except FileNotFoundError:
     STFX, stfx_router = None, APIRouter()

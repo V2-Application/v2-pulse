@@ -1159,7 +1159,7 @@ def seed(cur):
     retailops_nav.seed(cur, rid)
     from . import ro_subjects   # after every Retail Operations seed: files their folders under the subject folders
     ro_subjects.seed(cur, rid)
-    # Retail Support tab: the 15 Audit folders, RETAIL PLANNING moved in as PLANNING (rs_subjects.py, 15-Dec-2026). Own savepoint.
+    # Retail Support tab: the 15 Audit folders (rs_subjects.py, 15-Dec-2026). Own savepoint.
     cur.execute('savepoint rs_subj')
     try:
         from . import rs_subjects
@@ -1169,6 +1169,17 @@ def seed(cur):
         cur.execute('rollback to savepoint rs_subj')
         import logging
         logging.getLogger('pulse').warning('rs_subjects not seeded: %s', _rs_err)
+    # Retail Planning department: the 15 Audit folders, the Retail Planning reports in PLANNING (rp_dept.py, 15-Dec-2026).
+    # After rs_subjects (it takes them from Retail Support > PLANNING) and before sopchk (ST FLR FIX files here). Own savepoint.
+    cur.execute('savepoint rp_dept')
+    try:
+        from . import rp_dept
+        rp_dept.seed(cur, rid)
+        cur.execute('release savepoint rp_dept')
+    except Exception as _rp_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint rp_dept')
+        import logging
+        logging.getLogger('pulse').warning('rp_dept not seeded: %s', _rp_err)
     # the Excel-style packs last: they take the Karma summary / dashboard out of the folders AFTER ro_subjects has merged
     # the copies that karma_sm / karma_yn re-create at the top each start (otherwise those items come back)
     from . import sopchk
@@ -1217,7 +1228,7 @@ def seed(cur):
         cur.execute('rollback to savepoint bm_prpo')
         import logging
         logging.getLogger('pulse').warning('bm_dashboard_prpo not applied: %s', _bmp_err)
-    # Retail Support > PLANNING > LAYOUT folders (layout_folders.py; was Retail Operations > RETAIL PLANNING). Own savepoint.
+    # Retail Planning > PLANNING > LAYOUT folders (layout_folders.py; was Retail Operations > RETAIL PLANNING). Own savepoint.
     cur.execute('savepoint layout_flds')
     try:
         from . import layout_folders
