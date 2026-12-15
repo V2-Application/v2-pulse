@@ -774,7 +774,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261215pdstyles2";
+  var PAGES_V = "20261215rsfix";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {
