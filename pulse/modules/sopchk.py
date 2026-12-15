@@ -746,7 +746,8 @@ class Pack:
             if not fid:
                 continue
             code = "%s-%s" % (self.code, s["key"].lower().replace("_", "-"))
-            matrix = ("gap_" if s.get("matrix") == "gap" else "report_") + ("one" if s["kind"] == "one" else "detail")
+            # "mkind" (15-Dec-2026, INSTALLED FIXTURE VS BGT FIX GAP REPORT): the library section when it is not the sheet's kind
+            matrix = ("gap_" if s.get("matrix") == "gap" else "report_") + (s.get("mkind") or ("one" if s["kind"] == "one" else "detail"))
             desc = "%s sheet of %s (%s rows), same columns and grouped headers as the Excel." % (s["sheet"], self.spec["source"], s["rows"])
             cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
                         " values (%s,%s,%s,%s,%s,'Data Platform','link',%s,%s,%s) on conflict (code) do update"
@@ -1343,6 +1344,9 @@ def seed(cur, rid=None):
             p.seed(cur)
     from . import dwrxlx   # Planning > SALE PLAN > DAY-WISE RXL TD-MTD SALES SUMMARY (the uploaded workbook as is)
     dwrxlx.seed(cur)
+    from . import instfix   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > INSTALLED FIXTURE VS BGT FIX GAP REPORT (15-Dec-2026)
+    if instfix.INSTFIX:
+        instfix.INSTFIX.seed(cur)
     try:   # Audit > AUDIT-COCKPIT: link to the CEO-style Audit Cockpit page (audit_cockpit.py), after the Audit folders exist
         from . import audit_cockpit
         audit_cockpit.seed(cur)
