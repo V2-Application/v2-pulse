@@ -1811,10 +1811,10 @@
       rows = inScope(rows);
       // 14-Dec-2026 (user): OLD = opened at least one year before the TD date, NEW = opened within the last year
       var td0 = cardOf("rxl").__date || "", y1 = td0 ? (Number(td0.slice(0, 4)) - 1) + td0.slice(4, 10) : "", old = 0, nw = 0, nod = 0;
-      var s = {}, n2 = 0, off = 0, pm = { a: 0, n: 0 };
+      var s = {}, n2 = 0, off = 0, pm = { a: 0, n: 0, ms: 0, ys: 0 };
       rows.forEach(function (r) {
         if (r.f.MTD_ACTUAL > 0) { n2++; if (r.open && r.open <= y1) old++; else if (r.open) nw++; else nod++; } if (!(r.f.TD_ACTUAL > 0)) off++; for (var k in r.f) s[k] = (s[k] || 0) + r.f[k];
-        if (r.f.AREA_SQFT > 0) { pm.a += r.f.AREA_SQFT; pm.n++; }
+        if (r.f.AREA_SQFT > 0) { pm.a += r.f.AREA_SQFT; pm.n++; pm.ms += r.f.MTD_ACTUAL || 0; pm.ys += r.f.YTD_ACTUAL || 0; }
       });
       var dt = cardOf("rxl").__date || "";
       // 08-Dec-2026 security: the third cell goes to innerHTML - escape the server's date
@@ -1826,14 +1826,14 @@
       var lyS = String(rc.__lyTo || ""), lyTo = lyS.length >= 10 ? Number(lyS.slice(8, 10)) + "-" + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(lyS.slice(5, 7)) - 1] + "-" + lyS.slice(0, 4) : "";
       var gy = gr(s.YTD_ACTUAL, s.LFYTD_ACTUAL);
       // 14-Dec-2026 (user): last FY's sale to the same date after last FY's full year; the sq ft line under TOTAL STORES;
-      // PSF as the RXL report has it: sale / (store area x days open), per sq ft per day
+      // 15-Dec-2026 (user, point 9): PSF = the period's figure - MTD (YTD) sale / store sq ft, stores with a known area; not per day
       var v = [[n2, "n", "<b>OLD " + kfmt(old, "n") + "</b> · <b>NEW " + kfmt(nw, "n") + "</b>" + (nod ? " · " + nod + " no opening date" : "") + "<br>" +
                  off + " with no sale on TD" + (dt ? " (" + esc(dt) + ")" : "") + " · " + kfmt(pm.a, "n") + " sq ft (" + pm.n + " stores)"],
                [s.LFY_ACTUAL, "m", "1-Apr-" + (fy0 === null ? "" : fy0 - 1) + " to 31-Mar-" + (fy0 === null ? "" : fy0) + ", full year"],
                [s.LFYTD_ACTUAL, "m", "1-Apr-" + (fy0 === null ? "" : fy0 - 1) + " to " + esc(lyTo) + ", same dates last FY"],
                [s.YTD_ACTUAL, "m", "1-Apr to " + esc(dt) + (gy === null ? "" : ' · <b class="' + ktone(gy, "g") + '">' + kfmt(gy, "g") + "</b> vs LY same dates")],
-               [dv(s.MTD_ACTUAL, s.MTD_AREA_DAY), "n", "PSF / day, as in RXL: MTD sale / (sq ft × days open)"],
-               [dv(s.YTD_ACTUAL, s.YTD_AREA_DAY), "n", "PSF / day, as in RXL: YTD sale (since 1-Apr) / (sq ft × days open)"],
+               [dv(pm.ms, pm.a), "n", "MTD sale / sq ft (1st of the month to " + esc(dt) + ")"],
+               [dv(pm.ys, pm.a), "n", "YTD sale / sq ft (1-Apr to " + esc(dt) + ")"],
                [s.MTD_GM, "m", "GM " + kfmt(dv(s.MTD_GM, s.MTD_ACTUAL), "p") + " of MTD sale " + kfmt(s.MTD_ACTUAL, "m")]];
       Array.prototype.forEach.call(el.children, function (t, i) {
         t.querySelector(".v").innerHTML = v[i][0] === null || v[i][0] === undefined ? '<span class="dash">–</span>' : kfmt(v[i][1] === "n" && v[i][0] % 1 ? Math.round(v[i][0] * 100) / 100 : v[i][0], v[i][1]);
