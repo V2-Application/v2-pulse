@@ -45,16 +45,16 @@ LIFTS = [
 ]
 
 
-def _child(cur, parent, name):
+def _child(cur, parent, name, tree=TREE):
     cur.execute("select id, path from nav.folder where tree = %s and section = 'reports' and not is_archived and lower(name) = lower(%s)"
-                " and parent_id is not distinct from %s order by created_at limit 1", (TREE, name, parent))
+                " and parent_id is not distinct from %s order by created_at limit 1", (tree, name, parent))
     return cur.fetchone()
 
 
-def _at(cur, names):
+def _at(cur, names, tree=TREE):
     f, parent = None, None
     for n in names:
-        f = _child(cur, parent, n)
+        f = _child(cur, parent, n, tree)
         if not f:
             return None
         parent = f["id"]
@@ -68,16 +68,16 @@ def _move(cur, f, dst):
     cur.execute("update nav.folder set path = %s || substr(path, length(%s) + 1) where path like %s || '%%'", (new, f["path"], f["path"]))
 
 
-def _merge(cur, src, dst):
+def _merge(cur, src, dst, tree=TREE):
     """A fresh copy (src) of an already moved folder (dst): its items and sub-folders into dst, then src is deleted."""
     cur.execute("update nav.item i set folder_id = %s where folder_id = %s and not exists (select 1 from nav.item j where j.folder_id = %s"
                 " and j.report_id is not distinct from i.report_id and j.portal_id is not distinct from i.portal_id"
                 " and j.url is not distinct from i.url)", (dst["id"], src["id"], dst["id"]))
     cur.execute("select id, name, path from nav.folder where parent_id = %s and not is_archived", (src["id"],))
     for k in cur.fetchall():
-        same = _child(cur, dst["id"], k["name"])
+        same = _child(cur, dst["id"], k["name"], tree)
         if same:
-            _merge(cur, k, same)
+            _merge(cur, k, same, tree)
         else:
             _move(cur, k, dst)
     cur.execute("delete from nav.folder where id = %s", (src["id"],))

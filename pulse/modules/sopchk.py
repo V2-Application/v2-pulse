@@ -163,7 +163,7 @@ class Pack:
         self.code, self.page, self.tag = code, page, tag
         self.tree, self.new_folders = tree, new_folders   # department code or "central"; new_folders = create missing folders
         self.owner = owner or (tree if tree != "central" else TREE_CODE)
-        self.spec = _load_spec(spec_file)
+        self.spec = spec_file if isinstance(spec_file, dict) else _load_spec(spec_file)   # a dict: a spec built in code (rs_manpower.py)
         self.by_key = {s["key"]: s for s in self.spec["sheets"]}
         self.folders = folders          # sheet group -> library folder name ("" = every sheet)
         self.drop = drop                # report codes taken out of those folders (they stay in the catalog)

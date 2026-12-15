@@ -130,6 +130,14 @@ app.include_router(sopchk.vvm_router)   # VV MAJ CAT WORKING REPORT (/api/v1/vv-
 app.include_router(krvw.router)   # SCM: NEW-KARMA REVIEW-RPT as it is (/api/v1/karma-review-report)
 app.include_router(sopchk.eyn_router)   # EMP WISE YN (/api/v1/emp-wise-yn)
 app.include_router(sopchk.hrd_router)   # HR DASHBOARD ONE LINER (/api/v1/hr-dashboard)
+try:   # Retail Support > HIERARCHY TRACKER - MANPOWER PLAN in the Retail Ops design (/api/v1/hr-manpower-plan), HR / EXEC / PLATFORM only
+    from fastapi import Depends
+    from .modules import rs_manpower
+    app.include_router(rs_manpower.router, dependencies=[Depends(rs_manpower.hr_only)])
+    from .modules import rs_recruit   # RETAIL RECRUITMENT TRACKER, same design (/api/v1/retail-recruitment-tracker)
+    app.include_router(rs_recruit.router, dependencies=[Depends(rs_recruit.hr_only)])
+except Exception as _rsmp_err:  # noqa: BLE001  - must not stop the portal starting
+    print("Retail Support Retail-Ops-design pages not loaded: %s" % _rsmp_err, flush=True)
 app.include_router(sopchk.gnd_router)   # PAN INDIA SSN WISE GND tracker (/api/v1/gnd-tracker)
 app.include_router(sopchk.router)   # SOP Checklist xlsb sheets (/api/v1/sop-checklist)
 app.include_router(gap.router)   # Gap Reports API (/api/v1/gap): one tab per gap data set
@@ -380,6 +388,21 @@ def rodash_page(embed: int = 0):
 @app.get("/retail-ops-dashboard/app.js", include_in_schema=False)
 def rodash_js():
     return FileResponse(os.path.join(RODASH, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# Retail Support Dashboard (2026-12-15): the Retail Support tab's reports in the Retail Ops Dashboard design, a card per report grouped by
+# subject (modules/rs_subjects.py files the tab like Retail Operations); data from /api/v1/reports/tree, no API of its own.
+RSDASH = os.path.join(os.path.dirname(__file__), "rsdash")
+
+
+@app.get("/retail-support-dashboard", include_in_schema=False)
+def rsdash_page():
+    return with_assist(os.path.join(RSDASH, "index.html"))
+
+
+@app.get("/retail-support-dashboard/app.js", include_in_schema=False)
+def rsdash_js():
+    return FileResponse(os.path.join(RSDASH, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # Retail Operations navigation: the ALL DEPT NAVIGATION grid (subject x one-liner / detail x report / gap); data from /api/v1/retail-ops-nav.
@@ -637,6 +660,18 @@ def eyn_page():
 
 # HR DASHBOARD ONE LINER: same page as the SOP Checklist (its app.js), data from /api/v1/hr-dashboard.
 HRD = os.path.join(os.path.dirname(__file__), "hrd")
+
+
+# Retail Support > HIERARCHY TRACKER - MANPOWER PLAN, Retail Ops design: same page as HR Dashboard One Liner (its app.js), data from /api/v1/hr-manpower-plan.
+@app.get("/hr-manpower-plan", include_in_schema=False)
+def rs_manpower_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "index.html"))
+
+
+# Retail Support > RETAIL RECRUITMENT TRACKER, Retail Ops design: same page, data from /api/v1/retail-recruitment-tracker.
+@app.get("/retail-recruitment-tracker", include_in_schema=False)
+def rs_recruit_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "recruit.html"))
 
 
 @app.get("/hr-dashboard", include_in_schema=False)

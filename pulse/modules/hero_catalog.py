@@ -1159,6 +1159,16 @@ def seed(cur):
     retailops_nav.seed(cur, rid)
     from . import ro_subjects   # after every Retail Operations seed: files their folders under the subject folders
     ro_subjects.seed(cur, rid)
+    # Retail Support tab in the Retail Operations hierarchy (rs_subjects.py, 15-Dec-2026). Own savepoint.
+    cur.execute('savepoint rs_subj')
+    try:
+        from . import rs_subjects
+        rs_subjects.seed(cur, rid)
+        cur.execute('release savepoint rs_subj')
+    except Exception as _rs_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint rs_subj')
+        import logging
+        logging.getLogger('pulse').warning('rs_subjects not seeded: %s', _rs_err)
     # the Excel-style packs last: they take the Karma summary / dashboard out of the folders AFTER ro_subjects has merged
     # the copies that karma_sm / karma_yn re-create at the top each start (otherwise those items come back)
     from . import sopchk
