@@ -183,6 +183,7 @@ def seed(cur, rid=None):
     m = cur.fetchone()
     if m:
         _tidy(cur, m["applied_at"])
+        _link_rp(cur)
         return
     # A database where the layout is already in place (the 15-Dec start-up version applied it at every start) is adopted as it is.
     cur.execute("select count(*) n from nav.folder where tree = %s and section = 'reports' and parent_id is null and not is_archived"
@@ -193,6 +194,77 @@ def seed(cur, rid=None):
                 (TREE, MARKER, json.dumps(summary)))
     if adopted:
         _tidy(cur, None)   # any folder a seed re-made outside the layout before this start
+    _link_rp(cur)
+
+
+RP_TREE = "custom:retailplanning"   # the Retail Planning department (rp_dept.py)
+RP_PLACE = ["HO", "RETAIL PLANNING"]
+
+
+def _at(cur, names):
+    f = None
+    for n in names:
+        cur.execute("select id, path from nav.folder where tree = %s and section = 'reports' and not is_archived and lower(name) = lower(%s)"
+                    " and parent_id is not distinct from %s order by created_at limit 1", (TREE, n, f and f["id"]))
+        f = cur.fetchone()
+        if not f:
+            return None
+    return f
+
+
+def _link_rp(cur):
+    """HO > RETAIL PLANNING lists the Retail Planning department's reports (user, 15-Dec-2026), under the same folder path as there
+    (e.g. PLANNING > ST FLR FIX DETAILS). Retail Planning itself is only read. Kept in step at every start: a report added there shows
+    up here, one taken out there goes here. Items and folders a user made here (updated_by set) are left alone."""
+    rp = _at(cur, RP_PLACE)
+    if not rp:
+        return
+    cur.execute("select id, parent_id, name, sort_order from nav.folder where tree = %s and section = 'reports' and not is_archived", (RP_TREE,))
+    src = {str(f["id"]): f for f in cur.fetchall()}
+
+    def names(fid):
+        out = []
+        while fid and str(fid) in src:
+            out.insert(0, src[str(fid)])
+            fid = src[str(fid)]["parent_id"]
+        return out if (not fid) else None   # None: under an archived folder
+
+    cur.execute("select i.folder_id, i.kind, i.report_id, i.portal_id, i.url, i.title, i.sort_order from nav.item i"
+                " join nav.folder f on f.id = i.folder_id where f.tree = %s and f.section = 'reports' and not f.is_archived"
+                " order by i.sort_order, i.created_at", (RP_TREE,))
+    want = set()
+    for it in cur.fetchall():
+        chain = names(it["folder_id"])
+        if not chain:
+            continue
+        dst = rp
+        for f in chain:   # the same folder path under HO > RETAIL PLANNING
+            cur.execute("select id, path from nav.folder where tree = %s and section = 'reports' and not is_archived and lower(name) = lower(%s)"
+                        " and parent_id = %s order by created_at limit 1", (TREE, f["name"], dst["id"]))
+            g = cur.fetchone()
+            if not g:
+                gid = uuid.uuid4()
+                cur.execute("insert into nav.folder (id, tree, section, parent_id, name, description, path, sort_order) values"
+                            " (%s,%s,'reports',%s,%s,'',%s,%s) returning id, path", (gid, TREE, dst["id"], f["name"], "%s%s/" % (dst["path"], gid), f["sort_order"]))
+                g = cur.fetchone()
+            dst = g
+        key = (str(dst["id"]), it["kind"], it["report_id"], it["portal_id"], it["url"])
+        want.add(key)
+        cur.execute("select 1 from nav.item where folder_id = %s and kind = %s and report_id is not distinct from %s"
+                    " and portal_id is not distinct from %s and url is not distinct from %s", (dst["id"],) + key[1:])
+        if not cur.fetchone():
+            cur.execute("insert into nav.item (folder_id, kind, report_id, portal_id, url, title, sort_order) values (%s,%s,%s,%s,%s,%s,%s)",
+                        (dst["id"], it["kind"], it["report_id"], it["portal_id"], it["url"], it["title"], it["sort_order"]))
+    # what is no longer in Retail Planning: the linked items (not a user's) and then the empty linked folders
+    cur.execute("select i.id, i.folder_id, i.kind, i.report_id, i.portal_id, i.url from nav.item i join nav.folder f on f.id = i.folder_id"
+                " where f.path like %s || '%%' and not f.is_archived and i.updated_by is null", (rp["path"],))
+    for it in cur.fetchall():
+        if (str(it["folder_id"]), it["kind"], it["report_id"], it["portal_id"], it["url"]) not in want:
+            cur.execute("delete from nav.item where id = %s", (it["id"],))
+    cur.execute("delete from nav.folder f where f.path like %s || '%%' and f.id <> %s and f.updated_by is null and not f.is_archived"
+                " and not exists (select 1 from nav.item i join nav.folder g on g.id = i.folder_id where g.path like f.path || '%%')"
+                " and not exists (select 1 from nav.folder g where g.path like f.path || '%%' and g.updated_by is not null)",
+                (rp["path"], rp["id"]))
 
 
 def _places(cur):
@@ -220,18 +292,21 @@ def _tidy(cur, since):
     made or moved is touched, and nothing else is moved."""
     # a second copy of a report that a seed filed (updated_by is null), in any folder: the older placement stays (LAYOUT lists each once)
     # (a pack files into the first folder of its name it finds, e.g. GND into GAP REPORTS > GND TRACKER as well)
+    rp = _at(cur, RP_PLACE)   # the folders under HO > RETAIL PLANNING are _link_rp's: not copies, their items not duplicates
+    rpp = rp["path"] if rp else "\x01"
     cur.execute("delete from nav.item i using nav.folder f where f.id = i.folder_id and f.tree = %s and f.section = 'reports'"
-                " and not f.is_archived and i.updated_by is null"
+                " and not f.is_archived and i.updated_by is null and not (f.path like %s || '%%')"
                 " and exists (select 1 from nav.item j join nav.folder g on g.id = j.folder_id where g.tree = %s and g.section = 'reports'"
                 " and not g.is_archived and j.id <> i.id and j.kind = i.kind and j.report_id is not distinct from i.report_id"
                 " and j.portal_id is not distinct from i.portal_id and j.url is not distinct from i.url"
-                " and (j.created_at, j.id::text) < (i.created_at, i.id::text))", (TREE, TREE))
+                " and (j.created_at, j.id::text) < (i.created_at, i.id::text))", (TREE, rpp, TREE))
     dups = cur.rowcount
     places = _places(cur)
     keep = [str(f["id"]) for f, _ in places if f]
     cur.execute("select id, parent_id, path from nav.folder where tree = %s and section = 'reports' and not is_archived"
-                " and updated_by is null and (%s::timestamptz is null or created_at > %s) and not (id::text = any(%s))",
-                (TREE, since, since, keep))
+                " and updated_by is null and (%s::timestamptz is null or created_at > %s) and not (id::text = any(%s))"
+                " and not (path like %s || '%%')",
+                (TREE, since, since, keep, rpp))
     copies = cur.fetchall()
     ids = {str(c["id"]) for c in copies}
     roots = [c for c in copies if str(c["parent_id"]) not in ids]

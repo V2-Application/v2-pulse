@@ -24159,5 +24159,2956 @@
   "frozen0": "_d_PROCESS",
   "pick_label": "Report date",
   "note": "CENTRAL SCM SUMMARY RPT - both sheets of the CENTRAL SCM-SUMMRY-RPT format (SHEET REGULAR / GRT; S.NO 1- = REGULAR row, 2- = GRT row) for the report date picked in the dropdown (the last 31 days, newest first; built every day ~8:15 PM IST). DH24 = FRK, DW01 = KOL, DK04 = Bangalore RDC. Processes have different units: pick one RDC / process before reading TOTAL and SUB TOTAL. Benchmark and productivity show their average."
+ },
+ "alc-disp-master": {
+  "title": "DISPLAY MASTER",
+  "view": "V2RETAIL.PULSE.V_RPT_ALC_DISP_MASTER",
+  "date_col": "MONTH_DT",
+  "levels": [
+   [
+    "ST_CD",
+    "ST_CD",
+    "ST_CD"
+   ],
+   [
+    "MAJ_CAT",
+    "MAJ_CAT",
+    "MAJ_CAT"
+   ],
+   [
+    "MONTH_YEAR",
+    "MONTH",
+    "MONTH_YEAR"
+   ],
+   [
+    "ST_NM",
+    "ST_NM",
+    "ST_NM"
+   ],
+   [
+    "ZONE",
+    "ZONE",
+    "ZONE"
+   ],
+   [
+    "REG",
+    "REGION",
+    "REG"
+   ],
+   [
+    "RDC_CD",
+    "RDC CD",
+    "RDC_CD"
+   ],
+   [
+    "ST_STAT",
+    "ST STATUS",
+    "ST_STAT"
+   ],
+   [
+    "SEG",
+    "SEG",
+    "SEG"
+   ],
+   [
+    "DIV",
+    "DIV",
+    "DIV"
+   ],
+   [
+    "SUB_DIV",
+    "SUB_DIV",
+    "SUB_DIV"
+   ],
+   [
+    "UPDATED_AT",
+    "UPDATED AT",
+    "UPDATED_AT"
+   ],
+   [
+    "UPDATED_BY",
+    "UPDATED BY",
+    "UPDATED_BY"
+   ]
+  ],
+  "meas": [
+   {
+    "id": "DISP_Q",
+    "label": "DISP Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(DISP_Q)",
+    "hidden": false
+   },
+   {
+    "id": "DISP_V",
+    "label": "DISP V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(DISP_V)",
+    "hidden": false
+   },
+   {
+    "id": "DISP_CONSIDERATION",
+    "label": "DISP CONSIDERATION",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(DISP_CONSIDERATION)",
+    "hidden": false
+   },
+   {
+    "id": "FIXTURE",
+    "label": "FIXTURE",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "SUM(FIXTURE)",
+    "hidden": false
+   },
+   {
+    "id": "ACC_DENSITY",
+    "label": "ACC DENSITY",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(ACC_DENSITY)",
+    "hidden": false
+   }
+  ],
+  "default_cols": [
+   "DISP_Q",
+   "DISP_V",
+   "DISP_CONSIDERATION",
+   "FIXTURE",
+   "ACC_DENSITY"
+  ],
+  "order": [
+   "_d_MONTH_YEAR",
+   "_d_ZONE",
+   "_d_REG",
+   "_d_RDC_CD",
+   "_d_ST_CD",
+   "_d_ST_NM",
+   "_d_ST_STAT",
+   "_d_SEG",
+   "_d_DIV",
+   "_d_SUB_DIV",
+   "_d_MAJ_CAT",
+   "DISP_Q",
+   "DISP_V",
+   "DISP_CONSIDERATION",
+   "FIXTURE",
+   "ACC_DENSITY",
+   "_d_UPDATED_AT",
+   "_d_UPDATED_BY"
+  ],
+  "groups": [],
+  "labels": {
+   "_d_ST_CD": "ST_CD",
+   "_d_MAJ_CAT": "MAJ_CAT",
+   "_d_MONTH_YEAR": "MONTH",
+   "_d_ST_NM": "ST_NM",
+   "_d_ZONE": "ZONE",
+   "_d_REG": "REGION",
+   "_d_RDC_CD": "RDC CD",
+   "_d_ST_STAT": "ST STATUS",
+   "_d_SEG": "SEG",
+   "_d_DIV": "DIV",
+   "_d_SUB_DIV": "SUB_DIV",
+   "_d_UPDATED_AT": "UPDATED AT",
+   "_d_UPDATED_BY": "UPDATED BY",
+   "DISP_Q": "DISP Q",
+   "DISP_V": "DISP V",
+   "DISP_CONSIDERATION": "DISP CONSIDERATION",
+   "FIXTURE": "FIXTURE",
+   "ACC_DENSITY": "ACC DENSITY"
+  },
+  "store": [
+   "ZONE",
+   "REG",
+   "ST_CD"
+  ],
+  "prod": [
+   "SEG",
+   "DIV",
+   "SUB_DIV",
+   "MAJ_CAT"
+  ],
+  "frozen0": "_d_ST_CD",
+  "pick_label": "Month",
+  "pick_show": "session",
+  "note": "DISPLAY MASTER: the allocation display plan per store x MAJ_CAT for the month picked in the dropdown (V2RETAIL.AKS_GOLD.VW_ALLOC_DESP = Planning > Open Stock > Alloc Disp, live, follows every upload). Store name / zone / region from the MIS store master, SEG / DIV / SUB_DIV from the product master. Subtotals add DISP Q, DISP V and FIXTURE; DISP CONSIDERATION and ACC DENSITY show their average."
+ },
+ "alc-auto-sale-live": {
+  "title": "AUTO SALE LIVE",
+  "view": "V2RETAIL.PULSE.V_RPT_ALC_AUTO_SALE_LIVE",
+  "date_col": "MONTH_DT",
+  "levels": [
+   [
+    "ST_CD",
+    "ST CD",
+    "ST_CD"
+   ],
+   [
+    "MAJ_CAT",
+    "MAJ CAT",
+    "MAJ_CAT"
+   ],
+   [
+    "MONTH_YEAR",
+    "MONTH",
+    "MONTH_YEAR"
+   ],
+   [
+    "ZONE",
+    "ZONE",
+    "ZONE"
+   ],
+   [
+    "REG",
+    "REGION",
+    "REG"
+   ],
+   [
+    "RUN_ID",
+    "RUN ID",
+    "RUN_ID"
+   ],
+   [
+    "ST_NM",
+    "ST NM",
+    "ST_NM"
+   ],
+   [
+    "STAT",
+    "STAT",
+    "STAT"
+   ],
+   [
+    "SEG",
+    "SEG",
+    "SEG"
+   ],
+   [
+    "DIV",
+    "DIV",
+    "DIV"
+   ],
+   [
+    "SUB_DIV",
+    "SUB DIV",
+    "SUB_DIV"
+   ],
+   [
+    "SSN",
+    "SSN",
+    "SSN"
+   ],
+   [
+    "ALGO_SSN",
+    "ALGO SSN",
+    "ALGO_SSN"
+   ],
+   [
+    "REF_USED",
+    "REF USED",
+    "REF_USED"
+   ],
+   [
+    "CREATED_AT",
+    "CREATED AT",
+    "CREATED_AT"
+   ],
+   [
+    "OP_DATE",
+    "OP DATE",
+    "OP_DATE"
+   ],
+   [
+    "REV_STS",
+    "REV STS",
+    "REV_STS"
+   ],
+   [
+    "NEW_REF",
+    "NEW REF",
+    "NEW_REF"
+   ],
+   [
+    "APPROVED_BY",
+    "APPROVED BY",
+    "APPROVED_BY"
+   ],
+   [
+    "APPROVED_AT",
+    "APPROVED AT",
+    "APPROVED_AT"
+   ]
+  ],
+  "meas": [
+   {
+    "id": "ASP",
+    "label": "ASP",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(ASP)",
+    "hidden": false
+   },
+   {
+    "id": "DISP_FIX",
+    "label": "DISP FIX",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "SUM(DISP_FIX)",
+    "hidden": false
+   },
+   {
+    "id": "DISP_QTY",
+    "label": "DISP QTY",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(DISP_QTY)",
+    "hidden": false
+   },
+   {
+    "id": "BGT_Q",
+    "label": "BGT Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(BGT_Q)",
+    "hidden": false
+   },
+   {
+    "id": "BGT_V",
+    "label": "BGT V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(BGT_V)",
+    "hidden": false
+   },
+   {
+    "id": "BGT_PD",
+    "label": "BGT PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(BGT_PD)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_Q",
+    "label": "MTD Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(MTD_Q)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_V",
+    "label": "MTD V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(MTD_V)",
+    "hidden": false
+   },
+   {
+    "id": "L7_REV_PD",
+    "label": "L7 REV PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L7_REV_PD)",
+    "hidden": false
+   },
+   {
+    "id": "L30_REV_PD",
+    "label": "L30 REV PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L30_REV_PD)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_REV_PD",
+    "label": "MTD REV PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(MTD_REV_PD)",
+    "hidden": false
+   },
+   {
+    "id": "REF_LW",
+    "label": "REF LW",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(REF_LW)",
+    "hidden": false
+   },
+   {
+    "id": "REF_BGT",
+    "label": "REF BGT",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(REF_BGT)",
+    "hidden": false
+   },
+   {
+    "id": "REF_ALGO",
+    "label": "REF ALGO",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(REF_ALGO)",
+    "hidden": false
+   },
+   {
+    "id": "REF_STR",
+    "label": "REF STR",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(REF_STR)",
+    "hidden": false
+   },
+   {
+    "id": "GR_PCT",
+    "label": "GR PCT",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(GR_PCT)",
+    "hidden": false
+   },
+   {
+    "id": "AUTO_PD",
+    "label": "AUTO PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(AUTO_PD)",
+    "hidden": false
+   },
+   {
+    "id": "AUTO_Q",
+    "label": "AUTO Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(AUTO_Q)",
+    "hidden": false
+   },
+   {
+    "id": "AUTO_V",
+    "label": "AUTO V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(AUTO_V)",
+    "hidden": false
+   },
+   {
+    "id": "RXL_L",
+    "label": "RXL L",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(RXL_L)",
+    "hidden": false
+   },
+   {
+    "id": "STORE_AUTO_L",
+    "label": "STORE AUTO L",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(STORE_AUTO_L)",
+    "hidden": false
+   },
+   {
+    "id": "FINAL_V",
+    "label": "FINAL V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(FINAL_V)",
+    "hidden": false
+   },
+   {
+    "id": "FINAL_Q",
+    "label": "FINAL Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(FINAL_Q)",
+    "hidden": false
+   },
+   {
+    "id": "L7_Q",
+    "label": "L7 Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(L7_Q)",
+    "hidden": false
+   },
+   {
+    "id": "L7_V",
+    "label": "L7 V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(L7_V)",
+    "hidden": false
+   },
+   {
+    "id": "L7_GM_V",
+    "label": "L7 GM V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(L7_GM_V)",
+    "hidden": false
+   },
+   {
+    "id": "L7_GM_PCT",
+    "label": "L7 GM PCT",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "SUM(L7_GM_V) / NULLIF(SUM(L7_V), 0)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_GM_V",
+    "label": "MTD GM V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(MTD_GM_V)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_GM_PCT",
+    "label": "MTD GM PCT",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "SUM(MTD_GM_V) / NULLIF(SUM(MTD_V), 0)",
+    "hidden": false
+   },
+   {
+    "id": "L30_Q",
+    "label": "L30 Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(L30_Q)",
+    "hidden": false
+   },
+   {
+    "id": "L30_V",
+    "label": "L30 V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(L30_V)",
+    "hidden": false
+   },
+   {
+    "id": "L30_GM_V",
+    "label": "L30 GM V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(L30_GM_V)",
+    "hidden": false
+   },
+   {
+    "id": "L30_GM_PCT",
+    "label": "L30 GM PCT",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "SUM(L30_GM_V) / NULLIF(SUM(L30_V), 0)",
+    "hidden": false
+   },
+   {
+    "id": "AUTO_GM_V",
+    "label": "AUTO GM V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(AUTO_GM_V)",
+    "hidden": false
+   },
+   {
+    "id": "APF",
+    "label": "APF",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(APF)",
+    "hidden": false
+   },
+   {
+    "id": "FINAL_DENSITY",
+    "label": "FINAL DENSITY",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(FINAL_DENSITY)",
+    "hidden": false
+   },
+   {
+    "id": "STK_0001_Q",
+    "label": "STK 0001 Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(STK_0001_Q)",
+    "hidden": false
+   },
+   {
+    "id": "INT_FIX",
+    "label": "INT FIX",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "SUM(INT_FIX)",
+    "hidden": false
+   },
+   {
+    "id": "AREA",
+    "label": "AREA",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "SUM(AREA)",
+    "hidden": false
+   },
+   {
+    "id": "L7_AVG_V_PD",
+    "label": "L7 AVG V PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L7_AVG_V_PD)",
+    "hidden": false
+   },
+   {
+    "id": "L7_AVG_Q_PD",
+    "label": "L7 AVG Q PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L7_AVG_Q_PD)",
+    "hidden": false
+   },
+   {
+    "id": "L7_SALE_PSF",
+    "label": "L7 SALE PSF",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L7_SALE_PSF)",
+    "hidden": false
+   },
+   {
+    "id": "L7_ACH_PCT",
+    "label": "L7 ACH PCT",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L7_ACH_PCT)",
+    "hidden": false
+   },
+   {
+    "id": "L7_AUTO_FIX",
+    "label": "L7 AUTO FIX",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L7_AUTO_FIX)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_AVG_V_PD",
+    "label": "MTD AVG V PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(MTD_AVG_V_PD)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_AVG_Q_PD",
+    "label": "MTD AVG Q PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(MTD_AVG_Q_PD)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_SALE_PSF",
+    "label": "MTD SALE PSF",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(MTD_SALE_PSF)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_ACH_PCT",
+    "label": "MTD ACH PCT",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(MTD_ACH_PCT)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_AUTO_FIX",
+    "label": "MTD AUTO FIX",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(MTD_AUTO_FIX)",
+    "hidden": false
+   },
+   {
+    "id": "L30_AVG_V_PD",
+    "label": "L30 AVG V PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L30_AVG_V_PD)",
+    "hidden": false
+   },
+   {
+    "id": "L30_AVG_Q_PD",
+    "label": "L30 AVG Q PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L30_AVG_Q_PD)",
+    "hidden": false
+   },
+   {
+    "id": "L30_SALE_PSF",
+    "label": "L30 SALE PSF",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L30_SALE_PSF)",
+    "hidden": false
+   },
+   {
+    "id": "L30_ACH_PCT",
+    "label": "L30 ACH PCT",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L30_ACH_PCT)",
+    "hidden": false
+   },
+   {
+    "id": "L30_AUTO_FIX",
+    "label": "L30 AUTO FIX",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L30_AUTO_FIX)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_DAYS",
+    "label": "MTD DAYS",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(MTD_DAYS)",
+    "hidden": false
+   },
+   {
+    "id": "L7_DAYS",
+    "label": "L7 DAYS",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L7_DAYS)",
+    "hidden": false
+   },
+   {
+    "id": "REM_DAYS",
+    "label": "REM DAYS",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(REM_DAYS)",
+    "hidden": false
+   },
+   {
+    "id": "MNTH_DAYS",
+    "label": "MNTH DAYS",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(MNTH_DAYS)",
+    "hidden": false
+   },
+   {
+    "id": "BGT_SALE_V",
+    "label": "BGT SALE V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(BGT_SALE_V)",
+    "hidden": false
+   },
+   {
+    "id": "BGT_SALE_Q",
+    "label": "BGT SALE Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(BGT_SALE_Q)",
+    "hidden": false
+   },
+   {
+    "id": "BGT_SALE_V_PD",
+    "label": "BGT SALE V PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(BGT_SALE_V_PD)",
+    "hidden": false
+   },
+   {
+    "id": "BGT_SALE_Q_PD",
+    "label": "BGT SALE Q PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(BGT_SALE_Q_PD)",
+    "hidden": false
+   },
+   {
+    "id": "LW_VS_REM",
+    "label": "LW VS REM",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(LW_VS_REM)",
+    "hidden": false
+   },
+   {
+    "id": "LW_GR_SALE_Q",
+    "label": "LW GR SALE Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(LW_GR_SALE_Q)",
+    "hidden": false
+   },
+   {
+    "id": "BGT_FACTOR",
+    "label": "BGT FACTOR",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(BGT_FACTOR)",
+    "hidden": false
+   },
+   {
+    "id": "BGT_SALES_Q",
+    "label": "BGT SALES Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(BGT_SALES_Q)",
+    "hidden": false
+   },
+   {
+    "id": "REM_BGT_SALE_Q",
+    "label": "REM BGT SALE Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(REM_BGT_SALE_Q)",
+    "hidden": false
+   },
+   {
+    "id": "REM_BGT_SALE_Q_CAP",
+    "label": "REM BGT SALE Q CAP",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(REM_BGT_SALE_Q_CAP)",
+    "hidden": false
+   },
+   {
+    "id": "REM_BGT_SALE_V",
+    "label": "REM BGT SALE V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(REM_BGT_SALE_V)",
+    "hidden": false
+   },
+   {
+    "id": "UPC_REM_BGT_Q",
+    "label": "UPC REM BGT Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(UPC_REM_BGT_Q)",
+    "hidden": false
+   },
+   {
+    "id": "UPC_REM_BGT_V",
+    "label": "UPC REM BGT V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(UPC_REM_BGT_V)",
+    "hidden": false
+   },
+   {
+    "id": "FINAL_REM_AVG_Q",
+    "label": "FINAL REM AVG Q",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(FINAL_REM_AVG_Q)",
+    "hidden": false
+   },
+   {
+    "id": "FINAL_REM_AVG_V",
+    "label": "FINAL REM AVG V",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(FINAL_REM_AVG_V)",
+    "hidden": false
+   },
+   {
+    "id": "FINAL_MONTH_AVG_Q",
+    "label": "FINAL MONTH AVG Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(FINAL_MONTH_AVG_Q)",
+    "hidden": false
+   },
+   {
+    "id": "FINAL_MONTH_AVG_V",
+    "label": "FINAL MONTH AVG V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(FINAL_MONTH_AVG_V)",
+    "hidden": false
+   },
+   {
+    "id": "TTL_REM_SALE_Q",
+    "label": "TTL REM SALE Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(TTL_REM_SALE_Q)",
+    "hidden": false
+   },
+   {
+    "id": "TTL_REM_SALE_V",
+    "label": "TTL REM SALE V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(TTL_REM_SALE_V)",
+    "hidden": false
+   },
+   {
+    "id": "TTL_MONTH_SALE_Q",
+    "label": "TTL MONTH SALE Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(TTL_MONTH_SALE_Q)",
+    "hidden": false
+   },
+   {
+    "id": "TTL_MONTH_SALE_V",
+    "label": "TTL MONTH SALE V",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(TTL_MONTH_SALE_V)",
+    "hidden": false
+   },
+   {
+    "id": "BTM_UP_RXL",
+    "label": "BTM UP RXL",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(BTM_UP_RXL)",
+    "hidden": false
+   },
+   {
+    "id": "SALE_V_RXL_CAP",
+    "label": "SALE V RXL CAP",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(SALE_V_RXL_CAP)",
+    "hidden": false
+   },
+   {
+    "id": "SALE_Q_RXL_CAP",
+    "label": "SALE Q RXL CAP",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(SALE_Q_RXL_CAP)",
+    "hidden": false
+   },
+   {
+    "id": "L7_ST_PSF",
+    "label": "L7 ST PSF",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L7_ST_PSF)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_ST_PSF",
+    "label": "MTD ST PSF",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(MTD_ST_PSF)",
+    "hidden": false
+   },
+   {
+    "id": "L30_ST_PSF",
+    "label": "L30 ST PSF",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L30_ST_PSF)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_AREA",
+    "label": "MTD AREA",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(MTD_AREA)",
+    "hidden": false
+   },
+   {
+    "id": "L30_AREA",
+    "label": "L30 AREA",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(L30_AREA)",
+    "hidden": false
+   },
+   {
+    "id": "AUTO_SALE_Q_PD",
+    "label": "AUTO SALE Q PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(AUTO_SALE_Q_PD)",
+    "hidden": false
+   },
+   {
+    "id": "AUTO_SALE_V_PD",
+    "label": "AUTO SALE V PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(AUTO_SALE_V_PD)",
+    "hidden": false
+   },
+   {
+    "id": "BGT_GR_PCT",
+    "label": "BGT GR PCT",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(BGT_GR_PCT)",
+    "hidden": false
+   },
+   {
+    "id": "FINAL_GR_PCT",
+    "label": "FINAL GR PCT",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(FINAL_GR_PCT)",
+    "hidden": false
+   },
+   {
+    "id": "ALGO_SALES_Q",
+    "label": "ALGO SALES Q",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(ALGO_SALES_Q)",
+    "hidden": false
+   },
+   {
+    "id": "BGT_DISP_CL",
+    "label": "BGT DISP CL",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(BGT_DISP_CL)",
+    "hidden": false
+   },
+   {
+    "id": "CM1_DAYS",
+    "label": "CM1 DAYS",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(CM1_DAYS)",
+    "hidden": false
+   },
+   {
+    "id": "CM2_DAYS",
+    "label": "CM2 DAYS",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(CM2_DAYS)",
+    "hidden": false
+   },
+   {
+    "id": "COVER_SALE_QTY",
+    "label": "COVER SALE QTY",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(COVER_SALE_QTY)",
+    "hidden": false
+   },
+   {
+    "id": "MBQ",
+    "label": "MBQ",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(MBQ)",
+    "hidden": false
+   },
+   {
+    "id": "OP_STOCK",
+    "label": "OP STOCK",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(OP_STOCK)",
+    "hidden": false
+   },
+   {
+    "id": "NT_ACT_QTY",
+    "label": "NT ACT QTY",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(NT_ACT_QTY)",
+    "hidden": false
+   },
+   {
+    "id": "NET_BGT_CF",
+    "label": "NET BGT CF",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(NET_BGT_CF)",
+    "hidden": false
+   },
+   {
+    "id": "CM_SALE",
+    "label": "CM SALE",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(CM_SALE)",
+    "hidden": false
+   },
+   {
+    "id": "CM1_SALE",
+    "label": "CM1 SALE",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(CM1_SALE)",
+    "hidden": false
+   },
+   {
+    "id": "CM2_SALE",
+    "label": "CM2 SALE",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(CM2_SALE)",
+    "hidden": false
+   },
+   {
+    "id": "TRF_IN_QTY",
+    "label": "TRF IN QTY",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(TRF_IN_QTY)",
+    "hidden": false
+   },
+   {
+    "id": "DC_MBQ",
+    "label": "DC MBQ",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(DC_MBQ)",
+    "hidden": false
+   },
+   {
+    "id": "BGT_CL_STOCK",
+    "label": "BGT CL STOCK",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(BGT_CL_STOCK)",
+    "hidden": false
+   },
+   {
+    "id": "BGT_NT_ACT",
+    "label": "BGT NT ACT",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(BGT_NT_ACT)",
+    "hidden": false
+   },
+   {
+    "id": "NET_CL_STOCK",
+    "label": "NET CL STOCK",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(NET_CL_STOCK)",
+    "hidden": false
+   },
+   {
+    "id": "EXCESS",
+    "label": "EXCESS",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(EXCESS)",
+    "hidden": false
+   },
+   {
+    "id": "SHORT",
+    "label": "SHORT",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(SHORT)",
+    "hidden": false
+   },
+   {
+    "id": "REM_BGT_V_TTL",
+    "label": "REM BGT V TTL",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(REM_BGT_V_TTL)",
+    "hidden": false
+   },
+   {
+    "id": "REM_BGT_Q_TTL",
+    "label": "REM BGT Q TTL",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(REM_BGT_Q_TTL)",
+    "hidden": false
+   },
+   {
+    "id": "REM_BGT_V_PD",
+    "label": "REM BGT V PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(REM_BGT_V_PD)",
+    "hidden": false
+   },
+   {
+    "id": "REM_BGT_Q_PD",
+    "label": "REM BGT Q PD",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(REM_BGT_Q_PD)",
+    "hidden": false
+   },
+   {
+    "id": "L7_AUTO_QTY",
+    "label": "L7 AUTO QTY",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(L7_AUTO_QTY)",
+    "hidden": false
+   },
+   {
+    "id": "L7_AUTO_VAL",
+    "label": "L7 AUTO VAL",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(L7_AUTO_VAL)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_AUTO_QTY",
+    "label": "MTD AUTO QTY",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(MTD_AUTO_QTY)",
+    "hidden": false
+   },
+   {
+    "id": "MTD_AUTO_VAL",
+    "label": "MTD AUTO VAL",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(MTD_AUTO_VAL)",
+    "hidden": false
+   },
+   {
+    "id": "L30_AUTO_QTY",
+    "label": "L30 AUTO QTY",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(L30_AUTO_QTY)",
+    "hidden": false
+   },
+   {
+    "id": "L30_AUTO_VAL",
+    "label": "L30 AUTO VAL",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(L30_AUTO_VAL)",
+    "hidden": false
+   }
+  ],
+  "default_cols": [
+   "ASP",
+   "DISP_FIX",
+   "DISP_QTY",
+   "BGT_Q",
+   "BGT_V",
+   "BGT_PD",
+   "MTD_Q",
+   "MTD_V",
+   "L7_REV_PD",
+   "L30_REV_PD",
+   "MTD_REV_PD",
+   "REF_LW",
+   "REF_BGT",
+   "REF_ALGO",
+   "REF_STR",
+   "GR_PCT",
+   "AUTO_PD",
+   "AUTO_Q",
+   "AUTO_V",
+   "RXL_L",
+   "STORE_AUTO_L",
+   "FINAL_V",
+   "FINAL_Q",
+   "L7_Q",
+   "L7_V",
+   "L7_GM_V",
+   "L7_GM_PCT",
+   "MTD_GM_V",
+   "MTD_GM_PCT",
+   "L30_Q",
+   "L30_V",
+   "L30_GM_V",
+   "L30_GM_PCT",
+   "AUTO_GM_V",
+   "APF",
+   "FINAL_DENSITY",
+   "STK_0001_Q",
+   "INT_FIX",
+   "AREA",
+   "L7_AVG_V_PD",
+   "L7_AVG_Q_PD",
+   "L7_SALE_PSF",
+   "L7_ACH_PCT",
+   "L7_AUTO_FIX",
+   "MTD_AVG_V_PD",
+   "MTD_AVG_Q_PD",
+   "MTD_SALE_PSF",
+   "MTD_ACH_PCT",
+   "MTD_AUTO_FIX",
+   "L30_AVG_V_PD",
+   "L30_AVG_Q_PD",
+   "L30_SALE_PSF",
+   "L30_ACH_PCT",
+   "L30_AUTO_FIX",
+   "MTD_DAYS",
+   "L7_DAYS",
+   "REM_DAYS",
+   "MNTH_DAYS",
+   "BGT_SALE_V",
+   "BGT_SALE_Q",
+   "BGT_SALE_V_PD",
+   "BGT_SALE_Q_PD",
+   "LW_VS_REM",
+   "LW_GR_SALE_Q",
+   "BGT_FACTOR",
+   "BGT_SALES_Q",
+   "REM_BGT_SALE_Q",
+   "REM_BGT_SALE_Q_CAP",
+   "REM_BGT_SALE_V",
+   "UPC_REM_BGT_Q",
+   "UPC_REM_BGT_V",
+   "FINAL_REM_AVG_Q",
+   "FINAL_REM_AVG_V",
+   "FINAL_MONTH_AVG_Q",
+   "FINAL_MONTH_AVG_V",
+   "TTL_REM_SALE_Q",
+   "TTL_REM_SALE_V",
+   "TTL_MONTH_SALE_Q",
+   "TTL_MONTH_SALE_V",
+   "BTM_UP_RXL",
+   "SALE_V_RXL_CAP",
+   "SALE_Q_RXL_CAP",
+   "L7_ST_PSF",
+   "MTD_ST_PSF",
+   "L30_ST_PSF",
+   "MTD_AREA",
+   "L30_AREA",
+   "AUTO_SALE_Q_PD",
+   "AUTO_SALE_V_PD",
+   "BGT_GR_PCT",
+   "FINAL_GR_PCT",
+   "ALGO_SALES_Q",
+   "BGT_DISP_CL",
+   "CM1_DAYS",
+   "CM2_DAYS",
+   "COVER_SALE_QTY",
+   "MBQ",
+   "OP_STOCK",
+   "NT_ACT_QTY",
+   "NET_BGT_CF",
+   "CM_SALE",
+   "CM1_SALE",
+   "CM2_SALE",
+   "TRF_IN_QTY",
+   "DC_MBQ",
+   "BGT_CL_STOCK",
+   "BGT_NT_ACT",
+   "NET_CL_STOCK",
+   "EXCESS",
+   "SHORT",
+   "REM_BGT_V_TTL",
+   "REM_BGT_Q_TTL",
+   "REM_BGT_V_PD",
+   "REM_BGT_Q_PD",
+   "L7_AUTO_QTY",
+   "L7_AUTO_VAL",
+   "MTD_AUTO_QTY",
+   "MTD_AUTO_VAL",
+   "L30_AUTO_QTY",
+   "L30_AUTO_VAL"
+  ],
+  "order": [
+   "_d_MONTH_YEAR",
+   "_d_ZONE",
+   "_d_REG",
+   "_d_ST_CD",
+   "_d_ST_NM",
+   "_d_STAT",
+   "_d_REV_STS",
+   "_d_SEG",
+   "_d_DIV",
+   "_d_SUB_DIV",
+   "_d_MAJ_CAT",
+   "_d_SSN",
+   "_d_ALGO_SSN",
+   "_d_REF_USED",
+   "_d_NEW_REF",
+   "ASP",
+   "DISP_FIX",
+   "DISP_QTY",
+   "BGT_Q",
+   "BGT_V",
+   "BGT_PD",
+   "MTD_Q",
+   "MTD_V",
+   "L7_REV_PD",
+   "L30_REV_PD",
+   "MTD_REV_PD",
+   "REF_LW",
+   "REF_BGT",
+   "REF_ALGO",
+   "REF_STR",
+   "GR_PCT",
+   "AUTO_PD",
+   "AUTO_Q",
+   "AUTO_V",
+   "RXL_L",
+   "STORE_AUTO_L",
+   "FINAL_V",
+   "FINAL_Q",
+   "L7_Q",
+   "L7_V",
+   "L7_GM_V",
+   "L7_GM_PCT",
+   "MTD_GM_V",
+   "MTD_GM_PCT",
+   "L30_Q",
+   "L30_V",
+   "L30_GM_V",
+   "L30_GM_PCT",
+   "AUTO_GM_V",
+   "APF",
+   "FINAL_DENSITY",
+   "STK_0001_Q",
+   "INT_FIX",
+   "AREA",
+   "L7_AVG_V_PD",
+   "L7_AVG_Q_PD",
+   "L7_SALE_PSF",
+   "L7_ACH_PCT",
+   "L7_AUTO_FIX",
+   "MTD_AVG_V_PD",
+   "MTD_AVG_Q_PD",
+   "MTD_SALE_PSF",
+   "MTD_ACH_PCT",
+   "MTD_AUTO_FIX",
+   "L30_AVG_V_PD",
+   "L30_AVG_Q_PD",
+   "L30_SALE_PSF",
+   "L30_ACH_PCT",
+   "L30_AUTO_FIX",
+   "MTD_DAYS",
+   "L7_DAYS",
+   "REM_DAYS",
+   "MNTH_DAYS",
+   "BGT_SALE_V",
+   "BGT_SALE_Q",
+   "BGT_SALE_V_PD",
+   "BGT_SALE_Q_PD",
+   "LW_VS_REM",
+   "LW_GR_SALE_Q",
+   "BGT_FACTOR",
+   "BGT_SALES_Q",
+   "REM_BGT_SALE_Q",
+   "REM_BGT_SALE_Q_CAP",
+   "REM_BGT_SALE_V",
+   "UPC_REM_BGT_Q",
+   "UPC_REM_BGT_V",
+   "FINAL_REM_AVG_Q",
+   "FINAL_REM_AVG_V",
+   "FINAL_MONTH_AVG_Q",
+   "FINAL_MONTH_AVG_V",
+   "TTL_REM_SALE_Q",
+   "TTL_REM_SALE_V",
+   "TTL_MONTH_SALE_Q",
+   "TTL_MONTH_SALE_V",
+   "BTM_UP_RXL",
+   "SALE_V_RXL_CAP",
+   "SALE_Q_RXL_CAP",
+   "L7_ST_PSF",
+   "MTD_ST_PSF",
+   "L30_ST_PSF",
+   "MTD_AREA",
+   "L30_AREA",
+   "AUTO_SALE_Q_PD",
+   "AUTO_SALE_V_PD",
+   "BGT_GR_PCT",
+   "FINAL_GR_PCT",
+   "ALGO_SALES_Q",
+   "BGT_DISP_CL",
+   "CM1_DAYS",
+   "CM2_DAYS",
+   "COVER_SALE_QTY",
+   "MBQ",
+   "OP_STOCK",
+   "NT_ACT_QTY",
+   "NET_BGT_CF",
+   "CM_SALE",
+   "CM1_SALE",
+   "CM2_SALE",
+   "TRF_IN_QTY",
+   "DC_MBQ",
+   "BGT_CL_STOCK",
+   "BGT_NT_ACT",
+   "NET_CL_STOCK",
+   "EXCESS",
+   "SHORT",
+   "REM_BGT_V_TTL",
+   "REM_BGT_Q_TTL",
+   "REM_BGT_V_PD",
+   "REM_BGT_Q_PD",
+   "L7_AUTO_QTY",
+   "L7_AUTO_VAL",
+   "MTD_AUTO_QTY",
+   "MTD_AUTO_VAL",
+   "L30_AUTO_QTY",
+   "L30_AUTO_VAL",
+   "_d_RUN_ID",
+   "_d_CREATED_AT",
+   "_d_OP_DATE",
+   "_d_APPROVED_BY",
+   "_d_APPROVED_AT"
+  ],
+  "groups": [],
+  "labels": {
+   "_d_MONTH_YEAR": "MONTH",
+   "_d_ZONE": "ZONE",
+   "_d_REG": "REGION",
+   "_d_RUN_ID": "RUN ID",
+   "_d_ST_CD": "ST CD",
+   "_d_ST_NM": "ST NM",
+   "_d_STAT": "STAT",
+   "_d_MAJ_CAT": "MAJ CAT",
+   "_d_SEG": "SEG",
+   "_d_DIV": "DIV",
+   "_d_SUB_DIV": "SUB DIV",
+   "_d_SSN": "SSN",
+   "_d_ALGO_SSN": "ALGO SSN",
+   "_d_REF_USED": "REF USED",
+   "_d_CREATED_AT": "CREATED AT",
+   "_d_OP_DATE": "OP DATE",
+   "_d_REV_STS": "REV STS",
+   "_d_NEW_REF": "NEW REF",
+   "_d_APPROVED_BY": "APPROVED BY",
+   "_d_APPROVED_AT": "APPROVED AT",
+   "ASP": "ASP",
+   "DISP_FIX": "DISP FIX",
+   "DISP_QTY": "DISP QTY",
+   "BGT_Q": "BGT Q",
+   "BGT_V": "BGT V",
+   "BGT_PD": "BGT PD",
+   "MTD_Q": "MTD Q",
+   "MTD_V": "MTD V",
+   "L7_REV_PD": "L7 REV PD",
+   "L30_REV_PD": "L30 REV PD",
+   "MTD_REV_PD": "MTD REV PD",
+   "REF_LW": "REF LW",
+   "REF_BGT": "REF BGT",
+   "REF_ALGO": "REF ALGO",
+   "REF_STR": "REF STR",
+   "GR_PCT": "GR PCT",
+   "AUTO_PD": "AUTO PD",
+   "AUTO_Q": "AUTO Q",
+   "AUTO_V": "AUTO V",
+   "RXL_L": "RXL L",
+   "STORE_AUTO_L": "STORE AUTO L",
+   "FINAL_V": "FINAL V",
+   "FINAL_Q": "FINAL Q",
+   "L7_Q": "L7 Q",
+   "L7_V": "L7 V",
+   "L7_GM_V": "L7 GM V",
+   "L7_GM_PCT": "L7 GM PCT",
+   "MTD_GM_V": "MTD GM V",
+   "MTD_GM_PCT": "MTD GM PCT",
+   "L30_Q": "L30 Q",
+   "L30_V": "L30 V",
+   "L30_GM_V": "L30 GM V",
+   "L30_GM_PCT": "L30 GM PCT",
+   "AUTO_GM_V": "AUTO GM V",
+   "APF": "APF",
+   "FINAL_DENSITY": "FINAL DENSITY",
+   "STK_0001_Q": "STK 0001 Q",
+   "INT_FIX": "INT FIX",
+   "AREA": "AREA",
+   "L7_AVG_V_PD": "L7 AVG V PD",
+   "L7_AVG_Q_PD": "L7 AVG Q PD",
+   "L7_SALE_PSF": "L7 SALE PSF",
+   "L7_ACH_PCT": "L7 ACH PCT",
+   "L7_AUTO_FIX": "L7 AUTO FIX",
+   "MTD_AVG_V_PD": "MTD AVG V PD",
+   "MTD_AVG_Q_PD": "MTD AVG Q PD",
+   "MTD_SALE_PSF": "MTD SALE PSF",
+   "MTD_ACH_PCT": "MTD ACH PCT",
+   "MTD_AUTO_FIX": "MTD AUTO FIX",
+   "L30_AVG_V_PD": "L30 AVG V PD",
+   "L30_AVG_Q_PD": "L30 AVG Q PD",
+   "L30_SALE_PSF": "L30 SALE PSF",
+   "L30_ACH_PCT": "L30 ACH PCT",
+   "L30_AUTO_FIX": "L30 AUTO FIX",
+   "MTD_DAYS": "MTD DAYS",
+   "L7_DAYS": "L7 DAYS",
+   "REM_DAYS": "REM DAYS",
+   "MNTH_DAYS": "MNTH DAYS",
+   "BGT_SALE_V": "BGT SALE V",
+   "BGT_SALE_Q": "BGT SALE Q",
+   "BGT_SALE_V_PD": "BGT SALE V PD",
+   "BGT_SALE_Q_PD": "BGT SALE Q PD",
+   "LW_VS_REM": "LW VS REM",
+   "LW_GR_SALE_Q": "LW GR SALE Q",
+   "BGT_FACTOR": "BGT FACTOR",
+   "BGT_SALES_Q": "BGT SALES Q",
+   "REM_BGT_SALE_Q": "REM BGT SALE Q",
+   "REM_BGT_SALE_Q_CAP": "REM BGT SALE Q CAP",
+   "REM_BGT_SALE_V": "REM BGT SALE V",
+   "UPC_REM_BGT_Q": "UPC REM BGT Q",
+   "UPC_REM_BGT_V": "UPC REM BGT V",
+   "FINAL_REM_AVG_Q": "FINAL REM AVG Q",
+   "FINAL_REM_AVG_V": "FINAL REM AVG V",
+   "FINAL_MONTH_AVG_Q": "FINAL MONTH AVG Q",
+   "FINAL_MONTH_AVG_V": "FINAL MONTH AVG V",
+   "TTL_REM_SALE_Q": "TTL REM SALE Q",
+   "TTL_REM_SALE_V": "TTL REM SALE V",
+   "TTL_MONTH_SALE_Q": "TTL MONTH SALE Q",
+   "TTL_MONTH_SALE_V": "TTL MONTH SALE V",
+   "BTM_UP_RXL": "BTM UP RXL",
+   "SALE_V_RXL_CAP": "SALE V RXL CAP",
+   "SALE_Q_RXL_CAP": "SALE Q RXL CAP",
+   "L7_ST_PSF": "L7 ST PSF",
+   "MTD_ST_PSF": "MTD ST PSF",
+   "L30_ST_PSF": "L30 ST PSF",
+   "MTD_AREA": "MTD AREA",
+   "L30_AREA": "L30 AREA",
+   "AUTO_SALE_Q_PD": "AUTO SALE Q PD",
+   "AUTO_SALE_V_PD": "AUTO SALE V PD",
+   "BGT_GR_PCT": "BGT GR PCT",
+   "FINAL_GR_PCT": "FINAL GR PCT",
+   "ALGO_SALES_Q": "ALGO SALES Q",
+   "BGT_DISP_CL": "BGT DISP CL",
+   "CM1_DAYS": "CM1 DAYS",
+   "CM2_DAYS": "CM2 DAYS",
+   "COVER_SALE_QTY": "COVER SALE QTY",
+   "MBQ": "MBQ",
+   "OP_STOCK": "OP STOCK",
+   "NT_ACT_QTY": "NT ACT QTY",
+   "NET_BGT_CF": "NET BGT CF",
+   "CM_SALE": "CM SALE",
+   "CM1_SALE": "CM1 SALE",
+   "CM2_SALE": "CM2 SALE",
+   "TRF_IN_QTY": "TRF IN QTY",
+   "DC_MBQ": "DC MBQ",
+   "BGT_CL_STOCK": "BGT CL STOCK",
+   "BGT_NT_ACT": "BGT NT ACT",
+   "NET_CL_STOCK": "NET CL STOCK",
+   "EXCESS": "EXCESS",
+   "SHORT": "SHORT",
+   "REM_BGT_V_TTL": "REM BGT V TTL",
+   "REM_BGT_Q_TTL": "REM BGT Q TTL",
+   "REM_BGT_V_PD": "REM BGT V PD",
+   "REM_BGT_Q_PD": "REM BGT Q PD",
+   "L7_AUTO_QTY": "L7 AUTO QTY",
+   "L7_AUTO_VAL": "L7 AUTO VAL",
+   "MTD_AUTO_QTY": "MTD AUTO QTY",
+   "MTD_AUTO_VAL": "MTD AUTO VAL",
+   "L30_AUTO_QTY": "L30 AUTO QTY",
+   "L30_AUTO_VAL": "L30 AUTO VAL"
+  },
+  "store": [
+   "ZONE",
+   "REG",
+   "ST_CD"
+  ],
+  "prod": [
+   "SEG",
+   "DIV",
+   "SUB_DIV",
+   "MAJ_CAT"
+  ],
+  "frozen0": "_d_ST_CD",
+  "pick_label": "Month",
+  "pick_show": "session",
+  "pick_default": "current",
+  "note": "AUTO SALE LIVE: the APPROVED auto sale plan per store x MAJ_CAT for the month(s) picked in the dropdown (V2RETAIL.AKS_GOLD.VW_AUTO_SALE_AJAY_LIVE - one approved run per month; a month nobody approved is not listed). It opens on the current month. Zone / region from the MIS store master. Subtotals add the quantity and value columns; GM % is weighted (GM V / V); per-day, %, PSF, days, factor and store-level columns (APF, RXL L, ST PSF) show their average."
+ },
+ "alc-store-master": {
+  "title": "STORE MASTER",
+  "view": "V2RETAIL.PULSE.V_RPT_ALC_STORE_MASTER",
+  "date_col": "MONTH_DT",
+  "levels": [
+   [
+    "ST_CD",
+    "ST CD",
+    "ST_CD"
+   ],
+   [
+    "ST_NM",
+    "ST NM",
+    "ST_NM"
+   ],
+   [
+    "ZONE",
+    "ZONE",
+    "ZONE"
+   ],
+   [
+    "REG",
+    "REGION",
+    "REG"
+   ],
+   [
+    "CLUSTER",
+    "CLUSTER",
+    "CLUSTER"
+   ],
+   [
+    "RDC_CD",
+    "RDC CD",
+    "RDC_CD"
+   ],
+   [
+    "RDC_NM",
+    "RDC NM",
+    "RDC_NM"
+   ],
+   [
+    "HUB_CD",
+    "HUB CD",
+    "HUB_CD"
+   ],
+   [
+    "HUB_NM",
+    "HUB NM",
+    "HUB_NM"
+   ],
+   [
+    "STATUS",
+    "STATUS",
+    "STATUS"
+   ],
+   [
+    "OP_DATE",
+    "OP DATE",
+    "OP_DATE"
+   ],
+   [
+    "STATE",
+    "STATE",
+    "STATE"
+   ],
+   [
+    "REF_STATE",
+    "REF STATE",
+    "REF_STATE"
+   ],
+   [
+    "REF_ST_CD",
+    "REF ST CD",
+    "REF_ST_CD"
+   ],
+   [
+    "REF_ST_NM",
+    "REF ST NM",
+    "REF_ST_NM"
+   ],
+   [
+    "REF_GRP_NEW",
+    "REF GRP NEW",
+    "REF_GRP_NEW"
+   ],
+   [
+    "REF_GRP_OLD",
+    "REF GRP OLD",
+    "REF_GRP_OLD"
+   ],
+   [
+    "BK_FLD_STATUS",
+    "BK FLD STATUS",
+    "BK_FLD_STATUS"
+   ],
+   [
+    "IS_DIMAPUR_MODEL",
+    "IS DIMAPUR MODEL",
+    "IS_DIMAPUR_MODEL"
+   ],
+   [
+    "D_PUJA",
+    "D PUJA",
+    "D_PUJA"
+   ],
+   [
+    "DIWALI",
+    "DIWALI",
+    "DIWALI"
+   ],
+   [
+    "CHHAT",
+    "CHHAT",
+    "CHHAT"
+   ],
+   [
+    "EID",
+    "EID",
+    "EID"
+   ],
+   [
+    "B_EID",
+    "B EID",
+    "B_EID"
+   ],
+   [
+    "UGADI",
+    "UGADI",
+    "UGADI"
+   ],
+   [
+    "HOLI",
+    "HOLI",
+    "HOLI"
+   ],
+   [
+    "G_PUJA",
+    "G PUJA",
+    "G_PUJA"
+   ],
+   [
+    "S_PUJA",
+    "S PUJA",
+    "S_PUJA"
+   ],
+   [
+    "P_ASTHMI",
+    "P ASTHMI",
+    "P_ASTHMI"
+   ],
+   [
+    "PONGAL",
+    "PONGAL",
+    "PONGAL"
+   ],
+   [
+    "RAJJO",
+    "RAJJO",
+    "RAJJO"
+   ],
+   [
+    "BIHU",
+    "BIHU",
+    "BIHU"
+   ],
+   [
+    "CHAITRO",
+    "CHAITRO",
+    "CHAITRO"
+   ],
+   [
+    "WINTER_GROUP",
+    "WINTER GROUP",
+    "WINTER_GROUP"
+   ],
+   [
+    "UPDATED_AT",
+    "UPDATED AT",
+    "UPDATED_AT"
+   ],
+   [
+    "PUJA_STAT",
+    "PUJA STAT",
+    "PUJA_STAT"
+   ],
+   [
+    "PLANT_TYPE",
+    "PLANT TYPE",
+    "PLANT_TYPE"
+   ]
+  ],
+  "meas": [
+   {
+    "id": "STORES",
+    "label": "STORES",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "COUNT(ST_CD)",
+    "hidden": false
+   },
+   {
+    "id": "AREA",
+    "label": "AREA",
+    "group": "Values",
+    "fmt": "q",
+    "sql": "SUM(AREA)",
+    "hidden": false
+   },
+   {
+    "id": "APF",
+    "label": "APF",
+    "group": "Values",
+    "fmt": "x",
+    "sql": "AVG(APF)",
+    "hidden": false
+   }
+  ],
+  "default_cols": [
+   "STORES",
+   "AREA",
+   "APF"
+  ],
+  "order": [
+   "_d_ZONE",
+   "_d_REG",
+   "_d_STATE",
+   "_d_CLUSTER",
+   "_d_RDC_CD",
+   "_d_RDC_NM",
+   "_d_HUB_CD",
+   "_d_HUB_NM",
+   "_d_ST_CD",
+   "_d_ST_NM",
+   "_d_STATUS",
+   "_d_PLANT_TYPE",
+   "_d_OP_DATE",
+   "STORES",
+   "AREA",
+   "APF",
+   "_d_REF_STATE",
+   "_d_REF_ST_CD",
+   "_d_REF_ST_NM",
+   "_d_REF_GRP_NEW",
+   "_d_REF_GRP_OLD",
+   "_d_BK_FLD_STATUS",
+   "_d_IS_DIMAPUR_MODEL",
+   "_d_D_PUJA",
+   "_d_DIWALI",
+   "_d_CHHAT",
+   "_d_EID",
+   "_d_B_EID",
+   "_d_UGADI",
+   "_d_HOLI",
+   "_d_G_PUJA",
+   "_d_S_PUJA",
+   "_d_P_ASTHMI",
+   "_d_PONGAL",
+   "_d_RAJJO",
+   "_d_BIHU",
+   "_d_CHAITRO",
+   "_d_WINTER_GROUP",
+   "_d_PUJA_STAT",
+   "_d_UPDATED_AT"
+  ],
+  "groups": [],
+  "labels": {
+   "_d_ST_CD": "ST CD",
+   "_d_ST_NM": "ST NM",
+   "_d_ZONE": "ZONE",
+   "_d_REG": "REGION",
+   "_d_CLUSTER": "CLUSTER",
+   "_d_RDC_CD": "RDC CD",
+   "_d_RDC_NM": "RDC NM",
+   "_d_HUB_CD": "HUB CD",
+   "_d_HUB_NM": "HUB NM",
+   "_d_STATUS": "STATUS",
+   "_d_OP_DATE": "OP DATE",
+   "_d_STATE": "STATE",
+   "_d_REF_STATE": "REF STATE",
+   "_d_REF_ST_CD": "REF ST CD",
+   "_d_REF_ST_NM": "REF ST NM",
+   "_d_REF_GRP_NEW": "REF GRP NEW",
+   "_d_REF_GRP_OLD": "REF GRP OLD",
+   "_d_BK_FLD_STATUS": "BK FLD STATUS",
+   "_d_IS_DIMAPUR_MODEL": "IS DIMAPUR MODEL",
+   "_d_D_PUJA": "D PUJA",
+   "_d_DIWALI": "DIWALI",
+   "_d_CHHAT": "CHHAT",
+   "_d_EID": "EID",
+   "_d_B_EID": "B EID",
+   "_d_UGADI": "UGADI",
+   "_d_HOLI": "HOLI",
+   "_d_G_PUJA": "G PUJA",
+   "_d_S_PUJA": "S PUJA",
+   "_d_P_ASTHMI": "P ASTHMI",
+   "_d_PONGAL": "PONGAL",
+   "_d_RAJJO": "RAJJO",
+   "_d_BIHU": "BIHU",
+   "_d_CHAITRO": "CHAITRO",
+   "_d_WINTER_GROUP": "WINTER GROUP",
+   "_d_UPDATED_AT": "UPDATED AT",
+   "_d_PUJA_STAT": "PUJA STAT",
+   "_d_PLANT_TYPE": "PLANT TYPE",
+   "STORES": "STORES",
+   "AREA": "AREA",
+   "APF": "APF"
+  },
+  "store": [
+   "ZONE",
+   "REG",
+   "STATE",
+   "ST_CD"
+  ],
+  "prod": [
+   "RDC_CD",
+   "HUB_CD",
+   "CLUSTER"
+  ],
+  "frozen0": "_d_ST_CD",
+  "pick_label": "Master",
+  "pick_show": "session",
+  "note": "STORE MASTER: one row per store from V2RETAIL.AKS_SILVER.SLV_DIM_STORE (live; no month - the dropdown has one option, LIVE): cluster, RDC, hub, status, opening date, area, state, reference store / group, book-fold, festival flags, winter group, APF, puja status, plant type. Zone / region from the MIS store master. Subtotals count the stores and add AREA; APF shows its average."
+ },
+ "alc-cont-seg": {
+  "title": "CONT % - SEGMENT",
+  "view": "V2RETAIL.PULSE.V_RPT_ALC_CONT_SEG",
+  "date_col": "MONTH_DT",
+  "levels": [
+   [
+    "ST_CD",
+    "ST_CD",
+    "ST_CD"
+   ],
+   [
+    "MAJ_CAT",
+    "MAJ_CAT",
+    "MAJ_CAT"
+   ],
+   [
+    "SEG",
+    "SEG",
+    "SEG"
+   ],
+   [
+    "MONTH_YEAR",
+    "MONTH",
+    "MONTH_YEAR"
+   ],
+   [
+    "ST_NM",
+    "ST_NM",
+    "ST_NM"
+   ],
+   [
+    "ZONE",
+    "ZONE",
+    "ZONE"
+   ],
+   [
+    "REG",
+    "REGION",
+    "REG"
+   ],
+   [
+    "MJ_SEG",
+    "SEG (MAJ_CAT)",
+    "MJ_SEG"
+   ],
+   [
+    "DIV",
+    "DIV",
+    "DIV"
+   ],
+   [
+    "SUB_DIV",
+    "SUB_DIV",
+    "SUB_DIV"
+   ],
+   [
+    "UPDATED_AT",
+    "UPDATED AT",
+    "UPDATED_AT"
+   ]
+  ],
+  "meas": [
+   {
+    "id": "CONT_PCT",
+    "label": "CONT %",
+    "group": "Values",
+    "fmt": "p",
+    "sql": "IFF(COUNT(DISTINCT ST_CD, MAJ_CAT, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
+    "hidden": false
+   }
+  ],
+  "default_cols": [
+   "CONT_PCT"
+  ],
+  "order": [
+   "_d_MONTH_YEAR",
+   "_d_ZONE",
+   "_d_REG",
+   "_d_ST_CD",
+   "_d_ST_NM",
+   "_d_MJ_SEG",
+   "_d_DIV",
+   "_d_SUB_DIV",
+   "_d_MAJ_CAT",
+   "_d_SEG",
+   "CONT_PCT",
+   "_d_UPDATED_AT"
+  ],
+  "groups": [],
+  "labels": {
+   "_d_ST_CD": "ST_CD",
+   "_d_MAJ_CAT": "MAJ_CAT",
+   "_d_SEG": "SEG",
+   "_d_MONTH_YEAR": "MONTH",
+   "_d_ST_NM": "ST_NM",
+   "_d_ZONE": "ZONE",
+   "_d_REG": "REGION",
+   "_d_MJ_SEG": "SEG (MAJ_CAT)",
+   "_d_DIV": "DIV",
+   "_d_SUB_DIV": "SUB_DIV",
+   "_d_UPDATED_AT": "UPDATED AT",
+   "CONT_PCT": "CONT %"
+  },
+  "store": [
+   "ZONE",
+   "REG",
+   "ST_CD"
+  ],
+  "prod": [
+   "MJ_SEG",
+   "DIV",
+   "SUB_DIV",
+   "MAJ_CAT",
+   "SEG"
+  ],
+  "frozen0": "_d_ST_CD",
+  "pick_label": "Month",
+  "pick_show": "session",
+  "pick_default": "current",
+  "note": "CONT % - SEGMENT: contribution % per store x MAJ_CAT x SEG, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_SEG, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one store x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+ },
+ "alc-cont-mvgr": {
+  "title": "CONT % - FAB_MAIN MVGR-1",
+  "view": "V2RETAIL.PULSE.V_RPT_ALC_CONT_MVGR",
+  "date_col": "MONTH_DT",
+  "levels": [
+   [
+    "ST_CD",
+    "ST_CD",
+    "ST_CD"
+   ],
+   [
+    "MAJ_CAT",
+    "MAJ_CAT",
+    "MAJ_CAT"
+   ],
+   [
+    "FAB_MAIN_MVGR_1",
+    "FAB MAIN MVGR 1",
+    "FAB_MAIN_MVGR_1"
+   ],
+   [
+    "MONTH_YEAR",
+    "MONTH",
+    "MONTH_YEAR"
+   ],
+   [
+    "ST_NM",
+    "ST_NM",
+    "ST_NM"
+   ],
+   [
+    "ZONE",
+    "ZONE",
+    "ZONE"
+   ],
+   [
+    "REG",
+    "REGION",
+    "REG"
+   ],
+   [
+    "SEG",
+    "SEG",
+    "SEG"
+   ],
+   [
+    "DIV",
+    "DIV",
+    "DIV"
+   ],
+   [
+    "SUB_DIV",
+    "SUB_DIV",
+    "SUB_DIV"
+   ],
+   [
+    "UPDATED_AT",
+    "UPDATED AT",
+    "UPDATED_AT"
+   ]
+  ],
+  "meas": [
+   {
+    "id": "CONT_PCT",
+    "label": "CONT %",
+    "group": "Values",
+    "fmt": "p",
+    "sql": "IFF(COUNT(DISTINCT ST_CD, MAJ_CAT, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
+    "hidden": false
+   }
+  ],
+  "default_cols": [
+   "CONT_PCT"
+  ],
+  "order": [
+   "_d_MONTH_YEAR",
+   "_d_ZONE",
+   "_d_REG",
+   "_d_ST_CD",
+   "_d_ST_NM",
+   "_d_SEG",
+   "_d_DIV",
+   "_d_SUB_DIV",
+   "_d_MAJ_CAT",
+   "_d_FAB_MAIN_MVGR_1",
+   "CONT_PCT",
+   "_d_UPDATED_AT"
+  ],
+  "groups": [],
+  "labels": {
+   "_d_ST_CD": "ST_CD",
+   "_d_MAJ_CAT": "MAJ_CAT",
+   "_d_FAB_MAIN_MVGR_1": "FAB MAIN MVGR 1",
+   "_d_MONTH_YEAR": "MONTH",
+   "_d_ST_NM": "ST_NM",
+   "_d_ZONE": "ZONE",
+   "_d_REG": "REGION",
+   "_d_SEG": "SEG",
+   "_d_DIV": "DIV",
+   "_d_SUB_DIV": "SUB_DIV",
+   "_d_UPDATED_AT": "UPDATED AT",
+   "CONT_PCT": "CONT %"
+  },
+  "store": [
+   "ZONE",
+   "REG",
+   "ST_CD"
+  ],
+  "prod": [
+   "SEG",
+   "DIV",
+   "SUB_DIV",
+   "MAJ_CAT",
+   "FAB_MAIN_MVGR_1"
+  ],
+  "frozen0": "_d_ST_CD",
+  "pick_label": "Month",
+  "pick_show": "session",
+  "pick_default": "current",
+  "note": "CONT % - FAB_MAIN MVGR-1: contribution % per store x MAJ_CAT x FAB_MAIN_MVGR_1, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_MVGR, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one store x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+ },
+ "alc-cont-sz": {
+  "title": "CONT % - SIZE",
+  "view": "V2RETAIL.PULSE.V_RPT_ALC_CONT_SZ",
+  "date_col": "MONTH_DT",
+  "levels": [
+   [
+    "ST_CD",
+    "ST_CD",
+    "ST_CD"
+   ],
+   [
+    "MAJ_CAT",
+    "MAJ_CAT",
+    "MAJ_CAT"
+   ],
+   [
+    "SZ",
+    "SZ",
+    "SZ"
+   ],
+   [
+    "MONTH_YEAR",
+    "MONTH",
+    "MONTH_YEAR"
+   ],
+   [
+    "ST_NM",
+    "ST_NM",
+    "ST_NM"
+   ],
+   [
+    "ZONE",
+    "ZONE",
+    "ZONE"
+   ],
+   [
+    "REG",
+    "REGION",
+    "REG"
+   ],
+   [
+    "SEG",
+    "SEG",
+    "SEG"
+   ],
+   [
+    "DIV",
+    "DIV",
+    "DIV"
+   ],
+   [
+    "SUB_DIV",
+    "SUB_DIV",
+    "SUB_DIV"
+   ],
+   [
+    "UPDATED_AT",
+    "UPDATED AT",
+    "UPDATED_AT"
+   ]
+  ],
+  "meas": [
+   {
+    "id": "CONT_PCT",
+    "label": "CONT %",
+    "group": "Values",
+    "fmt": "p",
+    "sql": "IFF(COUNT(DISTINCT ST_CD, MAJ_CAT, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
+    "hidden": false
+   }
+  ],
+  "default_cols": [
+   "CONT_PCT"
+  ],
+  "order": [
+   "_d_MONTH_YEAR",
+   "_d_ZONE",
+   "_d_REG",
+   "_d_ST_CD",
+   "_d_ST_NM",
+   "_d_SEG",
+   "_d_DIV",
+   "_d_SUB_DIV",
+   "_d_MAJ_CAT",
+   "_d_SZ",
+   "CONT_PCT",
+   "_d_UPDATED_AT"
+  ],
+  "groups": [],
+  "labels": {
+   "_d_ST_CD": "ST_CD",
+   "_d_MAJ_CAT": "MAJ_CAT",
+   "_d_SZ": "SZ",
+   "_d_MONTH_YEAR": "MONTH",
+   "_d_ST_NM": "ST_NM",
+   "_d_ZONE": "ZONE",
+   "_d_REG": "REGION",
+   "_d_SEG": "SEG",
+   "_d_DIV": "DIV",
+   "_d_SUB_DIV": "SUB_DIV",
+   "_d_UPDATED_AT": "UPDATED AT",
+   "CONT_PCT": "CONT %"
+  },
+  "store": [
+   "ZONE",
+   "REG",
+   "ST_CD"
+  ],
+  "prod": [
+   "SEG",
+   "DIV",
+   "SUB_DIV",
+   "MAJ_CAT",
+   "SZ"
+  ],
+  "frozen0": "_d_ST_CD",
+  "pick_label": "Month",
+  "pick_show": "session",
+  "pick_default": "current",
+  "note": "CONT % - SIZE: contribution % per store x MAJ_CAT x SZ, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_SZ, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one store x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+ },
+ "alc-cont-vnd": {
+  "title": "CONT % - VENDOR",
+  "view": "V2RETAIL.PULSE.V_RPT_ALC_CONT_VND",
+  "date_col": "MONTH_DT",
+  "levels": [
+   [
+    "MAJ_CAT",
+    "MAJ_CAT",
+    "MAJ_CAT"
+   ],
+   [
+    "VENDOR_CD",
+    "VENDOR CD",
+    "VENDOR_CD"
+   ],
+   [
+    "SSN",
+    "SSN",
+    "SSN"
+   ],
+   [
+    "MONTH_YEAR",
+    "MONTH",
+    "MONTH_YEAR"
+   ],
+   [
+    "RDC_CD",
+    "RDC_CD",
+    "RDC_CD"
+   ],
+   [
+    "RDC_NM",
+    "RDC_NM",
+    "RDC_NM"
+   ],
+   [
+    "SEG",
+    "SEG",
+    "SEG"
+   ],
+   [
+    "DIV",
+    "DIV",
+    "DIV"
+   ],
+   [
+    "SUB_DIV",
+    "SUB_DIV",
+    "SUB_DIV"
+   ],
+   [
+    "VENDOR_NM",
+    "VENDOR NM",
+    "VENDOR_NM"
+   ],
+   [
+    "UPDATED_AT",
+    "UPDATED AT",
+    "UPDATED_AT"
+   ]
+  ],
+  "meas": [
+   {
+    "id": "CONT_PCT",
+    "label": "CONT %",
+    "group": "Values",
+    "fmt": "p",
+    "sql": "IFF(COUNT(DISTINCT RDC_CD, MAJ_CAT, SSN, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
+    "hidden": false
+   }
+  ],
+  "default_cols": [
+   "CONT_PCT"
+  ],
+  "order": [
+   "_d_MONTH_YEAR",
+   "_d_RDC_CD",
+   "_d_RDC_NM",
+   "_d_SEG",
+   "_d_DIV",
+   "_d_SUB_DIV",
+   "_d_MAJ_CAT",
+   "_d_SSN",
+   "_d_VENDOR_CD",
+   "_d_VENDOR_NM",
+   "CONT_PCT",
+   "_d_UPDATED_AT"
+  ],
+  "groups": [],
+  "labels": {
+   "_d_MAJ_CAT": "MAJ_CAT",
+   "_d_VENDOR_CD": "VENDOR CD",
+   "_d_SSN": "SSN",
+   "_d_MONTH_YEAR": "MONTH",
+   "_d_RDC_CD": "RDC_CD",
+   "_d_RDC_NM": "RDC_NM",
+   "_d_SEG": "SEG",
+   "_d_DIV": "DIV",
+   "_d_SUB_DIV": "SUB_DIV",
+   "_d_VENDOR_NM": "VENDOR NM",
+   "_d_UPDATED_AT": "UPDATED AT",
+   "CONT_PCT": "CONT %"
+  },
+  "store": [
+   "RDC_CD"
+  ],
+  "prod": [
+   "SEG",
+   "DIV",
+   "SUB_DIV",
+   "MAJ_CAT",
+   "SSN",
+   "VENDOR_CD"
+  ],
+  "frozen0": "_d_MAJ_CAT",
+  "pick_label": "Month",
+  "pick_show": "session",
+  "pick_default": "current",
+  "note": "CONT % - VENDOR: contribution % per RDC (company, CO) x season x MAJ_CAT x VENDOR_CD - the store-level VENDOR view is empty (store VENDOR data was frozen before 10-Nov-2026), so this reads the RDC view, as the DFS guide says, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_CONT_VND, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one RDC x season x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+ },
+ "alc-cont-yrn": {
+  "title": "CONT % - FAB_MAIN MVGR-2",
+  "view": "V2RETAIL.PULSE.V_RPT_ALC_CONT_YRN",
+  "date_col": "MONTH_DT",
+  "levels": [
+   [
+    "ST_CD",
+    "ST_CD",
+    "ST_CD"
+   ],
+   [
+    "MAJ_CAT",
+    "MAJ_CAT",
+    "MAJ_CAT"
+   ],
+   [
+    "FAB_MAIN_MVGR_2",
+    "FAB MAIN MVGR 2",
+    "FAB_MAIN_MVGR_2"
+   ],
+   [
+    "MONTH_YEAR",
+    "MONTH",
+    "MONTH_YEAR"
+   ],
+   [
+    "ST_NM",
+    "ST_NM",
+    "ST_NM"
+   ],
+   [
+    "ZONE",
+    "ZONE",
+    "ZONE"
+   ],
+   [
+    "REG",
+    "REGION",
+    "REG"
+   ],
+   [
+    "SEG",
+    "SEG",
+    "SEG"
+   ],
+   [
+    "DIV",
+    "DIV",
+    "DIV"
+   ],
+   [
+    "SUB_DIV",
+    "SUB_DIV",
+    "SUB_DIV"
+   ],
+   [
+    "UPDATED_AT",
+    "UPDATED AT",
+    "UPDATED_AT"
+   ]
+  ],
+  "meas": [
+   {
+    "id": "CONT_PCT",
+    "label": "CONT %",
+    "group": "Values",
+    "fmt": "p",
+    "sql": "IFF(COUNT(DISTINCT ST_CD, MAJ_CAT, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
+    "hidden": false
+   }
+  ],
+  "default_cols": [
+   "CONT_PCT"
+  ],
+  "order": [
+   "_d_MONTH_YEAR",
+   "_d_ZONE",
+   "_d_REG",
+   "_d_ST_CD",
+   "_d_ST_NM",
+   "_d_SEG",
+   "_d_DIV",
+   "_d_SUB_DIV",
+   "_d_MAJ_CAT",
+   "_d_FAB_MAIN_MVGR_2",
+   "CONT_PCT",
+   "_d_UPDATED_AT"
+  ],
+  "groups": [],
+  "labels": {
+   "_d_ST_CD": "ST_CD",
+   "_d_MAJ_CAT": "MAJ_CAT",
+   "_d_FAB_MAIN_MVGR_2": "FAB MAIN MVGR 2",
+   "_d_MONTH_YEAR": "MONTH",
+   "_d_ST_NM": "ST_NM",
+   "_d_ZONE": "ZONE",
+   "_d_REG": "REGION",
+   "_d_SEG": "SEG",
+   "_d_DIV": "DIV",
+   "_d_SUB_DIV": "SUB_DIV",
+   "_d_UPDATED_AT": "UPDATED AT",
+   "CONT_PCT": "CONT %"
+  },
+  "store": [
+   "ZONE",
+   "REG",
+   "ST_CD"
+  ],
+  "prod": [
+   "SEG",
+   "DIV",
+   "SUB_DIV",
+   "MAJ_CAT",
+   "FAB_MAIN_MVGR_2"
+  ],
+  "frozen0": "_d_ST_CD",
+  "pick_label": "Month",
+  "pick_show": "session",
+  "pick_default": "current",
+  "note": "CONT % - FAB_MAIN MVGR-2: contribution % per store x MAJ_CAT x FAB_MAIN_MVGR_2, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_YRN, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one store x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+ },
+ "alc-cont-fit": {
+  "title": "CONT % - FIT",
+  "view": "V2RETAIL.PULSE.V_RPT_ALC_CONT_FIT",
+  "date_col": "MONTH_DT",
+  "levels": [
+   [
+    "ST_CD",
+    "ST_CD",
+    "ST_CD"
+   ],
+   [
+    "MAJ_CAT",
+    "MAJ_CAT",
+    "MAJ_CAT"
+   ],
+   [
+    "FIT",
+    "FIT",
+    "FIT"
+   ],
+   [
+    "MONTH_YEAR",
+    "MONTH",
+    "MONTH_YEAR"
+   ],
+   [
+    "ST_NM",
+    "ST_NM",
+    "ST_NM"
+   ],
+   [
+    "ZONE",
+    "ZONE",
+    "ZONE"
+   ],
+   [
+    "REG",
+    "REGION",
+    "REG"
+   ],
+   [
+    "SEG",
+    "SEG",
+    "SEG"
+   ],
+   [
+    "DIV",
+    "DIV",
+    "DIV"
+   ],
+   [
+    "SUB_DIV",
+    "SUB_DIV",
+    "SUB_DIV"
+   ],
+   [
+    "UPDATED_AT",
+    "UPDATED AT",
+    "UPDATED_AT"
+   ]
+  ],
+  "meas": [
+   {
+    "id": "CONT_PCT",
+    "label": "CONT %",
+    "group": "Values",
+    "fmt": "p",
+    "sql": "IFF(COUNT(DISTINCT ST_CD, MAJ_CAT, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
+    "hidden": false
+   }
+  ],
+  "default_cols": [
+   "CONT_PCT"
+  ],
+  "order": [
+   "_d_MONTH_YEAR",
+   "_d_ZONE",
+   "_d_REG",
+   "_d_ST_CD",
+   "_d_ST_NM",
+   "_d_SEG",
+   "_d_DIV",
+   "_d_SUB_DIV",
+   "_d_MAJ_CAT",
+   "_d_FIT",
+   "CONT_PCT",
+   "_d_UPDATED_AT"
+  ],
+  "groups": [],
+  "labels": {
+   "_d_ST_CD": "ST_CD",
+   "_d_MAJ_CAT": "MAJ_CAT",
+   "_d_FIT": "FIT",
+   "_d_MONTH_YEAR": "MONTH",
+   "_d_ST_NM": "ST_NM",
+   "_d_ZONE": "ZONE",
+   "_d_REG": "REGION",
+   "_d_SEG": "SEG",
+   "_d_DIV": "DIV",
+   "_d_SUB_DIV": "SUB_DIV",
+   "_d_UPDATED_AT": "UPDATED AT",
+   "CONT_PCT": "CONT %"
+  },
+  "store": [
+   "ZONE",
+   "REG",
+   "ST_CD"
+  ],
+  "prod": [
+   "SEG",
+   "DIV",
+   "SUB_DIV",
+   "MAJ_CAT",
+   "FIT"
+  ],
+  "frozen0": "_d_ST_CD",
+  "pick_label": "Month",
+  "pick_show": "session",
+  "pick_default": "current",
+  "note": "CONT % - FIT: contribution % per store x MAJ_CAT x FIT, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_FIT, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one store x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+ },
+ "alc-cont-wv1": {
+  "title": "CONT % - WEAVE_1",
+  "view": "V2RETAIL.PULSE.V_RPT_ALC_CONT_WV1",
+  "date_col": "MONTH_DT",
+  "levels": [
+   [
+    "ST_CD",
+    "ST_CD",
+    "ST_CD"
+   ],
+   [
+    "MAJ_CAT",
+    "MAJ_CAT",
+    "MAJ_CAT"
+   ],
+   [
+    "WEAVE_1",
+    "WEAVE 1",
+    "WEAVE_1"
+   ],
+   [
+    "MONTH_YEAR",
+    "MONTH",
+    "MONTH_YEAR"
+   ],
+   [
+    "ST_NM",
+    "ST_NM",
+    "ST_NM"
+   ],
+   [
+    "ZONE",
+    "ZONE",
+    "ZONE"
+   ],
+   [
+    "REG",
+    "REGION",
+    "REG"
+   ],
+   [
+    "SEG",
+    "SEG",
+    "SEG"
+   ],
+   [
+    "DIV",
+    "DIV",
+    "DIV"
+   ],
+   [
+    "SUB_DIV",
+    "SUB_DIV",
+    "SUB_DIV"
+   ],
+   [
+    "UPDATED_AT",
+    "UPDATED AT",
+    "UPDATED_AT"
+   ]
+  ],
+  "meas": [
+   {
+    "id": "CONT_PCT",
+    "label": "CONT %",
+    "group": "Values",
+    "fmt": "p",
+    "sql": "IFF(COUNT(DISTINCT ST_CD, MAJ_CAT, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
+    "hidden": false
+   }
+  ],
+  "default_cols": [
+   "CONT_PCT"
+  ],
+  "order": [
+   "_d_MONTH_YEAR",
+   "_d_ZONE",
+   "_d_REG",
+   "_d_ST_CD",
+   "_d_ST_NM",
+   "_d_SEG",
+   "_d_DIV",
+   "_d_SUB_DIV",
+   "_d_MAJ_CAT",
+   "_d_WEAVE_1",
+   "CONT_PCT",
+   "_d_UPDATED_AT"
+  ],
+  "groups": [],
+  "labels": {
+   "_d_ST_CD": "ST_CD",
+   "_d_MAJ_CAT": "MAJ_CAT",
+   "_d_WEAVE_1": "WEAVE 1",
+   "_d_MONTH_YEAR": "MONTH",
+   "_d_ST_NM": "ST_NM",
+   "_d_ZONE": "ZONE",
+   "_d_REG": "REGION",
+   "_d_SEG": "SEG",
+   "_d_DIV": "DIV",
+   "_d_SUB_DIV": "SUB_DIV",
+   "_d_UPDATED_AT": "UPDATED AT",
+   "CONT_PCT": "CONT %"
+  },
+  "store": [
+   "ZONE",
+   "REG",
+   "ST_CD"
+  ],
+  "prod": [
+   "SEG",
+   "DIV",
+   "SUB_DIV",
+   "MAJ_CAT",
+   "WEAVE_1"
+  ],
+  "frozen0": "_d_ST_CD",
+  "pick_label": "Month",
+  "pick_show": "session",
+  "pick_default": "current",
+  "note": "CONT % - WEAVE_1: contribution % per store x MAJ_CAT x WEAVE_1, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_WV1, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one store x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+ },
+ "alc-cont-clr": {
+  "title": "CONT % - COLOUR",
+  "view": "V2RETAIL.PULSE.V_RPT_ALC_CONT_CLR",
+  "date_col": "MONTH_DT",
+  "levels": [
+   [
+    "MAJ_CAT",
+    "MAJ_CAT",
+    "MAJ_CAT"
+   ],
+   [
+    "CLR",
+    "CLR",
+    "CLR"
+   ],
+   [
+    "SSN",
+    "SSN",
+    "SSN"
+   ],
+   [
+    "MONTH_YEAR",
+    "MONTH",
+    "MONTH_YEAR"
+   ],
+   [
+    "RDC_CD",
+    "RDC_CD",
+    "RDC_CD"
+   ],
+   [
+    "RDC_NM",
+    "RDC_NM",
+    "RDC_NM"
+   ],
+   [
+    "SEG",
+    "SEG",
+    "SEG"
+   ],
+   [
+    "DIV",
+    "DIV",
+    "DIV"
+   ],
+   [
+    "SUB_DIV",
+    "SUB_DIV",
+    "SUB_DIV"
+   ],
+   [
+    "UPDATED_AT",
+    "UPDATED AT",
+    "UPDATED_AT"
+   ]
+  ],
+  "meas": [
+   {
+    "id": "CONT_PCT",
+    "label": "CONT %",
+    "group": "Values",
+    "fmt": "p",
+    "sql": "IFF(COUNT(DISTINCT RDC_CD, MAJ_CAT, SSN, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
+    "hidden": false
+   }
+  ],
+  "default_cols": [
+   "CONT_PCT"
+  ],
+  "order": [
+   "_d_MONTH_YEAR",
+   "_d_RDC_CD",
+   "_d_RDC_NM",
+   "_d_SEG",
+   "_d_DIV",
+   "_d_SUB_DIV",
+   "_d_MAJ_CAT",
+   "_d_SSN",
+   "_d_CLR",
+   "CONT_PCT",
+   "_d_UPDATED_AT"
+  ],
+  "groups": [],
+  "labels": {
+   "_d_MAJ_CAT": "MAJ_CAT",
+   "_d_CLR": "CLR",
+   "_d_SSN": "SSN",
+   "_d_MONTH_YEAR": "MONTH",
+   "_d_RDC_CD": "RDC_CD",
+   "_d_RDC_NM": "RDC_NM",
+   "_d_SEG": "SEG",
+   "_d_DIV": "DIV",
+   "_d_SUB_DIV": "SUB_DIV",
+   "_d_UPDATED_AT": "UPDATED AT",
+   "CONT_PCT": "CONT %"
+  },
+  "store": [
+   "RDC_CD"
+  ],
+  "prod": [
+   "SEG",
+   "DIV",
+   "SUB_DIV",
+   "MAJ_CAT",
+   "SSN",
+   "CLR"
+  ],
+  "frozen0": "_d_MAJ_CAT",
+  "pick_label": "Month",
+  "pick_show": "session",
+  "pick_default": "current",
+  "note": "CONT % - COLOUR: contribution % per RDC (company, CO) x season x MAJ_CAT x CLR - the store-level COLOUR view is empty (store COLOUR data was frozen before 10-Nov-2026), so this reads the RDC view, as the DFS guide says, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_CONT_CLR, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one RDC x season x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
  }
 }

@@ -773,7 +773,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261215purdisp";
+  var PAGES_V = "20261215cpmerge";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {
