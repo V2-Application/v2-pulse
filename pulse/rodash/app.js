@@ -22,7 +22,10 @@
     { id: "yn", sec: "SOP & YES/NO", title: "Yes/No · All roles", api: "/api/v1/yes-no", page: "/yes-no",
       lv: { TERRITORY: "ALL_REGION", ZONE: "ALL_ZONE", CLUSTER: "ALL_CLUSTER", STORE: "ALL_STORE" }, depth: 2 },
     { id: "eyn", sec: "SOP & YES/NO", title: "Emp Wise Yes/No", api: "/api/v1/emp-wise-yn", page: "/emp-wise-yn", lv: { ZONE: "SUMMARY" },
-      split: "GROUP", total: "PAN INDIA", depth: 1 },
+      split: "GROUP", total: "PAN INDIA", depth: 1,
+      // 15-Dec-2026 (user, point 6): zone wise and cluster wise compliance (all staff); clusters summed from the EMP WISE sheet by the server
+      lists: [{ label: "ZONE WISE", level: "ZONE", group: "ALL", mets: ["T-1D", "L7D", "MTD", "EMP COUNT"] },
+              { label: "CLUSTER WISE", level: "CLUSTER", group: "ALL", api: "/api/v1/retail-ops-dashboard/eyncl", sheet: "CLUSTER", mets: ["T-1D", "L7D", "MTD", "EMP COUNT"] }] },
     // 14-Dec-2026 (user): ZM, CM and territory heads' Yes/No from the Karma (issue tracker) app, after Emp Wise Yes/No
     { id: "kmyn", sec: "SOP & YES/NO", title: "ZM / CM / Territory Yes/No", api: "/api/v1/retail-ops-dashboard/kmyn", page: "/karma-detailed", asof: 1,
       lv: { ZONE: "SUMMARY" }, split: "GROUP", total: "PAN INDIA", depth: 1 },
@@ -563,25 +566,28 @@
   // a list panel: one line per state / zone of the picked scope, a few measures
   // 15-Dec-2026 (user, point 4): a report card's ZONE WISE / CLUSTER WISE page - the level's sheet, one row per zone / cluster with its
   // head (zonal head / CM), the card's first group's figures; limited to the picked scope
-  var HEADNM = /^(ZONAL ?HEAD|ZM ?NAME|ZM|ZONAL ?MANAGER|ZH|CM_?NM|CM ?NAME|CM|CLUSTER ?MANAGER)$/;
+  var HEADNM = { ZONE: /^(ZONAL ?HEAD|ZM ?NAME|ZM|ZONAL ?MANAGER|ZH)$/, CLUSTER: /^(CM_?NM|CM ?NAME|CM|CLUSTER ?MANAGER)$/ };
   function fillPackList(c, el, g, k) {
     var L = g.list;
-    load(c, L.level).then(function (m) {
+    var lc = L.api ? { id: c.id + ":" + L.label, api: L.api, lv: {}, split: c.split, total: c.total, depth: c.depth, flat: c.flat } : c;
+    if (L.api) lc.lv[L.level] = L.sheet;
+    load(lc, L.level).then(function (m) {
       var box = el.querySelector('.panel[data-k="' + k + '"] .mets');
       if (!box) return;
       if (!m) { box.innerHTML = '<div class="msg">This report has no ' + esc(L.level.toLowerCase()) + " wise sheet.</div>"; return; }
-      var g0 = groups(c, m).filter(function (x) { return !L.group || x.key === L.group; })[0];
+      var g0 = groups(lc, m).filter(function (x) { return !L.group || x.key === L.group; })[0];
       var kc = L.level === "CLUSTER" ? m.cc : m.zc;
       if (!g0 || kc < 0) { box.innerHTML = '<div class="msg">No ' + esc(L.level.toLowerCase()) + " wise figures.</div>"; return; }
-      var hc = m.lab.filter(function (i) { return i !== kc && HEADNM.test(up(norm(m.cols[i].name))); })[0];
-      var mets = g0.mets.slice(0, L.n || 4), sc = st.scope, v = sc.slice(2);
-      var rows = m.rows.filter(function (r) { return !isTot(m, r) && norm(r[kc]); });
+      var hc = m.lab.filter(function (i) { return i !== kc && HEADNM[L.level].test(up(norm(m.cols[i].name))); })[0];
+      var mets = L.mets ? L.mets.map(function (w) { return g0.mets.filter(function (x) { return x.label === w; })[0]; }).filter(Boolean) : g0.mets.slice(0, L.n || 4);
+      var sc = st.scope, v = sc.slice(2), all = rowsOf(m, g0.split !== undefined ? g0 : null);
+      var rows = all.filter(function (r) { return !isTot(m, r) && norm(r[kc]); });
       if (sc && !c.noscope && sc[0] !== "S" && m.zc >= 0) rows = rows.filter(function (r) { var z = norm(r[m.zc]); return sc[0] === "T" ? z.indexOf(v + "-") === 0 : z === v; });
-      var tot = !sc ? m.rows.filter(function (r) { return isTot(m, r); })[0] : null;
+      var tot = !sc ? all.filter(function (r) { return isTot(m, r); })[0] : null;
       box.className = "mets lst";
       function cells(r) { return mets.map(function (x) { return '<td class="' + tone(r[x.i], x.pct, x.growth) + '">' + fmtv(r[x.i], x.pct, x.money) + "</td>"; }).join(""); }
       box.innerHTML = rows.length ? '<table><thead><tr><th class="t">' + esc(L.level) + "</th>" + (hc !== undefined ? '<th class="t">' + (L.level === "CLUSTER" ? "CM" : "ZONAL HEAD") + "</th>" : "") +
-        mets.map(function (x) { return "<th>" + esc((g0.label && g0.label !== "SUMMARY" ? g0.label + " " : "") + x.label) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        mets.map(function (x) { return "<th>" + esc((g0.label && g0.label !== "SUMMARY" && g0.split === undefined ? g0.label + " " : "") + x.label) + "</th>"; }).join("") + "</tr></thead><tbody>" +
         (tot ? '<tr class="tot"><td class="t">TOTAL</td>' + (hc !== undefined ? "<td></td>" : "") + cells(tot) + "</tr>" : "") +
         rows.map(function (r) { return '<tr><td class="t">' + esc(norm(r[kc])) + "</td>" + (hc !== undefined ? '<td class="t">' + esc(norm(r[hc])) + "</td>" : "") + cells(r) + "</tr>"; }).join("") +
         "</tbody></table>" : '<div class="msg">No ' + esc(L.level.toLowerCase()) + " rows" + (sc ? " in " + esc(v) : "") + ".</div>";
