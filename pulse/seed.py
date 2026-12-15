@@ -93,6 +93,17 @@ def run(cur):
     # its library cards before the server has its pages
     if os.environ.get("PULSE_SKIP_DEPLOY_FOLDERS") != "1":
         _deploy_folders(cur)
+    # 15-Dec-2026: Retail Operations tab in the 15 COMMANDANT layout (ro_layout.py), after every pack has filed its reports.
+    # Own savepoint: a failure is logged and leaves the tree as the packs filed it.
+    cur.execute("savepoint ro_layout")
+    try:
+        from .modules import ro_layout
+        ro_layout.seed(cur)
+        cur.execute("release savepoint ro_layout")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint ro_layout")
+        import logging
+        logging.getLogger("pulse").exception("Retail Ops layout not applied")
 
 
 # 25-Nov-2026: library folder scripts in deploy/ (Postgres takes only local connections, so they run at start-up
@@ -102,7 +113,8 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_stk_plan_gap_hier.sql",   # 14-Dec-2026: + MRST GAP / MRDC GAP - HIERARCHY below CURRENT MRDC
                      "add_stk_plan_display_folder.sql",   # 15-Dec-2026: STK PLAN > DISPLAY > FIXTURE (GONDOLA) GAP (5) / STK QTY GAP (3)
                      "add_var_po_pr_po_mj_report.sql",
-                     "add_gnd_gap_report.sql"]   # 15-Dec-2026: + Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (/mis/gnd-gap)
+                     "add_gnd_gap_report.sql",   # 15-Dec-2026: + Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (/mis/gnd-gap)
+                     "add_bm_hr_attendance_folder.sql"]   # 15-Dec-2026: + B&M > HR: attendance trend / daily dashboards + LAST PUNCH VS. SEPERATION gap
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 
 

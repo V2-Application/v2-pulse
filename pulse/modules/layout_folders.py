@@ -1,9 +1,9 @@
-"""Retail Operations > RETAIL PLANNING > LAYOUT with three empty sub-folders (19-Nov-2026).
+"""Retail Planning > PLANNING > LAYOUT with three empty sub-folders (19-Nov-2026; the folder was Retail Operations > RETAIL PLANNING
+until 15-Dec-2026, then its own department, rp_dept.py). PLANNING is found by tree and name (its old id became Retail Support's PLANNING).
 
 Run at every start from hero_catalog.seed; idempotent (a folder of the same name under the same parent is reused).
 """
 
-RETAIL_PLANNING = '25f31501-04d8-4649-b6ec-bd97ede0d9d5'
 
 SQL = """
 do $do$
@@ -14,7 +14,9 @@ declare
   n    int := 0;
   fid  uuid;
 begin
-  select * into rp from nav.folder where id = '""" + RETAIL_PLANNING + """';
+  select * into rp from nav.folder
+   where tree = 'custom:retailplanning' and section = 'reports' and parent_id is null and lower(name) = 'planning' and not is_archived
+   order by created_at limit 1;
   if not found then return; end if;
 
   select * into lay from nav.folder
