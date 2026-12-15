@@ -477,6 +477,267 @@ def rxl_month(request: Request, m: str, ctx: Ctx = Depends(VIEW)):
     return Response(body, media_type="application/json", headers={"Cache-Control": "no-store"})
 
 
+@router.get("/rxl-date")
+def rxl_date(request: Request, d: str, ctx: Ctx = Depends(VIEW)):
+    """Date picker (14-Dec-2026, user: replaces the month picker): the RXL sale datasets (rxl + rxld) for a picked day - TD = that day,
+    MTD = the 1st of its month to that day, last year = the same weekdays (364 days back). 404 when the day has no sale (yet).
+    Kept 30 min in memory per day; rows limited to the caller's (active) stores."""
+    import re as _re
+    if not _re.fullmatch(r"\d{4}-\d{2}-\d{2}", d or ""):
+        raise HTTPException(400, "Date must be YYYY-MM-DD.")
+    try:
+        day = _date.fromisoformat(d)
+    except ValueError:
+        raise HTTPException(400, "Not a date.")
+    if day < rxl.FIRST_DAY or day > _date.today():
+        raise HTTPException(400, "Date out of range (from %s to today)." % rxl.FIRST_DAY.strftime("%d-%b-%Y"))
+    rxl._access(ctx)
+    key = "D" + d
+    with _HIST_LOCK:
+        h = _HIST.get(key)
+    if not h or _time.time() - h["at"] > 1800:
+        n = _q("rxl-has-" + d + "-" + str(int(_time.time() // 900)),
+               "select count(*) N from %s where SALES_DATE = %%(d)s::date and SALE_V <> 0" % rxl.V, {"d": d})
+        if not n or not n[0]["N"]:
+            raise HTTPException(404, "No sale on %s yet. Pick an earlier date." % day.strftime("%d-%b-%Y"))
+        h = {"at": _time.time(), "rxl": _b_rxl(d), "rxld": _b_rxld(d)}
+        with _HIST_LOCK:
+            if len(_HIST) > 60:
+                _HIST.clear()
+            _HIST[key] = h
+    sites = None if ctx.scope.all else {str(s).strip().upper() for s in (ctx.scope.sites or [])}
+    act = _active_set()
+    out = {}
+    for k in ("rxl", "rxld"):
+        v = h[k]
+        rows = v.get("stores") or []
+        if sites is not None:
+            rows = [r for r in rows if str(r.get("STORE_CODE") or "").strip().upper() in sites]
+        if act is not None:
+            rows = [r for r in rows if str(r.get("STORE_CODE") or "").strip().upper() in act]
+        out[k] = {"date": v.get("date"), "stores": rows, "ly_date": v.get("ly_date"), "fy": v.get("fy"), "lfy": v.get("lfy"), "ly_to": v.get("ly_to")}
+    body = _json.dumps({"data": out}, default=str, separators=(",", ":")).encode()
+    if "gzip" in (request.headers.get("accept-encoding") or ""):
+        return Response(gzip.compress(body, 5), media_type="application/json", headers={"Content-Encoding": "gzip", "Cache-Control": "no-store"})
+    return Response(body, media_type="application/json", headers={"Cache-Control": "no-store"})
+
+
+# 14-Dec-2026 (user): ZM, CM and territory-head Yes/No from the Karma (issue tracker) app, a card after Emp Wise Yes/No.
+# Roster = the Karma employee snapshot (PULSE.V_RODASH_KMYN_ROSTER), filled = Karma Yes/No lines that day (PULSE.V_RODASH_KMYN_DAY).
+# Karma is filled Monday to Friday: T-1D = the last weekday up to the picked date, L7D / MTD count weekdays only.
+KMYN_COLS = [("ZONE", "text", ["ZONE"]), ("ZM NAME", "text", ["ZONE"]), ("GROUP", "text", ["ZONE"]),
+             ("EMP COUNT", "num", ["EMPLOYEES"]), ("EMP Y (T-1D)", "num", ["EMPLOYEES"]), ("EMP N (T-1D)", "num", ["EMPLOYEES"]),
+             ("T-1D", "pct", ["YES/NO FILLED %"]), ("L7D", "pct", ["YES/NO FILLED %"]), ("MTD", "pct", ["YES/NO FILLED %"]),
+             ("YES (MTD)", "num", ["ITEMS"]), ("NO (MTD)", "num", ["ITEMS"])]
+KMYN_GROUPS = ("ZM", "CM", "TERRITORY HEAD")
+
+
+def _kmyn_day(d):
+    if not d:
+        return _date.fromordinal(_date.today().toordinal() - 1)
+    try:
+        return _date.fromisoformat(d)
+    except ValueError:
+        raise HTTPException(400, "Date must be YYYY-MM-DD.")
+
+
+def _kmyn(day):
+    """The SUMMARY rows: zone x group (ZM / CM / TERRITORY HEAD / ALL) and PAN INDIA x group."""
+    from datetime import timedelta as _td
+    wd = lambda x: x.weekday() < 5
+    t1 = day
+    while not wd(t1):
+        t1 -= _td(days=1)
+    first = day.replace(day=1)
+    l7 = [day - _td(days=k) for k in range(7) if wd(day - _td(days=k))]
+    mtd = [first + _td(days=k) for k in range((day - first).days + 1) if wd(first + _td(days=k))]
+    lo = min([first, t1] + l7)
+    ds = day.isoformat()
+    ros = _q("kmyn-ros-" + ds, "select E_CODE, EMP_NAME, GRP, SUB_DEPT_2 ZONE from PULSE.V_RODASH_KMYN_ROSTER where REPORT_DATE = "
+             "(select max(REPORT_DATE) from PULSE.V_RODASH_KMYN_ROSTER where REPORT_DATE <= dateadd(day, 1, %(d)s::date))", {"d": ds})
+    days = _q("kmyn-day-" + lo.isoformat() + "-" + ds, "select E_CODE, to_varchar(ACT_DATE) D, YES_ITEMS Y, NO_ITEMS N from PULSE.V_RODASH_KMYN_DAY "
+              "where ACT_DATE between %(f)s::date and %(t)s::date", {"f": lo.isoformat(), "t": ds})
+    filled, items = {}, {}
+    for r in days:
+        filled.setdefault(r["E_CODE"], set()).add(r["D"])
+        if first.isoformat() <= r["D"] <= ds:
+            y, n = items.get(r["E_CODE"], (0, 0))
+            items[r["E_CODE"]] = (y + int(r["Y"] or 0), n + int(r["N"] or 0))
+    zm = {}
+    for r in ros:
+        if r["GRP"] == "ZM" and r["ZONE"] and r["EMP_NAME"] and r["EMP_NAME"] not in zm.setdefault(r["ZONE"], []):
+            zm[r["ZONE"]].append(r["EMP_NAME"])
+    agg = {}
+    for r in ros:
+        e, f = r["E_CODE"], filled.get(r["E_CODE"], set())
+        zone = r["ZONE"] or "-"
+        for key in ((zone, r["GRP"]), (zone, "ALL"), ("PAN INDIA", r["GRP"]), ("PAN INDIA", "ALL")):
+            a = agg.setdefault(key, [0, 0, 0, 0, 0, 0, 0, 0])
+            a[0] += 1
+            a[1] += 1 if t1.isoformat() in f else 0
+            a[2] += sum(1 for x in l7 if x.isoformat() in f)
+            a[3] += len(l7)
+            a[4] += sum(1 for x in mtd if x.isoformat() in f)
+            a[5] += len(mtd)
+            a[6] += items.get(e, (0, 0))[0]
+            a[7] += items.get(e, (0, 0))[1]
+    order = {g: i for i, g in enumerate(KMYN_GROUPS + ("ALL",))}
+    keys = sorted(agg, key=lambda k: (k[0] != "PAN INDIA", k[0], order.get(k[1], 9)))   # PAN INDIA first: the card takes its role order from the first rows
+    rows = []
+    for z, g in keys:
+        a = agg[(z, g)]
+        rows.append([z, " / ".join(sorted(zm.get(z, []))), g, a[0], a[1], a[0] - a[1], a[1] / a[0] if a[0] else None,
+                     a[2] / a[3] if a[3] else None, a[4] / a[5] if a[5] else None, a[6], a[7]])
+    return rows, t1
+
+
+@router.get("/kmyn")
+def kmyn_meta(d: str = "", ctx: Ctx = Depends(VIEW)):
+    day = _kmyn_day(d)
+    t1 = day
+    while t1.weekday() >= 5:
+        t1 = _date.fromordinal(t1.toordinal() - 1)
+    return {"source": "Karma (issue tracker) app Yes/No via Snowflake", "loaded_at": "", "date": day.isoformat(),
+            "report": {"td": t1.strftime("%d-%b-%Y")}, "sheets": [{"key": "SUMMARY", "sheet": "SUMMARY", "kind": "detail", "title": "ZM / CM / Territory Yes/No"}]}
+
+
+@router.get("/kmyn/{sheet}")
+def kmyn_sheet(sheet: str, d: str = "", ctx: Ctx = Depends(VIEW)):
+    if sheet.upper() != "SUMMARY":
+        raise HTTPException(404, "No such sheet.")
+    rows, t1 = _kmyn(_kmyn_day(d))
+    cols = [{"col": "C%03d" % (i + 1), "name": n, "fmt": f, "groups": g} for i, (n, f, g) in enumerate(KMYN_COLS)]
+    return {"key": "SUMMARY", "sheet": "SUMMARY", "title": "ZM / CM / Territory Yes/No (Karma) - T-1D " + t1.strftime("%d-%b-%Y"),
+            "kind": "detail", "depth": 1, "columns": cols, "rows": rows, "total": len(rows), "offset": 0, "page_rows": len(rows),
+            "level": "", "hide": [], "subtotal": None}
+
+
+# 15-Dec-2026 (user, point 6): Emp Wise Yes/No cluster wise - PULSE.EYN_EMP (the EMP WISE sheet) summed per cluster x group as the
+# report's SUMMARY sheet sums zones: EMP Y / N = staff with MTD filled = / < expected, compliance % = filled / expected (T-1D, L7D, MTD)
+EYNCL_COLS = [("ZONE", "text", ["CLUSTER"]), ("ZM NAME", "text", ["CLUSTER"]), ("CLUSTER", "text", ["CLUSTER"]), ("CM NAME", "text", ["CLUSTER"]),
+              ("GROUP", "text", ["CLUSTER"]), ("EMP COUNT", "num", ["EMPLOYEES"]), ("EMP Y (MTD)", "num", ["EMPLOYEES"]),
+              ("EMP N (MTD)", "num", ["EMPLOYEES"]), ("EMP Y %", "pct", ["EMPLOYEES"]), ("T-1D", "pct", ["YES/NO COMPLIANCE %"]),
+              ("L7D", "pct", ["YES/NO COMPLIANCE %"]), ("MTD", "pct", ["YES/NO COMPLIANCE %"])]
+EYN_GROUPS = ("ALL", "SM", "ASM", "FM", "LOBM", "LP", "ELECTRICIAN", "OTHER")
+
+
+@router.get("/eyncl")
+def eyncl_meta(ctx: Ctx = Depends(VIEW)):
+    return {"source": "Emp Wise Yes/No (PULSE.EYN_EMP), cluster wise", "loaded_at": "", "report": {},
+            "sheets": [{"key": "CLUSTER", "sheet": "CLUSTER", "kind": "detail", "title": "Emp Wise Yes/No - cluster wise"}]}
+
+
+@router.get("/eyncl/{sheet}")
+def eyncl_sheet(sheet: str, ctx: Ctx = Depends(VIEW)):
+    if sheet.upper() != "CLUSTER":
+        raise HTTPException(404, "No such sheet.")
+    rows = _q("eyncl", "select iff(grouping(C005) = 1, 'PAN INDIA', max(C001)) ZONE, iff(grouping(C005) = 1, null, max(C002)) ZM, "
+              "iff(grouping(C005) = 1, null, C005) CL, iff(grouping(C005) = 1, null, max(C006)) CM, iff(grouping(C012) = 1, 'ALL', C012) GRP, "
+              "count(*) N, sum(iff(C022::number > 0 and C023::number >= C022::number, 1, 0)) Y, "
+              "sum(iff(C022::number > 0 and C023::number < C022::number, 1, 0)) NN, "
+              "sum(C019::number) / nullif(sum(C018::number), 0) T1, sum(C021::number) / nullif(sum(C020::number), 0) L7, "
+              "sum(C023::number) / nullif(sum(C022::number), 0) MTD "
+              "from PULSE.EYN_EMP where nullif(trim(C005), '') is not null "
+              "group by grouping sets ((C005, C012), (C005), (C012), ())")
+    order = {g: i for i, g in enumerate(EYN_GROUPS)}
+    rows.sort(key=lambda r: (r["ZONE"] != "PAN INDIA", r["ZONE"] or "", r["CL"] or "", order.get(r["GRP"], 9)))
+    f = lambda v: None if v is None else float(v)
+    out = [[r["ZONE"], r["ZM"], r["CL"], r["CM"], r["GRP"], f(r["N"]), f(r["Y"]), f(r["NN"]), (f(r["Y"]) / f(r["N"])) if r["N"] else None,
+            f(r["T1"]), f(r["L7"]), f(r["MTD"])] for r in rows]
+    cols = [{"col": "C%03d" % (i + 1), "name": n, "fmt": f, "groups": g} for i, (n, f, g) in enumerate(EYNCL_COLS)]
+    return {"key": "CLUSTER", "sheet": "CLUSTER", "title": "Emp Wise Yes/No - cluster wise", "kind": "detail", "depth": 1,
+            "columns": cols, "rows": out, "total": len(out), "offset": 0, "page_rows": len(out), "level": "", "hide": [], "subtotal": None}
+
+
+# 15-Dec-2026 (user, points 1-2): the Issue / Task Tracker cards zone, cluster, store and department wise. The Karma issue / task rows
+# (PULSE.RISS_ISSUES: raising store C004, department C005, status C003, age C019; PULSE.RTSK_TASKS: assigned-to C014 = a store code
+# or a department, status C017, ageing C016) are put on the store master (PULSE.OPSD_STORE); rows not of a store go under NON-STORE.
+# Issues are also split by department (the card's department pages). Totals agree with the trackers' own DEPT sheets.
+TRK_KEYS = ("coalesce(s.ZONE_LABEL, 'NON-STORE') K_ZONE, s.ZH K_ZH, coalesce(s.CLUSTER_CODE, 'NON-STORE') K_CL, s.CLUSTER_MANAGER K_CM, "
+            "coalesce(s.STORE_CODE, 'NON-STORE') K_ST, s.STORE_NAME K_STN")
+TRK_LEVELS = {   # level: (group keys, [(column, value)])
+    "ZONE": (["K_ZONE"], [("ZONE", "K_ZONE"), ("ZONAL HEAD", "max(K_ZH)")]),
+    "CLUSTER": (["K_ZONE", "K_CL"], [("ZONE", "K_ZONE"), ("ZONAL HEAD", "max(K_ZH)"), ("CLUSTER", "K_CL"), ("CM", "max(K_CM)")]),
+    "STORE": (["K_ZONE", "K_CL", "K_ST"], [("ZONE", "K_ZONE"), ("ZONAL HEAD", "max(K_ZH)"), ("CLUSTER", "K_CL"), ("CM", "max(K_CM)"),
+                                           ("ST_CD", "K_ST"), ("ST_NM", "max(K_STN)")]),
+}
+TRK = {
+    "riss": {"title": "Issue Tracker", "from": "PULSE.RISS_ISSUES t left join PULSE.OPSD_STORE s on s.STORE_CODE = trim(t.C004)",
+             "where": "true", "dept": "nullif(trim(t.C005), '')", "split": True,
+             "mets": [("TOTAL", "num", "count(*)"), ("PENDING", "num", "count_if(t.C003 = 'Pending')"),
+                      ("IN PROGRESS", "num", "count_if(t.C003 = 'In Progress')"), ("COMPLETED", "num", "count_if(t.C003 = 'Completed')"),
+                      ("OVERAGED (>2 DAYS)", "num", "count_if(t.C003 in ('Pending', 'In Progress') and t.C019::number > 2)"),
+                      ("COMPLETED %", "pct", "count_if(t.C003 = 'Completed') / nullif(count(*), 0)"),
+                      ("AVG AGE (OPEN)", "num", "round(avg(iff(t.C003 in ('Pending', 'In Progress'), t.C019::number, null)), 1)")],
+             "group": "ISSUES"},
+    "rtsk": {"title": "Task Tracker", "from": "PULSE.RTSK_TASKS t left join PULSE.OPSD_STORE s on s.STORE_CODE = trim(t.C014)",
+             "where": "true", "dept": "iff(s.STORE_CODE is not null, 'STORES', nullif(trim(t.C014), ''))", "split": False,
+             "mets": [("TOTAL", "num", "count(*)"), ("COMPLETED", "num", "count_if(t.C017 = 'Completed')"),
+                      ("PENDING", "num", "count_if(t.C017 = 'Pending')"), ("WIP", "num", "count_if(t.C017 = 'WIP')"),
+                      ("OVERDUE (AGEING)", "num", "count_if(t.C017 = 'Overaging')"), ("HOLD", "num", "count_if(t.C017 = 'Hold')"),
+                      ("COMPLETED %", "pct", "count_if(t.C017 = 'Completed') / nullif(count(*), 0)"),
+                      ("AVG AGEING (OPEN)", "num", "round(avg(iff(t.C017 <> 'Completed', t.C016::number, null)), 1)")],
+             "group": "TASKS"},
+}
+
+
+def _trk(kind, level):
+    k = TRK[kind]
+    mets = ", ".join("%s M%d" % (e, i) for i, (_, _, e) in enumerate(k["mets"]))
+    base = "(select t.*, %s, coalesce(%s, '(BLANK)') K_DEPT from %s where %s) t" % (TRK_KEYS, k["dept"], k["from"], k["where"])
+    if level == "DEPT":
+        keys, lab = ["K_DEPT"], [("DEPT", "K_DEPT")]
+        split = False
+    else:
+        keys, lab = TRK_LEVELS[level]
+        split = k["split"]
+    sets = (["(%s)" % ", ".join(keys + ["K_DEPT"]), "(%s)" % ", ".join(keys), "(K_DEPT)"] if split else ["(%s)" % ", ".join(keys)]) + ["()"]
+    sel = ", ".join("%s L%d" % (v, j) for j, (_, v) in enumerate(lab))
+    sql = ("select grouping(%s) GT, %s, %s %s from %s group by grouping sets (%s)"
+           % (keys[0], sel, "iff(grouping(K_DEPT) = 1, 'ALL', K_DEPT) DPT, " if split else "", mets, base, ", ".join(sets)))
+    rows = _q("trk-%s-%s" % (kind, level), sql)
+    f = lambda v: None if v is None else float(v)
+    out = []
+    for r in rows:
+        tot = r["GT"] == 1
+        labels = [("PAN INDIA" if j == 0 else None) if tot else r["L%d" % j] for j in range(len(lab))]
+        if split or (level == "DEPT" and k["split"]):
+            labels.append(r["DPT"] if split else "ALL")
+        out.append(labels + [f(r["M%d" % i]) for i in range(len(k["mets"]))])
+    nl = len(out[0]) - len(k["mets"]) if out else len(lab)
+    if level == "DEPT":
+        out.sort(key=lambda row: (row[0] != "PAN INDIA", -(row[nl] or 0)))
+    else:
+        out.sort(key=lambda row: (row[0] != "PAN INDIA", row[0] == "NON-STORE", [str(row[j] or "") for j in range(0, len(lab), 2)],
+                                  (row[nl - 1] != "ALL") if nl > len(lab) else 0, -(row[nl] or 0)))
+    cols = [{"col": "C%03d" % (i + 1), "name": n, "fmt": "text", "groups": [level]} for i, (n, _) in enumerate(lab)]
+    if nl > len(lab):
+        cols.append({"col": "C%03d" % (len(cols) + 1), "name": "DEPARTMENT", "fmt": "text", "groups": [level]})
+    cols += [{"col": "C%03d" % (len(cols) + i + 1), "name": n, "fmt": fm, "groups": [k["group"]]} for i, (n, fm, _) in enumerate(k["mets"])]
+    return cols, out
+
+
+@router.get("/rotrk/{kind}")
+def rotrk_meta(kind: str, ctx: Ctx = Depends(VIEW)):
+    if kind not in TRK:
+        raise HTTPException(404, "No such tracker.")
+    return {"source": "Karma app %s via Snowflake, on the store master" % TRK[kind]["title"], "loaded_at": "", "report": {},
+            "sheets": [{"key": L, "sheet": L, "kind": "detail", "title": TRK[kind]["title"] + " - " + L.lower() + " wise"} for L in ("ZONE", "CLUSTER", "STORE", "DEPT")]}
+
+
+@router.get("/rotrk/{kind}/{sheet}")
+def rotrk_sheet(kind: str, sheet: str, ctx: Ctx = Depends(VIEW)):
+    L = sheet.upper()
+    if kind not in TRK or L not in ("ZONE", "CLUSTER", "STORE", "DEPT"):
+        raise HTTPException(404, "No such sheet.")
+    cols, rows = _trk(kind, L)
+    return {"key": L, "sheet": L, "title": TRK[kind]["title"] + " - " + L.lower() + " wise", "kind": "detail", "depth": 1,
+            "columns": cols, "rows": rows, "total": len(rows), "offset": 0, "page_rows": len(rows), "level": "", "hide": [], "subtotal": None}
+
+
+NO_STORE_OK = {"mgrsc"}   # datasets whose rows may have no store code (kept for callers who see every store)
+
+
 @router.get("/bundle")
 def bundle(request: Request, ctx: Ctx = Depends(VIEW)):
     """Every store-level dataset in one call, from memory, limited to the caller's stores and the datasets the caller may read."""
@@ -495,7 +756,10 @@ def bundle(request: Request, ctx: Ctx = Depends(VIEW)):
         if sites is not None and key:
             rows = [r for r in rows if str(r.get(key) or "").strip().upper() in sites]
         if act is not None and key:
-            rows = [r for r in rows if str(r.get(key) or "").strip().upper() in act]
+            # 15-Dec-2026 (user, point 8): a CM / ZM scorecard filed by the manager has no store code - it is not a store's row, so the
+            # active-store cut keeps it (the page places it by its cluster / zone); before, every such scorecard was dropped here
+            keep_blank = k in NO_STORE_OK and sites is None
+            rows = [r for r in rows if str(r.get(key) or "").strip().upper() in act or (keep_blank and not str(r.get(key) or "").strip())]
         if k == "active":   # the page needs the codes only
             rows = [{"ST": r.get("ST")} for r in rows]
         out[k] = {"date": v.get("date"), "error": v.get("error"), "stores": rows, "ly_date": v.get("ly_date"), "fy": v.get("fy"),

@@ -109,9 +109,19 @@ def _dt_trend_explorer_tick():
     return mis_day_trend_explorer.tick()
 
 
+def _dtrxl_tick():
+    from .modules import mis_dt_rxl
+    return mis_dt_rxl.tick()
+
+
 def _health_refresh_tick():
     from .modules import health_dashboard
     return health_dashboard.refresh_tick()
+
+
+def _share_auto_tick():
+    from .modules import share_auto
+    return share_auto.tick()
 
 
 def _jobs():
@@ -177,8 +187,10 @@ def _jobs():
         "stmj_explorer_build": _stmj_explorer_tick,   # starts the ST-MJ Explorer build in a background thread
         "st_art_explorer_build": _st_art_explorer_tick,   # the ST-ARTICLE Explorer's, the same way
         "dt_trend_explorer_build": _dt_trend_explorer_tick,   # the Day Wise Trend Explorer's (10-Nov-2026)
+        "dtrxl_build": _dtrxl_tick,   # MIS Day Wise RXL Summary (DT): store SILVER.VW_DT_DAY_WISE_RXL_SUMMARY (14-Dec-2026)
         "mart_sync": mart.tick,   # starts a Pulse Mart pass in a background thread
         "health_refresh": _health_refresh_tick,   # V2Pulse health dashboard summary, in a background thread (20-Nov-2026)
+        "share_auto_sync": _share_auto_tick,   # new Project share sheets -> masters in the Project tree (15-Dec-2026)
         "refresh:": lambda code: contracts.refresh(code.split(":", 1)[1]),
     }
 

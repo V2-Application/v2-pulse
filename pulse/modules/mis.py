@@ -144,6 +144,13 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Audit scrap sale explorer not loaded")
+    # AUDIT SCRAP SALE REPORT - Summary Detailed as a Region > Area > Store tree with grouped columns (11-Dec-2026, V64150). Guarded.
+    try:
+        from . import mis_audit_scrap_summary_explorer
+        app.include_router(mis_audit_scrap_summary_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Audit scrap sale summary explorer not loaded")
     # HR RETAIL Excel grid - HR DASHBOARD ONE LINER sheet HR RETAIL (09-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
     try:
         from fastapi import Depends as _Depends
@@ -152,6 +159,31 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("HR RETAIL explorer not loaded")
+    # Retail Support GAP REPORT in the Excel format - SEAT / NAPS / GEO ATTENDANCE / PUNCH LOCATION (10-Dec-2026, V65022). Guarded.
+    try:
+        from . import mis_hr_gap_explorers
+        for r in mis_hr_gap_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR GAP explorers not loaded")
+    # DESIGNATION WISE SALARY GAP REPORT tree, previous month's payroll (14-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_salary_gap_explorer
+        app.include_router(mis_hr_salary_gap_explorer.router, dependencies=[_Depends(mis_hr_salary_gap_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR salary gap explorer not loaded")
+    # RETAIL RECRUITMENT TRACKER - SUMMARY-RPT / PENDING / DONE / HOLD / REJECTED trees (14-Dec-2026, V64150). HR / EXEC / PLATFORM only.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_recruit_explorers
+        for r in mis_hr_recruit_explorers.routers():
+            app.include_router(r, dependencies=[_Depends(mis_hr_recruit_explorers.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR recruitment explorers not loaded")
     # HIERARCHY TRACKER - MANPOWER PLAN tree (10-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
     try:
         from fastapi import Depends as _Depends
@@ -168,6 +200,71 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("HR high attrition explorer not loaded")
+    # GAP-GENDER RATIO tree (10-Dec-2026, V64150). HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_gender_explorer
+        app.include_router(mis_hr_gender_explorer.router, dependencies=[_Depends(mis_hr_gender_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR gender ratio explorer not loaded")
+    # FBCJ ENTRY GAP REPORT Excel grid (11-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > Retail Finance). Guarded.
+    try:
+        from . import mis_fbcj_gap_explorer
+        app.include_router(mis_fbcj_gap_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("FBCJ entry gap explorer not loaded")
+    # GND GAP REPORT Excel grid (15-Dec-2026, Pinku; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT). Guarded.
+    try:
+        from . import mis_gnd_gap_explorer
+        app.include_router(mis_gnd_gap_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("GND gap explorer not loaded")
+    # DIV / SSN WISE SPACE VS SALE CONTRIBUTION gap trees (14-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT >
+    # GAP REPORT): one explorer for both reports (DIV WISE | SSN DIV WISE, SSN WISE | SSN DIV WISE). Guarded.
+    try:
+        from . import mis_space_sale_gap_explorer
+        app.include_router(mis_space_sale_gap_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("space vs sale gap explorer not loaded")
+    # SM-ASM E-CODE RELEASE GAP REPORT Excel grid (11-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT).
+    # HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_smasm_gap_explorer
+        app.include_router(mis_hr_smasm_gap_explorer.router, dependencies=[_Depends(mis_hr_smasm_gap_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("SM-ASM e-code release gap explorer not loaded")
+    # BGV BGT VS ACT REPORT REVIEW tree (14-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT).
+    # HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_bgv_gap_explorer
+        app.include_router(mis_hr_bgv_gap_explorer.router, dependencies=[_Depends(mis_hr_bgv_gap_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("BGV BGT vs ACT report review explorer not loaded")
+    # LOCAL STAFF BGV GAP REPORT tree (14-Dec-2026, V64150; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT, in the place of
+    # the flat master hr-local-staff-bgv-gap-report). HR / EXEC / PLATFORM only. Guarded.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_local_bgv_explorer
+        app.include_router(mis_hr_local_bgv_explorer.router, dependencies=[_Depends(mis_hr_local_bgv_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Local staff BGV gap explorer not loaded")
+    # SEAT BGT VS ACT MANPOWER - GAP REPORT Excel grid, GRC PEND PO WISE look (11-Dec-2026, Pinku). HR / EXEC / PLATFORM only.
+    try:
+        from fastapi import Depends as _Depends
+        from . import mis_hr_seat_gap_explorer
+        app.include_router(mis_hr_seat_gap_explorer.router, dependencies=[_Depends(mis_hr_seat_gap_explorer.hr_only)])
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("HR seat gap explorer not loaded")
     from . import mis_day_trend_explorer   # Day Wise Trend Explorer - periods as rows (10-Nov-2026)
     app.include_router(mis_day_trend_explorer.router)
     for r in mis_inv_vert_explorer.routers():
@@ -223,6 +320,29 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("DC maj-cat / generic not loaded")
+    # CURRENT MRDC DISPLAY GAP (11-Dec-2026): DC Maj-cat with its own columns (+ BGT vs MDL / AUTO differences) - /api/v1/mis/mrdc
+    try:
+        from . import mis_mrdc
+        app.include_router(mis_mrdc.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("CURRENT MRDC DISPLAY GAP not loaded")
+    # MRST / MRDC GAP reports (14-Dec-2026): one report per gap of CURRENT MRST / MRDC, each a drill-down tree -
+    # /api/v1/mis/mrst-gap-{fix,qty,contb}, /api/v1/mis/mrdc-gap-{gnd,qty,fill}. Guarded: a problem here never stops the app.
+    try:
+        from . import mis_mrst_gap_hier
+        for r in mis_mrst_gap_hier.routers:
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("MRST GAP reports not loaded")
+    try:
+        from . import mis_mrdc_gap_hier
+        for r in mis_mrdc_gap_hier.routers:
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("MRDC GAP reports not loaded")
     # DFS saved MIS reports as explorers (18-Nov-2026: DAY-WISE-RXL-SUMMARY) - /api/v1/mis/dfs-x/<slug>
     try:
         from . import mis_dfs_rpt_explorers

@@ -42,10 +42,12 @@ REPORT_CODE = "ceo-cockpit"
 # rows that are a position on a date (not a flow over a period): L-7D / MTD / YTD come from the snapshot history
 POSITION_ROWS = ("INV_SSN", "INV_CO", "INV_STSL", "INV_STPD", "INV_FR", "INV_RDC", "INV_HUB", "INV_ITUP", "INV_ITDN", "FUND_OD")
 ENTITIES = {"LOYST", "CARTST", "CARTDIV", "STORE", "STATE", "SUBDIV", "DIV", "SSNDIV", "SSNSTK", "STSTK", "STPND", "STFR", "RDC", "HUB", "ITUP", "ITDN", "OTBDIV", "ALCDIV", "PODIV", "GRCDIV",
-            "FUNDOD", "EXP", "FLOORGE", "FLOORPA", "GRCPRMC"}
+            "FUNDOD", "EXP", "FLOORGE", "FLOORPA", "GRCPRMC",
+            # 2026-12-10 change set (PULSE.SP_CEO_CKPT_EXT): PO menu, B&M grades, stock per sq ft, Finance, new stores
+            "POPNDDIV", "PPTDIV", "ASNDIV", "GRADEDIV", "STPSF", "BANK", "CASHST", "PAIDV", "DUEV", "NSOST", "NSOHD"}
 PERIODS = ("TD", "L7D", "MTD", "YTD")
 GROUPS = ("ALL", "OLD", "NEW", "UPC")            # store status from the store master (OLD / NEW / UPC); ALL = every store
-STORE_ENTS = {"LOYST", "CARTST", "STORE", "STSTK", "STPND", "STFR", "EXP"}   # one row per store: a status filter keeps that status's stores
+STORE_ENTS = {"LOYST", "CARTST", "STORE", "STSTK", "STPND", "STFR", "EXP", "CASHST", "STPSF"}   # one row per store: a status filter keeps that status's stores
 GROUP_ENTS = {"CARTDIV", "STATE", "SUBDIV", "DIV", "SSNDIV", "SSNSTK"}                   # rows built once per status (and once for ALL)
 FLAG_RE = re.compile(r"^[A-Z0-9_]{2,20}:[A-Z0-9_]{1,16}$")
 EXC_DAYS = 120                                   # days in exception are counted back at most this far
@@ -111,9 +113,14 @@ def cockpit(as_of: date | None = Query(None), ctx: Ctx = Depends(VIEW)):
         x = dict(zip(fc, r))
         fresh[x["ROW_CODE"]] = {"src": x["SRC"], "refreshed_at": str(x["SRC_REFRESHED_AT"] or "") or None,
                                 "data_date": str(x["DATA_DATE"])[:10] if x["DATA_DATE"] else None}
+    # bank lines (a handful) come with the page: the limits entered here turn their balances into used / unused limit
+    bk = _run("ceo:banks", f"select ENT_CODE, ENT_NAME, GRP1, M1, M2, M3, M6, M7, FLAGS from {DRILL} where AS_OF = %(d)s::date and ENT_TYPE = 'BANK'"
+              " order by M1", {"d": d.isoformat()}, ["banks", d.isoformat()], ctx, max_rows=50)
+    bc = [c.lower() for c in _upper_cols(bk)]
     return {"data": {"as_of": d.isoformat(), "built_at": built, "position_dates": {k: v.isoformat() for k, v in pos.items()},
                      "fy_start": _fy_start(d).isoformat(), "cells": cells,
                      "runs": [dict(zip(rc, r)) for r in runs["rows"]], "fresh": fresh, "funds": _funds(d),
+                     "banks": [dict(zip(bc, r)) for r in bk["rows"]], "settings": _settings(),
                      "can_edit_funds": ctx.can("ceo.funds.edit"), "can_note": ctx.can("ceo.cockpit.note")}}
 
 
@@ -352,6 +359,38 @@ def put_funds(body: FundIn, request: Request, ctx: Ctx = Depends(FUNDS_EDIT)):
         audit.action(cur, ctx, "ceo.funds.set", "ceo_fund_outlook", rid,
                      {"kind": body.kind, "period_start": start.isoformat(), "amount_cr": body.amount_cr}, req=request)
     return {"data": {"id": rid, "kind": body.kind, "period_start": start.isoformat()}}
+
+
+# ---- figures entered on the page (2026-12-10): bank WC limits, new-store budget per sq ft, GST rate (ops.ceo_setting, 0035) ----
+
+SETTING_RE = re.compile(r"^(WC_LIMIT_[A-Z0-9]{3,8}|NSO_BGT_[A-Z]{2,10}|NSO_GST_RATE)$")
+
+
+def _settings() -> dict:
+    with db.tx() as cur:
+        cur.execute("select key, val, note, updated_by, updated_at from ops.ceo_setting")
+        return {r["key"]: {"val": float(r["val"]) if r["val"] is not None else None, "note": r["note"], "by": r["updated_by"],
+                           "at": r["updated_at"].isoformat()} for r in cur.fetchall()}
+
+
+class SettingIn(BaseModel):
+    key: str = Field(max_length=24)
+    val: float | None = Field(default=None, ge=0, le=1e12)   # Rs (limits), Rs per sq ft (budgets) or a rate; null clears it
+    note: str = Field(default="", max_length=300)
+
+
+@router.put("/settings")
+def put_setting(body: SettingIn, request: Request, ctx: Ctx = Depends(FUNDS_EDIT)):
+    if not SETTING_RE.match(body.key):
+        raise HTTPException(422, "Unknown setting.")
+    if body.key == "NSO_GST_RATE" and body.val is not None and body.val > 1:
+        raise HTTPException(422, "Enter the GST rate as a fraction, e.g. 0.18.")
+    with db.tx() as cur:
+        cur.execute("insert into ops.ceo_setting (key, val, note, updated_by) values (%s,%s,%s,%s)"
+                    " on conflict (key) do update set val = excluded.val, note = excluded.note, updated_by = excluded.updated_by,"
+                    " updated_at = now()", (body.key, body.val, body.note.strip(), ctx.emp_code))
+        audit.action(cur, ctx, "ceo.setting.set", "ceo_setting", body.key, {"key": body.key, "val": body.val}, req=request)
+    return {"data": {"key": body.key, "val": body.val}}
 
 
 # ---- department, folder and link -------------------------------------------------------------------------------------

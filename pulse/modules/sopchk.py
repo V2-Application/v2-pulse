@@ -96,12 +96,19 @@ GAPS = {
 }
 
 
+# 2026-12-11 (user): GAP REMARKS - a last column on these gap sheets, written by the system: why the row is in the gap
+# (which rule it fails and who / what caused it). (pack code, sheet key) -> Pack method that returns {store: remark}.
+# (Replaces the typed ACTUAL REMARKS of earlier the same day - user: "i want system generated gap remarks".)
+REMARK_SHEETS = {("eyn", "GAP_ST"): "_eyn_gap_why"}
+REMARK_NAMES = 6        # employees named per role in a remark (the rest as "+N more")
+
+
 def _add_gaps(pack):
     """The pack's gap sheets (GAPS), appended to its spec after its own sheets; folder group "GAP"."""
     g = GAPS.get(pack.code)
     if not g:
         return
-    pack.folders = dict(pack.folders, GAP="/GAP REPORTS/" + g[0])
+    pack.folders = dict({"GAP": "/GAP REPORTS/" + g[0]}, **pack.folders)   # a pack's own GAP folder wins (stfx: Retail Support > REPORT FORMATS > GAP RPT)
     base = {s["key"]: s for s in pack.spec["sheets"]}
     for key, label, title, cond in g[1]:
         b = base.get(key)
@@ -109,15 +116,54 @@ def _add_gaps(pack):
             continue
         s = copy.deepcopy(b)
         s.update(key="GAP_" + key, sheet=label, title=title, group="GAP", folder="GAP", matrix="gap", gap=cond)
+        if (pack.code, s["key"]) in REMARK_SHEETS and s.get("store_col"):
+            st = next(i for i, c in enumerate(s["columns"]) if c["col"] == s["store_col"])
+            s["columns"].append({"col": "GAP_REMARKS", "groups": ["GAP REMARKS"], "name": "WHY IN GAP", "fmt": "text", "remark": True, "st": st})
         pack.spec["sheets"].append(s)
 
 
+def _merge_folder(cur, tree, src, dst):
+    """Folder src folded into dst (same tree): its reports (no duplicates), then its sub-folders (same-named ones merged in
+    turn, the rest moved with their whole subtree); src is archived. Nothing is lost: every report link ends up under dst."""
+    cur.execute("delete from nav.item i using nav.item k where i.folder_id = %s and k.folder_id = %s and k.report_id = i.report_id",
+                (src["id"], dst["id"]))
+    cur.execute("update nav.item set folder_id = %s where folder_id = %s", (dst["id"], src["id"]))
+    cur.execute("select id, name, path from nav.folder where parent_id = %s and not is_archived", (src["id"],))
+    for c in cur.fetchall():
+        cur.execute("select id, name, path from nav.folder where parent_id = %s and lower(name) = lower(%s) and not is_archived",
+                    (dst["id"], c["name"]))
+        same = cur.fetchone()
+        if same:
+            _merge_folder(cur, tree, c, same)
+            continue
+        new = dst["path"] + str(c["id"]) + "/"
+        cur.execute("update nav.folder set parent_id = %s where id = %s", (dst["id"], c["id"]))
+        cur.execute("update nav.folder set path = %s || substr(path, %s) where tree = %s and section = 'reports' and path like %s",
+                    (new, len(c["path"]) + 1, tree, c["path"] + "%"))
+    cur.execute("update nav.folder set is_archived = true where id = %s", (src["id"],))
+
+
+def _rename_top(cur, tree, old, new):
+    """Top-level folder old becomes new: renamed when new does not exist yet, otherwise folded into it (_merge_folder)."""
+    q = ("select id, name, path from nav.folder where tree = %s and section = 'reports' and parent_id is null and lower(name) = lower(%s)"
+         " and not is_archived order by created_at")
+    cur.execute(q, (tree, old))
+    for src in cur.fetchall():
+        cur.execute(q, (tree, new))
+        dst = cur.fetchone()
+        if dst:
+            _merge_folder(cur, tree, src, dst)
+        else:
+            cur.execute("update nav.folder set name = %s where id = %s", (new, src["id"]))
+
+
 class Pack:
-    def __init__(self, code, api, page, spec_file, folders, drop, tag, tree=TREE_CODE, new_folders=False, owner=None, retire=(), top=(), move=None, exclusive=False):
+    def __init__(self, code, api, page, spec_file, folders, drop, tag, tree=TREE_CODE, new_folders=False, owner=None, retire=(), top=(), move=None, exclusive=False,
+                 rename=None):
         self.code, self.page, self.tag = code, page, tag
         self.tree, self.new_folders = tree, new_folders   # department code or "central"; new_folders = create missing folders
         self.owner = owner or (tree if tree != "central" else TREE_CODE)
-        self.spec = _load_spec(spec_file)
+        self.spec = spec_file if isinstance(spec_file, dict) else _load_spec(spec_file)   # a dict: a spec built in code (rs_manpower.py)
         self.by_key = {s["key"]: s for s in self.spec["sheets"]}
         self.folders = folders          # sheet group -> library folder name ("" = every sheet)
         self.drop = drop                # report codes taken out of those folders (they stay in the catalog)
@@ -125,7 +171,8 @@ class Pack:
         self.move = move or {}          # existing folder name -> top folder it is moved under (with its sub-folders and reports)
         self.retire = retire            # "Parent/Child" folders to archive (emptied first), e.g. a folder this pack used to create
         self.exclusive = exclusive      # True: this pack's reports are listed ONLY in its own folders (links elsewhere removed)
-        _add_gaps(self)                 # GAP REPORTS sheets (GAPS)
+        self.rename = rename or {}      # old top folder -> new top folder (renamed, or folded in when the new one exists), in order
+        _add_gaps(self)                # GAP REPORTS sheets (GAPS)
         self.by_key = {s["key"]: s for s in self.spec["sheets"]}
         self.router = APIRouter(prefix=api)
         self._routes()
@@ -143,9 +190,9 @@ class Pack:
         def sheets(d: str = "", ctx: Ctx = Depends(VIEW)):
             d = self._asof(d)
             rep, loaded = self._meta(ctx.user_id, d)
-            return {"source": self.spec["source"], "loaded_at": loaded, "report": rep, "date": d or "", "dates": self._dates(ctx.user_id),
+            return dict({"source": self.spec["source"], "loaded_at": loaded, "report": rep, "date": d or "", "dates": self._dates(ctx.user_id),
                     "xlsx": bool(self.spec.get("xlsx")), "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr")}, levels=self._levels(s))
-                               for s in self.spec["sheets"]]}
+                               for s in self.spec["sheets"]]}, **self._extra(ctx, d))
 
         @r.get("/export-book")
         def export_book(q: str = "", d: str = "", lvl: str = "", st: str = "", ctx: Ctx = Depends(VIEW)):
@@ -192,18 +239,23 @@ class Pack:
                             headers={"Content-Disposition": 'attachment; filename="%s"' % name.strip().replace('"', "")})
 
         @r.get("/{key}/values")
-        def values(key: str, col: int, q: str = "", f: str = "", d: str = "", ctx: Ctx = Depends(VIEW)):
-            """The values of one column (for its filter list), given the search and the OTHER columns' filters, with row counts."""
+        def values(key: str, col: int, q: str = "", f: str = "", d: str = "", vs: str = "", ctx: Ctx = Depends(VIEW)):
+            """The values of one column (for its filter list), given the search and the OTHER columns' filters, with row counts.
+            vs = the text typed in the filter's own search box: only values containing it (any case), so a value past the first
+            MAX_VALUES can still be found (2026-12-11 user: EMP-CD search found only the first 2000 E-codes)."""
             s, d = self.sheet(key), self._asof(d)
             if not 0 <= col < len(s["columns"]):
                 raise HTTPException(422, "No such column.")
             flt = _filters(f, len(s["columns"]))
+            vs = vs.strip().lower()[:80]
             if s["rows"] > BIG:
-                counts = self._sql_values(s, key, ctx, q, flt, col, d)
+                counts = self._sql_values(s, key, ctx, q, flt, col, d, vs)
             else:
                 counts = {}
                 for row in _apply(s, self._data(s, key, ctx, d), q, flt, skip=col):
                     v = "" if row[col] is None else str(row[col])
+                    if vs and vs not in v.lower():
+                        continue
                     counts[v] = counts.get(v, 0) + 1
             vals = sorted(counts, key=_order(s["columns"][col]["fmt"] in ("num", "pct")))
             return {"col": col, "values": [[v, counts[v]] for v in vals[:MAX_VALUES]], "more": len(vals) > MAX_VALUES}
@@ -217,7 +269,7 @@ class Pack:
             srt, sub = _sort(sort, len(s["columns"])), None
             lv = (lvl or "").upper()
             lv = lv if lv in LEVELS and self._levels(s) else ""
-            cols, hide = _level_cols(s, lv) if lv else (s["columns"], [])
+            cols, hide = _level_cols(s, lv) if lv else (self._columns(s, d, ctx.user_id), [])
             hide = sorted(set(hide) | set(_hidden(s)))   # + columns the spec hides (e.g. RM NAME while the app's Region layer is off)
             if s["rows"] > BIG:
                 rows, total = self._sql_page(s, key, ctx, q, flt, offset, srt, d)
@@ -259,7 +311,7 @@ class Pack:
             rows = [[r[i] for i in idx] for r in raw]
         else:
             rows = _apply(s, self._data(s, key, ctx, d), q, flt)[:EXPORT_ROWS]
-        cols, keep = s["columns"], [i for i in range(len(s["columns"])) if i not in _hidden(s)]
+        cols, keep = self._columns(s, d, ctx.user_id), [i for i in range(len(s["columns"])) if i not in _hidden(s)]
         lv = (lvl or "").upper()
         if lv in LEVELS and self._levels(s):   # the zone / region / cluster view: its label columns and the measures
             cols, hide = _level_cols(s, lv)
@@ -267,6 +319,14 @@ class Pack:
             keep = [i for i in keep if i not in hide]
         rows = _show_total_label(s, rows, [i for i in range(len(cols)) if i not in keep])
         return cols, keep, rows
+
+    def _columns(self, s, d, uid):
+        """The sheet's columns as shown (a pack whose headings change with each file, e.g. DAY-WISE RXL in dwrxlx.py, overrides this)."""
+        return s["columns"]
+
+    def _extra(self, ctx, d):
+        """More keys of the sheet list (dwrxlx.py: upload allowed, the sheet opened first, filters it opens with)."""
+        return {}
 
     def _levels(self, s):
         """A Retail Ops store-wise one liner (one row per store, with ZONE / REGION / CLUSTER columns) whose pack has no zone-wise
@@ -444,15 +504,106 @@ class Pack:
         hit = Pack._MEM.get(mk)
         if hit and time.time() - hit[0] < CACHE_SECONDS:
             return hit[1]
-        sql = "select %s from %s %s order by ROW_NO" % (", ".join(c["col"] for c in s["columns"]), self._src(s, d),
+        sql = "select %s from %s %s order by ROW_NO" % (", ".join(c["col"] for c in s["columns"] if not c.get("remark")), self._src(s, d),
                                                          ("where " + " and ".join(where)) if where else "")
         names, raw = self._run(key, sql, binds, [key, ckey], MAX_ROWS, ctx.user_id)
-        idx = [names.index(c["col"]) for c in s["columns"]] if raw else []   # no rows (e.g. a user whose stores have none) -> no columns
-        rows = self._scoped(s, ctx, [[r[i] for i in idx] for r in raw], ckey[:3] if ckey else ckey)
+        # no rows (e.g. a user whose stores have none) -> no columns; a remark column (not in the table) is filled by _remarks
+        idx = [None if c.get("remark") else names.index(c["col"]) for c in s["columns"]] if raw else []
+        rows = self._scoped(s, ctx, [[None if i is None else r[i] for i in idx] for r in raw], ckey[:3] if ckey else ckey)
+        rows = self._remarks(s, key, rows, ctx, d)
         if len(Pack._MEM) > 60:
             Pack._MEM.clear()
         Pack._MEM[mk] = (time.time(), rows)
         return rows
+
+    # ---- GAP REMARKS (REMARK_SHEETS): why a row is in the gap, written from the report's own figures
+    def _remarks(self, s, key, rows, ctx, d):
+        """A sheet with a GAP REMARKS column: each store row gets its remark (TOTAL rows none)."""
+        ri = [i for i, c in enumerate(s["columns"]) if c.get("remark")]
+        st = _store_idx(s)
+        fn = REMARK_SHEETS.get((self.code, key))
+        if not ri or st is None or not rows or not fn:
+            return rows
+        m = getattr(self, fn)(s, rows, ctx, d)
+        out = []
+        for r in rows:
+            v = None if _is_total(r) else m.get(str(r[st] or "").strip().upper())
+            r = list(r)
+            for i in ri:
+                r[i] = v
+            out.append(r)
+        return out
+
+    def _eyn_gap_why(self, s, rows, ctx, d):
+        """Emp Wise Yes/No GAP - STORE WISE: a store is in the gap when its T-1D % or MTD % is below 100% (GAPS). The remark says
+        which, with ACH / BGT, and who: T-1D - the staff with checklists due yesterday who did not fill them all (by role, e-code
+        filled/due); MTD - the roles below 100% and their staff below 100% (e-code filled/due)."""
+        e = self.sheet("EMP")
+        ec = {c["col"]: i for i, c in enumerate(e["columns"])}
+        sc = {c["col"]: i for i, c in enumerate(s["columns"])}
+        emps = {}
+        for r in self._data(e, "EMP", ctx, d):
+            if not _is_total(r):
+                emps.setdefault(str(r[ec["C007"]] or "").strip().upper(), []).append(r)
+
+        def n(v):
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+
+        def pct(v):
+            return "%.1f%%" % (v * 100)
+
+        def who(rs, b, a):
+            """Staff short of their due checklists, worst first, grouped by role: 'FM V27913 0/4, V21300 1/4; LOBM V1 0/2'."""
+            short = [r for r in rs if (n(r[ec[b]]) or 0) > (n(r[ec[a]]) or 0)]
+            short.sort(key=lambda r: ((n(r[ec[a]]) or 0) / (n(r[ec[b]]) or 1), str(r[ec["C009"]])))
+            by = {}
+            for r in short:
+                by.setdefault(str(r[ec["C012"]] or "OTHER"), []).append("%s %d/%d" % (r[ec["C009"]], n(r[ec[a]]) or 0, n(r[ec[b]]) or 0))
+            order = ("SM", "ASM", "FM", "LOBM", "LP", "ELECTRICIAN", "OTHER")
+            parts = []
+            for g in sorted(by, key=lambda g: order.index(g) if g in order else 99):
+                xs = by[g]
+                parts.append("%s %s%s" % (g, ", ".join(xs[:REMARK_NAMES]), " +%d more" % (len(xs) - REMARK_NAMES) if len(xs) > REMARK_NAMES else ""))
+            return len(short), "; ".join(parts)
+
+        out = {}
+        for r in rows:
+            if _is_total(r):
+                continue
+            st = str(r[sc["C007"]] or "").strip().upper()
+            rs = emps.get(st, [])
+            td, mtd = n(r[sc["C010"]]), n(r[sc["C012"]])
+            b1 = sum(n(x[ec["C018"]]) or 0 for x in rs)
+            a1 = sum(min(n(x[ec["C019"]]) or 0, n(x[ec["C018"]]) or 0) for x in rs)
+            b3 = sum(n(x[ec["C022"]]) or 0 for x in rs)
+            a3 = sum(min(n(x[ec["C023"]]) or 0, n(x[ec["C022"]]) or 0) for x in rs)
+            msg = []
+            if td is not None and td < 1:
+                k, txt = who(rs, "C018", "C019")
+                msg.append("T-1D %s (%d/%d filled): %d checklist%s not filled by %d staff - %s" % (
+                    pct(td), a1, b1, b1 - a1, "" if b1 - a1 == 1 else "s", k, txt))
+            elif td is None:
+                msg.append("T-1D: no checklist due (all off / no record)")
+            else:
+                msg.append("T-1D OK 100%")
+            if mtd is not None and mtd < 1:
+                low = []
+                for g, cc in (("SM", "C014"), ("ASM", "C016"), ("FM", "C018"), ("LOBM", "C020"), ("LP", "C022"), ("ELECTRICIAN", "C024"),
+                              ("OTHER", "C026")):
+                    v = n(r[sc[cc]])
+                    if v is not None and v < 1:
+                        low.append((v, "%s %s" % (g, pct(v))))
+                low.sort()
+                k, txt = who(rs, "C022", "C023")
+                msg.append("MTD %s (%d/%d filled): below 100%% - %s. Staff short MTD: %s" % (
+                    pct(mtd), a3, b3, ", ".join(x[1] for x in low) or "-", txt or "-"))
+            elif mtd is not None:
+                msg.append("MTD OK 100%")
+            out[st] = " | ".join(msg)
+        return out
 
     def _where(self, s, ctx, q, flt, binds, skip=None, d=None):
         where, ckey = self._scope(s, ctx, binds, d)
@@ -488,10 +639,14 @@ class Pack:
             total = offset
         return [[r[i] for i in idx] for r in raw], total
 
-    def _sql_values(self, s, key, ctx, q, flt, col, d=None):
+    def _sql_values(self, s, key, ctx, q, flt, col, d=None, vs=""):
         binds = {}
         where, parts = self._where(s, ctx, q, flt, binds, skip=col, d=d)
         c = s["columns"][col]["col"]
+        if vs:
+            binds["vs"] = vs
+            where.append("to_varchar(%s) ilike '%%%%' || %%(vs)s || '%%%%'" % c)
+            parts = parts + ["vs", vs]
         sql = "select %s as V, count(*) as N from %s %s group by 1 order by 2 desc limit %d" % (
             c, self._src(s, d), ("where " + " and ".join(where)) if where else "", MAX_VALUES + 1)
         names, raw = self._run(key, sql, binds, [key, "values", col] + parts, MAX_VALUES + 1, ctx.user_id)
@@ -504,6 +659,8 @@ class Pack:
     def seed(self, cur):
         """One link report per sheet, in its folder, matrix column One liner / Detailed (idempotent)."""
         tree = self.tree if self.tree == "central" or ":" in self.tree else "dept:" + self.tree   # custom:<slug> sections too (T-code master)
+        for old, new in self.rename.items():
+            _rename_top(cur, tree, old, new)
         for path in self.retire:
             f = None
             for part in path.split("/"):
@@ -534,19 +691,14 @@ class Pack:
             for f in cur.fetchall() if p else []:
                 # a folder of the same name already under the parent (one made again at the top by an older pack): moving would break
                 # the unique name rule, so the top copy is merged into it instead
-                cur.execute("select id from nav.folder where tree = %s and section = 'reports' and parent_id = %s"
+                cur.execute("select id, name, path from nav.folder where tree = %s and section = 'reports' and parent_id = %s"
                             " and lower(name) = lower(%s) and id <> %s and not is_archived", (tree, p["id"], name, f["id"]))
                 keep = cur.fetchone()
                 if keep:   # 12-Nov-2026: merge the top-level copy into it (its reports, then its sub-folders) and archive the copy
-                    cur.execute("delete from nav.item i using nav.item k where i.folder_id = %s and k.folder_id = %s and k.report_id = i.report_id",
-                                (f["id"], keep["id"]))
-                    cur.execute("update nav.item set folder_id = %s where folder_id = %s", (keep["id"], f["id"]))
-                    cur.execute("select id, path from nav.folder where id = %s", (keep["id"],))
-                    kp = cur.fetchone()["path"]
-                    cur.execute("update nav.folder set parent_id = %s where parent_id = %s and not is_archived", (keep["id"], f["id"]))
-                    cur.execute("update nav.folder set path = %s || substr(path, %s) where tree = %s and path like %s and id <> %s",
-                                (kp, len(f["path"]) + 1, tree, f["path"] + "%", f["id"]))
-                    cur.execute("update nav.folder set is_archived = true where id = %s", (f["id"],))
+                    # 14-Dec-2026: through _merge_folder, at every depth. The one-level merge here moved the copy's sub-folders
+                    # under keep as they were, so a sub-folder both had (GAP RPT > MAJ CAT COUNTING, made again at the top by an
+                    # older pack on 14-Dec) broke the unique sibling-name rule - start-up failed (dev deploy run #56 health check)
+                    _merge_folder(cur, tree, dict(f, name=name), keep)
                     continue
                 new = p["path"] + str(f["id"]) + "/"
                 cur.execute("update nav.folder set parent_id = %s where id = %s", (p["id"], f["id"]))
@@ -594,7 +746,8 @@ class Pack:
             if not fid:
                 continue
             code = "%s-%s" % (self.code, s["key"].lower().replace("_", "-"))
-            matrix = ("gap_" if s.get("matrix") == "gap" else "report_") + ("one" if s["kind"] == "one" else "detail")
+            # "mkind" (15-Dec-2026, INSTALLED FIXTURE VS BGT FIX GAP REPORT): the library section when it is not the sheet's kind
+            matrix = ("gap_" if s.get("matrix") == "gap" else "report_") + (s.get("mkind") or ("one" if s["kind"] == "one" else "detail"))
             desc = "%s sheet of %s (%s rows), same columns and grouped headers as the Excel." % (s["sheet"], self.spec["source"], s["rows"])
             cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
                         " values (%s,%s,%s,%s,%s,'Data Platform','link',%s,%s,%s) on conflict (code) do update"
@@ -606,9 +759,12 @@ class Pack:
             if not cur.fetchone():
                 cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s,'report',%s,%s)", (fid, rpt, 100 + n))
         if self.exclusive:   # e.g. moved from REPORTS into REPORTS/<report>, or a gap sheet into GAP RPT/<report>: each sheet is
-            # linked only in its own folder (old links elsewhere are dropped)
+            # linked only in its own folder (old links elsewhere are dropped). 14-Dec-2026 (user: SALE PLAN's DAY-WISE RXL
+            # reports added to B&M > SALES vanished at the next start): only within the pack's OWN tree - a link another
+            # department files in its tree (Paste design / Add report) is kept.
             for rpt, fid in placed.items():
-                cur.execute("delete from nav.item where report_id = %s and folder_id <> %s", (rpt, fid))
+                cur.execute("delete from nav.item i using nav.folder f where f.id = i.folder_id and i.report_id = %s"
+                            " and i.folder_id <> %s and f.tree = %s", (rpt, fid, tree))
 
 
 def _is_total(r):
@@ -622,7 +778,7 @@ def _is_total(r):
 def _show_total_label(s, rows, hide):
     """TOTAL rows whose label sits in a hidden column (RM, column 0): the label also in the first shown column if that one is blank."""
     hs = set(hide)
-    if 0 not in hs:
+    if 0 not in hs or s.get("asis"):   # "asis" (DAY-WISE RXL): the Excel's own summary rows, labels where the Excel has them
         return rows
     first = next((i for i in range(len(s["columns"])) if i not in hs), None)
     out = []
@@ -1013,11 +1169,17 @@ except FileNotFoundError:
 
 
 try:   # Audit Excel-style reports (0003 SYS STK, 0005 PRD, CASH SHORT EXCESS, MAJ CAT COUNTING), live views PULSE.AUDX_* over GOLD stock, SAP cash book + MB52 and the retail app, in Audit > <report>
-    AUDX = Pack("audx", "/api/v1/audit-reports", "/audit-reports", "audx_spec.json", {"STK": "0003 SYS STK", "PRD": "0005 PRD", "CSE": "CASH SHORT EXCESS", "MJC": "/REPORTS/MAJ CAT COUNTING",
-                 "GAP": "/GAP RPT/MAJ CAT COUNTING"}, ["audx-mjc-gap%"],
+    AUDX = Pack("audx", "/api/v1/audit-reports", "/audit-reports", "audx_spec.json", {"STK": "0003 SYS STK", "PRD": "0005 PRD", "CSE": "CASH SHORT EXCESS",
+                 "MJC": "/REPORT FORMATS/MAJ CAT COUNTING", "GAP": "/REPORT FORMATS/GAP RPT/MAJ CAT COUNTING"}, ["audx-mjc-gap%"],
                 "Audit", tree="AUDIT", new_folders=True, retire=("MAJ CAT COUNTING/GAP",),
-                top=("ABP", "MASTERS", "T-CODE", "MAKERCHECKER", "REPORTS", "GAP RPT", "YES-NO", "PROJECT", "TASK TRACKER", "ISSUE TRACKER", "INVENTORY", "HR"),
-                move={n: "REPORTS" for n in ("0003 SYS STK", "0005 PRD", "CASH SHORT EXCESS", "BANKING SHORT EXCESS", "MAJ CAT COUNTING", "CCTV")},
+                # 14-Dec-2026 (user's list): the 15 Audit folders in this order. Old folders are renamed or folded in with their
+                # reports: REPORTS -> REPORT FORMATS, ABP -> PLANNING, INVENTORY -> REPORT FORMATS, AUDIT-COCKPIT -> REVIEW SCORE CARD.
+                rename={"REPORTS": "REPORT FORMATS", "MASTERS": "MASTER", "YES-NO": "Y/N", "MAKERCHECKER": "MAKER/CHECKER", "T-CODE": "T_CODE",
+                        "ABP": "PLANNING", "INVENTORY": "REPORT FORMATS", "AUDIT-COCKPIT": "REVIEW SCORE CARD"},
+                top=("MASTER", "PLANNING", "PROJECT", "TASK TRACKER", "ISSUE TRACKER", "HR", "Y/N", "SOP", "MAKER/CHECKER", "T_CODE",
+                     "RESOLUTION TRACKER", "REPORT FORMATS", "REVIEW SCORE CARD", "SUB DEPT", "DEPT STRUCTURE"),
+                move={n: "REPORT FORMATS" for n in ("0003 SYS STK", "0005 PRD", "CASH SHORT EXCESS", "BANKING SHORT EXCESS", "MAJ CAT COUNTING",
+                                                   "CCTV", "GAP RPT")},
                 exclusive=True)   # 24-Nov-2026: Audit gap reports live in GAP RPT/<report> only (one sub-folder per report), CCTV under REPORTS
     audx_router = AUDX.router
 except FileNotFoundError:
@@ -1051,9 +1213,10 @@ except FileNotFoundError:
 
 
 try:   # ST FLR FIX DETAILS (ST_FLR_FIX DETAIL UPDATED.xlsx layout: 01-ST_FLR_FIX floor wise + 02-ST_WISE_SUMMARY), PULSE.STFX_* built in
-    # Snowflake from the retail app's Retail Planning > ST FLR FIX (build_stfx.py, TASK_V2PULSE_STFX), in Retail Operations > RETAIL PLANNING
-    STFX = Pack("stfx", "/api/v1/st-flr-fix-details", "/st-flr-fix-details", "stfx_spec.json", {"": "/RETAIL PLANNING/ST FLR FIX DETAILS"}, [],
-                "ST FLR FIX Details", new_folders=True, exclusive=True)
+    # Snowflake from the retail app's Retail Planning > ST FLR FIX (build_stfx.py, TASK_V2PULSE_STFX), in Retail Planning > PLANNING
+    STFX = Pack("stfx", "/api/v1/st-flr-fix-details", "/st-flr-fix-details", "stfx_spec.json", {"": "/PLANNING/ST FLR FIX DETAILS",
+                "GAP": "/REPORT FORMATS/GAP RPT/ST FLR FIX DETAILS"}, [],
+                "ST FLR FIX Details", tree="custom:retailplanning", owner="RETAIL_OPS", new_folders=True, exclusive=True)   # was Retail Operations > RETAIL PLANNING until 15-Dec-2026
     stfx_router = STFX.router
 except FileNotFoundError:
     STFX, stfx_router = None, APIRouter()
@@ -1086,8 +1249,8 @@ except FileNotFoundError:
     EYN, eyn_router = None, APIRouter()
 
 
-try:   # HR DASHBOARD ONE LINER (HR DASHBOARD / CLUSTER / REG / ZONE WISE, ST SEAT WISE RAW, PUNCH DETAIL), PULSE.HRD_* built in Snowflake from HRMS
-    # (employee view, seat master, attendance) + Karma uniform checklists (build_hrd_sql.py, TASK_V2PULSE_HRD), in Retail Operations > HR
+try:   # HR DASHBOARD ONE LINER (HR DASHBOARD / CLUSTER / REG / ZONE WISE, ST SEAT WISE RAW, EMP MASTER, PUNCH DETAIL), PULSE.HRD_* built in Snowflake from HRMS
+    # (employee view, seat master, attendance) + Karma uniform checklists (snowflake/hr-dashboard/build_hrd_sql.py, TASK_V2PULSE_HRD), in Retail Operations > HR
     HRD = Pack("hrd", "/api/v1/hr-dashboard", "/hr-dashboard", "hrd_spec.json", {"": "/HR"}, [], "HR Dashboard One Liner",
                new_folders=True, exclusive=True)
     hrd_router = HRD.router
@@ -1155,7 +1318,7 @@ karma_routers = [p.router for p in KARMA_PACKS]
 
 try:   # CCTV MONITORING REPORT (the 13 sheets of CCTV MONITORING REPORT <MON>-<YYYY>.xlsb, workbook colours), live views PULSE.CCTVX_* over the
     # retail app's CCTV module (KARMA_FEED.SP_CCTV_FEED, build_cctvx.py), in Audit > CCTV
-    CCTVX = Pack("cctvx", "/api/v1/cctv-monitoring", "/cctv-monitoring", "cctvx_spec.json", {"": "/REPORTS/CCTV", "GAP": "/GAP RPT/CCTV"}, [], "CCTV Monitoring",
+    CCTVX = Pack("cctvx", "/api/v1/cctv-monitoring", "/cctv-monitoring", "cctvx_spec.json", {"": "/REPORT FORMATS/CCTV", "GAP": "/REPORT FORMATS/GAP RPT/CCTV"}, [], "CCTV Monitoring",
                  tree="AUDIT", new_folders=True, exclusive=True)
     cctvx_router = CCTVX.router
 except FileNotFoundError:
@@ -1180,6 +1343,13 @@ def seed(cur, rid=None):
     for p in (YN, GND, ITPT, AUDX, OPSD, LART, PRODX, STFX, VVX, VVM, EYN, HRD, MSAX, KPRJ, TCODE, MKCK, *KARMA_PACKS, *RO_KARMA_PACKS, CCTVX):
         if p:
             p.seed(cur)
+    from . import dwrxlx   # Planning > SALE PLAN > DAY-WISE RXL TD-MTD SALES SUMMARY (the uploaded workbook as is)
+    dwrxlx.seed(cur)
+    from . import instfix   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > INSTALLED FIXTURE VS BGT FIX GAP REPORT (15-Dec-2026)
+    if instfix.INSTFIX:
+        instfix.INSTFIX.seed(cur)
+    from . import gndgx   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (L-ART layout, 15-Dec-2026)
+    gndgx.seed(cur)
     try:   # Audit > AUDIT-COCKPIT: link to the CEO-style Audit Cockpit page (audit_cockpit.py), after the Audit folders exist
         from . import audit_cockpit
         audit_cockpit.seed(cur)

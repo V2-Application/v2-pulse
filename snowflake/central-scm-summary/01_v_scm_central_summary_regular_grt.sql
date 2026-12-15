@@ -1,0 +1,25 @@
+create or replace view V2RETAIL.PULSE.V_SCM_CENTRAL_SUMMARY_REGULAR COMMENT='CENTRAL SCM SUMMARY RPT - REGULAR sheet as a V2Pulse in-app report (10-Dec-2026). Format Downloads\CENTRAL SCM-SUMMRY-RPT - Copy.xlsb sheet SUMMARY-RPT (REGULAR). Same data as MIS page /mis/scm-summary (PULSE.V_MST_SCM_CENTRAL_SUMMARY over GOLD.SCM_CENTRAL_SUMMARY_DAILY, built daily ~20:15 IST, last 31 days). Heading rows -> SECTION column; rows hidden in the Excel left out.' as
+select to_date(RPT_DATE) as RPT_DATE, RDC, XL_ROW as S_NO, PART, SECTION, DEPT, SUB_DEPT, PROCESS, ROW_TYPE,
+  CL_LOT, CL_HU, CL_QTY, CL_VAL, OA_LOT, OA_HU, OA_QTY, OA_VAL,
+  TD_LOT_BGT, TD_LOT_ACT, TD_QTY_BGT, TD_QTY_ACT, TD_VAL_BGT, TD_VAL_ACT, TD_HU_BGT, TD_HU_ACT,
+  MTD_LOT_BGT, MTD_LOT_ACT, MTD_QTY_BGT, MTD_QTY_ACT, MTD_VAL_BGT, MTD_VAL_ACT, MTD_HU_BGT, MTD_HU_ACT,
+  REMARKS, BUILT_IST as LAST_REFRESHED, lpad(XL_ROW::varchar,3,'0') as ROW_NO,
+  (99991231 - to_number(to_char(to_date(RPT_DATE),'YYYYMMDD'))) * 100000 + decode(RDC,'DH24',1,'DW01',2,'DK04',3,4) * 1000 + coalesce(XL_ROW,0) as SORT_KEY
+from V2RETAIL.PULSE.V_MST_SCM_CENTRAL_SUMMARY
+where SHEET='REGULAR' and ROW_TYPE<>'HEADING' and nvl(XL_HIDDEN,'N')<>'Y';
+create or replace view V2RETAIL.PULSE.V_SCM_CENTRAL_SUMMARY_GRT COMMENT='CENTRAL SCM SUMMARY RPT - GRT sheet as a V2Pulse in-app report (10-Dec-2026). Format sheet SUMMARY-RPT (GRT). Same data as MIS page /mis/scm-summary (PULSE.V_MST_SCM_CENTRAL_SUMMARY). Heading rows -> SECTION column; rows hidden in the Excel left out.' as
+select to_date(RPT_DATE) as RPT_DATE, RDC, try_to_number(SNO) as S_NO, PART, SECTION, DEPT, SUB_DEPT, PROCESS, ROW_TYPE,
+  OP_LOT, OP_QTY, OP_VAL, CL_LOT, CL_QTY, CL_VAL, OA_LOT, OA_QTY,
+  TD_LOT_BGT, TD_LOT_ACT, TD_QTY_BGT, TD_QTY_ACT, TD_BOX, TD_BORA, TD_VAL_ACT,
+  MP_BENCH, MP_BGT_HRS, MP_ACT_HRS, MP_BGT_MP, MP_ACT_MP, MP_PROD,
+  MTD_LOT_BGT, MTD_LOT_ACT, MTD_QTY_BGT, MTD_QTY_ACT, MTD_BOX, MTD_BORA, MTD_VAL_ACT,
+  MTDMP_BENCH, MTDMP_BGT_QTY, MTDMP_ACT_QTY, MTDMP_BGT_CNT, MTDMP_ACT_CNT, MTDMP_PROD,
+  REMARKS, BUILT_IST as LAST_REFRESHED, lpad(try_to_number(SNO)::varchar,3,'0') as ROW_NO,
+  (99991231 - to_number(to_char(to_date(RPT_DATE),'YYYYMMDD'))) * 100000 + decode(RDC,'DH24',1,'DW01',2,'DK04',3,4) * 1000 + coalesce(try_to_number(SNO),0) as SORT_KEY
+from V2RETAIL.PULSE.V_MST_SCM_CENTRAL_SUMMARY
+where SHEET='GRT' and ROW_TYPE<>'HEADING' and nvl(XL_HIDDEN,'N')<>'Y';
+grant select on view V2RETAIL.PULSE.V_SCM_CENTRAL_SUMMARY_REGULAR to role PULSE_SVC_ROLE;
+grant select on view V2RETAIL.PULSE.V_SCM_CENTRAL_SUMMARY_GRT to role PULSE_SVC_ROLE;
+select 'REG', count(*), count(distinct RPT_DATE), max(RPT_DATE), sum(TD_QTY_ACT) from V2RETAIL.PULSE.V_SCM_CENTRAL_SUMMARY_REGULAR where RPT_DATE='2026-12-09' union all
+select 'GRT', count(*), count(distinct RPT_DATE), max(RPT_DATE), sum(TD_QTY_ACT) from V2RETAIL.PULSE.V_SCM_CENTRAL_SUMMARY_GRT where RPT_DATE='2026-12-09' union all
+select 'MIS-REG', count(*), 0, null, sum(TD_QTY_ACT) from V2RETAIL.PULSE.V_MST_SCM_CENTRAL_SUMMARY where RPT_DATE='2026-12-09' and SHEET='REGULAR' and nvl(XL_HIDDEN,'N')<>'Y' and ROW_TYPE<>'HEADING'

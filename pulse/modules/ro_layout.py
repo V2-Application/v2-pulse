@@ -1,0 +1,321 @@
+"""Retail Operations tab (/reports?tree=dept:RETAIL_OPS): the folder layout of RETAIL 15 COMMANDANT NAVIGATION REPORT
+(T2 15 COMMANDENT FINAL REPORT.xlsx, 15-Dec-2026), in the B&M way: the main dashboard on top, every report in a folder of related
+reports, anything that fits no folder in OTHER.
+
+Runs at the end of every start (seed.run), after every pack has filed its reports.
+- ONCE per database (recorded in nav.import, source_text MARKER): every item of the tree goes into its LAYOUT folder by report code
+  (first matching folder wins, so each report is listed once), an item that matches nothing into OTHER, and the folders not in LAYOUT
+  are deleted once empty. A database that already has the layout's top folders is adopted as it is.
+- Every start after that (16-Dec-2026, user: "are you again change folder structure auto"): nothing is moved. Only the folders a
+  start-up seed re-creates outside the layout (a pack looks its old folder up by name and makes it again; production's older code
+  re-makes the old subject folders) are cleared: items already in the tree are dropped, a new report goes to its LAYOUT folder or
+  OTHER, the copy is deleted. Folders and items made or moved by users in the library are never touched.
+
+LAYOUT: (folder, patterns, sub-folders). A pattern is a report code (SQL LIKE), 'url:<link>' for a link item, '!<code>' to exclude.
+A new Retail Ops report goes into OTHER until its code is added to a folder here."""
+import json
+import logging
+import uuid
+
+TREE = "dept:RETAIL_OPS"
+OTHER = "OTHER"
+
+F = lambda name, pats=(), kids=(): (name, list(pats), list(kids))   # noqa: E731
+
+LAYOUT = [
+    F("RETAIL OPS DASHBOARD", ["url:/retail-ops-dashboard", "RETAIL_HEAD_DASHBOARD", "url:/retail-ops-nav"]),
+    F("HO", kids=[
+        F("ABP (ANNUAL BUSINESS PLAN)", kids=[
+            F("ANNUAL SALES PLAN", ["annplan-%"]),
+            F("ANNUAL RENT PLAN", ["rentplan-%"]),
+            F("ANNUAL MANPOWER COST", ["mancost-%"]),
+            F("ANNUAL POWER AND FUEL PLAN", ["powerfuel-%"]),
+            F("ANNUAL TRAVEL PLAN", ["travelplan-%"]),
+        ]),
+        F("RETAIL PLANNING"),
+        F("MASTERS", kids=[
+            F("ARTICLE MASTER", ["artmst-%"]),
+            F("PLANNOGRAM MASTER", ["plng-%"]),
+            F("ESIC MASTER", ["esic-%"]),
+            F("FESTIVAL MASTER", ["lysp-%"]),
+            F("SEAT MASTER", ["seat-%"]),
+            F("SIS RATE MASTER", ["sis-%"]),
+            F("UAN MASTER", ["uan-%"]),
+        ]),
+        F("T-CODE", ["navsheet-tcode"]),
+        F("MAKER/CHECKER", ["navsheet-makerchecker"]),
+        F("PROJECT TRACKER", ["rprj-%", "navsheet-project", "navsheet-project-dashboard"]),
+        F("ISSUE TRACKER", ["riss-%"]),
+        F("TASK TRACKER", ["rtsk-%"]),
+        F("RESOLUTION TRACKER"),
+        F("SOP", ["karma-sop-summary", "karma-sop-dashboard"], [
+            F("SOP CHECKLIST", ["karma-sop-detail", "sopchk-%", "!sopchk-gap-%"]),
+        ]),
+        F("YES/NO", ["yn-all-%", "navsheet-yesno", "navsheet-yesno-old", "navsheet-plan-dashboard"], [
+            F("SM YES NO", ["karma-sm-%", "yn-sm-%"]),
+            F("ASM YES NO", ["karma-asm-%", "yn-asm-%"]),
+            F("FM YES NO", ["karma-fm-%", "yn-fm-%"]),
+            F("LOBM YES NO", ["karma-lobm-%", "yn-lobm-%"]),
+            F("EMP WISE YN", ["eyn-%", "!eyn-gap-%"]),
+        ]),
+        F("REPORT FORMAT", ["navsheet-reports"], [
+            F("L-ART TAGGING", ["lart-%", "!lart-gap-%"]),
+            F("VV ARTICLE", ["vvx-%", "!vvx-gap-%"]),
+            F("VV MAJ CAT", ["vvm-%", "!vvm-gap-%"]),
+            F("PRODUCTIVITY REPORT", ["prodx-%"]),
+        ]),
+        F("GAP REPORTS", ["gapstatus-%", "navsheet-gaprpt"], [
+            F("SOP CHECKLIST", ["sopchk-gap-%"]),
+            F("YES NO", ["yn-gap-%"]),
+            F("GND TRACKER", ["gnd-gap-%"]),
+            F("L-ART TAGGING", ["lart-gap-%"]),
+            F("VV ARTICLE", ["vvx-gap-%"]),
+            F("VV MAJ CAT", ["vvm-gap-%"]),
+            F("EMP WISE YN", ["eyn-gap-%"]),
+            F("HR DASHBOARD", ["hrd-gap-%"]),
+        ]),
+        F("RETAIL HIERARCHY-STRUCTURE", ["navsheet-departments"]),
+        F("REVIEW SCORE CARD"),
+        F("STORE REVIVAL"),
+        F("DE GROWTH STORES"),
+    ]),
+    F("STORE", kids=[
+        F("ST-NAVIGATION", ["navsheet-store-nav"]),
+        F("ST-FLR-OPS (0001)"),
+        F("ST-DC-OPS (0002)"),
+        F("ST CASH-OPS"),
+        F("ST-SECURITY-OPS"),
+        F("ST-ADMIN-OPS"),
+        F("ST-HR-OPS", ["hrd-%", "!hrd-gap-%"]),
+        F("ST-INVENTORY-OPS"),
+    ]),
+    F("FUNCTION", kids=[
+        F("INVENTORY"), F("ADMIN"),
+        F("AUDIT", kids=[F("CCTV REPORTS"), F("CCTV GAP REPORTS")]),
+        F("FINANCE"), F("SCM"), F("IT"), F("MRKT"), F("B&M"), F("REFURBISHMENT TRACKER"), F("HUB-OPS"),
+        F("BAY WISE VIDEO REVIEW"), F("C ART REPORT REVIEW"), F("ALLOCATION REPORT REVIEW"), F("GRT"), F("BOOK FOLD"), F("DPN"),
+        F("GND TRACKER", ["gnd-%", "!gnd-gap-%"]),
+    ]),
+    F("NAVIGATION", kids=[
+        *[F("ZONE-%d NAVIGATION REPORT" % z) for z in range(7, 13)],
+        F("ALL RETAIL OPS NAVIGATION", ["navsheet-navigation", "navsheet-abp", "navsheet-masters"]),
+    ]),
+    F("DASHBOARD", kids=[
+        F("ZM OPS DASHBOARD", ["navsheet-zm-ops"]),
+        F("T2 OPS DASHBOARD", ["navsheet-rm-ops"]),
+        F("CM OPS DASHBOARD", ["navsheet-cm-ops"]),
+        F("STORE DASHBOARD NAVIGATION", ["navsheet-store-dash"]),
+        F("OPS Dashboard RPT", ["opsd-%"]),
+    ]),
+    F(OTHER),
+]
+
+
+def _like(pat, s):
+    """SQL LIKE with % only (the codes here use no _ wildcard meaning)."""
+    if s is None:
+        return False
+    parts = pat.lower().split("%")
+    s = s.lower()
+    if len(parts) == 1:
+        return s == parts[0]
+    if not s.startswith(parts[0]) or not s.endswith(parts[-1]) or len(s) < len(parts[0]) + len(parts[-1]):
+        return False
+    pos, end = len(parts[0]), len(s) - len(parts[-1])
+    for p in parts[1:-1]:
+        i = s.find(p, pos, end)
+        if i < 0:
+            return False
+        pos = i + len(p)
+    return True
+
+
+def _matches(pats, code, url):
+    """Index of the first include pattern that matches (its position orders the items in the folder), or None."""
+    for p in pats:
+        if p.startswith("!") and _like(p[1:], code):
+            return None
+    for n, p in enumerate(pats):
+        if p.startswith("!"):
+            continue
+        if p.startswith("url:"):
+            if url and url == p[4:]:
+                return n
+        elif _like(p, code):
+            return n
+    return None
+
+
+def _ensure(cur, parent, name, order):
+    """The live folder `name` under parent (None = top), created when missing; sort order set."""
+    cur.execute("select id, path from nav.folder where tree = %s and section = 'reports' and not is_archived and lower(name) = lower(%s)"
+                " and parent_id is not distinct from %s order by created_at limit 1", (TREE, name, parent and parent["id"]))
+    f = cur.fetchone()
+    if f:
+        cur.execute("update nav.folder set sort_order = %s where id = %s and sort_order <> %s", (order, f["id"], order))
+        return f
+    fid = uuid.uuid4()
+    path = "%s%s/" % (parent["path"] if parent else "/", fid)
+    cur.execute("insert into nav.folder (id, tree, section, parent_id, name, description, path, sort_order) values (%s,%s,'reports',%s,%s,'',%s,%s)"
+                " returning id, path", (fid, TREE, parent and parent["id"], name, path, order))
+    return cur.fetchone()
+
+
+def _build(cur, nodes, parent, out):
+    """Create / find every LAYOUT folder; out gets (folder, patterns) in matching order (depth first, as listed)."""
+    for n, (name, pats, kids) in enumerate(nodes):
+        f = _ensure(cur, parent, name, (n + 1) * 10 if parent or n else 0)
+        out.append((f, pats))
+        _build(cur, kids, f, out)
+
+
+MARKER = "ro_layout: 15 COMMANDANT layout v1"   # nav.import.source_text of the one time the layout was applied
+TOPS = [name for name, _, _ in LAYOUT]
+
+
+def seed(cur, rid=None):
+    """Apply LAYOUT once (recorded in nav.import), then only tidy up after the start-up seeds. Users' own changes are kept."""
+    cur.execute("select 1 from iam.org_node where node_type = 'dept' and code = 'RETAIL_OPS'")
+    if not cur.fetchone():
+        return
+    cur.execute("select pg_advisory_xact_lock(7140210)")
+    cur.execute("select applied_at from nav.import where tree = %s and source_text = %s order by applied_at limit 1", (TREE, MARKER))
+    m = cur.fetchone()
+    if m:
+        _tidy(cur, m["applied_at"])
+        return
+    # A database where the layout is already in place (the 15-Dec start-up version applied it at every start) is adopted as it is.
+    cur.execute("select count(*) n from nav.folder where tree = %s and section = 'reports' and parent_id is null and not is_archived"
+                " and upper(name) = any(%s)", (TREE, [t.upper() for t in TOPS]))
+    adopted = cur.fetchone()["n"] == len(TOPS)
+    summary = {"adopted": True} if adopted else _apply(cur)
+    cur.execute("insert into nav.import (tree, mode, source_text, summary) values (%s, 'replace', %s, %s::jsonb)",
+                (TREE, MARKER, json.dumps(summary)))
+    if adopted:
+        _tidy(cur, None)   # any folder a seed re-made outside the layout before this start
+
+
+def _places(cur):
+    """The live folder at each LAYOUT place (None where a user renamed, moved or deleted it): [(folder, patterns)], matching order."""
+    out = []
+
+    def walk(nodes, parent):
+        for name, pats, kids in nodes:
+            f = None
+            if parent is not False:
+                cur.execute("select id, path from nav.folder where tree = %s and section = 'reports' and not is_archived"
+                            " and lower(name) = lower(%s) and parent_id is not distinct from %s order by created_at limit 1",
+                            (TREE, name, parent and parent["id"]))
+                f = cur.fetchone()
+            out.append((f, pats))
+            walk(kids, f if f else False)
+    walk(LAYOUT, None)
+    return out
+
+
+def _tidy(cur, since):
+    """After the layout: a folder a start-up seed made (updated_by is null) after the layout was applied, at a place that is not a
+    LAYOUT place, is a re-created copy (a pack looks its old folder up by name and makes it again). Its items that are already in
+    the tree are dropped, a new one goes to its LAYOUT folder (OTHER when none matches), then the copy is deleted. Nothing a user
+    made or moved is touched, and nothing else is moved."""
+    # a second copy of a report that a seed filed (updated_by is null), in any folder: the older placement stays (LAYOUT lists each once)
+    # (a pack files into the first folder of its name it finds, e.g. GND into GAP REPORTS > GND TRACKER as well)
+    cur.execute("delete from nav.item i using nav.folder f where f.id = i.folder_id and f.tree = %s and f.section = 'reports'"
+                " and not f.is_archived and i.updated_by is null"
+                " and exists (select 1 from nav.item j join nav.folder g on g.id = j.folder_id where g.tree = %s and g.section = 'reports'"
+                " and not g.is_archived and j.id <> i.id and j.kind = i.kind and j.report_id is not distinct from i.report_id"
+                " and j.portal_id is not distinct from i.portal_id and j.url is not distinct from i.url"
+                " and (j.created_at, j.id::text) < (i.created_at, i.id::text))", (TREE, TREE))
+    dups = cur.rowcount
+    places = _places(cur)
+    keep = [str(f["id"]) for f, _ in places if f]
+    cur.execute("select id, parent_id, path from nav.folder where tree = %s and section = 'reports' and not is_archived"
+                " and updated_by is null and (%s::timestamptz is null or created_at > %s) and not (id::text = any(%s))",
+                (TREE, since, since, keep))
+    copies = cur.fetchall()
+    ids = {str(c["id"]) for c in copies}
+    roots = [c for c in copies if str(c["parent_id"]) not in ids]
+    # never a folder that holds a user's folder or a LAYOUT folder
+    roots = [c for c in roots if not _holds_kept(cur, c, keep)]
+    if not roots:
+        if dups:
+            logging.getLogger("pulse").info("Retail Ops tidy: %d duplicate items dropped", dups)
+        return
+    other = places[-1][0]   # LAYOUT ends with OTHER
+    dropped = moved = 0
+    for c in roots:
+        cur.execute("select i.id, i.kind, i.report_id, i.portal_id, i.url, r.code from nav.item i join nav.folder f on f.id = i.folder_id"
+                    " left join rpt.report r on r.id = i.report_id where f.path like %s || '%%' order by i.created_at, i.id", (c["path"],))
+        for it in cur.fetchall():
+            cur.execute("select 1 from nav.item i join nav.folder f on f.id = i.folder_id where f.tree = %s and f.section = 'reports'"
+                        " and not f.is_archived and not (f.path like %s || '%%') and i.kind = %s and i.report_id is not distinct from %s"
+                        " and i.portal_id is not distinct from %s and i.url is not distinct from %s limit 1",
+                        (TREE, c["path"], it["kind"], it["report_id"], it["portal_id"], it["url"]))
+            if cur.fetchone():
+                cur.execute("delete from nav.item where id = %s", (it["id"],))
+                dropped += 1
+                continue
+            dst, rank = other, 900
+            for f, pats in places:
+                n = _matches(pats, it["code"], it["url"] if it["kind"] == "link" else None)
+                if n is not None and f:
+                    dst, rank = f, n
+                    break
+            if dst:
+                cur.execute("update nav.item set folder_id = %s, sort_order = (select coalesce(max(sort_order), 0) + 10 from nav.item"
+                            " where folder_id = %s) where id = %s", (dst["id"], dst["id"], it["id"]))
+                moved += 1
+        cur.execute("select 1 from nav.item i join nav.folder f on f.id = i.folder_id where f.path like %s || '%%'", (c["path"],))
+        if not cur.fetchone():
+            cur.execute("delete from nav.folder where id = %s", (c["id"],))
+    logging.getLogger("pulse").info("Retail Ops tidy: %d re-created folders, %d copies dropped, %d new items filed", len(roots), dropped, moved)
+
+
+def _holds_kept(cur, c, keep):
+    cur.execute("select 1 from nav.folder where path like %s || '%%' and id <> %s and not is_archived"
+                " and (updated_by is not null or id::text = any(%s)) limit 1", (c["path"], c["id"], keep))
+    return cur.fetchone() is not None
+
+
+def _apply(cur):
+    """The full layout: every item to its folder, folders not in LAYOUT deleted once empty. Run once per database."""
+    targets = []
+    _build(cur, LAYOUT, None, targets)
+    keep = {str(f["id"]) for f, _ in targets}
+    cur.execute("select id from nav.folder where tree = %s and section = 'reports' and parent_id is null and lower(name) = lower(%s)"
+                " and not is_archived", (TREE, OTHER))
+    other = cur.fetchone()
+    # every item of the tree (live folders), oldest placement first: the first copy of a report is the one kept
+    cur.execute("select i.id, i.folder_id, i.kind, i.report_id, i.portal_id, i.url, i.sort_order, r.code"
+                " from nav.item i join nav.folder f on f.id = i.folder_id left join rpt.report r on r.id = i.report_id"
+                " where f.tree = %s and f.section = 'reports' and not f.is_archived"
+                " order by (i.folder_id::text = any(%s)) desc, i.created_at, i.id", (TREE, list(keep)))
+    seen, moved, dropped = set(), 0, 0
+    for it in cur.fetchall():
+        key = (it["kind"], it["report_id"], it["portal_id"], it["url"])
+        if key in seen:   # a second copy of something already placed
+            cur.execute("delete from nav.item where id = %s", (it["id"],))
+            dropped += 1
+            continue
+        seen.add(key)
+        dst, rank = other["id"], 900
+        for f, pats in targets:
+            n = _matches(pats, it["code"], it["url"] if it["kind"] == "link" else None)
+            if n is not None:
+                dst, rank = f["id"], n
+                break
+        order = (rank + 1) * 1000 + (it["sort_order"] or 0) % 1000
+        if str(it["folder_id"]) != str(dst) or it["sort_order"] != order:
+            moved += str(it["folder_id"]) != str(dst)
+            cur.execute("update nav.item set folder_id = %s, sort_order = %s where id = %s", (dst, order, it["id"]))
+    # folders not in LAYOUT are empty now: delete them (children first through the cascade; LAYOUT folders are never under one)
+    cur.execute("select id, name from nav.folder f where tree = %s and section = 'reports' and not is_archived and not (id::text = any(%s))"
+                " and not exists (select 1 from nav.item i join nav.folder g on g.id = i.folder_id where g.path like f.path || '%%')"
+                " and not exists (select 1 from nav.folder g where g.path like f.path || '%%' and g.id::text = any(%s))",
+                (TREE, list(keep), list(keep)))
+    gone = cur.fetchall()
+    for f in gone:
+        cur.execute("delete from nav.folder where id = %s", (f["id"],))
+    logging.getLogger("pulse").info("Retail Ops layout applied: %d items moved, %d duplicates removed, %d folders removed",
+                                    moved, dropped, len(gone))
+    return {"moved": moved, "duplicates_removed": dropped, "folders_removed": len(gone)}

@@ -9,9 +9,10 @@ MOVES: (path from the top, subject). Folders not listed stay where they are."""
 import uuid
 
 TREE = "dept:RETAIL_OPS"
-# the department navigation subjects (2026-11-05, in this order), then the earlier subjects that have no new folder
+# the department navigation subjects (2026-11-05, in this order), then the earlier subjects that have no new folder.
+# RETAIL PLANNING left on 15-Dec-2026: it is Retail Support > PLANNING now (rs_subjects.py moves it there).
 SUBJECTS = ["ABP (ANNUAL BUSINESS PLAN)", "MASTERS", "T-CODE", "MAKER/CHECKER", "REPORTS", "GAP REPORTS", "STORE NAVIGATION", "YES/NO",
-            "PROJECT TRACKER", "TASK TRACKER", "ISSUE TRACKER", "INVENTORY", "HR", "RETAIL PLANNING", "ADMIN", "AUDIT", "FINANCE", "SCM", "IT",
+            "PROJECT TRACKER", "TASK TRACKER", "ISSUE TRACKER", "INVENTORY", "HR", "ADMIN", "AUDIT", "FINANCE", "SCM", "IT",
             "RETAIL", "MRKT", "B&M", "INCUBATION", "REFURBISHMENT TRACKER", "FLR-OPS (0001)", "DC-OPS (0002)", "HUB-OPS",
             "BAY WISE VIDEO REVIEW", "C ART REPORT REVIEW", "ALLOCATION REPORT REVIEW", "GRT", "BOOK FOLD", "DPN",
             "ALL RETAIL OPS", "SCORE-CARD", "GND TRACKER", "SOP", "RESOLUTION TRACKER", "SUB-DEPT"]
@@ -33,7 +34,6 @@ LIFTS = [
     (["PLANNING", "ABP"], "ABP (ANNUAL BUSINESS PLAN)"),
     (["RETAIL NAVIGATION", "ABP"], "ABP (ANNUAL BUSINESS PLAN)"),
     (["ALL RETAIL OPS", "RETAIL NAVIGATION", "ABP"], "ABP (ANNUAL BUSINESS PLAN)"),
-    (["PLANNING"], "RETAIL PLANNING"),
     (["T-CODE-MASTER"], "T-CODE"),
     (["MAKER-CHECKER"], "MAKER/CHECKER"),
     (["YES-NO"], "YES/NO"),
@@ -45,16 +45,16 @@ LIFTS = [
 ]
 
 
-def _child(cur, parent, name):
+def _child(cur, parent, name, tree=TREE):
     cur.execute("select id, path from nav.folder where tree = %s and section = 'reports' and not is_archived and lower(name) = lower(%s)"
-                " and parent_id is not distinct from %s order by created_at limit 1", (TREE, name, parent))
+                " and parent_id is not distinct from %s order by created_at limit 1", (tree, name, parent))
     return cur.fetchone()
 
 
-def _at(cur, names):
+def _at(cur, names, tree=TREE):
     f, parent = None, None
     for n in names:
-        f = _child(cur, parent, n)
+        f = _child(cur, parent, n, tree)
         if not f:
             return None
         parent = f["id"]
@@ -68,22 +68,29 @@ def _move(cur, f, dst):
     cur.execute("update nav.folder set path = %s || substr(path, length(%s) + 1) where path like %s || '%%'", (new, f["path"], f["path"]))
 
 
-def _merge(cur, src, dst):
+def _merge(cur, src, dst, tree=TREE):
     """A fresh copy (src) of an already moved folder (dst): its items and sub-folders into dst, then src is deleted."""
     cur.execute("update nav.item i set folder_id = %s where folder_id = %s and not exists (select 1 from nav.item j where j.folder_id = %s"
                 " and j.report_id is not distinct from i.report_id and j.portal_id is not distinct from i.portal_id"
                 " and j.url is not distinct from i.url)", (dst["id"], src["id"], dst["id"]))
     cur.execute("select id, name, path from nav.folder where parent_id = %s and not is_archived", (src["id"],))
     for k in cur.fetchall():
-        same = _child(cur, dst["id"], k["name"])
+        same = _child(cur, dst["id"], k["name"], tree)
         if same:
-            _merge(cur, k, same)
+            _merge(cur, k, same, tree)
         else:
             _move(cur, k, dst)
     cur.execute("delete from nav.folder where id = %s", (src["id"],))
 
 
 def seed(cur, rid=None):
+    """15-Dec-2026: retired. The Retail Operations tab now follows the 15 COMMANDANT layout of ro_layout.py (run at the end of
+    seed.run); the subject folders made here would only be emptied and deleted there again. The helpers above stay: rs_subjects
+    and rp_dept use them."""
+    return None
+
+
+def _old_seed(cur, rid=None):   # the 2026-10-28 subject layout, kept for reference; not called
     cur.execute("select 1 from iam.org_node where node_type = 'dept' and code = 'RETAIL_OPS'")
     if not cur.fetchone():
         return
