@@ -733,7 +733,7 @@
   function showMeta(meta) {
     var rp = meta.report || {};
     document.getElementById("src").innerHTML = (rp.title ? esc(rp.title) + " · " : "") + esc(meta.source) + " · loaded " + esc(meta.loaded_at) +
-      ' · <a href="/reports?tree=' + esc(back[0] === "central" ? back[0] : "dept:" + back[0]) + '">Back to ' + esc(back[1]) + "</a>";
+      ' · <a href="/reports?tree=' + esc(back[0] === "central" || back[0].indexOf(":") >= 0 ? back[0] : "dept:" + back[0]) + '">Back to ' + esc(back[1]) + "</a>";
     if (rp.td) {   // the Excel's title row: what TD and MTD mean in the one liner sheets
       var asof = document.getElementById("asof");
       asof.innerHTML = "<b>Report date</b> TD = " + esc(rp.td) + (rp.day ? " (" + esc(rp.day) + ")" : "") +
