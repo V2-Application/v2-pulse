@@ -103,7 +103,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_stk_plan_display_folder.sql",   # 15-Dec-2026: STK PLAN > DISPLAY > FIXTURE (GONDOLA) GAP (5) / STK QTY GAP (3)
                      "add_var_po_pr_po_mj_report.sql",
                      "add_gnd_gap_report.sql",
-                     "add_bm_hr_attendance_folder.sql"]   # 15-Dec-2026: + B&M > HR > DAILY ATTENDANCE REPORT (+ GAP DETAILED)
+                     "add_bm_hr_attendance_folder.sql"]   # 15-Dec-2026: + B&M > HR: attendance trend / daily dashboards + LAST PUNCH VS. SEPERATION gap
                        # 15-Dec-2026: + Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (/mis/gnd-gap)
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 
