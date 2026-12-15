@@ -44,6 +44,8 @@ grant select, insert, delete on table V2RETAIL.GOLD.CREDITORS_GRC_GST to role CR
 -- CASHFLOW_HEAD follow NATURE on non-advance lines, so they move with it.
 -- Run as DHYANU_SVC / PROGRAMMER_DEV_ROLE (sf_admin.py). No apostrophes in comments: sf_admin splits on quote counts.
 -- 2026-12-15 (3): OVERDUE AGEING columns OD_AGE_GROUP, OD_NOT_DUE, OD_TOTAL, OD_1_30 .. OD_OVER_365 (PAYABLE split by OD_DAYS).
+-- 2026-12-15 (4): per-document map rows (DOC_NO, POSTING_DATE) win over the vendor rows: finance splits APPS vs NON-APPS
+-- per document (14-Dec: 137 DIV and 3 SUB-DIV lines). Same columns, so the V2Pulse dataset is unchanged.
 
 create table if not exists V2RETAIL.GOLD.CREDITORS_FIN_MAP (
   ATTR varchar,
@@ -54,24 +56,34 @@ create table if not exists V2RETAIL.GOLD.CREDITORS_FIN_MAP (
   SRC_DATE date,
   LOADED_AT timestamp_ntz);
 
+-- 2026-12-15 (4): document-level rows (DOC_NO + POSTING_DATE set) for lines where the file differs from the vendor pick.
+alter table V2RETAIL.GOLD.CREDITORS_FIN_MAP add column if not exists DOC_NO varchar;
+alter table V2RETAIL.GOLD.CREDITORS_FIN_MAP add column if not exists POSTING_DATE date;
+
 create or replace view V2RETAIL.PULSE.V_FIN_CREDITORS copy grants as
-  with fm as (select ATTR, VENDOR, SAP_VALUE, max(FIN_VALUE) FIN_VALUE from V2RETAIL.GOLD.CREDITORS_FIN_MAP group by 1, 2, 3),
+  with fm as (select ATTR, VENDOR, SAP_VALUE, max(FIN_VALUE) FIN_VALUE from V2RETAIL.GOLD.CREDITORS_FIN_MAP
+              where DOC_NO is null group by 1, 2, 3),
+  fd as (select ATTR, VENDOR, DOC_NO, POSTING_DATE, max(FIN_VALUE) FIN_VALUE from V2RETAIL.GOLD.CREDITORS_FIN_MAP
+         where DOC_NO is not null group by 1, 2, 3, 4),
   v as (
     select c.* exclude (NATURE, DIVISION, SUB_DIVISION),
-           coalesce(d1.FIN_VALUE, d2.FIN_VALUE, nullif(upper(trim(c.DIVISION)), '')) as DIVISION,
+           coalesce(d0.FIN_VALUE, d1.FIN_VALUE, d2.FIN_VALUE, nullif(upper(trim(c.DIVISION)), '')) as DIVISION,
            nullif(upper(trim(c.DIVISION)), '') as SAP_DIVISION,
-           iff(coalesce(d1.FIN_VALUE, d2.FIN_VALUE) is not null, 'FINANCE FILE', 'SAP') as DIVISION_SOURCE,
-           coalesce(s1.FIN_VALUE, s2.FIN_VALUE, nullif(upper(trim(c.SUB_DIVISION)), '')) as SUB_DIVISION,
+           iff(coalesce(d0.FIN_VALUE, d1.FIN_VALUE, d2.FIN_VALUE) is not null, 'FINANCE FILE', 'SAP') as DIVISION_SOURCE,
+           coalesce(s0.FIN_VALUE, s1.FIN_VALUE, s2.FIN_VALUE, nullif(upper(trim(c.SUB_DIVISION)), '')) as SUB_DIVISION,
            nullif(upper(trim(c.SUB_DIVISION)), '') as SAP_SUB_DIVISION,
-           iff(coalesce(s1.FIN_VALUE, s2.FIN_VALUE) is not null, 'FINANCE FILE', 'SAP') as SUB_DIVISION_SOURCE,
-           coalesce(n1.FIN_VALUE, n2.FIN_VALUE, nullif(upper(trim(c.NATURE)), ''),
+           iff(coalesce(s0.FIN_VALUE, s1.FIN_VALUE, s2.FIN_VALUE) is not null, 'FINANCE FILE', 'SAP') as SUB_DIVISION_SOURCE,
+           coalesce(n0.FIN_VALUE, n1.FIN_VALUE, n2.FIN_VALUE, nullif(upper(trim(c.NATURE)), ''),
                     case left(ltrim(c.VENDOR, '0'), 1) when '2' then 'TRADING' when '3' then 'CAPITAL' else 'EXPENSES' end) as NATURE,
            nullif(upper(trim(c.NATURE)), '') as SAP_NATURE,
-           case when coalesce(n1.FIN_VALUE, n2.FIN_VALUE) is not null then 'FINANCE FILE'
+           case when coalesce(n0.FIN_VALUE, n1.FIN_VALUE, n2.FIN_VALUE) is not null then 'FINANCE FILE'
                 when nullif(trim(c.NATURE), '') is not null then 'SAP' else 'VENDOR CODE' end as NATURE_SOURCE,
            sum(c.PAYABLE) over (partition by c.SNAP_DATE, c.VENDOR) as V_PAYABLE,
            sum(c.ADVANCE) over (partition by c.SNAP_DATE, c.VENDOR) as V_ADVANCE
     from V2RETAIL.GOLD.CREDITORS_OPEN_ITEM c
+    left join fd d0 on d0.ATTR = 'DIV' and d0.VENDOR = ltrim(c.VENDOR, '0') and d0.DOC_NO = ltrim(c.DOC_NO, '0') and d0.POSTING_DATE = c.POSTING_DATE
+    left join fd s0 on s0.ATTR = 'SUB_DIV' and s0.VENDOR = ltrim(c.VENDOR, '0') and s0.DOC_NO = ltrim(c.DOC_NO, '0') and s0.POSTING_DATE = c.POSTING_DATE
+    left join fd n0 on n0.ATTR = 'NATURE' and n0.VENDOR = ltrim(c.VENDOR, '0') and n0.DOC_NO = ltrim(c.DOC_NO, '0') and n0.POSTING_DATE = c.POSTING_DATE
     left join fm d1 on d1.ATTR = 'DIV' and d1.VENDOR = ltrim(c.VENDOR, '0') and d1.SAP_VALUE = '*'
     left join fm d2 on d2.ATTR = 'DIV' and d2.VENDOR = ltrim(c.VENDOR, '0') and d2.SAP_VALUE = coalesce(upper(trim(c.DIVISION)), '')
     left join fm s1 on s1.ATTR = 'SUB_DIV' and s1.VENDOR = ltrim(c.VENDOR, '0') and s1.SAP_VALUE = '*'

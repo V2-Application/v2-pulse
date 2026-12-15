@@ -81,21 +81,26 @@ is recon 1320000013 (-191 Cr), and CHITTA and NONTRADING do not exist in SAP.
   if fewer than 95% of the lines match.
 - For each attribute, a vendor with a single value gets the row (vendor, '*'). Otherwise it gets one row per SAP value,
   holding the file's most common value for it.
+- A document whose file value still differs from that pick gets its own row (`DOC_NO`, `POSTING_DATE` set). Finance
+  splits APPS / NON-APPS per document; for example BRITE INTERNATIONAL 202491, bill 1200306870, is APPS while its
+  other four bills are NON-APPS. The 14-Dec file gives 137 DIV and 3 SUB-DIV document rows.
 - The load is a delete + insert in one transaction.
 
-The view takes the `*` row first, then the vendor + SAP value row, then the SAP value. Nature then falls back to the
+The view takes the document row first, then the `*` row, then the vendor + SAP value row, then the SAP value. Nature then falls back to the
 vendor code, as before. The SAP values stay in `SAP_DIVISION`, `SAP_SUB_DIVISION` and `SAP_NATURE`. `*_SOURCE` says
 FINANCE FILE, SAP or VENDOR CODE.
 
 Checked line by line against the 14-Dec file:
 
-| Attribute | Lines matching the file |
-|---|---|
-| DIV | 16,594 of 16,731 |
-| SUB-DIV | 16,728 of 16,731 |
-| Nature | 16,731 of 16,731 |
+| Attribute | Before document rows | With document rows (15-Dec) |
+|---|---|---|
+| DIV | 16,594 | 16,731 |
+| SUB-DIV | 16,728 | 16,731 |
+| Nature | 16,731 | 16,731 |
 
-The 137 DIV misses are APPS / NON-APPS lines that finance splits per document. No SAP field explains that split.
+The 137 DIV misses were APPS / NON-APPS lines that finance splits per document; no SAP field explains that split, so
+the map now carries those documents. A document posted after the loaded file follows the vendor pick until the next
+file is loaded. The view rows (16,779), payable (Rs 685.98 Cr) and grants did not change.
 
 ## Overdue ageing (15-Dec-2026)
 
