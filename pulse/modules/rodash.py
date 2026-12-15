@@ -612,6 +612,43 @@ def kmyn_sheet(sheet: str, d: str = "", ctx: Ctx = Depends(VIEW)):
             "level": "", "hide": [], "subtotal": None}
 
 
+# 15-Dec-2026 (user, point 6): Emp Wise Yes/No cluster wise - PULSE.EYN_EMP (the EMP WISE sheet) summed per cluster x group as the
+# report's SUMMARY sheet sums zones: EMP Y / N = staff with MTD filled = / < expected, compliance % = filled / expected (T-1D, L7D, MTD)
+EYNCL_COLS = [("ZONE", "text", ["CLUSTER"]), ("ZM NAME", "text", ["CLUSTER"]), ("CLUSTER", "text", ["CLUSTER"]), ("CM NAME", "text", ["CLUSTER"]),
+              ("GROUP", "text", ["CLUSTER"]), ("EMP COUNT", "num", ["EMPLOYEES"]), ("EMP Y (MTD)", "num", ["EMPLOYEES"]),
+              ("EMP N (MTD)", "num", ["EMPLOYEES"]), ("EMP Y %", "pct", ["EMPLOYEES"]), ("T-1D", "pct", ["YES/NO COMPLIANCE %"]),
+              ("L7D", "pct", ["YES/NO COMPLIANCE %"]), ("MTD", "pct", ["YES/NO COMPLIANCE %"])]
+EYN_GROUPS = ("ALL", "SM", "ASM", "FM", "LOBM", "LP", "ELECTRICIAN", "OTHER")
+
+
+@router.get("/eyncl")
+def eyncl_meta(ctx: Ctx = Depends(VIEW)):
+    return {"source": "Emp Wise Yes/No (PULSE.EYN_EMP), cluster wise", "loaded_at": "", "report": {},
+            "sheets": [{"key": "CLUSTER", "sheet": "CLUSTER", "kind": "detail", "title": "Emp Wise Yes/No - cluster wise"}]}
+
+
+@router.get("/eyncl/{sheet}")
+def eyncl_sheet(sheet: str, ctx: Ctx = Depends(VIEW)):
+    if sheet.upper() != "CLUSTER":
+        raise HTTPException(404, "No such sheet.")
+    rows = _q("eyncl", "select iff(grouping(C005) = 1, 'PAN INDIA', max(C001)) ZONE, iff(grouping(C005) = 1, null, max(C002)) ZM, "
+              "iff(grouping(C005) = 1, null, C005) CL, iff(grouping(C005) = 1, null, max(C006)) CM, iff(grouping(C012) = 1, 'ALL', C012) GRP, "
+              "count(*) N, sum(iff(C022::number > 0 and C023::number >= C022::number, 1, 0)) Y, "
+              "sum(iff(C022::number > 0 and C023::number < C022::number, 1, 0)) NN, "
+              "sum(C019::number) / nullif(sum(C018::number), 0) T1, sum(C021::number) / nullif(sum(C020::number), 0) L7, "
+              "sum(C023::number) / nullif(sum(C022::number), 0) MTD "
+              "from PULSE.EYN_EMP where nullif(trim(C005), '') is not null "
+              "group by grouping sets ((C005, C012), (C005), (C012), ())")
+    order = {g: i for i, g in enumerate(EYN_GROUPS)}
+    rows.sort(key=lambda r: (r["ZONE"] != "PAN INDIA", r["ZONE"] or "", r["CL"] or "", order.get(r["GRP"], 9)))
+    f = lambda v: None if v is None else float(v)
+    out = [[r["ZONE"], r["ZM"], r["CL"], r["CM"], r["GRP"], f(r["N"]), f(r["Y"]), f(r["NN"]), (f(r["Y"]) / f(r["N"])) if r["N"] else None,
+            f(r["T1"]), f(r["L7"]), f(r["MTD"])] for r in rows]
+    cols = [{"col": "C%03d" % (i + 1), "name": n, "fmt": f, "groups": g} for i, (n, f, g) in enumerate(EYNCL_COLS)]
+    return {"key": "CLUSTER", "sheet": "CLUSTER", "title": "Emp Wise Yes/No - cluster wise", "kind": "detail", "depth": 1,
+            "columns": cols, "rows": out, "total": len(out), "offset": 0, "page_rows": len(out), "level": "", "hide": [], "subtotal": None}
+
+
 @router.get("/bundle")
 def bundle(request: Request, ctx: Ctx = Depends(VIEW)):
     """Every store-level dataset in one call, from memory, limited to the caller's stores and the datasets the caller may read."""
