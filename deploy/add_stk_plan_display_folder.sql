@@ -8,7 +8,7 @@ set client_encoding = 'UTF8';
 --   DISPLAY
 --     FIXTURE (GONDOLA) GAP   5 reports   /mis/stk-plan-mrst-gap-dfix*
 --     STK QTY GAP             3 reports   /mis/stk-plan-mrst-gap-dqty*
--- Pages / APIs: pulse/modules/mis_mrst_gap_hier.py (DISPLAY_GAPS). Layer / owner / matrix copied from MRST FIXTURE GAP.
+-- Pages / APIs: pulse/modules/mis_mrst_gap_hier.py (DISPLAY_GAPS). Layer / owner / matrix copied from CURRENT MRST DISPLAY GAP.
 -- A folder or card the user later moves, renames or archives is never re-made or moved back.
 do $$
 declare
@@ -92,9 +92,9 @@ begin
         select r.code, r.name,
                r.descr || '. One gap of CURRENT MRST DISPLAY GAP as a drill-down tree Zone > Region > Store > Floor > Division > Sub-division > Maj-cat.',
                t.layer, t.owner_dept, t.owner_name, t.kind, 'https://v2pulse.v2retail.com/mis/stk-plan-mrst-gap-' || r.k, t.tags, t.matrix
-          from rpt.report t where t.code = 'pln-mrst-fixture-gap'
+          from rpt.report t where t.code = 'pln-current-mrst-display-gap'
         returning id into rid;
-        if rid is null then raise exception 'template report pln-mrst-fixture-gap not found'; end if;
+        if rid is null then raise exception 'template report pln-current-mrst-display-gap not found'; end if;
       end if;
       if not exists (select 1 from nav.item where report_id = rid) then
         insert into nav.item (folder_id, kind, report_id, sort_order) values (sub.id, 'report', rid, r.ord);
