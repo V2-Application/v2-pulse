@@ -95,6 +95,17 @@ def run(cur):
     # its library cards before the server has its pages
     if os.environ.get("PULSE_SKIP_DEPLOY_FOLDERS") != "1":
         _deploy_folders(cur)
+    # 15-Dec-2026: LAST - folders people archived or moved, that a seed above re-created by name, are folded back
+    # (modules/seed_tidy.py). Own savepoint: a failure is logged and never stops the start.
+    cur.execute("savepoint seed_tidy")
+    try:
+        from .modules import seed_tidy
+        seed_tidy.run(cur)
+        cur.execute("release savepoint seed_tidy")
+    except Exception as e:  # noqa: BLE001
+        cur.execute("rollback to savepoint seed_tidy")
+        import logging
+        logging.getLogger("pulse").warning("seed_tidy skipped: %s", e)
 
 
 # 25-Nov-2026: library folder scripts in deploy/ (Postgres takes only local connections, so they run at start-up
