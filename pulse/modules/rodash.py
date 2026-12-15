@@ -735,6 +735,9 @@ def rotrk_sheet(kind: str, sheet: str, ctx: Ctx = Depends(VIEW)):
             "columns": cols, "rows": rows, "total": len(rows), "offset": 0, "page_rows": len(rows), "level": "", "hide": [], "subtotal": None}
 
 
+NO_STORE_OK = {"mgrsc"}   # datasets whose rows may have no store code (kept for callers who see every store)
+
+
 @router.get("/bundle")
 def bundle(request: Request, ctx: Ctx = Depends(VIEW)):
     """Every store-level dataset in one call, from memory, limited to the caller's stores and the datasets the caller may read."""
@@ -753,7 +756,10 @@ def bundle(request: Request, ctx: Ctx = Depends(VIEW)):
         if sites is not None and key:
             rows = [r for r in rows if str(r.get(key) or "").strip().upper() in sites]
         if act is not None and key:
-            rows = [r for r in rows if str(r.get(key) or "").strip().upper() in act]
+            # 15-Dec-2026 (user, point 8): a CM / ZM scorecard filed by the manager has no store code - it is not a store's row, so the
+            # active-store cut keeps it (the page places it by its cluster / zone); before, every such scorecard was dropped here
+            keep_blank = k in NO_STORE_OK and sites is None
+            rows = [r for r in rows if str(r.get(key) or "").strip().upper() in act or (keep_blank and not str(r.get(key) or "").strip())]
         if k == "active":   # the page needs the codes only
             rows = [{"ST": r.get("ST")} for r in rows]
         out[k] = {"date": v.get("date"), "error": v.get("error"), "stores": rows, "ly_date": v.get("ly_date"), "fy": v.get("fy"),
