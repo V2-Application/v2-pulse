@@ -5,8 +5,9 @@ start-up, once, from code (no console script):
   1. PRESENTATION: TOTAL PPT, DONE PPT and REJECTED PPT removed (PENDING PPT and ON HOLD PPT stay).
   2. PRESENTATION: + PEND > 3 DAYS, PEND > 7 DAYS, PEND > 30 DAYS (vendor + app PPTs still pending in SRM, by upload age).
   3. Every PR-PO month: REV PR and TTL DEL PEN hidden by default; the "+" on the month heading shows them (pulse-bmprpo.js).
-  4. Every PR-PO month: + AUTO OTB after OTB (PRPO, GOLD.PROTB_PR_VS_PO).
+  4. Every PR-PO month: + AUTO OTB after OTB (PR-PO MJ data, PULSE.PLN_VAR_PO_PR_PO_MJ - see the view SQL).
   5. PO PENDING: the 6 qty / value columns replaced by OVERDUE PO QTY / VAL and STATUS OVER AGEING QTY / VAL (T&A).
+  6. DC SHORT QTY / VAL after PO PENDING (step 2, its own marker "bm_prpo_dc").
 The Snowflake columns come from snowflake/bm-dashboards/32_bm_dashboard_prpo_cols.sql (applied 15-Dec-2026).
 
 Runs once: the report definition gets the marker "bm_prpo": APPLIED, and a report that has it is never touched again, so
@@ -85,6 +86,64 @@ def transform(defn: dict) -> tuple[dict, int]:
 
 
 def seed(cur):
+    _step1(cur)
+    _step2_dc_short(cur)
+
+
+# ---------------------------------------------------------------- step 2 (15-Dec-2026, later the same day)
+# User: DC SHORT after the PO PENDING columns, from the PR-PO MJ data (PULSE.PLN_VAR_PO_PR_PO_MJ, current month) - the view
+# columns DC_SHORT_QTY ('000) / DC_SHORT_VAL (lakh). BGT VS ACT STOCK follows when its source is known. Own marker, runs once.
+APPLIED_DC = "20261215"
+DC_MEASURES = [
+    {"key": "dc_short_qty", "label": "DC SHORT QTY (K)", "col": "DC_SHORT_QTY", "agg": "sum", "format": "count", "time_agg": "last"},
+    {"key": "dc_short_val", "label": "DC SHORT VAL (L)", "col": "DC_SHORT_VAL", "agg": "sum", "format": "count", "time_agg": "last"},
+]
+DC_COLS = (("dc_short_qty", "QTY"), ("dc_short_val", "VAL"))
+
+
+def add_dc_short(defn: dict) -> tuple[dict, int]:
+    """DC SHORT QTY / VAL right after the last PO PENDING column of every table that has PO PENDING."""
+    out_def = copy.deepcopy(defn)
+    changed = 0
+    for page in out_def.get("pages") or []:
+        for v in page.get("visuals") or []:
+            cols = (v.get("tree") or {}).get("columns")
+            if not isinstance(cols, list) or any(c.get("key") == "dc_short_qty" for c in cols):
+                continue
+            last = max((i for i, c in enumerate(cols) if c.get("band") == "PO PENDING"), default=None)
+            if last is None:
+                continue
+            cols[last + 1:last + 1] = [{"key": k, "band": "DC SHORT", "label": lab} for k, lab in DC_COLS]
+            meas = v.setdefault("measures", [])
+            meas += [k for k, _ in DC_COLS if k not in meas]
+            changed += 1
+    return out_def, changed
+
+
+def _step2_dc_short(cur):
+    cur.execute("select definition from bi.report where id = %s", (RID,))
+    rep = cur.fetchone()
+    if not rep or (rep["definition"] or {}).get("bm_prpo") != APPLIED or rep["definition"].get("bm_prpo_dc") == APPLIED_DC:
+        return
+    cur.execute("select code, source_object, dimensions, measures from bi.dataset where code = %s for update", (DS,))
+    ds = cur.fetchone()
+    if not ds or ds["source_object"] != VIEW:
+        return
+    have = {m["key"] for m in ds["measures"]}
+    add = [m for m in DC_MEASURES if m["key"] not in have]
+    if add:
+        cur.execute("update bi.dataset set measures = %s, updated_at = now() where code = %s",
+                    (json.dumps(ds["measures"] + add), DS))
+        ds = {**ds, "measures": ds["measures"] + add}
+    new_def, n = add_dc_short(rep["definition"])
+    new_def["bm_prpo_dc"] = APPLIED_DC
+    from .bi import validate_definition
+    validate_definition(new_def, ds)
+    cur.execute("update bi.report set definition = %s, updated_at = now() where id = %s", (json.dumps(new_def), RID))
+    log.warning("bm_dashboard_prpo: DC SHORT applied - %d measures added, %d tables changed", len(add), n)
+
+
+def _step1(cur):
     cur.execute("select definition from bi.report where id = %s", (RID,))
     rep = cur.fetchone()
     if not rep or (rep["definition"] or {}).get("bm_prpo") == APPLIED:

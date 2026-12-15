@@ -2,18 +2,17 @@
 "retail planning move outside from retail operations as a retail support ... create with 15 folders as audit same sequence").
 
 - FOLDERS: the 15 top-level folders, the same names and order as Audit (sopchk AUDX top=), sort_order 1..15.
-- Retail Operations > RETAIL PLANNING (LAYOUT, MRST-GEN-ART, ST FLR FIX DETAILS, TEST, with their reports) becomes Retail Support > PLANNING:
-  the folder itself moves to this tree and is renamed, so its id (layout_folders.py) and every report link in it stay as they are.
+- The Retail Planning content (LAYOUT, MRST-GEN-ART, ST FLR FIX DETAILS, TEST) is not here: it is its own department, Reports >
+  Retail Planning (rp_dept.py, 15-Dec-2026), which also takes it from this tab's PLANNING where an earlier version put it.
 - The earlier layout of this tab (the Retail Operations subjects, rs_subjects of 15-Dec-2026 morning) is folded in: FOLD maps an old
   top-level folder to the new one it goes into (its reports and sub-folders; same-named sub-folders merged); the numbered team folders
   (01-PAN INDIA SUPPORT ... 12-RETAIL LOGISTICS) go under DEPT STRUCTURE; any other old subject folder goes under REPORT FORMATS with
   its contents, or is deleted when nothing is in it. Folders not listed here (added later by an admin) are left alone.
-- ST FLR FIX DETAILS gap reports: Retail Operations > GAP REPORTS > ST FLR FIX DETAILS moves to REPORT FORMATS > GAP RPT, as Audit files
-  its gap reports.
+- Gap reports are filed in REPORT FORMATS > GAP RPT, as Audit files them.
 - The Retail Support Dashboard link (/retail-support-dashboard) sits in REVIEW SCORE CARD, as the Audit Cockpit does in Audit.
 
-Runs at every start after the Retail Operations seeds (ro_subjects) and before the packs (sopchk: ST FLR FIX DETAILS files into
-PLANNING here); idempotent. Does nothing until the Retail Support tree exists (deploy/add_retail_support_tree.sql)."""
+Runs at every start after the Retail Operations seeds (ro_subjects), before rp_dept and the packs; idempotent. Does nothing until
+the Retail Support tree exists (deploy/add_retail_support_tree.sql)."""
 import uuid
 
 from . import ro_subjects as ro
@@ -21,7 +20,6 @@ from . import ro_subjects as ro
 TREE = "custom:retailsupport"
 FOLDERS = ["MASTER", "PLANNING", "PROJECT", "TASK TRACKER", "ISSUE TRACKER", "HR", "Y/N", "SOP", "MAKER/CHECKER", "T_CODE",
            "RESOLUTION TRACKER", "REPORT FORMATS", "REVIEW SCORE CARD", "SUB DEPT", "DEPT STRUCTURE"]
-RO_TREE, RO_FOLDER, PLANNING = "dept:RETAIL_OPS", "RETAIL PLANNING", "PLANNING"
 DASH_IN, DASH_PAGE, DASH_TITLE = "REVIEW SCORE CARD", "/retail-support-dashboard", "Retail Support Dashboard"
 TEAMS_IN = "DEPT STRUCTURE"
 OTHERS_IN, GAP_IN, RO_GAPS = "REPORT FORMATS", "GAP RPT", "GAP REPORTS"
@@ -86,30 +84,12 @@ def _sub(cur, parent, name):
     return cur.fetchone()
 
 
-def _from_ro(cur, names, parent, name):
-    """Retail Operations folder at path names moves here as name under parent (None = top level): the same folder rows, so ids and
-    report links are kept. When that folder is already here, whatever is left in (or made again in) the old one is merged into it."""
-    src = ro._at(cur, names, RO_TREE)
-    if not src:
-        return
-    dst = ro._child(cur, parent["id"] if parent else None, name, TREE)
-    # renamed first (a same-named folder may be here already), then the whole subtree changes tree, then it is re-parented
-    cur.execute("update nav.folder set name = %s where id = %s", ("%s %s" % (name, src["id"]) if dst else name, src["id"]))
-    cur.execute("update nav.folder set tree = %s, updated_at = now() where tree = %s and path like %s || '%%'", (TREE, RO_TREE, src["path"]))
-    if parent:
-        ro._move(cur, src, parent)
-        src = {"id": src["id"], "path": "%s%s/" % (parent["path"], src["id"])}
-    if dst:
-        ro._merge(cur, src, dst, TREE)   # reports and sub-folders into the folder here (same-named ones merged), the old one deleted
-
 def seed(cur, rid=None):
     cur.execute("select 1 from nav.tree_name where section = 'reports' and tree = %s", (TREE,))
     if not cur.fetchone():
         return
-    _from_ro(cur, [RO_FOLDER], None, PLANNING)   # before PLANNING is made here, so the moved folder keeps its id (layout_folders.py)
     top = {name: _top(cur, name, n + 1) for n, name in enumerate(FOLDERS)}
     gap = _sub(cur, top[OTHERS_IN], GAP_IN)
-    _from_ro(cur, [RO_GAPS, "ST FLR FIX DETAILS"], gap, "ST FLR FIX DETAILS")   # its gap reports (sopchk stfx GAP folder)
     for old, new in FOLD.items():
         src = ro._child(cur, None, old, TREE)
         if src and src["id"] != top[new]["id"]:
