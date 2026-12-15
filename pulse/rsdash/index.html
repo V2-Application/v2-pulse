@@ -7,7 +7,7 @@
 <style>
   /* Retail Support dashboard (15-Dec-2026, user: Retail Support reports in the Retail Operations design): the Retail Ops Dashboard's
      look (pulse/rodash/index.html: hero, section tiles, report cards, light / dark) over the Retail Support tab. One card per report the
-     user can see, grouped by the Retail Operations subjects (rs_subjects.py); data from /api/v1/reports/tree (folder and role rules apply). */
+     user can see, grouped by the tab's 15 top-level folders (rs_subjects.py); data from /api/v1/reports/tree (folder and role rules apply). */
   :root { --bg:#f4f6f9; --surface:#fff; --surface-2:#f1f4f8; --head:#e8edf3; --fg:#121826; --muted:#5c6778; --line:#dfe4ec; --brand:#2453d3; --brand-soft:#e8eefc; --chip:#eef1f6; --good:#137a3a; --good-bg:#e2f5eb; --warn:#8a5a00; --warn-bg:#fcf1dd; --bad:#b42318; --bad-bg:#fde8e6; --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.05); color-scheme:light; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0d1117; --surface:#151b24; --surface-2:#1b2330; --head:#222c3b; --fg:#e6eaf0; --muted:#a3acb8; --line:#2a3444; --brand:#7aa2ff; --brand-soft:#1a2846; --chip:#1e2533; --good:#5fd17f; --good-bg:#15301f; --warn:#e0b04f; --warn-bg:#312612; --bad:#ff8a80; --bad-bg:#3a1714; --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark; } }
   :root[data-theme="dark"] { --bg:#0d1117; --surface:#151b24; --surface-2:#1b2330; --head:#222c3b; --fg:#e6eaf0; --muted:#a3acb8; --line:#2a3444; --brand:#7aa2ff; --brand-soft:#1a2846; --chip:#1e2533; --good:#5fd17f; --good-bg:#15301f; --warn:#e0b04f; --warn-bg:#312612; --bad:#ff8a80; --bad-bg:#3a1714; --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark; }

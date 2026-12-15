@@ -9,9 +9,10 @@ MOVES: (path from the top, subject). Folders not listed stay where they are."""
 import uuid
 
 TREE = "dept:RETAIL_OPS"
-# the department navigation subjects (2026-11-05, in this order), then the earlier subjects that have no new folder
+# the department navigation subjects (2026-11-05, in this order), then the earlier subjects that have no new folder.
+# RETAIL PLANNING left on 15-Dec-2026: it is Retail Support > PLANNING now (rs_subjects.py moves it there).
 SUBJECTS = ["ABP (ANNUAL BUSINESS PLAN)", "MASTERS", "T-CODE", "MAKER/CHECKER", "REPORTS", "GAP REPORTS", "STORE NAVIGATION", "YES/NO",
-            "PROJECT TRACKER", "TASK TRACKER", "ISSUE TRACKER", "INVENTORY", "HR", "RETAIL PLANNING", "ADMIN", "AUDIT", "FINANCE", "SCM", "IT",
+            "PROJECT TRACKER", "TASK TRACKER", "ISSUE TRACKER", "INVENTORY", "HR", "ADMIN", "AUDIT", "FINANCE", "SCM", "IT",
             "RETAIL", "MRKT", "B&M", "INCUBATION", "REFURBISHMENT TRACKER", "FLR-OPS (0001)", "DC-OPS (0002)", "HUB-OPS",
             "BAY WISE VIDEO REVIEW", "C ART REPORT REVIEW", "ALLOCATION REPORT REVIEW", "GRT", "BOOK FOLD", "DPN",
             "ALL RETAIL OPS", "SCORE-CARD", "GND TRACKER", "SOP", "RESOLUTION TRACKER", "SUB-DEPT"]
@@ -33,7 +34,6 @@ LIFTS = [
     (["PLANNING", "ABP"], "ABP (ANNUAL BUSINESS PLAN)"),
     (["RETAIL NAVIGATION", "ABP"], "ABP (ANNUAL BUSINESS PLAN)"),
     (["ALL RETAIL OPS", "RETAIL NAVIGATION", "ABP"], "ABP (ANNUAL BUSINESS PLAN)"),
-    (["PLANNING"], "RETAIL PLANNING"),
     (["T-CODE-MASTER"], "T-CODE"),
     (["MAKER-CHECKER"], "MAKER/CHECKER"),
     (["YES-NO"], "YES/NO"),

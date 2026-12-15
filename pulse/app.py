@@ -393,7 +393,7 @@ def rodash_js():
 
 
 # Retail Support Dashboard (2026-12-15): the Retail Support tab's reports in the Retail Ops Dashboard design, a card per report grouped by
-# subject (modules/rs_subjects.py files the tab like Retail Operations); data from /api/v1/reports/tree, no API of its own.
+# subject (modules/rs_subjects.py: the 15 Audit folders); data from /api/v1/reports/tree, no API of its own.
 RSDASH = os.path.join(os.path.dirname(__file__), "rsdash")
 
 
