@@ -114,6 +114,11 @@ def _health_refresh_tick():
     return health_dashboard.refresh_tick()
 
 
+def _share_auto_tick():
+    from .modules import share_auto
+    return share_auto.tick()
+
+
 def _jobs():
     from .modules import bi, control_tower, masters, portals
     from .sync import hr
@@ -179,6 +184,7 @@ def _jobs():
         "dt_trend_explorer_build": _dt_trend_explorer_tick,   # the Day Wise Trend Explorer's (10-Nov-2026)
         "mart_sync": mart.tick,   # starts a Pulse Mart pass in a background thread
         "health_refresh": _health_refresh_tick,   # V2Pulse health dashboard summary, in a background thread (20-Nov-2026)
+        "share_auto_sync": _share_auto_tick,   # new Project share sheets -> masters in the Project tree (15-Dec-2026)
         "refresh:": lambda code: contracts.refresh(code.split(":", 1)[1]),
     }
 
