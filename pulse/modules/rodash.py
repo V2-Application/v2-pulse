@@ -649,6 +649,92 @@ def eyncl_sheet(sheet: str, ctx: Ctx = Depends(VIEW)):
             "columns": cols, "rows": out, "total": len(out), "offset": 0, "page_rows": len(out), "level": "", "hide": [], "subtotal": None}
 
 
+# 15-Dec-2026 (user, points 1-2): the Issue / Task Tracker cards zone, cluster, store and department wise. The Karma issue / task rows
+# (PULSE.RISS_ISSUES: raising store C004, department C005, status C003, age C019; PULSE.RTSK_TASKS: assigned-to C014 = a store code
+# or a department, status C017, ageing C016) are put on the store master (PULSE.OPSD_STORE); rows not of a store go under NON-STORE.
+# Issues are also split by department (the card's department pages). Totals agree with the trackers' own DEPT sheets.
+TRK_KEYS = ("coalesce(s.ZONE_LABEL, 'NON-STORE') K_ZONE, s.ZH K_ZH, coalesce(s.CLUSTER_CODE, 'NON-STORE') K_CL, s.CLUSTER_MANAGER K_CM, "
+            "coalesce(s.STORE_CODE, 'NON-STORE') K_ST, s.STORE_NAME K_STN")
+TRK_LEVELS = {   # level: (group keys, [(column, value)])
+    "ZONE": (["K_ZONE"], [("ZONE", "K_ZONE"), ("ZONAL HEAD", "max(K_ZH)")]),
+    "CLUSTER": (["K_ZONE", "K_CL"], [("ZONE", "K_ZONE"), ("ZONAL HEAD", "max(K_ZH)"), ("CLUSTER", "K_CL"), ("CM", "max(K_CM)")]),
+    "STORE": (["K_ZONE", "K_CL", "K_ST"], [("ZONE", "K_ZONE"), ("ZONAL HEAD", "max(K_ZH)"), ("CLUSTER", "K_CL"), ("CM", "max(K_CM)"),
+                                           ("ST_CD", "K_ST"), ("ST_NM", "max(K_STN)")]),
+}
+TRK = {
+    "riss": {"title": "Issue Tracker", "from": "PULSE.RISS_ISSUES t left join PULSE.OPSD_STORE s on s.STORE_CODE = trim(t.C004)",
+             "where": "true", "dept": "nullif(trim(t.C005), '')", "split": True,
+             "mets": [("TOTAL", "num", "count(*)"), ("PENDING", "num", "count_if(t.C003 = 'Pending')"),
+                      ("IN PROGRESS", "num", "count_if(t.C003 = 'In Progress')"), ("COMPLETED", "num", "count_if(t.C003 = 'Completed')"),
+                      ("OVERAGED (>2 DAYS)", "num", "count_if(t.C003 in ('Pending', 'In Progress') and t.C019::number > 2)"),
+                      ("COMPLETED %", "pct", "count_if(t.C003 = 'Completed') / nullif(count(*), 0)"),
+                      ("AVG AGE (OPEN)", "num", "round(avg(iff(t.C003 in ('Pending', 'In Progress'), t.C019::number, null)), 1)")],
+             "group": "ISSUES"},
+    "rtsk": {"title": "Task Tracker", "from": "PULSE.RTSK_TASKS t left join PULSE.OPSD_STORE s on s.STORE_CODE = trim(t.C014)",
+             "where": "true", "dept": "iff(s.STORE_CODE is not null, 'STORES', nullif(trim(t.C014), ''))", "split": False,
+             "mets": [("TOTAL", "num", "count(*)"), ("COMPLETED", "num", "count_if(t.C017 = 'Completed')"),
+                      ("PENDING", "num", "count_if(t.C017 = 'Pending')"), ("WIP", "num", "count_if(t.C017 = 'WIP')"),
+                      ("OVERDUE (AGEING)", "num", "count_if(t.C017 = 'Overaging')"), ("HOLD", "num", "count_if(t.C017 = 'Hold')"),
+                      ("COMPLETED %", "pct", "count_if(t.C017 = 'Completed') / nullif(count(*), 0)"),
+                      ("AVG AGEING (OPEN)", "num", "round(avg(iff(t.C017 <> 'Completed', t.C016::number, null)), 1)")],
+             "group": "TASKS"},
+}
+
+
+def _trk(kind, level):
+    k = TRK[kind]
+    mets = ", ".join("%s M%d" % (e, i) for i, (_, _, e) in enumerate(k["mets"]))
+    base = "(select t.*, %s, coalesce(%s, '(BLANK)') K_DEPT from %s where %s) t" % (TRK_KEYS, k["dept"], k["from"], k["where"])
+    if level == "DEPT":
+        keys, lab = ["K_DEPT"], [("DEPT", "K_DEPT")]
+        split = False
+    else:
+        keys, lab = TRK_LEVELS[level]
+        split = k["split"]
+    sets = (["(%s)" % ", ".join(keys + ["K_DEPT"]), "(%s)" % ", ".join(keys), "(K_DEPT)"] if split else ["(%s)" % ", ".join(keys)]) + ["()"]
+    sel = ", ".join("%s L%d" % (v, j) for j, (_, v) in enumerate(lab))
+    sql = ("select grouping(%s) GT, %s, %s %s from %s group by grouping sets (%s)"
+           % (keys[0], sel, "iff(grouping(K_DEPT) = 1, 'ALL', K_DEPT) DPT, " if split else "", mets, base, ", ".join(sets)))
+    rows = _q("trk-%s-%s" % (kind, level), sql)
+    f = lambda v: None if v is None else float(v)
+    out = []
+    for r in rows:
+        tot = r["GT"] == 1
+        labels = [("PAN INDIA" if j == 0 else None) if tot else r["L%d" % j] for j in range(len(lab))]
+        if split or (level == "DEPT" and k["split"]):
+            labels.append(r["DPT"] if split else "ALL")
+        out.append(labels + [f(r["M%d" % i]) for i in range(len(k["mets"]))])
+    nl = len(out[0]) - len(k["mets"]) if out else len(lab)
+    if level == "DEPT":
+        out.sort(key=lambda row: (row[0] != "PAN INDIA", -(row[nl] or 0)))
+    else:
+        out.sort(key=lambda row: (row[0] != "PAN INDIA", row[0] == "NON-STORE", [str(row[j] or "") for j in range(0, len(lab), 2)],
+                                  (row[nl - 1] != "ALL") if nl > len(lab) else 0, -(row[nl] or 0)))
+    cols = [{"col": "C%03d" % (i + 1), "name": n, "fmt": "text", "groups": [level]} for i, (n, _) in enumerate(lab)]
+    if nl > len(lab):
+        cols.append({"col": "C%03d" % (len(cols) + 1), "name": "DEPARTMENT", "fmt": "text", "groups": [level]})
+    cols += [{"col": "C%03d" % (len(cols) + i + 1), "name": n, "fmt": fm, "groups": [k["group"]]} for i, (n, fm, _) in enumerate(k["mets"])]
+    return cols, out
+
+
+@router.get("/rotrk/{kind}")
+def rotrk_meta(kind: str, ctx: Ctx = Depends(VIEW)):
+    if kind not in TRK:
+        raise HTTPException(404, "No such tracker.")
+    return {"source": "Karma app %s via Snowflake, on the store master" % TRK[kind]["title"], "loaded_at": "", "report": {},
+            "sheets": [{"key": L, "sheet": L, "kind": "detail", "title": TRK[kind]["title"] + " - " + L.lower() + " wise"} for L in ("ZONE", "CLUSTER", "STORE", "DEPT")]}
+
+
+@router.get("/rotrk/{kind}/{sheet}")
+def rotrk_sheet(kind: str, sheet: str, ctx: Ctx = Depends(VIEW)):
+    L = sheet.upper()
+    if kind not in TRK or L not in ("ZONE", "CLUSTER", "STORE", "DEPT"):
+        raise HTTPException(404, "No such sheet.")
+    cols, rows = _trk(kind, L)
+    return {"key": L, "sheet": L, "title": TRK[kind]["title"] + " - " + L.lower() + " wise", "kind": "detail", "depth": 1,
+            "columns": cols, "rows": rows, "total": len(rows), "offset": 0, "page_rows": len(rows), "level": "", "hide": [], "subtotal": None}
+
+
 @router.get("/bundle")
 def bundle(request: Request, ctx: Ctx = Depends(VIEW)):
     """Every store-level dataset in one call, from memory, limited to the caller's stores and the datasets the caller may read."""

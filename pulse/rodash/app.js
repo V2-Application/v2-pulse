@@ -47,12 +47,22 @@
       lv: { TERRITORY: "REGION", ZONE: "ZONE", CLUSTER: "CLUSTER" }, depth: 1, strip: /^0001 DAILY MANPOWER\s*-\s*/ },
     { id: "hrd", sec: "MANPOWER & HR", title: "HR Dashboard One Liner", api: "/api/v1/hr-dashboard", page: "/hr-dashboard",
       lv: { TERRITORY: "REG", ZONE: "ZONE", CLUSTER: "CLUSTER", STORE: "DASH" }, depth: 2 },
+    // 15-Dec-2026 (user, point 3): department wise projects and their tasks on the card; every sheet of the report in its Details
     { id: "rprj", sec: "TRACKERS", title: "Project Tracker", api: "/api/v1/retail-ops-project-tracker", page: "/retail-ops-project-tracker",
-      lv: { DEPT: "DEPT" }, depth: 1, flat: "SUMMARY", noscope: true },
-    { id: "rtsk", sec: "TRACKERS", title: "Task Tracker", api: "/api/v1/retail-ops-task-tracker", page: "/retail-ops-task-tracker",
-      lv: { DEPT: "DEPT" }, depth: 1, flat: "SUMMARY", noscope: true },
-    { id: "riss", sec: "TRACKERS", title: "Issue Tracker", api: "/api/v1/retail-ops-issue-tracker", page: "/retail-ops-issue-tracker",
-      lv: { DEPT: "DEPT" }, depth: 1, flat: "SUMMARY", noscope: true }
+      lv: { DEPT: "DEPT", OWNER: "OWNER", MODULE: "MODULE", ACTIVE: "ACTIVE", COMPLETED: "COMPLETED" }, tabs: ["DEPT", "OWNER", "MODULE", "ACTIVE", "COMPLETED"],
+      depth: 1, flat: "SUMMARY", noscope: true,
+      lists: [{ label: "DEPT WISE TASKS", level: "DEPT", mets: [["SUMMARY|TOTAL PROJECTS", "PROJECTS"], ["PENDING|COUNT", "OPEN"], ["PENDING|DELAYED", "DELAYED"],
+                                                                ["TASKS|TOTAL", "TASKS"], ["TASKS|DONE", "TASKS DONE"]] }] },
+    // 15-Dec-2026 (user, points 1-2): zone / cluster / store / department wise from the Karma rows on the store master
+    // (/api/v1/retail-ops-dashboard/rotrk); issues also by the department they went to (a page per department)
+    { id: "rtsk", sec: "TRACKERS", title: "Task Tracker", api: "/api/v1/retail-ops-dashboard/rotrk/rtsk", page: "/retail-ops-task-tracker", plink: { DEPT: "DEPT" },
+      lv: { ZONE: "ZONE", CLUSTER: "CLUSTER", STORE: "STORE", DEPT: "DEPT" }, depth: 1, flat: "SUMMARY", total: "PAN INDIA",
+      lists: [{ label: "ZONE WISE", level: "ZONE", mets: ["TOTAL", "COMPLETED", "PENDING", "WIP", "OVERDUE (AGEING)"] },
+              { label: "CLUSTER WISE", level: "CLUSTER", mets: ["TOTAL", "COMPLETED", "PENDING", "WIP", "OVERDUE (AGEING)"] }] },
+    { id: "riss", sec: "TRACKERS", title: "Issue Tracker", api: "/api/v1/retail-ops-dashboard/rotrk/riss", page: "/retail-ops-issue-tracker", plink: { DEPT: "DEPT", STORE: "STORE" },
+      lv: { ZONE: "ZONE", CLUSTER: "CLUSTER", STORE: "STORE", DEPT: "DEPT" }, depth: 1, split: "DEPARTMENT", total: "PAN INDIA",
+      lists: [{ label: "ZONE WISE", level: "ZONE", group: "ALL", mets: ["TOTAL", "PENDING", "IN PROGRESS", "OVERAGED (>2 DAYS)", "COMPLETED %"] },
+              { label: "CLUSTER WISE", level: "CLUSTER", group: "ALL", mets: ["TOTAL", "PENDING", "IN PROGRESS", "OVERAGED (>2 DAYS)", "COMPLETED %"] }] }
   ];
   // 11-Dec-2026 (user): these report cards are not shown on the page. They stay defined because the KPI cards read their data.
   var HIDE = { rxl: 1, mrst: 1, sop: 1, yn: 1, stfx: 1, vvx: 1, vvm: 1, ops: 1, dc: 1, aud: 1, pln: 1, adm: 1, fin: 1, prodx: 1, hrd: 1 };
@@ -106,7 +116,7 @@
   }
 
   // ── a level of a card: which sheet, which server roll-up
-  function levelsOf(c) { if (c.virtual) return c.levels; return c.store ? ["TERRITORY", "ZONE", "CLUSTER", "STORE"] : LEVELS.filter(function (l) { return c.lv[l]; }); }
+  function levelsOf(c) { if (c.virtual) return c.levels; if (c.tabs) return c.tabs; return c.store ? ["TERRITORY", "ZONE", "CLUSTER", "STORE"] : LEVELS.filter(function (l) { return c.lv[l]; }); }
   function src(c, l) {
     if (c.virtual) return c.levels.indexOf(l) >= 0 ? { sheet: "", lvl: "", v: 1 } : null;
     if (c.store) return { sheet: c.store, lvl: l === "STORE" ? "" : l };
@@ -576,10 +586,16 @@
       if (!box) return;
       if (!m) { box.innerHTML = '<div class="msg">This report has no ' + esc(L.level.toLowerCase()) + " wise sheet.</div>"; return; }
       var g0 = groups(lc, m).filter(function (x) { return !L.group || x.key === L.group; })[0];
-      var kc = L.level === "CLUSTER" ? m.cc : m.zc;
+      var kc = L.level === "CLUSTER" ? m.cc : L.level === "ZONE" ? m.zc : m.lab[0];
       if (!g0 || kc < 0) { box.innerHTML = '<div class="msg">No ' + esc(L.level.toLowerCase()) + " wise figures.</div>"; return; }
-      var hc = m.lab.filter(function (i) { return i !== kc && HEADNM[L.level].test(up(norm(m.cols[i].name))); })[0];
-      var mets = L.mets ? L.mets.map(function (w) { return g0.mets.filter(function (x) { return x.label === w; })[0]; }).filter(Boolean) : g0.mets.slice(0, L.n || 4);
+      var hc = HEADNM[L.level] ? m.lab.filter(function (i) { return i !== kc && HEADNM[L.level].test(up(norm(m.cols[i].name))); })[0] : undefined;
+      var gall = groups(lc, m);
+      var mets = L.mets ? L.mets.map(function (w) {
+        var nmw = typeof w === "string" ? w : w[0], hd = typeof w === "string" ? null : w[1], gk = nmw.indexOf("|") > 0 ? nmw.split("|") : null;
+        var gs = gk ? gall.filter(function (x) { return x.key === gk[0]; }) : [g0], lb = gk ? gk[1] : nmw, hit = null;
+        gs.forEach(function (x) { x.mets.forEach(function (y) { if (!hit && y.label === lb) hit = y; }); });
+        return hit && hd ? { i: hit.i, label: hd, pct: hit.pct, money: hit.money, growth: hit.growth } : hit;
+      }).filter(Boolean) : g0.mets.slice(0, L.n || 4);
       var sc = st.scope, v = sc.slice(2), all = rowsOf(m, g0.split !== undefined ? g0 : null);
       var rows = all.filter(function (r) { return !isTot(m, r) && norm(r[kc]); });
       if (sc && !c.noscope && sc[0] !== "S" && m.zc >= 0) rows = rows.filter(function (r) { var z = norm(r[m.zc]); return sc[0] === "T" ? z.indexOf(v + "-") === 0 : z === v; });
@@ -587,7 +603,7 @@
       box.className = "mets lst";
       function cells(r) { return mets.map(function (x) { return '<td class="' + tone(r[x.i], x.pct, x.growth) + '">' + fmtv(r[x.i], x.pct, x.money) + "</td>"; }).join(""); }
       box.innerHTML = rows.length ? '<table><thead><tr><th class="t">' + esc(L.level) + "</th>" + (hc !== undefined ? '<th class="t">' + (L.level === "CLUSTER" ? "CM" : "ZONAL HEAD") + "</th>" : "") +
-        mets.map(function (x) { return "<th>" + esc((g0.label && g0.label !== "SUMMARY" && g0.split === undefined ? g0.label + " " : "") + x.label) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        mets.map(function (x) { return "<th>" + esc((!L.mets && g0.label && g0.label !== "SUMMARY" && g0.split === undefined ? g0.label + " " : "") + x.label) + "</th>"; }).join("") + "</tr></thead><tbody>" +
         (tot ? '<tr class="tot"><td class="t">TOTAL</td>' + (hc !== undefined ? "<td></td>" : "") + cells(tot) + "</tr>" : "") +
         rows.map(function (r) { return '<tr><td class="t">' + esc(norm(r[kc])) + "</td>" + (hc !== undefined ? '<td class="t">' + esc(norm(r[hc])) + "</td>" : "") + cells(r) + "</tr>"; }).join("") +
         "</tbody></table>" : '<div class="msg">No ' + esc(L.level.toLowerCase()) + " rows" + (sc ? " in " + esc(v) : "") + ".</div>";
@@ -2171,7 +2187,7 @@
     document.getElementById("dlg-sub").textContent = "";
     meta(c).then(function (j) { var r = j && j.report || {}; document.getElementById("dlg-sub").textContent = r.td ? "Report date " + r.td : ""; });
     document.getElementById("dlg-lv").innerHTML = lv.map(function (l) {
-      return '<button type="button" data-l="' + l + '" aria-pressed="' + (l === D.lvl) + '">' + (l === "STORE" ? "STORE" : l) + " WISE</button>";
+      return '<button type="button" data-l="' + l + '" aria-pressed="' + (l === D.lvl) + '">' + (l === "ACTIVE" || l === "COMPLETED" ? l + " PROJECTS" : l + " WISE") + "</button>";
     }).join("");
     document.getElementById("dlg-chips").innerHTML = gs.map(function (g, k) {
       return '<button type="button" class="chip" data-k="' + k + '" aria-pressed="' + (k === D.g) + '" title="' + esc(g.label) + '">' + esc(g.label) + "</button>";
@@ -2215,7 +2231,7 @@
         : '<div class="msg">No rows at this level' + (st.scope ? " for " + esc(st.scope.slice(2)) : "") + ".</div>";
       stat.textContent = body.length + " row" + (body.length === 1 ? "" : "s") + (m.total > m.rows.length ? " shown of " + m.total.toLocaleString("en-IN") + " — the full report has all" : "") +
         (st.scope && !c.noscope ? " · " + st.scope.slice(2) : "");
-      var u = c.virtual ? (c.page || "/reports?tree=dept:RETAIL_OPS") : c.page + "?sheet=" + encodeURIComponent(s.sheet) + (s.lvl ? "&lvl=" + s.lvl : "") + (f ? "&f=" + encodeURIComponent(JSON.stringify(f)) : "") + dq(c);
+      var u = c.virtual ? (c.page || "/reports?tree=dept:RETAIL_OPS") : c.plink ? c.page + (c.plink[D.lvl] ? "?sheet=" + c.plink[D.lvl] : "") : c.page + "?sheet=" + encodeURIComponent(s.sheet) + (s.lvl ? "&lvl=" + s.lvl : "") + (f ? "&f=" + encodeURIComponent(JSON.stringify(f)) : "") + dq(c);
       lnk.href = u;
     }).catch(function (e) { if (D.key === key) box.innerHTML = '<div class="msg err">' + esc(e.message) + "</div>"; });
   }
