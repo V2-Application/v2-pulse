@@ -1,6 +1,7 @@
 /* 07-Dec-2026: hand-patched bundle chunks are served without Cache-Control, so Chrome may keep the OLD Canvas (old Time picker, no
    Date/Month/Year/Range tabs) from its heuristic cache. Once per CB version: re-download the patched chunks bypassing the cache, then reload once. */
-(function(){try{var V='20261207cb1',K='pxChunkV',C=['/assets/Canvas-CX7P4GnH.js','/assets/ReportView-BWRR0xh7.js'];
+/* 15-Dec-2026: rf1 = Canvas patched for the row-heading value filters (dashboard tree tables). */
+(function(){try{var V='20261215rf1',K='pxChunkV',C=['/assets/Canvas-CX7P4GnH.js','/assets/ReportView-BWRR0xh7.js'];
   if(typeof localStorage==='undefined'||localStorage.getItem(K)===V||!window.fetch)return;
   Promise.all(C.map(function(u){return fetch(u,{cache:'reload',credentials:'same-origin'}).catch(function(){})})).then(function(){
     localStorage.setItem(K,V);if(performance.getEntriesByType('resource').some(function(r){return C.some(function(c){return r.name.indexOf(c)>=0})}))location.reload()})}catch(e){}})();
