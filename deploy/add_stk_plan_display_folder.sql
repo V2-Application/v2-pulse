@@ -5,7 +5,8 @@ set client_encoding = 'UTF8';
 -- BGT VS MODEL / AUTO / LYSP QTY GAP (3)". Folders (15-Dec, user: "not under STK PLAN - outside, after RXL- PLAN/TARGET"):
 -- DISPLAY is a top-level Planning folder (same tree / level as STK PLAN), placed right after RXL- PLAN/TARGET. The first run had
 -- made it inside STK PLAN: that folder is moved out, once.
---   DISPLAY   8 reports directly in it (no sub-folders): 5 fixture /mis/stk-plan-mrst-gap-dfix*, 3 qty .../dqty*
+--   DISPLAY    the 5 fixture gap reports directly in it (no sub-folders)   /mis/stk-plan-mrst-gap-dfix*
+--   STK PLAN   the 3 qty gap reports, after CURRENT MRDC DISPLAY GAP         /mis/stk-plan-mrst-gap-dqty*
 -- Pages / APIs: pulse/modules/mis_mrst_gap_hier.py (DISPLAY_GAPS). Layer / owner / matrix copied from CURRENT MRST DISPLAY GAP.
 -- A folder or card the user later moves, renames or archives is never re-made or moved back.
 do $$
@@ -13,6 +14,7 @@ declare
   stk   nav.folder%rowtype;
   dsp   nav.folder%rowtype;
   fid   uuid;
+  tgt   uuid;
   rid   uuid;
   so    int;
   r     record;
@@ -38,7 +40,7 @@ begin
     fid := gen_random_uuid();
     insert into nav.folder (id, tree, section, parent_id, name, description, path, sort_order)
     values (fid, stk.tree, stk.section, stk.parent_id, 'DISPLAY',
-            'CURRENT MRST DISPLAY GAP split into one report per gap: fixture (gondola) gaps and stock qty gaps',
+            'CURRENT MRST DISPLAY GAP split into one report per fixture (gondola) gap',
             coalesce(left(stk.path, length(stk.path) - length(stk.id::text) - 1), '/') || fid || '/', 0)
     returning * into dsp;
   end if;
@@ -66,9 +68,9 @@ begin
       (30, 'pln-disp-bgt-vs-auto-l7d-fix', 'BGT VS AUTO(L7D)-FIX', 'dfixl7d', 'BGT fixtures - auto fixtures of the last 7 days'),
       (40, 'pln-disp-bgt-vs-auto-l7d-gd-pct', 'BGT VS AUTO(L7D)-G/D%', 'dfixl7dpct', 'BGT fixtures / auto fixtures (L-7D) - 1, in %'),
       (50, 'pln-disp-inst-gondola-vs-bgt-fix', 'INST GONDOLA VS BGT FIX', 'dfixinst', 'Installed gondolas of the store floor - the floor''s BGT fixtures'),
-      (60, 'pln-disp-bgt-vs-model-qty-gap', 'BGT VS MODEL QTY GAP', 'dqtymdl', 'BGT MBQ / model MBQ - 1, GAP beyond +/-20%'),
-      (70, 'pln-disp-bgt-vs-auto-qty-gap', 'BGT VS AUTO QTY GAP', 'dqtyauto', 'BGT MBQ / auto MBQ (L-7D) - 1, GAP beyond +/-20%'),
-      (80, 'pln-disp-bgt-vs-lysp-qty-gap', 'BGT VS LYSP QTY GAP', 'dqtylysp', 'BGT MBQ / LYSP MBQ - 1, GAP beyond +/-20%')
+      (110, 'pln-disp-bgt-vs-model-qty-gap', 'BGT VS MODEL QTY GAP', 'dqtymdl', 'BGT MBQ / model MBQ - 1, GAP beyond +/-20%'),
+      (120, 'pln-disp-bgt-vs-auto-qty-gap', 'BGT VS AUTO QTY GAP', 'dqtyauto', 'BGT MBQ / auto MBQ (L-7D) - 1, GAP beyond +/-20%'),
+      (130, 'pln-disp-bgt-vs-lysp-qty-gap', 'BGT VS LYSP QTY GAP', 'dqtylysp', 'BGT MBQ / LYSP MBQ - 1, GAP beyond +/-20%')
     ) v(ord, code, name, k, descr) order by ord
   loop
     select id into rid from rpt.report where code = r.code;
@@ -81,13 +83,16 @@ begin
       returning id into rid;
       if rid is null then raise exception 'template report pln-current-mrst-display-gap not found'; end if;
     end if;
-    -- card still in one of the old sub-folders: move it up into DISPLAY
-    update nav.item i set folder_id = dsp.id, sort_order = r.ord
+    -- fixture gaps go in DISPLAY; the 3 qty gaps go in STK PLAN, after CURRENT MRDC DISPLAY GAP
+    -- (15-Dec, user: "put these three reports under STK PLAN folder")
+    tgt := case when r.k like 'dqty%' then stk.id else dsp.id end;
+    -- card still where an earlier version of this script put it (DISPLAY or its old sub-folders): move it
+    update nav.item i set folder_id = tgt, sort_order = r.ord
       from nav.folder f
-     where i.report_id = rid and i.folder_id = f.id and f.parent_id = dsp.id
-       and upper(f.name) in ('FIXTURE (GONDOLA) GAP', 'STK QTY GAP');
+     where i.report_id = rid and i.folder_id = f.id and f.id <> tgt
+       and (f.id = dsp.id or (f.parent_id = dsp.id and upper(f.name) in ('FIXTURE (GONDOLA) GAP', 'STK QTY GAP')));
     if not exists (select 1 from nav.item where report_id = rid) then
-      insert into nav.item (folder_id, kind, report_id, sort_order) values (dsp.id, 'report', rid, r.ord);
+      insert into nav.item (folder_id, kind, report_id, sort_order) values (tgt, 'report', rid, r.ord);
     end if;
   end loop;
 
