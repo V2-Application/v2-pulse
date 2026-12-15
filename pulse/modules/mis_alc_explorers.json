@@ -25592,21 +25592,12 @@
     "label": "CONT %",
     "group": "Values",
     "fmt": "p",
-    "sql": "AVG(CONT_PCT)",
-    "hidden": false
-   },
-   {
-    "id": "CONT_PCT_SUM",
-    "label": "CONT % SUM",
-    "group": "Values",
-    "fmt": "p",
-    "sql": "SUM(CONT_PCT)",
+    "sql": "IFF(COUNT(DISTINCT ST_CD, MAJ_CAT, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
     "hidden": false
    }
   ],
   "default_cols": [
-   "CONT_PCT",
-   "CONT_PCT_SUM"
+   "CONT_PCT"
   ],
   "order": [
    "_d_MONTH_YEAR",
@@ -25620,7 +25611,6 @@
    "_d_MAJ_CAT",
    "_d_SEG",
    "CONT_PCT",
-   "CONT_PCT_SUM",
    "_d_UPDATED_AT"
   ],
   "groups": [],
@@ -25636,8 +25626,7 @@
    "_d_DIV": "DIV",
    "_d_SUB_DIV": "SUB_DIV",
    "_d_UPDATED_AT": "UPDATED AT",
-   "CONT_PCT": "CONT %",
-   "CONT_PCT_SUM": "CONT % SUM"
+   "CONT_PCT": "CONT %"
   },
   "store": [
    "ZONE",
@@ -25655,7 +25644,7 @@
   "pick_label": "Month",
   "pick_show": "session",
   "pick_default": "current",
-  "note": "CONT % - SEGMENT: contribution % per store x MAJ_CAT x SEG, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_SEG, live - a new upload shows at once). CONT % is the row's contribution in % (subtotals show the average); CONT % SUM adds to 100 per store x MAJ_CAT x month. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+  "note": "CONT % - SEGMENT: contribution % per store x MAJ_CAT x SEG, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_SEG, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one store x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
  },
  "alc-cont-mvgr": {
   "title": "CONT % - FAB_MAIN MVGR-1",
@@ -25724,21 +25713,12 @@
     "label": "CONT %",
     "group": "Values",
     "fmt": "p",
-    "sql": "AVG(CONT_PCT)",
-    "hidden": false
-   },
-   {
-    "id": "CONT_PCT_SUM",
-    "label": "CONT % SUM",
-    "group": "Values",
-    "fmt": "p",
-    "sql": "SUM(CONT_PCT)",
+    "sql": "IFF(COUNT(DISTINCT ST_CD, MAJ_CAT, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
     "hidden": false
    }
   ],
   "default_cols": [
-   "CONT_PCT",
-   "CONT_PCT_SUM"
+   "CONT_PCT"
   ],
   "order": [
    "_d_MONTH_YEAR",
@@ -25752,7 +25732,6 @@
    "_d_MAJ_CAT",
    "_d_FAB_MAIN_MVGR_1",
    "CONT_PCT",
-   "CONT_PCT_SUM",
    "_d_UPDATED_AT"
   ],
   "groups": [],
@@ -25768,8 +25747,7 @@
    "_d_DIV": "DIV",
    "_d_SUB_DIV": "SUB_DIV",
    "_d_UPDATED_AT": "UPDATED AT",
-   "CONT_PCT": "CONT %",
-   "CONT_PCT_SUM": "CONT % SUM"
+   "CONT_PCT": "CONT %"
   },
   "store": [
    "ZONE",
@@ -25787,7 +25765,7 @@
   "pick_label": "Month",
   "pick_show": "session",
   "pick_default": "current",
-  "note": "CONT % - FAB_MAIN MVGR-1: contribution % per store x MAJ_CAT x FAB_MAIN_MVGR_1, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_MVGR, live - a new upload shows at once). CONT % is the row's contribution in % (subtotals show the average); CONT % SUM adds to 100 per store x MAJ_CAT x month. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+  "note": "CONT % - FAB_MAIN MVGR-1: contribution % per store x MAJ_CAT x FAB_MAIN_MVGR_1, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_MVGR, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one store x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
  },
  "alc-cont-sz": {
   "title": "CONT % - SIZE",
@@ -25856,21 +25834,12 @@
     "label": "CONT %",
     "group": "Values",
     "fmt": "p",
-    "sql": "AVG(CONT_PCT)",
-    "hidden": false
-   },
-   {
-    "id": "CONT_PCT_SUM",
-    "label": "CONT % SUM",
-    "group": "Values",
-    "fmt": "p",
-    "sql": "SUM(CONT_PCT)",
+    "sql": "IFF(COUNT(DISTINCT ST_CD, MAJ_CAT, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
     "hidden": false
    }
   ],
   "default_cols": [
-   "CONT_PCT",
-   "CONT_PCT_SUM"
+   "CONT_PCT"
   ],
   "order": [
    "_d_MONTH_YEAR",
@@ -25884,7 +25853,6 @@
    "_d_MAJ_CAT",
    "_d_SZ",
    "CONT_PCT",
-   "CONT_PCT_SUM",
    "_d_UPDATED_AT"
   ],
   "groups": [],
@@ -25900,8 +25868,7 @@
    "_d_DIV": "DIV",
    "_d_SUB_DIV": "SUB_DIV",
    "_d_UPDATED_AT": "UPDATED AT",
-   "CONT_PCT": "CONT %",
-   "CONT_PCT_SUM": "CONT % SUM"
+   "CONT_PCT": "CONT %"
   },
   "store": [
    "ZONE",
@@ -25919,7 +25886,7 @@
   "pick_label": "Month",
   "pick_show": "session",
   "pick_default": "current",
-  "note": "CONT % - SIZE: contribution % per store x MAJ_CAT x SZ, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_SZ, live - a new upload shows at once). CONT % is the row's contribution in % (subtotals show the average); CONT % SUM adds to 100 per store x MAJ_CAT x month. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+  "note": "CONT % - SIZE: contribution % per store x MAJ_CAT x SZ, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_SZ, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one store x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
  },
  "alc-cont-vnd": {
   "title": "CONT % - VENDOR",
@@ -25988,21 +25955,12 @@
     "label": "CONT %",
     "group": "Values",
     "fmt": "p",
-    "sql": "AVG(CONT_PCT)",
-    "hidden": false
-   },
-   {
-    "id": "CONT_PCT_SUM",
-    "label": "CONT % SUM",
-    "group": "Values",
-    "fmt": "p",
-    "sql": "SUM(CONT_PCT)",
+    "sql": "IFF(COUNT(DISTINCT RDC_CD, MAJ_CAT, SSN, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
     "hidden": false
    }
   ],
   "default_cols": [
-   "CONT_PCT",
-   "CONT_PCT_SUM"
+   "CONT_PCT"
   ],
   "order": [
    "_d_MONTH_YEAR",
@@ -26016,7 +25974,6 @@
    "_d_VENDOR_CD",
    "_d_VENDOR_NM",
    "CONT_PCT",
-   "CONT_PCT_SUM",
    "_d_UPDATED_AT"
   ],
   "groups": [],
@@ -26032,8 +25989,7 @@
    "_d_SUB_DIV": "SUB_DIV",
    "_d_VENDOR_NM": "VENDOR NM",
    "_d_UPDATED_AT": "UPDATED AT",
-   "CONT_PCT": "CONT %",
-   "CONT_PCT_SUM": "CONT % SUM"
+   "CONT_PCT": "CONT %"
   },
   "store": [
    "RDC_CD"
@@ -26050,7 +26006,7 @@
   "pick_label": "Month",
   "pick_show": "session",
   "pick_default": "current",
-  "note": "CONT % - VENDOR: contribution % per RDC (company, CO) x season x MAJ_CAT x VENDOR_CD - the store-level VENDOR view is empty (store VENDOR data was frozen before 10-Nov-2026), so this reads the RDC view, as the DFS guide says, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_CONT_VND, live - a new upload shows at once). CONT % is the row's contribution in % (subtotals show the average); CONT % SUM adds to 100 per RDC x MAJ_CAT x season x month. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+  "note": "CONT % - VENDOR: contribution % per RDC (company, CO) x season x MAJ_CAT x VENDOR_CD - the store-level VENDOR view is empty (store VENDOR data was frozen before 10-Nov-2026), so this reads the RDC view, as the DFS guide says, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_CONT_VND, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one RDC x season x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
  },
  "alc-cont-yrn": {
   "title": "CONT % - FAB_MAIN MVGR-2",
@@ -26119,21 +26075,12 @@
     "label": "CONT %",
     "group": "Values",
     "fmt": "p",
-    "sql": "AVG(CONT_PCT)",
-    "hidden": false
-   },
-   {
-    "id": "CONT_PCT_SUM",
-    "label": "CONT % SUM",
-    "group": "Values",
-    "fmt": "p",
-    "sql": "SUM(CONT_PCT)",
+    "sql": "IFF(COUNT(DISTINCT ST_CD, MAJ_CAT, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
     "hidden": false
    }
   ],
   "default_cols": [
-   "CONT_PCT",
-   "CONT_PCT_SUM"
+   "CONT_PCT"
   ],
   "order": [
    "_d_MONTH_YEAR",
@@ -26147,7 +26094,6 @@
    "_d_MAJ_CAT",
    "_d_FAB_MAIN_MVGR_2",
    "CONT_PCT",
-   "CONT_PCT_SUM",
    "_d_UPDATED_AT"
   ],
   "groups": [],
@@ -26163,8 +26109,7 @@
    "_d_DIV": "DIV",
    "_d_SUB_DIV": "SUB_DIV",
    "_d_UPDATED_AT": "UPDATED AT",
-   "CONT_PCT": "CONT %",
-   "CONT_PCT_SUM": "CONT % SUM"
+   "CONT_PCT": "CONT %"
   },
   "store": [
    "ZONE",
@@ -26182,7 +26127,7 @@
   "pick_label": "Month",
   "pick_show": "session",
   "pick_default": "current",
-  "note": "CONT % - FAB_MAIN MVGR-2: contribution % per store x MAJ_CAT x FAB_MAIN_MVGR_2, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_YRN, live - a new upload shows at once). CONT % is the row's contribution in % (subtotals show the average); CONT % SUM adds to 100 per store x MAJ_CAT x month. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+  "note": "CONT % - FAB_MAIN MVGR-2: contribution % per store x MAJ_CAT x FAB_MAIN_MVGR_2, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_YRN, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one store x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
  },
  "alc-cont-fit": {
   "title": "CONT % - FIT",
@@ -26251,21 +26196,12 @@
     "label": "CONT %",
     "group": "Values",
     "fmt": "p",
-    "sql": "AVG(CONT_PCT)",
-    "hidden": false
-   },
-   {
-    "id": "CONT_PCT_SUM",
-    "label": "CONT % SUM",
-    "group": "Values",
-    "fmt": "p",
-    "sql": "SUM(CONT_PCT)",
+    "sql": "IFF(COUNT(DISTINCT ST_CD, MAJ_CAT, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
     "hidden": false
    }
   ],
   "default_cols": [
-   "CONT_PCT",
-   "CONT_PCT_SUM"
+   "CONT_PCT"
   ],
   "order": [
    "_d_MONTH_YEAR",
@@ -26279,7 +26215,6 @@
    "_d_MAJ_CAT",
    "_d_FIT",
    "CONT_PCT",
-   "CONT_PCT_SUM",
    "_d_UPDATED_AT"
   ],
   "groups": [],
@@ -26295,8 +26230,7 @@
    "_d_DIV": "DIV",
    "_d_SUB_DIV": "SUB_DIV",
    "_d_UPDATED_AT": "UPDATED AT",
-   "CONT_PCT": "CONT %",
-   "CONT_PCT_SUM": "CONT % SUM"
+   "CONT_PCT": "CONT %"
   },
   "store": [
    "ZONE",
@@ -26314,7 +26248,7 @@
   "pick_label": "Month",
   "pick_show": "session",
   "pick_default": "current",
-  "note": "CONT % - FIT: contribution % per store x MAJ_CAT x FIT, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_FIT, live - a new upload shows at once). CONT % is the row's contribution in % (subtotals show the average); CONT % SUM adds to 100 per store x MAJ_CAT x month. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+  "note": "CONT % - FIT: contribution % per store x MAJ_CAT x FIT, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_FIT, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one store x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
  },
  "alc-cont-wv1": {
   "title": "CONT % - WEAVE_1",
@@ -26383,21 +26317,12 @@
     "label": "CONT %",
     "group": "Values",
     "fmt": "p",
-    "sql": "AVG(CONT_PCT)",
-    "hidden": false
-   },
-   {
-    "id": "CONT_PCT_SUM",
-    "label": "CONT % SUM",
-    "group": "Values",
-    "fmt": "p",
-    "sql": "SUM(CONT_PCT)",
+    "sql": "IFF(COUNT(DISTINCT ST_CD, MAJ_CAT, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
     "hidden": false
    }
   ],
   "default_cols": [
-   "CONT_PCT",
-   "CONT_PCT_SUM"
+   "CONT_PCT"
   ],
   "order": [
    "_d_MONTH_YEAR",
@@ -26411,7 +26336,6 @@
    "_d_MAJ_CAT",
    "_d_WEAVE_1",
    "CONT_PCT",
-   "CONT_PCT_SUM",
    "_d_UPDATED_AT"
   ],
   "groups": [],
@@ -26427,8 +26351,7 @@
    "_d_DIV": "DIV",
    "_d_SUB_DIV": "SUB_DIV",
    "_d_UPDATED_AT": "UPDATED AT",
-   "CONT_PCT": "CONT %",
-   "CONT_PCT_SUM": "CONT % SUM"
+   "CONT_PCT": "CONT %"
   },
   "store": [
    "ZONE",
@@ -26446,7 +26369,7 @@
   "pick_label": "Month",
   "pick_show": "session",
   "pick_default": "current",
-  "note": "CONT % - WEAVE_1: contribution % per store x MAJ_CAT x WEAVE_1, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_WV1, live - a new upload shows at once). CONT % is the row's contribution in % (subtotals show the average); CONT % SUM adds to 100 per store x MAJ_CAT x month. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+  "note": "CONT % - WEAVE_1: contribution % per store x MAJ_CAT x WEAVE_1, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_ST_CONT_WV1, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one store x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
  },
  "alc-cont-clr": {
   "title": "CONT % - COLOUR",
@@ -26510,21 +26433,12 @@
     "label": "CONT %",
     "group": "Values",
     "fmt": "p",
-    "sql": "AVG(CONT_PCT)",
-    "hidden": false
-   },
-   {
-    "id": "CONT_PCT_SUM",
-    "label": "CONT % SUM",
-    "group": "Values",
-    "fmt": "p",
-    "sql": "SUM(CONT_PCT)",
+    "sql": "IFF(COUNT(DISTINCT RDC_CD, MAJ_CAT, SSN, MONTH_YEAR) = 1, SUM(CONT_PCT), NULL)",
     "hidden": false
    }
   ],
   "default_cols": [
-   "CONT_PCT",
-   "CONT_PCT_SUM"
+   "CONT_PCT"
   ],
   "order": [
    "_d_MONTH_YEAR",
@@ -26537,7 +26451,6 @@
    "_d_SSN",
    "_d_CLR",
    "CONT_PCT",
-   "CONT_PCT_SUM",
    "_d_UPDATED_AT"
   ],
   "groups": [],
@@ -26552,8 +26465,7 @@
    "_d_DIV": "DIV",
    "_d_SUB_DIV": "SUB_DIV",
    "_d_UPDATED_AT": "UPDATED AT",
-   "CONT_PCT": "CONT %",
-   "CONT_PCT_SUM": "CONT % SUM"
+   "CONT_PCT": "CONT %"
   },
   "store": [
    "RDC_CD"
@@ -26570,6 +26482,6 @@
   "pick_label": "Month",
   "pick_show": "session",
   "pick_default": "current",
-  "note": "CONT % - COLOUR: contribution % per RDC (company, CO) x season x MAJ_CAT x CLR - the store-level COLOUR view is empty (store COLOUR data was frozen before 10-Nov-2026), so this reads the RDC view, as the DFS guide says, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_CONT_CLR, live - a new upload shows at once). CONT % is the row's contribution in % (subtotals show the average); CONT % SUM adds to 100 per RDC x MAJ_CAT x season x month. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
+  "note": "CONT % - COLOUR: contribution % per RDC (company, CO) x season x MAJ_CAT x CLR - the store-level COLOUR view is empty (store COLOUR data was frozen before 10-Nov-2026), so this reads the RDC view, as the DFS guide says, for the CURRENT MONTH only - it moves to the next month by itself on the 1st (IST); nothing to rebuild (DFS portal Transfer In Plan (Monthly) > Bulk Upload > Contribution %; V2RETAIL.AKS_SILVER.SLV_MTF_CONT_CLR, live - a new upload shows at once). CONT % is the row's contribution in %; a subtotal of one RDC x season x MAJ_CAT adds up to 100%, higher totals are left blank. 'NA' is a real value; a MAJ_CAT at 0 everywhere is switched off on purpose. Store files usually carry one number for the whole year, so the value often stays the same from month to month."
  }
 }

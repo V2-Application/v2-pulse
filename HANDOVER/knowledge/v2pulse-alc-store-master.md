@@ -25,12 +25,12 @@ CHAITRO), WINTER_GROUP, APF, UPDATED_AT, PUJA_STAT, PLANT_TYPE. 212 of its 659 s
   Drill presets: ZONE > REGION > STATE > ST_CD and RDC_CD > HUB_CD > CLUSTER.
 - Library: rpt.report `alc-store-master` in MASTER: deploy\add_alc_store_master.sql/.bat. Stamp 20261215stm.
 
-## CONTRIBUTION % folder (same day)
-User: "CREATE A HEADING CALLED CONTRIBUTION % IT WILL HAVE AROUND 8 REPORTS INSIDE IT". Placement not given: made as
-Allocation > ALLOCATION > CONTRIBUTION % (sort_order 15, right after MASTER), empty. deploy\add_alc_contribution_folder.sql/.bat
-(idempotent). Local id a8c44023-f406-4020-8ef7-5001178f6eaf. The reports are still to come.
+## CONTRIBUTION % folder (same day) - removed
+User asked for a "CONTRIBUTION %" heading for ~8 reports; it was made under ALLOCATION, moved inside MASTER ("i wanted it where the
+other files were created"), then removed ("remove the contr% folder...just drop these files in master folder"): the 8 reports now sit
+directly in MASTER, the folder is archived (local id a8c44023-f406-4020-8ef7-5001178f6eaf). See [[v2pulse-alc-contribution]].
 
 ## State (15-Dec-2026)
 - Done: view in Snowflake; report row + folder in the LOCAL database; checked on localhost:8882.
 - Not done: share deploy (pulse_deploy.sh + update.bat), then add_alc_disp_master.bat, add_alc_auto_sale_live.bat,
-  add_alc_store_master.bat, add_alc_contribution_folder.bat on the server.
+  add_alc_store_master.bat, add_alc_contribution_reports.bat on the server.
