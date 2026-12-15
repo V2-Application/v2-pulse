@@ -5,8 +5,10 @@
 --   PPT_PEND_GT3 / _GT7 / _GT30   vendor + app PPTs (PRES*, APP*) still pending in SRM routing, uploaded (CREATED_AT, IST)
 --                                 more than 3 / 7 / 30 days before the snapshot. Source BRONZE.SRM_PPT_ROUTING_PENDING
 --                                 (latest snapshot; fresh daily - BRONZE.SRM_PPT_ROUTING_ALL behind PPT_V_* stopped 24-Nov).
---   M0_AUTO_OTB .. M5_AUTO_OTB    AUTO OTB per PR-PO month from GOLD.PROTB_PR_VS_PO (PRPO), '000 like M*_OTB; only when
---                                 PRPO's M0 month equals the dashboard's M0 month.
+--   M0_AUTO_OTB .. M5_AUTO_OTB    AUTO OTB per PR-PO month from PULSE.PLN_VAR_PO_PR_PO_MJ (PR-PO MJ, B&M > PO RAISING), '000
+--                                 like M*_OTB; only when its current month equals the dashboard's M0 month. (First version
+--                                 used GOLD.PROTB_PR_VS_PO - wrong per the user, replaced the same day.)
+--   DC_SHORT_QTY / _VAL           DC short of the current month from the same PR-PO MJ data ('000 / lakh).
 --   OVERDUE_PO_QTY / _VAL         open PO qty ('000) / value (lakh) past the current delivery date (CRNT_DEL_AGING > 0).
 --   STAT_OVR_AGING_QTY / _VAL     open PO qty ('000) / value (lakh) whose current T&A status is over its ageing
 --                                 (CRNT_STAT_OVER_AGING > 0). Both from GOLD.TNA_GRC_PEND_RPT, latest REPORT_DATE.
@@ -14,6 +16,8 @@
 use schema V2RETAIL.PULSE;
 create or replace view V_BI_BM_DASHBOARD copy grants as
 with mx as (select max(REPORT_DATE) rd from V2RETAIL.SILVER.V_BI_BM_DASHBOARD_SUBDIV),
+-- the dashboard's current month on the latest date (rows of sub-divisions without PR-PO data have no label of their own)
+lab as (select max(s.M0_LABEL) m0 from V2RETAIL.SILVER.V_BI_BM_DASHBOARD_SUBDIV s, mx where s.REPORT_DATE = mx.rd),
 pa as (select to_varchar(PO_NUMBER) po, to_varchar(VAR_ART) art, max(upper(trim(SUB_DIV))) sd
        from V2RETAIL.GOLD.PO_PND_REPORT where nullif(trim(SUB_DIV), '') is not null group by 1, 2),
 pp as (select to_varchar(PO_NUMBER) po, max(upper(trim(SUB_DIV))) sd, count(distinct SUB_DIV) n
@@ -57,12 +61,18 @@ pag as (
     and trim(coalesce(r.PO_NUMBER, '')) = ''
     and lower(coalesce(r.SRM_STATUS, '')) not in ('rejected', 'hold', 'on_hold', 'closed', 'closed_no_po')
   group by 1),
--- 15-Dec-2026: AUTO OTB per month from PRPO (GOLD.PROTB_PR_VS_PO, latest REPORT_DATE)
+-- 15-Dec-2026 (v2, user: "auto otb data is coming wrong"): AUTO OTB per month and DC SHORT from the PR-PO MJ data behind
+-- B&M > PO RAISING (PULSE.PLN_VAR_PO_PR_PO_MJ, copy of SILVER.VW_VAR_PO_PR_PO_MJ_RPT_V every 30 min). Qty in pieces there -> '000;
+-- value in rupees -> lakh. BAND_NO 0 = current month (CM) = the dashboard's M0; m0l guards the month alignment.
+-- DC SHORT = current month (BAND_NO 0) only.
 ao as (
-  select upper(trim(SUB_DIV)) sd, max(M0_LABEL) m0l,
-    sum(M0_AUTO_OTB) a0, sum(M1_AUTO_OTB) a1, sum(M2_AUTO_OTB) a2, sum(M3_AUTO_OTB) a3, sum(M4_AUTO_OTB) a4, sum(M5_AUTO_OTB) a5
-  from V2RETAIL.GOLD.PROTB_PR_VS_PO
-  where REPORT_DATE = (select max(REPORT_DATE) from V2RETAIL.GOLD.PROTB_PR_VS_PO)
+  select upper(trim(SUB_DIV)) sd,
+    max(iff(BAND_NO = 0, upper(to_char(to_date(DEL_MONTH || '-01'), 'MON-YY')), null)) m0l,
+    sum(iff(BAND_NO = 0, AUTO_OTB_Q, 0)) / 1e3 a0, sum(iff(BAND_NO = 1, AUTO_OTB_Q, 0)) / 1e3 a1,
+    sum(iff(BAND_NO = 2, AUTO_OTB_Q, 0)) / 1e3 a2, sum(iff(BAND_NO = 3, AUTO_OTB_Q, 0)) / 1e3 a3,
+    sum(iff(BAND_NO = 4, AUTO_OTB_Q, 0)) / 1e3 a4, sum(iff(BAND_NO = 5, AUTO_OTB_Q, 0)) / 1e3 a5,
+    sum(iff(BAND_NO = 0, DC_SHORT_QTY, 0)) / 1e3 dcs_q, sum(iff(BAND_NO = 0, DC_SHORT_VAL, 0)) / 1e5 dcs_v
+  from V2RETAIL.PULSE.PLN_VAR_PO_PR_PO_MJ
   group by 1),
 -- 15-Dec-2026: overdue and status-over-ageing open POs from T&A (GOLD.TNA_GRC_PEND_RPT, latest REPORT_DATE)
 tna as (
@@ -87,11 +97,13 @@ select s.*,
   cast(a.a0 as number(18,2)) M0_AUTO_OTB, cast(a.a1 as number(18,2)) M1_AUTO_OTB, cast(a.a2 as number(18,2)) M2_AUTO_OTB,
   cast(a.a3 as number(18,2)) M3_AUTO_OTB, cast(a.a4 as number(18,2)) M4_AUTO_OTB, cast(a.a5 as number(18,2)) M5_AUTO_OTB,
   cast(t.od_q as number(18,2)) OVERDUE_PO_QTY, cast(t.od_v as number(18,2)) OVERDUE_PO_VAL,
-  cast(t.so_q as number(18,2)) STAT_OVR_AGING_QTY, cast(t.so_v as number(18,2)) STAT_OVR_AGING_VAL
+  cast(t.so_q as number(18,2)) STAT_OVR_AGING_QTY, cast(t.so_v as number(18,2)) STAT_OVR_AGING_VAL,
+  cast(a.dcs_q as number(18,2)) DC_SHORT_QTY, cast(a.dcs_v as number(18,2)) DC_SHORT_VAL
 from V2RETAIL.SILVER.V_BI_BM_DASHBOARD_SUBDIV s
 cross join mx
 left join flr f on f.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd
 left join ppt p on p.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd
 left join pag pg on pg.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd
-left join ao a on a.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd and a.m0l = s.M0_LABEL
+cross join lab
+left join ao a on a.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd and a.m0l = lab.m0
 left join tna t on t.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd;
