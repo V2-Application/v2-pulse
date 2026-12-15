@@ -1208,6 +1208,16 @@ def seed(cur):
         cur.execute('rollback to savepoint ceo_ckpt')
         import logging
         logging.getLogger('pulse').warning('ceo_cockpit not seeded: %s', _ceo_err)
+    # CMD Office department + CMD Deck link (cmd_deck.py). Own savepoint: a failure must not undo the seeds above.
+    cur.execute('savepoint cmd_deck')
+    try:
+        from . import cmd_deck
+        cmd_deck.seed(cur, rid)
+        cur.execute('release savepoint cmd_deck')
+    except Exception as _cmd_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint cmd_deck')
+        import logging
+        logging.getLogger('pulse').warning('cmd_deck not seeded: %s', _cmd_err)
     # B&M Head Cockpit: grantable role BM_COCKPIT; archives the old 'B&M Cockpit' tree folder (bm_cockpit.py). Own savepoint.
     cur.execute('savepoint bm_ckpt')
     try:
