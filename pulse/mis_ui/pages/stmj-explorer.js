@@ -730,10 +730,11 @@
     }
     function srcTitle(key) { var d = srcDay((LINKS[key] || {}).as_of); return "From " + srcName(key) + (d ? " · as of " + d : "") + srcState(key); }
     // a level's small badge ("ST×MJ figure" / "split by sale"), its heading class and its tooltip line
-    var LV_BADGE = { parent: "ST×MJ figure", alloc: "split by sale", mj: "maj-cat figure" }, LV_CLS = { parent: "sx-lkp", alloc: "sx-lka", mj: "sx-lkp" };   // mj: DC_MJ_TR (16-Dec-2026)
+    var LV_BADGE = { parent: "ST×MJ figure", alloc: "split by sale", mj: "maj-cat figure", stmj: "ST×MJ figure" }, LV_CLS = { parent: "sx-lkp", alloc: "sx-lka", mj: "sx-lkp", stmj: "sx-lkp" };   // mj: DC_MJ_TR, stmj: ST_MJ_TR (16-Dec-2026)
     function lvBadge(lv) { return LV_BADGE[lv] ? el("span", { "class": "sx-lvb " + lv, text: LV_BADGE[lv] }) : null; }
     function lvTitle(key, lv) {
       var d = srcDay((LINKS[key] || {}).as_of), nm = srcName(key);
+      if (lv === "stmj") return "Store × maj-cat figure from " + nm + (d ? " · newest day (D0) " + d : "") + " - the same on every row of that store × maj-cat; each store × maj-cat counted once in totals";
       if (lv === "mj") return "Company (all stores) figure of the maj-cat from " + nm + (d ? " · newest day (D0) " + d : "") + " - the same on every row of that maj-cat; each maj-cat counted once in totals";
       if (lv === "parent") return "Store × maj-cat figure from " + nm + (d ? " · as of " + d : "") + " - the same on every article of that store × maj-cat; counted once per store × maj-cat in totals" + srcState(key);
       if (lv === "alloc") return nm + " figure split over the store × maj-cat's articles by sale share (L-7D sale; else L-4WK sale, stock, equal)" + (d ? " · as of " + d : "") +
