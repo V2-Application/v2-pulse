@@ -63,6 +63,7 @@ def run(cur):
     s = settings()
     # Two web workers and the worker service all seed at start-up; serialise them.
     cur.execute("select pg_advisory_xact_lock(7140001)")
+    kept_order = _user_order(cur)
     seed_static(cur)
     company = _ensure_skeleton(cur)
     portals.seed(cur)
@@ -117,6 +118,22 @@ def run(cur):
         cur.execute("rollback to savepoint seed_tidy")
         import logging
         logging.getLogger("pulse").warning("seed_tidy skipped: %s", e)
+    _restore_user_order(cur, kept_order)
+
+
+def _user_order(cur):
+    """Folders in every sibling group a person has put in order (nav.folder.user_ordered), with their place, before seeding."""
+    cur.execute("""select f.id, f.parent_id, f.sort_order from nav.folder f where not f.is_archived and exists (
+                     select 1 from nav.folder u where u.user_ordered and not u.is_archived and u.section = f.section
+                        and u.tree = f.tree and u.parent_id is not distinct from f.parent_id)""")
+    return cur.fetchall()
+
+
+def _restore_user_order(cur, kept):
+    """The seeds above write sort_order from code; put back the order people chose (only for folders still in the same place)."""
+    for f in kept:
+        cur.execute("update nav.folder set sort_order = %s where id = %s and parent_id is not distinct from %s"
+                    " and sort_order is distinct from %s", (f["sort_order"], f["id"], f["parent_id"], f["sort_order"]))
 
 
 # 25-Nov-2026: library folder scripts in deploy/ (Postgres takes only local connections, so they run at start-up
@@ -131,7 +148,8 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_hr_offer_gap_report.sql",   # 15-Dec-2026: Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT
                      "add_hr_offer_reports.sql",   # 15-Dec-2026: + OFFER LETTER TAT / ACCEPTANCE / OFFER OR NOT JOIN gap reports there
                      "remove_retail_hr_dashboards.sql",   # 16-Dec-2026: 03-RETAIL HR > Dashboard without HR RETAIL STORE / HR RECRUITMENT DASHBOARD
-                     "add_retail_support_hr_reports.sql"]   # 16-Dec-2026: Retail Support > HR: RECRUITMENT TRACKER, HR RECRUITMENT DASHBOARD, MANPOWER PLAN
+                     "add_retail_support_hr_reports.sql",   # 16-Dec-2026: Retail Support > HR: RECRUITMENT TRACKER, HR RECRUITMENT DASHBOARD, MANPOWER PLAN
+                     "remove_dept_structure_hr_reports.sql"]   # 16-Dec-2026: those 3 out of Retail Support > DEPT STRUCTURE (they stay in HR)
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 
 

@@ -189,6 +189,8 @@
       // P.clampLines (15-Dec-2026, RETAIL RECRUITMENT TRACKER): a long text wraps to that many lines, then "..."; a click shows it whole
       "table.sx td.dim.sx-cl{white-space:normal}.sx-clamp{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere}",
       "table.sx td.dim.sx-cl.more{cursor:zoom-in}.sx-clpop{padding:10px 12px;max-width:420px;font-size:12.5px}.sx-clpop .h{font-weight:700;margin-bottom:6px;color:var(--fg-2)}",
+      // P.signRe (16-Dec-2026, V64150 Retail Support: "positive value cell colour green and negative cell colour red"): gap columns only
+      "table.sx td.sx-pos{background:#E2EFDA!important;color:#0B5D2A!important}table.sx td.sx-neg{background:#FDE2E1!important;color:#A61B1B!important;font-weight:600}",
       ".sx-clpop .b{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto;color:var(--fg);line-height:1.4}.sx-clpop .f{display:flex;justify-content:flex-end;margin-top:8px}",
       ".sx-name{flex-wrap:nowrap;min-width:0}.sx-name .t,.sx-name .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}",
       // full grid: a 1.5px black line round every cell, headings / frozen / tree column included (2026-11-04, user);
@@ -468,7 +470,13 @@
     cell.addEventListener("mouseleave", function () { clearTimeout(tIn); tOut = setTimeout(shut, 250); });
     cell.addEventListener("click", function (e) { if (off()) return; e.stopPropagation(); clearTimeout(tIn); open(); });
   }
+  // 16-Dec-2026 (V64150: "the positive value cell colour green and negative cell colour red for all retail support reports" - decided:
+  // gap columns only): on the Retail Support trees a gap-type column (EXCESS, SH/EX, DIFF, GAP, SHORT / EXCESS) is green above 0, red below
+  var RS_TREES = { "hr-retail": 1, "hr-gap": 1, "hr-manpower-plan": 1, "hr-attrition-gap": 1, "hr-gender-ratio": 1, "fbcj-entry-gap": 1,
+    "gnd-gap": 1, "space-sale-gap": 1, "hr-smasm-gap": 1, "hr-bgv-gap": 1, "hr-local-bgv": 1, "hr-salary-gap": 1, "hr-recruit": 1, "hr-seat-gap": 1 };
+  var RS_GAP = /(^|[^A-Z])(EXCESS|SH\s*\/\s*EX|SH-EX|DIFF|GAP|SHORT)([^A-Z]|$)|SEAT BGT - NEW BGT/i;
   function register(id, P0) {
+    if (RS_TREES[id] && P0.signRe === undefined) P0.signRe = RS_GAP;
     EXPL.push({ id: id, api: P0.api, title: P0.title || P0.short || id, stateKey: P0.stateKey });
     M.page(id, {
       render: function (ctx) {
@@ -3502,6 +3510,12 @@
           el("div", { "class": "b", text: full }), el("div", { "class": "f" }, [cp])]));
       });
     }
+    // P.signRe (16-Dec-2026, Retail Support): a number in a gap-type column (its heading matches P.signRe) - green above 0, red below
+    function signCell(td, m, v) {
+      if (m.f === "t" || v === null || v === undefined || v === "" || !P.signRe.test(String(m.base || m.l || ""))) return;
+      var x = Number(v);
+      if (isFinite(x) && x !== 0) td.classList.add(x > 0 ? "sx-pos" : "sx-neg");
+    }
     function onDouble(elm, fn) {
       elm.addEventListener("dblclick", function (e) { if (Date.now() - TAP.done < 700) return; fn(e); });
       elm.addEventListener("pointerup", function (e) {
@@ -4554,6 +4568,7 @@
             var tv = x[1][m.k], tt = totText(m, tv);
             if (tt !== null) {   // 24-Nov-2026: the viewer's Totals format (unit / decimals / which columns)
               td.textContent = tt; td.classList.toggle("neg", Number(tv) < 0);
+              if (P.signRe) signCell(td, m, tv);
               if (m.f !== "p") { var tc = tcfg(m); td.title = M.fmt(tv, "int") + " in full" + (totScaled(m) ? " · shown in " + TUNIT[tc.u][1] + (tc.own ? " (this column's choice)" : "") : tc.own ? " · as rows (this column's choice)" : ""); }
             }
             // P.avgIds (27-Nov-2026, T&A GRC ageing): the server sends the AVERAGE - one decimal, said on hover
@@ -4615,6 +4630,7 @@
           else {
             var rm = m.mk ? TDN.MK[m.mk][tt] : m, v = rm ? r.v[rm.k] : null; td = el("td");
             var fx = FX.cell(td, rm || m, v, r.v, S, false, rk);
+            if (P.signRe && !fx.bg) signCell(td, m, v);
             // 24-Nov-2026 (P.cellLink, DC reports: "hyperlink on the count - show those stores"): a count opens the list behind it
             if (P.cellLink && P.cellLink.band[m.k] && v !== null && v !== undefined && Number(v) > 0) (function (mm, row, td0) {
               td0.classList.add("sx-clink"); td0.title = "Click: the " + P.cellLink.what + " behind this count";
@@ -6858,32 +6874,47 @@
       storeH: ["COMPANY", "TERRITORY", "ZONE", "CLUSTER", "STATE", "ST"], storeAttrH: [],
       prodH: ["STATUS", "DISP", "OLD_NEW"], attrH: [],
       storePill: "Store", prodPill: "Status", wideDims: ["ST_NM", "ZM_NM", "CM_NM", "TERRITORY_HEAD"],
-      sub: "HIERARCHY TRACKER - MANPOWER PLAN-FINAL-1, all stores: role-wise BGT (Excel sheet formulas) vs ACT (HR active staff), EXCESS, seat-master BGT, sale in Rs lakhs. Expand Territory > Zone > Cluster > Store.",
+      sub: "HIERARCHY TRACKER - MANPOWER PLAN-FINAL-1, stores in the Retail Ops hierarchy: role-wise BGT (Excel sheet formulas) vs ACT (HR active staff), EXCESS, seat-master BGT, sale in Rs lakhs. Each territory and zone splits by store status (ACTIVE NEW / ACTIVE OLD / UPC) like the store status summary; expand on to Cluster > Store.",
       grain: "store", allName: "all stores", rowLabel: "stores",
       quickF: ["TERRITORY", "ZONE", "CLUSTER", "ST", "STATUS", "DISP"],
       qtyUnit: false, qtyIds: [],
       sortRe: /^m_ttl_act$/, notBuilt: "The manpower plan is not loaded yet - it refreshes at 10:45 and 16:45 IST.",
-      presetLabels: { store: "TERRITORY › ZONE › CLUSTER › STORE", product: "Opening status / display type / old-new / state" },
+      presetLabels: { store: "TERRITORY › ZONE › STATUS › OLD / NEW › CLUSTER › STORE", product: "Opening status / display type / old-new / state" },
       searchPh: "Jump to store, zone, territory, cluster…",
       rebuildTitle: "", rebuildAsk: ["", ""],
       tileKeys: ["As of", "Stores", "New BGT", "Act", "Excess", "Seat BGT"],
       tiles: function (v, ready) {
         var n = function (x) { return M.fmt(x, "int"); };
         return [asOfTile(ready, "Refreshed 10:45 and 16:45 IST"),
-          { k: "Stores", v: n(v.T_ST), s: "all stores" },
+          { k: "Stores", v: n(v.T_ST), s: "in the Retail Ops hierarchy" },
           { k: "New BGT", v: n(v.T_BGT), s: "Excel sheet formulas" },
           { k: "Act", v: n(v.T_ACT), s: "HR active staff" },
           { k: "Excess", v: n(v.T_EXC), s: "ACT - NEW BGT" },
           { k: "Seat BGT", v: n(v.T_SEAT), s: "HR seat master" }];
       },
+      // 16-Dec-2026 (V64150: "the summary for zone and territory will have the same format as the store summary" - decided: split by
+      // store status): Territory > Zone > Opening status > Old / New > Cluster > Store
       init: function (st, LV) {
-        st.view = "tree"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "CLUSTER", "ST"].filter(function (k) { return LV[k]; });
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["TERRITORY", "ZONE", "STATUS", "OLD_NEW", "CLUSTER", "ST"].filter(function (k) { return LV[k]; });
         st.sort = null; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
       }
     });
-    Object.defineProperty(P, "stateKey", { get: function () { return "hrmanpower1.state"; } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "hrmanpower2.state"; } });   // 2: the status-split default (16-Dec-2026)
     Object.defineProperty(P, "title", { get: function () { return "HIERARCHY TRACKER - MANPOWER PLAN"; } });
     Object.defineProperty(P, "stem", { get: function () { return "HR_MANPOWER_PLAN"; } });
+    // 16-Dec-2026 (V64150: "add the grouping columns options in these reports"): the Excel's column grouping ([+] / [-] over
+    // the columns) - each role folds to its EXCESS (SH/EX for LOBM), SALE to DIFF and MIN SALE & TGT, AREA under STORES, GRAND
+    // TOTAL's seat-master pair, and FORMULA INPUTS as one block. All open at first; a viewer's own [+] / [-] clicks are kept.
+    P.outline0 = (function () {
+      var o = {}, add = function (ks) { ks.forEach(function (k) { o["m_" + k.toLowerCase()] = 1; }); };
+      // PSF stays out of it: AREA and M-1..M-3 would otherwise join into one group
+      add(["AREA_SQFT", "LM1_SALE_L", "LM2_SALE_L", "LM3_SALE_L", "AVG3_TGT_L", "AVG3_SALE_L", "SEAT_BGT",
+        "BGT_GND", "ASP", "DCE_DAY_QTY", "CSH_AVG_DAY_REQ", "CSH_MAX_DAY_REQ"]);
+      ["BENCH_SM", "SM", "BENCH_ASM", "ASM", "FM", "COMMANDO", "HC", "DCH", "LP", "ELEC", "INTERNAL", "DCE", "CASHIER", "TW", "HK", "SG"]
+        .forEach(function (r) { add([r + "_BGT", r + "_ACT"]); });
+      add(["LOBM_BGT", "LOBM_NAPS_ACT", "LOBM_V2_ACT", "LOBM_TTL_ACT"]);
+      return o;
+    })();
     register("hr-manpower-plan", P);
   })();
 
@@ -7425,7 +7456,7 @@
       // 14-Dec-2026 (V64150: HR DASHBOARD ONE LINER sheet "HR RECRUITMENT DASHBOARD.", Retail Support > 03-RETAIL HR > Dashboard):
       // its own menu entry, not one of the tracker's tabs (DASH below)
       "rc-dash": { t: "HR RECRUITMENT DASHBOARD", full: true,
-        sub: "HR RECRUITMENT DASHBOARD: by state, SM & ASM vacant seats (HRMS seat master) and the recruitment stages from the recruitment app - PENDING = due this month, DONE / APPROVED / REJECTED / HOLD = closed this month, TD = today, MTD = this month. The INTERVIEW block is blank until the interview tracker is in the app.",
+        sub: "HR RECRUITMENT DASHBOARD: by state, SM & ASM vacant seats (HRMS seat master) and the recruitment stages from the recruitment app - PENDING = due this month, DONE / APPROVED / REJECTED / HOLD = closed this month, TD = today, MTD = this month. INTERVIEW = interview rounds 1-3 from the app, per round: SELECTED / REJECTED / HOLD that day / this month, INTERVIEW their total, PENDING waiting at a round due this month.",
         tiles: [["SM & ASM vacant", "seats"], ["Pending", "DOC + BGV + negotiation, due MTD"], ["Offers MTD", "letters released"], ["Joined MTD", "candidates"]],
         storeH: ["STATE", "STAGE", "LOC", "CAND"], prodH: ["ACCOUNTABLE", "STAGE"], storePill: "State", prodPill: "Accountable",
         frozen0: null, wideDims: [], quickF: ["STATE", "STAGE", "ACCOUNTABLE"], grain: "candidate", allName: "all states",
@@ -7488,8 +7519,17 @@
       G_INT = G_INT.concat(d_([k + "_BGT", k + "_ACT", k + "_NM", k + "_DESG", k + "_STATUS"]), k === "INT1" ? ["m_int1_ai_marks"] : [], d_([k + "_REMARKS"]),
         k === "INT2" ? G_SC2 : k === "INT3" ? G_SC3 : []);
     });
+    // 16-Dec-2026 (V64150: "add the grouping columns options in these reports" - SUMMARY and the HR RECRUITMENT DASHBOARD too):
+    // the dashboard's blocks fold to their key column - INTERVIEW to its INTERVIEW TD / MTD, DOC / BGV / NEGOTIATION to PENDING,
+    // OFFER / ACCEPTATION / TO BE JOINED / JOINED to MTD; SUMMARY's TO BE JOINED folds to this month. All open at first.
+    var G_IV = [];
+    ["selected", "rejected", "hold", "pending"].forEach(function (g) { G_IV.push("m_iv_" + g + "_td", "m_iv_" + g + "_mtd"); });
+    var DASH_OUT = [[G_IV, 0], [["m_doc_d", "m_doc_r", "m_doc_h"], 0], [["m_bgv_a", "m_bgv_r", "m_bgv_h"], 0],
+      [["m_sal_d", "m_sal_r", "m_sal_h"], 0], [["m_off_td"], 0], [["m_acc_td"], 0], [["m_tbj_td"], 0], [["m_jn_td"], 0]];
     var OUTL = {   // [column ids, folded at first]
-      "rc-pending": [[G_DEPT, 1], [G_SRC, 1], [G_SEL, 1], [G_PREV, 1], [G_APP, 1], [G_INT, 1]],
+      "rc-summary": [[["m_join_m1"], 0]],
+      "rc-dash": DASH_OUT,
+      "rc-pending":[[G_DEPT, 1], [G_SRC, 1], [G_SEL, 1], [G_PREV, 1], [G_APP, 1], [G_INT, 1]],
       "rc-done": [[G_DEPT, 1], [G_SRC, 1], [G_PREV, 1], [G_APP2, 1], [G_INT, 0]],
       "rc-hold": [[G_DEPT, 0], [G_SRC, 0], [G_PREV, 0], [G_APP2, 0], [G_INT, 0]],
       "rc-rejected": [[G_DEPT, 0], [G_SRC, 0], [G_PREV, 0], [G_APP2, 0], [G_INT.slice(0, 4), 0], [G_SC2, 0], [G_SC3, 0]]

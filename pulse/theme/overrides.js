@@ -197,7 +197,8 @@
   var PLN_GAP_ROWS = { "e7094994-7430-4261-9a57-95ce2b695726": 1, "6eac7e7f-4e1f-499e-b917-6b1dc4c4073f": 1,
                        "5ae29f2d-499f-40c9-816b-f79a091edc19": 1, "1605763e-fee9-48c2-a036-755a0ffc7571": 1 };   // 10-Dec-2026: + BGT VS AUTO / ACTUAL SALE GAP
   var MATRIX_KEYS = ["report_one", "report_detail", "gap_one", "gap_detail"];
-  var MDM_GAP_FOLDER = "f3461795-f179-41f7-9928-3803bd2ccf3e";   // MDM > GAP REPORT: the only folder with the ATR group (14-Dec-2026)
+  var MDM_ATR_FOLDERS = ["f3461795-f179-41f7-9928-3803bd2ccf3e",    // MDM > PO RAISING (was GAP REPORT): the folders with the ATR group (14-Dec-2026)
+                         "29eb557b-bead-472c-9f7b-83524f35952d"];   // MDM > ARTICLE CREATION (16-Dec-2026)
   var ATR_RE = /(^|[^A-Z])ATR([^A-Z]|$)/i;
   var ATR_MATRIX = [["ATR", "ATR- Oneliner"], ["ATR", "ATR- Detailed Report"]];
   // true when folder is top or anywhere under it in the library tree data
@@ -314,9 +315,9 @@
     var entries = fsel ? matrixEntries(data, fsel, ownOnly) : [];
     var crumbs = crumbParts(root) || [];
     var here = crumbs.length > 1 ? crumbs[crumbs.length - 1].text : "";   // the open folder's name, for the Gap rule
-    // 14-Dec-2026 (user, mdm.png): MDM > GAP REPORT (and its sub-folders) only - a third group ATR (ATR- Oneliner | ATR- Detailed
+    // 14-Dec-2026 (user, mdm.png): MDM > PO RAISING and ARTICLE CREATION (and their sub-folders) only - a third group ATR (ATR- Oneliner | ATR- Detailed
     // Report) after Gap. A report with ATR in its name goes there: a one liner -> ATR- Oneliner, anything else -> ATR- Detailed Report.
-    var atr = tree === "custom:mdm" && inFolder(data, q.get("folder"), MDM_GAP_FOLDER);
+    var atr = tree === "custom:mdm" && MDM_ATR_FOLDERS.some(function (top) { return inFolder(data, q.get("folder"), top); });
     var cols = atr ? [[], [], [], [], [], []] : [[], [], [], []];
     entries.forEach(function (e, i) {
       var t = e.it.title || "";

@@ -8,7 +8,7 @@ set client_encoding = 'UTF8';
 --   hr-offer-not-join       OFFER OR NOT JOIN CANDIDATES GAP REPORT   /offer-not-join-gap-report
 --   hr-offered-salary-gap   OFFERED SALARY STRUCTURE GAP              /offered-salary-structure-gap
 --   hr-salary-negotiation   SALARY NEGOTIATION TRACKER                /salary-negotiation-tracker
--- The Recruitment folder = the one holding RETAIL RECRUITMENT TRACKER (hr-recruit-tracker). HR / EXEC / PLATFORM only (candidate CTCs,
+-- The Recruitment folder = Retail Support's 03-RETAIL HR > Recruitment. HR / EXEC / PLATFORM only (candidate CTCs,
 -- contacts). Idempotent; run at start-up (seed.DEPLOY_FOLDER_SQL).
 do $$
 declare
@@ -16,11 +16,12 @@ declare
   rid  uuid;
   r    record;
 begin
-  select i.folder_id into rcf
-    from nav.item i join rpt.report x on x.id = i.report_id join nav.folder f on f.id = i.folder_id
-   where x.code = 'hr-recruit-tracker' and f.name = 'Recruitment' and not f.is_archived
-   limit 1;
-  if rcf is null then raise exception 'Retail Support > 03-RETAIL HR > Recruitment (folder of RETAIL RECRUITMENT TRACKER) not found'; end if;
+  -- 16-Dec-2026: found by its path - the tracker is no longer in it (remove_dept_structure_hr_reports.sql)
+  select f.id into rcf
+    from nav.folder f join nav.folder p on p.id = f.parent_id
+   where f.tree = 'custom:retailsupport' and f.name = 'Recruitment' and p.name = '03-RETAIL HR' and not f.is_archived
+   order by f.created_at limit 1;
+  if rcf is null then raise exception 'Retail Support > 03-RETAIL HR > Recruitment not found'; end if;
 
   for r in
     select * from (values

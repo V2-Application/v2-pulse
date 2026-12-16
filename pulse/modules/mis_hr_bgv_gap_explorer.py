@@ -224,9 +224,17 @@ def _meta(refresh=False):
     return val
 
 
+# 16-Dec-2026 (V64150: "move BGV BGT vs ACT to the hierarchy"): the Retail Ops store hierarchy, as every Retail Support report
+# (rs_hier.over) - territory / zone / cluster codes and head names from the retail app; a store outside it, and the candidates with no
+# store code or outside the store list, are left out (only stores with a proper hierarchy); non-store locations (HO / DC) keep theirs.
+from . import rs_hier  # noqa: E402
+RS_SRC = rs_hier.over(_SRC, {"TERRITORY": "TERRITORY", "TERRITORY_NM": "TERRITORY_NM", "ZONE": "ZONE", "ZM_NM": "ZM_NM",
+                             "CLUSTER": "CLUSTER", "CM_NAME": "CM_NM", "ST_NAME": "ST_NM", "STATE": "STATE"},
+                      keep_own="x.LOC_TYPE <> 'STORE'")
+
 EXP = Explorer(
     key="hrbgv", prefix="/api/v1/mis/hr-bgv-gap", name="BGV BGT vs ACT Report Review", read=_read, connect=_connect,
-    meta=_meta, source=lambda ready: _SRC,
+    meta=_meta, source=lambda ready: RS_SRC,
     source_label="BRONZE.HRMS_CANDIDATE + HRMS_CANDIDATE_APPROVAL (daily HRMS sync) + PULSE.V_HR_EMPLOYEE_MASTER + PULSE.HR_RETAIL_EXP",
     levels=LEVELS,
     presets={"store": ["TERRITORY", "ZONE", "CLUSTER", "ST"], "product": ["TERRITORY"]},
