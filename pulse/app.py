@@ -778,6 +778,15 @@ def rs_xpack_page(slug: str):
     return HTMLResponse(body, headers={"Cache-Control": "no-cache"})
 
 
+# GND GAP - DETAILED GRID -> "Installed vs Current GND Gap Report" in the NAPS BGT vs ACT design (16-Dec-2026, V64150): the library
+# entry (url /mis/gnd-gap) opens the new page. Declared before the /mis catch-all; the MIS grid's API stays.
+@app.get("/mis/gnd-gap", include_in_schema=False)
+def rs_gnd_gap_page():
+    from fastapi.responses import RedirectResponse
+    from .modules import rs_xpack
+    return RedirectResponse("/rs/" + rs_xpack.GND_SLUG, status_code=302)
+
+
 # Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT, same design: /api/v1/offer-letter-gap-report.
 @app.get("/offer-letter-gap-report", include_in_schema=False)
 def rs_offergap_page():
@@ -834,12 +843,21 @@ def _mis_file(name):
                         headers={"Cache-Control": "no-cache"})
 
 
+# 16-Dec-2026 (Pinku: "remove mis path i wan to reports", then "/mis/asn-summary remove on mis path"): the ASN reports live in
+# the report library only. Opened at their /mis address they go to their report page, which shows them in a frame (?embed=1).
+MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dashboard", "asn-summary": "asn-summary-report"}
+
+
 @app.get("/mis", include_in_schema=False)
 @app.get("/mis/{rest:path}", include_in_schema=False)
-def mis_pages(rest: str = ""):
+def mis_pages(request: Request, rest: str = ""):
     """Every /mis/... address is the MIS workspace page; static files under /mis/static/."""
     if rest.startswith("static/"):
         return _mis_file(rest[len("static/"):])
+    code = MIS_TO_REPORT.get(rest.strip("/"))
+    if code and request.query_params.get("embed") != "1":
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/reports/view/" + code, status_code=302)
     return with_assist(os.path.join(MIS_UI, "index.html"))
 
 

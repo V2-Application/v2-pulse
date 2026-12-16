@@ -1932,6 +1932,8 @@ _AJP_FROM = ("(SELECT p.*, p.BGT_PUR_Q_INIT * 1000 AS PUR_INIT_Q, p.TTL_TRF_OUT_
              f" FROM {_AJP_VIEW} p JOIN V2RETAIL.AKS_OPS.AUTO_SALE_AJAY_APPROVAL a"
              " ON a.RUN_ID = p.RUN_ID AND a.MONTH_YEAR = p.MONTH_YEAR WHERE TO_DATE(p.MONTH_YEAR, 'MON-YYYY')"
              " >= DATE_TRUNC('MONTH', CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::DATE))")
+# DFS OPTION PRPO SUMMARY (16-Dec-2026), the newest saved session: ..._SEG (maj-cat x range segment x month) and ..._MAJCAT (its sum)
+_OPS_VIEW = "V2RETAIL.AKS_GOLD.VW_OPT_PRPO_SUMMARY_"
 # DC SHORT from the purchase plan (15-Dec-2026, user: "DC SHORT HERE CALCULATE BY DC-MBQ - DC-OP-STK FROM PURCHASE PLAN DATA"):
 # the source view's DC-SHORT-QTY is always 0, so the report reads the rows through this query: DC_SHORT_QTY = the approved DFS
 # purchase plan's DC MBQ minus its DC opening stock (PULSE.V_PLN_PP_MY, pieces - V_PP_MONTH_LIVE has them in thousands), per
@@ -1947,23 +1949,39 @@ _VPO_FROM = ("(WITH pp AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS PP_
              # figure stays as AUTO_PR_Q_SRC. AUTO-OTB-Q is still the source view's, worked out from ITS auto PR.
              " ap AS (SELECT MAJ_CAT, TO_CHAR(TO_DATE(MONTH_YEAR, 'MON-YYYY'), 'YYYY-MM') AS AP_MONTH, SUM(PUR_INIT_Q) AS AP_Q"
              f" FROM {_AJP_FROM} GROUP BY 1, 2),"
+             # 16-Dec-2026 (user: "VW_OPT_PR_MAJCAT get option cnt here and show in prpo tab"): OPT-CNT = its OPT_CNT (DFS MAJ CAT OPTION
+             # PR, latest run), on the first row only like AUTO-PR-Q; the source view's own OPT-CNT is always 0 (OPT_CNT_SRC)
+             " oc AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS OC_MONTH, SUM(OPT_CNT) AS OC_N"
+             " FROM V2RETAIL.AKS_GOLD.VW_OPT_PR_MAJCAT GROUP BY 1, 2),"
+             # 16-Dec-2026 (user: "from maj_cat vw no of opt tagged i want also see in prpo tab in place of auto-opt cnt ... OTB OPT CNT"):
+             # AUTO_OPT_CNT (same id, so saved layouts keep its place) = the option summary's OPT_TAGGED, on the first row only; the source
+             # view's own AUTO-OPT-CNT is always 0 (AUTO_OPT_CNT_SRC)
+             " tg AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS TG_MONTH, SUM(OPT_TAGGED) AS TG_N"
+             f" FROM {_OPS_VIEW}MAJCAT GROUP BY 1, 2),"
              " t AS (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY r.MAJ_CAT, r.DEL_MONTH ORDER BY r.SEG, r.DIV, r.SUB_DIV) AS PP_RN"
              f" FROM {SCH}.V_PLN_VAR_PO_PR_PO_MJ r)"
-             " SELECT t.* EXCLUDE (DC_SHORT_QTY, AUTO_PR_Q, PP_RN), IFF(t.PP_RN = 1, COALESCE(a.AP_Q, 0), 0) AS AUTO_PR_Q,"
+             " SELECT t.* EXCLUDE (DC_SHORT_QTY, AUTO_PR_Q, OPT_CNT, AUTO_OPT_CNT, PP_RN), IFF(t.PP_RN = 1, COALESCE(a.AP_Q, 0), 0) AS AUTO_PR_Q,"
+             " IFF(t.PP_RN = 1, COALESCE(o.OC_N, 0), 0) AS OPT_CNT, t.OPT_CNT AS OPT_CNT_SRC,"
+             " IFF(t.PP_RN = 1, COALESCE(g.TG_N, 0), 0) AS AUTO_OPT_CNT, t.AUTO_OPT_CNT AS AUTO_OPT_CNT_SRC,"
+             # 16-Dec-2026 (user): MIN GRC = MIN(INT-PR-Q, MAX(GRC-MTD-QTY, 0)) per row (the GRC that counts against the plan, never
+             # more than it); GRC ACH% = MIN GRC / INT-PR-Q
+             " LEAST(COALESCE(t.INT_PR_Q, 0), GREATEST(COALESCE(t.GRC_MTD_QTY, 0), 0)) AS MIN_GRC_Q,"
              " t.AUTO_PR_Q AS AUTO_PR_Q_SRC, IFF(t.PP_RN = 1, p.PP_MBQ - p.PP_OP, NULL) AS DC_SHORT_QTY,"
              " IFF(t.PP_RN = 1, p.PP_MBQ, NULL) AS DC_MBQ_Q, IFF(t.PP_RN = 1, p.PP_OP, NULL) AS DC_OP_STK_Q,"
              # 15-Dec-2026 (user: "in prpo tab in place of band need month column, month year, sorting according to month year"):
              # DEL_MONTH 'yyyy-mm' as 'DEC-2026', like the TRF IN / PURCHASE / AUTO PR tabs' MONTH
              " UPPER(TO_CHAR(TRY_TO_DATE(t.DEL_MONTH, 'YYYY-MM'), 'MON-YYYY')) AS MONTH_YEAR,"
              " t.DC_SHORT_QTY AS DC_SHORT_QTY_SRC FROM t LEFT JOIN pp p ON p.MAJ_CAT = t.MAJ_CAT AND p.PP_MONTH = t.DEL_MONTH"
-             " LEFT JOIN ap a ON a.MAJ_CAT = t.MAJ_CAT AND a.AP_MONTH = t.DEL_MONTH)")
+             " LEFT JOIN ap a ON a.MAJ_CAT = t.MAJ_CAT AND a.AP_MONTH = t.DEL_MONTH"
+             " LEFT JOIN oc o ON o.MAJ_CAT = t.MAJ_CAT AND o.OC_MONTH = t.DEL_MONTH"
+             " LEFT JOIN tg g ON g.MAJ_CAT = t.MAJ_CAT AND g.TG_MONTH = t.DEL_MONTH)")
 
 
 def _vpo_meas(lab):
     col = lab.replace("-", "_")
     if lab == "OTB-MAP":   # a price per piece: shown as the average, it does not add up
         return AV(col, lab, col)
-    return S(col, lab, col, "v" if lab.endswith(("-VAL", "-V")) else "q" if "CNT" not in lab else "d")
+    return S(col, {"AUTO-OPT-CNT": "OTB OPT CNT"}.get(lab, lab), col, "v" if lab.endswith(("-VAL", "-V")) else "q" if "CNT" not in lab else "d")
 
 
 VIEWS["var-po-pr-po-mj"] = dict(
@@ -1974,18 +1992,22 @@ VIEWS["var-po-pr-po-mj"] = dict(
     note="PR vs PO vs GRC vs OTB by maj-cat and delivery month (BAND CM = this month .. CM+11): intended / auto PR qty, PO raised "
          "(TD / MTD / total), delivery-pending PO, GRC (TD / MTD / auto), OTB (plan / auto) and DC short, every column as the "
          "source view holds it, except AUTO-PR-Q = BGT PUR INIT of DFS's approved Auto Sale (Ajay) purchase plan (AUTO-OTB is still "
-         "worked out by the source from its own auto PR). Quantities and values add up; OTB-MAP shows its average.",
+         "worked out by the source from its own auto PR) and OPT-CNT = DFS's MAJ CAT OPTION PR option count (latest run). OTB OPT CNT = No of opt tagged of DFS's OPTION PRPO SUMMARY (newest session). MIN GRC = the "
+         "smaller of INT-PR-Q and GRC-MTD-QTY, worked out per maj-cat and month and then added up; GRC ACH% = MIN GRC / INT-PR-Q. Quantities and values add up; OTB-MAP shows its average.",
     extra=[("SEG", "SEG", "SEG", None), ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None),
            ("MAJ_CAT", "MAJ-CAT", "MAJ_CAT", None), ("MONTH", "MONTH", "MONTH_YEAR", None),
            ("DEL_MONTH", "DEL MONTH", "DEL_MONTH", None), ("BAND", "BAND", "BAND", None)],
-    meas=[_vpo_meas(c) for c in _VPO_SUM] + [S("DC_MBQ_Q", "DC-MBQ", "DC_MBQ_Q"), S("DC_OP_STK_Q", "DC-OP-STK", "DC_OP_STK_Q"),
+    meas=[_vpo_meas(c) for c in _VPO_SUM] + [S("MIN_GRC_Q", "MIN GRC", "MIN_GRC_Q"),
+                                             R("GRC_ACH", "GRC ACH%", "MIN_GRC_Q", "INT_PR_Q"),
+                                             S("DC_MBQ_Q", "DC-MBQ", "DC_MBQ_Q"), S("DC_OP_STK_Q", "DC-OP-STK", "DC_OP_STK_Q"),
                                              S("N", "ROWS", "N_REC", "d")],
-    **{"from": _VPO_FROM, "add_cols": ["DC_MBQ_Q", "DC_OP_STK_Q", "DC_SHORT_QTY_SRC", "AUTO_PR_Q_SRC", "MONTH_YEAR"]},   # DC SHORT from the purchase plan (15-Dec-2026)
+    **{"from": _VPO_FROM, "add_cols": ["DC_MBQ_Q", "DC_OP_STK_Q", "DC_SHORT_QTY_SRC", "AUTO_PR_Q_SRC", "OPT_CNT_SRC", "AUTO_OPT_CNT_SRC", "MIN_GRC_Q", "MONTH_YEAR"]},   # DC SHORT from the purchase plan (15-Dec-2026)
     sort_as={"BAND": "IFF({c} = 'CM', 0, TRY_TO_NUMBER(REPLACE({c}, 'CM+', '')))", "MONTH_YEAR": "TRY_TO_DATE({c}, 'MON-YYYY')"},
     level_order={"MONTH": "TRY_TO_DATE(K, 'MON-YYYY')"},   # month order, not A-Z (heading sort, value list, Tree)
     tile=("TOTAL_PO_RAISED_VAL", "TOTAL PO RAISED VAL"))
 REPORTS["pln-var-po-pr-po-mj"] = ("var-po-pr-po-mj", "PR vs PO vs GRC vs OTB · MAJ-CAT (DEL MONTH)", "report_detail", "detail",
-                                  list(_VPO_DIMS), [c.replace("-", "_") for c in _VPO_SUM])
+                                  list(_VPO_DIMS), [x for c in _VPO_SUM for x in
+                                                    [c.replace("-", "_")] + (["MIN_GRC_Q", "GRC_ACH"] if c == "GRC-MTD-VAL" else [])])
 
 # PURCHASE button of the PR vs PO report (12-Dec-2026, user: "i want button here pr-po, trf in, purchase ... in purchase trf in
 # out i want, i give already command in dfs"): DFS's transfer-in requirement vs the DC's current-month transfer-out, month x RDC
@@ -2061,6 +2083,27 @@ VIEWS["auto-pr"] = dict(
     tile=("AUTO_PR_Q", "AUTO PR (all months)"))
 REPORTS["pln-auto-pr"] = ("auto-pr", "AUTO PR · MAJ-CAT (LIVE)", "report_detail", "detail",
                           ["MAJ_CAT", "MONTH"], ["AUTO_PR_Q", "TRF_OUT", "DC_CL_MBQ", "DC_CL_STK"])
+# MAJ_CAT OP PR / SEG OP PR buttons (16-Dec-2026, user: "side of auto pr i want two button maj_cat OP Pr and Seg OP PR"): DFS OPTION
+# PRPO SUMMARY by maj-cat x month and by maj-cat x range segment x month, every figure as the DFS page shows it. RNG_SEG (E / V / P /
+# SP) is the price range segment, not the report's SEG. Not to be confused with pln-opt-pr-seg, the menu's OPT PR LIVE (SEG).
+_OPS_COLS = [("TOTAL_OPT", "TOTAL OPT", "d"), ("PUR_QTY", "PUR QTY", "q"), ("LM_OTB", "LM OTB", "q"), ("REV_PUR_QTY", "REV PUR QTY", "q"),
+             ("PEND_PO_QTY", "PEND PO QTY", "q"), ("OTB", "OTB", "q"), ("GEN_CLR_AVAIL", "GEN CLR AVAIL", "d"),
+             ("GEN_CLR_TAGGED", "GEN CLR TAGGED", "d"), ("GEN_CLR_UNTAGGED", "GEN CLR UNTAGGED", "d"), ("OPT_TO_BE_TAG", "OPT TO BE TAG", "d"),
+             ("OPT_TAGGED", "NO OF OPT TAGGED", "d"), ("OPT_UNTAGGED", "NO OF OPT UNTAGGED", "d")]
+for _vk, _sfx, _code, _ttl, _seg in (("oppr-mj", "MAJCAT", "pln-oppr-mj", "MAJ_CAT OP PR · OPTION SUMMARY", []),
+                                     ("oppr-seg", "SEG", "pln-oppr-seg", "SEG OP PR · OPTION SUMMARY",
+                                      [("RNG_SEG", "RNG SEG", "RNG_SEG", None)])):
+    VIEWS[_vk] = dict(
+        view=_OPS_VIEW + _sfx, month=False, asof="EXECUTED_AT", grain=["MAJ_CAT"] + [x[0] for x in _seg] + ["MONTH_YEAR"],
+        stores=False, products=False, src=f"DFS › OPTION PRPO SUMMARY (AKS_GOLD.VW_OPT_PRPO_SUMMARY_{_sfx}, the newest saved session)",
+        note="DFS's OPTION PRPO SUMMARY by maj-cat" + (", range segment (E / V / P / SP)" if _seg else "") + " and month, in pieces and "
+             "options, from the newest session executed in DFS. OPT TO BE TAG = options with a revised purchase; NO OF OPT TAGGED = options "
+             "with a generated article colour tagged. Totals add the months up, as DFS does: TOTAL OPT counts the same options again "
+             "in every month, and an available GEN CLR can be counted in more than one, so read those two per month.",
+        extra=[("MAJ_CAT", "Maj-cat", "MAJ_CAT", None)] + _seg + [_MONTH_ROW],
+        meas=[S(i, lab, i, f, flow=i not in ("TOTAL_OPT", "GEN_CLR_AVAIL", "GEN_CLR_UNTAGGED")) for i, lab, f in _OPS_COLS],
+        sort_as=_MONTH_SORT, level_order=_MONTH_ORDER, tile=("OPT_TAGGED", "NO OF OPT TAGGED (all months)"))
+    REPORTS[_code] = (_vk, _ttl, "report_detail", "detail", ["MAJ_CAT"] + [x[0] for x in _seg] + ["MONTH"], [c[0] for c in _OPS_COLS])
 REPORTS["pln-trf-req-out"] = ("trf-req-out", "TRF IN REQ vs TRF OUT · RDC-MJ", "report_detail", "detail",
                               ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["CM_TRF_OUT"])   # 12-Dec-2026 (user): only CM TRF OUT; the rest in Columns
 
@@ -2230,6 +2273,27 @@ REPORTS["pln-cont-st-fmm2"] = ("cont-st-fmm2", "ST-FAB_MAIN_MVGR_2", "report_det
                                [c["key"] for c in _CONT_ST_FMM2["columns"] if c["key"] not in _CONT_LV_ST])
 
 EXPLORERS = {code: _make(code, spec) for code, spec in REPORTS.items()}
+
+# New columns for a report whose column list an admin has already saved (the saved list would leave them out): shown after the given
+# column while that list is older than the date; a list saved from then on is used as it is, so an admin can still remove them.
+CFG_NEW = {"pln-var-po-pr-po-mj": ("2026-12-18", "G__GRC_MTD_VAL", ["G__MIN_GRC_Q", "G__GRC_ACH"])}   # 16-Dec-2026
+
+
+def _with_new_cols(ex, until, after, new):
+    saved = ex.config
+
+    def config(refresh=False):
+        c = saved(refresh)
+        add = [n for n in new if n not in c["cols"]]
+        if not add or not c["updated_at"] or c["updated_at"] >= until:
+            return c
+        i = c["cols"].index(after) + 1 if after in c["cols"] else len(c["cols"])
+        return dict(c, cols=c["cols"][:i] + add + c["cols"][i:])
+    ex.config = config
+
+
+for _code, _new in CFG_NEW.items():
+    _with_new_cols(EXPLORERS[_code], *_new)
 
 
 def _cont_config(ex, L, level, lv=_CONT_LV, hier="FIT", freeze=None):
