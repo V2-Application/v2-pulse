@@ -83,3 +83,22 @@ def test_schedules_are_ist():
     assert next_run("daily:07:00", now) == datetime(2026, 10, 14, 1, 30, tzinfo=timezone.utc)
     assert next_run("every:10m", now) == now + timedelta(minutes=10)
     assert next_run("manual", now) is None
+
+
+def test_gateway_cache_slots(monkeypatch):
+    monkeypatch.setattr(gateway, "_slots_on", lambda: True)
+    ist = gateway.IST
+    at = lambda h, m=0: datetime(2026, 12, 15, h, m, tzinfo=ist)
+    assert gateway._slot(at(8, 30)) == ("2026-12-15@07", 1800)          # 07-09 slot, 30 min left
+    assert gateway._slot(at(3)) == ("2026-12-15@00", 4 * 3600)          # night slot runs to 07:00
+    assert gateway._slot(at(22)) == ("2026-12-15@21", 2 * 3600)         # last slot runs to midnight
+    # unknown sources: kept until the next slot, keyed by it
+    assert gateway._cache_plan(900, None, at(8, 30)) == ("2026-12-15@07", 1800)
+    assert gateway._cache_plan(900, None, at(8, 59)) == ("2026-12-15@07", 900)
+    # known sources: 12 h, no slot (the change tokens already move the key)
+    assert gateway._cache_plan(900, {"V2RETAIL.PULSE.X": "v1"}, at(8)) == (None, 12 * 3600)
+    # near-live screens and no-cache calls keep their own setting
+    assert gateway._cache_plan(60, None, at(8)) == (None, 60)
+    assert gateway._cache_plan(0, None, at(8)) == (None, 0)
+    monkeypatch.setattr(gateway, "_slots_on", lambda: False)
+    assert gateway._cache_plan(900, None, at(8)) == (None, 900)        # kill switch: old behaviour
