@@ -231,6 +231,7 @@ def routers():
 # ---- library: PO COMT > ASN > ASN DETAILED REPORT (one link, the 4 tabs on the page)
 CODE = "asn-detailed-report"
 DASH_CODE = "asn-dashboard"
+SUM_CODE = "asn-summary-report"
 OLD = ["asnx-pending", "asnx-hold", "asnx-rejected", "asnx-completed"]   # 16-Dec-2026 first version (one link per tab), replaced
 
 
@@ -264,3 +265,15 @@ def seed(cur):
     cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (f["id"], did))
     if not cur.fetchone():
         cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s, 'report', %s, 5)", (f["id"], did))
+    cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
+                " values (%s, 'ASN DAILY SUMMARY REPORT', %s, 'department', 'SOURCING', 'Data Platform', 'link', '/mis/asn-summary', %s, 'report_one')"
+                " on conflict (code) do update set name = excluded.name, description = excluded.description, url = excluded.url,"
+                " matrix = excluded.matrix returning id",
+                (SUM_CODE, "The SRM portal's ASN Daily Report: ASN DONE (approved) for the day and MTD by segment / division / sub division, "
+                           "with the QC checklist failures (without BC / QC / standard carton / grey kimble) and ASNs without SAP HU; "
+                           "User view = approved / rejected / put on hold / hold resolved per person. PO TYPE BULK first, RDC / DIV filters, "
+                           "Excel. Data: BRONZE.SRM_ASN_HEADER / _CHECKLIST / _ACTION, loaded nightly.", ["ASN", "SRM", "Excel", "Summary"]))
+    sid = cur.fetchone()["id"]
+    cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (f["id"], sid))
+    if not cur.fetchone():
+        cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s, 'report', %s, 7)", (f["id"], sid))

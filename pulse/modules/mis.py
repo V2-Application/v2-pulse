@@ -271,6 +271,12 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("ASN dashboard not loaded")
+    try:   # ASN DAILY SUMMARY REPORT (16-Dec-2026, PO COMT > ASN): the SRM portal's ASN Daily Report, /mis/asn-summary
+        from . import mis_asn_summary
+        app.include_router(mis_asn_summary.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("ASN daily summary report not loaded")
     # SEAT BGT VS ACT MANPOWER - GAP REPORT Excel grid, GRC PEND PO WISE look (11-Dec-2026, Pinku). HR / EXEC / PLATFORM only.
     try:
         from fastapi import Depends as _Depends
