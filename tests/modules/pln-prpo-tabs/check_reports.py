@@ -92,14 +92,21 @@ class _Ex:   # a list saved before the new columns gets them after GRC-MTD-VAL; 
     def __init__(self, at): self.config = lambda refresh=False: {"cols": ["G__GRC_MTD_VAL", "G__OTB_Q"], "updated_at": at}
 for _at, _want in (("2026-12-16T08:50:22", ["G__GRC_MTD_VAL", "G__MIN_GRC_Q", "G__GRC_ACH", "G__OTB_Q"]), ("2026-12-20T09:00:00", ["G__GRC_MTD_VAL", "G__OTB_Q"])):
     _e = _Ex(_at); px._with_new_cols(_e, *px.CFG_NEW["pln-var-po-pr-po-mj"]); assert _e.config()["cols"] == _want, _e.config()
+# 16-Dec-2026 (user): MAJ_CAT OP PR / SEG OP PR after AUTO PR; PR-PO's AUTO-OPT-CNT is now OTB OPT CNT = the summary's OPT_TAGGED
+for code, vk, sfx, path in (("pln-opt-pr-mj", "opt-pr-mj", "MAJCAT", ["MAJ_CAT", "MONTH"]), ("pln-opt-pr-seg", "opt-pr-seg", "SEG", ["MAJ_CAT", "RNG_SEG", "MONTH"])):
+    assert px.REPORTS[code][0] == vk and px.REPORTS[code][4] == path and "OPT_TAGGED" in px.REPORTS[code][5], px.REPORTS[code]
+    assert px.VIEWS[vk]["view"] == "V2RETAIL.AKS_GOLD.VW_OPT_PRPO_SUMMARY_" + sfx, px.VIEWS[vk]["view"]
+assert re.search(r'\["pln-auto-pr", "AUTO PR"\],\s*\["pln-opt-pr-mj", "MAJ_CAT OP PR"\], \["pln-opt-pr-seg", "SEG OP PR"\]\]', js), "option buttons after AUTO PR"
+assert {m[0]: m[1] for m in w["meas"]}["AUTO_OPT_CNT"] == "OTB OPT CNT" and "AUTO_OPT_CNT" in _wd
+assert "SUM(OPT_TAGGED) AS TG_N FROM V2RETAIL.AKS_GOLD.VW_OPT_PRPO_SUMMARY_MAJCAT" in w["from"]
 assert spec["pln-var-po-pr-po-mj"].get("sv") and spec["pln-trf-in-req"].get("sv"), "new default levels need a new saved-screen key"
-for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-trf-out", "pln-auto-pr", CODE):
+for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-trf-out", "pln-auto-pr", "pln-opt-pr-mj", "pln-opt-pr-seg", CODE):
     assert rpt.get(code) == spec[code], f"RPT[{code!r}] in stmj-explorer.js differs from page_spec()"
 print("ok: report", CODE, "and the RPT entries of the 3 button reports")
 
 if "--live" in sys.argv:
     # 12-Dec-2026 (user: "AUTO PR HAVE NO DATA"): the engine's view read must find the columns of a view outside PULSE (AKS_GOLD)
-    for vk in ("auto-pr", "pp-init", "trf-req"):
+    for vk in ("auto-pr", "pp-init", "trf-req", "opt-pr-mj", "opt-pr-seg"):
         m = px._vmeta(vk, refresh=True)
         assert m["cols"] and m["n"] > 0, f"{vk}: no columns / rows read from {px.VIEWS[vk]['view']}"
         assert "MAJ_CAT" in m["cols"], (vk, m["cols"][:5])
