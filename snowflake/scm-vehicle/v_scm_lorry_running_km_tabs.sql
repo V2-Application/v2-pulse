@@ -24,6 +24,9 @@
 --   showed 0 motion on most such days): HOLD + an exit = HOLD_CHECK 'CHECK - SAP GATE EXIT BUT GPS UNDER 30 KM'.
 --   New columns at the end: IALERT_LORRY (Y/N), SAP_GATE_EXITS, SAP_FIRST_EXIT (HH:MI of the first exit that day).
 --   DC_HUB / HUB_STORE now read GPSFIX with their filters (one copy of the logic instead of three, same rows).
+--   16-Dec-2026 (2): iAlert turned out NOT to be a daily feed (bulk only for 13 and 14-Dec, 0-6 rows other days), so a
+--   lorry flagged PENDING stayed out of the hold count for days. GPS PENDING now applies only to the newest completed day
+--   (yesterday); once the next day is in, a lorry still without iAlert km follows the normal rules (HOLD / DOUBTFUL).
 --   Old DDL: backup/V_SCM_LORRY_RUNNING_KM_*_20261216_before_gpspending.sql. SAP has no actual km (ZGEHD KMBEGIN = route
 --   distance, KMEND never filled).
 -- EDIT THIS FILE, not an old copy.
@@ -34,7 +37,8 @@ as
 with s as (
     select s.*,
            count_if(s.gps_source like 'ialert%') over (partition by s.lorry_no order by s.run_date
-                                                       rows between 7 preceding and 1 preceding) as ialert_days_7
+                                                       rows between 7 preceding and 1 preceding) as ialert_days_7,
+           max(s.run_date) over () as last_day    -- the newest completed day (yesterday): the only day that can be PENDING
     from V2RETAIL.SILVER.V_SCM_LORRY_RUNNING_KM s
 ),
 dq as (   -- a day whose GPS km came in incomplete: half the fleet or more under 30 km
@@ -53,14 +57,15 @@ x as (
            iff(sap.first_exit is null, null, substr(lpad(sap.first_exit, 6, '0'), 1, 2) || ':' || substr(lpad(sap.first_exit, 6, '0'), 3, 2)) as sap_first_exit,
            case when dq.incomplete and s.day_status = 'HOLD' then 'GPS DATA INCOMPLETE'
                 when s.gps_km_raw > 1000 then 'GPS KM INVALID'
-                when s.day_status = 'HOLD' and s.ialert_days_7 > 0 and coalesce(s.gps_source, '') not like 'ialert%' then 'GPS PENDING'
+                when s.day_status = 'HOLD' and s.run_date = s.last_day and s.ialert_days_7 > 0
+                     and coalesce(s.gps_source, '') not like 'ialert%' then 'GPS PENDING'
                 when s.day_status = 'HOLD' and (s.motion_hrs >= 1 or s.gps_confidence = 'LOW' or s.odometer < 0) then 'GPS DOUBTFUL'
            end as gps_flag
     from s
     join dq on dq.run_date = s.run_date
     left join sap on sap.lorry_key = replace(s.lorry_no, ' ', '') and sap.run_date = s.run_date
 )
-select * exclude (gps_flag, ialert_days_7, sap_gate_exits, sap_first_exit) replace (
+select * exclude (gps_flag, ialert_days_7, last_day, sap_gate_exits, sap_first_exit) replace (
     coalesce(gps_flag, day_status)              as day_status,
     iff(gps_flag is null, bgt_km, 0)            as bgt_km,
     iff(gps_flag is null, act_km, 0)            as act_km,
