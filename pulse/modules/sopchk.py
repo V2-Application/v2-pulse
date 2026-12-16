@@ -743,7 +743,7 @@ class Pack:
         placed = {}
         for n, s in enumerate(self.spec["sheets"]):
             fid = folder_ids.get(s.get("folder") or s.get("group", "")) or folder_ids.get("")   # a sheet's own "folder" wins over its group
-            if not fid:
+            if not fid or s.get("nolink"):   # "nolink" (15-Dec-2026, BGV / DOC trackers): a tab of the page, no library link of its own
                 continue
             code = "%s-%s" % (self.code, s["key"].lower().replace("_", "-"))
             # "mkind" (15-Dec-2026, INSTALLED FIXTURE VS BGT FIX GAP REPORT): the library section when it is not the sheet's kind
@@ -752,7 +752,7 @@ class Pack:
             cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
                         " values (%s,%s,%s,%s,%s,'Data Platform','link',%s,%s,%s) on conflict (code) do update"
                         " set name = excluded.name, description = excluded.description, url = excluded.url, matrix = excluded.matrix returning id",
-                        (code, s["title"], desc, "central" if self.tree == "central" else "department", self.owner, "%s?sheet=%s" % (self.page, s["key"]), [self.tag, "Excel"], matrix))
+                        (code, s.get("link_title") or s["title"], desc, "central" if self.tree == "central" else "department", self.owner, "%s?sheet=%s" % (self.page, s["key"]), [self.tag, "Excel"], matrix))
             rpt = cur.fetchone()["id"]
             placed[rpt] = fid
             cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (fid, rpt))
@@ -1350,6 +1350,10 @@ def seed(cur, rid=None):
         instfix.INSTFIX.seed(cur)
     from . import gndgx   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (L-ART layout, 15-Dec-2026)
     gndgx.seed(cur)
+    from . import bgvx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > BGV TRACKER REPORT (15-Dec-2026)
+    bgvx.seed(cur)
+    from . import docgx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > DOCUMENT COLLECTION TRACKER (15-Dec-2026)
+    docgx.seed(cur)
     try:   # Audit > AUDIT-COCKPIT: link to the CEO-style Audit Cockpit page (audit_cockpit.py), after the Audit folders exist
         from . import audit_cockpit
         audit_cockpit.seed(cur)
