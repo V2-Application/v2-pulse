@@ -20,6 +20,7 @@ from ..data.contracts import freshness
 from ..iam.context import Ctx
 from ..web import envelope, require
 from . import report_import as rimp
+from ..iam.private import report_ok, tree_ok
 from .portals import pulse_url, visible as portal_visible
 
 router = APIRouter(prefix="/api/v1")
@@ -39,6 +40,8 @@ def can_see_all_trees(ctx: Ctx, section: str = "reports") -> bool:
 
 
 def can_see_tree(ctx: Ctx, tree: str, section: str = "reports") -> bool:
+    if not tree_ok(tree, ctx):   # belongs to named people: no role opens it
+        return False
     # custom (admin-created) top-level trees are visible to everyone, like Central.
     if tree == "central" or tree.startswith("custom:") or can_see_all_trees(ctx, section):
         return True
@@ -46,6 +49,8 @@ def can_see_tree(ctx: Ctx, tree: str, section: str = "reports") -> bool:
 
 
 def can_edit_tree(ctx: Ctx, tree: str, section: str = "reports") -> bool:
+    if not tree_ok(tree, ctx):
+        return False
     if ctx.can(section + ".tree.all"):
         return True
     if tree == "central":
@@ -232,7 +237,7 @@ def _load_tree(cur, tree, ctx, section="reports"):
     items = []
     for i in cur.fetchall():
         if i["kind"] == "report":
-            if i["r_status"] == "deprecated" or not _roles_ok(i["r_aud"], ctx, section):
+            if i["r_status"] == "deprecated" or not _roles_ok(i["r_aud"], ctx, section) or not report_ok(i["r_code"], ctx):
                 continue
             extra = {"report": {"code": i["r_code"], "name": i["r_name"], "kind": i["r_kind"], "status": i["r_status"],
                                 "description": i["r_desc"], "owner_dept": i["r_owner"], "matrix": i["r_matrix"]}}
@@ -314,12 +319,18 @@ class FolderIn(BaseModel):
     audience_roles: list[str] = []
 
 
-def _place(cur, table, parent_col, parent_id, moved_id, position):
-    """Put moved_id at 0-based `position` among its siblings and renumber them 10, 20, 30 ..."""
+def _place(cur, table, parent_col, parent_id, moved_id, position, before_id=None):
+    """Put moved_id at 0-based `position` among its siblings (or right before the sibling `before_id`) and renumber them
+    10, 20, 30 ... Folders with equal sort_order keep the order the library shows them in: by name."""
     extra = " and not is_archived" if table == "nav.folder" else ""
-    cur.execute("select id from %s where %s is not distinct from %%s%s order by sort_order, id" % (table, parent_col, extra),
+    cur.execute("select id from %s where %s is not distinct from %%s%s order by sort_order, %sid"
+                % (table, parent_col, extra, "lower(name), " if table == "nav.folder" else ""),
                 (parent_id,))
     ids = [r["id"] for r in cur.fetchall() if str(r["id"]) != str(moved_id)]
+    if before_id:
+        position = next((i for i, x in enumerate(ids) if str(x) == str(before_id)), None)
+        if position is None:
+            raise HTTPException(409, "The folders here have changed. Refresh the page and try again.")
     pos = len(ids) if position is None else max(0, min(int(position), len(ids)))
     ids.insert(pos, uuid.UUID(str(moved_id)))
     for i, x in enumerate(ids):
@@ -367,6 +378,7 @@ class FolderUpdate(BaseModel):
 class MoveIn(BaseModel):
     parent_id: str | None = None
     sort_order: int | None = None
+    before_id: str | None = None   # place right before this sibling (wins over sort_order)
 
 
 class ItemIn(BaseModel):
@@ -610,9 +622,14 @@ def _tree_routes(section: str):
                         (new_path, f["path"], f["path"] + "%"))
             cur.execute("update nav.folder set parent_id = %s, updated_at = now(), updated_by = %s where id = %s",
                         (newp["id"] if newp else None, ctx.user_id, fid))
-            _place(cur, "nav.folder", _sibling_scope(f), newp["id"] if newp else None, fid, body.sort_order)
+            _place(cur, "nav.folder", _sibling_scope(f), newp["id"] if newp else None, fid, body.sort_order,
+                   body.before_id)
+            # a chosen place (not just "into that folder") is kept when the start-up seeds run again (seed.run)
+            chosen = bool(body.before_id) or str(newp["id"] if newp else None) == str(f["parent_id"])
+            cur.execute("update nav.folder set user_ordered = %s where id = %s", (chosen, fid))
             audit.action(cur, ctx, section + ".folder.move", "folder", fid,
-                         {"from_parent": f["parent_id"], "to_parent": body.parent_id, "sort_order": body.sort_order},
+                         {"from_parent": f["parent_id"], "to_parent": body.parent_id, "sort_order": body.sort_order,
+                          "before_id": body.before_id},
                          req=request)
         return {"ok": True}
 
@@ -702,7 +719,8 @@ def _csv_safe(v):
 def _report(cur, code, ctx):
     cur.execute("select * from rpt.report where code = %s", (code,))
     r = cur.fetchone()
-    if not r or (r["status"] == "draft" and not ctx.can("reports.manage")) or not _roles_ok(r["audience_roles"], ctx):
+    if not r or (r["status"] == "draft" and not ctx.can("reports.manage")) or not _roles_ok(r["audience_roles"], ctx) \
+            or not report_ok(code, ctx):
         raise HTTPException(404, "Report not found.")
     return r
 
@@ -750,7 +768,7 @@ def catalog(q: str = "", kind: str = "", layer: str = "", owner_dept: str = "", 
                     " and (%s = '' or kind = %s) and (%s = '' or layer = %s) and (%s = '' or owner_dept = %s)"
                     " and status <> 'deprecated' order by layer, owner_dept nulls first, name limit 500",
                     (q, "%" + q.lower() + "%", "%" + q.lower() + "%", kind, kind, layer, layer, owner_dept, owner_dept))
-        rows = [r for r in cur.fetchall() if _roles_ok(r["audience_roles"], ctx)
+        rows = [r for r in cur.fetchall() if _roles_ok(r["audience_roles"], ctx) and report_ok(r["code"], ctx)
                 and (r["status"] == "live" or ctx.can("reports.manage"))]
     return envelope([_shape_report(r) for r in rows])
 

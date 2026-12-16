@@ -1803,7 +1803,7 @@ def _make(code, spec):
         grain=v["grain"], first_dims=first, search=[k for k in levels if k in ("ZONE", "REG", "STATE", "CLUSTER", "RDC", "ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FESTIVAL",
                                                                                "PERIOD", "FY_WK", "MC", "ART", "CLR", "PLAN_STATUS", "VND", "PLAN_AREA", "PLAN", "ITEM")] or lead,
         rank_sql=tile_sql["T_MAIN"], sort_re=r"^" + re.escape(default_cols[0]) + r"$", file_stem=code.upper().replace("-", "_"),
-        rebuild=None, unique_grain=False, detail_levels=[], rollup=True, grain_order=v.get("grain_order"),
+        rebuild=None, unique_grain=bool(v.get("unique")), detail_levels=[], rollup=True, grain_order=v.get("grain_order"),
         level_order=v.get("level_order"), sort_as=v.get("sort_as"), pick=v.get("pick"),   # 3-Dec: pick (grid-avg-gap-dtl LEVEL)
         sort_rows=v.get("sort_rows"))
 
@@ -2085,13 +2085,13 @@ REPORTS["pln-auto-pr"] = ("auto-pr", "AUTO PR · MAJ-CAT (LIVE)", "report_detail
                           ["MAJ_CAT", "MONTH"], ["AUTO_PR_Q", "TRF_OUT", "DC_CL_MBQ", "DC_CL_STK"])
 # MAJ_CAT OP PR / SEG OP PR buttons (16-Dec-2026, user: "side of auto pr i want two button maj_cat OP Pr and Seg OP PR"): DFS OPTION
 # PRPO SUMMARY by maj-cat x month and by maj-cat x range segment x month, every figure as the DFS page shows it. RNG_SEG (E / V / P /
-# SP) is the price range segment, not the report's SEG.
+# SP) is the price range segment, not the report's SEG. Not to be confused with pln-opt-pr-seg, the menu's OPT PR LIVE (SEG).
 _OPS_COLS = [("TOTAL_OPT", "TOTAL OPT", "d"), ("PUR_QTY", "PUR QTY", "q"), ("LM_OTB", "LM OTB", "q"), ("REV_PUR_QTY", "REV PUR QTY", "q"),
              ("PEND_PO_QTY", "PEND PO QTY", "q"), ("OTB", "OTB", "q"), ("GEN_CLR_AVAIL", "GEN CLR AVAIL", "d"),
              ("GEN_CLR_TAGGED", "GEN CLR TAGGED", "d"), ("GEN_CLR_UNTAGGED", "GEN CLR UNTAGGED", "d"), ("OPT_TO_BE_TAG", "OPT TO BE TAG", "d"),
              ("OPT_TAGGED", "NO OF OPT TAGGED", "d"), ("OPT_UNTAGGED", "NO OF OPT UNTAGGED", "d")]
-for _vk, _sfx, _code, _ttl, _seg in (("opt-pr-mj", "MAJCAT", "pln-opt-pr-mj", "MAJ_CAT OP PR · OPTION SUMMARY", []),
-                                     ("opt-pr-seg", "SEG", "pln-opt-pr-seg", "SEG OP PR · OPTION SUMMARY",
+for _vk, _sfx, _code, _ttl, _seg in (("oppr-mj", "MAJCAT", "pln-oppr-mj", "MAJ_CAT OP PR · OPTION SUMMARY", []),
+                                     ("oppr-seg", "SEG", "pln-oppr-seg", "SEG OP PR · OPTION SUMMARY",
                                       [("RNG_SEG", "RNG SEG", "RNG_SEG", None)])):
     VIEWS[_vk] = dict(
         view=_OPS_VIEW + _sfx, month=False, asof="EXECUTED_AT", grain=["MAJ_CAT"] + [x[0] for x in _seg] + ["MONTH_YEAR"],
@@ -2107,6 +2107,111 @@ for _vk, _sfx, _code, _ttl, _seg in (("opt-pr-mj", "MAJCAT", "pln-opt-pr-mj", "M
 REPORTS["pln-trf-req-out"] = ("trf-req-out", "TRF IN REQ vs TRF OUT · RDC-MJ", "report_detail", "detail",
                               ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["CM_TRF_OUT"])   # 12-Dec-2026 (user): only CM TRF OUT; the rest in Columns
 
+
+# ── GRID CONTRIBUTION > FIT > CONTRIBUTION REPORT · NAT-FIT (16-Dec-2026, V65022 / Mohit Kumar, user: "in DFS I made a
+# contribution report on national and store level per hierarchy - I want the report here in exactly the same format; FIT
+# national first"). DFS's own rows: sale-plan Planning > Contribution % (ARS) > Contribution Report saves each load in
+# V2RETAIL.AKS_BRONZE.CONT_REPORT_NAT (one batch per load, CONT_REPORT_BATCH); view PULSE.V_PLN_CONT_NAT_FIT = the latest
+# LOADED national FIT batch (snowflake/cont-report/v_pln_cont_nat_fit.sql), so a new load in DFS shows here (5-minute meta).
+# The columns are DFS's layout, in its order (pulse/modules/mis_cont_report_nat.json = DFS planning-service
+# config/contReportLayout.js levels.NAT): A-E (SEG, DIV, SUB DIV, MAJCAT, FIT) are the drill path, every other column a value
+# column under DFS's two heading rows, band / period (REF-1 / L7D ...: the period names are the load's own, CONT_REPORT_BATCH
+# .HEAD). REF blocks the load left out (ACTIVE_BLOCKS) are not shown, as in DFS. One row = one MAJCAT x FIT; on TOTAL /
+# sub-total rows quantities and values add up, % / ratio / text columns are blank (DFS has no totals).
+# Remove this block, the RPT entry in stmj-explorer.js and the library item to undo.
+def _cont_layout(name):
+    import json
+    import os
+    with open(os.path.join(os.path.dirname(__file__), name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+_CONT_LV = {"A_SEG": "SEG", "B_DIV": "DIV", "C_SUB_DIV": "SUB_DIV", "D_MAJCAT": "MAJ_CAT", "E_FIT": "FIT"}
+# per-row columns (a sum would mean nothing): every % column and these ratios / rates
+_CONT_ROWWISE = re.compile(r"^(APF|AVG DNSTY|PER PC AREA|LISTING|FIT ACT/IN|STR|GP-PSF|GP-PSF \(MAJ\)|ALGO|CHECK|REF ST GRP-NEW|REF ST GRP-OLD)$")
+# ST level (16-Dec-2026): A-B (ST-CD, ST-NM) and M-Q (SEG ... FIT) are the drill path
+_CONT_LV_ST = {"A_ST_CD": "ST_CD", "B_ST_NM": "ST_NM", "M_SEG": "SEG", "N_DIV": "DIV", "O_SUB_DIV": "SUB_DIV", "P_MAJCAT": "MAJ_CAT",
+               "Q_FIT": "FIT"}
+
+
+def _cont_date(fmt):
+    """An Excel date format (ST OP DATE ...): the view gives the date as DFS shows it, dd-Mon-yy text."""
+    return "mmm" in (fmt or "")
+
+
+def _cont_numfmt(fmt):
+    """DFS's own cell formatting (AksContReport.jsx formatter) for an Excel format code, as V2Pulse column formatting
+    (mis_xl_format num): decimals = the zeros after the point, always Indian grouping (DFS: Intl en-IN), "-" for zero
+    in the accounting formats ("-"??), negatives in brackets where the code has \\( (else a plain minus); no code = General
+    (up to 4 decimals)."""
+    f = fmt or ""
+    first = re.sub(r'\\.', "", re.sub(r'"[^"]*"', "", re.sub(r"\[[^\]]*\]", "", f.split(";")[0])))
+    dec = len((re.search(r"\.(0+)", first) or [None, ""])[1])
+    num = {"dec": 4, "cat": "gen"} if not f else {"dec": dec}
+    num["neg"] = "paren" if "\\(" in f else "minus"
+    if '"-"' in f:
+        num["blank"] = "dash"
+    return num
+
+
+def _cont_meas(L, lv=_CONT_LV):
+    out = []
+    for c in L["columns"]:
+        k = c["key"]
+        if k in lv:
+            continue
+        lab = c["label"] or c["col"]
+        fmt = c["fmt"] or ""
+        if not c["num"] or _cont_date(fmt):
+            # "f" = a value column holding text, shown as it is ("t" is a store / product column, read from the row's labels)
+            out.append(RAW(k, lab, f"IFF(COUNT(*) = 1, MAX({k}), NULL)", "f"))
+            continue
+        f = "p" if "%" in fmt else "x"
+        one = "%" in fmt or _CONT_ROWWISE.match(lab)
+        x = f"NULLIF({k}, 0)" if '"-"' in fmt else k   # DFS shows "-" for a zero in the accounting formats
+        out.append(RAW(k, lab, f"IFF(COUNT(*) = 1, MAX({x}), NULL)" if one else f"SUM({x})", f))
+    return out
+
+
+_CONT_NAT = _cont_layout("mis_cont_report_nat.json")
+VIEWS["cont-nat-fit"] = dict(
+    view=f"{SCH}.V_PLN_CONT_NAT_FIT", month=False, asof="LOADED_AT", grain=["SRC_ROW"], products=False, stores=False,
+    src="DFS Contribution Report (Planning > Contribution % (ARS)), level National, hierarchy FIT - the latest load, "
+        "V2RETAIL.AKS_BRONZE.CONT_REPORT_NAT via PULSE.V_PLN_CONT_NAT_FIT",
+    note="CONTRIBUTION REPORT · NAT-FIT: DFS's Contribution Report (sheet NAT-FIT of the ST-MAJ-FIT MODEL workbook), one row per "
+         "MAJCAT x FIT, in DFS's format - same columns, order and heading bands. The numbers are DFS's own (its latest FIT load: "
+         "a new load in DFS shows here within 5 minutes). REF blocks not loaded in DFS are not shown. TOTAL / sub-totals add up "
+         "the quantities and values; % and ratio columns are per row only.",
+    extra=[("SEG", "SEG", "SEG", None), ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None),
+           ("MAJ_CAT", "MAJCAT", "MAJ_CAT", None), ("FIT", "FIT", "FIT", None)],
+    meas=_cont_meas(_CONT_NAT) + [("N_MAJCAT", "MAJCATS", "q", "cd", ("MAJ_CAT",), False)],
+    tile=("N_MAJCAT", "Maj-cats"))
+REPORTS["pln-cont-nat-fit"] = ("cont-nat-fit", "CONTRIBUTION REPORT · NAT-FIT", "report_detail", "detail",
+                               ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
+                               [c["key"] for c in _CONT_NAT["columns"] if c["key"] not in _CONT_LV])
+
+# ── GRID CONTRIBUTION > FIT > CONTRIBUTION REPORT · ST-FIT (16-Dec-2026, V65022 / Mohit Kumar, user: "now similarly the store
+# level report for FIT"): DFS's Store level (sheet ST-FIT), the latest LOADED store FIT batch of AKS_BRONZE.CONT_REPORT_ST via
+# PULSE.V_PLN_CONT_ST_FIT (snowflake/cont-report/v_pln_cont_st_fit.sql; columns pulse/modules/mis_cont_report_st.json = DFS
+# levels.ST). One row = one store x MAJCAT x FIT (~12 lakh rows): the view has one row per SRC_ROW (unique), so a page is read
+# without a GROUP BY. Rows in DFS's order: store, then DFS's row. OP DATE ... come as dd-Mon-yy text, as DFS shows them.
+_CONT_ST = _cont_layout("mis_cont_report_st.json")
+VIEWS["cont-st-fit"] = dict(
+    view=f"{SCH}.V_PLN_CONT_ST_FIT", month=False, asof="LOADED_AT", grain=["SRC_ROW"], products=False, stores=False, unique=True,
+    src="DFS Contribution Report (Planning > Contribution % (ARS)), level Store, hierarchy FIT - the latest load, "
+        "V2RETAIL.AKS_BRONZE.CONT_REPORT_ST via PULSE.V_PLN_CONT_ST_FIT",
+    note="CONTRIBUTION REPORT · ST-FIT: DFS's Contribution Report (sheet ST-FIT of the ST-MAJ-FIT MODEL workbook), one row per "
+         "store x MAJCAT x FIT, in DFS's format - same columns, order and heading bands. The numbers are DFS's own (its latest FIT "
+         "load: a new load in DFS shows here within 5 minutes). REF blocks not loaded in DFS are not shown. Rows in DFS's order "
+         "(store, then DFS's row); pick stores / maj-cats in the filters.",
+    extra=[("ST", "ST-CD", "ST_CD", None), ("ST_NM", "ST-NM", "ST_NM", None), ("SEG", "SEG", "SEG", None),
+           ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None), ("MAJ_CAT", "MAJCAT", "MAJ_CAT", None),
+           ("FIT", "FIT", "FIT", None)],
+    meas=_cont_meas(_CONT_ST, _CONT_LV_ST) + [("N_ROW", "ROWS", "q", "cd", ("SRC_ROW",), False)],
+    tile=("N_ROW", "Rows"))
+REPORTS["pln-cont-st-fit"] = ("cont-st-fit", "CONTRIBUTION REPORT · ST-FIT", "report_detail", "detail",
+                              ["ST", "ST_NM", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
+                              [c["key"] for c in _CONT_ST["columns"] if c["key"] not in _CONT_LV_ST])
 
 EXPLORERS = {code: _make(code, spec) for code, spec in REPORTS.items()}
 
@@ -2130,6 +2235,86 @@ def _with_new_cols(ex, until, after, new):
 
 for _code, _new in CFG_NEW.items():
     _with_new_cols(EXPLORERS[_code], *_new)
+
+
+def _cont_config(ex, L, level, lv=_CONT_LV, hier="FIT", freeze=None):
+    """Until a MIS admin saves a column set: DFS's layout - the load's columns (REF blocks it left out dropped), DFS's labels,
+    heading bands "BAND / PERIOD" (two tiers) with the load's own period names (CONT_REPORT_BATCH.HEAD, per column), and
+    DFS's number format per column (_cont_numfmt)."""
+    import json
+    base = ex.config
+    cache = {"at": 0, "val": None}
+    dfs_fmts = {"G__" + c["key"]: {"num": _cont_numfmt(c["fmt"])} for c in L["columns"]
+                if c["num"] and not _cont_date(c["fmt"]) and c["key"] not in lv}
+    # 16-Dec-2026 (user: "SEG, DIV, SUB DIV, MAJ CAT and FIT should also be in PRODUCT HIERARCHY"): the drill-path columns
+    # (_d_<level column>) stand first under DFS's band PART-B (PRODUCT HIERACHY), as columns A-E do in DFS; the band's
+    # columns are frozen together so its heading is not split between the frozen and the scrolling part
+    # ST (16-Dec-2026): the drill columns stand where DFS has them in the band (A-B, M-Q), between its other columns
+    pb_band = next(c["band"] for c in L["columns"] if c["key"] in lv)
+    pb_dims = ["_d_" + v for v in lv.values()]
+    pb_seq = [("_d_" + lv[c["key"]]) if c["key"] in lv else "G__" + c["key"] for c in L["columns"] if c["band"] == pb_band]
+
+    def part_b(layout):
+        lay = dict(layout or {})
+        groups = [dict(g, cols=list(g.get("cols") or [])) for g in lay.get("groups") or []]
+        g = next((x for x in groups if x.get("name") == pb_band), None)
+        if g is None:
+            g = {"name": pb_band, "cols": []}
+            groups.insert(0, g)
+        have = set(g["cols"]) | set(pb_dims)
+        g["cols"] = [c for c in pb_seq if c in have] + [c for c in g["cols"] if c not in pb_seq]
+        order = list(lay.get("order") or [])
+        if order:
+            order = [c for c in order if c not in g["cols"]]
+            order = g["cols"] + order
+        lay.update(groups=groups, order=order)
+        if not lay.get("frozen"):
+            lay["frozen"] = {c: 1 for c in (freeze or g["cols"])}
+        return lay
+
+    def config(refresh=False):
+        own = base(refresh)
+        if own.get("updated_by") is not None or own.get("updated_at") is not None:
+            # a saved column set: DFS's number formats under the admin's own (theirs win per column), PART-B as DFS
+            return dict(own, layout=part_b(own.get("layout")), formats=dict(dfs_fmts, **(own.get("formats") or {})))
+        if not refresh and cache["val"] is not None and time.time() - cache["at"] < 300:
+            return cache["val"]
+        head, blocks = None, None
+        try:
+            _n, rows = _read("SELECT TO_VARCHAR(HEAD), ACTIVE_BLOCKS FROM V2RETAIL.AKS_BRONZE.CONT_REPORT_BATCH WHERE REPORT_LEVEL = %s"
+                             " AND STATUS = 'LOADED' AND COALESCE(HIERARCHY, 'FIT') = %s ORDER BY BATCH_ID DESC LIMIT 1", [level, hier])
+            if rows:
+                head = json.loads(rows[0][0]) if rows[0][0] else None
+                if rows[0][1]:
+                    blocks = {int(x) + 1 for x in str(rows[0][1]).split(",") if x.strip().isdigit()}
+        except Exception:  # noqa: BLE001 - the layout's own names, every block
+            pass
+        cols, labels, groups = [], {}, []
+        for i, c in enumerate(L["columns"]):
+            if c["key"] in lv or (blocks and c["block"] and c["block"] not in blocks):
+                continue
+            cid = "G__" + c["key"]
+            cols.append(cid)
+            labels[cid] = c["label"] or c["col"]
+            per = c["sub"]
+            if per and head and i < len(head) and isinstance(head[i], list) and len(head[i]) > 1 and head[i][1]:
+                per = str(head[i][1])
+            name = " / ".join(x for x in (c["band"], per) if x)
+            if not name:
+                continue
+            if groups and groups[-1]["name"] == name and groups[-1]["cols"][-1] == cols[-2]:
+                groups[-1]["cols"].append(cid)
+            else:
+                groups.append({"name": name, "cols": [cid]})
+        val = dict(own, cols=cols, labels=labels, layout=part_b(dict(own.get("layout") or {}, order=list(cols), groups=groups)),
+                   formats=dict(dfs_fmts, **(own.get("formats") or {})))
+        cache.update(at=time.time(), val=val)
+        return val
+    ex.config = config
+
+
+_cont_config(EXPLORERS["pln-cont-nat-fit"], _CONT_NAT, "NAT")
+_cont_config(EXPLORERS["pln-cont-st-fit"], _CONT_ST, "ST", _CONT_LV_ST, freeze=["_d_ST_CD", "_d_ST_NM"])
 
 
 def routers():

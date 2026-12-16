@@ -92,6 +92,12 @@ select.in, input.in { background:var(--surface); border:1px solid var(--border);
 .sech h2 { margin:0; font-size:16px; font-weight:600; }
 .sech .pill { background:var(--brand-soft); color:var(--brand); border-radius:999px; padding:1px 9px; font-size:12px; font-weight:600; }
 .sech .grow { flex:1; }
+.lbar { display:flex; gap:10px 22px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+.lbar .lf { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.lbar .cl { font-size:12px; color:var(--text-3); }
+.lbar b { color:var(--text-2); font-weight:600; }
+.badtx { color:var(--bad); }
+input.in[aria-invalid="true"] { border-color:var(--bad); }
 .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; }
 .card { background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--k, var(--brand)); border-radius:var(--radius);
   box-shadow:var(--shadow); padding:12px 14px; cursor:pointer; text-align:left; width:100%; }
@@ -171,6 +177,6 @@ td.good { color:var(--ok); } td.bad { color:var(--bad); }
     <div class="foot" id="foot"></div>
   </main>
 </div>
-<script src="/cmd/deck.js?v=20261216a"></script>
+<script src="/cmd/deck.js?v=20261216b"></script>
 </body>
 </html>

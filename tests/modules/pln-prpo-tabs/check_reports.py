@@ -93,20 +93,24 @@ class _Ex:   # a list saved before the new columns gets them after GRC-MTD-VAL; 
 for _at, _want in (("2026-12-16T08:50:22", ["G__GRC_MTD_VAL", "G__MIN_GRC_Q", "G__GRC_ACH", "G__OTB_Q"]), ("2026-12-20T09:00:00", ["G__GRC_MTD_VAL", "G__OTB_Q"])):
     _e = _Ex(_at); px._with_new_cols(_e, *px.CFG_NEW["pln-var-po-pr-po-mj"]); assert _e.config()["cols"] == _want, _e.config()
 # 16-Dec-2026 (user): MAJ_CAT OP PR / SEG OP PR after AUTO PR; PR-PO's AUTO-OPT-CNT is now OTB OPT CNT = the summary's OPT_TAGGED
-for code, vk, sfx, path in (("pln-opt-pr-mj", "opt-pr-mj", "MAJCAT", ["MAJ_CAT", "MONTH"]), ("pln-opt-pr-seg", "opt-pr-seg", "SEG", ["MAJ_CAT", "RNG_SEG", "MONTH"])):
+for code, vk, sfx, path in (("pln-oppr-mj", "oppr-mj", "MAJCAT", ["MAJ_CAT", "MONTH"]), ("pln-oppr-seg", "oppr-seg", "SEG", ["MAJ_CAT", "RNG_SEG", "MONTH"])):
     assert px.REPORTS[code][0] == vk and px.REPORTS[code][4] == path and "OPT_TAGGED" in px.REPORTS[code][5], px.REPORTS[code]
     assert px.VIEWS[vk]["view"] == "V2RETAIL.AKS_GOLD.VW_OPT_PRPO_SUMMARY_" + sfx, px.VIEWS[vk]["view"]
-assert re.search(r'\["pln-auto-pr", "AUTO PR"\],\s*\["pln-opt-pr-mj", "MAJ_CAT OP PR"\], \["pln-opt-pr-seg", "SEG OP PR"\]\]', js), "option buttons after AUTO PR"
+assert re.search(r'\["pln-auto-pr", "AUTO PR"\],\s*\["pln-oppr-mj", "MAJ_CAT OP PR"\], \["pln-oppr-seg", "SEG OP PR"\]\]', js), "option buttons after AUTO PR"
+assert px.VIEWS["opt-pr-seg"]["view"] == "V2RETAIL.PULSE.V_PLN_OPT_PR_SEG" and px.REPORTS["pln-opt-pr-seg"][1].startswith("OPT PR LIVE (SEG)"), "the menu's OPT PR LIVE (SEG) is its own report"
+_top = []   # the literal's report codes as written (json.loads would silently keep only the last of two)
+json.loads(m.group(1), object_pairs_hook=lambda p: (_top.append([k for k, _v in p]), dict(p))[1])
+assert len(_top[-1]) == len(set(_top[-1])), "a report code is twice in RPT"
 assert {m[0]: m[1] for m in w["meas"]}["AUTO_OPT_CNT"] == "OTB OPT CNT" and "AUTO_OPT_CNT" in _wd
 assert "SUM(OPT_TAGGED) AS TG_N FROM V2RETAIL.AKS_GOLD.VW_OPT_PRPO_SUMMARY_MAJCAT" in w["from"]
 assert spec["pln-var-po-pr-po-mj"].get("sv") and spec["pln-trf-in-req"].get("sv"), "new default levels need a new saved-screen key"
-for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-trf-out", "pln-auto-pr", "pln-opt-pr-mj", "pln-opt-pr-seg", CODE):
+for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-trf-out", "pln-auto-pr", "pln-oppr-mj", "pln-oppr-seg", "pln-opt-pr-seg", CODE):
     assert rpt.get(code) == spec[code], f"RPT[{code!r}] in stmj-explorer.js differs from page_spec()"
 print("ok: report", CODE, "and the RPT entries of the 3 button reports")
 
 if "--live" in sys.argv:
     # 12-Dec-2026 (user: "AUTO PR HAVE NO DATA"): the engine's view read must find the columns of a view outside PULSE (AKS_GOLD)
-    for vk in ("auto-pr", "pp-init", "trf-req", "opt-pr-mj", "opt-pr-seg"):
+    for vk in ("auto-pr", "pp-init", "trf-req", "oppr-mj", "oppr-seg", "opt-pr-seg"):
         m = px._vmeta(vk, refresh=True)
         assert m["cols"] and m["n"] > 0, f"{vk}: no columns / rows read from {px.VIEWS[vk]['view']}"
         assert "MAJ_CAT" in m["cols"], (vk, m["cols"][:5])

@@ -275,7 +275,7 @@ class Pack:
                 rows, total = self._sql_page(s, key, ctx, q, flt, offset, srt, d)
             else:
                 data = _apply(s, self._data(s, key, ctx, d), q, flt)
-                sub = _subtotal(s, data) if s["kind"] == "one" else None   # of the filtered stores, at every level
+                sub = _subtotal(s, data) if s["kind"] == "one" and not s.get("nosub") else None   # of the filtered stores, at every level ("nosub": a Retail Support SUMMARY tab, 16-Dec-2026)
                 if lv:
                     data = _rollup(s, data, lv)
                     if sub:
@@ -1368,6 +1368,8 @@ def seed(cur, rid=None):
         instfix.INSTFIX.seed(cur)
     from . import gndgx   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (L-ART layout, 15-Dec-2026)
     gndgx.seed(cur)
+    from . import mis_asn_explorers   # PO COMT > ASN > ASN DETAILED REPORT, the MIS grid /mis/asn-report (16-Dec-2026)
+    mis_asn_explorers.seed(cur)
     from . import bgvx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > BGV TRACKER REPORT (15-Dec-2026)
     bgvx.seed(cur)
     from . import docgx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > DOCUMENT COLLECTION TRACKER (15-Dec-2026)

@@ -13,21 +13,59 @@
 -- 15-Dec-2026 (2): V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX = the same fix over ALL dates and sizes. The main page
 --   (master scm-lorry-running-km) and the ONE LINER dashboard (bi dataset scm_lorry_running_km) read it in place of
 --   V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM (another role's view, not visible to PROGRAMMER_DEV_ROLE).
+-- 16-Dec-2026 piyush (user: "some vehicles show 0 km while they are moving"; root cause in BRONZE.SCM_GPS_DAILY_KM, which
+--   the GPS app reloads whole at ~02:31 and ~12:00 IST): the 02:31 load carries yesterday WITHOUT iAlert km, so lorries
+--   tracked by iAlert fall back to Track360 = ~0 km; 14-Dec Track360 itself failed (LOW confidence, negative odometer) on
+--   48.4 % of the fleet, just under the 50 % rule. Two more flags, both not counted as hold / running (like the two above):
+--   * GPS PENDING: HOLD, the lorry had iAlert km in the 7 days before, but the day's km is not from iAlert (iAlert km not
+--     loaded yet) - becomes RUNNING / HOLD by itself once the GPS app loads iAlert for the day
+--   * GPS DOUBTFUL: HOLD, but the GPS row contradicts itself: 1 h or more in motion, LOW confidence or a negative odometer
+--   SAP gate exits (YWM_GENR, BRONZE.ZGEHD) are shown, not used to clear a hold (an exit is a document time and the GPS
+--   showed 0 motion on most such days): HOLD + an exit = HOLD_CHECK 'CHECK - SAP GATE EXIT BUT GPS UNDER 30 KM'.
+--   New columns at the end: IALERT_LORRY (Y/N), SAP_GATE_EXITS, SAP_FIRST_EXIT (HH:MI of the first exit that day).
+--   DC_HUB / HUB_STORE now read GPSFIX with their filters (one copy of the logic instead of three, same rows).
+--   16-Dec-2026 (2): iAlert turned out NOT to be a daily feed (bulk only for 13 and 14-Dec, 0-6 rows other days), so a
+--   lorry flagged PENDING stayed out of the hold count for days. GPS PENDING now applies only to the newest completed day
+--   (yesterday); once the next day is in, a lorry still without iAlert km follows the normal rules (HOLD / DOUBTFUL).
+--   Old DDL: backup/V_SCM_LORRY_RUNNING_KM_*_20261216_before_gpspending.sql. SAP has no actual km (ZGEHD KMBEGIN = route
+--   distance, KMEND never filled).
 -- EDIT THIS FILE, not an old copy.
 
 create or replace view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX copy grants
-comment = 'LORRY RUNNING KM - all dates and sizes: rows/columns of SILVER.V_SCM_LORRY_RUNNING_KM. 15-Dec-2026: GPS DATA INCOMPLETE days (half the fleet or more under 30 km) and GPS KM INVALID (over 1000 km a day) are not counted as hold / running. Read by master scm-lorry-running-km and bi dataset scm_lorry_running_km. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
+comment = 'LORRY RUNNING KM - all dates and sizes: rows/columns of SILVER.V_SCM_LORRY_RUNNING_KM + IALERT_LORRY, SAP_GATE_EXITS, SAP_FIRST_EXIT. Not counted as hold / running: GPS DATA INCOMPLETE (half the fleet or more under 30 km), GPS KM INVALID (over 1000 km), GPS PENDING (iAlert lorry whose iAlert km for the day is not loaded yet), GPS DOUBTFUL (GPS row contradicts itself). Read by masters scm-lorry-running-km(-dc-hub/-hub-store) and bi datasets scm_lorry_running_km*. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
 as
-with dq as (   -- a day whose GPS km came in incomplete: half the fleet or more under 30 km
-    select run_date, count_if(day_status <> 'RUNNING') / count(*) >= 0.5 incomplete
-    from V2RETAIL.SILVER.V_SCM_LORRY_RUNNING_KM group by 1
+with s as (
+    select s.*,
+           count_if(s.gps_source like 'ialert%') over (partition by s.lorry_no order by s.run_date
+                                                       rows between 7 preceding and 1 preceding) as ialert_days_7,
+           max(s.run_date) over () as last_day    -- the newest completed day (yesterday): the only day that can be PENDING
+    from V2RETAIL.SILVER.V_SCM_LORRY_RUNNING_KM s
+),
+dq as (   -- a day whose GPS km came in incomplete: half the fleet or more under 30 km
+    select run_date, count_if(day_status <> 'RUNNING') / count(*) >= 0.5 as incomplete
+    from s group by 1
+),
+sap as (  -- SAP gate exits (YWM_GENR, BRONZE.ZGEHD) of the lorry on the day: shown, not used to clear a hold
+    select upper(replace(lrno, ' ', '')) as lorry_key, try_to_date(exdate, 'YYYYMMDD') as run_date,
+           count(distinct pcode || '-' || extime) as exits, min(extime) as first_exit
+    from V2RETAIL.BRONZE.ZGEHD
+    where exdate >= '20261001' and try_to_date(exdate, 'YYYYMMDD') is not null and nullif(trim(lrno), '') is not null
+    group by 1, 2
 ),
 x as (
-    select s.*, case when dq.incomplete and s.day_status = 'HOLD' then 'GPS DATA INCOMPLETE'
-                     when s.gps_km_raw > 1000 then 'GPS KM INVALID' end as gps_flag
-    from V2RETAIL.SILVER.V_SCM_LORRY_RUNNING_KM s join dq on dq.run_date = s.run_date
+    select s.*, sap.exits as sap_gate_exits,
+           iff(sap.first_exit is null, null, substr(lpad(sap.first_exit, 6, '0'), 1, 2) || ':' || substr(lpad(sap.first_exit, 6, '0'), 3, 2)) as sap_first_exit,
+           case when dq.incomplete and s.day_status = 'HOLD' then 'GPS DATA INCOMPLETE'
+                when s.gps_km_raw > 1000 then 'GPS KM INVALID'
+                when s.day_status = 'HOLD' and s.run_date = s.last_day and s.ialert_days_7 > 0
+                     and coalesce(s.gps_source, '') not like 'ialert%' then 'GPS PENDING'
+                when s.day_status = 'HOLD' and (s.motion_hrs >= 1 or s.gps_confidence = 'LOW' or s.odometer < 0) then 'GPS DOUBTFUL'
+           end as gps_flag
+    from s
+    join dq on dq.run_date = s.run_date
+    left join sap on sap.lorry_key = replace(s.lorry_no, ' ', '') and sap.run_date = s.run_date
 )
-select * exclude (gps_flag) replace (
+select * exclude (gps_flag, ialert_days_7, last_day, sap_gate_exits, sap_first_exit) replace (
     coalesce(gps_flag, day_status)              as day_status,
     iff(gps_flag is null, bgt_km, 0)            as bgt_km,
     iff(gps_flag is null, act_km, 0)            as act_km,
@@ -42,77 +80,26 @@ select * exclude (gps_flag) replace (
     iff(gps_flag is null, b_ge95, 0)            as b_ge95,
     case gps_flag when 'GPS DATA INCOMPLETE' then 'GPS KM FOR THE DAY NOT COMPLETE IN THE SOURCE (NOT A HOLD)'
                   when 'GPS KM INVALID' then 'GPS KM OVER 1000 IN A DAY - NOT POSSIBLE, NOT COUNTED'
+                  when 'GPS PENDING' then 'IALERT GPS KM FOR THE DAY NOT LOADED YET (NOT A HOLD) - RE-CHECKED AT EVERY GPS LOAD'
+                  when 'GPS DOUBTFUL' then 'GPS DATA BROKEN FOR THE DAY (MOTION WITHOUT KM / LOW CONFIDENCE / BAD ODOMETER) - NOT COUNTED'
                   else hold_reason end           as hold_reason,
-    coalesce(gps_flag, hold_check)              as hold_check,
+    coalesce(gps_flag, iff(day_status = 'HOLD' and sap_gate_exits > 0, 'CHECK - SAP GATE EXIT BUT GPS UNDER 30 KM', hold_check)) as hold_check,
     iff(gps_flag is null, hold_run_days, 0)     as hold_run_days
-)
+),
+    iff(ialert_days_7 > 0, 'Y', 'N')            as ialert_lorry,
+    coalesce(sap_gate_exits, 0)                 as sap_gate_exits,
+    sap_first_exit
 from x;
 grant select on view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX to role PULSE_SVC_ROLE;
 
 create or replace view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_DC_HUB copy grants
-comment = 'LORRY RUNNING KM - DC to Hub: rows/columns of SILVER.V_SCM_LORRY_RUNNING_KM from 14-Nov-2026, only vehicle size 32 FT MXL and 32 FT SXL. 15-Dec-2026: GPS DATA INCOMPLETE days (half the fleet or more under 30 km) and GPS KM INVALID (over 1000 km a day) are not counted as hold / running. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
+comment = 'LORRY RUNNING KM - DC to Hub: rows/columns of PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX from 14-Nov-2026, only vehicle size 32 FT MXL and 32 FT SXL. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
 as
-with dq as (   -- a day whose GPS km came in incomplete: half the fleet or more under 30 km
-    select run_date, count_if(day_status <> 'RUNNING') / count(*) >= 0.5 incomplete
-    from V2RETAIL.SILVER.V_SCM_LORRY_RUNNING_KM group by 1
-),
-x as (
-    select s.*, case when dq.incomplete and s.day_status = 'HOLD' then 'GPS DATA INCOMPLETE'
-                     when s.gps_km_raw > 1000 then 'GPS KM INVALID' end as gps_flag
-    from V2RETAIL.SILVER.V_SCM_LORRY_RUNNING_KM s join dq on dq.run_date = s.run_date
-    where s.run_date >= '2026-11-14' and regexp_like(upper(trim(s.vehicle_size)), '^\\s*32\\s*(FT|FEET)\\s*(MXL|SXL)\\s*$')
-)
-select * exclude (gps_flag) replace (
-    coalesce(gps_flag, day_status)              as day_status,
-    iff(gps_flag is null, bgt_km, 0)            as bgt_km,
-    iff(gps_flag is null, act_km, 0)            as act_km,
-    iff(gps_flag is null, productivity, 0)      as productivity,
-    iff(gps_flag is null, running_cnt, 0)       as running_cnt,
-    iff(gps_flag is null, hold_cnt, 0)          as hold_cnt,
-    iff(gps_flag is null, b_zero, 0)            as b_zero,
-    iff(gps_flag is null, b_lt25, 0)            as b_lt25,
-    iff(gps_flag is null, b_25_49, 0)           as b_25_49,
-    iff(gps_flag is null, b_50_74, 0)           as b_50_74,
-    iff(gps_flag is null, b_75_94, 0)           as b_75_94,
-    iff(gps_flag is null, b_ge95, 0)            as b_ge95,
-    case gps_flag when 'GPS DATA INCOMPLETE' then 'GPS KM FOR THE DAY NOT COMPLETE IN THE SOURCE (NOT A HOLD)'
-                  when 'GPS KM INVALID' then 'GPS KM OVER 1000 IN A DAY - NOT POSSIBLE, NOT COUNTED'
-                  else hold_reason end           as hold_reason,
-    coalesce(gps_flag, hold_check)              as hold_check,
-    iff(gps_flag is null, hold_run_days, 0)     as hold_run_days
-)
-from x;
+select * from V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX
+where run_date >= '2026-11-14' and regexp_like(upper(trim(vehicle_size)), '^\\s*32\\s*(FT|FEET)\\s*(MXL|SXL)\\s*$');
 
 create or replace view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_HUB_STORE copy grants
-comment = 'LORRY RUNNING KM - Hub to Store: rows/columns of SILVER.V_SCM_LORRY_RUNNING_KM from 14-Nov-2026, only vehicle size 20 FT and 12 FT. 15-Dec-2026: GPS DATA INCOMPLETE days (half the fleet or more under 30 km) and GPS KM INVALID (over 1000 km a day) are not counted as hold / running. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
+comment = 'LORRY RUNNING KM - Hub to Store: rows/columns of PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX from 14-Nov-2026, only vehicle size 20 FT and 12 FT. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
 as
-with dq as (   -- a day whose GPS km came in incomplete: half the fleet or more under 30 km
-    select run_date, count_if(day_status <> 'RUNNING') / count(*) >= 0.5 incomplete
-    from V2RETAIL.SILVER.V_SCM_LORRY_RUNNING_KM group by 1
-),
-x as (
-    select s.*, case when dq.incomplete and s.day_status = 'HOLD' then 'GPS DATA INCOMPLETE'
-                     when s.gps_km_raw > 1000 then 'GPS KM INVALID' end as gps_flag
-    from V2RETAIL.SILVER.V_SCM_LORRY_RUNNING_KM s join dq on dq.run_date = s.run_date
-    where s.run_date >= '2026-11-14' and regexp_like(upper(trim(s.vehicle_size)), '^\\s*(20|12)\\s*(FT|FEET)\\b.*$')
-)
-select * exclude (gps_flag) replace (
-    coalesce(gps_flag, day_status)              as day_status,
-    iff(gps_flag is null, bgt_km, 0)            as bgt_km,
-    iff(gps_flag is null, act_km, 0)            as act_km,
-    iff(gps_flag is null, productivity, 0)      as productivity,
-    iff(gps_flag is null, running_cnt, 0)       as running_cnt,
-    iff(gps_flag is null, hold_cnt, 0)          as hold_cnt,
-    iff(gps_flag is null, b_zero, 0)            as b_zero,
-    iff(gps_flag is null, b_lt25, 0)            as b_lt25,
-    iff(gps_flag is null, b_25_49, 0)           as b_25_49,
-    iff(gps_flag is null, b_50_74, 0)           as b_50_74,
-    iff(gps_flag is null, b_75_94, 0)           as b_75_94,
-    iff(gps_flag is null, b_ge95, 0)            as b_ge95,
-    case gps_flag when 'GPS DATA INCOMPLETE' then 'GPS KM FOR THE DAY NOT COMPLETE IN THE SOURCE (NOT A HOLD)'
-                  when 'GPS KM INVALID' then 'GPS KM OVER 1000 IN A DAY - NOT POSSIBLE, NOT COUNTED'
-                  else hold_reason end           as hold_reason,
-    coalesce(gps_flag, hold_check)              as hold_check,
-    iff(gps_flag is null, hold_run_days, 0)     as hold_run_days
-)
-from x;
+select * from V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX
+where run_date >= '2026-11-14' and regexp_like(upper(trim(vehicle_size)), '^\\s*(20|12)\\s*(FT|FEET)\\b.*$');
