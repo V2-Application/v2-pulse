@@ -4,8 +4,9 @@
 --              are computed here with the CEO Cockpit's own sources (BRONZE.LQUA_SNAPSHOT, PULSE.V_WM_STORE_PRD_0005_HU)
 --   FUND       CEO_CKPT_CELL FIN_BANK / FUND_OD / FIN_CASH + drills BANK, FUNDOD, CASHST
 --   EMP        PULSE.HR_SEAT_MASTER (vacant = short, excess) by location type; management = store ST-MGMT or a managerial designation
---   SALES_ST   PULSE.RHD_SALES_STORE_SNAP (MIS-matched sale, LYSP, GM; same-store flags = MIS old-store rule)
---   SALES_CAT  SILVER.HERO_SALE_DAILY + PULSE.V_MIS_LYSP_MAP (LY on MIS LYSP dates), floor area from CEO SUBDIV, stock PULSE.V_CEO_DW_STOCK
+--   SALES_ST   PULSE.CMD_SALES_DAY (04_sales_day.sql: SAP billing lines = MIS store sale and GP) + V_CMD_STORE; LY on the MIS LYSP dates;
+--              old stores = MIS rule; budget GOLD.MIS_STORE_DAY
+--   SALES_CAT  PULSE.CMD_SALES_DAY + PULSE.V_MIS_LYSP_MAP (LY on MIS LYSP dates), floor area from CEO SUBDIV, stock PULSE.V_CEO_DW_STOCK
 --   CASH_SH    GOLD.MIS_GAP_CASHIER (GAP_FLAG SHORT)
 --   EXP        PULSE.V_CXO_CEO_LATEST section fa_exp (CXO snapshot; provisional)
 --   PROJECT / TASK / ISSUE_ST / ISSUE_VDR   KARMA.PROJECTS_REPORT / TASKS_REPORT / ISSUE_REPORT
@@ -169,84 +170,10 @@ begin
     bad := bad + 1;
   end;
 
-  ---------------------------------------------------------------------------------------------------------------- 4 SALES STORES
-  -- per period: V1 sale, V2 same-store sale, V3 LYSP, V4 same-store LYSP, V5 GM, V6 same-store GM, V7 LYSP GM, V8 same-store LYSP GM,
-  -- V9 area, V10 budget; TXT OLD / NEW (store rows)
-  begin
-    insert into V2RETAIL.PULSE.CMD_DECK_FACT (AS_OF, SEC, KPI, P, LVL, GRP, CODE, NAME, PARENT, V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, TXT)
-    with s as (select * from V2RETAIL.PULSE.RHD_SALES_STORE_SNAP where AS_OF = (select max(AS_OF) from V2RETAIL.PULSE.RHD_SALES_STORE_SNAP)),
-    u as (select 'TD' p, STORE_CODE st, STORE_NAME nm, ZONE z, SS_MTD ss, TD_SALE sale, TD_LYSP ly, TD_GM gm, TD_LYSP_GM lygm, AREA_SQFT area, TD_BGT bgt from s
-          union all select 'MTD', STORE_CODE, STORE_NAME, ZONE, SS_MTD, MTD_SALE, MTD_LYSP, MTD_GM, MTD_LYSP_GM, AREA_SQFT, MTD_BGT from s
-          union all select 'YTD', STORE_CODE, STORE_NAME, ZONE, SS_YTD, YTD_SALE, YTD_LYSP, YTD_GM, YTD_LYSP_GM, AREA_SQFT, YTD_BGT from s),
-    x as (select p, st, nm, z, coalesce(ss, 0) = 1 o, coalesce(sale, 0) sale, coalesce(ly, 0) ly, coalesce(gm, 0) gm, coalesce(lygm, 0) lygm,
-                 iff(coalesce(sale, 0) <> 0, area, 0) area, coalesce(bgt, 0) bgt
-          from u where coalesce(sale, 0) <> 0 or coalesce(ly, 0) <> 0)
-    select :asof, 'SALES_ST', 'SALE', p, 1, 'STORE', st, nm, z, sale, iff(o, sale, 0), ly, iff(o, ly, 0), gm, iff(o, gm, 0), lygm, iff(o, lygm, 0), area, bgt,
-           iff(o, 'OLD', 'NEW') from x
-    union all
-    select :asof, 'SALES_ST', 'SALE', p, 0, null, null, 'Company', null, sum(sale), sum(iff(o, sale, 0)), sum(ly), sum(iff(o, ly, 0)), sum(gm), sum(iff(o, gm, 0)),
-           sum(lygm), sum(iff(o, lygm, 0)), sum(area), sum(bgt), count_if(o) || ' old / ' || count_if(not o and sale <> 0) || ' new stores'
-    from x group by p;
-    insert into V2RETAIL.PULSE.CMD_DECK_RUN (AS_OF, SEC, STATUS) values (:asof, 'SALES_ST', 'OK');
-    ok := ok + 1;
-  exception when other then
-    msg := sqlerrm;
-    delete from V2RETAIL.PULSE.CMD_DECK_FACT where AS_OF = :asof and SEC = 'SALES_ST';
-    insert into V2RETAIL.PULSE.CMD_DECK_RUN (AS_OF, SEC, STATUS, ERROR) values (:asof, 'SALES_ST', 'ERROR', :msg);
-    bad := bad + 1;
-  end;
-
-  ---------------------------------------------------------------------------------------------------------------- 5 SALES CATEGORY
-  -- per period, company (LVL 0), division (GRP DIV) and sub-division (GRP SUBDIV, PARENT = division):
-  -- V1 sale, V2 same-store sale, V3 LY sale (MIS LYSP dates), V4 same-store LY, V5 GM, V6 same-store GM, V7 floor area (sq ft, CEO space),
-  -- V8 store stock value on AS_OF, V9 store stock value on the LY same day, V10 days in the period; TXT = LY same day
-  begin
-    insert into V2RETAIL.PULSE.CMD_DECK_FACT (AS_OF, SEC, KPI, P, LVL, GRP, CODE, NAME, PARENT, V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, TXT)
-    with dt as (select :asof d0, date_trunc('month', :asof) ms,
-                       iff(month(:asof) >= 4, date_from_parts(year(:asof), 4, 1), date_from_parts(year(:asof) - 1, 4, 1)) fy),
-    p as (select 'TD' p, d0 f from dt union all select 'MTD', ms from dt union all select 'YTD', fy from dt),
-    ss as (select STORE_CODE st, SS_MTD, SS_YTD from V2RETAIL.PULSE.RHD_SALES_STORE_SNAP
-           where AS_OF = (select max(AS_OF) from V2RETAIL.PULSE.RHD_SALES_STORE_SNAP)),
-    h as (select DT, ST_CD st, DIV, SUB_DIV, sum(SALE_V) s, sum(GM_V) gm from V2RETAIL.SILVER.HERO_SALE_DAILY, dt
-          where DT between dt.fy and dt.d0 group by 1, 2, 3, 4),
-    m as (select STORE_CODE st, CAL_DATE, LYS_DATE from V2RETAIL.PULSE.V_MIS_LYSP_MAP, dt where CAL_DATE between dt.fy and dt.d0),
-    hl as (select DT, ST_CD st, DIV, SUB_DIV, sum(SALE_V) s from V2RETAIL.SILVER.HERO_SALE_DAILY, dt
-           where DT between dateadd(day, -400, dt.fy) and dateadd(day, -330, dt.d0) group by 1, 2, 3, 4),
-    cy as (select p.p, h.st, h.DIV, h.SUB_DIV, sum(h.s) s, sum(h.gm) gm from h join p on h.DT >= p.f group by 1, 2, 3, 4),
-    ly as (select p.p, m.st, hl.DIV, hl.SUB_DIV, sum(hl.s) s from m join p on m.CAL_DATE >= p.f join hl on hl.st = m.st and hl.DT = m.LYS_DATE
-           group by 1, 2, 3, 4),
-    x as (select coalesce(cy.p, ly.p) p, coalesce(cy.st, ly.st) st, coalesce(cy.DIV, ly.DIV, '(NONE)') dv, coalesce(cy.SUB_DIV, ly.SUB_DIV, '(NONE)') sd,
-                 coalesce(cy.s, 0) s, coalesce(cy.gm, 0) gm, coalesce(ly.s, 0) ls
-          from cy full join ly on ly.p = cy.p and ly.st = cy.st and ly.DIV = cy.DIV and ly.SUB_DIV = cy.SUB_DIV),
-    xs as (select x.*, coalesce(iff(x.p = 'YTD', ss.SS_YTD, ss.SS_MTD), 0) = 1 o from x left join ss on ss.st = x.st),
-    lyd as (select mode(LYS_DATE) d from V2RETAIL.PULSE.V_MIS_LYSP_MAP where CAL_DATE = :asof),
-    mc as (select MAJ_CAT, max(DIV) dv, max(SUB_DIV) sd from V2RETAIL.SILVER.HERO_SALE_DAILY, dt
-           where DT between dateadd(day, -60, dt.d0) and dt.d0 group by 1),
-    stk as (select iff(e.STOCK_DATE = :asof, 'CY', 'LY') w, mc.dv, mc.sd, sum(e.STK_VAL) v
-            from V2RETAIL.PULSE.V_CEO_DW_STOCK e join mc on mc.MAJ_CAT = e.MAJ_CAT join (select distinct st from ss) s on s.st = e.ST_CD
-            where e.STOCK_DATE in (:asof, (select d from lyd)) group by 1, 2, 3),
-    ar as (select ENT_CODE sd, GRP1 dv, M7 area from V2RETAIL.PULSE.CEO_CKPT_DRILL
-           where AS_OF = :asof and ENT_TYPE = 'SUBDIV' and PERIOD = 'MTD' and coalesce(ST_GRP, 'ALL') = 'ALL'),
-    a as (select p, dv, sd, sum(s) s, sum(iff(o, s, 0)) sss, sum(ls) ls, sum(iff(o, ls, 0)) ssl, sum(gm) gm, sum(iff(o, gm, 0)) ssgm
-          from xs group by grouping sets ((p), (p, dv), (p, dv, sd))),
-    sk as (select dv, sd, sum(iff(w = 'CY', v, 0)) cyv, sum(iff(w = 'LY', v, 0)) lyv from stk group by grouping sets ((), (dv), (dv, sd))),
-    ak as (select dv, sd, sum(area) area from ar group by grouping sets ((), (dv), (dv, sd)))
-    select :asof, 'SALES_CAT', 'CAT', a.p, iff(a.dv is null, 0, 1), case when a.sd is not null then 'SUBDIV' when a.dv is not null then 'DIV' end,
-           coalesce(a.sd, a.dv), coalesce(a.sd, a.dv, 'Company'), iff(a.sd is not null, a.dv, null),
-           a.s, a.sss, a.ls, a.ssl, a.gm, a.ssgm, ak.area, sk.cyv, nullif(sk.lyv, 0),
-           datediff(day, case a.p when 'TD' then dt.d0 when 'MTD' then dt.ms else dt.fy end, dt.d0) + 1, (select d from lyd)::varchar
-    from a cross join dt
-    left join sk on sk.dv is not distinct from a.dv and sk.sd is not distinct from a.sd
-    left join ak on ak.dv is not distinct from a.dv and ak.sd is not distinct from a.sd
-    where a.s <> 0 or a.ls <> 0;
-    insert into V2RETAIL.PULSE.CMD_DECK_RUN (AS_OF, SEC, STATUS) values (:asof, 'SALES_CAT', 'OK');
-    ok := ok + 1;
-  exception when other then
-    msg := sqlerrm;
-    delete from V2RETAIL.PULSE.CMD_DECK_FACT where AS_OF = :asof and SEC = 'SALES_CAT';
-    insert into V2RETAIL.PULSE.CMD_DECK_RUN (AS_OF, SEC, STATUS, ERROR) values (:asof, 'SALES_CAT', 'ERROR', :msg);
-    bad := bad + 1;
-  end;
+  ---------------------------------------------------------------------------------------------------------------- 4, 5 SALES
+  call V2RETAIL.PULSE.SP_CMD_DECK_SALES(:asof);   -- 05_sp_sales.sql; logs SALES_DAY / SALES_ST / SALES_CAT in CMD_DECK_RUN itself
+  bad := bad + (select count_if(STATUS <> 'OK') from V2RETAIL.PULSE.CMD_DECK_RUN where AS_OF = :asof and SEC in ('SALES_ST', 'SALES_CAT'));
+  ok := ok + (select count_if(STATUS = 'OK') from V2RETAIL.PULSE.CMD_DECK_RUN where AS_OF = :asof and SEC in ('SALES_ST', 'SALES_CAT'));
 
   ---------------------------------------------------------------------------------------------------------------- 6 CASHIER SHORT
   -- V1 short value (all tills since the data starts), V2 of which older than 30 days, V3 short entries, V4 stores, V5 cashiers,
