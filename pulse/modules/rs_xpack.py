@@ -102,8 +102,8 @@ def _plain_sum(sql):
 class XPack(LivePack):
     """A LivePack whose sheets come from an MIS explorer (ex): its reader, source, meta, levels, grain and leading columns."""
 
-    def __init__(self, slug, title, ex, measures, dims=None, hier=None, sheets=None, source_note=""):
-        self.ex, self.hier, self.measures = ex, hier, measures
+    def __init__(self, slug, title, ex, measures, dims=None, hier=None, sheets=None, source_note="", tiles=None):
+        self.ex, self.hier, self.measures, self.tile_ids = ex, hier, measures, tiles
         self.dims = [(c, l) for c, l in (dims if dims is not None else ex.first_dims) if c not in _SKIP_DIMS]
         self.slug, self.tag = slug, title
         self.mcols, self.atoms = self._measure_cols()
@@ -115,7 +115,7 @@ class XPack(LivePack):
         lv = ex.levels
         self.sum_tz = (lv["TERRITORY"][1], lv["ZONE"][1]) if "TERRITORY" in lv and "ZONE" in lv else None
         if self.sum_tz:
-            spec["sheets"].insert(0, summary_sheet("%s - Summary (territory and zone)" % title, self._tiles(self.mcols)))
+            spec["sheets"].insert(0, summary_sheet("%s - Summary (territory and zone)" % title, self._tiles(self.mcols, self.tile_ids)))
             sqls[SUMMARY] = self._summary_sql
         code = "rsx" + re.sub(r"[^a-z0-9]", "", slug)[:12]
         super().__init__(code, "/api/v1/rs/" + slug, "/rs/" + slug, spec, title,
@@ -123,12 +123,15 @@ class XPack(LivePack):
 
     # ---- SUMMARY tab ----
     @staticmethod
-    def _tiles(mcols):
-        """The measure columns, the headline ones marked "tile": a column with no band or in a TOTAL / GRAND TOTAL band, else
-        the first 6; at most 8. A PSUM share (of a parent row) has no meaning here: left out."""
+    def _tiles(mcols, ids=None):
+        """The measure columns, the headline ones marked "tile": the measure ids given (ids), else a column with no band or in
+        a TOTAL / GRAND TOTAL band, else the first 6; at most 8. A PSUM share (of a parent row) has no meaning here: left out."""
         cols = [dict(c) for c in mcols if "PSUM(" not in c["_sql"].upper()]
         shown = [c for c in cols if not c.get("omit") and not re.search(r"AGEING|\bAGE\b|AVG|AVERAGE|RANK", c["name"], re.I)]   # a sum of ages means nothing
         head = [c for c in shown if not c.get("groups") or re.search(r"TOTAL|GRAND|OVERALL|SUMMARY", " ".join(c["groups"]), re.I)]
+        if ids:
+            want = ["M_" + re.sub(r"[^A-Z0-9]+", "_", i.upper()) for i in ids]
+            head = sorted([c for c in shown if c["col"] in want], key=lambda c: want.index(c["col"]))
         picked = (head or shown[:6])[:8]
         one = len({tuple(c.get("groups") or []) for c in picked}) == 1   # one band for all: the tiles need only the column names
         for c in picked:
@@ -285,6 +288,7 @@ PACKS = {}      # slug -> XPack
 REPORTS = {}    # rpt.report code -> (page, old urls)
 MASTERS = {}    # mst.master code -> page
 HR_ONLY = set()
+GND_SLUG, GND_TITLE = "installed-vs-current-gnd-gap", "Installed vs Current GND Gap Report"   # was GND GAP - DETAILED GRID (/mis/gnd-gap)
 
 
 def _add(slug, pack, reports=None, masters=None, hr=False):
@@ -339,6 +343,14 @@ def _build():
         dcols = {c for c, _l in s.dims}
         hier = {c: f for c, f in _HR_HIER.items() if c in dcols} if "ST_CD" in dcols and "TERRITORY" in dcols else None
         _add(slug, XPack(slug, title, hg.EXPLORERS[spec], s.measures, dims=s.dims, hier=hier), masters=[master])
+    # 16-Dec-2026 (V64150: "change the structure and format of GND GAP - DETAILED GRID as the NAPS BGT vs ACT Gap Report ... name
+    # Installed vs Current GND Gap Report"): the MIS grid /mis/gnd-gap in this design. Its source already maps the Retail Ops
+    # hierarchy (rs_hier). The library entry keeps its url; app.py redirects /mis/gnd-gap here (no library write from a local run).
+    from . import mis_gnd_gap_explorer as gg
+    flag_lab = {"FLAG1": "FLAG (INST vs CUR)", "DIR2": "DIRECTION (CUR vs ALC)", "FLAG2": "FLAG (CUR vs ALC)",
+                "SE3": "SHORT / EXCESS (CUR vs BGT)", "SE4": "SHORT / EXCESS (BGT vs ALC)", "FLAG4": "FLAG (BGT vs ALC)"}
+    _add(GND_SLUG, XPack(GND_SLUG, GND_TITLE, gg.EXP, gg.MEASURES, dims=[(c, flag_lab.get(c, l)) for c, l in gg.DIMS],
+                         tiles=["m_g1", "m_g2", "m_g3", "m_g4"]))
 
 
 try:

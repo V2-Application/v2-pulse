@@ -18,8 +18,8 @@
 #wrap td.t { white-space:normal; min-width:96px; max-width:240px; text-align:left }
 #wrap td:empty { min-width:72px }
 
-/* long text: 2 lines then "...", the whole text on hover and on click (rs-grid.js) */
-#wrap td .rs-cl { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; white-space:normal }
+/* long text: 2 lines then "...", the whole text on click (rs-grid.js); words are not split mid-way */
+#wrap td .rs-cl { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:break-word; word-break:normal; white-space:normal }
 #wrap td.rs-more { cursor:zoom-in }
 #wrap td.rs-more:hover .rs-cl { color:var(--brand) }
 
