@@ -42,6 +42,11 @@
       D("age_group", "Age group", "AGE_GROUP", "Parameter"),
       D("due_status", "Due status", "DUE_STATUS", "Parameter"),
       D("od_age_group", "Overdue age", "OD_AGE_GROUP", "Parameter"),
+      // 2026-12-15 (5) due date / overdue = the finance file DUE DATE (date, or DRS / HOLD / SOR / TBC); SAP values kept
+      D("fin_due_status", "Due status (finance)", "FIN_DUE_STATUS", "Parameter"),
+      D("due_date_source", "Due date from", "DUE_DATE_SOURCE", "Parameter"),
+      D("sap_due_date", "SAP due date", "SAP_DUE_DATE", "Document", "date"),
+      D("sap_od_days", "SAP overdue days", "SAP_OD_DAYS", "Document", "number"),
       D("balance_side", "Payable / advance", "BALANCE_SIDE", "Parameter"),
       D("vendor_inv_no", "Vendor invoice no", "VENDOR_INV_NO", "Document"),
       D("vendor_inv_date", "Vendor invoice date", "VENDOR_INV_DATE", "Document", "date"),
@@ -90,11 +95,12 @@
       S("age_181_365", "181-365", "AGE_181_365"),
       S("age_366_730", "366-730", "AGE_366_730"),
       S("age_over_730", "> 730", "AGE_OVER_730"),
-      // 2026-12-15 overdue ageing: payable by days past the due date (OD_DAYS); advances not included
+      // 2026-12-15 overdue ageing: payable by days past the due date (OD_DAYS = finance file DUE DATE where it differs)
       S("od_not_due", "Not due", "OD_NOT_DUE"), S("od_total", "Overdue", "OD_TOTAL"),
       S("od_1_30", "OD 1-30", "OD_1_30"), S("od_31_60", "OD 31-60", "OD_31_60"), S("od_61_90", "OD 61-90", "OD_61_90"),
       S("od_91_180", "OD 91-180", "OD_91_180"), S("od_181_365", "OD 181-365", "OD_181_365"),
       S("od_over_365", "OD > 365", "OD_OVER_365"),
+      S("od_on_hold", "DRS / HOLD / SOR / TBC", "OD_ON_HOLD"),
       { key: "docs", label: "Open documents", col: "DOC_NO", agg: "count", format: "num", time_agg: "last" },
       { key: "vendors", label: "Vendors", col: "VENDOR", agg: "count_distinct", format: "num", time_agg: "last" },
       // advance ageing (the advance part of each age bucket, days since posting)
@@ -146,7 +152,8 @@
     { dim: "cashflow_group" }, { dim: "cashflow_head" }, { dim: "spl_gl" }, { dim: "balance_side" }, { dim: "vendor_name" }];
   const odSlicers = [{ dim: "date", mode: "range", single: true, preset: "yesterday" }, { dim: "division" }, { dim: "sub_division" },
     { dim: "nature" }, { dim: "od_age_group" }, { dim: "bus_area_desc" }, { dim: "vendor_name" }];
-  const odMeasures = ["payable", "od_not_due", "od_total", "od_1_30", "od_31_60", "od_61_90", "od_91_180", "od_181_365", "od_over_365"];
+  const odMeasures = ["payable", "od_not_due", "od_total", "od_1_30", "od_31_60", "od_61_90", "od_91_180", "od_181_365", "od_over_365",
+    "od_on_hold"];
   const NEW_PAGES = [
     // 2026-11-28 (user: "an option to break it division wise"): division tree on top (division > sub-division > nature
     // > vendor, levels can be changed), the vendor list below
@@ -198,13 +205,17 @@
           ["net_creditors", "age_0_30", "age_31_60", "age_61_120", "age_121_180", "age_181_365", "age_366_730", "age_over_730"],
           "net_creditors")] },
       // 2026-12-15 (user: "a tab in which the overageing will be shown"): payable by days past the due date
+      // 2026-12-15 (5) user: "use DUE DATE ... match the overdue, advance and other amounts to the excel": due date = finance
+      // file DUE DATE; DRS / HOLD / SOR / TBC lines in their own column and group; advances shown by due status
       { name: "OVERDUE AGEING", slicers: odSlicers, visuals: [K("ok1", "payable", 0, "Payable"),
-        K("ok2", "od_not_due", 2, "Not due"), K("ok3", "od_total", 4, "Overdue"), K("ok4", "od_61_90", 6, "Overdue 61-90 days"),
-        K("ok5", "od_91_180", 8, "Overdue 91-180 days"), K("ok6", "od_over_365", 10, "Overdue over 365 days"),
+        K("ok2", "od_not_due", 2, "Not due"), K("ok3", "od_total", 4, "Overdue"), K("ok4", "od_on_hold", 6, "DRS / HOLD / SOR / TBC"),
+        K("ok5", "advance", 8, "Advances"), K("ok6", "net_creditors", 10, "Net creditors"),
         T("od0", "Overdue ageing, division wise (open a division for its sub-divisions, nature and vendors)", ["division", "sub_division"],
           odMeasures, "od_total", { h: 8, limit: 500, tree: { rows: ["division", "sub_division", "nature", "vendor_name"] } }),
-        T("od1", "Overdue ageing by vendor (days past the due date; payable only, advances not included)",
-          ["vendor", "vendor_name", "division", "nature"], odMeasures, "od_total", { y: 10 })] },
+        T("od2", "By due status (finance DUE DATE): payable, advances and net in each overdue group",
+          ["od_age_group"], ["payable", "advance", "net_creditors", "docs"], "net_creditors", { y: 10, h: 6, limit: 50 }),
+        T("od1", "Overdue ageing by vendor (days past the finance due date; payable)",
+          ["vendor", "vendor_name", "division", "nature"], odMeasures, "od_total", { y: 16 })] },
       { name: "DIVISION-WISE", slicers, visuals: [...kpis("e"),
         T("s1", "By division / sub-division / nature", ["division", "sub_division", "nature"],
           ["payable", "advance", "net_creditors", "vendors", "docs"], "net_creditors")] },
