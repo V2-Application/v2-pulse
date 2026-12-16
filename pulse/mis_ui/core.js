@@ -777,7 +777,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261216asnrpt1";
+  var PAGES_V = "20261216asnrpt2";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {

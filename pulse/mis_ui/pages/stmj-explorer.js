@@ -573,7 +573,8 @@
       sort: saved.sort || null, desc: saved.desc !== false, focus: [], sel: null,
       // the viewer's own grid layout: column order, widths, frozen columns, column conditions
       order: [], widths: {}, frozen: {}, cf: saved.cf || {}, mw: saved.mw || {}, fm: saved.fm || "",   // fm: P.fitAlways mode ("s" = Shrink: width by data, headings wrap; 02-Dec-2026)   // mw: columns this viewer sized by hand (P.fitAlways)
-      view: saved.view === "tree" ? "tree" : "detail", page: 1, icons: saved.icons !== false,
+      // P.alwaysDetail (16-Dec-2026, ASN DETAILED REPORT: "same excel format every report"): every open starts in the Detail (Excel) view; Tree stays a click away
+      view: !P.alwaysDetail && saved.view === "tree" ? "tree" : "detail", page: 1, icons: saved.icons !== false,
       tsel: saved.tsel || [], psel: saved.psel || [],
       // P.monthPick / P.leadToggle (T&A 23-Nov-2026): the delivery months on screen ("YYYYMM"; [] = every month) and
       // whether the one-value lead columns (DEPT, SUB DEPT) show
@@ -7608,10 +7609,11 @@
     Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/asn-report/" + rk(); } });
     Object.defineProperty(P, "title", { get: function () { return "ASN DETAILED REPORT - " + R().t; } });
     Object.defineProperty(P, "stem", { get: function () { return "ASN_" + rk().slice(4).toUpperCase(); } });
-    Object.defineProperty(P, "stateKey", { get: function () { return "asnrpt1.state." + rk(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "asnrpt2.state." + rk(); } });
     Object.defineProperty(P, "xlTitle", { get: function () { return "ASN-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
     P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;   // every tab opens as the Excel grid (Detail), whatever view was used last
     P.tabKey = rk;
     P.tabs = function () {
       var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
