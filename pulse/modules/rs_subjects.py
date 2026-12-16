@@ -127,3 +127,5 @@ def seed(cur, rid=None):
     from . import rs_manpower, rs_recruit
     rs_manpower.seed(cur, rid)
     rs_recruit.seed(cur, rid)
+    from . import rs_xpack   # the MIS-explorer reports (FBCJ, attrition, gender, SM-ASM, BGV, space vs sale) - 15-Dec-2026
+    rs_xpack.seed(cur, rid)
