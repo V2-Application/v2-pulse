@@ -573,7 +573,8 @@
       sort: saved.sort || null, desc: saved.desc !== false, focus: [], sel: null,
       // the viewer's own grid layout: column order, widths, frozen columns, column conditions
       order: [], widths: {}, frozen: {}, cf: saved.cf || {}, mw: saved.mw || {}, fm: saved.fm || "",   // fm: P.fitAlways mode ("s" = Shrink: width by data, headings wrap; 02-Dec-2026)   // mw: columns this viewer sized by hand (P.fitAlways)
-      view: saved.view === "tree" ? "tree" : "detail", page: 1, icons: saved.icons !== false,
+      // P.alwaysDetail (16-Dec-2026, ASN DETAILED REPORT: "same excel format every report"): every open starts in the Detail (Excel) view; Tree stays a click away
+      view: !P.alwaysDetail && saved.view === "tree" ? "tree" : "detail", page: 1, icons: saved.icons !== false,
       tsel: saved.tsel || [], psel: saved.psel || [],
       // P.monthPick / P.leadToggle (T&A 23-Nov-2026): the delivery months on screen ("YYYYMM"; [] = every month) and
       // whether the one-value lead columns (DEPT, SUB DEPT) show
@@ -7554,6 +7555,75 @@
       };
     } });
     register("hr-recruit", P);
+  })();
+
+  // ── ASN DETAILED REPORT (16-Dec-2026, Pinku: "tab wise 1: Pending Approval, 2: On Hold, 3: Rejected 4: Completed with grid excel
+  // format with filter sorting", then the T&A GRC PEND PO WISE grid as the look). Server pulse/modules/mis_asn_explorers.py over
+  // BRONZE.SRM_ASN_HEADER (SRM buying portal, nightly). One grid per tab (?rpt=asn-pending|asn-hold|asn-rejected|asn-completed),
+  // drill path DIV > SUB DIV > MAJ CAT, one row per ASN in Detail; #DDEBF7 headings, key columns yellow, peach TOTAL (server formats).
+  (function () {
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    var DATES = {};
+    ["BILL_DT", "CREATED_DT", "SUBMITTED_DT", "HELD_DT", "HOLD_RESOLVED_DT", "REJECTED_DT", "APPROVED_DT", "IN_TRANSIT_DT", "RECEIVED_DT",
+     "LAST_ACTION_DT"].forEach(function (k) { DATES[k] = xlDate; });
+    var RPT = {
+      "asn-pending": { t: "PENDING APPROVAL", age: "Avg ageing", ageS: "days since submitted",
+        sub: "ASNs submitted by vendors and waiting for approval. AGEING = days since the ASN was submitted (IST)." },
+      "asn-hold": { t: "ON HOLD", age: "Avg days on hold", ageS: "days since held",
+        sub: "ASNs put on hold, with the hold reason. DAYS ON HOLD = days since the ASN was held (IST)." },
+      "asn-rejected": { t: "REJECTED", age: "Avg days since rejected", ageS: "days",
+        sub: "Rejected ASNs. DAYS SINCE REJECTED = days since the last rejected action (IST)." },
+      "asn-completed": { t: "COMPLETED", age: "Avg approval TAT", ageS: "days submitted to approved",
+        sub: "ASNs counted as done: approved, in transit or fully received. APPROVAL TAT = days from submitted to approved." }
+    };
+    var ALL = Object.keys(RPT), CODES = ALL;
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return ALL.indexOf(k) >= 0 ? k : CODES[0]; }
+    function R() { return RPT[rk()]; }
+    var P = Object.assign({}, SHARED, {
+      short: "ASN", dimFmt: DATES, frozen0: "_d_PO_NUMBER",
+      dimNames: { PO_NUMBER: "PO NO.", PO_TYPE: "PO TYPE", ASN_NO: "ASN NO.", VENDOR_CODE: "VND CD", VENDOR_NM: "VND NM", CITY_ZONE: "CITY ZONE",
+        SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT", SHIP_TO_DC: "SHIP TO DC", SAP_PL: "SAP PACKING LIST", BILL_NO: "BILL NO.", BILL_DT: "BILL DT" },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["COMPANY", "DIV", "SUB_DIV", "MAJ_CAT", "ASN"], storeAttrH: [],
+      prodH: ["VENDOR", "ZONE", "CITY", "DC", "STATUS", "PO"], attrH: [],
+      storePill: "Product", prodPill: "Vendor / PO", wideDims: ["VENDOR_NM", "HOLD_REASON", "APPROVED_BY", "LAST_ACTION_BY"],
+      grain: "ASN", allName: "all ASNs", rowLabel: "ASNs",
+      quickF: ["PO_TYPE", "DIV", "SUB_DIV", "MAJ_CAT", "VENDOR", "ZONE", "DC", "STATUS"],
+      qtyUnit: false, qtyIds: [], sortRe: /^m_age$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No ASNs in this status (BRONZE.SRM_ASN_HEADER).",
+      presetLabels: { store: "DIV › SUB DIV › MAJ CAT › ASN", product: "Vendor › PO › ASN" },
+      searchPh: "Jump to PO, vendor, maj cat…",
+      tileKeys: ["As of", "ASNs", "Vendors", "Dispatch qty", "Age"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "SRM buying portal, nightly"), { k: "ASNs", v: n(v.T_N), s: R().t.toLowerCase() },
+          { k: "Vendors", v: n(v.T_V), s: "distinct" }, { k: "Dispatch qty", v: n(v.T_Q), s: "bill value " + n(v.T_B) },
+          { k: R().age, v: n(v.T_A), s: R().ageS }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["DIV", "SUB_DIV", "MAJ_CAT"].filter(function (k) { return LV[k]; });
+        st.sort = rk() === "asn-completed" || rk() === "asn-rejected" ? null : "m_age"; st.desc = true;
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+        // 16-Dec-2026 (user: "applied same formula on v2pulse same like a srm"): opens on PO TYPE = BULK like the SRM portal
+        // (a normal slicer pick - the viewer can clear it); Pending / On Hold count only open POs on the server (_OPEN_PO)
+        if (LV.PO_TYPE) st.filters = { PO_TYPE: ["BULK"] };
+      }
+    });
+    Object.defineProperty(P, "sub", { get: function () { return "ASN - " + R().t + ": " + R().sub + " Data: SRM buying portal (BRONZE.SRM_ASN_HEADER), loaded nightly; archived ASNs left out."; } });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/asn-report/" + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return "ASN DETAILED REPORT - " + R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return "ASN_" + rk().slice(4).toUpperCase(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "asnrpt3.state." + rk(); } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return "ASN-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;   // every tab opens as the Excel grid (Detail), whatever view was used last
+    P.tabKey = rk;
+    P.tabs = function () {
+      var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
+      return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
+    };
+    register("asn-report", P);
   })();
 
   // ── HIGH ATTRITION STORE GAP REPORT (10-Dec-2026, Pinku: the Retail HR Excel 2.68 ATTRITION TREND REPORT in Retail Support >
