@@ -282,9 +282,13 @@
   $('#tree').addEventListener('click', e => {
     const b = e.target.closest('.node'); if (!b) return;
     const p = b.dataset.p, i = b.dataset.i;
+    const save = () => localStorage.setItem('cmd.open', JSON.stringify([...OPEN]));
+    // a folder: the arrow only opens / closes it; the name opens the particular, or closes it when it is already open and shown
     if (p !== 'OVERVIEW' && !i) {
-      if (SEL.p === p && !SEL.item && OPEN.has(p)) OPEN.delete(p); else OPEN.add(p);
-      localStorage.setItem('cmd.open', JSON.stringify([...OPEN]));
+      const onArrow = !!e.target.closest('.chev');
+      if (OPEN.has(p) && (onArrow || SEL.p === p)) { OPEN.delete(p); save(); renderTree(); return; }
+      OPEN.add(p); save();
+      if (onArrow) { renderTree(); return; }
     }
     go(p, i || null);
     $('#side').classList.remove('open');
@@ -294,7 +298,7 @@
   // ---- navigation -----------------------------------------------------------------------------------------------------------
   function go(p, item, push = true) {
     SEL = { p, item };
-    if (p !== 'OVERVIEW') OPEN.add(p);
+    if (p !== 'OVERVIEW' && !OPEN.has(p)) { OPEN.add(p); localStorage.setItem('cmd.open', JSON.stringify([...OPEN])); }
     DR = null;
     if (push) history.replaceState(null, '', '#' + p + (item ? '/' + item : ''));
     renderTree();
