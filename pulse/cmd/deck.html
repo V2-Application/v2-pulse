@@ -59,8 +59,9 @@ aside {
 .node { display:flex; align-items:center; gap:6px; width:100%; text-align:left; background:none; border:0; border-radius:var(--radius-sm);
   padding:6px 8px; cursor:pointer; color:var(--text-2); }
 .node:hover { background:var(--surface-2); color:var(--text); }
-.node .chev { width:14px; flex:0 0 14px; color:var(--text-3); transition:transform .15s; font-size:10px; }
+.node .chev { width:18px; flex:0 0 18px; text-align:center; padding:4px 0; border-radius:4px; color:var(--text-3); transition:transform .15s; font-size:10px; }
 .node[aria-expanded="true"] .chev { transform:rotate(90deg); }
+.node .chev:hover { background:var(--surface-3); color:var(--text); }
 .node .ico { flex:0 0 16px; color:var(--text-3); }
 .node .no { flex:0 0 22px; font-size:11px; color:var(--text-3); font-variant-numeric:tabular-nums; }
 .node .lbl { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -170,6 +171,6 @@ td.good { color:var(--ok); } td.bad { color:var(--bad); }
     <div class="foot" id="foot"></div>
   </main>
 </div>
-<script src="/cmd/deck.js?v=20261215a"></script>
+<script src="/cmd/deck.js?v=20261216a"></script>
 </body>
 </html>
