@@ -853,7 +853,25 @@ def _subtotal(s, data, every=False):
             if i and c["fmt"] == "pct" and not c.get("groups") and not c.get("ratio"):
                 xs = [float(r[i]) for r in body if _isnum(r[i])]
                 out[i] = sum(xs) / len(xs) if xs else None
+    # 15-Dec-2026 (rs_xpack.py, Retail Support reports): "calc" = an arithmetic formula over other columns' sums (a % the explorer
+    # works out from its summed counts, e.g. EX / ((HC before + HC) / 2)); "nosum" = a value that cannot be added up (blank)
+    vals = None
+    for i, c in enumerate(cols):
+        if c.get("nosum"):
+            out[i] = None
+        elif c.get("calc"):
+            if vals is None:
+                vals = {cc["col"]: (out[k] or 0.0) for k, cc in enumerate(cols)}
+            out[i] = _calc(c["calc"], vals)
     return out
+
+
+def _calc(expr, vals):
+    """expr: + - * / ( ) numbers, column names, max() / min() / round() only (rs_xpack writes it from the explorer's SQL)."""
+    try:
+        return float(eval(expr, {"__builtins__": {}, "max": max, "min": min, "round": round}, dict(vals)))  # noqa: S307
+    except (ZeroDivisionError, TypeError, ValueError, NameError, SyntaxError):
+        return None
 
 
 def _isnum(v):

@@ -27,6 +27,10 @@ Menu: deploy/add_pln_sale_auto_gap.sql = folder GAP REPORTS > BGT VS AUTO SALE G
 GAP_BGT_AUTO_Q_PCT = (BGT / AUTO - 1) x 100 and GAP_V / GAP_Q labels; explorer adds DIFF-(BGT-AUTO)-V, GAP-(BGT-AUTO)-Q,
 BGT VS AUTO DIFF GAP V / Q (+ CNT_* counts off layout), copied from sale-mth-gap. TRAP (same as LYSP): the 70/130 bands are applied
 to a growth % (0 = equal), so almost every row reads '<70%' (Mar/Apr-27: all rows). Copied as the user's LYSP rule; flagged to the user.
+15-Dec-2026: raised again; user checked and confirmed "the formula is fine" (bands on (BGT/AUTO - 1) x 100 stay, do not change them).
+Column labels renamed (user: "just update the column name"; later all three reports, see v2pulse-pln-sale-act-gap.md): DIFF-(BGT-AUTO)-V -> "BGT vs AUTO % - V", GAP-(BGT-AUTO)-Q -> "BGT vs AUTO % - Q"
+(mis_pln_explorers.py, VIEWS["sale-auto-gap"] meas DIFF_V / GAP_Q; ids unchanged so saved layouts keep working). Menu / 1_LINER
+descriptions in Postgres/Snowflake still say the old names (not changed).
 
 **Library layout (10-Dec-2026, user screenshot "bring this here ... below in a fresh line"):** in Planning > GAP REPORTS the matrix
 (pulse/theme/overrides.js, PLN_GAP_ROWS branch) packed every sub-folder into one block under the first heading, so BGT vs AUTO SALE GAP

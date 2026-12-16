@@ -3718,7 +3718,11 @@
 // BGV GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT) -> /mis/hr-local-bgv (pulse/modules/mis_hr_local_bgv_explorer.py).
 // The redirect is here, not in the nav database, so it goes live together with the tree's code.
 (function () {
-  var TREE = { "/masters/view/hr-local-staff-bgv-gap-report": "/mis/hr-local-bgv" };
+  // 15-Dec-2026: the Retail Support gap masters open their Retail Ops design page (pulse/modules/rs_xpack.py, /rs/<slug>)
+  var TREE = { "/masters/view/hr-local-staff-bgv-gap-report": "/rs/local-staff-bgv-gap",
+               "/masters/view/hr-seat-bgt-vs-act": "/rs/seat-bgt-vs-act", "/masters/view/hr-naps-bgt-vs-act": "/rs/naps-bgt-vs-act",
+               "/masters/view/hr-geo-attendance": "/rs/geo-attendance-gap", "/masters/view/hr-punch-location-gap": "/rs/punch-location-gap",
+               "/masters/view/hr-mngmt-gap-report": "/rs/management-gap", "/masters/view/hr-non-mngmt-gap-report": "/rs/non-management-gap" };
   function to(path) { return TREE[String(path || "").replace(/\/+$/, "")]; }
   function check() { var t = to(location.pathname); if (t) location.replace(t + location.search); }
   // links to the flat master go straight to the tree (no flash of the flat page)

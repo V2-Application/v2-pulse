@@ -23,7 +23,7 @@ assert px.VIEWS["trf-req-out"]["tile"][0] == "CM_TRF_OUT", px.VIEWS["trf-req-out
 # only TRF IN REQ by default (the menu's pln-trf-in keeps all its columns)
 q = px.REPORTS["pln-trf-in-req"]
 assert q[0] == "trf-req" and q[5] == ["TRF_IN_Q", "OP_STK", "CM_SALE", "ST_MBQ", "CL_STK"], q   # 15-Dec-2026: + OP STK, CM SALE, ST MBQ, BGT CL STK
-assert q[4] == ["ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH"], q[4]
+assert q[4] == ["ST_NM", "MAJ_CAT", "MONTH"], q[4]   # 15-Dec-2026 (user): ST-NM only - no ST-CD / SEG / DIV / SUB DIV in TRF IN
 lab = {m[0]: m[1] for m in px.VIEWS["trf-req"]["meas"]}
 assert lab["TRF_IN_Q"] == "TRF IN REQ-Q", lab["TRF_IN_Q"]
 assert {m[0]: m[1] for m in px.VIEWS["trf"]["meas"]}["TRF_IN_Q"] == "TRF-IN-Q", "the menu TRF IN keeps its heading"
@@ -44,13 +44,15 @@ assert (_pl["DC_MBQ"], _pl["DC_OP"], _pl["GRT_CONS"]) == ("DC-MBQ", "DC-OP-STK",
 assert "RDC" not in px._levels(px.VIEWS["pp-init"]), "PURCHASE shows no RDC"
 assert {m[0]: m[1] for m in px.VIEWS["pp"]["meas"]}["PUR_Q"] == "PUR-Q", "the menu's purchase plan keeps its heading"
 # 12-Dec-2026 (user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also auto pr"):
-# AUTO PR - DFS's auto PR by maj-cat (AKS_GOLD.VW_AUTO_PR_MAJ_LIVE, thousands -> pieces), month as a row level like PR-PO
+# AUTO PR - DFS's auto PR by maj-cat (thousands -> pieces), month as a row level like PR-PO
 a = px.REPORTS["pln-auto-pr"]
-assert a[0] == "auto-pr" and a[5] == ["AUTO_PR_Q"], a
-assert a[4] == ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH", "RDC", "SSN"], a[4]
+# 16-Dec-2026 (user): DFS Auto Sale Live (Ajay) > Purchase, + TTL TRF OUT / DC CL MBQ / DC CL STOCK, no SEG / DIV / SUB DIV / RDC
+assert a[0] == "auto-pr" and a[5] == ["AUTO_PR_Q", "TRF_OUT", "DC_CL_MBQ", "DC_CL_STK"], a
+assert a[4] == ["MAJ_CAT", "MONTH"], a[4]   # 16-Dec-2026 (user): "season also remove"
 v = px.VIEWS["auto-pr"]
-assert v["view"] == "V2RETAIL.AKS_GOLD.VW_AUTO_PR_MAJ_LIVE" and v["month"] is False, v["view"]
-assert "SUM(BGT_PUR_Q_INIT) * 1000" in px._sql({m[0]: m for m in v["meas"]}["AUTO_PR_Q"], lambda c: c)
+assert v["view"] == "V2RETAIL.AKS_GOLD.AUTO_SALE_AJAY_PURCHASE" and v["month"] is False, v["view"]
+assert "AUTO_SALE_AJAY_APPROVAL" in v["from"] and v["from"] in px.VIEWS["var-po-pr-po-mj"]["from"], "PR-PO AUTO-PR-Q reads the same approved plan"
+assert "BGT_PUR_Q_INIT * 1000 AS PUR_INIT_Q" in v["from"] and "PUR_INIT_Q" in px._sql({m[0]: m for m in v["meas"]}["AUTO_PR_Q"], lambda c: c)
 assert px._levels(v)["MONTH"][1] == "MONTH_YEAR"
 # 12-Dec-2026 (user: "verticle month column ... month year"): TRF IN and PURCHASE have MONTH ('JAN-2027') as a row level, as AUTO PR
 for vk, code, view in (("trf-req", "pln-trf-in-req", "V_PLN_TRF_IN_MY"), ("pp-init", "pln-pur-init", "V_PLN_PP_MY")):
@@ -66,7 +68,24 @@ for vk in ("trf-req", "pp-init", "auto-pr"):
     vv = px.VIEWS[vk]
     assert "TO_DATE" in vv.get("sort_as", {}).get("MONTH_YEAR", ""), (vk, vv.get("sort_as"))
     assert "TO_DATE(K" in vv.get("level_order", {}).get("MONTH", ""), (vk, vv.get("level_order"))
-for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-auto-pr", CODE):
+# 15-Dec-2026 (user: "right side of purchase one more button trf out, same as purchase data but extra column trf out"; then
+# "why you add trf in here"): TRF OUT - PURCHASE's plan and columns + TRF OUT-Q, and no TRF IN column
+o = px.REPORTS["pln-trf-out"]
+assert o[0] == "pp-trf" and o[4] == ["MAJ_CAT", "MONTH"], o
+assert o[5] == ["PUR_Q", "TRF_OUT", "DC_OP", "DC_MBQ", "GRT_CONS"], o[5]
+vt = px.VIEWS["pp-trf"]
+_tl = {m[0]: m[1] for m in vt["meas"]}
+assert (_tl["TRF_OUT"], _tl["PUR_Q"]) == ("TRF OUT-Q", "BGT INIT PUR-Q"), _tl
+assert not any("TRF_IN" in m[0] for m in vt["meas"]) and "from" not in vt, "TRF OUT has no TRF IN column"
+assert {m[0]: m[1] for m in px.VIEWS["pp-init"]["meas"]}.get("TRF_OUT") == "TRF-OUT-Q", "PURCHASE keeps its own headings"
+assert re.search(r'\["pln-pur-init", "PURCHASE"\], \["pln-trf-out", "TRF OUT"\], \["pln-auto-pr", "AUTO PR"\]', js), "TRF OUT button after PURCHASE"
+# 15-Dec-2026 (user: "in prpo tab in place of band need month column, month year, sorting according to month year")
+w = px.VIEWS["var-po-pr-po-mj"]
+assert px.REPORTS["pln-var-po-pr-po-mj"][4] == ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH"], px.REPORTS["pln-var-po-pr-po-mj"][4]
+assert px._levels(w)["MONTH"][1] == "MONTH_YEAR" and "MONTH_YEAR" in w["add_cols"] and "AS MONTH_YEAR" in w["from"]
+assert "TO_DATE" in w["sort_as"]["MONTH_YEAR"] and "TO_DATE(K" in w["level_order"]["MONTH"], (w["sort_as"], w["level_order"])
+assert spec["pln-var-po-pr-po-mj"].get("sv") and spec["pln-trf-in-req"].get("sv"), "new default levels need a new saved-screen key"
+for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-trf-out", "pln-auto-pr", CODE):
     assert rpt.get(code) == spec[code], f"RPT[{code!r}] in stmj-explorer.js differs from page_spec()"
 print("ok: report", CODE, "and the RPT entries of the 3 button reports")
 
