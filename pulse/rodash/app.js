@@ -2332,8 +2332,19 @@
       Object.keys(CACHE).forEach(function (k) { if (k.indexOf("v:rxl") === 0) delete CACHE[k]; });
       render();
     }
-    inp.addEventListener("change", function () { if (!inp.value) inp.value = yday; apply(inp.value); });
-    bundle().then(function (b) { live = ((b.rxl || {}).date) || ""; apply(inp.value); }).catch(function () {});
+    var hint = document.getElementById("rdate-hint"), picked = false;
+    inp.addEventListener("change", function () { picked = true; if (hint) hint.textContent = ""; if (!inp.value) inp.value = yday; apply(inp.value); });
+    bundle().then(function (b) {
+      live = ((b.rxl || {}).date) || "";
+      // 16-Dec-2026 (user: blank page in the morning): yesterday's sale reaches Snowflake later in the day; until then the page opens on the
+      // latest day that has sale and says so (a date the user picks is kept as it is)
+      if (!picked && live && /^\d{4}-\d{2}-\d{2}$/.test(live) && live < inp.value) {
+        if (hint) hint.textContent = Number(yday.slice(8, 10)) + "-" + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(yday.slice(5, 7)) - 1] +
+          " sale not loaded yet · showing the latest day";
+        inp.value = live;
+      }
+      apply(inp.value);
+    }).catch(function () {});
   })();
   document.getElementById("gf").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-g]"); if (!b) return;
