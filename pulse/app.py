@@ -15,6 +15,7 @@ from .modules import cxo
 from .modules import rhd
 from .modules import rxl
 from .modules import ceo_cockpit
+from .modules import cmd_deck
 from .modules import bm_cockpit
 from .modules import hr_cockpit
 from .modules import audit_cockpit
@@ -104,6 +105,7 @@ app.include_router(rxl.router)   # RXL report page API (/api/v1/rxl): sale vs bu
 app.include_router(rhd.router)   # Retail Head Dashboard API (/api/v1/retail-head): Retail Mother Dashboard
 app.include_router(cxo.router)   # CXO dashboards API (/api/v1/cxo): CEO Command Centre snapshot
 app.include_router(audit_cockpit.router)   # Audit Cockpit API (/api/v1/audit-cockpit): CEO-style audit exception deck
+app.include_router(cmd_deck.router)   # CMD Deck API (/api/v1/cmd): CMD Office department deck
 app.include_router(ceo_cockpit.router)   # CEO Cockpit API (/api/v1/ceo): CEO Office department exception deck
 app.include_router(bm_cockpit.router)   # B&M Head Cockpit API (/api/v1/bm): RAG KPIs, drill-through, actions
 app.include_router(hr_cockpit.router)   # HR Head Cockpit API (/api/v1/hrck): RAG KPIs, drill-through, actions
@@ -326,6 +328,21 @@ def ceo_cockpit_page():
 @app.get("/ceo/cockpit.js", include_in_schema=False)
 def ceo_cockpit_js():
     return FileResponse(os.path.join(CEO, "cockpit.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# CMD Office department: the CMD Deck (linked from the Reports tree 'CMD Office'). Plain HTML like the CEO page.
+CMDD = os.path.join(os.path.dirname(__file__), "cmd")
+
+
+@app.get("/cmd/deck", include_in_schema=False)
+def cmd_deck_page():
+    """CMD Deck: the 17 particulars of the CMD's sheet with a folder sidebar and drill-downs."""
+    return with_assist(os.path.join(CMDD, "deck.html"))
+
+
+@app.get("/cmd/deck.js", include_in_schema=False)
+def cmd_deck_js():
+    return FileResponse(os.path.join(CMDD, "deck.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # B&M Head Cockpit (no longer in the B&M Reports tree since 14-Dec-2026; open by URL). Plain HTML like the CEO page.
