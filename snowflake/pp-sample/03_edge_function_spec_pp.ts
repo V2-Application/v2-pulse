@@ -1,5 +1,5 @@
 /**
-* DEPLOYED 16-Dec-2026 as push-srm-reports-to-snowflake version 39 (live v38 + this entry + a header note).
+ * DEPLOYED 16-Dec-2026 as push-srm-reports-to-snowflake version 39 (live v38 + this entry + a header note).
  * The SRM repo copy of index.ts must get the same entry, or its next prod.yml deploy removes the lane.
  * PP SAMPLE -> Snowflake, step 3 of 3 (SRM team: supabase/functions/push-srm-reports-to-snowflake/index.ts)
  *
