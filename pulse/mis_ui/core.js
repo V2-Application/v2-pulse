@@ -775,7 +775,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261216vppt2";
+  var PAGES_V = "20261216vppt3autopr";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {
