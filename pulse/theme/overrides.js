@@ -198,7 +198,8 @@
                        "5ae29f2d-499f-40c9-816b-f79a091edc19": 1, "1605763e-fee9-48c2-a036-755a0ffc7571": 1 };   // 10-Dec-2026: + BGT VS AUTO / ACTUAL SALE GAP
   var MATRIX_KEYS = ["report_one", "report_detail", "gap_one", "gap_detail"];
   var MDM_ATR_FOLDERS = ["f3461795-f179-41f7-9928-3803bd2ccf3e",    // MDM > PO RAISING (was GAP REPORT): the folders with the ATR group (14-Dec-2026)
-                         "29eb557b-bead-472c-9f7b-83524f35952d"];   // MDM > ARTICLE CREATION (16-Dec-2026)
+                         "29eb557b-bead-472c-9f7b-83524f35952d",    // MDM > ARTICLE CREATION (16-Dec-2026)
+                         "26f9a98a-0972-4403-ae7d-c5e9f85b78ed"];   // MDM > MASTERS > B&M > FG PRODUCT MASTER > ARTICLE MASTER (16-Dec-2026)
   var ATR_RE = /(^|[^A-Z])ATR([^A-Z]|$)/i;
   var ATR_MATRIX = [["ATR", "ATR- Oneliner"], ["ATR", "ATR- Detailed Report"]];
   // true when folder is top or anywhere under it in the library tree data
