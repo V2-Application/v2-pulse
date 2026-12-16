@@ -23,7 +23,8 @@
     "a60d93aa-f656-414e-a553-21c2b32d8780",   // AUDIT SCRAP SALE REPORT - Detailed
     "b48bb99e-9714-4c50-9607-37349fe89b23",   // AUDIT VEHICLE REPORT - Dashboard            (23-Nov-2026)
     "a7fb12d8-debb-4c8e-841e-d4b8c45c8b55",   // AUDIT VEHICLE REPORT - SUMMARY (Detailed)
-    "4612a4bf-85e0-4301-b378-5435a924164f"    // AUDIT VEHICLE REPORT - HU DETAILS (Detailed)
+    "4612a4bf-85e0-4301-b378-5435a924164f",   // AUDIT VEHICLE REPORT - HU DETAILS (Detailed)
+    "198995e1-031a-4465-8e13-71ec50c5a0b8"    // LOC._EMP._ABSCONDING GAP-REPORT - Dashboard (HR > ATTENDANCE, gk6 14-Dec-2026)
   ];
   var NAME_PREFIXES = ["AUDIT CUSTOMER RETURN REPORT",          // dynamic reports whose name starts with this
     "AUDIT SCRAP SALE REPORT"];                                 // gk4 23-Nov-2026: every scrap report incl. the One liner

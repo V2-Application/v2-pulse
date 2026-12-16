@@ -26,3 +26,15 @@ Tables ask for more than 5,000 rows only once the code above is live; until then
 
 Open point: the GRC vs Putaway tabs filter `crate <= 'SB~'`, which hides SC-/IH/RE.. crates
 (504 PO/GRC with pending crates only on those codes) - not changed, waiting for the user.
+
+## 14-Dec-2026 (later): SEGMENT
+
+- `V_ART_SEASON_LIVE` (and table `ART_SEASON_SNAP`) now carry SEGMENT from
+  `V_DIM_PRODUCT_V2.SEG` (blank -> `NA`).
+- `V_WM_GRC_VS_PUTAWAY_LINES_SSN` adds SEGMENT per line.
+- `V_WM_PUTAWAY_PENDING_CRATES_SEG` and `V_WM_GRC_VS_PUTAWAY_PO_SEG`: the
+  pending-crates and GRC-vs-putaway PO reports with a SEGMENT column (distinct
+  segments of the crate/PO, comma separated). Masters
+  `wm-putaway-pending-crates` and `wm-grc-vs-putaway-po` point to them.
+- Dashboard 2d5dcb88: SEGMENT slicer after Season, SEGMENT column in the table
+  (V2Pulse dataset/dashboard settings, already applied on live).

@@ -400,7 +400,7 @@ TABS = [
 
     {"key": "srm-ppt", "name": "PPT Overageing > 3 days", "group": "Sourcing & T&A",
      "description": "PPTs pending more than 3 days at their current step (costing, article creation, PO creation, approvals).",
-     "src": "V_BI_SRM_PPT_PENDING", "grain": "PPT", "cols": ("DIVISION", "SUB_DIV", "MAJOR_CATEGORY"), "store": None,
+     "src": "V_BI_SRM_PPT_PENDING_14", "grain": "PPT", "cols": ("DIVISION", "SUB_DIV", "MAJOR_CATEGORY"), "store": None,
      "fresh": "max(AS_OF)", "gap": "PROCESS_AGEING > 3",
      "columns": [("PPT_NUMBER", "PPT", "t"), ("PPT_TYPE", "Type", "t"), ("VENDOR_NAME", "Vendor", "t"), ("STEP", "Pending at", "t"),
                  ("SRM_STATUS", "SRM status", "t"), ("PROCESS_AGEING", "Days at step", "i"), ("LOT_AGEING", "Days since lot", "i"),

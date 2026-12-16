@@ -1,0 +1,24 @@
+create or replace view V_WM_PUTAWAY_PENDING_CRATES_SEG(
+	RDC,
+	PLANT,
+	GRC_SCAN_DATE,
+	AGEING_DAYS,
+	AGEING_BUCKET,
+	PO_NO,
+	GE_DOC,
+	BILL_NO,
+	GRC_NO,
+	CRATE,
+	SEGMENT,
+	NO_OF_ARTICLES,
+	SCAN_QTY,
+	GRC_QTY,
+	SCANNED_BY,
+	LAST_REFRESHED
+) as
+with s as (select RDC, PO_NO, GRC_NO, CRATE, listagg(distinct SEGMENT, ', ') within group (order by SEGMENT) SEGMENT
+           from V2RETAIL.PULSE.V_WM_GRC_VS_PUTAWAY_LINES_SSN group by 1, 2, 3, 4)
+select b.RDC, b.PLANT, b.GRC_SCAN_DATE, b.AGEING_DAYS, b.AGEING_BUCKET, b.PO_NO, b.GE_DOC, b.BILL_NO, b.GRC_NO, b.CRATE,
+  coalesce(s.SEGMENT, 'NA') SEGMENT, b.NO_OF_ARTICLES, b.SCAN_QTY, b.GRC_QTY, b.SCANNED_BY, b.LAST_REFRESHED
+from V2RETAIL.PULSE.V_WM_PUTAWAY_PENDING_CRATES b
+left join s on s.RDC = b.RDC and s.PO_NO = b.PO_NO and s.GRC_NO = b.GRC_NO and s.CRATE = b.CRATE;

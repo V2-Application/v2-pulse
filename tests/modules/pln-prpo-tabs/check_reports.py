@@ -44,13 +44,15 @@ assert (_pl["DC_MBQ"], _pl["DC_OP"], _pl["GRT_CONS"]) == ("DC-MBQ", "DC-OP-STK",
 assert "RDC" not in px._levels(px.VIEWS["pp-init"]), "PURCHASE shows no RDC"
 assert {m[0]: m[1] for m in px.VIEWS["pp"]["meas"]}["PUR_Q"] == "PUR-Q", "the menu's purchase plan keeps its heading"
 # 12-Dec-2026 (user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also auto pr"):
-# AUTO PR - DFS's auto PR by maj-cat (AKS_GOLD.VW_AUTO_PR_MAJ_LIVE, thousands -> pieces), month as a row level like PR-PO
+# AUTO PR - DFS's auto PR by maj-cat (thousands -> pieces), month as a row level like PR-PO
 a = px.REPORTS["pln-auto-pr"]
-assert a[0] == "auto-pr" and a[5] == ["AUTO_PR_Q"], a
-assert a[4] == ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH", "RDC", "SSN"], a[4]
+# 16-Dec-2026 (user): DFS Auto Sale Live (Ajay) > Purchase, + TTL TRF OUT / DC CL MBQ / DC CL STOCK, no SEG / DIV / SUB DIV / RDC
+assert a[0] == "auto-pr" and a[5] == ["AUTO_PR_Q", "TRF_OUT", "DC_CL_MBQ", "DC_CL_STK"], a
+assert a[4] == ["MAJ_CAT", "MONTH"], a[4]   # 16-Dec-2026 (user): "season also remove"
 v = px.VIEWS["auto-pr"]
-assert v["view"] == "V2RETAIL.AKS_GOLD.VW_AUTO_PR_MAJ_LIVE" and v["month"] is False, v["view"]
-assert "SUM(BGT_PUR_Q_INIT) * 1000" in px._sql({m[0]: m for m in v["meas"]}["AUTO_PR_Q"], lambda c: c)
+assert v["view"] == "V2RETAIL.AKS_GOLD.AUTO_SALE_AJAY_PURCHASE" and v["month"] is False, v["view"]
+assert "AUTO_SALE_AJAY_APPROVAL" in v["from"] and v["from"] in px.VIEWS["var-po-pr-po-mj"]["from"], "PR-PO AUTO-PR-Q reads the same approved plan"
+assert "BGT_PUR_Q_INIT * 1000 AS PUR_INIT_Q" in v["from"] and "PUR_INIT_Q" in px._sql({m[0]: m for m in v["meas"]}["AUTO_PR_Q"], lambda c: c)
 assert px._levels(v)["MONTH"][1] == "MONTH_YEAR"
 # 12-Dec-2026 (user: "verticle month column ... month year"): TRF IN and PURCHASE have MONTH ('JAN-2027') as a row level, as AUTO PR
 for vk, code, view in (("trf-req", "pln-trf-in-req", "V_PLN_TRF_IN_MY"), ("pp-init", "pln-pur-init", "V_PLN_PP_MY")):

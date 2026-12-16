@@ -1,0 +1,38 @@
+/* Retail Support report grid - one clean, professional table look for every page in pulse/rsmp (16-Dec-2026, V64150: "the table
+   columns and rows are not in organised order, it looks cringy - fix them, wrap larger texts, keep a clean professional structure").
+   Loaded after each page's own <style>, so it wins over the old "compact grid" rules; the shared /sop-checklist/app.js is untouched
+   (SOP Checklist and HR Dashboard One Liner keep their look). Long-text cells are made 2-line by rs-grid.js. */
+
+#wrap table { font-size:12.5px; line-height:1.35 }
+#wrap th, #wrap td { padding:6px 10px }
+
+/* headings: centred in the middle of their cell, wrap on word breaks, at most 3 lines, the menu button kept beside the name */
+#wrap thead th { vertical-align:middle; letter-spacing:.01em }
+#wrap thead th:not(.grp):not(.empty) { white-space:normal; min-width:72px; max-width:180px; line-height:1.25 }
+#wrap thead th .hd { display:flex; align-items:center; justify-content:center; gap:6px; text-align:center }
+#wrap thead th.grp, #wrap thead th.empty { font-weight:700; text-transform:uppercase; letter-spacing:.04em; font-size:11px }
+
+/* cells: every cell of a row in the middle; numbers right, text left, both with room */
+#wrap tbody td { vertical-align:middle; height:34px }
+#wrap td.n, #wrap td.p { min-width:72px; text-align:right; white-space:nowrap }
+#wrap td.t { white-space:normal; min-width:96px; max-width:240px; text-align:left }
+#wrap td:empty { min-width:72px }
+
+/* long text: 2 lines then "...", the whole text on hover and on click (rs-grid.js) */
+#wrap td .rs-cl { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; white-space:normal }
+#wrap td.rs-more { cursor:zoom-in }
+#wrap td.rs-more:hover .rs-cl { color:var(--brand) }
+
+/* light striping so a wide row is easy to follow; TOTAL / SUB TOTAL stay as they are */
+#wrap tbody tr:nth-child(even):not(.tot) td { background:color-mix(in srgb, var(--surface-2) 55%, var(--surface)) }
+#wrap tbody tr:not(.tot):hover td { background:var(--one) }
+#wrap tr.tot td { border-bottom:1px solid color-mix(in srgb, var(--warn) 35%, var(--line)) }
+
+/* the full-text box */
+.rs-pop { position:fixed; z-index:60; width:min(420px, calc(100vw - 24px)); background:var(--surface); color:var(--fg);
+          border:1px solid var(--line); border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.22); padding:12px 14px; font-size:13px }
+.rs-pop .h { font-weight:700; font-size:12px; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.03em }
+.rs-pop .b { white-space:pre-wrap; overflow-wrap:anywhere; max-height:50vh; overflow:auto; line-height:1.45 }
+.rs-pop .f { display:flex; justify-content:flex-end; gap:6px; margin-top:10px }
+.rs-pop button { border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:6px; padding:4px 10px; font:inherit; font-size:12.5px; cursor:pointer }
+.rs-pop button.pri { background:var(--brand); border-color:var(--brand); color:#fff }
