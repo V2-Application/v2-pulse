@@ -84,6 +84,14 @@ w = px.VIEWS["var-po-pr-po-mj"]
 assert px.REPORTS["pln-var-po-pr-po-mj"][4] == ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH"], px.REPORTS["pln-var-po-pr-po-mj"][4]
 assert px._levels(w)["MONTH"][1] == "MONTH_YEAR" and "MONTH_YEAR" in w["add_cols"] and "AS MONTH_YEAR" in w["from"]
 assert "TO_DATE" in w["sort_as"]["MONTH_YEAR"] and "TO_DATE(K" in w["level_order"]["MONTH"], (w["sort_as"], w["level_order"])
+# 16-Dec-2026 (user): OPT-CNT from AKS_GOLD.VW_OPT_PR_MAJCAT, MIN GRC = MIN(INT-PR-Q, MAX(GRC-MTD-QTY, 0)), GRC ACH% = MIN GRC / INT-PR-Q
+_wd = px.REPORTS["pln-var-po-pr-po-mj"][5]
+assert _wd[_wd.index("GRC_MTD_VAL") + 1:][:2] == ["MIN_GRC_Q", "GRC_ACH"] and "OPT_CNT" in _wd, _wd
+assert "VW_OPT_PR_MAJCAT" in w["from"] and "LEAST(COALESCE(t.INT_PR_Q, 0), GREATEST(COALESCE(t.GRC_MTD_QTY, 0), 0)) AS MIN_GRC_Q" in w["from"]
+class _Ex:   # a list saved before the new columns gets them after GRC-MTD-VAL; one saved later is left alone
+    def __init__(self, at): self.config = lambda refresh=False: {"cols": ["G__GRC_MTD_VAL", "G__OTB_Q"], "updated_at": at}
+for _at, _want in (("2026-12-16T08:50:22", ["G__GRC_MTD_VAL", "G__MIN_GRC_Q", "G__GRC_ACH", "G__OTB_Q"]), ("2026-12-20T09:00:00", ["G__GRC_MTD_VAL", "G__OTB_Q"])):
+    _e = _Ex(_at); px._with_new_cols(_e, *px.CFG_NEW["pln-var-po-pr-po-mj"]); assert _e.config()["cols"] == _want, _e.config()
 assert spec["pln-var-po-pr-po-mj"].get("sv") and spec["pln-trf-in-req"].get("sv"), "new default levels need a new saved-screen key"
 for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-trf-out", "pln-auto-pr", CODE):
     assert rpt.get(code) == spec[code], f"RPT[{code!r}] in stmj-explorer.js differs from page_spec()"

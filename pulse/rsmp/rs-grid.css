@@ -3,14 +3,14 @@
    Loaded after each page's own <style>, so it wins over the old "compact grid" rules; the shared /sop-checklist/app.js is untouched
    (SOP Checklist and HR Dashboard One Liner keep their look). Long-text cells are made 2-line by rs-grid.js. */
 
-#wrap table { font-size:12.5px; line-height:1.35 }
+#wrap table { line-height:1.35 }
 #wrap th, #wrap td { padding:6px 10px }
 
 /* headings: centred in the middle of their cell, wrap on word breaks, at most 3 lines, the menu button kept beside the name */
 #wrap thead th { vertical-align:middle; letter-spacing:.01em }
 #wrap thead th:not(.grp):not(.empty) { white-space:normal; min-width:72px; max-width:180px; line-height:1.25 }
 #wrap thead th .hd { display:flex; align-items:center; justify-content:center; gap:6px; text-align:center }
-#wrap thead th.grp, #wrap thead th.empty { font-weight:700; text-transform:uppercase; letter-spacing:.04em; font-size:11px }
+#wrap thead th.grp, #wrap thead th.empty { text-transform:uppercase; letter-spacing:.04em }
 
 /* cells: every cell of a row in the middle; numbers right, text left, both with room */
 #wrap tbody td { vertical-align:middle; height:34px }
@@ -18,8 +18,8 @@
 #wrap td.t { white-space:normal; min-width:96px; max-width:240px; text-align:left }
 #wrap td:empty { min-width:72px }
 
-/* long text: 2 lines then "...", the whole text on hover and on click (rs-grid.js) */
-#wrap td .rs-cl { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; white-space:normal }
+/* long text: 2 lines then "...", the whole text on click (rs-grid.js); words are not split mid-way */
+#wrap td .rs-cl { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:break-word; word-break:normal; white-space:normal }
 #wrap td.rs-more { cursor:zoom-in }
 #wrap td.rs-more:hover .rs-cl { color:var(--brand) }
 
@@ -28,10 +28,59 @@
 #wrap tbody tr:not(.tot):hover td { background:var(--one) }
 #wrap tr.tot td { border-bottom:1px solid color-mix(in srgb, var(--warn) 35%, var(--line)) }
 
+/* full grid (16-Dec-2026, V64150: "add border to all reports except" the 3 HR reports - those open the MIS tree, which has its
+   own): a black line round every cell, headings and TOTAL rows included, as the tree reports; light lines on the dark theme.
+   The [+] / [-] column-group row above the headings keeps no grid. */
+#wrap { --rs-bd:#000 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) #wrap { --rs-bd:#c9d1db } }
+:root[data-theme=dark] #wrap { --rs-bd:#c9d1db }
+#wrap table { border-collapse:separate; border-spacing:0 }
+#wrap th, #wrap td { border-right:1px solid var(--rs-bd) !important; border-bottom:1px solid var(--rs-bd) !important }
+#wrap thead tr:not(.olr):first-child th, #wrap thead tr.olr + tr th { border-top:1px solid var(--rs-bd) !important }
+#wrap tr > th:first-child, #wrap tr > td:first-child { border-left:1px solid var(--rs-bd) !important }
+#wrap thead tr.olr th { border:0 !important }
+
+/* 16-Dec-2026 (V64150: "unbold all texts, why rounded corners - keep the default straight borders, and manage the text size"):
+   every text at normal weight (headings, TOTAL rows, tabs, tiles, figures); square corners on every box, button, tab and the
+   table frame; one size scale - title 18, tiles 20 / 12, tabs / buttons / filters 12.5, table cells 12, headings 12, group
+   headings 11.5, notes 12. The TOTAL rows still stand out by their fill, the picked tab by its dark fill. */
+/* 16-Dec-2026, later (V64150: "bold all text"): every text bold instead */
+body, body * { font-weight:700 !important }
+
+/* the TOTAL / SUB TOTAL rows pinned under the headings (rs-grid.js stick()): over the scrolling rows, under the headings; an
+   opaque fill so the rows passing under them do not show through */
+#wrap thead th { z-index:5 }
+#wrap thead th.frz { z-index:6 }
+#wrap tbody tr.stk td { position:sticky; z-index:3; background:var(--tot, #FFF2CC) }
+#wrap tbody tr.stk td.frz { z-index:4 }
+body *, body *::before, body *::after { border-radius:0 !important }
+header h1 { font-size:18px }
+header p, .note, .total, .asof { font-size:12px }
+.tab, .views button, .bar input, .bar button, .filters select, .secs .tab, .seg button, .rs-pop button { font-size:12.5px }
+.tabgrp b, .filters label { font-size:11.5px }
+.kpi .l { font-size:12px } .kpi .v { font-size:20px }
+.card h2 { font-size:14px }
+.row, .row .val { font-size:12.5px }
+#wrap table, #wrap td { font-size:12px }
+#wrap thead th { font-size:12px }
+#wrap thead th.grp, #wrap thead th.empty { font-size:11.5px }
+.fpop, .fpop .fh { font-size:12.5px }
+
+/* SUMMARY tab (16-Dec-2026): KPI tiles over the table (rs-grid.js), territory rows with a light fill under their zones */
+.rs-tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin:0 0 10px }
+.rs-tile { background:var(--surface); border:1px solid var(--rs-bd, #000); padding:8px 10px; min-width:0 }
+.rs-tile .l { font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-transform:uppercase }
+.rs-tile .v { font-size:20px; margin-top:2px; font-variant-numeric:tabular-nums }
+.rs-tile.xgood { background:#E2EFDA; color:#0B5D2A } .rs-tile.xgood .l { color:#0B5D2A }
+.rs-tile.xbad { background:#FDE2E1; color:#A61B1B } .rs-tile.xbad .l { color:#A61B1B }
+.rs-tiles { --rs-bd:#000 }
+:root[data-theme=dark] .rs-tiles { --rs-bd:#c9d1db }
+#wrap tbody tr.rs-terr:not(.tot) td { background:#DDEBF7 !important }
+
 /* the full-text box */
 .rs-pop { position:fixed; z-index:60; width:min(420px, calc(100vw - 24px)); background:var(--surface); color:var(--fg);
           border:1px solid var(--line); border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.22); padding:12px 14px; font-size:13px }
-.rs-pop .h { font-weight:700; font-size:12px; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.03em }
+.rs-pop .h { font-size:12px; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.03em }
 .rs-pop .b { white-space:pre-wrap; overflow-wrap:anywhere; max-height:50vh; overflow:auto; line-height:1.45 }
 .rs-pop .f { display:flex; justify-content:flex-end; gap:6px; margin-top:10px }
 .rs-pop button { border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:6px; padding:4px 10px; font:inherit; font-size:12.5px; cursor:pointer }

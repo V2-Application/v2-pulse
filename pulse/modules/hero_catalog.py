@@ -1259,6 +1259,16 @@ def seed(cur):
         cur.execute('rollback to savepoint vendor_ppt')
         import logging
         logging.getLogger('pulse').warning('vendor_ppt not seeded: %s', _vpp_err)
+    # 16-Dec-2026: LORRY RUNNING KM masters - IALERT LORRY / SAP GATE EXITS / SAP FIRST EXIT columns (lorry_gps_cols.py).
+    cur.execute('savepoint lorry_gps_cols')
+    try:
+        from . import lorry_gps_cols
+        lorry_gps_cols.seed(cur)
+        cur.execute('release savepoint lorry_gps_cols')
+    except Exception as _lgc_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint lorry_gps_cols')
+        import logging
+        logging.getLogger('pulse').warning('lorry_gps_cols not seeded: %s', _lgc_err)
     # 16-Dec-2026: B&M > PRODUCT DEVELOPMENT > PPT TO PO GAP REPORTS, the 7 PPT gap formats (ppt_gap_reports.py).
     # It keeps its own savepoint; the import is guarded so a broken pack cannot stop the seed.
     try:

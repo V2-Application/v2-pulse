@@ -102,12 +102,18 @@ def _sum_columns():
     cols += [_c("DONE %", "pct")]   # flat, not "sum": a ratio - TOTAL from SQL, never added up in SUB TOTAL
     for i, c in enumerate(cols):
         c["col"] = "C%03d" % (i + 1)
+    # 16-Dec-2026 (V64150, Retail Support SUMMARY tabs: KPI tiles over the table - pulse/rsmp/rs-grid.js, from the TOTAL row)
+    tiles = {"TOTAL": "DOC STAGES", "DONE": "DONE (RECEIVED)", "PENDING": "PENDING", "REJECTED": "REJECTED", "TD DONE": "TD DONE",
+             "MTD DONE": "MTD DONE", "PENDING > 7 DAYS": "PENDING > 7 DAYS (GAP)", "DONE %": "DONE %"}
+    for c in cols:
+        if c["name"] in tiles:
+            c["tile"] = tiles[c["name"]]
     return cols
 
 
 def _sum_sql():
     meas = ["COUNT_IF(%s)" % x for _n, x, _r in _SS] + ["COUNT_IF(%s)" % x for _n, x in _SD] + ["COUNT_IF(%s)" % _SP,
-            "ROUND(COUNT_IF(RESULT = 'RECEIVED') * 100 / NULLIF(COUNT(*), 0), 0)"]
+            "COUNT_IF(RESULT = 'RECEIVED') / NULLIF(COUNT(*), 0)"]   # 16-Dec-2026: a fraction - the page shows pct x 100 (was 45 -> "4500.0%")
     mc = ", ".join("%s AS C%03d" % (m, i + 3) for i, m in enumerate(meas))
     return ("(WITH r AS (%s), u AS (SELECT ROW_NUMBER() OVER (ORDER BY OWNER = '(NO OWNER)', COUNT_IF(RESULT = 'PENDING') DESC,"
             " COUNT(*) DESC, OWNER) AS ROW_NO, OWNER AS C002, %s FROM r GROUP BY OWNER UNION ALL SELECT 0, NULL, %s FROM r)"

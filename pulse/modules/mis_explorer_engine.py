@@ -1113,6 +1113,7 @@ class Explorer:
         t = re.sub(r"\bCOUNT\(DISTINCT (?:[^()]|\([^()]*\))*\)", "1", term)   # 16-Nov-2026: one nested ( ) allowed
         t = re.sub(r"\b(SUM|MAX|MIN|AVG)\(DISTINCT ", "(", t)   # 16-Nov-2026: the PO plan's distinct-key totals
         t = re.sub(r"\bCOUNT\((\w+)\)", r"IFF(\1 IS NULL, 0, 1)", t)
+        t = re.sub(r"\bCOUNT\(\*\)", "1", t)   # 16-Dec-2026: one row (CONTRIBUTION REPORT ST: IFF(COUNT(*) = 1, MAX(x), NULL))
         # 27-Nov-2026: AVG too (T&A GRC ageing columns: TOTAL / SUB TOTAL = the average; one row = its own value)
         return re.sub(r"\b(SUM|MAX|MIN|AVG)\(", "(", t)
 
