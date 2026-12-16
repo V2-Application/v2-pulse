@@ -1,4 +1,4 @@
-// PPT TO PO GAP REPORTS (B&M > PRODUCT DEVELOPMENT > PPT TO PO GAP REPORTS) - MIS page, link-only (no sidebar tab), ?r=1..7 picks the report.
+// PPT TO PO GAP REPORTS (B&M > PRESENTATION > PPT TO PO, GAP side) - MIS page, link-only (no sidebar tab), ?r=1..7 picks the report.
 // The 7 formats of Desktop "PPT TO PO - ALL REPORTS IN PULSE.xlsx" (Dec-2026), drawn like the sheets: Calibri 8 pt, thin black borders,
 // title band light gold (#FFF2CC), heading row light blue (#DDEBF7), total row light orange (#FCE4D6). Counts are PPTs.
 // Data: the PPT TO PO REPORT itself (master bm-ppt-to-po, PULSE.V_MST_PPT_TO_PO), its PENDING rows; lot ageing = days since the PPT was
@@ -166,7 +166,7 @@
       var bar = el("div", { "class": "pg-bar" }, [pick, divS, subS, search, info, el("span", { style: { flex: "1" } }), xl]);
       function head() {
         M.setHeader({ title: rep.n + ". " + rep.title, sub: rep.sec + " · PPT TO PO REPORT, pending PPTs · " + (rep.rule === LOT ? "lot ageing (days since the PPT was received) above 7 days" : "process ageing (days at the current routing step) above 2 days") + " · counts are PPTs · click a row to see its PPTs",
-          actions: [], tiles: [], crumbs: [{ label: "B&M › PRODUCT DEVELOPMENT › PPT TO PO GAP REPORTS", href: "/" }, { label: rep.title, href: "/mis/" + ID + "?r=" + rep.n }] });
+          actions: [], tiles: [], crumbs: [{ label: "B&M › PRESENTATION › PPT TO PO", href: "/" }, { label: rep.title, href: "/mis/" + ID + "?r=" + rep.n }] });
       }
       head();
       ctx.main.appendChild(el("div", { "class": "card" }, el("div", { "class": "card-b" }, [bar, box, det,

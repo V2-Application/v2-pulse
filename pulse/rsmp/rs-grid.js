@@ -47,7 +47,7 @@
     Array.prototype.forEach.call(cells, function (td) {
       if (td.children.length || !td.textContent.trim()) return;   // links (Open / Copy path / tab links) stay as they are
       var full = td.textContent, box = document.createElement("div");
-      box.className = "rs-cl"; box.textContent = full; box.title = full;
+      box.className = "rs-cl"; box.textContent = full;   // no hover text (16-Dec-2026, V64150); a click on a cut cell shows it whole
       td.textContent = ""; td.appendChild(box);
       if (box.scrollHeight > box.clientHeight + 1) td.classList.add("rs-more");
     });
