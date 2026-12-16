@@ -1164,7 +1164,7 @@
   // same addresses as pulse-misxl.js embed(): those stay in the report page
   // 15-Dec-2026: + the MRST / MRDC GAP pages (/mis/stk-plan-mrst-gap-*, /mis/stk-plan-mrdc-gap-*, incl. Planning > DISPLAY) -
   // pulse-misxl.js frames them since 14-Dec but they were missing here, so the report page jumped to the MIS workspace
-  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$))/;
+  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$)|asn-report(?:[?#]|$))/;   // 16-Dec-2026: + ASN DETAILED REPORT (PO COMT > ASN)
   function ownLinkCard() {
     var m = /^\/reports\/view\/([^/?#]+)/.exec(location.pathname);
     if (!m) return;
