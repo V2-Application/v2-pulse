@@ -6,7 +6,7 @@ excess, 4 Sales (stores), 5 Sales (category), 6 Cashier short, 7 Expenditure, 8 
 
 Numbers: Snowflake V2RETAIL.PULSE.CMD_DECK_FACT, built daily by PULSE.SP_CMD_DECK_BUILD (task PULSE.TSK_CMD_DECK_DAILY,
 snowflake/cmd-deck). Most figures are read from the same tables as the CEO Cockpit (CEO_CKPT_CELL / CEO_CKPT_DRILL), the Retail
-Head Dashboard (RHD_SALES_STORE_SNAP) and the CEO Command Centre (CXO snapshot); people and tracker figures from Karma and the
+Head Dashboard and the CEO Command Centre (CXO snapshot); people and tracker figures from Karma and the
 HR seat master. LVL 0 rows are the headline of a particular, LVL 1 rows the list behind it (GRP: STORE, DIV, DEPT, ...).
 
 10 Commandments has no Snowflake source: it is read here from the Pulse library itself (each department's folders named
@@ -109,6 +109,100 @@ def drill(sec: str, kpi: str, p: str = "TD", grp: str | None = None, parent: str
                ["drill", d.isoformat(), sec, kpi, p, grp or "", parent or ""], ctx, max_rows=5000)
     return {"data": {"as_of": d.isoformat(), "sec": sec, "kpi": kpi, "p": p, "grp": grp, "parent": parent,
                      "rows": _dicts(res), "truncated": res.get("truncated", False)}}
+
+
+# ---- Sales (stores) and Sales (category): any period against any compare period ----------------------------------------
+# PULSE.CMD_SALES_DAY (day x store x major category x article season, SAP billing lines = MIS store sale and GP), store master
+# PULSE.V_CMD_STORE. Compare: LYSP (last year on the MIS dates, PULSE.V_MIS_LYSP_MAP) or two dates of the user's own.
+FIRST_DAY = date(2025, 4, 1)      # the sales history starts here
+LYSP_FROM = date(2026, 4, 1)      # LYSP needs last year's sale, so the period must start here or later
+SALES_LEGS = """
+  mp as (select STORE_CODE st, CAL_DATE d, LYS_DATE ld from V2RETAIL.PULSE.V_MIS_LYSP_MAP
+         where %(cf)s is null and CAL_DATE between least(%(f)s::date, %(ssf)s::date) and %(t)s::date),
+  legs as (select ST_CD st, DIV dv, SUB_DIV sd, MAJ_CAT mc, SSN ssn, SALE_V s, GM_V g, 0 ls, 0 lg from V2RETAIL.PULSE.CMD_SALES_DAY
+           where D between %(f)s::date and %(t)s::date
+           union all
+           select x.ST_CD, x.DIV, x.SUB_DIV, x.MAJ_CAT, x.SSN, 0, 0, x.SALE_V, x.GM_V
+           from mp join V2RETAIL.PULSE.CMD_SALES_DAY x on x.ST_CD = mp.st and x.D = mp.ld where mp.d >= %(f)s::date
+           union all
+           select ST_CD, DIV, SUB_DIV, MAJ_CAT, SSN, 0, 0, SALE_V, GM_V from V2RETAIL.PULSE.CMD_SALES_DAY
+           where %(cf)s is not null and D between %(cf)s::date and %(ct)s::date),
+  cut as (select st, max(ld) ld from mp where d = %(ssf)s::date group by 1),
+  tot as (select st, sum(s) s, sum(ls) ls from legs group by 1),
+  sto as (select tot.st, coalesce(v.STORE_NAME, tot.st) nm, coalesce(v.ZONE, 'UNMAPPED') z, coalesce(v.STATE, 'UNMAPPED') state,
+            coalesce(v.AREA_SQFT, 0) area, iff(coalesce(%(cf)s::date, '2025-04-01'::date) >= '2026-04-01'::date, v.AREA_SQFT, v.LY_AREA_SQFT) larea,
+            iff(v.OPENING_DATE <= coalesce(%(cssf)s::date, cut.ld, dateadd(year, -1, %(ssf)s::date)) and tot.ls > 0
+                and coalesce(v.CLOSED, 0) = 0, 1, 0) o
+          from tot left join V2RETAIL.PULSE.V_CMD_STORE v on v.ST_CD = tot.st left join cut on cut.st = tot.st
+          where tot.s <> 0 or tot.ls <> 0)"""
+STORE_SQL = "with " + SALES_LEGS + """,
+  b as (select STORE_CODE st, sum(BUDGET_DAY_V) bgt from V2RETAIL.GOLD.MIS_STORE_DAY where SALES_DATE between %(f)s::date and %(t)s::date group by 1)
+  select sto.st, sto.nm, sto.z, sto.state, sto.area, coalesce(sto.larea, 0) larea, sto.o, coalesce(b.bgt, 0) bgt from sto
+  left join b on b.st = sto.st order by 1"""
+STORE_SSN_SQL = "with " + SALES_LEGS + """
+  select st, ssn, sum(s) s, sum(g) g, sum(ls) ls, sum(lg) lg from legs where st in (select st from sto) group by 1, 2 order by 1, 2"""
+CAT_SQL = "with " + SALES_LEGS + """
+  select l.dv, l.sd, l.mc, l.ssn, sto.o, sum(l.s) s, sum(l.g) g, sum(l.ls) ls, sum(l.lg) lg from legs l join sto on sto.st = l.st
+  group by 1, 2, 3, 4, 5 having sum(abs(l.s)) + sum(abs(l.ls)) <> 0 order by 6 desc"""
+
+
+def _month_start_if_day(f: date, t: date) -> date:
+    """MIS old-store rule: the store was open on the compare date of the period start; for a single day, of its month start."""
+    return f.replace(day=1) if f == t else f
+
+
+def _sales_binds(p, as_of, frm, to, cfrom, cto, ctx):
+    d = as_of or _latest(ctx)
+    if p == "CUS":
+        if not frm or not to:
+            raise HTTPException(422, "Pick both period dates.")
+        f, t = frm, to
+    elif p in PERIODS:
+        t = d
+        f = {"TD": d, "MTD": d.replace(day=1), "YTD": date(d.year if d.month >= 4 else d.year - 1, 4, 1)}[p]
+    else:
+        raise HTTPException(422, "Unknown period.")
+    if (cfrom is None) != (cto is None):
+        raise HTTPException(422, "Pick both compare dates.")
+    last = _latest(ctx)
+    for a, b, what in [(f, t, "The period")] + ([(cfrom, cto, "The compare period")] if cfrom else []):
+        if a > b or a < FIRST_DAY or b > last or (b - a).days > 400:
+            raise HTTPException(422, "%s must be between %s and %s, start on or before its end and be 400 days at most."
+                                % (what, FIRST_DAY.strftime("%d %b %Y"), last.strftime("%d %b %Y")))
+    if not cfrom and f < LYSP_FROM:
+        raise HTTPException(422, "LYSP needs a period from %s; for earlier dates pick your own compare dates." % LYSP_FROM.strftime("%d %b %Y"))
+    iso = lambda x: x.isoformat() if x else None  # noqa: E731
+    return d, {"f": iso(f), "t": iso(t), "cf": iso(cfrom), "ct": iso(cto), "ssf": iso(_month_start_if_day(f, t)),
+               "cssf": iso(_month_start_if_day(cfrom, cto)) if cfrom else None}
+
+
+@router.get("/sales")
+def sales(view: str = Query(..., pattern="^(ST|CAT)$"), p: str = "MTD", as_of: date | None = Query(None),
+          frm: date | None = Query(None, alias="from"), to: date | None = Query(None), cfrom: date | None = Query(None),
+          cto: date | None = Query(None), ctx: Ctx = Depends(VIEW)):
+    """Sale and GP of a period against a compare period. view=ST: stores (zone, state, area, old / new, budget) + store x season
+    rows; view=CAT: division x sub-division x major category x season rows, with the floor area and stock of the built day."""
+    d, b = _sales_binds(p, as_of, frm, to, cfrom, cto, ctx)
+    key = [b[k] or "" for k in ("f", "t", "cf", "ct", "ssf", "cssf")]
+    rng = _dicts(_run("cmd:sales-ly", "select min(LYS_DATE)::varchar a, max(LYS_DATE)::varchar b, count(distinct LYS_DATE) n"
+                      " from V2RETAIL.PULSE.V_MIS_LYSP_MAP where CAL_DATE between %(f)s::date and %(t)s::date",
+                      {"f": b["f"], "t": b["t"]}, ["ly", b["f"], b["t"]], ctx, max_rows=1)) if not cfrom else []
+    n = (date.fromisoformat(b["t"]) - date.fromisoformat(b["f"])).days + 1
+    out = {"as_of": d.isoformat(), "view": view, "from": b["f"], "to": b["t"], "days": n,
+           "lysp": not cfrom, "cfrom": b["cf"] or (rng[0]["a"] if rng else None), "cto": b["ct"] or (rng[0]["b"] if rng else None),
+           "cdays": (cto - cfrom).days + 1 if cfrom else n}
+    if view == "ST":
+        out["stores"] = _dicts(_run("cmd:sales-st", STORE_SQL, b, ["st"] + key, ctx))
+        res = _run("cmd:sales-stssn", STORE_SSN_SQL, b, ["stssn"] + key, ctx, max_rows=20000)
+    else:
+        res = _run("cmd:sales-cat", CAT_SQL, b, ["cat"] + key, ctx, max_rows=20000)
+        out["space"] = _dicts(_run("cmd:sales-space", f"select GRP, CODE, PARENT, V7, V8, V9 from {FACT} where AS_OF = %(d)s::date"
+                                   " and SEC = 'SALES_CAT' and KPI = 'CAT' and P = 'MTD'", {"d": d.isoformat()},
+                                   ["space", d.isoformat()], ctx, max_rows=500))
+    if len(res["rows"]) >= 20000:
+        raise HTTPException(413, "Too many rows for this period. Pick a shorter one.")
+    out["rows"] = _dicts(res)
+    return {"data": out}
 
 
 # ---- 10 Commandments: from the Pulse library (no Snowflake source) ---------------------------------------------------

@@ -1,6 +1,7 @@
 /* CMD Deck (/cmd/deck): the CMD's sheet ("CMD Deck.xlsx") as a page. Sidebar = folder tree of the 17 particulars and their items;
    main = the particular's cards (the sheet's columns) and the drill-down list behind the selected item.
-   Data: GET /api/v1/cmd/deck (headlines, build log, 10 Commandments) and /api/v1/cmd/deck/drill (lists). */
+   Data: GET /api/v1/cmd/deck (headlines, build log, 10 Commandments) and /api/v1/cmd/deck/drill (lists). The two sales particulars
+   read /api/v1/cmd/sales instead: any period against LYSP or the user's own compare dates (see "live sales"). */
 (() => {
   'use strict';
   const API = '/api/v1/cmd';
@@ -9,6 +10,10 @@
   let UNIT = localStorage.getItem('cmd.unit') === 'L' ? 'L' : 'CR';
   let PER = localStorage.getItem('cmd.per') || 'MTD';
   let SEL = { p: 'OVERVIEW', item: null };
+  // sales pages: cus = own period dates (else PER); cmp LYSP | CUS; scale = compare figures brought to the period's number of days
+  const LV = { cus: false, from: '', to: '', cmp: 'LYSP', cfrom: '', cto: '', scale: true };
+  try { Object.assign(LV, JSON.parse(sessionStorage.getItem('cmd.live') || '{}')); } catch (e) { /* keep the defaults */ }
+  const cmpName = () => LV.cmp === 'CUS' && SEL.p.startsWith('SALES') ? 'Compare' : 'LYSP';
   let DR = null;                                   // drill state
   const CACHE = new Map();
   const OPEN = new Set(JSON.parse(localStorage.getItem('cmd.open') || '["STOCK"]'));
@@ -30,15 +35,6 @@
   const unitLbl = () => UNIT === 'CR' ? '₹ Cr' : '₹ L';
 
   const R = (sec, kpi, p = 'TD') => IDX.get(`${sec}|${kpi}|${p}`) || {};
-  const days = p => {                                // days in a sales period, for per-day PSF
-    if (!DATA) return 1;
-    const d = new Date(DATA.as_of + 'T00:00:00');
-    if (p === 'TD') return 1;
-    if (p === 'MTD') return d.getDate();
-    const fy = new Date(d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1, 3, 1);
-    return Math.round((d - fy) / 864e5) + 1;
-  };
-
   // drill column: [label, get (key or fn), fmt]
   const c = (label, get, fmt = 'txt') => ({ label, key: typeof get === 'string' ? get : null, get: typeof get === 'function' ? get : (r => r[get]), fmt });
   const CODE = c('Code', 'code'), NAME = c('Name', 'name'), ZONE = c('Zone', 'parent');
@@ -49,6 +45,7 @@
       case 'int': case 'd0': return int(v);
       case 'pct': return pct(num(v));
       case 'gr': return pct(num(v));
+      case 'pp': { const x = num(v); return x === null ? '—' : (x > 0 ? '+' : '') + nf(x * 100, 1) + ' pp'; }
       case 'rs': return rs(v);
       case 'rs1': return rs(v, 1);
       case 'd1': return nf(num(v), 1);
@@ -115,38 +112,35 @@
         drill: { LOC: [k === 'CO' ? 'By location type' : 'By location', cols('Location')], DEPT: ['By department', cols('Department')] } });
       return [it('CO', 'Company'), it('STORE', 'Store'), it('RDC', 'RDC'), it('HUB', 'Hub')];
     })() },
-    { id: 'SALES_ST', no: '4', name: 'Sales · stores', per: true, items: (() => {
-      const D = { STORE: ['By store', [...STORE, c('Type', 'txt'), c('Sale', 'v1', 'money'), c('LYSP', 'v3', 'money'), c('Growth', r => gr(r.v1, r.v3), 'gr'),
-        c('GM %', r => ratio(r.v5, r.v1), 'pct'), c('LY GM %', r => ratio(r.v7, r.v3), 'pct'), c('Budget', 'v10', 'money'), c('Ach %', r => ratio(r.v1, r.v10), 'pct'),
-        c('PSF / day', r => ratio(r.v1, num(r.v9) * days(PER)), 'rs')], true] };
+    { id: 'SALES_ST', no: '4', name: 'Sales · stores', per: true, live: 'ST', items: (() => {
+      const g4 = (a, b, aa, ba) => gr(ratio(a, aa), ratio(b, ba));      // growth of a value per sq ft
+      const sale = { ...S('SALES_ST', 'SALE'), list: 'SALE' }, gp = { ...S('SALES_ST', 'GP'), list: 'GP' };
       return [
-        { k: 'SALE', label: 'Sale', ...S('SALES_ST', 'SALE'), cells: r => [['Co level', money(r.v1)], ['SSG', money(r.v2)]],
-          sub: r => `LYSP ${money(r.v3)} · ${esc(r.txt || '')}`, drill: D },
-        { k: 'GRTH', label: 'Growth %', ...S('SALES_ST', 'SALE'), cells: r => [['Co level', pct(gr(r.v1, r.v3)), tone(gr(r.v1, r.v3))], ['SSG', pct(gr(r.v2, r.v4)), tone(gr(r.v2, r.v4))]],
-          sub: () => 'Against LYSP (MIS dates); SSG = old stores', drill: D },
-        { k: 'MARGIN', label: 'Margin', ...S('SALES_ST', 'SALE'), cells: r => [['Co level', pct(ratio(r.v5, r.v1))], ['SSG', pct(ratio(r.v6, r.v2))]],
-          sub: r => `GM ${money(r.v5)} · LY ${pct(ratio(r.v7, r.v3))}`, drill: D },
+        { k: 'SALE', label: 'Sale', ...sale, cells: r => [['Co level', money(r.v1)], ['SSG', money(r.v2)]], sub: r => `${cmpName()} ${money(r.v3)} · ${esc(r.txt || '')}` },
+        { k: 'GRTH', label: 'Growth %', ...sale, cells: r => [['Co level', pct(gr(r.v1, r.v3)), tone(gr(r.v1, r.v3))], ['SSG', pct(gr(r.v2, r.v4)), tone(gr(r.v2, r.v4))]],
+          sub: () => `Against ${cmpName()}; SSG = old stores` },
+        { k: 'MARGIN', label: 'Margin', ...sale, cells: r => [['Co level', pct(ratio(r.v5, r.v1))], ['SSG', pct(ratio(r.v6, r.v2))]],
+          sub: r => `GM ${money(r.v5)} · ${cmpName()} ${pct(ratio(r.v7, r.v3))}` },
+        { k: 'GP', label: 'GP value and %', ...gp, cells: r => [['GP value', money(r.v1)], ['GP %', pct(ratio(r.v1, r.v7))]], sub: r => `${cmpName()} ${money(r.v3)} · ${pct(ratio(r.v3, r.v8))}` },
+        { k: 'GPSF', label: 'GP per sq ft', ...gp, cells: r => [['This period', rs(ratio(r.v1, r.v5), 1)], [cmpName(), rs(ratio(r.v3, r.v6), 1)]],
+          sub: r => `Store area ${int(r.v5)} sq ft · ${cmpName()} ${int(r.v6)} sq ft` },
+        { k: 'GPG', label: 'GP growth / de-growth', ...gp, n: 2,
+          cells: r => [['Per sq ft · Co', g4(r.v1, r.v3, r.v5, r.v6)], ['Per sq ft · SSG', g4(r.v2, r.v4, r.v9, r.v10)], ['Value · Co', gr(r.v1, r.v3)], ['Value · SSG', gr(r.v2, r.v4)]]
+            .map(([l, v]) => [l, pct(v), tone(v)]),
+          sub: () => `Against ${cmpName()}; SSG = old stores`, tone: r => tone(g4(r.v1, r.v3, r.v5, r.v6)) },
       ];
     })() },
-    { id: 'SALES_CAT', no: '5', name: 'Sales · category', per: true, items: (() => {
-      const cols = (first) => [first, c('Sale', 'v1', 'money'), c('LY sale', 'v3', 'money'), c('Growth', r => gr(r.v1, r.v3), 'gr'), c('SSG', r => gr(r.v2, r.v4), 'gr'),
-        c('GM %', r => ratio(r.v5, r.v1), 'pct'), c('SS GM %', r => ratio(r.v6, r.v2), 'pct'), c('GM', 'v5', 'money'),
-        c('PSF sale / day', r => ratio(r.v1, num(r.v7) * num(r.v10)), 'rs1'), c('LY PSF / day', r => ratio(r.v3, num(r.v7) * num(r.v10)), 'rs1'),
-        c('Stock', 'v8', 'money'), c('Stock PSF', r => ratio(r.v8, r.v7), 'rs'), c('Floor sq ft', 'v7', 'int')];
-      const D = { DIV: ['By division', cols(c('Division', 'code')), false, { grp: 'SUBDIV', label: 'Sub-divisions of' }],
-                  SUBDIV: ['By sub-division', [c('Sub-division', 'code'), c('Division', 'parent'), ...cols(null).slice(1)]] };
+    { id: 'SALES_CAT', no: '5', name: 'Sales · category', per: true, live: 'CAT', items: (() => {
+      const L = { ...S('SALES_CAT', 'CAT'), list: 'CAT' };
       const psfS = (r, ly) => rs(ratio(ly ? r.v3 : r.v1, num(r.v7) * num(r.v10)), 1);
       return [
-        { k: 'SALE', label: 'Sale', ...S('SALES_CAT', 'CAT'), cells: r => [['Co level', money(r.v1)], ['SSG', money(r.v2)]], sub: r => `LY ${money(r.v3)}`, drill: D },
-        { k: 'PSFS', label: 'PSF sale (per day)', ...S('SALES_CAT', 'CAT'), cells: r => [['Current', psfS(r, false)], ['LY same day', psfS(r, true)]],
-          sub: r => `On ${int(r.v7)} sq ft of category floor space · LY date ${dmy(r.txt)}`, drill: D },
-        { k: 'PSFK', label: 'PSF stock', ...S('SALES_CAT', 'CAT'), cells: r => [['Current', rs(ratio(r.v8, r.v7))],
-          ['LY same day', num(r.v9) === null ? NA('Store stock history in Snowflake starts 22-Aug-2026') : rs(ratio(r.v9, r.v7))]],
-          sub: r => `Store stock ${money(r.v8)}`, drill: D },
-        { k: 'GRTH', label: 'Growth %', ...S('SALES_CAT', 'CAT'), cells: r => [['Co level', pct(gr(r.v1, r.v3)), tone(gr(r.v1, r.v3))], ['SSG', pct(gr(r.v2, r.v4)), tone(gr(r.v2, r.v4))]],
-          sub: () => 'Against LY on the MIS LYSP dates', drill: D },
-        { k: 'MARGIN', label: 'Margin %', ...S('SALES_CAT', 'CAT'), cells: r => [['Co level', pct(ratio(r.v5, r.v1))], ['SSG', pct(ratio(r.v6, r.v2))]], sub: () => 'GM % of sale', drill: D },
-        { k: 'MARGINV', label: 'Margin value', ...S('SALES_CAT', 'CAT'), cells: r => [['Co level', money(r.v5)], ['SSG', money(r.v6)]], sub: () => 'Gross margin ₹', drill: D },
+        { k: 'SALE', label: 'Sale', ...L, cells: r => [['Co level', money(r.v1)], ['SSG', money(r.v2)]], sub: r => `${cmpName()} ${money(r.v3)}` },
+        { k: 'PSFS', label: 'PSF sale (per day)', ...L, cells: r => [['Current', psfS(r, false)], [cmpName(), psfS(r, true)]], sub: r => `On ${int(r.v7)} sq ft of category floor space` },
+        { k: 'PSFK', label: 'PSF stock', ...L, cells: r => [['Current', rs(ratio(r.v8, r.v7))],
+          ['LY same day', num(r.v9) === null ? NA('Store stock history in Snowflake starts 22-Aug-2026') : rs(ratio(r.v9, r.v7))]], sub: r => `Store stock ${money(r.v8)}` },
+        { k: 'GRTH', label: 'Growth %', ...L, cells: r => [['Co level', pct(gr(r.v1, r.v3)), tone(gr(r.v1, r.v3))], ['SSG', pct(gr(r.v2, r.v4)), tone(gr(r.v2, r.v4))]], sub: () => `Against ${cmpName()}` },
+        { k: 'MARGIN', label: 'Margin %', ...L, cells: r => [['Co level', pct(ratio(r.v5, r.v1))], ['SSG', pct(ratio(r.v6, r.v2))]], sub: () => 'GM % of sale' },
+        { k: 'MARGINV', label: 'Margin value', ...L, cells: r => [['Co level', money(r.v5)], ['SSG', money(r.v6)]], sub: () => 'Gross margin ₹' },
       ];
     })() },
     { id: 'CASH_SH', no: '6', name: 'Cashier short', items: (() => {
@@ -251,7 +245,13 @@
     const ds = (DATA && DATA.commandments && DATA.commandments.depts) || [];
     return { n: ds.length, started: ds.filter(d => d.started).length, complete: ds.filter(d => d.complete).length, scorecard: ds.filter(d => d.scorecard).length, ds };
   }
-  const itemRow = (p, it) => R(it.sec, it.kpi, it.p || (p.per ? PER : 'TD'));
+  const itemRow = (p, it) => {
+    if (p.live && SEL.p === p.id) {      // the sales pages: live totals; until they arrive, the built figures when they mean the same
+      if (liveData(p)) return liveTotals(p)[it.kpi];
+      if (LV.cus || LV.cmp === 'CUS') return {};
+    }
+    return R(it.sec, it.kpi, it.p || (p.per ? PER : 'TD'));
+  };
 
   // ---- sidebar ------------------------------------------------------------------------------------------------------------
   function runStatus(p) {
@@ -306,7 +306,7 @@
     if (p !== 'OVERVIEW') {
       const pp = PBY.get(p);
       const it = pp && (pp.items.find(x => x.k === item) || pp.items.find(x => x.drill));
-      if (it && it.drill) openDrill(pp, it);
+      if (pp && pp.live) loadLive(); else if (it && it.drill) openDrill(pp, it);
     }
     window.scrollTo({ top: 0 });
   }
@@ -328,17 +328,18 @@
     if (SEL.p === 'OVERVIEW') { $('#title').textContent = 'CMD Deck'; v.innerHTML = overview(); return; }
     const p = PBY.get(SEL.p);
     $('#title').textContent = `${p.no}. ${p.name}`;
-    const perCtl = p.per || p.items.some(i => i.perDrill) ? `<div class="seg" role="group" aria-label="Period" id="per">${['TD', 'MTD', 'YTD'].map(x =>
+    const perCtl = p.live ? '' : p.per || p.items.some(i => i.perDrill) ? `<div class="seg" role="group" aria-label="Period" id="per">${['TD', 'MTD', 'YTD'].map(x =>
       `<button data-per="${x}" aria-pressed="${PER === x}">${x}</button>`).join('')}</div>` : (p.fixedP ? `<span class="pill">${p.fixedP}</span>` : '');
-    v.innerHTML = `<section class="sec"><div class="sech"><span class="pill">Sr. ${esc(p.no)}</span><h2>${esc(p.name)}</h2><span class="grow"></span>${perCtl}</div>
+    v.innerHTML = `<section class="sec"><div class="sech"><span class="pill">Sr. ${esc(p.no)}</span><h2>${esc(p.name)}</h2><span class="grow"></span>${perCtl}</div>${p.live ? liveBar() : ''}
       <div class="cards">${p.items.map(it => card(p, it)).join('')}</div>${note(p)}</section><div id="drill"></div>`;
     v.querySelectorAll('.card').forEach(b => b.addEventListener('click', () => {
       SEL.item = b.dataset.i; history.replaceState(null, '', '#' + p.id + '/' + SEL.item);
       v.querySelectorAll('.card').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       renderTree();
       const it = p.items.find(x => x.k === SEL.item);
-      if (it.drill) openDrill(p, it); else { DR = null; $('#drill').innerHTML = ''; }
+      if (p.live) drawLive(); else if (it.drill) openDrill(p, it); else { DR = null; $('#drill').innerHTML = ''; }
     }));
+    if (p.live) bindLiveBar(v);
     const pc = v.querySelector('#per');
     if (pc) pc.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -354,8 +355,8 @@
       STOCK: 'Stock as of the day (store, RDC and hub plants, CEO Cockpit basis). PSF = value per sq ft of store area. V01 = received at the store, not put away; #0005 = HUs not opened.',
       FUND: 'Bank balances, working-capital use and creditors from SAP via the CEO Cockpit.',
       EMP: 'From the HR seat master: short = vacant budget seats, excess = people over budget. Management = store ST-MGMT seats and managerial designations (head, manager, SM, ASM …).',
-      SALES_ST: 'MIS-matched sale (Retail Head Dashboard basis). SSG = old stores (MIS same-store rule); growth is against LYSP on MIS dates.',
-      SALES_CAT: 'Category sale from the hero sale mart; LY on the MIS LYSP dates. PSF uses the category floor space (space plan). LY stock: not available before Aug-2026.',
+      SALES_ST: "Sale and GP from SAP billing, equal to the MIS store sale. LYSP = last year on the MIS dates; SSG = old stores (MIS same-store rule). GP per sq ft = the period's GP ÷ the full area of the stores that sold in it (last year on last year's area, as MIS does). Season = the article's season in the product master; a season has no floor area of its own, so its GP per sq ft is on the whole store area.",
+      SALES_CAT: "Category sale and GP from SAP billing; it adds up to the store sale. Division, sub-division, major category and season are the article's current ones in the product master. Floor space and stock exist by division and sub-division only. LY stock: not available before Aug-2026.",
       CASH_SH: 'Till-level cashier gap (MIS cashier recon): sum of short tills, all days since the data starts.',
       EXP: 'Provisional: MTD expense heads from the CEO Command Centre snapshot (not signed off by Finance).',
       PROJECT: 'Karma projects (active tab). Over ageing = end date passed.', TASK: 'Karma open tasks. Over ageing = Karma status "Overaging".',
@@ -491,12 +492,285 @@
   function csv(rows, cols, name) {
     const raw = (col, r) => { const v = col.get(r); if (col.fmt === 'yn') return v ? 'Yes' : 'No'; return v ?? ''; };
     const q = s => /[",\n]/.test(String(s)) ? `"${String(s).replace(/"/g, '""')}"` : String(s);
-    const lines = [cols.map(col => q(col.label + (col.fmt === 'money' ? ' (₹)' : col.fmt === 'pct' || col.fmt === 'gr' ? ' (ratio)' : ''))).join(',')]
+    const lines = [cols.map(col => q(col.label + (col.fmt === 'money' ? ' (₹)' : ['pct', 'gr', 'pp'].includes(col.fmt) ? ' (ratio)' : ''))).join(',')]
       .concat(rows.map(r => cols.map(col => q(raw(col, r))).join(',')));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' }));
     a.download = `CMD Deck - ${name} - ${DATA.as_of}.csv`.replace(/[\\/:*?"<>|]/g, ' ');
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // ---- live sales: Sales (stores) and Sales (category) for any period against any compare period --------------------------------
+  const SSN = { W: 'Winter', PW: 'Pre-winter', A: 'Autumn', S: 'Summer', OC: 'Off-season', SSNL: 'Seasonal', HW: 'Heavy winter', MW: 'Mid winter', NONE: 'No season' };
+  const ssn = k => SSN[k] || k;
+  let LIVE = null;                                   // { url, data, st (stores by code), tot (totals cache) } or { url, error }
+  let dateT = 0;
+  let LD = null;                                     // list state: { p, grp, fl, sort, q, gd }
+  const saveLV = () => sessionStorage.setItem('cmd.live', JSON.stringify(LV));
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const day = s => new Date(s + 'T00:00:00');
+  const perDates = () => {                           // the dates of the chosen period
+    if (LV.cus) return [LV.from, LV.to];
+    const d = day(DAY), f = PER === 'TD' ? d : PER === 'MTD' ? new Date(d.getFullYear(), d.getMonth(), 1) : new Date(d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1, 3, 1);
+    return [iso(f), DAY];
+  };
+  const monthBack = s => {
+    const d = day(s), t = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+    t.setDate(Math.min(d.getDate(), new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate()));
+    return iso(t);
+  };
+  function liveUrl(p) {
+    const q = new URLSearchParams({ view: p.live, p: LV.cus ? 'CUS' : PER, as_of: DAY });
+    if (LV.cus) { q.set('from', LV.from); q.set('to', LV.to); }
+    if (LV.cmp === 'CUS') { q.set('cfrom', LV.cfrom); q.set('cto', LV.cto); }
+    return `${API}/sales?${q}`;
+  }
+  const liveData = p => LIVE && LIVE.data && LIVE.url === liveUrl(p) ? LIVE.data : null;
+  const kf = d => LV.scale && d.cdays && d.cdays !== d.days ? d.days / d.cdays : 1;
+
+  function liveBar() {
+    const last = (DATA.days || [DAY])[0], at = `min="2025-04-01" max="${last}"`;
+    const b = (k, on, l) => `<button data-v="${k}" aria-pressed="${on}">${l}</button>`;
+    const inp = (id, l, v) => `<input class="in" type="date" id="${id}" aria-label="${l}" ${at} value="${esc(v)}">`;
+    return `<div class="lbar"><div class="lf"><span class="cl">Period</span><div class="seg" role="group" aria-label="Period" id="lper">
+        ${['TD', 'MTD', 'YTD'].map(x => b(x, !LV.cus && PER === x, x)).join('')}${b('CUS', LV.cus, 'Custom')}</div>
+        ${LV.cus ? `${inp('lf', 'Period from', LV.from)}<span class="note">to</span>${inp('lt', 'Period to', LV.to)}` : ''}</div>
+      <div class="lf"><span class="cl">Compare with</span><div class="seg" role="group" aria-label="Compare with" id="lcmp">${b('LYSP', LV.cmp !== 'CUS', 'LYSP')}${b('CUS', LV.cmp === 'CUS', 'Custom dates')}</div>
+        ${LV.cmp === 'CUS' ? `${inp('lcf', 'Compare from', LV.cfrom)}<span class="note">to</span>${inp('lct', 'Compare to', LV.cto)}
+          <label class="note"><input type="checkbox" id="lsc" ${LV.scale ? 'checked' : ''}> Scale to same days</label>` : ''}</div>
+      <div class="note" id="lrange"></div></div>`;
+  }
+  function rangeText(p) {
+    const el = $('#lrange'); if (!el) return;
+    const d = liveData(p), [f, t] = d ? [d.from, d.to] : perDates();
+    const c = d ? [d.cfrom, d.cto] : LV.cmp === 'CUS' ? [LV.cfrom, LV.cto] : null;
+    const r = (a, b) => a === b ? dmy(a) : `${dmy(a)} to ${dmy(b)}`;
+    const k = d ? kf(d) : 1;
+    el.innerHTML = `<b>${r(f, t)}</b>${c && c[0] ? ` vs <b>${r(c[0], c[1])}</b>${LV.cmp === 'CUS' ? '' : ' (LYSP, MIS dates)'}` : ''}`
+      + (k !== 1 ? ` · compare figures × ${nf(d.days)}/${nf(d.cdays)} days` : d && d.cdays !== d.days ? ` · ${nf(d.days)} days against ${nf(d.cdays)}, not scaled` : '');
+  }
+  function bindLiveBar(v) {
+    const p = PBY.get(SEL.p), redo = () => { saveLV(); render(); loadLive(); };
+    rangeText(p);
+    v.querySelector('#lper').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.v === 'CUS') { if (!LV.cus) { [LV.from, LV.to] = perDates(); LV.cus = true; } }
+      else { LV.cus = false; PER = b.dataset.v; localStorage.setItem('cmd.per', PER); }
+      redo();
+    });
+    v.querySelector('#lcmp').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.v === 'CUS' && LV.cmp !== 'CUS') {     // start from the same days one month earlier
+        const [f, t] = perDates();
+        LV.cfrom = monthBack(f); LV.cto = monthBack(t);
+        if (LV.cfrom < '2025-04-01') LV.cfrom = '2025-04-01';
+        if (LV.cto < LV.cfrom) LV.cto = LV.cfrom;
+      }
+      LV.cmp = b.dataset.v; redo();
+    });
+    [['#lf', 'from'], ['#lt', 'to'], ['#lcf', 'cfrom'], ['#lct', 'cto']].forEach(([q, k]) => {
+      const i = v.querySelector(q); if (!i) return;
+      i.addEventListener('change', () => {
+        clearTimeout(dateT); LV[k] = i.value;
+        const bad = !i.value || !i.checkValidity() || (k.startsWith('c') ? LV.cfrom > LV.cto : LV.from > LV.to);
+        i.setAttribute('aria-invalid', String(bad));
+        if (bad) { $('#lrange').innerHTML = '<span class="badtx">Pick dates from 01-Apr-2025 to the last built day, with the start on or before the end.</span>'; return; }
+        // typing a date fires once per part: wait for the last one, and put the cursor back after the redraw
+        dateT = setTimeout(() => { const had = document.activeElement === i; redo(); const n = $(q); if (had && n) n.focus(); }, 700);
+      });
+    });
+    const sc = v.querySelector('#lsc');
+    if (sc) sc.addEventListener('change', () => { LV.scale = sc.checked; saveLV(); if (LIVE) LIVE.tot = null; render(); drawLive(); });
+  }
+  async function loadLive() {
+    const p = PBY.get(SEL.p); if (!p || !p.live) return;
+    const url = liveUrl(p);
+    if (LIVE && LIVE.url === url && LIVE.data) { drawLive(); return; }
+    const box = $('#drill'); if (box) box.innerHTML = '<div class="drill"><div class="loading">Loading the sales…</div></div>';
+    let j = CACHE.get(url), err = null;
+    if (!j) try {
+      const r = await fetch(url, { credentials: 'same-origin' });
+      const b = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof b.detail === 'string' ? b.detail : r.statusText || 'the server did not answer');
+      j = b; CACHE.set(url, j);
+    } catch (e) { err = e.message; }
+    const now = PBY.get(SEL.p);
+    if (!now || !now.live || liveUrl(now) !== url) return;                 // the user has moved on
+    LIVE = err ? { url, error: err } : { url, data: j.data, st: new Map((j.data.stores || []).map(x => [x.st, x])) };
+    render(); drawLive();
+  }
+
+  const N = v => num(v) || 0;
+  const blank = () => { const a = { n: 0 }; for (const k of ['s', 'ss', 'ls', 'sls', 'g', 'sg', 'lg', 'slg', 'area', 'larea', 'sarea', 'slarea']) a[k] = 0; return a; };
+  function addTo(a, x, old, k) {
+    const s = N(x.s), g = N(x.g), ls = N(x.ls) * k, lg = N(x.lg) * k;
+    a.s += s; a.g += g; a.ls += ls; a.lg += lg;
+    if (old) { a.ss += s; a.sg += g; a.sls += ls; a.slg += lg; }
+  }
+  function storeSold(d) {                            // per store: sale of the period and of the compare period, all seasons
+    if (!LIVE.sold) { const m = new Map(); for (const x of d.rows) { const a = m.get(x.st) || [0, 0]; a[0] += N(x.s); a[1] += N(x.ls); m.set(x.st, a); } LIVE.sold = m; }
+    return LIVE.sold;
+  }
+  function addArea(a, st, sold) {                    // a store's area counts in the periods it sold in
+    const ar = sold[0] ? N(st.area) : 0, la = sold[1] ? N(st.larea) : 0;
+    a.area += ar; a.larea += la; if (N(st.o)) { a.sarea += ar; a.slarea += la; }
+  }
+  function liveTotals(p) {                           // company totals in the V1..V10 shape of the built figures
+    if (LIVE.tot) return LIVE.tot;
+    const d = LIVE.data, k = kf(d), a = blank();
+    if (p.live === 'ST') {
+      let bgt = 0, old = 0, nw = 0;
+      for (const x of d.rows) addTo(a, x, N((LIVE.st.get(x.st) || {}).o), k);
+      const sold = storeSold(d);
+      for (const st of d.stores) { const sl = sold.get(st.st) || [0, 0]; addArea(a, st, sl); bgt += N(st.bgt); if (N(st.o)) old++; else if (sl[0]) nw++; }
+      LIVE.tot = { SALE: { v1: a.s, v2: a.ss, v3: a.ls, v4: a.sls, v5: a.g, v6: a.sg, v7: a.lg, v8: a.slg, v9: a.area, v10: bgt, txt: `${old} old / ${nw} new stores` },
+        GP: { v1: a.g, v2: a.sg, v3: a.lg, v4: a.slg, v5: a.area, v6: a.larea, v7: a.s, v8: a.ls, v9: a.sarea, v10: a.slarea } };
+    } else {
+      for (const x of d.rows) addTo(a, x, N(x.o), k);
+      const sp = (d.space || []).find(x => !x.grp) || {};
+      LIVE.tot = { CAT: { v1: a.s, v2: a.ss, v3: a.ls, v4: a.sls, v5: a.g, v6: a.sg, v7: sp.v7, v8: sp.v8, v9: sp.v9, v10: d.days } };
+    }
+    return LIVE.tot;
+  }
+
+  // levels of the two lists, and where a click on a row goes (the first level not already filtered)
+  const LEV = {
+    ST: { ZONE: 'Zone', STATE: 'State', SEASON: 'Season', STORE: 'Store' },
+    CAT: { DIV: 'Division', SUBDIV: 'Sub-division', MAJCAT: 'Major category', SEASON: 'Season' } };
+  const NEXT = {
+    ST: { ZONE: ['STATE', 'STORE', 'SEASON'], STATE: ['STORE', 'SEASON'], STORE: ['SEASON'], SEASON: ['ZONE', 'STATE', 'STORE'] },
+    CAT: { DIV: ['SUBDIV', 'MAJCAT', 'SEASON'], SUBDIV: ['MAJCAT', 'SEASON'], MAJCAT: ['SEASON'], SEASON: ['DIV', 'SUBDIV', 'MAJCAT'] } };
+  const UNDER = { STORE: ['STORE'], STATE: ['STATE', 'STORE'], ZONE: ['ZONE', 'STATE', 'STORE'], MAJCAT: ['MAJCAT'], SUBDIV: ['SUBDIV', 'MAJCAT'],
+    DIV: ['DIV', 'SUBDIV', 'MAJCAT'], SEASON: ['SEASON'] };                       // a level and those inside it
+  const DIMS = {                                     // value of each level on a data row (names repeat across divisions, so keys carry the parents)
+    ZONE: x => (LIVE.st.get(x.st) || {}).z || 'UNMAPPED', STATE: x => (LIVE.st.get(x.st) || {}).state || 'UNMAPPED', STORE: x => x.st, SEASON: x => x.ssn,
+    DIV: x => x.dv, SUBDIV: x => x.dv + '|' + x.sd, MAJCAT: x => x.dv + '|' + x.sd + '|' + x.mc };
+  const dimLabel = (g, v) => g === 'SEASON' ? ssn(v) : g === 'STORE' ? `${v} ${(LIVE.st.get(v) || {}).nm || ''}` : String(v).split('|').pop();
+  const nextLev = v => NEXT[v][LD.grp].find(g => !LD.fl[g]);
+
+  function liveRows(p) {
+    const d = LIVE.data, k = kf(d), g = LD.grp, key = DIMS[g], m = new Map(), fl = Object.entries(LD.fl);
+    const isSt = p.live === 'ST';
+    for (const x of d.rows) {
+      if (!fl.every(([f, v]) => DIMS[f](x) === v)) continue;
+      const kk = key(x); let a = m.get(kk);
+      if (!a) { a = blank(); a.key = kk; a.code = g === 'SEASON' ? ssn(kk) : String(kk).split('|').pop(); a.sts = new Set(); a.dv = x.dv; a.sd = x.sd; m.set(kk, a); }
+      addTo(a, x, N(isSt ? (LIVE.st.get(x.st) || {}).o : x.o), k);
+      if (isSt) a.sts.add(x.st);
+    }
+    const rows = [...m.values()];
+    if (isSt) {
+      const sold = storeSold(d), bgt = g !== 'SEASON' && !LD.fl.SEASON;       // the budget has no season split
+      // a season sells from the whole store: every season row gets the area of all stores of the filter
+      const all = g === 'SEASON' ? new Set(rows.flatMap(r => [...r.sts])) : null;
+      for (const r of rows) {
+        r.bgt = bgt ? 0 : null;
+        for (const s of all || r.sts) { const st = LIVE.st.get(s) || {}; addArea(r, st, sold.get(s) || [0, 0]); if (bgt) r.bgt += N(st.bgt); }
+        r.n = [...r.sts].filter(s => (sold.get(s) || [0])[0]).length;
+        if (g === 'STORE') { const st = LIVE.st.get(r.key) || {}; r.name = st.nm; r.z = st.z; r.state = st.state; r.type = N(st.o) ? 'Old' : 'New'; }
+        if (g === 'STATE') r.z = [...new Set([...r.sts].map(s => (LIVE.st.get(s) || {}).z))].sort().join(', ');
+      }
+    } else if ((g === 'DIV' || g === 'SUBDIV') && !LD.fl.SEASON) {
+      const sp = new Map((d.space || []).filter(x => x.grp === g).map(x => [g === 'DIV' ? x.code : x.parent + '|' + x.code, x]));
+      for (const r of rows) { const x = sp.get(r.key) || {}; r.floor = num(x.v7); r.stk = num(x.v8); }
+    }
+    return rows.filter(r => r.s || r.ls);
+  }
+  const psf = r => ratio(r.g, r.area), lpsf = r => ratio(r.lg, r.larea);
+  function liveCols(p, it) {
+    const g = LD.grp, C = cmpName(), k = LIVE.data.days;
+    const head = {
+      STORE: [c('Store', 'code'), c('Name', 'name'), c('Zone', 'z'), c('State', 'state'), c('Type', 'type')],
+      STATE: [c('State', 'code'), c('Zone', 'z'), c('Stores', 'n', 'd0')], ZONE: [c('Zone', 'code'), c('Stores', 'n', 'd0')],
+      DIV: [c('Division', 'code')], SUBDIV: [c('Sub-division', 'code'), c('Division', 'dv')],
+      MAJCAT: [c('Major category', 'code'), c('Division', 'dv'), c('Sub-division', 'sd')], SEASON: [c('Season', 'code')] }[g];
+    const salesG = [c('Sale', 's', 'money'), c(C, 'ls', 'money'), c('Growth', r => gr(r.s, r.ls), 'gr'), c('SSG', r => gr(r.ss, r.sls), 'gr')];
+    const gmPct = [c('GP %', r => ratio(r.g, r.s), 'pct'), c(`${C} GP %`, r => ratio(r.lg, r.ls), 'pct'),
+      c('GP % change', r => { const a = ratio(r.g, r.s), b = ratio(r.lg, r.ls); return a === null || b === null ? null : a - b; }, 'pp')];
+    const gpv = [c('GP', 'g', 'money'), c(`${C} GP`, 'lg', 'money'), c('GP growth', r => gr(r.g, r.lg), 'gr')];
+    if (it.list === 'GP') return [...head, ...gpv, c('GP SSG', r => gr(r.sg, r.slg), 'gr'), ...gmPct, c('GP / sq ft', psf, 'rs1'), c(`${C} GP / sq ft`, lpsf, 'rs1'),
+      c('GP / sq ft growth', r => gr(psf(r), lpsf(r)), 'gr'), c('SSG / sq ft', r => gr(ratio(r.sg, r.sarea), ratio(r.slg, r.slarea)), 'gr'), c('Sale', 's', 'money')];
+    if (it.list === 'SALE') return [...head, ...salesG, ...gmPct,
+      ...(g === 'SEASON' || LD.fl.SEASON ? [] : [c('Budget', 'bgt', 'money'), c('Ach %', r => ratio(r.s, r.bgt), 'pct')]), c('PSF / day', r => ratio(r.s, r.area * k), 'rs1')];
+    const sp = (g === 'DIV' || g === 'SUBDIV') && !LD.fl.SEASON;
+    return [...head, ...salesG, c('Share of sale', r => ratio(r.s, LD.sum), 'pct'), ...gpv, ...gmPct,
+      ...(sp ? [c('PSF sale / day', r => ratio(r.s, N(r.floor) * k), 'rs1'), c('Stock', 'stk', 'money'), c('Stock PSF', r => ratio(r.stk, r.floor), 'rs'), c('Floor sq ft', 'floor', 'int')] : [])];
+  }
+  function sumRows(rows, shared) {                   // footer: add the parts up, the ratios follow; season rows share one area
+    const a = blank(); a.bgt = a.floor = a.stk = null;
+    for (const r of rows) {
+      for (const k of ['s', 'ss', 'ls', 'sls', 'g', 'sg', 'lg', 'slg']) a[k] += r[k];
+      for (const k of ['n', 'area', 'larea', 'sarea', 'slarea']) a[k] = shared ? Math.max(a[k], r[k]) : a[k] + r[k];
+      for (const k of ['bgt', 'floor', 'stk']) if (num(r[k]) !== null) a[k] = (a[k] || 0) + num(r[k]);
+    }
+    return a;
+  }
+  function drawLive() {
+    const box = $('#drill'), p = PBY.get(SEL.p);
+    if (!box || !p || !p.live || !LIVE || LIVE.url !== liveUrl(p)) return;
+    if (LIVE.error) { box.innerHTML = `<div class="drill"><div class="empty">Could not load the sales: ${esc(LIVE.error)}</div></div>`; return; }
+    const v = p.live, it = p.items.find(x => x.k === SEL.item) || p.items[0];
+    const root = v === 'ST' ? 'ZONE' : 'DIV', deep = v === 'ST' ? 'STORE' : 'MAJCAT';
+    if (!LD || LD.p !== p.id) LD = { p: p.id, grp: root, fl: {}, sort: null, q: '', gd: 'ALL' };
+    let rows = liveRows(p);
+    LD.sum = rows.reduce((t, r) => t + r.s, 0);
+    const cols = liveCols(p, it), gp = it.list === 'GP';
+    const growth = r => gp ? gr(psf(r), lpsf(r)) : gr(r.s, r.ls);
+    const all = rows.length, up = rows.filter(r => growth(r) !== null && growth(r) >= 0).length, dn = rows.filter(r => growth(r) !== null && growth(r) < 0).length;
+    if (LD.gd !== 'ALL') rows = rows.filter(r => { const x = growth(r); return x !== null && (LD.gd === 'UP' ? x >= 0 : x < 0); });
+    const q = LD.q.trim().toLowerCase();
+    if (q) rows = rows.filter(r => cols.some(col => col.fmt === 'txt' && String(col.get(r) ?? '').toLowerCase().includes(q)));
+    const si = LD.sort ? cols.findIndex(x => x.label === LD.sort.l) : -1;
+    rows.sort((a, b) => {
+      if (si < 0) return gp ? b.g - a.g : b.s - a.s;
+      const x = cols[si].get(a), y = cols[si].get(b), dir = LD.sort.dir;
+      if (!isNum(cols[si].fmt)) return String(x ?? '').localeCompare(String(y ?? '')) * dir;
+      const nx = num(x), ny = num(y);
+      return nx === null || ny === null ? (nx === null) - (ny === null) : (nx - ny) * dir;      // blanks always last
+    });
+    const tot = sumRows(rows, v === 'ST' && LD.grp === 'SEASON');
+    const nx = nextLev(v);
+    const opts = g => {                              // values of a filter, inside the filter above it
+      const s = new Map(), up1 = g === 'SUBDIV' ? 'DIV' : g === 'STATE' ? 'ZONE' : null;
+      for (const x of LIVE.data.rows) if (!up1 || !LD.fl[up1] || DIMS[up1](x) === LD.fl[up1]) { const k = DIMS[g](x); s.set(k, (s.get(k) || 0) + N(x.s)); }
+      if (LD.fl[g] && !s.has(LD.fl[g])) s.set(LD.fl[g], 0);
+      const l = [...s.keys()]; return v === 'ST' && g !== 'SEASON' ? l.sort() : l.sort((a, b) => s.get(b) - s.get(a));
+    };
+    const sels = v === 'ST' ? ['ZONE', 'STATE', 'SEASON'] : ['DIV', 'SUBDIV', 'SEASON'];
+    const ALLN = { ZONE: 'All zones', STATE: 'All states', SEASON: 'All seasons', DIV: 'All divisions', SUBDIV: 'All sub-divisions' };
+    const cell = (col, r) => { const x = col.get(r); return `<td class="${isNum(col.fmt) ? 'r' : ''} ${col.fmt === 'gr' || col.fmt === 'pp' ? tone(num(x)) : ''}">${fmtCell(x, col.fmt)}</td>`; };
+    const seg = (id, l, cur, its) => `<div class="seg" role="group" aria-label="${l}" id="${id}">${its.map(([k, t]) => `<button data-v="${k}" aria-pressed="${cur === k}">${t}</button>`).join('')}</div>`;
+    const top = box.querySelector('.tw') ? box.querySelector('.tw').scrollLeft : 0;
+    box.innerHTML = `<div class="drill"><div class="dh"><h3>${esc(gp ? 'GP and GP per sq ft' : it.label)}</h3>
+        ${seg('lg', 'List by', LD.grp, Object.entries(LEV[v]))}<span class="grow"></span>
+        ${seg('lgd', 'Growth or de-growth', LD.gd, [['ALL', `All ${all}`], ['UP', `Growth ${up}`], ['DN', `De-growth ${dn}`]])}
+        <input class="in" id="lq" type="search" placeholder="Search" value="${esc(LD.q)}" aria-label="Search the list"><button class="btn" id="lcsv">CSV</button></div>
+      <div class="dh"><span class="note">Filter</span>${sels.map(g => `<select class="in" data-f="${g}" aria-label="${LEV[v][g]}"><option value="">${ALLN[g]}</option>
+          ${opts(g).map(o => `<option value="${esc(o)}" ${LD.fl[g] === o ? 'selected' : ''}>${esc(dimLabel(g, o))}</option>`).join('')}</select>`).join('')}
+        ${LD.fl[deep] ? `<button class="btn" id="ldeep" title="Remove this filter">${esc(dimLabel(deep, LD.fl[deep]))} ✕</button>` : ''}
+        ${Object.keys(LD.fl).length ? '<button class="btn" id="lclr">Clear filters</button>' : ''}<span class="grow"></span>
+        <span class="note">${nf(rows.length)} rows${nx ? ` · click a row for its ${LEV[v][nx].toLowerCase()} list` : ''}</span></div>
+      <div class="tw">${rows.length ? `<table class="dt"><thead><tr>${cols.map((col, i) => `<th data-i="${i}" class="${isNum(col.fmt) ? 'r' : ''}" ${si === i ? `aria-sort="${LD.sort.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${colHead(col)}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map((r, i) => `<tr data-r="${i}" class="${nx ? 'go' : ''}">${cols.map(col => cell(col, r)).join('')}</tr>`).join('')}</tbody>
+        <tfoot><tr>${cols.map((col, i) => i === 0 ? '<td>Total</td>' : isNum(col.fmt) ? cell(col, tot) : '<td></td>').join('')}</tr></tfoot></table>` : '<div class="empty">Nothing in this list.</div>'}</div></div>`;
+    if (top) box.querySelector('.tw').scrollLeft = top;
+    const on = (id, f) => { const b = box.querySelector(id); if (b) b.addEventListener('click', f); };
+    const pick = (id, f) => on(id, e => { const b = e.target.closest('button'); if (b) { f(b.dataset.v); drawLive(); } });
+    const drop = g => UNDER[g].forEach(x => delete LD.fl[x]);
+    pick('#lg', g => { delete LD.fl[g]; LD.grp = g; LD.sort = null; LD.q = ''; });
+    pick('#lgd', g => { LD.gd = g; });
+    box.querySelectorAll('select[data-f]').forEach(s => s.addEventListener('change', () => { drop(s.dataset.f); if (s.value) LD.fl[s.dataset.f] = s.value; drawLive(); }));
+    on('#ldeep', () => { delete LD.fl[deep]; LD.grp = deep; drawLive(); });
+    on('#lclr', () => { LD.fl = {}; LD.grp = root; LD.sort = null; LD.gd = 'ALL'; drawLive(); });
+    on('#lcsv', () => csv(rows, cols, `${p.name} ${it.label} by ${LEV[v][LD.grp]} ${LIVE.data.from} to ${LIVE.data.to} vs ${LIVE.data.cfrom} to ${LIVE.data.cto}`));
+    box.querySelectorAll('th').forEach(th => th.addEventListener('click', () => {
+      const col = cols[+th.dataset.i]; LD.sort = LD.sort && LD.sort.l === col.label ? { l: col.label, dir: -LD.sort.dir } : { l: col.label, dir: isNum(col.fmt) ? -1 : 1 }; drawLive();
+    }));
+    const sq = box.querySelector('#lq');
+    sq.addEventListener('input', () => { LD.q = sq.value; const pos = sq.selectionStart; drawLive(); const n = $('#lq'); n.focus(); n.setSelectionRange(pos, pos); });
+    if (nx) box.querySelectorAll('tbody tr').forEach(tr => tr.addEventListener('click', () => {
+      LD.fl[LD.grp] = rows[+tr.dataset.r].key; LD.grp = nx; LD.sort = null; LD.q = ''; LD.gd = 'ALL'; drawLive();
+    }));
   }
 
   // ---- load -----------------------------------------------------------------------------------------------------------------
@@ -518,7 +792,7 @@
     } catch (e) { $('#view').innerHTML = `<div class="empty">Could not load the CMD deck: ${esc(e.message)}</div>`; $('#asof').textContent = ''; return; }
     DAY = DATA.as_of; IDX = new Map();
     for (const x of DATA.rows) IDX.set(`${x.sec}|${x.kpi}|${x.p}`, x);
-    CACHE.clear();
+    CACHE.clear(); LIVE = null;
     header();
     const [p, i] = decodeURIComponent(location.hash.slice(1)).split('/');
     if (p && (p === 'OVERVIEW' || PBY.has(p))) go(p, i || null, false); else go('OVERVIEW', null, false);
@@ -532,7 +806,7 @@
     header();
     const keep = DR && { grp: DR.grp, stack: DR.stack, sort: DR.sort, q: DR.q, zone: DR.zone, rows: DR.rows, cols: DR.cols, it: DR.it, p: DR.p, top: DR.top, truncated: DR.truncated };
     render();
-    if (keep) { DR = keep; drawDrill(); }
+    if (PBY.has(SEL.p) && PBY.get(SEL.p).live) drawLive(); else if (keep) { DR = keep; drawDrill(); }
   });
   $('#unit').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.u === UNIT)));
   window.addEventListener('storage', e => { if (e.key === 'pulse.theme') { const t = e.newValue; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; } });
