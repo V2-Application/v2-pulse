@@ -20,6 +20,7 @@ PERMISSIONS = {
     "cxo.ceo.view": "Open the CEO Command Centre (CXO Dashboards)",
     "rhd.view": "Open the Retail Head Dashboard (Retail > Mother Dashboard)",
     "ceo.cockpit.view": "Open the CEO Cockpit (CEO Office department)",
+    "cmd.deck.view": "Open the CMD Deck (CMD Office department)",
     "ceo.funds.edit": "CEO Cockpit: enter bank working-capital limits, new-store budgets and Finance's own fund outlook",
     "ceo.cockpit.note": "CEO Cockpit: log an action or acknowledgement on an attention item, store or list line",
     "bm.cockpit.view": "Open the B&M Head Cockpit (RAG KPIs for sale, inventory, buying and supply)",
@@ -160,6 +161,11 @@ for _code, _extra in (("EXEC", ["ceo.cockpit.view", "ceo.funds.edit", "ceo.cockp
                       ("FINANCE", ["ceo.cockpit.view", "ceo.funds.edit", "ceo.cockpit.note"])):
     _n, _d, _p = ROLES[_code]
     ROLES[_code] = (_n, _d, _p + _extra)
+
+# CMD Deck (CMD Office department): management reads it.
+for _code in ("EXEC",):
+    _n, _d, _p = ROLES[_code]
+    ROLES[_code] = (_n, _d, _p + ["cmd.deck.view"])
 
 # B&M Head Cockpit (B&M tree > B&M Cockpit): management, buying, merchandising and central MIS read it; management, buying
 # and merchandising assign actions. Others get the grantable role BM_COCKPIT (seeded by modules/bm_cockpit.py).

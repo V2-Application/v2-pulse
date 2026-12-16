@@ -219,18 +219,25 @@ REPORTS += [
         code="srm-ppt-routing-pending", name="PPT PO Routing Pending", ct="srm-ppt-routing", tree=SRM_TREE,
         description="Every presentation (PPT) still moving through routing: vendor, category, the current pending step, steps "
                     "done, lot and process ageing. Latest SRM snapshot, oldest first.",
-        view="V_RPT_SRM_PPT_PENDING",
-        view_sql="""select SNAPSHOT_DATE, "PPT Number" PPT_NUMBER, "PPT Type" PPT_TYPE, "Vendor Code" VENDOR_CODE, "Vendor Name" VENDOR_NAME,
-       SEGMENT, "Division" DIVISION, "Sub Division" SUB_DIVISION, "Major Category" MAJOR_CATEGORY, "PPT Rec. Date" PPT_REC_DATE,
-       "Last Done" LAST_DONE, "Current Status" CURRENT_STATUS, "Steps Done" STEPS_DONE, CURRENT_PENDING_STEP_NO,
-       "Lot Ageing (days)" LOT_AGEING, "Process Ageing (days)" PROCESS_AGEING, "Last Update" LAST_UPDATE, SRM_STATUS, PO_NUMBER
-from V2RETAIL.GOLD.V_SRM_PPT_PENDING where IS_LATEST_SNAPSHOT""",
+        # 16-Dec-2026: the buying portal shows vendor (PRES-) and app (APP-) PPTs on a 14-step routing (PD / V2PD- keeps 21).
+        # Stored step numbers stay 1..21; for PRES-/APP- this view shows the portal's step number and name
+        # (PULSE.PPT_ROUTING_* = public.ppt_routing_display_no / ppt_routing_step_name) and steps done out of 14.
+        # V2PD- rows are unchanged. Replaces V_RPT_SRM_PPT_PENDING (owned by ACCOUNTADMIN, left as it was).
+        view="V_RPT_SRM_PPT_PENDING_14",
+        view_sql="""select SNAPSHOT_DATE, PPT_NO PPT_NUMBER, PPT_TYPE, VENDOR_CODE, VENDOR_NAME, SEGMENT, DIVISION, SUBDIVISION SUB_DIVISION,
+       MAJOR_CATEGORY, PPT_REC_DATE, LAST_DONE_DATE LAST_DONE,
+       iff(V2RETAIL.PULSE.PPT_ROUTING_IS_SHORT(PPT_NO), V2RETAIL.PULSE.PPT_ROUTING_STEP_NAME(PPT_NO, CURRENT_PENDING_STEP_NO), CURRENT_STATUS) CURRENT_STATUS,
+       iff(V2RETAIL.PULSE.PPT_ROUTING_IS_SHORT(PPT_NO), V2RETAIL.PULSE.PPT_ROUTING_DONE_COUNT(PPT_NO, LAST_DONE_STEP_NO), STEPS_DONE) STEPS_DONE,
+       iff(V2RETAIL.PULSE.PPT_ROUTING_IS_SHORT(PPT_NO), V2RETAIL.PULSE.PPT_ROUTING_DISPLAY_NO(PPT_NO, CURRENT_PENDING_STEP_NO), CURRENT_PENDING_STEP_NO) CURRENT_PENDING_STEP_NO,
+       LOT_AGEING_DAYS LOT_AGEING, PROCESS_AGEING_DAYS PROCESS_AGEING, LAST_UPDATE_DATE LAST_UPDATE, SRM_STATUS, PO_NUMBER,
+       V2RETAIL.PULSE.PPT_ROUTING_TOTAL_STEPS(PPT_NO) TOTAL_STEPS, CURRENT_PENDING_STEP_NO STORED_STEP_NO
+from V2RETAIL.SILVER.SRM_PPT_ROUTING_LINE where IS_LATEST_SNAPSHOT and not IS_FABRIC""",
         sql="""select PPT_NUMBER "ppt number", PPT_TYPE "ppt type", VENDOR_CODE "vendor code", VENDOR_NAME "vendor", DIVISION "division",
        SUB_DIVISION "sub-division", MAJOR_CATEGORY "major category", PPT_REC_DATE "ppt received", CURRENT_STATUS "current status",
-       CURRENT_PENDING_STEP_NO "pending step", STEPS_DONE "steps done", LAST_DONE "last done", LOT_AGEING "lot ageing (days)",
+       CURRENT_PENDING_STEP_NO "pending step", STEPS_DONE || '/' || TOTAL_STEPS "steps done", LAST_DONE "last done", LOT_AGEING "lot ageing (days)",
        PROCESS_AGEING "process ageing (days)", SRM_STATUS "srm status", PO_NUMBER "po number", LAST_UPDATE "last update",
        SNAPSHOT_DATE "as of"
-from V2RETAIL.PULSE.V_RPT_SRM_PPT_PENDING
+from V2RETAIL.PULSE.V_RPT_SRM_PPT_PENDING_14
 where (%(status)s is null or CURRENT_STATUS ilike '%%' || %(status)s || '%%') and """ + _SRM_WHERE + """
 order by LOT_AGEING desc nulls last""",
         params={"status": P("Current status (contains)"), **_SRM_PARAMS}, scope=None),

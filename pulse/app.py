@@ -15,6 +15,7 @@ from .modules import cxo
 from .modules import rhd
 from .modules import rxl
 from .modules import ceo_cockpit
+from .modules import cmd_deck
 from .modules import bm_cockpit
 from .modules import hr_cockpit
 from .modules import audit_cockpit
@@ -25,6 +26,8 @@ from .modules import krvw   # SCM > RDC-OPS > 10 COMMANDMENTS > YES/NO: NEW-KARM
 from .modules import dwrxlx
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
+from .modules import bgvx
+from .modules import docgx
 from .modules import retailops_nav
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
 from .modules import pdremark
@@ -32,6 +35,8 @@ from .modules import ppt_cost
 from .modules import weave_photo
 from .modules import pdbody_edit
 from .modules import pdbody_photo
+from .modules import pd_style_photo
+from .modules import vendor_ppt
 from .web import middleware, problem
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
@@ -103,6 +108,7 @@ app.include_router(rxl.router)   # RXL report page API (/api/v1/rxl): sale vs bu
 app.include_router(rhd.router)   # Retail Head Dashboard API (/api/v1/retail-head): Retail Mother Dashboard
 app.include_router(cxo.router)   # CXO dashboards API (/api/v1/cxo): CEO Command Centre snapshot
 app.include_router(audit_cockpit.router)   # Audit Cockpit API (/api/v1/audit-cockpit): CEO-style audit exception deck
+app.include_router(cmd_deck.router)   # CMD Deck API (/api/v1/cmd): CMD Office department deck
 app.include_router(ceo_cockpit.router)   # CEO Cockpit API (/api/v1/ceo): CEO Office department exception deck
 app.include_router(bm_cockpit.router)   # B&M Head Cockpit API (/api/v1/bm): RAG KPIs, drill-through, actions
 app.include_router(hr_cockpit.router)   # HR Head Cockpit API (/api/v1/hrck): RAG KPIs, drill-through, actions
@@ -121,6 +127,8 @@ for _r in sopchk.karma_routers:   # Central > KARMA: Emp Report / Detailed / All
 app.include_router(sopchk.lart_router)   # L-ART TAGGING REPORT (/api/v1/lart-tagging)
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
+app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
+app.include_router(docgx.router)  # DOCUMENT COLLECTION TRACKER, same folder (/api/v1/document-collection-tracker)
 app.include_router(sopchk.prodx_router)   # PRODUCTIVITY REPORT (/api/v1/productivity-report)
 for _r in sopchk.ro_karma_routers:   # Retail Operations > PROJECT / TASK / ISSUE TRACKER (Karma, Retail Operations only)
     app.include_router(_r)
@@ -138,8 +146,19 @@ try:   # Retail Support > HIERARCHY TRACKER - MANPOWER PLAN in the Retail Ops de
     app.include_router(rs_manpower.router, dependencies=[Depends(rs_manpower.hr_only)])
     from .modules import rs_recruit   # RETAIL RECRUITMENT TRACKER, same design (/api/v1/retail-recruitment-tracker)
     app.include_router(rs_recruit.router, dependencies=[Depends(rs_recruit.hr_only)])
+    app.include_router(rs_recruit.dash_router, dependencies=[Depends(rs_recruit.hr_only)])   # HR RECRUITMENT DASHBOARD, its own report (16-Dec-2026)
+    from .modules import rs_offergap   # OFFER LETTER ISSUE - GAP REPORT, same design (/api/v1/offer-letter-gap-report)
+    app.include_router(rs_offergap.router, dependencies=[Depends(rs_offergap.hr_only)])
+    from .modules import rs_offer_reports   # OFFER LETTER TAT / ACCEPTANCE / OFFER OR NOT JOIN / SALARY gap reports, same design
+    for _p in rs_offer_reports.PACKS:
+        app.include_router(_p.router, dependencies=[Depends(rs_offer_reports.hr_only)])
 except Exception as _rsmp_err:  # noqa: BLE001  - must not stop the portal starting
     print("Retail Support Retail-Ops-design pages not loaded: %s" % _rsmp_err, flush=True)
+try:   # the other Retail Support reports, from their MIS explorers, same design (/rs/<slug>, /api/v1/rs/<slug>; rs_xpack.py)
+    from .modules import rs_xpack
+    rs_xpack.include(app)
+except Exception as _rsx_err:  # noqa: BLE001  - must not stop the portal starting
+    print("Retail Support explorer pages not loaded: %s" % _rsx_err, flush=True)
 app.include_router(sopchk.gnd_router)   # PAN INDIA SSN WISE GND tracker (/api/v1/gnd-tracker)
 app.include_router(sopchk.router)   # SOP Checklist xlsb sheets (/api/v1/sop-checklist)
 app.include_router(gap.router)   # Gap Reports API (/api/v1/gap): one tab per gap data set
@@ -149,6 +168,8 @@ app.include_router(weave_photo.router)   # WEAVE WISE REPORT photos (Article Cre
 app.include_router(ppt_cost.router)   # PPT TO PO REPORT tab DETAILS: shared user-edited sheet (/api/v1/ppt-cost)
 app.include_router(pdbody_edit.router)   # PD body edits (/api/v1/pd-body-edits): BODY FABRIC CONSUMPTION - PD (03-12-2026)
 app.include_router(pdbody_photo.router)   # PD body photo upload (/api/v1/pd-body-photo): PIC column (07-12-2026)
+app.include_router(pd_style_photo.router)   # PRODUCTION STYLES - APPROVED photos (/api/v1/pd-style-photo), 15-12-2026
+app.include_router(vendor_ppt.router)   # Vendor PPT photos (/api/v1/vendor-ppt/photo), 16-12-2026
 
 
 @app.exception_handler(HTTPException)
@@ -314,6 +335,21 @@ def ceo_cockpit_page():
 @app.get("/ceo/cockpit.js", include_in_schema=False)
 def ceo_cockpit_js():
     return FileResponse(os.path.join(CEO, "cockpit.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# CMD Office department: the CMD Deck (linked from the Reports tree 'CMD Office'). Plain HTML like the CEO page.
+CMDD = os.path.join(os.path.dirname(__file__), "cmd")
+
+
+@app.get("/cmd/deck", include_in_schema=False)
+def cmd_deck_page():
+    """CMD Deck: the 17 particulars of the CMD's sheet with a folder sidebar and drill-downs."""
+    return with_assist(os.path.join(CMDD, "deck.html"))
+
+
+@app.get("/cmd/deck.js", include_in_schema=False)
+def cmd_deck_js():
+    return FileResponse(os.path.join(CMDD, "deck.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # B&M Head Cockpit (no longer in the B&M Reports tree since 14-Dec-2026; open by URL). Plain HTML like the CEO page.
@@ -578,6 +614,18 @@ def gndgx_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "gndgx", "index.html"))
 
 
+# BGV TRACKER REPORT (GND GAP layout): same page as the SOP Checklist (its app.js), data from /api/v1/bgv-tracker-report (bgvx.py).
+@app.get("/bgv-tracker-report", include_in_schema=False)
+def bgvx_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "bgvx", "index.html"))
+
+
+# DOCUMENT COLLECTION TRACKER (detailed sheets only): same page, data from /api/v1/document-collection-tracker (docgx.py).
+@app.get("/document-collection-tracker", include_in_schema=False)
+def docgx_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "docgx", "index.html"))
+
+
 # PRODUCTIVITY REPORT: same page as the SOP Checklist (its app.js), data from /api/v1/productivity-report.
 PRODX = os.path.join(os.path.dirname(__file__), "prodx")
 
@@ -678,8 +726,72 @@ def rs_manpower_page():
 
 # Retail Support > RETAIL RECRUITMENT TRACKER, Retail Ops design: same page, data from /api/v1/retail-recruitment-tracker.
 @app.get("/retail-recruitment-tracker", include_in_schema=False)
-def rs_recruit_page():
+def rs_recruit_page(request: Request):
+    if (request.query_params.get("sheet") or "").upper() == "DASH":   # its old HR RECRUITMENT DASHBOARD tab is a report of its own now
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/hr-recruitment-dashboard", status_code=302)
     return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "recruit.html"))
+
+
+# the Retail Support report pages' shared grid look (pulse/rsmp/rs-grid.css / .js, 16-Dec-2026): only these two files are served
+@app.get("/rsmp/{name}", include_in_schema=False)
+def rs_grid_asset(name: str):
+    types = {"rs-grid.css": "text/css", "rs-grid.js": "text/javascript"}
+    if name not in types:
+        raise HTTPException(404, "Not found")
+    return FileResponse(os.path.join(os.path.dirname(__file__), "rsmp", name), media_type=types[name], headers={"Cache-Control": "no-cache"})
+
+
+# Retail Support > HR > HR RECRUITMENT DASHBOARD (16-Dec-2026, split from the tracker), same design: /api/v1/hr-recruitment-dashboard.
+@app.get("/hr-recruitment-dashboard", include_in_schema=False)
+def rs_recruit_dash_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "recruitdash.html"))
+
+
+# The other Retail Support reports in the Retail Ops design (rs_xpack.py): the same page, its data API and title per report.
+@app.get("/rs/{slug}", include_in_schema=False)
+def rs_xpack_page(slug: str):
+    from .modules import rs_xpack
+    p = rs_xpack.PACKS.get(slug)
+    if not p:
+        raise HTTPException(404, "No such Retail Support report.")
+    import html as _html
+    resp = with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "index.html"))
+    t = _html.escape(p.tag)
+    body = resp.body.decode("utf-8").replace("/api/v1/hr-manpower-plan", "/api/v1/rs/" + slug).replace("Hierarchy Tracker - Manpower Plan", t).replace("BGT vs ACT vs EXCESS per role · territory / zone / cluster / store · ", "")
+    return HTMLResponse(body, headers={"Cache-Control": "no-cache"})
+
+
+# Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT, same design: /api/v1/offer-letter-gap-report.
+@app.get("/offer-letter-gap-report", include_in_schema=False)
+def rs_offergap_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "offergap.html"))
+
+
+# ... and the other recruitment gap reports in the same folder and design (rs_offer_reports.py).
+@app.get("/offer-letter-tat-gap-report", include_in_schema=False)
+def rs_offertat_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "offertat.html"))
+
+
+@app.get("/offer-letter-acceptance", include_in_schema=False)
+def rs_offeracc_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "offeracc.html"))
+
+
+@app.get("/offer-not-join-gap-report", include_in_schema=False)
+def rs_offernotjoin_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "offernotjoin.html"))
+
+
+@app.get("/offered-salary-structure-gap", include_in_schema=False)
+def rs_offersal_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "offersal.html"))
+
+
+@app.get("/salary-negotiation-tracker", include_in_schema=False)
+def rs_salnego_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "salnego.html"))
 
 
 @app.get("/hr-dashboard", include_in_schema=False)

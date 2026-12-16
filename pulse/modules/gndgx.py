@@ -112,6 +112,11 @@ except FileNotFoundError:
     GNDG, router = None, APIRouter()
 
 
+# 16-Dec-2026 (V64150: "remove these reports"): the five sheets' links - GND Gap - Territory / Zone / Cluster / Store Wise and GND Gap -
+# stores with a gondola gap beyond +/-10 - are no longer in the library (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP
+# REPORT). Start-up takes them out instead of filing them; the page (/gnd-gap-report) and its API stay. To file them again: GNDG.seed(cur).
+REMOVED = ["gndg-territory", "gndg-zone", "gndg-cluster", "gndg-store", "gndg-gap-store"]
+
+
 def seed(cur):
-    if GNDG:
-        GNDG.seed(cur)
+    cur.execute("delete from nav.item i using rpt.report r where r.id = i.report_id and r.code = any(%s)", (REMOVED,))

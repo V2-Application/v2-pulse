@@ -1,25 +1,27 @@
 """HIERARCHY TRACKER - MANPOWER PLAN in the Retail Operations report design (15-Dec-2026, user: "why not re-design this report" -
 Retail Support reports in the Retail Ops design and hierarchy): the page /hr-manpower-plan, the same page as HR Dashboard One Liner
 (sopchk.Pack + /sop-checklist/app.js: Dashboard / Table views, sheet tabs, Excel-coloured grouped headers, Excel-style column filters,
-SUB TOTAL, export), with one tab per level of the Retail Ops hierarchy: TERRITORY WISE, ZONE WISE, CLUSTER WISE, STORE WISE.
+SUB TOTAL, export), with one tab per level of the Retail Ops hierarchy: TERRITORY WISE, ZONE WISE, CLUSTER WISE, STORE WISE, and
+STORE STATUS SUMMARY (one row per OPENING STATUS / OLD-NEW, 16-Dec-2026 V64150: "add a new tab containing store status summary").
 
 DATA: the MIS explorer's own source, read live - V2RETAIL.PULSE.V_HR_HIER_MANPOWER_PLAN (one row per store, refreshed 10:45 and
-16:45 IST) with territory / zone / cluster and their heads from the Retail Ops store hierarchy (rs_hier, NOT IN HIERARCHY for a store
-the hierarchy does not have). Columns and sums as the explorer (mis_hr_manpower_explorer.MEASURES): PSF = MIN SALE & TGT x 1,00,000
+16:45 IST) with territory / zone / cluster and their heads from the Retail Ops store hierarchy (rs_hier). Only stores that hierarchy
+has: a store it does not have (rs_hier's NOT IN HIERARCHY) is left out of every tab and total (16-Dec-2026 V64150: "remove the NOT IN
+HIERARCHY section, keep the stores which are having the correct hierarchy, show them only"). Columns and sums as the explorer (mis_hr_manpower_explorer.MEASURES): PSF = MIN SALE & TGT x 1,00,000
 / AREA of the group, ACT / NEW BGT % = TTL ACT / NEW BGT, ASP = the stores' average - recomputed, never summed, in TOTAL and SUB TOTAL.
 No Snowflake object of its own. The old explorer /mis/hr-manpower-plan stays as it is.
 
 ACCESS: HR, EXEC and PLATFORM only (app.py includes the router with hr_only), as the explorer."""
 from . import mis_hr_manpower_explorer as mp
-from .rs_live import LivePack
+from .rs_live import LivePack, nat
 
 TREE = "custom:retailsupport"
 PAGE = "/hr-manpower-plan"
 API = "/api/v1/hr-manpower-plan"
 REPORT_CODE = "hr-manpower-plan-tree"   # Retail Support > ... > 01-HIERARCHY, Report · Detailed (deploy/add_hr_manpower_tree.sql)
 TAG = "Hierarchy Tracker - Manpower Plan"
-SRC = mp.RS_SRC
 NOT_IN = "NOT IN HIERARCHY"
+SRC = "(SELECT * FROM %s WHERE TERRITORY <> '%s') rsm" % (mp.RS_SRC, NOT_IN)   # stores in the Retail Ops hierarchy only
 
 # header fills per block, in the Excel's colours (as HR Dashboard One Liner)
 _DIM_BG = "#FFF2CC"
@@ -91,9 +93,8 @@ LEVEL_SHEETS = [
                                          ("TO_VARCHAR(MAX(MOU_DT), 'YYYY-MM-DD')", "MOU_DT", "ST-MOU DATE"),
                                          ("TO_VARCHAR(MAX(ST_OP_DT), 'YYYY-MM-DD')", "ST_OP_DT", "ST-OP DATE"),
                                          ("MAX(STATE)", "STATE", "STATE"), ("MAX(CITY)", "CITY", "CITY"), ("MAX(OLD_NEW)", "OLD_NEW", "OLD / NEW")]),
+    ("STATUS", "STORE STATUS SUMMARY", ["ST_STATUS", "OLD_NEW"], [("ST_STATUS", "ST_STATUS", "OPENING STATUS"), ("OLD_NEW", "OLD_NEW", "OLD / NEW")]),
 ]
-_ORDER = {"TERRITORY": "IFF(TERRITORY = '%s', 1, 0), TERRITORY" % NOT_IN, "ZONE": "IFF(ZONE = '%s', 1, 0), ZONE" % NOT_IN,
-          "CLUSTER": "IFF(CLUSTER = '%s', 1, 0), CLUSTER" % NOT_IN}
 
 
 def _spec():
@@ -115,9 +116,9 @@ def _sql(key):
     dims = [(s, a) for s, a, _h in flat]
     first = dims[0][1]
     tot = ["0 AS ROW_NO"] + ["%s AS %s" % ("'TOTAL'" if a == first else "NULL", a) for _s, a in dims] + MSEL
-    order = ", ".join(_ORDER.get(g, g) for g in grp)
-    if key == "STORE":   # stores in hierarchy order (territory > zone > cluster), NOT IN HIERARCHY last
-        order = ("IFF(MAX(TERRITORY) = '%s', 1, 0), MAX(TERRITORY), MAX(ZONE), MAX(CLUSTER), ST_CD" % NOT_IN)
+    order = ", ".join(nat(g) for g in grp)   # natural order: T1-Z6-C4 before T1-Z6-C12
+    if key == "STORE":   # stores in hierarchy order (territory > zone > cluster)
+        order = ", ".join(nat(e) for e in ("MAX(TERRITORY)", "MAX(ZONE)", "MAX(CLUSTER)")) + ", ST_CD"
     body = ["ROW_NUMBER() OVER (ORDER BY %s) AS ROW_NO" % order] + ["%s AS %s" % (s, a) for s, a in dims] + MSEL
     return ("WITH b AS (SELECT * FROM %s) SELECT %s FROM b UNION ALL SELECT %s FROM b GROUP BY %s ORDER BY ROW_NO"
             % (SRC, ", ".join(tot), ", ".join(body), ", ".join(grp)))
