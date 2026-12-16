@@ -10,7 +10,7 @@ Head Dashboard (RHD_SALES_STORE_SNAP) and the CEO Command Centre (CXO snapshot);
 HR seat master. LVL 0 rows are the headline of a particular, LVL 1 rows the list behind it (GRP: STORE, DIV, DEPT, ...).
 
 10 Commandments has no Snowflake source: it is read here from the Pulse library itself (each department's folders named
-"... COMMANDMENT ..." and the reports filed under them). Figures are company level: the gate is the permission (cmd.deck.view)."""
+"... COMMANDMENT ..." and the reports filed under them). Figures are company level: the gate is the permission cmd.deck.view or ceo.cockpit.view."""
 import re
 import uuid
 from datetime import date
@@ -23,7 +23,9 @@ from ..iam.context import Ctx
 from ..web import require
 
 router = APIRouter(prefix="/api/v1/cmd", tags=["cmd"])
-VIEW = require("cmd.deck.view")
+# 16-Dec-2026: anyone who can open the CEO Cockpit can open the CMD Deck too (same management audience); a role sync
+# run by an older Pulse process strips the newer cmd.deck.view from every role, so it cannot be the only gate.
+VIEW = require("cmd.deck.view", "ceo.cockpit.view")
 FACT = "V2RETAIL.PULSE.CMD_DECK_FACT"
 RUN = "V2RETAIL.PULSE.CMD_DECK_RUN"
 CACHE_SECONDS = 900
