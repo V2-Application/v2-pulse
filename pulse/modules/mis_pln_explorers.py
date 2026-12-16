@@ -1888,6 +1888,16 @@ _VPO_SUM = ["INT-PR-Q", "AUTO-PR-Q", "TD-PO-RAISED-QTY", "MTD-PO-RAISED-QTY", "T
             "DEL-PEND-PO-QTY", "DEL-PEND-PO-VAL", "TOTAL-PO-RAISED-QTY", "TOTAL-PO-RAISED-VAL", "GRC-TD-QTY", "GRC-MTD-QTY",
             "AUTO-GRC-Q", "AUTO-GRC-V", "GRC-TD-VAL", "GRC-MTD-VAL", "OTB-Q", "OTB-MAP", "OTB-VAL", "OPT-CNT", "AUTO-OTB-Q",
             "AUTO-OTB-VAL", "AUTO-OPT-CNT", "DC-SHORT-QTY", "DC-SHORT-VAL", "DC-SH-OPT-CNT"]
+# DFS Auto Sale Live (Ajay) > Purchase (16-Dec-2026): the purchase plan of the run approved for each month, in pieces (the table keeps
+# thousands), this month onwards (IST) as DFS shows it. The user named AKS_GOLD.VW_AUTO_SALE_AJAY_PURCHASE_LIVE, which does not exist in
+# Snowflake, so this is the same join as its sister view VW_AUTO_SALE_AJAY_LIVE (plan x AKS_OPS.AUTO_SALE_AJAY_APPROVAL). If DFS
+# publishes the view, read it here instead. Used by the AUTO PR tab and by PR-PO's AUTO-PR-Q.
+_AJP_VIEW = "V2RETAIL.AKS_GOLD.AUTO_SALE_AJAY_PURCHASE"
+_AJP_FROM = ("(SELECT p.*, p.BGT_PUR_Q_INIT * 1000 AS PUR_INIT_Q, p.TTL_TRF_OUT_Q * 1000 AS TRF_OUT_Q,"
+             " p.BGT_DC_CL_MBQ * 1000 AS DC_CL_MBQ_Q, p.BGT_DC_CL_STK_Q * 1000 AS DC_CL_STK_Q, a.APPROVED_AT"
+             f" FROM {_AJP_VIEW} p JOIN V2RETAIL.AKS_OPS.AUTO_SALE_AJAY_APPROVAL a"
+             " ON a.RUN_ID = p.RUN_ID AND a.MONTH_YEAR = p.MONTH_YEAR WHERE TO_DATE(p.MONTH_YEAR, 'MON-YYYY')"
+             " >= DATE_TRUNC('MONTH', CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::DATE))")
 # DC SHORT from the purchase plan (15-Dec-2026, user: "DC SHORT HERE CALCULATE BY DC-MBQ - DC-OP-STK FROM PURCHASE PLAN DATA"):
 # the source view's DC-SHORT-QTY is always 0, so the report reads the rows through this query: DC_SHORT_QTY = the approved DFS
 # purchase plan's DC MBQ minus its DC opening stock (PULSE.V_PLN_PP_MY, pieces - V_PP_MONTH_LIVE has them in thousands), per
@@ -1898,14 +1908,21 @@ _VPO_SUM = ["INT-PR-Q", "AUTO-PR-Q", "TD-PO-RAISED-QTY", "MTD-PO-RAISED-QTY", "T
 # which moves it into the Snowflake view - once that is applied, drop "from" / "add_cols" below.
 _VPO_FROM = ("(WITH pp AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS PP_MONTH, SUM(BGT_DC_MBQ) AS PP_MBQ,"
              f" SUM(BGT_DC_OP_STK_Q) AS PP_OP FROM {SCH}.V_PLN_PP_MY GROUP BY 1, 2),"
+             # 16-Dec-2026 (user: "use this in prpo tab also ... auto pr Q column show data of bgt pur init"): AUTO-PR-Q = the approved
+             # Auto Sale (Ajay) purchase plan's BGT PUR INIT, on the maj-cat x month's first row only, like DC SHORT; the source's own
+             # figure stays as AUTO_PR_Q_SRC. AUTO-OTB-Q is still the source view's, worked out from ITS auto PR.
+             " ap AS (SELECT MAJ_CAT, TO_CHAR(TO_DATE(MONTH_YEAR, 'MON-YYYY'), 'YYYY-MM') AS AP_MONTH, SUM(PUR_INIT_Q) AS AP_Q"
+             f" FROM {_AJP_FROM} GROUP BY 1, 2),"
              " t AS (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY r.MAJ_CAT, r.DEL_MONTH ORDER BY r.SEG, r.DIV, r.SUB_DIV) AS PP_RN"
              f" FROM {SCH}.V_PLN_VAR_PO_PR_PO_MJ r)"
-             " SELECT t.* EXCLUDE (DC_SHORT_QTY, PP_RN), IFF(t.PP_RN = 1, p.PP_MBQ - p.PP_OP, NULL) AS DC_SHORT_QTY,"
+             " SELECT t.* EXCLUDE (DC_SHORT_QTY, AUTO_PR_Q, PP_RN), IFF(t.PP_RN = 1, COALESCE(a.AP_Q, 0), 0) AS AUTO_PR_Q,"
+             " t.AUTO_PR_Q AS AUTO_PR_Q_SRC, IFF(t.PP_RN = 1, p.PP_MBQ - p.PP_OP, NULL) AS DC_SHORT_QTY,"
              " IFF(t.PP_RN = 1, p.PP_MBQ, NULL) AS DC_MBQ_Q, IFF(t.PP_RN = 1, p.PP_OP, NULL) AS DC_OP_STK_Q,"
              # 15-Dec-2026 (user: "in prpo tab in place of band need month column, month year, sorting according to month year"):
              # DEL_MONTH 'yyyy-mm' as 'DEC-2026', like the TRF IN / PURCHASE / AUTO PR tabs' MONTH
              " UPPER(TO_CHAR(TRY_TO_DATE(t.DEL_MONTH, 'YYYY-MM'), 'MON-YYYY')) AS MONTH_YEAR,"
-             " t.DC_SHORT_QTY AS DC_SHORT_QTY_SRC FROM t LEFT JOIN pp p ON p.MAJ_CAT = t.MAJ_CAT AND p.PP_MONTH = t.DEL_MONTH)")
+             " t.DC_SHORT_QTY AS DC_SHORT_QTY_SRC FROM t LEFT JOIN pp p ON p.MAJ_CAT = t.MAJ_CAT AND p.PP_MONTH = t.DEL_MONTH"
+             " LEFT JOIN ap a ON a.MAJ_CAT = t.MAJ_CAT AND a.AP_MONTH = t.DEL_MONTH)")
 
 
 def _vpo_meas(lab):
@@ -1922,13 +1939,14 @@ VIEWS["var-po-pr-po-mj"] = dict(
     src="MIS VAR-PO report pr-po-mj-rpt-v (V2RETAIL.SILVER.VW_VAR_PO_PR_PO_MJ_RPT_V, republished daily) via PULSE.V_PLN_VAR_PO_PR_PO_MJ",
     note="PR vs PO vs GRC vs OTB by maj-cat and delivery month (BAND CM = this month .. CM+11): intended / auto PR qty, PO raised "
          "(TD / MTD / total), delivery-pending PO, GRC (TD / MTD / auto), OTB (plan / auto) and DC short, every column as the "
-         "source view holds it. Quantities and values add up; OTB-MAP shows its average.",
+         "source view holds it, except AUTO-PR-Q = BGT PUR INIT of DFS's approved Auto Sale (Ajay) purchase plan (AUTO-OTB is still "
+         "worked out by the source from its own auto PR). Quantities and values add up; OTB-MAP shows its average.",
     extra=[("SEG", "SEG", "SEG", None), ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None),
            ("MAJ_CAT", "MAJ-CAT", "MAJ_CAT", None), ("MONTH", "MONTH", "MONTH_YEAR", None),
            ("DEL_MONTH", "DEL MONTH", "DEL_MONTH", None), ("BAND", "BAND", "BAND", None)],
     meas=[_vpo_meas(c) for c in _VPO_SUM] + [S("DC_MBQ_Q", "DC-MBQ", "DC_MBQ_Q"), S("DC_OP_STK_Q", "DC-OP-STK", "DC_OP_STK_Q"),
                                              S("N", "ROWS", "N_REC", "d")],
-    **{"from": _VPO_FROM, "add_cols": ["DC_MBQ_Q", "DC_OP_STK_Q", "DC_SHORT_QTY_SRC", "MONTH_YEAR"]},   # DC SHORT from the purchase plan (15-Dec-2026)
+    **{"from": _VPO_FROM, "add_cols": ["DC_MBQ_Q", "DC_OP_STK_Q", "DC_SHORT_QTY_SRC", "AUTO_PR_Q_SRC", "MONTH_YEAR"]},   # DC SHORT from the purchase plan (15-Dec-2026)
     sort_as={"BAND": "IFF({c} = 'CM', 0, TRY_TO_NUMBER(REPLACE({c}, 'CM+', '')))", "MONTH_YEAR": "TRY_TO_DATE({c}, 'MON-YYYY')"},
     level_order={"MONTH": "TRY_TO_DATE(K, 'MON-YYYY')"},   # month order, not A-Z (heading sort, value list, Tree)
     tile=("TOTAL_PO_RAISED_VAL", "TOTAL PO RAISED VAL"))
@@ -1989,21 +2007,26 @@ VIEWS["pp-trf"] = dict(VIEWS["pp-init"], tile=("TRF_OUT", "TRF OUT (all months)"
                        meas=[(m[0], "TRF OUT-Q") + m[2:] if m[0] == "TRF_OUT" else m for m in VIEWS["pp-init"]["meas"]])
 REPORTS["pln-trf-out"] = ("pp-trf", "TRF OUT · MAJ-CAT (APPROVED)", "report_detail", "detail",
                           ["MAJ_CAT", "MONTH"], ["PUR_Q", "TRF_OUT", "DC_OP", "DC_MBQ", "GRT_CONS"])
-# AUTO PR button (12-Dec-2026, user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also
-# auto pr, when open auto on that maj_cat"): DFS's auto PR (BGT_PUR_Q_INIT by month x RDC x maj-cat x season, GRID_LEVEL 'MAJ' only),
-# read straight from AKS_GOLD (the MIS role reads it; no PULSE view). DFS keeps thousands -> x 1000 = pieces, as V_PLN_PP. Month is a
-# row level (MONTH = 'JAN-2027'), like DEL MONTH in PR-PO, so the MAJ_CAT menu filters it directly.
+# AUTO PR button. 16-Dec-2026 (user: "this is dfs purchase under auto sale ajay, auto bgt pur init come from here and also need column
+# in auto pr ttl trf out, dc cl mbq and dc cl stock"; "here no need segment division sub division rdc rdc nm columns"): DFS Auto Sale
+# Live (Ajay) > MAJ CAT > Purchase (_AJP_FROM above) in place of AKS_GOLD.VW_AUTO_PR_MAJ_LIVE, maj-cat x month (user: "season also remove"). Month is a
+# row level (MONTH = 'JAN-2027'), so the MAJ_CAT menu of PR-PO filters it directly.
 VIEWS["auto-pr"] = dict(
-    view="V2RETAIL.AKS_GOLD.VW_AUTO_PR_MAJ_LIVE", month=False, asof=None, grain=["MONTH_YEAR", "RDC_CD", "MAJ_CAT", "SSN"], stores=False,
-    src="DFS › Akash sir module › Auto PR (AKS_GOLD.VW_AUTO_PR_MAJ_LIVE)",
-    note="DFS's auto PR by maj-cat: the initial purchase budget (BGT_PUR_Q_INIT) per month, RDC and season, in pieces "
-         "(DFS keeps thousands). Month is a row level - filter MONTH or drill to it.",
+    view=_AJP_VIEW, month=False, asof="APPROVED_AT", grain=["MONTH_YEAR", "RDC_CD", "MAJ_CAT", "SSN"], stores=False,
+    src="DFS › Auto Sale Plan (Ajay) › Auto Sale Live › Purchase (AKS_GOLD.AUTO_SALE_AJAY_PURCHASE, the run approved for each month)",
+    note="DFS's approved Auto Sale (Ajay) purchase plan by maj-cat and month, in pieces (DFS keeps thousands), this month "
+         "onwards: BGT PUR INIT (the auto PR), the DC's total transfer-out to stores, the DC's target closing MBQ and its closing "
+         "stock. A month nobody has approved in DFS is not shown. DC CL MBQ is capped at the NEXT month's transfer-out, so it is 0 in "
+         "the plan's last month. DC CL MBQ and DC CL STOCK are month-end stocks: read them per month, not added over months.",
     extra=[("MONTH", "MONTH", "MONTH_YEAR", None), ("RDC", "RDC", "RDC_CD", "RDC_NM")],
-    meas=[RAW("AUTO_PR_Q", "AUTO PR-Q (BGT PUR INIT)", "SUM(BGT_PUR_Q_INIT) * 1000", "q"), RAW("N", "ROWS", "COUNT(*)", "d")],
+    meas=[S("AUTO_PR_Q", "AUTO PR-Q (BGT PUR INIT)", "PUR_INIT_Q"), S("TRF_OUT", "TTL TRF OUT", "TRF_OUT_Q"),
+          S("DC_CL_MBQ", "DC CL MBQ", "DC_CL_MBQ_Q", flow=False), S("DC_CL_STK", "DC CL STOCK", "DC_CL_STK_Q", flow=False),
+          RAW("N", "ROWS", "COUNT(*)", "d")],
+    **{"from": _AJP_FROM, "add_cols": ["PUR_INIT_Q", "TRF_OUT_Q", "DC_CL_MBQ_Q", "DC_CL_STK_Q", "APPROVED_AT"]},
     sort_as={"MONTH_YEAR": "TO_DATE({c}, 'MON-YYYY')"}, level_order={"MONTH": "TO_DATE(K, 'MON-YYYY')"},   # month order, not A-Z
     tile=("AUTO_PR_Q", "AUTO PR (all months)"))
 REPORTS["pln-auto-pr"] = ("auto-pr", "AUTO PR · MAJ-CAT (LIVE)", "report_detail", "detail",
-                          ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH", "RDC", "SSN"], ["AUTO_PR_Q"])
+                          ["MAJ_CAT", "MONTH"], ["AUTO_PR_Q", "TRF_OUT", "DC_CL_MBQ", "DC_CL_STK"])
 REPORTS["pln-trf-req-out"] = ("trf-req-out", "TRF IN REQ vs TRF OUT · RDC-MJ", "report_detail", "detail",
                               ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["CM_TRF_OUT"])   # 12-Dec-2026 (user): only CM TRF OUT; the rest in Columns
 
@@ -2017,7 +2040,7 @@ def routers():
 
 # a new saved-screen key per report (page R().sv) when its default levels change, so viewers who opened it before get the new
 # layout instead of their saved one. 15-Dec-2026: PR-PO (MONTH in place of BAND), TRF IN (maj-cat x month only).
-PAGE_SV = {"pln-var-po-pr-po-mj": "m1", "pln-trf-in-req": "m2", "pln-trf-out": "m1"}   # m2: ST-NM back; TRF OUT m1: no TRF IN column
+PAGE_SV = {"pln-var-po-pr-po-mj": "m1", "pln-trf-in-req": "m2", "pln-trf-out": "m1", "pln-auto-pr": "m2"}   # m2: ST-NM back; TRF OUT m1: no TRF IN column
 
 
 def page_spec():
