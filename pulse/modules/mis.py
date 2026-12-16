@@ -265,6 +265,12 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("ASN detailed report explorers not loaded")
+    try:   # ASN DASHBOARD (16-Dec-2026, PO COMT > ASN, One liner): KPI cards and charts, /mis/asn-dashboard
+        from . import mis_asn_dashboard
+        app.include_router(mis_asn_dashboard.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("ASN dashboard not loaded")
     # SEAT BGT VS ACT MANPOWER - GAP REPORT Excel grid, GRC PEND PO WISE look (11-Dec-2026, Pinku). HR / EXEC / PLATFORM only.
     try:
         from fastapi import Depends as _Depends

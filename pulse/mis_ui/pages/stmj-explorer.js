@@ -7573,13 +7573,9 @@
       "asn-rejected": { t: "REJECTED", age: "Avg days since rejected", ageS: "days",
         sub: "Rejected ASNs. DAYS SINCE REJECTED = days since the last rejected action (IST)." },
       "asn-completed": { t: "COMPLETED", age: "Avg approval TAT", ageS: "days submitted to approved",
-        sub: "ASNs counted as done: approved, in transit or fully received. APPROVAL TAT = days from submitted to approved." },
-      // 16-Dec-2026 ("and also create dashboard in one liner"): ASN DASHBOARD - one row per DIV, the four tabs as column blocks;
-      // its own library link (One liner), opens without the tabs
-      "asn-dash": { t: "ASN DASHBOARD", dash: true,
-        sub: "One row per DIV (double-click a row for SUB DIV, then MAJ CAT): open ASNs, PENDING APPROVAL (avg ageing, > 3 / > 7 days since submitted), ON HOLD (avg days, > 30 days), REJECTED (this month), COMPLETED (approved this month, approval TAT)." }
+        sub: "ASNs counted as done: approved, in transit or fully received. APPROVAL TAT = days from submitted to approved." }
     };
-    var ALL = Object.keys(RPT), CODES = ALL.filter(function (k) { return !RPT[k].dash; });
+    var ALL = Object.keys(RPT), CODES = ALL;
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return ALL.indexOf(k) >= 0 ? k : CODES[0]; }
     function R() { return RPT[rk()]; }
     var P = Object.assign({}, SHARED, {
@@ -7599,28 +7595,19 @@
       tileKeys: ["As of", "ASNs", "Vendors", "Dispatch qty", "Age"],
       tiles: function (v, ready) {
         var n = function (x) { return M.fmt(Number(x || 0), "int"); };
-        if (R().dash) return [asOfTile(ready, "SRM buying portal, nightly"), { k: "ASNs", v: n(v.T_N), s: "open (pending + on hold)" },
-          { k: "Vendors", v: n(v.T_V), s: "pending approval ASNs" }, { k: "Dispatch qty", v: n(v.T_Q), s: "ASNs on hold" },
-          { k: R().t, v: n(v.T_A), s: "approved this month · " + n(v.T_B) + " rejected this month" }];
         return [asOfTile(ready, "SRM buying portal, nightly"), { k: "ASNs", v: n(v.T_N), s: R().t.toLowerCase() },
           { k: "Vendors", v: n(v.T_V), s: "distinct" }, { k: "Dispatch qty", v: n(v.T_Q), s: "bill value " + n(v.T_B) },
           { k: R().age, v: n(v.T_A), s: R().ageS }];
       },
       init: function (st, LV) {
         st.view = "detail"; st.gmode = "filter"; st.levels = ["DIV", "SUB_DIV", "MAJ_CAT"].filter(function (k) { return LV[k]; });
-        if (R().dash) {   // the one liner: Rows by DIV, TOTAL on top, double-click to go down the path
-          st.dgk = ["DIV"]; st.dstack = []; st.gmode = st.pmode = "group"; st.sort = "d_o_n"; st.desc = true;
-          st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false; return;
-        }
         st.sort = rk() === "asn-completed" || rk() === "asn-rejected" ? null : "m_age"; st.desc = true;
         st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
       }
     });
     Object.defineProperty(P, "sub", { get: function () { return "ASN - " + R().t + ": " + R().sub + " Data: SRM buying portal (BRONZE.SRM_ASN_HEADER), loaded nightly; archived ASNs left out."; } });
     Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/asn-report/" + rk(); } });
-    Object.defineProperty(P, "title", { get: function () { return R().dash ? R().t : "ASN DETAILED REPORT - " + R().t; } });
-    Object.defineProperty(P, "frozen0", { get: function () { return R().dash ? "_d_DIV" : "_d_PO_NUMBER"; } });
-    Object.defineProperty(P, "tileKeys", { get: function () { return R().dash ? ["As of", "Open", "Pending", "On hold", "Approved MTD"] : ["As of", "ASNs", "Vendors", "Dispatch qty", "Age"]; } });
+    Object.defineProperty(P, "title", { get: function () { return "ASN DETAILED REPORT - " + R().t; } });
     Object.defineProperty(P, "stem", { get: function () { return "ASN_" + rk().slice(4).toUpperCase(); } });
     Object.defineProperty(P, "stateKey", { get: function () { return "asnrpt2.state." + rk(); } });
     Object.defineProperty(P, "xlTitle", { get: function () { return "ASN-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
@@ -7628,13 +7615,10 @@
     P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
     P.alwaysDetail = true;   // every tab opens as the Excel grid (Detail), whatever view was used last
     P.tabKey = rk;
-    Object.defineProperty(P, "tabs", { get: function () {   // the dashboard opens on its own, without the four tabs
-      if (R().dash) return null;
-      return function () {
-        var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
-        return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
-      };
-    } });
+    P.tabs = function () {
+      var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
+      return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
+    };
     register("asn-report", P);
   })();
 
