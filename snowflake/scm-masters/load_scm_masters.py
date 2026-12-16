@@ -1,0 +1,779 @@
+r"""Load the SCM > LOG-OPS > MASTER Excel workbooks into Snowflake as V2Pulse reports (16-Dec-2026, V64150: "like vehicle master report
+i want in same format structure everything same for other folders report" - every folder of the Logistics share
+\\file\0-V2\04-DEPARTMENT\03-SCM\00-LOGISTICS\02-OUTBOUND\09-MASTER gets its Excel as a report in that library folder: the Excel's tabs,
+its heading bands and colours, column filters, KPI cards on top, Excel download - the ALL VEHICLE MASTER REPORT's page).
+
+REPORTS below = one report per workbook: its library folder(s), the file, and each sheet's heading rows / first data row. Decided:
+  02-ROUTE MASTER   the latest ROUTE MASTER\ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx (SUMMARY + ALL ROUTES, the route as columns ROUTE / DC / HUB
+                    instead of one tab per route) and Store_to_Nearest_Hub_Mapping.xlsx
+  05-EV MASTER      03-EV VEHICLE MASTER-2026.xlsx (the shortcut points to its folder)
+  08-PETRO CARD     the latest Fuel recosilation report (the shortcut points to the monthly folder): change FUEL_XLSX each month
+  03 / 09 / 10 / 18 / 19-GPS LOCK  the files the folder's shortcut points to on the DC server (GPS LOCK: the shortcut's target was renamed
+                    to 01-GPS LOCK MASTER.xlsx)
+  12-DOCUMENT MASTER (folders of scanned papers) and 14-BIN MASTER (empty): no report. 01-VEHICLE MASTER's main report stays
+  snowflake/scm-vehicle-master (this adds the folder's second workbook).
+Dashboard / instruction / input-panel sheets (layouts, not tables) are not loaded: the KPI cards stand for them.
+
+Feeds V2RETAIL.PULSE.SCM_MASTER_RPT (REPORT, SHEET, XL_ROW, VALS = the row's cells as an array, in the Excel's order) and
+V2RETAIL.PULSE.SCM_MASTER_SPEC (REPORT, SPEC = the page spec: tabs, columns with their Excel heading bands / fill colours / formats, KPI
+cards). The page (pulse/modules/scm_masters.py) reads the spec from Snowflake, so a reload with new Excel columns shows on the page
+without a deploy; pulse/modules/scm_masters_spec.json is the same spec in the repo (the report list at start-up). Library entries:
+deploy/add_scm_master_reports.sql, written by --sql.
+
+Run again whenever an Excel changes (each report's rows are replaced in one transaction), from the repo folder with env.bat loaded:
+    call env.bat
+    venv\Scripts\python.exe snowflake\scm-masters\load_scm_masters.py [--only <code>[,<code>]] [--dry-run] [--sql]
+"""
+import argparse
+import colorsys
+import datetime as dt
+import json
+import os
+import re
+import sys
+import warnings
+
+warnings.filterwarnings("ignore", category=UserWarning)   # openpyxl: data validation / conditional formatting not read
+
+SHARE = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-LOGISTICS\02-OUTBOUND\09-MASTER"
+DC = r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\05- CLA\05-MASTER REPORT"
+EV_XLSX = (r"\\Strsvr02\0-v2\04-DEPARTMENT\03-SCM\03 - HUB OPREATIONS\00-CENTRAL REPORTS\07-MASTER\PROOF\14-HUB WISE VEHICLE MASTER"
+           r"\03-EV VEHICLE MASTER-2026.xlsx")
+FUEL_XLSX = (r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\15-ACCOUNT\02-REPORTS\01-DAILY\03- DAILY DIESEL CONSUMPTION REPORT\05-2026"
+             r"\Fuel recosilation report December-2026.xlsx")
+ALLOC_DC_XLSX = r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\05- CLA\03- PRD & PLANING\02-ALLOCATION PLANNING\ALLOCATION PLANNING-DEC-2026.xlsx"
+ALLOC_KOL_XLSX = (r"\\10.200.0.10\dc kolkata\02-RETAIL- OPERATION\05- CLA\04-ALLOCATION PLANNING"
+                  r"\01-ALLOCATION PLANNING KOL-DEC-2026.xlsx")
+
+TABLE, SPEC_TABLE = "V2RETAIL.PULSE.SCM_MASTER_RPT", "V2RETAIL.PULSE.SCM_MASTER_SPEC"
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SPEC_JSON = os.path.join(REPO, "pulse", "modules", "scm_masters_spec.json")
+DEPLOY_SQL = os.path.join(REPO, "deploy", "add_scm_master_reports.sql")
+
+# ---- KPI cards (the page counts them over the rows left by the search and column filters: scm_masters.py kpi()). A column is named by
+# its heading, or "BAND|HEADING" where the same heading is under two bands; a name is a regex over the heading with spaces / line breaks
+# made single spaces, any case.
+#   ("count", label)                      rows
+#   ("distinct", label, col)              different values
+#   ("sum" / "avg" / "max", label, col)   of the numbers; "sum_inr" / "avg_inr" with a rupee sign
+#   ("eq", label, col, "A|B")             rows whose value is A or B (every column of that name)
+#   ("has", label, col, "regex")          rows whose value contains it
+#   ("nonblank", label, col)              rows with a value
+#   ("expired", label, cols) / ("due30", label, cols)   rows with a date before today / in the next 30 days in any of cols (a band
+#                                         name = all its date columns)
+#   ("top", label, col)                   the 3 most frequent values with their counts
+# Optional 5th item {"w": col}: only rows where that column has a value (a sheet with TTL rows in it).
+
+
+def C(*a):
+    return list(a)
+
+
+VEH_PAPER = [C("count", "TOTAL VEHICLES"), C("distinct", "VEHICLE STATIONS", "VEHICLE STATION"),
+             C("sum_inr", "MONTHLY RENT", "MONTHLY RENT"), C("expired", "ONLINE PAPER EXPIRED", "ONLINE PAPER DETAILS"),
+             C("due30", "DUE IN 30 DAYS", "ONLINE PAPER DETAILS"), C("top", "FUEL", "FUEL")]
+
+REPORTS = [
+    {"code": "scm-vehicle-online-paper-jan26", "title": "ALL VEHICLE ONLINE PAPER MASTER REPORT-JAN 2026", "folders": ["01-VEHICLE MASTER"],
+     "file": SHARE + r"\01-VEHICLE MASTER\01-ALL-VEHICLE ONLINE PAPER MASTER REPORT-JAN 2026.xlsx", "order": 20,
+     "sheets": [{"sheet": "V2 MASTER", "hdr": [1, 2], "first": 4, "key": "VEHICLE NO", "kpi": VEH_PAPER},
+                {"sheet": "SHEET - ", "hdr": [1, 2, 3], "first": 4, "key": "VEHICLE NO",
+                 "kpi": [C("count", "TOTAL VEHICLES"), C("expired", "ONLINE PAPER EXPIRED", "ONLINE PAPER DETAILS"),
+                         C("due30", "DUE IN 30 DAYS", "ONLINE PAPER DETAILS"), C("top", "SIZE", "SIZE")]},
+                {"sheet": "INSURANCE EXP.", "hdr": [1], "first": 3, "key": "VEHICLE NO",
+                 "kpi": [C("count", "TOTAL VEHICLES"), C("expired", "INSURANCE EXPIRED", "Insurance validity"),
+                         C("due30", "DUE IN 30 DAYS", "Insurance validity"), C("distinct", "VEHICLE STATIONS", "VEHICLE STATION")]}]},
+
+    {"code": "scm-route-master", "title": "ROUTE MASTER - 20 HUBS (MXL)", "folders": ["02-ROUTE MASTER"],
+     "file": SHARE + r"\02-ROUTE MASTER\ROUTE MASTER\ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx",
+     "sheets": [{"sheet": "SUMMARY", "hdr": [3], "first": 4, "key": "Hub",
+                 "kpi": [C("count", "ROUTES"), C("distinct", "DCS", "DC"), C("distinct", "HUBS", "Hub"),
+                         C("sum", "ROUND TRIP KM", "Round Trip Dist \\(km\\)"), C("sum_inr", "RT TOLL", "Round Trip Toll.*"),
+                         C("sum_inr", "TOTAL ROUTE COST RT", "Total Route Cost RT.*")]},
+                {"sheet": "ALL ROUTES", "mode": "blocks",
+                 "kpi": [C("distinct", "ROUTES", "ROUTE"), C("count", "MILESTONES"), C("nonblank", "TOLL POINTS", "Toll Code"),
+                         C("sum_inr", "TOLL ONE WAY", "Toll Cost One Way.*")]}]},
+
+    {"code": "scm-store-hub-mapping", "title": "STORE TO NEAREST HUB MAPPING", "folders": ["02-ROUTE MASTER"],
+     "file": SHARE + r"\02-ROUTE MASTER\ROUTE MASTER\Store_to_Nearest_Hub_Mapping.xlsx", "order": 20,
+     "sheets": [{"sheet": "Store to Hub Mapping", "hdr": [1], "first": 2, "key": "Store Name",
+                 "kpi": [C("count", "STORES"), C("distinct", "HUBS", "Nearest Hub Code"), C("avg", "AVG HUB-STORE KM", "Distance Hub to Store.*"),
+                         C("max", "MAX HUB-STORE KM", "Distance Hub to Store.*"), C("has", "OVER 300 KM", "Remarks", "300")]},
+                {"sheet": "Hub Summary", "hdr": [1], "first": 2, "key": "Hub Code",
+                 "kpi": [C("count", "HUBS"), C("sum", "STORES MAPPED", "Stores Mapped"), C("max", "MAX DISTANCE KM", "Max Distance \\(km\\)")]}]},
+
+    {"code": "scm-driver-master", "title": "DRIVER MASTER", "folders": ["03-DRIVER MASTER"],
+     "file": DC + r"\09-DRIVER MASTER\01- DRIVER MASTER\01- DRIVER MASTER SHEET.xlsb",
+     "sheets": [{"sheet": "DRIVER MASTER", "hdr": [1, 2], "first": 4, "key": "EMP-NAME", "mask": "AADHAR.*",
+                 "dates": "DRIVER DOB|DATE OF JOINING|START DATE|END DATE",
+                 "kpi": [C("count", "TOTAL DRIVERS"), C("eq", "ACTIVE", "STATUS", "ACTIVE"), C("eq", "INACTIVE", "STATUS", "INACTIVE"),
+                         C("expired", "DL EXPIRED", "DL DETAILS>END DATE"), C("due30", "DL DUE IN 30 DAYS", "DL DETAILS>END DATE")]},
+                {"sheet": "DRIVER MASTER (OCT-2026)", "hdr": [1], "first": 3, "key": "NAME", "mask": "AADHAR.*", "dates": "D\\.O\\.B|D\\.O\\.J",
+                 "kpi": [C("count", "TOTAL DRIVERS"), C("eq", "ACTIVE", "STATUS", "ACTIVE"), C("eq", "INACTIVE", "STATUS", "INACTIVE"),
+                         C("distinct", "VEHICLES", "VEHICLE NO")]}]},
+
+    {"code": "scm-rdc-hub-st-master", "title": "RDC-HUB-STORE MASTER", "folders": ["04-STORE MASTER", "13-RDC-HUB-ST MASTER"],
+     "file": SHARE + r"\13-RDC-HUB-ST MASTER\RDC-HUB-ST-MASTER.xlsx",
+     "sheets": [{"sheet": "RDC_HUB_ST_MASTER", "hdr": [4], "first": 5, "key": "ST_CD",
+                 "kpi": [C("count", "STORES"), C("distinct", "RDCS", "RDC_CD"), C("distinct", "HUBS", "HUB_CD"),
+                         C("avg", "AVG HUB-STORE KM", "HUB_ST DIS"), C("top", "STORE STATUS", "ST_STATUS")]}]},
+
+    {"code": "scm-ev-master", "title": "EV VEHICLE MASTER-2026", "folders": ["05-EV MASTER"], "file": EV_XLSX,
+     "sheets": [{"sheet": "HUB EV MASTER", "hdr": [3, 4], "first": 5, "key": "VEH NO",
+                 "kpi": [C("count", "EV VEHICLES"), C("distinct", "HUBS", "VEH LOC NM"), C("top", "STATUS", "STATUS"),
+                         C("expired", "INSURANCE / FITNESS EXPIRED", "INSURANCE VALID TILL|FITNESS VALID TILL"),
+                         C("due30", "DUE IN 30 DAYS", "INSURANCE VALID TILL|FITNESS VALID TILL")]}]
+     + [{"sheet": m, "hdr": [3, 4], "first": 5,
+         "kpi": [C("nonblank", "VEHICLES", "VEH NO"), C("sum", "OUTWARD PKT", "FRESH-OUTWARD>PKT", None, {"w": "VEH NO"}),
+                 C("sum_inr", "EV VEHICLE COST", "TTL COST", None, {"w": "VEH NO"}),
+                 C("sum_inr", "OUTWARD COST", "OUTWARD COST-FRESH>AMOUNT", None, {"w": "VEH NO"})]}
+        for m in ("OCT-26", "SEP-26", "AUG-26", "JUlY-26", "JUN-26")]},
+
+    {"code": "scm-fastag-master", "title": "FASTAG MASTER", "folders": ["06-FASTAG MASTER"],
+     "file": SHARE + r"\06-FASTAG MASTER\01-FASTAG MASTER.xlsx",
+     "sheets": [{"sheet": "TOLL_MASTER", "hdr": [4], "first": 5, "key": "TOLL_NM",
+                 "kpi": [C("count", "TOLL RATES"), C("distinct", "TOLL PLAZAS", "TOLL_CD"), C("distinct", "VEHICLE SIZES", "VEHICLE SIZE"),
+                         C("avg_inr", "AVG BGT TOLL COST", "BGT TOLL COST")]},
+                {"sheet": "VEH-DATA", "hdr": [1], "first": 2, "key": "VECH NUM",
+                 "kpi": [C("count", "VEHICLES"), C("distinct", "HUBS", "HUB"), C("top", "VEHICLE TYPE", "Vehicle Type")]}]},
+
+    {"code": "scm-freight-rate-comparison", "title": "FREIGHT RATE COMPARISON", "folders": ["07-OUTWARD RATE MASTER"],
+     "file": SHARE + r"\07-OUTWARD RATE MASTER\Freight Rate Comparison.xlsx",
+     "sheets": [{"sheet": s, "hdr": [3, 4], "first": 5, "key": "Hub Code",
+                 "kpi": [C("count", "LANES"), C("sum_inr", "CURRENT RATE", "Current Rate"), C("sum_inr", "L1 RATE", "L1 Rate"),
+                         C("sum_inr", "L1 vs CURRENT", "L1 vs Current \\(INR\\)"), C("eq", "SAVING LANES", "Status", "SAVING"),
+                         C("avg_inr", "AVG L1 / KM", "L1 INR / km")]} for s in ("32 FT SXL", "32 FT MXL")]},
+
+    {"code": "scm-petro-card-fuel", "title": "FUEL RECONCILIATION REPORT", "folders": ["08-PETRO CARD MASTER"], "file": FUEL_XLSX,
+     "sheets": [{"sheet": "FUEL", "hdr": [1, 2, 4, 5], "first": 6, "key": "VEHICLE NO",
+                 "kpi": [C("count", "VEHICLES"), C("sum", "PURCHASE LTR", "TTL PUR LTR"), C("sum_inr", "PURCHASE AMT", "AMT \\(RS\\.\\)"),
+                         C("sum_inr", "HPCL AMT", "HPCL AMT"), C("sum_inr", "IOCL AMT", "IOCL AMT"), C("sum", "GPS KM", "GPS KM")]},
+                {"sheet": "IOCL", "hdr": [2], "first": 4, "key": "VEHICLE NO",
+                 "kpi": [C("count", "TRANSACTIONS"), C("distinct", "VEHICLES", "VEHICLE NO"), C("sum", "LITRES", "Volume\\(Ltr\\.\\)"),
+                         C("sum_inr", "AMOUNT", "Amount")]},
+                {"sheet": "HPCL", "hdr": [2], "first": 4, "key": "VEHICLE NO",
+                 "kpi": [C("count", "TRANSACTIONS"), C("distinct", "VEHICLES", "VEHICLE NO"), C("sum", "LITRES", "QTY"),
+                         C("sum_inr", "AMOUNT", "AMT")]},
+                {"sheet": "LEFT", "hdr": [1, 2, 4, 5], "first": 6, "key": "VEHICLE NO",
+                 "kpi": [C("count", "VEHICLES"), C("sum", "PURCHASE LTR", "TTL PUR LTR"), C("sum_inr", "PURCHASE AMT", "AMT \\(RS\\.\\)")]}]},
+
+    {"code": "scm-vehicle-service-master", "title": "VEHICLE SERVICE MASTER", "folders": ["09-SERVICE MASTER"],
+     "file": DC + r"\06-VEHICLE MAINTAINCE REPORT\01-VEHICLE SERVICE MASTER.xlsx",
+     "sheets": [{"sheet": "SERVICE DATA INPUT", "hdr": [1], "first": 2, "key": "HR55",
+                 "kpi": [C("count", "SERVICES"), C("distinct", "VEHICLES", "HR55"), C("sum_inr", "BUDGET COST", "Budget Cost.*"),
+                         C("sum_inr", "ACTUAL COST", "Actual Cost.*")]},
+                {"sheet": "VEHICLE REGISTER", "hdr": [4], "first": 5, "key": "Vehicle No\\.",
+                 "kpi": [C("count", "VEHICLES"), C("top", "FUEL TYPE", "Fuel Type"), C("top", "SIZE", "Size")]},
+                {"sheet": "PARTS STOCK", "hdr": [4], "first": 5, "key": "Part Name",
+                 "kpi": [C("count", "PARTS"), C("eq", "LOW STOCK", "Status.*", "LOW STOCK"), C("eq", "OUT OF STOCK", "Status.*", "OUT OF STOCK")]},
+                {"sheet": "AUTO SUMMARY", "hdr": [4], "first": 5, "key": "Vehicle No\\.",
+                 "kpi": [C("count", "VEHICLES"), C("sum", "SERVICES", "Total Services"), C("sum_inr", "BUDGET COST", "Total Budget Cost.*"),
+                         C("sum_inr", "ACTUAL COST", "Total Actual Cost.*"), C("sum_inr", "VARIANCE", "Variance \\(.*\\)")]}]},
+
+    {"code": "scm-tyre-master", "title": "TYRE MASTER REPORT", "folders": ["10-TYRE MASTER"],
+     "file": DC + r"\02-VEHICLE TYRE-MASTER REPORT-2026\01-TYRE MASTER REPORT.xlsx",
+     "sheets": [{"sheet": "MASTER", "hdr": [3], "first": 5, "key": "VEHICLE NO",
+                 "kpi": [C("count", "TYRES"), C("distinct", "VEHICLES", "VEHICLE NO"), C("top", "STATUS", "STATUS"),
+                         C("top", "TYRE TYPE", "TYRE TYPE")]},
+                {"sheet": "NEW 68 TYRE ", "hdr": [1], "first": 3, "key": "VEHICEL NO",
+                 "kpi": [C("count", "TYRES CHANGED"), C("distinct", "VEHICLES", "VEHICEL NO"), C("top", "BRAND", "BRAND")]},
+                {"sheet": "50 MXL STEPNY TYRE DATA", "hdr": [1], "first": 3, "key": "VEHICLE NO",
+                 "kpi": [C("count", "STEPNY TYRES"), C("distinct", "VEHICLES", "VEHICLE NO")]},
+                {"sheet": "NEW 38 TYRE", "hdr": [1], "first": 3, "key": "VEHICEL NO",
+                 "kpi": [C("count", "TYRES CHANGED"), C("distinct", "VEHICLES", "VEHICEL NO")]}]},
+
+    {"code": "scm-schedule-master", "title": "SCHEDULE MASTER 2026", "folders": ["11-SCHEDULE MASTER"],
+     "file": SHARE + r"\11-SCHEDULE MASTER\SCHEDULE MASTER.xlsx",
+     "sheets": [{"sheet": "ST-SCHEDULE", "hdr": [4], "first": 5, "key": "ST_CD",
+                 "kpi": [C("count", "STORES"), C("distinct", "HUBS", "HUB_CD"), C("distinct", "ROUTES", "ROUTE CD"), C("top", "FREQUENCY", "FREQ")]},
+                {"sheet": "HUB-SCHEDULE", "hdr": [4], "first": 5, "key": "HUB_CD",
+                 "kpi": [C("count", "HUBS"), C("distinct", "RDCS", "RDC"), C("top", "FREQUENCY", "FREQ")]}]},
+
+    {"code": "scm-hub-master", "title": "HUB MASTER", "folders": ["13-RDC-HUB-ST MASTER"],
+     "file": SHARE + r"\13-RDC-HUB-ST MASTER\HUB-MASTER.xlsx", "order": 20,
+     "sheets": [{"sheet": "Sheet1", "hdr": [1], "first": 2, "key": "ST CD", "max_col": 5,
+                 "kpi": [C("count", "STORES"), C("distinct", "HUBS", "HUB CD"), C("distinct", "RDCS", "RDC-CD")]},
+                {"sheet": "Sheet2", "hdr": [2], "first": 3, "key": "TRANSPORTERS NAME",
+                 "kpi": [C("count", "CONTRACTS"), C("sum", "RENTAL VEHICLES", "TTL RENTAL VEHICLE"), C("sum", "RETURNED", "TTL RETURN VEHICLE"),
+                         C("sum", "STILL RUNNING", "CURRENTLY RUNNING.*")]}]},
+
+    {"code": "scm-petrol-pump-master", "title": "PETROL PUMP MASTER", "folders": ["15-PETRO PUMP MASTER"],
+     "file": SHARE + r"\15-PETRO PUMP MASTER\Petrol_Pump_Master.xlsx",
+     "sheets": [{"sheet": "Petrol_Pump_Master", "hdr": [5], "first": 6, "key": "PUMP NAME",
+                 "kpi": [C("count", "PUMPS"), C("distinct", "STATES", "STATE"), C("top", "COMPANY", "COMPANY"), C("top", "STATUS", "STATUS.*")]}]},
+
+    {"code": "scm-authorized-petrol-pump", "title": "AUTHORIZED PETROL PUMP", "folders": ["15-PETRO PUMP MASTER"],
+     "file": SHARE + r"\15-PETRO PUMP MASTER\Authorized Petrol Pump.xlsx", "order": 20,
+     "sheets": [{"sheet": "Sheet1", "hdr": [1], "first": 2, "key": "PUMP NAME",
+                 "kpi": [C("count", "PUMPS"), C("distinct", "STATES", "STATE"), C("eq", "DIESEL", "DIESEL", "YES"), C("eq", "CNG", "CNG", "YES")]},
+                {"sheet": "Sheet3", "hdr": [2, 3, 4], "first": 5, "kpi": [C("nonblank", "LINES", "FROM")]},
+                {"sheet": "Sheet2", "hdr": [1], "first": 2, "key": "PUMP NAME", "kpi": [C("count", "PUMPS")]}]},
+
+    {"code": "scm-vehicle-capacity-master", "title": "VEHICLE CAPACITY MASTER", "folders": ["16-VEHICLE CAPACITY MASTER"],
+     "file": SHARE + r"\16-VEHICLE CAPACITY MASTER\VEHICLE-CAPACITY-MASTER.xlsx",
+     "sheets": [{"sheet": "VEH CAPACITY MASTER", "hdr": [3], "first": 5, "key": "VEHICLE TYPE",
+                 "kpi": [C("count", "VEHICLE TYPES"), C("max", "MAX HU CAPACITY", "HU CAPACITY"), C("avg", "AVG BGT KM / DAY", "BGT KM/DAY")]}]},
+
+    {"code": "scm-vehicle-gps-master", "title": "VEHICLE GPS MASTER", "folders": ["17-VEHICLE GPS MASTER"],
+     "file": SHARE + r"\17-VEHICLE GPS MASTER\01-VEHICLE GPS MASTER.xlsx",
+     "sheets": [{"sheet": "GPS MASTER DATA", "hdr": [5], "first": 6, "key": "VEHICLE NO",
+                 "kpi": [C("count", "TOTAL VEHICLES"), C("eq", "R-TRACK INSTALLED", "R-TRACK", "YES"),
+                         C("eq", "VLTD R-TRACK", "VLTD R-TRACK", "YES"), C("eq", "VLTD SK (PRAKUL)", "VLTD SK \\(PRAKUL\\)", "YES"),
+                         C("eq", "VLTD MOBILFOX", "VLTD \\(MOBILFOX\\)", "YES"), C("distinct", "VEHICLE STATIONS", "VEHICLE STATION")]}]},
+
+    {"code": "scm-vehicle-battery-master", "title": "VEHICLE BATTERY STATUS", "folders": ["18-VEHICLE BATTERY MASTER"],
+     "file": DC + r"\01-VEHICLE MASTER REPORT-2026\02-VEHICLE BATTERY STATUS.xlsx",
+     "sheets": [{"sheet": "BATTERY DETAILS", "hdr": [1, 2], "first": 4, "key": "VEHICLE NO\\.",
+                 "kpi": [C("count", "TOTAL VEHICLES"), C("top", "1ST BATTERY BRAND", "1ST BATTERY DETAILS>BATTERY BRAND"),
+                         C("expired", "1ST BATTERY EXPIRED", "1ST BATTERY DETAILS>EXPIRY DATE"),
+                         C("nonblank", "2ND BATTERY FITTED", "2ND BATTERY DETAILS>1st BATTERY PUR DT\\."),
+                         C("expired", "2ND BATTERY EXPIRED", "2ND BATTERY DETAILS>1 st BATTERY EXP DT")]}]},
+
+    {"code": "scm-gps-lock-master", "title": "GPS LOCK MASTER", "folders": ["19-GPS LOCK MASTER"],
+     "file": DC + r"\05-GPS LOCK MASTER\01-GPS LOCK MASTER.xlsx",
+     "sheets": [{"sheet": "NEW GPS LOCKS", "hdr": [1], "first": 3, "key": "ID",
+                 "kpi": [C("count", "GPS LOCKS"), C("distinct", "VEHICLES", "VEHICLE NO"), C("nonblank", "REPLACED", "REPLACE VEHICLE NO")]},
+                {"sheet": "ISSUE", "hdr": [1], "first": 3, "key": "ID", "kpi": [C("count", "LOCK ISSUES"), C("distinct", "VEHICLES", "VEHICLE NO")]},
+                {"sheet": "Sheet1", "hdr": [1], "first": 3, "key": "VEHICLE NO\\.",
+                 "kpi": [C("count", "VEHICLES"), C("eq", "DONE", "STATUS", "DONE")]}]},
+
+    {"code": "scm-inward-tpt-vendor-master", "title": "INWARD TRANSPORTER VENDOR MASTER", "folders": ["19-TPT RATE MASTER"],
+     "file": SHARE + r"\19-TPT RATE MASTER\INWARD\INWARD TRANSPORTER VEND MASTER.xlsx",
+     "sheets": [{"sheet": "INWARD RATES OTHER VENDORS", "hdr": [3], "first": 4, "key": "TPT-NM",
+                 "kpi": [C("count", "RATES"), C("distinct", "TRANSPORTERS", "TPT-NM"), C("eq", "APPROVED", "APPROVAL STATUS", "APPROVED"),
+                         C("eq", "ACTIVE", "STATUS", "ACTIVE")]}]},
+
+    {"code": "scm-outward-tpt-vendor-master", "title": "OUTWARD TRANSPORT VENDOR MASTER", "folders": ["19-TPT RATE MASTER"],
+     "file": SHARE + r"\19-TPT RATE MASTER\OUTWARD\OUTWARD TRANSPORT VEND MASTER.xlsx", "order": 20,
+     "sheets": [{"sheet": "Sheet1", "hdr": [2], "first": 5, "key": "Transporter name", "kpi": [C("count", "TRANSPORTERS")]},
+                {"sheet": "Sheet2", "hdr": [2, 3, 4], "first": 5, "key": "HUB NAME",
+                 "kpi": [C("count", "LANES"), C("distinct", "FROM LOCATIONS", "FROM LOCATION")]}]},
+
+    {"code": "scm-transporter-bidding", "title": "TRANSPORTER BIDDING TRACKER", "folders": ["19-TPT RATE MASTER"],
+     "file": SHARE + r"\19-TPT RATE MASTER\OUTWARD\Transporter_Bidding_Tracker.xlsx", "order": 30,
+     "sheets": [{"sheet": "Bid_Entry", "hdr": [4], "first": 5, "key": "Transporter Name",
+                 "kpi": [C("count", "BIDS"), C("distinct", "TRANSPORTERS", "Transporter Name"), C("distinct", "LANES", "Lane Key"),
+                         C("top", "AWARD STATUS", "Award Status")]},
+                {"sheet": "Lane_Summary", "hdr": [4], "first": 5, "key": "Lane Key",
+                 "kpi": [C("count", "LANES"), C("eq", "APPROVED", "Approval Status", "APPROVED"), C("eq", "PENDING", "Approval Status", "PENDING"),
+                         C("sum_inr", "MONTHLY SAVING", "Monthly Saving.*")]},
+                {"sheet": "Masters", "hdr": [4], "first": 5, "key": "Transporter Code", "max_col": 8,
+                 "kpi": [C("count", "TRANSPORTERS"), C("eq", "ACTIVE", "Active \\(Y/N\\)", "Y")]}]},
+
+    {"code": "scm-vehicle-online-paper-2025", "title": "VEHICLE ONLINE PAPER MASTER REPORT-2025",
+     "folders": ["20-VEHICLE ONLINE PAPER MASTER REPORT-2025"],
+     "file": SHARE + r"\20-VEHICLE ONLINE PAPER MASTER REPORT-2025\01-VEHICLE ONLINE PAPER MASTER REPORT-2025.xlsx",
+     "sheets": [{"sheet": "V2 MASTER", "hdr": [1, 2], "first": 4, "key": "VEHICLE NO",
+                 "kpi": [C("count", "TOTAL VEHICLES"), C("sum_inr", "MONTHLY RENT", "MONTHLY RENT"),
+                         C("expired", "ONLINE PAPER EXPIRED", "ONLINE PAPER DETAILS"), C("due30", "DUE IN 30 DAYS", "ONLINE PAPER DETAILS"),
+                         C("top", "FUEL", "FUEL")]},
+                {"sheet": "HUB VEHICLE MASTER", "hdr": [1, 2], "first": 4, "key": "VEHICLE NO",
+                 "kpi": [C("count", "TOTAL VEHICLES"), C("expired", "ONLINE PAPER EXPIRED", "ONLINE PAPER DETAILS"),
+                         C("due30", "DUE IN 30 DAYS", "ONLINE PAPER DETAILS")]},
+                {"sheet": "BATTERY DETAILS", "hdr": [1, 2], "first": 4, "key": "VEHICLE NO\\.",
+                 "kpi": [C("count", "TOTAL VEHICLES"), C("top", "1ST BATTERY BRAND", "1ST BATTERY DETAILS>BATTERY BRAND")]},
+                {"sheet": "TYRE DETAILS", "hdr": [1, 2], "first": 3, "kpi": [C("count", "ROWS")]},
+                {"sheet": "Sheet4", "hdr": [2], "first": 3, "key": "VEHICLE", "kpi": [C("count", "VEHICLES")]},
+                {"sheet": "Sheet1", "hdr": [1], "first": 2, "key": "VEHICLE NO",
+                 "kpi": [C("count", "VEHICLES"), C("expired", "PAPER EXPIRED", "FITNESS REGN|PUCC|ROAD TAX.*|Insurance validity|PERMIT.*|NP Auth.*")]},
+                {"sheet": "V2 EX", "hdr": [1, 2], "first": 4, "key": "VEHICLE NO",
+                 "kpi": [C("count", "VEHICLES"), C("expired", "ONLINE PAPER EXPIRED", "ONLINE PAPER DETAILS")]}]},
+
+    # SCM > LOG-OPS > PLANNING ("parent": "" = the folder sits right under LOG-OPS) - 16-Dec-2026, V64150: "in both excels i need only
+    # summary sheet data". SUMMARY rows 2-3 are the Excel's total rows (the cards stand for them); the data starts at row 5. Monthly
+    # workbooks: point ALLOC_*_XLSX at the new month's file.
+    {"code": "scm-alloc-planning", "title": "ALLOCATION PLANNING SUMMARY", "parent": "", "folders": ["PLANNING"], "file": ALLOC_DC_XLSX,
+     "sheets": [{"sheet": "SUMMARY", "hdr": [1], "first": 5, "key": "DATE",
+                 "kpi": [C("distinct", "DAYS", "DATE"), C("count", "ALLOCATIONS"), C("distinct", "HUBS / STORES", "ACT-HUB-CD"),
+                         C("distinct", "VEHICLES", "VEHICLE-NO"), C("sum", "SUMMARY QTY", "SUMMARY QTY"), C("sum", "ACT QTY", "ACT QTY"),
+                         C("sum", "TTL PKT", "TTL-PKT"), C("top", "OWN / MARKET", "OWN-MKT")]}]},
+    {"code": "scm-alloc-planning-kol", "title": "ALLOCATION PLANNING SUMMARY - KOL", "parent": "", "folders": ["PLANNING"],
+     "file": ALLOC_KOL_XLSX, "order": 20,
+     "sheets": [{"sheet": "SUMMARY", "hdr": [1], "first": 5, "key": "DATE",
+                 "max_col": 20,   # A..T (REMARKS); column U holds loose notes, not wanted (V64150, 16-Dec-2026)
+                 "kpi": [C("distinct", "DAYS", "DATE"), C("count", "ALLOCATIONS"), C("distinct", "HUBS / STORES", "ST&HUB CODE"),
+                         C("distinct", "VEHICLES", "VEHICLE-NO"), C("sum", "SUMMARY QTY", "SUMMARY QTY"), C("sum", "ACT QTY", "ACT QTY"),
+                         C("sum", "TTL PKT", "TTL-PKT"), C("top", "HUB / DIRECT", "HUB-DIRECT")]}]},
+]
+
+# ---- Excel colours: a heading's fill / font colour as #RRGGBB (theme colours with their tint, the default Office theme)
+_THEME = ["FFFFFF", "000000", "E7E6E6", "44546A", "4472C4", "ED7D31", "A5A5A5", "FFC000", "5B9BD5", "70AD47"]
+_BAND_BG = ["#DDEBF7", "#E2EFDA", "#FCE4D6", "#FFF2CC", "#EDE7F6", "#E0F7FA"]   # a band with no fill of its own (as the vehicle report)
+PLACEHOLDERS = {"-", "_", "NA", "N/A", "NIL", "NOT REQ", "#N/A", "--"}
+_ID_NAME = re.compile(r"(\bNO\b\.?|NUMBER|\bID\b|CODE|\bCD\b|PIN|MOBILE|CONTACT|CARD|ACCOUNT|SIM|AADHAR|PHONE|\bDL\b|LICEN|TYRE NO|CHAS|ENGINE|GST|PAN)",
+                     re.I)
+_SNO = re.compile(r"^\s*(S|SR|SL)\.?\s*(NO|N)\.?\s*$|^\s*#\s*$|^\s*SN\.?\s*$", re.I)
+
+
+def _tint(hex6, t):
+    r, g, b = (int(hex6[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    l = l * (1 + t) if t < 0 else l * (1 - t) + t
+    r, g, b = colorsys.hls_to_rgb(h, l, s)
+    return "%02X%02X%02X" % (round(r * 255), round(g * 255), round(b * 255))
+
+
+def _color(c):
+    try:
+        if c is None:
+            return None
+        if c.type == "rgb" and isinstance(c.rgb, str) and len(c.rgb) == 8 and c.rgb not in ("00000000",):
+            return "#" + c.rgb[2:]
+        if c.type == "theme" and c.theme is not None and 0 <= c.theme < len(_THEME):
+            return "#" + _tint(_THEME[c.theme], c.tint or 0)
+    except Exception:  # noqa: BLE001
+        return None
+    return None
+
+
+def _fill(cell):
+    f = getattr(cell, "fill", None)
+    if f is None or f.fill_type != "solid":
+        return None
+    return _color(f.fgColor)
+
+
+def _norm(s):
+    return re.sub(r"\s+", " ", str(s or "")).strip()
+
+
+def _letter(i):   # 1 -> A
+    s = ""
+    while i:
+        i, r = divmod(i - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+
+def _val(v, date_col=False):
+    """A cell as stored: text trimmed, a date YYYY-MM-DD (with HH:MM when it has a time), whole numbers as int."""
+    if v is None:
+        return None
+    if isinstance(v, bool):
+        return "TRUE" if v else "FALSE"
+    if isinstance(v, dt.datetime):
+        return v.strftime("%Y-%m-%d %H:%M") if (v.hour or v.minute) else v.date().isoformat()
+    if isinstance(v, dt.date):
+        return v.isoformat()
+    if isinstance(v, dt.time):
+        return v.strftime("%H:%M")
+    if isinstance(v, (int, float)):
+        if date_col and 15000 < v < 80000:   # an Excel date serial (xlsb has no date type)
+            return (dt.date(1899, 12, 30) + dt.timedelta(days=int(v))).isoformat()
+        if isinstance(v, float) and v.is_integer() and abs(v) < 1e15:
+            return int(v)
+        return v
+    s = str(v).strip()
+    return s or None
+
+
+# ---- reading a sheet: (headings, rows) with headings [{name, groups, bg, gbg, fg, nf}] and rows [(xl_row, [cells])]
+class _Grid:
+    """A sheet's cell values / fills / number formats, from .xlsx (openpyxl, merged cells filled in) or .xlsb (pyxlsb, values only)."""
+
+    def __init__(self, path, sheet):
+        self.fills, self.fonts, self.nfs, self.merged = {}, {}, {}, {}
+        if path.lower().endswith(".xlsb"):
+            from pyxlsb import open_workbook
+            self.cells = {}
+            with open_workbook(path) as wb, wb.get_sheet(sheet) as ws:
+                for r, row in enumerate(ws.rows(), 1):
+                    for c in row:
+                        if c.v is not None and c.v != "":
+                            self.cells[(r, c.c + 1)] = c.v
+            self.max_row = max([r for r, _c in self.cells] + [0])
+            self.max_col = max([c for _r, c in self.cells] + [0])
+            return
+        import openpyxl
+        wb = openpyxl.load_workbook(path, data_only=True)
+        ws = wb[sheet]
+        self.ws = ws
+        self.cells = {}
+        blank = 0
+        for r, row in enumerate(ws.iter_rows(), 1):   # stop after 300 empty rows (sheets formatted down to row 1048576)
+            got = False
+            for c in row:
+                if c.value is not None and c.value != "":
+                    self.cells[(r, c.column)] = c.value
+                    got = True
+            blank = 0 if got else blank + 1
+            if blank > 300:
+                break
+        self.max_row = max([r for r, _c in self.cells] + [0])
+        self.max_col = max([c for _r, c in self.cells] + [0])
+        for m in ws.merged_cells.ranges:
+            tl = ws.cell(m.min_row, m.min_col)
+            for r in range(m.min_row, min(m.max_row, m.min_row + 10) + 1):
+                for c in range(m.min_col, min(m.max_col, self.max_col + 1) + 1):
+                    self.merged[(r, c)] = (m.min_row, m.min_col, tl.value)
+
+    def value(self, r, c, merged=True):
+        if merged and (r, c) in self.merged:
+            return self.merged[(r, c)][2]
+        return self.cells.get((r, c))
+
+    def style(self, r, c):
+        ws = getattr(self, "ws", None)
+        if ws is None:
+            return None, None, None
+        key = self.merged[(r, c)][:2] if (r, c) in self.merged else (r, c)
+        cell = ws.cell(*key)
+        return _fill(cell), _color(cell.font.color) if cell.font is not None else None, cell.number_format
+
+    def row_merged(self, r):
+        return any(k[0] == r for k in self.merged)
+
+
+def _headings(g, hdr, max_col):
+    """Each column's heading: name = its lowest heading cell, groups = the bands above it (a band row with no merged cells is carried right
+    until the next band or until the band above changes; a vertically merged heading is a name, not a band)."""
+    grid = {}
+    for depth, r in enumerate(hdr):
+        ffill = not g.row_merged(r) and depth < len(hdr) - 1
+        prev, prev_up = None, None
+        for c in range(1, max_col + 1):
+            v = _norm(g.value(r, c))
+            up = tuple(grid.get((hdr[d], c)) for d in range(depth))
+            if ffill and not v and prev and up == prev_up:
+                v = prev
+            if v:
+                prev, prev_up = v, up
+            elif not ffill:
+                prev = None
+            grid[(r, c)] = v
+    out = []
+    for c in range(1, max_col + 1):
+        vals = [grid[(r, c)] for r in hdr]
+        named = [(r, v) for r, v in zip(hdr, vals) if v]
+        if not named:
+            out.append({"name": _letter(c), "groups": [], "c": c, "hr": hdr[-1], "nohead": True})
+            continue
+        name_r, name = named[-1]
+        groups = []
+        for _r, v in named[:-1]:
+            if v != name and (not groups or groups[-1] != v):
+                groups.append(v)
+        out.append({"name": name, "groups": groups, "c": c, "hr": name_r})
+    for h in out:
+        bg, fg, _nf = g.style(h["hr"], h["c"])
+        h["bg"], h["fg"] = bg, fg
+        h["gbg"] = []
+        for gr in h["groups"]:
+            r = next((r for r in hdr if grid[(r, h["c"])] == gr), hdr[0])
+            h["gbg"].append(g.style(r, h["c"])[0])
+    return out
+
+
+def _last_col(g, hdr, first):
+    hc = max([c for (r, c) in g.cells if r in hdr] + [0])
+    dc = max([c for (r, c) in g.cells if r >= first] + [0])
+    return max(hc, dc)
+
+
+def find_all(heads, pat):
+    """Indexes of the headings named by pat ("BAND>NAME" or "NAME", each a regex over the spaced-out heading, any case). The page's
+    KPI code (pulse/modules/scm_masters.py) matches the same way."""
+    band, _, name = pat.rpartition(">")
+    return [i for i, h in enumerate(heads)
+            if re.fullmatch(name, _norm(h["name"]), re.I) and (not band or any(re.fullmatch(band, _norm(x), re.I) for x in h["groups"]))]
+
+
+def _find(heads, pat):
+    got = find_all(heads, pat)
+    return got[0] if got else -1
+
+
+def read_table(path, cfg):
+    g = _Grid(path, cfg["sheet"])
+    hdr, first = cfg["hdr"], cfg["first"]
+    max_col = cfg.get("max_col") or _last_col(g, hdr, first)
+    heads = _headings(g, hdr, max_col)
+    dates = re.compile(cfg["dates"], re.I) if cfg.get("dates") else None
+    dcol = [bool(dates and dates.fullmatch(h["name"])) for h in heads]
+    ki = _find(heads, cfg["key"]) if cfg.get("key") else -1
+    if cfg.get("key") and ki < 0:
+        raise SystemExit("%s / %s: key column %r not found in %s" % (os.path.basename(path), cfg["sheet"], cfg["key"],
+                                                                      [h["name"] for h in heads]))
+    rows = []
+    for r in range(first, g.max_row + 1):
+        cells = [_val(g.cells.get((r, c)), dcol[c - 1]) for c in range(1, max_col + 1)]
+        if all(v is None for v in cells) or (ki >= 0 and cells[ki] is None):
+            continue
+        rows.append((r, cells))
+    for i, h in enumerate(heads):   # the first data cell's number format: Excel decimals / percent
+        r0 = next((r for r, cells in rows if isinstance(cells[i], (int, float))), None)
+        h["nf"] = g.style(r0, h["c"])[2] if r0 else None
+    return heads, rows
+
+
+def read_blocks(path, cfg):
+    """ALL ROUTES: route after route, each "ROUTE: <name>" / "DC: xx | Hub: yy" / a "#" heading row / its milestones. One table with the
+    route's ROUTE, DC and HUB in front (instead of a tab per route)."""
+    g = _Grid(path, cfg["sheet"])
+    heads, rows, route, dc, hub, in_block = None, [], None, None, None, False
+    for r in range(1, g.max_row + 1):
+        a = _norm(g.value(r, 1, merged=False))
+        if a.upper().startswith("ROUTE:"):
+            route, in_block = a.split(":", 1)[1].strip(), False
+            continue
+        m = re.match(r"DC:\s*(\S+)\s*\|\s*Hub:\s*(\S+)", a, re.I)
+        if m:
+            dc, hub = m.group(1), m.group(2)
+            continue
+        if a == "#":
+            if heads is None:
+                mc = max(c for (rr, c) in g.cells if rr == r)
+                heads = _headings(g, [r], mc)
+            in_block = True
+            continue
+        if in_block and route:
+            cells = [_val(g.cells.get((r, c))) for c in range(1, len(heads) + 1)]
+            if all(v is None for v in cells):
+                in_block = False
+                continue
+            rows.append((r, [route, dc, hub] + cells))
+    lab = {"bg": "#FFF2CC", "fg": None, "gbg": [], "groups": [], "nf": None}
+    heads = [dict(lab, name="ROUTE"), dict(lab, name="DC"), dict(lab, name="HUB")] + heads
+    for i, h in enumerate(heads[3:], 3):
+        h["nf"] = None
+    return heads, rows
+
+
+# ---- formats
+def _fmt(name, vals):
+    """num / date / text from the column's values (as stored); dp from the Excel number format."""
+    full = [v for v in vals if v is not None]
+    real = [v for v in full if not (isinstance(v, str) and v.strip().upper() in PLACEHOLDERS)]
+    if not real:
+        return "text", False
+    isdate = lambda v: isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v)   # noqa: E731
+    if any(isdate(v) for v in real) and all(isdate(v) or (isinstance(v, str) and not re.fullmatch(r"[\d.,]+", v)) for v in real):
+        return "date", True
+    if all(isinstance(v, (int, float)) for v in real):
+        if _SNO.match(name):
+            return "num", len(real) == len(full)
+        if (_ID_NAME.search(name.replace("_", " ")) and not re.search(r"\bNO\.?\s+OF\b", name, re.I)) or any(isinstance(v, int) and abs(v) >= 10 ** 9 for v in real):
+            return "text", True
+        return "num", len(real) == len(full)
+    return "text", True
+
+
+def _dp(nf):
+    if not nf or nf == "General" or "@" in nf:
+        return None, False
+    pct = "%" in nf
+    m = re.search(r"0\.(0+)", nf)
+    return (len(m.group(1)) if m else 0), pct
+
+
+def _mask(v):
+    s = re.sub(r"\D", "", str(v))
+    return ("XXXX-XXXX-" + s[-4:]) if len(s) >= 4 else None
+
+
+def build(rep):
+    sheets, data = [], []
+    used = set()
+    for cfg in rep["sheets"]:
+        heads, rows = (read_blocks if cfg.get("mode") == "blocks" else read_table)(rep["file"], cfg)
+        key = re.sub(r"[^A-Z0-9]+", "-", cfg["sheet"].strip().upper()).strip("-") or "SHEET"
+        while key in used:
+            key += "-2"
+        used.add(key)
+        mask = re.compile(cfg["mask"], re.I) if cfg.get("mask") else None
+        cols, bands = [], {}
+        for i, h in enumerate(heads):
+            vals = [cells[i] for _r, cells in rows]
+            if h.get("nohead") and all(v is None for v in vals):
+                continue   # a spacer column (no heading, nothing in it); "C%03d" stays the cell's place in VALS
+            if mask and mask.fullmatch(h["name"]):
+                for _r, cells in rows:
+                    cells[i] = _mask(cells[i]) if cells[i] is not None else None
+                vals = [cells[i] for _r, cells in rows]
+            real = [v for v in vals if v is not None and not (isinstance(v, str) and v.strip().upper() in PLACEHOLDERS)]
+            if (real and not _ID_NAME.search(h["name"].replace("_", " ")) and any(isinstance(v, str) for v in real)
+                    and all(isinstance(v, (int, float)) or re.fullmatch(r"-?\d+(\.\d+)?", v.strip()) for v in real)):
+                for _r, cells in rows:   # numbers stored as text in the Excel: numbers here (right-aligned, summed, sorted)
+                    v = cells[i]
+                    if isinstance(v, str) and re.fullmatch(r"-?\d+(\.\d+)?", v.strip()):
+                        f = float(v)
+                        cells[i] = int(f) if f.is_integer() else f
+                vals = [cells[i] for _r, cells in rows]
+            fmt, clean = _fmt(h["name"], vals)
+            if fmt == "text":   # numbers kept as text (IDs, phone numbers): no ".0", no thousands separators
+                for _r, cells in rows:
+                    if isinstance(cells[i], (int, float)):
+                        cells[i] = str(cells[i])
+            dp, pct = _dp(h.get("nf")) if fmt == "num" else (None, False)
+            for gname in h["groups"]:
+                bands.setdefault(gname, _BAND_BG[len(bands) % len(_BAND_BG)])
+            gbg = [(h["gbg"][n] if n < len(h["gbg"]) and h["gbg"][n] else bands[gn]) for n, gn in enumerate(h["groups"])]
+            col = {"col": "C%03d" % (i + 1), "i": i, "name": h["name"], "groups": h["groups"], "fmt": "pct" if pct else fmt,
+                   "bg": h["bg"] or (gbg[-1] if gbg else "#DDEBF7"), "gbg": gbg, "sqlnum": fmt == "num" and clean}
+            if h.get("fg") and h["fg"] not in ("#000000",):
+                col["fg"] = h["fg"]
+            if dp is not None:
+                col["dp"] = dp
+            cols.append(col)
+        kpis = []
+        for k in cfg.get("kpi", []):
+            kpis.append(k)
+            pats = ([k[2]] if len(k) > 2 and k[2] else []) + ([k[4]["w"]] if len(k) > 4 and k[4] else [])
+            for p in pats:
+                if p not in bands and not find_all(heads, p):
+                    print("  ! %s / %s: KPI %r: no column %r" % (rep["code"], cfg["sheet"], k[1], p))
+        depth = 1 + max([len(c["groups"]) for c in cols] + [0])
+        sheets.append({"key": key, "sheet": cfg["sheet"].strip(), "kind": "one", "title": "%s - %s" % (rep["title"], cfg["sheet"].strip()),
+                       "depth": depth, "store_col": None, "rows": max(len(rows), 1), "export": True, "nosub": True, "columns": cols,
+                       "kpi": kpis})
+        data += [(key, r, cells) for r, cells in rows]
+        print("  %-26s %-28s %5d rows %3d cols" % (rep["code"][:26], cfg["sheet"][:28], len(rows), len(cols)))
+    spec = {"code": rep["code"], "title": rep["title"], "folders": rep["folders"], "order": rep.get("order", 10),
+            "source": "Logistics Excel %s" % os.path.basename(rep["file"]), "file": rep["file"], "xlsx": True, "sheets": sheets}
+    return spec, data
+
+
+# ---- Snowflake
+DDL = [f"CREATE TABLE IF NOT EXISTS {TABLE} (REPORT VARCHAR, SHEET VARCHAR, XL_ROW NUMBER, VALS ARRAY, SRC_FILE VARCHAR, LOADED_AT TIMESTAMP_NTZ)",
+       f"CREATE TABLE IF NOT EXISTS {SPEC_TABLE} (REPORT VARCHAR, SPEC VARCHAR, SRC_FILE VARCHAR, LOADED_AT TIMESTAMP_NTZ)"]
+NOW = "CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::TIMESTAMP_NTZ"
+
+
+def _json(v):
+    return json.dumps(v, ensure_ascii=False, default=str)
+
+
+def load(built):
+    sys.path.insert(0, REPO)
+    from pulse.data.snowflake import connect
+    con = connect(profile="mis", warehouse="read", tag={"module": "scm-masters-load"})
+    cur = con.cursor()
+    for d in DDL:
+        cur.execute(d)
+    for spec, data in built:
+        code, src = spec["code"], os.path.basename(spec["file"])
+        cur.execute("BEGIN")
+        try:
+            cur.execute(f"DELETE FROM {TABLE} WHERE REPORT = %s", (code,))
+            for n in range(0, len(data), 400):
+                part = data[n:n + 400]
+                vals = ", ".join(["(%s, %s, %s, %s, %s)"] * len(part))
+                params = []
+                for key, r, cells in part:
+                    params += [code, key, r, _json(cells), src]
+                cur.execute(f"INSERT INTO {TABLE} (REPORT, SHEET, XL_ROW, VALS, SRC_FILE, LOADED_AT) "
+                            f"SELECT column1, column2, column3, PARSE_JSON(column4), column5, {NOW} FROM VALUES {vals}", params)
+            cur.execute(f"DELETE FROM {SPEC_TABLE} WHERE REPORT = %s", (code,))
+            cur.execute(f"INSERT INTO {SPEC_TABLE} (REPORT, SPEC, SRC_FILE, LOADED_AT) SELECT %s, %s, %s, {NOW}", (code, _json(spec), src))
+            cur.execute("COMMIT")
+        except Exception:
+            cur.execute("ROLLBACK")
+            raise
+        cur.execute(f"SELECT SHEET, COUNT(*) FROM {TABLE} WHERE REPORT = %s GROUP BY 1 ORDER BY 1", (code,))
+        print("loaded %s: %s" % (code, cur.fetchall()))
+    con.close()
+
+
+def write_spec(built):
+    """The repo copy of the specs (every report, also those not loaded this run)."""
+    allspec = {}
+    if os.path.exists(SPEC_JSON):
+        with open(SPEC_JSON, encoding="utf-8") as fh:
+            allspec = json.load(fh)
+    for spec, _d in built:
+        allspec[spec["code"]] = spec
+    order = [r["code"] for r in REPORTS]
+    allspec = {k: allspec[k] for k in order if k in allspec}
+    with open(SPEC_JSON, "w", encoding="utf-8") as fh:
+        json.dump(allspec, fh, ensure_ascii=False, indent=1)
+    print("spec:", SPEC_JSON, len(allspec), "reports")
+
+
+def write_sql():
+    """deploy/add_scm_master_reports.sql: each report in the library, filed in its SCM > LOG-OPS > MASTER folder(s)."""
+    vals = []
+    for r in REPORTS:
+        tags = "array['SCM', 'LOGISTICS', 'MASTER']::text[]"
+        desc = ("The Logistics Excel %s in its own format: the Excel's tabs and heading bands, KPI cards on top that follow the column "
+                "filters, filters, freeze, sort and Excel download." % os.path.basename(r["file"])).replace("'", "''")
+        for f in r["folders"]:
+            vals.append("      ('%s', '%s', '%s', '%s', '%s', %d)" % (r["code"], r["title"].replace("'", "''"), desc,
+                                                                     r.get("parent", "MASTER"), f.replace("'", "''"), r.get("order", 10)))
+    body = """set client_encoding = 'UTF8';
+-- Reports > SCM (dept:WAREHOUSE) > SCM > LOG-OPS > MASTER > <folder> (and > PLANNING): each Logistics Excel as a report in its folder, in the ALL
+-- VEHICLE MASTER REPORT's format (16-Dec-2026, V64150: "like vehicle master report i want in same format structure everything same for
+-- other folders report"). Written by snowflake/scm-masters/load_scm_masters.py --sql (its REPORTS list); page /scm-master/<code>
+-- (pulse/modules/scm_masters.py), data PULSE.SCM_MASTER_RPT / SCM_MASTER_SPEC. The folders come from add_scm_logops_masters.sql.
+-- No role list: whoever sees the folder. Idempotent: a report is refreshed and filed once per folder; a later move in the library stays.
+-- Run at start-up (seed.DEPLOY_FOLDER_SQL). (start-up runs only the first DO block of a deploy script)
+do $$
+declare
+  r    record;
+  fid  uuid;
+  rid  uuid;
+begin
+  for r in
+    select * from (values
+%s) v(code, name, descr, parent, folder, ord)
+  loop
+    select f.id into fid
+      from nav.folder f
+      join nav.folder ms on ms.id = f.parent_id                       -- parent '' : the folder sits right under LOG-OPS
+      join nav.folder lo on lo.id = case when r.parent = '' then f.parent_id else ms.parent_id end
+      join nav.folder sc on sc.id = lo.parent_id
+     where f.tree = 'dept:WAREHOUSE' and f.section = 'reports' and f.name = r.folder and not f.is_archived
+       and (r.parent = '' or ms.name = r.parent) and lo.name = 'LOG-OPS' and not lo.is_archived
+       and sc.name = 'SCM' and sc.parent_id is null
+     order by f.created_at limit 1;
+    if fid is null then raise exception 'SCM > LOG-OPS > %% > %% not found', r.parent, r.folder; end if;
+
+    insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, audience_roles, tags, matrix)
+    values (r.code, r.name, r.descr, 'department', 'WAREHOUSE', 'SCM Logistics', 'link', '/scm-master/' || r.code, '{}'::text[],
+            %s, 'report_detail')
+    on conflict (code) do update set name = excluded.name, description = excluded.description, kind = excluded.kind, url = excluded.url,
+      tags = excluded.tags, matrix = excluded.matrix
+    returning id into rid;
+    if not exists (select 1 from nav.item i where i.report_id = rid and i.folder_id = fid) then
+      insert into nav.item (folder_id, kind, report_id, sort_order) values (fid, 'report', rid, r.ord);
+    end if;
+    fid := null;
+  end loop;
+end $$;
+
+select f.name as folder, i.sort_order, r.code, r.name, r.url
+  from nav.item i join nav.folder f on f.id = i.folder_id join rpt.report r on r.id = i.report_id
+ where r.url like '/scm-master/%%'
+ order by f.sort_order, i.sort_order;
+
+-- Undo:
+-- delete from nav.item where report_id in (select id from rpt.report where url like '/scm-master/%%');
+-- delete from rpt.report where url like '/scm-master/%%';
+""" % (",\n".join(vals), "array['SCM', 'LOGISTICS', 'MASTER']::text[]")
+    with open(DEPLOY_SQL, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(body.replace("%%", "%"))
+    print("sql:", DEPLOY_SQL)
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--only", default="", help="report codes, comma separated (default: all)")
+    ap.add_argument("--dry-run", action="store_true", help="read the Excel files and write the repo spec; nothing goes to Snowflake")
+    ap.add_argument("--sql", action="store_true", help="only write deploy/add_scm_master_reports.sql")
+    a = ap.parse_args()
+    if a.sql:
+        write_sql()
+        sys.exit(0)
+    only = {x.strip() for x in a.only.split(",") if x.strip()}
+    todo = [r for r in REPORTS if not only or r["code"] in only]
+    built = []
+    for rep in todo:
+        try:
+            built.append(build(rep))
+        except SystemExit:
+            raise
+        except Exception as e:  # noqa: BLE001  - one unreadable workbook must not stop the others
+            print("  ! %s: %s: %s" % (rep["code"], type(e).__name__, e))
+    write_spec(built)
+    if not a.dry_run:
+        load(built)
