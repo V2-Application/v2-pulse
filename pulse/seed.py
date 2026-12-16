@@ -150,7 +150,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "remove_retail_hr_dashboards.sql",   # 16-Dec-2026: 03-RETAIL HR > Dashboard without HR RETAIL STORE / HR RECRUITMENT DASHBOARD
                      "add_retail_support_hr_reports.sql",   # 16-Dec-2026: Retail Support > HR: RECRUITMENT TRACKER, HR RECRUITMENT DASHBOARD, MANPOWER PLAN
                      "remove_dept_structure_hr_reports.sql",   # 16-Dec-2026: those 3 out of Retail Support > DEPT STRUCTURE (they stay in HR)
-                     "add_cont_report_folder.sql"]   # 16-Dec-2026: Planning > GRID CONTRIBUTION > FIT > CONTRIBUTION REPORT · NAT-FIT, ST-FIT
+                     "add_cont_report_folder.sql"]   # 16-Dec-2026: Planning > GRID CONTRIBUTION > FIT (NAT-FIT, ST-FIT), FAB MAIN MVGR 2 (NAT-, ST-FAB_MAIN_MVGR_2)
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 
 

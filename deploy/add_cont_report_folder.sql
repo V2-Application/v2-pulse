@@ -3,8 +3,10 @@ set client_encoding = 'UTF8';
 -- User: "make a new folder GRID CONTRIBUTION with 2 sub-folders FIT, FAB MAIN MVGR 2" (made by hand in the live library on
 -- 16-Dec, top-level Planning folder after STK PLAN; made here too when missing), then "in DFS I made a contribution report per
 -- hierarchy, national and store - the same format here; FIT national first":
---   GRID CONTRIBUTION > FIT   CONTRIBUTION REPORT · NAT-FIT   /mis/pln-explorer?rpt=pln-cont-nat-fit
---   GRID CONTRIBUTION > FIT   CONTRIBUTION REPORT · ST-FIT    /mis/pln-explorer?rpt=pln-cont-st-fit   (store level, 16-Dec)
+--   GRID CONTRIBUTION > FIT   NAT-FIT   /mis/pln-explorer?rpt=pln-cont-nat-fit
+--   GRID CONTRIBUTION > FIT   ST-FIT    /mis/pln-explorer?rpt=pln-cont-st-fit   (store level, 16-Dec)
+--   GRID CONTRIBUTION > FAB MAIN MVGR 2   NAT-FAB_MAIN_MVGR_2   /mis/pln-explorer?rpt=pln-cont-nat-fmm2   (16-Dec)
+--   GRID CONTRIBUTION > FAB MAIN MVGR 2   ST-FAB_MAIN_MVGR_2    /mis/pln-explorer?rpt=pln-cont-st-fmm2    (16-Dec)
 -- Page / API: pulse/modules/mis_pln_explorers.py (pln-cont-nat-fit) over PULSE.V_PLN_CONT_NAT_FIT (snowflake/cont-report/).
 -- Layer / owner / kind (link) copied from a Planning explorer Detailed report (pln-algo), url as theirs. A folder or card the user later moves, renames or archives
 -- is never re-made or moved back.
@@ -14,6 +16,7 @@ declare
   stk  nav.folder%rowtype;
   gc   nav.folder%rowtype;
   fit  nav.folder%rowtype;
+  fmm  nav.folder%rowtype;
   fid  uuid;
   rid  uuid;
 begin
@@ -43,16 +46,17 @@ begin
     insert into nav.folder (id, tree, section, parent_id, name, path, sort_order)
     values (fid, gc.tree, gc.section, gc.id, 'FIT', gc.path || fid || '/', 10) returning * into fit;
   end if;
-  if not exists (select 1 from nav.folder where tree = gc.tree and parent_id = gc.id and upper(trim(name)) = 'FAB MAIN MVGR 2' and not is_archived) then
+  select * into fmm from nav.folder where tree = gc.tree and parent_id = gc.id and upper(trim(name)) = 'FAB MAIN MVGR 2' and not is_archived limit 1;
+  if not found then
     fid := gen_random_uuid();
     insert into nav.folder (id, tree, section, parent_id, name, path, sort_order)
-    values (fid, gc.tree, gc.section, gc.id, 'FAB MAIN MVGR 2', gc.path || fid || '/', 20);
+    values (fid, gc.tree, gc.section, gc.id, 'FAB MAIN MVGR 2', gc.path || fid || '/', 20) returning * into fmm;
   end if;
 
   select id into rid from rpt.report where code = 'pln-cont-nat-fit';
   if rid is null then
     insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)
-    values ('pln-cont-nat-fit', 'CONTRIBUTION REPORT · NAT-FIT',
+    values ('pln-cont-nat-fit', 'NAT-FIT',
             'DFS Contribution Report (Planning > Contribution % (ARS)), national level, hierarchy FIT: one row per MAJCAT x FIT in DFS''s NAT-FIT format - the same columns, order and heading bands. DFS''s own numbers, its latest FIT load.',
             src.layer, src.owner_dept, src.owner_name, src.kind, 'https://v2pulse.v2retail.com/mis/pln-explorer?rpt=pln-cont-nat-fit', src.tags, 'report_detail')
     returning id into rid;
@@ -63,10 +67,39 @@ begin
   select id into rid from rpt.report where code = 'pln-cont-st-fit';
   if rid is null then
     insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)
-    values ('pln-cont-st-fit', 'CONTRIBUTION REPORT · ST-FIT',
+    values ('pln-cont-st-fit', 'ST-FIT',
             'DFS Contribution Report (Planning > Contribution % (ARS)), store level, hierarchy FIT: one row per store x MAJCAT x FIT in DFS''s ST-FIT format - the same columns, order and heading bands. DFS''s own numbers, its latest FIT load.',
             src.layer, src.owner_dept, src.owner_name, src.kind, 'https://v2pulse.v2retail.com/mis/pln-explorer?rpt=pln-cont-st-fit', src.tags, 'report_detail')
     returning id into rid;
     insert into nav.item (folder_id, kind, report_id, sort_order) values (fit.id, 'report', rid, 20);
   end if;
+
+  rid := null;
+  select id into rid from rpt.report where code = 'pln-cont-nat-fmm2';
+  if rid is null then
+    insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)
+    values ('pln-cont-nat-fmm2', 'NAT-FAB_MAIN_MVGR_2',
+            'DFS Contribution Report (Planning > Contribution % (ARS)), national level, hierarchy FAB_MAIN_MVGR_2: one row per MAJCAT x FAB_MAIN_MVGR_2 in DFS''s format - the same columns, order and heading bands as NAT-FIT. DFS''s own numbers, its latest FAB_MAIN_MVGR_2 load.',
+            src.layer, src.owner_dept, src.owner_name, src.kind, 'https://v2pulse.v2retail.com/mis/pln-explorer?rpt=pln-cont-nat-fmm2', src.tags, 'report_detail')
+    returning id into rid;
+    insert into nav.item (folder_id, kind, report_id, sort_order) values (fmm.id, 'report', rid, 10);
+  end if;
+
+  rid := null;
+  select id into rid from rpt.report where code = 'pln-cont-st-fmm2';
+  if rid is null then
+    insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)
+    values ('pln-cont-st-fmm2', 'ST-FAB_MAIN_MVGR_2',
+            'DFS Contribution Report (Planning > Contribution % (ARS)), store level, hierarchy FAB_MAIN_MVGR_2: one row per store x MAJCAT x FAB_MAIN_MVGR_2 in DFS''s format - the same columns, order and heading bands as ST-FIT. DFS''s own numbers, its latest FAB_MAIN_MVGR_2 load.',
+            src.layer, src.owner_dept, src.owner_name, src.kind, 'https://v2pulse.v2retail.com/mis/pln-explorer?rpt=pln-cont-st-fmm2', src.tags, 'report_detail')
+    returning id into rid;
+    insert into nav.item (folder_id, kind, report_id, sort_order) values (fmm.id, 'report', rid, 20);
+  end if;
+
+  -- 16-Dec-2026 (user: "remove CONTRIBUTION REPORT from the names of all 4 reports"): DFS's sheet names; a name changed
+  -- since by hand is left alone
+  update rpt.report set name = 'NAT-FIT' where code = 'pln-cont-nat-fit' and name = 'CONTRIBUTION REPORT · NAT-FIT';
+  update rpt.report set name = 'ST-FIT' where code = 'pln-cont-st-fit' and name = 'CONTRIBUTION REPORT · ST-FIT';
+  update rpt.report set name = 'NAT-FAB_MAIN_MVGR_2' where code = 'pln-cont-nat-fmm2' and name = 'CONTRIBUTION REPORT · NAT-FAB_MAIN_MVGR_2';
+  update rpt.report set name = 'ST-FAB_MAIN_MVGR_2' where code = 'pln-cont-st-fmm2' and name = 'CONTRIBUTION REPORT · ST-FAB_MAIN_MVGR_2';
 end $$;

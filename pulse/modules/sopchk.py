@@ -1374,6 +1374,8 @@ def seed(cur, rid=None):
     bgvx.seed(cur)
     from . import docgx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > DOCUMENT COLLECTION TRACKER (15-Dec-2026)
     docgx.seed(cur)
+    from . import bmtt   # B&M > TASK TRACKER > TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) (16-Dec-2026)
+    bmtt.seed(cur)
     try:   # Audit > AUDIT-COCKPIT: link to the CEO-style Audit Cockpit page (audit_cockpit.py), after the Audit folders exist
         from . import audit_cockpit
         audit_cockpit.seed(cur)

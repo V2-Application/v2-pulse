@@ -1,0 +1,834 @@
+{
+ "source": "Karma app via Snowflake (KARMA.TASKS_REPORT), rebuilt daily 07:15 IST. Ram sir sheets: tasks assigned by RAM CHANDRA AGARWAL (V00001); TASK GAP: all Karma tasks. Note: the Karma feed has Completed tasks only for tasks created up to 16-Jun-2026, so DONE and COMPLETED L7D are short until it is fixed",
+ "loaded_at": "",
+ "meta_table": "BMTT_META",
+ "xlsx": {
+  "tot": "#FCE4D6"
+ },
+ "sheets": [
+  {
+   "key": "SUMMARY",
+   "sheet": "SUMMARY",
+   "kind": "one",
+   "title": "TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) - SUMMARY",
+   "table": "BMTT_SUMMARY",
+   "depth": 1,
+   "store_col": null,
+   "rows": 5000,
+   "group": "",
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SNO",
+     "fmt": "num",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "date",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "AGEING",
+     "fmt": "num",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "MTH",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "TASK TYPE",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "SOURCE TYPE",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ASSIGNED BY NAME",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ASSIGNED TO DEPT",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "ASSIGNED TO NAME",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "TASKS > 7 DAYS",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "TTL- ASSIGNED TO",
+     "fmt": "num",
+     "bg": "#FFFF00",
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "STATUS",
+     "fmt": "text",
+     "bg": "#FFFF00"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "Completed",
+     "fmt": "num",
+     "bg": "#BDD7EE",
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "Delegate",
+     "fmt": "num",
+     "bg": "#BDD7EE",
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "Pending",
+     "fmt": "num",
+     "bg": "#BDD7EE",
+     "sum": true
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "WIP",
+     "fmt": "num",
+     "bg": "#BDD7EE",
+     "sum": true
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "Hold",
+     "fmt": "num",
+     "bg": "#BDD7EE",
+     "sum": true
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "Closed",
+     "fmt": "num",
+     "bg": "#BDD7EE",
+     "sum": true
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "Overaging",
+     "fmt": "num",
+     "bg": "#BDD7EE",
+     "sum": true
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "Planned",
+     "fmt": "num",
+     "bg": "#BDD7EE",
+     "sum": true
+    }
+   ],
+   "link": false
+  },
+  {
+   "key": "DETAIL",
+   "sheet": "DETAIL SHEET",
+   "kind": "detail",
+   "title": "TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) - DETAIL SHEET",
+   "table": "BMTT_DETAIL",
+   "depth": 1,
+   "store_col": null,
+   "rows": 5000,
+   "group": "",
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SNO",
+     "fmt": "num",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "date",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "MTH",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "TASK TYPE",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "SOURCE TYPE",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "ASSIGNED BY NAME",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ASSIGNED BY DEPT",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ASSIGNEDBYEMAIL",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "ASSIGNED BY ECODE",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "TASK",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "ASSIGNED TO DEPT",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "ASSIGNED TO NAME",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "ASSIGNED TO EMAIL",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "ASSIGNED TO ECODE",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "ACTION DATE",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "TASK AGEING",
+     "fmt": "num",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "STATUS NAME",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "HL",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "PROJECT",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "DESCRIPTION",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    }
+   ]
+  },
+  {
+   "key": "DONE",
+   "sheet": "DONE",
+   "kind": "detail",
+   "title": "TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) - DONE",
+   "table": "BMTT_DONE",
+   "depth": 1,
+   "store_col": null,
+   "rows": 20000,
+   "group": "",
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "SNO",
+     "fmt": "num",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "DATE",
+     "fmt": "date",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "MTH",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "TASK TYPE",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "SOURCE TYPE",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "ASSIGNED BY NAME",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "ASSIGNED BY DEPT",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "ASSIGNEDBYEMAIL",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "ASSIGNED BY ECODE",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "TASK",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "ASSIGNED TO DEPT",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "ASSIGNED TO NAME",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C013",
+     "groups": [],
+     "name": "ASSIGNED TO EMAIL",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C014",
+     "groups": [],
+     "name": "ASSIGNED TO ECODE",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "ACTION DATE",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C016",
+     "groups": [],
+     "name": "TASK AGEING",
+     "fmt": "num",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C017",
+     "groups": [],
+     "name": "STATUS NAME",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C018",
+     "groups": [],
+     "name": "REMARKS",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    },
+    {
+     "col": "C019",
+     "groups": [],
+     "name": "HL",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C020",
+     "groups": [],
+     "name": "PROJECT",
+     "fmt": "text",
+     "bg": "#BDD7EE",
+     "xhide": true
+    },
+    {
+     "col": "C021",
+     "groups": [],
+     "name": "DESCRIPTION",
+     "fmt": "text",
+     "bg": "#BDD7EE"
+    }
+   ],
+   "link": false
+  },
+  {
+   "key": "EMP",
+   "sheet": "EMP WISE SUMMARY",
+   "kind": "one",
+   "title": "TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) - EMP WISE SUMMARY",
+   "table": "BMTT_EMP",
+   "depth": 1,
+   "store_col": null,
+   "rows": 2000,
+   "group": "",
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "NAME",
+     "fmt": "text",
+     "bg": "#D9E1F2"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "DEPT.",
+     "fmt": "text",
+     "bg": "#D9E1F2"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "TTL PND",
+     "fmt": "num",
+     "bg": "#D9E1F2",
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [
+      "AGEING"
+     ],
+     "name": "7>",
+     "fmt": "num",
+     "bg": "#D9E1F2",
+     "sum": true,
+     "gbg": [
+      "#D9E1F2"
+     ]
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "AGEING"
+     ],
+     "name": "30>",
+     "fmt": "num",
+     "bg": "#D9E1F2",
+     "sum": true,
+     "gbg": [
+      "#D9E1F2"
+     ]
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "AGEING"
+     ],
+     "name": "90>",
+     "fmt": "num",
+     "bg": "#D9E1F2",
+     "sum": true,
+     "gbg": [
+      "#D9E1F2"
+     ]
+    }
+   ],
+   "link": false
+  },
+  {
+   "key": "GAP",
+   "sheet": "TASK GAP (DEPT / EMP)",
+   "kind": "one",
+   "matrix": "gap_one",
+   "title": "TASK TRACKER GAP REPORT - DEPT / EMP (OVERAGING, PENDING, AGEING > 7D, COMPLETED · L7D / L30D)",
+   "table": "BMTT_GAP",
+   "depth": 1,
+   "store_col": null,
+   "rows": 20000,
+   "group": "",
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "DEPT",
+     "fmt": "text",
+     "bg": "#F8CBAD"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "E-CODE",
+     "fmt": "text",
+     "bg": "#F8CBAD"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "EMP NAME",
+     "fmt": "text",
+     "bg": "#F8CBAD"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "TTL OPEN TASKS",
+     "fmt": "num",
+     "bg": "#F8CBAD",
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [
+      "OVERAGING"
+     ],
+     "name": "TTL",
+     "fmt": "num",
+     "bg": "#FCE4D6",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C006",
+     "groups": [
+      "OVERAGING"
+     ],
+     "name": "L7D",
+     "fmt": "num",
+     "bg": "#FCE4D6",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C007",
+     "groups": [
+      "OVERAGING"
+     ],
+     "name": "L30D",
+     "fmt": "num",
+     "bg": "#FCE4D6",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C008",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "TTL",
+     "fmt": "num",
+     "bg": "#FCE4D6",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C009",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "L7D",
+     "fmt": "num",
+     "bg": "#FCE4D6",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "PENDING"
+     ],
+     "name": "L30D",
+     "fmt": "num",
+     "bg": "#FCE4D6",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "AGEING > 7D"
+     ],
+     "name": "TTL",
+     "fmt": "num",
+     "bg": "#FCE4D6",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "AGEING > 7D"
+     ],
+     "name": "L7D",
+     "fmt": "num",
+     "bg": "#FCE4D6",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "AGEING > 7D"
+     ],
+     "name": "L30D",
+     "fmt": "num",
+     "bg": "#FCE4D6",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "COMPLETED"
+     ],
+     "name": "L7D",
+     "fmt": "num",
+     "bg": "#FCE4D6",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C015",
+     "groups": [
+      "COMPLETED"
+     ],
+     "name": "L30D",
+     "fmt": "num",
+     "bg": "#FCE4D6",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C016",
+     "groups": [
+      "GAP (Y / N)"
+     ],
+     "name": "OVERAGING",
+     "fmt": "text",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C017",
+     "groups": [
+      "GAP (Y / N)"
+     ],
+     "name": "PENDING",
+     "fmt": "text",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C018",
+     "groups": [
+      "GAP (Y / N)"
+     ],
+     "name": "AGEING > 7D",
+     "fmt": "text",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C019",
+     "groups": [
+      "GAP (Y / N)"
+     ],
+     "name": "NO COMPLETION L7D",
+     "fmt": "text",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    },
+    {
+     "col": "C020",
+     "groups": [
+      "GAP (Y / N)"
+     ],
+     "name": "NO COMPLETION L30D",
+     "fmt": "text",
+     "bg": "#FFF2CC",
+     "gbg": [
+      "#F8CBAD"
+     ]
+    }
+   ]
+  }
+ ]
+}
