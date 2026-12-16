@@ -22,7 +22,7 @@ from fastapi import Depends
 
 from . import rs_hier
 from .mis_explorer_engine import psum_sql
-from .rs_live import LivePack
+from .rs_live import SUMMARY, LivePack, summary_sheet, summary_sql
 from .sopchk import Pack
 
 TREE = "custom:retailsupport"
@@ -102,18 +102,46 @@ def _plain_sum(sql):
 class XPack(LivePack):
     """A LivePack whose sheets come from an MIS explorer (ex): its reader, source, meta, levels, grain and leading columns."""
 
-    def __init__(self, slug, title, ex, measures, dims=None, hier=None, sheets=None, source_note=""):
-        self.ex, self.hier, self.measures = ex, hier, measures
+    def __init__(self, slug, title, ex, measures, dims=None, hier=None, sheets=None, source_note="", tiles=None):
+        self.ex, self.hier, self.measures, self.tile_ids = ex, hier, measures, tiles
         self.dims = [(c, l) for c, l in (dims if dims is not None else ex.first_dims) if c not in _SKIP_DIMS]
         self.slug, self.tag = slug, title
         self.mcols, self.atoms = self._measure_cols()
         self.sheet_defs = sheets or self._default_sheets()
         spec = {"source": source_note or getattr(ex, "source_label", "") or title, "loaded_at": "", "xlsx": True,
                 "sheets": [self._sheet_spec(d) for d in self.sheet_defs]}
+        sqls = {d["key"]: (lambda d=d: self._build_sql(d)) for d in self.sheet_defs}
+        # 16-Dec-2026: the SUMMARY tab first (KPI tiles + Territory > Zone), where the explorer has both levels (rs_live.summary_sql)
+        lv = ex.levels
+        self.sum_tz = (lv["TERRITORY"][1], lv["ZONE"][1]) if "TERRITORY" in lv and "ZONE" in lv else None
+        if self.sum_tz:
+            spec["sheets"].insert(0, summary_sheet("%s - Summary (territory and zone)" % title, self._tiles(self.mcols, self.tile_ids)))
+            sqls[SUMMARY] = self._summary_sql
         code = "rsx" + re.sub(r"[^a-z0-9]", "", slug)[:12]
         super().__init__(code, "/api/v1/rs/" + slug, "/rs/" + slug, spec, title,
-                         lambda sql, p=None: ex.read(sql, p), {d["key"]: (lambda d=d: self._build_sql(d)) for d in self.sheet_defs},
-                         "", tree=TREE)
+                         lambda sql, p=None: ex.read(sql, p), sqls, "", tree=TREE)
+
+    # ---- SUMMARY tab ----
+    @staticmethod
+    def _tiles(mcols, ids=None):
+        """The measure columns, the headline ones marked "tile": the measure ids given (ids), else a column with no band or in
+        a TOTAL / GRAND TOTAL band, else the first 6; at most 8. A PSUM share (of a parent row) has no meaning here: left out."""
+        cols = [dict(c) for c in mcols if "PSUM(" not in c["_sql"].upper()]
+        shown = [c for c in cols if not c.get("omit") and not re.search(r"AGEING|\bAGE\b|AVG|AVERAGE|RANK", c["name"], re.I)]   # a sum of ages means nothing
+        head = [c for c in shown if not c.get("groups") or re.search(r"TOTAL|GRAND|OVERALL|SUMMARY", " ".join(c["groups"]), re.I)]
+        if ids:
+            want = ["M_" + re.sub(r"[^A-Z0-9]+", "_", i.upper()) for i in ids]
+            head = sorted([c for c in shown if c["col"] in want], key=lambda c: want.index(c["col"]))
+        picked = (head or shown[:6])[:8]
+        one = len({tuple(c.get("groups") or []) for c in picked}) == 1   # one band for all: the tiles need only the column names
+        for c in picked:
+            c["tile"] = " · ".join(([] if one else [g for g in c.get("groups") or [] if g and not re.search(r"GRAND|TOTAL", g, re.I)]) + [c["name"]])
+        return cols
+
+    def _summary_sql(self):
+        t, z = self.sum_tz
+        sel = ["%s AS %s" % (c["_sql"], c["col"]) for c in self.mcols if "PSUM(" not in c["_sql"].upper()]
+        return summary_sql("(SELECT * FROM %s) rsx_s" % self._src(), t, z, sel)
 
     # ---- columns ----
     def _measure_cols(self):
@@ -234,7 +262,14 @@ class XPack(LivePack):
         if not by:
             return s["columns"]
         lab = {"M_" + re.sub(r"[^A-Z0-9]+", "_", k.upper()): v.get("label") for k, v in by.items()}
-        return [dict(c, name=lab.get(c["col"]) or c["name"]) for c in s["columns"]]
+        out = []
+        for c in s["columns"]:
+            new = lab.get(c["col"]) or c["name"]
+            c2 = dict(c, name=new)
+            if c.get("tile"):   # a SUMMARY tile names the column as the page does (HIGH ATTRITION: the month, not a_01)
+                c2["tile"] = c["tile"].replace(c["name"], new) if c["name"] in c["tile"] else new
+            out.append(c2)
+        return out
 
     def _meta(self, uid, d=None):
         hit = Pack._MEM.get(("meta", self.code, None))
@@ -253,6 +288,7 @@ PACKS = {}      # slug -> XPack
 REPORTS = {}    # rpt.report code -> (page, old urls)
 MASTERS = {}    # mst.master code -> page
 HR_ONLY = set()
+GND_SLUG, GND_TITLE = "installed-vs-current-gnd-gap", "Installed vs Current GND Gap Report"   # was GND GAP - DETAILED GRID (/mis/gnd-gap)
 
 
 def _add(slug, pack, reports=None, masters=None, hr=False):
@@ -307,6 +343,14 @@ def _build():
         dcols = {c for c, _l in s.dims}
         hier = {c: f for c, f in _HR_HIER.items() if c in dcols} if "ST_CD" in dcols and "TERRITORY" in dcols else None
         _add(slug, XPack(slug, title, hg.EXPLORERS[spec], s.measures, dims=s.dims, hier=hier), masters=[master])
+    # 16-Dec-2026 (V64150: "change the structure and format of GND GAP - DETAILED GRID as the NAPS BGT vs ACT Gap Report ... name
+    # Installed vs Current GND Gap Report"): the MIS grid /mis/gnd-gap in this design. Its source already maps the Retail Ops
+    # hierarchy (rs_hier). The library entry keeps its url; app.py redirects /mis/gnd-gap here (no library write from a local run).
+    from . import mis_gnd_gap_explorer as gg
+    flag_lab = {"FLAG1": "FLAG (INST vs CUR)", "DIR2": "DIRECTION (CUR vs ALC)", "FLAG2": "FLAG (CUR vs ALC)",
+                "SE3": "SHORT / EXCESS (CUR vs BGT)", "SE4": "SHORT / EXCESS (BGT vs ALC)", "FLAG4": "FLAG (BGT vs ALC)"}
+    _add(GND_SLUG, XPack(GND_SLUG, GND_TITLE, gg.EXP, gg.MEASURES, dims=[(c, flag_lab.get(c, l)) for c, l in gg.DIMS],
+                         tiles=["m_g1", "m_g2", "m_g3", "m_g4"]))
 
 
 try:

@@ -145,3 +145,37 @@ def test_positional_reorder_renumbers_siblings(client):
     t = client.get("/api/v1/reports/tree?tree=dept:HR").json()["data"]
     order = [f["name"] for f in sorted((f for f in t["folders"] if f["parent_id"] is None), key=lambda f: f["sort_order"])]
     assert order[:3] == ["Three", "One", "Two"]
+
+
+def test_folder_order_exact_and_kept_over_restart(client):
+    """Ties keep the shown (name) order, before_id places exactly, and the start-up seeds do not undo a person's order."""
+    from pulse import db, seed
+    login(client, "A0001")
+    top = client.post("/api/v1/reports/folders", json={"tree": "dept:HR", "name": "Order test"}).json()["data"]["id"]
+    ids = {n: client.post("/api/v1/reports/folders", json={"tree": "dept:HR", "name": n, "parent_id": top}).json()["data"]["id"]
+           for n in ("D", "B", "C", "A")}
+    with db.tx() as cur:
+        cur.execute("update nav.folder set sort_order = 10 where parent_id = %s", (top,))
+
+    def names(parent):
+        fs = client.get("/api/v1/reports/tree?tree=dept:HR").json()["data"]["folders"]
+        return [f["name"] for f in sorted((f for f in fs if f["parent_id"] == parent), key=lambda f: (f["sort_order"], f["name"]))]
+    url = "/api/v1/reports/folders/%s/move"
+    assert client.post(url % ids["D"], json={"parent_id": top, "before_id": ids["B"]}).status_code == 200
+    assert names(top) == ["A", "D", "B", "C"]
+    assert client.post(url % ids["D"], json={"parent_id": top, "before_id": top}).status_code == 409   # not a sibling
+    # a folder a seed lays out from code: Retail Operations' top level (ro_layout)
+    with db.tx() as cur:
+        cur.execute("select id, name from nav.folder where tree = 'dept:RETAIL_OPS' and section = 'reports' and parent_id is null"
+                    " and not is_archived order by sort_order, lower(name)")
+        rs = cur.fetchall()
+    assert len(rs) > 2
+    first, last = str(rs[0]["id"]), str(rs[-1]["id"])
+    assert client.post(url % last, json={"parent_id": None, "before_id": first}).status_code == 200
+    with db.tx() as cur:
+        seed.run(cur)
+        cur.execute("select id from nav.folder where tree = 'dept:RETAIL_OPS' and section = 'reports' and parent_id is null"
+                    " and not is_archived order by sort_order, lower(name)")
+        after = [str(r["id"]) for r in cur.fetchall()]
+    assert after == [last] + [str(r["id"]) for r in rs[:-1]]
+    assert names(top) == ["A", "D", "B", "C"]

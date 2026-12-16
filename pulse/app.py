@@ -718,19 +718,26 @@ def eyn_page():
 HRD = os.path.join(os.path.dirname(__file__), "hrd")
 
 
-# Retail Support > HIERARCHY TRACKER - MANPOWER PLAN, Retail Ops design: same page as HR Dashboard One Liner (its app.js), data from /api/v1/hr-manpower-plan.
+# Retail Support > HIERARCHY TRACKER - MANPOWER PLAN: was the Retail Ops design page (rsmp/index.html, still used by /rs/{slug}).
+# 16-Dec-2026 (V64150: "these three reports in tree format and it will open in the folder directly on click" - decided: the
+# expandable tree grid): HIERARCHY TRACKER - MANPOWER PLAN, RETAIL RECRUITMENT TRACKER and HR RECRUITMENT DASHBOARD open the MIS
+# tree (/mis/hr-manpower-plan, /mis/hr-recruit) - the library entries stay, these pages redirect to the tree.
+_RS_RECRUIT_TREE = {"SUMMARY": "rc-summary", "PENDING": "rc-pending", "DONE": "rc-done", "HOLD": "rc-hold", "REJECTED": "rc-rejected",
+                    "DASH": "rc-dash"}
+
+
 @app.get("/hr-manpower-plan", include_in_schema=False)
 def rs_manpower_page():
-    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "index.html"))
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/mis/hr-manpower-plan", status_code=302)
 
 
-# Retail Support > RETAIL RECRUITMENT TRACKER, Retail Ops design: same page, data from /api/v1/retail-recruitment-tracker.
+# Retail Support > RETAIL RECRUITMENT TRACKER: its tab (?sheet=) opens that report of the recruitment tree.
 @app.get("/retail-recruitment-tracker", include_in_schema=False)
 def rs_recruit_page(request: Request):
-    if (request.query_params.get("sheet") or "").upper() == "DASH":   # its old HR RECRUITMENT DASHBOARD tab is a report of its own now
-        from fastapi.responses import RedirectResponse
-        return RedirectResponse("/hr-recruitment-dashboard", status_code=302)
-    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "recruit.html"))
+    from fastapi.responses import RedirectResponse
+    rpt = _RS_RECRUIT_TREE.get((request.query_params.get("sheet") or "SUMMARY").upper(), "rc-summary")
+    return RedirectResponse("/mis/hr-recruit?rpt=" + rpt, status_code=302)
 
 
 # the Retail Support report pages' shared grid look (pulse/rsmp/rs-grid.css / .js, 16-Dec-2026): only these two files are served
@@ -745,7 +752,8 @@ def rs_grid_asset(name: str):
 # Retail Support > HR > HR RECRUITMENT DASHBOARD (16-Dec-2026, split from the tracker), same design: /api/v1/hr-recruitment-dashboard.
 @app.get("/hr-recruitment-dashboard", include_in_schema=False)
 def rs_recruit_dash_page():
-    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "recruitdash.html"))
+    from fastapi.responses import RedirectResponse   # the tree's dashboard (16-Dec-2026)
+    return RedirectResponse("/mis/hr-recruit?rpt=rc-dash", status_code=302)
 
 
 # The other Retail Support reports in the Retail Ops design (rs_xpack.py): the same page, its data API and title per report.
@@ -760,6 +768,15 @@ def rs_xpack_page(slug: str):
     t = _html.escape(p.tag)
     body = resp.body.decode("utf-8").replace("/api/v1/hr-manpower-plan", "/api/v1/rs/" + slug).replace("Hierarchy Tracker - Manpower Plan", t).replace("BGT vs ACT vs EXCESS per role · territory / zone / cluster / store · ", "")
     return HTMLResponse(body, headers={"Cache-Control": "no-cache"})
+
+
+# GND GAP - DETAILED GRID -> "Installed vs Current GND Gap Report" in the NAPS BGT vs ACT design (16-Dec-2026, V64150): the library
+# entry (url /mis/gnd-gap) opens the new page. Declared before the /mis catch-all; the MIS grid's API stays.
+@app.get("/mis/gnd-gap", include_in_schema=False)
+def rs_gnd_gap_page():
+    from fastapi.responses import RedirectResponse
+    from .modules import rs_xpack
+    return RedirectResponse("/rs/" + rs_xpack.GND_SLUG, status_code=302)
 
 
 # Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT, same design: /api/v1/offer-letter-gap-report.

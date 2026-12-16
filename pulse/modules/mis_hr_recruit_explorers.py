@@ -123,8 +123,8 @@ _STATUS = {"rc-summary": ("active",), "rc-pending": ("active",), "rc-done": ("jo
 # SEATS" row per state. The Excel's rules, read off its RECRUITMENT TRACKER sheet (they reproduce its BGV / NEGOTIATION / OFFER /
 # JOINED numbers): PENDING = stage still pending with its BGT date in this month up to today; DONE / APPROVED / REJECTED / HOLD =
 # stage closed with that result, ACT date in this month up to today; TD = today (IST), MTD = this month up to today.
-# Not in the app, by the user's choice: the INTERVIEW block (the INTERVIEW TRACKER sheet has no source) stays blank, and the tree
-# starts at STATE (no Sr. Manager / Manager mapping exists).
+# The INTERVIEW block is filled from RC_STAGES since 16-Dec-2026 (see _ivn below). The tree starts at STATE (no Sr. Manager /
+# Manager mapping exists).
 _DASH_FLAGS = []
 
 
@@ -163,6 +163,43 @@ _DASH_SQL = [
     _f("TBJ_MTD", f"b.STATUS = 'active' AND b.CURRENT_STAGE = 'prejoin' AND {_mtd('b.JOIN_EXP')}"),
     _f("JN_TD", "b.JOINING_ACT = b.TD"), _f("JN_MTD", _mtd("b.JOINING_ACT")),
 ]
+
+# INTERVIEW block (16-Dec-2026, V64150: "fill the interview block from RC_STAGES"): interview rounds 1-3 of the recruitment app.
+# The app writes a round's row once the candidate passes it (Selected, or Not required = round skipped, not counted); a candidate
+# rejected / held / waiting at an interview is the candidate's own status with CURRENT_STAGE = that round. Counts are rounds, so
+# one candidate who cleared INT-1 and INT-2 this month counts 2 under SELECTED MTD.
+#   SELECTED  a round's RESULT Selected, its ACT date in the period
+#   REJECTED  RESULT Rejected on the round, or the candidate rejected at that round (STATUS_ON in the period)
+#   HOLD      the same for hold
+#   PENDING   the candidate active at an interview round, the round's BGT date (else the day it reached the round) in the period
+#   INTERVIEW interviews done = SELECTED + REJECTED + HOLD
+_IV = ("INT1", "INT2", "INT3")
+
+
+def _ivn(name, per):
+    """the count of interview rounds for one column; per(col) = that date column in the period (TD or MTD)."""
+    def res(k, *vals):
+        return f"UPPER(TRIM(b.{k}_STATUS)) IN ({', '.join(repr(v) for v in vals)})"
+
+    def at(st, k):   # the candidate stopped at round k with status st
+        return f"(b.STATUS = '{st}' AND b.CURRENT_STAGE = '{k.lower()}' AND {per('b.STATUS_ON::DATE')})"
+    sel = [f"IFF({res(k, 'SELECTED')} AND {per(f'b.{k}_ACT')}, 1, 0)" for k in _IV]
+    rej = [f"IFF(({res(k, 'REJECTED')} AND {per(f'b.{k}_ACT')}) OR {at('rejected', k)}, 1, 0)" for k in _IV]
+    hld = [f"IFF(({res(k, 'HOLD')} AND {per(f'b.{k}_ACT')}) OR {at('hold', k)}, 1, 0)" for k in _IV]
+    pen = [f"IFF(b.STATUS = 'active' AND b.CURRENT_STAGE = '{k.lower()}' AND {per(f'COALESCE(b.{k}_BGT, b.STAGE_SINCE::DATE)')}, 1, 0)"
+           for k in _IV]
+    expr = {"SEL": sel, "REJ": rej, "HLD": hld, "PEN": pen, "INT": sel + rej + hld}[name]
+    return " + ".join(expr)
+
+
+def _td(col):
+    return f"{col} = b.TD"
+
+
+for _g in ("INT", "SEL", "REJ", "HLD", "PEN"):
+    for _p, _per in (("TD", _td), ("MTD", _mtd)):
+        _DASH_FLAGS.append(f"IV_{_g}_{_p}")
+        _DASH_SQL.append(f"({_ivn(_g, _per)}) AS IV_{_g}_{_p}")
 _ZERO = ", ".join(f"0 AS {n}" for n in _DASH_FLAGS)
 
 DASH_SRC = f"""(
@@ -175,10 +212,10 @@ c AS (
          b.UPDATED_AT, b.TD, 1 AS CANDS, 0 AS VAC, {', '.join(_DASH_SQL)}
   FROM b
 )
-SELECT c.*, NULL::NUMBER AS IV_NA FROM c WHERE {' + '.join(_DASH_FLAGS)} > 0
+SELECT c.* FROM c WHERE {' + '.join(_DASH_FLAGS)} > 0
 UNION ALL
 SELECT '-', 'SM & ASM VACANT SEATS', v.STATE, 'SEAT MASTER', NULL, 'seat', '00', 'SM & ASM VACANT SEATS', v.UPD, td.D, 0, v.VAC,
-       {_ZERO}, NULL::NUMBER
+       {_ZERO}
 FROM v CROSS JOIN td WHERE v.VAC > 0
 ) rcd"""
 
@@ -325,9 +362,9 @@ for _code, _title, _sheet in [("rc-pending", "PENDING", "PENDING"), ("rc-done", 
 # HR RECRUITMENT DASHBOARD: the sheet's columns, its two heading rows as "<block> / <column group>"
 s = _Spec("rc-dash", "HR RECRUITMENT DASHBOARD", "HR RECRUITMENT DASHBOARD.")
 s.num("VAC", "SM & ASM VACANTS", None, sql="SUM(VAC)", mid="m_vac")
-for _g in ("INTERVIEW", "SELECTED", "REJECTED", "HOLD", "PENDING"):
-    for _p in ("TD", "MTD"):
-        s.num("IV_NA", _p, f"INTERVIEW / {_g}", sql="MAX(IV_NA)", mid=f"m_iv_{_g.lower()}_{_p.lower()}")
+for _g, _k in (("INTERVIEW", "INT"), ("SELECTED", "SEL"), ("REJECTED", "REJ"), ("HOLD", "HLD"), ("PENDING", "PEN")):
+    for _p in ("TD", "MTD"):   # same measure ids as the blank block had: saved layouts keep working
+        s.num(f"IV_{_k}_{_p}", _p, f"INTERVIEW / {_g}", sql=f"SUM(IV_{_k}_{_p})", mid=f"m_iv_{_g.lower()}_{_p.lower()}")
 for _g, _pre, _cols in [("DOCUMENTATION", "DOC", [("P", "PENDING"), ("D", "DONE"), ("R", "REJECTED"), ("H", "HOLD")]),
                         ("LP BGV-VERIFICATION", "BGV", [("P", "PENDING"), ("A", "APPROVED"), ("R", "REJECTED"), ("H", "HOLD")]),
                         ("NEGOTIATION", "SAL", [("P", "PENDING"), ("D", "DONE"), ("R", "REJECTED"), ("H", "HOLD")]),
@@ -349,8 +386,9 @@ s.src = DASH_SRC
 s.note = ("HR RECRUITMENT DASHBOARD from the recruitment app (RETAIL_HUB.RC_CANDIDATES / RC_STAGES) and the HRMS seat master "
           "(SM & ASM vacant seats), live. PENDING = still pending with its BGT date this month up to today; DONE / APPROVED / "
           "REJECTED / HOLD = closed with that result this month (ACT date); TD = today, MTD = this month up to today. "
-          "ACCEPTATION = joining confirmed; TO BE JOINED = in pre-joining, expected to join today / this month. The INTERVIEW block "
-          "is blank: the interview tracker is not in the recruitment app yet.")
+          "ACCEPTATION = joining confirmed; TO BE JOINED = in pre-joining, expected to join today / this month. INTERVIEW = "
+          "interview rounds 1-3 (RC_STAGES), counted per round: SELECTED / REJECTED / HOLD on that day / this month, INTERVIEW = "
+          "their total, PENDING = waiting at a round due this month.")
 SPECS[s.code] = s
 
 # Excel look: row-1 PART bands and headings light blue as the tracker, score cards yellow, Calibri 8, thin borders

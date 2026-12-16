@@ -2,18 +2,18 @@ set client_encoding = 'UTF8';
 -- Reports > Retail Support > DEPT STRUCTURE > 03-RETAIL HR > Recruitment > "OFFER LETTER ISSUE - GAP REPORT" (15-Dec-2026, V64150: the HR
 -- Excel "OFFER LETTER ISSUE - 04 NOV-2026.xlsx", only the data Snowflake has, one detailed gap report in the Recruitment folder - not a
 -- tab of the RETAIL RECRUITMENT TRACKER). Page /offer-letter-gap-report (pulse/modules/rs_offergap.py: RETAIL_HUB.RC_CANDIDATES /
--- RC_STAGES live, nothing to create). The Recruitment folder = the one holding RETAIL RECRUITMENT TRACKER (hr-recruit-tracker), wherever
--- the library has moved it. HR / EXEC / PLATFORM only (candidate CTCs). Idempotent; run at start-up (seed.DEPLOY_FOLDER_SQL).
+-- RC_STAGES live, nothing to create). The Recruitment folder = Retail Support's 03-RETAIL HR > Recruitment. HR / EXEC / PLATFORM only (candidate CTCs). Idempotent; run at start-up (seed.DEPLOY_FOLDER_SQL).
 do $$
 declare
   rcf  uuid;
   rid  uuid;
 begin
-  select i.folder_id into rcf
-    from nav.item i join rpt.report r on r.id = i.report_id join nav.folder f on f.id = i.folder_id
-   where r.code = 'hr-recruit-tracker' and f.name = 'Recruitment' and not f.is_archived
-   limit 1;
-  if rcf is null then raise exception 'Retail Support > 03-RETAIL HR > Recruitment (folder of RETAIL RECRUITMENT TRACKER) not found'; end if;
+  -- 16-Dec-2026: found by its path - the tracker is no longer in it (remove_dept_structure_hr_reports.sql)
+  select f.id into rcf
+    from nav.folder f join nav.folder p on p.id = f.parent_id
+   where f.tree = 'custom:retailsupport' and f.name = 'Recruitment' and p.name = '03-RETAIL HR' and not f.is_archived
+   order by f.created_at limit 1;
+  if rcf is null then raise exception 'Retail Support > 03-RETAIL HR > Recruitment not found'; end if;
 
   insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, audience_roles, tags, matrix)
   values ('hr-offer-letter-gap', 'OFFER LETTER ISSUE - GAP REPORT',

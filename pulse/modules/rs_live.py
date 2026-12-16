@@ -9,6 +9,7 @@ column's "col" = a column of that sheet's SQL; sheet_sql = {sheet key: SQL} (row
 one); meta_sql = one row, the source's last refresh as text. Pages: rs_manpower.py, rs_recruit.py."""
 import datetime
 import json
+import re
 import time
 
 from fastapi import HTTPException
@@ -18,7 +19,7 @@ from .sopchk import CACHE_SECONDS, Pack
 MAX_ROWS = 20000
 
 # blanks and placeholders a sheet groups on: always after the real values
-_PLACEHOLDERS = ("NOT GIVEN", "NO TERRITORY", "NOT IN HIERARCHY", "-", "NA", "N/A")
+_PLACEHOLDERS = ("NOT GIVEN", "NO TERRITORY", "NOT IN HIERARCHY", "NOT MAPPED", "NON STORE", "-", "NA", "N/A")
 
 
 def nat(c):
@@ -30,6 +31,33 @@ def nat(c):
             "TRY_TO_NUMBER(REGEXP_SUBSTR({c}, '[0-9]+', 1, 3)), {c}").format(c=c, ph=ph)
 
 
+# ---- SUMMARY tab (16-Dec-2026, V64150: "for all gap reports add a summary tab which contains the summary dashboard for each" - decided:
+# KPI tiles + a Territory > Zone table). The tab comes first: TOTAL, then each territory (ZONE = TERRITORY TOTAL) with its zones under
+# it, the report's own measure columns; the page shows the columns marked "tile" as KPI tiles over the table (rsmp/rs-grid.js, from the
+# TOTAL row). No SUB TOTAL row ("nosub"): the territory and zone rows would be counted twice.
+SUMMARY = "SUMMARY"
+TERR_TOTAL = "TERRITORY TOTAL"
+_LABEL_BG = "#FFF2CC"
+
+
+def summary_sql(src, terr, zone, sel):
+    """src: "(SELECT ...) alias" or a table; terr / zone: its territory and zone expressions; sel: ["<aggregate> AS <col>", ...]."""
+    return ("SELECT * FROM (SELECT IFF(GROUPING({t}) = 1, 'TOTAL', TO_VARCHAR({t})) AS S_TERR, "
+            "IFF(GROUPING({t}) = 1, NULL, IFF(GROUPING({z}) = 1, '{tt}', TO_VARCHAR({z}))) AS S_ZONE, "
+            "GROUPING({t}) AS S_GT, GROUPING({z}) AS S_GZ, {sel} FROM {src} GROUP BY GROUPING SETS ((), ({t}), ({t}, {z}))) "
+            "ORDER BY S_GT DESC, {nt}, S_GZ DESC, {nz}").format(t=terr, z=zone, tt=TERR_TOTAL, sel=", ".join(sel), src=src,
+                                                                  nt=nat("S_TERR"), nz=nat("S_ZONE"))
+
+
+def summary_sheet(title, measures):
+    """The SUMMARY sheet spec: TERRITORY, ZONE + the measure columns (their SUB TOTAL / ratio keys dropped: no SUB TOTAL here)."""
+    cols = [{"col": "S_TERR", "groups": [], "name": "TERRITORY", "fmt": "text", "bg": _LABEL_BG},
+            {"col": "S_ZONE", "groups": [], "name": "ZONE", "fmt": "text", "bg": _LABEL_BG}]
+    cols += [{k: v for k, v in c.items() if k not in ("sum", "calc", "nosum", "ratio") and not k.startswith("_")} for c in measures]
+    return {"key": SUMMARY, "sheet": SUMMARY, "kind": "one", "title": title, "depth": 1 + max([len(c.get("groups") or []) for c in cols] + [0]),
+            "store_col": None, "rows": 1000, "export": True, "nosub": True, "columns": cols}
+
+
 def _cell(v):
     if isinstance(v, datetime.datetime):
         return v.strftime("%Y-%m-%d %H:%M")
@@ -38,9 +66,26 @@ def _cell(v):
     return v
 
 
+# 16-Dec-2026 (V64150: "the positive value cell colour green and negative cell colour red for all retail support reports" - decided:
+# gap columns only): a number column headed EXCESS / SH/EX / DIFF / GAP / SHORT (or red-below-0 already) is green above 0, red below
+_GAP = re.compile(r"(^|[^A-Z])(EXCESS|SH\s*/\s*EX|SH-EX|DIFF|GAP|SHORT)([^A-Z]|$)|SEAT BGT - NEW BGT", re.I)
+_SIGN = [["gt", 0, "good"], ["lt", 0, "bad"]]
+
+
+def _sign_rules(spec):
+    for s in spec.get("sheets", []):
+        for c in s.get("columns", []):
+            if c.get("fmt") not in ("num", "pct") or c.get("omit"):
+                continue
+            if (not c.get("rules") or c.get("rules") == [["lt", 0, "bad"]]) and _GAP.search(str(c.get("name") or "")):
+                c["rules"] = _SIGN
+
+
 class LivePack(Pack):
     def __init__(self, code, api, page, spec, tag, read, sheet_sql, meta_sql, tree="custom:retailsupport"):
         self._read, self._sheet_sql, self._meta_sql = read, sheet_sql, meta_sql
+        if isinstance(spec, dict):
+            _sign_rules(spec)
         super().__init__(code, api, page, spec, {}, [], tag, tree=tree)
 
     def _levels(self, s):
