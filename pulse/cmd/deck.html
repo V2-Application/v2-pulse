@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CMD Deck · V2Pulse</title>
+<script>
+  // follow the app's theme choice (localStorage "pulse.theme": light | dark; absent = system) before first paint
+  try { const t = localStorage.getItem('pulse.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<style>
+/* V2Pulse web-app tokens (same values as the Retail Head Dashboard page: the app's :root and dark theme). */
+:root {
+  --bg:#f4f6f9; --surface:#fff; --surface-2:#f1f4f8; --surface-3:#e8edf3; --border:#dfe4ec; --border-strong:#c9d1dd;
+  --text:#121826; --text-2:#3f4a5c; --text-3:#5c6778; --brand:#2453d3; --brand-2:#1b3fa8; --brand-ink:#fff; --brand-soft:#e8eefc;
+  --focus:#2563eb; --ok:#137a3a; --ok-soft:#e1f3e7; --warn:#8a5a00; --warn-soft:#fcf0d4; --bad:#b42318; --bad-soft:#fde6e4;
+  --muted-soft:#edf0f4; --shadow:0 1px 2px #1018280d,0 1px 3px #1018280f; --radius:10px; --radius-sm:7px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:#0d1117; --surface:#151b24; --surface-2:#1b2330; --surface-3:#222c3b; --border:#2a3444; --border-strong:#3a4659;
+    --text:#e6eaf0; --text-2:#b6c0ce; --text-3:#98a3b3; --brand:#7aa2ff; --brand-2:#9db9ff; --brand-ink:#0a1222; --brand-soft:#1a2846;
+    --focus:#8fb3ff; --ok:#5fd08a; --ok-soft:#12301f; --warn:#f2c14e; --warn-soft:#3a2e10; --bad:#ff8a80; --bad-soft:#3d1715;
+    --muted-soft:#232b37; --shadow:0 1px 2px #0006; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:#0d1117; --surface:#151b24; --surface-2:#1b2330; --surface-3:#222c3b; --border:#2a3444; --border-strong:#3a4659;
+  --text:#e6eaf0; --text-2:#b6c0ce; --text-3:#98a3b3; --brand:#7aa2ff; --brand-2:#9db9ff; --brand-ink:#0a1222; --brand-soft:#1a2846;
+  --focus:#8fb3ff; --ok:#5fd08a; --ok-soft:#12301f; --warn:#f2c14e; --warn-soft:#3a2e10; --bad:#ff8a80; --bad-soft:#3d1715;
+  --muted-soft:#232b37; --shadow:0 1px 2px #0006; color-scheme: dark;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; }
+body {
+  background:var(--bg); color:var(--text);
+  font-family:"Segoe UI Variable Text","Segoe UI",Inter,"Noto Sans","Nirmala UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  font-size:14px; line-height:1.45;
+}
+a { color:var(--brand); text-decoration:none; }
+a:hover { text-decoration:underline; }
+button, select, input { font:inherit; color:inherit; }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.num { font-variant-numeric:tabular-nums; }
+
+.app { display:grid; grid-template-columns:280px 1fr; min-height:100vh; }
+/* sidebar: folder tree of the particulars */
+aside {
+  background:var(--surface); border-right:1px solid var(--border); position:sticky; top:0; height:100vh; overflow:auto;
+  padding:14px 10px 30px;
+}
+.brand { display:flex; align-items:center; gap:10px; padding:4px 8px 12px; border-bottom:1px solid var(--border); margin-bottom:8px; }
+.brand .logo { width:30px; height:30px; border-radius:8px; background:var(--brand); color:var(--brand-ink); display:grid; place-items:center; font-weight:700; font-size:13px; }
+.brand b { display:block; font-size:14px; }
+.brand small { color:var(--text-3); font-size:12px; }
+.tree { list-style:none; margin:0; padding:0; }
+.tree ul { list-style:none; margin:0 0 4px; padding:0 0 0 22px; }
+.node { display:flex; align-items:center; gap:6px; width:100%; text-align:left; background:none; border:0; border-radius:var(--radius-sm);
+  padding:6px 8px; cursor:pointer; color:var(--text-2); }
+.node:hover { background:var(--surface-2); color:var(--text); }
+.node .chev { width:18px; flex:0 0 18px; text-align:center; padding:4px 0; border-radius:4px; color:var(--text-3); transition:transform .15s; font-size:10px; }
+.node[aria-expanded="true"] .chev { transform:rotate(90deg); }
+.node .chev:hover { background:var(--surface-3); color:var(--text); }
+.node .ico { flex:0 0 16px; color:var(--text-3); }
+.node .no { flex:0 0 22px; font-size:11px; color:var(--text-3); font-variant-numeric:tabular-nums; }
+.node .lbl { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.node .bdg { font-size:11px; color:var(--text-3); font-variant-numeric:tabular-nums; }
+.node.leaf { padding:5px 8px; font-size:13px; }
+.node[aria-current="true"] { background:var(--brand-soft); color:var(--brand); font-weight:600; }
+.node[aria-current="true"] .ico, .node[aria-current="true"] .no { color:var(--brand); }
+.node .dot { width:7px; height:7px; border-radius:50%; flex:0 0 7px; background:var(--border-strong); }
+.node .dot.bad { background:var(--bad); } .node .dot.ok { background:var(--ok); } .node .dot.warn { background:var(--warn); }
+
+main { padding:18px max(24px, env(safe-area-inset-right,0px)) 40px 24px; min-width:0; }
+.crumbs { font-size:12px; color:var(--text-3); display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.hrow { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-top:6px; }
+h1 { font-size:20px; margin:0; font-weight:600; letter-spacing:-.01em; }
+.sub { color:var(--text-2); font-size:13px; margin-top:4px; }
+.ctl { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.seg { display:inline-flex; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:2px; }
+.seg button { border:0; background:none; padding:5px 11px; border-radius:6px; cursor:pointer; color:var(--text-2); font-size:13px; }
+.seg button[aria-pressed="true"] { background:var(--surface); color:var(--brand); font-weight:600; box-shadow:var(--shadow); }
+select.in, input.in { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:5px 9px; font-size:13px; }
+.btn { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:5px 11px; cursor:pointer; font-size:13px; }
+.btn:hover { border-color:var(--border-strong); }
+.warnbar { margin-top:12px; background:var(--warn-soft); color:var(--text); border:1px solid var(--warn); border-radius:var(--radius-sm); padding:8px 12px; font-size:13px; }
+.note { color:var(--text-3); font-size:12px; }
+
+.sec { margin-top:16px; }
+.sech { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+.sech h2 { margin:0; font-size:16px; font-weight:600; }
+.sech .pill { background:var(--brand-soft); color:var(--brand); border-radius:999px; padding:1px 9px; font-size:12px; font-weight:600; }
+.sech .grow { flex:1; }
+.cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; }
+.card { background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--k, var(--brand)); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:12px 14px; cursor:pointer; text-align:left; width:100%; }
+.card:hover { border-color:var(--border-strong); border-left-color:var(--k, var(--brand)); }
+.card[aria-pressed="true"] { outline:2px solid var(--brand); outline-offset:-1px; }
+.card .t { font-size:12px; font-weight:600; color:var(--text-2); text-transform:uppercase; letter-spacing:.04em; display:flex; gap:6px; align-items:center; }
+.card .cells { display:grid; grid-template-columns:repeat(var(--n, 2), minmax(0, 1fr)); gap:10px; margin-top:8px; }
+.card .cl { font-size:11px; color:var(--text-3); }
+.card .cv { font-size:19px; font-weight:650; font-variant-numeric:tabular-nums; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.card .cv.good { color:var(--ok); } .card .cv.bad { color:var(--bad); }
+.card .s { font-size:12px; color:var(--text-3); margin-top:6px; }
+.card.bad { --k:var(--bad); } .card.good { --k:var(--ok); } .card.warn { --k:var(--warn); }
+.na { color:var(--text-3); font-weight:500; }
+
+/* overview: the sheet itself */
+.sheet { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); overflow:auto; }
+.sheet table { border-collapse:collapse; width:100%; font-size:13px; }
+.sheet th, .sheet td { border-bottom:1px solid var(--border); padding:8px 10px; vertical-align:top; text-align:left; }
+.sheet thead th { background:var(--surface-2); font-size:12px; color:var(--text-2); position:sticky; top:0; }
+.sheet tbody tr { cursor:pointer; }
+.sheet tbody tr:hover { background:var(--surface-2); }
+.sheet .sr { width:44px; color:var(--text-3); font-variant-numeric:tabular-nums; }
+.sheet .pn { width:200px; font-weight:600; }
+.kv { display:inline-flex; flex-direction:column; min-width:120px; margin:0 14px 4px 0; }
+.kv .l { font-size:11px; color:var(--text-3); }
+.kv .v { font-weight:600; font-variant-numeric:tabular-nums; }
+
+/* drill */
+.drill { margin-top:16px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); }
+.dh { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 14px; border-bottom:1px solid var(--border); }
+.dh h3 { margin:0; font-size:14px; font-weight:600; }
+.dh .path { font-size:12px; color:var(--text-3); display:flex; gap:4px; align-items:center; flex-wrap:wrap; }
+.dh .path button { background:none; border:0; color:var(--brand); cursor:pointer; padding:0; font-size:12px; }
+.dh .grow { flex:1; }
+.tw { overflow:auto; max-height:68vh; }
+table.dt { border-collapse:collapse; width:100%; font-size:13px; }
+table.dt th, table.dt td { padding:7px 10px; border-bottom:1px solid var(--border); white-space:nowrap; }
+table.dt th { background:var(--surface-2); position:sticky; top:0; z-index:1; font-size:12px; color:var(--text-2); text-align:left; cursor:pointer; user-select:none; }
+table.dt th.r, table.dt td.r { text-align:right; font-variant-numeric:tabular-nums; }
+table.dt th[aria-sort="ascending"]::after { content:" ▲"; font-size:9px; }
+table.dt th[aria-sort="descending"]::after { content:" ▼"; font-size:9px; }
+table.dt tbody tr:hover { background:var(--surface-2); }
+table.dt tr.go { cursor:pointer; }
+table.dt tr.go td:first-child { color:var(--brand); font-weight:600; }
+table.dt tfoot td { font-weight:650; background:var(--surface-2); position:sticky; bottom:0; }
+td.good { color:var(--ok); } td.bad { color:var(--bad); }
+.empty { padding:24px; text-align:center; color:var(--text-3); }
+.loading { padding:40px; text-align:center; color:var(--text-3); }
+.foot { margin-top:18px; font-size:12px; color:var(--text-3); }
+.foot details { margin-top:6px; }
+.menu-btn { display:none; }
+@media (max-width: 900px) {
+  .app { grid-template-columns:1fr; }
+  aside { position:fixed; inset:0 auto 0 0; width:280px; z-index:20; transform:translateX(-100%); transition:transform .2s; box-shadow:var(--shadow); }
+  aside.open { transform:none; }
+  .menu-btn { display:inline-block; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="side" aria-label="Particulars">
+    <div class="brand"><div class="logo">V2</div><div><b>CMD Office</b><small>CMD Deck</small></div></div>
+    <ul class="tree" id="tree" role="tree"></ul>
+  </aside>
+  <main id="main">
+    <div class="crumbs"><button class="btn menu-btn" id="menu" aria-label="Show particulars">☰</button><a href="/">V2Pulse</a><span>›</span><a href="/reports">Reports</a><span>›</span><span>CMD Office</span><span>›</span><span>CMD Dashboard</span></div>
+    <div class="hrow">
+      <div><h1 id="title">CMD Deck</h1><div class="sub" id="asof">Loading…</div></div>
+      <div class="ctl">
+        <label class="note" for="day">Day</label><select class="in" id="day"></select>
+        <div class="seg" role="group" aria-label="Values in" id="unit"><button data-u="CR" aria-pressed="true">₹ Cr</button><button data-u="L" aria-pressed="false">₹ Lakh</button></div>
+      </div>
+    </div>
+    <div id="warn"></div>
+    <div id="view"><div class="loading">Loading the deck…</div></div>
+    <div class="foot" id="foot"></div>
+  </main>
+</div>
+<script src="/cmd/deck.js?v=20261216a"></script>
+</body>
+</html>

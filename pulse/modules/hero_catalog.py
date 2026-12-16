@@ -1208,6 +1208,16 @@ def seed(cur):
         cur.execute('rollback to savepoint ceo_ckpt')
         import logging
         logging.getLogger('pulse').warning('ceo_cockpit not seeded: %s', _ceo_err)
+    # CMD Office department + CMD Deck link (cmd_deck.py). Own savepoint: a failure must not undo the seeds above.
+    cur.execute('savepoint cmd_deck')
+    try:
+        from . import cmd_deck
+        cmd_deck.seed(cur, rid)
+        cur.execute('release savepoint cmd_deck')
+    except Exception as _cmd_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint cmd_deck')
+        import logging
+        logging.getLogger('pulse').warning('cmd_deck not seeded: %s', _cmd_err)
     # B&M Head Cockpit: grantable role BM_COCKPIT; archives the old 'B&M Cockpit' tree folder (bm_cockpit.py). Own savepoint.
     cur.execute('savepoint bm_ckpt')
     try:
@@ -1238,6 +1248,17 @@ def seed(cur):
         cur.execute('rollback to savepoint pd_styles')
         import logging
         logging.getLogger('pulse').warning('pd_style_photo not seeded: %s', _pds_err)
+    # 16-Dec-2026: Vendor PPT (buying portal ppt-routing table, /mis/vendor-ppt) + PPT routing datasets on the 14-step views
+    # (vendor_ppt.py). Own savepoint.
+    cur.execute('savepoint vendor_ppt')
+    try:
+        from . import vendor_ppt
+        vendor_ppt.seed(cur)
+        cur.execute('release savepoint vendor_ppt')
+    except Exception as _vpp_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint vendor_ppt')
+        import logging
+        logging.getLogger('pulse').warning('vendor_ppt not seeded: %s', _vpp_err)
     # Retail Planning > PLANNING > LAYOUT folders (layout_folders.py; was Retail Operations > RETAIL PLANNING). Own savepoint.
     cur.execute('savepoint layout_flds')
     try:

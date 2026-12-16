@@ -1,0 +1,359 @@
+'SRM_OPS.SP_SRM_ROUTING_EXCEL'|GET_DDL('PROCEDURE','V2RETAIL.SRM_OPS.SP_SRM_ROUTING_EXCEL()', TRUE)
+SRM_OPS.SP_SRM_ROUTING_EXCEL|CREATE OR REPLACE PROCEDURE V2RETAIL.SRM_OPS.SP_SRM_ROUTING_EXCEL()
+RETURNS VARCHAR
+LANGUAGE PYTHON
+RUNTIME_VERSION = '3.11'
+PACKAGES = ('snowflake-snowpark-python','xlsxwriter')
+HANDLER = 'run'
+EXECUTE AS OWNER
+AS '
+"""Render the Routingbonus workbook from GOLD and put it on the export stage.
+
+The laptop loader used to write this to Desktop\\\\SRM every morning. That stopped being
+viable once the loads moved to Snowflake tasks (the whole point being that the laptop is
+often off), so the workbook is now built server-side and left on a stage.
+
+Layout is the portal''s: MACRO ROUTING, MICRO ROUTING, then five columns per delivery month,
+then the two TOTAL columns. Kept identical so a download here is interchangeable with what
+the dashboard''s own download button produces.
+"""
+import os
+
+MN = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+METRICS = ["NO OF PO", "PO QTY", "OVERAGEING NO OF PO", "OVERAGEING PO QTY",
+           "AVG OVERAGEING DAYS"]
+
+
+def month_label(k):
+    return "N/A" if k == "N/A" else "%s-%s" % (MN[int(k[5:7]) - 1], k[2:4])
+
+
+def run(session):
+    import xlsxwriter
+
+    day = session.sql("select convert_timezone(''Asia/Kolkata'', current_timestamp())::date"
+                      ).collect()[0][0]
+    rows = session.sql("""
+        select MACRO_SEQ, MACRO_ROUTING, MICRO_ROUTING, MTH_KEY, NO_OF_PO, PO_QTY,
+               OVERAGEING_NO_OF_PO, OVERAGEING_PO_QTY, AVG_OVERAGEING_DAYS
+        from V2RETAIL.GOLD.V_SRM_ROUTING_SUMMARY where SNAPSHOT_DATE = ''%s''""" % day).collect()
+    if not rows:
+        return "no GOLD rows for %s -- did the routing load run?" % day
+
+    keys = sorted({r[3] for r in rows if r[3] != "N/A"})
+    if any(r[3] == "N/A" for r in rows):
+        keys.append("N/A")
+    cells = {(r[1], r[2], r[3]): r for r in rows}
+    groups = sorted({(int(r[0]), r[1], r[2]) for r in rows},
+                    key=lambda g: (g[0], str(g[2]).lower()))
+
+    path = "/tmp/Routingbonus_%s.xlsx" % day
+    wb = xlsxwriter.Workbook(path, {"in_memory": True})
+    head = wb.add_format({"bold": True, "text_wrap": True, "valign": "vcenter", "bottom": 1})
+    txt = wb.add_format({})
+    num = wb.add_format({"num_format": "#,##0"})
+    dec = wb.add_format({"num_format": "#,##0.0"})
+    tot = wb.add_format({"num_format": "#,##0", "bold": True})
+
+    ws = wb.add_worksheet("Routing Summary")
+    hdrs = ["MACRO ROUTING", "MICRO ROUTING"]
+    for k in keys:
+        hdrs += ["%s %s" % (month_label(k), m) for m in METRICS]
+    hdrs += ["TOTAL NO OF PO", "TOTAL PO QTY"]
+    for c, h in enumerate(hdrs):
+        ws.write(0, c, h, head)
+    ws.set_column(0, 0, 16)
+    ws.set_column(1, 1, 24)
+    ws.set_column(2, len(hdrs) - 1, 13)
+    ws.freeze_panes(1, 2)
+
+    for i, (_, macro, micro) in enumerate(groups):
+        row, c, tn, tq = i + 1, 2, 0, 0.0
+        ws.write(row, 0, macro, txt)
+        ws.write(row, 1, micro, txt)
+        for k in keys:
+            r = cells.get((macro, micro, k))
+            vals = [0, 0.0, 0, 0.0, 0.0] if r is None else [r[4], r[5], r[6], r[7], r[8]]
+            for j, v in enumerate(vals):
+                ws.write_number(row, c + j, float(v or 0), dec if j == 4 else num)
+            tn += float(vals[0] or 0); tq += float(vals[1] or 0)
+            c += 5
+        ws.write_number(row, c, tn, tot)
+        ws.write_number(row, c + 1, tq, tot)
+
+    nb = wb.add_worksheet("Notes")
+    nb.set_column(0, 0, 24)
+    nb.set_column(1, 1, 92)
+    for i, (a, b) in enumerate([
+            ("Routing Summary (Routingbonus)", ""),
+            ("Snapshot", str(day)),
+            ("Built by", "V2RETAIL.SRM_OPS.SP_SRM_ROUTING_EXCEL (Snowflake task)"),
+            ("Source", "V2RETAIL.GOLD.V_SRM_ROUTING_SUMMARY"),
+            ("Layering", "BRONZE.SRM_ROUTING_CURRENT_STATUS -> SILVER.SRM_ROUTING_LINE -> GOLD"),
+            ("NO OF PO", "count of PO x article lines, not distinct PO numbers"),
+            ("OVERAGEING", "the portal''s own per-line value, carried through Bronze as a fact"),
+    ]):
+        nb.write(i, 0, a, head if i == 0 else txt)
+        nb.write(i, 1, b, txt)
+    wb.close()
+
+    stage = "@V2RETAIL.SRM_OPS.SRM_EXPORT_STAGE"
+    session.file.put(path, stage, auto_compress=False, overwrite=True)
+    # a stable name as well as the dated one, so a link does not change every morning
+    latest = "/tmp/Routingbonus_latest.xlsx"
+    os.replace(path, latest)
+    session.file.put(latest, stage, auto_compress=False, overwrite=True)
+    return "wrote Routingbonus_%s.xlsx and Routingbonus_latest.xlsx (%d groups, %d months)" % (
+        day, len(groups), len(keys))
+';
+-- rows: 1
+'PULSE.SP_REFRESH_BM_PPT_TO_PO'|GET_DDL('PROCEDURE','V2RETAIL.PULSE.SP_REFRESH_BM_PPT_TO_PO()', TRUE)
+PULSE.SP_REFRESH_BM_PPT_TO_PO|CREATE OR REPLACE PROCEDURE V2RETAIL.PULSE.SP_REFRESH_BM_PPT_TO_PO()
+RETURNS VARCHAR
+LANGUAGE SQL
+COMMENT='Rebuilds PULSE.BM_PPT_TO_PO_T from PULSE.V_BI_PPT_TO_PO_SRC; swaps only if the new build has PENDING and DONE rows. 26-Nov-2026 piyush.'
+EXECUTE AS OWNER
+AS '
+declare
+  np integer;
+  nd integer;
+begin
+  create or replace table V2RETAIL.PULSE.BM_PPT_TO_PO_NEW as select * from V2RETAIL.PULSE.V_BI_PPT_TO_PO_SRC;
+  select sum(pending), sum(done) into :np, :nd from V2RETAIL.PULSE.BM_PPT_TO_PO_NEW;
+  if (coalesce(np, 0) > 0 and coalesce(nd, 0) > 0) then
+    alter table V2RETAIL.PULSE.BM_PPT_TO_PO_T swap with V2RETAIL.PULSE.BM_PPT_TO_PO_NEW;
+    drop table V2RETAIL.PULSE.BM_PPT_TO_PO_NEW;
+    return ''SWAPPED pending='' || np || '' done='' || nd;
+  end if;
+  drop table V2RETAIL.PULSE.BM_PPT_TO_PO_NEW;
+  return ''KEPT OLD - new build empty'';
+end;
+';
+-- rows: 1
+'GOLD.SP_REFRESH_BM_TD_PO_WIP'|GET_DDL('PROCEDURE','V2RETAIL.GOLD.SP_REFRESH_BM_TD_PO_WIP()', TRUE)
+GOLD.SP_REFRESH_BM_TD_PO_WIP|CREATE OR REPLACE PROCEDURE V2RETAIL.GOLD.SP_REFRESH_BM_TD_PO_WIP()
+RETURNS VARCHAR
+LANGUAGE SQL
+EXECUTE AS OWNER
+AS '
+DECLARE
+  n INTEGER DEFAULT 0;
+BEGIN
+  CREATE OR REPLACE TABLE V2RETAIL.GOLD.BM_TD_PO_WIP__STG
+  COMMENT = ''B&M TD PO WIP TRACKER report (V2Pulse): file share 04-DEPARTMENT/02-B&M/001-DEPARTMENTS/01-MENS/04-REPORTS/01-TD PO WIP TRACKER (MENS-TD PO TRACKER.xlsx). Two row types, all divisions. PIPELINE = one row per SRM presentation still before SAP PO (SILVER.SRM_PPT_ROUTING_LINE latest snapshot): vendor, MAJ-CAT, current pending step, days in step; OVERDUE when days in step > limit (PO Creation 1 day, other steps 2 days, from the B&M gap register). OTB = one row per MAJ-CAT from GOLD.PRPO_OTB in thousand pcs: positive OTB and PO per month for the next 6 months (M0 = current month), excess PO; OTB_UNCOVERED = OTB with no presentation in the pipeline. The Excel PO WIP quantities are typed by hand and exist in no system, so they are not here. Gap register items: GAP_PRST / G49_N = 49 PPT REC NOT PASSED (overdue before step 7), G50_N = 50 PPT PASSED PO NOT RAISED (overdue at step 7 or later), OVERDUE_N = 90 PPT TO MDM OVER AGEING. Built by GOLD.SP_REFRESH_BM_TD_PO_WIP.''
+  AS
+WITH mc AS (
+  SELECT MAJOR_CATEGORY, MAX(NULLIF(SEGMENT, '''')) AS SEG, MAX(NULLIF(DIVISION, '''')) AS DIV, MAX(NULLIF(SUBDIVISION, '''')) AS SUB_DIV
+  FROM V2RETAIL.GOLD.ART_CATEGORY_RESOLVED WHERE NULLIF(DIVISION, '''') IS NOT NULL GROUP BY 1
+),
+pl AS (
+  SELECT l.*, CASE l.CURRENT_PENDING_STEP_NO WHEN 16 THEN 1 ELSE 2 END AS STEP_LIMIT
+  FROM V2RETAIL.SILVER.SRM_PPT_ROUTING_LINE l WHERE l.IS_LATEST_SNAPSHOT
+),
+pn AS (SELECT MAJOR_CATEGORY, COUNT(*) AS N FROM pl GROUP BY 1),
+o AS (
+  SELECT MAJ_CAT, MAX(DIV) AS DIV, MAX(SUB_DIV) AS SUB_DIV,
+         MAX(IFF(MONTH_IDX = 0, MONTH_LABEL, NULL)) AS M0_LABEL, MAX(IFF(MONTH_IDX = 1, MONTH_LABEL, NULL)) AS M1_LABEL,
+         MAX(IFF(MONTH_IDX = 2, MONTH_LABEL, NULL)) AS M2_LABEL, MAX(IFF(MONTH_IDX = 3, MONTH_LABEL, NULL)) AS M3_LABEL,
+         MAX(IFF(MONTH_IDX = 4, MONTH_LABEL, NULL)) AS M4_LABEL, MAX(IFF(MONTH_IDX = 5, MONTH_LABEL, NULL)) AS M5_LABEL,
+         SUM(IFF(MONTH_IDX = 0, OTB_POS, 0)) / 1000 AS M0_OTB, SUM(IFF(MONTH_IDX = 1, OTB_POS, 0)) / 1000 AS M1_OTB,
+         SUM(IFF(MONTH_IDX = 2, OTB_POS, 0)) / 1000 AS M2_OTB, SUM(IFF(MONTH_IDX = 3, OTB_POS, 0)) / 1000 AS M3_OTB,
+         SUM(IFF(MONTH_IDX = 4, OTB_POS, 0)) / 1000 AS M4_OTB, SUM(IFF(MONTH_IDX = 5, OTB_POS, 0)) / 1000 AS M5_OTB,
+         SUM(IFF(MONTH_IDX = 0, PO, 0)) / 1000 AS M0_PO, SUM(IFF(MONTH_IDX = 1, PO, 0)) / 1000 AS M1_PO,
+         SUM(IFF(MONTH_IDX = 2, PO, 0)) / 1000 AS M2_PO, SUM(IFF(MONTH_IDX = 3, PO, 0)) / 1000 AS M3_PO,
+         SUM(IFF(MONTH_IDX = 4, PO, 0)) / 1000 AS M4_PO, SUM(IFF(MONTH_IDX = 5, PO, 0)) / 1000 AS M5_PO,
+         SUM(IFF(MONTH_IDX BETWEEN 0 AND 5, BUDGET, 0)) / 1000 AS BGT_6M, SUM(IFF(MONTH_IDX = 0, GRC, 0)) / 1000 AS GRC_M0,
+         SUM(IFF(MONTH_IDX BETWEEN 0 AND 5, PO, 0)) / 1000 AS PO_6M,
+         SUM(IFF(MONTH_IDX BETWEEN 0 AND 5, OTB_POS, 0)) / 1000 AS OTB_6M,
+         SUM(IFF(MONTH_IDX BETWEEN 0 AND 5, OTB_NEG, 0)) / 1000 AS EXCESS_6M,
+         MAX(LAST_REFRESHED) AS OTB_REFRESHED
+  FROM V2RETAIL.GOLD.PRPO_OTB GROUP BY 1
+),
+lab AS (SELECT MAX(M0_LABEL) AS M0_LABEL, MAX(M1_LABEL) AS M1_LABEL, MAX(M2_LABEL) AS M2_LABEL, MAX(M3_LABEL) AS M3_LABEL,
+               MAX(M4_LABEL) AS M4_LABEL, MAX(M5_LABEL) AS M5_LABEL, MAX(OTB_REFRESHED) AS OTB_REFRESHED FROM o),
+snap AS (SELECT MAX(SNAPSHOT_DATE) AS AS_OF FROM pl)
+SELECT ''PIPELINE'' AS ROW_TYPE, s.AS_OF,
+       NVL(mc.SEG, NVL(pl.SEGMENT, ''-'')) AS SEG, NVL(mc.DIV, NVL(pl.DIVISION, ''-'')) AS DIV, NVL(mc.SUB_DIV, NVL(pl.SUBDIVISION, ''-'')) AS SUB_DIV,
+       NVL(pl.MAJOR_CATEGORY, ''-'') AS MAJ_CAT,
+       NVL(LTRIM(pl.VENDOR_CODE, ''0''), ''-'') AS VEND_CD, NVL(pl.VENDOR_NAME, ''-'') AS VEND_NM, pl.PPT_NO, NVL(pl.PPT_TYPE, ''-'') AS PPT_TYPE,
+       LPAD(pl.CURRENT_PENDING_STEP_NO::VARCHAR, 2, ''0'') || '' '' || UPPER(REPLACE(pl.CURRENT_STATUS, '' - '', '' - '')) AS STEP,
+       pl.PPT_REC_DATE AS PPT_REC_DT, pl.LAST_DONE_DATE AS LAST_DONE_DT,
+       IFF(pl.PROCESS_AGEING_DAYS > pl.STEP_LIMIT, ''OVERDUE'', ''WITHIN LIMIT'') AS OVERDUE,
+       CASE WHEN pl.PROCESS_AGEING_DAYS <= 2 THEN ''1. 0-2 DAYS'' WHEN pl.PROCESS_AGEING_DAYS <= 7 THEN ''2. 3-7 DAYS''
+            WHEN pl.PROCESS_AGEING_DAYS <= 30 THEN ''3. 8-30 DAYS'' ELSE ''4. ABOVE 30 DAYS'' END AS AGE_BAND,
+       ''-'' AS OTB_STATUS,
+       CASE WHEN pl.PROCESS_AGEING_DAYS <= pl.STEP_LIMIT THEN ''-''
+            WHEN pl.CURRENT_PENDING_STEP_NO < 7 THEN ''PPT REC NOT PASSED''
+            ELSE ''PPT PASSED PO NOT RAISED'' END AS GAP_PRST,
+       IFF(pl.PROCESS_AGEING_DAYS > pl.STEP_LIMIT AND pl.CURRENT_PENDING_STEP_NO < 7, 1, 0) AS G49_N,
+       IFF(pl.PROCESS_AGEING_DAYS > pl.STEP_LIMIT AND pl.CURRENT_PENDING_STEP_NO >= 7, 1, 0) AS G50_N,
+       1 AS PPT_N, IFF(pl.PROCESS_AGEING_DAYS > pl.STEP_LIMIT, 1, 0) AS OVERDUE_N,
+       pl.LOT_AGEING_DAYS AS LOT_AGE, pl.PROCESS_AGEING_DAYS AS PROC_AGE, pl.STEP_LIMIT,
+       IFF(pl.CURRENT_PENDING_STEP_NO < 7, 1, 0) AS S_APPR_N, IFF(pl.CURRENT_PENDING_STEP_NO = 7, 1, 0) AS S_ART_N,
+       IFF(pl.CURRENT_PENDING_STEP_NO BETWEEN 8 AND 14, 1, 0) AS S_COST_N, IFF(pl.CURRENT_PENDING_STEP_NO = 15, 1, 0) AS S_COSTAPP_N,
+       IFF(pl.CURRENT_PENDING_STEP_NO >= 16, 1, 0) AS S_PO_N,
+       0 AS M0_OTB, 0 AS M1_OTB, 0 AS M2_OTB, 0 AS M3_OTB, 0 AS M4_OTB, 0 AS M5_OTB,
+       0 AS M0_PO, 0 AS M1_PO, 0 AS M2_PO, 0 AS M3_PO, 0 AS M4_PO, 0 AS M5_PO,
+       0 AS BGT_6M, 0 AS GRC_M0, 0 AS PO_6M, 0 AS OTB_6M, 0 AS EXCESS_6M, 0 AS OTB_UNCOVERED, 0 AS OTB_MJ, 0 AS UNCOVERED_MJ,
+       lab.M0_LABEL, lab.M1_LABEL, lab.M2_LABEL, lab.M3_LABEL, lab.M4_LABEL, lab.M5_LABEL, lab.OTB_REFRESHED,
+       TO_CHAR(CONVERT_TIMEZONE(''Asia/Kolkata'', CURRENT_TIMESTAMP()), ''DD-MON-YYYY HH24:MI'') || '' IST'' AS LAST_REFRESHED
+FROM pl CROSS JOIN snap s CROSS JOIN lab LEFT JOIN mc ON mc.MAJOR_CATEGORY = pl.MAJOR_CATEGORY
+UNION ALL
+SELECT ''OTB'', s.AS_OF, NVL(mc.SEG, ''-''), NVL(o.DIV, NVL(mc.DIV, ''-'')), NVL(o.SUB_DIV, NVL(mc.SUB_DIV, ''-'')), o.MAJ_CAT,
+       ''-'', ''-'', NULL, ''-'', ''-'', NULL, NULL, ''-'', ''-'',
+       CASE WHEN o.OTB_6M <= 0 THEN ''3. NO OTB LEFT'' WHEN NVL(pn.N, 0) = 0 THEN ''1. OTB, NOTHING IN PIPELINE'' ELSE ''2. OTB, PIPELINE RUNNING'' END,
+       ''-'', 0, 0,
+       0, 0, NULL, NULL, NULL, 0, 0, 0, 0, 0,
+       ROUND(o.M0_OTB, 3), ROUND(o.M1_OTB, 3), ROUND(o.M2_OTB, 3), ROUND(o.M3_OTB, 3), ROUND(o.M4_OTB, 3), ROUND(o.M5_OTB, 3),
+       ROUND(o.M0_PO, 3), ROUND(o.M1_PO, 3), ROUND(o.M2_PO, 3), ROUND(o.M3_PO, 3), ROUND(o.M4_PO, 3), ROUND(o.M5_PO, 3),
+       ROUND(o.BGT_6M, 3), ROUND(o.GRC_M0, 3), ROUND(o.PO_6M, 3), ROUND(o.OTB_6M, 3), ROUND(o.EXCESS_6M, 3),
+       ROUND(IFF(NVL(pn.N, 0) = 0, o.OTB_6M, 0), 3), IFF(o.OTB_6M > 0, 1, 0), IFF(o.OTB_6M > 0 AND NVL(pn.N, 0) = 0, 1, 0),
+       lab.M0_LABEL, lab.M1_LABEL, lab.M2_LABEL, lab.M3_LABEL, lab.M4_LABEL, lab.M5_LABEL, lab.OTB_REFRESHED,
+       lab.OTB_REFRESHED
+FROM o CROSS JOIN snap s CROSS JOIN lab LEFT JOIN mc ON mc.MAJOR_CATEGORY = o.MAJ_CAT LEFT JOIN pn ON pn.MAJOR_CATEGORY = o.MAJ_CAT;
+
+  SELECT COUNT(*) INTO :n FROM V2RETAIL.GOLD.BM_TD_PO_WIP__STG;
+  IF (n = 0) THEN
+    DROP TABLE IF EXISTS V2RETAIL.GOLD.BM_TD_PO_WIP__STG;
+    RETURN ''SKIPPED: 0 rows, kept the previous table'';
+  END IF;
+  CREATE TABLE IF NOT EXISTS V2RETAIL.GOLD.BM_TD_PO_WIP LIKE V2RETAIL.GOLD.BM_TD_PO_WIP__STG;
+  ALTER TABLE V2RETAIL.GOLD.BM_TD_PO_WIP SWAP WITH V2RETAIL.GOLD.BM_TD_PO_WIP__STG;
+  DROP TABLE IF EXISTS V2RETAIL.GOLD.BM_TD_PO_WIP__STG;
+  RETURN ''OK: '' || n || '' rows'';
+END;
+';
+-- rows: 1
+'PULSE.V_BI_BM_MENS_TD_PO_WIP'|GET_DDL('VIEW','V2RETAIL.PULSE.V_BI_BM_MENS_TD_PO_WIP', TRUE)
+PULSE.V_BI_BM_MENS_TD_PO_WIP|create or replace view V2RETAIL.PULSE.V_BI_BM_MENS_TD_PO_WIP(
+	ROW_TYPE,
+	AS_OF,
+	SEG,
+	DIV,
+	SUB_DIV,
+	MAJ_CAT,
+	VEND_CD,
+	VEND_NM,
+	PPT_NO,
+	PPT_TYPE,
+	STEP,
+	PPT_REC_DT,
+	LAST_DONE_DT,
+	OVERDUE,
+	AGE_BAND,
+	OTB_STATUS,
+	GAP_PRST,
+	G49_N,
+	G50_N,
+	PPT_N,
+	OVERDUE_N,
+	LOT_AGE,
+	PROC_AGE,
+	STEP_LIMIT,
+	S_APPR_N,
+	S_ART_N,
+	S_COST_N,
+	S_COSTAPP_N,
+	S_PO_N,
+	M0_OTB,
+	M1_OTB,
+	M2_OTB,
+	M3_OTB,
+	M4_OTB,
+	M5_OTB,
+	M0_PO,
+	M1_PO,
+	M2_PO,
+	M3_PO,
+	M4_PO,
+	M5_PO,
+	BGT_6M,
+	GRC_M0,
+	PO_6M,
+	OTB_6M,
+	EXCESS_6M,
+	OTB_UNCOVERED,
+	OTB_MJ,
+	UNCOVERED_MJ,
+	M0_LABEL,
+	M1_LABEL,
+	M2_LABEL,
+	M3_LABEL,
+	M4_LABEL,
+	M5_LABEL,
+	OTB_REFRESHED,
+	LAST_REFRESHED
+) COMMENT='V2Pulse B&M > MENS > PLANNING: TD PO WIP TRACKER (OTB + PO pipeline), MENS division only. SELECT from GOLD.BM_TD_PO_WIP (see its comment).'
+ as SELECT * FROM V2RETAIL.GOLD.BM_TD_PO_WIP WHERE DIV = 'MENS';
+-- rows: 1
+'PULSE.V_BI_PPT_TO_PO'|GET_DDL('VIEW','V2RETAIL.PULSE.V_BI_PPT_TO_PO', TRUE)
+PULSE.V_BI_PPT_TO_PO|create or replace view V2RETAIL.PULSE.V_BI_PPT_TO_PO(
+	STATUS,
+	PPT_NUMBER,
+	PPT_TYPE,
+	VENDOR_CODE,
+	VENDOR_NAME,
+	DIVISION,
+	SUB_DIVISION,
+	MAJOR_CATEGORY,
+	PPT_REC_DATE,
+	LAST_DONE,
+	CURRENT_STATUS,
+	STEPS_DONE,
+	LOT_AGEING_DAYS,
+	PROCESS_AGEING_DAYS,
+	LAST_UPDATE,
+	GAP,
+	ATR,
+	PO_OFFICER,
+	PO_NUMBER,
+	PO_DATE,
+	PPT_REC_DAY,
+	PPT_REC_MONTH,
+	PPTS,
+	P_PPT_NUMBER,
+	P_PPT_TYPE,
+	P_VENDOR_CODE,
+	P_VENDOR_NAME,
+	P_DIVISION,
+	P_SUB_DIVISION,
+	P_MAJOR_CATEGORY,
+	P_PPT_REC_DATE,
+	P_LAST_DONE,
+	P_CURRENT_STATUS,
+	P_STEPS_DONE,
+	P_LOT_AGEING_DAYS,
+	P_PROCESS_AGEING_DAYS,
+	P_LAST_UPDATE,
+	P_PO_OFFICER,
+	D_PPT_NUMBER,
+	D_PPT_TYPE,
+	D_VENDOR_CODE,
+	D_VENDOR_NAME,
+	D_DIVISION,
+	D_SUB_DIVISION,
+	D_MAJOR_CATEGORY,
+	D_PPT_REC_DATE,
+	D_CURRENT_STATUS,
+	D_LOT_AGEING_DAYS,
+	D_LAST_UPDATE,
+	D_PO_NUMBER,
+	D_PO_DATE,
+	PENDING,
+	DONE,
+	ON_HOLD,
+	CLOSED_NO_PO,
+	LOT_00_03,
+	LOT_04_07,
+	LOT_08_15,
+	LOT_16_30,
+	LOT_GT_30,
+	PR_00_03,
+	PR_04_07,
+	PR_08_15,
+	PR_16_30,
+	PR_GT_30,
+	LAST_REFRESHED
+) COMMENT='V2Pulse dataset bm_ppt_to_po (PPT TO PO REPORT + ONE LINER, B&M > PPT TO PO). Reads the daily table PULSE.BM_PPT_TO_PO_T; the logic is PULSE.V_BI_PPT_TO_PO_SRC. 26-Nov-2026 piyush.'
+ as select * from V2RETAIL.PULSE.BM_PPT_TO_PO_T;
+-- rows: 1
