@@ -9,8 +9,9 @@ HIER is one row per store, read live (no Snowflake object of its own):
   names      the app's TERRITORY / ZONE / REGION / CLUSTER _EMP_NAME, else the head's E-CODE looked up in PULSE.V_HR_EMPLOYEE_MASTER
   ST_NM / STATE  the app's store name and state (upper case), else the report's own (the app has no state for most stores)
 
-over(src, cols, key) wraps a report's source: every hierarchy column it names is replaced per store by HIER's; a store HIER does
-not have keeps its rows, with territory / zone / cluster = NOT IN HIERARCHY (and its own store name / state)."""
+over(src, cols, key) wraps a report's source: every hierarchy column it names is replaced per store by HIER's. Since 16-Dec-2026
+a store HIER does not have (or has with no territory) is dropped from every Retail Support report; only keep_own rows (HO / DC,
+not stores at all) stay with their own labels."""
 
 NOT_IN = "NOT IN HIERARCHY"
 
@@ -59,5 +60,10 @@ def over(src, cols, key="ST_CD", keep_own=None):
             sel.append(f"IFF(h.ST_CD IS NOT NULL, h.{f}, IFF({keep_own}, x.{c}, '{miss}')) AS {c}")
         else:
             sel.append(f"IFF(h.ST_CD IS NOT NULL, h.{f}, '{miss}') AS {c}")
+    # 16-Dec-2026 (V64150: "apply to all retail support reports - if any store is not in the hierarchy then don't keep them, use only
+    # the stores having the proper hierarchy"): a store HIER does not have, or has with no territory (old codes), is left out
+    ok = "(h.ST_CD IS NOT NULL AND h.TERRITORY <> 'NO TERRITORY')"
+    if keep_own:
+        ok = f"({ok} OR ({keep_own}))"
     return (f"(SELECT x.* EXCLUDE ({', '.join(cols)}), {', '.join(sel)} FROM (SELECT * FROM {src}) x "
-            f"LEFT JOIN {HIER} h ON h.ST_CD = UPPER(TRIM(x.{key}))) rsh")
+            f"LEFT JOIN {HIER} h ON h.ST_CD = UPPER(TRIM(x.{key})) WHERE {ok}) rsh")
