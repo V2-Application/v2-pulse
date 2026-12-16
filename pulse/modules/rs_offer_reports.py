@@ -24,7 +24,7 @@ offer done and still active. SM / ASM = selected for (else applied for) SM / ASM
 ACCESS: HR, EXEC and PLATFORM only (candidate CTCs and contacts; app.py includes the routers with hr_only)."""
 from . import mis_hr_recruit_explorers as rc
 from . import rs_hier
-from .rs_live import LivePack, nat
+from .rs_live import SUMMARY, LivePack, nat, summary_sheet, summary_sql
 
 _V = "COALESCE(SAL_CURRENT, CURRENT_CTC)"   # entered as LPA (< 100), annual (>= 1 lakh) or monthly -> monthly gross
 _PREV = "IFF(%s < 100, ROUND(%s * 100000 / 12), IFF(%s >= 100000, ROUND(%s / 12), %s))" % (_V, _V, _V, _V, _V)
@@ -62,7 +62,30 @@ def _detail_sql(cols, where, order):
     return "SELECT %s FROM %s%s ORDER BY %s" % (sel, BASE, (" WHERE " + where) if where else "", order)
 
 
-def _pack(code, page, tag, source, sheets, sql):
+# ---- SUMMARY tab (16-Dec-2026, V64150: "for all gap reports add a summary tab which contains the summary dashboard for each"): KPI
+# tiles + TOTAL / territory / zone rows (rs_live.summary_sql) of the report's own candidates (where), its headline counts (meas:
+# [(col, heading, SQL aggregate, fmt)]). Zone = the store hierarchy's zone of the candidate's state (ZONE_CD), territory its T-code.
+_S_TERR = "IFF(REGEXP_LIKE(ZONE_CD, '^T[0-9]+-.*'), SPLIT_PART(ZONE_CD, '-', 1), IFF(ZONE_CD IS NULL, 'NOT GIVEN', 'NO TERRITORY'))"
+
+
+def summary(title, where, meas):
+    cols = []
+    for col, name, _sql, fmt in meas:
+        c = _col(col, name, fmt, (), _NAVY, "#FFFFFF")
+        c["tile"] = name
+        if fmt == "num":
+            c["dp"] = 0
+        cols.append(c)
+    sheet = summary_sheet(title + " - Summary (territory and zone)", cols)
+    src = "(SELECT b.*, %s AS S_T, COALESCE(ZONE_CD, 'NOT GIVEN') AS S_Z FROM %s%s) s" % (_S_TERR, BASE, (" WHERE " + where) if where else "")
+    return sheet, (lambda: summary_sql(src, "S_T", "S_Z", ["%s AS %s" % (sql, col) for col, _n, sql, _f in meas]))
+
+
+def _pack(code, page, tag, source, sheets, sql, summ=None):
+    """summ: (where, measures) of its SUMMARY tab, put first."""
+    if summ:
+        sheet, fn = summary(tag, *summ)
+        sheets, sql = [sheet] + list(sheets), dict({SUMMARY: fn}, **sql)
     spec = {"source": source, "loaded_at": "", "xlsx": True, "sheets": sheets}
     return LivePack(code, "/api/v1" + page, page, spec, tag, lambda s, p=None: rc._read(s, p), sql,
                     "SELECT TO_VARCHAR(MAX(UPDATED_AT), 'DD-Mon-YYYY HH24:MI') FROM %s.RC_CANDIDATES" % rc.HUB)
@@ -98,7 +121,15 @@ _TAT = [  # (col, name, fmt, groups, SQL)
 TAT = _pack("hrotat", "/offer-letter-tat-gap-report", "Offer Letter TAT Gap Report", _SRC_NOTE + ". GAP = LOI ACT - BGT in days",
             [_sheet("TAT", "OFFER LETTER TAT GAP REPORT", "detail", "Offer Letter TAT Gap Report (offer letters, recruitment app)",
                     [_col(c, n, f, g) for c, n, f, g, _s in _TAT])],
-            {"TAT": lambda: _detail_sql([(c, s) for c, _n, _f, _g, s in _TAT], "OFFER_BGT IS NOT NULL", "SNO")})
+            {"TAT": lambda: _detail_sql([(c, s) for c, _n, _f, _g, s in _TAT], "OFFER_BGT IS NOT NULL", "SNO")},
+            ("OFFER_BGT IS NOT NULL", [
+                ("S_OFF", "OFFER LETTERS (BGT)", "COUNT(*)", "num"),
+                ("S_ISS", "ISSUED", "COUNT_IF(OFFER_ACT IS NOT NULL)", "num"),
+                ("S_ONT", "ON TIME", "COUNT_IF(DATEDIFF('day', OFFER_BGT, OFFER_ACT) <= 0)", "num"),
+                ("S_LATE", "LATE (AGING)", "COUNT_IF(DATEDIFF('day', OFFER_BGT, OFFER_ACT) > 0)", "num"),
+                ("S_PEN", "OFFER LETTER PENDING", "COUNT_IF(OFFER_ACT IS NULL)", "num"),
+                ("S_AVG", "AVG DAYS LATE", "ROUND(AVG(IFF(DATEDIFF('day', OFFER_BGT, OFFER_ACT) > 0, DATEDIFF('day', OFFER_BGT, OFFER_ACT), NULL)), 1)", "num"),
+                ("S_ONTP", "ON TIME %", "COUNT_IF(DATEDIFF('day', OFFER_BGT, OFFER_ACT) <= 0) / NULLIF(COUNT_IF(OFFER_ACT IS NOT NULL), 0)", "pct")]))
 
 # =================================================================================== OFFER LETTER ACCEPTANCE
 _ACC = [  # (col, name, fmt, SQL) - the Excel's single header row
@@ -140,7 +171,14 @@ _ACC = [  # (col, name, fmt, SQL) - the Excel's single header row
 ACC = _pack("hroacc", "/offer-letter-acceptance", "Offer Letter Acceptance", _SRC_NOTE,
             [_sheet("ACC", "OFFER LETTER ACCEPTANCE", "detail", "Offer Letter Acceptance (issued offers, recruitment app)",
                     [_col(c, n, f, (), _NAVY, "#FFFFFF") for c, n, f, _s in _ACC])],
-            {"ACC": lambda: _detail_sql([(c, s) for c, _n, _f, s in _ACC], _OFFERED, "SNO")})
+            {"ACC": lambda: _detail_sql([(c, s) for c, _n, _f, s in _ACC], _OFFERED, "SNO")},
+            (_OFFERED, [
+                ("S_OFF", "OFFERS ISSUED", "COUNT(*)", "num"),
+                ("S_ACC", "ACCEPTED", "COUNT_IF(UPPER(PREJOIN_STATUS) = 'CONFIRMED')", "num"),
+                ("S_PEN", "ACCEPTANCE PENDING", "COUNT_IF(STATUS = 'active' AND COALESCE(UPPER(PREJOIN_STATUS), 'PENDING') = 'PENDING')", "num"),
+                ("S_JN", "JOINED", "COUNT_IF(STATUS = 'joined')", "num"),
+                ("S_BK", "BACKOUT", "COUNT_IF(STATUS = 'backout')", "num"),
+                ("S_ACCP", "ACCEPTANCE %", "COUNT_IF(UPPER(PREJOIN_STATUS) = 'CONFIRMED') / NULLIF(COUNT(*), 0)", "pct")]))
 
 # =================================================================================== OFFER OR NOT JOIN CANDIDATES GAP REPORT
 # ---- SUMMARY / MONTH WISE SUMMARY: (block, (heading, condition)) per measure, for SM & ASM, SM and ASM
@@ -167,11 +205,19 @@ for _who, _p, _wc in _WHO:
             _MEAS.append(("%s%d%d" % (_p, _bi, _ii), _who, _blk, _nm, "(%s) AND (%s)" % (_wc, _cond)))
 
 
+# 16-Dec-2026 (SUMMARY tab with KPI tiles): this report's SUMMARY is the Excel's own (zone wise) - the SM & ASM block's headline
+# counts are its tiles, summed over the zones by the page
+_NJ_TILES = {"A00": "DOCUMENTATION BGT", "A01": "DOCUMENTS RECEIVED", "A11": "BGV APPROVED", "A21": "SALARY NEGOTIATION DONE",
+             "A31": "OFFER LETTER DONE", "A32": "OFFER LETTER PENDING", "A41": "JOINED", "A42": "TO BE JOINED", "A43": "BACKOUT"}
+
+
 def _sum_cols(month):
     cols = [_col("ZONE", "ZONE", "text", (), _DIM)] + ([_col("MONTH", "MONTH", "text", (), _DIM)] if month else [])
     for col, who, blk, nm, _c in _MEAS:
         c = _col(col, nm, "num", (who, blk))
         c["sum"] = True
+        if not month and col in _NJ_TILES:
+            c["tile"] = _NJ_TILES[col]
         cols.append(c)
     return cols
 
@@ -370,7 +416,14 @@ SALGAP = _pack("hrosal", "/offered-salary-structure-gap", "Offered Salary Struct
                _SRC_NOTE + ". BGT = expected salary; GAP = offered over 20% above current",
                [_sheet("SAL", "OFFERED SALARY STRUCTURE GAP", "detail", "Offered Salary Structure Gap (salary negotiation, recruitment app)",
                        [_col(c, n, f, g) for c, n, f, g, _s in _SALGAP])],
-               {"SAL": lambda: _detail_sql([(c, s) for c, _n, _f, _g, s in _SALGAP], "SALARY_STATUS IS NOT NULL", "SNO")})
+               {"SAL": lambda: _detail_sql([(c, s) for c, _n, _f, _g, s in _SALGAP], "SALARY_STATUS IS NOT NULL", "SNO")},
+               ("SALARY_STATUS IS NOT NULL", [
+                   ("S_N", "CANDIDATES", "COUNT(*)", "num"),
+                   ("S_GAP", "GAP (GROWTH OVER 20%)", "COUNT_IF(%s > 0.2)" % _GROWTH, "num"),
+                   ("S_OK", "WITHIN 20%", "COUNT_IF(%s <= 0.2)" % _GROWTH, "num"),
+                   ("S_NA", "GROWTH NOT KNOWN", "COUNT_IF(%s IS NULL)" % _GROWTH, "num"),
+                   ("S_OFF", "OFFER ISSUED", "COUNT_IF(%s)" % _OFFERED, "num"),
+                   ("S_AVG", "AVG GROWTH %", "AVG(%s)" % _GROWTH, "pct")]))
 
 # =================================================================================== Salary Negotiation Tracker
 # its 'salary negotiation sheet' (the 'sop' and 'Salary Budget' sheets are fixed approval rules / budget slabs, not data)
@@ -402,7 +455,16 @@ SNT = _pack("hrosnt", "/salary-negotiation-tracker", "Salary Negotiation Tracker
             [_sheet("SNT", "salary negotiation sheet", "detail", "Salary Negotiation Tracker (recruitment app)",
                     [_col(c, n, f, g, _SNT_BLUE, "#FFFFFF") for c, n, f, g, _s in _SNT])],
             {"SNT": lambda: _detail_sql([(c, s) for c, _n, _f, _g, s in _SNT], "SALARY_STATUS IS NOT NULL",
-                                        "NEG_DT DESC NULLS LAST, CAND_NM")})
+                                        "NEG_DT DESC NULLS LAST, CAND_NM")},
+            ("SALARY_STATUS IS NOT NULL", [
+                ("S_N", "NEGOTIATIONS", "COUNT(*)", "num"),
+                ("S_APP", "APPROVED", "COUNT_IF(SAL_COMM_APPROVED = 'Y')", "num"),
+                ("S_REJ", "REJECTED", "COUNT_IF(UPPER(SALARY_STATUS) = 'REJECTED')", "num"),
+                ("S_PEN", "PENDING", "COUNT_IF(UPPER(SALARY_STATUS) = 'PENDING')", "num"),
+                ("S_OFF", "OFFER RELEASED", "COUNT_IF(%s)" % _OFFERED, "num"),
+                ("S_JN", "JOINED", "COUNT_IF(STATUS = 'joined')", "num"),
+                ("S_DIFF", "AVG DIFF. AMOUNT", "ROUND(AVG(IFF(%s > 0 AND SAL_OFFERED > 0, SAL_OFFERED - %s, NULL)))" % (_PREV, _PREV), "num"),
+                ("S_AVG", "AVG GROWTH %", "AVG(%s)" % _GROWTH, "pct")]))
 
 PACKS = [TAT, ACC, NOTJOIN, SALGAP, SNT]
 PAGES = {"/offer-letter-tat-gap-report": "offertat.html", "/offer-letter-acceptance": "offeracc.html",

@@ -275,7 +275,7 @@ class Pack:
                 rows, total = self._sql_page(s, key, ctx, q, flt, offset, srt, d)
             else:
                 data = _apply(s, self._data(s, key, ctx, d), q, flt)
-                sub = _subtotal(s, data) if s["kind"] == "one" else None   # of the filtered stores, at every level
+                sub = _subtotal(s, data) if s["kind"] == "one" and not s.get("nosub") else None   # of the filtered stores, at every level ("nosub": a Retail Support SUMMARY tab, 16-Dec-2026)
                 if lv:
                     data = _rollup(s, data, lv)
                     if sub:

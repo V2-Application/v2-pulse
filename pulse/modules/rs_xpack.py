@@ -22,7 +22,7 @@ from fastapi import Depends
 
 from . import rs_hier
 from .mis_explorer_engine import psum_sql
-from .rs_live import LivePack
+from .rs_live import SUMMARY, LivePack, summary_sheet, summary_sql
 from .sopchk import Pack
 
 TREE = "custom:retailsupport"
@@ -110,10 +110,35 @@ class XPack(LivePack):
         self.sheet_defs = sheets or self._default_sheets()
         spec = {"source": source_note or getattr(ex, "source_label", "") or title, "loaded_at": "", "xlsx": True,
                 "sheets": [self._sheet_spec(d) for d in self.sheet_defs]}
+        sqls = {d["key"]: (lambda d=d: self._build_sql(d)) for d in self.sheet_defs}
+        # 16-Dec-2026: the SUMMARY tab first (KPI tiles + Territory > Zone), where the explorer has both levels (rs_live.summary_sql)
+        lv = ex.levels
+        self.sum_tz = (lv["TERRITORY"][1], lv["ZONE"][1]) if "TERRITORY" in lv and "ZONE" in lv else None
+        if self.sum_tz:
+            spec["sheets"].insert(0, summary_sheet("%s - Summary (territory and zone)" % title, self._tiles(self.mcols)))
+            sqls[SUMMARY] = self._summary_sql
         code = "rsx" + re.sub(r"[^a-z0-9]", "", slug)[:12]
         super().__init__(code, "/api/v1/rs/" + slug, "/rs/" + slug, spec, title,
-                         lambda sql, p=None: ex.read(sql, p), {d["key"]: (lambda d=d: self._build_sql(d)) for d in self.sheet_defs},
-                         "", tree=TREE)
+                         lambda sql, p=None: ex.read(sql, p), sqls, "", tree=TREE)
+
+    # ---- SUMMARY tab ----
+    @staticmethod
+    def _tiles(mcols):
+        """The measure columns, the headline ones marked "tile": a column with no band or in a TOTAL / GRAND TOTAL band, else
+        the first 6; at most 8. A PSUM share (of a parent row) has no meaning here: left out."""
+        cols = [dict(c) for c in mcols if "PSUM(" not in c["_sql"].upper()]
+        shown = [c for c in cols if not c.get("omit") and not re.search(r"AGEING|\bAGE\b|AVG|AVERAGE|RANK", c["name"], re.I)]   # a sum of ages means nothing
+        head = [c for c in shown if not c.get("groups") or re.search(r"TOTAL|GRAND|OVERALL|SUMMARY", " ".join(c["groups"]), re.I)]
+        picked = (head or shown[:6])[:8]
+        one = len({tuple(c.get("groups") or []) for c in picked}) == 1   # one band for all: the tiles need only the column names
+        for c in picked:
+            c["tile"] = " · ".join(([] if one else [g for g in c.get("groups") or [] if g and not re.search(r"GRAND|TOTAL", g, re.I)]) + [c["name"]])
+        return cols
+
+    def _summary_sql(self):
+        t, z = self.sum_tz
+        sel = ["%s AS %s" % (c["_sql"], c["col"]) for c in self.mcols if "PSUM(" not in c["_sql"].upper()]
+        return summary_sql("(SELECT * FROM %s) rsx_s" % self._src(), t, z, sel)
 
     # ---- columns ----
     def _measure_cols(self):
@@ -234,7 +259,14 @@ class XPack(LivePack):
         if not by:
             return s["columns"]
         lab = {"M_" + re.sub(r"[^A-Z0-9]+", "_", k.upper()): v.get("label") for k, v in by.items()}
-        return [dict(c, name=lab.get(c["col"]) or c["name"]) for c in s["columns"]]
+        out = []
+        for c in s["columns"]:
+            new = lab.get(c["col"]) or c["name"]
+            c2 = dict(c, name=new)
+            if c.get("tile"):   # a SUMMARY tile names the column as the page does (HIGH ATTRITION: the month, not a_01)
+                c2["tile"] = c["tile"].replace(c["name"], new) if c["name"] in c["tile"] else new
+            out.append(c2)
+        return out
 
     def _meta(self, uid, d=None):
         hit = Pack._MEM.get(("meta", self.code, None))
