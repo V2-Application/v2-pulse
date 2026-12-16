@@ -3,11 +3,14 @@ the page /retail-recruitment-tracker, one tab per sheet of the Excel as the MIS 
 (rs_live.LivePack: Dashboard / Table, Excel-coloured grouped headers, column filters, SUB TOTAL, export).
 
   SUMMARY   SUMMARY-RPT              one liner: PARTICULAR (current stage, pipeline order) x PENDING / TO BE JOINED <this month> <next month>
-  DASH      HR RECRUITMENT DASHBOARD one liner: one row per STATE, SM & ASM vacant seats + the stage counts (TD / MTD)
   PENDING   PENDING                  detailed: one row per candidate in process, the Excel's columns and blocks
   DONE      DONE - JOINED & BACKOUT  detailed
   HOLD      HOLD                     detailed
   REJECTED  REJECTED                 detailed
+
+HR RECRUITMENT DASHBOARD (one row per STATE, SM & ASM vacant seats + the stage counts TD / MTD) is a report of its own since 16-Dec-2026
+(V64150: "separate the HR RECRUITMENT DASHBOARD as new report, remove it from the recruitment tracker"): the page /hr-recruitment-dashboard
+(DASH_PACK below), same design and data; the tracker's old ?sheet=DASH link is sent there (app.py).
 
 DATA and rules: the MIS explorers' (mis_hr_recruit_explorers.py: RETAIL_HUB.RC_CANDIDATES + RC_STAGES, HR_SEAT_MASTER), read live through
 their reader, so both show the same numbers. The old pages /mis/hr-recruit?rpt=... stay as they are.
@@ -99,20 +102,20 @@ DETAIL = [("PENDING", "rc-pending"), ("DONE", "rc-done"), ("HOLD", "rc-hold"), (
 
 def _spec():
     sheets = [{"key": "SUMMARY", "sheet": "SUMMARY-RPT", "kind": "one", "title": TAG + " - Summary", "depth": 2, "store_col": None,
-               "rows": 50, "export": True, "columns": SUMMARY_COLS},
-              {"key": "DASH", "sheet": "HR RECRUITMENT DASHBOARD", "kind": "one", "title": TAG + " - HR Recruitment Dashboard", "depth": 3,
-               "store_col": None, "rows": 100, "export": True, "columns": _dash_cols()}]
+               "rows": 50, "export": True, "columns": SUMMARY_COLS}]
     for key, code in DETAIL:
         s = rc.SPECS[code]
         sheets.append({"key": key, "sheet": s.sheet, "kind": "detail", "title": "%s - %s" % (TAG, s.title), "depth": 2, "store_col": None,
                        "rows": 5000, "export": True, "columns": _detail_cols(s)})
-    return {"source": "Recruitment app (RETAIL_HUB.RC_CANDIDATES / RC_STAGES) + HRMS seat master, live. TO BE JOINED month = revised, "
-                      "else actual, else BGT date of pre-joining; TD = today (IST), MTD = this month up to today",
+    return {"source": _SOURCE + ". TO BE JOINED month = revised, else actual, else BGT date of pre-joining; TD = today (IST), "
+                      "MTD = this month up to today",
             "loaded_at": "", "xlsx": True, "sheets": sheets}
 
 
+_SOURCE = "Recruitment app (RETAIL_HUB.RC_CANDIDATES / RC_STAGES) + HRMS seat master, live"
+_META = "SELECT TO_VARCHAR(MAX(UPDATED_AT), 'DD-Mon-YYYY HH24:MI') FROM %s.RC_CANDIDATES" % rc.HUB
 SPEC = _spec()
-_SQL = {"SUMMARY": _summary_sql, "DASH": _dash_sql}
+_SQL = {"SUMMARY": _summary_sql}
 for _k, _c in DETAIL:
     _SQL[_k] = (lambda c=_c, k=_k: _detail_sql(c, next(s for s in SPEC["sheets"] if s["key"] == k)["columns"]))
 
@@ -124,14 +127,25 @@ class RecruitPack(LivePack):
         return [dict(c, name=ml.get(c["name"], c["name"])) for c in s["columns"]]
 
 
-PACK = RecruitPack("hrrcx", API, PAGE, SPEC, TAG, lambda sql, p=None: rc._read(sql, p), _SQL,
-                   "SELECT TO_VARCHAR(MAX(UPDATED_AT), 'DD-Mon-YYYY HH24:MI') FROM %s.RC_CANDIDATES" % rc.HUB)
+PACK = RecruitPack("hrrcx", API, PAGE, SPEC, TAG, lambda sql, p=None: rc._read(sql, p), _SQL, _META)
 router = PACK.router
 hr_only = rc.hr_only
 
-# library entries (deploy/add_hr_recruit_trees.sql, add_hr_recruit_dashboard.sql) -> the tab they showed
+# ---- HR RECRUITMENT DASHBOARD, a report of its own (one sheet, the tracker's old DASH tab)
+DASH_PAGE = "/hr-recruitment-dashboard"
+DASH_API = "/api/v1/hr-recruitment-dashboard"
+DASH_TAG = "HR Recruitment Dashboard"
+DASH_SPEC = {"source": _SOURCE + ". TD = today (IST), MTD = this month up to today", "loaded_at": "", "xlsx": True,
+             "sheets": [{"key": "DASH", "sheet": "HR RECRUITMENT DASHBOARD", "kind": "one", "title": DASH_TAG + " - state wise", "depth": 3,
+                         "store_col": None, "rows": 100, "export": True, "columns": _dash_cols()}]}
+DASH_PACK = LivePack("hrrcd", DASH_API, DASH_PAGE, DASH_SPEC, DASH_TAG, lambda sql, p=None: rc._read(sql, p), {"DASH": _dash_sql}, _META)
+dash_router = DASH_PACK.router
+
+# library entries (deploy/add_hr_recruit_trees.sql, add_hr_recruit_dashboard.sql) -> the page / tab they showed. The dashboard's
+# ?sheet=DASH link is moved by deploy/add_retail_support_hr_reports.sql (with its HR folder card), not here: this runs on every start,
+# also on a local run against the live database, before the server has the new page.
 URLS = {"/mis/hr-recruit": PAGE + "?sheet=SUMMARY", "/mis/hr-recruit?rpt=rc-summary": PAGE + "?sheet=SUMMARY",
-        "/mis/hr-recruit?rpt=rc-dash": PAGE + "?sheet=DASH", "/mis/hr-recruit?rpt=rc-pending": PAGE + "?sheet=PENDING",
+        "/mis/hr-recruit?rpt=rc-dash": DASH_PAGE, "/mis/hr-recruit?rpt=rc-pending": PAGE + "?sheet=PENDING",
         "/mis/hr-recruit?rpt=rc-done": PAGE + "?sheet=DONE", "/mis/hr-recruit?rpt=rc-hold": PAGE + "?sheet=HOLD",
         "/mis/hr-recruit?rpt=rc-rejected": PAGE + "?sheet=REJECTED"}
 

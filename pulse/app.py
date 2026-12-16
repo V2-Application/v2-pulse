@@ -139,6 +139,7 @@ try:   # Retail Support > HIERARCHY TRACKER - MANPOWER PLAN in the Retail Ops de
     app.include_router(rs_manpower.router, dependencies=[Depends(rs_manpower.hr_only)])
     from .modules import rs_recruit   # RETAIL RECRUITMENT TRACKER, same design (/api/v1/retail-recruitment-tracker)
     app.include_router(rs_recruit.router, dependencies=[Depends(rs_recruit.hr_only)])
+    app.include_router(rs_recruit.dash_router, dependencies=[Depends(rs_recruit.hr_only)])   # HR RECRUITMENT DASHBOARD, its own report (16-Dec-2026)
     from .modules import rs_offergap   # OFFER LETTER ISSUE - GAP REPORT, same design (/api/v1/offer-letter-gap-report)
     app.include_router(rs_offergap.router, dependencies=[Depends(rs_offergap.hr_only)])
     from .modules import rs_offer_reports   # OFFER LETTER TAT / ACCEPTANCE / OFFER OR NOT JOIN / SALARY gap reports, same design
@@ -685,8 +686,17 @@ def rs_manpower_page():
 
 # Retail Support > RETAIL RECRUITMENT TRACKER, Retail Ops design: same page, data from /api/v1/retail-recruitment-tracker.
 @app.get("/retail-recruitment-tracker", include_in_schema=False)
-def rs_recruit_page():
+def rs_recruit_page(request: Request):
+    if (request.query_params.get("sheet") or "").upper() == "DASH":   # its old HR RECRUITMENT DASHBOARD tab is a report of its own now
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/hr-recruitment-dashboard", status_code=302)
     return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "recruit.html"))
+
+
+# Retail Support > HR > HR RECRUITMENT DASHBOARD (16-Dec-2026, split from the tracker), same design: /api/v1/hr-recruitment-dashboard.
+@app.get("/hr-recruitment-dashboard", include_in_schema=False)
+def rs_recruit_dash_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "recruitdash.html"))
 
 
 # Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT, same design: /api/v1/offer-letter-gap-report.
