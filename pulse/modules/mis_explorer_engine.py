@@ -32,7 +32,7 @@ from pydantic import BaseModel
 from ..iam.context import Ctx
 from ..web import require
 from .mis_var_explorer import IST, NOW_IST, ExportReq, _cached, _num
-from . import mis_ref_dc_mj_tr as ref_tr
+from . import mis_ref_tables as ref_tr
 from .mis_xl_format import ColumnXL, _xl_style, clean_formats
 
 VIEW, EXPORT, ADMIN = "mis.view", "mis.export", "mis.admin"
@@ -919,7 +919,7 @@ class Explorer:
         self._lk_aug = {"key": None, "val": None}          # this explorer as a target: the augmented meta
         if self.link_keys:
             self.meta_fn = self._meta_linked
-        # 16-Dec-2026: the DC_MJ_TR family (mis_ref_dc_mj_tr) on every explorer whose table has a maj-cat column
+        # 16-Dec-2026: the DC_MJ_TR / ST_MJ_TR families (mis_ref_tables) on every explorer whose table has their key columns
         self._meta_noref, self.meta_fn = self.meta_fn, self._meta_ref
         self._ref_aug = {"src": None, "sig": None, "val": None}
         try:   # 16-Nov-2026: source(ready, keys) - a spec may pick its FROM by the columns the query uses
@@ -1127,31 +1127,33 @@ class Explorer:
         if lk and self.link_keys:
             base = self._link_from(m, base, lk)
         if lk and m.get("_ref"):
-            base = ref_tr.join(base, m["_ref"]["mj"], lk, m["_ref"]["st"])
+            base = ref_tr.join(base, m["_ref"], lk)
         return base
 
     def _meta_ref(self, refresh=False):
-        """meta_fn of every explorer (16-Dec-2026): its meta + the DC_MJ_TR family when its table has a maj-cat column and the
-        snapshot can be read. Never fails the page: on any error the meta is served without the family."""
+        """meta_fn of every explorer (16-Dec-2026): its meta + the families of mis_ref_tables whose key columns (maj-cat, store x
+        maj-cat) its table has and whose snapshot can be read. Never fails the page: on any error the meta is served without."""
         m = self._meta_noref(refresh)
         try:
-            mj = ref_tr.maj_col((m or {}).get("cat"), self.levels) if (m or {}).get("ready") else None
-            st = ref_tr.state(self.read, refresh) if mj else None
-            if not st:
+            refs = ref_tr.attach(m, self.levels, self.read, refresh)
+            if not refs:
                 return m
+            sig = "|".join(f"{t.key}:{st['sig']}" for t, _on, st in refs)
             ca = self._ref_aug
-            if ca["src"] is m and ca["sig"] == st["sig"]:
+            if ca["src"] is m and ca["sig"] == sig:
                 return ca["val"]
             cat = m["cat"]
-            m2 = dict(m, cat=dict(cat, groups=list(cat["groups"]) + ref_tr.groups(), byId={**cat["byId"], **ref_tr.BY_ID}))
-            m2["links"] = list(m.get("links") or []) + [{"src": ref_tr.KEY, "name": ref_tr.NAME, "table": ref_tr.TABLE,
-                                                         "as_of": st["as_of"], "status": "ok", "level": ref_tr.LEVEL}]
-            m2["_ref"] = {"mj": mj, "st": st}
-            m2["_xl_sig"] = f"{m.get('_xl_sig') or ''}|{st['sig']}"   # in every cache key: a new snapshot is a new answer
-            self._ref_aug = {"src": m, "sig": st["sig"], "val": m2}
+            groups, by_id, links = list(cat["groups"]), dict(cat["byId"]), list(m.get("links") or [])
+            for t, _on, st in refs:
+                groups += t.families()
+                by_id.update(t.by_id)
+                links.append({"src": t.key, "name": t.name, "table": t.table, "as_of": st["as_of"], "status": "ok", "level": t.level})
+            m2 = dict(m, cat=dict(cat, groups=groups, byId=by_id), links=links, _ref=refs)
+            m2["_xl_sig"] = f"{m.get('_xl_sig') or ''}|{sig}"   # in every cache key: a new snapshot is a new answer
+            self._ref_aug = {"src": m, "sig": sig, "val": m2}
             return m2
         except Exception as e:  # noqa: BLE001
-            print(f"{self.name}: DC_MJ_TR columns left out ({str(e)[:200]})", flush=True)
+            print(f"{self.name}: REPORTING column families left out ({str(e)[:200]})", flush=True)
             return m
 
     def _wsrc(self, m, keys, parts, where):
@@ -1214,12 +1216,12 @@ class Explorer:
             inner = f"SELECT {dsel}, {', '.join(self._rowify(t) for t in sel)} FROM {self.src_for(m, keys)}{where}"
         else:
             dsel = ", ".join(grain + [f"MAX({c}) AS {c}" for c, _l in dims if c not in grain])
-            # a flat row shows one maj-cat (MAX when its grain has none): the DC_MJ_TR figure is that maj-cat's
-            sel = ref_tr.one_key(sel, m, grain + [c for c, _l in dims])
+            # a flat row shows one maj-cat (MAX when its grain has none): a maj-cat figure is that one's
+            sel = ref_tr.one_key(sel, m, grain, [c for c, _l in dims])
             pr = [c for c in (getattr(self, "psum_rows", None) or []) if c in grain]
             if pr:   # PSUM on the flat rows: the share within these grain columns (e.g. the store), not the whole report
                 sel = [psum_sql(t, pr) for t in self._measure_sql(cat, getattr(req, "cols", None), raw=True)[0]]
-                sel = ref_tr.one_key(sel, m, grain + [c for c, _l in dims])
+                sel = ref_tr.one_key(sel, m, grain, [c for c, _l in dims])
             inner = f"SELECT {dsel}, {', '.join(sel)} FROM {self.src_for(m, keys)}{where} GROUP BY {', '.join(grain)}"
         calc = _calc_terms(getattr(req, "calcs", None), keys)
         if calc:
