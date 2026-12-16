@@ -33,6 +33,7 @@ from .modules import weave_photo
 from .modules import pdbody_edit
 from .modules import pdbody_photo
 from .modules import pd_style_photo
+from .modules import vendor_ppt
 from .web import middleware, problem
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
@@ -151,6 +152,7 @@ app.include_router(ppt_cost.router)   # PPT TO PO REPORT tab DETAILS: shared use
 app.include_router(pdbody_edit.router)   # PD body edits (/api/v1/pd-body-edits): BODY FABRIC CONSUMPTION - PD (03-12-2026)
 app.include_router(pdbody_photo.router)   # PD body photo upload (/api/v1/pd-body-photo): PIC column (07-12-2026)
 app.include_router(pd_style_photo.router)   # PRODUCTION STYLES - APPROVED photos (/api/v1/pd-style-photo), 15-12-2026
+app.include_router(vendor_ppt.router)   # Vendor PPT photos (/api/v1/vendor-ppt/photo), 16-12-2026
 
 
 @app.exception_handler(HTTPException)

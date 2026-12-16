@@ -1,0 +1,1717 @@
+'GOLD.V_SRM_PPT_LOT_AGEING'|GET_DDL('VIEW','V2RETAIL.GOLD.V_SRM_PPT_LOT_AGEING', TRUE)
+GOLD.V_SRM_PPT_LOT_AGEING|create or replace view V2RETAIL.GOLD.V_SRM_PPT_LOT_AGEING(
+	SNAPSHOT_DATE,
+	IS_LATEST_SNAPSHOT,
+	SEGMENT,
+	DIVISION,
+	SUB_DIVISION,
+	TD_DONE,
+	DAYS_00_03,
+	DAYS_04_07,
+	DAYS_GT_07,
+	TOTAL
+) COMMENT='Lot ageing summary: pending PPTs by segment / division / sub division, bucketed on days since the PPT was received. Buckets and the TD-DONE flag follow the portal function get_ppt_routing_summary_api.'
+ as
+select
+  SNAPSHOT_DATE, IS_LATEST_SNAPSHOT, SEGMENT,
+  coalesce(DIVISION, '-')                                    as DIVISION,
+  coalesce(SUBDIVISION, '-')                                 as SUB_DIVISION,
+  count(case when IS_TD_DONE then 1 end)                     as TD_DONE,
+  count(case when LOT_AGEING_DAYS <= 3 then 1 end)           as DAYS_00_03,
+  count(case when LOT_AGEING_DAYS between 4 and 7 then 1 end) as DAYS_04_07,
+  count(case when LOT_AGEING_DAYS > 7 then 1 end)            as DAYS_GT_07,
+  count(*)                                                   as TOTAL
+from V2RETAIL.SILVER.SRM_PPT_ROUTING_LINE
+where not IS_FABRIC
+group by 1,2,3,4,5;
+-- rows: 1
+'GOLD.V_SRM_PPT_PENDING'|GET_DDL('VIEW','V2RETAIL.GOLD.V_SRM_PPT_PENDING', TRUE)
+GOLD.V_SRM_PPT_PENDING|create or replace view V2RETAIL.GOLD.V_SRM_PPT_PENDING(
+	SNAPSHOT_DATE,
+	IS_LATEST_SNAPSHOT,
+	"PPT Number",
+	"PPT Type",
+	"Vendor Code",
+	"Vendor Name",
+	"Division",
+	"Sub Division",
+	"Major Category",
+	"PPT Rec. Date",
+	"Last Done",
+	"Current Status",
+	"Steps Done",
+	"Lot Ageing (days)",
+	"Process Ageing (days)",
+	"Last Update",
+	SEGMENT,
+	CURRENT_PENDING_STEP_NO,
+	SRM_STATUS,
+	PO_NUMBER,
+	PRESENTATION_ID
+) COMMENT='PPT PO Routing Pending - the 14-column report, one row per pending PPT. Mirrors the portal download ppt-po-routing-pending. Fabric presentations are excluded, matching the portal''s own _is_fabric_presentation rule.'
+ as
+select
+  SNAPSHOT_DATE,
+  IS_LATEST_SNAPSHOT,
+  PPT_NO                    as "PPT Number",
+  PPT_TYPE                  as "PPT Type",
+  VENDOR_CODE               as "Vendor Code",
+  VENDOR_NAME               as "Vendor Name",
+  DIVISION                  as "Division",
+  SUBDIVISION               as "Sub Division",
+  MAJOR_CATEGORY            as "Major Category",
+  PPT_REC_DATE              as "PPT Rec. Date",
+  LAST_DONE_DATE            as "Last Done",
+  CURRENT_STATUS            as "Current Status",
+  STEPS_DONE                as "Steps Done",
+  LOT_AGEING_DAYS           as "Lot Ageing (days)",
+  PROCESS_AGEING_DAYS       as "Process Ageing (days)",
+  LAST_UPDATE_DATE          as "Last Update",
+  SEGMENT, CURRENT_PENDING_STEP_NO, SRM_STATUS, PO_NUMBER, PRESENTATION_ID
+from V2RETAIL.SILVER.SRM_PPT_ROUTING_LINE
+where not IS_FABRIC;
+-- rows: 1
+'GOLD.V_SRM_PPT_PROCESS_AGEING'|GET_DDL('VIEW','V2RETAIL.GOLD.V_SRM_PPT_PROCESS_AGEING', TRUE)
+GOLD.V_SRM_PPT_PROCESS_AGEING|create or replace view V2RETAIL.GOLD.V_SRM_PPT_PROCESS_AGEING(
+	SNAPSHOT_DATE,
+	IS_LATEST_SNAPSHOT,
+	SEGMENT,
+	DIVISION,
+	CRNT_WIP,
+	TOTAL_PPT_CNT,
+	DAYS_04_10,
+	DAYS_11_15,
+	DAYS_16_PLUS
+) COMMENT='Process ageing summary: pending PPTs by segment / division / current step. Buckets follow the portal function get_ppt_routing_summary_api, which measures them on days SINCE THE PPT WAS RECEIVED (not days in the current step) - kept that way deliberately so this ties to the portal.'
+ as
+select
+  SNAPSHOT_DATE, IS_LATEST_SNAPSHOT, SEGMENT,
+  coalesce(DIVISION, '-')                                      as DIVISION,
+  upper(coalesce(CURRENT_STATUS, '-'))                         as CRNT_WIP,
+  count(*)                                                     as TOTAL_PPT_CNT,
+  count(case when LOT_AGEING_DAYS <= 10 then 1 end)            as DAYS_04_10,
+  count(case when LOT_AGEING_DAYS between 11 and 15 then 1 end) as DAYS_11_15,
+  count(case when LOT_AGEING_DAYS > 15 then 1 end)             as DAYS_16_PLUS
+from V2RETAIL.SILVER.SRM_PPT_ROUTING_LINE
+where not IS_FABRIC
+group by 1,2,3,4,5;
+-- rows: 1
+'GOLD.V_SRM_PPT_ROUTING_EXPORT'|GET_DDL('VIEW','V2RETAIL.GOLD.V_SRM_PPT_ROUTING_EXPORT', TRUE)
+GOLD.V_SRM_PPT_ROUTING_EXPORT|create or replace view V2RETAIL.GOLD.V_SRM_PPT_ROUTING_EXPORT(
+	SNAPSHOT_DATE,
+	IS_LATEST_SNAPSHOT,
+	"PPT No",
+	"Retail Routing No",
+	"Last Done",
+	"Current Status",
+	"Remarks / Status",
+	"PR Age",
+	"Lot Age",
+	"Source",
+	"Division",
+	"Div",
+	"Sub Div",
+	"Maj Cat Cd",
+	"MC Desc",
+	"Physical PPT",
+	"Digital PPT",
+	"Fully Failed",
+	"Registered Vendor",
+	"Non Registered Vendor",
+	"Vendor Code",
+	"Vendor Name",
+	"City",
+	"Contact No",
+	"PPT Taken By",
+	"Lead Time (days)",
+	"PPT Status Code",
+	"Designs Shown",
+	"Designs Accepted",
+	"Designs Balance",
+	"Actual Start",
+	"Actual End",
+	"Remarks",
+	"Creation Date",
+	"Created By",
+	"District",
+	"Street and House No",
+	"Vendor Address",
+	"Vendor Address 2",
+	"Vendor Name 2",
+	"Failed Remarks",
+	"Failed By",
+	"Failed On",
+	"Failed At",
+	"Code",
+	"Name",
+	PRESENTATION_ID,
+	SNAPSHOT_TAKEN_AT
+) COMMENT='PPT routing WIP export - one row per presentation per snapshot, headers as the CRTN_WIP_PPT TO MDM REPORT Excel (VM-CRM 06:15). Source SILVER.SRM_PPT_ROUTING_EXPORT_LINE.'
+ as
+SELECT
+  SNAPSHOT_DATE,
+  IS_LATEST_SNAPSHOT,
+  PPT_NO                   AS "PPT No",
+  RETAIL_ROUTING_NO        AS "Retail Routing No",
+  LAST_DONE                AS "Last Done",
+  CURRENT_STATUS           AS "Current Status",
+  REMARKS_STATUS           AS "Remarks / Status",
+  PR_AGE                   AS "PR Age",
+  LOT_AGE                  AS "Lot Age",
+  SOURCE                   AS "Source",
+  DIVISION                 AS "Division",
+  DIV                      AS "Div",
+  SUB_DIV                  AS "Sub Div",
+  MAJ_CAT_CD               AS "Maj Cat Cd",
+  MC_DESC                  AS "MC Desc",
+  IS_PHYSICAL_PPT          AS "Physical PPT",
+  IS_DIGITAL_PPT           AS "Digital PPT",
+  IS_FULLY_FAILED          AS "Fully Failed",
+  IS_REGISTERED_VENDOR     AS "Registered Vendor",
+  IS_NON_REGISTERED_VENDOR AS "Non Registered Vendor",
+  VENDOR_CODE              AS "Vendor Code",
+  VENDOR_NAME              AS "Vendor Name",
+  CITY                     AS "City",
+  CONTACT_NO               AS "Contact No",
+  PPT_TAKEN_BY             AS "PPT Taken By",
+  LEAD_TIME_DAYS           AS "Lead Time (days)",
+  PPT_STATUS_CODE          AS "PPT Status Code",
+  NO_OF_DESIGN_SHOW        AS "Designs Shown",
+  NO_OF_DESIGN_ACCEPTED    AS "Designs Accepted",
+  NO_OF_DESIGN_BALANCED    AS "Designs Balance",
+  ACTUAL_START_AT          AS "Actual Start",
+  ACTUAL_END_AT            AS "Actual End",
+  REMARKS                  AS "Remarks",
+  CREATION_AT_IST          AS "Creation Date",
+  CREATED_BY               AS "Created By",
+  DISTRICT                 AS "District",
+  STREET_AND_HOUSE_NUMBER  AS "Street and House No",
+  VENDOR_ADDRESS           AS "Vendor Address",
+  VENDOR_ADDRESS2          AS "Vendor Address 2",
+  VENDOR_NAME2             AS "Vendor Name 2",
+  FAILED_REMARKS           AS "Failed Remarks",
+  FAILED_BY                AS "Failed By",
+  FAILED_ON_IST            AS "Failed On",
+  FAILED_AT                AS "Failed At",
+  CODE                     AS "Code",
+  NAME                     AS "Name",
+  PRESENTATION_ID,
+  SNAPSHOT_TAKEN_AT
+FROM V2RETAIL.SILVER.SRM_PPT_ROUTING_EXPORT_LINE;
+-- rows: 1
+'GOLD.V_SRM_PPT_ROUTING_SUMMARY'|GET_DDL('VIEW','V2RETAIL.GOLD.V_SRM_PPT_ROUTING_SUMMARY', TRUE)
+GOLD.V_SRM_PPT_ROUTING_SUMMARY|create or replace view V2RETAIL.GOLD.V_SRM_PPT_ROUTING_SUMMARY(
+	SNAPSHOT_DATE,
+	IS_LATEST_SNAPSHOT,
+	"Report Type",
+	"Source",
+	"Segment",
+	"Sort",
+	"Div",
+	"Sub Div",
+	"Current WIP",
+	"TD Done",
+	"0-3 Days",
+	"4-7 Days",
+	">7 Days",
+	"4-10 Days",
+	"11-15 Days",
+	"16+ Days",
+	"Total",
+	SNAPSHOT_TAKEN_AT
+) COMMENT='PPT routing ageing summary (lot_ageing / process_ageing x vendor / pd), every snapshot, report headers. Source SILVER.SRM_PPT_ROUTING_SUMMARY_LINE.'
+ as
+SELECT
+  SNAPSHOT_DATE,
+  IS_LATEST_SNAPSHOT,
+  REPORT_TYPE  AS "Report Type",
+  SOURCE       AS "Source",
+  SEGMENT      AS "Segment",
+  SORT_BUCKET  AS "Sort",
+  DIV          AS "Div",
+  SUB_DIV      AS "Sub Div",
+  CRNT_WIP     AS "Current WIP",
+  TD_DONE      AS "TD Done",
+  D_0_3        AS "0-3 Days",
+  D_4_7        AS "4-7 Days",
+  D_GT_7       AS ">7 Days",
+  D_4_10       AS "4-10 Days",
+  D_11_15      AS "11-15 Days",
+  D_16_PLUS    AS "16+ Days",
+  TOTAL        AS "Total",
+  SNAPSHOT_TAKEN_AT
+FROM V2RETAIL.SILVER.SRM_PPT_ROUTING_SUMMARY_LINE;
+-- rows: 1
+'GOLD.V_SRM_ROUTING_SUMMARY_CONTROL'|GET_DDL('VIEW','V2RETAIL.GOLD.V_SRM_ROUTING_SUMMARY_CONTROL', TRUE)
+GOLD.V_SRM_ROUTING_SUMMARY_CONTROL|create or replace view V2RETAIL.GOLD.V_SRM_ROUTING_SUMMARY_CONTROL(
+	SNAPSHOT_DATE,
+	LINES_,
+	NULL_OVERAGEING_LINES,
+	OVERAGEING_LINES,
+	DERIVED_MISMATCH_LINES,
+	LOADED_AT
+) COMMENT='Health check for V_SRM_ROUTING_SUMMARY. DERIVED_MISMATCH_LINES counts lines where the overageing recomputed locally from the date columns disagrees with the portal value carried in OVERAGEING_SRC - a handful is normal (the local derivation cannot see po_stage_event), a sudden jump to thousands means OVERAGEING_SRC stopped arriving. NULL_OVERAGEING_LINES must stay 0; if it climbs, the RPC changed shape and the report is silently under-reporting. Dates use UTC to match the portal''s Postgres CURRENT_DATE, NOT Snowflake''s session timezone.'
+ as
+select
+  SNAPSHOT_DATE,
+  count(*)                                                             as LINES_,
+  count(case when OVERAGEING_SRC is null then 1 end)                   as NULL_OVERAGEING_LINES,
+  count(case when OVERAGEING_SRC > 0 then 1 end)                       as OVERAGEING_LINES,
+  count(case when coalesce(OVERAGEING_SRC,0)
+             <> coalesce(greatest(0, datediff('day',
+                   coalesce(ROUTING_LATEST_REVISED_DT, ROUTING_INT_BGT_DT),
+                   coalesce(ROUTING_REVISED_DONE_DT,
+                            convert_timezone('UTC', current_timestamp())::date))), 0)
+             then 1 end)                                               as DERIVED_MISMATCH_LINES,
+  max(LOADED_AT)                                                       as LOADED_AT
+from V2RETAIL.BRONZE.SRM_ROUTING_CURRENT_STATUS
+where PO_NUMBER >= 5100000000 and PO_NUMBER < 5200000000
+group by 1;
+-- rows: 1
+'PULSE.V_BI_BM_DASHBOARD'|GET_DDL('VIEW','V2RETAIL.PULSE.V_BI_BM_DASHBOARD', TRUE)
+PULSE.V_BI_BM_DASHBOARD|create or replace view V2RETAIL.PULSE.V_BI_BM_DASHBOARD(
+	REPORT_DATE,
+	DATA_DATE,
+	SEG,
+	DIVISION,
+	SUB_DIV,
+	M0_LABEL,
+	M0_REV_PR,
+	M0_DEL_PEND,
+	M0_OTB,
+	M1_LABEL,
+	M1_REV_PR,
+	M1_DEL_PEND,
+	M1_OTB,
+	M2_LABEL,
+	M2_REV_PR,
+	M2_DEL_PEND,
+	M2_OTB,
+	M3_LABEL,
+	M3_REV_PR,
+	M3_DEL_PEND,
+	M3_OTB,
+	M4_LABEL,
+	M4_REV_PR,
+	M4_DEL_PEND,
+	M4_OTB,
+	M5_LABEL,
+	M5_REV_PR,
+	M5_DEL_PEND,
+	M5_OTB,
+	PO_TTL_QTY,
+	PO_TTL_VAL,
+	PO_TD_QTY,
+	PO_TD_VAL,
+	PO_MTH_QTY,
+	PO_MTH_VAL,
+	GRC_INI_PR,
+	GRC_REV_PR,
+	REV_PR_15D_MBQ,
+	MTD_GRC,
+	MIN_GRC_MJ,
+	SALE_BGT,
+	SALE_MTD,
+	SALE_AS_OF,
+	DEBTORS,
+	CREDITORS,
+	LAST_REFRESHED,
+	M0_PR_COVERED,
+	M1_PR_COVERED,
+	M2_PR_COVERED,
+	M3_PR_COVERED,
+	M4_PR_COVERED,
+	M5_PR_COVERED,
+	PPT_TTL,
+	PPT_REC_MTD,
+	PPT_PEND_PASS_GT2,
+	PPT_REC_DAY,
+	FLR_TTL_PO_CNT,
+	FLR_TTL_QTY,
+	FLR_TTL_VAL,
+	FLR_GT3_PO_CNT,
+	FLR_GT3_QTY,
+	FLR_GT3_VAL,
+	FLR_GT7_PO_CNT,
+	FLR_GT7_QTY,
+	FLR_GT7_VAL,
+	PPT_V_TOTAL,
+	PPT_V_PENDING,
+	PPT_V_DONE,
+	PPT_V_HOLD,
+	PPT_V_REJECTED,
+	PPT_PEND_GT3,
+	PPT_PEND_GT7,
+	PPT_PEND_GT30,
+	M0_AUTO_OTB,
+	M1_AUTO_OTB,
+	M2_AUTO_OTB,
+	M3_AUTO_OTB,
+	M4_AUTO_OTB,
+	M5_AUTO_OTB,
+	OVERDUE_PO_QTY,
+	OVERDUE_PO_VAL,
+	STAT_OVR_AGING_QTY,
+	STAT_OVR_AGING_VAL,
+	DC_SHORT_QTY,
+	DC_SHORT_VAL
+) as
+with mx as (select max(REPORT_DATE) rd from V2RETAIL.SILVER.V_BI_BM_DASHBOARD_SUBDIV),
+-- the dashboard's current month on the latest date (rows of sub-divisions without PR-PO data have no label of their own)
+lab as (select max(s.M0_LABEL) m0 from V2RETAIL.SILVER.V_BI_BM_DASHBOARD_SUBDIV s, mx where s.REPORT_DATE = mx.rd),
+pa as (select to_varchar(PO_NUMBER) po, to_varchar(VAR_ART) art, max(upper(trim(SUB_DIV))) sd
+       from V2RETAIL.GOLD.PO_PND_REPORT where nullif(trim(SUB_DIV), '') is not null group by 1, 2),
+pp as (select to_varchar(PO_NUMBER) po, max(upper(trim(SUB_DIV))) sd, count(distinct SUB_DIV) n
+       from V2RETAIL.GOLD.PO_PND_REPORT where nullif(trim(SUB_DIV), '') is not null group by 1),
+mc as (select upper(trim(MAJ_CAT)) mc, max(upper(trim(SUB_DIV))) sd
+       from V2RETAIL.GOLD.PO_PND_REPORT where nullif(trim(SUB_DIV), '') is not null group by 1),
+bm as (select upper(trim(SUB_DIV)) sd from V2RETAIL.SILVER.V_BI_BM_DASHBOARD_SUBDIV, mx where REPORT_DATE = mx.rd group by 1),
+g as (
+  select g.PO_NO, g.PENDING_DAYS, coalesce(g.PENDING_QTY, 0) q, coalesce(g.PENDING_VALUE, 0) v,
+         coalesce(pa.sd, iff(pp.n = 1, pp.sd, null), mc.sd, b.sd) sd
+  from V2RETAIL.GOLD.GE_GRC_PENDING g
+  left join pa on pa.po = g.PO_NO and pa.art = g.ARTICLE
+  left join pp on pp.po = g.PO_NO
+  left join mc on mc.mc = upper(trim(g.MAJ_CATEGORY))
+  left join bm b on b.sd = upper(trim(g.SUB_DIVISION))),
+flr as (
+  select sd,
+    count(distinct iff(q > 0, PO_NO, null))                          FLR_TTL_PO_CNT,
+    sum(q) / 1e3                                                     FLR_TTL_QTY,
+    sum(v) / 1e5                                                     FLR_TTL_VAL,
+    count(distinct iff(q > 0 and PENDING_DAYS > 3, PO_NO, null))     FLR_GT3_PO_CNT,
+    sum(iff(PENDING_DAYS > 3, q, 0)) / 1e3                           FLR_GT3_QTY,
+    sum(iff(PENDING_DAYS > 3, v, 0)) / 1e5                           FLR_GT3_VAL,
+    count(distinct iff(q > 0 and PENDING_DAYS > 7, PO_NO, null))     FLR_GT7_PO_CNT,
+    sum(iff(PENDING_DAYS > 7, q, 0)) / 1e3                           FLR_GT7_QTY,
+    sum(iff(PENDING_DAYS > 7, v, 0)) / 1e5                           FLR_GT7_VAL
+  from g where sd is not null group by 1),
+-- PPT -> PO Routing page, Vendor Presentation tab (PRES + APP), same buckets as the page tiles
+ppt as (
+  select upper(trim(SUB_DIVISION)) sd, sum(VEN_TOTAL) t, sum(VEN_PENDING) p, sum(VEN_DONE) d, sum(VEN_HOLD) h, sum(VEN_REJECTED) r
+  from V2RETAIL.PULSE.V_BI_PPT_ROUTING group by 1),
+-- 15-Dec-2026: pending PPTs by upload age (same PENDING rule as V_BI_PPT_ROUTING: no PO, not rejected / hold / closed)
+-- 15-Dec-2026 (v4, Pinku: "pending ppt 112 in V2Pulse, 80 in the buying portal"): VENDOR presentations only (PRES-*), as the
+-- portal's Vendor Presentation tab; PEND = PENDING PPT now comes from here too (fresh daily) instead of the 24-Nov copy.
+pps as (select max(SNAPSHOT_DATE) d from V2RETAIL.BRONZE.SRM_PPT_ROUTING_PENDING),
+pag as (
+  select upper(trim(r.SUBDIVISION)) sd,
+    count(*) pend,
+    count_if(datediff(day, convert_timezone('Asia/Kolkata', r.CREATED_AT)::date, r.SNAPSHOT_DATE) > 3)  gt3,
+    count_if(datediff(day, convert_timezone('Asia/Kolkata', r.CREATED_AT)::date, r.SNAPSHOT_DATE) > 7)  gt7,
+    count_if(datediff(day, convert_timezone('Asia/Kolkata', r.CREATED_AT)::date, r.SNAPSHOT_DATE) > 30) gt30
+  from V2RETAIL.BRONZE.SRM_PPT_ROUTING_PENDING r join pps on r.SNAPSHOT_DATE = pps.d
+  where r.PPT_NO ilike 'PRES%'
+    and trim(coalesce(r.PO_NUMBER, '')) = ''
+    and lower(coalesce(r.SRM_STATUS, '')) not in ('rejected', 'hold', 'on_hold', 'closed', 'closed_no_po')
+  group by 1),
+-- 15-Dec-2026 (v4): ON HOLD vendor PPTs (PRES-*, status hold, no PO) from the fresh daily BRONZE.SRM_PRESENTATIONS
+phs as (select max(SNAPSHOT_DATE) d from V2RETAIL.BRONZE.SRM_PRESENTATIONS),
+phd as (
+  select upper(trim(p.SUB_DIVISION)) sd, count(*) h
+  from V2RETAIL.BRONZE.SRM_PRESENTATIONS p join phs on p.SNAPSHOT_DATE = phs.d
+  where p.REF_NO ilike 'PRES%' and lower(coalesce(p.STATUS, '')) in ('hold', 'on_hold') and trim(coalesce(p.PO_NUMBER, '')) = ''
+  group by 1),
+-- 15-Dec-2026 (v2, user: "auto otb data is coming wrong"): AUTO OTB per month and DC SHORT from the PR-PO MJ data behind
+-- B&M > PO RAISING (PULSE.PLN_VAR_PO_PR_PO_MJ, copy of SILVER.VW_VAR_PO_PR_PO_MJ_RPT_V every 30 min). Qty in pieces there -> '000;
+-- value in rupees -> lakh. BAND_NO 0 = current month (CM) = the dashboard's M0; m0l guards the month alignment.
+ao as (
+  select upper(trim(SUB_DIV)) sd,
+    max(iff(BAND_NO = 0, upper(to_char(to_date(DEL_MONTH || '-01'), 'MON-YY')), null)) m0l,
+    sum(iff(BAND_NO = 0, AUTO_OTB_Q, 0)) / 1e3 a0, sum(iff(BAND_NO = 1, AUTO_OTB_Q, 0)) / 1e3 a1,
+    sum(iff(BAND_NO = 2, AUTO_OTB_Q, 0)) / 1e3 a2, sum(iff(BAND_NO = 3, AUTO_OTB_Q, 0)) / 1e3 a3,
+    sum(iff(BAND_NO = 4, AUTO_OTB_Q, 0)) / 1e3 a4, sum(iff(BAND_NO = 5, AUTO_OTB_Q, 0)) / 1e3 a5
+  from V2RETAIL.PULSE.PLN_VAR_PO_PR_PO_MJ
+  group by 1),
+-- 15-Dec-2026 (v3): DC SHORT = DC MBQ - DC stock, current month, per MAJ_CAT, never below 0 (see header)
+dcp as (
+  select p.MAJ_CAT, sum(greatest(coalesce(p.BGT_DC_MBQ, 0) - coalesce(p.DC_STK_Q, 0), 0)) * 1000 q
+  from V2RETAIL.AKS_GOLD.MTF_PP_PLAN p
+  where p.MONTH_ID = to_number(to_char(convert_timezone('Asia/Kolkata', current_timestamp())::date, 'YYYYMM'))
+  group by 1),
+dmj as (select MAJ_CAT, max(SUB_DIVISION) sd from V2RETAIL.BRONZE.ZMC_MASTER group by 1),
+dap as (select PERIOD from V2RETAIL.AKS_GOLD.GLD_STATE_MAJCAT_FIX where ACP > 0 group by 1 order by max(BUILT_AT) desc limit 1),
+dac as (select MAJ_CAT, avg(ACP) r from V2RETAIL.AKS_GOLD.GLD_STATE_MAJCAT_FIX where ACP > 0 and PERIOD = (select PERIOD from dap) group by 1),
+daa as (select MAJ_CAT, avg(ACP) r from V2RETAIL.AKS_GOLD.GLD_STATE_MAJCAT_FIX where ACP > 0 group by 1),
+dpo as (select upper(trim(MAJ_CAT)) MAJ_CAT, sum(TOTAL_PO_RAISED_VAL) / nullif(sum(TOTAL_PO_RAISED_QTY), 0) r
+        from V2RETAIL.PULSE.PLN_VAR_PO_PR_PO_MJ where TOTAL_PO_RAISED_QTY > 0 and TOTAL_PO_RAISED_VAL > 0 group by 1),
+dcs as (
+  select upper(trim(dmj.sd)) sd, sum(dcp.q) / 1e3 dcs_q, sum(dcp.q * coalesce(dac.r, daa.r, dpo.r, 0)) / 1e5 dcs_v
+  from dcp join dmj on dmj.MAJ_CAT = dcp.MAJ_CAT
+  left join dac on dac.MAJ_CAT = dcp.MAJ_CAT left join daa on daa.MAJ_CAT = dcp.MAJ_CAT
+  left join dpo on dpo.MAJ_CAT = upper(trim(dcp.MAJ_CAT))
+  group by 1),
+-- 15-Dec-2026: overdue and status-over-ageing open POs from T&A (GOLD.TNA_GRC_PEND_RPT, latest REPORT_DATE)
+tna as (
+  select upper(trim(SUB_DIV)) sd,
+    sum(iff(CRNT_DEL_AGING > 0, PEND_PO_QTY, 0)) / 1e3        od_q,
+    sum(iff(CRNT_DEL_AGING > 0, PEND_PO_VAL, 0)) / 1e5        od_v,
+    sum(iff(CRNT_STAT_OVER_AGING > 0, PEND_PO_QTY, 0)) / 1e3  so_q,
+    sum(iff(CRNT_STAT_OVER_AGING > 0, PEND_PO_VAL, 0)) / 1e5  so_v
+  from V2RETAIL.GOLD.TNA_GRC_PEND_RPT
+  where REPORT_DATE = (select max(REPORT_DATE) from V2RETAIL.GOLD.TNA_GRC_PEND_RPT)
+  group by 1)
+select s.*,
+  cast(f.FLR_TTL_PO_CNT as number(18,2)) FLR_TTL_PO_CNT, cast(f.FLR_TTL_QTY as number(18,2)) FLR_TTL_QTY, cast(f.FLR_TTL_VAL as number(18,2)) FLR_TTL_VAL,
+  cast(f.FLR_GT3_PO_CNT as number(18,2)) FLR_GT3_PO_CNT, cast(f.FLR_GT3_QTY as number(18,2)) FLR_GT3_QTY, cast(f.FLR_GT3_VAL as number(18,2)) FLR_GT3_VAL,
+  cast(f.FLR_GT7_PO_CNT as number(18,2)) FLR_GT7_PO_CNT, cast(f.FLR_GT7_QTY as number(18,2)) FLR_GT7_QTY, cast(f.FLR_GT7_VAL as number(18,2)) FLR_GT7_VAL
+  ,cast(p.t as number(18,2)) PPT_V_TOTAL, cast(iff(s.REPORT_DATE = mx.rd, coalesce(pg.pend, 0), null) as number(18,2)) PPT_V_PENDING, cast(p.d as number(18,2)) PPT_V_DONE,
+  cast(iff(s.REPORT_DATE = mx.rd, coalesce(ph.h, 0), null) as number(18,2)) PPT_V_HOLD, cast(p.r as number(18,2)) PPT_V_REJECTED,
+  -- 15-Dec-2026 additions (latest REPORT_DATE only)
+  cast(iff(s.REPORT_DATE = mx.rd, coalesce(pg.gt3, 0), null) as number(18,2))  PPT_PEND_GT3,
+  cast(iff(s.REPORT_DATE = mx.rd, coalesce(pg.gt7, 0), null) as number(18,2))  PPT_PEND_GT7,
+  cast(iff(s.REPORT_DATE = mx.rd, coalesce(pg.gt30, 0), null) as number(18,2)) PPT_PEND_GT30,
+  cast(a.a0 as number(18,2)) M0_AUTO_OTB, cast(a.a1 as number(18,2)) M1_AUTO_OTB, cast(a.a2 as number(18,2)) M2_AUTO_OTB,
+  cast(a.a3 as number(18,2)) M3_AUTO_OTB, cast(a.a4 as number(18,2)) M4_AUTO_OTB, cast(a.a5 as number(18,2)) M5_AUTO_OTB,
+  cast(t.od_q as number(18,2)) OVERDUE_PO_QTY, cast(t.od_v as number(18,2)) OVERDUE_PO_VAL,
+  cast(t.so_q as number(18,2)) STAT_OVR_AGING_QTY, cast(t.so_v as number(18,2)) STAT_OVR_AGING_VAL,
+  cast(iff(s.REPORT_DATE = mx.rd, coalesce(d.dcs_q, 0), null) as number(18,2)) DC_SHORT_QTY,
+  cast(iff(s.REPORT_DATE = mx.rd, coalesce(d.dcs_v, 0), null) as number(18,2)) DC_SHORT_VAL
+from V2RETAIL.SILVER.V_BI_BM_DASHBOARD_SUBDIV s
+cross join mx
+left join flr f on f.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd
+left join ppt p on p.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd
+left join pag pg on pg.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd
+left join phd ph on ph.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd
+cross join lab
+left join ao a on a.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd and a.m0l = lab.m0
+left join tna t on t.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd
+left join dcs d on d.sd = upper(trim(s.SUB_DIV)) and s.REPORT_DATE = mx.rd;
+-- rows: 1
+'PULSE.V_BI_PPT_ROUTING'|GET_DDL('VIEW','V2RETAIL.PULSE.V_BI_PPT_ROUTING', TRUE)
+PULSE.V_BI_PPT_ROUTING|create or replace view V2RETAIL.PULSE.V_BI_PPT_ROUTING(
+	SNAPSHOT_DATE,
+	PPT_NO,
+	PPT_TYPE,
+	STATUS_BUCKET,
+	SRM_STATUS,
+	DIVISION,
+	SUB_DIVISION,
+	MAJOR_CATEGORY,
+	VENDOR_CODE,
+	VENDOR_NAME,
+	RECEIVED_DATE,
+	PPT_REC_DATE,
+	PENDING_STEP,
+	LAST_DONE_STEP,
+	PO_NUMBER,
+	LOT_AGEING_DAYS,
+	VEN_TOTAL,
+	VEN_PENDING,
+	VEN_DONE,
+	VEN_HOLD,
+	VEN_REJECTED,
+	PD_TOTAL,
+	PD_PENDING,
+	PD_DONE,
+	PD_HOLD,
+	PD_REJECTED,
+	APP_TOTAL,
+	APP_PENDING,
+	APP_DONE,
+	APP_HOLD,
+	APP_REJECTED,
+	LAST_REFRESHED
+) as
+with snap as (select max(snapshot_date) d from V2RETAIL.BRONZE.SRM_PPT_ROUTING_ALL),
+r as (
+  select a.* from V2RETAIL.BRONZE.SRM_PPT_ROUTING_ALL a, snap where a.snapshot_date = snap.d),
+pres as (
+  select presentation_id, max(received_at) received_at
+  from V2RETAIL.BRONZE.SRM_PRESENTATIONS
+  where snapshot_date = (select max(snapshot_date) from V2RETAIL.BRONZE.SRM_PRESENTATIONS)
+  group by 1),
+b as (
+  select r.*, p.received_at,
+    lower(coalesce(r.srm_status, '')) s,
+    trim(coalesce(r.po_number, '')) <> '' has_po,
+    case
+      when lower(coalesce(r.srm_status, '')) = 'rejected' then 'REJECTED'
+      when lower(coalesce(r.srm_status, '')) in ('hold', 'on_hold') then 'ON HOLD'
+      when trim(coalesce(r.po_number, '')) = '' and lower(coalesce(r.srm_status, '')) in ('closed_no_po', 'closed') then 'REJECTED'
+      when trim(coalesce(r.po_number, '')) <> '' or r.current_pending_step_no is null then 'DONE'
+      else 'PENDING'
+    end bucket,
+    case when r.ppt_no ilike 'V2PD%' then 'PD PRESENTATION'
+         when r.ppt_no ilike 'APP%'  then 'APP PRESENTATION'
+         when r.ppt_no ilike 'PRES%' then 'VENDOR PRESENTATION'
+         else 'OTHER' end ppt_type
+  from r left join pres p on p.presentation_id = r.presentation_id
+  where p.received_at is not null
+    and convert_timezone('UTC', p.received_at)::date < r.snapshot_date)
+select
+  snapshot_date                                                    as SNAPSHOT_DATE,
+  ppt_no                                                           as PPT_NO,
+  ppt_type                                                         as PPT_TYPE,
+  bucket                                                           as STATUS_BUCKET,
+  coalesce(srm_status, '(BLANK)')                                  as SRM_STATUS,
+  coalesce(division, '(BLANK)')                                    as DIVISION,
+  coalesce(subdivision, '(BLANK)')                                 as SUB_DIVISION,
+  coalesce(major_category, '(BLANK)')                              as MAJOR_CATEGORY,
+  vendor_code                                                      as VENDOR_CODE,
+  vendor_name                                                      as VENDOR_NAME,
+  convert_timezone('Asia/Kolkata', received_at)::date              as RECEIVED_DATE,
+  convert_timezone('Asia/Kolkata', created_at)::date               as PPT_REC_DATE,
+  case when bucket = 'PENDING' then lpad(current_pending_step_no::varchar, 2, '0') || ' ' || current_pending_step_name end as PENDING_STEP,
+  case when last_done_step_no is not null then lpad(last_done_step_no::varchar, 2, '0') end as LAST_DONE_STEP,
+  po_number                                                        as PO_NUMBER,
+  datediff(day, convert_timezone('Asia/Kolkata', created_at)::date, snapshot_date) as LOT_AGEING_DAYS,
+  -- VENDOR tab = PRES + APP (as on the page)
+  iff(ppt_type in ('VENDOR PRESENTATION', 'APP PRESENTATION'), 1, 0)                          as VEN_TOTAL,
+  iff(ppt_type in ('VENDOR PRESENTATION', 'APP PRESENTATION') and bucket = 'PENDING', 1, 0)   as VEN_PENDING,
+  iff(ppt_type in ('VENDOR PRESENTATION', 'APP PRESENTATION') and bucket = 'DONE', 1, 0)      as VEN_DONE,
+  iff(ppt_type in ('VENDOR PRESENTATION', 'APP PRESENTATION') and bucket = 'ON HOLD', 1, 0)   as VEN_HOLD,
+  iff(ppt_type in ('VENDOR PRESENTATION', 'APP PRESENTATION') and bucket = 'REJECTED', 1, 0)  as VEN_REJECTED,
+  iff(ppt_type = 'PD PRESENTATION', 1, 0)                                                     as PD_TOTAL,
+  iff(ppt_type = 'PD PRESENTATION' and bucket = 'PENDING', 1, 0)                              as PD_PENDING,
+  iff(ppt_type = 'PD PRESENTATION' and bucket = 'DONE', 1, 0)                                 as PD_DONE,
+  iff(ppt_type = 'PD PRESENTATION' and bucket = 'ON HOLD', 1, 0)                              as PD_HOLD,
+  iff(ppt_type = 'PD PRESENTATION' and bucket = 'REJECTED', 1, 0)                             as PD_REJECTED,
+  iff(ppt_type = 'APP PRESENTATION', 1, 0)                                                    as APP_TOTAL,
+  iff(ppt_type = 'APP PRESENTATION' and bucket = 'PENDING', 1, 0)                             as APP_PENDING,
+  iff(ppt_type = 'APP PRESENTATION' and bucket = 'DONE', 1, 0)                                as APP_DONE,
+  iff(ppt_type = 'APP PRESENTATION' and bucket = 'ON HOLD', 1, 0)                             as APP_HOLD,
+  iff(ppt_type = 'APP PRESENTATION' and bucket = 'REJECTED', 1, 0)                            as APP_REJECTED,
+  (select to_varchar(convert_timezone('Asia/Kolkata', max(loaded_at)::timestamp_ntz), 'DD-Mon-YYYY HH24:MI') || ' IST'
+     from V2RETAIL.BRONZE.SRM_PPT_ROUTING_ALL)                     as LAST_REFRESHED
+from b;
+-- rows: 1
+'PULSE.V_BI_PPT_TO_MDM'|GET_DDL('VIEW','V2RETAIL.PULSE.V_BI_PPT_TO_MDM', TRUE)
+PULSE.V_BI_PPT_TO_MDM|create or replace view V2RETAIL.PULSE.V_BI_PPT_TO_MDM(
+	AS_OF,
+	PPT_TYPE,
+	PRESENTATION_ID,
+	PPT_NO,
+	RETAIL_ROUTING_NO,
+	LAST_DONE,
+	CURRENT_STATUS,
+	REMARKS_STATUS,
+	PR_AGE,
+	LOT_AGE,
+	DIVISION,
+	MAJ_CAT_CD,
+	DIV,
+	SUB_DIV,
+	MC_DESC,
+	PHYSICAL_PPT,
+	DIGITAL_PPT,
+	FULLY_FAILED,
+	REGISTERED_VENDOR,
+	NON_REGISTERED_VENDOR,
+	VENDOR_CODE,
+	VENDOR_NAME,
+	CITY,
+	CONTACT_NO,
+	PPT_TAKEN_BY,
+	LEAD_TIME_DAYS,
+	PPT_STATUS_CODE,
+	NO_OF_DESIGN_SHOW,
+	NO_OF_DESIGN_ACCEPTED,
+	NO_OF_DESIGN_BALANCED,
+	ACTUAL_START_DATE,
+	ACTUAL_END_DATE,
+	ACTUAL_START_TIME,
+	ACTUAL_END_TIME,
+	REMARKS,
+	CREATION_DATE,
+	CREATION_DATE_TXT,
+	CREATED_BY,
+	DISTRICT,
+	STREET_AND_HOUSE_NUMBER,
+	VENDOR_ADDRESS2,
+	VENDOR_ADDRESS,
+	VENDOR_NAME2,
+	CREATED_TIME,
+	FAILED_REMARKS,
+	FAILED_BY,
+	FAILED_ON,
+	FAILED_AT,
+	SOURCE,
+	SNAPSHOT_TAKEN_AT,
+	CODE,
+	NAME,
+	SYNCED_AT,
+	PPT_NO_PENDING,
+	PPT_NO_HOLD,
+	PPT_NO_REJECTED,
+	PPT_NO_DONE,
+	CRNT_WIP,
+	LOT_AGE_BAND,
+	PPT_F,
+	TD_DONE_F,
+	AGE_00_03_F,
+	AGE_04_07_F,
+	AGE_GT_07_F,
+	PROC_04_10_F,
+	PROC_11_15_F,
+	PROC_16_PLUS_F,
+	LAST_REFRESHED
+) COMMENT='V2Pulse dataset ppt_to_mdm: the CRTN_WIP_PPT TO MDM REPORT Excel (PO COMMITEE 02-PPT TO PO REPORT-SAP, files -PRES and -V2PD), one row per presentation per snapshot day, every Excel column in Excel order plus 1/0 flags for the summary sheets. PPT_TYPE = prefix of PPT NO (PRES / V2PD) = which of the two daily files. LOT SUB DIV SUMMARY bands use PR AGE and TD DONE = LOT AGE 0; PROCESS OVER AGEING 04-10 counts PR AGE <= 10 - all as the 16-Oct Excel computes them. Source SILVER.SRM_PPT_ROUTING_EXPORT_LINE (empty until the ppt_routing loader runs).'
+ as
+SELECT
+  l.SNAPSHOT_DATE AS AS_OF, SPLIT_PART(l.PPT_NO, '-', 1) AS PPT_TYPE, l.PRESENTATION_ID, l.PPT_NO, l.RETAIL_ROUTING_NO, l.LAST_DONE,
+  l.CURRENT_STATUS, l.REMARKS_STATUS, l.PR_AGE, l.LOT_AGE, l.DIVISION, l.MAJ_CAT_CD, l.DIV, l.SUB_DIV, l.MC_DESC,
+  IFF(l.IS_PHYSICAL_PPT, 'Y', '') AS PHYSICAL_PPT, IFF(l.IS_DIGITAL_PPT, 'Y', '') AS DIGITAL_PPT, IFF(l.IS_FULLY_FAILED, 'Y', '') AS FULLY_FAILED,
+  IFF(l.IS_REGISTERED_VENDOR, 'Y', '') AS REGISTERED_VENDOR, IFF(l.IS_NON_REGISTERED_VENDOR, 'Y', '') AS NON_REGISTERED_VENDOR,
+  l.VENDOR_CODE, l.VENDOR_NAME, l.CITY, l.CONTACT_NO, l.PPT_TAKEN_BY, l.LEAD_TIME_DAYS, l.PPT_STATUS_CODE,
+  l.NO_OF_DESIGN_SHOW, l.NO_OF_DESIGN_ACCEPTED, l.NO_OF_DESIGN_BALANCED, l.ACTUAL_START_DATE, l.ACTUAL_END_DATE,
+  TO_VARCHAR(l.ACTUAL_START_AT, 'HH24:MI:SS') AS ACTUAL_START_TIME, TO_VARCHAR(l.ACTUAL_END_AT, 'HH24:MI:SS') AS ACTUAL_END_TIME,
+  l.REMARKS, l.CREATION_AT_IST::DATE AS CREATION_DATE, TO_VARCHAR(l.CREATION_AT_IST, 'DD-MM-YYYY') AS CREATION_DATE_TXT, l.CREATED_BY,
+  l.DISTRICT, l.STREET_AND_HOUSE_NUMBER, l.VENDOR_ADDRESS2, l.VENDOR_ADDRESS, l.VENDOR_NAME2,
+  TO_VARCHAR(l.CREATED_TIME_IST, 'DD-MM-YYYY HH24:MI:SS') AS CREATED_TIME, l.FAILED_REMARKS, l.FAILED_BY,
+  TO_VARCHAR(l.FAILED_ON_IST, 'DD-MM-YYYY HH24:MI:SS') AS FAILED_ON, l.FAILED_AT, l.SOURCE,
+  TO_VARCHAR(CONVERT_TIMEZONE('Asia/Kolkata', l.SNAPSHOT_TAKEN_AT), 'DD-MM-YYYY HH24:MI') AS SNAPSHOT_TAKEN_AT, l.CODE, l.NAME,
+  TO_VARCHAR(CONVERT_TIMEZONE('Asia/Kolkata', l.LOADED_AT), 'DD-MM-YYYY HH24:MI') AS SYNCED_AT,
+  IFF(UPPER(l.PPT_STATUS_CODE) = 'PENDING', l.PPT_NO, NULL) AS PPT_NO_PENDING,
+  IFF(UPPER(l.PPT_STATUS_CODE) = 'HOLD', l.PPT_NO, NULL) AS PPT_NO_HOLD,
+  IFF(UPPER(l.PPT_STATUS_CODE) = 'REJECTED', l.PPT_NO, NULL) AS PPT_NO_REJECTED,
+  IFF(UPPER(l.PPT_STATUS_CODE) = 'DONE', l.PPT_NO, NULL) AS PPT_NO_DONE,
+  '#' || COALESCE(l.RETAIL_ROUTING_NO, '?') || ' ' || COALESCE(l.CURRENT_STATUS, '') AS CRNT_WIP,
+  CASE WHEN l.PR_AGE <= 3 THEN '00-03 DAYS' WHEN l.PR_AGE <= 7 THEN '04-07 DAYS' ELSE '>07 DAYS' END AS LOT_AGE_BAND,
+  1 AS PPT_F, IFF(l.LOT_AGE = 0, 1, 0) AS TD_DONE_F,
+  IFF(l.PR_AGE <= 3, 1, 0) AS AGE_00_03_F, IFF(l.PR_AGE BETWEEN 4 AND 7, 1, 0) AS AGE_04_07_F, IFF(l.PR_AGE > 7, 1, 0) AS AGE_GT_07_F,
+  IFF(l.PR_AGE <= 10, 1, 0) AS PROC_04_10_F, IFF(l.PR_AGE BETWEEN 11 AND 15, 1, 0) AS PROC_11_15_F, IFF(l.PR_AGE >= 16, 1, 0) AS PROC_16_PLUS_F,
+  TO_VARCHAR(CONVERT_TIMEZONE('Asia/Kolkata', l.SNAPSHOT_TAKEN_AT), 'DD-Mon-YYYY HH24:MI') || ' IST' AS LAST_REFRESHED
+FROM V2RETAIL.SILVER.SRM_PPT_ROUTING_EXPORT_LINE l;
+-- rows: 1
+'PULSE.V_BI_PPT_TO_PO_SRC'|GET_DDL('VIEW','V2RETAIL.PULSE.V_BI_PPT_TO_PO_SRC', TRUE)
+PULSE.V_BI_PPT_TO_PO_SRC|create or replace view V2RETAIL.PULSE.V_BI_PPT_TO_PO_SRC(
+	STATUS,
+	PPT_NUMBER,
+	PPT_TYPE,
+	VENDOR_CODE,
+	VENDOR_NAME,
+	DIVISION,
+	SUB_DIVISION,
+	MAJOR_CATEGORY,
+	PPT_REC_DATE,
+	LAST_DONE,
+	CURRENT_STATUS,
+	STEPS_DONE,
+	LOT_AGEING_DAYS,
+	PROCESS_AGEING_DAYS,
+	LAST_UPDATE,
+	GAP,
+	ATR,
+	PO_OFFICER,
+	PO_NUMBER,
+	PO_DATE,
+	PPT_REC_DAY,
+	PPT_REC_MONTH,
+	PPTS,
+	P_PPT_NUMBER,
+	P_PPT_TYPE,
+	P_VENDOR_CODE,
+	P_VENDOR_NAME,
+	P_DIVISION,
+	P_SUB_DIVISION,
+	P_MAJOR_CATEGORY,
+	P_PPT_REC_DATE,
+	P_LAST_DONE,
+	P_CURRENT_STATUS,
+	P_STEPS_DONE,
+	P_LOT_AGEING_DAYS,
+	P_PROCESS_AGEING_DAYS,
+	P_LAST_UPDATE,
+	P_PO_OFFICER,
+	D_PPT_NUMBER,
+	D_PPT_TYPE,
+	D_VENDOR_CODE,
+	D_VENDOR_NAME,
+	D_DIVISION,
+	D_SUB_DIVISION,
+	D_MAJOR_CATEGORY,
+	D_PPT_REC_DATE,
+	D_CURRENT_STATUS,
+	D_LOT_AGEING_DAYS,
+	D_LAST_UPDATE,
+	D_PO_NUMBER,
+	D_PO_DATE,
+	PENDING,
+	DONE,
+	ON_HOLD,
+	CLOSED_NO_PO,
+	LOT_00_03,
+	LOT_04_07,
+	LOT_08_15,
+	LOT_16_30,
+	LOT_GT_30,
+	PR_00_03,
+	PR_04_07,
+	PR_08_15,
+	PR_16_30,
+	PR_GT_30,
+	LAST_REFRESHED
+) COMMENT='V2Pulse dataset bm_ppt_to_po: PPT TO PO report (PPT TO PO CREATION FORMAT.xlsx PENDING / DONE / ALL) and ONE LINER (DIV / SUB DIV / ROUTING x ageing). One row per vendor presentation (PRES / APP, apparel MENS KIDS LADIES). PENDING = BRONZE.SRM_PPT_ROUTING_PENDING latest snapshot (buying portal routing, hold excluded); DONE / ON HOLD / CLOSED NO PO = BRONZE.SRM_PRESENTATIONS latest snapshot (rejected excluded). Only the newest load of the latest snapshot is read (safe for a 2nd same-day load, e.g. 12:00 IST). P_* / D_* columns = same fields only for PENDING / DONE rows (V2Pulse has no per-tab filter). GAP / ATR are manual remarks (blank). PO_OFFICER = sub div x stage (article creation / costing onward) from the 25-Nov Excel. Built 26-Nov-2026 piyush.'
+ as
+with
+stp as (
+  select current_pending_step_no no, max(current_pending_step_name) nm from V2RETAIL.BRONZE.SRM_PPT_ROUTING_PENDING group by 1
+  union all select 14, 'Costing Approval L1 (Division)'
+),
+snap as (select max(snapshot_date) d, max(loaded_at) ld from V2RETAIL.BRONZE.SRM_PPT_ROUTING_PENDING),
+pen as (
+  select r.presentation_id, r.ppt_no, r.vendor_code, r.vendor_name, r.division, r.subdivision, r.major_category,
+         r.created_at, r.last_update_at, r.last_done_at, r.current_pending_step_no cur_no, r.current_pending_step_name cur_nm,
+         r.steps_done, r.last_done_step_no ld_no, r.snapshot_date
+  from V2RETAIL.BRONZE.SRM_PPT_ROUTING_PENDING r, snap
+  where r.snapshot_date = snap.d and r.loaded_at >= dateadd(minute, -10, snap.ld) and r.ppt_source = 'PRES' and upper(r.division) in ('MENS', 'KIDS', 'LADIES')
+),
+pres as (
+  select * from V2RETAIL.BRONZE.SRM_PRESENTATIONS
+  where snapshot_date = (select max(snapshot_date) from V2RETAIL.BRONZE.SRM_PRESENTATIONS)
+    and loaded_at >= (select dateadd(minute, -10, max(loaded_at)) from V2RETAIL.BRONZE.SRM_PRESENTATIONS)
+),
+vn as (
+  select presentation_id, max(vendor_name) vendor_name from (
+    select presentation_id, vendor_name from V2RETAIL.BRONZE.SRM_PPT_ROUTING_PENDING
+    union all select presentation_id, vendor_name from V2RETAIL.BRONZE.SRM_PPT_ROUTING_ALL) group by 1
+),
+lf as (select ltrim(lifnr, '0') vc, max(name1) name1 from V2RETAIL.BRONZE.LFA1 group by 1),
+oth as (
+  select p.presentation_id, p.ref_no ppt_no, p.vendor_code, coalesce(vn.vendor_name, lf.name1) vendor_name, p.division,
+         p.sub_division subdivision, p.major_category, p.created_at, p.updated_at last_update_at, p.po_number, p.po_created_at,
+         p.closed_at, p.status
+  from pres p
+  left join vn on vn.presentation_id = p.presentation_id
+  left join lf on lf.vc = ltrim(p.vendor_code, '0')
+  where p.ref_no not ilike 'V2PD%' and upper(p.division) in ('MENS', 'KIDS', 'LADIES')
+    and p.status in ('po_created', 'closed_with_po', 'closed_no_po', 'hold')
+    and p.presentation_id not in (select presentation_id from pen)
+),
+typ as (select presentation_id, upper(replace(submission_type, '_', ' ')) ppt_type from pres),
+off as (
+  select * from values
+    ('IA','ART','ABHAY'), ('IB','ART','ABHAY'), ('IB','COST','ASHISH JI'), ('IG','ART','ABHAY'), ('IG','COST','ASHISH JI'),
+    ('KI','ART','ABHAY'), ('KI','COST','ASHISH JI'), ('KG-U','ART','ABHAY'), ('KG-U','COST','ASHISH JI'),
+    ('KB-L','ART','BIKELAL'), ('KB-L','COST','VISHAL'), ('KBW-L','ART','BIKELAL'), ('KG-L','COST','VISHAL'),
+    ('KB-SETS','ART','POOJA'), ('KB-SETS','COST','RANDHIR'), ('KB-U','ART','SHIVANK'), ('KB-U','COST','MANU'),
+    ('LK&L','ART','SHYAM SUNDER'), ('LK&L','COST','SHYAM SUNDER'), ('LN&L','ART','SHYAM SUNDER'), ('LN&L','COST','SHYAM SUNDER'),
+    ('LL','ART','PREETI'), ('LL','COST','VIKAS') as t(sub_div, stage, officer)
+),
+u as (
+  select 'PENDING' status, p.presentation_id, p.ppt_no, p.vendor_code, p.vendor_name, p.division, p.subdivision, p.major_category,
+         p.created_at, p.last_update_at,
+         '#' || p.ld_no || ' ' || coalesce(s1.nm, 'Step ' || p.ld_no) last_done,
+         '#' || p.cur_no || ' ' || p.cur_no_nm current_status,
+         p.steps_done || '/22' steps_done,
+         greatest(0, datediff(day, convert_timezone('Asia/Kolkata', p.created_at)::date, p.snapshot_date)) lot_age,
+         greatest(0, datediff(day, convert_timezone('Asia/Kolkata', coalesce(p.last_done_at, p.created_at))::date, p.snapshot_date)) proc_age,
+         null::varchar po_number, null::timestamp_tz po_at, iff(p.cur_no <= 7, 'ART', 'COST') stage
+  from (select pen.*, cur_nm cur_no_nm from pen) p left join stp s1 on s1.no = p.ld_no
+  union all
+  select case when o.status in ('po_created', 'closed_with_po') then 'DONE' when o.status = 'hold' then 'ON HOLD' else 'CLOSED NO PO' end,
+         o.presentation_id, o.ppt_no, o.vendor_code, o.vendor_name, o.division, o.subdivision, o.major_category, o.created_at, o.last_update_at,
+         null, case o.status when 'po_created' then 'PO CREATED' when 'closed_with_po' then 'CLOSED WITH PO' when 'hold' then 'ON HOLD' else 'CLOSED NO PO' end,
+         null,
+         iff(o.po_created_at is null, null, greatest(0, datediff(day, convert_timezone('Asia/Kolkata', o.created_at)::date, convert_timezone('Asia/Kolkata', o.po_created_at)::date))),
+         null, o.po_number, o.po_created_at, null
+  from oth o
+),
+f as (
+  select u.*, t.ppt_type,
+    ltrim(replace(replace(replace(to_varchar(convert_timezone('Asia/Kolkata', u.created_at)::timestamp_ntz, 'DD Mon YYYY, HH12:MI AM'), ', 0', ', '), ' AM', ' am'), ' PM', ' pm'), '0') rec_txt,
+    ltrim(replace(replace(replace(to_varchar(convert_timezone('Asia/Kolkata', u.last_update_at)::timestamp_ntz, 'DD Mon YYYY, HH12:MI AM'), ', 0', ', '), ' AM', ' am'), ' PM', ' pm'), '0') upd_txt,
+    convert_timezone('Asia/Kolkata', u.created_at)::date rec_date,
+    o.officer
+  from u left join typ t on t.presentation_id = u.presentation_id
+  left join off o on o.sub_div = upper(u.subdivision) and o.stage = u.stage
+)
+select
+  status                                    as STATUS,
+  ppt_no                                    as PPT_NUMBER,
+  ppt_type                                  as PPT_TYPE,
+  vendor_code                               as VENDOR_CODE,
+  vendor_name                               as VENDOR_NAME,
+  division                                  as DIVISION,
+  subdivision                               as SUB_DIVISION,
+  major_category                            as MAJOR_CATEGORY,
+  rec_txt                                   as PPT_REC_DATE,
+  last_done                                 as LAST_DONE,
+  current_status                            as CURRENT_STATUS,
+  steps_done                                as STEPS_DONE,
+  lot_age                                   as LOT_AGEING_DAYS,
+  proc_age                                  as PROCESS_AGEING_DAYS,
+  upd_txt                                   as LAST_UPDATE,
+  null::varchar                             as GAP,
+  null::varchar                             as ATR,
+  officer                                   as PO_OFFICER,
+  po_number                                 as PO_NUMBER,
+  convert_timezone('Asia/Kolkata', po_at)::date as PO_DATE,
+  rec_date                                  as PPT_REC_DAY,
+  to_varchar(rec_date, 'YYYY-MM')           as PPT_REC_MONTH,
+  1                                         as PPTS,
+  iff(status = 'PENDING', ppt_no, null)          as P_PPT_NUMBER,
+  iff(status = 'PENDING', ppt_type, null)        as P_PPT_TYPE,
+  iff(status = 'PENDING', vendor_code, null)     as P_VENDOR_CODE,
+  iff(status = 'PENDING', vendor_name, null)     as P_VENDOR_NAME,
+  iff(status = 'PENDING', division, null)        as P_DIVISION,
+  iff(status = 'PENDING', subdivision, null)     as P_SUB_DIVISION,
+  iff(status = 'PENDING', major_category, null)  as P_MAJOR_CATEGORY,
+  iff(status = 'PENDING', rec_txt, null)         as P_PPT_REC_DATE,
+  iff(status = 'PENDING', last_done, null)       as P_LAST_DONE,
+  iff(status = 'PENDING', current_status, null)  as P_CURRENT_STATUS,
+  iff(status = 'PENDING', steps_done, null)      as P_STEPS_DONE,
+  iff(status = 'PENDING', lot_age, null)         as P_LOT_AGEING_DAYS,
+  iff(status = 'PENDING', proc_age, null)        as P_PROCESS_AGEING_DAYS,
+  iff(status = 'PENDING', upd_txt, null)         as P_LAST_UPDATE,
+  iff(status = 'PENDING', officer, null)         as P_PO_OFFICER,
+  iff(status = 'DONE', ppt_no, null)             as D_PPT_NUMBER,
+  iff(status = 'DONE', ppt_type, null)           as D_PPT_TYPE,
+  iff(status = 'DONE', vendor_code, null)        as D_VENDOR_CODE,
+  iff(status = 'DONE', vendor_name, null)        as D_VENDOR_NAME,
+  iff(status = 'DONE', division, null)           as D_DIVISION,
+  iff(status = 'DONE', subdivision, null)        as D_SUB_DIVISION,
+  iff(status = 'DONE', major_category, null)     as D_MAJOR_CATEGORY,
+  iff(status = 'DONE', rec_txt, null)            as D_PPT_REC_DATE,
+  iff(status = 'DONE', current_status, null)     as D_CURRENT_STATUS,
+  iff(status = 'DONE', lot_age, null)            as D_LOT_AGEING_DAYS,
+  iff(status = 'DONE', upd_txt, null)            as D_LAST_UPDATE,
+  iff(status = 'DONE', po_number, null)          as D_PO_NUMBER,
+  iff(status = 'DONE', convert_timezone('Asia/Kolkata', po_at)::date, null) as D_PO_DATE,
+  iff(status = 'PENDING', 1, 0)                  as PENDING,
+  iff(status = 'DONE', 1, 0)                     as DONE,
+  iff(status = 'ON HOLD', 1, 0)                  as ON_HOLD,
+  iff(status = 'CLOSED NO PO', 1, 0)             as CLOSED_NO_PO,
+  iff(status = 'PENDING' and lot_age <= 3, 1, 0)                  as LOT_00_03,
+  iff(status = 'PENDING' and lot_age between 4 and 7, 1, 0)       as LOT_04_07,
+  iff(status = 'PENDING' and lot_age between 8 and 15, 1, 0)      as LOT_08_15,
+  iff(status = 'PENDING' and lot_age between 16 and 30, 1, 0)     as LOT_16_30,
+  iff(status = 'PENDING' and lot_age > 30, 1, 0)                  as LOT_GT_30,
+  iff(status = 'PENDING' and proc_age <= 3, 1, 0)                 as PR_00_03,
+  iff(status = 'PENDING' and proc_age between 4 and 7, 1, 0)      as PR_04_07,
+  iff(status = 'PENDING' and proc_age between 8 and 15, 1, 0)     as PR_08_15,
+  iff(status = 'PENDING' and proc_age between 16 and 30, 1, 0)    as PR_16_30,
+  iff(status = 'PENDING' and proc_age > 30, 1, 0)                 as PR_GT_30,
+  (select to_varchar(convert_timezone('America/Los_Angeles', 'Asia/Kolkata', max(loaded_at)), 'DD-Mon-YYYY HH24:MI') || ' IST'
+     from V2RETAIL.BRONZE.SRM_PPT_ROUTING_PENDING) as LAST_REFRESHED
+from f;
+-- rows: 1
+'PULSE.V_BI_SRM_PPT_PENDING'|GET_DDL('VIEW','V2RETAIL.PULSE.V_BI_SRM_PPT_PENDING', TRUE)
+PULSE.V_BI_SRM_PPT_PENDING|create or replace view V2RETAIL.PULSE.V_BI_SRM_PPT_PENDING(
+	AS_OF,
+	PPT_NUMBER,
+	PPT_TYPE,
+	VENDOR_CODE,
+	VENDOR_NAME,
+	SEG,
+	DIVISION,
+	SUB_DIV,
+	MAJOR_CATEGORY,
+	STEP,
+	SRM_STATUS,
+	LOT_AGEING,
+	PROCESS_AGEING,
+	STEPS_DONE,
+	AGE_BAND,
+	OVER30_F,
+	PO_F,
+	ROW_F
+) COMMENT='V2Pulse dataset: PPT PO Routing Pending'
+ as select r.SNAPSHOT_DATE AS_OF, r.PPT_NUMBER, r.PPT_TYPE, r.VENDOR_CODE, r.VENDOR_NAME, r.SEGMENT SEG, r.DIVISION,
+       r.SUB_DIVISION SUB_DIV, r.MAJOR_CATEGORY, lpad(r.CURRENT_PENDING_STEP_NO::string, 2, '0') || ' · ' || r.CURRENT_STATUS STEP,
+       coalesce(r.SRM_STATUS, 'Blank') SRM_STATUS, r.LOT_AGEING, r.PROCESS_AGEING, r.STEPS_DONE,
+       case when r.LOT_AGEING is null then '9 · Unknown' when r.LOT_AGEING <= 7 then '1 · 0-7 days' when r.LOT_AGEING <= 15 then '2 · 8-15 days' when r.LOT_AGEING <= 30 then '3 · 16-30 days' when r.LOT_AGEING <= 60 then '4 · 31-60 days' else '5 · Over 60 days' end AGE_BAND, iff(r.LOT_AGEING > 30, 1, 0) OVER30_F,
+       iff(coalesce(r.PO_NUMBER::string, '') <> '', 1, 0) PO_F, 1 ROW_F
+from V2RETAIL.PULSE.V_RPT_SRM_PPT_PENDING r;
+-- rows: 1
+'PULSE.V_BI_SRM_PPT_ROUTING_EXPORT'|GET_DDL('VIEW','V2RETAIL.PULSE.V_BI_SRM_PPT_ROUTING_EXPORT', TRUE)
+PULSE.V_BI_SRM_PPT_ROUTING_EXPORT|create or replace view V2RETAIL.PULSE.V_BI_SRM_PPT_ROUTING_EXPORT(
+	AS_OF,
+	PPT_NO,
+	CURRENT_STATUS,
+	LAST_DONE,
+	SOURCE,
+	DIVISION,
+	DIV,
+	SUB_DIV,
+	MAJ_CAT_CD,
+	MC_DESC,
+	VENDOR_CODE,
+	VENDOR_NAME,
+	CITY,
+	PPT_TAKEN_BY,
+	PR_AGE,
+	LOT_AGE,
+	DESIGNS_SHOWN,
+	DESIGNS_ACCEPTED,
+	DESIGNS_BALANCE,
+	AGE_BAND,
+	PHYSICAL_F,
+	DIGITAL_F,
+	FAILED_F,
+	REGISTERED_F,
+	OVER7_F,
+	ROW_F,
+	LAST_REFRESHED
+) COMMENT='V2Pulse dataset: PPT Routing WIP export with 1/0 flags and lot-age band (latest snapshot)'
+ as
+SELECT r.SNAPSHOT_DATE AS_OF, r.PPT_NO, r.CURRENT_STATUS, r.LAST_DONE, r.SOURCE, r.DIVISION, r."DIV", r.SUB_DIV,
+       r.MAJ_CAT_CD, r.MC_DESC, r.VENDOR_CODE, r.VENDOR_NAME, r.CITY, r.PPT_TAKEN_BY, r.PR_AGE, r.LOT_AGE,
+       r.DESIGNS_SHOWN, r.DESIGNS_ACCEPTED, r.DESIGNS_BALANCE,
+       CASE WHEN r.LOT_AGE IS NULL THEN '9 · Unknown' WHEN r.LOT_AGE <= 3 THEN '1 · 0-3 days'
+            WHEN r.LOT_AGE <= 7 THEN '2 · 4-7 days' WHEN r.LOT_AGE <= 15 THEN '3 · 8-15 days'
+            WHEN r.LOT_AGE <= 30 THEN '4 · 16-30 days' ELSE '5 · Over 30 days' END AGE_BAND,
+       IFF(r.PHYSICAL_PPT = 'Y', 1, 0) PHYSICAL_F, IFF(r.DIGITAL_PPT = 'Y', 1, 0) DIGITAL_F,
+       IFF(r.FULLY_FAILED = 'Y', 1, 0) FAILED_F, IFF(r.REGISTERED_VENDOR = 'Y', 1, 0) REGISTERED_F,
+       IFF(r.LOT_AGE > 7, 1, 0) OVER7_F, 1 ROW_F, r.LAST_REFRESHED
+FROM V2RETAIL.PULSE.V_RPT_SRM_PPT_ROUTING_EXPORT r;
+-- rows: 1
+'PULSE.V_BM_PPT_DAILY'|GET_DDL('VIEW','V2RETAIL.PULSE.V_BM_PPT_DAILY', TRUE)
+PULSE.V_BM_PPT_DAILY|create or replace view V2RETAIL.PULSE.V_BM_PPT_DAILY(
+	PPT_DATE,
+	SEG,
+	DIVISION,
+	SUB_DIV,
+	PPT_REC,
+	PEND_GT2,
+	LAST_REFRESHED
+) as
+with keys as (
+  select upper(trim(sub_div)) sub_div, max(seg) seg, max(division) divn
+  from V2RETAIL.PULSE.BM_DASHBOARD_SUBDIV
+  where report_date = (select max(report_date) from V2RETAIL.PULSE.BM_DASHBOARD_SUBDIV)
+  group by 1),
+pres as (
+  select upper(trim(sub_division)) sub_div,
+         convert_timezone('Asia/Kolkata', coalesce(received_at, created_at))::date ppt_date, count(*) ppt_rec
+  from V2RETAIL.BRONZE.SRM_PRESENTATIONS
+  where snapshot_date = (select max(snapshot_date) from V2RETAIL.BRONZE.SRM_PRESENTATIONS)
+    and source = 'portal' and coalesce(status, '') <> 'rejected'
+  group by 1, 2),
+pend as (
+  select upper(trim(subdivision)) sub_div,
+         convert_timezone('Asia/Kolkata', created_at)::date ppt_date,
+         count_if(datediff(day, convert_timezone('Asia/Kolkata', created_at)::date, snapshot_date) > 2) pend_gt2
+  from V2RETAIL.BRONZE.SRM_PPT_ROUTING_PENDING
+  where snapshot_date = (select max(snapshot_date) from V2RETAIL.BRONZE.SRM_PPT_ROUTING_PENDING)
+  group by 1, 2),
+j as (
+  select coalesce(p.sub_div, q.sub_div) sub_div, coalesce(p.ppt_date, q.ppt_date) ppt_date,
+         coalesce(p.ppt_rec, 0) ppt_rec, coalesce(q.pend_gt2, 0) pend_gt2
+  from pres p full outer join pend q on q.sub_div = p.sub_div and q.ppt_date = p.ppt_date)
+select j.ppt_date as PPT_DATE,
+       coalesce(k.seg, 'NOT IN B&M') as SEG,
+       coalesce(k.divn, j.sub_div, '(BLANK)') as DIVISION,
+       coalesce(j.sub_div, '(BLANK)') as SUB_DIV,
+       j.ppt_rec as PPT_REC,
+       j.pend_gt2 as PEND_GT2,
+       (select to_varchar(convert_timezone('Asia/Kolkata', max(loaded_at)::timestamp_ntz), 'DD-Mon-YYYY HH24:MI') || ' IST'
+          from V2RETAIL.BRONZE.SRM_PRESENTATIONS) as LAST_REFRESHED
+from j left join keys k on k.sub_div = j.sub_div
+where j.ppt_rec + j.pend_gt2 > 0;
+-- rows: 1
+'PULSE.V_MST_BM_ROUTING_MASTER'|GET_DDL('VIEW','V2RETAIL.PULSE.V_MST_BM_ROUTING_MASTER', TRUE)
+PULSE.V_MST_BM_ROUTING_MASTER|create or replace view V2RETAIL.PULSE.V_MST_BM_ROUTING_MASTER(
+	SEQ,
+	LOB,
+	DEPT,
+	SUB_DEPT,
+	ROUTING_TYPE,
+	MACRO_ROUTING,
+	MICRO_ROUTING
+) as
+with r as (
+  select upper(regexp_replace(trim(macro_routing),'[[:space:]]+',' ')) macro_routing,
+         upper(regexp_replace(trim(micro_routing),'[[:space:]]+',' ')) micro_routing, snapshot_date
+  from V2RETAIL.BRONZE.SRM_ROUTING_CURRENT_STATUS
+  where nullif(trim(macro_routing),'') is not null and nullif(trim(micro_routing),'') is not null),
+u as (  -- one row per MICRO ROUTING (no duplicates); macro taken from the latest SRM snapshot
+  select micro_routing, macro_routing from r
+  qualify row_number() over (partition by micro_routing order by snapshot_date desc, macro_routing) = 1)
+select row_number() over (order by decode(u.macro_routing,'FABRIC ORDER',1,'CUTTING',2,'STITCHING',3,'FINISHING',4,'DISPATCH',5,'GATE ENTRY',6,'OTHER',7,8), coalesce(o.process_seq,99999), u.micro_routing) as SEQ,
+  'APPAREL' as LOB, 'B&M' as DEPT, 'T&A' as SUB_DEPT, 'PO ROUTING' as ROUTING_TYPE,
+  u.macro_routing as MACRO_ROUTING, u.micro_routing as MICRO_ROUTING
+from u left join V2RETAIL.PULSE.BM_ROUTING_MICRO_ORDER o on o.micro_routing=u.micro_routing;
+-- rows: 1
+'PULSE.V_MST_PPT_TO_PO'|GET_DDL('VIEW','V2RETAIL.PULSE.V_MST_PPT_TO_PO', TRUE)
+PULSE.V_MST_PPT_TO_PO|create or replace view V2RETAIL.PULSE.V_MST_PPT_TO_PO(
+	STATUS,
+	PPT_NUMBER,
+	PPT_TYPE,
+	VENDOR_CODE,
+	VENDOR_NAME,
+	DIVISION,
+	SUB_DIVISION,
+	MAJOR_CATEGORY,
+	PPT_REC_DATE,
+	LAST_DONE,
+	CURRENT_STATUS,
+	STEPS_DONE,
+	LOT_AGEING_DAYS,
+	PROCESS_AGEING_DAYS,
+	LAST_UPDATE,
+	GAP,
+	ATR,
+	PO_OFFICER,
+	PO_NUMBER,
+	PO_DATE,
+	PPT_REC_MONTH,
+	PENDING,
+	DONE,
+	ON_HOLD,
+	CLOSED_NO_PO,
+	LOT_00_03,
+	LOT_04_07,
+	LOT_08_15,
+	LOT_16_30,
+	LOT_GT_30,
+	PR_00_03,
+	PR_04_07,
+	PR_08_15,
+	PR_16_30,
+	PR_GT_30,
+	LAST_REFRESHED,
+	ROW_NO
+) COMMENT='Rows for the MIS pages /mis/ppt-to-po (PPT TO PO REPORT: PENDING / DONE / ALL) and /mis/ppt-oneliner (ONE LINER: DIV / SUB DIV / ROUTING x ageing buckets), master bm-ppt-to-po. One row per vendor presentation; same data as dataset bm_ppt_to_po (PULSE.V_BI_PPT_TO_PO = daily table PULSE.BM_PPT_TO_PO_T, refreshed 07:15 + 10:15 IST). LOT_*/PR_* = 1/0 bucket flags on PENDING rows. 26-Nov-2026 piyush.'
+ as
+SELECT STATUS, PPT_NUMBER, PPT_TYPE, VENDOR_CODE, VENDOR_NAME, DIVISION, SUB_DIVISION, MAJOR_CATEGORY, PPT_REC_DATE, LAST_DONE, CURRENT_STATUS, STEPS_DONE,
+  LOT_AGEING_DAYS, PROCESS_AGEING_DAYS, LAST_UPDATE, GAP, ATR, PO_OFFICER, PO_NUMBER, TO_CHAR(PO_DATE, 'YYYY-MM-DD') AS PO_DATE, PPT_REC_MONTH,
+  PENDING, DONE, ON_HOLD, CLOSED_NO_PO, LOT_00_03, LOT_04_07, LOT_08_15, LOT_16_30, LOT_GT_30, PR_00_03, PR_04_07, PR_08_15, PR_16_30, PR_GT_30, LAST_REFRESHED,
+  ROW_NUMBER() OVER (ORDER BY IFF(STATUS = 'PENDING', 0, 1), PROCESS_AGEING_DAYS DESC NULLS LAST, PPT_NUMBER DESC) AS ROW_NO
+FROM V2RETAIL.PULSE.V_BI_PPT_TO_PO;
+-- rows: 1
+'PULSE.V_RPT_SRM_PPT_PENDING'|GET_DDL('VIEW','V2RETAIL.PULSE.V_RPT_SRM_PPT_PENDING', TRUE)
+PULSE.V_RPT_SRM_PPT_PENDING|create or replace view V2RETAIL.PULSE.V_RPT_SRM_PPT_PENDING(
+	SNAPSHOT_DATE,
+	PPT_NUMBER,
+	PPT_TYPE,
+	VENDOR_CODE,
+	VENDOR_NAME,
+	SEGMENT,
+	DIVISION,
+	SUB_DIVISION,
+	MAJOR_CATEGORY,
+	PPT_REC_DATE,
+	LAST_DONE,
+	CURRENT_STATUS,
+	STEPS_DONE,
+	CURRENT_PENDING_STEP_NO,
+	LOT_AGEING,
+	PROCESS_AGEING,
+	LAST_UPDATE,
+	SRM_STATUS,
+	PO_NUMBER
+) COMMENT='V2Pulse B&M report: PPT PO Routing Pending'
+ as select SNAPSHOT_DATE, "PPT Number" PPT_NUMBER, "PPT Type" PPT_TYPE, "Vendor Code" VENDOR_CODE, "Vendor Name" VENDOR_NAME,
+       SEGMENT, "Division" DIVISION, "Sub Division" SUB_DIVISION, "Major Category" MAJOR_CATEGORY, "PPT Rec. Date" PPT_REC_DATE,
+       "Last Done" LAST_DONE, "Current Status" CURRENT_STATUS, "Steps Done" STEPS_DONE, CURRENT_PENDING_STEP_NO,
+       "Lot Ageing (days)" LOT_AGEING, "Process Ageing (days)" PROCESS_AGEING, "Last Update" LAST_UPDATE, SRM_STATUS, PO_NUMBER
+from V2RETAIL.GOLD.V_SRM_PPT_PENDING where IS_LATEST_SNAPSHOT;
+-- rows: 1
+'PULSE.V_RPT_SRM_PPT_ROUTING_EXPORT'|GET_DDL('VIEW','V2RETAIL.PULSE.V_RPT_SRM_PPT_ROUTING_EXPORT', TRUE)
+PULSE.V_RPT_SRM_PPT_ROUTING_EXPORT|create or replace view V2RETAIL.PULSE.V_RPT_SRM_PPT_ROUTING_EXPORT(
+	SNAPSHOT_DATE,
+	PPT_NO,
+	RETAIL_ROUTING_NO,
+	LAST_DONE,
+	CURRENT_STATUS,
+	REMARKS_STATUS,
+	PR_AGE,
+	LOT_AGE,
+	SOURCE,
+	DIVISION,
+	DIV,
+	SUB_DIV,
+	MAJ_CAT_CD,
+	MC_DESC,
+	PHYSICAL_PPT,
+	DIGITAL_PPT,
+	FULLY_FAILED,
+	REGISTERED_VENDOR,
+	NON_REGISTERED_VENDOR,
+	VENDOR_CODE,
+	VENDOR_NAME,
+	CITY,
+	CONTACT_NO,
+	PPT_TAKEN_BY,
+	LEAD_TIME_DAYS,
+	PPT_STATUS_CODE,
+	DESIGNS_SHOWN,
+	DESIGNS_ACCEPTED,
+	DESIGNS_BALANCE,
+	ACTUAL_START,
+	ACTUAL_END,
+	REMARKS,
+	CREATION_DATE,
+	CREATED_BY,
+	DISTRICT,
+	STREET_AND_HOUSE_NO,
+	VENDOR_ADDRESS,
+	VENDOR_ADDRESS2,
+	VENDOR_NAME2,
+	FAILED_REMARKS,
+	FAILED_BY,
+	FAILED_ON,
+	FAILED_AT,
+	CODE,
+	NAME,
+	LAST_REFRESHED
+) COMMENT='V2Pulse B&M report: PPT Routing WIP export (latest snapshot)'
+ as
+SELECT SNAPSHOT_DATE, "PPT No" PPT_NO, "Retail Routing No" RETAIL_ROUTING_NO, "Last Done" LAST_DONE,
+       "Current Status" CURRENT_STATUS, "Remarks / Status" REMARKS_STATUS, "PR Age" PR_AGE, "Lot Age" LOT_AGE,
+       "Source" SOURCE, "Division" DIVISION, "Div" AS "DIV", "Sub Div" SUB_DIV, "Maj Cat Cd" MAJ_CAT_CD, "MC Desc" MC_DESC,
+       IFF("Physical PPT", 'Y', '') PHYSICAL_PPT, IFF("Digital PPT", 'Y', '') DIGITAL_PPT,
+       IFF("Fully Failed", 'Y', '') FULLY_FAILED, IFF("Registered Vendor", 'Y', '') REGISTERED_VENDOR,
+       IFF("Non Registered Vendor", 'Y', '') NON_REGISTERED_VENDOR,
+       "Vendor Code" VENDOR_CODE, "Vendor Name" VENDOR_NAME, "City" CITY, "Contact No" CONTACT_NO,
+       "PPT Taken By" PPT_TAKEN_BY, "Lead Time (days)" LEAD_TIME_DAYS, "PPT Status Code" PPT_STATUS_CODE,
+       "Designs Shown" DESIGNS_SHOWN, "Designs Accepted" DESIGNS_ACCEPTED, "Designs Balance" DESIGNS_BALANCE,
+       "Actual Start" ACTUAL_START, "Actual End" ACTUAL_END, "Remarks" REMARKS, "Creation Date" CREATION_DATE,
+       "Created By" CREATED_BY, "District" DISTRICT, "Street and House No" STREET_AND_HOUSE_NO,
+       "Vendor Address" VENDOR_ADDRESS, "Vendor Address 2" VENDOR_ADDRESS2, "Vendor Name 2" VENDOR_NAME2,
+       "Failed Remarks" FAILED_REMARKS, "Failed By" FAILED_BY, "Failed On" FAILED_ON, "Failed At" FAILED_AT,
+       "Code" CODE, "Name" NAME,
+       TO_VARCHAR(CONVERT_TIMEZONE('Asia/Kolkata', SNAPSHOT_TAKEN_AT), 'DD-MM-YYYY HH24:MI') LAST_REFRESHED
+FROM V2RETAIL.GOLD.V_SRM_PPT_ROUTING_EXPORT WHERE IS_LATEST_SNAPSHOT;
+-- rows: 1
+'PULSE.V_RPT_SRM_PPT_ROUTING_SUMMARY'|GET_DDL('VIEW','V2RETAIL.PULSE.V_RPT_SRM_PPT_ROUTING_SUMMARY', TRUE)
+PULSE.V_RPT_SRM_PPT_ROUTING_SUMMARY|create or replace view V2RETAIL.PULSE.V_RPT_SRM_PPT_ROUTING_SUMMARY(
+	SNAPSHOT_DATE,
+	REPORT_TYPE,
+	SOURCE,
+	SEGMENT,
+	SORT_BUCKET,
+	DIV,
+	SUB_DIV,
+	CURRENT_WIP,
+	TD_DONE,
+	D_0_3,
+	D_4_7,
+	D_GT_7,
+	D_4_10,
+	D_11_15,
+	D_16_PLUS,
+	TOTAL,
+	LAST_REFRESHED
+) COMMENT='V2Pulse B&M report: PPT Routing ageing summary (latest snapshot)'
+ as
+SELECT SNAPSHOT_DATE, "Report Type" REPORT_TYPE, "Source" SOURCE, "Segment" SEGMENT, "Sort" SORT_BUCKET,
+       "Div" AS "DIV", "Sub Div" SUB_DIV, "Current WIP" CURRENT_WIP, "TD Done" TD_DONE,
+       "0-3 Days" D_0_3, "4-7 Days" D_4_7, ">7 Days" D_GT_7, "4-10 Days" D_4_10, "11-15 Days" D_11_15,
+       "16+ Days" D_16_PLUS, "Total" TOTAL,
+       TO_VARCHAR(CONVERT_TIMEZONE('Asia/Kolkata', SNAPSHOT_TAKEN_AT), 'DD-MM-YYYY HH24:MI') LAST_REFRESHED
+FROM V2RETAIL.GOLD.V_SRM_PPT_ROUTING_SUMMARY WHERE IS_LATEST_SNAPSHOT;
+-- rows: 1
+'SILVER.SRM_PPT_ROUTING_EXPORT_LINE'|GET_DDL('VIEW','V2RETAIL.SILVER.SRM_PPT_ROUTING_EXPORT_LINE', TRUE)
+SILVER.SRM_PPT_ROUTING_EXPORT_LINE|create or replace view V2RETAIL.SILVER.SRM_PPT_ROUTING_EXPORT_LINE(
+	SNAPSHOT_DATE,
+	IS_LATEST_SNAPSHOT,
+	PPT_NO,
+	PRESENTATION_ID,
+	RETAIL_ROUTING_NO,
+	LAST_DONE,
+	CURRENT_STATUS,
+	REMARKS_STATUS,
+	PR_AGE,
+	LOT_AGE,
+	SOURCE,
+	DIVISION,
+	DIV,
+	SUB_DIV,
+	MAJ_CAT_CD,
+	MC_DESC,
+	IS_PHYSICAL_PPT,
+	IS_DIGITAL_PPT,
+	IS_FULLY_FAILED,
+	IS_REGISTERED_VENDOR,
+	IS_NON_REGISTERED_VENDOR,
+	VENDOR_CODE,
+	VENDOR_NAME,
+	VENDOR_NAME2,
+	CODE,
+	NAME,
+	CITY,
+	DISTRICT,
+	STREET_AND_HOUSE_NUMBER,
+	VENDOR_ADDRESS,
+	VENDOR_ADDRESS2,
+	CONTACT_NO,
+	PPT_TAKEN_BY,
+	LEAD_TIME_DAYS,
+	PPT_STATUS_CODE,
+	NO_OF_DESIGN_SHOW,
+	NO_OF_DESIGN_ACCEPTED,
+	NO_OF_DESIGN_BALANCED,
+	ACTUAL_START_DATE,
+	ACTUAL_END_DATE,
+	ACTUAL_START_AT,
+	ACTUAL_END_AT,
+	REMARKS,
+	CREATION_AT_IST,
+	CREATED_TIME_IST,
+	CREATED_BY,
+	FAILED_REMARKS,
+	FAILED_BY,
+	FAILED_ON_IST,
+	FAILED_AT,
+	SNAPSHOT_TAKEN_AT,
+	LOADED_AT
+) COMMENT='Conformed PPT routing WIP line (one row per presentation per snapshot). Cleans and types BRONZE.SRM_PPT_ROUTING_EXPORT: trims text, Y/blank flags -> BOOLEAN, start/end date+time -> timestamps. No aggregation or report filtering - GOLD/PULSE do that.'
+ as
+SELECT
+  b.SNAPSHOT_DATE,
+  b.SNAPSHOT_DATE = MAX(b.SNAPSHOT_DATE) OVER ()            AS IS_LATEST_SNAPSHOT,
+  NULLIF(TRIM(b.PPT_NO), '')                                AS PPT_NO,
+  b.PRESENTATION_ID,
+  NULLIF(TRIM(b.RETAIL_ROUTING_NO), '')                     AS RETAIL_ROUTING_NO,
+  NULLIF(TRIM(b.LAST_DONE), '')                             AS LAST_DONE,
+  NULLIF(TRIM(b.CURRENT_STATUS), '')                        AS CURRENT_STATUS,
+  NULLIF(TRIM(b.REMARKS_STATUS), '')                        AS REMARKS_STATUS,
+  b.PR_AGE,
+  b.LOT_AGE,
+  NULLIF(TRIM(b.SOURCE), '')                                AS SOURCE,
+  NULLIF(TRIM(b.DIVISION), '')                              AS DIVISION,
+  NULLIF(TRIM(b.DIV), '')                                   AS DIV,
+  NULLIF(TRIM(b.SUB_DIV), '')                               AS SUB_DIV,
+  NULLIF(TRIM(b.MAJ_CAT_CD), '')                            AS MAJ_CAT_CD,
+  NULLIF(TRIM(b.MC_DESC), '')                               AS MC_DESC,
+  UPPER(TRIM(b.PHYSICAL_PPT)) = 'Y'                         AS IS_PHYSICAL_PPT,
+  UPPER(TRIM(b.DIGITAL_PPT)) = 'Y'                          AS IS_DIGITAL_PPT,
+  UPPER(TRIM(b.FULLY_FAILED)) = 'Y'                         AS IS_FULLY_FAILED,
+  UPPER(TRIM(b.REGISTERED_VENDOR)) = 'Y'                    AS IS_REGISTERED_VENDOR,
+  UPPER(TRIM(b.NON_REGISTERED_VENDOR)) = 'Y'                AS IS_NON_REGISTERED_VENDOR,
+  NULLIF(TRIM(b.VENDOR_CODE), '')                           AS VENDOR_CODE,
+  NULLIF(TRIM(b.VENDOR_NAME), '')                           AS VENDOR_NAME,
+  NULLIF(TRIM(b.VENDOR_NAME2), '')                          AS VENDOR_NAME2,
+  NULLIF(TRIM(b.CODE), '')                                  AS CODE,
+  NULLIF(TRIM(b.NAME), '')                                  AS NAME,
+  NULLIF(TRIM(b.CITY), '')                                  AS CITY,
+  NULLIF(TRIM(b.DISTRICT), '')                              AS DISTRICT,
+  NULLIF(TRIM(b.STREET_AND_HOUSE_NUMBER), '')               AS STREET_AND_HOUSE_NUMBER,
+  NULLIF(TRIM(b.VENDOR_ADDRESS), '')                        AS VENDOR_ADDRESS,
+  NULLIF(TRIM(b.VENDOR_ADDRESS2), '')                       AS VENDOR_ADDRESS2,
+  NULLIF(TRIM(b.CONTACT_NO), '')                            AS CONTACT_NO,
+  NULLIF(TRIM(b.PPT_TAKEN_BY), '')                          AS PPT_TAKEN_BY,
+  b.LEAD_TIME_DAYS,
+  NULLIF(TRIM(b.PPT_STATUS_CODE), '')                       AS PPT_STATUS_CODE,
+  COALESCE(b.NO_OF_DESIGN_SHOW, 0)                          AS NO_OF_DESIGN_SHOW,
+  COALESCE(b.NO_OF_DESIGN_ACCEPTED, 0)                      AS NO_OF_DESIGN_ACCEPTED,
+  COALESCE(b.NO_OF_DESIGN_BALANCED, 0)                      AS NO_OF_DESIGN_BALANCED,
+  b.ACTUAL_START_DATE,
+  b.ACTUAL_END_DATE,
+  TIMESTAMP_NTZ_FROM_PARTS(b.ACTUAL_START_DATE, b.ACTUAL_START_TIME) AS ACTUAL_START_AT,
+  TIMESTAMP_NTZ_FROM_PARTS(b.ACTUAL_END_DATE, b.ACTUAL_END_TIME)     AS ACTUAL_END_AT,
+  NULLIF(TRIM(b.REMARKS), '')                               AS REMARKS,
+  CONVERT_TIMEZONE('Asia/Kolkata', b.CREATION_DATE)::TIMESTAMP_NTZ  AS CREATION_AT_IST,
+  CONVERT_TIMEZONE('Asia/Kolkata', b.CREATED_TIME)::TIMESTAMP_NTZ   AS CREATED_TIME_IST,
+  NULLIF(TRIM(b.CREATED_BY), '')                            AS CREATED_BY,
+  NULLIF(TRIM(b.FAILED_REMARKS), '')                        AS FAILED_REMARKS,
+  NULLIF(TRIM(b.FAILED_BY), '')                             AS FAILED_BY,
+  CONVERT_TIMEZONE('Asia/Kolkata', b.FAILED_ON)::TIMESTAMP_NTZ      AS FAILED_ON_IST,
+  NULLIF(TRIM(b.FAILED_AT), '')                             AS FAILED_AT,
+  b.SNAPSHOT_TAKEN_AT,
+  b.LOADED_AT
+FROM V2RETAIL.BRONZE.SRM_PPT_ROUTING_EXPORT b;
+-- rows: 1
+'SILVER.SRM_PPT_ROUTING_LINE'|GET_DDL('VIEW','V2RETAIL.SILVER.SRM_PPT_ROUTING_LINE', TRUE)
+SILVER.SRM_PPT_ROUTING_LINE|create or replace view V2RETAIL.SILVER.SRM_PPT_ROUTING_LINE(
+	SNAPSHOT_DATE,
+	IS_LATEST_SNAPSHOT,
+	PPT_TYPE,
+	PRESENTATION_ID,
+	PPT_NO,
+	VENDOR_CODE,
+	VENDOR_NAME,
+	DIVISION,
+	SUBDIVISION,
+	MAJOR_CATEGORY,
+	CURRENT_STATUS,
+	CURRENT_PENDING_STEP_NO,
+	STEPS_DONE,
+	LAST_DONE_STEP_NO,
+	DONE_STEP_NOS,
+	SRM_STATUS,
+	PO_NUMBER,
+	PPT_REC_DATE,
+	LAST_DONE_DATE,
+	LAST_UPDATE_DATE,
+	LOADED_AT,
+	SEGMENT,
+	IS_FABRIC,
+	LOT_AGEING_DAYS,
+	PROCESS_AGEING_DAYS,
+	IS_TD_DONE
+) COMMENT='Conformed PPT-level grain for the PPT PO Routing Pending report. Cleans and types BRONZE.SRM_PPT_ROUTING_PENDING, converts the portal timestamps to IST dates, derives the APPS/GM segment and the lot / process ageings, and replicates the portal''s fabric-presentation exclusion as a flag. No aggregation and no report filtering - GOLD does that.'
+ as
+with b as (
+  select
+    SNAPSHOT_DATE,
+    SNAPSHOT_DATE = max(SNAPSHOT_DATE) over ()                        as IS_LATEST_SNAPSHOT,
+    PPT_SOURCE                                                        as PPT_TYPE,
+    PRESENTATION_ID,
+    nullif(trim(PPT_NO), '')                                          as PPT_NO,
+    nullif(trim(VENDOR_CODE), '')                                     as VENDOR_CODE,
+    nullif(trim(VENDOR_NAME), '')                                     as VENDOR_NAME,
+    nullif(trim(DIVISION), '')                                        as DIVISION,
+    nullif(trim(SUBDIVISION), '')                                     as SUBDIVISION,
+    nullif(trim(MAJOR_CATEGORY), '')                                  as MAJOR_CATEGORY,
+    nullif(trim(CURRENT_PENDING_STEP_NAME), '')                       as CURRENT_STATUS,
+    CURRENT_PENDING_STEP_NO,
+    coalesce(STEPS_DONE, 0)                                           as STEPS_DONE,
+    LAST_DONE_STEP_NO,
+    DONE_STEP_NOS,
+    nullif(trim(SRM_STATUS), '')                                      as SRM_STATUS,
+    nullif(trim(PO_NUMBER), '')                                       as PO_NUMBER,
+    -- The portal stamps everything in Asia/Kolkata; keep the report on that clock.
+    convert_timezone('Asia/Kolkata', CREATED_AT)::date                as PPT_REC_DATE,
+    convert_timezone('Asia/Kolkata', LAST_DONE_AT)::date              as LAST_DONE_DATE,
+    convert_timezone('Asia/Kolkata', LAST_UPDATE_AT)::date            as LAST_UPDATE_DATE,
+    LOADED_AT
+  from V2RETAIL.BRONZE.SRM_PPT_ROUTING_PENDING
+)
+select
+  b.*,
+  case when upper(coalesce(DIVISION, '')) in ('MENS', 'KIDS', 'LADIES')
+       then 'APPS' else 'GM' end                                      as SEGMENT,
+  -- public._is_fabric_presentation(division, major_category), replicated verbatim.
+  ( upper(coalesce(DIVISION, '')) in ('WOVEN', 'KNITS', 'DENIM')
+    or upper(coalesce(MAJOR_CATEGORY, '')) in
+         ('COTTON POLY','KNITS','WOVEN','DENIM','SHIRTING','SUITING','LYCRA','COTTON',
+          'POLY','VISCOSE','RAYON','LINEN','FABRIC','NYLON','SILK','WOOL','SPANDEX','POLYESTER')
+    or upper(coalesce(MAJOR_CATEGORY, '')) like '%FABRIC%'
+    or upper(coalesce(MAJOR_CATEGORY, '')) like '%KNIT%'
+    or upper(coalesce(MAJOR_CATEGORY, '')) like '%WOVEN%'
+    or upper(coalesce(MAJOR_CATEGORY, '')) like '%DENIM%' )            as IS_FABRIC,
+  -- Ageing runs to the snapshot date, not today, so old snapshots stay meaningful.
+  greatest(0, datediff('day', PPT_REC_DATE, SNAPSHOT_DATE))            as LOT_AGEING_DAYS,
+  -- Days parked in the current step. The portal's own summary buckets process ageing on
+  -- days-since-created; this column is days-since-last-done, which is what the export's
+  -- separate "Process Ageing" column can only mean. See GOLD.V_SRM_PPT_PROCESS_AGEING,
+  -- which keeps the portal's definition so it ties.
+  greatest(0, datediff('day', coalesce(LAST_DONE_DATE, PPT_REC_DATE), SNAPSHOT_DATE))
+                                                                       as PROCESS_AGEING_DAYS,
+  LAST_DONE_DATE = dateadd('day', -1, SNAPSHOT_DATE)                   as IS_TD_DONE
+from b;
+-- rows: 1
+'SILVER.SRM_PPT_ROUTING_SUMMARY_LINE'|GET_DDL('VIEW','V2RETAIL.SILVER.SRM_PPT_ROUTING_SUMMARY_LINE', TRUE)
+SILVER.SRM_PPT_ROUTING_SUMMARY_LINE|create or replace view V2RETAIL.SILVER.SRM_PPT_ROUTING_SUMMARY_LINE(
+	SNAPSHOT_DATE,
+	IS_LATEST_SNAPSHOT,
+	REPORT_TYPE,
+	SOURCE,
+	SEGMENT,
+	SORT_BUCKET,
+	DIV,
+	SUB_DIV,
+	CRNT_WIP,
+	TD_DONE,
+	D_0_3,
+	D_4_7,
+	D_GT_7,
+	D_4_10,
+	D_11_15,
+	D_16_PLUS,
+	TOTAL,
+	SNAPSHOT_TAKEN_AT,
+	LOADED_AT
+) COMMENT='Conformed PPT routing ageing summary per snapshot. Cleans BRONZE.SRM_PPT_ROUTING_SUMMARY: trims text, null counts -> 0. One row per report_type x source x segment x div x sub_div x crnt_wip.'
+ as
+SELECT
+  b.SNAPSHOT_DATE,
+  b.SNAPSHOT_DATE = MAX(b.SNAPSHOT_DATE) OVER ()            AS IS_LATEST_SNAPSHOT,
+  NULLIF(TRIM(b.REPORT_TYPE), '')                           AS REPORT_TYPE,
+  NULLIF(TRIM(b.SOURCE), '')                                AS SOURCE,
+  NULLIF(TRIM(b.SEGMENT), '')                               AS SEGMENT,
+  b.SORT_BUCKET,
+  NULLIF(TRIM(b.DIV), '')                                   AS DIV,
+  NULLIF(TRIM(b.SUB_DIV), '')                               AS SUB_DIV,
+  NULLIF(TRIM(b.CRNT_WIP), '')                              AS CRNT_WIP,
+  COALESCE(b.TD_DONE, 0)   AS TD_DONE,
+  COALESCE(b.D_0_3, 0)     AS D_0_3,
+  COALESCE(b.D_4_7, 0)     AS D_4_7,
+  COALESCE(b.D_GT_7, 0)    AS D_GT_7,
+  COALESCE(b.D_4_10, 0)    AS D_4_10,
+  COALESCE(b.D_11_15, 0)   AS D_11_15,
+  COALESCE(b.D_16_PLUS, 0) AS D_16_PLUS,
+  COALESCE(b.TOTAL, 0)     AS TOTAL,
+  b.SNAPSHOT_TAKEN_AT,
+  b.LOADED_AT
+FROM V2RETAIL.BRONZE.SRM_PPT_ROUTING_SUMMARY b;
+-- rows: 1
+'SILVER.SRM_ROUTING_LINE'|GET_DDL('VIEW','V2RETAIL.SILVER.SRM_ROUTING_LINE', TRUE)
+SILVER.SRM_ROUTING_LINE|create or replace view V2RETAIL.SILVER.SRM_ROUTING_LINE(
+	SNAPSHOT_DATE,
+	IS_LATEST_SNAPSHOT,
+	PO_NUMBER,
+	PO_TYPE,
+	MACRO_ROUTING,
+	MACRO_SEQ,
+	MICRO_ROUTING,
+	MTH_KEY,
+	DELIVERY_MONTH,
+	MTH_LABEL,
+	VENDOR_CODE,
+	VENDOR_NAME,
+	SEGMENT,
+	DIVISION,
+	SUB_DIVISION,
+	MAJOR_CATEGORY,
+	PIC,
+	PO_QTY,
+	OVERAGEING_DAYS,
+	IS_OVERAGEING,
+	ROUTING_INT_BGT_DT,
+	ROUTING_LATEST_REVISED_DT,
+	ROUTING_REVISED_DONE_DT,
+	REVISION_COUNT,
+	LOADED_AT
+) COMMENT='Conformed PO x article line grain for the Routing Summary (Routingbonus) family. Cleans and types BRONZE.SRM_ROUTING_CURRENT_STATUS, classifies the SAP PO number range, derives the delivery-month spine and the overageing flag. No aggregation and no report-specific filtering happen here - GOLD does that. This is the only layer the routing GOLD objects read.'
+ as
+select
+  b.SNAPSHOT_DATE,
+  b.SNAPSHOT_DATE = max(b.SNAPSHOT_DATE) over ()                      as IS_LATEST_SNAPSHOT,
+  b.PO_NUMBER,
+  -- SAP document number ranges, per the portal's routing_po_type_match()
+  case
+    when b.PO_NUMBER >= 5100000000 and b.PO_NUMBER < 5200000000 then 'BULK'
+    when b.PO_NUMBER >= 5200000000 and b.PO_NUMBER < 5300000000 then 'NON TRADING'
+    when b.PO_NUMBER >= 5600000000 and b.PO_NUMBER < 5700000000 then 'SAMPLE'
+    when b.PO_NUMBER >= 6000000000 and b.PO_NUMBER < 6100000000 then 'FABRIC'
+    when b.PO_NUMBER >= 6100000000 and b.PO_NUMBER < 6200000000 then 'JOBWORK'
+    when b.PO_NUMBER >= 6400000000 and b.PO_NUMBER < 6500000000 then 'SAMPLING FABRIC'
+    else 'OTHER'
+  end                                                                 as PO_TYPE,
+  nullif(trim(b.MACRO_ROUTING), '')                                   as MACRO_ROUTING,
+  case nullif(trim(b.MACRO_ROUTING), '')
+       when 'FABRIC ORDER' then 1 when 'CUTTING'    then 2 when 'STITCHING' then 3
+       when 'FINISHING'    then 4 when 'DISPATCH'   then 5 when 'GATE ENTRY' then 6
+       else 7 end                                                     as MACRO_SEQ,
+  nullif(trim(b.MICRO_ROUTING), '')                                   as MICRO_ROUTING,
+  coalesce(nullif(trim(b.MTH_KEY), ''), 'N/A')                        as MTH_KEY,
+  try_to_date(nullif(trim(b.MTH_KEY), '') || '-01', 'YYYY-MM-DD')     as DELIVERY_MONTH,
+  case when try_to_date(nullif(trim(b.MTH_KEY), '') || '-01', 'YYYY-MM-DD') is null
+       then 'N/A'
+       else upper(to_char(try_to_date(nullif(trim(b.MTH_KEY), '') || '-01',
+                                      'YYYY-MM-DD'), 'MON-YY'))
+  end                                                                 as MTH_LABEL,
+  nullif(trim(b.VENDOR_CODE), '')                                     as VENDOR_CODE,
+  nullif(trim(b.VENDOR_NAME), '')                                     as VENDOR_NAME,
+  nullif(trim(b.SEGMENT), '')                                         as SEGMENT,
+  nullif(trim(b.DIVISION), '')                                        as DIVISION,
+  nullif(trim(b.SUB_DIVISION), '')                                    as SUB_DIVISION,
+  nullif(trim(b.MAJOR_CATEGORY), '')                                  as MAJOR_CATEGORY,
+  nullif(trim(b.PIC), '')                                             as PIC,
+  coalesce(b.PO_QTY, 0)                                               as PO_QTY,
+  -- OVERAGEING_SRC is the portal's own per-line value, carried as a fact:
+  -- the true formula needs po_stage_event (1.4M rows), which is not replicated.
+  greatest(coalesce(b.OVERAGEING_SRC, 0), 0)                          as OVERAGEING_DAYS,
+  greatest(coalesce(b.OVERAGEING_SRC, 0), 0) > 0                      as IS_OVERAGEING,
+  b.ROUTING_INT_BGT_DT,
+  b.ROUTING_LATEST_REVISED_DT,
+  b.ROUTING_REVISED_DONE_DT,
+  coalesce(b.REVISION_COUNT, 0)                                       as REVISION_COUNT,
+  b.LOADED_AT
+from V2RETAIL.BRONZE.SRM_ROUTING_CURRENT_STATUS b;
+-- rows: 1
+'SILVER.V_BI_BM_DASHBOARD_SUBDIV'|GET_DDL('VIEW','V2RETAIL.SILVER.V_BI_BM_DASHBOARD_SUBDIV', TRUE)
+SILVER.V_BI_BM_DASHBOARD_SUBDIV|create or replace view V2RETAIL.SILVER.V_BI_BM_DASHBOARD_SUBDIV(
+	REPORT_DATE,
+	DATA_DATE,
+	SEG,
+	DIVISION,
+	SUB_DIV,
+	M0_LABEL,
+	M0_REV_PR,
+	M0_DEL_PEND,
+	M0_OTB,
+	M1_LABEL,
+	M1_REV_PR,
+	M1_DEL_PEND,
+	M1_OTB,
+	M2_LABEL,
+	M2_REV_PR,
+	M2_DEL_PEND,
+	M2_OTB,
+	M3_LABEL,
+	M3_REV_PR,
+	M3_DEL_PEND,
+	M3_OTB,
+	M4_LABEL,
+	M4_REV_PR,
+	M4_DEL_PEND,
+	M4_OTB,
+	M5_LABEL,
+	M5_REV_PR,
+	M5_DEL_PEND,
+	M5_OTB,
+	PO_TTL_QTY,
+	PO_TTL_VAL,
+	PO_TD_QTY,
+	PO_TD_VAL,
+	PO_MTH_QTY,
+	PO_MTH_VAL,
+	GRC_INI_PR,
+	GRC_REV_PR,
+	REV_PR_15D_MBQ,
+	MTD_GRC,
+	MIN_GRC_MJ,
+	SALE_BGT,
+	SALE_MTD,
+	SALE_AS_OF,
+	DEBTORS,
+	CREDITORS,
+	LAST_REFRESHED,
+	M0_PR_COVERED,
+	M1_PR_COVERED,
+	M2_PR_COVERED,
+	M3_PR_COVERED,
+	M4_PR_COVERED,
+	M5_PR_COVERED,
+	PPT_TTL,
+	PPT_REC_MTD,
+	PPT_PEND_PASS_GT2,
+	PPT_REC_DAY
+) as
+with bm as (select * from V2RETAIL.PULSE.BM_DASHBOARD_SUBDIV),
+rdates as (select distinct report_date from bm),
+pres_last as (select max(snapshot_date) snap from V2RETAIL.BRONZE.SRM_PRESENTATIONS),
+pres_daily as (
+  select upper(trim(p.sub_division)) sub_div,
+    convert_timezone('Asia/Kolkata', coalesce(p.received_at, p.created_at))::date rec_dt, count(*) n
+  from V2RETAIL.BRONZE.SRM_PRESENTATIONS p join pres_last l on p.snapshot_date = l.snap
+  where p.source = 'portal' and coalesce(p.status, '') <> 'rejected'
+  group by 1, 2),
+pres as (
+  select r.report_date, d.sub_div,
+    sum(d.n) ppt_ttl,
+    sum(iff(d.rec_dt >= date_trunc(month, r.report_date), d.n, 0)) ppt_rec_mtd,
+    sum(iff(d.rec_dt = r.report_date, d.n, 0)) ppt_rec_day
+  from rdates r join pres_daily d on d.rec_dt <= r.report_date
+  group by 1, 2),
+pend as (
+  select snapshot_date, upper(trim(subdivision)) sub_div,
+    count_if(datediff(day, convert_timezone('Asia/Kolkata', created_at)::date, snapshot_date) > 2) ppt_pend_pass_gt2
+  from V2RETAIL.BRONZE.SRM_PPT_ROUTING_PENDING group by 1, 2),
+pend_snap as (select r.report_date, max(s.snapshot_date) snap from rdates r
+  join (select distinct snapshot_date from V2RETAIL.BRONZE.SRM_PPT_ROUTING_PENDING) s on s.snapshot_date between r.report_date - 3 and r.report_date group by 1)
+select t.*,
+  m0_rev_pr - m0_otb m0_pr_covered, m1_rev_pr - m1_otb m1_pr_covered, m2_rev_pr - m2_otb m2_pr_covered,
+  m3_rev_pr - m3_otb m3_pr_covered, m4_rev_pr - m4_otb m4_pr_covered, m5_rev_pr - m5_otb m5_pr_covered,
+  iff(l.snap is null, null, coalesce(p.ppt_ttl, 0)) ppt_ttl,
+  iff(l.snap is null, null, coalesce(p.ppt_rec_mtd, 0)) ppt_rec_mtd,
+  iff(qs.snap is null, null, coalesce(q.ppt_pend_pass_gt2, 0)) ppt_pend_pass_gt2,
+  iff(l.snap is null, null, coalesce(p.ppt_rec_day, 0)) ppt_rec_day
+from bm t
+cross join pres_last l
+left join pres p on p.report_date = t.report_date and p.sub_div = upper(trim(t.sub_div))
+left join pend_snap qs on qs.report_date = t.report_date
+left join pend q on q.snapshot_date = qs.snap and q.sub_div = upper(trim(t.sub_div));
+-- rows: 1
+'GOLD.SP_REFRESH_BM_TD_PO_WIP()'|GET_DDL('PROCEDURE','V2RETAIL.GOLD.SP_REFRESH_BM_TD_PO_WIP()', TRUE)
+GOLD.SP_REFRESH_BM_TD_PO_WIP()|CREATE OR REPLACE PROCEDURE V2RETAIL.GOLD.SP_REFRESH_BM_TD_PO_WIP()
+RETURNS VARCHAR
+LANGUAGE SQL
+EXECUTE AS OWNER
+AS '
+DECLARE
+  n INTEGER DEFAULT 0;
+BEGIN
+  CREATE OR REPLACE TABLE V2RETAIL.GOLD.BM_TD_PO_WIP__STG
+  COMMENT = ''B&M TD PO WIP TRACKER report (V2Pulse): file share 04-DEPARTMENT/02-B&M/001-DEPARTMENTS/01-MENS/04-REPORTS/01-TD PO WIP TRACKER (MENS-TD PO TRACKER.xlsx). Two row types, all divisions. PIPELINE = one row per SRM presentation still before SAP PO (SILVER.SRM_PPT_ROUTING_LINE latest snapshot): vendor, MAJ-CAT, current pending step, days in step; OVERDUE when days in step > limit (PO Creation 1 day, other steps 2 days, from the B&M gap register). OTB = one row per MAJ-CAT from GOLD.PRPO_OTB in thousand pcs: positive OTB and PO per month for the next 6 months (M0 = current month), excess PO; OTB_UNCOVERED = OTB with no presentation in the pipeline. The Excel PO WIP quantities are typed by hand and exist in no system, so they are not here. Gap register items: GAP_PRST / G49_N = 49 PPT REC NOT PASSED (overdue before step 7), G50_N = 50 PPT PASSED PO NOT RAISED (overdue at step 7 or later), OVERDUE_N = 90 PPT TO MDM OVER AGEING. Built by GOLD.SP_REFRESH_BM_TD_PO_WIP.''
+  AS
+WITH mc AS (
+  SELECT MAJOR_CATEGORY, MAX(NULLIF(SEGMENT, '''')) AS SEG, MAX(NULLIF(DIVISION, '''')) AS DIV, MAX(NULLIF(SUBDIVISION, '''')) AS SUB_DIV
+  FROM V2RETAIL.GOLD.ART_CATEGORY_RESOLVED WHERE NULLIF(DIVISION, '''') IS NOT NULL GROUP BY 1
+),
+pl AS (
+  SELECT l.*, CASE l.CURRENT_PENDING_STEP_NO WHEN 16 THEN 1 ELSE 2 END AS STEP_LIMIT
+  FROM V2RETAIL.SILVER.SRM_PPT_ROUTING_LINE l WHERE l.IS_LATEST_SNAPSHOT
+),
+pn AS (SELECT MAJOR_CATEGORY, COUNT(*) AS N FROM pl GROUP BY 1),
+o AS (
+  SELECT MAJ_CAT, MAX(DIV) AS DIV, MAX(SUB_DIV) AS SUB_DIV,
+         MAX(IFF(MONTH_IDX = 0, MONTH_LABEL, NULL)) AS M0_LABEL, MAX(IFF(MONTH_IDX = 1, MONTH_LABEL, NULL)) AS M1_LABEL,
+         MAX(IFF(MONTH_IDX = 2, MONTH_LABEL, NULL)) AS M2_LABEL, MAX(IFF(MONTH_IDX = 3, MONTH_LABEL, NULL)) AS M3_LABEL,
+         MAX(IFF(MONTH_IDX = 4, MONTH_LABEL, NULL)) AS M4_LABEL, MAX(IFF(MONTH_IDX = 5, MONTH_LABEL, NULL)) AS M5_LABEL,
+         SUM(IFF(MONTH_IDX = 0, OTB_POS, 0)) / 1000 AS M0_OTB, SUM(IFF(MONTH_IDX = 1, OTB_POS, 0)) / 1000 AS M1_OTB,
+         SUM(IFF(MONTH_IDX = 2, OTB_POS, 0)) / 1000 AS M2_OTB, SUM(IFF(MONTH_IDX = 3, OTB_POS, 0)) / 1000 AS M3_OTB,
+         SUM(IFF(MONTH_IDX = 4, OTB_POS, 0)) / 1000 AS M4_OTB, SUM(IFF(MONTH_IDX = 5, OTB_POS, 0)) / 1000 AS M5_OTB,
+         SUM(IFF(MONTH_IDX = 0, PO, 0)) / 1000 AS M0_PO, SUM(IFF(MONTH_IDX = 1, PO, 0)) / 1000 AS M1_PO,
+         SUM(IFF(MONTH_IDX = 2, PO, 0)) / 1000 AS M2_PO, SUM(IFF(MONTH_IDX = 3, PO, 0)) / 1000 AS M3_PO,
+         SUM(IFF(MONTH_IDX = 4, PO, 0)) / 1000 AS M4_PO, SUM(IFF(MONTH_IDX = 5, PO, 0)) / 1000 AS M5_PO,
+         SUM(IFF(MONTH_IDX BETWEEN 0 AND 5, BUDGET, 0)) / 1000 AS BGT_6M, SUM(IFF(MONTH_IDX = 0, GRC, 0)) / 1000 AS GRC_M0,
+         SUM(IFF(MONTH_IDX BETWEEN 0 AND 5, PO, 0)) / 1000 AS PO_6M,
+         SUM(IFF(MONTH_IDX BETWEEN 0 AND 5, OTB_POS, 0)) / 1000 AS OTB_6M,
+         SUM(IFF(MONTH_IDX BETWEEN 0 AND 5, OTB_NEG, 0)) / 1000 AS EXCESS_6M,
+         MAX(LAST_REFRESHED) AS OTB_REFRESHED
+  FROM V2RETAIL.GOLD.PRPO_OTB GROUP BY 1
+),
+lab AS (SELECT MAX(M0_LABEL) AS M0_LABEL, MAX(M1_LABEL) AS M1_LABEL, MAX(M2_LABEL) AS M2_LABEL, MAX(M3_LABEL) AS M3_LABEL,
+               MAX(M4_LABEL) AS M4_LABEL, MAX(M5_LABEL) AS M5_LABEL, MAX(OTB_REFRESHED) AS OTB_REFRESHED FROM o),
+snap AS (SELECT MAX(SNAPSHOT_DATE) AS AS_OF FROM pl)
+SELECT ''PIPELINE'' AS ROW_TYPE, s.AS_OF,
+       NVL(mc.SEG, NVL(pl.SEGMENT, ''-'')) AS SEG, NVL(mc.DIV, NVL(pl.DIVISION, ''-'')) AS DIV, NVL(mc.SUB_DIV, NVL(pl.SUBDIVISION, ''-'')) AS SUB_DIV,
+       NVL(pl.MAJOR_CATEGORY, ''-'') AS MAJ_CAT,
+       NVL(LTRIM(pl.VENDOR_CODE, ''0''), ''-'') AS VEND_CD, NVL(pl.VENDOR_NAME, ''-'') AS VEND_NM, pl.PPT_NO, NVL(pl.PPT_TYPE, ''-'') AS PPT_TYPE,
+       LPAD(pl.CURRENT_PENDING_STEP_NO::VARCHAR, 2, ''0'') || '' '' || UPPER(REPLACE(pl.CURRENT_STATUS, '' - '', '' - '')) AS STEP,
+       pl.PPT_REC_DATE AS PPT_REC_DT, pl.LAST_DONE_DATE AS LAST_DONE_DT,
+       IFF(pl.PROCESS_AGEING_DAYS > pl.STEP_LIMIT, ''OVERDUE'', ''WITHIN LIMIT'') AS OVERDUE,
+       CASE WHEN pl.PROCESS_AGEING_DAYS <= 2 THEN ''1. 0-2 DAYS'' WHEN pl.PROCESS_AGEING_DAYS <= 7 THEN ''2. 3-7 DAYS''
+            WHEN pl.PROCESS_AGEING_DAYS <= 30 THEN ''3. 8-30 DAYS'' ELSE ''4. ABOVE 30 DAYS'' END AS AGE_BAND,
+       ''-'' AS OTB_STATUS,
+       CASE WHEN pl.PROCESS_AGEING_DAYS <= pl.STEP_LIMIT THEN ''-''
+            WHEN pl.CURRENT_PENDING_STEP_NO < 7 THEN ''PPT REC NOT PASSED''
+            ELSE ''PPT PASSED PO NOT RAISED'' END AS GAP_PRST,
+       IFF(pl.PROCESS_AGEING_DAYS > pl.STEP_LIMIT AND pl.CURRENT_PENDING_STEP_NO < 7, 1, 0) AS G49_N,
+       IFF(pl.PROCESS_AGEING_DAYS > pl.STEP_LIMIT AND pl.CURRENT_PENDING_STEP_NO >= 7, 1, 0) AS G50_N,
+       1 AS PPT_N, IFF(pl.PROCESS_AGEING_DAYS > pl.STEP_LIMIT, 1, 0) AS OVERDUE_N,
+       pl.LOT_AGEING_DAYS AS LOT_AGE, pl.PROCESS_AGEING_DAYS AS PROC_AGE, pl.STEP_LIMIT,
+       IFF(pl.CURRENT_PENDING_STEP_NO < 7, 1, 0) AS S_APPR_N, IFF(pl.CURRENT_PENDING_STEP_NO = 7, 1, 0) AS S_ART_N,
+       IFF(pl.CURRENT_PENDING_STEP_NO BETWEEN 8 AND 14, 1, 0) AS S_COST_N, IFF(pl.CURRENT_PENDING_STEP_NO = 15, 1, 0) AS S_COSTAPP_N,
+       IFF(pl.CURRENT_PENDING_STEP_NO >= 16, 1, 0) AS S_PO_N,
+       0 AS M0_OTB, 0 AS M1_OTB, 0 AS M2_OTB, 0 AS M3_OTB, 0 AS M4_OTB, 0 AS M5_OTB,
+       0 AS M0_PO, 0 AS M1_PO, 0 AS M2_PO, 0 AS M3_PO, 0 AS M4_PO, 0 AS M5_PO,
+       0 AS BGT_6M, 0 AS GRC_M0, 0 AS PO_6M, 0 AS OTB_6M, 0 AS EXCESS_6M, 0 AS OTB_UNCOVERED, 0 AS OTB_MJ, 0 AS UNCOVERED_MJ,
+       lab.M0_LABEL, lab.M1_LABEL, lab.M2_LABEL, lab.M3_LABEL, lab.M4_LABEL, lab.M5_LABEL, lab.OTB_REFRESHED,
+       TO_CHAR(CONVERT_TIMEZONE(''Asia/Kolkata'', CURRENT_TIMESTAMP()), ''DD-MON-YYYY HH24:MI'') || '' IST'' AS LAST_REFRESHED
+FROM pl CROSS JOIN snap s CROSS JOIN lab LEFT JOIN mc ON mc.MAJOR_CATEGORY = pl.MAJOR_CATEGORY
+UNION ALL
+SELECT ''OTB'', s.AS_OF, NVL(mc.SEG, ''-''), NVL(o.DIV, NVL(mc.DIV, ''-'')), NVL(o.SUB_DIV, NVL(mc.SUB_DIV, ''-'')), o.MAJ_CAT,
+       ''-'', ''-'', NULL, ''-'', ''-'', NULL, NULL, ''-'', ''-'',
+       CASE WHEN o.OTB_6M <= 0 THEN ''3. NO OTB LEFT'' WHEN NVL(pn.N, 0) = 0 THEN ''1. OTB, NOTHING IN PIPELINE'' ELSE ''2. OTB, PIPELINE RUNNING'' END,
+       ''-'', 0, 0,
+       0, 0, NULL, NULL, NULL, 0, 0, 0, 0, 0,
+       ROUND(o.M0_OTB, 3), ROUND(o.M1_OTB, 3), ROUND(o.M2_OTB, 3), ROUND(o.M3_OTB, 3), ROUND(o.M4_OTB, 3), ROUND(o.M5_OTB, 3),
+       ROUND(o.M0_PO, 3), ROUND(o.M1_PO, 3), ROUND(o.M2_PO, 3), ROUND(o.M3_PO, 3), ROUND(o.M4_PO, 3), ROUND(o.M5_PO, 3),
+       ROUND(o.BGT_6M, 3), ROUND(o.GRC_M0, 3), ROUND(o.PO_6M, 3), ROUND(o.OTB_6M, 3), ROUND(o.EXCESS_6M, 3),
+       ROUND(IFF(NVL(pn.N, 0) = 0, o.OTB_6M, 0), 3), IFF(o.OTB_6M > 0, 1, 0), IFF(o.OTB_6M > 0 AND NVL(pn.N, 0) = 0, 1, 0),
+       lab.M0_LABEL, lab.M1_LABEL, lab.M2_LABEL, lab.M3_LABEL, lab.M4_LABEL, lab.M5_LABEL, lab.OTB_REFRESHED,
+       lab.OTB_REFRESHED
+FROM o CROSS JOIN snap s CROSS JOIN lab LEFT JOIN mc ON mc.MAJOR_CATEGORY = o.MAJ_CAT LEFT JOIN pn ON pn.MAJOR_CATEGORY = o.MAJ_CAT;
+
+  SELECT COUNT(*) INTO :n FROM V2RETAIL.GOLD.BM_TD_PO_WIP__STG;
+  IF (n = 0) THEN
+    DROP TABLE IF EXISTS V2RETAIL.GOLD.BM_TD_PO_WIP__STG;
+    RETURN ''SKIPPED: 0 rows, kept the previous table'';
+  END IF;
+  CREATE TABLE IF NOT EXISTS V2RETAIL.GOLD.BM_TD_PO_WIP LIKE V2RETAIL.GOLD.BM_TD_PO_WIP__STG;
+  ALTER TABLE V2RETAIL.GOLD.BM_TD_PO_WIP SWAP WITH V2RETAIL.GOLD.BM_TD_PO_WIP__STG;
+  DROP TABLE IF EXISTS V2RETAIL.GOLD.BM_TD_PO_WIP__STG;
+  RETURN ''OK: '' || n || '' rows'';
+END;
+';
+-- rows: 1
+Traceback (most recent call last):
+  File "C:\Users\Administrator\AppData\Local\Temp\claude\s\027852895422\scratchpad\sf.py", line 16, in <module>
+    cur.execute(st)
+    ~~~~~~~~~~~^^^^
+  File "C:\Users\Administrator\Desktop\V2 Projects\v2-pulse\.venv\Lib\site-packages\snowflake\connector\cursor.py", line 1155, in execute
+    Error.errorhandler_wrapper(self.connection, self, error_class, errvalue)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Desktop\V2 Projects\v2-pulse\.venv\Lib\site-packages\snowflake\connector\errors.py", line 298, in errorhandler_wrapper
+    handed_over = Error.hand_to_other_handler(
+        connection,
+    ...<2 lines>...
+        error_value,
+    )
+  File "C:\Users\Administrator\Desktop\V2 Projects\v2-pulse\.venv\Lib\site-packages\snowflake\connector\errors.py", line 354, in hand_to_other_handler
+    cursor.errorhandler(connection, cursor, error_class, error_value)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Desktop\V2 Projects\v2-pulse\.venv\Lib\site-packages\snowflake\connector\errors.py", line 229, in default_errorhandler
+    raise error_class(
+    ...<10 lines>...
+    )
+snowflake.connector.errors.ProgrammingError: 002001 (02000): SQL compilation error:
+Object 'V2RETAIL.SRM_OPS.SP_SRM_LOAD()' does not exist or not authorized.

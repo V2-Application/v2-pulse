@@ -502,6 +502,7 @@
     { g: "Sourcing", id: "ppt-oneliner", path: "/mis/ppt-oneliner", label: "PPT TO PO One Liner", icon: "report" },   // 26-Nov-2026 piyush: link-only (opens from V2Pulse B&M > PPT TO PO), pages/ppt-oneliner.js, data = master bm-ppt-to-po
     { g: "Sourcing", id: "pd-weave-wise", path: "/mis/pd-weave-wise", label: "WEAVE WISE REPORT", icon: "report" },   // 07-Dec-2026 piyush: link-only (opens from V2Pulse B&M > PRODUCT DEVELOPMENT > DETAILED), pages/pd-weave-wise.js, data = master pd-weave-wise
     { g: "Sourcing", id: "pd-prod-styles", path: "/mis/pd-prod-styles", label: "PRODUCTION STYLES - APPROVED", icon: "report" },   // 15-Dec-2026 piyush: link-only (opens from V2Pulse B&M > PRODUCT DEVELOPMENT > DETAILED), pages/pd-prod-styles.js, data = master pd-prod-styles, photos /api/v1/pd-style-photo
+    { g: "Sourcing", id: "vendor-ppt", path: "/mis/vendor-ppt", label: "Vendor PPT", icon: "report" },   // 16-Dec-2026 piyush: link-only (B&M > PPT TO PO), pages/vendor-ppt.js, data = master bm-vendor-ppt (buying portal ppt-routing table, 14-step routing)
     { g: "Allocation & supply", id: "alc-explorer", path: "/mis/alc-explorer", label: "Allocation Explorer", icon: "tree" },
     { g: "Planning", id: "pln-explorer", path: "/mis/pln-explorer", label: "Planning Explorer", icon: "tree" },   // 17-Nov-2026: the Planning department's DFS reports (?rpt=<code>)   // 13-Nov-2026: the 30 V2Pulse allocation reports (?rpt=<code>)
     { g: "Planning", id: "stk-plan-explorer", path: "/mis/stk-plan-explorer", label: "CURRENT MRST DISPLAY GAP", icon: "tree" },   // 08-Dec-2026: MRST by ST DIV / ST FL DIV / ST FL SUBDIV / ST-SSN / ST_MAJCAT tabs (?tab=), link-only
@@ -538,7 +539,7 @@
   MIS.VISIBLE = ["preset-library", "stmj-explorer", "inv-vert-explorer", "inv-grid-explorer", "st-art-explorer", "day-trend-explorer", "dfs-explorer", "dt-rxl-summary", "po-var-explorer", "stmj-gap", "display-gap", "sales-gap", "dc-mj", "dc-gen", "pd-nomfab", "scm-summary", "alc-st-gen-clr"];   // 23-Nov-2026: + DC Maj-cat / DC Generic   // + ST-ARTICLE 6-Nov-2026
   // 25-Nov-2026 piyush (Nikhil): pages that open only by their own link, with no sidebar tab - the Allocation / Planning explorers
   // (13-Nov) and the 3 T&A pages, which open from V2Pulse B&M > T&A
-  MIS.LINK_ONLY = ["alc-explorer", "pln-explorer", "stk-plan-explorer", "stk-plan-dc", "stk-plan-mrst-gap-fix", "stk-plan-mrst-gap-qty", "stk-plan-mrst-gap-contb", "stk-plan-mrst-gap-dfixmdl", "stk-plan-mrst-gap-dfixmdlpct", "stk-plan-mrst-gap-dfixl7d", "stk-plan-mrst-gap-dfixl7dpct", "stk-plan-mrst-gap-dfixinst", "stk-plan-mrst-gap-dqtymdl", "stk-plan-mrst-gap-dqtyauto", "stk-plan-mrst-gap-dqtylysp", "stk-plan-mrdc-gap-gnd", "stk-plan-mrdc-gap-qty", "stk-plan-mrdc-gap-fill", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "audit-scrap-summary", "hr-retail", "hr-gap", "hr-manpower-plan", "hr-attrition-gap", "hr-seat-gap", "vendor-perf", "hr-gender-ratio", "fbcj-entry-gap", "gnd-gap", "space-sale-gap", "hr-smasm-gap", "hr-bgv-gap", "hr-local-bgv", "hr-salary-gap", "hr-recruit", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise", "pd-prod-styles"];
+  MIS.LINK_ONLY = ["alc-explorer", "pln-explorer", "stk-plan-explorer", "stk-plan-dc", "stk-plan-mrst-gap-fix", "stk-plan-mrst-gap-qty", "stk-plan-mrst-gap-contb", "stk-plan-mrst-gap-dfixmdl", "stk-plan-mrst-gap-dfixmdlpct", "stk-plan-mrst-gap-dfixl7d", "stk-plan-mrst-gap-dfixl7dpct", "stk-plan-mrst-gap-dfixinst", "stk-plan-mrst-gap-dqtymdl", "stk-plan-mrst-gap-dqtyauto", "stk-plan-mrst-gap-dqtylysp", "stk-plan-mrdc-gap-gnd", "stk-plan-mrdc-gap-qty", "stk-plan-mrdc-gap-fill", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "audit-scrap-summary", "hr-retail", "hr-gap", "hr-manpower-plan", "hr-attrition-gap", "hr-seat-gap", "vendor-perf", "hr-gender-ratio", "fbcj-entry-gap", "gnd-gap", "space-sale-gap", "hr-smasm-gap", "hr-bgv-gap", "hr-local-bgv", "hr-salary-gap", "hr-recruit", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise", "pd-prod-styles", "vendor-ppt"];
   MIS.HOME = "/mis/stmj-explorer";
   // path -> page id (+ params). Sub-pages: /mis/r/<slug>, /mis/inv-reports/r/<slug>, /mis/day-trend-reports/r/<slug>, /mis/tna/r/<slug>.
   MIS.route = function (path) {
@@ -774,7 +775,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261215pdstyles2";
+  var PAGES_V = "20261216vppt1";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {

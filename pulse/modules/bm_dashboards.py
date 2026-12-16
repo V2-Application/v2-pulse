@@ -456,13 +456,13 @@ _AGE = ("case when {c} is null then '9 · Unknown' when {c} <= 7 then '1 · 0-7 
 _add("srm_ppt_routing_pending", "srm-ppt-routing-pending", "PPT PO Routing Pending",
      "Presentations (PPTs) still moving through routing: how many are waiting at each step, how long they have waited, "
      "and which vendors and categories hold the oldest.",
-     "V_BI_SRM_PPT_PENDING",
+     "V_BI_SRM_PPT_PENDING_14",   # 16-Dec-2026: reads V_RPT_SRM_PPT_PENDING_14 (PRES-/APP- on the portal's 14-step numbers)
      """select r.SNAPSHOT_DATE AS_OF, r.PPT_NUMBER, r.PPT_TYPE, r.VENDOR_CODE, r.VENDOR_NAME, r.SEGMENT SEG, r.DIVISION,
        r.SUB_DIVISION SUB_DIV, r.MAJOR_CATEGORY, lpad(r.CURRENT_PENDING_STEP_NO::string, 2, '0') || ' · ' || r.CURRENT_STATUS STEP,
        coalesce(r.SRM_STATUS, 'Blank') SRM_STATUS, r.LOT_AGEING, r.PROCESS_AGEING, r.STEPS_DONE,
        """ + _AGE.format(c="r.LOT_AGEING") + """ AGE_BAND, iff(r.LOT_AGEING > 30, 1, 0) OVER30_F,
        iff(coalesce(r.PO_NUMBER::string, '') <> '', 1, 0) PO_F, 1 ROW_F
-from V2RETAIL.PULSE.V_RPT_SRM_PPT_PENDING r""",
+from V2RETAIL.PULSE.V_RPT_SRM_PPT_PENDING_14 r""",
      [D("as_of", "As of", "AS_OF", "date", _T), D("ppt", "PPT number", "PPT_NUMBER", group="PPT"), D("ppt_type", "PPT type", "PPT_TYPE", group="PPT"),
       D("step", "Pending step", "STEP", group=_W), D("srm_status", "SRM status", "SRM_STATUS", group=_W),
       D("age_band", "Lot ageing band", "AGE_BAND", group=_W), D("segment", "Segment", "SEG", group=_P)] + _SRM_DIMS,
@@ -471,7 +471,7 @@ from V2RETAIL.PULSE.V_RPT_SRM_PPT_PENDING r""",
       M("process_age", "Avg process ageing (days)", "PROCESS_AGEING", agg="avg"), M("steps_done", "Avg steps done", "STEPS_DONE", agg="avg"),
       M("over30", "Waiting over 30 days", "OVER30_F"), M("with_po", "With a PO number", "PO_F"),
       M("over30_share", "Share over 30 days", agg="ratio", num="over30", den="rows", fmt="pct")],
-     None, SRM_AUDIENCE, SRM_CATEGORY, "Daily at 07:00 with the SRM batch (GOLD.V_SRM_PPT_PENDING, latest snapshot).",
+     None, SRM_AUDIENCE, SRM_CATEGORY, "Daily at 07:00 with the SRM batch (SILVER.SRM_PPT_ROUTING_LINE, latest snapshot; PRES-/APP- on the 14-step routing).",
      [{"id": "p1", "name": "Overview", "slicers": [{"dim": "division"}, {"dim": "ppt_type"}, {"dim": "step"}],
        "visuals": _kpis(("PPTs pending", "ppts"), ("Avg lot ageing (days)", "lot_age"), ("Waiting over 30 days", "over30"),
                         ("Oldest (days)", "lot_age_max")) + [
