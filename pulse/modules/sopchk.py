@@ -108,7 +108,7 @@ def _add_gaps(pack):
     g = GAPS.get(pack.code)
     if not g:
         return
-    pack.folders = dict(pack.folders, GAP="/GAP REPORTS/" + g[0])
+    pack.folders = dict({"GAP": "/GAP REPORTS/" + g[0]}, **pack.folders)   # a pack's own GAP folder wins (stfx: Retail Support > REPORT FORMATS > GAP RPT)
     base = {s["key"]: s for s in pack.spec["sheets"]}
     for key, label, title, cond in g[1]:
         b = base.get(key)
@@ -122,12 +122,48 @@ def _add_gaps(pack):
         pack.spec["sheets"].append(s)
 
 
+def _merge_folder(cur, tree, src, dst):
+    """Folder src folded into dst (same tree): its reports (no duplicates), then its sub-folders (same-named ones merged in
+    turn, the rest moved with their whole subtree); src is archived. Nothing is lost: every report link ends up under dst."""
+    cur.execute("delete from nav.item i using nav.item k where i.folder_id = %s and k.folder_id = %s and k.report_id = i.report_id",
+                (src["id"], dst["id"]))
+    cur.execute("update nav.item set folder_id = %s where folder_id = %s", (dst["id"], src["id"]))
+    cur.execute("select id, name, path from nav.folder where parent_id = %s and not is_archived", (src["id"],))
+    for c in cur.fetchall():
+        cur.execute("select id, name, path from nav.folder where parent_id = %s and lower(name) = lower(%s) and not is_archived",
+                    (dst["id"], c["name"]))
+        same = cur.fetchone()
+        if same:
+            _merge_folder(cur, tree, c, same)
+            continue
+        new = dst["path"] + str(c["id"]) + "/"
+        cur.execute("update nav.folder set parent_id = %s where id = %s", (dst["id"], c["id"]))
+        cur.execute("update nav.folder set path = %s || substr(path, %s) where tree = %s and section = 'reports' and path like %s",
+                    (new, len(c["path"]) + 1, tree, c["path"] + "%"))
+    cur.execute("update nav.folder set is_archived = true where id = %s", (src["id"],))
+
+
+def _rename_top(cur, tree, old, new):
+    """Top-level folder old becomes new: renamed when new does not exist yet, otherwise folded into it (_merge_folder)."""
+    q = ("select id, name, path from nav.folder where tree = %s and section = 'reports' and parent_id is null and lower(name) = lower(%s)"
+         " and not is_archived order by created_at")
+    cur.execute(q, (tree, old))
+    for src in cur.fetchall():
+        cur.execute(q, (tree, new))
+        dst = cur.fetchone()
+        if dst:
+            _merge_folder(cur, tree, src, dst)
+        else:
+            cur.execute("update nav.folder set name = %s where id = %s", (new, src["id"]))
+
+
 class Pack:
-    def __init__(self, code, api, page, spec_file, folders, drop, tag, tree=TREE_CODE, new_folders=False, owner=None, retire=(), top=(), move=None, exclusive=False):
+    def __init__(self, code, api, page, spec_file, folders, drop, tag, tree=TREE_CODE, new_folders=False, owner=None, retire=(), top=(), move=None, exclusive=False,
+                 rename=None):
         self.code, self.page, self.tag = code, page, tag
         self.tree, self.new_folders = tree, new_folders   # department code or "central"; new_folders = create missing folders
         self.owner = owner or (tree if tree != "central" else TREE_CODE)
-        self.spec = _load_spec(spec_file)
+        self.spec = spec_file if isinstance(spec_file, dict) else _load_spec(spec_file)   # a dict: a spec built in code (rs_manpower.py)
         self.by_key = {s["key"]: s for s in self.spec["sheets"]}
         self.folders = folders          # sheet group -> library folder name ("" = every sheet)
         self.drop = drop                # report codes taken out of those folders (they stay in the catalog)
@@ -135,7 +171,8 @@ class Pack:
         self.move = move or {}          # existing folder name -> top folder it is moved under (with its sub-folders and reports)
         self.retire = retire            # "Parent/Child" folders to archive (emptied first), e.g. a folder this pack used to create
         self.exclusive = exclusive      # True: this pack's reports are listed ONLY in its own folders (links elsewhere removed)
-        _add_gaps(self)                 # GAP REPORTS sheets (GAPS)
+        self.rename = rename or {}      # old top folder -> new top folder (renamed, or folded in when the new one exists), in order
+        _add_gaps(self)                # GAP REPORTS sheets (GAPS)
         self.by_key = {s["key"]: s for s in self.spec["sheets"]}
         self.router = APIRouter(prefix=api)
         self._routes()
@@ -622,6 +659,8 @@ class Pack:
     def seed(self, cur):
         """One link report per sheet, in its folder, matrix column One liner / Detailed (idempotent)."""
         tree = self.tree if self.tree == "central" or ":" in self.tree else "dept:" + self.tree   # custom:<slug> sections too (T-code master)
+        for old, new in self.rename.items():
+            _rename_top(cur, tree, old, new)
         for path in self.retire:
             f = None
             for part in path.split("/"):
@@ -652,19 +691,14 @@ class Pack:
             for f in cur.fetchall() if p else []:
                 # a folder of the same name already under the parent (one made again at the top by an older pack): moving would break
                 # the unique name rule, so the top copy is merged into it instead
-                cur.execute("select id from nav.folder where tree = %s and section = 'reports' and parent_id = %s"
+                cur.execute("select id, name, path from nav.folder where tree = %s and section = 'reports' and parent_id = %s"
                             " and lower(name) = lower(%s) and id <> %s and not is_archived", (tree, p["id"], name, f["id"]))
                 keep = cur.fetchone()
                 if keep:   # 12-Nov-2026: merge the top-level copy into it (its reports, then its sub-folders) and archive the copy
-                    cur.execute("delete from nav.item i using nav.item k where i.folder_id = %s and k.folder_id = %s and k.report_id = i.report_id",
-                                (f["id"], keep["id"]))
-                    cur.execute("update nav.item set folder_id = %s where folder_id = %s", (keep["id"], f["id"]))
-                    cur.execute("select id, path from nav.folder where id = %s", (keep["id"],))
-                    kp = cur.fetchone()["path"]
-                    cur.execute("update nav.folder set parent_id = %s where parent_id = %s and not is_archived", (keep["id"], f["id"]))
-                    cur.execute("update nav.folder set path = %s || substr(path, %s) where tree = %s and path like %s and id <> %s",
-                                (kp, len(f["path"]) + 1, tree, f["path"] + "%", f["id"]))
-                    cur.execute("update nav.folder set is_archived = true where id = %s", (f["id"],))
+                    # 14-Dec-2026: through _merge_folder, at every depth. The one-level merge here moved the copy's sub-folders
+                    # under keep as they were, so a sub-folder both had (GAP RPT > MAJ CAT COUNTING, made again at the top by an
+                    # older pack on 14-Dec) broke the unique sibling-name rule - start-up failed (dev deploy run #56 health check)
+                    _merge_folder(cur, tree, dict(f, name=name), keep)
                     continue
                 new = p["path"] + str(f["id"]) + "/"
                 cur.execute("update nav.folder set parent_id = %s where id = %s", (p["id"], f["id"]))
@@ -709,24 +743,28 @@ class Pack:
         placed = {}
         for n, s in enumerate(self.spec["sheets"]):
             fid = folder_ids.get(s.get("folder") or s.get("group", "")) or folder_ids.get("")   # a sheet's own "folder" wins over its group
-            if not fid:
+            if not fid or s.get("nolink"):   # "nolink" (15-Dec-2026, BGV / DOC trackers): a tab of the page, no library link of its own
                 continue
             code = "%s-%s" % (self.code, s["key"].lower().replace("_", "-"))
-            matrix = ("gap_" if s.get("matrix") == "gap" else "report_") + ("one" if s["kind"] == "one" else "detail")
+            # "mkind" (15-Dec-2026, INSTALLED FIXTURE VS BGT FIX GAP REPORT): the library section when it is not the sheet's kind
+            matrix = ("gap_" if s.get("matrix") == "gap" else "report_") + (s.get("mkind") or ("one" if s["kind"] == "one" else "detail"))
             desc = "%s sheet of %s (%s rows), same columns and grouped headers as the Excel." % (s["sheet"], self.spec["source"], s["rows"])
             cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
                         " values (%s,%s,%s,%s,%s,'Data Platform','link',%s,%s,%s) on conflict (code) do update"
                         " set name = excluded.name, description = excluded.description, url = excluded.url, matrix = excluded.matrix returning id",
-                        (code, s["title"], desc, "central" if self.tree == "central" else "department", self.owner, "%s?sheet=%s" % (self.page, s["key"]), [self.tag, "Excel"], matrix))
+                        (code, s.get("link_title") or s["title"], desc, "central" if self.tree == "central" else "department", self.owner, "%s?sheet=%s" % (self.page, s["key"]), [self.tag, "Excel"], matrix))
             rpt = cur.fetchone()["id"]
             placed[rpt] = fid
             cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (fid, rpt))
             if not cur.fetchone():
                 cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s,'report',%s,%s)", (fid, rpt, 100 + n))
         if self.exclusive:   # e.g. moved from REPORTS into REPORTS/<report>, or a gap sheet into GAP RPT/<report>: each sheet is
-            # linked only in its own folder (old links elsewhere are dropped)
+            # linked only in its own folder (old links elsewhere are dropped). 14-Dec-2026 (user: SALE PLAN's DAY-WISE RXL
+            # reports added to B&M > SALES vanished at the next start): only within the pack's OWN tree - a link another
+            # department files in its tree (Paste design / Add report) is kept.
             for rpt, fid in placed.items():
-                cur.execute("delete from nav.item where report_id = %s and folder_id <> %s", (rpt, fid))
+                cur.execute("delete from nav.item i using nav.folder f where f.id = i.folder_id and i.report_id = %s"
+                            " and i.folder_id <> %s and f.tree = %s", (rpt, fid, tree))
 
 
 def _is_total(r):
@@ -815,7 +853,25 @@ def _subtotal(s, data, every=False):
             if i and c["fmt"] == "pct" and not c.get("groups") and not c.get("ratio"):
                 xs = [float(r[i]) for r in body if _isnum(r[i])]
                 out[i] = sum(xs) / len(xs) if xs else None
+    # 15-Dec-2026 (rs_xpack.py, Retail Support reports): "calc" = an arithmetic formula over other columns' sums (a % the explorer
+    # works out from its summed counts, e.g. EX / ((HC before + HC) / 2)); "nosum" = a value that cannot be added up (blank)
+    vals = None
+    for i, c in enumerate(cols):
+        if c.get("nosum"):
+            out[i] = None
+        elif c.get("calc"):
+            if vals is None:
+                vals = {cc["col"]: (out[k] or 0.0) for k, cc in enumerate(cols)}
+            out[i] = _calc(c["calc"], vals)
     return out
+
+
+def _calc(expr, vals):
+    """expr: + - * / ( ) numbers, column names, max() / min() / round() only (rs_xpack writes it from the explorer's SQL)."""
+    try:
+        return float(eval(expr, {"__builtins__": {}, "max": max, "min": min, "round": round}, dict(vals)))  # noqa: S307
+    except (ZeroDivisionError, TypeError, ValueError, NameError, SyntaxError):
+        return None
 
 
 def _isnum(v):
@@ -1131,11 +1187,17 @@ except FileNotFoundError:
 
 
 try:   # Audit Excel-style reports (0003 SYS STK, 0005 PRD, CASH SHORT EXCESS, MAJ CAT COUNTING), live views PULSE.AUDX_* over GOLD stock, SAP cash book + MB52 and the retail app, in Audit > <report>
-    AUDX = Pack("audx", "/api/v1/audit-reports", "/audit-reports", "audx_spec.json", {"STK": "0003 SYS STK", "PRD": "0005 PRD", "CSE": "CASH SHORT EXCESS", "MJC": "/REPORTS/MAJ CAT COUNTING",
-                 "GAP": "/GAP RPT/MAJ CAT COUNTING"}, ["audx-mjc-gap%"],
+    AUDX = Pack("audx", "/api/v1/audit-reports", "/audit-reports", "audx_spec.json", {"STK": "0003 SYS STK", "PRD": "0005 PRD", "CSE": "CASH SHORT EXCESS",
+                 "MJC": "/REPORT FORMATS/MAJ CAT COUNTING", "GAP": "/REPORT FORMATS/GAP RPT/MAJ CAT COUNTING"}, ["audx-mjc-gap%"],
                 "Audit", tree="AUDIT", new_folders=True, retire=("MAJ CAT COUNTING/GAP",),
-                top=("ABP", "MASTERS", "T-CODE", "MAKERCHECKER", "REPORTS", "GAP RPT", "YES-NO", "PROJECT", "TASK TRACKER", "ISSUE TRACKER", "INVENTORY", "HR"),
-                move={n: "REPORTS" for n in ("0003 SYS STK", "0005 PRD", "CASH SHORT EXCESS", "BANKING SHORT EXCESS", "MAJ CAT COUNTING", "CCTV")},
+                # 14-Dec-2026 (user's list): the 15 Audit folders in this order. Old folders are renamed or folded in with their
+                # reports: REPORTS -> REPORT FORMATS, ABP -> PLANNING, INVENTORY -> REPORT FORMATS, AUDIT-COCKPIT -> REVIEW SCORE CARD.
+                rename={"REPORTS": "REPORT FORMATS", "MASTERS": "MASTER", "YES-NO": "Y/N", "MAKERCHECKER": "MAKER/CHECKER", "T-CODE": "T_CODE",
+                        "ABP": "PLANNING", "INVENTORY": "REPORT FORMATS", "AUDIT-COCKPIT": "REVIEW SCORE CARD"},
+                top=("MASTER", "PLANNING", "PROJECT", "TASK TRACKER", "ISSUE TRACKER", "HR", "Y/N", "SOP", "MAKER/CHECKER", "T_CODE",
+                     "RESOLUTION TRACKER", "REPORT FORMATS", "REVIEW SCORE CARD", "SUB DEPT", "DEPT STRUCTURE"),
+                move={n: "REPORT FORMATS" for n in ("0003 SYS STK", "0005 PRD", "CASH SHORT EXCESS", "BANKING SHORT EXCESS", "MAJ CAT COUNTING",
+                                                   "CCTV", "GAP RPT")},
                 exclusive=True)   # 24-Nov-2026: Audit gap reports live in GAP RPT/<report> only (one sub-folder per report), CCTV under REPORTS
     audx_router = AUDX.router
 except FileNotFoundError:
@@ -1169,9 +1231,10 @@ except FileNotFoundError:
 
 
 try:   # ST FLR FIX DETAILS (ST_FLR_FIX DETAIL UPDATED.xlsx layout: 01-ST_FLR_FIX floor wise + 02-ST_WISE_SUMMARY), PULSE.STFX_* built in
-    # Snowflake from the retail app's Retail Planning > ST FLR FIX (build_stfx.py, TASK_V2PULSE_STFX), in Retail Operations > RETAIL PLANNING
-    STFX = Pack("stfx", "/api/v1/st-flr-fix-details", "/st-flr-fix-details", "stfx_spec.json", {"": "/RETAIL PLANNING/ST FLR FIX DETAILS"}, [],
-                "ST FLR FIX Details", new_folders=True, exclusive=True)
+    # Snowflake from the retail app's Retail Planning > ST FLR FIX (build_stfx.py, TASK_V2PULSE_STFX), in Retail Planning > PLANNING
+    STFX = Pack("stfx", "/api/v1/st-flr-fix-details", "/st-flr-fix-details", "stfx_spec.json", {"": "/PLANNING/ST FLR FIX DETAILS",
+                "GAP": "/REPORT FORMATS/GAP RPT/ST FLR FIX DETAILS"}, [],
+                "ST FLR FIX Details", tree="custom:retailplanning", owner="RETAIL_OPS", new_folders=True, exclusive=True)   # was Retail Operations > RETAIL PLANNING until 15-Dec-2026
     stfx_router = STFX.router
 except FileNotFoundError:
     STFX, stfx_router = None, APIRouter()
@@ -1273,7 +1336,7 @@ karma_routers = [p.router for p in KARMA_PACKS]
 
 try:   # CCTV MONITORING REPORT (the 13 sheets of CCTV MONITORING REPORT <MON>-<YYYY>.xlsb, workbook colours), live views PULSE.CCTVX_* over the
     # retail app's CCTV module (KARMA_FEED.SP_CCTV_FEED, build_cctvx.py), in Audit > CCTV
-    CCTVX = Pack("cctvx", "/api/v1/cctv-monitoring", "/cctv-monitoring", "cctvx_spec.json", {"": "/REPORTS/CCTV", "GAP": "/GAP RPT/CCTV"}, [], "CCTV Monitoring",
+    CCTVX = Pack("cctvx", "/api/v1/cctv-monitoring", "/cctv-monitoring", "cctvx_spec.json", {"": "/REPORT FORMATS/CCTV", "GAP": "/REPORT FORMATS/GAP RPT/CCTV"}, [], "CCTV Monitoring",
                  tree="AUDIT", new_folders=True, exclusive=True)
     cctvx_router = CCTVX.router
 except FileNotFoundError:
@@ -1300,6 +1363,15 @@ def seed(cur, rid=None):
             p.seed(cur)
     from . import dwrxlx   # Planning > SALE PLAN > DAY-WISE RXL TD-MTD SALES SUMMARY (the uploaded workbook as is)
     dwrxlx.seed(cur)
+    from . import instfix   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > INSTALLED FIXTURE VS BGT FIX GAP REPORT (15-Dec-2026)
+    if instfix.INSTFIX:
+        instfix.INSTFIX.seed(cur)
+    from . import gndgx   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (L-ART layout, 15-Dec-2026)
+    gndgx.seed(cur)
+    from . import bgvx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > BGV TRACKER REPORT (15-Dec-2026)
+    bgvx.seed(cur)
+    from . import docgx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > DOCUMENT COLLECTION TRACKER (15-Dec-2026)
+    docgx.seed(cur)
     try:   # Audit > AUDIT-COCKPIT: link to the CEO-style Audit Cockpit page (audit_cockpit.py), after the Audit folders exist
         from . import audit_cockpit
         audit_cockpit.seed(cur)

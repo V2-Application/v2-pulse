@@ -925,6 +925,14 @@ except Exception as _scmi_err:  # noqa: BLE001
     import logging as _lg
     _lg.getLogger('pulse').warning('scminward pack not loaded: %s', _scmi_err)
 try:  # optional pack: a missing or broken module must not stop the portal starting
+    from . import rdcmasters as _rdcm  # noqa: E402
+    DATASETS.extend(_rdcm.DATASETS)
+    REPORTS.extend(_rdcm.REPORTS)
+except Exception as _rdcm_err:  # noqa: BLE001
+    _rdcm = None
+    import logging as _lg
+    _lg.getLogger('pulse').warning('rdcmasters pack not loaded: %s', _rdcm_err)
+try:  # optional pack: a missing or broken module must not stop the portal starting
     from . import masterdash as _mdsh  # noqa: E402
     DATASETS.extend(_mdsh.DATASETS)
     REPORTS.extend(_mdsh.REPORTS)
@@ -1126,6 +1134,8 @@ def seed(cur):
         _scmf.seed(cur, rid)
     if _scmi:
         _scmi.seed(cur, rid)
+    if _rdcm:
+        _rdcm.seed(cur, rid)
     if _mdsh:
         _mdsh.seed(cur, rid)
     if _exps:
@@ -1149,6 +1159,27 @@ def seed(cur):
     retailops_nav.seed(cur, rid)
     from . import ro_subjects   # after every Retail Operations seed: files their folders under the subject folders
     ro_subjects.seed(cur, rid)
+    # Retail Support tab: the 15 Audit folders (rs_subjects.py, 15-Dec-2026). Own savepoint.
+    cur.execute('savepoint rs_subj')
+    try:
+        from . import rs_subjects
+        rs_subjects.seed(cur, rid)
+        cur.execute('release savepoint rs_subj')
+    except Exception as _rs_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint rs_subj')
+        import logging
+        logging.getLogger('pulse').warning('rs_subjects not seeded: %s', _rs_err)
+    # Retail Planning department: the 15 Audit folders, the Retail Planning reports in PLANNING (rp_dept.py, 15-Dec-2026).
+    # After rs_subjects (it takes them from Retail Support > PLANNING) and before sopchk (ST FLR FIX files here). Own savepoint.
+    cur.execute('savepoint rp_dept')
+    try:
+        from . import rp_dept
+        rp_dept.seed(cur, rid)
+        cur.execute('release savepoint rp_dept')
+    except Exception as _rp_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint rp_dept')
+        import logging
+        logging.getLogger('pulse').warning('rp_dept not seeded: %s', _rp_err)
     # the Excel-style packs last: they take the Karma summary / dashboard out of the folders AFTER ro_subjects has merged
     # the copies that karma_sm / karma_yn re-create at the top each start (otherwise those items come back)
     from . import sopchk
@@ -1177,7 +1208,17 @@ def seed(cur):
         cur.execute('rollback to savepoint ceo_ckpt')
         import logging
         logging.getLogger('pulse').warning('ceo_cockpit not seeded: %s', _ceo_err)
-    # B&M Head Cockpit link in the B&M (SOURCING) tree + grantable role BM_COCKPIT (bm_cockpit.py). Own savepoint.
+    # CMD Office department + CMD Deck link (cmd_deck.py). Own savepoint: a failure must not undo the seeds above.
+    cur.execute('savepoint cmd_deck')
+    try:
+        from . import cmd_deck
+        cmd_deck.seed(cur, rid)
+        cur.execute('release savepoint cmd_deck')
+    except Exception as _cmd_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint cmd_deck')
+        import logging
+        logging.getLogger('pulse').warning('cmd_deck not seeded: %s', _cmd_err)
+    # B&M Head Cockpit: grantable role BM_COCKPIT; archives the old 'B&M Cockpit' tree folder (bm_cockpit.py). Own savepoint.
     cur.execute('savepoint bm_ckpt')
     try:
         from . import bm_cockpit
@@ -1187,7 +1228,27 @@ def seed(cur):
         cur.execute('rollback to savepoint bm_ckpt')
         import logging
         logging.getLogger('pulse').warning('bm_cockpit not seeded: %s', _bm_err)
-    # Retail Operations > RETAIL PLANNING > LAYOUT folders (layout_folders.py). Own savepoint.
+    # 15-Dec-2026: B&M DASHBOARD PRPO columns, applied once to the library report (bm_dashboard_prpo.py). Own savepoint.
+    cur.execute('savepoint bm_prpo')
+    try:
+        from . import bm_dashboard_prpo
+        bm_dashboard_prpo.seed(cur)
+        cur.execute('release savepoint bm_prpo')
+    except Exception as _bmp_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint bm_prpo')
+        import logging
+        logging.getLogger('pulse').warning('bm_dashboard_prpo not applied: %s', _bmp_err)
+    # 15-Dec-2026: PRODUCTION STYLES - APPROVED: master pd-prod-styles + link in B&M > PRODUCT DEVELOPMENT (pd_style_photo.py). Own savepoint.
+    cur.execute('savepoint pd_styles')
+    try:
+        from . import pd_style_photo
+        pd_style_photo.seed(cur)
+        cur.execute('release savepoint pd_styles')
+    except Exception as _pds_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint pd_styles')
+        import logging
+        logging.getLogger('pulse').warning('pd_style_photo not seeded: %s', _pds_err)
+    # Retail Planning > PLANNING > LAYOUT folders (layout_folders.py; was Retail Operations > RETAIL PLANNING). Own savepoint.
     cur.execute('savepoint layout_flds')
     try:
         from . import layout_folders

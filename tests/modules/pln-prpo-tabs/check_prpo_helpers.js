@@ -33,7 +33,9 @@ assert.strictEqual(u.searchParams.get("embed"), null);
 // a maj-cat with &, space and / survives the address round trip; xm carries the month offset
 // the TRF IN button / click opens the TRF IN REQ report (only the TRF IN REQ column)
 assert(/\["pln-trf-in-req", "TRF IN"\]/.test(src), "the TRF IN button must open pln-trf-in-req");
-assert(/\["pln-pur-init", "PURCHASE"\], \["pln-auto-pr", "AUTO PR"\]/.test(src), "AUTO PR is the button after PURCHASE");
+// 15-Dec-2026 (user): TRF OUT right after PURCHASE, then AUTO PR - on the button strip and in the MAJ_CAT menu
+assert(/\["pln-pur-init", "PURCHASE"\], \["pln-trf-out", "TRF OUT"\], \["pln-auto-pr", "AUTO PR"\]/.test(src), "TRF OUT is the button after PURCHASE, then AUTO PR");
+assert.strictEqual((src.match(/\["pln-trf-out", "TRF OUT"\]/g) || []).length, 2, "TRF OUT on the button strip and in the MAJ_CAT menu");
 u = new URL(h.prpoHref("pln-trf-in", { xj: { MAJ_CAT: "A&B C/D" }, xm: 2 }), "http://x");
 assert.deepStrictEqual(JSON.parse(u.searchParams.get("xj")), { MAJ_CAT: "A&B C/D" });
 assert.strictEqual(u.searchParams.get("xm"), "2");
@@ -83,7 +85,7 @@ const now2 = new Date(), MN = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", 
 const mon = (k) => { const d = new Date(now2.getFullYear(), now2.getMonth() + k, 1); return MN[d.getMonth()] + "-" + d.getFullYear(); };
 assert.strictEqual(h.monLabel(0), mon(0)); assert.strictEqual(h.monLabel(3), mon(3)); assert.strictEqual(h.monLabel(null), null);
 let L = h.prpoLinks({ mc: "A&B C/D", n: 3 });
-assert.deepStrictEqual(L.map((x) => x.t), ["TRF IN", "PURCHASE", "AUTO PR"]);
+assert.deepStrictEqual(L.map((x) => x.t), ["TRF IN", "PURCHASE", "TRF OUT", "AUTO PR"]);
 // 12-Dec-2026 (user: "TRF IN AND AUTO PR ALSO OPEN ALL MONTH WHEN OPEN VIA MAJ_CAT"): all three filter only the maj-cat
 assert.deepStrictEqual(JSON.parse(new URL(L[2].href, "http://x").searchParams.get("xj")), { MAJ_CAT: "A&B C/D" });
 // TRF IN filters MAJ_CAT + MONTH; PURCHASE only the maj-cat - all its months (12-Dec-2026, user: "when i click maj_cat open in
@@ -95,7 +97,9 @@ L.slice(0, 2).forEach((x, i) => {
   assert.strictEqual(q.get("xm"), null);   // all months: no month offset
   assert.ok(/A&B C\/D/.test(x.label) && /all months/.test(x.label), x.label);
 });
-assert.strictEqual(new URL(L[2].href, "http://x").searchParams.get("rpt"), "pln-auto-pr");
+assert.strictEqual(new URL(L[2].href, "http://x").searchParams.get("rpt"), "pln-trf-out");   // 15-Dec-2026: TRF OUT
+assert.strictEqual(new URL(L[3].href, "http://x").searchParams.get("rpt"), "pln-auto-pr");
+assert.deepStrictEqual(JSON.parse(new URL(L[3].href, "http://x").searchParams.get("xj")), { MAJ_CAT: "A&B C/D" });
 L = h.prpoLinks({ mc: "M_JEANS", n: null });
 assert.deepStrictEqual(JSON.parse(new URL(L[2].href, "http://x").searchParams.get("xj")), { MAJ_CAT: "M_JEANS" });
 assert.strictEqual(new URL(L[1].href, "http://x").searchParams.get("xm"), null);

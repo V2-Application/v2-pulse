@@ -13,6 +13,7 @@ import collections
 import time
 
 from .mis_explorer_engine import Explorer, make_reader
+from . import rs_hier
 from .mis_hr_retail_explorer import hr_only  # noqa: F401  (re-exported for mis.py)
 
 SCH = "V2RETAIL.PULSE"
@@ -73,9 +74,14 @@ def _meta(refresh=False):
     return val
 
 
+# 14-Dec-2026 (V64150: "use the Retail Operations hierarchy, like the retail app"): territory / zone / cluster and their
+# heads from the Retail Ops store hierarchy (see rs_hier); a store not in it shows NOT IN HIERARCHY
+RS_SRC = rs_hier.over(T_DATA, {"TERRITORY": "TERRITORY", "ZONE": "ZONE", "ZM_NM": "ZM_NM", "REGION": "REGION", "RM": "RM_NM", "CLUSTER": "CLUSTER", "CM_NAME": "CM_NM", "ST_NM": "ST_NM", "STATE": "STATE"}, keep_own="x.LOC_TYPE <> 'STORE'")
+
+
 EXP = Explorer(
     key="hrseatgap", prefix="/api/v1/mis/hr-seat-gap", name="HR Seat BGT vs ACT Gap", read=_read, connect=_connect,
-    meta=_meta, source=lambda ready: T_DATA, source_label="PULSE.V_HR_SEAT_BGT_VS_ACT (HRMS, 07:45 / 13:45 IST)",
+    meta=_meta, source=lambda ready: RS_SRC, source_label="PULSE.V_HR_SEAT_BGT_VS_ACT (HRMS, 07:45 / 13:45 IST)",
     levels=LEVELS,
     presets={"store": ["TERRITORY", "ZONE", "CLUSTER", "ST"], "product": ["STATUS", "OLD_NEW", "LOC_TYPE"]},
     cfg_table=f"{SCH}.HR_SEAT_GAP_EXP_CONFIG",   # made by the engine on an admin's first save

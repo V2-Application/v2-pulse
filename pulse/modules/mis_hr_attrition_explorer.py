@@ -17,6 +17,7 @@ import datetime
 import time
 
 from .mis_explorer_engine import Explorer, make_reader
+from . import rs_hier
 from .mis_hr_retail_explorer import hr_only  # noqa: F401  (re-exported for mis.py)
 
 SCH = "V2RETAIL.PULSE"
@@ -111,9 +112,14 @@ def _meta(refresh=False):
     return val
 
 
+# 14-Dec-2026 (V64150: "use the Retail Operations hierarchy, like the retail app"): territory / zone / cluster and their
+# heads from the Retail Ops store hierarchy (see rs_hier); a store not in it shows NOT IN HIERARCHY
+RS_SRC = rs_hier.over(T_DATA, {"TERRITORY": "TERRITORY", "ZONE": "ZONE", "ZM_NM": "ZM_NM", "REGION": "REGION", "CLUSTER": "CLUSTER", "CM_NAME": "CM_NM", "LOCATION": "ST_NM", "STATE": "STATE"})
+
+
 EXP = Explorer(
     key="hrattrition", prefix="/api/v1/mis/hr-attrition-gap", name="HR High Attrition Store Gap", read=_read, connect=_connect,
-    meta=_meta, source=lambda ready: T_DATA, source_label="PULSE.V_HR_HIGH_ATTRITION_STORE (HRMS, daily)",
+    meta=_meta, source=lambda ready: RS_SRC, source_label="PULSE.V_HR_HIGH_ATTRITION_STORE (HRMS, daily)",
     levels=LEVELS,
     presets={"store": ["TERRITORY", "ZONE", "CLUSTER", "ST"], "product": ["STATUS", "OLD_NEW", "STATE"]},
     cfg_table=f"{SCH}.HR_ATTRITION_EXP_CONFIG",   # made by the engine on an admin's first save

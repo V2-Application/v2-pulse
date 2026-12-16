@@ -34,6 +34,7 @@ import datetime
 import time
 
 from .mis_explorer_engine import Explorer, make_reader
+from . import rs_hier
 from .mis_hr_retail_explorer import hr_only  # noqa: F401  (re-exported for mis.py)
 
 SCH = "V2RETAIL.PULSE"
@@ -180,9 +181,14 @@ def _meta(refresh=False):
     return val
 
 
+# 14-Dec-2026 (V64150: "use the Retail Operations hierarchy, like the retail app"): territory / zone / cluster and their
+# heads from the Retail Ops store hierarchy (see rs_hier); a store not in it shows NOT IN HIERARCHY
+RS_SRC = rs_hier.over(_SRC, {"TERRITORY": "TERRITORY", "TERRITORY_NM": "TERRITORY_NM", "ZONE": "ZONE", "ZM_NM": "ZM_NM", "CLUSTER": "CLUSTER", "CM_NM": "CM_NM", "ST_NAME": "ST_NM", "STATE": "STATE"}, keep_own="x.LOC_TYPE <> 'STORE'")
+
+
 EXP = Explorer(
     key="hrlbgv", prefix="/api/v1/mis/hr-local-bgv", name="Local Staff BGV Gap Report", read=_read, connect=_connect,
-    meta=_meta, source=lambda ready: _SRC,
+    meta=_meta, source=lambda ready: RS_SRC,
     source_label="BRONZE.HRMS_CANDIDATE + HRMS_CANDIDATE_APPROVAL (daily HRMS sync) + PULSE.HR_SEAT_MASTER + GOLD.HR_HIER_STORE",
     levels=LEVELS,
     presets={"store": ["TERRITORY", "ZONE", "CLUSTER", "ST"], "product": ["TERRITORY"]},

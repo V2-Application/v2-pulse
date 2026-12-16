@@ -1,0 +1,276 @@
+{
+ "source": "INSTALED FIXTURE VS BGT FIX GAP REPORT.xlsx",
+ "loaded_at": "",
+ "xlsx": true,
+ "sheets": [
+  {
+   "key": "DIV",
+   "sheet": "DIVISION SUMMARY",
+   "kind": "one",
+   "title": "INSTALLED FIXTURE VS BGT FIX GAP REPORT",
+   "folder": "MAIN",
+   "matrix": "gap",
+   "mkind": "detail",
+   "depth": 2,
+   "store_col": null,
+   "rows": 10,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Division",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Fresh Gondola (Required)",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Installed Gondola",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Short",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Excess",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Net (Installed - Fresh)",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "Status",
+     "fmt": "text"
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "Stores Short",
+     "fmt": "num",
+     "dp": 0,
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Stores Excess",
+     "fmt": "num",
+     "dp": 0,
+     "sum": true
+    }
+   ]
+  },
+  {
+   "key": "STORE",
+   "sheet": "STORE SUMMARY",
+   "kind": "one",
+   "title": "INSTALLED FIXTURE VS BGT FIX GAP REPORT - STORE SUMMARY",
+   "folder": "NONE",
+   "matrix": "gap",
+   "depth": 2,
+   "store_col": "C002",
+   "rows": 600,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "State",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Store Status",
+     "fmt": "text"
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Fresh Gondola (Required)",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Installed Gondola",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "Short",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "Excess",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Net (Installed - Fresh)",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [],
+     "name": "Status",
+     "fmt": "text"
+    },
+    {
+     "col": "C012",
+     "groups": [],
+     "name": "Remark",
+     "fmt": "text"
+    }
+   ]
+  },
+  {
+   "key": "DETAIL",
+   "sheet": "STORE-DIV DETAIL",
+   "kind": "detail",
+   "title": "INSTALLED FIXTURE VS BGT FIX GAP REPORT - STORE-DIV DETAIL",
+   "folder": "NONE",
+   "matrix": "gap",
+   "depth": 1,
+   "store_col": "C002",
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "S.NO",
+     "fmt": "text"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "Store Code",
+     "fmt": "text"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "Store Name",
+     "fmt": "text"
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "Division",
+     "fmt": "text"
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "Fresh Gondola (Required)",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "Installed Gondola",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "Short",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "Excess",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "Net (Installed - Fresh)",
+     "fmt": "num",
+     "dp": 1,
+     "sum": true
+    },
+    {
+     "col": "C010",
+     "groups": [],
+     "name": "Status",
+     "fmt": "text"
+    }
+   ]
+  }
+ ]
+}

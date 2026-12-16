@@ -10,6 +10,8 @@ read off the table.
 
 THE NUMBERS ARE DFS'S OWN (the view's SQL), at the report's own grain. Add a report: one entry in REPORTS + one CALL in
 the task. Page: /mis/dfs-explorer?rpt=<slug>; API /api/v1/mis/dfs-x/<slug>.
+
+14-Dec-2026: dt-day-wise-rxl-summary (SILVER.VW_DT_DAY_WISE_RXL_SUMMARY) is stored by V2Pulse itself - see mis_dt_rxl.py.
 """
 import collections
 import re
@@ -42,7 +44,10 @@ TIME_SQL = (f"TO_CHAR(t.AS_OF_DT, 'YYYY-MM-DD') AS DAY_LBL, TO_CHAR(t.AS_OF_DT, 
             f"TO_CHAR(t.AS_OF_DT, 'YYYY-MM') AS MON_LBL, TO_CHAR(t.AS_OF_DT, 'Mon YYYY') AS MON_NM, "
             f"'FY' || {_Y} || '-' || RIGHT(TO_CHAR({_Y} + 1), 2) || ' Q' || TO_CHAR(FLOOR(MOD(MONTH(t.AS_OF_DT) + 8, 12) / 3) + 1) AS QTR_LBL, "
             f"'FY ' || {_Y} || '-' || RIGHT(TO_CHAR({_Y} + 1), 2) AS FY_LBL, c.FESTIVAL, c.FEST_YR, c.SEASON, c.SEASON_YR, "
-            f"'WK-' || TO_CHAR(1 + FLOOR((DATEDIFF(day, {_FS}, t.AS_OF_DT) + DAYOFWEEKISO({_FS}) - 1) / 7)) AS WK_SHORT, "
+            f"'WK-' || TO_CHAR(1 + FLOOR((DATEDIFF(day, {_FS}, t.AS_OF_DT) + DAYOFWEEKISO({_FS}) - 1) / 7)) AS WK_SHORT")
+# 14-Dec-2026: a report that carries its own store columns (DT Day Wise RXL Summary) takes the time columns alone
+TIME_ONLY_COLS, TIME_ONLY_SQL = TIME_COLS[:13], TIME_SQL
+TIME_SQL = (TIME_SQL + ", "
             f"sm.ZONE_RETAIL, sm.OLD_NEW, ds.CLUSTER, ds.D_PUJA, "
             # the format's row 13: =IF((date + 1) - ACT OP-DT <= 60, "INC", ST-STATS)
             f"IFF(DATEDIFF(day, t.ST_OP_DT, t.AS_OF_DT) + 1 <= 60, 'INC', sm.OLD_NEW) AS ST_STATS")
@@ -88,6 +93,18 @@ REPORTS = collections.OrderedDict([
              "Totals and groups work every ratio out on their own totals (the format's rows 10-12). Not in V2Pulse data: ZM / CM / RM names, "
              "LYSM area 2025 (LYSP PSF uses today's area), the Z5-R13 region names, a separate INC budget.")),
 ])
+# 14-Dec-2026 (user: "under mis workspace add this report V2RETAIL.SILVER.VW_DT_DAY_WISE_RXL_SUMMARY"): DFS's Day Wise Trend
+# report, already in the workbook's columns (TD + MTD, lakhs) and dated by itself - stored by V2Pulse (mis_dt_rxl.py), not
+# by SP_REFRESH_DFS_RPT; it has its own store hierarchy, catalogue and build
+from . import mis_dt_rxl as _dt  # noqa: E402
+REPORTS["dt-day-wise-rxl-summary"] = dict(
+    view=_dt.VIEW, table=_dt.TGT, title="Day Wise RXL Summary (DT)",
+    grain=["DAY_LBL", "ST_CD"], levels=TIME_LEVELS + _dt.STORE_LV, path=["DAY", "TERR", "ZONE", "ST"], timed=True, detail_levels=[],
+    first_dims=_dt.FIRST_DIMS, level_extras=_dt.LEVEL_EXTRAS, default=_dt.DEFAULT, src=_dt.SRC, note=_dt.NOTE, algo=_dt.ALGO,
+    own_store=True, catalogue=_dt.catalogue, tile_sql=_dt.TILE_SQL, rank_sql="SUM(SALE_V)", sort_re=r"^F_SALE$",
+    rebuild=lambda ctx: ({"queued": True, "message": "Rebuild started - about a minute (the report is read again from DFS's view and stored)."}
+                         if _dt.start(f"{getattr(ctx, 'emp_code', '')} (Rebuild)") else
+                         {"queued": False, "message": "A rebuild is already running - it shows here when it is done."}))
 
 
 def _lab(c):
@@ -216,9 +233,9 @@ def _make(slug, spec):
             if ready:
                 _n, crow = _read("SELECT COLUMN_NAME FROM V2RETAIL.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'PULSE'"
                                  " AND TABLE_NAME = %s ORDER BY ORDINAL_POSITION", [spec["table"]])
-                cat = _catalogue([x[0] for x in crow])
+                cat = spec.get("catalogue", _catalogue)([x[0] for x in crow])
                 if spec.get("timed"):
-                    cat["cols"] = cat["cols"] + TIME_COLS
+                    cat["cols"] = cat["cols"] + (TIME_ONLY_COLS if spec.get("own_store") else TIME_COLS)
             val = {"ready": ready, "latest": hist[0] if hist else None, "history": hist, "cat": cat,
                    "notices": [spec["note"]] + ([spec["algo"]] if spec.get("algo") else []) + ["Source: " + spec["src"] + "."]}
             _MC[slug] = {"at": time.time(), "val": val}
@@ -239,19 +256,32 @@ def _make(slug, spec):
         threading.Thread(target=go, daemon=True).start()
         return {"queued": True, "message": "Rebuild started - about a minute (the report is re-dated and stored again)."}
 
-    tile_sql = {"T_SALE": "SUM(S_TD__SALE_V)", "T_RXL": "SUM(X_TD__RXL_SALE_V)", "T_LYSP": "SUM(R_TD__LYSP_SALE_V)"}
+    tile_sql = spec.get("tile_sql") or {"T_SALE": "SUM(S_TD__SALE_V)", "T_RXL": "SUM(X_TD__RXL_SALE_V)", "T_LYSP": "SUM(R_TD__LYSP_SALE_V)"}
+    if spec.get("own_store"):   # the report's own store columns: the time columns alone
+        src = (lambda ready: f"(SELECT t.*, {TIME_ONLY_SQL} FROM {table} t LEFT JOIN {V_CAL} c ON c.CAL_DATE = t.AS_OF_DT)")
+    elif spec.get("timed"):
+        src = (lambda ready: f"(SELECT t.*, {TIME_SQL} FROM {table} t LEFT JOIN {V_CAL} c ON c.CAL_DATE = t.AS_OF_DT{STORE_JOIN})")
+    else:
+        src = (lambda ready: table)
     return Explorer(
         key="dfsx-" + slug, prefix=f"/api/v1/mis/dfs-x/{slug}", name=spec["title"], read=_read, connect=_connect,
-        meta=meta, source=(lambda ready: f"(SELECT t.*, {TIME_SQL} FROM {table} t LEFT JOIN {V_CAL} c ON c.CAL_DATE = t.AS_OF_DT{STORE_JOIN})")
-        if spec.get("timed") else (lambda ready: table), source_label=spec["src"], levels=levels,
+        meta=meta, source=src, source_label=spec["src"], levels=levels,
         presets={"store": spec["path"], "product": spec["path"]}, cfg_table=f"{SCH}.DFS_X_CFG_" + spec["table"],
         default_cols=spec["default"], tile_sql=tile_sql, grain=spec["grain"], first_dims=spec["first_dims"],
-        search=[k for k in levels if k not in ("FY", "QTR", "FEST_YR", "SSN_YR")], rank_sql="SUM(S_TD__SALE_V)", sort_re=r"^S_TD__SALE_V$",
-        file_stem=slug.upper().replace("-", "_"), rebuild=rebuild, unique_grain=True, rollup=True,
+        search=[k for k in levels if k not in ("FY", "QTR", "FEST_YR", "SSN_YR")], rank_sql=spec.get("rank_sql", "SUM(S_TD__SALE_V)"),
+        sort_re=spec.get("sort_re", r"^S_TD__SALE_V$"), file_stem=slug.upper().replace("-", "_"), rebuild=spec.get("rebuild") or rebuild, unique_grain=True, rollup=True,
         detail_levels=spec.get("detail_levels"), level_extras=spec.get("level_extras"))
 
 
 EXPLORERS = {slug: _make(slug, spec) for slug, spec in REPORTS.items()}
+# 14-Dec-2026: the DT report opens in its template's layout (headings, column groups, frozen columns, heading colours)
+_dt_cfg = EXPLORERS["dt-day-wise-rxl-summary"].config
+EXPLORERS["dt-day-wise-rxl-summary"].config = lambda refresh=False: _dt.default_config(_dt_cfg(refresh))
+
+
+def forget(slug):
+    """Drop a report's cached meta (a build finished: the page sees it at once)."""
+    _MC.pop(slug, None)
 
 
 def routers():

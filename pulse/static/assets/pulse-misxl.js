@@ -1,6 +1,7 @@
 /* 07-Dec-2026: hand-patched bundle chunks are served without Cache-Control, so Chrome may keep the OLD Canvas (old Time picker, no
    Date/Month/Year/Range tabs) from its heuristic cache. Once per CB version: re-download the patched chunks bypassing the cache, then reload once. */
-(function(){try{var V='20261207cb1',K='pxChunkV',C=['/assets/Canvas-CX7P4GnH.js','/assets/ReportView-BWRR0xh7.js'];
+/* 15-Dec-2026: rf1 = Canvas patched for the row-heading value filters (dashboard tree tables). */
+(function(){try{var V='20261215rf2',K='pxChunkV',C=['/assets/Canvas-CX7P4GnH.js','/assets/ReportView-BWRR0xh7.js'];
   if(typeof localStorage==='undefined'||localStorage.getItem(K)===V||!window.fetch)return;
   Promise.all(C.map(function(u){return fetch(u,{cache:'reload',credentials:'same-origin'}).catch(function(){})})).then(function(){
     localStorage.setItem(K,V);if(performance.getEntriesByType('resource').some(function(r){return C.some(function(c){return r.name.indexOf(c)>=0})}))location.reload()})}catch(e){}})();
@@ -52,7 +53,7 @@
       var c = cards[i]; if (c.getAttribute("data-alcx")) continue;
       var u = (c.querySelector(".break-all") || {}).textContent || "";
       // 17-Nov-2026 (user: "show the report in the V2 Retail intranet, not the MIS workspace"): + the Planning Explorer
-      var m = /\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?[^\s]*|stk-plan-dc(?:\?[^\s]*)?|hr-gap\?[^\s]*|scm-summary(?:\?[^\s]*)?)/.exec(u); if (!m) continue;   // 11-Dec-2026: + CURRENT MRDC DISPLAY GAP (/mis/stk-plan-dc)   // 10-Dec-2026: + Retail HR gap grids (/mis/hr-gap?rpt=)   // 10-Dec-2026: + CENTRAL SCM SUMMARY RPT (/mis/scm-summary)   // 08-Dec-2026: + STK PLAN explorer (08-Dec fix: "if (!m) continue" had slipped into this comment -> every report card was hidden, Open button gone)
+      var m = /\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?[^\s]*|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:\?[^\s]*)?|hr-gap\?[^\s]*|scm-summary(?:\?[^\s]*)?)/.exec(u); if (!m) continue;   // 11-Dec-2026: + CURRENT MRDC DISPLAY GAP (/mis/stk-plan-dc)   // 10-Dec-2026: + Retail HR gap grids (/mis/hr-gap?rpt=)   // 10-Dec-2026: + CENTRAL SCM SUMMARY RPT (/mis/scm-summary)   // 08-Dec-2026: + STK PLAN explorer (08-Dec fix: "if (!m) continue" had slipped into this comment -> every report card was hidden, Open button gone)
       // only once the server allows the frame (after its restart); until then the card's Open button stays
       if (FRAME_OK === null) { FRAME_OK = "?"; fetch("/mis/alc-explorer", { method: "HEAD", credentials: "same-origin" }).then(function (r) {
         FRAME_OK = /sameorigin/i.test(r.headers.get("x-frame-options") || "") ? "y" : "n"; sched(); }, function () { FRAME_OK = "n"; }); }
@@ -61,7 +62,7 @@
       var p = c.previousElementSibling; if (p && p.tagName === "P") p.style.display = "none";
       var src = m[0] + (m[0].indexOf("embed=") < 0 ? (m[0].indexOf("?") < 0 ? "?embed=1" : "&embed=1") : "");
       var f = document.createElement("iframe");
-      f.src = src; f.title = /hr-gap/.test(m[0]) ? "Retail HR gap report" : /scm-summary/.test(m[0]) ? "CENTRAL SCM SUMMARY RPT" : /(pln|stk-plan)-explorer|stk-plan-dc/.test(m[0]) ? "Planning explorer" : "Allocation explorer"; f.className = "alcx-frame";
+      f.src = src; f.title = /hr-gap/.test(m[0]) ? "Retail HR gap report" : /scm-summary/.test(m[0]) ? "CENTRAL SCM SUMMARY RPT" : /(pln|stk-plan)-explorer|stk-plan-(dc|mrst-gap-\w+|mrdc-gap-\w+)/.test(m[0]) ? "Planning explorer" : "Allocation explorer"; f.className = "alcx-frame";
       f.style.cssText = "display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:10px;background:var(--surface,#fff)";
       c.parentNode.insertBefore(f, c.nextSibling);
       var fit = function () { var top = f.getBoundingClientRect().top + window.scrollY; f.style.height = Math.max(520, window.innerHeight - top - 16) + "px"; };
@@ -250,9 +251,12 @@
 })();
 
 /* 01-Dec-2026: dashboard table column filter (▽) popup was hidden under the frozen first column(s) (pulse-freeze: frozen th z-index 4,
-   other header cells z-index 1 -> the popup inside them is clipped). Raise the header cell that holds an open filter popup. */
+   other header cells z-index 1 -> the popup inside them is clipped). Raise the header cell that holds an open filter popup.
+   15-Dec-2026 (user: "fix ui" - the Rows by > Add level list was covered by the PRESENTATION heading): only a filter button
+   (aria-haspopup) counts; the block headings' fold buttons are aria-expanded="true" whenever the block is open, which lifted
+   every open block heading to 60, above the Add level list (z-30). */
 (function(){var s=document.createElement('style');s.id='px-colfilter-z';
-  s.textContent='th:has(> [aria-expanded="true"]),th:has(.card){z-index:60 !important}';
+  s.textContent='th:has(> [aria-haspopup][aria-expanded="true"]),th:has(.card){z-index:60 !important}';
   (document.head||document.documentElement).appendChild(s)})();
 
 /* 03-Dec-2026 (user: "in this report pls give the download excel ... bulk export, all data to be download at once, 72k line items" -

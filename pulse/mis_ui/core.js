@@ -469,6 +469,7 @@
     { g: "Inventory", id: "dc-mj", path: "/mis/dc-mj", label: "DC Maj-cat", icon: "gap" },   // 23-Nov-2026: DC-MAJ-CAT FORMAT AS PER RAM SIR (DC-MJ)
     { g: "Inventory", id: "dc-gen", path: "/mis/dc-gen", label: "DC Generic", icon: "gap" },   // 23-Nov-2026: DC-GEN-ART FORMAT AS PER RAM SIR (DC-GEN-ART)
     { g: "Inventory", id: "dfs-explorer", path: "/mis/dfs-explorer", label: "Day Wise RXL Summary", icon: "day" },   // 18-Nov-2026: DFS saved report DAY-WISE-RXL-SUMMARY (?rpt=)
+    { g: "Inventory", id: "dt-rxl-summary", path: "/mis/dfs-explorer?rpt=dt-day-wise-rxl-summary", label: "Day Wise RXL Summary (DT)", icon: "day" },   // 14-Dec-2026: DFS Day Wise Trend report SILVER.VW_DT_DAY_WISE_RXL_SUMMARY (TD + MTD)
     { g: "Sourcing", id: "tna-rtng-explorer", path: "/mis/tna-rtng-explorer", label: "T&A Routing Explorer", icon: "tree" },
     { g: "Sourcing", id: "tna-grc-explorer", path: "/mis/tna-grc-explorer", label: "T&A GRC Pending Explorer", icon: "tree" },   // 19-Nov-2026
     { g: "Sourcing", id: "tna-grc-dsbd", path: "/mis/tna-grc-dsbd", label: "T&A GRC Pending Dashboards", icon: "tree" },   // 19-Nov-2026 phase 2
@@ -484,9 +485,13 @@
     { g: "Sourcing", id: "vendor-perf", path: "/mis/vendor-perf", label: "Vendor Performance (SRM)", icon: "tree" },   // 10-Dec-2026 V60755: SRM /analytics/vendor-performance (B&M > VENDOR)
     { g: "HR", id: "hr-gender-ratio", path: "/mis/hr-gender-ratio", label: "GENDER RATIO GAP REPORT", icon: "tree" },   // 10-Dec-2026 V64150: gender ratio tree (Retail Support > 01-PAN INDIA SUPPORT, Gap · Detailed)
     { g: "Finance", id: "fbcj-entry-gap", path: "/mis/fbcj-entry-gap", label: "FBCJ ENTRY GAP REPORT", icon: "tree" },   // 11-Dec-2026 V64150: FBCJ entry gap Excel (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > Retail Finance)
+    { g: "Allocation & supply", id: "gnd-gap", path: "/mis/gnd-gap", label: "GND GAP REPORT", icon: "tree" },   // 15-Dec-2026 Pinku: Retail Allocation GND gap Excel (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT)
+    { g: "Planning", id: "space-sale-gap", path: "/mis/space-sale-gap", label: "DIV / SSN WISE SPACE VS SALE CONTRIBUTION", icon: "tree" },   // 14-Dec-2026 V64150: DIV_SSN_WISE_SPACE_VS_SALE Excel (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT)
     { g: "HR", id: "hr-smasm-gap", path: "/mis/hr-smasm-gap", label: "SM-ASM E-CODE RELEASE GAP REPORT", icon: "tree" },   // 11-Dec-2026 V64150: SM / ASM joinings and leavers from HRMS (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT)
     { g: "HR", id: "hr-bgv-gap", path: "/mis/hr-bgv-gap", label: "BGV BGT VS ACT REPORT REVIEW", icon: "tree" },   // 14-Dec-2026 V64150: BGV of local staff per store, HRMS Candidate List + joinings (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT)
     { g: "HR", id: "hr-local-bgv", path: "/mis/hr-local-bgv", label: "LOCAL STAFF BGV GAP REPORT", icon: "tree" },   // 14-Dec-2026 V64150: tree of the flat LOCAL STAFF BGV GAP REPORT, daily HRMS candidate sync (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT)
+    { g: "HR", id: "hr-salary-gap", path: "/mis/hr-salary-gap", label: "DESIGNATION WISE SALARY GAP REPORT", icon: "tree" },   // 14-Dec-2026 V64150: tree of the Excel 2.82 DESIGNATION WISE HIGH SALARY GAP, previous month payroll (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT)
+    { g: "HR", id: "hr-recruit", path: "/mis/hr-recruit", label: "RETAIL RECRUITMENT TRACKER", icon: "tree" },   // 14-Dec-2026 V64150: the 5 sheets of RETAIL_RECRUITMENT_TRACKER.xlsx as trees (Retail Support > 03-RETAIL HR > Recruitment)
     { g: "Sourcing", id: "tna-gap-explorer", path: "/mis/tna-gap-explorer", label: "T&A Gap Report - function wise", icon: "tree" },   // 28-Nov-2026 Pinku: T&A gap parameters (Excel grid)
     { g: "Sourcing", id: "po-var-explorer", path: "/mis/po-var-explorer", label: "PO Variant Explorer", icon: "tree" },   // 12-Nov-2026: DFS PO Variant / PO Pending
     { g: "Sourcing", id: "pd-nomfab", path: "/mis/pd-nomfab", label: "Nominated Fabric to PO (PD)", icon: "report" },   // 20-Nov-2026 piyush: B&M PD NOMINATED FABRIC TO PO CREAT-DASHBOARD.xlsx layout (pages/pd-nomfab.js, data = master pd-nominated-fab-to-po)
@@ -496,10 +501,25 @@
     { g: "Sourcing", id: "ppt-to-po", path: "/mis/ppt-to-po", label: "PPT TO PO Report", icon: "report" },   // 26-Nov-2026 piyush: link-only (opens from V2Pulse B&M > PPT TO PO), pages/ppt-to-po.js, data = master bm-ppt-to-po
     { g: "Sourcing", id: "ppt-oneliner", path: "/mis/ppt-oneliner", label: "PPT TO PO One Liner", icon: "report" },   // 26-Nov-2026 piyush: link-only (opens from V2Pulse B&M > PPT TO PO), pages/ppt-oneliner.js, data = master bm-ppt-to-po
     { g: "Sourcing", id: "pd-weave-wise", path: "/mis/pd-weave-wise", label: "WEAVE WISE REPORT", icon: "report" },   // 07-Dec-2026 piyush: link-only (opens from V2Pulse B&M > PRODUCT DEVELOPMENT > DETAILED), pages/pd-weave-wise.js, data = master pd-weave-wise
+    { g: "Sourcing", id: "pd-prod-styles", path: "/mis/pd-prod-styles", label: "PRODUCTION STYLES - APPROVED", icon: "report" },   // 15-Dec-2026 piyush: link-only (opens from V2Pulse B&M > PRODUCT DEVELOPMENT > DETAILED), pages/pd-prod-styles.js, data = master pd-prod-styles, photos /api/v1/pd-style-photo
     { g: "Allocation & supply", id: "alc-explorer", path: "/mis/alc-explorer", label: "Allocation Explorer", icon: "tree" },
     { g: "Planning", id: "pln-explorer", path: "/mis/pln-explorer", label: "Planning Explorer", icon: "tree" },   // 17-Nov-2026: the Planning department's DFS reports (?rpt=<code>)   // 13-Nov-2026: the 30 V2Pulse allocation reports (?rpt=<code>)
     { g: "Planning", id: "stk-plan-explorer", path: "/mis/stk-plan-explorer", label: "CURRENT MRST DISPLAY GAP", icon: "tree" },   // 08-Dec-2026: MRST by ST DIV / ST FL DIV / ST FL SUBDIV / ST-SSN / ST_MAJCAT tabs (?tab=), link-only
     { g: "Planning", id: "stk-plan-dc", path: "/mis/stk-plan-dc", label: "CURRENT MRDC DISPLAY GAP", icon: "tree" },   // 11-Dec-2026: CURRENT MRST format at DC level (maj-cat, all stores) from the DC Maj-cat rows, link-only
+    { g: "Planning", id: "stk-plan-mrst-gap-fix", path: "/mis/stk-plan-mrst-gap-fix", label: "MRST FIXTURE GAP", icon: "tree" },   // 14-Dec-2026: one gap of CURRENT MRST as a tree, link-only
+    { g: "Planning", id: "stk-plan-mrst-gap-qty", path: "/mis/stk-plan-mrst-gap-qty", label: "MRST QTY GAP", icon: "tree" },   // 14-Dec-2026: one gap of CURRENT MRST as a tree, link-only
+    { g: "Planning", id: "stk-plan-mrst-gap-contb", path: "/mis/stk-plan-mrst-gap-contb", label: "MRST CONTB% GAP", icon: "tree" },   // 14-Dec-2026: one gap of CURRENT MRST as a tree, link-only
+    { g: "Planning", id: "stk-plan-mrst-gap-dfixmdl", path: "/mis/stk-plan-mrst-gap-dfixmdl", label: "BGT VS MODEL-FIX", icon: "tree" },   // 15-Dec-2026: STK PLAN > DISPLAY, one gap of CURRENT MRST, link-only
+    { g: "Planning", id: "stk-plan-mrst-gap-dfixmdlpct", path: "/mis/stk-plan-mrst-gap-dfixmdlpct", label: "BGT VS MODEL-G/D%", icon: "tree" },   // 15-Dec-2026: STK PLAN > DISPLAY, one gap of CURRENT MRST, link-only
+    { g: "Planning", id: "stk-plan-mrst-gap-dfixl7d", path: "/mis/stk-plan-mrst-gap-dfixl7d", label: "BGT VS AUTO(L7D)-FIX", icon: "tree" },   // 15-Dec-2026: STK PLAN > DISPLAY, one gap of CURRENT MRST, link-only
+    { g: "Planning", id: "stk-plan-mrst-gap-dfixl7dpct", path: "/mis/stk-plan-mrst-gap-dfixl7dpct", label: "BGT VS AUTO(L7D)-G/D%", icon: "tree" },   // 15-Dec-2026: STK PLAN > DISPLAY, one gap of CURRENT MRST, link-only
+    { g: "Planning", id: "stk-plan-mrst-gap-dfixinst", path: "/mis/stk-plan-mrst-gap-dfixinst", label: "INST GONDOLA VS BGT FIX", icon: "tree" },   // 15-Dec-2026: STK PLAN > DISPLAY, one gap of CURRENT MRST, link-only
+    { g: "Planning", id: "stk-plan-mrst-gap-dqtymdl", path: "/mis/stk-plan-mrst-gap-dqtymdl", label: "BGT VS MODEL QTY GAP", icon: "tree" },   // 15-Dec-2026: STK PLAN > DISPLAY, one gap of CURRENT MRST, link-only
+    { g: "Planning", id: "stk-plan-mrst-gap-dqtyauto", path: "/mis/stk-plan-mrst-gap-dqtyauto", label: "BGT VS AUTO QTY GAP", icon: "tree" },   // 15-Dec-2026: STK PLAN > DISPLAY, one gap of CURRENT MRST, link-only
+    { g: "Planning", id: "stk-plan-mrst-gap-dqtylysp", path: "/mis/stk-plan-mrst-gap-dqtylysp", label: "BGT VS LYSP QTY GAP", icon: "tree" },   // 15-Dec-2026: STK PLAN > DISPLAY, one gap of CURRENT MRST, link-only
+    { g: "Planning", id: "stk-plan-mrdc-gap-gnd", path: "/mis/stk-plan-mrdc-gap-gnd", label: "MRDC GND GAP", icon: "tree" },   // 14-Dec-2026: one gap of CURRENT MRDC as a tree, link-only
+    { g: "Planning", id: "stk-plan-mrdc-gap-qty", path: "/mis/stk-plan-mrdc-gap-qty", label: "MRDC QTY GAP", icon: "tree" },   // 14-Dec-2026: one gap of CURRENT MRDC as a tree, link-only
+    { g: "Planning", id: "stk-plan-mrdc-gap-fill", path: "/mis/stk-plan-mrdc-gap-fill", label: "MRDC FILL RATE GAP", icon: "tree" },   // 14-Dec-2026: one gap of CURRENT MRDC as a tree, link-only
     { g: "Allocation & supply", id: "allocation", path: "/mis/allocation", label: "Allocation", icon: "alloc" },
     { g: "Allocation & supply", id: "alloc-gaps", path: "/mis/alloc-gaps", label: "Allocation Gaps", icon: "gap" },
     { g: "Allocation & supply", id: "plan-360", path: "/mis/plan-360", label: "Plan Live 360", icon: "plan" },
@@ -515,10 +535,10 @@
   ];
   // 30-Oct-2026: the workspace shows only these pages (owner's ask); every other tab and sub-page is hidden and
   // its URL lands on the ST-MJ Explorer. Pages and APIs stay in place - add an id here to bring a tab back.
-  MIS.VISIBLE = ["preset-library", "stmj-explorer", "inv-vert-explorer", "inv-grid-explorer", "st-art-explorer", "day-trend-explorer", "dfs-explorer", "po-var-explorer", "stmj-gap", "display-gap", "sales-gap", "dc-mj", "dc-gen", "pd-nomfab", "scm-summary", "alc-st-gen-clr"];   // 23-Nov-2026: + DC Maj-cat / DC Generic   // + ST-ARTICLE 6-Nov-2026
+  MIS.VISIBLE = ["preset-library", "stmj-explorer", "inv-vert-explorer", "inv-grid-explorer", "st-art-explorer", "day-trend-explorer", "dfs-explorer", "dt-rxl-summary", "po-var-explorer", "stmj-gap", "display-gap", "sales-gap", "dc-mj", "dc-gen", "pd-nomfab", "scm-summary", "alc-st-gen-clr"];   // 23-Nov-2026: + DC Maj-cat / DC Generic   // + ST-ARTICLE 6-Nov-2026
   // 25-Nov-2026 piyush (Nikhil): pages that open only by their own link, with no sidebar tab - the Allocation / Planning explorers
   // (13-Nov) and the 3 T&A pages, which open from V2Pulse B&M > T&A
-  MIS.LINK_ONLY = ["alc-explorer", "pln-explorer", "stk-plan-explorer", "stk-plan-dc", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "audit-scrap-summary", "hr-retail", "hr-gap", "hr-manpower-plan", "hr-attrition-gap", "hr-seat-gap", "vendor-perf", "hr-gender-ratio", "fbcj-entry-gap", "hr-smasm-gap", "hr-bgv-gap", "hr-local-bgv", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise"];
+  MIS.LINK_ONLY = ["alc-explorer", "pln-explorer", "stk-plan-explorer", "stk-plan-dc", "stk-plan-mrst-gap-fix", "stk-plan-mrst-gap-qty", "stk-plan-mrst-gap-contb", "stk-plan-mrst-gap-dfixmdl", "stk-plan-mrst-gap-dfixmdlpct", "stk-plan-mrst-gap-dfixl7d", "stk-plan-mrst-gap-dfixl7dpct", "stk-plan-mrst-gap-dfixinst", "stk-plan-mrst-gap-dqtymdl", "stk-plan-mrst-gap-dqtyauto", "stk-plan-mrst-gap-dqtylysp", "stk-plan-mrdc-gap-gnd", "stk-plan-mrdc-gap-qty", "stk-plan-mrdc-gap-fill", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "audit-scrap-summary", "hr-retail", "hr-gap", "hr-manpower-plan", "hr-attrition-gap", "hr-seat-gap", "vendor-perf", "hr-gender-ratio", "fbcj-entry-gap", "gnd-gap", "space-sale-gap", "hr-smasm-gap", "hr-bgv-gap", "hr-local-bgv", "hr-salary-gap", "hr-recruit", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise", "pd-prod-styles"];
   MIS.HOME = "/mis/stmj-explorer";
   // path -> page id (+ params). Sub-pages: /mis/r/<slug>, /mis/inv-reports/r/<slug>, /mis/day-trend-reports/r/<slug>, /mis/tna/r/<slug>.
   MIS.route = function (path) {
@@ -538,7 +558,7 @@
   }
   // Which page module file a page id lives in (several ids share a module).
   var MODULE = { "report": "reports", "sale-trend": "trend", "stock-trend": "trend", "inv-report": "inv-reports", "variant-data": "variant", "day-trend-reports": "day-trend-reports",
-    "stk-plan-dc": "stmj-explorer", "inv-vert-explorer": "stmj-explorer", "inv-grid-explorer": "stmj-explorer", "st-art-explorer": "stmj-explorer", "day-trend-explorer": "stmj-explorer", "tna-rtng-explorer": "stmj-explorer", "tna-grc-explorer": "stmj-explorer", "tna-grc-dsbd": "stmj-explorer", "srm-grc-tracker": "stmj-explorer", "tna-po-deletion": "stmj-explorer", "audit-scrap-sale": "stmj-explorer", "hr-retail": "stmj-explorer", "hr-gap": "stmj-explorer", "hr-manpower-plan": "stmj-explorer", "hr-gender-ratio": "stmj-explorer", "fbcj-entry-gap": "stmj-explorer", "hr-smasm-gap": "stmj-explorer", "hr-bgv-gap": "stmj-explorer", "hr-local-bgv": "stmj-explorer", "audit-scrap-summary": "stmj-explorer", "hr-attrition-gap": "stmj-explorer", "hr-seat-gap": "stmj-explorer", "vendor-perf": "stmj-explorer", "tna-gap-explorer": "stmj-explorer", "po-var-explorer": "stmj-explorer", "alc-explorer": "stmj-explorer", "pln-explorer": "stmj-explorer", "stk-plan-explorer": "stmj-explorer", "dfs-explorer": "stmj-explorer", "stmj-gap": "stmj-explorer", "display-gap": "stmj-explorer", "sales-gap": "stmj-explorer", "dc-mj": "stmj-explorer", "dc-gen": "stmj-explorer" };   // 23-Nov-2026: + DC reports   // 19-Nov-2026: ST-MJ Gap is an explorer
+    "stk-plan-dc": "stmj-explorer", "stk-plan-mrst-gap-fix": "stmj-explorer", "stk-plan-mrst-gap-qty": "stmj-explorer", "stk-plan-mrst-gap-contb": "stmj-explorer", "stk-plan-mrst-gap-dfixmdl": "stmj-explorer", "stk-plan-mrst-gap-dfixmdlpct": "stmj-explorer", "stk-plan-mrst-gap-dfixl7d": "stmj-explorer", "stk-plan-mrst-gap-dfixl7dpct": "stmj-explorer", "stk-plan-mrst-gap-dfixinst": "stmj-explorer", "stk-plan-mrst-gap-dqtymdl": "stmj-explorer", "stk-plan-mrst-gap-dqtyauto": "stmj-explorer", "stk-plan-mrst-gap-dqtylysp": "stmj-explorer", "stk-plan-mrdc-gap-gnd": "stmj-explorer", "stk-plan-mrdc-gap-qty": "stmj-explorer", "stk-plan-mrdc-gap-fill": "stmj-explorer", "inv-vert-explorer": "stmj-explorer", "inv-grid-explorer": "stmj-explorer", "st-art-explorer": "stmj-explorer", "day-trend-explorer": "stmj-explorer", "tna-rtng-explorer": "stmj-explorer", "tna-grc-explorer": "stmj-explorer", "tna-grc-dsbd": "stmj-explorer", "srm-grc-tracker": "stmj-explorer", "tna-po-deletion": "stmj-explorer", "audit-scrap-sale": "stmj-explorer", "hr-retail": "stmj-explorer", "hr-gap": "stmj-explorer", "hr-manpower-plan": "stmj-explorer", "hr-gender-ratio": "stmj-explorer", "fbcj-entry-gap": "stmj-explorer", "gnd-gap": "stmj-explorer", "space-sale-gap": "stmj-explorer", "hr-smasm-gap": "stmj-explorer", "hr-bgv-gap": "stmj-explorer", "hr-local-bgv": "stmj-explorer", "hr-salary-gap": "stmj-explorer", "hr-recruit": "stmj-explorer", "audit-scrap-summary": "stmj-explorer", "hr-attrition-gap": "stmj-explorer", "hr-seat-gap": "stmj-explorer", "vendor-perf": "stmj-explorer", "tna-gap-explorer": "stmj-explorer", "po-var-explorer": "stmj-explorer", "alc-explorer": "stmj-explorer", "pln-explorer": "stmj-explorer", "stk-plan-explorer": "stmj-explorer", "dfs-explorer": "stmj-explorer", "stmj-gap": "stmj-explorer", "display-gap": "stmj-explorer", "sales-gap": "stmj-explorer", "dc-mj": "stmj-explorer", "dc-gen": "stmj-explorer" };   // 23-Nov-2026: + DC reports   // 19-Nov-2026: ST-MJ Gap is an explorer
 
   // ── shell ──────────────────────────────────────────────────────────────────────────────────────
   // RESPONSIVE (12-Nov-2026): html.mis-phone (up to 640 px wide) / html.mis-tablet (641-1024 px) / neither = desktop;
@@ -620,7 +640,10 @@
       var box = el("div", { "class": "side-group" }, [el("h4", { text: g })]);
       items.forEach(function (t) {
         if (t.perm === "dumps" && MIS.me && !MIS.me.can.dumps) return;
-        var on = t.id === cur || (t.path.indexOf("?") > 0 && t.path === location.pathname + location.search);   // 03-Dec-2026: tabs that are a ?rpt= link
+        // 14-Dec-2026: a ?rpt= tab that matches the URL is the one lit (not also its page's own tab: Day Wise RXL Summary / (DT))
+        var rptOf = function (p) { var i = p.indexOf("?"); return i > 0 ? p.slice(0, i) + "|" + (new URLSearchParams(p.slice(i)).get("rpt") || "") : null; };
+        var here = location.pathname + "|" + (MIS.qs("rpt") || ""), qTab = MIS.TABS.some(function (x) { return rptOf(x.path) === here; });
+        var on = qTab ? rptOf(t.path) === here : t.id === cur;   // 03-Dec-2026: tabs that are a ?rpt= link
         box.appendChild(el("a", { "class": "item" + (on ? " on" : ""), href: t.path, title: t.label, "aria-current": on ? "page" : null },
           [MIS.icon(t.icon), el("span", { text: t.label }), t.wave ? el("span", { "class": "soon", text: "soon" }) : null]));
         if (t.id === "reports" && subs.length) subs.slice(0, 40).forEach(function (r) {
@@ -751,7 +774,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261214lbgv1";
+  var PAGES_V = "20261215rsfix";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {

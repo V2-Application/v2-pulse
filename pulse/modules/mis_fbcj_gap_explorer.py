@@ -27,6 +27,7 @@ import collections
 import time
 
 from .mis_explorer_engine import Explorer, make_reader
+from . import rs_hier
 
 SCH = "V2RETAIL.PULSE"
 CFG_TABLE = f"{SCH}.FBCJ_GAP_EXP_CONFIG"   # made by the engine on an admin's first save
@@ -141,9 +142,14 @@ def _meta(refresh=False):
     return val
 
 
+# 14-Dec-2026 (V64150: "use the Retail Operations hierarchy, like the retail app"): territory / zone / cluster and their
+# heads from the Retail Ops store hierarchy (see rs_hier); a store not in it shows NOT IN HIERARCHY
+RS_SRC = rs_hier.over(_SRC, {"TERRITORY": "TERRITORY", "TERRITORY_HEAD": "TERRITORY_NM", "ZONE": "ZONE", "ZONAL_NAME": "ZM_NM", "CLUSTER": "CLUSTER", "CM_NAME": "CM_NM", "ST_NM": "ST_NM"})
+
+
 EXP = Explorer(
     key="fbcjgap", prefix="/api/v1/mis/fbcj-entry-gap", name="FBCJ Entry Gap Report", read=_read, connect=_connect,
-    meta=_meta, source=lambda ready: _SRC, source_label="SAP FBCJ (GOLD.FBCJ_POS / FBCJ_CLOSING, daily 06:00) + store hierarchy",
+    meta=_meta, source=lambda ready: RS_SRC, source_label="SAP FBCJ (GOLD.FBCJ_POS / FBCJ_CLOSING, daily 06:00) + store hierarchy",
     levels=LEVELS,
     presets={"store": ["TERRITORY", "ZONE", "CLUSTER", "ST"], "product": ["STATUS"]},
     cfg_table=CFG_TABLE,

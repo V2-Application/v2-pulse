@@ -138,13 +138,15 @@
   /* 2026-12-10 sortable card grids (click a heading; the Sort control sets all of them) */
   .mets.lst th[data-ks] { cursor:pointer; user-select:none; white-space:nowrap } .mets.lst th[data-ks]:hover { color:var(--brand) }
   .mets.lst th[aria-sort="ascending"]::after { content:" ▲"; font-size:9px } .mets.lst th[aria-sort="descending"]::after { content:" ▼"; font-size:9px }
+  #dlg-grid th[data-sk] { cursor:pointer; user-select:none } #dlg-grid th[data-sk]:hover { color:var(--brand) }
+  #dlg-grid th[aria-sort="ascending"]::after { content:" ▲"; font-size:9px } #dlg-grid th[aria-sort="descending"]::after { content:" ▼"; font-size:9px }
   .mets.lst.full { max-height:none; overflow:visible }
   #kdlg-note:empty { display:none }
   @media (max-width:740px) { .kpair { grid-column:auto; grid-template-columns:1fr } }
   @media (prefers-reduced-motion: reduce) { .kcard, .kcard::before { transition:none } .kcard:hover { transform:none } .kcard.flash { animation:none; outline:3px solid var(--brand) } }
   @media (max-width:560px) { .search { width:100% } .cards { grid-template-columns:1fr } .mets { grid-template-columns:repeat(2, minmax(0, 1fr)) } }
   /* 2026-12-08 summary tiles above OPS KPI */
-  .kstat { grid-template-columns:repeat(6, minmax(0, 1fr)); margin:0 0 16px } .kstat .tile { cursor:default } .kstat .tile:hover { border-color:var(--line) }
+  .kstat { grid-template-columns:repeat(7, minmax(0, 1fr)); margin:0 0 16px } .kstat .tile { cursor:default } .kstat .tile:hover { border-color:var(--line) }
   @media (max-width:1180px) { .kstat { grid-template-columns:repeat(4, minmax(0, 1fr)) } }
   @media (max-width:900px) { .kstat { grid-template-columns:repeat(3, minmax(0, 1fr)) } }
   @media (max-width:560px) { .kstat { grid-template-columns:repeat(2, minmax(0, 1fr)) } }
@@ -226,7 +228,7 @@
   </div>
 </dialog>
 
-<script src="/retail-ops-dashboard/app.js?v=20261214rd50"></script>
+<script src="/retail-ops-dashboard/app.js?v=20261215rd64"></script>
 
 </body>
 </html>

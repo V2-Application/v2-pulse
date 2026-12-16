@@ -28,6 +28,7 @@ import datetime
 import time
 
 from .mis_explorer_engine import Explorer, make_reader
+from . import rs_hier
 from .mis_hr_retail_explorer import hr_only  # noqa: F401  (re-exported for mis.py)
 
 SCH = "V2RETAIL.PULSE"
@@ -162,9 +163,14 @@ def _meta(refresh=False):
     return val
 
 
+# 14-Dec-2026 (V64150: "use the Retail Operations hierarchy, like the retail app"): territory / zone / cluster and their
+# heads from the Retail Ops store hierarchy (see rs_hier); a store not in it shows NOT IN HIERARCHY
+RS_SRC = rs_hier.over(_SRC, {"TERRITORY": "TERRITORY", "TERRITORY_HEAD": "TERRITORY_NM", "ZONE": "ZONE", "ZONAL_NAME": "ZM_NM", "CLUSTER": "CLUSTER", "CM_NAME": "CM_NM", "ST_NM": "ST_NM"})
+
+
 EXP = Explorer(
     key="hrsmasm", prefix="/api/v1/mis/hr-smasm-gap", name="SM-ASM E-Code Release Gap", read=_read, connect=_connect,
-    meta=_meta, source=lambda ready: _SRC, source_label="PULSE.V_HR_EMPLOYEE_MASTER (HRMS, daily) + store hierarchy",
+    meta=_meta, source=lambda ready: RS_SRC, source_label="PULSE.V_HR_EMPLOYEE_MASTER (HRMS, daily) + store hierarchy",
     levels=LEVELS,
     presets={"store": ["TERRITORY", "ZONE", "CLUSTER", "ST"], "product": ["TERRITORY"]},
     cfg_table=CFG_TABLE,
