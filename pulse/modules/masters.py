@@ -180,7 +180,8 @@ def parse_filters(raw: str, m: dict) -> list[dict]:
     return out
 
 
-def build_where(m: dict, ctx: Ctx, q: str, filters: list[dict]) -> tuple[str, dict]:
+def build_where(m: dict, ctx: Ctx, q: str, filters: list[dict], prefix: str = "__f") -> tuple[str, dict]:
+    """prefix: name of the filter binds (__f0, __f1, ...); give another one when two WHEREs go into one statement."""
     parts, binds = [], {}
     pred, sbind = gateway.scope_sql(m["scope_column"], ctx.scope)
     if m["scope_column"]:
@@ -194,7 +195,7 @@ def build_where(m: dict, ctx: Ctx, q: str, filters: list[dict]) -> tuple[str, di
             parts.append("(" + " or ".join("lower(to_varchar(%s)) like %%(__q)s escape '\\\\'" % _qi(c["name"])
                                            for c in search) + ")")
     for i, f in enumerate(filters):
-        col, k = _qi(f["col"]), "__f%d" % i
+        col, k = _qi(f["col"]), "%s%d" % (prefix, i)
         num = f["type"] == "number"
         if f["op"] == "empty":
             parts.append("(%s is null or to_varchar(%s) = '')" % (col, col))
@@ -406,6 +407,9 @@ def summary(code: str, by: str, q: str = "", filters: str = "", ctx: Ctx = Depen
 # "d" = the newest RUN_DATE left after the filters, "m" = 1st of that month to that day - the measures the unfiltered
 # cards read from the bi datasets (scm_lorry_running_km*), same keys, productivity as a fraction. Read by the Masters
 # page only while the table has a search or filter. No data change.
+# 16-Dec-2026 (user, screenshots of DATE on 13/14/15-Dec: "month to date" 29.3K -> 15.5K -> 23.8K): with a DATE filter the
+# "m" part ran over the filtered rows, i.e. that one day only. "m" now keeps every filter EXCEPT the RUN_DATE ones, so it is
+# the 1st of the month to "d" for the same lorries / search / other filters; "d" (the day cards) is unchanged.
 LORRY_KPI = {"scm-lorry-running-km", "scm-lorry-running-km-dc-hub", "scm-lorry-running-km-hub-store"}
 _LORRY_MEAS = [("lorries", 'count(distinct f."LORRY_NO")'), ("lorry_days", 'sum(f."LORRY_CNT")'),
                ("running_days", 'sum(f."RUNNING_CNT")'), ("hold_days", 'sum(f."HOLD_CNT")'),
@@ -423,13 +427,15 @@ def lorry_kpi(code: str, q: str = "", filters: str = "", ctx: Ctx = Depends(VIEW
         m = _master(cur, code, ctx)
     fl = parse_filters(filters, m)
     where, binds = build_where(m, ctx, q, fl)
+    where_m, binds_m = build_where(m, ctx, q, [f for f in fl if f["col"] != "RUN_DATE"], prefix="__mf")
+    binds.update(binds_m)
     meas = ", ".join('%s as "%s"' % (e, k.upper()) for k, e in _LORRY_MEAS)
-    sql = ('with f as (select * from %s where %s), d as (select max("RUN_DATE") as dd from f) '
+    sql = ('with f as (select * from %s where %s), g as (select * from %s where %s), d as (select max("RUN_DATE") as dd from f) '
            "select 'd' as \"K\", max(d.dd) as \"DAY\", %s from f join d on f.\"RUN_DATE\" = d.dd "
-           "union all select 'm', max(d.dd), %s from f join d on f.\"RUN_DATE\" between date_trunc('month', d.dd) and d.dd"
-           % (_src(m), where, meas, meas))
+           "union all select 'm', max(d.dd), %s from g f join d on f.\"RUN_DATE\" between date_trunc('month', d.dd) and d.dd"
+           % (_src(m), where, _src(m), where_m, meas, meas))
     try:
-        res = gateway.run_sql("master:%s:lorrykpi" % code, sql, binds, _key(m, ctx, "lorrykpi", q.strip().lower(), fl),
+        res = gateway.run_sql("master:%s:lorrykpi" % code, sql, binds, _key(m, ctx, "lorrykpi2", q.strip().lower(), fl),
                               ctx.user_id, cache_seconds=max(m["cache_seconds"], 300), max_rows=2, bucket="mstv",
                               limit=MASTER_RATE_PER_HOUR * 2, executor=EXECUTOR)
     except gateway.GatewayError as e:
