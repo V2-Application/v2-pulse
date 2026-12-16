@@ -10,22 +10,32 @@ Head Dashboard (RHD_SALES_STORE_SNAP) and the CEO Command Centre (CXO snapshot);
 HR seat master. LVL 0 rows are the headline of a particular, LVL 1 rows the list behind it (GRP: STORE, DIV, DEPT, ...).
 
 10 Commandments has no Snowflake source: it is read here from the Pulse library itself (each department's folders named
-"... COMMANDMENT ..." and the reports filed under them). Figures are company level: the gate is the permission cmd.deck.view or ceo.cockpit.view."""
+"... COMMANDMENT ..." and the reports filed under them). Figures are company level: the page is private to the people named in iam/private.py."""
 import re
 import uuid
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from .. import db
 from ..data import gateway
 from ..iam.context import Ctx
-from ..web import require
+from ..iam.private import report_ok
+from ..audit import action_now
+from ..web import current
 
 router = APIRouter(prefix="/api/v1/cmd", tags=["cmd"])
-# 16-Dec-2026: anyone who can open the CEO Cockpit can open the CMD Deck too (same management audience); a role sync
-# run by an older Pulse process strips the newer cmd.deck.view from every role, so it cannot be the only gate.
-VIEW = require("cmd.deck.view", "ceo.cockpit.view")
+
+
+def VIEW(request: Request, ctx: Ctx = Depends(current)) -> Ctx:
+    """Only the people named in iam/private.py, whatever their roles (16-Dec-2026, V60755)."""
+    if not report_ok(REPORT_CODE, ctx):
+        action_now(ctx, "access.denied", "report", REPORT_CODE, {"path": request.url.path, "method": request.method},
+                   outcome="denied", req=request)
+        raise HTTPException(403, "You do not have access to this.")
+    return ctx
+
+
 FACT = "V2RETAIL.PULSE.CMD_DECK_FACT"
 RUN = "V2RETAIL.PULSE.CMD_DECK_RUN"
 CACHE_SECONDS = 900
