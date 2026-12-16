@@ -32,10 +32,11 @@ begin
   end if;
 
   insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, audience_roles, tags, matrix)
-  values ('gnd-gap', 'GND GAP - DETAILED GRID',
+  -- 16-Dec-2026 (V64150): renamed from GND GAP - DETAILED GRID; /mis/gnd-gap opens it in the NAPS BGT vs ACT design (app.py, rs_xpack)
+  values ('gnd-gap', 'Installed vs Current GND Gap Report',
           'Store-wise gondola (GND) gap, as the Retail Allocation Excel GND Gap Report: installed vs current GND, current vs ALC GND, '
-          'current vs the month''s BGT (short / excess) and BGT vs allocation, each flagged beyond +/-10 gondolas; review feedback '
-          'blank. Live from the ST-MJ table and the DFS space plan. Tree Territory > Zone > Cluster > Store, Excel download.',
+          'current vs the month''s BGT (short / excess) and BGT vs allocation, each flagged beyond +/-10 gondolas. Live from the '
+          'ST-MJ table and the DFS space plan. SUMMARY, Territory / Zone / Cluster / Store wise tabs, Excel download.',
           'department', 'SOURCING', 'Retail Allocation', 'link', '/mis/gnd-gap', '{}'::text[],
           array['GND', 'GONDOLA', 'GAP', 'ALLOCATION', 'Retail Support']::text[], 'gap_detail')
   on conflict (code) do update set name = excluded.name, description = excluded.description, kind = excluded.kind, url = excluded.url,
