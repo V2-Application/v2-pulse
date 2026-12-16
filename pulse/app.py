@@ -770,6 +770,15 @@ def rs_xpack_page(slug: str):
     return HTMLResponse(body, headers={"Cache-Control": "no-cache"})
 
 
+# GND GAP - DETAILED GRID -> "Installed vs Current GND Gap Report" in the NAPS BGT vs ACT design (16-Dec-2026, V64150): the library
+# entry (url /mis/gnd-gap) opens the new page. Declared before the /mis catch-all; the MIS grid's API stays.
+@app.get("/mis/gnd-gap", include_in_schema=False)
+def rs_gnd_gap_page():
+    from fastapi.responses import RedirectResponse
+    from .modules import rs_xpack
+    return RedirectResponse("/rs/" + rs_xpack.GND_SLUG, status_code=302)
+
+
 # Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT, same design: /api/v1/offer-letter-gap-report.
 @app.get("/offer-letter-gap-report", include_in_schema=False)
 def rs_offergap_page():
