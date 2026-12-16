@@ -53,7 +53,87 @@
     });
   }
 
+  // ---- SUMMARY tab (16-Dec-2026, V64150: "for all gap reports add a summary tab which contains the summary dashboard" - decided: KPI
+  // tiles + Territory > Zone table): over the SUMMARY sheet's table, one tile per column the server marks "tile" (its label), the
+  // value from the TOTAL row (else the rows summed - the Excel's own zone-wise SUMMARY has no TOTAL row). Gap columns keep their
+  // green / red. Territory rows (ZONE = TERRITORY TOTAL) get a light fill under their zones.
+  var cur = { api: "", sheet: "", date: "" }, tileCache = {};
+  document.addEventListener("pulse:sheet", function (e) { cur = e.detail || cur; });
+
+  function fmtTile(c, v) {
+    if (v === null || v === undefined || v === "" || !isFinite(Number(v))) return "—";
+    var x = Number(v);
+    if (c.fmt === "pct") return (x * 100).toFixed(c.dp === undefined ? 1 : c.dp) + "%";
+    var dp = c.dp === undefined ? (Math.abs(x) % 1 ? 1 : 0) : c.dp;
+    return x.toLocaleString("en-IN", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  }
+  function signOf(c, v) {
+    var x = Number(v);
+    if (!c.rules || !isFinite(x)) return "";
+    for (var k = 0; k < c.rules.length; k++) {
+      var r = c.rules[k];
+      if ((r[0] === "gt" && x > r[1]) || (r[0] === "lt" && x < r[1])) return " x" + r[2];
+    }
+    return "";
+  }
+  function drawTiles(d) {
+    var old = document.getElementById("rs-tiles");
+    if (old) old.remove();
+    if (!d) return;
+    var cols = d.columns || [], rows = d.rows || [], idx = [];
+    cols.forEach(function (c, i) { if (c.tile) idx.push(i); });
+    if (!idx.length) return;
+    var tot = rows.filter(function (r) { return /^(TOTAL|TTL)$/i.test(String(r[0] || "").trim()); })[0];
+    var body = rows.filter(function (r) { return !/^(TOTAL|TTL|SUB TOTAL)$/i.test(String(r[0] || "").trim()); });
+    var box = document.createElement("div");
+    box.id = "rs-tiles"; box.className = "rs-tiles";
+    idx.forEach(function (i) {
+      var c = cols[i], v = tot ? tot[i] : (c.fmt === "pct" ? null : body.reduce(function (a, r) { return a + (Number(r[i]) || 0); }, 0));
+      var t = document.createElement("div"); t.className = "rs-tile" + signOf(c, v);
+      var l = document.createElement("div"); l.className = "l"; l.textContent = typeof c.tile === "string" ? c.tile : c.name; l.title = l.textContent;
+      var n = document.createElement("div"); n.className = "v"; n.textContent = fmtTile(c, v);
+      t.appendChild(l); t.appendChild(n); box.appendChild(t);
+    });
+    var wrap = document.getElementById("wrap");
+    if (wrap && wrap.parentNode) wrap.parentNode.insertBefore(box, wrap);
+  }
+  function summaryTab() {
+    if (cur.sheet !== "SUMMARY" || !cur.api) { drawTiles(null); return; }
+    Array.prototype.forEach.call(document.querySelectorAll("#wrap tbody tr"), function (tr) {
+      var z = tr.children[1];
+      if (z && (z.textContent || "").trim().toUpperCase() === "TERRITORY TOTAL") tr.classList.add("rs-terr");
+    });
+    var key = cur.api + "|" + (cur.date || ""), my = key;
+    if (tileCache[key]) { drawTiles(tileCache[key]); return; }
+    fetch(cur.api + "/SUMMARY?offset=0" + (cur.date ? "&d=" + encodeURIComponent(cur.date) : ""), { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (!d) return; tileCache[key] = d; if (cur.sheet === "SUMMARY" && cur.api + "|" + (cur.date || "") === my) drawTiles(d); })
+      .catch(function () {});
+  }
+
+  // ---- TOTAL / SUB TOTAL rows fixed under the headings while the rows scroll (16-Dec-2026, V64150: "fix the total, subtotal row while
+  // scrolling"). app.js pins them once, right after drawing - before the 2-line text cells above change the row heights, so the pinned
+  // rows sat at the wrong height and slid away. Pinned again here after the cells are final, on a resize and when the fonts load.
+  function stick() {
+    var tb = document.querySelector("#wrap table"), th = tb && tb.querySelector("thead");
+    if (!th) return;
+    var top = th.getBoundingClientRect().height;
+    var rows = tb.querySelectorAll("tbody tr");
+    for (var i = 0; i < rows.length; i++) {
+      var tr = rows[i];
+      if (!tr.classList.contains("tot")) break;   // only the TOTAL / SUB TOTAL rows at the top
+      tr.classList.add("stk");
+      for (var k = 0; k < tr.children.length; k++) tr.children[k].style.top = top + "px";
+      top += tr.getBoundingClientRect().height;
+    }
+  }
+  var rT = 0;
+  window.addEventListener("resize", function () { clearTimeout(rT); rT = setTimeout(stick, 120); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(stick);
+
   document.addEventListener("pulse:rendered", clamp);
+  document.addEventListener("pulse:rendered", stick);
+  document.addEventListener("pulse:rendered", summaryTab);
   document.addEventListener("click", function (e) {
     var td = e.target.closest && e.target.closest("#wrap td.rs-more");
     if (td && !(pop && pop.contains(e.target))) {
