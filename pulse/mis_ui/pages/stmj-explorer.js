@@ -7555,6 +7555,71 @@
     register("hr-recruit", P);
   })();
 
+  // ── ASN DETAILED REPORT (16-Dec-2026, Pinku: "tab wise 1: Pending Approval, 2: On Hold, 3: Rejected 4: Completed with grid excel
+  // format with filter sorting", then the T&A GRC PEND PO WISE grid as the look). Server pulse/modules/mis_asn_explorers.py over
+  // BRONZE.SRM_ASN_HEADER (SRM buying portal, nightly). One grid per tab (?rpt=asn-pending|asn-hold|asn-rejected|asn-completed),
+  // drill path DIV > SUB DIV > MAJ CAT, one row per ASN in Detail; #DDEBF7 headings, key columns yellow, peach TOTAL (server formats).
+  (function () {
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    var DATES = {};
+    ["BILL_DT", "CREATED_DT", "SUBMITTED_DT", "HELD_DT", "HOLD_RESOLVED_DT", "REJECTED_DT", "APPROVED_DT", "IN_TRANSIT_DT", "RECEIVED_DT",
+     "LAST_ACTION_DT"].forEach(function (k) { DATES[k] = xlDate; });
+    var RPT = {
+      "asn-pending": { t: "PENDING APPROVAL", age: "Avg ageing", ageS: "days since submitted",
+        sub: "ASNs submitted by vendors and waiting for approval. AGEING = days since the ASN was submitted (IST)." },
+      "asn-hold": { t: "ON HOLD", age: "Avg days on hold", ageS: "days since held",
+        sub: "ASNs put on hold, with the hold reason. DAYS ON HOLD = days since the ASN was held (IST)." },
+      "asn-rejected": { t: "REJECTED", age: "Avg days since rejected", ageS: "days",
+        sub: "Rejected ASNs. DAYS SINCE REJECTED = days since the last rejected action (IST)." },
+      "asn-completed": { t: "COMPLETED", age: "Avg approval TAT", ageS: "days submitted to approved",
+        sub: "ASNs counted as done: approved, in transit or fully received. APPROVAL TAT = days from submitted to approved." }
+    };
+    var CODES = Object.keys(RPT);
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return CODES.indexOf(k) >= 0 ? k : CODES[0]; }
+    function R() { return RPT[rk()]; }
+    var P = Object.assign({}, SHARED, {
+      short: "ASN", dimFmt: DATES, frozen0: "_d_PO_NUMBER",
+      dimNames: { PO_NUMBER: "PO NO.", PO_TYPE: "PO TYPE", ASN_NO: "ASN NO.", VENDOR_CODE: "VND CD", VENDOR_NM: "VND NM", CITY_ZONE: "CITY ZONE",
+        SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT", SHIP_TO_DC: "SHIP TO DC", SAP_PL: "SAP PACKING LIST", BILL_NO: "BILL NO.", BILL_DT: "BILL DT" },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["COMPANY", "DIV", "SUB_DIV", "MAJ_CAT", "ASN"], storeAttrH: [],
+      prodH: ["VENDOR", "ZONE", "CITY", "DC", "STATUS", "PO"], attrH: [],
+      storePill: "Product", prodPill: "Vendor / PO", wideDims: ["VENDOR_NM", "HOLD_REASON", "APPROVED_BY", "LAST_ACTION_BY"],
+      grain: "ASN", allName: "all ASNs", rowLabel: "ASNs",
+      quickF: ["DIV", "SUB_DIV", "MAJ_CAT", "VENDOR", "ZONE", "DC", "STATUS"],
+      qtyUnit: false, qtyIds: [], sortRe: /^m_age$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No ASNs in this status (BRONZE.SRM_ASN_HEADER).",
+      presetLabels: { store: "DIV › SUB DIV › MAJ CAT › ASN", product: "Vendor › PO › ASN" },
+      searchPh: "Jump to PO, vendor, maj cat…",
+      tileKeys: ["As of", "ASNs", "Vendors", "Dispatch qty", "Age"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "SRM buying portal, nightly"), { k: "ASNs", v: n(v.T_N), s: R().t.toLowerCase() },
+          { k: "Vendors", v: n(v.T_V), s: "distinct" }, { k: "Dispatch qty", v: n(v.T_Q), s: "bill value " + n(v.T_B) },
+          { k: R().age, v: n(v.T_A), s: R().ageS }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["DIV", "SUB_DIV", "MAJ_CAT"].filter(function (k) { return LV[k]; });
+        st.sort = rk() === "asn-completed" || rk() === "asn-rejected" ? null : "m_age"; st.desc = true;
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Object.defineProperty(P, "sub", { get: function () { return "ASN - " + R().t + ": " + R().sub + " Data: SRM buying portal (BRONZE.SRM_ASN_HEADER), loaded nightly; archived ASNs left out."; } });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/asn-report/" + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return "ASN DETAILED REPORT - " + R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return "ASN_" + rk().slice(4).toUpperCase(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "asnrpt1.state." + rk(); } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return "ASN-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.tabKey = rk;
+    P.tabs = function () {
+      var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
+      return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
+    };
+    register("asn-report", P);
+  })();
+
   // ── HIGH ATTRITION STORE GAP REPORT (10-Dec-2026, Pinku: the Retail HR Excel 2.68 ATTRITION TREND REPORT in Retail Support >
   // 01-PAN INDIA SUPPORT, "same format, same theme with colour"). Server pulse/modules/mis_hr_attrition_explorer.py over
   // PULSE.V_HR_HIGH_ATTRITION_STORE (HRMS). One row per store as the sheet "Store Attrition %" (light-blue headings, month %

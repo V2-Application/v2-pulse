@@ -257,6 +257,14 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Local staff BGV gap explorer not loaded")
+    # ASN DETAILED REPORT (16-Dec-2026, Pinku; PO COMT > ASN): SRM ASNs, one grid per status tab. Guarded.
+    try:
+        from . import mis_asn_explorers
+        for r in mis_asn_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("ASN detailed report explorers not loaded")
     # SEAT BGT VS ACT MANPOWER - GAP REPORT Excel grid, GRC PEND PO WISE look (11-Dec-2026, Pinku). HR / EXEC / PLATFORM only.
     try:
         from fastapi import Depends as _Depends
