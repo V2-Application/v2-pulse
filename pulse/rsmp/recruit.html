@@ -123,13 +123,14 @@
   header { border-bottom:1px solid var(--line) }
   header a { color:var(--brand) }
 </style>
+<link rel="stylesheet" href="/rsmp/rs-grid.css">
 </head>
 <body class="dash" data-api="/api/v1/retail-recruitment-tracker" data-back="custom:retailsupport|Retail Support">
 <header>
   <div class="hrow">
     <div>
       <h1>Retail Recruitment Tracker</h1>
-      <p id="src">Summary · HR recruitment dashboard · pending · joined &amp; backout · hold · rejected · <a href="/reports?tree=custom:retailsupport">Back to Retail Support</a></p>
+      <p id="src">Summary · pending · joined &amp; backout · hold · rejected · <a href="/reports?tree=custom:retailsupport">Back to Retail Support</a></p>
     </div>
     <div class="views" role="group" aria-label="View">
       <button type="button" data-view="dash" aria-pressed="true">Dashboard</button><button type="button" data-view="table" aria-pressed="false">Table</button>
@@ -152,6 +153,6 @@
     <div class="grid" id="blocks"><div class="note">Loading…</div></div>
   </section>
 </main>
-<script src="/sop-checklist/app.js"></script>
+<script src="/sop-checklist/app.js"></script><script src="/rsmp/rs-grid.js"></script>
 </body>
 </html>
