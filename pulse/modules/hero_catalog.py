@@ -1259,6 +1259,14 @@ def seed(cur):
         cur.execute('rollback to savepoint vendor_ppt')
         import logging
         logging.getLogger('pulse').warning('vendor_ppt not seeded: %s', _vpp_err)
+    # 16-Dec-2026: B&M > PRODUCT DEVELOPMENT > PPT TO PO GAP REPORTS, the 7 PPT gap formats (ppt_gap_reports.py).
+    # It keeps its own savepoint; the import is guarded so a broken pack cannot stop the seed.
+    try:
+        from . import ppt_gap_reports
+        ppt_gap_reports.seed(cur)
+    except Exception as _pgr_err:  # noqa: BLE001
+        import logging
+        logging.getLogger('pulse').warning('ppt_gap_reports not seeded: %s', _pgr_err)
     # Retail Planning > PLANNING > LAYOUT folders (layout_folders.py; was Retail Operations > RETAIL PLANNING). Own savepoint.
     cur.execute('savepoint layout_flds')
     try:
