@@ -1932,6 +1932,8 @@ _AJP_FROM = ("(SELECT p.*, p.BGT_PUR_Q_INIT * 1000 AS PUR_INIT_Q, p.TTL_TRF_OUT_
              f" FROM {_AJP_VIEW} p JOIN V2RETAIL.AKS_OPS.AUTO_SALE_AJAY_APPROVAL a"
              " ON a.RUN_ID = p.RUN_ID AND a.MONTH_YEAR = p.MONTH_YEAR WHERE TO_DATE(p.MONTH_YEAR, 'MON-YYYY')"
              " >= DATE_TRUNC('MONTH', CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::DATE))")
+# DFS OPTION PRPO SUMMARY (16-Dec-2026), the newest saved session: ..._SEG (maj-cat x range segment x month) and ..._MAJCAT (its sum)
+_OPS_VIEW = "V2RETAIL.AKS_GOLD.VW_OPT_PRPO_SUMMARY_"
 # DC SHORT from the purchase plan (15-Dec-2026, user: "DC SHORT HERE CALCULATE BY DC-MBQ - DC-OP-STK FROM PURCHASE PLAN DATA"):
 # the source view's DC-SHORT-QTY is always 0, so the report reads the rows through this query: DC_SHORT_QTY = the approved DFS
 # purchase plan's DC MBQ minus its DC opening stock (PULSE.V_PLN_PP_MY, pieces - V_PP_MONTH_LIVE has them in thousands), per
@@ -1951,10 +1953,16 @@ _VPO_FROM = ("(WITH pp AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS PP_
              # PR, latest run), on the first row only like AUTO-PR-Q; the source view's own OPT-CNT is always 0 (OPT_CNT_SRC)
              " oc AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS OC_MONTH, SUM(OPT_CNT) AS OC_N"
              " FROM V2RETAIL.AKS_GOLD.VW_OPT_PR_MAJCAT GROUP BY 1, 2),"
+             # 16-Dec-2026 (user: "from maj_cat vw no of opt tagged i want also see in prpo tab in place of auto-opt cnt ... OTB OPT CNT"):
+             # AUTO_OPT_CNT (same id, so saved layouts keep its place) = the option summary's OPT_TAGGED, on the first row only; the source
+             # view's own AUTO-OPT-CNT is always 0 (AUTO_OPT_CNT_SRC)
+             " tg AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS TG_MONTH, SUM(OPT_TAGGED) AS TG_N"
+             f" FROM {_OPS_VIEW}MAJCAT GROUP BY 1, 2),"
              " t AS (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY r.MAJ_CAT, r.DEL_MONTH ORDER BY r.SEG, r.DIV, r.SUB_DIV) AS PP_RN"
              f" FROM {SCH}.V_PLN_VAR_PO_PR_PO_MJ r)"
-             " SELECT t.* EXCLUDE (DC_SHORT_QTY, AUTO_PR_Q, OPT_CNT, PP_RN), IFF(t.PP_RN = 1, COALESCE(a.AP_Q, 0), 0) AS AUTO_PR_Q,"
+             " SELECT t.* EXCLUDE (DC_SHORT_QTY, AUTO_PR_Q, OPT_CNT, AUTO_OPT_CNT, PP_RN), IFF(t.PP_RN = 1, COALESCE(a.AP_Q, 0), 0) AS AUTO_PR_Q,"
              " IFF(t.PP_RN = 1, COALESCE(o.OC_N, 0), 0) AS OPT_CNT, t.OPT_CNT AS OPT_CNT_SRC,"
+             " IFF(t.PP_RN = 1, COALESCE(g.TG_N, 0), 0) AS AUTO_OPT_CNT, t.AUTO_OPT_CNT AS AUTO_OPT_CNT_SRC,"
              # 16-Dec-2026 (user): MIN GRC = MIN(INT-PR-Q, MAX(GRC-MTD-QTY, 0)) per row (the GRC that counts against the plan, never
              # more than it); GRC ACH% = MIN GRC / INT-PR-Q
              " LEAST(COALESCE(t.INT_PR_Q, 0), GREATEST(COALESCE(t.GRC_MTD_QTY, 0), 0)) AS MIN_GRC_Q,"
@@ -1965,14 +1973,15 @@ _VPO_FROM = ("(WITH pp AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS PP_
              " UPPER(TO_CHAR(TRY_TO_DATE(t.DEL_MONTH, 'YYYY-MM'), 'MON-YYYY')) AS MONTH_YEAR,"
              " t.DC_SHORT_QTY AS DC_SHORT_QTY_SRC FROM t LEFT JOIN pp p ON p.MAJ_CAT = t.MAJ_CAT AND p.PP_MONTH = t.DEL_MONTH"
              " LEFT JOIN ap a ON a.MAJ_CAT = t.MAJ_CAT AND a.AP_MONTH = t.DEL_MONTH"
-             " LEFT JOIN oc o ON o.MAJ_CAT = t.MAJ_CAT AND o.OC_MONTH = t.DEL_MONTH)")
+             " LEFT JOIN oc o ON o.MAJ_CAT = t.MAJ_CAT AND o.OC_MONTH = t.DEL_MONTH"
+             " LEFT JOIN tg g ON g.MAJ_CAT = t.MAJ_CAT AND g.TG_MONTH = t.DEL_MONTH)")
 
 
 def _vpo_meas(lab):
     col = lab.replace("-", "_")
     if lab == "OTB-MAP":   # a price per piece: shown as the average, it does not add up
         return AV(col, lab, col)
-    return S(col, lab, col, "v" if lab.endswith(("-VAL", "-V")) else "q" if "CNT" not in lab else "d")
+    return S(col, {"AUTO-OPT-CNT": "OTB OPT CNT"}.get(lab, lab), col, "v" if lab.endswith(("-VAL", "-V")) else "q" if "CNT" not in lab else "d")
 
 
 VIEWS["var-po-pr-po-mj"] = dict(
@@ -1983,7 +1992,7 @@ VIEWS["var-po-pr-po-mj"] = dict(
     note="PR vs PO vs GRC vs OTB by maj-cat and delivery month (BAND CM = this month .. CM+11): intended / auto PR qty, PO raised "
          "(TD / MTD / total), delivery-pending PO, GRC (TD / MTD / auto), OTB (plan / auto) and DC short, every column as the "
          "source view holds it, except AUTO-PR-Q = BGT PUR INIT of DFS's approved Auto Sale (Ajay) purchase plan (AUTO-OTB is still "
-         "worked out by the source from its own auto PR) and OPT-CNT = DFS's MAJ CAT OPTION PR option count (latest run). MIN GRC = the "
+         "worked out by the source from its own auto PR) and OPT-CNT = DFS's MAJ CAT OPTION PR option count (latest run). OTB OPT CNT = No of opt tagged of DFS's OPTION PRPO SUMMARY (newest session). MIN GRC = the "
          "smaller of INT-PR-Q and GRC-MTD-QTY, worked out per maj-cat and month and then added up; GRC ACH% = MIN GRC / INT-PR-Q. Quantities and values add up; OTB-MAP shows its average.",
     extra=[("SEG", "SEG", "SEG", None), ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None),
            ("MAJ_CAT", "MAJ-CAT", "MAJ_CAT", None), ("MONTH", "MONTH", "MONTH_YEAR", None),
@@ -1992,7 +2001,7 @@ VIEWS["var-po-pr-po-mj"] = dict(
                                              R("GRC_ACH", "GRC ACH%", "MIN_GRC_Q", "INT_PR_Q"),
                                              S("DC_MBQ_Q", "DC-MBQ", "DC_MBQ_Q"), S("DC_OP_STK_Q", "DC-OP-STK", "DC_OP_STK_Q"),
                                              S("N", "ROWS", "N_REC", "d")],
-    **{"from": _VPO_FROM, "add_cols": ["DC_MBQ_Q", "DC_OP_STK_Q", "DC_SHORT_QTY_SRC", "AUTO_PR_Q_SRC", "OPT_CNT_SRC", "MIN_GRC_Q", "MONTH_YEAR"]},   # DC SHORT from the purchase plan (15-Dec-2026)
+    **{"from": _VPO_FROM, "add_cols": ["DC_MBQ_Q", "DC_OP_STK_Q", "DC_SHORT_QTY_SRC", "AUTO_PR_Q_SRC", "OPT_CNT_SRC", "AUTO_OPT_CNT_SRC", "MIN_GRC_Q", "MONTH_YEAR"]},   # DC SHORT from the purchase plan (15-Dec-2026)
     sort_as={"BAND": "IFF({c} = 'CM', 0, TRY_TO_NUMBER(REPLACE({c}, 'CM+', '')))", "MONTH_YEAR": "TRY_TO_DATE({c}, 'MON-YYYY')"},
     level_order={"MONTH": "TRY_TO_DATE(K, 'MON-YYYY')"},   # month order, not A-Z (heading sort, value list, Tree)
     tile=("TOTAL_PO_RAISED_VAL", "TOTAL PO RAISED VAL"))
@@ -2074,10 +2083,33 @@ VIEWS["auto-pr"] = dict(
     tile=("AUTO_PR_Q", "AUTO PR (all months)"))
 REPORTS["pln-auto-pr"] = ("auto-pr", "AUTO PR · MAJ-CAT (LIVE)", "report_detail", "detail",
                           ["MAJ_CAT", "MONTH"], ["AUTO_PR_Q", "TRF_OUT", "DC_CL_MBQ", "DC_CL_STK"])
+# MAJ_CAT OP PR / SEG OP PR buttons (16-Dec-2026, user: "side of auto pr i want two button maj_cat OP Pr and Seg OP PR"): DFS OPTION
+# PRPO SUMMARY by maj-cat x month and by maj-cat x range segment x month, every figure as the DFS page shows it. RNG_SEG (E / V / P /
+# SP) is the price range segment, not the report's SEG. Not to be confused with pln-opt-pr-seg, the menu's OPT PR LIVE (SEG).
+_OPS_COLS = [("TOTAL_OPT", "TOTAL OPT", "d"), ("PUR_QTY", "PUR QTY", "q"), ("LM_OTB", "LM OTB", "q"), ("REV_PUR_QTY", "REV PUR QTY", "q"),
+             ("PEND_PO_QTY", "PEND PO QTY", "q"), ("OTB", "OTB", "q"), ("GEN_CLR_AVAIL", "GEN CLR AVAIL", "d"),
+             ("GEN_CLR_TAGGED", "GEN CLR TAGGED", "d"), ("GEN_CLR_UNTAGGED", "GEN CLR UNTAGGED", "d"), ("OPT_TO_BE_TAG", "OPT TO BE TAG", "d"),
+             ("OPT_TAGGED", "NO OF OPT TAGGED", "d"), ("OPT_UNTAGGED", "NO OF OPT UNTAGGED", "d")]
+for _vk, _sfx, _code, _ttl, _seg in (("oppr-mj", "MAJCAT", "pln-oppr-mj", "MAJ_CAT OP PR · OPTION SUMMARY", []),
+                                     ("oppr-seg", "SEG", "pln-oppr-seg", "SEG OP PR · OPTION SUMMARY",
+                                      [("RNG_SEG", "RNG SEG", "RNG_SEG", None)])):
+    VIEWS[_vk] = dict(
+        view=_OPS_VIEW + _sfx, month=False, asof="EXECUTED_AT", grain=["MAJ_CAT"] + [x[0] for x in _seg] + ["MONTH_YEAR"],
+        stores=False, products=False, src=f"DFS › OPTION PRPO SUMMARY (AKS_GOLD.VW_OPT_PRPO_SUMMARY_{_sfx}, the newest saved session)",
+        note="DFS's OPTION PRPO SUMMARY by maj-cat" + (", range segment (E / V / P / SP)" if _seg else "") + " and month, in pieces and "
+             "options, from the newest session executed in DFS. OPT TO BE TAG = options with a revised purchase; NO OF OPT TAGGED = options "
+             "with a generated article colour tagged. Totals add the months up, as DFS does: TOTAL OPT counts the same options again "
+             "in every month, and an available GEN CLR can be counted in more than one, so read those two per month.",
+        extra=[("MAJ_CAT", "Maj-cat", "MAJ_CAT", None)] + _seg + [_MONTH_ROW],
+        meas=[S(i, lab, i, f, flow=i not in ("TOTAL_OPT", "GEN_CLR_AVAIL", "GEN_CLR_UNTAGGED")) for i, lab, f in _OPS_COLS],
+        sort_as=_MONTH_SORT, level_order=_MONTH_ORDER, tile=("OPT_TAGGED", "NO OF OPT TAGGED (all months)"))
+    REPORTS[_code] = (_vk, _ttl, "report_detail", "detail", ["MAJ_CAT"] + [x[0] for x in _seg] + ["MONTH"], [c[0] for c in _OPS_COLS])
 REPORTS["pln-trf-req-out"] = ("trf-req-out", "TRF IN REQ vs TRF OUT · RDC-MJ", "report_detail", "detail",
                               ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["CM_TRF_OUT"])   # 12-Dec-2026 (user): only CM TRF OUT; the rest in Columns
 
 
+# 16-Dec-2026 (user: "remove CONTRIBUTION REPORT from the names of all 4 reports"): titled NAT-FIT, ST-FIT, NAT-FAB_MAIN_MVGR_2,
+# ST-FAB_MAIN_MVGR_2 (DFS's sheet names).
 # ── GRID CONTRIBUTION > FIT > CONTRIBUTION REPORT · NAT-FIT (16-Dec-2026, V65022 / Mohit Kumar, user: "in DFS I made a
 # contribution report on national and store level per hierarchy - I want the report here in exactly the same format; FIT
 # national first"). DFS's own rows: sale-plan Planning > Contribution % (ARS) > Contribution Report saves each load in
@@ -2132,12 +2164,13 @@ def _cont_meas(L, lv=_CONT_LV):
             continue
         lab = c["label"] or c["col"]
         fmt = c["fmt"] or ""
+        lab0 = c.get("label0") or lab   # FIT's label (a relabelled hierarchy: the per-row rule below goes by it)
         if not c["num"] or _cont_date(fmt):
             # "f" = a value column holding text, shown as it is ("t" is a store / product column, read from the row's labels)
             out.append(RAW(k, lab, f"IFF(COUNT(*) = 1, MAX({k}), NULL)", "f"))
             continue
         f = "p" if "%" in fmt else "x"
-        one = "%" in fmt or _CONT_ROWWISE.match(lab)
+        one = "%" in fmt or _CONT_ROWWISE.match(lab0)
         x = f"NULLIF({k}, 0)" if '"-"' in fmt else k   # DFS shows "-" for a zero in the accounting formats
         out.append(RAW(k, lab, f"IFF(COUNT(*) = 1, MAX({x}), NULL)" if one else f"SUM({x})", f))
     return out
@@ -2148,7 +2181,7 @@ VIEWS["cont-nat-fit"] = dict(
     view=f"{SCH}.V_PLN_CONT_NAT_FIT", month=False, asof="LOADED_AT", grain=["SRC_ROW"], products=False, stores=False,
     src="DFS Contribution Report (Planning > Contribution % (ARS)), level National, hierarchy FIT - the latest load, "
         "V2RETAIL.AKS_BRONZE.CONT_REPORT_NAT via PULSE.V_PLN_CONT_NAT_FIT",
-    note="CONTRIBUTION REPORT · NAT-FIT: DFS's Contribution Report (sheet NAT-FIT of the ST-MAJ-FIT MODEL workbook), one row per "
+    note="NAT-FIT: DFS's Contribution Report (sheet NAT-FIT of the ST-MAJ-FIT MODEL workbook), one row per "
          "MAJCAT x FIT, in DFS's format - same columns, order and heading bands. The numbers are DFS's own (its latest FIT load: "
          "a new load in DFS shows here within 5 minutes). REF blocks not loaded in DFS are not shown. TOTAL / sub-totals add up "
          "the quantities and values; % and ratio columns are per row only.",
@@ -2156,7 +2189,7 @@ VIEWS["cont-nat-fit"] = dict(
            ("MAJ_CAT", "MAJCAT", "MAJ_CAT", None), ("FIT", "FIT", "FIT", None)],
     meas=_cont_meas(_CONT_NAT) + [("N_MAJCAT", "MAJCATS", "q", "cd", ("MAJ_CAT",), False)],
     tile=("N_MAJCAT", "Maj-cats"))
-REPORTS["pln-cont-nat-fit"] = ("cont-nat-fit", "CONTRIBUTION REPORT · NAT-FIT", "report_detail", "detail",
+REPORTS["pln-cont-nat-fit"] = ("cont-nat-fit", "NAT-FIT", "report_detail", "detail",
                                ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
                                [c["key"] for c in _CONT_NAT["columns"] if c["key"] not in _CONT_LV])
 
@@ -2170,7 +2203,7 @@ VIEWS["cont-st-fit"] = dict(
     view=f"{SCH}.V_PLN_CONT_ST_FIT", month=False, asof="LOADED_AT", grain=["SRC_ROW"], products=False, stores=False, unique=True,
     src="DFS Contribution Report (Planning > Contribution % (ARS)), level Store, hierarchy FIT - the latest load, "
         "V2RETAIL.AKS_BRONZE.CONT_REPORT_ST via PULSE.V_PLN_CONT_ST_FIT",
-    note="CONTRIBUTION REPORT · ST-FIT: DFS's Contribution Report (sheet ST-FIT of the ST-MAJ-FIT MODEL workbook), one row per "
+    note="ST-FIT: DFS's Contribution Report (sheet ST-FIT of the ST-MAJ-FIT MODEL workbook), one row per "
          "store x MAJCAT x FIT, in DFS's format - same columns, order and heading bands. The numbers are DFS's own (its latest FIT "
          "load: a new load in DFS shows here within 5 minutes). REF blocks not loaded in DFS are not shown. Rows in DFS's order "
          "(store, then DFS's row); pick stores / maj-cats in the filters.",
@@ -2179,9 +2212,65 @@ VIEWS["cont-st-fit"] = dict(
            ("FIT", "FIT", "FIT", None)],
     meas=_cont_meas(_CONT_ST, _CONT_LV_ST) + [("N_ROW", "ROWS", "q", "cd", ("SRC_ROW",), False)],
     tile=("N_ROW", "Rows"))
-REPORTS["pln-cont-st-fit"] = ("cont-st-fit", "CONTRIBUTION REPORT · ST-FIT", "report_detail", "detail",
+REPORTS["pln-cont-st-fit"] = ("cont-st-fit", "ST-FIT", "report_detail", "detail",
                               ["ST", "ST_NM", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
                               [c["key"] for c in _CONT_ST["columns"] if c["key"] not in _CONT_LV_ST])
+
+# ── GRID CONTRIBUTION > FAB MAIN MVGR 2 > CONTRIBUTION REPORT · NAT-FAB_MAIN_MVGR_2 (16-Dec-2026, V65022 / Mohit Kumar, user:
+# "now make the report for the 2nd hierarchy, national"): DFS's second hierarchy (key WEAVE2, label FAB_MAIN_MVGR_2) has the
+# SAME layout as FIT, its labels and sheet name with FIT -> FAB_MAIN_MVGR_2 (contReport.js relabel / layoutOf), its rows the
+# latest LOADED WEAVE2 national batch: PULSE.V_PLN_CONT_NAT_FMM2 (snowflake/cont-report/v_pln_cont_nat_fmm2.sql; its column
+# FIT holds the FAB_MAIN_MVGR_2 value).
+_FMM2 = "FAB_MAIN_MVGR_2"
+
+
+def _cont_relabel(L, name):
+    """DFS layoutOf(level, hier): the same columns, every label with FIT -> the hierarchy's name (label0 = FIT's)."""
+    import copy
+    out = copy.deepcopy(L)
+    for c in out["columns"]:
+        c["label0"] = c["label"]
+        c["label"] = (c["label"] or "").replace("FIT", name)
+    return out
+
+
+_CONT_NAT_FMM2 = _cont_relabel(_CONT_NAT, _FMM2)
+VIEWS["cont-nat-fmm2"] = dict(
+    view=f"{SCH}.V_PLN_CONT_NAT_FMM2", month=False, asof="LOADED_AT", grain=["SRC_ROW"], products=False, stores=False,
+    src="DFS Contribution Report (Planning > Contribution % (ARS)), level National, hierarchy FAB_MAIN_MVGR_2 - the latest load, "
+        "V2RETAIL.AKS_BRONZE.CONT_REPORT_NAT via PULSE.V_PLN_CONT_NAT_FMM2",
+    note="NAT-FAB_MAIN_MVGR_2: DFS's Contribution Report for the FAB_MAIN_MVGR_2 hierarchy, one row per MAJCAT x "
+         "FAB_MAIN_MVGR_2, in DFS's format - the same columns, order and heading bands as NAT-FIT (FIT read as FAB_MAIN_MVGR_2). The "
+         "numbers are DFS's own (its latest FAB_MAIN_MVGR_2 load: a new load in DFS shows here within 5 minutes). REF blocks not "
+         "loaded in DFS are not shown. % and ratio columns are per row only.",
+    extra=[("SEG", "SEG", "SEG", None), ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None),
+           ("MAJ_CAT", "MAJCAT", "MAJ_CAT", None), ("FIT", _FMM2, "FIT", None)],
+    meas=_cont_meas(_CONT_NAT_FMM2) + [("N_MAJCAT", "MAJCATS", "q", "cd", ("MAJ_CAT",), False)],
+    tile=("N_MAJCAT", "Maj-cats"))
+REPORTS["pln-cont-nat-fmm2"] = ("cont-nat-fmm2", "NAT-FAB_MAIN_MVGR_2", "report_detail", "detail",
+                                ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
+                                [c["key"] for c in _CONT_NAT_FMM2["columns"] if c["key"] not in _CONT_LV])
+
+# ── ... > FAB MAIN MVGR 2 > CONTRIBUTION REPORT · ST-FAB_MAIN_MVGR_2 (16-Dec-2026, user: "now make the store level report for the
+# 2nd hierarchy"): ST-FIT's layout relabelled, the latest LOADED WEAVE2 store batch (PULSE.V_PLN_CONT_ST_FMM2, ~19 lakh rows,
+# one row per SRC_ROW: read without a GROUP BY, as ST-FIT).
+_CONT_ST_FMM2 = _cont_relabel(_CONT_ST, _FMM2)
+VIEWS["cont-st-fmm2"] = dict(
+    view=f"{SCH}.V_PLN_CONT_ST_FMM2", month=False, asof="LOADED_AT", grain=["SRC_ROW"], products=False, stores=False, unique=True,
+    src="DFS Contribution Report (Planning > Contribution % (ARS)), level Store, hierarchy FAB_MAIN_MVGR_2 - the latest load, "
+        "V2RETAIL.AKS_BRONZE.CONT_REPORT_ST via PULSE.V_PLN_CONT_ST_FMM2",
+    note="ST-FAB_MAIN_MVGR_2: DFS's Contribution Report for the FAB_MAIN_MVGR_2 hierarchy, one row per store x "
+         "MAJCAT x FAB_MAIN_MVGR_2, in DFS's format - the same columns, order and heading bands as ST-FIT (FIT read as "
+         "FAB_MAIN_MVGR_2). The numbers are DFS's own (its latest FAB_MAIN_MVGR_2 load: a new load in DFS shows here within 5 "
+         "minutes). REF blocks not loaded in DFS are not shown. Rows in DFS's order (store, then DFS's row).",
+    extra=[("ST", "ST-CD", "ST_CD", None), ("ST_NM", "ST-NM", "ST_NM", None), ("SEG", "SEG", "SEG", None),
+           ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None), ("MAJ_CAT", "MAJCAT", "MAJ_CAT", None),
+           ("FIT", _FMM2, "FIT", None)],
+    meas=_cont_meas(_CONT_ST_FMM2, _CONT_LV_ST) + [("N_ROW", "ROWS", "q", "cd", ("SRC_ROW",), False)],
+    tile=("N_ROW", "Rows"))
+REPORTS["pln-cont-st-fmm2"] = ("cont-st-fmm2", "ST-FAB_MAIN_MVGR_2", "report_detail", "detail",
+                               ["ST", "ST_NM", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
+                               [c["key"] for c in _CONT_ST_FMM2["columns"] if c["key"] not in _CONT_LV_ST])
 
 EXPLORERS = {code: _make(code, spec) for code, spec in REPORTS.items()}
 
@@ -2285,6 +2374,15 @@ def _cont_config(ex, L, level, lv=_CONT_LV, hier="FIT", freeze=None):
 
 _cont_config(EXPLORERS["pln-cont-nat-fit"], _CONT_NAT, "NAT")
 _cont_config(EXPLORERS["pln-cont-st-fit"], _CONT_ST, "ST", _CONT_LV_ST, freeze=["_d_ST_CD", "_d_ST_NM"])
+# 16-Dec-2026 (user: "add export in both like you did in DFS"): DFS's Export menu - All (.zip) / a segment / an APP division, in
+# DFS's workbook layout (mis_cont_export.py)
+from .mis_cont_export import cont_export  # noqa: E402
+cont_export(EXPLORERS["pln-cont-nat-fit"], _CONT_NAT, "NAT", _CONT_LV, sheet="NAT-FIT")
+cont_export(EXPLORERS["pln-cont-st-fit"], _CONT_ST, "ST", _CONT_LV_ST, sheet="ST-FIT")
+_cont_config(EXPLORERS["pln-cont-nat-fmm2"], _CONT_NAT_FMM2, "NAT", hier="WEAVE2")
+cont_export(EXPLORERS["pln-cont-nat-fmm2"], _CONT_NAT_FMM2, "NAT", _CONT_LV, hier="WEAVE2", sheet="NAT-" + _FMM2)
+_cont_config(EXPLORERS["pln-cont-st-fmm2"], _CONT_ST_FMM2, "ST", _CONT_LV_ST, hier="WEAVE2", freeze=["_d_ST_CD", "_d_ST_NM"])
+cont_export(EXPLORERS["pln-cont-st-fmm2"], _CONT_ST_FMM2, "ST", _CONT_LV_ST, hier="WEAVE2", sheet="ST-" + _FMM2)
 
 
 def routers():

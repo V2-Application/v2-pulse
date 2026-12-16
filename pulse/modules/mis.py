@@ -257,6 +257,26 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Local staff BGV gap explorer not loaded")
+    # ASN DETAILED REPORT (16-Dec-2026, Pinku; PO COMT > ASN): SRM ASNs, one grid per status tab. Guarded.
+    try:
+        from . import mis_asn_explorers
+        for r in mis_asn_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("ASN detailed report explorers not loaded")
+    try:   # ASN DASHBOARD (16-Dec-2026, PO COMT > ASN, One liner): KPI cards and charts, /mis/asn-dashboard
+        from . import mis_asn_dashboard
+        app.include_router(mis_asn_dashboard.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("ASN dashboard not loaded")
+    try:   # ASN DAILY SUMMARY REPORT (16-Dec-2026, PO COMT > ASN): the SRM portal's ASN Daily Report, /mis/asn-summary
+        from . import mis_asn_summary
+        app.include_router(mis_asn_summary.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("ASN daily summary report not loaded")
     # SEAT BGT VS ACT MANPOWER - GAP REPORT Excel grid, GRC PEND PO WISE look (11-Dec-2026, Pinku). HR / EXEC / PLATFORM only.
     try:
         from fastapi import Depends as _Depends

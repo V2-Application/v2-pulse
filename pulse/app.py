@@ -23,6 +23,7 @@ from .modules import gap
 from .modules import rbuilder
 from .modules import sopchk
 from .modules import krvw   # SCM > RDC-OPS > 10 COMMANDMENTS > YES/NO: NEW-KARMA REVIEW-RPT as it is, 2026-12-14
+from .modules import bmtt   # B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR), 2026-12-16
 from .modules import dwrxlx
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
@@ -138,6 +139,7 @@ app.include_router(dwrxlx.router)   # Planning: DAY-WISE RXL TD-MTD SALES SUMMAR
 app.include_router(sopchk.vvx_router)   # VV ARTICLE WORKING REPORT (/api/v1/vv-article-report)
 app.include_router(sopchk.vvm_router)   # VV MAJ CAT WORKING REPORT (/api/v1/vv-majcat-report)
 app.include_router(krvw.router)   # SCM: NEW-KARMA REVIEW-RPT as it is (/api/v1/karma-review-report)
+app.include_router(bmtt.router)   # B&M: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) (/api/v1/task-tracker-ram-sir)
 app.include_router(sopchk.eyn_router)   # EMP WISE YN (/api/v1/emp-wise-yn)
 app.include_router(sopchk.hrd_router)   # HR DASHBOARD ONE LINER (/api/v1/hr-dashboard)
 try:   # Retail Support > HIERARCHY TRACKER - MANPOWER PLAN in the Retail Ops design (/api/v1/hr-manpower-plan), HR / EXEC / PLATFORM only
@@ -690,6 +692,12 @@ def krvw_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "krvw", "index.html"))
 
 
+# B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) as it is (bmtt.py), same page as the SOP Checklist.
+@app.get("/task-tracker-ram-sir", include_in_schema=False)
+def bmtt_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "bmtt", "index.html"))
+
+
 # ST FLR FIX DETAILS: same page as the SOP Checklist (its app.js), data from /api/v1/st-flr-fix-details.
 STFX = os.path.join(os.path.dirname(__file__), "stfx")
 
@@ -876,12 +884,21 @@ def _mis_file(name):
                         headers={"Cache-Control": "no-cache"})
 
 
+# 16-Dec-2026 (Pinku: "remove mis path i wan to reports", then "/mis/asn-summary remove on mis path"): the ASN reports live in
+# the report library only. Opened at their /mis address they go to their report page, which shows them in a frame (?embed=1).
+MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dashboard", "asn-summary": "asn-summary-report"}
+
+
 @app.get("/mis", include_in_schema=False)
 @app.get("/mis/{rest:path}", include_in_schema=False)
-def mis_pages(rest: str = ""):
+def mis_pages(request: Request, rest: str = ""):
     """Every /mis/... address is the MIS workspace page; static files under /mis/static/."""
     if rest.startswith("static/"):
         return _mis_file(rest[len("static/"):])
+    code = MIS_TO_REPORT.get(rest.strip("/"))
+    if code and request.query_params.get("embed") != "1":
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/reports/view/" + code, status_code=302)
     return with_assist(os.path.join(MIS_UI, "index.html"))
 
 
