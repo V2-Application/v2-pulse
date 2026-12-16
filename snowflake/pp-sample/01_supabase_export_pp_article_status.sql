@@ -1,4 +1,5 @@
 -- =====================================================================================
+-- APPLIED 16-Dec-2026 on v2srm as migration export_pp_article_status_v1.
 -- PP SAMPLE -> Snowflake, step 1 of 3 (SRM team: Supabase project v2srm)
 --
 -- One RPC that returns the SRM Operations > PP Sample tab data, one row per PO x article,
