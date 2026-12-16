@@ -837,7 +837,8 @@ def _mis_file(name):
 
 # 16-Dec-2026 (Pinku: "remove mis path i wan to reports", then "/mis/asn-summary remove on mis path"): the ASN reports live in
 # the report library only. Opened at their /mis address they go to their report page, which shows them in a frame (?embed=1).
-MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dashboard", "asn-summary": "asn-summary-report"}
+MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dashboard", "asn-summary": "asn-summary-report",
+                 "pp-report": "pp-sample-detailed-report", "pp-dashboard": "pp-sample-dashboard", "pp-summary": "pp-sample-summary-report"}   # 16-Dec-2026: + PP SAMPLE (PO COMT > PP)
 
 
 @app.get("/mis", include_in_schema=False)
