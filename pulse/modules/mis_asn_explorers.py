@@ -11,7 +11,7 @@ The grid look of /mis/tna-grc-explorer (T&A - GRC PEND PO WISE): Calibri 8, blac
 key columns yellow, peach TOTAL / SUB TOTAL, filter row, Presets, Tree / Detail, drill path DIV > SUB DIV > MAJ CAT, Excel download.
 
 DATA: live from Snowflake, nothing built - V2RETAIL.BRONZE.SRM_ASN_HEADER (the buying portal's ASN table, reloaded every night;
-archived ASNs left out), the last action from SRM_ASN_ACTION, vendor name from SRM_ASN_READY / SRM_VENDOR_PERF_MV, vendor city from
+archived ASNs left out; Pending / On Hold only on POs still open in SRM_TNA_REPORT, as the portal counts them), the last action from SRM_ASN_ACTION, vendor name from SRM_ASN_READY / SRM_VENDOR_PERF_MV, vendor city from
 SRM_SEED_VENDOR_CITY and its zone from SRM_SEED_CITY_ZONE. Counts are as of the nightly load, so they can differ from the live portal.
 
 LIBRARY: PO COMT > ASN > "ASN DETAILED REPORT", one link (seed() below, run at start-up from sopchk.seed)."""
@@ -31,11 +31,17 @@ def _ist(c):
 
 
 _REJ = "IFF(a.LA = 'rejected', a.LT, h.UPDATED_AT)"
+# SRM's own rule for the open tabs (16-Dec-2026, user: "applied same formula on v2pulse same like a srm"): Pending Approval and
+# On Hold count only ASNs whose PO is still live in the portal's T&A (BRONZE.SRM_TNA_REPORT, the open-PO list). Checked against the
+# live portal PO by PO: all 96 on-hold ASNs SRM shows (that were on hold at the nightly load) pass it and SRM shows none of the 54 it
+# drops (old Jul-Aug ASNs on closed POs); for pending only 1 of 71 dropped ASNs is on SRM's list. Rejected and Completed keep every
+# ASN: SRM's rejected tab has no rule that the Snowflake copy can reproduce (it shows closed-PO rejections too).
+_OPEN_PO = f"h.PO_NUMBER IN (SELECT PO_NUMBER FROM {B}SRM_TNA_REPORT)"
 
 # code, tab, WHERE, AGE heading, AGE SQL (days)
 RPTS = [
-    ("asn-pending", "PENDING APPROVAL", "h.STATUS = 'submitted'", "AGEING (DAYS)", f"DATEDIFF('day', {_ist('h.SUBMITTED_AT')}, td.D)"),
-    ("asn-hold", "ON HOLD", "h.STATUS = 'on_hold'", "DAYS ON HOLD", f"DATEDIFF('day', {_ist('h.HELD_AT')}, td.D)"),
+    ("asn-pending", "PENDING APPROVAL", f"h.STATUS = 'submitted' AND {_OPEN_PO}", "AGEING (DAYS)", f"DATEDIFF('day', {_ist('h.SUBMITTED_AT')}, td.D)"),
+    ("asn-hold", "ON HOLD", f"h.STATUS = 'on_hold' AND {_OPEN_PO}", "DAYS ON HOLD", f"DATEDIFF('day', {_ist('h.HELD_AT')}, td.D)"),
     ("asn-rejected", "REJECTED", "h.STATUS = 'rejected'", "DAYS SINCE REJECTED", f"DATEDIFF('day', {_ist(_REJ)}, td.D)"),
     ("asn-completed", "COMPLETED", "h.COUNTS_AS_ASN_DONE", "APPROVAL TAT (DAYS)",
      f"DATEDIFF('day', {_ist('h.SUBMITTED_AT')}, {_ist('h.APPROVED_AT')})"),
@@ -112,7 +118,7 @@ YELLOW = {"_d_PO_NUMBER", "_d_VENDOR_NM", "_d_MAJ_CAT", "_d_STATUS", "_d_SUBMITT
 LEVELS = collections.OrderedDict([
     ("DIV", ("DIV", "DIV", None)), ("SUB_DIV", ("SUB DIV", "SUB_DIV", None)), ("MAJ_CAT", ("MAJ CAT", "MAJ_CAT", None)),
     ("VENDOR", ("VENDOR", "VENDOR_CODE", "VENDOR_NM")), ("ZONE", ("CITY ZONE", "CITY_ZONE", None)), ("CITY", ("CITY", "CITY", None)),
-    ("DC", ("SHIP TO DC", "SHIP_TO_DC", None)), ("STATUS", ("STATUS", "STATUS", None)),
+    ("DC", ("SHIP TO DC", "SHIP_TO_DC", None)), ("STATUS", ("STATUS", "STATUS", None)), ("PO_TYPE", ("PO TYPE", "PO_TYPE", None)),
     ("PO", ("PO NO.", "PO_NUMBER", None)), ("ASN", ("ASN", "ASN_KEY", "PO_NUMBER"))])
 
 HEAD = {"al": "c", "bg": "#DDEBF7", "fc": "#000000", "b": 1, "wr": 1}
@@ -132,6 +138,7 @@ def _make(code, tab, where, age_lab, age_sql):
     meas = [{"id": x[1], "col": x[2], "label": x[3].replace("{AGE}", age_lab), "kind": "measure", "fmt": "q", "qty": False,
              "sql": x[5], "band": x[4], "shown": True} for x in items if x[0] == "m"]
     cache = {"at": 0.0, "val": None}
+    open_note = ", only POs still open in the portal's T&A (as SRM counts them)" if "_TNA_" in where else ""
 
     def catalogue():
         groups = collections.OrderedDict()
@@ -151,7 +158,7 @@ def _make(code, tab, where, age_lab, age_sql):
         ready = {"run_id": ref or td, "as_of": ref[:10] or td, "status": "OK", "started_at": None, "finished_at": ref,
                  "rows": int(n or 0), "requested_by": None, "build_id": f"{ref}:{int(n or 0)}"}
         note = (f"ASN - {tab}: the SRM buying portal's ASNs (BRONZE.SRM_ASN_HEADER, loaded nightly - last load {ref} IST), archived "
-                f"ASNs left out. {age_lab} in days, dates in IST. Counts are as of the nightly load and can differ from the live portal.")
+                f"ASNs left out{open_note}. Opens on PO TYPE = BULK, as the portal does. {age_lab} in days, dates in IST. Counts are as of the nightly load and can differ from the live portal.")
         val = {"ready": ready, "latest": ready, "history": [ready], "cat": catalogue(), "notices": [note]}
         cache.update(at=time.time(), val=val)
         return val

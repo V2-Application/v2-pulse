@@ -7587,7 +7587,7 @@
       prodH: ["VENDOR", "ZONE", "CITY", "DC", "STATUS", "PO"], attrH: [],
       storePill: "Product", prodPill: "Vendor / PO", wideDims: ["VENDOR_NM", "HOLD_REASON", "APPROVED_BY", "LAST_ACTION_BY"],
       grain: "ASN", allName: "all ASNs", rowLabel: "ASNs",
-      quickF: ["DIV", "SUB_DIV", "MAJ_CAT", "VENDOR", "ZONE", "DC", "STATUS"],
+      quickF: ["PO_TYPE", "DIV", "SUB_DIV", "MAJ_CAT", "VENDOR", "ZONE", "DC", "STATUS"],
       qtyUnit: false, qtyIds: [], sortRe: /^m_age$/, rebuildTitle: "", rebuildAsk: ["", ""],
       notBuilt: "No ASNs in this status (BRONZE.SRM_ASN_HEADER).",
       presetLabels: { store: "DIV › SUB DIV › MAJ CAT › ASN", product: "Vendor › PO › ASN" },
@@ -7603,13 +7603,16 @@
         st.view = "detail"; st.gmode = "filter"; st.levels = ["DIV", "SUB_DIV", "MAJ_CAT"].filter(function (k) { return LV[k]; });
         st.sort = rk() === "asn-completed" || rk() === "asn-rejected" ? null : "m_age"; st.desc = true;
         st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+        // 16-Dec-2026 (user: "applied same formula on v2pulse same like a srm"): opens on PO TYPE = BULK like the SRM portal
+        // (a normal slicer pick - the viewer can clear it); Pending / On Hold count only open POs on the server (_OPEN_PO)
+        if (LV.PO_TYPE) st.filters = { PO_TYPE: ["BULK"] };
       }
     });
     Object.defineProperty(P, "sub", { get: function () { return "ASN - " + R().t + ": " + R().sub + " Data: SRM buying portal (BRONZE.SRM_ASN_HEADER), loaded nightly; archived ASNs left out."; } });
     Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/asn-report/" + rk(); } });
     Object.defineProperty(P, "title", { get: function () { return "ASN DETAILED REPORT - " + R().t; } });
     Object.defineProperty(P, "stem", { get: function () { return "ASN_" + rk().slice(4).toUpperCase(); } });
-    Object.defineProperty(P, "stateKey", { get: function () { return "asnrpt2.state." + rk(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "asnrpt3.state." + rk(); } });
     Object.defineProperty(P, "xlTitle", { get: function () { return "ASN-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
     P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;

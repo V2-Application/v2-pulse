@@ -4,7 +4,7 @@ page (PO COMT > ASN > ASN DASHBOARD, One liner). KPI cards per status, status by
 hold reasons, ship-to DC; filters DIV / PO TYPE / SHIP TO DC / CITY ZONE; a click on a DIV / DC / vendor bar filters the page.
 
 DATA: the ASN tabs' source (mis_asn_explorers._src over BRONZE.SRM_ASN_HEADER, nightly). One read every 5 minutes keeps, per ASN,
-the open statuses (pending / on hold / rejected) and the completed ASNs approved in the last 62 days (MTD and the trend), plus the
+the open statuses (pending / on hold on POs still open in SRM_TNA_REPORT, as the portal counts them; rejected) and the completed ASNs approved in the last 62 days (MTD and the trend), plus the
 completed count per DIV x PO TYPE x DC; every filter is then applied in memory, so the page answers at once.
 """
 import collections
@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends
 
 from ..iam.context import Ctx
 from ..web import require
-from .mis_asn_explorers import _read, _src
+from .mis_asn_explorers import _OPEN_PO, _read, _src
 
 API = "/api/v1/mis/asn-dashboard"
 router = APIRouter(prefix=API)
@@ -24,7 +24,8 @@ _LOCK = threading.Lock()
 _CACHE = {"at": 0.0, "val": None}
 TTL = 300
 
-ROWS_WHERE = ("((h.STATUS IN ('submitted', 'on_hold', 'rejected') AND NOT COALESCE(h.COUNTS_AS_ASN_DONE, FALSE))"
+# pending / on hold only on POs still open in the portal's T&A - SRM's own rule (mis_asn_explorers._OPEN_PO); rejected keeps all
+ROWS_WHERE = (f"((((h.STATUS IN ('submitted', 'on_hold') AND {_OPEN_PO}) OR h.STATUS = 'rejected') AND NOT COALESCE(h.COUNTS_AS_ASN_DONE, FALSE))"
               " OR (h.COUNTS_AS_ASN_DONE AND h.APPROVED_AT >= DATEADD('day', -62, CURRENT_TIMESTAMP())))")
 COLS = ["ST", "DIV", "SUB_DIV", "PO_TYPE", "SHIP_TO_DC", "CITY_ZONE", "VENDOR_CODE", "VENDOR_NM", "HOLD_REASON", "DISP_QTY",
         "BILL_VALUE", "SUBMITTED_DT", "HELD_DT", "REJECTED_DT", "APPROVED_DT", "TD", "LOADED"]

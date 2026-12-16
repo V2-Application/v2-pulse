@@ -63,6 +63,9 @@
       css();
       var f = {}, data = null;
       FL.forEach(function (x) { var v = M.qs && M.qs(x[0]); if (v) f[x[0]] = v; });
+      // SRM's default (16-Dec-2026, user: "applied same formula on v2pulse same like a srm"): the portal opens on PO Type = Bulk
+      var DEF = { po_type: "BULK" };
+      Object.keys(DEF).forEach(function (k) { if (!(M.qs && M.qs(k))) f[k] = DEF[k]; });
       M.setHeader({ title: "ASN DASHBOARD", sub: "SRM buying portal ASNs - pending approval, on hold, rejected and completed at a glance. Click a DIV, DC or vendor to filter.",
         actions: [], tiles: [], crumbs: [{ label: "PO COMT › ASN", href: "/" }, { label: "ASN DASHBOARD", href: "/mis/asn-dashboard" }] });
       var sel = {}, bar = el("div", { "class": "asnd-bar" });
@@ -75,7 +78,7 @@
       var refresh = el("button", { type: "button", "class": "btn sm", text: "↻ Refresh" });
       var open = el("button", { type: "button", "class": "btn sm primary", text: "▦ Open detailed report" });
       var asof = el("span", { "class": "asof" });
-      reset.addEventListener("click", function () { f = {}; load(); });
+      reset.addEventListener("click", function () { f = Object.assign({}, DEF); load(); });
       refresh.addEventListener("click", function () { load(true); });
       open.addEventListener("click", function () { (window.top || window).location.href = "/reports/view/asn-detailed-report"; });
       [el("span", { "class": "sp" }), asof, reset, refresh, open].forEach(function (x) { bar.appendChild(x); });
@@ -142,7 +145,7 @@
           { horizontal: true, format: n, valueName: "ASNs" }) : el("div", { "class": "asnd-note", text: "No ASNs on hold." })]));
         grid.appendChild(card("Open ASN by ship-to DC", [legend(["P", "H"]), stacked(d.by_dc, ["P", "H"], "dc")]));
         var act = FL.filter(function (x) { return f[x[0]]; }).map(function (x) { return x[1] + " = " + f[x[0]]; });
-        note.textContent = (act.length ? "Filtered: " + act.join(" · ") + ". " : "") + "Data: SRM buying portal ASNs (BRONZE.SRM_ASN_HEADER), loaded nightly; archived ASNs left out. " +
+        note.textContent = (act.length ? "Filtered: " + act.join(" · ") + ". " : "") + "Data: SRM buying portal ASNs (BRONZE.SRM_ASN_HEADER), loaded nightly; archived ASNs left out; pending / on hold only on POs still open in the portal's T&A, as SRM counts them. " +
           "MTD = this month (IST). Ageing in days. Counts are as of the nightly load and can differ from the live portal.";
       }
       function load(fresh) {
