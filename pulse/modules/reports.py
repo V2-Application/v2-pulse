@@ -314,12 +314,18 @@ class FolderIn(BaseModel):
     audience_roles: list[str] = []
 
 
-def _place(cur, table, parent_col, parent_id, moved_id, position):
-    """Put moved_id at 0-based `position` among its siblings and renumber them 10, 20, 30 ..."""
+def _place(cur, table, parent_col, parent_id, moved_id, position, before_id=None):
+    """Put moved_id at 0-based `position` among its siblings (or right before the sibling `before_id`) and renumber them
+    10, 20, 30 ... Folders with equal sort_order keep the order the library shows them in: by name."""
     extra = " and not is_archived" if table == "nav.folder" else ""
-    cur.execute("select id from %s where %s is not distinct from %%s%s order by sort_order, id" % (table, parent_col, extra),
+    cur.execute("select id from %s where %s is not distinct from %%s%s order by sort_order, %sid"
+                % (table, parent_col, extra, "lower(name), " if table == "nav.folder" else ""),
                 (parent_id,))
     ids = [r["id"] for r in cur.fetchall() if str(r["id"]) != str(moved_id)]
+    if before_id:
+        position = next((i for i, x in enumerate(ids) if str(x) == str(before_id)), None)
+        if position is None:
+            raise HTTPException(409, "The folders here have changed. Refresh the page and try again.")
     pos = len(ids) if position is None else max(0, min(int(position), len(ids)))
     ids.insert(pos, uuid.UUID(str(moved_id)))
     for i, x in enumerate(ids):
@@ -367,6 +373,7 @@ class FolderUpdate(BaseModel):
 class MoveIn(BaseModel):
     parent_id: str | None = None
     sort_order: int | None = None
+    before_id: str | None = None   # place right before this sibling (wins over sort_order)
 
 
 class ItemIn(BaseModel):
@@ -610,9 +617,14 @@ def _tree_routes(section: str):
                         (new_path, f["path"], f["path"] + "%"))
             cur.execute("update nav.folder set parent_id = %s, updated_at = now(), updated_by = %s where id = %s",
                         (newp["id"] if newp else None, ctx.user_id, fid))
-            _place(cur, "nav.folder", _sibling_scope(f), newp["id"] if newp else None, fid, body.sort_order)
+            _place(cur, "nav.folder", _sibling_scope(f), newp["id"] if newp else None, fid, body.sort_order,
+                   body.before_id)
+            # a chosen place (not just "into that folder") is kept when the start-up seeds run again (seed.run)
+            chosen = bool(body.before_id) or str(newp["id"] if newp else None) == str(f["parent_id"])
+            cur.execute("update nav.folder set user_ordered = %s where id = %s", (chosen, fid))
             audit.action(cur, ctx, section + ".folder.move", "folder", fid,
-                         {"from_parent": f["parent_id"], "to_parent": body.parent_id, "sort_order": body.sort_order},
+                         {"from_parent": f["parent_id"], "to_parent": body.parent_id, "sort_order": body.sort_order,
+                          "before_id": body.before_id},
                          req=request)
         return {"ok": True}
 

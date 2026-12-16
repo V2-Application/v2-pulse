@@ -63,6 +63,7 @@ def run(cur):
     s = settings()
     # Two web workers and the worker service all seed at start-up; serialise them.
     cur.execute("select pg_advisory_xact_lock(7140001)")
+    kept_order = _user_order(cur)
     seed_static(cur)
     company = _ensure_skeleton(cur)
     portals.seed(cur)
@@ -117,6 +118,22 @@ def run(cur):
         cur.execute("rollback to savepoint seed_tidy")
         import logging
         logging.getLogger("pulse").warning("seed_tidy skipped: %s", e)
+    _restore_user_order(cur, kept_order)
+
+
+def _user_order(cur):
+    """Folders in every sibling group a person has put in order (nav.folder.user_ordered), with their place, before seeding."""
+    cur.execute("""select f.id, f.parent_id, f.sort_order from nav.folder f where not f.is_archived and exists (
+                     select 1 from nav.folder u where u.user_ordered and not u.is_archived and u.section = f.section
+                        and u.tree = f.tree and u.parent_id is not distinct from f.parent_id)""")
+    return cur.fetchall()
+
+
+def _restore_user_order(cur, kept):
+    """The seeds above write sort_order from code; put back the order people chose (only for folders still in the same place)."""
+    for f in kept:
+        cur.execute("update nav.folder set sort_order = %s where id = %s and parent_id is not distinct from %s"
+                    " and sort_order is distinct from %s", (f["sort_order"], f["id"], f["parent_id"], f["sort_order"]))
 
 
 # 25-Nov-2026: library folder scripts in deploy/ (Postgres takes only local connections, so they run at start-up
