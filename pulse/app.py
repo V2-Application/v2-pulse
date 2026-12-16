@@ -26,6 +26,8 @@ from .modules import krvw   # SCM > RDC-OPS > 10 COMMANDMENTS > YES/NO: NEW-KARM
 from .modules import dwrxlx
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
+from .modules import bgvx
+from .modules import docgx
 from .modules import retailops_nav
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
 from .modules import pdremark
@@ -124,6 +126,8 @@ for _r in sopchk.karma_routers:   # Central > KARMA: Emp Report / Detailed / All
 app.include_router(sopchk.lart_router)   # L-ART TAGGING REPORT (/api/v1/lart-tagging)
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
+app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
+app.include_router(docgx.router)  # DOCUMENT COLLECTION TRACKER, same folder (/api/v1/document-collection-tracker)
 app.include_router(sopchk.prodx_router)   # PRODUCTIVITY REPORT (/api/v1/productivity-report)
 for _r in sopchk.ro_karma_routers:   # Retail Operations > PROJECT / TASK / ISSUE TRACKER (Karma, Retail Operations only)
     app.include_router(_r)
@@ -605,6 +609,18 @@ def instfix_page():
 @app.get("/gnd-gap-report", include_in_schema=False)
 def gndgx_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "gndgx", "index.html"))
+
+
+# BGV TRACKER REPORT (GND GAP layout): same page as the SOP Checklist (its app.js), data from /api/v1/bgv-tracker-report (bgvx.py).
+@app.get("/bgv-tracker-report", include_in_schema=False)
+def bgvx_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "bgvx", "index.html"))
+
+
+# DOCUMENT COLLECTION TRACKER (detailed sheets only): same page, data from /api/v1/document-collection-tracker (docgx.py).
+@app.get("/document-collection-tracker", include_in_schema=False)
+def docgx_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "docgx", "index.html"))
 
 
 # PRODUCTIVITY REPORT: same page as the SOP Checklist (its app.js), data from /api/v1/productivity-report.
