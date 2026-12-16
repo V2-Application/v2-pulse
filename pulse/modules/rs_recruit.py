@@ -18,7 +18,7 @@ ACCESS: HR, EXEC and PLATFORM only (candidate CTCs; app.py includes the router w
 import re
 
 from . import mis_hr_recruit_explorers as rc
-from .rs_live import LivePack
+from .rs_live import LivePack, nat
 
 PAGE = "/retail-recruitment-tracker"
 API = "/api/v1/retail-recruitment-tracker"
@@ -59,7 +59,7 @@ def _src(code):
 
 def _detail_sql(code, cols):
     sel = sorted({c["col"] for c in cols})
-    return "SELECT %s FROM %s ORDER BY STAGE_SEQ, FINAL_STATUS, STATE, LOCATION, CAND_NO" % (", ".join(sel), _src(code))
+    return "SELECT %s FROM %s ORDER BY STAGE_SEQ, FINAL_STATUS, %s, %s, CAND_NO" % (", ".join(sel), _src(code), nat("STATE"), nat("LOCATION"))
 
 
 # ---- SUMMARY-RPT: PARTICULAR / PENDING / TO BE JOINED <M0> <M1> / REMARKS, a TOTAL row first
@@ -93,8 +93,8 @@ def _dash_cols():
 
 def _dash_sql():
     agg = ", ".join("%s AS %s" % (m["sql"], m["id"].upper()) for m in _DSPEC.measures)
-    return ("WITH rsb AS (SELECT * FROM %s) SELECT 0 AS SEQ, 'TOTAL' AS STATE, %s FROM rsb "
-            "UNION ALL SELECT 1, STATE, %s FROM rsb GROUP BY STATE ORDER BY SEQ, STATE" % (_DSPEC.src, agg, agg))
+    return ("SELECT * FROM (WITH rsb AS (SELECT * FROM %s) SELECT 0 AS SEQ, 'TOTAL' AS STATE, %s FROM rsb "
+            "UNION ALL SELECT 1, STATE, %s FROM rsb GROUP BY STATE) ORDER BY SEQ, %s" % (_DSPEC.src, agg, agg, nat("STATE")))
 
 
 DETAIL = [("PENDING", "rc-pending"), ("DONE", "rc-done"), ("HOLD", "rc-hold"), ("REJECTED", "rc-rejected")]

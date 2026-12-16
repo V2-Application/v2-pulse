@@ -693,6 +693,15 @@ def rs_recruit_page(request: Request):
     return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "recruit.html"))
 
 
+# the Retail Support report pages' shared grid look (pulse/rsmp/rs-grid.css / .js, 16-Dec-2026): only these two files are served
+@app.get("/rsmp/{name}", include_in_schema=False)
+def rs_grid_asset(name: str):
+    types = {"rs-grid.css": "text/css", "rs-grid.js": "text/javascript"}
+    if name not in types:
+        raise HTTPException(404, "Not found")
+    return FileResponse(os.path.join(os.path.dirname(__file__), "rsmp", name), media_type=types[name], headers={"Cache-Control": "no-cache"})
+
+
 # Retail Support > HR > HR RECRUITMENT DASHBOARD (16-Dec-2026, split from the tracker), same design: /api/v1/hr-recruitment-dashboard.
 @app.get("/hr-recruitment-dashboard", include_in_schema=False)
 def rs_recruit_dash_page():

@@ -17,6 +17,18 @@ from .sopchk import CACHE_SECONDS, Pack
 
 MAX_ROWS = 20000
 
+# blanks and placeholders a sheet groups on: always after the real values
+_PLACEHOLDERS = ("NOT GIVEN", "NO TERRITORY", "NOT IN HIERARCHY", "-", "NA", "N/A")
+
+
+def nat(c):
+    """ORDER BY terms for a code or name column in natural order (16-Dec-2026, V64150: rows "not in organised order"): T2-Z7 before
+    T2-Z10, T1-Z6-C4 before T1-Z6-C12, names A-Z, blanks / NOT GIVEN / NO TERRITORY last. c = a column or SQL expression."""
+    ph = ", ".join("'%s'" % p for p in _PLACEHOLDERS)
+    return ("IFF(NULLIF(TRIM({c}), '') IS NULL OR UPPER(TRIM({c})) IN ({ph}), 1, 0), REGEXP_REPLACE(UPPER(TRIM({c})), '[0-9]+', '#'), "
+            "TRY_TO_NUMBER(REGEXP_SUBSTR({c}, '[0-9]+', 1, 1)), TRY_TO_NUMBER(REGEXP_SUBSTR({c}, '[0-9]+', 1, 2)), "
+            "TRY_TO_NUMBER(REGEXP_SUBSTR({c}, '[0-9]+', 1, 3)), {c}").format(c=c, ph=ph)
+
 
 def _cell(v):
     if isinstance(v, datetime.datetime):

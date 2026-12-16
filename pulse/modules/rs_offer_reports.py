@@ -24,7 +24,7 @@ offer done and still active. SM / ASM = selected for (else applied for) SM / ASM
 ACCESS: HR, EXEC and PLATFORM only (candidate CTCs and contacts; app.py includes the routers with hr_only)."""
 from . import mis_hr_recruit_explorers as rc
 from . import rs_hier
-from .rs_live import LivePack
+from .rs_live import LivePack, nat
 
 _V = "COALESCE(SAL_CURRENT, CURRENT_CTC)"   # entered as LPA (< 100), annual (>= 1 lakh) or monthly -> monthly gross
 _PREV = "IFF(%s < 100, ROUND(%s * 100000 / 12), IFF(%s >= 100000, ROUND(%s / 12), %s))" % (_V, _V, _V, _V, _V)
@@ -180,11 +180,11 @@ def _sum_sql(month):
     agg = ", ".join("COUNT_IF(%s) AS %s" % (cond, col) for col, _w, _b, _n, cond in _MEAS)
     # no TOTAL row of its own: the page's SUB TOTAL ("sum" columns) is the total, and follows the filters
     zone = "COALESCE(ZONE_CD, 'NOT GIVEN')"
-    if not month:
-        return "SELECT %s AS ZONE, %s FROM %s GROUP BY 1 ORDER BY 1" % (zone, agg, BASE)
+    if not month:   # zones in natural order (T2-Z7 before T2-Z10), NOT GIVEN last
+        return "SELECT * FROM (SELECT %s AS ZONE, %s FROM %s GROUP BY 1) ORDER BY %s" % (zone, agg, BASE, nat("ZONE"))
     mon = "DATE_TRUNC('month', CAND_MONTH_DT)"
-    return ("SELECT %s AS ZONE, TO_CHAR(%s, 'Mon-YY') AS MONTH, %s AS MD, %s FROM %s GROUP BY 1, 2, 3 ORDER BY 1, MD"
-            % (zone, mon, mon, agg, BASE))
+    return ("SELECT * FROM (SELECT %s AS ZONE, TO_CHAR(%s, 'Mon-YY') AS MONTH, %s AS MD, %s FROM %s GROUP BY 1, 2, 3) ORDER BY %s, MD"
+            % (zone, mon, mon, agg, BASE, nat("ZONE")))
 
 
 # ---- BACKOUT & REJECTED SUMMARY (a hidden sheet of the Excel, 16-Dec-2026 V64150: "add the backout & rejected summary tab"): one row
@@ -222,7 +222,7 @@ def _bk_sql():
     nm = ("TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(UPPER(CC_NAME), '[.,]', ' '), '\\\\s+', ' '), "
           "'( (PVT|PRIVATE))?( (LTD|LIMITED))?\\\\s*$', ''))")
     return ("SELECT COMPANY, %s, %s FROM (SELECT COALESCE(NULLIF(%s, ''), 'NOT GIVEN') AS COMPANY, %s FROM %s "
-            "GROUP BY 1) ORDER BY TTL_SEL DESC, COMPANY"
+            "GROUP BY 1) ORDER BY IFF(COMPANY = 'NOT GIVEN', 1, 0), TTL_SEL DESC, COMPANY"
             % (", ".join(c for c, _n, _x in _BK_MEAS), pct, nm, agg, BASE))
 
 
