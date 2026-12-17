@@ -96,7 +96,16 @@ for _at, _want in (("2026-12-16T08:50:22", ["G__GRC_MTD_VAL", "G__MIN_GRC_Q", "G
 for code, vk, sfx, path in (("pln-oppr-mj", "oppr-mj", "MAJCAT", ["MAJ_CAT", "MONTH"]), ("pln-oppr-seg", "oppr-seg", "SEG", ["MAJ_CAT", "RNG_SEG", "MONTH"])):
     assert px.REPORTS[code][0] == vk and px.REPORTS[code][4] == path and "OPT_TAGGED" in px.REPORTS[code][5], px.REPORTS[code]
     assert px.VIEWS[vk]["view"] == "V2RETAIL.AKS_GOLD.VW_OPT_PRPO_SUMMARY_" + sfx, px.VIEWS[vk]["view"]
-assert re.search(r'\["pln-auto-pr", "AUTO PR"\],\s*\["pln-oppr-mj", "MAJ_CAT OP PR"\], \["pln-oppr-seg", "SEG OP PR"\]\]', js), "option buttons after AUTO PR"
+assert re.search(r'\["pln-auto-pr", "AUTO PR"\],\s*\["pln-oppr-mj", "MAJ_CAT OP PR"\], \["pln-oppr-seg", "SEG OP PR"\],', js), "option buttons after AUTO PR"
+# 17-Dec-2026 (user: "add all grid tab ... after SEG OP PR tab"): ALL GRID = PR-PO by maj-cat x grid x month (the ALL-GRID Excel)
+assert re.search(r'\["pln-oppr-seg", "SEG OP PR"\],\s*\["pln-var-po-grid", "ALL GRID"\]\];', js), "ALL GRID button last, after SEG OP PR"
+g = px.REPORTS["pln-var-po-grid"]
+assert g[0] == "var-po-grid" and g[4] == ["SEG", "MAJ_CAT", "GRID_TYPE", "GRID", "MONTH"], g
+assert g[5] == ["INT_PR_Q", "DEL_PEND_PO_QTY", "GRC_MTD_QTY", "OTB_Q", "POS_OTB_Q", "NEG_OTB_Q"], g[5]
+gv = px.VIEWS["var-po-grid"]
+assert gv["view"] == "V2RETAIL.PULSE.V_PLN_VAR_PO_PR_PO_GRID" and gv["asof"] == "LOADED_AT", gv["view"]
+assert {m[0]: m[1] for m in gv["meas"]}["OTB_Q"] == "PO TO BE RAISED" and "GREATEST(g.OTB_Q, 0) AS POS_OTB_Q" in gv["from"]
+assert px._levels(gv)["MONTH"][1] == "MONTH_YEAR" and "TRY_TO_DATE(K" in gv["level_order"]["MONTH"]
 assert px.VIEWS["opt-pr-seg"]["view"] == "V2RETAIL.PULSE.V_PLN_OPT_PR_SEG" and px.REPORTS["pln-opt-pr-seg"][1].startswith("OPT PR LIVE (SEG)"), "the menu's OPT PR LIVE (SEG) is its own report"
 _top = []   # the literal's report codes as written (json.loads would silently keep only the last of two)
 json.loads(m.group(1), object_pairs_hook=lambda p: (_top.append([k for k, _v in p]), dict(p))[1])
@@ -104,13 +113,13 @@ assert len(_top[-1]) == len(set(_top[-1])), "a report code is twice in RPT"
 assert {m[0]: m[1] for m in w["meas"]}["AUTO_OPT_CNT"] == "OTB OPT CNT" and "AUTO_OPT_CNT" in _wd
 assert "SUM(OPT_TAGGED) AS TG_N FROM V2RETAIL.AKS_GOLD.VW_OPT_PRPO_SUMMARY_MAJCAT" in w["from"]
 assert spec["pln-var-po-pr-po-mj"].get("sv") and spec["pln-trf-in-req"].get("sv"), "new default levels need a new saved-screen key"
-for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-trf-out", "pln-auto-pr", "pln-oppr-mj", "pln-oppr-seg", "pln-opt-pr-seg", CODE):
+for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-trf-out", "pln-auto-pr", "pln-oppr-mj", "pln-oppr-seg", "pln-var-po-grid", "pln-opt-pr-seg", CODE):
     assert rpt.get(code) == spec[code], f"RPT[{code!r}] in stmj-explorer.js differs from page_spec()"
 print("ok: report", CODE, "and the RPT entries of the 3 button reports")
 
 if "--live" in sys.argv:
     # 12-Dec-2026 (user: "AUTO PR HAVE NO DATA"): the engine's view read must find the columns of a view outside PULSE (AKS_GOLD)
-    for vk in ("auto-pr", "pp-init", "trf-req", "oppr-mj", "oppr-seg", "opt-pr-seg"):
+    for vk in ("auto-pr", "pp-init", "trf-req", "oppr-mj", "oppr-seg", "opt-pr-seg", "var-po-grid"):
         m = px._vmeta(vk, refresh=True)
         assert m["cols"] and m["n"] > 0, f"{vk}: no columns / rows read from {px.VIEWS[vk]['view']}"
         assert "MAJ_CAT" in m["cols"], (vk, m["cols"][:5])
