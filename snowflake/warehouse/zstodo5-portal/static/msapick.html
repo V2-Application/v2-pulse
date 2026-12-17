@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZSTODO5 Portal · Store MSA (V02) picklist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--ink:#14202e;--ink2:#5a6676;--line:#e2e7ee;--line2:#eef1f5;--brand:#1f3a5f;--brand2:#2f5d92;--err:#b42318;--err-bg:#fdecea;--ok:#0f7b6c;--ok-bg:#e6f4f1;--warn:#8a5a00;--warn-bg:#fff4dc;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,Segoe UI,sans-serif}
+header{background:var(--brand);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .logo{width:34px;height:34px;border-radius:8px;background:#fff1;display:grid;place-items:center;font-weight:700}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sp{flex:1}
+header a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;background:#ffffff1a;padding:6px 12px;border-radius:999px}
+main{max-width:1400px;margin:20px auto;padding:0 16px;display:grid;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+h2{margin:0 0 4px;font-size:17px}
+.sub{color:var(--ink2);font-size:13px;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row div{display:flex;flex-direction:column;gap:5px}
+label{font-size:12px;font-weight:600;color:var(--ink2)}
+input,select{padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.btn{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.sap{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcfe}
+.kpi .l{font-size:12px;color:var(--ink2)} .kpi .v{font-size:20px;font-weight:700}
+.bar{height:8px;background:var(--line2);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:30%;background:var(--brand2);animation:mv 1.2s infinite ease-in-out}
+@keyframes mv{0%{margin-left:-30%}100%{margin-left:100%}}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-size:12px;color:var(--ink2);font-weight:600;padding:8px 9px;border-bottom:1px solid var(--line);background:#f7f9fc;position:sticky;top:0;z-index:1}
+td{padding:7px 9px;border-bottom:1px solid var(--line2);vertical-align:top}
+td.m{font-family:var(--mono);font-size:12.5px} td.num,th.num{text-align:right}
+tr.grp td{background:#f2f5fa;font-weight:700;border-top:2px solid var(--line)}
+.bin{font-family:var(--mono);font-weight:700;color:var(--brand)}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.t-f{background:var(--ok-bg);color:var(--ok)} .t-p{background:var(--warn-bg);color:var(--warn)}
+.msg{border-radius:8px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+.msg.err{background:var(--err-bg);color:var(--err)} .msg.ok{background:var(--ok-bg);color:var(--ok)}
+.hidden{display:none!important}
+a.dl{color:var(--brand2);font-weight:700;text-decoration:none}
+.tw{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:10px}
+.recent a{font-family:var(--mono);color:var(--brand2);text-decoration:none;font-weight:700}
+.sapbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:10px}
+.pno{font-family:var(--mono);background:#1F3A5F;color:#fff;padding:2px 8px;border-radius:6px}
+@media print{header,.noprint{display:none!important} .tw{max-height:none;overflow:visible} body{background:#fff} th{position:static}}
+@media (max-width:640px){header{padding:12px 16px} main{padding:0 10px} .card{padding:14px}}
+</style>
+</head>
+<body>
+<header><div class="logo">V02</div><h1>Store MSA (V02) picklist — MSA bin → 0001 display</h1><div class="sp"></div>
+  <a href="/msapick/all">🏬 All stores</a><a href="/static/msapick_guide.html">📗 Process guide</a><a href="/v01pick">V01 picklist</a><a href="/account">Password</a><a href="/logout">Logout</a></header>
+<main>
+<div class="card noprint">
+  <h2>Generate picklist</h2>
+  <div class="sub">Same logic as SAP t-code <b>ZWM_PICKMRP</b>: the pick qty per article comes from its masters (display qty × MBQ %, density, size ratio,
+    L / C / focus, IROD, ROL, days cover, 7-day sales, live 0001 stock). Stock is picked only from the store's own MSA type
+    (V02 = last 3 characters of the store, HD22 → D22), lowest bin first, less today's open picklists. Bins where the pick is ≥ 20 % of the
+    bin stock are <b>F</b> (full bin) picklists, split after a bin at 300 pcs; the rest is one <b>P</b> picklist — as ZSDC_STORE_PICKLIST1 does.
+    Push to SAP saves it in ZST_PICK with SAP picklist numbers. <a href="/static/msapick_guide.html">Full guide →</a></div>
+  <form id="f" class="row">
+    <div><label>Store</label><input id="store" placeholder="HD22" maxlength="4" required style="text-transform:uppercase;width:120px"></div>
+    <button class="btn pri" id="go">Generate picklist</button>
+  </form>
+  <div id="prog" class="hidden"><div class="bar"><i></i></div><div class="sub" id="step"></div></div>
+  <div id="msg"></div>
+</div>
+
+<div class="card hidden" id="res">
+  <h2 id="rTitle"></h2>
+  <div class="sub" id="rInfo"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="sapbox noprint">
+    <a class="dl" id="exp" href="#">⬇ Excel</a>
+    <a class="dl" id="pmn" href="#" title="Same columns as SAP t-code ZWM_PICKMRPN (all articles of the store)">📊 ZWM_PICKMRPN report</a>
+    <button class="btn" onclick="window.print()">🖨 Print</button>
+    <span style="flex:1"></span>
+    <span id="sapSt"></span>
+    <button class="btn" id="sapTest">Check with SAP</button>
+    <button class="btn sap" id="sapGo">Push to SAP</button>
+  </div>
+  <div id="sapMsg"></div>
+  <h2 style="margin-top:16px">Picklists</h2>
+  <div class="tw" style="max-height:none"><table id="grp"></table></div>
+  <div class="row noprint" style="margin:14px 0 8px">
+    <div><label>Find</label><input id="fQ" placeholder="article / bin / description" style="width:260px"></div>
+    <div><label>Status</label><select id="fS"><option value="">All</option><option>F</option><option>P</option></select></div>
+  </div>
+  <div class="tw"><table id="tbl"></table></div>
+</div>
+
+<div class="card noprint">
+  <h2>Recent MSA picklists</h2>
+  <div class="row" style="margin-bottom:10px"><div><label>Store</label><input id="rStore" maxlength="4" style="width:100px;text-transform:uppercase"></div>
+    <div><label>From date</label><input type="date" id="rD1"></div><div><label>To date</label><input type="date" id="rD2"></div>
+    <button class="btn" id="rGo">Show</button>
+    <a class="dl" id="rLog" href="#" title="All MSA picklist runs for this store / date filter, with SAP status - Excel">⬇ Run log (Excel)</a></div>
+  <div class="tw recent"><table id="recent"></table></div>
+</div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const fmt = v => v == null || v === '' ? '-' : Number(v).toLocaleString('en-IN', {maximumFractionDigits: 3});
+let J = null, JID = null, T = null, SAPENV = 'dev';
+fetch('/api/msapick/sapcfg').then(r => r.json()).then(c => { SAPENV = c.env || 'dev'; sapShow(); }).catch(() => {});
+function show(cls, t) { $('#msg').innerHTML = t ? `<div class="msg ${cls}">${esc(t)}</div>` : ''; }
+async function poll() {
+  const j = (await (await fetch('/api/msapick/' + JID)).json()).job;
+  if (!j) { show('err', 'Picklist not found'); return; }
+  if (j.state === 'running') { $('#prog').classList.remove('hidden'); $('#step').textContent = `${j.store} · ${j.step}…`; T = setTimeout(poll, 1500); return; }
+  $('#prog').classList.add('hidden'); $('#go').disabled = false;
+  if (j.error) { show('err', '✖ ' + j.error); loadRecent(); return; }
+  show('', ''); J = j; draw(); loadRecent();
+}
+function draw() {
+  const j = J, s = j.summary || {};
+  $('#res').classList.remove('hidden');
+  $('#rTitle').innerHTML = `Store ${esc(j.store)} · MSA (V02) = ${esc(j.msa)}`;
+  $('#rInfo').textContent = `Generated ${j.finished} by ${j.user} · ROL ${s.rol} · days cover ${s.days} · sales ${s.sale} · ${s.secs}s`;
+  $('#exp').href = '/api/msapick/' + j.id + '/file';
+  $('#pmn').href = '/api/msapick/' + j.id + '/pmreport';
+  $('#pmn').style.display = j.has_pmn ? '' : 'none';
+  $('#kpis').innerHTML = [['Articles to pick', s.articles], ['ZWM_PICKMRP pick qty', s.pick_need], ['Picked from MSA', s.pcs],
+    ['Not found in MSA', s.not_in_msa], ['Lines', s.lines], ['Bins', s.bins], ['Picklists', s.picklists], ['F pcs (full bin)', s.f_pcs],
+    ['P pcs (part bin)', s.p_pcs], ["Today's open picks", s.open_today]]
+    .map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${fmt(v)}</div></div>`).join('');
+  const pn = sapNos();
+  $('#grp').innerHTML = `<thead><tr><th>Picklist</th><th>SAP picklist no</th><th>Status</th><th class="num">Lines</th><th class="num">Pcs</th><th class="num">Bins</th><th>Bins from – to</th></tr></thead><tbody>${
+    (j.groups || []).map((g, i) => `<tr><td>${g.grp}</td><td>${pn[i] ? `<span class="pno">${esc(pn[i])}</span>` : '-'}</td><td><span class="tag t-${g.status.toLowerCase()}">${g.status === 'F' ? 'F · full bin' : 'P · part bin'}</span></td>
+      <td class="num">${fmt(g.lines)}</td><td class="num">${fmt(g.pcs)}</td><td class="num">${fmt(g.bins)}</td><td class="m">${esc(g.first_bin)} – ${esc(g.last_bin)}</td></tr>`).join('')}</tbody>`;
+  const q = $('#fQ').value.trim().toUpperCase(), fs = $('#fS').value;
+  const rows = j.rows.filter(r => (!fs || r.pick_status === fs) && (!q || [r.art, r.lgpla, r.maktx, r.maj_cat].join(' ').toUpperCase().includes(q)));
+  let html = '', g0 = null;
+  for (const r of rows.slice(0, 5000)) {
+    if (r.grp !== g0) { g0 = r.grp; html += `<tr class="grp"><td colspan="11">Picklist ${r.grp}${pn[r.grp - 1] ? ' · SAP ' + esc(pn[r.grp - 1]) : ''} · ${r.pick_status === 'F' ? 'full bin' : 'part bin'}</td></tr>`; }
+    html += `<tr><td><span class="bin">${esc(r.lgpla)}</span></td><td class="m">${esc(r.art)}</td><td style="max-width:320px">${esc(r.maktx)}</td><td>${esc(r.maj_cat)}</td>
+      <td class="num"><b>${fmt(r.pick_qty)}</b></td><td class="num">${fmt(r.verme)}</td><td class="num">${fmt(r.bin_stock)}</td><td class="num">${fmt(r.bin_pct)}%</td>
+      <td><span class="tag t-${r.pick_status.toLowerCase()}">${r.pick_status}</span></td><td>${esc(r.mtver)}</td><td>${esc(r.zstatus)} ${esc(r.type)}${r.prepack ? ' · prepack' : ''}</td></tr>`;
+  }
+  $('#tbl').innerHTML = `<thead><tr><th>Bin</th><th>Article</th><th>Description</th><th>Major cat</th><th class="num">Pick qty</th><th class="num">Bin qty</th><th class="num">Bin stock</th><th class="num">Bin pick %</th><th>F/P</th><th>Status</th><th>L/C · OLD/NEW</th></tr></thead><tbody>${
+    html || '<tr><td colspan="11" style="padding:20px;color:var(--ink2)">No lines.</td></tr>'}</tbody>`;
+  sapShow();
+}
+const sapOf = x => (x && x.sap || {})[SAPENV];
+const sapNos = () => { const s = sapOf(J); return s && s.status === 'S' && s.picnrs ? String(s.picnrs).split(',') : []; };
+function sapShow() {
+  if (!J) return;
+  const s = sapOf(J), done = s && s.status === 'S';
+  $('#sapSt').innerHTML = done ? `<span style="color:var(--ok);font-weight:600">✔ In SAP ${SAPENV.toUpperCase()}: ${esc(s.picnrs)} · ${esc(s.at)} · ${esc(s.by)}</span>`
+    : s ? `<span style="color:var(--err);font-weight:600">✖ ${esc(s.msg)}</span>` : `<span style="color:var(--ink2)">Not in SAP ${SAPENV.toUpperCase()} yet</span>`;
+  $('#sapGo').disabled = !!done || !J.rows.length; $('#sapTest').disabled = !J.rows.length;
+  $('#sapGo').textContent = `Push to SAP ${SAPENV.toUpperCase()}`;
+}
+async function sap(test) {
+  if (!test && !confirm(`Create ${J.groups.length} picklist(s), ${fmt(J.summary.pcs)} pcs, in SAP ${SAPENV.toUpperCase()} (ZST_PICK) for store ${J.store}?`)) return;
+  $('#sapGo').disabled = $('#sapTest').disabled = true; $('#sapMsg').innerHTML = '<div class="msg">Sending to SAP…</div>';
+  const r = await (await fetch(`/api/msapick/${J.id}/sap`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({test})})).json();
+  $('#sapMsg').innerHTML = `<div class="msg ${r.ok ? 'ok' : 'err'}">${r.ok ? '✔' : '✖'} ${esc(r.message)}</div>`;
+  if (!test && r.sap) { J.sap = J.sap || {}; J.sap[SAPENV] = r.sap; draw(); loadRecent(); } else sapShow();
+}
+$('#sapGo').onclick = () => sap(false); $('#sapTest').onclick = () => sap(true);
+$('#fQ').oninput = () => { clearTimeout(window._qt); window._qt = setTimeout(draw, 250); }; $('#fS').onchange = draw;
+$('#f').onsubmit = async e => {
+  e.preventDefault(); clearTimeout(T); show('', ''); $('#sapMsg').innerHTML = '';
+  $('#go').disabled = true;
+  const r = await (await fetch('/api/msapick', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({store: $('#store').value})})).json();
+  if (!r.ok) { $('#go').disabled = false; show('err', '✖ ' + (r.message || 'Could not start')); return; }
+  JID = r.job.id; history.replaceState(null, '', '#' + JID); poll();
+};
+function open_(id) { clearTimeout(T); JID = id; $('#sapMsg').innerHTML = ''; history.replaceState(null, '', '#' + id); poll(); window.scrollTo({top: 0, behavior: 'smooth'}); }
+async function loadRecent() {
+  const st = $('#rStore').value.trim().toUpperCase();
+  $('#rLog').href = '/api/msapick/runlog?' + new URLSearchParams({store: st, dfrom: $('#rD1').value, dto: $('#rD2').value});
+  const r = await (await fetch('/api/msapick/recent?store=' + encodeURIComponent(st))).json();
+  $('#recent').innerHTML = `<thead><tr><th>Run</th><th>Store</th><th>Generated</th><th>By</th><th class="num">Pcs</th><th class="num">Picklists</th><th>SAP ${SAPENV.toUpperCase()}</th></tr></thead><tbody>${
+    (r.items || []).map(x => { const s = (x.sap || {})[SAPENV]; return `<tr><td><a href="#${esc(x.id)}" onclick="open_('${esc(x.id)}');return false">${esc(x.id)}</a></td><td>${esc(x.store)}</td>
+      <td>${esc(x.finished || x.started)}${x.state === 'running' ? ' (running)' : ''}${x.error ? ' ✖' : ''}</td><td>${esc(x.user)}</td>
+      <td class="num">${fmt((x.summary || {}).pcs)}</td><td class="num">${fmt((x.summary || {}).picklists)}</td>
+      <td>${s && s.status === 'S' ? '✔ ' + esc(s.picnrs) : '-'}</td></tr>`; }).join('') || '<tr><td colspan="7" style="color:var(--ink2)">No runs yet.</td></tr>'}</tbody>`;
+}
+$('#rGo').onclick = loadRecent;
+['#rD1', '#rD2'].forEach(s => $(s).addEventListener('change', loadRecent));
+loadRecent();
+if (location.hash.length > 1) open_(location.hash.slice(1));
+</script>
+</body>
+</html>

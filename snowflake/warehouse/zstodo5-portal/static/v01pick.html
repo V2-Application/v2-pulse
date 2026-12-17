@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZSTODO5 Portal · V01 store picklist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--ink:#14202e;--ink2:#5a6676;--line:#e2e7ee;--line2:#eef1f5;--brand:#1f3a5f;--brand2:#2f5d92;--err:#b42318;--err-bg:#fdecea;--ok:#0f7b6c;--ok-bg:#e6f4f1;--warn:#8a5a00;--warn-bg:#fff4e0;--disp:#6d28d9;--disp-bg:#f1eafe;--mono:Consolas,ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,Segoe UI,sans-serif}
+header{background:var(--brand);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .logo{width:34px;height:34px;border-radius:8px;background:#fff1;display:grid;place-items:center;font-weight:700}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sp{flex:1}
+header a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;background:#ffffff1a;padding:6px 12px;border-radius:999px}
+main{max-width:1400px;margin:20px auto;padding:0 16px;display:grid;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+h2{margin:0 0 4px;font-size:17px}
+.sub{color:var(--ink2);font-size:13px;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row div{display:flex;flex-direction:column;gap:5px}
+label{font-size:12px;font-weight:600;color:var(--ink2)}
+input,select{padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.btn{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcfe}
+.kpi .l{font-size:12px;color:var(--ink2)} .kpi .v{font-size:20px;font-weight:700}
+.bar{height:8px;background:var(--line2);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:30%;background:var(--brand2);animation:mv 1.2s infinite ease-in-out}
+@keyframes mv{0%{margin-left:-30%}100%{margin-left:100%}}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-size:12px;color:var(--ink2);font-weight:600;padding:8px 9px;border-bottom:1px solid var(--line);background:#f7f9fc;position:sticky;top:0;z-index:1}
+td{padding:7px 9px;border-bottom:1px solid var(--line2);vertical-align:top}
+td.m{font-family:var(--mono);font-size:12.5px} td.num,th.num{text-align:right}
+tr.hu td{background:#f2f5fa;font-weight:700;border-top:2px solid var(--line)}
+tr.done td{opacity:.45;text-decoration:line-through}
+tr.hit td{background:#fff8d6!important}
+.bin{font-family:var(--mono);font-weight:700;color:var(--brand)}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.t-ok{background:var(--ok-bg);color:var(--ok)} .t-w{background:var(--warn-bg);color:var(--warn)} .t-e{background:var(--err-bg);color:var(--err)} .t-d{background:var(--disp-bg);color:var(--disp)}
+.msg{border-radius:8px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+.hidden{display:none!important}
+a.dl{color:var(--brand2);font-weight:700;text-decoration:none}
+.tw{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:10px}
+.recent a{font-family:var(--mono);color:var(--brand2);text-decoration:none;font-weight:700}
+#scan{font-size:22px;font-family:var(--mono);padding:12px 14px;min-width:280px;flex:1;border:2px solid var(--brand2)}
+.scanbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.curhu{font-family:var(--mono);font-weight:700;font-size:16px;padding:8px 12px;border-radius:8px;background:var(--line2)}
+.answers{display:grid;gap:10px;margin-top:12px}
+.ans{border-radius:12px;padding:14px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:2px solid var(--line)}
+.ans .art{font-family:var(--mono);font-weight:700;font-size:15px}
+.ans .d{color:var(--ink2);font-size:12.5px}
+.go{border-radius:10px;padding:10px 16px;font-weight:700;font-size:20px;display:flex;flex-direction:column;align-items:center;min-width:170px}
+.go small{font-size:11.5px;font-weight:600;opacity:.8}
+.go.disp{background:var(--disp-bg);color:var(--disp);border:2px solid var(--disp)}
+.go.msa{background:var(--ok-bg);color:var(--ok);border:2px solid var(--ok)}
+.go.msa b{font-family:var(--mono)}
+.pno{font-family:var(--mono);background:#1F3A5F;color:#fff;padding:3px 9px;border-radius:6px;font-size:15px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
+@media print{header,.noprint{display:none!important} .tw{max-height:none;overflow:visible} body{background:#fff} th{position:static}}
+@media (max-width:640px){header{padding:12px 16px} main{padding:0 10px} .card{padding:14px} #scan{min-width:0;width:100%} .go{min-width:0;flex:1}}
+</style>
+</head>
+<body>
+<header><div class="logo">V01</div><h1>Store V01 picklist — HU → 0001 display / MSA bin</h1><div class="sp"></div>
+  <span id="navx"><a href="/">Picklist builder</a><a href="/putaway">📥 MSA putaway</a><a href="/ist">🔁 Inter Store Transfer</a><a href="/flow#hist">Run history</a></span><a href="/v01pick/all">🏬 All stores</a><a href="/msapick">🗄 MSA (V02) picklist</a><a href="/static/v01pick_guide.html">📗 Process guide</a><a href="/static/v01pick_logic.html">📘 Process logic</a><a href="/account">Password</a><a href="/logout">Logout</a></header>
+<script>fetch('/api/me').then(r => r.json()).then(j => { const u = j.user || j; if (u.role === 'v01') document.getElementById('navx').remove(); }).catch(() => {});</script>
+<main>
+  <div class="card noprint">
+    <h2>Store → V01 HU-wise, article-wise picklist</h2>
+    <div class="sub">Reads the store's <b>V01 stock</b> (SDC goods receipt area) live from SAP and splits every HU × article:
+      first the <b>ZWM_PICKMRP pick qty</b> of the article (same logic and masters as the t-code: display qty × MBQ %, density, size ratio, L / C / focus, IROD, ROL, 7-day sales, live 0001 stock; only V01 stock counts, MSA stock ignored) goes to <b>0001</b>,
+      the rest to the store's <b>MSA bin</b> (storage type = last 3 characters of the store, HD22 → D22). Stores without MSA bins: everything to 0001.
+      Oldest GR first. Only <b>trading articles of APP / GM / MKT</b> (carry bags, consumables, stationery, FA, scrap, packaging, raw material left out). <b>View only</b> — nothing is posted in SAP.</div>
+    <form class="row" id="f">
+      <div><label>Store</label><input id="store" placeholder="e.g. HD22" maxlength="4" required style="width:120px;font-family:var(--mono);text-transform:uppercase"></div>
+      <button class="btn pri" id="go" type="submit">📋 Build V01 picklist</button>
+    </form>
+    <div id="msg" class="msg hidden"></div>
+    <div id="prog" class="hidden"><div class="bar"><i></i></div><div class="sub" id="step"></div></div>
+  </div>
+
+  <div class="card hidden noprint" id="scanCard">
+    <h2>Scan mode</h2>
+    <div class="sub">Scan the <b>HU</b>, then each <b>article</b> (article code or EAN). The portal says where it goes. Press Enter after typing. Lines ticked as done are saved in this browser only.</div>
+    <div class="scanbox">
+      <input id="scan" placeholder="Scan HU / article / EAN" autocomplete="off">
+      <span class="curhu" id="curHu">No HU</span>
+      <button class="btn" id="clrHu" type="button">Clear HU</button>
+    </div>
+    <div class="answers" id="answers"></div>
+  </div>
+
+  <div class="card hidden" id="res">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <h2 style="margin:0" id="rTitle"></h2><span class="sub" style="margin:0" id="rInfo"></span><span style="flex:1"></span>
+      <span id="sapSt" class="noprint" style="font-size:13px"></span>
+      <button class="btn pri noprint" id="sapBtn" type="button">📤 Send to SAP</button>
+      <a class="dl noprint" id="exp" href="#">⬇ Download picklist (Excel)</a>
+      <a class="dl noprint" id="pmn" href="#" title="Same columns as SAP t-code ZWM_PICKMRPN (all articles of the store)">📊 ZWM_PICKMRPN report</a>
+      <button class="btn noprint" onclick="window.print()">🖨 Print</button>
+    </div>
+    <div class="kpis" id="kpis" style="margin-bottom:12px"></div>
+    <div class="row noprint" style="margin-bottom:10px">
+      <div><label>Show</label><select id="fDest"><option value="">All lines</option><option value="d">Has 0001 qty</option><option value="m">Has MSA qty</option><option value="open">Not done</option></select></div>
+      <div><label>Search HU / article / bin / category</label><input id="fQ" style="min-width:260px"></div>
+      <div class="legend"><span class="tag t-d">0001 display</span><span class="tag t-ok">MSA bin</span></div>
+    </div>
+    <div class="tw"><table id="tbl"></table></div>
+  </div>
+
+  <div class="card noprint">
+    <h2>Picklist register</h2>
+    <div class="sub">Every run gets a universal 10-digit picklist number from series <b>4000000001</b> onwards (all stores). Filter by date and time, then click the number to open it and pick.
+      Build a new picklist before each wave — V01, 0001 stock and bins change during the day.</div>
+    <form class="row" id="rf" style="margin-bottom:10px">
+      <div><label>Store</label><input id="rStore" maxlength="4" style="width:90px;font-family:var(--mono);text-transform:uppercase" placeholder="all"></div>
+      <div><label>From date</label><input type="date" id="rD1"></div>
+      <div><label>To date</label><input type="date" id="rD2"></div>
+      <div><label>From time</label><input type="time" id="rT1"></div>
+      <div><label>To time</label><input type="time" id="rT2"></div>
+      <a class="dl" id="rLog" href="#" title="All picklist runs for this filter, with SAP status - Excel">⬇ Run log (Excel)</a>
+      <div><label>Picklist no / user</label><input id="rQ" style="width:200px" placeholder="e.g. 4000000001"></div>
+      <button class="btn" type="button" id="rToday">Today</button><button class="btn" type="button" id="rClr">Clear</button>
+    </form>
+    <div class="sub" id="rCnt" style="margin:0 0 6px"></div>
+    <div class="tw" style="max-height:50vh"><table id="rec"></table></div>
+  </div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => Number(n || 0).toLocaleString('en-IN', {maximumFractionDigits: 2});
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm = s => String(s || '').trim().toUpperCase().replace(/^0+/, '');
+let T = null, JID = null, J = null, HU = null, DONE = new Set();
+function show(kind, t) { const m = $('#msg'); m.className = 'msg ' + (kind === 'err' ? 't-e' : 't-ok'); m.textContent = t; m.classList.toggle('hidden', !t); }
+const key = r => r.hu + '|' + r.art + '|' + r.dlv;
+function loadDone() { try { DONE = new Set(JSON.parse(localStorage.getItem('v01pick:' + JID) || '[]')); } catch (e) { DONE = new Set(); } }
+function saveDone() { try { localStorage.setItem('v01pick:' + JID, JSON.stringify([...DONE])); } catch (e) {} }
+async function poll() {
+  const j = (await (await fetch('/api/v01pick/' + JID)).json()).job;
+  if (!j) { show('err', 'Picklist not found'); return; }
+  if (j.state === 'running') { $('#prog').classList.remove('hidden'); $('#step').textContent = `${j.store} · ${j.step}…`; T = setTimeout(poll, 1500); return; }
+  $('#prog').classList.add('hidden'); $('#go').disabled = false;
+  if (j.error) { show('err', '✖ ' + j.error); loadRecent(); return; }
+  show('', ''); J = j; loadDone(); draw(); loadRecent();
+  $('#scanCard').classList.remove('hidden'); setHu(null); $('#scan').focus();
+}
+function draw() {
+  const j = J, s = j.summary || {};
+  $('#res').classList.remove('hidden');
+  $('#rTitle').innerHTML = `${j.pick_no ? `<span class="pno">${esc(j.pick_no)}</span> ` : ''}Store ${esc(j.store)} · MSA ${j.has_msa ? esc(j.msa) : 'none (all to 0001)'}`;
+  $('#rInfo').textContent = `Generated ${j.finished}${j.run_of_day ? ' · run ' + j.run_of_day + ' of the day' : ''} · 0001 qty: ${j.mbq_asof || '-'} · by ${j.user}`;
+  $('#exp').href = '/api/v01pick/' + j.id + '/file';
+  $('#pmn').href = '/api/v01pick/' + j.id + '/pmreport';
+  $('#pmn').style.display = j.has_pmn ? '' : 'none';
+  sapShow();
+  const doneN = j.rows.filter(r => DONE.has(key(r))).length;
+  $('#kpis').innerHTML = [['HUs', s.hus], ['Lines', s.lines], ['V01 pieces', s.pcs], ['PICKMRP pick (V01 articles)', s.pm_need], ['→ 0001 display', s.to_0001], ['→ MSA', s.to_msa],
+    ['Older than 30 days', s.aged30], ['Left out (non-trading)', s.excl_pcs], ['New MSA bins used', s.new_bins], ['Lines done', doneN]]
+    .map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${fmt(v)}</div></div>`).join('');
+  const q = $('#fQ').value.trim().toUpperCase(), fd = $('#fDest').value;
+  const rows = j.rows.filter(r => (!fd || (fd === 'd' && r.to_0001 > 0) || (fd === 'm' && r.to_msa > 0) || (fd === 'open' && !DONE.has(key(r))))
+    && (!q || [r.hu, r.art, r.ean, r.bin, r.mc, r.desc].join(' ').toUpperCase().includes(q)));
+  const byHu = new Map();
+  rows.forEach(r => { if (!byHu.has(r.hu)) byHu.set(r.hu, []); byHu.get(r.hu).push(r); });
+  let html = '', n = 0;
+  for (const [hu, rs] of byHu) {
+    if (n > 3000) { html += `<tr><td colspan="10" style="color:var(--ink2)">Showing the first 3,000 lines — use the filter or the Excel file.</td></tr>`; break; }
+    const pcs = rs.reduce((a, r) => a + r.qty, 0);
+    html += `<tr class="hu"><td colspan="10">HU ${esc(hu)} · ${rs.length} article(s) · ${fmt(pcs)} pcs · GR ${esc(rs[0].wdatu)}${rs[0].age != null ? ' (' + rs[0].age + ' d)' : ''} · delivery ${esc(rs[0].dlv) || '-'}</td></tr>`;
+    for (const r of rs) {
+      n++;
+      const k = key(r);
+      html += `<tr class="${DONE.has(k) ? 'done' : ''}${HU && norm(HU) === norm(r.hu) ? ' hit' : ''}" data-k="${esc(k)}">
+        <td class="noprint"><input type="checkbox" ${DONE.has(k) ? 'checked' : ''} data-k="${esc(k)}"></td>
+        <td class="m">${esc(r.art)}</td><td class="m">${esc(r.ean)}</td><td style="max-width:300px">${esc(r.desc)}</td><td>${esc(r.mc)}</td>
+        <td class="num">${fmt(r.qty)}</td>
+        <td class="num">${r.to_0001 > 0 ? `<span class="tag t-d">${fmt(r.to_0001)}</span>` : ''}</td>
+        <td class="num">${r.to_msa > 0 ? `<span class="tag t-ok">${fmt(r.to_msa)}</span>` : ''}</td>
+        <td><span class="bin">${esc(r.bin)}</span></td><td class="noprint" style="font-size:12px;color:var(--ink2)">${esc(r.why)}</td></tr>`;
+    }
+  }
+  $('#tbl').innerHTML = `<thead><tr><th class="noprint">Done</th><th>Article</th><th>EAN</th><th>Description</th><th>Major cat</th><th class="num">V01 qty</th><th class="num">→ 0001</th><th class="num">→ MSA</th><th>MSA bin</th><th class="noprint">Why</th></tr></thead><tbody>${
+    html || '<tr><td colspan="10" style="padding:20px;color:var(--ink2)">No lines.</td></tr>'}</tbody>`;
+}
+$('#tbl').addEventListener('change', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  e.target.checked ? DONE.add(k) : DONE.delete(k); saveDone(); draw();
+});
+$('#fDest').onchange = draw; $('#fQ').oninput = () => { clearTimeout(window._qt); window._qt = setTimeout(draw, 250); };
+function setHu(hu) {
+  HU = hu; $('#curHu').textContent = hu ? 'HU ' + hu : 'No HU';
+  if (hu) {
+    const rs = J.rows.filter(r => norm(r.hu) === norm(hu));
+    $('#answers').innerHTML = `<div class="sub" style="margin:0">HU ${esc(hu)}: ${rs.length} article(s), ${fmt(rs.reduce((a, r) => a + r.qty, 0))} pcs — now scan each article.</div>` + rs.map(ans).join('');
+  } else $('#answers').innerHTML = '';
+}
+function ans(r) {
+  const k = key(r);
+  return `<div class="ans" style="${DONE.has(k) ? 'opacity:.5' : ''}">
+    <div style="flex:1;min-width:200px"><div class="art">${esc(r.art)} <span class="d">${esc(r.ean)}</span></div><div class="d">${esc(r.desc)} · ${esc(r.mc)} · HU ${esc(r.hu)} · V01 ${fmt(r.qty)} pcs</div></div>
+    ${r.to_0001 > 0 ? `<div class="go disp"><small>TO 0001 DISPLAY</small>${fmt(r.to_0001)} pcs</div>` : ''}
+    ${r.to_msa > 0 ? `<div class="go msa"><small>TO MSA BIN</small><b>${esc(r.bin) || 'any bin'}</b><small>${fmt(r.to_msa)} pcs</small></div>` : ''}
+    <button class="btn" onclick="toggleDone('${esc(k)}')">${DONE.has(k) ? '↩ Undo' : '✔ Done'}</button></div>`;
+}
+function toggleDone(k) { DONE.has(k) ? DONE.delete(k) : DONE.add(k); saveDone(); draw(); if (HU) setHu(HU); $('#scan').focus(); }
+$('#clrHu').onclick = () => { setHu(null); draw(); $('#scan').focus(); };
+$('#scan').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !J) return;
+  const v = norm(e.target.value); e.target.value = '';
+  if (!v) return;
+  if (J.rows.some(r => norm(r.hu) === v)) { setHu(J.rows.find(r => norm(r.hu) === v).hu); draw(); return; }
+  const match = r => norm(r.art) === v || String(r.ean || '').split(' ').some(x => norm(x) === v);
+  let rs = J.rows.filter(r => match(r) && (!HU || norm(r.hu) === norm(HU)));
+  if (!rs.length && HU) {
+    const other = J.rows.filter(match);
+    $('#answers').innerHTML = `<div class="msg t-e">✖ ${esc(v)} is not in HU ${esc(HU)}${other.length ? ' — it is in HU ' + esc([...new Set(other.map(r => r.hu))].join(', ')) : ''}.</div>` + other.map(ans).join('');
+    return;
+  }
+  if (!rs.length) { $('#answers').innerHTML = `<div class="msg t-e">✖ ${esc(v)} not found — not an HU or article in this store's V01 picklist.</div>`; return; }
+  $('#answers').innerHTML = rs.map(ans).join('');
+});
+$('#f').onsubmit = async e => {
+  e.preventDefault(); clearTimeout(T); show('', '');
+  $('#go').disabled = true;
+  const r = await (await fetch('/api/v01pick', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({store: $('#store').value})})).json();
+  if (!r.ok) { $('#go').disabled = false; show('err', '✖ ' + (r.message || 'Could not start')); return; }
+  JID = r.job.id; history.replaceState(null, '', '#' + JID); poll();
+};
+async function open_(id) { clearTimeout(T); JID = id; history.replaceState(null, '', '#' + id); poll(); window.scrollTo({top: 0, behavior: 'smooth'}); }
+let SAPENV = 'dev';
+fetch('/api/v01pick/sapcfg').then(r => r.json()).then(c => { SAPENV = c.env || 'dev'; }).catch(() => {});
+const sapOf = x => (x && x.sap || {})[SAPENV];
+const sapTag = s => !s ? '<span style="color:var(--ink2)">not sent</span>'
+  : `<span style="font-weight:600;color:${s.status === 'S' || s.status === 'D' ? 'var(--ok)' : '#c0392b'}" title="${esc(s.msg || '')}">${s.status === 'S' || s.status === 'D' ? '✔' : '✖'} ${esc(s.text || s.status)} · ${esc(String(s.env || '').toUpperCase())}${s.at ? ' · ' + esc(s.at) : ''}</span>`;
+function sapShow() {
+  const s = sapOf(J), done = s && (s.status === 'S' || s.status === 'D');
+  $('#sapSt').innerHTML = J && J.pick_no ? sapTag(s) : '';
+  $('#sapBtn').classList.toggle('hidden', !J || !J.pick_no || done || !!J.error);
+  $('#sapBtn').textContent = s && s.status === 'E' ? '📤 Send to SAP again' : '📤 Send to SAP';
+}
+$('#sapBtn').onclick = async () => {
+  if (!J || !confirm(`Send picklist ${J.pick_no} (${J.rows.length} lines) to SAP ${SAPENV.toUpperCase()}?`)) return;
+  const b = $('#sapBtn'); b.disabled = true; b.textContent = '⏳ Sending…';
+  try {
+    const r = await (await fetch('/api/v01pick/' + J.id + '/sap', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'})).json();
+    if (r.sap) { J.sap = J.sap || {}; J.sap[r.sap.env || SAPENV] = r.sap; }
+    show(r.ok ? 'ok' : 'err', (r.ok ? '✔ ' : '✖ ') + (r.message || ''));
+  } catch (e) { show('err', '✖ ' + e); }
+  b.disabled = false; sapShow(); loadRecent();
+};
+const dmy = d => d ? d.slice(8, 10) + '-' + d.slice(5, 7) + '-' + d.slice(0, 4) : '';
+function regSave() { try { localStorage.setItem('v01pick:reg', JSON.stringify({s: $('#rStore').value, d1: $('#rD1').value, d2: $('#rD2').value, t1: $('#rT1').value, t2: $('#rT2').value})); } catch (e) {} }
+function regLoad() { let o = null; try { o = JSON.parse(localStorage.getItem('v01pick:reg') || 'null'); } catch (e) {}
+  const t = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10), w = new Date(Date.now() - 6 * 864e5 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $('#rStore').value = o ? o.s : ''; $('#rD1').value = o && o.d1 ? o.d1 : w; $('#rD2').value = o && o.d2 ? o.d2 : t; $('#rT1').value = o ? o.t1 : ''; $('#rT2').value = o ? o.t2 : ''; }
+async function loadRecent() {
+  regSave();
+  const p = new URLSearchParams({store: $('#rStore').value.trim(), dfrom: $('#rD1').value, dto: $('#rD2').value, tfrom: $('#rT1').value, tto: $('#rT2').value, q: $('#rQ').value.trim()});
+  $('#rLog').href = '/api/v01pick/runlog?' + p;
+  const j = await (await fetch('/api/v01pick/recent?' + p)).json();
+  const it = j.items || [];
+  $('#rCnt').textContent = `${it.length} picklist(s)` + (it.length >= 500 ? ' — first 500, narrow the dates' : '');
+  $('#rec').innerHTML = `<thead><tr><th>Picklist no</th><th>Store</th><th>Date</th><th>Time</th><th class="num">Run of day</th><th>Status</th><th>SAP</th><th>By</th><th>MSA</th><th class="num">HUs</th><th class="num">V01 pcs</th><th class="num">→ 0001</th><th class="num">→ MSA</th><th></th></tr></thead><tbody>${
+    it.map(x => { const s = x.summary || {}, cur = x.id === JID ? ' style="background:var(--line2)"' : '';
+      return `<tr${cur}><td><a href="#${x.id}" class="recent m" onclick="open_('${x.id}');return false"><b>${esc(x.pick_no || x.store + ' (no number)')}</b></a></td>
+      <td>${esc(x.store)}</td><td>${dmy(x.date)}</td><td>${esc((x.time || '').slice(0, 5))}</td><td class="num">${x.run_of_day || ''}</td>
+      <td>${x.state === 'running' ? '⏳ running' : x.error ? '✖ ' + esc(x.error).slice(0, 60) : '✔ ready'}</td><td style="white-space:nowrap">${x.pick_no ? sapTag(sapOf(x)) : ''}</td><td>${esc(x.user)}</td><td>${x.has_msa ? 'yes' : 'no'}</td>
+      <td class="num">${fmt(s.hus)}</td><td class="num">${fmt(s.pcs)}</td><td class="num">${fmt(s.to_0001)}</td><td class="num">${fmt(s.to_msa)}</td>
+      <td>${x.state !== 'running' && !x.error ? `<a class="recent" href="/api/v01pick/${x.id}/file">⬇ Excel</a>` : ''}</td></tr>`; }).join('') ||
+    '<tr><td colspan="14" style="padding:16px;color:var(--ink2)">No picklists for this filter.</td></tr>'}</tbody>`;
+}
+regLoad();
+['#rStore', '#rD1', '#rD2', '#rT1', '#rT2'].forEach(s => $(s).addEventListener('change', loadRecent));
+$('#rQ').oninput = () => { clearTimeout(window._rq); window._rq = setTimeout(loadRecent, 300); };
+$('#rf').onsubmit = e => { e.preventDefault(); loadRecent(); };
+$('#rToday').onclick = () => { const t = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); $('#rD1').value = t; $('#rD2').value = t; $('#rT1').value = ''; $('#rT2').value = ''; loadRecent(); };
+$('#rClr').onclick = () => { $('#rStore').value = ''; $('#rD1').value = ''; $('#rD2').value = ''; $('#rT1').value = ''; $('#rT2').value = ''; $('#rQ').value = ''; loadRecent(); };
+loadRecent();
+if (location.hash.length > 1) open_(location.hash.slice(1));
+</script>
+</body>
+</html>

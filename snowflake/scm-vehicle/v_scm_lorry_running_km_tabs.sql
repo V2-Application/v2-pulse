@@ -29,11 +29,15 @@
 --   (yesterday); once the next day is in, a lorry still without iAlert km follows the normal rules (HOLD / DOUBTFUL).
 --   Old DDL: backup/V_SCM_LORRY_RUNNING_KM_*_20261216_before_gpspending.sql. SAP has no actual km (ZGEHD KMBEGIN = route
 --   distance, KMEND never filled).
--- 17-Dec-2026: repo synced to the live view (get_ddl). The live view had one more rule, not in this file before:
---   * GPS DAY NOT COMPLETE: any day on or after the date (IST) of the last GPS load (max BRONZE.SCM_GPS_DAILY_KM.LOADED_AT)
---     - that day was still running when loaded (e.g. the 12:00 load carries half of today) - all its rows are not counted
---     as hold / running; counted after the next morning load. GPS PENDING's "newest completed day" is now load day - 1
---     (was max(run_date)), so a missed GPS load no longer turns a half day into false holds.
+-- 17-Dec-2026 piyush (user: "16-Dec shows 9.3K km"): every GPS load (~02:31 and ~12:00 IST) also carries the CURRENT day up
+--   to the load time (16-Dec: 524 km in the 02:30 load, 10,052 km in the 12:00 load), and the 17-Dec 02:31 load never ran,
+--   so 16-Dec sat in the report as a full day with half its km (DC-HUB 9,259 km, 20 false GPS PENDING). New flag, first:
+--   * GPS DAY NOT COMPLETE: every row of a day on or after the date of the last GPS load (BRONZE.SCM_GPS_DAILY_KM.LOADED_AT,
+--     IST): the day was still running when it was loaded. Not counted (like the flags above); GPS_KM_RAW shows the km so far.
+--     Becomes RUNNING / HOLD by itself after the next morning load. GPS PENDING's "newest completed day" = load date - 1.
+--   Checked and NOT added: rejecting 600-1000 km days with 0 motion - all 84 such rows are track360_flagged LOW with 0 motion
+--   (Track360 marks every >600 km day so), the same lorries run 500-600 km the days around them: real long-haul days.
+--   Old DDL: backup/V_SCM_LORRY_RUNNING_KM_*_20261217_before_daynotcomplete.sql.
 -- EDIT THIS FILE, not an old copy.
 
 create or replace view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX copy grants

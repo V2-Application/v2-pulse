@@ -1,0 +1,40 @@
+-- SOURCE CITY -> RDC TAT master for the RDC day wise GATE ENTRY PLAN (user 2026-10-26). There is no city -> RDC transit
+-- master in SAP / Snowflake (V_MST_TRANSIT_DAYS is RDC -> store, SRM_SEED_STAGE_TAT has a flat IN TRANSIT = 4 days).
+-- Seed (one-time; edit TAT_DAYS by UPDATE, set BASIS = 'MANUAL'):
+--   ACTUAL  = median days SRM handover (STG_DISPATCH) -> RDC gate entry (STG_DC_GATE_ENTRY), last 120 days, >= 3 POs, min 1
+--   STANDARD = road estimate for the lane where history is thin
+--   CITY '*' = RDC default for any city not listed
+-- Edited by users on the ZSTODO5 portal /tat page (UPDATED_BY, change log GOLD.ASN_CITY_RDC_TAT_LOG); this seed only creates it.
+CREATE TABLE IF NOT EXISTS V2RETAIL.GOLD.ASN_CITY_RDC_TAT (   -- IF NOT EXISTS: never wipe user edits (26-10)
+  RDC_CODE VARCHAR, VENDOR_CITY VARCHAR, TAT_DAYS NUMBER(3,0), BASIS VARCHAR, HIST_POS NUMBER, HIST_MEDIAN_DAYS NUMBER(6,1),
+  UPDATED_AT TIMESTAMP_NTZ)
+COMMENT = 'Source (vendor) city -> RDC transit TAT days for the ASN GE plan. BASIS ACTUAL = 120-day median handover->gate entry (>=3 POs), STANDARD = road estimate, MANUAL = user edit, CITY * = RDC default.'
+AS
+WITH std (RDC_CODE, VENDOR_CITY, TAT_DAYS) AS (SELECT * FROM VALUES
+  ('DH24', '*', 4), ('DW01', '*', 8), ('DK04', '*', 5),
+  ('DH24', 'DELHI', 1), ('DH24', 'NEW DELHI', 1), ('DH24', 'CENTRAL DELHI', 1), ('DH24', 'GURGAON', 1),
+  ('DH24', 'SONIPAT', 1), ('DH24', 'NOIDA', 2), ('DH24', 'GHAZIABAD', 2), ('DH24', 'PANIPAT', 2), ('DH24', 'AMROHA', 2),
+  ('DH24', 'MORADABAD', 2), ('DH24', 'SOLAN', 2), ('DH24', 'KAROLI', 2), ('DH24', 'JAIPUR', 3), ('DH24', 'LUDHIANA', 2),
+  ('DH24', 'AHMEDABAD', 4), ('DH24', 'SURAT', 4), ('DH24', 'MUMBAI', 5), ('DH24', 'KOLKATA', 6), ('DH24', 'TIRUPUR', 8),
+  ('DH24', 'BENGALURU', 7), ('DH24', 'BANGALORE', 7),
+  ('DW01', 'KOLKATA', 1), ('DW01', 'DELHI', 9), ('DW01', 'NEW DELHI', 9), ('DW01', 'CENTRAL DELHI', 9),
+  ('DW01', 'NOIDA', 9), ('DW01', 'GHAZIABAD', 9), ('DW01', 'JAIPUR', 9), ('DW01', 'LUDHIANA', 12), ('DW01', 'SOLAN', 12),
+  ('DW01', 'AHMEDABAD', 10), ('DW01', 'SURAT', 10), ('DW01', 'MUMBAI', 10), ('DW01', 'MUMBAI SUBURBAN', 10),
+  ('DW01', 'TIRUPUR', 10), ('DW01', 'BENGALURU', 7), ('DW01', 'BANGALORE', 7)),
+hist AS (
+  SELECT RDC_CODE, CITY AS VENDOR_CITY, COUNT(*) AS POS, MEDIAN(DAYS) AS MED
+  FROM (SELECT DISTINCT a.STORE_CODE AS RDC_CODE, UPPER(TRIM(v.ORT01)) AS CITY, a.PO_NUMBER,
+               DATEDIFF('day', a.STG_DISPATCH, a.STG_DC_GATE_ENTRY) AS DAYS
+        FROM V2RETAIL.BRONZE.SRM_TNA_REPORT a
+        JOIN (SELECT LTRIM(LIFNR, '0') L, MAX(ORT01) ORT01 FROM V2RETAIL.BRONZE.LFA1 GROUP BY 1) v
+          ON v.L = LTRIM(a.VENDOR_CODE, '0')
+        WHERE a.STORE_CODE IN ('DH24', 'DW01', 'DK04') AND a.STG_DISPATCH IS NOT NULL AND a.STG_DC_GATE_ENTRY >= a.STG_DISPATCH
+          AND a.STG_DISPATCH >= DATEADD('day', -120, CURRENT_DATE()))
+  WHERE CITY IS NOT NULL GROUP BY 1, 2)
+SELECT COALESCE(s.RDC_CODE, h.RDC_CODE), COALESCE(s.VENDOR_CITY, h.VENDOR_CITY),
+       IFF(h.POS >= 3, GREATEST(CEIL(h.MED), 1), s.TAT_DAYS),
+       IFF(h.POS >= 3, 'ACTUAL', IFF(s.VENDOR_CITY = '*', 'RDC DEFAULT', 'STANDARD')),
+       h.POS, h.MED, CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::TIMESTAMP_NTZ
+FROM std s FULL JOIN hist h ON h.RDC_CODE = s.RDC_CODE AND h.VENDOR_CITY = s.VENDOR_CITY
+WHERE COALESCE(s.TAT_DAYS, IFF(h.POS >= 3, 1, NULL)) IS NOT NULL;
+GRANT SELECT ON TABLE V2RETAIL.GOLD.ASN_CITY_RDC_TAT TO ROLE DATA_PLATFORM_ADMIN
