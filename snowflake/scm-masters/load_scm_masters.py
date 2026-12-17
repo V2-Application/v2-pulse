@@ -4,7 +4,7 @@ i want in same format structure everything same for other folders report" - ever
 its heading bands and colours, column filters, KPI cards on top, Excel download - the ALL VEHICLE MASTER REPORT's page).
 
 REPORTS below = one report per workbook: its library folder(s), the file, and each sheet's heading rows / first data row. Decided:
-  02-ROUTE MASTER   the latest ROUTE MASTER\ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx (SUMMARY + ALL ROUTES, the route as columns ROUTE / DC / HUB
+  02-ROUTE MASTER   ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx in the folder itself (17-Dec-2026; was ROUTE MASTER\'s copy) (SUMMARY + ALL ROUTES, the route as columns ROUTE / DC / HUB
                     instead of one tab per route) and Store_to_Nearest_Hub_Mapping.xlsx
   05-EV MASTER      03-EV VEHICLE MASTER-2026.xlsx (the shortcut points to its folder)
   08-PETRO CARD     the latest Fuel recosilation report (the shortcut points to the monthly folder): change FUEL_XLSX each month
@@ -41,6 +41,8 @@ EV_XLSX = (r"\\Strsvr02\0-v2\04-DEPARTMENT\03-SCM\03 - HUB OPREATIONS\00-CENTRAL
            r"\03-EV VEHICLE MASTER-2026.xlsx")
 FUEL_XLSX = (r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\15-ACCOUNT\02-REPORTS\01-DAILY\03- DAILY DIESEL CONSUMPTION REPORT\05-2026"
              r"\Fuel recosilation report December-2026.xlsx")
+NAV_XLSM = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-LOGISTICS\00-CENTRAL\01-MOTHER-GAP-DASHBOARD\NAVIGATION REPORT.xlsm"
+DC_SCM_HIER_XLSX = r"C:\Users\V64150\Desktop\Copy of DC SCM HIERARCHY-SEP-2026.xlsx"
 ALLOC_DC_XLSX = r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\05- CLA\03- PRD & PLANING\02-ALLOCATION PLANNING\ALLOCATION PLANNING-DEC-2026.xlsx"
 ALLOC_KOL_XLSX = (r"\\10.200.0.10\dc kolkata\02-RETAIL- OPERATION\05- CLA\04-ALLOCATION PLANNING"
                   r"\01-ALLOCATION PLANNING KOL-DEC-2026.xlsx")
@@ -73,6 +75,8 @@ VEH_PAPER = [C("count", "TOTAL VEHICLES"), C("distinct", "VEHICLE STATIONS", "VE
              C("sum_inr", "MONTHLY RENT", "MONTHLY RENT"), C("expired", "ONLINE PAPER EXPIRED", "ONLINE PAPER DETAILS"),
              C("due30", "DUE IN 30 DAYS", "ONLINE PAPER DETAILS"), C("top", "FUEL", "FUEL")]
 
+# 17-Dec-2026 (V64150: "remove these folders"): "folders": [] = loaded (its page /scm-master/<code> still works) but not filed
+# in the library; its old folder was removed (deploy/remove_scm_logops_folders.sql): PLANNING, 08, 09, 11, 15, 16, 17, 19-TPT RATE.
 REPORTS = [
     {"code": "scm-vehicle-online-paper-jan26", "title": "ALL VEHICLE ONLINE PAPER MASTER REPORT-JAN 2026", "folders": ["01-VEHICLE MASTER"],
      "file": SHARE + r"\01-VEHICLE MASTER\01-ALL-VEHICLE ONLINE PAPER MASTER REPORT-JAN 2026.xlsx", "order": 20,
@@ -85,8 +89,23 @@ REPORTS = [
                          C("due30", "DUE IN 30 DAYS", "Insurance validity"), C("distinct", "VEHICLE STATIONS", "VEHICLE STATION")]}]},
 
     {"code": "scm-route-master", "title": "ROUTE MASTER - 20 HUBS (MXL)", "folders": ["02-ROUTE MASTER"],
-     "file": SHARE + r"\02-ROUTE MASTER\ROUTE MASTER\ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx",
-     "sheets": [{"sheet": "SUMMARY", "hdr": [3], "first": 4, "key": "Hub",
+     # 17-Dec-2026 (V64150): the workbook right in 02-ROUTE MASTER (its SUMMARY has VEHICLE RENT, DRIVER SALARY, INT DAY, PER DAY/VEH.RENT,
+     # PER DAY/DRV.SALY.); the ROUTE MASTER\ sub-folder's copy is the older one (17-Nov)
+     "file": SHARE + r"\02-ROUTE MASTER\ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx",
+     "sheets": [{"sheet": "SUMMARY", "hdr": [3], "first": 4, "key": "Hub", "rename": {"#": "SL NO."},
+                 "kpi": [C("count", "ROUTES"), C("distinct", "DCS", "DC"), C("distinct", "HUBS", "Hub"),
+                         C("sum", "ROUND TRIP KM", "Round Trip Dist \\(km\\)"), C("sum_inr", "RT TOLL", "Round Trip Toll.*"),
+                         C("sum_inr", "TOTAL ROUTE COST RT", "Total Route Cost RT.*")]},
+                {"sheet": "ALL ROUTES", "mode": "blocks",
+                 "kpi": [C("distinct", "ROUTES", "ROUTE"), C("count", "MILESTONES"), C("nonblank", "TOLL POINTS", "Toll Code"),
+                         C("sum_inr", "TOLL ONE WAY", "Toll Cost One Way.*")]}]},
+
+    # 17-Dec-2026 (V64150: "create a report inside ... 02-ROUTE MASTER, only two sheets as two tabs summary, all routes"): the SXL
+    # workbook, laid out as the MXL one (same tabs, cards, ROUTE NO. / DROP POINT). First load from the user's Desktop copy (17-Dec);
+    # the share's copy below was from 08-Sep when this was added.
+    {"code": "scm-route-master-sxl", "title": "ROUTE MASTER - 19 HUBS (SXL)", "folders": ["02-ROUTE MASTER"], "order": 15,
+     "file": SHARE + r"\02-ROUTE MASTER\ROUTE_MASTER_FOR-19-HUBS-SXL.xlsx",
+     "sheets": [{"sheet": "SUMMARY", "hdr": [3], "first": 4, "key": "Hub", "rename": {"#": "SL NO."},
                  "kpi": [C("count", "ROUTES"), C("distinct", "DCS", "DC"), C("distinct", "HUBS", "Hub"),
                          C("sum", "ROUND TRIP KM", "Round Trip Dist \\(km\\)"), C("sum_inr", "RT TOLL", "Round Trip Toll.*"),
                          C("sum_inr", "TOTAL ROUTE COST RT", "Total Route Cost RT.*")]},
@@ -144,7 +163,7 @@ REPORTS = [
                          C("sum_inr", "L1 vs CURRENT", "L1 vs Current \\(INR\\)"), C("eq", "SAVING LANES", "Status", "SAVING"),
                          C("avg_inr", "AVG L1 / KM", "L1 INR / km")]} for s in ("32 FT SXL", "32 FT MXL")]},
 
-    {"code": "scm-petro-card-fuel", "title": "FUEL RECONCILIATION REPORT", "folders": ["08-PETRO CARD MASTER"], "file": FUEL_XLSX,
+    {"code": "scm-petro-card-fuel", "title": "FUEL RECONCILIATION REPORT", "folders": [], "file": FUEL_XLSX,
      "sheets": [{"sheet": "FUEL", "hdr": [1, 2, 4, 5], "first": 6, "key": "VEHICLE NO",
                  "kpi": [C("count", "VEHICLES"), C("sum", "PURCHASE LTR", "TTL PUR LTR"), C("sum_inr", "PURCHASE AMT", "AMT \\(RS\\.\\)"),
                          C("sum_inr", "HPCL AMT", "HPCL AMT"), C("sum_inr", "IOCL AMT", "IOCL AMT"), C("sum", "GPS KM", "GPS KM")]},
@@ -157,7 +176,7 @@ REPORTS = [
                 {"sheet": "LEFT", "hdr": [1, 2, 4, 5], "first": 6, "key": "VEHICLE NO",
                  "kpi": [C("count", "VEHICLES"), C("sum", "PURCHASE LTR", "TTL PUR LTR"), C("sum_inr", "PURCHASE AMT", "AMT \\(RS\\.\\)")]}]},
 
-    {"code": "scm-vehicle-service-master", "title": "VEHICLE SERVICE MASTER", "folders": ["09-SERVICE MASTER"],
+    {"code": "scm-vehicle-service-master", "title": "VEHICLE SERVICE MASTER", "folders": [],
      "file": DC + r"\06-VEHICLE MAINTAINCE REPORT\01-VEHICLE SERVICE MASTER.xlsx",
      "sheets": [{"sheet": "SERVICE DATA INPUT", "hdr": [1], "first": 2, "key": "HR55",
                  "kpi": [C("count", "SERVICES"), C("distinct", "VEHICLES", "HR55"), C("sum_inr", "BUDGET COST", "Budget Cost.*"),
@@ -182,7 +201,7 @@ REPORTS = [
                 {"sheet": "NEW 38 TYRE", "hdr": [1], "first": 3, "key": "VEHICEL NO",
                  "kpi": [C("count", "TYRES CHANGED"), C("distinct", "VEHICLES", "VEHICEL NO")]}]},
 
-    {"code": "scm-schedule-master", "title": "SCHEDULE MASTER 2026", "folders": ["11-SCHEDULE MASTER"],
+    {"code": "scm-schedule-master", "title": "SCHEDULE MASTER 2026", "folders": [],
      "file": SHARE + r"\11-SCHEDULE MASTER\SCHEDULE MASTER.xlsx",
      "sheets": [{"sheet": "ST-SCHEDULE", "hdr": [4], "first": 5, "key": "ST_CD",
                  "kpi": [C("count", "STORES"), C("distinct", "HUBS", "HUB_CD"), C("distinct", "ROUTES", "ROUTE CD"), C("top", "FREQUENCY", "FREQ")]},
@@ -197,24 +216,24 @@ REPORTS = [
                  "kpi": [C("count", "CONTRACTS"), C("sum", "RENTAL VEHICLES", "TTL RENTAL VEHICLE"), C("sum", "RETURNED", "TTL RETURN VEHICLE"),
                          C("sum", "STILL RUNNING", "CURRENTLY RUNNING.*")]}]},
 
-    {"code": "scm-petrol-pump-master", "title": "PETROL PUMP MASTER", "folders": ["15-PETRO PUMP MASTER"],
+    {"code": "scm-petrol-pump-master", "title": "PETROL PUMP MASTER", "folders": [],
      "file": SHARE + r"\15-PETRO PUMP MASTER\Petrol_Pump_Master.xlsx",
      "sheets": [{"sheet": "Petrol_Pump_Master", "hdr": [5], "first": 6, "key": "PUMP NAME",
                  "kpi": [C("count", "PUMPS"), C("distinct", "STATES", "STATE"), C("top", "COMPANY", "COMPANY"), C("top", "STATUS", "STATUS.*")]}]},
 
-    {"code": "scm-authorized-petrol-pump", "title": "AUTHORIZED PETROL PUMP", "folders": ["15-PETRO PUMP MASTER"],
+    {"code": "scm-authorized-petrol-pump", "title": "AUTHORIZED PETROL PUMP", "folders": [],
      "file": SHARE + r"\15-PETRO PUMP MASTER\Authorized Petrol Pump.xlsx", "order": 20,
      "sheets": [{"sheet": "Sheet1", "hdr": [1], "first": 2, "key": "PUMP NAME",
                  "kpi": [C("count", "PUMPS"), C("distinct", "STATES", "STATE"), C("eq", "DIESEL", "DIESEL", "YES"), C("eq", "CNG", "CNG", "YES")]},
                 {"sheet": "Sheet3", "hdr": [2, 3, 4], "first": 5, "kpi": [C("nonblank", "LINES", "FROM")]},
                 {"sheet": "Sheet2", "hdr": [1], "first": 2, "key": "PUMP NAME", "kpi": [C("count", "PUMPS")]}]},
 
-    {"code": "scm-vehicle-capacity-master", "title": "VEHICLE CAPACITY MASTER", "folders": ["16-VEHICLE CAPACITY MASTER"],
+    {"code": "scm-vehicle-capacity-master", "title": "VEHICLE CAPACITY MASTER", "folders": [],
      "file": SHARE + r"\16-VEHICLE CAPACITY MASTER\VEHICLE-CAPACITY-MASTER.xlsx",
      "sheets": [{"sheet": "VEH CAPACITY MASTER", "hdr": [3], "first": 5, "key": "VEHICLE TYPE",
                  "kpi": [C("count", "VEHICLE TYPES"), C("max", "MAX HU CAPACITY", "HU CAPACITY"), C("avg", "AVG BGT KM / DAY", "BGT KM/DAY")]}]},
 
-    {"code": "scm-vehicle-gps-master", "title": "VEHICLE GPS MASTER", "folders": ["17-VEHICLE GPS MASTER"],
+    {"code": "scm-vehicle-gps-master", "title": "VEHICLE GPS MASTER", "folders": [],
      "file": SHARE + r"\17-VEHICLE GPS MASTER\01-VEHICLE GPS MASTER.xlsx",
      "sheets": [{"sheet": "GPS MASTER DATA", "hdr": [5], "first": 6, "key": "VEHICLE NO",
                  "kpi": [C("count", "TOTAL VEHICLES"), C("eq", "R-TRACK INSTALLED", "R-TRACK", "YES"),
@@ -237,19 +256,19 @@ REPORTS = [
                 {"sheet": "Sheet1", "hdr": [1], "first": 3, "key": "VEHICLE NO\\.",
                  "kpi": [C("count", "VEHICLES"), C("eq", "DONE", "STATUS", "DONE")]}]},
 
-    {"code": "scm-inward-tpt-vendor-master", "title": "INWARD TRANSPORTER VENDOR MASTER", "folders": ["19-TPT RATE MASTER"],
+    {"code": "scm-inward-tpt-vendor-master", "title": "INWARD TRANSPORTER VENDOR MASTER", "folders": [],
      "file": SHARE + r"\19-TPT RATE MASTER\INWARD\INWARD TRANSPORTER VEND MASTER.xlsx",
      "sheets": [{"sheet": "INWARD RATES OTHER VENDORS", "hdr": [3], "first": 4, "key": "TPT-NM",
                  "kpi": [C("count", "RATES"), C("distinct", "TRANSPORTERS", "TPT-NM"), C("eq", "APPROVED", "APPROVAL STATUS", "APPROVED"),
                          C("eq", "ACTIVE", "STATUS", "ACTIVE")]}]},
 
-    {"code": "scm-outward-tpt-vendor-master", "title": "OUTWARD TRANSPORT VENDOR MASTER", "folders": ["19-TPT RATE MASTER"],
+    {"code": "scm-outward-tpt-vendor-master", "title": "OUTWARD TRANSPORT VENDOR MASTER", "folders": [],
      "file": SHARE + r"\19-TPT RATE MASTER\OUTWARD\OUTWARD TRANSPORT VEND MASTER.xlsx", "order": 20,
      "sheets": [{"sheet": "Sheet1", "hdr": [2], "first": 5, "key": "Transporter name", "kpi": [C("count", "TRANSPORTERS")]},
                 {"sheet": "Sheet2", "hdr": [2, 3, 4], "first": 5, "key": "HUB NAME",
                  "kpi": [C("count", "LANES"), C("distinct", "FROM LOCATIONS", "FROM LOCATION")]}]},
 
-    {"code": "scm-transporter-bidding", "title": "TRANSPORTER BIDDING TRACKER", "folders": ["19-TPT RATE MASTER"],
+    {"code": "scm-transporter-bidding", "title": "TRANSPORTER BIDDING TRACKER", "folders": [],
      "file": SHARE + r"\19-TPT RATE MASTER\OUTWARD\Transporter_Bidding_Tracker.xlsx", "order": 30,
      "sheets": [{"sheet": "Bid_Entry", "hdr": [4], "first": 5, "key": "Transporter Name",
                  "kpi": [C("count", "BIDS"), C("distinct", "TRANSPORTERS", "Transporter Name"), C("distinct", "LANES", "Lane Key"),
@@ -282,18 +301,39 @@ REPORTS = [
     # SCM > LOG-OPS > PLANNING ("parent": "" = the folder sits right under LOG-OPS) - 16-Dec-2026, V64150: "in both excels i need only
     # summary sheet data". SUMMARY rows 2-3 are the Excel's total rows (the cards stand for them); the data starts at row 5. Monthly
     # workbooks: point ALLOC_*_XLSX at the new month's file.
-    {"code": "scm-alloc-planning", "title": "ALLOCATION PLANNING SUMMARY", "parent": "", "folders": ["PLANNING"], "file": ALLOC_DC_XLSX,
+    {"code": "scm-alloc-planning", "title": "ALLOCATION PLANNING SUMMARY", "parent": "", "folders": [], "file": ALLOC_DC_XLSX,
      "sheets": [{"sheet": "SUMMARY", "hdr": [1], "first": 5, "key": "DATE",
                  "kpi": [C("distinct", "DAYS", "DATE"), C("count", "ALLOCATIONS"), C("distinct", "HUBS / STORES", "ACT-HUB-CD"),
                          C("distinct", "VEHICLES", "VEHICLE-NO"), C("sum", "SUMMARY QTY", "SUMMARY QTY"), C("sum", "ACT QTY", "ACT QTY"),
                          C("sum", "TTL PKT", "TTL-PKT"), C("top", "OWN / MARKET", "OWN-MKT")]}]},
-    {"code": "scm-alloc-planning-kol", "title": "ALLOCATION PLANNING SUMMARY - KOL", "parent": "", "folders": ["PLANNING"],
+    {"code": "scm-alloc-planning-kol", "title": "ALLOCATION PLANNING SUMMARY - KOL", "parent": "", "folders": [],
      "file": ALLOC_KOL_XLSX, "order": 20,
      "sheets": [{"sheet": "SUMMARY", "hdr": [1], "first": 5, "key": "DATE",
                  "max_col": 20,   # A..T (REMARKS); column U holds loose notes, not wanted (V64150, 16-Dec-2026)
                  "kpi": [C("distinct", "DAYS", "DATE"), C("count", "ALLOCATIONS"), C("distinct", "HUBS / STORES", "ST&HUB CODE"),
                          C("distinct", "VEHICLES", "VEHICLE-NO"), C("sum", "SUMMARY QTY", "SUMMARY QTY"), C("sum", "ACT QTY", "ACT QTY"),
                          C("sum", "TTL PKT", "TTL-PKT"), C("top", "HUB / DIRECT", "HUB-DIRECT")]}]},
+
+    # 17-Dec-2026 (V64150: "NAVIGATION REPORT.xlsm - i need MAKER-CHECKER, 03-T-CODE MASTER, YES-NO sheets inside the Y/N, MAKER/CHECKER,
+    # T_CODE"): one report per sheet, each in its folder right under LOG-OPS (parent "").
+    {"code": "scm-logops-maker-checker", "title": "MAKER-CHECKER", "parent": "", "folders": ["MAKER/CHECKER"], "file": NAV_XLSM,
+     "sheets": [{"sheet": "MAKER-CHECKER", "hdr": [4, 5], "first": 7, "key": "REPORT NAME",
+                 "kpi": [C("count", "REPORTS"), C("distinct", "SUBJECTS", "SUBJECT"), C("distinct", "SUB DEPARTMENTS", "SUB DEPARTMENT-1"),
+                         C("distinct", "MAKERS", "MAKER>NAME"), C("top", "SUB DEPARTMENT", "SUB DEPARTMENT-1")]}]},
+    {"code": "scm-logops-tcode-master", "title": "T-CODE MASTER", "parent": "", "folders": ["T_CODE"], "file": NAV_XLSM,
+     "sheets": [{"sheet": "03-T-CODE MASTER ", "hdr": [5], "first": 7, "key": "REPORT NAME",
+                 "kpi": [C("count", "PROCESSES"), C("distinct", "REPORTS", "REPORT NAME"), C("distinct", "SUB DEPARTMENTS", "SUB DEPARTMENT"),
+                         C("top", "APPLICATION", "APPLICATION NAME"), C("top", "PROCESS TYPE", "PROCESS TYPE")]}]},
+    {"code": "scm-logops-yes-no", "title": "YES-NO (LOG KRA)", "parent": "", "folders": ["Y/N"], "file": NAV_XLSM,
+     "sheets": [{"sheet": "YES-NO", "hdr": [5, 6], "first": 8, "key": "KRA",
+                 "kpi": [C("count", "KRAS"), C("distinct", "EMPLOYEES", "E-CODE"), C("distinct", "DESIGNATIONS", "DESG"),
+                         C("top", "TASK TYPE", "TASK TYPE"), C("top", "FREQUENCY", "DAYS>FREQ")]}]},
+    # 17-Dec-2026 (V64150: "I NEED THE FRK-CLA HR INSIDE THE SCM > SCM > LOG-OPS > HR FOLDER"): the Farrukh Nagar CLA team, one tab.
+    # Loaded from the copy on V64150's Desktop (the file given); the blank rows between its teams are left out (no SHIFT).
+    {"code": "scm-logops-frk-cla-hr", "title": "FRK-CLA HIERARCHY", "parent": "", "folders": ["HR"], "file": DC_SCM_HIER_XLSX,
+     "sheets": [{"sheet": "FRK-CLA HR", "hdr": [1], "first": 2, "key": "SHIFT",
+                 "kpi": [C("count", "POSITIONS"), C("nonblank", "NAMED STAFF", "E-CODE"), C("distinct", "DESIGNATIONS", "DESIGNATION"),
+                         C("eq", "SHIFT-1", "SHIFT", "SHIFT-1"), C("eq", "SHIFT-2", "SHIFT", "SHIFT-2")]}]},
 ]
 
 # ---- Excel colours: a heading's fill / font colour as #RRGGBB (theme colours with their tint, the default Office theme)
@@ -367,6 +407,22 @@ def _val(v, date_col=False):
     return s or None
 
 
+_WB = {}
+
+
+def _workbook(path):
+    """openpyxl workbook, opened once per file for all its sheets (17-Dec-2026: NAVIGATION REPORT.xlsm, a big macro workbook, took minutes
+    per open over the share): copied to a local temp file first, then read from there."""
+    if path not in _WB:
+        import shutil
+        import tempfile
+        import openpyxl
+        tmp = os.path.join(tempfile.gettempdir(), "scmm-" + re.sub(r"[^A-Za-z0-9.-]+", "_", os.path.basename(path)))
+        shutil.copyfile(path, tmp)
+        _WB[path] = openpyxl.load_workbook(tmp, data_only=True)
+    return _WB[path]
+
+
 # ---- reading a sheet: (headings, rows) with headings [{name, groups, bg, gbg, fg, nf}] and rows [(xl_row, [cells])]
 class _Grid:
     """A sheet's cell values / fills / number formats, from .xlsx (openpyxl, merged cells filled in) or .xlsb (pyxlsb, values only)."""
@@ -384,9 +440,7 @@ class _Grid:
             self.max_row = max([r for r, _c in self.cells] + [0])
             self.max_col = max([c for _r, c in self.cells] + [0])
             return
-        import openpyxl
-        wb = openpyxl.load_workbook(path, data_only=True)
-        ws = wb[sheet]
+        ws = _workbook(path)[sheet]
         self.ws = ws
         self.cells = {}
         blank = 0
@@ -508,13 +562,16 @@ def read_table(path, cfg):
 
 def read_blocks(path, cfg):
     """ALL ROUTES: route after route, each "ROUTE: <name>" / "DC: xx | Hub: yy" / a "#" heading row / its milestones. One table with the
-    route's ROUTE, DC and HUB in front (instead of a tab per route)."""
+    route's ROUTE, DC and HUB in front (instead of a tab per route).
+    17-Dec-2026 (V64150): ROUTE NO. first (ROUTE-1, ROUTE-2 ... in the Excel's route order, the TOTAL rows included), and the
+    Excel's "#" (the stop's place on the route) is named DROP POINT."""
     g = _Grid(path, cfg["sheet"])
-    heads, rows, route, dc, hub, in_block = None, [], None, None, None, False
+    heads, rows, route, dc, hub, in_block, rno = None, [], None, None, None, False, 0
     for r in range(1, g.max_row + 1):
         a = _norm(g.value(r, 1, merged=False))
         if a.upper().startswith("ROUTE:"):
             route, in_block = a.split(":", 1)[1].strip(), False
+            rno += 1
             continue
         m = re.match(r"DC:\s*(\S+)\s*\|\s*Hub:\s*(\S+)", a, re.I)
         if m:
@@ -531,10 +588,13 @@ def read_blocks(path, cfg):
             if all(v is None for v in cells):
                 in_block = False
                 continue
-            rows.append((r, [route, dc, hub] + cells))
+            rows.append((r, ["ROUTE-%d" % rno, route, dc, hub] + cells))
     lab = {"bg": "#FFF2CC", "fg": None, "gbg": [], "groups": [], "nf": None}
-    heads = [dict(lab, name="ROUTE"), dict(lab, name="DC"), dict(lab, name="HUB")] + heads
-    for i, h in enumerate(heads[3:], 3):
+    for h in heads:
+        if _norm(h.get("name")) == "#":
+            h["name"] = "DROP POINT"
+    heads = [dict(lab, name="ROUTE NO."), dict(lab, name="ROUTE"), dict(lab, name="DC"), dict(lab, name="HUB")] + heads
+    for i, h in enumerate(heads[4:], 4):
         h["nf"] = None
     return heads, rows
 
@@ -576,6 +636,8 @@ def build(rep):
     used = set()
     for cfg in rep["sheets"]:
         heads, rows = (read_blocks if cfg.get("mode") == "blocks" else read_table)(rep["file"], cfg)
+        for h in heads:   # a sheet's "rename": {Excel heading: name on the page} (17-Dec-2026: the route masters' SUMMARY "#" -> SL NO.)
+            h["name"] = (cfg.get("rename") or {}).get(_norm(h.get("name")), h["name"])
         key = re.sub(r"[^A-Z0-9]+", "-", cfg["sheet"].strip().upper()).strip("-") or "SHEET"
         while key in used:
             key += "-2"
