@@ -1,11 +1,11 @@
 -- B&M DASHBOARD (report 6297b3ba): REV PR + OTB (M0-M5) from the APPROVED (vetted) purchase plan AKS_GOLD.VW_MTF_PP_PLAN_LIVE
 -- (BGT_PURCHASE_INITIAL, MONTH_DATE, RDC_CD = 'CO') instead of the working plan AKS_GOLD.MTF_PP_PLAN (script 34).
--- Why (18-Dec-2026 mail, Shubham's direction): PO Wise reads the approved plan; the working plan is not vetted
+-- Why (17-Dec-2026 mail, Shubham's direction): PO Wise reads the approved plan; the working plan is not vetted
 -- (LADIES Dec-26: working 1,130.7K vs approved 818.0K = PO Wise budget; KIDS 1,084.6K vs 735.5K).
 -- "B-" major categories (bigger sizes, own MAJ_CAT) stay mapped through the ZMC_MASTER fallback (cte pmj, unchanged).
 -- The approved plan has no "B-" rows yet (working plan 420.7K in Dec-26: LADIES 303.3K, MENS 117.4K), so they show 0 REV PR /
 -- OTB until Planning adds them to the approved plan.
--- Full CREATE OR REPLACE = live DDL of 18-Dec-2026 (= script 34) with only cte pplan changed. Then the CALL rebuilds today's rows.
+-- Full CREATE OR REPLACE = live DDL of 17-Dec-2026 (= script 34) with only cte pplan changed. Then the CALL rebuilds today's rows.
 -- Rollback: run 34_sp_bm_dashboard_revpr_live_plan.sql (working plan) + its CALL. Run as the procedure owner role.
 
 CREATE OR REPLACE PROCEDURE V2RETAIL.PULSE.SP_BUILD_BM_DASHBOARD_SUBDIV()
@@ -48,7 +48,7 @@ begin
       select sub_div, sum(iff(c_amount > 0, c_amount, 0)) / 1e5 debtors, sum(c_amount) / 1e5 creditors
       from V2RETAIL.GOLD.CREDITOR_REPORT_SNAP where nullif(trim(sub_div), '''') is not null group by 1),
     -- 17-Dec-2026 (Pinku, after Shubham''s OTB check "PO Wise vs V2Pulse"): REV PR and OTB (M0-M5) now come from the LIVE
-    -- purchase plan (18-Dec-2026: the approved VW_MTF_PP_PLAN_LIVE, see pplan; same plan as the PO Wise OTB page) instead of
+    -- purchase plan (17-Dec-2026: the approved VW_MTF_PP_PLAN_LIVE, see pplan; same plan as the PO Wise OTB page) instead of
     -- GOLD.PROTB_PR_VS_PO, whose PR is the released budget file BRONZE.BUDGET_CO_BGT_AK_CO_MJ_ALL_BGT (last loaded 02/03-Dec).
     -- OTB per MAJ_CAT = plan - used, a negative month carried into the next (same rollover as the RDC PR-VS-PO Excel and
     -- GOLD.PRPO_OTB); used = MTD GRC + DEL PEND in M0, TTL PO in M1-M5 (from GOLD.PROTB_PR_VS_PO, so PO / GRC are unchanged).
@@ -59,7 +59,7 @@ begin
         select upper(trim(MAJ_CAT)) mj, SUB_DIV sub_div, 1 pri from V2RETAIL.GOLD.PROTB_PR_VS_PO where nullif(trim(SUB_DIV), '''') is not null
         union all select upper(trim(MAJ_CAT)), SUB_DIVISION, 2 from V2RETAIL.BRONZE.ZMC_MASTER where nullif(trim(SUB_DIVISION), '''') is not null)
       qualify row_number() over (partition by mj order by pri, sub_div) = 1),
-    -- 18-Dec-2026 (Shubham): APPROVED plan VW_MTF_PP_PLAN_LIVE (CO level, ''000 pcs) in place of the working MTF_PP_PLAN.
+    -- 17-Dec-2026 (Shubham): APPROVED plan VW_MTF_PP_PLAN_LIVE (CO level, ''000 pcs) in place of the working MTF_PP_PLAN.
     pplan as (
       select upper(trim(p.MAJ_CAT)) mj, datediff(month, l.m0, p.MONTH_DATE) i, sum(p.BGT_PURCHASE_INITIAL) q
       from V2RETAIL.AKS_GOLD.VW_MTF_PP_PLAN_LIVE p cross join plab l
