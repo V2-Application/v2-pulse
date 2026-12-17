@@ -2163,7 +2163,8 @@ def _cont_layout(name):
 
 _CONT_LV = {"A_SEG": "SEG", "B_DIV": "DIV", "C_SUB_DIV": "SUB_DIV", "D_MAJCAT": "MAJ_CAT", "E_FIT": "FIT"}
 # per-row columns (a sum would mean nothing): every % column and these ratios / rates
-_CONT_ROWWISE = re.compile(r"^(APF|AVG DNSTY|PER PC AREA|LISTING|FIT ACT/IN|STR|GP-PSF|GP-PSF \(MAJ\)|ALGO|CHECK|REF ST GRP-NEW|REF ST GRP-OLD)$")
+_CONT_ROWWISE = re.compile(r"^(APF|AVG DNSTY|PER PC AREA|LISTING|FIT ACT/IN|STR|GP-PSF|GP-PSF \(MAJ\)|ALGO|CHECK|REF ST GRP-NEW|REF ST GRP-OLD"
+                           r"|SIZE|SZ GRP|ACT/INACT SIZE LIST|ACT SIZE COUNT|GP-PSF @ SIZE|GP-PSF @ MJ)$")   # 2nd line: SIZE (17-Dec-2026)
 # ST level (16-Dec-2026): A-B (ST-CD, ST-NM) and M-Q (SEG ... FIT) are the drill path
 _CONT_LV_ST = {"A_ST_CD": "ST_CD", "B_ST_NM": "ST_NM", "M_SEG": "SEG", "N_DIV": "DIV", "O_SUB_DIV": "SUB_DIV", "P_MAJCAT": "MAJ_CAT",
                "Q_FIT": "FIT"}
@@ -2305,6 +2306,29 @@ REPORTS["pln-cont-st-fmm2"] = ("cont-st-fmm2", "ST-FAB_MAIN_MVGR_2", "report_det
                                ["ST", "ST_NM", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
                                [c["key"] for c in _CONT_ST_FMM2["columns"] if c["key"] not in _CONT_LV_ST])
 
+# ── GRID CONTRIBUTION > SIZE > NAT-SZ (17-Dec-2026, V65022 / Mohit Kumar, user: "now for the size hierarchy, national first"):
+# DFS's Contribution Report for hierarchy SZ in DFS's OWN SIZE layout (config/contReportSzLayout.js levels.NAT, sheet NAT MAJ
+# SIZE; columns pulse/modules/mis_cont_report_sz_nat.json), the latest LOADED SZ batch of AKS_BRONZE.CONT_REPORT_SZ_NAT via
+# PULSE.V_PLN_CONT_NAT_SZ (snowflake/cont-report/v_pln_cont_nat_sz.sql). One row per MAJCAT x SIZE. The columns DFS's sheet
+# hides (hidden: true, 122 of 176) start hidden here too (Columns > Show / hide columns brings them back).
+_CONT_NAT_SZ = _cont_layout("mis_cont_report_sz_nat.json")
+_CONT_LV_SZ = {"A_SEG": "SEG", "B_DIV": "DIV", "C_SUB_DIV": "SUB_DIV", "D_MAJCAT": "MAJ_CAT", "F_SIZE": "SZ"}
+VIEWS["cont-nat-sz"] = dict(
+    view=f"{SCH}.V_PLN_CONT_NAT_SZ", month=False, asof="LOADED_AT", grain=["SRC_ROW"], products=False, stores=False,
+    src="DFS Contribution Report (Planning > Contribution % (ARS)), level National, hierarchy SZ (SIZE) - the latest load, "
+        "V2RETAIL.AKS_BRONZE.CONT_REPORT_SZ_NAT via PULSE.V_PLN_CONT_NAT_SZ",
+    note="NAT-SZ: DFS's Contribution Report for the SIZE hierarchy (sheet NAT MAJ SIZE), one row per MAJCAT x SIZE, in DFS's "
+         "format - same columns, order and heading bands; the columns DFS hides start hidden (Columns > Show / hide columns). "
+         "The numbers are DFS's own (its latest SZ load: a new load in DFS shows here within 5 minutes). REF blocks not loaded "
+         "in DFS are not shown. % and ratio columns are per row only.",
+    extra=[("SEG", "SEG", "SEG", None), ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None),
+           ("MAJ_CAT", "MAJCAT", "MAJ_CAT", None), ("SZ", "SIZE", "SZ", None)],
+    meas=_cont_meas(_CONT_NAT_SZ, _CONT_LV_SZ) + [("N_MAJCAT", "MAJCATS", "q", "cd", ("MAJ_CAT",), False)],
+    tile=("N_MAJCAT", "Maj-cats"))
+REPORTS["pln-cont-nat-sz"] = ("cont-nat-sz", "NAT-SZ", "report_detail", "detail",
+                              ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SZ"],
+                              [c["key"] for c in _CONT_NAT_SZ["columns"] if c["key"] not in _CONT_LV_SZ])
+
 EXPLORERS = {code: _make(code, spec) for code, spec in REPORTS.items()}
 adp.layout_config(EXPLORERS["pln-adp-live"], lambda: _vmeta("adp-live"))
 
@@ -2336,13 +2360,14 @@ def _cont_config(ex, L, level, lv=_CONT_LV, hier="FIT", freeze=None):
     DFS's number format per column (_cont_numfmt)."""
     import json
     base = ex.config
-    cache = {"at": 0, "val": None}
+    cache = {"at": 0, "val": None, "own": None}
     dfs_fmts = {"G__" + c["key"]: {"num": _cont_numfmt(c["fmt"])} for c in L["columns"]
                 if c["num"] and not _cont_date(c["fmt"]) and c["key"] not in lv}
     # 16-Dec-2026 (user: "SEG, DIV, SUB DIV, MAJ CAT and FIT should also be in PRODUCT HIERARCHY"): the drill-path columns
     # (_d_<level column>) stand first under DFS's band PART-B (PRODUCT HIERACHY), as columns A-E do in DFS; the band's
     # columns are frozen together so its heading is not split between the frozen and the scrolling part
     # ST (16-Dec-2026): the drill columns stand where DFS has them in the band (A-B, M-Q), between its other columns
+    dfs_hidden = {(("_d_" + lv[c["key"]]) if c["key"] in lv else "G__" + c["key"]): 1 for c in L["columns"] if c.get("hidden")}
     pb_band = next(c["band"] for c in L["columns"] if c["key"] in lv)
     pb_dims = ["_d_" + v for v in lv.values()]
     pb_seq = [("_d_" + lv[c["key"]]) if c["key"] in lv else "G__" + c["key"] for c in L["columns"] if c["band"] == pb_band]
@@ -2367,10 +2392,7 @@ def _cont_config(ex, L, level, lv=_CONT_LV, hier="FIT", freeze=None):
 
     def config(refresh=False):
         own = base(refresh)
-        if own.get("updated_by") is not None or own.get("updated_at") is not None:
-            # a saved column set: DFS's number formats under the admin's own (theirs win per column), PART-B as DFS
-            return dict(own, layout=part_b(own.get("layout")), formats=dict(dfs_fmts, **(own.get("formats") or {})))
-        if not refresh and cache["val"] is not None and time.time() - cache["at"] < 300:
+        if not refresh and cache["val"] is not None and cache["own"] == own.get("updated_at") and time.time() - cache["at"] < 300:
             return cache["val"]
         head, blocks = None, None
         try:
@@ -2399,9 +2421,21 @@ def _cont_config(ex, L, level, lv=_CONT_LV, hier="FIT", freeze=None):
                 groups[-1]["cols"].append(cid)
             else:
                 groups.append({"name": name, "cols": [cid]})
-        val = dict(own, cols=cols, labels=labels, layout=part_b(dict(own.get("layout") or {}, order=list(cols), groups=groups)),
+        # 17-Dec-2026 (user: "save the view for everyone"): an admin's saved layout keeps the columns, headings and order
+        # of each DFS load (a new load's REF blocks / period names still show); the admin's hidden columns, widths,
+        # frozen columns, folds, names and formats are laid on top
+        # A column the admin left out of the saved column set ("Set columns for everyone") stays hidden too
+        mine = own.get("layout") or {}
+        # the columns DFS's sheet hides (SIZE layout, hidden: true) start hidden, until a view saved with Show / hide columns
+        hidden = dict(mine.get("hidden") or {}) if "hidden" in mine else dict(dfs_hidden, **(mine.get("hidden") or {}))
+        if own.get("updated_at") is not None:
+            have = set(own.get("cols") or [])
+            hidden.update({c: 1 for c in cols if c not in have})
+        lay = dict(order=list(cols), groups=groups, widths=dict(mine.get("widths") or {}), outline=dict(mine.get("outline") or {}),
+                   frozen=dict(mine.get("frozen") or {}), hidden=hidden)
+        val = dict(own, cols=cols, labels=dict(labels, **(own.get("labels") or {})), layout=part_b(lay),
                    formats=dict(dfs_fmts, **(own.get("formats") or {})))
-        cache.update(at=time.time(), val=val)
+        cache.update(at=time.time(), val=val, own=own.get("updated_at"))
         return val
     ex.config = config
 
@@ -2416,7 +2450,14 @@ cont_export(EXPLORERS["pln-cont-st-fit"], _CONT_ST, "ST", _CONT_LV_ST, sheet="ST
 _cont_config(EXPLORERS["pln-cont-nat-fmm2"], _CONT_NAT_FMM2, "NAT", hier="WEAVE2")
 cont_export(EXPLORERS["pln-cont-nat-fmm2"], _CONT_NAT_FMM2, "NAT", _CONT_LV, hier="WEAVE2", sheet="NAT-" + _FMM2)
 _cont_config(EXPLORERS["pln-cont-st-fmm2"], _CONT_ST_FMM2, "ST", _CONT_LV_ST, hier="WEAVE2", freeze=["_d_ST_CD", "_d_ST_NM"])
+# 17-Dec-2026 (user: "SAVE FOR EVERYONE only can be done by Deepak Tiwari V19258"): the view everyone sees on the four
+# Contribution reports (columns, hidden columns, layout, names, formats) is saved only by him; others change their own view
+for _code in ("pln-cont-nat-fit", "pln-cont-st-fit", "pln-cont-nat-fmm2", "pln-cont-st-fmm2", "pln-cont-nat-sz"):
+    EXPLORERS[_code].cfg_editors = {"V19258"}
 cont_export(EXPLORERS["pln-cont-st-fmm2"], _CONT_ST_FMM2, "ST", _CONT_LV_ST, hier="WEAVE2", sheet="ST-" + _FMM2)
+_cont_config(EXPLORERS["pln-cont-nat-sz"], _CONT_NAT_SZ, "NAT", _CONT_LV_SZ, hier="SZ")
+cont_export(EXPLORERS["pln-cont-nat-sz"], _CONT_NAT_SZ, "NAT", _CONT_LV_SZ, hier="SZ", sheet="NAT-SZ",
+            table="V2RETAIL.AKS_BRONZE.CONT_REPORT_SZ_NAT")
 
 
 def routers():
