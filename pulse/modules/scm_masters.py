@@ -37,12 +37,145 @@ def _norm(s):
     return re.sub(r"\s+", " ", str(s or "")).strip()
 
 
+def _calc_sql(c):
+    """A calculated column (spec "calc" = terms, each a list of VALS indexes multiplied together; the terms added up).
+    One term: blank when any factor is blank. More terms: blank when the first is, the others count 0 when blank."""
+    # a factor is a VALS index of this sheet's row (a.), or "s<n>" = VALS[n] of the joined SUMMARY row (s., sheet "join" below)
+    f = lambda i: "TRY_TO_DOUBLE(s.VALS[%d]::VARCHAR)" % int(i[1:]) if isinstance(i, str) else "TRY_TO_DOUBLE(a.VALS[%d]::VARCHAR)" % int(i)   # noqa: E731
+    terms = [" * ".join(f(i) for i in t) for t in c["calc"]]
+    if len(terms) == 1:
+        return "(%s) AS %s" % (terms[0], c["col"])
+    return "IFF((%s) IS NULL, NULL, %s) AS %s" % (terms[0], " + ".join("COALESCE(%s, 0)" % t for t in terms), c["col"])
+
+
 def _sheet_sql(code, s):
     if not (_SAFE.match(code) and _SAFE.match(s["key"])):
         raise HTTPException(400, "Bad report.")
-    sel = ", ".join(("TRY_TO_DOUBLE(VALS[%d]::VARCHAR) AS %s" if c.get("sqlnum") else "VALS[%d]::VARCHAR AS %s") % (c["i"], c["col"])
+    sel = ", ".join(_calc_sql(c) if c.get("calc") else
+                    ("TRY_TO_DOUBLE(a.VALS[%d]::VARCHAR) AS %s" if c.get("sqlnum") else "a.VALS[%d]::VARCHAR AS %s") % (c["i"], c["col"])
                     for c in s["columns"]) or "NULL AS C001"
-    return "SELECT %s FROM %s WHERE REPORT = '%s' AND SHEET = '%s' ORDER BY XL_ROW" % (sel, TABLE, code, s["key"])
+    j, join = s.get("join"), ""
+    if j:   # ALL ROUTES: each route's TOTAL (ROUND TRIP) row joined to its SUMMARY row (SL NO. n = ROUTE-n)
+        join = (" LEFT JOIN %s s ON s.REPORT = a.REPORT AND s.SHEET = 'SUMMARY' AND TRY_TO_NUMBER(s.VALS[%d]::VARCHAR) = "
+                "TRY_TO_NUMBER(REGEXP_SUBSTR(a.VALS[%d]::VARCHAR, '[0-9]+')) AND UPPER(a.VALS[%d]::VARCHAR) LIKE 'TOTAL (ROUND TRIP)%%'"
+                % (TABLE, int(j["sl"]), int(j["route"]), int(j["loc"])))
+    return "SELECT %s FROM %s a%s WHERE a.REPORT = '%s' AND a.SHEET = '%s' ORDER BY a.XL_ROW" % (sel, TABLE, join, code, s["key"])
+
+
+# Default view (17-Dec-2026, V64150: "the default view is this"): the columns a report opens with, on every sheet; the others are
+# hidden (spec "xhide") and come back from the page's "Columns" picker (Show all / a tick each / Default view).
+DEFAULT_VIEW = {
+    "scm-freight-rate-comparison": ["S. No.", "Origin", "Hub Code", "Hub Name", "Hub PIN", "Distance (km)",
+                                    "L1 Rate", "L1 Transporter", "L2 Rate", "L2 Transporter", "L3 Rate", "L3 Transporter"],
+}
+
+
+# ... or the columns a report opens without (17-Dec-2026, V64150: "hide the hyperlink column in maker checker report").
+DEFAULT_HIDE = {
+    "scm-logops-maker-checker": ["HYPERLINK"],
+    "scm-logops-tcode-master": ["HL"],   # "also in the t-code report"
+}
+
+
+# Column layout (17-Dec-2026, V64150: "fix the table row and columns and text allignment properly for these 3 reports"):
+# heading -> (width px, align c / l). Codes, serial numbers, types and times centred; long text left, wrapped inside its width.
+_C, _L = "c", "l"
+LAYOUT = {
+    "scm-logops-maker-checker": {
+        "S. NO": (55, _C), "LOC NAME": (140, _L), "LOC CODE": (80, _C), "DEPT": (90, _C), "SUB DEPARTMENT-1": (140, _L),
+        "SUB DEPARTMENT-2": (140, _L), "SUBJECT": (170, _L), "PARAMETERS": (200, _L), "RPT SN.": (60, _C),
+        "REPORT NAME": (260, _L), "PATH": (100, _C), "HYPERLINK": (100, _C),
+        "EMP-CD": (85, _C), "NAME": (150, _L), "USER ID": (210, _L), "USER TYPE": (95, _C),
+    },
+    "scm-logops-tcode-master": {
+        "S.NO": (55, _C), "USER ID OWNER-EMP CD LOCATION": (130, _C), "DEPT": (90, _C), "SUB DEPARTMENT": (140, _L),
+        "SUBJECT": (160, _L), "REPORT NAME": (240, _L), "TIER TYPE": (90, _C), "PROCESS TYPE": (110, _C),
+        "PROCESS S.NO": (80, _C), "PROCESS NAME": (220, _L), "APPLICATION NAME": (120, _C), "HL": (80, _C),
+        "T-CODE": (220, _L), "T-CODE PURPOSE": (300, _L),
+    },
+    "scm-logops-yes-no": {
+        "S. NO.": (55, _C), "LOC CODE": (80, _C), "DEPT": (80, _C), "SUB DEPT": (120, _L), "DESG": (100, _C),
+        "NAME": (150, _L), "E-CODE": (80, _C), "KRA": (320, _L), "TASK TYPE": (110, _C), "REPORT REVIEW": (260, _L),
+        "FREQ": (90, _C), "FROM": (80, _C), "TO": (80, _C), "TIME (HR)": (80, _C), "DAY": (90, _C),
+    },
+    "scm-logops-frk-cla-hr": {   # LOG-OPS > HR, same day
+        "S NO.": (60, _C), "DESIGNATION": (220, _L), "NAME": (180, _L), "E-CODE": (90, _C), "RESPONSIBILITY": (320, _L),
+        "SHIFT": (90, _C), "IN TIME": (85, _C), "OUT TIME": (85, _C),
+    },
+}
+
+
+# Calculated columns (17-Dec-2026, V64150, ROUTE MASTER MXL / SXL SUMMARY): "int day * PER DAY/VEH.RENT", "int day * PER DAY/DRV.SALY."
+# and Total Route Cost RT = itself + those two. Worked out when the page reads the rows (not stored), so they follow every reload.
+# sheet key -> [(new heading or an existing one to replace, [[factor headings], ...] added up)]
+_ROUTE_CALC = [
+    ("INT DAY VEH.RENT (₹)", [["INT DAY", "PER DAY/VEH.RENT"]]),
+    ("INT DAY DRV.SALY. (₹)", [["INT DAY", "PER DAY/DRV.SALY."]]),
+    ("Total Route Cost RT (₹)", [["Total Route Cost RT (₹)"], ["INT DAY", "PER DAY/VEH.RENT"], ["INT DAY", "PER DAY/DRV.SALY."]]),
+]
+# ALL ROUTES (same day, "its should also replicate in the all routes tabs also the total will match with the summary total"): the same
+# two columns on each route's TOTAL (ROUND TRIP) row, from its SUMMARY row ("S>" = a SUMMARY heading); that row's Total Route Cost RT
+# = the Excel's + both, so it equals the SUMMARY's. Milestone and ONE WAY rows stay as in the Excel.
+_ROUTE_ALL_CALC = [
+    ("INT DAY VEH.RENT (₹)", [["S>INT DAY", "S>PER DAY/VEH.RENT"]]),
+    ("INT DAY DRV.SALY. (₹)", [["S>INT DAY", "S>PER DAY/DRV.SALY."]]),
+    ("Total Route Cost RT (₹)", [["Total Route Cost RT (₹)"], ["S>INT DAY", "S>PER DAY/VEH.RENT"], ["S>INT DAY", "S>PER DAY/DRV.SALY."]]),
+]
+_ROUTE_ALL_JOIN = {"sl": "S>SL NO.", "route": "ROUTE NO.", "loc": "Milestone / Location"}
+CALC = {code: {"SUMMARY": _ROUTE_CALC, "ALL-ROUTES": _ROUTE_ALL_CALC} for code in ("scm-route-master", "scm-route-master-sxl")}
+JOIN = {code: {"ALL-ROUTES": _ROUTE_ALL_JOIN} for code in ("scm-route-master", "scm-route-master-sxl")}
+
+
+def _calc_cols(code, spec):
+    own = lambda s: {_norm(c["name"]).upper(): c["i"] for c in s["columns"] if not c.get("calc")}   # noqa: E731  (the Excel's own columns)
+    summ = next((own(s) for s in spec.get("sheets", []) if s.get("key") == "SUMMARY"), {})
+
+    def pos(n, idx):   # a heading -> its VALS index; "S>heading" -> "s<index>" on the SUMMARY sheet
+        return "s%d" % summ[_norm(n[2:]).upper()] if n.startswith("S>") else idx[_norm(n).upper()]
+
+    for s in spec.get("sheets", []):
+        todo = CALC.get(code, {}).get(s.get("key"))
+        if not todo:
+            continue
+        cols = s["columns"]
+        idx = own(s)
+        jn = JOIN.get(code, {}).get(s.get("key"))
+        if jn:
+            try:
+                s["join"] = {k: int(str(pos(v, idx)).lstrip("s")) for k, v in jn.items()}
+            except KeyError:
+                continue   # a heading it joins on is gone: the tab stays as in the Excel
+        for name, terms in todo:
+            try:
+                calc = [[pos(n, idx) for n in t] for t in terms]
+            except KeyError:
+                continue   # the Excel no longer has a factor: leave the column out
+            old = next((c for c in cols if _norm(c["name"]).upper() == _norm(name).upper()), None)
+            if old is not None:
+                old["calc"] = calc
+                continue
+            last = cols[-1]
+            n = max(int(c["col"][1:]) for c in cols) + 1
+            cols.append({"col": "C%03d" % n, "i": -1, "name": name, "groups": [], "fmt": "num", "bg": last.get("bg"), "fg": last.get("fg"),
+                         "sqlnum": True, "dp": 2, "calc": calc})
+    return spec
+
+
+def _default_view(code, spec):
+    spec = _calc_cols(code, spec)
+    show = {_norm(n).upper() for n in DEFAULT_VIEW.get(code, [])}
+    hide = {_norm(n).upper() for n in DEFAULT_HIDE.get(code, [])}
+    lay = {_norm(k).upper(): v for k, v in LAYOUT.get(code, {}).items()}
+    if not show and not hide and not lay:
+        return spec
+    for s in spec.get("sheets", []):
+        for c in s.get("columns", []):
+            n = _norm(c.get("name")).upper()
+            if (show and n not in show) or n in hide:
+                c["xhide"] = True
+            if n in lay:
+                c["cw"], c["al"] = lay[n]
+    return spec
 
 
 class MasterPack(LivePack):
@@ -51,7 +184,7 @@ class MasterPack(LivePack):
     def __init__(self, spec):
         code = spec["code"]
         self.master = code
-        super().__init__("scmm-" + code, "%s/%s" % (API, code), "%s/%s" % (PAGE, code), spec, spec["title"],
+        super().__init__("scmm-" + code, "%s/%s" % (API, code), "%s/%s" % (PAGE, code), _default_view(code, spec), spec["title"],
                          lambda sql, p=None: _read(sql, p), self._sql_for, "", tree="dept:WAREHOUSE")
 
     def _sql_for(self, key):   # not used: _sql reads the current spec
@@ -61,6 +194,7 @@ class MasterPack(LivePack):
         return _sheet_sql(self.master, self.sheet(key))
 
     def _set_spec(self, spec):
+        spec = _default_view(self.master, spec)
         self.spec = spec
         self.by_key = {s["key"]: s for s in spec["sheets"]}
 
@@ -228,6 +362,7 @@ def page_body(body, code):
             .replace("Hierarchy Tracker - Manpower Plan", title)
             .replace("BGT vs ACT vs EXCESS per role · territory / zone / cluster / store · ", src)
             .replace("custom:retailsupport|Retail Support", "dept:WAREHOUSE|SCM")
+            .replace("<body ", "<body data-colpick ", 1)   # 17-Dec-2026: the "Columns" picker (show / hide columns) on every SCM master
             .replace("/reports?tree=custom:retailsupport\">Back to Retail Support", "/reports?tree=dept:WAREHOUSE\">Back to SCM")
             .replace("</head>", "<style>.tabgrp.one>b{display:none}"   # just the Excel's sheet tabs
                      ".rs-tile.xwarn{background:#FFF2CC;color:#7A5200}.rs-tile.xwarn .l{color:#7A5200}"

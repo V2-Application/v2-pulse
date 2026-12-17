@@ -2,6 +2,8 @@ set client_encoding = 'UTF8';
 -- Reports > SCM (dept:WAREHOUSE) > SCM > LOG-OPS > MASTER: the logistics master folders (16-Dec-2026, V64150: "create these folders
 -- under SCM > SCM LOG-OPS > MASTER" - the list of the Logistics share). Empty folders, in the share's order (sort_order 10, 20, ...);
 -- the two "19-" names are as in the share. Only a missing folder is added: a rename / move / order set later in the library stays.
+-- 17-Dec-2026 (V64150: "remove these folders"): 08 PETRO CARD, 09 SERVICE, 11 SCHEDULE, 12 DOCUMENT, 14 BIN, 15 PETRO PUMP,
+-- 16 VEHICLE CAPACITY, 17 VEHICLE GPS and 19-TPT RATE are no longer made here; remove_scm_logops_folders.sql removed them.
 -- Idempotent; run at start-up (seed.DEPLOY_FOLDER_SQL). (start-up runs only the first DO block of a deploy script)
 do $$
 declare
@@ -27,19 +29,10 @@ begin
       (50,  '05-EV MASTER'),
       (60,  '06-FASTAG MASTER'),
       (70,  '07-OUTWARD RATE MASTER'),
-      (80,  '08-PETRO CARD MASTER'),
-      (90,  '09-SERVICE MASTER'),
       (100, '10-TYRE MASTER'),
-      (110, '11-SCHEDULE MASTER'),
-      (120, '12-DOCUMENT MASTER'),
       (130, '13-RDC-HUB-ST MASTER'),
-      (140, '14-BIN MASTER'),
-      (150, '15-PETRO PUMP MASTER'),
-      (160, '16-VEHICLE CAPACITY MASTER'),
-      (170, '17-VEHICLE GPS MASTER'),
       (180, '18-VEHICLE BATTERY MASTER'),
       (190, '19-GPS LOCK MASTER'),
-      (200, '19-TPT RATE MASTER'),
       (210, '20-VEHICLE ONLINE PAPER MASTER REPORT-2025')) v(ord, name)
   loop
     if not exists (select 1 from nav.folder where parent_id = pl.id and lower(trim(name)) = lower(r.name) and not is_archived) then

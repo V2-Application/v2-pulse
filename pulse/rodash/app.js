@@ -282,10 +282,17 @@
   function vlab(r, l) {
     return VLAB[l].map(function (h) { return h === "TERRITORY" ? terr(r.zone) : h === "ZONE" ? dname("ZONE", r.zone) : h === "CLUSTER" ? dname("CLUSTER", r.cluster) : h === "STATE" ? r.state : h === "ST CD" ? r.code : r.name; });
   }
-  function inScope(rows) {   // store rows of the picked territory / zone
+  function inScope(rows) {   // store rows of the picked territory / zone / cluster / store (17-Dec-2026: cluster and store added)
     var sc = st.scope, v = sc.slice(2);
-    return sc ? rows.filter(function (r) { return sc[0] === "T" ? terr(r.zone) === v : sc[0] === "S" ? up(r.state) === up(v) : norm(r.zone) === v; }) : rows;
+    return sc ? rows.filter(function (r) {
+      return sc[0] === "T" ? terr(r.zone) === v : sc[0] === "S" ? up(r.state) === up(v) : sc[0] === "C" ? norm(r.cluster) === v
+           : sc[0] === "P" ? up(r.code) === up(v) : norm(r.zone) === v;
+    }) : rows;
   }
+  // 17-Dec-2026 (user): the hierarchy levels a card still breaks down by under the picked filter - a territory shows state, zone, cluster,
+  // store; a zone shows state, cluster, store; a cluster (or a store) shows stores only. Other breakdowns (season, role ...) stay.
+  var HIDE_LV = { T: ["TERRITORY"], Z: ["TERRITORY", "ZONE"], C: ["TERRITORY", "ZONE", "CLUSTER", "STATE", "SLAB"], P: ["TERRITORY", "ZONE", "CLUSTER", "STATE", "SLAB"] };
+  function lvHidden(L) { return !!st.scope && (HIDE_LV[st.scope[0]] || []).indexOf(L) >= 0; }
   // a model like a report sheet's: label columns, then one column per measure (its group = the chip), TOTAL row first
   function vmodel(c, rows, l) {
     var defs = VDEF[c.virtual], lab = VLAB[l], groups = {}, order = [], tot = { __N: 0 };
@@ -416,6 +423,28 @@
       });
     }
     if (tz === "S:") return Promise.resolve({ row: null, label: v, none: true });   // report sheets are kept by territory / zone, not state
+    if (tz === "C:" || tz === "P:") {   // 17-Dec-2026: a cluster from the cluster sheet (else its stores summed); a store from the store sheet
+      var L2 = tz === "C:" && src(c, "CLUSTER") ? "CLUSTER" : src(c, "STORE") ? "STORE" : null;
+      if (!L2) return Promise.resolve({ row: null, label: v, none: true });
+      return Promise.all([L2 === "STORE" ? loadStoreAll(c) : load(c, L2), storeMap()]).then(function (z) {
+        var m = z[0], at = z[1] || {};
+        if (!m) return { row: null, label: v, none: true };
+        g = regroup(c, m, g);
+        if (!g) return { row: null, m: m, label: v, none: true };
+        var sc2 = -1; m.lab.forEach(function (k) { if (sc2 < 0 && SCD.test(up(norm(m.cols[k].name)))) sc2 = k; });
+        var hit = rowsOf(m, g).filter(function (r) {
+          if (isTot(m, r)) return false;
+          if (L2 === "CLUSTER") return m.cc >= 0 && norm(r[m.cc]) === v;
+          if (sc2 < 0) return false;
+          var code = up(norm(r[sc2]));
+          return tz === "P:" ? code === up(v) : m.cc >= 0 && norm(r[m.cc]) ? norm(r[m.cc]) === v : (at[code] || {}).cluster === v;
+        });
+        var lab = tz === "P:" ? sname(v) : v;
+        if (!hit.length) return { row: null, m: m, g: g, label: lab };
+        if (hit.length === 1) return { row: hit[0], m: m, g: g, label: lab };
+        return { row: aggregate(m, hit, g), m: m, g: g, label: lab, note: "≈ summed over " + hit.length + " stores" };
+      });
+    }
     var lvl = tz === "T:" ? "TERRITORY" : "ZONE";
     var has = !!src(c, lvl);
     return load(c, has ? lvl : "ZONE").then(function (m) {
@@ -462,7 +491,7 @@
       });
       return mets.length ? { key: g.key, label: g.label, split: g.split, mets: mets, all: g } : null;
     }).filter(Boolean).concat((c.__g && c.lists || []).filter(function (L) {
-      return (!re || re.test(up(L.label))) && (!q || (L.label + " " + c.title).toLowerCase().indexOf(q) >= 0);
+      return !lvHidden(L.level) && (!re || re.test(up(L.label))) && (!q || (L.label + " " + c.title).toLowerCase().indexOf(q) >= 0);
     }).map(function (L) { return { key: "LIST:" + L.label, label: L.label, list: L, mets: [] }; }));
   }
 
@@ -556,7 +585,7 @@
         var labs = res.g.mets.map(function (x) { return x.label; });
         g = { key: g.key, label: g.label, mets: g.mets.map(function (x) { var k = labs.indexOf(x.label); return k < 0 ? null : res.g.mets[k]; }).filter(Boolean) };
       }
-      if (!res.row) { box.innerHTML = '<div class="msg" style="grid-column:1/-1">' + (res.none ? "This report has no " + (st.scope[0] === "T" ? "territory" : st.scope[0] === "S" ? "state" : "zone") + " view." : "No rows for " + esc(res.label) + ".") + "</div>"; return; }
+      if (!res.row) { box.innerHTML = '<div class="msg" style="grid-column:1/-1">' + (res.none ? "This report has no " + ({ T: "territory", S: "state", C: "cluster", P: "store" }[st.scope[0]] || "zone") + " view." : "No rows for " + esc(res.label) + ".") + "</div>"; return; }
       var bar = null;
       box.innerHTML = g.mets.map(function (x) {
         var v = res.row[x.i];
@@ -921,8 +950,15 @@
   function cardOf(id) { return KX[id] || CARDS.filter(function (c) { return c.id === id; })[0]; }
   var PENDING = {
   };
-  function scopeName() { return !st.scope ? "TOTAL" : st.scope[0] === "Z" ? dname("ZONE", st.scope.slice(2)) : st.scope[0] === "S" ? "STATE " + st.scope.slice(2) : st.scope.slice(2); }
+  function scopeName() {
+    var v = st.scope.slice(2);
+    return !st.scope ? "TOTAL" : st.scope[0] === "Z" ? dname("ZONE", v) : st.scope[0] === "S" ? "STATE " + v : st.scope[0] === "C" ? v + (NAMES.CLUSTER[up(v)] ? " · " + NAMES.CLUSTER[up(v)] : "")
+         : st.scope[0] === "P" ? sname(v) : v;
+  }
   function pathOf(c) { return (c.groups || []).map(norm).filter(Boolean).concat([norm(c.name)]).join(" / ").toUpperCase(); }
+  // 17-Dec-2026 (user: MANPOWER SHORT / EXCESS showed "columns not found"): the HR Dashboard's 13-Dec layout heads the total
+  // "TOTAL STAFF AS PER SEAT MASTER" (was TOTAL)
+  var HRTOT = "HIERARCHY BGT VS ACT / TOTAL STAFF AS PER SEAT MASTER";
   function colOf(m, p) {
     p = up(p);
     for (var i = 0; i < m.cols.length; i++) if (pathOf(m.cols[i]) === p) return i;
@@ -949,7 +985,7 @@
   }
   // a report's figures: TOTAL / scope from its zone-wise sheet, the breakdown from its zone- or cluster-wise sheet
   // a report's figures from its store-wise sheet, each store placed by the store map (zone / state / cluster): the state scope and STATE WISE
-  var SCD = /^(ST ?[-_]? ?CD|ST ?CODE|STORE ?CODE|STORE ?CD|STOREID|STORE ID|EMP WORK LOC-CD)$/;
+  var SCD = /^(ST ?[-_]? ?CD|ST ?CODE|STORE ?CODE|STORE ?CD|STOREID|STORE ID|EMP WORK LOC-CD)$/, SCD0 = SCD;   // SCD0: the same, for functions that declare their own SCD
   // 10-Dec-2026: a report's store sheet comes 200 rows a page - every page is read (before, only the first 200 stores were summed)
   var STALL = {};
   function loadStoreAll(c) {
@@ -987,13 +1023,14 @@
   }
   function packVals(id, want, L, scope) {   // scope: overrides the picked Scope (09-Dec-2026: GRT cards = territory 2 only)
     var c = cardOf(id), lv = L === "CLUSTER" ? "CLUSTER" : "ZONE", sc0 = scope !== undefined ? scope : st.scope;
-    if ((sc0[0] === "S" || L === "STATE") && levelsOf(c).indexOf("STORE") >= 0) return packStore(c, want, L);
+    if ((sc0[0] === "S" || sc0[0] === "C" || sc0[0] === "P" || L === "STATE" || L === "STORE") && levelsOf(c).indexOf("STORE") >= 0) return packStore(c, want, L);
+    if (sc0[0] === "P") return Promise.reject(new Error("This report has no store-wise sheet: pick a cluster or zone."));
     // 10-Dec-2026 (user): active stores only - a report with a store sheet is summed from it (closed stores left out);
     // when that sheet lacks a column the zone / cluster sheet is used as before (it cannot leave out a closed store)
     if (scope === undefined && levelsOf(c).indexOf("STORE") >= 0)
       return packStore(c, want, L, true).catch(function (e) { if (e && e.fallback) return packZone(); throw e; });
     return packZone();
-    function packZone() { return Promise.all([load(c, "ZONE"), lv === "ZONE" ? null : load(c, lv)]).then(function (ms) {
+    function packZone() { return Promise.all([load(c, sc0[0] === "C" && src(c, "CLUSTER") ? "CLUSTER" : "ZONE"), lv === "ZONE" ? null : load(c, lv)]).then(function (ms) {
       var m = ms[0], mb = ms[1] || ms[0];
       if (!m) throw new Error("No zone view.");
       function cols(mm) {
@@ -1009,11 +1046,12 @@
       if (sc[0] === "S") throw new Error("State view: this report has no store-wise sheet, so it can't be cut by state. Pick TOTAL or a zone.");
       function inSc(mm, r) {
         if (!sc) return true;
+        if (sc[0] === "C") return mm.cc >= 0 && norm(r[mm.cc]) === v;
         var z = mm.zc >= 0 ? norm(r[mm.zc]) : "";
         if (!z && mm.tc >= 0 && sc[0] === "T") return norm(r[mm.tc]) === v;
         return sc[0] === "T" ? z.indexOf(v + "-") === 0 : z === v;
       }
-      var body = m.rows.filter(function (r) { return !isTot(m, r) && m.zc >= 0 && norm(r[m.zc]) && inSc(m, r); });
+      var body = m.rows.filter(function (r) { return !isTot(m, r) && (m.zc >= 0 && norm(r[m.zc]) || sc[0] === "C") && inSc(m, r); });
       var t = !sc ? (m.rows.filter(function (r) { return isTot(m, r); })[0] || m.sub) : null;
       var kc = lv === "CLUSTER" ? mb.cc : mb.zc;
       var rows = kc < 0 ? [] : mb.rows.filter(function (r) { return !isTot(mb, r) && norm(r[kc]) && inSc(mb, r); })
@@ -1162,7 +1200,12 @@
       : "No source found for '" + q + "' in Snowflake, the retail app (Karma) or V2Pulse. Tell me where the team records it (app screen, checklist or sheet) and I'll trace it." };
     return { k: "pending", why: "No source mapped yet." };
   }
-  function kpiLevels(x) {
+  function kpiLevels(x) {   // 17-Dec-2026: the card's breakdowns less the levels above the picked filter; a cluster / store adds STORE
+    var lv = kpiLevels0(x).filter(function (l) { return !lvHidden(l); }), sc = st.scope[0];
+    if ((sc === "C" || sc === "P") && lv.indexOf("STORE") < 0 && kpiLevels0(x).length) lv.push("STORE");
+    return lv;
+  }
+  function kpiLevels0(x) {
     var o = kpiOf(x);
     switch (o.k) {
       case "sale": return st.month ? ST3.concat(["SLAB"]) : ST3.concat(["SSN", "SLAB"]);
@@ -1427,7 +1470,7 @@
       });
     }
     if (o.k === "hrgrp" && o.what === "SHORTAGE") {   // 08-Dec-2026: per store BGT - ACT where short, summed (an excess elsewhere does not offset it)
-      var SD = [["SM", "SM"], ["ASM", "ASM"], ["FM", "FM"], ["DCH", "DC HEAD"], ["LP", "LP"], ["TOTAL", "TOTAL"]], sw = {};
+      var SD = [["SM", "SM"], ["ASM", "ASM"], ["FM", "FM"], ["DCH", "DC HEAD"], ["LP", "LP"], ["TOTAL", "TOTAL STAFF AS PER SEAT MASTER"]], sw = {};
       SD.forEach(function (g, i) { sw["b" + i] = "HIERARCHY BGT VS ACT / " + g[1] + " / BGT"; sw["a" + i] = "HIERARCHY BGT VS ACT / " + g[1] + " / ACT"; });
       var hc = cardOf("hrd");
       return Promise.all([load(hc, "STORE"), storeMap()]).then(function (r) {
@@ -1472,7 +1515,7 @@
     if (o.k === "hrgrp" && o.what === "VACANT") {   // one card: BGT / ACT / SHORT / EXCESS per designation (HR Dashboard hierarchy BGT vs ACT)
       // 10-Dec-2026 (user): SHORT and EXCESS shown apart (tiles + grid columns), worked out store by store: a store's short is not offset by another's excess
       var DG = [["NON-MGMT", null], ["SM", "SM"], ["ASM", "ASM"], ["FM", "FM"], ["DCH", "DC HEAD"], ["LP", "LP"]], hw = {};
-      hw.b = "HIERARCHY BGT VS ACT / TOTAL / BGT"; hw.a = "HIERARCHY BGT VS ACT / TOTAL / ACT";
+      hw.b = HRTOT + " / BGT"; hw.a = HRTOT + " / ACT";
       DG.forEach(function (g, i) { if (g[1]) { hw["b" + i] = "HIERARCHY BGT VS ACT / " + g[1] + " / BGT"; hw["a" + i] = "HIERARCHY BGT VS ACT / " + g[1] + " / ACT"; } });
       var hcard = cardOf("hrd");
       return Promise.all([loadStoreAll(hcard), storeMap(), bundle()]).then(function (r) {
@@ -1587,8 +1630,8 @@
         gw[s[1] + "B"] = b + "BGT"; gw[s[1] + "P"] = b + "TD / PLAN"; gw[s[1] + "T"] = b + "TD / ACT"; gw[s[1] + "M"] = b + "MTD / ACT"; gw[s[1] + "L"] = b + "BALANCE QTY"; gw[s[1] + "Q"] = b + "MTD / PLAN";
       });
       // 09-Dec-2026 (user): territory 2 only. TOTAL -> T2; a T1 territory / zone has nothing to show; a T2 zone stays as picked
-      var gsc = st.scope || "T:T2";
-      if ((gsc[0] === "T" && gsc !== "T:T2") || (gsc[0] === "Z" && gsc.indexOf("Z:T2-") !== 0))
+      var gsc = st.scope || "T:T2", gz = scopeZone();
+      if ((gsc[0] === "T" && gsc !== "T:T2") || ((gsc[0] === "Z" || gsc[0] === "C" || gsc[0] === "P") && gz.indexOf("T2-") !== 0))
         return Promise.reject(new Error("GRT BGT VS ACT is for territory 2 stores only: pick TOTAL, TERRITORY T2 or a T2 zone."));
       // 10-Dec-2026 (user): STORE tab = the report's store sheet (MAIN, one row per store, 200 a page), T2 stores of the scope
       function grtStores() {
@@ -1607,7 +1650,9 @@
           Object.keys(gw).forEach(function (k) { ix[k] = ci(gw[k]); });
           if (sc < 0 || tc < 0) throw new Error("Productivity report store sheet: store code or territory column not found.");
           return all.filter(function (r) {
-            return norm(r[sc]) && up(norm(r[tc])) === "T2" && (gsc[0] !== "Z" || up(norm(r[zc])) === up(gsc.slice(2)));
+            var a = HFAT[up(norm(r[sc]))] || {};
+            return norm(r[sc]) && up(norm(r[tc])) === "T2" && (gsc[0] !== "Z" || up(norm(r[zc])) === up(gsc.slice(2))) &&
+                   (gsc[0] !== "C" || a.cluster === gsc.slice(2)) && (gsc[0] !== "P" || up(norm(r[sc])) === up(gsc.slice(2)));
           }).map(function (r) {
             var o = {}; Object.keys(ix).forEach(function (k) { o[k] = ix[k] >= 0 ? n(r[ix[k]]) : null; });
             return [sname(r[sc], nc >= 0 ? r[nc] : ""), o];
@@ -1666,7 +1711,7 @@
       var D = o.d === "DCH" ? "DC HEAD" : o.d, MG = ["SM", "ASM", "FM", "LP", "DC HEAD"], want = {};
       if (D) { want.b = "HIERARCHY BGT VS ACT / " + D + " / BGT"; want.a = "HIERARCHY BGT VS ACT / " + D + " / ACT"; }
       else {
-        want.b = "HIERARCHY BGT VS ACT / TOTAL / BGT"; want.a = "HIERARCHY BGT VS ACT / TOTAL / ACT";
+        want.b = HRTOT + " / BGT"; want.a = HRTOT + " / ACT";
         MG.forEach(function (g, i) { want["b" + i] = "HIERARCHY BGT VS ACT / " + g + " / BGT"; want["a" + i] = "HIERARCHY BGT VS ACT / " + g + " / ACT"; });
       }
       var bg = function (b) { var s = b.b; if (!D) MG.forEach(function (g, i) { s -= b["b" + i] || 0; }); return s; };
@@ -2191,7 +2236,8 @@
       var bag = terr ? TS : ZS; if (!bag[v]) { bag[v] = 1; add = true; }
     });
     if (!add) return;
-    var sel = document.getElementById("scope"), cur = sel.value;
+    var sel = document.getElementById("scope"); if (!sel) return;
+    var cur = sel.value;
     function opts(bag, p, lab) {
       var ks = Object.keys(bag).sort(function (a, b) { return a.localeCompare(b, "en", { numeric: true }); });
       var one = lab === "TERRITORIES" ? "TERRITORY" : lab === "STATES" ? "STATE" : "ZONE";
@@ -2208,7 +2254,10 @@
   function openDlg(c) {
     if (!c.__g) return;
     D.c = c; D.sort = null;
-    var lv = levelsOf(c), want = st.scope.slice(0, 2) === "T:" ? "ZONE" : st.scope ? (lv.indexOf("CLUSTER") >= 0 ? "CLUSTER" : "ZONE") : baseLevel(c);
+    var lv0 = levelsOf(c), lv = lv0.filter(function (l) { return !lvHidden(l); }), sk = st.scope[0];
+    if (!lv.length) lv = lv0;
+    var want = sk === "T" ? "ZONE" : sk === "Z" ? (lv.indexOf("CLUSTER") >= 0 ? "CLUSTER" : "STORE") : sk === "C" || sk === "P" ? "STORE" : baseLevel(c);
+    if (lv.indexOf(want) < 0) want = lv[0];
     D.lvl = st.__dl || (lv.indexOf(want) >= 0 ? want : baseLevel(c));
     var gs = (c.__shown && c.__shown.length ? c.__shown : c.__g).filter(function (g) { return !g.list; });
     if (!gs.length) gs = c.__g;
@@ -2242,11 +2291,23 @@
       if (!g) { box.innerHTML = '<div class="msg">' + esc(gsel.label) + " is not on the " + esc(D.lvl.toLowerCase()) + " wise sheet. Pick another level or group.</div>"; return; }
       var mets = gsel.mets.length && gsel.all ? g.mets.filter(function (x) { return gsel.mets.some(function (y) { return y.label === x.label; }); }) : g.mets;
       var rows = rowsOf(m, g.split !== undefined ? g : null), f = null;
-      if (st.scope && !c.noscope) {   // the picked territory / zone: its rows (TOTAL kept when the sheet has the scope column)
-        var v = st.scope.slice(2), T = st.scope[0] === "T", col = T ? (m.tc >= 0 ? m.tc : m.zc) : m.zc;
-        if (col >= 0) {
-          rows = rows.filter(function (r) { var x = norm(r[col]); return isTot(m, r) || (T && col === m.zc ? x.indexOf(v + "-") === 0 : x === v); });
-          if (!(T && col === m.zc)) { f = {}; f[col] = [v]; }
+      if (st.scope && !c.noscope) {   // the picked territory / zone / cluster / store: its rows (TOTAL kept); 17-Dec-2026: cluster and store,
+        // a row placed by its own zone / cluster column, else by its store code on the store master
+        var v = st.scope.slice(2), K = st.scope[0], scc = -1;
+        m.lab.forEach(function (k) { if (scc < 0 && SCD0.test(up(norm(m.cols[k].name)))) scc = k; });
+        if (m.tc >= 0 || m.zc >= 0 || m.cc >= 0 || scc >= 0) {
+          rows = rows.filter(function (r) {
+            if (isTot(m, r)) return true;
+            var code = scc >= 0 ? up(norm(r[scc])) : "", a = code ? HFAT[code] || {} : {};
+            var z = m.zc >= 0 ? norm(r[m.zc]) : norm(a.zone), cl = m.cc >= 0 ? norm(r[m.cc]) : norm(a.cluster);
+            if (K === "T") return m.tc >= 0 ? norm(r[m.tc]) === v : z.indexOf(v + "-") === 0;
+            if (K === "Z") return z === v;
+            if (K === "C") return cl === v;
+            if (K === "P") return code === up(v);
+            return K === "S" ? up(a.state) === up(v) : true;
+          });
+          var fc = K === "T" ? m.tc : K === "Z" ? m.zc : K === "C" ? m.cc : K === "P" ? scc : -1;
+          if (fc >= 0) { f = {}; f[fc] = [v]; }
         }
       }
       var tot = rows.filter(function (r) { return isTot(m, r); }), body = rows.filter(function (r) { return !isTot(m, r); });
@@ -2314,7 +2375,48 @@
     try { localStorage.setItem("rodash-theme", t); } catch (e) { /* no storage */ }
     themeBtn();
   });
-  document.getElementById("scope").addEventListener("change", function (e) { st.scope = e.target.value; render(); });
+  // 17-Dec-2026 (user): Territory / Zone / Cluster / Store filters instead of the Scope and Sort lists. Each list holds what the one above
+  // allows (from the store master, active stores); the deepest pick is the scope every card follows.
+  var HF = { T: "", Z: "", C: "", P: "" }, HFAT = {};
+  function scopeZone() {   // the zone of the picked zone / cluster / store ("" for TOTAL or a territory)
+    var k = st.scope[0], v = st.scope.slice(2);
+    if (k === "Z") return v;
+    if (k === "C") { for (var c in HFAT) if (HFAT[c].cluster === v) return HFAT[c].zone || ""; return ""; }
+    return k === "P" ? ((HFAT[up(v)] || {}).zone || "") : "";
+  }
+  function hfFill() {
+    var all = Object.keys(HFAT).map(function (k) { return HFAT[k]; }).filter(function (a) { return a.code && a.zone && (!ACTIVE || ACTIVE[up(a.code)]); });
+    function uniq(xs) { var o = {}; xs.forEach(function (x) { if (x) o[x] = 1; }); return Object.keys(o).sort(function (a, b) { return a.localeCompare(b, "en", { numeric: true }); }); }
+    var inT = all.filter(function (a) { return !HF.T || terr(a.zone) === HF.T; }), inZ = inT.filter(function (a) { return !HF.Z || norm(a.zone) === HF.Z; }),
+        inC = inZ.filter(function (a) { return !HF.C || norm(a.cluster) === HF.C; });
+    function put(id, label, vals, cur, name) {
+      var el = document.getElementById(id); if (!el) return;
+      el.innerHTML = '<option value="">' + label + "</option>" + vals.map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? " selected" : "") + ">" + esc(name(x)) + "</option>"; }).join("");
+    }
+    put("fT", "ALL TERRITORIES", uniq(all.map(function (a) { return terr(a.zone); })), HF.T, function (x) { return "TERRITORY " + x; });
+    put("fZ", "ALL ZONES", uniq(inT.map(function (a) { return norm(a.zone); })), HF.Z, function (x) { var h = NAMES.ZONE[up(x)]; return x + (h ? " · " + h : ""); });
+    put("fC", "ALL CLUSTERS", uniq(inZ.map(function (a) { return norm(a.cluster); })), HF.C, function (x) { var h = NAMES.CLUSTER[up(x)]; return x + (h ? " · " + h : ""); });
+    put("fP", "ALL STORES", uniq(inC.map(function (a) { return up(a.code); })), HF.P, function (x) { return sname(x); });
+  }
+  function hfApply() {
+    st.scope = HF.P ? "P:" + HF.P : HF.C ? "C:" + HF.C : HF.Z ? "Z:" + HF.Z : HF.T ? "T:" + HF.T : "";
+    KLV = {}; hfFill(); render();
+  }
+  (function () {
+    var ids = { fT: "T", fZ: "Z", fC: "C", fP: "P" }, order = ["T", "Z", "C", "P"];
+    Object.keys(ids).forEach(function (id) {
+      var el = document.getElementById(id); if (!el) return;
+      el.addEventListener("change", function () {
+        var k = ids[id]; HF[k] = el.value;
+        order.slice(order.indexOf(k) + 1).forEach(function (j) { HF[j] = ""; });   // a new pick clears the levels under it
+        if (HF.P && !HF.C) { var a = HFAT[HF.P] || {}; HF.C = norm(a.cluster); }   // a store picked straight away: its cluster / zone / territory follow
+        if ((HF.C || HF.P) && !HF.Z) { var b = HF.P ? HFAT[HF.P] || {} : Object.keys(HFAT).map(function (q) { return HFAT[q]; }).filter(function (q) { return norm(q.cluster) === HF.C; })[0] || {}; HF.Z = norm(b.zone); }
+        if (HF.Z && !HF.T) HF.T = terr(HF.Z);
+        hfApply();
+      });
+    });
+    Promise.all([storeMap(), bundle()]).then(function (r) { HFAT = r[0] || {}; hfFill(); }).catch(function () {});
+  })();
   (function () {   // 10-Dec-2026: Sort control - every card grid (a heading click on a card overrides it for that card)
     var ss = document.getElementById("ksort"); if (!ss) return;
     ss.addEventListener("change", function () { st.sort = ss.value; KSORT = {}; XL.forEach(function (x) { if (document.querySelector('.kpi[data-no="' + x[0] + '"]')) kfill(x); }); });

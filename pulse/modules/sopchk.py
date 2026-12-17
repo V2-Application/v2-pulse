@@ -1146,16 +1146,25 @@ def _apply(s, data, q, flt, skip=None):
     return out
 
 
+_DIGITS = re.compile(r"(\d+)")
+
+
+def _natural(v):
+    """Text in natural order (17-Dec-2026, user: ROUTE NO. filter ROUTE-1, ROUTE-2 ... ROUTE-10, not ROUTE-1, ROUTE-10, ROUTE-11 ...):
+    the digit runs compare as numbers, the rest as text (any case)."""
+    return tuple((0, int(p), "") if p.isdigit() else (1, 0, p) for p in _DIGITS.split(v.lower()) if p != "")
+
+
 def _order(num):
     def key(v):
         if v == "":
-            return (2, 0, "")
+            return (2, 0, ())
         if num:
             try:
-                return (0, float(v), "")
+                return (0, float(v), ())
             except ValueError:
                 pass
-        return (1, 0, v.lower())
+        return (1, 0, _natural(v))
     return key
 
 

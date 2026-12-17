@@ -982,7 +982,7 @@
   ],
   "order": 10,
   "source": "Logistics Excel ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx",
-  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-LOGISTICS\\02-OUTBOUND\\09-MASTER\\02-ROUTE MASTER\\ROUTE MASTER\\ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-LOGISTICS\\02-OUTBOUND\\09-MASTER\\02-ROUTE MASTER\\ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx",
   "xlsx": true,
   "sheets": [
    {
@@ -999,7 +999,7 @@
      {
       "col": "C001",
       "i": 0,
-      "name": "#",
+      "name": "SL NO.",
       "groups": [],
       "fmt": "num",
       "bg": "#2E75B6",
@@ -1112,6 +1112,64 @@
       "sqlnum": true,
       "fg": "#FFFFFF",
       "dp": 2
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "VEHICLE RENT",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "DRIVER SALARY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "INT DAY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "dp": 1
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "PER DAY/VEH.RENT",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "dp": 0
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "PER DAY/DRV.SALY.",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "dp": 0
      }
     ],
     "kpi": [
@@ -1160,7 +1218,7 @@
      {
       "col": "C001",
       "i": 0,
-      "name": "ROUTE",
+      "name": "ROUTE NO.",
       "groups": [],
       "fmt": "text",
       "bg": "#FFF2CC",
@@ -1170,7 +1228,7 @@
      {
       "col": "C002",
       "i": 1,
-      "name": "DC",
+      "name": "ROUTE",
       "groups": [],
       "fmt": "text",
       "bg": "#FFF2CC",
@@ -1180,7 +1238,7 @@
      {
       "col": "C003",
       "i": 2,
-      "name": "HUB",
+      "name": "DC",
       "groups": [],
       "fmt": "text",
       "bg": "#FFF2CC",
@@ -1190,7 +1248,17 @@
      {
       "col": "C004",
       "i": 3,
-      "name": "#",
+      "name": "HUB",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFF2CC",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "DROP POINT",
       "groups": [],
       "fmt": "num",
       "bg": "#2E75B6",
@@ -1199,8 +1267,8 @@
       "fg": "#FFFFFF"
      },
      {
-      "col": "C005",
-      "i": 4,
+      "col": "C006",
+      "i": 5,
       "name": "Milestone / Location",
       "groups": [],
       "fmt": "text",
@@ -1210,8 +1278,8 @@
       "fg": "#FFFFFF"
      },
      {
-      "col": "C006",
-      "i": 5,
+      "col": "C007",
+      "i": 6,
       "name": "Seg Dist (km)",
       "groups": [],
       "fmt": "num",
@@ -1221,20 +1289,9 @@
       "fg": "#FFFFFF"
      },
      {
-      "col": "C007",
-      "i": 6,
-      "name": "Cumul Dist (km)",
-      "groups": [],
-      "fmt": "num",
-      "bg": "#2E75B6",
-      "gbg": [],
-      "sqlnum": true,
-      "fg": "#FFFFFF"
-     },
-     {
       "col": "C008",
       "i": 7,
-      "name": "RT Cumul Dist (km)",
+      "name": "Cumul Dist (km)",
       "groups": [],
       "fmt": "num",
       "bg": "#2E75B6",
@@ -1245,18 +1302,18 @@
      {
       "col": "C009",
       "i": 8,
-      "name": "Toll Name (Between Milestones)",
+      "name": "RT Cumul Dist (km)",
       "groups": [],
-      "fmt": "text",
+      "fmt": "num",
       "bg": "#2E75B6",
       "gbg": [],
-      "sqlnum": false,
+      "sqlnum": true,
       "fg": "#FFFFFF"
      },
      {
       "col": "C010",
       "i": 9,
-      "name": "Toll Code",
+      "name": "Toll Name (Between Milestones)",
       "groups": [],
       "fmt": "text",
       "bg": "#2E75B6",
@@ -1267,9 +1324,9 @@
      {
       "col": "C011",
       "i": 10,
-      "name": "Toll Cost One Way (₹)",
+      "name": "Toll Code",
       "groups": [],
-      "fmt": "num",
+      "fmt": "text",
       "bg": "#2E75B6",
       "gbg": [],
       "sqlnum": false,
@@ -1278,7 +1335,7 @@
      {
       "col": "C012",
       "i": 11,
-      "name": "Seg Diesel (Litres)",
+      "name": "Toll Cost One Way (₹)",
       "groups": [],
       "fmt": "num",
       "bg": "#2E75B6",
@@ -1289,6 +1346,17 @@
      {
       "col": "C013",
       "i": 12,
+      "name": "Seg Diesel (Litres)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C014",
+      "i": 13,
       "name": "Cumul Diesel Cost (₹)",
       "groups": [],
       "fmt": "num",
@@ -1298,8 +1366,435 @@
       "fg": "#FFFFFF"
      },
      {
+      "col": "C015",
+      "i": 14,
+      "name": "Total Route Cost RT (₹)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF"
+     }
+    ],
+    "kpi": [
+     [
+      "distinct",
+      "ROUTES",
+      "ROUTE"
+     ],
+     [
+      "count",
+      "MILESTONES"
+     ],
+     [
+      "nonblank",
+      "TOLL POINTS",
+      "Toll Code"
+     ],
+     [
+      "sum_inr",
+      "TOLL ONE WAY",
+      "Toll Cost One Way.*"
+     ]
+    ]
+   }
+  ]
+ },
+ "scm-route-master-sxl": {
+  "code": "scm-route-master-sxl",
+  "title": "ROUTE MASTER - 19 HUBS (SXL)",
+  "folders": [
+   "02-ROUTE MASTER"
+  ],
+  "order": 15,
+  "source": "Logistics Excel ROUTE_MASTER_FOR-19-HUBS-SXL.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-LOGISTICS\\02-OUTBOUND\\09-MASTER\\02-ROUTE MASTER\\ROUTE_MASTER_FOR-19-HUBS-SXL.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "SUMMARY",
+    "sheet": "SUMMARY",
+    "kind": "one",
+    "title": "ROUTE MASTER - 19 HUBS (SXL) - SUMMARY",
+    "depth": 1,
+    "store_col": null,
+    "rows": 38,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "SL NO.",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "DC",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Hub",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "One-Way Dist (km)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "dp": 1
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Round Trip Dist (km)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "dp": 1
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "One-Way Toll (₹)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "dp": 0
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Round Trip Toll (₹)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "dp": 0
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "RT Diesel (Litres)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "dp": 2
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "RT Diesel Cost (₹)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "dp": 2
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Total Route Cost RT (₹)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "dp": 2
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "VEHICLE RENT",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "DRIVER SALARY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "INT DAY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "dp": 1
+     },
+     {
       "col": "C014",
       "i": 13,
+      "name": "PER DAY/VEH.RENT",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "dp": 0
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "PER DAY/DRV.SALY.",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "ROUTES"
+     ],
+     [
+      "distinct",
+      "DCS",
+      "DC"
+     ],
+     [
+      "distinct",
+      "HUBS",
+      "Hub"
+     ],
+     [
+      "sum",
+      "ROUND TRIP KM",
+      "Round Trip Dist \\(km\\)"
+     ],
+     [
+      "sum_inr",
+      "RT TOLL",
+      "Round Trip Toll.*"
+     ],
+     [
+      "sum_inr",
+      "TOTAL ROUTE COST RT",
+      "Total Route Cost RT.*"
+     ]
+    ]
+   },
+   {
+    "key": "ALL-ROUTES",
+    "sheet": "ALL ROUTES",
+    "kind": "one",
+    "title": "ROUTE MASTER - 19 HUBS (SXL) - ALL ROUTES",
+    "depth": 1,
+    "store_col": null,
+    "rows": 287,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "ROUTE NO.",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFF2CC",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "ROUTE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFF2CC",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "DC",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFF2CC",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "HUB",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFF2CC",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "DROP POINT",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Milestone / Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Seg Dist (km)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Cumul Dist (km)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "RT Cumul Dist (km)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Toll Name (Between Milestones)",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Toll Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Toll Cost One Way (₹)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Seg Diesel (Litres)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Cumul Diesel Cost (₹)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#2E75B6",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF"
+     },
+     {
+      "col": "C015",
+      "i": 14,
       "name": "Total Route Cost RT (₹)",
       "groups": [],
       "fmt": "num",
@@ -23453,6 +23948,1062 @@
       "top",
       "HUB / DIRECT",
       "HUB-DIRECT"
+     ]
+    ]
+   }
+  ]
+ },
+ "scm-logops-maker-checker": {
+  "code": "scm-logops-maker-checker",
+  "title": "MAKER-CHECKER",
+  "folders": [
+   "MAKER/CHECKER"
+  ],
+  "order": 10,
+  "source": "Logistics Excel NAVIGATION REPORT.xlsm",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-LOGISTICS\\00-CENTRAL\\01-MOTHER-GAP-DASHBOARD\\NAVIGATION REPORT.xlsm",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "MAKER-CHECKER",
+    "sheet": "MAKER-CHECKER",
+    "kind": "one",
+    "title": "MAKER-CHECKER - MAKER-CHECKER",
+    "depth": 2,
+    "store_col": null,
+    "rows": 76,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S. NO",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "LOC NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "LOC CODE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "DEPT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "SUB DEPARTMENT-1",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "SUB DEPARTMENT-2",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "SUBJECT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "PARAMETERS",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "RPT SN.",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "REPORT NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "PATH",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "HYPERLINK",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "EMP-CD",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "NAME",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "USER ID",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "USER TYPE",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "EMP-CD",
+      "groups": [
+       "FUNCTIONAL OWNER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "NAME",
+      "groups": [
+       "FUNCTIONAL OWNER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "USER ID",
+      "groups": [
+       "FUNCTIONAL OWNER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "USER TYPE",
+      "groups": [
+       "FUNCTIONAL OWNER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C025",
+      "i": 24,
+      "name": "EMP-CD",
+      "groups": [
+       "FUNCTIONAL OWNER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C026",
+      "i": 25,
+      "name": "NAME",
+      "groups": [
+       "FUNCTIONAL OWNER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C027",
+      "i": 26,
+      "name": "USER ID",
+      "groups": [
+       "FUNCTIONAL OWNER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C028",
+      "i": 27,
+      "name": "USER TYPE",
+      "groups": [
+       "FUNCTIONAL OWNER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C030",
+      "i": 29,
+      "name": "EMP-CD",
+      "groups": [
+       "FUNCTIONAL OWNER-3"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C031",
+      "i": 30,
+      "name": "NAME",
+      "groups": [
+       "FUNCTIONAL OWNER-3"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C032",
+      "i": 31,
+      "name": "USER ID",
+      "groups": [
+       "FUNCTIONAL OWNER-3"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C033",
+      "i": 32,
+      "name": "USER TYPE",
+      "groups": [
+       "FUNCTIONAL OWNER-3"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C035",
+      "i": 34,
+      "name": "EMP-CD",
+      "groups": [
+       "FUNCTIONAL OWNER-4"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C036",
+      "i": 35,
+      "name": "NAME",
+      "groups": [
+       "FUNCTIONAL OWNER-4"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C037",
+      "i": 36,
+      "name": "USER ID",
+      "groups": [
+       "FUNCTIONAL OWNER-4"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C038",
+      "i": 37,
+      "name": "USER TYPE",
+      "groups": [
+       "FUNCTIONAL OWNER-4"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C040",
+      "i": 39,
+      "name": "EMP-CD",
+      "groups": [
+       "FUNCTIONAL OWNER-5"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C041",
+      "i": 40,
+      "name": "NAME",
+      "groups": [
+       "FUNCTIONAL OWNER-5"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C042",
+      "i": 41,
+      "name": "USER ID",
+      "groups": [
+       "FUNCTIONAL OWNER-5"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C043",
+      "i": 42,
+      "name": "USER TYPE",
+      "groups": [
+       "FUNCTIONAL OWNER-5"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#F8CBAD"
+      ],
+      "sqlnum": false
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "REPORTS"
+     ],
+     [
+      "distinct",
+      "SUBJECTS",
+      "SUBJECT"
+     ],
+     [
+      "distinct",
+      "SUB DEPARTMENTS",
+      "SUB DEPARTMENT-1"
+     ],
+     [
+      "distinct",
+      "MAKERS",
+      "MAKER>NAME"
+     ],
+     [
+      "top",
+      "SUB DEPARTMENT",
+      "SUB DEPARTMENT-1"
+     ]
+    ]
+   }
+  ]
+ },
+ "scm-logops-tcode-master": {
+  "code": "scm-logops-tcode-master",
+  "title": "T-CODE MASTER",
+  "folders": [
+   "T_CODE"
+  ],
+  "order": 10,
+  "source": "Logistics Excel NAVIGATION REPORT.xlsm",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-LOGISTICS\\00-CENTRAL\\01-MOTHER-GAP-DASHBOARD\\NAVIGATION REPORT.xlsm",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "03-T-CODE-MASTER",
+    "sheet": "03-T-CODE MASTER",
+    "kind": "one",
+    "title": "T-CODE MASTER - 03-T-CODE MASTER",
+    "depth": 1,
+    "store_col": null,
+    "rows": 63,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.NO",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "USER ID OWNER-EMP CD LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "DEPT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "SUB DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "SUBJECT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "REPORT NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TIER TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "PROCESS TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "PROCESS S.NO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "PROCESS NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "APPLICATION NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "HL",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "T-CODE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "T-CODE PURPOSE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PROCESSES"
+     ],
+     [
+      "distinct",
+      "REPORTS",
+      "REPORT NAME"
+     ],
+     [
+      "distinct",
+      "SUB DEPARTMENTS",
+      "SUB DEPARTMENT"
+     ],
+     [
+      "top",
+      "APPLICATION",
+      "APPLICATION NAME"
+     ],
+     [
+      "top",
+      "PROCESS TYPE",
+      "PROCESS TYPE"
+     ]
+    ]
+   }
+  ]
+ },
+ "scm-logops-yes-no": {
+  "code": "scm-logops-yes-no",
+  "title": "YES-NO (LOG KRA)",
+  "folders": [
+   "Y/N"
+  ],
+  "order": 10,
+  "source": "Logistics Excel NAVIGATION REPORT.xlsm",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-LOGISTICS\\00-CENTRAL\\01-MOTHER-GAP-DASHBOARD\\NAVIGATION REPORT.xlsm",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "YES-NO",
+    "sheet": "YES-NO",
+    "kind": "one",
+    "title": "YES-NO (LOG KRA) - YES-NO",
+    "depth": 2,
+    "store_col": null,
+    "rows": 112,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S. NO.",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "LOC CODE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "DEPT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "SUB DEPT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "DESG",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "E-CODE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "TASK TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "REPORT REVIEW",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "FREQ",
+      "groups": [
+       "DAYS"
+      ],
+      "fmt": "text",
+      "bg": "#FFFF00",
+      "gbg": [
+       "#FFFF00"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "FROM",
+      "groups": [
+       "DAYS"
+      ],
+      "fmt": "text",
+      "bg": "#FFFF00",
+      "gbg": [
+       "#FFFF00"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "TO",
+      "groups": [
+       "DAYS"
+      ],
+      "fmt": "text",
+      "bg": "#FFFF00",
+      "gbg": [
+       "#FFFF00"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "TIME (HR)",
+      "groups": [
+       "DAYS"
+      ],
+      "fmt": "text",
+      "bg": "#FFFF00",
+      "gbg": [
+       "#FFFF00"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "DAY",
+      "groups": [
+       "DAYS"
+      ],
+      "fmt": "text",
+      "bg": "#FFFF00",
+      "gbg": [
+       "#FFFF00"
+      ],
+      "sqlnum": false
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "KRAS"
+     ],
+     [
+      "distinct",
+      "EMPLOYEES",
+      "E-CODE"
+     ],
+     [
+      "distinct",
+      "DESIGNATIONS",
+      "DESG"
+     ],
+     [
+      "top",
+      "TASK TYPE",
+      "TASK TYPE"
+     ],
+     [
+      "top",
+      "FREQUENCY",
+      "DAYS>FREQ"
+     ]
+    ]
+   }
+  ]
+ },
+ "scm-logops-frk-cla-hr": {
+  "code": "scm-logops-frk-cla-hr",
+  "title": "FRK-CLA HIERARCHY",
+  "folders": [
+   "HR"
+  ],
+  "order": 10,
+  "source": "Logistics Excel Copy of DC SCM HIERARCHY-SEP-2026.xlsx",
+  "file": "C:\\Users\\V64150\\Desktop\\Copy of DC SCM HIERARCHY-SEP-2026.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "FRK-CLA-HR",
+    "sheet": "FRK-CLA HR",
+    "kind": "one",
+    "title": "FRK-CLA HIERARCHY - FRK-CLA HR",
+    "depth": 1,
+    "store_col": null,
+    "rows": 97,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S NO.",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": true
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "DESIGNATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "E-CODE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "RESPONSIBILITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "SHIFT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "IN TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "OUT TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "POSITIONS"
+     ],
+     [
+      "nonblank",
+      "NAMED STAFF",
+      "E-CODE"
+     ],
+     [
+      "distinct",
+      "DESIGNATIONS",
+      "DESIGNATION"
+     ],
+     [
+      "eq",
+      "SHIFT-1",
+      "SHIFT",
+      "SHIFT-1"
+     ],
+     [
+      "eq",
+      "SHIFT-2",
+      "SHIFT",
+      "SHIFT-2"
      ]
     ]
    }
