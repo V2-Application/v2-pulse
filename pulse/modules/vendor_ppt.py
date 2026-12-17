@@ -116,6 +116,12 @@ def seed(cur):
             cur.execute("select coalesce(max(sort_order), 0) + 10 as s from nav.item where folder_id = %s", (FOLDER,))
             cur.execute("insert into nav.item (folder_id, kind, url, title, sort_order) values (%s,'link',%s,%s,%s)",
                         (FOLDER, DETAIL_URL, DETAIL_TITLE, cur.fetchone()["s"]))
+    # 17-Dec-2026 (user): "the PPT TO PO report is the PPT TO PO detailed report, delete the first one": the folder's own
+    # "PPT TO PO REPORT" link to /mis/ppt-to-po goes, once the DETAILED REPORT link (?tab=all) is there; the page itself stays
+    cur.execute("select 1 from nav.item where folder_id = %s and kind = 'link' and url like %s", (FOLDER, "%/mis/ppt-to-po?tab=all%"))
+    if cur.fetchone():
+        cur.execute("delete from nav.item where folder_id = %s and kind = 'link' and upper(trim(title)) = 'PPT TO PO REPORT'"
+                    " and url like %s and url not like %s", (FOLDER, "%/mis/ppt-to-po%", "%tab=all%"))
     # 14-step routing: datasets whose old view is owned by ACCOUNTADMIN read the new *_14 view (only from the old one)
     for code, (old, new) in DATASETS_14.items():
         cur.execute("update bi.dataset set source_object = %s, updated_at = now() where code = %s and upper(source_object) = %s",
