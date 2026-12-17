@@ -1,0 +1,9 @@
+{
+  "_comment": "Copy this file to snowflake_config.json (same folder) and fill in real values. Never commit or share snowflake_config.json itself - it will hold a live credential. Use private_key_file (key-pair auth) if available instead of password - it does not expire the way a password can.",
+  "account": "a3121383155871-hh80816",
+  "user": "SERVICE_ACCOUNT_NAME_HERE",
+  "warehouse": "V2_WH",
+  "password": "FILL_IN_IF_USING_PASSWORD_AUTH",
+  "private_key_file": "C:\\ReportAutomation\\keys\\svc_reporting.p8",
+  "private_key_file_pwd": "FILL_IN_IF_KEY_IS_PASSPHRASE_PROTECTED_ELSE_DELETE_THIS_LINE"
+}

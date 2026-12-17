@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Picklist All Stores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--ink:#14202e;--ink2:#5a6676;--line:#e2e7ee;--line2:#eef1f5;--brand:#1f3a5f;--brand2:#2f5d92;--err:#b42318;--err-bg:#fdecea;--ok:#0f7b6c;--ok-bg:#e6f4f1;--warn:#8a5a00;--warn-bg:#fff4e0;--disp:#6d28d9;--disp-bg:#f1eafe;--mono:Consolas,ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,Segoe UI,sans-serif}
+header{background:var(--brand);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .logo{width:34px;height:34px;border-radius:8px;background:#fff1;display:grid;place-items:center;font-weight:700;font-size:12px}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sp{flex:1}
+header a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;background:#ffffff1a;padding:6px 12px;border-radius:999px}
+main{max-width:1400px;margin:20px auto;padding:0 16px;display:grid;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+h2{margin:0 0 4px;font-size:17px}
+.sub{color:var(--ink2);font-size:13px;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row div{display:flex;flex-direction:column;gap:5px}
+label{font-size:12px;font-weight:600;color:var(--ink2)}
+input,select{padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.btn{padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.red{color:var(--err);border-color:var(--err)}
+.btn:disabled{opacity:.5;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcfe}
+.kpi .l{font-size:12px;color:var(--ink2)} .kpi .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{height:10px;background:var(--line2);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:var(--brand2);transition:width .4s}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-size:12px;color:var(--ink2);font-weight:600;padding:8px 9px;border-bottom:1px solid var(--line);background:#f7f9fc;position:sticky;top:0;z-index:1}
+td{padding:6px 9px;border-bottom:1px solid var(--line2);vertical-align:top}
+td.m{font-family:var(--mono);font-size:12.5px} td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.t-ok{background:var(--ok-bg);color:var(--ok)} .t-w{background:var(--warn-bg);color:var(--warn)} .t-e{background:var(--err-bg);color:var(--err)} .t-d{background:var(--disp-bg);color:var(--disp)} .t-n{background:var(--line2);color:var(--ink2)}
+.msg{border-radius:8px;padding:10px 12px;font-size:13.5px;margin-top:10px}
+.hidden{display:none!important}
+a.dl{color:var(--brand2);font-weight:700;text-decoration:none;padding:8px 12px;border:1px solid var(--line);border-radius:8px;display:inline-block}
+.tw{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:10px}
+.stores{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
+.stores label{font-family:var(--mono);font-size:12.5px;color:var(--ink);font-weight:500;display:flex;gap:6px;align-items:center;cursor:pointer}
+.stores label span{color:var(--ink2);font-family:Inter,sans-serif;font-size:11px}
+a.pk{font-family:var(--mono);color:var(--brand2);font-weight:700;text-decoration:none}
+@media (max-width:640px){header{padding:12px 16px} main{padding:0 10px} .card{padding:14px}}
+</style>
+</head>
+<body>
+<header><div class="logo" id="logo">ALL</div><h1 id="h1">V01 picklist — all stores at one time</h1><div class="sp"></div>
+  <a href="/v01pick" id="single">📋 Single store</a><a href="/msapick/all" id="other">🏬 MSA all stores</a><a href="/static/v01pick_guide.html" id="guide">📗 Process guide</a><a href="/account">Password</a><a href="/logout">Logout</a></header>
+<main>
+  <div class="card" id="setup">
+    <h2 id="sTitle">Create V01 picklists for all active stores</h2>
+    <div class="sub" id="sText">Runs the normal <b>Store V01 picklist</b> for every store that has <b>V01 stock</b> in SDC (live SAP) — same logic, same picklist number series,
+      one Excel per store, every picklist also shows in the register on <a href="/v01pick">/v01pick</a>. Several stores run side by side (about 1–1.5 min per store).
+      <b>View only</b> — nothing is sent to SAP here; Send to SAP stays per picklist. At the end you get one <b>consolidated report</b> and a ZIP of all store files.</div>
+    <div class="row">
+      <div><label>Find store</label><input id="q" placeholder="e.g. HD" style="width:130px;text-transform:uppercase"></div>
+      <button class="btn" id="all" type="button">Select all</button>
+      <button class="btn" id="none" type="button">Clear</button>
+      <div><label>Stores side by side</label><select id="workers"><option>4</option><option selected>6</option><option>8</option></select></div>
+      <div id="stockBox" class="hidden"><label>Stock source</label><select id="stock"><option value="sf" selected>Snowflake closing</option><option value="live">Live SAP</option></select></div>
+      <button class="btn pri" id="go" type="button" disabled>🏬 Create picklists</button>
+      <span class="sub" style="margin:0" id="selInfo">Loading active stores from SAP…</span>
+    </div>
+    <div class="stores" id="stores"></div>
+    <div id="msg" class="msg hidden"></div>
+  </div>
+
+  <div class="card hidden" id="run">
+    <div class="row" style="align-items:center">
+      <h2 style="margin:0" id="rTitle"></h2><span class="sub" style="margin:0" id="rInfo"></span><span style="flex:1"></span>
+      <a class="dl" id="rep" href="#">⬇ Consolidated report (Excel)</a>
+      <a class="dl" id="zip" href="#">⬇ All store picklists (ZIP)</a>
+      <button class="btn red" id="stop" type="button">■ Stop</button>
+    </div>
+    <div class="bar"><i id="barI"></i></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="row" style="margin-bottom:8px">
+      <div><label>Show</label><select id="fState"><option value="">All stores</option><option value="done">Picklist created</option><option value="running">Running</option>
+        <option value="waiting">Waiting</option><option value="nothing">Nothing to pick</option><option value="error">Error</option><option value="skipped">Skipped</option></select></div>
+      <div><label>Store</label><input id="fStore" style="width:110px;text-transform:uppercase"></div>
+    </div>
+    <div class="tw"><table>
+      <thead><tr id="th"></tr></thead>
+      <tbody id="tb"></tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Previous all-store runs</h2>
+    <div class="tw" style="max-height:40vh"><table>
+      <thead><tr id="hth"></tr></thead>
+      <tbody id="hist"></tbody></table></div>
+  </div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+const n0 = v => (v === null || v === undefined || v === '') ? '' : Number(v).toLocaleString('en-IN', {maximumFractionDigits: 0});
+const ST = {done: ['Picklist created', 't-ok'], running: ['Running', 't-d'], waiting: ['Waiting', 't-n'], nothing: ['Nothing to pick', 't-w'],
+            error: ['Error', 't-e'], skipped: ['Skipped', 't-n'], cancelled: ['Stopped', 't-w'], interrupted: ['Interrupted (portal restart)', 't-e']};
+const tag = s => `<span class="tag ${(ST[s] || ['', 't-n'])[1]}">${esc((ST[s] || [s])[0])}</span>`;
+let STORES = [], cur = null, timer = null;
+// 24-11-2026: one page for both processes - /v01pick/all (V01) and /msapick/all (MSA / V02)
+const MSA = location.pathname.startsWith('/msapick');
+const K = MSA ? {
+  api: '/api/msapick/bulk', single: '/msapick', label: 'MSA (V02)', stock: 'MSA stock', logo: 'MSA', guide: '/static/msapick_guide.html',
+  other: ['/v01pick/all', '🏬 V01 all stores'],
+  text: `Runs the normal <b>Store MSA (V02) picklist</b> for every store that has stock in its <b>own MSA storage type</b> (SDC, SLoc 0002, HD22 → D22). <b>Stock source</b>: Snowflake closing (default — last night's LQUA / MARD / sales, masters + today's open picks still live SAP) or Live SAP —
+    same logic (ZWM_PICKMRP pick qty → MSA bins, F / P picklists), one Excel per store, every run also shows on <a href="/msapick">/msapick</a>. Several stores run side by side (about 1–1.5 min per store).
+    <b>View only</b> — nothing is pushed to SAP here; Push to SAP stays per store. At the end you get one <b>consolidated report</b> and a ZIP of all store files.`,
+  cols: [['Lines', 'lines'], ['Articles', 'articles'], ['PICKMRP need', 'pick_need'], ['Pick pcs', 'pcs'], ['Bins', 'bins'], ['Picklists', 'picklists'], ['F pcs', 'f_pcs'], ['P pcs', 'p_pcs'], ['Not in MSA', 'not_in_msa']],
+  kpis: [['Pick pcs', 'pcs'], ['Picklists', 'picklists'], ['F pcs', 'f_pcs'], ['P pcs', 'p_pcs'], ['Not in MSA', 'not_in_msa']],
+  hist: [['Pick pcs', 'pcs'], ['Picklists', 'picklists'], ['Not in MSA', 'not_in_msa']], pcsKey: 'msa_pcs', pickNo: false
+} : {
+  api: '/api/v01pick/bulk', single: '/v01pick', label: 'V01', stock: 'V01 stock', logo: 'V01', guide: '/static/v01pick_guide.html',
+  other: ['/msapick/all', '🏬 MSA all stores'], text: null,
+  cols: [['HUs', 'hus'], ['Lines', 'lines'], ['Articles', 'articles'], ['V01 pcs', 'pcs'], ['To 0001', 'to_0001'], ['To MSA', 'to_msa']],
+  kpis: [['HUs', 'hus'], ['V01 pcs', 'pcs'], ['To 0001', 'to_0001'], ['To MSA', 'to_msa']],
+  hist: [['V01 pcs', 'pcs'], ['To 0001', 'to_0001'], ['To MSA', 'to_msa']], pcsKey: 'v01_pcs', pickNo: true
+};
+document.title = K.label + ' Picklist All Stores';
+$('#logo').textContent = K.logo; $('#h1').textContent = K.label + ' picklist — all stores at one time';
+$('#single').href = K.single; $('#guide').href = K.guide; $('#other').href = K.other[0]; $('#other').textContent = K.other[1];
+$('#sTitle').textContent = `Create ${K.label} picklists for all active stores`;
+if (K.text) $('#sText').innerHTML = K.text;
+$('#th').innerHTML = '<th>Store</th><th>Status</th><th>' + (K.pickNo ? 'Picklist no' : 'Run') + '</th>' + K.cols.map(c => `<th class="num">${c[0]}</th>`).join('') + '<th class="num">Secs</th><th>Step / message</th>';
+$('#hth').innerHTML = '<th>Run</th><th>Status</th><th>Started</th><th>Finished</th><th>By</th><th class="num">Stores</th><th class="num">Picklists created</th><th class="num">Nothing</th><th class="num">Errors</th>'
+  + K.hist.map(c => `<th class="num">${c[0]}</th>`).join('') + '<th>Report</th>';
+
+function msg(t, bad) { const m = $('#msg'); m.textContent = t; m.className = 'msg ' + (bad ? 't-e' : 't-ok'); }
+function boxes() { return [...document.querySelectorAll('#stores input')]; }
+function selInfo() {
+  const b = boxes().filter(x => x.checked);
+  const pcs = b.reduce((a, x) => a + (+x.dataset.pcs), 0);
+  $('#selInfo').textContent = `${b.length} of ${STORES.length} active stores selected · ${n0(pcs)} ${K.stock} pcs · about ${Math.ceil(b.length * 80 / 60 / (+$('#workers').value || 6))} min`;
+  $('#go').disabled = !b.length || (cur && cur.state === 'running');
+}
+async function loadStores() {
+  $('#selInfo').textContent = 'Loading active stores…';
+  const r = await fetch(K.api + '/stores' + (MSA ? '?stock=' + $('#stock').value : '')).then(r => r.json()).catch(e => ({ok: false, error: String(e)}));
+  if (!r.ok) { $('#selInfo').textContent = 'Could not read active stores: ' + (r.error || ''); return; }
+  STORES = r.stores;
+  $('#stores').innerHTML = STORES.map(s => `<label data-s="${s.store}"><input type="checkbox" checked value="${s.store}" data-pcs="${s.pcs}">${s.store} <span>${n0(s.pcs)} pcs</span></label>`).join('');
+  boxes().forEach(x => x.addEventListener('change', selInfo));
+  selInfo();
+}
+$('#q').addEventListener('input', () => { const q = $('#q').value.trim().toUpperCase(); document.querySelectorAll('#stores label').forEach(l => l.style.display = l.dataset.s.includes(q) ? '' : 'none'); });
+$('#all').onclick = () => { boxes().forEach(x => { if (x.parentElement.style.display !== 'none') x.checked = true; }); selInfo(); };
+$('#none').onclick = () => { boxes().forEach(x => { if (x.parentElement.style.display !== 'none') x.checked = false; }); selInfo(); };
+$('#workers').onchange = selInfo;
+if (MSA) { $('#stockBox').classList.remove('hidden'); $('#stock').onchange = loadStores; }
+
+$('#go').onclick = async () => {
+  const sel = boxes().filter(x => x.checked).map(x => x.value);
+  const all = sel.length === STORES.length;
+  if (!confirm(`Create ${K.label} picklists for ${all ? 'ALL ' : ''}${sel.length} store(s)?\n${K.pickNo ? 'Each store gets its own picklist number. ' : ''}Nothing is sent to SAP.`)) return;
+  $('#go').disabled = true;
+  const r = await fetch(K.api + '/start', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({stores: all ? [] : sel, workers: +$('#workers').value, stock: MSA ? $('#stock').value : undefined})}).then(r => r.json());
+  if (!r.ok) { msg(r.message || r.error || 'Could not start', true); selInfo(); return; }
+  location.hash = r.bulk.id; show(r.bulk.id);
+};
+$('#stop').onclick = async () => {
+  if (!cur || !confirm('Stop this run? Stores already running will finish; the rest are skipped.')) return;
+  const r = await fetch(`${K.api}/${cur.id}/cancel`, {method: 'POST'}).then(r => r.json());
+  alert(r.message);
+};
+['#fState', '#fStore'].forEach(s => $(s).addEventListener('input', render));
+
+function render() {
+  if (!cur) return;
+  const b = cur, c = b.counts, s = c.states || {};
+  $('#run').classList.remove('hidden');
+  $('#rTitle').textContent = 'Run ' + b.id;
+  $('#rInfo').innerHTML = `${tag(b.state)} started ${esc(b.started)} by ${esc(b.user)}${b.finished ? ' · finished ' + esc(b.finished) : ''} · SAP ${esc((b.env || '').toUpperCase())} · ${b.workers} side by side${b.note ? ' · ' + esc(b.note) : ''}${b.error ? ' · <b style="color:var(--err)">' + esc(b.error) + '</b>' : ''}`;
+  $('#barI').style.width = (b.total ? 100 * b.done / b.total : 0) + '%';
+  $('#rep').href = `${K.api}/${b.id}/report`;
+  $('#rep').textContent = b.state === 'running' ? '⬇ Report so far (Excel)' : '⬇ Consolidated report (Excel)';
+  $('#zip').href = `${K.api}/${b.id}/zip`;
+  $('#stop').classList.toggle('hidden', b.state !== 'running');
+  const k = [['Stores done', `${b.done} / ${b.total}`], ['Picklists created', s.done || 0], ['Running', s.running || 0], ['Nothing to pick', s.nothing || 0],
+             ['Errors', s.error || 0], ...K.kpis.map(([l, f]) => [l, n0(c[f])])];
+  $('#kpis').innerHTML = k.map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+  const fs = $('#fState').value, fq = $('#fStore').value.trim().toUpperCase();
+  const order = {running: 0, error: 1, done: 2, nothing: 3, waiting: 4, skipped: 5};
+  const rows = (b.stores || []).filter(x => (!fs || x.state === fs) && (!fq || x.store.includes(fq)))
+    .sort((a, z) => (order[a.state] ?? 9) - (order[z.state] ?? 9) || a.store.localeCompare(z.store));
+  $('#tb').innerHTML = rows.map(x => { const m = x.summary || {}; return `<tr><td class="m"><b>${esc(x.store)}</b></td><td>${tag(x.state)}</td>
+    <td>${x.jid && x.state !== 'error' ? `<a class="pk" href="${K.single}#${esc(x.jid)}" target="_blank">${esc(K.pickNo ? (x.pick_no || 'open') : 'open')}</a>` : ''}</td>
+    ${K.cols.map(([, f]) => `<td class="num">${n0(m[f] ?? (f === 'pcs' && !x.jid ? x[K.pcsKey] : ''))}</td>`).join('')}<td class="num">${n0(x.secs)}</td>
+    <td style="font-size:12px;color:${x.state === 'error' ? 'var(--err)' : 'var(--ink2)'}">${esc(x.state === 'running' ? x.step : x.error)}</td></tr>`; }).join('')
+    || '<tr><td colspan="${K.cols.length + 5}" class="sub">No stores for this filter</td></tr>';
+}
+async function show(id) {
+  clearTimeout(timer);
+  const r = await fetch(K.api + '/' + encodeURIComponent(id)).then(r => r.json());
+  if (!r.ok) { msg(r.error || 'Run not found', true); return; }
+  cur = r.bulk; render(); selInfo();
+  if (cur.state === 'running') timer = setTimeout(() => show(id), 4000); else hist();
+}
+async function hist() {
+  const r = await fetch(K.api + '/list').then(r => r.json());
+  $('#hist').innerHTML = (r.items || []).map(b => { const c = b.counts, s = c.states || {}; return `<tr>
+    <td class="m"><a class="pk" href="#${esc(b.id)}">${esc(b.id)}</a></td><td>${tag(b.state)}</td><td>${esc(b.started)}</td><td>${esc(b.finished)}</td><td>${esc(b.user)}</td>
+    <td class="num">${b.total}</td><td class="num">${s.done || 0}</td><td class="num">${s.nothing || 0}</td><td class="num">${s.error || 0}</td>
+    ${K.hist.map(([, f]) => `<td class="num">${n0(c[f])}</td>`).join('')}
+    <td><a class="pk" href="${K.api}/${esc(b.id)}/report">Excel</a> · <a class="pk" href="${K.api}/${esc(b.id)}/zip">ZIP</a></td></tr>`; }).join('')
+    || '<tr><td colspan="13" class="sub">No all-store run yet</td></tr>';
+  const run = (r.items || []).find(b => b.state === 'running');
+  if (run && !location.hash) { location.hash = run.id; }
+}
+window.addEventListener('hashchange', () => location.hash.length > 1 && show(location.hash.slice(1)));
+loadStores();
+hist().then(() => { if (location.hash.length > 1) show(location.hash.slice(1)); });
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+-- VENDOR HU vs NORMAL HU scan ACH + vendor penalty (built 2026-11-06). Live objects (read with get_ddl):
+--   V2RETAIL.GOLD.V_VHU_SCAN_SRC            source view: PULSE.MSA_DO_SCAN_DONE lines, HU re-attributed per article
+--                                           (ZWM_ITEM_PUTWAY same plant+bin+article, latest on/before pick = PUTAWAY;
+--                                           else plant-matched ET_ZPBI_ZWM_BIN_MOC crate = BIN), vendor = putaway PO -> EKKO/LFA1,
+--                                           price = EKPO NETPR, baseline = NORMAL HU (PUTAWAY) short % per DC/cycle/DIV
+--   V2RETAIL.GOLD.VHU_SCAN_LINES            history table (MERGE, rows never deleted)
+--   V2RETAIL.GOLD.TASK_VHU_SCAN_REFRESH     cron 50 6,8,13,17,21 IST (20 min after PULSE.TASK_REFRESH_MSA_DO_SCAN)
+--   V2RETAIL.PULSE.V_SCM_VHU_LINES          dataset scm_vhu_scan (V_* = verified vendor HU, N_* = verified normal HU, F_* = floor bin)
+--   V2RETAIL.PULSE.V_SCM_VHU_VENDOR_PENALTY master scm-vhu-vendor-penalty
+--   V2RETAIL.PULSE.V_SCM_VHU_HU             master scm-vhu-hu-evidence
+-- Why re-attribute: SP_REFRESH_MSA_DO_SCAN looks up the bin crate by (PUR_DATE, LGPLA) without WERKS, so DW01 lines
+-- pick up DH24 crates (and vice versa), and the crate is per bin, not per article.
+select get_ddl('view', 'V2RETAIL.GOLD.V_VHU_SCAN_SRC');

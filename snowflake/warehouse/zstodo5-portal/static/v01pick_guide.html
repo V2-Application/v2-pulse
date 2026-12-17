@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZSTODO5 Portal · V01 picklist process guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--ink:#14202e;--ink2:#5a6676;--line:#e2e7ee;--line2:#eef1f5;--brand:#1f3a5f;--brand2:#2f5d92;--ok:#0f7b6c;--ok-bg:#e6f4f1;--disp:#6b3fa0;--disp-bg:#f1eafa;--warn:#8a5a00;--warn-bg:#fff4dc;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 Inter,system-ui,Segoe UI,sans-serif}
+header{background:var(--brand);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .logo{width:34px;height:34px;border-radius:8px;background:#fff1;display:grid;place-items:center;font-weight:700}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sp{flex:1}
+header a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;background:#ffffff1a;padding:6px 12px;border-radius:999px}
+main{max-width:1100px;margin:20px auto;padding:0 16px;display:grid;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 22px}
+h2{margin:0 0 8px;font-size:18px}
+h3{margin:16px 0 6px;font-size:15px}
+p{margin:6px 0}
+.sub{color:var(--ink2);font-size:13px}
+code,.m{font-family:var(--mono);font-size:12.5px;background:var(--line2);padding:1px 5px;border-radius:4px}
+ol,ul{margin:6px 0;padding-left:22px} li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}
+th{text-align:left;font-size:12px;color:var(--ink2);font-weight:600;padding:8px 9px;border-bottom:1px solid var(--line);background:#f7f9fc}
+td{padding:7px 9px;border-bottom:1px solid var(--line2);vertical-align:top}
+.tw{overflow:auto}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.flow .s{border:1.5px solid var(--brand2);border-radius:10px;padding:8px 12px;font-weight:600;font-size:13px;background:#f7f9fc}
+.flow .s small{display:block;font-weight:400;color:var(--ink2);font-size:11.5px}
+.flow .a{color:var(--ink2);font-weight:700}
+.flow .d{border-color:var(--disp);background:var(--disp-bg)} .flow .o{border-color:var(--ok);background:var(--ok-bg)}
+.note{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:13px;margin-top:8px}
+.toc a{color:var(--brand2);font-weight:600;text-decoration:none;margin-right:14px;white-space:nowrap}
+.f{font-family:var(--mono);font-size:12.5px;background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0;white-space:pre-wrap}
+@media print{header{display:none} body{background:#fff}}
+@media (max-width:640px){header{padding:12px 16px} main{padding:0 10px} .card{padding:14px}}
+</style>
+</head>
+<body>
+<header><div class="logo">V01</div><h1>Store V01 picklist — process guide</h1><div class="sp"></div>
+  <a href="/static/v01pick_logic.html">📘 Process logic</a><a href="/v01pick">← Back to V01 picklist</a></header>
+<main>
+
+<div class="card">
+  <h2>What this process does</h2>
+  <p>Goods received at the store land in the SDC receiving area <b>V01</b> (SLoc 0002), packed in HUs. This picklist tells the store,
+    <b>HU by HU and article by article</b>, which pieces go straight to <b>0001 (display)</b> and which go to the store's <b>MSA bin</b>.</p>
+  <p>The 0001 quantity comes from the same logic and masters as SAP t-code <b>ZWM_PICKMRP</b>, filled from the <b>oldest GR first</b>.
+    The portal plans and prints; stock movement in SAP is still done the usual way.</p>
+  <p class="toc"><a href="#who">1. Who &amp; when</a><a href="#steps">2. Step by step</a><a href="#scan">3. Scan mode</a>
+    <a href="#read">4. Reading the picklist</a><a href="#sap">5. Send to SAP</a><a href="#reports">6. Register, run log &amp; reports</a>
+    <a href="#faq">7. Problems &amp; answers</a></p>
+  <div class="flow">
+    <div class="s">Store code<small>e.g. HD22</small></div><span class="a">→</span>
+    <div class="s">Build picklist<small>live SAP, ~1 min</small></div><span class="a">→</span>
+    <div class="s">Check KPIs<small>HUs, pcs, 0001 / MSA</small></div><span class="a">→</span>
+    <div class="s d">Pick &amp; scan<small>HU → article</small></div><span class="a">→</span>
+    <div class="s o">Send to SAP<small>PRD, once</small></div><span class="a">→</span>
+    <div class="s">Register / run log<small>Excel</small></div>
+  </div>
+</div>
+
+<div class="card" id="who">
+  <h2>1. Who and when</h2>
+  <div class="tw"><table>
+    <tr><th>Role</th><th>Can do</th></tr>
+    <tr><td>Store / SCM user (V01 ID)</td><td>Build, print, scan, download Excel and reports, see the register and run log.</td></tr>
+    <tr><td>User with SAP posting</td><td>Also <b>Send to SAP</b>. View-only IDs cannot send.</td></tr>
+  </table></div>
+  <ul>
+    <li><b>When:</b> after V01 GR is done for the store, before the putaway wave. Build a <b>new</b> picklist before every wave —
+      V01, 0001 stock and bins change during the day.</li>
+    <li><b>One store per run.</b> Each run gets its own picklist number.</li>
+  </ul>
+</div>
+
+<div class="card" id="steps">
+  <h2>2. Step by step</h2>
+  <ol>
+    <li>Open the portal and go to <b>V01 picklist</b> (<code>/v01pick</code>). Log in with your portal ID.</li>
+    <li>Type the <b>store code</b> (e.g. <code>HD22</code>) and press <b>📋 Build V01 picklist</b>. The progress bar shows each step
+      (V01 stock, HUs, MSA bins, ZWM_PICKMRP calculation). It takes about 30–90 seconds. Do not close the page.</li>
+    <li>When it finishes you get a <b>10-digit picklist number</b> (series 4000000001 onwards, all stores) and the KPIs:
+      <div class="tw"><table>
+        <tr><th>KPI</th><th>What to check</th></tr>
+        <tr><td>HUs / Lines / V01 pieces</td><td>Matches what is physically in V01 for this store.</td></tr>
+        <tr><td>PICKMRP pick (V01 articles)</td><td>Pieces the ZWM_PICKMRP logic wants on display.</td></tr>
+        <tr><td>→ 0001 display / → MSA</td><td>Split of the V01 pieces.</td></tr>
+        <tr><td>Older than 30 days</td><td>GR pieces lying in V01 too long — clear these first.</td></tr>
+        <tr><td>Left out (non-trading)</td><td>Consumables / non-trading pieces, not on the picklist.</td></tr>
+        <tr><td>New MSA bins used</td><td>Empty bins given to new generic articles.</td></tr>
+      </table></div></li>
+    <li>Use <b>Show</b> (all / has 0001 qty / has MSA qty / not done) and <b>Search</b> (HU, article, bin, category) to narrow the list.</li>
+    <li><b>🖨 Print</b> the HU-wise list, or download <b>⬇ Download picklist (Excel)</b>.</li>
+    <li>Pick and put away HU by HU — on paper, or with <b>Scan mode</b> (section 3).</li>
+    <li>Press <b>📤 Send to SAP</b> and confirm, so the plan is recorded in SAP (section 5).</li>
+  </ol>
+  <div class="note">Building a picklist does not move or block any stock. If the store needs a fresh plan, just build again — the new run gets a new number.</div>
+</div>
+
+<div class="card" id="scan">
+  <h2>3. Scan mode</h2>
+  <ol>
+    <li>Click in the big scan box (it is ready after the picklist loads).</li>
+    <li><b>Scan the HU</b> label. The screen lists the articles of that HU.</li>
+    <li><b>Scan each article</b> (EAN or article code) and press Enter. The answer shows in large text:
+      <b>qty → 0001</b> and/or <b>qty → MSA bin</b>.</li>
+    <li>Press <b>✔ Done</b> when the line is placed (<b>↩ Undo</b> to take it back). The KPI <b>Lines done</b> counts them;
+      <b>Show → Not done</b> lists what is left.</li>
+    <li><b>Clear HU</b> to start the next HU.</li>
+  </ol>
+  <div class="note">Done ticks are kept in <b>this browser only</b>. Use the same device for one picklist; another device starts with nothing ticked.</div>
+</div>
+
+<div class="card" id="read">
+  <h2>4. Reading the picklist</h2>
+  <p>Lines are grouped by HU, oldest GR first. Each line shows HU, article, EAN, description, major category, V01 qty,
+    <b>to 0001</b>, <b>to MSA</b>, <b>MSA bin</b> and the reason.</p>
+  <div class="tw"><table>
+    <tr><th>Reason on the line</th><th>What to do</th></tr>
+    <tr><td>PICKMRP pick X -&gt; 0001</td><td>Whole line to display.</td></tr>
+    <tr><td>PICKMRP pick X pc -&gt; 0001, rest MSA</td><td>X pieces to display, the rest into the MSA bin shown.</td></tr>
+    <tr><td>PICKMRP pick already met by older GR -&gt; MSA</td><td>An older GR already covers display — put in the MSA bin.</td></tr>
+    <tr><td>PICKMRP: no pick (display / ROL met) -&gt; MSA</td><td>Display is full enough — MSA bin.</td></tr>
+    <tr><td>Not in PICKMRP (excluded major cat / no master) -&gt; MSA</td><td>No display rule for this article — MSA bin.</td></tr>
+    <tr><td>Store has no MSA bins - all to 0001</td><td>Store has no MSA storage type — everything to display.</td></tr>
+    <tr><td>NO FREE BIN – put in any MSA bin</td><td>No suitable or empty bin — use any free MSA bin and tell the DC team.</td></tr>
+  </table></div>
+  <p><b>MSA bin choice:</b> the article's own bin → a bin with the same generic article → an empty bin (kept together by major category)
+    → the bin with most of the same major category.</p>
+  <p><b>"NO HU"</b> lines are V01 pieces SAP could not link to an HU; find them loose in V01.</p>
+</div>
+
+<div class="card" id="sap">
+  <h2>5. Send to SAP</h2>
+  <ol>
+    <li>Press <b>📤 Send to SAP</b> on the picklist and confirm. The button shows the target system (<b>PRD</b>).</li>
+    <li>The header and all lines are saved in SAP tables <code>ZWM_V01_PICK_H</code> / <code>ZWM_V01_PICK_I</code>
+      (FM <code>Z_V01_PICKLIST_SAVE</code>) under the portal picklist number.</li>
+    <li>Status next to the button and in the register: <b>✔ Saved in SAP</b> (with who and when), <b>Already in SAP</b>, or <b>✖ Error</b> with the SAP message.</li>
+  </ol>
+  <div class="note">Each picklist can be saved <b>once</b> — sending again only answers "Already in SAP". It records the plan; it does not post a goods movement.
+    Send only the picklist you actually work with; build a new one for the next wave.</div>
+</div>
+
+<div class="card" id="reports">
+  <h2>6. Register, run log and reports</h2>
+  <h3>Picklist register (bottom of the page)</h3>
+  <ul>
+    <li>Every run is listed: picklist number, store, date, time, run of the day, status, SAP status, user, HUs and pieces.</li>
+    <li>Filter by store, from / to date, from / to time, picklist number or user. <b>Today</b> and <b>Clear</b> set the filter quickly.</li>
+    <li>Click a picklist number to open it again (for printing, scanning or Send to SAP). <b>⬇ Excel</b> downloads its file.</li>
+  </ul>
+  <h3>⬇ Run log (Excel)</h3>
+  <p>All runs for the register filter in one file: sheet <b>RUN LOG</b> (one row per run: who, when, run time, status, error, HUs, lines,
+    V01 / 0001 / MSA pieces and the SAP PRD / QA / DEV status, by, at and message), <b>SUMMARY DAY x STORE</b>, and <b>NOTES</b>.</p>
+  <h3>Picklist Excel</h3>
+  <p>PICKLIST HU-WISE, TO 0001 ARTICLE-WISE, TO MSA BIN-WISE, MAJ CAT SUMMARY, PICKMRP CALC, ZWM_PICKMRPN REPORT, NOTES.</p>
+  <h3>📊 ZWM_PICKMRPN report</h3>
+  <p>The detailed article report with the same 67 columns as SAP t-code <b>ZWM_PICKMRPN</b>, for all articles of the store, calculated
+    on the SAP data read for this run. It is information only — the 0001 quantities on the picklist follow ZWM_PICKMRP.</p>
+</div>
+
+<div class="card" id="faq">
+  <h2>7. Problems and answers</h2>
+  <div class="tw"><table>
+    <tr><th>What you see</th><th>Why / what to do</th></tr>
+    <tr><td>Build takes long or shows an error</td><td>SAP or the network is slow. Wait, then press Build again. If it keeps failing, send the error text to IT.</td></tr>
+    <tr><td>V01 pieces lower than on the floor</td><td>GR not yet posted to V01, or pieces already moved. Build again after GR.</td></tr>
+    <tr><td>Very few pieces to 0001</td><td>Display is already full by ZWM_PICKMRP masters (MBQ, ROL, density). Masters are changed in SAP, not in the portal.</td></tr>
+    <tr><td>Scan says "not found — not an HU or article in this store's V01 picklist"</td><td>Article not in V01 for this store, or left out as non-trading. Check the label and the Left out KPI.</td></tr>
+    <tr><td>Scan says "is not in HU … — it is in HU …"</td><td>The piece belongs to another HU of this picklist — scan that HU first.</td></tr>
+    <tr><td>Done ticks disappeared</td><td>Different browser / device, or browser data cleared. Ticks are per browser.</td></tr>
+    <tr><td>📊 ZWM_PICKMRPN report button missing</td><td>Picklists built before 23-11-2026 11:15 do not have it — build again.</td></tr>
+    <tr><td>Send to SAP shows an error</td><td>Read the SAP message on screen and try once more. "Already in SAP" means it is saved — nothing more to do.</td></tr>
+  </table></div>
+  <p class="sub">Full calculation, tables and masters: <a href="/static/v01pick_logic.html">📘 Process logic</a>.</p>
+</div>
+
+</main>
+</body>
+</html>
