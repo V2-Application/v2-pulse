@@ -20,7 +20,7 @@ from ..data.contracts import freshness
 from ..iam.context import Ctx
 from ..web import envelope, require
 from . import report_import as rimp
-from ..iam.private import report_ok, tree_ok
+from ..iam.private import PRIVATE_TREES, report_ok, tree_ok
 from .portals import pulse_url, visible as portal_visible
 
 router = APIRouter(prefix="/api/v1")
@@ -40,8 +40,8 @@ def can_see_all_trees(ctx: Ctx, section: str = "reports") -> bool:
 
 
 def can_see_tree(ctx: Ctx, tree: str, section: str = "reports") -> bool:
-    if not tree_ok(tree, ctx):   # belongs to named people: no role opens it
-        return False
+    if tree in PRIVATE_TREES:   # belongs to named people: they see it whatever their role or department, nobody else does
+        return tree_ok(tree, ctx)
     # custom (admin-created) top-level trees are visible to everyone, like Central.
     if tree == "central" or tree.startswith("custom:") or can_see_all_trees(ctx, section):
         return True
