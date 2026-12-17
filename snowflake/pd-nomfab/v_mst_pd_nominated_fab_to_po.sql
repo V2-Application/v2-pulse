@@ -4,6 +4,8 @@
 -- joined here on FG_ART_NO from BRONZE.ARTICLE_CREATION_EXTRACTION_RESULTS_FLAT (latest approved row); null when no FG.
 -- 03-Dec-2026 (b): + OTH GRID-1 M_IMP_ATBT (imp_atrbt_2) and the BODY card M_COLLAR_TYPE, M_COLLAR_STYLE, M_PLACKET,
 -- M_SLEEVES_MAIN_STYLE, M_SLEEVE_FOLD, M_NO_OF_POCKET, M_EXTRA_POCKET, M_FIT, M_BODY_STYLE (column "pattern"), M_LENGTH.
+-- 17-Dec-2026 piyush: FAB_VENDOR of a STYLE NOMINATED row = the FG article's vendor (Article Creation vendor_name) when the build
+-- has "MIX VENDOR" (the fabric app's placeholder) or nothing: the FG vendor nominated that fabric. Fabric-nominated rows unchanged.
 -- New columns go at the END (masters keep column order; pages read by name). COPY GRANTS keeps PULSE_SVC_ROLE's SELECT.
 -- After a column change: Pulse Admin > Masters > pd-nominated-fab-to-po > Profile (or the 07:45 masters_profile job).
 create or replace view V2RETAIL.PULSE.V_MST_PD_NOMINATED_FAB_TO_PO copy grants
@@ -11,11 +13,13 @@ comment = 'Rows of the MIS page NOMINATED FABRIC TO PO CREATION (/mis/pd-nomfab,
 as
 WITH fg AS (
   SELECT TRIM("article_number") A, "fab_div", "yarn_1", "main_mvgr", "fabric_main_mvgr", "weave", "m_fab2", "f_count", "gsm", "f_ounce", "f_construction", "composition",
-         "imp_atrbt_2", "collar", "collar_style", "placket", "sleeve", "sleeve_fold", "no_of_pocket", "extra_pocket", "fit", "pattern", "length"
+         "imp_atrbt_2", "vendor_name", "collar", "collar_style", "placket", "sleeve", "sleeve_fold", "no_of_pocket", "extra_pocket", "fit", "pattern", "length"
   FROM V2RETAIL.BRONZE.ARTICLE_CREATION_EXTRACTION_RESULTS_FLAT
   WHERE "approval_status" = 'APPROVED' AND NULLIF(TRIM("article_number"), '') IS NOT NULL
   QUALIFY ROW_NUMBER() OVER (PARTITION BY TRIM("article_number") ORDER BY "updated_at" DESC) = 1)
-SELECT r.FAB_ART_NO, r.FAB_ART_DESC, r.FAB_UOM, r.FAB_RATE, r.FAB_VENDOR, r.FAB_WEAVE01, r.FAB_VEND_DES_NO, r.FAB_PHOTO_HYP, r.FAB_CREATED_DATE,
+SELECT r.FAB_ART_NO, r.FAB_ART_DESC, r.FAB_UOM, r.FAB_RATE,
+       IFF(r.NOM_TYPE = 'STYLE NOMINATED' AND NVL(UPPER(TRIM(r.FAB_VENDOR)), '') IN ('', 'MIX VENDOR'),
+           COALESCE(NULLIF(TRIM(g."vendor_name"), ''), r.FAB_VENDOR), r.FAB_VENDOR) AS FAB_VENDOR, r.FAB_WEAVE01, r.FAB_VEND_DES_NO, r.FAB_PHOTO_HYP, r.FAB_CREATED_DATE,
        r.FG_ART_NO, r.FG_ART_DESC, r.FG_DIV, r.FG_MAJ_CAT, r.FG_PHOTO_HYP, r.FG_CREATED_DATE,
        r.BODY_NO, r.BODY_DESC, r.BODY_CREATED_DATE,
        r.COST_FAB, r.COST_BODY, r.COST_BTRIM, r.COST_VAL, r.COST_PKG_COST, r.COST_TOT_COST, r.COST_DATE, r.FAB_CON,

@@ -29,17 +29,28 @@
 --   (yesterday); once the next day is in, a lorry still without iAlert km follows the normal rules (HOLD / DOUBTFUL).
 --   Old DDL: backup/V_SCM_LORRY_RUNNING_KM_*_20261216_before_gpspending.sql. SAP has no actual km (ZGEHD KMBEGIN = route
 --   distance, KMEND never filled).
+-- 17-Dec-2026 piyush (user: "16-Dec shows 9.3K km"): every GPS load (~02:31 and ~12:00 IST) also carries the CURRENT day up
+--   to the load time (16-Dec: 524 km in the 02:30 load, 10,052 km in the 12:00 load), and the 17-Dec 02:31 load never ran,
+--   so 16-Dec sat in the report as a full day with half its km (DC-HUB 9,259 km, 20 false GPS PENDING). New flag, first:
+--   * GPS DAY NOT COMPLETE: every row of a day on or after the date of the last GPS load (BRONZE.SCM_GPS_DAILY_KM.LOADED_AT,
+--     IST): the day was still running when it was loaded. Not counted (like the flags above); GPS_KM_RAW shows the km so far.
+--     Becomes RUNNING / HOLD by itself after the next morning load. GPS PENDING's "newest completed day" = load date - 1.
+--   Checked and NOT added: rejecting 600-1000 km days with 0 motion - all 84 such rows are track360_flagged LOW with 0 motion
+--   (Track360 marks every >600 km day so), the same lorries run 500-600 km the days around them: real long-haul days.
+--   Old DDL: backup/V_SCM_LORRY_RUNNING_KM_*_20261217_before_daynotcomplete.sql.
 -- EDIT THIS FILE, not an old copy.
 
 create or replace view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX copy grants
-comment = 'LORRY RUNNING KM - all dates and sizes: rows/columns of SILVER.V_SCM_LORRY_RUNNING_KM + IALERT_LORRY, SAP_GATE_EXITS, SAP_FIRST_EXIT. Not counted as hold / running: GPS DATA INCOMPLETE (half the fleet or more under 30 km), GPS KM INVALID (over 1000 km), GPS PENDING (iAlert lorry whose iAlert km for the day is not loaded yet), GPS DOUBTFUL (GPS row contradicts itself). Read by masters scm-lorry-running-km(-dc-hub/-hub-store) and bi datasets scm_lorry_running_km*. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
+comment = 'LORRY RUNNING KM - all dates and sizes: rows/columns of SILVER.V_SCM_LORRY_RUNNING_KM + IALERT_LORRY, SAP_GATE_EXITS, SAP_FIRST_EXIT. Not counted as hold / running: GPS DAY NOT COMPLETE (day on or after the last GPS load date - still running when loaded), GPS DATA INCOMPLETE (half the fleet or more under 30 km), GPS KM INVALID (over 1000 km), GPS PENDING (iAlert lorry whose iAlert km for the day is not loaded yet), GPS DOUBTFUL (GPS row contradicts itself). Read by masters scm-lorry-running-km(-dc-hub/-hub-store) and bi datasets scm_lorry_running_km*. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
 as
 with s as (
     select s.*,
            count_if(s.gps_source like 'ialert%') over (partition by s.lorry_no order by s.run_date
                                                        rows between 7 preceding and 1 preceding) as ialert_days_7,
-           max(s.run_date) over () as last_day    -- the newest completed day (yesterday): the only day that can be PENDING
+           ld.load_day,                           -- date (IST) of the last GPS load: that day and later were not over when loaded
+           dateadd(day, -1, ld.load_day) as last_day   -- the newest completed day: the only day that can be PENDING
     from V2RETAIL.SILVER.V_SCM_LORRY_RUNNING_KM s
+    cross join (select to_date(max(loaded_at)) as load_day from V2RETAIL.BRONZE.SCM_GPS_DAILY_KM) ld
 ),
 dq as (   -- a day whose GPS km came in incomplete: half the fleet or more under 30 km
     select run_date, count_if(day_status <> 'RUNNING') / count(*) >= 0.5 as incomplete
@@ -55,7 +66,8 @@ sap as (  -- SAP gate exits (YWM_GENR, BRONZE.ZGEHD) of the lorry on the day: sh
 x as (
     select s.*, sap.exits as sap_gate_exits,
            iff(sap.first_exit is null, null, substr(lpad(sap.first_exit, 6, '0'), 1, 2) || ':' || substr(lpad(sap.first_exit, 6, '0'), 3, 2)) as sap_first_exit,
-           case when dq.incomplete and s.day_status = 'HOLD' then 'GPS DATA INCOMPLETE'
+           case when s.run_date >= s.load_day then 'GPS DAY NOT COMPLETE'
+                when dq.incomplete and s.day_status = 'HOLD' then 'GPS DATA INCOMPLETE'
                 when s.gps_km_raw > 1000 then 'GPS KM INVALID'
                 when s.day_status = 'HOLD' and s.run_date = s.last_day and s.ialert_days_7 > 0
                      and coalesce(s.gps_source, '') not like 'ialert%' then 'GPS PENDING'
@@ -65,7 +77,7 @@ x as (
     join dq on dq.run_date = s.run_date
     left join sap on sap.lorry_key = replace(s.lorry_no, ' ', '') and sap.run_date = s.run_date
 )
-select * exclude (gps_flag, ialert_days_7, last_day, sap_gate_exits, sap_first_exit) replace (
+select * exclude (gps_flag, ialert_days_7, load_day, last_day, sap_gate_exits, sap_first_exit) replace (
     coalesce(gps_flag, day_status)              as day_status,
     iff(gps_flag is null, bgt_km, 0)            as bgt_km,
     iff(gps_flag is null, act_km, 0)            as act_km,
@@ -78,7 +90,8 @@ select * exclude (gps_flag, ialert_days_7, last_day, sap_gate_exits, sap_first_e
     iff(gps_flag is null, b_50_74, 0)           as b_50_74,
     iff(gps_flag is null, b_75_94, 0)           as b_75_94,
     iff(gps_flag is null, b_ge95, 0)            as b_ge95,
-    case gps_flag when 'GPS DATA INCOMPLETE' then 'GPS KM FOR THE DAY NOT COMPLETE IN THE SOURCE (NOT A HOLD)'
+    case gps_flag when 'GPS DAY NOT COMPLETE' then 'GPS KM FOR THE DAY STILL COMING IN (DAY NOT OVER AT THE LAST GPS LOAD) - COUNTED AFTER THE NEXT MORNING LOAD'
+                  when 'GPS DATA INCOMPLETE' then 'GPS KM FOR THE DAY NOT COMPLETE IN THE SOURCE (NOT A HOLD)'
                   when 'GPS KM INVALID' then 'GPS KM OVER 1000 IN A DAY - NOT POSSIBLE, NOT COUNTED'
                   when 'GPS PENDING' then 'IALERT GPS KM FOR THE DAY NOT LOADED YET (NOT A HOLD) - RE-CHECKED AT EVERY GPS LOAD'
                   when 'GPS DOUBTFUL' then 'GPS DATA BROKEN FOR THE DAY (MOTION WITHOUT KM / LOW CONFIDENCE / BAD ODOMETER) - NOT COUNTED'
