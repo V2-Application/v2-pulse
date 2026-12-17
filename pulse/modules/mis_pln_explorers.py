@@ -2329,6 +2329,31 @@ REPORTS["pln-cont-nat-sz"] = ("cont-nat-sz", "NAT-SZ", "report_detail", "detail"
                               ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SZ"],
                               [c["key"] for c in _CONT_NAT_SZ["columns"] if c["key"] not in _CONT_LV_SZ])
 
+# ── ... > SIZE > ST-SZ (17-Dec-2026, user: "now make the store level report for size"): DFS's SIZE store layout (levels.ST, sheet
+# ST MAJ SIZE; pulse/modules/mis_cont_report_sz_st.json), the latest LOADED SZ store batch of AKS_BRONZE.CONT_REPORT_SZ_ST via
+# PULSE.V_PLN_CONT_ST_SZ (~19 lakh rows, one row per SRC_ROW: read without a GROUP BY, as ST-FIT). The drill columns sit in two
+# of DFS's bands: ST-CD / ST-NM under PART-A (STORE-HIERACHY), SEG ... SIZE under PART-B. DFS's hidden columns (146 of 194,
+# ST-CD among them) start hidden.
+_CONT_ST_SZ = _cont_layout("mis_cont_report_sz_st.json")
+_CONT_LV_ST_SZ = {"A_ST_CD": "ST_CD", "B_ST_NM": "ST_NM", "N_SEG": "SEG", "O_DIV": "DIV", "P_SUB_DIV": "SUB_DIV",
+                  "Q_MAJCAT": "MAJ_CAT", "R_SIZE": "SZ"}
+VIEWS["cont-st-sz"] = dict(
+    view=f"{SCH}.V_PLN_CONT_ST_SZ", month=False, asof="LOADED_AT", grain=["SRC_ROW"], products=False, stores=False, unique=True,
+    src="DFS Contribution Report (Planning > Contribution % (ARS)), level Store, hierarchy SZ (SIZE) - the latest load, "
+        "V2RETAIL.AKS_BRONZE.CONT_REPORT_SZ_ST via PULSE.V_PLN_CONT_ST_SZ",
+    note="ST-SZ: DFS's Contribution Report for the SIZE hierarchy (sheet ST MAJ SIZE), one row per store x MAJCAT x SIZE, "
+         "in DFS's format - same columns, order and heading bands; the columns DFS hides start hidden (Columns > Show / hide "
+         "columns). The numbers are DFS's own (its latest SZ load: a new load in DFS shows here within 5 minutes). REF blocks "
+         "not loaded in DFS are not shown. Rows in DFS's order (store, then DFS's row).",
+    extra=[("ST", "ST-CD", "ST_CD", None), ("ST_NM", "ST-NM", "ST_NM", None), ("SEG", "SEG", "SEG", None),
+           ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None), ("MAJ_CAT", "MAJCAT", "MAJ_CAT", None),
+           ("SZ", "SIZE", "SZ", None)],
+    meas=_cont_meas(_CONT_ST_SZ, _CONT_LV_ST_SZ) + [("N_ROW", "ROWS", "q", "cd", ("SRC_ROW",), False)],
+    tile=("N_ROW", "Rows"))
+REPORTS["pln-cont-st-sz"] = ("cont-st-sz", "ST-SZ", "report_detail", "detail",
+                             ["ST", "ST_NM", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SZ"],
+                             [c["key"] for c in _CONT_ST_SZ["columns"] if c["key"] not in _CONT_LV_ST_SZ])
+
 EXPLORERS = {code: _make(code, spec) for code, spec in REPORTS.items()}
 adp.layout_config(EXPLORERS["pln-adp-live"], lambda: _vmeta("adp-live"))
 
@@ -2368,26 +2393,35 @@ def _cont_config(ex, L, level, lv=_CONT_LV, hier="FIT", freeze=None):
     # columns are frozen together so its heading is not split between the frozen and the scrolling part
     # ST (16-Dec-2026): the drill columns stand where DFS has them in the band (A-B, M-Q), between its other columns
     dfs_hidden = {(("_d_" + lv[c["key"]]) if c["key"] in lv else "G__" + c["key"]): 1 for c in L["columns"] if c.get("hidden")}
-    pb_band = next(c["band"] for c in L["columns"] if c["key"] in lv)
-    pb_dims = ["_d_" + v for v in lv.values()]
-    pb_seq = [("_d_" + lv[c["key"]]) if c["key"] in lv else "G__" + c["key"] for c in L["columns"] if c["band"] == pb_band]
+    # SIZE store level (17-Dec-2026): the drill columns sit in TWO of DFS's bands (ST-CD / ST-NM under PART-A (STORE-HIERACHY),
+    # SEG ... SIZE under PART-B): every band holding a drill column gets them at DFS's places, bands in DFS's order
+    pb_bands = []
+    for c in L["columns"]:
+        if c["key"] in lv and c["band"] not in pb_bands:
+            pb_bands.append(c["band"])
+    pb_seqs = {b: [("_d_" + lv[c["key"]]) if c["key"] in lv else "G__" + c["key"] for c in L["columns"] if c["band"] == b]
+               for b in pb_bands}
 
     def part_b(layout):
         lay = dict(layout or {})
         groups = [dict(g, cols=list(g.get("cols") or [])) for g in lay.get("groups") or []]
-        g = next((x for x in groups if x.get("name") == pb_band), None)
-        if g is None:
-            g = {"name": pb_band, "cols": []}
-            groups.insert(0, g)
-        have = set(g["cols"]) | set(pb_dims)
-        g["cols"] = [c for c in pb_seq if c in have] + [c for c in g["cols"] if c not in pb_seq]
+        lead = []
+        for n, b in enumerate(pb_bands):
+            seq = pb_seqs[b]
+            g = next((x for x in groups if x.get("name") == b), None)
+            if g is None:
+                g = {"name": b, "cols": []}
+                groups.insert(n, g)
+            have = set(g["cols"]) | {c for c in seq if c.startswith("_d_")}
+            g["cols"] = [c for c in seq if c in have] + [c for c in g["cols"] if c not in seq]
+            lead += g["cols"]
         order = list(lay.get("order") or [])
         if order:
-            order = [c for c in order if c not in g["cols"]]
-            order = g["cols"] + order
+            order = lead + [c for c in order if c not in lead]
         lay.update(groups=groups, order=order)
         if not lay.get("frozen"):
-            lay["frozen"] = {c: 1 for c in (freeze or g["cols"])}
+            first = next(x for x in groups if x.get("name") == pb_bands[0])
+            lay["frozen"] = {c: 1 for c in (freeze or first["cols"])}
         return lay
 
     def config(refresh=False):
@@ -2452,12 +2486,16 @@ cont_export(EXPLORERS["pln-cont-nat-fmm2"], _CONT_NAT_FMM2, "NAT", _CONT_LV, hie
 _cont_config(EXPLORERS["pln-cont-st-fmm2"], _CONT_ST_FMM2, "ST", _CONT_LV_ST, hier="WEAVE2", freeze=["_d_ST_CD", "_d_ST_NM"])
 # 17-Dec-2026 (user: "SAVE FOR EVERYONE only can be done by Deepak Tiwari V19258"): the view everyone sees on the four
 # Contribution reports (columns, hidden columns, layout, names, formats) is saved only by him; others change their own view
-for _code in ("pln-cont-nat-fit", "pln-cont-st-fit", "pln-cont-nat-fmm2", "pln-cont-st-fmm2", "pln-cont-nat-sz"):
+# every GRID CONTRIBUTION report (pln-cont-*), present and future (17-Dec-2026, user: "Save for everyone in all grid contri reports")
+for _code in [k for k in EXPLORERS if k.startswith("pln-cont-")]:
     EXPLORERS[_code].cfg_editors = {"V19258"}
 cont_export(EXPLORERS["pln-cont-st-fmm2"], _CONT_ST_FMM2, "ST", _CONT_LV_ST, hier="WEAVE2", sheet="ST-" + _FMM2)
 _cont_config(EXPLORERS["pln-cont-nat-sz"], _CONT_NAT_SZ, "NAT", _CONT_LV_SZ, hier="SZ")
 cont_export(EXPLORERS["pln-cont-nat-sz"], _CONT_NAT_SZ, "NAT", _CONT_LV_SZ, hier="SZ", sheet="NAT-SZ",
             table="V2RETAIL.AKS_BRONZE.CONT_REPORT_SZ_NAT")
+_cont_config(EXPLORERS["pln-cont-st-sz"], _CONT_ST_SZ, "ST", _CONT_LV_ST_SZ, hier="SZ", freeze=["_d_ST_CD", "_d_ST_NM"])
+cont_export(EXPLORERS["pln-cont-st-sz"], _CONT_ST_SZ, "ST", _CONT_LV_ST_SZ, hier="SZ", sheet="ST-SZ",
+            table="V2RETAIL.AKS_BRONZE.CONT_REPORT_SZ_ST")
 
 
 def routers():

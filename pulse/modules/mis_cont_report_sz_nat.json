@@ -98,9 +98,10 @@
    "label": "SZ GRP",
    "block": null,
    "fmt": null,
-   "num": true,
+   "num": false,
    "labelRow": 1,
-   "hidden": false
+   "hidden": false,
+   "note": "17-Dec-2026: DFS's layout says number, the loads hold AVG / SMALL / BIG - read as text"
   },
   {
    "key": "I_SSN",

@@ -231,9 +231,10 @@
    "label": "SIZE GRP",
    "block": null,
    "fmt": "0",
-   "num": true,
+   "num": false,
    "labelRow": 1,
-   "hidden": false
+   "hidden": false,
+   "note": "17-Dec-2026: DFS's layout says number, the loads hold AVG / SMALL / BIG - read as text"
   },
   {
    "key": "T_ST_SZ_GRP",
