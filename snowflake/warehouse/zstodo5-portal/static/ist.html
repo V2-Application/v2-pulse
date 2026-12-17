@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inter Store Transfer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--ink:#14202e;--ink2:#5a6676;--line:#e2e7ee;--line2:#eef1f5;--brand:#1f3a5f;--brand2:#2f5d92;--err:#b42318;--err-bg:#fdecea;--ok:#0f7b6c;--ok-bg:#e6f4f1;--mono:Consolas,ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,Segoe UI,sans-serif}
+header{background:var(--brand);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .logo{width:34px;height:34px;border-radius:8px;background:#fff1;display:grid;place-items:center;font-weight:700}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sp{flex:1}
+header a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;background:#ffffff1a;padding:6px 12px;border-radius:999px}
+main{max-width:1500px;margin:20px auto;padding:0 16px;display:grid;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0}
+h2{margin:0 0 4px;font-size:17px} h3{margin:0 0 8px;font-size:14.5px}
+.sub{color:var(--ink2);font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row div{display:flex;flex-direction:column;gap:5px}
+label{font-size:12px;font-weight:600;color:var(--ink2)}
+input,select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;min-width:130px}
+.btn{padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-weight:600;cursor:pointer;color:var(--ink);text-decoration:none;display:inline-block}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcfe}
+.kpi .l{font-size:12px;color:var(--ink2)} .kpi .v{font-size:21px;font-weight:700}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{border:0;background:none;font:inherit;font-weight:600;color:var(--ink2);padding:9px 14px;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--brand);border-bottom-color:var(--brand)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{text-align:left;font-size:11.5px;color:var(--ink2);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);background:#f7f9fc;position:sticky;top:0;cursor:pointer;white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums} td.m{font-family:var(--mono)}
+td.wrap{white-space:normal;min-width:260px}
+.tw{overflow:auto;max-height:64vh;border:1px solid var(--line);border-radius:10px}
+.bars .b{display:grid;grid-template-columns:130px 1fr 90px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.bars .t{height:14px;background:var(--line2);border-radius:4px;overflow:hidden} .bars .t i{display:block;height:100%;background:var(--brand2)}
+.msg{border-radius:8px;padding:10px 12px;font-size:13.5px;background:var(--err-bg);color:var(--err)}
+.note{font-size:12.5px;color:var(--ink2);margin:8px 0 0}
+.hidden{display:none!important}
+table[data-id="list"] tbody tr,table[data-id="exs"] tbody tr{cursor:pointer} table[data-id="list"] tbody tr:hover td{background:#f2f6fb}
+.chip{display:inline-flex;gap:6px;align-items:center;background:#e8eef6;color:var(--brand);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600}
+.chip button{border:0;background:none;cursor:pointer;color:var(--brand);font-weight:700;padding:0}
+.loading{color:var(--ink2);padding:30px;text-align:center}
+.grids{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.grids label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500;color:var(--ink);cursor:pointer;background:#fff}
+.grids label.on{border-color:var(--brand2);background:#e8eef6;color:var(--brand)}
+.grids input{margin:0;min-width:0}
+.pstat{font-size:13px;color:var(--ink2)} .pstat b{color:var(--ink)}
+.badge{display:inline-block;background:#fff4e5;color:#8a4b00;border:1px solid #f3d19e;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+</style>
+</head>
+<body>
+<header><div class="logo">IST</div><h1>Inter Store Transfer</h1><div class="sp"></div>
+  <a href="/">Picklist builder</a><a href="/ist0005">📦 0005 HU Transfer</a><a href="/putaway">📥 MSA putaway</a><a href="/v01pick">🏬 Store V01 picklist</a><a href="/flow#hist">Run history</a></header>
+<main>
+  <div class="card">
+    <h2>Excess store → nearest short store, by major category</h2>
+    <div class="sub">Sending store keeps <b>MBQ + sale plan</b> (higher of budget and auto sale plan, next 30 days). <b>W / PW major categories:</b> MBQ taken as 0, sale plan till 31-Mar (W) / 28-Feb (PW) × leverage (≤ 100 pc 150%, 101–200 pc 130%, > 200 pc 120%) (its pipeline counts as its stock; only stock in the store moves); receiving store (operating) is filled up to <b>MBQ minus stock minus pipeline</b>
+      (in transit, RDC / hub pending, PTL). Same major category, <b>any distance</b>; short stores grouped by their <b>mapped hub</b>, nearest hub first, and inside the hub the <b>nearest store is filled completely first</b>, then the second nearest and so on; min 4 pc.
+      Stock = SLoc 0001 + 0002; MBQ = budget display qty; hub = receiving store's hub (SAP ZWMHUB01). <b>View only</b> — raise the transfer in SAP.
+      <span id="asof"></span></div>
+    <div class="row" style="margin-top:12px">
+      <div><label>From store</label><input id="f_from" list="dl_st" placeholder="e.g. HA10, HO23"></div>
+      <div><label>To store</label><input id="f_to" list="dl_st" placeholder="any"></div>
+      <div><label>Major category</label><input id="f_maj_cat" list="dl_cat" placeholder="any"></div>
+      <div><label>Season</label><select id="f_season"></select></div>
+      <div><label>Segment</label><select id="f_seg"></select></div>
+      <div><label>Division</label><select id="f_div"></select></div>
+      <div><label>From zone</label><select id="f_from_zone"></select></div>
+      <div><label>From region</label><select id="f_from_region"></select></div>
+      <div><label>Distance</label><select id="f_km_band"></select></div>
+      <div><label>To hub</label><select id="f_to_hub"></select></div>
+      <div><label>To type</label><select id="f_to_type"></select></div>
+      <div><label>Size</label><select id="f_size"></select></div>
+      <button class="btn" id="clr">Clear</button>
+      <a class="btn pri" id="dl" href="/api/ist/export">⬇ Download Excel</a>
+      <a class="btn" id="dlsz" href="/api/ist/export_sizes">⬇ Maj cat × size Excel</a>
+    </div>
+    <datalist id="dl_st"></datalist><datalist id="dl_cat"></datalist>
+  </div>
+  <div class="card" id="planner">
+    <div class="row" style="justify-content:space-between">
+      <div style="flex:1;min-width:280px"><h3 style="margin:0">Plan</h3>
+        <p class="sub" style="margin:2px 0 0">Daily list = category level, hub first (14:20 IST). Tick one or more <b>grids</b> and build a plan where every piece must also fit the
+          receiving store's need and the sending store's spare of each ticked grid value (ARS contribution master; size = budget size contribution).</p></div>
+      <div><label>Showing</label><select id="planSel" style="min-width:320px"><option value="daily">Daily list - category level (14:20 IST)</option></select></div>
+    </div>
+    <div class="grids" id="grids"><span class="pstat">Loading grids…</span></div>
+    <div class="row" style="align-items:center">
+      <button class="btn pri" id="build">▶ Build grid plan</button>
+      <button class="btn" id="gall">Tick all</button><button class="btn" id="gnone">Clear ticks</button>
+      <span class="pstat" id="pstat"></span>
+    </div>
+  </div>
+  <div id="err" class="msg hidden"></div>
+  <div class="card">
+    <div class="kpis" id="kpis"><div class="loading">Loading transfer list…</div></div>
+  </div>
+  <div class="card">
+    <div class="tabs" id="tabs">
+      <button data-t="sum" class="on">Summary</button><button data-t="list">Transfer list</button><button data-t="sz">Size list</button><button data-t="art">Article list</button>
+      <button data-t="don">Excess stores (send)</button><button data-t="rec">Short stores (receive)</button><button data-t="rdc">To RDC (leftover)</button><button data-t="exc">Excess (all stores)</button><button data-t="mst">Masters</button><button data-t="upc">UPC stores (from RDC leftover)</button><button data-t="guide">📘 Process guide</button>
+    </div>
+    <div id="view"></div>
+  </div>
+</main>
+<script src="/static/ist_masters.js"></script>
+<script src="/static/ist_guide.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const F = {from:'FROM_ST_CD', to:'TO_ST_CD', maj_cat:'MAJ_CAT', seg:'SEG', div:'DIV', from_zone:'FROM_ZONE', from_region:'FROM_REGION', km_band:'KM_BAND', to_hub:'TO_HUB', season:'SEASON', to_type:'TO_TYPE', size:'SZ'};
+const SEL = ['size','to_type','season','seg','div','from_zone','from_region','km_band','to_hub'];
+let ALL = [], TAB = 'sum', SORT = {}, LINE = null, ART = {key: null, d: null}, SZ = {key: null, d: null}, PLAN = 'daily';
+const withPlan = o => PLAN === 'daily' ? o : {...o, plan: PLAN};
+const nf = v => v == null ? '' : Math.round(v).toLocaleString('en-IN');
+const inr = v => '₹' + (v >= 1e7 ? (v/1e7).toFixed(2) + ' Cr' : v >= 1e5 ? (v/1e5).toFixed(2) + ' L' : nf(v));
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let SSN = {};   // maj cat -> season (user 12-11-2026)
+const SN = mj => SSN[String(mj ?? '').trim().toUpperCase()] || 'NA';
+const uniq = c => [...new Set(ALL.map(r => r[c]).filter(v => v != null && v !== ''))].sort();
+
+function filters() {
+  const o = {};
+  for (const k in F) { const v = $('#f_' + k).value.trim(); if (v) o[k] = v; }
+  return o;
+}
+function rows() {
+  const f = filters(), sets = {};
+  for (const k in f) sets[F[k]] = new Set(f[k].toUpperCase().split(',').map(s => k === 'from' || k === 'to' ? s.trim().split(' ')[0] : s.trim()).filter(Boolean));   // only store codes are cut at the first space (maj cats like LS_FACE WIPES have spaces)
+  return ALL.filter(r => Object.entries(sets).every(([c, s]) => s.has(String(r[c] ?? '').toUpperCase())));
+}
+function group(rs, keys, extra) {
+  const m = new Map();
+  for (const r of rs) {
+    const k = keys.map(c => r[c]).join('|');
+    let g = m.get(k);
+    if (!g) { g = {_k: keys.map(c => r[c]), qty: 0, val: 0, extra: 0, n: 0, km: 0, nk: 0, rdc: 0, fs: new Set(), ts: new Set(), cs: new Set()}; m.set(k, g); }
+    g.qty += r.QTY; g.val += r.STOCK_VALUE || 0; g.extra += r.EXTRA_SALE_30D || 0; g.n++;
+    if (r.TO_TYPE === 'RDC') g.rdc += r.QTY; else { g.km += r.KM || 0; g.nk++; g.ts.add(r.TO_ST_CD); }
+    g.fs.add(r.FROM_ST_CD); g.cs.add(r.MAJ_CAT);
+    if (extra) extra(g, r);
+  }
+  return [...m.values()].sort((a, b) => b.qty - a.qty);
+}
+function table(id, head, data, cell, rk) {
+  const s = SORT[id];
+  if (s) data = [...data].sort((a, b) => { const x = s.f(a), y = s.f(b); return (x > y ? 1 : x < y ? -1 : 0) * s.d; });
+  const shown = data.slice(0, 1500);
+  return `<div class="tw"><table data-id="${id}"><thead><tr>${head.map((h, i) => `<th data-i="${i}">${h[0]}${s && s.i === i ? (s.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>` +
+    shown.map(r => `<tr${rk ? ` data-rank="${rk(r)}"` : ''}>` + head.map(h => cell(h, r)).join('') + '</tr>').join('') + '</tbody></table></div>' +
+    (data.length > shown.length ? `<p class="note">Showing ${shown.length.toLocaleString()} of ${data.length.toLocaleString()} rows — use filters or Download Excel for all.</p>` : '');
+}
+// head item: [label, fn(row), kind]  kind: n number, m mono, w wrap, t text, i inr
+function td(h, r) { const v = h[1](r), k = h[2] || 't'; return k === 'n' ? `<td class="n">${nf(v)}</td>` : k === 'i' ? `<td class="n">${inr(v || 0)}</td>` : `<td class="${k}">${esc(v)}</td>`; }
+let TABLES = {};
+function T(id, head, data, rk) { TABLES[id] = head; return table(id, head, data, td, rk); }
+
+function render() {
+  const rs = rows();
+  const f = filters(), q = new URLSearchParams(withPlan(f)).toString();
+  $('#dl').href = '/api/ist/export' + (q ? '?' + q : '');
+  $('#dlsz').href = '/api/ist/export_sizes' + (q ? '?' + q : '');
+  const qty = rs.reduce((a, r) => a + r.QTY, 0), val = rs.reduce((a, r) => a + (r.STOCK_VALUE || 0), 0), ex = rs.reduce((a, r) => a + (r.EXTRA_SALE_30D || 0), 0);
+  const kms = rs.filter(r => r.KM != null).map(r => r.KM).sort((a, b) => a - b), rq = rs.reduce((a, r) => a + (r.TO_TYPE === 'RDC' ? r.QTY : 0), 0);
+  $('#kpis').innerHTML = [['Qty to transfer', nf(qty)], ['To short stores', nf(qty - rq)], ['To RDC', nf(rq)], ['Stock value', inr(val)], ['Extra sale 30D', inr(ex)], ['Transfers', nf(rs.length)],
+    ['Excess stores', nf(new Set(rs.map(r => r.FROM_ST_CD)).size)], ['Short stores', nf(new Set(rs.filter(r => r.TO_TYPE !== 'RDC').map(r => r.TO_ST_CD)).size)],
+    ['Major categories', nf(new Set(rs.map(r => r.MAJ_CAT)).size)], ['Median km', kms.length ? kms[kms.length >> 1].toFixed(1) : '—']]
+    .map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+  TABLES = {};
+  if (TAB === 'mst') { $('#view').innerHTML = '<div id="mstBox"></div>'; ISTMasters.render('#mstBox', 'ist'); return; }
+  if (TAB === 'guide') { $('#view').innerHTML = ISTGuide.html; return; }
+  if (TAB === 'exc') { $('#view').innerHTML = exView(f); return; }
+  if (TAB === 'rdc') { $('#view').innerHTML = rdcView(f); return; }
+  if (TAB === 'upc') { $('#view').innerHTML = upcView(f); return; }   // leftover to RDC -> UPC stores (user 17-11-2026)   // every store's excess, information only (user 24-10-2026)   // process steps, examples, masters (user 24-10-2026)
+  let h = '';
+  if (TAB === 'sum') {
+    const bands = group(rs, ['KM_BAND']).sort((a, b) => a._k[0] < b._k[0] ? -1 : 1), zm = group(rs, ['ZONE_MATCH']), mx = Math.max(1, ...bands.map(b => b.qty), ...zm.map(b => b.qty));
+    const bars = gs => '<div class="bars">' + gs.map(g => `<div class="b"><span>${esc(g._k[0])}</span><span class="t"><i style="width:${g.qty / mx * 100}%"></i></span><span style="text-align:right">${nf(g.qty)} pc</span></div>`).join('') + '</div>';
+    const std = [['Qty', g => g.qty, 'n'], ['Stock value', g => g.val, 'i'], ['Extra sale 30D', g => g.extra, 'i'], ['Transfers', g => g.n, 'n'],
+      ['To RDC', g => g.rdc, 'n'], ['Excess stores', g => g.fs.size, 'n'], ['Short stores', g => g.ts.size, 'n'], ['Avg km (store lines)', g => g.nk ? g.km / g.nk : null, 'n']];
+    h = `<div class="grid2"><div><h3>Distance band (qty)</h3>${bars(bands)}</div><div><h3>Same / cross zone (qty)</h3>${bars(zm)}</div></div>
+      <h3 style="margin-top:18px">Division wise</h3>${T('div', [['Segment', g => g._k[0]], ['Division', g => g._k[1]], ...std], group(rs, ['SEG', 'DIV']))}
+      <h3 style="margin-top:18px">Season wise</h3>${T('ssn', [['Season', g => g._k[0], 'm'], ['Major categories', g => g.cs.size, 'n'], ...std], group(rs, ['SEASON']))}
+      <h3 style="margin-top:18px">Major category wise</h3>${T('cat', [['Division', g => g._k[0]], ['Major category', g => g._k[1]], ['Season', g => g._k[2], 'm'], ...std], group(rs, ['DIV', 'MAJ_CAT', 'SEASON']))}
+      <h3 style="margin-top:18px">Zone to zone</h3>${T('zone', [['From zone', g => g._k[0]], ['To zone', g => g._k[1]], ...std], group(rs, ['FROM_ZONE', 'TO_ZONE']))}`;
+  } else if (TAB === 'list') {
+    h = T('list', [['#', r => r.NEAREST_RANK, 'n'], ['From store', r => r.FROM_ST_CD + ' - ' + (r.FROM_ST_NM || '')], ['Maj cat', r => r.MAJ_CAT, 'm'], ['Season', r => r.SEASON, 'm'], ['Size', r => r.SZ || '', 'm'],
+      ['To', r => r.TO_ST_CD + ' - ' + (r.TO_ST_NM || '')], ['To type', r => r.TO_TYPE, 'm'], ['To hub', r => r.TO_HUB ? r.TO_HUB + ' - ' + (r.TO_HUB_NAME || '') : '', 'm'], ['KM', r => r.KM, 'n'], ['Qty', r => r.QTY, 'n'],
+      ...(PLAN === 'daily' ? [] : [['Category qty', r => r.CAT_QTY, 'n']]),
+      ['From stock', r => r.FROM_STOCK, 'n'], ['0001', r => r.FROM_STOCK_0001, 'n'], ['0002', r => r.FROM_STOCK_0002, 'n'],
+      ['From pipeline', r => r.FROM_PIPELINE, 'n'], ['From MBQ', r => r.FROM_MBQ, 'n'], ['Budget sale plan', r => r.FROM_BGT_SALE, 'n'], ['Auto sale plan', r => r.FROM_AUTO_SALE, 'n'], ['Max sale plan', r => r.FROM_MAX_SALE, 'n'], ['Leverage', r => r.FROM_SALE_LEV ? Math.round(r.FROM_SALE_LEV * 100) + '%' : '', 'm'], ['Sale plan kept (max × lev)', r => r.FROM_SALE_30D, 'n'], ['Excess without sale plan', r => r.FROM_EXCESS_NO_SALE, 'n'], ['Total excess incl. pipeline', r => r.FROM_EXCESS_TOTAL, 'n'], ['Excess in store (pickable)', r => r.FROM_EXCESS, 'n'],
+      ['To stock', r => r.TO_STOCK, 'n'], ['0001', r => r.TO_STOCK_0001, 'n'], ['0002', r => r.TO_STOCK_0002, 'n'],
+      ['Pipeline', r => r.TO_PIPELINE, 'n'], ['In transit', r => r.TO_PIPE_INTRANSIT, 'n'], ['RDC pend', r => r.TO_PIPE_RDC_PRD, 'n'], ['Hub pend', r => r.TO_PIPE_HUB_PRD, 'n'], ['PTL', r => r.TO_PIPE_PTL, 'n'],
+      ['To MBQ', r => r.TO_MBQ, 'n'], ['To short', r => r.TO_SHORT, 'n'],
+      ['From size cont %', r => r.FROM_SZ_CONT == null ? null : r.FROM_SZ_CONT * 100, 'n'], ['From size stock', r => r.FROM_SZ_STOCK, 'n'], ['From size pipe', r => r.FROM_SZ_PIPE, 'n'],
+      ['From size keep', r => r.FROM_SZ_KEEP, 'n'], ['From size excess', r => r.FROM_SZ_EXCESS, 'n'], ['To size cont %', r => r.TO_SZ_CONT == null ? null : r.TO_SZ_CONT * 100, 'n'],
+      ['To size stock', r => r.TO_SZ_STOCK, 'n'], ['To size pipe', r => r.TO_SZ_PIPE, 'n'], ['To size MBQ', r => r.TO_SZ_MBQ, 'n'], ['To size short', r => r.TO_SZ_SHORT, 'n'], ['To ALC days', r => r.TO_ALC_DAYS, 'n'], ['To sale/day', r => r.TO_SALE_PD == null ? '' : r.TO_SALE_PD.toFixed(2), 'm'], ['To ALC MBQ', r => r.TO_ALC_MBQ, 'n'], ['To allocation short', r => r.TO_ALC_SHORT, 'n'], ['Value', r => r.STOCK_VALUE, 'i']], rs, r => r.NEAREST_RANK)
+      + '<p class="note">Click a line to see its articles.</p>';
+  } else if (TAB === 'art') {
+    h = artView(f);
+  } else if (TAB === 'sz') {
+    h = szView(f);
+  } else if (TAB === 'don') {
+    const g = group(rs, ['FROM_ST_CD', 'MAJ_CAT'], (g, r) => { if (r.TO_TYPE !== 'RDC') g.r = r; else g.r = g.r || r; if (r.SZ && r.FROM_SZ_EXCESS != null) (g.szx = g.szx || {})[r.SZ] = r.FROM_SZ_EXCESS; (g.to = g.to || []).push(r.TO_TYPE === 'RDC' ? [1e9, `${r.TO_ST_CD} (${nf(r.QTY)} pc, RDC)`] : [r.KM, `${r.TO_ST_CD} (${nf(r.QTY)} pc, ${r.KM} km)`]); });
+    h = T('don', [['From store', g => g.r.FROM_ST_CD + ' - ' + (g.r.FROM_ST_NM || '')], ['Maj cat', g => g.r.MAJ_CAT, 'm'], ['Season', g => g.r.SEASON, 'm'], ['Stock', g => g.r.FROM_STOCK, 'n'],
+      ['0001', g => g.r.FROM_STOCK_0001, 'n'], ['0002', g => g.r.FROM_STOCK_0002, 'n'],
+      ['Pipeline', g => g.r.FROM_PIPELINE, 'n'], ['MBQ', g => g.r.FROM_MBQ, 'n'], ['Budget sale plan', g => g.r.FROM_BGT_SALE, 'n'], ['Auto sale plan', g => g.r.FROM_AUTO_SALE, 'n'], ['Max sale plan', g => g.r.FROM_MAX_SALE, 'n'], ['Leverage', g => g.r.FROM_SALE_LEV ? Math.round(g.r.FROM_SALE_LEV * 100) + '%' : '', 'm'], ['Sale plan kept (max × lev)', g => g.r.FROM_SALE_30D, 'n'], ['Excess without sale plan', g => g.r.FROM_EXCESS_NO_SALE, 'n'], ['Total excess incl. pipeline', g => g.r.FROM_EXCESS_TOTAL, 'n'], ['Excess in store (pickable)', g => pk(g), 'n'], ['Qty out', g => g.qty, 'n'], ['To short stores', g => g.qty - g.rdc, 'n'], ['To RDC', g => g.rdc, 'n'],
+      ['Excess left', g => pk(g) - g.qty, 'n'], ['Stores', g => g.ts.size, 'n'], ['Value', g => g.val, 'i'],
+      ['Receiving stores (nearest first), then RDC', g => g.to.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(', '), 'w']], g);
+  } else {
+    const g = group(rs.filter(r => r.TO_TYPE !== 'RDC'), ['TO_ST_CD', 'MAJ_CAT'], (g, r) => { g.r = r; (g.fr = g.fr || []).push([r.KM, `${r.FROM_ST_CD} (${nf(r.QTY)} pc, ${r.KM} km)`]); });
+    h = T('rec', [['To store', g => g.r.TO_ST_CD + ' - ' + (g.r.TO_ST_NM || '')], ['Hub', g => g.r.TO_HUB ? g.r.TO_HUB + ' - ' + (g.r.TO_HUB_NAME || '') : '', 'm'], ['Maj cat', g => g.r.MAJ_CAT, 'm'], ['Season', g => g.r.SEASON, 'm'], ['Stock', g => g.r.TO_STOCK, 'n'],
+      ['0001', g => g.r.TO_STOCK_0001, 'n'], ['0002', g => g.r.TO_STOCK_0002, 'n'],
+      ['Pipeline', g => g.r.TO_PIPELINE, 'n'], ['In transit', g => g.r.TO_PIPE_INTRANSIT, 'n'], ['RDC pend', g => g.r.TO_PIPE_RDC_PRD, 'n'], ['Hub pend', g => g.r.TO_PIPE_HUB_PRD, 'n'], ['PTL', g => g.r.TO_PIPE_PTL, 'n'],
+      ['MBQ', g => g.r.TO_MBQ, 'n'], ['Short', g => g.r.TO_SHORT, 'n'], ['ALC days', g => g.r.TO_ALC_DAYS, 'n'], ['Sale/day', g => g.r.TO_SALE_PD == null ? '' : g.r.TO_SALE_PD.toFixed(2), 'm'], ['ALC MBQ', g => g.r.TO_ALC_MBQ, 'n'], ['Allocation short', g => g.r.TO_ALC_SHORT, 'n'], ['Qty in', g => g.qty, 'n'], ['Short left', g => g.r.TO_SHORT - g.qty, 'n'],
+      ['Stores', g => g.fs.size, 'n'], ['Extra sale 30D', g => g.extra, 'i'], ['Donor stores (nearest first)', g => g.fr.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(', '), 'w']], g);
+  }
+  $('#view').innerHTML = h;
+}
+
+const AH = [['#', a => a.NEAREST_RANK, 'n'], ['From', a => a.FROM_ST_CD, 'm'], ['To', a => a.TO_ST_CD, 'm'], ['Maj cat', a => a.MAJ_CAT, 'm'], ['Season', a => SN(a.MAJ_CAT), 'm'],
+  ['KM', a => a.KM, 'n'], ['Line qty', a => a.LINE_QTY, 'n'], ['Seq', a => a.PICK_SEQ, 'n'], ['Gen article', a => a.GEN_ART, 'm'], ['Article', a => a.ARTICLE, 'm'],
+  ['Description', a => a.ARTICLE_DESC], ['Color', a => a.COLOR], ['Size', a => a.SIZE], ['Qty', a => a.QTY, 'n'], ['Value', a => a.VALUE, 'i'],
+  ['From art stock', a => a.FROM_ART_STOCK, 'n'], ['0001', a => a.FROM_ART_0001, 'n'], ['0002', a => a.FROM_ART_0002, 'n'],
+  ['From gen stock', a => a.FROM_GENART_STOCK, 'n'], ['From gen sale 30D', a => a.FROM_GENART_SALE_L30D, 'n'],
+  ['To gen stock', a => a.TO_GENART_STOCK, 'n'], ['To gen sale 30D', a => a.TO_GENART_SALE_L30D, 'n'], ['Pick rule', a => a.PICK_RULE]];
+const SH = [['#', s => s.NEAREST_RANK, 'n'], ['From', s => s.FROM_ST_CD, 'm'], ['To', s => s.TO_ST_CD, 'm'], ['To hub', s => s.TO_HUB, 'm'],
+  ['Maj cat', s => s.MAJ_CAT, 'm'], ['Season', s => SN(s.MAJ_CAT), 'm'], ['KM', s => s.KM, 'n'], ['Size', s => s.SZ, 'm'], ['Qty', s => s.QTY, 'n'], ['Articles', s => s.ARTICLES, 'n'],
+  ['Value', s => s.VALUE, 'i'], ['To size cont %', s => s.TO_SZ_CONT == null ? null : s.TO_SZ_CONT * 100, 'n'], ['To size target', s => s.TO_SZ_TARGET, 'n'],
+  ['To size stock+pipe', s => s.TO_SZ_HAVE, 'n'], ['To size need', s => s.TO_SZ_NEED, 'n'], ['From size stock+pipe', s => s.FROM_SZ_HAVE, 'n'],
+  ['From size keep', s => s.FROM_SZ_KEEP, 'n'], ['From size spare', s => s.FROM_SZ_SPARE, 'n']];
+// To RDC (user 12-11-2026): excess the short stores don't take goes to the store's tagged RDC (PULSE.IST_TO_RDC)
+let RD = {key: null, d: null};
+const RDH = [['Store', r => r.ST_CD + ' - ' + (r.ST_NM || '')], ['Zone', r => r.ZONE], ['Maj cat', r => r.MAJ_CAT, 'm'], ['Season', r => r.PLAN_SEASON, 'm'], ['Size', r => r.SZ || '', 'm'],
+  ['Size stock', r => r.SZ_STOCK, 'n'], ['Size pipe', r => r.SZ_PIPE, 'n'], ['Size keep', r => r.SZ_KEEP, 'n'],
+  ['Stock', r => r.STOCK, 'n'], ['Pipeline', r => r.PIPELINE, 'n'], ['MBQ', r => r.MBQ, 'n'], ['Budget sale plan', r => r.BGT_SALE, 'n'], ['Auto sale plan', r => r.AUTO_SALE, 'n'],
+  ['Max sale plan', r => r.MAX_SALE, 'n'], ['Leverage', r => r.SALE_LEV ? Math.round(r.SALE_LEV * 100) + '%' : '', 'm'], ['Sale plan kept (max × lev)', r => r.SALE_KEPT, 'n'], ['Actual sale 30D', r => r.SALE_L30D, 'n'], ['Total excess incl. pipeline', r => r.EXCESS_TOTAL, 'n'], ['Excess in store (pickable)', r => r.EXCESS, 'n'], ['To short stores', r => r.QTY_TO_STORES, 'n'],
+  ['To RDC', r => r.QTY_TO_RDC, 'n'], ['RDC', r => r.RDC_CD, 'm'], ['Value to RDC', r => r.VALUE_TO_RDC, 'i']];
+function rdcView(f) {
+  const q = new URLSearchParams(f).toString();
+  if (RD.key !== q) {
+    RD = {key: q, d: null};
+    fetch('/api/ist/rdc?' + q).then(r => r.json()).then(d => { if (RD.key !== q) return; if (!d.ok) throw new Error(d.error); RD.d = d; render(); })
+      .catch(e => { RD.d = {err: e.message}; render(); });
+  }
+  const d = RD.d;
+  if (!d) return '<div class="loading">Loading…</div>';
+  if (d.err) return `<div class="msg">Could not load: ${esc(d.err)}</div>`;
+  return `<div class="kpis" style="margin-bottom:12px">${[['Excess', nf(d.excess)], ['To short stores', nf(d.to_stores)], ['To RDC', nf(d.qty)], ['Value to RDC', inr(d.value)],
+      ['Stores', nf(d.stores)], ['Store × cat lines', nf(d.total)]].map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>` +
+    '<h3>By RDC</h3>' + T('rdcs', [['RDC', g => g.RDC_CD, 'm'], ['Stores', g => g.STORES, 'n'], ['Lines', g => g.LINES, 'n'], ['Excess', g => g.EXCESS, 'n'],
+      ['To short stores', g => g.QTY_TO_STORES, 'n'], ['To RDC', g => g.QTY_TO_RDC, 'n'], ['Value to RDC', g => g.VALUE_TO_RDC, 'i']], d.by_rdc) +
+    '<h3 style="margin-top:18px">Store × major category</h3>' + T('rdcl', RDH, d.rows) +
+    `<p class="note">Excess = stock (0001+0002) + pipeline − MBQ − max sale plan kept, capped at stock; what the short stores don't take (min 4 pc) goes back to the store's tagged RDC (SAP ZWMHUB01, else ARS tagged RDC). Daily list. Uses the from store / maj cat / season / segment / division / zone / region filters. Download Excel has every row (sheet TO RDC).</p>`;
+}
+let UP = {key: null, d: null};
+function upcView(f) {
+  const q = new URLSearchParams(f).toString();
+  if (UP.key !== q) {
+    UP = {key: q, d: null};
+    fetch('/api/ist/upc?' + q).then(r => r.json()).then(d => { if (UP.key !== q) return; if (!d.ok) throw new Error(d.error); UP.d = d; render(); })
+      .catch(e => { UP.d = {err: e.message}; render(); });
+  }
+  const d = UP.d;
+  if (!d) return '<div class="loading">Loading…</div>';
+  if (d.err) return `<div class="msg">Could not load: ${esc(d.err)}</div>`;
+  const yn = v => v ? 'Yes' : 'No';
+  return `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><a class="dl" href="/api/ist/upc/export?${q}" style="font-weight:700">⬇ Download UPC allocation (Excel)</a></div>` +
+    `<div class="kpis" style="margin-bottom:12px">${[['Leftover to RDC', nf(d.to_rdc)], ['To UPC stores', nf(d.qty)], ['of which same RDC', nf(d.same)], ['Still to RDC', nf(d.to_rdc - d.qty)],
+      ['Value to UPC', inr(d.value)], ['UPC stores', nf(d.upc_stores)], ['Sending stores', nf(d.from_stores)], ['Lines', nf(d.total)]].map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>` +
+    '<h3>By UPC store</h3>' + T('upcs', [['UPC store', g => g.TO_ST_CD + ' - ' + (g.TO_ST_NM || '')], ['Zone', g => g.TO_ZONE], ['RDC', g => g.TO_RDC || 'NOT TAGGED', 'm'], ['Selling (last 7D)', g => yn(g.TO_OPERATING), 'm'],
+      ['From stores', g => g.FROM, 'n'], ['Maj cats', g => g.CATS, 'n'], ['Qty to UPC', g => g.QTY, 'n'], ['Same RDC', g => g.SAME, 'n'], ['Value', g => g.VALUE, 'i'], ['Lines', g => g.LINES, 'n']], d.stores) +
+    '<h3 style="margin-top:18px">RDC to RDC</h3>' + T('upcr', [['From RDC (sending store)', g => g.FROM_RDC, 'm'], ['To RDC (UPC store)', g => g.TO_RDC, 'm'], ['Qty', g => g.QTY, 'n'], ['Value', g => g.VALUE, 'i'],
+      ['Sending stores', g => g.FROM, 'n'], ['UPC stores', g => g.TO, 'n']], d.rdcs) +
+    '<h3 style="margin-top:18px">Lines (sending store → UPC store)</h3>' + T('upcl', [['Pass', r => r.PASS, 'm'], ['From store', r => r.FROM_ST_CD + ' - ' + (r.FROM_ST_NM || '')], ['From RDC', r => r.FROM_RDC, 'm'],
+      ['To UPC store', r => r.TO_ST_CD + ' - ' + (r.TO_ST_NM || '')], ['To RDC', r => r.TO_RDC, 'm'], ['Maj cat', r => r.MAJ_CAT, 'm'], ['Season', r => r.PLAN_SEASON, 'm'], ['Size', r => r.SZ || '', 'm'],
+      ['Qty to UPC', r => r.QTY, 'n'], ['Value', r => r.VALUE, 'i'], ['From store qty to RDC', r => r.FROM_QTY_TO_RDC, 'n'], ['UPC MBQ', r => r.TO_MBQ, 'n'], ['UPC stock', r => r.TO_STOCK, 'n'],
+      ['UPC pipeline', r => r.TO_PIPELINE, 'n'], ['Normal IST in', r => r.TO_IST_IN, 'n'], ['UPC need before line', r => r.TO_NEED, 'n']], d.rows) +
+    `<p class="note">The leftover excess that would go back to RDC (tab <i>To RDC (leftover)</i>) is allocated to <b>UPC stores</b> (store master status UPC) first. UPC need = MBQ − stock (0001+0002) − pipeline − qty already coming by the normal IST (size-level categories: size contribution × MBQ, per size). Pass 1: to UPC stores tagged to the <b>same RDC</b> as the sending store; pass 2: what is left, to UPC stores of the other RDC. Biggest leftover and biggest need first, min 4 pc; the rest still goes to RDC. Daily, as of ${esc(d.as_of)}. Page shows ${nf(Math.min(d.total, 5000))} of ${nf(d.total)} lines — the Excel has all.</p>`;
+}
+// size-level category: pickable excess = sum of the size excess (14-11-2026)
+function pk(g) { return g.szx ? Math.round(Object.values(g.szx).reduce((a, v) => a + (+v || 0), 0)) : g.r.FROM_EXCESS; }
+function szView(f) {
+  const q = new URLSearchParams(withPlan(LINE ? {rank: LINE} : f)).toString();
+  if (SZ.key !== q) {
+    SZ = {key: q, d: null};
+    fetch('/api/ist/sizes?' + q).then(r => r.json()).then(d => { if (SZ.key !== q) return; if (!d.ok) throw new Error(d.error); SZ.d = d; render(); })
+      .catch(e => { SZ.d = {err: e.message}; render(); });
+  }
+  const d = SZ.d;
+  if (!d) return '<div class="loading">Loading sizes…</div>';
+  if (d.err) return `<div class="msg">Could not load sizes: ${esc(d.err)}</div>`;
+  const bySz = {};
+  d.rows.forEach(s => { bySz[s.SZ] = (bySz[s.SZ] || 0) + s.QTY; });
+  return `<div class="kpis" style="margin-bottom:12px">${[['Lines', nf(d.lines)], ['Size rows', nf(d.total)], ['Qty', nf(d.qty)]]
+      .map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>` +
+    `<p class="note">Qty by size: ${Object.entries(bySz).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<b>${esc(k)}</b> ${nf(v)}`).join(' · ')}</p>` +
+    T('sz', SH, d.rows) +
+    (d.total > d.rows.length ? `<p class="note">First ${nf(d.rows.length)} of ${nf(d.total)} size rows — filter by store / category or Download Excel (sheet SIZE LIST) for all.</p>` : '') +
+    `<p class="note">Sizes of the articles moved on each line. Size target = MBQ × budget size contribution; need = target − size stock − size pipeline (receiving store); keep = (MBQ + 30D sale) × contribution, spare = size stock + pipeline − keep (sending store); figures before this plan. ${PLAN === 'daily' ? 'The daily list is category level, so a size can go beyond the size need of the receiving store — tick Size in Plan to build a size-checked plan.' : 'This grid plan moves a piece only within the size need and spare of the ticked grids.'}</p>`;
+}
+// "Excess (all stores)" tab (user 24-10-2026): store-wise excess of every store - not only those in the transfer list.
+// Uses the from store / maj cat / segment / division / zone / region filters; click a store for its major categories.
+let EX = {key: null, d: null}, EXO = {basis: 'sale', dead: false, store: null, grid: '', art: false}, EXA = {key: null, d: null};
+const EXF = ['from', 'maj_cat', 'seg', 'div', 'from_zone', 'from_region'];
+// level (user 03-11-2026): major category (default) or a grid - excess per store x maj cat x grid value (PULSE.IST_EXCESS_GRID)
+const EXL = [['', 'Major category'], ['SZ', 'Size'], ['RNG_SEG', 'Range segment'], ['MERGE_RNG_SEG', 'Merged segment (EV / PSP)'],
+  ['MERGE2_RNG_SEG', 'Merged segment 2 (E / VP / SP)'], ['FIT', 'Fit'], ['M_YARN_02', 'Yarn'], ['WEAVE_2', 'Weave / print'], ['CLR', 'Colour'],
+  ['FAB', 'Fabric'], ['M_VND_CD', 'Vendor']];
+const EXGS = [['Store', s => s.ST_CD + ' - ' + (s.ST_NM || '')], ['Zone', s => s.ZONE], ['Region', s => s.REGION], ['Maj cats in excess', s => s.CATS, 'n'],
+  ['Value lines in excess', s => s.VALS, 'n'], ['of which not in grid', s => s.NIG_VALS, 'n'], ['Stock of those lines', s => s.STOCK, 'n'],
+  ['Total excess incl. pipeline', s => s.EXCESS_TOTAL, 'n'], ['Excess in store (pickable)', s => s.EXCESS, 'n'], ['Excess value', s => s.EXCESS_VALUE, 'i'], ['Excess not in grid', s => s.NIG_EXCESS, 'n']];
+const exGC = lbl => [['Maj cat', d => d.MAJ_CAT, 'm'], ['Season', d => SN(d.MAJ_CAT), 'm'], [lbl, d => d.VALUE, 'm'], ['Division', d => d.DIV], ['Contribution', d => d.CONT == null ? '—' : (d.CONT * 100).toFixed(1) + '%'],
+  ['Stock', d => d.STOCK, 'n'], ['0001', d => d.S0001, 'n'], ['0002', d => d.S0002, 'n'], ['Pipeline', d => d.PIPE, 'n'], ['Cat MBQ', d => d.MBQ, 'n'],
+  ['Cat sale plan kept', d => d.KEEP_SALE, 'n'], ['MBQ × cont', d => d.MBQ_X_CONT, 'n'], ['Cat sale kept × cont', d => d.CAT_SALE_X_CONT, 'n'],
+  ['Grid auto sale plan', d => d.AUTO_SALE_GRID, 'n'], ['Grid sale kept (max)', d => d.KEEP_SALE_GRID, 'n'], ['Total kept', d => d.KEEP_X_CONT, 'n'],
+  ['Total excess incl. pipeline', d => d.EXCESS_TOTAL, 'n'], ['Excess in store (pickable)', d => d.EXCESS, 'n'], ['Excess value', d => d.EXCESS_VALUE, 'i'], ['Note', d => d.FLAG]];
+const exGV = lbl => [[lbl, v => v.VALUE, 'm'], ['Stores', v => v.STORES, 'n'], ['Store × cat lines', v => v.LINES, 'n'], ['Total excess incl. pipeline', v => v.EXCESS_TOTAL, 'n'], ['Excess in store (pickable)', v => v.EXCESS, 'n'], ['Excess value', v => v.EXCESS_VALUE, 'i']];
+const EXS = [['Store', s => s.ST_CD + ' - ' + (s.ST_NM || '')], ['Zone', s => s.ZONE], ['Region', s => s.REGION], ['Maj cats in excess', s => s.CATS, 'n'],
+  ['of which MBQ 0', s => s.MBQ0_CATS, 'n'], ['Stock of those cats', s => s.STOCK, 'n'], ['MBQ of those cats', s => s.MBQ, 'n'], ['Total excess incl. pipeline', s => s.EXCESS_TOTAL, 'n'], ['Excess in store (pickable)', s => s.EXCESS, 'n'],
+  ['Excess value', s => s.EXCESS_VALUE, 'i'], ['Planned out (IST list)', s => s.OUT, 'n'], ['Excess left', s => s.LEFT, 'n']];
+const EXC = [['Maj cat', d => d.MAJ_CAT, 'm'], ['Season', d => SN(d.MAJ_CAT), 'm'], ['Division', d => d.DIV], ['Stock', d => d.STOCK, 'n'], ['0001', d => d.S0001, 'n'], ['0002', d => d.S0002, 'n'],
+  ['Pipeline', d => d.PIPE, 'n'], ['MBQ', d => d.MBQ, 'n'], ['Budget sale plan', d => d.BGT_SALE, 'n'], ['Auto sale plan', d => d.AUTO_SALE, 'n'], ['Max sale plan', d => d.MAX_SALE, 'n'], ['Leverage', d => d.SALE_LEV ? Math.round(d.SALE_LEV * 100) + '%' : '', 'm'], ['Sale plan kept (max × lev)', d => d.KEEP_SALE, 'n'], ['Actual sale 30D', d => d.SALE30, 'n'], ['ALC days', d => d.ALC_DAYS, 'n'], ['Sale/day', d => d.SALE_PD == null ? '' : d.SALE_PD.toFixed(2), 'm'], ['ALC MBQ', d => d.ALC_MBQ, 'n'], ['Allocation short', d => d.ALC_SHORT, 'n'], ['Total excess incl. pipeline', d => d.EXCESS_TOTAL, 'n'], ['Excess in store (pickable)', d => d.EXCESS, 'n'],
+  ['Excess value', d => d.EXCESS_VALUE, 'i'], ['Planned out (IST list)', d => d.OUT, 'n'], ['Excess left', d => d.LEFT, 'n'], ['Note', d => d.FLAG]];
+// variant articles carrying a store's excess (user 05-11-2026): a line's excess goes to its articles - not sold in 30D first,
+// then slowest, then biggest stock (PULSE.IST_EXCESS_ART, /api/ist/excess/articles)
+const exAC = lbl => [['Maj cat', a => a.MAJ_CAT, 'm'], ['Season', a => SN(a.MAJ_CAT), 'm'], ...(lbl ? [[lbl + ' (line)', a => a.VALUE, 'm']] : []), ['Variant article', a => a.VAR_ARTICLE, 'm'],
+  ['Gen article', a => a.GEN_ART_NUMBER, 'm'], ['Description', a => a.GEN_ART_DESC, 'w'], ['Colour', a => a.COLOR], ['Size', a => a.SZ, 'm'],
+  ['Range seg', a => a.RNG_SEG, 'm'], ['Fit', a => a.FIT], ['ARS colour', a => a.CLR], ['Fabric', a => a.FAB], ['Vendor', a => a.M_VND_CD, 'm'],
+  ['Stock', a => a.STOCK, 'n'], ['0001', a => a.S0001, 'n'], ['0002', a => a.S0002, 'n'], ['Gen art stock', a => a.GENART_STOCK, 'n'],
+  ['Gen art sale 30D', a => a.GENART_SALE_L30D, 'n'], ['Pick order', a => a.PICK_ORD, 'n'], ['Line excess', a => a.LINE_EXCESS, 'n'],
+  ['Article excess', a => a.EXCESS, 'n'], ['Excess value', a => a.EXCESS_VALUE, 'i'], ['Note', a => a.FLAG]];
+function exSwitch() {
+  const b = (on, l) => `<button class="btn${on ? ' pri' : ''}" data-exart="${on ? '' : '1'}" style="padding:3px 10px">${l}</button>`;
+  return `<span style="display:inline-flex;gap:6px;margin-left:10px" id="exartsw">${b(!EXO.art, EXO.grid ? 'Lines' : 'Major categories')}${b(EXO.art, 'Variant articles')}</span>`;
+}
+function exArtView(q, lbl) {
+  if (EXA.key !== q) {
+    EXA = {key: q, d: null};
+    fetch('/api/ist/excess/articles?' + q).then(r => r.json()).then(d => { if (EXA.key !== q) return; if (!d.ok) throw new Error(d.error); EXA.d = d; render(); })
+      .catch(e => { EXA.d = {err: e.message}; render(); });
+  }
+  const d = EXA.d;
+  if (!d) return '<div class="loading">Loading variant articles…</div>';
+  if (d.err) return `<div class="msg">Could not load variant articles: ${esc(d.err)}</div>`;
+  return `<p class="note">${nf(d.articles)} variant articles carry ${nf(d.excess)} pc of excess${d.total > d.rows.length ? ` (first ${nf(d.rows.length)} rows here — CSV has all)` : ''}.
+      Each line's excess goes to its articles: generic article not sold here in 30 days first, then slowest (gen art stock ÷ 30-day sale), then biggest stock — each up to its own stock.</p>` +
+    T('exart', exAC(lbl), d.rows);
+}
+function exParams(f) {
+  const o = {basis: EXO.basis}; if (EXO.dead) o.dead = '1'; if (EXO.store) o.detail = EXO.store; if (EXO.grid) o.grid = EXO.grid;   // (art view uses the same params)
+  for (const k of EXF) if (f[k]) o[k] = f[k];
+  return new URLSearchParams(o).toString();
+}
+function exView(f) {
+  const q = exParams(f);
+  if (EX.key !== q) {
+    EX = {key: q, d: EX.d ? {...EX.d, stale: true} : null};
+    fetch('/api/ist/excess?' + q).then(r => r.json()).then(d => { if (EX.key !== q) return; if (!d.ok) throw new Error(d.error); EX.d = d; render(); })
+      .catch(e => { EX.d = {err: e.message}; render(); });
+  }
+  const r = (v, l, n) => `<label style="display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);font-weight:500"><input type="radio" name="exb" value="${v}" ${EXO.basis === v ? 'checked' : ''} style="min-width:0">${l}</label>`;
+  const opts = `<div class="row" style="align-items:center;gap:18px;margin-bottom:10px">
+      <label style="display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);font-weight:600">Level
+        <select id="exgrid" style="min-width:0">${EXL.map(([v, l]) => `<option value="${v}" ${EXO.grid === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <span class="pstat"><b>Excess</b></span>${r('sale', 'after keeping 30-day sale (what IST can send)')}${r('nosale', 'before 30-day sale (stock + pipeline − MBQ)')}
+      <label style="display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);font-weight:500"><input type="checkbox" id="exdead" ${EXO.dead ? 'checked' : ''} style="min-width:0">include MBQ 0 categories with no sale in 30 days (whole stock)</label>
+      <a class="btn" href="/api/ist/excess/export?${new URLSearchParams(Object.fromEntries([...new URLSearchParams(q)].filter(([k]) => k !== 'detail'))).toString()}">⬇ Excess Excel</a>
+      <a class="btn" title="Every variant article carrying excess, for the filters above (all rows)" href="/api/ist/excess/articles.csv?${new URLSearchParams(Object.fromEntries([...new URLSearchParams(q)].filter(([k]) => k !== 'detail'))).toString()}">⬇ Variant articles CSV</a></div>`;
+  const d = EX.d;
+  if (!d) return opts + '<div class="loading">Loading store excess…</div>';
+  if (d.err) return opts + `<div class="msg">Could not load store excess: ${esc(d.err)}</div>`;
+  if (d.grid) return opts + exGridView(d);
+  const t = d.total, kp = [['Stores with excess', nf(t.stores)], ['Store × maj cat in excess', nf(t.cats)], ['Total excess incl. pipeline', nf(t.excess_total)], ['Excess in store (pickable)', nf(t.excess)], ['Excess value', inr(t.value)],
+    ['Planned out (IST list)', nf(t.out)], ['Excess left', nf(t.left)], ['Stock date', esc(d.as_of || '—')]];
+  let h = opts + (d.stale ? '<p class="note">Updating…</p>' : '') + `<div class="kpis" style="margin-bottom:12px">${kp.map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>`;
+  if (EXO.store && d.detail) {
+    const s = d.stores.find(x => x.ST_CD === EXO.store) || {};
+    h += `<p><span class="chip">${esc(EXO.store)} ${esc(s.ST_NM || '')}: ${nf(s.EXCESS)} pc excess in ${nf(s.CATS)} maj cats <button id="exunstore" title="Back to all stores">✕</button></span>${exSwitch()}</p>` + (EXO.art ? exArtView(q, '') : T('exc', EXC, d.detail));
+  } else {
+    h += T('exs', EXS, d.stores, s => 'X' + s.ST_CD) + '<p class="note">Click a store to see its major categories and variant articles.</p>';
+  }
+  return h + `<p class="note">Information only. Segments APP, GM, MKT only. Stock = SLoc 0001 + 0002; pipeline counts as the store's own stock; excess is never more than the stock in the store.
+    Sale kept = higher of budget and auto sale plan, W major categories till 31-Mar, PW till 28-Feb, others next 30 days (MBQ 0 category: higher of that and actual last 30 days). A store's excess is the sum of its categories in excess — a short category doesn't reduce it.
+    "Planned out" is what today's transfer list sends; "excess left" has no short store to go to. Filters used here: from store, major category, segment, division, zone, region.</p>`;
+}
+function exGridView(d) {   // grid level (user 03-11-2026)
+  const t = d.total, lbl = d.grid_label;
+  const kp = [['Stores with excess', nf(t.stores)], ['Store × maj cat in excess', nf(t.cats)], [`Store × cat × ${lbl.toLowerCase()} lines`, nf(t.vals)],
+    ['Total excess incl. pipeline', nf(t.excess_total)], ['Excess in store (pickable)', nf(t.excess)], ['Excess value', inr(t.value)], ['of which not in grid', nf(t.nig)], ['Stock date', esc(d.as_of || '—')]];
+  let h = (d.stale ? '<p class="note">Updating…</p>' : '') + `<div class="kpis" style="margin-bottom:12px">${kp.map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>`;
+  if (EXO.store && d.detail) {
+    const s = d.stores.find(x => x.ST_CD === EXO.store) || {};
+    h += `<p><span class="chip">${esc(EXO.store)} ${esc(s.ST_NM || '')}: ${nf(s.EXCESS)} pc excess in ${nf(s.VALS)} ${esc(lbl.toLowerCase())} lines of ${nf(s.CATS)} maj cats <button id="exunstore" title="Back to all stores">✕</button></span>${exSwitch()}</p>` + (EXO.art ? exArtView(EX.key, lbl) : T('excg', exGC(lbl), d.detail));
+  } else {
+    h += `<h3 style="margin:6px 0">Excess by ${esc(lbl.toLowerCase())} (all filtered stores)</h3>` + T('exgv', exGV(lbl), d.values) +
+      `<h3 style="margin:14px 0 6px">Store wise</h3>` + T('exgs', EXGS, d.stores, s => 'X' + s.ST_CD) + `<p class="note">Click a store to see its major category × ${esc(lbl.toLowerCase())} lines and variant articles.</p>`;
+  }
+  return h + `<p class="note">Information only. Segments APP, GM, MKT only. Per store × major category × ${esc(lbl.toLowerCase())}: excess = stock + pipeline − ${EXO.basis === 'sale' ? '(MBQ + 30-day sale kept)' : 'MBQ'} × contribution, never more than the stock of that value.
+    Contribution: ${d.grid === 'SZ' ? 'budget size contribution' : 'ARS contribution master (store row, else company level)'}. "Not in grid" = the category has contributions for this grid but none for this value, so its whole stock is excess.
+    Grids with no contribution for the store × category, and articles with no value, are left out. A value's excess is not offset by a short value, so totals can be above the major category level.</p>`;
+}
+function artView(f) {
+  const q = new URLSearchParams(withPlan(LINE ? {rank: LINE} : f)).toString();
+  const chip = LINE ? (() => { const r = ALL.find(x => x.NEAREST_RANK == LINE) || {};
+    return `<p><span class="chip">Line #${LINE}: ${esc(r.FROM_ST_CD)} → ${esc(r.TO_ST_CD)} · ${esc(r.MAJ_CAT)} · ${nf(r.QTY)} pc <button id="unline" title="Show all filtered lines">✕</button></span></p>`; })() : '';
+  if (ART.key !== q) {
+    ART = {key: q, d: null};
+    fetch('/api/ist/articles?' + q).then(r => r.json()).then(d => { if (ART.key !== q) return; if (!d.ok) throw new Error(d.error); ART.d = d; render(); })
+      .catch(e => { ART.d = {err: e.message}; render(); });
+  }
+  const d = ART.d;
+  if (!d) return chip + '<div class="loading">Loading articles…</div>';
+  if (d.err) return chip + `<div class="msg">Could not load articles: ${esc(d.err)}</div>`;
+  return chip + `<div class="kpis" style="margin-bottom:12px">${[['Lines', nf(d.lines)], ['Articles', nf(d.articles)], ['Article rows', nf(d.total)], ['Qty', nf(d.qty)], ['Article stock date', esc(d.stock_dt || '—')]]
+      .map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}</div>` +
+    T('art', PLAN === 'daily' ? AH : [...AH.filter(h => !h[0].startsWith('To gen')), ['Grid values', a => a.GRID_VALUES]], d.rows) +
+    (d.total > d.rows.length ? `<p class="note">First ${nf(d.rows.length)} of ${nf(d.total)} article rows — filter by store / category or Download Excel (sheet ARTICLE LIST) for all.</p>` : '') +
+    (PLAN === 'daily' ? `<p class="note">Per sending store × category the nearest line picks first: 1) generic article not sold here in 30 days but sold at the receiving store, 2) not sold here, 3) slowest here (highest stock ÷ 30-day sale); inside a rule the receiving store's best seller, then biggest stock. An article goes whole unless the line needs less.</p>`
+      : `<p class="note">Grid plan: per sending store × category the nearest line picks first — generic article not sold here in 30 days, then slowest here, then biggest stock — each article only up to the receiving store's need and the sending store's spare of every ticked grid value (Grid values column).</p>`);
+}
+
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; TAB = b.dataset.t; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); render(); };
+$('#view').onclick = e => {
+  if (e.target.id === 'unline') { LINE = null; render(); return; }
+  if (e.target.id === 'exunstore') { EXO.store = null; render(); return; }
+  const sw = e.target.closest('[data-exart]'); if (sw) { EXO.art = !!sw.dataset.exart; render(); return; }
+  const xr = e.target.closest('tr[data-rank^="X"]');
+  if (xr) { EXO.store = xr.dataset.rank.slice(1); render(); return; }
+  const tr = e.target.closest('tr[data-rank]');
+  if (tr) { LINE = tr.dataset.rank; TAB = 'art'; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === 'art')); render(); return; }
+  const th = e.target.closest('th'); if (!th) return;
+  const id = th.closest('table').dataset.id, i = +th.dataset.i, head = TABLES[id];
+  const cur = SORT[id]; SORT[id] = {i, f: head[i][1], d: cur && cur.i === i ? -cur.d : (head[i][2] ? -1 : 1)};
+  render();
+};
+let tmr;
+for (const k in F) $('#f_' + k).addEventListener(SEL.includes(k) ? 'change' : 'input', () => { clearTimeout(tmr); tmr = setTimeout(() => { LINE = null; render(); }, TAB === 'art' || TAB === 'sz' ? 600 : 250); });
+$('#view').addEventListener('change', e => {
+  if (e.target.name === 'exb') { EXO.basis = e.target.value; render(); }
+  else if (e.target.id === 'exdead') { EXO.dead = e.target.checked; render(); }
+  else if (e.target.id === 'exgrid') { EXO.grid = e.target.value; EXO.store = null; render(); }
+});
+$('#clr').onclick = () => { for (const k in F) $('#f_' + k).value = ''; LINE = null; render(); };
+
+function loadData() {
+ ART = {key: null, d: null}; LINE = null;
+ $('#kpis').innerHTML = '<div class="loading">Loading transfer list…</div>'; $('#view').innerHTML = ''; $('#err').classList.add('hidden');
+ fetch('/api/ist/data' + (PLAN === 'daily' ? '' : '?plan=' + encodeURIComponent(PLAN))).then(r => r.json()).then(d => {
+  if (!d.ok) throw new Error(d.error);
+  ALL = d.rows.map(r => Object.fromEntries(d.cols.map((c, i) => [c, r[i]])));
+  SSN = d.seasons || {};
+  $('#asof').innerHTML = PLAN === 'daily' ? `<br>Data: <b>${esc(d.refreshed || '')}</b> · rebuilt daily 14:20 IST · loaded ${esc(d.loaded_at)}`
+    : `<br><span class="badge">${esc(d.refreshed || '')}</span>`;
+  for (const k of SEL) $('#f_' + k).innerHTML = '<option value="">All</option>' + uniq(F[k]).map(v => `<option>${esc(v)}</option>`).join('');
+  const st = new Map(); ALL.forEach(r => { st.set(r.FROM_ST_CD, r.FROM_ST_NM); st.set(r.TO_ST_CD, r.TO_ST_NM); });
+  $('#dl_st').innerHTML = [...st].sort().map(([c, n]) => `<option value="${esc(c)}">${esc(n || '')}</option>`).join('');
+  $('#dl_cat').innerHTML = uniq('MAJ_CAT').map(v => `<option value="${esc(v)}">`).join('');
+  const p = new URLSearchParams(location.search); for (const k in F) if (p.get(k) && !$('#f_' + k).value) $('#f_' + k).value = p.get(k);
+  render();
+ }).catch(e => { $('#err').textContent = 'Could not load the transfer list: ' + e.message; $('#err').classList.remove('hidden'); $('#kpis').innerHTML = ''; });
+}
+
+// ---------------------------------------------------------------- grid plans (built on request, ist_grid.py)
+const glabel = codes => codes.length ? codes.join(' + ') : 'category only';
+function planOpts(plans, pick) {
+  $('#planSel').innerHTML = '<option value="daily">Daily list - category level (14:20 IST)</option>' + plans.filter(p => p.state === 'done')
+    .map(p => `<option value="${p.id}">Grid plan: ${esc(glabel(p.grids))} · ${esc(p.started.slice(11, 16))} · ${esc(p.user)} · ${nf(p.qty)} pc</option>`).join('');
+  $('#planSel').value = pick || PLAN;
+  if ($('#planSel').value === '') $('#planSel').value = 'daily';
+}
+function syncTicks() { document.querySelectorAll('#grids label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); }
+fetch('/api/ist/grid/options').then(r => r.json()).then(d => {
+  if (!d.ok) throw new Error(d.error);
+  $('#grids').innerHTML = d.grids.map(g => `<label title="${esc(g.code)}"><input type="checkbox" value="${esc(g.code)}">${esc(g.label)}</label>`).join('');
+  planOpts(d.plans || []);
+}).catch(e => { $('#grids').innerHTML = `<span class="msg">Could not load grids: ${esc(e.message)}</span>`; });
+$('#grids').addEventListener('change', syncTicks);
+$('#gall').onclick = () => { document.querySelectorAll('#grids input').forEach(i => i.checked = true); syncTicks(); };
+$('#gnone').onclick = () => { document.querySelectorAll('#grids input').forEach(i => i.checked = false); syncTicks(); };
+$('#planSel').onchange = () => { PLAN = $('#planSel').value; loadData(); };
+const fail = e => { $('#build').disabled = false; $('#pstat').innerHTML = `<span style="color:var(--err)">Build failed: ${esc(e.message)}</span>`; };
+$('#build').onclick = () => {
+  const grids = [...document.querySelectorAll('#grids input:checked')].map(i => i.value);
+  if (!grids.length && !confirm('No grid ticked - build a category-level plan at article level?')) return;
+  $('#build').disabled = true;
+  $('#pstat').innerHTML = `Building <b>${esc(glabel(grids))}</b>… the first build after the daily refresh loads the inputs (~40 s), then ~10-30 s.`;
+  fetch('/api/ist/grid/build', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({grids})}).then(r => r.json()).then(d => {
+    if (!d.ok) throw new Error(d.error);
+    const poll = () => fetch('/api/ist/grid/status/' + d.plan.id).then(r => r.json()).then(j => {
+      if (!j.ok) throw new Error(j.error);
+      const p = j.plan;
+      if (p.state === 'running') { $('#pstat').innerHTML = `Building <b>${esc(glabel(p.grids))}</b> · ${esc(p.msg)} · ${p.secs}s`; setTimeout(poll, 1500); return; }
+      if (p.state === 'error') throw new Error(p.msg);
+      $('#build').disabled = false;
+      $('#pstat').innerHTML = `Built <b>${esc(glabel(p.grids))}</b> in ${p.secs}s: <b>${nf(p.lines)}</b> lines, <b>${nf(p.qty)}</b> pc.`;
+      return fetch('/api/ist/grid/options').then(r => r.json()).then(o => { PLAN = p.id; planOpts(o.plans || [], p.id); loadData(); });
+    }).catch(fail);
+    poll();
+  }).catch(fail);
+};
+loadData();
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BM Routing Master</title>
+<style>
+:root{
+  --bg:#ffffff; --chrome:#f3f3f3; --ribbon:#217346; --ribbon-ink:#ffffff;
+  --grid:#d4d4d4; --head:#e6e6e6; --head-ink:#444; --ink:#000000;
+  --hdr-row:#217346; --hdr-ink:#ffffff; --band:#e2efda; --sel:#cce8d6; --muted:#666;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1f1f1f; --chrome:#2b2b2b; --ribbon:#185c37; --ribbon-ink:#ffffff;
+    --grid:#3c3c3c; --head:#2f2f2f; --head-ink:#bdbdbd; --ink:#e8e8e8;
+    --hdr-row:#185c37; --hdr-ink:#ffffff; --band:#24352a; --sel:#2f5a3e; --muted:#9a9a9a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1f1f1f; --chrome:#2b2b2b; --ribbon:#185c37; --ribbon-ink:#ffffff;
+  --grid:#3c3c3c; --head:#2f2f2f; --head-ink:#bdbdbd; --ink:#e8e8e8;
+  --hdr-row:#185c37; --hdr-ink:#ffffff; --band:#24352a; --sel:#2f5a3e; --muted:#9a9a9a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Calibri,"Aptos","Segoe UI",Carlito,Arial,sans-serif;font-size:11pt;display:flex;flex-direction:column}
+.ribbon{background:var(--ribbon);color:var(--ribbon-ink);padding:6px 16px;font-size:12pt;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ribbon b{font-weight:600}
+.ribbon .src{opacity:.85;font-size:10pt}
+.fx{display:flex;align-items:center;gap:8px;background:var(--chrome);border-bottom:1px solid var(--grid);padding:3px 8px;font-size:10pt}
+.fx .nb{width:70px;border:1px solid var(--grid);background:var(--bg);padding:1px 6px}
+.fx .fi{color:var(--muted);font-style:italic;padding:0 6px;border-left:1px solid var(--grid)}
+.fx .val{flex:1;border:1px solid var(--grid);background:var(--bg);padding:1px 6px;min-height:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wrap{flex:1;overflow:auto;background:var(--bg)}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{border:1px solid var(--grid);padding:2px 8px;height:22px;white-space:nowrap;text-align:left}
+thead th{background:var(--head);color:var(--head-ink);font-weight:normal;text-align:center;position:sticky;top:0;z-index:2;font-size:10pt}
+th.rn,thead th:first-child{background:var(--head);color:var(--head-ink);font-weight:normal;text-align:center;width:42px;min-width:42px;font-size:10pt;position:sticky;left:0;z-index:1}
+thead th:first-child{z-index:3}
+tr.hrow td{background:var(--hdr-row);color:var(--hdr-ink);font-weight:bold;text-align:center;position:sticky;top:23px;z-index:2}
+tr.hrow th.rn{position:sticky;top:23px;z-index:3}
+tbody tr:nth-child(even) td{background:var(--band)}
+td.num{text-align:right}
+td.on{outline:2px solid var(--ribbon);outline-offset:-2px;background:var(--sel)!important}
+.tabs{display:flex;align-items:stretch;background:var(--chrome);border-top:1px solid var(--grid);font-size:10pt}
+.tabs .t{padding:4px 16px;background:var(--bg);border-right:1px solid var(--grid);border-bottom:3px solid var(--ribbon);color:var(--ribbon);font-weight:600}
+.tabs .s{margin-left:auto;padding:4px 16px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="ribbon"><b>BM ROUTING MASTER</b><span class="src">V2Pulse master bm-routing-master · PULSE.V_MST_BM_ROUTING_MASTER</span></div>
+<div class="fx"><span class="nb" id="nb">A1</span><span class="fi">fx</span><span class="val" id="fv">SEQ</span></div>
+<div class="wrap">
+<table id="g">
+<thead><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th><th>G</th></tr></thead>
+<tbody>
+<tr class="hrow"><th class="rn">1</th><td class='h'>SEQ</td><td class='h'>LOB</td><td class='h'>DEPT</td><td class='h'>SUB_DEPT</td><td class='h'>ROUTING_TYPE</td><td class='h'>MACRO_ROUTING</td><td class='h'>MICRO_ROUTING</td></tr>
+<tr><th class='rn'>2</th><td class='num'>1</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>FABRIC ORDER</td><td class=''>PO CREATED</td></tr><tr><th class='rn'>3</th><td class='num'>2</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>FABRIC ORDER</td><td class=''>PO ACKNOWLEDGED</td></tr><tr><th class='rn'>4</th><td class='num'>3</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>FABRIC ORDER</td><td class=''>FABRIC ORDERED</td></tr><tr><th class='rn'>5</th><td class='num'>4</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>CUTTING</td><td class=''>FABRIC RECEIVED</td></tr><tr><th class='rn'>6</th><td class='num'>5</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>CUTTING</td><td class=''>CUTTING</td></tr><tr><th class='rn'>7</th><td class='num'>6</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>STITCHING</td><td class=''>PP MAKING</td></tr><tr><th class='rn'>8</th><td class='num'>7</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>STITCHING</td><td class=''>PP SEND TO V2</td></tr><tr><th class='rn'>9</th><td class='num'>8</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>STITCHING</td><td class=''>PP REJECTED</td></tr><tr><th class='rn'>10</th><td class='num'>9</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>STITCHING</td><td class=''>IN PRODUCTION</td></tr><tr><th class='rn'>11</th><td class='num'>10</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>STITCHING</td><td class=''>PRINTING</td></tr><tr><th class='rn'>12</th><td class='num'>11</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>STITCHING</td><td class=''>EMBROIDERY</td></tr><tr><th class='rn'>13</th><td class='num'>12</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>STITCHING</td><td class=''>STITCHING</td></tr><tr><th class='rn'>14</th><td class='num'>13</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>STITCHING</td><td class=''>VALUE ADDITION</td></tr><tr><th class='rn'>15</th><td class='num'>14</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>FINISHING</td><td class=''>FINISHING</td></tr><tr><th class='rn'>16</th><td class='num'>15</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>FINISHING</td><td class=''>BARCODING</td></tr><tr><th class='rn'>17</th><td class='num'>16</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>FINISHING</td><td class=''>PACKING DONE</td></tr><tr><th class='rn'>18</th><td class='num'>17</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>FINISHING</td><td class=''>PACKED THROUGH HU</td></tr><tr><th class='rn'>19</th><td class='num'>18</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>FINISHING</td><td class=''>ASN ON HOLD</td></tr><tr><th class='rn'>20</th><td class='num'>19</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>FINISHING</td><td class=''>ASN REJECTED</td></tr><tr><th class='rn'>21</th><td class='num'>20</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>DISPATCH</td><td class=''>RFQC</td></tr><tr><th class='rn'>22</th><td class='num'>21</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>DISPATCH</td><td class=''>QC DONE</td></tr><tr><th class='rn'>23</th><td class='num'>22</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>DISPATCH</td><td class=''>ASN APPLIED</td></tr><tr><th class='rn'>24</th><td class='num'>23</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>DISPATCH</td><td class=''>ASN APPROVED</td></tr><tr><th class='rn'>25</th><td class='num'>24</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>DISPATCH</td><td class=''>READY FOR DISPATCH</td></tr><tr><th class='rn'>26</th><td class='num'>25</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>DISPATCH</td><td class=''>IN SEA</td></tr><tr><th class='rn'>27</th><td class='num'>26</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>DISPATCH</td><td class=''>IN INDIA PORT</td></tr><tr><th class='rn'>28</th><td class='num'>27</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>DISPATCH</td><td class=''>IN TRANSIT</td></tr><tr><th class='rn'>29</th><td class='num'>28</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>GATE ENTRY</td><td class=''>GATE ENTRY</td></tr><tr><th class='rn'>30</th><td class='num'>29</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>OTHER</td><td class=''>PP APPROVAL</td></tr><tr><th class='rn'>31</th><td class='num'>30</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>OTHER</td><td class=''>PP_DISPATCH_BY_V2</td></tr><tr><th class='rn'>32</th><td class='num'>31</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>OTHER</td><td class=''>PACKING</td></tr><tr><th class='rn'>33</th><td class='num'>32</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>OTHER</td><td class=''>VEHICLE UNLOADING</td></tr><tr><th class='rn'>34</th><td class='num'>33</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>OTHER</td><td class=''>BARCODING DC</td></tr><tr><th class='rn'>35</th><td class='num'>34</td><td class=''>APPAREL</td><td class=''>B&amp;M</td><td class=''>T&amp;A</td><td class=''>PO ROUTING</td><td class=''>OTHER</td><td class=''>STAGING</td></tr>
+</tbody>
+</table>
+</div>
+<div class="tabs"><span class="t">BM ROUTING MASTER</span><span class="s">Ready · 34 rows</span></div>
+<script>
+(function(){
+  var g=document.getElementById('g'),nb=document.getElementById('nb'),fv=document.getElementById('fv'),cur=null;
+  g.addEventListener('click',function(e){
+    var td=e.target.closest('td'); if(!td) return;
+    if(cur) cur.classList.remove('on'); cur=td; td.classList.add('on');
+    var tr=td.parentNode, col=Array.prototype.indexOf.call(tr.children,td);
+    nb.textContent=String.fromCharCode(64+col)+tr.querySelector('th').textContent;
+    fv.textContent=td.textContent;
+  });
+})();
+</script>
+</body>
+</html>

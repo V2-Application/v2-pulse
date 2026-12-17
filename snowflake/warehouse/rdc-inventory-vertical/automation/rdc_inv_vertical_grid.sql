@@ -1,0 +1,71 @@
+-- RDC-INVENTORY VERTICAL REPORT. Same logic as SILVER.VW_INV_MR_ST_MJ_VERTICAL_ALL_GRID (MIS_INV_REPORT_DEF slug
+-- mr-st-mj-vertical-all-grid), restricted to RDC plants (store master ST_TYP = 'DC'), plus SEASON = major category season
+-- from AKS_SILVER.SLV_DIM_PRODUCT.SSN (one per MAJ_CAT; VW_PRODUCT_MASTER.SSN is empty; MJs not in it get 'NA').
+-- Statement 1: {ATTR} = wide table, one row per plant x MJ x hierarchy x season x SLOC x source x the 9 grid attributes as
+--   columns (V2Pulse dataset: every attribute is a filter, nothing double counted).
+-- Statement 2: {TARGET} = the vertical grid (one row per grid attribute value, % share), derived from {ATTR}.
+-- Placeholders: {ATTR}, {TARGET}, {BUILT_AT}. If the source report definition changes, re-copy its GET_DDL.
+CREATE OR REPLACE TABLE {ATTR} AS
+WITH lastd AS (SELECT MAX(AS_OF_DATE) D FROM V2RETAIL.BRONZE.MIS_VERT_INV_ART_LOG),
+sm AS (SELECT TRIM(ST_CD) ST_CD, MAX(ST_NM) ST_NM, MAX(TRIM(ST_TYP)) ST_TYP, MAX(TO_VARCHAR(ST_STAT)) ST_STAT,
+              MAX(TO_VARCHAR(ST_FULL_NM)) ST_FULL_NM, MAX(TO_VARCHAR(REG)) REG, MAX(TO_VARCHAR(STATE)) STATE
+       FROM V2RETAIL.AKS_SILVER.SLV_MIS_STORE_MASTER GROUP BY 1),
+tl AS (SELECT TRIM(WERKS) WERKS, TRIM(LGORT) LGORT, MAX(LGOBE) LGOBE FROM V2RETAIL.BRONZE.T001L GROUP BY 1, 2),
+pd AS (SELECT ARTICLE_NUMBER ART, MAX(NEW_SIZE_DESC) A1, MAX(NEW_COLOR_CODE) A2, MAX(MRP) A3, MAX(MERGE_VENDOR_NAME) A4,
+              MAX(M_FIT) A5, MAX(M_FAB_MAIN_MVGR_1) A6, MAX(M_FAB_MAIN_MVGR_2) A7, MAX(M_WEAVE_01) A8, MAX(M_WEAVE_02) A9
+       FROM V2RETAIL.SILVER.VW_PRODUCT_MASTER GROUP BY 1),
+ss AS (SELECT TRIM(MAJ_CAT) MAJ_CAT, MAX(NULLIF(TRIM(SSN), '')) SSN FROM V2RETAIL.AKS_SILVER.SLV_DIM_PRODUCT GROUP BY 1)
+SELECT lastd.D AS AS_OF_DATE, v.ST_CD, sm.ST_NM, sm.ST_FULL_NM, sm.REG, sm.STATE, sm.ST_STAT, sm.ST_TYP,
+       v.MJ, v.SEG, v."DIV", v.SUB_DIV, NVL(ss.SSN, 'NA') AS SEASON,
+       v.SLOC, COALESCE(tl.LGOBE, v.SLOC) AS SLOC_DESC, v.SRC,
+       NVL(NULLIF(TRIM(TO_VARCHAR(pd.A1)), ''), '(blank)') AS NEW_SIZE_DESC,
+       NVL(NULLIF(TRIM(TO_VARCHAR(pd.A2)), ''), '(blank)') AS NEW_COLOR_CODE,
+       NVL(NULLIF(TRIM(TO_VARCHAR(pd.A3)), ''), '(blank)') AS MRP,
+       NVL(NULLIF(TRIM(TO_VARCHAR(pd.A4)), ''), '(blank)') AS MERGE_VENDOR_NAME,
+       NVL(NULLIF(TRIM(TO_VARCHAR(pd.A5)), ''), '(blank)') AS M_FIT,
+       NVL(NULLIF(TRIM(TO_VARCHAR(pd.A6)), ''), '(blank)') AS M_FAB_MAIN_MVGR_1,
+       NVL(NULLIF(TRIM(TO_VARCHAR(pd.A7)), ''), '(blank)') AS M_FAB_MAIN_MVGR_2,
+       NVL(NULLIF(TRIM(TO_VARCHAR(pd.A8)), ''), '(blank)') AS M_WEAVE_01,
+       NVL(NULLIF(TRIM(TO_VARCHAR(pd.A9)), ''), '(blank)') AS M_WEAVE_02,
+       SUM(v.OP_Q) OP_Q, SUM(v.OP_V) OP_V, SUM(v.IN_Q) IN_Q, SUM(v.OUT_Q) OUT_Q, SUM(v.CL_Q) CL_Q, SUM(v.CL_V) CL_V,
+       SUM(v.NEG_Q) NEG_Q, SUM(v.NEG_V) NEG_V,
+       '{BUILT_AT}'::TIMESTAMP_NTZ AS SRC_BUILT_AT,
+       TO_VARCHAR(CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP()), 'DD-MM-YYYY HH24:MI') AS LAST_REFRESHED
+FROM V2RETAIL.BRONZE.MIS_VERT_INV_ART v
+JOIN lastd ON v.AS_OF_DATE = lastd.D
+JOIN sm ON sm.ST_CD = v.ST_CD AND sm.ST_TYP = 'DC' AND NVL(sm.ST_STAT, '') <> 'IN-ACT'
+LEFT JOIN tl ON tl.WERKS = v.ST_CD AND tl.LGORT = v.SLOC
+LEFT JOIN pd ON pd.ART = v.ART
+LEFT JOIN ss ON ss.MAJ_CAT = v.MJ
+WHERE v.ART_TYPE IN ('1110', '1111', '1112', '1113', '1114', '1115', '1116', '1120', '1121', '1122', '1123', '1124',
+      '1125', '1130', '1131', '1132', '1133', '1134', '1135', '1210', '1211', '1212', '1213', '1215', '1230', '1220',
+      '1231', '1232', '1240', '1241', '1242', '1243', '1250', '1251', '1260', '1265', '1510', '1511', '1512', '1513',
+      '1516', '1518', '1519')
+GROUP BY ALL;
+CREATE OR REPLACE TABLE {TARGET} AS
+WITH c AS (
+  SELECT a.AS_OF_DATE, a.ST_CD, a.ST_NM, a.MJ, a.SEG, a."DIV", a.SUB_DIV, a.SEASON, a.SLOC, a.SLOC_DESC, a.SRC,
+         a.ST_STAT, a.ST_TYP, a.ST_FULL_NM, a.REG, a.STATE, g.K AS GRID_SEQ, g.N AS GRID_COL,
+         CASE g.K WHEN 1 THEN a.NEW_SIZE_DESC WHEN 2 THEN a.NEW_COLOR_CODE WHEN 3 THEN a.MRP WHEN 4 THEN a.MERGE_VENDOR_NAME
+              WHEN 5 THEN a.M_FIT WHEN 6 THEN a.M_FAB_MAIN_MVGR_1 WHEN 7 THEN a.M_FAB_MAIN_MVGR_2 WHEN 8 THEN a.M_WEAVE_01
+              WHEN 9 THEN a.M_WEAVE_02 END AS GRID_VAL,
+         SUM(a.OP_Q) OP_Q, SUM(a.OP_V) OP_V, SUM(a.IN_Q) IN_Q, SUM(a.OUT_Q) OUT_Q, SUM(a.CL_Q) CL_Q, SUM(a.CL_V) CL_V,
+         SUM(a.NEG_Q) NEG_Q, SUM(a.NEG_V) NEG_V, MAX(a.SRC_BUILT_AT) SRC_BUILT_AT, MAX(a.LAST_REFRESHED) LAST_REFRESHED
+  FROM {ATTR} a
+  CROSS JOIN (SELECT column1 K, column2 N FROM VALUES (1, 'NEW_SIZE_DESC'), (2, 'NEW_COLOR_CODE'), (3, 'MRP'),
+              (4, 'MERGE_VENDOR_NAME'), (5, 'M_FIT'), (6, 'M_FAB_MAIN_MVGR_1'), (7, 'M_FAB_MAIN_MVGR_2'), (8, 'M_WEAVE_01'),
+              (9, 'M_WEAVE_02')) g
+  GROUP BY ALL)
+SELECT c.AS_OF_DATE, c.ST_CD, c.ST_NM, c.MJ, c.SEG, c."DIV", c.SUB_DIV, c.SEASON, c.SLOC, c.SLOC_DESC, c.SRC,
+       c.ST_STAT, c.ST_TYP, c.ST_FULL_NM, c.REG, c.STATE, c.GRID_COL, c.GRID_VAL,
+       c.OP_Q, c.OP_V, c.IN_Q, c.OUT_Q, c.CL_Q, c.CL_V, c.NEG_Q, c.NEG_V,
+       ROUND(c.OP_Q * 100 / NULLIF(SUM(c.OP_Q) OVER (PARTITION BY c.ST_CD, c.MJ, c.SEG, c."DIV", c.SUB_DIV, c.SEASON, c.SLOC, c.SRC, c.GRID_SEQ), 0), 2) OP_Q_PCT,
+       ROUND(c.OP_V * 100 / NULLIF(SUM(c.OP_V) OVER (PARTITION BY c.ST_CD, c.MJ, c.SEG, c."DIV", c.SUB_DIV, c.SEASON, c.SLOC, c.SRC, c.GRID_SEQ), 0), 2) OP_V_PCT,
+       ROUND(c.IN_Q * 100 / NULLIF(SUM(c.IN_Q) OVER (PARTITION BY c.ST_CD, c.MJ, c.SEG, c."DIV", c.SUB_DIV, c.SEASON, c.SLOC, c.SRC, c.GRID_SEQ), 0), 2) IN_Q_PCT,
+       ROUND(c.OUT_Q * 100 / NULLIF(SUM(c.OUT_Q) OVER (PARTITION BY c.ST_CD, c.MJ, c.SEG, c."DIV", c.SUB_DIV, c.SEASON, c.SLOC, c.SRC, c.GRID_SEQ), 0), 2) OUT_Q_PCT,
+       ROUND(c.CL_Q * 100 / NULLIF(SUM(c.CL_Q) OVER (PARTITION BY c.ST_CD, c.MJ, c.SEG, c."DIV", c.SUB_DIV, c.SEASON, c.SLOC, c.SRC, c.GRID_SEQ), 0), 2) CL_Q_PCT,
+       ROUND(c.CL_V * 100 / NULLIF(SUM(c.CL_V) OVER (PARTITION BY c.ST_CD, c.MJ, c.SEG, c."DIV", c.SUB_DIV, c.SEASON, c.SLOC, c.SRC, c.GRID_SEQ), 0), 2) CL_V_PCT,
+       ROUND(c.NEG_Q * 100 / NULLIF(SUM(c.NEG_Q) OVER (PARTITION BY c.ST_CD, c.MJ, c.SEG, c."DIV", c.SUB_DIV, c.SEASON, c.SLOC, c.SRC, c.GRID_SEQ), 0), 2) NEG_Q_PCT,
+       ROUND(c.NEG_V * 100 / NULLIF(SUM(c.NEG_V) OVER (PARTITION BY c.ST_CD, c.MJ, c.SEG, c."DIV", c.SUB_DIV, c.SEASON, c.SLOC, c.SRC, c.GRID_SEQ), 0), 2) NEG_V_PCT,
+       c.GRID_SEQ, c.SRC_BUILT_AT, c.LAST_REFRESHED
+FROM c
