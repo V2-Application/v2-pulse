@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZSTODO5 Portal · SAP connection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--ink:#14202e;--ink2:#5a6676;--line:#e2e7ee;--line2:#eef1f5;--brand:#1f3a5f;--brand2:#2f5d92;--err:#b42318;--err-bg:#fdecea;--ok:#0f7b6c;--ok-bg:#e6f4f1;--warn:#8a5a00;--warn-bg:#fff4e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,Segoe UI,sans-serif}
+header{background:var(--brand);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .logo{width:34px;height:34px;border-radius:8px;background:#fff1;display:grid;place-items:center;font-weight:700}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sp{flex:1}
+header a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;background:#ffffff1a;padding:6px 12px;border-radius:999px}
+main{max-width:760px;margin:24px auto;padding:0 16px;display:grid;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
+h2{margin:0 0 4px;font-size:17px}
+.sub{color:var(--ink2);margin-bottom:14px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);margin-bottom:5px}
+input,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.full{grid-column:1/-1}
+.hint{font-size:12px;color:var(--ink2);margin-top:4px}
+.tog{display:flex;align-items:center;gap:10px;font-weight:600;margin-bottom:14px}
+.tog input{width:18px;height:18px;accent-color:var(--brand2)}
+.btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.msg{display:none;margin-top:14px;border-radius:8px;padding:10px 12px;font-size:13.5px;word-break:break-word}
+.envwarn{display:none;background:var(--err-bg);color:var(--err);border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+.sicf{display:none}
+.chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;background:var(--line2);color:var(--ink2)}
+</style>
+</head>
+<body>
+<header><div class="logo">PL</div><h1>SAP connection</h1><div class="sp"></div><a href="/flow#hist">Run history</a><a href="/users">Users</a><a href="/">← Portal</a></header>
+<main>
+  <form class="card" id="f">
+    <h2>Send to SAP — connection</h2>
+    <div class="sub">Used by <b>Send to SAP</b> in Run history to create STO / DO / TO with function module <span id="fmName">Z_PORTAL_PICKLIST_POST_V4</span>. Admin only. <span class="chip" id="upd"></span></div>
+    <label class="tog"><input type="checkbox" id="enabled"> Enable Send to SAP</label>
+    <div class="envwarn" id="envwarn">⚠ PRODUCTION selected — Post creates real STO / DO / TO in SAP PRD. Make sure transport S4DK929113 is in PRD and tested in QA.</div>
+    <div class="grid">
+      <div><label>Connection type</label>
+        <select id="mode"><option value="rfc_proxy">V2 RFC proxy (sap-api.v2retail.net)</option><option value="sicf">SAP SICF REST service</option></select></div>
+      <div><label>SAP system</label>
+        <select id="env"><option value="dev">DEV (S4D, client 210)</option><option value="qa">QA (S4Q, client 600)</option><option value="prod">PRD (S4P, client 600)</option></select></div>
+      <div class="full"><label>URL</label><input id="url" placeholder="https://sap-api.v2retail.net/api/rfc/proxy"></div>
+      <div class="full proxy"><label>RFC proxy API key (X-RFC-Key)</label><input id="api_key" type="password" autocomplete="off" placeholder="leave blank to keep the saved key">
+        <div class="hint" id="keyhint">Ask the owner of sap-api.v2retail.net. Stored encrypted (Windows) on this PC.</div></div>
+      <div class="sicf"><label>SAP client</label><input id="client"></div>
+      <div class="sicf"><label>SAP user</label><input id="user" autocomplete="off"></div>
+      <div class="full sicf"><label>SAP password</label><input id="password" type="password" autocomplete="off" placeholder="leave blank to keep the saved password"></div>
+      <div><label>Live bin stock read from</label>
+        <select id="live_env"><option value="prod">PRD (S4P, client 600) - real warehouse</option><option value="qa">QA (S4Q, client 600)</option><option value="dev">DEV (S4D, client 210)</option></select>
+        <div class="hint">Used by "Live bin stock" on the picklist - read only.</div></div>
+      <div><label>Function module</label><input id="fm"></div>
+      <div><label>Timeout per store (seconds)</label><input id="timeout" type="number" min="30"></div>
+    </div>
+    <div class="btns"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" id="test">Test connection</button></div>
+    <div class="msg" id="msg"></div>
+  </form>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const show = (ok, t) => { const m = $('#msg'); m.textContent = t; m.style.display = 'block'; m.style.background = ok ? 'var(--ok-bg)' : 'var(--err-bg)'; m.style.color = ok ? 'var(--ok)' : 'var(--err)'; };
+function view() {
+  const sicf = $('#mode').value === 'sicf';
+  document.querySelectorAll('.sicf').forEach(e => e.style.display = sicf ? 'block' : 'none');
+  document.querySelectorAll('.proxy').forEach(e => e.style.display = sicf ? 'none' : 'block');
+  $('#envwarn').style.display = $('#env').value === 'prod' ? 'block' : 'none';
+}
+async function load() {
+  const c = (await (await fetch('/api/sap/config')).json()).config;
+  ['mode', 'env', 'url', 'client', 'user', 'fm', 'timeout', 'live_env'].forEach(k => $('#' + k).value = c[k] ?? '');
+  $('#enabled').checked = !!c.enabled;
+  $('#keyhint').textContent = (c.has_api_key ? '✔ A key is saved. ' : '✖ No key saved yet. ') + 'Ask the owner of sap-api.v2retail.net. Stored encrypted (Windows) on this PC.';
+  $('#upd').textContent = c.updated ? 'last change ' + c.updated : 'not configured yet';
+  $('#fmName').textContent = c.fm;
+  view();
+}
+$('#mode').onchange = view; $('#env').onchange = view;
+$('#f').onsubmit = async e => {
+  e.preventDefault();
+  const body = {enabled: $('#enabled').checked};
+  ['mode', 'env', 'url', 'client', 'user', 'fm', 'timeout', 'live_env', 'api_key', 'password'].forEach(k => body[k] = $('#' + k).value);
+  const j = await (await fetch('/api/sap/config', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})).json();
+  $('#api_key').value = ''; $('#password').value = '';
+  show(j.ok, j.ok ? 'Saved.' : 'Not saved'); load();
+};
+$('#test').onclick = async () => {
+  show(true, 'Testing…');
+  const j = await (await fetch('/api/sap/test', {method: 'POST'})).json();
+  show(j.ok, (j.ok ? '✔ Connected: ' : '✖ Failed: ') + j.message + (j.ms != null ? `  (${j.ms} ms)` : ''));
+};
+load();
+</script>
+</body>
+</html>
