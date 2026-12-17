@@ -26,7 +26,20 @@
      Esc / x / click outside to close. Clicks on the table's own buttons, inputs and links are left alone, as is
      a row click while text is being selected. The table's own row click (cross-filter) is replaced on drill tables.
    Plain tables only (the Total row and "Rows by" tree tables are skipped). Designer (/edit) is left alone.
-   Loaded from index.html: <script defer src="/assets/pulse-drill.js?v=20261203dr1"></script>. Undo: remove the tag. */
+   Loaded from index.html: <script defer src="/assets/pulse-drill.js?v=20261203dr1"></script>. Undo: remove the tag.
+
+   dr2 (16-Dec-2026): CLICK A NUMBER IN A "ROWS BY" TREE TABLE -> POP-UP OF THE LINES BEHIND IT (request: Sourcing >
+   B&M > Y&N, KARMA REVIEW GAP - B&M: click TTL NOT FILLED / ON LEAVE to see who). Per column, on the tree visual:
+
+     "cellDrill": {
+       "not_filled": {"title": "NOT FILLED - {__row}", "when": {"measure": "not_filled", "gt": 0},
+                      "dims": ["employee", "desg", "rpt_manager"], "sort": {"by": "employee", "dir": "asc"}}
+     }
+
+   Same keys as "drill" above. The filters are the tree's own (page filters, slicers, row-heading filters, the leaf
+   level's column filters) plus "<level> in [value]" for the clicked row's path; the Total row has no path. A cell
+   showing 0 or — is not clickable. CELL_DRILL below holds built-in blocks per report id + visual id, used when the
+   report definition has none (so the B&M report needs no definition change). */
 (function () {
   "use strict";
   if (window.__pulseDrill) return;
@@ -36,7 +49,22 @@
   var cache = {};                         // request body -> {t, data}
   var CACHE_MS = 60000;
 
+  // dr2: built-in tree cell drills, report id -> visual id -> measure key -> drill block (see the header)
+  var EMP_COLS = ["employee", "ho_scope", "dept", "sub_dept_1", "loc", "desg", "rpt_manager", "attendance", "yn_hrs_text"];
+  var CELL_DRILL = {
+    // Sourcing > B&M > Y&N: KARMA REVIEW GAP - B&M, HO-DEPT-SUMMARY tab (dataset karma_review_gap_bm, one row per employee a day)
+    "3565e589-0694-4307-ad6e-3ab061491382": {
+      "ho_grid": {
+        "not_filled": { title: "NOT FILLED - {__row}", when: { measure: "not_filled", gt: 0 }, dims: EMP_COLS,
+                        measures: ["yn_hrs_l7d"], sort: { by: "employee", dir: "asc" } },
+        "on_leave":   { title: "ON LEAVE - {__row}", when: { measure: "on_leave", gt: 0 }, dims: EMP_COLS,
+                        measures: ["yn_hrs_l7d"], sort: { by: "employee", dir: "asc" } }
+      }
+    }
+  };
+
   function onReport() { return /^\/reports\/dynamic\/[^\/]+\/?$/.test(location.pathname); }
+  function reportId() { var m = /^\/reports\/dynamic\/([^\/]+)\/?$/.exec(location.pathname); return m ? m[1] : ""; }
 
   /* ---------- the clicked row: read it from the table's React props ---------- */
   function fiberOf(el) {
@@ -177,7 +205,8 @@
     ".pdr-bd th{position:sticky;top:0;z-index:1;cursor:pointer;white-space:nowrap;background:var(--surface-2,#f3f4f6)}" +
     ".pdr-bd td.num,.pdr-bd th.num{text-align:right}.pdr-bd tr.pdr-tot td{font-weight:600;position:sticky;bottom:0;background:var(--surface-2,#f3f4f6)}" +
     ".pdr-msg{padding:18px;font-size:13px}.pdr-err{color:var(--bad,#b91c1c)}" +
-    "tr[data-pdr]{cursor:pointer}tr[data-pdr]:hover td{background:rgba(29,78,216,.07)}";
+    "tr[data-pdr]{cursor:pointer}tr[data-pdr]:hover td{background:rgba(29,78,216,.07)}" +
+    "td[data-pdr]{cursor:pointer;color:var(--brand,#1d4ed8);text-decoration:underline dotted}td[data-pdr]:hover{background:rgba(29,78,216,.1)}";
   document.head.appendChild(css);
 
   var open = null;   // the open pop-up {bk, alive}
@@ -392,6 +421,66 @@
     ]);
   }
 
+  /* ---------- dr2: tree ("Rows by") tables - a number cell opens the lines behind it ---------- */
+  // React tree, per data row: ns {ctx, path} > tn (key = JSON of the row's path) > tr > ss (key = measure) > td.
+  // The Total row: Gs {v, ds, filters} > tr > ss > td, with no ns above it.
+  function treeCtxOf(tr) {                       // the ns ctx of a data row of a tree table, or null
+    var f = fiberOf(tr), path = null;
+    for (var i = 0; f && i < 12; i++, f = f.return) {
+      if (path === null && typeof f.key === "string" && f.key.charAt(0) === "[") {
+        try { var p = JSON.parse(f.key); if (Array.isArray(p)) path = p; } catch (e) { /* not a path key */ }
+      }
+      var pr = f.memoizedProps;
+      if (pr && pr.ctx && pr.ctx.ds && pr.ctx.v && Array.isArray(pr.ctx.rows) && Array.isArray(pr.path)) {
+        return path ? { ctx: pr.ctx, path: path } : null;
+      }
+    }
+    return null;
+  }
+  function cellBlocks(v) {
+    var own = v && v.cellDrill;
+    if (own && typeof own === "object") return own;
+    var r = CELL_DRILL[reportId()];
+    return (r && v && r[v.id]) || null;
+  }
+  function treeTarget(e) {
+    if (!onReport() || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
+    var t = e.target;
+    if (!t || !t.closest || t.closest(".pdr-bk")) return null;
+    if (t.closest("button,a,input,select,textarea,label,[role=button],[role=checkbox],summary")) return null;
+    var td = t.closest("table.data.tree > tbody > tr > td");
+    if (!td) return null;
+    var cf = fiberOf(td), measure = cf && cf.return && typeof cf.return.key === "string" ? cf.return.key : null;
+    if (!measure) return null;
+    var tr = td.parentNode, tc = treeCtxOf(tr), ctx, path, filters;
+    if (tc) {
+      ctx = tc.ctx; path = tc.path;
+    } else {                                     // the Total row: borrow the ctx of any data row of the same table
+      if (!/^total$/i.test(txt(tr.children[0] || tr))) return null;
+      var rows = tr.parentNode.children;
+      for (var j = 0; j < rows.length && !tc; j++) if (rows[j] !== tr) tc = treeCtxOf(rows[j]);
+      if (!tc) return null;
+      ctx = tc.ctx; path = [];
+    }
+    var blocks = cellBlocks(ctx.v), dr = blocks && blocks[measure];
+    if (!dr || ctx.measures.indexOf(measure) < 0) return null;
+    var shown = txt(td);
+    if (!shown || shown === "—" || shown === "-" || Number(shown.replace(/[,%\s]/g, "")) === 0) return null;
+    filters = (ctx.filters || []).slice();
+    var rowObj = {};
+    path.forEach(function (val, n) {
+      var dim = ctx.rows[n];
+      if (!dim) return;
+      rowObj[dim] = val;
+      filters = filters.filter(function (x) { return x.dim !== dim; });
+      filters.push({ dim: dim, op: "in", values: [val] });
+    });
+    if (path.length && path.length === ctx.rows.length && Array.isArray(ctx.serverF)) filters = filters.concat(ctx.serverF);
+    var label = path.length ? path.map(function (x) { return x === "" ? "(blank)" : String(x); }).join(" › ") : "All";
+    var v = { title: ctx.v.title, drill: Object.assign({ rowDims: [] }, dr) };
+    return { c: { v: v, ds: ctx.ds, filters: filters, res: { columns: [], rows: [] } }, td: td, obj: rowObj, label: label };
+  }
+
   /* ---------- wiring ---------- */
   function target(e) {
     if (!onReport() || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
@@ -414,13 +503,23 @@
     return txt(tr.children[0] || tr);
   }
   document.addEventListener("click", function (e) {
-    var h = target(e);
-    if (!h) return;
+    var tt = treeTarget(e);
+    var h = tt ? null : target(e);
+    if (!h && !tt) return;
     var sel = window.getSelection && String(window.getSelection() || "");
     if (sel && sel.trim().length > 1) return;              // selecting text, not opening
     e.stopPropagation();
     e.preventDefault();
-    show(h.c, h.obj, labelOf(h.c, h.tr, h.obj));
+    if (tt) show(tt.c, tt.obj, tt.label);
+    else show(h.c, h.obj, labelOf(h.c, h.tr, h.obj));
+  }, true);
+  var lastTd = null;
+  document.addEventListener("mouseover", function (e) {   // dr2: tree cells that open a pop-up
+    var td = e.target && e.target.closest && e.target.closest("table.data.tree > tbody > tr > td");
+    if (!td || td === lastTd) return;
+    lastTd = td;
+    if (treeTarget({ target: td, button: 0 })) { td.setAttribute("data-pdr", "1"); td.title = "Click to see the names"; }
+    else if (td.hasAttribute("data-pdr")) { td.removeAttribute("data-pdr"); td.removeAttribute("title"); }
   }, true);
   var lastTr = null;
   document.addEventListener("mouseover", function (e) {

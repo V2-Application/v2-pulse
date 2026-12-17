@@ -337,7 +337,8 @@
     document.getElementById("clear").hidden = !n;
     document.getElementById("prev").disabled = d.offset <= 0;
     document.getElementById("next").disabled = to >= d.total;
-    document.dispatchEvent(new CustomEvent("pulse:rendered"));
+    d._url = last;   // the request drawn (sheet, search, column filters): the SCM master KPI cards ask for the same (rsmp/scm-master-kpi.js)
+    document.dispatchEvent(new CustomEvent("pulse:rendered", { detail: d }));   // the drawn data: page add-ons (KPI cards) count the filtered rows
   }
   // TOTAL / SUB TOTAL rows at the top of the grid stay under the header while the rows scroll, like the header itself
   function stickTot() {
