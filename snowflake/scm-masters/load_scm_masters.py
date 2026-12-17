@@ -32,6 +32,7 @@ import os
 import re
 import sys
 import warnings
+from collections import Counter
 
 warnings.filterwarnings("ignore", category=UserWarning)   # openpyxl: data validation / conditional formatting not read
 
@@ -42,7 +43,16 @@ EV_XLSX = (r"\\Strsvr02\0-v2\04-DEPARTMENT\03-SCM\03 - HUB OPREATIONS\00-CENTRAL
 FUEL_XLSX = (r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\15-ACCOUNT\02-REPORTS\01-DAILY\03- DAILY DIESEL CONSUMPTION REPORT\05-2026"
              r"\Fuel recosilation report December-2026.xlsx")
 NAV_XLSM = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-LOGISTICS\00-CENTRAL\01-MOTHER-GAP-DASHBOARD\NAVIGATION REPORT.xlsm"
-DC_SCM_HIER_XLSX = r"C:\Users\V64150\Desktop\Copy of DC SCM HIERARCHY-SEP-2026.xlsx"
+RDC_MOTHER_XLSX = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\00-CENTRAL\01-MOTHER DASHBOARD\UPDATED RDC-OPS MOTHERDASHBOARD.xlsx"
+SEAT_DIR = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\00-CENTRAL\05-HR\01-SEAT MASTER"
+WAZ_HR = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\01-WAZIRPUR\07-MASTER\01-HR"
+DC_HR_JUL26 = r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\07-HR\01-REPORTS\03-MONTHLY\01-MOTHER DASHBOARD\07-JULY-2026\01-HR"
+WAZ_CENTRAL = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\01-WAZIRPUR\07-MASTER\02-CENTRAL"
+DC_IT_DESKTOP = r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\12- IT\09-MOTHER DASHBORD\04- DESKTOP-LAPTOP MASTER\DESKTOP MASTER.xlsx"
+# 17-Dec-2026: the Kolkata DC (DW01) masters, the DW01 tab next to each DH24 (Wazirpur) one
+KOL_HR = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\02-KOLKATA\07-MASTER\01-HR"
+KOL_CENTRAL = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\02-KOLKATA\07-MASTER\02-CENTRAL"
+DC_SCM_HIER_XLSX =r"C:\Users\V64150\Desktop\Copy of DC SCM HIERARCHY-SEP-2026.xlsx"
 ALLOC_DC_XLSX = r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\05- CLA\03- PRD & PLANING\02-ALLOCATION PLANNING\ALLOCATION PLANNING-DEC-2026.xlsx"
 ALLOC_KOL_XLSX = (r"\\10.200.0.10\dc kolkata\02-RETAIL- OPERATION\05- CLA\04-ALLOCATION PLANNING"
                   r"\01-ALLOCATION PLANNING KOL-DEC-2026.xlsx")
@@ -74,6 +84,14 @@ def C(*a):
 VEH_PAPER = [C("count", "TOTAL VEHICLES"), C("distinct", "VEHICLE STATIONS", "VEHICLE STATION"),
              C("sum_inr", "MONTHLY RENT", "MONTHLY RENT"), C("expired", "ONLINE PAPER EXPIRED", "ONLINE PAPER DETAILS"),
              C("due30", "DUE IN 30 DAYS", "ONLINE PAPER DETAILS"), C("top", "FUEL", "FUEL")]
+
+# RDC EMPLOYEE MASTER (DW01 and DH24): the personal columns never loaded (V64150: "leave them out") - see the report's note
+EMP_PERSONAL = ("D|PART-A \\(GENERAL DETAIL\\)|D\\.O\\.B|NAME OF BANK|IFSC CODE|A/C NO\\.?|U\\.A\\.N NO|P\\.F\\.NO\\.?|E\\.S\\.I NO|PAN NO"
+                "|AADHAR NO")
+EMP_KPI = [C("count", "EMPLOYEES"), C("eq", "ACTIVE", "STATUS.*", "ACTIVE"), C("eq", "LEFT", "STATUS.*", "LEFT"),
+           C("distinct", "SUB DEPARTMENTS", "SUB DEPARTMENT"), C("top", "DESIGNATION", "DESIGNATION"), C("top", "GENDER", "GENDER")]
+VENDOR_KPI = [C("count", "VENDORS"), C("eq", "ACTIVE", "VENDOR TYPE", "ACTIVE"), C("distinct", "LOCATIONS", "LOCATION"),
+              C("eq", "MSME", "MSME \\(Y/N\\)", "Y"), C("top", "BILLING CYCLE", "BILLING CYCLE")]
 
 # 17-Dec-2026 (V64150: "remove these folders"): "folders": [] = loaded (its page /scm-master/<code> still works) but not filed
 # in the library; its old folder was removed (deploy/remove_scm_logops_folders.sql): PLANNING, 08, 09, 11, 15, 16, 17, 19-TPT RATE.
@@ -334,6 +352,211 @@ REPORTS = [
      "sheets": [{"sheet": "FRK-CLA HR", "hdr": [1], "first": 2, "key": "SHIFT",
                  "kpi": [C("count", "POSITIONS"), C("nonblank", "NAMED STAFF", "E-CODE"), C("distinct", "DESIGNATIONS", "DESIGNATION"),
                          C("eq", "SHIFT-1", "SHIFT", "SHIFT-1"), C("eq", "SHIFT-2", "SHIFT", "SHIFT-2")]}]},
+    # 17-Dec-2026 (V64150: "I NEED MAKER CHECKER REPORT IN V2PULSE INSIDE THE FOLDER SCM, SCM RDC-OPS > MAKER/CHECKER"): the RDC-OPS
+    # mother dashboard's MAKER-CHECKER sheet (HO, RDC-WAZ, RDC-KOL). Not in Snowflake before: PULSE.MKCK_SCM (MAKER CHECKER.xlsx) has
+    # 37 of its 214 processes, in 10 columns. Headings: row 2 = the MAKER / CHECKER / FUNCTION OWNER / SUPER OWNER bands, row 3 = names.
+    {"code": "scm-rdcops-maker-checker", "title": "MAKER-CHECKER (RDC-OPS)", "area": "RDC-OPS", "parent": "", "folders": ["MAKER/CHECKER"],
+     "file": RDC_MOTHER_XLSX,
+     "sheets": [{"sheet": "MAKER-CHECKER", "hdr": [2, 3], "first": 5, "key": "SUBJECT",
+                 "kpi": [C("count", "PROCESSES"), C("distinct", "SUBJECTS", "SUBJECT"), C("eq", "DONE", "STATUS", "DONE"),
+                         C("eq", "PENDING", "STATUS", "PENDING"), C("top", "LOCATION", "USER ID OWNER.*LOCATION")]}]},
+    # 17-Dec-2026 (V64150: "in this excel ... i need yes-no report inside the SCM, SCM RDC-OPS > Y/N folder"): the same workbook's
+    # YES-NO sheet = the DAILY KRA list (LOC / EMP NAME / E-CODE / dept / task / frequency / day), 366 tasks of the Farrukh Nagar, Kolkata
+    # and HO teams. Row 1 = "DAILY KRA", row 3 = headings, data from row 5. EMPLOYEES counts names: one E-CODE is on two people in the Excel
+    # (V2S032 = ALOK KUMAR MISHRA and AMIT KUMAR, V25152 = SACHIN and GAUTAM KR.SINGH ...).
+    {"code": "scm-rdcops-yes-no", "title": "YES-NO (RDC-OPS DAILY KRA)", "area": "RDC-OPS", "parent": "", "folders": ["Y/N"],
+     "file": RDC_MOTHER_XLSX,
+     "sheets": [{"sheet": "YES-NO", "hdr": [3], "first": 5, "key": "Title",
+                 "kpi": [C("count", "TASKS"), C("distinct", "EMPLOYEES", "EMP NAME"), C("distinct", "LOCATIONS", "LOC"),
+                         C("eq", "DAILY", "Frequency", "DAILY"), C("eq", "WEEKLY", "Frequency", "WEEKLY"),
+                         C("top", "SUB DEPARTMENT", "Sub Department")]}]},
+
+    # 17-Dec-2026 (V64150, the DC-OPS HR folders; "for seat master only dw01 and dh24"): one report per workbook in
+    # SCM > RDC-OPS > MASTER > HR ("all the above hr reports will be in this folder"; first filed in RDC-OPS > HR, taken out of it by
+    # deploy/move_scm_rdcops_hr_reports.sql), the report names V64150 gave. Only the visible data sheets (the Excel's hidden / helper sheets are left out).
+    # Each sheet is its own Snowflake table ("table", load_tables).
+    # EMPLOYE SEAT MASTER: "for seat master only dw01 and dh24" - the two DC seat masters as tabs of one report.
+    {"code": "scm-rdcops-seat-master", "title": "EMPLOYE SEAT MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["HR"],
+     "file": SEAT_DIR + r"\DW01 SEAT MASTER.xlsx", "order": 10,
+     # DW01: the ACTIVE sheet only (17-Dec-2026, V64150: "remove the dw01 left and keep the dw01 active only and name it as DW01")
+     "sheets": [{"sheet": "ACTIVE", "tab": "DW01", "hdr": [3, 4], "first": 6, "key": "SEAT ID", "table": "SCM_RDC_HR_SEAT_MASTER_DW01_ACTIVE",
+                 "kpi": [C("count", "SEATS"), C("distinct", "EMPLOYEES", "EMPLOYEE DETAILS>E-CODE"),
+                         C("eq", "VACANT", "EMPLOYEE DETAILS>NAME", "VACANT"), C("distinct", "DEPARTMENTS", "DEPARTMENT DETAILS>NAME"),
+                         C("top", "SEAT LEVEL", "SEAT LEVEL>LEVEL")]}]
+     # DH24: the one visible seat sheet; row 6 is a "---" spacer row
+     + [{"sheet": "SEAT MASTER UPDATED-DC", "tab": "DH24", "file": SEAT_DIR + r"\DH24 SEAT MASTER.xlsx", "hdr": [4, 5], "first": 7,
+         "key": "SEAT ID", "table": "SCM_RDC_HR_SEAT_MASTER_DH24",
+         "kpi": [C("count", "SEATS"), C("distinct", "EMPLOYEES", "EMPLOYEE DETAILS>E-CODE"),
+                 C("eq", "VACANT", "EMPLOYEE DETAILS>NAME", "VACANT"), C("distinct", "DEPARTMENTS", "DEPARTMENT DETAILS>NAME"),
+                 C("top", "SEAT LEVEL", "SEAT LEVEL>LEVEL")]}]},
+    # Personal data left out ("drop", V64150: "leave them out"): D.O.B, bank name, IFSC, A/C no., UAN, PF, ESI, PAN, Aadhaar - and
+    # column D, an unheaded copy of E.CODE (it takes the PART-A band's name). The hidden LEFT EMP sheet has no rows.
+    # 17-Dec-2026 (V64150: "also the dw01 datas ... all reports will have 2 tabs dw01 and dh24"): DW01 = the Kolkata DC's file
+    # (KOL_HR), first; DH24 = the Wazirpur one. Kolkata's FOODING and CONVEYANCE files are Wazirpur copies (DH24 rows) - those stay DH24.
+    # DW01: the Kolkata file's ACTIVE EMP sheet only (V64150: "remove the dw01 left and keep the dw01 active only and name it as DW01")
+    {"code": "scm-rdcops-rdc-employee-master", "title": "RDC EMPLOYEE MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["HR"],
+     "file": WAZ_HR + r"\09. RDC EMPLOYEE MASTER\EMPLOYEE MASTER- WAZIRPUR DC.xlsx", "order": 20,
+     "sheets": [{"sheet": "ACTIVE EMP", "tab": "DW01", "file": KOL_HR + r"\04. EMPLOYE SEAT MASTER\EMPLOYEE MASTER- KOLKATA DC.xlsx",
+                 "hdr": [2, 3], "first": 4, "key": "E\\.CODE", "table": "SCM_RDC_HR_EMPLOYEE_MASTER_DW01_ACTIVE",
+                 "drop": EMP_PERSONAL, "dates": "JOINING DATE|LAST DAY OF WORKING", "kpi": EMP_KPI},
+                {"sheet": "ACTIVE EMP", "tab": "DH24", "hdr": [2, 3], "first": 6, "key": "E\\.CODE", "table": "SCM_RDC_HR_EMPLOYEE_MASTER_DH24",
+                 "drop": EMP_PERSONAL, "dates": "JOINING DATE|LAST DAY OF WORKING", "kpi": EMP_KPI}]},
+    {"code": "scm-rdcops-contract-vendor-master", "title": "CONTRACT VENDOR MASTER", "area": "RDC-OPS", "parent": "MASTER",
+     "folders": ["HR"], "file": DC_HR_JUL26 + r"\02. CONTRACT VENDOR MASTER\VENDOR MASTER.xlsx", "order": 30,
+     "sheets": [{"sheet": "VENDOR DETAILS", "tab": "DW01", "file": KOL_HR + r"\02. CONTRACT VENDOR MASTER\CONTRACTOR VENDOR MASTER UPDATED.xlsx",
+                 "hdr": [2, 3], "first": 4, "key": "VENDOR NAME", "dates": "AGREEMENT .*DATE", "table": "SCM_RDC_HR_CONTRACT_VENDOR_MASTER_DW01",
+                 "kpi": VENDOR_KPI},
+                {"sheet": "Sheet1", "tab": "DH24", "hdr": [2, 3], "first": 5, "key": "VENDOR NAME", "dates": "AGREEMENT .*DATE",
+                 "table": "SCM_RDC_HR_CONTRACT_VENDOR_MASTER", "kpi": VENDOR_KPI}]},
+    {"code": "scm-rdcops-fooding-master", "title": "FOODING- VENDOR MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["HR"],
+     "file": WAZ_HR + r"\06. FOODING MASTER\FOODING MASTER.xlsx", "order": 40,
+     "sheets": [{"sheet": "FOODING VENDOR MASTER", "hdr": [2], "first": 4, "key": "VENDOR NAME", "table": "SCM_RDC_HR_FOODING_VENDOR_MASTER",
+                 "kpi": [C("count", "RATES"), C("distinct", "VENDORS", "VENDOR NAME"), C("top", "MEAL TYPE", "MEAL TYPE"),
+                         C("avg_inr", "AVG RATE", "RATE IN RS")]}]},
+    {"code": "scm-rdcops-mp-salary-structure", "title": "MP SALARY STRUCTURE MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["HR"],
+     "file": DC_HR_JUL26 + r"\15-MP SALARY STRUCTURE\NEW SALARY STRUCTURE (2) (6).xlsx", "order": 50,
+     # DW01: Kolkata's SALARY STRUCTURE.xlsx (Apr-2026) - a pay card per category side by side, one row each here; the folder's
+     # MANPOWER SALARY STRUCTURE MASTER.xlsx is the Wazirpur sheet (DH24 rows)
+     "sheets": [{"sheet": "Sheet1", "tab": "DW01", "mode": "cards", "file": KOL_HR + r"\10- MANPOWER SALARY STRUCTURE MASTER\SALARY STRUCTURE.xlsx",
+                 "band_row": 1, "name_row": 2, "first": 3, "band_name": "COMPLIANCE", "card_name": "MANPOWER CATEGORY",
+                 "table": "SCM_RDC_HR_MP_SALARY_STRUCTURE_DW01",
+                 "kpi": [C("count", "STRUCTURES"), C("avg_inr", "AVG GROSS", "GROSS"), C("avg_inr", "AVG IN HAND", "INHAND"),
+                         C("avg_inr", "AVG CTC", "CTC")]},
+                {"sheet": "Sheet1", "tab": "DH24", "hdr": [5, 6], "first": 7, "key": "MP GRADE", "table": "SCM_RDC_HR_MP_SALARY_STRUCTURE",
+                 "kpi": [C("count", "MP GRADES"), C("avg_inr", "AVG GROSS SALARY", "GROSS SALARY"),
+                         C("max", "MAX OT / HOUR", "OT\\.PER/HOUR")]}]},
+    # CONVEYANCE MASTER: the folder's two workbooks as two tabs - the vendor / invoice master and the list of who uses the autos.
+    {"code": "scm-rdcops-conveyance-master", "title": "CONVEYANCE MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["HR"],
+     "file": WAZ_HR + r"\03. CONVEYANCE MASTER\CONVAYENCE MASTER.xlsx", "order": 60,
+     "sheets": [{"sheet": "Sheet1", "tab": "CONVEYANCE MASTER", "hdr": [2, 3], "first": 5, "key": "VENDOR NAME",
+                 "table": "SCM_RDC_HR_CONVEYANCE_MASTER",
+                 "kpi": [C("count", "LINES"), C("distinct", "VENDORS", "VENDOR NAME"), C("sum", "VEHICLES", "NO\\. OF VEH"),
+                         C("sum", "ACT PASSENGERS", "ACT PASSANGER"), C("sum_inr", "NET AMT PAYABLE", "NET AMT PAYABLE")]},
+                {"sheet": "DETAILS", "tab": "AUTO CONVEYANCE MANPOWER", "file": WAZ_HR + r"\03. CONVEYANCE MASTER\AUTO CONVEYANCE MANPOWER DETAILS.xlsx",
+                 "hdr": [1], "first": 3, "key": "EMP\\.CODE", "table": "SCM_RDC_HR_AUTO_CONVEYANCE_MANPOWER",
+                 "kpi": [C("count", "MANPOWER"), C("distinct", "VENDORS", "VENDOR NAME"), C("distinct", "DEPARTMENTS", "DEPT"),
+                         C("top", "VENDOR", "VENDOR NAME")]}]},
+    {"code": "scm-rdcops-incentive-master", "title": "INCENTIVE STRUCTURE MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["HR"],
+     "file": WAZ_HR + r"\07. INCENTIVE PLAN MASTER\DC INCENTIVE PLAN MASTER.xlsx", "order": 70,
+     # DW01: Kolkata's copy of the plan (approved by the Kolkata DC head; its DC CODE column still says DH24, as in the Excel)
+     "sheets": [{"sheet": "Sheet1", "tab": dc, "hdr": [2, 3], "first": 5, "key": "INCENTIVE PLAN NAM.*",
+                 "dates": "EFFECTIVE FROM|EFFECTIVE TO", "table": "SCM_RDC_HR_INCENTIVE_PLAN_MASTER" + sfx,
+                 "kpi": [C("count", "LINES"), C("distinct", "INCENTIVE PLANS", "INCENTIVE SR NO"), C("eq", "ACTIVE", "STATUS", "ACTIVE"),
+                         C("eq", "INACTIVE", "STATUS", "INACTIVE"), C("top", "KPI TYPE", "KPI TYPE")], **extra}
+                for dc, sfx, extra in (("DW01", "_DW01", {"file": KOL_HR + r"\07. INCENTIVE PLAN MASTER\DC INCENTIVE PLAN MASTER.xlsx"}),
+                                       ("DH24", "", {}))]},
+
+    # 17-Dec-2026 (V64150: the Wazirpur 07-MASTER\02-CENTRAL asset masters - "only create those table in snowflake whose you can
+    # understand ... only pick the latest files ... first create the snowflake tables then ask me for reports"); the reports then in
+    # SCM > RDC-OPS > MASTER > CENTRAL (V64150's answer; DC LAYOUT "skip it"). Left out: TVS PRINTER (empty folder), BORA SEWING / CRATE / PALLET / PICKING TROLLEY / HPT JACK /
+    # FAN-COOLER (blank templates: only the example row), TAFETA STITCHING (folder 10 a template, folder 18's newer file is the IT
+    # assets list, not the machines), DC LAYOUT (PDF drawings). The checklist / schedule sheets of HHT and DESKTOP are left out.
+    # 17-Dec-2026 (V64150: "also the dw01 datas ... all reports will have 2 tabs dw01 and dh24"): a DW01 tab (the Kolkata DC's
+    # 07-MASTER\02-CENTRAL file, KOL_CENTRAL) first, then DH24. TVS PRINTER, BORA SEWING MACHINE, HPT/WEIGHING JACK, PALLET,
+    # PICKING/HELPER TROLLEY and FAN/COOLER have DW01 data only (their DH24 files are the blank templates). CRATE and TAFETA are
+    # templates at both DCs (only the example row) and DC LAYOUT is a PDF - not loaded. Orders follow V64150's list.
+    {"code": "scm-rdcops-hht-master", "title": "HHT MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
+     "file": WAZ_CENTRAL + r"\02- HHT MASTER\Copy of HHT MASTER.xlsx", "order": 10,   # newer (16-Sep) than HHT MASTER.xlsx (21-Aug)
+     "sheets": [{"sheet": sh, "tab": dc, "hdr": hdr, "first": first, "key": "Device ID", "table": "SCM_RDC_CENTRAL_HHT_MASTER" + sfx,
+                 "dates": "Purchase Date|Warranty Expiry|Last Service Date|Next Service Due",
+                 "kpi": [C("count", "HHTS"), C("eq", "ACTIVE", "Status", "ACTIVE"), C("eq", "NOT ACTIVE", "Status", "NOT ACTIVE"),
+                         C("top", "MODEL", "Brand/Model"), C("avg", "AVG BATTERY HEALTH", "Battery Health \\(%\\)")], **extra}
+                for dc, sh, hdr, first, sfx, extra in (
+                    ("DW01", "HHT MASTER", [1], 2, "_DW01", {"file": KOL_CENTRAL + r"\03- HHT MASTER\HHT MASTER.xlsx"}),
+                    ("DH24", "HHT Master", [3], 5, "", {}))]},
+    {"code": "scm-rdcops-tvs-printer-master", "title": "TVS PRINTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
+     "file": KOL_CENTRAL + r"\10-TVS PRINTER MASTER\TVS PRINTER.xlsx", "order": 12,
+     # the TVS sheet; the Toshiba sheet next to it is an older copy of BARCODE PRINTER MASTER's
+     "sheets": [{"sheet": "TVS Mobile printer Kolkata DC", "tab": "DW01", "hdr": [1], "first": 2, "key": "Serial Number",
+                 "table": "SCM_RDC_CENTRAL_TVS_PRINTER_MASTER_DW01",
+                 "kpi": [C("count", "PRINTERS"), C("eq", "DEPLOYED", "Status", "DEPLOYED"), C("top", "MODEL", "Model"),
+                         C("top", "DEPARTMENT", "Remarks")]}]},
+    # folder 14 (25-Aug); 09-HANDY BORA STITCHING MACHINE MASTER holds an older version of the same list
+    {"code": "scm-rdcops-bora-sewing-machine-master", "title": "BORA SEWING MACHINE", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
+     "file": KOL_CENTRAL + r"\14-SEWING MACHINE MASTER\BORA SEWING MACHINE MASTER.xlsx", "order": 14,
+     "sheets": [{"sheet": "BORA SEWING MACHINE MASTER", "tab": "DW01", "hdr": [3], "first": 4, "key": "Mchine Type",
+                 "table": "SCM_RDC_CENTRAL_BORA_SEWING_MACHINE_MASTER_DW01",
+                 "kpi": [C("count", "LINES"), C("sum", "MACHINES", "Qty"), C("eq", "IN USE", "Status", "IN USE"),
+                         C("top", "MACHINE TYPE", "Mchine Type")]}]},
+    # DW01: Kolkata has a desktop sheet only (no laptops). DH24: the DESKTOP and LAPTOP sheets in one tab (V64150: "merge the DH24
+    # DESKTOP DH24 LAPTOP into one DH24 DESKTOP"; same columns, Device Type tells them apart)
+    {"code": "scm-rdcops-desktop-laptop-master", "title": "DESKTOP/LAPTOP MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
+     "file": DC_IT_DESKTOP, "order": 20,
+     "sheets": [{"sheet": sh, "tab": tab, "hdr": hdr, "first": first, "key": "Asset Tag/ID", "table": table,
+                 "dates": "Purchase Date|Warranty Expiry",
+                 "kpi": [C("count", "DEVICES"), C("distinct", "DEPARTMENTS", "Assigned To/Dept"), C("top", "DEVICE TYPE", "Device Type"),
+                         C("top", "OS", "OS Installed"), C("top", "RAM", "RAM \\(GB\\)")], **extra}
+                for tab, sh, hdr, first, table, extra in (
+                    ("DW01", "DC KOLKATA DESKTOP", [2], 3, "SCM_RDC_CENTRAL_DESKTOP_MASTER_DW01",
+                     {"file": KOL_CENTRAL + r"\07- DESKTOP MASTER\DESKTOP MASTER.xlsx"}),
+                    ("DH24", "DESKTOP MASTER", [3], 5, "SCM_RDC_CENTRAL_DESKTOP_MASTER", {"also": ["LAPTOP MASTER"]}))]},
+    # DH24: the workbook is called BARCODE PRINTER MASTER, its one sheet lists the barcode SCANNERS; DW01: the visible Toshiba printer
+    # sheet (the TVS / HP printer / schedule sheets are hidden)
+    {"code": "scm-rdcops-barcode-printer-master", "title": "BARCODE PRINTER MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
+     "file": WAZ_CENTRAL + r"\03- BARCODE PRINTER MASTER\BARCODE PRINTER MASTER.xlsx", "order": 30,
+     "sheets": [{"sheet": "Toshiba printer Kolkata DC", "tab": "DW01", "file": KOL_CENTRAL + r"\05- BARCODE PRINTER MASTER\BARCODE PRINTER MASTER.xlsx",
+                 "hdr": [1], "first": 2, "key": "Printer Asset ID", "table": "SCM_RDC_CENTRAL_BARCODE_PRINTER_MASTER_DW01",
+                 "dates": "Purchase Date|Warranty Expiry|Last Service Date|Next Service Due",
+                 "kpi": [C("count", "PRINTERS"), C("eq", "ACTIVE", "Status", "ACTIVE"), C("eq", "FAULTY", "Status", "FAULTY"),
+                         C("distinct", "DEPARTMENTS", "Assigned To/Dept"), C("top", "MODEL", "Printer Model")]},
+                {"sheet": "BARCODE SCANNER", "tab": "DH24", "hdr": [1], "first": 2, "key": "BARCODE SCANNER AS.*",
+                 "table": "SCM_RDC_CENTRAL_BARCODE_SCANNER_MASTER",
+                 "kpi": [C("count", "SCANNERS"), C("eq", "ACTIVE", "Status", "ACTIVE"), C("distinct", "DEPARTMENTS", "Assigned To/Dept"),
+                         C("top", "MODEL", "SCANNER Model")]}]},
+    {"code": "scm-rdcops-cctv-master", "title": "CCTV CAMERA MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
+     "file": WAZ_CENTRAL + r"\05-CCTV CAMERA MASTER\CCTV CAMERA MASTER.xlsx", "order": 40,   # the folder's file, not 00-OLD
+     "sheets": [{"sheet": "CCTV & Security Devices", "tab": "DW01", "file": KOL_CENTRAL + r"\02-CCTV CAMERA MASTER\CCTV CAMERA MASTER.xlsx",
+                 "hdr": [3], "first": 4, "key": "IP Address", "table": "SCM_RDC_CENTRAL_CCTV_MASTER_DW01",
+                 "kpi": [C("count", "DEVICES"), C("top", "BRAND", "Brand"), C("top", "STATUS", "Status")]},
+                {"sheet": "CCTV & Security Devices", "tab": "DH24", "hdr": [3], "first": 5, "key": "IP Address",
+                 "table": "SCM_RDC_CENTRAL_CCTV_MASTER",
+                 "kpi": [C("count", "DEVICES"), C("eq", "RUNNING", "Status", "RUN")]}]},
+    # the visible sheet; the hidden dept-mapping / service-log sheets hold only Wazirpur example rows
+    {"code": "scm-rdcops-hpt-jack-master", "title": "HPT/WEIGHING JACK MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
+     "file": KOL_CENTRAL + r"\11- HPT JACK MASTER\HPT JACK MASTER.xlsx", "order": 45,
+     "sheets": [{"sheet": "HPT Jack Master", "tab": "DW01", "hdr": [3], "first": 4, "key": "Asset ID", "table": "SCM_RDC_CENTRAL_HPT_JACK_MASTER_DW01",
+                 "kpi": [C("count", "LINES"), C("eq", "WITH WEIGHING SCALE", "With Weighing Scale", "YES"),
+                         C("top", "DEPARTMENT", "Department Using"), C("top", "STATUS", "Operational Status")]}]},
+    # REACH TRUCK MASTER (OWN/RENTED): the newest file in each folder - FORKLIFT MASTER DW01 / DH24 (30-Jul, the real MHE lists);
+    # REACHTRUCK MASTER.xlsx (Dec-2025) is a template with example rows.
+    {"code": "scm-rdcops-reach-truck-master", "title": "REACH TRUCK MASTER (OWN/RENTED)", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
+     "file": WAZ_CENTRAL + r"\17- REACH TRUCK MASTER (OWM\FORKLIFT MASTER DH24.xlsx", "order": 50,
+     "sheets": [{"sheet": sh, "tab": dc, "hdr": [2], "first": 3, "key": "MODEL No", "table": "SCM_RDC_CENTRAL_MHE_MASTER" + sfx,
+                 "kpi": [C("count", "MHE"), C("top", "BRAND", "MHE BRAND NAME"), C("top", "DEPARTMENT", "DEPARTMENT")], **extra}
+                for dc, sh, sfx, extra in (
+                    ("DW01", "JULY-26", "_DW01", {"file": KOL_CENTRAL + r"\17- REACH TRUCK MASTER (OWM\FORKLIFT MASTER DW01.xlsx"}),
+                    ("DH24", "Sheet1", "", {}))]},
+    # PALLET MASTER.xlsb (values only: no heading colours)
+    {"code": "scm-rdcops-pallet-master", "title": "PALLET MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
+     "file": KOL_CENTRAL + r"\13- PALLET MASTER\PALLET MASTER.xlsb", "order": 55,
+     "sheets": [{"sheet": "PALLET MASTER", "tab": "DW01", "hdr": [3], "first": 4, "key": "Current Location",
+                 "table": "SCM_RDC_CENTRAL_PALLET_MASTER_DW01",
+                 "kpi": [C("count", "LINES"), C("sum", "PALLETS", "Quantity"), C("top", "LOCATION", "Current Location"),
+                         C("top", "STATUS", "Status")]}]},
+    # the NEW ARTICALE 2025 sheet; Sheet1 / Sheet2 (a few loose article lists, Sheet2 without headings) are left out
+    {"code": "scm-rdcops-consumable-item-master", "title": "CONSUMABLE ITEM MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
+     "file": WAZ_CENTRAL + r"\04-CONSUMABLE ITEM MASTER\03-CONSUMABLE ITEM MASTER.xlsx", "order": 60,
+     # column G has no heading; one row's note in it ("STOCK NOT AVAILABLE"). Kolkata's file is the same company article list (same
+     # rows, same date) as Wazirpur's.
+     "sheets": [{"sheet": "NEW ARTICALE 2025", "tab": dc, "hdr": [3], "first": first, "key": "ARTICLE", "rename": {"G": "NOTE"},
+                 "table": "SCM_RDC_CENTRAL_CONSUMABLE_ITEM_MASTER" + sfx,
+                 "kpi": [C("count", "ITEMS"), C("distinct", "ITEM NAMES", "ITEM NAME"), C("top", "UNIT", "UNIT"),
+                         C("avg_inr", "AVG RATE", "RATE")], **extra}
+                for dc, first, sfx, extra in (
+                    ("DW01", 4, "_DW01", {"file": KOL_CENTRAL + r"\04-CONSUMABLE ITEM MASTER\CONSUMABLE ITEM MASTER.xlsx"}),
+                    ("DH24", 5, "", {}))]},
+    {"code": "scm-rdcops-picking-trolley-master", "title": "PICKING/HELPER TROLLEY MASTER", "area": "RDC-OPS", "parent": "MASTER",
+     "folders": ["CENTRAL"], "file": KOL_CENTRAL + r"\15- PICKING TROLLEY MASTER\PICKING TROLLEY MASTER.xlsx", "order": 65,
+     "sheets": [{"sheet": "PICKING TROLLEY MASTER", "tab": "DW01", "hdr": [3], "first": 4, "key": "Trolley ID",
+                 "table": "SCM_RDC_CENTRAL_PICKING_TROLLEY_MASTER_DW01",
+                 "kpi": [C("count", "TROLLEYS"), C("sum", "QTY", "Qty"), C("eq", "IN USE", "Status", "IN USE"),
+                         C("top", "TYPE", "Trolley Type"), C("top", "LOCATION", "Current Location")]}]},
+    # folder 19 (16-Sep, with Fan IDs); 08-FAN INSTALLATION MASTER holds the older version of the same list
+    {"code": "scm-rdcops-fan-cooler-master", "title": "FAN/COOLER MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
+     "file": KOL_CENTRAL + r"\19-FAN AND COOLER MASTER\FAN MASTER.xlsx", "order": 70,
+     "sheets": [{"sheet": "FAN MASTER", "tab": "DW01", "hdr": [3], "first": 5, "key": "Fan ID", "table": "SCM_RDC_CENTRAL_FAN_COOLER_MASTER_DW01",
+                 "kpi": [C("count", "LINES"), C("sum", "UNITS", "QTY"), C("eq", "IN USE", "Status", "IN-USE"),
+                         C("eq", "NEED REPAIR", "Remarks", "NEED REPAIR"), C("top", "TYPE", "Fan Type")]}]},
 ]
 
 # ---- Excel colours: a heading's fill / font colour as #RRGGBB (theme colours with their tint, the default Office theme)
@@ -397,6 +620,8 @@ def _val(v, date_col=False):
         return v.isoformat()
     if isinstance(v, dt.time):
         return v.strftime("%H:%M")
+    if isinstance(v, float):   # Excel's float noise (=H216+0.01 -> 2.0199999999999996): 10 decimals at most (17-Dec-2026)
+        v = round(v, 10)
     if isinstance(v, (int, float)):
         if date_col and 15000 < v < 80000:   # an Excel date serial (xlsb has no date type)
             return (dt.date(1899, 12, 30) + dt.timedelta(days=int(v))).isoformat()
@@ -599,6 +824,34 @@ def read_blocks(path, cfg):
     return heads, rows
 
 
+def read_cards(path, cfg):
+    """A pay card laid out side by side (17-Dec-2026, Kolkata SALARY STRUCTURE.xlsx): row "band_row" the band over a group of cards
+    (COMPLIANCE / NON COMPLIANCE), row "name_row" each card's name (HELPER, SCANNER ...) over its label column, then label / amount pairs
+    (BASIC 10329, HRA 1549 ...) down to the end. One row per card: the band and the card's name, then one column per label (in the
+    first card's label order). XL_ROW = the card's label column, so the rows keep the Excel's left-to-right order."""
+    g = _Grid(path, cfg["sheet"])
+    br, nr, first = cfg["band_row"], cfg["name_row"], cfg["first"]
+    labels, rows, band = [], [], None
+    for c in range(1, g.max_col + 1):
+        band = _norm(g.value(br, c, merged=False)) or band
+        name = _norm(g.value(nr, c, merged=False))
+        if not name or not _norm(g.value(first, c, merged=False)):
+            continue
+        vals = {}
+        for r in range(first, g.max_row + 1):
+            lab = _norm(g.value(r, c, merged=False))
+            if lab:
+                if lab not in labels:
+                    labels.append(lab)
+                vals[lab] = _val(g.value(r, c + 1, merged=False))
+        rows.append((c, [band, name] + [vals.get(lab) for lab in labels]))
+    width = 2 + len(labels)
+    rows = [(c, cells + [None] * (width - len(cells))) for c, cells in rows]
+    lab = {"bg": "#DDEBF7", "fg": None, "gbg": [], "groups": [], "nf": None}
+    heads = [dict(lab, name=n) for n in [cfg.get("band_name", "TYPE"), cfg.get("card_name", "NAME")] + labels]
+    return heads, rows
+
+
 # ---- formats
 def _fmt(name, vals):
     """num / date / text from the column's values (as stored); dp from the Excel number format."""
@@ -635,16 +888,35 @@ def build(rep):
     sheets, data = [], []
     used = set()
     for cfg in rep["sheets"]:
-        heads, rows = (read_blocks if cfg.get("mode") == "blocks" else read_table)(rep["file"], cfg)
+        # a sheet's own "file" (17-Dec-2026: one report from several workbooks - EMPLOYE SEAT MASTER = DW01 + DH24) and "tab", its name
+        # on the page (default the Excel sheet's name)
+        reader = {"blocks": read_blocks, "cards": read_cards}.get(cfg.get("mode"), read_table)
+        heads, rows = reader(cfg.get("file") or rep["file"], cfg)
+        # "also": more sheets of the same workbook and layout, their rows appended to this tab (17-Dec-2026, V64150: "merge the DH24
+        # DESKTOP DH24 LAPTOP into one DH24 DESKTOP"); columns matched by heading, XL_ROW + 100000 per sheet so the order stays
+        for n, other in enumerate(cfg.get("also") or [], 1):
+            oh, orows = reader(cfg.get("file") or rep["file"], dict(cfg, sheet=other))
+            at = {_norm(h["name"]).upper(): i for i, h in enumerate(oh)}
+            for r, cells in orows:
+                rows.append((r + 100000 * n, [cells[at[_norm(h["name"]).upper()]] if _norm(h["name"]).upper() in at else None
+                                               for h in heads]))
         for h in heads:   # a sheet's "rename": {Excel heading: name on the page} (17-Dec-2026: the route masters' SUMMARY "#" -> SL NO.)
             h["name"] = (cfg.get("rename") or {}).get(_norm(h.get("name")), h["name"])
-        key = re.sub(r"[^A-Z0-9]+", "-", cfg["sheet"].strip().upper()).strip("-") or "SHEET"
+        tab = (cfg.get("tab") or cfg["sheet"]).strip()
+        key = re.sub(r"[^A-Z0-9]+", "-", tab.upper()).strip("-") or "SHEET"
         while key in used:
             key += "-2"
         used.add(key)
         mask = re.compile(cfg["mask"], re.I) if cfg.get("mask") else None
+        # "drop": columns never loaded (17-Dec-2026, V64150: the RDC employee master's Aadhaar / PAN / bank / UAN / PF / ESI / D.O.B
+        # "leave them out"): their cells are blanked before VALS is written, so the values never reach Snowflake; not in the spec.
+        drop = re.compile(cfg["drop"], re.I) if cfg.get("drop") else None
         cols, bands = [], {}
         for i, h in enumerate(heads):
+            if drop and drop.fullmatch(_norm(h["name"])):
+                for _r, cells in rows:
+                    cells[i] = None
+                continue
             vals = [cells[i] for _r, cells in rows]
             if h.get("nohead") and all(v is None for v in vals):
                 continue   # a spacer column (no heading, nothing in it); "C%03d" stays the cell's place in VALS
@@ -685,11 +957,26 @@ def build(rep):
                 if p not in bands and not find_all(heads, p):
                     print("  ! %s / %s: KPI %r: no column %r" % (rep["code"], cfg["sheet"], k[1], p))
         depth = 1 + max([len(c["groups"]) for c in cols] + [0])
-        sheets.append({"key": key, "sheet": cfg["sheet"].strip(), "kind": "one", "title": "%s - %s" % (rep["title"], cfg["sheet"].strip()),
-                       "depth": depth, "store_col": None, "rows": max(len(rows), 1), "export": True, "nosub": True, "columns": cols,
-                       "kpi": kpis})
+        sh = {"key": key, "sheet": tab, "kind": "one", "title": "%s - %s" % (rep["title"], tab),
+              "depth": depth, "store_col": None, "rows": max(len(rows), 1), "export": True, "nosub": True, "columns": cols, "kpi": kpis}
+        if cfg.get("table"):   # its own Snowflake table (see table_ddl): each column's name there
+            sh["table"] = "V2RETAIL.PULSE." + cfg["table"]
+            sh["src"] = os.path.basename(cfg.get("file") or rep["file"])   # the sheet's own workbook (DW01 / DH24 tabs come from different files)
+            names = set()
+            ident = lambda parts: re.sub(r"[^A-Z0-9]+", "_", " ".join(parts).upper()).strip("_")   # noqa: E731
+            short = Counter(ident([c["name"]]) for c in cols)
+            for c in cols:   # the heading; BAND_HEADING where two columns share a heading (NAME / CODE under several bands)
+                n = (ident([c["name"]]) if short[ident([c["name"]])] == 1 else ident(c["groups"] + [c["name"]])) or c["col"]
+                if n[0].isdigit():
+                    n = "C_" + n
+                base, k = n, 2
+                while n in names or n in ("XL_ROW", "SRC_FILE", "LOADED_AT"):
+                    n, k = "%s_%d" % (base, k), k + 1
+                names.add(n)
+                c["sql"] = n
+        sheets.append(sh)
         data += [(key, r, cells) for r, cells in rows]
-        print("  %-26s %-28s %5d rows %3d cols" % (rep["code"][:26], cfg["sheet"][:28], len(rows), len(cols)))
+        print("  %-26s %-28s %5d rows %3d cols" % (rep["code"][:26], tab[:28], len(rows), len(cols)))
     spec = {"code": rep["code"], "title": rep["title"], "folders": rep["folders"], "order": rep.get("order", 10),
             "source": "Logistics Excel %s" % os.path.basename(rep["file"]), "file": rep["file"], "xlsx": True, "sheets": sheets}
     return spec, data
@@ -705,6 +992,33 @@ def _json(v):
     return json.dumps(v, ensure_ascii=False, default=str)
 
 
+def load_tables(cur, spec, data, src):
+    """A report whose sheets have "table" (17-Dec-2026, V64150: "first create the tables from these excel data to snowflake then make
+    v2pulse reports"): each sheet is its own table V2RETAIL.PULSE.<table>, one column per Excel column (named BAND_HEADING, a number
+    column NUMBER, the rest VARCHAR as the Excel shows them) + XL_ROW, SRC_FILE, LOADED_AT. Recreated on each load (the Excel's
+    columns may change), grants kept. Dropped columns ("drop") are not in it. The report page reads these tables (scm_masters.py)."""
+    for s in spec["sheets"]:
+        t = s["table"]
+        cols = s["columns"]
+        src = s.get("src") or src
+        ddl = ", ".join("%s %s" % (c["sql"], "FLOAT" if c.get("sqlnum") else "VARCHAR") for c in cols)
+        cur.execute(f"CREATE OR REPLACE TABLE {t} COPY GRANTS (XL_ROW NUMBER, {ddl}, SRC_FILE VARCHAR, LOADED_AT TIMESTAMP_NTZ) "
+                    f"COMMENT = %s", ("SCM RDC-OPS: %s, sheet %s (Excel %s). Loaded by snowflake/scm-masters/load_scm_masters.py; "
+                                      "V2Pulse report /scm-master/%s." % (spec["title"], s["sheet"], src, spec["code"]),))
+        rows = [(r, cells) for key, r, cells in data if key == s["key"]]
+        exprs = ", ".join(["column1"] + [("TRY_TO_DOUBLE(column%d)" if c.get("sqlnum") else "column%d") % (n + 2)
+                                         for n, c in enumerate(cols)])
+        for n in range(0, len(rows), 200):
+            part = rows[n:n + 200]
+            vals, params = ", ".join(["(%s)" % ", ".join(["%s"] * (len(cols) + 1))] * len(part)), []
+            for r, cells in part:
+                params += [r] + [None if cells[c["i"]] is None else str(cells[c["i"]]) for c in cols]
+            cur.execute(f"INSERT INTO {t} (XL_ROW, {', '.join(c['sql'] for c in cols)}, SRC_FILE, LOADED_AT) "
+                        f"SELECT {exprs}, %s, {NOW} FROM VALUES {vals}", [src] + params)   # SRC_FILE's %s comes before VALUES
+        cur.execute(f"SELECT COUNT(*) FROM {t}")
+        print("table %s: %d rows, %d columns" % (t, cur.fetchone()[0], len(cols)))
+
+
 def load(built):
     sys.path.insert(0, REPO)
     from pulse.data.snowflake import connect
@@ -714,6 +1028,12 @@ def load(built):
         cur.execute(d)
     for spec, data in built:
         code, src = spec["code"], os.path.basename(spec["file"])
+        if any(s.get("table") for s in spec["sheets"]):   # its own tables; only the spec goes to SCM_MASTER_SPEC
+            load_tables(cur, spec, data, src)
+            cur.execute(f"DELETE FROM {TABLE} WHERE REPORT = %s", (code,))
+            cur.execute(f"DELETE FROM {SPEC_TABLE} WHERE REPORT = %s", (code,))
+            cur.execute(f"INSERT INTO {SPEC_TABLE} (REPORT, SPEC, SRC_FILE, LOADED_AT) SELECT %s, %s, %s, {NOW}", (code, _json(spec), src))
+            continue
         cur.execute("BEGIN")
         try:
             cur.execute(f"DELETE FROM {TABLE} WHERE REPORT = %s", (code,))
@@ -758,9 +1078,10 @@ def write_sql():
         tags = "array['SCM', 'LOGISTICS', 'MASTER']::text[]"
         desc = ("The Logistics Excel %s in its own format: the Excel's tabs and heading bands, KPI cards on top that follow the column "
                 "filters, filters, freeze, sort and Excel download." % os.path.basename(r["file"])).replace("'", "''")
-        for f in r["folders"]:
-            vals.append("      ('%s', '%s', '%s', '%s', '%s', %d)" % (r["code"], r["title"].replace("'", "''"), desc,
-                                                                     r.get("parent", "MASTER"), f.replace("'", "''"), r.get("order", 10)))
+        for f in r["folders"]:   # "area": the SCM folder it sits in (LOG-OPS; RDC-OPS since 17-Dec-2026)
+            vals.append("      ('%s', '%s', '%s', '%s', '%s', %d, '%s')" % (r["code"], r["title"].replace("'", "''"), desc,
+                                                                           r.get("parent", "MASTER"), f.replace("'", "''"), r.get("order", 10),
+                                                                           r.get("area", "LOG-OPS")))
     body = """set client_encoding = 'UTF8';
 -- Reports > SCM (dept:WAREHOUSE) > SCM > LOG-OPS > MASTER > <folder> (and > PLANNING): each Logistics Excel as a report in its folder, in the ALL
 -- VEHICLE MASTER REPORT's format (16-Dec-2026, V64150: "like vehicle master report i want in same format structure everything same for
@@ -776,18 +1097,18 @@ declare
 begin
   for r in
     select * from (values
-%s) v(code, name, descr, parent, folder, ord)
+%s) v(code, name, descr, parent, folder, ord, area)
   loop
     select f.id into fid
       from nav.folder f
-      join nav.folder ms on ms.id = f.parent_id                       -- parent '' : the folder sits right under LOG-OPS
+      join nav.folder ms on ms.id = f.parent_id                       -- parent '' : the folder sits right under LOG-OPS / RDC-OPS
       join nav.folder lo on lo.id = case when r.parent = '' then f.parent_id else ms.parent_id end
       join nav.folder sc on sc.id = lo.parent_id
      where f.tree = 'dept:WAREHOUSE' and f.section = 'reports' and f.name = r.folder and not f.is_archived
-       and (r.parent = '' or ms.name = r.parent) and lo.name = 'LOG-OPS' and not lo.is_archived
+       and (r.parent = '' or ms.name = r.parent) and lo.name = r.area and not lo.is_archived
        and sc.name = 'SCM' and sc.parent_id is null
      order by f.created_at limit 1;
-    if fid is null then raise exception 'SCM > LOG-OPS > %% > %% not found', r.parent, r.folder; end if;
+    if fid is null then raise exception 'SCM > %% > %% > %% not found', r.area, r.parent, r.folder; end if;
 
     insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, audience_roles, tags, matrix)
     values (r.code, r.name, r.descr, 'department', 'WAREHOUSE', 'SCM Logistics', 'link', '/scm-master/' || r.code, '{}'::text[],
