@@ -37,28 +37,42 @@ def _norm(s):
     return re.sub(r"\s+", " ", str(s or "")).strip()
 
 
-def _calc_sql(c):
+def _calc_sql(c, j=None):
     """A calculated column (spec "calc" = terms, each a list of VALS indexes multiplied together; the terms added up).
     One term: blank when any factor is blank. More terms: blank when the first is, the others count 0 when blank."""
-    # a factor is a VALS index of this sheet's row (a.), or "s<n>" = VALS[n] of the joined SUMMARY row (s., sheet "join" below)
-    f = lambda i: "TRY_TO_DOUBLE(s.VALS[%d]::VARCHAR)" % int(i[1:]) if isinstance(i, str) else "TRY_TO_DOUBLE(a.VALS[%d]::VARCHAR)" % int(i)   # noqa: E731
+    # a factor is a VALS index of this sheet's row (a.), or "s<n>" = VALS[n] of the joined SUMMARY row (s., sheet "join" below),
+    # or "w" = the joined row's weight: 0.5 on a TOTAL (ONE WAY) row, 1 on TOTAL (ROUND TRIP)
+    def f(i):
+        if i == "w":
+            return "IFF(UPPER(a.VALS[%d]::VARCHAR) LIKE 'TOTAL (ONE WAY)%%', 0.5, 1)" % int(j["loc"])
+        return "TRY_TO_DOUBLE(s.VALS[%d]::VARCHAR)" % int(i[1:]) if isinstance(i, str) else "TRY_TO_DOUBLE(a.VALS[%d]::VARCHAR)" % int(i)
     terms = [" * ".join(f(i) for i in t) for t in c["calc"]]
     if len(terms) == 1:
         return "(%s) AS %s" % (terms[0], c["col"])
     return "IFF((%s) IS NULL, NULL, %s) AS %s" % (terms[0], " + ".join("COALESCE(%s, 0)" % t for t in terms), c["col"])
 
 
+_OWN_TABLE = re.compile(r"^V2RETAIL\.PULSE\.SCM_[A-Z0-9_]+$")
+_SQL_COL = re.compile(r"^[A-Z][A-Z0-9_]*$")
+
+
 def _sheet_sql(code, s):
     if not (_SAFE.match(code) and _SAFE.match(s["key"])):
         raise HTTPException(400, "Bad report.")
-    sel = ", ".join(_calc_sql(c) if c.get("calc") else
+    if s.get("table"):   # 17-Dec-2026: a sheet loaded as its own table (load_scm_masters.py load_tables), one column per Excel column
+        if not _OWN_TABLE.match(s["table"]) or not all(_SQL_COL.match(c.get("sql") or "") for c in s["columns"]):
+            raise HTTPException(400, "Bad report.")
+        sel = ", ".join("%s AS %s" % (c["sql"], c["col"]) for c in s["columns"]) or "NULL AS C001"
+        return "SELECT %s FROM %s ORDER BY XL_ROW" % (sel, s["table"])
+    j, join = s.get("join"), ""
+    sel = ", ".join(_calc_sql(c, j) if c.get("calc") else
                     ("TRY_TO_DOUBLE(a.VALS[%d]::VARCHAR) AS %s" if c.get("sqlnum") else "a.VALS[%d]::VARCHAR AS %s") % (c["i"], c["col"])
                     for c in s["columns"]) or "NULL AS C001"
-    j, join = s.get("join"), ""
-    if j:   # ALL ROUTES: each route's TOTAL (ROUND TRIP) row joined to its SUMMARY row (SL NO. n = ROUTE-n)
+    if j:   # ALL ROUTES: each route's TOTAL (ONE WAY) and TOTAL (ROUND TRIP) rows joined to its SUMMARY row (SL NO. n = ROUTE-n)
         join = (" LEFT JOIN %s s ON s.REPORT = a.REPORT AND s.SHEET = 'SUMMARY' AND TRY_TO_NUMBER(s.VALS[%d]::VARCHAR) = "
-                "TRY_TO_NUMBER(REGEXP_SUBSTR(a.VALS[%d]::VARCHAR, '[0-9]+')) AND UPPER(a.VALS[%d]::VARCHAR) LIKE 'TOTAL (ROUND TRIP)%%'"
-                % (TABLE, int(j["sl"]), int(j["route"]), int(j["loc"])))
+                "TRY_TO_NUMBER(REGEXP_SUBSTR(a.VALS[%d]::VARCHAR, '[0-9]+')) AND (UPPER(a.VALS[%d]::VARCHAR) LIKE 'TOTAL (ROUND TRIP)%%' "
+                "OR UPPER(a.VALS[%d]::VARCHAR) LIKE 'TOTAL (ONE WAY)%%')"
+                % (TABLE, int(j["sl"]), int(j["route"]), int(j["loc"]), int(j["loc"])))
     return "SELECT %s FROM %s a%s WHERE a.REPORT = '%s' AND a.SHEET = '%s' ORDER BY a.XL_ROW" % (sel, TABLE, join, code, s["key"])
 
 
@@ -74,6 +88,7 @@ DEFAULT_VIEW = {
 DEFAULT_HIDE = {
     "scm-logops-maker-checker": ["HYPERLINK"],
     "scm-logops-tcode-master": ["HL"],   # "also in the t-code report"
+    "scm-rdcops-maker-checker": ["HL", "PROCESS TYPE", "PATH", "T-CODE", "SCREEN HL"],   # HL as the LOG-OPS one; the rest hidden in the Excel
 }
 
 
@@ -98,6 +113,18 @@ LAYOUT = {
         "NAME": (150, _L), "E-CODE": (80, _C), "KRA": (320, _L), "TASK TYPE": (110, _C), "REPORT REVIEW": (260, _L),
         "FREQ": (90, _C), "FROM": (80, _C), "TO": (80, _C), "TIME (HR)": (80, _C), "DAY": (90, _C),
     },
+    "scm-rdcops-maker-checker": {   # RDC-OPS > MAKER/CHECKER, same day
+        "S.NO": (65, _C), "USER ID OWNER- LOCATION": (110, _C), "DEPT": (110, _C), "SUB DEPT-1": (120, _L), "SUB DEPT-2": (140, _L),
+        "SUBJECT": (250, _L), "PROCESS TYPE": (110, _C), "PROCESS S.NO": (95, _C), "PROCESS NAME": (230, _L),
+        "APPLICATION NAME": (130, _C), "PATH": (110, _C), "HL": (65, _C), "STATUS": (105, _C), "AUTOMATION PRIOR": (135, _C),
+        "T-CODE": (190, _L), "FREQUENCY": (115, _C), "USER ID LOC": (95, _C), "USER ID OWNER-EMP CD": (115, _C),
+        "USER ID OWNER": (160, _L), "USER ID": (150, _L), "USER TYPE": (105, _C), "T_CD CHECKLIST": (125, _C), "MODULE": (100, _C),
+        "SCREEN HL": (85, _C), "OPERATIONAL": (125, _C), "PRIORITY": (100, _C), "GROUP": (95, _C),
+    },
+    "scm-rdcops-yes-no": {   # RDC-OPS > Y/N, same day: the DAILY KRA list
+        "LOC": (140, _L), "EMP NAME": (160, _L), "E-CODE": (85, _C), "Department": (100, _C), "Sub Department": (120, _L),
+        "SUB-DEPT": (90, _C), "Title": (380, _L), "Task Type": (95, _C), "Frequency": (95, _C), "DAY": (100, _C),
+    },
     "scm-logops-frk-cla-hr": {   # LOG-OPS > HR, same day
         "S NO.": (60, _C), "DESIGNATION": (220, _L), "NAME": (180, _L), "E-CODE": (90, _C), "RESPONSIBILITY": (320, _L),
         "SHIFT": (90, _C), "IN TIME": (85, _C), "OUT TIME": (85, _C),
@@ -115,11 +142,14 @@ _ROUTE_CALC = [
 ]
 # ALL ROUTES (same day, "its should also replicate in the all routes tabs also the total will match with the summary total"): the same
 # two columns on each route's TOTAL (ROUND TRIP) row, from its SUMMARY row ("S>" = a SUMMARY heading); that row's Total Route Cost RT
-# = the Excel's + both, so it equals the SUMMARY's. Milestone and ONE WAY rows stay as in the Excel.
+# = the Excel's + both, so it equals the SUMMARY's. Milestone rows stay as in the Excel.
+# TOTAL (ONE WAY) row (same day, "will be the half of TOTAL (ROUND TRIP) for these two coulmns"): both columns at half ("W" = 0.5 there,
+# 1 on ROUND TRIP), and its total gets the halves too, so it stays half of the ROUND TRIP total as in the Excel.
 _ROUTE_ALL_CALC = [
-    ("INT DAY VEH.RENT (₹)", [["S>INT DAY", "S>PER DAY/VEH.RENT"]]),
-    ("INT DAY DRV.SALY. (₹)", [["S>INT DAY", "S>PER DAY/DRV.SALY."]]),
-    ("Total Route Cost RT (₹)", [["Total Route Cost RT (₹)"], ["S>INT DAY", "S>PER DAY/VEH.RENT"], ["S>INT DAY", "S>PER DAY/DRV.SALY."]]),
+    ("INT DAY VEH.RENT (₹)", [["W", "S>INT DAY", "S>PER DAY/VEH.RENT"]]),
+    ("INT DAY DRV.SALY. (₹)", [["W", "S>INT DAY", "S>PER DAY/DRV.SALY."]]),
+    ("Total Route Cost RT (₹)", [["Total Route Cost RT (₹)"], ["W", "S>INT DAY", "S>PER DAY/VEH.RENT"],
+                                 ["W", "S>INT DAY", "S>PER DAY/DRV.SALY."]]),
 ]
 _ROUTE_ALL_JOIN = {"sl": "S>SL NO.", "route": "ROUTE NO.", "loc": "Milestone / Location"}
 CALC = {code: {"SUMMARY": _ROUTE_CALC, "ALL-ROUTES": _ROUTE_ALL_CALC} for code in ("scm-route-master", "scm-route-master-sxl")}
@@ -130,7 +160,9 @@ def _calc_cols(code, spec):
     own = lambda s: {_norm(c["name"]).upper(): c["i"] for c in s["columns"] if not c.get("calc")}   # noqa: E731  (the Excel's own columns)
     summ = next((own(s) for s in spec.get("sheets", []) if s.get("key") == "SUMMARY"), {})
 
-    def pos(n, idx):   # a heading -> its VALS index; "S>heading" -> "s<index>" on the SUMMARY sheet
+    def pos(n, idx):   # a heading -> its VALS index; "S>heading" -> "s<index>" on the SUMMARY sheet; "W" -> the row weight "w"
+        if n == "W":
+            return "w"
         return "s%d" % summ[_norm(n[2:]).upper()] if n.startswith("S>") else idx[_norm(n).upper()]
 
     for s in spec.get("sheets", []):
