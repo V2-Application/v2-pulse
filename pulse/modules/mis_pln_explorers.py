@@ -1345,6 +1345,34 @@ REPORTS["pln-auto-ajay"] = ("auto-ajay", "AUTO SALE LIVE (AJAY)", "report_detail
                              "ASP", "MTD_GM_PCT", "STK_0001_Q", "REF_USED"][:-1])
 
 
+# ── DISPLAY · AUTO DISPLAY LIVE PLAN (17-Dec-2026, user: "add report under display folder, name AUTO DISPLAY LIVE PLAN, snowflake
+# view V2RETAIL.AKS_GOLD.GLD_ADP_LIVE"): DFS Planning > Auto Display Plan Live, the approved plan of each month, store x maj-cat.
+# Its columns are read from the table (DFS adds some as plans need them) - mis_adp_live.py: columns, headings, totals.
+# Library card: deploy/add_auto_display_live_plan.sql (Planning > DISPLAY). Remove this block + the RPT entry to undo.
+from . import mis_adp_live as adp  # noqa: E402
+VIEWS["adp-live"] = dict(
+    view=adp.SRC, build=adp.build, month=False, asof="APPROVED_AT", grain=["MONTH_YEAR", "ST_CD", "FL", "MAJ_CAT"],
+    src="DFS › Akash sir module › Planning › Auto Display Plan Live (AKS_GOLD.GLD_ADP_LIVE)",
+    note="AUTO DISPLAY LIVE PLAN: the approved DFS auto display plan of each month (a month nobody approved is absent), store x "
+         "maj-cat, with DFS's own columns, order and headings; columns the plan leaves empty are not listed. Values are in rupees. "
+         "Totals follow DFS's Group by: fixtures, quantities and values add up; floor and store figures (installed fixtures, areas, "
+         "balances) count once per floor / store; GM V%, GP PSF and growth are worked out again from their parts; Cont% is the share of "
+         "the row above; prices are weighted by planned stock; densities and other rates show the average.",
+    extra=[_MONTH_LV, ("FL", "Floor", "FL", None), ("REV_DIV", "REV DIV", "REV_DIV", None), ("REV_SUB_DIV", "REV SUB-DIV", "REV_SUB_DIV", None),
+           ("STAT", "STAT", "STAT", None), ("ST_OP_DATE", "Store opening date", "ST_OP_DATE", None),
+           ("MAJ_CAT_ST", "MAJ_CAT_ST", "MAJ_CAT_ST", None), ("BOOK_FOLD_CAT", "BOOK_FOLD_CAT", "BOOK_FOLD_CAT", None),
+           ("HIGH_ROI_CAT", "HIGH_ROI_CAT", "HIGH_ROI_CAT", None), ("DIMAPUR_MODEL_ST", "DIMAPUR_MODEL_ST", "DIMAPUR_MODEL_ST", None),
+           ("APPROVED_BY", "APPROVED_BY", "APPROVED_BY", None)],
+    dims=[("ST_OP_DATE", "ST_OP_DATE"), ("STAT", "STAT"), ("STATE", "STATE"), ("REV_DIV", "REV DIV"), ("REV_SUB_DIV", "REV SUB-DIV"),
+          ("MAJ_CAT_ST", "MAJ_CAT_ST"), ("BOOK_FOLD_CAT", "BOOK_FOLD_CAT"), ("HIGH_ROI_CAT", "HIGH_ROI_CAT"),
+          ("DIMAPUR_MODEL_ST", "DIMAPUR_MODEL_ST")],
+    sort_as={"MONTH_YEAR": "TRY_TO_DATE({c}, 'MON-YY')"}, level_order={"MONTH": "1"},
+    meas=[S("FINAL_AUTO_FIX_ROUND_OFF", adp.TILE, adp.cid(adp.TILE), "d")],
+    tile=("FINAL_AUTO_FIX_ROUND_OFF", "Final auto fix (all months)"))
+REPORTS["pln-adp-live"] = ("adp-live", "AUTO DISPLAY LIVE PLAN", "report_detail", "detail",
+                           ["MONTH", "ST", "FL", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["FINAL_AUTO_FIX_ROUND_OFF"])
+
+
 # ── AUTO SALE PLAN · AUTO SALE (AJAY) GRID LIVE + GEN-ART COLOUR LIVE (7-Dec-2026, user: "auto sale ajay you have done on
 # store majcat i want grid and genric article clr as well", "live data only"): the DFS LIVE views (approved run only) as they
 # are. Grid = AKS_GOLD.VW_AUTO_SALE_AJAY_GRID_LIVE via PULSE.V_PLN_AUTO_SALE_AJAY_GRID (one approved run per GRID_LEVEL x
@@ -1724,6 +1752,11 @@ def _vmeta(vk, refresh=False):
     with _VLOCK:
         c = _VCACHE.get(vk)
         if c and not refresh and time.time() - c["at"] < 300:
+            return c
+        if v.get("build"):   # 17-Dec-2026: a report that reads its columns from the table (mis_adp_live)
+            c = dict(v["build"](_read), at=time.time())
+            v["from"] = c["from"]
+            _VCACHE[vk] = c
             return c
         # 12-Dec-2026: the view's own schema (AUTO PR reads AKS_GOLD directly; every other view is in PULSE)
         schema, name = v["view"].split(".")[-2:]
@@ -2273,6 +2306,7 @@ REPORTS["pln-cont-st-fmm2"] = ("cont-st-fmm2", "ST-FAB_MAIN_MVGR_2", "report_det
                                [c["key"] for c in _CONT_ST_FMM2["columns"] if c["key"] not in _CONT_LV_ST])
 
 EXPLORERS = {code: _make(code, spec) for code, spec in REPORTS.items()}
+adp.layout_config(EXPLORERS["pln-adp-live"], lambda: _vmeta("adp-live"))
 
 # New columns for a report whose column list an admin has already saved (the saved list would leave them out): shown after the given
 # column while that list is older than the date; a list saved from then on is used as it is, so an admin can still remove them.
@@ -2391,7 +2425,7 @@ def routers():
 
 # a new saved-screen key per report (page R().sv) when its default levels change, so viewers who opened it before get the new
 # layout instead of their saved one. 15-Dec-2026: PR-PO (MONTH in place of BAND), TRF IN (maj-cat x month only).
-PAGE_SV = {"pln-var-po-pr-po-mj": "m1", "pln-trf-in-req": "m2", "pln-trf-out": "m1", "pln-auto-pr": "m2"}   # m2: ST-NM back; TRF OUT m1: no TRF IN column
+PAGE_SV = {"pln-var-po-pr-po-mj": "m1", "pln-trf-in-req": "m2", "pln-trf-out": "m1", "pln-auto-pr": "m2", "pln-adp-live": "g1"}   # m2: ST-NM back; TRF OUT m1: no TRF IN column
 
 
 def page_spec():
@@ -2408,4 +2442,6 @@ def page_spec():
                      "tf": next(m[2] for m in VIEWS[vk]["meas"] if m[0] == VIEWS[vk]["tile"][0])}
         if code in PAGE_SV:
             out[code]["sv"] = PAGE_SV[code]
+        if code == "pln-adp-live":
+            out[code]["ocl"] = 1   # 17-Dec-2026: the column groups start closed, [+] opens (mis_adp_live.OPEN)
     return out
