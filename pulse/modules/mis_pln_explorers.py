@@ -2108,6 +2108,8 @@ REPORTS["pln-trf-req-out"] = ("trf-req-out", "TRF IN REQ vs TRF OUT · RDC-MJ", 
                               ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["CM_TRF_OUT"])   # 12-Dec-2026 (user): only CM TRF OUT; the rest in Columns
 
 
+# 16-Dec-2026 (user: "remove CONTRIBUTION REPORT from the names of all 4 reports"): titled NAT-FIT, ST-FIT, NAT-FAB_MAIN_MVGR_2,
+# ST-FAB_MAIN_MVGR_2 (DFS's sheet names).
 # ── GRID CONTRIBUTION > FIT > CONTRIBUTION REPORT · NAT-FIT (16-Dec-2026, V65022 / Mohit Kumar, user: "in DFS I made a
 # contribution report on national and store level per hierarchy - I want the report here in exactly the same format; FIT
 # national first"). DFS's own rows: sale-plan Planning > Contribution % (ARS) > Contribution Report saves each load in
@@ -2162,12 +2164,13 @@ def _cont_meas(L, lv=_CONT_LV):
             continue
         lab = c["label"] or c["col"]
         fmt = c["fmt"] or ""
+        lab0 = c.get("label0") or lab   # FIT's label (a relabelled hierarchy: the per-row rule below goes by it)
         if not c["num"] or _cont_date(fmt):
             # "f" = a value column holding text, shown as it is ("t" is a store / product column, read from the row's labels)
             out.append(RAW(k, lab, f"IFF(COUNT(*) = 1, MAX({k}), NULL)", "f"))
             continue
         f = "p" if "%" in fmt else "x"
-        one = "%" in fmt or _CONT_ROWWISE.match(lab)
+        one = "%" in fmt or _CONT_ROWWISE.match(lab0)
         x = f"NULLIF({k}, 0)" if '"-"' in fmt else k   # DFS shows "-" for a zero in the accounting formats
         out.append(RAW(k, lab, f"IFF(COUNT(*) = 1, MAX({x}), NULL)" if one else f"SUM({x})", f))
     return out
@@ -2178,7 +2181,7 @@ VIEWS["cont-nat-fit"] = dict(
     view=f"{SCH}.V_PLN_CONT_NAT_FIT", month=False, asof="LOADED_AT", grain=["SRC_ROW"], products=False, stores=False,
     src="DFS Contribution Report (Planning > Contribution % (ARS)), level National, hierarchy FIT - the latest load, "
         "V2RETAIL.AKS_BRONZE.CONT_REPORT_NAT via PULSE.V_PLN_CONT_NAT_FIT",
-    note="CONTRIBUTION REPORT · NAT-FIT: DFS's Contribution Report (sheet NAT-FIT of the ST-MAJ-FIT MODEL workbook), one row per "
+    note="NAT-FIT: DFS's Contribution Report (sheet NAT-FIT of the ST-MAJ-FIT MODEL workbook), one row per "
          "MAJCAT x FIT, in DFS's format - same columns, order and heading bands. The numbers are DFS's own (its latest FIT load: "
          "a new load in DFS shows here within 5 minutes). REF blocks not loaded in DFS are not shown. TOTAL / sub-totals add up "
          "the quantities and values; % and ratio columns are per row only.",
@@ -2186,7 +2189,7 @@ VIEWS["cont-nat-fit"] = dict(
            ("MAJ_CAT", "MAJCAT", "MAJ_CAT", None), ("FIT", "FIT", "FIT", None)],
     meas=_cont_meas(_CONT_NAT) + [("N_MAJCAT", "MAJCATS", "q", "cd", ("MAJ_CAT",), False)],
     tile=("N_MAJCAT", "Maj-cats"))
-REPORTS["pln-cont-nat-fit"] = ("cont-nat-fit", "CONTRIBUTION REPORT · NAT-FIT", "report_detail", "detail",
+REPORTS["pln-cont-nat-fit"] = ("cont-nat-fit", "NAT-FIT", "report_detail", "detail",
                                ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
                                [c["key"] for c in _CONT_NAT["columns"] if c["key"] not in _CONT_LV])
 
@@ -2200,7 +2203,7 @@ VIEWS["cont-st-fit"] = dict(
     view=f"{SCH}.V_PLN_CONT_ST_FIT", month=False, asof="LOADED_AT", grain=["SRC_ROW"], products=False, stores=False, unique=True,
     src="DFS Contribution Report (Planning > Contribution % (ARS)), level Store, hierarchy FIT - the latest load, "
         "V2RETAIL.AKS_BRONZE.CONT_REPORT_ST via PULSE.V_PLN_CONT_ST_FIT",
-    note="CONTRIBUTION REPORT · ST-FIT: DFS's Contribution Report (sheet ST-FIT of the ST-MAJ-FIT MODEL workbook), one row per "
+    note="ST-FIT: DFS's Contribution Report (sheet ST-FIT of the ST-MAJ-FIT MODEL workbook), one row per "
          "store x MAJCAT x FIT, in DFS's format - same columns, order and heading bands. The numbers are DFS's own (its latest FIT "
          "load: a new load in DFS shows here within 5 minutes). REF blocks not loaded in DFS are not shown. Rows in DFS's order "
          "(store, then DFS's row); pick stores / maj-cats in the filters.",
@@ -2209,9 +2212,65 @@ VIEWS["cont-st-fit"] = dict(
            ("FIT", "FIT", "FIT", None)],
     meas=_cont_meas(_CONT_ST, _CONT_LV_ST) + [("N_ROW", "ROWS", "q", "cd", ("SRC_ROW",), False)],
     tile=("N_ROW", "Rows"))
-REPORTS["pln-cont-st-fit"] = ("cont-st-fit", "CONTRIBUTION REPORT · ST-FIT", "report_detail", "detail",
+REPORTS["pln-cont-st-fit"] = ("cont-st-fit", "ST-FIT", "report_detail", "detail",
                               ["ST", "ST_NM", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
                               [c["key"] for c in _CONT_ST["columns"] if c["key"] not in _CONT_LV_ST])
+
+# ── GRID CONTRIBUTION > FAB MAIN MVGR 2 > CONTRIBUTION REPORT · NAT-FAB_MAIN_MVGR_2 (16-Dec-2026, V65022 / Mohit Kumar, user:
+# "now make the report for the 2nd hierarchy, national"): DFS's second hierarchy (key WEAVE2, label FAB_MAIN_MVGR_2) has the
+# SAME layout as FIT, its labels and sheet name with FIT -> FAB_MAIN_MVGR_2 (contReport.js relabel / layoutOf), its rows the
+# latest LOADED WEAVE2 national batch: PULSE.V_PLN_CONT_NAT_FMM2 (snowflake/cont-report/v_pln_cont_nat_fmm2.sql; its column
+# FIT holds the FAB_MAIN_MVGR_2 value).
+_FMM2 = "FAB_MAIN_MVGR_2"
+
+
+def _cont_relabel(L, name):
+    """DFS layoutOf(level, hier): the same columns, every label with FIT -> the hierarchy's name (label0 = FIT's)."""
+    import copy
+    out = copy.deepcopy(L)
+    for c in out["columns"]:
+        c["label0"] = c["label"]
+        c["label"] = (c["label"] or "").replace("FIT", name)
+    return out
+
+
+_CONT_NAT_FMM2 = _cont_relabel(_CONT_NAT, _FMM2)
+VIEWS["cont-nat-fmm2"] = dict(
+    view=f"{SCH}.V_PLN_CONT_NAT_FMM2", month=False, asof="LOADED_AT", grain=["SRC_ROW"], products=False, stores=False,
+    src="DFS Contribution Report (Planning > Contribution % (ARS)), level National, hierarchy FAB_MAIN_MVGR_2 - the latest load, "
+        "V2RETAIL.AKS_BRONZE.CONT_REPORT_NAT via PULSE.V_PLN_CONT_NAT_FMM2",
+    note="NAT-FAB_MAIN_MVGR_2: DFS's Contribution Report for the FAB_MAIN_MVGR_2 hierarchy, one row per MAJCAT x "
+         "FAB_MAIN_MVGR_2, in DFS's format - the same columns, order and heading bands as NAT-FIT (FIT read as FAB_MAIN_MVGR_2). The "
+         "numbers are DFS's own (its latest FAB_MAIN_MVGR_2 load: a new load in DFS shows here within 5 minutes). REF blocks not "
+         "loaded in DFS are not shown. % and ratio columns are per row only.",
+    extra=[("SEG", "SEG", "SEG", None), ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None),
+           ("MAJ_CAT", "MAJCAT", "MAJ_CAT", None), ("FIT", _FMM2, "FIT", None)],
+    meas=_cont_meas(_CONT_NAT_FMM2) + [("N_MAJCAT", "MAJCATS", "q", "cd", ("MAJ_CAT",), False)],
+    tile=("N_MAJCAT", "Maj-cats"))
+REPORTS["pln-cont-nat-fmm2"] = ("cont-nat-fmm2", "NAT-FAB_MAIN_MVGR_2", "report_detail", "detail",
+                                ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
+                                [c["key"] for c in _CONT_NAT_FMM2["columns"] if c["key"] not in _CONT_LV])
+
+# ── ... > FAB MAIN MVGR 2 > CONTRIBUTION REPORT · ST-FAB_MAIN_MVGR_2 (16-Dec-2026, user: "now make the store level report for the
+# 2nd hierarchy"): ST-FIT's layout relabelled, the latest LOADED WEAVE2 store batch (PULSE.V_PLN_CONT_ST_FMM2, ~19 lakh rows,
+# one row per SRC_ROW: read without a GROUP BY, as ST-FIT).
+_CONT_ST_FMM2 = _cont_relabel(_CONT_ST, _FMM2)
+VIEWS["cont-st-fmm2"] = dict(
+    view=f"{SCH}.V_PLN_CONT_ST_FMM2", month=False, asof="LOADED_AT", grain=["SRC_ROW"], products=False, stores=False, unique=True,
+    src="DFS Contribution Report (Planning > Contribution % (ARS)), level Store, hierarchy FAB_MAIN_MVGR_2 - the latest load, "
+        "V2RETAIL.AKS_BRONZE.CONT_REPORT_ST via PULSE.V_PLN_CONT_ST_FMM2",
+    note="ST-FAB_MAIN_MVGR_2: DFS's Contribution Report for the FAB_MAIN_MVGR_2 hierarchy, one row per store x "
+         "MAJCAT x FAB_MAIN_MVGR_2, in DFS's format - the same columns, order and heading bands as ST-FIT (FIT read as "
+         "FAB_MAIN_MVGR_2). The numbers are DFS's own (its latest FAB_MAIN_MVGR_2 load: a new load in DFS shows here within 5 "
+         "minutes). REF blocks not loaded in DFS are not shown. Rows in DFS's order (store, then DFS's row).",
+    extra=[("ST", "ST-CD", "ST_CD", None), ("ST_NM", "ST-NM", "ST_NM", None), ("SEG", "SEG", "SEG", None),
+           ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None), ("MAJ_CAT", "MAJCAT", "MAJ_CAT", None),
+           ("FIT", _FMM2, "FIT", None)],
+    meas=_cont_meas(_CONT_ST_FMM2, _CONT_LV_ST) + [("N_ROW", "ROWS", "q", "cd", ("SRC_ROW",), False)],
+    tile=("N_ROW", "Rows"))
+REPORTS["pln-cont-st-fmm2"] = ("cont-st-fmm2", "ST-FAB_MAIN_MVGR_2", "report_detail", "detail",
+                               ["ST", "ST_NM", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
+                               [c["key"] for c in _CONT_ST_FMM2["columns"] if c["key"] not in _CONT_LV_ST])
 
 EXPLORERS = {code: _make(code, spec) for code, spec in REPORTS.items()}
 
@@ -2315,6 +2374,15 @@ def _cont_config(ex, L, level, lv=_CONT_LV, hier="FIT", freeze=None):
 
 _cont_config(EXPLORERS["pln-cont-nat-fit"], _CONT_NAT, "NAT")
 _cont_config(EXPLORERS["pln-cont-st-fit"], _CONT_ST, "ST", _CONT_LV_ST, freeze=["_d_ST_CD", "_d_ST_NM"])
+# 16-Dec-2026 (user: "add export in both like you did in DFS"): DFS's Export menu - All (.zip) / a segment / an APP division, in
+# DFS's workbook layout (mis_cont_export.py)
+from .mis_cont_export import cont_export  # noqa: E402
+cont_export(EXPLORERS["pln-cont-nat-fit"], _CONT_NAT, "NAT", _CONT_LV, sheet="NAT-FIT")
+cont_export(EXPLORERS["pln-cont-st-fit"], _CONT_ST, "ST", _CONT_LV_ST, sheet="ST-FIT")
+_cont_config(EXPLORERS["pln-cont-nat-fmm2"], _CONT_NAT_FMM2, "NAT", hier="WEAVE2")
+cont_export(EXPLORERS["pln-cont-nat-fmm2"], _CONT_NAT_FMM2, "NAT", _CONT_LV, hier="WEAVE2", sheet="NAT-" + _FMM2)
+_cont_config(EXPLORERS["pln-cont-st-fmm2"], _CONT_ST_FMM2, "ST", _CONT_LV_ST, hier="WEAVE2", freeze=["_d_ST_CD", "_d_ST_NM"])
+cont_export(EXPLORERS["pln-cont-st-fmm2"], _CONT_ST_FMM2, "ST", _CONT_LV_ST, hier="WEAVE2", sheet="ST-" + _FMM2)
 
 
 def routers():

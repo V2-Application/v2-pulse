@@ -23,6 +23,7 @@ from .modules import gap
 from .modules import rbuilder
 from .modules import sopchk
 from .modules import krvw   # SCM > RDC-OPS > 10 COMMANDMENTS > YES/NO: NEW-KARMA REVIEW-RPT as it is, 2026-12-14
+from .modules import bmtt   # B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR), 2026-12-16
 from .modules import dwrxlx
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
@@ -138,6 +139,7 @@ app.include_router(dwrxlx.router)   # Planning: DAY-WISE RXL TD-MTD SALES SUMMAR
 app.include_router(sopchk.vvx_router)   # VV ARTICLE WORKING REPORT (/api/v1/vv-article-report)
 app.include_router(sopchk.vvm_router)   # VV MAJ CAT WORKING REPORT (/api/v1/vv-majcat-report)
 app.include_router(krvw.router)   # SCM: NEW-KARMA REVIEW-RPT as it is (/api/v1/karma-review-report)
+app.include_router(bmtt.router)   # B&M: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) (/api/v1/task-tracker-ram-sir)
 app.include_router(sopchk.eyn_router)   # EMP WISE YN (/api/v1/emp-wise-yn)
 app.include_router(sopchk.hrd_router)   # HR DASHBOARD ONE LINER (/api/v1/hr-dashboard)
 try:   # Retail Support > HIERARCHY TRACKER - MANPOWER PLAN in the Retail Ops design (/api/v1/hr-manpower-plan), HR / EXEC / PLATFORM only
@@ -159,6 +161,18 @@ try:   # the other Retail Support reports, from their MIS explorers, same design
     rs_xpack.include(app)
 except Exception as _rsx_err:  # noqa: BLE001  - must not stop the portal starting
     print("Retail Support explorer pages not loaded: %s" % _rsx_err, flush=True)
+try:   # SCM > LOG-OPS > MASTER > 01-VEHICLE MASTER: ALL VEHICLE MASTER REPORT in the Excel's format (/api/v1/scm-vehicle-master, 16-Dec-2026)
+    from .modules import scm_vehicle_master
+    app.include_router(scm_vehicle_master.router)
+except Exception as _svm_err:  # noqa: BLE001  - must not stop the portal starting
+    print("SCM vehicle master report not loaded: %s" % _svm_err, flush=True)
+try:   # SCM > LOG-OPS > MASTER: the other master folders' Excel reports, same format (/api/v1/scm-master/<code>, 16-Dec-2026)
+    from .modules import scm_masters
+    for _smr in scm_masters.routers:
+        app.include_router(_smr)
+except Exception as _smm_err:  # noqa: BLE001  - must not stop the portal starting
+    scm_masters = None
+    print("SCM master reports not loaded: %s" % _smm_err, flush=True)
 app.include_router(sopchk.gnd_router)   # PAN INDIA SSN WISE GND tracker (/api/v1/gnd-tracker)
 app.include_router(sopchk.router)   # SOP Checklist xlsb sheets (/api/v1/sop-checklist)
 app.include_router(gap.router)   # Gap Reports API (/api/v1/gap): one tab per gap data set
@@ -678,6 +692,12 @@ def krvw_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "krvw", "index.html"))
 
 
+# B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) as it is (bmtt.py), same page as the SOP Checklist.
+@app.get("/task-tracker-ram-sir", include_in_schema=False)
+def bmtt_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "bmtt", "index.html"))
+
+
 # ST FLR FIX DETAILS: same page as the SOP Checklist (its app.js), data from /api/v1/st-flr-fix-details.
 STFX = os.path.join(os.path.dirname(__file__), "stfx")
 
@@ -743,7 +763,8 @@ def rs_recruit_page(request: Request):
 # the Retail Support report pages' shared grid look (pulse/rsmp/rs-grid.css / .js, 16-Dec-2026): only these two files are served
 @app.get("/rsmp/{name}", include_in_schema=False)
 def rs_grid_asset(name: str):
-    types = {"rs-grid.css": "text/css", "rs-grid.js": "text/javascript"}
+    types = {"rs-grid.css": "text/css", "rs-grid.js": "text/javascript", "scm-veh-kpi.js": "text/javascript",
+             "scm-master-kpi.js": "text/javascript"}
     if name not in types:
         raise HTTPException(404, "Not found")
     return FileResponse(os.path.join(os.path.dirname(__file__), "rsmp", name), media_type=types[name], headers={"Cache-Control": "no-cache"})
@@ -768,6 +789,34 @@ def rs_xpack_page(slug: str):
     t = _html.escape(p.tag)
     body = resp.body.decode("utf-8").replace("/api/v1/hr-manpower-plan", "/api/v1/rs/" + slug).replace("Hierarchy Tracker - Manpower Plan", t).replace("BGT vs ACT vs EXCESS per role · territory / zone / cluster / store · ", "")
     return HTMLResponse(body, headers={"Cache-Control": "no-cache"})
+
+
+# SCM > LOG-OPS > MASTER > 01-VEHICLE MASTER > ALL VEHICLE MASTER REPORT (16-Dec-2026, V64150): the Excel's format on the Retail Ops
+# report page (rsmp/index.html), its data from /api/v1/scm-vehicle-master (scm_vehicle_master.py); the back link goes to the SCM tab.
+@app.get("/scm-vehicle-master", include_in_schema=False)
+def scm_vehicle_master_page():
+    resp = with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "index.html"))
+    body = (resp.body.decode("utf-8").replace("/api/v1/hr-manpower-plan", "/api/v1/scm-vehicle-master")
+            .replace("Hierarchy Tracker - Manpower Plan", "All Vehicle Master Report")
+            .replace("BGT vs ACT vs EXCESS per role · territory / zone / cluster / store · ", "Logistics vehicle master · V2 MASTER-RDC / V2 MASTER-HUB · ")
+            .replace("custom:retailsupport|Retail Support", "dept:WAREHOUSE|SCM")
+            .replace("/reports?tree=custom:retailsupport\">Back to Retail Support", "/reports?tree=dept:WAREHOUSE\">Back to SCM")
+            .replace("</head>", "<style>.tabgrp.one>b{display:none}"   # just the Excel's 2 sheet tabs
+                     ".rs-tile.xwarn{background:#FFF2CC;color:#7A5200}.rs-tile.xwarn .l{color:#7A5200}.rs-tile.sm .v{font-size:15px;padding-top:4px}"
+                     "</style></head>", 1)
+            .replace('<script src="/rsmp/rs-grid.js"></script>',
+                     '<script src="/rsmp/rs-grid.js"></script><script src="/rsmp/scm-veh-kpi.js"></script>', 1))   # KPI cards, follow the filters
+    return HTMLResponse(body, headers={"Cache-Control": "no-cache"})
+
+
+# SCM > LOG-OPS > MASTER > <folder> > each master Excel's report (16-Dec-2026, V64150: "same format structure" as the vehicle master):
+# the same Retail Ops report page, its data from /api/v1/scm-master/<code> (scm_masters.py).
+@app.get("/scm-master/{code}", include_in_schema=False)
+def scm_master_page(code: str):
+    if scm_masters is None or code not in scm_masters.PACKS:
+        raise HTTPException(404, "Not found")
+    resp = with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "index.html"))
+    return HTMLResponse(scm_masters.page_body(resp.body.decode("utf-8"), code), headers={"Cache-Control": "no-cache"})
 
 
 # GND GAP - DETAILED GRID -> "Installed vs Current GND Gap Report" in the NAPS BGT vs ACT design (16-Dec-2026, V64150): the library
