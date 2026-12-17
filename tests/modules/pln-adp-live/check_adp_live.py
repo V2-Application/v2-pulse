@@ -26,4 +26,12 @@ assert "FLR_K" in sql["ST FLR BAL"] and "STR_K" in sql["ST_AREA"]          # onc
 assert "SUM(REF_1_GM_V_AVG) / NULLIF(SUM(REF_1_SALE_V_AVG), 0)" in sql["REF-1 GM V%"]
 assert "PSUM(REF_1_SALE_V_AVG)" in sql["REF-1 Sale Cont%"] and "BGT_STK_Q" in sql["ACP"] and "9999" in sql["MAX_FIX"]
 assert "add_auto_display_live_plan.sql" in open("pulse/seed.py", encoding="utf-8").read()
+# a saved layout gets the columns DFS adds later (REF-3), not the ones an admin took off (still in the saved order)
+m = {"heads": [{"name": "REF-1 X", "cols": ["G__REF_1_FIX", "G__REF_1_GP_PSF"]}, {"name": "REF-3 Y", "cols": ["G__REF_3_FIX", "G__REF_3_GP_PSF"]}],
+     "outline": {"G__REF_1_GP_PSF": 1, "G__REF_3_GP_PSF": 1}}
+was = {"order": ["G__REF_1_FIX", "G__REF_1_GP_PSF"], "groups": [{"name": "REF-1 X", "cols": ["G__REF_1_FIX", "G__REF_1_GP_PSF"]}], "widths": {"G__REF_1_FIX": 40}}
+o = a.with_new({"cols": ["G__REF_1_FIX"], "layout": was}, was, m)
+assert o["cols"] == ["G__REF_1_FIX", "G__REF_3_FIX", "G__REF_3_GP_PSF"], o["cols"]
+assert o["layout"]["groups"][-1] == {"name": "REF-3 Y", "cols": ["G__REF_3_FIX", "G__REF_3_GP_PSF"]} and o["layout"]["outline"] == {"G__REF_3_GP_PSF": 1}
+assert o["layout"]["widths"] == {"G__REF_1_FIX": 40} and a.with_new(o, o["layout"], m) is o
 print("OK")

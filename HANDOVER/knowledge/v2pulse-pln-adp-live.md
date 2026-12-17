@@ -7,7 +7,8 @@
 - Columns are READ from the table (every 5 minutes), never listed in code: DFS adds columns itself. Empty ones are hidden. Order and
   headings come from the newest plan's LAYOUT_JSON (`AKS_OPS.ADP_SAVE_LOG`) until a MIS admin saves a column set.
 - Column groups ([+] / [-], closed at first) follow the user's template FixtureCore_FEB-27_2027-02-01_HS.xlsx: `OPEN` / `OPEN_REF` = the columns that
-  stay; names = DFS's Excel headings (`HEAD`). A layout saved without an order (widths only) keeps its widths and gets DFS's order and groups.
+  stay; names = DFS's Excel headings (`HEAD`). New number columns show by themselves also under a saved layout (`with_new`: new = not in the saved
+  order; an admin's removed column stays in the order, so it stays off). A layout saved without an order (widths only) keeps its widths and gets DFS's order and groups.
 - Totals copy DFS `autoDisplayPlan.js` groupSpec. If DFS changes a rule there, change `measure()`.
 - Columns are read by position (`x.$n`): `%` in a name breaks the connector as soon as a filter is applied.
 - Test: `python tests/modules/pln-adp-live/check_adp_live.py`.

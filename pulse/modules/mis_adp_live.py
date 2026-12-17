@@ -286,14 +286,53 @@ def layout_config(ex, vmeta):
         was = own.get("layout") or {}
         # a saved layout with neither an order nor groups holds only column widths (saved on 17-Dec-2026 before the groups
         # existed): the widths are kept, the rest is DFS's. Any save from the page since then carries the order.
-        if saved and (was.get("order") or was.get("outline")):
-            return own
         try:
             m = vmeta()
         except Exception:  # noqa: BLE001 - the page reports the source's error itself
             return own
+        if saved and (was.get("order") or was.get("outline")):
+            return with_new(own, was, m)
         order = [c for h in m["heads"] for c in h["cols"]]
         lay = dict(was, order=order, widths=dict(WIDTHS, **(was.get("widths") or {})), outline=dict(m["outline"]),
                    groups=[dict(h, cols=list(h["cols"])) for h in m["heads"]])
         return dict(own, cols=own["cols"] if saved else [c for c in order if not c.startswith("_d_")], layout=lay)
     ex.config = config
+
+
+def with_new(own, was, m):
+    """A saved layout + the number columns DFS added since (17-Dec-2026, user: "yes please" to showing new columns such as REF-3 by
+    themselves): a column is new when the saved order does not know it - the page keeps every column it ever had in the order, also
+    one an admin took off the report, so that one stays off. New columns stand after their neighbour in DFS's order, under their DFS
+    heading (made when the heading is new), folded under [+] as the template folds (OPEN / OPEN_REF)."""
+    seq = [c for h in m["heads"] for c in h["cols"]]
+    known = set(was.get("order") or []) | set(own.get("cols") or [])
+    new = [c for c in seq if not c.startswith("_d_") and c not in known]
+    if not new:
+        return own
+
+    def place(lst):
+        out = list(lst)
+        for c in new:
+            if c in out:
+                continue
+            i = seq.index(c)
+            prev = next((seq[j] for j in range(i - 1, -1, -1) if seq[j] in out), None)
+            out.insert(out.index(prev) + 1 if prev else len(out), c)
+        return out
+    groups = [dict(g, cols=list(g.get("cols") or [])) for g in was.get("groups") or []]
+    for h in m["heads"]:
+        add = [c for c in h["cols"] if c in new]
+        if not add:
+            continue
+        g = next((x for x in groups if x.get("name") == h["name"]), None)
+        if g is None:                                    # a new heading: after the heading its first column follows
+            prev = [x for x in seq[:seq.index(add[0])] if x in known]
+            at = max((i for i, x in enumerate(groups) if prev and prev[-1] in x["cols"]), default=len(groups) - 1) + 1
+            groups.insert(at, {"name": h["name"], "cols": add})
+        else:
+            g["cols"] = place(g["cols"] + [c for c in add if c not in g["cols"]])
+            g["cols"] = [c for c in seq if c in g["cols"]] + [c for c in g["cols"] if c not in seq]
+    outline = dict(was.get("outline") or {})
+    outline.update({c: 1 for c in new if m["outline"].get(c)})
+    lay = dict(was, order=place(was.get("order") or []), groups=groups, outline=outline)
+    return dict(own, cols=place(own.get("cols") or []), layout=lay)
