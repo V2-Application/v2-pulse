@@ -10,7 +10,7 @@
   "use strict";
   var M = window.MIS, el = M.el, CFG = {
   id: "ppt-to-po", title: "PPT TO PO REPORT", file: "PPT TO PO REPORT", refreshed: "LAST_REFRESHED",
-  sub: "Vendor presentations from the buying portal routing (B&M) · PENDING / DONE / ALL · Lot ageing = days since PPT received (green <= 7, amber 8-15, red > 15) · Process ageing = days at the current step (green <= 3, amber 4-7, red > 7) · drag a heading to move it, its edge to resize, ▾ to filter, ☰ to hide columns",
+  sub: "Vendor presentations from the buying portal routing (B&M) · PENDING / DONE / ON HOLD / REJECTED / ALL, every division · Lot ageing = days since PPT received (green <= 7, amber 8-15, red > 15) · Process ageing = days at the current step (green <= 3, amber 4-7, red > 7) · drag a heading to move it, its edge to resize, ▾ to filter, ☰ to hide columns",
   searchHint: "Search PPT / vendor / category / status / PO…",
   rowsFor: function (t, all) {
     if (t.sheet) return all;
@@ -31,6 +31,9 @@
     return [
       { id: "pending", label: "PENDING", status: "PENDING", sort: { f: "PROCESS_AGEING_DAYS", dir: "desc", num: true }, cols: mk(BASE.concat(["GAP", "ATR", "PO_OFFICER"])) },
       { id: "done", label: "DONE", status: "DONE", sort: { f: "PO_DATE", dir: "desc" }, cols: mk(["PPT_NUMBER", "PPT_TYPE", "VENDOR_CODE", "VENDOR_NAME", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY", "PPT_REC_DATE", "CURRENT_STATUS", "LOT_AGEING_DAYS", "LAST_UPDATE", "PO_NUMBER", "PO_DATE"]) },
+      // 17-Dec-2026 piyush: + ON HOLD / REJECTED as the buying portal's ppt-routing tabs (every division now, same rows as Vendor PPT)
+      { id: "hold", label: "ON HOLD", status: "ON HOLD", sort: { f: "PPT_NUMBER", dir: "desc" }, cols: mk(["PPT_NUMBER", "PPT_TYPE", "VENDOR_CODE", "VENDOR_NAME", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY", "PPT_REC_DATE", "CURRENT_STATUS", "LAST_UPDATE"]) },
+      { id: "rejected", label: "REJECTED", status: "REJECTED", sort: { f: "PPT_NUMBER", dir: "desc" }, cols: mk(["PPT_NUMBER", "PPT_TYPE", "VENDOR_CODE", "VENDOR_NAME", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY", "PPT_REC_DATE", "CURRENT_STATUS", "LAST_UPDATE"]) },
       { id: "all", label: "ALL", status: null, sort: { f: "PPT_NUMBER", dir: "desc" }, cols: mk(["STATUS"].concat(BASE, ["GAP", "ATR", "PO_OFFICER", "PO_NUMBER", "PO_DATE"])) },
       { id: "details", label: "DETAILS", sheet: true, title: "VENDOR PPT TO PRESENTATION", cols: [
         ["REC_DT", "REC DT", "d", 14], ["VENDOR_NAME", "VENDOR NAME", "t", 26], ["DIV", "DIV", "t", 9, null, true], ["SUB_DIV", "SUB DIV", "t", 10, null, true], ["MAJ_CAT", "MAJ CAT", "mc", 16],
