@@ -554,7 +554,9 @@ def _clean_layout(lay):
         cols = [str(k) for k in (g.get("cols") or []) if _ID.match(str(k))][:300]
         if name and cols:
             groups.append({"name": name, "cols": cols})
-    return {"order": order, "frozen": frozen, "widths": widths, "groups": groups, "outline": outline}
+    # HIDDEN (17-Dec-2026, user: "Save for everyone in Show / hide columns"): {column id: 1} the admin hid for everyone
+    hidden = {str(k): 1 for k, v in list((lay.get("hidden") or {}).items())[:800] if v and _ID.match(str(k))}
+    return {"order": order, "frozen": frozen, "widths": widths, "groups": groups, "outline": outline, "hidden": hidden}
 
 
 def _tree_xlsx(req, formats):
@@ -898,6 +900,9 @@ class Explorer:
                  link_source=True, link_gate=(), link_parent=False, link_name=None, link_alloc=None, grain_order=None, weigh=None, sort_as=None,
                  sort_rows=None):
         self.key, self.name, self.read, self.connect, self.meta_fn, self.source = key, name, read, connect, meta, source
+        # CFG EDITORS (17-Dec-2026): employee codes that alone may save this report's view for everyone (columns, hidden
+        # columns, layout, names, formats, calculated columns); None = any MIS admin
+        self.cfg_editors = None
         # LINKED COLUMNS (23-Nov-2026): every route reads meta_fn, so wrapping it once gives them all the same catalogue
         # (the spec's own + the linked sources' families); _meta_raw is the spec's catalogue alone - what a SOURCE serves
         self._meta_raw = meta
@@ -967,6 +972,12 @@ class Explorer:
         self.prefix = prefix
         self._routes()
         REGISTRY.append(self)
+
+    def can_cfg(self, ctx):
+        """May this caller save the view for everyone? The report's cfg_editors when set, else a MIS admin."""
+        if self.cfg_editors:
+            return str(ctx.emp_code or "").strip().upper() in self.cfg_editors
+        return ctx.can(ADMIN)
 
     # ── config: the admin's columns, names and layout ──
     def config(self, refresh=False):
@@ -1531,12 +1542,16 @@ class Explorer:
                     "grain": [g for g in ex.grain if g in cat["cols"]], "gby_max": GBY_MAX,
                     "pick": ex.pick, "notices": m.get("notices") or [], "links": m.get("links") or [], "nin": True,   # 26-Nov-2026: server knows "nin"
                     "can": {"export": ctx.can(EXPORT), "rebuild": bool(ex.rebuild_fn) and ctx.can(ADMIN),
-                            "columns": ctx.can(ADMIN)}}
+                            "columns": ex.can_cfg(ctx)}}
 
         @r.put("/config")
-        def set_config(req: ConfigReq, ctx: Ctx = Depends(require(ADMIN))):
-            """Set the columns everyone sees, what they are called and how the grid is laid out (mis.admin). A field left
-            out keeps what is saved, so saving the layout does not touch the column set or the names, and the other way."""
+        def set_config(req: ConfigReq, ctx: Ctx = Depends(require(VIEW))):
+            """Set the columns everyone sees, what they are called and how the grid is laid out (mis.admin, or only the
+            report's cfg_editors). A field left out keeps what is saved, so saving the layout does not touch the column set
+            or the names, and the other way."""
+            if not ex.can_cfg(ctx):
+                raise HTTPException(403, "Only " + ", ".join(sorted(ex.cfg_editors)) + " can save this report's view for everyone."
+                                    if ex.cfg_editors else "Only a MIS admin can save the view for everyone.")
             cur_cfg = ex.config(refresh=True)
             src_cols = req.cols if req.cols is not None else cur_cfg["cols"]
             cols = [c.strip()[:80] for c in src_cols if isinstance(c, str) and _ID.match(c.strip())][:500]

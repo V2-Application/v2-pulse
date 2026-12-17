@@ -779,7 +779,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261216stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1";
+  var PAGES_V = "20261217stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {
