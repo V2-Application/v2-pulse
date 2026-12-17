@@ -8,6 +8,7 @@ set client_encoding = 'UTF8';
 --   GRID CONTRIBUTION > FAB MAIN MVGR 2   NAT-FAB_MAIN_MVGR_2   /mis/pln-explorer?rpt=pln-cont-nat-fmm2   (16-Dec)
 --   GRID CONTRIBUTION > FAB MAIN MVGR 2   ST-FAB_MAIN_MVGR_2    /mis/pln-explorer?rpt=pln-cont-st-fmm2    (16-Dec)
 --   GRID CONTRIBUTION > SIZE              NAT-SZ                /mis/pln-explorer?rpt=pln-cont-nat-sz     (17-Dec, DFS's SIZE layout)
+--   GRID CONTRIBUTION > SIZE              ST-SZ                 /mis/pln-explorer?rpt=pln-cont-st-sz      (17-Dec, store level)
 -- Page / API: pulse/modules/mis_pln_explorers.py (pln-cont-nat-fit) over PULSE.V_PLN_CONT_NAT_FIT (snowflake/cont-report/).
 -- Layer / owner / kind (link) copied from a Planning explorer Detailed report (pln-algo), url as theirs. A folder or card the user later moves, renames or archives
 -- is never re-made or moved back.
@@ -113,6 +114,17 @@ begin
             src.layer, src.owner_dept, src.owner_name, src.kind, 'https://v2pulse.v2retail.com/mis/pln-explorer?rpt=pln-cont-nat-sz', src.tags, 'report_detail')
     returning id into rid;
     insert into nav.item (folder_id, kind, report_id, sort_order) values (szf.id, 'report', rid, 10);
+  end if;
+
+  rid := null;
+  select id into rid from rpt.report where code = 'pln-cont-st-sz';
+  if rid is null then
+    insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)
+    values ('pln-cont-st-sz', 'ST-SZ',
+            'DFS Contribution Report (Planning > Contribution % (ARS)), store level, hierarchy SIZE (SZ): one row per store x MAJCAT x SIZE in DFS''s own SIZE format (sheet ST MAJ SIZE) - the same columns, order and heading bands; the columns DFS hides start hidden. DFS''s own numbers, its latest SZ load.',
+            src.layer, src.owner_dept, src.owner_name, src.kind, 'https://v2pulse.v2retail.com/mis/pln-explorer?rpt=pln-cont-st-sz', src.tags, 'report_detail')
+    returning id into rid;
+    insert into nav.item (folder_id, kind, report_id, sort_order) values (szf.id, 'report', rid, 20);
   end if;
 
   -- 16-Dec-2026 (user: "remove CONTRIBUTION REPORT from the names of all 4 reports"): DFS's sheet names; a name changed
