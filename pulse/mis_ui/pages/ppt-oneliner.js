@@ -1,4 +1,5 @@
 // PPT TO PO - ONE LINER (B&M > PPT TO PO) - MIS page, link-only (no sidebar tab). DIV / SUB DIV / ROUTING WISE pending PPTs by ageing bucket, coloured, filters, hide / move / resize columns, Excel download. Data: master bm-ppt-to-po (PULSE.V_MST_PPT_TO_PO). 26-Nov-2026 piyush.
+// 17-Dec-2026 piyush (user): every number (TOTAL row too) opens the PPTs behind it - PPT, vendor, routing, ageing - with an Excel download.
 (function () {
   "use strict";
   var M = window.MIS, el = M.el, CFG = {
@@ -10,7 +11,8 @@
     all.forEach(function (r) {
       if (r.STATUS !== "PENDING") return;
       var key = t.keys.map(function (k) { return r[k] == null ? "" : r[k]; }).join("|");
-      var o = g[key]; if (!o) { o = g[key] = {}; t.keys.forEach(function (k) { o[k] = r[k]; }); o.GR_TOTAL = 0; t.b.forEach(function (b) { o[b] = 0; }); out.push(o); }
+      var o = g[key]; if (!o) { o = g[key] = {}; t.keys.forEach(function (k) { o[k] = r[k]; }); o.GR_TOTAL = 0; t.b.forEach(function (b) { o[b] = 0; }); o._rows = []; out.push(o); }
+      o._rows.push(r);
       o.GR_TOTAL += Number(r.PENDING) || 0; t.b.forEach(function (b) { o[b] += Number(r[b]) || 0; });
     });
     return out.sort(function (a, b) { if (t.byTotal) return b.GR_TOTAL - a.GR_TOTAL; for (var i = 0; i < t.keys.length; i++) { var c = String(a[t.keys[i]] || "").localeCompare(String(b[t.keys[i]] || "")); if (c) return c; } return 0; });
@@ -178,6 +180,47 @@
     });
   }
 
+  // ── the PPTs behind a clicked number (17-Dec-2026) ──
+  var DCOLS = [["PPT_NUMBER", "PPT NUMBER", "t", 14], ["PPT_TYPE", "PPT TYPE", "t", 11], ["VENDOR_CODE", "VENDOR CODE", "t", 11], ["VENDOR_NAME", "VENDOR NAME", "t", 28],
+    ["DIVISION", "DIV", "t", 8], ["SUB_DIVISION", "SUB DIV", "t", 9], ["MAJOR_CATEGORY", "MAJ CAT", "t", 18], ["PPT_REC_DATE", "PPT REC. DATE", "t", 18],
+    ["LAST_DONE", "LAST DONE", "t", 26], ["CURRENT_STATUS", "CURRENT STATUS", "t", 26], ["STEPS_DONE", "STEPS DONE", "t", 7],
+    ["LOT_AGEING_DAYS", "LOT AGEING (DAYS)", "n", 9], ["PROCESS_AGEING_DAYS", "PROCESS AGEING (DAYS)", "n", 10], ["LAST_UPDATE", "LAST UPDATE", "t", 18], ["PO_OFFICER", "PO OFFICER", "t", 14]
+  ].map(function (c, i) { return { f: c[0], h: c[1], k: c[2], w: c[3], tot: i === 0 ? "count" : null, rule: null }; });
+  function drill(title, list) {
+    var old = document.getElementById("pp-drill"); if (old) old.remove();
+    list = list.slice().sort(function (a, b) { return (num(b.LOT_AGEING_DAYS) || 0) - (num(a.LOT_AGEING_DAYS) || 0) || String(b.PPT_NUMBER).localeCompare(String(a.PPT_NUMBER)); });
+    var t = el("table", { "class": "pp" }), cg = el("colgroup"), tw = 0;
+    DCOLS.forEach(function (c) { var w = Math.max(50, Math.round(c.w * 7.5)); tw += w; cg.appendChild(el("col", { style: { width: w + "px" } })); });
+    t.style.width = tw + "px"; t.appendChild(cg);
+    t.appendChild(el("thead", {}, el("tr", {}, DCOLS.map(function (c) { return el("th", { style: { position: "sticky", top: "0", cursor: "default", paddingRight: "6px" }, text: c.h }); }))));
+    var tb = el("tbody");
+    list.forEach(function (r) { tb.appendChild(el("tr", {}, DCOLS.map(function (c) { var v = r[c.f]; return el("td", { "class": c.k === "n" ? "n" : "", text: fmt(v, c.k), title: c.k === "t" && v ? String(v) : null }); }))); });
+    t.appendChild(tb);
+    var xl = el("button", { type: "button", "class": "btn primary sm", text: "⭳ Download Excel" }), x = el("button", { type: "button", "class": "btn sm", text: "Close" });
+    var panel = el("div", { style: { background: "var(--surface,#fff)", color: "var(--text,#111)", borderRadius: "8px", width: "94vw", maxHeight: "86vh", display: "flex", flexDirection: "column", boxShadow: "0 12px 40px rgba(0,0,0,.35)" } }, [
+      el("div", { style: { display: "flex", gap: "8px", alignItems: "center", padding: "10px 12px", borderBottom: "1px solid #d0d7e2" } },
+        [el("b", { text: title + " · " + list.length + " PPT" + (list.length === 1 ? "" : "s") }), el("span", { style: { flex: "1" } }), xl, x]),
+      el("div", { style: { overflow: "auto", background: "#fff", margin: "8px" } }, t)]);
+    var ov = el("div", { id: "pp-drill", style: { position: "fixed", inset: "0", zIndex: "1100", background: "rgba(0,0,0,.45)", display: "flex", alignItems: "center", justifyContent: "center" } }, panel);
+    function close() { ov.remove(); document.removeEventListener("keydown", esc, true); }
+    function esc(e) { if (e.key === "Escape") close(); }
+    x.addEventListener("click", close);
+    ov.addEventListener("mousedown", function (e) { if (e.target === ov) close(); });
+    document.addEventListener("keydown", esc, true);
+    xl.addEventListener("click", function () {
+      var blob = xlsx("PPTs", sheetXml(title + " (" + list.length + " PPTs)", DCOLS, list, { PPT_NUMBER: list.length }, {}));
+      var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = CFG.file + " - " + title.replace(/[\\/:*?"<>|]/g, " ").slice(0, 90) + ".xlsx";
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    });
+    document.body.appendChild(ov);
+  }
+  // rows of a group (or of all shown groups) that count in column f: GR_TOTAL = all of them, a bucket = its 1/0 flag
+  function behind(groups, f) {
+    var out = [];
+    groups.forEach(function (o) { (o._rows || []).forEach(function (r) { if (f === "GR_TOTAL" || Number(r[f]) === 1) out.push(r); }); });
+    return out;
+  }
+
   M.page(CFG.id, {
     render: function (ctx) {
       css();
@@ -195,7 +238,7 @@
       var box = el("div", { "class": "pp-wrap" });
       M.setHeader({ title: CFG.title, sub: CFG.sub, actions: [], tiles: [], crumbs: [{ label: "B&M › PPT TO PO", href: "/" }, { label: CFG.title, href: "/mis/" + CFG.id }] });
       ctx.main.appendChild(el("div", { "class": "card pp-card" }, el("div", { "class": "card-b" }, [el("div", { "class": "pp-bar" }, [tabs, search, info, clr, el("span", { style: { flex: "1" } }), colB, rst, xl]), box])));
-      ctx.onLeave(function () { closePop(); });
+      ctx.onLeave(function () { closePop(); var d = document.getElementById("pp-drill"); if (d) d.remove(); });
       var tm = null; search.addEventListener("input", function () { clearTimeout(tm); tm = setTimeout(function () { q = search.value.trim().toLowerCase(); draw(); }, 200); });
       clr.addEventListener("click", function () { filters = {}; q = ""; search.value = ""; draw(); });
       rst.addEventListener("click", function () { st("order", null); st("hidden", null); st("widths", null); draw(); });
@@ -295,7 +338,12 @@
           hr.appendChild(h);
           var v = tot[c.f];
           if (i === 0 && c.tot && v !== undefined) { first = false; trT.appendChild(el("th", { "class": "l", text: "TOTAL  " + fmt(v, "n") })); }
-          else if (c.tot && v !== undefined) trT.appendChild(el("th", { text: fmt(v, "n") }));
+          else if (c.tot && v !== undefined) {
+            var tc = el("th", { text: fmt(v, "n") });
+            if (num(v) > 0) { tc.style.cursor = "pointer"; tc.style.textDecoration = "underline"; tc.title = "Click to see these " + fmt(v, "n") + " PPTs";
+              tc.addEventListener("click", function () { drill("TOTAL · " + c.h, behind(view(), c.f)); }); }
+            trT.appendChild(tc);
+          }
           else if (first && !c.tot) { first = false; trT.appendChild(el("th", { "class": "l", text: "TOTAL" })); }
           else trT.appendChild(el("th"));
         });
@@ -306,6 +354,10 @@
           cs.forEach(function (c) {
             var v = r[c.f], td = el("td", { "class": c.k === "n" ? "n" : c.k === "d" ? "d" : "", text: fmt(v, c.k), title: c.k === "t" && v ? String(v) : null });
             var g = c.rule ? rate(v, c.rule) : null; if (g) { td.style.background = CLR[g][0]; td.style.color = CLR[g][1]; }
+            if (c.k === "n" && num(v) > 0 && r._rows) {   // 17-Dec-2026: click a number = its PPTs
+              td.style.cursor = "pointer"; td.style.textDecoration = "underline"; td.title = "Click to see these " + fmt(v, "n") + " PPTs";
+              td.addEventListener("click", function () { drill(T().keys.map(function (k) { return r[k] || "(blank)"; }).join(" · ") + " · " + c.h, behind([r], c.f)); });
+            }
             tr.appendChild(td);
           });
           tb.appendChild(tr);

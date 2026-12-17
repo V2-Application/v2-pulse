@@ -1,0 +1,1241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZSTODO5 · How it works &amp; Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f9; --panel:#ffffff; --ink:#14202e; --ink2:#5a6676; --muted:#898781; --line:#e2e7ee; --line2:#eef1f5;
+  --brand:#1f3a5f; --brand2:#2f5d92;
+  --b100:#cde2fb; --b150:#b7d3f6; --b200:#9ec5f4; --b250:#86b6ef; --b300:#6da7ec; --b350:#5598e7; --b400:#3987e5; --b450:#2a78d6; --b500:#256abf; --b550:#1c5cab; --b600:#184f95; --b700:#0d366b;
+  --good:#0ca30c; --good-ink:#006300; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b;
+  --grid:#e1e0d9; --axis:#c3c2b7;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,Segoe UI,sans-serif}
+header{background:var(--brand);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header .logo{width:34px;height:34px;border-radius:8px;background:#fff1;display:grid;place-items:center;font-weight:700}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sub{font-size:12px;opacity:.75}
+header .sp{flex:1}
+header a.back{color:#fff;text-decoration:none;font-size:13px;font-weight:600;background:#ffffff1a;padding:6px 12px;border-radius:999px}
+header a.back:hover{background:#ffffff33}
+.wrap{max-width:1320px;margin:0 auto;padding:22px 28px 70px}
+@media(max-width:800px){.wrap{padding:16px}}
+.mode{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:20px}
+.mode button{border:0;background:none;padding:10px 20px;border-radius:9px;font:inherit;font-weight:600;color:var(--ink2);cursor:pointer;display:flex;gap:8px;align-items:center}
+.mode button.on{background:var(--brand);color:#fff}
+.mode small{font-weight:500;opacity:.8}
+.hidden{display:none!important}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+
+/* ---------- stepper ---------- */
+.stepper{display:flex;align-items:flex-start;gap:0;padding:18px 18px 8px;overflow-x:auto}
+.st{flex:1;min-width:104px;display:flex;flex-direction:column;align-items:center;cursor:pointer;position:relative;text-align:center}
+.st:not(:last-child)::after{content:'';position:absolute;top:17px;left:calc(50% + 20px);right:calc(-50% + 20px);height:3px;background:var(--line);border-radius:2px;transition:.4s}
+.st.done:not(:last-child)::after{background:var(--b400)}
+.st .dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#fff;border:2px solid var(--line);color:var(--ink2);transition:.3s;z-index:1}
+.st.done .dot{background:var(--b100);border-color:var(--b400);color:var(--b600)}
+.st.on .dot{background:var(--b450);border-color:var(--b450);color:#fff;transform:scale(1.12);box-shadow:0 0 0 6px #2a78d622}
+.st .lb{font-size:12.5px;margin-top:8px;color:var(--ink2);font-weight:500;line-height:1.25}
+.st.on .lb{color:var(--ink);font-weight:700}
+.ctrl{display:flex;gap:8px;justify-content:center;align-items:center;padding:6px 0 16px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+.btn:hover{border-color:var(--brand2)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.prog{height:3px;background:var(--line2);border-radius:2px;overflow:hidden;width:180px}
+.prog i{display:block;height:100%;width:0;background:var(--b400)}
+
+.stage{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:0;border-top:1px solid var(--line);min-height:440px}
+@media(max-width:900px){.stage{grid-template-columns:1fr}}
+.explain{padding:24px;border-right:1px solid var(--line);background:#fafbfd;border-radius:0 0 0 14px}
+@media(max-width:900px){.explain{border-right:0;border-bottom:1px solid var(--line)}}
+.explain .num{font-size:12px;font-weight:700;color:var(--b450);letter-spacing:.08em;text-transform:uppercase}
+.explain h2{font-size:22px;margin:4px 0 10px;line-height:1.2}
+.explain p{margin:0 0 12px;color:#2b3846}
+.explain h4{margin:16px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2)}
+.rules{display:flex;flex-direction:column;gap:6px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px}
+.rule b{color:var(--b600)}
+.why{background:var(--b100);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--b700)}
+.visual{padding:24px;position:relative;overflow:hidden}
+.fade{animation:fin .45s ease both}
+@keyframes fin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* mini table */
+.mt{border-collapse:collapse;width:100%;font-size:13px}
+.mt th{background:#f7f9fc;color:var(--ink2);font-weight:600;font-size:11.5px;text-align:left;padding:7px 9px;border-bottom:1px solid var(--line)}
+.mt td{padding:7px 9px;border-bottom:1px solid var(--line2);font-variant-numeric:tabular-nums}
+.mt td.m{font-family:var(--mono);font-size:12.5px}
+.mt tr.in{animation:fin .4s ease both}
+.mt th.new,.mt td.new{background:#eaf1fb}
+.tick{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;opacity:0;transition:.3s}
+.tick.show{opacity:1}
+.tick.ok{color:var(--good-ink)} .tick.bad{color:var(--crit)}
+.note{font-size:12.5px;color:var(--ink2);margin-top:12px}
+.banner{border-radius:10px;padding:10px 12px;margin-top:14px;font-size:13px;display:flex;gap:8px;opacity:0;transition:.4s}
+.banner.show{opacity:1}
+.banner.err{background:#fdecea;color:var(--crit)} .banner.ok{background:#e6f4ea;color:var(--good-ink)}
+
+/* stock cap */
+.tank{display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap}
+.tcol{display:flex;flex-direction:column;align-items:center;gap:6px;width:120px}
+.tbox{width:76px;height:200px;border:2px solid var(--axis);border-radius:10px;position:relative;overflow:hidden;background:#fff}
+.tfill{position:absolute;left:0;right:0;bottom:0;background:var(--b300);transition:height 1s ease}
+.treq{position:absolute;left:0;right:0;border-top:2px dashed var(--ink2);transition:bottom 1s}
+.tval{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.tlab{font-size:12px;color:var(--ink2);text-align:center}
+.arrow{font-size:26px;color:var(--axis);align-self:center;margin-bottom:60px}
+
+/* bin pick sim */
+.simbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.pill{background:var(--line2);border-radius:999px;padding:5px 12px;font-size:13px}
+.pill b{font-variant-numeric:tabular-nums}
+.pill.need{background:var(--b100);color:var(--b700)}
+.pill.pass{background:#fff4e0;color:#8a5a00}
+.seg{display:inline-flex;background:var(--line2);border-radius:8px;padding:3px;margin-left:auto}
+.seg button{border:0;background:none;padding:6px 10px;border-radius:6px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink2)}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px #0002}
+.bins{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:700px){.bins{grid-template-columns:repeat(2,1fr)}}
+.bin{border:2px solid var(--line);border-radius:12px;padding:12px;background:#fff;transition:.3s;position:relative}
+.bin.act{border-color:var(--b450);box-shadow:0 0 0 5px #2a78d61f;transform:translateY(-3px)}
+.bin.skip{border-color:var(--warn)}
+.bin.drained{opacity:.45}
+.bin .code{font-family:var(--mono);font-weight:600;font-size:13.5px}
+.bin .ord{position:absolute;top:8px;right:10px;font-size:11px;color:var(--muted);font-weight:600}
+.bin .gauge{height:84px;background:var(--line2);border-radius:8px;margin:10px 0 8px;position:relative;overflow:hidden}
+.bin .gauge i{position:absolute;left:0;right:0;bottom:0;background:var(--b350);transition:height .8s ease;border-radius:0 0 8px 8px}
+.bin .q{font-size:13px;color:var(--ink2)} .bin .q b{color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}
+.bin .took{position:absolute;top:44px;left:0;right:0;text-align:center;font-weight:700;color:var(--b700);font-size:15px;opacity:0;transition:.3s}
+.bin .took.show{opacity:1}
+.evt{margin-top:14px;background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;font-size:13.5px}
+.picks{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+.pk{background:#e6f4ea;color:var(--good-ink);border-radius:8px;padding:5px 10px;font-size:12.5px;font-weight:600;animation:fin .3s both}
+
+/* sections */
+.lvls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.lv{border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600;color:#fff}
+.secgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+@media(max-width:700px){.secgrid{grid-template-columns:repeat(2,1fr)}}
+.bucket{border:2px dashed var(--line);border-radius:12px;padding:10px;min-height:170px;transition:.3s}
+.bucket h5{margin:0 0 8px;font-size:13px;display:flex;justify-content:space-between}
+.chipb{font-family:var(--mono);font-size:12px;border-radius:6px;padding:4px 7px;margin:0 0 6px;color:#fff;animation:fin .35s both;display:flex;justify-content:space-between}
+
+/* DO groups */
+.dosvg text{font-family:Inter,system-ui,sans-serif}
+
+/* walk */
+.walk{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:900px){.walk{grid-template-columns:1fr}}
+.wl{list-style:none;margin:0;padding:0;position:relative}
+.wl li{display:flex;gap:10px;align-items:center;padding:7px 0;animation:fin .35s both}
+.wl .n{width:26px;height:26px;border-radius:50%;background:var(--b450);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.wl .s{font-family:var(--mono);font-size:12px;color:var(--muted);width:48px}
+.wl .b{font-family:var(--mono);font-weight:600}
+.wl .q{margin-left:auto;font-weight:600}
+
+/* ---------- dashboard ---------- */
+.dhead{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.dhead .chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--ink2)}
+.dhead .sp{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .l{font-size:12.5px;color:var(--ink2)}
+.kpi .v{font-size:26px;font-weight:700;margin-top:2px}
+.kpi .s{font-size:12px;color:var(--ink2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.panel h3{margin:0;font-size:15px}
+.panel .ds{font-size:12.5px;color:var(--ink2);margin:2px 0 14px}
+.hb{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin-bottom:9px;font-size:13px}
+.hb .t{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb .tr{height:22px;background:var(--line2);border-radius:4px;position:relative}
+.hb .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;transition:width .8s ease}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.hb .v small{color:var(--ink2);font-weight:500}
+.scroll{max-height:380px;overflow:auto;padding-right:6px}
+.svgwrap{width:100%;overflow:visible}
+.tip{position:fixed;pointer-events:none;background:#0b0b0b;color:#fff;font-size:12.5px;border-radius:8px;padding:8px 10px;z-index:50;opacity:0;transition:opacity .12s;max-width:260px;line-height:1.4}
+.tip b{font-variant-numeric:tabular-nums}
+.heat{display:grid;gap:3px;font-size:12px}
+.heat .c{height:30px;border-radius:4px;display:grid;place-items:center;font-variant-numeric:tabular-nums;font-size:11.5px;cursor:default}
+.heat .h{color:var(--ink2);font-weight:600;text-align:center;align-self:end;padding-bottom:4px}
+.heat .r{color:var(--ink2);font-weight:600;align-self:center}
+.legend{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink2);margin-top:10px}
+.legend .ramp{display:flex;height:10px;border-radius:3px;overflow:hidden}
+.legend .ramp i{width:22px}
+.empty{display:grid;place-items:center;text-align:center;min-height:380px;color:var(--ink2)}
+.empty h3{color:var(--ink);margin:8px 0}
+.empty a{color:#fff;background:var(--brand);padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600;display:inline-block;margin-top:12px}
+.hsel{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.mt a.dl{color:var(--brand2);text-decoration:none;font-weight:600;margin-right:10px;white-space:nowrap}
+.mt a.dl:hover{text-decoration:underline}
+.mt tr.day td{background:#f7f9fc;font-weight:700;color:var(--ink2);font-size:12px;letter-spacing:.03em}
+.ok-t{color:var(--good-ink);font-weight:600}.bad-t{color:var(--crit);font-weight:600}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.mc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.mc .top{display:flex;gap:8px;align-items:center}
+.mc .nm{font-weight:700;font-size:14.5px}
+.mc .sap{font-family:var(--mono);font-size:11.5px;background:var(--line2);border-radius:6px;padding:2px 7px;color:var(--ink2)}
+.mc .used{font-size:13px;color:#2b3846}
+.mc .mrule{font-size:12px;color:var(--ink2)}
+.mc .meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink2);margin-top:auto;padding-top:8px;border-top:1px solid var(--line2)}
+.fr{border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.fr.ok{background:#e6f4ea;color:var(--good-ink)} .fr.warn{background:#fff4e0;color:#8a5a00}
+.fr.old{background:#fdecea;color:var(--crit)} .fr.static{background:var(--b100);color:var(--b700)}
+.achk{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
+.achk div{border-radius:10px;padding:10px 12px;font-size:12.5px}
+.achk .ok{background:#e6f4ea;color:var(--good-ink)} .achk .bad{background:#fdecea;color:var(--crit)}
+.achk b{display:block;font-size:14px;color:var(--ink);margin-top:2px}
+.nu{display:flex;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line2)}
+.nu code{font-family:var(--mono);font-size:12px;background:var(--line2);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.cmodal{position:fixed;inset:0;background:#0007;z-index:80;display:none;place-items:center;padding:16px}
+.cmodal.open{display:grid}
+.cbox{background:#fff;border-radius:16px;width:min(480px,100%);padding:24px;box-shadow:0 24px 70px #0005;animation:fin .2s both}
+.btn.cok{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.cdanger{background:var(--crit);border-color:var(--crit);color:#fff}
+.smodal{position:fixed;inset:0;background:#0006;z-index:60;display:none;place-items:center;padding:16px}
+.smodal.open{display:grid}
+.sbox{background:#fff;border-radius:16px;width:min(1100px,100%);max-height:94vh;overflow:auto;padding:22px;box-shadow:0 20px 60px #0004}
+.senv{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.senv.dev{background:var(--b100);color:var(--b700)} .senv.qa{background:#fff4e0;color:#8a5a00} .senv.prod{background:#fdecea;color:var(--crit)} .senv.off{background:var(--line2);color:var(--ink2)}
+.sinfo{margin:12px 0;font-size:13px;background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.7}
+.sact{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sact .btn:disabled{opacity:.45;cursor:not-allowed}
+.sbar{height:8px;background:var(--line2);border-radius:4px;overflow:hidden;margin-top:12px}
+.sbar i{display:block;height:100%;width:0;background:var(--b450);transition:width .4s}
+.sc{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.sc.S{background:#e6f4ea;color:var(--good-ink)} .sc.T{background:var(--b100);color:var(--b700)} .sc.W{background:#fff4e0;color:#8a5a00}
+.sc.E{background:#fdecea;color:var(--crit)} .sc.D{background:var(--line2);color:var(--ink2)} .sc.N{background:var(--line2);color:var(--ink2)}
+.tbtn{font-size:12px;color:var(--brand2);cursor:pointer;background:none;border:0;font:inherit;font-size:12px;padding:0;float:right}
+.uchip{display:inline-flex;align-items:center;gap:4px;background:#ffffff1a;border-radius:999px;padding:3px 4px 3px 12px;font-size:12.5px;color:#fff;white-space:nowrap}
+.uchip a{color:#fff;text-decoration:none;font-weight:600;padding:3px 9px;border-radius:999px}
+.uchip a:hover{background:#ffffff26}
+</style>
+</head>
+<body>
+<script>
+/* login: send expired sessions back to the login page + user chip in the header */
+(function () {
+  const f = window.fetch;
+  window.fetch = async (...a) => { const r = await f(...a); if (r.status === 401) location.href = '/login?next=' + encodeURIComponent(location.pathname); return r; };
+  document.addEventListener('DOMContentLoaded', async () => {
+    const el = document.getElementById('userChip'); if (!el) return;
+    const u = await (await f('/api/me')).json(); if (!u.ok) return;
+    const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    el.innerHTML = `<span title="${e(u.username)} · ${e(u.role)}">👤 ${e(u.name)}</span>` +
+      `<a href="/account">Password</a>` + (u.role === 'admin' ? `<a href="/users">Users</a>` : '') + `<a href="/logout">Logout</a>`;
+    if (u.role === 'scm') document.querySelectorAll('a[href="/putaway"],a[href="/v01pick"],a[href="/ist"],a[href="/ist0005"]').forEach(a => a.remove());
+  });
+})();
+</script>
+
+<header>
+  <div class="logo">PL</div>
+  <div><h1>ZSTODO5 Bin-wise Picklist</h1><div class="sub">How the picklist is built · Run dashboard · Run history · Masters</div></div>
+  <div class="sp"></div>
+  <a class="back" href="/putaway">📥 MSA putaway</a>
+  <a class="back" href="/v01pick">🏬 Store V01 picklist</a>
+  <a class="back" href="/ist">🔁 Inter Store Transfer</a>
+  <a class="back" href="/ist0005">📦 0005 HU Transfer</a>
+  <a class="back" href="/">← Picklist builder</a>
+  <span class="uchip" id="userChip"></span>
+</header>
+
+<div class="wrap">
+  <div class="mode" id="mode">
+    <button data-m="how" class="on">🎓 How it works <small>for pickers &amp; users</small></button>
+    <button data-m="dash">📊 Run dashboard <small>for operations</small></button>
+    <button data-m="hist">🗂️ Run history <small>date-wise log</small></button>
+    <button data-m="mast">🗄️ Masters <small>data used</small></button>
+  </div>
+
+  <!-- ===================== HOW IT WORKS ===================== -->
+  <section id="how" class="card">
+    <div class="stepper" id="stepper"></div>
+    <div class="ctrl">
+      <button class="btn" id="prev">◀ Back</button>
+      <button class="btn pri" id="play">▶ Play all</button>
+      <button class="btn" id="next">Next ▶</button>
+      <div class="prog"><i id="progbar"></i></div>
+    </div>
+    <div class="stage">
+      <div class="explain" id="explain"></div>
+      <div class="visual" id="visual"></div>
+    </div>
+  </section>
+
+  <!-- ===================== DASHBOARD ===================== -->
+  <section id="dash" class="hidden">
+    <div id="dashEmpty" class="card empty hidden">
+      <div><div style="font-size:42px">📊</div><h3>No picklist run yet</h3>
+      <div>Build a bin-wise picklist first. The dashboard then shows where the quantity goes, which floors and aisles are busiest, and each store's load.</div>
+      <a href="/">Go to Picklist builder</a></div>
+    </div>
+    <div id="dashBody" class="hidden">
+      <div class="dhead" id="dhead"></div>
+      <div class="kpis" id="dkpis"></div>
+      <div class="grid2">
+        <div class="panel"><h3>Where the quantity goes</h3><div class="ds">From the allocation file to the final picklist — and where it drops off</div><div id="funnel"></div></div>
+        <div class="panel"><h3>Why quantity was not picked</h3><div class="ds">Pieces requested but not on the picklist, by reason</div><div id="reasons"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="panel"><h3>Workload by section (floor level)</h3><div class="ds">Pieces to pick per section — plan pickers per floor. Hover a bar for bin lines and stores.</div><div id="secChart" class="svgwrap"></div></div>
+        <div class="panel"><h3>Pick lines by aisle × level</h3><div class="ds">Bin lines per aisle letter and level digit of the bin — darker = busier</div><div id="heat"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="panel"><h3>DO group sizes</h3><div class="ds">Pieces per DO group. Target 400, last group may run to 600; under 10 is dropped.</div><div id="histo" class="svgwrap"></div></div>
+        <div class="panel"><h3>Store load <button class="tbtn" id="storeSort">Sort A–Z</button></h3><div class="ds">Pieces on the picklist per store, with DO groups and fill rate</div><div id="stores" class="scroll"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== HISTORY ===================== -->
+  <section id="hist" class="hidden">
+    <div class="mode" id="hTabs" style="margin-bottom:12px">
+      <button data-h="runs" class="on">🗂️ Picklist runs <small>one row per run</small></button>
+      <button data-h="dolog">📦 SAP DO log <small>portal DO → SAP STO / DO / TO</small></button>
+    </div>
+    <div class="panel" id="hRuns">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+        <h3 style="margin:0">Picklist run log</h3>
+        <span class="ds" style="margin:0" id="hLoc"></span>
+        <span style="flex:1"></span>
+        <select id="hDate" class="hsel"></select>
+        <input id="hQ" class="hsel" placeholder="Filter file, DC, user…" style="min-width:200px">
+      </div>
+      <div class="kpis" id="hKpis" style="margin-bottom:12px"></div>
+      <div style="overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:10px">
+        <table class="mt" id="hTbl"></table>
+      </div>
+      <div class="note">Every “Build bin-wise picklist” is saved automatically: the uploaded file, the bin-wise picklist (.xlsx + .txt), the detailed report and the full result, in a folder per date.</div>
+    </div>
+    <div class="panel hidden" id="hDolog">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+        <h3 style="margin:0">SAP DO log</h3>
+        <span class="ds" style="margin:0" id="dlLoc">every portal DO posted to SAP with its live SAP STO / DO / TO, or why it failed</span>
+        <span style="flex:1"></span>
+        <select id="dlDate" class="hsel"></select>
+        <select id="dlBatch" class="hsel" style="max-width:320px"></select>
+        <select id="dlAlloc" class="hsel"></select>
+        <select id="dlStatus" class="hsel">
+          <option value="">All results</option><option value="created">DO created (all)</option><option value="S">STO + DO + TO created</option>
+          <option value="nto">DO created – TO failed</option><option value="D">DO created earlier</option><option value="failed">Failed – not created</option></select>
+        <select id="dlDostat" class="hsel"><option value="">All DO status</option><option>Open - PGI pending</option><option>PGI partial</option><option>PGI done</option><option>Not created</option></select>
+        <select id="dlQstat" class="hsel"><option value="">All qty (portal vs SAP)</option><option value="diff">Qty differs</option><option>Match</option><option>SAP DO less</option><option>SAP DO more</option><option>SAP DO not created</option><option>SAP DO deleted</option><option>Not in report yet</option></select>
+        <label style="font-size:12px;white-space:nowrap"><input type="checkbox" id="dlDel"> show deleted in SAP</label>
+        <select id="dlEtype" class="hsel"><option value="">All issue types</option><option>Bin short</option><option>Not in plant</option><option>Other</option></select>
+        <select id="dlDc" class="hsel"></select>
+        <select id="dlEnv" class="hsel"></select>
+        <input id="dlQ" class="hsel" placeholder="Portal DO, store, bin, article, STO, DO…" style="min-width:220px">
+        <a class="dl" id="dlExp" href="/api/dolog/export" style="font-weight:700">⬇ Download (Excel)</a>
+        <a class="dl" id="dlExpArt" href="/api/dolog/export_art" style="font-weight:700" title="One line per portal DO x article: portal qty, SAP DO qty, gap and reason">⬇ DO x Article + gap (Excel)</a>
+      </div>
+      <div class="kpis" id="dlKpis" style="margin-bottom:12px"></div>
+      <div style="overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:10px">
+        <table class="mt" id="dlTbl"></table>
+      </div>
+      <div class="note">Built from every <b>Post</b> to SAP from this portal (simulations are not included). <b>DO status</b> is read live from SAP (LIKP, refreshed every 2 min); DOs deleted in SAP are removed from the log — tick <i>show deleted in SAP</i> to see them. A portal DO posted more than once shows its best result; <i>Attempts</i> = how many times it was sent. “DO created earlier” = SAP answered <i>already posted</i>.</div>
+    </div>
+  </section>
+
+  <!-- ===================== MASTERS ===================== -->
+  <section id="mast" class="hidden">
+    <div class="panel" style="margin-bottom:14px">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <h3 style="margin:0">Article check</h3>
+        <span class="ds" style="margin:0">One article across the article masters (MARA, MAP, pack size)</span>
+        <span style="flex:1"></span>
+        <input id="aQ" class="hsel" placeholder="Article e.g. 1240059458001" style="min-width:230px">
+        <select id="aDc" class="hsel"><option>DH24</option><option>DW01</option></select>
+        <button class="btn pri" id="aGo">Check</button>
+      </div>
+      <div id="aOut"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin:4px 0 12px">
+      <h3 style="margin:0;font-size:15px">Masters used to build the picklist</h3>
+      <span class="ds" style="margin:0" id="mChecked"></span><span style="flex:1"></span>
+      <button class="btn" id="mRefresh">↻ Refresh status</button>
+    </div>
+    <div class="mgrid" id="mGrid"><div class="note">Loading master status from Snowflake…</div></div>
+    <div class="panel hidden" id="mView" style="margin-top:14px">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+        <h3 style="margin:0" id="mvTitle"></h3><span class="ds" style="margin:0" id="mvInfo"></span><span style="flex:1"></span>
+        <input id="mvQ" class="hsel" placeholder="Search…" style="min-width:220px">
+        <select id="mvDc" class="hsel"><option>DH24</option><option>DW01</option></select>
+        <button class="btn" id="mvGo">Search</button><button class="btn" id="mvClose">✕</button>
+      </div>
+      <div style="overflow:auto;max-height:55vh;border:1px solid var(--line);border-radius:10px"><table class="mt" id="mvTbl"></table></div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h3>Not used by the picklist</h3><div class="ds">Masters ZSTODO5 touches that are deliberately not used here</div>
+      <div id="mNot"></div>
+    </div>
+  </section>
+</div>
+<div class="tip" id="tip"></div>
+<div class="cmodal" id="cModal"><div class="cbox">
+  <div style="font-size:30px">❓</div>
+  <h3 id="cTitle" style="margin:6px 0 10px;font-size:18px"></h3>
+  <div id="cBody" style="font-size:13.5px;color:#2b3846;line-height:1.6"></div>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px"><button class="btn" id="cNo">No, cancel</button><button class="btn cok" id="cOk">Yes</button></div>
+</div></div>
+<div class="smodal" id="sModal"><div class="sbox">
+  <div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0;font-size:18px">🚀 Send to SAP</h3><span class="senv" id="sEnv"></span><span style="flex:1"></span><button class="btn" id="sClose">✕</button></div>
+  <div class="hint" id="sRun" style="margin-top:4px"></div>
+  <div class="sinfo" id="sInfo"></div>
+  <div class="sact">
+    <button class="btn" id="sSim">🧪 Simulate (nothing posted)</button>
+    <button class="btn" id="sPost" style="background:var(--good-ink);color:#fff;border-color:var(--good-ink)">✅ Post – create STO / DO / TO</button>
+    <span class="hint" id="sPerm"></span>
+  </div>
+  <div id="sProg" class="hidden"><div class="sbar"><i id="sBarI"></i></div><div class="hint" id="sProgT"></div></div>
+  <div id="sSum" class="kpis" style="margin:12px 0 8px"></div>
+  <div style="overflow:auto;max-height:46vh;border:1px solid var(--line);border-radius:10px"><table class="mt" id="sTbl"></table></div>
+  <div style="display:flex;gap:10px;margin-top:10px;align-items:center"><a class="dl" id="sExp" href="#">⬇ Download SAP result (Excel)</a><span class="hint" id="sErr"></span></div>
+</div></div>
+
+<div class="smodal" id="npModal"><div class="sbox">
+  <div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0;font-size:18px">📉 Why quantity was not picked</h3><span style="flex:1"></span><button class="btn" id="npClose">✕</button></div>
+  <div class="hint" id="npRun" style="margin-top:4px"></div>
+  <div class="sinfo">Every allocation line that did not get its full quantity on the picklist, with the planner's reason and — for stock reasons — where the stock was in the DC on the <b>same closing-stock date</b> the picklist used.</div>
+  <div id="npSum" class="kpis" style="margin:12px 0 8px"></div>
+  <div style="overflow:auto;border:1px solid var(--line);border-radius:10px;margin-bottom:12px"><table class="mt" id="npReasons"></table></div>
+  <h4 style="margin:6px 0">Top articles not picked</h4>
+  <div style="overflow:auto;max-height:36vh;border:1px solid var(--line);border-radius:10px"><table class="mt" id="npArts"></table></div>
+  <div style="display:flex;gap:10px;margin-top:10px;align-items:center"><a class="dl" id="npExp" href="#" style="font-weight:700">⬇ Download not-picked report (Excel)</a><button class="btn" id="npRe" style="padding:5px 10px;font-size:12.5px">🔄 Rebuild</button><span class="hint" id="npInfo"></span></div>
+</div></div>
+
+<div class="smodal" id="lModal"><div class="sbox">
+  <div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0;font-size:18px">🏷 Article listing check</h3><span class="senv" id="lEnv"></span><span style="flex:1"></span><button class="btn" id="lClose">✕</button></div>
+  <div class="hint" id="lRun" style="margin-top:4px"></div>
+  <div class="sinfo">Checks in <b>SAP (MARC)</b> that every picklist article is <b>listed / extended</b> at the <b>DC</b> (supplying plant), the <b>STO plant</b> (hub, or the store when not routed via hub) and the <b>store</b> &mdash; so STO, DO, TO and the hub / store GR go through without "material not maintained in plant" errors. <b>View only</b> &mdash; nothing is changed in SAP.<br>
+    <span class="bad-t">NOT LISTED</span> no MARC at the plant &middot; <span class="bad-t">DELETION FLAG</span> MARC-LVORM set &middot; <span style="color:#8a5a00;font-weight:600">STATUS xx</span> plant-specific status (MARC-MMSTA) &mdash; may block, check it.</div>
+  <div class="sact"><button class="btn" id="lStart" style="background:var(--brand);color:#fff;border-color:var(--brand)">🔎 Check listing in SAP</button><span class="hint" id="lHint"></span></div>
+  <div id="lProg" class="hidden"><div class="sbar"><i id="lBarI"></i></div><div class="hint" id="lProgT"></div></div>
+  <div id="lSum" class="kpis" style="margin:12px 0 8px"></div>
+  <div id="lRole" class="hint" style="margin-bottom:8px"></div>
+  <div style="overflow:auto;max-height:44vh;border:1px solid var(--line);border-radius:10px"><table class="mt" id="lTbl"></table></div>
+  <div style="display:flex;gap:10px;margin-top:10px;align-items:center"><a class="dl hidden" id="lExp" href="#">⬇ Download listing check (Excel)</a><a class="dl hidden" id="lUp" href="#" style="font-weight:700">⬇ Error article × plant (for upload)</a><span class="hint" id="lErr"></span></div>
+</div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => Number(n || 0).toLocaleString('en-IN');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const tip = $('#tip');
+function showTip(e, html) { tip.innerHTML = html; tip.style.opacity = 1; const x = Math.min(e.clientX + 14, innerWidth - 270); tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px'; }
+function hideTip() { tip.style.opacity = 0; }
+
+/* ---------- mode switch ---------- */
+let DASH_ID = (location.hash.match(/^#dash=(\w+)$/) || [])[1] || null;
+let MODE = location.hash.startsWith('#dash') ? 'dash' : (location.hash === '#hist' || location.hash === '#dolog') ? 'hist' : location.hash.startsWith('#mast') ? 'mast' : 'how';
+const START = (location.hash.match(/^#how-(\d)$/) || [])[1];
+document.querySelectorAll('#mode button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+function setMode(m) {
+  MODE = m; history.replaceState(null, '', m === 'dash' ? (DASH_ID ? '#dash=' + DASH_ID : '#dash') : '#' + m);
+  document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  ['how', 'dash', 'hist', 'mast'].forEach(k => $('#' + k).classList.toggle('hidden', m !== k));
+  if (m !== 'how') stopPlay();
+  if (m === 'dash') loadDash(); else if (m === 'hist') loadHist(); else if (m === 'mast' && !MC) loadMasters();
+}
+
+/* =====================================================================
+   HOW IT WORKS
+   ===================================================================== */
+const SEC_COL = {A:'#2a78d6', B:'#eb6834', C:'#1baf7a', D:'#4a3aa7', E:'#e87ba4'};
+const STEPS = [
+ {k:'upload', t:'Upload the SAP file', lab:'Upload',
+  p:'You upload the same allocation file you give ZSTODO5. Nothing changes in your routine.',
+  rules:['9 columns, read <b>by position</b> like SAP — header names don\'t matter','Excel (.xlsx), SAP "XLS" (tab text) or .txt','Same article + store + allocation rows are added together'],
+  why:'No new format to learn — the picklist comes from the file you already make.'},
+ {k:'validate', t:'Check every row', lab:'Validate',
+  p:'Each row is checked against the article, price and plant masters — the same checks ZSTODO5 does.',
+  rules:['Article must exist and not be blocked (MARA)','Moving price must not be 0 at the DC (MBEW)','Store needs a business place (T001W)','DH26 is not allowed; qty must be &gt; 0','MARC is <b>not</b> checked (by design)'],
+  why:'In SAP one bad row rejects the whole file. Here you see every bad row first and fix it before upload.'},
+ {k:'cap', t:'Cap each line to stock', lab:'Stock cap',
+  p:'The total stock of an article in the pick bins is shared out in <b>file order</b>. Earlier rows are served first; later rows get what is left.',
+  rules:['Stock = closing bin stock (LQUA snapshot) in E01 / E03','Only bins of type <b>F1 or blank</b> (LAGP-LPTYP) that are not blocked — G1 and others are not used','A line with zero stock left is dropped'],
+  why:'Rows at the top of the file get priority — order your file by store priority.'},
+ {k:'pick', t:'Pick from bins — two passes', lab:'Pick bins',
+  p:'For each store line the bins of that article are visited in order. <b>Pass 1</b> takes full packs only; <b>pass 2</b> picks up whatever is still needed.',
+  rules:['<b>ZIG-ZAG</b> (default) — bin code order, follows the zig-zag walk path','<b>Relevant BIN</b> — largest qty first, empties big bins, fewest bins visited','Pass 1: only multiples of the pack size (MARM “PAK”)','Pass 2: any quantity'],
+  why:'Fewer, fuller picks — and packs stay intact wherever possible. Try switching the order on the right.'},
+ {k:'fifo', t:'Expiry categories — oldest stock first (FIFO)', lab:'FIFO expiry',
+  p:'GM categories with a shelf life (LS personal care, deo / perfume, cosmetics, diapers, cleaners, foil / butter paper) lie in many MSA bins. For these articles the bins are <b>not</b> taken in ZIG-ZAG / Relevant BIN order — the <b>oldest received stock is picked first</b>.',
+  rules:['Categories = <b>GM MAJ CAT FIFO master</b> (share: 03-BRD\\01 MM\\0000-GM-MAJ CAT FIFO IN STO DO - MASTER, newest Excel, status ACT / T-ACT), read at every build; MAJ CAT → MATKL via merch hierarchy. 32 MAJ CATs today: HAND WASH, LS_BODY LOTION, LS_BODY_MOISTURIZER, LS_FACE WASH, LS_FACE SCRUB, LS_FACE WIPES, LS_FACE_GEL, LS_SHOWER GEL, LS_HAIR SHAMPOO, LS_SHEET MASK, LS_BABY_WIPES, LS_LIP_BALM, LS_LIPSTICK, LS_NAIL_PAINT, LS_M_DEO, LS_W_DEO, LS_M_PERFUME, LS_W_PERFUME, LS_F_AIR FRSHENR, LS_F_ROOM FRSHENR, LS_SHAVING_FOAM, LS_L_RAZOR, LS_M_RAZOR, LS_PC_DIAPERS, LS_SANITARY_PAD, CLN_TOILET CLEANER, CLN_GLASS CLEANER, CLN_DISH_WASH, CLN_FLOOR CLEANER, CLN_BTHRM_CLNR, HH_FOIL_PAPER, HH_BUTTER_PAPER',
+         'If the share cannot be read, the last snapshot in <b>config\\fifo_categories.json</b> is used',
+         'Age of a bin = GR date of its stock (<b>LQUA-WDATU</b>), read from live SAP or the closing snapshot',
+         'Order: <b>1</b> bins with <b>no GR date</b> (old / adjusted stock) → <b>2</b> oldest GR date → <b>3</b> same date: bin sequence',
+         'Pack rule is off for these articles — the oldest bin is never skipped because the need is smaller than a pack',
+         'Stores earlier in the file get the oldest stock, later stores the next oldest',
+         'Walk order inside the DO stays the <b>bin sequence</b> — FIFO decides <i>which</i> bins, not the walking path',
+         'Picklist file shows <b>GR DATE</b> and <b>PICK RULE</b> (FIFO / FIFO (no GR date) / BIN ORDER) for every line',
+         'All other articles: unchanged'],
+  why:'Old stock leaves first, so it does not expire in the bin. Expiry date (VFDAT) is not kept in SAP for these articles, so the GR date is the best age we have.'},
+ {k:'section', t:'Group bins into sections', lab:'Sections',
+  p:'Every bin belongs to a section from the first two characters of its code. In the FRK/KOL racks the digit is the <b>level</b>, so a section is one floor level across aisles.',
+  rules:['A0, B0, C0 … → section <b>A</b> (level 0)','A1, B1 … → <b>B</b>,  A3, B3 … → <b>D</b>','Map comes from SAP table ZWM_MSA_SECTION'],
+  why:'One picker works one level — no climbing up and down for a single delivery.'},
+ {k:'dogroup', t:'Cut sections into DO groups', lab:'DO groups',
+  p:'A store\'s pick per section becomes a DO group. Big sections are cut into groups of about <b>400 pcs</b>; the last group may run up to <b>600</b> so no tiny leftover DO is made.',
+  rules:['Under 400 → one DO group','400 or more → cut at ~400 along the bin order','Last part ≤ 600 rides in the final group','Group under <b>10 pcs</b> is dropped (not picked)'],
+  why:'Balanced picking jobs of similar size — one trolley / one picker per DO.'},
+ {k:'walk', t:'Walk order and the final file', lab:'Walk & file',
+  p:'Inside each DO group the bins are listed in the <b>bin sequence</b> (ZWM_BIN_SORTING) — the same order the HHT pick screen shows. Then you download the file and upload it to SAP.',
+  rules:['One row per store × article × bin','Same 9 SAP columns + bin, bin sequence, section, DO group','QUANTITY = pieces to pick from that bin'],
+  why:'SAP no longer searches bins — it just posts what the file says. Much lighter on SAP.'},
+];
+let CUR = 0, PLAYING = false, RUNTOK = 0;
+
+function renderStepper() {
+  $('#stepper').innerHTML = STEPS.map((s, i) => `<div class="st ${i < CUR ? 'done' : ''} ${i === CUR ? 'on' : ''}" data-i="${i}"><div class="dot">${i < CUR ? '✓' : i + 1}</div><div class="lb">${s.lab}</div></div>`).join('');
+  document.querySelectorAll('.st').forEach(el => el.onclick = () => { stopPlay(); go(+el.dataset.i); });
+  $('#prev').disabled = CUR === 0; $('#next').disabled = CUR === STEPS.length - 1;
+}
+function go(i) {
+  CUR = Math.max(0, Math.min(STEPS.length - 1, i)); renderStepper();
+  const s = STEPS[CUR];
+  $('#explain').innerHTML = `<div class="fade"><div class="num">Step ${CUR + 1} of ${STEPS.length}</div><h2>${s.t}</h2><p>${s.p}</p>
+    <h4>Rules</h4><div class="rules">${s.rules.map(r => `<div class="rule">${r}</div>`).join('')}</div>
+    <h4>Why it matters</h4><div class="why">${s.why}</div></div>`;
+  const tok = ++RUNTOK;
+  VIS[s.k]($('#visual'), tok);
+}
+$('#prev').onclick = () => { stopPlay(); go(CUR - 1); };
+$('#next').onclick = () => { stopPlay(); go(CUR + 1); };
+$('#play').onclick = () => PLAYING ? stopPlay() : startPlay();
+function stopPlay() { PLAYING = false; $('#play').textContent = '▶ Play all'; $('#progbar').style.transition = 'none'; $('#progbar').style.width = '0'; }
+async function startPlay() {
+  PLAYING = true; $('#play').textContent = '⏸ Pause';
+  if (CUR === STEPS.length - 1) go(0);
+  while (PLAYING) {
+    const dur = STEPS[CUR].k === 'pick' ? 15000 : 8000;
+    const bar = $('#progbar'); bar.style.transition = 'none'; bar.style.width = '0'; void bar.offsetWidth;
+    bar.style.transition = `width ${dur}ms linear`; bar.style.width = '100%';
+    const at = CUR; await sleep(dur);
+    if (!PLAYING || CUR !== at) break;
+    if (CUR === STEPS.length - 1) { stopPlay(); break; }
+    go(CUR + 1);
+  }
+}
+const alive = tok => tok === RUNTOK;
+
+const FILE = [
+  {sr:1, al:'N643', dc:'DH24', art:'1110114714', q:50, st:'HG10'},
+  {sr:2, al:'N643', dc:'DH24', art:'1111100767', q:70, st:'HG10'},
+  {sr:3, al:'N643', dc:'DH24', art:'1111100767', q:60, st:'HD16'},
+  {sr:4, al:'N643', dc:'DH26', art:'1112110720', q:12, st:'HD16'},
+  {sr:5, al:'N643', dc:'DH24', art:'1199999999', q:8, st:'HD16'},
+];
+const VIS = {
+  async upload(el, tok) {
+    el.innerHTML = `<div class="fade"><table class="mt"><thead><tr><th>1 Serial</th><th>3 Alloc no</th><th>4 Vendor (DC)</th><th>5 Article</th><th>6 Qty</th><th>7 Store</th></tr></thead><tbody id="ut"></tbody></table>
+      <div class="note">📄 BDC-DH24-WED-ALL upload.xlsx · columns are read by position 1–9 exactly like SAP. Header text like “BDC-QTY” or “Remark” is fine.</div></div>`;
+    for (const r of FILE) { if (!alive(tok)) return; await sleep(380);
+      $('#ut').insertAdjacentHTML('beforeend', `<tr class="in"><td>${r.sr}</td><td>${r.al}</td><td>${r.dc}</td><td class="m">${r.art}</td><td>${r.q}</td><td>${r.st}</td></tr>`); }
+  },
+  async validate(el, tok) {
+    const res = ['ok','ok','ok',['bad','Not valid for DH26'],['bad','Article Not Exist']];
+    el.innerHTML = `<div class="fade"><table class="mt"><thead><tr><th>Serial</th><th>DC</th><th>Article</th><th>Qty</th><th>Store</th><th>Check</th></tr></thead><tbody>
+      ${FILE.map((r, i) => `<tr><td>${r.sr}</td><td>${r.dc}</td><td class="m">${r.art}</td><td>${r.q}</td><td>${r.st}</td><td><span class="tick ${res[i] === 'ok' ? 'ok' : 'bad'}" id="tk${i}">${res[i] === 'ok' ? '✔ OK' : '✖ ' + res[i][1]}</span></td></tr>`).join('')}
+      </tbody></table><div class="banner err" id="vb">⛔ <div><b>2 rows have errors.</b> SAP would reject the whole file — the portal lists them in the Validation tab so you can fix them before uploading. The 3 clean rows are still planned so you can see the result.</div></div></div>`;
+    for (let i = 0; i < 5; i++) { await sleep(550); if (!alive(tok)) return; $('#tk' + i).classList.add('show'); }
+    await sleep(500); if (alive(tok)) $('#vb').classList.add('show');
+  },
+  async cap(el, tok) {
+    el.innerHTML = `<div class="fade"><div style="margin-bottom:16px;font-weight:600">Article <span style="font-family:var(--mono)">1111100767</span> · stock in pick bins: <b>100 pcs</b></div>
+      <div class="tank">
+        <div class="tcol"><div class="tbox"><div class="tfill" id="stk" style="height:100%"></div></div><div class="tval" id="stkv">100</div><div class="tlab">Stock left<br>in pick bins</div></div>
+        <div class="arrow">➜</div>
+        <div class="tcol"><div class="tbox"><div class="tfill" id="r1" style="height:0;background:var(--b450)"></div><div class="treq" style="bottom:70%"></div></div><div class="tval" id="r1v">0 / 70</div><div class="tlab">Row 2 · HG10<br>asks 70</div></div>
+        <div class="tcol"><div class="tbox"><div class="tfill" id="r2" style="height:0;background:var(--b450)"></div><div class="treq" style="bottom:60%"></div></div><div class="tval" id="r2v">0 / 60</div><div class="tlab">Row 3 · HD16<br>asks 60</div></div>
+      </div>
+      <div class="banner ok" id="cb">✔ <div>HG10 (earlier in the file) gets all <b>70</b>. HD16 asks 60 but only <b>30</b> is left → its line is capped to 30. The 30 not picked shows in the <b>Not picked</b> tab as “stock cap”.</div></div></div>`;
+    await sleep(700); if (!alive(tok)) return;
+    $('#r1').style.height = '70%'; $('#stk').style.height = '30%'; $('#r1v').textContent = '70 / 70'; $('#stkv').textContent = '30';
+    await sleep(1400); if (!alive(tok)) return;
+    $('#r2').style.height = '30%'; $('#stk').style.height = '0%'; $('#r2v').innerHTML = '30 / 60 <span style="color:var(--crit);font-size:13px">capped</span>'; $('#stkv').textContent = '0';
+    await sleep(900); if (alive(tok)) $('#cb').classList.add('show');
+  },
+  pick(el, tok) { PICKSIM.order = PICKSIM.order || 'bin'; runPick(el, tok); },
+  async section(el, tok) {
+    const bins = [['A3-0102','D'],['B3-0507','D'],['C1-0204','B'],['A0-0901','A'],['D3-0703','D'],['B1-1102','B'],['E2-0405','C'],['C4-0301','E'],['A2-0808','C'],['F0-0206','A']];
+    el.innerHTML = `<div class="fade"><div class="lvls">${Object.entries(SEC_COL).map(([s, c], i) => `<span class="lv" style="background:${c}">Level ${i} → Section ${s}</span>`).join('')}</div>
+      <div class="secgrid">${Object.keys(SEC_COL).map(s => `<div class="bucket" id="bk${s}" style="border-color:${SEC_COL[s]}55"><h5><span>Section ${s}</span><span id="bc${s}" style="color:var(--ink2)">0</span></h5></div>`).join('')}</div>
+      <div class="note">Bin <b style="font-family:var(--mono)">A3-0102</b> → prefix <b>A3</b> → aisle A, level <b>3</b> → section <b>D</b>. Codes with no map entry keep their own prefix (e.g. “CL”).</div></div>`;
+    const cnt = {};
+    for (const [b, s] of bins) { await sleep(420); if (!alive(tok)) return;
+      cnt[s] = (cnt[s] || 0) + 1; $('#bc' + s).textContent = cnt[s];
+      $('#bk' + s).insertAdjacentHTML('beforeend', `<div class="chipb" style="background:${SEC_COL[s]}"><span>${b}</span><span>${b.slice(0,2)}</span></div>`); }
+  },
+  async dogroup(el, tok) {
+    const W = 720, H = 330, x0 = 70, y0 = 30, ph = 230, max = 1050;
+    const Y = v => y0 + ph - v / max * ph;
+    const secs = [{s:'D', v:1000}, {s:'B', v:450}, {s:'A', v:180}, {s:'E', v:6}];
+    const bw = 92, gap = (W - x0 - 20 - secs.length * bw) / (secs.length);
+    const X = i => x0 + gap / 2 + i * (bw + gap);
+    let svg = `<svg class="dosvg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Sections cut into DO groups">`;
+    [0, 200, 400, 600, 800, 1000].forEach(v => svg += `<line x1="${x0}" x2="${W - 10}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${x0 - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`);
+    svg += `<line x1="${x0}" x2="${W - 10}" y1="${Y(400)}" y2="${Y(400)}" stroke="var(--b600)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W - 12}" y="${Y(400) - 6}" text-anchor="end" font-size="11.5" font-weight="600" fill="var(--b600)">target 400</text>`;
+    svg += `<line x1="${x0}" x2="${W - 10}" y1="${Y(600)}" y2="${Y(600)}" stroke="var(--serious)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W - 12}" y="${Y(600) - 6}" text-anchor="end" font-size="11.5" font-weight="600" fill="#a14a1f">cap 600</text>`;
+    secs.forEach((d, i) => {
+      const x = X(i);
+      if (d.s === 'D') {
+        svg += `<rect id="dA" x="${x}" y="${Y(1000)}" width="${bw}" height="${Y(0) - Y(1000)}" rx="4" fill="${SEC_COL.D}" style="transition:.8s"/>`;
+        svg += `<rect id="dB" x="${x}" y="${Y(1000)}" width="${bw}" height="${Y(0) - Y(580)}" rx="4" fill="${SEC_COL.D}" opacity="0" style="transition:.8s"/>`;
+        svg += `<text id="dT" x="${x + bw / 2}" y="${Y(1000) - 8}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">1,000</text>`;
+      } else if (d.s === 'E') {
+        svg += `<rect id="eR" x="${x}" y="${Y(d.v) - 3}" width="${bw}" height="${Y(0) - Y(d.v) + 3}" rx="3" fill="${SEC_COL.E}" style="transition:.6s"/>`;
+        svg += `<text id="eT" x="${x + bw / 2}" y="${Y(d.v) - 10}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">6</text>`;
+      } else {
+        svg += `<rect x="${x}" y="${Y(d.v)}" width="${bw}" height="${Y(0) - Y(d.v)}" rx="4" fill="${SEC_COL[d.s]}"/><text x="${x + bw / 2}" y="${Y(d.v) - 8}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${fmt(d.v)}</text>`;
+      }
+      svg += `<text id="lb${d.s}" x="${x + bw / 2}" y="${Y(0) + 20}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink2)">Section ${d.s}</text>`;
+      svg += `<text id="st${d.s}" x="${x + bw / 2}" y="${Y(0) + 38}" text-anchor="middle" font-size="12" fill="var(--ink2)"></text>`;
+    });
+    svg += `<line x1="${x0}" x2="${W - 10}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--axis)"/></svg>`;
+    el.innerHTML = `<div class="fade"><div style="font-weight:600;margin-bottom:4px">Store HG10 · pieces picked per section</div>${svg}
+      <div class="banner ok" id="db">✔ <div><b>4 sections → 4 DO groups</b> for HG10: D01 = 420, D02 = 580, B = 450 (under 600, stays whole), A = 180. Section E (6 pcs) is under 10 → <b>dropped</b>, shown in Not picked.</div></div></div>`;
+    $('#stB').textContent = '1 group'; $('#stA').textContent = '1 group';
+    await sleep(1200); if (!alive(tok)) return;
+    const x = X(0);
+    $('#dA').setAttribute('height', Y(0) - Y(420)); $('#dA').setAttribute('y', Y(420)); $('#dA').setAttribute('width', bw / 2 - 3);
+    const b = $('#dB'); b.setAttribute('x', x + bw / 2 + 3); b.setAttribute('width', bw / 2 - 3); b.setAttribute('y', Y(580)); b.setAttribute('opacity', 1);
+    $('#dT').textContent = '420 + 580'; $('#dT').setAttribute('y', Y(580) - 8);
+    $('#stD').textContent = 'D01 · D02';
+    await sleep(1000); if (!alive(tok)) return;
+    $('#eR').setAttribute('fill', 'var(--line)'); $('#eT').textContent = '6 · dropped'; $('#eT').setAttribute('fill', 'var(--crit)'); $('#stE').textContent = '< 10';
+    await sleep(600); if (alive(tok)) $('#db').classList.add('show');
+  },
+  async fifo(el, tok) {
+    const bins = [['C0-2704-B5', '', 25, '00562'], ['D0-1006-C3', '26.08.2026', 30, '00653'], ['C0-2706-A2', '26.08.2026', 40, '00558'],
+                  ['G0-1008-D2', '03.09.2026', 60, '01001'], ['F0-0105-C4', '21.11.2026', 200, '00869']];
+    const need = 110;
+    el.innerHTML = `<div class="fade"><div style="font-weight:600;margin-bottom:6px">HG10 needs <b>${need} pcs</b> of 1240061685001 · CLN_TOILET CLEANER (FIFO category)</div>
+      <table class="mt" style="font-size:12.5px"><thead><tr><th>#</th><th>Bin</th><th>GR date</th><th>Seq</th><th>In bin</th><th class="new">Take</th><th>Why</th></tr></thead><tbody id="ff"></tbody></table>
+      <div class="note" id="fn" style="margin-top:10px;opacity:0;transition:opacity .4s">Normal "Relevant BIN" would take all ${need} from F0-0105-C4 (newest stock, 200 pcs) — FIFO empties the old bins first.
+      In the DO the 4 bins are then walked in bin-sequence order: C0-2706 → C0-2704 → D0-1006 → G0-1008.</div></div>`;
+    let left = need;
+    for (const [i, b] of bins.entries()) { await sleep(700); if (!alive(tok)) return;
+      const take = Math.min(left, b[2]); left -= take;
+      const why = !b[1] ? 'no GR date → first' : take ? (left ? 'oldest left → empty it' : 'oldest left → rest of need') : 'newer — not needed';
+      $('#ff').insertAdjacentHTML('beforeend', `<tr class="in" style="${take ? '' : 'opacity:.45'}"><td>${i + 1}</td><td class="m">${b[0]}</td><td class="m">${b[1] || '—'}</td><td class="m">${b[3]}</td><td>${b[2]}</td><td class="new"><b>${take || ''}</b></td><td>${why}</td></tr>`); }
+    await sleep(400); if (alive(tok)) $('#fn').style.opacity = 1;
+  },
+  async walk(el, tok) {
+    const rows = [['00558','C0-2706-A2','1111107084',13],['00562','C0-2704-B5','1111107084',14],['00653','D0-1006-C3','1112110720',6],['00798','D0-2806-D2','1116108447',15],['00869','F0-0105-C4','1111107084',9],['01001','G0-1008-D2','1114094482',36]];
+    el.innerHTML = `<div class="fade walk"><div><div style="font-weight:600;margin-bottom:8px">HC02 · DO group A — pick in this order</div><ul class="wl" id="wl"></ul>
+      <div class="note">Sorted by bin sequence (00558 → 01001), not by bin code — C0-2706 comes before C0-2704 because the master says so.</div></div>
+      <div><div style="font-weight:600;margin-bottom:8px">BIN_WISE_PICKLIST.xlsx</div>
+      <table class="mt" style="font-size:12px"><thead><tr><th>Article</th><th>Qty</th><th>Store</th><th class="new">Bin</th><th class="new">Seq</th><th class="new">DO grp</th></tr></thead><tbody id="ft"></tbody></table>
+      <div class="banner ok" id="wb">⬆ <div>Upload this file in SAP → STO, DO and TO are posted with these bins. <b>No bin search in SAP.</b></div></div></div></div>`;
+    for (const [i, r] of rows.entries()) { await sleep(450); if (!alive(tok)) return;
+      $('#wl').insertAdjacentHTML('beforeend', `<li><span class="n">${i + 1}</span><span class="s">${r[0]}</span><span class="b">${r[1]}</span><span class="q">${r[3]} pcs</span></li>`);
+      $('#ft').insertAdjacentHTML('beforeend', `<tr class="in"><td class="m">${r[2]}</td><td>${r[3]}</td><td>HC02</td><td class="m new">${r[1]}</td><td class="m new">${r[0]}</td><td class="new">A</td></tr>`); }
+    await sleep(400); if (alive(tok)) $('#wb').classList.add('show');
+  },
+};
+
+/* ----- live bin-pick simulator: same algorithm as engine.allocate ----- */
+const PICKSIM = { order: 'bin' };
+const BINS0 = [{b:'A1-0204', q:8}, {b:'B3-0507', q:24}, {b:'C3-0102', q:30}, {b:'D3-0703', q:5}];
+async function runPick(el, tok) {
+  const NEED = 50, PACK = 12;
+  const bins = BINS0.map(x => ({...x, left: x.q}));
+  if (PICKSIM.order === 'qty') bins.sort((a, b) => b.q - a.q || a.b.localeCompare(b.b)); else bins.sort((a, b) => a.b.localeCompare(b.b));
+  el.innerHTML = `<div class="fade"><div class="simbar">
+      <span class="pill need">Store HG10 · article 1110114714 · need <b id="need">${NEED}</b></span>
+      <span class="pill">Pack size <b>${PACK}</b></span><span class="pill pass" id="pass">Pass 1 · full packs only</span>
+      <div class="seg" id="ord"><button data-o="bin" class="${PICKSIM.order === 'bin' ? 'on' : ''}">ZIG-ZAG</button><button data-o="qty" class="${PICKSIM.order === 'qty' ? 'on' : ''}">Relevant BIN</button></div></div>
+    <div class="bins">${bins.map((x, i) => `<div class="bin" id="bn${x.b}"><span class="ord">#${i + 1}</span><div class="code">${x.b}</div><div class="gauge"><i id="g${x.b}" style="height:${x.q / 30 * 100}%"></i></div><div class="took" id="t${x.b}"></div><div class="q">in bin <b id="q${x.b}">${x.q}</b></div></div>`).join('')}</div>
+    <div class="evt" id="evt">Bins are visited in the order shown (#1 → #4).</div>
+    <div class="picks" id="picks"></div>
+    <div class="note" style="display:flex;gap:10px;align-items:center"><button class="btn" id="replay">↻ Replay</button> Switch the order above to see how the bins chosen change.</div></div>`;
+  document.querySelectorAll('#ord button').forEach(b => b.onclick = () => { PICKSIM.order = b.dataset.o; const t = ++RUNTOK; runPick(el, t); });
+  $('#replay').onclick = () => { const t = ++RUNTOK; runPick(el, t); };
+  let need = NEED, lines = 0;
+  const say = h => $('#evt').innerHTML = h;
+  for (const pass of [1, 2]) {
+    if (need <= 0) break;
+    const pk = pass === 1 ? PACK : 1;
+    $('#pass').textContent = pass === 1 ? 'Pass 1 · full packs only' : 'Pass 2 · any quantity';
+    if (pass === 2) { say(`<b>Pass 2</b> — ${need} still needed. Now any quantity is allowed, same bin order.`); await sleep(1600); if (!alive(tok)) return; }
+    for (const x of bins) {
+      if (need <= 0 || x.left <= 0) continue;
+      const card = $('#bn' + x.b); card.classList.add('act'); await sleep(700); if (!alive(tok)) return;
+      let take = 0, done = false, why = '';
+      if (need < x.left) {
+        if (need >= pk || pass === 2) { take = need; done = true; why = `bin has ${x.left}, need ${need} → take <b>${need}</b>`; }
+        else why = `need ${need} is less than one pack (${pk}) → <b>skip</b> in pass 1`;
+      } else if (need === x.left) { take = need; done = true; why = `bin has exactly ${need} → take all`; }
+      else { take = x.left % pk === 0 ? x.left : Math.floor(x.left / pk) * pk;
+        why = take === x.left ? `bin has ${x.left} (${x.left / pk} packs) → take all <b>${take}</b>` : take > 0 ? `bin has ${x.left}, only full packs → <b>${take / pk} × ${pk} = ${take}</b>` : `bin has ${x.left}, less than a pack → <b>skip</b>`; }
+      say(`<b>${x.b}</b> · ${why}`);
+      if (take > 0) {
+        x.left -= take; need -= take; lines++;
+        $('#g' + x.b).style.height = (x.left / 30 * 100) + '%'; $('#q' + x.b).textContent = x.left;
+        const t = $('#t' + x.b); t.textContent = '−' + take; t.classList.add('show');
+        $('#need').textContent = need;
+        $('#picks').insertAdjacentHTML('beforeend', `<span class="pk">${x.b} · ${take} pcs · pass ${pass}</span>`);
+      } else card.classList.add('skip');
+      await sleep(1300); if (!alive(tok)) return;
+      card.classList.remove('act'); $('#t' + x.b).classList.remove('show'); if (x.left === 0) card.classList.add('drained');
+      if (done) break;
+    }
+  }
+  say(need === 0 ? `✔ <b>Done</b> — 50 pcs from <b>${new Set([...document.querySelectorAll('.pk')].map(p => p.textContent.split(' ·')[0])).size} bins</b> in <b>${lines} pick lines</b>. Each line becomes one row in the picklist file.` : `Short by ${need} — shows in Not picked.`);
+}
+
+/* =====================================================================
+   DASHBOARD
+   ===================================================================== */
+let D = null, STORE_SORT = 'qty';
+async function loadDash() {
+  let id = null; try { id = localStorage.getItem('zstodo5_last_run'); } catch (e) {}
+  let r = null;
+  for (const k of [DASH_ID, id, 'last']) { if (!k) continue; const res = await fetch('/api/result/' + k); if (res.ok) { r = await res.json(); break; } }
+  $('#dashEmpty').classList.toggle('hidden', !!r); $('#dashBody').classList.toggle('hidden', !r);
+  if (!r) return;
+  D = r; drawDash();
+}
+function hbar(label, val, max, color, right, tipHtml) {
+  return `<div class="hb" ${tipHtml ? `data-tip="${esc(tipHtml)}"` : ''}><div class="t" title="${esc(label)}">${label}</div><div class="tr"><i style="width:${max ? Math.max(val / max * 100, val > 0 ? 0.8 : 0) : 0}%;background:${color}"></i></div><div class="v">${right}</div></div>`;
+}
+function bindTips(root) { root.querySelectorAll('[data-tip]').forEach(n => { n.onmousemove = e => showTip(e, n.dataset.tip); n.onmouseleave = hideTip; }); }
+
+function drawDash() {
+  const r = D, s = r.summary, o = r.options;
+  const picks = r.picks.filter(p => !p.dropped);
+  const pickedQty = r.sto_lines.reduce((a, l) => a + (l.picked || 0), 0);
+  $('#dhead').innerHTML = `<span class="chip">📄 ${esc(r.file)}</span><span class="chip">Closing stock ${esc(r.asof)}</span><span class="chip">${o.by_bin ? 'ZIG-ZAG' : 'Relevant BIN'} · min ${o.p_qty} · DO ${o.p_max}</span><span class="chip">Built ${esc(r.created)}</span><span class="sp"></span>${r.sap_would_reject ? '<span class="chip" style="background:#fdecea;color:var(--crit);border-color:#f5c2bd">⛔ File has errors</span>' : '<span class="chip" style="background:#e6f4ea;color:var(--good-ink);border-color:#bfe3c8">✔ No validation errors</span>'}`;
+  const tiles = [['Stores', s.stores, `${fmt(r.rows)} rows in file`], ['DOs to create in SAP', s.deliveries, r.do_from ? `${r.do_from} – ${r.do_to}` : `avg ${fmt(Math.round(s.planned_qty / Math.max(s.deliveries, 1)))} pcs each`],
+    ['Bin pick lines', s.to_items, `${fmt(new Set(picks.map(p => p.lgpla)).size)} distinct bins`], ['Pieces on picklist', s.planned_qty, `of ${fmt(s.req_qty)} requested`], ['Fill rate', s.fill_pct + '%', `${fmt(s.short_qty)} pcs not picked`]];
+  $('#dkpis').innerHTML = tiles.map(([l, v, sub]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${typeof v === 'number' ? fmt(v) : v}</div><div class="s">${sub}</div></div>`).join('');
+
+  // funnel
+  const fsteps = [['Requested in file', s.req_qty, 'var(--b250)'], ['After stock cap', s.sto_qty, 'var(--b350)'], ['Picked from bins', pickedQty, 'var(--b450)'], ['On final picklist', s.planned_qty, 'var(--b600)']];
+  $('#funnel').innerHTML = fsteps.map(([l, v, c], i) => hbar(l, v, s.req_qty, c, `${fmt(v)} <small>${s.req_qty ? Math.round(v / s.req_qty * 1000) / 10 : 0}%</small>`,
+    `<b>${l}</b><br>${fmt(v)} pcs${i ? ` · −${fmt(fsteps[i - 1][1] - v)} vs previous step` : ''}`)).join('');
+  bindTips($('#funnel'));
+
+  // reasons
+  const rq = {};
+  r.short.forEach(x => (x.reason || 'other').split(', ').forEach((k, j, arr) => { rq[k] = (rq[k] || 0) + (j === 0 ? x.short_qty : 0); }));
+  const label = {'stock cap': 'Not enough stock (cap)', 'bins short': 'Bins ran short', 'section under min qty': 'Section group < min qty', 'no stock - line not on STO': 'No stock at all'};
+  const rr = Object.entries(rq).sort((a, b) => b[1] - a[1]); const rmax = Math.max(1, ...rr.map(x => x[1]));
+  $('#reasons').innerHTML = rr.length ? rr.map(([k, v]) => hbar(label[k] || k, v, rmax, 'var(--serious)', `${fmt(v)} <small>pcs</small>`, `<b>${label[k] || k}</b><br>${fmt(v)} pcs · ${r.short.filter(x => (x.reason || '').startsWith(k)).length} lines`)).join('') +
+    `<div class="note">Lines with more than one reason are counted under the first. Details: Not picked tab on the builder page.</div>` : `<div class="banner ok show">✔ <div>Everything requested is on the picklist.</div></div>`;
+  bindTips($('#reasons'));
+
+  drawSections(picks); drawHeat(picks); drawHisto(r.deliveries); drawStores();
+}
+
+function drawSections(picks) {
+  const agg = {};
+  picks.forEach(p => { const k = p.raw_section || '?'; const a = agg[k] || (agg[k] = {q: 0, n: 0, st: new Set(), bins: new Set()}); a.q += p.qty; a.n++; a.st.add(p.store); a.bins.add(p.lgpla); });
+  let rows = Object.entries(agg).sort((a, b) => b[1].q - a[1].q);
+  if (rows.length > 14) { const rest = rows.slice(13); rows = rows.slice(0, 13); const o = {q: 0, n: 0, st: new Set(), bins: new Set()}; rest.forEach(([, a]) => { o.q += a.q; o.n += a.n; a.st.forEach(x => o.st.add(x)); }); rows.push(['Other', o]); }
+  rows.sort((a, b) => a[0] === 'Other' ? 1 : b[0] === 'Other' ? -1 : a[0].localeCompare(b[0]));
+  const W = 560, H = 440, x0 = 52, y0 = 16, ph = 380, max = Math.max(...rows.map(r => r[1].q)) * 1.1;
+  const nice = niceTicks(max); const Y = v => y0 + ph - v / nice.at(-1) * ph;
+  const bw = Math.min(46, (W - x0 - 10) / rows.length - 8), step = (W - x0 - 10) / rows.length;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Pieces per section">`;
+  nice.forEach(v => svg += `<line x1="${x0}" x2="${W - 6}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${x0 - 7}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmtK(v)}</text>`);
+  rows.forEach(([k, a], i) => {
+    const x = x0 + i * step + (step - bw) / 2, top = Y(a.q);
+    svg += `<g data-tip="${esc(`<b>Section ${k}</b><br>${fmt(a.q)} pcs · ${fmt(a.n)} bin lines<br>${a.bins.size ? fmt(a.bins.size) + ' bins · ' : ''}${a.st.size} stores`)}">
+      <rect x="${x - 4}" y="${y0}" width="${bw + 8}" height="${ph}" fill="transparent"/>
+      <path d="M${x},${Y(0)} V${top + 4} q0,-4 4,-4 h${bw - 8} q4,0 4,4 V${Y(0)} Z" fill="${k === 'Other' ? 'var(--axis)' : 'var(--b450)'}"/></g>`;
+    svg += `<text x="${x + bw / 2}" y="${Y(0) + 16}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink2)">${esc(k)}</text>`;
+  });
+  const top3 = [...rows].filter(r => r[0] !== 'Other').sort((a, b) => b[1].q - a[1].q).slice(0, 1)[0];
+  if (top3) { const i = rows.indexOf(top3), x = x0 + i * step + step / 2; svg += `<text x="${x}" y="${Y(top3[1].q) - 6}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">${fmt(top3[1].q)}</text>`; }
+  svg += `<line x1="${x0}" x2="${W - 6}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--axis)"/></svg>`;
+  $('#secChart').innerHTML = svg; bindTips($('#secChart'));
+}
+
+function drawHeat(picks) {
+  const cell = {}, aisles = new Set(), lv = new Set();
+  picks.forEach(p => { const a = p.lgpla[0], l = p.lgpla[1]; if (!/[A-Z]/.test(a) || !/\d/.test(l)) return; aisles.add(a); lv.add(l); const k = a + l; const c = cell[k] || (cell[k] = {n: 0, q: 0}); c.n++; c.q += p.qty; });
+  const A = [...aisles].sort(), L = [...lv].sort(); const max = Math.max(1, ...Object.values(cell).map(c => c.n));
+  const ramp = ['#eef1f5', '#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf', '#184f95', '#0d366b'];
+  const idx = n => n ? Math.min(7, 1 + Math.floor(n / max * 6.999)) : 0; const col = n => ramp[idx(n)];
+  let h = `<div class="heat" style="grid-template-columns:34px repeat(${L.length},1fr)"><div></div>${L.map(l => `<div class="h">Lvl ${l}</div>`).join('')}`;
+  A.forEach(a => { h += `<div class="r">${a}</div>`; L.forEach(l => { const c = cell[a + l]; const n = c ? c.n : 0; const dark = idx(n) >= 4;
+    h += `<div class="c" style="background:${col(n)};color:${dark ? '#fff' : 'var(--ink)'}" ${c ? `data-tip="${esc(`<b>Aisle ${a} · level ${l}</b><br>${fmt(c.n)} bin lines · ${fmt(c.q)} pcs`)}"` : ''}>${n ? fmt(n) : ''}</div>`; }); });
+  h += `</div><div class="legend">fewer lines <span class="ramp">${ramp.slice(1).map(c => `<i style="background:${c}"></i>`).join('')}</span> more lines · rows = aisle letter, columns = level digit of the bin code</div>`;
+  $('#heat').innerHTML = A.length ? h : '<div class="note">No bins in aisle-level format.</div>'; bindTips($('#heat'));
+}
+
+function drawHisto(dos) {
+  const planned = dos.filter(d => d.status === 'Planned').map(d => d.qty), dropped = dos.filter(d => d.status !== 'Planned').length;
+  const edges = [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600];
+  const bins = edges.slice(0, -1).map((e, i) => ({lo: e, hi: edges[i + 1], n: 0}));
+  const over = {lo: 600, hi: Infinity, n: 0};
+  planned.forEach(q => { const b = bins.find(b => q >= b.lo && q < b.hi); (b || over).n++; });
+  if (over.n) bins.push(over);
+  const W = 560, H = 270, x0 = 40, y0 = 20, ph = 196, max = Math.max(1, ...bins.map(b => b.n));
+  const ticks = niceTicks(max * 1.1); const Y = v => y0 + ph - v / ticks.at(-1) * ph;
+  const cols = bins.length + 1, step = (W - x0 - 10) / cols, bw = step - 4;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="DO group size distribution">`;
+  ticks.forEach(v => svg += `<line x1="${x0}" x2="${W - 6}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${x0 - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`);
+  // dropped column first
+  const xd = x0 + 2;
+  svg += `<g data-tip="${esc(`<b>Dropped (&lt; min qty)</b><br>${dropped} groups — not on the picklist`)}"><rect x="${xd - 2}" y="${y0}" width="${step}" height="${ph}" fill="transparent"/>${dropped ? `<path d="M${xd},${Y(0)} V${Y(dropped) + 3} q0,-3 3,-3 h${bw - 6} q3,0 3,3 V${Y(0)} Z" fill="var(--warn)"/>` : ''}</g>`;
+  svg += `<text x="${xd + bw / 2}" y="${Y(0) + 15}" text-anchor="middle" font-size="10.5" fill="var(--ink2)">&lt;10</text>`;
+  bins.forEach((b, i) => {
+    const x = x0 + (i + 1) * step + 2; const inTarget = b.lo >= 350 && b.lo < 600;
+    svg += `<g data-tip="${esc(`<b>${b.hi === Infinity ? '600+' : b.lo + '–' + (b.hi - 1)} pcs</b><br>${b.n} DO groups`)}"><rect x="${x - 2}" y="${y0}" width="${step}" height="${ph}" fill="transparent"/>${b.n ? `<path d="M${x},${Y(0)} V${Y(b.n) + 3} q0,-3 3,-3 h${bw - 6} q3,0 3,3 V${Y(0)} Z" fill="${inTarget ? 'var(--b550)' : 'var(--b300)'}"/>` : ''}</g>`;
+  });
+  const xAt = v => x0 + (1 + v / 50) * step + 1;
+  [0, 100, 200, 300, 400, 500, 600].forEach(v => svg += `<text x="${xAt(v)}" y="${Y(0) + 15}" text-anchor="middle" font-size="10.5" fill="var(--ink2)">${v}</text>`);
+  [[400, 'target 400', 'var(--b700)', 'start', 4], [600, 'cap 600', '#a14a1f', 'end', -4]].forEach(([v, t, c, a, dx]) => svg += `<line x1="${xAt(v)}" x2="${xAt(v)}" y1="${y0 - 4}" y2="${Y(0)}" stroke="${c}" stroke-dasharray="4 3" stroke-width="1.5"/><text x="${xAt(v) + dx}" y="${y0 + 6}" text-anchor="${a}" font-size="11" font-weight="600" fill="${c}">${t}</text>`);
+  svg += `<line x1="${x0}" x2="${W - 6}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--axis)"/><text x="${(W + x0) / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--muted)">pieces per DO group</text></svg>`;
+  $('#histo').innerHTML = svg + `<div class="legend"><i style="width:12px;height:10px;background:var(--b550);border-radius:2px;display:inline-block"></i> near target (350–600) <i style="width:12px;height:10px;background:var(--b300);border-radius:2px;display:inline-block;margin-left:10px"></i> smaller groups <i style="width:12px;height:10px;background:var(--warn);border-radius:2px;display:inline-block;margin-left:10px"></i> dropped</div>`;
+  bindTips($('#histo'));
+}
+
+function drawStores() {
+  const st = {};
+  D.stos.forEach(x => { const a = st[x.store] || (st[x.store] = {q: 0, cap: 0, dos: 0, plant: x.plant}); a.q += x.planned; a.cap += x.sto_qty; a.dos += x.dos; });
+  const req = {}; D.sto_lines.forEach(l => req[l.store] = (req[l.store] || 0) + l.req_qty);
+  D.short.filter(x => x.sto_no === '-').forEach(x => req[x.store] = (req[x.store] || 0) + x.req_qty);
+  let rows = Object.entries(st);
+  rows.sort(STORE_SORT === 'qty' ? (a, b) => b[1].q - a[1].q : (a, b) => a[0].localeCompare(b[0]));
+  const max = Math.max(1, ...rows.map(r => r[1].q));
+  $('#stores').innerHTML = rows.map(([k, a]) => { const fill = req[k] ? Math.round(a.q / req[k] * 1000) / 10 : 0;
+    return hbar(`${k}${a.plant !== k ? ` <span style="color:var(--muted)">→ ${a.plant}</span>` : ''}`, a.q, max, 'var(--b450)', `${fmt(a.q)} <small>${a.dos} DO</small>`,
+      `<b>${k}</b>${a.plant !== k ? ' via hub ' + a.plant : ''}<br>${fmt(a.q)} pcs on picklist · ${a.dos} DO groups<br>requested ${fmt(req[k] || 0)} · fill ${fill}%`); }).join('');
+  bindTips($('#stores'));
+}
+$('#storeSort').onclick = () => { STORE_SORT = STORE_SORT === 'qty' ? 'az' : 'qty'; $('#storeSort').textContent = STORE_SORT === 'qty' ? 'Sort A–Z' : 'Sort by qty'; drawStores(); };
+
+function niceTicks(max) { const p = Math.pow(10, Math.floor(Math.log10(Math.max(max, 1)))); const st = [0.1, 0.2, 0.5, 1, 2, 5, 10].map(m => m * p).filter(s => s >= 1).find(s => max / s <= 6) || p * 10; const out = []; for (let v = 0; v <= max + st * 0.999; v += st) out.push(Math.round(v)); if (out.length < 2) out.push(st); return out; }
+function fmtK(v) { return v >= 1000 ? (v / 1000).toLocaleString('en-IN', {maximumFractionDigits: 1}) + 'k' : v; }
+
+
+/* =====================================================================
+   HISTORY (date-wise run log)
+   ===================================================================== */
+let H = null;
+async function loadHist() {
+  const j = await (await fetch('/api/history')).json();
+  H = j.runs || [];
+  $('#hLoc').textContent = `${fmt(j.total)} run${j.total === 1 ? '' : 's'} logged · folder ${j.log_dir}`;
+  const dates = [...new Set(H.map(r => r.date))];
+  const cur = $('#hDate').value;
+  $('#hDate').innerHTML = `<option value="">All dates</option>` + dates.map(d => `<option ${d === cur ? 'selected' : ''}>${d}</option>`).join('');
+  drawHist();
+}
+function drawHist() {
+  const d = $('#hDate').value, q = $('#hQ').value.trim().toLowerCase();
+  const rows = H.filter(r => (!d || r.date === d) && (!q || [r.file, r.dc, r.user, r.run_id].join(' ').toLowerCase().includes(q)));
+  const sum = k => rows.reduce((a, r) => a + (+r[k] || 0), 0);
+  const req = sum('qty_requested'), pick = sum('qty_on_picklist');
+  $('#hKpis').innerHTML = [['Runs', rows.length, d || 'all dates'], ['Bin pick lines', sum('bin_lines'), 'rows in picklist files'],
+    ['Pieces on picklist', pick, `of ${fmt(req)} requested`], ['Fill rate', req ? (Math.round(pick / req * 1000) / 10) + '%' : '–', `${fmt(sum('qty_not_picked'))} pcs not picked`]]
+    .map(([l, v, s2]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${typeof v === 'number' ? fmt(v) : v}</div><div class="s">${esc(s2)}</div></div>`).join('');
+  let html = `<thead><tr><th>Time</th><th>File</th><th>DC</th><th class="num">Rows</th><th>Errors</th><th class="num">Stores</th><th class="num">DOs</th><th>Portal DO range</th><th class="num">Bin lines</th><th class="num">On picklist</th><th class="num">Fill %</th><th>Closing stock</th><th>User</th><th>Listing</th><th>SAP</th><th>Downloads</th></tr></thead><tbody>`;
+  let lastDate = null;
+  rows.forEach(r => {
+    if (r.date !== lastDate) { lastDate = r.date; const dr = rows.filter(x => x.date === r.date);
+      html += `<tr class="day"><td colspan="16">${r.date} · ${dr.length} run${dr.length > 1 ? 's' : ''} · ${fmt(dr.reduce((a, x) => a + (+x.qty_on_picklist || 0), 0))} pcs on picklists</td></tr>`; }
+    const e = +r.errors;
+    html += `<tr><td>${esc(r.time.slice(0, 5))}</td><td title="${esc(r.file)}" style="max-width:230px;overflow:hidden;text-overflow:ellipsis">${esc(r.file)}</td><td>${esc(r.dc)}</td>
+      <td class="num">${fmt(r.rows)}</td><td>${e ? `<span class="bad-t">✖ ${fmt(e)}</span>` : '<span class="ok-t">✔ 0</span>'}</td>
+      <td class="num">${fmt(r.stores)}</td><td class="num">${fmt(r.do_groups)}</td><td style="font-family:var(--mono);font-size:12px;white-space:nowrap">${r.do_from ? esc(r.do_from) + ' – ' + esc(r.do_to) : '–'}</td><td class="num">${fmt(r.bin_lines)}</td><td class="num">${fmt(r.qty_on_picklist)}</td><td class="num">${esc(r.fill_pct)}${+r.qty_not_picked ? `<br><a class="dl" href="#notpicked=${r.run_id}" onclick="openNotPicked('${r.run_id}');return false" title="Why was quantity not picked?">📉 ${fmt(r.qty_not_picked)} not picked</a>` : ''}</td>
+      <td>${esc(r.closing_stock)}</td><td>${esc(r.user)}</td>
+      <td>${lstChip(r.listing)}<br><a class="dl" href="#listing=${r.run_id}" onclick="openListing('${r.run_id}');return false">🏷 Listing check</a></td>
+      <td>${sapChip(r.sap)}<br><a class="dl" href="#send=${r.run_id}" onclick="openSend('${r.run_id}');return false">🚀 Send to SAP</a></td>
+      <td><a class="dl" href="/api/history/${r.run_id}/picklist">Picklist</a><a class="dl" href="/api/history/${r.run_id}/txt">.txt</a><a class="dl" href="/api/history/${r.run_id}/detail">Detail</a><a class="dl" href="/api/history/${r.run_id}/upload">Upload file</a><a class="dl" href="#dash=${r.run_id}" onclick="openRunDash('${r.run_id}');return false">Dashboard</a>${r.sap && !r.sap.test ? '' : `<br><a class="dl" href="#" style="color:#8a5a00" title="Not posted to SAP - take it out of the log" onclick="archiveRun('${r.run_id}');return false">🗄 Archive</a>`}</td></tr>`;
+  });
+  html += rows.length ? '</tbody>' : `<tr><td colspan="16" style="text-align:center;padding:30px;color:var(--ink2)">No runs logged${d ? ' on ' + d : ''} yet.</td></tr></tbody>`;
+  $('#hTbl').innerHTML = html;
+}
+$('#hDate').onchange = drawHist; $('#hQ').oninput = drawHist;
+async function archiveRun(id) {
+  const r = (H || []).find(x => x.run_id === id) || {};
+  const ok = await askConfirm('Archive this run?',
+    `<b>${esc(r.file || id)}</b><br>${esc(r.date)} ${esc((r.time || '').slice(0, 5))} · ${esc(r.dc)} · ${fmt(r.do_groups)} DOs (${esc(r.do_from || '–')} – ${esc(r.do_to || '–')})<br><br>
+     It was <b>not posted to SAP</b>. It leaves History, the dashboard and the DO log; its files move to the archive folder (RUN_LOG_ARCHIVE).
+     Nothing changes in SAP. Its portal DO numbers are not used again.`, 'Yes, archive', false);
+  if (!ok) return;
+  const j = await (await fetch('/api/history/' + id + '/archive', {method: 'POST'})).json();
+  if (!j.ok) alert(j.message || 'Could not archive');
+  loadHist();
+}
+function openRunDash(id) { DASH_ID = id; setMode('dash'); }
+
+/* ---------- WHY NOT PICKED (per run) ---------- */
+let NP = {id: null};
+async function openNotPicked(id, rebuild) {
+  NP.id = id;
+  if (MODE !== 'hist') setMode('hist');
+  history.replaceState(null, '', '#notpicked=' + id);
+  const run = (H || []).find(r => r.run_id === id);
+  $('#npRun').textContent = run ? `${run.date} ${run.time.slice(0, 5)} · ${run.file} · ${run.dc} · requested ${fmt(run.qty_requested)} · on picklist ${fmt(run.qty_on_picklist)} · closing stock ${run.closing_stock}` : id;
+  $('#npModal').classList.add('open');
+  $('#npSum').innerHTML = ''; $('#npReasons').innerHTML = '<tbody><tr><td style="padding:16px;color:var(--ink2)">Building the report from the closing stock…</td></tr></tbody>'; $('#npArts').innerHTML = '';
+  const j = await (await fetch('/api/notpicked/' + id, {method: rebuild ? 'POST' : 'GET'})).json();
+  if (!j.ok) { $('#npReasons').innerHTML = `<tbody><tr><td class="bad-t" style="padding:16px">✖ ${esc(j.message)}</td></tr></tbody>`; return; }
+  const p = j.report, tot = p.total || 0;
+  $('#npSum').innerHTML = [['Not picked', fmt(tot) + ' pcs'], ['Lines', fmt(p.lines)], ['Articles', fmt(p.articles)], ['Stores', fmt(p.stores)]]
+    .map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+  $('#npReasons').innerHTML = `<thead><tr><th>Reason</th><th>Detail (closing stock)</th><th class="num">Pieces</th><th class="num">Share</th><th class="num">Lines</th><th class="num">Articles</th><th class="num">Stores</th></tr></thead><tbody>${
+    p.reasons.map(x => `<tr><td><b>${esc(x.main)}</b></td><td style="white-space:normal">${esc(x.sub)}</td><td class="num">${fmt(x.pcs)}</td>
+      <td class="num">${tot ? (Math.round(x.pcs / tot * 1000) / 10) + '%' : ''}</td><td class="num">${fmt(x.lines)}</td><td class="num">${fmt(x.articles)}</td><td class="num">${fmt(x.stores)}</td></tr>`).join('')}</tbody>`;
+  $('#npArts').innerHTML = `<thead><tr><th>Article</th><th class="num">Requested (file)</th><th class="num">On picklist</th><th class="num">Not picked</th><th class="num">Stores</th><th class="num">DC stock total</th><th>Reason</th><th>Detail</th></tr></thead><tbody>${
+    (p.top_articles || []).slice(0, 100).map(x => `<tr><td class="m">${esc(x.matnr)}</td><td class="num">${fmt(x.req)}</td><td class="num">${fmt(x.picked)}</td><td class="num"><b>${fmt(x.pcs)}</b></td>
+      <td class="num">${fmt(x.stores)}</td><td class="num">${fmt(x.dc_stock)}</td><td>${esc(x.main)}</td><td style="white-space:normal;min-width:220px">${esc(x.sub)}</td></tr>`).join('')}</tbody>`;
+  $('#npExp').href = '/api/notpicked/' + id + '/file';
+  $('#npInfo').textContent = `report built ${p.created} · Excel: SUMMARY, BY ARTICLE (pick / non-pick / blocked / V04 & other stock), BY STORE, ALL LINES`;
+}
+$('#npRe').onclick = () => openNotPicked(NP.id, true);
+$('#npClose').onclick = () => { $('#npModal').classList.remove('open'); history.replaceState(null, '', '#hist'); };
+/* ---------- SAP DO LOG (portal DO -> live SAP STO / DO / TO) ---------- */
+let HTAB = 'runs', DL_T = null;
+document.querySelectorAll('#hTabs button').forEach(b => b.onclick = () => setHTab(b.dataset.h));
+function setHTab(t) {
+  HTAB = t;
+  document.querySelectorAll('#hTabs button').forEach(b => b.classList.toggle('on', b.dataset.h === t));
+  $('#hRuns').classList.toggle('hidden', t !== 'runs');
+  $('#hDolog').classList.toggle('hidden', t !== 'dolog');
+  history.replaceState(null, '', t === 'dolog' ? '#dolog' : '#hist');
+  if (t === 'dolog') loadDolog();
+}
+const DL_CLS = {S: 'S', W: 'W', D: 'T', E: 'E'};
+function dlParams() {
+  return new URLSearchParams({date: $('#dlDate').value, batch: $('#dlBatch').value, alloc: $('#dlAlloc').value, dostat: $('#dlDostat').value, qstat: $('#dlQstat').value, deleted: $('#dlDel').checked ? '1' : '', status: $('#dlStatus').value, dc: $('#dlDc').value,
+    env: $('#dlEnv').value, etype: $('#dlEtype').value, q: $('#dlQ').value.trim()}).toString();
+}
+async function loadDolog() {
+  const p = dlParams();
+  $('#dlExp').href = '/api/dolog/export?' + p;
+  $('#dlExpArt').href = '/api/dolog/export_art?' + p;
+  const j = await (await fetch('/api/dolog?' + p)).json();
+  const keep = (sel, opts, all) => { const v = $(sel).value; $(sel).innerHTML = `<option value="">${all}</option>` + opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join(''); };
+  keep('#dlDate', j.dates, 'All dates'); keep('#dlDc', j.dcs, 'All DCs'); keep('#dlEnv', j.envs, 'All SAP systems');
+  keep('#dlBatch', j.batches || [], 'All batches'); keep('#dlAlloc', j.allocs || [], 'All allocation nos');
+  const c = j.counts || {};
+  const pct = c.pdos ? Math.round(c.created / c.pdos * 1000) / 10 + '%' : '–';
+  $('#dlKpis').innerHTML = [['Portal DOs posted', c.pdos, `${fmt(j.total)} in the log`], ['DO created', c.created, pct + ' of posted'],
+    ['STO + DO + TO', c.full, 'complete'], ['DO created – TO failed', c.nto, 'create the TO manually'], ['DO created earlier', c.earlier, 'already posted'],
+    ['Failed – not created', c.failed, 'see message'], ['PGI done', j.pgi_done, 'live SAP status'],
+    ['Portal DO qty', j.pqty, 'picklist qty posted'], ['SAP DO qty', j.sqty, j.qty_error ? 'qty not available' : 'incl. split deliveries · ' + (j.qty_asof || '')],
+    ['Diff: Portal - SAP DO', j.qdiff, fmt(j.qmis) + ' DOs differ'],
+    ['Deleted in SAP', j.deleted, j.status_error ? 'SAP not reachable' : 'removed from this log']]
+    .map(([l, v, s2]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${fmt(v)}</div><div class="s">${esc(s2)}</div></div>`).join('');
+  $('#dlTbl').innerHTML = `<thead><tr><th>Batch</th><th>Alloc no</th><th>Posted on</th><th>Portal DO</th><th>Result</th><th>SAP STO</th><th>SAP DO</th><th>SAP TO</th><th class="num">Portal DO qty</th><th class="num">SAP DO qty</th><th class="num">Diff</th><th>Portal vs SAP</th><th>Store</th><th>DC</th><th>DO status (SAP now)</th><th>Issue</th><th>Bin</th><th>Article</th><th>Plant</th><th class="num">Need qty</th><th class="num">Avail qty</th><th class="num">Short</th><th>Message</th><th>SAP</th><th>By</th><th class="num">Attempts</th><th>Picklist file</th></tr></thead><tbody>${
+    (j.rows || []).map(r => `<tr><td title="${esc(r.batch)}" style="white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis">${esc(r.batch)}</td><td class="m">${esc(r.alloc)}</td><td style="white-space:nowrap">${esc(r.posted)}</td><td class="m">${esc(r.pdo)}</td>
+      <td><span class="sc ${DL_CLS[r.status] || 'E'}">${esc(r.result)}</span></td><td class="m">${esc(r.sto)}</td><td class="m">${esc(r.do)}</td><td class="m">${esc(r.to)}</td>
+      <td class="num">${r.pqty === '' ? '' : fmt(r.pqty)}</td><td class="num">${r.sqty === '' ? '' : fmt(r.sqty)}</td><td class="num" style="font-weight:600;color:${r.qdiff ? '#c0392b' : 'inherit'}">${r.qdiff === '' ? '' : fmt(r.qdiff)}</td>
+      <td style="white-space:nowrap;font-weight:600;color:${r.qstat === 'Match' ? 'var(--good-ink)' : r.qstat ? '#c0392b' : 'inherit'}">${esc(r.qstat || '')}</td>
+      <td>${esc(r.store)}</td><td>${esc(r.dc)}</td><td style="white-space:nowrap;font-weight:600;color:${/^PGI done/.test(r.do_status) ? 'var(--good-ink)' : /Deleted/.test(r.do_status) ? '#c0392b' : 'inherit'}">${esc(r.do_status || '')}</td><td style="white-space:nowrap">${esc(r.err_type)}${r.n_issues > 1 ? ` <small title="more issues in the message">+${r.n_issues - 1}</small>` : ''}</td>
+      <td class="m">${esc(r.bin)}</td><td class="m">${esc(r.article)}</td><td>${esc(r.plant)}</td>
+      <td class="num">${r.need === '' ? '' : fmt(r.need)}</td><td class="num">${r.avail === '' ? '' : fmt(r.avail)}</td><td class="num" style="color:#c0392b;font-weight:600">${r.short === '' ? '' : fmt(r.short)}</td>
+      <td style="white-space:normal;min-width:240px;color:var(--ink2);font-size:12px">${esc(r.msg)}</td><td>${esc(r.env)}</td><td>${esc(r.user)}</td>
+      <td class="num">${fmt(r.attempts)}</td><td title="${esc(r.file)}" style="max-width:200px;overflow:hidden;text-overflow:ellipsis">${esc(r.file)}</td></tr>`).join('') ||
+    `<tr><td colspan="27" style="text-align:center;padding:30px;color:var(--ink2)">${j.total ? 'No portal DOs match the filter.' : 'Nothing posted to SAP yet — use 🚀 Send to SAP → Post on a run.'}</td></tr>`}</tbody>`;
+  $('#dlLoc').textContent = j.limited ? `showing the newest 3,000 of ${fmt(j.shown)} — the Excel download has all` : `${fmt(j.shown)} portal DO${j.shown === 1 ? '' : 's'} shown`;
+}
+['#dlDate', '#dlBatch', '#dlAlloc', '#dlDostat', '#dlQstat', '#dlDel', '#dlStatus', '#dlEtype', '#dlDc', '#dlEnv'].forEach(s2 => $(s2).onchange = loadDolog);
+$('#dlQ').oninput = () => { clearTimeout(DL_T); DL_T = setTimeout(loadDolog, 300); };
+
+
+/* =====================================================================
+   SEND TO SAP (STO / DO / TO) - simulate or post a logged run
+   ===================================================================== */
+const ST_TXT = {S: 'Posted', W: 'DO ok – TO failed', E: 'Error', T: 'Simulation OK', D: 'Already posted'};
+function sapChip(s) {
+  if (!s) return '<span class="sc N">Not sent</span>';
+  if (s.state === 'running') return `<span class="sc T">⏳ ${s.test ? 'Simulating' : 'Posting'} ${s.done}/${s.total}</span>`;
+  const c = s.counts || {};
+  const env = (s.env || '').toUpperCase();
+  if (s.test) return `<span class="sc ${c.E ? 'E' : 'T'}">${env} simulated · ${c.T || 0} ok${c.E ? ' · ' + c.E + ' err' : ''}</span>`;
+  const ok = (c.S || 0) + (c.D || 0);
+  return `<span class="sc ${c.E ? 'E' : c.W ? 'W' : 'S'}">${env} posted · ${ok} ok${c.W ? ' · ' + c.W + ' no TO' : ''}${c.E ? ' · ' + c.E + ' err' : ''}</span>`;
+}
+let SEND = {id: null, timer: null, canPost: false, sap: null};
+async function openSend(id) {
+  SEND.id = id; clearTimeout(SEND.timer);
+  if (MODE !== 'hist') setMode('hist');
+  history.replaceState(null, '', '#send=' + id);
+  const run = (H || []).find(r => r.run_id === id);
+  $('#sRun').textContent = run ? `${run.date} ${run.time.slice(0, 5)} · ${run.file} · ${run.dc} · ${run.stores} stores · ${run.do_groups} DOs (${run.do_from || '–'} – ${run.do_to || '–'}) · ${fmt(run.bin_lines)} bin lines` : id;
+  $('#sModal').classList.add('open');
+  await refreshSend();
+}
+async function refreshSend() {
+  const j = await (await fetch('/api/push/' + SEND.id)).json();
+  SEND.canPost = j.can_post; SEND.sap = j.sap;
+  const s = j.sap || {}, env = s.enabled ? (s.env || '').toLowerCase() : 'off';
+  $('#sEnv').className = 'senv ' + env;
+  $('#sEnv').textContent = s.enabled ? `SAP ${env.toUpperCase()} · ${s.mode === 'sicf' ? 'SICF' : 'RFC proxy'}` : 'SAP connection not set up';
+  const run = (H || []).find(r => r.run_id === SEND.id) || {};
+  const errs = +run.errors || 0;
+  $('#sInfo').innerHTML = `Each <b>portal DO number gets its own STO</b>, one <b>DO</b> and one confirmed <b>TO from exactly the picklist bins</b> (a store with 10 portal DOs = 10 STOs).
+    Before each STO SAP re-checks live stock in the bins — a DO with a short bin is not created.<br>
+    <b>Simulate</b> runs the STO check and bin check only. <b>Post</b> creates the documents. Posting the same run again never creates duplicates.
+    ${errs ? `<br><span class="bad-t">✖ This run has ${errs} validation error(s) — posting is blocked; simulate is allowed.</span>` : ''}
+    ${env === 'prod' ? '<br><span class="bad-t">⚠ PRODUCTION — Post creates real documents.</span>' : ''}`;
+  const job = j.job;
+  const running = job && job.state === 'running';
+  $('#sSim').disabled = !s.enabled || running;
+  $('#sPost').disabled = !s.enabled || running || !SEND.canPost || errs > 0;
+  $('#sPerm').textContent = !s.enabled ? 'Admin: set up the SAP connection first (Users → SAP connection).' : !SEND.canPost ? 'You can simulate. Posting needs admin permission (Users page).' : '';
+  drawSend(job);
+  if (running) SEND.timer = setTimeout(refreshSend, 2000); else { if (H) loadHist(); if (HTAB === 'dolog') loadDolog(); }
+}
+function drawSend(job) {
+  $('#sProg').classList.toggle('hidden', !job);
+  if (!job) { $('#sSum').innerHTML = ''; $('#sTbl').innerHTML = '<tbody><tr><td style="padding:20px;color:var(--ink2)">Not sent to SAP yet. Start with Simulate.</td></tr></tbody>'; $('#sExp').classList.add('hidden'); $('#sErr').textContent = ''; return; }
+  const pct = job.total ? Math.round(job.done / job.total * 100) : 100;
+  $('#sBarI').style.width = pct + '%';
+  $('#sProgT').textContent = `${job.test ? 'Simulation' : 'Posting'} · ${(job.env || '').toUpperCase()} · ${job.done}/${job.total} portal DOs · started ${job.started} by ${job.user}${job.finished ? ' · finished ' + job.finished : ''}` +
+    (job.state === 'running' ? ' · runs on the server — you can close this window or the browser, progress shows bottom-right' : '') +
+    (job.state === 'interrupted' ? ' · ⚠ INTERRUPTED (portal restarted) — press the same button again to continue; DOs already created are skipped' : '');
+  const c = job.counts || {};
+  $('#sSum').innerHTML = [['Posted (STO+DO+TO)', c.S || 0], ['Simulation OK', c.T || 0], ['DO ok – TO failed', c.W || 0], ['Errors', c.E || 0], ['Already posted', c.D || 0]]
+    .filter(([, v], i) => v || i < 1 || (job.test ? i === 1 : i !== 1)).map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${fmt(v)}</div></div>`).join('');
+  const res = [...(job.results || [])].sort((a, b) => ({E: 0, W: 1}[a.status] ?? 2) - ({E: 0, W: 1}[b.status] ?? 2) || String(a.pdo).localeCompare(String(b.pdo)));
+  $('#sTbl').innerHTML = `<thead><tr><th>Portal DO</th><th>Store</th><th>DO group</th><th>Status</th><th>STO</th><th>DO</th><th>TO</th><th>Issue</th><th>Bin</th><th>Article</th><th>Plant</th><th class="num">Need qty</th><th class="num">Avail qty</th><th class="num">Short</th><th>Message</th></tr></thead><tbody>${
+    res.map(x => `<tr><td class="m">${esc(x.pdo)}</td><td>${esc(x.store)}</td><td>${esc(x.grp)}</td><td><span class="sc ${esc(x.status)}">${ST_TXT[x.status] || esc(x.status)}</span></td>
+      <td class="m">${esc(x.ebeln)}</td><td class="m">${esc(x.vbeln)}</td><td class="m">${esc(String(x.tanum || '').replace(/^0+/, ''))}</td>
+      <td style="white-space:nowrap">${esc(x.err_type || '')}${x.n_issues > 1 ? ` <small title="more issues in the message">+${x.n_issues - 1}</small>` : ''}</td>
+      <td class="m">${esc(x.bin || '')}</td><td class="m">${esc(x.article || '')}</td><td>${esc(x.plant || '')}</td>
+      <td class="num">${x.need === '' || x.need == null ? '' : fmt(x.need)}</td><td class="num">${x.avail === '' || x.avail == null ? '' : fmt(x.avail)}</td>
+      <td class="num" style="color:#c0392b;font-weight:600">${x.short === '' || x.short == null ? '' : fmt(x.short)}</td>
+      <td style="white-space:normal;min-width:240px;color:var(--ink2);font-size:12px">${esc(x.msg)}</td></tr>`).join('') ||
+    `<tr><td colspan="15" style="padding:16px;color:var(--ink2)">${job.state === 'running' ? 'Working…' : 'No results'}</td></tr>`}</tbody>`;
+  $('#sExp').classList.toggle('hidden', job.state === 'running' || !res.length);
+  $('#sExp').href = '/api/push/' + SEND.id + '/export';
+  $('#sErr').textContent = (job.errors || []).length ? `${job.errors.length} store call(s) failed — see messages` : '';
+}
+function askConfirm(title, html, okLabel, danger) {
+  return new Promise(res => {
+    $('#cTitle').textContent = title; $('#cBody').innerHTML = html; $('#cOk').textContent = okLabel;
+    $('#cOk').className = 'btn ' + (danger ? 'cdanger' : 'cok');
+    const done = v => { $('#cModal').classList.remove('open'); res(v); };
+    $('#cOk').onclick = () => done(true); $('#cNo').onclick = () => done(false);
+    $('#cModal').onclick = e => { if (e.target.id === 'cModal') done(false); };
+    $('#cModal').classList.add('open'); $('#cNo').focus();
+  });
+}
+async function startSend(test) {
+  const s = SEND.sap || {}, env = String(s.env || '').toUpperCase();
+  const run = (H || []).find(r => r.run_id === SEND.id) || {};
+  const what = `<b>${esc(run.file || SEND.id)}</b><br>${esc(run.stores || '?')} stores · ${esc(run.do_groups || '?')} DOs (${esc(run.do_from || '–')} – ${esc(run.do_to || '–')}) · ${fmt(run.bin_lines)} bin lines`;
+  const ok = test
+    ? await askConfirm('Are you sure you want to send this to SAP?',
+        `${what}<br><br>The picklist will be sent to <b>SAP ${env}</b> as a <b>simulation</b>: SAP checks the STO and the live bin stock. <b>Nothing is posted.</b>`,
+        'Yes, send simulation', false)
+    : await askConfirm('Are you sure you want to send this to SAP?',
+        `${what}<br><br>This will be sent to <b>SAP ${env}</b> and <b>create real documents</b>: STO, DO and confirmed TO for every portal DO.<br>Already-posted DOs are skipped.` +
+        (env === 'PROD' ? '<br><br><span class="bad-t">⚠ PRODUCTION SYSTEM</span>' : ''),
+        `Yes, post to SAP ${env}`, true);
+  if (!ok) return;
+  $('#sSim').disabled = $('#sPost').disabled = true;
+  const r = await fetch('/api/push/' + SEND.id, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({test})});
+  const j = await r.json();
+  if (!j.ok) { alert(j.message || 'Could not start'); }
+  refreshSend();
+}
+$('#sSim').onclick = () => startSend(true);
+$('#sPost').onclick = () => startSend(false);
+window.onJobTick = (running, was) => {      // DO log follows a running job live
+  if (MODE === 'hist' && HTAB === 'dolog' && (running || was)) loadDolog();
+};
+$('#sClose').onclick = () => { clearTimeout(SEND.timer); $('#sModal').classList.remove('open'); history.replaceState(null, '', '#hist'); };
+
+
+/* =====================================================================
+   ARTICLE LISTING CHECK (MARC at DC / STO plant / store) - view only
+   ===================================================================== */
+function lstChip(l) {
+  if (!l) return '<span class="sc N">Not checked</span>';
+  if (l.state === 'running') return `<span class="sc T">⏳ Checking ${l.done}/${l.total}</span>`;
+  if (l.error) return '<span class="sc E">Check failed</span>';
+  const s = l.summary || {};
+  if (s.pdos_error) return `<span class="sc E">${fmt(s.pdos_error)} DO${s.pdos_error > 1 ? 's' : ''} not listed</span>`;
+  if (s.pdos_warning) return `<span class="sc W">${fmt(s.pdos_warning)} DO${s.pdos_warning > 1 ? 's' : ''} status</span>`;
+  return '<span class="sc S">All listed</span>';
+}
+let LST = {id: null, timer: null};
+async function openListing(id) {
+  LST.id = id; clearTimeout(LST.timer);
+  if (MODE !== 'hist') setMode('hist');
+  history.replaceState(null, '', '#listing=' + id);
+  const run = (H || []).find(r => r.run_id === id);
+  $('#lRun').textContent = run ? `${run.date} ${run.time.slice(0, 5)} · ${run.file} · ${run.dc} · ${run.stores} stores · ${run.do_groups} DOs (${run.do_from || '–'} – ${run.do_to || '–'})` : id;
+  $('#lModal').classList.add('open');
+  await refreshListing();
+}
+async function refreshListing() {
+  const j = (await (await fetch('/api/listing/' + LST.id)).json()).job;
+  const running = j && j.state === 'running';
+  $('#lStart').disabled = running;
+  $('#lStart').textContent = j && !running ? '🔄 Check again' : '🔎 Check listing in SAP';
+  drawListing(j);
+  if (running) LST.timer = setTimeout(refreshListing, 2000); else if (H) loadHist();
+}
+function drawListing(j) {
+  const env = j ? String(j.env || '').toUpperCase() : '';
+  $('#lEnv').className = 'senv ' + (env ? env.toLowerCase() : 'off');
+  $('#lEnv').textContent = env ? `SAP ${env} · MARC` : 'MARC (SAP)';
+  $('#lProg').classList.toggle('hidden', !j);
+  $('#lExp').classList.add('hidden'); $('#lUp').classList.add('hidden'); $('#lErr').textContent = ''; $('#lRole').textContent = '';
+  if (!j) { $('#lSum').innerHTML = ''; $('#lTbl').innerHTML = '<tbody><tr><td style="padding:20px;color:var(--ink2)">Not checked yet — press <b>Check listing in SAP</b>.</td></tr></tbody>'; return; }
+  const pct = j.total ? Math.round(j.done / j.total * 100) : (j.state === 'running' ? 0 : 100);
+  $('#lBarI').style.width = pct + '%';
+  $('#lProgT').textContent = `${j.state === 'running' ? 'Reading MARC' : 'Checked'} · SAP ${env} · ${j.done}/${j.total} plant×article groups · started ${j.started}${j.finished ? ' · finished ' + j.finished : ''}`;
+  if (j.error) { $('#lErr').innerHTML = `<span class="bad-t">✖ ${esc(j.error)}</span>`; $('#lSum').innerHTML = ''; $('#lTbl').innerHTML = ''; return; }
+  if (j.state === 'running') { $('#lSum').innerHTML = ''; $('#lTbl').innerHTML = '<tbody><tr><td style="padding:16px;color:var(--ink2)">Working…</td></tr></tbody>'; return; }
+  const s = j.summary || {};
+  $('#lSum').innerHTML = [['Portal DOs', s.pdos], ['DOs with errors', s.pdos_error], ['DOs with status warnings', s.pdos_warning], ['Clean DOs', (s.pdos || 0) - (s.pdos_error || 0) - (s.pdos_warning || 0)],
+    ['Not listed', s.not_listed], ['Deletion flag', s.deletion], ['Status set', s.status]]
+    .map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${fmt(v)}</div></div>`).join('');
+  $('#lRole').textContent = Object.entries(s.by_role || {}).map(([k, b]) => `${k}: ${fmt(b.checked)} checked · ${fmt(b.not_listed)} not listed · ${fmt(b.deletion)} deletion · ${fmt(b.status)} status`).join('   |   ');
+  const is = j.issues || [];
+  $('#lTbl').innerHTML = `<thead><tr><th>Plant</th><th>Role</th><th>Article</th><th>Status</th><th class="num">Pcs</th><th class="num">Stores</th><th class="num">Portal DOs</th><th>Portal DO no.</th></tr></thead><tbody>${
+    is.map(x => `<tr><td class="m">${esc(x.plant)}</td><td>${esc(x.roles)}</td><td class="m">${esc(x.matnr)}</td>
+      <td><span class="sc ${x.level === 'E' ? 'E' : 'W'}">${esc(x.status)}</span></td><td class="num">${fmt(x.qty)}</td><td class="num">${fmt(x.stores)}</td><td class="num">${fmt(x.pdos)}</td>
+      <td style="font-family:var(--mono);font-size:12px">${esc(x.pdo_list)}</td></tr>`).join('') ||
+    '<tr><td colspan="8" style="padding:18px" class="ok-t">✔ Every article is listed at the DC, STO plant and store — ready for STO / DO / TO.</td></tr>'}</tbody>`;
+  $('#lExp').classList.remove('hidden');
+  $('#lExp').href = '/api/listing/' + LST.id + '/file';
+  const up = s.upload || null;
+  $('#lUp').classList.toggle('hidden', !s.upload_file || !up || !up.article_plant);
+  $('#lUp').href = '/api/listing/' + LST.id + '/upload';
+  if (up && up.article_plant) $('#lUp').textContent = `⬇ Error article × plant for upload (${fmt(up.article_plant)} rows · ${fmt(up.articles)} articles · ${fmt(up.plants)} plants)`;
+  if (is.length >= 1500) $('#lErr').textContent = 'Showing the first 1,500 issues — the Excel has all of them.';
+}
+$('#lStart').onclick = async () => {
+  $('#lStart').disabled = true;
+  const j = await (await fetch('/api/listing/' + LST.id, {method: 'POST'})).json();
+  if (!j.ok && !j.job) alert(j.message || 'Could not start');
+  refreshListing();
+};
+$('#lClose').onclick = () => { clearTimeout(LST.timer); $('#lModal').classList.remove('open'); history.replaceState(null, '', '#hist'); };
+
+
+/* =====================================================================
+   MASTERS
+   ===================================================================== */
+let MC = null, MV = null;
+const FRESH_LABEL = {ok: 'Fresh', warn: 'Getting old', old: 'Stale', static: 'Static copy'};
+async function loadMasters(force) {
+  $('#mGrid').innerHTML = '<div class="note">Loading master status from Snowflake…</div>';
+  const j = await (await fetch('/api/masters' + (force ? '?refresh=1' : ''))).json();
+  if (!j.ok) { $('#mGrid').innerHTML = `<div class="banner err show">⛔ <div>${esc(j.error)}</div></div>`; return; }
+  MC = j;
+  $('#mChecked').textContent = `status checked ${j.checked}`;
+  $('#mGrid').innerHTML = j.masters.map(m => `<div class="mc">
+      <div class="top"><span class="nm">${esc(m.name)}</span><span style="flex:1"></span>
+        <span class="fr ${m.fresh}" title="age ${m.age_days} days">${FRESH_LABEL[m.fresh]}${m.fresh === 'old' || m.fresh === 'warn' ? ' · ' + Math.round(m.age_days) + ' days' : ''}</span></div>
+      <div><span class="sap">SAP ${esc(m.sap)}</span></div>
+      <div class="used">${esc(m.used)}</div>
+      <div class="mrule"><b>Rule:</b> ${esc(m.rule)}</div>
+      ${m.detail ? `<div class="mrule"><b>${esc(m.detail)}</b></div>` : ''}
+      <div class="meta"><span>${esc(m.source)}<br>${m.rows != null ? fmt(m.rows) + ' rows · ' : ''}refreshed ${esc(m.refreshed)}</span>
+        <button class="btn" data-k="${m.key}" style="padding:6px 10px;font-size:12.5px">View data</button></div></div>`).join('');
+  document.querySelectorAll('#mGrid button[data-k]').forEach(b => b.onclick = () => openMaster(b.dataset.k));
+  $('#mNot').innerHTML = j.not_used.map(n => `<div class="nu"><code>${esc(n.sap)}</code><span>${esc(n.note)}</span></div>`).join('');
+}
+function openMaster(k) {
+  MV = MC.masters.find(m => m.key === k);
+  $('#mView').classList.remove('hidden');
+  $('#mvTitle').textContent = `${MV.name} · ${MV.sap}`;
+  $('#mvDc').classList.toggle('hidden', !['lagp', 'binseq'].includes(k));
+  $('#mvQ').value = '';
+  $('#mvQ').placeholder = {lagp: 'Bin (e.g. A0-0705)', binseq: 'Bin or sequence', msa: 'Prefix or section (e.g. A3, D)',
+    pack: 'Article', hub: 'Store, hub, RDC or name', dc: '—', mara: 'Article (required)', mbew: 'Article (required)', t001w: 'Plant or name'}[k] || 'Search…';
+  searchMaster();
+  $('#mView').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+async function searchMaster() {
+  $('#mvInfo').textContent = 'searching…'; $('#mvTbl').innerHTML = '';
+  const u = `/api/masters/${MV.key}?q=${encodeURIComponent($('#mvQ').value)}&dc=${$('#mvDc').value}`;
+  const j = await (await fetch(u)).json();
+  if (!j.ok) { $('#mvInfo').textContent = 'error: ' + j.error; return; }
+  $('#mvInfo').textContent = j.hint || `${fmt(j.total)} row${j.total === 1 ? '' : 's'}${j.limited ? ' (first 300 — refine the search)' : ''}`;
+  $('#mvTbl').innerHTML = `<thead><tr>${j.columns.map(c => `<th>${esc(c.replace(/_/g, ' '))}</th>`).join('')}</tr></thead><tbody>${
+    j.rows.map(r => `<tr>${r.map(v => { const t = String(v ?? '');
+      const cls = /^(YES|OK|AVAILABLE)$/.test(t) ? 'ok-t' : /^(NO|BLOCKED|MISSING|NOT AVAILABLE)$/.test(t) ? 'bad-t' : '';
+      return `<td class="${/^[A-Z]?\d/.test(t) && t.length > 6 ? 'm' : ''} ${cls}">${esc(t)}</td>`; }).join('')}</tr>`).join('') ||
+    `<tr><td colspan="${j.columns.length}" style="text-align:center;padding:24px;color:var(--ink2)">${j.hint ? esc(j.hint) : 'No rows'}</td></tr>`}</tbody>`;
+}
+$('#mvGo').onclick = searchMaster; $('#mvQ').onkeydown = e => { if (e.key === 'Enter') searchMaster(); };
+$('#mvDc').onchange = searchMaster; $('#mvClose').onclick = () => $('#mView').classList.add('hidden');
+$('#mRefresh').onclick = () => loadMasters(true);
+async function articleCheck() {
+  const q = $('#aQ').value.trim(); if (!q) return;
+  $('#aOut').innerHTML = '<div class="note">Checking…</div>';
+  const j = await (await fetch(`/api/masters/article?q=${encodeURIComponent(q)}&dc=${$('#aDc').value}`)).json();
+  if (!j.ok) { $('#aOut').innerHTML = `<div class="banner err show">⛔ <div>${esc(j.error)}</div></div>`; return; }
+  $('#aOut').innerHTML = `<div class="achk">${j.checks.map(c => `<div class="${c.ok ? 'ok' : 'bad'}">${c.ok ? '✔' : '✖'} ${esc(c.master)} · ${esc(c.label)}<b>${esc(c.value)}</b></div>`).join('')}</div>`;
+}
+$('#aGo').onclick = articleCheck; $('#aQ').onkeydown = e => { if (e.key === 'Enter') articleCheck(); };
+
+/* init */
+const ART0 = (location.hash.match(/^#mast=(\w+)$/) || [])[1];
+const SEND0 = (location.hash.match(/^#send=(\w+)$/) || [])[1];
+const LST0 = (location.hash.match(/^#listing=(\w+)$/) || [])[1];
+const NP0 = (location.hash.match(/^#notpicked=(\w+)$/) || [])[1];
+if (SEND0 || LST0 || NP0) MODE = 'hist';
+go(START ? +START - 1 : 0); setMode(MODE);
+if (ART0) { $('#aQ').value = ART0; articleCheck(); }
+if (SEND0) setTimeout(async () => { if (!H) await loadHist(); openSend(SEND0); }, 300);
+if (LST0) setTimeout(async () => { if (!H) await loadHist(); openListing(LST0); }, 300);
+if (location.hash === '#dolog') setTimeout(() => setHTab('dolog'), 200);
+if (NP0) setTimeout(async () => { if (!H) await loadHist(); openNotPicked(NP0); }, 300);
+</script>
+
+<div id="jobPill" style="display:none;position:fixed;right:18px;bottom:18px;z-index:9999;max-width:430px;background:#1F3A5F;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px #0004;font:13px/1.45 system-ui,Segoe UI,sans-serif;cursor:pointer"></div>
+<script>
+(function () {
+  const pill = document.getElementById('jobPill');
+  const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const mm = s => s == null ? '–' : s < 60 ? s + ' s' : Math.round(s / 60) + ' min';
+  let wasRunning = false;
+  async function tick() {
+    let jobs = [];
+    try { jobs = (await (await fetch('/api/push-active')).json()).jobs || []; } catch (x) {}
+    const run = jobs.filter(j => j.state === 'running');
+    const show = run.length ? run : jobs;
+    if (!show.length) { pill.style.display = 'none'; }
+    else {
+      pill.style.display = 'block';
+      pill.innerHTML = show.map(j => {
+        const c = j.counts || {}, ok = (c.S || 0) + (c.D || 0) + (c.T || 0), pct = j.total ? Math.round(j.done / j.total * 100) : 0;
+        const head = j.state === 'running'
+          ? `⏳ <b>${j.test ? 'Simulating' : 'Posting'} to SAP ${e(j.env.toUpperCase())}</b> · ${j.lanes} lanes`
+          : `✅ <b>${j.test ? 'Simulation' : 'Posting'} finished</b> · SAP ${e(j.env.toUpperCase())} · ${e(j.finished.slice(11, 16))}`;
+        return `<div style="margin:2px 0" data-run="${e(j.run_id)}">${head}<br><span style="opacity:.85">${e(j.file)}</span>
+          <div style="height:6px;background:#ffffff33;border-radius:4px;margin:6px 0"><div style="height:6px;width:${pct}%;background:#7fd38f;border-radius:4px"></div></div>
+          ${j.done}/${j.total} DOs · <b>${ok}</b> ok${c.W ? ` · <b style="color:#ffd27f">${c.W}</b> TO failed` : ''}${c.E ? ` · <b style="color:#ff9c9c">${c.E}</b> failed` : ''}
+          · ${j.state === 'running' ? 'running ' + mm(j.elapsed) + ' · left ~' + mm(j.eta) : 'took ' + mm(j.elapsed)}</div>`;
+      }).join('<hr style="border:0;border-top:1px solid #ffffff33;margin:6px 0">');
+    }
+    if (window.onJobTick) window.onJobTick(run.length > 0, wasRunning);
+    wasRunning = run.length > 0;
+    setTimeout(tick, run.length ? 4000 : 15000);
+  }
+  pill.onclick = ev => {
+    const d = ev.target.closest('[data-run]');
+    if (d) location.href = '/flow#send=' + d.dataset.run;
+  };
+  tick();
+})();
+</script>
+</body>
+</html>

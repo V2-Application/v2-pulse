@@ -1,0 +1,15 @@
+/* V2Pulse master view (/masters/view/<code>): let the rows grid use more of the screen.
+   The SPA hard-codes style="max-height: calc(100vh - 410px)" on the grid's scroll box;
+   an !important rule in theme/overrides.css beats that inline style.
+   Append to theme/overrides.css on the Pulse server (served by pulse/app.py). */
+.card > .overflow-auto[aria-label^="Rows:"] {
+  max-height: calc(100vh - 200px) !important;
+  min-height: 420px !important;
+}
+
+/* Size each column to its content (e.g. SEG = "APP") instead of stretching all
+   columns to fill the screen. table.data is width:100% in index-*.css, which spreads
+   the leftover width over every column when a master has few, short columns. */
+.card > .overflow-auto[aria-label^="Rows:"] > table.data.xl {
+  width: max-content;
+}

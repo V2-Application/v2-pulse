@@ -3,6 +3,8 @@
 // title band light gold (#FFF2CC), heading row light blue (#DDEBF7), total row light orange (#FCE4D6). Counts are PPTs.
 // Data: the PPT TO PO REPORT itself (master bm-ppt-to-po, PULSE.V_MST_PPT_TO_PO), its PENDING rows; lot ageing = days since the PPT was
 // received, process ageing = days at the current step. Click a row to list its PPTs. Excel download in the same style. 16-Dec-2026 piyush.
+// 17-Dec-2026 piyush (user): the TOTAL count opens its PPTs too, the PPT list has vendor code, PPT type, last done, steps and PO officer,
+// and scrolls into view.
 (function () {
   "use strict";
   var M = window.MIS, el = M.el;
@@ -21,8 +23,9 @@
     [7, ONE, "VENDOR WISE LOT AGEING REPORT", 8, [["VENDOR_NAME", "VEND. NAME"]], "ABOVE 07 DAYS", LOT]
   ].map(function (r) { return { n: r[0], sec: r[1], title: r[2], tsz: r[3], groups: r[4], count: r[5], rule: r[6] }; });
   // the PPTs behind a clicked row
-  var DCOLS = [["PPT_NUMBER", "PPT NUMBER"], ["VENDOR_NAME", "VENDOR NAME"], ["DIVISION", "DIV"], ["SUB_DIVISION", "SUB DIV"], ["MAJOR_CATEGORY", "MAJ CAT"],
-    ["PPT_REC_DATE", "PPT REC. DATE"], ["CURRENT_STATUS", "CRTN STATUS"], ["LOT_AGEING_DAYS", "LOT AGEING (DAYS)"], ["PROCESS_AGEING_DAYS", "PROCESS AGEING (DAYS)"]];
+  var DCOLS = [["PPT_NUMBER", "PPT NUMBER"], ["PPT_TYPE", "PPT TYPE"], ["VENDOR_CODE", "VENDOR CODE"], ["VENDOR_NAME", "VENDOR NAME"], ["DIVISION", "DIV"], ["SUB_DIVISION", "SUB DIV"],
+    ["MAJOR_CATEGORY", "MAJ CAT"], ["PPT_REC_DATE", "PPT REC. DATE"], ["LAST_DONE", "LAST DONE"], ["CURRENT_STATUS", "CRTN STATUS"], ["STEPS_DONE", "STEPS DONE"],
+    ["LOT_AGEING_DAYS", "LOT AGEING (DAYS)"], ["PROCESS_AGEING_DAYS", "PROCESS AGEING (DAYS)"], ["LAST_UPDATE", "LAST UPDATE"], ["PO_OFFICER", "PO OFFICER"]];
 
   function css() {
     if (document.getElementById("pg-css")) return;
@@ -38,6 +41,7 @@
       ".pg-x .tot{background:" + ORANGE + ";font-weight:700}",
       ".pg-x .num{text-align:right}",
       ".pg-x tbody tr.r{cursor:pointer} .pg-x tbody tr.r:hover td{background:#F2F2F2} .pg-x tbody tr.on td{background:#FFFF00}",
+      ".pg-x thead tr.r{cursor:pointer} .pg-x thead tr.r td.tot{text-decoration:underline} .pg-x thead tr.on td{background:#FFFF00}",
       ".pg-gap{height:14px}",
       ".pg-note{font-size:12px;color:#666;margin:8px 0 0}"
     ].join("\n");
@@ -205,7 +209,10 @@
         th.appendChild(el("tr", {}, el("td", { "class": "tt", colspan: String(heads.length), style: { fontSize: rep.tsz + "pt" }, text: rep.title })));
         th.appendChild(el("tr", {}, el("td", { colspan: String(heads.length), style: { border: "0", height: "10px" } })));
         th.appendChild(el("tr", {}, heads.map(function (h, i) { return el("td", { "class": "hd" + (i === heads.length - 1 ? " num" : ""), style: { maxWidth: i === heads.length - 1 ? "70px" : null }, text: h }); })));
-        th.appendChild(el("tr", {}, heads.map(function (h, i) { return el("td", { "class": "tot" + (i === heads.length - 1 ? " num" : ""), text: i === heads.length - 1 ? String(res.total) : (i === 0 ? "TOTAL" : "") }); })));
+        var totR = el("tr", { "class": res.total ? "r" + (sel === "T" ? " on" : "") : "", title: res.total ? "Click to see all " + res.total + " PPTs" : null },
+          heads.map(function (h, i) { return el("td", { "class": "tot" + (i === heads.length - 1 ? " num" : ""), text: i === heads.length - 1 ? String(res.total) : (i === 0 ? "TOTAL" : "") }); }));
+        if (res.total) totR.addEventListener("click", function () { sel = sel === "T" ? null : "T"; draw(); });
+        th.appendChild(totR);
         t.appendChild(th);
         var tb = el("tbody");
         if (!res.lines.length) tb.appendChild(el("tr", {}, el("td", { colspan: String(heads.length), text: pend.length ? "No PPT over the limit for this selection." : "Loading…" })));
@@ -217,8 +224,9 @@
         t.appendChild(tb);
         box.innerHTML = ""; box.appendChild(t);
         det.innerHTML = "";
-        if (sel !== null && res.lines[sel]) {
-          var l = res.lines[sel], d = el("table", { "class": "pg-x" });
+        var l = sel === "T" ? { key: ["TOTAL"], n: res.total, rows: res.lines.reduce(function (a, x) { return a.concat(x.rows); }, []) } : (sel !== null ? res.lines[sel] : null);
+        if (l) {
+          var d = el("table", { "class": "pg-x" });
           d.appendChild(el("thead", {}, [
             el("tr", {}, el("td", { "class": "tt", colspan: String(DCOLS.length), text: "PPTs · " + l.key.join(" · ") + " (" + l.n + ")" })),
             el("tr", {}, DCOLS.map(function (c) { return el("td", { "class": "hd", text: c[1] }); }))]));
@@ -228,6 +236,7 @@
           });
           d.appendChild(db);
           det.appendChild(el("div", { "class": "pg-sheet", style: { marginTop: "12px", maxHeight: "none" } }, d));
+          setTimeout(function () { try { det.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { /* old browsers */ } }, 0);
         }
         info.textContent = pend.length ? res.lines.length + " rows · " + res.total + " PPTs over the limit of " + filtered().length + " pending" + (asOf ? " · as of " + asOf : "") : "";
       }

@@ -16,8 +16,9 @@ as select REPORT_DATE, upper(trim(E_CODE)) E_CODE, EMP_NAME, DESIGNATION, SUB_DE
 create or replace view V2RETAIL.PULSE.V_RODASH_KMYN_DAY
   comment = 'Retail Ops Dashboard - ZM / CM / territory head Yes/No (Karma): per employee x day the Karma Yes/No lines filled (KARMA.YES_NO_REPORT); YES = done (actual qty, or nothing budgeted), NO = budgeted but actual 0. 14-Dec-2026.'
 as select upper(trim(EMP_ID)) E_CODE, ACT_DATE, count(*) ITEMS,
-          count_if(coalesce(ACT_QTY, 0) > 0 or coalesce(BGT_QTY, 0) = 0) YES_ITEMS,
-          count_if(coalesce(BGT_QTY, 0) > 0 and coalesce(ACT_QTY, 0) = 0) NO_ITEMS
+          -- 17-Dec-2026: a quantity typed as '-' in Karma broke the whole view ("Numeric value '-' is not recognized"); read as blank
+          count_if(coalesce(try_to_number(ACT_QTY::varchar), 0) > 0 or coalesce(try_to_number(BGT_QTY::varchar), 0) = 0) YES_ITEMS,
+          count_if(coalesce(try_to_number(BGT_QTY::varchar), 0) > 0 and coalesce(try_to_number(ACT_QTY::varchar), 0) = 0) NO_ITEMS
    from V2RETAIL.KARMA.YES_NO_REPORT
    where DEPT = 'RETAIL OPERATIONS' and EMP_ID is not null and ACT_DATE >= dateadd(day, -120, current_date())
    group by 1, 2;

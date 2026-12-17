@@ -28,7 +28,9 @@ MASTER = "bm-vendor-ppt"
 SOURCE = "V2RETAIL.PULSE.V_MST_VENDOR_PPT"
 FOLDER = "62e8587f-d5c9-4048-9bbd-376182b017f3"      # B&M > PPT TO PO
 PAGE_URL = "https://v2pulse.v2retail.com/mis/vendor-ppt"
-LINK_TITLE = "Vendor PPT"
+LINK_TITLE = "VENDOR PPT - ROUTING WISE REPORT PPT TO PO"   # 17-Dec-2026 (user), was "Vendor PPT"
+DETAIL_URL = "https://v2pulse.v2retail.com/mis/ppt-to-po?tab=all"   # 17-Dec-2026 (user): PPT TO PO REPORT, ALL tab, Report > Detailed
+DETAIL_TITLE = "PPT TO PO DETAILED REPORT"
 DATASETS_14 = {   # dataset code -> (old source, 14-step source)
     "srm_ppt_routing_pending": ("V2RETAIL.PULSE.V_BI_SRM_PPT_PENDING", "V2RETAIL.PULSE.V_BI_SRM_PPT_PENDING_14"),
     "bm_mens_td_po_wip": ("V2RETAIL.PULSE.V_BI_BM_MENS_TD_PO_WIP", "V2RETAIL.PULSE.V_BI_BM_MENS_TD_PO_WIP_14"),
@@ -103,6 +105,23 @@ def seed(cur):
             cur.execute("select coalesce(max(sort_order), 0) + 10 as s from nav.item where folder_id = %s", (FOLDER,))
             cur.execute("insert into nav.item (folder_id, kind, url, title, sort_order) values (%s,'link',%s,%s,%s)",
                         (FOLDER, PAGE_URL, LINK_TITLE, cur.fetchone()["s"]))
+    # 17-Dec-2026 (user): "Vendor PPT" -> LINK_TITLE (only from the old name, so a later rename in the library stays), and a
+    # PPT TO PO DETAILED REPORT link (the PPT TO PO page on its ALL tab) next to it, once; no GAP / ONE LINER in either name = Report > Detailed
+    cur.execute("update nav.item set title = %s where folder_id = %s and kind = 'link' and url like %s and title = 'Vendor PPT'",
+                (LINK_TITLE, FOLDER, "%/mis/vendor-ppt%"))
+    cur.execute("select 1 from nav.item where kind = 'link' and url like %s", ("%/mis/ppt-to-po?tab=all%",))
+    if not cur.fetchone():
+        cur.execute("select id from nav.folder where id = %s and not is_archived", (FOLDER,))
+        if cur.fetchone():
+            cur.execute("select coalesce(max(sort_order), 0) + 10 as s from nav.item where folder_id = %s", (FOLDER,))
+            cur.execute("insert into nav.item (folder_id, kind, url, title, sort_order) values (%s,'link',%s,%s,%s)",
+                        (FOLDER, DETAIL_URL, DETAIL_TITLE, cur.fetchone()["s"]))
+    # 17-Dec-2026 (user): "the PPT TO PO report is the PPT TO PO detailed report, delete the first one": the folder's own
+    # "PPT TO PO REPORT" link to /mis/ppt-to-po goes, once the DETAILED REPORT link (?tab=all) is there; the page itself stays
+    cur.execute("select 1 from nav.item where folder_id = %s and kind = 'link' and url like %s", (FOLDER, "%/mis/ppt-to-po?tab=all%"))
+    if cur.fetchone():
+        cur.execute("delete from nav.item where folder_id = %s and kind = 'link' and upper(trim(title)) = 'PPT TO PO REPORT'"
+                    " and url like %s and url not like %s", (FOLDER, "%/mis/ppt-to-po%", "%tab=all%"))
     # 14-step routing: datasets whose old view is owned by ACCOUNTADMIN read the new *_14 view (only from the old one)
     for code, (old, new) in DATASETS_14.items():
         cur.execute("update bi.dataset set source_object = %s, updated_at = now() where code = %s and upper(source_object) = %s",

@@ -1,4 +1,5 @@
 -- PULSE.V_BI_PPT_TO_PO_SRC with the shown 14-step labels (16-Dec-2026). Backup: backup_20261216/views_get_ddl.txt (owner DATA_PLATFORM_ADMIN).
+-- 17-Dec-2026: every division and the portal page's tabs (PENDING / DONE / ON HOLD / REJECTED, same rows as V_MST_VENDOR_PPT). Backup: backup_20261217_V_BI_PPT_TO_PO_SRC_before_alldiv.sql.
 create or replace view V2RETAIL.PULSE.V_BI_PPT_TO_PO_SRC(
 	STATUS,
 	PPT_NUMBER,
@@ -66,7 +67,7 @@ create or replace view V2RETAIL.PULSE.V_BI_PPT_TO_PO_SRC(
 	PR_16_30,
 	PR_GT_30,
 	LAST_REFRESHED
-) COPY GRANTS COMMENT='V2Pulse dataset bm_ppt_to_po: PPT TO PO report (PPT TO PO CREATION FORMAT.xlsx PENDING / DONE / ALL) and ONE LINER (DIV / SUB DIV / ROUTING x ageing). One row per vendor presentation (PRES / APP, apparel MENS KIDS LADIES). PENDING = BRONZE.SRM_PPT_ROUTING_PENDING latest snapshot (buying portal routing, hold excluded); DONE / ON HOLD / CLOSED NO PO = BRONZE.SRM_PRESENTATIONS latest snapshot (rejected excluded). Only the newest load of the latest snapshot is read (safe for a 2nd same-day load, e.g. 12:00 IST). P_* / D_* columns = same fields only for PENDING / DONE rows (V2Pulse has no per-tab filter). GAP / ATR are manual remarks (blank). PO_OFFICER = sub div x stage (article creation / costing onward) from the 25-Nov Excel. Built 26-Nov-2026 piyush.'
+) COPY GRANTS COMMENT='V2Pulse dataset bm_ppt_to_po: PPT TO PO report (PPT TO PO CREATION FORMAT.xlsx PENDING / DONE / ALL) and ONE LINER (DIV / SUB DIV / ROUTING x ageing). One row per vendor presentation (PRES / APP, every division, fabric left out as on the portal page). PENDING = BRONZE.SRM_PPT_ROUTING_PENDING latest snapshot (buying portal routing, hold excluded); DONE / ON HOLD / REJECTED = BRONZE.SRM_PRESENTATIONS latest snapshot, bucketed like the portal ppt-routing page (CLOSED_NO_PO = rejected rows closed without a PO). Same rows as V_MST_VENDOR_PPT (17-Dec-2026). Only the newest load of the latest snapshot is read (safe for a 2nd same-day load, e.g. 12:00 IST). P_* / D_* columns = same fields only for PENDING / DONE rows (V2Pulse has no per-tab filter). GAP / ATR are manual remarks (blank). PO_OFFICER = sub div x stage (article creation / costing onward) from the 25-Nov Excel. Built 26-Nov-2026 piyush.'
  as
 with
 stp as (
@@ -79,7 +80,8 @@ pen as (
          r.created_at, r.last_update_at, r.last_done_at, r.current_pending_step_no cur_no, r.current_pending_step_name cur_nm,
          r.steps_done, r.last_done_step_no ld_no, r.snapshot_date
   from V2RETAIL.BRONZE.SRM_PPT_ROUTING_PENDING r, snap
-  where r.snapshot_date = snap.d and r.loaded_at >= dateadd(minute, -10, snap.ld) and r.ppt_source = 'PRES' and upper(r.division) in ('MENS', 'KIDS', 'LADIES')
+  -- 17-Dec-2026: every division (was MENS / KIDS / LADIES only), PRES- / APP- as the portal page and V_MST_VENDOR_PPT
+  where r.snapshot_date = snap.d and r.loaded_at >= dateadd(minute, -10, snap.ld) and V2RETAIL.PULSE.PPT_ROUTING_IS_SHORT(r.ppt_no)
 ),
 pres as (
   select * from V2RETAIL.BRONZE.SRM_PRESENTATIONS
@@ -95,13 +97,24 @@ lf as (select ltrim(lifnr, '0') vc, max(name1) name1 from V2RETAIL.BRONZE.LFA1 g
 oth as (
   select p.presentation_id, p.ref_no ppt_no, p.vendor_code, coalesce(vn.vendor_name, lf.name1) vendor_name, p.division,
          p.sub_division subdivision, p.major_category, p.created_at, p.updated_at last_update_at, p.po_number, p.po_created_at,
-         p.closed_at, p.status
+         p.closed_at, p.status,
+         -- 17-Dec-2026: the portal page's tabs (lifecycleBucket, same rule as V_MST_VENDOR_PPT): rejected, or closed without a PO -> REJECTED,
+         -- hold -> ON HOLD, a PO number -> DONE; anything else still open in SRM but not in the routing pending list is not on the page
+         case when lower(p.status) = 'rejected' then 'REJECTED'
+              when lower(p.status) in ('hold', 'on_hold') then 'ON HOLD'
+              when trim(coalesce(p.po_number, '')) = '' and lower(p.status) in ('closed_no_po', 'closed') then 'REJECTED'
+              when trim(coalesce(p.po_number, '')) <> '' then 'DONE' end bkt
   from pres p
   left join vn on vn.presentation_id = p.presentation_id
   left join lf on lf.vc = ltrim(p.vendor_code, '0')
-  where p.ref_no not ilike 'V2PD%' and upper(p.division) in ('MENS', 'KIDS', 'LADIES')
-    and p.status in ('po_created', 'closed_with_po', 'closed_no_po', 'hold')
+  where V2RETAIL.PULSE.PPT_ROUTING_IS_SHORT(p.ref_no)   -- 17-Dec-2026: every division (was MENS / KIDS / LADIES, statuses po_created / closed_with_po / closed_no_po / hold)
     and p.presentation_id not in (select presentation_id from pen)
+    -- fabric presentations are not on the PPT routing page (portal _is_fabric_presentation, as V_MST_VENDOR_PPT)
+    and not ( upper(coalesce(p.division, '')) in ('WOVEN', 'KNITS', 'DENIM')
+      or upper(coalesce(p.major_category, '')) in ('COTTON POLY','KNITS','WOVEN','DENIM','SHIRTING','SUITING','LYCRA','COTTON',
+           'POLY','VISCOSE','RAYON','LINEN','FABRIC','NYLON','SILK','WOOL','SPANDEX','POLYESTER')
+      or upper(coalesce(p.major_category, '')) like '%FABRIC%' or upper(coalesce(p.major_category, '')) like '%KNIT%'
+      or upper(coalesce(p.major_category, '')) like '%WOVEN%' or upper(coalesce(p.major_category, '')) like '%DENIM%' )
 ),
 typ as (select presentation_id, upper(replace(submission_type, '_', ' ')) ppt_type from pres),
 off as (
@@ -122,16 +135,19 @@ u as (
          V2RETAIL.PULSE.PPT_ROUTING_DONE_COUNT(p.ppt_no, p.ld_no) || '/' || V2RETAIL.PULSE.PPT_ROUTING_TOTAL_STEPS(p.ppt_no) steps_done,
          greatest(0, datediff(day, convert_timezone('Asia/Kolkata', p.created_at)::date, p.snapshot_date)) lot_age,
          greatest(0, datediff(day, convert_timezone('Asia/Kolkata', coalesce(p.last_done_at, p.created_at))::date, p.snapshot_date)) proc_age,
-         null::varchar po_number, null::timestamp_tz po_at, iff(p.cur_no <= 7, 'ART', 'COST') stage
+         null::varchar po_number, null::timestamp_tz po_at, iff(p.cur_no <= 7, 'ART', 'COST') stage, 0 closed_no_po
   from (select pen.*, cur_nm cur_no_nm from pen) p left join stp s1 on s1.no = p.ld_no
   union all
-  select case when o.status in ('po_created', 'closed_with_po') then 'DONE' when o.status = 'hold' then 'ON HOLD' else 'CLOSED NO PO' end,
-         o.presentation_id, o.ppt_no, o.vendor_code, o.vendor_name, o.division, o.subdivision, o.major_category, o.created_at, o.last_update_at,
-         null, case o.status when 'po_created' then 'PO CREATED' when 'closed_with_po' then 'CLOSED WITH PO' when 'hold' then 'ON HOLD' else 'CLOSED NO PO' end,
+  select o.bkt,
+         o.presentation_id, o.ppt_no, o.vendor_code, o.vendor_name, o.division, o.subdivision, o.major_category, o.created_at, coalesce(o.last_update_at, o.created_at),
+         null, case lower(o.status) when 'po_created' then 'PO CREATED' when 'closed_with_po' then 'CLOSED WITH PO'
+                    when 'rejected' then 'REJECTED' when 'hold' then 'ON HOLD' when 'on_hold' then 'ON HOLD'
+                    when 'closed_no_po' then 'CLOSED NO PO' when 'closed' then 'CLOSED' else upper(replace(o.status, '_', ' ')) end,
          null,
          iff(o.po_created_at is null, null, greatest(0, datediff(day, convert_timezone('Asia/Kolkata', o.created_at)::date, convert_timezone('Asia/Kolkata', o.po_created_at)::date))),
-         null, o.po_number, o.po_created_at, null
-  from oth o
+         null, nullif(trim(o.po_number), ''), o.po_created_at, null,
+         iff(o.bkt = 'REJECTED' and lower(o.status) in ('closed_no_po', 'closed'), 1, 0)
+  from oth o where o.bkt is not null
 ),
 f as (
   select u.*, t.ppt_type,
@@ -197,7 +213,7 @@ select
   iff(status = 'PENDING', 1, 0)                  as PENDING,
   iff(status = 'DONE', 1, 0)                     as DONE,
   iff(status = 'ON HOLD', 1, 0)                  as ON_HOLD,
-  iff(status = 'CLOSED NO PO', 1, 0)             as CLOSED_NO_PO,
+  closed_no_po                                   as CLOSED_NO_PO,   -- 17-Dec-2026: REJECTED rows closed without a PO (STATUS is REJECTED, as the portal)
   iff(status = 'PENDING' and lot_age <= 3, 1, 0)                  as LOT_00_03,
   iff(status = 'PENDING' and lot_age between 4 and 7, 1, 0)       as LOT_04_07,
   iff(status = 'PENDING' and lot_age between 8 and 15, 1, 0)      as LOT_08_15,

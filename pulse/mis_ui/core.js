@@ -505,7 +505,7 @@
     { g: "Sourcing", id: "ppt-oneliner", path: "/mis/ppt-oneliner", label: "PPT TO PO One Liner", icon: "report" },   // 26-Nov-2026 piyush: link-only (opens from V2Pulse B&M > PPT TO PO), pages/ppt-oneliner.js, data = master bm-ppt-to-po
     { g: "Sourcing", id: "pd-weave-wise", path: "/mis/pd-weave-wise", label: "WEAVE WISE REPORT", icon: "report" },   // 07-Dec-2026 piyush: link-only (opens from V2Pulse B&M > PRODUCT DEVELOPMENT > DETAILED), pages/pd-weave-wise.js, data = master pd-weave-wise
     { g: "Sourcing", id: "pd-prod-styles", path: "/mis/pd-prod-styles", label: "PRODUCTION STYLES - APPROVED", icon: "report" },   // 15-Dec-2026 piyush: link-only (opens from V2Pulse B&M > PRODUCT DEVELOPMENT > DETAILED), pages/pd-prod-styles.js, data = master pd-prod-styles, photos /api/v1/pd-style-photo
-    { g: "Sourcing", id: "vendor-ppt", path: "/mis/vendor-ppt", label: "Vendor PPT", icon: "report" },   // 16-Dec-2026 piyush: link-only (B&M > PPT TO PO), pages/vendor-ppt.js, data = master bm-vendor-ppt (buying portal ppt-routing table, 14-step routing)
+    { g: "Sourcing", id: "vendor-ppt", path: "/mis/vendor-ppt", label: "VENDOR PPT - ROUTING WISE REPORT PPT TO PO", icon: "report" },   // 16-Dec-2026 piyush: link-only (B&M > PPT TO PO), pages/vendor-ppt.js, data = master bm-vendor-ppt (buying portal ppt-routing table, 14-step routing)
     { g: "Sourcing", id: "ppt-gap", path: "/mis/ppt-gap", label: "PPT TO PO GAP REPORTS", icon: "report" },   // 16-Dec-2026 piyush: link-only (B&M > PRODUCT DEVELOPMENT > PPT TO PO GAP REPORTS), pages/ppt-gap.js ?r=1..7, data = master bm-ppt-to-po (PENDING)
     { g: "Allocation & supply", id: "alc-explorer", path: "/mis/alc-explorer", label: "Allocation Explorer", icon: "tree" },
     { g: "Planning", id: "pln-explorer", path: "/mis/pln-explorer", label: "Planning Explorer", icon: "tree" },   // 17-Nov-2026: the Planning department's DFS reports (?rpt=<code>)   // 13-Nov-2026: the 30 V2Pulse allocation reports (?rpt=<code>)
@@ -779,7 +779,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261217stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1";
+  var PAGES_V = "20261217adplive2-stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {

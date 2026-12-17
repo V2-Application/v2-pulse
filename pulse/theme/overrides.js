@@ -198,7 +198,8 @@
                        "5ae29f2d-499f-40c9-816b-f79a091edc19": 1, "1605763e-fee9-48c2-a036-755a0ffc7571": 1 };   // 10-Dec-2026: + BGT VS AUTO / ACTUAL SALE GAP
   var MATRIX_KEYS = ["report_one", "report_detail", "gap_one", "gap_detail"];
   var MDM_ATR_FOLDERS = ["f3461795-f179-41f7-9928-3803bd2ccf3e",    // MDM > PO RAISING (was GAP REPORT): the folders with the ATR group (14-Dec-2026)
-                         "29eb557b-bead-472c-9f7b-83524f35952d"];   // MDM > ARTICLE CREATION (16-Dec-2026)
+                         "29eb557b-bead-472c-9f7b-83524f35952d",    // MDM > ARTICLE CREATION (16-Dec-2026)
+                         "26f9a98a-0972-4403-ae7d-c5e9f85b78ed"];   // MDM > MASTERS > B&M > FG PRODUCT MASTER > ARTICLE MASTER (16-Dec-2026)
   var ATR_RE = /(^|[^A-Z])ATR([^A-Z]|$)/i;
   var ATR_MATRIX = [["ATR", "ATR- Oneliner"], ["ATR", "ATR- Detailed Report"]];
   // true when folder is top or anywhere under it in the library tree data
@@ -212,7 +213,8 @@
   // "ONE LINER" fell to Detailed. Links listed here keep a fixed column (match = part of the link URL).
   var LINK_MATRIX = [["/reports/dynamic/f7cb2540-0b54-4563-bb47-1a391e293e50", "report_one"],   // LIVE GRC TRACKER (B&M > T&A)
                      ["/reports/dynamic/92ae0cc5-738e-4725-8d5c-228830a4da55", "gap_one"],      // 04-Dec-2026: T&A GAP REPORT - PARAMETER WISE (B&M > T&A)
-                     ["/mis/hr-retail", "report_detail"]];   // 10-Dec-2026 V64150: HR RETAIL - STORE ONE LINER (TREE) (Retail Support > 03-RETAIL HR), opens directly
+                     ["/mis/hr-retail", "report_detail"],   // 10-Dec-2026 V64150: HR RETAIL - STORE ONE LINER (TREE) (Retail Support > 03-RETAIL HR), opens directly
+                     ["/mis/ppt-oneliner", "gap_one"]];     // 17-Dec-2026 piyush: PPT TO PO - ONE LINER (B&M > PRESENTATION > PPT TO PO) on the Gap side
   function linkMatrix(it) {
     var u = String((it && it.url) || "");
     for (var k = 0; k < LINK_MATRIX.length; k++) if (u.indexOf(LINK_MATRIX[k][0]) >= 0) return MATRIX_KEYS.indexOf(LINK_MATRIX[k][1]);
