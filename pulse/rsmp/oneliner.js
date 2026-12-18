@@ -12,7 +12,7 @@
   var NAME = (h1 ? h1.textContent : document.title.split("·")[0]).trim().replace(/\s*-?\s*one\s*liner$/i, "");
   var SUMK = P.get("sheet") || "", DETK = P.get("detail") || "";
   var TOT = /^(TOTAL|TTL|GRAND TOTAL)$/i, SUBT = /^(SUB ?TOTAL|TERRITORY TOTAL)$/i;
-  var GAPRX = /SHORT|GAP|VACANT|PENDING|EXCESS|DIFF|DELAY|NOT\b|MISS|BACKOUT|REJECT/i;
+  var GAPRX = /SHORT|GAP|VACANT|PENDING|EXCESS|DIFF|DELAY|ABSCOND|NOT\b|MISS|BACKOUT|REJECT/i;
   var KEYCOLS = /^(TERRITORY|ZONE|CLUSTER|ST[ _-]?CD|ST[ _-]?CODE|STORE ?CODE|ST[ _-]?NM|ST[ _-]?NAME|STORE ?NAME|STORE|NAME|CANDIDATE ?NAME|EMP[ _-]?NAME|E[ _-]?CODE|EMP[ _-]?CODE|EMP[ _-]?CD|OWNER ?NAME|DESIG.*|LOCATION|LOC)$/i;
 
   var css = document.createElement("link");
