@@ -6297,7 +6297,9 @@
       delext3: ["DX", "PO DELIVERY DATE EXT. MORE THAN 3 DAYS", "> 3"], raisedlt7: ["RL", "PO RAISED WITH DEL AGEING LESS THAN 7 DAYS", "<= 7"],
       proc7d: ["PS", "PROCESS STATUS AGEING GREATER THAN 7 DAYS", "> 7"], vndconf2d: ["VC", "VEND PO CONF PENDING GREATER THAN 2 DAYS", "> 2"],
       pprcv2d: ["PR", "PP RECEIVE AT V2 > 02 DAYS", ">= 3"],     // 18-Dec-2026 B&M > T&A > PP
-      ppappr1d: ["AP", "PP APPROVAL DONE > 1 DAY", ">= 1"] };       // 18-Dec-2026 B&M > T&A > PP
+      ppappr1d: ["AP", "PP APPROVAL DONE > 1 DAY", ">= 1"],         // 18-Dec-2026 B&M > T&A > PP
+      pprej1d: ["RJ", "PP REJECTED > 1 DAYS", ">= 1"],              // 18-Dec-2026 B&M > T&A > PP
+      ppdisp3d: ["DS", "PP DISPATCH BY V2 > 03 DAYS", "> 3"] };     // 18-Dec-2026 B&M > T&A > PP (CRNT STAT PP Send to V2 Done)
     Object.keys(P1V).forEach(function (k) { var g = P1V[k], f = {}; f[g[0] + "_STD"] = [g[2]]; RPT[k] = { t: g[1], f: f }; });
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "clr"; }
     function rs(v) { return "Rs " + M.compact(Number(v || 0)); }
@@ -6440,7 +6442,7 @@
     })();
     // 18-Dec-2026 (B&M > T&A > PP, user: "ADD a new column with name OVER-AGING in these 2 reports"): the server column
     // x_over_aging (report date - C STAT DATE, mis_tna_grc_explorer.py) shows only on these views, hidden on every other
-    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1 };
+    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1 };
     (function () {
       var fh0 = P.forceHid;
       P.forceHid = function () { var o = Object.assign({}, fh0 ? fh0() || {} : {}); o.x_over_aging = OVER_AGING_VIEWS[rk()] ? 0 : 1; return o; };
@@ -6453,6 +6455,11 @@
     Object.defineProperty(P, "stateKey", { get: function () { var v = rng(), sd = idStd(); return "tnagrc4.state." + rk() + (sd ? ".s" + (sd === "< 5" ? "lt5" : "gt10") : "") + (v ? ".r" + v.replace(/[^0-9A-Za-z]+/g, "_") : ""); } });
     Object.defineProperty(P, "title", { get: function () { var v = rng(), sd = idStd(); return "T&A GRC PEND PO WISE - " + RPT[rk()].t + (sd ? " (" + sd + " DAYS)" : "") + (v ? " - DEGREE RANGE " + v : ""); } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_GRC_PEND_" + rk().toUpperCase(); } });
+    // 18-Dec-2026 (B&M > T&A > PP, user: "give PP reports their own layout, only V20888 saves"): the PP gap views read the
+    // same grid through the server's second explorer (mis_tna_grc_explorer.py EXP_PP) - own "Save for everyone" layout,
+    // which only V20888 may save; every other view keeps the shared T&A GRC layout
+    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1 };
+    Object.defineProperty(P, "api", { get: function () { return PP_VIEWS[rk()] ? "/api/v1/mis/tna-grc-pp-explorer" : "/api/v1/mis/tna-grc-explorer"; } });
     register("tna-grc-explorer", P);
   })();
 
