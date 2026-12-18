@@ -171,6 +171,8 @@ _COL_OK = re.compile(r"^[A-Z_][A-Z0-9_]{0,79}$")
 _NUM_T = ("NUMBER", "DECIMAL", "NUMERIC", "INT", "INTEGER", "BIGINT", "SMALLINT", "FLOAT", "DOUBLE", "REAL")
 _CODE_RE = re.compile(r"(^|_)(CD|CODE|ID|NO|YR|YEAR|MONTH|MON|WK|WEEK|SR|SNO|S_NO|SEQ|RANK)$")
 _EX: dict = {}
+_CHK: dict = {}        # name -> when its column list was last compared with Snowflake's
+COL_CHECK_S = 300
 _XL = threading.Lock()
 
 
@@ -192,13 +194,42 @@ def _cfg_table(name):
     return f"V2RETAIL.PULSE.SFX_CFG_{sch}__{tbl}"[:255]
 
 
-def _build(name: str):
-    """The explorer of one added table / view (its columns read once)."""
-    from .mis_explorer_engine import Explorer
+def _safe(c: str) -> str:
+    """A column name the explorer can use as an id - the ST-ARTICLE build's rule: "V_PV__STORE-HUB-SIT-QTY" ->
+    "V_PV__STORE_HUB_SIT_QTY", "V_PV__ST LAST GRC DATE" -> "V_PV__ST_LAST_GRC_DATE", "CM+1 PEND" -> "CM1_PEND"."""
+    return re.sub(r"[^A-Z0-9_]+", "_", str(c).upper().replace("+", "")).strip("_")
+
+
+def _columns(name: str) -> tuple:
+    """((column, type, scale), ...) of an added object, in Snowflake's order - also its signature: a column added to
+    (or dropped from) the table / view changes it, and the explorer is built again (see explorer())."""
     _db, sch, tbl = name.split(".")
     _n, rows = _read(f"SELECT COLUMN_NAME, DATA_TYPE, NUMERIC_SCALE FROM {DB}.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = %s"
                      f" AND TABLE_NAME = %s ORDER BY ORDINAL_POSITION", [sch, tbl])
-    cols = [(r[0], str(r[1] or "").upper(), r[2]) for r in rows if _COL_OK.match(str(r[0] or ""))]
+    return tuple((str(r[0] or ""), str(r[1] or "").upper(), r[2]) for r in rows)
+
+
+def _build(name: str, raw: tuple | None = None):
+    """The explorer of one added table / view, on its column list `raw` (read now when not given)."""
+    from .mis_explorer_engine import Explorer
+    _db, sch, tbl = name.split(".")
+    raw = _columns(name) if raw is None else raw
+    # 18-Dec-2026 (Nikhil: "added a few more columns to VW_MIS_ST_MJ_GEN_CLR - I want to select them"): a column whose name
+    # has spaces / hyphens / + (DFS's "V_PV__ST LAST GRC DATE", "V_PV__STORE-HUB-SIT-QTY") was left out; now it is read
+    # under a plain name through SELECT * RENAME, labelled with its own name. An object whose columns are all plain names
+    # keeps the table itself as its FROM, exactly as before.
+    plain = {c for c, _t, _s in raw if _COL_OK.match(c)}
+    ren, label = [], {}
+    for c, _t, _s in raw:
+        if c in plain or '"' in c:
+            continue
+        s = _safe(c)
+        if _COL_OK.match(s) and s not in plain:
+            plain.add(s)
+            ren.append((c, s))
+            label[s] = c
+    rmap = dict(ren)
+    cols = [(rmap.get(c, c), t, scale) for c, t, scale in raw if c in rmap or _COL_OK.match(c)]
     if not cols:
         raise HTTPException(404, f"{name} has no columns V2Pulse can read.")
     dims, meas = [], []
@@ -208,10 +239,12 @@ def _build(name: str):
     if not dims:   # every column a number: the first one is the drill level
         dims, meas = [meas[0]], meas[1:]
     dims = [d for d in dims if d != "COMPANY"]
-    meas_cols = [{"id": c, "label": c, "fmt": "num", "sql": f"SUM({c})"} for c in meas]
+    meas_cols = [{"id": c, "label": label.get(c, c), "fmt": "num", "sql": f"SUM({c})"} for c in meas]
     groups = [{"group": "Values", "cols": meas_cols}] if meas_cols else []
     cat_base = {"groups": groups, "byId": {c["id"]: c for c in meas_cols}, "cols": [c for c, _t, _s in cols]}
     src = _q(tuple(name.split(".")))
+    if ren:
+        src = ("(SELECT * RENAME (" + ", ".join('"%s" AS %s' % (a, b) for a, b in ren) + f") FROM {src})")
     cache = {"at": 0.0, "val": None}
     lock = threading.Lock()
 
@@ -232,7 +265,7 @@ def _build(name: str):
             cache.update(at=time.time(), val=val)
             return val
 
-    levels = collections.OrderedDict((d, (d, d, None)) for d in dims)
+    levels = collections.OrderedDict((d, (label.get(d, d), d, None)) for d in dims)
     lv = list(levels)
     return Explorer(
         key="sfx-" + slug(name), prefix=x_prefix(name), name=tbl, read=_read, connect=_connect, meta=meta,
@@ -251,6 +284,31 @@ def explorer(key: str, must=True):
         if must:
             raise
         return None
+    ex = _EX.get(name)
+    if ex is not None and time.time() - _CHK.get(name, 0.0) < COL_CHECK_S:
+        return ex
+    if ex is not None:
+        # COLUMN CHANGES (18-Dec-2026, Nikhil: "added a few more columns to the view - update V2Pulse so I can select them"):
+        # the column list used to be read once per server process, so a column DFS added later never showed until a
+        # restart. Every COL_CHECK_S one INFORMATION_SCHEMA read compares it; a changed list builds the explorer again (the
+        # admin's columns / names / formats and every preset live in Snowflake, keyed by column id - they carry over).
+        _CHK[name] = time.time()
+        try:
+            raw = _columns(name)
+        except Exception:   # noqa: BLE001 - Snowflake not answering: keep serving the explorer we have
+            return ex
+        if not raw or raw == getattr(ex, "_sfx_sig", raw):
+            return ex
+        with _XL:
+            if _EX.get(name) is ex:
+                new = _build(name, raw)
+                new._sfx_sig = raw
+                _EX[name] = new
+                try:
+                    eng.REGISTRY.remove(ex)   # the preset library walks REGISTRY: the old one must not linger
+                except ValueError:
+                    pass
+            return _EX[name]
     with _XL:
         ex = _EX.get(name)
         if ex:
@@ -259,7 +317,10 @@ def explorer(key: str, must=True):
             if must:
                 raise HTTPException(404, f"{name} has not been added by an MIS admin.")
             return None
-        ex = _EX[name] = _build(name)
+        raw = _columns(name)
+        ex = _EX[name] = _build(name, raw)
+        ex._sfx_sig = raw
+        _CHK[name] = time.time()
         return ex
 
 
