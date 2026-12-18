@@ -480,8 +480,8 @@ class CardPack(Pack):
 
 PACKS = {code: CardPack(code, card) for code, card in CARDS.items()}
 router = APIRouter()
-for _p in PACKS.values():
-    router.include_router(_p.router)
+for _p in PACKS.values():   # the routes themselves (include_router would nest one start-up layer per pack: RecursionError at start)
+    router.routes.extend(_p.router.routes)
 
 
 def page_html(code, template):
