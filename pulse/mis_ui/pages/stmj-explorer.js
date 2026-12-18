@@ -8509,10 +8509,22 @@
         var xj = { MAJ_CAT: j.mc };   // the maj-cat's every month (user, 12-Dec-2026: "... also open all month when open via maj_cat")
         return { t: t[1], label: t[1] + " for " + j.mc + " \u00b7 all months", href: prpoHref(t[0], { xj: xj }) }; });
     }
-    function prpoItems(j) { return prpoLinks(j).map(function (x) { return { label: "Open " + x.label, icon: "search", fn: function () { location.href = x.href; } }; }); }
+    // 18-Dec-2026 (user: "when i click maj cat row show color, seg, mvgr1, weave 1 and size, fit and vendor and when clicked show grid
+    // same like all grid tab"): below the four reports, one link per grid type - the ALL GRID tab (pln-var-po-grid) on that maj-cat
+    // and GRID-TYPE, every month. [label, GRID_TYPE value in PULSE.V_PLN_VAR_PO_PR_PO_GRID]
+    var PRPO_GRIDS = [["COLOR", "COLOR"], ["SEG", "REG SEG"], ["MVGR-1", "FAB-MVGR-1"], ["WEAVE-1", "WEAVE-1"], ["SIZE", "SIZE"],
+      ["FIT", "FIT"], ["VENDOR", "M VND"]];
+    function prpoGridLinks(j) {
+      return PRPO_GRIDS.map(function (g) {
+        return { t: g[0], label: g[0] + " grid for " + j.mc + " · all months", href: prpoHref("pln-var-po-grid", { xj: { MAJ_CAT: j.mc, GRID_TYPE: g[1] } }) }; });
+    }
+    function prpoItems(j) {
+      function item(icon) { return function (x) { return { label: "Open " + x.label, icon: icon, fn: function () { location.href = x.href; } }; }; }
+      return prpoLinks(j).map(item("search")).concat(["-"], prpoGridLinks(j).map(item("cols")));
+    }
     P.jump = {
       of: function (col, d) { return prpoJumpOf(rk(), col, d); },
-      label: function (j) { return "TRF IN or PURCHASE for " + j.mc; },
+      label: function (j) { return "TRF IN, PURCHASE or a grid for " + j.mc; },
       items: prpoItems   // Detail: hover / click the cell shows these (shared cell code), instead of opening one report
     };
     // Tree: right-click a MAJ_CAT row (or a DEL MONTH / BAND row under it) -> the same two
