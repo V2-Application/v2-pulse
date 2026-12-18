@@ -325,6 +325,7 @@
     entries.forEach(function (e, i) {
       var t = e.it.title || "";
       var set = e.it.report ? MATRIX_KEYS.indexOf(e.it.report.matrix) : linkMatrix(e.it);   // 30-Nov: + fixed column for listed links
+      if (!e.it.report && MATRIX_KEYS.indexOf(e.it.matrix) >= 0) set = MATRIX_KEYS.indexOf(e.it.matrix);   // 18-Dec-2026: an item's own column (published MIS presets)
       if (set < 0) set = byName(t, [here].concat(e.names).join(" | "));
       if (atr && ATR_RE.test(t)) set = set % 2 === 0 ? 4 : 5;
       cols[set].push({ i: i, title: t, where: e.where,

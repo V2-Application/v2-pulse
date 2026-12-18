@@ -46,16 +46,19 @@ def _view_url(iid) -> str:
 _READY = {"ok": False}
 
 
-def _need_ready(cur):
-    """Migration 0040 (the preset columns of nav.item) must be applied first: say so plainly instead of a server error."""
+def _need_ready(cur, matrix=True):
+    """Migrations 0040 (the preset columns of nav.item) and 0041 (its matrix column) must be applied first: say so
+    plainly instead of a server error."""
     if _READY["ok"]:
         return
-    cur.execute("select 1 from information_schema.columns where table_schema = 'nav' and table_name = 'item'"
-                " and column_name = 'preset_api'")
-    if not cur.fetchone():
-        raise HTTPException(503, "Publishing to the Report library needs today's database update (migration 0040)."
+    need = ("preset_api", "matrix") if matrix else ("preset_api",)
+    cur.execute("select count(*) n from information_schema.columns where table_schema = 'nav' and table_name = 'item'"
+                " and column_name = any(%s)", (list(need),))
+    if cur.fetchone()["n"] < len(need):
+        raise HTTPException(503, "Publishing to the Report library needs today's database update (migrations 0040 / 0041)."
                                  " Ask the V2Pulse administrator to run update.bat, then try again.")
-    _READY["ok"] = True
+    if matrix:
+        _READY["ok"] = True
 
 
 def _uuid(s):
@@ -101,6 +104,12 @@ class PublishIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     folder_id: str
     title: str | None = Field(None, max_length=120)
+    # 18-Dec-2026 (Nikhil: "ask me also where to show - report or gap, one liner or detail"): the folder's matrix column
+    matrix: str = Field(pattern=r"^(report_one|report_detail|gap_one|gap_detail)$")
+
+
+class MatrixIn(BaseModel):
+    matrix: str = Field(pattern=r"^(report_one|report_detail|gap_one|gap_detail)$")
 
 
 @mis_router.get("/rl-targets")
@@ -117,7 +126,7 @@ def targets(ctx: Ctx = Depends(require(plib.VIEW))):
 
 
 def _published_rows(cur, api, owner, name):
-    cur.execute("select i.id, i.title, i.updated_by, i.created_at, f.id folder_id, f.tree, f.path, f.name folder_name"
+    cur.execute("select i.id, i.title, i.matrix, i.updated_by, i.created_at, f.id folder_id, f.tree, f.path, f.name folder_name"
                 " from nav.item i join nav.folder f on f.id = i.folder_id"
                 " where i.kind = 'preset' and i.preset_api = %s and i.preset_owner = %s and i.preset_name = %s"
                 " and f.section = %s and not f.is_archived order by f.tree, f.path", (api, owner, name, SECTION))
@@ -137,9 +146,41 @@ def published(api: str, owner: str, name: str, ctx: Ctx = Depends(require(plib.V
         trees = _all_tree_names(cur, SECTION)
         out = [{"id": str(r["id"]), "tree": r["tree"], "tree_name": trees.get(r["tree"], r["tree"]),
                 "path": [trees.get(r["tree"], r["tree"])] + _path_names(cur, r), "title": r["title"],
-                "added_at": r["created_at"].isoformat() if r["created_at"] else None,
+                "matrix": r["matrix"], "added_at": r["created_at"].isoformat() if r["created_at"] else None,
                 "mine": str(r["updated_by"] or "") == str(ctx.user_id), "can_remove": _can_take_out(ctx, r)}
                for r in _published_rows(cur, api, owner, name)]
+    return {"items": out}
+
+
+@mis_router.get("/rl-all")
+def published_all(ctx: Ctx = Depends(require(plib.VIEW))):
+    """EVERY preset published in the Report library (18-Dec-2026, Nikhil: a published preset must stay manageable from
+    the MIS workspace even when it is in no CENTRAL-REPORTS folder): where, which column, who published it."""
+    with db.tx() as cur:
+        _need_ready(cur)
+        trees = _all_tree_names(cur, SECTION)
+        cur.execute("select i.id, i.title, i.matrix, i.updated_by, i.created_at, i.preset_api, i.preset_owner, i.preset_name,"
+                    " f.id folder_id, f.tree, f.path, f.name folder_name, u.display_name pub_name, u.emp_code pub_emp"
+                    " from nav.item i join nav.folder f on f.id = i.folder_id left join iam.users u on u.id = i.updated_by"
+                    " where i.kind = 'preset' and f.section = %s and not f.is_archived order by f.tree, f.path, i.sort_order",
+                    (SECTION,))
+        rows = cur.fetchall()
+        out = [{"id": str(r["id"]), "api": r["preset_api"], "owner": r["preset_owner"], "name": r["preset_name"],
+                "title": r["title"] or r["preset_name"], "matrix": r["matrix"], "tree": r["tree"],
+                "path": [trees.get(r["tree"], r["tree"])] + _path_names(cur, r),
+                "published_by": r["pub_name"] or r["pub_emp"] or "", "mine": str(r["updated_by"] or "") == str(ctx.user_id),
+                "added_at": r["created_at"].isoformat() if r["created_at"] else None, "can_remove": _can_take_out(ctx, r)}
+               for r in rows]
+    exs = plib._explorers()
+    try:
+        pre = plib._all_presets()
+    except Exception:   # noqa: BLE001 - Snowflake not reachable: list them without the "no longer saved" check
+        pre = None
+    for o in out:
+        p = pre.get((o["api"], o["owner"], o["name"])) if pre is not None else None
+        o["report"] = (exs.get(o["api"]) or {}).get("title") or o["api"]
+        o["owner_name"] = (p or {}).get("owner_name") or o["owner"]
+        o["missing"] = pre is not None and p is None
     return {"items": out}
 
 
@@ -165,22 +206,39 @@ def publish(body: PublishIn, request: Request, ctx: Ctx = Depends(require(plib.V
             raise HTTPException(409, "This preset is already in that folder.")
         cur.execute("select coalesce(max(sort_order), 0) + 10 n from nav.item where folder_id = %s", (fid,))
         n = cur.fetchone()["n"]
-        cur.execute("insert into nav.item (folder_id, kind, preset_api, preset_owner, preset_name, title, sort_order, updated_by)"
-                    " values (%s, 'preset', %s, %s, %s, %s, %s, %s) returning id",
-                    (fid, *key, title, n, ctx.user_id))
+        cur.execute("insert into nav.item (folder_id, kind, preset_api, preset_owner, preset_name, title, matrix, sort_order,"
+                    " updated_by) values (%s, 'preset', %s, %s, %s, %s, %s, %s, %s) returning id",
+                    (fid, *key, title, body.matrix, n, ctx.user_id))
         iid = cur.fetchone()["id"]
         audit.action(cur, ctx, "reports.item.add", "item", str(iid),
                      {"kind": "preset", "api": body.api, "owner": body.owner, "name": body.name, "folder": str(fid),
-                      "tree": f["tree"], "via": "mis.preset-library"}, req=request)
+                      "tree": f["tree"], "matrix": body.matrix, "via": "mis.preset-library"}, req=request)
     _GC.clear()
     return {"id": str(iid)}
+
+
+@mis_router.put("/rl-published/{iid}")
+def set_matrix(iid: str, body: MatrixIn, request: Request, ctx: Ctx = Depends(require(plib.VIEW))):
+    """Move a published preset to another column of its folder (Report / Gap x One liner / Detailed)."""
+    with db.tx() as cur:
+        _need_ready(cur)
+        cur.execute("select i.*, f.tree from nav.item i join nav.folder f on f.id = i.folder_id"
+                    " where i.id = %s and i.kind = 'preset' and f.section = %s", (_uuid(iid), SECTION))
+        r = cur.fetchone()
+        if not r:
+            raise HTTPException(404, "That preset is no longer in the folder.")
+        if not _can_take_out(ctx, r):
+            raise HTTPException(403, "Only whoever published it, an editor of that department's reports or an MIS admin can change it.")
+        cur.execute("update nav.item set matrix = %s where id = %s", (body.matrix, r["id"]))
+        audit.action(cur, ctx, "reports.item.matrix", "item", str(r["id"]), {"from": r["matrix"], "to": body.matrix}, req=request)
+    return {"ok": True}
 
 
 @mis_router.delete("/rl-published/{iid}")
 def take_out(iid: str, request: Request, ctx: Ctx = Depends(require(plib.VIEW))):
     """Take a published preset out of its Report library folder (the preset itself stays with its owner)."""
     with db.tx() as cur:
-        _need_ready(cur)
+        _need_ready(cur, matrix=False)
         cur.execute("select i.*, f.tree from nav.item i join nav.folder f on f.id = i.folder_id"
                     " where i.id = %s and i.kind = 'preset' and f.section = %s", (_uuid(iid), SECTION))
         r = cur.fetchone()
@@ -248,7 +306,7 @@ def item(iid: str, request: Request, ctx: Ctx = Depends(require("reports.view"))
     """What /reports?view=preset&item=<id> shows: the preset, its report page and where it is filed. Only for people
     who can see that folder."""
     with db.tx() as cur:
-        _need_ready(cur)
+        _need_ready(cur, matrix=False)
         cur.execute("select i.*, f.tree, f.path, f.name folder_name, f.id fid from nav.item i join nav.folder f on f.id = i.folder_id"
                     " where i.id = %s and i.kind = 'preset' and f.section = %s and not f.is_archived", (_uuid(iid), SECTION))
         r = cur.fetchone()
