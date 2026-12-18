@@ -28,6 +28,7 @@ $Shares = @(
     "\\file\02-RETAIL SUPPORT\00-DEPARTMENT\03-PROJECTS- ADMIN\05-DEPARTMENT\00 - PROJECT (SURINDER)",
     "\\file\02-RETAIL SUPPORT\00-DEPARTMENT\03-PROJECTS- ADMIN\05-DEPARTMENT\01 - ADMIN (ANUJ)",
     "\\file\02-RETAIL SUPPORT\00-DEPARTMENT\04-PROJECT PLANNING",
+    "\\file\AUDIT\LOSS PRIVINTION DATA FOR THE SNOW FLAK\MASTER",
     "\\BD\Business Development"
 )
 $Packages = @("openpyxl==3.1.5", "pyxlsb==1.0.10", "snowflake-connector-python==5.4.0", "cryptography==51.0.1")
