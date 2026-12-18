@@ -32,7 +32,7 @@ from ..iam.context import Ctx
 from ..iam.private import PRIVATE_TREES, tree_ok
 from ..web import require
 from . import mis_preset_library as plib
-from .mis_sf_table import SF_API
+from .mis_sf_table import SF_API, X_PREFIX
 from .reports import _all_tree_names, _roles_ok, can_edit_tree, can_see_tree
 
 SECTION = "reports"
@@ -550,12 +550,10 @@ def grant_ok(ctx, request, perms) -> bool:
         return False
     if path == "/api/v1/mis/me":
         return method == "GET"
-    if path.startswith(SF_API + "/"):   # 18-Dec-2026: a Snowflake table / view - only the published ones, columns + rows
-        suffix = path[len(SF_API) + 1:]
-        t = str(request.query_params.get("t") or "").strip().upper()
-        if t.count(".") == 1:
-            t = "V2RETAIL." + t
-        return ((method == "GET" and suffix == "columns") or (method == "POST" and suffix == "rows")) and ("sf:" + t) in apis
+    if path.startswith(X_PREFIX + "/"):   # 18-Dec-2026: an added Snowflake table / view published as itself - its explorer, read only
+        seg, _s, suffix = path[len(X_PREFIX) + 1:].partition("/")
+        if ("sf:V2RETAIL." + seg.upper()) in apis and ((method == "GET" and suffix in _READ_GET) or (method == "POST" and suffix in _READ_POST)):
+            return True
     for api in apis:
         if api == SF_API or api.startswith("sf:"):
             continue
