@@ -156,8 +156,10 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_scm_logops_masters.sql",   # 16-Dec-2026: SCM > LOG-OPS > MASTER: 01-VEHICLE MASTER ... 20-VEHICLE ONLINE PAPER MASTER REPORT-2025
                      "add_scm_vehicle_master_reports.sql",   # 16-Dec-2026: 01-VEHICLE MASTER: ALL VEHICLE MASTER REPORT (Excel format + KPI cards)
                      "add_scm_master_reports.sql",   # 16-Dec-2026: the other LOG-OPS > MASTER folders' Excel reports, same format (/scm-master/<code>)
+                     "move_scm_rdcops_hr_reports.sql",   # 17-Dec-2026: the 7 RDC-OPS HR reports out of RDC-OPS > HR (now in RDC-OPS > MASTER > HR)
                      "remove_scm_logops_folders.sql",   # 17-Dec-2026: LOG-OPS > PLANNING, REPORT FORMATS, REVIEW SCORE CARD, DEPT STRUCTURE and MASTER > 08, 09, 11, 12, 14, 15, 16, 17, 19-TPT RATE removed
-                     "add_scm_logops_cla_sop.sql"]   # 17-Dec-2026: SCM > LOG-OPS > SOP: LOGISTICS CLA SOP (the Word document, a file report)
+                     "add_scm_logops_cla_sop.sql",   # 17-Dec-2026: SCM > LOG-OPS > SOP: LOGISTICS CLA SOP (the Word document, a file report)
+                     "add_scm_rdcops_masters.sql"]   # 17-Dec-2026: SCM > RDC-OPS > MASTER: CENTRAL, GATE ENTRY, HR, INVENTORY, LP/ADMIN, MSA, QUALITY, RECEIVING
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 
 

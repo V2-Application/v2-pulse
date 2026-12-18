@@ -76,10 +76,12 @@
   function hbg(c) { return c && c.bg ? ";background:" + esc(c.bg) + ";color:" + esc(c.fg || "#000") : ""; }   // "fg" = header text colour (e.g. white on dark red)
   // "gbg" = fill of each group row above the column (Excel colours its header rows differently, e.g. ST FLR FIX); "" = no fill
   function gbg(c, i) { return c && c.gbg && i < c.gbg.length ? (c.gbg[i] ? ";background:" + esc(c.gbg[i]) + ";color:#000" : "") : hbg(c); }
-  // column layout from the spec (17-Dec-2026, SCM NAVIGATION REPORT tabs): "cw" = width in px (text wraps inside it), "al" = c / l / r
+  // column layout from the spec (17-Dec-2026, SCM NAVIGATION REPORT tabs): "cw" = width in px (text wraps inside it), "al" = c / l / r.
+  // The width is the column's width, never narrower than its longest word: words are not split mid-way ("PLANNIN|G"), a heading
+  // keeps its menu button inside the cell; long text wraps on spaces (a long e-mail / path breaks only where it must).
   function lay(c) {
     var s = "";
-    if (c && +c.cw > 0) s += "width:" + (+c.cw) + "px;min-width:" + (+c.cw) + "px;max-width:" + (+c.cw) + "px;white-space:normal;overflow-wrap:anywhere;";
+    if (c && +c.cw > 0) s += "width:" + (+c.cw) + "px;min-width:" + (+c.cw) + "px;max-width:none;white-space:normal;overflow-wrap:break-word;word-break:normal;";
     if (c && c.al) s += "text-align:" + ({ c: "center", l: "left", r: "right" }[c.al] || "left") + ";";
     return s;
   }
@@ -184,7 +186,7 @@
         if (i === g.length) {
           var on = f[k] ? " on" : "", ar = o && o[0] === k ? (o[1] === "a" ? " ↑" : " ↓") : "", wd = xlW(k);
           html += '<th rowspan="' + (depth - i) + '" data-c="' + c + '" data-e="' + c + '"' + (eqw(cols[c]) ? ' class="eqw"' : cols[c].qw ? ' class="qw"' : "") +
-            ' style="top:' + top + hbg(cols[c]) + (+cols[c].cw > 0 ? ";min-width:" + (+cols[c].cw) + "px;max-width:" + (+cols[c].cw) + "px;white-space:normal" : "") + '"><span class="hd"' +
+            ' style="top:' + top + hbg(cols[c]) + (+cols[c].cw > 0 ? ";width:" + (+cols[c].cw) + "px;min-width:" + (+cols[c].cw) + "px;max-width:none;white-space:normal" : "") + '"><span class="hd"' +
             (wd ? ' style="width:' + wd + 'px;overflow:hidden;white-space:normal;overflow-wrap:anywhere"' : "") + ">" +
             esc(cols[c].name).replace(/\n/g, "<br>") + ar +
             '<button type="button" class="fb' + (on || ar ? " on" : "") + '" data-col="' + k + '" title="Sort, filter, freeze or hide ' + esc(cols[c].name) +

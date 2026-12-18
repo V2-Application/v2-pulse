@@ -92,8 +92,9 @@ class _XlsxSheet:
     the size): bold header rows on #E0E7FF with a thin border, centred and wrapped; data cells Calibri 11 with the column's
     Excel number format; frozen header rows and pin columns; column widths; merges."""
 
-    def __init__(self, path, name, widths, fmts, merges, freeze_rows=3, freeze_cols=0):
+    def __init__(self, path, name, widths, fmts, merges, freeze_rows=3, freeze_cols=0, hidden=()):
         self.path, self.name, self.widths, self.fmts, self.merges = path, name, widths, fmts, merges
+        self.hidden = set(hidden)   # Excel columns (0-based) hidden in the sheet, as DFS's SIZE export (hidden: true)
         self.fr, self.fc = freeze_rows, freeze_cols
 
     def _styles(self):
@@ -135,7 +136,7 @@ class _XlsxSheet:
                 + (f'<pane{f" xSplit={chr(34)}{fc}{chr(34)}" if fc else ""}{f" ySplit={chr(34)}{fr}{chr(34)}" if fr else ""}'
                    f' topLeftCell="{_col_name(fc)}{fr + 1}" activePane="{pane}" state="frozen"/><selection pane="{pane}"/>' if fr or fc else "")
                 + '</sheetView></sheetViews>')
-        cols = "<cols>" + "".join(f'<col min="{i + 1}" max="{i + 1}" width="{w}" customWidth="1"/>' for i, w in enumerate(self.widths)) + "</cols>"
+        cols = "<cols>" + "".join(f'<col min="{i + 1}" max="{i + 1}" width="{w}" customWidth="1"{" hidden=" + chr(34) + "1" + chr(34) if i in self.hidden else ""}/>' for i, w in enumerate(self.widths)) + "</cols>"
         n = 0
         rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
         with zipfile.ZipFile(self.path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
@@ -257,9 +258,10 @@ def _sweep():
     return running
 
 
-def cont_export(ex, L, level, lv, hier="FIT", sheet=None):
-    """Adds the export routes to explorer `ex` (L = the DFS layout json, lv = {DFS key: view column} of the drill path)."""
-    table = f"V2RETAIL.AKS_BRONZE.CONT_REPORT_{level}"
+def cont_export(ex, L, level, lv, hier="FIT", sheet=None, table=None):
+    """Adds the export routes to explorer `ex` (L = the DFS layout json, lv = {DFS key: view column} of the drill path; table =
+    DFS's row table, CONT_REPORT_<level> unless given - SIZE has its own, CONT_REPORT_SZ_<level>)."""
+    table = table or f"V2RETAIL.AKS_BRONZE.CONT_REPORT_{level}"
     sheet = sheet or f"{level}-{hier}"
     seg_col = next(k for k in lv if lv[k] == "SEG")
     div_col = next(k for k in lv if lv[k] == "DIV")
@@ -397,7 +399,8 @@ def cont_export(ex, L, level, lv, hier="FIT", sheet=None):
         try:
             cur = conn.cursor()
             cur.execute(sql, params)
-            return _XlsxSheet(path, sheet[:31], widths, fmts, merges, freeze_cols=(max(pins) + 1) if pins else 0).write(
+            return _XlsxSheet(path, sheet[:31], widths, fmts, merges, freeze_cols=(max(pins) + 1) if pins else 0,
+                              hidden=[c["idx"] for c in cols if c.get("hidden")]).write(
                 rows, [c["idx"] for c in cols], style, [bool(c["fmt"] or c["num"]) for c in cols], cur, progress)
         finally:
             conn.close()

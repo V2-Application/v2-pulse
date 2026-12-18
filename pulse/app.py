@@ -957,3 +957,9 @@ def spa(path: str):
             html = html.replace("</head>", "  " + ASSIST_TAGS + "\n  </head>", 1)
         return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
     return HTMLResponse("<h1>V2Pulse API is running</h1><p>The web app has not been built yet (npm run build in web/).</p>")
+
+
+# 18-Dec-2026: dev deploys #139-#142 failed with "RecursionError ... merged_lifespan" at start-up. FastAPI wraps the start-up
+# handler once per include_router (483 routers, 962 levels deep after the SCM master reports), past Python's recursion limit.
+# None of the included routers has its own start-up / shutdown code, so the start-up is just V2Pulse's own lifespan above.
+app.router.lifespan_context = lifespan
