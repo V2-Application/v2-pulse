@@ -99,6 +99,7 @@ def include(app):
         import logging
         logging.getLogger("pulse.mis").exception("Vendor performance explorer not loaded")
     app.include_router(mis_tna_grc_explorer.router)
+    app.include_router(mis_tna_grc_explorer.router_pp)   # PP gap reports, own layout (18-Dec-2026)
     from . import mis_tna_grc_dsbd   # T&A GRC Pending Dashboards, the report's grouped tabs (19-Nov-2026)
     app.include_router(mis_tna_grc_dsbd.router)
     # SRM Live GRC Tracker - T&A one liner (27-Nov-2026, Pinku). Guarded: a problem here never stops the app.

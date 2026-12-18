@@ -319,68 +319,9 @@ order by PEND_PO_VAL desc nulls last""",
         params={"status": P("Current status (contains)"), "ta_owner": P("T&A owner (contains)"), **_SRM_PARAMS}, scope=None),
 ]
 
-# ---------------------------------------------------------------- T&A gap KPIs (B&M > T&A folder)
-# KPI-driven, PO-level: a routing gap belongs to the PO (every article of a PO carries the same T&A status), so these
-# count POs and roll the articles into qty / value. Built over PULSE.V_TNA_GAP_KPI / _KPI_VENDOR / _PO, which read
-# GOLD.TNA_GAP_HIST (refreshed daily 09:05 IST). Filed into the SOURCING tree folder whose name contains "T&A".
-TNA_GAPS = ["Vendor PO confirmation pending > 2 days", "PO raised with delivery lead time < 7 days",
-            "Process status overageing > 7 days", "City-wise status overdue", "ASN on hold",
-            "ASN approved, not dispatched > 4 days", "In transit > 3 days", "Gate entry, GRC pending > 2 days",
-            "PO delivery overdue", "PO delivery date extended > 3 times"]
-_TNA_LATEST = "(select max(SNAPSHOT_DATE) from V2RETAIL.PULSE.V_TNA_GAP_KPI)"
-REPORTS += [
-    dict(
-        code="tna-gap-kpi", name="T&A Gap KPI Scorecard", ct="tna-gap-kpi", tree=SRM_TREE, folder_like="%T&A%",
-        description="One row per T&A gap: POs in gap and their share of all pending POs, vendors, pending qty and value "
-                    "(Rs Cr) and share of pending value, average and maximum days, POs per age bucket, POs new and "
-                    "cleared since yesterday, change against yesterday and 7 days ago, and the 7-day trend.",
-        view="V_RPT_TNA_GAP_KPI",
-        view_sql="select * from V2RETAIL.PULSE.V_TNA_GAP_KPI",
-        sql="""select GAP_NAME "gap", POS_IN_GAP "pos in gap", PCT_OF_PENDING_POS "% of pending pos", VENDORS_IN_GAP "vendors",
-       TA_MEMBERS_IN_GAP "t&a members", round(PEND_QTY_IN_GAP) "pending qty", PEND_VALUE_CR "pending value (cr)",
-       PCT_OF_PENDING_VALUE "% of pending value", AVG_GAP_DAYS "avg days", MAX_GAP_DAYS "max days",
-       BUCKET_1 "bucket 1", POS_BUCKET_1 "pos bucket 1", BUCKET_2 "bucket 2", POS_BUCKET_2 "pos bucket 2",
-       BUCKET_3 "bucket 3", POS_BUCKET_3 "pos bucket 3", NEW_POS_TODAY "new pos today", POS_CLEARED_TODAY "pos cleared today",
-       POS_CHANGE_VS_PREV_DAY "change vs yesterday", POS_CHANGE_VS_7_DAYS "change vs 7 days", TREND_7D "7-day trend",
-       MEASURE_NAME "days measured as", TOTAL_PENDING_POS "total pending pos", TOTAL_PENDING_VALUE_CR "total pending value (cr)",
-       SNAPSHOT_DATE "as of"
-from V2RETAIL.PULSE.V_RPT_TNA_GAP_KPI
-where SNAPSHOT_DATE = """ + _TNA_LATEST + """
-order by GAP_SEQ""",
-        params={}, scope=None),
-    dict(
-        code="tna-gap-kpi-vendor", name="T&A Gap KPI by Vendor", ct="tna-gap-kpi-vendor", tree=SRM_TREE, folder_like="%T&A%",
-        description="Each vendor's T&A gaps: POs in gap, pending qty and value, average and maximum days and the T&A "
-                    "owners, largest pending value first. Pick a gap to see one gap only.",
-        view="V_RPT_TNA_GAP_KPI_VENDOR",
-        view_sql="select * from V2RETAIL.PULSE.V_TNA_GAP_KPI_VENDOR",
-        sql="""select GAP_NAME "gap", VENDOR_CODE "vendor code", VENDOR_NAME "vendor", VENDOR_CITY "city", POS_IN_GAP "pos in gap",
-       round(PEND_QTY_IN_GAP) "pending qty", PEND_VALUE_CR "pending value (cr)", AVG_GAP_DAYS "avg days", MAX_GAP_DAYS "max days",
-       TA_NAMES "t&a owners", SNAPSHOT_DATE "as of"
-from V2RETAIL.PULSE.V_RPT_TNA_GAP_KPI_VENDOR
-where SNAPSHOT_DATE = """ + _TNA_LATEST + """
-  and (%(gap)s is null or GAP_NAME = %(gap)s)
-  and (%(vendor)s is null or VENDOR_NAME ilike '%%' || %(vendor)s || '%%' or VENDOR_CODE ilike '%%' || %(vendor)s || '%%')
-order by PEND_VALUE_IN_GAP desc nulls last, GAP_SEQ""",
-        params={"gap": P("Gap", choices=TNA_GAPS), "vendor": P("Vendor (name or code contains)")}, scope=None),
-    dict(
-        code="tna-gap-po", name="T&A Gap POs", ct="tna-gap-po", tree=SRM_TREE, folder_like="%T&A%",
-        description="The POs behind each T&A gap, one row per PO: vendor, T&A owner, category, routing stage and since "
-                    "when, days in gap and age bucket, articles, pending qty and value. Most days first.",
-        view="V_RPT_TNA_GAP_PO",
-        view_sql="select * from V2RETAIL.PULSE.V_TNA_GAP_PO",
-        sql="""select GAP_NAME "gap", PO_NUMBER "po number", SITE_CD "site", VENDOR_CODE "vendor code", VENDOR_NAME "vendor",
-       VENDOR_CITY "city", TA_NAME "t&a owner", DIVISION "division", SUB_DIVISION "sub-division", MAJOR_CATEGORY "major category",
-       PO_TYPE "po type", ROUTING_STAGE "routing stage", STAGE_SINCE "in stage since", STAGE_TAT_DAYS "stage tat (days)",
-       PO_DATE "po date", EX_FACTORY_DATE "ex-factory date", GAP_DAYS "days in gap", GAP_BUCKET "age bucket",
-       ARTICLES "articles", round(PEND_QTY) "pending qty", round(PEND_VALUE) "pending value", SNAPSHOT_DATE "as of"
-from V2RETAIL.PULSE.V_RPT_TNA_GAP_PO
-where SNAPSHOT_DATE = """ + _TNA_LATEST + """
-  and (%(gap)s is null or GAP_NAME = %(gap)s)
-  and (%(ta_owner)s is null or TA_NAME ilike '%%' || %(ta_owner)s || '%%') and """ + _SRM_WHERE + """
-order by GAP_SEQ, GAP_DAYS desc nulls last, PEND_VALUE desc nulls last""",
-        params={"gap": P("Gap", choices=TNA_GAPS), "ta_owner": P("T&A owner (contains)"), **_SRM_PARAMS}, scope=None),
-]
+# T&A gap KPIs (tna-gap-kpi / tna-gap-kpi-vendor / tna-gap-po, B&M > T&A) removed 18-Dec-2026 (user: "Delete this report from
+# pulse"): definitions, library links and query definitions deleted; their Snowflake views (PULSE.V_RPT_TNA_GAP_KPI,
+# _KPI_VENDOR, _PO over V_TNA_GAP_KPI*) were left in place.
 
 
 def view_sql(r):
