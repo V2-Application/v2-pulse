@@ -7680,7 +7680,10 @@
       "pp-hold": { t: "ON HOLD", age: "Avg days on hold", ageS: "days since held",
         sub: "PP samples put on hold with the remarks. DAYS ON HOLD = days since the inspection (IST)." },
       "pp-drafts": { t: "DRAFTS", age: "Avg days since received", ageS: "draft inspection",
-        sub: "Received PP samples whose inspection is saved as a draft (not submitted yet)." }
+        sub: "Received PP samples whose inspection is saved as a draft (not submitted yet)." },
+      // 18-Dec-2026 (user: "pp resolved but not approved"): received by V2 (drafts included) or on hold, not approved yet
+      "pp-resolved": { t: "RESOLVED - NOT APPROVED", age: "Avg days since received", ageS: "not approved yet",
+        sub: "PP samples received by V2 (drafts included) or put on hold that are not approved yet. DAYS SINCE RECEIVED (IST) and its AGE BUCKET, the dashboard's bars." }
     };
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return CODES.indexOf(k) >= 0 ? k : CODES[0]; }
@@ -7691,7 +7694,8 @@
         SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT", ARTICLE_NO: "ARTICLE NO.", GEN_ART: "GEN ART", DESIGN_NO: "VENDOR DESIGN NO.",
         ARTICLE_DESC: "ARTICLE DESC", GRC_DT: "GRC DT", DELIVERY_DT: "DELIVERY DT", CURRENT_PROCESS: "CURRENT PROCESS",
         PP_STATUS: "PP STATUS", SRM_STATUS: "SRM STATUS", PP_SENT_DT: "PP SENT DT", RECEIVED_DT: "RECEIVED DT",
-        INSPECTED_DT: "INSPECTED DT", APPROVED_DT: "APPROVED DT", RECEIVED_BY: "RECEIVED BY", REMARK_BY: "LAST REMARK BY", REMARK_DT: "LAST REMARK DT" },
+        INSPECTED_DT: "INSPECTED DT", APPROVED_DT: "APPROVED DT", RECEIVED_BY: "RECEIVED BY", REMARK_BY: "LAST REMARK BY", REMARK_DT: "LAST REMARK DT",
+        AGE_BKT: "AGE BUCKET" },
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
       storeH: ["COMPANY", "DIV", "SUB_DIV", "MAJ_CAT", "PO", "ART"], storeAttrH: [],
       prodH: ["VENDOR", "ZONE", "CITY", "PROCESS", "STATUS", "PO_TYPE"], attrH: [],
@@ -7721,6 +7725,17 @@
     Object.defineProperty(P, "title", { get: function () { return "PP SAMPLE DETAILED REPORT - " + R().t; } });
     Object.defineProperty(P, "stem", { get: function () { return "PP_" + rk().slice(3).toUpperCase().replace(/-/g, "_"); } });
     Object.defineProperty(P, "stateKey", { get: function () { return "pprpt1.state." + rk(); } });
+    // 18-Dec-2026: opened from the PP SAMPLE DASHBOARD's "resolved but not approved" bars - ?ppj={"AGE_BKT": "8-15 DAYS", "DIV": ...}
+    // becomes this tab's slicers (once; the address is cleaned so a reload keeps the viewer's own changes)
+    (function () {
+      var j = null; try { j = M.qs("ppj") ? JSON.parse(M.qs("ppj")) : null; } catch (e) { j = null; }
+      if (!j || typeof j !== "object") return;
+      var key = "pprpt1.state." + rk(), sv = M.store.get(key, {}) || {};
+      sv.filters = {}; Object.keys(j).forEach(function (c) { if (/^[A-Z_]{2,12}$/.test(c) && j[c]) sv.filters[c] = String(j[c]).split("|"); });
+      sv.fopen = true; sv.page = 1; sv.dgk = null; sv.dstack = [];
+      M.store.set(key, sv);
+      try { var u = new URL(location.href); u.searchParams.delete("ppj"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) { /* old browser */ }
+    })();
     Object.defineProperty(P, "xlTitle", { get: function () { return "PP-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
     P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
