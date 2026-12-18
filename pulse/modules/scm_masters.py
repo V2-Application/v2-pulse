@@ -354,7 +354,30 @@ class MasterPack(LivePack):
             self._meta(ctx.user_id)
             s = self.sheet(key)
             rows = [r for r in self._kpi_rows(s, key, ctx, q, f) if not _is_total(r)]
-            return {"key": key, "tiles": tiles(s, rows)}
+            t = tiles(s, rows)
+            if table_only(self.master):
+                t = important(t, s)
+            return {"key": key, "tiles": t}
+
+
+# 18-Dec-2026 (V64150: "SCM > RDC-OPS > MASTER, Y/N, MAKER/CHECKER: all reports have the dashboard and table tab but the user only wants
+# the table tab, so remove the dashboard ... and keep only important KPI in the table tab"): every RDC-OPS master (code scm-rdcops-*)
+# opens as the table only (no Dashboard / Table switch) and its cards are the headline ones: no "top 3 values" breakdown card, no
+# LINES row count where two other cards say more, at most 5.
+RDCOPS = "scm-rdcops-"
+MAX_TILES = 5
+
+
+def table_only(code):
+    return str(code or "").startswith(RDCOPS)
+
+
+def important(out, s):
+    kinds = {k[1]: k[0] for k in s.get("kpi") or []}
+    keep = [t for t in out if kinds.get(t["l"]) != "top"]
+    if sum(1 for t in keep if t["l"] != "LINES") >= 2:
+        keep = [t for t in keep if t["l"] != "LINES"]
+    return keep[:MAX_TILES]
 
 
 # ---- KPI cards (the kinds: snowflake/scm-masters/load_scm_masters.py, above REPORTS)
@@ -486,6 +509,9 @@ def page_body(body, code):
     KPI cards script."""
     p = PACKS[code]
     title = html.escape(p.spec["title"])
+    if table_only(code):   # RDC-OPS: the table only - no Dashboard view, no Dashboard / Table switch
+        body = body.replace('<body class="dash" ', '<body class="" ', 1)
+        body = re.sub(r'<div class="views"[^>]*>.*?</div>', "", body, count=1, flags=re.S)
     src = html.escape("Logistics master · %s · " % os.path.basename(p.spec.get("file") or p.spec.get("source") or ""))
     return (body.replace("/api/v1/hr-manpower-plan", "%s/%s" % (API, code))
             .replace("Hierarchy Tracker - Manpower Plan", title)
