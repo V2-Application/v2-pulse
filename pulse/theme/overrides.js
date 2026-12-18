@@ -3728,7 +3728,9 @@
   var TREE = { "/masters/view/hr-local-staff-bgv-gap-report": "/rs/local-staff-bgv-gap?sheet=STORE",
                "/masters/view/hr-seat-bgt-vs-act": "/rs/seat-bgt-vs-act?sheet=STORE", "/masters/view/hr-naps-bgt-vs-act": "/rs/naps-bgt-vs-act?sheet=STORE",
                "/masters/view/hr-geo-attendance": "/rs/geo-attendance-gap?sheet=STORE", "/masters/view/hr-punch-location-gap": "/rs/punch-location-gap?sheet=DETAIL",
-               "/masters/view/hr-mngmt-gap-report": "/rs/management-gap?sheet=STORE", "/masters/view/hr-non-mngmt-gap-report": "/rs/non-management-gap?sheet=STORE" };
+               "/masters/view/hr-mngmt-gap-report": "/rs/management-gap?sheet=STORE", "/masters/view/hr-non-mngmt-gap-report": "/rs/non-management-gap?sheet=STORE",
+               // 18-Dec-2026: HRMS INACTIVE VS LAST PUNCH - ABSCONDING GAP REPORT (employee rows: DETAIL)
+               "/masters/view/hr-inactive-lpunch-absc-gap": "/rs/inactive-lpunch-absconding-gap?sheet=DETAIL" };
   function to(path) { return TREE[String(path || "").replace(/\/+$/, "")]; }
   function check() { var t = to(location.pathname); if (t) location.replace(location.search ? t.split("?")[0] + location.search : t); }
   // links to the flat master go straight to the tree (no flash of the flat page)
