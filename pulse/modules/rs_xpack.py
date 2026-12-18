@@ -341,7 +341,10 @@ def _build():
             ("geo-attendance-gap", "Geo Facing Attendance Gap Report", "hr-gap-geo", "hr-geo-attendance"),
             ("punch-location-gap", "Based Location vs Punch Location Gap Report", "hr-gap-punch", "hr-punch-location-gap"),
             ("management-gap", "Management Gap Report", "hr-gap-mngmt", "hr-mngmt-gap-report"),
-            ("non-management-gap", "Non Management Gap Report", "hr-gap-nonmngmt", "hr-non-mngmt-gap-report")):
+            ("non-management-gap", "Non Management Gap Report", "hr-gap-nonmngmt", "hr-non-mngmt-gap-report"),
+            # 18-Dec-2026 (V64150): HRMS inactive vs last punch, > 7 days with no leave = absconding (LOC_CD, not ST_CD: HO / DC kept)
+            ("inactive-lpunch-absconding-gap", "HRMS Inactive vs Last Punch - Absconding Gap Report", "hr-gap-absc",
+             "hr-inactive-lpunch-absc-gap")):
         s = hg.SPECS[spec]
         dcols = {c for c, _l in s.dims}
         hier = {c: f for c, f in _HR_HIER.items() if c in dcols} if "ST_CD" in dcols and "TERRITORY" in dcols else None

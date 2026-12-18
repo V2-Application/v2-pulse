@@ -179,6 +179,36 @@ s.tiles = {"T_ST": "COUNT(*)", "T_GAP": "COUNT_IF(LOCATION_GAP_STATUS <> 'Joined
            "T_ACT": "COUNT_IF(ACTION_REQUIRED ILIKE 'Verify%')", "T_BGT": "COUNT(DISTINCT JOINED_LOCATION)"}
 SPECS[s.code] = s
 
+# ── HRMS INACTIVE VS LAST PUNCH - ABSCONDING (one row per employee; 18-Dec-2026, V64150: inactive in HRMS more than 7 days after
+# the last Savior punch with no leave applied = ABSCONDING; no punch at all = LAST PUNCH MISSING, listed separately) ──
+s = _Spec("hr-gap-absc", "HRMS INACTIVE VS LAST PUNCH - ABSCONDING GAP REPORT", f"{SCH}.V_HR_INACTIVE_LPUNCH_ABSC_GAP", ["EMP_CODE"])
+for c, lab in [("S_N", "S.NO."), ("EMP_CODE", "EMP CODE"), ("EMP_NAME", "EMPLOYEE NAME"), ("DEPARTMENT", "DEPARTMENT"),
+               ("DESIGNATION", "DESIGNATION"), ("DOJ", "DOJ")]:
+    s.col(c, lab, "EMPLOYEE")
+for c, lab in [("LOC_CD", "LOC CD"), ("LOC_NM", "LOC NAME"), ("LOC_TYPE", "LOC TYPE"), ("STATE", "STATE"), ("TERRITORY", "TERRITORY"),
+               ("ZONE", "ZONE"), ("ZM_NM", "ZM NM"), ("CLUSTER", "CLUSTER")]:
+    s.col(c, lab, "LOCATION")
+for c, lab in [("LAST_PUNCH_DATE", "LAST PUNCH DATE"), ("HRMS_INACTIVE_DATE", "HRMS INACTIVE DATE")]:
+    s.col(c, lab, "LAST PUNCH VS HRMS INACTIVE")
+s.num("GAP_DAYS", "GAP DAYS", "LAST PUNCH VS HRMS INACTIVE", sql="ROUND(AVG(GAP_DAYS), 0)")   # an employee's gap; on totals the average
+s.col("LEAVE_DAYS", "LEAVE DAYS IN GAP", "LAST PUNCH VS HRMS INACTIVE")
+for c, lab in [("ABSC_STATUS", "ABSCONDING STATUS"), ("HRMS_MARKED_AS", "HRMS MARKED AS"), ("INACTIVATION_REASON", "HRMS REASON"),
+               ("HRMS_MATCH", "HRMS MATCH")]:
+    s.col(c, lab, "STATUS")
+s.num("ABSCONDING", "ABSCONDING", None)
+s.num("NOT_MARKED_ABSC", "ABSCONDING NOT MARKED IN HRMS", None)
+s.num("LAST_PUNCH_MISSING", "LAST PUNCH MISSING", None)
+s.num("EMPLOYEES", "TOTAL EMPLOYEES", None, sql="COUNT(*)")
+s.col("LAST_REFRESHED", "LAST REFRESHED", None)
+s.levels = collections.OrderedDict([
+    ("ZONE", ("ZONE", "ZONE", "ZM_NM")), ("TERRITORY", ("TERRITORY", "TERRITORY", None)), ("CLUSTER", ("CLUSTER", "CLUSTER", None)),
+    ("ST", ("LOCATION", "LOC_CD", "LOC_NM")), ("DEPT", ("DEPARTMENT", "DEPARTMENT", None)), ("DESIG", ("DESIGNATION", "DESIGNATION", None)),
+    ("STATUS", ("ABSCONDING STATUS", "ABSC_STATUS", None)), ("MARKED", ("HRMS MARKED AS", "HRMS_MARKED_AS", None)),
+    ("EMP", ("EMPLOYEE", "EMP_CODE", "EMP_NAME"))])
+s.frozen = {"_d_S_N": 1, "_d_EMP_CODE": 1, "_d_EMP_NAME": 1}
+s.tiles = {"T_ST": "COUNT(*)", "T_GAP": "SUM(ABSCONDING)", "T_ACT": "SUM(NOT_MARKED_ABSC)", "T_BGT": "SUM(LAST_PUNCH_MISSING)"}
+SPECS[s.code] = s
+
 # ── MANAGEMENT / NON MANAGEMENT GAP REPORT (11-Dec-2026, Pinku: "MANAGEMENT GAP REPORT same like" the SEAT BGT VS ACT grid -
 # the T&A - GRC PEND PO WISE look with collapsible columns; then "NON MANAGEMENT GAP REPORT same like this"). The masters
 # hr-mngmt-gap-report / hr-non-mngmt-gap-report: one row per store, each role a band of BGT / ACT (V2 PAYROLL for some
