@@ -103,7 +103,7 @@ class XPack(LivePack):
     """A LivePack whose sheets come from an MIS explorer (ex): its reader, source, meta, levels, grain and leading columns."""
 
     def __init__(self, slug, title, ex, measures, dims=None, hier=None, sheets=None, source_note="", tiles=None, detail_cols=None,
-                 num_dims=()):
+                 num_dims=(), summary_by=None):
         self.ex, self.hier, self.measures, self.tile_ids = ex, hier, measures, tiles
         # 18-Dec-2026 (V64150: "exact excel columns only nothing else"): detail_cols = the DETAIL / STORE WISE tab shows only these
         # columns, in this order, with no TOTAL / SUB TOTAL row; every other column (hierarchy, the counts) stays in the data, hidden
@@ -122,6 +122,14 @@ class XPack(LivePack):
         if self.sum_tz:
             spec["sheets"].insert(0, summary_sheet("%s - Summary (territory and zone)" % title, self._tiles(self.mcols, self.tile_ids)))
             sqls[SUMMARY] = self._summary_sql
+        # 18-Dec-2026 (V64150: "one liner of these two reports", DIV / SSN WISE SPACE VS SALE CONTRIBUTION - no territory / zone in
+        # their data): summary_by = (column, heading) - the SUMMARY tab is ALL STORES: TOTAL + one row per DIV (or SSN), CONT% the
+        # share of all stores, as the Excel's ALL STORES rows. ol_detail: the tab the one liner shows under it (the first tab).
+        self.sum_by, self.ol_detail = (summary_by if not self.sum_tz else None), None
+        if self.sum_by:
+            spec["sheets"].insert(0, self._by_sheet(title))
+            sqls[SUMMARY] = self._by_sql
+            self.ol_detail = self.sheet_defs[0]["key"]
         code = "rsx" + re.sub(r"[^a-z0-9]", "", slug)[:12]
         super().__init__(code, "/api/v1/rs/" + slug, "/rs/" + slug, spec, title,
                          lambda sql, p=None: ex.read(sql, p), sqls, "", tree=TREE)
@@ -147,6 +155,30 @@ class XPack(LivePack):
         t, z = self.sum_tz
         sel = ["%s AS %s" % (c["_sql"], c["col"]) for c in self.mcols if "PSUM(" not in c["_sql"].upper()]
         return summary_sql("(SELECT * FROM %s) rsx_s" % self._src(), t, z, sel, terr_rows=False)
+
+    _BY_TILES = ("SPACE", "MTD SALE", "TD SALE", "SPACE CONT%", "MTD SALE CONT%", "DIFF (MTD SALE% - SPACE%)")
+
+    def _by_sheet(self, title):
+        col, lab = self.sum_by
+        cols = [{"col": "S_DIM", "groups": [], "name": lab, "fmt": "text", "bg": _DIM_BG},
+                {"col": "S_STORES", "groups": [], "name": "STORES", "fmt": "num", "dp": 0, "bg": _DIM_BG, "tile": "STORES"}]
+        for c in self.mcols:
+            if c.get("omit"):
+                continue
+            c2 = {k: v for k, v in c.items() if k not in ("sum", "calc", "nosum", "ratio") and not k.startswith("_")}
+            if c["name"] in self._BY_TILES:
+                c2["tile"] = c["name"]
+            cols.append(c2)
+        return {"key": SUMMARY, "sheet": SUMMARY, "kind": "one", "title": "%s - Summary (all stores, %s wise)" % (title, lab),
+                "depth": 2, "store_col": None, "rows": 1000, "export": True, "nosub": True, "columns": cols}
+
+    def _by_sql(self):
+        col = self.sum_by[0]
+        g = "GROUPING(%s)" % col
+        sel = ["%s AS %s" % (psum_sql(c["_sql"], g), c["col"]) for c in self.mcols if not c.get("omit")]
+        return ("SELECT * FROM (SELECT IFF({g} = 1, 'TOTAL', TO_VARCHAR({c})) AS S_DIM, {g} AS S_G, COUNT(DISTINCT ST_CD) AS S_STORES, "
+                "{sel} FROM (SELECT * FROM {src}) rsx_s GROUP BY GROUPING SETS ((), ({c}))) ORDER BY S_G DESC, S_DIM"
+                ).format(g=g, c=col, sel=", ".join(sel), src=self._src())
 
     # ---- columns ----
     def _measure_cols(self):
@@ -349,13 +381,13 @@ def _build():
 
     def sheet(key, tab, grp):
         return {"key": key, "tab": tab, "grp": ["ST_CD"] + grp, "flat": st + [(g, g) for g in grp], "store": None}
-    for slug, title, rcode, rpt, sheets in (
+    for slug, title, rcode, rpt, sheets, by in (
             ("div-space-vs-sale", "DIV Wise Space vs Sale Contribution", "div-ssn-space-sale-gap", "div-dw",
-             [sheet("DIV", "DIV WISE", ["DIV_NM"]), sheet("SSN_DIV", "SSN DIV WISE", ["SSN", "DIV_NM"])]),
+             [sheet("DIV", "DIV WISE", ["DIV_NM"]), sheet("SSN_DIV", "SSN DIV WISE", ["SSN", "DIV_NM"])], "DIV_NM"),
             ("ssn-space-vs-sale", "SSN Wise Space vs Sale Contribution", "ssn-div-space-sale-gap", "ssn-sw",
-             [sheet("SSN", "SSN WISE", ["SSN"]), sheet("SSN_DIV", "SSN DIV WISE", ["SSN", "DIV_NM"])])):
+             [sheet("SSN", "SSN WISE", ["SSN"]), sheet("SSN_DIV", "SSN DIV WISE", ["SSN", "DIV_NM"])], "SSN")):
         p = XPack(slug, title, ss.EXP, ss.MEASURES, dims=[(c, sd.get(c, c)) for c in ("ST_CD", "ST_NM", "STATE", "SSN", "DIV_NM")],
-                  sheets=sheets)
+                  sheets=sheets, summary_by=(by, sd.get(by, by)))
         _add(slug, p, reports={rcode: ["/mis/space-sale-gap?rpt=" + rpt]})
     # the Retail HR gap masters (SEAT / NAPS / GEO / PUNCH / MANAGEMENT / NON MANAGEMENT), Retail Ops hierarchy for store rows
     for slug, title, spec, master in (
