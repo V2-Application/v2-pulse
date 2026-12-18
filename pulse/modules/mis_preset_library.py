@@ -92,6 +92,8 @@ def _explorers():
             continue
         tbl = str(ex.cfg_table).split(".")[-1].upper() + "_VIEWS"
         out[prefix] = {"api": prefix, "title": ex.name, "page": page, "table": tbl}
+    from .mis_sf_table import SF_API, PAGE as SF_PAGE   # 18-Dec-2026: Snowflake tables / views (page per object: ?t=)
+    out[SF_API] = {"api": SF_API, "title": "Snowflake table / view", "page": SF_PAGE, "table": None}
     return out
 
 
@@ -124,6 +126,11 @@ def _all_presets(refresh=False):
                         out[(api, str(emp), nm)] = {"api": api, "owner": str(emp), "owner_name": d.get("owner_name") or emp,
                                                     "name": nm, "saved_at": str(v.get("saved_at") or ""),
                                                     "report": exs[api]["title"], "page": exs[api]["page"]}
+        try:   # 18-Dec-2026: + the Snowflake tables / views an MIS admin added (mis_sf_table) - filed like presets
+            from . import mis_sf_table
+            out.update(mis_sf_table.as_presets())
+        except Exception:   # noqa: BLE001
+            pass
         _PC.update(at=time.time(), val=out)
         return out
 
@@ -207,6 +214,8 @@ def tree(ctx: Ctx = Depends(require(VIEW))):
         if missing and owner_of[it["folder_id"]] != emp:
             continue
         e = exs.get(it["api"]) or {}
+        if e and not e.get("table"):   # 18-Dec-2026: a Snowflake table / view opens on its own page
+            e = dict(e, page=e["page"] + "?t=" + it["name"])
         out.append(dict(it, report=(p or e).get("report") or it["api"], page=(p or e).get("page"),
                         owner_name=(p or {}).get("owner_name") or it["owner"], saved_at=(p or {}).get("saved_at") or "",
                         missing=missing))
@@ -227,6 +236,10 @@ def preset(api: str, owner: str, name: str, ctx: Ctx = Depends(require(VIEW))):
     e = _explorers().get(api)
     if not e:
         raise HTTPException(404, "That report is not available.")
+    if not e["table"]:   # 18-Dec-2026: a Snowflake table / view - no saved state to preview
+        return {"name": name, "report": e["title"], "page": e["page"] + "?t=" + name, "owner": owner, "owner_name": "Snowflake",
+                "saved_at": "", "view": "Table (all columns, read only)", "levels": [], "rows_level": [], "filters": {},
+                "col_filters": 0, "own_columns": 0, "sort": None, "desc": True, "unit": None, "default": False}
     try:
         _n, rows = _read(f"SELECT TO_VARCHAR(VIEWS) FROM {SCH}.{e['table']} WHERE EMP_CODE = %s", [owner])
     except Exception:

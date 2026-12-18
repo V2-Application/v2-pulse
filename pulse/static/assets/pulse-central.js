@@ -73,6 +73,8 @@
       ".v2c-back{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--border,#dde3ea);border-radius:8px;background:var(--surface,#fff);cursor:pointer;font:inherit;font-size:13.5px;color:inherit}",
       ".v2c-frame{display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:10px;background:var(--surface,#fff);height:calc(100vh - 190px);min-height:480px}",
       ".v2c-frame.v2c-full{position:fixed;inset:0;width:100vw;height:100vh;z-index:9999;border-radius:0;border:0}",
+      ".v2c-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 2px}.v2c-tab{height:30px;padding:0 14px;border:1px solid var(--border,#dde3ea);border-radius:16px;background:var(--surface,#fff);cursor:pointer;font:inherit;font-size:13px;color:inherit;white-space:nowrap}",
+      ".v2c-tab:hover{border-color:#9db3ee}.v2c-tab.on{border-color:#2453d3;color:#2453d3;font-weight:600;box-shadow:inset 0 0 0 1px #2453d3}",
       ".v2c-note{padding:24px;border:1px dashed #e2c26b;border-radius:10px;background:#fff7e0;color:#7a5a00;text-align:center}",
       ".v2c-tree{position:sticky;top:72px;max-height:calc(100vh - 96px);display:flex;flex-direction:column;min-height:0}",
       ".v2c-tlist{overflow:auto;min-height:0;flex:1;margin:0 -4px;padding:0 4px}",
@@ -307,6 +309,8 @@
   function onClick(e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t) return;
     if (t.closest("[data-lib]")) { q = ""; nav("/reports"); return; }
+    var ptab = t.closest("[data-pubtab]");
+    if (ptab) { var u2 = new URL(location.href); u2.searchParams.set("tab", ptab.getAttribute("data-pubtab")); history.replaceState({}, "", u2.pathname + u2.search); drawn = ""; sched(); return; }
     var pb = t.closest("[data-pubback]");
     if (pb) { location.assign(pb.getAttribute("data-pubback")); return; }
     var fb = t.closest("[data-full]");
@@ -376,6 +380,14 @@
       host.innerHTML = '<div class="v2c-top"><button type="button" class="v2c-back" data-lib="1">‹ Report library</button></div><div class="v2c-note">' + esc(e.message) + "</div>";
     });
   }
+  function pubTabs(it) {
+    var tabs = it.tabs || [];
+    if (tabs.length < 2) return "";
+    var ti = Math.max(0, Math.min(tabs.length - 1, parseInt(qp().get("tab") || "0", 10) || 0));
+    return '<div class="v2c-tabs" role="tablist">' + tabs.map(function (t, i) {
+      return '<button type="button" role="tab" class="v2c-tab' + (i === ti ? " on" : "") + '" aria-selected="' + (i === ti) + '" data-pubtab="' + i + '" title="' + esc(t.name + " · " + t.report + (t.missing ? " · no longer saved" : "")) + '">' + esc(t.label || t.name) + "</button>";
+    }).join("") + "</div>";
+  }
   function drawPub(it) {
     var back = "/reports?tree=" + encodeURIComponent(it.tree) + "&folder=" + encodeURIComponent(it.folder_id);
     var info = it.report + " · saved by " + (it.owner_name || it.owner) + (it.saved_at ? " · " + String(it.saved_at).slice(0, 16).replace("T", " ") : "");
@@ -384,7 +396,11 @@
       '<div class="v2c-crumbs" title="' + esc(info) + '">' + crumbs.map(function (c, i) { return (i ? '<span class="sep">›</span>' : "") + esc(c); }).join("") +
       '<span class="sep">›</span><b>' + esc(it.title || it.name) + '</b><span class="v2c-info muted">' + esc(info) + "</span></div>" +
       '<span class="v2c-ro" title="Kept by the MIS team in the MIS workspace">View only</span>' + fsBtn() + "</div>" +
-      '<div class="v2c-slot muted">Opening the report…</div>';
+      pubTabs(it) + '<div class="v2c-slot muted">Opening the report…</div>';
+    // 18-Dec-2026 (Nikhil): a published report with more presets shows them as TABS (PR-PO | TRF IN | PURCHASE ...);
+    // the tab in view is kept in the address (&tab=<n>), so Back / refresh stay on it
+    var tabs = it.tabs || [], ti = Math.max(0, Math.min(tabs.length - 1, parseInt(qp().get("tab") || "0", 10) || 0));
+    if (tabs.length > 1) it = Object.assign({}, it, tabs[ti], { title: it.title, crumbs: it.crumbs, tree: it.tree, folder_id: it.folder_id });
     var slot = host.querySelector(".v2c-slot");
     if (it.missing) { slot.outerHTML = '<div class="v2c-note">This preset is no longer saved - its owner may have renamed or deleted it. Ask the MIS team to publish it again.</div>'; return; }
     if (!it.page) { slot.outerHTML = '<div class="v2c-note">This preset\'s report is not available.</div>'; return; }

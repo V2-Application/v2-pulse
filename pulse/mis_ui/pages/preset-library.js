@@ -285,7 +285,7 @@
           cmd.appendChild(cbtn("trash", s.every(function (x) { return x.i; }) ? "Take out of folder" : "Delete", function () { deleteMany(s); }));
         }
         if (s.length) cmd.appendChild(el("span", { "class": "vr" }));
-        if (!VIEWER) cmd.appendChild(cbtn("upload", "Published to Report library", function () { publishedList(); }));
+        if (!VIEWER) cmd.appendChild(cbtn("density", "Report library list", function () { publishedList(); }));
         cmd.appendChild(cbtn("sort", "Sort", function (b) {
           menu(b, SORTS.map(function (x) { return { label: x[1], on: V.sort === x[0], fn: function () { V.sort = x[0]; saveV(); drawList(); } }; })
             .concat(["-", { label: "Ascending", on: !V.desc, fn: function () { V.desc = false; saveV(); drawList(); } }, { label: "Descending", on: V.desc, fn: function () { V.desc = true; saveV(); drawList(); } }]));
@@ -606,12 +606,115 @@
 
       // PUBLISHED TO REPORT LIBRARY (18-Dec-2026, Nikhil): every preset published in Reports > Static reports - also
       // those in no CENTRAL-REPORTS folder - with its folder and column; change the column or take it out from here
+      function tabsCell(p) {
+        var n = (p.more_tabs || []).length, td = el("td", { "class": "sub", title: n ? "Tabs: " + [p.title].concat(p.more_tabs).join(" | ") : "One preset, no tabs" });
+        td.appendChild(el("span", { text: n ? (n + 1) + " tabs" : "–" }));
+        if (p.can_remove) {
+          var b = el("button", { type: "button", "class": "btn sm ghost", style: { marginLeft: "4px" }, title: "Edit tabs" }, [M.icon("cols", 13)]);
+          b.addEventListener("click", function () { var mb = document.querySelector(".modal-bg"); if (mb) mb.remove(); editTabs(p.id, p.title); });
+          td.appendChild(b);
+        }
+        return td;
+      }
+
+      // TABS EDITOR (18-Dec-2026, Nikhil): the published preset is the first tab; add presets of any MIS report as more
+      // tabs, each with a short label (PR-PO, TRF IN, PURCHASE ...), reorder or remove them. Saved all at once.
+      function editTabs(iid, title) {
+        var list = el("div", { style: { marginTop: "6px" } }, el("div", { "class": "plib-empty", html: '<span class="spin"></span> Reading…' }));
+        var add = el("button", { type: "button", "class": "btn sm" }, [M.icon("plus", 14), el("span", { text: "Add presets as tabs" })]);
+        var save = el("button", { type: "button", "class": "btn primary", text: "Save tabs", disabled: "disabled" }), no = el("button", { type: "button", "class": "btn", text: "Cancel" });
+        var note = el("div", { "class": "muted small", text: "The first tab is the published preset itself. Each tab opens its own preset, view only. A tab label is up to 40 characters." });
+        var m = M.modal("Tabs of “" + title + "”", [note, list, el("div", { style: { marginTop: "8px" } }, add)], [no, save], { wide: true });
+        no.addEventListener("click", function () { m.close(); });
+        var T = [], first = null, canEdit = false;
+        function paint() {
+          M.clear(list);
+          var rows = [first].concat(T);
+          rows.forEach(function (t, i) {
+            var lab = el("input", { type: "text", maxlength: "40", value: t.label, "aria-label": "Tab label", style: { width: "160px" } });
+            lab.addEventListener("input", function () { t.label = lab.value; });
+            var info = el("span", { "class": "muted small", style: { flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, text: t.name + " · " + t.report + " · " + (t.owner === D.me ? "you" : t.owner_name) + (t.missing ? " · no longer saved" : ""), title: t.name + " - " + t.report });
+            var r = el("div", { style: { display: "flex", alignItems: "center", gap: "8px", padding: "4px 0", borderBottom: "1px solid var(--line)" } }, [el("b", { text: String(i + 1), style: { width: "18px", textAlign: "right" } }), lab, info]);
+            if (i > 0 && canEdit) {
+              [["↑", -1, "Move left"], ["↓", 1, "Move right"]].forEach(function (mv) {
+                var b = el("button", { type: "button", "class": "btn sm ghost", text: mv[0], title: mv[2], disabled: (mv[1] < 0 ? i === 1 : i === T.length) ? "disabled" : null });
+                b.addEventListener("click", function () { var j = i - 1, k = j + mv[1]; var x = T[j]; T[j] = T[k]; T[k] = x; paint(); });
+                r.appendChild(b);
+              });
+              var del = el("button", { type: "button", "class": "btn sm ghost", title: "Remove this tab", "aria-label": "Remove tab" }, [M.icon("x", 13)]);
+              del.addEventListener("click", function () { T.splice(i - 1, 1); paint(); });
+              r.appendChild(del);
+            } else if (i === 0) r.appendChild(el("span", { "class": "muted small", text: "first tab" }));
+            list.appendChild(r);
+          });
+          if (!T.length) list.appendChild(el("div", { "class": "muted small", style: { padding: "6px 0" }, text: "No more tabs yet - Add presets as tabs." }));
+        }
+        add.addEventListener("click", function () {
+          pickPresets("Add presets as tabs", [first].concat(T), function (picked) {
+            picked.forEach(function (p) { T.push({ label: p.name.slice(0, 40), api: p.api, owner: p.owner, name: p.name, report: p.report, owner_name: p.owner_name }); });
+            paint();
+          });
+        });
+        save.addEventListener("click", function () {
+          var body = { first_label: (first.label || "").trim() || null, tabs: T.map(function (t) { return { label: (t.label || "").trim() || t.name.slice(0, 40), api: t.api, owner: t.owner, name: t.name }; }) };
+          M.action(save, "Saving…", function () { return M.api("PUT", API + "/rl-tabs/" + iid, body); }).then(function (r) {
+            m.close(); M.toast("“" + title + "” now has " + (r && r.tabs) + " tab" + ((r && r.tabs) === 1 ? "" : "s") + " in the Report library.", "ok"); if (V.pane) drawPane();
+          }, function () { /* toasted */ });
+        });
+        M.get(API + "/rl-tabs/" + iid).then(function (r) {
+          canEdit = !!r.can_edit; first = r.tabs[0]; T = r.tabs.slice(1);
+          if (!r.tabs_ready) { M.clear(list).appendChild(el("div", { "class": "notice bad", text: "Tabs need today's database update (migration 0042). Ask the V2Pulse administrator to run update.bat." })); add.disabled = true; return; }
+          if (!canEdit) { add.disabled = true; note.textContent = "View only: only whoever published it, that department's editors or an MIS admin can change its tabs."; }
+          else save.disabled = false;
+          paint();
+        }, function (e) { M.clear(list).appendChild(el("div", { "class": "notice bad", text: e.message })); });
+      }
+      // a picker over every explorer's presets (the Add presets list): tick and Add; `have` are greyed out
+      function pickPresets(title, have, done) {
+        var had = {}; (have || []).forEach(function (h) { had[h.api + "|" + h.owner + "|" + h.name] = true; });
+        var pk = el("div", { "class": "plib-pick" }, el("div", { "class": "plib-empty", html: '<span class="spin"></span> Reading every explorer\'s presets…' }));
+        var s2 = el("input", { type: "search", placeholder: "Search by preset, report or who saved it…", "aria-label": "Search presets", style: { width: "100%" } });
+        var ok = el("button", { type: "button", "class": "btn primary", text: "Add", disabled: "disabled" }), no = el("button", { type: "button", "class": "btn", text: "Cancel" });
+        var cnt = el("span", { "class": "muted small", style: { marginRight: "auto" } });
+        var bg = el("div", { "class": "modal-bg", role: "dialog", "aria-modal": "true", "aria-label": title, style: { zIndex: "1001" } });
+        var sfp = sfPanel(function (objs) {
+          M.get(API + "/presets?refresh=1").then(function (r) {
+            all = r.presets || [];
+            objs.forEach(function (o) { var p = all.filter(function (x) { return x.api === o.api && x.owner === o.owner && x.name === o.name; })[0]; if (p && !had[key(p)]) picked[key(p)] = p; });
+            s2.value = ""; paintP(); tally();
+          });
+        });
+        var mm = el("div", { "class": "modal wide" }, [el("div", { "class": "modal-h" }, [el("h2", { text: title })]), el("div", { "class": "modal-b" }, [s2, sfp, pk]), el("div", { "class": "modal-f" }, [cnt, no, ok])]);
+        bg.appendChild(mm); document.body.appendChild(bg);
+        function close() { bg.remove(); }
+        no.addEventListener("click", close);
+        var all = [], picked = {};
+        function key(p) { return p.api + "|" + p.owner + "|" + p.name; }
+        function tally() { var n = Object.keys(picked).length; cnt.textContent = n ? n + " picked" : ""; ok.disabled = !n; }
+        function paintP() {
+          M.clear(pk); var qq = s2.value.trim().toLowerCase(), by = {}, order = [];
+          all.forEach(function (p) { if (qq && (p.name + " " + p.report + " " + p.owner_name + " " + p.owner).toLowerCase().indexOf(qq) < 0) return; if (!by[p.report]) { by[p.report] = []; order.push(p.report); } by[p.report].push(p); });
+          if (!order.length) pk.appendChild(el("div", { "class": "plib-empty", text: "No preset matches." }));
+          order.forEach(function (rep) {
+            pk.appendChild(el("h5", { text: rep + " (" + by[rep].length + ")" }));
+            by[rep].forEach(function (p) {
+              var k = key(p), cb = el("input", { type: "checkbox", checked: had[k] || picked[k] ? "checked" : null, disabled: had[k] ? "disabled" : null });
+              cb.addEventListener("change", function () { if (cb.checked) picked[k] = p; else delete picked[k]; tally(); });
+              pk.appendChild(el("label", { "class": had[k] ? "had" : "" }, [cb, el("span", { text: p.name }), ownChip(p.owner === D.me, p.owner_name), el("span", { "class": "muted small", text: had[k] ? "already a tab" : String(p.saved_at || "").slice(0, 16) })]));
+            });
+          });
+        }
+        s2.addEventListener("input", M.debounce ? M.debounce(paintP, 150) : paintP);
+        ok.addEventListener("click", function () { var l = Object.keys(picked).map(function (k) { return picked[k]; }); close(); done(l); });
+        M.get(API + "/presets?refresh=1").then(function (r) { all = r.presets || []; paintP(); s2.focus(); }, function (e) { M.clear(pk).appendChild(el("div", { "class": "notice bad", text: e.message })); });
+      }
+
       function publishedList() {
         var q2 = el("input", { type: "search", placeholder: "Search by preset, report, department or folder…", "aria-label": "Search published presets", style: { width: "100%" } });
         var box = el("div", { "class": "plib-pick", style: { maxHeight: "60vh" } }, el("div", { "class": "plib-empty", html: '<span class="spin"></span> Reading…' }));
         var cnt = el("span", { "class": "muted small", style: { marginRight: "auto" } });
         var close = el("button", { type: "button", "class": "btn", text: "Close" });
-        var m = M.modal("Published to the Report library", [q2, box], [cnt, close], { wide: true });
+        var m = M.modal("Report library list - every preset published to Reports › Static reports", [q2, box], [cnt, close], { wide: true });
         close.addEventListener("click", function () { m.close(); });
         var all = [];
         function paint() {
@@ -620,7 +723,7 @@
           cnt.textContent = rows.length + " of " + all.length + " published";
           if (!rows.length) { box.appendChild(el("div", { "class": "plib-empty", text: all.length ? "Nothing matches." : "No preset has been published to the Report library yet." })); return; }
           var tb = el("tbody");
-          box.appendChild(el("table", { "class": "plib-t" }, [el("thead", {}, el("tr", {}, ["Preset", "Report", "Department › folder", "Column", "Published by", ""].map(function (h) { return el("th", { text: h }); }))), tb]));
+          box.appendChild(el("table", { "class": "plib-t" }, [el("thead", {}, el("tr", {}, ["Preset", "Report", "Department › folder", "Column", "Tabs", "Published by", ""].map(function (h) { return el("th", { text: h }); }))), tb]));
           rows.forEach(function (p) {
             var col = el("td");
             if (p.can_remove) {
@@ -638,12 +741,53 @@
             }
             tb.appendChild(el("tr", { "class": p.missing ? "plib-it miss" : "" }, [
               el("td", {}, el("div", { "class": "nm" }, [icoP(14), el("span", { "class": "nmx", text: p.title + (p.missing ? " (no longer saved)" : ""), title: p.name + " · saved by " + p.owner_name })])),
-              el("td", { "class": "sub", text: p.report }), el("td", { "class": "sub", text: p.path.join(" › ") }), col,
+              el("td", { "class": "sub", text: p.report }), el("td", { "class": "sub", text: p.path.join(" › ") }), col, tabsCell(p),
               el("td", { "class": "sub", text: p.mine ? "You" : p.published_by }), act]));
           });
         }
         q2.addEventListener("input", M.debounce ? M.debounce(paint, 150) : paint);
         M.get(API + "/rl-all").then(function (r) { all = r.items || []; paint(); }, function (e) { M.clear(box).appendChild(el("div", { "class": "notice bad", text: e.message })); });
+      }
+      // SNOWFLAKE TABLE / VIEW (18-Dec-2026, Nikhil: "search Snowflake - table or view - select and add"): MIS admins
+      // search V2RETAIL (comma-separated: NAME, SCHEMA.NAME or part of a name), tick and Add; the objects are then picked
+      // like presets (opened read only, /mis/sf-table). Server: modules/mis_sf_table.py
+      function sfPanel(onAdded) {
+        if (!(M.me && M.me.can && M.me.can.admin)) return null;
+        var inp = el("input", { type: "search", placeholder: "e.g. V2RETAIL.SILVER.VW_MIS_DAY_WISE_RXL_SUMMARY, REPORTING.T_CR_MAJOR_CATEGORY_REPORT", "aria-label": "Search Snowflake tables and views", style: { flex: "1" } });
+        var go = el("button", { type: "button", "class": "btn sm primary", text: "Search Snowflake" });
+        var res = el("div", { "class": "plib-pick", style: { maxHeight: "30vh", display: "none" } });
+        var addB = el("button", { type: "button", "class": "btn sm", text: "Add ticked", disabled: "disabled", style: { display: "none", marginTop: "6px" } });
+        var box = el("div", { style: { display: "none", border: "1px dashed var(--line)", borderRadius: "8px", padding: "8px", margin: "8px 0" } }, [
+          el("div", { "class": "muted small", style: { marginBottom: "6px" }, text: "Snowflake table / view (V2RETAIL). Separate several names with commas. Added ones open read only - every column, filters, paging." }),
+          el("div", { style: { display: "flex", gap: "6px" } }, [inp, go]), res, addB]);
+        var toggle = el("button", { type: "button", "class": "btn sm", style: { marginTop: "6px" } }, [M.icon("search", 14), el("span", { text: "Snowflake table / view" })]);
+        toggle.addEventListener("click", function () { box.style.display = box.style.display === "none" ? "" : "none"; if (box.style.display === "") inp.focus(); });
+        var tick = {};
+        function run() {
+          var qv = inp.value.trim(); if (!qv) return;
+          res.style.display = ""; M.clear(res).appendChild(el("div", { "class": "plib-empty", html: '<span class="spin"></span> Searching Snowflake…' }));
+          M.get(API.replace("/preset-lib", "/sf-table") + "/search?q=" + encodeURIComponent(qv)).then(function (r) {
+            M.clear(res); tick = {};
+            var o = r.objects || [];
+            if (!o.length) { res.appendChild(el("div", { "class": "plib-empty", text: "No table or view in V2RETAIL matches." })); }
+            o.forEach(function (x) {
+              var cb = el("input", { type: "checkbox" });
+              cb.addEventListener("change", function () { if (cb.checked) tick[x.name] = x; else delete tick[x.name]; addB.disabled = !Object.keys(tick).length; });
+              res.appendChild(el("label", {}, [cb, el("span", { text: x.name }), el("span", { "class": "plib-own", text: x.type }),
+                el("span", { "class": "muted small", text: (x.rows != null ? Number(x.rows).toLocaleString("en-IN") + " rows · " : "") + (x.changed ? "changed " + String(x.changed).slice(0, 16) : "") + (x.added ? " · already added" : "") })]));
+            });
+            addB.style.display = o.length ? "" : "none"; addB.disabled = true;
+          }, function (e) { M.clear(res).appendChild(el("div", { "class": "notice bad", text: e.message })); });
+        }
+        go.addEventListener("click", run); inp.addEventListener("keydown", function (e) { if (e.key === "Enter") run(); });
+        addB.addEventListener("click", function () {
+          var names = Object.keys(tick); if (!names.length) return;
+          M.action(addB, "Adding…", function () { return M.post(API.replace("/preset-lib", "/sf-table") + "/add", { objects: names }); }).then(function (r) {
+            M.toast(names.length + " Snowflake object" + (names.length === 1 ? "" : "s") + " ready - ticked in the list below.", "ok");
+            box.style.display = "none"; onAdded((r && r.objects) || []);
+          }, function () { /* toasted */ });
+        });
+        return el("div", {}, [toggle, box]);
       }
       // ADD PRESETS: every preset of every explorer (yours and everyone's shared ones), by report; tick and Add
       function addPresets() {
@@ -652,7 +796,14 @@
         var s = el("input", { type: "search", placeholder: "Search by preset, report or who saved it…", "aria-label": "Search presets", style: { width: "100%" } });
         var ok = el("button", { type: "button", "class": "btn primary", text: "Add" }), no = el("button", { type: "button", "class": "btn", text: "Cancel" });
         var cnt = el("span", { "class": "muted small", style: { marginRight: "auto" } });
-        var m = M.modal("Add presets to “" + f.name + "”", [s, pk], [cnt, no, ok], { wide: true });
+        var sfp = sfPanel(function (objs) {   // added: reload the list and tick them
+          M.get(API + "/presets?refresh=1").then(function (r) {
+            all = r.presets || [];
+            objs.forEach(function (o) { var p = all.filter(function (x) { return x.api === o.api && x.owner === o.owner && x.name === o.name; })[0]; if (p && !had[key(p)]) picked[key(p)] = p; });
+            s.value = ""; paint(); tally();
+          });
+        });
+        var m = M.modal("Add presets to “" + f.name + "”", [s, sfp, pk], [cnt, no, ok], { wide: true });
         var all = [], picked = {}, had = {};
         itemsIn(f.id).forEach(function (i) { had[i.api + "|" + i.owner + "|" + i.name] = true; });
         function key(p) { return p.api + "|" + p.owner + "|" + p.name; }
@@ -717,6 +868,9 @@
               M.api("PUT", API + "/rl-published/" + p.id, { matrix: ms.value }).then(function () { p.matrix = ms.value; M.toast("Now shown under " + mxLabel(ms.value) + " in " + p.path.join(" › ") + ".", "ok"); }, fail);
             });
             row.appendChild(ms);
+            var tb = el("button", { type: "button", "class": "btn sm ghost", title: "Tabs - more presets in this report", "aria-label": "Tabs" }, [M.icon("cols", 13)]);
+            tb.addEventListener("click", function () { M.closePop(); var mb = document.querySelector(".modal-bg"); if (mb && mb.contains(tb)) mb.remove(); editTabs(p.id, p.title || it.name); });
+            row.appendChild(tb);
             var x = el("button", { type: "button", "class": "btn sm ghost", title: "Take out of this folder", "aria-label": "Take out of this folder" }, [M.icon("x", 13)]);
             x.addEventListener("click", function () { rlTakeOut(p, function () { rlList(it).then(function (l) { rlRows(box, it, l); }); }); });
             row.appendChild(x);
@@ -777,8 +931,13 @@
         ok.addEventListener("click", function () {
           if (!fold.value) return;
           var where = tree.options[tree.selectedIndex].text + " › " + fold.options[fold.selectedIndex].text.trim();
-          M.action(ok, "Publishing…", function () { return M.post(API + "/rl-publish", { api: it.api, owner: it.owner, name: it.name, folder_id: fold.value, title: ttl.value.trim() || null, matrix: mxVal() }); }).then(function () {
+          M.action(ok, "Publishing…", function () { return M.post(API + "/rl-publish", { api: it.api, owner: it.owner, name: it.name, folder_id: fold.value, title: ttl.value.trim() || null, matrix: mxVal() }); }).then(function (res) {
             M.toast("Published in Reports › Static reports › " + where + " under " + mxLabel(mxVal()) + " - view only there.", "ok"); refreshHave(); drawPane();
+            // 18-Dec-2026 (Nikhil): "with this report, do you want to add more presets?" - yes: they show as tabs (PR-PO | TRF IN | ...)
+            var shown = ttl.value.trim() || it.name;
+            M.confirm("Add more presets to this report?", "“" + shown + "” can show more presets as tabs, like PR-PO | TRF IN | PURCHASE - one entry in " + where + ", a tab per preset. Presets of any MIS report can be added.", "Yes, add tabs").then(function (y) {
+              if (y && res && res.id) { m.close(); editTabs(res.id, shown); }
+            });
           }, function () { /* toasted */ });
         });
       }
