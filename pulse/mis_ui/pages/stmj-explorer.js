@@ -6296,7 +6296,8 @@
       transit3d: ["TR", "INTRANSIT ABOVE 03 BGT DAYS", "> 3"], delovr: ["DO", "PO DEL OVERAGING", "> 0"],
       delext3: ["DX", "PO DELIVERY DATE EXT. MORE THAN 3 DAYS", "> 3"], raisedlt7: ["RL", "PO RAISED WITH DEL AGEING LESS THAN 7 DAYS", "<= 7"],
       proc7d: ["PS", "PROCESS STATUS AGEING GREATER THAN 7 DAYS", "> 7"], vndconf2d: ["VC", "VEND PO CONF PENDING GREATER THAN 2 DAYS", "> 2"],
-      pprcv2d: ["PR", "PP RECEIVE AT V2 ABOVE 02 DAYS", "> 2"] };   // 18-Dec-2026 B&M > T&A > PP
+      pprcv2d: ["PR", "PP RECEIVE AT V2 > 02 DAYS", ">= 3"],     // 18-Dec-2026 B&M > T&A > PP
+      ppappr1d: ["AP", "PP APPROVAL DONE > 1 DAY", ">= 1"] };       // 18-Dec-2026 B&M > T&A > PP
     Object.keys(P1V).forEach(function (k) { var g = P1V[k], f = {}; f[g[0] + "_STD"] = [g[2]]; RPT[k] = { t: g[1], f: f }; });
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "clr"; }
     function rs(v) { return "Rs " + M.compact(Number(v || 0)); }
@@ -6366,7 +6367,8 @@
     P.fitData = ["_d_EX_FACTORY_DEL_DT", "_d_INT_DEL_DT", "_d_VND_DZN_NO", "_d_ROUTING_IMAGES"];   // width by value, heading wraps (26-Nov-2026)
     // 27-Nov-2026 (Pinku's picture): no TOTAL / SUB TOTAL in the OTB blocks - MAJ-CAT, FABRIC MVGR-01, RNG-SEG, FIT, SZ OTB (every month)
     // + Delivery Count and GRID-OTB-NEG-COUNT (27-Nov-2026, Pinku)
-    P.noTotRe = /^x_((mj|mvgr1|rng|fit|sz)_otb_m\d|grid_neg_m\d|delivery_count)$/;
+    // + OVER-AGING (18-Dec-2026, user: "Remove total and sub-total value from OVER-AGING", PP gap views)
+    P.noTotRe = /^x_((mj|mvgr1|rng|fit|sz)_otb_m\d|grid_neg_m\d|delivery_count|over_aging)$/;
     P.avgIds = ["x_po_raised_del_ageing", "x_org_del_aging", "x_crnt_del_aging", "x_crnt_stat_over_aging"];   // TOTAL / SUB TOTAL = average (27-Nov-2026)
     P.head2 = true;       // headings: 2 words a line (27-Nov-2026)
     P.crosshair = true;   // click a cell: its row + column highlighted (27-Nov-2026)
@@ -6435,6 +6437,13 @@
       P.ensureFilters = function () { if (rk() !== "intdel") return ef0 ? ef0() : {}; var v = idStd(); return { ID_STD: v ? [v] : ["< 5", "> 10"] }; };
       P.forceHid = function () { return Object.assign({}, fh0 ? fh0() || {} : {}, { _d_ID_STD_DEGREE: 1, _d_ID_DEGREE_RANGE: 1 }); };
       if (rk() === "intdel") { P.quickF = ["ID_STD", "ID_RANGE"].concat(P.quickF || []); P.noSlicerBox = ["ID_RANGE", "ID_STD"]; P.noClrLv = true; P.noPillCnt = true; }
+    })();
+    // 18-Dec-2026 (B&M > T&A > PP, user: "ADD a new column with name OVER-AGING in these 2 reports"): the server column
+    // x_over_aging (report date - C STAT DATE, mis_tna_grc_explorer.py) shows only on these views, hidden on every other
+    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1 };
+    (function () {
+      var fh0 = P.forceHid;
+      P.forceHid = function () { var o = Object.assign({}, fh0 ? fh0() || {} : {}); o.x_over_aging = OVER_AGING_VIEWS[rk()] ? 0 : 1; return o; };
     })();
     function rng() { var v = String(M.qs("rng") || "").trim(); return v && RNG_LV[rk()] && v.length < 20 ? v : ""; }
     (function () {
