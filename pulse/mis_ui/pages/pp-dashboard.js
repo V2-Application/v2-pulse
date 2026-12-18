@@ -32,7 +32,7 @@
       ".ppd-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin:0 0 6px}.ppd-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}",
       ".ppd-rows{display:flex;flex-direction:column;gap:5px}",
       ".ppd-row{display:grid;grid-template-columns:130px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:12px;border-radius:4px;padding:1px 2px}",
-      ".ppd-row.click{cursor:pointer}.ppd-row.click:hover{background:#f1f4f8}.ppd-row.on{background:#FFF2CC}",
+      ".ppd-hint{margin-top:8px;font-size:11px;color:#5b6472}.ppd-row.click{cursor:pointer}.ppd-row.click:hover{background:#f1f4f8}.ppd-row.on{background:#FFF2CC}",
       ".ppd-row .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}",
       ".ppd-row .t{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}",
       ".ppd-stk{display:flex;height:16px;background:#f1f4f8;border-radius:3px;overflow:hidden}",
@@ -101,13 +101,23 @@
         var v = el("div", { "class": "v" }); v.appendChild(document.createTextNode(n(p))); v.appendChild(el("small", { text: n(a) + " art" }));
         var c = el("div", { "class": "ppd-kpi" }, [el("div", { "class": "k", text: k }), v, el("div", { "class": "s", html: s })]); c.style.setProperty("--c", color); return c;
       }
-      function single(rows, color, valueName) {   // [{k, n}] -> one bar per row
+      function single(rows, color, valueName, onClick) {   // [{k, n}] -> one bar per row; onClick(row) makes the rows clickable
         var max = Math.max.apply(null, rows.map(function (r) { return r.n; }).concat([1]));
         return el("div", { "class": "ppd-rows" }, rows.map(function (r) {
           var stk = el("div", { "class": "ppd-stk" }), s = el("span", { title: valueName + ": " + n(r.n) });
           s.style.width = (100 * r.n / max) + "%"; s.style.background = r.c || color; stk.appendChild(s);
-          return el("div", { "class": "ppd-row" }, [el("span", { "class": "l", text: r.k }), stk, el("span", { "class": "t", text: n(r.n) })]);
+          var row = el("div", { "class": "ppd-row" + (onClick && r.n ? " click" : ""), title: onClick && r.n ? "Open these " + n(r.n) + " " + valueName + " in the detailed report" : "" },
+            [el("span", { "class": "l", text: r.k }), stk, el("span", { "class": "t", text: n(r.n) })]);
+          if (onClick && r.n) row.addEventListener("click", function () { onClick(r); });
+          return row;
         }));
+      }
+      // 18-Dec-2026 (user: "when user click po's than open all po's report"): a bar opens the PP SAMPLE DETAILED REPORT tab
+      // RESOLVED - NOT APPROVED on that day bucket, with the dashboard's own filters (read by the report's ?ppj=)
+      function openResolved(r) {
+        var j = { AGE_BKT: r.k };
+        [["div", "DIV"], ["sub_div", "SUB_DIV"], ["po_type", "PO_TYPE"], ["zone", "ZONE"]].forEach(function (x) { if (f[x[0]]) j[x[1]] = f[x[0]]; });
+        (window.top || window).location.href = "/reports/view/pp-sample-detailed-report?rpt=pp-resolved&ppj=" + encodeURIComponent(JSON.stringify(j));
       }
 
       function draw() {
@@ -134,6 +144,8 @@
         gt.appendChild(gb);
         grid.appendChild(card("Not sent - days left to GRC date", [single(d.grc.map(function (b) { return { k: b.k, n: b.n, c: b.k === "PAST GRC" ? C.J : C.N }; }), C.N, "POs"), el("div", { style: { height: "8px" } }), gt]));
         grid.appendChild(card("Received by V2 - days since received (POs)", [single(d.recv_age, C.R, "POs")]));
+        if (d.res_age) grid.appendChild(card("PP resolved but not approved - days since received (POs)",
+          [single(d.res_age, C.R, "POs", openResolved), el("div", { "class": "ppd-hint", text: "Received by V2 or on hold, not approved yet. Click a bar to open its POs." })]));
         grid.appendChild(card("Last 30 days - PP received / approved / rejected (POs)",
           [legend(["R", "A", "J"], { R: "Received", A: "Approved", J: "Rejected" }),
            M.charts.lines([{ name: "Received", values: d.trend.received, color: C.R }, { name: "Approved", values: d.trend.approved, color: C.A },

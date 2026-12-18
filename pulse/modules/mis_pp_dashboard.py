@@ -119,6 +119,11 @@ def _dashboard(data, flt):
                        "q": v["q"]} for v in vend.values()), key=lambda x: (-(x["N"] + x["R"] + x["H"]), -x["q"]))[:10]
     reasons = collections.Counter((r["REJ"] or "NOT GIVEN").strip().upper()[:60] for r in J)
     recv_b = [{"k": lab, "n": _pos([r for r, a in zip(R, r_age) if a is not None and lo <= a <= hi])} for lab, lo, hi in RECV_BUCKETS]
+    # 18-Dec-2026 (user: "add same type section pp resolved but not approved"; meaning picked: received / inspected, not approved):
+    # RECEIVED BY V2 (drafts included) + ON HOLD, by days since received - each bar opens its POs in the detailed report
+    RH = R + H
+    rh_age = [_days(r["RECV"], td) for r in RH]
+    res_b = [{"k": lab, "n": _pos([r for r, a in zip(RH, rh_age) if a is not None and lo <= a <= hi])} for lab, lo, hi in RECV_BUCKETS]
     grc_b = []
     for lab, lo, hi in GRC_BUCKETS:
         rs = [r for r, a in zip(N, n_grc) if (a is None if lo is None else (a is not None and lo <= a <= hi))]
@@ -136,7 +141,7 @@ def _dashboard(data, flt):
              "approved": daily(A, "APPR"), "rejected": daily(J, "DECD")}
     opts = {k: sorted({r.get(c) for r in data["rows"] if r.get(c)}) for k, c in FILTERS}
     return {"as_of": td.isoformat(), "loaded": data["loaded"], "kpi": kpi, "by_div": by_key("DIV"), "vendors": vendors,
-            "reasons": [{"k": k, "n": n} for k, n in reasons.most_common(8)], "recv_age": recv_b, "grc": grc_b, "trend": trend,
+            "reasons": [{"k": k, "n": n} for k, n in reasons.most_common(8)], "recv_age": recv_b, "res_age": res_b, "grc": grc_b, "trend": trend,
             "options": opts}
 
 
