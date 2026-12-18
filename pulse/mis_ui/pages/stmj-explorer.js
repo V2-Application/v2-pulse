@@ -7664,7 +7664,7 @@
   // ── PP SAMPLE DETAILED REPORT (16-Dec-2026, Pinku: "kindly create 2 report and 1 dashboard pp samples on v2pulse
   // https://srm.v2retail.com/operations?tab=pp, same like asn"). Server pulse/modules/mis_pp_explorers.py over
   // PULSE.V_SRM_PP_ARTICLE_STATUS (SRM push, 4 a day). One grid per portal tab (?rpt=pp-not-sent|pp-received|pp-approved|
-  // pp-rejected|pp-hold|pp-drafts), one row per PO x article (Article wise); POS counts distinct POs (PO wise). ASN DETAILED look.
+  // pp-rejected|pp-hold|pp-drafts|pp-resolved|pp-not-disp), one row per PO x article (Article wise); POS counts distinct POs (PO wise). ASN DETAILED look.
   (function () {
     function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
     var DATES = {};
@@ -7684,7 +7684,10 @@
         sub: "Received PP samples whose inspection is saved as a draft (not submitted yet)." },
       // 18-Dec-2026 (user: "pp resolved but not approved"): received by V2 (drafts included) or on hold, not approved yet
       "pp-resolved": { t: "RESOLVED - NOT APPROVED", age: "Avg days since received", ageS: "not approved yet",
-        sub: "PP samples received by V2 (drafts included) or put on hold that are not approved yet. DAYS SINCE RECEIVED (IST) and its AGE BUCKET, the dashboard's bars." }
+        sub: "PP samples received by V2 (drafts included) or put on hold that are not approved yet. DAYS SINCE RECEIVED (IST) and its AGE BUCKET, the dashboard's bars." },
+      // 18-Dec-2026 (user: "approved but not dispatched to vender"): approved, T&A stage before "PP SENT BY V2 TO FOB VEND"
+      "pp-not-disp": { t: "APPROVED - NOT DISPATCHED", age: "Avg days since approved", ageS: "not sent to vendor yet",
+        sub: "Approved PP samples not dispatched back to the vendor yet: the PO's CURRENT PROCESS (T&A) is still before \"PP SENT BY V2 TO FOB VEND\". DAYS SINCE APPROVED (IST) and its AGE BUCKET, the dashboard's bars." }
     };
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return CODES.indexOf(k) >= 0 ? k : CODES[0]; }

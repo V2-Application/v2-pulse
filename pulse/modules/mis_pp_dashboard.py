@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends
 
 from ..iam.context import Ctx
 from ..web import require
-from .mis_pp_explorers import B, PO_TYPE_SQL, SRC, _read
+from .mis_pp_explorers import B, PO_TYPE_SQL, PRE_DISPATCH, SRC, _read
 
 API = "/api/v1/mis/pp-dashboard"
 router = APIRouter(prefix=API)
@@ -36,6 +36,7 @@ SELECT DECODE(p.TAB_STATUS, 'NOT_SENT', 'N', 'RECEIVED_BY_V2', 'R', 'APPROVED', 
        CONVERT_TIMEZONE('Asia/Kolkata', COALESCE(p.INSPECTED_AT, p.LATEST_REMARK_AT))::DATE AS DECD,
        CONVERT_TIMEZONE('Asia/Kolkata', p.PP_SENT_AT)::DATE AS SENT,
        NULLIF(TRIM(COALESCE(p.REJECTION_REMARKS, p.INSPECTION_COMMENTS)), '') AS REJ,
+       UPPER(TRIM(p.ZCURRENT_PROCESS)) AS PROC,
        CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::DATE AS TD,
        TO_VARCHAR(CONVERT_TIMEZONE('Asia/Kolkata', p.LOADED_AT), 'YYYY-MM-DD HH24:MI') AS LOADED
 FROM {SRC} p LEFT JOIN cz ON cz.C = UPPER(TRIM(p.VENDOR_CITY))"""
@@ -124,6 +125,11 @@ def _dashboard(data, flt):
     RH = R + H
     rh_age = [_days(r["RECV"], td) for r in RH]
     res_b = [{"k": lab, "n": _pos([r for r, a in zip(RH, rh_age) if a is not None and lo <= a <= hi])} for lab, lo, hi in RECV_BUCKETS]
+    # 18-Dec-2026 (user: "approved but not dispatched to vender"): APPROVED whose T&A stage is still before "PP SENT BY V2 TO FOB
+    # VEND" (mis_pp_explorers.PRE_DISPATCH), by days since approved - each bar opens its POs (detailed report tab pp-not-disp)
+    ND = [r for r in A if r.get("PROC") in PRE_DISPATCH]
+    nd_age = [_days(r["APPR"], td) for r in ND]
+    nd_b = [{"k": lab, "n": _pos([r for r, a in zip(ND, nd_age) if a is not None and lo <= a <= hi])} for lab, lo, hi in RECV_BUCKETS]
     grc_b = []
     for lab, lo, hi in GRC_BUCKETS:
         rs = [r for r, a in zip(N, n_grc) if (a is None if lo is None else (a is not None and lo <= a <= hi))]
@@ -141,7 +147,7 @@ def _dashboard(data, flt):
              "approved": daily(A, "APPR"), "rejected": daily(J, "DECD")}
     opts = {k: sorted({r.get(c) for r in data["rows"] if r.get(c)}) for k, c in FILTERS}
     return {"as_of": td.isoformat(), "loaded": data["loaded"], "kpi": kpi, "by_div": by_key("DIV"), "vendors": vendors,
-            "reasons": [{"k": k, "n": n} for k, n in reasons.most_common(8)], "recv_age": recv_b, "res_age": res_b, "grc": grc_b, "trend": trend,
+            "reasons": [{"k": k, "n": n} for k, n in reasons.most_common(8)], "recv_age": recv_b, "res_age": res_b, "nd_age": nd_b, "grc": grc_b, "trend": trend,
             "options": opts}
 
 
