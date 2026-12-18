@@ -129,3 +129,4 @@ def seed(cur, rid=None):
     rs_recruit.seed(cur, rid)
     from . import rs_xpack   # the MIS-explorer reports (FBCJ, attrition, gender, SM-ASM, BGV, space vs sale) - 15-Dec-2026
     rs_xpack.seed(cur, rid)
+    # (the Retail Support one-liners, rs_oneliners.py, seed after the deploy scripts: seed.run - those reset the Detailed entries' urls)

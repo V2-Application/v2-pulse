@@ -773,8 +773,10 @@ _RS_RECRUIT_TREE = {"SUMMARY": "rc-summary", "PENDING": "rc-pending", "DONE": "r
 
 
 @app.get("/hr-manpower-plan", include_in_schema=False)
-def rs_manpower_page():
+def rs_manpower_page(request: Request):
     from fastapi.responses import RedirectResponse
+    if request.query_params.get("view") == "oneliner":   # 18-Dec-2026: its ONE LINER (rs_oneliners.py) - the page, in the one-liner layout
+        return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "index.html"))
     return RedirectResponse("/mis/hr-manpower-plan", status_code=302)
 
 
@@ -782,6 +784,8 @@ def rs_manpower_page():
 @app.get("/retail-recruitment-tracker", include_in_schema=False)
 def rs_recruit_page(request: Request):
     from fastapi.responses import RedirectResponse
+    if request.query_params.get("view") == "oneliner":   # 18-Dec-2026: its ONE LINER, as the manpower plan's
+        return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "recruit.html"))
     rpt = _RS_RECRUIT_TREE.get((request.query_params.get("sheet") or "SUMMARY").upper(), "rc-summary")
     return RedirectResponse("/mis/hr-recruit?rpt=" + rpt, status_code=302)
 
@@ -790,7 +794,8 @@ def rs_recruit_page(request: Request):
 @app.get("/rsmp/{name}", include_in_schema=False)
 def rs_grid_asset(name: str):
     types = {"rs-grid.css": "text/css", "rs-grid.js": "text/javascript", "scm-veh-kpi.js": "text/javascript",
-             "scm-master-kpi.js": "text/javascript"}
+             "scm-master-kpi.js": "text/javascript",
+             "oneliner.js": "text/javascript", "oneliner.css": "text/css"}   # 18-Dec-2026: Retail Support one-liner layout (?view=oneliner)
     if name not in types:
         raise HTTPException(404, "Not found")
     return FileResponse(os.path.join(os.path.dirname(__file__), "rsmp", name), media_type=types[name], headers={"Cache-Control": "no-cache"})
@@ -849,10 +854,11 @@ def scm_master_page(code: str):
 # GND GAP - DETAILED GRID -> "Installed vs Current GND Gap Report" in the NAPS BGT vs ACT design (16-Dec-2026, V64150): the library
 # entry (url /mis/gnd-gap) opens the new page. Declared before the /mis catch-all; the MIS grid's API stays.
 @app.get("/mis/gnd-gap", include_in_schema=False)
-def rs_gnd_gap_page():
+def rs_gnd_gap_page(request: Request):
     from fastapi.responses import RedirectResponse
     from .modules import rs_xpack
-    return RedirectResponse("/rs/" + rs_xpack.GND_SLUG, status_code=302)
+    q = request.url.query   # 18-Dec-2026: keeps ?sheet= (the library's Detailed entry opens STORE WISE, rs_oneliners.py)
+    return RedirectResponse("/rs/" + rs_xpack.GND_SLUG + ("?" + q if q else ""), status_code=302)
 
 
 # Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT, same design: /api/v1/offer-letter-gap-report.
@@ -988,5 +994,5 @@ def spa(path: str):
 
 # 18-Dec-2026: dev deploys #139-#142 failed with "RecursionError ... merged_lifespan" at start-up. FastAPI wraps the start-up
 # handler once per include_router (483 routers, 962 levels deep after the SCM master reports), past Python's recursion limit.
-# None of the included routers has its own start-up / shutdown code, so the start-up is just V2Pulse's own lifespan above.
+# None of the included routers has its own start-up / shutdown code, so the start-up is just V2Pulse's own lifespan above. Keep this at the very end of the file.
 app.router.lifespan_context = lifespan

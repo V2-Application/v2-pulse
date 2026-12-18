@@ -23,7 +23,7 @@ from fastapi import Depends, HTTPException
 from ..iam.context import Ctx
 from .mis_explorer_engine import make_reader
 from .rs_live import LivePack
-from .sopchk import VIEW, Pack, _apply, _filters, _is_total
+from .sopchk import BIG, CACHE_SECONDS, VIEW, Pack, _apply, _filters, _is_total
 
 TABLE, SPEC_TABLE = "V2RETAIL.PULSE.SCM_MASTER_RPT", "V2RETAIL.PULSE.SCM_MASTER_SPEC"
 API, PAGE = "/api/v1/scm-master", "/scm-master"
@@ -63,9 +63,16 @@ def _sheet_sql(code, s):
         if not _OWN_TABLE.match(s["table"]) or not all(_SQL_COL.match(c.get("sql") or "") for c in s["columns"]):
             raise HTTPException(400, "Bad report.")
         sel = ", ".join("%s AS %s" % (c["sql"], c["col"]) for c in s["columns"]) or "NULL AS C001"
-        return "SELECT %s FROM %s ORDER BY XL_ROW" % (sel, s["table"])
+        where = ""
+        f = s.get("filter")
+        if f:   # 18-Dec-2026: a division tab (load_scm_masters "split"): its base tab's table, only that DIV / VENDOR TYPE
+            if not (_SQL_COL.match(f.get("col") or "") and re.fullmatch(r"[A-Z0-9][A-Z0-9 &/.-]*", str(f.get("eq") or ""))):
+                raise HTTPException(400, "Bad report.")
+            where = " WHERE UPPER(TRIM(%s)) = '%s'" % (f["col"], f["eq"])
+        return "SELECT %s FROM %s%s ORDER BY XL_ROW" % (sel, s["table"], where)
     j, join = s.get("join"), ""
     sel = ", ".join(_calc_sql(c, j) if c.get("calc") else
+                    "%s AS %s" % (float(c["const"]), c["col"]) if c.get("const") is not None else   # one value (route Mileage)
                     ("TRY_TO_DOUBLE(a.VALS[%d]::VARCHAR) AS %s" if c.get("sqlnum") else "a.VALS[%d]::VARCHAR AS %s") % (c["i"], c["col"])
                     for c in s["columns"]) or "NULL AS C001"
     if j:   # ALL ROUTES: each route's TOTAL (ONE WAY) and TOTAL (ROUND TRIP) rows joined to its SUMMARY row (SL NO. n = ROUTE-n)
@@ -80,7 +87,7 @@ def _sheet_sql(code, s):
 # hidden (spec "xhide") and come back from the page's "Columns" picker (Show all / a tick each / Default view).
 DEFAULT_VIEW = {
     "scm-freight-rate-comparison": ["S. No.", "Origin", "Hub Code", "Hub Name", "Hub PIN", "Distance (km)",
-                                    "L1 Rate", "L1 Transporter", "L2 Rate", "L2 Transporter", "L3 Rate", "L3 Transporter"],
+                                    "P1 Rate", "P1 Transporter", "P2 Rate", "P2 Transporter", "P3 Rate", "P3 Transporter"],   # L -> P 18-Dec
 }
 
 
@@ -89,6 +96,15 @@ DEFAULT_HIDE = {
     "scm-logops-maker-checker": ["HYPERLINK"],
     "scm-logops-tcode-master": ["HL"],   # "also in the t-code report"
     "scm-rdcops-maker-checker": ["HL", "PROCESS TYPE", "PATH", "T-CODE", "SCREEN HL"],   # HL as the LOG-OPS one; the rest hidden in the Excel
+}
+
+
+# Columns removed from a report altogether - not in the grid, the Columns picker, the filters or the download (18-Dec-2026, V64150,
+# DRIVER MASTER: "remove the given status column" - the first of its two STATUS columns, the P / NA / L / A one; the second, ACTIVE /
+# INACTIVE, stays and the ACTIVE / INACTIVE cards count it). code -> sheet key -> [(column id, heading)]: both must match, so a reload
+# that moves the columns removes nothing by mistake.
+DROP_COLS = {
+    "scm-driver-master": {"DRIVER-MASTER": [("C019", "STATUS")]},
 }
 
 
@@ -193,8 +209,56 @@ def _calc_cols(code, spec):
     return spec
 
 
+# Route master layout (18-Dec-2026, V64150), after the calculated columns, both reports:
+# - "Mileage" before RT Diesel (Litres), SUMMARY: the vehicle's km per litre, one value per report (MXL 5.6, SXL 6.7)
+# - Total Route Cost RT (₹) renamed VEHICLE TOTAL EXPENSE and shown last, both tabs (its KPI card too)
+# - SUMMARY's four rent / salary columns: "first two vehicle columns then two driver saly columns"
+MILEAGE = {"scm-route-master": 5.6, "scm-route-master-sxl": 6.7}
+_TOTAL_OLD, _TOTAL_NEW = "TOTAL ROUTE COST RT (₹)", "VEHICLE TOTAL EXPENSE"
+_RENT_ORDER = ["PER DAY/VEH.RENT", "INT DAY VEH.RENT (₹)", "PER DAY/DRV.SALY.", "INT DAY DRV.SALY. (₹)"]
+
+
+def _route_layout(code, spec):
+    if code not in MILEAGE:
+        return spec
+    for s in spec.get("sheets", []):
+        cols = s.get("columns") or []
+        up = lambda c: _norm(c.get("name")).upper()   # noqa: E731
+        tot = next((c for c in cols if up(c) in (_TOTAL_OLD, _TOTAL_NEW)), None)
+        if tot is not None:
+            tot["name"] = _TOTAL_NEW
+            cols.remove(tot)
+            cols.append(tot)
+            for k in s.get("kpi") or []:
+                if len(k) > 2 and k[2] and re.fullmatch(k[2], "Total Route Cost RT (₹)", re.I):
+                    k[1], k[2] = _TOTAL_NEW, _TOTAL_NEW
+        if s.get("key") != "SUMMARY":
+            continue
+        rent = [next((c for c in cols if up(c) == n), None) for n in _RENT_ORDER]
+        if all(rent):
+            at = min(cols.index(c) for c in rent)
+            for c in rent:
+                cols.remove(c)
+            cols[at:at] = rent
+        diesel = next((i for i, c in enumerate(cols) if up(c) == "RT DIESEL (LITRES)"), None)
+        if diesel is not None and not any(up(c) == "MILEAGE" for c in cols):
+            n = max(int(c["col"][1:]) for c in cols) + 1
+            ref = cols[diesel]
+            cols.insert(diesel, {"col": "C%03d" % n, "i": -1, "name": "Mileage", "groups": [], "fmt": "num", "bg": ref.get("bg"),
+                                 "fg": ref.get("fg"), "sqlnum": True, "dp": 1, "const": MILEAGE[code]})
+    return spec
+
+
+def _drop_cols(code, spec):
+    for s in spec.get("sheets", []):
+        gone = {(c, _norm(n).upper()) for c, n in DROP_COLS.get(code, {}).get(s.get("key"), [])}
+        if gone:
+            s["columns"] = [c for c in s.get("columns", []) if (c.get("col"), _norm(c.get("name")).upper()) not in gone]
+    return spec
+
+
 def _default_view(code, spec):
-    spec = _calc_cols(code, spec)
+    spec = _route_layout(code, _calc_cols(code, _drop_cols(code, spec)))
     show = {_norm(n).upper() for n in DEFAULT_VIEW.get(code, [])}
     hide = {_norm(n).upper() for n in DEFAULT_HIDE.get(code, [])}
     lay = {_norm(k).upper(): v for k, v in LAYOUT.get(code, {}).items()}
@@ -224,6 +288,39 @@ class MasterPack(LivePack):
 
     def _sql(self, key):
         return _sheet_sql(self.master, self.sheet(key))
+
+    def _src(self, s, d):
+        """18-Dec-2026: a sheet of more than sopchk.BIG rows (BIN MASTER, ~216k) is paged in Snowflake (Pack._sql_page / _export_rows:
+        SELECT C001.. FROM <_src> ... ORDER BY ROW_NO LIMIT 200). Pack._src is "V2RETAIL.PULSE." + table - here the table name is already
+        full (V2RETAIL.PULSE.V2RETAIL.PULSE.X: "Object does not exist") and the columns are named C001..: the sheet's own SELECT, with
+        its Excel row as ROW_NO."""
+        sql = _sheet_sql(self.master, s).rsplit(" ORDER BY ", 1)[0]
+        i = sql.index(" FROM ")
+        return "(%s, %s AS ROW_NO%s) t" % (sql[:i], "XL_ROW" if s.get("table") else "a.XL_ROW", sql[i:])
+
+    def _kpi_rows(self, s, key, ctx, q, f):
+        """The rows the KPI cards count. A big sheet: every row the search / filters leave, read in Snowflake (LivePack._data stops at
+        MAX_ROWS = 20,000 - the cards counted 20,000 of BIN MASTER's ~216k bins)."""
+        if s["rows"] <= BIG:
+            return _apply(s, self._data(s, key, ctx), q, _filters(f, len(s["columns"])))
+        binds = {}
+        where, parts = self._where(s, ctx, q, _filters(f, len(s["columns"])), binds)
+        mk = json.dumps([self.code, key, "kpi", self._meta(ctx.user_id)[1]] + parts, default=str)
+        hit = Pack._MEM.get(mk)
+        if hit and time.time() - hit[0] < CACHE_SECONDS:
+            return hit[1]
+        sql = "select %s from %s %s" % (", ".join(c["col"] for c in s["columns"]), self._src(s, None),
+                                         ("where " + " and ".join(where)) if where else "")
+        try:
+            names, raw = _read(sql, binds or None)
+        except Exception as e:  # noqa: BLE001
+            raise HTTPException(502, "%s could not be read from Snowflake: %s" % (self.tag, str(e)[:300])) from e
+        idx = [[str(n).upper() for n in names].index(c["col"]) for c in s["columns"]]
+        rows = [[r[i] for i in idx] for r in raw]
+        if len(Pack._MEM) > 60:
+            Pack._MEM.clear()
+        Pack._MEM[mk] = (time.time(), rows)
+        return rows
 
     def _set_spec(self, spec):
         spec = _default_view(self.master, spec)
@@ -256,7 +353,7 @@ class MasterPack(LivePack):
         def kpi(key: str, q: str = "", f: str = "", ctx: Ctx = Depends(VIEW)):
             self._meta(ctx.user_id)
             s = self.sheet(key)
-            rows = [r for r in _apply(s, self._data(s, key, ctx), q, _filters(f, len(s["columns"]))) if not _is_total(r)]
+            rows = [r for r in self._kpi_rows(s, key, ctx, q, f) if not _is_total(r)]
             return {"key": key, "tiles": tiles(s, rows)}
 
 
