@@ -8484,6 +8484,9 @@
       var k = rk(); if (!PRPO.some(function (t) { return t[0] === k; })) return undefined;
       return function () { return PRPO.map(function (t) { return { k: t[0], t: t[1], href: prpoHref(t[0]), tip: RPT[t[0]] ? RPT[t[0]].t : t[1] }; }); }; } });
     P.tabKey = rk;
+    // 18-Dec-2026 (user: "add filter" on PR vs PO vs GRC vs OTB, with an Excel AutoFilter picture): the PR-PO button-strip reports get
+    // the Excel filter row under SUB TOTAL (a ▼ per column, as the PP / GRC reports); the other Planning reports are unchanged
+    Object.defineProperty(P, "filterRow", { configurable: true, get: function () { var k = rk(); return PRPO.some(function (t) { return t[0] === k; }); } });
     // 25-Nov-2026 (MRST 09-ST-MJ-SLAB "exactly same UI with color"): per-report Excel options in RPT - ocl = column groups
     // start folded (the Excel's hidden columns), tbg = total-row fill as the Excel, sv = a new saved-state key so viewers get it
     Object.defineProperty(P, "oclDefault", { get: function () { return !!R().ocl; } });
