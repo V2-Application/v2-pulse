@@ -6295,7 +6295,8 @@
     var P1V = { citystat: ["CS", "CITY WISE STATUS OVERDUE", "> 0"], gate2d: ["GE", "GATE ENTRY ABOVE 02 DAYS", "> 2"],
       transit3d: ["TR", "INTRANSIT ABOVE 03 BGT DAYS", "> 3"], delovr: ["DO", "PO DEL OVERAGING", "> 0"],
       delext3: ["DX", "PO DELIVERY DATE EXT. MORE THAN 3 DAYS", "> 3"], raisedlt7: ["RL", "PO RAISED WITH DEL AGEING LESS THAN 7 DAYS", "<= 7"],
-      proc7d: ["PS", "PROCESS STATUS AGEING GREATER THAN 7 DAYS", "> 7"], vndconf2d: ["VC", "VEND PO CONF PENDING GREATER THAN 2 DAYS", "> 2"] };
+      proc7d: ["PS", "PROCESS STATUS AGEING GREATER THAN 7 DAYS", "> 7"], vndconf2d: ["VC", "VEND PO CONF PENDING GREATER THAN 2 DAYS", "> 2"],
+      pprcv2d: ["PR", "PP RECEIVE AT V2 ABOVE 02 DAYS", "> 2"] };   // 18-Dec-2026 B&M > T&A > PP
     Object.keys(P1V).forEach(function (k) { var g = P1V[k], f = {}; f[g[0] + "_STD"] = [g[2]]; RPT[k] = { t: g[1], f: f }; });
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "clr"; }
     function rs(v) { return "Rs " + M.compact(Number(v || 0)); }

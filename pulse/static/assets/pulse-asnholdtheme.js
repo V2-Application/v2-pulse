@@ -26,6 +26,7 @@
     "05445e9e-15ac-4e46-b620-9766fa5be82f",    // 07-Dec-2026: T&A GAP - PO DELIVERY DATE EXT. MORE THAN 3 DAYS
     "05f2a274-cc2f-4313-944d-536fc1903143",    // 07-Dec-2026: T&A GAP - PROCESS STATUS AGEING GREATER THAN 7 DAYS
     "37c83146-4448-4107-a427-77f591106879",    // 08-Dec-2026 (Pinku: "same theme"): T&A GAP - PO RAISED WITH DEL AGEING LESS THAN 7 DAYS
+    "b6afeb88-290c-4b2d-8d9a-810b59c47519",    // 18-Dec-2026: T&A GAP - PP RECEIVE AT V2 ABOVE 02 DAYS (B&M > T&A > PP)
     "64ffb1a4-c215-487d-b5b7-5ced61175a06",    // 08-Dec-2026 (Pinku: "same theme"): T&A GAP - VEND PO CONF PENDING GREATER THAN 2 DAYS
     "40330b25-ea72-4625-8dd3-5f2444eba7b3"];   // 07-Dec-2026 (Pinku: "same theme"): BODY FABRIC CONSUMPTION - PD (with pulse-pdbody.js)
   // the grid's yellow headings (GRC PEND PO WISE, 07-Dec-2026); matched on the heading text without spaces / dots / dashes

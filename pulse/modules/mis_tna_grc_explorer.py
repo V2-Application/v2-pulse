@@ -199,6 +199,10 @@ P1_GAPS = [
      [("8-15 DAYS", 15), ("16-30 DAYS", 30), ("ABOVE 30 DAYS", None)]),
     ("VC", "vndconf2d", "> 2", _P1_ST(["PO Created"]) + " AND r.CRNT_STAT_AGEING > 2", "r.CRNT_STAT_AGEING",
      [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 18-Dec-2026 (B&M > T&A > PP): T&A GAP - PP RECEIVE AT V2 ABOVE 02 DAYS - CRNT STAT PP Receive at V2 Done and
+    # C STAT DATE more than 2 days before the report date (report 18-Dec -> 15-Dec or older)
+    ("PR", "pprcv2d", "> 2", _P1_ST(["PP Receive at V2 Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
 ]
 
 
