@@ -76,6 +76,9 @@ def _page(prefix):
     m = re.match(r"^/api/v1/mis/dfs-x/([a-z0-9-]+)$", prefix)
     if m:
         return f"/mis/dfs-explorer?rpt={m.group(1)}"
+    m = re.match(r"^/api/v1/mis/sf-x/([a-z0-9_.]+)$", prefix)   # 18-Dec-2026: an added Snowflake table / view
+    if m:
+        return f"/mis/sf-explorer?t={m.group(1)}"
     m = re.match(r"^/api/v1/mis/alc-x/([a-z0-9-]+)$", prefix)
     if m:
         return f"/mis/alc-explorer?rpt={m.group(1)}"
@@ -85,6 +88,11 @@ def _page(prefix):
 
 def _explorers():
     out = {}
+    try:   # 18-Dec-2026: the added Snowflake tables' explorers, so their saved presets are listed too
+        from . import mis_sf_table
+        mis_sf_table.ensure_all()
+    except Exception:   # noqa: BLE001
+        pass
     for ex in getattr(eng, "REGISTRY", []):
         prefix = getattr(ex, "prefix", None)
         page = _page(prefix or "")

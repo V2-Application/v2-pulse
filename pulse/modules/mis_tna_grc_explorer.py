@@ -17,6 +17,15 @@ import time
 from .mis_explorer_engine import Explorer, make_reader
 from .mis_tna_grc_cols import COLUMNS, LEVELS as _LEVELS, DATE_MONTHS
 
+# 18-Dec-2026 (B&M > T&A > PP, user: "ADD a new column with name OVER-AGING" on PP RECEIVE / PP APPROVAL): days in the
+# current status up to the report date = AS_OF - C STAT DATE (15-Dec on 18-Dec = 3). RTNG AGING (CRNT_STAT_AGEING) is
+# the SRM portal's own number, counted to the day before (= 2) and shared by every T&A report, so it stays as it is.
+# Right after RTNG AGING; the page shows it only on the views in stmj-explorer.js OVER_AGING_VIEWS (hidden elsewhere).
+# OVER_AGING_D is made in _src(). mis_tna_grc_cols.py is generated, so the column is added here.
+COLUMNS.insert(next(i for i, c in enumerate(COLUMNS) if c["id"] == "x_crnt_stat_ageing") + 1,
+               {"id": "x_over_aging", "col": "OVER_AGING_D", "label": "OVER-AGING", "kind": "measure", "fmt": "q",
+                "qty": False, "sql": "MAX(OVER_AGING_D)", "band": "PART-B AGEING / STATUS", "shown": True})
+
 SCH = "V2RETAIL.PULSE"
 VIEW_ = f"{SCH}.V_BI_TNA_GRC_PEND_RPT"
 # the three month filters on dates (Vaibhav point 4): YYYY-MM of the date, next to the date itself
@@ -199,10 +208,14 @@ P1_GAPS = [
      [("8-15 DAYS", 15), ("16-30 DAYS", 30), ("ABOVE 30 DAYS", None)]),
     ("VC", "vndconf2d", "> 2", _P1_ST(["PO Created"]) + " AND r.CRNT_STAT_AGEING > 2", "r.CRNT_STAT_AGEING",
      [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
-    # 18-Dec-2026 (B&M > T&A > PP): T&A GAP - PP RECEIVE AT V2 ABOVE 02 DAYS - CRNT STAT PP Receive at V2 Done and
-    # C STAT DATE more than 2 days before the report date (report 18-Dec -> 15-Dec or older)
-    ("PR", "pprcv2d", "> 2", _P1_ST(["PP Receive at V2 Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
+    # 18-Dec-2026 (B&M > T&A > PP): PP RECEIVE AT V2 > 02 DAYS - CRNT STAT PP Receive at V2 Done and
+    # C STAT DATE 3 or more days before the report date (report 18-Dec -> 15-Dec or older; user 18-Dec: "from 3 days")
+    ("PR", "pprcv2d", ">= 3", _P1_ST(["PP Receive at V2 Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 3",
      "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 18-Dec-2026 (B&M > T&A > PP): PP APPROVAL DONE > 1 DAY - CRNT STAT PP Approval Done and C STAT DATE
+    # 1 day before the report date (report 18-Dec -> 17-Dec or older; user 18-Dec: >= 1, was > 1)
+    ("AP", "ppappr1d", ">= 1", _P1_ST(["PP Approval Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 1",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("1-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
 ]
 
 
@@ -217,7 +230,7 @@ GAP_DIMS = GAP_DIMS + [d for t, *_x in P1_GAPS for d in ((f"{t}_STD_DEGREE", "ST
 
 
 def _src():
-    return f"(SELECT r.*, {_MTH}, {_GAP} FROM {_USE['view']} r)"
+    return f"(SELECT r.*, {_MTH}, {_GAP}, DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) AS OVER_AGING_D FROM {_USE['view']} r)"
 
 
 TOKENS = ["M0", "M1", "M2", "M3", "M4", "M5"]   # {M0}.. in headings = the report's month labels (NOV-26, DEC-26 ..)

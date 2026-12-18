@@ -27,6 +27,7 @@ Run again whenever an Excel changes (each report's rows are replaced in one tran
 import argparse
 import colorsys
 import datetime as dt
+import glob
 import json
 import os
 import re
@@ -52,6 +53,13 @@ DC_IT_DESKTOP = r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\12- IT\09-MOTH
 # 17-Dec-2026: the Kolkata DC (DW01) masters, the DW01 tab next to each DH24 (Wazirpur) one
 KOL_HR = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\02-KOLKATA\07-MASTER\01-HR"
 KOL_CENTRAL = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\02-KOLKATA\07-MASTER\02-CENTRAL"
+# 18-Dec-2026: the GATE ENTRY / RECEIVING / QUALITY / MSA / INVENTORY / LP-ADMIN masters (Master-RDC-OPS.xlsx's PATH column)
+WAZ_MASTER = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\01-WAZIRPUR\07-MASTER"
+KOL_MASTER = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\02-KOLKATA\07-MASTER"
+WAZ_GATE, KOL_GATE = WAZ_MASTER + r"\03-GATE ENTRY", KOL_MASTER + r"\03-GATE ENTRY"
+WAZ_RCV, KOL_RCV = WAZ_MASTER + r"\04-RECEIVING", KOL_MASTER + r"\04-RECEIVING"
+DC_KOL = r"\\10.200.0.10\dc kolkata\02-RETAIL- OPERATION"
+DC_CENTRAL_RPT = r"\\10.100.102.3\dc\01-CENTRAL\00-CENTRAL REPORTS"
 DC_SCM_HIER_XLSX =r"C:\Users\V64150\Desktop\Copy of DC SCM HIERARCHY-SEP-2026.xlsx"
 ALLOC_DC_XLSX = r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\05- CLA\03- PRD & PLANING\02-ALLOCATION PLANNING\ALLOCATION PLANNING-DEC-2026.xlsx"
 ALLOC_KOL_XLSX = (r"\\10.200.0.10\dc kolkata\02-RETAIL- OPERATION\05- CLA\04-ALLOCATION PLANNING"
@@ -92,11 +100,14 @@ EMP_KPI = [C("count", "EMPLOYEES"), C("eq", "ACTIVE", "STATUS.*", "ACTIVE"), C("
            C("distinct", "SUB DEPARTMENTS", "SUB DEPARTMENT"), C("top", "DESIGNATION", "DESIGNATION"), C("top", "GENDER", "GENDER")]
 VENDOR_KPI = [C("count", "VENDORS"), C("eq", "ACTIVE", "VENDOR TYPE", "ACTIVE"), C("distinct", "LOCATIONS", "LOCATION"),
               C("eq", "MSME", "MSME \\(Y/N\\)", "Y"), C("top", "BILLING CYCLE", "BILLING CYCLE")]
+# ROUTE MASTER (MXL / SXL), both tabs: DC -> FROM, Hub (SUMMARY) / HUB (ALL ROUTES) -> TO (18-Dec-2026, V64150)
+ROUTE_RENAME = {"DC": "FROM", "Hub": "TO", "HUB": "TO"}
 
 # 17-Dec-2026 (V64150: "remove these folders"): "folders": [] = loaded (its page /scm-master/<code> still works) but not filed
 # in the library; its old folder was removed (deploy/remove_scm_logops_folders.sql): PLANNING, 08, 09, 11, 15, 16, 17, 19-TPT RATE.
 REPORTS = [
-    {"code": "scm-vehicle-online-paper-jan26", "title": "ALL VEHICLE ONLINE PAPER MASTER REPORT-JAN 2026", "folders": ["01-VEHICLE MASTER"],
+    # 18-Dec-2026 (V64150: "remove this report"): out of 01-VEHICLE MASTER (deploy/remove_scm_logops_folders.sql)
+    {"code": "scm-vehicle-online-paper-jan26", "title": "ALL VEHICLE ONLINE PAPER MASTER REPORT-JAN 2026", "folders": [],
      "file": SHARE + r"\01-VEHICLE MASTER\01-ALL-VEHICLE ONLINE PAPER MASTER REPORT-JAN 2026.xlsx", "order": 20,
      "sheets": [{"sheet": "V2 MASTER", "hdr": [1, 2], "first": 4, "key": "VEHICLE NO", "kpi": VEH_PAPER},
                 {"sheet": "SHEET - ", "hdr": [1, 2, 3], "first": 4, "key": "VEHICLE NO",
@@ -110,11 +121,12 @@ REPORTS = [
      # 17-Dec-2026 (V64150): the workbook right in 02-ROUTE MASTER (its SUMMARY has VEHICLE RENT, DRIVER SALARY, INT DAY, PER DAY/VEH.RENT,
      # PER DAY/DRV.SALY.); the ROUTE MASTER\ sub-folder's copy is the older one (17-Nov)
      "file": SHARE + r"\02-ROUTE MASTER\ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx",
-     "sheets": [{"sheet": "SUMMARY", "hdr": [3], "first": 4, "key": "Hub", "rename": {"#": "SL NO."},
-                 "kpi": [C("count", "ROUTES"), C("distinct", "DCS", "DC"), C("distinct", "HUBS", "Hub"),
+     # 18-Dec-2026 (V64150: "rename two columns DC to FROM, Hub to TO"): both tabs
+     "sheets": [{"sheet": "SUMMARY", "hdr": [3], "first": 4, "key": "Hub", "rename": dict(ROUTE_RENAME, **{"#": "SL NO."}),
+                 "kpi": [C("count", "ROUTES"), C("distinct", "DCS", "FROM"), C("distinct", "HUBS", "TO"),
                          C("sum", "ROUND TRIP KM", "Round Trip Dist \\(km\\)"), C("sum_inr", "RT TOLL", "Round Trip Toll.*"),
                          C("sum_inr", "TOTAL ROUTE COST RT", "Total Route Cost RT.*")]},
-                {"sheet": "ALL ROUTES", "mode": "blocks",
+                {"sheet": "ALL ROUTES", "mode": "blocks", "rename": ROUTE_RENAME,
                  "kpi": [C("distinct", "ROUTES", "ROUTE"), C("count", "MILESTONES"), C("nonblank", "TOLL POINTS", "Toll Code"),
                          C("sum_inr", "TOLL ONE WAY", "Toll Cost One Way.*")]}]},
 
@@ -122,12 +134,13 @@ REPORTS = [
     # workbook, laid out as the MXL one (same tabs, cards, ROUTE NO. / DROP POINT). First load from the user's Desktop copy (17-Dec);
     # the share's copy below was from 08-Sep when this was added.
     {"code": "scm-route-master-sxl", "title": "ROUTE MASTER - 19 HUBS (SXL)", "folders": ["02-ROUTE MASTER"], "order": 15,
-     "file": SHARE + r"\02-ROUTE MASTER\ROUTE_MASTER_FOR-19-HUBS-SXL.xlsx",
-     "sheets": [{"sheet": "SUMMARY", "hdr": [3], "first": 4, "key": "Hub", "rename": {"#": "SL NO."},
-                 "kpi": [C("count", "ROUTES"), C("distinct", "DCS", "DC"), C("distinct", "HUBS", "Hub"),
+     # 18-Dec-2026: the Desktop copy (the share's is the 08-Sep one: no VEHICLE RENT .. PER DAY/DRV.SALY. on its SUMMARY)
+     "file": r"C:\Users\V64150\Desktop\Copy of ROUTE_MASTER_FOR-19-HUBS-SXL.xlsx",
+     "sheets": [{"sheet": "SUMMARY", "hdr": [3], "first": 4, "key": "Hub", "rename": dict(ROUTE_RENAME, **{"#": "SL NO."}),
+                 "kpi": [C("count", "ROUTES"), C("distinct", "DCS", "FROM"), C("distinct", "HUBS", "TO"),
                          C("sum", "ROUND TRIP KM", "Round Trip Dist \\(km\\)"), C("sum_inr", "RT TOLL", "Round Trip Toll.*"),
                          C("sum_inr", "TOTAL ROUTE COST RT", "Total Route Cost RT.*")]},
-                {"sheet": "ALL ROUTES", "mode": "blocks",
+                {"sheet": "ALL ROUTES", "mode": "blocks", "rename": ROUTE_RENAME,
                  "kpi": [C("distinct", "ROUTES", "ROUTE"), C("count", "MILESTONES"), C("nonblank", "TOLL POINTS", "Toll Code"),
                          C("sum_inr", "TOLL ONE WAY", "Toll Cost One Way.*")]}]},
 
@@ -143,10 +156,14 @@ REPORTS = [
      "file": DC + r"\09-DRIVER MASTER\01- DRIVER MASTER\01- DRIVER MASTER SHEET.xlsb",
      "sheets": [{"sheet": "DRIVER MASTER", "hdr": [1, 2], "first": 4, "key": "EMP-NAME", "mask": "AADHAR.*",
                  "dates": "DRIVER DOB|DATE OF JOINING|START DATE|END DATE",
-                 "kpi": [C("count", "TOTAL DRIVERS"), C("eq", "ACTIVE", "STATUS", "ACTIVE"), C("eq", "INACTIVE", "STATUS", "INACTIVE"),
+                 # 18-Dec-2026 (V64150: "the total drivers add the helpers also, so separate the total driver and total helper in
+                 # two cards"): by DESIGNATION (DRIVER / HELPER), on both tabs
+                 "kpi": [C("eq", "TOTAL DRIVERS", "DESIGNATION", "DRIVER"), C("eq", "TOTAL HELPERS", "DESIGNATION", "HELPER"),
+                         C("eq", "ACTIVE", "STATUS", "ACTIVE"), C("eq", "INACTIVE", "STATUS", "INACTIVE"),
                          C("expired", "DL EXPIRED", "DL DETAILS>END DATE"), C("due30", "DL DUE IN 30 DAYS", "DL DETAILS>END DATE")]},
                 {"sheet": "DRIVER MASTER (OCT-2026)", "hdr": [1], "first": 3, "key": "NAME", "mask": "AADHAR.*", "dates": "D\\.O\\.B|D\\.O\\.J",
-                 "kpi": [C("count", "TOTAL DRIVERS"), C("eq", "ACTIVE", "STATUS", "ACTIVE"), C("eq", "INACTIVE", "STATUS", "INACTIVE"),
+                 "kpi": [C("eq", "TOTAL DRIVERS", "DESIGNATION", "DRIVER"), C("eq", "TOTAL HELPERS", "DESIGNATION", "HELPER"),
+                         C("eq", "ACTIVE", "STATUS", "ACTIVE"), C("eq", "INACTIVE", "STATUS", "INACTIVE"),
                          C("distinct", "VEHICLES", "VEHICLE NO")]}]},
 
     {"code": "scm-rdc-hub-st-master", "title": "RDC-HUB-STORE MASTER", "folders": ["04-STORE MASTER", "13-RDC-HUB-ST MASTER"],
@@ -166,7 +183,8 @@ REPORTS = [
                  C("sum_inr", "OUTWARD COST", "OUTWARD COST-FRESH>AMOUNT", None, {"w": "VEH NO"})]}
         for m in ("OCT-26", "SEP-26", "AUG-26", "JUlY-26", "JUN-26")]},
 
-    {"code": "scm-fastag-master", "title": "FASTAG MASTER", "folders": ["06-FASTAG MASTER"],
+    # 18-Dec-2026 (V64150: "remove the folder ... 06-FASTAG MASTER"): its folder removed (deploy/remove_scm_logops_folders.sql)
+    {"code": "scm-fastag-master", "title": "FASTAG MASTER", "folders": [],
      "file": SHARE + r"\06-FASTAG MASTER\01-FASTAG MASTER.xlsx",
      "sheets": [{"sheet": "TOLL_MASTER", "hdr": [4], "first": 5, "key": "TOLL_NM",
                  "kpi": [C("count", "TOLL RATES"), C("distinct", "TOLL PLAZAS", "TOLL_CD"), C("distinct", "VEHICLE SIZES", "VEHICLE SIZE"),
@@ -174,12 +192,13 @@ REPORTS = [
                 {"sheet": "VEH-DATA", "hdr": [1], "first": 2, "key": "VECH NUM",
                  "kpi": [C("count", "VEHICLES"), C("distinct", "HUBS", "HUB"), C("top", "VEHICLE TYPE", "Vehicle Type")]}]},
 
-    {"code": "scm-freight-rate-comparison", "title": "FREIGHT RATE COMPARISON", "folders": ["07-OUTWARD RATE MASTER"],
+    # 18-Dec-2026 (V64150): renamed FREIGHT RATE COMPARISON -> FREIGHT RATE MASTER; L1 / L2 / L3 -> P1 / P2 / P3 (headings and bands)
+    {"code": "scm-freight-rate-comparison", "title": "FREIGHT RATE MASTER", "folders": ["07-OUTWARD RATE MASTER"],
      "file": SHARE + r"\07-OUTWARD RATE MASTER\Freight Rate Comparison.xlsx",
-     "sheets": [{"sheet": s, "hdr": [3, 4], "first": 5, "key": "Hub Code",
-                 "kpi": [C("count", "LANES"), C("sum_inr", "CURRENT RATE", "Current Rate"), C("sum_inr", "L1 RATE", "L1 Rate"),
-                         C("sum_inr", "L1 vs CURRENT", "L1 vs Current \\(INR\\)"), C("eq", "SAVING LANES", "Status", "SAVING"),
-                         C("avg_inr", "AVG L1 / KM", "L1 INR / km")]} for s in ("32 FT SXL", "32 FT MXL")]},
+     "sheets": [{"sheet": s, "hdr": [3, 4], "first": 5, "key": "Hub Code", "sub": {r"\bL([123])\b": r"P\1"},
+                 "kpi": [C("count", "LANES"), C("sum_inr", "CURRENT RATE", "Current Rate"), C("sum_inr", "P1 RATE", "P1 Rate"),
+                         C("sum_inr", "P1 vs CURRENT", "P1 vs Current \\(INR\\)"), C("eq", "SAVING LANES", "Status", "SAVING"),
+                         C("avg_inr", "AVG P1 / KM", "P1 INR / km")]} for s in ("32 FT SXL", "32 FT MXL")]},
 
     {"code": "scm-petro-card-fuel", "title": "FUEL RECONCILIATION REPORT", "folders": [], "file": FUEL_XLSX,
      "sheets": [{"sheet": "FUEL", "hdr": [1, 2, 4, 5], "first": 6, "key": "VEHICLE NO",
@@ -557,6 +576,136 @@ REPORTS = [
      "sheets": [{"sheet": "FAN MASTER", "tab": "DW01", "hdr": [3], "first": 5, "key": "Fan ID", "table": "SCM_RDC_CENTRAL_FAN_COOLER_MASTER_DW01",
                  "kpi": [C("count", "LINES"), C("sum", "UNITS", "QTY"), C("eq", "IN USE", "Status", "IN-USE"),
                          C("eq", "NEED REPAIR", "Remarks", "NEED REPAIR"), C("top", "TYPE", "Fan Type")]}]},
+
+    # 18-Dec-2026 (V64150, Master-RDC-OPS.xlsx, SUB-DEPT-2 GATE ENTRY / RECEIVING / QUALITY / MSA / INVENTORY / LP/ADMIN: "pick the latest
+    # files and upload the excel datas to snowflake first then prepare reports inside SCM > RDC-OPS > MASTER" + the sub-dept's folder).
+    # The paths are the Excel's PATH column; DW01 (Kolkata) tab first, then DH24 (Wazirpur), as the HR / CENTRAL reports. Only the
+    # visible data sheets. A "*" file = the newest file in that folder (_latest): the daily WEIGHT-QC-RPT and the MDM vendor master.
+    # Not loaded: ARTICLE MASTER (four workbooks, ~600 MB - the SAP article master is already in Snowflake), DC OPENING CLOSING CHECKLIST
+    # (a Word document at both DCs), FIRE EXTINGUISHER DH24 (Wazirpur's folder 05 is empty).
+    # GATE ENTRY - INWARD TRANSPORTER VEND MASTER: the visible INWARD RATES OTHER VENDORS sheet (the active-rate / comparison sheets are
+    # hidden). The Excel's Kolkata path (\04 - LOGISTICS\02 - INBOUND\...) does not exist; Kolkata's own 07-MASTER\03-GATE ENTRY file is used.
+    {"code": "scm-rdcops-inward-tpt-vend-master", "title": "INWARD TRANSPORTER VEND MASTER", "area": "RDC-OPS", "parent": "MASTER",
+     "folders": ["GATE ENTRY"], "file": WAZ_GATE + r"\02. INWARD TRANSPORTER VEND MASTER\INWARD TRANSPORTER VEND MASTER.xlsx", "order": 10,
+     "sheets": [{"sheet": "INWARD RATES OTHER VENDORS", "tab": "DW01", "file": KOL_GATE + r"\02. INWARD TRANSPORTER VEND MASTER\INWARD TRANSPORTER VEND MASTER.xlsx",
+                 "hdr": [1], "first": 4, "key": "TPT-NM", "dates": "RATE FINALIZED DT", "table": "SCM_RDC_GE_INWARD_TPT_VEND_MASTER_DW01",
+                 "kpi": [C("count", "RATES"), C("distinct", "TRANSPORTERS", "TPT-NM"), C("distinct", "FROM CITIES", "FROM"),
+                         C("top", "RATE TYPE", "RATE TYPE.*")]},
+                {"sheet": "INWARD RATES OTHER VENDORS", "tab": "DH24", "hdr": [3], "first": 6, "key": "TPT-NM", "dates": "RATE FINALIZED DT",
+                 "table": "SCM_RDC_GE_INWARD_TPT_VEND_MASTER",
+                 "kpi": [C("count", "RATES"), C("distinct", "TRANSPORTERS", "TPT-NM"), C("eq", "APPROVED", "APPROVAL STATUS", "APPROVED"),
+                         C("eq", "ACTIVE", "STATUS", "ACTIVE"), C("top", "RATE TYPE", "RATE TYPE.*")]}]},
+    # GATE ENTRY CHECKLIST MASTER: the gate check list (the check points; the Y/N and REMARKS columns are filled in at the gate)
+    {"code": "scm-rdcops-gate-entry-checklist", "title": "GATE ENTRY CHECKLIST MASTER", "area": "RDC-OPS", "parent": "MASTER",
+     "folders": ["GATE ENTRY"], "file": WAZ_GATE + r"\05. GATE ENTRY CHECKLIST MASTER\GATE ENTRY CHECK LIST-MASTER.xlsb", "order": 20,
+     "sheets": [{"sheet": "Sheet1", "tab": dc, "hdr": [4], "first": 5, "key": "Documentation & Shipment Verification",
+                 "rename": {"Documentation & Shipment Verification": "CHECK POINT", "S. NO.": "S.NO"},
+                 "table": "SCM_RDC_GE_CHECKLIST" + sfx, "kpi": [C("count", "CHECK POINTS")], **extra}
+                for dc, sfx, extra in (("DW01", "_DW01", {"file": DC_KOL + r"\01-GATE ENTRY\11-MASTERS\GATE ENTRY CHECKLIST MASTER\GATE ENTRY CHECK LIST DW01.xlsb"}),
+                                       ("DH24", "", {}))]},
+    # RECEIVING - ARTICLE WEIGHT MASTER: the central daily WEIGHT-QC-RPT (both DCs; the newest dated file, its visible month sheet)
+    {"code": "scm-rdcops-article-weight-master", "title": "ARTICLE WEIGHT MASTER", "area": "RDC-OPS", "parent": "MASTER",
+     "folders": ["RECEIVING"], "file": DC_CENTRAL_RPT + r"\10 CENTRAL MAJ-CAT-WISE-ART-WISE WEIGHT-QC-RPT"
+                                                     r"\CENTRAL MAJ-CAT-WISE-ART-WISE WEIGHT-QC-RPT *.xlsx", "order": 10,
+     # columns M and R have no heading (a few stray sizes / quantities): left out (18-Dec-2026, V64150: "col m and col r ... not needed")
+     # 18-Dec-2026 (V64150): text in capitals ("kids and KIDS showing different") and a tab per DIV
+     "sheets": [{"sheet_re": r"[A-Z]{3}-\d{4}", "tab": "ALL DC", "hdr": [3, 4], "first": 7, "key": "GEN ARTICLE", "dates": "DATE",
+                 "rename": {"M": "COL M", "R": "COL R"}, "drop": "COL M|COL R", "upper": True, "split": "DIV",
+                 "table": "SCM_RDC_RCV_ARTICLE_WEIGHT",
+                 "kpi": [C("count", "LINES"), C("distinct", "ARTICLES", "GEN ARTICLE"), C("distinct", "VENDORS", "VENDOR NAME"),
+                         C("avg", "AVG WEIGHT / PC (GRM)", "WEIGHT PER PCS\\(GRM\\)"), C("top", "DIVISION", "DIV")]}]},
+    # MAJ CAT BIN DENSITY MASTER: the UPDATED sheet (in both DCs' files; per MAJ-CAT carton size and per-carton qty)
+    {"code": "scm-rdcops-majcat-bin-density", "title": "MAJ CAT BIN DENSITY MASTER", "area": "RDC-OPS", "parent": "MASTER",
+     # 18-Dec-2026 (V64150): one sheet from the user's own copy (7 columns, header row 1, data from row 6), no DC / DIV tabs
+     "folders": ["RECEIVING"], "file": r"C:\Users\V64150\Desktop\Copy of MAJ CAT BIN-DENSITY MASTER.xlsx", "order": 20,
+     "sheets": [{"sheet": "UPDATED", "tab": "ALL DC", "hdr": [1], "first": 6, "key": "MAJ-CAT", "table": "SCM_RDC_RCV_MAJCAT_BIN_DENSITY",
+                 "upper": True,
+                 "kpi": [C("count", "MAJ-CATS"), C("distinct", "DIVISIONS", "DIV"), C("avg", "AVG PER CARTON QTY", "PER CARTON QTY"),
+                         C("top", "SEGMENT", "SEG")]}]},
+    # VENDOR & LOCATION MASTER: the MDM vendor master (both DCs; the newest VENDOR-MASTER-<date>.xlsx in the folder)
+    {"code": "scm-rdcops-vendor-location-master", "title": "VENDOR & LOCATION MASTER", "area": "RDC-OPS", "parent": "MASTER",
+     "folders": ["RECEIVING"], "file": r"\\file\0-V2\04-DEPARTMENT\12-MDM\10-MASTERS\05-VENDOR MASTER\VENDOR-MASTER-*.xlsx", "order": 30,
+     # the vendors' bank details and PAN are never loaded ("drop", as the RDC EMPLOYEE MASTER's personal columns)
+     "sheets": [{"sheet": "VENDOR MASTER", "tab": "ALL DC", "hdr": [3], "first": 5, "key": "VND_CD", "dates": "VND_CR_DT|VND_REQ_DT",
+                 "drop": "BANK NAME|ACCOUNT NO|IFSC CODE|PAN NO|ECC PAN NO",
+                 # 18-Dec-2026 (V64150): capitals (Ahmedabad / AHMEDABAD were two cities) and a tab per VENDOR TYPE (no DIV column)
+                 "upper": True, "split": "VENDOR TYPE",
+                 "table": "SCM_RDC_RCV_VENDOR_MASTER",
+                 "kpi": [C("count", "VENDORS"), C("eq", "ACTIVE", "VND_STAT", "ACT"), C("eq", "IN-ACTIVE", "VND_STAT", "IN-ACT"),
+                         C("distinct", "CITIES", "VND_CITY"), C("top", "STATE", "VND_STATE")]}]},
+    # QUALITY - QUALITY CHECKLIST MASTER: ARTICLE QC- CHECKLIST .xls, its QC CHECK LIST sheet (the REPORT / HU sheets are the report notes)
+    {"code": "scm-rdcops-quality-checklist", "title": "QUALITY CHECKLIST MASTER", "area": "RDC-OPS", "parent": "MASTER",
+     "folders": ["QUALITY"], "file": DC_CENTRAL_RPT + r"\11-GAP REPORT\4- QUALITY\5.7 QC-CHECK LIST\ARTICLE QC- CHECKLIST- - UPDATED.xls",
+     "order": 10,
+     "sheets": [{"sheet": "QC CHECK LIST ", "tab": dc, "hdr": [1], "first": 2, "key": "B",
+                 "rename": {"QUALITY / CHECK LIST": "S.NO", "B": "CHECK POINT"}, "table": "SCM_RDC_QC_CHECKLIST" + sfx,
+                 "kpi": [C("count", "CHECK POINTS")], **extra}
+                for dc, sfx, extra in (("DW01", "_DW01", {"file": KOL_MASTER + r"\05-QUALITY\03. QUALITY CHECKLIST MASTER\ARTICLE QC- CHECKLIST- - UPDATED.xls"}),
+                                       ("DH24", "", {}))]},
+    # MSA - STORE & HUB MASTER: the HUB OPERATIONS tracker (both DCs, RDC TAG column): HUB MASTER, STORE-HUB MAPPING and the summary.
+    # Its HUB MAP sheet (a map site's login) is never loaded.
+    {"code": "scm-rdcops-store-hub-master", "title": "STORE & HUB MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["MSA"],
+     "file": r"\\file\0-V2\04-DEPARTMENT\03-SCM\03 - HUB OPREATIONS\00-CENTRAL REPORTS\07-MASTER\PROOF\01-RDC TO HUB AND HUB TO STORE MASTER"
+             r"\01-NEW-HUB MASTER DATA TRACKER.xlsx", "order": 10,
+     "sheets": [{"sheet": "HUB MASTER", "hdr": [3], "first": 7, "key": "HUB CD", "dates": "OP DT", "table": "SCM_RDC_MSA_HUB_MASTER",
+                 "kpi": [C("count", "HUBS"), C("eq", "RUNNING", "STAT", "RUNNING"), C("sum", "AREA SQFT", "AREA SQFT"),
+                         C("sum_inr", "RENT", "RENT"), C("top", "STATE", "STATE")]},
+                {"sheet": "STORE-HUB MAPPING MASTER", "tab": "STORE-HUB MAPPING", "hdr": [2, 3], "first": 7, "key": "STR NM",
+                 "table": "SCM_RDC_MSA_STORE_HUB_MAPPING",
+                 "kpi": [C("count", "STORES"), C("eq", "RUNNING", "ST-STATUS", "RUNNING"), C("eq", "UPC", "ST-STATUS", "UPC"),
+                         C("distinct", "HUBS", "HUB CD"), C("top", "RDC", "RDC TAGGING")]},
+                {"sheet": "NEW SUMMARY REP", "tab": "HUB SUMMARY", "hdr": [3, 4], "first": 8, "key": "NEW HUB",
+                 "dates": "CURRENT HUB OPENING.*", "table": "SCM_RDC_MSA_HUB_SUMMARY",
+                 "kpi": [C("count", "HUBS"), C("sum", "RUNNING STORES", "RUNNING"), C("sum", "UPC STORES", "UPC"),
+                         C("sum", "TOTAL STORES", "TTL ST"), C("top", "RDC", "RDC TAG")]}]},
+    # PICKING SCHEDULE MASTER: the store day-wise plan (FREQUENCY sheet). DW01 = the Kolkata file the Excel names (06. STORE & HUB
+    # MASTER); Kolkata's 05. PICKING SCHEDULE MASTER is a byte-for-byte copy of Wazirpur's (DH24)
+    {"code": "scm-rdcops-picking-schedule-master", "title": "PICKING SCHEDULE MASTER", "area": "RDC-OPS", "parent": "MASTER",
+     "folders": ["MSA"], "file": WAZ_MASTER + r"\07-MSA\05. PICKING SCHEDULE MASTER\PICKING SCHEDULE MASTER.xlsx", "order": 20,
+     "sheets": [{"sheet": "FREQUENCY", "tab": "DW01", "file": KOL_MASTER + r"\07-MSA\06. STORE & HUB MASTER\STORE & HUB MASTER.xlsx",
+                 "hdr": [3], "first": 7, "key": "ST_CD", "table": "SCM_RDC_MSA_PICKING_SCHEDULE_DW01",
+                 "kpi": [C("count", "STORES"), C("distinct", "HUBS", "HUB CD"), C("distinct", "ROUTES", "ROUTE-CD"),
+                         C("top", "FREQUENCY", "FREQ"), C("top", "RDC", "RDC")]},
+                # row 2: the merged bands over the month blocks (IN PCS MTH / IN PKT @60/PKT / PKT BASED ON LOAD) and the day plan
+                {"sheet": "FREQUENCY", "tab": "DH24", "hdr": [2, 4], "first": 8, "key": "ST_CD", "dates": "OP-DATE",
+                 "table": "SCM_RDC_MSA_PICKING_SCHEDULE",
+                 "kpi": [C("count", "STORES"), C("distinct", "HUBS", "HUB CD"), C("distinct", "ROUTES", "ROUTE-CD"),
+                         C("top", "FREQUENCY", "ADJSTD FREQ"), C("top", "RDC", "RDC")]}]},
+    # INVENTORY - BIN MASTER (~205k / ~216k bins)
+    {"code": "scm-rdcops-bin-master", "title": "BIN MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["INVENTORY"],
+     "file": WAZ_MASTER + r"\08-INVENTRY\03. BIN MASTER\BIN MASTER.xlsb", "order": 10,
+     "sheets": [{"sheet": "Sheet1", "tab": dc, "hdr": [3], "first": 8, "key": "STORAGE BIN", "table": "SCM_RDC_INV_BIN_MASTER" + sfx,
+                 "kpi": [C("count", "BINS"), C("top", "BIN STATUS", "BIN.STATUS.*"), C("top", "BIN TYPE", "BIN-TYPE.*"),
+                         C("distinct", "SECTIONS", "SEC"), C("top", "FLOOR", "FLR")], **extra}
+                for dc, sfx, extra in (("DW01", "_DW01", {"file": KOL_MASTER + r"\08-INVENTROY\03. BIN MASTER\BIN MASTER.xlsx"}),
+                                       ("DH24", "", {}))]},
+    {"code": "scm-rdcops-storage-location-master", "title": "STORAGE LOCATION MASTER", "area": "RDC-OPS", "parent": "MASTER",
+     "folders": ["INVENTORY"], "file": WAZ_MASTER + r"\08-INVENTRY\10. STORAGE LOCATION MASTER\STORAGE LOCATION MASTER.xlsx", "order": 30,
+     "sheets": [{"sheet": "Sheet1", "tab": dc, "hdr": [3], "first": 5, "key": "S-LOC", "table": "SCM_RDC_INV_SLOC_MASTER" + sfx,
+                 "kpi": [C("count", "STORAGE LOCATIONS"), C("eq", "ACTIVE", "S-LOC STATUS", "ACT")], **extra}
+                for dc, sfx, extra in (("DW01", "_DW01", {"file": KOL_MASTER + r"\08-INVENTROY\10. STORAGE LOCATION MASTER\STORAGE LOCATION MASTER.xlsx"}),
+                                       ("DH24", "", {}))]},
+    {"code": "scm-rdcops-sap-id-master", "title": "SAP-ID MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["INVENTORY"],
+     "file": WAZ_MASTER + r"\08-INVENTRY\09. SAP-ID MASTER\SAP ID MASTER\SAP-ID MASTER.xlsx", "order": 40,
+     "sheets": [{"sheet": "Sheet1", "tab": dc, "hdr": [3], "first": 5, "key": "USER ID", "table": "SCM_RDC_INV_SAP_ID_MASTER" + sfx,
+                 "kpi": [C("count", "LINES"), C("distinct", "USER IDS", "USER ID"), C("distinct", "OWNERS", "USER ID OWNER"),
+                         C("top", "DEPARTMENT", "DEPARTMENT")], **extra}
+                for dc, sfx, extra in (("DW01", "_DW01", {"file": KOL_MASTER + r"\08-INVENTROY\09. SAP-ID MASTER\SAP ID MASTER\SAP-ID MASTER.xlsx"}),
+                                       ("DH24", "", {}))]},
+    {"code": "scm-rdcops-tcode-auth-master", "title": "T-CODE AUTH MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["INVENTORY"],
+     "file": WAZ_MASTER + r"\08-INVENTRY\11. T-CODE AUTH MASTER\T-CODE AUTH MASTER.xlsx", "order": 50,
+     "sheets": [{"sheet": "Sheet1", "tab": dc, "hdr": [3], "first": 5, "key": "T-CODE", "table": "SCM_RDC_INV_TCODE_AUTH_MASTER" + sfx,
+                 "kpi": [C("count", "LINES"), C("distinct", "T-CODES", "T-CODE"), C("distinct", "USER IDS", "USER ID"),
+                         C("top", "MODULE", "MODULE")], **extra}
+                for dc, sfx, extra in (("DW01", "_DW01", {"file": KOL_MASTER + r"\08-INVENTROY\11. T-CODE AUTH MASTER\T-CODE AUTH MASTER\T-CODE MASTER.XLSX"}),
+                                       ("DH24", "", {}))]},
+    # LP/ADMIN - FIRE EXTINGUISHER EXPIRY MASTER: Kolkata only (Wazirpur's folder is empty)
+    {"code": "scm-rdcops-fire-extinguisher-master", "title": "FIRE EXTINGUISHER EXPIRY MASTER", "area": "RDC-OPS", "parent": "MASTER",
+     "folders": ["LP/ADMIN"], "file": KOL_MASTER + r"\10-LP & ADMIN\05. FIRE EXTINGUISHER EXPIRY MASTER\FIRE EXTINGUISHER.xlsx", "order": 20,
+     "sheets": [{"sheet": "FIRE EXTINGUISHER", "tab": "DW01", "hdr": [1], "first": 2, "key": "ITEM", "dates": "MAGNIFY DATE|EXPIRE DATE",
+                 "table": "SCM_RDC_LP_FIRE_EXTINGUISHER_DW01",
+                 "kpi": [C("count", "LINES"), C("sum", "EXTINGUISHERS", "QUYANTITY"), C("expired", "EXPIRED", "EXPIRE DATE"),
+                         C("due30", "EXPIRE IN 30 DAYS", "EXPIRE DATE"), C("top", "LOCATION", "LOCATION")]}]},
 ]
 
 # ---- Excel colours: a heading's fill / font colour as #RRGGBB (theme colours with their tint, the default Office theme)
@@ -635,6 +784,27 @@ def _val(v, date_col=False):
 _WB = {}
 
 
+def _latest(path):
+    """A "file" with * in its name (18-Dec-2026, V64150: "pick the latest files"): the newest matching file in that folder (by
+    last-modified time), so a dated file dropped in the folder (WEIGHT-QC-RPT <date>.xlsx, VENDOR-MASTER-<date>.xlsx) is the one loaded.
+    Subfolders (OLD, 98-OLD) are never looked in."""
+    if "*" not in path:
+        return path
+    got = [f for f in glob.glob(path) if not os.path.basename(f).startswith("~$")]
+    if not got:
+        raise FileNotFoundError("no file matches %s" % path)
+    return max(got, key=os.path.getmtime)
+
+
+def _pick_sheet(path, pat):
+    """"sheet_re": the first visible sheet whose name matches (the weight report's sheet is the month, DEC-2026, renamed every month)."""
+    if path.lower().endswith(".xlsx") or path.lower().endswith(".xlsm"):
+        for ws in _workbook(path).worksheets:
+            if ws.sheet_state == "visible" and re.fullmatch(pat, ws.title.strip(), re.I):
+                return ws.title
+    raise SystemExit("%s: no visible sheet matches %r" % (os.path.basename(path), pat))
+
+
 def _workbook(path):
     """openpyxl workbook, opened once per file for all its sheets (17-Dec-2026: NAVIGATION REPORT.xlsm, a big macro workbook, took minutes
     per open over the share): copied to a local temp file first, then read from there."""
@@ -662,6 +832,29 @@ class _Grid:
                     for c in row:
                         if c.v is not None and c.v != "":
                             self.cells[(r, c.c + 1)] = c.v
+            self.max_row = max([r for r, _c in self.cells] + [0])
+            self.max_col = max([c for _r, c in self.cells] + [0])
+            return
+        if path.lower().endswith(".xls"):   # old Excel 97 workbooks (ARTICLE QC- CHECKLIST .xls, 18-Dec-2026): values only, via xlrd
+            import xlrd
+            self.cells = {}
+            bk = xlrd.open_workbook(path)
+            ws = bk.sheet_by_name(sheet)
+            for r in range(ws.nrows):
+                for c in range(ws.ncols):
+                    cell = ws.cell(r, c)
+                    v = cell.value
+                    if cell.ctype == xlrd.XL_CELL_DATE:
+                        v = xlrd.xldate.xldate_as_datetime(v, bk.datemode)
+                    elif cell.ctype in (xlrd.XL_CELL_EMPTY, xlrd.XL_CELL_BLANK, xlrd.XL_CELL_ERROR):
+                        v = None
+                    if v is not None and v != "":
+                        self.cells[(r + 1, c + 1)] = v
+            for r1, r2, c1, c2 in ws.merged_cells:   # merged headings filled in, as for .xlsx
+                tl = self.cells.get((r1 + 1, c1 + 1))
+                for r in range(r1, min(r2, r1 + 10)):
+                    for c in range(c1, c2):
+                        self.merged[(r + 1, c + 1)] = (r1 + 1, c1 + 1, tl)
             self.max_row = max([r for r, _c in self.cells] + [0])
             self.max_col = max([c for _r, c in self.cells] + [0])
             return
@@ -887,7 +1080,13 @@ def _mask(v):
 def build(rep):
     sheets, data = [], []
     used = set()
+    pattern = rep["file"]
+    rep = dict(rep, file=_latest(rep["file"]))   # a * file: the newest match, found now
     for cfg in rep["sheets"]:
+        if cfg.get("file") or "*" in pattern:
+            cfg = dict(cfg, file=_latest(cfg.get("file") or pattern))
+        if cfg.get("sheet_re"):
+            cfg = dict(cfg, sheet=_pick_sheet(cfg.get("file") or rep["file"], cfg["sheet_re"]), tab=cfg.get("tab") or "SHEET")
         # a sheet's own "file" (17-Dec-2026: one report from several workbooks - EMPLOYE SEAT MASTER = DW01 + DH24) and "tab", its name
         # on the page (default the Excel sheet's name)
         reader = {"blocks": read_blocks, "cards": read_cards}.get(cfg.get("mode"), read_table)
@@ -902,6 +1101,16 @@ def build(rep):
                                                for h in heads]))
         for h in heads:   # a sheet's "rename": {Excel heading: name on the page} (17-Dec-2026: the route masters' SUMMARY "#" -> SL NO.)
             h["name"] = (cfg.get("rename") or {}).get(_norm(h.get("name")), h["name"])
+            # "sub": {regex: replacement} over every heading and band name (18-Dec-2026, V64150, FREIGHT RATE MASTER: "rename the L1,
+            # L2, L3 to P1, P2, P3" - L1 Rate, RANKING: L1 / L2 / L3, GAP TO L1, L1 vs EXISTING ...)
+            for rx, to in (cfg.get("sub") or {}).items():
+                h["name"] = re.sub(rx, to, h["name"])
+                h["groups"] = [re.sub(rx, to, g) for g in h.get("groups") or []]
+        if cfg.get("upper"):   # 18-Dec-2026 (V64150: "kids and KIDS showing different"): text in capitals, spaces trimmed, so a value
+            for _r, cells in rows:   # is one value in the filters / KPI cards / division tabs
+                for i, v in enumerate(cells):
+                    if isinstance(v, str):
+                        cells[i] = re.sub(r"\s+", " ", v).strip().upper() or None
         tab = (cfg.get("tab") or cfg["sheet"]).strip()
         key = re.sub(r"[^A-Z0-9]+", "-", tab.upper()).strip("-") or "SHEET"
         while key in used:
@@ -969,6 +1178,8 @@ def build(rep):
                 n = (ident([c["name"]]) if short[ident([c["name"]])] == 1 else ident(c["groups"] + [c["name"]])) or c["col"]
                 if n[0].isdigit():
                     n = "C_" + n
+                if n in SF_RESERVED:   # 18-Dec-2026: FROM / TO (inward rates), ROW (bin master), CHECK (picking) broke the CREATE TABLE
+                    n += "_COL"
                 base, k = n, 2
                 while n in names or n in ("XL_ROW", "SRC_FILE", "LOADED_AT"):
                     n, k = "%s_%d" % (base, k), k + 1
@@ -977,6 +1188,24 @@ def build(rep):
         sheets.append(sh)
         data += [(key, r, cells) for r, cells in rows]
         print("  %-26s %-28s %5d rows %3d cols" % (rep["code"][:26], tab[:28], len(rows), len(cols)))
+        # "split": a tab per value of that column (18-Dec-2026, V64150: "add the division tab" - one tab per DIV / VENDOR TYPE), after
+        # this tab. Not copied: the tab reads this sheet's table WHERE <column> = <value> ("filter", scm_masters._sheet_sql). The values
+        # come from the rows each load, so a new division in the Excel gets its tab.
+        if cfg.get("split") and sh.get("table"):
+            si = _find(heads, cfg["split"])
+            sc = next((c for c in cols if c["i"] == si), None)
+            if sc is None:
+                raise SystemExit("%s / %s: split column %r not found" % (rep["code"], tab, cfg["split"]))
+            counts = Counter(str(cells[si]).strip().upper() for _r, cells in rows if cells[si] not in (None, ""))
+            for v in sorted(x for x in counts if re.fullmatch(r"[A-Z0-9][A-Z0-9 &/.-]*", x) and x not in PLACEHOLDERS):
+                label = v if tab.upper() == "ALL DC" else "%s %s" % (tab, v)
+                dkey = re.sub(r"[^A-Z0-9]+", "-", label.upper()).strip("-")
+                while dkey in used:
+                    dkey += "-2"
+                used.add(dkey)
+                sheets.append(dict(sh, key=dkey, sheet=label, title="%s - %s" % (rep["title"], label), rows=counts[v],
+                                   filter={"col": sc["sql"], "eq": v}, derived=True))
+                print("  %-26s %-28s %5d rows (tab of %s)" % (rep["code"][:26], label[:28], counts[v], tab))
     spec = {"code": rep["code"], "title": rep["title"], "folders": rep["folders"], "order": rep.get("order", 10),
             "source": "Logistics Excel %s" % os.path.basename(rep["file"]), "file": rep["file"], "xlsx": True, "sheets": sheets}
     return spec, data
@@ -986,6 +1215,12 @@ def build(rep):
 DDL = [f"CREATE TABLE IF NOT EXISTS {TABLE} (REPORT VARCHAR, SHEET VARCHAR, XL_ROW NUMBER, VALS ARRAY, SRC_FILE VARCHAR, LOADED_AT TIMESTAMP_NTZ)",
        f"CREATE TABLE IF NOT EXISTS {SPEC_TABLE} (REPORT VARCHAR, SPEC VARCHAR, SRC_FILE VARCHAR, LOADED_AT TIMESTAMP_NTZ)"]
 NOW = "CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::TIMESTAMP_NTZ"
+# Snowflake's reserved words: an Excel heading named like one gets "_COL" as its table column name (load_tables / build)
+SF_RESERVED = set("""ACCOUNT ALL ALTER AND ANY AS BETWEEN BY CASE CAST CHECK COLUMN CONNECT CONNECTION CONSTRAINT CREATE CROSS CURRENT
+CURRENT_DATE CURRENT_TIME CURRENT_TIMESTAMP CURRENT_USER DATABASE DELETE DISTINCT DROP ELSE EXISTS FALSE FOLLOWING FOR FROM FULL GRANT
+GROUP GSCLUSTER HAVING ILIKE IN INCREMENT INNER INSERT INTERSECT INTO IS ISSUE JOIN LATERAL LEFT LIKE LOCALTIME LOCALTIMESTAMP MINUS
+NATURAL NOT NULL OF ON OR ORDER ORGANIZATION QUALIFY REGEXP REVOKE RIGHT RLIKE ROW ROWS SAMPLE SCHEMA SELECT SET SOME START TABLE
+TABLESAMPLE THEN TO TRIGGER TRUE TRY_CAST UNION UNIQUE UPDATE USING VALUES VIEW WHEN WHENEVER WHERE WITH""".split())
 
 
 def _json(v):
@@ -998,6 +1233,8 @@ def load_tables(cur, spec, data, src):
     column NUMBER, the rest VARCHAR as the Excel shows them) + XL_ROW, SRC_FILE, LOADED_AT. Recreated on each load (the Excel's
     columns may change), grants kept. Dropped columns ("drop") are not in it. The report page reads these tables (scm_masters.py)."""
     for s in spec["sheets"]:
+        if s.get("derived"):   # a division tab ("split"): its base tab's table, filtered on the page
+            continue
         t = s["table"]
         cols = s["columns"]
         src = s.get("src") or src
@@ -1006,7 +1243,8 @@ def load_tables(cur, spec, data, src):
                     f"COMMENT = %s", ("SCM RDC-OPS: %s, sheet %s (Excel %s). Loaded by snowflake/scm-masters/load_scm_masters.py; "
                                       "V2Pulse report /scm-master/%s." % (spec["title"], s["sheet"], src, spec["code"]),))
         rows = [(r, cells) for key, r, cells in data if key == s["key"]]
-        exprs = ", ".join(["column1"] + [("TRY_TO_DOUBLE(column%d)" if c.get("sqlnum") else "column%d") % (n + 2)
+        # ::VARCHAR first: a 200-row batch where a number column is empty in every row is NULL-typed, and TRY_TO_DOUBLE(NULL) does not compile
+        exprs = ", ".join(["column1"] + [("TRY_TO_DOUBLE(column%d::VARCHAR)" if c.get("sqlnum") else "column%d") % (n + 2)
                                          for n, c in enumerate(cols)])
         for n in range(0, len(rows), 200):
             part = rows[n:n + 200]
@@ -1077,7 +1315,7 @@ def write_sql():
     for r in REPORTS:
         tags = "array['SCM', 'LOGISTICS', 'MASTER']::text[]"
         desc = ("The Logistics Excel %s in its own format: the Excel's tabs and heading bands, KPI cards on top that follow the column "
-                "filters, filters, freeze, sort and Excel download." % os.path.basename(r["file"])).replace("'", "''")
+                "filters, filters, freeze, sort and Excel download." % os.path.basename(r["file"]).replace("*", "<latest>")).replace("'", "''")
         for f in r["folders"]:   # "area": the SCM folder it sits in (LOG-OPS; RDC-OPS since 17-Dec-2026)
             vals.append("      ('%s', '%s', '%s', '%s', '%s', %d, '%s')" % (r["code"], r["title"].replace("'", "''"), desc,
                                                                            r.get("parent", "MASTER"), f.replace("'", "''"), r.get("order", 10),
