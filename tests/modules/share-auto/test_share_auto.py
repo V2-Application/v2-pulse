@@ -58,7 +58,11 @@ class FakeCursor:
     def execute(self, sql, params=()):
         s = " ".join(sql.split())
         if s.startswith("select * from nav.folder"):
-            self._next = self.folders.get((params[2], params[3].lower()))
+            self.trees = getattr(self, "trees", []) + [params[1]]
+            if "parent_id is null" in s:   # the wrapper top folder (Loss & Prevention)
+                self._next = self.folders.get((None, params[2].lower()))
+            else:
+                self._next = self.folders.get((params[2], params[3].lower()))
         elif s.startswith("select 1 from nav.item"):
             self._next = {"x": 1} if params[1].lower() in self.titles else None
         elif s.startswith("insert into mst.master"):
@@ -153,3 +157,36 @@ def test_tick_adds_nothing_when_column_lookup_fails(monkeypatch):
     monkeypatch.setattr(sa.masters, "_bulk_meta", lambda ms, ex=None: (None, None))
     out = sa.tick()
     assert out["added"] == 0 and out["failed"] == 1 and out["error"] == "column lookup failed"
+
+
+LP = {"sheet_id": "a1b2c3d4e5", "dept": "LOSS PREVENTION", "file_name": "SCRAP SALE RATE MASTER.xlsx", "sheet_name": "Sheet1",
+      "rel_file": "MASTER\\SCRAP SALE RATE MASTER.xlsx", "view_name": "V2RETAIL.PULSE.V_SHA_LPM_SCRAP_SALE_RATE_MASTER__SHEET1_A1B2C3",
+      "data_rows": 40}
+
+
+@pytest.mark.unit
+def test_loss_prevention_files_under_master_in_the_audit_tree():
+    assert sa.folder_path("LOSS PREVENTION", LP["rel_file"]) == ["MASTER"]
+    assert sa.master_code("LOSS PREVENTION", LP["file_name"], "Sheet1", LP["sheet_id"]).startswith("lpa-")
+    # the Audit tree keeps its folders inside "Loss & Prevention": MASTER is found there, nothing new is made
+    cur = FakeCursor(_folders(["Loss & Prevention", "MASTER"]))
+    assert sa.add_one(cur, LP, [{"name": "ROW_NO"}]) == "added"
+    assert set(cur.trees) == {"dept:AUDIT"}
+    master, item = cur.inserted[0][1], cur.inserted[1][1]
+    assert master[1] == "SCRAP SALE RATE MASTER - Sheet1" and master[3] == "AUDIT" and "Loss Prevention share" in master[6]
+    assert item[1] == "f1"   # Loss & Prevention > MASTER
+
+
+@pytest.mark.unit
+def test_loss_prevention_without_wrapper_uses_the_top_master_folder():
+    cur = FakeCursor({(None, "master"): {"id": "top-master", "path": "/top-master/"}})
+    assert sa.add_one(cur, LP, [{"name": "ROW_NO"}]) == "added"
+    assert cur.inserted[1][1][1] == "top-master"
+
+
+@pytest.mark.unit
+def test_pending_needs_each_departments_own_tree():
+    rows = [ROW, LP]
+    assert sa.pending(rows, set(), {"dept:AUDIT"}) == [LP]          # no Project tree yet: only Loss Prevention
+    assert sa.pending(rows, set(), {"custom:project"}) == [ROW]
+    assert sa.pending(rows, set(), {"custom:project", "dept:AUDIT"}) == rows
