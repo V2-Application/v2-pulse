@@ -32,6 +32,7 @@ from ..iam.context import Ctx
 from ..iam.private import PRIVATE_TREES, tree_ok
 from ..web import require
 from . import mis_preset_library as plib
+from .mis_sf_table import SF_API, X_PREFIX
 from .reports import _all_tree_names, _roles_ok, can_edit_tree, can_see_tree
 
 SECTION = "reports"
@@ -59,6 +60,32 @@ def _need_ready(cur, matrix=True):
                                  " Ask the V2Pulse administrator to run update.bat, then try again.")
     if matrix:
         _READY["ok"] = True
+
+
+_TABS = {"ok": False}
+
+
+def _has_tabs(cur) -> bool:
+    """Migration 0042 (nav.item_tab, nav.item.tab_label) applied?"""
+    if not _TABS["ok"]:
+        cur.execute("select 1 from information_schema.columns where table_schema = 'nav' and table_name = 'item'"
+                    " and column_name = 'tab_label'")
+        _TABS["ok"] = bool(cur.fetchone()) and bool(cur.execute("select to_regclass('nav.item_tab') t").fetchone()["t"])
+    return _TABS["ok"]
+
+
+def _need_tabs(cur):
+    if not _has_tabs(cur):
+        raise HTTPException(503, "Tabs need today's database update (migration 0042). Ask the V2Pulse administrator to run"
+                                 " update.bat, then try again.")
+
+
+def _tab_rows(cur, iid) -> list:
+    if not _has_tabs(cur):
+        return []
+    cur.execute("select id, label, preset_api, preset_owner, preset_name from nav.item_tab where item_id = %s"
+                " order by sort_order, created_at", (iid,))
+    return cur.fetchall()
 
 
 def _uuid(s):
@@ -176,6 +203,18 @@ def published_all(ctx: Ctx = Depends(require(plib.VIEW))):
         pre = plib._all_presets()
     except Exception:   # noqa: BLE001 - Snowflake not reachable: list them without the "no longer saved" check
         pre = None
+    try:   # 18-Dec-2026: + the tab labels of tabbed ones (migration 0042)
+        with db.tx() as cur:
+            if _has_tabs(cur) and out:
+                cur.execute("select item_id, label from nav.item_tab where item_id = any(%s::uuid[]) order by sort_order",
+                            ([o["id"] for o in out],))
+                tl = {}
+                for t in cur.fetchall():
+                    tl.setdefault(str(t["item_id"]), []).append(t["label"])
+                for o in out:
+                    o["more_tabs"] = tl.get(o["id"], [])
+    except Exception:   # noqa: BLE001
+        pass
     for o in out:
         p = pre.get((o["api"], o["owner"], o["name"])) if pre is not None else None
         o["report"] = (exs.get(o["api"]) or {}).get("title") or o["api"]
@@ -234,6 +273,107 @@ def set_matrix(iid: str, body: MatrixIn, request: Request, ctx: Ctx = Depends(re
     return {"ok": True}
 
 
+# ══ TABS (18-Dec-2026, Nikhil: "when publishing, ask: with this report do you want to add more presets - if yes show
+# them as tabs, like PR-PO | TRF IN | PURCHASE"): one Report library entry, the published preset as the first tab and
+# any MIS explorer's presets as more tabs, each with a short label ═══════════════════════════════════════════════════
+MAX_TABS = 20
+
+
+class TabIn(BaseModel):
+    label: str = Field(min_length=1, max_length=40)
+    api: str = Field(min_length=1, max_length=200)
+    owner: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=120)
+
+
+class TabsIn(BaseModel):
+    first_label: str | None = Field(None, max_length=40)     # the published preset's own tab ("" = its name)
+    tabs: list[TabIn] = []                                   # the other tabs, in order
+
+
+def _own_item(cur, iid, ctx):
+    cur.execute("select i.*, f.tree from nav.item i join nav.folder f on f.id = i.folder_id"
+                " where i.id = %s and i.kind = 'preset' and f.section = %s", (_uuid(iid), SECTION))
+    r = cur.fetchone()
+    if not r:
+        raise HTTPException(404, "That preset is no longer in the Report library.")
+    return r
+
+
+def _page(exs, api, name):
+    """The page a preset opens on - a Snowflake table / view has one per object (?t=)."""
+    e = exs.get(api) or {}
+    if e and not e.get("table") and e.get("page"):
+        return e["page"] + "?t=" + name
+    return e.get("page")
+
+
+def _tab_out(t, pre, exs):
+    k = (t["api"], t["owner"], t["name"])
+    p = pre.get(k) if pre is not None else None
+    return dict(t, report=(exs.get(t["api"]) or {}).get("title") or t["api"], page=_page(exs, t["api"], t["name"]),
+                owner_name=(p or {}).get("owner_name") or t["owner"], saved_at=(p or {}).get("saved_at") or "",
+                missing=pre is not None and p is None)
+
+
+def _tabs_for(cur, r):
+    """Every tab of a published item - the item's own preset first - with report, page and whether it is still saved."""
+    first = {"id": "main", "label": (r.get("tab_label") if isinstance(r, dict) else None) or r["preset_name"],
+             "api": r["preset_api"], "owner": r["preset_owner"], "name": r["preset_name"]}
+    more = [{"id": str(t["id"]), "label": t["label"], "api": t["preset_api"], "owner": t["preset_owner"], "name": t["preset_name"]}
+            for t in _tab_rows(cur, r["id"])]
+    exs = plib._explorers()
+    try:
+        pre = plib._all_presets()
+    except Exception:   # noqa: BLE001 - Snowflake not reachable: the explorer says if a preset is gone
+        pre = None
+    return [_tab_out(t, pre, exs) for t in [first] + more]
+
+
+@mis_router.get("/rl-tabs/{iid}")
+def get_tabs(iid: str, ctx: Ctx = Depends(require(plib.VIEW))):
+    """The tabs of a published preset (its own first)."""
+    with db.tx() as cur:
+        _need_ready(cur, matrix=False)
+        r = _own_item(cur, iid, ctx)
+        tabs = _tabs_for(cur, r)
+        return {"id": str(r["id"]), "title": r["title"] or r["preset_name"], "can_edit": _can_take_out(ctx, r),
+                "tabs_ready": _has_tabs(cur), "tabs": tabs}
+
+
+@mis_router.put("/rl-tabs/{iid}")
+def set_tabs(iid: str, body: TabsIn, request: Request, ctx: Ctx = Depends(require(plib.VIEW))):
+    """Replace the extra tabs of a published preset (any MIS explorer's presets, each with a short label, in order)."""
+    if len(body.tabs) > MAX_TABS:
+        raise HTTPException(422, f"Up to {MAX_TABS} more tabs.")
+    pre = plib._all_presets(refresh=True)
+    with db.tx() as cur:
+        _need_tabs(cur)
+        r = _own_item(cur, iid, ctx)
+        if not _can_take_out(ctx, r):
+            raise HTTPException(403, "Only whoever published it, an editor of that department's reports or an MIS admin can change its tabs.")
+        seen = {(r["preset_api"], r["preset_owner"], r["preset_name"])}
+        rows = []
+        for t in body.tabs:
+            k = (t.api, t.owner, t.name)
+            if k in seen:
+                continue
+            if k not in pre:
+                raise HTTPException(422, f"The preset “{t.name}” is no longer saved - its owner may have renamed or deleted it.")
+            seen.add(k)
+            rows.append((" ".join(t.label.split())[:40] or t.name[:40], *k))
+        cur.execute("update nav.item set tab_label = %s where id = %s", ((" ".join((body.first_label or "").split()) or None), r["id"]))
+        cur.execute("delete from nav.item_tab where item_id = %s", (r["id"],))
+        for n, (label, api, owner, name) in enumerate(rows):
+            cur.execute("insert into nav.item_tab (item_id, sort_order, label, preset_api, preset_owner, preset_name, updated_by)"
+                        " values (%s, %s, %s, %s, %s, %s, %s)", (r["id"], (n + 1) * 10, label, api, owner, name, ctx.user_id))
+        audit.action(cur, ctx, "reports.item.tabs", "item", str(r["id"]),
+                     {"first_label": body.first_label, "tabs": [{"label": x[0], "api": x[1], "owner": x[2], "name": x[3]} for x in rows]},
+                     req=request)
+    _GC.clear()
+    return {"ok": True, "tabs": len(rows) + 1}
+
+
 @mis_router.delete("/rl-published/{iid}")
 def take_out(iid: str, request: Request, ctx: Ctx = Depends(require(plib.VIEW))):
     """Take a published preset out of its Report library folder (the preset itself stays with its owner)."""
@@ -263,9 +403,27 @@ def usage(api, emp, name, ctx) -> list:
             return [{"item": "rl:" + str(r["id"]), "folder": str(r["folder_id"]),
                      "path": "Report library › " + " › ".join([trees.get(r["tree"], r["tree"])] + _path_names(cur, r)),
                      "owner": emp, "owner_name": "Report library", "mine": str(r["updated_by"] or "") == str(ctx.user_id)}
-                    for r in _published_rows(cur, api, emp, name)]
+                    for r in _published_rows(cur, api, emp, name)] + _tab_usage(cur, trees, api, emp, name, ctx)
     except Exception:   # noqa: BLE001 - before migration 0040 (no preset columns): nothing is published
         return []
+
+
+def _tab_rows_of_preset(cur, api, owner, name):
+    if not _has_tabs(cur):
+        return []
+    cur.execute("select t.id, t.label, i.updated_by, i.title, i.preset_name item_name, f.id folder_id, f.tree, f.path, f.name"
+                " from nav.item_tab t join nav.item i on i.id = t.item_id join nav.folder f on f.id = i.folder_id"
+                " where t.preset_api = %s and t.preset_owner = %s and t.preset_name = %s and f.section = %s and not f.is_archived",
+                (api, owner, name, SECTION))
+    return cur.fetchall()
+
+
+def _tab_usage(cur, trees, api, emp, name, ctx):
+    return [{"item": "rlt:" + str(t["id"]), "folder": str(t["folder_id"]),
+             "path": "Report library › " + " › ".join([trees.get(t["tree"], t["tree"])] + _path_names(cur, t))
+                     + " › " + (t["title"] or t["item_name"]) + " (tab " + t["label"] + ")",
+             "owner": emp, "owner_name": "Report library", "mine": str(t["updated_by"] or "") == str(ctx.user_id)}
+            for t in _tab_rows_of_preset(cur, api, emp, name)]
 
 
 def relink(api, emp, name, new) -> int:
@@ -273,7 +431,12 @@ def relink(api, emp, name, new) -> int:
         with db.tx() as cur:
             cur.execute("update nav.item set preset_name = %s where kind = 'preset' and preset_api = %s and preset_owner = %s"
                         " and preset_name = %s", (new, api, emp, name))
-            return cur.rowcount or 0
+            n = cur.rowcount or 0
+            if _has_tabs(cur):   # 18-Dec-2026: the tabs that show it follow the new name too
+                cur.execute("update nav.item_tab set preset_name = %s where preset_api = %s and preset_owner = %s"
+                            " and preset_name = %s", (new, api, emp, name))
+                n += cur.rowcount or 0
+            return n
     except Exception:   # noqa: BLE001
         return 0
     finally:
@@ -293,6 +456,12 @@ def unlink(api, emp, name, ctx) -> list:
                 else:
                     kept.append({"path": "Report library › " + " › ".join([trees.get(r["tree"], r["tree"])] + _path_names(cur, r)),
                                  "owner_name": "Report library"})
+            for t in _tab_rows_of_preset(cur, api, emp, name):   # 18-Dec-2026: its tabs in the deleter's published reports go
+                if str(t["updated_by"] or "") == str(ctx.user_id):
+                    cur.execute("delete from nav.item_tab where id = %s", (t["id"],))
+                else:
+                    kept.append({"path": "Report library › " + " › ".join([trees.get(t["tree"], t["tree"])] + _path_names(cur, t))
+                                 + " (tab " + t["label"] + ")", "owner_name": "Report library"})
     except Exception:   # noqa: BLE001
         return []
     finally:
@@ -314,6 +483,7 @@ def item(iid: str, request: Request, ctx: Ctx = Depends(require("reports.view"))
             raise HTTPException(404, "This preset is not in any folder you can see.")
         trees = _all_tree_names(cur, SECTION)
         crumbs = [trees.get(r["tree"], r["tree"])] + _path_names(cur, r)
+        tabs = _tabs_for(cur, r)
         audit.action(cur, ctx, "reports.open", "item", str(r["id"]),
                      {"kind": "preset", "api": r["preset_api"], "owner": r["preset_owner"], "name": r["preset_name"]}, req=request)
     ex = plib._explorers().get(r["preset_api"]) or {}
@@ -324,8 +494,10 @@ def item(iid: str, request: Request, ctx: Ctx = Depends(require("reports.view"))
         p = {}
     return {"id": str(r["id"]), "title": r["title"] or r["preset_name"], "name": r["preset_name"], "api": r["preset_api"],
             "owner": r["preset_owner"], "owner_name": (p or {}).get("owner_name") or r["preset_owner"],
-            "saved_at": (p or {}).get("saved_at") or "", "report": ex.get("title") or r["preset_api"], "page": ex.get("page"),
-            "missing": p is None, "tree": r["tree"], "folder_id": str(r["fid"]), "crumbs": crumbs}
+            "saved_at": (p or {}).get("saved_at") or "", "report": ex.get("title") or r["preset_api"],
+            "page": _page(plib._explorers(), r["preset_api"], r["preset_name"]),
+            "missing": p is None, "tree": r["tree"], "folder_id": str(r["fid"]), "crumbs": crumbs,
+            "tabs": tabs}   # 18-Dec-2026: every tab, its own preset first (one tab = no tab strip)
 
 
 # ══ VIEW-ONLY DATA ACCESS for people without MIS access (web.require asks this before refusing mis.view) ═══════════════
@@ -344,11 +516,20 @@ def _granted_apis(ctx) -> set:
     apis = set()
     try:
         with db.tx() as cur:
-            cur.execute("select distinct i.preset_api, f.tree, f.path from nav.item i join nav.folder f on f.id = i.folder_id"
+            cur.execute("select distinct i.preset_api, i.preset_name, f.tree, f.path from nav.item i join nav.folder f on f.id = i.folder_id"
                         " where i.kind = 'preset' and f.section = %s and not f.is_archived", (SECTION,))
             rows = cur.fetchall()
             hidden = _hidden_folders(cur, ctx) if rows else set()
-            apis = {r["preset_api"] for r in rows if _folder_visible(r, ctx, hidden)}
+            seen = [r for r in rows if _folder_visible(r, ctx, hidden)]
+            apis = {r["preset_api"] for r in seen} | {"sf:" + r["preset_name"] for r in seen if r["preset_api"] == SF_API}
+            if _has_tabs(cur):   # 18-Dec-2026: + the explorers of the tabs of the published presets they can see
+                cur.execute("select distinct t.preset_api, t.preset_name, f.tree, f.path from nav.item_tab t join nav.item i on i.id = t.item_id"
+                            " join nav.folder f on f.id = i.folder_id where f.section = %s and not f.is_archived", (SECTION,))
+                trows = cur.fetchall()
+                if trows and not hidden:
+                    hidden = _hidden_folders(cur, ctx)
+                tseen = [t for t in trows if _folder_visible(t, ctx, hidden)]
+                apis |= {t["preset_api"] for t in tseen} | {"sf:" + t["preset_name"] for t in tseen if t["preset_api"] == SF_API}
     except Exception:   # noqa: BLE001 - before migration 0040, or the database is busy: no grant
         apis = set()
     with _GL:
@@ -369,7 +550,13 @@ def grant_ok(ctx, request, perms) -> bool:
         return False
     if path == "/api/v1/mis/me":
         return method == "GET"
+    if path.startswith(X_PREFIX + "/"):   # 18-Dec-2026: an added Snowflake table / view published as itself - its explorer, read only
+        seg, _s, suffix = path[len(X_PREFIX) + 1:].partition("/")
+        if ("sf:V2RETAIL." + seg.upper()) in apis and ((method == "GET" and suffix in _READ_GET) or (method == "POST" and suffix in _READ_POST)):
+            return True
     for api in apis:
+        if api == SF_API or api.startswith("sf:"):
+            continue
         if path.startswith(api + "/"):
             suffix = path[len(api) + 1:]
             return (method == "GET" and suffix in _READ_GET) or (method == "POST" and suffix in _READ_POST)

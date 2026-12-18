@@ -100,6 +100,9 @@ CENTRAL_DEFAULT = "Central"
 # Custom trees are listed by name; these are listed right after another tree instead (15-Dec-2026, user: Retail Planning
 # "after retail support", which its name would put before).
 TREE_AFTER = {"custom:retailplanning": "custom:retailsupport"}
+# Trees pinned at a place counted from the end of the list (1 = last), applied after TREE_AFTER (18-Dec-2026, user:
+# "make loss & prevention folder in reports to third last"; dept:AUDIT is shown as "Loss & Prevention").
+TREE_FROM_END = {"reports": {"dept:AUDIT": 3}}
 
 
 def tree_names(cur, section: str) -> dict:
@@ -147,6 +150,11 @@ def _trees(ctx, section):
         if i is not None and any(e["tree"] == after for e in out):
             e = out.pop(i)
             out.insert(next(n for n, x in enumerate(out) if x["tree"] == after) + 1, e)
+    for t, k in TREE_FROM_END.get(section, {}).items():   # e.g. 3 = third last of the trees this person sees
+        i = next((n for n, e in enumerate(out) if e["tree"] == t), None)
+        if i is not None:
+            e = out.pop(i)
+            out.insert(max(1, len(out) + 1 - k), e)       # never ahead of Central
     return {"data": out}
 
 
