@@ -431,10 +431,20 @@ def run_query(d: dict, q: Query, ctx: Ctx) -> dict:
 
 
 @router.post("/bi/query")
-def query(body: Query, ctx: Ctx = Depends(VIEW)):
+def query(body: Query, h: str = "", ctx: Ctx = Depends(VIEW)):
     with db.tx() as cur:
         d = _dataset(cur, body.dataset, ctx)
+    hnote = ""
+    if h:   # 17-Dec-2026: the Territory / Zone / Cluster / Store filter of the Retail Ops reports, on the dataset's place field
+        from . import hierfilter
+        hf, hnote = hierfilter.bi_filters(d, h)
+        if hnote == "none":
+            return envelope({"columns": [], "rows": [], "snapshot": None, "as_of": None, "cache_hit": False, "truncated": False,
+                             "hnote": "none"}, scope=ctx.scope_label if d["scope_column"] else None)
+        body = body.model_copy(update={"filters": list(body.filters) + [Filter(**f) for f in hf]})
     out = run_query(d, body, ctx)
+    if hnote:
+        out["hnote"] = hnote
     return envelope(out, scope=ctx.scope_label if d["scope_column"] else None)
 
 

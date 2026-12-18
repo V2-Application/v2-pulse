@@ -25,6 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 
 from ..data import gateway
+from . import hierfilter
 from ..iam.context import Ctx
 from ..web import require
 
@@ -191,11 +192,12 @@ class Pack:
             d = self._asof(d)
             rep, loaded = self._meta(ctx.user_id, d)
             return dict({"source": self.spec["source"], "loaded_at": loaded, "report": rep, "date": d or "", "dates": self._dates(ctx.user_id),
-                    "xlsx": bool(self.spec.get("xlsx")), "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr")}, levels=self._levels(s))
+                    "xlsx": bool(self.spec.get("xlsx")), "hier": self.tree == TREE_CODE or self.code in HIER_PACKS, "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr")}, levels=self._levels(s),
+                                    place=_finest(s))
                                for s in self.spec["sheets"]]}, **self._extra(ctx, d))
 
         @r.get("/export-book")
-        def export_book(q: str = "", d: str = "", lvl: str = "", st: str = "", ctx: Ctx = Depends(VIEW)):
+        def export_book(q: str = "", d: str = "", lvl: str = "", st: str = "", h: str = "", ctx: Ctx = Depends(VIEW)):
             """Every exportable sheet in one .xlsx workbook (packs whose spec has "xlsx", e.g. ST FLR FIX: both sheets, in the Excel's
             order). st = {sheet key: {"f": filters, "sort": "col:a|d", "h": [hidden], "w": {col: px}, "g": {group: 1 folded / 0 open},
             "fz": frozen column, "ug": the user's own column groups [[key, first, last]], "rm": Excel groups the user ungrouped}} as each sheet was left on the page; the search and the zone / region / cluster view apply to all."""
@@ -214,7 +216,7 @@ class Pack:
                 if not s.get("export"):
                     continue
                 o = state.get(s["key"]) if isinstance(state.get(s["key"]), dict) else {}
-                cols, keep, rows = self._export_rows(s, s["key"], ctx, q, json.dumps(o["f"]) if o.get("f") else "", str(o.get("sort") or ""), d, lvl)
+                cols, keep, rows = self._export_rows(s, s["key"], ctx, q, json.dumps(o["f"]) if o.get("f") else "", str(o.get("sort") or ""), d, lvl, h)
                 _xlsx_sheet(wb.create_sheet(), self.spec, s, cols, keep, rows, o.get("h"), o.get("w"), o.get("g"), o.get("fz"), o.get("ug"), o.get("rm"))
             out = io.BytesIO()
             wb.save(out)
@@ -223,13 +225,13 @@ class Pack:
                             headers={"Content-Disposition": 'attachment; filename="%s"' % name.strip().replace('"', "")})
 
         @r.get("/{key}/export")
-        def export(key: str, q: str = "", f: str = "", sort: str = "", d: str = "", lvl: str = "", ctx: Ctx = Depends(VIEW)):
+        def export(key: str, q: str = "", f: str = "", sort: str = "", d: str = "", lvl: str = "", h: str = "", ctx: Ctx = Depends(VIEW)):
             """The sheet as a CSV for Excel, with the page's search, column filters and sort applied (up to EXPORT_ROWS rows).
             Only sheets whose spec has "export": true."""
             s, d = self.sheet(key), self._asof(d)
             if not s.get("export"):
                 raise HTTPException(404, "This sheet has no export.")
-            cols, keep, rows = self._export_rows(s, key, ctx, q, f, sort, d, lvl)
+            cols, keep, rows = self._export_rows(s, key, ctx, q, f, sort, d, lvl, h)
             buf = io.StringIO()
             w = csv.writer(buf)
             w.writerow([" - ".join(list(cols[i].get("groups") or []) + [cols[i]["name"].replace(chr(10), " ")]) for i in keep])
@@ -239,7 +241,7 @@ class Pack:
                             headers={"Content-Disposition": 'attachment; filename="%s"' % name.strip().replace('"', "")})
 
         @r.get("/{key}/values")
-        def values(key: str, col: int, q: str = "", f: str = "", d: str = "", vs: str = "", ctx: Ctx = Depends(VIEW)):
+        def values(key: str, col: int, q: str = "", f: str = "", d: str = "", vs: str = "", h: str = "", ctx: Ctx = Depends(VIEW)):
             """The values of one column (for its filter list), given the search and the OTHER columns' filters, with row counts.
             vs = the text typed in the filter's own search box: only values containing it (any case), so a value past the first
             MAX_VALUES can still be found (2026-12-11 user: EMP-CD search found only the first 2000 E-codes)."""
@@ -248,11 +250,12 @@ class Pack:
                 raise HTTPException(422, "No such column.")
             flt = _filters(f, len(s["columns"]))
             vs = vs.strip().lower()[:80]
+            pick = hierfilter.parse(h)
             if s["rows"] > BIG:
-                counts = self._sql_values(s, key, ctx, q, flt, col, d, vs)
+                counts = self._sql_values(s, key, ctx, q, flt, col, d, vs, pick)
             else:
                 counts = {}
-                for row in _apply(s, self._data(s, key, ctx, d), q, flt, skip=col):
+                for row in _hcut(s, _apply(s, self._data(s, key, ctx, d), q, flt, skip=col), pick)[0]:
                     v = "" if row[col] is None else str(row[col])
                     if vs and vs not in v.lower():
                         continue
@@ -262,7 +265,7 @@ class Pack:
 
         @r.get("/{key}")
         def sheet(key: str, request: Request, q: str = "", f: str = "", offset: int = 0, sort: str = "", d: str = "", lvl: str = "",
-                  ctx: Ctx = Depends(VIEW)):
+                  h: str = "", ctx: Ctx = Depends(VIEW)):
             s, d = self.sheet(key), self._asof(d)
             offset = max(0, offset)
             flt = _filters(f, len(s["columns"]))
@@ -271,10 +274,11 @@ class Pack:
             lv = lv if lv in LEVELS and self._levels(s) else ""
             cols, hide = _level_cols(s, lv) if lv else (self._columns(s, d, ctx.user_id), [])
             hide = sorted(set(hide) | set(_hidden(s)))   # + columns the spec hides (e.g. RM NAME while the app's Region layer is off)
+            pick, hnote = hierfilter.parse(h), ""
             if s["rows"] > BIG:
-                rows, total = self._sql_page(s, key, ctx, q, flt, offset, srt, d)
+                rows, total, hnote = self._sql_page(s, key, ctx, q, flt, offset, srt, d, pick)
             else:
-                data = _apply(s, self._data(s, key, ctx, d), q, flt)
+                data, hnote = _hcut(s, _apply(s, self._data(s, key, ctx, d), q, flt), pick)
                 sub = _subtotal(s, data) if s["kind"] == "one" and not s.get("nosub") else None   # of the filtered stores, at every level ("nosub": a Retail Support SUMMARY tab, 16-Dec-2026)
                 if lv:
                     data = _rollup(s, data, lv)
@@ -292,14 +296,14 @@ class Pack:
             return {"key": key, "sheet": s["sheet"], "title": s["title"], "kind": s["kind"], "depth": s["depth"], "columns": cols,
                     "rows": rows, "total": total, "offset": offset, "page_rows": PAGE_ROWS, "level": lv, "hide": hide,
                     "source": self.spec["source"], "loaded_at": self._meta(ctx.user_id, d)[1], "date": d or "",
-                    "subtotal": sub if s["rows"] <= BIG else None}
+                    "subtotal": sub if s["rows"] <= BIG else None, "h": h if pick else "", "hnote": hnote}
 
-    def _export_rows(self, s, key, ctx, q, f, sort, d, lvl):
+    def _export_rows(self, s, key, ctx, q, f, sort, d, lvl, h=""):
         """An export's columns, the column indexes it keeps and its rows: the page's search, column filters, sort and level view applied."""
-        flt, srt = _filters(f, len(s["columns"])), _sort(sort, len(s["columns"]))
+        flt, srt, pick = _filters(f, len(s["columns"])), _sort(sort, len(s["columns"])), hierfilter.parse(h)
         if s["rows"] > BIG:
             binds = {}
-            where, parts = self._where(s, ctx, q, flt, binds, d=d)
+            where, parts = self._where(s, ctx, q, flt, binds, d=d, pick=pick)
             order = "ROW_NO"
             if srt:
                 c, dd = s["columns"][srt[0]]["col"], " desc" if srt[1] else ""
@@ -310,7 +314,7 @@ class Pack:
             idx = [names.index(c["col"]) for c in s["columns"]] if raw else []
             rows = [[r[i] for i in idx] for r in raw]
         else:
-            rows = _apply(s, self._data(s, key, ctx, d), q, flt)[:EXPORT_ROWS]
+            rows = _hcut(s, _apply(s, self._data(s, key, ctx, d), q, flt), pick)[0][:EXPORT_ROWS]
         cols, keep = self._columns(s, d, ctx.user_id), [i for i in range(len(s["columns"])) if i not in _hidden(s)]
         lv = (lvl or "").upper()
         if lv in LEVELS and self._levels(s):   # the zone / region / cluster view: its label columns and the measures
@@ -605,8 +609,11 @@ class Pack:
             out[st] = " | ".join(msg)
         return out
 
-    def _where(self, s, ctx, q, flt, binds, skip=None, d=None):
+    def _where(self, s, ctx, q, flt, binds, skip=None, d=None, pick=None):
         where, ckey = self._scope(s, ctx, binds, d)
+        hw = _hwhere(s, pick, binds)   # the Territory / Zone / Cluster / Store filter (17-Dec-2026)
+        if hw is not None:
+            where.append(hw)
         q = q.strip()[:80]
         if q:
             binds["q"] = q
@@ -621,11 +628,13 @@ class Pack:
                 parts.append("%%(f%d_%d)s" % (n, i))
             conds = (["%s in (%s)" % (col, ", ".join(parts))] if parts else []) + (["%s is null" % col] if blank else [])
             where.append("(%s)" % " or ".join(conds) if conds else "1=0")
-        return where, [ckey, q, sorted((k, sorted(v)) for k, v in flt.items() if k != skip)]
+        return where, [ckey, q, sorted((k, sorted(v)) for k, v in flt.items() if k != skip), "%s:%s" % pick if pick else ""]
 
-    def _sql_page(self, s, key, ctx, q, flt, offset, srt=None, d=None):
+    def _sql_page(self, s, key, ctx, q, flt, offset, srt=None, d=None, pick=None):
         binds = {}
-        where, parts = self._where(s, ctx, q, flt, binds, d=d)
+        if pick and _hwhere(s, pick, {}) is None:   # a big sheet the filter cannot place (no store / zone / cluster column): as it is
+            return self._sql_page(s, key, ctx, q, flt, offset, srt, d)[:2] + ("noplace",)
+        where, parts = self._where(s, ctx, q, flt, binds, d=d, pick=pick)
         order = "ROW_NO"
         if srt:   # numbers by value, then text; blanks last
             c, d = s["columns"][srt[0]]["col"], " desc" if srt[1] else ""
@@ -637,11 +646,11 @@ class Pack:
         total = int(raw[0][names.index("TOTAL_ROWS")]) if raw else 0
         if not raw and offset:   # past the end: count only
             total = offset
-        return [[r[i] for i in idx] for r in raw], total
+        return [[r[i] for i in idx] for r in raw], total, ""
 
-    def _sql_values(self, s, key, ctx, q, flt, col, d=None, vs=""):
+    def _sql_values(self, s, key, ctx, q, flt, col, d=None, vs="", pick=None):
         binds = {}
-        where, parts = self._where(s, ctx, q, flt, binds, skip=col, d=d)
+        where, parts = self._where(s, ctx, q, flt, binds, skip=col, d=d, pick=pick)
         c = s["columns"][col]["col"]
         if vs:
             binds["vs"] = vs
@@ -909,6 +918,94 @@ def _hier(s):
 
 def _store_idx(s):
     return next((i for i, c in enumerate(s["columns"]) if c["col"] == s.get("store_col")), None)
+
+
+# ---- the Territory / Zone / Cluster / Store filter (17-Dec-2026, pulse/modules/hierfilter.py + /theme/hier-filter.js)
+_SCODE = re.compile(r"^(ST ?[-_]? ?CD|ST ?CODE|STORE ?CODE|STORE ?CD|STOREID|STORE ID|SITE|PLANT|EMP WORK LOC-CD)$")
+
+
+def _places(s):
+    """{TERRITORY / ZONE / CLUSTER / STORE: column index} of a sheet: its hierarchy columns and its store code column."""
+    h = {k: v for k, v in _hier(s).items() if k in ("TERRITORY", "ZONE", "CLUSTER")}
+    for i, c in enumerate(s["columns"]):   # also under a hierarchy heading band (Emp Wise YN SUMMARY: ZONE under "ZONE")
+        g = [" ".join(str(x).split()).upper() for x in (c.get("groups") or [])]
+        n = " ".join(str(c["name"]).split()).upper()
+        if g and g[0] in ("HIERARCHY", "ZONE", "TERRITORY", "CLUSTER", "STORE") and n in ("TERRITORY", "ZONE", "CLUSTER") and n not in h:
+            h[n] = i
+    st = _store_idx(s)
+    if st is None:
+        st = next((i for i, c in enumerate(s["columns"]) if not c.get("remark") and _SCODE.match(" ".join(str(c["name"]).split()).upper())), None)
+    if st is not None:
+        h["STORE"] = st
+    return h
+
+
+def _finest(s):
+    """The sheet's finest place level (STORE, CLUSTER, ZONE, TERRITORY) or "" for a sheet with none (e.g. ACTIVITY WISE)."""
+    p = _places(s)
+    return next((k for k in ("STORE", "CLUSTER", "ZONE", "TERRITORY") if k in p), "")
+
+
+def _hcut(s, data, pick):
+    """(rows of the pick, note): note "none" = the sheet has nothing at the pick's level (a zone-wise sheet, a cluster picked),
+    "noplace" = the sheet has no place column at all (shown as it is). The TOTAL rows are recomputed over the rows kept."""
+    if not pick:
+        return data, ""
+    p = _places(s)
+    if not p:
+        return data, "noplace"
+    st = hierfilter._all_stores()[0]
+    body, placed = [], False
+
+    def g(r, k):
+        return r[p[k]] if k in p else ""
+    for r in data:
+        if _is_total(r):
+            continue
+        ok = hierfilter.row_in(pick, g(r, "TERRITORY"), g(r, "ZONE"), g(r, "CLUSTER"), g(r, "STORE"), st)
+        if ok is None:
+            continue
+        placed = True
+        if ok:
+            body.append(r)
+    if not placed and any(not _is_total(r) for r in data):
+        vals = [(g(r, "TERRITORY"), g(r, "ZONE"), g(r, "CLUSTER"), "") for r in data if not _is_total(r)]
+        if hierfilter.foreign(vals) and not any(any(hierfilter.clean(*v)[:3]) for v in vals):
+            return data, "nomatch"   # zones / clusters all named another way (e.g. ZONE-1): shown for all stores, said so
+        return [], "none"
+    if not body:   # nothing of the pick on this sheet (e.g. GRT BGT VS ACT, territory 2 only, a T1 zone picked): no blank TOTAL row either
+        return [], ""
+    tot = [r for r in data if _is_total(r)]
+    if tot:
+        sub = _subtotal(s, body, every=True)
+        out = []
+        for t in tot:
+            t = list(t)
+            for i, c in enumerate(s["columns"]):
+                if i and c["fmt"] in ("num", "pct") and not _no_sum(c):
+                    t[i] = sub[i] if sub else None
+            out.append(t)
+        tot = out
+    return tot + body, ""
+
+
+def _hwhere(s, pick, binds):
+    """The pick as a Snowflake condition for a big sheet (paged in Snowflake); None when the sheet cannot be cut."""
+    if not pick:
+        return None
+    p, (k, v) = _places(s), pick
+    if "STORE" in p:
+        codes = sorted(hierfilter.picked_stores(pick) or [])
+        for i, c in enumerate(codes):
+            binds["hs%d" % i] = c
+        col = s["columns"][p["STORE"]]["col"]
+        return "upper(trim(to_varchar(%s))) in (%s)" % (col, ", ".join("%%(hs%d)s" % i for i in range(len(codes)))) if codes else "1=0"
+    binds["hv"], binds["hvl"] = v, v + "-%"
+    for lv in ("CLUSTER", "ZONE", "TERRITORY"):
+        if lv in p and {"T": 0, "Z": 1, "C": 2}.get(k, 9) <= ("TERRITORY", "ZONE", "CLUSTER").index(lv):
+            col = "upper(trim(to_varchar(%s)))" % s["columns"][p[lv]]["col"]
+            return "(%s = %%(hv)s or %s like %%(hvl)s)" % (col, col) if lv != {"T": "TERRITORY", "Z": "ZONE", "C": "CLUSTER"}[k] else "%s = %%(hv)s" % col
+    return None
 
 
 # 08-Dec-2026 security: CSV formula injection - a text cell starting with = + - @ (or tab / CR) that is not a plain number
@@ -1372,6 +1469,8 @@ def seed(cur, rid=None):
             p.seed(cur)
     from . import dwrxlx   # Planning > SALE PLAN > DAY-WISE RXL TD-MTD SALES SUMMARY (the uploaded workbook as is)
     dwrxlx.seed(cur)
+    from . import rocards   # Retail Operations > DASHBOARD CARD REPORTS: the Retail Ops Dashboard cards as reports (17-Dec-2026)
+    rocards.seed(cur)
     from . import instfix   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > INSTALLED FIXTURE VS BGT FIX GAP REPORT (15-Dec-2026)
     if instfix.INSTFIX:
         instfix.INSTFIX.seed(cur)
@@ -1379,6 +1478,8 @@ def seed(cur, rid=None):
     gndgx.seed(cur)
     from . import mis_asn_explorers   # PO COMT > ASN > ASN DETAILED REPORT, the MIS grid /mis/asn-report (16-Dec-2026)
     mis_asn_explorers.seed(cur)
+    from . import mis_pp_explorers   # PO COMT > PP > PP SAMPLE DETAILED / SUMMARY REPORT + DASHBOARD (16-Dec-2026)
+    mis_pp_explorers.seed(cur)
     from . import bgvx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > BGV TRACKER REPORT (15-Dec-2026)
     bgvx.seed(cur)
     from . import docgx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > DOCUMENT COLLECTION TRACKER (15-Dec-2026)

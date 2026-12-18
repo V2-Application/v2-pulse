@@ -214,7 +214,8 @@
   var LINK_MATRIX = [["/reports/dynamic/f7cb2540-0b54-4563-bb47-1a391e293e50", "report_one"],   // LIVE GRC TRACKER (B&M > T&A)
                      ["/reports/dynamic/92ae0cc5-738e-4725-8d5c-228830a4da55", "gap_one"],      // 04-Dec-2026: T&A GAP REPORT - PARAMETER WISE (B&M > T&A)
                      ["/mis/hr-retail", "report_detail"],   // 10-Dec-2026 V64150: HR RETAIL - STORE ONE LINER (TREE) (Retail Support > 03-RETAIL HR), opens directly
-                     ["/mis/ppt-oneliner", "gap_one"]];     // 17-Dec-2026 piyush: PPT TO PO - ONE LINER (B&M > PRESENTATION > PPT TO PO) on the Gap side
+                     ["/mis/ppt-oneliner", "gap_one"],      // 17-Dec-2026 piyush: PPT TO PO - ONE LINER (B&M > PRESENTATION > PPT TO PO) on the Gap side
+                     ["/reports/dynamic/b6afeb88-290c-4b2d-8d9a-810b59c47519", "gap_detail"]];   // 18-Dec-2026: PP RECEIVE AT V2 ABOVE 02 DAYS (B&M > T&A > PP), no GAP in its name
   function linkMatrix(it) {
     var u = String((it && it.url) || "");
     for (var k = 0; k < LINK_MATRIX.length; k++) if (u.indexOf(LINK_MATRIX[k][0]) >= 0) return MATRIX_KEYS.indexOf(LINK_MATRIX[k][1]);
@@ -1166,7 +1167,7 @@
   // same addresses as pulse-misxl.js embed(): those stay in the report page
   // 15-Dec-2026: + the MRST / MRDC GAP pages (/mis/stk-plan-mrst-gap-*, /mis/stk-plan-mrdc-gap-*, incl. Planning > DISPLAY) -
   // pulse-misxl.js frames them since 14-Dec but they were missing here, so the report page jumped to the MIS workspace
-  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$)|asn-(?:report|dashboard|summary)(?:[?#]|$))/;   // 16-Dec-2026: + ASN DETAILED REPORT (PO COMT > ASN)
+  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$)|(?:asn|pp)-(?:report|dashboard|summary)(?:[?#]|$))/;   // 16-Dec-2026: + ASN DETAILED REPORT (PO COMT > ASN)
   function ownLinkCard() {
     var m = /^\/reports\/view\/([^/?#]+)/.exec(location.pathname);
     if (!m) return;

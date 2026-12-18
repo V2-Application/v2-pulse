@@ -2331,7 +2331,7 @@
               function () { return { f: [], unknown: true }; }).then(function (u) {
               var f = u.f, others = f.filter(function (x) { return !x.mine; });
               var lines = [];
-              if (f.length) lines.push("It is filed in CENTRAL-REPORTS: " + f.map(function (x) { return x.path + (x.mine ? "" : " (" + x.owner_name + "'s folder)"); }).join("; ") +
+              if (f.length) lines.push("It is filed in CENTRAL-REPORTS / the Report library: " + f.map(function (x) { return x.path + (x.mine ? "" : " (" + x.owner_name + "'s folder)"); }).join("; ") +
                 ". Everyone who opens " + (f.length === 1 ? "that folder" : "those folders") + " loses it" +
                 (others.length ? " - your folders drop the link; the other folders show it as missing to their owner" : "") + ".");
               else if (u.unknown) lines.push("CENTRAL-REPORTS could not be checked - if it is filed there, it disappears from those folders.");
@@ -6295,7 +6295,8 @@
     var P1V = { citystat: ["CS", "CITY WISE STATUS OVERDUE", "> 0"], gate2d: ["GE", "GATE ENTRY ABOVE 02 DAYS", "> 2"],
       transit3d: ["TR", "INTRANSIT ABOVE 03 BGT DAYS", "> 3"], delovr: ["DO", "PO DEL OVERAGING", "> 0"],
       delext3: ["DX", "PO DELIVERY DATE EXT. MORE THAN 3 DAYS", "> 3"], raisedlt7: ["RL", "PO RAISED WITH DEL AGEING LESS THAN 7 DAYS", "<= 7"],
-      proc7d: ["PS", "PROCESS STATUS AGEING GREATER THAN 7 DAYS", "> 7"], vndconf2d: ["VC", "VEND PO CONF PENDING GREATER THAN 2 DAYS", "> 2"] };
+      proc7d: ["PS", "PROCESS STATUS AGEING GREATER THAN 7 DAYS", "> 7"], vndconf2d: ["VC", "VEND PO CONF PENDING GREATER THAN 2 DAYS", "> 2"],
+      pprcv2d: ["PR", "PP RECEIVE AT V2 ABOVE 02 DAYS", "> 2"] };   // 18-Dec-2026 B&M > T&A > PP
     Object.keys(P1V).forEach(function (k) { var g = P1V[k], f = {}; f[g[0] + "_STD"] = [g[2]]; RPT[k] = { t: g[1], f: f }; });
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "clr"; }
     function rs(v) { return "Rs " + M.compact(Number(v || 0)); }
@@ -7658,6 +7659,79 @@
       return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
     };
     register("asn-report", P);
+  })();
+
+  // ── PP SAMPLE DETAILED REPORT (16-Dec-2026, Pinku: "kindly create 2 report and 1 dashboard pp samples on v2pulse
+  // https://srm.v2retail.com/operations?tab=pp, same like asn"). Server pulse/modules/mis_pp_explorers.py over
+  // PULSE.V_SRM_PP_ARTICLE_STATUS (SRM push, 4 a day). One grid per portal tab (?rpt=pp-not-sent|pp-received|pp-approved|
+  // pp-rejected|pp-hold|pp-drafts), one row per PO x article (Article wise); POS counts distinct POs (PO wise). ASN DETAILED look.
+  (function () {
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    var DATES = {};
+    ["GRC_DT", "DELIVERY_DT", "PP_SENT_DT", "RECEIVED_DT", "INSPECTED_DT", "APPROVED_DT", "REMARK_DT"].forEach(function (k) { DATES[k] = xlDate; });
+    var RPT = {
+      "pp-not-sent": { t: "NOT SENT", age: "Avg days to GRC", ageS: "minus = past GRC",
+        sub: "PO articles whose PP sample has not reached V2 yet (sent and awaiting receipt included). DAYS TO GRC = GRC date minus today; minus = past GRC." },
+      "pp-received": { t: "RECEIVED BY V2", age: "Avg days since received", ageS: "waiting for decision",
+        sub: "PP samples received at V2 and waiting for the inspection decision. DAYS SINCE RECEIVED (IST)." },
+      "pp-approved": { t: "APPROVED", age: "Avg approval TAT", ageS: "days sent to approved",
+        sub: "Approved PP samples. APPROVAL TAT = days from PP sent to approved." },
+      "pp-rejected": { t: "REJECTED", age: "Avg days since rejected", ageS: "days",
+        sub: "Rejected PP samples with the rejection remarks. DAYS SINCE REJECTED = days since the inspection (IST)." },
+      "pp-hold": { t: "ON HOLD", age: "Avg days on hold", ageS: "days since held",
+        sub: "PP samples put on hold with the remarks. DAYS ON HOLD = days since the inspection (IST)." },
+      "pp-drafts": { t: "DRAFTS", age: "Avg days since received", ageS: "draft inspection",
+        sub: "Received PP samples whose inspection is saved as a draft (not submitted yet)." }
+    };
+    var CODES = Object.keys(RPT);
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return CODES.indexOf(k) >= 0 ? k : CODES[0]; }
+    function R() { return RPT[rk()]; }
+    var P = Object.assign({}, SHARED, {
+      short: "PP", dimFmt: DATES, frozen0: "_d_PO_NUMBER",
+      dimNames: { PO_NUMBER: "PO NO.", PO_TYPE: "PO TYPE", VENDOR_CODE: "VND CD", VENDOR_NM: "VND NM", CITY_ZONE: "CITY ZONE",
+        SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT", ARTICLE_NO: "ARTICLE NO.", GEN_ART: "GEN ART", DESIGN_NO: "VENDOR DESIGN NO.",
+        ARTICLE_DESC: "ARTICLE DESC", GRC_DT: "GRC DT", DELIVERY_DT: "DELIVERY DT", CURRENT_PROCESS: "CURRENT PROCESS",
+        PP_STATUS: "PP STATUS", SRM_STATUS: "SRM STATUS", PP_SENT_DT: "PP SENT DT", RECEIVED_DT: "RECEIVED DT",
+        INSPECTED_DT: "INSPECTED DT", APPROVED_DT: "APPROVED DT", RECEIVED_BY: "RECEIVED BY", REMARK_BY: "LAST REMARK BY", REMARK_DT: "LAST REMARK DT" },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["COMPANY", "DIV", "SUB_DIV", "MAJ_CAT", "PO", "ART"], storeAttrH: [],
+      prodH: ["VENDOR", "ZONE", "CITY", "PROCESS", "STATUS", "PO_TYPE"], attrH: [],
+      storePill: "Product", prodPill: "Vendor / Process", wideDims: ["VENDOR_NM", "ARTICLE_DESC", "REMARKS", "INSPECTOR", "REMARK_BY", "CURRENT_PROCESS"],
+      grain: "ART", allName: "all PO articles", rowLabel: "PO articles",
+      quickF: ["PO_TYPE", "DIV", "SUB_DIV", "MAJ_CAT", "VENDOR", "ZONE", "PROCESS"],
+      qtyUnit: false, qtyIds: [], sortRe: /^m_age$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No PP samples in this tab (BRONZE.SRM_PP_ARTICLE_STATUS).",
+      presetLabels: { store: "DIV › SUB DIV › MAJ CAT › PO › ARTICLE", product: "Vendor › PO › ARTICLE" },
+      searchPh: "Jump to PO, vendor, maj cat, article…",
+      tileKeys: ["As of", "POs", "Articles", "Vendors", "Age"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "SRM portal, 4 loads a day"), { k: "POs", v: n(v.T_P), s: R().t.toLowerCase() },
+          { k: "Articles", v: n(v.T_N), s: "qty " + n(v.T_Q) }, { k: "Vendors", v: n(v.T_V), s: "distinct" },
+          { k: R().age, v: n(v.T_A), s: R().ageS }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["DIV", "SUB_DIV", "MAJ_CAT"].filter(function (k) { return LV[k]; });
+        // not sent: nearest GRC first (ascending days to GRC); open tabs: oldest first; approved / rejected: as loaded
+        st.sort = rk() === "pp-approved" ? null : "m_age"; st.desc = rk() !== "pp-not-sent";
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Object.defineProperty(P, "sub", { get: function () { return "PP SAMPLE - " + R().t + ": " + R().sub + " Data: SRM portal PP Sample Approval (BRONZE.SRM_PP_ARTICLE_STATUS), pushed 4 times a day with the portal's status rules."; } });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/pp-report/" + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return "PP SAMPLE DETAILED REPORT - " + R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return "PP_" + rk().slice(3).toUpperCase().replace(/-/g, "_"); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "pprpt1.state." + rk(); } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return "PP-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;   // every tab opens as the Excel grid (Detail)
+    P.tabKey = rk;
+    P.tabs = function () {
+      var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
+      return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
+    };
+    register("pp-report", P);
   })();
 
   // ── HIGH ATTRITION STORE GAP REPORT (10-Dec-2026, Pinku: the Retail HR Excel 2.68 ATTRITION TREND REPORT in Retail Support >

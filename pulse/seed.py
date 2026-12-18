@@ -31,8 +31,9 @@ JOBS = [  # code, name, schedule
     ("mart_sync", "Pulse Mart: copy changed dashboard data from Snowflake into Postgres", "every:5m"),
     # 20-Nov-2026: the V2Pulse health dashboard's 30-day summary (Postgres only, no Snowflake)
     ("health_refresh", "V2Pulse health dashboard: refresh its 30-day summary of the query log", "every:15m"),
-    # 15-Dec-2026: new Project / Project Planning share sheets -> masters in the Project tree (pulse/modules/share_auto.py)
-    ("share_auto_sync", "Project share: file new share sheets as reports in the Project library", "every:60m"),
+    # 15-Dec-2026: new Project / Project Planning share sheets -> masters in the Project tree (pulse/modules/share_auto.py);
+    # 18-Dec-2026: Loss Prevention MASTER share sheets -> Audit tree, Loss & Prevention > MASTER
+    ("share_auto_sync", "Project / Loss Prevention share: file new share sheets as reports in their library folders", "every:60m"),
 ]
 
 

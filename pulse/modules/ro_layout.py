@@ -23,7 +23,13 @@ OTHER = "OTHER"
 F = lambda name, pats=(), kids=(): (name, list(pats), list(kids))   # noqa: E731
 
 LAYOUT = [
-    F("RETAIL OPS DASHBOARD", ["url:/retail-ops-dashboard", "RETAIL_HEAD_DASHBOARD", "url:/retail-ops-nav"]),
+    F("RETAIL OPS DASHBOARD", ["url:/retail-ops-dashboard", "RETAIL_HEAD_DASHBOARD", "url:/retail-ops-nav"], [
+        # 17-Dec-2026: the dashboard cards that had no report, as reports (rocards.py: HO territory / zone / cluster wise + store wise)
+        F("CARD REPORTS", kids=[F(n, ["rocard-%s-%%" % c]) for c, n in (
+            ("cart", "TOTAL SALE · C-ART"), ("stock0017", "0017 STOCK"), ("stock0006", "0006 STOCK"), ("v01", "V01 > 1 DAY'S"),
+            ("prd0005", "0005 HU MADE VS DISPATCHED"), ("v02", "V02 STOCK"), ("v01prod", "V01 TO 0001 TRANSFER"), ("grtbgt", "GRT BGT VS ACT"),
+            ("score", "SCORE CARD"), ("mgrsc", "CM - ZM SCORECARD STATUS"))]),
+    ]),
     F("HO", kids=[
         F("ABP (ANNUAL BUSINESS PLAN)", kids=[
             F("ANNUAL SALES PLAN", ["annplan-%"]),
@@ -184,6 +190,7 @@ def seed(cur, rid=None):
     if m:
         _tidy(cur, m["applied_at"])
         _link_rp(cur)
+        _link_store(cur)
         return
     # A database where the layout is already in place (the 15-Dec start-up version applied it at every start) is adopted as it is.
     cur.execute("select count(*) n from nav.folder where tree = %s and section = 'reports' and parent_id is null and not is_archived"
@@ -195,6 +202,7 @@ def seed(cur, rid=None):
     if adopted:
         _tidy(cur, None)   # any folder a seed re-made outside the layout before this start
     _link_rp(cur)
+    _link_store(cur)
 
 
 RP_TREE = "custom:retailplanning"   # the Retail Planning department (rp_dept.py)
@@ -267,6 +275,49 @@ def _link_rp(cur):
                 (rp["path"], rp["id"]))
 
 
+# 18-Dec-2026 (user, "reports for the STORE folders from the HO folders, store level"): each STORE sub-folder also lists the store-wise
+# reports that belong to that store function - a second link, the report stays in its HO / FUNCTION / DASHBOARD folder too.
+# Cash and security come from the Audit department's catalog (no Territory / Zone filter there: not a Retail Ops pack).
+STORE_LINKS = {
+    "ST-FLR-OPS (0001)": ["sopchk-store", "sopchk-st-opening", "sopchk-st-closing", "sopchk-sm-floor", "sopchk-asm-floor",
+                          "yn-sm-store", "yn-asm-store", "yn-fm-store", "yn-lobm-store", "gnd-store", "gnd-ssn", "lart-store",
+                          "vvx-st", "vvm-st", "stfx-st", "stfx-flr", "rocard-cart-store"],
+    "ST-DC-OPS (0002)": ["opsd-dc", "prodx-main", "rocard-v01-store", "rocard-v01prod-store", "rocard-prd0005-store", "rocard-grtbgt-store"],
+    "ST CASH-OPS": ["opsd-finance", "audx-cse-site", "audx-cse-cashier", "bankshort-store-wise"],
+    "ST-SECURITY-OPS": ["cctvx-store", "cctvx-stloc", "cctvx-gap-cgrade", "cctvx-yellow"],
+    "ST-ADMIN-OPS": ["opsd-admin", "iadm-st", "riss-store", "opsd-d-closing", "rocard-score-store"],
+    "ST-INVENTORY-OPS": ["rocard-stock0017-store", "rocard-stock0006-store", "rocard-v02-store"],
+    "ST-HR-OPS": ["eyn-st", "eyn-emp"],
+}
+STORE_TOP = "STORE"
+
+
+def _link_store(cur):
+    """STORE_LINKS kept in step at every start: a missing link is added (a report not in the catalog is skipped), a link this list made
+    and no longer names is dropped. Items a user added or moved (updated_by set) and the LAYOUT's own items are left alone."""
+    want = set()
+    for name, codes in STORE_LINKS.items():
+        f = _at(cur, [STORE_TOP, name])
+        if not f:
+            continue
+        cur.execute("select id, code from rpt.report where code = any(%s)", (codes,))
+        ids = {r["code"]: r["id"] for r in cur.fetchall()}
+        for n, code in enumerate(codes):
+            if code not in ids:
+                continue
+            want.add((str(f["id"]), str(ids[code])))
+            cur.execute("select 1 from nav.item where folder_id = %s and kind = 'report' and report_id = %s", (f["id"], ids[code]))
+            if not cur.fetchone():
+                cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s,'report',%s,%s)", (f["id"], ids[code], 200 + n))
+    every = [c for cs in STORE_LINKS.values() for c in cs]
+    cur.execute("select i.id, i.folder_id, i.report_id from nav.item i join nav.folder f on f.id = i.folder_id join nav.folder p on p.id = f.parent_id"
+                " join rpt.report r on r.id = i.report_id where f.tree = %s and p.parent_id is null and lower(p.name) = lower(%s)"
+                " and i.updated_by is null and r.code = any(%s)", (TREE, STORE_TOP, every))
+    for it in cur.fetchall():
+        if (str(it["folder_id"]), str(it["report_id"])) not in want:
+            cur.execute("delete from nav.item where id = %s", (it["id"],))
+
+
 def _places(cur):
     """The live folder at each LAYOUT place (None where a user renamed, moved or deleted it): [(folder, patterns)], matching order."""
     out = []
@@ -294,12 +345,14 @@ def _tidy(cur, since):
     # (a pack files into the first folder of its name it finds, e.g. GND into GAP REPORTS > GND TRACKER as well)
     rp = _at(cur, RP_PLACE)   # the folders under HO > RETAIL PLANNING are _link_rp's: not copies, their items not duplicates
     rpp = rp["path"] if rp else "\x01"
+    sp = _at(cur, [STORE_TOP])   # 18-Dec-2026: the STORE folders' links (_link_store) are second links on purpose, never duplicates
+    spp = sp["path"] if sp else "\x01"
     cur.execute("delete from nav.item i using nav.folder f where f.id = i.folder_id and f.tree = %s and f.section = 'reports'"
-                " and not f.is_archived and i.updated_by is null and not (f.path like %s || '%%')"
+                " and not f.is_archived and i.updated_by is null and not (f.path like %s || '%%') and not (f.path like %s || '%%')"
                 " and exists (select 1 from nav.item j join nav.folder g on g.id = j.folder_id where g.tree = %s and g.section = 'reports'"
                 " and not g.is_archived and j.id <> i.id and j.kind = i.kind and j.report_id is not distinct from i.report_id"
-                " and j.portal_id is not distinct from i.portal_id and j.url is not distinct from i.url"
-                " and (j.created_at, j.id::text) < (i.created_at, i.id::text))", (TREE, rpp, TREE))
+                " and j.portal_id is not distinct from i.portal_id and j.url is not distinct from i.url and not (g.path like %s || '%%')"
+                " and (j.created_at, j.id::text) < (i.created_at, i.id::text))", (TREE, rpp, spp, TREE, spp))
     dups = cur.rowcount
     places = _places(cur)
     keep = [str(f["id"]) for f, _ in places if f]
