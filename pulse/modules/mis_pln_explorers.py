@@ -1975,7 +1975,9 @@ _OPS_VIEW = "V2RETAIL.AKS_GOLD.VW_OPT_PRPO_SUMMARY_"
 # it once. DC-MBQ / DC-OP-STK are kept beside it (Columns); the source's own figure stays as DC_SHORT_QTY_SRC. Plan months with no
 # report row (before this month, maj-cats the report does not carry) are not shown. The same as deploy/pln_var_po_pr_po_mj_dc_short.sql,
 # which moves it into the Snowflake view - once that is applied, drop "from" / "add_cols" below.
-_VPO_FROM = ("(WITH pp AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS PP_MONTH, SUM(BGT_DC_MBQ) AS PP_MBQ,"
+# 18-Dec-2026 (user: "change dc-mbq to dc cl mbq"): DC-MBQ here is the plan's DC CL MBQ (BGT_DC_CL_MBQ, DFS Live Plan's DC CL MBQ),
+# not BGT_DC_MBQ - they differ only in the current and the last plan month - so DC SHORT = DC CL MBQ - DC OP STK.
+_VPO_FROM = ("(WITH pp AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS PP_MONTH, SUM(BGT_DC_CL_MBQ) AS PP_MBQ,"
              f" SUM(BGT_DC_OP_STK_Q) AS PP_OP FROM {SCH}.V_PLN_PP_MY GROUP BY 1, 2),"
              # 16-Dec-2026 (user: "use this in prpo tab also ... auto pr Q column show data of bgt pur init"): AUTO-PR-Q = the approved
              # Auto Sale (Ajay) purchase plan's BGT PUR INIT, on the maj-cat x month's first row only, like DC SHORT; the source's own
@@ -2032,7 +2034,7 @@ VIEWS["var-po-pr-po-mj"] = dict(
            ("DEL_MONTH", "DEL MONTH", "DEL_MONTH", None), ("BAND", "BAND", "BAND", None)],
     meas=[_vpo_meas(c) for c in _VPO_SUM] + [S("MIN_GRC_Q", "MIN GRC", "MIN_GRC_Q"),
                                              R("GRC_ACH", "GRC ACH%", "MIN_GRC_Q", "INT_PR_Q"),
-                                             S("DC_MBQ_Q", "DC-MBQ", "DC_MBQ_Q"), S("DC_OP_STK_Q", "DC-OP-STK", "DC_OP_STK_Q"),
+                                             S("DC_MBQ_Q", "DC CL MBQ", "DC_MBQ_Q"), S("DC_OP_STK_Q", "DC-OP-STK", "DC_OP_STK_Q"),
                                              S("N", "ROWS", "N_REC", "d")],
     **{"from": _VPO_FROM, "add_cols": ["DC_MBQ_Q", "DC_OP_STK_Q", "DC_SHORT_QTY_SRC", "AUTO_PR_Q_SRC", "OPT_CNT_SRC", "AUTO_OPT_CNT_SRC", "MIN_GRC_Q", "MONTH_YEAR"]},   # DC SHORT from the purchase plan (15-Dec-2026)
     sort_as={"BAND": "IFF({c} = 'CM', 0, TRY_TO_NUMBER(REPLACE({c}, 'CM+', '')))", "MONTH_YEAR": "TRY_TO_DATE({c}, 'MON-YYYY')"},
@@ -2084,8 +2086,13 @@ VIEWS["pp-init"] = dict(VIEWS["pp"], view=f"{SCH}.V_PLN_PP_MY", month=False, ext
                         # 15-Dec-2026 (user: "PULSE.V_PP_MONTH_LIVE ... here i want DC-MBQ DC-OP-STK GRT CONSIDERATION QTY"):
                         # the same plan as V_PP_MONTH_LIVE (thousands there, pieces here) - its BGT_DC_MBQ / BGT_DC_OP_STK_Q /
                         # GRT_CONS_Q under the user's names
-                        meas=[(m[0], {"PUR_Q": "BGT INIT PUR-Q", "DC_MBQ": "DC-MBQ", "DC_OP": "DC-OP-STK",
-                                      "GRT_CONS": "GRT CONSIDERATION QTY"}.get(m[0], m[1])) + m[2:] for m in VIEWS["pp"]["meas"]],
+                        # 18-Dec-2026 (user: "change dc-mbq to dc cl mbq"): the DC MBQ column shows the plan's DC CL MBQ
+                        # (BGT_DC_CL_MBQ, as DFS Live Plan's DC CL MBQ); same id DC_MBQ so saved layouts keep it, and the separate
+                        # BGT DC CL-MBQ measure is dropped here (it would be the same column twice)
+                        meas=[(m[0], {"PUR_Q": "BGT INIT PUR-Q", "DC_MBQ": "DC CL MBQ", "DC_OP": "DC-OP-STK",
+                                      "GRT_CONS": "GRT CONSIDERATION QTY"}.get(m[0], m[1]), m[2], m[3],
+                               ("BGT_DC_CL_MBQ",) if m[0] == "DC_MBQ" else m[4]) + m[5:]
+                              for m in VIEWS["pp"]["meas"] if m[0] != "DC_CL_MBQ"],
                         tile=("PUR_Q", "BGT INIT PUR (all months)"))
 REPORTS["pln-pur-init"] = ("pp-init", "BGT INIT PURCHASE · RDC-MJ (APPROVED)", "report_detail", "detail",
                            ["MAJ_CAT", "MONTH"], ["PUR_Q", "DC_MBQ", "DC_OP", "GRT_CONS"])   # user: no RDC / SEG / DIV / SUB DIV / SSN - maj-cat x month
