@@ -277,6 +277,21 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("ASN daily summary report not loaded")
+    # PP SAMPLE reports (16-Dec-2026, Pinku; PO COMT > PP): detailed (6 tabs), summary, dashboard over BRONZE.SRM_PP_ARTICLE_STATUS. Guarded.
+    try:
+        from . import mis_pp_explorers
+        for r in mis_pp_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("PP sample detailed report explorers not loaded")
+    try:
+        from . import mis_pp_dashboard, mis_pp_summary
+        app.include_router(mis_pp_dashboard.router)
+        app.include_router(mis_pp_summary.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("PP sample dashboard / summary not loaded")
     # SEAT BGT VS ACT MANPOWER - GAP REPORT Excel grid, GRC PEND PO WISE look (11-Dec-2026, Pinku). HR / EXEC / PLATFORM only.
     try:
         from fastapi import Depends as _Depends
