@@ -1,5 +1,5 @@
 {
- "source": "Karma app via Snowflake (KARMA.TASKS_REPORT), rebuilt daily 07:15 IST. Ram sir sheets: tasks assigned by RAM CHANDRA AGARWAL (V00001); TASK GAP: all Karma tasks. Note: the Karma feed has Completed tasks only for tasks created up to 16-Jun-2026, so DONE and COMPLETED L7D are short until it is fixed",
+ "source": "Karma app via Snowflake (KARMA.TASKS_REPORT), rebuilt daily 07:15 IST. Ram sir sheets: tasks assigned by RAM CHANDRA AGARWAL (V00001) to the B&M dept only; TASK GAP: all Karma tasks. Note: the Karma feed has Completed tasks only for tasks created up to 16-Jun-2026, so DONE and COMPLETED L7D are short until it is fixed",
  "loaded_at": "",
  "meta_table": "BMTT_META",
  "xlsx": {
