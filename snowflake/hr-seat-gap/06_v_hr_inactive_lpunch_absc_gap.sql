@@ -1,31 +1,47 @@
 -- V2RETAIL.PULSE.V_HR_INACTIVE_LPUNCH_ABSC_GAP: "HRMS INACTIVE VS LAST PUNCH - ABSCONDING GAP REPORT", one row per employee
 -- (18-Dec-2026, V64150: "take HRMS inactive vs last punch (Savior) missing HRMS - if the gap between these two is above 7 days
 -- [and] that employee has not applied leave on the V2 Parivar then it will take as absconding"; a detailed gap report in
--- Retail Support > DEPT STRUCTURE > 03-RETAIL HR > GAP REPORT, with its one liner).
+-- Retail Support > DEPT STRUCTURE > 03-RETAIL HR > GAP REPORT, with its one liner; then "exact excel columns only nothing else,
+-- only retail operation store level data and don't include not in hierarchy store data").
 -- V2Pulse: master hr-inactive-lpunch-absc-gap (deploy/add_hr_inactive_absc_gap.sql), page /rs/inactive-lpunch-absconding-gap.
 --
---   employees   V-code employees made inactive in HRMS since 01-Apr-2026 (PULSE.V_HR_SEPARATION_FULL), their latest separation
---   gap         HRMS inactive date (SEPARATION_DATE) - last Savior / machine punch in HRMS (LAST_PUNCH_DATE), in days
---   leave       days on leave after the last punch up to the inactive date: HRMS attendance "on leave" (whole year) or V2 Parivar
---               store attendance "on leave" (Snowflake has it 01..23-Oct-2026 only) - either counts
---   ABSC_STATUS ABSCONDING          gap > 7 days and no leave in it
---               LAST PUNCH MISSING  no punch at all in HRMS (listed separately, as V64150 chose)
---               everyone else is left out (gap <= 7 days, or on leave in the gap)
---   HRMS_MATCH  whether HRMS itself marked the employee ABSCONDING; NOT_MARKED_ABSC = 1 for an ABSCONDING row HRMS marked
---               otherwise (resignation, blacklist, termination) - the gap to correct
---   hierarchy   the location's TERRITORY / ZONE / ZM / CLUSTER from PULSE.HR_RETAIL_EXP; HO / DC / HUB / unknown = NOT IN HIERARCHY
--- No contact or personal data.
---
--- Idempotent (create or replace).
+--   employees   V-code employees made inactive in HRMS since 01-Apr-2026 (PULSE.V_HR_SEPARATION_FULL), their latest separation,
+--               whose HRMS location is a store of the Retail Ops hierarchy (PULSE.V_STORE_HIERARCHY with a zone and territory - the
+--               rule of pulse/modules/rs_hier.py) and whose HRMS department is RETAIL OPERATION(S) or a store department (ST-*)
+--   ABSCONDING  HRMS inactive date (SEPARATION_DATE) more than 7 days after the last Savior / machine punch in HRMS, with no leave
+--               in between: HRMS attendance "on leave" or V2 Parivar store attendance "on leave" (01..23-Oct-2026 in Snowflake)
+--               Only those rows; no punch at all (LAST PUNCH MISSING) is not in this report.
+--   columns     the Excel LOC._EMP._ABSCONDING GAP-REPORT, sheet ABSCONDONG: LOC CD, LOC NM, LOC TYPE, STATS (ACTIVE/UPC), EMP CODE,
+--               EMP NM, DEPT., DESGN., LAST PUNCHING DT, PRESENT AGEING (= days from the last punch to the HRMS inactive date), ATR
+--               (blank, for HR). TERRITORY / ZONE / ZM_NM / CLUSTER, S_N and the counts are for the summary tabs (not shown in DETAIL).
+-- No contact or personal data. Idempotent (create or replace).
 create or replace view V2RETAIL.PULSE.V_HR_INACTIVE_LPUNCH_ABSC_GAP
-  comment = 'V2Pulse: HRMS INACTIVE VS LAST PUNCH - ABSCONDING GAP (Retail Support > DEPT STRUCTURE > 03-RETAIL HR > GAP REPORT), employee-wise, HRMS + V2 Parivar leave. snowflake/hr-seat-gap/06_*.sql'
+  comment = 'V2Pulse: HRMS INACTIVE VS LAST PUNCH - ABSCONDING GAP (Retail Support > DEPT STRUCTURE > 03-RETAIL HR > GAP REPORT), Retail Ops store staff, employee-wise, HRMS + V2 Parivar leave. snowflake/hr-seat-gap/06_*.sql'
 as
-with s as (
-  select upper(trim(f.E_CODE)) as EMP_CODE, f.NAME as EMP_NAME, f.DEPARTMENT, f.DESIGNATION, f.JOINING_DATE as DOJ,
-         upper(trim(f.LOC_CD)) as LOC_CD, f.LOCATION as LOC_NM, upper(f.LOC_TYPE) as LOC_TYPE, f.STATE,
-         f.LAST_PUNCH_DATE, f.SEPARATION_DATE as HRMS_INACTIVE_DATE, f.INACTIVATION_TYPE as HRMS_MARKED_AS, f.INACTIVATION_REASON
+with hier as (   -- the Retail Ops hierarchy as pulse/modules/rs_hier.py reads it (store name, ZM name: the app's, else the zone head's HRMS name)
+  select h.STORE_CODE as ST_CD, coalesce(g.STORE_NAME, h.STORE_NAME) as ST_NM, h.ZONE_CODE as ZONE, h.CLUSTER_CODE as CLUSTER,
+         coalesce(h.TERRITORY_CODE, iff(regexp_like(h.ZONE_CODE, '^T[0-9]+-.*'), split_part(h.ZONE_CODE, '-', 1), null)) as TERRITORY,
+         coalesce(nullif(g.ZONE_EMP_NAME, ''), ez.NAME) as ZM_NM
+  from V2RETAIL.PULSE.V_STORE_HIERARCHY h
+  left join V2RETAIL.GOLD.DIM_ORG_STORE_HIERARCHY g on upper(trim(g.STORE_CODE)) = h.STORE_CODE
+  left join (select upper(trim("Ecode")) as E_CODE, any_value(trim("FULL NAME")) as NAME from V2RETAIL.BRONZE.HRMS_EMP_MASTER group by 1) ez
+    on ez.E_CODE = h.ZONE_HEAD_ECODE   -- the zone head's HRMS name (rs_hier reads it through PULSE.V_HR_EMPLOYEE_MASTER: same HRMS name, slower)
+  where h.ZONE_CODE is not null
+    and coalesce(h.TERRITORY_CODE, iff(regexp_like(h.ZONE_CODE, '^T[0-9]+-.*'), split_part(h.ZONE_CODE, '-', 1), null)) is not null
+  qualify row_number() over (partition by h.STORE_CODE order by g.STORE_CODE nulls last) = 1
+),
+m as (   -- department / designation as HRMS has them (the Excel's DEPT. / DESGN.)
+  select upper(trim(e."Ecode")) as EMP_CODE, d."DepartmentName" as DEPT, g."DesignationName" as DESGN
+  from V2RETAIL.BRONZE.HRMS_EMP_MASTER e
+  left join V2RETAIL.BRONZE.HRMS_DEPT_MASTER d on d."DepartmentId" = e."DepartmentId"
+  left join V2RETAIL.BRONZE.HRMS_DESIGNATION_MASTER g on g."DesignationId" = e."DesignationId"
+  qualify row_number() over (partition by upper(trim(e."Ecode")) order by e."UpdatedOn" desc nulls last) = 1
+),
+s as (
+  select upper(trim(f.E_CODE)) as EMP_CODE, f.NAME as EMP_NM, upper(trim(f.LOC_CD)) as ST_CD,
+         f.LAST_PUNCH_DATE, f.SEPARATION_DATE as HRMS_INACTIVE_DATE, f.INACTIVATION_TYPE as HRMS_MARKED_AS
   from V2RETAIL.PULSE.V_HR_SEPARATION_FULL f
-  where f.SEPARATION_DATE >= '2026-04-01' and upper(left(f.E_CODE, 1)) = 'V'
+  where f.SEPARATION_DATE >= '2026-04-01' and upper(left(f.E_CODE, 1)) = 'V' and f.LAST_PUNCH_DATE is not null
   qualify row_number() over (partition by upper(trim(f.E_CODE)) order by f.SEPARATION_DATE desc, f.INACTIVATED_ON desc nulls last) = 1
 ),
 lv as (   -- leave days between the last punch and the inactive date
@@ -40,28 +56,27 @@ lv as (   -- leave days between the last punch and the inactive date
   group by 1
 ),
 c as (
-  select s.*, datediff(day, s.LAST_PUNCH_DATE, s.HRMS_INACTIVE_DATE) as GAP_DAYS, coalesce(lv.LEAVE_DAYS, 0) as LEAVE_DAYS,
-         iff(s.LAST_PUNCH_DATE is null, 'LAST PUNCH MISSING', 'ABSCONDING') as ABSC_STATUS
-  from s left join lv on lv.EMP_CODE = s.EMP_CODE
-  where s.LAST_PUNCH_DATE is null
-     or (datediff(day, s.LAST_PUNCH_DATE, s.HRMS_INACTIVE_DATE) > 7 and coalesce(lv.LEAVE_DAYS, 0) = 0)
+  select s.*, h.ST_NM, h.TERRITORY, h.ZONE, h.ZM_NM, h.CLUSTER, m.DEPT, m.DESGN,
+         datediff(day, s.LAST_PUNCH_DATE, s.HRMS_INACTIVE_DATE) as PRESENT_AGEING
+  from s
+  join hier h on h.ST_CD = s.ST_CD
+  left join m on m.EMP_CODE = s.EMP_CODE
+  left join lv on lv.EMP_CODE = s.EMP_CODE
+  where datediff(day, s.LAST_PUNCH_DATE, s.HRMS_INACTIVE_DATE) > 7 and coalesce(lv.LEAVE_DAYS, 0) = 0
+    and (upper(trim(m.DEPT)) in ('RETAIL OPERATIONS', 'RETAIL OPERATION') or upper(trim(m.DEPT)) like 'ST-%')
 )
-select row_number() over (order by iff(c.ABSC_STATUS = 'ABSCONDING', 0, 1), c.GAP_DAYS desc nulls last, c.HRMS_INACTIVE_DATE desc, c.EMP_CODE) as S_N,
-       c.EMP_CODE, c.EMP_NAME, c.DEPARTMENT, c.DESIGNATION, c.DOJ,
-       c.LOC_CD, coalesce(r.ST_NAME, c.LOC_NM) as LOC_NM, c.LOC_TYPE, c.STATE,
-       coalesce(r.TERRITORY, 'NOT IN HIERARCHY') as TERRITORY,
-       coalesce(r.ZONE, 'NOT IN HIERARCHY') as ZONE,
-       r.ZM_NM,
-       coalesce(r.CLUSTER, 'NOT IN HIERARCHY') as CLUSTER,
-       c.LAST_PUNCH_DATE, c.HRMS_INACTIVE_DATE, c.GAP_DAYS, c.LEAVE_DAYS,
-       c.HRMS_MARKED_AS, c.INACTIVATION_REASON, c.ABSC_STATUS,
-       iff(c.HRMS_MARKED_AS = 'ABSCONDING', 'MARKED ABSCONDING IN HRMS', 'NOT MARKED ABSCONDING IN HRMS') as HRMS_MATCH,
-       iff(c.ABSC_STATUS = 'ABSCONDING', 1, 0) as ABSCONDING,
-       iff(c.ABSC_STATUS = 'LAST PUNCH MISSING', 1, 0) as LAST_PUNCH_MISSING,
-       iff(c.ABSC_STATUS = 'ABSCONDING' and c.HRMS_MARKED_AS <> 'ABSCONDING', 1, 0) as NOT_MARKED_ABSC,
+select row_number() over (order by c.PRESENT_AGEING desc, c.HRMS_INACTIVE_DATE desc, c.EMP_CODE) as S_N,
+       c.ST_CD, c.ST_NM, 'Store' as LOC_TYPE,
+       case when st.ST_STAT = 'UPC' then 'UPC' else 'Active' end as ST_STATUS,
+       c.EMP_CODE, trim(c.EMP_NM) as EMP_NM, c.DEPT, c.DESGN,
+       c.LAST_PUNCH_DATE as LAST_PUNCH_DT, c.PRESENT_AGEING, null::varchar as ATR,
+       c.TERRITORY, c.ZONE, c.ZM_NM, c.CLUSTER,
+       c.HRMS_INACTIVE_DATE, c.HRMS_MARKED_AS,
+       1 as ABSCONDING,
+       iff(c.HRMS_MARKED_AS <> 'ABSCONDING', 1, 0) as NOT_MARKED_ABSC,
        convert_timezone('Asia/Kolkata', current_timestamp())::timestamp_ntz as LAST_REFRESHED
 from c
-left join V2RETAIL.PULSE.HR_RETAIL_EXP r on r.ST_CD = c.LOC_CD;
+left join (select ST_CD, max(ST_STAT) as ST_STAT from V2RETAIL.SILVER.VW_MIS_STORE_MASTER group by 1) st on st.ST_CD = c.ST_CD;
 
 grant select on view V2RETAIL.PULSE.V_HR_INACTIVE_LPUNCH_ABSC_GAP to role PULSE_SVC_ROLE;
 grant select on view V2RETAIL.PULSE.V_HR_INACTIVE_LPUNCH_ABSC_GAP to role PROGRAMMER_DEV_ROLE;
