@@ -2331,7 +2331,7 @@
               function () { return { f: [], unknown: true }; }).then(function (u) {
               var f = u.f, others = f.filter(function (x) { return !x.mine; });
               var lines = [];
-              if (f.length) lines.push("It is filed in CENTRAL-REPORTS: " + f.map(function (x) { return x.path + (x.mine ? "" : " (" + x.owner_name + "'s folder)"); }).join("; ") +
+              if (f.length) lines.push("It is filed in CENTRAL-REPORTS / the Report library: " + f.map(function (x) { return x.path + (x.mine ? "" : " (" + x.owner_name + "'s folder)"); }).join("; ") +
                 ". Everyone who opens " + (f.length === 1 ? "that folder" : "those folders") + " loses it" +
                 (others.length ? " - your folders drop the link; the other folders show it as missing to their owner" : "") + ".");
               else if (u.unknown) lines.push("CENTRAL-REPORTS could not be checked - if it is filed there, it disappears from those folders.");

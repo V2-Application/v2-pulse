@@ -107,6 +107,11 @@ for r in (auth_router, home.router, portals.router, reports.router, masters.rout
           analytics.router, dumps.router, simulation.router, assist.router):
     app.include_router(r)
 mis.include(app)   # MIS engine routes (copied from DFS) behind V2Pulse sign-in + mis.* permissions
+from .modules import report_presets   # noqa: E402 - 18-Dec-2026: MIS presets published into Static reports folders
+app.include_router(report_presets.mis_router)
+app.include_router(report_presets.router)
+from .modules import mis_sf_table   # noqa: E402 - 18-Dec-2026: Snowflake tables / views added as presets (read-only grid)
+app.include_router(mis_sf_table.router)
 app.include_router(rxl.router)   # RXL report page API (/api/v1/rxl): sale vs budget, LYSP same day / festival / custom
 app.include_router(rhd.router)   # Retail Head Dashboard API (/api/v1/retail-head): Retail Mother Dashboard
 app.include_router(cxo.router)   # CXO dashboards API (/api/v1/cxo): CEO Command Centre snapshot

@@ -18,7 +18,11 @@
   function svg(p, sz, cls) { return '<svg class="' + (cls || "") + '" width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + p + "</svg>"; }
   function qp() { return new URLSearchParams(location.search); }
   function onLib() { return location.pathname === "/reports"; }
-  function on() { return onLib() && qp().get("view") === KEY; }
+  function on() { return onLib() && (qp().get("view") === KEY || pubOn()); }
+  // 18-Dec-2026: an MIS preset PUBLISHED into a Static reports folder (modules/report_presets.py) opens at
+  // /reports?view=preset&item=<id> - the same view-only page as a CENTRAL-REPORTS preset, its back button returns to
+  // the folder it was opened from
+  function pubOn() { return onLib() && qp().get("view") === "preset" && !!qp().get("item"); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function href(f, open) { var u = "/reports?view=" + KEY; if (f) u += "&f=" + encodeURIComponent(f); if (open) u += "&open=" + encodeURIComponent(open); return u; }
   function nav(u) { history.pushState({}, "", u); sched(); }
@@ -69,6 +73,8 @@
       ".v2c-back{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--border,#dde3ea);border-radius:8px;background:var(--surface,#fff);cursor:pointer;font:inherit;font-size:13.5px;color:inherit}",
       ".v2c-frame{display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:10px;background:var(--surface,#fff);height:calc(100vh - 190px);min-height:480px}",
       ".v2c-frame.v2c-full{position:fixed;inset:0;width:100vw;height:100vh;z-index:9999;border-radius:0;border:0}",
+      ".v2c-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 2px}.v2c-tab{height:30px;padding:0 14px;border:1px solid var(--border,#dde3ea);border-radius:16px;background:var(--surface,#fff);cursor:pointer;font:inherit;font-size:13px;color:inherit;white-space:nowrap}",
+      ".v2c-tab:hover{border-color:#9db3ee}.v2c-tab.on{border-color:#2453d3;color:#2453d3;font-weight:600;box-shadow:inset 0 0 0 1px #2453d3}",
       ".v2c-note{padding:24px;border:1px dashed #e2c26b;border-radius:10px;background:#fff7e0;color:#7a5a00;text-align:center}",
       ".v2c-tree{position:sticky;top:72px;max-height:calc(100vh - 96px);display:flex;flex-direction:column;min-height:0}",
       ".v2c-tlist{overflow:auto;min-height:0;flex:1;margin:0 -4px;padding:0 4px}",
@@ -172,7 +178,7 @@
     }
     var n = D ? D.items.length : "", html = svg(FOLDER + MINI_STAR, 16, "v2c-fold") + "<span>CENTRAL-REPORTS</span>" + (n !== "" ? '<span class="tag">' + n + "</span>" : "");
     if (c.getAttribute("data-h") !== html) { c.innerHTML = html; c.setAttribute("data-h", html); }
-    var mine = on();
+    var mine = on() && !pubOn();
     if (c.getAttribute("aria-pressed") !== String(mine)) c.setAttribute("aria-pressed", String(mine));
     if (mine) {
       row.querySelectorAll('button.chip[aria-pressed="true"]:not(.v2c-chip)').forEach(function (b) { b.setAttribute("aria-pressed", "false"); pressed.push(b); });
@@ -189,7 +195,7 @@
     var main = document.querySelector("main");
     if (!main) return;
     host = main.querySelector(".v2c-host");
-    var open = on() && qp().get("open");
+    var open = on() && (qp().get("open") || pubOn());
     if (!on() || !row) {
       main.classList.remove("v2c-lib", "v2c-open"); applyFull();
       if (host) host.remove();
@@ -201,6 +207,7 @@
     var key = location.search;
     if (drawn === key) return;
     drawn = key;
+    if (pubOn()) { host.innerHTML = '<div class="muted" style="padding:20px">Opening the preset…</div>'; return pubLoad(key); }
     host.innerHTML = '<div class="muted" style="padding:20px">Loading CENTRAL-REPORTS…</div>';
     load(false).then(function () { if (drawn === key) draw(); }, function (e) { if (drawn === key) host.innerHTML = '<div class="v2c-note">' + esc(e.message) + "</div>"; });
   }
@@ -302,6 +309,10 @@
   function onClick(e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t) return;
     if (t.closest("[data-lib]")) { q = ""; nav("/reports"); return; }
+    var ptab = t.closest("[data-pubtab]");
+    if (ptab) { var u2 = new URL(location.href); u2.searchParams.set("tab", ptab.getAttribute("data-pubtab")); history.replaceState({}, "", u2.pathname + u2.search); drawn = ""; sched(); return; }
+    var pb = t.closest("[data-pubback]");
+    if (pb) { location.assign(pb.getAttribute("data-pubback")); return; }
     var fb = t.closest("[data-full]");
     if (fb) { FULL = !FULL; try { localStorage.setItem("v2c.full", FULL ? "1" : "0"); } catch (x) { /* ignore */ } applyFull(); fb.outerHTML = fsBtn(); setTimeout(fit, 60); return; }
     var tw = t.closest("[data-tw]");
@@ -356,6 +367,47 @@
     fetch(key, { method: "HEAD", credentials: "same-origin" }).then(function (r) {
       FRAME_OK[key] = /sameorigin/i.test(r.headers.get("x-frame-options") || "") ? "y" : "n"; put();
     }, function () { FRAME_OK[key] = "n"; put(); });
+  }
+
+  // ── 18-Dec-2026: a preset PUBLISHED into a Static reports folder (no MIS access needed - read from the library) ──
+  function pubLoad(key) {
+    var id = qp().get("item");
+    fetch("/api/v1/report-presets/item/" + encodeURIComponent(id), { credentials: "same-origin", headers: { Accept: "application/json" } }).then(function (r) {
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error((j && (j.detail || (j.error && j.error.message))) || "This preset could not be opened (" + r.status + ")."); });
+      return r.json();
+    }).then(function (it) { if (drawn === key) drawPub(it); }, function (e) {
+      if (drawn !== key) return;
+      host.innerHTML = '<div class="v2c-top"><button type="button" class="v2c-back" data-lib="1">‹ Report library</button></div><div class="v2c-note">' + esc(e.message) + "</div>";
+    });
+  }
+  function pubTabs(it) {
+    var tabs = it.tabs || [];
+    if (tabs.length < 2) return "";
+    var ti = Math.max(0, Math.min(tabs.length - 1, parseInt(qp().get("tab") || "0", 10) || 0));
+    return '<div class="v2c-tabs" role="tablist">' + tabs.map(function (t, i) {
+      return '<button type="button" role="tab" class="v2c-tab' + (i === ti ? " on" : "") + '" aria-selected="' + (i === ti) + '" data-pubtab="' + i + '" title="' + esc(t.name + " · " + t.report + (t.missing ? " · no longer saved" : "")) + '">' + esc(t.label || t.name) + "</button>";
+    }).join("") + "</div>";
+  }
+  function drawPub(it) {
+    var back = "/reports?tree=" + encodeURIComponent(it.tree) + "&folder=" + encodeURIComponent(it.folder_id);
+    var info = it.report + " · saved by " + (it.owner_name || it.owner) + (it.saved_at ? " · " + String(it.saved_at).slice(0, 16).replace("T", " ") : "");
+    var crumbs = it.crumbs || [];
+    host.innerHTML = '<div class="v2c-top"><button type="button" class="v2c-back" data-pubback="' + esc(back) + '">‹ ' + esc(crumbs[crumbs.length - 1] || "Report library") + "</button>" +
+      '<div class="v2c-crumbs" title="' + esc(info) + '">' + crumbs.map(function (c, i) { return (i ? '<span class="sep">›</span>' : "") + esc(c); }).join("") +
+      '<span class="sep">›</span><b>' + esc(it.title || it.name) + '</b><span class="v2c-info muted">' + esc(info) + "</span></div>" +
+      '<span class="v2c-ro" title="Kept by the MIS team in the MIS workspace">View only</span>' + fsBtn() + "</div>" +
+      pubTabs(it) + '<div class="v2c-slot muted">Opening the report…</div>';
+    // 18-Dec-2026 (Nikhil): a published report with more presets shows them as TABS (PR-PO | TRF IN | PURCHASE ...);
+    // the tab in view is kept in the address (&tab=<n>), so Back / refresh stay on it
+    var tabs = it.tabs || [], ti = Math.max(0, Math.min(tabs.length - 1, parseInt(qp().get("tab") || "0", 10) || 0));
+    if (tabs.length > 1) it = Object.assign({}, it, tabs[ti], { title: it.title, crumbs: it.crumbs, tree: it.tree, folder_id: it.folder_id });
+    var slot = host.querySelector(".v2c-slot");
+    if (it.missing) { slot.outerHTML = '<div class="v2c-note">This preset is no longer saved - its owner may have renamed or deleted it. Ask the MIS team to publish it again.</div>'; return; }
+    if (!it.page) { slot.outerHTML = '<div class="v2c-note">This preset\'s report is not available.</div>'; return; }
+    var u = new URL(it.page, location.origin);
+    u.searchParams.set("embed", "1"); u.searchParams.set("ro", "1"); u.searchParams.set("preset", "@" + it.owner + ":" + it.name);
+    var f = document.createElement("iframe"); f.className = "v2c-frame"; f.title = it.title || it.name; f.src = u.pathname + u.search;
+    slot.replaceWith(f); requestAnimationFrame(fit);
   }
 
   // Full screen inside the report (the explorer's Full screen button posts {type: "sx-full", on})
