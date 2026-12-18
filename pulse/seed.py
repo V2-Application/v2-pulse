@@ -164,6 +164,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_retail_support_hr_reports.sql",   # 16-Dec-2026: Retail Support > HR: RECRUITMENT TRACKER, HR RECRUITMENT DASHBOARD, MANPOWER PLAN
                      "remove_dept_structure_hr_reports.sql",   # 16-Dec-2026: those 3 out of Retail Support > DEPT STRUCTURE (they stay in HR)
                      "add_retail_support_hr_retail.sql",   # 17-Dec-2026: + Retail Support > HR: HR RETAIL STORE DASHBOARD (/mis/hr-retail), first
+                     "add_hr_inactive_absc_gap.sql",   # 18-Dec-2026: + 03-RETAIL HR > GAP REPORT: HRMS INACTIVE VS LAST PUNCH - ABSCONDING GAP REPORT
                      "add_cont_report_folder.sql",   # 16-Dec-2026: Planning > GRID CONTRIBUTION > FIT (NAT-FIT, ST-FIT), FAB MAIN MVGR 2 (NAT-, ST-FAB_MAIN_MVGR_2)
                      "add_scm_logops_masters.sql",   # 16-Dec-2026: SCM > LOG-OPS > MASTER: 01-VEHICLE MASTER ... 20-VEHICLE ONLINE PAPER MASTER REPORT-2025
                      "add_scm_vehicle_master_reports.sql",   # 16-Dec-2026: 01-VEHICLE MASTER: ALL VEHICLE MASTER REPORT (Excel format + KPI cards)
