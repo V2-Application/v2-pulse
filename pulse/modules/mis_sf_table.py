@@ -1,28 +1,23 @@
 """SNOWFLAKE TABLES / VIEWS AS PRESETS (18-Dec-2026, Nikhil: "Add presets shows only already created presets - I need to
 search Snowflake, table or view, e.g. V2RETAIL.SILVER.VW_MIS_DAY_WISE_RXL_SUMMARY, REPORTING.T_CR_MAJOR_CATEGORY_REPORT -
-select and add").
+select and add"; then "layout should be same as mis workspace").
 
 An MIS ADMIN searches V2RETAIL's tables and views and ADDS one. From then on it is offered with the presets everywhere a
 preset can go - CENTRAL-REPORTS folders, Publish to Report library, tabs - as the pseudo preset (SF_API, "SF",
-"V2RETAIL.SCHEMA.NAME"). It opens on /mis/sf-table?t=<name>: a READ-ONLY data grid (every column, paging, sort, column
-filters, search); Excel download only for users with mis.export.
+"V2RETAIL.SCHEMA.NAME"), and it opens as a full MIS explorer: /mis/sf-explorer?t=<schema.name> (see EXPLORER below).
 
-Decisions (18-Dec-2026): only mis.admin searches / adds; only the V2RETAIL database; only ADDED objects can be read here
+Decisions (18-Dec-2026): only mis.admin searches / adds; only the V2RETAIL database; only ADDED objects get an explorer
 (an MIS user cannot read any other table through these routes); people without MIS access read an added object only
 while it is published in a Report library folder they can see (report_presets.grant_ok).
 
 Register: V2RETAIL.PULSE.MIS_SF_OBJECT (made on the first add).
-API: /api/v1/mis/sf-table/{search, add, list, columns, rows, export} - rows / columns / export take ?t=<name>.
+API: /api/v1/mis/sf-table/{search, add, list}; the explorers /api/v1/mis/sf-x/<schema.name>/...
 """
-import io
+import collections
 import re
 import threading
 import time
-from datetime import date, datetime
-from decimal import Decimal
-
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from .. import audit
@@ -33,18 +28,16 @@ from .mis_var_explorer import NOW_IST
 
 SF_API = "/api/v1/mis/sf-table"
 SF_OWNER = "SF"
-PAGE = "/mis/sf-table"
+PAGE = "/mis/sf-explorer"
 DB = "V2RETAIL"
 T_REG = "V2RETAIL.PULSE.MIS_SF_OBJECT"
-MAX_PAGE = 500
-MAX_EXPORT = 200_000
 _read, _connect = eng.make_reader("mis-sf-table")
 router = APIRouter(prefix=SF_API, tags=["mis"])
 _ID = re.compile(r"^[A-Za-z_][A-Za-z0-9_$]*$")
 
 
 def page_of(name: str) -> str:
-    return PAGE + "?t=" + name
+    return x_page(name)
 
 
 def _fqn(t: str) -> tuple:
@@ -90,15 +83,9 @@ def as_presets() -> dict:
     out = {}
     for n, o in registered().items():
         out[(SF_API, SF_OWNER, n)] = {"api": SF_API, "owner": SF_OWNER, "owner_name": "Snowflake " + (o["type"] or "table").lower(),
-                                      "name": n, "saved_at": o["added_at"], "report": "Snowflake table / view", "page": page_of(n)}
+                                      "name": n, "saved_at": o["added_at"], "report": "Snowflake table / view", "page": page_of(n),
+                                      "x_api": x_prefix(n)}
     return out
-
-
-def _need_registered(t: str) -> str:
-    name = ".".join(_fqn(t))
-    if name not in registered() and name not in registered(refresh=True):
-        raise HTTPException(404, f"{name} has not been added by an MIS admin.")
-    return name
 
 
 # ── admin: search and add ──
@@ -172,106 +159,195 @@ def listing(ctx: Ctx = Depends(require("mis.view"))):
     return {"objects": sorted(registered(refresh=True).values(), key=lambda o: o["name"])}
 
 
-# ── the read-only grid ──
-_CC: dict = {}
+# ── EXPLORER (18-Dec-2026, Nikhil: "layout should be same as mis workspace"): every added table / view is a full MIS
+# explorer on the engine (mis_explorer_engine) - Filters, Drill path, Tree / Detail, Group by, TOTAL / SUB TOTAL, Lakh / Cr,
+# column filters, Columns / Format, presets. Roles are read off Snowflake's column types: text / date / code columns are
+# drill levels (and the Detail's columns), number columns are value columns (SUM). Built in each server process the
+# first time it is needed (one INFORMATION_SCHEMA read). API /api/v1/mis/sf-x/<schema.name, lower case>/{meta, nodes,
+# rows, ...} - one dispatcher route hands each call to its explorer's own router. Page /mis/sf-explorer?t=<name>.
+X_PREFIX = "/api/v1/mis/sf-x"
+X_PAGE = "/mis/sf-explorer"
+_COL_OK = re.compile(r"^[A-Z_][A-Z0-9_]{0,79}$")
+_NUM_T = ("NUMBER", "DECIMAL", "NUMERIC", "INT", "INTEGER", "BIGINT", "SMALLINT", "FLOAT", "DOUBLE", "REAL")
+_CODE_RE = re.compile(r"(^|_)(CD|CODE|ID|NO|YR|YEAR|MONTH|MON|WK|WEEK|SR|SNO|S_NO|SEQ|RANK)$")
+_EX: dict = {}
+_CHK: dict = {}        # name -> when its column list was last compared with Snowflake's
+COL_CHECK_S = 300
+_XL = threading.Lock()
 
 
-def _columns(name: str) -> list:
-    hit = _CC.get(name)
-    if hit and time.time() - hit[0] < 600:
-        return hit[1]
+def slug(name: str) -> str:
+    """'V2RETAIL.REPORTING.T_X' -> 'reporting.t_x' (the explorer's API / page key)."""
+    return ".".join(_fqn(name)[1:]).lower()
+
+
+def x_prefix(name: str) -> str:
+    return X_PREFIX + "/" + slug(name)
+
+
+def x_page(name: str) -> str:
+    return X_PAGE + "?t=" + slug(name)
+
+
+def _cfg_table(name):
+    _db, sch, tbl = _fqn(name)
+    return f"V2RETAIL.PULSE.SFX_CFG_{sch}__{tbl}"[:255]
+
+
+def _safe(c: str) -> str:
+    """A column name the explorer can use as an id - the ST-ARTICLE build's rule: "V_PV__STORE-HUB-SIT-QTY" ->
+    "V_PV__STORE_HUB_SIT_QTY", "V_PV__ST LAST GRC DATE" -> "V_PV__ST_LAST_GRC_DATE", "CM+1 PEND" -> "CM1_PEND"."""
+    return re.sub(r"[^A-Z0-9_]+", "_", str(c).upper().replace("+", "")).strip("_")
+
+
+def _columns(name: str) -> tuple:
+    """((column, type, scale), ...) of an added object, in Snowflake's order - also its signature: a column added to
+    (or dropped from) the table / view changes it, and the explorer is built again (see explorer())."""
     _db, sch, tbl = name.split(".")
-    _n, rows = _read(f"SELECT COLUMN_NAME, DATA_TYPE FROM {DB}.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s"
-                     f" ORDER BY ORDINAL_POSITION", [sch, tbl])
-    cols = [{"name": r[0], "type": r[1], "num": str(r[1]).upper() in ("NUMBER", "FLOAT", "DECIMAL", "INTEGER", "DOUBLE", "REAL")}
-            for r in rows]
-    _CC[name] = (time.time(), cols)
-    return cols
+    _n, rows = _read(f"SELECT COLUMN_NAME, DATA_TYPE, NUMERIC_SCALE FROM {DB}.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = %s"
+                     f" AND TABLE_NAME = %s ORDER BY ORDINAL_POSITION", [sch, tbl])
+    return tuple((str(r[0] or ""), str(r[1] or "").upper(), r[2]) for r in rows)
 
 
-@router.get("/columns")
-def columns(t: str, ctx: Ctx = Depends(require("mis.view"))):
-    name = _need_registered(t)
-    o = registered().get(name) or {}
-    return {"name": name, "type": o.get("type"), "columns": _columns(name), "can_export": ctx.can("mis.export")}
-
-
-class RowsIn(BaseModel):
-    page: int = Field(1, ge=1)
-    size: int = Field(100, ge=10, le=MAX_PAGE)
-    sort: str | None = None
-    desc: bool = False
-    q: str | None = Field(None, max_length=100)
-    filters: dict[str, str] = Field(default_factory=dict)
-
-
-def _where(cols, body):
-    by = {c["name"]: c for c in cols}
-    where, params = [], []
-    for k, v in (body.filters or {}).items():
-        v = str(v or "").strip()
-        if k in by and v:
-            where.append(f'TO_VARCHAR("{k}") ILIKE %s')
-            params.append("%" + v + "%")
-    if body.q and body.q.strip():
-        txt = [c["name"] for c in cols][:60]
-        where.append("(" + " OR ".join(f'TO_VARCHAR("{c}") ILIKE %s' for c in txt) + ")")
-        params += ["%" + body.q.strip() + "%"] * len(txt)
-    return (" WHERE " + " AND ".join(where)) if where else "", params
-
-
-def _order(cols, body):
-    if body.sort and body.sort in {c["name"] for c in cols}:
-        return f' ORDER BY "{body.sort}" {"DESC" if body.desc else "ASC"} NULLS LAST'
-    return ""
-
-
-def _cell(v):
-    if isinstance(v, Decimal):
-        return float(v)
-    if isinstance(v, (date, datetime)):
-        return v.isoformat()
-    if isinstance(v, (bytes, bytearray)):
-        return v.hex()
-    return v
-
-
-@router.post("/rows")
-def rows(t: str, body: RowsIn, ctx: Ctx = Depends(require("mis.view"))):
-    """One page of the table / view, read only (filters: contains, case ignored)."""
-    name = _need_registered(t)
-    cols = _columns(name)
-    w, p = _where(cols, body)
+def _build(name: str, raw: tuple | None = None):
+    """The explorer of one added table / view, on its column list `raw` (read now when not given)."""
+    from .mis_explorer_engine import Explorer
+    _db, sch, tbl = name.split(".")
+    raw = _columns(name) if raw is None else raw
+    # 18-Dec-2026 (Nikhil: "added a few more columns to VW_MIS_ST_MJ_GEN_CLR - I want to select them"): a column whose name
+    # has spaces / hyphens / + (DFS's "V_PV__ST LAST GRC DATE", "V_PV__STORE-HUB-SIT-QTY") was left out; now it is read
+    # under a plain name through SELECT * RENAME, labelled with its own name. An object whose columns are all plain names
+    # keeps the table itself as its FROM, exactly as before.
+    plain = {c for c, _t, _s in raw if _COL_OK.match(c)}
+    ren, label = [], {}
+    for c, _t, _s in raw:
+        if c in plain or '"' in c:
+            continue
+        s = _safe(c)
+        if _COL_OK.match(s) and s not in plain:
+            plain.add(s)
+            ren.append((c, s))
+            label[s] = c
+    rmap = dict(ren)
+    cols = [(rmap.get(c, c), t, scale) for c, t, scale in raw if c in rmap or _COL_OK.match(c)]
+    if not cols:
+        raise HTTPException(404, f"{name} has no columns V2Pulse can read.")
+    dims, meas = [], []
+    for c, t, scale in cols:
+        num = t in _NUM_T and not (_CODE_RE.search(c) and not scale)
+        (meas if num else dims).append(c)
+    if not dims:   # every column a number: the first one is the drill level
+        dims, meas = [meas[0]], meas[1:]
+    dims = [d for d in dims if d != "COMPANY"]
+    meas_cols = [{"id": c, "label": label.get(c, c), "fmt": "num", "sql": f"SUM({c})"} for c in meas]
+    groups = [{"group": "Values", "cols": meas_cols}] if meas_cols else []
+    cat_base = {"groups": groups, "byId": {c["id"]: c for c in meas_cols}, "cols": [c for c, _t, _s in cols]}
     src = _q(tuple(name.split(".")))
-    _n, cnt = _read(f"SELECT COUNT(*) FROM {src}{w}", p)
-    _n, data = _read(f"SELECT * FROM {src}{w}{_order(cols, body)} LIMIT {int(body.size)} OFFSET {(int(body.page) - 1) * int(body.size)}", p)
-    return {"name": name, "total": int(cnt[0][0]) if cnt else 0, "page": body.page, "size": body.size,
-            "columns": [c["name"] for c in cols], "rows": [[_cell(v) for v in r] for r in data]}
+    if ren:
+        src = ("(SELECT * RENAME (" + ", ".join('"%s" AS %s' % (a, b) for a, b in ren) + f") FROM {src})")
+    cache = {"at": 0.0, "val": None}
+    lock = threading.Lock()
+
+    def meta(refresh=False):
+        with lock:
+            if not refresh and cache["val"] is not None and time.time() - cache["at"] < 300:
+                return cache["val"]
+            _n2, t = _read(f"SELECT TABLE_TYPE, ROW_COUNT, TO_VARCHAR(LAST_ALTERED, 'YYYY-MM-DD'), TO_VARCHAR(LAST_ALTERED)"
+                           f" FROM {DB}.INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s", [sch, tbl])
+            t = t[0] if t else ("", None, None, None)
+            as_of = t[2] or time.strftime("%Y-%m-%d")
+            ready = {"run_id": None, "as_of": as_of, "status": "OK", "started_at": None, "finished_at": t[3],
+                     "rows": int(t[1] or 0), "error": None, "build_id": str(t[3] or as_of)}
+            kind = "view" if "VIEW" in str(t[0]).upper() else "table"
+            val = {"ready": ready, "latest": ready, "history": [ready], "cat": dict(cat_base),
+                   "notices": [f"Snowflake {kind} {name}, read as it is. Text / date / code columns are the drill levels and "
+                               f"Detail columns; number columns are the value columns (summed in TOTAL, SUB TOTAL and the tree)."]}
+            cache.update(at=time.time(), val=val)
+            return val
+
+    levels = collections.OrderedDict((d, (label.get(d, d), d, None)) for d in dims)
+    lv = list(levels)
+    return Explorer(
+        key="sfx-" + slug(name), prefix=x_prefix(name), name=tbl, read=_read, connect=_connect, meta=meta,
+        source=lambda ready: src, source_label=name, levels=levels,
+        presets={"store": lv[:4], "product": lv[:4]}, cfg_table=_cfg_table(name),
+        default_cols=[c["id"] for c in meas_cols[:60]], tile_sql={}, grain=lv[:4], first_dims=[],
+        search=lv[:8], rank_sql="COUNT(*)", sort_re=r"^" + re.escape(meas[0] if meas else "N_ROWS") + r"$",
+        file_stem=tbl[:40], rebuild=None, pick=None, unique_grain=True)
 
 
-@router.post("/export")
-def export(t: str, body: RowsIn, request: Request, ctx: Ctx = Depends(require("mis.export"))):
-    """Excel of the table / view as filtered and sorted (up to 200,000 rows) - MIS export rights only."""
-    import xlsxwriter
-    name = _need_registered(t)
-    cols = _columns(name)
-    w, p = _where(cols, body)
-    _n, data = _read(f"SELECT * FROM {_q(tuple(name.split('.')))}{w}{_order(cols, body)} LIMIT {MAX_EXPORT}", p)
-    buf = io.BytesIO()
-    wb = xlsxwriter.Workbook(buf, {"in_memory": True, "constant_memory": True, "strings_to_formulas": False})
-    ws = wb.add_worksheet(name.split(".")[-1][:31])
-    hd = wb.add_format({"bold": True, "bg_color": "#E8EEF9", "border": 1})
-    for j, c in enumerate(cols):
-        ws.write(0, j, c["name"], hd)
-    for i, r in enumerate(data, 1):
-        for j, v in enumerate(r):
-            v = _cell(v)
-            if v is not None:
-                ws.write(i, j, v)
-    ws.freeze_panes(1, 0)
-    wb.close()
-    buf.seek(0)
-    audit.action_now(ctx, "mis.sf_table.export", "snowflake", name, {"rows": len(data)}, req=request)
-    fn = name.split(".")[-1] + "_" + date.today().strftime("%Y%m%d") + ".xlsx"
-    return StreamingResponse(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                             headers={"Content-Disposition": f'attachment; filename="{fn}"'})
+def explorer(key: str, must=True):
+    """The explorer of an added object by name or slug ('reporting.t_x' / 'V2RETAIL.REPORTING.T_X'), built once."""
+    try:
+        name = ".".join(_fqn(key))
+    except HTTPException:
+        if must:
+            raise
+        return None
+    ex = _EX.get(name)
+    if ex is not None and time.time() - _CHK.get(name, 0.0) < COL_CHECK_S:
+        return ex
+    if ex is not None:
+        # COLUMN CHANGES (18-Dec-2026, Nikhil: "added a few more columns to the view - update V2Pulse so I can select them"):
+        # the column list used to be read once per server process, so a column DFS added later never showed until a
+        # restart. Every COL_CHECK_S one INFORMATION_SCHEMA read compares it; a changed list builds the explorer again (the
+        # admin's columns / names / formats and every preset live in Snowflake, keyed by column id - they carry over).
+        _CHK[name] = time.time()
+        try:
+            raw = _columns(name)
+        except Exception:   # noqa: BLE001 - Snowflake not answering: keep serving the explorer we have
+            return ex
+        if not raw or raw == getattr(ex, "_sfx_sig", raw):
+            return ex
+        with _XL:
+            if _EX.get(name) is ex:
+                new = _build(name, raw)
+                new._sfx_sig = raw
+                _EX[name] = new
+                try:
+                    eng.REGISTRY.remove(ex)   # the preset library walks REGISTRY: the old one must not linger
+                except ValueError:
+                    pass
+            return _EX[name]
+    with _XL:
+        ex = _EX.get(name)
+        if ex:
+            return ex
+        if name not in registered() and name not in registered(refresh=True):
+            if must:
+                raise HTTPException(404, f"{name} has not been added by an MIS admin.")
+            return None
+        raw = _columns(name)
+        ex = _EX[name] = _build(name, raw)
+        ex._sfx_sig = raw
+        _CHK[name] = time.time()
+        return ex
+
+
+def ensure_all():
+    """Every added object's explorer in this process (the preset library lists their saved presets)."""
+    for n in list(registered()):
+        try:
+            explorer(n, must=False)
+        except Exception:   # noqa: BLE001 - a dropped table must not break the library
+            pass
+
+
+class _Dispatch:
+    """ASGI: /api/v1/mis/sf-x/<slug>/<route> -> that explorer's router (its own auth / grant checks run as usual)."""
+
+    async def __call__(self, scope, receive, send):
+        from starlette.responses import JSONResponse
+        parts = scope.get("path", "")[len(X_PREFIX) + 1:].split("/", 1)
+        try:
+            ex = explorer(parts[0])
+        except HTTPException as e:
+            await JSONResponse({"detail": e.detail, "title": "Not available", "status": e.status_code}, status_code=e.status_code)(scope, receive, send)
+            return
+        await ex.router(scope, receive, send)
+
+
+def mount(app):
+    """Add the dispatcher route to the app (called once from app.py)."""
+    from starlette.routing import Route
+    app.router.routes.append(Route(X_PREFIX + "/{slug}/{rest:path}", endpoint=_Dispatch()))

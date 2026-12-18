@@ -503,6 +503,7 @@
         return Promise.all([M.get(P.api + "/meta"), loadFX(), mv]).then(function (r) {
           clearTimeout(slowT); if (waitCard.parentNode) waitCard.remove();
           if (!ctx.alive()) return;
+          if (P.onMeta) P.onMeta(r[0]);   // 18-Dec-2026: a report whose layout comes from its table (added Snowflake tables)
           var V = r[2] || { views: [], default: null, login: null };
           // PER USER (12-Nov-2026): the page's saved state lives in this browser - when someone else signs in here
           // they start from the standard report (or their own default preset), not the last user's preset / layout
@@ -521,6 +522,10 @@
           // 18-Nov-2026: opened from the Preset Library (?preset=@<owner>:<name>) - that preset, in this viewer's own
           // screen (the owner's preset is never changed); the address is cleaned so a refresh keeps the viewer's work
           var want = M.qs("preset");
+          if (want && /^@SF:/.test(want)) {   // 18-Dec-2026: an added Snowflake table opened as itself - no saved preset to load
+            if (M.qsDrop) M.qsDrop("preset");
+            want = null;
+          }
           if (want) {
             var pv = (V.views || []).filter(function (v) { return "@" + who + ":" + v.name === want || v.name === want; })[0]
               || (V.shared || []).filter(function (v) { return "@" + v.owner + ":" + v.name === want; })[0];
@@ -734,10 +739,11 @@
     }
     function srcTitle(key) { var d = srcDay((LINKS[key] || {}).as_of); return "From " + srcName(key) + (d ? " · as of " + d : "") + srcState(key); }
     // a level's small badge ("ST×MJ figure" / "split by sale"), its heading class and its tooltip line
-    var LV_BADGE = { parent: "ST×MJ figure", alloc: "split by sale", mj: "maj-cat figure", stmj: "ST×MJ figure" }, LV_CLS = { parent: "sx-lkp", alloc: "sx-lka", mj: "sx-lkp", stmj: "sx-lkp" };   // mj: DC_MJ_TR, stmj: ST_MJ_TR (16-Dec-2026)
+    var LV_BADGE = { parent: "ST×MJ figure", alloc: "split by sale", mj: "maj-cat figure", stmj: "ST×MJ figure", stgc: "ST×GEN×CLR figure" }, LV_CLS = { parent: "sx-lkp", alloc: "sx-lka", mj: "sx-lkp", stmj: "sx-lkp", stgc: "sx-lkp" };   // mj: DC_MJ_TR, stmj: ST_MJ_TR (16-Dec-2026); stgc: ST_MJ_GEN_CLR_TR (18-Dec-2026)
     function lvBadge(lv) { return LV_BADGE[lv] ? el("span", { "class": "sx-lvb " + lv, text: LV_BADGE[lv] }) : null; }
     function lvTitle(key, lv) {
       var d = srcDay((LINKS[key] || {}).as_of), nm = srcName(key);
+      if (lv === "stgc") return "Store × maj-cat × generic article × colour figure from " + nm + (d ? " · newest day " + d : "") + " - the same on every article of that generic article × colour in the store; each counted once in totals";
       if (lv === "stmj") return "Store × maj-cat figure from " + nm + (d ? " · newest day (D0) " + d : "") + " - the same on every row of that store × maj-cat; each store × maj-cat counted once in totals";
       if (lv === "mj") return "Company (all stores) figure of the maj-cat from " + nm + (d ? " · newest day (D0) " + d : "") + " - the same on every row of that maj-cat; each maj-cat counted once in totals";
       if (lv === "parent") return "Store × maj-cat figure from " + nm + (d ? " · as of " + d : "") + " - the same on every article of that store × maj-cat; counted once per store × maj-cat in totals" + srcState(key);
@@ -2265,13 +2271,19 @@
       function hit(v) { return !q || String(v.name).toLowerCase().indexOf(q) >= 0 || String(v.owner_name || v.owner || "").toLowerCase().indexOf(q) >= 0; }
       // OTHER EXPLORERS' PRESETS (12-Nov-2026, user: "other DFS reports not showing"): the DFS Inventory / Day-trend reports
       // live with the explorer whose data they read; each shows here as its own section and opens there in a new tab
+      // THIS REPORT / ALL REPORTS (18-Dec-2026, Nikhil: "in preset it is very difficult to manage ... just toggle button"):
+      // the list opens on this report's presets only; "All reports" adds every other explorer's sections as before
+      var allX = !!M.store.get("sx.mv.all", false);
       var others = EXPL.filter(function (e) { return e.api !== P.api && e.stateKey; });
-      others.forEach(function (e) {
-        if (XV[e.id] && Date.now() - XV[e.id].at < 120000) return;
-        M.get(e.api + "/my-views").then(function (r) {
-          XV[e.id] = { at: Date.now(), list: (r && r.views || []).concat(r && r.shared || []) }; if (box.isConnected) draw();
-        }, function () { XV[e.id] = { at: Date.now(), list: [] }; });
-      });
+      function loadOthers() {
+        others.forEach(function (e) {
+          if (XV[e.id] && Date.now() - XV[e.id].at < 120000) return;
+          M.get(e.api + "/my-views").then(function (r) {
+            XV[e.id] = { at: Date.now(), list: (r && r.views || []).concat(r && r.shared || []) }; if (box.isConnected) draw();
+          }, function () { XV[e.id] = { at: Date.now(), list: [] }; });
+        });
+      }
+      if (allX) loadOthers();
       // VIEW IN PLACE (12-Nov-2026, user): the other explorer's report opens inside this page - same address, no new tab
       function openOther(e, v) {
         M.store.set(e.stateKey, presetSaved(e, v));
@@ -2380,6 +2392,14 @@
         var sb = el("button", { type: "button", "class": "btn sm sx-svlink" }, [M.icon("plus", 13), st.preset ? "Save / update this report…" : "Save this report as a preset…"]);
         sb.addEventListener("click", function () { openSave(anchor); });
         box.appendChild(el("div", { "class": "svtop" }, [sb, el("span", { "class": "muted tiny", text: "◉ = opens at login" })]));
+        var tg = el("div", { "class": "seg sx-mvtg", role: "group", "aria-label": "Which presets to list", style: { display: "flex", gap: "0", margin: "0 0 6px" } });
+        [[false, "This report"], [true, "All reports"]].forEach(function (o) {
+          var b = el("button", { type: "button", "class": "btn sm" + (allX === o[0] ? " on primary" : ""), "aria-pressed": allX === o[0] ? "true" : "false", text: o[1],
+            title: o[0] ? "Also list the presets of every other MIS report (they open here, in this page)" : "Only this report's presets - mine and shared by others", style: { flex: "1" } });
+          b.addEventListener("click", function () { if (allX === o[0]) return; allX = o[0]; M.store.set("sx.mv.all", allX); if (allX) loadOthers(); draw(); });
+          tg.appendChild(b);
+        });
+        box.appendChild(tg);
         // DFS REPORTS (12-Nov-2026, user: "another user does not see the presets"): the reports brought over from DFS
         // (saved_at marked "(DFS)") get their own section, first and open for EVERY user - not folded away under
         // Shared by others; My presets / Shared by others keep what people saved themselves
@@ -2394,7 +2414,7 @@
         });
         if (theirs.length || (!q && MV.shared.some(function (v) { return !isDfs(v); }))) sec("shared", "Shared by others", theirs.length, "open · ◉ default · copy to change", function (b) { theirs.forEach(function (v) { b.appendChild(row(v)); }); });
         var anyOther = false;
-        others.forEach(function (e) {
+        (allX ? others : []).forEach(function (e) {
           var xv = XV[e.id], list = xv ? xv.list.filter(hit) : null;
           if ((q || xv) && (!list || !list.length)) return;   // nothing there (or nothing matching): no section
           if (list && list.length) anyOther = true;
@@ -7680,7 +7700,7 @@
   // ── PP SAMPLE DETAILED REPORT (16-Dec-2026, Pinku: "kindly create 2 report and 1 dashboard pp samples on v2pulse
   // https://srm.v2retail.com/operations?tab=pp, same like asn"). Server pulse/modules/mis_pp_explorers.py over
   // PULSE.V_SRM_PP_ARTICLE_STATUS (SRM push, 4 a day). One grid per portal tab (?rpt=pp-not-sent|pp-received|pp-approved|
-  // pp-rejected|pp-hold|pp-drafts), one row per PO x article (Article wise); POS counts distinct POs (PO wise). ASN DETAILED look.
+  // pp-rejected|pp-hold|pp-drafts|pp-resolved|pp-not-disp), one row per PO x article (Article wise); POS counts distinct POs (PO wise). ASN DETAILED look.
   (function () {
     function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
     var DATES = {};
@@ -7697,7 +7717,13 @@
       "pp-hold": { t: "ON HOLD", age: "Avg days on hold", ageS: "days since held",
         sub: "PP samples put on hold with the remarks. DAYS ON HOLD = days since the inspection (IST)." },
       "pp-drafts": { t: "DRAFTS", age: "Avg days since received", ageS: "draft inspection",
-        sub: "Received PP samples whose inspection is saved as a draft (not submitted yet)." }
+        sub: "Received PP samples whose inspection is saved as a draft (not submitted yet)." },
+      // 18-Dec-2026 (user: "pp resolved but not approved"): received by V2 (drafts included) or on hold, not approved yet
+      "pp-resolved": { t: "RESOLVED - NOT APPROVED", age: "Avg days since received", ageS: "not approved yet",
+        sub: "PP samples received by V2 (drafts included) or put on hold that are not approved yet. DAYS SINCE RECEIVED (IST) and its AGE BUCKET, the dashboard's bars." },
+      // 18-Dec-2026 (user: "approved but not dispatched to vender"): approved, T&A stage before "PP SENT BY V2 TO FOB VEND"
+      "pp-not-disp": { t: "APPROVED - NOT DISPATCHED", age: "Avg days since approved", ageS: "not sent to vendor yet",
+        sub: "Approved PP samples not dispatched back to the vendor yet: the PO's CURRENT PROCESS (T&A) is still before \"PP SENT BY V2 TO FOB VEND\". DAYS SINCE APPROVED (IST) and its AGE BUCKET, the dashboard's bars." }
     };
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return CODES.indexOf(k) >= 0 ? k : CODES[0]; }
@@ -7708,7 +7734,8 @@
         SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT", ARTICLE_NO: "ARTICLE NO.", GEN_ART: "GEN ART", DESIGN_NO: "VENDOR DESIGN NO.",
         ARTICLE_DESC: "ARTICLE DESC", GRC_DT: "GRC DT", DELIVERY_DT: "DELIVERY DT", CURRENT_PROCESS: "CURRENT PROCESS",
         PP_STATUS: "PP STATUS", SRM_STATUS: "SRM STATUS", PP_SENT_DT: "PP SENT DT", RECEIVED_DT: "RECEIVED DT",
-        INSPECTED_DT: "INSPECTED DT", APPROVED_DT: "APPROVED DT", RECEIVED_BY: "RECEIVED BY", REMARK_BY: "LAST REMARK BY", REMARK_DT: "LAST REMARK DT" },
+        INSPECTED_DT: "INSPECTED DT", APPROVED_DT: "APPROVED DT", RECEIVED_BY: "RECEIVED BY", REMARK_BY: "LAST REMARK BY", REMARK_DT: "LAST REMARK DT",
+        AGE_BKT: "AGE BUCKET" },
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
       storeH: ["COMPANY", "DIV", "SUB_DIV", "MAJ_CAT", "PO", "ART"], storeAttrH: [],
       prodH: ["VENDOR", "ZONE", "CITY", "PROCESS", "STATUS", "PO_TYPE"], attrH: [],
@@ -7738,6 +7765,17 @@
     Object.defineProperty(P, "title", { get: function () { return "PP SAMPLE DETAILED REPORT - " + R().t; } });
     Object.defineProperty(P, "stem", { get: function () { return "PP_" + rk().slice(3).toUpperCase().replace(/-/g, "_"); } });
     Object.defineProperty(P, "stateKey", { get: function () { return "pprpt1.state." + rk(); } });
+    // 18-Dec-2026: opened from the PP SAMPLE DASHBOARD's "resolved but not approved" bars - ?ppj={"AGE_BKT": "8-15 DAYS", "DIV": ...}
+    // becomes this tab's slicers (once; the address is cleaned so a reload keeps the viewer's own changes)
+    (function () {
+      var j = null; try { j = M.qs("ppj") ? JSON.parse(M.qs("ppj")) : null; } catch (e) { j = null; }
+      if (!j || typeof j !== "object") return;
+      var key = "pprpt1.state." + rk(), sv = M.store.get(key, {}) || {};
+      sv.filters = {}; Object.keys(j).forEach(function (c) { if (/^[A-Z_]{2,12}$/.test(c) && j[c]) sv.filters[c] = String(j[c]).split("|"); });
+      sv.fopen = true; sv.page = 1; sv.dgk = null; sv.dstack = [];
+      M.store.set(key, sv);
+      try { var u = new URL(location.href); u.searchParams.delete("ppj"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) { /* old browser */ }
+    })();
     Object.defineProperty(P, "xlTitle", { get: function () { return "PP-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
     P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
@@ -8834,5 +8872,51 @@
       Object.defineProperty(P, k, { get: function () { return isDt() ? DT[k] : base; } });
     });
     register("dfs-explorer", P);
+  })();
+
+  // SNOWFLAKE TABLE / VIEW (18-Dec-2026, Nikhil: "layout should be same as mis workspace"): a table / view an MIS admin added
+  // in CENTRAL-REPORTS, as a full explorer - ?t=<schema.name>; server pulse/modules/mis_sf_table.py (/api/v1/mis/sf-x/<t>).
+  // The drill levels / Detail columns are the table's text, date and code columns, the value columns its numbers - read
+  // from /meta (P.onMeta) since every table differs.
+  (function () {
+    var S = { pr: [], at: [], f0: "" };
+    function rk() {
+      var t = String(M.qs("t") || "").trim().toLowerCase().replace(/^"|"$/g, "");
+      if (t.split(".").length === 3 && t.indexOf("v2retail.") === 0) t = t.slice(9);
+      return t;
+    }
+    function nm() { return (rk().split(".").pop() || "snowflake table").toUpperCase(); }
+    var P = Object.assign({}, SHARED, {
+      short: "Snowflake table", wideDims: [], storeAttrH: [], storePill: "Levels", prodPill: "Levels",
+      grain: "report", allName: "all rows", rowLabel: "Rows",
+      gbyNames: {}, sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""], dimNames: {},
+      notBuilt: "This Snowflake table / view could not be read.",
+      sub: "A Snowflake table / view added in CENTRAL-REPORTS, as a MIS explorer: Detail = its rows; Tree = drill down by its text columns with subtotals of the number columns.",
+      searchPh: "Jump to a value…",
+      tileKeys: ["As of", "Rows"],
+      tiles: function (v, ready, name) {
+        return [asOfTile(ready, "last change of the table in Snowflake"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: name }];
+      },
+      onMeta: function (m) {
+        var lv = (m && m.levels || []).map(function (l) { return l.key; }).filter(function (k) { return k !== "COMPANY"; });
+        S.pr = lv.slice(0, 4); S.at = lv.slice(4); S.f0 = lv.length ? "_d_" + lv[0] : "";
+      },
+      init: function (st, LV) {
+        var lv = S.pr.filter(function (k) { return LV[k]; });
+        st.view = "detail"; st.fopen = true;
+        if (lv.length) st.levels = lv.slice();
+      }
+    });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/sf-x/" + encodeURIComponent(rk()); } });
+    Object.defineProperty(P, "title", { get: function () { return nm(); } });
+    Object.defineProperty(P, "stem", { get: function () { return nm().slice(0, 40); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "sfx.state." + rk(); } });
+    Object.defineProperty(P, "frozen0", { get: function () { return S.f0; } });
+    Object.defineProperty(P, "storeH", { get: function () { return ["COMPANY"]; } });
+    Object.defineProperty(P, "prodH", { get: function () { return S.pr; } });
+    Object.defineProperty(P, "attrH", { get: function () { return S.at; } });
+    Object.defineProperty(P, "gbyCommon", { get: function () { return [S.pr.slice(0, 1), S.pr].filter(function (g) { return g.length; }); } });
+    Object.defineProperty(P, "presetLabels", { get: function () { return { store: S.pr.join(" › "), product: S.pr.join(" › ") }; } });
+    register("sf-explorer", P);
   })();
 })();

@@ -8,6 +8,8 @@ like asn"). Page /mis/pp-report?rpt=<code>, built like the ASN DETAILED REPORT (
     pp-rejected   REJECTED         TAB_STATUS REJECTED                                           DAYS SINCE REJECTED
     pp-hold       ON HOLD          TAB_STATUS ON_HOLD                                            DAYS ON HOLD
     pp-drafts     DRAFTS           IS_DRAFT (received articles with a saved draft inspection)    DAYS SINCE RECEIVED
+    pp-resolved   RESOLVED - NOT APPROVED   RECEIVED_BY_V2 + ON_HOLD                              DAYS SINCE RECEIVED
+    pp-not-disp   APPROVED - NOT DISPATCHED APPROVED, T&A stage before PP SENT BY V2 TO VENDOR    DAYS SINCE APPROVED
 
 One row per PO x article (the portal's "Article wise"); Tree mode grouped by PO NO. is its "PO wise", and the POS column counts
 distinct POs at every level, so a TOTAL row equals the portal's tab card.
@@ -39,6 +41,12 @@ def _ist(c):
 PO_TYPE_SQL = ("DECODE(LEFT(p.PO_NUMBER, 2), '51', 'BULK', '52', 'NON TRADING', '60', 'FABRIC', '61', 'JOB WORK', 'OTHER')")
 _RECV = f"COALESCE({_ist('p.RECEIVED_AT')}, {_ist('p.PP_SENT_AT')})"
 _DECIDED = f"COALESCE({_ist('p.INSPECTED_AT')}, {_ist('p.LATEST_REMARK_AT')})"
+_APPR = f"COALESCE({_ist('p.PP_APPROVED_AT')}, {_ist('p.INSPECTED_AT')})"
+# T&A stages (ZCURRENT_PROCESS) before V2 sends the approved PP back to the vendor ("PP SENT BY V2 TO FOB VEND (COURIER NO)");
+# an approved PP still at one of these = approved but not dispatched to the vendor (the dashboard section + tab pp-not-disp)
+PRE_DISPATCH = ("PO CREATED", "FABRIC ORDERED", "FABRIC RECEIVED", "PP MAKING", "PP SAMPLE DISPATCH BY FOB VEND (COURIER NO)",
+                "PP RECD BY V2", "PP RECEIVED AT V2", "PP APPROVED BY V2")
+PRE_DISPATCH_SQL = ", ".join("'" + s + "'" for s in PRE_DISPATCH)
 
 # code, tab, WHERE, AGE heading, AGE SQL (days), REMARKS SQL
 RPTS = [
@@ -55,13 +63,24 @@ RPTS = [
      "COALESCE(p.HOLD_REMARKS, p.INSPECTION_COMMENTS, p.LATEST_REMARK)"),
     ("pp-drafts", "DRAFTS", "p.IS_DRAFT", "DAYS SINCE RECEIVED", f"DATEDIFF('day', {_RECV}, td.D)",
      "COALESCE(p.INSPECTION_COMMENTS, p.LATEST_REMARK)"),
+    # 18-Dec-2026 (user: "add ... pp resolved but not approved"; meaning picked: received / inspected, not approved) - the PPs
+    # received by V2 (drafts included) or put on hold, still waiting for approval; opened from the dashboard's bars (?ppj=)
+    ("pp-resolved", "RESOLVED - NOT APPROVED", "p.TAB_STATUS IN ('RECEIVED_BY_V2', 'ON_HOLD')", "DAYS SINCE RECEIVED",
+     f"DATEDIFF('day', {_RECV}, td.D)", "COALESCE(p.HOLD_REMARKS, p.INSPECTION_COMMENTS, p.LATEST_REMARK)"),
+    # 18-Dec-2026 (user: "approved but not dispatched to vender"): approved PPs whose T&A stage has not reached "PP SENT BY V2 TO
+    # FOB VEND (COURIER NO)" yet - still at PP APPROVED / PP RECEIVED / vendor dispatch or earlier; no stage (NULL) is left out
+    ("pp-not-disp", "APPROVED - NOT DISPATCHED", f"p.TAB_STATUS = 'APPROVED' AND UPPER(TRIM(p.ZCURRENT_PROCESS)) IN ({PRE_DISPATCH_SQL})",
+     "DAYS SINCE APPROVED", f"DATEDIFF('day', {_APPR}, td.D)", "COALESCE(p.APPROVAL_REMARKS, p.INSPECTION_COMMENTS, p.LATEST_REMARK)"),
 ]
+# the dashboard's day buckets (mis_pp_dashboard.RECV_BUCKETS) as a column / slicer, so a bar opens its own POs
+AGE_BKT_SQL = ("CASE WHEN AGE IS NULL THEN 'NO DATE' WHEN AGE < 0 THEN '< 0 DAYS' WHEN AGE <= 3 THEN '0-3 DAYS' "
+               "WHEN AGE <= 7 THEN '4-7 DAYS' WHEN AGE <= 15 THEN '8-15 DAYS' WHEN AGE <= 30 THEN '16-30 DAYS' ELSE '> 30 DAYS' END")
 TAB_NAME = {"NOT_SENT": "NOT SENT", "RECEIVED_BY_V2": "RECEIVED BY V2", "APPROVED": "APPROVED", "REJECTED": "REJECTED",
             "ON_HOLD": "ON HOLD"}
 
 
 def _src(where, age, remarks):
-    return f"""(
+    return f"""(SELECT pp0.*, {AGE_BKT_SQL} AS AGE_BKT FROM (
 WITH td AS (SELECT CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::DATE AS D),
 cz AS (SELECT UPPER(TRIM(VND_CITY)) C, MAX(ZONE) Z FROM {B}SRM_SEED_CITY_ZONE GROUP BY 1),
 p AS (SELECT p.*, TRY_TO_DATE(p.GRC_DEL_DT_RAW, 'DD.MM.YYYY') AS GRC_D, TRY_TO_DATE(p.DELIVERY_DATE_RAW, 'DD.MM.YYYY') AS DEL_D
@@ -83,7 +102,7 @@ SELECT p.PO_NUMBER || '|' || COALESCE(p.ART12, '') AS PP_KEY, p.PO_NUMBER, {PO_T
        COALESCE(p.QTY, 0) AS QTY, 1 AS ARTS, p.LOADED_AT, p.SNAPSHOT_DATE, td.D AS TD
 FROM p CROSS JOIN td
 LEFT JOIN cz ON cz.C = UPPER(TRIM(p.VENDOR_CITY))
-) pp"""
+) pp0) pp"""
 
 
 PV, PR, DL, ST, DT, IN = ("PO - VENDOR", "PRODUCT", "DELIVERY", "PP STATUS", "DATES (IST)", "INSPECTION")
@@ -101,7 +120,7 @@ ITEMS = [
     ("m", "m_qty", "QTY", "PO QTY", ST, "SUM(QTY)"),
     ("d", "PP_SENT_DT", "PP SENT DT", DT), ("d", "RECEIVED_DT", "RECEIVED DT", DT), ("d", "INSPECTED_DT", "INSPECTED DT", DT),
     ("d", "APPROVED_DT", "APPROVED DT", DT),
-    ("m", "m_age", "AGE", "{AGE}", DT, "ROUND(AVG(AGE), 0)"),
+    ("m", "m_age", "AGE", "{AGE}", DT, "ROUND(AVG(AGE), 0)"), ("d", "AGE_BKT", "AGE BUCKET", DT),
     ("d", "DECISION", "DECISION", IN), ("d", "INSPECTOR", "INSPECTOR", IN), ("d", "RECEIVED_BY", "RECEIVED BY", IN),
     ("d", "REMARKS", "REMARKS", IN), ("d", "REMARK_BY", "LAST REMARK BY", IN), ("d", "REMARK_DT", "LAST REMARK DT", IN),
 ]
@@ -113,15 +132,19 @@ OMIT = {
     "pp-rejected": {"APPROVED_DT", "DRAFT"},
     "pp-hold": {"APPROVED_DT", "DRAFT"},
     "pp-drafts": {"INSPECTED_DT", "APPROVED_DT", "DECISION", "PP_STATUS", "DRAFT"},
+    "pp-resolved": {"APPROVED_DT"},
+    "pp-not-disp": {"DRAFT", "PP_STATUS"},
 }
+for _k in ("pp-not-sent", "pp-received", "pp-approved", "pp-rejected", "pp-hold", "pp-drafts"):
+    OMIT[_k].add("AGE_BKT")   # the bucket column shows on the dashboard-linked tabs only (RESOLVED - NOT APPROVED, APPROVED - NOT DISPATCHED)
 OUTLINE = ["_d_PO_TYPE", "_d_CITY", "_d_CITY_ZONE", "_d_GEN_ART", "_d_DESIGN_NO", "_d_ARTICLE_DESC", "_d_DELIVERY_DT",
            "_d_SRM_STATUS", "_d_RECEIVED_BY", "_d_REMARK_BY", "_d_REMARK_DT"]
-YELLOW = {"_d_PO_NUMBER", "_d_VENDOR_NM", "_d_ARTICLE_NO", "_d_GRC_DT", "_d_PP_STATUS", "m_pos", "m_arts", "m_age"}
+YELLOW = {"_d_PO_NUMBER", "_d_VENDOR_NM", "_d_ARTICLE_NO", "_d_GRC_DT", "_d_PP_STATUS", "m_pos", "m_arts", "m_age", "_d_AGE_BKT"}
 LEVELS = collections.OrderedDict([
     ("DIV", ("DIV", "DIV", None)), ("SUB_DIV", ("SUB DIV", "SUB_DIV", None)), ("MAJ_CAT", ("MAJ CAT", "MAJ_CAT", None)),
     ("VENDOR", ("VENDOR", "VENDOR_CODE", "VENDOR_NM")), ("ZONE", ("CITY ZONE", "CITY_ZONE", None)), ("CITY", ("CITY", "CITY", None)),
     ("PROCESS", ("CURRENT PROCESS", "CURRENT_PROCESS", None)), ("STATUS", ("SRM STATUS", "SRM_STATUS", None)),
-    ("PO_TYPE", ("PO TYPE", "PO_TYPE", None)), ("PO", ("PO NO.", "PO_NUMBER", None)), ("ART", ("ARTICLE", "PP_KEY", "ARTICLE_NO"))])
+    ("PO_TYPE", ("PO TYPE", "PO_TYPE", None)), ("AGE_BKT", ("AGE BUCKET", "AGE_BKT", None)), ("PO", ("PO NO.", "PO_NUMBER", None)), ("ART", ("ARTICLE", "PP_KEY", "ARTICLE_NO"))])
 
 HEAD = {"al": "c", "bg": "#DDEBF7", "fc": "#000000", "b": 1, "wr": 1}
 HEAD_Y = dict(HEAD, bg="#FFFF00")
@@ -233,7 +256,7 @@ def routers():
 REPORTS = [
     ("pp-sample-detailed-report", "PP SAMPLE DETAILED REPORT", "/mis/pp-report", "report_detail", 10,
      "SRM portal PP Sample Approval as Excel grids, one tab per portal tab: NOT SENT, RECEIVED BY V2, APPROVED, REJECTED, ON HOLD, "
-     "DRAFTS - one row per PO x article (Tree by PO = PO wise), PO / vendor / product / GRC / dates / inspection / remarks, with "
+     "DRAFTS, plus RESOLVED - NOT APPROVED (received or on hold, by days since received) and APPROVED - NOT DISPATCHED (approved, PP not sent back to the vendor yet, by days since approved) - one row per PO x article (Tree by PO = PO wise), PO / vendor / product / GRC / dates / inspection / remarks, with "
      "filters, sorting and Excel download. Data: BRONZE.SRM_PP_ARTICLE_STATUS, pushed from SRM 4 times a day.", ["PP", "SRM", "Excel"]),
     ("pp-sample-summary-report", "PP SAMPLE SUMMARY REPORT", "/mis/pp-summary", "report_one", 7,
      "PP sample status by division / sub division / vendor: POs, articles and qty in each portal tab (NOT SENT, RECEIVED, APPROVED, "

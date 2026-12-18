@@ -1,4 +1,11 @@
 (function () {
+  // 18-Dec-2026: a Retail Support one-liner (?view=oneliner, rs_oneliners.py) has its own layout (/rsmp/oneliner.js) over this page's API
+  if (/(^|[?&])view=oneliner(&|$)/.test(location.search.slice(1)) && document.body.getAttribute("data-api")) {
+    var ol = document.createElement("script");
+    ol.src = "/rsmp/oneliner.js";
+    document.head.appendChild(ol);
+    return;
+  }
   // SOP Checklist page (/sop-checklist). Tabs per sheet, grouped headers, search, paging, and Excel-style column filters:
   // every column name has a ▾ button that opens the column's values (with row counts, given the other filters and the
   // search) to tick, like Excel's AutoFilter. Filters are kept per sheet; the TOTAL / TTL row is never filtered out.
