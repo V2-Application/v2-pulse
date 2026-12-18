@@ -58,8 +58,15 @@ class _Acc:
                 "act": {a: {w: len(self.act[(a, w)]) for w in "PM"} for a, _l in ACTS}}
 
 
-def _add(acc, r, td, f, t, m0):
+# 18-Dec-2026 (user: "when i changed date, filter is not working"): once FROM / TO is picked, the STATUS blocks count only the
+# articles whose tab date falls in the period - the date the PP got into that tab; NOT SENT (no such date) by its GRC date.
+TAB_DATE = {"N": "GRC", "R": "RECV", "A": "APPR", "J": "DECD", "H": "DECD", "D": "RECV", "P": "GRC"}
+
+
+def _add(acc, r, td, f, t, m0, dated=False):
     keys = [r["ST"]] + (["D"] if r["DR"] else []) + (["P"] if r["ST"] == "N" and r["GRC"] and r["GRC"] < td else [])
+    if dated:
+        keys = [k for k in keys if r.get(TAB_DATE.get(k)) and f <= r[TAB_DATE[k]] <= t]
     for k in keys:
         if k in acc.pos:
             acc.pos[k].add(r["PO"])
@@ -81,10 +88,11 @@ def build(view="division", frm="", to="", po_type="", div="", zone=""):
     if f > t:
         f, t = t, f
     m0 = t.replace(day=1)
+    dated = bool(frm or to)
     flt = {c: {x for x in v.split("|") if x} for (k, c), v in zip(FILTERS, (po_type, div, zone)) if v}
     rows = [r for r in data["rows"] if all(r.get(c) in v for c, v in flt.items())]
     head = {"from": f.isoformat(), "to": t.isoformat(), "mtd_from": m0.isoformat(), "td": td.isoformat(), "loaded": data["loaded"],
-            "view": view, "filters": {"po_type": po_type, "div": div, "zone": zone},
+            "view": view, "dated": dated, "filters": {"po_type": po_type, "div": div, "zone": zone},
             "options": {k: sorted({r.get(c) for r in data["rows"] if r.get(c)}) for k, c in FILTERS},
             "tabs": [{"k": k, "t": lab} for k, lab in TABS], "acts": [{"k": k, "t": lab} for k, lab in ACTS]}
     accs, names = {}, {}
@@ -105,7 +113,7 @@ def build(view="division", frm="", to="", po_type="", div="", zone=""):
             if view == "subdivision":
                 nodes.append(("sub", r["DIV"], r["SUB_DIV"]))
         for k in nodes:
-            _add(node(k), r, td, f, t, m0)
+            _add(node(k), r, td, f, t, m0, dated)
     out = [dict(lvl="total", seg="", div="TOTAL", sub="", **node("TOTAL").out())]
     if view == "vendor":
         vs = [k[1] for k in accs if isinstance(k, tuple) and k[0] == "v"]
