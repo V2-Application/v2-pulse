@@ -867,12 +867,15 @@ def report_data(code: str, request: Request, sort: str = "", dir: str = "asc", c
         qdef = cur.fetchone()
     if not qdef:
         raise HTTPException(409, "This report's query is disabled.")
-    params = {k: v for k, v in request.query_params.items() if k not in ("sort", "dir", "cursor", "limit", "format")}
+    # h = the Territory / Zone / Cluster / Store filter of the Retail Ops reports (17-Dec-2026): not a query parameter, cut below
+    params = {k: v for k, v in request.query_params.items() if k not in ("sort", "dir", "cursor", "limit", "format", "h")}
     try:
         res = gateway.run(qdef, params, ctx.scope, ctx.user_id)
     except gateway.GatewayError as e:
         raise HTTPException(e.status, str(e))
     cols, rows = res["columns"], res["rows"]
+    from . import hierfilter
+    rows, hnote = hierfilter.cut_table(cols, rows, request.query_params.get("h", ""))
     if sort and sort in cols:
         k = cols.index(sort)
         rows = sorted(rows, key=lambda x: (x[k] is None, x[k]), reverse=(dir == "desc"))
@@ -899,7 +902,8 @@ def report_data(code: str, request: Request, sort: str = "", dir: str = "asc", c
     nxt = str(off + limit) if off + limit < len(rows) else None
     return envelope([dict(zip(cols, x)) for x in page], as_of=res["as_of"],
                     freshness="ok", dataset=r["query_code"], scope=ctx.scope_label,
-                    columns=[{"name": c} for c in cols], row_count=len(rows), cache_hit=res["cache_hit"], next_cursor=nxt)
+                    columns=[{"name": c} for c in cols], row_count=len(rows), cache_hit=res["cache_hit"], next_cursor=nxt,
+                    hnote=hnote or None)
 
 
 # ---------------------------------------------------------------- admin catalog

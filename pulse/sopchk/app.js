@@ -97,7 +97,7 @@
     return "";
   }
   // a page may add its own view of the sheet (the OPS Dashboard cards): it hears which sheet and report date are shown
-  function tell() { document.dispatchEvent(new CustomEvent("pulse:sheet", { detail: { api: API, sheet: cur, date: rdate } })); }
+  function tell() { document.dispatchEvent(new CustomEvent("pulse:sheet", { detail: { api: API, sheet: cur, date: rdate, h: hparam() } })); }
   function flt() { return filters[cur] || (filters[cur] = {}); }
   function fparam() { var f = flt(); return Object.keys(f).length ? "&f=" + encodeURIComponent(JSON.stringify(f)) : ""; }
   function sparam() { var o = sorts[cur]; return o ? "&sort=" + o[0] + ":" + o[1] : ""; }
@@ -171,7 +171,48 @@
     return h + "</tr>";
   }
   function xlW(k) { return XL && data && data.key === cur ? xl().w[k] : 0; }
-  function dparam() { return rdate ? "&d=" + encodeURIComponent(rdate) : ""; }
+  function dparam() { return (rdate ? "&d=" + encodeURIComponent(rdate) : "") + hparam(); }
+  // 17-Dec-2026 (user): the Territory / Zone / Cluster / Store filter of the Retail Ops Dashboard on every Retail Operations report
+  // (/theme/hier-filter.js, one component): every read, value list and export carries the pick (h=), the server cuts the rows and
+  // recomputes the TOTAL; sheet tabs and View levels at or above the pick are hidden when a finer sheet exists (as the dashboard's tabs)
+  var HIER = null, placeOf = {}, PL = ["TERRITORY", "ZONE", "REGION", "CLUSTER", "STORE"];
+  function hparam() { var h = HIER && window.HierFilter ? HierFilter.scope() : ""; return h ? "&h=" + encodeURIComponent(h) : ""; }
+  function hierHide() {   // tabs / View buttons a pick makes pointless, when the same row of tabs has a finer place sheet
+    if (!HIER || !window.HierFilter) return;
+    var hid = HierFilter.hidden(), tabs = document.querySelectorAll(".tabgrp");
+    Array.prototype.forEach.call(tabs, function (g) {
+      var bs = Array.prototype.slice.call(g.querySelectorAll(".tab[data-k]"));
+      var keep = bs.some(function (b) { var p = placeOf[b.getAttribute("data-k")]; return p && hid.indexOf(p) < 0; });
+      bs.forEach(function (b) { var p = placeOf[b.getAttribute("data-k")]; b.hidden = !!(keep && p && hid.indexOf(p) >= 0); });
+      Array.prototype.forEach.call(g.querySelectorAll(".tab[data-l]"), function (b) { var l = b.getAttribute("data-l"); b.hidden = !!(l && hid.indexOf(l) >= 0); });
+    });
+    if (lvl && hid.indexOf(lvl) >= 0) { lvl = ""; Array.prototype.forEach.call(document.querySelectorAll(".tab[data-l]"), function (b) { b.setAttribute("aria-pressed", String(!b.getAttribute("data-l"))); }); }
+    var curb = document.querySelector('.tab[data-k="' + (window.CSS && CSS.escape ? CSS.escape(cur || "") : cur) + '"]');
+    if (curb && curb.hidden) {   // the open sheet is now hidden: the first shown sheet of its row
+      var nb = Array.prototype.filter.call(curb.parentNode.querySelectorAll(".tab[data-k]"), function (b) { return !b.hidden; })[0];
+      if (nb) return nb.getAttribute("data-k");
+    }
+    return null;
+  }
+  function hierInit(meta) {   // the filter bar above the tabs (Retail Ops packs only)
+    if (!meta.hier) return Promise.resolve();
+    meta.sheets.forEach(function (s) { placeOf[s.key] = s.place || ""; });
+    var box = document.createElement("div"); box.id = "hfbar";
+    var t = document.getElementById("tabs"); t.parentNode.insertBefore(box, t);
+    return new Promise(function (ok) {
+      function go() {
+        HIER = true;
+        HierFilter.mount(box, { onChange: function () {
+          closePop(); offset = 0;
+          var nk = hierHide();
+          if (nk) pick(nk); else { load(); tell(); }
+        } }).then(function () { ok(); });
+      }
+      if (window.HierFilter) return go();
+      var sc = document.createElement("script"); sc.src = "/theme/hier-filter.js"; sc.onload = go; sc.onerror = function () { ok(); };
+      document.head.appendChild(sc);
+    });
+  }
   function qparam() { var q = document.getElementById("q").value.trim(); return q ? "&q=" + encodeURIComponent(q) : ""; }
 
   // Grouped header: row i holds each column's i-th group, merged across neighbours with the same groups so far; a column's
@@ -232,6 +273,16 @@
   function totLabel(r) { var v = String(r[0] || "").trim(); if (!v && r.length > 1) v = String(r[1] || "").trim(); return v; }
   function render(d) {
     data = d;
+    if (HIER && window.HierFilter) {   // the filter's word on this sheet (17-Dec-2026)
+      HierFilter.note(!d.h ? "" : d.hnote === "noplace" ? "This sheet is not split by store: shown for all stores." :
+        d.hnote === "nomatch" ? "This sheet names its zones / clusters its own way, so it cannot follow the filter: shown for all stores." : "");
+      if (d.hnote === "none" && d.h) {
+        document.getElementById("wrap").innerHTML = '<div class="note" style="padding:18px">This report has no ' + esc(HierFilter.level(d.h)) +
+          " view on this sheet. Open a " + esc(HierFilter.level(d.h)) + " / store wise sheet, or clear the filter.</div>";
+        document.getElementById("stat").textContent = "";
+        return;
+      }
+    }
     var h = hid(), lh = {};
     (d.hide || []).forEach(function (i) { lh[i] = 1; });
     var fo = XL ? xlFolded(d.columns) : {};
@@ -896,7 +947,8 @@
       }
     } catch (x) {}
     if (!(params.get("f") && want)) applyF0(meta);
-    pick(meta.sheets.some(function (s) { return s.key === want; }) ? want : meta.start || meta.sheets[0].key);
+    var first = meta.sheets.some(function (s) { return s.key === want; }) ? want : meta.start || meta.sheets[0].key;
+    return hierInit(meta).then(function () { cur = first; var nk = hierHide(); pick(nk || first); });
   }).catch(function (e) { document.getElementById("wrap").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
   document.getElementById("q").addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { offset = 0; load(); }, 350); });
   document.getElementById("wrap").addEventListener("click", function (e) {
@@ -952,7 +1004,7 @@
   function fetchAll(api, sheet, date) {
     var out = [], cols = null;
     function page(off) {
-      return fetch(api + "/" + encodeURIComponent(sheet) + "?offset=" + off + (date ? "&d=" + encodeURIComponent(date) : ""),
+      return fetch(api + "/" + encodeURIComponent(sheet) + "?offset=" + off + (date ? "&d=" + encodeURIComponent(date) : "") + (state.h || ""),
                    { credentials: "same-origin", headers: { Accept: "application/json" } })
         .then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.detail || "Could not load (" + r.status + ")."); }); return r.json(); })
         .then(function (d) {
@@ -984,7 +1036,7 @@
   }
   function load(d) {
     var my = ++seq;
-    state.api = d.api; state.sheet = d.sheet; state.date = d.date;
+    state.api = d.api; state.sheet = d.sheet; state.date = d.date; state.h = d.h || "";   // h: the Territory / Zone / Cluster / Store pick
     $("#blocks").innerHTML = '<div class="note">Loading…</div>'; $("#kpis").innerHTML = ""; $("#secs").innerHTML = "";
     fetchAll(d.api, d.sheet, d.date).then(function (res) {
       if (my !== seq) return;

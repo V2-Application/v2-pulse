@@ -23,7 +23,13 @@ OTHER = "OTHER"
 F = lambda name, pats=(), kids=(): (name, list(pats), list(kids))   # noqa: E731
 
 LAYOUT = [
-    F("RETAIL OPS DASHBOARD", ["url:/retail-ops-dashboard", "RETAIL_HEAD_DASHBOARD", "url:/retail-ops-nav"]),
+    F("RETAIL OPS DASHBOARD", ["url:/retail-ops-dashboard", "RETAIL_HEAD_DASHBOARD", "url:/retail-ops-nav"], [
+        # 17-Dec-2026: the dashboard cards that had no report, as reports (rocards.py: HO territory / zone / cluster wise + store wise)
+        F("CARD REPORTS", kids=[F(n, ["rocard-%s-%%" % c]) for c, n in (
+            ("cart", "TOTAL SALE · C-ART"), ("stock0017", "0017 STOCK"), ("stock0006", "0006 STOCK"), ("v01", "V01 > 1 DAY'S"),
+            ("prd0005", "0005 HU MADE VS DISPATCHED"), ("v02", "V02 STOCK"), ("v01prod", "V01 TO 0001 TRANSFER"), ("grtbgt", "GRT BGT VS ACT"),
+            ("score", "SCORE CARD"), ("mgrsc", "CM - ZM SCORECARD STATUS"))]),
+    ]),
     F("HO", kids=[
         F("ABP (ANNUAL BUSINESS PLAN)", kids=[
             F("ANNUAL SALES PLAN", ["annplan-%"]),
