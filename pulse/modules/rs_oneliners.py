@@ -6,8 +6,9 @@ column (gap_one for a gap report, report_one for a detailed one). It opens the s
 TOTAL and one row per territory > zone), or for the manpower plan its TERRITORY WISE tab. The existing entry stays in the Detailed
 column and now opens the detail tab (STORE WISE / DETAIL / the candidate list).
 
-Not given one: DIV / SSN WISE SPACE VS SALE CONTRIBUTION (store-level sheets only, no hierarchy to summarise) and HR RECRUITMENT
-DASHBOARD (a single dashboard tab, already a one-liner).
+DIV / SSN WISE SPACE VS SALE CONTRIBUTION (18-Dec-2026, V64150: "one liner of these two reports"): no territory / zone in their
+data, so their SUMMARY is all stores, one row per DIV / SSN (rs_xpack summary_by), over the DIV WISE / SSN WISE store tab.
+Not given one: HR RECRUITMENT DASHBOARD (a single dashboard tab, already a one-liner).
 
 Runs on every start (rs_subjects.seed); idempotent. A detail entry's url is changed only while it still has the url it had.
 """
@@ -20,12 +21,14 @@ NAMES = {"gnd-gap": rs_xpack.GND_TITLE.upper()}   # its entry is still called GN
 
 def _detail_key(slug):
     p = rs_xpack.PACKS.get(slug)
-    return p.sheet_defs[-1]["key"] if p is not None else "STORE"
+    if p is None:
+        return "STORE"
+    return getattr(p, "ol_detail", None) or p.sheet_defs[-1]["key"]
 
 
 def _has_summary(slug):
     p = rs_xpack.PACKS.get(slug)
-    return p is not None and p.sum_tz is not None
+    return p is not None and (p.sum_tz is not None or bool(getattr(p, "sum_by", None)))
 
 
 def _ol(page, summary, detail):

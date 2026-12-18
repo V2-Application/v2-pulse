@@ -183,8 +183,9 @@
       var j = matchCol(det.columns, c);
       if (j >= 0 && detSub[j] !== null && detSub[j] !== undefined && detSub[j] !== "") return detSub[j];
     }
-    if (c.fmt === "pct") return null;
     var rs = sumBody().filter(keep), s = 0, n = 0;
+    if (rs.length === 1) return rs[0][i];   // one summary row picked (a zone, a DIV): its own values, % included
+    if (c.fmt === "pct") return null;
     rs.forEach(function (r) { var x = Number(r[i]); if (r[i] !== null && r[i] !== "" && isFinite(x)) { s += x; n++; } });
     return n ? s : null;
   }
