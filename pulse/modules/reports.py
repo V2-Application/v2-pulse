@@ -258,7 +258,8 @@ def _load_tree(cur, tree, ctx, section="reports"):
             # 18-Dec-2026: an MIS preset published from the MIS workspace (modules/report_presets.py); the library opens
             # it as a link to its view-only page, drawn by pulse-central.js
             extra = {"url": "/reports?view=preset&item=%s" % i["id"],
-                     "preset": {"api": i.get("preset_api"), "owner": i.get("preset_owner"), "name": i.get("preset_name")}}
+                     "preset": {"api": i.get("preset_api"), "owner": i.get("preset_owner"), "name": i.get("preset_name")},
+                     "matrix": i.get("matrix")}   # the folder column chosen when it was published (migration 0041)
             i["title"] = i["title"] or i.get("preset_name")
         else:
             extra = {"url": pulse_url(i["url"])}  # 09-Dec-2026: stored DataCenter :8875 links -> V2Pulse path

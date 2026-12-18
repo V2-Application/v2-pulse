@@ -285,6 +285,7 @@
           cmd.appendChild(cbtn("trash", s.every(function (x) { return x.i; }) ? "Take out of folder" : "Delete", function () { deleteMany(s); }));
         }
         if (s.length) cmd.appendChild(el("span", { "class": "vr" }));
+        if (!VIEWER) cmd.appendChild(cbtn("upload", "Published to Report library", function () { publishedList(); }));
         cmd.appendChild(cbtn("sort", "Sort", function (b) {
           menu(b, SORTS.map(function (x) { return { label: x[1], on: V.sort === x[0], fn: function () { V.sort = x[0]; saveV(); drawList(); } }; })
             .concat(["-", { label: "Ascending", on: !V.desc, fn: function () { V.desc = false; saveV(); drawList(); } }, { label: "Descending", on: V.desc, fn: function () { V.desc = true; saveV(); drawList(); } }]));
@@ -566,15 +567,83 @@
         var n = fs.reduce(function (a, x) { return a + count(x.f.id); }, 0);
         var txt = (fs.length ? fs.length + " folder" + (fs.length === 1 ? "" : "s") + " (with " + n + " preset link" + (n === 1 ? "" : "s") + " and every sub-folder) will go from the library for everyone. " : "") +
           (is.length ? is.length + " preset" + (is.length === 1 ? "" : "s") + " will be taken out of the folder. " : "") + "The presets themselves stay with their owners.";
-        M.confirm(fs.length ? "Delete?" : "Take out of the folder?", txt, fs.length ? "Delete" : "Take out", true).then(function (y) {
-          if (!y) return;
-          var calls = fs.map(function (x) { return function () { return M.api("DELETE", API + "/folders/" + x.f.id); }; })
-            .concat(is.map(function (x) { return function () { return M.api("DELETE", API + "/items/" + x.i.id); }; }));
-          calls.reduce(function (p, fn) { return p.then(fn); }, Promise.resolve()).then(function () {
-            if (fs.some(function (x) { return x.f.id === cur || path(cur).some(function (p) { return p.id === x.f.id; }); })) { cur = null; M.store.set("plib.folder", null); }
-            M.toast("Done.", "ok"); checked = {}; sel = null; load();
-          }, function (e) { fail(e); load(); });
+        // 18-Dec-2026 (Nikhil: "if I remove presets here, still visible in the Report library?" -> "ask each time"): the
+        // presets going (picked, or inside the folders being deleted) that are also PUBLISHED in the Report library are
+        // listed with a tick box each, to take them out there too (unticked: the Report library keeps them)
+        var keys = {};
+        is.forEach(function (x) { keys[x.i.api + "|" + x.i.owner + "|" + x.i.name] = true; });
+        fs.forEach(function (x) { (function walk(id) { itemsIn(id).forEach(function (i) { keys[i.api + "|" + i.owner + "|" + i.name] = true; }); kids(id).forEach(function (k) { walk(k.id); }); })(x.f.id); });
+        M.get(API + "/rl-all").then(function (r) { return (r.items || []).filter(function (p) { return keys[p.api + "|" + p.owner + "|" + p.name]; }); }, function () { return []; }).then(function (pubs) {
+          var title = fs.length ? "Delete?" : "Take out of the folder?", boxes = [];
+          var body = [el("p", { style: "margin:0", text: txt })];
+          if (pubs.length) {
+            body.push(el("h6", { text: "Also published in the Report library", style: { margin: "14px 0 4px", fontSize: "11px", textTransform: "uppercase", color: "var(--muted)" } }));
+            body.push(el("div", { "class": "muted small", style: { marginBottom: "6px" }, text: "Tick to take them out there too. Unticked, they stay in the Report library (view only)." }));
+            pubs.forEach(function (p) {
+              var cb = p.can_remove ? el("input", { type: "checkbox" }) : null;
+              if (cb) boxes.push({ cb: cb, p: p });
+              body.push(el("label", { style: { display: "flex", gap: "8px", alignItems: "center", padding: "3px 0", cursor: cb ? "pointer" : "default" } }, [cb || el("span", { style: { width: "13px" } }),
+                el("span", { text: p.title + " — " + p.path.join(" › ") + " · " + mxLabel(p.matrix) + (cb ? "" : " (published by " + (p.published_by || "someone else") + " - only they or that department's editors can take it out)") })]));
+            });
+          }
+          var ok = el("button", { type: "button", "class": "btn danger", text: fs.length ? "Delete" : "Take out" }), no = el("button", { type: "button", "class": "btn", text: "Cancel" });
+          var m = M.modal(title, body, [no, ok], { wide: pubs.length > 0 });
+          no.addEventListener("click", function () { m.close(); });
+          ok.addEventListener("click", function () {
+            m.close();
+            var rl = boxes.filter(function (b) { return b.cb.checked; }).map(function (b) { return b.p; });
+            var calls = fs.map(function (x) { return function () { return M.api("DELETE", API + "/folders/" + x.f.id); }; })
+              .concat(is.map(function (x) { return function () { return M.api("DELETE", API + "/items/" + x.i.id); }; }))
+              .concat(rl.map(function (p) { return function () { return M.api("DELETE", API + "/rl-published/" + p.id); }; }));
+            calls.reduce(function (pr, fn) { return pr.then(fn); }, Promise.resolve()).then(function () {
+              if (fs.some(function (x) { return x.f.id === cur || path(cur).some(function (pp) { return pp.id === x.f.id; }); })) { cur = null; M.store.set("plib.folder", null); }
+              M.toast(rl.length ? "Done - also taken out of " + rl.length + " Report library folder" + (rl.length === 1 ? "" : "s") + "." : pubs.length ? "Done - the Report library keeps its copies." : "Done.", "ok");
+              checked = {}; sel = null; load();
+            }, function (e) { fail(e); load(); });
+          });
         });
+      }
+
+      // PUBLISHED TO REPORT LIBRARY (18-Dec-2026, Nikhil): every preset published in Reports > Static reports - also
+      // those in no CENTRAL-REPORTS folder - with its folder and column; change the column or take it out from here
+      function publishedList() {
+        var q2 = el("input", { type: "search", placeholder: "Search by preset, report, department or folder…", "aria-label": "Search published presets", style: { width: "100%" } });
+        var box = el("div", { "class": "plib-pick", style: { maxHeight: "60vh" } }, el("div", { "class": "plib-empty", html: '<span class="spin"></span> Reading…' }));
+        var cnt = el("span", { "class": "muted small", style: { marginRight: "auto" } });
+        var close = el("button", { type: "button", "class": "btn", text: "Close" });
+        var m = M.modal("Published to the Report library", [q2, box], [cnt, close], { wide: true });
+        close.addEventListener("click", function () { m.close(); });
+        var all = [];
+        function paint() {
+          M.clear(box); var qq = q2.value.trim().toLowerCase();
+          var rows = all.filter(function (p) { return !qq || (p.title + " " + p.name + " " + p.report + " " + p.path.join(" ") + " " + p.published_by).toLowerCase().indexOf(qq) >= 0; });
+          cnt.textContent = rows.length + " of " + all.length + " published";
+          if (!rows.length) { box.appendChild(el("div", { "class": "plib-empty", text: all.length ? "Nothing matches." : "No preset has been published to the Report library yet." })); return; }
+          var tb = el("tbody");
+          box.appendChild(el("table", { "class": "plib-t" }, [el("thead", {}, el("tr", {}, ["Preset", "Report", "Department › folder", "Column", "Published by", ""].map(function (h) { return el("th", { text: h }); }))), tb]));
+          rows.forEach(function (p) {
+            var col = el("td");
+            if (p.can_remove) {
+              var ms = el("select", { "aria-label": "Column", style: { fontSize: "12px" } });
+              if (!p.matrix) ms.appendChild(el("option", { value: "", text: "by its name" }));
+              MX.forEach(function (x) { ms.appendChild(el("option", { value: x[0], text: x[1], selected: p.matrix === x[0] ? "selected" : null })); });
+              ms.addEventListener("change", function () { if (!ms.value) return; M.api("PUT", API + "/rl-published/" + p.id, { matrix: ms.value }).then(function () { p.matrix = ms.value; M.toast("Now under " + mxLabel(ms.value) + ".", "ok"); }, fail); });
+              col.appendChild(ms);
+            } else col.textContent = mxLabel(p.matrix);
+            var act = el("td", { "class": "act" });
+            if (p.can_remove) {
+              var x = el("button", { type: "button", title: "Take out of the Report library", "aria-label": "Take out" }, [M.icon("trash", 14)]);
+              x.addEventListener("click", function () { rlTakeOut(p, function () { all = all.filter(function (y) { return y.id !== p.id; }); paint(); }); });
+              act.appendChild(x);
+            }
+            tb.appendChild(el("tr", { "class": p.missing ? "plib-it miss" : "" }, [
+              el("td", {}, el("div", { "class": "nm" }, [icoP(14), el("span", { "class": "nmx", text: p.title + (p.missing ? " (no longer saved)" : ""), title: p.name + " · saved by " + p.owner_name })])),
+              el("td", { "class": "sub", text: p.report }), el("td", { "class": "sub", text: p.path.join(" › ") }), col,
+              el("td", { "class": "sub", text: p.mine ? "You" : p.published_by }), act]));
+          });
+        }
+        q2.addEventListener("input", M.debounce ? M.debounce(paint, 150) : paint);
+        M.get(API + "/rl-all").then(function (r) { all = r.items || []; paint(); }, function (e) { M.clear(box).appendChild(el("div", { "class": "notice bad", text: e.message })); });
       }
       // ADD PRESETS: every preset of every explorer (yours and everyone's shared ones), by report; tick and Add
       function addPresets() {
@@ -622,6 +691,10 @@
       // workspace"): a preset is published into any Report library > Static reports folder (any department, Central or
       // custom tree). There it opens VIEW ONLY - also for people without MIS access. Server: modules/report_presets.py ──
       var RL = null;   // {trees, folders} - read once per visit
+      // 18-Dec-2026 (Nikhil: "ask me also where to show - report or gap, one liner or detail"): the folder's four columns
+      var MX = [["report_one", "Report · One liner"], ["report_detail", "Report · Detailed"], ["gap_one", "Gap · One liner"], ["gap_detail", "Gap · Detailed"]];
+      function mxLabel(k) { var m = MX.filter(function (x) { return x[0] === k; })[0]; return m ? m[1] : "by its name"; }
+      function mxGuess(name) { var gap = /GAP/i.test(name), one = /ONE\s*-?\s*LINER/i.test(name); return (gap ? "gap" : "report") + (one ? "_one" : "_detail"); }
       function rlTargets() { return RL ? Promise.resolve(RL) : M.get(API + "/rl-targets").then(function (r) { RL = r; return r; }); }
       function rlList(it) { return M.get(API + "/rl-published?api=" + encodeURIComponent(it.api) + "&owner=" + encodeURIComponent(it.owner) + "&name=" + encodeURIComponent(it.name)).then(function (r) { return r.items || []; }); }
       function rlTakeOut(p, after) {
@@ -634,8 +707,16 @@
         M.clear(box);
         if (!items.length) { box.appendChild(el("div", { "class": "muted", text: "Not in the Report library yet." })); return; }
         items.forEach(function (p) {
-          var row = el("div", { style: { display: "flex", alignItems: "center", gap: "6px", padding: "3px 0" } }, [icoF(14), el("span", { style: { flex: "1", minWidth: "0", wordBreak: "break-word" }, text: p.path.join(" › ") + (p.title && p.title !== it.name ? " (as “" + p.title + "”)" : "") })]);
+          var row = el("div", { style: { display: "flex", alignItems: "center", gap: "6px", padding: "3px 0" } }, [icoF(14), el("span", { style: { flex: "1", minWidth: "0", wordBreak: "break-word" }, text: p.path.join(" › ") + (p.title && p.title !== it.name ? " (as “" + p.title + "”)" : "") + (p.can_remove ? "" : " · " + mxLabel(p.matrix)) })]);
           if (p.can_remove) {
+            var ms = el("select", { "aria-label": "Column in the folder", title: "Column in the folder", style: { maxWidth: "150px", fontSize: "12px" } });
+            if (!p.matrix) ms.appendChild(el("option", { value: "", text: "Column: by its name" }));
+            MX.forEach(function (m) { ms.appendChild(el("option", { value: m[0], text: m[1], selected: p.matrix === m[0] ? "selected" : null })); });
+            ms.addEventListener("change", function () {
+              if (!ms.value) return;
+              M.api("PUT", API + "/rl-published/" + p.id, { matrix: ms.value }).then(function () { p.matrix = ms.value; M.toast("Now shown under " + mxLabel(ms.value) + " in " + p.path.join(" › ") + ".", "ok"); }, fail);
+            });
+            row.appendChild(ms);
             var x = el("button", { type: "button", "class": "btn sm ghost", title: "Take out of this folder", "aria-label": "Take out of this folder" }, [M.icon("x", 13)]);
             x.addEventListener("click", function () { rlTakeOut(p, function () { rlList(it).then(function (l) { rlRows(box, it, l); }); }); });
             row.appendChild(x);
@@ -656,12 +737,22 @@
         var fold = el("select", { "aria-label": "Folder", size: "10", style: { width: "100%", marginTop: "4px" } });
         var ttl = el("input", { type: "text", maxlength: "120", value: it.name, "aria-label": "Name in the Report library", style: { width: "100%" } });
         var have = el("div", { "class": "muted small", html: '<span class="spin"></span>' });
+        var guess = mxGuess(it.name), mxBox = el("div", { role: "radiogroup", "aria-label": "Show as", style: { display: "grid", gridTemplateColumns: "auto 1fr 1fr", gap: "4px 14px", alignItems: "center", marginTop: "2px" } });
+        [["report", "Report"], ["gap", "Gap"]].forEach(function (g) {
+          mxBox.appendChild(el("b", { text: g[1], style: { fontSize: "13px" } }));
+          [["one", "One liner"], ["detail", "Detailed"]].forEach(function (d) {
+            var v = g[0] + "_" + d[0];
+            mxBox.appendChild(el("label", { style: { display: "flex", gap: "6px", alignItems: "center", cursor: "pointer" } }, [el("input", { type: "radio", name: "plib-mx", value: v, checked: v === guess ? "checked" : null }), el("span", { text: d[1] })]));
+          });
+        });
+        function mxVal() { var r = mxBox.querySelector("input:checked"); return r ? r.value : ""; }
         var ok = el("button", { type: "button", "class": "btn primary", text: "Publish", disabled: "disabled" }), no = el("button", { type: "button", "class": "btn", text: "Cancel" });
         var m = M.modal("Publish “" + it.name + "” to the Report library", [
           el("div", { "class": "muted small", style: { marginBottom: "8px" }, text: it.report + " · saved by " + (it.owner === D.me ? "you" : it.owner_name) + ". It shows in the folder you pick under Reports › Static reports, view only for everyone who can see that folder (MIS access not needed). It stays a link: when " + (it.owner === D.me ? "you update" : "its owner updates") + " the preset, the Report library shows the change." }),
           el("label", { "class": "muted small", text: "Department / section" }), tree,
           el("label", { "class": "muted small", style: { display: "block", marginTop: "8px" }, text: "Folder" }), fold,
           el("label", { "class": "muted small", style: { display: "block", marginTop: "8px" }, text: "Name shown in the folder" }), ttl,
+          el("label", { "class": "muted small", style: { display: "block", marginTop: "10px" }, text: "Show as (the folder's columns)" }), mxBox,
           el("h6", { text: "Already published in", style: { margin: "12px 0 4px", fontSize: "11px", textTransform: "uppercase", color: "var(--muted)" } }), have], [no, ok], { wide: true });
         no.addEventListener("click", function () { m.close(); });
         var T = null;
@@ -686,8 +777,8 @@
         ok.addEventListener("click", function () {
           if (!fold.value) return;
           var where = tree.options[tree.selectedIndex].text + " › " + fold.options[fold.selectedIndex].text.trim();
-          M.action(ok, "Publishing…", function () { return M.post(API + "/rl-publish", { api: it.api, owner: it.owner, name: it.name, folder_id: fold.value, title: ttl.value.trim() || null }); }).then(function () {
-            M.toast("Published in Reports › Static reports › " + where + " - view only there.", "ok"); refreshHave(); drawPane();
+          M.action(ok, "Publishing…", function () { return M.post(API + "/rl-publish", { api: it.api, owner: it.owner, name: it.name, folder_id: fold.value, title: ttl.value.trim() || null, matrix: mxVal() }); }).then(function () {
+            M.toast("Published in Reports › Static reports › " + where + " under " + mxLabel(mxVal()) + " - view only there.", "ok"); refreshHave(); drawPane();
           }, function () { /* toasted */ });
         });
       }
