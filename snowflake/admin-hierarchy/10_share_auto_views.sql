@@ -1,4 +1,4 @@
--- 10: Share files -> V2Pulse, automatically (Project, Project Planning and, from 18-Dec-2026, Loss Prevention)
+-- 10: Share files -> V2Pulse, automatically (Project and Project Planning)
 -- Why: the share reports were built once (12-Nov-2026). 932 files copied from the share after that got folders in V2Pulse
 --      but no report. This builds a view for every new share sheet, every hour; the V2Pulse job "share_auto_sync"
 --      (pulse/modules/share_auto.py) then files each view as a master in the Project tree under the same share folder path.
@@ -129,9 +129,10 @@ function colExpr(j, isDate, name) {
          "else " + v + ' end as "' + name + '"';
 }
 var REG = 'V2RETAIL.PULSE.SHARE_AUTO_SHEET', ROWS = 'V2RETAIL.PULSE.SHARE_AUTO_ROWS', RAW = 'V2RETAIL.BRONZE.DEPT_DASHBOARD_RAW';
-// Departments whose share copies get auto views, and the view-name prefix of each. LOSS PREVENTION (18-Dec-2026): the Audit
-// team's \\file\AUDIT\LOSS PRIVINTION DATA FOR THE SNOW FLAK\<folder>\... files; REL_FILE starts at <folder> (MASTER\x.xlsx).
-var DEPTS = "'PROJECT', 'PROJECT PLANNING', 'LOSS PREVENTION'";
+// Departments whose share copies get auto views, and the view-name prefix of each. LOSS PREVENTION is deliberately NOT here
+// (18-Dec-2026): its workbooks hold DVR passwords and Aadhaar/PAN numbers, so its reports come from the cleaned BRONZE.LP_*
+// tables (lp_master_tracker_sf.sql) through PULSE.V_LP_* views instead. LP_ROOT / LPM_ stay only for REL_FILE of old rows.
+var DEPTS = "'PROJECT', 'PROJECT PLANNING'";
 var PREFIX = {'PROJECT': 'PRM_', 'PROJECT PLANNING': 'PLM_', 'LOSS PREVENTION': 'LPM_'};
 var LP_ROOT = "'LOSS PRIVINTION DATA FOR THE SNOW FLAK' || chr(92)";
 var out = {registered: 0, rows_rebuilt: false, created: 0, empty: 0, errors: []};
@@ -232,10 +233,10 @@ alter task V2RETAIL.PULSE.TASK_SHARE_AUTO_VIEWS resume;
 --      and contains(v.view_definition, replace(g.FILE_PATH, chr(92), chr(92) || chr(92)) || '''')
 --      and contains(v.view_definition, '''' || g.SHEET_NAME || ''''));
 --
--- 18-Dec-2026 (Loss Prevention MASTER folder): re-run only the "create or replace procedure" above; table, grants and task
--- are unchanged. The Loss Prevention rows reach BRONZE.DEPT_DASHBOARD_RAW once the copier's MASTER.xlsx lists
--- \\file\AUDIT\LOSS PRIVINTION DATA FOR THE SNOW FLAK\MASTER (snowflake/dept-dashboards). Project / Project Planning
--- behave exactly as before (same filter, same REL_FILE, same view names).
+-- 18-Dec-2026 (afternoon): LOSS PREVENTION taken out of DEPTS again. Re-run only the "create or replace procedure" above;
+-- table, grants and task are unchanged, and Project / Project Planning behave exactly as before. No LOSS PREVENTION sheet was
+-- ever registered (the copier had not loaded that share yet), so there is nothing to drop. Check after deploying:
+--   select count(*) from V2RETAIL.PULSE.SHARE_AUTO_SHEET where DEPT = 'LOSS PREVENTION';   -- 0
 --
 -- Check:  call V2RETAIL.PULSE.SP_SHARE_AUTO_VIEWS(400);
 --         select RESULT, count(*) from V2RETAIL.PULSE.SHARE_AUTO_SHEET group by 1;

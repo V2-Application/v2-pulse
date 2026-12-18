@@ -56,8 +56,14 @@
     "37c83146-4448-4107-a427-77f591106879": { url: "/mis/tna-grc-explorer?embed=1&rpt=raisedlt7", card: /^PO RAISED WITH DEL AGEING LESS THAN 7 DAYS$/i, page: 0, need: "RL_STD" },
     "05f2a274-cc2f-4313-944d-536fc1903143": { url: "/mis/tna-grc-explorer?embed=1&rpt=proc7d", card: /^PROCESS STATUS AGEING GREATER THAN 7 DAYS$/i, page: 0, need: "PS_STD" },
     "64ffb1a4-c215-487d-b5b7-5ced61175a06": { url: "/mis/tna-grc-explorer?embed=1&rpt=vndconf2d", card: /^VEND PO CONF PENDING GREATER THAN 2 DAYS$/i, page: 0, need: "VC_STD" },
-    // tr29 (18-Dec-2026, B&M > T&A > PP): T&A GAP - PP RECEIVE AT V2 ABOVE 02 DAYS (server P1_GAPS "PR")
-    "b6afeb88-290c-4b2d-8d9a-810b59c47519": { url: "/mis/tna-grc-explorer?embed=1&rpt=pprcv2d", card: /^PP RECEIVE AT V2 ABOVE 02 DAYS$/i, page: 0, need: "PR_STD" }
+    // tr29 (18-Dec-2026, B&M > T&A > PP): PP RECEIVE AT V2 > 02 DAYS (server P1_GAPS "PR"; tr31: renamed from ... ABOVE 02 DAYS)
+    "b6afeb88-290c-4b2d-8d9a-810b59c47519": { url: "/mis/tna-grc-explorer?embed=1&rpt=pprcv2d", card: /^PP RECEIVE AT V2 > 02 DAYS$/i, page: 0, need: "PR_STD" },
+    // tr30 (18-Dec-2026, B&M > T&A > PP): PP APPROVAL DONE > 1 DAY (server P1_GAPS "AP")
+    "a0b99176-aebe-4838-a822-77a380fe5901": { url: "/mis/tna-grc-explorer?embed=1&rpt=ppappr1d", card: /^PP APPROVAL DONE > 1 DAY$/i, page: 0, need: "AP_STD" },
+    // tr32 (18-Dec-2026, B&M > T&A > PP): PP REJECTED > 1 DAYS (server P1_GAPS "RJ")
+    "41e11f23-d944-43c1-a04b-a60ed7e0c75c": { url: "/mis/tna-grc-explorer?embed=1&rpt=pprej1d", card: /^PP REJECTED > 1 DAYS$/i, page: 0, need: "RJ_STD" },
+    // tr33 (18-Dec-2026, B&M > T&A > PP): PP DISPATCH BY V2 > 03 DAYS (server P1_GAPS "DS")
+    "e69273c5-22ef-4eea-976a-c80ed1362f36": { url: "/mis/tna-grc-explorer?embed=1&rpt=ppdisp3d", card: /^PP DISPATCH BY V2 > 03 DAYS$/i, page: 0, need: "DS_STD" }
   };
   // tr8 (02-Dec-2026, Pinku: "on reload the report shows the OLD UI first"): the report draws its own fallback table
   // (~0.3 s) before the two server checks below finish (~0.8 s, longer when V2Pulse is busy). Now:

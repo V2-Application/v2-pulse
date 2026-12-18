@@ -17,6 +17,15 @@ import time
 from .mis_explorer_engine import Explorer, make_reader
 from .mis_tna_grc_cols import COLUMNS, LEVELS as _LEVELS, DATE_MONTHS
 
+# 18-Dec-2026 (B&M > T&A > PP, user: "ADD a new column with name OVER-AGING" on PP RECEIVE / PP APPROVAL): days in the
+# current status up to the report date = AS_OF - C STAT DATE (15-Dec on 18-Dec = 3). RTNG AGING (CRNT_STAT_AGEING) is
+# the SRM portal's own number, counted to the day before (= 2) and shared by every T&A report, so it stays as it is.
+# Right after RTNG AGING; the page shows it only on the views in stmj-explorer.js OVER_AGING_VIEWS (hidden elsewhere).
+# OVER_AGING_D is made in _src(). mis_tna_grc_cols.py is generated, so the column is added here.
+COLUMNS.insert(next(i for i, c in enumerate(COLUMNS) if c["id"] == "x_crnt_stat_ageing") + 1,
+               {"id": "x_over_aging", "col": "OVER_AGING_D", "label": "OVER-AGING", "kind": "measure", "fmt": "q",
+                "qty": False, "sql": "MAX(OVER_AGING_D)", "band": "PART-B AGEING / STATUS", "shown": True})
+
 SCH = "V2RETAIL.PULSE"
 VIEW_ = f"{SCH}.V_BI_TNA_GRC_PEND_RPT"
 # the three month filters on dates (Vaibhav point 4): YYYY-MM of the date, next to the date itself
@@ -199,10 +208,22 @@ P1_GAPS = [
      [("8-15 DAYS", 15), ("16-30 DAYS", 30), ("ABOVE 30 DAYS", None)]),
     ("VC", "vndconf2d", "> 2", _P1_ST(["PO Created"]) + " AND r.CRNT_STAT_AGEING > 2", "r.CRNT_STAT_AGEING",
      [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
-    # 18-Dec-2026 (B&M > T&A > PP): T&A GAP - PP RECEIVE AT V2 ABOVE 02 DAYS - CRNT STAT PP Receive at V2 Done and
-    # C STAT DATE more than 2 days before the report date (report 18-Dec -> 15-Dec or older)
-    ("PR", "pprcv2d", "> 2", _P1_ST(["PP Receive at V2 Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
+    # 18-Dec-2026 (B&M > T&A > PP): PP RECEIVE AT V2 > 02 DAYS - CRNT STAT PP Receive at V2 Done and
+    # C STAT DATE 3 or more days before the report date (report 18-Dec -> 15-Dec or older; user 18-Dec: "from 3 days")
+    ("PR", "pprcv2d", ">= 3", _P1_ST(["PP Receive at V2 Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 3",
      "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 18-Dec-2026 (B&M > T&A > PP): PP APPROVAL DONE > 1 DAY - CRNT STAT PP Approval Done and C STAT DATE
+    # 1 day before the report date (report 18-Dec -> 17-Dec or older; user 18-Dec: >= 1, was > 1)
+    ("AP", "ppappr1d", ">= 1", _P1_ST(["PP Approval Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 1",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("1-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 18-Dec-2026 (B&M > T&A > PP): PP REJECTED > 1 DAYS - same rule as PP APPROVAL DONE (C STAT DATE 1 or more days
+    # before the report date); "PP Rejected Done" too, in case SRM renames it like the other PP stages (10-Dec)
+    ("RJ", "pprej1d", ">= 1", _P1_ST(["PP Rejected", "PP Rejected Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 1",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("1-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 18-Dec-2026 (B&M > T&A > PP): PP DISPATCH BY V2 > 03 DAYS - CRNT STAT PP Send to V2 Done (user: "mapped with PP send
+    # to V2 Done") and C STAT DATE more than 3 days before the report date = from 4 days (report 18-Dec -> 14-Dec or older)
+    ("DS", "ppdisp3d", "> 3", _P1_ST(["PP Send to V2 Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 3",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("4-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
 ]
 
 
@@ -217,7 +238,7 @@ GAP_DIMS = GAP_DIMS + [d for t, *_x in P1_GAPS for d in ((f"{t}_STD_DEGREE", "ST
 
 
 def _src():
-    return f"(SELECT r.*, {_MTH}, {_GAP} FROM {_USE['view']} r)"
+    return f"(SELECT r.*, {_MTH}, {_GAP}, DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) AS OVER_AGING_D FROM {_USE['view']} r)"
 
 
 TOKENS = ["M0", "M1", "M2", "M3", "M4", "M5"]   # {M0}.. in headings = the report's month labels (NOV-26, DEC-26 ..)
@@ -325,7 +346,7 @@ for _t, _k, _std, _c, _v, _r in P1_GAPS:   # T&A GAP (P1) reports (08-Dec-2026)
     LEVELS[f"{_t}_STD"] = ("STD DEGREE", f"{_t}_STD_DEGREE", None)
     _RANGE_ORDER[f"{_t}_RANGE"] = "CASE K " + " ".join(f"WHEN '{lab}' THEN {i + 1}" for i, (lab, _h) in enumerate(_r)) + " ELSE 9 END"
 
-EXP = Explorer(
+_EXP_KW = dict(
     key="tnagrc", prefix="/api/v1/mis/tna-grc-explorer", name="T&A GRC Pending Explorer", read=_read, connect=_connect,
     meta=_meta, source=lambda ready: _src(), source_label="PULSE.V_BI_TNA_GRC_PEND_HIST (T&A GRC-PEND, Excel lines)",
     levels=LEVELS,
@@ -349,7 +370,14 @@ EXP = Explorer(
     level_order=dict({k: "1" for k in LEVELS}, **_RANGE_ORDER),   # ranges in their own order (01-Dec-2026)
     search=["VENDOR", "MAJOR_CATEGORY", "SUB_DIVISION", "STATUS", "SITE"], rank_sql="COUNT(*)",
     sort_re=r"^x_s_no$", file_stem="TNA_GRC_PEND")
-_engine_config = EXP.config
+EXP = Explorer(**_EXP_KW)
+# PP GAP REPORTS (18-Dec-2026, user: "give PP reports their own layout, only V20888 saves"): the B&M > T&A > PP gap views
+# (stmj-explorer.js PP_VIEWS: PP RECEIVE / APPROVAL / REJECTED / DISPATCH) read the same grid through this second explorer -
+# same data, levels and rules, but its own "Save for everyone" layout (TNA_GRC_PP_EXP_CONFIG, started as a copy of
+# TNA_GRC_EXP_CONFIG on 18-Dec) that only V20888 may save. The main GRC PEND report and the other gap views keep EXP's.
+EXP_PP = Explorer(**dict(_EXP_KW, key="tnagrcpp", prefix="/api/v1/mis/tna-grc-pp-explorer",
+                         name="T&A GRC Pending Explorer - PP gap reports", cfg_table=f"{SCH}.TNA_GRC_PP_EXP_CONFIG"))
+EXP_PP.cfg_editors = {"V20888"}
 
 
 def _default_layout():
@@ -363,15 +391,18 @@ def _default_layout():
             "frozen": {"_d_PO_NO": 1, "_d_SITE_CD": 1, "_d_VND_DZN_NO": 1, "_d_VENDOR_NAME": 1}}
 
 
-def _config(refresh=False):
-    """Until an admin saves a layout of their own, the Excel's opening view is the layout (nothing is written)."""
-    v = _engine_config(refresh)
-    if not v.get("updated_by"):
-        v = dict(v, layout=dict(_default_layout(), **(v.get("layout") or {})))
-    return v
+def _with_default(engine_config):
+    def _config(refresh=False):
+        """Until an admin saves a layout of their own, the Excel's opening view is the layout (nothing is written)."""
+        v = engine_config(refresh)
+        if not v.get("updated_by"):
+            v = dict(v, layout=dict(_default_layout(), **(v.get("layout") or {})))
+        return v
+    return _config
 
 
-EXP.config = _config
+EXP.config = _with_default(EXP.config)
+EXP_PP.config = _with_default(EXP_PP.config)
 
 # ── WARM-UP (19-Nov-2026): the first viewer of the day would pay Snowflake's cold start (3-5 s). After each T&A build
 # (the report task runs 09:15 - 12:15 IST) the two opening views - GRC PEND CLR and REVALIDATION, page 1 sorted by PO -
@@ -414,3 +445,4 @@ def _warm_loop():
 threading.Thread(target=_warm_loop, name="tna-grc-warm", daemon=True).start()
 
 router = EXP.router
+router_pp = EXP_PP.router   # PP gap reports' own layout (18-Dec-2026)

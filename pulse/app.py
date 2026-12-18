@@ -26,6 +26,7 @@ from .modules import krvw   # SCM > RDC-OPS > 10 COMMANDMENTS > YES/NO: NEW-KARM
 from .modules import bmtt   # B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR), 2026-12-16
 from .modules import dwrxlx
 from .modules import rocards   # Retail Ops Dashboard card reports (/ro-card/<card>), 2026-12-17
+from .modules import itinfra   # IT > HO IT INFRA REPORT (/it-infra), 2026-12-18
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
 from .modules import bgvx
@@ -110,8 +111,9 @@ mis.include(app)   # MIS engine routes (copied from DFS) behind V2Pulse sign-in 
 from .modules import report_presets   # noqa: E402 - 18-Dec-2026: MIS presets published into Static reports folders
 app.include_router(report_presets.mis_router)
 app.include_router(report_presets.router)
-from .modules import mis_sf_table   # noqa: E402 - 18-Dec-2026: Snowflake tables / views added as presets (read-only grid)
+from .modules import mis_sf_table   # noqa: E402 - 18-Dec-2026: Snowflake tables / views added as presets (each a MIS explorer)
 app.include_router(mis_sf_table.router)
+mis_sf_table.mount(app)   # the added tables' explorers: /api/v1/mis/sf-x/<schema.name>/...
 app.include_router(rxl.router)   # RXL report page API (/api/v1/rxl): sale vs budget, LYSP same day / festival / custom
 app.include_router(rhd.router)   # Retail Head Dashboard API (/api/v1/retail-head): Retail Mother Dashboard
 app.include_router(cxo.router)   # CXO dashboards API (/api/v1/cxo): CEO Command Centre snapshot
@@ -135,6 +137,7 @@ for _r in sopchk.karma_routers:   # Central > KARMA: Emp Report / Detailed / All
     app.include_router(_r)
 app.include_router(sopchk.lart_router)   # L-ART TAGGING REPORT (/api/v1/lart-tagging)
 app.include_router(rocards.router)   # Retail Ops Dashboard card reports (/api/v1/ro-card/<card>)
+app.include_router(itinfra.router)   # IT > HO IT INFRA REPORT (/api/v1/it-infra)
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
@@ -642,6 +645,12 @@ def rocard_page(card: str):
     return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
+# IT > HO IT INFRA REPORT (18-Dec-2026): the Retail Ops report page with a tile strip, on /api/v1/it-infra (modules/itinfra.py)
+@app.get("/it-infra", include_in_schema=False)
+def itinfra_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "itinfra", "index.html"))
+
+
 # INSTALLED FIXTURE VS BGT FIX GAP REPORT (15-Dec-2026): the same page on /api/v1/inst-fix-gap (modules/instfix.py)
 @app.get("/inst-fix-gap", include_in_schema=False)
 def instfix_page():
@@ -773,8 +782,10 @@ _RS_RECRUIT_TREE = {"SUMMARY": "rc-summary", "PENDING": "rc-pending", "DONE": "r
 
 
 @app.get("/hr-manpower-plan", include_in_schema=False)
-def rs_manpower_page():
+def rs_manpower_page(request: Request):
     from fastapi.responses import RedirectResponse
+    if request.query_params.get("view") == "oneliner":   # 18-Dec-2026: its ONE LINER (rs_oneliners.py) - the page, in the one-liner layout
+        return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "index.html"))
     return RedirectResponse("/mis/hr-manpower-plan", status_code=302)
 
 
@@ -782,6 +793,8 @@ def rs_manpower_page():
 @app.get("/retail-recruitment-tracker", include_in_schema=False)
 def rs_recruit_page(request: Request):
     from fastapi.responses import RedirectResponse
+    if request.query_params.get("view") == "oneliner":   # 18-Dec-2026: its ONE LINER, as the manpower plan's
+        return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "recruit.html"))
     rpt = _RS_RECRUIT_TREE.get((request.query_params.get("sheet") or "SUMMARY").upper(), "rc-summary")
     return RedirectResponse("/mis/hr-recruit?rpt=" + rpt, status_code=302)
 
@@ -790,7 +803,8 @@ def rs_recruit_page(request: Request):
 @app.get("/rsmp/{name}", include_in_schema=False)
 def rs_grid_asset(name: str):
     types = {"rs-grid.css": "text/css", "rs-grid.js": "text/javascript", "scm-veh-kpi.js": "text/javascript",
-             "scm-master-kpi.js": "text/javascript"}
+             "scm-master-kpi.js": "text/javascript",
+             "oneliner.js": "text/javascript", "oneliner.css": "text/css"}   # 18-Dec-2026: Retail Support one-liner layout (?view=oneliner)
     if name not in types:
         raise HTTPException(404, "Not found")
     return FileResponse(os.path.join(os.path.dirname(__file__), "rsmp", name), media_type=types[name], headers={"Cache-Control": "no-cache"})
@@ -849,10 +863,11 @@ def scm_master_page(code: str):
 # GND GAP - DETAILED GRID -> "Installed vs Current GND Gap Report" in the NAPS BGT vs ACT design (16-Dec-2026, V64150): the library
 # entry (url /mis/gnd-gap) opens the new page. Declared before the /mis catch-all; the MIS grid's API stays.
 @app.get("/mis/gnd-gap", include_in_schema=False)
-def rs_gnd_gap_page():
+def rs_gnd_gap_page(request: Request):
     from fastapi.responses import RedirectResponse
     from .modules import rs_xpack
-    return RedirectResponse("/rs/" + rs_xpack.GND_SLUG, status_code=302)
+    q = request.url.query   # 18-Dec-2026: keeps ?sheet= (the library's Detailed entry opens STORE WISE, rs_oneliners.py)
+    return RedirectResponse("/rs/" + rs_xpack.GND_SLUG + ("?" + q if q else ""), status_code=302)
 
 
 # Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT, same design: /api/v1/offer-letter-gap-report.
@@ -988,5 +1003,5 @@ def spa(path: str):
 
 # 18-Dec-2026: dev deploys #139-#142 failed with "RecursionError ... merged_lifespan" at start-up. FastAPI wraps the start-up
 # handler once per include_router (483 routers, 962 levels deep after the SCM master reports), past Python's recursion limit.
-# None of the included routers has its own start-up / shutdown code, so the start-up is just V2Pulse's own lifespan above.
+# None of the included routers has its own start-up / shutdown code, so the start-up is just V2Pulse's own lifespan above. Keep this at the very end of the file.
 app.router.lifespan_context = lifespan

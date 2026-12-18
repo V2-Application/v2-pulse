@@ -61,6 +61,8 @@
       c.setAttribute("data-alcx", "1"); c.style.display = "none";
       var p = c.previousElementSibling; if (p && p.tagName === "P") p.style.display = "none";
       var src = m[0] + (m[0].indexOf("embed=") < 0 ? (m[0].indexOf("?") < 0 ? "?embed=1" : "&embed=1") : "");
+      // 18-Dec-2026: the PP SAMPLE DETAILED REPORT opened with ?rpt=<tab>&ppj=<slicers> (the PP dashboard's bars) - passed to the frame
+      if (/\/mis\/pp-report/.test(m[0])) { var sp0 = new URLSearchParams(location.search); ["rpt", "ppj"].forEach(function (k) { if (sp0.get(k)) src += "&" + k + "=" + encodeURIComponent(sp0.get(k)); }); }
       var f = document.createElement("iframe");
       f.src = src; f.title = /pp-dashboard/.test(m[0]) ? "PP SAMPLE DASHBOARD" : /pp-summary/.test(m[0]) ? "PP SAMPLE SUMMARY REPORT" : /pp-report/.test(m[0]) ? "PP SAMPLE DETAILED REPORT" : /asn-dashboard/.test(m[0]) ? "ASN DASHBOARD" : /asn-summary/.test(m[0]) ? "ASN DAILY SUMMARY REPORT" : /asn-report/.test(m[0]) ? "ASN DETAILED REPORT" : /hr-gap/.test(m[0]) ? "Retail HR gap report" : /scm-summary/.test(m[0]) ? "CENTRAL SCM SUMMARY RPT" : /(pln|stk-plan)-explorer|stk-plan-(dc|mrst-gap-\w+|mrdc-gap-\w+)/.test(m[0]) ? "Planning explorer" : "Allocation explorer"; f.className = "alcx-frame";
       f.style.cssText = "display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:10px;background:var(--surface,#fff)";

@@ -214,8 +214,7 @@
   var LINK_MATRIX = [["/reports/dynamic/f7cb2540-0b54-4563-bb47-1a391e293e50", "report_one"],   // LIVE GRC TRACKER (B&M > T&A)
                      ["/reports/dynamic/92ae0cc5-738e-4725-8d5c-228830a4da55", "gap_one"],      // 04-Dec-2026: T&A GAP REPORT - PARAMETER WISE (B&M > T&A)
                      ["/mis/hr-retail", "report_detail"],   // 10-Dec-2026 V64150: HR RETAIL - STORE ONE LINER (TREE) (Retail Support > 03-RETAIL HR), opens directly
-                     ["/mis/ppt-oneliner", "gap_one"],      // 17-Dec-2026 piyush: PPT TO PO - ONE LINER (B&M > PRESENTATION > PPT TO PO) on the Gap side
-                     ["/reports/dynamic/b6afeb88-290c-4b2d-8d9a-810b59c47519", "gap_detail"]];   // 18-Dec-2026: PP RECEIVE AT V2 ABOVE 02 DAYS (B&M > T&A > PP), no GAP in its name
+                     ["/mis/ppt-oneliner", "gap_one"]];     // 17-Dec-2026 piyush: PPT TO PO - ONE LINER (B&M > PRESENTATION > PPT TO PO) on the Gap side
   function linkMatrix(it) {
     var u = String((it && it.url) || "");
     for (var k = 0; k < LINK_MATRIX.length; k++) if (u.indexOf(LINK_MATRIX[k][0]) >= 0) return MATRIX_KEYS.indexOf(LINK_MATRIX[k][1]);
@@ -3724,12 +3723,16 @@
 // The redirect is here, not in the nav database, so it goes live together with the tree's code.
 (function () {
   // 15-Dec-2026: the Retail Support gap masters open their Retail Ops design page (pulse/modules/rs_xpack.py, /rs/<slug>)
-  var TREE = { "/masters/view/hr-local-staff-bgv-gap-report": "/rs/local-staff-bgv-gap",
-               "/masters/view/hr-seat-bgt-vs-act": "/rs/seat-bgt-vs-act", "/masters/view/hr-naps-bgt-vs-act": "/rs/naps-bgt-vs-act",
-               "/masters/view/hr-geo-attendance": "/rs/geo-attendance-gap", "/masters/view/hr-punch-location-gap": "/rs/punch-location-gap",
-               "/masters/view/hr-mngmt-gap-report": "/rs/management-gap", "/masters/view/hr-non-mngmt-gap-report": "/rs/non-management-gap" };
+  // 18-Dec-2026: they are the Detailed entries - they open the STORE WISE (punch: DETAIL) tab; '<NAME> - ONE LINER' opens the
+  // SUMMARY (pulse/modules/rs_oneliners.py). A ?sheet= on the master's address still wins.
+  var TREE = { "/masters/view/hr-local-staff-bgv-gap-report": "/rs/local-staff-bgv-gap?sheet=STORE",
+               "/masters/view/hr-seat-bgt-vs-act": "/rs/seat-bgt-vs-act?sheet=STORE", "/masters/view/hr-naps-bgt-vs-act": "/rs/naps-bgt-vs-act?sheet=STORE",
+               "/masters/view/hr-geo-attendance": "/rs/geo-attendance-gap?sheet=STORE", "/masters/view/hr-punch-location-gap": "/rs/punch-location-gap?sheet=DETAIL",
+               "/masters/view/hr-mngmt-gap-report": "/rs/management-gap?sheet=STORE", "/masters/view/hr-non-mngmt-gap-report": "/rs/non-management-gap?sheet=STORE",
+               // 18-Dec-2026: HRMS INACTIVE VS LAST PUNCH - ABSCONDING GAP REPORT (employee rows: DETAIL)
+               "/masters/view/hr-inactive-lpunch-absc-gap": "/rs/inactive-lpunch-absconding-gap?sheet=DETAIL" };
   function to(path) { return TREE[String(path || "").replace(/\/+$/, "")]; }
-  function check() { var t = to(location.pathname); if (t) location.replace(t + location.search); }
+  function check() { var t = to(location.pathname); if (t) location.replace(location.search ? t.split("?")[0] + location.search : t); }
   // links to the flat master go straight to the tree (no flash of the flat page)
   document.addEventListener("click", function (e) {
     var a = e.target.closest ? e.target.closest("a[href]") : null;

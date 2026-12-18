@@ -4,6 +4,7 @@
  "sheets": [
   {
    "key": "TERRITORY",
+   "nosub": true,
    "sheet": "TERRITORY WISE",
    "kind": "one",
    "title": "GND Gap - Territory Wise",
@@ -240,6 +241,7 @@
   },
   {
    "key": "ZONE",
+   "nosub": true,
    "sheet": "ZONE WISE",
    "kind": "one",
    "title": "GND Gap - Zone Wise",
@@ -484,6 +486,7 @@
   },
   {
    "key": "CLUSTER",
+   "nosub": true,
    "sheet": "CLUSTER WISE",
    "kind": "one",
    "title": "GND Gap - Cluster Wise",
