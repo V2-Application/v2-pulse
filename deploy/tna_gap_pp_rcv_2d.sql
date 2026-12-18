@@ -1,11 +1,12 @@
--- B&M > T&A > PP: T&A GAP - PP RECEIVE AT V2 ABOVE 02 DAYS (18-Dec-2026)
+-- B&M > T&A > PP: PP RECEIVE AT V2 > 02 DAYS (18-Dec-2026)
 -- PO x article lines of the T&A GRC PEND PO WISE report (GRC PEND CLR) whose CRNT STAT is "PP Receive at V2 Done"
--- and whose CRNT STAT DATE is more than 2 days before the report date (report 18-Dec -> status date 15-Dec or older).
+-- and whose CRNT STAT DATE is 3 or more days before the report date (report 18-Dec -> status date 15-Dec or older).
+-- 18-Dec-2026 (user): criteria >= 3 days, "from 3 days" (was > 2, then >= 2).
 -- Same daily data (GOLD.TNA_GRC_PEND_PO_WISE_XL, a copy per day, 31 days) and columns as the other T&A GAP reports;
 -- GAP_DAYS = report date - CRNT STAT DATE, buckets 3-7 / 8-15 / ABOVE 15 DAYS; POs counted inside the gap.
--- V2Pulse: dataset bm_tna_gap_pp_rcv_2d, report "T&A GAP - PP RECEIVE AT V2 ABOVE 02 DAYS (P1)".
+-- V2Pulse: dataset bm_tna_gap_pp_rcv_2d, report "PP RECEIVE AT V2 > 02 DAYS".
 create or replace view V2RETAIL.PULSE.V_BI_TNA_GAP_PP_RCV_2D
-  comment = 'T&A GAP - PP RECEIVE AT V2 ABOVE 02 DAYS: GRC PEND PO WISE lines with CRNT_STAT = PP Receive at V2 Done and C_STAT_DATE more than 2 days before SNAPSHOT_DATE. V2Pulse dataset bm_tna_gap_pp_rcv_2d. deploy/tna_gap_pp_rcv_2d.sql'
+  comment = 'PP RECEIVE AT V2 > 02 DAYS: GRC PEND PO WISE lines with CRNT_STAT = PP Receive at V2 Done and C_STAT_DATE 3 or more days before SNAPSHOT_DATE. V2Pulse dataset bm_tna_gap_pp_rcv_2d. deploy/tna_gap_pp_rcv_2d.sql'
 as
 select g.* exclude (F_LINE, PO_N, RN),
        1 as F_LINE,
@@ -22,6 +23,6 @@ select g.* exclude (F_LINE, PO_N, RN),
                row_number() over (partition by x.SNAPSHOT_DATE, x.PO_NUMBER order by x.S_NO) as RN
           from V2RETAIL.GOLD.TNA_GRC_PEND_PO_WISE_XL x
          where x.CRNT_STAT = 'PP Receive at V2 Done'
-           and x.C_STAT_DATE < dateadd('day', -2, x.SNAPSHOT_DATE)) g;
+           and x.C_STAT_DATE <= dateadd('day', -3, x.SNAPSHOT_DATE)) g;
 
 grant select on view V2RETAIL.PULSE.V_BI_TNA_GAP_PP_RCV_2D to role PULSE_SVC_ROLE;
