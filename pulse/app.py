@@ -25,12 +25,14 @@ from .modules import sopchk
 from .modules import krvw   # SCM > RDC-OPS > 10 COMMANDMENTS > YES/NO: NEW-KARMA REVIEW-RPT as it is, 2026-12-14
 from .modules import bmtt   # B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR), 2026-12-16
 from .modules import dwrxlx
+from .modules import rocards   # Retail Ops Dashboard card reports (/ro-card/<card>), 2026-12-17
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
 from .modules import bgvx
 from .modules import docgx
 from .modules import retailops_nav
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
+from .modules import hierfilter   # Territory / Zone / Cluster / Store filter of the Retail Ops pages, 17-Dec-2026
 from .modules import pdremark
 from .modules import ppt_cost
 from .modules import weave_photo
@@ -114,6 +116,7 @@ app.include_router(ceo_cockpit.router)   # CEO Cockpit API (/api/v1/ceo): CEO Of
 app.include_router(bm_cockpit.router)   # B&M Head Cockpit API (/api/v1/bm): RAG KPIs, drill-through, actions
 app.include_router(hr_cockpit.router)   # HR Head Cockpit API (/api/v1/hrck): RAG KPIs, drill-through, actions
 app.include_router(rodash.router)   # Retail Ops Dashboard (/api/v1/retail-ops-dashboard/mrst)
+app.include_router(hierfilter.router)   # /api/v1/hier-filter: the stores of the Territory / Zone / Cluster / Store filter
 app.include_router(retailops_nav.router)   # Retail Ops navigation grid (/api/v1/retail-ops-nav)
 app.include_router(sopchk.yn_router)   # Yes-No store wise workbooks (/api/v1/yes-no)
 app.include_router(sopchk.itpt_router)   # IT PROJECT TRACKER (/api/v1/it-project-tracker)
@@ -126,6 +129,7 @@ app.include_router(sopchk.mkck_router)   # Maker-Checker matrix (/api/v1/maker-c
 for _r in sopchk.karma_routers:   # Central > KARMA: Emp Report / Detailed / All Tasks / All Issues
     app.include_router(_r)
 app.include_router(sopchk.lart_router)   # L-ART TAGGING REPORT (/api/v1/lart-tagging)
+app.include_router(rocards.router)   # Retail Ops Dashboard card reports (/api/v1/ro-card/<card>)
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
@@ -245,6 +249,13 @@ def channel_js():
 @app.get("/theme/assist.js", include_in_schema=False)
 def assist_js():
     return FileResponse(ASSIST_JS, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/theme/hier-filter.js", include_in_schema=False)
+def hier_filter_js():
+    # 17-Dec-2026: the Territory / Zone / Cluster / Store filter shared by the Retail Ops Dashboard and the Retail Operations reports
+    return FileResponse(os.path.join(os.path.dirname(__file__), "theme", "hier-filter.js"), media_type="text/javascript",
+                        headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/theme/assist.css", include_in_schema=False)
@@ -616,6 +627,16 @@ def lart_page():
     return with_assist(os.path.join(LART, "index.html"))
 
 
+# Retail Ops Dashboard card reports (17-Dec-2026): one page per card, the L-ART report page on /api/v1/ro-card/<card> (modules/rocards.py)
+@app.get("/ro-card/{card}", include_in_schema=False)
+def rocard_page(card: str):
+    with open(os.path.join(os.path.dirname(__file__), "rocards", "index.html"), encoding="utf-8") as fh:
+        html = rocards.page_html(card, fh.read())
+    if ASSIST_TAGS not in html and os.path.isfile(ASSIST_JS):
+        html = html.replace("</head>", ASSIST_TAGS + "\n</head>", 1)
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+
+
 # INSTALLED FIXTURE VS BGT FIX GAP REPORT (15-Dec-2026): the same page on /api/v1/inst-fix-gap (modules/instfix.py)
 @app.get("/inst-fix-gap", include_in_schema=False)
 def instfix_page():
@@ -887,7 +908,8 @@ def _mis_file(name):
 
 # 16-Dec-2026 (Pinku: "remove mis path i wan to reports", then "/mis/asn-summary remove on mis path"): the ASN reports live in
 # the report library only. Opened at their /mis address they go to their report page, which shows them in a frame (?embed=1).
-MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dashboard", "asn-summary": "asn-summary-report"}
+MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dashboard", "asn-summary": "asn-summary-report",
+                 "pp-report": "pp-sample-detailed-report", "pp-dashboard": "pp-sample-dashboard", "pp-summary": "pp-sample-summary-report"}   # 16-Dec-2026: + PP SAMPLE (PO COMT > PP)
 
 
 @app.get("/mis", include_in_schema=False)
@@ -957,3 +979,9 @@ def spa(path: str):
             html = html.replace("</head>", "  " + ASSIST_TAGS + "\n  </head>", 1)
         return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
     return HTMLResponse("<h1>V2Pulse API is running</h1><p>The web app has not been built yet (npm run build in web/).</p>")
+
+
+# 18-Dec-2026: dev deploys #139-#142 failed with "RecursionError ... merged_lifespan" at start-up. FastAPI wraps the start-up
+# handler once per include_router (483 routers, 962 levels deep after the SCM master reports), past Python's recursion limit.
+# None of the included routers has its own start-up / shutdown code, so the start-up is just V2Pulse's own lifespan above.
+app.router.lifespan_context = lifespan

@@ -91,7 +91,7 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     dump_fail_mail_cc: str = ""           # comma list, added to every failure mail
 
-    hr_max_deactivate_pct: float = 10.0    # HR sync refuses to mark more users as left in one run
+    hr_max_deactivate_pct: float = 2.0    # HR sync refuses to mark more users as left in one run
     bootstrap_admins: str = ""            # comma list of employee codes made PORTAL_ADMIN with company scope
     pg_bin: str = r"C:\nikhil-project\v2pulse\pgsql\bin"
     backup_dir: str = r"D:\V2PulseData\backup"

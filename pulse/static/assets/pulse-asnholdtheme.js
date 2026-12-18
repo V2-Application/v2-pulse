@@ -10,7 +10,8 @@
    Only on reports ece07ba3 (T&A GAP - ASN ON HOLD) e81b66ad (T&A GAP - CITY WISE STATUS OVERDUE) ,
    750cd43e (T&A GAP - GATE ENTRY ABOVE 02 DAYS) c40fbe99 (T&A GAP - INTRANSIT ABOVE 03 BGT DAYS),
    87016e06 (T&A GAP - PO DEL OVERAGING), 05445e9e (T&A GAP - PO DELIVERY DATE EXT. MORE THAN 3 DAYS),
-   05f2a274 (T&A GAP - PROCESS STATUS AGEING GREATER THAN 7 DAYS), 40330b25 (BODY FABRIC CONSUMPTION - PD), every tab. Nothing is sent to the server.
+   05f2a274 (T&A GAP - PROCESS STATUS AGEING GREATER THAN 7 DAYS), 40330b25 (BODY FABRIC CONSUMPTION - PD),
+   6297b3ba (B&M DASHBOARD, 17-Dec-2026), every tab. Nothing is sent to the server.
    Loaded from static/index.html: <script defer src="/assets/pulse-asnholdtheme.js?v=..."></script>. Undo: remove that tag. */
 (function () {
   "use strict";
@@ -28,7 +29,9 @@
     "37c83146-4448-4107-a427-77f591106879",    // 08-Dec-2026 (Pinku: "same theme"): T&A GAP - PO RAISED WITH DEL AGEING LESS THAN 7 DAYS
     "b6afeb88-290c-4b2d-8d9a-810b59c47519",    // 18-Dec-2026: T&A GAP - PP RECEIVE AT V2 ABOVE 02 DAYS (B&M > T&A > PP)
     "64ffb1a4-c215-487d-b5b7-5ced61175a06",    // 08-Dec-2026 (Pinku: "same theme"): T&A GAP - VEND PO CONF PENDING GREATER THAN 2 DAYS
-    "40330b25-ea72-4625-8dd3-5f2444eba7b3"];   // 07-Dec-2026 (Pinku: "same theme"): BODY FABRIC CONSUMPTION - PD (with pulse-pdbody.js)
+    "40330b25-ea72-4625-8dd3-5f2444eba7b3",    // 07-Dec-2026 (Pinku: "same theme"): BODY FABRIC CONSUMPTION - PD (with pulse-pdbody.js)
+    "6297b3ba-db95-41b6-b237-12af98ed21f3"];   // 17-Dec-2026 (Pinku: "new theme grid excel sheet format same like grc po pend"):
+                                               // B&M DASHBOARD, DIV and SUB-DIV tabs (with pulse-bmprpo.js's "+" month buttons)
   // the grid's yellow headings (GRC PEND PO WISE, 07-Dec-2026); matched on the heading text without spaces / dots / dashes
   var YELLOW = { PONO: 1, VNDNM: 1, SEG: 1, DIV: 1, SUBDIV: 1, MAJCAT: 1, INTDELDT: 1, DELIVERYCOUNT: 1 };
   var DIVIDER = "PENDPOQTY";

@@ -25008,5 +25008,8878 @@
     ]
    }
   ]
+ },
+ "scm-rdcops-maker-checker": {
+  "code": "scm-rdcops-maker-checker",
+  "title": "MAKER-CHECKER (RDC-OPS)",
+  "folders": [
+   "MAKER/CHECKER"
+  ],
+  "order": 10,
+  "source": "Logistics Excel UPDATED RDC-OPS MOTHERDASHBOARD.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\00-CENTRAL\\01-MOTHER DASHBOARD\\UPDATED RDC-OPS MOTHERDASHBOARD.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "MAKER-CHECKER",
+    "sheet": "MAKER-CHECKER",
+    "kind": "one",
+    "title": "MAKER-CHECKER (RDC-OPS) - MAKER-CHECKER",
+    "depth": 2,
+    "store_col": null,
+    "rows": 214,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.NO",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "USER ID OWNER- LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "DEPT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "SUB DEPT-1",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "SUB DEPT-2",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "SUBJECT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "PROCESS TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "PROCESS S.NO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "PROCESS NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "APPLICATION NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "PATH",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "HL",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "STATUS",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "AUTOMATION PRIOR",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#00B0F0",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "T-CODE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "FREQUENCY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "USER ID LOC",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "USER ID OWNER-EMP CD",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "USER ID OWNER",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "USER ID",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "USER TYPE",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "T_CD CHECKLIST",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C024",
+      "i": 23,
+      "name": "MODULE",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C025",
+      "i": 24,
+      "name": "SCREEN HL",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C027",
+      "i": 26,
+      "name": "USER ID OWNER-EMP CD",
+      "groups": [
+       "CHECKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C028",
+      "i": 27,
+      "name": "USER ID OWNER",
+      "groups": [
+       "CHECKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C029",
+      "i": 28,
+      "name": "USER ID",
+      "groups": [
+       "CHECKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C031",
+      "i": 30,
+      "name": "USER ID OWNER-EMP CD",
+      "groups": [
+       "FUNCTION OWNER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C032",
+      "i": 31,
+      "name": "USER ID OWNER",
+      "groups": [
+       "FUNCTION OWNER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C033",
+      "i": 32,
+      "name": "USER ID",
+      "groups": [
+       "FUNCTION OWNER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C034",
+      "i": 33,
+      "name": "USER TYPE",
+      "groups": [
+       "FUNCTION OWNER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C035",
+      "i": 34,
+      "name": "T_CD CHECKLIST",
+      "groups": [
+       "FUNCTION OWNER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C037",
+      "i": 36,
+      "name": "USER ID OWNER-EMP CD",
+      "groups": [
+       "FUNCTION OWNER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C038",
+      "i": 37,
+      "name": "USER ID OWNER",
+      "groups": [
+       "FUNCTION OWNER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C039",
+      "i": 38,
+      "name": "USER ID",
+      "groups": [
+       "FUNCTION OWNER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C040",
+      "i": 39,
+      "name": "USER TYPE",
+      "groups": [
+       "FUNCTION OWNER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C041",
+      "i": 40,
+      "name": "T_CD CHECKLIST",
+      "groups": [
+       "FUNCTION OWNER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C043",
+      "i": 42,
+      "name": "USER ID OWNER-EMP CD",
+      "groups": [
+       "SUPER OWNER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C044",
+      "i": 43,
+      "name": "USER ID OWNER",
+      "groups": [
+       "SUPER OWNER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C045",
+      "i": 44,
+      "name": "USER ID",
+      "groups": [
+       "SUPER OWNER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C046",
+      "i": 45,
+      "name": "USER TYPE",
+      "groups": [
+       "SUPER OWNER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C047",
+      "i": 46,
+      "name": "T_CD CHECKLIST",
+      "groups": [
+       "SUPER OWNER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C049",
+      "i": 48,
+      "name": "OPERATIONAL",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C050",
+      "i": 49,
+      "name": "PRIORITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C051",
+      "i": 50,
+      "name": "GROUP",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PROCESSES"
+     ],
+     [
+      "distinct",
+      "SUBJECTS",
+      "SUBJECT"
+     ],
+     [
+      "eq",
+      "DONE",
+      "STATUS",
+      "DONE"
+     ],
+     [
+      "eq",
+      "PENDING",
+      "STATUS",
+      "PENDING"
+     ],
+     [
+      "top",
+      "LOCATION",
+      "USER ID OWNER.*LOCATION"
+     ]
+    ]
+   }
+  ]
+ },
+ "scm-rdcops-yes-no": {
+  "code": "scm-rdcops-yes-no",
+  "title": "YES-NO (RDC-OPS DAILY KRA)",
+  "folders": [
+   "Y/N"
+  ],
+  "order": 10,
+  "source": "Logistics Excel UPDATED RDC-OPS MOTHERDASHBOARD.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\00-CENTRAL\\01-MOTHER DASHBOARD\\UPDATED RDC-OPS MOTHERDASHBOARD.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "YES-NO",
+    "sheet": "YES-NO",
+    "kind": "one",
+    "title": "YES-NO (RDC-OPS DAILY KRA) - YES-NO",
+    "depth": 1,
+    "store_col": null,
+    "rows": 366,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "LOC",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#C5E0B4",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "EMP NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#C5E0B4",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "E-CODE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#C5E0B4",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#C5E0B4",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Sub Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#C5E0B4",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "SUB-DEPT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#C5E0B4",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Title",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#C5E0B4",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Task Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#C5E0B4",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#C5E0B4",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "DAY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#C5E0B4",
+      "gbg": [],
+      "sqlnum": false
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "TASKS"
+     ],
+     [
+      "distinct",
+      "EMPLOYEES",
+      "EMP NAME"
+     ],
+     [
+      "distinct",
+      "LOCATIONS",
+      "LOC"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "Frequency",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "Frequency",
+      "WEEKLY"
+     ],
+     [
+      "top",
+      "SUB DEPARTMENT",
+      "Sub Department"
+     ]
+    ]
+   }
+  ]
+ },
+ "scm-rdcops-seat-master": {
+  "code": "scm-rdcops-seat-master",
+  "title": "EMPLOYE SEAT MASTER",
+  "folders": [
+   "HR"
+  ],
+  "order": 10,
+  "source": "Logistics Excel DW01 SEAT MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\00-CENTRAL\\05-HR\\01-SEAT MASTER\\DW01 SEAT MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "EMPLOYE SEAT MASTER - DW01",
+    "depth": 2,
+    "store_col": null,
+    "rows": 70,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No.",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "NAME",
+      "groups": [
+       "HO LOC"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "HO_LOC_NAME"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "CODE",
+      "groups": [
+       "HO LOC"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "HO_LOC_CODE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "LEVEL",
+      "groups": [
+       "SEAT LEVEL"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "LEVEL"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "NAME",
+      "groups": [
+       "SEAT LEVEL"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "SEAT_LEVEL_NAME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "CODE",
+      "groups": [
+       "SEAT LEVEL"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "SEAT_LEVEL_CODE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "SEAT NUMBER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SEAT_NUMBER"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "SEAT NUMBER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SEAT_NUMBER_2"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SEAT NUMBER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SEAT_NUMBER_3"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "NAME",
+      "groups": [
+       "DEPARTMENT DETAILS"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "DEPARTMENT_DETAILS_NAME"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "CODE",
+      "groups": [
+       "DEPARTMENT DETAILS"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "DEPARTMENT_DETAILS_CODE"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "SEAT ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SEAT_ID"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "NAME",
+      "groups": [
+       "EMPLOYEE DETAILS"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "EMPLOYEE_DETAILS_NAME"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "E-CODE",
+      "groups": [
+       "EMPLOYEE DETAILS"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "E_CODE"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "NAME",
+      "groups": [
+       "DESIGNATION"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "DESIGNATION_NAME"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "CODE",
+      "groups": [
+       "DESIGNATION"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "DESIGNATION_CODE"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "MOBILE-NO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MOBILE_NO"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "PAYROLL",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PAYROLL"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "SUB-DEP 1",
+      "groups": [
+       "SUB DEPARTMENT"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEP_1"
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "SUB-DEP 2/ ZONAL",
+      "groups": [
+       "SUB DEPARTMENT"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEP_2_ZONAL"
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "SUB-DEP 3/REGION",
+      "groups": [
+       "SUB DEPARTMENT"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEP_3_REGION"
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "SUB-DEP 4/ZONAL",
+      "groups": [
+       "SUB DEPARTMENT"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEP_4_ZONAL"
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "NAME",
+      "groups": [
+       "REPORTING MANAGER"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "REPORTING_MANAGER_NAME"
+     },
+     {
+      "col": "C024",
+      "i": 23,
+      "name": "CODE",
+      "groups": [
+       "REPORTING MANAGER"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "REPORTING_MANAGER_CODE"
+     },
+     {
+      "col": "C025",
+      "i": 24,
+      "name": "DESIGNATION",
+      "groups": [
+       "REPORTING MANAGER"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "DESIGNATION"
+     },
+     {
+      "col": "C026",
+      "i": 25,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C027",
+      "i": 26,
+      "name": "KPI",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KPI"
+     },
+     {
+      "col": "C028",
+      "i": 27,
+      "name": "YES & NO ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "YES_NO_ID"
+     },
+     {
+      "col": "C029",
+      "i": 28,
+      "name": "HR OWNER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "HR_OWNER"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "SEATS"
+     ],
+     [
+      "distinct",
+      "EMPLOYEES",
+      "EMPLOYEE DETAILS>E-CODE"
+     ],
+     [
+      "eq",
+      "VACANT",
+      "EMPLOYEE DETAILS>NAME",
+      "VACANT"
+     ],
+     [
+      "distinct",
+      "DEPARTMENTS",
+      "DEPARTMENT DETAILS>NAME"
+     ],
+     [
+      "top",
+      "SEAT LEVEL",
+      "SEAT LEVEL>LEVEL"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_HR_SEAT_MASTER_DW01_ACTIVE",
+    "src": "DW01 SEAT MASTER.xlsx"
+   },
+   {
+    "key": "DH24",
+    "sheet": "DH24",
+    "kind": "one",
+    "title": "EMPLOYE SEAT MASTER - DH24",
+    "depth": 2,
+    "store_col": null,
+    "rows": 83,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S NO.",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "NAME",
+      "groups": [
+       "DC LOC"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "DC_LOC_NAME"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "CODE",
+      "groups": [
+       "DC LOC"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "DC_LOC_CODE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "LEVEL",
+      "groups": [
+       "SEAT LEVEL"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "LEVEL"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "NAME",
+      "groups": [
+       "SEAT LEVEL"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "SEAT_LEVEL_NAME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "CODE",
+      "groups": [
+       "SEAT LEVEL"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "SEAT_LEVEL_CODE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "SEAT NUMBER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SEAT_NUMBER"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "SEAT NUMBER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SEAT_NUMBER_2"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SEAT NUMBER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SEAT_NUMBER_3"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "NAME",
+      "groups": [
+       "DEPARTMENT DETAILS"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "DEPARTMENT_DETAILS_NAME"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "AC",
+      "groups": [
+       "DEPARTMENT DETAILS"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "AC"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "SEAT ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SEAT_ID"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "NAME",
+      "groups": [
+       "EMPLOYEE DETAILS"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "EMPLOYEE_DETAILS_NAME"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "E-CODE",
+      "groups": [
+       "EMPLOYEE DETAILS"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "E_CODE"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "NAME",
+      "groups": [
+       "DESIGNATION"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "DESIGNATION_NAME"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "CODE",
+      "groups": [
+       "DESIGNATION"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "DESIGNATION_CODE"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "MOBILE-NO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MOBILE_NO"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "PAYROLL",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PAYROLL"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "SUB-DEP 1",
+      "groups": [
+       "SUB DEPARTMENT"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEP_1"
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "SUB-DEP 2/ ZONAL",
+      "groups": [
+       "SUB DEPARTMENT"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEP_2_ZONAL"
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "SUB-DEP 3/REGION",
+      "groups": [
+       "SUB DEPARTMENT"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEP_3_REGION"
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "SUB-DEP 4/ZONAL",
+      "groups": [
+       "SUB DEPARTMENT"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEP_4_ZONAL"
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "NAME",
+      "groups": [
+       "REPORTING MANAGER"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "REPORTING_MANAGER_NAME"
+     },
+     {
+      "col": "C024",
+      "i": 23,
+      "name": "CODE",
+      "groups": [
+       "REPORTING MANAGER"
+      ],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "REPORTING_MANAGER_CODE"
+     },
+     {
+      "col": "C025",
+      "i": 24,
+      "name": "DESIGNATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DESIGNATION"
+     },
+     {
+      "col": "C026",
+      "i": 25,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C027",
+      "i": 26,
+      "name": "KPI",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KPI"
+     },
+     {
+      "col": "C028",
+      "i": 27,
+      "name": "YES & NO ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "YES_NO_ID"
+     },
+     {
+      "col": "C029",
+      "i": 28,
+      "name": "HR OWNER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "HR_OWNER"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "SEATS"
+     ],
+     [
+      "distinct",
+      "EMPLOYEES",
+      "EMPLOYEE DETAILS>E-CODE"
+     ],
+     [
+      "eq",
+      "VACANT",
+      "EMPLOYEE DETAILS>NAME",
+      "VACANT"
+     ],
+     [
+      "distinct",
+      "DEPARTMENTS",
+      "DEPARTMENT DETAILS>NAME"
+     ],
+     [
+      "top",
+      "SEAT LEVEL",
+      "SEAT LEVEL>LEVEL"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_HR_SEAT_MASTER_DH24",
+    "src": "DH24 SEAT MASTER.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-rdc-employee-master": {
+  "code": "scm-rdcops-rdc-employee-master",
+  "title": "RDC EMPLOYEE MASTER",
+  "folders": [
+   "HR"
+  ],
+  "order": 20,
+  "source": "Logistics Excel EMPLOYEE MASTER- WAZIRPUR DC.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\01-WAZIRPUR\\07-MASTER\\01-HR\\09. RDC EMPLOYEE MASTER\\EMPLOYEE MASTER- WAZIRPUR DC.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "RDC EMPLOYEE MASTER - DW01",
+    "depth": 2,
+    "store_col": null,
+    "rows": 54,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.NO",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "LOCATION",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "E.CODE",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "E_CODE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "NAME",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "NAME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "GENDER",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "GENDER"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "JOINING DATE",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "JOINING_DATE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "HL (JOINING FORM)",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "HL_JOINING_FORM"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "DESIGNATION",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "DESIGNATION"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "DEPARTMENT",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "SUB DEPARTMENT",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "STATUS(ACTIVE/LEFT)",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "STATUS_ACTIVE_LEFT"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "LAST DAY OF WORKING",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "LAST_DAY_OF_WORKING"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "HL (RESIGNATION)",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "HL_RESIGNATION"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "HL (NO DUES)",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "HL_NO_DUES"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "MOBILE NO",
+      "groups": [
+       "PART-C (PERSONAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "MOBILE_NO"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "EMPLOYEES"
+     ],
+     [
+      "eq",
+      "ACTIVE",
+      "STATUS.*",
+      "ACTIVE"
+     ],
+     [
+      "eq",
+      "LEFT",
+      "STATUS.*",
+      "LEFT"
+     ],
+     [
+      "distinct",
+      "SUB DEPARTMENTS",
+      "SUB DEPARTMENT"
+     ],
+     [
+      "top",
+      "DESIGNATION",
+      "DESIGNATION"
+     ],
+     [
+      "top",
+      "GENDER",
+      "GENDER"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_HR_EMPLOYEE_MASTER_DW01_ACTIVE",
+    "src": "EMPLOYEE MASTER- KOLKATA DC.xlsx"
+   },
+   {
+    "key": "DH24",
+    "sheet": "DH24",
+    "kind": "one",
+    "title": "RDC EMPLOYEE MASTER - DH24",
+    "depth": 2,
+    "store_col": null,
+    "rows": 87,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.NO",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "LOCATION",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "E.CODE",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "E_CODE"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "NAME",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "NAME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "GENDER",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "GENDER"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "JOINING DATE",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "JOINING_DATE"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "HL (JOINING FORM)",
+      "groups": [
+       "PART-A (GENERAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "HL_JOINING_FORM"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "DESIGNATION",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "DESIGNATION"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "DEPARTMENT",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "SUB DEPARTMENT",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "STATUS(ACTIVE/LEFT)",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "STATUS_ACTIVE_LEFT"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "LAST DAY OF WORKING",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "LAST_DAY_OF_WORKING"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "HL (RESIGNATION)",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "HL_RESIGNATION"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "HL (NO DUES)",
+      "groups": [
+       "PART-B (WORKING DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "HL_NO_DUES"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "MOBILE NO",
+      "groups": [
+       "PART-C (PERSONAL DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "MOBILE_NO"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "EMPLOYEES"
+     ],
+     [
+      "eq",
+      "ACTIVE",
+      "STATUS.*",
+      "ACTIVE"
+     ],
+     [
+      "eq",
+      "LEFT",
+      "STATUS.*",
+      "LEFT"
+     ],
+     [
+      "distinct",
+      "SUB DEPARTMENTS",
+      "SUB DEPARTMENT"
+     ],
+     [
+      "top",
+      "DESIGNATION",
+      "DESIGNATION"
+     ],
+     [
+      "top",
+      "GENDER",
+      "GENDER"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_HR_EMPLOYEE_MASTER_DH24",
+    "src": "EMPLOYEE MASTER- WAZIRPUR DC.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-contract-vendor-master": {
+  "code": "scm-rdcops-contract-vendor-master",
+  "title": "CONTRACT VENDOR MASTER",
+  "folders": [
+   "HR"
+  ],
+  "order": 30,
+  "source": "Logistics Excel VENDOR MASTER.xlsx",
+  "file": "\\\\10.100.102.3\\dc\\02-SHED-C\\01-RETAIL-OPERATION\\07-HR\\01-REPORTS\\03-MONTHLY\\01-MOTHER DASHBOARD\\07-JULY-2026\\01-HR\\02. CONTRACT VENDOR MASTER\\VENDOR MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "CONTRACT VENDOR MASTER - DW01",
+    "depth": 2,
+    "store_col": null,
+    "rows": 7,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "LOCATION",
+      "groups": [
+       "PART-A (VENDOR GENERAL INFO)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "VENDOR CODE",
+      "groups": [
+       "PART-A (VENDOR GENERAL INFO)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "VENDOR_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "VENDOR NAME",
+      "groups": [
+       "PART-A (VENDOR GENERAL INFO)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "VENDOR_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "VENDOR TYPE",
+      "groups": [
+       "PART-A (VENDOR GENERAL INFO)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "VENDOR_TYPE"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "AGREEMENT ST DATE",
+      "groups": [
+       "PART-A (VENDOR GENERAL INFO)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "AGREEMENT_ST_DATE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "AGREEMENT END DATE",
+      "groups": [
+       "PART-A (VENDOR GENERAL INFO)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "AGREEMENT_END_DATE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "CONTACT PERSON",
+      "groups": [
+       "PART-B (VEND CONTACT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "CONTACT_PERSON"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "CONTACT NO",
+      "groups": [
+       "PART-B (VEND CONTACT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "CONTACT_NO"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "E-MAIL ID",
+      "groups": [
+       "PART-B (VEND CONTACT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "E_MAIL_ID"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "OFFICE ADDRESS",
+      "groups": [
+       "PART-B (VEND CONTACT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "OFFICE_ADDRESS"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "GST NO",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "GST_NO"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "GST HL",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "GST_HL"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "PAN NO",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "PAN_NO"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "PAN CARD HL",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "PAN_CARD_HL"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "MSME (Y/N)",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "MSME_Y_N"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "MSME CERTIFICATE HL",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "MSME_CERTIFICATE_HL"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "BANK A/C DETAIL",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "BANK_A_C_DETAIL"
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "BANK A/C HL",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": true,
+      "sql": "BANK_A_C_HL"
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "IFSC CODE",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "IFSC_CODE"
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "WEEKLY OFF (WEEKLY)",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": true,
+      "sql": "WEEKLY_OFF_WEEKLY"
+     },
+     {
+      "col": "C024",
+      "i": 23,
+      "name": "SERVICE CHARGE",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "pct",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": true,
+      "dp": 0,
+      "sql": "SERVICE_CHARGE"
+     },
+     {
+      "col": "C025",
+      "i": 24,
+      "name": "OT RATE/ HR",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": true,
+      "sql": "OT_RATE_HR"
+     },
+     {
+      "col": "C026",
+      "i": 25,
+      "name": "GST %",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "GST"
+     },
+     {
+      "col": "C027",
+      "i": 26,
+      "name": "PF APPLICABLE (Y/N)",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "PF_APPLICABLE_Y_N"
+     },
+     {
+      "col": "C028",
+      "i": 27,
+      "name": "ESI APPLICABLE (Y/N)",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "ESI_APPLICABLE_Y_N"
+     },
+     {
+      "col": "C029",
+      "i": 28,
+      "name": "BILLING CYCLE",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "BILLING_CYCLE"
+     },
+     {
+      "col": "C030",
+      "i": 29,
+      "name": "PAYMENT TERM (IN DAYS)",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": true,
+      "sql": "PAYMENT_TERM_IN_DAYS"
+     },
+     {
+      "col": "C031",
+      "i": 30,
+      "name": "TDS RATE %",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": true,
+      "sql": "TDS_RATE"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "VENDORS"
+     ],
+     [
+      "eq",
+      "ACTIVE",
+      "VENDOR TYPE",
+      "ACTIVE"
+     ],
+     [
+      "distinct",
+      "LOCATIONS",
+      "LOCATION"
+     ],
+     [
+      "eq",
+      "MSME",
+      "MSME \\(Y/N\\)",
+      "Y"
+     ],
+     [
+      "top",
+      "BILLING CYCLE",
+      "BILLING CYCLE"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_HR_CONTRACT_VENDOR_MASTER_DW01",
+    "src": "CONTRACTOR VENDOR MASTER UPDATED.xlsx"
+   },
+   {
+    "key": "DH24",
+    "sheet": "DH24",
+    "kind": "one",
+    "title": "CONTRACT VENDOR MASTER - DH24",
+    "depth": 2,
+    "store_col": null,
+    "rows": 5,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "LOCATION",
+      "groups": [
+       "PART-A (VENDOR GENERAL INFO)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "VENDOR CODE",
+      "groups": [
+       "PART-A (VENDOR GENERAL INFO)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "VENDOR_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "VENDOR NAME",
+      "groups": [
+       "PART-A (VENDOR GENERAL INFO)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "VENDOR_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "VENDOR TYPE",
+      "groups": [
+       "PART-A (VENDOR GENERAL INFO)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "VENDOR_TYPE"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "AGREEMENT ST DATE",
+      "groups": [
+       "PART-A (VENDOR GENERAL INFO)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "AGREEMENT_ST_DATE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "AGREEMENT END DATE",
+      "groups": [
+       "PART-A (VENDOR GENERAL INFO)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "AGREEMENT_END_DATE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "CONTACT PERSON",
+      "groups": [
+       "PART-B (VEND CONTACT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "CONTACT_PERSON"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "CONTACT NO",
+      "groups": [
+       "PART-B (VEND CONTACT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "CONTACT_NO"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "E-MAIL ID",
+      "groups": [
+       "PART-B (VEND CONTACT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "E_MAIL_ID"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "OFFICE ADDRESS",
+      "groups": [
+       "PART-B (VEND CONTACT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "OFFICE_ADDRESS"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "GST NO",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "GST_NO"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "GST HL",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "GST_HL"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "PAN NO",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "PAN_NO"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "PAN CARD HL",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "PAN_CARD_HL"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "MSME (Y/N)",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "MSME_Y_N"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "MSME CERTIFICATE HL",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "MSME_CERTIFICATE_HL"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "BANK A/C DETAIL",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "BANK_A_C_DETAIL"
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "BANK A/C HL",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "BANK_A_C_HL"
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "IFSC CODE",
+      "groups": [
+       "PART-C (VENDOR DOCUMENT DETAILS)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "IFSC_CODE"
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "WEEKLY OFF (WEEKLY)",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": true,
+      "sql": "WEEKLY_OFF_WEEKLY"
+     },
+     {
+      "col": "C024",
+      "i": 23,
+      "name": "SERVICE CHARGE",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "pct",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": true,
+      "dp": 0,
+      "sql": "SERVICE_CHARGE"
+     },
+     {
+      "col": "C025",
+      "i": 24,
+      "name": "OT RATE/ HR",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "OT_RATE_HR"
+     },
+     {
+      "col": "C026",
+      "i": 25,
+      "name": "GST %",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "GST"
+     },
+     {
+      "col": "C027",
+      "i": 26,
+      "name": "PF APPLICABLE (Y/N)",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "PF_APPLICABLE_Y_N"
+     },
+     {
+      "col": "C028",
+      "i": 27,
+      "name": "ESI APPLICABLE (Y/N)",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "ESI_APPLICABLE_Y_N"
+     },
+     {
+      "col": "C029",
+      "i": 28,
+      "name": "BILLING CYCLE",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "BILLING_CYCLE"
+     },
+     {
+      "col": "C030",
+      "i": 29,
+      "name": "PAYMENT TERM (IN DAYS)",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": true,
+      "sql": "PAYMENT_TERM_IN_DAYS"
+     },
+     {
+      "col": "C031",
+      "i": 30,
+      "name": "TDS RATE %",
+      "groups": [
+       "PART-D (PAYMENT DETAIL)"
+      ],
+      "fmt": "pct",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": true,
+      "dp": 0,
+      "sql": "TDS_RATE"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "VENDORS"
+     ],
+     [
+      "eq",
+      "ACTIVE",
+      "VENDOR TYPE",
+      "ACTIVE"
+     ],
+     [
+      "distinct",
+      "LOCATIONS",
+      "LOCATION"
+     ],
+     [
+      "eq",
+      "MSME",
+      "MSME \\(Y/N\\)",
+      "Y"
+     ],
+     [
+      "top",
+      "BILLING CYCLE",
+      "BILLING CYCLE"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_HR_CONTRACT_VENDOR_MASTER",
+    "src": "VENDOR MASTER.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-fooding-master": {
+  "code": "scm-rdcops-fooding-master",
+  "title": "FOODING- VENDOR MASTER",
+  "folders": [
+   "HR"
+  ],
+  "order": 40,
+  "source": "Logistics Excel FOODING MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\01-WAZIRPUR\\07-MASTER\\01-HR\\06. FOODING MASTER\\FOODING MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "FOODING-VENDOR-MASTER",
+    "sheet": "FOODING VENDOR MASTER",
+    "kind": "one",
+    "title": "FOODING- VENDOR MASTER - FOODING VENDOR MASTER",
+    "depth": 1,
+    "store_col": null,
+    "rows": 5,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "VENDOR NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "VENDOR_NAME"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "VENDOR CODE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "VENDOR_CODE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "MEAL TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MEAL_TYPE"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "ONBOARDING DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ONBOARDING_DATE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "QUOTATION HL",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "QUOTATION_HL"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "APPROVED BY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "APPROVED_BY"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "RATE IN RS",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "RATE_IN_RS"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SUBSIDY BY COMP",
+      "groups": [],
+      "fmt": "pct",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": true,
+      "dp": 0,
+      "sql": "SUBSIDY_BY_COMP"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "SUBSIDISED RATE",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "SUBSIDISED_RATE"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "ELIGIBLE MP TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ELIGIBLE_MP_TYPE"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "RATES"
+     ],
+     [
+      "distinct",
+      "VENDORS",
+      "VENDOR NAME"
+     ],
+     [
+      "top",
+      "MEAL TYPE",
+      "MEAL TYPE"
+     ],
+     [
+      "avg_inr",
+      "AVG RATE",
+      "RATE IN RS"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_HR_FOODING_VENDOR_MASTER",
+    "src": "FOODING MASTER.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-mp-salary-structure": {
+  "code": "scm-rdcops-mp-salary-structure",
+  "title": "MP SALARY STRUCTURE MASTER",
+  "folders": [
+   "HR"
+  ],
+  "order": 50,
+  "source": "Logistics Excel NEW SALARY STRUCTURE (2) (6).xlsx",
+  "file": "\\\\10.100.102.3\\dc\\02-SHED-C\\01-RETAIL-OPERATION\\07-HR\\01-REPORTS\\03-MONTHLY\\01-MOTHER DASHBOARD\\07-JULY-2026\\01-HR\\15-MP SALARY STRUCTURE\\NEW SALARY STRUCTURE (2) (6).xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "MP SALARY STRUCTURE MASTER - DW01",
+    "depth": 1,
+    "store_col": null,
+    "rows": 6,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "COMPLIANCE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "COMPLIANCE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "MANPOWER CATEGORY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MANPOWER_CATEGORY"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "BASIC",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BASIC"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "HRA",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "HRA"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "AD",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "AD"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "OTHER",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "OTHER"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "GROSS",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "GROSS"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "EMPLOYEE PF",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "EMPLOYEE_PF"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "EMPLOYEE ESIC",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "EMPLOYEE_ESIC"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "P. TAX",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "P_TAX"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "TOTAL DEDUCTION",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "TOTAL_DEDUCTION"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "INHAND",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "INHAND"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "EMPLOYER PF",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "EMPLOYER_PF"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "EMPLOYER ESIC",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "EMPLOYER_ESIC"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "TTL DEDUCTION",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "TTL_DEDUCTION"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "CTC",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "CTC"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "STRUCTURES"
+     ],
+     [
+      "avg_inr",
+      "AVG GROSS",
+      "GROSS"
+     ],
+     [
+      "avg_inr",
+      "AVG IN HAND",
+      "INHAND"
+     ],
+     [
+      "avg_inr",
+      "AVG CTC",
+      "CTC"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_HR_MP_SALARY_STRUCTURE_DW01",
+    "src": "SALARY STRUCTURE.xlsx"
+   },
+   {
+    "key": "DH24",
+    "sheet": "DH24",
+    "kind": "one",
+    "title": "MP SALARY STRUCTURE MASTER - DH24",
+    "depth": 2,
+    "store_col": null,
+    "rows": 8,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "S.NO.",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#FFF2CC",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "MP GRADE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFF2CC",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MP_GRADE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "GROSS SALARY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFF2CC",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "GROSS_SALARY"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "PF",
+      "groups": [
+       "EMPLOYEE SIDE"
+      ],
+      "fmt": "num",
+      "bg": "#FFF2CC",
+      "gbg": [
+       "#C5E0B4"
+      ],
+      "sqlnum": true,
+      "sql": "EMPLOYEE_SIDE_PF"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "ESIC",
+      "groups": [
+       "EMPLOYEE SIDE"
+      ],
+      "fmt": "num",
+      "bg": "#FFF2CC",
+      "gbg": [
+       "#C5E0B4"
+      ],
+      "sqlnum": true,
+      "sql": "EMPLOYEE_SIDE_ESIC"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "LWF",
+      "groups": [
+       "EMPLOYEE SIDE"
+      ],
+      "fmt": "num",
+      "bg": "#FFF2CC",
+      "gbg": [
+       "#C5E0B4"
+      ],
+      "sqlnum": true,
+      "sql": "EMPLOYEE_SIDE_LWF"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "PF",
+      "groups": [
+       "EMPLOYER SIDE"
+      ],
+      "fmt": "num",
+      "bg": "#FFF2CC",
+      "gbg": [
+       "#C5E0B4"
+      ],
+      "sqlnum": true,
+      "sql": "EMPLOYER_SIDE_PF"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "ESIC",
+      "groups": [
+       "EMPLOYER SIDE"
+      ],
+      "fmt": "num",
+      "bg": "#FFF2CC",
+      "gbg": [
+       "#C5E0B4"
+      ],
+      "sqlnum": true,
+      "sql": "EMPLOYER_SIDE_ESIC"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "LWF",
+      "groups": [
+       "EMPLOYER SIDE"
+      ],
+      "fmt": "num",
+      "bg": "#FFF2CC",
+      "gbg": [
+       "#C5E0B4"
+      ],
+      "sqlnum": true,
+      "sql": "EMPLOYER_SIDE_LWF"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "OT.PER/HOUR",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#FFF2CC",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "OT_PER_HOUR"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "REMARKS",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFF2CC",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "MP GRADES"
+     ],
+     [
+      "avg_inr",
+      "AVG GROSS SALARY",
+      "GROSS SALARY"
+     ],
+     [
+      "max",
+      "MAX OT / HOUR",
+      "OT\\.PER/HOUR"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_HR_MP_SALARY_STRUCTURE",
+    "src": "NEW SALARY STRUCTURE (2) (6).xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-conveyance-master": {
+  "code": "scm-rdcops-conveyance-master",
+  "title": "CONVEYANCE MASTER",
+  "folders": [
+   "HR"
+  ],
+  "order": 60,
+  "source": "Logistics Excel CONVAYENCE MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\01-WAZIRPUR\\07-MASTER\\01-HR\\03. CONVEYANCE MASTER\\CONVAYENCE MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "CONVEYANCE-MASTER",
+    "sheet": "CONVEYANCE MASTER",
+    "kind": "one",
+    "title": "CONVEYANCE MASTER - CONVEYANCE MASTER",
+    "depth": 2,
+    "store_col": null,
+    "rows": 14,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "SR.NO",
+      "groups": [
+       "PART-A (VENDOR DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": true,
+      "sql": "SR_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "MONTH",
+      "groups": [
+       "PART-A (VENDOR DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "MONTH"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "VENDOR NAME",
+      "groups": [
+       "PART-A (VENDOR DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "VENDOR_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "VENDOR CODE",
+      "groups": [
+       "PART-A (VENDOR DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "VENDOR_CODE"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "VEH TYPE",
+      "groups": [
+       "PART-A (VENDOR DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "VEH_TYPE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "NO. OF VEH",
+      "groups": [
+       "PART-A (VENDOR DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": true,
+      "sql": "NO_OF_VEH"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "VEH NO",
+      "groups": [
+       "PART-A (VENDOR DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "VEH_NO"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "ROUTE",
+      "groups": [
+       "PART-A (VENDOR DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "ROUTE"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "RATE (PER DAY)",
+      "groups": [
+       "PART-A (VENDOR DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": true,
+      "sql": "RATE_PER_DAY"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "OTHER CHARGES",
+      "groups": [
+       "PART-A (VENDOR DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": true,
+      "sql": "OTHER_CHARGES"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "QUOTATION COPY",
+      "groups": [
+       "PART-A (VENDOR DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "QUOTATION_COPY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "APPROVED BY",
+      "groups": [
+       "PART-A (VENDOR DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "APPROVED_BY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "MAX PASSANGER",
+      "groups": [
+       "PART-A (VENDOR DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": true,
+      "sql": "MAX_PASSANGER"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "BGT PASSANGER",
+      "groups": [
+       "PART-B (INVOICE DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": true,
+      "sql": "BGT_PASSANGER"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "ACT PASSANGER",
+      "groups": [
+       "PART-B (INVOICE DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": true,
+      "sql": "ACT_PASSANGER"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "PRESENT DAYS",
+      "groups": [
+       "PART-B (INVOICE DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": true,
+      "sql": "PRESENT_DAYS"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "TTL AMT",
+      "groups": [
+       "PART-B (INVOICE DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": true,
+      "sql": "TTL_AMT"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "GST %",
+      "groups": [
+       "PART-B (INVOICE DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "GST"
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "NET AMT PAYABLE",
+      "groups": [
+       "PART-B (INVOICE DETAIL)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": true,
+      "sql": "NET_AMT_PAYABLE"
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "INVOICE HL",
+      "groups": [
+       "PART-B (INVOICE DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "INVOICE_HL"
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "CHECKED BY HR",
+      "groups": [
+       "PART-B (INVOICE DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "CHECKED_BY_HR"
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "CHECKED BY LP",
+      "groups": [
+       "PART-B (INVOICE DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#DAE3F3"
+      ],
+      "sqlnum": false,
+      "sql": "CHECKED_BY_LP"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "LINES"
+     ],
+     [
+      "distinct",
+      "VENDORS",
+      "VENDOR NAME"
+     ],
+     [
+      "sum",
+      "VEHICLES",
+      "NO\\. OF VEH"
+     ],
+     [
+      "sum",
+      "ACT PASSENGERS",
+      "ACT PASSANGER"
+     ],
+     [
+      "sum_inr",
+      "NET AMT PAYABLE",
+      "NET AMT PAYABLE"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_HR_CONVEYANCE_MASTER",
+    "src": "CONVAYENCE MASTER.xlsx"
+   },
+   {
+    "key": "AUTO-CONVEYANCE-MANPOWER",
+    "sheet": "AUTO CONVEYANCE MANPOWER",
+    "kind": "one",
+    "title": "CONVEYANCE MASTER - AUTO CONVEYANCE MANPOWER",
+    "depth": 1,
+    "store_col": null,
+    "rows": 243,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "DEPT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPT"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "SUB. DEPT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPT"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "EMP.CODE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "EMP_CODE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "VENDOR NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#A9D18E",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "VENDOR_NAME"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#A9D18E",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_2"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "GRADES",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "GRADES"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "DESIGNATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DESIGNATION"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "EMP-TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "EMP_TYPE"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "EMP-NM",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "EMP_NM"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "MANPOWER"
+     ],
+     [
+      "distinct",
+      "VENDORS",
+      "VENDOR NAME"
+     ],
+     [
+      "distinct",
+      "DEPARTMENTS",
+      "DEPT"
+     ],
+     [
+      "top",
+      "VENDOR",
+      "VENDOR NAME"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_HR_AUTO_CONVEYANCE_MANPOWER",
+    "src": "AUTO CONVEYANCE MANPOWER DETAILS.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-incentive-master": {
+  "code": "scm-rdcops-incentive-master",
+  "title": "INCENTIVE STRUCTURE MASTER",
+  "folders": [
+   "HR"
+  ],
+  "order": 70,
+  "source": "Logistics Excel DC INCENTIVE PLAN MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\01-WAZIRPUR\\07-MASTER\\01-HR\\07. INCENTIVE PLAN MASTER\\DC INCENTIVE PLAN MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "INCENTIVE STRUCTURE MASTER - DW01",
+    "depth": 2,
+    "store_col": null,
+    "rows": 5,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "INCENTIVE SR NO",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "INCENTIVE_SR_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "DC CODE",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "DC_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "INCENTIVE PLAN NAME",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "INCENTIVE_PLAN_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "APPLICABLE LEVEL",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "APPLICABLE_LEVEL"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "DEPARTMENT",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "MANPOWER CATEGORY",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "MANPOWER_CATEGORY"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "SHIFT",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "SHIFT"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "EFFECTIVE FROM",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "date",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "EFFECTIVE_FROM"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "EFFECTIVE TO",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "EFFECTIVE_TO"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "APPROVED BY",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "APPROVED_BY"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "APPROVAL REFERENCE",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "APPROVAL_REFERENCE"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "STATUS",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "KPI TYPE",
+      "groups": [
+       "PART-B (INCENTIVE KPI & RATE)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "KPI_TYPE"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "KPI NAME",
+      "groups": [
+       "PART-B (INCENTIVE KPI & RATE)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "KPI_NAME"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "MINIMUM ELIGIBLITY",
+      "groups": [
+       "PART-B (INCENTIVE KPI & RATE)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "MINIMUM_ELIGIBLITY"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "THRESHOLD LEVEL",
+      "groups": [
+       "PART-B (INCENTIVE KPI & RATE)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "THRESHOLD_LEVEL"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "INCENTIVE TYPE",
+      "groups": [
+       "PART-B (INCENTIVE KPI & RATE)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "INCENTIVE_TYPE"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "INCENTIVE RATE",
+      "groups": [
+       "PART-B (INCENTIVE KPI & RATE)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "INCENTIVE_RATE"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "LINES"
+     ],
+     [
+      "distinct",
+      "INCENTIVE PLANS",
+      "INCENTIVE SR NO"
+     ],
+     [
+      "eq",
+      "ACTIVE",
+      "STATUS",
+      "ACTIVE"
+     ],
+     [
+      "eq",
+      "INACTIVE",
+      "STATUS",
+      "INACTIVE"
+     ],
+     [
+      "top",
+      "KPI TYPE",
+      "KPI TYPE"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_HR_INCENTIVE_PLAN_MASTER_DW01",
+    "src": "DC INCENTIVE PLAN MASTER.xlsx"
+   },
+   {
+    "key": "DH24",
+    "sheet": "DH24",
+    "kind": "one",
+    "title": "INCENTIVE STRUCTURE MASTER - DH24",
+    "depth": 2,
+    "store_col": null,
+    "rows": 5,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "INCENTIVE SR NO",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "INCENTIVE_SR_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "DC CODE",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "DC_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "INCENTIVE PLAN NAME",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "INCENTIVE_PLAN_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "APPLICABLE LEVEL",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "APPLICABLE_LEVEL"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "DEPARTMENT",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "MANPOWER CATEGORY",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "MANPOWER_CATEGORY"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "SHIFT",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "SHIFT"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "EFFECTIVE FROM",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "date",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "EFFECTIVE_FROM"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "EFFECTIVE TO",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "EFFECTIVE_TO"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "APPROVED BY",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "APPROVED_BY"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "APPROVAL REFERENCE",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "APPROVAL_REFERENCE"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "STATUS",
+      "groups": [
+       "PART-A (INCENTIVE ENFORCEMENT DETAIL)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "KPI TYPE",
+      "groups": [
+       "PART-B (INCENTIVE KPI & RATE)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "KPI_TYPE"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "KPI NAME",
+      "groups": [
+       "PART-B (INCENTIVE KPI & RATE)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "KPI_NAME"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "MINIMUM ELIGIBLITY",
+      "groups": [
+       "PART-B (INCENTIVE KPI & RATE)"
+      ],
+      "fmt": "num",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "MINIMUM_ELIGIBLITY"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "THRESHOLD LEVEL",
+      "groups": [
+       "PART-B (INCENTIVE KPI & RATE)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "THRESHOLD_LEVEL"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "INCENTIVE TYPE",
+      "groups": [
+       "PART-B (INCENTIVE KPI & RATE)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "INCENTIVE_TYPE"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "INCENTIVE RATE",
+      "groups": [
+       "PART-B (INCENTIVE KPI & RATE)"
+      ],
+      "fmt": "text",
+      "bg": "#DAE3F3",
+      "gbg": [
+       "#B4C7E7"
+      ],
+      "sqlnum": false,
+      "sql": "INCENTIVE_RATE"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "LINES"
+     ],
+     [
+      "distinct",
+      "INCENTIVE PLANS",
+      "INCENTIVE SR NO"
+     ],
+     [
+      "eq",
+      "ACTIVE",
+      "STATUS",
+      "ACTIVE"
+     ],
+     [
+      "eq",
+      "INACTIVE",
+      "STATUS",
+      "INACTIVE"
+     ],
+     [
+      "top",
+      "KPI TYPE",
+      "KPI TYPE"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_HR_INCENTIVE_PLAN_MASTER",
+    "src": "DC INCENTIVE PLAN MASTER.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-hht-master": {
+  "code": "scm-rdcops-hht-master",
+  "title": "HHT MASTER",
+  "folders": [
+   "CENTRAL"
+  ],
+  "order": 10,
+  "source": "Logistics Excel Copy of HHT MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\01-WAZIRPUR\\07-MASTER\\02-CENTRAL\\02- HHT MASTER\\Copy of HHT MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "HHT MASTER - DW01",
+    "depth": 1,
+    "store_col": null,
+    "rows": 450,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Loc Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Device ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEVICE_ID"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Brand/Model",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "BRAND_MODEL"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Serial No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERIAL_NO"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "IP Details",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "IP_DETAILS"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "IMEI No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "IMEI_NO"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Assigned To",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSIGNED_TO"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Purchase Date",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PURCHASE_DATE"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Warranty Expiry",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "WARRANTY_EXPIRY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Last Service Date",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LAST_SERVICE_DATE"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Next Service Due",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "NEXT_SERVICE_DUE"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Service Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERVICE_FREQUENCY"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "Software Version",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SOFTWARE_VERSION"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "Android version",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "ANDROID_VERSION"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "Battery Health (%)",
+      "groups": [],
+      "fmt": "pct",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "dp": 0,
+      "sql": "BATTERY_HEALTH"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "Screen Guard",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SCREEN_GUARD"
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "Back Cover",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "BACK_COVER"
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "Charger Availability",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CHARGER_AVAILABILITY"
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "Spare Battery",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SPARE_BATTERY"
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "USB Cable",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "USB_CABLE"
+     },
+     {
+      "col": "C024",
+      "i": 23,
+      "name": "Other Accessories",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "OTHER_ACCESSORIES"
+     },
+     {
+      "col": "C025",
+      "i": 24,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "HHTS"
+     ],
+     [
+      "eq",
+      "ACTIVE",
+      "Status",
+      "ACTIVE"
+     ],
+     [
+      "eq",
+      "NOT ACTIVE",
+      "Status",
+      "NOT ACTIVE"
+     ],
+     [
+      "top",
+      "MODEL",
+      "Brand/Model"
+     ],
+     [
+      "avg",
+      "AVG BATTERY HEALTH",
+      "Battery Health \\(%\\)"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_HHT_MASTER_DW01",
+    "src": "HHT MASTER.xlsx"
+   },
+   {
+    "key": "DH24",
+    "sheet": "DH24",
+    "kind": "one",
+    "title": "HHT MASTER - DH24",
+    "depth": 1,
+    "store_col": null,
+    "rows": 576,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Loc Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Device ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEVICE_ID"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Brand/Model",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "BRAND_MODEL"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Serial No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERIAL_NO"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "IMEI No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "IMEI_NO"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Assigned To",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSIGNED_TO"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Purchase Date",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PURCHASE_DATE"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Warranty Expiry",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "WARRANTY_EXPIRY"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Last Service Date",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LAST_SERVICE_DATE"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Next Service Due",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "NEXT_SERVICE_DUE"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Service Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERVICE_FREQUENCY"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFFF00",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "Software Version",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "SOFTWARE_VERSION"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "Android version",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "ANDROID_VERSION"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "Battery Health (%)",
+      "groups": [],
+      "fmt": "pct",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "dp": 0,
+      "sql": "BATTERY_HEALTH"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "Screen Guard",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SCREEN_GUARD"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "Back Cover",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "BACK_COVER"
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "Charger Availability",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CHARGER_AVAILABILITY"
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "Spare Battery",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SPARE_BATTERY"
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "USB Cable",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "USB_CABLE"
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "Other Accessories",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "OTHER_ACCESSORIES"
+     },
+     {
+      "col": "C024",
+      "i": 23,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "HHTS"
+     ],
+     [
+      "eq",
+      "ACTIVE",
+      "Status",
+      "ACTIVE"
+     ],
+     [
+      "eq",
+      "NOT ACTIVE",
+      "Status",
+      "NOT ACTIVE"
+     ],
+     [
+      "top",
+      "MODEL",
+      "Brand/Model"
+     ],
+     [
+      "avg",
+      "AVG BATTERY HEALTH",
+      "Battery Health \\(%\\)"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_HHT_MASTER",
+    "src": "Copy of HHT MASTER.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-tvs-printer-master": {
+  "code": "scm-rdcops-tvs-printer-master",
+  "title": "TVS PRINTER",
+  "folders": [
+   "CENTRAL"
+  ],
+  "order": 12,
+  "source": "Logistics Excel TVS PRINTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\02-KOLKATA\\07-MASTER\\02-CENTRAL\\10-TVS PRINTER MASTER\\TVS PRINTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "TVS PRINTER - DW01",
+    "depth": 1,
+    "store_col": null,
+    "rows": 216,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "SL",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "SL"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Location/Zone Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_ZONE_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Location/Zone Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_ZONE_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Make",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MAKE"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Model",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MODEL"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Serial Number",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERIAL_NUMBER"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PRINTERS"
+     ],
+     [
+      "eq",
+      "DEPLOYED",
+      "Status",
+      "DEPLOYED"
+     ],
+     [
+      "top",
+      "MODEL",
+      "Model"
+     ],
+     [
+      "top",
+      "DEPARTMENT",
+      "Remarks"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_TVS_PRINTER_MASTER_DW01",
+    "src": "TVS PRINTER.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-bora-sewing-machine-master": {
+  "code": "scm-rdcops-bora-sewing-machine-master",
+  "title": "BORA SEWING MACHINE",
+  "folders": [
+   "CENTRAL"
+  ],
+  "order": 14,
+  "source": "Logistics Excel BORA SEWING MACHINE MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\02-KOLKATA\\07-MASTER\\02-CENTRAL\\14-SEWING MACHINE MASTER\\BORA SEWING MACHINE MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "BORA SEWING MACHINE - DW01",
+    "depth": 1,
+    "store_col": null,
+    "rows": 3,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Loc Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Loc Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Machine Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MACHINE_CODE"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Mchine Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MCHINE_TYPE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Model name/number",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MODEL_NAME_NUMBER"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Flooor",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FLOOOR"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Area",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "AREA"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Purchase Dt",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PURCHASE_DT"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Last Maintenance / Service Done",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LAST_MAINTENANCE_SERVICE_DONE"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Qty",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "QTY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "LINES"
+     ],
+     [
+      "sum",
+      "MACHINES",
+      "Qty"
+     ],
+     [
+      "eq",
+      "IN USE",
+      "Status",
+      "IN USE"
+     ],
+     [
+      "top",
+      "MACHINE TYPE",
+      "Mchine Type"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_BORA_SEWING_MACHINE_MASTER_DW01",
+    "src": "BORA SEWING MACHINE MASTER.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-desktop-laptop-master": {
+  "code": "scm-rdcops-desktop-laptop-master",
+  "title": "DESKTOP/LAPTOP MASTER",
+  "folders": [
+   "CENTRAL"
+  ],
+  "order": 20,
+  "source": "Logistics Excel DESKTOP MASTER.xlsx",
+  "file": "\\\\10.100.102.3\\dc\\02-SHED-C\\01-RETAIL-OPERATION\\12- IT\\09-MOTHER DASHBORD\\04- DESKTOP-LAPTOP MASTER\\DESKTOP MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "DESKTOP/LAPTOP MASTER - DW01",
+    "depth": 1,
+    "store_col": null,
+    "rows": 71,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Location Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Location Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Asset Tag/ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSET_TAG_ID"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Device Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEVICE_TYPE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Brand/Model",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "BRAND_MODEL"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Serial Number",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERIAL_NUMBER"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Hostname",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "HOSTNAME"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Assigned To/Dept",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSIGNED_TO_DEPT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Sub Dep.",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEP"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Allocated Person",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ALLOCATED_PERSON"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Purchase Date",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PURCHASE_DATE"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Warranty Expiry",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "WARRANTY_EXPIRY"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Last Service Date",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LAST_SERVICE_DATE"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "Next Service Due",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "NEXT_SERVICE_DUE"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "Service Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERVICE_FREQUENCY"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "OS Installed",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "OS_INSTALLED"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "OS Version",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "OS_VERSION"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "Processor",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PROCESSOR"
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "RAM (GB)",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "RAM_GB"
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "Storage",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STORAGE"
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "Type (SSD/HDD)",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TYPE_SSD_HDD"
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "Network Adapter",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "NETWORK_ADAPTER"
+     },
+     {
+      "col": "C024",
+      "i": 23,
+      "name": "Antivirus Installed",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ANTIVIRUS_INSTALLED"
+     },
+     {
+      "col": "C025",
+      "i": 24,
+      "name": "Antivirus Version",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ANTIVIRUS_VERSION"
+     },
+     {
+      "col": "C026",
+      "i": 25,
+      "name": "Software Inventory",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SOFTWARE_INVENTORY"
+     },
+     {
+      "col": "C027",
+      "i": 26,
+      "name": "Charger",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CHARGER"
+     },
+     {
+      "col": "C028",
+      "i": 27,
+      "name": "Keyboard",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KEYBOARD"
+     },
+     {
+      "col": "C029",
+      "i": 28,
+      "name": "MOUSE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MOUSE"
+     },
+     {
+      "col": "C030",
+      "i": 29,
+      "name": "UPS/Power Backup",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "UPS_POWER_BACKUP"
+     },
+     {
+      "col": "C031",
+      "i": 30,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     },
+     {
+      "col": "C032",
+      "i": 31,
+      "name": "Stock",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STOCK"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "DEVICES"
+     ],
+     [
+      "distinct",
+      "DEPARTMENTS",
+      "Assigned To/Dept"
+     ],
+     [
+      "top",
+      "DEVICE TYPE",
+      "Device Type"
+     ],
+     [
+      "top",
+      "OS",
+      "OS Installed"
+     ],
+     [
+      "top",
+      "RAM",
+      "RAM \\(GB\\)"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_DESKTOP_MASTER_DW01",
+    "src": "DESKTOP MASTER.xlsx"
+   },
+   {
+    "key": "DH24",
+    "sheet": "DH24",
+    "kind": "one",
+    "title": "DESKTOP/LAPTOP MASTER - DH24",
+    "depth": 1,
+    "store_col": null,
+    "rows": 106,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Location Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Location Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Asset Tag/ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSET_TAG_ID"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Device Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEVICE_TYPE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Brand/Model",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "BRAND_MODEL"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Serial Number",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERIAL_NUMBER"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Hostname",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "HOSTNAME"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Assigned To/Dept",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSIGNED_TO_DEPT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Sub Dep.",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEP"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Allocated Person",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ALLOCATED_PERSON"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Purchase Date",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PURCHASE_DATE"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Warranty Expiry",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "WARRANTY_EXPIRY"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Last Service Date",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LAST_SERVICE_DATE"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "Next Service Due",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "NEXT_SERVICE_DUE"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "Service Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERVICE_FREQUENCY"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "OS Installed",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "OS_INSTALLED"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "OS Version",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "OS_VERSION"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "Processor",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PROCESSOR"
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "RAM (GB)",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "RAM_GB"
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "Storage",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STORAGE"
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "Type (SSD/HDD)",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TYPE_SSD_HDD"
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "Network Adapter",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "NETWORK_ADAPTER"
+     },
+     {
+      "col": "C024",
+      "i": 23,
+      "name": "Antivirus Installed",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ANTIVIRUS_INSTALLED"
+     },
+     {
+      "col": "C025",
+      "i": 24,
+      "name": "Antivirus Version",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ANTIVIRUS_VERSION"
+     },
+     {
+      "col": "C026",
+      "i": 25,
+      "name": "Software Inventory",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SOFTWARE_INVENTORY"
+     },
+     {
+      "col": "C027",
+      "i": 26,
+      "name": "Charger",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CHARGER"
+     },
+     {
+      "col": "C028",
+      "i": 27,
+      "name": "Keyboard",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KEYBOARD"
+     },
+     {
+      "col": "C029",
+      "i": 28,
+      "name": "MOUSE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MOUSE"
+     },
+     {
+      "col": "C030",
+      "i": 29,
+      "name": "UPS/Power Backup",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "UPS_POWER_BACKUP"
+     },
+     {
+      "col": "C031",
+      "i": 30,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "DEVICES"
+     ],
+     [
+      "distinct",
+      "DEPARTMENTS",
+      "Assigned To/Dept"
+     ],
+     [
+      "top",
+      "DEVICE TYPE",
+      "Device Type"
+     ],
+     [
+      "top",
+      "OS",
+      "OS Installed"
+     ],
+     [
+      "top",
+      "RAM",
+      "RAM \\(GB\\)"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_DESKTOP_MASTER",
+    "src": "DESKTOP MASTER.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-barcode-printer-master": {
+  "code": "scm-rdcops-barcode-printer-master",
+  "title": "BARCODE PRINTER MASTER",
+  "folders": [
+   "CENTRAL"
+  ],
+  "order": 30,
+  "source": "Logistics Excel BARCODE PRINTER MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\01-WAZIRPUR\\07-MASTER\\02-CENTRAL\\03- BARCODE PRINTER MASTER\\BARCODE PRINTER MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "BARCODE PRINTER MASTER - DW01",
+    "depth": 1,
+    "store_col": null,
+    "rows": 15,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Location/Zone Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_ZONE_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Location/Zone Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_ZONE_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Printer Asset ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRINTER_ASSET_ID"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Printer Model",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRINTER_MODEL"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Serial Number",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERIAL_NUMBER"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Assigned To/Dept",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSIGNED_TO_DEPT"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Purchase Date",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PURCHASE_DATE"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Warranty Expiry",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "WARRANTY_EXPIRY"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "IP/Network Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "IP_NETWORK_NAME"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Last Service Date",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LAST_SERVICE_DATE"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Next Service Due",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "NEXT_SERVICE_DUE"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Service Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERVICE_FREQUENCY"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "Printer Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRINTER_TYPE"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "Port Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PORT_TYPE"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "Paper Width (mm)",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PAPER_WIDTH_MM"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "Ribbon Installed",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "RIBBON_INSTALLED"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "Paper Roll Quality",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PAPER_ROLL_QUALITY"
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "Spare Ribbon Quality",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SPARE_RIBBON_QUALITY"
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "Connectivity",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CONNECTIVITY"
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "Driver Version",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DRIVER_VERSION"
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PRINTERS"
+     ],
+     [
+      "eq",
+      "ACTIVE",
+      "Status",
+      "ACTIVE"
+     ],
+     [
+      "eq",
+      "FAULTY",
+      "Status",
+      "FAULTY"
+     ],
+     [
+      "distinct",
+      "DEPARTMENTS",
+      "Assigned To/Dept"
+     ],
+     [
+      "top",
+      "MODEL",
+      "Printer Model"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_BARCODE_PRINTER_MASTER_DW01",
+    "src": "BARCODE PRINTER MASTER.xlsx"
+   },
+   {
+    "key": "DH24",
+    "sheet": "DH24",
+    "kind": "one",
+    "title": "BARCODE PRINTER MASTER - DH24",
+    "depth": 1,
+    "store_col": null,
+    "rows": 6,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Location/Zone Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_ZONE_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Location/Zone Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_ZONE_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "BARCODE SCANNER Asset ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "BARCODE_SCANNER_ASSET_ID"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "SCANNER Model",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SCANNER_MODEL"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Serial Number",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERIAL_NUMBER"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Assigned To/Dept",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSIGNED_TO_DEPT"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Sub Dep.",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEP"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Allocated Person",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ALLOCATED_PERSON"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Purchase Date",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PURCHASE_DATE"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Warranty Expiry",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "WARRANTY_EXPIRY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "IP/Network Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "IP_NETWORK_NAME"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Last Service Date",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LAST_SERVICE_DATE"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Next Service Due",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "NEXT_SERVICE_DUE"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "Service Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERVICE_FREQUENCY"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "Port Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PORT_TYPE"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "Connectivity",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CONNECTIVITY"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "SCANNERS"
+     ],
+     [
+      "eq",
+      "ACTIVE",
+      "Status",
+      "ACTIVE"
+     ],
+     [
+      "distinct",
+      "DEPARTMENTS",
+      "Assigned To/Dept"
+     ],
+     [
+      "top",
+      "MODEL",
+      "SCANNER Model"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_BARCODE_SCANNER_MASTER",
+    "src": "BARCODE PRINTER MASTER.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-cctv-master": {
+  "code": "scm-rdcops-cctv-master",
+  "title": "CCTV CAMERA MASTER",
+  "folders": [
+   "CENTRAL"
+  ],
+  "order": 40,
+  "source": "Logistics Excel CCTV CAMERA MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\01-WAZIRPUR\\07-MASTER\\02-CENTRAL\\05-CCTV CAMERA MASTER\\CCTV CAMERA MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "CCTV CAMERA MASTER - DW01",
+    "depth": 1,
+    "store_col": null,
+    "rows": 27,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Location Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Location Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Asset Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSET_TYPE"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Brand",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "BRAND"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Model",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MODEL"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Serial No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERIAL_NO"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Asset Tag",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSET_TAG"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "IP Address",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "IP_ADDRESS"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Channel No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CHANNEL_NO"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Storage Capacity",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STORAGE_CAPACITY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Warranty Expiry",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "WARRANTY_EXPIRY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "DEVICES"
+     ],
+     [
+      "top",
+      "BRAND",
+      "Brand"
+     ],
+     [
+      "top",
+      "STATUS",
+      "Status"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_CCTV_MASTER_DW01",
+    "src": "CCTV CAMERA MASTER.xlsx"
+   },
+   {
+    "key": "DH24",
+    "sheet": "DH24",
+    "kind": "one",
+    "title": "CCTV CAMERA MASTER - DH24",
+    "depth": 1,
+    "store_col": null,
+    "rows": 4,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Location Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Location Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Asset Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSET_TYPE"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Brand",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "BRAND"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Model",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MODEL"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Serial No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERIAL_NO"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Asset Tag",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSET_TAG"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "IP Address",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "IP_ADDRESS"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Channel No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CHANNEL_NO"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Storage Capacity",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STORAGE_CAPACITY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Warranty Expiry",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "WARRANTY_EXPIRY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "DEVICES"
+     ],
+     [
+      "eq",
+      "RUNNING",
+      "Status",
+      "RUN"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_CCTV_MASTER",
+    "src": "CCTV CAMERA MASTER.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-hpt-jack-master": {
+  "code": "scm-rdcops-hpt-jack-master",
+  "title": "HPT/WEIGHING JACK MASTER",
+  "folders": [
+   "CENTRAL"
+  ],
+  "order": 45,
+  "source": "Logistics Excel HPT JACK MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\02-KOLKATA\\07-MASTER\\02-CENTRAL\\11- HPT JACK MASTER\\HPT JACK MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "HPT/WEIGHING JACK MASTER - DW01",
+    "depth": 1,
+    "store_col": null,
+    "rows": 5,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Loc Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Loc Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Asset ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSET_ID"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Area / Zone / Floor",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "AREA_ZONE_FLOOR"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Department Using",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPARTMENT_USING"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Brand",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "BRAND"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Model No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MODEL_NO"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TYPE"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Carrying Capacity (KG)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "CARRYING_CAPACITY_KG"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Fork Length (mm)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "FORK_LENGTH_MM"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Fork Width (mm)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "FORK_WIDTH_MM"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "With Weighing Scale",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "WITH_WEIGHING_SCALE"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Battery Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "BATTERY_TYPE"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "Charger Available",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CHARGER_AVAILABLE"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "Vendor Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "VENDOR_NAME"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "Purchase Date",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PURCHASE_DATE"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "Purchase Cost",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PURCHASE_COST"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "Warranty Start Date",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "WARRANTY_START_DATE"
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "Warranty End Date",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "WARRANTY_END_DATE"
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "AMC Available",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "AMC_AVAILABLE"
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "AMC Vendor",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "AMC_VENDOR"
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "Operational Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "OPERATIONAL_STATUS"
+     },
+     {
+      "col": "C024",
+      "i": 23,
+      "name": "Assigned To",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSIGNED_TO"
+     },
+     {
+      "col": "C025",
+      "i": 24,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "LINES"
+     ],
+     [
+      "eq",
+      "WITH WEIGHING SCALE",
+      "With Weighing Scale",
+      "YES"
+     ],
+     [
+      "top",
+      "DEPARTMENT",
+      "Department Using"
+     ],
+     [
+      "top",
+      "STATUS",
+      "Operational Status"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_HPT_JACK_MASTER_DW01",
+    "src": "HPT JACK MASTER.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-reach-truck-master": {
+  "code": "scm-rdcops-reach-truck-master",
+  "title": "REACH TRUCK MASTER (OWN/RENTED)",
+  "folders": [
+   "CENTRAL"
+  ],
+  "order": 50,
+  "source": "Logistics Excel FORKLIFT MASTER DH24.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\01-WAZIRPUR\\07-MASTER\\02-CENTRAL\\17- REACH TRUCK MASTER (OWM\\FORKLIFT MASTER DH24.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "REACH TRUCK MASTER (OWN/RENTED) - DW01",
+    "depth": 1,
+    "store_col": null,
+    "rows": 7,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "MODEL No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MODEL_NO"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "MHE BRAND NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MHE_BRAND_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "OPERATOR NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "OPERATOR_NAME"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "MHE"
+     ],
+     [
+      "top",
+      "BRAND",
+      "MHE BRAND NAME"
+     ],
+     [
+      "top",
+      "DEPARTMENT",
+      "DEPARTMENT"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_MHE_MASTER_DW01",
+    "src": "FORKLIFT MASTER DW01.xlsx"
+   },
+   {
+    "key": "DH24",
+    "sheet": "DH24",
+    "kind": "one",
+    "title": "REACH TRUCK MASTER (OWN/RENTED) - DH24",
+    "depth": 1,
+    "store_col": null,
+    "rows": 9,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "MODEL No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MODEL_NO"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "MHE BRAND NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MHE_BRAND_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#92D050",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "MHE"
+     ],
+     [
+      "top",
+      "BRAND",
+      "MHE BRAND NAME"
+     ],
+     [
+      "top",
+      "DEPARTMENT",
+      "DEPARTMENT"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_MHE_MASTER",
+    "src": "FORKLIFT MASTER DH24.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-pallet-master": {
+  "code": "scm-rdcops-pallet-master",
+  "title": "PALLET MASTER",
+  "folders": [
+   "CENTRAL"
+  ],
+  "order": 55,
+  "source": "Logistics Excel PALLET MASTER.xlsb",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\02-KOLKATA\\07-MASTER\\02-CENTRAL\\13- PALLET MASTER\\PALLET MASTER.xlsb",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "PALLET MASTER - DW01",
+    "depth": 1,
+    "store_col": null,
+    "rows": 6,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Loc Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Loc Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Pallet ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PALLET_ID"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Pallet Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PALLET_TYPE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Art No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ART_NO"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Art Des",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ART_DES"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Quantity",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "QUANTITY"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Size",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SIZE"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Current Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CURRENT_LOCATION"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Last GRC Date",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LAST_GRC_DATE"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "LINES"
+     ],
+     [
+      "sum",
+      "PALLETS",
+      "Quantity"
+     ],
+     [
+      "top",
+      "LOCATION",
+      "Current Location"
+     ],
+     [
+      "top",
+      "STATUS",
+      "Status"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_PALLET_MASTER_DW01",
+    "src": "PALLET MASTER.xlsb"
+   }
+  ]
+ },
+ "scm-rdcops-consumable-item-master": {
+  "code": "scm-rdcops-consumable-item-master",
+  "title": "CONSUMABLE ITEM MASTER",
+  "folders": [
+   "CENTRAL"
+  ],
+  "order": 60,
+  "source": "Logistics Excel 03-CONSUMABLE ITEM MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\01-WAZIRPUR\\07-MASTER\\02-CENTRAL\\04-CONSUMABLE ITEM MASTER\\03-CONSUMABLE ITEM MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "CONSUMABLE ITEM MASTER - DW01",
+    "depth": 1,
+    "store_col": null,
+    "rows": 167,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "ARTICLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFFFFF",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ARTICLE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "ITME DESCRIPTION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFFFFF",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ITME_DESCRIPTION"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "ITEM NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFFFFF",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ITEM_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "UNIT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFFFFF",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "UNIT"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "RATE",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#FFFFFF",
+      "gbg": [],
+      "sqlnum": true,
+      "dp": 2,
+      "sql": "RATE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "ITEM SHORT NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFFFFF",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ITEM_SHORT_NAME"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "NOTE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "NOTE"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "ITEMS"
+     ],
+     [
+      "distinct",
+      "ITEM NAMES",
+      "ITEM NAME"
+     ],
+     [
+      "top",
+      "UNIT",
+      "UNIT"
+     ],
+     [
+      "avg_inr",
+      "AVG RATE",
+      "RATE"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_CONSUMABLE_ITEM_MASTER_DW01",
+    "src": "CONSUMABLE ITEM MASTER.xlsx"
+   },
+   {
+    "key": "DH24",
+    "sheet": "DH24",
+    "kind": "one",
+    "title": "CONSUMABLE ITEM MASTER - DH24",
+    "depth": 1,
+    "store_col": null,
+    "rows": 167,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "ARTICLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFFFFF",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ARTICLE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "ITME DESCRIPTION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFFFFF",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ITME_DESCRIPTION"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "ITEM NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFFFFF",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ITEM_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "UNIT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFFFFF",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "UNIT"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "RATE",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#FFFFFF",
+      "gbg": [],
+      "sqlnum": true,
+      "dp": 2,
+      "sql": "RATE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "ITEM SHORT NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFFFFF",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ITEM_SHORT_NAME"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "NOTE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "NOTE"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "ITEMS"
+     ],
+     [
+      "distinct",
+      "ITEM NAMES",
+      "ITEM NAME"
+     ],
+     [
+      "top",
+      "UNIT",
+      "UNIT"
+     ],
+     [
+      "avg_inr",
+      "AVG RATE",
+      "RATE"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_CONSUMABLE_ITEM_MASTER",
+    "src": "03-CONSUMABLE ITEM MASTER.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-picking-trolley-master": {
+  "code": "scm-rdcops-picking-trolley-master",
+  "title": "PICKING/HELPER TROLLEY MASTER",
+  "folders": [
+   "CENTRAL"
+  ],
+  "order": 65,
+  "source": "Logistics Excel PICKING TROLLEY MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\02-KOLKATA\\07-MASTER\\02-CENTRAL\\15- PICKING TROLLEY MASTER\\PICKING TROLLEY MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "PICKING/HELPER TROLLEY MASTER - DW01",
+    "depth": 1,
+    "store_col": null,
+    "rows": 150,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Loc Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Loc Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Trolley ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TROLLEY_ID"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Trolley Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TROLLEY_TYPE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Capacity",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CAPACITY"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Qty",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "QTY"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Current Floor",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CURRENT_FLOOR"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Current Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CURRENT_LOCATION"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "TROLLEYS"
+     ],
+     [
+      "sum",
+      "QTY",
+      "Qty"
+     ],
+     [
+      "eq",
+      "IN USE",
+      "Status",
+      "IN USE"
+     ],
+     [
+      "top",
+      "TYPE",
+      "Trolley Type"
+     ],
+     [
+      "top",
+      "LOCATION",
+      "Current Location"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_PICKING_TROLLEY_MASTER_DW01",
+    "src": "PICKING TROLLEY MASTER.xlsx"
+   }
+  ]
+ },
+ "scm-rdcops-fan-cooler-master": {
+  "code": "scm-rdcops-fan-cooler-master",
+  "title": "FAN/COOLER MASTER",
+  "folders": [
+   "CENTRAL"
+  ],
+  "order": 70,
+  "source": "Logistics Excel FAN MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\02-KOLKATA\\07-MASTER\\02-CENTRAL\\19-FAN AND COOLER MASTER\\FAN MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "DW01",
+    "sheet": "DW01",
+    "kind": "one",
+    "title": "FAN/COOLER MASTER - DW01",
+    "depth": 1,
+    "store_col": null,
+    "rows": 29,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Loc Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Loc Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Fan ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FAN_ID"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Fan Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FAN_TYPE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Floor",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FLOOR"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "QTY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "QTY"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Current Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CURRENT_LOCATION"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "LINES"
+     ],
+     [
+      "sum",
+      "UNITS",
+      "QTY"
+     ],
+     [
+      "eq",
+      "IN USE",
+      "Status",
+      "IN-USE"
+     ],
+     [
+      "eq",
+      "NEED REPAIR",
+      "Remarks",
+      "NEED REPAIR"
+     ],
+     [
+      "top",
+      "TYPE",
+      "Fan Type"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_FAN_COOLER_MASTER_DW01",
+    "src": "FAN MASTER.xlsx"
+   }
+  ]
  }
 }

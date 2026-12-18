@@ -1,4 +1,4 @@
--- 10: Share files -> V2Pulse, automatically (Project and Project Planning)
+-- 10: Share files -> V2Pulse, automatically (Project, Project Planning and, from 18-Dec-2026, Loss Prevention)
 -- Why: the share reports were built once (12-Nov-2026). 932 files copied from the share after that got folders in V2Pulse
 --      but no report. This builds a view for every new share sheet, every hour; the V2Pulse job "share_auto_sync"
 --      (pulse/modules/share_auto.py) then files each view as a master in the Project tree under the same share folder path.
@@ -129,15 +129,21 @@ function colExpr(j, isDate, name) {
          "else " + v + ' end as "' + name + '"';
 }
 var REG = 'V2RETAIL.PULSE.SHARE_AUTO_SHEET', ROWS = 'V2RETAIL.PULSE.SHARE_AUTO_ROWS', RAW = 'V2RETAIL.BRONZE.DEPT_DASHBOARD_RAW';
+// Departments whose share copies get auto views, and the view-name prefix of each. LOSS PREVENTION (18-Dec-2026): the Audit
+// team's \\file\AUDIT\LOSS PRIVINTION DATA FOR THE SNOW FLAK\<folder>\... files; REL_FILE starts at <folder> (MASTER\x.xlsx).
+var DEPTS = "'PROJECT', 'PROJECT PLANNING', 'LOSS PREVENTION'";
+var PREFIX = {'PROJECT': 'PRM_', 'PROJECT PLANNING': 'PLM_', 'LOSS PREVENTION': 'LPM_'};
+var LP_ROOT = "'LOSS PRIVINTION DATA FOR THE SNOW FLAK' || chr(92)";
 var out = {registered: 0, rows_rebuilt: false, created: 0, empty: 0, errors: []};
 // 1. register share sheets not seen before; "covered" = an existing SILVER VW_PRM_* / VW_PLM_* view already reads that file + sheet
 var ins = q(
   "insert into " + REG + " (SHEET_ID, DEPT, FILE_PATH, REL_FILE, FILE_NAME, SHEET_NAME, RESULT, FIRST_SEEN) " +
   "with s as (select DEPT, FILE_PATH, any_value(FILE_NAME) FILE_NAME, trim(SHEET_NAME) SHEET_NAME from " + RAW +
-  "  where DEPT in ('PROJECT', 'PROJECT PLANNING') group by 1, 2, 4), " +
+  "  where DEPT in (" + DEPTS + ") group by 1, 2, 4), " +
   "n as (select s.*, md5(coalesce(DEPT, '') || '|' || coalesce(FILE_PATH, '') || '|' || coalesce(SHEET_NAME, '')) SHEET_ID, " +
   "  case DEPT when 'PROJECT' then nullif(position('00 - PROJECT (SURINDER)' || chr(92) in FILE_PATH), 0) + 24 " +
-  "            else nullif(position('04-PROJECT PLANNING' || chr(92) in FILE_PATH), 0) + 20 end AT_ from s " +
+  "            when 'PROJECT PLANNING' then nullif(position('04-PROJECT PLANNING' || chr(92) in FILE_PATH), 0) + 20 " +
+  "            else nullif(position(" + LP_ROOT + " in upper(FILE_PATH)), 0) + length(" + LP_ROOT + ") end AT_ from s " +
   "  where not exists (select 1 from " + REG + " g where g.SHEET_ID = md5(coalesce(s.DEPT, '') || '|' || coalesce(s.FILE_PATH, '') || '|' || coalesce(s.SHEET_NAME, '')))), " +
   "v as (select view_definition d from V2RETAIL.INFORMATION_SCHEMA.VIEWS where table_schema = 'SILVER' " +
   "  and (table_name like 'VW_PRM%' or table_name like 'VW_PLM%')) " +
@@ -151,7 +157,7 @@ out.registered = ins.getColumnValue(1);
 out.pending = one("select count(*) from " + REG + " where RESULT = 'pending'");
 // 2. keep only the newest copy of every tracked sheet in ROWS; rebuilt only when the share copy brought something new
 var stale = one("select coalesce(max(LOADED_AT) > (select max(LOADED_AT) from " + ROWS + "), true) from " + RAW +
-                " where DEPT in ('PROJECT', 'PROJECT PLANNING')");
+                " where DEPT in (" + DEPTS + ")");
 var missing = one("select count(*) from " + REG + " g where g.RESULT = 'pending' and not exists (select 1 from " + ROWS + " r where r.SHEET_ID = g.SHEET_ID)");
 if (stale || missing > 0) {
   q("insert overwrite into " + ROWS + " select g.SHEET_ID, r.ROW_NUM, r.CELLS, r.FILE_MODIFIED, r.SNAPSHOT_DATE, r.LOADED_AT " +
@@ -185,7 +191,7 @@ while (pend.next()) {
     var dates = dateCols(id, headerLast);
     for (var j = 0; j < ncol; j++) cols.push(colExpr(j, !!dates[j], names[j]));
     var stem = String(file).replace(/\.[^.]+$/, '');
-    var view = 'V2RETAIL.PULSE.V_SHA_' + (dept === 'PROJECT' ? 'PRM_' : 'PLM_') + ident(stem).slice(0, 50) + '__' +
+    var view = 'V2RETAIL.PULSE.V_SHA_' + PREFIX[dept] + ident(stem).slice(0, 50) + '__' +
                ident(sheet).slice(0, 30) + '_' + id.slice(0, 6).toUpperCase();
     var owner = one("select max(SHEET_ID) from " + REG + " where VIEW_NAME = ? and SHEET_ID <> ?", [view, id]);
     if (owner) throw new Error("view name " + view + " already belongs to sheet " + owner);
@@ -225,6 +231,11 @@ alter task V2RETAIL.PULSE.TASK_SHARE_AUTO_VIEWS resume;
 --    where v.table_schema = 'SILVER' and (v.table_name like 'VW_PRM%' or v.table_name like 'VW_PLM%')
 --      and contains(v.view_definition, replace(g.FILE_PATH, chr(92), chr(92) || chr(92)) || '''')
 --      and contains(v.view_definition, '''' || g.SHEET_NAME || ''''));
+--
+-- 18-Dec-2026 (Loss Prevention MASTER folder): re-run only the "create or replace procedure" above; table, grants and task
+-- are unchanged. The Loss Prevention rows reach BRONZE.DEPT_DASHBOARD_RAW once the copier's MASTER.xlsx lists
+-- \\file\AUDIT\LOSS PRIVINTION DATA FOR THE SNOW FLAK\MASTER (snowflake/dept-dashboards). Project / Project Planning
+-- behave exactly as before (same filter, same REL_FILE, same view names).
 --
 -- Check:  call V2RETAIL.PULSE.SP_SHARE_AUTO_VIEWS(400);
 --         select RESULT, count(*) from V2RETAIL.PULSE.SHARE_AUTO_SHEET group by 1;

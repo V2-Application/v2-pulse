@@ -1975,7 +1975,9 @@ _OPS_VIEW = "V2RETAIL.AKS_GOLD.VW_OPT_PRPO_SUMMARY_"
 # it once. DC-MBQ / DC-OP-STK are kept beside it (Columns); the source's own figure stays as DC_SHORT_QTY_SRC. Plan months with no
 # report row (before this month, maj-cats the report does not carry) are not shown. The same as deploy/pln_var_po_pr_po_mj_dc_short.sql,
 # which moves it into the Snowflake view - once that is applied, drop "from" / "add_cols" below.
-_VPO_FROM = ("(WITH pp AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS PP_MONTH, SUM(BGT_DC_MBQ) AS PP_MBQ,"
+# 18-Dec-2026 (user: "change dc-mbq to dc cl mbq"): DC-MBQ here is the plan's DC CL MBQ (BGT_DC_CL_MBQ, DFS Live Plan's DC CL MBQ),
+# not BGT_DC_MBQ - they differ only in the current and the last plan month - so DC SHORT = DC CL MBQ - DC OP STK.
+_VPO_FROM = ("(WITH pp AS (SELECT MAJ_CAT, TO_CHAR(MONTH_DATE, 'YYYY-MM') AS PP_MONTH, SUM(BGT_DC_CL_MBQ) AS PP_MBQ,"
              f" SUM(BGT_DC_OP_STK_Q) AS PP_OP FROM {SCH}.V_PLN_PP_MY GROUP BY 1, 2),"
              # 16-Dec-2026 (user: "use this in prpo tab also ... auto pr Q column show data of bgt pur init"): AUTO-PR-Q = the approved
              # Auto Sale (Ajay) purchase plan's BGT PUR INIT, on the maj-cat x month's first row only, like DC SHORT; the source's own
@@ -2032,7 +2034,7 @@ VIEWS["var-po-pr-po-mj"] = dict(
            ("DEL_MONTH", "DEL MONTH", "DEL_MONTH", None), ("BAND", "BAND", "BAND", None)],
     meas=[_vpo_meas(c) for c in _VPO_SUM] + [S("MIN_GRC_Q", "MIN GRC", "MIN_GRC_Q"),
                                              R("GRC_ACH", "GRC ACH%", "MIN_GRC_Q", "INT_PR_Q"),
-                                             S("DC_MBQ_Q", "DC-MBQ", "DC_MBQ_Q"), S("DC_OP_STK_Q", "DC-OP-STK", "DC_OP_STK_Q"),
+                                             S("DC_MBQ_Q", "DC CL MBQ", "DC_MBQ_Q"), S("DC_OP_STK_Q", "DC-OP-STK", "DC_OP_STK_Q"),
                                              S("N", "ROWS", "N_REC", "d")],
     **{"from": _VPO_FROM, "add_cols": ["DC_MBQ_Q", "DC_OP_STK_Q", "DC_SHORT_QTY_SRC", "AUTO_PR_Q_SRC", "OPT_CNT_SRC", "AUTO_OPT_CNT_SRC", "MIN_GRC_Q", "MONTH_YEAR"]},   # DC SHORT from the purchase plan (15-Dec-2026)
     sort_as={"BAND": "IFF({c} = 'CM', 0, TRY_TO_NUMBER(REPLACE({c}, 'CM+', '')))", "MONTH_YEAR": "TRY_TO_DATE({c}, 'MON-YYYY')"},
@@ -2084,8 +2086,13 @@ VIEWS["pp-init"] = dict(VIEWS["pp"], view=f"{SCH}.V_PLN_PP_MY", month=False, ext
                         # 15-Dec-2026 (user: "PULSE.V_PP_MONTH_LIVE ... here i want DC-MBQ DC-OP-STK GRT CONSIDERATION QTY"):
                         # the same plan as V_PP_MONTH_LIVE (thousands there, pieces here) - its BGT_DC_MBQ / BGT_DC_OP_STK_Q /
                         # GRT_CONS_Q under the user's names
-                        meas=[(m[0], {"PUR_Q": "BGT INIT PUR-Q", "DC_MBQ": "DC-MBQ", "DC_OP": "DC-OP-STK",
-                                      "GRT_CONS": "GRT CONSIDERATION QTY"}.get(m[0], m[1])) + m[2:] for m in VIEWS["pp"]["meas"]],
+                        # 18-Dec-2026 (user: "change dc-mbq to dc cl mbq"): the DC MBQ column shows the plan's DC CL MBQ
+                        # (BGT_DC_CL_MBQ, as DFS Live Plan's DC CL MBQ); same id DC_MBQ so saved layouts keep it, and the separate
+                        # BGT DC CL-MBQ measure is dropped here (it would be the same column twice)
+                        meas=[(m[0], {"PUR_Q": "BGT INIT PUR-Q", "DC_MBQ": "DC CL MBQ", "DC_OP": "DC-OP-STK",
+                                      "GRT_CONS": "GRT CONSIDERATION QTY"}.get(m[0], m[1]), m[2], m[3],
+                               ("BGT_DC_CL_MBQ",) if m[0] == "DC_MBQ" else m[4]) + m[5:]
+                              for m in VIEWS["pp"]["meas"] if m[0] != "DC_CL_MBQ"],
                         tile=("PUR_Q", "BGT INIT PUR (all months)"))
 REPORTS["pln-pur-init"] = ("pp-init", "BGT INIT PURCHASE · RDC-MJ (APPROVED)", "report_detail", "detail",
                            ["MAJ_CAT", "MONTH"], ["PUR_Q", "DC_MBQ", "DC_OP", "GRT_CONS"])   # user: no RDC / SEG / DIV / SUB DIV / SSN - maj-cat x month
@@ -2137,6 +2144,44 @@ for _vk, _sfx, _code, _ttl, _seg in (("oppr-mj", "MAJCAT", "pln-oppr-mj", "MAJ_C
         meas=[S(i, lab, i, f, flow=i not in ("TOTAL_OPT", "GEN_CLR_AVAIL", "GEN_CLR_UNTAGGED")) for i, lab, f in _OPS_COLS],
         sort_as=_MONTH_SORT, level_order=_MONTH_ORDER, tile=("OPT_TAGGED", "NO OF OPT TAGGED (all months)"))
     REPORTS[_code] = (_vk, _ttl, "report_detail", "detail", ["MAJ_CAT"] + [x[0] for x in _seg] + ["MONTH"], [c[0] for c in _OPS_COLS])
+# ALL GRID button (17-Dec-2026, user: "add all grid tab and show format \\file\01-CENTRAL- REPORTS\01-DAILY\05-PR-PO-REPORT\03-GRID_PRPO\
+# 01-RDC-PR-VS-PO-MTH-WISE-ALL-GRID-REPORT-2026-12-15.xlsb ... add after SEG OP PR tab"): the Excel's MAJCT-PR VS PO sheet - PR vs PO vs
+# GRC vs OTB by maj-cat x grid (GRID-TYPE MJ-CAT, FAB-MVGR-1 / 2, WEAVE-1, REG SEG, M VND, SIZE, COLOR, FIT) x delivery month - from
+# PULSE.V_PLN_VAR_PO_PR_PO_GRID, a 30-min copy of the MIS VAR-PO grid views SILVER.VW_VAR_PO_PR_PO_MJ_<grid> (deploy/pln_var_po_pr_po_grid.sql,
+# generated by snowflake/pr-po-grid/build_view.py). Columns as the Excel: INI PR, TTL DEL PEND, MTD GRC, PO TO BE RAISED (OTB) and its
+# positive / negative part per row; AUTO PR / OTB, PO raised and values in Columns. Every grid type splits the same maj-cat PO and GRC, so
+# a total across grid types counts them once per grid type (as the Excel's own total row does) - filter GRID TYPE to read one grid.
+# Remove this block + its RPT / PRPO entries in stmj-explorer.js to undo.
+_VPG_FROM = ("(SELECT g.*, GREATEST(g.OTB_Q, 0) AS POS_OTB_Q, LEAST(g.OTB_Q, 0) AS NEG_OTB_Q,"
+             " UPPER(TO_CHAR(TRY_TO_DATE(g.DEL_MONTH, 'YYYY-MM'), 'MON-YYYY')) AS MONTH_YEAR"
+             f" FROM {SCH}.V_PLN_VAR_PO_PR_PO_GRID g)")
+VIEWS["var-po-grid"] = dict(
+    view=f"{SCH}.V_PLN_VAR_PO_PR_PO_GRID", month=False, asof="LOADED_AT",
+    grain=["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GRID_TYPE", "GRID", "DEL_MONTH"], stores=False, products=False,
+    src="MIS VAR-PO grid views (V2RETAIL.SILVER.VW_VAR_PO_PR_PO_MJ_<grid>) via PULSE.V_PLN_VAR_PO_PR_PO_GRID, copied every 30 min",
+    note="PR vs PO vs GRC vs OTB by maj-cat, grid and delivery month (CM = this month .. CM+11), as the RDC PR-VS-PO MTH-WISE "
+         "ALL-GRID Excel: INI PR = the grid's intended PR qty, TTL DEL PEND = delivery-pending PO qty, MTD GRC = this month's GRC qty, "
+         "PO TO BE RAISED = the grid's OTB qty; POS / NEG = its positive / negative part per row. GRID TYPE MJ-CAT is the maj-cat itself. "
+         "Every grid type splits the same maj-cat PO and GRC, so a total over several grid types counts them once per grid type: "
+         "filter GRID TYPE to read one grid. Quantities in pieces.",
+    extra=[("SEG", "SEG", "SEG", None), ("DIV", "DIV", "DIV", None), ("SUB_DIV", "SUB DIV", "SUB_DIV", None),
+           ("MAJ_CAT", "MAJ-CAT", "MAJ_CAT", None), ("GRID_TYPE", "GRID-TYPE", "GRID_TYPE", None), ("GRID", "GRID", "GRID", None),
+           ("MONTH", "MONTH", "MONTH_YEAR", None), ("DEL_MONTH", "DEL MONTH", "DEL_MONTH", None), ("BAND", "BAND", "BAND", None)],
+    meas=[S("INT_PR_Q", "INI PR", "INT_PR_Q"), S("DEL_PEND_PO_QTY", "TTL DEL PEND", "DEL_PEND_PO_QTY"),
+          S("GRC_MTD_QTY", "MTD GRC", "GRC_MTD_QTY"), S("OTB_Q", "PO TO BE RAISED", "OTB_Q"),
+          S("POS_OTB_Q", "POS PO TO BE RAISED", "POS_OTB_Q"), S("NEG_OTB_Q", "NEG PO TO BE RAISED", "NEG_OTB_Q"),
+          S("AUTO_PR_Q", "AUTO PR", "AUTO_PR_Q"), S("AUTO_OTB_Q", "AUTO OTB", "AUTO_OTB_Q"),
+          S("TOTAL_PO_RAISED_QTY", "TTL PO RAISED", "TOTAL_PO_RAISED_QTY"),
+          S("TOTAL_PO_RAISED_VAL", "TTL PO RAISED VAL", "TOTAL_PO_RAISED_VAL", "v"),
+          S("DEL_PEND_PO_VAL", "TTL DEL PEND VAL", "DEL_PEND_PO_VAL", "v"), S("GRC_MTD_VAL", "MTD GRC VAL", "GRC_MTD_VAL", "v"),
+          S("OTB_VAL", "PO TO BE RAISED VAL", "OTB_VAL", "v"), S("N", "ROWS", "N_REC", "d")],
+    **{"from": _VPG_FROM, "add_cols": ["POS_OTB_Q", "NEG_OTB_Q", "MONTH_YEAR"]},
+    sort_as={"BAND": "IFF({c} = 'CM', 0, TRY_TO_NUMBER(REPLACE({c}, 'CM+', '')))", "MONTH_YEAR": "TRY_TO_DATE({c}, 'MON-YYYY')"},
+    level_order={"MONTH": "TRY_TO_DATE(K, 'MON-YYYY')"},   # month order, not A-Z
+    tile=("OTB_Q", "PO TO BE RAISED (all rows)"))
+REPORTS["pln-var-po-grid"] = ("var-po-grid", "PR vs PO vs GRC vs OTB · ALL GRID (DEL MONTH)", "report_detail", "detail",
+                              ["SEG", "MAJ_CAT", "GRID_TYPE", "GRID", "MONTH"],
+                              ["INT_PR_Q", "DEL_PEND_PO_QTY", "GRC_MTD_QTY", "OTB_Q", "POS_OTB_Q", "NEG_OTB_Q"])
 REPORTS["pln-trf-req-out"] = ("trf-req-out", "TRF IN REQ vs TRF OUT · RDC-MJ", "report_detail", "detail",
                               ["RDC", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"], ["CM_TRF_OUT"])   # 12-Dec-2026 (user): only CM TRF OUT; the rest in Columns
 
