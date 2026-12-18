@@ -106,7 +106,7 @@
         var act = FL.filter(function (x) { return st[x[0]]; }).map(function (x) { return x[1] + ": " + st[x[0]]; });
         M.clear(cap);
         cap.appendChild(document.createTextNode("PP Sample Summary Report"));
-        [["View", VIEWS.filter(function (v) { return v[0] === d.view; })[0][1]], ["Activity", per + " · " + mtd],
+        [["View", VIEWS.filter(function (v) { return v[0] === d.view; })[0][1]], ["Status", d.dated ? per.replace(/^\w+ /, "") + " (tab date)" : "all, as of now"], ["Activity", per + " · " + mtd],
          ["Filters", act.length ? act.join(" · ") : "none"]].forEach(function (x) { cap.appendChild(el("span", { html: "<b>" + x[0] + ":</b> " + M.esc(x[1]) })); });
         var t = el("table", { "class": "pps-tbl" }), h1 = el("tr"), h2 = el("tr"), body = el("tbody");
         var lead = isV ? ["VND CD", "VENDOR"] : ["SEGMENT", "DIVISION"].concat(isSub ? ["SUB DIVISION"] : []);
@@ -147,6 +147,7 @@
           left += x.getBoundingClientRect().width;
         });
         note.innerHTML = "<b>Status columns</b> = POs / articles / PO qty in each SRM PP tab right now (the TOTAL row equals the portal's cards; a PO with articles in two tabs counts in both). " +
+          "Once FROM / TO is picked they count only articles whose tab date is in the period: RECEIVED BY V2 / DRAFTS by received date, APPROVED by approval date, REJECTED / ON HOLD by inspection date, NOT SENT / PAST GRC by GRC date (Reset shows all again). " +
           "<b>NOT SENT</b> includes PPs sent and awaiting receipt; <b>DRAFTS</b> = received articles with a saved draft inspection; <b>NOT SENT PAST GRC</b> = not-sent POs whose GRC date has passed. " +
           "<b>Activity</b> = POs whose PP was received (received date, else sent date), approved (approval date) or rejected (inspection date) in the period and MTD, counted by their current tab. " +
           "Data: SRM portal (BRONZE.SRM_PP_ARTICLE_STATUS), pushed at 07:30 / 10:30 / 13:30 / 16:30 IST with the portal's own status rules; all PO types unless PO TYPE is picked, as the portal's PP tab.";
