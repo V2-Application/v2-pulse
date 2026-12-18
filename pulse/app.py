@@ -82,8 +82,17 @@ def _ensure_session_channel():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _ensure_session_channel()
-    with db.tx() as cur:
-        seed.run(cur)
+    # 18-Dec-2026: dev deploys #139/#140 never opened the port: start-up waited with no limit on a database lock (dev shares the
+    # production database, and every web/worker process takes seed's lock). Wait at most 45 s for any lock while seeding; when
+    # that runs out, skip this start's seeding (the process holding the lock is running the same idempotent seed) and start anyway.
+    import logging
+    from psycopg import errors as pg_errors
+    try:
+        with db.tx() as cur:
+            cur.execute("set local lock_timeout = '45s'")
+            seed.run(cur)
+    except pg_errors.LockNotAvailable:
+        logging.getLogger("pulse").warning("start-up seed skipped: a database lock was still held after 45 s")
     access_log.start()
     yield
     access_log.stop()

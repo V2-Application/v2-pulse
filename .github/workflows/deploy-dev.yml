@@ -79,4 +79,7 @@ jobs:
             Start-Sleep -Seconds 6
           }
           Write-Host "::error::/healthz did not report ok within 2 minutes. Last response: $body"
+          # show why: the end of the service's own log (deploy\dev\install-dev.ps1 sends stdout + stderr there)
+          $log = Join-Path $env:APP_DIR 'logs\api-dev.log'
+          if (Test-Path $log) { Write-Host "--- last 80 lines of $log ---"; Get-Content $log -Tail 80 }
           exit 1
