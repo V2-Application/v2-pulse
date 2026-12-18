@@ -1259,6 +1259,17 @@ def seed(cur):
         cur.execute('rollback to savepoint vendor_ppt')
         import logging
         logging.getLogger('pulse').warning('vendor_ppt not seeded: %s', _vpp_err)
+    # 18-Dec-2026: B&M > PRODUCT DEVELOPMENT INSP. PIC. gap reports (PLM inspirations, /mis/insp-pic-gap + /mis/insp-pic-app-delay)
+    # (pd_insp_pic.py). Own savepoint.
+    cur.execute('savepoint pd_insp_pic')
+    try:
+        from . import pd_insp_pic
+        pd_insp_pic.seed(cur)
+        cur.execute('release savepoint pd_insp_pic')
+    except Exception as _pip_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint pd_insp_pic')
+        import logging
+        logging.getLogger('pulse').warning('pd_insp_pic not seeded: %s', _pip_err)
     # 16-Dec-2026: LORRY RUNNING KM masters - IALERT LORRY / SAP GATE EXITS / SAP FIRST EXIT columns (lorry_gps_cols.py).
     cur.execute('savepoint lorry_gps_cols')
     try:
