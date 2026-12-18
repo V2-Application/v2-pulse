@@ -1357,10 +1357,17 @@
         note: "Stores grouped by MTD sale per sq ft per day (slabs < 20, 20-30, 30-40, 40+). STR % = MRST sell-through of the latest day (STR numerator / denominator summed). ACH % = RXL MTD achievement." });
     });
   }
+  var RCARD = { cart: "cart", v01: "v01", grt2: "prd0005", v02: "v02", v01prod: "v01prod", grtbgt: "grtbgt", score: "score", mgrsc: "mgrsc" };
   function kpiEval(x, L) {
     var o = kpiOf(x), per = o.per, levels = kpiLevels(x);
     L = levels.indexOf(L) >= 0 ? L : defLevel(x, levels);
-    function done(r) { r.levels = levels; r.lvl = L; var nt = lvNote(x, levels); if (nt) r.note = (r.note ? r.note + " " : "") + nt; return r; }
+    function done(r) {
+      r.levels = levels; r.lvl = L; var nt = lvNote(x, levels); if (nt) r.note = (r.note ? r.note + " " : "") + nt;
+      // 17-Dec-2026: cards without a report of their own open their Retail Ops card report (/ro-card/<card>, rocards.py) at this level
+      var rc = o.k === "stock" ? "stock" + o.sloc : RCARD[o.k];
+      if (!r.page && !r.pending && rc) r.page = "/ro-card/" + rc + "?sheet=" + (["TERRITORY", "ZONE", "CLUSTER", "STORE"].indexOf(L) >= 0 ? L : "ZONE");
+      return r;
+    }
     var ly = per === "TD" ? "LYSD" : "LYSP";
     if (o.k === "pending") return Promise.resolve(done({ pending: o.why }));
     if (o.k === "saleday" || o.k === "grow" || o.k === "psf" || o.k === "slab") return kSale2(o, L, done);
@@ -2384,38 +2391,19 @@
     if (k === "C") { for (var c in HFAT) if (HFAT[c].cluster === v) return HFAT[c].zone || ""; return ""; }
     return k === "P" ? ((HFAT[up(v)] || {}).zone || "") : "";
   }
-  function hfFill() {
-    var all = Object.keys(HFAT).map(function (k) { return HFAT[k]; }).filter(function (a) { return a.code && a.zone && (!ACTIVE || ACTIVE[up(a.code)]); });
-    function uniq(xs) { var o = {}; xs.forEach(function (x) { if (x) o[x] = 1; }); return Object.keys(o).sort(function (a, b) { return a.localeCompare(b, "en", { numeric: true }); }); }
-    var inT = all.filter(function (a) { return !HF.T || terr(a.zone) === HF.T; }), inZ = inT.filter(function (a) { return !HF.Z || norm(a.zone) === HF.Z; }),
-        inC = inZ.filter(function (a) { return !HF.C || norm(a.cluster) === HF.C; });
-    function put(id, label, vals, cur, name) {
-      var el = document.getElementById(id); if (!el) return;
-      el.innerHTML = '<option value="">' + label + "</option>" + vals.map(function (x) { return '<option value="' + esc(x) + '"' + (x === cur ? " selected" : "") + ">" + esc(name(x)) + "</option>"; }).join("");
-    }
-    put("fT", "ALL TERRITORIES", uniq(all.map(function (a) { return terr(a.zone); })), HF.T, function (x) { return "TERRITORY " + x; });
-    put("fZ", "ALL ZONES", uniq(inT.map(function (a) { return norm(a.zone); })), HF.Z, function (x) { var h = NAMES.ZONE[up(x)]; return x + (h ? " · " + h : ""); });
-    put("fC", "ALL CLUSTERS", uniq(inZ.map(function (a) { return norm(a.cluster); })), HF.C, function (x) { var h = NAMES.CLUSTER[up(x)]; return x + (h ? " · " + h : ""); });
-    put("fP", "ALL STORES", uniq(inC.map(function (a) { return up(a.code); })), HF.P, function (x) { return sname(x); });
-  }
-  function hfApply() {
-    st.scope = HF.P ? "P:" + HF.P : HF.C ? "C:" + HF.C : HF.Z ? "Z:" + HF.Z : HF.T ? "T:" + HF.T : "";
-    KLV = {}; hfFill(); render();
+  // 17-Dec-2026: the lists, cascade and auto-fill are the shared component /theme/hier-filter.js (the same on every Retail Operations
+  // report); this page keeps HFAT (its store map) for its own figures and follows the pick. The pick is remembered for the browser
+  // tab and kept in the address (?h=), so a report opened from here opens on the same Territory / Zone / Cluster / Store.
+  function hfApply(sc) {
+    var p = window.HierFilter ? HierFilter.picks() : HF;
+    HF.T = p.T; HF.Z = p.Z; HF.C = p.C; HF.P = p.P;
+    if (sc === st.scope) return;
+    st.scope = sc || ""; KLV = {}; render();
   }
   (function () {
-    var ids = { fT: "T", fZ: "Z", fC: "C", fP: "P" }, order = ["T", "Z", "C", "P"];
-    Object.keys(ids).forEach(function (id) {
-      var el = document.getElementById(id); if (!el) return;
-      el.addEventListener("change", function () {
-        var k = ids[id]; HF[k] = el.value;
-        order.slice(order.indexOf(k) + 1).forEach(function (j) { HF[j] = ""; });   // a new pick clears the levels under it
-        if (HF.P && !HF.C) { var a = HFAT[HF.P] || {}; HF.C = norm(a.cluster); }   // a store picked straight away: its cluster / zone / territory follow
-        if ((HF.C || HF.P) && !HF.Z) { var b = HF.P ? HFAT[HF.P] || {} : Object.keys(HFAT).map(function (q) { return HFAT[q]; }).filter(function (q) { return norm(q.cluster) === HF.C; })[0] || {}; HF.Z = norm(b.zone); }
-        if (HF.Z && !HF.T) HF.T = terr(HF.Z);
-        hfApply();
-      });
-    });
-    Promise.all([storeMap(), bundle()]).then(function (r) { HFAT = r[0] || {}; hfFill(); }).catch(function () {});
+    Promise.all([storeMap(), bundle()]).then(function (r) { HFAT = r[0] || {}; }).catch(function () {});
+    if (!window.HierFilter) return;
+    HierFilter.mount(null, { ids: { T: "fT", Z: "fZ", C: "fC", P: "fP" }, onChange: hfApply }).then(hfApply);
   })();
   (function () {   // 10-Dec-2026: Sort control - every card grid (a heading click on a card overrides it for that card)
     var ss = document.getElementById("ksort"); if (!ss) return;
