@@ -26,6 +26,7 @@ from .modules import krvw   # SCM > RDC-OPS > 10 COMMANDMENTS > YES/NO: NEW-KARM
 from .modules import bmtt   # B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR), 2026-12-16
 from .modules import dwrxlx
 from .modules import rocards   # Retail Ops Dashboard card reports (/ro-card/<card>), 2026-12-17
+from .modules import itinfra   # IT > HO IT INFRA REPORT (/it-infra), 2026-12-18
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
 from .modules import bgvx
@@ -137,6 +138,7 @@ for _r in sopchk.karma_routers:   # Central > KARMA: Emp Report / Detailed / All
     app.include_router(_r)
 app.include_router(sopchk.lart_router)   # L-ART TAGGING REPORT (/api/v1/lart-tagging)
 app.include_router(rocards.router)   # Retail Ops Dashboard card reports (/api/v1/ro-card/<card>)
+app.include_router(itinfra.router)   # IT > HO IT INFRA REPORT (/api/v1/it-infra)
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
@@ -643,6 +645,12 @@ def rocard_page(card: str):
     if ASSIST_TAGS not in html and os.path.isfile(ASSIST_JS):
         html = html.replace("</head>", ASSIST_TAGS + "\n</head>", 1)
     return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+
+
+# IT > HO IT INFRA REPORT (18-Dec-2026): the Retail Ops report page with a tile strip, on /api/v1/it-infra (modules/itinfra.py)
+@app.get("/it-infra", include_in_schema=False)
+def itinfra_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "itinfra", "index.html"))
 
 
 # INSTALLED FIXTURE VS BGT FIX GAP REPORT (15-Dec-2026): the same page on /api/v1/inst-fix-gap (modules/instfix.py)

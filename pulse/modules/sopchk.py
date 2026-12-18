@@ -1471,6 +1471,8 @@ def seed(cur, rid=None):
     dwrxlx.seed(cur)
     from . import rocards   # Retail Operations > DASHBOARD CARD REPORTS: the Retail Ops Dashboard cards as reports (17-Dec-2026)
     rocards.seed(cur)
+    from . import itinfra   # IT > IT INFRA REPORT (+ a link in Retail Operations > FUNCTION > IT), 18-Dec-2026
+    itinfra.seed(cur)
     from . import instfix   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > INSTALLED FIXTURE VS BGT FIX GAP REPORT (15-Dec-2026)
     if instfix.INSTFIX:
         instfix.INSTFIX.seed(cur)

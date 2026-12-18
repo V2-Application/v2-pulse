@@ -6,8 +6,11 @@ view for every new share sheet each hour (snowflake/admin-hierarchy/10_share_aut
 V2RETAIL.PULSE.SHARE_AUTO_SHEET). This job files each of those views as a master in the Project tree, under the same folder
 path as on the share (Project Planning files under 06-PLANNING), creating missing folders.
 
-18-Dec-2026: Loss Prevention too. The Audit team's \\file\AUDIT\LOSS PRIVINTION DATA FOR THE SNOW FLAK\MASTER files land in
-the Audit (Loss & Prevention) tree under MASTER, inside the "Loss & Prevention" top folder when the tree has one.
+18-Dec-2026: Loss Prevention was added here the same morning and taken out again in the afternoon. Its share workbooks hold
+DVR/NVR passwords and Aadhaar/PAN numbers, which the copier's raw cells keep as they are; the Loss Prevention reports now
+come from cleaned BRONZE.LP_* tables (passwords dropped, IDs masked) through PULSE.V_LP_* views, filed by hand under
+Loss & Prevention > MASTER / PLANNING. A department is picked up only when it is in ROOTS. The per-department tree, owner,
+top folder and note maps stay, so another department in a different tree needs only its entries.
 
 No duplicates: a view that already has a master is skipped, and so is a sheet whose title already sits in its folder.
 Masters added here are ordinary masters afterwards: admins can rename, move or retire them, and this job leaves them alone.
@@ -27,17 +30,17 @@ log = logging.getLogger("pulse")
 
 TREE = "custom:project"
 SECTION = "reports"
-ROOTS = {"PROJECT": [], "PROJECT PLANNING": ["06-PLANNING"], "LOSS PREVENTION": []}
-CODE_PREFIX = {"PROJECT": "prja", "PROJECT PLANNING": "plna", "LOSS PREVENTION": "lpa"}
+ROOTS = {"PROJECT": [], "PROJECT PLANNING": ["06-PLANNING"]}   # never LOSS PREVENTION: see the docstring (18-Dec-2026)
+CODE_PREFIX = {"PROJECT": "prja", "PROJECT PLANNING": "plna"}
 OWNER_DEPT = "IT_ADMIN"   # Project people sit here (sync/hr.py); others see a sheet only via the Project folder it is filed in
 # Per department: library tree, owning department of the masters, and a top folder the path goes under when the tree has one.
-TREES = {"PROJECT": TREE, "PROJECT PLANNING": TREE, "LOSS PREVENTION": "dept:AUDIT"}
-OWNERS = {"PROJECT": OWNER_DEPT, "PROJECT PLANNING": OWNER_DEPT, "LOSS PREVENTION": "AUDIT"}
-WRAPPER = {"LOSS PREVENTION": "Loss & Prevention"}   # the Audit tree keeps its 15 folders inside this one (17-Dec-2026)
+TREES = {"PROJECT": TREE, "PROJECT PLANNING": TREE}
+OWNERS = {"PROJECT": OWNER_DEPT, "PROJECT PLANNING": OWNER_DEPT}
+WRAPPER = {}   # dept -> existing top folder its paths go under (none today)
 NO_FOLDER = "SHARE FILES"          # a file kept directly in the share root
 MAX_PER_RUN = 500
 REFRESH_NOTE = "From the Project share (copied 10:00 / 18:30 IST); new sheets appear within the hour."
-NOTES = {"LOSS PREVENTION": "From the Loss Prevention share (copied 10:00 / 18:30 IST); new sheets appear within the hour."}
+NOTES = {}     # dept -> refresh note, when not REFRESH_NOTE
 REGISTRY_SQL = ("select sheet_id, dept, rel_file, file_name, sheet_name, view_name, data_rows"
                 " from V2RETAIL.PULSE.SHARE_AUTO_SHEET where result = 'created' order by dept, rel_file, sheet_name")
 
