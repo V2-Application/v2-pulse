@@ -172,8 +172,8 @@ except Exception as _svm_err:  # noqa: BLE001  - must not stop the portal starti
     print("SCM vehicle master report not loaded: %s" % _svm_err, flush=True)
 try:   # SCM > LOG-OPS > MASTER: the other master folders' Excel reports, same format (/api/v1/scm-master/<code>, 16-Dec-2026)
     from .modules import scm_masters
-    for _smr in scm_masters.routers:
-        app.include_router(_smr)
+    for _smr in scm_masters.routers:   # 18-Dec-2026: the routes themselves - one include_router per master (51) nested FastAPI's
+        app.router.routes.extend(_smr.routes)   # start-up one layer each: RecursionError, the portal did not start
 except Exception as _smm_err:  # noqa: BLE001  - must not stop the portal starting
     scm_masters = None
     print("SCM master reports not loaded: %s" % _smm_err, flush=True)
