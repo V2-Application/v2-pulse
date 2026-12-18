@@ -276,6 +276,8 @@
         cmd.appendChild(el("span", { "class": "vr" }));
         var s = selected(), one = s.length === 1 ? s[0] : null;
         if (one) cmd.appendChild(cbtn("play", "Open", function () { activate(one); }));
+        // 18-Dec-2026: any MIS user publishes a preset into a Report library > Static reports folder (view only there)
+        if (one && one.i && !one.i.missing && !VIEWER) cmd.appendChild(cbtn("upload", "Publish to Report library", function () { publishRL(one.i); }));
         if (one && one.f && mine(one.f)) cmd.appendChild(cbtn("edit", "Rename", function () { renameFolder(one.f); }));
         var ownSel = s.length && s.every(function (x) { return x.f ? mine(x.f) : mine(F(x.i.folder_id)); });
         if (ownSel) {
@@ -477,6 +479,7 @@
           el("dt", { text: "Folder" }), el("dd", { text: where(it.folder_id) }), el("dt", { text: "Filed by" }), el("dd", { text: it.added_by === D.me ? "You" : String(it.added_by || "") }),
           el("dt", { text: "Filed on" }), el("dd", { text: String(it.added_at || "").slice(0, 16) })]));
         if (!it.missing) pane.appendChild(openBtn(x));
+        if (!VIEWER) pane.appendChild(rlBox(it));
         if (V.pane === "preview" && !it.missing) {   // what the preset shows
           var pv = el("div", { "class": "muted", html: '<span class="spin"></span> Reading the preset…' }), my = ++pvSeq;
           pane.appendChild(pv);
@@ -613,6 +616,80 @@
         });
         tally();
         M.get(API + "/presets?refresh=1").then(function (r) { all = r.presets || []; paint(); }, function (e) { M.clear(pk).appendChild(el("div", { "class": "notice bad", text: e.message })); });
+      }
+
+      // ── REPORT LIBRARY (18-Dec-2026, Nikhil: "add presets in the Static reports folders, managed from the MIS
+      // workspace"): a preset is published into any Report library > Static reports folder (any department, Central or
+      // custom tree). There it opens VIEW ONLY - also for people without MIS access. Server: modules/report_presets.py ──
+      var RL = null;   // {trees, folders} - read once per visit
+      function rlTargets() { return RL ? Promise.resolve(RL) : M.get(API + "/rl-targets").then(function (r) { RL = r; return r; }); }
+      function rlList(it) { return M.get(API + "/rl-published?api=" + encodeURIComponent(it.api) + "&owner=" + encodeURIComponent(it.owner) + "&name=" + encodeURIComponent(it.name)).then(function (r) { return r.items || []; }); }
+      function rlTakeOut(p, after) {
+        M.confirm("Take it out of the Report library?", "“" + p.path.join(" › ") + "” will no longer list this preset. The preset itself stays with its owner.", "Take out", true).then(function (y) {
+          if (!y) return;
+          M.api("DELETE", API + "/rl-published/" + p.id).then(function () { M.toast("Taken out of " + p.path.join(" › ") + ".", "ok"); after(); }, fail);
+        });
+      }
+      function rlRows(box, it, items) {   // the folders a preset is published in, each with Take out
+        M.clear(box);
+        if (!items.length) { box.appendChild(el("div", { "class": "muted", text: "Not in the Report library yet." })); return; }
+        items.forEach(function (p) {
+          var row = el("div", { style: { display: "flex", alignItems: "center", gap: "6px", padding: "3px 0" } }, [icoF(14), el("span", { style: { flex: "1", minWidth: "0", wordBreak: "break-word" }, text: p.path.join(" › ") + (p.title && p.title !== it.name ? " (as “" + p.title + "”)" : "") })]);
+          if (p.can_remove) {
+            var x = el("button", { type: "button", "class": "btn sm ghost", title: "Take out of this folder", "aria-label": "Take out of this folder" }, [M.icon("x", 13)]);
+            x.addEventListener("click", function () { rlTakeOut(p, function () { rlList(it).then(function (l) { rlRows(box, it, l); }); }); });
+            row.appendChild(x);
+          }
+          box.appendChild(row);
+        });
+      }
+      function rlBox(it) {   // Details pane: "In the Report library"
+        var box = el("div", { "class": "muted", html: '<span class="spin"></span>' });
+        var pub = el("button", { type: "button", "class": "btn sm", style: { marginTop: "6px" } }, [M.icon("upload", 14), el("span", { text: "Publish to Report library" })]);
+        pub.addEventListener("click", function () { publishRL(it); });
+        var wrap = el("div", { style: { marginTop: "12px" } }, [el("h6", { text: "In the Report library (Static reports)", style: { margin: "0 0 4px", fontSize: "11px", textTransform: "uppercase", color: "var(--muted)" } }), box, it.missing ? null : pub]);
+        rlList(it).then(function (l) { if (box.isConnected) rlRows(box, it, l); }, function (e) { box.textContent = "Could not be read: " + e.message; });
+        return wrap;
+      }
+      function publishRL(it) {
+        var tree = el("select", { "aria-label": "Department", style: { width: "100%" } }, [el("option", { value: "", text: "Loading…" })]);
+        var fold = el("select", { "aria-label": "Folder", size: "10", style: { width: "100%", marginTop: "4px" } });
+        var ttl = el("input", { type: "text", maxlength: "120", value: it.name, "aria-label": "Name in the Report library", style: { width: "100%" } });
+        var have = el("div", { "class": "muted small", html: '<span class="spin"></span>' });
+        var ok = el("button", { type: "button", "class": "btn primary", text: "Publish", disabled: "disabled" }), no = el("button", { type: "button", "class": "btn", text: "Cancel" });
+        var m = M.modal("Publish “" + it.name + "” to the Report library", [
+          el("div", { "class": "muted small", style: { marginBottom: "8px" }, text: it.report + " · saved by " + (it.owner === D.me ? "you" : it.owner_name) + ". It shows in the folder you pick under Reports › Static reports, view only for everyone who can see that folder (MIS access not needed). It stays a link: when " + (it.owner === D.me ? "you update" : "its owner updates") + " the preset, the Report library shows the change." }),
+          el("label", { "class": "muted small", text: "Department / section" }), tree,
+          el("label", { "class": "muted small", style: { display: "block", marginTop: "8px" }, text: "Folder" }), fold,
+          el("label", { "class": "muted small", style: { display: "block", marginTop: "8px" }, text: "Name shown in the folder" }), ttl,
+          el("h6", { text: "Already published in", style: { margin: "12px 0 4px", fontSize: "11px", textTransform: "uppercase", color: "var(--muted)" } }), have], [no, ok], { wide: true });
+        no.addEventListener("click", function () { m.close(); });
+        var T = null;
+        function paintFolders() {
+          M.clear(fold); var t = tree.value, by = {};
+          (T.folders || []).forEach(function (f) { if (f.tree === t) (by[f.parent_id || ""] = by[f.parent_id || ""] || []).push(f); });
+          (function walk(pid, d) { (by[pid] || []).forEach(function (f) { fold.appendChild(el("option", { value: f.id, text: new Array(d + 1).join("\u00a0\u00a0\u00a0\u00a0") + f.name })); walk(f.id, d + 1); }); })("", 0);
+          if (!fold.options.length) fold.appendChild(el("option", { value: "", disabled: "disabled", text: "This section has no folders yet - an administrator makes them in Reports." }));
+          ok.disabled = !fold.value;
+        }
+        fold.addEventListener("change", function () { ok.disabled = !fold.value; });
+        fold.addEventListener("dblclick", function () { if (fold.value) ok.click(); });
+        tree.addEventListener("change", function () { M.store.set("plib.rltree", tree.value); paintFolders(); });
+        function refreshHave() { rlList(it).then(function (l) { rlRows(have, it, l); }, function (e) { have.textContent = e.message; }); }
+        rlTargets().then(function (r) {
+          T = r; M.clear(tree);
+          (r.trees || []).forEach(function (t) { tree.appendChild(el("option", { value: t.tree, text: t.name })); });
+          var last = M.store.get("plib.rltree", null); if (last && (r.trees || []).some(function (t) { return t.tree === last; })) tree.value = last;
+          paintFolders();
+        }, function (e) { M.clear(tree); tree.appendChild(el("option", { value: "", text: "Could not load: " + e.message })); });
+        refreshHave();
+        ok.addEventListener("click", function () {
+          if (!fold.value) return;
+          var where = tree.options[tree.selectedIndex].text + " › " + fold.options[fold.selectedIndex].text.trim();
+          M.action(ok, "Publishing…", function () { return M.post(API + "/rl-publish", { api: it.api, owner: it.owner, name: it.name, folder_id: fold.value, title: ttl.value.trim() || null }); }).then(function () {
+            M.toast("Published in Reports › Static reports › " + where + " - view only there.", "ok"); refreshHave(); drawPane();
+          }, function () { /* toasted */ });
+        });
       }
       find.addEventListener("input", M.debounce ? M.debounce(function () { q = find.value.trim(); sel = null; checked = {}; drawList(); drawCmd(); drawStatus(); drawPane(); }, 150) : function () { q = find.value.trim(); drawList(); });
       refB.addEventListener("click", function () { load(); });

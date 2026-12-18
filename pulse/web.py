@@ -234,6 +234,12 @@ def require(*perms: str):
     """Dependency: the caller must hold at least one of `perms`."""
     def dep(request: Request, ctx: Ctx = Depends(current)) -> Ctx:
         if not any(ctx.can(p) for p in perms):
+            # 18-Dec-2026: an MIS preset published in a Static reports folder opens VIEW ONLY for people without MIS
+            # access - only that explorer's read endpoints (modules/report_presets.py grant_ok)
+            if "mis.view" in perms:
+                from .modules.report_presets import grant_ok
+                if grant_ok(ctx, request, perms):
+                    return ctx
             from .audit import action_now
             action_now(ctx, "access.denied", "permission", "|".join(perms),
                        {"path": request.url.path, "method": request.method}, outcome="denied", req=request)

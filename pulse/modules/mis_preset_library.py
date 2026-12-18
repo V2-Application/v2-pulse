@@ -383,7 +383,8 @@ def _filed(api, emp, name):
 def usage(api: str, name: str, ctx: Ctx = Depends(require(VIEW))):
     """Where the caller's OWN preset `name` of explorer `api` is filed in CENTRAL-REPORTS."""
     emp, _nm = _who(ctx)
-    return {"filed": _filed(api, emp, name)}
+    from . import report_presets   # 18-Dec-2026: + where it is published in the Report library's Static reports
+    return {"filed": _filed(api, emp, name) + report_presets.usage(api, emp, name, ctx)}
 
 
 @router.post("/relink")
@@ -398,6 +399,9 @@ def relink(body: LinkIn, ctx: Ctx = Depends(require(VIEW))):
         _write([(f"UPDATE {T_ITEM} SET PRESET_NAME = %s WHERE API = %s AND PRESET_OWNER = %s AND PRESET_NAME = %s",
                  (new, body.api, emp, body.name))])
         _PC["val"] = None
+    from . import report_presets   # 18-Dec-2026: the Report library's published copies follow the new name too
+    n += report_presets.relink(body.api, emp, body.name, new)
+    _PC["val"] = None
     return {"relinked": n}
 
 
@@ -411,4 +415,8 @@ def unlink(body: LinkIn, ctx: Ctx = Depends(require(VIEW))):
     if mine:
         _write([(f"DELETE FROM {T_ITEM} WHERE ID = %s", (i,)) for i in mine])
     _PC["val"] = None
-    return {"removed": len(mine), "kept_missing": [{"path": x["path"], "owner_name": x["owner_name"]} for x in f if not x["mine"]]}
+    from . import report_presets   # 18-Dec-2026: + the Report library folders the deleter published it in
+    rl_before = report_presets.usage(body.api, emp, body.name, ctx)
+    rl_kept = report_presets.unlink(body.api, emp, body.name, ctx)
+    return {"removed": len(mine) + len(rl_before) - len(rl_kept),
+            "kept_missing": [{"path": x["path"], "owner_name": x["owner_name"]} for x in f if not x["mine"]] + rl_kept}
