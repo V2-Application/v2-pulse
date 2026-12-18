@@ -141,7 +141,7 @@ class XPack(LivePack):
     def _summary_sql(self):
         t, z = self.sum_tz
         sel = ["%s AS %s" % (c["_sql"], c["col"]) for c in self.mcols if "PSUM(" not in c["_sql"].upper()]
-        return summary_sql("(SELECT * FROM %s) rsx_s" % self._src(), t, z, sel)
+        return summary_sql("(SELECT * FROM %s) rsx_s" % self._src(), t, z, sel, terr_rows=False)
 
     # ---- columns ----
     def _measure_cols(self):
@@ -217,9 +217,12 @@ class XPack(LivePack):
     def _sheet_spec(self, d):
         cols = [{"col": a, "groups": [], "name": h, "fmt": "text", "bg": _DIM_BG} for _s, a, h in self._flat(d)]
         mc = [{k: v for k, v in c.items() if not k.startswith("_")} for c in self.mcols]
-        return {"key": d["key"], "sheet": d["tab"], "kind": "one", "title": "%s - %s" % (self.tag, d["tab"].title()),
-                "depth": 2, "store_col": d.get("store") if d.get("flat") is None else None, "rows": 20000 if d.get("flat") is None else 2000,
-                "export": True, "columns": cols + mc}
+        out = {"key": d["key"], "sheet": d["tab"], "kind": "one", "title": "%s - %s" % (self.tag, d["tab"].title()),
+               "depth": 2, "store_col": d.get("store") if d.get("flat") is None else None, "rows": 20000 if d.get("flat") is None else 2000,
+               "export": True, "columns": cols + mc}
+        if d.get("flat") is not None:   # 18-Dec-2026 (V64150): TERRITORY / ZONE / CLUSTER WISE - the TOTAL row only, no SUB TOTAL row
+            out["nosub"] = True
+        return out
 
     # ---- data ----
     def _ready(self):

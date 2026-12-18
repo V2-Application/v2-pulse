@@ -124,15 +124,15 @@ SOURCE = (f"(SELECT e.* EXCLUDE (BGV_TD_APPROVED, BGV_TD_REJECTED, BGV_TD_HOLD, 
           f"SUM(IFF(UPPER(TRIM(DESIG)) IN ('ASM', 'BENCH-ASM', 'COMMANDO-ASM'), ACT, 0)) AS SEATM_ASM_ACT "
           f"FROM {T_SEAT} GROUP BY 1) sm ON sm.ST = e.ST_CD "
           f"LEFT JOIN {_BGV} bg ON bg.ST = UPPER(TRIM(e.ST_CD)))")
-for col, label, sql in [("SEATM_BGT", "BGT AS PER SEAT BGT-MASTER", None), ("SEATM_ACT", "TTL EMP ACT.", None),
-                        ("SEATM_VACANT", "TTL EMP VACANT", None), ("SEATM_EXCESS", "TTL EXCESS DESG EMP", None),
-                        ("SEATM_WRONG_DEPT", "WRONG DEPARTMENT UPDATED", None),
-                        ("SEATM_ACT", "TTL EMP AVAILABLE", "SUM(SEATM_ACT - SEATM_WRONG_DEPT)"),
-                        ("SEATM_ACT", "TTL MNPR SHORT/EXCESS", "SUM(SEATM_ACT - SEATM_BGT)")]:
+# 18-Dec-2026 (V64150): TTL EMP VACANT renamed TTL EMP DESG VACANT; TTL EMP AVAILABLE (ACT - wrong department) removed
+SEATM = [("SEATM_BGT", "BGT AS PER SEAT BGT-MASTER", None, "h_bgt_seats"), ("SEATM_ACT", "TTL EMP ACT.", None, "h_emp_act"),
+         ("SEATM_VACANT", "TTL EMP DESG VACANT", None, "h_emp_vacant"), ("SEATM_EXCESS", "TTL EXCESS DESG EMP", None, "h_emp_excess"),
+         ("SEATM_WRONG_DEPT", "WRONG DEPARTMENT UPDATED", None, "h_wrong_dept_updated"),
+         ("SEATM_ACT", "TTL MNPR SHORT/EXCESS", "SUM(SEATM_ACT - SEATM_BGT)", "h_mnpr_short_excess")]
+for col, label, sql, _id in SEATM:
     _m(col, label, "SEAT MASTER", sql=sql)
 # keep the column ids the page and saved layouts use (h_bgt_seats, h_emp_act, ...)
-for _c, _id in zip(MEASURES[-7:], ["h_bgt_seats", "h_emp_act", "h_emp_vacant", "h_emp_excess", "h_wrong_dept_updated",
-                                   "h_emp_available", "h_mnpr_short_excess"]):
+for _c, _id in zip(MEASURES[-len(SEATM):], [s[3] for s in SEATM]):
     _c["id"] = _id
 for pre, head in [("DOJ", "D.O.J"), ("BANK_NAME", "NAME OF BANK"), ("AC_NO", "A/C NO."), ("IFSC", "IFSC CODE"),
                   ("PERMANENT_ADDRESS", "PERMANENT ADDRESS"), ("PRESENT_ADDRESS", "PRESENT ADDRESS"), ("MOBILE", "MOB NO."),
