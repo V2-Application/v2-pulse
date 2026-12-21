@@ -240,6 +240,14 @@ P1_GAPS = [
     # the report date = from 3 days (report 21-Dec -> 18-Dec or older; user 21-Dec: > 2)
     ("AX", "asnrej2d", "> 2", _P1_ST(["ASN Rejected"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
      "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > QC): RFQC > 2 DAYS BUT GOODS NOT QC - CRNT STAT RFQC Done and C STAT DATE more than 2 days
+    # before the report date = from 3 days (report 21-Dec -> 18-Dec or older; user 21-Dec: > 2)
+    ("RQ", "rfqc2d", "> 2", _P1_ST(["RFQC Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > QC): QC DONE > 1 DAYS BUT ASN NOT APPLY - CRNT STAT QC Pass Done and C STAT DATE 1 or more
+    # days before the report date (report 21-Dec -> 20-Dec or older; user 21-Dec: >= 1, like ASN APPLY > 1 DAYS)
+    ("QD", "qcdone1d", ">= 1", _P1_ST(["QC Pass Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 1",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("1-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
 ]
 
 
@@ -393,7 +401,8 @@ EXP = Explorer(**_EXP_KW)
 # TNA_GRC_EXP_CONFIG on 18-Dec) that only V20888 may save. The main GRC PEND report and the other gap views keep EXP's.
 # 21-Dec-2026: the B&M > T&A > ASN gaps ASN APPLY > 1 DAYS BUT ASN NOT APPROVED (asnapply1d) and ASN APPROVED > 2 DAYS BUT
 # GOODS NOT IN TRANSIT (asnappr2d), ASN ON HOLD > 2 DAYS (asnhold2d),
-# ASN REJECTED > 2 DAYS (asnrej2d) use this layout too (user: "like PP").
+# ASN REJECTED > 2 DAYS (asnrej2d) and the B&M > T&A > QC gaps RFQC > 2 DAYS BUT GOODS NOT QC (rfqc2d),
+# QC DONE > 1 DAYS BUT ASN NOT APPLY (qcdone1d) use this layout too (user: "like PP").
 EXP_PP = Explorer(**dict(_EXP_KW, key="tnagrcpp", prefix="/api/v1/mis/tna-grc-pp-explorer",
                          name="T&A GRC Pending Explorer - PP gap reports", cfg_table=f"{SCH}.TNA_GRC_PP_EXP_CONFIG"))
 EXP_PP.cfg_editors = {"V20888"}
