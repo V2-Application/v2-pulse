@@ -34,4 +34,21 @@ o = a.with_new({"cols": ["G__REF_1_FIX"], "layout": was}, was, m)
 assert o["cols"] == ["G__REF_1_FIX", "G__REF_3_FIX", "G__REF_3_GP_PSF"], o["cols"]
 assert o["layout"]["groups"][-1] == {"name": "REF-3 Y", "cols": ["G__REF_3_FIX", "G__REF_3_GP_PSF"]} and o["layout"]["outline"] == {"G__REF_3_GP_PSF": 1}
 assert o["layout"]["widths"] == {"G__REF_1_FIX": 40} and a.with_new(o, o["layout"], m) is o
+# 21-Dec-2026: DFS replaced GAP VS STORE BGT FIX (8, 4 of them dropped) by GAPS (2 new + the 4 QTY gaps), after FINAL AUTO DISP:
+# a layout saved before follows DFS; an admin's own heading (DFS still has all its columns) is kept
+G = lambda *x: ["G__" + i for i in x]  # noqa: E731
+old = G("NM_VS_FIX", "NM_VS_FIX_PCT", "FA_VS_FIX", "FA_VS_FIX_PCT", "NM_Q", "NM_Q_PCT", "FA_Q", "FA_Q_PCT")
+gaps = G("NM_VS_FA", "NM_VS_FA_PCT") + old[4:]
+m = {"heads": [{"name": "PART_A ST-HIRY", "cols": ["_d_ST_NM"]}, {"name": "FINAL AUTO BGT", "cols": G("BGT")},
+               {"name": "STORE BGT FIX", "cols": G("SBF")}, {"name": "FINAL AUTO DISP", "cols": G("FAD")}, {"name": "GAPS", "cols": gaps}], "outline": {}}
+was = {"order": ["_d_ST_NM"] + G("BGT") + old + G("SBF", "FAD"),
+       "groups": [{"name": "PART_A ST-HIRY", "cols": ["_d_ST_NM"]}, {"name": "FINAL AUTO BGT", "cols": G("BGT")},
+                  {"name": "GAP VS STORE BGT FIX", "cols": old}, {"name": "STORE BGT FIX", "cols": G("SBF")}, {"name": "FINAL AUTO DISP", "cols": G("FAD")}]}
+o = a.with_new({"cols": G("BGT") + old[:5] + old[6:] + G("SBF", "FAD"), "layout": was}, was, m)   # NM_Q_PCT taken off by an admin
+assert [g["name"] for g in o["layout"]["groups"]] == ["PART_A ST-HIRY", "FINAL AUTO BGT", "STORE BGT FIX", "FINAL AUTO DISP", "GAPS"], o["layout"]["groups"]
+assert o["layout"]["groups"][-1]["cols"] == gaps
+assert o["cols"] == G("BGT") + old[:4] + G("SBF", "FAD", "NM_VS_FA", "NM_VS_FA_PCT", "NM_Q", "FA_Q", "FA_Q_PCT"), o["cols"]
+assert o["layout"]["order"][-len(gaps):] == gaps
+w2 = {"order": G("A", "B"), "groups": [{"name": "MY NAT", "cols": G("A", "B")}]}
+assert a.with_new({"cols": G("A", "B"), "layout": w2}, w2, {"heads": [{"name": "NAT MODEL", "cols": G("A", "B")}], "outline": {}})["layout"]["groups"] == w2["groups"]
 print("OK")
