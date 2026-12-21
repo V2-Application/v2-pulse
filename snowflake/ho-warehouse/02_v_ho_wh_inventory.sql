@@ -4,7 +4,7 @@
 --   WAREHOUSE  OPEN when the bin starts with AL01, else PD
 --   ARTICLE TYPE  first 4 digits of the material (leading zeros dropped): 2111 FABRIC, 2110 ACC, 2176 BODY, else OPEN
 --   WEAVE01 / MVGR1  1st / 2nd part of the file no. (SJ-PRT-001 -> SJ / PRT), fabric only; blank when the file no. is not WEAVE-MVGR-NO
---   PHOTO      link to the article's photo in the HO sampling share of the bin series (fab / acc / body; AL01 = SRM)
+--   PHOTO      link to the article's photo by ARTICLE SERIES (fab / acc / body; AL01 = SRM; OPEN = blank), see hw_photo.py
 --   QTY        1 on every row
 -- GAP_REASON (blank = no gap) feeds the GAP REPORT:
 --   ARTICLE TYPE NOT AS PER BIN       fabric outside F-SM, acc outside A-SM, body outside S-BD
@@ -40,11 +40,13 @@ select iff(t.BIN_SERIES = 'AL01', 'OPEN', 'PD')                                 
        iff(t.ARTICLE_TYPE = 'FABRIC' and t.FILE_OK, split_part(t.IM_FILE, '-', 2), null) as MVGR1,
        -- 18-Dec (user: "display the photo"): the V2Pulse link that sends <article>.jpg from the bin series' share
        -- (pulse/modules/hw_photo.py; shown as a thumbnail by static/assets/pulse-hwphoto.js)
-       case t.BIN_SERIES
-         when 'A-SM' then '/api/v1/ho-warehouse/photo/acc/' || t.MAT
-         when 'F-SM' then '/api/v1/ho-warehouse/photo/fab/' || t.MAT
-         when 'S-BD' then '/api/v1/ho-warehouse/photo/body/' || t.MAT
-         when 'AL01' then 'SRM'
+       -- 21-Dec (user): the photo folder goes by ARTICLE SERIES (FABRIC / ACC / BODY), not by the bin series; the server
+       -- fetches it from articlecreated.v2retail.net (V2-PULSE-FABRIC / -ACCESSORIES / -BODY_ARTICLE)
+       case
+         when t.BIN_SERIES = 'AL01'      then 'SRM'
+         when t.ARTICLE_TYPE = 'FABRIC'  then '/api/v1/ho-warehouse/photo/fab/' || t.MAT
+         when t.ARTICLE_TYPE = 'ACC'     then '/api/v1/ho-warehouse/photo/acc/' || t.MAT
+         when t.ARTICLE_TYPE = 'BODY'    then '/api/v1/ho-warehouse/photo/body/' || t.MAT
        end                                                                       as PHOTO,
        1                                                                         as QTY,
        case

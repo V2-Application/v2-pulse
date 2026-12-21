@@ -18886,7 +18886,7 @@
   "code": "scm-gps-lock-master",
   "title": "GPS LOCK MASTER",
   "folders": [
-   "19-GPS LOCK MASTER"
+   "GPS LOCK MASTER"
   ],
   "order": 10,
   "source": "Logistics Excel 01-GPS LOCK MASTER.xlsx",
@@ -18912,7 +18912,8 @@
       "fmt": "num",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": true
+      "sqlnum": true,
+      "sql": "SR"
      },
      {
       "col": "C002",
@@ -18922,7 +18923,8 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "ID"
      },
      {
       "col": "C003",
@@ -18932,7 +18934,8 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "SIM_NUMBER"
      },
      {
       "col": "C004",
@@ -18942,7 +18945,8 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "VEHICLE_NO"
      },
      {
       "col": "C005",
@@ -18952,7 +18956,8 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "DRIVER_NAME"
      },
      {
       "col": "C006",
@@ -18962,7 +18967,8 @@
       "fmt": "date",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "HANDOVER_DATE"
      },
      {
       "col": "C007",
@@ -18972,7 +18978,8 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "REPLACE_VEHICLE_NO"
      },
      {
       "col": "C008",
@@ -18982,7 +18989,8 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "DRIVER_NAME_2"
      },
      {
       "col": "C009",
@@ -18992,7 +19000,8 @@
       "fmt": "date",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "HANDOVER_DATE_2"
      },
      {
       "col": "C010",
@@ -19002,7 +19011,8 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "REMAEK_1"
      },
      {
       "col": "C011",
@@ -19012,7 +19022,8 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "REMAEK_2"
      }
     ],
     "kpi": [
@@ -19030,16 +19041,18 @@
       "REPLACED",
       "REPLACE VEHICLE NO"
      ]
-    ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_LOGOPS_GPS_LOCK_NEW",
+    "src": "01-GPS LOCK MASTER.xlsx"
    },
    {
-    "key": "ISSUE",
-    "sheet": "ISSUE",
+    "key": "SHEET2",
+    "sheet": "Sheet2",
     "kind": "one",
-    "title": "GPS LOCK MASTER - ISSUE",
+    "title": "GPS LOCK MASTER - Sheet2",
     "depth": 1,
     "store_col": null,
-    "rows": 6,
+    "rows": 1,
     "export": true,
     "nosub": true,
     "columns": [
@@ -19051,7 +19064,8 @@
       "fmt": "num",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": true
+      "sqlnum": true,
+      "sql": "SR"
      },
      {
       "col": "C002",
@@ -19061,7 +19075,8 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "ID"
      },
      {
       "col": "C003",
@@ -19071,7 +19086,73 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "SIM_NUMBER"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "REMARK",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARK"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "GPS LOCKS"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_LOGOPS_GPS_LOCK_SHEET2",
+    "src": "01-GPS LOCK MASTER.xlsx"
+   },
+   {
+    "key": "ISSUE",
+    "sheet": "ISSUE",
+    "kind": "one",
+    "title": "GPS LOCK MASTER - ISSUE",
+    "depth": 1,
+    "store_col": null,
+    "rows": 7,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "SR",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "SR"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ID"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "SIM Number",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SIM_NUMBER"
      },
      {
       "col": "C004",
@@ -19081,7 +19162,8 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "VEHICLE_NO"
      },
      {
       "col": "C005",
@@ -19091,7 +19173,8 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "DRIVER_NAME"
      },
      {
       "col": "C006",
@@ -19101,7 +19184,8 @@
       "fmt": "date",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "HANDOVER_DATE"
      },
      {
       "col": "C007",
@@ -19111,7 +19195,8 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "REMAEK_1"
      },
      {
       "col": "C008",
@@ -19121,17 +19206,19 @@
       "fmt": "text",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "REMAEK_2"
      },
      {
-      "col": "C022",
-      "i": 21,
-      "name": "V",
+      "col": "C016",
+      "i": 15,
+      "name": "NOTE",
       "groups": [],
       "fmt": "text",
       "bg": "#DDEBF7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": false,
+      "sql": "NOTE"
      }
     ],
     "kpi": [
@@ -19144,40 +19231,317 @@
       "VEHICLES",
       "VEHICLE NO"
      ]
-    ]
-   },
+    ],
+    "table": "V2RETAIL.PULSE.SCM_LOGOPS_GPS_LOCK_ISSUE",
+    "src": "01-GPS LOCK MASTER.xlsx"
+   }
+  ]
+ },
+ "scm-gps-master": {
+  "code": "scm-gps-master",
+  "title": "GPS MASTER",
+  "folders": [
+   "GPS MASTER"
+  ],
+  "order": 10,
+  "source": "Logistics Excel 02-GPS_MASTER_VLTD_R-TRACK.xlsx",
+  "file": "\\\\10.100.102.3\\dc\\02-SHED-C\\01-RETAIL-OPERATION\\05- CLA\\05-MASTER REPORT\\08-GPS MASTER\\02-GPS_MASTER_VLTD_R-TRACK.xlsx",
+  "xlsx": true,
+  "sheets": [
    {
-    "key": "SHEET1",
-    "sheet": "Sheet1",
+    "key": "GPS-MASTER-DATA",
+    "sheet": "GPS MASTER DATA",
     "kind": "one",
-    "title": "GPS LOCK MASTER - Sheet1",
+    "title": "GPS MASTER - GPS MASTER DATA",
     "depth": 1,
     "store_col": null,
-    "rows": 50,
+    "rows": 123,
     "export": true,
     "nosub": true,
     "columns": [
      {
       "col": "C001",
       "i": 0,
-      "name": "VEHICLE NO.",
+      "name": "S. NO",
       "groups": [],
-      "fmt": "text",
-      "bg": "#2E5C8A",
+      "fmt": "num",
+      "bg": "#1F4E79",
       "gbg": [],
-      "sqlnum": false,
-      "fg": "#FFFFFF"
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "sql": "S_NO"
      },
      {
       "col": "C002",
       "i": 1,
+      "name": "VEHICLE STATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "VEHICLE_STATION"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "VEHICLE NO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "VEHICLE_NO"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "SIZE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "SIZE"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "VEHICLE OWNER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "VEHICLE_OWNER"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "CHASSIS NUMBER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "CHASSIS_NUMBER"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "MODEL YEAR",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "MODEL_YEAR"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "REG. START DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "REG_START_DATE"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "R-TRACK",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "R_TRACK"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "VLTD R-TRACK",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "VLTD_R_TRACK"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "VLTD SK (PRAKUL)",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "VLTD_SK_PRAKUL"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "VLTD (MOBILFOX)",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "VLTD_MOBILFOX"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "VALIDATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "VALIDATION"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "REMARKS",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "TOTAL VEHICLES"
+     ],
+     [
+      "eq",
+      "R-TRACK",
+      "^R-TRACK$",
+      "YES"
+     ],
+     [
+      "eq",
+      "VLTD R-TRACK",
+      "VLTD R-TRACK",
+      "YES"
+     ],
+     [
+      "eq",
+      "VLTD SK (PRAKUL)",
+      "VLTD SK \\(PRAKUL\\)",
+      "YES"
+     ],
+     [
+      "eq",
+      "VLTD MOBILFOX",
+      "VLTD \\(MOBILFOX\\)",
+      "YES"
+     ],
+     [
+      "distinct",
+      "VEHICLE STATIONS",
+      "VEHICLE STATION"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_LOGOPS_GPS_MASTER_DATA",
+    "src": "02-GPS_MASTER_VLTD_R-TRACK.xlsx"
+   },
+   {
+    "key": "VLTD-RTRACK",
+    "sheet": "VLTD RTRACK",
+    "kind": "one",
+    "title": "GPS MASTER - VLTD RTRACK",
+    "depth": 1,
+    "store_col": null,
+    "rows": 44,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "SR NO",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "SR_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "VEHCILE NO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "VEHCILE_NO"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "CHECHIS NO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CHECHIS_NO"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "IMEI",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "IMEI"
+     },
+     {
+      "col": "C005",
+      "i": 4,
       "name": "STATUS",
       "groups": [],
       "fmt": "text",
-      "bg": "#2E5C8A",
+      "bg": "#B4C7E7",
       "gbg": [],
       "sqlnum": false,
-      "fg": "#FFFFFF"
+      "sql": "STATUS"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "VEH STATUS",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#B4C7E7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "VEH_STATUS"
      }
     ],
     "kpi": [
@@ -19186,12 +19550,152 @@
       "VEHICLES"
      ],
      [
-      "eq",
-      "DONE",
-      "STATUS",
-      "DONE"
+      "nonblank",
+      "IMEI",
+      "IMEI"
      ]
-    ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_LOGOPS_GPS_VLTD_RTRACK",
+    "src": "02-GPS_MASTER_VLTD_R-TRACK.xlsx"
+   },
+   {
+    "key": "VLTD-SK",
+    "sheet": "VLTD SK",
+    "kind": "one",
+    "title": "GPS MASTER - VLTD SK",
+    "depth": 1,
+    "store_col": null,
+    "rows": 19,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "SR.NO",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": true,
+      "fg": "#FFFFFF",
+      "sql": "SR_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "VEHICLE NO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "VEHICLE_NO"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "SIZE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "SIZE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "VEHICLE OWNER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "VEHICLE_OWNER"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "CHASSIS NUMBER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "CHASSIS_NUMBER"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "MODEL YEAR",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "MODEL_YEAR"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "REG. START DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "REG_START_DATE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "IMEI NO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "IMEI_NO"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "REMARS",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#1F4E79",
+      "gbg": [],
+      "sqlnum": false,
+      "fg": "#FFFFFF",
+      "sql": "REMARS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "VEHICLES"
+     ],
+     [
+      "nonblank",
+      "IMEI",
+      "IMEI NO"
+     ],
+     [
+      "distinct",
+      "VEHICLE OWNERS",
+      "VEHICLE OWNER"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_LOGOPS_GPS_VLTD_SK",
+    "src": "02-GPS_MASTER_VLTD_R-TRACK.xlsx"
    }
   ]
  },
@@ -24918,10 +25422,10 @@
       "i": 0,
       "name": "S NO.",
       "groups": [],
-      "fmt": "text",
+      "fmt": "num",
       "bg": "#B4C7E7",
       "gbg": [],
-      "sqlnum": false
+      "sqlnum": true
      },
      {
       "col": "C002",

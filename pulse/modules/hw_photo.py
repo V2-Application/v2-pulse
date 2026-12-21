@@ -1,5 +1,10 @@
 """HO WAREHOUSE photos (18-Dec-2026, Udit Malik): the PHOTO column of B&M > HO WAREHOUSE reports (dataset
-bm_ho_wh_inventory, view PULSE.V_HO_WH_INVENTORY) shows the article's swatch / body photo from the HO sampling shares.
+bm_ho_wh_inventory, view PULSE.V_HO_WH_INVENTORY) shows the article's swatch / body photo.
+
+21-Dec-2026 (user): the photos come from https://articlecreated.v2retail.net/<folder>/<article>.jpg, the folder by
+ARTICLE SERIES: V2-PULSE-FABRIC_ARTICLE / V2-PULSE-ACCESSORIES_ARTICLE / V2-PULSE-BODY_ARTICLE. The server downloads
+the photo (kept REMOTE_HOURS in THUMB_DIR) and sends it, so the page keeps its 96 px previews and its image policy
+(web.py, img-src) needs no new site. When the article is not there, the HO sampling share below is tried as before.
 
 The browser cannot open \\\\file\\... from a web page, so the server reads the file and sends it:
     GET /api/v1/ho-warehouse/photo/{kind}/{article}    kind = fab | acc | body, article = digits only
@@ -13,6 +18,9 @@ import hashlib
 import os
 import re
 import tempfile
+import time
+
+import httpx
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
@@ -34,8 +42,46 @@ ROOTS = {
 }
 TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
 ART_RE = re.compile(r"^\d{10,18}$")   # digits only: nothing else ever reaches the path
-PREVIEW_SIZES = {96}                  # ?w= values allowed (pulse-hwphoto.js asks 96 for its 44 px thumbnails)
+PREVIEW_SIZES = {96, 480}             # ?w= values allowed (pulse-hwphoto.js: 96 = thumbnail, 480 = hover preview)
 THUMB_DIR = os.environ.get("PULSE_HO_WH_THUMB_DIR") or os.path.join(tempfile.gettempdir(), "pulse-hwphoto")
+REMOTE_BASE = (os.environ.get("PULSE_HO_WH_PHOTO_URL") or "https://articlecreated.v2retail.net").rstrip("/")
+REMOTE_DIRS = {"fab": "V2-PULSE-FABRIC_ARTICLE", "acc": "V2-PULSE-ACCESSORIES_ARTICLE", "body": "V2-PULSE-BODY_ARTICLE"}
+REMOTE_HOURS = 6          # a downloaded photo is used this long before it is fetched again
+MISS_SECONDS = 600        # an article not on the site is not asked for again this long (32 rows have none)
+_miss: dict[str, float] = {}
+# one client for all lookups: the connection to the site is kept open, so a page of rows costs ~0.1 s a photo, not a
+# new TLS handshake (~1 s) each
+_client = httpx.Client(timeout=10, follow_redirects=True, headers={"User-Agent": "v2pulse-hwphoto"},
+                       limits=httpx.Limits(max_connections=8, max_keepalive_connections=8))
+
+
+def fetch_remote(kind: str, article: str):
+    """The photo from articlecreated.v2retail.net as a local file (downloaded once per REMOTE_HOURS), or None."""
+    folder = REMOTE_DIRS.get(kind)
+    if not folder or not ART_RE.match(article):
+        return None
+    for name in dict.fromkeys([article, article[:10]]):
+        url = "%s/%s/%s.jpg" % (REMOTE_BASE, folder, name)
+        out = os.path.join(THUMB_DIR, "remote", hashlib.sha1(url.encode()).hexdigest() + ".jpg")
+        if os.path.isfile(out) and os.path.getmtime(out) > time.time() - REMOTE_HOURS * 3600:
+            return out
+        if _miss.get(url, 0) > time.time():
+            continue
+        try:
+            r = _client.get(url)
+        except httpx.HTTPError:
+            r = None
+        if r is not None and r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            tmp = out + ".%d.tmp" % os.getpid()
+            with open(tmp, "wb") as f:
+                f.write(r.content)
+            os.replace(tmp, out)
+            return out
+        if os.path.isfile(out):              # site down or photo gone: the last copy is better than nothing
+            return out
+        _miss[url] = time.time() + MISS_SECONDS
+    return None
 
 
 def find_photo(kind: str, article: str):
@@ -73,7 +119,7 @@ def photo(kind: str, article: str, w: int | None = Query(None), ctx: Ctx = Depen
     """The photo; with ?w= (one of PREVIEW_SIZES) a small JPEG preview of it instead."""
     if kind not in ROOTS or not ART_RE.match(article):
         raise HTTPException(404, "No such photo.")
-    p = find_photo(kind, article)
+    p = fetch_remote(kind, article) or find_photo(kind, article)
     if not p:
         raise HTTPException(404, "No photo for this article.")
     headers = {"Cache-Control": "private, max-age=3600"}
@@ -84,4 +130,4 @@ def photo(kind: str, article: str, w: int | None = Query(None), ctx: Ctx = Depen
             return FileResponse(preview(p, w), media_type="image/jpeg", headers=headers)
         except (OSError, Image.DecompressionBombError):   # unreadable image: send it as it is
             pass
-    return FileResponse(p, media_type=TYPES[os.path.splitext(p)[1].lower()], headers=headers)
+    return FileResponse(p, media_type=TYPES.get(os.path.splitext(p)[1].lower(), "image/jpeg"), headers=headers)

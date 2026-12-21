@@ -29,6 +29,7 @@ from .modules import rocards   # Retail Ops Dashboard card reports (/ro-card/<ca
 from .modules import itinfra   # IT > HO IT INFRA REPORT (/it-infra), 2026-12-18
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
+from .modules import fxgp
 from .modules import gdg
 from .modules import bgvx
 from .modules import docgx
@@ -36,6 +37,7 @@ from .modules import retailops_nav
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
 from .modules import hierfilter   # Territory / Zone / Cluster / Store filter of the Retail Ops pages, 17-Dec-2026
 from .modules import pdremark
+from .modules import remarks
 from .modules import ppt_cost
 from .modules import weave_photo
 from .modules import pdbody_edit
@@ -142,6 +144,7 @@ app.include_router(rocards.router)   # Retail Ops Dashboard card reports (/api/v
 app.include_router(itinfra.router)   # IT > HO IT INFRA REPORT (/api/v1/it-infra)
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
+app.include_router(fxgp.router)   # PAN-INDIA INST VS BGT FIX, Retail Planning > PLANNING > LAYOUT (/api/v1/pan-india-inst-vs-bgt-fix)
 app.include_router(gdg.router)   # GROWTH & DE-GROWTH (Retail Ops > HO > DE GROWTH STORES), live from RXL (/api/v1/growth-degrowth)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
 app.include_router(docgx.router)  # DOCUMENT COLLECTION TRACKER, same folder (/api/v1/document-collection-tracker)
@@ -193,6 +196,7 @@ app.include_router(sopchk.router)   # SOP Checklist xlsb sheets (/api/v1/sop-che
 app.include_router(gap.router)   # Gap Reports API (/api/v1/gap): one tab per gap data set
 app.include_router(rbuilder.router)   # Report builder saved views (/api/v1/rbuilder)
 app.include_router(pdremark.router)   # PD report editable remarks (/api/v1/pd-remarks): CRTN WIP DD03 REMARK
+app.include_router(remarks.router)    # Remarks panel on every report page (/api/v1/remarks), copied to Snowflake PULSE.REPORT_REMARKS
 app.include_router(weave_photo.router)   # WEAVE WISE REPORT photos (Article Creation weave_wise_image) + approvals (/api/v1/weave-photos)
 app.include_router(ppt_cost.router)   # PPT TO PO REPORT tab DETAILS: shared user-edited sheet (/api/v1/ppt-cost)
 app.include_router(pdbody_edit.router)   # PD body edits (/api/v1/pd-body-edits): BODY FABRIC CONSUMPTION - PD (03-12-2026)
@@ -671,6 +675,12 @@ def gdg_page():
 @app.get("/gnd-gap-report", include_in_schema=False)
 def gndgx_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "gndgx", "index.html"))
+
+
+# PAN-INDIA INST VS BGT FIX (Retail Planning > PLANNING > LAYOUT): the SOP Checklist page, data from /api/v1/pan-india-inst-vs-bgt-fix (fxgp.py).
+@app.get("/pan-india-inst-vs-bgt-fix", include_in_schema=False)
+def fxgp_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "fxgp", "index.html"))
 
 
 # BGV TRACKER REPORT (GND GAP layout): same page as the SOP Checklist (its app.js), data from /api/v1/bgv-tracker-report (bgvx.py).
