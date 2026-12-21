@@ -29,6 +29,7 @@ from .modules import rocards   # Retail Ops Dashboard card reports (/ro-card/<ca
 from .modules import itinfra   # IT > HO IT INFRA REPORT (/it-infra), 2026-12-18
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
+from .modules import gdg
 from .modules import bgvx
 from .modules import docgx
 from .modules import retailops_nav
@@ -141,6 +142,7 @@ app.include_router(rocards.router)   # Retail Ops Dashboard card reports (/api/v
 app.include_router(itinfra.router)   # IT > HO IT INFRA REPORT (/api/v1/it-infra)
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
+app.include_router(gdg.router)   # GROWTH & DE-GROWTH (Retail Ops > HO > DE GROWTH STORES), live from RXL (/api/v1/growth-degrowth)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
 app.include_router(docgx.router)  # DOCUMENT COLLECTION TRACKER, same folder (/api/v1/document-collection-tracker)
 app.include_router(sopchk.prodx_router)   # PRODUCTIVITY REPORT (/api/v1/productivity-report)
@@ -657,6 +659,12 @@ def itinfra_page():
 @app.get("/inst-fix-gap", include_in_schema=False)
 def instfix_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "instfix", "index.html"))
+
+
+# GROWTH & DE-GROWTH: same page as the SOP Checklist (its app.js), data from /api/v1/growth-degrowth (gdg.py, live from RXL).
+@app.get("/growth-degrowth", include_in_schema=False)
+def gdg_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "gdg", "index.html"))
 
 
 # GND GAP REPORT (L-ART layout): same page as the SOP Checklist (its app.js), data from /api/v1/gnd-gap-report (gndgx.py).
