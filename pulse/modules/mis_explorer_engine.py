@@ -78,8 +78,16 @@ def make_reader(module_tag):
             cur.execute(sql, params or None)
             names = [c[0] for c in cur.description]
             rows = cur.fetchall()
-        except Exception:
-            _close(conn)
+        except Exception as e:  # noqa: BLE001
+            # 21-Dec-2026 (Nikhil: "why is it slow?"): an SQL error (e.g. a presets table nobody has made yet) closed a
+            # healthy connection, so the next query paid a new Snowflake sign-in (1.5-3 s). Only a dead one is closed.
+            if _dead_connection(e):
+                _close(conn)
+            else:
+                try:
+                    pool.put_nowait((conn, born))
+                except queue.Full:
+                    _close(conn)
             raise
         try:
             pool.put_nowait((conn, born))
@@ -1656,8 +1664,22 @@ class Explorer:
 
         @r.get("/my-views")
         def my_views(ctx: Ctx = Depends(require(VIEW))):
-            views, dflt = read_views(ctx.emp_code)
-            return {"views": views, "default": dflt, "shared": shared_views(ctx.emp_code), "login": _login_tag(ctx)}
+            # 21-Dec-2026: one Snowflake query for mine + everyone else's (was two; the page waits for this before drawing)
+            try:
+                _n, rows = ex.read(f"SELECT EMP_CODE, TO_VARCHAR(VIEWS) FROM {views_table()}")
+            except Exception:   # nobody has saved a preset yet: the table is made on the first save
+                rows = []
+            views, dflt, shared = [], None, []
+            for e, raw in rows:
+                d = json.loads(raw) if raw else {}
+                if e == ctx.emp_code:
+                    views, dflt = list(d.get("views") or []), d.get("default")
+                    continue
+                for v in d.get("views") or []:
+                    shared.append({"name": v.get("name"), "state": v.get("state") or {}, "saved_at": v.get("saved_at") or "",
+                                   "owner": e, "owner_name": d.get("owner_name") or e, "parent": v.get("parent") or None})
+            shared.sort(key=lambda x: (str(x["owner_name"]).lower(), str(x["name"]).lower()))
+            return {"views": views, "default": dflt, "shared": shared, "login": _login_tag(ctx)}
 
         @r.put("/my-views")
         def set_my_views(req: ViewsReq, ctx: Ctx = Depends(require(VIEW))):
