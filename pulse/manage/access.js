@@ -212,9 +212,9 @@
     var msgs = [];
     if (u.status !== "active") msgs.push("This user is " + u.status + ": their roles are kept but they have no effective access.");
     // 21-Dec-2026: 5 wrong passwords lock the employee-code sign-in for 15 minutes; an admin can now clear it early
-    if (lk.locked) msgs.push("Sign-in is locked after " + lk.failed_count + " wrong password" + (lk.failed_count === 1 ? "" : "s") +
-      ", until " + when(lk.locked_until) + ".");
-    else if (lk.failed_count) msgs.push(lk.failed_count + " wrong password" + (lk.failed_count === 1 ? "" : "s") + " since the last sign-in.");
+    if (lk.locked) msgs.push((lk.kind === "parivar" ? "V2 Parivar sign-in" : "Employee-code (V2Pulse password) sign-in") + " is locked after " +
+      lk.failed_count + " wrong password" + (lk.failed_count === 1 ? "" : "s") + ", until " + when(lk.locked_until) + ".");
+    else if (lk.failed_count) msgs.push(lk.failed_count + " recent wrong password" + (lk.failed_count === 1 ? "" : "s") + ".");
     st.hidden = !msgs.length;
     if (msgs.length) {
       st.className = "notice " + (u.status !== "active" || lk.locked ? "bad" : "warn");
