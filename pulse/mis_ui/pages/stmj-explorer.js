@@ -7758,6 +7758,64 @@
     register("hr-local-bgv", P);
   })();
 
+  // ── INVENTORY SUMMARY (21-Dec-2026, V64150: "stock opening stock, purchase, sale, closing detailed report; hierarchy PLANT > SLOC >
+  // MJ_CAT > MJ_CAT DESCRIPTION > MOVEMENT IN-OUT; in Inventory REPORTS > INVENTORY SUMMARY; data in Snowflake"). Stores only, one
+  // month at a time (the Month pick), qty + value. Server pulse/modules/mis_inv_stk_summary_explorer.py over
+  // PULSE.INV_STK_SUMMARY_MONTH (snowflake/warehouse/inventory-summary/inv_stk_summary.sql). Rows in code order (no default
+  // sort): movement lines 000 OPENING .. 998 STOCK DIFFERENCE .. 999 CLOSING.
+  (function () {
+    if (!document.getElementById("invss-css")) document.head.appendChild(el("style", { id: "invss-css",
+      text:
+        "html[data-invss] table.sx thead th{background:#DAE3F3!important;color:#000!important;border-color:#000!important;font-weight:700;font-family:Calibri,sans-serif}" +
+        "html[data-invss] table.sx thead th .nm,html[data-invss] table.sx thead th .ic button{color:#000!important}" +
+        "html[data-invss] table.sx thead th.grp{background:#DAE3F3!important;color:#000!important}" +
+        "html[data-invss] table.sx thead tr.sx-olr th{background:var(--surface)!important}" +
+        "html[data-invss] table.sx tr.sx-tot td{background:#E2EFDA!important;color:#000;font-weight:700}" +
+        "html[data-invss] table.sx tbody td{border-color:#000!important}" +
+        "html[data-invss] table.sx th.sx-blk,html[data-invss] table.sx td.sx-blk,html[data-invss] table.sx th.sx-ydiv,html[data-invss] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" }));
+    if (/^\/mis\/inv-stk-summary/.test(location.pathname)) document.documentElement.setAttribute("data-invss", "1");
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/inv-stk-summary", short: "Inventory summary", frozen0: "_d_PLANT",
+      dimNames: { PLANT_NAME: "PLANT NAME", SLOC_DESC: "SLOC NAME", MJ_CAT_DESC: "MJ_CAT DESCRIPTION", MOVE_CODE: "MOVE CODE", MOVEMENT: "MOVEMENT IN-OUT" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      dividerBefore: ["m_open_q", "m_pur_q", "m_sale_q", "m_oth_in_q", "m_oth_out_q", "m_diff_q", "m_close_q"],
+      storeH: ["COMPANY", "PLANT", "SLOC", "MJ_CAT", "MJ_DESC", "MOVE"], storeAttrH: [],
+      prodH: ["MJ_CAT", "MJ_DESC", "MOVE"], attrH: [],
+      storePill: "Plant", prodPill: "Maj-cat",
+      wideDims: ["PLANT_NAME", "SLOC_DESC", "MJ_CAT_DESC", "MOVEMENT"],
+      sub: "Store stock for the month: OPENING (previous month end) + PURCHASE (101) - SALE (251 less 252) + OTHER IN - OTHER OUT + STOCK DIFFERENCE = CLOSING (month end / latest day), qty and value, from the SAP stock snapshot and material documents.",
+      grain: "store", allName: "all stores", rowLabel: "lines",
+      quickF: ["PLANT", "SLOC", "MJ_CAT", "MOVE"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^$/, notBuilt: "The inventory summary table is not loaded yet.",   // matches no column: rows stay in code order
+      presetLabels: { store: "PLANT › SLOC › MJ_CAT › MJ_CAT DESCRIPTION › MOVEMENT", product: "MJ_CAT › MOVEMENT" },
+      searchPh: "Jump to plant, SLOC, maj-cat, movement…",
+      rebuildTitle: "Refresh the current and the previous month now", rebuildAsk: ["Refresh inventory summary?", "Rebuilds the current and the previous month from SAP (a few minutes)."],
+      tileKeys: ["As of", "Stores", "Opening", "Purchase", "Sale", "Closing"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        var cr = function (x) { return "₹" + (Number(x || 0) / 1e7).toFixed(2) + " Cr"; };
+        return [asOfTile(ready, "SAP stock"),
+          { k: "Stores", v: n(v.T_ST), s: "plants" },
+          { k: "Opening", v: cr(v.T_OPEN_V), s: n(v.T_OPEN_Q) + " qty" },
+          { k: "Purchase", v: cr(v.T_PUR_V), s: n(v.T_PUR_Q) + " qty (101)" },
+          { k: "Sale", v: cr(v.T_SALE_V), s: n(v.T_SALE_Q) + " qty (251 - 252)" },
+          { k: "Closing", v: cr(v.T_CLOSE_V), s: n(v.T_CLOSE_Q) + " qty" }];
+      },
+      init: function (st, LV) {
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["PLANT", "SLOC", "MJ_CAT", "MJ_DESC", "MOVE"].filter(function (k) { return LV[k]; });
+        st.fopen = true;   // the Filters row (with the Month pick) starts open
+        st.sort = null; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.fitAlways = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "INVENTORY-SUMMARY-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "invss2.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "INVENTORY SUMMARY"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "INVENTORY_SUMMARY"; } });
+    register("inv-stk-summary", P);
+  })();
+
   // ── DESIGNATION WISE SALARY GAP REPORT (14-Dec-2026, V64150: the Retail HR Excel 2.82 DESIGNATION WISE HIGH SALARY GAP "in the
   // tree format", the previous month by itself). Server pulse/modules/mis_hr_salary_gap_explorer.py over PULSE.HR_SALARY_MONTHLY
   // (HRMS payroll). Each store employee's month CTC vs the average CTC of the same state + designation; the Excel's

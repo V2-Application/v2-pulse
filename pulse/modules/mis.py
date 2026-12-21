@@ -258,6 +258,14 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Local staff BGV gap explorer not loaded")
+    # INVENTORY SUMMARY tree (21-Dec-2026, V64150; Inventory > REPORTS > INVENTORY SUMMARY): store opening / purchase / sale /
+    # closing per month, PLANT > SLOC > MJ_CAT > MJ_CAT DESCRIPTION > MOVEMENT. Guarded.
+    try:
+        from . import mis_inv_stk_summary_explorer
+        app.include_router(mis_inv_stk_summary_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("inventory summary explorer not loaded")
     # ASN DETAILED REPORT (16-Dec-2026, Pinku; PO COMT > ASN): SRM ASNs, one grid per status tab. Guarded.
     try:
         from . import mis_asn_explorers
