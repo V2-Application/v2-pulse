@@ -47,15 +47,18 @@ def users(q: str = "", status: str = "active", cursor: str = "", limit: int = 50
     with db.tx() as cur:
         cur.execute(
             "select u.*, array(select role_code from iam.user_role r where r.user_id = u.id"
-            "  and (r.valid_to is null or r.valid_to > now()) order by 1) roles from iam.users u"
-            " where (%s = '' or u.status = %s) and (%s = '%%%%' or lower(u.emp_code) like %s or lower(u.display_name) like %s"
+            "  and (r.valid_to is null or r.valid_to > now()) order by 1) roles,"
+            " coalesce(c.locked_until > now(), false) locked from iam.users u"
+            " left join iam.local_credential c on c.user_id = u.id"
+            # 21-Dec-2026: status "locked" = sign-in locked after too many wrong passwords (any user status)
+            " where (%s = '' or u.status = %s or (%s = 'locked' and c.locked_until > now())) and (%s = '%%%%' or lower(u.emp_code) like %s or lower(u.display_name) like %s"
             "  or lower(coalesce(u.email,'')) like %s or lower(coalesce(u.location_code,'')) like %s)"
             " order by u.display_name offset %s limit %s",
-            (status, status, like, like, like, like, like, off, limit + 1))
+            (status, status, status, like, like, like, like, like, off, limit + 1))
         rows = cur.fetchall()
     nxt = str(off + limit) if len(rows) > limit else None
     keep = ("id", "emp_code", "display_name", "email", "designation", "hr_department", "location_code", "location_name",
-            "status", "roles", "last_login_at", "source")
+            "status", "roles", "last_login_at", "source", "locked")
     return envelope([{k: (str(r[k]) if k == "id" else r[k]) for k in keep} for r in rows[:limit]], next_cursor=nxt)
 
 
@@ -76,12 +79,16 @@ def user_detail(uid: str, ctx: Ctx = Depends(require("admin.users.view"))):
                     " where user_id = %s order by (revoked_at is null and expires_at > now() and absolute_expires_at > now()) desc,"
                     " last_seen_at desc limit 25", (uid,))
         sess = [{**r, "id": str(r["id"])} for r in cur.fetchall()]
-        cur.execute("select 1 from iam.local_credential where user_id = %s", (uid,))
-        has_pw = cur.fetchone() is not None
+        cur.execute("select failed_count, locked_until, (locked_until > now()) locked from iam.local_credential"
+                    " where user_id = %s", (uid,))
+        cr = cur.fetchone()
+        has_pw = cr is not None
         from ..iam.resolve import load_ctx
         eff = load_ctx(cur, uid) if u["status"] == "active" else None
     detail = {**_mask(u, ctx), "role_grants": roles, "scope_grants": scopes, "sessions": sess,
               "has_local_password": has_pw,
+              "lock": {"locked": bool(cr and cr["locked"]), "locked_until": cr["locked_until"] if cr and cr["locked"] else None,
+                       "failed_count": (cr["failed_count"] or 0) if cr else 0},
               "effective": {"roles": eff.roles, "permissions": sorted(eff.permissions), "scope_label": eff.scope_label,
                             "departments": eff.depts} if eff else None}
     # The user page reads these fields from the top level of the reply (it does not unwrap "data"), and crashed on
@@ -218,6 +225,24 @@ def set_password(uid: str, body: PasswordIn, request: Request, ctx: Ctx = Depend
                     (uid, passwords.hash_password(body.password), ctx.user_id))
         sessions.revoke_user(cur, uid)
         audit.action(cur, ctx, "admin.password.set", "user", u["emp_code"], req=request)
+    return {"ok": True}
+
+
+# 21-Dec-2026 (Nikhil): 5 wrong passwords lock the employee-code sign-in for 15 minutes and nothing could clear it
+# early. Unlock resets the wrong-password count and the lock; the password itself and sessions are not touched.
+@router.post("/users/{uid}/unlock")
+def unlock_user(uid: str, request: Request, ctx: Ctx = Depends(require("admin.users.manage"))):
+    with db.tx() as cur:
+        u = _user(cur, uid)
+        cur.execute("select failed_count, locked_until from iam.local_credential where user_id = %s for update", (uid,))
+        row = cur.fetchone()
+        if not row:
+            raise HTTPException(409, "This user has no employee-code password, so there is no sign-in lock to clear.")
+        cur.execute("update iam.local_credential set failed_count = 0, locked_until = null, updated_at = now()"
+                    " where user_id = %s", (uid,))
+        audit.action(cur, ctx, "admin.login.unlock", "user", u["emp_code"],
+                     {"failed_count": row["failed_count"],
+                      "was_locked_until": row["locked_until"].isoformat() if row["locked_until"] else None}, req=request)
     return {"ok": True}
 
 
