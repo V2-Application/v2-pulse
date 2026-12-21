@@ -63,7 +63,7 @@ def local_login(body: LocalLogin, request: Request):
     code = body.emp_code.strip().upper()
     request.state.actor_emp_code = code
     with db.tx() as cur:
-        if lockout.ip_failures(cur, request.state.client_ip) >= lockout.IP_MAX:
+        if lockout.ip_blocked(cur, request.state.client_ip):
             return problem(429, "Too many attempts", "Too many failed sign-ins from this computer. Wait 15 minutes.", request)
         cur.execute("select u.id, u.status, c.password_hash, c.failed_count, c.locked_until from iam.users u"
                     " left join iam.local_credential c on c.user_id = u.id where u.emp_code = %s", (code,))
@@ -109,7 +109,7 @@ def parivar_login(body: ParivarLogin, request: Request):
     code = body.emp_code.strip().upper()
     request.state.actor_emp_code = code
     with db.tx() as cur:
-        if lockout.ip_failures(cur, request.state.client_ip) >= lockout.IP_MAX:
+        if lockout.ip_blocked(cur, request.state.client_ip):
             return problem(429, "Too many attempts", "Too many failed sign-ins from this computer. Wait 15 minutes.", request)
         # 02-Dec-2026 security: also limit guesses per employee code (the per-computer limit alone can be spread
         # across many computers); 10 failures in 15 minutes pause that code's Parivar sign-in for 15 minutes

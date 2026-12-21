@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     # Network allowlist (LAN only in Phase 0). XFF is trusted only from these proxies.
     allowed_nets: str = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128"
     trusted_proxies: str = ""
+    # 21-Dec-2026: addresses many people sign in from (an office gateway / NAT). There the "20 failed sign-ins from
+    # one computer" block is not applied - it blocked everyone behind the address - and only each employee code's
+    # own failures count (10 in 15 minutes). Comma list of addresses or networks.
+    shared_ips: str = "192.168.151.50"
 
     # Snowflake: V2Pulse's own service identity (reads V2RETAIL.PULSE views).
     sf_account: str = "a3121383155871-hh80816"

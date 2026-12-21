@@ -9,7 +9,10 @@ The Access console's Locked filter and Unlock button use this module, so they co
 Unlock writes audit event admin.login.unlock (object user/<emp code>); failures before it no longer count.
 'parivar unavailable' (Parivar itself down) is not the user's fault and does not count towards any lock.
 """
+import ipaddress
 from datetime import timedelta
+
+from ..config import settings
 
 CODE_MAX = 10          # failed sign-ins of one employee code ...
 IP_MAX = 20            # ... or from one computer ...
@@ -27,6 +30,20 @@ def code_failures(cur, code: str) -> int:
     cur.execute("select count(*) n from audit.event e where " + _COUNTED + _AFTER_UNLOCK + " and e.actor_emp_code = %(c)s",
                 {"w": WINDOW_MIN, "c": code})
     return cur.fetchone()["n"]
+
+
+def is_shared(ip: str) -> bool:
+    """True for an address many people sign in from (settings.shared_ips): counted per person only."""
+    try:
+        a = ipaddress.ip_address(ip)
+        return any(a in ipaddress.ip_network(n.strip(), strict=False) for n in settings().shared_ips.split(",") if n.strip())
+    except ValueError:
+        return False
+
+
+def ip_blocked(cur, ip: str) -> bool:
+    """Too many failed sign-ins from this computer. Never for a shared address (each person is counted alone)."""
+    return not is_shared(ip) and ip_failures(cur, ip) >= IP_MAX
 
 
 def ip_failures(cur, ip: str) -> int:
