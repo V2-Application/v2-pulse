@@ -224,6 +224,22 @@ P1_GAPS = [
     # to V2 Done") and C STAT DATE more than 3 days before the report date = from 4 days (report 18-Dec -> 14-Dec or older)
     ("DS", "ppdisp3d", "> 3", _P1_ST(["PP Send to V2 Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 3",
      "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("4-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > ASN): ASN APPLY > 1 DAYS BUT ASN NOT APPROVED - CRNT STAT ASN Apply Done and C STAT DATE
+    # 1 or more days before the report date (report 21-Dec -> 20-Dec or older; user 21-Dec: >= 1, like PP APPROVAL DONE)
+    ("AA", "asnapply1d", ">= 1", _P1_ST(["ASN Apply Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 1",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("1-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > ASN): ASN APPROVED > 2 DAYS BUT GOODS NOT IN TRANSIT - CRNT STAT ASN Approval Done and C STAT
+    # DATE more than 2 days before the report date = from 3 days (report 21-Dec -> 18-Dec or older; user 21-Dec: > 2)
+    ("AV", "asnappr2d", "> 2", _P1_ST(["ASN Approval Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > ASN): ASN ON HOLD > 2 DAYS - CRNT STAT ASN On Hold and C STAT DATE more than 2 days before
+    # the report date = from 3 days (report 21-Dec -> 18-Dec or older; user 21-Dec: > 2)
+    ("AH", "asnhold2d", "> 2", _P1_ST(["ASN On Hold"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > ASN): ASN REJECTED > 2 DAYS - CRNT STAT ASN Rejected and C STAT DATE more than 2 days before
+    # the report date = from 3 days (report 21-Dec -> 18-Dec or older; user 21-Dec: > 2)
+    ("AX", "asnrej2d", "> 2", _P1_ST(["ASN Rejected"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
 ]
 
 
@@ -375,6 +391,9 @@ EXP = Explorer(**_EXP_KW)
 # (stmj-explorer.js PP_VIEWS: PP RECEIVE / APPROVAL / REJECTED / DISPATCH) read the same grid through this second explorer -
 # same data, levels and rules, but its own "Save for everyone" layout (TNA_GRC_PP_EXP_CONFIG, started as a copy of
 # TNA_GRC_EXP_CONFIG on 18-Dec) that only V20888 may save. The main GRC PEND report and the other gap views keep EXP's.
+# 21-Dec-2026: the B&M > T&A > ASN gaps ASN APPLY > 1 DAYS BUT ASN NOT APPROVED (asnapply1d) and ASN APPROVED > 2 DAYS BUT
+# GOODS NOT IN TRANSIT (asnappr2d), ASN ON HOLD > 2 DAYS (asnhold2d),
+# ASN REJECTED > 2 DAYS (asnrej2d) use this layout too (user: "like PP").
 EXP_PP = Explorer(**dict(_EXP_KW, key="tnagrcpp", prefix="/api/v1/mis/tna-grc-pp-explorer",
                          name="T&A GRC Pending Explorer - PP gap reports", cfg_table=f"{SCH}.TNA_GRC_PP_EXP_CONFIG"))
 EXP_PP.cfg_editors = {"V20888"}
