@@ -52,24 +52,46 @@ def _calc_sql(c, j=None):
     return "IFF((%s) IS NULL, NULL, %s) AS %s" % (terms[0], " + ".join("COALESCE(%s, 0)" % t for t in terms), c["col"])
 
 
-_OWN_TABLE = re.compile(r"^V2RETAIL\.PULSE\.SCM_[A-Z0-9_]+$")
+# a sheet's own table (load_scm_masters.load_tables), or (21-Dec-2026) a Snowflake table read as it is: ARTICLE MASTER's GOLD article
+# master tables, PROJECT TRACKER's Karma projects, Retail Support's KRA planned blocks (rs-kra-*, snowflake/scm-masters/load_rs_kra.py)
+_OWN_TABLE = re.compile(r"^V2RETAIL\.(PULSE\.SCM_[A-Z0-9_]+|PULSE\.RS_KRA_[A-Z0-9_]+|GOLD\.RPT_ARTMST_[A-Z]+|KARMA\.PROJECTS_REPORT)$")
 _SQL_COL = re.compile(r"^[A-Z][A-Z0-9_]*$")
+_SQL_VAL = re.compile(r"^[A-Z0-9][A-Z0-9 &/._-]*$")
+
+
+def _table_where(s):
+    """A tab's rows of its table: "filter" {col, eq} (a division tab) and "where" [{col, in: [values]}, ...] (21-Dec-2026, PROJECT
+    TRACKER: DEPT SCM / DC OPS, TAB ACTIVE / COMPLETED), compared as UPPER(TRIM(..)) - Karma has " DC OPS"."""
+    conds = ([dict(col=s["filter"].get("col"), **{"in": [s["filter"].get("eq")]})] if s.get("filter") else []) + list(s.get("where") or [])
+    out = []
+    for f in conds:
+        vals = [str(v or "") for v in f.get("in") or []]
+        if not (_SQL_COL.match(f.get("col") or "") and vals and all(_SQL_VAL.match(v) for v in vals)):
+            raise HTTPException(400, "Bad report.")
+        out.append("UPPER(TRIM(%s)) IN (%s)" % (f["col"], ", ".join("'%s'" % v for v in vals)))
+    return (" WHERE " + " AND ".join(out)) if out else ""
+
+
+def _table_sel(s):
+    if not (_OWN_TABLE.match(s["table"]) and all(_SQL_COL.match(c.get("sql") or "") for c in s["columns"])):
+        raise HTTPException(400, "Bad report.")
+    return ", ".join("%s AS %s" % (c["sql"], c["col"]) for c in s["columns"]) or "NULL AS C001"
+
+
+def _table_order(s):
+    """The row order: the Excel's row, or a Snowflake table's own ("order_col": ARTICLE MASTER ROW_SEQ; PROJECT TRACKER CREATED with
+    "order_dir" DESC = newest first)."""
+    order, desc = s.get("order_col") or "XL_ROW", str(s.get("order_dir") or "").upper() == "DESC"
+    if not _SQL_COL.match(order):
+        raise HTTPException(400, "Bad report.")
+    return order + (" DESC NULLS LAST" if desc else "")
 
 
 def _sheet_sql(code, s):
     if not (_SAFE.match(code) and _SAFE.match(s["key"])):
         raise HTTPException(400, "Bad report.")
     if s.get("table"):   # 17-Dec-2026: a sheet loaded as its own table (load_scm_masters.py load_tables), one column per Excel column
-        if not _OWN_TABLE.match(s["table"]) or not all(_SQL_COL.match(c.get("sql") or "") for c in s["columns"]):
-            raise HTTPException(400, "Bad report.")
-        sel = ", ".join("%s AS %s" % (c["sql"], c["col"]) for c in s["columns"]) or "NULL AS C001"
-        where = ""
-        f = s.get("filter")
-        if f:   # 18-Dec-2026: a division tab (load_scm_masters "split"): its base tab's table, only that DIV / VENDOR TYPE
-            if not (_SQL_COL.match(f.get("col") or "") and re.fullmatch(r"[A-Z0-9][A-Z0-9 &/.-]*", str(f.get("eq") or ""))):
-                raise HTTPException(400, "Bad report.")
-            where = " WHERE UPPER(TRIM(%s)) = '%s'" % (f["col"], f["eq"])
-        return "SELECT %s FROM %s%s ORDER BY XL_ROW" % (sel, s["table"], where)
+        return "SELECT %s FROM %s%s ORDER BY %s" % (_table_sel(s), s["table"], _table_where(s), _table_order(s))
     j, join = s.get("join"), ""
     sel = ", ".join(_calc_sql(c, j) if c.get("calc") else
                     "%s AS %s" % (float(c["const"]), c["col"]) if c.get("const") is not None else   # one value (route Mileage)
@@ -96,6 +118,9 @@ DEFAULT_HIDE = {
     "scm-logops-maker-checker": ["HYPERLINK"],
     "scm-logops-tcode-master": ["HL"],   # "also in the t-code report"
     "scm-rdcops-maker-checker": ["HL", "PROCESS TYPE", "PATH", "T-CODE", "SCREEN HL"],   # HL as the LOG-OPS one; the rest hidden in the Excel
+    "scm-rdcops-tcode-master": ["PROCESS TYPE", "PROCESS S.NO", "PROCESS NAME"],   # 21-Dec-2026: hidden in the Excel (columns G-I)
+    # 21-Dec-2026: long lists / codes, in the picker; PROJECT_ID (Karma's internal id) - V64150: "HIDE PROJECT_ID COLUMN"
+    "scm-rdcops-project-tracker": ["PROJECT_ID", "TASKS", "OWNER_ECODE", "CMD_SUPPORT"],
 }
 
 
@@ -108,9 +133,66 @@ DROP_COLS = {
 }
 
 
+# KPI cards taken off a report (21-Dec-2026, V64150), whatever the loaded spec still lists: code -> sheet key -> card labels, "*" = all.
+# DRIVER MASTER "remove last 2 cards" (DL EXPIRED, DL DUE IN 30 DAYS - its first tab; the OCT-2026 tab has no DL cards);
+# FREIGHT RATE MASTER "remove all cards".
+KPI_DROP = {
+    "scm-driver-master": {"DRIVER-MASTER": ["DL EXPIRED", "DL DUE IN 30 DAYS"]},
+    "scm-freight-rate-comparison": {"*": ["*"]},
+}
+
+
+# Column order (21-Dec-2026, V64150, RDC-HUB-STORE MASTER: "change the column sequence to RD.CD - HUB.ST.DS then ST CD - OP DATE"):
+# code -> sheet key -> the headings that go first, in this order; the other columns follow in the Excel's order.
+# PROJECT TRACKER (21-Dec-2026, V64150: "ARRANGE THE COLUMNS AS THE EXCEL SHEET" - the RDC-OPS mother dashboard's PROJECT-TRACKER):
+# Karma's columns in the sheet's order - Date CREATED, DEPT., SUB.DEPT (LOCATION), ASSIGNED BY, HOD BUSINESS_OWNER, TYPE PROJECT_TYPE,
+# MACRO PROJECT DETAIL PROJECT, MICRO PROJECT DETAIL DESCRIPTION, APP_BRD_HL MODULE, PRIORITY, DEVELOPER_NM TEAM, RESPONSIBLE OWNER,
+# BGT_ST_DT START_DATE, WORK % PROGRESS_PCT, BGT_CL_DT END_DATE, ACT_CL_DT COMPLETED_DATE / ACTUAL_DELIVERY_DATE, STATUS; then
+# what the sheet has not.
+_PROJECT_ORDER = ["CREATED", "DEPT", "LOCATION", "ASSIGNED_BY", "BUSINESS_OWNER", "PROJECT_TYPE", "PROJECT", "DESCRIPTION", "MODULE",
+                  "PRIORITY", "TEAM", "OWNER", "START_DATE", "PROGRESS_PCT", "END_DATE", "COMPLETED_DATE", "ACTUAL_DELIVERY_DATE",
+                  "STATUS", "TASKS_DONE", "TASKS_TOTAL", "TASKS", "TEAM_COUNT", "OWNER_ECODE", "CMD_SUPPORT", "BUDGET", "PROJECT_ID"]
+COL_ORDER = {
+    "scm-rdc-hub-st-master": {"RDC-HUB-ST-MASTER": ["RDC_CD", "RDC_NM", "RDC_HUB DIS", "HUB_CD", "HUB_NM", "HUB_ST DIS"]},
+    "scm-rdcops-project-tracker": {"ACTIVE": _PROJECT_ORDER, "COMPLETED": _PROJECT_ORDER},
+}
+
+
+# A report replaced by another (21-Dec-2026, V64150: "FRK-CLA HIERARCHY TO CLA HIERARCHY", combined with the Kolkata team as tabs
+# DW01 / DH24): its old page opens the new one.
+ALIASES = {"scm-logops-frk-cla-hr": "scm-logops-cla-hr"}
+
+
+def _drop_kpi(code, spec):
+    for s in spec.get("sheets", []):
+        rule = KPI_DROP.get(code, {})
+        gone = {_norm(x).upper() for x in rule.get(s.get("key"), []) + rule.get("*", [])}
+        if "*" in gone:
+            s["kpi"] = []
+        elif gone:
+            s["kpi"] = [k for k in s.get("kpi") or [] if _norm(k[1]).upper() not in gone]
+    return spec
+
+
+def _col_order(code, spec):
+    for s in spec.get("sheets", []):
+        first = [_norm(n).upper() for n in COL_ORDER.get(code, {}).get(s.get("key"), [])]
+        if first:
+            cols = s.get("columns") or []
+            at = {n: i for i, n in enumerate(first)}
+            s["columns"] = sorted(cols, key=lambda c: (0, at[_norm(c.get("name")).upper()]) if _norm(c.get("name")).upper() in at
+                                  else (1, cols.index(c)))
+    return spec
+
+
 # Column layout (17-Dec-2026, V64150: "fix the table row and columns and text allignment properly for these 3 reports"):
 # heading -> (width px, align c / l). Codes, serial numbers, types and times centred; long text left, wrapped inside its width.
 _C, _L = "c", "l"
+_RS_KRA_LAYOUT = {   # Retail Support > Y/N KRA planned blocks (rs-kra-*, 21-Dec-2026)
+    "CANDIDATE": (150, _L), "PRIORITY": (75, _C), "PLAN_DATE": (95, _C), "START_TIME": (85, _C), "END_TIME": (85, _C),
+    "TITLE": (340, _L), "TASK_TYPE": (110, _C), "LOCATION": (80, _C), "SUB_DEPARTMENT": (160, _L), "KRA": (240, _L),
+    "FREQUENCY": (100, _C), "FREQUENCY_DAY": (110, _C), "BUDGETED_QUANTITY": (100, _C),
+}
 LAYOUT = {
     "scm-logops-maker-checker": {
         "S. NO": (55, _C), "LOC NAME": (140, _L), "LOC CODE": (80, _C), "DEPT": (90, _C), "SUB DEPARTMENT-1": (140, _L),
@@ -137,11 +219,29 @@ LAYOUT = {
         "USER ID OWNER": (160, _L), "USER ID": (150, _L), "USER TYPE": (105, _C), "T_CD CHECKLIST": (125, _C), "MODULE": (100, _C),
         "SCREEN HL": (85, _C), "OPERATIONAL": (125, _C), "PRIORITY": (100, _C), "GROUP": (95, _C),
     },
+    "scm-rdcops-tcode-master": {   # RDC-OPS > T_CODE, 21-Dec-2026
+        "S.NO": (55, _C), "USER ID OWNER-EMP CD LOCATION": (110, _C), "DEPT": (70, _C), "SUB DEPT-1": (110, _L), "SUB DEPT-2": (120, _L),
+        "SUBJECT": (260, _L), "PROCESS TYPE": (110, _C), "PROCESS S.NO": (90, _C), "PROCESS NAME": (200, _L),
+        "APPLICATION NAME": (130, _C), "HL": (65, _C), "T-CODE": (200, _L), "OWNERSHIP": (180, _L), "MAKER": (150, _L),
+        "CHECKER": (150, _L), "FUNCTION OWNER-1": (150, _L), "SUPEROWNER-1": (150, _L), "SUPEROWNER-2": (150, _L),
+    },
+    "scm-rdcops-project-tracker": {   # RDC-OPS > PROJECT, 21-Dec-2026 (Karma projects)
+        "PROJECT_ID": (120, _C), "LOCATION": (80, _C), "PROJECT_TYPE": (110, _C), "MODULE": (110, _C), "PROJECT": (320, _L),
+        "DESCRIPTION": (320, _L), "DEPT": (70, _C), "STATUS": (95, _C), "PRIORITY": (80, _C), "PROGRESS_PCT": (90, _C),
+        "TASKS_DONE": (80, _C), "TASKS_TOTAL": (80, _C), "TASKS": (300, _L), "TEAM_COUNT": (80, _C), "TEAM": (220, _L),
+        "OWNER": (160, _L), "OWNER_ECODE": (100, _C), "ASSIGNED_BY": (150, _L), "BUSINESS_OWNER": (150, _L), "CMD_SUPPORT": (110, _C),
+        "CREATED": (100, _C), "START_DATE": (100, _C), "END_DATE": (100, _C), "COMPLETED_DATE": (110, _C),
+        "ACTUAL_DELIVERY_DATE": (120, _C), "BUDGET": (90, _C),
+    },
+    **{"rs-kra-" + k: _RS_KRA_LAYOUT for k in ("retail-operations", "hr", "retail-support", "retail-planning", "retail-finance",
+                                               "retail-admin", "retail-it", "retail-inventory", "retail-allocation",
+                                               "retail-marketing", "retail-logistics",
+                                               "mohit-singhal", "dinesh-prasad", "ajay-kumar")},   # Retail Support > Y/N, 21-Dec-2026
     "scm-rdcops-yes-no": {   # RDC-OPS > Y/N, same day: the DAILY KRA list
         "LOC": (140, _L), "EMP NAME": (160, _L), "E-CODE": (85, _C), "Department": (100, _C), "Sub Department": (120, _L),
         "SUB-DEPT": (90, _C), "Title": (380, _L), "Task Type": (95, _C), "Frequency": (95, _C), "DAY": (100, _C),
     },
-    "scm-logops-frk-cla-hr": {   # LOG-OPS > HR, same day
+    "scm-logops-cla-hr": {   # LOG-OPS > HR, same day (FRK-CLA HIERARCHY; CLA HIERARCHY, both tabs, since 21-Dec-2026)
         "S NO.": (60, _C), "DESIGNATION": (220, _L), "NAME": (180, _L), "E-CODE": (90, _C), "RESPONSIBILITY": (320, _L),
         "SHIFT": (90, _C), "IN TIME": (85, _C), "OUT TIME": (85, _C),
     },
@@ -258,7 +358,7 @@ def _drop_cols(code, spec):
 
 
 def _default_view(code, spec):
-    spec = _route_layout(code, _calc_cols(code, _drop_cols(code, spec)))
+    spec = _col_order(code, _drop_kpi(code, _route_layout(code, _calc_cols(code, _drop_cols(code, spec)))))
     show = {_norm(n).upper() for n in DEFAULT_VIEW.get(code, [])}
     hide = {_norm(n).upper() for n in DEFAULT_HIDE.get(code, [])}
     lay = {_norm(k).upper(): v for k, v in LAYOUT.get(code, {}).items()}
@@ -296,7 +396,11 @@ class MasterPack(LivePack):
         its Excel row as ROW_NO."""
         sql = _sheet_sql(self.master, s).rsplit(" ORDER BY ", 1)[0]
         i = sql.index(" FROM ")
-        return "(%s, %s AS ROW_NO%s) t" % (sql[:i], "XL_ROW" if s.get("table") else "a.XL_ROW", sql[i:])
+        row_no = "a.XL_ROW"
+        if s.get("table"):   # the order column itself; newest-first (order_dir DESC) numbers the rows
+            row_no = ("ROW_NUMBER() OVER (ORDER BY %s)" % _table_order(s)) if str(s.get("order_dir") or "").upper() == "DESC" \
+                else _table_order(s)
+        return "(%s, %s AS ROW_NO%s) t" % (sql[:i], row_no, sql[i:])
 
     def _kpi_rows(self, s, key, ctx, q, f):
         """The rows the KPI cards count. A big sheet: every row the search / filters leave, read in Snowflake (LivePack._data stops at
@@ -309,14 +413,20 @@ class MasterPack(LivePack):
         hit = Pack._MEM.get(mk)
         if hit and time.time() - hit[0] < CACHE_SECONDS:
             return hit[1]
-        sql = "select %s from %s %s" % (", ".join(c["col"] for c in s["columns"]), self._src(s, None),
+        # only the columns the cards count (21-Dec-2026: ARTICLE MASTER KIDS is ~479k rows x 120 columns); the others stay None
+        cols = s["columns"]
+        need = sorted({i for k in s.get("kpi") or [] for p in ([k[2]] if len(k) > 2 and k[2] else [])
+                       + ([k[4]["w"]] if len(k) > 4 and isinstance(k[4], dict) and k[4].get("w") else [])
+                       for i in (_date_idx(cols, p) if k[0] in ("expired", "due30") else _idx(cols, p))}) or [0]
+        sql = "select %s from %s %s" % (", ".join(cols[i]["col"] for i in need), self._src(s, None),
                                          ("where " + " and ".join(where)) if where else "")
         try:
             names, raw = _read(sql, binds or None)
         except Exception as e:  # noqa: BLE001
             raise HTTPException(502, "%s could not be read from Snowflake: %s" % (self.tag, str(e)[:300])) from e
-        idx = [[str(n).upper() for n in names].index(c["col"]) for c in s["columns"]]
-        rows = [[r[i] for i in idx] for r in raw]
+        up = [str(n).upper() for n in names]
+        at = {i: up.index(cols[i]["col"]) for i in need}
+        rows = [[r[at[i]] if i in at else None for i in range(len(cols))] for r in raw]
         if len(Pack._MEM) > 60:
             Pack._MEM.clear()
         Pack._MEM[mk] = (time.time(), rows)
@@ -342,6 +452,12 @@ class MasterPack(LivePack):
                     self._set_spec(spec)
             except (TypeError, ValueError):
                 pass
+        s0 = (self.spec.get("sheets") or [{}])[0]
+        if s0.get("ref_col") and s0.get("table") and _OWN_TABLE.match(s0["table"]) and _SQL_COL.match(s0["ref_col"]):
+            # a report on Snowflake tables as they are (ARTICLE MASTER, 21-Dec-2026): their own refresh time, not a load's
+            _n, rr = self._run("meta-ref", "SELECT TO_VARCHAR(MAX(%s), 'YYYY-MM-DD HH24:MI') FROM %s%s"
+                               % (s0["ref_col"], s0["table"], _table_where(s0)), {}, [], 1, uid)
+            ref = str(rr[0][0] or "-") if rr else ref
         out = ({"title": self.tag}, ref)
         Pack._MEM[("meta", self.code, None)] = (time.time(), out)
         return out
@@ -368,8 +484,11 @@ RDCOPS = "scm-rdcops-"
 MAX_TILES = 5
 
 
+RS_KRA = "rs-kra-"   # 21-Dec-2026: Retail Support > Y/N, the KRA planned blocks per department - table only, as RDC-OPS
+
+
 def table_only(code):
-    return str(code or "").startswith(RDCOPS)
+    return str(code or "").startswith((RDCOPS, RS_KRA))
 
 
 def important(out, s):
@@ -513,12 +632,16 @@ def page_body(body, code):
         body = body.replace('<body class="dash" ', '<body class="" ', 1)
         body = re.sub(r'<div class="views"[^>]*>.*?</div>', "", body, count=1, flags=re.S)
     src = html.escape("Logistics master · %s · " % os.path.basename(p.spec.get("file") or p.spec.get("source") or ""))
+    tree, back = "dept:WAREHOUSE|SCM", "/reports?tree=dept:WAREHOUSE\">Back to SCM"
+    if code.startswith(RS_KRA):   # Retail Support > Y/N (21-Dec-2026): its source line; the page's own Retail Support back link stays
+        src = html.escape("Retail Support KRA planned blocks · Snowflake PULSE.RS_KRA_PLANNED_BLOCKS · ")
+        tree, back = "custom:retailsupport|Retail Support", "/reports?tree=custom:retailsupport\">Back to Retail Support"
     return (body.replace("/api/v1/hr-manpower-plan", "%s/%s" % (API, code))
             .replace("Hierarchy Tracker - Manpower Plan", title)
             .replace("BGT vs ACT vs EXCESS per role · territory / zone / cluster / store · ", src)
-            .replace("custom:retailsupport|Retail Support", "dept:WAREHOUSE|SCM")
+            .replace("custom:retailsupport|Retail Support", tree)
             .replace("<body ", "<body data-colpick ", 1)   # 17-Dec-2026: the "Columns" picker (show / hide columns) on every SCM master
-            .replace("/reports?tree=custom:retailsupport\">Back to Retail Support", "/reports?tree=dept:WAREHOUSE\">Back to SCM")
+            .replace("/reports?tree=custom:retailsupport\">Back to Retail Support", back)
             .replace("</head>", "<style>.tabgrp.one>b{display:none}"   # just the Excel's sheet tabs
                      ".rs-tile.xwarn{background:#FFF2CC;color:#7A5200}.rs-tile.xwarn .l{color:#7A5200}"
                      ".rs-tile.sm .v{font-size:14px;padding-top:4px;line-height:1.3}"

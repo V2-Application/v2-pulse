@@ -4,7 +4,7 @@ set client_encoding = 'UTF8';
 -- the two "19-" names are as in the share. Only a missing folder is added: a rename / move / order set later in the library stays.
 -- 17-Dec-2026 (V64150: "remove these folders"): 08 PETRO CARD, 09 SERVICE, 11 SCHEDULE, 12 DOCUMENT, 14 BIN, 15 PETRO PUMP,
 -- 16 VEHICLE CAPACITY, 17 VEHICLE GPS and 19-TPT RATE are no longer made here; remove_scm_logops_folders.sql removed them.
--- 18-Dec-2026 (V64150): 06-FASTAG MASTER too.
+-- 18-Dec-2026 (V64150): 06-FASTAG MASTER too. 21-Dec-2026 (V64150: "EV & STORE MASTER - remove these two folder"): 04-STORE MASTER, 05-EV MASTER.
 -- Idempotent; run at start-up (seed.DEPLOY_FOLDER_SQL). (start-up runs only the first DO block of a deploy script)
 do $$
 declare
@@ -26,8 +26,6 @@ begin
       (10,  '01-VEHICLE MASTER'),
       (20,  '02-ROUTE MASTER'),
       (30,  '03-DRIVER MASTER'),
-      (40,  '04-STORE MASTER'),
-      (50,  '05-EV MASTER'),
       (70,  '07-OUTWARD RATE MASTER'),
       (100, '10-TYRE MASTER'),
       (130, '13-RDC-HUB-ST MASTER'),

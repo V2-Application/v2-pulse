@@ -422,6 +422,8 @@ def summary(code: str, by: str, q: str = "", filters: str = "", ctx: Ctx = Depen
 # filters; + a card of the vehicles whose Act km is zero - over the selected dates, by default month to date):
 # "td" / "tm" = the newest day / its month to date over every filter except RUN_DATE; "zero_r" / "zero_m" = vehicles
 # whose Act km sums to 0 over the filtered rows / that month to date.
+# 21-Dec-2026 (V64150: "i donot need two cards i need one card which will show the mtd as default and change with the date
+# selection"): the page shows one Avg km per vehicle card - "tm" (MTD) by default, "r" (the selected dates) with a DATE filter.
 LORRY_KPI = {"scm-lorry-running-km", "scm-lorry-running-km-dc-hub", "scm-lorry-running-km-hub-store"}
 _LORRY_MEAS = [("lorries", 'count(distinct f."LORRY_NO")'), ("lorry_days", 'sum(f."LORRY_CNT")'),
                ("running_days", 'sum(f."RUNNING_CNT")'), ("hold_days", 'sum(f."HOLD_CNT")'),

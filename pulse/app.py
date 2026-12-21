@@ -856,6 +856,9 @@ def scm_vehicle_master_page():
 # the same Retail Ops report page, its data from /api/v1/scm-master/<code> (scm_masters.py).
 @app.get("/scm-master/{code}", include_in_schema=False)
 def scm_master_page(code: str):
+    if scm_masters is not None and scm_masters.ALIASES.get(code) in scm_masters.PACKS:   # a replaced report: its successor (21-Dec-2026)
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/scm-master/" + scm_masters.ALIASES[code], status_code=302)
     if scm_masters is None or code not in scm_masters.PACKS:
         raise HTTPException(404, "Not found")
     resp = with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "index.html"))
