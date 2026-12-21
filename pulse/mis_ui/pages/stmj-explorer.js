@@ -477,7 +477,7 @@
   var RS_GAP = /(^|[^A-Z])(EXCESS|SH\s*\/\s*EX|SH-EX|DIFF|GAP|SHORT)([^A-Z]|$)|SEAT BGT - NEW BGT/i;
   function register(id, P0) {
     if (RS_TREES[id] && P0.signRe === undefined) P0.signRe = RS_GAP;
-    EXPL.push({ id: id, api: P0.api, title: P0.title || P0.short || id, stateKey: P0.stateKey });
+    EXPL.push({ id: id, api: P0.api, title: P0.title || P0.short || id, stateKey: P0.stateKey, main: P0.main || null });
     M.page(id, {
       render: function (ctx) {
         var P = M.qs("ro") === "1" ? roOf(P0) : P0;
@@ -2271,10 +2271,11 @@
       function hit(v) { return !q || String(v.name).toLowerCase().indexOf(q) >= 0 || String(v.owner_name || v.owner || "").toLowerCase().indexOf(q) >= 0; }
       // OTHER EXPLORERS' PRESETS (12-Nov-2026, user: "other DFS reports not showing"): the DFS Inventory / Day-trend reports
       // live with the explorer whose data they read; each shows here as its own section and opens there in a new tab
-      // THIS REPORT / ALL REPORTS (18-Dec-2026, Nikhil: "in preset it is very difficult to manage ... just toggle button"):
-      // the list opens on this report's presets only; "All reports" adds every other explorer's sections as before
-      var allX = !!M.store.get("sx.mv.all", false);
-      var others = EXPL.filter(function (e) { return e.api !== P.api && e.stateKey; });
+      // THIS REPORT + ITS MAIN REPORT (21-Dec-2026, Nikhil: "if we create from main to multiple sub presets only show that" - replaces
+      // the 18-Dec "This report / All reports" switch): a report lists its own presets; a report made from a main report (P.main:
+      // the MRST / MRDC gap reports) also lists the main report's. Other reports' presets are not listed.
+      var allX = !!P.main;
+      var others = EXPL.filter(function (e) { return P.main && e.id === P.main && e.api !== P.api && e.stateKey; });
       function loadOthers() {
         others.forEach(function (e) {
           if (XV[e.id] && Date.now() - XV[e.id].at < 120000) return;
@@ -2392,14 +2393,6 @@
         var sb = el("button", { type: "button", "class": "btn sm sx-svlink" }, [M.icon("plus", 13), st.preset ? "Save / update this report…" : "Save this report as a preset…"]);
         sb.addEventListener("click", function () { openSave(anchor); });
         box.appendChild(el("div", { "class": "svtop" }, [sb, el("span", { "class": "muted tiny", text: "◉ = opens at login" })]));
-        var tg = el("div", { "class": "seg sx-mvtg", role: "group", "aria-label": "Which presets to list", style: { display: "flex", gap: "0", margin: "0 0 6px" } });
-        [[false, "This report"], [true, "All reports"]].forEach(function (o) {
-          var b = el("button", { type: "button", "class": "btn sm" + (allX === o[0] ? " on primary" : ""), "aria-pressed": allX === o[0] ? "true" : "false", text: o[1],
-            title: o[0] ? "Also list the presets of every other MIS report (they open here, in this page)" : "Only this report's presets - mine and shared by others", style: { flex: "1" } });
-          b.addEventListener("click", function () { if (allX === o[0]) return; allX = o[0]; M.store.set("sx.mv.all", allX); if (allX) loadOthers(); draw(); });
-          tg.appendChild(b);
-        });
-        box.appendChild(tg);
         // DFS REPORTS (12-Nov-2026, user: "another user does not see the presets"): the reports brought over from DFS
         // (saved_at marked "(DFS)") get their own section, first and open for EVERY user - not folded away under
         // Shared by others; My presets / Shared by others keep what people saved themselves
@@ -2418,7 +2411,7 @@
           var xv = XV[e.id], list = xv ? xv.list.filter(hit) : null;
           if ((q || xv) && (!list || !list.length)) return;   // nothing there (or nothing matching): no section
           if (list && list.length) anyOther = true;
-          sec("x:" + e.id, e.title, list ? list.length : 0, list ? "opens here, in this page" : "loading…", function (b) {
+          sec("x:" + e.id, e.title, list ? list.length : 0, list ? "main report · opens here, in this page" : "loading…", function (b) {
             (list || []).forEach(function (v) {
               var go = el("button", { type: "button", "class": "nm", title: "Show “" + v.name + "” (" + e.title + ") here, in this page" + (v.saved_at ? " · saved " + v.saved_at : ""), text: v.name });
               go.addEventListener("click", function () { openOther(e, v); });
@@ -5373,7 +5366,8 @@
    ["dqtyauto", "BGT VS AUTO QTY GAP", "BGT MBQ / auto MBQ (L-7D) - 1, GAP beyond +/-20%", /^SD_QG_AUTO$/],
    ["dqtylysp", "BGT VS LYSP QTY GAP", "BGT MBQ / LYSP MBQ - 1, GAP beyond +/-20%", /^SD_QG_LYSP$/]].forEach(function (g) {
     register("stk-plan-mrst-gap-" + g[0], Object.assign({}, SHARED, {
-      api: "/api/v1/mis/mrst-gap-" + g[0], title: g[1], short: g[1], stem: g[1].replace(/[^A-Z0-9]+/g, "_"), stateKey: "mrstg" + g[0] + ".state", frozen0: "_d_ST_CD",
+      // main (21-Dec-2026): the report this gap report was made from - its presets are listed here too
+      main: "stk-plan-explorer", api: "/api/v1/mis/mrst-gap-" + g[0], title: g[1], short: g[1], stem: g[1].replace(/[^A-Z0-9]+/g, "_"), stateKey: "mrstg" + g[0] + ".state", frozen0: "_d_ST_CD",
       prodH: ["SEG", "FL", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"],
       sub: g[1] + " (one gap of CURRENT MRST DISPLAY GAP) as a drill-down tree Zone > Region > Store > Floor > Division > Sub-division > Maj-cat - " + g[2] + ". Same rows and formulas as CURRENT MRST, rebuilt every morning; every level's gap is worked out on its own totals.",
       grain: "store x maj-cat", allName: "all stores, all maj-cats", rowLabel: "Rows",
@@ -5954,7 +5948,7 @@
       ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"], ["SSN"],
       [["Maj-cat", ["MAJ_CAT"]], ["Division", ["DIV"]], ["Segment", ["SEG"]], ["Division × Maj-cat", ["DIV", "MAJ_CAT"]], ["Company", []]],
       [["MAJ_CAT"], ["DIV"], ["SEG"], ["SUB_DIV"], ["DIV", "MAJ_CAT"]], "_d_MAJ_CAT", [], /^V__CUR_GND$/,
-      { gbFree: function () { return true; },
+      { gbFree: function () { return true; }, main: "stk-plan-dc",
         init: function (st, LV) {
           st.view = "tree"; st.gmode = "filter"; st.levels = ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"].filter(function (k) { return LV[k]; });   // opens as the tree
         } });
