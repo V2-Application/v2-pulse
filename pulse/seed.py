@@ -32,8 +32,8 @@ JOBS = [  # code, name, schedule
     # 20-Nov-2026: the V2Pulse health dashboard's 30-day summary (Postgres only, no Snowflake)
     ("health_refresh", "V2Pulse health dashboard: refresh its 30-day summary of the query log", "every:15m"),
     # 15-Dec-2026: new Project / Project Planning share sheets -> masters in the Project tree (pulse/modules/share_auto.py);
-    # 18-Dec-2026: Loss Prevention MASTER share sheets -> Audit tree, Loss & Prevention > MASTER
-    ("share_auto_sync", "Project / Loss Prevention share: file new share sheets as reports in their library folders", "every:60m"),
+    # 18-Dec-2026: Loss Prevention was added and taken out again the same day (raw cells hold passwords / Aadhaar)
+    ("share_auto_sync", "Project share: file new share sheets as reports in their library folders", "every:60m"),
 ]
 
 
@@ -158,6 +158,8 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_var_po_pr_po_mj_report.sql",
                      "add_gnd_gap_report.sql",   # 15-Dec-2026: + Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (/mis/gnd-gap)
                      "add_bm_hr_attendance_folder.sql",   # 15-Dec-2026: + B&M > HR: attendance trend / daily dashboards + LAST PUNCH VS. SEPERATION gap
+                     "add_bm_ho_warehouse_folder.sql",   # 18-Dec-2026: + B&M > HO WAREHOUSE (after INVENTORY/STK), for the ZCRATE_RH01_FILE reports
+                     "add_bm_ho_warehouse_reports.sql",   # 18-Dec-2026: there: ONE LINER, DASHBOARD, OUTPUT REPORT, GAP REPORT (PULSE.V_HO_WH_INVENTORY)
                      "add_hr_offer_gap_report.sql",   # 15-Dec-2026: Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT
                      "add_hr_offer_reports.sql",   # 15-Dec-2026: + OFFER LETTER TAT / ACCEPTANCE / OFFER OR NOT JOIN gap reports there
                      "remove_retail_hr_dashboards.sql",   # 16-Dec-2026: 03-RETAIL HR > Dashboard without HR RETAIL STORE / HR RECRUITMENT DASHBOARD

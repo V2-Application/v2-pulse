@@ -9,7 +9,8 @@ Rows: master pd-insp-pic = Snowflake PULSE.V_MST_PD_INSP_PIC (snowflake/pd-insp-
 inspiration picture. The PLM app (plm.v2retail.net) copies them to BRONZE.PLM_INSPIRATIONS / PLM_INSPIRATION_APPROVAL_STEPS at
 07:00 and 12:00 IST (craftpack-studio scripts/sync-plm-to-snowflake.ts).
 
-seed(cur): the master, and the two links in the PRODUCT DEVELOPMENT folder once (GAP in both titles = the library grid's Gap side).
+seed(cur): the master, and the two links in the PRODUCT DEVELOPMENT folder once (GAP + ONE LINER in both titles = the library
+grid's Gap > One liner column; first filed without ONE LINER, renamed from those titles once).
 """
 import json
 
@@ -17,8 +18,11 @@ MASTER = "pd-insp-pic"
 SOURCE = "V2RETAIL.PULSE.V_MST_PD_INSP_PIC"
 FOLDER = "b8cc0b1a-f789-466d-9121-75b8d0ba3565"      # B&M (dept:SOURCING) > PRODUCT DEVELOPMENT
 BASE = "https://v2pulse.v2retail.com/mis/"
-LINKS = [("insp-pic-gap", "DIV WISE SUB DIV MAJ CAT WISE INSP. PIC. GAP REPORT"),
-         ("insp-pic-app-delay", "INSP. PIC. APP DELAY GAP REPORT")]
+LINKS = [("insp-pic-gap", "DIV WISE SUB DIV MAJ CAT WISE INSP. PIC. GAP REPORT - ONE LINER"),
+         ("insp-pic-app-delay", "INSP. PIC. APP DELAY GAP REPORT - ONE LINER")]
+# 18-Dec-2026 (user): "move them to one liner" - the first titles, renamed once to the ones above (ONE LINER in the name =
+# the library grid's Gap > One liner column); a later rename in the library stays
+OLD_TITLES = {"insp-pic-gap": "DIV WISE SUB DIV MAJ CAT WISE INSP. PIC. GAP REPORT", "insp-pic-app-delay": "INSP. PIC. APP DELAY GAP REPORT"}
 COLS = [("ROW_NO", "number", False), ("INSP_NO", "text", False), ("INSP_NAME", "text", False), ("DIVISION", "text", True),
         ("SUB_DIVISION", "text", True), ("MAJ_CAT", "text", True), ("MVGR_1", "text", True), ("MVGR_2", "text", True),
         ("INSP_TYPE", "text", True), ("INSP_PURPOSE", "text", True), ("STATUS", "text", True), ("PENDING_LEVEL", "number", True),
@@ -54,6 +58,8 @@ def seed(cur):
     if not cur.fetchone():
         return
     for slug, title in LINKS:   # once: a later rename or move in the library stays
+        cur.execute("update nav.item set title = %s where kind = 'link' and url like %s and title = %s",
+                    (title, "%/mis/" + slug + "%", OLD_TITLES[slug]))
         cur.execute("select 1 from nav.item where kind = 'link' and url like %s", ("%/mis/" + slug + "%",))
         if cur.fetchone():
             continue

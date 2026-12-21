@@ -12,3 +12,7 @@
 - Totals copy DFS `autoDisplayPlan.js` groupSpec. If DFS changes a rule there, change `measure()`.
 - Columns are read by position (`x.$n`): `%` in a name breaks the connector as soon as a filter is applied.
 - Test: `python tests/modules/pln-adp-live/check_adp_live.py`.
+- 21-Dec-2026 "GAP columns in DFS but not in the report": not a bug. DFS approved the FEB-27 plan at 08:14 with new bands (STORE BGT FIX,
+  BGT SALE Q, FINAL AUTO DISP, GAP VS STORE BGT FIX); the API runs 2 uvicorn workers, each caches the table's columns 5 minutes
+  (`_vmeta`), so a page opened right after an approval can get the old column list. A reload a few minutes later (or the page's
+  Refresh) shows them. Check: `/api/v1/mis/pln-x/pln-adp-live/meta` config.cols vs the grid's header.
