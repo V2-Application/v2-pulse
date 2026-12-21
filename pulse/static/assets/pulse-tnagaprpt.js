@@ -15,16 +15,7 @@
     // tr15 (04-Dec-2026): + &std=lt5 / gt10 (INITIAL DELIVERY VS ACTUAL DELIVERY, PARAMETER WISE rows 28 / 29)
     return (v && v.length < 20 ? "&rng=" + encodeURIComponent(v) : "") + (sd && /^(lt5|gt10)$/i.test(sd) ? "&std=" + sd.toLowerCase() : ""); }
   var REPORTS = {
-    // #3 DELIVERY DATE OVERDUE - CRNT.DEL-AGING > 1
-    "30170ba2-08dd-4748-9816-e6b6871f13d9": { url: "/mis/tna-grc-explorer?embed=1&rpt=overdue", card: /^DELIVERY DATE OVERDUE - PO LINES/i },
-    // #4 PO DELIVERY DT REVISED - COUNT - Delivery Count > 1
-    "9a9a29c4-3d12-4e1b-84cd-bf4aa538bf98": { url: "/mis/tna-grc-explorer?embed=1&rpt=revised", card: /^PO DELIVERY DT REVISED - PO LINES/i },
-    // #19 ASN NOT REQUESTED - QC done, no ASN, > 2 days (STD DEGREE > 2)
-    "5bf7edc1-5341-4d44-bb7e-d795f8f2ab00": { url: "/mis/tna-grc-explorer?embed=1&rpt=asnnr", card: /^ASN NOT REQUESTED - PO LINES/i },
-    // #20 ASN RECEIVED BUT NOT APPROVED - ASN applied, not approved, > 2 days (STD DEGREE > 1)
-    "608f607e-ecb2-43bf-b2f6-9b94d01fe86b": { url: "/mis/tna-grc-explorer?embed=1&rpt=asnra", card: /^ASN RECEIVED BUT NOT APPROVED - PO LINES/i },
-    // #21 ASN REJECTED - current status ASN Rejected (STD DEGREE COUNT)
-    "6b156773-2cab-4bcd-8dac-e642d7aa65f7": { url: "/mis/tna-grc-explorer?embed=1&rpt=asnrj", card: /^ASN REJECTED - PO LINES/i },
+    // 21-Dec-2026 (V65022: "delete all this report"): the old T&A GAP reports were deleted from V2Pulse; their entries removed here (+ 5 more the same day: PO DEL OVERAGING, PO DELIVERY DATE EXT., PO RAISED WITH DEL AGEING, VEND PO CONF PENDING, PO DELIVERY DT REVISED).
     // #1 PO ACCEPTENCE DELAY - PO DT vs vendor acceptance > 3 days (STD DEGREE > 3) - 02-Dec-2026, DRAFT (Pinku preview, no folder link)
     "5f1258bd-4413-46aa-a6d9-92d3a264c292": { url: "/mis/tna-grc-explorer?embed=1&rpt=poacc", card: /^PO ACCEPTENCE DELAY - PO LINES/i },
     // tr14 (03-Dec-2026): #5-15 process delays - CRNT STAT stage + RTNG AGING > STD (stmj-explorer.js tna-grc STG)
@@ -41,21 +32,9 @@
     "3c16fbf4-6455-4a56-8f3f-647553605838": { url: "/mis/tna-grc-explorer?embed=1&rpt=dcdel", card: /^DC DELIVERY - PO LINES/i },
     // tr15 (04-Dec-2026): #28 / #29 INITIAL DELIVERY VS ACTUAL DELIVERY (INT DEL DT - EX FACTORY DEL DT < 5 or > 10 days)
     "47296f9c-2eaa-450e-a87e-cbee62c9824f": { url: "/mis/tna-grc-explorer?embed=1&rpt=intdel", card: /^INITIAL DELIVERY VS ACTUAL DELIVERY - PO LINES/i },
-    // tr18 (08-Dec-2026, Pinku: "everything used in DELIVERY DATE OVERDUE on T&A GAP - ASN ON HOLD, collapsible columns, every
-    // filter"): the live report ece07ba3 - only its first tab (page 0) table card "ASN ON HOLD"; the tiles, chart and the
-    // other tabs stay. pv = PREVIEW: only viewers whose V2Pulse name matches /pinku/ (PV_ALL below = go-live switch)
-    "ece07ba3-14f4-47ac-8913-f21ebd1b7e8a": { url: "/mis/tna-grc-explorer?embed=1&rpt=asnhold", card: /^ASN ON HOLD$/i, page: 0, pv: true },
     // tr27 (08-Dec-2026, Pinku: "same theme, same functionality on these reports"): the T&A GAP (P1) reports - first tab's
     // table card -> the grid view with that report's own rule (server P1_GAPS, mis_tna_grc_explorer.py). need = the grid
     // level that rule needs: until the V2Pulse restart brings it, the report keeps its own table (no wrong lines)
-    "e81b66ad-2d28-4b91-98ed-775508bcb4ee": { url: "/mis/tna-grc-explorer?embed=1&rpt=citystat", card: /^CITY WISE STATUS OVERDUE$/i, page: 0, need: "CS_STD" },
-    "750cd43e-9c58-4d41-ad02-1b4436ac90ca": { url: "/mis/tna-grc-explorer?embed=1&rpt=gate2d", card: /^GATE ENTRY ABOVE 02 DAYS$/i, page: 0, need: "GE_STD" },
-    "c40fbe99-c8bf-469e-bf5b-0e196a19b70b": { url: "/mis/tna-grc-explorer?embed=1&rpt=transit3d", card: /^INTRANSIT ABOVE 03 BGT DAYS$/i, page: 0, need: "TR_STD" },
-    "87016e06-c041-4447-84c6-279c60a30296": { url: "/mis/tna-grc-explorer?embed=1&rpt=delovr", card: /^PO DEL OVERAGING$/i, page: 0, need: "DO_STD" },
-    "05445e9e-15ac-4e46-b620-9766fa5be82f": { url: "/mis/tna-grc-explorer?embed=1&rpt=delext3", card: /^PO DELIVERY DATE EXT\. MORE THAN 3 DAYS$/i, page: 0, need: "DX_STD" },
-    "37c83146-4448-4107-a427-77f591106879": { url: "/mis/tna-grc-explorer?embed=1&rpt=raisedlt7", card: /^PO RAISED WITH DEL AGEING LESS THAN 7 DAYS$/i, page: 0, need: "RL_STD" },
-    "05f2a274-cc2f-4313-944d-536fc1903143": { url: "/mis/tna-grc-explorer?embed=1&rpt=proc7d", card: /^PROCESS STATUS AGEING GREATER THAN 7 DAYS$/i, page: 0, need: "PS_STD" },
-    "64ffb1a4-c215-487d-b5b7-5ced61175a06": { url: "/mis/tna-grc-explorer?embed=1&rpt=vndconf2d", card: /^VEND PO CONF PENDING GREATER THAN 2 DAYS$/i, page: 0, need: "VC_STD" },
     // tr29 (18-Dec-2026, B&M > T&A > PP): PP RECEIVE AT V2 > 02 DAYS (server P1_GAPS "PR"; tr31: renamed from ... ABOVE 02 DAYS)
     "b6afeb88-290c-4b2d-8d9a-810b59c47519": { url: "/mis/tna-grc-explorer?embed=1&rpt=pprcv2d", card: /^PP RECEIVE AT V2 > 02 DAYS$/i, page: 0, need: "PR_STD" },
     // tr30 (18-Dec-2026, B&M > T&A > PP): PP APPROVAL DONE > 1 DAY (server P1_GAPS "AP")
@@ -75,7 +54,17 @@
     // tr38 (21-Dec-2026, B&M > T&A > QC): RFQC > 2 DAYS BUT GOODS NOT QC (server P1_GAPS "RQ")
     "ce9c0f16-6477-4ed1-8e6e-3f39b6be519b": { url: "/mis/tna-grc-explorer?embed=1&rpt=rfqc2d", card: /^RFQC > 2 DAYS BUT GOODS NOT QC$/i, page: 0, need: "RQ_STD" },
     // tr39 (21-Dec-2026, B&M > T&A > QC): QC DONE > 1 DAYS BUT ASN NOT APPLY (server P1_GAPS "QD")
-    "94855a42-2657-4e24-be39-b7425c60fa5c": { url: "/mis/tna-grc-explorer?embed=1&rpt=qcdone1d", card: /^QC DONE > 1 DAYS BUT ASN NOT APPLY$/i, page: 0, need: "QD_STD" }
+    "94855a42-2657-4e24-be39-b7425c60fa5c": { url: "/mis/tna-grc-explorer?embed=1&rpt=qcdone1d", card: /^QC DONE > 1 DAYS BUT ASN NOT APPLY$/i, page: 0, need: "QD_STD" },
+    // tr40 (21-Dec-2026, B&M > T&A > SCM): GOODS IN TRANSIT > 4 DAYS BUT GOODS NOT RECEIVED (server P1_GAPS "IT")
+    "380fe69e-cffa-4253-94e7-28c6b16e4f9c": { url: "/mis/tna-grc-explorer?embed=1&rpt=transit4d", card: /^GOODS IN TRANSIT > 4 DAYS BUT GOODS NOT RECEIVED$/i, page: 0, need: "IT_STD" },
+    // tr41 (21-Dec-2026, B&M > T&A > SCM): GATE ENTRY > 2 DAYS BUT GOODS NOT GRC (server P1_GAPS "GG")
+    "41a3352e-c24b-4f16-82be-a8b4520464ab": { url: "/mis/tna-grc-explorer?embed=1&rpt=gategrc2d", card: /^GATE ENTRY > 2 DAYS BUT GOODS NOT GRC$/i, page: 0, need: "GG_STD" },
+    // tr44 (21-Dec-2026, B&M > T&A): PO CREATED > 1 DAYS (server P1_GAPS "PC")
+    "281d2df0-d9bd-41e1-8da6-c1934f27c4d7": { url: "/mis/tna-grc-explorer?embed=1&rpt=pocr1d", card: /^PO CREATED > 1 DAYS$/i, page: 0, need: "PC_STD" },
+    // tr45 (21-Dec-2026, B&M > T&A): FABRIC ORDER > 45 DAYS (server P1_GAPS "FO")
+    "5c264847-9faf-4520-92b5-c870b7ce3ffc": { url: "/mis/tna-grc-explorer?embed=1&rpt=faborder45d", card: /^FABRIC ORDER > 45 DAYS$/i, page: 0, need: "FO_STD" },
+    // tr46 (21-Dec-2026, B&M > T&A): FABRIC RECEIVED > 3 DAYS (server P1_GAPS "FR")
+    "7cb4aa3a-c68a-4714-a4c0-6f211003029b": { url: "/mis/tna-grc-explorer?embed=1&rpt=fabrcv3d", card: /^FABRIC RECEIVED > 3 DAYS$/i, page: 0, need: "FR_STD" }
   };
   // tr8 (02-Dec-2026, Pinku: "on reload the report shows the OLD UI first"): the report draws its own fallback table
   // (~0.3 s) before the two server checks below finish (~0.8 s, longer when V2Pulse is busy). Now:

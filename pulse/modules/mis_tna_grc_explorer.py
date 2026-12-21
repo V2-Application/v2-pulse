@@ -248,6 +248,27 @@ P1_GAPS = [
     # days before the report date (report 21-Dec -> 20-Dec or older; user 21-Dec: >= 1, like ASN APPLY > 1 DAYS)
     ("QD", "qcdone1d", ">= 1", _P1_ST(["QC Pass Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 1",
      "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("1-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > SCM): GOODS IN TRANSIT > 4 DAYS BUT GOODS NOT RECEIVED - CRNT STAT In Transit Done and
+    # C STAT DATE more than 4 days before the report date (user 21-Dec: "> 4 days, from 5"); deploy/tna_gap_transit_4d.sql
+    ("IT", "transit4d", "> 4", _P1_ST(["In Transit Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 4",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("5-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > SCM): GATE ENTRY > 2 DAYS BUT GOODS NOT GRC - CRNT STAT Gate Entry Done and C STAT DATE
+    # more than 2 days before the report date (user 21-Dec: "> 2 days, from 3"); deploy/tna_gap_gate_entry_2d.sql. Not "GE" (gate2d,
+    # the older GATE ENTRY > 2 DAYS on CRNT_STAT_AGEING)
+    ("GG", "gategrc2d", "> 2", _P1_ST(["Gate Entry Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A, gap column - where the old T&A GAP reports were): PO CREATED > 1 DAYS - CRNT STAT PO Create Done and
+    # C STAT DATE 1 or more days before the report date; deploy/tna_gap_po_created_1d.sql
+    ("PC", "pocr1d", ">= 1", _P1_ST(["PO Create Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 1",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("1-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A): FABRIC ORDER > 45 DAYS - CRNT STAT Fabric Order Done and C STAT DATE more than 45 days before the
+    # report date (from 46); deploy/tna_gap_fabric_order_45d.sql
+    ("FO", "faborder45d", "> 45", _P1_ST(["Fabric Order Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 45",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("46-60 DAYS", 60), ("61-90 DAYS", 90), ("ABOVE 90 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A): FABRIC RECEIVED > 3 DAYS - CRNT STAT Fabric Receive Done and C STAT DATE more than 3 days before the
+    # report date (user 21-Dec: "> 3 days, from 4"); deploy/tna_gap_fabric_received_3d.sql
+    ("FR", "fabrcv3d", "> 3", _P1_ST(["Fabric Receive Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 3",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("4-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
 ]
 
 
