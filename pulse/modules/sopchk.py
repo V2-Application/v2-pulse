@@ -354,7 +354,13 @@ class Pack:
         return where, key
 
     def _src(self, s, d):
-        return "%s%s%s" % (DB, s["table"], "_H" if d else "")
+        t = "%s%s%s" % (DB, s["table"], "_H" if d else "")
+        if s.get("yd"):   # 2026-12-21 user: YD STATUS (attendance) on the designation sheets too, from EMP WISE by EMP-CD (same report date)
+            e = "%sEYN_EMP%s" % (DB, "_H" if d else "")
+            on = " and y.AS_OF = t.AS_OF" if d else ""
+            return ("(select t.*, y.YDS from %s t left join (select C009 YEC%s, any_value(C013) YDS from %s where nullif(C009, '') is not null"
+                    " group by C009%s) y on y.YEC = t.C009%s) t" % (t, ", AS_OF" if d else "", e, ", AS_OF" if d else "", on))
+        return t
 
     def _asof(self, d):
         """A picked report date (YYYY-MM-DD) for a pack built in Snowflake; None = the latest build."""
