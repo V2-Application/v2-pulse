@@ -63,7 +63,15 @@
     // tr32 (18-Dec-2026, B&M > T&A > PP): PP REJECTED > 1 DAYS (server P1_GAPS "RJ")
     "41e11f23-d944-43c1-a04b-a60ed7e0c75c": { url: "/mis/tna-grc-explorer?embed=1&rpt=pprej1d", card: /^PP REJECTED > 1 DAYS$/i, page: 0, need: "RJ_STD" },
     // tr33 (18-Dec-2026, B&M > T&A > PP): PP DISPATCH BY V2 > 03 DAYS (server P1_GAPS "DS")
-    "e69273c5-22ef-4eea-976a-c80ed1362f36": { url: "/mis/tna-grc-explorer?embed=1&rpt=ppdisp3d", card: /^PP DISPATCH BY V2 > 03 DAYS$/i, page: 0, need: "DS_STD" }
+    "e69273c5-22ef-4eea-976a-c80ed1362f36": { url: "/mis/tna-grc-explorer?embed=1&rpt=ppdisp3d", card: /^PP DISPATCH BY V2 > 03 DAYS$/i, page: 0, need: "DS_STD" },
+    // tr34 (21-Dec-2026, B&M > T&A > ASN): ASN APPLY > 1 DAYS BUT ASN NOT APPROVED (server P1_GAPS "AA")
+    "f85138e1-49fe-49d6-839a-76d61894cfb0": { url: "/mis/tna-grc-explorer?embed=1&rpt=asnapply1d", card: /^ASN APPLY > 1 DAYS BUT ASN NOT APPROVED$/i, page: 0, need: "AA_STD" },
+    // tr35 (21-Dec-2026, B&M > T&A > ASN): ASN APPROVED > 2 DAYS BUT GOODS NOT IN TRANSIT (server P1_GAPS "AV")
+    "4ba49b92-a27a-401b-bf38-716f043ff5eb": { url: "/mis/tna-grc-explorer?embed=1&rpt=asnappr2d", card: /^ASN APPROVED > 2 DAYS BUT GOODS NOT IN TRANSIT$/i, page: 0, need: "AV_STD" },
+    // tr36 (21-Dec-2026, B&M > T&A > ASN): ASN ON HOLD > 2 DAYS (server P1_GAPS "AH")
+    "926dfa83-3753-48b6-a6fa-0e5f7d901f1c": { url: "/mis/tna-grc-explorer?embed=1&rpt=asnhold2d", card: /^ASN ON HOLD > 2 DAYS$/i, page: 0, need: "AH_STD" },
+    // tr37 (21-Dec-2026, B&M > T&A > ASN): ASN REJECTED > 2 DAYS (server P1_GAPS "AX")
+    "4c2ea5bb-810a-406b-91d0-73e16b448cb6": { url: "/mis/tna-grc-explorer?embed=1&rpt=asnrej2d", card: /^ASN REJECTED > 2 DAYS$/i, page: 0, need: "AX_STD" }
   };
   // tr8 (02-Dec-2026, Pinku: "on reload the report shows the OLD UI first"): the report draws its own fallback table
   // (~0.3 s) before the two server checks below finish (~0.8 s, longer when V2Pulse is busy). Now:
