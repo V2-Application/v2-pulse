@@ -108,6 +108,16 @@ def run(cur):
         import logging
         cur.execute("rollback to savepoint rs_oneliners")
         logging.getLogger("pulse").exception("rs_oneliners not seeded")
+    # 21-Dec-2026: GROWTH & DE-GROWTH (gdg.py) links in Retail Operations > HO > DE GROWTH STORES, before the layout. Own savepoint.
+    cur.execute("savepoint gdg")
+    try:
+        from .modules import gdg
+        gdg.seed(cur)
+        cur.execute("release savepoint gdg")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint gdg")
+        import logging
+        logging.getLogger("pulse").exception("GROWTH & DE-GROWTH links not filed")
     # 15-Dec-2026: Retail Operations tab in the 15 COMMANDANT layout (ro_layout.py), after every pack has filed its reports.
     # Own savepoint: a failure is logged and leaves the tree as the packs filed it.
     cur.execute("savepoint ro_layout")
