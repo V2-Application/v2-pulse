@@ -77,6 +77,8 @@ class Settings(BaseSettings):
     mis_compute_warehouse: str = "AKS_WH_L"     # report runs, exports, loads - DFS SF_COMPUTE_WAREHOUSE
     mis_statement_timeout_s: int = 3600
     mis_template_dir: str = r"D:\V2PulseData\mis-templates"   # report Excel templates (<slug>.xlsx + .meta.json)
+    remark_dir: str = r"D:\V2PulseData\remarks"   # attachments of report remarks (modules/remarks.py), <yyyymm>\<uuid>.<ext>
+    remark_sf_table: str = "V2RETAIL.PULSE.REPORT_REMARKS"   # Snowflake copy of the remarks (worker job remarks_sync)
 
     # Dump Scheduler: scheduled CSV / Excel exports to a folder per schedule.
     dump_max_concurrency: int = 2
