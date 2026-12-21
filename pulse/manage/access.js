@@ -166,7 +166,8 @@
         it.appendChild(avatar("av", u.display_name, u.emp_code));
         var tx = el("div", "tx"); tx.appendChild(el("b", null, u.display_name));
         tx.appendChild(el("span", null, [u.emp_code, u.designation, u.location_code].filter(Boolean).join(" · "))); it.appendChild(tx);
-        if (u.status !== "active") it.appendChild(badge(u.status, "bad"));
+        if (u.locked) it.appendChild(badge("Locked", "bad"));
+        else if (u.status !== "active") it.appendChild(badge(u.status, "bad"));
         else if ((u.roles || []).length) it.appendChild(badge((u.roles || []).length + (u.roles.length === 1 ? " role" : " roles")));
         it.addEventListener("click", function () { loadUser(u.id); });
         it.addEventListener("keydown", function (e) { if (e.key === "Enter") loadUser(u.id); });
@@ -205,8 +206,24 @@
     var nApp = live.filter(function (x) { return x.channel === "app"; }).length, nBr = live.length - nApp;
     ch.appendChild(badge(live.length ? "Signed in" : "Not signed in", live.length ? "brand dot" : "dot"));
     if (u.has_local_password) ch.appendChild(badge("Local password"));
-    var st = $("pstatus");
-    if (u.status !== "active") { st.hidden = false; st.textContent = "This user is " + u.status + ": their roles are kept but they have no effective access."; } else st.hidden = true;
+    var lk = u.lock || {};
+    if (lk.locked) ch.appendChild(badge("Sign-in locked", "bad dot"));
+    var st = $("pstatus"); st.innerHTML = "";
+    var msgs = [];
+    if (u.status !== "active") msgs.push("This user is " + u.status + ": their roles are kept but they have no effective access.");
+    // 21-Dec-2026: 5 wrong passwords lock the employee-code sign-in for 15 minutes; an admin can now clear it early
+    if (lk.locked) msgs.push("Sign-in is locked after " + lk.failed_count + " wrong password" + (lk.failed_count === 1 ? "" : "s") +
+      ", until " + when(lk.locked_until) + ".");
+    else if (lk.failed_count) msgs.push(lk.failed_count + " wrong password" + (lk.failed_count === 1 ? "" : "s") + " since the last sign-in.");
+    st.hidden = !msgs.length;
+    if (msgs.length) {
+      st.className = "notice " + (u.status !== "active" || lk.locked ? "bad" : "warn");
+      st.appendChild(el("span", null, msgs.join(" ")));
+      if (CAN_MANAGE && (lk.locked || lk.failed_count)) {
+        var ub = el("button", "btn sm", lk.locked ? "Unlock sign-in" : "Reset wrong-password count");
+        ub.style.marginLeft = "10px"; ub.addEventListener("click", function () { unlockUser(ub); }); st.appendChild(ub);
+      }
+    }
 
     // roles
     var grants = u.role_grants || []; $("nroles").textContent = grants.length;
@@ -357,6 +374,21 @@
   }
 
   // ------------------------------------------------------------ sign-ins
+  function unlockUser(btn) {
+    if (!CUR) return;
+    var lk = CUR.lock || {};
+    ask({ title: (lk.locked ? "Unlock sign-in for " : "Reset wrong passwords for ") + CUR.display_name + "?",
+      text: CUR.emp_code + " can sign in with their employee code and password again straight away. Their password, roles and sign-ins are not changed.",
+      ok: lk.locked ? "Unlock" : "Reset" }).then(function (y) {
+      if (!y) return;
+      busy(btn, true);
+      api("POST", A + "/users/" + CUR.id + "/unlock").then(function (res) {
+        busy(btn, false);
+        if (!res.ok) { toast(errText(res), false); return; }
+        reload(); search(); toast(CUR.emp_code + " can sign in again.");
+      });
+    });
+  }
   function endUser(channel) {
     if (!CUR) return;
     var what = channel === "both" ? "the App and the Browser" : "the " + CHN[channel];
