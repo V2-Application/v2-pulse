@@ -71,7 +71,11 @@
     // tr36 (21-Dec-2026, B&M > T&A > ASN): ASN ON HOLD > 2 DAYS (server P1_GAPS "AH")
     "926dfa83-3753-48b6-a6fa-0e5f7d901f1c": { url: "/mis/tna-grc-explorer?embed=1&rpt=asnhold2d", card: /^ASN ON HOLD > 2 DAYS$/i, page: 0, need: "AH_STD" },
     // tr37 (21-Dec-2026, B&M > T&A > ASN): ASN REJECTED > 2 DAYS (server P1_GAPS "AX")
-    "4c2ea5bb-810a-406b-91d0-73e16b448cb6": { url: "/mis/tna-grc-explorer?embed=1&rpt=asnrej2d", card: /^ASN REJECTED > 2 DAYS$/i, page: 0, need: "AX_STD" }
+    "4c2ea5bb-810a-406b-91d0-73e16b448cb6": { url: "/mis/tna-grc-explorer?embed=1&rpt=asnrej2d", card: /^ASN REJECTED > 2 DAYS$/i, page: 0, need: "AX_STD" },
+    // tr38 (21-Dec-2026, B&M > T&A > QC): RFQC > 2 DAYS BUT GOODS NOT QC (server P1_GAPS "RQ")
+    "ce9c0f16-6477-4ed1-8e6e-3f39b6be519b": { url: "/mis/tna-grc-explorer?embed=1&rpt=rfqc2d", card: /^RFQC > 2 DAYS BUT GOODS NOT QC$/i, page: 0, need: "RQ_STD" },
+    // tr39 (21-Dec-2026, B&M > T&A > QC): QC DONE > 1 DAYS BUT ASN NOT APPLY (server P1_GAPS "QD")
+    "94855a42-2657-4e24-be39-b7425c60fa5c": { url: "/mis/tna-grc-explorer?embed=1&rpt=qcdone1d", card: /^QC DONE > 1 DAYS BUT ASN NOT APPLY$/i, page: 0, need: "QD_STD" }
   };
   // tr8 (02-Dec-2026, Pinku: "on reload the report shows the OLD UI first"): the report draws its own fallback table
   // (~0.3 s) before the two server checks below finish (~0.8 s, longer when V2Pulse is busy). Now:
