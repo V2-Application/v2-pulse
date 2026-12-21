@@ -16,7 +16,7 @@ import re
 MAX_BYTES = 10 * 1024 * 1024
 _FN = {"IF", "IFERROR", "AND", "OR", "NOT", "ROUND", "ROUNDUP", "ROUNDDOWN", "INT", "ABS", "SQRT", "POWER", "MOD", "MIN", "MAX",
        "SUM", "AVERAGE"}
-_REF = re.compile(r"\$?([A-Z]{1,3})\$?(\d+)(?::\$?([A-Z]{1,3})\$?(\d+))?")
+_REF = re.compile(r"(?<![!A-Za-z_.])\$?([A-Z]{1,3})\$?(\d+)(?::\$?([A-Z]{1,3})\$?(\d+))?(?![A-Za-z_(])")   # not Sheet2!A1, not LOG10(
 
 
 def _txt(v):
@@ -66,9 +66,11 @@ def _idx_to_letter(n):
 def formula(text, row):
     """(expression with {@<letter>} for this row's cells, ok). ok is False for anything a calculated column cannot hold."""
     f = str(text or "").lstrip("=").strip()
-    if not f or "!" in f or '"' in f or "[" in f:
+    if not f or "[" in f:
         return f, False
-    bad = []
+    # text ("Y"), another sheet (Sheet2!A1): the same-row references are still marked, so the formula can be kept as it
+    # was (download), but it is not a calculated column
+    bad = ["text"] if '"' in f or "!" in f else []
 
     def ref(m):
         c0, r0, c1, r1 = m.group(1), int(m.group(2)), m.group(3), m.group(4)
@@ -100,6 +102,8 @@ def parse(data, sheet=None, name_row=None):
         wb = openpyxl.load_workbook(io.BytesIO(data), data_only=False)
     except Exception as e:  # noqa: BLE001
         raise ValueError(f"Not a readable Excel workbook (.xlsx / .xlsm): {str(e)[:160]}")
+    if not sheet and wb.active is not None and wb.active.title == MAP_SHEET:
+        sheet = wb.sheetnames[0]
     ws = wb[sheet] if sheet and sheet in wb.sheetnames else wb.active
     maxr, maxc = min(ws.max_row or 1, 60), min(ws.max_column or 1, 400)
     box = {}                                               # (row, col) -> its merged range (r0, c0, r1, c1)
@@ -162,11 +166,14 @@ def parse(data, sheet=None, name_row=None):
         if not name:
             continue                                       # a spacer column
         tiers = []
-        nb = box.get((name_row, c))
+        nb, prev = box.get((name_row, c)), None
         for br in bands:
             b = box.get((br, c))
             if b and nb and b == nb:
                 continue                                   # the name's own cell, merged down from the bands
+            if b is not None and b == prev:
+                continue                                   # one heading merged down over two band rows
+            prev = b
             t = _txt(val(br, c))
             if t:
                 tiers.append(t)
@@ -179,5 +186,111 @@ def parse(data, sheet=None, name_row=None):
         cols.append({"col": _idx_to_letter(c), "idx": c, "name": name, "tiers": tiers[-2:], "width": width,
                      "fold": bool(d is not None and (d.outline_level or 0) > 0), "hidden": bool(d is not None and d.hidden),
                      "num": numfmt(cell.number_format) if cell is not None else None, "formula": f, "fok": fok})
-    return {"sheets": wb.sheetnames, "sheet": ws.title, "nameRow": name_row, "headRows": bands, "freeze": fr_col,
-            "columns": cols}
+    return {"sheets": [s for s in wb.sheetnames if s != MAP_SHEET], "sheet": ws.title, "nameRow": name_row, "headRows": bands,
+            "freeze": fr_col, "columns": cols, "ids": id_map(wb)}
+
+
+# ── DOWNLOAD (21-Dec-2026, Nikhil: "build from Excel template is good, but when a template is already set, download that
+# existing template as well") ── the report's layout as on screen, written as a template the upload reads back the same:
+# title row (only when there are more than 3 columns - the reader skips a title that spans the sheet), the heading bands
+# (merged, two tiers; a one-tier heading merged down over both band rows), the column names, one first row with the
+# calculated columns' formulas and every column's number format, widths, Excel column groups ([+] / [-]), freeze panes.
+# Sheet "V2Pulse columns" lists each column's V2Pulse id, so an upload of the edited file matches them exactly.
+MAP_SHEET = "V2Pulse columns"
+_FORMULA_OK = re.compile(r"^[A-Za-z0-9_+\-*/^%(),.<>=\s{}#!$:\"&;]{1,600}$")   # no ' or | (no DDE / external links)
+
+
+def squash(s):
+    return re.sub(r"[^A-Z0-9]+", "", str(s or "").upper().replace("%", "PCT").replace("&", "AND"))
+
+
+def build(spec):
+    """xlsx bytes. spec: {title, freeze, cols: [{id, name, tiers, width, fold, formula ({#i} = the i-th column), num}]}"""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    cols = [c for c in (spec.get("cols") or [])[:400] if isinstance(c, dict) and str(c.get("name") or "").strip()]
+    if not cols:
+        raise ValueError("No columns to write.")
+    n = len(cols)
+    tiers = [[" ".join(str(t).split())[:90] for t in (c.get("tiers") or []) if str(t).strip()][:2] for c in cols]
+    depth = max((len(t) for t in tiers), default=0)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = re.sub(r"[\[\]:*?/\\]", " ", str(spec.get("sheet") or "TEMPLATE"))[:31] or "TEMPLATE"
+    thin = Side(style="thin", color="000000")
+    head = dict(font=Font(name="Calibri", size=8, bold=True), fill=PatternFill("solid", fgColor="DBEEF4"),
+                alignment=Alignment(horizontal="center", vertical="center", wrap_text=True),
+                border=Border(left=thin, right=thin, top=thin, bottom=thin))
+
+    def style(cell):
+        for k, v in head.items():
+            setattr(cell, k, v)
+    top = 1
+    if n > 3:
+        ws.cell(1, 1, " ".join(str(spec.get("title") or "REPORT TEMPLATE").split())[:120]).font = Font(name="Calibri", size=11, bold=True)
+        ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=n)
+        top = 2
+    name_row = top + depth
+    # heading bands: level 0 on the first band row; a column with one tier when others have two: merged down over both
+    for lvl in range(depth):
+        r, c = top + lvl, 0
+        while c < n:
+            t = tiers[c]
+            if lvl >= len(t):
+                c += 1
+                continue
+            key = t[:lvl + 1]
+            e = c
+            while e + 1 < n and tiers[e + 1][:lvl + 1] == key and (len(tiers[e + 1]) > lvl + 1) == (len(t) > lvl + 1):
+                e += 1
+            down = r + (depth - lvl - 1 if len(t) == lvl + 1 else 0)
+            ws.cell(r, c + 1, t[lvl])
+            for cc in range(c + 1, e + 2):
+                for rr in range(r, down + 1):
+                    style(ws.cell(rr, cc))
+            if e > c or down > r:
+                ws.merge_cells(start_row=r, start_column=c + 1, end_row=down, end_column=e + 1)
+            c = e + 1
+    data_row = name_row + 1
+    for i, col in enumerate(cols):
+        letter = _idx_to_letter(i + 1)
+        cell = ws.cell(name_row, i + 1, " ".join(str(col["name"]).split())[:120])
+        style(cell)
+        f = col.get("formula")
+        dc = ws.cell(data_row, i + 1)
+        if f and _FORMULA_OK.match(str(f)):
+            dc.value = "=" + re.sub(r"\{#(\d+)\}", lambda m: _idx_to_letter(int(m.group(1)) + 1) + str(data_row), str(f))
+        if col.get("num") and isinstance(col["num"], str) and len(col["num"]) < 60:
+            dc.number_format = col["num"]
+        w = col.get("width")
+        if isinstance(w, (int, float)) and w > 0:
+            ws.column_dimensions[letter].width = round(max(2.0, (w - 5) / 7), 1)
+        if col.get("fold"):
+            ws.column_dimensions[letter].outline_level = 1
+    ws.row_dimensions[name_row].height = 33
+    fz = int(spec.get("freeze") or 0)
+    if 0 < fz < n:
+        ws.freeze_panes = f"{_idx_to_letter(fz + 1)}{data_row}"
+    else:
+        ws.freeze_panes = f"A{data_row}"
+    mp = wb.create_sheet(MAP_SHEET)
+    mp.append(["Column", "Heading", "Name", "V2Pulse id"])
+    for i, col in enumerate(cols):
+        mp.append([_idx_to_letter(i + 1), " / ".join(tiers[i]), " ".join(str(col["name"]).split()), str(col.get("id") or "")])
+    mp.sheet_state = "visible"
+    wb.active = 0
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def id_map(wb):
+    """{squashed heading + name: V2Pulse id} from the template's "V2Pulse columns" sheet (a downloaded template)."""
+    if MAP_SHEET not in wb.sheetnames:
+        return {}
+    out = {}
+    for row in wb[MAP_SHEET].iter_rows(min_row=2, max_col=4, values_only=True):
+        _c, h, nm, cid = (list(row) + [None] * 4)[:4]
+        if nm and cid and re.match(r"^[A-Za-z0-9_]{1,80}$", str(cid)):
+            out[squash(" ".join([x for x in str(h or "").split(" / ") if x] + [str(nm)]))] = str(cid)
+    return out

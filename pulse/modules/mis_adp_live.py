@@ -308,7 +308,7 @@ def with_new(own, was, m):
     known = set(was.get("order") or []) | set(own.get("cols") or [])
     new = [c for c in seq if not c.startswith("_d_") and c not in known]
     if not new:
-        return own
+        return regroup(own, m)
 
     def place(lst):
         out = list(lst)
@@ -335,4 +335,43 @@ def with_new(own, was, m):
     outline = dict(was.get("outline") or {})
     outline.update({c: 1 for c in new if m["outline"].get(c)})
     lay = dict(was, order=place(was.get("order") or []), groups=groups, outline=outline)
-    return dict(own, cols=place(own.get("cols") or []), layout=lay)
+    return regroup(dict(own, cols=place(own.get("cols") or []), layout=lay), m)
+
+
+def regroup(own, m):
+    """DFS RESHUFFLES A HEADING (21-Dec-2026, Nikhil: "I have changed the gap columns in DFS, change V2Pulse accordingly"): DFS
+    dropped GAP VS STORE BGT FIX (4 of its 8 columns went) and made GAPS (6 columns: 2 new + the 4 QTY gaps from the old one).
+    A saved layout kept the old heading. Now a DFS heading the saved layout does not have takes its columns over from a saved
+    heading that is no longer DFS's AND holds columns DFS no longer has - the mark of DFS changing it, not of an admin's own
+    heading (an admin's renamed heading keeps its columns: DFS still has all of them). Its columns stand together in DFS's
+    order where the first of them stood; a heading left with only dropped columns goes."""
+    lay = own.get("layout") or {}
+    groups = [dict(g, cols=list(g.get("cols") or [])) for g in lay.get("groups") or []]
+    seq = [c for h in m["heads"] for c in h["cols"]]
+    live, dfs_names = set(seq), {h["name"] for h in m["heads"]}
+    order, cols, moved = list(lay.get("order") or []), list(own.get("cols") or []), False
+    for h in m["heads"]:
+        take = [c for c in h["cols"] if not c.startswith("_d_")]
+        src = [g for g in groups if g.get("name") not in dfs_names and set(g["cols"]) & set(take) and set(g["cols"]) - live]
+        if not src:
+            continue
+        moved = True
+        before = seq[:seq.index(take[0])]                # DFS's columns before this heading: it stands after the last of them
+        for g in groups:
+            g["cols"] = [c for c in g["cols"] if c not in take]
+        groups = [g for g in groups if g.get("name") != h["name"]]
+        at = max((i for i, g in enumerate(groups) if set(g["cols"]) & set(before)), default=-1) + 1
+        groups.insert(at, {"name": h["name"], "cols": take})
+
+        def together(lst):
+            if not any(c in lst for c in take):
+                return lst
+            rest = [c for c in lst if c not in take]
+            j = max((k for k, c in enumerate(rest) if c in before), default=-1) + 1
+            return rest[:j] + [c for c in take if c in lst] + rest[j:]
+        order = together(order)
+        cols = together(cols)
+    if not moved:
+        return own
+    groups = [g for g in groups if set(g["cols"]) & (live | {c for c in g["cols"] if c.startswith("_d_")})]
+    return dict(own, cols=cols, layout=dict(lay, order=order, groups=groups))

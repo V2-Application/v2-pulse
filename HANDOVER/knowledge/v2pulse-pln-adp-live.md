@@ -16,3 +16,10 @@
   BGT SALE Q, FINAL AUTO DISP, GAP VS STORE BGT FIX); the API runs 2 uvicorn workers, each caches the table's columns 5 minutes
   (`_vmeta`), so a page opened right after an approval can get the old column list. A reload a few minutes later (or the page's
   Refresh) shows them. Check: `/api/v1/mis/pln-x/pln-adp-live/meta` config.cols vs the grid's header.
+- 21-Dec-2026 "changed the gap columns in DFS, change V2Pulse accordingly": DFS's 10:39 FEB-27 plan replaced GAP VS STORE BGT FIX
+  (8 columns; ST-NAT MODEL VS ST BGT FIX(%), FINAL AUTO FIX VS ST BGT FIX(%) dropped) by GAPS (6: ST-NAT MODEL VS FINAL AUTO FIX(%) new +
+  the four QTY VS ST BGT DISP Q gaps), after FINAL AUTO DISP. The admin layout saved 09:48 (RTNR63) kept the old heading, and
+  `with_new` only adds NEW columns, so V2Pulse showed GAP VS STORE BGT FIX (4 left) + a 2-column GAPS at the end. Fix: `regroup()`
+  (run after with_new): a DFS heading takes its columns from a saved heading that is not DFS's any more AND holds columns DFS no
+  longer has (= DFS changed it); it stands after DFS's preceding columns, in DFS's order; a heading left with only dropped columns
+  goes. An admin's own renamed heading keeps its columns (DFS still has all of them). Read-time only: nothing saved. Test covers it.

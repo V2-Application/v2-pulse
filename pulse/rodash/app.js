@@ -246,7 +246,7 @@
   var PARTS = { "/api/v1/retail-ops-dashboard/cart": "cart", "/api/v1/retail-ops-dashboard/ssn": "ssn", "/api/v1/retail-ops-dashboard/prd0005": "prd0005",
                 "/api/v1/retail-ops-dashboard/joined": "joined", "/api/v1/retail-ops-dashboard/stock": "stock", "/api/v1/retail-ops-dashboard/v01": "v01", "/api/v1/retail-ops-dashboard/cctv": "cctv", "/api/v1/retail-ops-dashboard/cctvm": "cctvm",
                 "/api/v1/retail-ops-dashboard/trf0617": "trf0617",
-                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts" };
+                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts", "/api/v1/retail-ops-dashboard/sdress": "sdress" };
   function vrows(c) {
     if (c.__rows) return c.__rows;
     setTimeout(function () { if (c.__rows) c.__rows.catch(function () { c.__rows = null; }); }, 0);
@@ -774,6 +774,9 @@
     [306, "MANPOWER & PRODUCTIVITY", "MANPOWER", "SHORTAGE", "TD", "T2", "MANPOWER SHORTAGE", "TOTAL"],
     [309, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "TD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
     [310, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "MTD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
+    // 21-Dec-2026: STAFF DRESS (retail app checklist DAILY ATTENDANCE SUMMURY dress answers, PULSE.V_STAFF_DRESS_DAY), TD and MTD
+    [320, "MANPOWER & PRODUCTIVITY", "STAFF DRESS", "STAFF DRESS", "TD", "T2", "STAFF DRESS", "ZONE WISE"],
+    [321, "MANPOWER & PRODUCTIVITY", "STAFF DRESS", "STAFF DRESS", "MTD", "T2", "STAFF DRESS", "ZONE WISE"],
     [308, "MONTH CLOSING", "SCORE CARD", "CM / ZM SCORECARD", "MTD", "T2", "CM / ZM SCORECARD STATUS", "TOTAL"],   // 08-Dec-2026 (user list); 10-Dec-2026: RM dropped (no RM hierarchy)
     [93, "MANPOWER & PRODUCTIVITY", "NON-MANAGEMENT", "VACANT", "TD", "T2", "NON-MANAGEMENT VACANT", "TOTAL"],
     [94, "MANPOWER & PRODUCTIVITY", "NON-MANAGEMENT", "VACANT", "TD", "T2", "NON-MANAGEMENT VACANT", "ZONE WISE"],
@@ -1169,6 +1172,7 @@
     var desg = (q.match(/^(SM|ASM|FM|DCH|LP) (VACANT|JOINED|SEPERATED)$/) || []);
     if (q === "GRT BGT VS ACT") return { k: "grtbgt", per: per };   // 10-Dec-2026 (user): back to SAP 0005, season S, 01-date BGT (grtbgt_prodx = the retail app version, kept)
     if (q === "0005 HU MADE VS DISPATCHED") return { k: "grt2", per: per };
+    if (q === "STAFF DRESS") return { k: "sdress", per: per };
     var hg = /^MANPOWER (SHORT \/ EXCESS|SHORTAGE|JOINED|SEPARATED)$/.exec(q);
     if (hg) return { k: "hrgrp", what: hg[1] === "SHORT / EXCESS" ? "VACANT" : hg[1], per: per };
     if (q === "L7D-HIGH STR C-ART") return { k: "cstr", per: "L7D" };
@@ -1225,6 +1229,7 @@
       case "gap": return ["GAP REPORT"].concat(ST3);
       case "cctv": case "cctvm": return ["ZONE", "CLUSTER", "STATE", "STORE"];
       case "mclose": case "score": return ["ZONE", "CLUSTER", "STATE", "STORE"];
+      case "sdress": return ["ZONE", "STATE", "CLUSTER", "STORE"];
       case "v02": return ["ZONE", "STATE", "CLUSTER", "SSN", "STORE"];
       case "mgrsc": return ["ROLE", "MANAGER", "ZONE", "CLUSTER", "STATE"];
       case "pending": return [];
@@ -1283,6 +1288,36 @@
                    rows: srt(v.rows.map(function (r) { var s = cnt.by[r[0]] || 0, q = r[1], a = q.R || 0; return [r[0], [s, a, Math.max(0, s - a), dv(a, s), q.SCN ? q.ACT_SUM / q.SCN / 100 : null]]; })),
                    page: "",
                    note: "Store wise: BGT = stores in scope; ACT = stores with the retail app checklist 'STORE SCORECARD REVIEW' done this month (" + mon + "). Ach % = ACT / BGT. Avg score = ACT score after CM review, out of 100." });
+    });
+  }
+  // 21-Dec-2026 STAFF DRESS: retail app checklist DAILY ATTENDANCE SUMMURY (store, daily) dress answers. TD = the latest day 100+ stores
+  // filled; MTD sums staff-days from the 1st. Every store of the scope is in the BGT, also those that filled nothing. Same figures as the
+  // STAFF DRESS report (/ro-card/sdress, rocards.py).
+  function kDress(o, L, done) {
+    var td = o.per === "TD", F = ["UNIF_BGT", "DRESS_AVL", "PRES", "IN_UNIF", "WO_UNIF", "MG_UNIF_BGT", "MG_UNIF_ACT", "MG_IN_UNIF"], MF = ["PRES", "IN_UNIF", "WO_UNIF", "MG_IN_UNIF"];
+    var pick = function (s) { var r = { F: n(s.TD_F) || 0, MF: n(s.MTD_F) || 0 }; F.forEach(function (f) { r["T_" + f] = n(s["TD_" + f]) || 0; }); MF.forEach(function (f) { r["M_" + f] = n(s["MTD_" + f]) || 0; }); return r; };
+    return Promise.all([storeAgg("/api/v1/retail-ops-dashboard/sdress", pick, L), storeCount(L)]).then(function (a) {
+      var v = a[0], t = v.tot, cnt = a[1], ST = cnt.tot, days = v.date ? Number(String(v.date).slice(8, 10)) : 0;
+      var got = {}; v.rows.forEach(function (r) { got[r[0]] = r[1]; });
+      var keys = Object.keys(cnt.by).sort(function (x, y) { return x.localeCompare(y, "en", { numeric: true }); });
+      var day = v.date ? String(v.date).slice(0, 10) : "-";
+      if (td) return done({
+        tiles: [["STORES FILLED", t.F || 0, "n"], ["OF STORES", ST, "n"], ["UNIFORM BGT", t.T_UNIF_BGT || 0, "n"], ["DRESS AVAILABLE", t.T_DRESS_AVL || 0, "n"],
+                ["DRESS AVL %", dv(t.T_DRESS_AVL, t.T_UNIF_BGT), "p"], ["PRESENT STAFF", t.T_PRES || 0, "n"], ["IN UNIFORM", t.T_IN_UNIF || 0, "n"],
+                ["WITHOUT UNIFORM", t.T_WO_UNIF || 0, "n"], ["IN UNIFORM %", dv(t.T_IN_UNIF, t.T_PRES), "p"]],
+        ach: dv(t.T_IN_UNIF, t.T_PRES),
+        head: ["STORES", "FILLED", "UNIF BGT", "DRESS AVL", "AVL %", "PRESENT", "IN UNIF", "W/O UNIF", "IN UNIF %"], kinds: ["n", "n", "n", "n", "p", "n", "n", "n", "p"],
+        rows: keys.map(function (k) { var q = got[k] || {}; return [k, [cnt.by[k] || 0, q.F || 0, q.T_UNIF_BGT || 0, q.T_DRESS_AVL || 0, dv(q.T_DRESS_AVL, q.T_UNIF_BGT),
+                                                                         q.T_PRES || 0, q.T_IN_UNIF || 0, q.T_WO_UNIF || 0, dv(q.T_IN_UNIF, q.T_PRES)]]; }),
+        note: "TD " + day + ": retail app checklist DAILY ATTENDANCE SUMMURY, filled by each store daily (staff dress questions from 23-Nov-2026). Uniform BGT = 2 per staff as per hierarchy; dress available = the store's count; IN UNIFORM % = staff in uniform / present staff. TD = the latest day at least 100 stores filled." });
+      var bgt = ST * days;
+      return done({
+        tiles: [["STORE-DAYS FILLED", t.MF || 0, "n"], ["OF STORE-DAYS", bgt, "n"], ["FILLED %", dv(t.MF, bgt), "p"], ["PRESENT STAFF-DAYS", t.M_PRES || 0, "n"],
+                ["IN UNIFORM STAFF-DAYS", t.M_IN_UNIF || 0, "n"], ["WITHOUT UNIFORM STAFF-DAYS", t.M_WO_UNIF || 0, "n"], ["IN UNIFORM %", dv(t.M_IN_UNIF, t.M_PRES), "p"]],
+        ach: dv(t.M_IN_UNIF, t.M_PRES),
+        head: ["STORE-DAYS", "FILLED", "FILLED %", "PRESENT", "IN UNIF", "W/O UNIF", "IN UNIF %"], kinds: ["n", "n", "p", "n", "n", "n", "p"],
+        rows: keys.map(function (k) { var q = got[k] || {}, b = (cnt.by[k] || 0) * days; return [k, [b, q.MF || 0, dv(q.MF, b), q.M_PRES || 0, q.M_IN_UNIF || 0, q.M_WO_UNIF || 0, dv(q.M_IN_UNIF, q.M_PRES)]]; }),
+        note: "MTD: the 1st of the month to " + day + ", retail app checklist DAILY ATTENDANCE SUMMURY. Store-days = stores x days; staff-days = the daily present / in-uniform counts added up. IN UNIFORM % = in-uniform staff-days / present staff-days." });
     });
   }
   // ── 08-Dec-2026 sale cards (RXL, last year = same weekday, 364 days back)
@@ -1357,7 +1392,7 @@
         note: "Stores grouped by MTD sale per sq ft per day (slabs < 20, 20-30, 30-40, 40+). STR % = MRST sell-through of the latest day (STR numerator / denominator summed). ACH % = RXL MTD achievement." });
     });
   }
-  var RCARD = { cart: "cart", v01: "v01", grt2: "prd0005", v02: "v02", v01prod: "v01prod", grtbgt: "grtbgt", score: "score", mgrsc: "mgrsc" };
+  var RCARD = { cart: "cart", v01: "v01", grt2: "prd0005", v02: "v02", v01prod: "v01prod", grtbgt: "grtbgt", score: "score", mgrsc: "mgrsc", sdress: "sdress" };
   function kpiEval(x, L) {
     var o = kpiOf(x), per = o.per, levels = kpiLevels(x);
     L = levels.indexOf(L) >= 0 ? L : defLevel(x, levels);
@@ -1792,6 +1827,7 @@
       });
     }
     if (o.k === "mclose" || o.k === "score") return kMonth(o, L, done);
+    if (o.k === "sdress") return kDress(o, L, done);
     if (o.k === "cctv_old") {
       if (o.month) return Promise.resolve(done({ pending: "CCTV C-grade month wise: the CCTV report keeps the current month only (weekly grades), so month-on-month counts are not available yet." }));
       return load(cardOf("cctv"), "ZONE").then(function (m) {

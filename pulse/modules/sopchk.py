@@ -354,7 +354,15 @@ class Pack:
         return where, key
 
     def _src(self, s, d):
-        return "%s%s%s" % (DB, s["table"], "_H" if d else "")
+        t = "%s%s%s" % (DB, s["table"], "_H" if d else "")
+        if s.get("ydfill"):   # EMP WISE: YD STATUS filled from that day's attendance when the build left it blank
+            return _eyn_emp_filled(t, d)
+        if s.get("yd"):   # 2026-12-21 user: YD STATUS (attendance) on the designation sheets too, from EMP WISE by EMP-CD (same report date)
+            e = _eyn_emp_filled("%sEYN_EMP%s" % (DB, "_H" if d else ""), d)
+            on = " and y.AS_OF = t.AS_OF" if d else ""
+            return ("(select t.*, y.YDS from %s t left join (select C009 YEC%s, any_value(C013) YDS from %s where nullif(C009, '') is not null"
+                    " group by C009%s) y on y.YEC = t.C009%s) t" % (t, ", AS_OF" if d else "", e, ", AS_OF" if d else "", on))
+        return t
 
     def _asof(self, d):
         """A picked report date (YYYY-MM-DD) for a pack built in Snowflake; None = the latest build."""
@@ -774,6 +782,22 @@ class Pack:
             for rpt, fid in placed.items():
                 cur.execute("delete from nav.item i using nav.folder f where f.id = i.folder_id and i.report_id = %s"
                             " and i.folder_id <> %s and f.tree = %s", (rpt, fid, tree))
+
+
+def _eyn_emp_filled(t, d):
+    """EYN_EMP (or EYN_EMP_H) with a blank YD STATUS (C013) filled from PULSE.V_EYN_ATTENDANCE for the report date.
+    2026-12-21 user: the Snowflake build counts only days that have Karma checklist rows, so when the Karma copy is late
+    every YD STATUS was blank although HRMS attendance was there. Same mapping as the build (MIS / half day = PRESENT)."""
+    day = "%(asof)s" if d else "(select max(AS_OF) from %sEYN_METAV)" % DB
+    return ("(select e.* exclude C013, coalesce(nullif(e.C013, ''), a.YS) C013 from %s e left join ("
+            "select upper(trim(\"ECode\")) AEC, case when contains(upper(\"Status\"), \'LEAVE\') then 'LEAVE'"
+            " when contains(upper(\"Status\"), \'WEEK\') or upper(trim(\"Status\")) = 'WO' then 'WEEK OFF'"
+            " when contains(upper(\"Status\"), \'ABSENT\') and not contains(upper(\"Status\"), \'HALF\') and not contains(upper(\"Status\"), \'QUARTER\') then 'ABSENT'"
+            " when nullif(trim(\"Status\"), '') is null then null else 'PRESENT' end YS"
+            " from %sV_EYN_ATTENDANCE where \"AttendanceDate\"::date = %s"
+            " qualify row_number() over (partition by upper(trim(\"ECode\")) order by iff(contains(upper(\"Status\"), \'ABSENT\')"
+            " and not contains(upper(\"Status\"), \'HALF\'), 1, 0), \"Status\") = 1"
+            ") a on a.AEC = upper(trim(e.C009)) and nullif(e.C009, '') is not null)" % (t, DB, day))
 
 
 def _is_total(r):

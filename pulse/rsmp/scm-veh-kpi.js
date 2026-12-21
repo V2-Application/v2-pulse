@@ -5,12 +5,8 @@
 (function () {
   // 18-Dec-2026 (V64150): PHYSICAL PAPER DETAILS and MONTHLY EMI/RENT are off the page, so their cards (PHY. PAPER PENDING,
   // MONTHLY EMI / RENT) are gone too
-  var B_VEH = "VEHICLE DETAILS", B_ON = "ONLINE PAPER DETAILS";
+  var B_VEH = "VEHICLE DETAILS";
 
-  function today(add) {   // YYYY-MM-DD on this computer's calendar (the dates are stored so)
-    var t = new Date(); t.setDate(t.getDate() + (add || 0));
-    return t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2);
-  }
   function inr(x) { return Number(x || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 }); }
 
   function draw(e) {
@@ -23,37 +19,20 @@
       for (var i = 0; i < cols.length; i++) if ((cols[i].groups || [])[0] === band && cols[i].name === name) return i;
       return -1;
     }
-    var iStn = at(B_VEH, "VEHICLE STATION"), iEmi = at(B_VEH, "EMI STATUS"), iFuel = at(B_VEH, "FUEL");
-    var onl = [];
-    cols.forEach(function (c, i) {
-      if ((c.groups || [])[0] === B_ON && c.fmt === "date") onl.push(i);
-    });
+    var iStn = at(B_VEH, "VEHICLE STATION"), iEmi = at(B_VEH, "EMI STATUS");
     var rows = (d.rows || []).filter(function (r) { return !/^(TOTAL|TTL|SUB TOTAL)$/i.test(String(r[0] == null ? "" : r[0]).trim()); });
-    var t0 = today(0), t30 = today(30), stn = {}, fuel = {}, k = { act: 0, free: 0, exp: 0, due: 0 };
+    var stn = {}, k = { act: 0, free: 0 };
     rows.forEach(function (r) {
       var s = String(r[iStn] || "").trim(); if (s) stn[s] = 1;
       var m = String(r[iEmi] || "").trim().toUpperCase();
       if (m === "ACTIVE") k.act++; else if (m === "EMI FREE") k.free++;
-      var f = String(r[iFuel] || "").trim().toUpperCase(); if (f) fuel[f] = (fuel[f] || 0) + 1;
-      var ex = false, du = false;
-      onl.forEach(function (i) {   // a validity date; NOT REQ / _ are not dates
-        var v = String(r[i] || "");
-        if (!/^\d{4}-\d{2}-\d{2}/.test(v)) return;
-        v = v.slice(0, 10);
-        if (v < t0) ex = true; else if (v <= t30) du = true;
-      });
-      if (ex) k.exp++;
-      if (du) k.due++;
     });
-    var fl = ["DIESEL", "CNG", "EV"].map(function (x) { return x + " " + (fuel[x] || 0); }).join(" · ");
+    // 21-Dec-2026 (V64150: "remove last 3 cards"): ONLINE PAPER EXPIRED, DUE IN 30 DAYS and FUEL are gone
     var tiles = [
       ["TOTAL VEHICLES", inr(rows.length), ""],
       ["VEHICLE STATIONS", inr(Object.keys(stn).length), ""],
       ["EMI ACTIVE", inr(k.act), ""],
-      ["EMI FREE", inr(k.free), ""],
-      ["ONLINE PAPER EXPIRED", inr(k.exp), k.exp ? " xbad" : " xgood", "Vehicles with at least one online paper (fitness, PUCC, road tax, insurance, permit, NP auth) past its validity date"],
-      ["DUE IN 30 DAYS", inr(k.due), k.due ? " xwarn" : "", "Vehicles with an online paper valid for 30 days or less"],
-      ["FUEL", fl, " sm"]
+      ["EMI FREE", inr(k.free), ""]
     ];
     var box = document.createElement("div");
     box.id = "svm-tiles"; box.className = "rs-tiles";

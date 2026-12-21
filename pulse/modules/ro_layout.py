@@ -80,10 +80,13 @@ LAYOUT = [
             F("EMP WISE YN", ["eyn-gap-%"]),
             F("HR DASHBOARD", ["hrd-gap-%"]),
         ]),
+        # 21-Dec-2026: STAFF DRESS (retail app Daily Attendance Summary dress answers; rocards.py "sdress", filed here by the pack itself:
+        # HO territory / zone / cluster wise + store wise, the store sheet also linked in STORE > ST-HR-OPS)
+        F("STAFF DRESS", ["rocard-sdress-%"]),
         F("RETAIL HIERARCHY-STRUCTURE", ["navsheet-departments"]),
         F("REVIEW SCORE CARD"),
         F("STORE REVIVAL"),
-        F("DE GROWTH STORES"),
+        F("DE GROWTH STORES", ["gdg-%"]),   # GROWTH & DE-GROWTH (gdg.py), 21-Dec-2026
     ]),
     F("STORE", kids=[
         F("ST-NAVIGATION", ["navsheet-store-nav"]),
@@ -287,7 +290,7 @@ STORE_LINKS = {
     "ST-SECURITY-OPS": ["cctvx-store", "cctvx-stloc", "cctvx-gap-cgrade", "cctvx-yellow"],
     "ST-ADMIN-OPS": ["opsd-admin", "iadm-st", "riss-store", "opsd-d-closing", "rocard-score-store"],
     "ST-INVENTORY-OPS": ["rocard-stock0017-store", "rocard-stock0006-store", "rocard-v02-store"],
-    "ST-HR-OPS": ["eyn-st", "eyn-emp"],
+    "ST-HR-OPS": ["eyn-st", "eyn-emp", "rocard-sdress-store"],
 }
 STORE_TOP = "STORE"
 
