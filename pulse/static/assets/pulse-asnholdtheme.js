@@ -21,12 +21,16 @@
   // create this report") T&A GAP - CITY WISE STATUS OVERDUE; 07-Dec-2026 ("T&A GAP - GATE ENTRY OVERAGEING > 2 DAYS")
   // T&A GAP - GATE ENTRY ABOVE 02 DAYS; 07-Dec-2026 ("T&A GAP - IN-TRANSIT OVERAGEING > 3 DAYS") T&A GAP - INTRANSIT
   // ABOVE 03 BGT DAYS
-  var RIDS = ["ece07ba3-14f4-47ac-8913-f21ebd1b7e8a", "e81b66ad-2d28-4b91-98ed-775508bcb4ee",
-    "750cd43e-9c58-4d41-ad02-1b4436ac90ca", "c40fbe99-c8bf-469e-bf5b-0e196a19b70b",
-    "87016e06-c041-4447-84c6-279c60a30296",    // 07-Dec-2026: T&A GAP - PO DEL OVERAGING
-    "05445e9e-15ac-4e46-b620-9766fa5be82f",    // 07-Dec-2026: T&A GAP - PO DELIVERY DATE EXT. MORE THAN 3 DAYS
-    "05f2a274-cc2f-4313-944d-536fc1903143",    // 07-Dec-2026: T&A GAP - PROCESS STATUS AGEING GREATER THAN 7 DAYS
-    "37c83146-4448-4107-a427-77f591106879",    // 08-Dec-2026 (Pinku: "same theme"): T&A GAP - PO RAISED WITH DEL AGEING LESS THAN 7 DAYS
+  // 21-Dec-2026: ASN ON HOLD, CITY WISE STATUS OVERDUE, GATE ENTRY ABOVE 02 DAYS, INTRANSIT ABOVE 03 BGT DAYS and PROCESS STATUS
+  // AGEING GREATER THAN 7 DAYS deleted from V2Pulse (V65022: "delete all this report") - removed from this list
+  // 21-Dec-2026 (later): + PO DEL OVERAGING, PO DELIVERY DATE EXT. MORE THAN 3 DAYS, PO RAISED WITH DEL AGEING LESS THAN 7 DAYS,
+  // VEND PO CONF PENDING GREATER THAN 2 DAYS removed (reports deleted)
+  var RIDS = [
+    "7cb4aa3a-c68a-4714-a4c0-6f211003029b",    // 21-Dec-2026: FABRIC RECEIVED > 3 DAYS (B&M > T&A)
+    "5c264847-9faf-4520-92b5-c870b7ce3ffc",    // 21-Dec-2026: FABRIC ORDER > 45 DAYS (B&M > T&A)
+    "281d2df0-d9bd-41e1-8da6-c1934f27c4d7",    // 21-Dec-2026: PO CREATED > 1 DAYS (B&M > T&A)
+    "41a3352e-c24b-4f16-82be-a8b4520464ab",    // 21-Dec-2026: GATE ENTRY > 2 DAYS BUT GOODS NOT GRC (B&M > T&A > SCM)
+    "380fe69e-cffa-4253-94e7-28c6b16e4f9c",    // 21-Dec-2026: GOODS IN TRANSIT > 4 DAYS BUT GOODS NOT RECEIVED (B&M > T&A > SCM)
     "94855a42-2657-4e24-be39-b7425c60fa5c",    // 21-Dec-2026: QC DONE > 1 DAYS BUT ASN NOT APPLY (B&M > T&A > QC)
     "ce9c0f16-6477-4ed1-8e6e-3f39b6be519b",    // 21-Dec-2026: RFQC > 2 DAYS BUT GOODS NOT QC (B&M > T&A > QC)
     "4c2ea5bb-810a-406b-91d0-73e16b448cb6",    // 21-Dec-2026: ASN REJECTED > 2 DAYS (B&M > T&A > ASN)
@@ -37,7 +41,6 @@
     "41e11f23-d944-43c1-a04b-a60ed7e0c75c",    // 18-Dec-2026: PP REJECTED > 1 DAYS (B&M > T&A > PP)
     "a0b99176-aebe-4838-a822-77a380fe5901",    // 18-Dec-2026: PP APPROVAL DONE > 1 DAY (B&M > T&A > PP)
     "b6afeb88-290c-4b2d-8d9a-810b59c47519",    // 18-Dec-2026: PP RECEIVE AT V2 > 02 DAYS (B&M > T&A > PP)
-    "64ffb1a4-c215-487d-b5b7-5ced61175a06",    // 08-Dec-2026 (Pinku: "same theme"): T&A GAP - VEND PO CONF PENDING GREATER THAN 2 DAYS
     "40330b25-ea72-4625-8dd3-5f2444eba7b3",    // 07-Dec-2026 (Pinku: "same theme"): BODY FABRIC CONSUMPTION - PD (with pulse-pdbody.js)
     "6297b3ba-db95-41b6-b237-12af98ed21f3"];   // 17-Dec-2026 (Pinku: "new theme grid excel sheet format same like grc po pend"):
                                                // B&M DASHBOARD, DIV and SUB-DIV tabs (with pulse-bmprpo.js's "+" month buttons)
