@@ -106,6 +106,12 @@ ROUTE_RENAME = {"DC": "FROM", "Hub": "TO", "HUB": "TO"}
 
 # 17-Dec-2026 (V64150: "remove these folders"): "folders": [] = loaded (its page /scm-master/<code> still works) but not filed
 # in the library; its old folder was removed (deploy/remove_scm_logops_folders.sql): PLANNING, 08, 09, 11, 15, 16, 17, 19-TPT RATE.
+# CLA HIERARCHY's designation hierarchy, top first (21-Dec-2026, V64150: "THE DESIGNATION HIERARCHY SERIAL NO. WILL BE AS PER THAT"):
+# the rows' order and S NO. follow it ("rank"). Each line one level; the same level keeps the Excel's order (docks 1-5, floors G-5th).
+CLA_RANK = [r"^HEAD$", r"^ASST\.?\s*HEAD", r"^FLOOR HEAD", r"^DCLA TL", r"^FLOOR EXE", r"^(REPORT|PAPER WORK|ACCOUNT)",
+            r"^(MAINTENANCE|FLEET)", r"^LOADING SUPERVISOR", r"^NT/PUTWAY SUPERVISOR", r"^FLOOR (ACTING-)?SUPERVISOR",
+            r"^PTL SUPERVISOR", r"SCANNER|SORTING"]
+
 REPORTS = [
     # 18-Dec-2026 (V64150: "remove this report"): out of 01-VEHICLE MASTER (deploy/remove_scm_logops_folders.sql)
     {"code": "scm-vehicle-online-paper-jan26", "title": "ALL VEHICLE ONLINE PAPER MASTER REPORT-JAN 2026", "folders": [],
@@ -288,13 +294,29 @@ REPORTS = [
                          C("nonblank", "2ND BATTERY FITTED", "2ND BATTERY DETAILS>1st BATTERY PUR DT\\."),
                          C("expired", "2ND BATTERY EXPIRED", "2ND BATTERY DETAILS>1 st BATTERY EXP DT")]}]},
 
-    {"code": "scm-gps-lock-master", "title": "GPS LOCK MASTER", "folders": ["19-GPS LOCK MASTER"],
-     "file": DC + r"\05-GPS LOCK MASTER\01-GPS LOCK MASTER.xlsx",
-     "sheets": [{"sheet": "NEW GPS LOCKS", "hdr": [1], "first": 3, "key": "ID",
+    # 21-Dec-2026 (V64150: "05-GPS LOCK MASTER / 08-GPS MASTER - pick the latest excel file and create table in snowflake ... create two
+    # folder named as GPS LOCK MASTER, GPS MASTER"): the newest workbook in each DC folder (OLD subfolder not looked in), each visible
+    # sheet its own table; hidden sheets (old lock lists, SUMMARY DASHBOARD) are not loaded.
+    {"code": "scm-gps-lock-master", "title": "GPS LOCK MASTER", "folders": ["GPS LOCK MASTER"],
+     "file": DC + r"\05-GPS LOCK MASTER\*.xlsx",
+     "sheets": [{"sheet": "NEW GPS LOCKS", "hdr": [1], "first": 3, "key": "ID", "table": "SCM_LOGOPS_GPS_LOCK_NEW",
                  "kpi": [C("count", "GPS LOCKS"), C("distinct", "VEHICLES", "VEHICLE NO"), C("nonblank", "REPLACED", "REPLACE VEHICLE NO")]},
-                {"sheet": "ISSUE", "hdr": [1], "first": 3, "key": "ID", "kpi": [C("count", "LOCK ISSUES"), C("distinct", "VEHICLES", "VEHICLE NO")]},
-                {"sheet": "Sheet1", "hdr": [1], "first": 3, "key": "VEHICLE NO\\.",
-                 "kpi": [C("count", "VEHICLES"), C("eq", "DONE", "STATUS", "DONE")]}]},
+                {"sheet": "Sheet2", "hdr": [1], "first": 3, "key": "ID", "table": "SCM_LOGOPS_GPS_LOCK_SHEET2",
+                 "kpi": [C("count", "GPS LOCKS")]},
+                {"sheet": "ISSUE", "hdr": [1], "first": 3, "key": "ID", "table": "SCM_LOGOPS_GPS_LOCK_ISSUE",
+                 "rename": {"P": "NOTE"},   # a note typed in column P, no heading
+                 "kpi": [C("count", "LOCK ISSUES"), C("distinct", "VEHICLES", "VEHICLE NO")]}]},
+
+    {"code": "scm-gps-master", "title": "GPS MASTER", "folders": ["GPS MASTER"],
+     "file": DC + r"\08-GPS MASTER\*.xlsx",
+     "sheets": [{"sheet": "GPS MASTER DATA", "hdr": [5], "first": 6, "key": "VEHICLE NO", "table": "SCM_LOGOPS_GPS_MASTER_DATA",
+                 "kpi": [C("count", "TOTAL VEHICLES"), C("eq", "R-TRACK", "^R-TRACK$", "YES"),
+                         C("eq", "VLTD R-TRACK", "VLTD R-TRACK", "YES"), C("eq", "VLTD SK (PRAKUL)", "VLTD SK \\(PRAKUL\\)", "YES"),
+                         C("eq", "VLTD MOBILFOX", "VLTD \\(MOBILFOX\\)", "YES"), C("distinct", "VEHICLE STATIONS", "VEHICLE STATION")]},
+                {"sheet": "VLTD RTRACK", "hdr": [1], "first": 3, "key": "VEHCILE NO", "table": "SCM_LOGOPS_GPS_VLTD_RTRACK",
+                 "kpi": [C("count", "VEHICLES"), C("nonblank", "IMEI", "IMEI")]},
+                {"sheet": "VLTD SK", "hdr": [1], "first": 3, "key": "VEHICLE NO", "table": "SCM_LOGOPS_GPS_VLTD_SK",
+                 "kpi": [C("count", "VEHICLES"), C("nonblank", "IMEI", "IMEI NO"), C("distinct", "VEHICLE OWNERS", "VEHICLE OWNER")]}]},
 
     {"code": "scm-inward-tpt-vendor-master", "title": "INWARD TRANSPORTER VENDOR MASTER", "folders": [],
      "file": SHARE + r"\19-TPT RATE MASTER\INWARD\INWARD TRANSPORTER VEND MASTER.xlsx",
@@ -374,7 +396,10 @@ REPORTS = [
     # DOCK FEEDER / SCANNER positions: "key" E-CODE). A new code, so the old scm-logops-frk-cla-hr page / library entry are replaced
     # (scm_masters.ALIASES, deploy/remove_scm_logops_folders.sql). Both files are copies on V64150's Desktop (the files given).
     {"code": "scm-logops-cla-hr", "title": "CLA HIERARCHY", "parent": "", "folders": ["HR"], "file": DC_SCM_HIER_XLSX,
-     "sheets": [{"sheet": s, "tab": dc, "hdr": [1], "first": 2, "key": "E-CODE",
+     # "renumber" (21-Dec-2026, V64150: "FIX THE SL NO, IN THIS REPORT CLA HIERARCHY"): S NO. 1, 2, 3 ... per tab - the Excel's restarts
+     # per group, jumps where the blank E-CODE rows were dropped, and DW01's #REF! errors; "rank" (same day: "THE DESIGNATION HIERARCHY
+     # SERIAL NO. WILL BE AS PER THAT"): rows in the designation hierarchy's order first (CLA_RANK), then numbered
+     "sheets": [{"sheet": s, "tab": dc, "hdr": [1], "first": 2, "key": "E-CODE", "renumber": "S NO.", "rank": ("DESIGNATION", CLA_RANK),
                  "kpi": [C("count", "EMPLOYEES"), C("distinct", "DESIGNATIONS", "DESIGNATION"),
                          C("eq", "SHIFT-1", "SHIFT", "SHIFT-1"), C("eq", "SHIFT-2", "SHIFT", "SHIFT-2")], **extra}
                 for s, dc, extra in (("RDC-KOL", "DW01", {"file": DC_SCM_HIER_KOL_XLSX}), ("FRK-CLA HR", "DH24", {}))]},
@@ -789,7 +814,7 @@ REPORTS += [{"code": "rs-kra-" + suf, "title": title, "tree": "custom:retailsupp
 _THEME = ["FFFFFF", "000000", "E7E6E6", "44546A", "4472C4", "ED7D31", "A5A5A5", "FFC000", "5B9BD5", "70AD47"]
 _BAND_BG = ["#DDEBF7", "#E2EFDA", "#FCE4D6", "#FFF2CC", "#EDE7F6", "#E0F7FA"]   # a band with no fill of its own (as the vehicle report)
 PLACEHOLDERS = {"-", "_", "NA", "N/A", "NIL", "NOT REQ", "#N/A", "--"}
-_ID_NAME = re.compile(r"(\bNO\b\.?|NUMBER|\bID\b|CODE|\bCD\b|PIN|MOBILE|CONTACT|CARD|ACCOUNT|SIM|AADHAR|PHONE|\bDL\b|LICEN|TYRE NO|CHAS|ENGINE|GST|PAN)",
+_ID_NAME = re.compile(r"(\bNO\b\.?|NUMBER|\bID\b|CODE|\bCD\b|PIN|MOBILE|CONTACT|CARD|ACCOUNT|SIM|AADHAR|PHONE|\bDL\b|LICEN|TYRE NO|CHAS|ENGINE|GST|PAN|\bYEAR\b)",   # YEAR: 2026, not 2,026 (21-Dec-2026, GPS MASTER's MODEL YEAR)
                      re.I)
 _SNO = re.compile(r"^\s*(S|SR|SL)\.?\s*(NO|N)\.?\s*$|^\s*#\s*$|^\s*SN\.?\s*$", re.I)
 
@@ -1052,6 +1077,22 @@ def read_table(path, cfg):
     for i, h in enumerate(heads):   # the first data cell's number format: Excel decimals / percent
         r0 = next((r for r, cells in rows if isinstance(cells[i], (int, float))), None)
         h["nf"] = g.style(r0, h["c"])[2] if r0 else None
+    if cfg.get("rank"):   # (21-Dec-2026, CLA HIERARCHY: "THE DESIGNATION HIERARCHY SERIAL NO. WILL BE AS PER THAT")
+        # rows in the hierarchy's order: "rank" = (column, [patterns, top first]); a row's level = the first pattern its value matches
+        # (no match: last); the same level keeps the Excel's order. XL_ROW (the page's row order) becomes the new place.
+        col, pats = cfg["rank"]
+        ri = _find(heads, col)
+        if ri < 0:
+            raise SystemExit("%s / %s: rank column %r not found" % (os.path.basename(path), cfg["sheet"], col))
+        rx = [re.compile(p, re.I) for p in pats]
+        lvl = lambda v: next((k for k, p in enumerate(rx) if p.search(_norm(v))), len(rx))   # noqa: E731
+        rows = [(first + n, cells) for n, (_r, cells) in enumerate(sorted(rows, key=lambda rc: lvl(rc[1][ri])))]
+    if cfg.get("renumber"):   # a serial number column counted again 1, 2, 3 ... over the rows kept (21-Dec-2026, CLA HIERARCHY)
+        ni = _find(heads, cfg["renumber"])
+        if ni < 0:
+            raise SystemExit("%s / %s: renumber column %r not found" % (os.path.basename(path), cfg["sheet"], cfg["renumber"]))
+        for n, (_r, cells) in enumerate(rows, 1):
+            cells[ni] = n
     return heads, rows
 
 
