@@ -319,6 +319,8 @@
       ".sx-gm label{display:flex;gap:5px;align-items:center;cursor:pointer;white-space:nowrap}.sx-gm label.on{font-weight:700;color:var(--brand)}",
       ".sx-gm .btn.due{box-shadow:0 0 0 3px var(--brand-soft)}",
       ".sx-mv{min-width:340px;max-width:440px;display:grid;gap:2px}.sx-mv .h{display:flex;justify-content:space-between;align-items:baseline;padding:2px 4px 4px;border-bottom:1px solid var(--line-2);margin-bottom:2px}",
+      ".sx-ptw{flex:none;display:inline-flex;justify-content:flex-end;align-items:center}.sx-pft{border:0;background:none;cursor:pointer;padding:0 2px;font-size:9pt;line-height:1;color:var(--ink-2,#555)}" +
+      ".sx-pfl{color:var(--muted,#999);font-size:8pt;padding-right:2px}.sx-pfr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}.sx-psub{display:block;padding:2px 0 0}" +
       ".sx-mv .r{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:6px}.sx-mv .r:hover{background:var(--surface-2)}.sx-mv .r.def{background:var(--brand-soft)}",
       ".sx-mv .nm{background:none;border:0;padding:4px 2px;text-align:left;cursor:pointer;color:var(--fg);font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sx-mv .nm:hover{color:var(--brand);text-decoration:underline}",
       ".sx-mv .nm.cur{font-weight:700}.sx-mv .nm.std{padding:4px 8px}.sx-mv .tag{font-size:10px;color:var(--brand);border:1px solid var(--brand);border-radius:999px;padding:0 6px}",
@@ -561,7 +563,7 @@
   function presetSaved(P, v) {
     var cur = M.store.get(P.stateKey, {}) || {}, out = { fopen: cur.fopen, tbHide: cur.tbHide, frozenInit: true };
     PRESET_KEYS.forEach(function (k) { if (v.state && v.state[k] !== undefined) out[k] = v.state[k]; });
-    out.pLay = !!(v.state && v.state.order); out.myLayout = out.pLay; out.preset = v.name;
+    out.pLay = !!(v.state && v.state.order); out.myLayout = out.pLay; out.preset = v.name; out.pkey = v.owner ? "@" + v.owner + ":" + v.name : v.name;
     out.hidOwn = !!(v.state && v.state.hid && Object.keys(v.state.hid).length);   // 17-Dec-2026: else the admin's hidden columns
     return out;
   }
@@ -589,7 +591,7 @@
       // ROWS LEVEL (Detail view): the radio picked in the Store / Product hierarchy pill ("" = COM / all products)
       gbs: saved.gbs || "", gbp: saved.gbp || "", gbt: saved.gbt || "",
       gmode: saved.gmode === "drill" && P.drill ? "drill" : saved.gmode === "group" || saved.gmode === "drill" ? "group" : "filter", dirty: false, dstack: Array.isArray(saved.dstack) ? saved.dstack : [],
-      preset: saved.preset || "", pLay: !!saved.pLay,
+      preset: saved.preset || "", pkey: saved.pkey || "", pLay: !!saved.pLay,
       // 12-Nov-2026: the viewer's own headings (a column dragged into / out of a heading; null = the admin's) and the
       // columns the viewer removed from the grid (x on the heading, Icons On)
       calcs: Array.isArray(saved.calcs) ? saved.calcs : null,   // own calculated / blank columns (12-Nov-2026)
@@ -659,7 +661,7 @@
     Object.keys(st.filters).forEach(function (k) { if (!LV[k]) delete st.filters[k]; });
     function persist() { if (!st.hidOwn && typeof LAY !== "undefined" && JSON.stringify(Object.keys(st.hid).sort()) !== JSON.stringify(Object.keys(baseHid()).sort())) st.hidOwn = true;   // the viewer changed the admin's choice
       M.store.set(P.stateKey, { pick: st.pick, levels: st.levels, unit: st.unit, qunit: st.qunit, tunit: st.tunit, tfmt: st.tfmt, heat: st.heat, filters: st.filters, sort: st.sort, desc: st.desc,
-      order: st.order, widths: st.widths, frozen: st.frozen, frozenR: st.frozenR, names: st.names, tpl: st.tpl, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
+      order: st.order, widths: st.widths, frozen: st.frozen, frozenR: st.frozenR, names: st.names, tpl: st.tpl, pkey: st.pkey, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
       dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: st.picks, tmon: st.tmon, ldOn: st.ldOn });
       drawSummary(); }
 
@@ -1512,7 +1514,7 @@
     ctx.onLeave(function () { FX.destroy(); });
     var colsBtn = el("button", { type: "button", "class": "btn sm" }, [M.icon("cols", 14), "Columns"]);
     colsBtn.addEventListener("click", function () {
-      M.menu(colsBtn, [{ label: "Build from an Excel template…", fn: openTemplate }, "-", { label: "Show / hide columns…", fn: showHideCols },
+      M.menu(colsBtn, [{ label: "Build from an Excel template…", fn: openTemplate }, { label: "Download this layout as an Excel template", fn: function () { tplDownload(colsBtn); } }, "-", { label: "Show / hide columns…", fn: showHideCols },
         { label: (st.heat ? "✓ " : "   ") + "Heat colours", fn: function () { st.heat = !st.heat; persist(); redraw(); } },
         meta.can.columns ? { label: "Column headings…", fn: editHeadings } : null,
         meta.can.columns
@@ -2336,7 +2338,8 @@
         saveViews(MV.views.concat([item]), MV.default, "Copied as “" + n + "” - yours to rename and change.").then(function () { renameNext = n; draw(); }, draw);
       }
       var renameNext = null;
-      function row(v) {
+      function row(v, t) {
+        t = t || {};
         var shared = !!(v && v.owner), key = v ? (shared ? "@" + v.owner + ":" + v.name : v.name) : null;
         var name = v ? v.name : "", isDef = v ? MV.default === key : !MV.default;
         var r = el("input", { type: "radio", name: nm, checked: isDef ? "checked" : null, title: "Open this at every login", "aria-label": "Default: " + (v ? v.name : "standard report") });
@@ -2345,6 +2348,18 @@
           text: v ? v.name : "Standard report" });
         go.addEventListener("click", function () { applyView(v); });
         var kids = [r, go];
+        // SUB-PRESET TREE (21-Dec-2026): indent + fold arrow; a sub-preset whose parent is in another section says where from
+        if (t.depth || t.kids || t.tree) {
+          var tw = el("span", { "class": "sx-ptw", style: { width: (16 + 14 * (t.depth || 0)) + "px" } });
+          if (t.kids) {
+            var fb = el("button", { type: "button", "class": "sx-pft", title: (t.open ? "Fold" : "Show") + " its " + t.kids + " sub-preset" + (t.kids === 1 ? "" : "s"), "aria-expanded": t.open ? "true" : "false", text: t.open ? "▾" : "▸" });
+            fb.addEventListener("click", function (e) { e.stopPropagation(); t.toggle(); });
+            tw.appendChild(fb);
+          } else if (t.depth) tw.appendChild(el("span", { "class": "sx-pfl", text: "└" }));
+          kids.unshift(tw);
+        }
+        if (t.kids && !t.open) kids.push(el("span", { "class": "cnt", title: t.kids + " sub-preset" + (t.kids === 1 ? "" : "s") + " folded", text: "+" + t.kids }));
+        if (t.from) kids.push(el("span", { "class": "muted tiny sx-pfr", title: "Saved as a sub-preset of “" + t.from + "”", text: "↳ from " + t.from }));
         if (shared) kids.push(el("span", { "class": "own", text: v.owner_name || v.owner, title: "Saved by " + (v.owner_name || v.owner) + " (" + v.owner + ")" }));
         if (v && st.preset === v.name) kids.push(el("span", { "class": "tag", text: "in use" }));
         var cp = v ? el("button", { type: "button", "class": "ic", title: "Copy - save it as your own preset under a new name", "aria-label": "Copy " + v.name }, [M.icon("copy", 13)]) : null;
@@ -2358,7 +2373,7 @@
             function done() {
               var n = inp.value.replace(/\s+/g, " ").trim(); if (!n || n === v.name) { draw(); return; }
               if (MV.views.some(function (x) { return x.name === n; })) { M.toast("There is already a preset called “" + n + "”.", "bad"); return; }
-              var old = v.name, views = MV.views.map(function (x) { return x.name === old ? Object.assign({}, x, { name: n }) : x; });
+              var old = v.name, views = MV.views.map(function (x) { return x.name === old ? Object.assign({}, x, { name: n }) : x.parent === old ? Object.assign({}, x, { parent: n }) : x; });
               saveViews(views, MV.default === old ? n : MV.default, "Renamed to “" + n + "”.").then(function () {
                 if (st.preset === old) { st.preset = n; persist(); drawSlicers(); } draw();
                 // 24-Nov-2026: CENTRAL-REPORTS links follow the new name (a filed preset is a link by name)
@@ -2384,12 +2399,15 @@
                 ". Everyone who opens " + (f.length === 1 ? "that folder" : "those folders") + " loses it" +
                 (others.length ? " - your folders drop the link; the other folders show it as missing to their owner" : "") + ".");
               else if (u.unknown) lines.push("CENTRAL-REPORTS could not be checked - if it is filed there, it disappears from those folders.");
+              var subs = MV.views.filter(function (x) { return x.parent === v.name; });
+              if (subs.length) lines.push("Its " + subs.length + " sub-preset" + (subs.length === 1 ? "" : "s") + " (" + subs.map(function (x) { return x.name; }).join(", ") + ") " + (subs.length === 1 ? "is" : "are") + " kept and move" + (subs.length === 1 ? "s" : "") + " up " + (v.parent ? "under “" + String(v.parent).replace(/^@[^:]*:/, "") + "”" : "to the top level") + ".");
               if (MV.default === v.name) lines.push("It opens at your login - the standard report opens instead.");
               if (st.preset === v.name) lines.push("It is the report on your screen now.");
               lines.push("This cannot be undone. To change it instead, open it and use Save preset › Update.");
               return M.confirm(f.length ? "Delete “" + v.name + "” - it is in CENTRAL-REPORTS?" : "Delete the preset “" + v.name + "”?", lines.join(" "), "Delete", true).then(function (ok) {
                 if (!ok) return;
-                var views = MV.views.filter(function (x) { return x.name !== v.name; });
+                var views = MV.views.filter(function (x) { return x.name !== v.name; }).map(function (x) {
+                  if (x.parent !== v.name) return x; var y = Object.assign({}, x); if (v.parent) y.parent = v.parent; else delete y.parent; return y; });
                 saveViews(views, MV.default === v.name ? null : MV.default, f.length ? null : "Deleted “" + v.name + "”.").then(function () {
                   if (st.preset === v.name) { st.preset = ""; persist(); drawSlicers(); }
                   if (!f.length) return;
@@ -2424,6 +2442,29 @@
         box.appendChild(hd);
         if (on) { var body = el("div", { "class": "sx-mvb" }); box.appendChild(body); fill(body); }
       }
+      // SUB-PRESETS AS A TREE (21-Dec-2026, Nikhil: "from presets we save sub presets - show them in presets as a tree view so
+      // it is easy to understand"): a preset saved from another (its parent) is listed under it, indented, with a fold arrow
+      // (▾ / ▸, remembered while the page is open), as deep as it goes. A parent in another section (a DFS report, someone
+      // else's preset) leaves it at the top of its own section with "↳ from <parent>". A search lists the matches flat, each
+      // with its parent's name.
+      function tree(b, list, keyOf, parOf) {
+        var by = {}, kids = {};
+        list.forEach(function (v) { by[keyOf(v)] = v; });
+        list.forEach(function (v) { var p = parOf(v); if (p && by[p] && p !== keyOf(v)) (kids[p] = kids[p] || []).push(v); });
+        function pname(v) { var p = parOf(v); return p ? String(p).replace(/^@[^:]*:/, "") : ""; }
+        if (q) { list.forEach(function (v) { b.appendChild(row(v, { from: pname(v) })); }); return; }
+        function put(v, depth, seen) {
+          var k = keyOf(v), ks = seen[k] ? [] : (kids[k] || []), open = !PFOLD[API + "|" + k];
+          seen[k] = 1;
+          b.appendChild(row(v, { tree: true, depth: depth, kids: ks.length, open: open, toggle: function () { PFOLD[API + "|" + k] = open; draw(); },
+            from: depth ? "" : (parOf(v) && !by[parOf(v)] ? pname(v) : "") }));
+          if (open) ks.forEach(function (c) { if (!seen[keyOf(c)]) put(c, depth + 1, seen); });
+          else (function hide(k2) { (kids[k2] || []).forEach(function (c) { var kc = keyOf(c); if (!seen[kc]) { seen[kc] = 1; hide(kc); } }); })(k);   // folded: its whole branch stays hidden
+        }
+        var seen = {};
+        list.forEach(function (v) { var p = parOf(v); if (!p || !by[p] || p === keyOf(v)) put(v, 0, seen); });
+        list.forEach(function (v) { if (!seen[keyOf(v)]) put(v, 0, seen); });   // a broken chain (a loop): still listed
+      }
       function draw() {
         M.clear(box);
         var sb = el("button", { type: "button", "class": "btn sm sx-svlink" }, [M.icon("plus", 13), st.preset ? "Save / update this report…" : "Save this report as a preset…"]);
@@ -2438,10 +2479,11 @@
         if (dfs.length) sec("dfs", "DFS reports", dfs.length, "for everyone · open · ◉ default · copy to change", function (b) { dfs.forEach(function (v) { b.appendChild(row(v)); }); });
         sec("mine", "My presets", mine.length + (stdRow ? 1 : 0), st.preset && !q ? "in use: " + st.preset : "", function (b) {
           if (stdRow) b.appendChild(row(null));
-          mine.forEach(function (v) { b.appendChild(row(v)); });
+          tree(b, mine, function (v) { return v.name; }, function (v) { return v.parent || null; });
           if (!mine.length && !q) b.appendChild(el("div", { "class": "muted tiny", style: { padding: "2px 4px 6px 26px" }, text: "None yet - set the report up, then save it (or copy one shared by others)." }));
         });
-        if (theirs.length || (!q && MV.shared.some(function (v) { return !isDfs(v); }))) sec("shared", "Shared by others", theirs.length, "open · ◉ default · copy to change", function (b) { theirs.forEach(function (v) { b.appendChild(row(v)); }); });
+        if (theirs.length || (!q && MV.shared.some(function (v) { return !isDfs(v); }))) sec("shared", "Shared by others", theirs.length, "open · ◉ default · copy to change", function (b) {
+          tree(b, theirs, function (v) { return "@" + v.owner + ":" + v.name; }, function (v) { return v.parent ? (v.parent.charAt(0) === "@" ? v.parent : "@" + v.owner + ":" + v.parent) : null; }); });
         var anyOther = false;
         (allX ? others : []).forEach(function (e) {
           var xv = XV[e.id], list = xv ? xv.list.filter(hit) : null;
@@ -2482,7 +2524,7 @@
       M.popover(anchor, [el("div", { "class": "pop-b sx-mvp" }, [find, box])]);
       if (!(M.isPhone && M.isPhone())) setTimeout(function () { find.focus(); }, 0);
     }
-    var preStd = null, secOpen = null, XV = {};   // null = not picked yet: My presets, or Shared by others when the viewer has none
+    var preStd = null, secOpen = null, XV = {}, PFOLD = {};   // null = not picked yet: My presets, or Shared by others when the viewer has none
     function saveBtn() {
       var b = el("button", { type: "button", "class": "btn sm sx-svb", title: "Save the report as it stands as one of your presets" }, [M.icon("plus", 13), "Save preset"]);
       b.addEventListener("click", function () { openSave(b); });
@@ -2494,20 +2536,28 @@
       var inp = el("input", { type: "text", maxlength: "60", placeholder: "Name this report…", value: st.preset || "", "aria-label": "Preset name" });
       var sv = el("button", { type: "button", "class": "btn sm primary" });
       var cb = el("input", { type: "checkbox", checked: st.preset && MV.default === st.preset ? "checked" : null });
+      // SUB-PRESET (21-Dec-2026): a new name saved while a preset is open is filed under it (ticked by default); Update keeps
+      // the preset where it is in the tree
+      var curKey = st.preset ? (st.pkey && (st.pkey === st.preset || st.pkey.slice(-st.preset.length - 1) === ":" + st.preset) ? st.pkey : st.preset) : "";
+      var subCb = el("input", { type: "checkbox", checked: "checked" }), subLb = el("label", { "class": "muted tiny sx-psub" }, [subCb, " save as a sub-preset of “" + st.preset + "”"]);
       function nm() { return inp.value.replace(/\s+/g, " ").trim(); }
-      function label() { sv.textContent = MV.views.some(function (x) { return x.name === nm(); }) ? "Update" : "Save"; }
+      function label() { var had = MV.views.some(function (x) { return x.name === nm(); }); sv.textContent = had ? "Update" : "Save"; subLb.style.display = curKey && !had && nm() ? "" : "none"; }
       inp.addEventListener("input", label); label();
       function save() {
         var n = nm();
         if (!n) { M.toast("Give the preset a name.", "bad"); inp.focus(); return; }
         var item = { name: n, state: snapshot(), saved_at: new Date().toISOString().slice(0, 16).replace("T", " ") }, had = MV.views.some(function (x) { return x.name === n; });
+        var was = MV.views.filter(function (x) { return x.name === n; })[0];
+        if (had && was && was.parent) item.parent = was.parent;
+        else if (!had && curKey && subCb.checked && curKey !== n) item.parent = curKey;
         var views = had ? MV.views.map(function (x) { return x.name === n ? item : x; }) : MV.views.concat([item]);
         var dflt = cb.checked ? n : (MV.default === n ? null : MV.default);
-        saveViews(views, dflt, (had ? "Updated “" : "Saved “") + n + "”" + (dflt === n ? " - it opens at every login." : ".")).then(function () { M.closePop(); st.preset = n; st.pLay = true; st.fmt = item.state.fmt; persist(); drawSlicers(); }, function () {});
+        saveViews(views, dflt, (had ? "Updated “" : "Saved “") + n + "”" + (dflt === n ? " - it opens at every login." : ".")).then(function () { M.closePop(); st.preset = n; st.pkey = n; st.pLay = true; st.fmt = item.state.fmt; persist(); drawSlicers(); }, function () {});
       }
       sv.addEventListener("click", save); inp.addEventListener("keydown", function (e) { if (e.key === "Enter") save(); });
       box.appendChild(el("div", { "class": "h" }, [el("b", { text: "Save preset" }), el("span", { "class": "muted tiny", text: MV.views.length + " saved · a new name saves a new preset" })]));
       box.appendChild(el("div", { "class": "sv", style: { borderTop: "0", marginTop: "2px", paddingTop: "2px" } }, [inp, sv]));
+      box.appendChild(subLb);
       box.appendChild(el("div", { "class": "sv2" }, [el("label", { "class": "muted tiny" }, [cb, " open at login (default)"]),
         el("span", { "class": "muted tiny", text: "Saves: view, slicers, Time / Parameter, column filters, Group by, sort, Lakh / Cr, column order, widths, frozen columns." })]));
       M.popover(anchor, [el("div", { "class": "pop-b" }, [box])]);
@@ -4156,8 +4206,9 @@
     }
     function tplFull(t) { return tplSquash(t.tiers.concat([t.name]).join(" ")); }
     // {template column index: {ci, score}} - one report column per template column, best matches first
-    function tplMatch(T, C) {
-      var mem = Object.assign({}, LAY.tplmap || {}, M.store.get(TPL_KEY, {}) || {}), byId = {};
+    function tplMatch(T, C, ids) {
+      // a downloaded template's own "V2Pulse columns" sheet (ids) first, then the map remembered from earlier uploads
+      var mem = Object.assign({}, LAY.tplmap || {}, M.store.get(TPL_KEY, {}) || {}, ids || {}), byId = {};
       var keys = C.map(function (c, ci) { byId[c.id] = ci; var ks = {}; [c.label, c.id.replace(/^(G__|_d_)/, ""), c.grp + " " + c.label].concat(c.alt || []).forEach(function (x) { ks[tplSquash(x)] = 1; }); return ks; });
       var words = C.map(function (c) { return tplWords(c.label); }), tries = [];
       T.forEach(function (t, ti) {
@@ -4191,7 +4242,8 @@
       var cancelB = el("button", { type: "button", "class": "btn sm", text: "Cancel" });
       var body = [el("div", { style: { display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" } }, [fin,
           el("label", { "class": "tiny" }, ["Sheet ", sheetSel]), el("label", { "class": "tiny", title: "The row that holds the column names (the bands above it become the headings)" }, ["Column-name row ", rowIn])]),
-        info, list,
+        info, (function () { var a = el("button", { type: "button", "class": "lk", style: { border: "0", background: "none", color: "var(--brand)", cursor: "pointer", padding: "0", fontSize: "8pt" }, text: "⤓ Download the current layout as a template - edit it in Excel and upload it here" });
+          a.addEventListener("click", function () { tplDownload(a); }); return a; })(), list,
         el("div", { "class": "muted tiny", style: { marginTop: "6px" }, text: admin ? "Apply shows the report in the template's layout only for you; then Save for everyone, Save as my preset or Discard." : "Apply shows the report in the template's layout; then Save as my preset or Discard." })];
       var dlg = M.modal("Build the report from an Excel template", body, [el("span", { "class": "sp" }), cancelB, applyB], { wide: true });
       cancelB.addEventListener("click", function () { dlg.close(); });
@@ -4209,7 +4261,7 @@
       }
       function drawList() {
         M.clear(list); list.style.display = "";
-        var T = PARSED.columns, MT = tplMatch(T, C);
+        var T = PARSED.columns, MT = tplMatch(T, C, PARSED.ids);
         PICK = T.map(function (t, i) { var m = MT[i]; return m && (m.score >= 90 || !(t.formula && t.fok)) ? C[m.ci].id : t.formula && t.fok ? "=" : ""; });
         var tb = el("tbody"), cnt = { ok: 0, warn: 0, bad: 0 };
         T.forEach(function (t, i) {
@@ -4243,24 +4295,75 @@
       rowIn.addEventListener("change", function () { load(sheetSel.value, Number(rowIn.value) || 0); });
       applyB.addEventListener("click", function () { if (PARSED) { dlg.close(); tplApply(PARSED, PICK.slice(), file ? file.name : "template"); } });
     }
+    // DOWNLOAD THE LAYOUT AS A TEMPLATE (21-Dec-2026, Nikhil: "build from Excel template is good, but require: an existing
+    // template / layout is set - download that existing template as well"): the columns as on screen (Detail order, removed
+    // columns left out), their names, heading bands, widths, [+] / [-] groups, the frozen columns, number formats and the
+    // calculated columns as Excel formulas (POST /template-xlsx, mis_template.build). Its "V2Pulse columns" sheet holds every
+    // column's id, so uploading the edited file matches each column exactly.
+    function tplDownload(btn) {
+      var cs = detailCols().filter(function (m) { return !m.tcol; }), idx = {};
+      cs.forEach(function (m, i) { idx[m.k] = i; });
+      var fm = Object.assign({}, (meta.config && meta.config.formats) || {}, st.fmt || {});
+      function xlNum(m, n) {
+        n = n || {}; var cat = n.cat || (m.f === "p" ? "pct" : null);
+        if (m.f === "t" || cat === "txt" || m.blank) return null;
+        if (cat === "gen") return "General";
+        var dec = n.dec !== undefined ? n.dec : cat === "pct" ? 1 : m.f === "x" ? 2 : 0;
+        var body = (n.sep === "none" || cat === "pct" ? "0" : "#,##0") + (dec ? "." + "000000".slice(0, dec) : "") + (cat === "pct" ? "%" : "");
+        return n.neg === "paren" ? body + ";(" + body + ")" : body;
+      }
+      var fz = 0; cs.some(function (m) { if (st.frozen[m.k]) { fz++; return false; } return true; });
+      var cols = cs.map(function (m) {
+        var g = groupOf(m.k), tiers = g < 0 ? [] : String(GRPS[g].name).split(" / ").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 2), f = null;
+        if (m.blank && m.blank.xf) {   // a template formula V2Pulse could not work out: back as it was
+          var xok = true, xs = String(m.blank.xf).replace(/\{([A-Za-z0-9_@]+)\}/g, function (_x, k) { if (idx[k] === undefined) { xok = false; return "0"; } return "{#" + idx[k] + "}"; });
+          if (xok) f = xs;
+        } else if (m.calc && m.calc.expr) {
+          // a % formula holds 0-100 here (the upload multiplied an Excel ratio by 100): back to Excel's fraction
+          var ex = String(m.calc.expr), pm = ex.match(/^\((.*)\) \* 100$/), ok = true;
+          if (m.f === "p") ex = pm ? pm[1] : "(" + ex + ") / 100";
+          ex = ex.replace(/\{([A-Za-z0-9_]+)\}/g, function (_x, k) { if (idx[k] === undefined) { ok = false; return "0"; } return "{#" + idx[k] + "}"; });
+          if (ok) f = ex;
+        }
+        return { id: m.k, name: String(m.l || m.k).replace(/\s+/g, " "), tiers: tiers, fold: !!OUT[m.k], formula: f, num: xlNum(m, fm[m.k] && fm[m.k].num),
+          width: st.widths[m.k] || (m.f === "t" ? ((P.wideDims || []).indexOf(m.src) >= 0 ? 160 : 90) : COL_W) };
+      });
+      M.action(btn, "Building…", function () {
+        return M.download("POST", API + "/template-xlsx", { title: P.title + (st.preset ? " - " + st.preset : ""), sheet: P.stem || "TEMPLATE", freeze: fz, cols: cols }, (P.stem || "REPORT") + "_TEMPLATE.xlsx");
+      });
+    }
     // the template as the page's state (shown only to this viewer until saved); what was on screen is kept to Discard back to
     function tplApply(R, pick, fname) {
       var T = R.columns, idOf = {}, kind = {}, pctCol = {};
       T.forEach(function (t, i) { var p = pick[i]; kind[t.col] = p; pctCol[t.col] = !!(t.num && t.num.cat === "pct");
         if (p !== "-") idOf[t.col] = p === "" ? "B_TPL_" + t.col : p === "=" ? "C_TPL_" + t.col : p; });
-      var calcs = [], labels = {}, order = [], widths = {}, outline = {}, hidden = {}, frozen = {}, nums = {}, vals = [], groups = [], tplmap = {}, lastId = null, bad = 0;
+      var calcs = [], labels = {}, order = [], widths = {}, outline = {}, hidden = {}, frozen = {}, nums = {}, vals = [], groups = [], tplmap = {}, lastId = null, bad = 0, byL = {};
+      T.forEach(function (t) { byL[t.col] = t; });
+      // a formula column in V2Pulse terms: another formula column it uses is written out in full (MY GAP % = MY GAP / Fix ->
+      // (FINAL AUTO FIX - Fix) / Fix), so it works as one calculated column; null = it cannot be worked out here
+      function xpr(L, seen) {
+        var t = byL[L]; if (!t || !t.formula || !t.fok || seen[L]) return null; seen[L] = 1;
+        var ok = true, leaf = [], e = String(t.formula).replace(/\{@([A-Z]+)\}/g, function (_x, R) {
+          var k = kind[R];
+          if (k === "=") { var sub = xpr(R, Object.assign({}, seen)); if (!sub) { ok = false; return "0"; } leaf = leaf.concat(sub.leaf); return "(" + sub.e + ")"; }
+          if (!k || k === "-" || k === "" || /^_d_/.test(k)) { ok = false; return "0"; }
+          leaf.push(R); return "{" + idOf[R] + "}"; });
+        return ok ? { e: e, leaf: leaf } : null;
+      }
+      T.forEach(function (t, i) { if (pick[i] === "=" && !xpr(t.col, {})) idOf[t.col] = "B_TPL_" + t.col; });
+      // the template's own formula of a column kept blank, its columns as V2Pulse ids - written back by the download
+      function xfOf(t) { return t.formula ? String(t.formula).replace(/\{@([A-Z]+)\}/g, function (x, R) { return idOf[R] ? "{" + idOf[R] + "}" : x; }) : undefined; }
       T.forEach(function (t, i) {
         var p = pick[i], id = idOf[t.col];
         if (!id) { lastId = null; return; }
         if (p === "=") {
-          var ok = !!(t.formula && t.fok), allPct = true;
-          var expr = String(t.formula || "").replace(/\{@([A-Z]+)\}/g, function (_x, L) { var k = kind[L];
-            if (!k || k === "-" || k === "" || k === "=" || /^_d_/.test(k)) { ok = false; return "0"; } if (!pctCol[L]) allPct = false; return "{" + idOf[L] + "}"; });
+          var x = xpr(t.col, {});
           // a % column holds 0-100 in V2Pulse, a fraction in Excel: a ratio shown as % is multiplied by 100 (not when it only
           // combines % columns, e.g. GR% - LY GR%)
-          if (ok) calcs.push({ id: id, name: t.name, expr: pctCol[t.col] && !allPct ? "(" + expr + ") * 100" : expr, f: pctCol[t.col] ? "p" : "x" });
-          else { bad++; id = idOf[t.col] = "B_TPL_" + t.col; calcs.push({ id: id, name: t.name }); }
-        } else if (p === "") calcs.push({ id: id, name: t.name });
+          var allPct = !!(x && x.leaf.length && x.leaf.every(function (L) { return pctCol[L]; }));
+          if (x) calcs.push({ id: id, name: t.name, expr: pctCol[t.col] && !allPct ? "(" + x.e + ") * 100" : x.e, f: pctCol[t.col] ? "p" : "x" });
+          else { bad++; calcs.push({ id: id, name: t.name, xf: xfOf(t) }); }
+        } else if (p === "") calcs.push({ id: id, name: t.name, xf: xfOf(t) });
         else { labels[id] = t.name; if (id.indexOf("_d_") !== 0) vals.push(id); tplmap[tplFull(t)] = id; }
         order.push(id);
         if (t.width) widths[id] = Math.max(30, Math.min(600, t.width));

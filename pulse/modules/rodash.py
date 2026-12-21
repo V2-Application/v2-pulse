@@ -154,8 +154,19 @@ SQL["trf0617"] = ("PLANT", "with m as (select max(TRF_DATE) L from " + CART + " 
 # Read through PULSE.V_HR_RETAIL_ONE_LINER (its ST_STATUS = GOLD.V_MIS_NAV_STORE_STATUS, latest row per store): the service role reads the PULSE schema only
 STM = "V2RETAIL.PULSE.V_HR_RETAIL_ONE_LINER"
 ACTIVE_STATUS = ("ACTIVE",)
-SQL["active"] = ("upper(trim(ST_CD))", "select upper(trim(ST_CD)) ST, max(upper(trim(ST_STATUS))) S from " + STM + " where %s group by 1")
-KEYS = {"trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
+# 21-Dec-2026 STAFF DRESS card + report (rocards "sdress"): retail app checklist DAILY ATTENDANCE SUMMURY dress answers, PULSE.V_STAFF_DRESS_DAY
+# (snowflake/staff-dress). TD = the latest day at least 100 stores filled (the day's checklist fills through the day); MTD = the 1st to TD.
+# MTD sums staff-days (present / in uniform); the uniform BGT / dress available are stock-like and shown for TD only. E / EN / ED = TD filler.
+SDRESS = "V2RETAIL.PULSE.V_STAFF_DRESS_DAY"
+SQL["sdress"] = ("ST_CD", "with m as (select max(REPORT_DATE) L from (select REPORT_DATE from " + SDRESS + " where REPORT_DATE >= dateadd(day, -10, current_date())"
+                          " group by 1 having count(*) >= 100))"
+                          " select ST_CD, to_varchar(max(m.L)) L, count_if(REPORT_DATE = m.L) TD_F, count(*) MTD_F, day(max(m.L)) DAYS, " + ", ".join(
+    "sum(iff(REPORT_DATE = m.L, coalesce(%s, 0), 0)) TD_%s" % (f, f) for f in ("UNIF_BGT", "DRESS_AVL", "TD_BGT", "PRES", "IN_UNIF", "WO_UNIF", "MG_UNIF_BGT", "MG_UNIF_ACT", "MG_IN_UNIF")) + ", " +
+    ", ".join("sum(coalesce(%s, 0)) MTD_%s" % (f, f) for f in ("PRES", "IN_UNIF", "WO_UNIF", "MG_IN_UNIF")) +
+    ", max(iff(REPORT_DATE = m.L, FILLED_ECODE, null)) E, max(iff(REPORT_DATE = m.L, FILLED_NAME, null)) EN, max(iff(REPORT_DATE = m.L, FILLED_DESIG, null)) ED"
+    " from " + SDRESS + ", m where REPORT_DATE between date_trunc('month', m.L) and m.L and %s group by ST_CD")
+SQL["active"] = ("upper(trim(ST_CD))","select upper(trim(ST_CD)) ST, max(upper(trim(ST_STATUS))) S from " + STM + " where %s group by 1")
+KEYS = {"sdress": "ST_CD", "trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
 ACCESS = {"mrst": (MRST, "MRST one liner"), "cart": (CART, "C-article report"), "trf0617": (CART, "C-article report"), "cstr": (CART, "C-article report"), "ssn": (HERO, "hero sales report"),
           "prd0005": (PRD5, "store 0005 PRD report"), "grts": (PRD5, "store 0005 PRD report"), "joined": (EMP, "HR employee master"), "stock": (INV, "MIS stock report"),
           "v01": (V01, "V01 pending report"), "v02": (INV, "MIS stock report"), "v02s": (INV, "MIS stock report")}

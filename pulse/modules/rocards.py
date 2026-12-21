@@ -207,6 +207,29 @@ def _mgrsc(B, st):
     return out
 
 
+_SD_TD = ("UNIF_BGT", "DRESS_AVL", "PRES", "IN_UNIF", "WO_UNIF", "MG_UNIF_BGT", "MG_UNIF_ACT", "MG_IN_UNIF")
+_SD_MTD = ("PRES", "IN_UNIF", "WO_UNIF", "MG_IN_UNIF")
+
+
+def _sdress(B, st):
+    """STAFF DRESS (21-Dec-2026): retail app checklist DAILY ATTENDANCE SUMMURY dress answers per store (rodash "sdress"). Every active
+    store is in the budget (B = 1 store, SDB = store-days to the TD date), also those that filled nothing."""
+    out, days = {}, 0
+    for s in _rows(B, "sdress"):
+        days = max(days, int(_num(s.get("DAYS"))))
+        f = {"F": s.get("TD_F"), "MF": s.get("MTD_F")}
+        f.update({"T_" + k: s.get("TD_" + k) for k in _SD_TD})
+        f.update({"M_" + k: s.get("MTD_" + k) for k in _SD_MTD})
+        _add(out, _up(s.get("ST_CD")), f)
+    for code in st:
+        _add(out, code, {"B": 1, "SDB": days})
+    return out
+
+
+def _sdress_text(B):
+    return {_up(s.get("ST_CD")): {"L_FE": s.get("E") or "", "L_FN": s.get("EN") or "", "L_FD": s.get("ED") or ""} for s in _rows(B, "sdress")}
+
+
 def _m(a, name, fmt="num", f=None, calc=None, grp=None, rules=None, omit=False):
     c = {"col": a, "groups": [grp] if grp else [], "name": name, "fmt": fmt}
     if f:
@@ -327,6 +350,26 @@ CARDS = {
               "note": "Karma checklists SCORECARD FOR CM / ZM (PULSE.V_RODASH_MGR_SCORECARD), this month (IST), last month alongside. A scorecard is "
                       "placed by its store, else its cluster / zone, else its manager as the store master's CM / zonal head; one not placed counts "
                       "in TOTAL only. BGT = clusters (CM) and zones (ZM) in scope. Store wise = scorecards filed with a store code."},
+    "sdress": {"title": "STAFF DRESS", "per_store": _sdress, "src": ("sdress",), "text": _sdress_text, "folder": "/HO/STAFF DRESS",
+               "text_cols": [("L_FE", "FILLED BY E-CODE"), ("L_FN", "FILLED BY NAME"), ("L_FD", "FILLED BY DESIG")],
+               "cols": [_m("B", "STORES (BGT)", f="B", grp="TD"), _m("F", "STORES FILLED", f="F", grp="TD"),
+                        _m("FP", "FILLED %", "pct", calc=_r("F", "B"), grp="TD"),
+                        _m("UB", "UNIFORM BGT (2 PER STAFF)", f="T_UNIF_BGT", grp="TD"), _m("DA", "DRESS AVAILABLE", f="T_DRESS_AVL", grp="TD"),
+                        _m("DG", "DRESS GAP (BGT - AVL)", calc="UB - DA", grp="TD"), _m("DP", "DRESS AVL %", "pct", calc=_r("DA", "UB"), grp="TD"),
+                        _m("PR", "PRESENT STAFF", f="T_PRES", grp="TD"), _m("IU", "IN UNIFORM", f="T_IN_UNIF", grp="TD"),
+                        _m("WU", "WITHOUT UNIFORM", f="T_WO_UNIF", grp="TD"), _m("UP", "IN UNIFORM %", "pct", calc=_r("IU", "PR"), grp="TD"),
+                        _m("MB", "MGMT UNIFORM BGT", f="T_MG_UNIF_BGT", grp="TD"), _m("MA", "MGMT UNIFORM ACT", f="T_MG_UNIF_ACT", grp="TD"),
+                        _m("MI", "MGMT IN UNIFORM", f="T_MG_IN_UNIF", grp="TD"),
+                        _m("SDB", "STORE-DAYS (BGT)", f="SDB", grp="MTD"), _m("MF", "STORE-DAYS FILLED", f="MF", grp="MTD"),
+                        _m("MFP", "FILLED %", "pct", calc=_r("MF", "SDB"), grp="MTD"),
+                        _m("MP", "PRESENT STAFF-DAYS", f="M_PRES", grp="MTD"), _m("MIU", "IN UNIFORM STAFF-DAYS", f="M_IN_UNIF", grp="MTD"),
+                        _m("MWU", "WITHOUT UNIFORM STAFF-DAYS", f="M_WO_UNIF", grp="MTD"),
+                        _m("MUP", "IN UNIFORM %", "pct", calc=_r("MIU", "MP"), grp="MTD"),
+                        _m("MMI", "MGMT IN UNIFORM STAFF-DAYS", f="M_MG_IN_UNIF", grp="MTD")],
+               "note": "Retail app Karma checklist DAILY ATTENDANCE SUMMURY, filled by each store every day (staff dress questions from "
+                       "23-Nov-2026), PULSE.V_STAFF_DRESS_DAY. TD = the latest day at least 100 stores filled; MTD = the 1st of the month to TD. "
+                       "Uniform BGT = 2 per staff as per hierarchy; dress available = the store's count; in uniform % = staff in uniform / present "
+                       "staff. MTD sums staff-days. BGT = active stores (store-days = stores x days to TD). Store wise: who filled the TD checklist."},
 }
 for _c in ("BA", "AA"):
     next(x for x in CARDS["mgrsc"]["cols"] if x["col"] == _c)["dp"] = 1
@@ -363,7 +406,8 @@ def _labels(L):
 def _spec(code, card):
     sheets = []
     for L in LEVELS:
-        cols = _labels(L) + ([] if L == "STORE" else [_m("NST", "STORES", f="__N", grp=None)]) + [dict(c) for c in card["cols"]]
+        txt = [{"col": c, "groups": [], "name": n, "fmt": "text", "bg": _BG} for c, n in card.get("text_cols") or []] if L == "STORE" else []
+        cols = _labels(L) + txt + ([] if L == "STORE" else [_m("NST", "STORES", f="__N", grp=None)]) + [dict(c) for c in card["cols"]]
         sheets.append({"key": L, "sheet": "%s WISE" % L, "kind": "one", "title": "%s · %s WISE" % (card["title"], L), "group": "",
                        "link_title": "%s — %s" % (card["title"], "Store wise" if L == "STORE" else L.title() + " wise (HO)"),
                        "depth": 1 + max(len(c.get("groups") or []) for c in cols), "store_col": "ST_CD" if L == "STORE" else None,
@@ -382,7 +426,7 @@ class CardPack(Pack):
     def __init__(self, code, card):
         self.card = card
         super().__init__("rocard-" + code, "/api/v1/ro-card/" + code, "/ro-card/" + code, _spec(code, card),
-                         {"": "/RETAIL OPS DASHBOARD/CARD REPORTS/" + card["title"]}, [], card["title"], new_folders=True)
+                         {"": card.get("folder") or "/RETAIL OPS DASHBOARD/CARD REPORTS/" + card["title"]}, [], card["title"], new_folders=True)
 
     def _levels(self, s):
         return False   # every level a sheet of its own
@@ -431,6 +475,7 @@ class CardPack(Pack):
     def _rows(self, s, L, B, mine, vals):
         nlab = sum(1 for c in s["columns"] if c["col"].startswith("L_") or c["col"] == "ST_CD")
         zn, cn = _heads(B)
+        txt = self.card["text"](B) if L == "STORE" and self.card.get("text") else {}
         groups, tot, c1, z1 = {}, {}, set(), set()
 
         def put(k, a, f):
@@ -467,6 +512,9 @@ class CardPack(Pack):
             lab = {"TERRITORY": [a["territory"]], "ZONE": [a["territory"], a["zone"], zn.get(a["zone"], "")],
                    "CLUSTER": [a["territory"], a["zone"], zn.get(a["zone"], ""), a["cluster"], cn.get(a["cluster"], "")],
                    "STORE": [a["territory"], a["zone"], a["cluster"], k[-1], a["name"], a["state"]]}[L]
+            if L == "STORE" and self.card.get("text_cols"):   # text columns of the store sheet (STAFF DRESS: who filled it)
+                tx = txt.get(k[-1]) or {}
+                lab += [tx.get(c, "") for c, _n in self.card["text_cols"]]
             body.append(self._line(s, lab, groups[k]["f"]))
         if not body:
             return []
