@@ -42,7 +42,7 @@ ROOTS = {
 }
 TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
 ART_RE = re.compile(r"^\d{10,18}$")   # digits only: nothing else ever reaches the path
-PREVIEW_SIZES = {96}                  # ?w= values allowed (pulse-hwphoto.js asks 96 for its 44 px thumbnails)
+PREVIEW_SIZES = {96, 480}             # ?w= values allowed (pulse-hwphoto.js: 96 = thumbnail, 480 = hover preview)
 THUMB_DIR = os.environ.get("PULSE_HO_WH_THUMB_DIR") or os.path.join(tempfile.gettempdir(), "pulse-hwphoto")
 REMOTE_BASE = (os.environ.get("PULSE_HO_WH_PHOTO_URL") or "https://articlecreated.v2retail.net").rstrip("/")
 REMOTE_DIRS = {"fab": "V2-PULSE-FABRIC_ARTICLE", "acc": "V2-PULSE-ACCESSORIES_ARTICLE", "body": "V2-PULSE-BODY_ARTICLE"}
