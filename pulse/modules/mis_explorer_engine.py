@@ -1194,6 +1194,10 @@ class Explorer:
         return [self.weigh[1](t) for t in sel]
 
     def _first_sort(self, keys, fallback):
+        # 21-Dec-2026 (INVENTORY SUMMARY, opt-in): sort_re "^$" = no default measure - rows in code order (the fallback:
+        # "label" for the tree, the first grain column for flat rows), e.g. movement lines 000 opening .. 999 closing
+        if self.sort_re.pattern == "^$":
+            return fallback
         return next((k for k in keys if self.sort_re.match(k)), keys[0] if keys else fallback)
 
     def detail_dims(self, cat):

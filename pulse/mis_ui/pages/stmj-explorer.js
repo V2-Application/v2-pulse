@@ -6660,7 +6660,12 @@
       asnhold2d: ["AH", "ASN ON HOLD > 2 DAYS", "> 2"],     // 21-Dec-2026 B&M > T&A > ASN (CRNT STAT ASN On Hold)
       asnrej2d: ["AX", "ASN REJECTED > 2 DAYS", "> 2"],     // 21-Dec-2026 B&M > T&A > ASN (CRNT STAT ASN Rejected)
       rfqc2d: ["RQ", "RFQC > 2 DAYS BUT GOODS NOT QC", "> 2"],     // 21-Dec-2026 B&M > T&A > QC (CRNT STAT RFQC Done)
-      qcdone1d: ["QD", "QC DONE > 1 DAYS BUT ASN NOT APPLY", ">= 1"] };   // 21-Dec-2026 B&M > T&A > QC (CRNT STAT QC Pass Done)
+      qcdone1d: ["QD", "QC DONE > 1 DAYS BUT ASN NOT APPLY", ">= 1"],
+      transit4d: ["IT", "GOODS IN TRANSIT > 4 DAYS BUT GOODS NOT RECEIVED", "> 4"],
+      gategrc2d: ["GG", "GATE ENTRY > 2 DAYS BUT GOODS NOT GRC", "> 2"],
+      pocr1d: ["PC", "PO CREATED > 1 DAYS", ">= 1"],
+      faborder45d: ["FO", "FABRIC ORDER > 45 DAYS", "> 45"],
+      fabrcv3d: ["FR", "FABRIC RECEIVED > 3 DAYS", "> 3"] };   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Receive Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Order Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT PO Create Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT Gate Entry Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT In Transit Done)   // 21-Dec-2026 B&M > T&A > QC (CRNT STAT QC Pass Done)
     Object.keys(P1V).forEach(function (k) { var g = P1V[k], f = {}; f[g[0] + "_STD"] = [g[2]]; RPT[k] = { t: g[1], f: f }; });
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "clr"; }
     function rs(v) { return "Rs " + M.compact(Number(v || 0)); }
@@ -6803,7 +6808,7 @@
     })();
     // 18-Dec-2026 (B&M > T&A > PP, user: "ADD a new column with name OVER-AGING in these 2 reports"): the server column
     // x_over_aging (report date - C STAT DATE, mis_tna_grc_explorer.py) shows only on these views, hidden on every other
-    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1 };
+    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1 };
     (function () {
       var fh0 = P.forceHid;
       P.forceHid = function () { var o = Object.assign({}, fh0 ? fh0() || {} : {}); o.x_over_aging = OVER_AGING_VIEWS[rk()] ? 0 : 1; return o; };
@@ -6820,7 +6825,7 @@
     // same grid through the server's second explorer (mis_tna_grc_explorer.py EXP_PP) - own "Save for everyone" layout,
     // which only V20888 may save; every other view keeps the shared T&A GRC layout
     // 21-Dec-2026 (user: ASN APPLY > 1 DAYS BUT ASN NOT APPROVED "format and columns like PP"): + asnapply1d on the PP layout
-    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1 };
+    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1 };
     Object.defineProperty(P, "api", { get: function () { return PP_VIEWS[rk()] ? "/api/v1/mis/tna-grc-pp-explorer" : "/api/v1/mis/tna-grc-explorer"; } });
     register("tna-grc-explorer", P);
   })();
@@ -7758,6 +7763,64 @@
     register("hr-local-bgv", P);
   })();
 
+  // ── INVENTORY SUMMARY (21-Dec-2026, V64150: "stock opening stock, purchase, sale, closing detailed report; hierarchy PLANT > SLOC >
+  // MJ_CAT > MJ_CAT DESCRIPTION > MOVEMENT IN-OUT; in Inventory REPORTS > INVENTORY SUMMARY; data in Snowflake"). Stores only, one
+  // month at a time (the Month pick), qty + value. Server pulse/modules/mis_inv_stk_summary_explorer.py over
+  // PULSE.INV_STK_SUMMARY_MONTH (snowflake/warehouse/inventory-summary/inv_stk_summary.sql). Rows in code order (no default
+  // sort): movement lines 000 OPENING .. 998 STOCK DIFFERENCE .. 999 CLOSING.
+  (function () {
+    if (!document.getElementById("invss-css")) document.head.appendChild(el("style", { id: "invss-css",
+      text:
+        "html[data-invss] table.sx thead th{background:#DAE3F3!important;color:#000!important;border-color:#000!important;font-weight:700;font-family:Calibri,sans-serif}" +
+        "html[data-invss] table.sx thead th .nm,html[data-invss] table.sx thead th .ic button{color:#000!important}" +
+        "html[data-invss] table.sx thead th.grp{background:#DAE3F3!important;color:#000!important}" +
+        "html[data-invss] table.sx thead tr.sx-olr th{background:var(--surface)!important}" +
+        "html[data-invss] table.sx tr.sx-tot td{background:#E2EFDA!important;color:#000;font-weight:700}" +
+        "html[data-invss] table.sx tbody td{border-color:#000!important}" +
+        "html[data-invss] table.sx th.sx-blk,html[data-invss] table.sx td.sx-blk,html[data-invss] table.sx th.sx-ydiv,html[data-invss] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" }));
+    if (/^\/mis\/inv-stk-summary/.test(location.pathname)) document.documentElement.setAttribute("data-invss", "1");
+    var P = Object.assign({}, SHARED, {
+      api: "/api/v1/mis/inv-stk-summary", short: "Inventory summary", frozen0: "_d_PLANT",
+      dimNames: { PLANT_NAME: "PLANT NAME", SLOC_DESC: "SLOC NAME", MJ_CAT_DESC: "MJ_CAT DESCRIPTION", MOVE_CODE: "MOVE CODE", MOVEMENT: "MOVEMENT IN-OUT" },
+      stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
+      dividerBefore: ["m_open_q", "m_pur_q", "m_sale_q", "m_oth_in_q", "m_oth_out_q", "m_diff_q", "m_close_q"],
+      storeH: ["COMPANY", "PLANT", "SLOC", "MJ_CAT", "MJ_DESC", "MOVE"], storeAttrH: [],
+      prodH: ["MJ_CAT", "MJ_DESC", "MOVE"], attrH: [],
+      storePill: "Plant", prodPill: "Maj-cat",
+      wideDims: ["PLANT_NAME", "SLOC_DESC", "MJ_CAT_DESC", "MOVEMENT"],
+      sub: "Store stock for the month: OPENING (previous month end) + PURCHASE (101) - SALE (251 less 252) + OTHER IN - OTHER OUT + STOCK DIFFERENCE = CLOSING (month end / latest day), qty and value, from the SAP stock snapshot and material documents.",
+      grain: "store", allName: "all stores", rowLabel: "lines",
+      quickF: ["PLANT", "SLOC", "MJ_CAT", "MOVE"],
+      qtyUnit: false, qtyIds: [],
+      sortRe: /^$/, notBuilt: "The inventory summary table is not loaded yet.",   // matches no column: rows stay in code order
+      presetLabels: { store: "PLANT › SLOC › MJ_CAT › MJ_CAT DESCRIPTION › MOVEMENT", product: "MJ_CAT › MOVEMENT" },
+      searchPh: "Jump to plant, SLOC, maj-cat, movement…",
+      rebuildTitle: "Refresh the current and the previous month now", rebuildAsk: ["Refresh inventory summary?", "Rebuilds the current and the previous month from SAP (a few minutes)."],
+      tileKeys: ["As of", "Stores", "Opening", "Purchase", "Sale", "Closing"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        var cr = function (x) { return "₹" + (Number(x || 0) / 1e7).toFixed(2) + " Cr"; };
+        return [asOfTile(ready, "SAP stock"),
+          { k: "Stores", v: n(v.T_ST), s: "plants" },
+          { k: "Opening", v: cr(v.T_OPEN_V), s: n(v.T_OPEN_Q) + " qty" },
+          { k: "Purchase", v: cr(v.T_PUR_V), s: n(v.T_PUR_Q) + " qty (101)" },
+          { k: "Sale", v: cr(v.T_SALE_V), s: n(v.T_SALE_Q) + " qty (251 - 252)" },
+          { k: "Closing", v: cr(v.T_CLOSE_V), s: n(v.T_CLOSE_Q) + " qty" }];
+      },
+      init: function (st, LV) {
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["PLANT", "SLOC", "MJ_CAT", "MJ_DESC", "MOVE"].filter(function (k) { return LV[k]; });
+        st.fopen = true;   // the Filters row (with the Month pick) starts open
+        st.sort = null; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.fitAlways = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.xlTitle = "INVENTORY-SUMMARY-";
+    Object.defineProperty(P, "stateKey", { get: function () { return "invss2.state"; } });
+    Object.defineProperty(P, "title", { get: function () { return "INVENTORY SUMMARY"; } });
+    Object.defineProperty(P, "stem", { get: function () { return "INVENTORY_SUMMARY"; } });
+    register("inv-stk-summary", P);
+  })();
+
   // ── DESIGNATION WISE SALARY GAP REPORT (14-Dec-2026, V64150: the Retail HR Excel 2.82 DESIGNATION WISE HIGH SALARY GAP "in the
   // tree format", the previous month by itself). Server pulse/modules/mis_hr_salary_gap_explorer.py over PULSE.HR_SALARY_MONTHLY
   // (HRMS payroll). Each store employee's month CTC vs the average CTC of the same state + designation; the Excel's
@@ -8396,9 +8459,10 @@
     // the same report on that range"): the HL column of parameters that have their own report holds the link (new tab):
     // every row shows "HL" (Pinku picture), the tooltip names the range (Pinku later: "keep the link in the HL column, not in range"). Range rows add &rng=<range> -> the report's grid opens with DEGREE RANGE = that range.
     // Preview: same gate as the row fold (RF_ALL / RF_PREVIEW).
-    var GAP_RPT = { "1": "5f1258bd-4413-46aa-a6d9-92d3a264c292", "3": "30170ba2-08dd-4748-9816-e6b6871f13d9",
-      "4": "9a9a29c4-3d12-4e1b-84cd-bf4aa538bf98", "19": "5bf7edc1-5341-4d44-bb7e-d795f8f2ab00",
-      "20": "608f607e-ecb2-43bf-b2f6-9b94d01fe86b", "21": "6b156773-2cab-4bcd-8dac-e642d7aa65f7" };
+    // 21-Dec-2026: #3 DELIVERY DATE OVERDUE, #19 ASN NOT REQUESTED, #20 ASN RECEIVED BUT NOT APPROVED, #21 ASN REJECTED reports
+    // deleted from V2Pulse (V65022: "delete all this report") - no HL link for those parameters now
+    // 21-Dec-2026 (later): #4 PO DELIVERY DT REVISED deleted too - no HL link for it
+    var GAP_RPT = { "1": "5f1258bd-4413-46aa-a6d9-92d3a264c292" };
     // 03-Dec-2026: #5-15 process-delay reports (drafts, tna-grc ?rpt= fabbook .. dcdel)
     GAP_RPT["5"] = "ac20a5fb-64c3-4566-a8a4-502ada7cddb9";
     GAP_RPT["6"] = "bc4bd1f4-1f12-468c-a179-9fbab8daf379";

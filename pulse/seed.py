@@ -169,6 +169,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_gnd_gap_report.sql",   # 15-Dec-2026: + Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (/mis/gnd-gap)
                      "add_bm_hr_attendance_folder.sql",   # 15-Dec-2026: + B&M > HR: attendance trend / daily dashboards + LAST PUNCH VS. SEPERATION gap
                      "add_bm_ho_warehouse_folder.sql",   # 18-Dec-2026: + B&M > HO WAREHOUSE (after INVENTORY/STK), for the ZCRATE_RH01_FILE reports
+                     "add_inv_stk_summary.sql",   # 21-Dec-2026: + Inventory > REPORTS > INVENTORY SUMMARY: tree /mis/inv-stk-summary + ONE LINER
                      "add_bm_ho_warehouse_reports.sql",   # 18-Dec-2026: there: ONE LINER, DASHBOARD, OUTPUT REPORT, GAP REPORT (PULSE.V_HO_WH_INVENTORY)
                      "add_hr_offer_gap_report.sql",   # 15-Dec-2026: Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT
                      "add_hr_offer_reports.sql",   # 15-Dec-2026: + OFFER LETTER TAT / ACCEPTANCE / OFFER OR NOT JOIN gap reports there
