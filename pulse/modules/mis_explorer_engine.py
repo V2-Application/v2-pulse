@@ -556,7 +556,13 @@ def _clean_layout(lay):
             groups.append({"name": name, "cols": cols})
     # HIDDEN (17-Dec-2026, user: "Save for everyone in Show / hide columns"): {column id: 1} the admin hid for everyone
     hidden = {str(k): 1 for k, v in list((lay.get("hidden") or {}).items())[:800] if v and _ID.match(str(k))}
-    return {"order": order, "frozen": frozen, "widths": widths, "groups": groups, "outline": outline, "hidden": hidden}
+    # TEMPLATE MAP (21-Dec-2026): {template column name, squashed: column id} - remembered for the next template upload
+    tplmap = {str(k)[:120]: str(v) for k, v in list((lay.get("tplmap") or {}).items())[:800]
+              if isinstance(v, str) and _ID.match(v) and re.match(r"^[A-Z0-9]{1,120}$", str(k))}
+    out = {"order": order, "frozen": frozen, "widths": widths, "groups": groups, "outline": outline, "hidden": hidden}
+    if tplmap:
+        out["tplmap"] = tplmap
+    return out
 
 
 def _tree_xlsx(req, formats):
@@ -1527,6 +1533,26 @@ class Explorer:
     def _routes(self):
         r, ex = self.router, self
 
+        # REPORT TEMPLATE (21-Dec-2026): an Excel template's heading block, for the page's "Build from an Excel template"
+        # (mis_template.py). Reads only - nothing is saved here; the page saves the layout through /config or a preset.
+        try:
+            import python_multipart  # noqa: F401  (multipart uploads; without it the page says the upload is unavailable)
+            from fastapi import File, Form, UploadFile
+            _uploads = True
+        except ImportError:
+            _uploads = False
+        if _uploads:
+            @r.post("/template")
+            async def template(file: UploadFile = File(...), sheet: str = Form(""), nameRow: int = Form(0),
+                               ctx: Ctx = Depends(require(VIEW))):
+                from starlette.concurrency import run_in_threadpool
+                from . import mis_template
+                data = await file.read()
+                try:
+                    return await run_in_threadpool(mis_template.parse, data, sheet or None, nameRow or None)
+                except ValueError as e:
+                    raise HTTPException(400, str(e))
+
         @r.get("/meta")
         def meta(refresh: int = 0, ctx: Ctx = Depends(require(VIEW))):
             m = ex.meta_fn(bool(refresh))
@@ -1562,6 +1588,10 @@ class Explorer:
                       if (str(k) in cols or re.match(r"^_d_[A-Z0-9_]{1,40}$", str(k)) or re.match(r"^M[12]__[A-Z0-9_]{1,70}$", str(k)) or _CALC_ID.match(str(k)))
                   and isinstance(v, str) and v.strip()}   # M1__ / M2__: the page's month columns
             layout = _clean_layout(req.layout if req.layout is not None else cur_cfg.get("layout"))
+            if req.layout is not None and "tplmap" not in req.layout:   # a layout save keeps the remembered template map
+                keep = _clean_layout({"tplmap": (cur_cfg.get("layout") or {}).get("tplmap")}).get("tplmap")
+                if keep:
+                    layout["tplmap"] = keep
             formats = clean_formats(req.formats if req.formats is not None else cur_cfg.get("formats"))
             calcs = _clean_calcs(req.calcs if req.calcs is not None else cur_cfg.get("calcs"))
             conn = ex.connect(compute=False)

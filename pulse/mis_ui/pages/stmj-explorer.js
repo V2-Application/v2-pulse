@@ -154,7 +154,7 @@
       ".sx-rz:hover,.sx-rz.on{background:var(--brand-2)}",
       "table.sx td.frz,table.sx th.frz{position:sticky;z-index:1;background:var(--surface)}",
       "table.sx thead th.frz{z-index:4;background:var(--surface-3)}",
-      "table.sx tr.tot td.frz{background:var(--surface-2)}table.sx th.frz.last,table.sx td.frz.last{border-right:2px solid var(--line)}",
+      "table.sx tr.tot td.frz{background:var(--surface-2)}table.sx th.frz.last,table.sx td.frz.last{border-right:2px solid var(--line)}table.sx th.frzr0,table.sx td.frzr0{border-left:2px solid var(--line)}",
       "table.sx td{overflow:hidden;text-overflow:ellipsis}",
       // a column made narrow WRAPS its heading onto more lines; the rows stay on ONE line (2026-11-04, user: wrap at
       // column level only) - long text is cut with … and shows in full on hover (td.dim / .sx-name carry a title)
@@ -556,8 +556,8 @@
   // a preset as the page's saved state: its grid state, its own layout, and its name (shown on the Presets button)
   // view, drill path, slicers, picks, column filters, Group by, sort, units, column order / widths / frozen / folded
   // groups, the Detail drill (rows level + trail), the Tree's drill-in and open rows, and the preset's own formatting
-  var PRESET_KEYS = ["pmx", "pick", "levels", "unit", "heat", "filters", "sort", "desc", "order", "widths", "frozen", "cf", "view", "icons", "tsel", "psel", "ocl", "gbs", "gbp", "gbt", "gmode",
-    "dgk", "dstack", "focus", "topen", "fmt", "outline", "tdown", "mA", "mB", "rowh", "period", "pcols", "groups", "hid", "calcs", "tfmt"];
+  var PRESET_KEYS = ["pmx", "pick", "levels", "unit", "heat", "filters", "sort", "desc", "order", "widths", "frozen", "frozenR", "cf", "view", "icons", "tsel", "psel", "ocl", "gbs", "gbp", "gbt", "gmode",
+    "dgk", "dstack", "focus", "topen", "fmt", "outline", "tdown", "mA", "mB", "rowh", "period", "pcols", "groups", "hid", "calcs", "tfmt", "names"];
   function presetSaved(P, v) {
     var cur = M.store.get(P.stateKey, {}) || {}, out = { fopen: cur.fopen, tbHide: cur.tbHide, frozenInit: true };
     PRESET_KEYS.forEach(function (k) { if (v.state && v.state[k] !== undefined) out[k] = v.state[k]; });
@@ -578,7 +578,7 @@
       unit: saved.unit || "L", heat: saved.heat !== false, filters: saved.filters || {},
       sort: saved.sort || null, desc: saved.desc !== false, focus: [], sel: null,
       // the viewer's own grid layout: column order, widths, frozen columns, column conditions
-      order: [], widths: {}, frozen: {}, cf: saved.cf || {}, mw: saved.mw || {}, fm: saved.fm || "",   // fm: P.fitAlways mode ("s" = Shrink: width by data, headings wrap; 02-Dec-2026)   // mw: columns this viewer sized by hand (P.fitAlways)
+      order: [], widths: {}, frozen: {}, frozenR: saved.frozenR && typeof saved.frozenR === "object" ? saved.frozenR : {}, cf: saved.cf || {}, mw: saved.mw || {}, fm: saved.fm || "",   // fm: P.fitAlways mode ("s" = Shrink: width by data, headings wrap; 02-Dec-2026)   // mw: columns this viewer sized by hand (P.fitAlways)
       // P.alwaysDetail (16-Dec-2026, ASN DETAILED REPORT: "same excel format every report"): every open starts in the Detail (Excel) view; Tree stays a click away
       view: !P.alwaysDetail && saved.view === "tree" ? "tree" : "detail", page: 1, icons: saved.icons !== false,
       tsel: saved.tsel || [], psel: saved.psel || [],
@@ -593,6 +593,8 @@
       // 12-Nov-2026: the viewer's own headings (a column dragged into / out of a heading; null = the admin's) and the
       // columns the viewer removed from the grid (x on the heading, Icons On)
       calcs: Array.isArray(saved.calcs) ? saved.calcs : null,   // own calculated / blank columns (12-Nov-2026)
+      // 21-Dec-2026 (report template): the viewer's own column names (a template not saved for everyone / a preset), and the template on screen
+      names: saved.names && typeof saved.names === "object" ? saved.names : null, tpl: saved.tpl && typeof saved.tpl === "object" ? saved.tpl : null,
       groups: Array.isArray(saved.groups) ? saved.groups : null, hid: saved.hid && typeof saved.hid === "object" ? saved.hid : {},
       // 17-Dec-2026: hidOwn = the viewer hid / showed columns themselves; until then the admin's "Save for everyone" choice
       hidOwn: saved.hidOwn !== undefined ? !!saved.hidOwn : !!(saved.hid && typeof saved.hid === "object" && Object.keys(saved.hid).length),
@@ -657,7 +659,7 @@
     Object.keys(st.filters).forEach(function (k) { if (!LV[k]) delete st.filters[k]; });
     function persist() { if (!st.hidOwn && typeof LAY !== "undefined" && JSON.stringify(Object.keys(st.hid).sort()) !== JSON.stringify(Object.keys(baseHid()).sort())) st.hidOwn = true;   // the viewer changed the admin's choice
       M.store.set(P.stateKey, { pick: st.pick, levels: st.levels, unit: st.unit, qunit: st.qunit, tunit: st.tunit, tfmt: st.tfmt, heat: st.heat, filters: st.filters, sort: st.sort, desc: st.desc,
-      order: st.order, widths: st.widths, frozen: st.frozen, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
+      order: st.order, widths: st.widths, frozen: st.frozen, frozenR: st.frozenR, names: st.names, tpl: st.tpl, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
       dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: st.picks, tmon: st.tmon, ldOn: st.ldOn });
       drawSummary(); }
 
@@ -672,6 +674,7 @@
     function PCN() { return PCOLS_ON ? st.pcols : undefined; }
     function PC(b) { if (PCOLS_ON) b.cols = st.pcols; var q = typeof CQ === "function" ? CQ() : null; if (q) b.calcs = q; return b; }
     var NAMES = (meta.config && meta.config.labels) || {};
+    if (st.names) NAMES = Object.assign({}, NAMES, st.names);   // a template's / preset's own names, over the admin's
     // SHORT NAMES on screen (planner style - TD S-V, L7D GM%, 0001 STK-Q, GA-DESC…); the full name is the heading's
     // tooltip and stays in the Columns picker. A name an admin gave a column always wins.
     var WIN_S = { TD: "TD", MTD: "MTD", QTR: "QTR", LAST_7DAYS: "L7D", LAST_4WEEK: "L4W", YTD: "YTD", LAST_6MONTH: "L6M", LYSP_MONTH: "LYSP-M", LYSP_SSN: "LYSP-S", RANGE: "RNG", L7D: "L7D", L30D: "L30D" };
@@ -983,11 +986,44 @@
       var vp = st.psel.filter(function (k) { return !isTxt(k); });
       return (!st.tsel.length || st.tsel.indexOf(colTime(c)) >= 0) && (!vp.length || vp.indexOf(c.k) >= 0);
     }
+    // FREEZE RIGHT (21-Dec-2026, Nikhil: "freeze choice is up to user whether they want to freeze right side or left side columns"):
+    // st.frozenR = the columns THIS viewer keeps at the right edge while the grid scrolls sideways (their own choice, also for an
+    // admin - the left freeze stays the admin's layout for everyone). They stand last, in their order; a column is frozen on one
+    // side only (left wins). The Excel download has no right freeze (Excel cannot), so there they are ordinary columns at the end.
+    function rightLast(list) {
+      var R = st.frozenR || (st.frozenR = {});
+      Object.keys(R).forEach(function (k) { if (st.frozen[k]) delete R[k]; });
+      if (!Object.keys(R).length) return list;
+      return list.filter(function (c) { return !R[c.k]; }).concat(list.filter(function (c) { return R[c.k]; }));
+    }
+    // after a grid is drawn: the trailing right-frozen columns stick to the right edge (class frz = the left freeze's look, frzr0 =
+    // the line before the first). Cells are matched to columns through the colgroup, row / column spans included.
+    function stickRight(t) {
+      var R = st.frozenR || {}, cols = Array.prototype.slice.call(t.querySelectorAll("colgroup > col")), n = cols.length;
+      if (!n || !Object.keys(R).length) return;
+      var right = [], acc = 0, first = -1;
+      for (var i = n - 1; i >= 0 && R[cols[i].getAttribute("data-k")]; i--) { right[i] = acc; acc += parseFloat(cols[i].style.width) || 0; first = i; }
+      if (first < 0) return;
+      var occ = [];
+      Array.prototype.forEach.call(t.rows, function (tr, ri) {
+        var c = 0, own = occ[ri] || [];
+        Array.prototype.forEach.call(tr.cells, function (td) {
+          while (own[c]) c++;
+          var span = td.colSpan || 1, last = c + span - 1;
+          for (var a = 1; a < (td.rowSpan || 1); a++) { var o = occ[ri + a] = occ[ri + a] || []; for (var b = c; b <= last; b++) o[b] = 1; }
+          if (c >= first && last < n) {
+            td.classList.add("frz"); td.classList.add("frzr"); if (c === first) td.classList.add("frzr0");
+            td.style.left = "auto"; td.style.right = right[last] + "px";
+          }
+          c = last + 1;
+        });
+      });
+    }
     function shownCols() {
       var pos = {}; st.order.forEach(function (k, i) { pos[k] = i; });
       var base = COLS.filter(passTP).map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) {
         var x = pos[a.c.k] !== undefined ? pos[a.c.k] : 1e6 + a.i, y = pos[b.c.k] !== undefined ? pos[b.c.k] : 1e6 + b.i; return x - y; }).map(function (x) { return x.c; });
-      return applyGroups(base.filter(function (c) { return st.frozen[c.k]; })).concat(applyGroups(base.filter(function (c) { return !st.frozen[c.k]; })));
+      return rightLast(applyGroups(base.filter(function (c) { return st.frozen[c.k]; })).concat(applyGroups(base.filter(function (c) { return !st.frozen[c.k]; }))));
     }
     function headSlot(g) {
       if (g < 0 || !GRPS[g]) return "";
@@ -1113,14 +1149,14 @@
       for (r = 0; r <= D; r++) {
         var run = null;
         cs.forEach(function (m, i) {
-          var t = T[i], frz = !!st.frozen[m.k];
+          var t = T[i], frz = !!st.frozen[m.k], frR = !!(st.frozenR || {})[m.k];
           if (r < t.length) {
             var key = t.slice(0, r + 1).join(" / ");   // same text = one merged heading, even across two heading entries
-            if (run && run.key === key && run.frz === frz) { run.th.colSpan += 1; run.ks.push(m.k); run.th.setAttribute("data-ks", run.ks.join("|")); }
+            if (run && run.key === key && run.frz === frz && run.frR === frR) { run.th.colSpan += 1; run.ks.push(m.k); run.th.setAttribute("data-ks", run.ks.join("|")); }
             else {
               // P.grpStyle (opt-in, 14-Dec-2026, DAY-WISE-RXL template: the MTD band yellow): a heading's own colours
               var gsty = Object.assign({}, frz ? { left: lefts[m.k] + "px" } : {}, P.grpStyle ? P.grpStyle(t[r]) || {} : {});
-              run = { key: key, frz: frz, ks: [m.k], th: el("th", { "class": "grp" + (frz ? " frz" : "") + (blk[m.k] ? " sx-blk" : ""), colspan: "1", "data-ks": m.k, "data-nm": t[r], text: t[r] + (r === t.length - 1 ? headSlot(groupOf(m.k)) : ""), title: t.slice(0, r + 1).join(" › "), style: Object.keys(gsty).length ? gsty : null }) };
+              run = { key: key, frz: frz, frR: frR, ks: [m.k], th: el("th", { "class": "grp" + (frz ? " frz" : "") + (blk[m.k] ? " sx-blk" : ""), colspan: "1", "data-ks": m.k, "data-nm": t[r], text: t[r] + (r === t.length - 1 ? headSlot(groupOf(m.k)) : ""), title: t.slice(0, r + 1).join(" › "), style: Object.keys(gsty).length ? gsty : null }) };
               rows[r].appendChild(run.th); headDrop(run.th, groupOf(m.k), t.slice(0, r + 1)); headEdit(run.th, t.slice(0, r + 1)); headDrag(run.th, t.slice(0, r + 1));
             }
           } else { run = null; if (r === t.length) rows[r].appendChild(cells[i]); }
@@ -1476,7 +1512,7 @@
     ctx.onLeave(function () { FX.destroy(); });
     var colsBtn = el("button", { type: "button", "class": "btn sm" }, [M.icon("cols", 14), "Columns"]);
     colsBtn.addEventListener("click", function () {
-      M.menu(colsBtn, [{ label: "Show / hide columns…", fn: showHideCols },
+      M.menu(colsBtn, [{ label: "Build from an Excel template…", fn: openTemplate }, "-", { label: "Show / hide columns…", fn: showHideCols },
         { label: (st.heat ? "✓ " : "   ") + "Heat colours", fn: function () { st.heat = !st.heat; persist(); redraw(); } },
         meta.can.columns ? { label: "Column headings…", fn: editHeadings } : null,
         meta.can.columns
@@ -3121,6 +3157,7 @@
     (function () { var h1 = document.querySelector(".title-row h1"); if (h1) h1.title = P.sub + (P.noticeTip && (meta.notices || []).length ? "\n\n" + meta.notices.join("\n\n") : ""); })();
     FXO.wrap = wrap; applyRowH();
     ctx.main.appendChild(card);
+    (function () { var tb = tplBar(); if (tb) card.insertBefore(tb, card.firstChild); })();
     if (P.readOnly) (function () {
       // only these still work: scrolling, the pages, Full screen, Freeze rows, hide toolbar, Excel (+ Refresh / Excel above)
       // 18-Nov-2026 (user: "the filter option should show - disabled is not good"): filters are viewing - the Filters button, its
@@ -4097,6 +4134,193 @@
       });
       draw();
     }
+    // ── REPORT TEMPLATE (21-Dec-2026, Nikhil: "user will upload template then map columns - users design on Excel first, then
+    // again in V2Pulse, it is time consuming; make it for the user") ── Columns › Build from an Excel template. The server reads
+    // the template's heading block (POST /template, pulse/modules/mis_template.py); every template column is matched to a report
+    // column - the map remembered from the last upload, then the same name (also "<band> <name>": REF-1 + Fix = REF-1 Fix), then
+    // a close name - and the user corrects the list. Apply opens the report laid out as the template (names, order, heading bands,
+    // widths, [+] / [-] groups, Excel's freeze, number formats; an Excel formula of the first row under the names becomes a
+    // calculated column; an unmatched column stays as a blank column under its name) - on screen only, with a bar: Save for
+    // everyone (MIS admin / the report's editors) / Save as my preset / Discard (back to what was on screen before).
+    var TPL_KEY = "tplmap." + API;
+    function tplSquash(s) { return String(s || "").toUpperCase().replace(/%/g, "PCT").replace(/&/g, "AND").replace(/[^A-Z0-9]+/g, ""); }
+    function tplWords(s) { return String(s || "").toUpperCase().replace(/%/g, " PCT ").replace(/&/g, " AND ").split(/[^A-Z0-9]+/).filter(Boolean); }
+    function tplCands() {
+      var out = [], seen = {};
+      function add(id, label, grp, kind, alt) { if (!id) return; if (seen[id]) { if (alt) seen[id].alt = seen[id].alt.concat(alt); return; } seen[id] = { id: id, label: String(label || id), grp: grp, kind: kind, alt: (alt || []).filter(Boolean) }; out.push(seen[id]); }
+      (meta.levels || []).forEach(function (l) { if (l.col && !/^'/.test(l.col)) add("_d_" + l.col, NAMES["_d_" + l.col] || l.label, "Store / product", "dim", [l.label, (P.dimNames || {})[l.col]]);
+        if (l.lc) add("_d_" + l.lc, NAMES["_d_" + l.lc] || l.label + " name", "Store / product", "dim", [l.label + " name", (P.dimNames || {})[l.lc]]); });
+      (meta.dims || []).forEach(function (d) { var k = "_d_" + d.k; add(k, NAMES[k] || (P.dimNames || {})[d.k] || d.l || d.k, "Store / product", "dim", [d.l, (P.dimNames || {})[d.k]]); });
+      (meta.columns || []).forEach(function (g) { g.cols.forEach(function (c) { add(c.id, NAMES[c.id] || c.label, g.group, "col", [c.label]); }); });
+      return out;
+    }
+    function tplFull(t) { return tplSquash(t.tiers.concat([t.name]).join(" ")); }
+    // {template column index: {ci, score}} - one report column per template column, best matches first
+    function tplMatch(T, C) {
+      var mem = Object.assign({}, LAY.tplmap || {}, M.store.get(TPL_KEY, {}) || {}), byId = {};
+      var keys = C.map(function (c, ci) { byId[c.id] = ci; var ks = {}; [c.label, c.id.replace(/^(G__|_d_)/, ""), c.grp + " " + c.label].concat(c.alt || []).forEach(function (x) { ks[tplSquash(x)] = 1; }); return ks; });
+      var words = C.map(function (c) { return tplWords(c.label); }), tries = [];
+      T.forEach(function (t, ti) {
+        var band = t.tiers.length ? t.tiers[t.tiers.length - 1] : "", lead = (band.match(/^\S+/) || [""])[0];
+        var tk = [t.name, band + " " + t.name, lead + " " + t.name, t.tiers.join(" ") + " " + t.name].map(tplSquash).filter(Boolean);
+        if (mem[tplFull(t)] && byId[mem[tplFull(t)]] !== undefined) tries.push([100, ti, byId[mem[tplFull(t)]]]);
+        var tw = tplWords(t.name), tw2 = tplWords(lead + " " + t.name);
+        C.forEach(function (c, ci) {
+          if (keys[ci][tk[0]]) { tries.push([95, ti, ci]); return; }
+          if (tk.some(function (k) { return keys[ci][k]; })) { tries.push([90, ti, ci]); return; }
+          [tw, tw2].forEach(function (w) {
+            if (!w.length || !words[ci].length) return;
+            var a = {}, n = 0, u = {}; w.forEach(function (x) { a[x] = 1; u[x] = 1; }); words[ci].forEach(function (x) { if (a[x]) { n++; a[x] = 0; } u[x] = 1; });
+            var j = n / Object.keys(u).length;
+            if (j >= 0.6) tries.push([Math.round(40 + 45 * j), ti, ci]);
+          });
+        });
+      });
+      tries.sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; });
+      var out = {}, used = {};
+      tries.forEach(function (x) { if (out[x[1]] || used[x[2]]) return; out[x[1]] = { ci: x[2], score: x[0] }; used[x[2]] = 1; });
+      return out;
+    }
+    function openTemplate() {
+      var admin = !!meta.can.columns, PARSED = null, PICK = [], file = null;
+      var fin = el("input", { type: "file", accept: ".xlsx,.xlsm", "aria-label": "Excel template" });
+      var sheetSel = el("select", { "aria-label": "Sheet", disabled: "disabled" }), rowIn = el("input", { type: "number", min: "1", max: "60", style: { width: "56px" }, "aria-label": "Column-name row", disabled: "disabled" });
+      var info = el("div", { "class": "muted tiny", style: { margin: "6px 0" }, text: "Pick the Excel template (.xlsx). Its heading rows are read - the data rows are not needed." });
+      var list = el("div", { style: { maxHeight: "52vh", overflow: "auto", border: "1px solid var(--line-2)", borderRadius: "6px", display: "none" } });
+      var applyB = el("button", { type: "button", "class": "btn sm primary", disabled: "disabled", text: "Apply - see the report" });
+      var cancelB = el("button", { type: "button", "class": "btn sm", text: "Cancel" });
+      var body = [el("div", { style: { display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" } }, [fin,
+          el("label", { "class": "tiny" }, ["Sheet ", sheetSel]), el("label", { "class": "tiny", title: "The row that holds the column names (the bands above it become the headings)" }, ["Column-name row ", rowIn])]),
+        info, list,
+        el("div", { "class": "muted tiny", style: { marginTop: "6px" }, text: admin ? "Apply shows the report in the template's layout only for you; then Save for everyone, Save as my preset or Discard." : "Apply shows the report in the template's layout; then Save as my preset or Discard." })];
+      var dlg = M.modal("Build the report from an Excel template", body, [el("span", { "class": "sp" }), cancelB, applyB], { wide: true });
+      cancelB.addEventListener("click", function () { dlg.close(); });
+      var C = tplCands(), CBY = {}; C.forEach(function (c) { CBY[c.id] = c; });
+      // one <select> of every report column, cloned per row (groups as optgroups)
+      var proto = el("select", { style: { width: "100%", maxWidth: "340px" } });
+      [["", "▢ Blank column (keep the template's column, empty)"], ["-", "✕ Leave out"]].forEach(function (o) { proto.appendChild(el("option", { value: o[0], text: o[1] })); });
+      proto.appendChild(el("option", { value: "=", text: "fx Calculated from the template's formula" }));
+      var og = {}; C.forEach(function (c) { if (!og[c.grp]) { og[c.grp] = el("optgroup", { label: c.grp }); proto.appendChild(og[c.grp]); } og[c.grp].appendChild(el("option", { value: c.id, text: c.label })); });
+      function status(t, v, score) {
+        if (v === "-") return ["Left out", "muted"];
+        if (v === "") return ["Blank", "bad"];
+        if (v === "=") return t.formula && t.fok ? ["Formula", "ok"] : ["Formula not usable - blank", "bad"];
+        return score >= 90 ? ["Matched", "ok"] : score ? ["Guessed - check", "warn"] : ["Picked", "ok"];
+      }
+      function drawList() {
+        M.clear(list); list.style.display = "";
+        var T = PARSED.columns, MT = tplMatch(T, C);
+        PICK = T.map(function (t, i) { var m = MT[i]; return m && (m.score >= 90 || !(t.formula && t.fok)) ? C[m.ci].id : t.formula && t.fok ? "=" : ""; });
+        var tb = el("tbody"), cnt = { ok: 0, warn: 0, bad: 0 };
+        T.forEach(function (t, i) {
+          var sel = proto.cloneNode(true); sel.value = PICK[i];
+          if (!(t.formula && t.fok)) sel.querySelector('option[value="="]').disabled = true;
+          var stt = el("span", { "class": "tiny" }), score = MT[i] && C[MT[i].ci].id === PICK[i] ? MT[i].score : 0;
+          function upd() { var s = status(t, sel.value, sel.value === PICK0 ? score : 0); stt.textContent = s[0]; stt.style.color = s[1] === "ok" ? "var(--ok)" : s[1] === "warn" ? "#b26a00" : s[1] === "bad" ? "var(--bad)" : "var(--muted)"; }
+          var PICK0 = PICK[i];
+          sel.addEventListener("change", function () { PICK[i] = sel.value; upd(); }); upd();
+          var s0 = status(t, PICK[i], score)[1]; if (cnt[s0] !== undefined) cnt[s0]++;
+          tb.appendChild(el("tr", {}, [el("td", { "class": "tiny muted", text: t.col }), el("td", { "class": "tiny", text: t.tiers.join(" › ") }),
+            el("td", { title: t.formula ? "Formula: =" + t.formula.replace(/\{@([A-Z]+)\}/g, "$1") : "" }, [el("b", { text: t.name }), t.formula ? el("span", { "class": "tiny muted", text: " fx" }) : null]),
+            el("td", {}, [sel]), el("td", {}, [stt])]));
+        });
+        list.appendChild(el("table", { "class": "tbl", style: { width: "100%", fontSize: "8pt" } }, [el("thead", {}, [el("tr", {}, ["Col", "Heading", "Template column", "Report column", ""].map(function (h) { return el("th", { text: h, style: { textAlign: "left", position: "sticky", top: "0", background: "var(--surface-3)" } }); }))]), tb]));
+        info.textContent = T.length + " columns in sheet " + PARSED.sheet + " (names in row " + PARSED.nameRow + (PARSED.headRows.length ? ", headings in row " + PARSED.headRows.join(" and ") : "") + "): "
+          + cnt.ok + " matched, " + cnt.warn + " guessed - check them, " + cnt.bad + " blank. Change any line below.";
+        applyB.disabled = false;
+      }
+      function load(sheet, row) {
+        if (!file) return;
+        var fd = new FormData(); fd.append("file", file); fd.append("sheet", sheet || ""); fd.append("nameRow", String(row || 0));
+        info.textContent = "Reading the template…";
+        M.api("POST", API + "/template", fd).then(function (r) {
+          PARSED = r; M.clear(sheetSel); r.sheets.forEach(function (s) { sheetSel.appendChild(el("option", { value: s, text: s, selected: s === r.sheet ? "selected" : null })); });
+          sheetSel.disabled = false; rowIn.disabled = false; rowIn.value = String(r.nameRow); drawList();
+        }, function (e) { info.textContent = e.status === 404 || e.status === 405 ? "Template upload is not available on this server yet." : e.message; });
+      }
+      fin.addEventListener("change", function () { file = fin.files && fin.files[0]; if (file) load("", 0); });
+      sheetSel.addEventListener("change", function () { load(sheetSel.value, 0); });
+      rowIn.addEventListener("change", function () { load(sheetSel.value, Number(rowIn.value) || 0); });
+      applyB.addEventListener("click", function () { if (PARSED) { dlg.close(); tplApply(PARSED, PICK.slice(), file ? file.name : "template"); } });
+    }
+    // the template as the page's state (shown only to this viewer until saved); what was on screen is kept to Discard back to
+    function tplApply(R, pick, fname) {
+      var T = R.columns, idOf = {}, kind = {}, pctCol = {};
+      T.forEach(function (t, i) { var p = pick[i]; kind[t.col] = p; pctCol[t.col] = !!(t.num && t.num.cat === "pct");
+        if (p !== "-") idOf[t.col] = p === "" ? "B_TPL_" + t.col : p === "=" ? "C_TPL_" + t.col : p; });
+      var calcs = [], labels = {}, order = [], widths = {}, outline = {}, hidden = {}, frozen = {}, nums = {}, vals = [], groups = [], tplmap = {}, lastId = null, bad = 0;
+      T.forEach(function (t, i) {
+        var p = pick[i], id = idOf[t.col];
+        if (!id) { lastId = null; return; }
+        if (p === "=") {
+          var ok = !!(t.formula && t.fok), allPct = true;
+          var expr = String(t.formula || "").replace(/\{@([A-Z]+)\}/g, function (_x, L) { var k = kind[L];
+            if (!k || k === "-" || k === "" || k === "=" || /^_d_/.test(k)) { ok = false; return "0"; } if (!pctCol[L]) allPct = false; return "{" + idOf[L] + "}"; });
+          // a % column holds 0-100 in V2Pulse, a fraction in Excel: a ratio shown as % is multiplied by 100 (not when it only
+          // combines % columns, e.g. GR% - LY GR%)
+          if (ok) calcs.push({ id: id, name: t.name, expr: pctCol[t.col] && !allPct ? "(" + expr + ") * 100" : expr, f: pctCol[t.col] ? "p" : "x" });
+          else { bad++; id = idOf[t.col] = "B_TPL_" + t.col; calcs.push({ id: id, name: t.name }); }
+        } else if (p === "") calcs.push({ id: id, name: t.name });
+        else { labels[id] = t.name; if (id.indexOf("_d_") !== 0) vals.push(id); tplmap[tplFull(t)] = id; }
+        order.push(id);
+        if (t.width) widths[id] = Math.max(30, Math.min(600, t.width));
+        if (t.fold) outline[id] = 1;
+        if (t.hidden) hidden[id] = 1;
+        if (R.freeze && t.idx <= R.freeze) frozen[id] = 1;
+        if (t.num) nums[id] = t.num;
+        var gname = t.tiers.join(" / "), g = groups[groups.length - 1];
+        if (gname) { if (g && g.name === gname && g.cols[g.cols.length - 1] === lastId) g.cols.push(id); else groups.push({ name: gname, cols: [id] }); }
+        lastId = id;
+      });
+      if (!order.length) { M.toast("Nothing to apply - every column is left out.", "bad"); return; }
+      var tplIds = function (d) { return !/^[CB]_TPL_/.test(d.id); };
+      var fmt = JSON.parse(JSON.stringify(st.fmt || (meta.config && meta.config.formats) || {}));
+      Object.keys(nums).forEach(function (k) { fmt[k] = Object.assign({}, fmt[k] || {}, { num: nums[k] }); });
+      var before = M.store.get(P.stateKey, {}) || {};
+      M.store.set(P.stateKey + ".tplundo", before);
+      M.store.set(TPL_KEY, Object.assign({}, M.store.get(TPL_KEY, {}) || {}, tplmap));
+      var ns = Object.assign({}, before, { order: order, widths: widths, frozen: frozen, frozenR: {}, groups: groups, outline: outline, ocl: {},
+        pLay: true, myLayout: true, pcols: vals, calcs: (before.calcs || []).filter(tplIds).concat(calcs), names: labels, hid: hidden, hidOwn: true, fmt: fmt,
+        tpl: { file: fname, at: new Date().toISOString().slice(0, 16).replace("T", " "), cols: vals, tplmap: tplmap, n: order.length, bad: bad } });
+      M.store.set(P.stateKey, ns);
+      M.go(location.pathname + location.search, true);
+    }
+    // the bar while a template is on screen (st.tpl)
+    function tplBar() {
+      var T = st.tpl; if (!T || P.readOnly) return null;
+      var bar = el("div", { "class": "sx-robar", style: { background: "#e8f4ff" } });
+      function back(keepLayout) {   // the screen without the template (admin saved: the report's own new layout shows)
+        var b = M.store.get(P.stateKey + ".tplundo", {}) || {};
+        if (keepLayout) ["order", "widths", "frozen", "groups", "outline", "pLay", "myLayout", "pcols", "names", "fmt", "hid", "hidOwn", "ocl"].forEach(function (k) { delete b[k]; });
+        M.store.set(P.stateKey, b); M.go(location.pathname + location.search, true);
+      }
+      var mine = el("button", { type: "button", "class": "btn sm", text: "Save as my preset" });
+      mine.addEventListener("click", function () { st.tpl = null; persist(); openSave(mine); });
+      var drop = el("button", { type: "button", "class": "btn sm", text: "Discard" });
+      drop.addEventListener("click", function () { back(false); });
+      var all = meta.can.columns ? el("button", { type: "button", "class": "btn sm primary", text: "Save for everyone" }) : null;
+      if (all) all.addEventListener("click", function () {
+        M.confirm("Save the template layout for everyone?", "Every user of " + (P.title || "this report") + " will see its columns, names, headings, widths, groups and formats. Their own presets stay as they are.", "Save for everyone").then(function (yes) {
+          if (!yes) return;
+          var cfgDims = Object.keys(CFG).filter(function (k) { return k.indexOf("_d_") === 0; });
+          var mineC = (st.calcs || []).filter(function (d) { return /^[CB]_TPL_/.test(d.id); });
+          var formats = JSON.parse(JSON.stringify((meta.config && meta.config.formats) || {}));
+          Object.keys(st.fmt || {}).forEach(function (k) { if (st.fmt[k] && st.fmt[k].num) formats[k] = Object.assign({}, formats[k] || {}, { num: st.fmt[k].num }); });
+          M.action(all, "Saving…", function () {
+            return M.api("PUT", API + "/config", { cols: cfgDims.concat(T.cols || []), labels: Object.assign({}, (meta.config && meta.config.labels) || {}, st.names || {}),
+              layout: { order: st.order, frozen: st.frozen, widths: st.widths, groups: GRPS, outline: OUT, hidden: st.hid || {}, tplmap: Object.assign({}, LAY.tplmap || {}, T.tplmap || {}) },
+              formats: formats, calcs: CALC_ADMIN.filter(function (d) { return !/^[CB]_TPL_/.test(d.id); }).concat(mineC) });
+          }).then(function () {
+            var b = M.store.get(P.stateKey + ".tplundo", {}) || {}; b.calcs = (b.calcs || []).filter(function (d) { return !/^[CB]_TPL_/.test(d.id); });
+            M.store.set(P.stateKey + ".tplundo", b); M.toast("Saved - everyone now sees the report in the template's layout.", "ok"); back(true);
+          }, function () { /* M.action toasted the error */ });
+        });
+      });
+      bar.appendChild(M.icon("info", 14));
+      bar.appendChild(el("span", { style: { flex: "1" }, text: "Template “" + T.file + "” applied - " + T.n + " columns" + (T.bad ? " (" + T.bad + " formula" + (T.bad === 1 ? "" : "s") + " could not be used - blank)" : "") + ". Shown only to you until you save it." }));
+      [all, mine, drop].forEach(function (b) { if (b) bar.appendChild(b); });
+      return bar;
+    }
     function restoreCols(anchor) {
       var box = el("div", { "class": "pop-b", style: { maxHeight: "320px", overflow: "auto", minWidth: "240px" } }, [el("b", { text: "Removed columns" })]);
       Object.keys(st.hid).forEach(function (k) {
@@ -4155,8 +4379,22 @@
         try { window.getSelection().removeAllRanges(); } catch (er) { /* old browsers */ }
         renameCol(m, cell);
       });
-      var pin = el("button", { type: "button", "class": st.frozen[m.k] ? "on" : null, title: st.frozen[m.k] ? "Unfreeze" : "Freeze (keep on screen while scrolling)", "aria-label": "Freeze " + m.l }, [svg(PIN)]);
-      pin.addEventListener("click", function (e) { e.stopPropagation(); if (st.frozen[m.k]) delete st.frozen[m.k]; else st.frozen[m.k] = 1; layoutChanged(); redraw(); });
+      // 21-Dec-2026: the pin asks which side - Freeze left (the admin's layout, as before) / Freeze right (this viewer's own) / Unfreeze
+      var fzSide = st.frozen[m.k] ? "left" : (st.frozenR || {})[m.k] ? "right" : "";
+      var pin = el("button", { type: "button", "class": fzSide ? "on" : null, title: fzSide ? "Frozen on the " + fzSide + " - click to change or unfreeze" : "Freeze: keep this column on screen while scrolling - on the left or the right", "aria-label": "Freeze " + m.l }, [svg(PIN)]);
+      pin.addEventListener("click", function (e) {
+        e.stopPropagation();
+        function setSide(side) {
+          var wasL = !!st.frozen[m.k]; st.frozenR = st.frozenR || {};
+          delete st.frozen[m.k]; delete st.frozenR[m.k];
+          if (side === "left") st.frozen[m.k] = 1; else if (side === "right") st.frozenR[m.k] = 1;
+          if (wasL || side === "left") layoutChanged(); else persist();
+          redraw();
+        }
+        M.menu(pin, [{ label: "Freeze left (stays at the start)", on: fzSide === "left", fn: function () { setSide("left"); } },
+          { label: "Freeze right (stays at the end)", on: fzSide === "right", fn: function () { setSide("right"); } }]
+          .concat(fzSide ? ["-", { label: "Unfreeze", fn: function () { setSide(""); } }] : []));
+      });
       var grip = el("button", { type: "button", "class": "grip", draggable: "true", title: "Drag onto another column to move it", "aria-label": "Move " + m.l }, [svg(GRIP)]);
       var fb = el("button", { type: "button", "class": st.cf[m.k] ? "on" : null, title: st.cf[m.k] ? "Filter: " + cfText(m, st.cf[m.k]) : "Filter rows on this column", "aria-label": "Filter " + m.l }, [M.icon("filter", 12)]);
       fb.addEventListener("click", function (e) { e.stopPropagation(); openFilter(fb, m); });
@@ -4190,7 +4428,7 @@
         ["mousedown", "pointerdown", "dblclick"].forEach(function (ev) { fxLine.addEventListener(ev, function (e) { e.stopPropagation(); }); });
         fxLine.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); fxInline(m); });
       }
-      var cell = el("th", { "class": "c" + (cls ? " " + cls : "") + (st.cf[m.k] || st.frozen[m.k] ? " has-on" : "") + (m.lk ? " " + (LV_CLS[m.lv] || "sx-lkc") : ""), "data-k": m.k, style: left !== null ? { left: left + "px" } : null }, [nm, fxLine, nmSlot, el("div", { "class": "ic" }, icons), rz]);
+      var cell = el("th", { "class": "c" + (cls ? " " + cls : "") + (st.cf[m.k] || st.frozen[m.k] || (st.frozenR || {})[m.k] ? " has-on" : "") + (m.lk ? " " + (LV_CLS[m.lv] || "sx-lkc") : ""), "data-k": m.k, style: left !== null ? { left: left + "px" } : null }, [nm, fxLine, nmSlot, el("div", { "class": "ic" }, icons), rz]);
       grip.addEventListener("dragstart", function (e) { dragCol = m.k; cell.classList.add("drag"); try { e.dataTransfer.setData("text/plain", m.k); e.dataTransfer.effectAllowed = "move"; } catch (er) { /* old browsers */ } });
       grip.addEventListener("dragend", function () { dragCol = null; cell.classList.remove("drag"); });
       cell.addEventListener("dragover", function (e) { if (dragCol && dragCol !== m.k) { e.preventDefault(); cell.classList.add("over"); } });
@@ -4423,7 +4661,7 @@
       var base = all.map(function (c, i) { return { c: c, i: i }; }).sort(function (x, y) {
         var a = pos[x.c.k] !== undefined ? pos[x.c.k] : (x.c.f === "t" ? -1e6 : 1e6) + x.i, b = pos[y.c.k] !== undefined ? pos[y.c.k] : (y.c.f === "t" ? -1e6 : 1e6) + y.i;
         return a - b; }).map(function (x) { return x.c; });
-      return applyGroups(base.filter(function (c) { return st.frozen[c.k]; })).concat(applyGroups(base.filter(function (c) { return !st.frozen[c.k]; })));
+      return rightLast(applyGroups(base.filter(function (c) { return st.frozen[c.k]; })).concat(applyGroups(base.filter(function (c) { return !st.frozen[c.k]; }))));
     }
     function curList() { return outlineOf(st.view === "detail" ? detailCols() : shownCols()).vis; }
     // ── DOUBLE-CLICK DRILL (Detail view, 10-Nov-2026): double-click a cell of a grouped row and the report goes one level
@@ -4555,7 +4793,7 @@
       });
       // frozen columns stay in front (sticky offsets need them leading)
       var fr = out.filter(function (m) { return st.frozen[m.k]; }), rest = out.filter(function (m) { return !st.frozen[m.k]; });
-      return { cs: fr.concat(rest), times: order, MK: MK };
+      return { cs: rightLast(fr.concat(rest)), times: order, MK: MK };
     }
     var FITX = { on: false };   // P.fitAlways: re-entry guard
     var XS = { k: null, rk: null };   // P.crosshair: the picked cell (column key, row key)
@@ -4710,7 +4948,7 @@
       if (!D.rows.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String((order.length || 1) + (GUT ? 1 : 0)), style: { textAlign: "left", padding: "16px" }, text: D.loading ? " " : "No rows match." })]));
       t.appendChild(tb);
       var keepX = wrap.scrollLeft, keepY = wrap.scrollTop;   // a re-draw (rename, width, format, a save) stays where the viewer was
-      M.clear(wrap).appendChild(t); wrap.scrollTop = keepY; wrap.scrollLeft = keepX; fixHeadTops(t); totTops(t); FX.afterDraw(); fitHeight(); watchTops(t, true);
+      stickRight(t); M.clear(wrap).appendChild(t); wrap.scrollTop = keepY; wrap.scrollLeft = keepX; fixHeadTops(t); totTops(t); FX.afterDraw(); fitHeight(); watchTops(t, true);
       // P.crosshair (27-Nov-2026, Pinku: "selection - row and x and y axis"): a click on a cell tints its whole row (Y) and
       // its whole column (X), heading included, and rings the cell; click it again (or Esc) to clear. Kept across re-draws.
       if (P.crosshair) {
@@ -5077,7 +5315,7 @@
       if (!vis.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String(cs.length + L.length), style: { textAlign: "left", padding: "16px" }, text: DR.root && DR.root.loading ? " " : "No rows match." })]));
       t.appendChild(tb);
       var keepScroll = wrap.scrollTop, keepX = wrap.scrollLeft;
-      M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight(); watchTops(t, false);
+      stickRight(t); M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight(); watchTops(t, false);
       // P.autoFit (T&A 18-Nov-2026, Vaibhav point 3): a column nobody has sized is fitted to its data (not saved for everyone)
       if (P.autoFit && !DR.fitting && vis.length > 1) {
         var colKs = [].map.call(t.querySelectorAll("colgroup col"), function (c) { return c.getAttribute("data-k"); });
@@ -5161,7 +5399,7 @@
       });
       t.appendChild(tb);
       var keepScroll = wrap.scrollTop, keepX = wrap.scrollLeft;
-      M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight(); watchTops(t, false);
+      stickRight(t); M.clear(wrap).appendChild(t); wrap.scrollTop = keepScroll; wrap.scrollLeft = keepX; fixHeadTops(t); FX.afterDraw(); fitHeight(); watchTops(t, false);
       var shown = vis.filter(function (x) { return x.node && !x.total; }).length;
       M.clear(foot).appendChild(el("span", { text: M.fmt(shown, "int") + " rows shown · " + cs.length + " columns" }));
       foot.appendChild(el("span", { text: "· " + P.short + " report (" + meta.source + ") as of " + ready.as_of + ", built " + String(ready.finished_at || "").replace("T", " ").slice(0, 16) + " IST" }));

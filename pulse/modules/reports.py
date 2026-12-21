@@ -396,6 +396,19 @@ class MoveIn(BaseModel):
     before_id: str | None = None   # place right before this sibling (wins over sort_order)
 
 
+LINK_RULE = "Links must start with http:// or https://, or with / for a page of V2Pulse itself."
+
+
+def link_ok(url) -> bool:
+    """A web link, or (21-Dec-2026) a page of this app: "/karma-all-tasks?sheet=TASKS&f=...". The live site and the dev server
+    share one database, so a link to one of the app's own pages must not name either host. "//host" (another site) and
+    backslashes are refused."""
+    u = str(url or "")
+    if u.startswith(("http://", "https://")):
+        return True
+    return u.startswith("/") and not u.startswith("//") and "\\" not in u and not any(c.isspace() for c in u)
+
+
 class ItemIn(BaseModel):
     kind: str = Field(pattern=r"^(report|portal|link|master)$")
     report_code: str | None = None
@@ -426,8 +439,8 @@ def _add_item(cur, folder, kind, ref, title, ctx):
             raise HTTPException(422, "No portal %s." % ref)
         pid = r["id"]
     else:
-        if not (ref or "").startswith(("http://", "https://")):
-            raise HTTPException(422, "Links must start with http:// or https://.")
+        if not link_ok(ref):
+            raise HTTPException(422, LINK_RULE)
         url = ref
     cur.execute("select coalesce(max(sort_order), 0) + 10 n from nav.item where folder_id = %s", (folder["id"],))
     cur.execute("insert into nav.item (folder_id, kind, report_id, portal_id, master_id, url, title, sort_order, updated_by)"
@@ -951,8 +964,8 @@ def _validate_report(cur, b: ReportIn):
         cur.execute("select 1 from data.query_def where code = %s", (b.query_code,))
         if not cur.fetchone():
             raise HTTPException(422, "No query definition %s." % b.query_code)
-    if b.kind == "link" and not b.url.startswith(("http://", "https://")):
-        raise HTTPException(422, "Links must start with http:// or https://.")
+    if b.kind == "link" and not link_ok(b.url):
+        raise HTTPException(422, LINK_RULE)
     if b.kind == "file" and (".." in b.file_path or os.path.isabs(b.file_path)):
         raise HTTPException(422, "File path must be relative to the reports folder.")
 
