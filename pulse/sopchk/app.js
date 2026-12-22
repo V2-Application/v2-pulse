@@ -178,7 +178,7 @@
     return h + "</tr>";
   }
   function xlW(k) { return XL && data && data.key === cur ? xl().w[k] : 0; }
-  function dparam() { return (rdate ? "&d=" + encodeURIComponent(rdate) : "") + hparam() + (window.PULSE_XPARAM ? window.PULSE_XPARAM() : ""); }   // PULSE_XPARAM: a page's own filter (BD SD REPORT: &type=)
+  function dparam() { return (rdate ? "&d=" + encodeURIComponent(rdate) : "") + hparam() + (window.PULSE_XPARAM ? window.PULSE_XPARAM() : ""); }   // PULSE_XPARAM: a page's own filter (BD SD REPORT: &x=)
   // 17-Dec-2026 (user): the Territory / Zone / Cluster / Store filter of the Retail Ops Dashboard on every Retail Operations report
   // (/theme/hier-filter.js, one component): every read, value list and export carries the pick (h=), the server cuts the rows and
   // recomputes the TOTAL; sheet tabs and View levels at or above the pick are hidden when a finer sheet exists (as the dashboard's tabs)

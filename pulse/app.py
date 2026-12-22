@@ -801,7 +801,7 @@ def krvw_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "krvw", "index.html"))
 
 
-# BD > MASTER > SD REPORT (bdsd.py), same page as the SOP Checklist + the store type buttons.
+# BD > MASTER > SD REPORT (bdsd.py), same page as the SOP Checklist + the dropdowns.
 @app.get("/bd-sd-report", include_in_schema=False)
 def bdsd_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "bdsd", "index.html"))
@@ -812,9 +812,9 @@ def bdsg_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "bdsd", "gap.html"))
 
 
-@app.get("/bd-sd-report/type.js", include_in_schema=False)
-def bdsd_type_js():
-    return FileResponse(os.path.join(os.path.dirname(__file__), "bdsd", "type.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+@app.get("/bd-sd-report/filters.js", include_in_schema=False)
+def bdsd_filters_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "bdsd", "filters.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) as it is (bmtt.py), same page as the SOP Checklist.

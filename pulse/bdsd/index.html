@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/theme/overrides.css">
 <style>
   /* BD > MASTER > SD REPORT (/bd-sd-report, 22-Dec-2026): the L-ART Tagging Report page on /api/v1/bd-sd-report (bdsd.py), with the
-     store type buttons (type.js). */
+     dropdowns (filters.js). */
   /* SOP Checklist (/sop-checklist): SOP-CHECKLIST-PAN-INDIA xlsb, a tab per sheet with the Excel's own columns and grouped
      headers. One liner = ZONE / REGION / CLUSTER / PAN-INDIA-SOP%, Detailed = the checklist sheets. Data: /api/v1/sop-checklist. */
   :root { --bg:#eef1f5; --surface:#fff; --surface-2:#f6f8fb; --head:#e9eef5; --fg:#0f1b2a; --muted:#6a7787; --line:#d5dce5;
@@ -29,10 +29,13 @@
   .tabs { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:10px }
   .tabgrp { display:flex; flex-wrap:wrap; align-items:center; gap:6px }
   .tabgrp[hidden] { display:none }
-  .tabgrp b { font-size:11px; letter-spacing:.05em; text-transform:uppercase; padding:3px 8px; border-radius:6px }
-  .tabgrp.one b { background:var(--one); color:var(--one-fg) } .tabgrp.det b { background:var(--det); color:var(--det-fg) }
+  /* One liner / Detailed (filters.js): two buttons, only the tabs of the chosen one below them */
+  .mode { display:inline-flex; gap:4px; padding:4px; margin-bottom:10px; background:var(--head); border-radius:9px } .mode[hidden] { display:none }
+  .mode button { border:0; background:none; color:var(--muted); border-radius:6px; padding:7px 20px; font:inherit; font-size:14px; font-weight:600; cursor:pointer }
+  .mode button:hover { color:var(--fg) } .mode button[aria-pressed="true"] { background:var(--brand); color:var(--surface) }
+  .tabgrp b { display:none } #tabs[data-mode="one"] .tabgrp.det, #tabs[data-mode="det"] .tabgrp.one { display:none }
   .tab { border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:999px; padding:4px 11px; font:inherit; font-size:12.5px; cursor:pointer }
-  .tab[aria-pressed="true"] { background:var(--brand); border-color:var(--brand); color:#fff }
+  .tab[aria-pressed="true"] { background:var(--one); border-color:var(--brand); color:var(--one-fg); font-weight:600 }
   .bar { display:flex; gap:10px; align-items:center; margin-bottom:8px; flex-wrap:wrap }
   .bar input { padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--fg); min-width:240px; font:inherit }
   .bar .muted { color:var(--muted); font-size:12.5px }
@@ -78,6 +81,26 @@
   body { font-family:ui-sans-serif, system-ui, "Segoe UI", sans-serif }
   header { border-bottom:1px solid var(--line) }
   header a { color:var(--brand) }
+  /* the cards and charts (filters.js) */
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:12px }
+  .kpi { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 14px }
+  .kpi span, .kpi small { display:block; color:var(--muted); font-size:12.5px } .kpi b { display:block; font-size:22px; font-weight:650; line-height:1.35 }
+  .kpi.due { border-left:4px solid var(--bad) } .kpi.due b { color:var(--bad) } .kpi.over { border-left:4px solid var(--warn) } .kpi.over b { color:var(--warn) }
+  .pans { display:grid; grid-template-columns:repeat(auto-fit, minmax(270px, 1fr)); gap:12px; margin-bottom:14px }
+  .pans section { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 14px }
+  .pans h2 { margin:0 0 6px; font-size:13.5px } .na0 { margin:4px 0; color:var(--muted) }
+  .ln { display:flex; align-items:center; gap:10px; padding:3px 0 } .ln > span, .ln > button { flex:1; text-align:left }
+  .ln > button { border:0; background:none; color:var(--fg); font:inherit; padding:0; cursor:pointer } .ln > button:hover { color:var(--brand); text-decoration:underline }
+  .ln em { font-style:normal; font-variant-numeric:tabular-nums } .ln.late span, .ln.late em { color:var(--bad); font-weight:600 }
+  .ln i { flex:1.3; height:10px } .ln u { display:block; height:100%; background:var(--brand); border-radius:0 4px 4px 0; text-decoration:none }
+  /* the dropdowns (filters.js) */
+  .dd { position:relative }
+  .dd > button { display:flex; align-items:center; gap:12px; border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:8px; padding:8px 14px; font:inherit; font-size:14px; cursor:pointer }
+  .dd > button i { width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-2px) rotate(45deg) }
+  .dd.on > button { border-color:var(--brand); color:var(--brand); font-weight:600 }
+  .ddl { position:absolute; top:calc(100% + 4px); left:0; z-index:40; min-width:230px; max-height:320px; overflow:auto; background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:0 8px 28px rgba(0,0,0,.2); padding:6px }
+  .ddl label { display:flex; align-items:center; gap:8px; padding:5px 6px; border-radius:5px; cursor:pointer; white-space:nowrap }
+  .ddl label:hover { background:var(--surface-2) } .ddl span { flex:1 } .ddl em { font-style:normal; color:var(--muted); font-size:12px }
 </style>
 </head>
 <body data-api="/api/v1/bd-sd-report" data-back="custom:bd|BD">
@@ -87,7 +110,11 @@
 </header>
 <main>
   <div class="asof" id="asof" hidden></div>
-  <div class="tabs"><div class="tabgrp det" id="types" role="group" aria-label="Store type"><b>Store type</b></div></div>
+  <div class="tabs" id="picks" role="group" aria-label="Filters"></div>
+  <div id="sum"></div>
+  <div class="mode" id="mode" role="group" aria-label="Report type" hidden>
+    <button type="button" data-mode="one" aria-pressed="false">One liner</button><button type="button" data-mode="det" aria-pressed="false">Detailed</button>
+  </div>
   <nav class="tabs" id="tabs" aria-label="Sheets"></nav>
   <div class="bar">
     <input id="q" type="search" placeholder="Search names, codes" aria-label="Search">
@@ -96,7 +123,7 @@
   </div>
   <div class="wrap" id="wrap"><div class="na">Loading…</div></div>
 </main>
-<script src="/bd-sd-report/type.js"></script>
+<script src="/bd-sd-report/filters.js"></script>
 <script src="/sop-checklist/app.js"></script>
 </body>
 </html>
