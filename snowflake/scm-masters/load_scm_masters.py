@@ -56,6 +56,10 @@ KOL_CENTRAL = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\02-KOLKATA\07-MASTER\
 # 18-Dec-2026: the GATE ENTRY / RECEIVING / QUALITY / MSA / INVENTORY / LP-ADMIN masters (Master-RDC-OPS.xlsx's PATH column)
 WAZ_MASTER = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\01-WAZIRPUR\07-MASTER"
 KOL_MASTER = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\02-KOLKATA\07-MASTER"
+BIN_MASTER_XLSX = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\00-CENTRAL\07-MASTER\BIN MASTER\BIN MASTER.xlsx"   # 22-Dec-2026: DW01 + DH24
+# 22-Dec-2026: the new Bangalore DC (DK04)
+BLR_MASTER = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\03-BANGLORE\07-MASTER"
+BLR_HHT_XLSX = BLR_MASTER + r"\HHT MASTER\HHT Masterswd.xlsx"
 WAZ_GATE, KOL_GATE = WAZ_MASTER + r"\03-GATE ENTRY", KOL_MASTER + r"\03-GATE ENTRY"
 WAZ_RCV, KOL_RCV = WAZ_MASTER + r"\04-RECEIVING", KOL_MASTER + r"\04-RECEIVING"
 DC_KOL = r"\\10.200.0.10\dc kolkata\02-RETAIL- OPERATION"
@@ -542,7 +546,10 @@ REPORTS = [
                          C("top", "MODEL", "Brand/Model"), C("avg", "AVG BATTERY HEALTH", "Battery Health \\(%\\)")], **extra}
                 for dc, sh, hdr, first, sfx, extra in (
                     ("DW01", "HHT MASTER", [1], 2, "_DW01", {"file": KOL_CENTRAL + r"\03- HHT MASTER\HHT MASTER.xlsx"}),
-                    ("DH24", "HHT Master", [3], 5, "", {}))]},
+                    ("DH24", "HHT Master", [3], 5, "", {}),
+                    # 22-Dec-2026 (V64150: "this is our new dc ... add this dc"): the Bangalore DC, DK04; its workbook's other
+                    # sheet (Barcord printer master) is not part of this report
+                    ("DK04", "HHT master", [3], 5, "_DK04", {"file": BLR_HHT_XLSX}))]},
     {"code": "scm-rdcops-tvs-printer-master", "title": "TVS PRINTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
      "file": KOL_CENTRAL + r"\10-TVS PRINTER MASTER\TVS PRINTER.xlsx", "order": 12,
      # the TVS sheet; the Toshiba sheet next to it is an older copy of BARCODE PRINTER MASTER's
@@ -731,14 +738,16 @@ REPORTS = [
                  "table": "SCM_RDC_MSA_PICKING_SCHEDULE",
                  "kpi": [C("count", "STORES"), C("distinct", "HUBS", "HUB CD"), C("distinct", "ROUTES", "ROUTE-CD"),
                          C("top", "FREQUENCY", "ADJSTD FREQ"), C("top", "RDC", "RDC")]}]},
-    # INVENTORY - BIN MASTER (~205k / ~216k bins)
+    # INVENTORY - BIN MASTER (~221k / ~226k bins). 22-Dec-2026 (V64150: "check this bin master file ...00-CENTRAL\07-MASTER\BIN MASTER
+    # \BIN MASTER.xlsx and update the bin master report"): both DCs from the one central workbook, a sheet each (was DW01 from Kolkata's
+    # 08-INVENTROY\03. BIN MASTER\BIN MASTER.xlsx, DH24 from Wazirpur's .xlsb). Rows 3-5 are the sheet's count / filter rows.
     {"code": "scm-rdcops-bin-master", "title": "BIN MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["INVENTORY"],
-     "file": WAZ_MASTER + r"\08-INVENTRY\03. BIN MASTER\BIN MASTER.xlsb", "order": 10,
-     "sheets": [{"sheet": "Sheet1", "tab": dc, "hdr": [3], "first": 8, "key": "STORAGE BIN", "table": "SCM_RDC_INV_BIN_MASTER" + sfx,
-                 "kpi": [C("count", "BINS"), C("top", "BIN STATUS", "BIN.STATUS.*"), C("top", "BIN TYPE", "BIN-TYPE.*"),
-                         C("distinct", "SECTIONS", "SEC"), C("top", "FLOOR", "FLR")], **extra}
-                for dc, sfx, extra in (("DW01", "_DW01", {"file": KOL_MASTER + r"\08-INVENTROY\03. BIN MASTER\BIN MASTER.xlsx"}),
-                                       ("DH24", "", {}))]},
+     "file": BIN_MASTER_XLSX, "order": 10,
+     "sheets": [{"sheet": dc + " BIN MASTER", "tab": dc, "hdr": [hdr], "first": first, "key": "STORAGE BIN",
+                 "table": "SCM_RDC_INV_BIN_MASTER" + sfx,
+                 "kpi": [C("count", "BINS"), C("top", "BIN STATUS", stat), C("top", "BIN TYPE", "BIN-TYPE.*"),
+                         C("distinct", "SECTIONS", "SEC"), C("top", "FLOOR", "FLR")]}
+                for dc, sfx, hdr, first, stat in (("DW01", "_DW01", 2, 7, "BIN.STATUS.*"), ("DH24", "", 1, 6, "STK STATUS"))]},
     # INVENTORY - ARTICLE MASTER (21-Dec-2026, V64150: "4 files ... as four option GM, KIDS, MENS, LADIES" - the share's
     # 08-INVENTRY\02. ARTICLE MASTER\ARTICLE-MASTER-<date>-<DIV>.xlsx; "use the snowflake tables"): no Excel, each tab reads the
     # division's GOLD article master table as it is ("sf": build_sf - columns from INFORMATION_SCHEMA, nothing loaded or copied).

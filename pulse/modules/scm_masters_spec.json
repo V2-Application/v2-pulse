@@ -32139,6 +32139,237 @@
     ],
     "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_HHT_MASTER",
     "src": "Copy of HHT MASTER.xlsx"
+   },
+   {
+    "key": "DK04",
+    "sheet": "DK04",
+    "kind": "one",
+    "title": "HHT MASTER - DK04",
+    "depth": 1,
+    "store_col": null,
+    "rows": 186,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.No",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Loc Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC_CODE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Device ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEVICE_ID"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Brand/Model",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "BRAND_MODEL"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Serial No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SERIAL_NO"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "IMEI No",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "IMEI_NO"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Assigned To",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ASSIGNED_TO"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Purchase Date",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PURCHASE_DATE"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Warranty Expiry",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "WARRANTY_EXPIRY"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#FFFF00",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Software Version",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SOFTWARE_VERSION"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Android version",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ANDROID_VERSION"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Battery Health (%)",
+      "groups": [],
+      "fmt": "pct",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "dp": 0,
+      "sql": "BATTERY_HEALTH"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "Screen Guard",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SCREEN_GUARD"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "Back Cover",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "BACK_COVER"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "HHTS"
+     ],
+     [
+      "eq",
+      "ACTIVE",
+      "Status",
+      "ACTIVE"
+     ],
+     [
+      "eq",
+      "NOT ACTIVE",
+      "Status",
+      "NOT ACTIVE"
+     ],
+     [
+      "top",
+      "MODEL",
+      "Brand/Model"
+     ],
+     [
+      "avg",
+      "AVG BATTERY HEALTH",
+      "Battery Health \\(%\\)"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_HHT_MASTER_DK04",
+    "src": "HHT Masterswd.xlsx"
    }
   ]
  },
@@ -44225,8 +44456,8 @@
    "INVENTORY"
   ],
   "order": 10,
-  "source": "Logistics Excel BIN MASTER.xlsb",
-  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\01-WAZIRPUR\\07-MASTER\\08-INVENTRY\\03. BIN MASTER\\BIN MASTER.xlsb",
+  "source": "Logistics Excel BIN MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-DC-OPS\\00-CENTRAL\\07-MASTER\\BIN MASTER\\BIN MASTER.xlsx",
   "xlsx": true,
   "sheets": [
    {
@@ -44236,7 +44467,7 @@
     "title": "BIN MASTER - DW01",
     "depth": 1,
     "store_col": null,
-    "rows": 205279,
+    "rows": 220971,
     "export": true,
     "nosub": true,
     "columns": [
@@ -44282,7 +44513,6 @@
       "bg": "#DEEBF7",
       "gbg": [],
       "sqlnum": true,
-      "dp": 0,
       "sql": "SLOC"
      },
      {
@@ -44354,13 +44584,13 @@
      {
       "col": "C011",
       "i": 10,
-      "name": "BIN STATUS",
+      "name": "BIN-STATUS (GRT/FRESH)",
       "groups": [],
       "fmt": "text",
       "bg": "#DEEBF7",
       "gbg": [],
       "sqlnum": false,
-      "sql": "BIN_STATUS"
+      "sql": "BIN_STATUS_GRT_FRESH"
      },
      {
       "col": "C012",
@@ -44372,6 +44602,17 @@
       "gbg": [],
       "sqlnum": false,
       "sql": "BIN_TYPE_WALL_MSA"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "STK STATUS",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STK_STATUS"
      }
     ],
     "kpi": [
@@ -44410,52 +44651,53 @@
     "title": "BIN MASTER - DH24",
     "depth": 1,
     "store_col": null,
-    "rows": 215843,
+    "rows": 226440,
     "export": true,
     "nosub": true,
     "columns": [
      {
       "col": "C001",
       "i": 0,
-      "name": "RDC CD",
+      "name": "RDC",
       "groups": [],
       "fmt": "text",
-      "bg": "#DDEBF7",
+      "bg": "#D0CECE",
       "gbg": [],
       "sqlnum": false,
-      "sql": "RDC_CD"
+      "sql": "RDC"
      },
      {
       "col": "C002",
       "i": 1,
-      "name": "RDC NM",
+      "name": "RDC NAME",
       "groups": [],
       "fmt": "text",
-      "bg": "#DDEBF7",
+      "bg": "#D0CECE",
       "gbg": [],
       "sqlnum": false,
-      "sql": "RDC_NM"
+      "sql": "RDC_NAME"
      },
      {
       "col": "C003",
       "i": 2,
-      "name": "LOB",
+      "name": "STK TYPE",
       "groups": [],
       "fmt": "text",
-      "bg": "#DDEBF7",
+      "bg": "#D0CECE",
       "gbg": [],
       "sqlnum": false,
-      "sql": "LOB"
+      "sql": "STK_TYPE"
      },
      {
       "col": "C004",
       "i": 3,
-      "name": "SLoc",
+      "name": "SLOC",
       "groups": [],
       "fmt": "num",
-      "bg": "#DDEBF7",
+      "bg": "#D0CECE",
       "gbg": [],
       "sqlnum": true,
+      "dp": 0,
       "sql": "SLOC"
      },
      {
@@ -44464,7 +44706,7 @@
       "name": "FLR",
       "groups": [],
       "fmt": "text",
-      "bg": "#DDEBF7",
+      "bg": "#D0CECE",
       "gbg": [],
       "sqlnum": false,
       "sql": "FLR"
@@ -44475,7 +44717,7 @@
       "name": "SEC",
       "groups": [],
       "fmt": "text",
-      "bg": "#DDEBF7",
+      "bg": "#D0CECE",
       "gbg": [],
       "sqlnum": false,
       "sql": "SEC"
@@ -44486,7 +44728,7 @@
       "name": "ROW",
       "groups": [],
       "fmt": "text",
-      "bg": "#DDEBF7",
+      "bg": "#D0CECE",
       "gbg": [],
       "sqlnum": false,
       "sql": "ROW_COL"
@@ -44497,7 +44739,7 @@
       "name": "GND",
       "groups": [],
       "fmt": "text",
-      "bg": "#DDEBF7",
+      "bg": "#D0CECE",
       "gbg": [],
       "sqlnum": false,
       "sql": "GND"
@@ -44508,7 +44750,7 @@
       "name": "TYP",
       "groups": [],
       "fmt": "text",
-      "bg": "#DDEBF7",
+      "bg": "#D0CECE",
       "gbg": [],
       "sqlnum": false,
       "sql": "TYP"
@@ -44519,7 +44761,7 @@
       "name": "STORAGE BIN",
       "groups": [],
       "fmt": "text",
-      "bg": "#DDEBF7",
+      "bg": "#D0CECE",
       "gbg": [],
       "sqlnum": false,
       "sql": "STORAGE_BIN"
@@ -44527,24 +44769,35 @@
      {
       "col": "C011",
       "i": 10,
-      "name": "BIN-STATUS (IN-SAP)",
+      "name": "STK STATUS",
       "groups": [],
       "fmt": "text",
-      "bg": "#DDEBF7",
+      "bg": "#D0CECE",
       "gbg": [],
       "sqlnum": false,
-      "sql": "BIN_STATUS_IN_SAP"
+      "sql": "STK_STATUS"
      },
      {
       "col": "C012",
       "i": 11,
-      "name": "BIN-TYPE (WALL/MSA)",
+      "name": "BIN-TYPE (WALL/MSA/FLR)",
       "groups": [],
       "fmt": "text",
-      "bg": "#DDEBF7",
+      "bg": "#D0CECE",
       "gbg": [],
       "sqlnum": false,
-      "sql": "BIN_TYPE_WALL_MSA"
+      "sql": "BIN_TYPE_WALL_MSA_FLR"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "STK STATUS (MSA/PRD/GRT/STG)",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#D0CECE",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STK_STATUS_MSA_PRD_GRT_STG"
      }
     ],
     "kpi": [
@@ -44555,7 +44808,7 @@
      [
       "top",
       "BIN STATUS",
-      "BIN.STATUS.*"
+      "STK STATUS"
      ],
      [
       "top",
@@ -44574,7 +44827,7 @@
      ]
     ],
     "table": "V2RETAIL.PULSE.SCM_RDC_INV_BIN_MASTER",
-    "src": "BIN MASTER.xlsb"
+    "src": "BIN MASTER.xlsx"
    }
   ]
  },

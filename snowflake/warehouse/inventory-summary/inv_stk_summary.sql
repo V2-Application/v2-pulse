@@ -189,11 +189,12 @@ EXCEPTION
 END;
 $$;
 
--- one line per store per month for the one-liner dashboard (dataset inv_stk_summary_st)
+-- one line per plant (store, DC, hub) per month for the one-liner dashboard (dataset inv_stk_summary_st).
+-- 22-Dec-2026: + DC and HUB plants with PLANT_TYPE, so the dashboard can pick STORE / DC / HUB (was stores only).
 CREATE OR REPLACE VIEW V2RETAIL.PULSE.V_INV_STK_SUMMARY_ST COPY GRANTS
-COMMENT = 'INVENTORY SUMMARY one-liner: INV_STK_SUMMARY_MONTH summed per store and month (opening / purchase / sale / other / closing).'
+COMMENT = 'INVENTORY SUMMARY one-liner: INV_STK_SUMMARY_MONTH summed per plant (STORE / DC / HUB) and month (opening / purchase / sale / other / closing).'
 AS
-SELECT MONTH_START, AS_OF_DATE, PLANT, PLANT_NAME, ZONE, REGION, STATE, ST_STAT,
+SELECT MONTH_START, AS_OF_DATE, COALESCE(PLANT_TYPE, 'STORE') AS PLANT_TYPE, PLANT, PLANT_NAME, ZONE, REGION, STATE, ST_STAT,
        -- whole numbers (qty has kg / metre fractions, value paise): the one-liner shows no decimals
        ROUND(SUM(OPEN_Q))::NUMBER(18,0) AS OPEN_Q, ROUND(SUM(OPEN_V))::NUMBER(18,0) AS OPEN_V,
        ROUND(SUM(PUR_Q))::NUMBER(18,0) AS PUR_Q, ROUND(SUM(PUR_V))::NUMBER(18,0) AS PUR_V,
@@ -203,8 +204,7 @@ SELECT MONTH_START, AS_OF_DATE, PLANT, PLANT_NAME, ZONE, REGION, STATE, ST_STAT,
        ROUND(SUM(DIFF_Q))::NUMBER(18,0) AS DIFF_Q, ROUND(SUM(DIFF_V))::NUMBER(18,0) AS DIFF_V,
        ROUND(SUM(CLOSE_Q))::NUMBER(18,0) AS CLOSE_Q, ROUND(SUM(CLOSE_V))::NUMBER(18,0) AS CLOSE_V, MAX(REFRESHED_AT) AS REFRESHED_AT
 FROM V2RETAIL.PULSE.INV_STK_SUMMARY_MONTH
-WHERE COALESCE(PLANT_TYPE, 'STORE') = 'STORE'   -- the one-liner stays one line per store (DC / HUB are in the tree only)
-GROUP BY 1, 2, 3, 4, 5, 6, 7, 8;
+GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9;
 
 GRANT SELECT ON TABLE V2RETAIL.PULSE.INV_STK_SUMMARY_MONTH TO ROLE PULSE_SVC_ROLE;
 GRANT SELECT ON TABLE V2RETAIL.PULSE.INV_STK_SUMMARY_META TO ROLE PULSE_SVC_ROLE;
