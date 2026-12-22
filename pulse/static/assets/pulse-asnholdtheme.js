@@ -362,7 +362,10 @@
     var rb = null, own = t.tHead.querySelector("tr.ahx-band"), i;
     for (i = 0; i < t.tHead.rows.length; i++) {
       var x = t.tHead.rows[i];
-      if (x !== hr && !x.classList.contains("ahx-fr") && !x.classList.contains("ahx-band")) { rb = x; break; }
+      // 22-Dec-2026 (B&M DASHBOARD moved up and down without end): pulse-bmppt.js's group row (tr.bm-super, FLOOR PENDING) is not
+      // the report's band row - taking it hid it (ahx-bandoff) and put this band above it; pulse-bmppt.js then put its row back
+      // on top, ~4 times a second, the table 19 px taller / shorter each time
+      if (x !== hr && !x.classList.contains("ahx-fr") && !x.classList.contains("ahx-band") && !x.classList.contains("bm-super")) { rb = x; break; }
     }
     var lab = null;
     if (rb) {
