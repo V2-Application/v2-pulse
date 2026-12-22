@@ -3233,7 +3233,9 @@
       if (/[?&]embed=1(&|$)/.test(location.search)) { document.documentElement.classList.add("sx-ro-embed"); statusBox.style.display = "none"; }
       card.insertBefore(el("div", { "class": "sx-robar" }, [M.icon("info", 14), el("span", { text: "View only - opened from CENTRAL-REPORTS as its owner saved it. Filter it as you need (only for you); columns, headings and layout cannot be changed here." })]), card.firstChild);
       var lastT = 0;
-      function ok(t) { if (t && t.closest && t.closest(".sx-svb")) return false; return !!(t && t.closest && (t.closest("[data-ro-ok]") || t.closest(".sx-pg") || t.closest(".sx-robar") || t.closest(".sx-frow"))); }
+      // 22-Dec-2026 (Nikhil: "when click from readonly, read only modal popup is not opening"): the grid's links only open a view
+      // - a count's list (td.sx-clink: ST-GEN H/HH/V/VV, UNQ, L, RL ...), GEN-ART-DESC's ST-ARTICLE popup, a photo / "View" link
+      function ok(t) { if (t && t.closest && t.closest(".sx-svb")) return false; return !!(t && t.closest && (t.closest("[data-ro-ok]") || t.closest(".sx-pg") || t.closest(".sx-robar") || t.closest(".sx-frow") || t.closest("tbody td.sx-clink") || t.closest("tbody td a[href]"))); }
       ["click", "dblclick", "mousedown", "pointerdown", "contextmenu", "dragstart", "drop", "keydown", "input", "change", "submit", "wheel"].forEach(function (ev) {
         card.addEventListener(ev, function (e) {
           if (ev === "wheel") { if (e.ctrlKey) e.preventDefault(); return; }   // scrolling stays; no zoom-resize of columns
