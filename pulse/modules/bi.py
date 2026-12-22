@@ -752,7 +752,10 @@ def mart_status(ctx: Ctx = Depends(require("reports.design"))):
 
 class MartSettingIn(BaseModel):
     key: str = Field(pattern=r"^[a-z_]{2,40}$")
-    value: str = Field(max_length=40)
+    # 22-Dec-2026: was 40, too short for skip_codes (a comma list of dataset codes kept on Snowflake because their
+    # Postgres copy answers slower than Snowflake does), so a slow copy could only be switched off per dataset and
+    # auto_serve switched it back on after 10 matching checks.
+    value: str = Field(max_length=2000)
 
 
 @router.put("/admin/bi/mart/settings")
