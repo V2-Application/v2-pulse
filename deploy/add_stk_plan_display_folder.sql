@@ -9,6 +9,10 @@ set client_encoding = 'UTF8';
 --   STK PLAN   the 3 qty gap reports, after CURRENT MRDC DISPLAY GAP         /mis/stk-plan-mrst-gap-dqty*
 -- Pages / APIs: pulse/modules/mis_mrst_gap_hier.py (DISPLAY_GAPS). Layer / owner / matrix copied from CURRENT MRST DISPLAY GAP.
 -- A folder or card the user later moves, renames or archives is never re-made or moved back.
+-- 22-Dec-2026 (user: "remove these report BGT VS MODEL QTY GAP, BGT VS AUTO QTY GAP, BGT VS LYSP QTY GAP" from Planning >
+-- STK PLAN OTHER-LOC): the 3 qty gap cards are no longer filed here. This script re-made any of the 8 cards that had no card
+-- anywhere, so a removed qty gap card came back at the next start; now only the 5 fixture gap cards are kept filed. The 3
+-- reports' rpt.report rows and pages (/mis/stk-plan-mrst-gap-dqty*) stay, so their links still open.
 do $$
 declare
   stk   nav.folder%rowtype;
@@ -67,10 +71,8 @@ begin
       (20, 'pln-disp-bgt-vs-model-gd-pct', 'BGT VS MODEL-G/D%', 'dfixmdlpct', 'BGT fixtures / model fixtures - 1, in %'),
       (30, 'pln-disp-bgt-vs-auto-l7d-fix', 'BGT VS AUTO(L7D)-FIX', 'dfixl7d', 'BGT fixtures - auto fixtures of the last 7 days'),
       (40, 'pln-disp-bgt-vs-auto-l7d-gd-pct', 'BGT VS AUTO(L7D)-G/D%', 'dfixl7dpct', 'BGT fixtures / auto fixtures (L-7D) - 1, in %'),
-      (50, 'pln-disp-inst-gondola-vs-bgt-fix', 'INST GONDOLA VS BGT FIX', 'dfixinst', 'Installed gondolas of the store floor - the floor''s BGT fixtures'),
-      (110, 'pln-disp-bgt-vs-model-qty-gap', 'BGT VS MODEL QTY GAP', 'dqtymdl', 'BGT MBQ / model MBQ - 1, GAP beyond +/-20%'),
-      (120, 'pln-disp-bgt-vs-auto-qty-gap', 'BGT VS AUTO QTY GAP', 'dqtyauto', 'BGT MBQ / auto MBQ (L-7D) - 1, GAP beyond +/-20%'),
-      (130, 'pln-disp-bgt-vs-lysp-qty-gap', 'BGT VS LYSP QTY GAP', 'dqtylysp', 'BGT MBQ / LYSP MBQ - 1, GAP beyond +/-20%')
+      (50, 'pln-disp-inst-gondola-vs-bgt-fix', 'INST GONDOLA VS BGT FIX', 'dfixinst', 'Installed gondolas of the store floor - the floor''s BGT fixtures')
+      -- 22-Dec-2026: BGT VS MODEL / AUTO / LYSP QTY GAP (pln-disp-bgt-vs-{model,auto,lysp}-qty-gap) removed by the user, not re-filed
     ) v(ord, code, name, k, descr) order by ord
   loop
     select id into rid from rpt.report where code = r.code;
