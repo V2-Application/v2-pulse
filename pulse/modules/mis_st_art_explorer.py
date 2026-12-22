@@ -25,6 +25,7 @@ import time
 from datetime import datetime
 
 from .. import db
+from . import mis_ref_tables as ref_tr
 from .mis_explorer_engine import Explorer, make_reader
 from .mis_stmj_explorer import ANCHOR, STORE_ATTRS, STORE_MASTER, TILE_SQL, _catalogue, dated_sql
 from .mis_stmj_explorer import T_DATA as STMJ_TABLE, T_META as STMJ_META
@@ -97,6 +98,8 @@ LEVELS = collections.OrderedDict([
     # 12-Dec-2026 (user): DFS ST-MJ-GEN-CLR's "Article H/V" family - see _hv_join
     ("ART_HV", ("ARTICLE H/V", "ARTICLE_HV", None)),
     ("C_ART", ("C-ART", "C_ART_STATUS", None)),
+    # 22-Dec-2026: TR_NOW__HV_STATUS of VW_MIS_ST_MJ_GEN_CLR (store x generic x colour vs its maj-cat) - see _hv_tr
+    ("HV_TR", ("H/V status (TR, vs maj-cat)", "HV_STATUS_TR", None)),
 ])
 
 
@@ -269,6 +272,8 @@ def _meta(refresh=False):
     cat = _catalogue(TABLE) if ok else None
     if cat:
         _add_combined(cat, ok)
+        if ref_tr.hv_ok(ref_tr.ST_MJ_GEN_CLR_TR, _read):
+            ref_tr.add_hv_column(cat, ref_tr.ST_MJ_GEN_CLR_TR)
     val = {"ready": ok, "latest": hist[0] if hist else None, "history": hist[:10], "cat": cat}
     _META_CACHE.update(at=time.time(), val=val)
     return val
@@ -639,9 +644,26 @@ def _add_combined(cat, ok):
     _SRC["name"] = V_COMB
 
 
+# H/V STATUS (TR) (22-Dec-2026): read live from the newest trend snapshots, nothing built. Joining ~1 crore store x generic x
+# colour rows to 3.6 crore articles costs seconds, so the FROM only carries a marker (an SQL comment) and the join is put in
+# just for the queries that name the column (grouped by it or filtered on it); every other query is as fast as before.
+_HV_MARK = "/*HV_TR*/"
+
+
+def _hv_tr(sql):
+    if _HV_MARK not in sql or ref_tr.HV_COL not in sql:
+        return sql
+    term, joins = ref_tr.hv_status(ref_tr.ST_MJ_GEN_CLR_TR, _read, "v", {}, ["ST_CD", "MAJ_CAT", "SEG"])
+    return re.sub(r"(\S+) " + re.escape(_HV_MARK), lambda m: f"(SELECT v.*, {term} FROM {m.group(1)} v{joins})", sql)
+
+
+def _read_x(sql, params=None):
+    return _read(_hv_tr(sql), params)
+
+
 ENGINE = Explorer(
-    key="start", prefix="/api/v1/mis/st-art-explorer", name="ST-ARTICLE Explorer", read=_read, connect=_connect, meta=_meta,
-    source=lambda ready: _SRC["name"], source_label=SRC_VIEW, levels=LEVELS, presets=PRESETS, cfg_table=T_CFG,
+    key="start", prefix="/api/v1/mis/st-art-explorer", name="ST-ARTICLE Explorer", read=_read_x, connect=_connect, meta=_meta,
+    source=lambda ready: f"{_SRC['name']} {_HV_MARK}", fix_sql=_hv_tr, detail_levels=[k for k in LEVELS if k != "HV_TR"], source_label=SRC_VIEW, levels=LEVELS, presets=PRESETS, cfg_table=T_CFG,
     default_cols=DEFAULT_COLS, tile_sql=TILE_SQL, grain=["ST_CD", "ARTICLE_NUMBER"],
     first_dims=[("ST_CD", "Store"), ("ST_NM", "Store name"), ("MAJ_CAT", "Maj-cat"), ("GEN_ART_NUMBER", "Generic article"),
                 ("ARTICLE_DESC", "Article description"), ("ART_STATUS", "Article status"),

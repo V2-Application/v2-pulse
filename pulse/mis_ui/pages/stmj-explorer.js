@@ -744,11 +744,12 @@
     }
     function srcTitle(key) { var d = srcDay((LINKS[key] || {}).as_of); return "From " + srcName(key) + (d ? " · as of " + d : "") + srcState(key); }
     // a level's small badge ("ST×MJ figure" / "split by sale"), its heading class and its tooltip line
-    var LV_BADGE = { parent: "ST×MJ figure", alloc: "split by sale", mj: "maj-cat figure", stmj: "ST×MJ figure", stgc: "ST×GEN×CLR figure" }, LV_CLS = { parent: "sx-lkp", alloc: "sx-lka", mj: "sx-lkp", stmj: "sx-lkp", stgc: "sx-lkp" };   // mj: DC_MJ_TR, stmj: ST_MJ_TR (16-Dec-2026); stgc: ST_MJ_GEN_CLR_TR (18-Dec-2026)
+    var LV_BADGE = { parent: "ST×MJ figure", alloc: "split by sale", mj: "maj-cat figure", stmj: "ST×MJ figure", stgc: "ST×GEN×CLR figure", gc: "GEN×CLR figure" }, LV_CLS = { parent: "sx-lkp", alloc: "sx-lka", mj: "sx-lkp", stmj: "sx-lkp", stgc: "sx-lkp", gc: "sx-lkp" };   // mj: DC_MJ_TR, stmj: ST_MJ_TR (16-Dec-2026); stgc: ST_MJ_GEN_CLR_TR (18-Dec-2026); gc: DC_MJ_GEN_CLR_TR (22-Dec-2026)
     function lvBadge(lv) { return LV_BADGE[lv] ? el("span", { "class": "sx-lvb " + lv, text: LV_BADGE[lv] }) : null; }
     function lvTitle(key, lv) {
       var d = srcDay((LINKS[key] || {}).as_of), nm = srcName(key);
       if (lv === "stgc") return "Store × maj-cat × generic article × colour figure from " + nm + (d ? " · newest day " + d : "") + " - the same on every article of that generic article × colour in the store; each counted once in totals";
+      if (lv === "gc") return "Company (all stores) figure of the maj-cat × generic article × colour from " + nm + (d ? " · newest day " + d : "") + " - the same on every row of that generic article × colour; each counted once in totals";
       if (lv === "stmj") return "Store × maj-cat figure from " + nm + (d ? " · newest day (D0) " + d : "") + " - the same on every row of that store × maj-cat; each store × maj-cat counted once in totals";
       if (lv === "mj") return "Company (all stores) figure of the maj-cat from " + nm + (d ? " · newest day (D0) " + d : "") + " - the same on every row of that maj-cat; each maj-cat counted once in totals";
       if (lv === "parent") return "Store × maj-cat figure from " + nm + (d ? " · as of " + d : "") + " - the same on every article of that store × maj-cat; counted once per store × maj-cat in totals" + srcState(key);
@@ -6207,7 +6208,7 @@
       },
       period: { min: "2026-11-01", types: [["Month", "MON"]], rows: rows },
       noLabelCols: ["DAY", "MON"],
-      dimNames: { DAY_LBL: "DATE", SEG: "SEG", DIV: "DIV", SUB_DIV: "SUB-DIV", MAJ_CAT: "MAJ", SSN: "SSN", HV_STATUS: "H-V-STATUS",
+      dimNames: { DAY_LBL: "DATE", SEG: "SEG", DIV: "DIV", SUB_DIV: "SUB-DIV", MAJ_CAT: "MAJ", SSN: "SSN", HV_STATUS: "H-V-STATUS", HV_STATUS_TR: "TR-H/V-STATUS",
                   GEN_ART: "GEN-ART", GEN_ART_DESC: "GEN-ART-DESC", NEW_COLOR_CODE: "NEW-COLOR-CODE", MRP: "MRP", REG_SEG: "RNG-SEG",
                   MERGE_VENDOR_NAME: "MERGE-VEND-NAME", ALC_ART_TYPE: "ART_TYPE_FINAL" },   // 03-Dec-2026: ARS article types of the generic x colour
       dimFmt: { DAY_LBL: function (v) { var m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + "/" + m[2] + "/" + m[1] : v; } },
@@ -6296,7 +6297,7 @@
   });
   dcReport("dc-gen", "/api/v1/mis/dc-gen", "DC Generic", "DC_GENERIC", "dcgx.state",
     "DC GENERIC (RAM SIR FORMAT, DC-GEN-ART): per generic article × colour × MRP × range segment × vendor, all stores - the maj-cat's GND / MBQ / budget split by sale share, STR, 0001 and DC stock, GP-PSF vs its division and its H/V band, sale. \"(no article)\" = store × maj-cats with GND but no article rows.",
-    ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART"], ["COLOR", "MRP", "REG_SEG", "VENDOR", "HV", "SSN"],
+    ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART"], ["COLOR", "MRP", "REG_SEG", "VENDOR", "HV", "HV_TR", "SSN"],
     [["Generic", ["GEN_ART"]], ["Maj-cat", ["MAJ_CAT"]], ["Maj-cat × Generic", ["MAJ_CAT", "GEN_ART"]], ["Division", ["DIV"]], ["Vendor", ["VENDOR"]], ["Company", []]],
     [["GEN_ART"], ["MAJ_CAT"], ["MAJ_CAT", "GEN_ART"], ["DIV"], ["VENDOR"], ["MAJ_CAT", "VENDOR"], ["HV"], ["MRP"]], "_d_GEN_ART",
     ["GEN_ART_DESC", "MERGE_VENDOR_NAME"], /^V__SALE_MTD$/);
@@ -6310,7 +6311,7 @@
     gbyNames: { ART: "Variant article" },
     gbyCommon: [["ST"], ["MAJ_CAT"], ["ST", "MAJ_CAT"], ["GEN_ART"], ["ST", "GEN_ART"], ["ART"], ["ZONE", "ART"], ["GEN_ART", "ART"], ["VENDOR"], ["ST", "VENDOR"], ["MAJ_CAT", "VENDOR"], ["MRP"], ["SIZE"]], sortRe: /^S_\w+__SALE_V$/, notBuilt: BUILT_DAILY,
     prodH: ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MC", "GEN_ART", "ART"], wideDims: ["ST_NM", "RDC_NM", "GEN_ART_DESC", "MERGE_VENDOR_NAME", "MC_DESC"],
-    attrH: ["VENDOR", "VND", "VND_DESIGN", "MRP", "ART_DESC", "ART_STATUS", "ART_TYPE", "ALC_ART_TYPE", "ART_HV", "C_ART", "NATURE", "SUB_CAT", "MACRO_MVGR", "MAIN_MVGR", "FAB1", "FAB2", "M_FAB", "M_FAB2",   // ALC_ART_TYPE: 03-Dec-2026 (user) ART_TYPE (ALC) in the Product hierarchy pill
+    attrH: ["VENDOR", "VND", "VND_DESIGN", "MRP", "ART_DESC", "ART_STATUS", "ART_TYPE", "ALC_ART_TYPE", "ART_HV", "HV_TR", "C_ART", "NATURE", "SUB_CAT", "MACRO_MVGR", "MAIN_MVGR", "FAB1", "FAB2", "M_FAB", "M_FAB2",   // ALC_ART_TYPE: 03-Dec-2026 (user) ART_TYPE (ALC) in the Product hierarchy pill
             "SAP_CLR", "COLOR", "CLR_CODE_SAP", "CLR_CODE", "SAP_SIZE", "SIZE", "SIZE_DIM", "FIT", "PATTERN", "WEAVE1", "WEAVE2", "WEAVE3", "M_WEAVE_01", "M_WEAVE_02", "M_BODY_STYLE", "AGE_GRP", "BUY_TYPE", "REG_SEG", "SSN"],
     attrMore: /^(M_|PAK_SZ$|REF_ART$|CLR_MAP_DT$|SZ_MAP_DT$|PM_GA_DESC$|ART_CR_DT$|ART_COST$|F_GRC_DT$|L_GRC_DT$|VND_CITY$|MVND_CITY$|SUB_CAT_CODE$)/,
     trendTo: { page: "/mis/day-trend-explorer", key: "dtx.handoff",
