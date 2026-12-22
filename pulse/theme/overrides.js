@@ -4003,3 +4003,161 @@
   window.addEventListener("popstate", schedule);
   schedule();
 })();
+
+/* FOCUSED MENU 1_LINERs (2026-12-22, user, MDM): REF ART / BM / SF / FINAL 1_LINER in the format of Desktop\22.12.2026\NEW.xlsx.
+   Tiles NO OF ART per DIV, then DIV / SUB-DIV / MJ level by VENDOR (historical, new PPT), PD (historical, insp pic),
+   PD SAMPLE (approved, pending) and OPTION. REF ART: one tab per REF level. FINAL: tabs ALL and MONTH WISE.
+   Every figure except 0 opens the matching report filtered to exactly those articles.
+   Counts: /api/v1/focus-one-liner/<stage> (pulse/modules/focus_menu.py). Replaces the page's own tiles and tables.
+   Source: focus_menu\focus_one_liner_addon.js */
+(function () {
+  "use strict";
+  var IDS = { "fc2f4376-8200-4409-aaae-dafe241b38dd": "ref", "ca2788fc-d5c4-42ec-a2f4-7313968abf26": "bm",
+              "76f39289-70b9-4690-bad9-d01c9c447d39": "sf", "f17a5e99-34dc-4445-bda3-e45544fb3d4d": "final" };
+  var DIVS = ["MENS", "LADIES", "KIDS", "GM"], MON = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
+  var GRP = ["VENDOR HISTORICAL", "VENDOR NEW PPT", "PD HISTORICAL", "PD INSP PIC", "PD SAMPLE APPROVED", "PD SAMPLE PENDING"];
+  var HEAD = [["VENDOR", ["HISTORICAL", "NEW PPT"]], ["PD", ["HISTORICAL", "INSP PIC"]], ["PD SAMPLE", ["APPROVED", "PENDING"]]];
+  var data = {}, find = "", queued = false;
+  function stage() { var m = /^\/reports\/dynamic\/([0-9a-f-]{36})\/?$/.exec(location.pathname); return m ? IDS[m[1]] || null : null; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function view(s) {
+    var v = new URLSearchParams(location.search).get("v");
+    if (s === "ref") return /^REF-0[1-6]$/.test(v || "") ? v : "REF-01";
+    return s === "final" && v === "MONTH" ? "MONTH" : "ALL";
+  }
+  function href(s, f) {   // the report, filtered to the articles behind a figure
+    return "/masters/view/mdm-focus-" + s + "?f=" + encodeURIComponent(JSON.stringify(f)) + "&sort=SR_NO&dir=asc";
+  }
+  function flt(col, v) { return v === null || v === "" ? { col: col, op: "empty" } : { col: col, op: "eq", value: v }; }
+  function divf(v) { return v === "MENS" ? { col: "DIV", op: "in", value: ["MENS", "MEN"] } : flt("DIV", v); }   // some rows say MEN
+  function groupf(s, i) {
+    if (s === "ref") return { col: "HAS_" + GRP[i].replace(/ /g, "_"), op: "eq", value: "Y" };
+    return { col: "SOURCE_GROUP", op: "eq", value: i === "x" ? "NOT MAPPED" : GRP[i] };
+  }
+  function num(tag, n, s, f, title) {
+    var c = el(tag, tag === "td" ? "num" : "f1l-n");
+    n = Number(n) || 0;
+    if (!n) { c.textContent = "0"; return c; }
+    var a = el("a", "", n.toLocaleString("en-IN")); a.href = href(s, f); a.title = title || "Open these articles";
+    c.appendChild(a); return c;
+  }
+  function add(t, r) { for (var k in r) if (/^(g\d|gx|ttl)$/.test(k)) t[k] = (t[k] || 0) + (Number(r[k]) || 0); return t; }
+  function group(rows, keys) {
+    var m = {}, out = [];
+    rows.forEach(function (r) {
+      var k = JSON.stringify(keys.map(function (x) { return r[x]; }));
+      if (!m[k]) { m[k] = {}; keys.forEach(function (x) { m[k][x] = r[x]; }); out.push(m[k]); }
+      add(m[k], r);
+    });
+    return out;
+  }
+  function order(a, b) {
+    var i = DIVS.indexOf(a.div), j = DIVS.indexOf(b.div);
+    return (i < 0 ? 9 : i) - (j < 0 ? 9 : j) || String(a.sub_div || "").localeCompare(String(b.sub_div || "")) || String(a.maj_cat || "").localeCompare(String(b.maj_cat || ""));
+  }
+  function table(title, s, keys, rows, base, opt) {   // keys: [[field, heading, filter]]
+    var card = el("section", "card f1l-card"), wrap = el("div", "f1l-wrap"), t = el("table", "data compact f1l"), th = el("thead"), r1 = el("tr"), r2 = el("tr"), tb = el("tbody");
+    var nm = opt.unmapped, pre = opt.divs ? DIVS.slice(0, 3) : [];
+    card.appendChild(el("h3", "m-0 text-[13.5px] font-semibold", title));
+    keys.forEach(function (k) { var h = el("th", "", k[1]); h.rowSpan = 2; r1.appendChild(h); });
+    pre.forEach(function (d) { var h = el("th", "num", d); h.rowSpan = 2; r1.appendChild(h); });
+    HEAD.forEach(function (g) { var h = el("th", "f1l-g", g[0]); h.colSpan = 2; r1.appendChild(h); g[1].forEach(function (x, i) { r2.appendChild(el("th", "num" + (i ? "" : " f1l-g"), x)); }); });
+    if (nm) { var h0 = el("th", "num f1l-g", "NOT MAPPED"); h0.rowSpan = 2; h0.title = "Articles without a type on the buying portal (not in the Broader Menu)"; r1.appendChild(h0); }
+    if (s !== "ref") { var h1 = el("th", "f1l-g", "OPTION"); h1.colSpan = 2; r1.appendChild(h1); r2.appendChild(el("th", "num f1l-g", "BGT OPT")); r2.appendChild(el("th", "num", "ACT OPTION")); }
+    th.appendChild(r1); th.appendChild(r2); t.appendChild(th);
+    function line(r, total) {
+      var tr = el("tr", total ? "f1l-t" : ""), f = base.slice();
+      keys.forEach(function (k, i) { tr.appendChild(el("td", "", total ? (i ? "" : "TOTAL") : r[k[0]] || "(Blanks)")); if (!total) f.push(k[2](r[k[0]])); });
+      pre.forEach(function (d) { tr.appendChild(num("td", r.divs[d], s, f.concat(divf(d)))); });
+      GRP.forEach(function (g, i) { tr.appendChild(num("td", r["g" + i], s, f.concat(groupf(s, i)))); });
+      if (nm) tr.appendChild(num("td", r.gx, s, f.concat(groupf(s, "x"))));
+      if (s !== "ref") { tr.appendChild(el("td", "num", "")); tr.appendChild(num("td", r.ttl, s, f)); }
+      tb.appendChild(tr);
+    }
+    rows.forEach(function (r) { line(r); });
+    if (rows.length && !opt.found) {
+      var sum = { divs: {} }; rows.forEach(function (r) { add(sum, r); if (r.divs) pre.forEach(function (d) { sum.divs[d] = (sum.divs[d] || 0) + (r.divs[d] || 0); }); });
+      line(sum, true);
+    }
+    if (!rows.length) { var e = el("td", "muted", "No rows"); e.colSpan = 20; var er = el("tr"); er.appendChild(e); tb.appendChild(er); }
+    t.appendChild(tb); wrap.appendChild(t); card.appendChild(wrap); return card;
+  }
+  function months(rows) {   // DEC-26 .. DEC-27 as in the format, plus any other month that has articles
+    var m = {}, k, y;
+    function key(x) { var p = String(x || "").split("-"); return p.length === 2 ? Number(p[1]) * 12 + MON.indexOf(p[0]) : 1e6; }
+    for (k = 26 * 12 + 11; k <= 27 * 12 + 11; k++) { y = MON[k % 12] + "-" + Math.floor(k / 12); m[y] = { split: y, divs: {} }; }
+    rows.forEach(function (r) { var o = m[r.split] || (m[r.split] = { split: r.split, divs: {} }); add(o, r); o.divs[r.div] = (o.divs[r.div] || 0) + Number(r.ttl); });
+    return Object.keys(m).map(function (x) { return m[x]; }).sort(function (a, b) { return key(a.split) - key(b.split); });
+  }
+  function tables(s, rows, base, box) {
+    box.textContent = "";
+    var D = ["div", "DIV", divf], S = ["sub_div", "SUB-DIV", function (v) { return flt("SUB_DIV", v); }], M = ["maj_cat", "MAJ_CAT", function (v) { return flt("MAJ_CAT", v); }];
+    var nm = rows.some(function (r) { return Number(r.gx) > 0; }), q = find.trim().toUpperCase();
+    if (view(s) === "MONTH") {
+      box.appendChild(table("MONTH WISE", s, [["split", "M-NM", function (v) { return flt("MONTH", v); }]], months(rows), base, { unmapped: nm, divs: true })); return;
+    }
+    var d = group(rows, ["div"]); DIVS.forEach(function (x) { if (!d.some(function (r) { return r.div === x; })) d.push({ div: x }); });
+    if (!q) box.appendChild(table("DIV LEVEL", s, [D], d.sort(order), base, { unmapped: nm }));
+    var hit = function (r) { return !q || (String(r.sub_div) + " " + String(r.maj_cat || "")).toUpperCase().indexOf(q) >= 0; };
+    box.appendChild(table("SUB-DIV LEVEL", s, [D, S], group(rows, ["div", "sub_div"]).filter(function (r) { return hit(r); }).sort(order), base, { unmapped: nm, found: !!q }));
+    box.appendChild(table("MJ LEVEL", s, [D, S, M], group(rows, ["div", "sub_div", "maj_cat"]).filter(hit).sort(order), base, { unmapped: nm, found: !!q }));
+  }
+  function css() {
+    if (document.getElementById("f1l-css")) return;
+    var st = el("style"); st.id = "f1l-css";
+    st.textContent = "main.f1l-on>div>*:not(header):not(.f1l-root){display:none!important}main.f1l-on>div>header>div:nth-child(n+2){display:none!important}main.f1l-on>div>header>div:first-child>div:nth-child(2){display:none!important}" +
+      ".f1l-root{display:flex;flex-direction:column;gap:12px;margin-top:8px}.f1l-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.f1l-tiles .card{padding:12px 16px}" +
+      ".f1l-n{font-size:24px;font-weight:700}.f1l-n a,.f1l td a{color:#2563eb;text-decoration:underline}.f1l-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.f1l-bar .input{max-width:260px;margin-left:auto}" +
+      ".f1l-card{padding:12px}.f1l-wrap{overflow:auto;max-height:560px;margin-top:8px}.f1l th.num,.f1l td.num{text-align:right}.f1l thead th{text-align:center;border:1px solid var(--border,#d5dbe5)}" +
+      ".f1l thead{position:sticky;top:0;z-index:2}.f1l thead th{position:static}.f1l-t td{font-weight:700;background:var(--brand-soft,#eef3fb)}@media(max-width:700px){.f1l-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}";
+    document.head.appendChild(st);
+  }
+  function build(s, root) {
+    root.textContent = "";
+    if (data[s] === "wait") { root.appendChild(el("div", "card muted", "Loading...")); return; }
+    if (data[s].error) {
+      var er = el("div", "card"), again = el("button", "btn btn-sm", "Try again"); er.setAttribute("role", "alert");
+      er.appendChild(el("span", "", "The figures could not be loaded (" + data[s].error + "). ")); again.onclick = function () { delete data[s]; schedule(); };
+      er.appendChild(again); root.appendChild(er); return;
+    }
+    var v = view(s), rows = data[s].data, base = [];
+    if (s === "ref") { rows = rows.filter(function (r) { return r.split === v; }); base = [{ col: "REF_LEVEL", op: "eq", value: v }]; }
+    var names = s === "ref" ? [1, 2, 3, 4, 5, 6].map(function (n) { return ["REF-0" + n, "REF-0" + n]; }) : s === "final" ? [["ALL", "ALL"], ["MONTH", "MONTH WISE"]] : [];
+    var bar = el("div", "f1l-bar"), box = el("div", "f1l-root"), tiles = el("div", "f1l-tiles");
+    names.forEach(function (n) {
+      var b = el("button", "btn btn-sm" + (n[0] === v ? " btn-primary" : ""), n[1]); b.setAttribute("data-f1l-tab", n[0]); b.setAttribute("aria-pressed", String(n[0] === v));
+      b.onclick = function () { var q = new URLSearchParams(location.search); q.set("v", n[0]); history.replaceState(history.state, "", location.pathname + "?" + q); schedule(); };
+      bar.appendChild(b);
+    });
+    if (rows.length) bar.appendChild(el("span", "muted text-[12px]", "Data of " + String(rows[0].loaded_at || "").slice(0, 16).replace("T", " ") + ". Click a figure to open its articles."));
+    if (v !== "MONTH") {
+      var i = el("input", "input"); i.type = "search"; i.placeholder = "Search SUB-DIV / MAJ_CAT"; i.setAttribute("aria-label", i.placeholder); i.value = find;
+      i.oninput = function () { find = i.value; tables(s, rows, base, box); }; bar.appendChild(i);
+    }
+    DIVS.forEach(function (d) {
+      var c = el("section", "card"), n = 0; rows.forEach(function (r) { if (r.div === d) n += Number(r.ttl); });
+      c.appendChild(el("div", "muted text-[12px]", "TTL " + d)); c.appendChild(num("div", n, s, base.concat(divf(d)))); c.appendChild(el("div", "muted text-[12px]", s === "ref" ? "NO OF REF ART" : "NO OF ART")); tiles.appendChild(c);
+    });
+    root.appendChild(bar); root.appendChild(tiles); root.appendChild(box); tables(s, rows, base, box);
+  }
+  function render() {
+    queued = false;
+    var s = stage(), main = document.querySelector("main"), old = document.querySelector("[data-f1l]");
+    if (!s || !main) { if (old) old.remove(); if (main) main.classList.remove("f1l-on"); find = ""; return; }
+    var hd = main.querySelector(":scope > div > header"); if (!hd) return;
+    css(); main.classList.add("f1l-on");
+    if (!data[s]) {
+      data[s] = "wait";
+      fetch("/api/v1/focus-one-liner/" + s, { credentials: "same-origin", headers: { Accept: "application/json" } }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (j) { data[s] = j; }).catch(function (e) { data[s] = { error: e.message }; }).then(schedule);
+    }
+    var sig = s + view(s) + (data[s] === "wait" ? "w" : data[s].error ? "e" : "d");
+    if (old && old.getAttribute("data-f1l") === sig && old.previousElementSibling === hd) return;
+    if (old) old.remove();
+    var root = el("div", "f1l-root"); root.setAttribute("data-f1l", sig); build(s, root); hd.parentNode.insertBefore(root, hd.nextSibling);
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(render, 80); } }
+  new MutationObserver(function () { if (stage() || document.querySelector("[data-f1l], main.f1l-on")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();

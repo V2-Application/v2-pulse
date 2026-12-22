@@ -51,6 +51,7 @@ from .modules import hw_photo
 from .modules import pdbody_photo
 from .modules import pd_style_photo
 from .modules import vendor_ppt
+from .modules import focus_one_liner   # MDM > SEMI FINAL ARTICLE: REF ART / BM / SF / FINAL 1_LINERs, 2026-12-22
 from .web import middleware, problem
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
@@ -219,6 +220,7 @@ app.include_router(hw_photo.router)   # B&M > HO WAREHOUSE photos from the HO sa
 app.include_router(pdbody_photo.router)   # PD body photo upload (/api/v1/pd-body-photo): PIC column (07-12-2026)
 app.include_router(pd_style_photo.router)   # PRODUCTION STYLES - APPROVED photos (/api/v1/pd-style-photo), 15-12-2026
 app.include_router(vendor_ppt.router)   # Vendor PPT photos (/api/v1/vendor-ppt/photo), 16-12-2026
+app.include_router(focus_one_liner.router)   # /api/v1/focus-one-liner/{ref|bm|sf|final}, 22-12-2026
 
 
 @app.exception_handler(HTTPException)
