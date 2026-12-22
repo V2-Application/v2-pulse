@@ -128,6 +128,16 @@ def run(cur):
         cur.execute("rollback to savepoint rxlr")
         import logging
         logging.getLogger("pulse").exception("RXL reports not filed")
+    # 22-Dec-2026: BARCODE ISSUE (bci.py) links in Retail Operations > HO > REPORT FORMAT > BARCODE ISSUE, before the layout. Own savepoint.
+    cur.execute("savepoint bci")
+    try:
+        from .modules import bci
+        bci.seed(cur)
+        cur.execute("release savepoint bci")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint bci")
+        import logging
+        logging.getLogger("pulse").exception("BARCODE ISSUE links not filed")
     # 15-Dec-2026: Retail Operations tab in the 15 COMMANDANT layout (ro_layout.py), after every pack has filed its reports.
     # Own savepoint: a failure is logged and leaves the tree as the packs filed it.
     cur.execute("savepoint ro_layout")
@@ -175,6 +185,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_stk_plan_gap_hier.sql",   # 14-Dec-2026: + MRST GAP / MRDC GAP - HIERARCHY below CURRENT MRDC
                      "add_stk_plan_display_folder.sql",   # 15-Dec-2026: STK PLAN > DISPLAY > FIXTURE (GONDOLA) GAP (5) / STK QTY GAP (3)
                      "add_auto_display_live_plan.sql",   # 17-Dec-2026: + DISPLAY > AUTO DISPLAY LIVE PLAN (pln-adp-live)
+                     "add_current_mrst_copies.sql",   # 22-Dec-2026: CURRENT MRST 1 .. 8 below CURRENT MRST DISPLAY GAP
                      "add_var_po_pr_po_mj_report.sql",
                      "add_gnd_gap_report.sql",   # 15-Dec-2026: + Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (/mis/gnd-gap)
                      "add_bm_hr_attendance_folder.sql",   # 15-Dec-2026: + B&M > HR: attendance trend / daily dashboards + LAST PUNCH VS. SEPERATION gap
@@ -199,6 +210,8 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "move_scm_rdcops_hr_reports.sql",   # 17-Dec-2026: the 7 RDC-OPS HR reports out of RDC-OPS > HR (now in RDC-OPS > MASTER > HR)
                      "remove_scm_logops_folders.sql",   # 17-Dec-2026: LOG-OPS > PLANNING, REPORT FORMATS, REVIEW SCORE CARD, DEPT STRUCTURE and MASTER > 08, 09, 11, 12, 14, 15, 16, 17, 19-TPT RATE removed
                      "add_scm_logops_cla_sop.sql",   # 17-Dec-2026: SCM > LOG-OPS > SOP: LOGISTICS CLA SOP (the Word document, a file report)
+                     # 22-Dec-2026: add_pln_lo_gnd_gap.sql (the two LAYOUT VS INSTD explorer links) no longer run: replaced by ONE
+                     # report with STORE GAP / ST-FLR GAP tabs (/layout-gnd-gap, sopchk.LGG), which drops those two links
                      "add_rs_kra_reports.sql"]   # 21-Dec-2026: Retail Support > Y/N: KRA planned blocks, one report per department (/scm-master/rs-kra-*)
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 

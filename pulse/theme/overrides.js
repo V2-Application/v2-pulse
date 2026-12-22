@@ -1167,7 +1167,7 @@
   // same addresses as pulse-misxl.js embed(): those stay in the report page
   // 15-Dec-2026: + the MRST / MRDC GAP pages (/mis/stk-plan-mrst-gap-*, /mis/stk-plan-mrdc-gap-*, incl. Planning > DISPLAY) -
   // pulse-misxl.js frames them since 14-Dec but they were missing here, so the report page jumped to the MIS workspace
-  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$)|(?:asn|pp)-(?:report|dashboard|summary)(?:[?#]|$)|ppt-(?:report|summary|dashboard)(?:[?#]|$)|vgrt-(?:report|summary|dashboard)(?:[?#]|$))/;   // 16-Dec-2026: + ASN DETAILED REPORT (PO COMT > ASN); 22-Dec-2026: + PRESENTATION (ppt-*), else its report page reloaded without end
+  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$)|(?:asn|pp)-(?:report|dashboard|summary)(?:[?#]|$)|ppt-(?:report|summary|dashboard)(?:[?#]|$)|vgrt-(?:report|summary|dashboard)(?:[?#]|$)|grt-report(?:[?#]|$))/;   // 16-Dec-2026: + ASN DETAILED REPORT (PO COMT > ASN); 22-Dec-2026: + PRESENTATION (ppt-*), else its report page reloaded without end
   function ownLinkCard() {
     var m = /^\/reports\/view\/([^/?#]+)/.exec(location.pathname);
     if (!m) return;
@@ -2135,7 +2135,8 @@
    cells (image URL on Cloudflare R2) show a short "HL" link; click opens the article photo in a new tab.
    Source: C:\Users\anand.singh\fabric_master\fabric_hl_addon.js */
 (function () {
-  var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap)(\/|$)/, queued = false;
+  var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final)(\/|$)/, queued = false;
+  var FOCUS = /^\/masters\/view\/mdm-focus-(bm|sf|final)(\/|$)/;   // FOCUSED MENU: the photo column is titled just "HL"
   function on() { return RX.test(location.pathname); }
   function css() {
     if (document.getElementById("fhl-css")) return;
@@ -2154,7 +2155,7 @@
       var tb = tables[k], ix = -1, hr = tb.tHead ? tb.tHead.rows : [];
       for (var r0 = 0; r0 < hr.length && ix < 0; r0++)
         for (var j0 = 0; j0 < hr[r0].cells.length; j0++)
-          if (/photo\s*hl/i.test(hr[r0].cells[j0].textContent || "")) { ix = j0; break; }
+          if (/photo\s*hl/i.test(hr[r0].cells[j0].textContent || "") || (FOCUS.test(location.pathname) && /^HL\b/.test((hr[r0].cells[j0].textContent || "").trim()))) { ix = j0; break; }
       var rows = tb.tBodies[0] ? tb.tBodies[0].rows : [];
       for (var r = 0; r < rows.length; r++) {
         var cells = rows[r].cells;
@@ -3747,4 +3748,258 @@
     .observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener("popstate", check);
   check();
+})();
+
+/* FOCUSED MENU navigation (2026-12-22, user, MDM): REF ART / BM / SF / FINAL reports (masters mdm-focus-ref|bm|sf|final).
+   1. REF ART only: REF LEVEL tabs (ALL REF, REF-01 .. REF-06); each tab = the rows of that level, the other filters are kept.
+   2. REF ART: click HL, ACT OPT or BM -> BM report filtered to exactly the articles of that REF (its own grid values, blank = "empty").
+      Ctrl / middle click = new tab. SF / FINAL counts are not links: they count BM articles that moved on, not rows of those reports.
+   Source: focus_menu\focus_nav_addon.js */
+(function () {
+  "use strict";
+  var RX = /^\/masters\/view\/mdm-focus-(ref|bm|sf|final)\/?$/;
+  var FAB = ["M_FAB_MAIN_MVGR_1", "M_WEAVE_01"], SHAPE = ["M_NECK_TYPE", "M_COLLAR_TYPE", "M_BLT_TYPE"];
+  var LV = {   // same parts as LEVELS in focus_menu\sync.py
+    "REF-01": ["MAJ_CAT", "SEG"].concat(FAB, ["M_FIT"]), "REF-02": ["MAJ_CAT", "MRP", "SEG"].concat(FAB, ["M_FIT"]),
+    "REF-03": ["MAJ_CAT", "SEG"].concat(FAB, SHAPE, ["M_FIT", "M_BODY_STYLE"]),
+    "REF-04": ["MAJ_CAT", "MRP", "SEG"].concat(FAB, SHAPE, ["M_FIT", "M_BODY_STYLE"]),
+    "REF-05": ["MAJ_CAT"].concat(SHAPE, ["M_FIT", "M_BODY_STYLE"]), "REF-06": ["MAJ_CAT"].concat(FAB, SHAPE, ["M_FIT", "M_BODY_STYLE"]) };
+  var LINK = { "HL": 1, "ACT OPT": 1, "BM": 1 }, queued = false;
+  function page() { var m = RX.exec(location.pathname); return m ? m[1] : null; }
+  function filters() { try { var a = JSON.parse(new URLSearchParams(location.search).get("f") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function url(code, fl, q) {
+    return "/masters/view/mdm-focus-" + code + "?" + (fl.length ? "f=" + encodeURIComponent(JSON.stringify(fl)) + "&" : "") +
+      (q ? "q=" + encodeURIComponent(q) + "&" : "") + "sort=SR_NO&dir=asc";
+  }
+  function go(u) { history.pushState(null, "", u); window.dispatchEvent(new PopStateEvent("popstate")); }
+  function level() {   // the level the REF page is filtered to: "" = all, null = something else (several levels)
+    var f = filters().filter(function (x) { return x.col === "REF_LEVEL"; });
+    if (!f.length) return "";
+    var v = Array.isArray(f[0].value) ? (f[0].value.length === 1 ? f[0].value[0] : null) : f[0].value;
+    return f.length === 1 && (f[0].op === "eq" || f[0].op === "in") && LV[v] ? v : null;
+  }
+  function levelUrl(v) {
+    var fl = filters().filter(function (x) { return x.col !== "REF_LEVEL"; });
+    if (v) fl.push({ col: "REF_LEVEL", op: "eq", value: v });
+    return url("ref", fl, new URLSearchParams(location.search).get("q"));
+  }
+  function css() {
+    if (document.getElementById("fnav-css")) return;
+    var st = document.createElement("style"); st.id = "fnav-css";
+    st.textContent = ".fnav{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;margin:4px 0 12px;border-bottom:2px solid var(--brand)}" +
+      ".fnav a{font-weight:700;font-size:14px;text-decoration:none;padding:8px 18px;border:1px solid var(--border,#d5dbe5);border-bottom:0;border-radius:8px 8px 0 0;color:var(--text);background:var(--brand-soft)}" +
+      ".fnav a:hover{color:var(--brand)}.fnav a[aria-current]{background:var(--brand);border-color:var(--brand);color:#fff}" +
+      "td[data-fnav]{cursor:pointer;color:#2563eb !important;font-weight:600;text-decoration:underline}" +
+      'td[data-fnav="HL"]{font-size:0 !important}td[data-fnav="HL"]::after{content:"HL";font-size:12px;text-decoration:underline}';
+    document.head.appendChild(st);
+  }
+  function bar(p) {
+    var old = document.querySelector(".fnav"), tl = p === "ref" && document.querySelector('main [role="tablist"]');
+    var tab = new URLSearchParams(location.search).get("tab");
+    if (!tl || (tab && tab !== "data")) { if (old) old.remove(); return; }
+    var sig = location.pathname + location.search;
+    if (old && old.getAttribute("data-sig") === sig && old.previousElementSibling === tl) return;
+    if (old) old.remove();
+    var d = document.createElement("div"), cur = level();
+    d.className = "fnav"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", "REF level");
+    [""].concat(Object.keys(LV)).forEach(function (v) {
+      var a = document.createElement("a");
+      a.href = levelUrl(v); a.textContent = v || "ALL REF";
+      a.title = v ? "REF ART REPORT - " + v : "REF ART REPORT - all levels"; a.setAttribute("data-fnav-level", v || "ALL");
+      if (cur === v) a.setAttribute("aria-current", "true");
+      d.appendChild(a);
+    });
+    tl.parentNode.insertBefore(d, tl.nextSibling);
+  }
+  function heads(tb) {
+    var r = tb.tHead && tb.tHead.rows[0];
+    return r ? [].map.call(r.cells, function (c) { var b = c.querySelector("button"); return ((b || c).textContent || "").trim().toUpperCase(); }) : [];
+  }
+  function cells(p) {
+    var i, tds;
+    if (p !== "ref") { tds = document.querySelectorAll("td[data-fnav]"); for (i = 0; i < tds.length; i++) tds[i].removeAttribute("data-fnav"); return; }
+    [].forEach.call(document.querySelectorAll("main table.data"), function (tb) {
+      var h = heads(tb), can = h.indexOf("ART_NO") >= 0;   // the REF is read from ART_NO, so it must be shown
+      [].forEach.call(tb.tBodies[0] ? tb.tBodies[0].rows : [], function (row) {
+        for (var j = 0; j < row.cells.length; j++) {
+          var k = can && LINK[h[j]] && row.cells.length === h.length ? h[j] : null, td = row.cells[j];
+          if (td.hasAttribute("data-fhl")) { td.removeAttribute("data-fhl"); td.removeAttribute("title"); }   // photo mark left by section 11 when the page reuses BM cells
+          if (k) { if (td.getAttribute("data-fnav") !== k) { td.setAttribute("data-fnav", k); td.title = "Open these articles in BM REPORT"; } }
+          else if (td.hasAttribute("data-fnav")) { td.removeAttribute("data-fnav"); td.removeAttribute("title"); }
+        }
+      });
+    });
+  }
+  function apply() { queued = false; var p = page(); if (p) css(); bar(p); cells(p); }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 80); } }
+  function bmUrl(ref) {
+    var f = JSON.stringify([{ col: "ART_NO", op: "eq", value: ref }]);
+    return fetch("/api/v1/masters/mdm-focus-ref/rows?size=1&filters=" + encodeURIComponent(f), { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) {
+        var x = j.data && j.data[0], cols = x && LV[x.REF_LEVEL];
+        if (!cols || x.ART_NO !== ref) throw new Error(ref + " not found");
+        return url("bm", cols.map(function (c) {
+          return x[c] === null || x[c] === undefined || x[c] === "" ? { col: c, op: "empty" } : { col: c, op: "eq", value: x[c] };
+        }));
+      });
+  }
+  function click(e) {
+    if (!page() || !e.target.closest || (e.button !== 0 && e.button !== 1)) return;
+    var nt = e.ctrlKey || e.metaKey || e.button === 1;
+    var a = e.target.closest("a[data-fnav-level]");
+    if (a) { if (!nt && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); go(a.getAttribute("href")); } return; }
+    var td = e.target.closest("td[data-fnav]");
+    if (!td) return;
+    var ref = (td.parentNode.cells[heads(td.closest("table")).indexOf("ART_NO")].textContent || "").trim();
+    e.preventDefault(); e.stopPropagation();
+    var from = location.href, w = nt ? window.open("about:blank", "_blank") : null;   // opened at once so it is not blocked
+    bmUrl(ref).then(function (u) {
+      if (w) { w.opener = null; w.location.href = u; } else if (location.href === from) go(u);
+    }).catch(function (err) { if (w) w.close(); alert("Could not open the BM articles of " + ref + ": " + err.message); });
+  }
+  document.addEventListener("click", click, true);
+  document.addEventListener("auxclick", click, true);
+  new MutationObserver(function () { if (page() || document.querySelector(".fnav")) schedule(); })
+    .observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+/* FOCUSED MENU attribute filters (2026-12-22, user, MDM): "Attributes" button on REF ART / BM / SF / FINAL reports, like the buying portal.
+   Opens a row of grid dropdowns (multi-select, search, counts); a pick is a normal report filter (?f=, op "in"), so chips, Clear all,
+   Copy link and Download Excel follow it. Lists cascade: they show only values left by the other filters.
+   An attribute whose column is not in the master is not shown (WASH, IMP ATBT, FASHION TYPE appear once the column is added).
+   REF ART: only the attributes that build the open REF level have data, the others are greyed.
+   Source: focus_menu\focus_attr_addon.js */
+(function () {
+  "use strict";
+  var RX = /^\/masters\/view\/(mdm-focus-(?:ref|bm|sf|final))\/?$/, BL = "(Blanks)", KEY = "pulse-focus-attr-open";
+  var ATT = [["FAB_DIV", "M_FAB_DIV"], ["YARN", "M_YARN"], ["MVGR-01", "M_FAB_MAIN_MVGR_1"], ["MVGR-02", "M_FAB_MAIN_MVGR_2"], ["WEAVE-01", "M_WEAVE_01"],
+             ["OUNZ", "M_OUNZ"], ["LYCRA", "M_LYCRA"], ["NECK", "M_NECK_TYPE"], ["COLLAR", "M_COLLAR_TYPE"], ["BTM FOLD", "M_BTM_FOLD"],
+             ["FIT", "M_FIT"], ["BODY STYLE", "M_BODY_STYLE"], ["WASH", "M_WASH"], ["IMP ATBT", "M_IMP_ATBT"], ["ARTICLE FASHION TYPE", "FASHION_TYPE"]];
+  var FAB = ["M_FAB_MAIN_MVGR_1", "M_WEAVE_01", "M_FIT"], SH = ["M_NECK_TYPE", "M_COLLAR_TYPE", "M_FIT", "M_BODY_STYLE"];
+  var REFCOL = { "REF-01": FAB, "REF-02": FAB, "REF-03": FAB.concat(SH), "REF-04": FAB.concat(SH), "REF-05": SH, "REF-06": FAB.concat(SH) };
+  var cols = {}, queued = false, pop = null;
+  function code() { var m = RX.exec(location.pathname); return m ? m[1] : null; }
+  function get(u) { return fetch(u, { credentials: "same-origin", headers: { Accept: "application/json" } }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+  function filters() { try { var a = JSON.parse(new URLSearchParams(location.search).get("f") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function picked(col) {   // the values ticked for a column, whatever way the filter was written
+    var out = [];
+    filters().forEach(function (x) {
+      if (x.col !== col) return;
+      if (x.op === "empty") out.push(BL); else if (x.op === "in" || x.op === "eq") out = out.concat(x.value);
+    });
+    return out.map(String);
+  }
+  function set(fl) {
+    var q = new URLSearchParams(location.search); q.delete("page");
+    if (fl.length) q.set("f", JSON.stringify(fl)); else q.delete("f");
+    history.pushState(null, "", location.pathname + "?" + q.toString()); window.dispatchEvent(new PopStateEvent("popstate"));
+  }
+  function apply1(col, vals) {
+    var fl = filters().filter(function (x) { return x.col !== col; });
+    if (vals.length === 1 && vals[0] === BL) fl.push({ col: col, op: "empty" }); else if (vals.length) fl.push({ col: col, op: "in", value: vals });
+    set(fl);
+  }
+  function isOpen() { try { return sessionStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
+  function usable(c, col) {   // REF ART: does the open level hold this attribute
+    if (c !== "mdm-focus-ref") return true;
+    var v = picked("REF_LEVEL"), l = v.length ? v : Object.keys(REFCOL);
+    return l.some(function (x) { return (REFCOL[x] || []).indexOf(col) >= 0; });
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function css() {
+    if (document.getElementById("fatt-css")) return;
+    var st = el("style"); st.id = "fatt-css";
+    st.textContent = ".fatt{margin:0 0 12px}.fatt-top{display:flex;align-items:center;gap:8px}.fatt-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}" +
+      "@media(max-width:1100px){.fatt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}" +
+      ".fatt-dd{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 10px;border:1px solid var(--border,#d5dbe5);border-radius:6px;background:var(--surface,#fff);color:var(--text);font:inherit;font-size:12px;cursor:pointer;text-align:left}" +
+      ".fatt-dd b{font-weight:600;white-space:nowrap}.fatt-dd span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fatt-dd.on{border-color:var(--brand);background:var(--brand-soft)}.fatt-dd:disabled{opacity:.45;cursor:not-allowed}" +
+      ".fatt-pop{position:fixed;z-index:80;width:290px;max-height:360px;display:flex;flex-direction:column;gap:8px;padding:10px;font-size:13px;box-shadow:var(--shadow-lg,0 8px 24px rgba(0,0,0,.2))}" +
+      ".fatt-list{overflow:auto;min-height:60px}.fatt-list label{display:flex;gap:8px;padding:3px 2px;cursor:pointer}.fatt-list label i{margin-left:auto;font-style:normal;opacity:.6}.fatt-act{display:flex;gap:8px;justify-content:flex-end}";
+    document.head.appendChild(st);
+  }
+  function close() { if (pop) { pop.remove(); pop = null; } }
+  function open(btn, label, col) {
+    close();
+    var c = code(), sel = picked(col), p = el("div", "fatt-pop card"), box = el("input", "input"), list = el("div", "fatt-list"), act = el("div", "fatt-act"), t = null, n = 0;
+    p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Filter " + label); p.setAttribute("data-col", col);
+    box.type = "search"; box.placeholder = "Search " + label; box.setAttribute("aria-label", "Search " + label);
+    function load() {
+      var my = ++n, q = new URLSearchParams({ column: col }), s = new URLSearchParams(location.search).get("q");
+      var others = filters().filter(function (x) { return x.col !== col; });
+      if (box.value.trim()) q.set("q", box.value.trim());
+      if (others.length) q.set("filters", JSON.stringify(others));
+      if (s) q.set("search", s);
+      list.textContent = "Loading...";
+      get("/api/v1/masters/" + c + "/values?" + q).then(function (j) {
+        if (my !== n) return;
+        var d = j.data || []; list.textContent = d.length ? "" : "No values";
+        d.forEach(function (v) {
+          var val = String(v.value), l = el("label"), cb = el("input"); cb.type = "checkbox"; cb.value = val; cb.checked = sel.indexOf(val) >= 0;
+          cb.onchange = function () { if (cb.checked) sel.push(val); else sel = sel.filter(function (x) { return x !== val; }); };
+          l.appendChild(cb); l.appendChild(el("span", "", val)); l.appendChild(el("i", "", Number(v.count).toLocaleString("en-IN"))); list.appendChild(l);
+        });
+        if (d.length >= 100) list.appendChild(el("div", "muted", "First 100 shown - type to search more"));
+      }).catch(function (e) { if (my === n) list.textContent = "Could not load the values (" + e.message + ")"; });
+    }
+    box.oninput = function () { clearTimeout(t); t = setTimeout(load, 300); };
+    var clr = el("button", "btn btn-sm", "Clear"), ok = el("button", "btn btn-sm btn-primary", "Apply");
+    clr.onclick = function () { close(); apply1(col, []); };
+    ok.onclick = function () { close(); apply1(col, sel); };
+    box.onkeydown = function (e) { if (e.key === "Enter") ok.click(); };
+    act.appendChild(clr); act.appendChild(ok); p.appendChild(box); p.appendChild(list); p.appendChild(act);
+    document.body.appendChild(p); pop = p;
+    var r = btn.getBoundingClientRect();
+    p.style.left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - 298)) + "px";
+    p.style.top = Math.max(8, Math.min(r.bottom + 4, window.innerHeight - 368)) + "px";
+    box.focus(); load();
+  }
+  function render() {
+    queued = false;
+    var c = code(), old = document.querySelector(".fatt"), tl = c && document.querySelector('main [role="tablist"]'), tab = new URLSearchParams(location.search).get("tab");
+    if (!tl || (tab && tab !== "data")) { if (old) old.remove(); close(); return; }
+    if (!cols[c]) {
+      cols[c] = [];
+      get("/api/v1/masters/" + c).then(function (j) { cols[c] = j.data.columns.map(function (x) { return x.name; }); schedule(); }).catch(function () { delete cols[c]; });
+    }
+    if (!cols[c].length) return;
+    var after = tl.nextElementSibling && tl.nextElementSibling.classList.contains("fnav") ? tl.nextElementSibling : tl;
+    if (c === "mdm-focus-ref" && after === tl) return;   // the REF tabs come first
+    var sig = c + location.search + isOpen();
+    if (old && old.getAttribute("data-sig") === sig && old.previousElementSibling === after) return;
+    if (old) old.remove();
+    close(); css();
+    var list = ATT.filter(function (a) { return cols[c].indexOf(a[1]) >= 0; }), used = list.filter(function (a) { return picked(a[1]).length; });
+    var d = el("div", "fatt"), top = el("div", "fatt-top"), b = el("button", "btn btn-sm" + (isOpen() || used.length ? " btn-primary" : ""), "Attributes (" + used.length + ")");
+    d.setAttribute("data-sig", sig); b.setAttribute("aria-expanded", String(isOpen())); b.setAttribute("data-fatt-btn", "");
+    b.onclick = function () { try { sessionStorage.setItem(KEY, isOpen() ? "0" : "1"); } catch (e) {} render(); };
+    top.appendChild(b);
+    if (used.length) {
+      var x = el("button", "btn btn-sm btn-ghost", "Clear attributes");
+      x.onclick = function () { set(filters().filter(function (f) { return !list.some(function (a) { return a[1] === f.col; }); })); };
+      top.appendChild(x);
+    }
+    d.appendChild(top);
+    if (isOpen()) {
+      var g = el("div", "fatt-grid");
+      list.forEach(function (a) {
+        var v = picked(a[1]), k = el("button", "fatt-dd" + (v.length ? " on" : ""));
+        k.type = "button"; k.setAttribute("data-col", a[1]); k.setAttribute("aria-haspopup", "dialog");
+        k.appendChild(el("b", "", a[0])); k.appendChild(el("span", "", v.length ? (v.length > 2 ? v.length + " selected" : v.join(", ")) : "All")); k.appendChild(el("i", "", "\u25BE"));
+        if (!v.length && !usable(c, a[1])) { k.disabled = true; k.title = "Not part of this REF level"; }
+        k.onclick = function () { if (pop && pop.getAttribute("data-col") === a[1]) close(); else open(k, a[0], a[1]); };
+        g.appendChild(k);
+      });
+      d.appendChild(g);
+    }
+    after.parentNode.insertBefore(d, after.nextSibling);
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(render, 100); } }
+  document.addEventListener("mousedown", function (e) { if (pop && !pop.contains(e.target) && !(e.target.closest && e.target.closest(".fatt-dd"))) close(); }, true);
+  document.addEventListener("keydown", function (e) { if (pop && e.key === "Escape") close(); });
+  new MutationObserver(function () { if (code() || document.querySelector(".fatt")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
 })();

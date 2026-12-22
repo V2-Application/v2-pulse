@@ -165,8 +165,19 @@ SQL["sdress"] = ("ST_CD", "with m as (select max(REPORT_DATE) L from (select REP
     ", ".join("sum(coalesce(%s, 0)) MTD_%s" % (f, f) for f in ("PRES", "IN_UNIF", "WO_UNIF", "MG_IN_UNIF")) +
     ", max(iff(REPORT_DATE = m.L, FILLED_ECODE, null)) E, max(iff(REPORT_DATE = m.L, FILLED_NAME, null)) EN, max(iff(REPORT_DATE = m.L, FILLED_DESIG, null)) ED"
     " from " + SDRESS + ", m where REPORT_DATE between date_trunc('month', m.L) and m.L and %s group by ST_CD")
+# 22-Dec-2026 BARCODE ISSUE card (Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE, bci.py): retail app Barcode Issue requests, PULSE.V_BARCODE_ISSUE
+# (copied every 2 hours, snowflake/barcode-issue). Requests by the IST day raised, as the app's Reports page: TD = today IST, MTD = the 1st to today.
+# Per period: T total, NBC / WBC / BIL by issue type, and the request's step now (SM / LP / AUD / PAS / INV / CLO / RET / REJ).
+BCI = "V2RETAIL.PULSE.V_BARCODE_ISSUE"
+_BCI_F = [("T", "true"), ("NBC", "TAB = 'NBC'"), ("WBC", "TAB = 'WBC'"), ("BIL", "TAB = 'BILLING'"), ("SM", "STAGE = 'SM_PENDING'"),
+          ("LP", "STAGE = 'LP_PENDING'"), ("AUD", "STAGE = 'AUDIT_PENDING'"), ("PAS", "STAGE = 'PASTING'"), ("INV", "STAGE = 'INVENTORY_PENDING'"),
+          ("CLO", "STAGE = 'CLOSED'"), ("RET", "STAGE = 'RETURNED'"), ("REJ", "STAGE = 'REJECTED'")]
+SQL["bci"] = ("STORE_CODE", "with m as (select convert_timezone('Asia/Kolkata', current_timestamp())::date L)"
+                            " select STORE_CODE, to_varchar(max(m.L)) L, " + ", ".join(
+    "count_if(RAISED_DATE = m.L and %s) TD_%s, count_if(%s) MTD_%s" % (c, f, c, f) for f, c in _BCI_F) +
+    " from " + BCI + ", m where RAISED_DATE between date_trunc('month', m.L) and m.L and %s group by STORE_CODE")
 SQL["active"] = ("upper(trim(ST_CD))","select upper(trim(ST_CD)) ST, max(upper(trim(ST_STATUS))) S from " + STM + " where %s group by 1")
-KEYS = {"sdress": "ST_CD", "trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
+KEYS = {"bci": "STORE_CODE", "sdress": "ST_CD", "trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
 ACCESS = {"mrst": (MRST, "MRST one liner"), "cart": (CART, "C-article report"), "trf0617": (CART, "C-article report"), "cstr": (CART, "C-article report"), "ssn": (HERO, "hero sales report"),
           "prd0005": (PRD5, "store 0005 PRD report"), "grts": (PRD5, "store 0005 PRD report"), "joined": (EMP, "HR employee master"), "stock": (INV, "MIS stock report"),
           "v01": (V01, "V01 pending report"), "v02": (INV, "MIS stock report"), "v02s": (INV, "MIS stock report")}

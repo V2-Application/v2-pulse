@@ -26,6 +26,8 @@
   // 21-Dec-2026 (later): + PO DEL OVERAGING, PO DELIVERY DATE EXT. MORE THAN 3 DAYS, PO RAISED WITH DEL AGEING LESS THAN 7 DAYS,
   // VEND PO CONF PENDING GREATER THAN 2 DAYS removed (reports deleted)
   var RIDS = [
+    "cfdd57ae-322c-4ff4-bde6-588482364e79",    // 22-Dec-2026: STITCHING > 20 DAYS (B&M > T&A)
+    "9138fd7d-2a94-4977-92d1-707cd2ffb80f",    // 22-Dec-2026: CUTTING > 4 DAYS (B&M > T&A)
     "7cb4aa3a-c68a-4714-a4c0-6f211003029b",    // 21-Dec-2026: FABRIC RECEIVED > 3 DAYS (B&M > T&A)
     "5c264847-9faf-4520-92b5-c870b7ce3ffc",    // 21-Dec-2026: FABRIC ORDER > 45 DAYS (B&M > T&A)
     "281d2df0-d9bd-41e1-8da6-c1934f27c4d7",    // 21-Dec-2026: PO CREATED > 1 DAYS (B&M > T&A)

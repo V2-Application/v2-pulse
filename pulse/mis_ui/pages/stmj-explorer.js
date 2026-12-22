@@ -5699,7 +5699,14 @@
   // Explorer's table and admin columns (server pulse/modules/mis_stk_plan_explorer.py); each tab is the Detail view grouped by
   // its levels - one row per store x division / floor x division / floor x sub-division / season / maj-cat, ratios recomputed
   // on each row's totals. ?tab=<key>; each tab keeps its own saved state. Filed in V2Pulse Reports > Planning > STK PLAN.
-  (function () {
+  // 22-Dec-2026 (user: "8 copies of the same report, numbered - CURRENT MRST 1, 2 ..."): one page builder - the original
+  // (copy 0) and CURRENT MRST 1 .. 8 (pages stk-plan-mrst-gap-c<n>, APIs /api/v1/mis/stk-plan-div-c<n>[-fl], own layouts and
+  // presets, server pulse/modules/mis_stk_plan_div.py COPIES)
+  // 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in mis_stk_plan_div.py COPY_NAMES)
+  var MRST_COPY_NAMES = { 1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL" };
+  function mrstPage(n) {
+    var id = n ? "stk-plan-mrst-gap-c" + n : "stk-plan-explorer", TITLE = n ? (MRST_COPY_NAMES[n] || "CURRENT MRST " + n) : "CURRENT MRST DISPLAY GAP",
+      DIV = "/api/v1/mis/stk-plan-div" + (n ? "-c" + n : ""), SK = n ? "stkplc" + n + ".state." : "stkpl.state.";
     // 10-Dec-2026 (user: "a ONE LINER report which covers all the tabs, before the ST DIV tab"): one line per store - the
     // store's totals in the same columns, what every other tab adds up to (store-level ST-FLR INST GND, as on ST DIV)
     var TABS = [{ k: "one-liner", t: "ONE LINER", lv: ["ST"], tip: "One line per store - the store's totals" },
@@ -5713,9 +5720,9 @@
     function tk() { var k = String(M.qs("tab") || "").toLowerCase(); return TABS.some(function (t) { return t.k === k; }) ? k : TABS[0].k; }
     function tab() { var k = tk(); return TABS.filter(function (t) { return t.k === k; })[0]; }
     var P = Object.assign({}, SHARED, {
-      api: "/api/v1/mis/stk-plan-explorer", short: "CURRENT MRST DISPLAY GAP", frozen0: "_d_ST_CD",
+      api: DIV, short: TITLE, frozen0: "_d_ST_CD", main: n ? "stk-plan-explorer" : null,
       prodH: ["SEG", "FL", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"],
-      sub: "The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
+      sub: (n ? "A copy of CURRENT MRST DISPLAY GAP with its own layout - same data and formulas. " : "") + "The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
       grain: "store x maj-cat", allName: "all stores, all maj-cats", rowLabel: "Rows",
       groupDefault: true, tabs: function () { return TABS; }, tabKey: tk,
       gbyCommon: TABS.map(function (t) { return t.lv; }), sortRe: /^S_\w+__SALE_V$/, notBuilt: BUILT_DAILY,
@@ -5742,7 +5749,7 @@
     // the tab's own grain; PRODUCT HIREARCHY shows the tab's fields (FL / DIV / SUB DIV / SSN / MAJ CAT)
     // 10-Dec-2026 (user: "ST FL DIV - only FLOOR, line items by floor, floor is the priority"): the floor tabs use the floor
     // engine - one row per store x space-plan floor, ST-FLR INST GND / INST VS BGT FIX of the floor
-    Object.defineProperty(P, "api", { get: function () { return /^st-fl-|^st-majcat$/.test(tk()) ? "/api/v1/mis/stk-plan-div-fl" : "/api/v1/mis/stk-plan-div"; } });
+    Object.defineProperty(P, "api", { get: function () { return /^st-fl-|^st-majcat$/.test(tk()) ? DIV + "-fl" : DIV; } });
     // PRODUCT HIREARCHY (Excel A:E): ST STATUS and SEG stand after the store code / name as the store level's own columns -
     // shown on every row, never added to the drill path (which stays the tab's levels)
     // (user: "enable these columns inside PRODUCT HIREARCHY"): the drill columns can be hidden / shown like any column
@@ -5751,11 +5758,12 @@
     // ONE LINER: no SEG - a store has several segments, one of them would mislead
     Object.defineProperty(P, "levelExtras", { get: function () { return tk() === "one-liner" ? { ST: [["OLD_NEW", "ST STATUS"]] } : { ST: [["OLD_NEW", "ST STATUS"], ["SEG", "SEG"]] }; } });
     // ".x4": the Excel-format columns; a tab's state saved with the old ST-MJ columns is not reused
-    Object.defineProperty(P, "stateKey", { get: function () { return "stkpl.state." + tk() + (tk() === "st-majcat" ? ".x5" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path
-    Object.defineProperty(P, "title", { get: function () { return "CURRENT MRST DISPLAY GAP"; } });
-    Object.defineProperty(P, "stem", { get: function () { return "CURRENT_MRST_DISPLAY_GAP_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
-    register("stk-plan-explorer", P);
-  })();
+    Object.defineProperty(P, "stateKey", { get: function () { return SK + tk() + (tk() === "st-majcat" ? ".x5" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path
+    Object.defineProperty(P, "title", { get: function () { return TITLE; } });
+    Object.defineProperty(P, "stem", { get: function () { return TITLE.replace(/[^A-Z0-9]+/gi, "_") + "_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
+    register(id, P);
+  }
+  for (var mrstN = 0; mrstN <= 8; mrstN++) mrstPage(mrstN);
 
   // MRST GAP reports (14-Dec-2026, user: "both reports have 3 or 4 gaps - a separate report per gap, with hierarchy, a separate
   // link for each"): one page per gap of CURRENT MRST (server pulse/modules/mis_mrst_gap_hier.py, own admin column sets), each
@@ -6768,7 +6776,9 @@
       gategrc2d: ["GG", "GATE ENTRY > 2 DAYS BUT GOODS NOT GRC", "> 2"],
       pocr1d: ["PC", "PO CREATED > 1 DAYS", ">= 1"],
       faborder45d: ["FO", "FABRIC ORDER > 45 DAYS", "> 45"],
-      fabrcv3d: ["FR", "FABRIC RECEIVED > 3 DAYS", "> 3"] };   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Receive Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Order Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT PO Create Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT Gate Entry Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT In Transit Done)   // 21-Dec-2026 B&M > T&A > QC (CRNT STAT QC Pass Done)
+      fabrcv3d: ["FR", "FABRIC RECEIVED > 3 DAYS", "> 3"],
+      cut4d: ["CT", "CUTTING > 4 DAYS", "> 4"],
+      stitch20d: ["SD", "STITCHING > 20 DAYS", "> 20"] };   // 22-Dec-2026 B&M > T&A (CRNT STAT Stitching Done)   // 22-Dec-2026 B&M > T&A (CRNT STAT Cutting Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Receive Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Order Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT PO Create Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT Gate Entry Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT In Transit Done)   // 21-Dec-2026 B&M > T&A > QC (CRNT STAT QC Pass Done)
     Object.keys(P1V).forEach(function (k) { var g = P1V[k], f = {}; f[g[0] + "_STD"] = [g[2]]; RPT[k] = { t: g[1], f: f }; });
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "clr"; }
     function rs(v) { return "Rs " + M.compact(Number(v || 0)); }
@@ -6911,7 +6921,7 @@
     })();
     // 18-Dec-2026 (B&M > T&A > PP, user: "ADD a new column with name OVER-AGING in these 2 reports"): the server column
     // x_over_aging (report date - C STAT DATE, mis_tna_grc_explorer.py) shows only on these views, hidden on every other
-    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1 };
+    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1 };
     (function () {
       var fh0 = P.forceHid;
       P.forceHid = function () { var o = Object.assign({}, fh0 ? fh0() || {} : {}); o.x_over_aging = OVER_AGING_VIEWS[rk()] ? 0 : 1; return o; };
@@ -6928,7 +6938,7 @@
     // same grid through the server's second explorer (mis_tna_grc_explorer.py EXP_PP) - own "Save for everyone" layout,
     // which only V20888 may save; every other view keeps the shared T&A GRC layout
     // 21-Dec-2026 (user: ASN APPLY > 1 DAYS BUT ASN NOT APPROVED "format and columns like PP"): + asnapply1d on the PP layout
-    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1 };
+    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1 };
     Object.defineProperty(P, "api", { get: function () { return PP_VIEWS[rk()] ? "/api/v1/mis/tna-grc-pp-explorer" : "/api/v1/mis/tna-grc-explorer"; } });
     register("tna-grc-explorer", P);
   })();
@@ -7867,7 +7877,8 @@
   })();
 
   // ── INVENTORY SUMMARY (21-Dec-2026, V64150: "stock opening stock, purchase, sale, closing detailed report; hierarchy PLANT > SLOC >
-  // MJ_CAT > MJ_CAT DESCRIPTION > MOVEMENT IN-OUT; in Inventory REPORTS > INVENTORY SUMMARY; data in Snowflake"). Stores only, one
+  // MJ_CAT > MJ_CAT DESCRIPTION > MOVEMENT IN-OUT; in Inventory REPORTS > INVENTORY SUMMARY; data in Snowflake"). 22-Dec-2026: + DC and
+  // HUB plants, PLANT TYPE (STORE / DC / HUB) as the top level ("add dc hubs to the hierarchy level"). One
   // month at a time (the Month pick), qty + value. Server pulse/modules/mis_inv_stk_summary_explorer.py over
   // PULSE.INV_STK_SUMMARY_MONTH (snowflake/warehouse/inventory-summary/inv_stk_summary.sql). Rows in code order (no default
   // sort): movement lines 000 OPENING .. 998 STOCK DIFFERENCE .. 999 CLOSING.
@@ -7883,42 +7894,42 @@
         "html[data-invss] table.sx th.sx-blk,html[data-invss] table.sx td.sx-blk,html[data-invss] table.sx th.sx-ydiv,html[data-invss] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" }));
     if (/^\/mis\/inv-stk-summary/.test(location.pathname)) document.documentElement.setAttribute("data-invss", "1");
     var P = Object.assign({}, SHARED, {
-      api: "/api/v1/mis/inv-stk-summary", short: "Inventory summary", frozen0: "_d_PLANT",
-      dimNames: { PLANT_NAME: "PLANT NAME", SLOC_DESC: "SLOC NAME", MJ_CAT_DESC: "MJ_CAT DESCRIPTION", MOVE_CODE: "MOVE CODE", MOVEMENT: "MOVEMENT IN-OUT" },
+      api: "/api/v1/mis/inv-stk-summary", short: "Inventory summary", frozen0: "_d_PLANT_TYPE",
+      dimNames: { PLANT_TYPE: "PLANT TYPE", PLANT_NAME: "PLANT NAME", SLOC_DESC: "SLOC NAME", MJ_CAT_DESC: "MJ_CAT DESCRIPTION", MOVE_CODE: "MOVE CODE", MOVEMENT: "MOVEMENT IN-OUT" },
       stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
       dividerBefore: ["m_open_q", "m_pur_q", "m_sale_q", "m_oth_in_q", "m_oth_out_q", "m_diff_q", "m_close_q"],
-      storeH: ["COMPANY", "PLANT", "SLOC", "MJ_CAT", "MJ_DESC", "MOVE"], storeAttrH: [],
+      storeH: ["COMPANY", "PLANT_TYPE", "PLANT", "SLOC", "MJ_CAT", "MJ_DESC", "MOVE"], storeAttrH: [],
       prodH: ["MJ_CAT", "MJ_DESC", "MOVE"], attrH: [],
       storePill: "Plant", prodPill: "Maj-cat",
       wideDims: ["PLANT_NAME", "SLOC_DESC", "MJ_CAT_DESC", "MOVEMENT"],
-      sub: "Store stock for the month: OPENING (previous month end) + PURCHASE (101) - SALE (251 less 252) + OTHER IN - OTHER OUT + STOCK DIFFERENCE = CLOSING (month end / latest day), qty and value, from the SAP stock snapshot and material documents.",
-      grain: "store", allName: "all stores", rowLabel: "lines",
-      quickF: ["PLANT", "SLOC", "MJ_CAT", "MOVE"],
+      sub: "Store, DC and HUB stock for the month: OPENING (previous month end) + PURCHASE (101) - SALE (251 less 252) + OTHER IN - OTHER OUT + STOCK DIFFERENCE = CLOSING (month end / latest day), qty and value, from the SAP stock snapshot and material documents.",
+      grain: "store", allName: "all plants", rowLabel: "lines",
+      quickF: ["PLANT_TYPE", "PLANT", "SLOC", "MJ_CAT", "MOVE"],
       qtyUnit: false, qtyIds: [],
       sortRe: /^$/, notBuilt: "The inventory summary table is not loaded yet.",   // matches no column: rows stay in code order
-      presetLabels: { store: "PLANT › SLOC › MJ_CAT › MJ_CAT DESCRIPTION › MOVEMENT", product: "MJ_CAT › MOVEMENT" },
-      searchPh: "Jump to plant, SLOC, maj-cat, movement…",
+      presetLabels: { store: "PLANT TYPE › PLANT › SLOC › MJ_CAT › MJ_CAT DESCRIPTION › MOVEMENT", product: "MJ_CAT › MOVEMENT" },
+      searchPh: "Jump to plant type, plant, SLOC, maj-cat, movement…",
       rebuildTitle: "Refresh the current and the previous month now", rebuildAsk: ["Refresh inventory summary?", "Rebuilds the current and the previous month from SAP (a few minutes)."],
-      tileKeys: ["As of", "Stores", "Opening", "Purchase", "Sale", "Closing"],
+      tileKeys: ["As of", "Plants", "Opening", "Purchase", "Sale", "Closing"],
       tiles: function (v, ready) {
         var n = function (x) { return M.fmt(Number(x || 0), "int"); };
         var cr = function (x) { return "₹" + (Number(x || 0) / 1e7).toFixed(2) + " Cr"; };
         return [asOfTile(ready, "SAP stock"),
-          { k: "Stores", v: n(v.T_ST), s: "plants" },
+          { k: "Plants", v: n(v.T_ST), s: "stores, DCs, hubs" },
           { k: "Opening", v: cr(v.T_OPEN_V), s: n(v.T_OPEN_Q) + " qty" },
           { k: "Purchase", v: cr(v.T_PUR_V), s: n(v.T_PUR_Q) + " qty (101)" },
           { k: "Sale", v: cr(v.T_SALE_V), s: n(v.T_SALE_Q) + " qty (251 - 252)" },
           { k: "Closing", v: cr(v.T_CLOSE_V), s: n(v.T_CLOSE_Q) + " qty" }];
       },
       init: function (st, LV) {
-        st.view = "tree"; st.gmode = "filter"; st.levels = ["PLANT", "SLOC", "MJ_CAT", "MJ_DESC", "MOVE"].filter(function (k) { return LV[k]; });
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["PLANT_TYPE", "PLANT", "SLOC", "MJ_CAT", "MJ_DESC", "MOVE"].filter(function (k) { return LV[k]; });
         st.fopen = true;   // the Filters row (with the Month pick) starts open
         st.sort = null; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
       }
     });
     P.olLeft = true; P.fitAlways = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.xlTitle = "INVENTORY-SUMMARY-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "invss2.state"; } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "invss3.state"; } });   // 3: + PLANT TYPE level (old saved trees reset)
     Object.defineProperty(P, "title", { get: function () { return "INVENTORY SUMMARY"; } });
     Object.defineProperty(P, "stem", { get: function () { return "INVENTORY_SUMMARY"; } });
     register("inv-stk-summary", P);
@@ -8276,25 +8287,30 @@
   // create dashboard, summary report, detailed report inside vender grt under po comt"). Server pulse/modules/mis_vgrt_explorers.py over
   // PULSE.V_DC_VENDOR_GRT (Kolkata DC vendor GRT Excel, copied 10:00 / 18:30 IST). One grid per sheet (?rpt=vgrt-pending|vgrt-done),
   // drill path DIV > SUB DIV > MAJ CAT, one row per GRT line in Detail; same look as the PRESENTATION DETAILED REPORT.
+  // 22-Dec-2026 (Pinku: "i want to a separte link vgrt and grt"): one page per DC - vgrt-report = KOLKATA DC (?rpt=vgrt-*),
+  // grt-report = SHED-C DC (?rpt=grt-*), same builder.
+  [["vgrt-report", "vgrt", "KOLKATA DC", {}, ["DIV", "SUB_DIV", "MAJ_CAT"], "VENDOR_GRT_", "vgrtrpt1.state."],
+   ["grt-report", "grt", "SHED-C DC", { GE_DT: "DATE", HANDOVER_DT: "REC-DT (CLA)", HO_TO_CLA: "FINAL HO STATUS",
+     REMARKS: "REMARKS / CANCEL APPROVAL", STATUS_REMARK: "CLA STATUS", BILTY_NO: "LR / BILTY - TPT - VEHICLE" },
+    ["DIV", "SUB_DIV"], "VENDOR_GRT_SHEDC_", "grtrpt1.state."]].forEach(function (DC) {
   (function () {
     function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
     var DATES = { GE_DT: xlDate, HANDOVER_DT: xlDate, DISPATCH_DT: xlDate };
-    var RPT = {
-      "vgrt-pending": { t: "DISPATCH PENDING", age: "Avg days pending", ageS: "since handover to CLA",
-        sub: "GRT handed over to the CLA team and not dispatched back to the vendor yet. DAYS PENDING = today minus HANDOVER DT (IST); GATE ENTRY TO TODAY = today minus G.E DATE." },
-      "vgrt-done": { t: "DISPATCH DONE", age: "Avg dispatch TAT", ageS: "handover to dispatch",
-        sub: "GRT dispatched back to the vendor. DISPATCH TAT = DISPATCH DATE minus HANDOVER DT; GATE ENTRY TO DISPATCH = DISPATCH DATE minus G.E DATE." }
-    };
+    var RPT = {};
+    RPT[DC[1] + "-pending"] = { t: "DISPATCH PENDING", age: "Avg days pending", ageS: "since handover to CLA",
+        sub: "GRT handed over to the CLA team and not dispatched back to the vendor yet. DAYS PENDING = today minus HANDOVER DT (IST); GATE ENTRY TO TODAY = today minus G.E DATE." };
+    RPT[DC[1] + "-done"] = { t: "DISPATCH DONE", age: "Avg dispatch TAT", ageS: "handover to dispatch",
+        sub: "GRT dispatched back to the vendor. DISPATCH TAT = DISPATCH DATE minus HANDOVER DT; GATE ENTRY TO DISPATCH = DISPATCH DATE minus G.E DATE." };
     var ALL = Object.keys(RPT), CODES = ALL;
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return ALL.indexOf(k) >= 0 ? k : CODES[0]; }
     function R() { return RPT[rk()]; }
     var P = Object.assign({}, SHARED, {
       short: "GRT", dimFmt: DATES, frozen0: "_d_GRT_NO",
-      dimNames: { GRT_NO: "GRT NO", GE_NO: "G.E NO", GE_DT: "G.E DATE", SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT", VENDOR_CODE: "VND CD",
+      dimNames: Object.assign({ GRT_NO: "GRT NO", GE_NO: "G.E NO", GE_DT: "G.E DATE", SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT", VENDOR_CODE: "VND CD",
         VENDOR_NM: "VND NAME", CONTACT_NO: "CONTACT NO.", GST_NO: "GST NO.", BILL_NO: "BILL NO.", PO_NO: "PO NO", GRT_REASON: "GRT REASON",
         REASON_GRP: "REASON GROUP", PROOF_VIDEO: "PROOF VIDEO OF DEFECTS", PROOF_PIC: "PROOF OF PIC", APPROVED_BY: "APPROVED BY",
         HO_TO_CLA: "H/O TO CLA", HANDOVER_DT: "HANDOVER DT", DISPATCH_DT: "DISPATCH DATE", BILTY_NO: "BILTY NO./PROCESS",
-        STATUS_REMARK: "STATUS", AGE_BKT: "AGE BUCKET" },
+        STATUS_REMARK: "STATUS", AGE_BKT: "AGE BUCKET" }, DC[3]),
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
       storeH: ["COMPANY", "DIV", "SUB_DIV", "MAJ_CAT", "GRT"], storeAttrH: [],
       prodH: ["VENDOR", "CITY", "REASON", "APPROVER", "HO_TO_CLA", "AGE_BKT"], attrH: [],
@@ -8313,17 +8329,17 @@
           { k: R().age, v: n(v.T_A), s: R().ageS }];
       },
       init: function (st, LV) {
-        st.view = "detail"; st.gmode = "filter"; st.levels = ["DIV", "SUB_DIV", "MAJ_CAT"].filter(function (k) { return LV[k]; });
+        st.view = "detail"; st.gmode = "filter"; st.levels = DC[4].filter(function (k) { return LV[k]; });
         st.sort = "m_age"; st.desc = true;
         st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
       }
     });
-    Object.defineProperty(P, "sub", { get: function () { return "VENDOR GRT - " + R().t + ": " + R().sub + " Data: Kolkata DC vendor GRT register (CLA team Excel), copied to Snowflake at 10:00 and 18:30 IST."; } });
-    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/vgrt-report/" + rk(); } });
-    Object.defineProperty(P, "title", { get: function () { return "VENDOR GRT DETAILED REPORT - " + R().t; } });
-    Object.defineProperty(P, "stem", { get: function () { return "VENDOR_GRT_" + rk().slice(5).toUpperCase(); } });
-    Object.defineProperty(P, "stateKey", { get: function () { return "vgrtrpt1.state." + rk(); } });
-    Object.defineProperty(P, "xlTitle", { get: function () { return "VENDOR-GRT-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
+    Object.defineProperty(P, "sub", { get: function () { return "VENDOR GRT - " + DC[2] + " - " + R().t + ": " + R().sub + " Data: " + DC[2] + " vendor GRT register (CLA team Excel), copied to Snowflake at 10:00 and 18:30 IST."; } });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/" + DC[0] + "/" + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return "VENDOR GRT DETAILED REPORT - " + DC[2] + " - " + R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return DC[5] + rk().split("-").pop().toUpperCase(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return DC[6] + rk(); } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return "VENDOR-GRT-" + DC[2].replace(/[^A-Z0-9]+/g, "-") + "-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
     P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
     P.alwaysDetail = true;   // every tab opens as the Excel grid (Detail), whatever view was used last
@@ -8332,8 +8348,9 @@
       var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
       return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
     };
-    register("vgrt-report", P);
+    register(DC[0], P);
   })();
+  });
 
   // ── PP SAMPLE DETAILED REPORT (16-Dec-2026, Pinku: "kindly create 2 report and 1 dashboard pp samples on v2pulse
   // https://srm.v2retail.com/operations?tab=pp, same like asn"). Server pulse/modules/mis_pp_explorers.py over

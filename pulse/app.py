@@ -23,16 +23,20 @@ from .modules import gap
 from .modules import rbuilder
 from .modules import sopchk
 from .modules import krvw   # SCM > RDC-OPS > 10 COMMANDMENTS > YES/NO: NEW-KARMA REVIEW-RPT as it is, 2026-12-14
+from .modules import bdsd   # BD > MASTER > SD REPORT, territory / zone / region / store wise, 2026-12-22
 from .modules import bmtt   # B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR), 2026-12-16
 from .modules import dwrxlx
 from .modules import rocards   # Retail Ops Dashboard card reports (/ro-card/<card>), 2026-12-17
 from .modules import itinfra   # IT > HO IT INFRA REPORT (/it-infra), 2026-12-18
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
+from .modules import bci   # Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE (retail app Barcode Issue module), 2026-12-22
 from .modules import rxlr   # Retail Ops > HO > REPORT FORMAT > RXL: four RXL exception reports, 2026-12-22
 from .modules import fxgp
+from .modules import igg
 from .modules import gdg
 from .modules import bgvx
+from .modules import itrk
 from .modules import docgx
 from .modules import retailops_nav
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
@@ -145,21 +149,27 @@ app.include_router(rocards.router)   # Retail Ops Dashboard card reports (/api/v
 app.include_router(itinfra.router)   # IT > HO IT INFRA REPORT (/api/v1/it-infra)
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
+app.include_router(bci.router)   # /api/v1/barcode-issue: BARCODE ISSUE (NBC / WBC / BILLING)
 for _r in rxlr.routers:   # RXL GAP REPORT / GM LESS THAN 15% / PSF BELOW 500 / GROWTH - DE-GROWTH (Retail Ops > HO > REPORT FORMAT > RXL)
     app.include_router(_r)
 app.include_router(fxgp.router)   # PAN-INDIA INST VS BGT FIX, Retail Planning > PLANNING > LAYOUT (/api/v1/pan-india-inst-vs-bgt-fix)
+for _r in igg.routers:   # INSTALLED VS CURRENT / ALLOCATION GND GAP, store x maj-cat (/api/v1/inst-vs-curr-gnd-gap, /api/v1/inst-vs-alc-gnd-gap)
+    app.include_router(_r)
 app.include_router(gdg.router)   # GROWTH & DE-GROWTH (Retail Ops > HO > DE GROWTH STORES), live from RXL (/api/v1/growth-degrowth)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
+app.include_router(itrk.router)   # RETAIL INTERVIEW TRACKER, Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW (/api/v1/retail-interview-tracker)
 app.include_router(docgx.router)  # DOCUMENT COLLECTION TRACKER, same folder (/api/v1/document-collection-tracker)
 app.include_router(sopchk.prodx_router)   # PRODUCTIVITY REPORT (/api/v1/productivity-report)
 for _r in sopchk.ro_karma_routers:   # Retail Operations > PROJECT / TASK / ISSUE TRACKER (Karma, Retail Operations only)
     app.include_router(_r)
 app.include_router(sopchk.cctvx_router)   # CCTV MONITORING REPORT (/api/v1/cctv-monitoring)
 app.include_router(sopchk.stfx_router)   # ST FLR FIX DETAILS (/api/v1/st-flr-fix-details)
+app.include_router(sopchk.lgg_router)    # LAYOUT ACT GND VS INSTALLED GND, STORE GAP + ST-FLR GAP tabs (/api/v1/layout-gnd-gap)
 app.include_router(dwrxlx.router)   # Planning: DAY-WISE RXL TD-MTD SALES SUMMARY, the uploaded workbook as is (/api/v1/day-wise-rxl-td-mtd-sales-summary)
 app.include_router(sopchk.vvx_router)   # VV ARTICLE WORKING REPORT (/api/v1/vv-article-report)
 app.include_router(sopchk.vvm_router)   # VV MAJ CAT WORKING REPORT (/api/v1/vv-majcat-report)
 app.include_router(krvw.router)   # SCM: NEW-KARMA REVIEW-RPT as it is (/api/v1/karma-review-report)
+app.include_router(bdsd.router)   # BD > MASTER > SD REPORT, territory / zone / region / store wise (/api/v1/bd-sd-report, /api/v1/bd-sd-area-gap)
 app.include_router(bmtt.router)   # B&M: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) (/api/v1/task-tracker-ram-sir)
 app.include_router(sopchk.eyn_router)   # EMP WISE YN (/api/v1/emp-wise-yn)
 app.include_router(sopchk.hrd_router)   # HR DASHBOARD ONE LINER (/api/v1/hr-dashboard)
@@ -687,6 +697,17 @@ for _p, (_api, _title) in rxlr.PAGES.items():
     app.add_api_route(_p, _rxlr_page(_api, _title), methods=["GET"], include_in_schema=False)
 
 
+# Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE (bci.py): the retail app's Barcode Issue Reports page, a tab per issue type.
+@app.get("/barcode-issue-report", include_in_schema=False)
+def bci_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "bci", "index.html"))
+
+
+@app.get("/barcode-issue-report/app.js", include_in_schema=False)
+def bci_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "bci", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
 # GND GAP REPORT (L-ART layout): same page as the SOP Checklist (its app.js), data from /api/v1/gnd-gap-report (gndgx.py).
 @app.get("/gnd-gap-report", include_in_schema=False)
 def gndgx_page():
@@ -697,6 +718,23 @@ def gndgx_page():
 @app.get("/pan-india-inst-vs-bgt-fix", include_in_schema=False)
 def fxgp_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "fxgp", "index.html"))
+
+
+# INSTALLED VS CURRENT GND GAP / INSTALLED VS ALLOCATION GND GAP (igg.py): the SOP Checklist page, one HTML per report.
+@app.get("/inst-vs-curr-gnd-gap", include_in_schema=False)
+def igc_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "igg", "curr.html"))
+
+
+@app.get("/inst-vs-alc-gnd-gap", include_in_schema=False)
+def iga_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "igg", "alc.html"))
+
+
+# RETAIL INTERVIEW TRACKER (BGV TRACKER page): a tab per sheet of RETAIL_INTERVIEW_TRACKER.xlsx, data from /api/v1/retail-interview-tracker (itrk.py).
+@app.get("/retail-interview-tracker", include_in_schema=False)
+def itrk_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "itrk", "index.html"))
 
 
 # BGV TRACKER REPORT (GND GAP layout): same page as the SOP Checklist (its app.js), data from /api/v1/bgv-tracker-report (bgvx.py).
@@ -763,6 +801,22 @@ def krvw_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "krvw", "index.html"))
 
 
+# BD > MASTER > SD REPORT (bdsd.py), same page as the SOP Checklist + the dropdowns.
+@app.get("/bd-sd-report", include_in_schema=False)
+def bdsd_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "bdsd", "index.html"))
+
+
+@app.get("/bd-sd-area-gap", include_in_schema=False)
+def bdsg_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "bdsd", "gap.html"))
+
+
+@app.get("/bd-sd-report/filters.js", include_in_schema=False)
+def bdsd_filters_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "bdsd", "filters.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
 # B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) as it is (bmtt.py), same page as the SOP Checklist.
 @app.get("/task-tracker-ram-sir", include_in_schema=False)
 def bmtt_page():
@@ -776,6 +830,12 @@ STFX = os.path.join(os.path.dirname(__file__), "stfx")
 @app.get("/st-flr-fix-details", include_in_schema=False)
 def stfx_page():
     return with_assist(os.path.join(STFX, "index.html"))
+
+
+# LAYOUT ACT GND VS INSTALLED GND (STORE GAP / ST-FLR GAP tabs): same page as ST FLR FIX Details, data from /api/v1/layout-gnd-gap.
+@app.get("/layout-gnd-gap", include_in_schema=False)
+def lgg_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "lgg", "index.html"))
 
 
 # VV ARTICLE WORKING REPORT: same page as the SOP Checklist (its app.js), data from /api/v1/vv-article-report.
@@ -971,7 +1031,7 @@ MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dash
                  "pp-report": "pp-sample-detailed-report", "pp-dashboard": "pp-sample-dashboard", "pp-summary": "pp-sample-summary-report",   # 16-Dec-2026: + PP SAMPLE (PO COMT > PP)
                  "ppt-report": "ppt-detailed-report",
                  "ppt-summary": "ppt-summary-report", "ppt-dashboard": "ppt-dashboard",
-                 "vgrt-report": "vgrt-detailed-report", "vgrt-summary": "vgrt-summary-report",
+                 "vgrt-report": "vgrt-detailed-report", "grt-report": "grt-detailed-report", "vgrt-summary": "vgrt-summary-report",
                  "vgrt-dashboard": "vgrt-dashboard"}   # 22-Dec-2026: + VENDOR GRT (PO COMT > VENDOR GRT)   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
 
 

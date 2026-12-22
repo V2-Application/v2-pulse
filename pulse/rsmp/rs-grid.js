@@ -70,13 +70,14 @@
       var rows = tbl.querySelectorAll("tbody tr"), n = Math.min(rows.length, 30);
       Array.prototype.forEach.call(tbl.querySelectorAll("thead th[data-c]"), function (th) {
         if (th.classList.contains("grp") || th.getAttribute("data-c") !== th.getAttribute("data-e")) return;
-        var idx = +th.getAttribute("data-c"), num = false;
+        var idx = +th.getAttribute("data-c"), num = false, mid = false;
         for (var i = 0; i < n; i++) {
           var td = rows[i].children[idx];
-          if (td && td.textContent.trim()) { num = td.classList.contains("n") || td.classList.contains("p"); break; }
+          // 22-Dec-2026 (V64150, gap pages): a column the spec centres ("al": "c" - S.NO., codes) gets a centred heading too
+          if (td && td.textContent.trim()) { num = td.classList.contains("n") || td.classList.contains("p"); mid = td.style.textAlign === "center"; break; }
         }
-        th.classList.remove("rs-hl", "rs-hr");
-        th.classList.add(num ? "rs-hr" : "rs-hl");
+        th.classList.remove("rs-hl", "rs-hr", "rs-hc");
+        th.classList.add(mid ? "rs-hc" : num ? "rs-hr" : "rs-hl");
       });
     });
   }
