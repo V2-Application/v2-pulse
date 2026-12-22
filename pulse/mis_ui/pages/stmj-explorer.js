@@ -7682,7 +7682,8 @@
       "pp-drafts": { t: "DRAFTS", age: "Avg days since received", ageS: "draft inspection",
         sub: "Received PP samples whose inspection is saved as a draft (not submitted yet)." },
       // 18-Dec-2026 (user: "pp resolved but not approved"): received by V2 (drafts included) or on hold, not approved yet
-      "pp-resolved": { t: "RESOLVED - NOT APPROVED", age: "Avg days since received", ageS: "not approved yet",
+      "pp-resolved": { t: "REJECTED - NOT APPROVED",   // 22-Dec-2026 (user: "rename resolved to rejected"; code pp-resolved kept for links)
+        age: "Avg days since received", ageS: "not approved yet",
         sub: "PP samples received by V2 (drafts included) or put on hold that are not approved yet. DAYS SINCE RECEIVED (IST) and its AGE BUCKET, the dashboard's bars." },
       // 18-Dec-2026 (user: "approved but not dispatched to vender"): approved, T&A stage before "PP SENT BY V2 TO FOB VEND"
       "pp-not-disp": { t: "APPROVED - NOT DISPATCHED", age: "Avg days since approved", ageS: "not sent to vendor yet",
