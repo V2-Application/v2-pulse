@@ -5632,7 +5632,14 @@
   // Explorer's table and admin columns (server pulse/modules/mis_stk_plan_explorer.py); each tab is the Detail view grouped by
   // its levels - one row per store x division / floor x division / floor x sub-division / season / maj-cat, ratios recomputed
   // on each row's totals. ?tab=<key>; each tab keeps its own saved state. Filed in V2Pulse Reports > Planning > STK PLAN.
-  (function () {
+  // 22-Dec-2026 (user: "8 copies of the same report, numbered - CURRENT MRST 1, 2 ..."): one page builder - the original
+  // (copy 0) and CURRENT MRST 1 .. 8 (pages stk-plan-mrst-gap-c<n>, APIs /api/v1/mis/stk-plan-div-c<n>[-fl], own layouts and
+  // presets, server pulse/modules/mis_stk_plan_div.py COPIES)
+  // 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in mis_stk_plan_div.py COPY_NAMES)
+  var MRST_COPY_NAMES = { 1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL" };
+  function mrstPage(n) {
+    var id = n ? "stk-plan-mrst-gap-c" + n : "stk-plan-explorer", TITLE = n ? (MRST_COPY_NAMES[n] || "CURRENT MRST " + n) : "CURRENT MRST DISPLAY GAP",
+      DIV = "/api/v1/mis/stk-plan-div" + (n ? "-c" + n : ""), SK = n ? "stkplc" + n + ".state." : "stkpl.state.";
     // 10-Dec-2026 (user: "a ONE LINER report which covers all the tabs, before the ST DIV tab"): one line per store - the
     // store's totals in the same columns, what every other tab adds up to (store-level ST-FLR INST GND, as on ST DIV)
     var TABS = [{ k: "one-liner", t: "ONE LINER", lv: ["ST"], tip: "One line per store - the store's totals" },
@@ -5646,9 +5653,9 @@
     function tk() { var k = String(M.qs("tab") || "").toLowerCase(); return TABS.some(function (t) { return t.k === k; }) ? k : TABS[0].k; }
     function tab() { var k = tk(); return TABS.filter(function (t) { return t.k === k; })[0]; }
     var P = Object.assign({}, SHARED, {
-      api: "/api/v1/mis/stk-plan-explorer", short: "CURRENT MRST DISPLAY GAP", frozen0: "_d_ST_CD",
+      api: DIV, short: TITLE, frozen0: "_d_ST_CD", main: n ? "stk-plan-explorer" : null,
       prodH: ["SEG", "FL", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"],
-      sub: "The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
+      sub: (n ? "A copy of CURRENT MRST DISPLAY GAP with its own layout - same data and formulas. " : "") + "The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
       grain: "store x maj-cat", allName: "all stores, all maj-cats", rowLabel: "Rows",
       groupDefault: true, tabs: function () { return TABS; }, tabKey: tk,
       gbyCommon: TABS.map(function (t) { return t.lv; }), sortRe: /^S_\w+__SALE_V$/, notBuilt: BUILT_DAILY,
@@ -5675,7 +5682,7 @@
     // the tab's own grain; PRODUCT HIREARCHY shows the tab's fields (FL / DIV / SUB DIV / SSN / MAJ CAT)
     // 10-Dec-2026 (user: "ST FL DIV - only FLOOR, line items by floor, floor is the priority"): the floor tabs use the floor
     // engine - one row per store x space-plan floor, ST-FLR INST GND / INST VS BGT FIX of the floor
-    Object.defineProperty(P, "api", { get: function () { return /^st-fl-|^st-majcat$/.test(tk()) ? "/api/v1/mis/stk-plan-div-fl" : "/api/v1/mis/stk-plan-div"; } });
+    Object.defineProperty(P, "api", { get: function () { return /^st-fl-|^st-majcat$/.test(tk()) ? DIV + "-fl" : DIV; } });
     // PRODUCT HIREARCHY (Excel A:E): ST STATUS and SEG stand after the store code / name as the store level's own columns -
     // shown on every row, never added to the drill path (which stays the tab's levels)
     // (user: "enable these columns inside PRODUCT HIREARCHY"): the drill columns can be hidden / shown like any column
@@ -5684,11 +5691,12 @@
     // ONE LINER: no SEG - a store has several segments, one of them would mislead
     Object.defineProperty(P, "levelExtras", { get: function () { return tk() === "one-liner" ? { ST: [["OLD_NEW", "ST STATUS"]] } : { ST: [["OLD_NEW", "ST STATUS"], ["SEG", "SEG"]] }; } });
     // ".x4": the Excel-format columns; a tab's state saved with the old ST-MJ columns is not reused
-    Object.defineProperty(P, "stateKey", { get: function () { return "stkpl.state." + tk() + (tk() === "st-majcat" ? ".x5" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path
-    Object.defineProperty(P, "title", { get: function () { return "CURRENT MRST DISPLAY GAP"; } });
-    Object.defineProperty(P, "stem", { get: function () { return "CURRENT_MRST_DISPLAY_GAP_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
-    register("stk-plan-explorer", P);
-  })();
+    Object.defineProperty(P, "stateKey", { get: function () { return SK + tk() + (tk() === "st-majcat" ? ".x5" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path
+    Object.defineProperty(P, "title", { get: function () { return TITLE; } });
+    Object.defineProperty(P, "stem", { get: function () { return TITLE.replace(/[^A-Z0-9]+/gi, "_") + "_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
+    register(id, P);
+  }
+  for (var mrstN = 0; mrstN <= 8; mrstN++) mrstPage(mrstN);
 
   // MRST GAP reports (14-Dec-2026, user: "both reports have 3 or 4 gaps - a separate report per gap, with hierarchy, a separate
   // link for each"): one page per gap of CURRENT MRST (server pulse/modules/mis_mrst_gap_hier.py, own admin column sets), each
@@ -6666,7 +6674,9 @@
       gategrc2d: ["GG", "GATE ENTRY > 2 DAYS BUT GOODS NOT GRC", "> 2"],
       pocr1d: ["PC", "PO CREATED > 1 DAYS", ">= 1"],
       faborder45d: ["FO", "FABRIC ORDER > 45 DAYS", "> 45"],
-      fabrcv3d: ["FR", "FABRIC RECEIVED > 3 DAYS", "> 3"] };   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Receive Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Order Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT PO Create Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT Gate Entry Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT In Transit Done)   // 21-Dec-2026 B&M > T&A > QC (CRNT STAT QC Pass Done)
+      fabrcv3d: ["FR", "FABRIC RECEIVED > 3 DAYS", "> 3"],
+      cut4d: ["CT", "CUTTING > 4 DAYS", "> 4"],
+      stitch20d: ["SD", "STITCHING > 20 DAYS", "> 20"] };   // 22-Dec-2026 B&M > T&A (CRNT STAT Stitching Done)   // 22-Dec-2026 B&M > T&A (CRNT STAT Cutting Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Receive Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Order Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT PO Create Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT Gate Entry Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT In Transit Done)   // 21-Dec-2026 B&M > T&A > QC (CRNT STAT QC Pass Done)
     Object.keys(P1V).forEach(function (k) { var g = P1V[k], f = {}; f[g[0] + "_STD"] = [g[2]]; RPT[k] = { t: g[1], f: f }; });
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "clr"; }
     function rs(v) { return "Rs " + M.compact(Number(v || 0)); }
@@ -6809,7 +6819,7 @@
     })();
     // 18-Dec-2026 (B&M > T&A > PP, user: "ADD a new column with name OVER-AGING in these 2 reports"): the server column
     // x_over_aging (report date - C STAT DATE, mis_tna_grc_explorer.py) shows only on these views, hidden on every other
-    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1 };
+    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1 };
     (function () {
       var fh0 = P.forceHid;
       P.forceHid = function () { var o = Object.assign({}, fh0 ? fh0() || {} : {}); o.x_over_aging = OVER_AGING_VIEWS[rk()] ? 0 : 1; return o; };
@@ -6826,7 +6836,7 @@
     // same grid through the server's second explorer (mis_tna_grc_explorer.py EXP_PP) - own "Save for everyone" layout,
     // which only V20888 may save; every other view keeps the shared T&A GRC layout
     // 21-Dec-2026 (user: ASN APPLY > 1 DAYS BUT ASN NOT APPROVED "format and columns like PP"): + asnapply1d on the PP layout
-    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1 };
+    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1 };
     Object.defineProperty(P, "api", { get: function () { return PP_VIEWS[rk()] ? "/api/v1/mis/tna-grc-pp-explorer" : "/api/v1/mis/tna-grc-explorer"; } });
     register("tna-grc-explorer", P);
   })();
