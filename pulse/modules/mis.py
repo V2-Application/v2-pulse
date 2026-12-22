@@ -286,6 +286,21 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("ASN daily summary report not loaded")
+    # PRESENTATION DETAILED REPORT (22-Dec-2026, Pinku; PO COMT > PRESENTATION): buying portal PPT -> PO Routing, one grid per tab. Guarded.
+    try:
+        from . import mis_ppt_explorers
+        for r in mis_ppt_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Presentation detailed report explorers not loaded")
+    try:   # PRESENTATION SUMMARY REPORT + DASHBOARD (22-Dec-2026, PO COMT > PRESENTATION): /mis/ppt-summary, /mis/ppt-dashboard
+        from . import mis_ppt_dashboard
+        app.include_router(mis_ppt_dashboard.router)
+        app.include_router(mis_ppt_dashboard.sum_router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Presentation summary / dashboard not loaded")
     # PP SAMPLE reports (16-Dec-2026, Pinku; PO COMT > PP): detailed (6 tabs), summary, dashboard over BRONZE.SRM_PP_ARTICLE_STATUS. Guarded.
     try:
         from . import mis_pp_explorers
