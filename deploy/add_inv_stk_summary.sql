@@ -26,9 +26,9 @@ begin
 
   insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, audience_roles, tags, matrix)
   values ('inv-stk-summary', 'INVENTORY SUMMARY',
-          'Store stock for a month as a tree PLANT > SLOC > MJ_CAT > MJ_CAT DESCRIPTION > MOVEMENT IN-OUT: opening stock, purchase (101), '
-          'sale (251 less 252), every other movement in / out, stock difference and closing stock, qty and value. Stores only, from the '
-          'SAP stock snapshot and material documents, refreshed daily. Excel download.',
+          'Store, DC and HUB stock for a month as a tree PLANT TYPE > PLANT > SLOC > MJ_CAT > MJ_CAT DESCRIPTION > MOVEMENT IN-OUT: opening '
+          'stock, purchase (101), sale (251 less 252), every other movement in / out, stock difference and closing stock, qty and value. '
+          'From the SAP stock snapshot and material documents, refreshed daily. Excel download.',
           'central', 'WAREHOUSE', 'Inventory', 'link', '/mis/inv-stk-summary', '{}'::text[],
           array['INVENTORY', 'STOCK', 'OPENING', 'CLOSING', 'PURCHASE', 'SALE', 'MOVEMENT']::text[], 'report_detail')
   on conflict (code) do update set name = excluded.name, description = excluded.description, kind = excluded.kind, url = excluded.url,
