@@ -10,7 +10,7 @@
   var C = { P: "#F59E0B", D: "#059669", V: "#DC2626", T: "#1F3864", B: "#0EA5E9" };
   var NAME = { P: "Dispatch pending", D: "Dispatch done" };
   var FL = [["dc", "DC"], ["div", "DIV"], ["city", "CITY"], ["reason", "REASON GROUP"]];
-  var RPT = "/reports/view/vgrt-detailed-report";
+  var RPT = "/reports/view/vgrt-detailed-report", RPT_S = "/reports/view/grt-detailed-report", DCNOW = "";   // Kolkata / Shed-C
 
   function css() {
     if (document.getElementById("vgd-css")) return;
@@ -60,7 +60,10 @@
   function d1(v) { return v === null || v === undefined ? "–" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 1 }); }
   // rupees: lakh above 1 lakh (₹ 17.2 L), else whole rupees
   function rs(v) { v = Number(v || 0); return v >= 100000 ? "₹ " + (v / 100000).toLocaleString("en-IN", { maximumFractionDigits: 1 }) + " L" : "₹ " + n(v); }
-  function openTab(code) { (window.top || window).location.href = RPT + "?rpt=" + code; }
+  function openTab(code) {
+    var s = DCNOW === "SHED-C";
+    (window.top || window).location.href = (s ? RPT_S : RPT) + "?rpt=" + (s ? code.replace(/^vgrt-/, "grt-") : code);
+  }
 
   M.page("vgrt-dashboard", {
     render: function (ctx) {
@@ -83,7 +86,7 @@
       reset.addEventListener("click", function () { f = {}; load(); });
       refresh.addEventListener("click", function () { load(true); });
       sum.addEventListener("click", function () { (window.top || window).location.href = "/reports/view/vgrt-summary-report"; });
-      open.addEventListener("click", function () { (window.top || window).location.href = RPT; });
+      open.addEventListener("click", function () { (window.top || window).location.href = DCNOW === "SHED-C" ? RPT_S : RPT; });
       [el("span", { "class": "sp" }), asof, reset, refresh, sum, open].forEach(function (x) { bar.appendChild(x); });
       var kpis = el("div", { "class": "vgd-kpis" }), grid = el("div", { "class": "vgd-grid" }), note = el("div", { "class": "vgd-note" });
       ctx.main.appendChild(el("div", { "class": "vgd" }, [bar, kpis, grid, note]));
@@ -165,6 +168,7 @@
           "Days pending = today minus HANDOVER DT; TAT = DISPATCH DATE minus HANDOVER DT. Reason groups come from the GRT REASON text.";
       }
       function load(fresh) {
+        DCNOW = f.dc || "";
         var q = FL.filter(function (x) { return f[x[0]]; }).map(function (x) { return x[0] + "=" + encodeURIComponent(f[x[0]]); });
         if (fresh) q.push("refresh=1");
         return M.get(API + (q.length ? "?" + q.join("&") : "")).then(function (d) { if (!ctx.alive()) return; data = d; draw(); })
