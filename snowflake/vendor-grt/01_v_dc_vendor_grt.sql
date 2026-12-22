@@ -9,7 +9,8 @@
 -- DC KOLKATA  (MASTER.xlsx department 'DC KOLKATA VENDOR GRT',
 --              \\10.200.0.10\dc kolkata\02-RETAIL- OPERATION\05- CLA\02-REPORTS\01-DAILY\10- VENDOR GRT; OLD is skipped)
 --   sheets 'VENDOR GRT DISPATCH PENDING' / 'VENDOR GRT DISPATCH DONE', one heading row (the row holding 'G.E NO').
---   Every file of the folder is read (next year's ...-2027-FINAL.xlsx is picked up as is; FILE_NAME tells them apart).
+--   Every file of the folder is read (next year's ...-2027-FINAL.xlsx is picked up as is; FILE_NAME tells them apart), but
+--   only sheets named VENDOR GRT DISPATCH PENDING... / ...DONE... (not the LOCATION file's 'VENDOR GRT DISPATCH LOCATION').
 -- DC SHED-C   (MASTER.xlsx department 'DC SHED-C VENDOR GRT',
 --              \\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\05- CLA\02-REPORTS\01-DAILY\04-VENDOR GRT; the copier reads
 --              only the files right in that folder, not 00-OLD FILE - see TOP_ONLY in sync_dept_dashboards.py)
@@ -36,7 +37,10 @@ as
 with raw0 as (
   select DEPT, FILE_PATH, FILE_NAME, FILE_MODIFIED, SNAPSHOT_DATE, LOADED_AT, SHEET_NAME, ROW_NUM, CELLS
   from V2RETAIL.BRONZE.DEPT_DASHBOARD_RAW
-  where (DEPT = 'DC KOLKATA VENDOR GRT' and upper(trim(SHEET_NAME)) like 'VENDOR GRT DISPATCH%')
+  -- Kolkata: only the PENDING / DONE sheets - the folder also holds KOLKATA DC VENDOR GRT REPORT LOCATION.xlsx, whose sheet
+  -- 'VENDOR GRT DISPATCH LOCATION' (where each GRT is kept: floor / section) is not a dispatch status (fixed 22-Dec-2026)
+  where (DEPT = 'DC KOLKATA VENDOR GRT' and (upper(trim(SHEET_NAME)) like 'VENDOR GRT DISPATCH PENDING%'
+                                            or upper(trim(SHEET_NAME)) like 'VENDOR GRT DISPATCH DONE%'))
      or (DEPT = 'DC SHED-C VENDOR GRT' and upper(trim(SHEET_NAME)) in ('VENDOR GRT PENDING', 'VENDOR GRT DISPATCH'))
 ), ver0 as (           -- newest loaded version of each file
   select DEPT, FILE_PATH, SNAPSHOT_DATE, FILE_MODIFIED, LOADED_AT
