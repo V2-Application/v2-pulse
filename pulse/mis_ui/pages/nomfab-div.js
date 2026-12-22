@@ -3,7 +3,7 @@
   "use strict";
   var M = window.MIS, el = M.el, CFG = {
   id: "nomfab-div", title: "DIVISION WISE NOMINATE REPORT", file: "DIVISION WISE NOMINATE REPORT", refreshed: "LAST_REFRESHED", master: "pd-nomfab-oneliner", crumb: "B&M › NOMINATED FABRIC › ONE LINER",
-  sub: "From the NOMINATED FABRIC TO PO report (rebuilt 11:00 + 16:00 IST) · NO. OF BODY ALIGNED / FG CREATED / PO CR. = different body, FG and 51-series SAP POs · PO CR. QTY = PO quantity · TOTAL row counts each body / FG / PO once · tabs: ALL, FABRIC NOMINATED (fabrics created in Article Creation), STYLE NOMINATED (fabrics of nominated-vendor FGs)",
+  sub: "From the NOMINATED FABRIC TO PO report (rebuilt 11:00 + 16:00 IST) · NO. OF BODY ALIGNED / FG CREATED / PO CR. = different body, FG and 51-series SAP POs · PO CR. QTY = PO quantity · TOTAL row counts each body / FG / PO once · tabs: ALL, FABRIC NOMINATED, STYLE NOMINATED, NON NOMINATED = the FG article's type in Article Creation (fabric vendor NOMINATED / STYLE-NOMINATED / NON-NOMINATED)",
   searchHint: "Search division…",
   rowsFor: function (t, all) {
     var g = {}, out = [], keys = ["FG_DIV"];
@@ -25,7 +25,7 @@
     var cols = lead.concat([{ f: "BODIES", h: "NO. OF BODY ALIGNED", k: "n", w: 13, tot: "union" }, { f: "FGS", h: "NO. OF FG CREATED", k: "n", w: 13, tot: "union" },
       { f: "POS", h: "NO. OF PO CR.", k: "n", w: 12, tot: "union" }, { f: "PO_QTY", h: "PO CR . QTY", k: "n", w: 13, tot: "sum" },
       { f: "PRES", h: "NO. OF PRE-PO (NO PO YET)", k: "n", w: 14, tot: "union" }, { f: "PRE_QTY", h: "PRE-PO QTY", k: "n", w: 13, tot: "sum" }]);
-    return [{ id: "all", label: "ALL", type: null, cols: cols }, { id: "fab", label: "FABRIC NOMINATED", type: "FABRIC NOMINATED", cols: cols }, { id: "style", label: "STYLE NOMINATED", type: "STYLE NOMINATED", cols: cols }];
+    return [{ id: "all", label: "ALL", type: null, cols: cols }, { id: "fab", label: "FABRIC NOMINATED", type: "FABRIC NOMINATED", cols: cols }, { id: "style", label: "STYLE NOMINATED", type: "STYLE NOMINATED", cols: cols }, { id: "non", label: "NON NOMINATED", type: "NON NOMINATED", cols: cols }];   // 22-Dec-2026: + NON NOMINATED
   })()
 };
   var API = "/api/v1/masters/" + CFG.master, SIZE = 500, PAR = 4, LS = "mis." + CFG.id + ".";

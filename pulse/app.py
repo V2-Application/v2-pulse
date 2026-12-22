@@ -29,7 +29,10 @@ from .modules import rocards   # Retail Ops Dashboard card reports (/ro-card/<ca
 from .modules import itinfra   # IT > HO IT INFRA REPORT (/it-infra), 2026-12-18
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
+from .modules import bci   # Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE (retail app Barcode Issue module), 2026-12-22
+from .modules import rxlr   # Retail Ops > HO > REPORT FORMAT > RXL: four RXL exception reports, 2026-12-22
 from .modules import fxgp
+from .modules import igg
 from .modules import gdg
 from .modules import bgvx
 from .modules import docgx
@@ -144,7 +147,12 @@ app.include_router(rocards.router)   # Retail Ops Dashboard card reports (/api/v
 app.include_router(itinfra.router)   # IT > HO IT INFRA REPORT (/api/v1/it-infra)
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
+app.include_router(bci.router)   # /api/v1/barcode-issue: BARCODE ISSUE (NBC / WBC / BILLING)
+for _r in rxlr.routers:   # RXL GAP REPORT / GM LESS THAN 15% / PSF BELOW 500 / GROWTH - DE-GROWTH (Retail Ops > HO > REPORT FORMAT > RXL)
+    app.include_router(_r)
 app.include_router(fxgp.router)   # PAN-INDIA INST VS BGT FIX, Retail Planning > PLANNING > LAYOUT (/api/v1/pan-india-inst-vs-bgt-fix)
+for _r in igg.routers:   # INSTALLED VS CURRENT / ALLOCATION GND GAP, store x maj-cat (/api/v1/inst-vs-curr-gnd-gap, /api/v1/inst-vs-alc-gnd-gap)
+    app.include_router(_r)
 app.include_router(gdg.router)   # GROWTH & DE-GROWTH (Retail Ops > HO > DE GROWTH STORES), live from RXL (/api/v1/growth-degrowth)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
 app.include_router(docgx.router)  # DOCUMENT COLLECTION TRACKER, same folder (/api/v1/document-collection-tracker)
@@ -153,6 +161,7 @@ for _r in sopchk.ro_karma_routers:   # Retail Operations > PROJECT / TASK / ISSU
     app.include_router(_r)
 app.include_router(sopchk.cctvx_router)   # CCTV MONITORING REPORT (/api/v1/cctv-monitoring)
 app.include_router(sopchk.stfx_router)   # ST FLR FIX DETAILS (/api/v1/st-flr-fix-details)
+app.include_router(sopchk.lgg_router)    # LAYOUT ACT GND VS INSTALLED GND, STORE GAP + ST-FLR GAP tabs (/api/v1/layout-gnd-gap)
 app.include_router(dwrxlx.router)   # Planning: DAY-WISE RXL TD-MTD SALES SUMMARY, the uploaded workbook as is (/api/v1/day-wise-rxl-td-mtd-sales-summary)
 app.include_router(sopchk.vvx_router)   # VV ARTICLE WORKING REPORT (/api/v1/vv-article-report)
 app.include_router(sopchk.vvm_router)   # VV MAJ CAT WORKING REPORT (/api/v1/vv-majcat-report)
@@ -671,6 +680,30 @@ def gdg_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "gdg", "index.html"))
 
 
+# Retail Ops > HO > REPORT FORMAT > RXL (rxlr.py, live from RXL): one page each, the SOP Checklist page (its app.js) from pulse/rxlr/index.html.
+def _rxlr_page(api, title):
+    def page():
+        r = with_assist(os.path.join(os.path.dirname(__file__), "rxlr", "index.html"))
+        t = title.replace("&", "&amp;")
+        return HTMLResponse(r.body.decode("utf-8").replace("{{API}}", api).replace("{{TITLE}}", t), headers={"Cache-Control": "no-cache"})
+    return page
+
+
+for _p, (_api, _title) in rxlr.PAGES.items():
+    app.add_api_route(_p, _rxlr_page(_api, _title), methods=["GET"], include_in_schema=False)
+
+
+# Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE (bci.py): the retail app's Barcode Issue Reports page, a tab per issue type.
+@app.get("/barcode-issue-report", include_in_schema=False)
+def bci_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "bci", "index.html"))
+
+
+@app.get("/barcode-issue-report/app.js", include_in_schema=False)
+def bci_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "bci", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
 # GND GAP REPORT (L-ART layout): same page as the SOP Checklist (its app.js), data from /api/v1/gnd-gap-report (gndgx.py).
 @app.get("/gnd-gap-report", include_in_schema=False)
 def gndgx_page():
@@ -681,6 +714,17 @@ def gndgx_page():
 @app.get("/pan-india-inst-vs-bgt-fix", include_in_schema=False)
 def fxgp_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "fxgp", "index.html"))
+
+
+# INSTALLED VS CURRENT GND GAP / INSTALLED VS ALLOCATION GND GAP (igg.py): the SOP Checklist page, one HTML per report.
+@app.get("/inst-vs-curr-gnd-gap", include_in_schema=False)
+def igc_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "igg", "curr.html"))
+
+
+@app.get("/inst-vs-alc-gnd-gap", include_in_schema=False)
+def iga_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "igg", "alc.html"))
 
 
 # BGV TRACKER REPORT (GND GAP layout): same page as the SOP Checklist (its app.js), data from /api/v1/bgv-tracker-report (bgvx.py).
@@ -760,6 +804,12 @@ STFX = os.path.join(os.path.dirname(__file__), "stfx")
 @app.get("/st-flr-fix-details", include_in_schema=False)
 def stfx_page():
     return with_assist(os.path.join(STFX, "index.html"))
+
+
+# LAYOUT ACT GND VS INSTALLED GND (STORE GAP / ST-FLR GAP tabs): same page as ST FLR FIX Details, data from /api/v1/layout-gnd-gap.
+@app.get("/layout-gnd-gap", include_in_schema=False)
+def lgg_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "lgg", "index.html"))
 
 
 # VV ARTICLE WORKING REPORT: same page as the SOP Checklist (its app.js), data from /api/v1/vv-article-report.
@@ -952,7 +1002,11 @@ def _mis_file(name):
 # 16-Dec-2026 (Pinku: "remove mis path i wan to reports", then "/mis/asn-summary remove on mis path"): the ASN reports live in
 # the report library only. Opened at their /mis address they go to their report page, which shows them in a frame (?embed=1).
 MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dashboard", "asn-summary": "asn-summary-report",
-                 "pp-report": "pp-sample-detailed-report", "pp-dashboard": "pp-sample-dashboard", "pp-summary": "pp-sample-summary-report"}   # 16-Dec-2026: + PP SAMPLE (PO COMT > PP)
+                 "pp-report": "pp-sample-detailed-report", "pp-dashboard": "pp-sample-dashboard", "pp-summary": "pp-sample-summary-report",   # 16-Dec-2026: + PP SAMPLE (PO COMT > PP)
+                 "ppt-report": "ppt-detailed-report",
+                 "ppt-summary": "ppt-summary-report", "ppt-dashboard": "ppt-dashboard",
+                 "vgrt-report": "vgrt-detailed-report", "grt-report": "grt-detailed-report", "vgrt-summary": "vgrt-summary-report",
+                 "vgrt-dashboard": "vgrt-dashboard"}   # 22-Dec-2026: + VENDOR GRT (PO COMT > VENDOR GRT)   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
 
 
 @app.get("/mis", include_in_schema=False)

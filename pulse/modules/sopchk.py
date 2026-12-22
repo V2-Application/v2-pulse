@@ -1370,6 +1370,146 @@ except FileNotFoundError:
     STFX, stfx_router = None, APIRouter()
 
 
+# LAYOUT ACT GND VS INSTALLED GND (22-Dec-2026, user: the two LAYOUT VS INSTD gap reports - STORE GAP and ST-FLR GAP - "in the
+# ST FLR FIX Details format, two reports in one report as two tabs"): the ST FLR FIX Details page (Excel-style sheet tabs,
+# Territory / Zone / Cluster / Store filter, report date, grouped headers, export) with the gap figures of the explorers
+# "lo:gnd-gap-st" / "lo:gnd-gap-flr" (mis_pln_explorers.py): LAYOUT ACT GND = ST FLR FIX Details floor sheet (PULSE.STFX_FLR_H,
+# the report date's copy), RETAIL VETTING / FINAL-ST-FLR- ACT PHYSICAL FIX block; INSTALLED GND = MRST floor installed fixtures
+# (PULSE.V_PLN_M_ST_FLOOR, the DFS store-floor master, live - no daily copy). Floors matched on store + floor (full join).
+# Live SQL, no table of its own: each sheet's "table" is a subquery (LggPack._src). One library link (STORE GAP opens first,
+# ST-FLR GAP a tab of the page) in Retail Planning > PLANNING > LAYOUT > LAYOUT VS INSTD, replacing the two explorer links.
+_LGG_ACT = [("C028", "WALL GND"), ("C029", "FLOOR GND"), ("C030", "IMP GND"), ("C031", "TTL DISC TBLE"), ("C033", "DISC QTY-1"),
+            ("C035", "DISC QTY-2"), ("C037", "DISC QTY-3"), ("C038", "TW GLS CNTR"), ("C039", "PILLAR GND")]
+# short group headings (22-Dec-2026 user: "fix the layout - columns, rows, text alignment"): the sources are in the page header
+_LGG_G_INST, _LGG_G_LAY, _LGG_G_GAP = ("MRST", "LAYOUT ACT GND", "GAP (LAYOUT - INSTALLED)")
+_LGG_STAT = ("case when HAS_LAY = 0 then 'NO LAYOUT (NOT IN ST FLR FIX)' when HAS_INST = 0 then 'NO INSTALLED (NOT IN MRST)'"
+             " when coalesce(TTL, 0) = coalesce(INST, 0) then 'MATCH' when coalesce(TTL, 0) > coalesce(INST, 0)"
+             " then 'LAYOUT MORE THAN INSTALLED' else 'LAYOUT LESS THAN INSTALLED' end")
+_LGG_BOTH = "HAS_LAY = 1 and HAS_INST = 1"
+_LGG_HEAD = [("ST CD", "text", "ST_CD"), ("ST NM", "text", "ST_NM"), ("TERRITORY", "text", "TER"), ("ZONE", "text", "ZN"),
+             ("CL", "text", "CL"), ("CM", "text", "CM"), ("ST OP DT", "date", "OPDT")]
+# sheet key -> [(name, group or None, fmt, SQL over the joined row x, summed in the TOTAL row)]
+_LGG_COLS = {
+    "ST": [(n, None, f, e, False) for n, f, e in _LGG_HEAD] + [
+        ("FLOORS", None, "num", "N_FLR", True), ("ACT STATUS", None, "text", "ACT_STATUS", False),
+        ("GAP STATUS", None, "text", _LGG_STAT, False), ("INSTALLED GND", _LGG_G_INST, "num", "INST", True),
+        ("TTL FIX", _LGG_G_LAY, "num", "TTL", True), ("DC- GND", _LGG_G_LAY, "num", "DCG", True),
+        ("DC PROCESS GND", _LGG_G_LAY, "num", "DCP", True),
+        ("TTL FIX + DC", _LGG_G_LAY, "num", "coalesce(TTL, 0) + coalesce(DCG, 0) + coalesce(DCP, 0)", True),
+        ("DIFF TTL FIX", _LGG_G_GAP, "num", "iff(%s, coalesce(TTL, 0) - coalesce(INST, 0), null)" % _LGG_BOTH, True),
+        ("DIFF TTL FIX + DC", _LGG_G_GAP, "num",
+         "iff(%s, coalesce(TTL, 0) + coalesce(DCG, 0) + coalesce(DCP, 0) - coalesce(INST, 0), null)" % _LGG_BOTH, True),
+        ("FLOORS WITH GAP", _LGG_G_GAP, "num", "N_GAP", True)],
+    "FLR": [(n, None, f, e, False) for n, f, e in _LGG_HEAD] + [
+        ("FLR", None, "text", "FL", False), ("ACT STATUS", None, "text", "ACT_STATUS", False),
+        ("GAP STATUS", None, "text", _LGG_STAT, False), ("INSTALLED GND", _LGG_G_INST, "num", "INST", True),
+        ("TTL FIX", _LGG_G_LAY, "num", "TTL", True)] + [(n, _LGG_G_LAY, "num", "A_" + c, True) for c, n in _LGG_ACT] + [
+        ("DC- GND", _LGG_G_LAY, "num", "DCG", True), ("DC PROCESS GND", _LGG_G_LAY, "num", "DCP", True),
+        ("TTL FIX + DC", _LGG_G_LAY, "num", "coalesce(TTL, 0) + coalesce(DCG, 0) + coalesce(DCP, 0)", True),
+        ("DIFF TTL FIX", _LGG_G_GAP, "num", "iff(%s, coalesce(TTL, 0) - coalesce(INST, 0), null)" % _LGG_BOTH, True),
+        ("DIFF TTL FIX + DC", _LGG_G_GAP, "num",
+         "iff(%s, coalesce(TTL, 0) + coalesce(DCG, 0) + coalesce(DCP, 0) - coalesce(INST, 0), null)" % _LGG_BOTH, True)],
+}
+
+
+# 22-Dec-2026 (user: "the format of LAYOUT ACT GND VS INSTALLED GND as the BGV TRACKER REPORT, no dashboard options, only the table"):
+# the BGV TRACKER page (no Excel outline / Group columns / Territory-Zone filter bar), S.NO first, navy headings, GAP STATUS coloured
+_LGG_HEADING = {"bg": "#1F4E78", "fg": "#FFFFFF"}
+_LGG_RULES = {"GAP STATUS": [["eq", "MATCH", "good"], ["has", "LAYOUT", "bad"], ["has", "NO ", "warn"]]}
+# column widths (px) and alignment of the BGV-format gap pages (also igg.py; user 22-Dec-2026: "fix the layout structure - columns,
+# rows and text alignment"): every column a set width so the headings stay on 1-2 lines and the rows line up; short codes centred,
+# names / statuses left, figures right (sopchk/app.js "cw" / "al")
+GAP_LAYOUT = {"S.NO.": (95, "c"), "ST CD": (85, "c"), "ST NM": (170, "l"), "RDC": (70, "c"), "TERRITORY": (90, "c"), "ZONE": (80, "c"),
+              "CL": (100, "c"), "CM": (170, "l"), "ST OP DT": (100, "c"), "FLR": (60, "c"), "ACT STATUS": (130, "l"),
+              "GAP STATUS": (230, "l"), "DIV": (70, "c"), "SUB DIV": (90, "c"), "MAJ CAT": (190, "l"), "GAP": (70, "c")}
+
+
+def gap_layout(name, fmt):
+    cw, al = GAP_LAYOUT.get(name, (100, "r" if fmt == "num" else "l"))
+    return {"cw": cw, "al": al}
+
+
+def _lgg_sheet(key, sheet, kind, title, **more):
+    cols = [dict({"name": "S.NO.", "groups": [], "fmt": "text", "col": "C001"}, **_LGG_HEADING, **gap_layout("S.NO.", "text"))]
+    cols += [dict({"name": n, "groups": [g] if g else [], "fmt": f, "col": "C%03d" % (i + 2)}, **_LGG_HEADING, **gap_layout(n, f),
+                  **({"sum": True} if t else {}), **({"rules": _LGG_RULES[n]} if n in _LGG_RULES else {}))
+             for i, (n, g, f, _e, t) in enumerate(_LGG_COLS[key])]
+    return dict({"key": key, "sheet": sheet, "kind": kind, "title": title, "table": "LGG_" + key, "depth": 2, "store_col": "C002",
+                 "rows": 3000, "export": True, "columns": cols}, **more)
+
+
+_LGG_SPEC = {
+    "source": "ST FLR FIX Details (Retail app > Retail Planning > ST FLR FIX, PULSE.STFX_FLR_H for the report date) vs MRST floor "
+              "installed fixtures (DFS store-floor master, PULSE.V_PLN_M_ST_FLOOR, live)",
+    "loaded_at": "", "meta_table": "STFX_META", "xlsx": {"tot": "#FBE4D5"},
+    "sheets": [_lgg_sheet("ST", "STORE GAP", "one", "LAYOUT ACT GND VS INSTALLED GND - store gap (store totals, DIFF = LAYOUT - INSTALLED)",
+                          link_title="LAYOUT ACT GND VS INSTALLED GND", matrix="gap", mkind="detail"),
+               _lgg_sheet("FLR", "ST-FLR GAP", "detail",
+                          "LAYOUT ACT GND VS INSTALLED GND - store floor gap (every LAYOUT GND type, DIFF = LAYOUT - INSTALLED)",
+                          nolink=True)],
+}
+
+
+def _lgg_src(key, d):
+    """The sheet as a subquery: C001.. in the spec's column order, ROW_NO (TOTAL row 0) and AS_OF (the ST FLR FIX day read)."""
+    day = "%(asof)s" if d else "(select max(AS_OF) from %sSTFX_FLR_H)" % DB
+    lay = "%sSTFX_FLR_H where AS_OF = %s and nullif(trim(C001), '') is not null and upper(trim(C001)) <> 'TOTAL'" % (DB, day)
+    acts = "".join(", sum(%s) A_%s" % (c, c) for c, _n in _LGG_ACT)
+    a = ("select trim(C001) ST_CD, trim(to_varchar(C009)) FL, sum(C027) TTL, sum(C040) DCG, sum(C041) DCP%s,"
+         " max(nullif(trim(C052), '')) ACT_STATUS from %s group by 1, 2" % (acts, lay))
+    h = ("select trim(C001) ST_CD, max(C002) ST_NM, max(C004) TER, max(C003) ZN, max(C005) CL, max(C006) CM, max(C007) OPDT"
+         " from %s group by 1" % lay)
+    i = ("select trim(ST_CD) ST_CD, trim(FL) FL, round(max(INSTALLED_FIX), 0) INST, max(UPDATE_DT) INST_UPD from %sV_PLN_M_ST_FLOOR"
+         " where nullif(trim(ST_CD), '') is not null group by 1, 2" % DB)
+    f = ("select coalesce(a.ST_CD, i.ST_CD) ST_CD, coalesce(a.FL, i.FL) FL, i.INST, i.INST_UPD, a.TTL, a.DCG, a.DCP%s, a.ACT_STATUS,"
+         " iff(a.ST_CD is null, 0, 1) HAS_LAY, iff(i.ST_CD is null, 0, 1) HAS_INST from a full join i on i.ST_CD = a.ST_CD and i.FL = a.FL"
+         % "".join(", a.A_%s" % c for c, _n in _LGG_ACT))
+    if key == "ST":   # the store's floors added up, the gap worked out on the store totals
+        g = ("select ST_CD, null FL, sum(INST) INST, max(INST_UPD) INST_UPD, sum(TTL) TTL, sum(DCG) DCG, sum(DCP) DCP,"
+             " listagg(distinct coalesce(ACT_STATUS, iff(HAS_LAY = 0, null, 'BLANK')), ' / ')"
+             " within group (order by coalesce(ACT_STATUS, iff(HAS_LAY = 0, null, 'BLANK'))) ACT_STATUS,"
+             " max(HAS_LAY) HAS_LAY, max(HAS_INST) HAS_INST, count(*) N_FLR,"
+             " sum(iff(HAS_LAY = 1 and HAS_INST = 1 and coalesce(TTL, 0) <> coalesce(INST, 0), 1, 0)) N_GAP from f group by 1")
+        status = "coalesce(nullif(g.ACT_STATUS, ''), 'NOT IN ST FLR FIX')"
+        order = "x.ST_CD"
+    else:
+        g = "select * from f"
+        status = "coalesce(g.ACT_STATUS, iff(g.HAS_LAY = 0, 'NOT IN ST FLR FIX', 'BLANK'))"
+        order = "x.ST_CD, try_to_number(x.FL) nulls last, x.FL"
+    # names / hierarchy: the ST FLR FIX sheet's own, else (a store only in MRST) the store master and the app's hierarchy
+    x = ("select g.* exclude (ACT_STATUS), %s ACT_STATUS, coalesce(h.ST_NM, s.ST_NM, g.ST_CD) ST_NM, coalesce(h.TER, v.TER) TER,"
+         " coalesce(h.ZN, v.ZN) ZN, coalesce(h.CL, v.CL) CL, h.CM, h.OPDT from g left join h on h.ST_CD = g.ST_CD"
+         " left join (select trim(ST_CD) SC, max(ST_NM) ST_NM from %sV_PLN_STORE group by 1) s on s.SC = g.ST_CD"
+         " left join (select upper(trim(STORE_CODE)) SC, max(TERRITORY_CODE) TER, max(ZONE_CODE) ZN, max(CLUSTER_CODE) CL"
+         " from %sV_STORE_HIERARCHY group by 1) v on v.SC = upper(g.ST_CD)" % (status, DB, DB))
+    cols = _LGG_COLS[key]
+    body = ", ".join("%s C%03d" % (e, n + 2) for n, (_nm, _g, _f, e, _t) in enumerate(cols))
+    tot = ", ".join(("sum(C%03d)" % (n + 2) if t else "null") + " C%03d" % (n + 2) for n, (_nm, _g, _f, _e, t) in enumerate(cols))
+    # C001 = S.NO. (TOTAL on the total row, as the BGV TRACKER REPORT)
+    return ("(with a as (%s), h as (%s), i as (%s), f as (%s), g as (%s), x as (%s),"
+            " b as (select %s, row_number() over (order by %s) ROW_NO, to_date(%s) AS_OF from x)"
+            " select to_varchar(ROW_NO) C001, b.* from b union all select 'TOTAL', %s, 0 ROW_NO, max(AS_OF) AS_OF from b) t"
+            % (a, h, i, f, g, x, body, order, day, tot))
+
+
+class LggPack(Pack):
+    def _src(self, s, d):
+        return _lgg_src(s["key"], d)
+
+    def seed(self, cur, *a, **k):
+        """Pack.seed, then the two explorer links this report replaces taken out of every LAYOUT VS INSTD folder (Pack's own "drop"
+        works on top-level folders only; this one is nested). The explorers stay in the catalog and open by their URL."""
+        super().seed(cur, *a, **k)
+        cur.execute("delete from nav.item i using nav.folder f, rpt.report r where f.id = i.folder_id and r.id = i.report_id"
+                    " and lower(f.name) = 'layout vs instd' and r.code = any(%s)", (list(self.drop),))
+
+
+LGG = LggPack("lgg", "/api/v1/layout-gnd-gap", "/layout-gnd-gap", _LGG_SPEC, {"": "/PLANNING/LAYOUT/LAYOUT VS INSTD"},
+              ["pln-lo-gnd-gap-st", "pln-lo-gnd-gap-flr"], "Layout vs Installed GND", tree="custom:retailplanning", owner="RETAIL_OPS",
+              exclusive=True)
+lgg_router = LGG.router
+
+
 try:   # VV ARTICLE WORKING REPORT (ZONE / REGION / CLUSTER / ST-WISE / SUMMARY), PULSE.VVX_* built in Snowflake from the retail app's VV article
     # list + actions (KARMA_FEED.SP_VV_FEED, build_vvx_sql.py, TASK_V2PULSE_VVX), in Retail Operations > REPORTS > VV ARTICLE
     VVX = Pack("vvx", "/api/v1/vv-article-report", "/vv-article-report", "vvx_spec.json", {"": "/REPORTS/VV ARTICLE"}, [], "VV Article Report",
@@ -1488,7 +1628,7 @@ ro_karma_routers = [p.router for p in RO_KARMA_PACKS]
 
 def seed(cur, rid=None):
     SOP.seed(cur)
-    for p in (YN, GND, ITPT, AUDX, OPSD, LART, PRODX, STFX, VVX, VVM, EYN, HRD, MSAX, KPRJ, TCODE, MKCK, *KARMA_PACKS, *RO_KARMA_PACKS, CCTVX):
+    for p in (YN, GND, ITPT, AUDX, OPSD, LART, PRODX, STFX, LGG, VVX, VVM, EYN, HRD, MSAX, KPRJ, TCODE, MKCK, *KARMA_PACKS, *RO_KARMA_PACKS, CCTVX):
         if p:
             p.seed(cur)
     from . import dwrxlx   # Planning > SALE PLAN > DAY-WISE RXL TD-MTD SALES SUMMARY (the uploaded workbook as is)
@@ -1504,10 +1644,16 @@ def seed(cur, rid=None):
     gndgx.seed(cur)
     from . import fxgp   # Retail Planning > PLANNING > LAYOUT > PAN-INDIA INST VS BGT FIX (live from MRST, 21-Dec-2026)
     fxgp.seed(cur)
+    from . import igg   # LAYOUT > PAN-INDIA INST VS BGT FIX / INSTALLED VS ALLOCATION: installed GND vs current / allocation gaps (22-Dec-2026)
+    igg.seed(cur)
     from . import mis_asn_explorers   # PO COMT > ASN > ASN DETAILED REPORT, the MIS grid /mis/asn-report (16-Dec-2026)
     mis_asn_explorers.seed(cur)
     from . import mis_pp_explorers   # PO COMT > PP > PP SAMPLE DETAILED / SUMMARY REPORT + DASHBOARD (16-Dec-2026)
     mis_pp_explorers.seed(cur)
+    from . import mis_ppt_explorers   # PO COMT > PRESENTATION > PRESENTATION DETAILED REPORT, /mis/ppt-report (22-Dec-2026)
+    mis_ppt_explorers.seed(cur)
+    from . import mis_vgrt_explorers   # PO COMT > VENDOR GRT > detailed / summary / dashboard, /mis/vgrt-* (22-Dec-2026)
+    mis_vgrt_explorers.seed(cur)
     from . import bgvx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > BGV TRACKER REPORT (15-Dec-2026)
     bgvx.seed(cur)
     from . import docgx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > DOCUMENT COLLECTION TRACKER (15-Dec-2026)

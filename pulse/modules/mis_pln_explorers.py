@@ -938,7 +938,8 @@ VIEWS["sale-mth-gap"] = dict(
     src="DFS › Sale Plan › Month Plan Live (BGT = WITH STR FINAL, LYSP) + Day Ref actual sale (MTD, as Auto Sale) - "
         "AKS_GOLD.GLD_MONTH_PLAN_APPROVED, AKS_SILVER.SLV_FCT_DAY_REF, Product Master AKS_SILVER.SLV_DIM_PRODUCT via PULSE.V_PLN_SALE_MTH_RPT",
     note="BGT vs LYSP SALE GAP: per store, maj-cat and month (months as rows). BGT SALE = the approved DFS month plan (Month Plan "
-         "Live, WITH STR FINAL); LYSP = last year same period sale of the sale plan; MTD SALE = actual sale (SAP FP bills, Day Ref) "
+         "Live, WITH STR FINAL); LYSP = last year same period sale of the sale plan - LYSP QTY = the plan's revised LYSP quantity 2 "
+         "(REV_LYSP_QTY2), LYSP SALE V = its LYSP sale value; MTD SALE = actual sale (SAP FP bills, Day Ref) "
          "from the 1st of the month to the last loaded day, as Auto Sale shows it - past months are the whole month, future months 0. "
          "MTD ACH% V = MTD SALE V / BGT SALE V; MTD ACH% Q = MTD SALE Q / BGT SALE Q; BGT vs LYSP % - V = BGT SALE V / LYSP SALE V - 1; BGT vs LYSP % - Q = BGT SALE Q / LYSP QTY - 1. "
          "BGT VS LYSP DIFF GAP V = <70%, >130% or 70-130% by BGT vs LYSP % - V; BGT VS LYSP DIFF GAP Q the same by BGT vs LYSP % - Q. "
@@ -1002,33 +1003,39 @@ VIEWS["sale-auto-gap"] = dict(VIEWS["sale-mth-gap"],
     view=f"{SCH}.V_PLN_SALE_AUTO_GAP",
     src="DFS › Sale Plan › Month Plan Live (BGT = WITH STR FINAL) + Auto Sale Live (Ajay) (AUTO SALE = SALE Q / V RXL CAP) - "
         "AKS_GOLD.GLD_MONTH_PLAN_APPROVED, AKS_GOLD.VW_AUTO_SALE_AJAY_LIVE, Product Master AKS_SILVER.SLV_DIM_PRODUCT via PULSE.V_PLN_SALE_AUTO_GAP",
-    note="BGT vs AUTO SALE GAP: per store, maj-cat and month (months as rows), for the months with an approved Auto Sale Live (Ajay) run. "
-         "BGT SALE = the approved DFS month plan (Month Plan Live, WITH STR FINAL). AUTO SALE = the approved auto sale plan's final "
-         "numbers, AUTO-SALE QTY (TTL) / AUTO-SALE VAL (TTL) (SALE Q / V RXL CAP: MTD sale + auto sale per day x remaining days, "
-         "store total capped at budget RXL x 110%); AUTO SALE V is shown in rupees (DFS stores it in lakhs). "
+    note="AUTO vs BGT SALE GAP: per store, maj-cat and month (months as rows), for the months with an approved Auto Sale Live (Ajay) run. "
+         "AUTO SALE = the approved auto sale plan's final numbers, AUTO-SALE QTY (TTL) / AUTO-SALE VAL (TTL) (SALE Q / V RXL CAP: "
+         "MTD sale + auto sale per day x remaining days, store total capped at budget RXL x 110%); AUTO SALE V is shown in rupees "
+         "(DFS stores it in lakhs). BGT SALE = the approved DFS month plan (Month Plan Live, WITH STR FINAL). "
+         "AUTO vs BGT % = AUTO / BGT x 100 (100% = auto equals budget; 0 where BGT is 0); the gap labels band it: "
+         "<70%, 70-130% (70 and 130 included), >130%. "
          "Only maj-cats in the Product Master. BOOKFOLD STATUS = the maj-cat's Product Master book-fold flag.",
-    meas=[S("BGT_Q", "BGT SALE Q", "BGT_SALE_Q"), S("AUTO_Q", "AUTO SALE Q", "AUTO_SALE_Q"),
-          S("BGT_V", "BGT SALE V", "BGT_SALE_V", "v"), S("AUTO_V", "AUTO SALE V", "AUTO_SALE_V", "v"),
+    # 18-Dec-2026 (user: "budget versus auto ... I want it to be reversed ... auto versus budget, and rename the columns as well"):
+    # AUTO first, gap % = AUTO / BGT x 100 like BGT vs LYSP (it was BGT / AUTO - 1, which put almost every row in <70%), labels
+    # AUTO vs BGT. Measure keys unchanged, so saved layouts and links keep working. View columns DIFF_AUTO_BGT_V_PCT /
+    # GAP_AUTO_BGT_Q_PCT (deploy/pln_sale_auto_gap.sql).
+    meas=[S("AUTO_Q", "AUTO SALE Q", "AUTO_SALE_Q"), S("BGT_Q", "BGT SALE Q", "BGT_SALE_Q"),
+          S("AUTO_V", "AUTO SALE V", "AUTO_SALE_V", "v"), S("BGT_V", "BGT SALE V", "BGT_SALE_V", "v"),
           # 10-Dec user: "add gap % and <70% / >130% columns like lysp difference columns as well" - same as sale-mth-gap, AUTO for LYSP:
           # % recomputed from the sums on every row and total; labels on the shown % (2 decimals), % sign as CHR(37)
-          R("DIFF_V", "BGT vs AUTO % - V", "BGT_SALE_V", "AUTO_SALE_V", minus=True),
-          R("GAP_Q", "BGT vs AUTO % - Q", "BGT_SALE_Q", "AUTO_SALE_Q", minus=True),
-          RAW("GAP_V_F", "BGT VS AUTO DIFF GAP V", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(AUTO_SALE_V), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_V) / NULLIF(SUM(AUTO_SALE_V), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
+          R("DIFF_V", "AUTO vs BGT % - V", "AUTO_SALE_V", "BGT_SALE_V"),
+          R("GAP_Q", "AUTO vs BGT % - Q", "AUTO_SALE_Q", "BGT_SALE_Q"),
+          RAW("GAP_V_F", "AUTO VS BGT DIFF GAP V", "CASE WHEN ROUND(COALESCE(SUM(AUTO_SALE_V) / NULLIF(SUM(BGT_SALE_V), 0) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE(SUM(AUTO_SALE_V) / NULLIF(SUM(BGT_SALE_V), 0) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
                                   "ELSE '70-130' || CHR(37) END", "f"),
-          RAW("GAP_Q_F", "BGT VS AUTO DIFF GAP Q", "CASE WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(AUTO_SALE_Q), 0) - 1) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE((SUM(BGT_SALE_Q) / NULLIF(SUM(AUTO_SALE_Q), 0) - 1) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
+          RAW("GAP_Q_F", "AUTO VS BGT DIFF GAP Q", "CASE WHEN ROUND(COALESCE(SUM(AUTO_SALE_Q) / NULLIF(SUM(BGT_SALE_Q), 0) * 100, 0), 2) < 70 THEN '<70' || CHR(37) WHEN ROUND(COALESCE(SUM(AUTO_SALE_Q) / NULLIF(SUM(BGT_SALE_Q), 0) * 100, 0), 2) > 130 THEN '>130' || CHR(37) "
                                   "ELSE '70-130' || CHR(37) END", "f"),
           # counts for the GAP COUNT SUMMARY panel, off the default layout (as sale-mth-gap)
-          RAW("CNT_V_GT", "V >130% (count)", "SUM(IFF(DIFF_BGT_AUTO_V_PCT > 130, 1, 0))", "q"),
-          RAW("CNT_V_LT", "V <70% (count)", "SUM(IFF(DIFF_BGT_AUTO_V_PCT < 70, 1, 0))", "q"),
-          RAW("CNT_V_MID", "V 70-130% (count)", "SUM(IFF(DIFF_BGT_AUTO_V_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
-          RAW("CNT_Q_GT", "Q >130% (count)", "SUM(IFF(GAP_BGT_AUTO_Q_PCT > 130, 1, 0))", "q"),
-          RAW("CNT_Q_LT", "Q <70% (count)", "SUM(IFF(GAP_BGT_AUTO_Q_PCT < 70, 1, 0))", "q"),
-          RAW("CNT_Q_MID", "Q 70-130% (count)", "SUM(IFF(GAP_BGT_AUTO_Q_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
+          RAW("CNT_V_GT", "V >130% (count)", "SUM(IFF(DIFF_AUTO_BGT_V_PCT > 130, 1, 0))", "q"),
+          RAW("CNT_V_LT", "V <70% (count)", "SUM(IFF(DIFF_AUTO_BGT_V_PCT < 70, 1, 0))", "q"),
+          RAW("CNT_V_MID", "V 70-130% (count)", "SUM(IFF(DIFF_AUTO_BGT_V_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
+          RAW("CNT_Q_GT", "Q >130% (count)", "SUM(IFF(GAP_AUTO_BGT_Q_PCT > 130, 1, 0))", "q"),
+          RAW("CNT_Q_LT", "Q <70% (count)", "SUM(IFF(GAP_AUTO_BGT_Q_PCT < 70, 1, 0))", "q"),
+          RAW("CNT_Q_MID", "Q 70-130% (count)", "SUM(IFF(GAP_AUTO_BGT_Q_PCT BETWEEN 70 AND 130, 1, 0))", "q"),
           RAW("CNT_ROWS", "Rows (count)", "SUM(1)", "q")],
     tile=("AUTO_V", "AUTO sale V (all months)"))
-REPORTS["pln-sale-auto-gap"] = ("sale-auto-gap", "BGT vs AUTO SALE GAP", "gap_detail", "detail",
+REPORTS["pln-sale-auto-gap"] = ("sale-auto-gap", "AUTO vs BGT SALE GAP", "gap_detail", "detail",
                                 ["MONTH", "YEAR", "ST", "STATE", "OLD_NEW", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN", "BOOKFOLD"],
-                                ["BGT_Q", "AUTO_Q", "BGT_V", "AUTO_V", "DIFF_V", "GAP_Q", "GAP_V_F", "GAP_Q_F"])
+                                ["AUTO_Q", "BGT_Q", "AUTO_V", "BGT_V", "DIFF_V", "GAP_Q", "GAP_V_F", "GAP_Q_F"])
 
 # ── GAP REPORTS · BGT vs ACTUAL SALE GAP (10-Dec-2026, user: "create bgt vs actual sales report", then "Mine: like AUTO"): copy of
 # BGT vs AUTO SALE GAP with the actual sale (Day Ref) in place of AUTO. View PULSE.V_PLN_SALE_ACT_GAP (deploy/pln_sale_act_gap.sql):

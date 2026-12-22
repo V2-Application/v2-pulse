@@ -303,7 +303,7 @@
       var fitB = el("button", { type: "button", "class": "btn sm", text: "Reset widths", title: "Put every column back to its standard width" });
       var xl = el("button", { type: "button", "class": "btn primary sm", text: "⭳ Download Excel" });
       var box = el("div", { "class": "nf-wrap" });
-      M.setHeader({ title: "NOMINATED FABRIC TO PO CREATION", sub: "TYPE: FABRIC NOMINATED = fabric articles created in Article Creation (most FG articles first), then STYLE NOMINATED = fabrics of FG articles with a NOMINATED fabric vendor · COSTING BY V2 = ACT-V2 · POs from the buying portal · refreshed 11:00 and 16:00 IST · drag a heading edge to resize, ▾ to filter, ☰ Columns to hide",
+      M.setHeader({ title: "NOMINATED FABRIC TO PO CREATION", sub: "TYPE = the FG article's type in Article Creation (fabric vendor NOMINATED = FABRIC NOMINATED, STYLE-NOMINATED = STYLE NOMINATED, NON-NOMINATED = NON NOMINATED); a fabric created in Article Creation with no FG yet = FABRIC NOMINATED · COSTING BY V2 = ACT-V2 · POs from the buying portal · refreshed 11:00 and 16:00 IST · drag a heading edge to resize, ▾ to filter, ☰ Columns to hide",
         actions: [], tiles: [], crumbs: [{ label: "B&M › Product Development", href: "/" }, { label: "Nominated Fabric to PO", href: "/mis/pd-nomfab" }] });
       ctx.main.appendChild(el("div", { "class": "card nf-card" }, el("div", { "class": "card-b" }, [el("div", { "class": "nf-bar" }, [search, prev, next, info, clr, el("span", { style: { flex: "1" } }), colB, fitB, xl]), totBar, box])));
       ctx.onLeave(function () { closePop(); });
