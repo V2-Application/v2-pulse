@@ -125,6 +125,41 @@ W_MEAS = [("AVG_SALE_Q", "Avg sale Q", "q"), ("AVG_SALE_V", "Avg sale V", "v"), 
           ("AVG_STK_Q", "Avg stock Q", "q"), ("AVG_STK_V", "Avg stock V", "v"), ("AVG_AREA", "Avg area", "q"),
           ("SALE_PSF", "Sale PSF", "x"), ("GP_PSF", "GP PSF", "x"), ("STK_PSF", "Stock PSF", "x"), ("STR", "STR", "x")]
 W_RATIO = {"SALE_PSF": ("AVG_SALE_V", "AVG_AREA"), "GP_PSF": ("AVG_GM_V", "AVG_AREA"), "STK_PSF": ("AVG_STK_V", "AVG_AREA")}
+# 22-Dec-2026 (V65022, user: "1+6 STR and PD AVG GP PSF blank in Current MRST" -> "go with option 2"): DFS renamed the columns
+# of SILVER.VW_DT_ST_MJ_TR on 17-Dec-2026 ("TD 0001-AVG-STR", "TD AVG-GP-PSF", ...) and its job still recreates the snapshot
+# above every morning (~05:36) with the old column names but EVERY value NULL - DFS's own VW_MIS_ST_MJ is blank the same way.
+# While the snapshot has no values, the build reads DFS's view itself (~1 min) and maps it to the same W_ columns; once DFS
+# fills the snapshot again the build goes back to it by itself. The view's windows count back from its anchor = the newest
+# 0001/0006 stock day; its averages divide by the days the row had sale or stock (D below), so the roll-up rules above hold:
+#   AVG_SALE_Q/V = "<w> PER-AVG-SALE-Q/V" (sale / D)     AVG_AREA = "<w> TTL-AREA" (an average area, despite the name)
+#   AVG_GM_V     = "<w> AVG-GP-PSF" x "<w> TTL-AREA" (= GM / D, so GP_PSF = AVG_GM_V / AVG_AREA as before)
+#   AVG_STK_Q/V  = "<w> 0001-AVG-STK-Q/V"   SALE/GP/STK_PSF = "<w> AVG-SALE-PSF" / "AVG-GP-PSF" / "0001-AVG-STK-PSF"
+#   STR          = "<w> 0001-AVG-STR" as a number: '0' = no stock -> 0; 'K' = stock but no sale -> blank
+W_VIEW = "V2RETAIL.SILVER.VW_DT_ST_MJ_TR"
+W_VIEW_ANCHOR = ("SELECT MAX(DT) FROM V2RETAIL.BRONZE.DAY_WISE_ST_VAR_STOCK"
+                 " WHERE KPI IN ('0001', '0006') AND DT >= DATEADD(day, -60, CURRENT_DATE())")   # = the view's __ANCHOR
+W_VIEW_MAP = {"AVG_SALE_Q": '"{w} PER-AVG-SALE-Q"', "AVG_SALE_V": '"{w} PER-AVG-SALE-V"',
+              "AVG_GM_V": '"{w} AVG-GP-PSF" * "{w} TTL-AREA"', "AVG_STK_Q": '"{w} 0001-AVG-STK-Q"',
+              "AVG_STK_V": '"{w} 0001-AVG-STK-V"', "AVG_AREA": '"{w} TTL-AREA"', "SALE_PSF": '"{w} AVG-SALE-PSF"',
+              "GP_PSF": '"{w} AVG-GP-PSF"', "STK_PSF": '"{w} 0001-AVG-STK-PSF"', "STR": 'TRY_TO_DOUBLE("{w} 0001-AVG-STR")'}
+
+
+def _w_view_source(cur):
+    """(subquery, column names, as-of) reading W_VIEW in the snapshot's shape, or None if the view lacks a column it needs."""
+    cur.execute(f"DESC VIEW {W_VIEW}")
+    have = {r[0] for r in cur.fetchall()}
+    sel, cols = [], []
+    for w in W_WINDOWS:
+        for m, _lab, _f in W_MEAS:
+            expr = W_VIEW_MAP[m].format(w=w)
+            if any(c not in have for c in re.findall(r'"([^"]+)"', expr)):
+                log.warning("ST-MJ explorer: %s has no %s - day-trend averages not taken from it", W_VIEW, expr)
+                return None
+            sel.append(f'({expr})::FLOAT AS "{w}__{m}"')
+            cols.append(f"{w}__{m}")
+    cur.execute(W_VIEW_ANCHOR)
+    as_of = cur.fetchone()[0]
+    return f"(SELECT TRIM(ST_CD) AS ST_CD, TRIM(MAJ_CAT) AS MAJ_CAT, {', '.join(sel)} FROM {W_VIEW})", cols, as_of
 # PLAN STORE LIVE (L_<yyyymm>__*) AND DISP VS SALE (D_<yyyymm>__*): since DFS's 23-Oct-2026 republish the view lists these
 # columns but hard-codes every one as CAST(NULL AS FLOAT) (plan_measures empty in the saved def). The build fills them
 # itself from the same two AKS_GOLD views, joined on ST_CD + MAJ_CAT + month (one row per key in both), on ONE row of a
@@ -501,16 +536,21 @@ def build(as_of: str | None = None, requested_by: str = "schedule") -> dict:
         # splits over two rows (332 on 22-Oct, one with DIV and one without) gets them on ONE of its rows only, so a
         # total does not count them twice. Any W_ columns the view itself carries are dropped in favour of these.
         drop_w = [c for c in vcols if c.startswith("W_")]
-        wsel, w_as_of = "", None
+        wsel, w_as_of, wtab = "", None, W_SNAPSHOT
         try:
             cur.execute(f"DESC TABLE {W_SNAPSHOT}")
             wsrc = [r[0].upper() for r in cur.fetchall() if r[0].upper() not in ("ST_CD", "MAJ_CAT", "AS_OF", "LOADED_AT")]
-            cur.execute(f"SELECT MAX(AS_OF) FROM {W_SNAPSHOT}")
-            w_as_of = cur.fetchone()[0]
+            cur.execute(f"SELECT MAX(AS_OF), COUNT(TD__GP_PSF) + COUNT(L30D__AVG_AREA) FROM {W_SNAPSHOT}")
+            w_as_of, w_filled = cur.fetchone()
+            if not w_filled:   # 22-Dec-2026: the snapshot is there but empty (see W_VIEW) - read DFS's view instead
+                vs = _w_view_source(cur)
+                if vs:
+                    wtab, wsrc, w_as_of = vs
+                    log.info("ST-MJ explorer: %s is empty - day-trend averages read from %s (as of %s)", W_SNAPSHOT, W_VIEW, w_as_of)
             wsel = "".join(f', IFF(q._RN = 1, w."{c}", NULL) AS "W_{c}"' for c in wsrc)
         except Exception as e:  # noqa: BLE001 - snapshot missing or not readable: build without the averages
             log.warning("ST-MJ explorer: day-trend averages left out (%s)", e)
-        wjoin = (f" LEFT JOIN {W_SNAPSHOT} w ON w.ST_CD = TRIM(q.ST_CD) AND w.MAJ_CAT = TRIM(q.MAJ_CAT)" if wsel else "")
+        wjoin = (f" LEFT JOIN {wtab} w ON w.ST_CD = TRIM(q.ST_CD) AND w.MAJ_CAT = TRIM(q.MAJ_CAT)" if wsel else "")
         # PLAN STORE LIVE / DISP VS SALE (see PLAN_SRC): the view's L_ / D_ columns, filled from AKS_GOLD
         psel = ""
         for pre, (pview, vscale) in PLAN_SRC.items():

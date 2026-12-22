@@ -18,6 +18,7 @@ declare
   rid   uuid;
   so    int;
   r     record;
+  isnew boolean;
 begin
   select f.* into stk from nav.folder f join nav.item i on i.folder_id = f.id join rpt.report rr on rr.id = i.report_id
    where rr.code = 'pln-current-mrst-display-gap' and f.tree = 'dept:MERCH' and not f.is_archived limit 1;
@@ -74,6 +75,7 @@ begin
     ) v(ord, code, name, k, descr) order by ord
   loop
     select id into rid from rpt.report where code = r.code;
+    isnew := rid is null;
     if rid is null then
       insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)
       select r.code, r.name,
@@ -91,7 +93,9 @@ begin
       from nav.folder f
      where i.report_id = rid and i.folder_id = f.id and f.id <> tgt
        and (f.id = dsp.id or (f.parent_id = dsp.id and upper(f.name) in ('FIXTURE (GONDOLA) GAP', 'STK QTY GAP')));
-    if not exists (select 1 from nav.item where report_id = rid) then
+    -- 22-Dec-2026 (user: "delete these reports from DISPLAY" - the 5 FIXTURE GAP cards): a card is filed only with a newly
+    -- made report, so a card deleted in the library stays deleted
+    if isnew and not exists (select 1 from nav.item where report_id = rid) then
       insert into nav.item (folder_id, kind, report_id, sort_order) values (tgt, 'report', rid, r.ord);
     end if;
   end loop;

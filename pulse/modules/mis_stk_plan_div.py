@@ -344,3 +344,43 @@ ENGINE_FL = _StkPlanDiv(
     level_extras=ENGINE.level_extras if hasattr(ENGINE, "level_extras") else {"ST": [("OLD_NEW", "ST STATUS"), ("SEG", "SEG")]},
     file_stem="CURRENT_MRST_DISPLAY_GAP", rebuild=None, link_source=False)
 router_fl = ENGINE_FL.router
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# CURRENT MRST 1 .. 8 (22-Dec-2026, V65022 / Mohit Kumar, user: "8 copies of the same report for now, numbered at the end -
+# CURRENT MRST 1, 2 ..."; "separate reports with own layout, keep all 5 tabs"). Each copy = CURRENT MRST DISPLAY GAP as it is:
+# same rows (STMJ_EXP + the same query-time columns), same formulas, same 6 tabs, so a data or formula change of CURRENT MRST
+# reaches every copy. Each has its own pair of APIs (/api/v1/mis/stk-plan-div-c<n>, -c<n>-fl), its own admin column set /
+# layout (PULSE.STKPLN_DIV_C<n>_CONFIG, made on the first save) and its own presets (..._CONFIG_VIEWS). Until a MIS admin saves
+# a copy's own layout, it opens with CURRENT MRST's (saved or default) - a later change there then shows in the copy too.
+# Pages /mis/stk-plan-mrst-gap-c<n> (pages/stmj-explorer.js), library cards deploy/add_current_mrst_copies.sql.
+N_COPIES = 8
+# 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in pages/stmj-explorer.js)
+COPY_NAMES = {1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL"}
+
+
+class _StkPlanCopy(_StkPlanDiv):
+    def config(self, refresh=False):
+        own = Explorer.config(self, refresh)
+        if own.get("updated_by") is None and own.get("updated_at") is None:
+            return ENGINE.config(refresh)
+        return _StkPlanDiv.config(self, refresh)
+
+
+def _copy(n, floor):
+    sfx = f"c{n}" + ("-fl" if floor else "")
+    return _StkPlanCopy(
+        key=f"stkdvc{n}" + ("f" if floor else ""), prefix=f"/api/v1/mis/stk-plan-div-{sfx}",
+        name=COPY_NAMES.get(n, f"CURRENT MRST {n}") + (" (FLOOR)" if floor else ""), read=stmj._read, connect=stmj._connect,
+        meta=_meta_fn(floor), source=_source,
+        source_label=f"{stmj.SRC_VIEW} (via {stmj.T_DATA})" + (f" + {SP_VIEW}" if floor else ""),
+        levels=stk.LEVELS, presets=stk.PRESETS, cfg_table=f"{SCH}.STKPLN_DIV_C{n}_CONFIG", default_cols=default_cols(),
+        tile_sql=stmj.TILE_SQL, grain=["ST_CD", "MAJ_CAT"],
+        first_dims=[("ST_CD", "Store"), ("ST_NM", "Store name"), ("MAJ_CAT", "Maj-cat")],
+        search=["ST", "MAJ_CAT", "SUB_DIV", "DIV", "FL", "SSN", "SEG", "REG"], rank_sql="SUM(S_MTD__SALE_V)", sort_re=r"^SD_S_MTD$",
+        level_extras={"ST": [("OLD_NEW", "ST\nSTATUS"), ("SEG", "SEG")]},
+        file_stem="".join(ch if ch.isalnum() else "_" for ch in COPY_NAMES.get(n, f"CURRENT MRST {n}")).replace("___", "_"), rebuild=None, link_source=False)
+
+
+COPIES = {n: (_copy(n, False), _copy(n, True)) for n in range(1, N_COPIES + 1)}
+routers_copies = [e.router for pair in COPIES.values() for e in pair]

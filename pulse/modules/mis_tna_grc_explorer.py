@@ -269,6 +269,14 @@ P1_GAPS = [
     # report date (user 21-Dec: "> 3 days, from 4"); deploy/tna_gap_fabric_received_3d.sql
     ("FR", "fabrcv3d", "> 3", _P1_ST(["Fabric Receive Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 3",
      "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("4-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 22-Dec-2026 (B&M > T&A): CUTTING > 4 DAYS - CRNT STAT Cutting Done and C STAT DATE more than 4 days before the report date
+    # (user 22-Dec: "> 4 days, from 5"); deploy/tna_gap_cutting_4d.sql
+    ("CT", "cut4d", "> 4", _P1_ST(["Cutting Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 4",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("5-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 22-Dec-2026 (B&M > T&A): STITCHING > 20 DAYS - CRNT STAT Stitching Done and C STAT DATE more than 20 days before the report
+    # date (user 22-Dec: "> 20 days, from 21"); deploy/tna_gap_stitching_20d.sql
+    ("SD", "stitch20d", "> 20", _P1_ST(["Stitching Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 20",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("21-30 DAYS", 30), ("31-45 DAYS", 45), ("ABOVE 45 DAYS", None)]),
 ]
 
 

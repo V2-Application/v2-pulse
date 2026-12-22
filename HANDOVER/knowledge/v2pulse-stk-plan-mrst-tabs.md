@@ -61,3 +61,23 @@ Same day (user: "group / ungroup columns - keep as is what we have already devel
 open with CURRENT MRST DISPLAY GAP's SAVED layout (div.ENGINE config: heading blocks, column outline = the 1 2 / − group bar,
 names, widths) cut to the report's columns, until an admin saves the report's own layout. The two DISPLAY-only columns take
 the block / outline of their neighbour (SD_FLR_BGT_FIX ~ SD_FLR_INST, SD_LYSP_MBQ ~ SD_BGT_MBQ).
+
+## 22-Dec-2026: CURRENT MRST 1 .. 8 (copies with their own layout)
+User (V65022 / Mohit Kumar): "8 copies of the same report for now, numbered - CURRENT MRST 1, 2 ...", "separate reports with own layout, keep all 5 tabs".
+- Server: `mis_stk_plan_div.py` `COPIES` / `routers_copies` (included in mis.py next to router_fl). Per copy n: APIs `/api/v1/mis/stk-plan-div-c<n>` and `-c<n>-fl`, config `PULSE.STKPLN_DIV_C<n>_CONFIG` (made on the first admin save, shared by both APIs like the original), presets `..._CONFIG_VIEWS`.
+- Same `_source` / `_cols` as the original, so any data or formula change in CURRENT MRST reaches all copies. Layout: `_StkPlanCopy.config` returns CURRENT MRST's config (`ENGINE.config`) until the copy has its own save; after that the copy is independent.
+- Page: `stmj-explorer.js` `mrstPage(n)` (n=0 = the original, unchanged behaviour; state keys `stkplc<n>.state.<tab>`; `main: "stk-plan-explorer"` so the original's presets list too). Ids/paths `stk-plan-mrst-gap-c<n>`: chosen so the existing allow-lists (web.py frame prefix, overrides.js EMBEDDED, pulse-misxl.js) already cover them. core.js TABS / LINK_ONLY / MODULE entries added; PAGES_V `-mrstc1`.
+- Library: `deploy/add_current_mrst_copies.sql` (seed.py DEPLOY_FOLDER_SQL), report codes `pln-current-mrst-copy-<n>`, cards at the original's sort_order + n in its folder (STK PLAN OTHER-LOC); first run moves later cards down 10. Cards are made only on the first run, so a deleted or moved card is not put back.
+- Trap: a local server start runs the seed against the live Postgres, so starting a local server with this branch puts the 8 cards in the real library before production has the pages.
+- To rename a copy: change the card/report name in the library and the `TITLE` in mrstPage (title shown on the page).
+
+## 22-Dec-2026: STK PLAN OTHER-LOC cards moved into DISPLAY
+User: "move all these reports into the DISPLAY folder just above STK PLAN" (chose all 15). All 16 cards of Planning > STK PLAN OTHER-LOC
+(15 Detailed + ROLLING GAP · ONE LINER) were moved once, directly in Postgres (nav.item folder_id), into Planning > DISPLAY
+(a4453a65-…), after its own 6 reports (sort 110..260, same order). STK PLAN OTHER-LOC (3976956b-…) is empty and was kept.
+The startup scripts find these reports by the folder their cards are in (ROLLING GAP ST-MJ card, CURRENT MRST card), so they follow
+the move: all 7 related deploy scripts were dry-run after the move and changed nothing.
+- Same day, user: "no need to move ROLLING GAP report": ROLLING GAP · ONE LINER (80) and PLANNING ROLLING GAP ST-MJ (90) moved back to
+  STK PLAN OTHER-LOC; the other 14 stay in DISPLAY. Because add_current_mrst_display_gap.sql filed CURRENT MRST in the ROLLING GAP
+  card's folder (and deleted its card anywhere else), it was changed (v5) to keep the card in the folder it is already in; the
+  ROLLING GAP folder is used only for the rename and when no card exists. Dry-run of all 7 scripts after that: no change.

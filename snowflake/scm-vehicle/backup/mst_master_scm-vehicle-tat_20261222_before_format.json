@@ -1,0 +1,360 @@
+{
+ "code": "scm-vehicle-tat",
+ "source_object": "V2RETAIL.PULSE.V_SCM_VEHICLE_TAT",
+ "columns": [
+  {
+   "key": true,
+   "name": "SHIP_POINT",
+   "type": "text",
+   "label": "SHIP POINT",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "EXIT_DT",
+   "type": "date",
+   "label": "EXIT DT",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "EXP_DEL_DT",
+   "type": "date",
+   "label": "EXP DEL DT",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "DELAY_DAYS",
+   "type": "number",
+   "label": "DELAY DAYS",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "TAT_STATUS",
+   "type": "text",
+   "label": "DELAY TRANSIT STATUS",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "FIRST_ARRIVAL_AT",
+   "type": "text",
+   "label": "HUB / STORE ARRIVAL (FIRST G.E)",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "LAST_ARRIVAL_AT",
+   "type": "text",
+   "label": "LAST DROP ARRIVAL (G.E)",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "VEHICLE_NO",
+   "type": "text",
+   "label": "VEHICLE NO.",
+   "hidden": false,
+   "filterable": true,
+   "searchable": true
+  },
+  {
+   "key": false,
+   "name": "TPT",
+   "type": "text",
+   "label": "TPT-NM",
+   "hidden": false,
+   "filterable": true,
+   "searchable": true
+  },
+  {
+   "key": false,
+   "name": "LORRY_SIZE",
+   "type": "text",
+   "label": "LORRY SIZE",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "TRIP",
+   "type": "text",
+   "label": "TRIP",
+   "hidden": false,
+   "filterable": true,
+   "searchable": true
+  },
+  {
+   "key": false,
+   "name": "DEST_CODES",
+   "type": "text",
+   "label": "STR / HUB CD",
+   "hidden": false,
+   "filterable": true,
+   "searchable": true
+  },
+  {
+   "key": false,
+   "name": "CURR_LOCATION",
+   "type": "text",
+   "label": "LOCATION (GPS NOW)",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "GPS_TRIP_STATUS",
+   "type": "text",
+   "label": "VEH STATUS (GPS)",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "GPS_AT",
+   "type": "text",
+   "label": "GPS AT",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "EXIT_TIME",
+   "type": "text",
+   "label": "EXIT TIME",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "ROUND_TRIP_TAT_DAYS",
+   "type": "number",
+   "label": "ROUND TRIP TAT DAYS",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "BGT_DAYS",
+   "type": "number",
+   "label": "BGT DAYS (ONE WAY)",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "ACT_DAYS",
+   "type": "number",
+   "label": "ACT DAYS (EXIT - LAST G.E)",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "TRANSIT_HRS",
+   "type": "number",
+   "label": "TRANSIT HRS",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "DROPS",
+   "type": "number",
+   "label": "DROPS",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "DROPS_REACHED",
+   "type": "number",
+   "label": "DROPS REACHED",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "HUBS",
+   "type": "number",
+   "label": "HUBS",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "STORES",
+   "type": "number",
+   "label": "STORES",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "PACKETS",
+   "type": "number",
+   "label": "PACKETS",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "QTY",
+   "type": "number",
+   "label": "QTY",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "GROSS_VALUE",
+   "type": "number",
+   "label": "GROSS VALUE (Rs)",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "GATE_PASSES",
+   "type": "number",
+   "label": "GATE PASSES",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "FLEET",
+   "type": "text",
+   "label": "OWN / HIRED",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "LATEST_TRIP",
+   "type": "text",
+   "label": "LATEST TRIP OF VEHICLE",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "MONTH_START",
+   "type": "date",
+   "label": "MONTH START",
+   "hidden": true,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "MONTH_NAME",
+   "type": "text",
+   "label": "MONTH",
+   "hidden": true,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "TRIP_CNT",
+   "type": "number",
+   "label": "TRIP CNT",
+   "hidden": true,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "DELIVERED_CNT",
+   "type": "number",
+   "label": "DELIVERED CNT",
+   "hidden": true,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "ON_TIME_CNT",
+   "type": "number",
+   "label": "ON TIME CNT",
+   "hidden": true,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "DELIVERED_WITH_TAT_CNT",
+   "type": "number",
+   "label": "DELIVERED WITH TAT CNT",
+   "hidden": true,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "OPEN_LATE_CNT",
+   "type": "number",
+   "label": "OPEN LATE CNT",
+   "hidden": true,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "OPEN_CNT",
+   "type": "number",
+   "label": "OPEN CNT",
+   "hidden": true,
+   "filterable": true,
+   "searchable": false
+  },
+  {
+   "key": false,
+   "name": "LAST_REFRESHED",
+   "type": "text",
+   "label": "LAST REFRESHED",
+   "hidden": false,
+   "filterable": true,
+   "searchable": false
+  }
+ ],
+ "description": "One row per DROP: every store / hub a lorry delivers to on a trip from the RDCs (own fleet + hired), last 30 days of exits.\nEXIT = the lorry leaving the DC 2 km GPS area (gate passes for one departure = one trip); no GPS (hired) = SAP gate exit.\nG.E (arrival) = earlier of the GPS entry into the store / hub 2 km area and the SAP gate entry; a SAP gate entry posted after the lorry was already back at a DC counts as that return time.\nEXP DEL = exit date + half the round-trip journey TAT of that drop. DELAY DAYS = G.E date (or today if not reached) - EXP DEL; minus = early.\nSTATUS: U/L DN - ON TIME / LATE = reached; IN TRANSIT - ON TIME / DUE TODAY / LATE = not reached yet; NO TAT = route not in the journey master.\nLAST DROP ARRIVAL, DROPS and DROPS REACHED are for the whole trip. KPI cards count drops (trips dispatched counts trips).",
+ "default_sort": "EXIT_DT",
+ "refresh_note": "Live view on SAP RDC gate exit / gate entry (GOLD.RDC_GATE_EXIT_DETAIL, refreshed every few hours) + journey TAT master + live GPS status."
+}
