@@ -34,6 +34,7 @@ from .modules import fxgp
 from .modules import igg
 from .modules import gdg
 from .modules import bgvx
+from .modules import itrk
 from .modules import docgx
 from .modules import retailops_nav
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
@@ -153,6 +154,7 @@ for _r in igg.routers:   # INSTALLED VS CURRENT / ALLOCATION GND GAP, store x ma
     app.include_router(_r)
 app.include_router(gdg.router)   # GROWTH & DE-GROWTH (Retail Ops > HO > DE GROWTH STORES), live from RXL (/api/v1/growth-degrowth)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
+app.include_router(itrk.router)   # RETAIL INTERVIEW TRACKER, Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW (/api/v1/retail-interview-tracker)
 app.include_router(docgx.router)  # DOCUMENT COLLECTION TRACKER, same folder (/api/v1/document-collection-tracker)
 app.include_router(sopchk.prodx_router)   # PRODUCTIVITY REPORT (/api/v1/productivity-report)
 for _r in sopchk.ro_karma_routers:   # Retail Operations > PROJECT / TASK / ISSUE TRACKER (Karma, Retail Operations only)
@@ -712,6 +714,12 @@ def igc_page():
 @app.get("/inst-vs-alc-gnd-gap", include_in_schema=False)
 def iga_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "igg", "alc.html"))
+
+
+# RETAIL INTERVIEW TRACKER (BGV TRACKER page): a tab per sheet of RETAIL_INTERVIEW_TRACKER.xlsx, data from /api/v1/retail-interview-tracker (itrk.py).
+@app.get("/retail-interview-tracker", include_in_schema=False)
+def itrk_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "itrk", "index.html"))
 
 
 # BGV TRACKER REPORT (GND GAP layout): same page as the SOP Checklist (its app.js), data from /api/v1/bgv-tracker-report (bgvx.py).
