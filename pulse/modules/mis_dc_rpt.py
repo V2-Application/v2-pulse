@@ -52,6 +52,7 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta
 
 from .mis_dfs_rpt_explorers import TIME_COLS, TIME_LEVELS, TIME_SQL, V_CAL
+from . import mis_ref_tables as ref_tr
 from .mis_explorer_engine import Explorer, make_reader
 from .mis_var_explorer import IST, NOW_IST
 
@@ -586,7 +587,9 @@ def _meta_for(kind, refresh=False):
     if ready:
         tname = (T_MJ if kind == "mj" else T_GEN).split(".")[-1]
         names, _r = _read(f"SELECT * FROM {SCH}.{tname} LIMIT 0", [])
-        cat = _catalogue([str(x).upper() for x in names] + ["AS_OF_DT", "ST_OP_DT"] + TIME_COLS + (["PIC_URL"] if kind == "gen" else []), _mon(ready), kind)
+        cat = _catalogue([str(x).upper() for x in names] + ["AS_OF_DT", "ST_OP_DT"] + TIME_COLS + (["PIC_URL", "HV_STATUS_TR"] if kind == "gen" else []), _mon(ready), kind)
+        if kind == "gen" and ref_tr.hv_ok(ref_tr.DC_MJ_GEN_CLR_TR, _read):
+            ref_tr.add_hv_column(cat, ref_tr.DC_MJ_GEN_CLR_TR)   # 22-Dec-2026: also a column (see add_hv_column)
     val = {"ready": ready, "latest": hist[0] if hist else None, "history": hist, "cat": cat}
     _MC.update({kind: val, "at": time.time()})
     return val
@@ -682,7 +685,7 @@ LEVELS_MJ = _co.OrderedDict([(k, (lab, col, lc)) for k, lab, col, lc in TIME_LEV
 LEVELS_GEN = _co.OrderedDict(list(LEVELS_MJ.items()) + [
     ("GEN_ART", ("Generic article", "GEN_ART", "GEN_ART_DESC")), ("COLOR", ("New colour code", "NEW_COLOR_CODE", None)),
     ("MRP", ("MRP", "MRP", None)), ("REG_SEG", ("Range segment", "REG_SEG", None)), ("VENDOR", ("Vendor (merge)", "MERGE_VENDOR_NAME", None)),
-    _HV_LV, ("ART_TYPE", ("ART_TYPE_FINAL", "ALC_ART_TYPE", None))])   # 03-Dec-2026: ARS article types of the generic x colour
+    _HV_LV, ("HV_TR", ("H/V status (TR, vs maj-cat)", "HV_STATUS_TR", None)), ("ART_TYPE", ("ART_TYPE_FINAL", "ALC_ART_TYPE", None))])   # 03-Dec-2026: ARS article types of the generic x colour
 # no store dimension: TIME_SQL's store-master columns (ZONE_RETAIL, OLD_NEW, CLUSTER, D_PUJA, ST_STATS) come out blank
 _NOSTORE = (" CROSS JOIN (SELECT NULL::VARCHAR AS ZONE_RETAIL, NULL::VARCHAR AS OLD_NEW) sm"
             " CROSS JOIN (SELECT NULL::VARCHAR AS CLUSTER, NULL::VARCHAR AS D_PUJA) ds")
@@ -696,15 +699,28 @@ PIC_SQL = (f"IFF(TRY_TO_NUMBER(g.GEN_ART) IS NOT NULL AND {_PCLR} IS NOT NULL, '
            f" || TO_VARCHAR(TRY_TO_NUMBER(g.GEN_ART)) || '-' || {_PCLR} || '.jpg', NULL) AS PIC_URL")
 
 
-def _source(table, extra=""):
-    return (lambda ready: f"(SELECT t.*, {TIME_SQL} FROM (SELECT g.*, g.AS_OF AS AS_OF_DT, NULL::DATE AS ST_OP_DT{extra} FROM {table} g) t"
+# ══ H/V STATUS (TR) (22-Dec-2026, Nikhil: "I hope H/V status column is there, store and DC"): TR_NOW__HV_STATUS of DFS's
+# VW_MIS_DC_MJ_GEN_CLR, the same rule - the generic x colour's GP-PSF as % of its maj-cat's (REPORTING.T_DC_MJ_GEN_CLR_TR /
+# T_DC_MJ_TR); a band only when TD, L7D and L30D are all in it, else NA. Read live from the newest snapshot (nothing built), so
+# older as-at days show today's status. NOT the same as HV_STATUS (L-7D GP-PSF vs the DIVISION, bands HV_*_MIN).
+def hv_tr_sql():
+    return ref_tr.hv_status(ref_tr.DC_MJ_GEN_CLR_TR, _read, "g", {"GEN_ART_NUMBER": "GEN_ART"}, ["DIV", "SUB_DIV", "MAJ_CAT", "SEG"])
+
+
+def _source_gen(ready):
+    term, joins = hv_tr_sql()
+    return _source(T_GEN, f", {PIC_SQL}, {term}", joins)(ready)
+
+
+def _source(table, extra="", joins=""):
+    return (lambda ready: f"(SELECT t.*, {TIME_SQL} FROM (SELECT g.*, g.AS_OF AS AS_OF_DT, NULL::DATE AS ST_OP_DT{extra} FROM {table} g{joins}) t"
                           f" LEFT JOIN {V_CAL} c ON c.CAL_DATE = t.AS_OF_DT{_NOSTORE})")
 
 
 DIMS_MJ = [("SEG", "SEG"), ("DIV", "DIV"), ("SUB_DIV", "SUB-DIV"), ("MAJ_CAT", "MAJ"), ("HV_STATUS", "H-V-STATUS"), ("SSN", "SSN")]
 DIMS_GEN = DIMS_MJ[:4] + [("GEN_ART", "GEN-ART"), ("GEN_ART_DESC", "GEN-ART-DESC"), ("NEW_COLOR_CODE", "NEW-COLOR-CODE"), ("MRP", "MRP"),
                           ("REG_SEG", "RNG-SEG"), ("MERGE_VENDOR_NAME", "MERGE-VEND-NAME"), ("HV_STATUS", "H-V-STATUS"), ("SSN", "SSN"),
-                          ("PIC_URL", "PIC-URL"), ("ALC_ART_TYPE", "ART_TYPE_FINAL")]
+                          ("PIC_URL", "PIC-URL"), ("HV_STATUS_TR", "TR-H/V-STATUS"), ("ALC_ART_TYPE", "ART_TYPE_FINAL")]
 SRC_LABEL = "Display / Sales Gap + ST-ARTICLE (+ Day Trend) + DC stock snapshot (AKS_SILVER.SLV_DC_STOCK_LOC_SNAP)"
 
 DC_MJ = Explorer(
@@ -718,7 +734,7 @@ DC_MJ = Explorer(
     file_stem="DC_MAJ_CAT", rebuild=_rebuild, unique_grain=True, rollup=True, detail_levels=[])
 DC_GEN = Explorer(
     key="dcgen", prefix="/api/v1/mis/dc-gen", name="DC Generic", read=_read, connect=_connect, meta=lambda refresh=False: _meta_for("gen", refresh),
-    source=_source(T_GEN, ", " + PIC_SQL), source_label=SRC_LABEL, levels=LEVELS_GEN,
+    source=_source_gen, source_label=SRC_LABEL, levels=LEVELS_GEN,
     presets={"store": ["MAJ_CAT", "GEN_ART"], "product": ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART"]}, cfg_table=CFG_GEN,
     default_cols=COLS_GEN,
     tile_sql={"T_CUR": "SUM(CUR_GND)", "T_DISP": "SUM(DISP_MBQ)", "T_DC_Q": "SUM(NVL(DH24_Q, 0) + NVL(DW01_Q, 0) + NVL(DK04_Q, 0))",

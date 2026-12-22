@@ -24,4 +24,14 @@ Tests: tests/modules/mis-ref-tables. Another table = one more RefTable in TABLES
   reports keep working. Needs an app restart (new .py).
 - Seen while testing: the planning article reports (plnx-pln-art-*) give a slightly different set of store x maj-cat rows on every read,
   with or without these columns (their own source is not deterministic).
+- 22-Dec-2026: DC_MJ_GEN_CLR_TR (REPORTING.T_DC_MJ_GEN_CLR_TR, ids `K__DCGCTR__*`, badge `gc`): company figure per maj-cat x generic
+  article x new colour, 40 columns, in every report with those three keys. Rows without a colour have no match (blank).
+- 22-Dec-2026: VW_MIS_ST_MJ_GEN_CLR / VW_MIS_DC_MJ_GEN_CLR got TR_ / TS_ / TC_ columns = these same snapshots (TR_ = *_GEN_CLR_TR, TS_ =
+  ST_MJ_TR, TC_ = DC_MJ_TR). New in V2Pulse: `PSF % of maj-cat` (RefTable.of / pct(), ids `..._PSF_PCT`) = 100 x PSF / the maj-cat's PSF;
+  needs both tables. Blank where the row has no area (the view shows 0). DC Generic's key GEN_ART added to KEY_COLS.
+  H/V: ST view E_NOW__ARTICLE_HV = ST-ARTICLE level ART_HV (ARTICLE H/V); DC view TR_NOW__HV_STATUS = DC Generic level HV_TR
+  (TR-H/V-STATUS, mis_dc_rpt.hv_tr_sql, joined live, newest snapshot for every as-at day). Not DC Generic's own H-V-STATUS (vs division).
+  ST view got TR_NOW__HV_STATUS too (22-Dec 12:56) = ST-ARTICLE level HV_TR, same rule (mis_ref_tables.hv_status). TRAP: the join costs
+  seconds on 4 crore rows, so ST-ARTICLE's FROM carries the comment /*HV_TR*/ and _hv_tr puts the join in only when the SQL names
+  HV_STATUS_TR (reads via _read_x, export via Explorer.fix_sql).
 Related: [[v2pulse-stmj-explorer]] [[v2pulse-st-article-explorer]]
