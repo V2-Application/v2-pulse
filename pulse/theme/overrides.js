@@ -2135,7 +2135,8 @@
    cells (image URL on Cloudflare R2) show a short "HL" link; click opens the article photo in a new tab.
    Source: C:\Users\anand.singh\fabric_master\fabric_hl_addon.js */
 (function () {
-  var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap)(\/|$)/, queued = false;
+  var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final)(\/|$)/, queued = false;
+  var FOCUS = /^\/masters\/view\/mdm-focus-(bm|sf|final)(\/|$)/;   // FOCUSED MENU: the photo column is titled just "HL"
   function on() { return RX.test(location.pathname); }
   function css() {
     if (document.getElementById("fhl-css")) return;
@@ -2154,7 +2155,7 @@
       var tb = tables[k], ix = -1, hr = tb.tHead ? tb.tHead.rows : [];
       for (var r0 = 0; r0 < hr.length && ix < 0; r0++)
         for (var j0 = 0; j0 < hr[r0].cells.length; j0++)
-          if (/photo\s*hl/i.test(hr[r0].cells[j0].textContent || "")) { ix = j0; break; }
+          if (/photo\s*hl/i.test(hr[r0].cells[j0].textContent || "") || (FOCUS.test(location.pathname) && /^HL\b/.test((hr[r0].cells[j0].textContent || "").trim()))) { ix = j0; break; }
       var rows = tb.tBodies[0] ? tb.tBodies[0].rows : [];
       for (var r = 0; r < rows.length; r++) {
         var cells = rows[r].cells;
@@ -3747,4 +3748,121 @@
     .observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener("popstate", check);
   check();
+})();
+
+/* FOCUSED MENU navigation (2026-12-22, user, MDM): REF ART / BM / SF / FINAL reports (masters mdm-focus-ref|bm|sf|final).
+   1. Same REF LEVEL bar on all 4 reports (ALL, 01 .. 06). On REF ART it filters REF LEVEL and keeps the other filters;
+      on BM / SF / FINAL (no REF LEVEL column) it opens REF ART at that level, keeping the DIV / SUB-DIV / MAJ_CAT / SEG filters.
+   2. REF ART: click HL, ACT OPT or BM -> BM report filtered to exactly the articles of that REF (its own grid values, blank = "empty").
+      Ctrl / middle click = new tab. SF / FINAL counts are not links: they count BM articles that moved on, not rows of those reports.
+   Source: focus_menu\focus_nav_addon.js */
+(function () {
+  "use strict";
+  var RX = /^\/masters\/view\/mdm-focus-(ref|bm|sf|final)\/?$/, KEEP = { DIV: 1, SUB_DIV: 1, MAJ_CAT: 1, SEG: 1 };
+  var FAB = ["M_FAB_MAIN_MVGR_1", "M_WEAVE_01"], SHAPE = ["M_NECK_TYPE", "M_COLLAR_TYPE", "M_BLT_TYPE"];
+  var LV = {   // same parts as LEVELS in focus_menu\sync.py
+    "REF-01": ["MAJ_CAT", "SEG"].concat(FAB, ["M_FIT"]), "REF-02": ["MAJ_CAT", "MRP", "SEG"].concat(FAB, ["M_FIT"]),
+    "REF-03": ["MAJ_CAT", "SEG"].concat(FAB, SHAPE, ["M_FIT", "M_BODY_STYLE"]),
+    "REF-04": ["MAJ_CAT", "MRP", "SEG"].concat(FAB, SHAPE, ["M_FIT", "M_BODY_STYLE"]),
+    "REF-05": ["MAJ_CAT"].concat(SHAPE, ["M_FIT", "M_BODY_STYLE"]), "REF-06": ["MAJ_CAT"].concat(FAB, SHAPE, ["M_FIT", "M_BODY_STYLE"]) };
+  var LINK = { "HL": 1, "ACT OPT": 1, "BM": 1 }, queued = false;
+  function page() { var m = RX.exec(location.pathname); return m ? m[1] : null; }
+  function filters() { try { var a = JSON.parse(new URLSearchParams(location.search).get("f") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function url(code, fl, q) {
+    return "/masters/view/mdm-focus-" + code + "?" + (fl.length ? "f=" + encodeURIComponent(JSON.stringify(fl)) + "&" : "") +
+      (q ? "q=" + encodeURIComponent(q) + "&" : "") + "sort=SR_NO&dir=asc";
+  }
+  function go(u) { history.pushState(null, "", u); window.dispatchEvent(new PopStateEvent("popstate")); }
+  function level() {   // the level the REF page is filtered to: "" = all, null = something else (several levels)
+    var f = filters().filter(function (x) { return x.col === "REF_LEVEL"; });
+    if (!f.length) return "";
+    var v = Array.isArray(f[0].value) ? (f[0].value.length === 1 ? f[0].value[0] : null) : f[0].value;
+    return f.length === 1 && (f[0].op === "eq" || f[0].op === "in") && LV[v] ? v : null;
+  }
+  function levelUrl(v) {
+    var ref = page() === "ref";
+    var fl = filters().filter(function (x) { return ref ? x.col !== "REF_LEVEL" : KEEP[x.col]; });
+    if (v) fl.push({ col: "REF_LEVEL", op: "eq", value: v });
+    return url("ref", fl, ref ? new URLSearchParams(location.search).get("q") : "");
+  }
+  function css() {
+    if (document.getElementById("fnav-css")) return;
+    var st = document.createElement("style"); st.id = "fnav-css";
+    st.textContent = ".fnav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}.fnav a{font-weight:700;text-decoration:none}" +
+      "td[data-fnav]{cursor:pointer;color:#2563eb !important;font-weight:600;text-decoration:underline}" +
+      'td[data-fnav="HL"]{font-size:0 !important}td[data-fnav="HL"]::after{content:"HL";font-size:12px;text-decoration:underline}';
+    document.head.appendChild(st);
+  }
+  function bar(p) {
+    var old = document.querySelector(".fnav"), tl = p && document.querySelector('main [role="tablist"]');
+    var tab = new URLSearchParams(location.search).get("tab");
+    if (!tl || (tab && tab !== "data")) { if (old) old.remove(); return; }
+    var sig = location.pathname + location.search;
+    if (old && old.getAttribute("data-sig") === sig && old.previousElementSibling === tl) return;
+    if (old) old.remove();
+    var d = document.createElement("div"), cur = p === "ref" ? level() : null;
+    d.className = "fnav"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", "REF level");
+    var s = document.createElement("strong"); s.textContent = "REF LEVEL"; d.appendChild(s);
+    [""].concat(Object.keys(LV)).forEach(function (v) {
+      var a = document.createElement("a");
+      a.href = levelUrl(v); a.textContent = v ? v.slice(4) : "ALL"; a.className = "btn btn-sm" + (cur === v ? " btn-primary" : "");
+      a.title = v ? "REF ART REPORT - " + v : "REF ART REPORT - all levels"; a.setAttribute("data-fnav-level", v || "ALL");
+      if (cur === v) a.setAttribute("aria-current", "true");
+      d.appendChild(a);
+    });
+    tl.parentNode.insertBefore(d, tl.nextSibling);
+  }
+  function heads(tb) {
+    var r = tb.tHead && tb.tHead.rows[0];
+    return r ? [].map.call(r.cells, function (c) { var b = c.querySelector("button"); return ((b || c).textContent || "").trim().toUpperCase(); }) : [];
+  }
+  function cells(p) {
+    var i, tds;
+    if (p !== "ref") { tds = document.querySelectorAll("td[data-fnav]"); for (i = 0; i < tds.length; i++) tds[i].removeAttribute("data-fnav"); return; }
+    [].forEach.call(document.querySelectorAll("main table.data"), function (tb) {
+      var h = heads(tb), can = h.indexOf("ART_NO") >= 0;   // the REF is read from ART_NO, so it must be shown
+      [].forEach.call(tb.tBodies[0] ? tb.tBodies[0].rows : [], function (row) {
+        for (var j = 0; j < row.cells.length; j++) {
+          var k = can && LINK[h[j]] && row.cells.length === h.length ? h[j] : null, td = row.cells[j];
+          if (td.hasAttribute("data-fhl")) { td.removeAttribute("data-fhl"); td.removeAttribute("title"); }   // photo mark left by section 11 when the page reuses BM cells
+          if (k) { if (td.getAttribute("data-fnav") !== k) { td.setAttribute("data-fnav", k); td.title = "Open these articles in BM REPORT"; } }
+          else if (td.hasAttribute("data-fnav")) { td.removeAttribute("data-fnav"); td.removeAttribute("title"); }
+        }
+      });
+    });
+  }
+  function apply() { queued = false; var p = page(); if (p) css(); bar(p); cells(p); }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 80); } }
+  function bmUrl(ref) {
+    var f = JSON.stringify([{ col: "ART_NO", op: "eq", value: ref }]);
+    return fetch("/api/v1/masters/mdm-focus-ref/rows?size=1&filters=" + encodeURIComponent(f), { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) {
+        var x = j.data && j.data[0], cols = x && LV[x.REF_LEVEL];
+        if (!cols || x.ART_NO !== ref) throw new Error(ref + " not found");
+        return url("bm", cols.map(function (c) {
+          return x[c] === null || x[c] === undefined || x[c] === "" ? { col: c, op: "empty" } : { col: c, op: "eq", value: x[c] };
+        }));
+      });
+  }
+  function click(e) {
+    if (!page() || !e.target.closest || (e.button !== 0 && e.button !== 1)) return;
+    var nt = e.ctrlKey || e.metaKey || e.button === 1;
+    var a = e.target.closest("a[data-fnav-level]");
+    if (a) { if (!nt && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); go(a.getAttribute("href")); } return; }
+    var td = e.target.closest("td[data-fnav]");
+    if (!td) return;
+    var ref = (td.parentNode.cells[heads(td.closest("table")).indexOf("ART_NO")].textContent || "").trim();
+    e.preventDefault(); e.stopPropagation();
+    var from = location.href, w = nt ? window.open("about:blank", "_blank") : null;   // opened at once so it is not blocked
+    bmUrl(ref).then(function (u) {
+      if (w) { w.opener = null; w.location.href = u; } else if (location.href === from) go(u);
+    }).catch(function (err) { if (w) w.close(); alert("Could not open the BM articles of " + ref + ": " + err.message); });
+  }
+  document.addEventListener("click", click, true);
+  document.addEventListener("auxclick", click, true);
+  new MutationObserver(function () { if (page() || document.querySelector(".fnav")) schedule(); })
+    .observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
 })();
