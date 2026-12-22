@@ -281,7 +281,8 @@ def _src(m) -> str:
 
 
 def _key(m, ctx, *rest):
-    return [m["source_object"] + ("#" + m["code"] if m.get("code") in GROUPED or m.get("code") in focus_menu.CODES else ""),
+    return [m["source_object"] + ("#" + m["code"] if m.get("code") in GROUPED else
+                                 "#" + m["code"] + focus_menu.VERSION if m.get("code") in focus_menu.CODES else ""),
             m["updated_at"].isoformat() if m["updated_at"] else "", "ALL" if ctx.scope.all
             else sorted(ctx.scope.sites) if m["scope_column"] else "-", *rest]
 
