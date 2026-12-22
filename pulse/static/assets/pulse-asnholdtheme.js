@@ -47,6 +47,7 @@
   // the grid's yellow headings (GRC PEND PO WISE, 07-Dec-2026); matched on the heading text without spaces / dots / dashes
   var YELLOW = { PONO: 1, VNDNM: 1, SEG: 1, DIV: 1, SUBDIV: 1, MAJCAT: 1, INTDELDT: 1, DELIVERYCOUNT: 1 };
   var DIVIDER = "PENDPOQTY";
+  var FITC = "/reports/dynamic/6297b3ba-db95-41b6-b237-12af98ed21f3";   // columns sized to their content (22-Dec-2026)
   function key(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]+/g, ""); }
   function on() {
     for (var i = 0; i < RIDS.length; i++) if (location.pathname.indexOf("/reports/dynamic/" + RIDS[i]) === 0) return true;
@@ -69,6 +70,16 @@
       S + " thead tr.ahx-h th{background:#DDEBF7!important;color:#000!important;font-weight:600!important;text-align:center!important;" +
       "vertical-align:middle!important;white-space:normal!important;overflow-wrap:normal!important;padding:3px 5px 2px!important}" +
       S + " thead tr.ahx-h th.ahx-y{background:#FFFF00!important}" +
+      // COLUMN WIDTH = ITS CONTENT (22-Dec-2026, Pinku on B&M DASHBOARD: "fix column width according to column content"): the
+      // report sets every heading to 58-110 px and the first column to 200 px, so short columns stay wide and long ones are
+      // cut. On html.ahx-fitc (B&M DASHBOARD only) those limits go: a column is as wide as its widest value or its longest
+      // heading word (headings still wrap). A column given its own width (dragged edge, Width / Shrink: .ahx-rs) keeps it.
+      "html.ahx.ahx-fitc main section.card table.data thead th:not(.ahx-rs),html.ahx.ahx-fitc main section.card table.data tbody td:not(.ahx-rs)"
+        + "{min-width:0!important;max-width:none!important;width:auto!important}" +
+      // the first column (SEG › DIV ...) as narrow as its widest row label (22-Dec-2026, user picture: about half its old width)
+      "html.ahx.ahx-fitc main section.card table.data thead tr:first-child>th:first-child:not(.ahx-rs),"
+        + "html.ahx.ahx-fitc main section.card table.data tbody tr>td:first-child:not(.ahx-rs){width:1px!important}" +
+      "html.ahx.ahx-fitc main section.card table.data tbody td:not(.ahx-rs){white-space:nowrap!important}" +
       // EXCEL AUTOFILTER ROW (as GAP REPORTS - FUNCTION WISE): under the headings, a white row with a ▼ box at the right of
       // every column; the heading's own small filter icon is hidden (kept, it still anchors the filter box)
       S + " thead tr.ahx-h th button[title^='Filter']{position:absolute!important;left:0;bottom:0;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;opacity:0!important;pointer-events:none!important}" +
@@ -165,6 +176,7 @@
     if (HS && HS.length) hsSoon();
     var act = on();
     document.documentElement.classList.toggle("ahx", act);
+    document.documentElement.classList.toggle("ahx-fitc", act && location.pathname.indexOf(FITC) === 0);
     if (!act) return;
     var ts = document.querySelectorAll("main section.card table.data");
     for (var i = 0; i < ts.length; i++) {
