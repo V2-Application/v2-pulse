@@ -29,6 +29,7 @@ from .modules import rocards   # Retail Ops Dashboard card reports (/ro-card/<ca
 from .modules import itinfra   # IT > HO IT INFRA REPORT (/it-infra), 2026-12-18
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
+from .modules import rxlr   # Retail Ops > HO > REPORT FORMAT > RXL: four RXL exception reports, 2026-12-22
 from .modules import fxgp
 from .modules import gdg
 from .modules import bgvx
@@ -144,6 +145,8 @@ app.include_router(rocards.router)   # Retail Ops Dashboard card reports (/api/v
 app.include_router(itinfra.router)   # IT > HO IT INFRA REPORT (/api/v1/it-infra)
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
+for _r in rxlr.routers:   # RXL GAP REPORT / GM LESS THAN 15% / PSF BELOW 500 / GROWTH - DE-GROWTH (Retail Ops > HO > REPORT FORMAT > RXL)
+    app.include_router(_r)
 app.include_router(fxgp.router)   # PAN-INDIA INST VS BGT FIX, Retail Planning > PLANNING > LAYOUT (/api/v1/pan-india-inst-vs-bgt-fix)
 app.include_router(gdg.router)   # GROWTH & DE-GROWTH (Retail Ops > HO > DE GROWTH STORES), live from RXL (/api/v1/growth-degrowth)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
@@ -669,6 +672,19 @@ def instfix_page():
 @app.get("/growth-degrowth", include_in_schema=False)
 def gdg_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "gdg", "index.html"))
+
+
+# Retail Ops > HO > REPORT FORMAT > RXL (rxlr.py, live from RXL): one page each, the SOP Checklist page (its app.js) from pulse/rxlr/index.html.
+def _rxlr_page(api, title):
+    def page():
+        r = with_assist(os.path.join(os.path.dirname(__file__), "rxlr", "index.html"))
+        t = title.replace("&", "&amp;")
+        return HTMLResponse(r.body.decode("utf-8").replace("{{API}}", api).replace("{{TITLE}}", t), headers={"Cache-Control": "no-cache"})
+    return page
+
+
+for _p, (_api, _title) in rxlr.PAGES.items():
+    app.add_api_route(_p, _rxlr_page(_api, _title), methods=["GET"], include_in_schema=False)
 
 
 # GND GAP REPORT (L-ART layout): same page as the SOP Checklist (its app.js), data from /api/v1/gnd-gap-report (gndgx.py).
