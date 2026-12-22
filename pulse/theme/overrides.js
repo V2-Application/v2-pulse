@@ -3751,14 +3751,13 @@
 })();
 
 /* FOCUSED MENU navigation (2026-12-22, user, MDM): REF ART / BM / SF / FINAL reports (masters mdm-focus-ref|bm|sf|final).
-   1. Same REF LEVEL tabs on all 4 reports (ALL REF, REF-01 .. REF-06; each tab = the rows of that level). On REF ART it filters REF LEVEL and keeps the other filters;
-      on BM / SF / FINAL (no REF LEVEL column) it opens REF ART at that level, keeping the DIV / SUB-DIV / MAJ_CAT / SEG filters.
+   1. REF ART only: REF LEVEL tabs (ALL REF, REF-01 .. REF-06); each tab = the rows of that level, the other filters are kept.
    2. REF ART: click HL, ACT OPT or BM -> BM report filtered to exactly the articles of that REF (its own grid values, blank = "empty").
       Ctrl / middle click = new tab. SF / FINAL counts are not links: they count BM articles that moved on, not rows of those reports.
    Source: focus_menu\focus_nav_addon.js */
 (function () {
   "use strict";
-  var RX = /^\/masters\/view\/mdm-focus-(ref|bm|sf|final)\/?$/, KEEP = { DIV: 1, SUB_DIV: 1, MAJ_CAT: 1, SEG: 1 };
+  var RX = /^\/masters\/view\/mdm-focus-(ref|bm|sf|final)\/?$/;
   var FAB = ["M_FAB_MAIN_MVGR_1", "M_WEAVE_01"], SHAPE = ["M_NECK_TYPE", "M_COLLAR_TYPE", "M_BLT_TYPE"];
   var LV = {   // same parts as LEVELS in focus_menu\sync.py
     "REF-01": ["MAJ_CAT", "SEG"].concat(FAB, ["M_FIT"]), "REF-02": ["MAJ_CAT", "MRP", "SEG"].concat(FAB, ["M_FIT"]),
@@ -3780,10 +3779,9 @@
     return f.length === 1 && (f[0].op === "eq" || f[0].op === "in") && LV[v] ? v : null;
   }
   function levelUrl(v) {
-    var ref = page() === "ref";
-    var fl = filters().filter(function (x) { return ref ? x.col !== "REF_LEVEL" : KEEP[x.col]; });
+    var fl = filters().filter(function (x) { return x.col !== "REF_LEVEL"; });
     if (v) fl.push({ col: "REF_LEVEL", op: "eq", value: v });
-    return url("ref", fl, ref ? new URLSearchParams(location.search).get("q") : "");
+    return url("ref", fl, new URLSearchParams(location.search).get("q"));
   }
   function css() {
     if (document.getElementById("fnav-css")) return;
@@ -3796,13 +3794,13 @@
     document.head.appendChild(st);
   }
   function bar(p) {
-    var old = document.querySelector(".fnav"), tl = p && document.querySelector('main [role="tablist"]');
+    var old = document.querySelector(".fnav"), tl = p === "ref" && document.querySelector('main [role="tablist"]');
     var tab = new URLSearchParams(location.search).get("tab");
     if (!tl || (tab && tab !== "data")) { if (old) old.remove(); return; }
     var sig = location.pathname + location.search;
     if (old && old.getAttribute("data-sig") === sig && old.previousElementSibling === tl) return;
     if (old) old.remove();
-    var d = document.createElement("div"), cur = p === "ref" ? level() : null;
+    var d = document.createElement("div"), cur = level();
     d.className = "fnav"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", "REF level");
     [""].concat(Object.keys(LV)).forEach(function (v) {
       var a = document.createElement("a");
