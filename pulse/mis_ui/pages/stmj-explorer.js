@@ -7660,6 +7660,73 @@
     register("asn-report", P);
   })();
 
+  // ── PRESENTATION DETAILED REPORT (22-Dec-2026, Pinku: "create a presantation report under po comt > presenatation report same
+  // like ASN getting a data https://buying.v2retail.net/ppt-routing"). Server pulse/modules/mis_ppt_explorers.py over
+  // PULSE.V_MST_VENDOR_PPT (daily 07:00 IST SRM snapshot). One grid per portal tab (?rpt=ppt-pending|ppt-done|ppt-hold|ppt-rejected),
+  // drill path DIV > SUB DIV > MAJ CAT, one row per presentation (PRES- / APP-) in Detail; same look as the ASN DETAILED REPORT.
+  (function () {
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    var DATES = { REC_DT: xlDate, PO_DT: xlDate };
+    var RPT = {
+      "ppt-pending": { t: "PENDING", age: "Avg lot ageing", ageS: "days since received",
+        sub: "Presentations still on the 14-step routing (vendor sample presentation to SAP PO creation). LOT AGEING = days since received, PROCESS AGEING = days since the last step was done (IST)." },
+      "ppt-done": { t: "DONE", age: "Avg PPT to PO", ageS: "days received to PO",
+        sub: "Presentations with a PO created. PPT TO PO = days from received to PO created." },
+      "ppt-hold": { t: "ON HOLD", age: "Avg days since received", ageS: "days",
+        sub: "Presentations put on hold in the portal. DAYS SINCE RECEIVED (IST)." },
+      "ppt-rejected": { t: "REJECTED", age: "Avg days since received", ageS: "days",
+        sub: "Presentations rejected, or closed without a PO. DAYS SINCE RECEIVED (IST)." }
+    };
+    var ALL = Object.keys(RPT), CODES = ALL;
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return ALL.indexOf(k) >= 0 ? k : CODES[0]; }
+    function R() { return RPT[rk()]; }
+    var P = Object.assign({}, SHARED, {
+      short: "PPT", dimFmt: DATES, frozen0: "_d_PPT_NUMBER",
+      dimNames: { REC_DT: "PPT REC. DATE", REC_TIME: "REC. TIME", PPT_NUMBER: "PPT NUMBER", PPT_SOURCE: "PPT SOURCE", SUB_TYPE: "SUBMISSION TYPE",
+        VENDOR_CODE: "VND CD", VENDOR_NM: "VND NM", SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT", LAST_DONE: "LAST DONE", CUR_STATUS: "CURRENT STATUS",
+        PO_OFFICER: "PO OFFICER", LAST_UPDATE: "LAST UPDATE", PO_NUMBER: "PO NO.", PO_DT: "PO DATE", AGE_BKT: "AGE BUCKET" },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["COMPANY", "DIV", "SUB_DIV", "MAJ_CAT", "PPT"], storeAttrH: [],
+      prodH: ["VENDOR", "SOURCE", "SUB_TYPE", "STAGE", "OFFICER", "AGE_BKT"], attrH: [],
+      storePill: "Product", prodPill: "Vendor / Routing", wideDims: ["VENDOR_NM", "LAST_DONE", "CUR_STATUS"],
+      grain: "PPT", allName: "all presentations", rowLabel: "PPTs",
+      quickF: ["SOURCE", "SUB_TYPE", "DIV", "SUB_DIV", "MAJ_CAT", "VENDOR", "STAGE", "AGE_BKT"],
+      qtyUnit: false, qtyIds: [], sortRe: /^m_(age|proc|upd)$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No presentations in this tab (PULSE.V_MST_VENDOR_PPT).",
+      presetLabels: { store: "DIV › SUB DIV › MAJ CAT › PPT", product: "Vendor › PPT" },
+      searchPh: "Jump to PPT, vendor, maj cat…",
+      tileKeys: ["As of", "PPTs", "Vendors", "Maj cats", "Age"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        var t = [asOfTile(ready, "SRM daily snapshot, 07:00 IST"), { k: "PPTs", v: n(v.T_N), s: R().t.toLowerCase() },
+          { k: "Vendors", v: n(v.T_V), s: "distinct" }, { k: "Maj cats", v: n(v.T_M), s: "distinct" },
+          { k: R().age, v: n(v.T_A), s: R().ageS }];
+        if (rk() === "ppt-pending") t[3] = { k: "Avg process ageing", v: n(v.T_P), s: "days since last step" };
+        return t;
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["DIV", "SUB_DIV", "MAJ_CAT"].filter(function (k) { return LV[k]; });
+        st.sort = rk() === "ppt-pending" || rk() === "ppt-hold" ? "m_age" : null; st.desc = true;
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Object.defineProperty(P, "sub", { get: function () { return "PRESENTATION - " + R().t + ": " + R().sub + " Data: buying portal PPT -> PO Routing (buying.v2retail.net/ppt-routing), daily SRM snapshot at 07:00 IST."; } });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/ppt-report/" + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return "PRESENTATION DETAILED REPORT - " + R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return "PPT_" + rk().slice(4).toUpperCase(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "pptrpt1.state." + rk(); } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return "PPT-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;   // every tab opens as the Excel grid (Detail), whatever view was used last
+    P.tabKey = rk;
+    P.tabs = function () {
+      var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
+      return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
+    };
+    register("ppt-report", P);
+  })();
+
   // ── PP SAMPLE DETAILED REPORT (16-Dec-2026, Pinku: "kindly create 2 report and 1 dashboard pp samples on v2pulse
   // https://srm.v2retail.com/operations?tab=pp, same like asn"). Server pulse/modules/mis_pp_explorers.py over
   // PULSE.V_SRM_PP_ARTICLE_STATUS (SRM push, 4 a day). One grid per portal tab (?rpt=pp-not-sent|pp-received|pp-approved|
