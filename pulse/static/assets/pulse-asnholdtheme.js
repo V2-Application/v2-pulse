@@ -75,7 +75,10 @@
       // cut. On html.ahx-fitc (B&M DASHBOARD only) those limits go: a column is as wide as its widest value or its longest
       // heading word (headings still wrap). A column given its own width (dragged edge, Width / Shrink: .ahx-rs) keeps it.
       "html.ahx.ahx-fitc main section.card table.data thead th:not(.ahx-rs),html.ahx.ahx-fitc main section.card table.data tbody td:not(.ahx-rs)"
-        + "{min-width:0!important;max-width:none!important}" +
+        + "{min-width:0!important;max-width:none!important;width:auto!important}" +
+      // the first column (SEG › DIV ...) as narrow as its widest row label (22-Dec-2026, user picture: about half its old width)
+      "html.ahx.ahx-fitc main section.card table.data thead tr:first-child>th:first-child:not(.ahx-rs),"
+        + "html.ahx.ahx-fitc main section.card table.data tbody tr>td:first-child:not(.ahx-rs){width:1px!important}" +
       "html.ahx.ahx-fitc main section.card table.data tbody td:not(.ahx-rs){white-space:nowrap!important}" +
       // EXCEL AUTOFILTER ROW (as GAP REPORTS - FUNCTION WISE): under the headings, a white row with a ▼ box at the right of
       // every column; the heading's own small filter icon is hidden (kept, it still anchors the filter box)
