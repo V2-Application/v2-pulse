@@ -65,14 +65,14 @@ def _one(col, same=None):
     return get
 
 
-def _full_names(rows):
+def _full_names(rows, col="BD_MANAGER_NM", to="RM_FULL"):
     """RM_FULL: the RM's name; a name of one word is the only longer name that starts with that word, where there is just one."""
-    at = _one("BD_MANAGER_NM")
+    at = _one(col)
     names = {at(r) for r in rows}
     full = {n: [m for m in names if m.startswith(n + " ")] for n in names if " " not in n}
     for r in rows:
         n = at(r)
-        r["RM_FULL"] = full[n][0] if len(full.get(n, ())) == 1 else n
+        r[to] = None if n == "(blank)" else full[n][0] if len(full.get(n, ())) == 1 else n
 
 
 def _sd_status(r):
@@ -235,11 +235,11 @@ def build(key, sites, sums, store):
 
 
 class SdPack(sopchk.Pack):
-    def __init__(self, code, api, page, tag, title, view, order, sums, store, filters, source, gap=False):
+    def __init__(self, code, api, page, tag, title, view, order, sums, store, filters, source, gap=False, folder="BD/MASTER"):
         self.filters = filters
         self.sql, self.sums, self.store = _SQL % (view, order), sums, store
         self._rows = {}   # 10-minute slot -> the site rows
-        super().__init__(code, api, page, _spec(title, sums, store, source, gap), {"": "BD/MASTER"}, [], tag, tree="custom:bd", owner="BD")
+        super().__init__(code, api, page, _spec(title, sums, store, source, gap), {"": folder}, [], tag, tree="custom:bd", owner="BD")
 
     def _sites(self, uid):
         slot = int(time.time() // sopchk.META_SECONDS)
