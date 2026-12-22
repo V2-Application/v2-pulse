@@ -4161,3 +4161,119 @@
   window.addEventListener("popstate", schedule);
   schedule();
 })();
+
+/* ART MASTER CENTRAL GAP 1_LINER figure navigation (2026-12-22, user, MDM): report 05783bdc in ARTICLE MASTER > DASHBOARD, main table only.
+   Layout, figures and pop-ups are unchanged; a figure now opens its detailed report, filtered to exactly the lines it counts
+   (row + column + the page's DIV / SUB-DIV / MAJ CAT / TIME PERIOD picks):
+   - rows 1-4 (GRID, RANGE SEG, ART 360) -> ARTICLE CREATION GAP REPORT (mdm-acg-gap)
+   - row 5 (NOMINATED): BAL figures -> NOMINATED ARTICLE GAP REPORT (open gaps), CLOSED figures -> NOMINATED ARTICLE GAP ATR.
+     Its other figures mix open + closed lines, which no single report holds, so they keep the row pop-up; so do SUB-DIV / MAJ CAT picks.
+   COMPL %, zero figures and the text columns keep the row pop-up as well. Ctrl / middle click = new tab. */
+(function () {
+  "use strict";
+  var RID = "05783bdc-ed5d-415b-9b93-c1064730ba25", DS = "mdm_acg_central";
+  var ACG = "/masters/view/mdm-acg-gap?sort=ART_CRTN_DT&dir=desc", NOM = "/masters/view/mdm-nom-art-gap?sort=ARTICLE_DATE&dir=desc",
+      NOM_ATR = "/masters/view/mdm-nom-art-gap-atr?sort=RESOLVED_ON&dir=desc", BASE = "2026-12-17";   // nominated opening date (V_ACG_CENTRAL_T)
+  var KEYS = { "1": ["GRID"], "2": ["RSEG_GT", "RSEG_LT", "RSEG_NA"], "3": ["A360_LT_0_20", "A360_LT_21_50", "A360_LT_50"], "4": ["A360_GT_50"] };
+  var OLD = ["GAP_TYPE", "in", ["OPENING (09-DEC-26)", "OPENING (17-DEC-26)"]], NEW = ["GAP_TYPE", "in", ["NEW", "REOPENED"]];
+  var OPEN = ["ATR_STATUS", "eq", "OPEN"], CLOSED = ["ATR_STATUS", "eq", "CLOSED"];
+  var COLS = {
+    "MENS": [["DIV", "eq", "MENS"]], "LADIES": [["DIV", "eq", "LADIES"]], "KIDS": [["DIV", "eq", "KIDS"]], "GM": [["SEG", "eq", "GM"]],
+    "TTL GAP LINE ITEM": [], "OPENING GAP LINE ITEM": [OLD], "OPENING CLOSED": [OLD, CLOSED], "OPENING BAL": [OLD, OPEN],
+    "NEW": [NEW], "NEW CLOSED": [NEW, CLOSED], "NEW BAL": [NEW, OPEN]
+  };
+  var NOM_GAP = [["GAP_TYPE", "eq", "FABRIC NOT IN FABRIC MASTER"], ["GAP_DETAIL", "contains", "MIX FABRIC"]];
+  var NOM_RES = [["GAP_TYPE", "eq", "FABRIC NOT IN FABRIC MASTER"], ["GAP_DETAIL_WHEN_FOUND", "contains", "MIX FABRIC"], ["RESOLVED_ON", "gte", BASE]];
+  var NOM_COLS = {
+    "OPENING BAL": [NOM, NOM_GAP.concat([["GAP_FOUND_ON", "lte", BASE]])], "NEW BAL": [NOM, NOM_GAP.concat([["GAP_FOUND_ON", "gt", BASE]])],
+    "OPENING CLOSED": [NOM_ATR, NOM_RES.concat([["GAP_FOUND_ON", "lte", BASE]])], "NEW CLOSED": [NOM_ATR, NOM_RES.concat([["GAP_FOUND_ON", "gt", BASE]])]
+  };
+  var picked = [], queued = false;
+  function on() { return location.pathname.replace(/\/$/, "") === "/reports/dynamic/" + RID; }
+  // the page's own filters = those of the main table's last query
+  var of = window.fetch;
+  if (of) window.fetch = function (input, init) {
+    try {
+      var u = typeof input === "string" ? input : input && input.url;
+      if (on() && u && /\/api\/v1\/bi\/query/.test(u) && init && typeof init.body === "string") {
+        var b = JSON.parse(init.body);
+        if (b.dataset === DS && (b.dims || []).join() === "desc,parameter") { picked = b.filters || []; schedule(); }
+      }
+    } catch (e) { /* not ours */ }
+    return of.apply(this, arguments);
+  };
+  // TIME PERIOD = article creation date windows of the view (IST)
+  function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function dates(col, p) {
+    var n = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 60000), y = n.getFullYear(), m = n.getMonth(), d = n.getDate(), f;
+    function back(k) { var last = new Date(y, m - k + 1, 0).getDate(); return new Date(y, m - k, Math.min(d, last) + 1); }
+    switch (String(p).charAt(0)) {
+      case "1": f = new Date(y, m, d); break;
+      case "2": f = new Date(y, m, 1); break;
+      case "3": f = new Date(y, m, d - 6); break;
+      case "4": f = new Date(y, m, d - 13); break;
+      case "5": f = back(1); break;
+      case "6": f = back(3); break;
+      case "7": f = back(6); break;
+      case "8": f = back(12); break;
+      case "9": return [];
+      default: return null;
+    }
+    return [[col, "gte", ymd(f)], [col, "lte", ymd(new Date(y, m, d))]];
+  }
+  function link(row, head) {
+    var nom = row === "5", spec = nom ? NOM_COLS[head] : COLS[head];
+    if (!spec || (!nom && !KEYS[row])) return null;
+    var to = nom ? spec[0] : ACG, f = nom ? spec[1].slice() : [["GAP_KEY", "in", KEYS[row]]].concat(spec);
+    for (var i = 0; i < picked.length; i++) {
+      var p = picked[i], v = p.values || (p.value !== undefined ? [p.value] : []);
+      if (!v.length) continue;
+      if (p.op && p.op !== "in" && p.op !== "eq") return null;
+      if (p.dim === "time_period") {
+        var w = v.length === 1 ? dates(nom ? "ARTICLE_DATE" : "ART_CRTN_DT", v[0]) : null;
+        if (!w) return null;
+        f = f.concat(w);
+      } else if (p.dim === "div") {
+        if (nom) f.push(["DIVISION", "in", [].concat.apply([], v.map(function (x) { return [x, x.charAt(0) + x.slice(1).toLowerCase()]; }))]);
+        else if (v.indexOf("GM") < 0) f.push(["DIV", "in", v]);
+        else if (v.length === 1) f.push(["SEG", "eq", "GM"]);
+        else return null;                                    // GM together with another DIV: the report has no such single filter
+      } else if (!nom && p.dim === "sub_div") f.push(["SUB_DIV", "in", v]);
+      else if (!nom && p.dim === "mj_cat") f.push(["FG_MAJ_CAT", "in", v]);
+      else return null;
+    }
+    return to + "&f=" + encodeURIComponent(JSON.stringify(f.map(function (x) { return { col: x[0], op: x[1], value: x[2] }; })));
+  }
+  function txt(el) { return (el.textContent || "").replace(/[▼▲▾▸↑↓⇅]/g, "").replace(/\s+/g, " ").trim(); }
+  function target(td) {
+    var tb = td.closest("table"), tr = td.parentNode, hr = tb && tb.tHead && tb.tHead.rows[tb.tHead.rows.length - 1];
+    if (!hr || !tr.cells || hr.cells.length !== tr.cells.length || txt(hr.cells[0]).toUpperCase() !== "DESC") return null;
+    var m = /^([1-5])\. /.exec(txt(tr.cells[0]));
+    return m && /[1-9]/.test(txt(td)) ? link(m[1], txt(hr.cells[td.cellIndex]).toUpperCase()) : null;
+  }
+  function apply() {
+    queued = false;
+    if (!on()) return;
+    if (!document.getElementById("cgn-css")) {
+      var st = document.createElement("style"); st.id = "cgn-css";
+      st.textContent = "td[data-cgn]{cursor:pointer;color:var(--brand,#1d4ed8);text-decoration:underline dotted}td[data-cgn]:hover{background:rgba(29,78,216,.1)}";
+      document.head.appendChild(st);
+    }
+    document.querySelectorAll("main table tbody td").forEach(function (td) {
+      var yes = !!target(td);
+      if (yes !== td.hasAttribute("data-cgn")) { if (yes) td.setAttribute("data-cgn", ""); else td.removeAttribute("data-cgn"); }
+    });
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 150); } }
+  function go(e) {
+    if (!on() || (e.type === "click" ? e.button !== 0 : e.button !== 1)) return;
+    var td = e.target.closest ? e.target.closest("td[data-cgn]") : null, u = td && target(td);
+    if (!u) return;
+    e.preventDefault(); e.stopImmediatePropagation();        // window capture = before the row pop-up's own click
+    if (e.ctrlKey || e.metaKey || e.button === 1) window.open(u, "_blank", "noopener"); else location.href = u;
+  }
+  window.addEventListener("click", go, true);
+  window.addEventListener("auxclick", go, true);
+  new MutationObserver(function () { if (on()) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  schedule();
+})();
