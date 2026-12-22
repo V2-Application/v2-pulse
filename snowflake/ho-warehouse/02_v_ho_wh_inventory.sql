@@ -12,12 +12,14 @@
 --   ARTICLE NOT IN SAP ARTICLE MASTER  material missing in BRONZE.MAKT
 create or replace view V2RETAIL.PULSE.V_HO_WH_INVENTORY as
 with z as (
-  select z.*,
+  select z.* exclude (IM_FILE, ERDAT),
+         coalesce(z.IM_FILE, '')                              as IM_FILE,   -- the sync stores an empty SAP field as null
+         try_to_date(z.ERDAT, 'YYYYMMDD')                     as ERDAT,
          ltrim(z.MATNR, '0')                                  as MAT,
          left(ltrim(z.MATNR, '0'), 4)                         as SERIES,
          case when z.LGPLA like 'A-SM%' then 'A-SM' when z.LGPLA like 'F-SM%' then 'F-SM'
               when z.LGPLA like 'AL01%' then 'AL01' when z.LGPLA like 'S-BD%' then 'S-BD' end as BIN_SERIES
-    from V2RETAIL.PULSE.ZCRATE_RH01_FILE z
+    from V2RETAIL.BRONZE.ZCRATE_RH01_FILE z   -- 22-Dec-2026: daily 05:15 IST, \SNOWFLAKE\sap_ZCRATE_RH01_FILE on the .24 server
 ), t as (
   select z.*,
          case z.SERIES when '2111' then 'FABRIC' when '2110' then 'ACC' when '2176' then 'BODY' else 'OPEN' end as ARTICLE_TYPE,
@@ -60,5 +62,5 @@ select iff(t.BIN_SERIES = 'AL01', 'OPEN', 'PD')                                 
        iff(GAP_REASON = '', 0, 1)                                                as GAP_QTY,
        t.ERDAT                                                                   as CREATED_ON,
        t.ERNAM                                                                   as CREATED_BY,
-       t.LOADED_AT                                                               as DATA_AS_OF
+       t.EXTRACT_DATE::timestamp_ntz                                             as DATA_AS_OF
   from t;
