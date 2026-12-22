@@ -25,7 +25,9 @@ as
 $$
 declare
   n integer;
-  cutoff number(10,2) := 1;  -- an article line with a PI is shown when abs(MM - FI) value >= cutoff (Rs) or the qty differs
+  -- An article line with a PI is shown when abs(MM - FI) value >= cutoff (Rs) or the qty differs. Finance 29-Nov-2026 file:
+  -- it hides up to Rs 62.56 and shows from Rs 77.44 (exact figure not known), so 63 never hides a line finance shows.
+  cutoff number(10,2) := 63;
 begin
   select count(*) into :n from V2RETAIL.GOLD.GST_IN_VND_GAP_RAW;
   create or replace table V2RETAIL.GOLD.MIS_VND_PUR_GAP__STG as
