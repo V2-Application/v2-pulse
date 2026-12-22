@@ -8169,6 +8169,69 @@
     register("ppt-report", P);
   })();
 
+  // ── VENDOR GRT DETAILED REPORT (22-Dec-2026, Pinku: "there are 2 report file Vender grt dispatch pending and Vender grt dispatch Done
+  // create dashboard, summary report, detailed report inside vender grt under po comt"). Server pulse/modules/mis_vgrt_explorers.py over
+  // PULSE.V_DC_VENDOR_GRT (Kolkata DC vendor GRT Excel, copied 10:00 / 18:30 IST). One grid per sheet (?rpt=vgrt-pending|vgrt-done),
+  // drill path DIV > SUB DIV > MAJ CAT, one row per GRT line in Detail; same look as the PRESENTATION DETAILED REPORT.
+  (function () {
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    var DATES = { GE_DT: xlDate, HANDOVER_DT: xlDate, DISPATCH_DT: xlDate };
+    var RPT = {
+      "vgrt-pending": { t: "DISPATCH PENDING", age: "Avg days pending", ageS: "since handover to CLA",
+        sub: "GRT handed over to the CLA team and not dispatched back to the vendor yet. DAYS PENDING = today minus HANDOVER DT (IST); GATE ENTRY TO TODAY = today minus G.E DATE." },
+      "vgrt-done": { t: "DISPATCH DONE", age: "Avg dispatch TAT", ageS: "handover to dispatch",
+        sub: "GRT dispatched back to the vendor. DISPATCH TAT = DISPATCH DATE minus HANDOVER DT; GATE ENTRY TO DISPATCH = DISPATCH DATE minus G.E DATE." }
+    };
+    var ALL = Object.keys(RPT), CODES = ALL;
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return ALL.indexOf(k) >= 0 ? k : CODES[0]; }
+    function R() { return RPT[rk()]; }
+    var P = Object.assign({}, SHARED, {
+      short: "GRT", dimFmt: DATES, frozen0: "_d_GRT_NO",
+      dimNames: { GRT_NO: "GRT NO", GE_NO: "G.E NO", GE_DT: "G.E DATE", SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT", VENDOR_CODE: "VND CD",
+        VENDOR_NM: "VND NAME", CONTACT_NO: "CONTACT NO.", GST_NO: "GST NO.", BILL_NO: "BILL NO.", PO_NO: "PO NO", GRT_REASON: "GRT REASON",
+        REASON_GRP: "REASON GROUP", PROOF_VIDEO: "PROOF VIDEO OF DEFECTS", PROOF_PIC: "PROOF OF PIC", APPROVED_BY: "APPROVED BY",
+        HO_TO_CLA: "H/O TO CLA", HANDOVER_DT: "HANDOVER DT", DISPATCH_DT: "DISPATCH DATE", BILTY_NO: "BILTY NO./PROCESS",
+        STATUS_REMARK: "STATUS", AGE_BKT: "AGE BUCKET" },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["COMPANY", "DIV", "SUB_DIV", "MAJ_CAT", "GRT"], storeAttrH: [],
+      prodH: ["VENDOR", "CITY", "REASON", "APPROVER", "HO_TO_CLA", "AGE_BKT"], attrH: [],
+      storePill: "Product", prodPill: "Vendor / Reason", wideDims: ["VENDOR_NM", "GRT_REASON", "APPROVED_BY"],
+      grain: "GRT", allName: "all GRT lines", rowLabel: "GRT lines",
+      quickF: ["DIV", "SUB_DIV", "MAJ_CAT", "VENDOR", "CITY", "REASON", "AGE_BKT"],
+      qtyUnit: false, qtyIds: [], sortRe: /^m_(age|geage|gval|gqty)$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No GRT lines in this tab (PULSE.V_DC_VENDOR_GRT).",
+      presetLabels: { store: "DIV › SUB DIV › MAJ CAT › GRT", product: "Vendor › GRT" },
+      searchPh: "Jump to GRT no, vendor, maj cat…",
+      tileKeys: ["As of", "GRT lines", "Vendors", "GRT value", "Age"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "Excel copied 10:00 / 18:30 IST"), { k: "GRT lines", v: n(v.T_N), s: "qty " + n(v.T_Q) },
+          { k: "Vendors", v: n(v.T_V), s: "distinct" }, { k: "GRT value", v: n(v.T_VAL), s: "rupees" },
+          { k: R().age, v: n(v.T_A), s: R().ageS }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["DIV", "SUB_DIV", "MAJ_CAT"].filter(function (k) { return LV[k]; });
+        st.sort = "m_age"; st.desc = true;
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Object.defineProperty(P, "sub", { get: function () { return "VENDOR GRT - " + R().t + ": " + R().sub + " Data: Kolkata DC vendor GRT register (CLA team Excel), copied to Snowflake at 10:00 and 18:30 IST."; } });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/vgrt-report/" + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return "VENDOR GRT DETAILED REPORT - " + R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return "VENDOR_GRT_" + rk().slice(5).toUpperCase(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "vgrtrpt1.state." + rk(); } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return "VENDOR-GRT-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;   // every tab opens as the Excel grid (Detail), whatever view was used last
+    P.tabKey = rk;
+    P.tabs = function () {
+      var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
+      return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
+    };
+    register("vgrt-report", P);
+  })();
+
   // ── PP SAMPLE DETAILED REPORT (16-Dec-2026, Pinku: "kindly create 2 report and 1 dashboard pp samples on v2pulse
   // https://srm.v2retail.com/operations?tab=pp, same like asn"). Server pulse/modules/mis_pp_explorers.py over
   // PULSE.V_SRM_PP_ARTICLE_STATUS (SRM push, 4 a day). One grid per portal tab (?rpt=pp-not-sent|pp-received|pp-approved|

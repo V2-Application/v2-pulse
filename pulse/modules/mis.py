@@ -301,6 +301,18 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Presentation summary / dashboard not loaded")
+    # VENDOR GRT reports (22-Dec-2026, Pinku; PO COMT > VENDOR GRT): Kolkata DC vendor GRT Excel - detailed (2 tabs), summary,
+    # dashboard over PULSE.V_DC_VENDOR_GRT. Guarded.
+    try:
+        from . import mis_vgrt_explorers
+        for r in mis_vgrt_explorers.routers():
+            app.include_router(r)
+        from . import mis_vgrt_dashboard
+        app.include_router(mis_vgrt_dashboard.router)
+        app.include_router(mis_vgrt_dashboard.sum_router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Vendor GRT reports not loaded")
     # PP SAMPLE reports (16-Dec-2026, Pinku; PO COMT > PP): detailed (6 tabs), summary, dashboard over BRONZE.SRM_PP_ARTICLE_STATUS. Guarded.
     try:
         from . import mis_pp_explorers

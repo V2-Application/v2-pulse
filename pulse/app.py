@@ -970,7 +970,9 @@ def _mis_file(name):
 MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dashboard", "asn-summary": "asn-summary-report",
                  "pp-report": "pp-sample-detailed-report", "pp-dashboard": "pp-sample-dashboard", "pp-summary": "pp-sample-summary-report",   # 16-Dec-2026: + PP SAMPLE (PO COMT > PP)
                  "ppt-report": "ppt-detailed-report",
-                 "ppt-summary": "ppt-summary-report", "ppt-dashboard": "ppt-dashboard"}   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
+                 "ppt-summary": "ppt-summary-report", "ppt-dashboard": "ppt-dashboard",
+                 "vgrt-report": "vgrt-detailed-report", "vgrt-summary": "vgrt-summary-report",
+                 "vgrt-dashboard": "vgrt-dashboard"}   # 22-Dec-2026: + VENDOR GRT (PO COMT > VENDOR GRT)   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
 
 
 @app.get("/mis", include_in_schema=False)

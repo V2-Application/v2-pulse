@@ -29,7 +29,8 @@ $Shares = @(
     "\\file\02-RETAIL SUPPORT\00-DEPARTMENT\03-PROJECTS- ADMIN\05-DEPARTMENT\01 - ADMIN (ANUJ)",
     "\\file\02-RETAIL SUPPORT\00-DEPARTMENT\04-PROJECT PLANNING",
     "\\file\AUDIT\LOSS PRIVINTION DATA FOR THE SNOW FLAK\MASTER",
-    "\\BD\Business Development"
+    "\\BD\Business Development",
+    "\\10.200.0.10\dc kolkata\02-RETAIL- OPERATION\05- CLA\02-REPORTS\01-DAILY\10- VENDOR GRT"   # 22-Dec-2026: VENDOR GRT reports (PO COMT)
 )
 $Packages = @("openpyxl==3.1.5", "pyxlsb==1.0.10", "snowflake-connector-python==5.4.0", "cryptography==51.0.1")
 
