@@ -29,11 +29,13 @@ from .modules import rocards   # Retail Ops Dashboard card reports (/ro-card/<ca
 from .modules import itinfra   # IT > HO IT INFRA REPORT (/it-infra), 2026-12-18
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
+from .modules import bci   # Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE (retail app Barcode Issue module), 2026-12-22
 from .modules import rxlr   # Retail Ops > HO > REPORT FORMAT > RXL: four RXL exception reports, 2026-12-22
 from .modules import fxgp
 from .modules import igg
 from .modules import gdg
 from .modules import bgvx
+from .modules import itrk
 from .modules import docgx
 from .modules import retailops_nav
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
@@ -146,6 +148,7 @@ app.include_router(rocards.router)   # Retail Ops Dashboard card reports (/api/v
 app.include_router(itinfra.router)   # IT > HO IT INFRA REPORT (/api/v1/it-infra)
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
+app.include_router(bci.router)   # /api/v1/barcode-issue: BARCODE ISSUE (NBC / WBC / BILLING)
 for _r in rxlr.routers:   # RXL GAP REPORT / GM LESS THAN 15% / PSF BELOW 500 / GROWTH - DE-GROWTH (Retail Ops > HO > REPORT FORMAT > RXL)
     app.include_router(_r)
 app.include_router(fxgp.router)   # PAN-INDIA INST VS BGT FIX, Retail Planning > PLANNING > LAYOUT (/api/v1/pan-india-inst-vs-bgt-fix)
@@ -153,6 +156,7 @@ for _r in igg.routers:   # INSTALLED VS CURRENT / ALLOCATION GND GAP, store x ma
     app.include_router(_r)
 app.include_router(gdg.router)   # GROWTH & DE-GROWTH (Retail Ops > HO > DE GROWTH STORES), live from RXL (/api/v1/growth-degrowth)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
+app.include_router(itrk.router)   # RETAIL INTERVIEW TRACKER, Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW (/api/v1/retail-interview-tracker)
 app.include_router(docgx.router)  # DOCUMENT COLLECTION TRACKER, same folder (/api/v1/document-collection-tracker)
 app.include_router(sopchk.prodx_router)   # PRODUCTIVITY REPORT (/api/v1/productivity-report)
 for _r in sopchk.ro_karma_routers:   # Retail Operations > PROJECT / TASK / ISSUE TRACKER (Karma, Retail Operations only)
@@ -691,6 +695,17 @@ for _p, (_api, _title) in rxlr.PAGES.items():
     app.add_api_route(_p, _rxlr_page(_api, _title), methods=["GET"], include_in_schema=False)
 
 
+# Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE (bci.py): the retail app's Barcode Issue Reports page, a tab per issue type.
+@app.get("/barcode-issue-report", include_in_schema=False)
+def bci_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "bci", "index.html"))
+
+
+@app.get("/barcode-issue-report/app.js", include_in_schema=False)
+def bci_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "bci", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
 # GND GAP REPORT (L-ART layout): same page as the SOP Checklist (its app.js), data from /api/v1/gnd-gap-report (gndgx.py).
 @app.get("/gnd-gap-report", include_in_schema=False)
 def gndgx_page():
@@ -712,6 +727,12 @@ def igc_page():
 @app.get("/inst-vs-alc-gnd-gap", include_in_schema=False)
 def iga_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "igg", "alc.html"))
+
+
+# RETAIL INTERVIEW TRACKER (BGV TRACKER page): a tab per sheet of RETAIL_INTERVIEW_TRACKER.xlsx, data from /api/v1/retail-interview-tracker (itrk.py).
+@app.get("/retail-interview-tracker", include_in_schema=False)
+def itrk_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "itrk", "index.html"))
 
 
 # BGV TRACKER REPORT (GND GAP layout): same page as the SOP Checklist (its app.js), data from /api/v1/bgv-tracker-report (bgvx.py).
