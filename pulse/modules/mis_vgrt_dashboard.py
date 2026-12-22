@@ -8,8 +8,8 @@ SUMMARY  three tables, Excel with one sheet each:
          VENDOR WISE PENDING SUMMARY vendor: city, lines, GRT box / qty / value, oldest handover, days pending, ageing buckets
 DASHBOARD KPI cards (total / dispatch pending / dispatch done / pending value / vendors pending), status by DIV, pending ageing,
          dispatch TAT, 12-month handover vs dispatch trend, GRT reason groups, pending value by city, top vendors pending;
-         filters DIV / CITY / REASON GROUP.
-DATA     PULSE.V_DC_VENDOR_GRT (the Kolkata DC vendor GRT Excel, copied at 10:00 and 18:30 IST), a few hundred rows read once
+         filters DC / DIV / CITY / REASON GROUP (DC = KOLKATA / SHED-C).
+DATA     PULSE.V_DC_VENDOR_GRT (the Kolkata DC and Shed-C DC vendor GRT Excel, copied at 10:00 and 18:30 IST), a few hundred rows read once
          every 5 minutes; everything else in memory.
 """
 import collections
@@ -33,7 +33,7 @@ TTL = 300
 AGE_B = [("0-3 DAYS", 0, 3), ("4-7 DAYS", 4, 7), ("8-15 DAYS", 8, 15), ("16-30 DAYS", 16, 30), ("> 30 DAYS", 31, 10 ** 6)]
 SUM_B = [("a07", "0-7 DAYS", 0, 7), ("a15", "8-15 DAYS", 8, 15), ("a30", "16-30 DAYS", 16, 30), ("agt30", "> 30 DAYS", 31, 10 ** 6)]
 
-ROWS_SQL = f"""SELECT IFF(g.STATUS = 'PENDING', 'P', 'D') AS ST, g.GRT_NO, COALESCE(g.DIV, 'NOT GIVEN') AS DIV,
+ROWS_SQL = f"""SELECT IFF(g.STATUS = 'PENDING', 'P', 'D') AS ST, g.GRT_NO, g.DC, COALESCE(g.DIV, 'NOT GIVEN') AS DIV,
        COALESCE(g.SUB_DIV, 'NOT GIVEN') AS SUB_DIV, COALESCE(g.CITY, 'NOT GIVEN') AS CITY,
        COALESCE(g.VENDOR_CODE, g.VENDOR_NAME, 'NOT GIVEN') AS VC, COALESCE(g.VENDOR_NAME, g.VENDOR_CODE, 'NOT GIVEN') AS VN,
        g.GRT_BOX AS GBOX, g.GRT_QTY AS GQTY, g.GRT_VALUE AS GVAL, g.GRT_REASON AS REASON,
@@ -41,7 +41,7 @@ ROWS_SQL = f"""SELECT IFF(g.STATUS = 'PENDING', 'P', 'D') AS ST, g.GRT_NO, COALE
        TO_CHAR(g.FILE_MODIFIED, 'YYYY-MM-DD HH24:MI') AS SAVED, TO_CHAR(g.LOADED_AT, 'YYYY-MM-DD HH24:MI') AS LOADED,
        CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::DATE AS TD
 FROM {SRC} g"""
-FILTERS = [("div", "DIV"), ("city", "CITY"), ("reason", "RGRP")]
+FILTERS = [("dc", "DC"), ("div", "DIV"), ("city", "CITY"), ("reason", "RGRP")]
 
 
 def _num(v):
@@ -96,9 +96,9 @@ def _tot(xs):
     return {"n": len(xs), "box": sum(r["GBOX"] for r in xs), "qty": sum(r["GQTY"] for r in xs), "val": round(sum(r["GVAL"] for r in xs), 2)}
 
 
-def build_summary(div="", city="", reason=""):
+def build_summary(div="", city="", reason="", dc=""):
     data = _load()
-    flt = _flt({"div": div, "city": city, "reason": reason})
+    flt = _flt({"dc": dc, "div": div, "city": city, "reason": reason})
     rows = _keep(data["rows"], flt)
     P = [r for r in rows if r["ST"] == "P"]
 
@@ -137,14 +137,14 @@ def build_summary(div="", city="", reason=""):
     return {"as_of": data["td"].isoformat(), "loaded": data["loaded"], "saved": data["saved"],
             "pending": len(P), "done": len(rows) - len(P), "div": div_rows, "age": age_rows, "vendor": [ven_tot] + ven_rows,
             "age_b": [{"k": k, "t": t} for k, t, _a, _b in SUM_B],
-            "filters": {"div": div, "city": city, "reason": reason}, "options": _opts(data["rows"])}
+            "filters": {"dc": dc, "div": div, "city": city, "reason": reason}, "options": _opts(data["rows"])}
 
 
 @sum_router.get("")
-def summary(div: str = "", city: str = "", reason: str = "", refresh: int = 0, ctx: Ctx = Depends(require("mis.view"))):
+def summary(div: str = "", city: str = "", reason: str = "", dc: str = "", refresh: int = 0, ctx: Ctx = Depends(require("mis.view"))):
     if refresh:
         _CACHE["at"] = 0.0
-    return build_summary(div, city, reason)
+    return build_summary(div, city, reason, dc)
 
 
 def _xlsx(rep):
@@ -178,7 +178,7 @@ def _xlsx(rep):
     for idx, (title, bands, rows, vals, ntext) in enumerate(sheets):
         ws = wb.active if idx == 0 else wb.create_sheet()
         ws.title = title[:31]
-        ws.append([f"VENDOR GRT SUMMARY REPORT - {title} - Kolkata DC - file saved {rep['saved']} IST, copied {rep['loaded']} IST - filters: {flt}"])
+        ws.append([f"VENDOR GRT SUMMARY REPORT - {title} - DC {rep['filters']['dc'] or 'ALL'} - newest file saved {rep['saved']} IST, copied {rep['loaded']} IST - filters: {flt}"])
         ws.cell(1, 1).font = Font(name="Calibri", size=11, bold=True)
         r0, c = 3, 1
         for band, heads in bands:
@@ -216,8 +216,8 @@ def _xlsx(rep):
 
 
 @sum_router.get("/xlsx")
-def summary_xlsx(div: str = "", city: str = "", reason: str = "", ctx: Ctx = Depends(require("mis.view"))):
-    rep = build_summary(div, city, reason)
+def summary_xlsx(div: str = "", city: str = "", reason: str = "", dc: str = "", ctx: Ctx = Depends(require("mis.view"))):
+    rep = build_summary(div, city, reason, dc)
     name = f"VENDOR_GRT_SUMMARY_{rep['as_of']}.xlsx"
     return Response(_xlsx(rep), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
@@ -282,7 +282,7 @@ def build_dashboard(flt):
 
 
 @router.get("")
-def dashboard(div: str = "", city: str = "", reason: str = "", refresh: int = 0, ctx: Ctx = Depends(require("mis.view"))):
+def dashboard(div: str = "", city: str = "", reason: str = "", dc: str = "", refresh: int = 0, ctx: Ctx = Depends(require("mis.view"))):
     if refresh:
         _CACHE["at"] = 0.0
-    return build_dashboard(_flt({"div": div, "city": city, "reason": reason}))
+    return build_dashboard(_flt({"dc": dc, "div": div, "city": city, "reason": reason}))
