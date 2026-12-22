@@ -1,4 +1,4 @@
--- 07: the last SD payment date per site (NOT applied yet; the /bd-sd-report page shows "not available" until it is).
+-- 07: the last SD payment date per site (applied 22-Dec-2026; without it the /bd-sd-report page shows "not available").
 -- SD MASTER (OPENED STR, UPC STR) has a PAYMENT DATE after TOKEN and after each SD. The GOLD copy of the sheet loses them (its columns
 -- shift by one where a column is blank), so they are read from the same snapshot as V_BD_SD_REPORT_SITE. Feeds "Balance ageing" and LAST PAID.
 

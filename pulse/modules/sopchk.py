@@ -1662,6 +1662,8 @@ def seed(cur, rid=None):
     docgx.seed(cur)
     from . import bdsd   # BD > MASTER > SD REPORT + SD AREA MISMATCH GAP, territory / zone / region / store wise (22-Dec-2026)
     bdsd.seed(cur)
+    from . import bdstore   # BD > MASTER / PROJECT / ISSUE TRACKER: the store-wise BD sheets, territory / zone / region / store wise (22-Dec-2026)
+    bdstore.seed(cur)
     from . import bmtt   # B&M > TASK TRACKER > TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) (16-Dec-2026)
     bmtt.seed(cur)
     try:   # Audit > AUDIT-COCKPIT: link to the CEO-style Audit Cockpit page (audit_cockpit.py), after the Audit folders exist
