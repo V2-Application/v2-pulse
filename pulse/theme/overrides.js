@@ -3751,7 +3751,7 @@
 })();
 
 /* FOCUSED MENU navigation (2026-12-22, user, MDM): REF ART / BM / SF / FINAL reports (masters mdm-focus-ref|bm|sf|final).
-   1. Same REF LEVEL bar on all 4 reports (ALL, 01 .. 06). On REF ART it filters REF LEVEL and keeps the other filters;
+   1. Same REF LEVEL tabs on all 4 reports (ALL REF, REF-01 .. REF-06; each tab = the rows of that level). On REF ART it filters REF LEVEL and keeps the other filters;
       on BM / SF / FINAL (no REF LEVEL column) it opens REF ART at that level, keeping the DIV / SUB-DIV / MAJ_CAT / SEG filters.
    2. REF ART: click HL, ACT OPT or BM -> BM report filtered to exactly the articles of that REF (its own grid values, blank = "empty").
       Ctrl / middle click = new tab. SF / FINAL counts are not links: they count BM articles that moved on, not rows of those reports.
@@ -3788,7 +3788,9 @@
   function css() {
     if (document.getElementById("fnav-css")) return;
     var st = document.createElement("style"); st.id = "fnav-css";
-    st.textContent = ".fnav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}.fnav a{font-weight:700;text-decoration:none}" +
+    st.textContent = ".fnav{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;margin:4px 0 12px;border-bottom:2px solid var(--brand)}" +
+      ".fnav a{font-weight:700;font-size:14px;text-decoration:none;padding:8px 18px;border:1px solid var(--border,#d5dbe5);border-bottom:0;border-radius:8px 8px 0 0;color:var(--text);background:var(--brand-soft)}" +
+      ".fnav a:hover{color:var(--brand)}.fnav a[aria-current]{background:var(--brand);border-color:var(--brand);color:#fff}" +
       "td[data-fnav]{cursor:pointer;color:#2563eb !important;font-weight:600;text-decoration:underline}" +
       'td[data-fnav="HL"]{font-size:0 !important}td[data-fnav="HL"]::after{content:"HL";font-size:12px;text-decoration:underline}';
     document.head.appendChild(st);
@@ -3802,10 +3804,9 @@
     if (old) old.remove();
     var d = document.createElement("div"), cur = p === "ref" ? level() : null;
     d.className = "fnav"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", "REF level");
-    var s = document.createElement("strong"); s.textContent = "REF LEVEL"; d.appendChild(s);
     [""].concat(Object.keys(LV)).forEach(function (v) {
       var a = document.createElement("a");
-      a.href = levelUrl(v); a.textContent = v ? v.slice(4) : "ALL"; a.className = "btn btn-sm" + (cur === v ? " btn-primary" : "");
+      a.href = levelUrl(v); a.textContent = v || "ALL REF";
       a.title = v ? "REF ART REPORT - " + v : "REF ART REPORT - all levels"; a.setAttribute("data-fnav-level", v || "ALL");
       if (cur === v) a.setAttribute("aria-current", "true");
       d.appendChild(a);
