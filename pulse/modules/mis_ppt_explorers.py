@@ -221,7 +221,7 @@ def seed(cur):
     # a local run on the live database (PULSE_SKIP_DEPLOY_FOLDERS=1, see pulse/seed.py) must not file the cards before the server
     # has the pages - they appear when the deployed server starts
     import os
-    if os.environ.get("PULSE_SKIP_DEPLOY_FOLDERS") == "1":
+    if (os.environ.get("PULSE_SKIP_DEPLOY_FOLDERS") or "").strip() == "1":   # strip: cmd "set X=1 && ..." stores "1 "
         return
     cur.execute("select id from nav.folder where tree = 'custom:pocomt' and section = 'reports' and parent_id is null"
                 " and lower(name) = 'presentation' and not is_archived order by created_at limit 1")
