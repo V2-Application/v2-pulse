@@ -526,7 +526,11 @@ class CardPack(Pack):
                 "STORE": (a["territory"], a["zone"], a["cluster"], code)}[L]
 
 
-PACKS = {code: CardPack(code, card) for code, card in CARDS.items()}
+PACKS = {code: CardPack(code, card) for code, card in CARDS.items() if code != "sdress"}
+# 22-Dec-2026 (user): /ro-card/sdress is the retail app's STAFF DRESS DETAILS Excel (STAFF WISE DETAILS + STORE SUMMARY, modules/sdressx.py);
+# CARDS["sdress"] stays the dashboard's in-uniform card (rodash "sdress") definition only
+from . import sdressx  # noqa: E402
+PACKS["sdress"] = sdressx.PACK
 router = APIRouter()
 for _p in PACKS.values():   # the routes themselves (include_router would nest one start-up layer per pack: RecursionError at start)
     router.routes.extend(_p.router.routes)
@@ -539,7 +543,7 @@ def page_html(code, template):
         raise HTTPException(404, "No such report.")
     t = p.card["title"]
     return (template.replace("{{TITLE}}", t).replace("{{API}}", "/api/v1/ro-card/" + code)
-            .replace("{{SUB}}", "Retail Ops Dashboard card report · HO (territory / zone / cluster) and store wise"))
+            .replace("{{SUB}}", p.card.get("sub") or "Retail Ops Dashboard card report · HO (territory / zone / cluster) and store wise"))
 
 
 def seed(cur):

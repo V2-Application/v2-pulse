@@ -47,6 +47,7 @@
   // the grid's yellow headings (GRC PEND PO WISE, 07-Dec-2026); matched on the heading text without spaces / dots / dashes
   var YELLOW = { PONO: 1, VNDNM: 1, SEG: 1, DIV: 1, SUBDIV: 1, MAJCAT: 1, INTDELDT: 1, DELIVERYCOUNT: 1 };
   var DIVIDER = "PENDPOQTY";
+  var FITC = "/reports/dynamic/6297b3ba-db95-41b6-b237-12af98ed21f3";   // columns sized to their content (22-Dec-2026)
   function key(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]+/g, ""); }
   function on() {
     for (var i = 0; i < RIDS.length; i++) if (location.pathname.indexOf("/reports/dynamic/" + RIDS[i]) === 0) return true;
@@ -69,6 +70,16 @@
       S + " thead tr.ahx-h th{background:#DDEBF7!important;color:#000!important;font-weight:600!important;text-align:center!important;" +
       "vertical-align:middle!important;white-space:normal!important;overflow-wrap:normal!important;padding:3px 5px 2px!important}" +
       S + " thead tr.ahx-h th.ahx-y{background:#FFFF00!important}" +
+      // COLUMN WIDTH = ITS CONTENT (22-Dec-2026, Pinku on B&M DASHBOARD: "fix column width according to column content"): the
+      // report sets every heading to 58-110 px and the first column to 200 px, so short columns stay wide and long ones are
+      // cut. On html.ahx-fitc (B&M DASHBOARD only) those limits go: a column is as wide as its widest value or its longest
+      // heading word (headings still wrap). A column given its own width (dragged edge, Width / Shrink: .ahx-rs) keeps it.
+      "html.ahx.ahx-fitc main section.card table.data thead th:not(.ahx-rs),html.ahx.ahx-fitc main section.card table.data tbody td:not(.ahx-rs)"
+        + "{min-width:0!important;max-width:none!important;width:auto!important}" +
+      // the first column (SEG › DIV ...) as narrow as its widest row label (22-Dec-2026, user picture: about half its old width)
+      "html.ahx.ahx-fitc main section.card table.data thead tr:first-child>th:first-child:not(.ahx-rs),"
+        + "html.ahx.ahx-fitc main section.card table.data tbody tr>td:first-child:not(.ahx-rs){width:1px!important}" +
+      "html.ahx.ahx-fitc main section.card table.data tbody td:not(.ahx-rs){white-space:nowrap!important}" +
       // EXCEL AUTOFILTER ROW (as GAP REPORTS - FUNCTION WISE): under the headings, a white row with a ▼ box at the right of
       // every column; the heading's own small filter icon is hidden (kept, it still anchors the filter box)
       S + " thead tr.ahx-h th button[title^='Filter']{position:absolute!important;left:0;bottom:0;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;opacity:0!important;pointer-events:none!important}" +
@@ -165,6 +176,7 @@
     if (HS && HS.length) hsSoon();
     var act = on();
     document.documentElement.classList.toggle("ahx", act);
+    document.documentElement.classList.toggle("ahx-fitc", act && location.pathname.indexOf(FITC) === 0);
     if (!act) return;
     var ts = document.querySelectorAll("main section.card table.data");
     for (var i = 0; i < ts.length; i++) {
@@ -192,6 +204,7 @@
       layout(t, hr, natH);
       if (rzOn()) { toolbar(t); winScroll(t); }
       fit(t);
+      if (document.documentElement.classList.contains("ahx-fitc")) stickTops(t);
       var pops = t.tHead.querySelectorAll("th div.card.p-2");
       for (var p = 0; p < pops.length; p++) xlMenu(pops[p]);
     }
@@ -362,7 +375,10 @@
     var rb = null, own = t.tHead.querySelector("tr.ahx-band"), i;
     for (i = 0; i < t.tHead.rows.length; i++) {
       var x = t.tHead.rows[i];
-      if (x !== hr && !x.classList.contains("ahx-fr") && !x.classList.contains("ahx-band")) { rb = x; break; }
+      // 22-Dec-2026 (B&M DASHBOARD moved up and down without end): pulse-bmppt.js's group row (tr.bm-super, FLOOR PENDING) is not
+      // the report's band row - taking it hid it (ahx-bandoff) and put this band above it; pulse-bmppt.js then put its row back
+      // on top, ~4 times a second, the table 19 px taller / shorter each time
+      if (x !== hr && !x.classList.contains("ahx-fr") && !x.classList.contains("ahx-band") && !x.classList.contains("bm-super")) { rb = x; break; }
     }
     var lab = null;
     if (rb) {
@@ -717,6 +733,26 @@
   function hsSoon() { if (!HS_RAF) HS_RAF = requestAnimationFrame(placeAllHs); }
   document.addEventListener("scroll", hsSoon, true);
   window.addEventListener("resize", hsSoon);
+  // HEADING ROWS STACK, NOT OVERLAP (22-Dec-2026, Pinku on B&M DASHBOARD: "fix ui of report move top and bottom"): when the table
+  // scrolls, every heading row sticks right under the rows above it and the frozen TOTAL row under the whole heading. Three
+  // scripts set these tops (the report: headings at its hidden band row's 0 px height; pulse-bmppt.js: by row position, before
+  // this script's own band row; this script: filter row / TOTAL from an older layout), so the headings covered the band
+  // labels, a gap opened above the filter row and TOTAL hid the first rows. Here each top = the real height of the rows
+  // above it, set last and inline-important so it wins. B&M DASHBOARD (html.ahx-fitc) only.
+  function stickTops(t) {
+    var y = 0, rs = t.tHead ? t.tHead.rows : [];
+    for (var r = 0; r < rs.length; r++) {
+      for (var c = 0; c < rs[r].cells.length; c++) {
+        var cell = rs[r].cells[c];
+        if (cell.style.getPropertyValue("top") !== y + "px" || cell.style.getPropertyPriority("top") !== "important") cell.style.setProperty("top", y + "px", "important");
+      }
+      y += rs[r].offsetHeight;
+    }
+    var tot = t.tBodies.length ? t.tBodies[0].rows[0] : null;
+    if (!tot || !tot.classList.contains("ahx-tot") || !tot.cells.length || getComputedStyle(tot.cells[tot.cells.length - 1]).position !== "sticky") return;
+    for (var k = 0; k < tot.cells.length; k++) if (tot.cells[k].style.top !== y + "px") tot.cells[k].style.top = y + "px";
+  }
+
   function look(t, st) {   // the toolbar's settings on the table: rows, icons, filter row, frozen TOTAL row
     var want = { "ahx-rh1": st.rh === 1, "ahx-rh2": st.rh === 2, "ahx-icoff": !!st.ic, "ahx-frh": !!st.fhide };
     for (var k in want) if (t.classList.contains(k) !== want[k]) t.classList.toggle(k, want[k]);

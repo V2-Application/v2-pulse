@@ -113,7 +113,7 @@
         }));
       }
       // 18-Dec-2026 (user: "when user click po's than open all po's report"): a bar opens the PP SAMPLE DETAILED REPORT tab
-      // RESOLVED - NOT APPROVED on that day bucket, with the dashboard's own filters (read by the report's ?ppj=)
+      // REJECTED - NOT APPROVED (was RESOLVED, renamed 22-Dec-2026) on that day bucket, with the dashboard's own filters (read by the report's ?ppj=)
       // (same for "approved but not dispatched to vendor" -> tab APPROVED - NOT DISPATCHED, pp-not-disp)
       function openRpt(code) {
         return function (r) {
@@ -147,7 +147,7 @@
         gt.appendChild(gb);
         grid.appendChild(card("Not sent - days left to GRC date", [single(d.grc.map(function (b) { return { k: b.k, n: b.n, c: b.k === "PAST GRC" ? C.J : C.N }; }), C.N, "POs"), el("div", { style: { height: "8px" } }), gt]));
         grid.appendChild(card("Received by V2 - days since received (POs)", [single(d.recv_age, C.R, "POs")]));
-        if (d.res_age) grid.appendChild(card("PP resolved but not approved - days since received (POs)",
+        if (d.res_age) grid.appendChild(card("PP rejected but not approved - days since received (POs)",
           [single(d.res_age, C.R, "POs", openRpt("pp-resolved")), el("div", { "class": "ppd-hint", text: "Received by V2 or on hold, not approved yet. Click a bar to open its POs." })]));
         if (d.nd_age) grid.appendChild(card("PP approved but not dispatched to vendor - days since approved (POs)",
           [single(d.nd_age, C.A, "POs", openRpt("pp-not-disp")), el("div", { "class": "ppd-hint", text: "Approved, but the PO's T&A stage has not reached \"PP sent by V2 to vendor\" yet. Click a bar to open its POs." })]));
