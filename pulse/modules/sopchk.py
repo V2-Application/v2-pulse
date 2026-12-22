@@ -1510,6 +1510,8 @@ def seed(cur, rid=None):
     mis_pp_explorers.seed(cur)
     from . import mis_ppt_explorers   # PO COMT > PRESENTATION > PRESENTATION DETAILED REPORT, /mis/ppt-report (22-Dec-2026)
     mis_ppt_explorers.seed(cur)
+    from . import mis_vgrt_explorers   # PO COMT > VENDOR GRT > detailed / summary / dashboard, /mis/vgrt-* (22-Dec-2026)
+    mis_vgrt_explorers.seed(cur)
     from . import bgvx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > BGV TRACKER REPORT (15-Dec-2026)
     bgvx.seed(cur)
     from . import docgx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > DOCUMENT COLLECTION TRACKER (15-Dec-2026)
