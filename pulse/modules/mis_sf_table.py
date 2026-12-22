@@ -169,7 +169,10 @@ X_PREFIX = "/api/v1/mis/sf-x"
 X_PAGE = "/mis/sf-explorer"
 _COL_OK = re.compile(r"^[A-Z_][A-Z0-9_]{0,79}$")
 _NUM_T = ("NUMBER", "DECIMAL", "NUMERIC", "INT", "INTEGER", "BIGINT", "SMALLINT", "FLOAT", "DOUBLE", "REAL")
-_CODE_RE = re.compile(r"(^|_)(CD|CODE|ID|NO|YR|YEAR|MONTH|MON|WK|WEEK|SR|SNO|S_NO|SEQ|RANK)$")
+# 22-Dec-2026: + NUMBER - GEN_ART_NUMBER / ARTICLE_NUMBER are codes (a drill level / filter), not values to add up; the DC
+# Generic count click filters T_ST_MJ_GEN_CLR on GEN_ART_NUMBER
+_CODE_RE = re.compile(r"(^|_)(CD|CODE|ID|NO|NUMBER|YR|YEAR|MONTH|MON|WK|WEEK|SR|SNO|S_NO|SEQ|RANK)$")
+_RATIO_RE = re.compile(r"(^|_)(STR|PSF|PCT|PERCENT|RATIO|ACH)$")
 _EX: dict = {}
 _CHK: dict = {}        # name -> when its column list was last compared with Snowflake's
 COL_CHECK_S = 300
@@ -239,7 +242,11 @@ def _build(name: str, raw: tuple | None = None):
     if not dims:   # every column a number: the first one is the drill level
         dims, meas = [meas[0]], meas[1:]
     dims = [d for d in dims if d != "COMPANY"]
-    meas_cols = [{"id": c, "label": label.get(c, c), "fmt": "num", "sql": f"SUM({c})"} for c in meas]
+    # 22-Dec-2026 (Nikhil: T_ST_MJ_GEN_CLR in the ST-ARTICLE layout - TOTAL showed TD STR 26,04,869): a ratio column
+    # (STR, PSF, %, ACH, ratio) is not added up - TOTAL / SUB TOTAL / the tree show the average of its rows. Written as
+    # SUM / COUNT, not AVG, so the engine can still pre-aggregate it (split_aggregates). One row: its own value.
+    meas_cols = [{"id": c, "label": label.get(c, c), "fmt": "num",
+                  "sql": f"SUM({c}) / NULLIF(COUNT({c}), 0)" if _RATIO_RE.search(c) else f"SUM({c})"} for c in meas]
     groups = [{"group": "Values", "cols": meas_cols}] if meas_cols else []
     cat_base = {"groups": groups, "byId": {c["id"]: c for c in meas_cols}, "cols": [c for c, _t, _s in cols]}
     src = _q(tuple(name.split(".")))

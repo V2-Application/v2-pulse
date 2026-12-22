@@ -341,6 +341,17 @@ def add_hv_column(cat, gc):
         cat["cols"] = list(cat["cols"]) + [HV_COL]
 
 
+def _band(p):
+    """The band of a GP-PSF % of the maj-cat's (DFS's TR_NOW__HV_STATUS): D <= 25, VV <= 50, V <= 90, N <= 125, H <= 170, HH <= 200, G above."""
+    return ("CASE " + " ".join(f"WHEN {p} <= {n} THEN '{b}'" for n, b in
+                               ((25, "D"), (50, "VV"), (90, "V"), (125, "N"), (170, "H"), (200, "HH"))) + f" WHEN {p} > 200 THEN 'G' END")
+
+
+def _agree(band):
+    """A band only when TD, L7D and L30D are all in it, else NA."""
+    return f"IFF({band['TD']} = {band['L7D']} AND {band['TD']} = {band['L30D']}, {band['TD']}, 'NA')"
+
+
 def hv_ok(gc, read):
     return bool(gc.state(read) and gc.of.state(read) and all(t._has(f"{w} AVG-GP-PSF") for t in (gc, gc.of) for w in _HV_WINS))
 
@@ -356,15 +367,12 @@ def hv_status(gc, read, a, names, mj_keys):
         return (f"(SELECT {cols} FROM {t.table} QUALIFY ROW_NUMBER() OVER (PARTITION BY {', '.join(keys)}"
                 " ORDER BY SNAPSHOT_DATE DESC, LOAD_TS DESC) = 1)")
 
-    def on(h, keys):
-        return " AND ".join(f"{h}.X_{k} = NVL(TRIM({a}.{names.get(k, k)}), '')" for k in keys)
+    def on(h, keys):   # a name with a "." is already qualified (another table of the query: ST-ARTICLE's pm.NEW_COLOR_CODE)
+        ref = {k: names.get(k, k) if "." in names.get(k, k) else f"{a}.{names.get(k, k)}" for k in keys}
+        return " AND ".join(f"{h}.X_{k} = NVL(TRIM({ref[k]}), '')" for k in keys)
     k1 = [_SRC_COL[k] for k in gc.keys] + ["SEG"]
-    band = {}
-    for w in _HV_WINS:
-        p = f"ROUND(100 * h1.{w} / NULLIF(h2.{w}, 0), 2)"
-        band[w] = "CASE " + " ".join(f"WHEN {p} <= {n} THEN '{b}'" for n, b in
-                                     ((25, "D"), (50, "VV"), (90, "V"), (125, "N"), (170, "H"), (200, "HH"))) + f" WHEN {p} > 200 THEN 'G' END"
-    return (f"IFF({band['TD']} = {band['L7D']} AND {band['TD']} = {band['L30D']}, {band['TD']}, 'NA') AS {HV_COL}",
+    band = {w: _band(f"ROUND(100 * h1.{w} / NULLIF(h2.{w}, 0), 2)") for w in _HV_WINS}
+    return (f"{_agree(band)} AS {HV_COL}",
             f" LEFT JOIN {snap(gc, k1)} h1 ON {on('h1', k1)} LEFT JOIN {snap(gc.of, mj_keys)} h2 ON {on('h2', mj_keys)}")
 
 

@@ -140,6 +140,7 @@ _cache_lock = threading.Lock()
 
 
 _INFLIGHT = {}   # key -> [Event, result, error]: one Snowflake query per key at a time
+_INFLIGHT_WAIT_S = 900   # 15 min: longer than a heavy query takes; only a stuck one is run again
 
 
 def _cached(key, fn):
@@ -155,10 +156,14 @@ def _cached(key, fn):
         if mine:
             slot = _INFLIGHT[key] = [threading.Event(), None, None]
     if not mine:
-        slot[0].wait()
-        if slot[2] is not None:
-            raise slot[2]
-        return slot[1]
+        # never wait without end: if the first caller has not answered within _INFLIGHT_WAIT_S (a cancelled or stuck
+        # query), run the query ourselves as before
+        if slot[0].wait(_INFLIGHT_WAIT_S):
+            if slot[2] is not None:
+                raise slot[2]
+            return slot[1]
+        log.warning("explorer cache: waited %ss for a running query, running it again", _INFLIGHT_WAIT_S)
+        return fn()
     try:
         val = fn()
         slot[1] = val
