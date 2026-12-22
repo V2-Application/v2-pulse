@@ -204,6 +204,7 @@
       layout(t, hr, natH);
       if (rzOn()) { toolbar(t); winScroll(t); }
       fit(t);
+      if (document.documentElement.classList.contains("ahx-fitc")) stickTops(t);
       var pops = t.tHead.querySelectorAll("th div.card.p-2");
       for (var p = 0; p < pops.length; p++) xlMenu(pops[p]);
     }
@@ -729,6 +730,26 @@
   function hsSoon() { if (!HS_RAF) HS_RAF = requestAnimationFrame(placeAllHs); }
   document.addEventListener("scroll", hsSoon, true);
   window.addEventListener("resize", hsSoon);
+  // HEADING ROWS STACK, NOT OVERLAP (22-Dec-2026, Pinku on B&M DASHBOARD: "fix ui of report move top and bottom"): when the table
+  // scrolls, every heading row sticks right under the rows above it and the frozen TOTAL row under the whole heading. Three
+  // scripts set these tops (the report: headings at its hidden band row's 0 px height; pulse-bmppt.js: by row position, before
+  // this script's own band row; this script: filter row / TOTAL from an older layout), so the headings covered the band
+  // labels, a gap opened above the filter row and TOTAL hid the first rows. Here each top = the real height of the rows
+  // above it, set last and inline-important so it wins. B&M DASHBOARD (html.ahx-fitc) only.
+  function stickTops(t) {
+    var y = 0, rs = t.tHead ? t.tHead.rows : [];
+    for (var r = 0; r < rs.length; r++) {
+      for (var c = 0; c < rs[r].cells.length; c++) {
+        var cell = rs[r].cells[c];
+        if (cell.style.getPropertyValue("top") !== y + "px" || cell.style.getPropertyPriority("top") !== "important") cell.style.setProperty("top", y + "px", "important");
+      }
+      y += rs[r].offsetHeight;
+    }
+    var tot = t.tBodies.length ? t.tBodies[0].rows[0] : null;
+    if (!tot || !tot.classList.contains("ahx-tot") || !tot.cells.length || getComputedStyle(tot.cells[tot.cells.length - 1]).position !== "sticky") return;
+    for (var k = 0; k < tot.cells.length; k++) if (tot.cells[k].style.top !== y + "px") tot.cells[k].style.top = y + "px";
+  }
+
   function look(t, st) {   // the toolbar's settings on the table: rows, icons, filter row, frozen TOTAL row
     var want = { "ahx-rh1": st.rh === 1, "ahx-rh2": st.rh === 2, "ahx-icoff": !!st.ic, "ahx-frh": !!st.fhide };
     for (var k in want) if (t.classList.contains(k) !== want[k]) t.classList.toggle(k, want[k]);
