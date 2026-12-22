@@ -279,7 +279,7 @@ class Pack:
                 rows, total, hnote = self._sql_page(s, key, ctx, q, flt, offset, srt, d, pick)
             else:
                 data, hnote = _hcut(s, _apply(s, self._data(s, key, ctx, d), q, flt), pick)
-                sub = _subtotal(s, data) if s["kind"] == "one" and not s.get("nosub") else None   # of the filtered stores, at every level ("nosub": a Retail Support SUMMARY tab, 16-Dec-2026)
+                sub = _subtotal(s, data) if (s["kind"] == "one" or s.get("sub")) and not s.get("nosub") else None   # of the filtered stores, at every level ("nosub": a Retail Support SUMMARY tab, 16-Dec-2026)
                 if lv:
                     data = _rollup(s, data, lv)
                     if sub:
@@ -1660,6 +1660,8 @@ def seed(cur, rid=None):
     itrk.seed(cur)
     from . import docgx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > DOCUMENT COLLECTION TRACKER (15-Dec-2026)
     docgx.seed(cur)
+    from . import bdsd   # BD > MASTER > SD REPORT + SD AREA MISMATCH GAP, territory / zone / region / store wise (22-Dec-2026)
+    bdsd.seed(cur)
     from . import bmtt   # B&M > TASK TRACKER > TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) (16-Dec-2026)
     bmtt.seed(cur)
     try:   # Audit > AUDIT-COCKPIT: link to the CEO-style Audit Cockpit page (audit_cockpit.py), after the Audit folders exist
