@@ -198,13 +198,28 @@ def routers():
     return [e.router for e in EXPLORERS.values()]
 
 
-# ---- library: PO COMT > PRESENTATION (the folder exists, empty, 22-Dec-2026) - one link, the 4 tabs on the page
+# ---- library: PO COMT > PRESENTATION (the folder exists, empty, 22-Dec-2026) - three links, like PO COMT > ASN / PP
 CODE = "ppt-detailed-report"
+REPORTS = [
+    (CODE, "PRESENTATION DETAILED REPORT", "/mis/ppt-report", "report_detail", 10,
+     "The buying portal's PPT -> PO Routing (vendor PRES- and app APP- presentations) as Excel grids, one tab per portal tab: PENDING, "
+     "DONE, ON HOLD, REJECTED - received date, vendor, product, 14-step routing (last done / current status / progress), PO officer, PO, "
+     "lot / process ageing, with filters, sorting and Excel download. Data: daily SRM snapshot (07:00 IST).", ["PPT", "SRM", "Excel"]),
+    # 22-Dec-2026 (user: "create dashboard and summary report also") - pulse/modules/mis_ppt_dashboard.py
+    ("ppt-summary-report", "PRESENTATION SUMMARY REPORT", "/mis/ppt-summary", "report_one", 7,
+     "The portal's Lot Ageing Wise Summary (DIV > SUB DIV: TD done, lot ageing 00-03 / 04-07 / > 07 days) and Process Ageing Wise "
+     "Summary (DIV x the 14 routing steps: process ageing 04-10 / 11-15 / 16+ days) for pending presentations, APPS and GM. Excel. "
+     "Data: daily SRM snapshot (07:00 IST).", ["PPT", "SRM", "Excel", "Summary"]),
+    ("ppt-dashboard", "PRESENTATION DASHBOARD", "/mis/ppt-dashboard", "report_one", 5,
+     "Presentation dashboard: total / pending / done / on hold / rejected PPT cards, status by DIV, pending lot and process ageing, "
+     "pending by routing step, 30-day received / PO created / rejected trend, PPT to PO days by DIV, top vendors pending - filters "
+     "SEGMENT / DIV / PPT SOURCE / SUBMISSION TYPE. Data: daily SRM snapshot (07:00 IST).", ["PPT", "SRM", "Dashboard"]),
+]
 
 
 def seed(cur):
-    # a local run on the live database (PULSE_SKIP_DEPLOY_FOLDERS=1, see pulse/seed.py) must not file the card before the server
-    # has the page - it appears when the deployed server starts
+    # a local run on the live database (PULSE_SKIP_DEPLOY_FOLDERS=1, see pulse/seed.py) must not file the cards before the server
+    # has the pages - they appear when the deployed server starts
     import os
     if os.environ.get("PULSE_SKIP_DEPLOY_FOLDERS") == "1":
         return
@@ -213,15 +228,12 @@ def seed(cur):
     f = cur.fetchone()
     if not f:
         return
-    cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
-                " values (%s, 'PRESENTATION DETAILED REPORT', %s, 'department', 'SOURCING', 'Data Platform', 'link', '/mis/ppt-report',"
-                " %s, 'report_detail') on conflict (code) do update set name = excluded.name, description = excluded.description,"
-                " url = excluded.url, matrix = excluded.matrix returning id",
-                (CODE, "The buying portal's PPT -> PO Routing (vendor PRES- and app APP- presentations) as Excel grids, one tab per "
-                       "portal tab: PENDING, DONE, ON HOLD, REJECTED - received date, vendor, product, 14-step routing (last done / "
-                       "current status / progress), PO officer, PO, lot / process ageing, with filters, sorting and Excel download. "
-                       "Data: daily SRM snapshot (07:00 IST).", ["PPT", "SRM", "Excel"]))
-    rid = cur.fetchone()["id"]
-    cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (f["id"], rid))
-    if not cur.fetchone():
-        cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s, 'report', %s, 10)", (f["id"], rid))
+    for code, name, url, matrix, sort, desc, tags in REPORTS:
+        cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
+                    " values (%s, %s, %s, 'department', 'SOURCING', 'Data Platform', 'link', %s, %s, %s)"
+                    " on conflict (code) do update set name = excluded.name, description = excluded.description, url = excluded.url,"
+                    " matrix = excluded.matrix returning id", (code, name, desc, url, tags, matrix))
+        rid = cur.fetchone()["id"]
+        cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (f["id"], rid))
+        if not cur.fetchone():
+            cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s, 'report', %s, %s)", (f["id"], rid, sort))

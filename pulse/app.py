@@ -910,7 +910,8 @@ def _mis_file(name):
 # the report library only. Opened at their /mis address they go to their report page, which shows them in a frame (?embed=1).
 MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dashboard", "asn-summary": "asn-summary-report",
                  "pp-report": "pp-sample-detailed-report", "pp-dashboard": "pp-sample-dashboard", "pp-summary": "pp-sample-summary-report",   # 16-Dec-2026: + PP SAMPLE (PO COMT > PP)
-                 "ppt-report": "ppt-detailed-report"}   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
+                 "ppt-report": "ppt-detailed-report",
+                 "ppt-summary": "ppt-summary-report", "ppt-dashboard": "ppt-dashboard"}   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
 
 
 @app.get("/mis", include_in_schema=False)

@@ -477,7 +477,9 @@
     { g: "Sourcing", id: "asn-report", path: "/mis/asn-report", label: "ASN DETAILED REPORT", icon: "tree" },   // 16-Dec-2026 Pinku: SRM ASNs - PENDING APPROVAL / ON HOLD / REJECTED / COMPLETED tabs (PO COMT > ASN), GRC PEND PO WISE look
     { g: "Sourcing", id: "asn-summary", path: "/mis/asn-summary", label: "ASN DAILY SUMMARY REPORT", icon: "report" },   // 16-Dec-2026 Pinku: the SRM portal's ASN Daily Report (Division / Sub-Division / User), pages/asn-summary.js
     { g: "Sourcing", id: "asn-dashboard", path: "/mis/asn-dashboard", label: "ASN DASHBOARD", icon: "report" },
-    { g: "Sourcing", id: "ppt-report", path: "/mis/ppt-report", label: "PRESENTATION DETAILED REPORT", icon: "tree" },   // 22-Dec-2026 Pinku: buying portal PPT -> PO Routing - PENDING / DONE / ON HOLD / REJECTED tabs (PO COMT > PRESENTATION)
+    { g: "Sourcing", id: "ppt-report", path: "/mis/ppt-report", label: "PRESENTATION DETAILED REPORT", icon: "tree" },
+    { g: "Sourcing", id: "ppt-summary", path: "/mis/ppt-summary", label: "PRESENTATION SUMMARY REPORT", icon: "report" },   // 22-Dec-2026 Pinku: portal Lot / Process Ageing Wise Summary, pages/ppt-summary.js
+    { g: "Sourcing", id: "ppt-dashboard", path: "/mis/ppt-dashboard", label: "PRESENTATION DASHBOARD", icon: "report" },   // 22-Dec-2026 Pinku: pages/ppt-dashboard.js   // 22-Dec-2026 Pinku: buying portal PPT -> PO Routing - PENDING / DONE / ON HOLD / REJECTED tabs (PO COMT > PRESENTATION)
     { g: "Sourcing", id: "pp-report", path: "/mis/pp-report", label: "PP SAMPLE DETAILED REPORT", icon: "tree" },   // 16-Dec-2026 Pinku: SRM PP Sample Approval - 6 portal tabs (PO COMT > PP)
     { g: "Sourcing", id: "pp-summary", path: "/mis/pp-summary", label: "PP SAMPLE SUMMARY REPORT", icon: "report" },   // 16-Dec-2026 Pinku: pages/pp-summary.js
     { g: "Sourcing", id: "pp-dashboard", path: "/mis/pp-dashboard", label: "PP SAMPLE DASHBOARD", icon: "report" },   // 16-Dec-2026 Pinku: pages/pp-dashboard.js   // 16-Dec-2026 Pinku: SRM ASN dashboard - KPI cards and charts (PO COMT > ASN, One liner), pages/asn-dashboard.js
@@ -547,7 +549,7 @@
   MIS.VISIBLE = ["preset-library", "stmj-explorer", "inv-vert-explorer", "inv-grid-explorer", "st-art-explorer", "day-trend-explorer", "dfs-explorer", "dt-rxl-summary", "po-var-explorer", "stmj-gap", "display-gap", "sales-gap", "dc-mj", "dc-gen", "pd-nomfab", "scm-summary", "alc-st-gen-clr"];   // 23-Nov-2026: + DC Maj-cat / DC Generic   // + ST-ARTICLE 6-Nov-2026
   // 25-Nov-2026 piyush (Nikhil): pages that open only by their own link, with no sidebar tab - the Allocation / Planning explorers
   // (13-Nov) and the 3 T&A pages, which open from V2Pulse B&M > T&A
-  MIS.LINK_ONLY = ["asn-report", "asn-dashboard", "asn-summary", "ppt-report", "pp-report", "pp-dashboard", "pp-summary", "alc-explorer", "pln-explorer", "stk-plan-explorer", "stk-plan-dc", "stk-plan-mrst-gap-fix", "stk-plan-mrst-gap-qty", "stk-plan-mrst-gap-contb", "stk-plan-mrst-gap-dfixmdl", "stk-plan-mrst-gap-dfixmdlpct", "stk-plan-mrst-gap-dfixl7d", "stk-plan-mrst-gap-dfixl7dpct", "stk-plan-mrst-gap-dfixinst", "stk-plan-mrst-gap-dqtymdl", "stk-plan-mrst-gap-dqtyauto", "stk-plan-mrst-gap-dqtylysp", "stk-plan-mrdc-gap-gnd", "stk-plan-mrdc-gap-qty", "stk-plan-mrdc-gap-fill", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "audit-scrap-summary", "hr-retail", "hr-gap", "hr-manpower-plan", "hr-attrition-gap", "hr-seat-gap", "vendor-perf", "hr-gender-ratio", "fbcj-entry-gap", "gnd-gap", "space-sale-gap", "hr-smasm-gap", "hr-bgv-gap", "hr-local-bgv", "hr-salary-gap", "hr-recruit", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise", "pd-prod-styles", "vendor-ppt", "ppt-gap"];
+  MIS.LINK_ONLY = ["asn-report", "asn-dashboard", "asn-summary", "ppt-report", "ppt-summary", "ppt-dashboard", "pp-report", "pp-dashboard", "pp-summary", "alc-explorer", "pln-explorer", "stk-plan-explorer", "stk-plan-dc", "stk-plan-mrst-gap-fix", "stk-plan-mrst-gap-qty", "stk-plan-mrst-gap-contb", "stk-plan-mrst-gap-dfixmdl", "stk-plan-mrst-gap-dfixmdlpct", "stk-plan-mrst-gap-dfixl7d", "stk-plan-mrst-gap-dfixl7dpct", "stk-plan-mrst-gap-dfixinst", "stk-plan-mrst-gap-dqtymdl", "stk-plan-mrst-gap-dqtyauto", "stk-plan-mrst-gap-dqtylysp", "stk-plan-mrdc-gap-gnd", "stk-plan-mrdc-gap-qty", "stk-plan-mrdc-gap-fill", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "audit-scrap-summary", "hr-retail", "hr-gap", "hr-manpower-plan", "hr-attrition-gap", "hr-seat-gap", "vendor-perf", "hr-gender-ratio", "fbcj-entry-gap", "gnd-gap", "space-sale-gap", "hr-smasm-gap", "hr-bgv-gap", "hr-local-bgv", "hr-salary-gap", "hr-recruit", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise", "pd-prod-styles", "vendor-ppt", "ppt-gap"];
   MIS.HOME = "/mis/stmj-explorer";
   // path -> page id (+ params). Sub-pages: /mis/r/<slug>, /mis/inv-reports/r/<slug>, /mis/day-trend-reports/r/<slug>, /mis/tna/r/<slug>.
   MIS.route = function (path) {
@@ -783,7 +785,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261217adplive2-stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1-stsz1-pp4-plnaf1-prgrd1-pprej2-pptr1";
+  var PAGES_V = "20261217adplive2-stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1-stsz1-pp4-plnaf1-prgrd1-pprej2-pptr2";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {
