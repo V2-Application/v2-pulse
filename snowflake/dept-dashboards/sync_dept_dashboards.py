@@ -43,6 +43,10 @@ SKIP_DIRS = {"OLD", "PROOF"}
 # not the drafts in people's own folders (17-MY-FOLDER). Added 16-Dec-2026.
 ONLY_FILES = {"PROJECT PLANNING": (r"\\file\02-RETAIL SUPPORT\00-DEPARTMENT\04-PROJECT PLANNING\02-MOTHER DASHBOARD",
                                    {"PLANNING DASHBOARD.XLSX"})}
+# Departments whose folder keeps its archive in a sub-folder the OLD / PROOF rule does not catch: only the files right in
+# the listed folder are loaded, no sub-folder. DC SHED-C VENDOR GRT keeps ~210 old monthly files (60 MB) in "00-OLD FILE";
+# Pulse (PULSE.V_DC_VENDOR_GRT) reads only the current month's file. Added 22-Dec-2026.
+TOP_ONLY = {"DC SHED-C VENDOR GRT": r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\05- CLA\02-REPORTS\01-DAILY\04-VENDOR GRT"}
 EXCEL = {".xlsx", ".xlsm", ".xlsb"}
 MAX_COLS = 400  # some sheets report 16,000+ used columns; real data never goes past a few dozen
 BATCH = 5000         # rows per INSERT into the staging table
@@ -74,7 +78,10 @@ def excel_files(folder):
 
 
 def wanted(dept, path):
-    """False for a file of a limited department (ONLY_FILES) that Pulse does not read."""
+    """False for a file of a limited department (ONLY_FILES, TOP_ONLY) that Pulse does not read."""
+    top = TOP_ONLY.get(dept)
+    if top is not None:
+        return str(Path(path).parent).rstrip("\\").upper() == top.rstrip("\\").upper()
     rule = ONLY_FILES.get(dept)
     if rule is None:
         return True

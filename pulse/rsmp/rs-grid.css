@@ -27,6 +27,8 @@
 #wrap td .rs-cl { -webkit-line-clamp:1 !important }   /* long text: one line then "...", the whole of it on click - every row one height */
 #wrap thead th.rs-hl .hd { justify-content:flex-start; text-align:left; margin-right:auto; margin-left:0 }
 #wrap thead th.rs-hr .hd { justify-content:flex-end; text-align:right; margin-left:auto; margin-right:0 }
+#wrap thead th.rs-hc .hd { justify-content:center; text-align:center; margin:0 auto }   /* 22-Dec-2026: centred columns ("al": "c") */
+#wrap thead th.rs-hc { text-align:center }
 #wrap thead th.rs-hl { text-align:left }
 #wrap thead th.rs-hr { text-align:right }
 

@@ -1,5 +1,5 @@
 // VENDOR GRT SUMMARY REPORT (22-Dec-2026, Pinku: "create dashboard, summary report, detailed report inside vender grt under po comt")
-// - PO COMT > VENDOR GRT. The Kolkata DC vendor GRT register (CLA team Excel) in three tables:
+// - PO COMT > VENDOR GRT. The Kolkata DC and Shed-C DC vendor GRT registers (CLA team Excel; filter DC) in three tables:
 //   DIV WISE SUMMARY            DIV > SUB DIV: dispatch pending / dispatch done GRT lines, box, qty, value, total
 //   PENDING AGEING WISE SUMMARY DIV > SUB DIV: pending lines by days since handover to CLA, pending value, max days
 //   VENDOR WISE PENDING SUMMARY vendor: city, oldest handover, lines, GRT box / qty / value, ageing buckets, max days
@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   var M = window.MIS, el = M.el, API = "/api/v1/mis/vgrt-summary";
-  var FL = [["div", "DIV"], ["city", "CITY"], ["reason", "REASON GROUP"]];
+  var FL = [["dc", "DC"], ["div", "DIV"], ["city", "CITY"], ["reason", "REASON GROUP"]];
   var BK = { a07: "vgs-g", a15: "vgs-y", a30: "vgs-o", agt30: "vgs-r" };
 
   function css() {
@@ -55,7 +55,7 @@
       var st = { div: "", city: "", reason: "" }, saved = M.store && M.store.get("vgrtsum1.state");
       if (saved && typeof saved === "object") Object.keys(st).forEach(function (k) { if (typeof saved[k] === typeof st[k]) st[k] = saved[k]; });
       FL.forEach(function (x) { var v = M.qs && M.qs(x[0]); if (v) st[x[0]] = v; });
-      M.setHeader({ title: "VENDOR GRT SUMMARY REPORT", sub: "Kolkata DC vendor GRT register: dispatch pending vs dispatch done by DIV, pending ageing (days since handover to CLA) and vendor wise pending GRT.",
+      M.setHeader({ title: "VENDOR GRT SUMMARY REPORT", sub: "Kolkata DC and Shed-C DC vendor GRT registers: dispatch pending vs dispatch done by DIV, pending ageing (days since handover to CLA) and vendor wise pending GRT.",
         actions: [], tiles: [], crumbs: [{ label: "PO COMT › VENDOR GRT", href: "/" }, { label: "VENDOR GRT SUMMARY REPORT", href: "/mis/vgrt-summary" }] });
       var data = null, bar = el("div", { "class": "vgs-bar" }), sel = {};
       FL.forEach(function (x) {
@@ -149,7 +149,7 @@
         });
         asof.textContent = "File saved " + (data.saved || "-") + " IST · copied " + (data.loaded || "-") + " IST";
         drawDiv(); drawAge(); drawVen();
-        note.innerHTML = "<b>Data</b>: the Kolkata DC vendor GRT register kept by the CLA team (KOLKATA DC VENDOR GRT REPORT Excel, sheets VENDOR GRT DISPATCH PENDING / DONE), " +
+        note.innerHTML = "<b>Data</b>: the vendor GRT registers kept by the DC CLA teams (Kolkata DC: KOLKATA DC VENDOR GRT REPORT Excel; Shed-C DC: VENDOR GRT DISP PENDING-&lt;month&gt; Excel; sheets dispatch pending / dispatch done), " +
           "copied to Snowflake at 10:00 and 18:30 IST - changes saved in the Excel show here after the next copy. One line = one GRT line of the sheet. " +
           "<b>DAYS SINCE HANDOVER TO CLA</b> = today minus HANDOVER DT. <b>REASON GROUP</b> = the GRT REASON text grouped by its first keyword (wrong / different article, colour, damage, ...).";
       }

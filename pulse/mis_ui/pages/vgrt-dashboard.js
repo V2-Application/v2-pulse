@@ -1,7 +1,7 @@
 // VENDOR GRT DASHBOARD (22-Dec-2026, Pinku: "create dashboard, summary report, detailed report inside vender grt under po comt")
-// - PO COMT > VENDOR GRT. The Kolkata DC vendor GRT register (CLA team Excel) at a glance: KPI cards (total / dispatch pending /
+// - PO COMT > VENDOR GRT. The Kolkata DC and Shed-C DC vendor GRT registers (CLA team Excel; filter DC) at a glance: KPI cards (total / dispatch pending /
 // dispatch done / pending value / vendors pending), status by DIV, pending ageing, dispatch TAT, 12-month handover vs dispatch,
-// GRT reason groups, pending value by city, top vendors pending. Filters DIV / CITY / REASON GROUP; a click on a DIV or reason
+// GRT reason groups, pending value by city, top vendors pending. Filters DC / DIV / CITY / REASON GROUP; a click on a DIV or reason
 // filters the page, a card opens its tab of the detailed report. Server pulse/modules/mis_vgrt_dashboard.py
 // (GET /api/v1/mis/vgrt-dashboard). Shown inside its report page (?embed=1). Same look as ppt-dashboard.js (own class prefix vgd-).
 (function () {
@@ -9,8 +9,8 @@
   var M = window.MIS, el = M.el, API = "/api/v1/mis/vgrt-dashboard";
   var C = { P: "#F59E0B", D: "#059669", V: "#DC2626", T: "#1F3864", B: "#0EA5E9" };
   var NAME = { P: "Dispatch pending", D: "Dispatch done" };
-  var FL = [["div", "DIV"], ["city", "CITY"], ["reason", "REASON GROUP"]];
-  var RPT = "/reports/view/vgrt-detailed-report";
+  var FL = [["dc", "DC"], ["div", "DIV"], ["city", "CITY"], ["reason", "REASON GROUP"]];
+  var RPT = "/reports/view/vgrt-detailed-report", RPT_S = "/reports/view/grt-detailed-report", DCNOW = "";   // Kolkata / Shed-C
 
   function css() {
     if (document.getElementById("vgd-css")) return;
@@ -60,14 +60,17 @@
   function d1(v) { return v === null || v === undefined ? "–" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: 1 }); }
   // rupees: lakh above 1 lakh (₹ 17.2 L), else whole rupees
   function rs(v) { v = Number(v || 0); return v >= 100000 ? "₹ " + (v / 100000).toLocaleString("en-IN", { maximumFractionDigits: 1 }) + " L" : "₹ " + n(v); }
-  function openTab(code) { (window.top || window).location.href = RPT + "?rpt=" + code; }
+  function openTab(code) {
+    var s = DCNOW === "SHED-C";
+    (window.top || window).location.href = (s ? RPT_S : RPT) + "?rpt=" + (s ? code.replace(/^vgrt-/, "grt-") : code);
+  }
 
   M.page("vgrt-dashboard", {
     render: function (ctx) {
       css();
       var f = {}, data = null;
       FL.forEach(function (x) { var v = M.qs && M.qs(x[0]); if (v) f[x[0]] = v; });
-      M.setHeader({ title: "VENDOR GRT DASHBOARD", sub: "Kolkata DC vendor GRT register at a glance - dispatch pending and dispatch done GRT, ageing, dispatch TAT, reasons and vendors. Click a DIV or reason to filter, a card to open its tab.",
+      M.setHeader({ title: "VENDOR GRT DASHBOARD", sub: "Kolkata DC and Shed-C DC vendor GRT registers at a glance - dispatch pending and dispatch done GRT, ageing, dispatch TAT, reasons and vendors. Click a DIV or reason to filter, a card to open its tab.",
         actions: [], tiles: [], crumbs: [{ label: "PO COMT › VENDOR GRT", href: "/" }, { label: "VENDOR GRT DASHBOARD", href: "/mis/vgrt-dashboard" }] });
       var sel = {}, bar = el("div", { "class": "vgd-bar" });
       FL.forEach(function (x) {
@@ -83,7 +86,7 @@
       reset.addEventListener("click", function () { f = {}; load(); });
       refresh.addEventListener("click", function () { load(true); });
       sum.addEventListener("click", function () { (window.top || window).location.href = "/reports/view/vgrt-summary-report"; });
-      open.addEventListener("click", function () { (window.top || window).location.href = RPT; });
+      open.addEventListener("click", function () { (window.top || window).location.href = DCNOW === "SHED-C" ? RPT_S : RPT; });
       [el("span", { "class": "sp" }), asof, reset, refresh, sum, open].forEach(function (x) { bar.appendChild(x); });
       var kpis = el("div", { "class": "vgd-kpis" }), grid = el("div", { "class": "vgd-grid" }), note = el("div", { "class": "vgd-note" });
       ctx.main.appendChild(el("div", { "class": "vgd" }, [bar, kpis, grid, note]));
@@ -160,11 +163,12 @@
         vt.appendChild(vb);
         grid.appendChild(card("Top 10 vendors - dispatch pending (oldest first)", [vt]));
         var act = FL.filter(function (x) { return f[x[0]]; }).map(function (x) { return x[1] + " = " + f[x[0]]; });
-        note.textContent = (act.length ? "Filtered: " + act.join(" · ") + ". " : "") + "Data: Kolkata DC vendor GRT register kept by the CLA team (KOLKATA DC VENDOR GRT REPORT Excel, " +
-          "sheets VENDOR GRT DISPATCH PENDING / DONE), copied to Snowflake at 10:00 and 18:30 IST (PULSE.V_DC_VENDOR_GRT). One line = one GRT line of the sheet. " +
+        note.textContent = (act.length ? "Filtered: " + act.join(" · ") + ". " : "") + "Data: the vendor GRT registers kept by the DC CLA teams (Kolkata DC: KOLKATA DC VENDOR GRT REPORT Excel; Shed-C DC: VENDOR GRT DISP PENDING-<month> Excel), " +
+          "sheets dispatch pending / dispatch done), copied to Snowflake at 10:00 and 18:30 IST (PULSE.V_DC_VENDOR_GRT). One line = one GRT line of the sheet. " +
           "Days pending = today minus HANDOVER DT; TAT = DISPATCH DATE minus HANDOVER DT. Reason groups come from the GRT REASON text.";
       }
       function load(fresh) {
+        DCNOW = f.dc || "";
         var q = FL.filter(function (x) { return f[x[0]]; }).map(function (x) { return x[0] + "=" + encodeURIComponent(f[x[0]]); });
         if (fresh) q.push("refresh=1");
         return M.get(API + (q.length ? "?" + q.join("&") : "")).then(function (d) { if (!ctx.alive()) return; data = d; draw(); })

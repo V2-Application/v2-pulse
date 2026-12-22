@@ -1,16 +1,21 @@
-"""VENDOR GRT DETAILED REPORT - the Kolkata DC's vendor GRT register (CLA team Excel) as MIS Excel grids, one tab per sheet
+"""VENDOR GRT DETAILED REPORT - the DCs' vendor GRT registers (CLA team Excel: Kolkata DC, Shed-C DC) as MIS Excel grids
 (22-Dec-2026, user: "i have this report \\\\10.200.0.10\\dc kolkata\\...\\10- VENDOR GRT\\KOLKATA DC VENDOR GRT REPORT-2026-FINAL.xlsx
 there are 2 report file Vender grt dispatch pending and Vender grt dispatch Done create dashboard, summary report, detailed report
-inside vender grt under po comt"). Page /mis/vgrt-report?rpt=<code>, built like the PRESENTATION DETAILED REPORT (mis_ppt_explorers):
+inside vender grt under po comt"; then the Shed-C DC: "\\\\10.100.102.3\\dc\\02-SHED-C\\...\\04-VENDOR GRT\\
+VENDOR GRT DISP PENDING-DEC-2026.xlsb kindly do it now"; then "i want to a separte link vgrt and grt"): one report per DC,
+one tab per status - /mis/vgrt-report?rpt=vgrt-pending|vgrt-done = KOLKATA DC, /mis/grt-report?rpt=grt-pending|grt-done =
+SHED-C DC. Built like the PRESENTATION DETAILED REPORT (mis_ppt_explorers):
 
     vgrt-pending  DISPATCH PENDING  handed over to CLA, not sent back to the vendor  DAYS PENDING = handover to CLA -> today
     vgrt-done     DISPATCH DONE     sent back to the vendor                          DISPATCH TAT = handover to CLA -> dispatch
 
-One row per GRT line of the sheet (a GRT NO can repeat). GATE ENTRY TO TODAY / TO DISPATCH = days from the gate entry date.
+One row per GRT line of the sheet (a GRT NO can repeat). The summary / dashboard (mis_vgrt_dashboard) cover both DCs (DC filter). GATE ENTRY TO TODAY / TO DISPATCH = days from the gate entry date.
 
 DATA: PULSE.V_DC_VENDOR_GRT (snowflake/vendor-grt/01_v_dc_vendor_grt.sql) = the two sheets read by heading name from
 BRONZE.DEPT_DASHBOARD_RAW, which the dept-dashboard copier fills at 10:00 and 18:30 IST from the share folder
-(snowflake/dept-dashboards, MASTER.xlsx department 'DC KOLKATA VENDOR GRT'). The newest copy of the file is shown.
+(snowflake/dept-dashboards, MASTER.xlsx departments 'DC KOLKATA VENDOR GRT', 'DC SHED-C VENDOR GRT'). The newest copy of
+each file is shown (Shed-C: only its newest monthly file). Shed-C's register has no gate entry no. / MAJ CAT / PO / inward
+box-qty-value (blank / NOT GIVEN); its DATE is shown as G.E DATE and REC-DT (received by CLA) as HANDOVER DT.
 
 LIBRARY: PO COMT > VENDOR GRT > "VENDOR GRT DETAILED REPORT" (seed() below, run at start-up from sopchk.seed; only into the
 existing VENDOR GRT folder, and not on a local run with PULSE_SKIP_DEPLOY_FOLDERS=1)."""
@@ -50,14 +55,27 @@ def reason_group(text):
     return "OTHER"
 
 
-# code, tab, WHERE, AGE heading, AGE SQL (days), GATE ENTRY AGE heading, its SQL
-RPTS = [
-    ("vgrt-pending", "DISPATCH PENDING", "g.STATUS = 'PENDING'", "DAYS PENDING (HANDOVER TO TODAY)",
+# one report per DC: page id (/mis/<page>), DC value, tab code prefix, name, settings table part, columns always blank there,
+# heading changes (Shed-C's register has DATE, not a gate entry no. / date, and REC-DT = received by CLA)
+DCS = [
+    ("vgrt-report", "KOLKATA", "vgrt", "KOLKATA DC", "", set(), {}),
+    ("grt-report", "SHED-C", "grt", "SHED-C DC", "SHEDC_",
+     {"GE_NO", "MAJ_CAT", "PO_NO", "CONTACT_NO", "GST_NO", "m_box", "m_qty", "m_val", "PROOF_VIDEO", "PROOF_PIC"},
+     {"GE_DT": "DATE", "HANDOVER_DT": "REC-DT (CLA)", "HO_TO_CLA": "FINAL HO STATUS", "REMARKS": "REMARKS / CANCEL APPROVAL",
+      "STATUS_REMARK": "CLA STATUS", "BILTY_NO": "LR / BILTY - TPT - VEHICLE", "{GE_AGE}": "{GE_AGE}"}),
+]
+# tab suffix, tab, WHERE, AGE heading, AGE SQL (days), GATE ENTRY AGE heading, its SQL
+TABS = [
+    ("pending", "DISPATCH PENDING", "g.STATUS = 'PENDING'", "DAYS PENDING (HANDOVER TO TODAY)",
      "GREATEST(0, DATEDIFF('day', g.HANDOVER_DT, td.D))", "GATE ENTRY TO TODAY (DAYS)", "GREATEST(0, DATEDIFF('day', g.GE_DATE, td.D))"),
-    ("vgrt-done", "DISPATCH DONE", "g.STATUS = 'DONE'", "DISPATCH TAT (HANDOVER TO DISPATCH)",
+    ("done", "DISPATCH DONE", "g.STATUS = 'DONE'", "DISPATCH TAT (HANDOVER TO DISPATCH)",
      "GREATEST(0, DATEDIFF('day', g.HANDOVER_DT, g.DISPATCH_DT))", "GATE ENTRY TO DISPATCH (DAYS)",
      "GREATEST(0, DATEDIFF('day', g.GE_DATE, g.DISPATCH_DT))"),
 ]
+# Shed-C: DATE (the GRT date) instead of the gate entry date
+GE_LAB = {"SHED-C": {"GATE ENTRY TO TODAY (DAYS)": "DATE TO TODAY (DAYS)", "GATE ENTRY TO DISPATCH (DAYS)": "DATE TO DISPATCH (DAYS)"}}
+RPTS = [(f"{d[2]}-{t[0]}", t[1], f"g.DC = '{d[1]}' AND {t[2]}", t[3], t[4], GE_LAB.get(d[1], {}).get(t[5], t[5]), t[6], d)
+        for d in DCS for t in TABS]
 AGE_BKT_SQL = ("CASE WHEN AGE IS NULL THEN 'NO DATE' WHEN AGE <= 3 THEN '0-3 DAYS' WHEN AGE <= 7 THEN '4-7 DAYS' "
                "WHEN AGE <= 15 THEN '8-15 DAYS' WHEN AGE <= 30 THEN '16-30 DAYS' ELSE '> 30 DAYS' END")
 
@@ -106,7 +124,7 @@ ITEMS = [
     ("d", "AGE_BKT", "AGE BUCKET", AG),
 ]
 # columns a tab leaves out (always blank there)
-OMIT = {"vgrt-pending": {"DISPATCH_DT", "BILTY_NO"}, "vgrt-done": set()}
+OMIT = {"pending": {"DISPATCH_DT", "BILTY_NO"}, "done": set()}   # per tab; plus the DC's own blanks (DCS)
 OUTLINE = ["_d_GE_NO", "_d_CONTACT_NO", "_d_GST_NO", "_d_BILL_NO", "m_box", "m_qty", "m_val", "_d_PROOF_VIDEO", "_d_PROOF_PIC",
            "_d_REMARKS"]
 YELLOW = {"_d_GRT_NO", "_d_VENDOR_NM", "_d_MAJ_CAT", "m_gqty", "m_gval", "_d_GRT_REASON", "_d_HANDOVER_DT", "_d_DISPATCH_DT", "m_age"}
@@ -123,13 +141,18 @@ CELL = {"bg": "#FFFFFF", "fc": "#000000", "al": "c"}
 LEFT = re.compile(r"(_NM|GRT_REASON|APPROVED_BY|REMARKS)$")
 
 
-def _items(code):
-    return [x for x in ITEMS if x[1] not in OMIT[code]]
+def _items(code, dc):
+    skip = OMIT[code.split("-")[-1]] | dc[5]
+    lab = dc[6]
+    return [(x[0], x[1], lab.get(x[1], x[2])) + tuple(x[3:]) if x[0] == "d" else x for x in ITEMS if x[1] not in skip]
 
 
-def _make(code, tab, where, age_lab, age_sql, ge_lab, ge_sql):
+def _make(code, tab, where, age_lab, age_sql, ge_lab, ge_sql, dc):
+    page, _dcv, _pfx, dc_name, cfg_part = dc[:5]
     src = _src(where, age_sql, ge_sql)
-    items = _items(code)
+    items = _items(code, dc)
+    levels = collections.OrderedDict((k, v) for k, v in LEVELS.items()
+                                     if not (v[1] == "MAJ_CAT" and "MAJ_CAT" in dc[5]))
     dims = [(x[1], x[2]) for x in items if x[0] == "d"]
     meas = [{"id": x[1], "col": x[2], "label": x[3].replace("{AGE}", age_lab).replace("{GE_AGE}", ge_lab), "kind": "measure",
              "fmt": "q", "qty": False, "sql": x[5], "band": x[4], "shown": True} for x in items if x[0] == "m"]
@@ -140,8 +163,8 @@ def _make(code, tab, where, age_lab, age_sql, ge_lab, ge_sql):
         for m in meas:
             groups.setdefault(m["band"], []).append({"id": m["id"], "label": m["label"], "fmt": m["fmt"], "sql": m["sql"]})
         gl = [{"group": g, "cols": cs} for g, cs in groups.items()]
-        cols = sorted({m["col"] for m in meas} | {c for c, _l in dims} | {v[1] for v in LEVELS.values()}
-                      | {v[2] for v in LEVELS.values() if v[2]} | {"LAST_REFRESHED", "FILE_SAVED", "TD", "XL_ROW"})
+        cols = sorted({m["col"] for m in meas} | {c for c, _l in dims} | {v[1] for v in levels.values()}
+                      | {v[2] for v in levels.values() if v[2]} | {"LAST_REFRESHED", "FILE_SAVED", "TD", "XL_ROW"})
         return {"groups": gl, "byId": {c["id"]: c for g in gl for c in g["cols"]}, "cols": cols}
 
     def meta(refresh=False):
@@ -152,7 +175,7 @@ def _make(code, tab, where, age_lab, age_sql, ge_lab, ge_sql):
         ref, td = str(ref or ""), str(td or "")[:10]
         ready = {"run_id": ref or td, "as_of": td, "status": "OK", "started_at": None, "finished_at": ref,
                  "rows": int(n or 0), "requested_by": None, "build_id": f"{ref}:{int(n or 0)}"}
-        note = (f"VENDOR GRT - {tab}: the Kolkata DC vendor GRT register (CLA team Excel, sheet VENDOR GRT {tab}), one row per GRT "
+        note = (f"VENDOR GRT - {dc_name} - {tab}: the {dc_name} vendor GRT register (CLA team Excel), one row per GRT "
                 f"line. File saved {saved or '-'} IST, copied to Snowflake {ref or '-'} IST (copier runs 10:00 and 18:30 IST). "
                 f"{age_lab} in days (IST).")
         val = {"ready": ready, "latest": ready, "history": [ready], "cat": catalogue(), "notices": [note]}
@@ -160,18 +183,18 @@ def _make(code, tab, where, age_lab, age_sql, ge_lab, ge_sql):
         return val
 
     ex = Explorer(
-        key=code, prefix=f"/api/v1/mis/vgrt-report/{code}", name=f"VENDOR GRT - {tab}", read=_read, connect=_connect,
-        meta=meta, source=lambda ready: src, source_label="PULSE.V_DC_VENDOR_GRT (Kolkata DC vendor GRT Excel, copied 10:00 / 18:30 IST)",
-        levels=LEVELS,
-        presets={"store": ["DIV", "SUB_DIV", "MAJ_CAT", "GRT"], "product": ["VENDOR", "GRT"]},
-        cfg_table=f"{SCH}.VGRT_RPT_CFG_" + code[5:].upper(),   # made by the engine on an admin's first save
+        key=code, prefix=f"/api/v1/mis/{page}/{code}", name=f"VENDOR GRT - {dc_name} - {tab}", read=_read, connect=_connect,
+        meta=meta, source=lambda ready: src, source_label=f"PULSE.V_DC_VENDOR_GRT ({dc_name} vendor GRT Excel, copied 10:00 / 18:30 IST)",
+        levels=levels,
+        presets={"store": [k for k in ("DIV", "SUB_DIV", "MAJ_CAT", "GRT") if k in levels], "product": ["VENDOR", "GRT"]},
+        cfg_table=f"{SCH}.VGRT_RPT_CFG_{cfg_part}" + code.split("-")[-1].upper(),   # made by the engine on an admin's first save
         default_cols=[m["id"] for m in meas],
         tile_sql={"T_N": "SUM(LINES)", "T_V": "COUNT(DISTINCT VENDOR_CODE)", "T_Q": "SUM(GRT_QTY)",
                   "T_VAL": "SUM(GRT_VALUE)", "T_A": "ROUND(AVG(AGE), 0)"},
         grain=["GRT_NO", "XL_ROW"], first_dims=dims,   # XL_ROW: a GRT NO can be on two lines (two gate entries / POs) unique_grain=False, detail_levels=[],
-        level_order={k: "1" for k in LEVELS},
+        level_order={k: "1" for k in levels},
         search=["GRT", "VENDOR", "MAJ_CAT"], rank_sql="SUM(GRT_VALUE)",
-        sort_re=r"^m_(age|geage|gval|gqty)$", file_stem="VENDOR_GRT_" + code[5:].upper())
+        sort_re=r"^m_(age|geage|gval|gqty)$", file_stem=("VENDOR_GRT_" if cfg_part == "" else "VENDOR_GRT_SHEDC_") + code.split("-")[-1].upper())
     engine_config = ex.config
 
     def layout():
@@ -226,18 +249,23 @@ def routers():
 # ---- library: PO COMT > VENDOR GRT (the folder exists, empty, 22-Dec-2026) - three links, like PO COMT > PRESENTATION
 CODE = "vgrt-detailed-report"
 REPORTS = [
-    (CODE, "VENDOR GRT DETAILED REPORT", "/mis/vgrt-report", "report_detail", 10,
+    (CODE, "VENDOR GRT DETAILED REPORT - KOLKATA DC", "/mis/vgrt-report", "report_detail", 10,
      "Kolkata DC vendor GRT register (CLA team Excel) as Excel grids, one tab per sheet: DISPATCH PENDING and DISPATCH DONE - gate "
      "entry, product, vendor, bill / PO, GRT box / qty / value, reason, approval, handover to CLA, dispatch, days pending / dispatch "
      "TAT, with filters, sorting and Excel download. Data: the Excel file, copied to Snowflake at 10:00 and 18:30 IST.",
      ["GRT", "DC", "Excel"]),
+    ("grt-detailed-report", "VENDOR GRT DETAILED REPORT - SHED-C DC", "/mis/grt-report", "report_detail", 11,
+     "Shed-C DC vendor GRT register (CLA team Excel, VENDOR GRT DISP PENDING-<month> file) as Excel grids, one tab per sheet: "
+     "DISPATCH PENDING and DISPATCH DONE - product, vendor, bill, GRT box / qty / value, reason, approval, received by CLA, "
+     "dispatch, days pending / dispatch TAT, with filters, sorting and Excel download. Data: the Excel file, copied to Snowflake "
+     "at 10:00 and 18:30 IST.", ["GRT", "DC", "Excel"]),
     ("vgrt-summary-report", "VENDOR GRT SUMMARY REPORT", "/mis/vgrt-summary", "report_one", 7,
      "Vendor GRT summary: DIV > SUB DIV pending vs dispatched (lines, box, qty, value), pending ageing (days since handover to CLA) "
-     "and vendor wise pending GRT. Excel. Data: Kolkata DC vendor GRT Excel, copied at 10:00 and 18:30 IST.",
+     "and vendor wise pending GRT. Excel. Data: Kolkata DC and Shed-C DC vendor GRT Excel, copied at 10:00 and 18:30 IST.",
      ["GRT", "DC", "Excel", "Summary"]),
     ("vgrt-dashboard", "VENDOR GRT DASHBOARD", "/mis/vgrt-dashboard", "report_one", 5,
      "Vendor GRT dashboard: total / dispatch pending / dispatch done GRT cards, status by DIV, pending ageing, dispatch TAT, monthly "
-     "handover vs dispatch trend, GRT reasons, top vendors pending - filters DIV / CITY / REASON. Data: Kolkata DC vendor GRT Excel, "
+     "handover vs dispatch trend, GRT reasons, top vendors pending - filters DC / DIV / CITY / REASON. Data: Kolkata DC and Shed-C DC vendor GRT Excel, "
      "copied at 10:00 and 18:30 IST.", ["GRT", "DC", "Dashboard"]),
 ]
 
