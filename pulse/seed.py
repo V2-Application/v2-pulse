@@ -128,6 +128,16 @@ def run(cur):
         cur.execute("rollback to savepoint rxlr")
         import logging
         logging.getLogger("pulse").exception("RXL reports not filed")
+    # 22-Dec-2026: BARCODE ISSUE (bci.py) links in Retail Operations > HO > REPORT FORMAT > BARCODE ISSUE, before the layout. Own savepoint.
+    cur.execute("savepoint bci")
+    try:
+        from .modules import bci
+        bci.seed(cur)
+        cur.execute("release savepoint bci")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint bci")
+        import logging
+        logging.getLogger("pulse").exception("BARCODE ISSUE links not filed")
     # 15-Dec-2026: Retail Operations tab in the 15 COMMANDANT layout (ro_layout.py), after every pack has filed its reports.
     # Own savepoint: a failure is logged and leaves the tree as the packs filed it.
     cur.execute("savepoint ro_layout")

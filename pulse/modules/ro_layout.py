@@ -70,6 +70,7 @@ LAYOUT = [
             F("VV MAJ CAT", ["vvm-%", "!vvm-gap-%"]),
             F("PRODUCTIVITY REPORT", ["prodx-%"]),
             F("RXL", ["rxlgap-%", "rxlgm-%", "rxlpsf-%", "rxlgdg-%"]),   # RXL exception reports (rxlr.py), 22-Dec-2026
+            F("BARCODE ISSUE", ["bci-%"]),   # retail app Barcode Issue: NBC / WBC / BILLING (bci.py), 22-Dec-2026
         ]),
         F("GAP REPORTS", ["gapstatus-%", "navsheet-gaprpt"], [
             F("SOP CHECKLIST", ["sopchk-gap-%"]),
