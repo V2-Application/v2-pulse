@@ -1400,7 +1400,8 @@
       r.levels = levels; r.lvl = L; var nt = lvNote(x, levels); if (nt) r.note = (r.note ? r.note + " " : "") + nt;
       // 17-Dec-2026: cards without a report of their own open their Retail Ops card report (/ro-card/<card>, rocards.py) at this level
       var rc = o.k === "stock" ? "stock" + o.sloc : RCARD[o.k];
-      if (!r.page && !r.pending && rc) r.page = "/ro-card/" + rc + "?sheet=" + (["TERRITORY", "ZONE", "CLUSTER", "STORE"].indexOf(L) >= 0 ? L : "ZONE");
+      if (!r.page && !r.pending && rc) r.page = "/ro-card/" + rc + "?sheet=" + (o.k === "sdress" ? "STORE"   // 22-Dec-2026: STAFF DRESS DETAILS (STORE SUMMARY + STAFF WISE)
+        : ["TERRITORY", "ZONE", "CLUSTER", "STORE"].indexOf(L) >= 0 ? L : "ZONE");
       return r;
     }
     var ly = per === "TD" ? "LYSD" : "LYSP";
@@ -1999,6 +2000,12 @@
       if (hd.length >= 4) { hd[1].textContent = fyl(fy0 === null ? null : fy0 - 1) + " SALE"; hd[2].textContent = fyl(fy0 === null ? null : fy0 - 1) + " SALE (YTD)"; hd[3].textContent = fyl(fy0) + " SALE (YTD)"; }
       var lyS = String(rc.__lyTo || ""), lyTo = lyS.length >= 10 ? Number(lyS.slice(8, 10)) + "-" + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(lyS.slice(5, 7)) - 1] + "-" + lyS.slice(0, 4) : "";
       var gy = gr(s.YTD_ACTUAL, s.LFYTD_ACTUAL);
+      var ytdMon = null;   // months from the FY start (1-Apr) to the TD date, the TD month counted as days / days in month
+      if (dt.length >= 10 && fy0 !== null) {
+        var dy = Number(dt.slice(0, 4)), dm = Number(dt.slice(5, 7)), dd = Number(dt.slice(8, 10)), dim = new Date(Date.UTC(dy, dm, 0)).getUTCDate();
+        ytdMon = (dy * 12 + dm) - (fy0 * 12 + 4) + dd / dim;
+        if (!(ytdMon > 0)) ytdMon = null;
+      }
       // 14-Dec-2026 (user): last FY's sale to the same date after last FY's full year; the sq ft line under TOTAL STORES;
       // 15-Dec-2026 (user, point 9): PSF = the period's figure - MTD (YTD) sale / store sq ft, stores with a known area; not per day
       var v = [[n2, "n", "<b>OLD " + kfmt(old, "n") + "</b> · <b>NEW " + kfmt(nw, "n") + "</b>" + (nod ? " · " + nod + " no opening date" : "") + "<br>" +
@@ -2007,7 +2014,9 @@
                [s.LFYTD_ACTUAL, "m", "1-Apr-" + (fy0 === null ? "" : fy0 - 1) + " to " + esc(lyTo) + ", same dates last FY"],
                [s.YTD_ACTUAL, "m", "1-Apr to " + esc(dt) + (gy === null ? "" : ' · <b class="' + ktone(gy, "g") + '">' + kfmt(gy, "g") + "</b> vs LY same dates")],
                [dv(pm.ms, pm.a), "n", "MTD sale / sq ft (1st of the month to " + esc(dt) + ")"],
-               [dv(pm.ys, pm.a), "n", "YTD sale / sq ft (1-Apr to " + esc(dt) + ")"],
+               // 22-Dec-2026 (user: "this card display MTD data not YTD and MTD in the sense MTD avg"): YTD PSF = a month's average, comparable
+               // with MTD PSF: YTD sale / sq ft / months from 1-Apr (whole months + the TD month's days / its days in month, e.g. 8 + 21/31)
+               [ytdMon ? dv(pm.ys, pm.a * ytdMon) : null, "n", "avg per month: YTD sale / sq ft / " + (ytdMon ? (Math.round(ytdMon * 100) / 100) : "–") + " months (1-Apr to " + esc(dt) + ")"],
                [s.MTD_GM, "m", "GM " + kfmt(dv(s.MTD_GM, s.MTD_ACTUAL), "p") + " of MTD sale " + kfmt(s.MTD_ACTUAL, "m")]];
       Array.prototype.forEach.call(el.children, function (t, i) {
         t.querySelector(".v").innerHTML = v[i][0] === null || v[i][0] === undefined ? '<span class="dash">–</span>' : kfmt(v[i][1] === "n" && v[i][0] % 1 ? Math.round(v[i][0] * 100) / 100 : v[i][0], v[i][1]);
