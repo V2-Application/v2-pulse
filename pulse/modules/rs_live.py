@@ -40,11 +40,14 @@ TERR_TOTAL = "TERRITORY TOTAL"
 _LABEL_BG = "#FFF2CC"
 
 
-def summary_sql(src, terr, zone, sel):
-    """src: "(SELECT ...) alias" or a table; terr / zone: its territory and zone expressions; sel: ["<aggregate> AS <col>", ...]."""
+def summary_sql(src, terr, zone, sel, terr_rows=True):
+    """src: "(SELECT ...) alias" or a table; terr / zone: its territory and zone expressions; sel: ["<aggregate> AS <col>", ...].
+    terr_rows=False: no TERRITORY TOTAL rows, only TOTAL and the zones (18-Dec-2026, V64150, the Retail Support gap reports:
+    "the row subtotal ... not needed, remove it")."""
+    sets = "(), ({t}), ({t}, {z})" if terr_rows else "(), ({t}, {z})"
     return ("SELECT * FROM (SELECT IFF(GROUPING({t}) = 1, 'TOTAL', TO_VARCHAR({t})) AS S_TERR, "
             "IFF(GROUPING({t}) = 1, NULL, IFF(GROUPING({z}) = 1, '{tt}', TO_VARCHAR({z}))) AS S_ZONE, "
-            "GROUPING({t}) AS S_GT, GROUPING({z}) AS S_GZ, {sel} FROM {src} GROUP BY GROUPING SETS ((), ({t}), ({t}, {z}))) "
+            "GROUPING({t}) AS S_GT, GROUPING({z}) AS S_GZ, {sel} FROM {src} GROUP BY GROUPING SETS (" + sets + ")) "
             "ORDER BY S_GT DESC, {nt}, S_GZ DESC, {nz}").format(t=terr, z=zone, tt=TERR_TOTAL, sel=", ".join(sel), src=src,
                                                                   nt=nat("S_TERR"), nz=nat("S_ZONE"))
 

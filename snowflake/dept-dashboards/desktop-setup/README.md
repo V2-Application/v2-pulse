@@ -12,7 +12,7 @@ The laptop's task is switched off in step 3, before the desktop's task is create
 - Windows **Power settings > Sleep: Never** (plugged in). A sleeping PC misses its runs.
 - Office network on a **cable**, if possible; **no VPN** running (a VPN hides the share).
 - In Explorer, open `\\file\02-RETAIL SUPPORT\00-DEPARTMENT\31-NSO-PRE` and `\\BD\Business Development`.
-  Both open? Good. Otherwise ask IT for read access to the 5 folders for the desktop's Windows login
+  Both open? Good. Otherwise ask IT for read access to the 6 folders for the desktop's Windows login
   (the list is at the top of `setup_desktop.ps1`).
 - Get this repo on the desktop (`git clone` / `git pull` of `dev`), or copy the folder `snowflake\dept-dashboards`.
 
@@ -24,7 +24,7 @@ Open PowerShell in `snowflake\dept-dashboards\desktop-setup` and run:
 powershell -ExecutionPolicy Bypass -File .\setup_desktop.ps1
 ```
 
-It checks the 5 share folders, installs Python 3.12 if missing (winget) and the 4 packages, copies the copier to
+It checks the 6 share folders, installs Python 3.12 if missing (winget) and the 4 packages, copies the copier to
 `%USERPROFILE%\v2jobs\dept_dashboards`, makes **this desktop's own login key** in `%USERPROFILE%\.snowflake`
 (readable only by you) and reads one test file. At the end it prints one line:
 

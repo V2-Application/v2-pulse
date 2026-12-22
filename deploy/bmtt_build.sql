@@ -1,7 +1,7 @@
 -- B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) as it is, V2Pulse page /task-tracker-ram-sir
 -- (pulse/modules/bmtt.py, spec pulse/modules/bmtt_spec.json). 16-Dec-2026.
 -- The workbook "TASK TRACKER- CURRENT STATUS REPORT-<date>-ASSINGED BY RAM SIR.xlsb", rebuilt from the Karma app every day:
---   DETAIL SHEET      every task Ram sir (V00001) assigned that is not Completed, one line per assignee, oldest first
+--   DETAIL SHEET      every task Ram sir (V00001) assigned to the B&M dept that is not Completed, one line per assignee, oldest first
 --   DONE              the Completed ones
 --   SUMMARY           a line per DETAIL line: DATE / ASSIGNED TO DEPT / NAME from the FIRST DETAIL line with the same task text
 --                     (the Excel's VLOOKUP on the task text), AGEING = report date - DATE, then COUNTIFS of DETAIL lines with that
@@ -38,7 +38,7 @@ create table if not exists V2RETAIL.PULSE.BMTT_META_H (AS_OF date, MTD_FROM date
 create or replace procedure V2RETAIL.PULSE.SP_BMTT_BUILD()
 returns varchar
 language sql
-comment = 'B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) as it is (V2Pulse /task-tracker-ram-sir): BMTT_DETAIL / DONE / SUMMARY / EMP from KARMA.TASKS_REPORT, tasks assigned by V00001. deploy/bmtt_build.sql.'
+comment = 'B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) as it is (V2Pulse /task-tracker-ram-sir): BMTT_DETAIL / DONE / SUMMARY / EMP from KARMA.TASKS_REPORT, tasks assigned by V00001 to the B&M dept. deploy/bmtt_build.sql.'
 execute as owner
 as
 $$
@@ -65,7 +65,7 @@ begin
            coalesce(nullif(trim(t."HL"), ''), '-'), coalesce(nullif(trim(t."PROJECT"), ''), '-'), coalesce(nullif(trim(t."DESCRIPTION"), ''), '-')
     from (select r.*, try_to_date(r."DATE", 'DD-MM-YYYY') D from V2RETAIL.KARMA.TASKS_REPORT r
           where r."ASSIGNED BY ECODE" = 'V00001' and coalesce(r."STATUS NAME", '') <> 'Completed'
-            and nullif(trim(r."ASSIGNED TO NAME"), '') is not null and nullif(trim(r."ASSIGNED TO DEPT"), '') is not null) t;
+            and nullif(trim(r."ASSIGNED TO NAME"), '') is not null and upper(trim(r."ASSIGNED TO DEPT")) = 'B&M') t;
   n_det := sqlrowcount;
   delete from V2RETAIL.PULSE.BMTT_DONE;
   insert into V2RETAIL.PULSE.BMTT_DONE
@@ -82,7 +82,7 @@ begin
            coalesce(nullif(trim(t."HL"), ''), '-'), coalesce(nullif(trim(t."PROJECT"), ''), '-'), coalesce(nullif(trim(t."DESCRIPTION"), ''), '-')
     from (select r.*, try_to_date(r."DATE", 'DD-MM-YYYY') D from V2RETAIL.KARMA.TASKS_REPORT r
           where r."ASSIGNED BY ECODE" = 'V00001' and r."STATUS NAME" = 'Completed'
-            and nullif(trim(r."ASSIGNED TO NAME"), '') is not null and nullif(trim(r."ASSIGNED TO DEPT"), '') is not null) t;
+            and nullif(trim(r."ASSIGNED TO NAME"), '') is not null and upper(trim(r."ASSIGNED TO DEPT")) = 'B&M') t;
   n_done := sqlrowcount;
   -- SUMMARY: a line per DETAIL line (Excel: VLOOKUP of the task text = its FIRST DETAIL line; COUNTIFS task text + assigned by + status)
   delete from V2RETAIL.PULSE.BMTT_SUMMARY;

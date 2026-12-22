@@ -78,8 +78,16 @@ def make_reader(module_tag):
             cur.execute(sql, params or None)
             names = [c[0] for c in cur.description]
             rows = cur.fetchall()
-        except Exception:
-            _close(conn)
+        except Exception as e:  # noqa: BLE001
+            # 21-Dec-2026 (Nikhil: "why is it slow?"): an SQL error (e.g. a presets table nobody has made yet) closed a
+            # healthy connection, so the next query paid a new Snowflake sign-in (1.5-3 s). Only a dead one is closed.
+            if _dead_connection(e):
+                _close(conn)
+            else:
+                try:
+                    pool.put_nowait((conn, born))
+                except queue.Full:
+                    _close(conn)
             raise
         try:
             pool.put_nowait((conn, born))
@@ -440,6 +448,10 @@ def _clean_calcs(calcs):
             d["f"] = c.get("f") if c.get("f") in ("q", "x", "p", "v") else "x"
             if c.get("tot") in ("sum", "calc"):
                 d["tot"] = c.get("tot")
+        # 21-Dec-2026 (report template): xf = the template's own Excel formula of a column V2Pulse cannot work out (text,
+        # another sheet / row) - kept so "Download this layout as an Excel template" writes it back as it was
+        if c.get("xf") and isinstance(c.get("xf"), str):
+            d["xf"] = c["xf"][:600]
         out.append(d)
         seen.add(cid)
     return out
@@ -556,7 +568,13 @@ def _clean_layout(lay):
             groups.append({"name": name, "cols": cols})
     # HIDDEN (17-Dec-2026, user: "Save for everyone in Show / hide columns"): {column id: 1} the admin hid for everyone
     hidden = {str(k): 1 for k, v in list((lay.get("hidden") or {}).items())[:800] if v and _ID.match(str(k))}
-    return {"order": order, "frozen": frozen, "widths": widths, "groups": groups, "outline": outline, "hidden": hidden}
+    # TEMPLATE MAP (21-Dec-2026): {template column name, squashed: column id} - remembered for the next template upload
+    tplmap = {str(k)[:120]: str(v) for k, v in list((lay.get("tplmap") or {}).items())[:800]
+              if isinstance(v, str) and _ID.match(v) and re.match(r"^[A-Z0-9]{1,120}$", str(k))}
+    out = {"order": order, "frozen": frozen, "widths": widths, "groups": groups, "outline": outline, "hidden": hidden}
+    if tplmap:
+        out["tplmap"] = tplmap
+    return out
 
 
 def _tree_xlsx(req, formats):
@@ -1176,6 +1194,10 @@ class Explorer:
         return [self.weigh[1](t) for t in sel]
 
     def _first_sort(self, keys, fallback):
+        # 21-Dec-2026 (INVENTORY SUMMARY, opt-in): sort_re "^$" = no default measure - rows in code order (the fallback:
+        # "label" for the tree, the first grain column for flat rows), e.g. movement lines 000 opening .. 999 closing
+        if self.sort_re.pattern == "^$":
+            return fallback
         return next((k for k in keys if self.sort_re.match(k)), keys[0] if keys else fallback)
 
     def detail_dims(self, cat):
@@ -1527,6 +1549,38 @@ class Explorer:
     def _routes(self):
         r, ex = self.router, self
 
+        # REPORT TEMPLATE (21-Dec-2026): an Excel template's heading block, for the page's "Build from an Excel template"
+        # (mis_template.py). Reads only - nothing is saved here; the page saves the layout through /config or a preset.
+        try:
+            import python_multipart  # noqa: F401  (multipart uploads; without it the page says the upload is unavailable)
+            from fastapi import File, Form, UploadFile
+            _uploads = True
+        except ImportError:
+            _uploads = False
+        if _uploads:
+            @r.post("/template")
+            async def template(file: UploadFile = File(...), sheet: str = Form(""), nameRow: int = Form(0),
+                               ctx: Ctx = Depends(require(VIEW))):
+                from starlette.concurrency import run_in_threadpool
+                from . import mis_template
+                data = await file.read()
+                try:
+                    return await run_in_threadpool(mis_template.parse, data, sheet or None, nameRow or None)
+                except ValueError as e:
+                    raise HTTPException(400, str(e))
+
+        # 21-Dec-2026: the layout on screen as an Excel template (mis_template.build) - edit it in Excel, upload it back
+        @r.post("/template-xlsx")
+        def template_xlsx(spec: dict, ctx: Ctx = Depends(require(VIEW))):
+            from . import mis_template
+            try:
+                data = mis_template.build(spec)
+            except ValueError as e:
+                raise HTTPException(422, str(e))
+            name = "%s_TEMPLATE_%s.xlsx" % (ex.file_stem, datetime.now(IST).strftime("%Y%m%d"))
+            return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
         @r.get("/meta")
         def meta(refresh: int = 0, ctx: Ctx = Depends(require(VIEW))):
             m = ex.meta_fn(bool(refresh))
@@ -1562,6 +1616,10 @@ class Explorer:
                       if (str(k) in cols or re.match(r"^_d_[A-Z0-9_]{1,40}$", str(k)) or re.match(r"^M[12]__[A-Z0-9_]{1,70}$", str(k)) or _CALC_ID.match(str(k)))
                   and isinstance(v, str) and v.strip()}   # M1__ / M2__: the page's month columns
             layout = _clean_layout(req.layout if req.layout is not None else cur_cfg.get("layout"))
+            if req.layout is not None and "tplmap" not in req.layout:   # a layout save keeps the remembered template map
+                keep = _clean_layout({"tplmap": (cur_cfg.get("layout") or {}).get("tplmap")}).get("tplmap")
+                if keep:
+                    layout["tplmap"] = keep
             formats = clean_formats(req.formats if req.formats is not None else cur_cfg.get("formats"))
             calcs = _clean_calcs(req.calcs if req.calcs is not None else cur_cfg.get("calcs"))
             conn = ex.connect(compute=False)
@@ -1605,13 +1663,27 @@ class Explorer:
                 d = json.loads(raw) if raw else {}
                 for v in d.get("views") or []:
                     out.append({"name": v.get("name"), "state": v.get("state") or {}, "saved_at": v.get("saved_at") or "",
-                                "owner": e, "owner_name": d.get("owner_name") or e})
+                                "owner": e, "owner_name": d.get("owner_name") or e, "parent": v.get("parent") or None})
             return sorted(out, key=lambda x: (str(x["owner_name"]).lower(), str(x["name"]).lower()))
 
         @r.get("/my-views")
         def my_views(ctx: Ctx = Depends(require(VIEW))):
-            views, dflt = read_views(ctx.emp_code)
-            return {"views": views, "default": dflt, "shared": shared_views(ctx.emp_code), "login": _login_tag(ctx)}
+            # 21-Dec-2026: one Snowflake query for mine + everyone else's (was two; the page waits for this before drawing)
+            try:
+                _n, rows = ex.read(f"SELECT EMP_CODE, TO_VARCHAR(VIEWS) FROM {views_table()}")
+            except Exception:   # nobody has saved a preset yet: the table is made on the first save
+                rows = []
+            views, dflt, shared = [], None, []
+            for e, raw in rows:
+                d = json.loads(raw) if raw else {}
+                if e == ctx.emp_code:
+                    views, dflt = list(d.get("views") or []), d.get("default")
+                    continue
+                for v in d.get("views") or []:
+                    shared.append({"name": v.get("name"), "state": v.get("state") or {}, "saved_at": v.get("saved_at") or "",
+                                   "owner": e, "owner_name": d.get("owner_name") or e, "parent": v.get("parent") or None})
+            shared.sort(key=lambda x: (str(x["owner_name"]).lower(), str(x["name"]).lower()))
+            return {"views": views, "default": dflt, "shared": shared, "login": _login_tag(ctx)}
 
         @r.put("/my-views")
         def set_my_views(req: ViewsReq, ctx: Ctx = Depends(require(VIEW))):
@@ -1621,7 +1693,13 @@ class Explorer:
                 state = v.get("state") if isinstance(v.get("state"), dict) else None
                 if not name or state is None or any(x["name"] == name for x in views):
                     continue
-                views.append({"name": name, "state": state, "saved_at": str(v.get("saved_at") or "")[:30]})
+                item = {"name": name, "state": state, "saved_at": str(v.get("saved_at") or "")[:30]}
+                # SUB-PRESETS (21-Dec-2026, Nikhil: "from presets save sub presets, show them in a tree"): the preset it was
+                # saved from - one of mine (its name) or someone else's ("@<emp code>:<name>")
+                par = " ".join(str(v.get("parent") or "").split())[:140]
+                if par and par != name:
+                    item["parent"] = par
+                views.append(item)
             if len(views) > MAX_VIEWS:
                 raise HTTPException(422, f"Up to {MAX_VIEWS} presets - delete one first.")
             shared = shared_views(ctx.emp_code)

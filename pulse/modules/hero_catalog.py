@@ -1259,6 +1259,17 @@ def seed(cur):
         cur.execute('rollback to savepoint vendor_ppt')
         import logging
         logging.getLogger('pulse').warning('vendor_ppt not seeded: %s', _vpp_err)
+    # 18-Dec-2026: B&M > PRODUCT DEVELOPMENT INSP. PIC. gap reports (PLM inspirations, /mis/insp-pic-gap + /mis/insp-pic-app-delay)
+    # (pd_insp_pic.py). Own savepoint.
+    cur.execute('savepoint pd_insp_pic')
+    try:
+        from . import pd_insp_pic
+        pd_insp_pic.seed(cur)
+        cur.execute('release savepoint pd_insp_pic')
+    except Exception as _pip_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint pd_insp_pic')
+        import logging
+        logging.getLogger('pulse').warning('pd_insp_pic not seeded: %s', _pip_err)
     # 16-Dec-2026: LORRY RUNNING KM masters - IALERT LORRY / SAP GATE EXITS / SAP FIRST EXIT columns (lorry_gps_cols.py).
     cur.execute('savepoint lorry_gps_cols')
     try:
@@ -1269,6 +1280,37 @@ def seed(cur):
         cur.execute('rollback to savepoint lorry_gps_cols')
         import logging
         logging.getLogger('pulse').warning('lorry_gps_cols not seeded: %s', _lgc_err)
+    # 21-Dec-2026: RDC GATE EXIT DETAILS Dashboard - DISPATCH PENDING / DISPATCH DONE pages, the DC DISPATCH Excel's two sheets'
+    # format (rdc_gate_exit_pend_done.py).
+    cur.execute('savepoint rdc_gate_exit_pend_done')
+    try:
+        from . import rdc_gate_exit_pend_done
+        rdc_gate_exit_pend_done.seed(cur)
+        cur.execute('release savepoint rdc_gate_exit_pend_done')
+    except Exception as _rgx_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint rdc_gate_exit_pend_done')
+        import logging
+        logging.getLogger('pulse').warning('rdc_gate_exit_pend_done not seeded: %s', _rgx_err)
+    # 21-Dec-2026: VEHICLE HOLDING REPORT Dashboard - a stay counted on every day it covers (scm_logi_holding_day.py).
+    cur.execute('savepoint scm_logi_holding_day')
+    try:
+        from . import scm_logi_holding_day
+        scm_logi_holding_day.seed(cur)
+        cur.execute('release savepoint scm_logi_holding_day')
+    except Exception as _slh_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint scm_logi_holding_day')
+        import logging
+        logging.getLogger('pulse').warning('scm_logi_holding_day not seeded: %s', _slh_err)
+    # 21-Dec-2026: VEHICLE IN OUT (2 KM GEOFENCE) - V2 / TRANSPORT and TRANSPORTER columns (scm_geofence_vehicle_of.py).
+    cur.execute('savepoint scm_geofence_vehicle_of')
+    try:
+        from . import scm_geofence_vehicle_of
+        scm_geofence_vehicle_of.seed(cur)
+        cur.execute('release savepoint scm_geofence_vehicle_of')
+    except Exception as _sgv_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint scm_geofence_vehicle_of')
+        import logging
+        logging.getLogger('pulse').warning('scm_geofence_vehicle_of not seeded: %s', _sgv_err)
     # 16-Dec-2026: B&M > PRODUCT DEVELOPMENT > PPT TO PO GAP REPORTS, the 7 PPT gap formats (ppt_gap_reports.py).
     # It keeps its own savepoint; the import is guarded so a broken pack cannot stop the seed.
     try:

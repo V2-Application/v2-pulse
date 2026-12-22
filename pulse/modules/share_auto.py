@@ -1,10 +1,16 @@
-"""Share files -> V2Pulse masters, automatically (15-Dec-2026).
+r"""Share files -> V2Pulse masters, automatically (15-Dec-2026).
 
 The Project and Project Planning share files are copied to Snowflake (BRONZE.DEPT_DASHBOARD_RAW). Their reports were built
 once, on 12-Nov-2026, so every file added later got its folder in the Project library but no report. Snowflake now builds a
 view for every new share sheet each hour (snowflake/admin-hierarchy/10_share_auto_views.sql, registry
 V2RETAIL.PULSE.SHARE_AUTO_SHEET). This job files each of those views as a master in the Project tree, under the same folder
 path as on the share (Project Planning files under 06-PLANNING), creating missing folders.
+
+18-Dec-2026: Loss Prevention was added here the same morning and taken out again in the afternoon. Its share workbooks hold
+DVR/NVR passwords and Aadhaar/PAN numbers, which the copier's raw cells keep as they are; the Loss Prevention reports now
+come from cleaned BRONZE.LP_* tables (passwords dropped, IDs masked) through PULSE.V_LP_* views, filed by hand under
+Loss & Prevention > MASTER / PLANNING. A department is picked up only when it is in ROOTS. The per-department tree, owner,
+top folder and note maps stay, so another department in a different tree needs only its entries.
 
 No duplicates: a view that already has a master is skipped, and so is a sheet whose title already sits in its folder.
 Masters added here are ordinary masters afterwards: admins can rename, move or retire them, and this job leaves them alone.
@@ -24,12 +30,17 @@ log = logging.getLogger("pulse")
 
 TREE = "custom:project"
 SECTION = "reports"
-ROOTS = {"PROJECT": [], "PROJECT PLANNING": ["06-PLANNING"]}
+ROOTS = {"PROJECT": [], "PROJECT PLANNING": ["06-PLANNING"]}   # never LOSS PREVENTION: see the docstring (18-Dec-2026)
 CODE_PREFIX = {"PROJECT": "prja", "PROJECT PLANNING": "plna"}
 OWNER_DEPT = "IT_ADMIN"   # Project people sit here (sync/hr.py); others see a sheet only via the Project folder it is filed in
+# Per department: library tree, owning department of the masters, and a top folder the path goes under when the tree has one.
+TREES = {"PROJECT": TREE, "PROJECT PLANNING": TREE}
+OWNERS = {"PROJECT": OWNER_DEPT, "PROJECT PLANNING": OWNER_DEPT}
+WRAPPER = {}   # dept -> existing top folder its paths go under (none today)
 NO_FOLDER = "SHARE FILES"          # a file kept directly in the share root
 MAX_PER_RUN = 500
 REFRESH_NOTE = "From the Project share (copied 10:00 / 18:30 IST); new sheets appear within the hour."
+NOTES = {}     # dept -> refresh note, when not REFRESH_NOTE
 REGISTRY_SQL = ("select sheet_id, dept, rel_file, file_name, sheet_name, view_name, data_rows"
                 " from V2RETAIL.PULSE.SHARE_AUTO_SHEET where result = 'created' order by dept, rel_file, sheet_name")
 
@@ -74,12 +85,17 @@ def _registry() -> list[dict]:
     return rows
 
 
-def _folder(cur, path: list[str]) -> dict:
+def _folder(cur, path: list[str], tree: str = TREE, wrapper: str | None = None) -> dict:
+    """The folder at path in tree, created where missing. wrapper: an existing top folder the path starts inside (never made)."""
     parent = None
+    if wrapper:
+        cur.execute("select * from nav.folder where section = %s and tree = %s and parent_id is null and lower(name) = lower(%s)"
+                    " and not is_archived", (SECTION, tree, wrapper))
+        parent = cur.fetchone()
     for name in path:
         cur.execute("select * from nav.folder where section = %s and tree = %s and parent_id is not distinct from %s"
-                    " and lower(name) = lower(%s) and not is_archived", (SECTION, TREE, parent["id"] if parent else None, name))
-        parent = cur.fetchone() or _create_folder(cur, TREE, parent, name, None, SECTION)
+                    " and lower(name) = lower(%s) and not is_archived", (SECTION, tree, parent["id"] if parent else None, name))
+        parent = cur.fetchone() or _create_folder(cur, tree, parent, name, None, SECTION)
     return parent
 
 
@@ -93,16 +109,17 @@ def _title_in_folder(cur, folder_id, name: str) -> bool:
 def add_one(cur, row: dict, cols: list[dict]) -> str:
     """File one registry row; returns what happened: 'added' or 'in_folder' (already there, nothing done)."""
     name = title(row["file_name"], row["sheet_name"])
-    folder = _folder(cur, folder_path(row["dept"], row["rel_file"]))
+    dept = row["dept"]
+    folder = _folder(cur, folder_path(dept, row["rel_file"]), TREES[dept], WRAPPER.get(dept))
     if _title_in_folder(cur, folder["id"], name):
         return "in_folder"
     desc = ('%s share file "%s", sheet "%s" (%s). Added automatically.'
-            % (row["dept"].title(), row["file_name"], row["sheet_name"], row["rel_file"]))[:1000]
+            % (dept.title(), row["file_name"], row["sheet_name"], row["rel_file"]))[:1000]
     cur.execute("insert into mst.master (code, name, description, layer, owner_dept, source_object, columns, default_sort, refresh_note, tags,"
                 " cache_seconds, row_count, profiled_at) values (%s,%s,%s,'department',%s,%s,%s,'ROW_NO',%s,%s,900,%s,now())"
                 " on conflict (code) do nothing returning id",
-                (master_code(row["dept"], row["file_name"], row["sheet_name"], row["sheet_id"]), name, desc, OWNER_DEPT, row["view_name"],
-                 json.dumps(cols), REFRESH_NOTE, [row["dept"], "manual", "excel", "share-auto"], row.get("data_rows")))
+                (master_code(dept, row["file_name"], row["sheet_name"], row["sheet_id"]), name, desc, OWNERS[dept], row["view_name"],
+                 json.dumps(cols), NOTES.get(dept, REFRESH_NOTE), [dept, "manual", "excel", "share-auto"], row.get("data_rows")))
     made = cur.fetchone()
     if not made:   # the code is taken by another master: leave both alone, but say so
         log.warning("share_auto: master code taken, %s not filed", row["view_name"])
@@ -113,19 +130,21 @@ def add_one(cur, row: dict, cols: list[dict]) -> str:
     return "added"
 
 
-def pending(rows: list[dict], have: set, tree_ok: bool) -> list[dict]:
-    """Registry rows whose view has no master yet (one master per view, whatever its code or folder)."""
-    if not tree_ok:
-        return []
-    return [r for r in rows if r.get("view_name") and r["view_name"] not in have and r.get("dept") in ROOTS]
+def pending(rows: list[dict], have: set, tree_ok) -> list[dict]:
+    """Registry rows whose view has no master yet (one master per view, whatever its code or folder). tree_ok: the trees that
+    have folders (a set), or True / False for all of them; a department whose tree has no folders yet gets nothing filed."""
+    def ok(dept):
+        return tree_ok is True or (isinstance(tree_ok, (set, frozenset)) and TREES.get(dept) in tree_ok)
+    return [r for r in rows if r.get("view_name") and r["view_name"] not in have and r.get("dept") in ROOTS and ok(r["dept"])]
 
 
-def _have(views: list[str]) -> tuple[set, bool]:
+def _have(views: list[str]) -> tuple[set, set]:
     with db.tx() as cur:
         cur.execute("select source_object from mst.master where source_object = any(%s)", (views,))
         have = {r["source_object"] for r in cur.fetchall()}
-        cur.execute("select 1 from nav.folder where tree = %s and section = %s limit 1", (TREE, SECTION))
-        return have, cur.fetchone() is not None
+        cur.execute("select distinct tree from nav.folder where tree = any(%s) and section = %s and not is_archived",
+                    (sorted(set(TREES.values())), SECTION))
+        return have, {r["tree"] for r in cur.fetchall()}
 
 
 def tick() -> dict:
