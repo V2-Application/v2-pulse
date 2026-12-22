@@ -21,12 +21,18 @@
   // create this report") T&A GAP - CITY WISE STATUS OVERDUE; 07-Dec-2026 ("T&A GAP - GATE ENTRY OVERAGEING > 2 DAYS")
   // T&A GAP - GATE ENTRY ABOVE 02 DAYS; 07-Dec-2026 ("T&A GAP - IN-TRANSIT OVERAGEING > 3 DAYS") T&A GAP - INTRANSIT
   // ABOVE 03 BGT DAYS
-  var RIDS = ["ece07ba3-14f4-47ac-8913-f21ebd1b7e8a", "e81b66ad-2d28-4b91-98ed-775508bcb4ee",
-    "750cd43e-9c58-4d41-ad02-1b4436ac90ca", "c40fbe99-c8bf-469e-bf5b-0e196a19b70b",
-    "87016e06-c041-4447-84c6-279c60a30296",    // 07-Dec-2026: T&A GAP - PO DEL OVERAGING
-    "05445e9e-15ac-4e46-b620-9766fa5be82f",    // 07-Dec-2026: T&A GAP - PO DELIVERY DATE EXT. MORE THAN 3 DAYS
-    "05f2a274-cc2f-4313-944d-536fc1903143",    // 07-Dec-2026: T&A GAP - PROCESS STATUS AGEING GREATER THAN 7 DAYS
-    "37c83146-4448-4107-a427-77f591106879",    // 08-Dec-2026 (Pinku: "same theme"): T&A GAP - PO RAISED WITH DEL AGEING LESS THAN 7 DAYS
+  // 21-Dec-2026: ASN ON HOLD, CITY WISE STATUS OVERDUE, GATE ENTRY ABOVE 02 DAYS, INTRANSIT ABOVE 03 BGT DAYS and PROCESS STATUS
+  // AGEING GREATER THAN 7 DAYS deleted from V2Pulse (V65022: "delete all this report") - removed from this list
+  // 21-Dec-2026 (later): + PO DEL OVERAGING, PO DELIVERY DATE EXT. MORE THAN 3 DAYS, PO RAISED WITH DEL AGEING LESS THAN 7 DAYS,
+  // VEND PO CONF PENDING GREATER THAN 2 DAYS removed (reports deleted)
+  var RIDS = [
+    "7cb4aa3a-c68a-4714-a4c0-6f211003029b",    // 21-Dec-2026: FABRIC RECEIVED > 3 DAYS (B&M > T&A)
+    "5c264847-9faf-4520-92b5-c870b7ce3ffc",    // 21-Dec-2026: FABRIC ORDER > 45 DAYS (B&M > T&A)
+    "281d2df0-d9bd-41e1-8da6-c1934f27c4d7",    // 21-Dec-2026: PO CREATED > 1 DAYS (B&M > T&A)
+    "41a3352e-c24b-4f16-82be-a8b4520464ab",    // 21-Dec-2026: GATE ENTRY > 2 DAYS BUT GOODS NOT GRC (B&M > T&A > SCM)
+    "380fe69e-cffa-4253-94e7-28c6b16e4f9c",    // 21-Dec-2026: GOODS IN TRANSIT > 4 DAYS BUT GOODS NOT RECEIVED (B&M > T&A > SCM)
+    "94855a42-2657-4e24-be39-b7425c60fa5c",    // 21-Dec-2026: QC DONE > 1 DAYS BUT ASN NOT APPLY (B&M > T&A > QC)
+    "ce9c0f16-6477-4ed1-8e6e-3f39b6be519b",    // 21-Dec-2026: RFQC > 2 DAYS BUT GOODS NOT QC (B&M > T&A > QC)
     "4c2ea5bb-810a-406b-91d0-73e16b448cb6",    // 21-Dec-2026: ASN REJECTED > 2 DAYS (B&M > T&A > ASN)
     "926dfa83-3753-48b6-a6fa-0e5f7d901f1c",    // 21-Dec-2026: ASN ON HOLD > 2 DAYS (B&M > T&A > ASN)
     "4ba49b92-a27a-401b-bf38-716f043ff5eb",    // 21-Dec-2026: ASN APPROVED > 2 DAYS BUT GOODS NOT IN TRANSIT (B&M > T&A > ASN)
@@ -35,13 +41,13 @@
     "41e11f23-d944-43c1-a04b-a60ed7e0c75c",    // 18-Dec-2026: PP REJECTED > 1 DAYS (B&M > T&A > PP)
     "a0b99176-aebe-4838-a822-77a380fe5901",    // 18-Dec-2026: PP APPROVAL DONE > 1 DAY (B&M > T&A > PP)
     "b6afeb88-290c-4b2d-8d9a-810b59c47519",    // 18-Dec-2026: PP RECEIVE AT V2 > 02 DAYS (B&M > T&A > PP)
-    "64ffb1a4-c215-487d-b5b7-5ced61175a06",    // 08-Dec-2026 (Pinku: "same theme"): T&A GAP - VEND PO CONF PENDING GREATER THAN 2 DAYS
     "40330b25-ea72-4625-8dd3-5f2444eba7b3",    // 07-Dec-2026 (Pinku: "same theme"): BODY FABRIC CONSUMPTION - PD (with pulse-pdbody.js)
     "6297b3ba-db95-41b6-b237-12af98ed21f3"];   // 17-Dec-2026 (Pinku: "new theme grid excel sheet format same like grc po pend"):
                                                // B&M DASHBOARD, DIV and SUB-DIV tabs (with pulse-bmprpo.js's "+" month buttons)
   // the grid's yellow headings (GRC PEND PO WISE, 07-Dec-2026); matched on the heading text without spaces / dots / dashes
   var YELLOW = { PONO: 1, VNDNM: 1, SEG: 1, DIV: 1, SUBDIV: 1, MAJCAT: 1, INTDELDT: 1, DELIVERYCOUNT: 1 };
   var DIVIDER = "PENDPOQTY";
+  var FITC = "/reports/dynamic/6297b3ba-db95-41b6-b237-12af98ed21f3";   // columns sized to their content (22-Dec-2026)
   function key(s) { return String(s || "").toUpperCase().replace(/[^A-Z0-9]+/g, ""); }
   function on() {
     for (var i = 0; i < RIDS.length; i++) if (location.pathname.indexOf("/reports/dynamic/" + RIDS[i]) === 0) return true;
@@ -64,6 +70,16 @@
       S + " thead tr.ahx-h th{background:#DDEBF7!important;color:#000!important;font-weight:600!important;text-align:center!important;" +
       "vertical-align:middle!important;white-space:normal!important;overflow-wrap:normal!important;padding:3px 5px 2px!important}" +
       S + " thead tr.ahx-h th.ahx-y{background:#FFFF00!important}" +
+      // COLUMN WIDTH = ITS CONTENT (22-Dec-2026, Pinku on B&M DASHBOARD: "fix column width according to column content"): the
+      // report sets every heading to 58-110 px and the first column to 200 px, so short columns stay wide and long ones are
+      // cut. On html.ahx-fitc (B&M DASHBOARD only) those limits go: a column is as wide as its widest value or its longest
+      // heading word (headings still wrap). A column given its own width (dragged edge, Width / Shrink: .ahx-rs) keeps it.
+      "html.ahx.ahx-fitc main section.card table.data thead th:not(.ahx-rs),html.ahx.ahx-fitc main section.card table.data tbody td:not(.ahx-rs)"
+        + "{min-width:0!important;max-width:none!important;width:auto!important}" +
+      // the first column (SEG › DIV ...) as narrow as its widest row label (22-Dec-2026, user picture: about half its old width)
+      "html.ahx.ahx-fitc main section.card table.data thead tr:first-child>th:first-child:not(.ahx-rs),"
+        + "html.ahx.ahx-fitc main section.card table.data tbody tr>td:first-child:not(.ahx-rs){width:1px!important}" +
+      "html.ahx.ahx-fitc main section.card table.data tbody td:not(.ahx-rs){white-space:nowrap!important}" +
       // EXCEL AUTOFILTER ROW (as GAP REPORTS - FUNCTION WISE): under the headings, a white row with a ▼ box at the right of
       // every column; the heading's own small filter icon is hidden (kept, it still anchors the filter box)
       S + " thead tr.ahx-h th button[title^='Filter']{position:absolute!important;left:0;bottom:0;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;opacity:0!important;pointer-events:none!important}" +
@@ -160,6 +176,7 @@
     if (HS && HS.length) hsSoon();
     var act = on();
     document.documentElement.classList.toggle("ahx", act);
+    document.documentElement.classList.toggle("ahx-fitc", act && location.pathname.indexOf(FITC) === 0);
     if (!act) return;
     var ts = document.querySelectorAll("main section.card table.data");
     for (var i = 0; i < ts.length; i++) {
@@ -187,6 +204,7 @@
       layout(t, hr, natH);
       if (rzOn()) { toolbar(t); winScroll(t); }
       fit(t);
+      if (document.documentElement.classList.contains("ahx-fitc")) stickTops(t);
       var pops = t.tHead.querySelectorAll("th div.card.p-2");
       for (var p = 0; p < pops.length; p++) xlMenu(pops[p]);
     }
@@ -357,7 +375,10 @@
     var rb = null, own = t.tHead.querySelector("tr.ahx-band"), i;
     for (i = 0; i < t.tHead.rows.length; i++) {
       var x = t.tHead.rows[i];
-      if (x !== hr && !x.classList.contains("ahx-fr") && !x.classList.contains("ahx-band")) { rb = x; break; }
+      // 22-Dec-2026 (B&M DASHBOARD moved up and down without end): pulse-bmppt.js's group row (tr.bm-super, FLOOR PENDING) is not
+      // the report's band row - taking it hid it (ahx-bandoff) and put this band above it; pulse-bmppt.js then put its row back
+      // on top, ~4 times a second, the table 19 px taller / shorter each time
+      if (x !== hr && !x.classList.contains("ahx-fr") && !x.classList.contains("ahx-band") && !x.classList.contains("bm-super")) { rb = x; break; }
     }
     var lab = null;
     if (rb) {
@@ -712,6 +733,26 @@
   function hsSoon() { if (!HS_RAF) HS_RAF = requestAnimationFrame(placeAllHs); }
   document.addEventListener("scroll", hsSoon, true);
   window.addEventListener("resize", hsSoon);
+  // HEADING ROWS STACK, NOT OVERLAP (22-Dec-2026, Pinku on B&M DASHBOARD: "fix ui of report move top and bottom"): when the table
+  // scrolls, every heading row sticks right under the rows above it and the frozen TOTAL row under the whole heading. Three
+  // scripts set these tops (the report: headings at its hidden band row's 0 px height; pulse-bmppt.js: by row position, before
+  // this script's own band row; this script: filter row / TOTAL from an older layout), so the headings covered the band
+  // labels, a gap opened above the filter row and TOTAL hid the first rows. Here each top = the real height of the rows
+  // above it, set last and inline-important so it wins. B&M DASHBOARD (html.ahx-fitc) only.
+  function stickTops(t) {
+    var y = 0, rs = t.tHead ? t.tHead.rows : [];
+    for (var r = 0; r < rs.length; r++) {
+      for (var c = 0; c < rs[r].cells.length; c++) {
+        var cell = rs[r].cells[c];
+        if (cell.style.getPropertyValue("top") !== y + "px" || cell.style.getPropertyPriority("top") !== "important") cell.style.setProperty("top", y + "px", "important");
+      }
+      y += rs[r].offsetHeight;
+    }
+    var tot = t.tBodies.length ? t.tBodies[0].rows[0] : null;
+    if (!tot || !tot.classList.contains("ahx-tot") || !tot.cells.length || getComputedStyle(tot.cells[tot.cells.length - 1]).position !== "sticky") return;
+    for (var k = 0; k < tot.cells.length; k++) if (tot.cells[k].style.top !== y + "px") tot.cells[k].style.top = y + "px";
+  }
+
   function look(t, st) {   // the toolbar's settings on the table: rows, icons, filter row, frozen TOTAL row
     var want = { "ahx-rh1": st.rh === 1, "ahx-rh2": st.rh === 2, "ahx-icoff": !!st.ic, "ahx-frh": !!st.fhide };
     for (var k in want) if (t.classList.contains(k) !== want[k]) t.classList.toggle(k, want[k]);

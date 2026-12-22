@@ -69,6 +69,7 @@ LAYOUT = [
             F("VV ARTICLE", ["vvx-%", "!vvx-gap-%"]),
             F("VV MAJ CAT", ["vvm-%", "!vvm-gap-%"]),
             F("PRODUCTIVITY REPORT", ["prodx-%"]),
+            F("RXL", ["rxlgap-%", "rxlgm-%", "rxlpsf-%", "rxlgdg-%"]),   # RXL exception reports (rxlr.py), 22-Dec-2026
         ]),
         F("GAP REPORTS", ["gapstatus-%", "navsheet-gaprpt"], [
             F("SOP CHECKLIST", ["sopchk-gap-%"]),
@@ -86,7 +87,7 @@ LAYOUT = [
         F("RETAIL HIERARCHY-STRUCTURE", ["navsheet-departments"]),
         F("REVIEW SCORE CARD"),
         F("STORE REVIVAL"),
-        F("DE GROWTH STORES"),
+        F("DE GROWTH STORES", ["gdg-%"]),   # GROWTH & DE-GROWTH (gdg.py), 21-Dec-2026
     ]),
     F("STORE", kids=[
         F("ST-NAVIGATION", ["navsheet-store-nav"]),

@@ -124,6 +124,11 @@ def _itinfra_tick():
     return itinfra.pull()
 
 
+def _remarks_sync_tick():
+    from .modules import remarks
+    return remarks.sync()
+
+
 def _share_auto_tick():
     from .modules import share_auto
     return share_auto.tick()
@@ -197,6 +202,7 @@ def _jobs():
         "health_refresh": _health_refresh_tick,   # V2Pulse health dashboard summary, in a background thread (20-Nov-2026)
         "share_auto_sync": _share_auto_tick,   # new Project share sheets -> masters in the Project tree (15-Dec-2026)
         "itinfra_pull": _itinfra_tick,   # HO IT INFRA REPORT: head-office assets from the IT Asset Management portal, 07:00 IST (18-Dec-2026)
+        "remarks_sync": _remarks_sync_tick,   # report remarks -> Snowflake PULSE.REPORT_REMARKS, every 5 min (21-Dec-2026)
         "refresh:": lambda code: contracts.refresh(code.split(":", 1)[1]),
     }
 

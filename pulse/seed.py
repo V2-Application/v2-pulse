@@ -108,6 +108,26 @@ def run(cur):
         import logging
         cur.execute("rollback to savepoint rs_oneliners")
         logging.getLogger("pulse").exception("rs_oneliners not seeded")
+    # 21-Dec-2026: GROWTH & DE-GROWTH (gdg.py) links in Retail Operations > HO > DE GROWTH STORES, before the layout. Own savepoint.
+    cur.execute("savepoint gdg")
+    try:
+        from .modules import gdg
+        gdg.seed(cur)
+        cur.execute("release savepoint gdg")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint gdg")
+        import logging
+        logging.getLogger("pulse").exception("GROWTH & DE-GROWTH links not filed")
+    # 22-Dec-2026: the RXL reports (rxlr.py) in Retail Operations > HO > REPORT FORMAT > RXL, before the layout. Own savepoint.
+    cur.execute("savepoint rxlr")
+    try:
+        from .modules import rxlr
+        rxlr.seed(cur)
+        cur.execute("release savepoint rxlr")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint rxlr")
+        import logging
+        logging.getLogger("pulse").exception("RXL reports not filed")
     # 15-Dec-2026: Retail Operations tab in the 15 COMMANDANT layout (ro_layout.py), after every pack has filed its reports.
     # Own savepoint: a failure is logged and leaves the tree as the packs filed it.
     cur.execute("savepoint ro_layout")
@@ -159,6 +179,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_gnd_gap_report.sql",   # 15-Dec-2026: + Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (/mis/gnd-gap)
                      "add_bm_hr_attendance_folder.sql",   # 15-Dec-2026: + B&M > HR: attendance trend / daily dashboards + LAST PUNCH VS. SEPERATION gap
                      "add_bm_ho_warehouse_folder.sql",   # 18-Dec-2026: + B&M > HO WAREHOUSE (after INVENTORY/STK), for the ZCRATE_RH01_FILE reports
+                     "add_inv_stk_summary.sql",   # 21-Dec-2026: + Inventory > REPORTS > INVENTORY SUMMARY: tree /mis/inv-stk-summary + ONE LINER
                      "add_bm_ho_warehouse_reports.sql",   # 18-Dec-2026: there: ONE LINER, DASHBOARD, OUTPUT REPORT, GAP REPORT (PULSE.V_HO_WH_INVENTORY)
                      "add_hr_offer_gap_report.sql",   # 15-Dec-2026: Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT
                      "add_hr_offer_reports.sql",   # 15-Dec-2026: + OFFER LETTER TAT / ACCEPTANCE / OFFER OR NOT JOIN gap reports there
@@ -177,7 +198,8 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_scm_master_reports.sql",   # 16-Dec-2026: the other LOG-OPS > MASTER folders' Excel reports, same format (/scm-master/<code>)
                      "move_scm_rdcops_hr_reports.sql",   # 17-Dec-2026: the 7 RDC-OPS HR reports out of RDC-OPS > HR (now in RDC-OPS > MASTER > HR)
                      "remove_scm_logops_folders.sql",   # 17-Dec-2026: LOG-OPS > PLANNING, REPORT FORMATS, REVIEW SCORE CARD, DEPT STRUCTURE and MASTER > 08, 09, 11, 12, 14, 15, 16, 17, 19-TPT RATE removed
-                     "add_scm_logops_cla_sop.sql"]   # 17-Dec-2026: SCM > LOG-OPS > SOP: LOGISTICS CLA SOP (the Word document, a file report)
+                     "add_scm_logops_cla_sop.sql",   # 17-Dec-2026: SCM > LOG-OPS > SOP: LOGISTICS CLA SOP (the Word document, a file report)
+                     "add_rs_kra_reports.sql"]   # 21-Dec-2026: Retail Support > Y/N: KRA planned blocks, one report per department (/scm-master/rs-kra-*)
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 
 

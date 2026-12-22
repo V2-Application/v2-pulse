@@ -78,8 +78,16 @@ def make_reader(module_tag):
             cur.execute(sql, params or None)
             names = [c[0] for c in cur.description]
             rows = cur.fetchall()
-        except Exception:
-            _close(conn)
+        except Exception as e:  # noqa: BLE001
+            # 21-Dec-2026 (Nikhil: "why is it slow?"): an SQL error (e.g. a presets table nobody has made yet) closed a
+            # healthy connection, so the next query paid a new Snowflake sign-in (1.5-3 s). Only a dead one is closed.
+            if _dead_connection(e):
+                _close(conn)
+            else:
+                try:
+                    pool.put_nowait((conn, born))
+                except queue.Full:
+                    _close(conn)
             raise
         try:
             pool.put_nowait((conn, born))
@@ -440,6 +448,10 @@ def _clean_calcs(calcs):
             d["f"] = c.get("f") if c.get("f") in ("q", "x", "p", "v") else "x"
             if c.get("tot") in ("sum", "calc"):
                 d["tot"] = c.get("tot")
+        # 21-Dec-2026 (report template): xf = the template's own Excel formula of a column V2Pulse cannot work out (text,
+        # another sheet / row) - kept so "Download this layout as an Excel template" writes it back as it was
+        if c.get("xf") and isinstance(c.get("xf"), str):
+            d["xf"] = c["xf"][:600]
         out.append(d)
         seen.add(cid)
     return out
@@ -1182,6 +1194,10 @@ class Explorer:
         return [self.weigh[1](t) for t in sel]
 
     def _first_sort(self, keys, fallback):
+        # 21-Dec-2026 (INVENTORY SUMMARY, opt-in): sort_re "^$" = no default measure - rows in code order (the fallback:
+        # "label" for the tree, the first grain column for flat rows), e.g. movement lines 000 opening .. 999 closing
+        if self.sort_re.pattern == "^$":
+            return fallback
         return next((k for k in keys if self.sort_re.match(k)), keys[0] if keys else fallback)
 
     def detail_dims(self, cat):
@@ -1553,6 +1569,18 @@ class Explorer:
                 except ValueError as e:
                     raise HTTPException(400, str(e))
 
+        # 21-Dec-2026: the layout on screen as an Excel template (mis_template.build) - edit it in Excel, upload it back
+        @r.post("/template-xlsx")
+        def template_xlsx(spec: dict, ctx: Ctx = Depends(require(VIEW))):
+            from . import mis_template
+            try:
+                data = mis_template.build(spec)
+            except ValueError as e:
+                raise HTTPException(422, str(e))
+            name = "%s_TEMPLATE_%s.xlsx" % (ex.file_stem, datetime.now(IST).strftime("%Y%m%d"))
+            return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
         @r.get("/meta")
         def meta(refresh: int = 0, ctx: Ctx = Depends(require(VIEW))):
             m = ex.meta_fn(bool(refresh))
@@ -1635,13 +1663,27 @@ class Explorer:
                 d = json.loads(raw) if raw else {}
                 for v in d.get("views") or []:
                     out.append({"name": v.get("name"), "state": v.get("state") or {}, "saved_at": v.get("saved_at") or "",
-                                "owner": e, "owner_name": d.get("owner_name") or e})
+                                "owner": e, "owner_name": d.get("owner_name") or e, "parent": v.get("parent") or None})
             return sorted(out, key=lambda x: (str(x["owner_name"]).lower(), str(x["name"]).lower()))
 
         @r.get("/my-views")
         def my_views(ctx: Ctx = Depends(require(VIEW))):
-            views, dflt = read_views(ctx.emp_code)
-            return {"views": views, "default": dflt, "shared": shared_views(ctx.emp_code), "login": _login_tag(ctx)}
+            # 21-Dec-2026: one Snowflake query for mine + everyone else's (was two; the page waits for this before drawing)
+            try:
+                _n, rows = ex.read(f"SELECT EMP_CODE, TO_VARCHAR(VIEWS) FROM {views_table()}")
+            except Exception:   # nobody has saved a preset yet: the table is made on the first save
+                rows = []
+            views, dflt, shared = [], None, []
+            for e, raw in rows:
+                d = json.loads(raw) if raw else {}
+                if e == ctx.emp_code:
+                    views, dflt = list(d.get("views") or []), d.get("default")
+                    continue
+                for v in d.get("views") or []:
+                    shared.append({"name": v.get("name"), "state": v.get("state") or {}, "saved_at": v.get("saved_at") or "",
+                                   "owner": e, "owner_name": d.get("owner_name") or e, "parent": v.get("parent") or None})
+            shared.sort(key=lambda x: (str(x["owner_name"]).lower(), str(x["name"]).lower()))
+            return {"views": views, "default": dflt, "shared": shared, "login": _login_tag(ctx)}
 
         @r.put("/my-views")
         def set_my_views(req: ViewsReq, ctx: Ctx = Depends(require(VIEW))):
@@ -1651,7 +1693,13 @@ class Explorer:
                 state = v.get("state") if isinstance(v.get("state"), dict) else None
                 if not name or state is None or any(x["name"] == name for x in views):
                     continue
-                views.append({"name": name, "state": state, "saved_at": str(v.get("saved_at") or "")[:30]})
+                item = {"name": name, "state": state, "saved_at": str(v.get("saved_at") or "")[:30]}
+                # SUB-PRESETS (21-Dec-2026, Nikhil: "from presets save sub presets, show them in a tree"): the preset it was
+                # saved from - one of mine (its name) or someone else's ("@<emp code>:<name>")
+                par = " ".join(str(v.get("parent") or "").split())[:140]
+                if par and par != name:
+                    item["parent"] = par
+                views.append(item)
             if len(views) > MAX_VIEWS:
                 raise HTTPException(422, f"Up to {MAX_VIEWS} presets - delete one first.")
             shared = shared_views(ctx.emp_code)

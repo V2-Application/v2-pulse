@@ -8,7 +8,7 @@ like asn"). Page /mis/pp-report?rpt=<code>, built like the ASN DETAILED REPORT (
     pp-rejected   REJECTED         TAB_STATUS REJECTED                                           DAYS SINCE REJECTED
     pp-hold       ON HOLD          TAB_STATUS ON_HOLD                                            DAYS ON HOLD
     pp-drafts     DRAFTS           IS_DRAFT (received articles with a saved draft inspection)    DAYS SINCE RECEIVED
-    pp-resolved   RESOLVED - NOT APPROVED   RECEIVED_BY_V2 + ON_HOLD                              DAYS SINCE RECEIVED
+    pp-resolved   REJECTED - NOT APPROVED   RECEIVED_BY_V2 + ON_HOLD                              DAYS SINCE RECEIVED
     pp-not-disp   APPROVED - NOT DISPATCHED APPROVED, T&A stage before PP SENT BY V2 TO VENDOR    DAYS SINCE APPROVED
 
 One row per PO x article (the portal's "Article wise"); Tree mode grouped by PO NO. is its "PO wise", and the POS column counts
@@ -65,7 +65,8 @@ RPTS = [
      "COALESCE(p.INSPECTION_COMMENTS, p.LATEST_REMARK)"),
     # 18-Dec-2026 (user: "add ... pp resolved but not approved"; meaning picked: received / inspected, not approved) - the PPs
     # received by V2 (drafts included) or put on hold, still waiting for approval; opened from the dashboard's bars (?ppj=)
-    ("pp-resolved", "RESOLVED - NOT APPROVED", "p.TAB_STATUS IN ('RECEIVED_BY_V2', 'ON_HOLD')", "DAYS SINCE RECEIVED",
+    # 22-Dec-2026 (user: "rename resolved to rejected"): label only - same rows, code pp-resolved kept so links / saved views work
+    ("pp-resolved", "REJECTED - NOT APPROVED", "p.TAB_STATUS IN ('RECEIVED_BY_V2', 'ON_HOLD')", "DAYS SINCE RECEIVED",
      f"DATEDIFF('day', {_RECV}, td.D)", "COALESCE(p.HOLD_REMARKS, p.INSPECTION_COMMENTS, p.LATEST_REMARK)"),
     # 18-Dec-2026 (user: "approved but not dispatched to vender"): approved PPs whose T&A stage has not reached "PP SENT BY V2 TO
     # FOB VEND (COURIER NO)" yet - still at PP APPROVED / PP RECEIVED / vendor dispatch or earlier; no stage (NULL) is left out
@@ -136,7 +137,7 @@ OMIT = {
     "pp-not-disp": {"DRAFT", "PP_STATUS"},
 }
 for _k in ("pp-not-sent", "pp-received", "pp-approved", "pp-rejected", "pp-hold", "pp-drafts"):
-    OMIT[_k].add("AGE_BKT")   # the bucket column shows on the dashboard-linked tabs only (RESOLVED - NOT APPROVED, APPROVED - NOT DISPATCHED)
+    OMIT[_k].add("AGE_BKT")   # the bucket column shows on the dashboard-linked tabs only (REJECTED - NOT APPROVED, APPROVED - NOT DISPATCHED)
 OUTLINE = ["_d_PO_TYPE", "_d_CITY", "_d_CITY_ZONE", "_d_GEN_ART", "_d_DESIGN_NO", "_d_ARTICLE_DESC", "_d_DELIVERY_DT",
            "_d_SRM_STATUS", "_d_RECEIVED_BY", "_d_REMARK_BY", "_d_REMARK_DT"]
 YELLOW = {"_d_PO_NUMBER", "_d_VENDOR_NM", "_d_ARTICLE_NO", "_d_GRC_DT", "_d_PP_STATUS", "m_pos", "m_arts", "m_age", "_d_AGE_BKT"}
@@ -256,7 +257,7 @@ def routers():
 REPORTS = [
     ("pp-sample-detailed-report", "PP SAMPLE DETAILED REPORT", "/mis/pp-report", "report_detail", 10,
      "SRM portal PP Sample Approval as Excel grids, one tab per portal tab: NOT SENT, RECEIVED BY V2, APPROVED, REJECTED, ON HOLD, "
-     "DRAFTS, plus RESOLVED - NOT APPROVED (received or on hold, by days since received) and APPROVED - NOT DISPATCHED (approved, PP not sent back to the vendor yet, by days since approved) - one row per PO x article (Tree by PO = PO wise), PO / vendor / product / GRC / dates / inspection / remarks, with "
+     "DRAFTS, plus REJECTED - NOT APPROVED (received or on hold, by days since received) and APPROVED - NOT DISPATCHED (approved, PP not sent back to the vendor yet, by days since approved) - one row per PO x article (Tree by PO = PO wise), PO / vendor / product / GRC / dates / inspection / remarks, with "
      "filters, sorting and Excel download. Data: BRONZE.SRM_PP_ARTICLE_STATUS, pushed from SRM 4 times a day.", ["PP", "SRM", "Excel"]),
     ("pp-sample-summary-report", "PP SAMPLE SUMMARY REPORT", "/mis/pp-summary", "report_one", 7,
      "PP sample status by division / sub division / vendor: POs, articles and qty in each portal tab (NOT SENT, RECEIVED, APPROVED, "

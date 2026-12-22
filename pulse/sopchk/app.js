@@ -295,6 +295,19 @@
     var fo = XL ? xlFolded(d.columns) : {};
     var vis = d.columns.map(function (c, i) { return i; }).filter(function (i) { return !h[i] && !lh[i] && !fo[i] && modOk(d.columns[i]); });
     var qh = !lvl && qhdrOf[cur], QS = "", hcols = d.columns, qprev = null;
+    function qfit(a, b) {   // question lists agree: every question both have is the same (one may just stop earlier)
+      for (var n = 0; n < Math.min(a.length, b.length); n++) if (a[n] && b[n] && a[n] !== b[n]) return false;
+      return true;
+    }
+    function qlong(rs, k) {   // the longest question list of the same checklist that agrees with row k's, from row k on
+      var ck = String(rs[k][qh.ck] || ""), best = String(rs[k][qh.qs] || "").split(QS);
+      for (var n = k + 1; n < rs.length; n++) {
+        if (String(rs[n][qh.ck] || "") !== ck) continue;
+        var l = String(rs[n][qh.qs] || "").split(QS);
+        if (l.length > best.length && qfit(l, best)) best = l;
+      }
+      return best;
+    }
     if (qh) {   // ANSWERS: exactly one checklist shown (picked above the grid; the busiest one first), its questions as the headers
       var fc = flt()[qh.ck];
       if (!fc || fc.length !== 1) {
@@ -326,13 +339,40 @@
       d.rows.forEach(function (r) { var v = String(r[qh.qs] || ""); if (v) qmx = Math.max(qmx, v.split(QS).length); });
       vis = vis.filter(function (i) { return i !== qh.qs && (one === null || i !== qh.ck) && (i < qh.q0 || i < qh.q0 + qmx); });
       if (one !== null && d.rows.length) {   // the question texts become the column names, the checklist the group over them
-        var ql0 = String(d.rows[0][qh.qs] || "").split(QS);
+        if (d.__qal !== one) {   // 2026-12-21 user: one header per checklist - each answer under its own question (an entry skips some)
+          var U = [], seen = {};
+          d.rows.forEach(function (r) {
+            String(r[qh.qs] || "").split(QS).forEach(function (q) { if (q && !seen[q]) { seen[q] = 1; U.push(q); } });
+          });
+          var qn = function (q) { var m = /^([\d.]+)/.exec(q); return m ? m[1].split(".").filter(Boolean).map(Number) : null; };
+          U.sort(function (a, b) {
+            var x = qn(a), y = qn(b);
+            if (!x || !y) return (x ? -1 : y ? 1 : 0) || U.indexOf(a) - U.indexOf(b);
+            for (var n = 0; n < Math.max(x.length, y.length); n++) { var dv = (x[n] || 0) - (y[n] || 0); if (dv) return dv; }
+            return 0;
+          });
+          U = U.slice(0, d.columns.length - qh.q0);
+          var at = {}, uj = U.join(QS);
+          U.forEach(function (q, n) { at[q] = n; });
+          d.rows = d.rows.map(function (r) {
+            var ql = String(r[qh.qs] || "").split(QS), o = r.slice(0, qh.q0);
+            for (var n = qh.q0; n < r.length; n++) o[n] = "";
+            ql.forEach(function (q, n) { if (q && at[q] !== undefined) o[qh.q0 + at[q]] = r[qh.q0 + n]; });
+            o[qh.qs] = uj;
+            return o;
+          });
+          d.__qal = one;
+          qmx = U.length;
+          vis = d.columns.map(function (c, i) { return i; }).filter(function (i) { return !h[i] && !lh[i] && !fo[i] && modOk(d.columns[i]); })
+            .filter(function (i) { return i !== qh.qs && i !== qh.ck && (i < qh.q0 || i < qh.q0 + qmx); });
+        }
+        var ql0 = qlong(d.rows, 0);
         hcols = d.columns.map(function (c, i) {
           if (i < qh.q0) return c;
           var n = i - qh.q0;
           return Object.assign({}, c, { name: ql0[n] || "Q" + (n + 1), groups: [one], qw: 1 });
         });
-        qprev = String(d.rows[0][qh.ck] || "") + "" + String(d.rows[0][qh.qs] || "");
+        qprev = { ck: String(d.rows[0][qh.ck] || ""), ql: ql0 };
       }
     } else ckBar(null);
     var html = "<table><thead>" + header(hcols, d.depth, vis) + "</thead><tbody>";
@@ -347,13 +387,13 @@
     d.__rows = rows; d.__vis = vis;
     rows.forEach(function (r, ri) {
       if (qh) {   // a header row of question texts whenever the checklist (or its question list) changes
-        var qk = String(r[qh.ck] || "") + "" + String(r[qh.qs] || "");   // (the first checklist's questions are the header)
-        if (qk !== qprev) {
-          var ql = String(r[qh.qs] || "").split(QS);
+        var rck = String(r[qh.ck] || ""), rql = String(r[qh.qs] || "").split(QS);
+        if (!qprev || rck !== qprev.ck || !qfit(rql, qprev.ql)) {   // 2026-12-21 user: no repeat for an entry that stops early (LEAVE / WEEK OFF)
+          var ql = qlong(rows, ri);
           html += '<tr class="qh">' + vis.map(function (i) {
             return "<td>" + (i >= qh.q0 ? esc(ql[i - qh.q0] || "") : i === qh.ck ? esc(r[i] || "") : i === qh.ck - 1 ? "QUESTIONS →" : "") + "</td>";
           }).join("") + "</tr>";
-          qprev = qk;
+          qprev = { ck: rck, ql: ql };
         }
       }
       var tot = /^(TOTAL|TTL|SUB TOTAL)$/i.test(totLabel(r));
@@ -381,7 +421,7 @@
         }
         var ly = lays(d.columns[i]);
         html += /^https?:\/\//i.test(x[0])   // a web link (e.g. the gondola photo): opens in a new tab
-          ? '<td class="t"' + ly + '><a href="' + esc(x[0]) + '" target="_blank" rel="noopener">Open</a></td>'
+          ? '<td class="t"' + ly + '><a href="' + esc(x[0]) + '" target="_blank" rel="noopener">' + esc(d.columns[i].linklabel || "Open") + "</a></td>"   // linklabel: e.g. "View" (STAFF DRESS PROOF, 22-Dec-2026)
           : /^\\\\/.test(x[0])   // a \\share folder or file: a web page cannot open it, so the click copies the path for File Explorer
           ? '<td class="t"' + ly + '><a href="#" class="unc" data-path="' + esc(x[0]) + '" title="' + esc(x[0]) + '">Copy path</a></td>'
           : /^(\?sheet=|\/[a-z])/.test(x[0])   // another tab of this page, or another V2Pulse page
