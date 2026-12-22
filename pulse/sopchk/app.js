@@ -421,7 +421,7 @@
         }
         var ly = lays(d.columns[i]);
         html += /^https?:\/\//i.test(x[0])   // a web link (e.g. the gondola photo): opens in a new tab
-          ? '<td class="t"' + ly + '><a href="' + esc(x[0]) + '" target="_blank" rel="noopener">Open</a></td>'
+          ? '<td class="t"' + ly + '><a href="' + esc(x[0]) + '" target="_blank" rel="noopener">' + esc(d.columns[i].linklabel || "Open") + "</a></td>"   // linklabel: e.g. "View" (STAFF DRESS PROOF, 22-Dec-2026)
           : /^\\\\/.test(x[0])   // a \\share folder or file: a web page cannot open it, so the click copies the path for File Explorer
           ? '<td class="t"' + ly + '><a href="#" class="unc" data-path="' + esc(x[0]) + '" title="' + esc(x[0]) + '">Copy path</a></td>'
           : /^(\?sheet=|\/[a-z])/.test(x[0])   // another tab of this page, or another V2Pulse page
