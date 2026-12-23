@@ -2230,8 +2230,8 @@
    cells (image URL on Cloudflare R2) show a short "HL" link; click opens the article photo in a new tab.
    Source: C:\Users\anand.singh\fabric_master\fabric_hl_addon.js */
 (function () {
-  var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final)(\/|$)/, queued = false;
-  var FOCUS = /^\/masters\/view\/mdm-focus-(bm|sf|final)(\/|$)/;   // FOCUSED MENU: the photo column is titled just "HL"
+  var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final|mdm-rsa-all|mdm-rsa-all-gap|mdm-rsa-atr-all|mdm-rsa-gm|mdm-rsa-gm-gap|mdm-rsa-gm-atr)(\/|$)/, queued = false;
+  var FOCUS = /^\/masters\/view\/(mdm-focus-(bm|sf|final)|mdm-rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr))(\/|$)/;   // FOCUSED MENU: the photo column is titled just "HL"
   function on() { return RX.test(location.pathname); }
   function css() {
     if (document.getElementById("fhl-css")) return;
@@ -4920,6 +4920,68 @@
   window.addEventListener("auxclick", go, true);
   window.addEventListener("keydown", function (e) { if (e.key === "Escape") shut(); }, true);
   new MutationObserver(function () { if (rid()) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+/* 21. RANGE SEG report tabs (2026-12-23, user, MDM): MENS / LADIES / KIDS / GM above the table of RNG SEG REPORT, GAP and GAP ATR, same look as the
+   REF ART level tabs. MENS, LADIES, GM = generic articles, KIDS = variant articles. MENS / LADIES / KIDS = DIV filter on mdm-rsa-all | -all-gap | -atr-all;
+   GM has its own masters (mdm-rsa-gm | -gm-gap | -gm-atr). SOURCE and other filters are kept; SUB-DIV / MAJ CAT differ per tab, so they are cleared. */
+(function () {
+  "use strict";
+  var APP = ["mdm-rsa-all", "mdm-rsa-all-gap", "mdm-rsa-atr-all"], GM = ["mdm-rsa-gm", "mdm-rsa-gm-gap", "mdm-rsa-gm-atr"];
+  var TABS = ["MENS", "LADIES", "KIDS", "GM"], queued = false;
+  function code() { var m = /^\/masters\/view\/([a-z0-9-]+)\/?$/.exec(location.pathname); return m && (APP.indexOf(m[1]) >= 0 || GM.indexOf(m[1]) >= 0) ? m[1] : null; }
+  function filters() { try { var a = JSON.parse(new URLSearchParams(location.search).get("f") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function current(c) {   // null = no single tab (all divisions)
+    if (GM.indexOf(c) >= 0) return "GM";
+    var f = filters().filter(function (x) { return x.col === "DIV"; });
+    if (f.length !== 1 || (f[0].op !== "eq" && f[0].op !== "in")) return null;
+    var v = Array.isArray(f[0].value) ? (f[0].value.length === 1 ? f[0].value[0] : null) : f[0].value;
+    return TABS.indexOf(v) >= 0 ? v : null;
+  }
+  function url(c, v) {
+    var gm = GM.indexOf(c) >= 0, i = (gm ? GM : APP).indexOf(c), to = v === "GM", p = new URLSearchParams(location.search);
+    var fl = filters().filter(function (x) { return x.col !== "DIV" && x.col !== "SUB_DIV" && x.col !== "MAJ_CAT" && (gm === to || x.col !== "GAP_TYPE"); });
+    if (!to) fl.push({ col: "DIV", op: "eq", value: v });
+    return "/masters/view/" + (to ? GM : APP)[i] + "?" + (fl.length ? "f=" + encodeURIComponent(JSON.stringify(fl)) + "&" : "") +
+      (p.get("q") ? "q=" + encodeURIComponent(p.get("q")) + "&" : "") + "sort=" + encodeURIComponent(p.get("sort") || "DIV") + "&dir=" + (p.get("dir") === "asc" ? "asc" : "desc");
+  }
+  function css() {
+    if (document.getElementById("rsatab-css")) return;
+    var st = document.createElement("style"); st.id = "rsatab-css";
+    st.textContent = ".rsatab{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;margin:4px 0 12px;border-bottom:2px solid var(--brand)}" +
+      ".rsatab a{font-weight:700;font-size:14px;text-decoration:none;padding:8px 18px;border:1px solid var(--border,#d5dbe5);border-bottom:0;border-radius:8px 8px 0 0;color:var(--text);background:var(--brand-soft)}" +
+      ".rsatab a:hover{color:var(--brand)}.rsatab a[aria-current]{background:var(--brand);border-color:var(--brand);color:#fff}";
+    document.head.appendChild(st);
+  }
+  function apply() {
+    queued = false;
+    var c = code(), old = document.querySelector(".rsatab"), tl = c && document.querySelector('main [role="tablist"]');
+    var tab = new URLSearchParams(location.search).get("tab");
+    if (!tl || (tab && tab !== "data")) { if (old) old.remove(); return; }
+    css();
+    var sig = location.pathname + location.search;
+    if (old && old.getAttribute("data-sig") === sig && old.previousElementSibling === tl) return;
+    if (old) old.remove();
+    var d = document.createElement("div"), cur = current(c);
+    d.className = "rsatab"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", "Division");
+    TABS.forEach(function (v) {
+      var a = document.createElement("a");
+      a.href = url(c, v); a.textContent = v; a.title = v + (v === "KIDS" ? " - variant articles" : " - generic articles"); a.setAttribute("data-rsatab", v);
+      if (cur === v) a.setAttribute("aria-current", "true");
+      d.appendChild(a);
+    });
+    tl.parentNode.insertBefore(d, tl.nextSibling);
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 80); } }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest("a[data-rsatab]") : null;
+    if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); e.stopPropagation();
+    history.pushState(null, "", a.getAttribute("href")); window.dispatchEvent(new PopStateEvent("popstate"));
+  }, true);
+  new MutationObserver(function () { if (code() || document.querySelector(".rsatab")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener("popstate", schedule);
   schedule();
 })();
