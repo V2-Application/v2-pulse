@@ -736,7 +736,7 @@ REPORTS.update([
 _STFIX_SQL = """(WITH m AS (SELECT MAX(FINISHED_AT) AS LOADED_AT FROM {sch}.STMJ_EXP_META WHERE STATUS = 'OK'),
 s AS (SELECT UPPER(TRIM(ST_CD)) AS ST_CD, MAX(ST_NM) AS ST_NM, SUM(D_{cm}__CURR_FIX) AS BGT, SUM(L_{cm}__GANDOLA) AS ALC
       FROM {sch}.STMJ_EXP GROUP BY 1),
-i AS (SELECT ST_CD, ST_INSTALLED_FIX AS INST FROM {sch}.V_PLN_ST_INST_FIX),
+i AS ({inst}),
 k AS (SELECT ST_CD FROM s WHERE NVL(BGT, 0) <> 0 OR NVL(ALC, 0) <> 0 UNION SELECT ST_CD FROM i WHERE NVL(INST, 0) <> 0),
 b AS (SELECT k.ST_CD, s.ST_NM, ROUND(i.INST, 4) AS ST_FIX, ROUND(s.BGT, 4) AS BGT, ROUND(s.ALC, 4) AS ALC,
              IFF(s.BGT IS NULL, NULL, ROUND(NVL(i.INST, 0) - s.BGT, 4)) AS G_BGT,
@@ -760,7 +760,15 @@ def _stfix_build(read):
     """{cols, n, asof, months, cat, from} for pln-lo-stfixgap over the ST-MJ table of its as-of month."""
     _n, r = read(f"SELECT TO_CHAR(MAX(AS_OF), 'YYYYMM') FROM {SCH}.STMJ_EXP_META WHERE STATUS = 'OK'")
     cm = str(r[0][0]) if r and r[0][0] else time.strftime("%Y%m")
-    frm = _STFIX_SQL.format(sch=SCH, cm=int(cm))
+    # 23-Dec-2026 (user: "why does this report take so much time"): installed fixtures from the ST-MJ table's D__ST_INSTALLED_FIX
+    # (copied from DISP VS SALE by the morning build) - the live view V_PLN_ST_INST_FIX over that DFS view took 2-4 minutes
+    # per query; the view stays the fallback until a build has made the column
+    _n, hc = read("SELECT COUNT(*) FROM V2RETAIL.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'PULSE'"
+                  " AND TABLE_NAME = 'STMJ_EXP' AND COLUMN_NAME = 'D__ST_INSTALLED_FIX'")
+    inst = (f"SELECT UPPER(TRIM(ST_CD)) AS ST_CD, MAX(D__ST_INSTALLED_FIX) AS INST FROM {SCH}.STMJ_EXP"
+            f" WHERE D__ST_INSTALLED_FIX IS NOT NULL GROUP BY 1" if hc and hc[0][0] else
+            f"SELECT ST_CD, ST_INSTALLED_FIX AS INST FROM {SCH}.V_PLN_ST_INST_FIX")
+    frm = _STFIX_SQL.format(sch=SCH, cm=int(cm), inst=inst)
     _n, rows = read(f"SELECT COUNT(*), MAX(LOADED_AT) FROM {frm}")
     n, asof = rows[0] if rows else (0, None)
     v = VIEWS["lo:lo-stfixgap"]

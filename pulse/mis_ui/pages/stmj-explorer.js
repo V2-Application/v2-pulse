@@ -5768,7 +5768,7 @@
     var P = Object.assign({}, SHARED, {
       api: DIV, short: TITLE, frozen0: "_d_ST_CD", main: n ? "stk-plan-explorer" : null,
       prodH: ["SEG", "FL", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"],
-      sub: (n ? "A copy of CURRENT MRST DISPLAY GAP with its own layout - same data and formulas. " : "") + "The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
+      sub: (n ? "A copy of CURRENT MRST DISPLAY GAP with its own layout - same data and formulas. " : "") + "Division CO is left out (of the rows and the store totals). The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
       grain: "store x maj-cat", allName: "all stores, all maj-cats", rowLabel: "Rows",
       groupDefault: true, tabs: function () { return TABS; }, tabKey: tk,
       gbyCommon: TABS.map(function (t) { return t.lv; }), sortRe: /^S_\w+__SALE_V$/, notBuilt: BUILT_DAILY,
@@ -6891,7 +6891,9 @@
       emb4d: ["EM", "EMBROIDERY > 4 DAYS", "> 4"],
       valadd4d: ["VL", "VALUE ADDITION > 4 DAYS", "> 4"],
       fin5d: ["FG", "FINISHING > 5 DAYS", "> 5"],
-      bar1d: ["BC", "BARCODING > 1 DAYS", "> 1"] };   // 23-Dec-2026 B&M > T&A (CRNT STAT Barcoding Done)
+      bar1d: ["BC", "BARCODING > 1 DAYS", "> 1"],
+      delext3t: ["DE", "PO DEL EXT MORE THAN 3 TIMES", "> 3"] };   // 23-Dec-2026 B&M > T&A (DELIVERY_COUNT > 3)
+        // 23-Dec-2026 B&M > T&A (CRNT STAT Barcoding Done)
         // 23-Dec-2026 B&M > T&A (CRNT STAT Finishing Done)
         // 22-Dec-2026 B&M > T&A (CRNT STAT Value Addition Done)
         // 22-Dec-2026 B&M > T&A (CRNT STAT Embroidery Done)
@@ -7056,7 +7058,7 @@
     // same grid through the server's second explorer (mis_tna_grc_explorer.py EXP_PP) - own "Save for everyone" layout,
     // which only V20888 may save; every other view keeps the shared T&A GRC layout
     // 21-Dec-2026 (user: ASN APPLY > 1 DAYS BUT ASN NOT APPROVED "format and columns like PP"): + asnapply1d on the PP layout
-    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1 };
+    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1, delext3t: 1 };
     Object.defineProperty(P, "api", { get: function () { return PP_VIEWS[rk()] ? "/api/v1/mis/tna-grc-pp-explorer" : "/api/v1/mis/tna-grc-explorer"; } });
     register("tna-grc-explorer", P);
   })();

@@ -297,6 +297,10 @@ P1_GAPS = [
     # date (literal "> 1", from day 2); deploy/tna_gap_barcoding_1d.sql
     ("BC", "bar1d", "> 1", _P1_ST(["Barcoding Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 1",
      "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("2-3 DAYS", 3), ("4-7 DAYS", 7), ("ABOVE 7 DAYS", None)]),
+    # 23-Dec-2026 (B&M > T&A): PO DEL EXT MORE THAN 3 TIMES - delivery date extended more than 3 times (DELIVERY_COUNT > 3,
+    # 4 or more), any status; same rule and ranges as DX above, own token for the new report; deploy/tna_gap_po_del_ext_3t.sql
+    ("DE", "delext3t", "> 3", "r.DELIVERY_COUNT > 3", "r.DELIVERY_COUNT",
+     [("4-5 TIMES", 5), ("6-8 TIMES", 8), ("ABOVE 8 TIMES", None)]),
 ]
 
 
