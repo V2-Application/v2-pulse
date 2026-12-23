@@ -50,7 +50,7 @@ import time
 
 from . import mis_stk_plan_explorer as stk
 from . import mis_stmj_explorer as stmj
-from .mis_explorer_engine import Explorer
+from .mis_explorer_engine import Explorer, psum_sql
 
 SCH = stmj.SCH
 T_CFG = f"{SCH}.STKPLN_DIV_CONFIG"
@@ -203,13 +203,16 @@ SIT_COL = '"V_PV__STORE-HUB-SIT-QTY"'
 
 def _gap_extra(cm, side=None):
     bgt, mdl, l7d = _s(f"D_{cm}__CURR_FIX"), _s(f"D_{cm}__MODEL_FIX"), _s(f"L_{cm}__AUTO_FIX_L7D")
-    bmbq, mmbq = _s(f"L_{cm}__DISPLAY"), _s("SDH_MODEL_MBQ")
+    bmbq, mmbq, ambq = _s(f"L_{cm}__DISPLAY"), _s("SDH_MODEL_MBQ"), _s(f"D_{cm}__AUTO_DISP_Q")
     G, Q, K = "FIXTURE(GONDOLA )GAP", "QTY GAP", "STK QTY"
     fill = f"100 * (SUM(NVL(K_0001__STOCK_Q, 0)) + SUM(NVL({SIT_COL}, 0))) / NULLIF({bmbq}, 0)"
     return [
         ("SD_GAP_MDL_PCT", True, G, "SD_GAP_MDL_F", "BGT VS\nMODEL-GAP", "t", _flag(_pct(bgt, mdl), 30, side)),
         ("SD_GAP_L7D_PCT", True, G, "SD_GAP_L7D_F", "BGT VS\nAUTO(L7D)-GAP", "t", _flag(_pct(bgt, l7d), 30, side)),
         ("SD_QG_MDL", False, Q, "SD_QG_MDL_Q", "BGT VS MODEL\nQTY", "q", f"{bmbq} - {mmbq}"),
+        # 23-Dec-2026 (V65022, MRST - BGT VS AUTO < 70% / > 130%): BGT VS AUTO QTY = BGT MBQ - AUTO L(7D) - only those reports
+        # place it (_MRST_ONLY), the MRDC ones do not
+        ("SD_QG_AUTO", False, Q, "SD_QG_AUTO_Q", "BGT VS AUTO\nQTY", "q", f"{bmbq} - {ambq}"),
         ("SD_TTL_STK", True, K, "SD_FILL", "FILL\nRATE %", "p", fill),
     ]
 
@@ -393,6 +396,7 @@ _TIPS_GAP = {
     "SD_GAP_MDL_F": "GAP when BGT VS MODEL-G/D% is above +20% or below -20%",
     "SD_GAP_L7D_F": "GAP when BGT VS AUTO(L7D)-G/D% is above +20% or below -20%",
     "SD_QG_MDL_Q": "BGT VS MODEL QTY = {mon} BGT MBQ - MODEL MBQ",
+    "SD_QG_AUTO_Q": "BGT VS AUTO QTY = {mon} BGT MBQ - AUTO L(7D)",
     "SD_FILL": "FILL RATE % = (0001 stock Q + store/hub SIT Q) / {mon} BGT MBQ x 100 (blank when BGT MBQ is 0)\n"
                "same formula as FILL RATE % of the MRST Sales Gap report (DIV level MRST)\nsource: K_0001__STOCK_Q, V_PV__STORE-HUB-SIT-QTY, L_{m}__DISPLAY",
 }
@@ -544,15 +548,54 @@ router_fl = ENGINE_FL.router
 # layout (PULSE.STKPLN_DIV_C<n>_CONFIG, made on the first save) and its own presets (..._CONFIG_VIEWS). Until a MIS admin saves
 # a copy's own layout, it opens with CURRENT MRST's (saved or default) - a later change there then shows in the copy too.
 # Pages /mis/stk-plan-mrst-gap-c<n> (pages/stmj-explorer.js), library cards deploy/add_current_mrst_copies.sql.
-N_COPIES = 14
-# copy numbers served: 1 .. 10, 13, 14 (11 / 12 are library cards of someone else's, not built here)
-COPY_NS = list(range(1, 11)) + [13, 14]
+N_COPIES = 22
+# copy numbers served: 1 .. 14, 21, 22 - 9, 10, 13, 14 = MRDC < 70% / > 130% (GAP_COPIES, Pinku); 11, 12, 21, 22 = MRST - BGT VS
+# MODEL / AUTO < 70% / > 130% (COPY_PICK, V65022)
+COPY_NS = list(range(1, 15)) + [21, 22]
 # 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in pages/stmj-explorer.js)
 # 23-Dec-2026: divisions left out of the rows and store totals - EXCL_DIV (CURRENT MRST and every copy), see above
 COPY_EXCL_DIV = {n: EXCL_DIV for n in COPY_NS}
 COPY_NAMES = {1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL",
               9: "MRDC - BGT VS AUTO < 70%", 10: "MRDC - BGT VS AUTO > 130%",
-              13: "MRDC - BGT VS MODEL < 70%", 14: "MRDC - BGT VS MODEL > 130%"}
+              13: "MRDC - BGT VS MODEL < 70%", 14: "MRDC - BGT VS MODEL > 130%",
+              11: "MRST - BGT VS MODEL < 70%", 12: "MRST - BGT VS MODEL > 130%",
+              21: "MRST - BGT VS AUTO < 70%", 22: "MRST - BGT VS AUTO > 130%"}
+# 23-Dec-2026 (V65022, user: "keep MRST - BGT VS AUTO as it is - add 2 new reports MRST BGT VS AUTO < 70% and > 130%, same for
+# MODEL, with all the new changes"; rows picked by the QTY gap): the MRST < 70% / > 130% reports show only the rows (at the
+# tab's grain) whose BGT VS AUTO / MODEL QTY GAP (BGT MBQ / AUTO L(7D) | MODEL MBQ - 1) is below -30% (ratio < 70%) or above
+# +30% (ratio > 130%) - a column filter every request carries (engine Explorer.force_cf); a row whose AUTO / MODEL is 0 is in
+# neither. GAP flags on both sides at +/-30% (side "both"). (the report it starts from, QTY GAP column, op, value)
+COPY_PICK = {21: (1, "SD_QG_AUTO", "lt", -30), 22: (1, "SD_QG_AUTO", "gt", 30),
+             11: (2, "SD_QG_MDL", "lt", -30), 12: (2, "SD_QG_MDL", "gt", 30)}
+# columns they add to the layout they start from - (column, placed after; "<x" = before x)
+_X_AUTO = [("SD_FILL", "SD_TTL_STK"), ("SD_GAP_L7D_F", "SD_GAP_L7D_PCT"), ("SD_QG_AUTO_Q", "<SD_QG_AUTO")]
+_X_MDL = [("SD_FILL", "SD_TTL_STK"), ("SD_GAP_MDL_F", "SD_GAP_MDL_PCT"), ("SD_QG_MDL_Q", "<SD_QG_MDL")]
+COPY_EXTRA = {21: _X_AUTO, 22: _X_AUTO, 11: _X_MDL, 12: _X_MDL}
+
+
+def _add_cols(cfg, extra):
+    """cfg with each (column, anchor) of `extra` placed in its column list, order and heading block - right after the
+    anchor ("<x": just before x), when it is not there yet; an anchor that is not there: end of the column list only."""
+    cfg = dict(cfg)
+    cols = list(cfg.get("cols") or [])
+    layout = dict(cfg.get("layout") or {})
+    order = list(layout.get("order") or [])
+    groups = [dict(g, cols=list(g.get("cols") or [])) for g in layout.get("groups") or []]
+    for cid, after in extra:
+        before, a = after.startswith("<"), after.lstrip("<")
+
+        def put(lst):
+            if cid in lst or a not in lst:
+                return False
+            lst.insert(lst.index(a) + (0 if before else 1), cid)
+            return True
+        put(cols) or (cid in cols) or cols.append(cid)
+        put(order)
+        for g in groups:
+            if put(g["cols"]):
+                break
+    layout.update(order=order, groups=groups)
+    return dict(cfg, cols=cols, layout=layout)
 
 
 # 23-Dec-2026 (user: "add new report <70 and >130 ... does not change previous report, other links"; links: library reports
@@ -562,6 +605,9 @@ COPY_NAMES = {1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT 
 # MODEL) unchanged. Until a MIS admin saves their own layout they open with copy 3's (AUTO) / 4's (MODEL) layout plus those
 # columns. (layout copy, side): side "lt" / "gt" = one side only, "both" = either side.
 GAP_COPIES = {9: (3, "lt"), 10: (3, "gt"), 13: (4, "lt"), 14: (4, "gt")}
+
+
+_MRST_ONLY = {"SD_QG_AUTO_Q"}   # extra columns only the MRST < 70% / > 130% reports place (COPY_EXTRA)
 
 
 def _place_extra(cfg, cm):
@@ -575,7 +621,7 @@ def _place_extra(cfg, cm):
             lst.insert(lst.index(anchor) + (1 if after else 0), new)
 
     for anchor, after, _b, cid, *_ in _gap_extra(cm):
-        if cid in cols or anchor not in cols:
+        if cid in _MRST_ONLY or cid in cols or anchor not in cols:
             continue
         put(cols, cid, anchor, after)
         put(order, cid, anchor, after)
@@ -589,25 +635,43 @@ def _place_extra(cfg, cm):
 
 class _StkPlanCopy(_StkPlanDiv):
     base_copy = None   # GAP_COPIES: the copy whose layout this one opens with until it has its own
+    n, floor = 0, False
 
     def config(self, refresh=False):
         own = Explorer.config(self, refresh)
         if own.get("updated_by") is None and own.get("updated_at") is None:
+            pick = COPY_PICK.get(self.n)
+            if pick:   # MRST < 70% / > 130%: MRST - BGT VS AUTO / MODEL's layout (same tab kind) + their columns
+                return _add_cols(COPIES[pick[0]][1 if self.floor else 0].config(refresh), COPY_EXTRA.get(self.n) or [])
             if self.base_copy:
                 return _place_extra(COPIES[self.base_copy][0].config(refresh), _cm(stmj._meta(False).get("ready")))
             return ENGINE.config(refresh)
         return _StkPlanDiv.config(self, refresh)
 
+    def _measure_sql(self, cat, cols=None, raw=False):
+        """A force_cf column (COPY_PICK's QTY GAP) is always computed - its filter needs it, shown or not."""
+        sel, keys = super()._measure_sql(cat, cols, raw)
+        for f in self.force_cf:
+            c = cat["byId"].get(f["col"])
+            if c and f["col"] not in keys:
+                sel.append(f"{c['sql'] if raw else psum_sql(c['sql'], None)} AS \"{f['col']}\"")
+                keys.append(f["col"])
+        return sel, keys
+
 
 def _copy(n, floor):
     e = _copy_engine(n, floor)
     e.base_copy = (GAP_COPIES.get(n) or (None,))[0]
+    e.n, e.floor = n, floor
+    if n in COPY_PICK:   # engine hook (mis_explorer_engine.Explorer.force_cf): a column filter every request carries
+        _src, col, op, v = COPY_PICK[n]
+        e.force_cf = [{"col": col, "op": op, "v1": v}]
     return e
 
 
 def _copy_engine(n, floor):
     sfx = f"c{n}" + ("-fl" if floor else "")
-    side = (GAP_COPIES.get(n) or (None, None))[1]
+    side = (GAP_COPIES.get(n) or (None, None))[1] or ("both" if n in COPY_PICK else None)
     return _StkPlanCopy(
         key=f"stkdvc{n}" + ("f" if floor else ""), prefix=f"/api/v1/mis/stk-plan-div-{sfx}",
         name=COPY_NAMES.get(n, f"CURRENT MRST {n}") + (" (FLOOR)" if floor else ""), read=stmj._read, connect=stmj._connect,
