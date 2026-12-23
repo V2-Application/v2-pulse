@@ -6,22 +6,27 @@ WITH ge AS (   -- one row per gate-exit invoice (latest exit wins)
     WHERE NULLIF(TRIM(f.VALUE::string), '') IS NOT NULL
     QUALIFY ROW_NUMBER() OVER (PARTITION BY INV ORDER BY g.EXDATE DESC, g.EXTIME DESC, g.DOCNO1 DESC) = 1
 ),
-via AS (       -- the HU leaves the hub on the gate exit of its hub->store invoice
-    SELECT v.*, v.STORE_INV AS EXIT_INV
-    FROM T_HD_VIA v
-    WHERE v.STORE_INV IN (SELECT INV FROM ge)
-    QUALIFY ROW_NUMBER() OVER (PARTITION BY v.EXIDV, v.STORE_INV ORDER BY v.DELIVERY DESC) = 1
-),
 vekp AS (
     SELECT EXIDV, VENUM, 'SF' AS SRC FROM T_HD_SF_VEKP WHERE EXIDV NOT IN (SELECT EXIDV FROM T_HD_LVEKP)
     UNION ALL
     SELECT EXIDV, VENUM, 'SAP' FROM T_HD_LVEKP
 ),
+via AS (       -- the HU leaves the hub on the gate exit of its hub->store invoice
+    SELECT v.*, v.STORE_INV AS EXIT_INV
+    FROM T_HD_VIA v
+    WHERE v.STORE_INV IN (SELECT INV FROM ge)
+      -- 17-12-2026: hub out-scan (ZWM_VIA_HUB.STORE_INV) is not proof of dispatch. Keep the HU only if it is packed on the
+      -- hub->store delivery (VBFA 'X' link delivery -> VEKP.VENUM). Deliveries with no packing data at all are kept as-is.
+      AND (EXISTS (SELECT 1 FROM vekp k JOIN T_HD_PACK p ON p.VENUM = k.VENUM
+                    WHERE k.EXIDV = v.EXIDV AND p.DLV = v.STORE_VBELN)
+           OR NOT EXISTS (SELECT 1 FROM T_HD_PACK p WHERE p.DLV = v.STORE_VBELN))
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY v.EXIDV, v.STORE_INV ORDER BY v.DELIVERY DESC) = 1
+),
 items AS (
     SELECT k.EXIDV, p.MATNR, TRY_TO_DECIMAL(p.VEMNG::string, 18, 3) AS QTY
     FROM vekp k JOIN V2RETAIL.BRONZE.VEPO p ON p.VENUM = k.VENUM AND k.SRC = 'SF'
     UNION ALL
-    SELECT k.EXIDV, p.MATNR, TRY_TO_DECIMAL(p.VEMNG, 18, 3)
+    SELECT k.EXIDV, LTRIM(p.MATNR, '0'), TRY_TO_DECIMAL(p.VEMNG, 18, 3)   -- live RFC MATNR is zero-padded; MBEW is not
     FROM vekp k JOIN T_HD_LVEPO p ON p.VENUM = k.VENUM AND k.SRC = 'SAP'
 ),
 hu AS (
@@ -66,7 +71,8 @@ SELECT
     NULLIF(g.DRNAM, '')                                                          AS DRIVER,
     NULLIF(LTRIM(g.ZJOUR, '0'), '')                                              AS JOURNEY_NO,
     TRY_TO_DATE(NULLIF(v.OUT_SCAN_DT, '00000000'), 'YYYYMMDD')                   AS HUB_OUT_SCAN_DATE,
-    CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::TIMESTAMP_NTZ         AS REFRESHED_AT
+    CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::TIMESTAMP_NTZ         AS REFRESHED_AT,
+    vk.VENUM                                                                     AS VENUM
 FROM via v
 JOIN ge g          ON g.INV = v.EXIT_INV
 LEFT JOIN hu h     ON h.EXIDV = v.EXIDV AND h.SWERKS = v.SWERKS
@@ -75,3 +81,4 @@ LEFT JOIN plant ph ON ph.WERKS = v.RWERKS
 LEFT JOIN plant ps ON ps.WERKS = v.STORE_WERKS
 LEFT JOIN bill bd  ON bd.VBELN = v.INVOICE
 LEFT JOIN bill bs  ON bs.VBELN = v.EXIT_INV
+LEFT JOIN vekp vk  ON vk.EXIDV = v.EXIDV
