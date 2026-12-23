@@ -282,6 +282,11 @@ def seed(cur):
         f = _folder(cur, names)
         if not f:
             continue   # the HO / STORE folders come from the Retail Ops layout (a new database: ro_layout files it by code)
+        # 23-Dec-2026: a start-up with an older ro_layout (no MERCHANDISE ISSUES place) took the folder for a re-made copy and filed the
+        # link in OTHER. The link a seed filed elsewhere in the tree (updated_by null: not placed by a person) comes back here; left there,
+        # ro_layout's tidy would keep that older copy and drop this one.
+        cur.execute("delete from nav.item i using nav.folder g where g.id = i.folder_id and g.tree = %s and i.report_id = %s"
+                    " and i.folder_id <> %s and i.updated_by is null", (TREE, rpt, f["id"]))
         cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (f["id"], rpt))
         if not cur.fetchone():
             cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s,'report',%s,100)", (f["id"], rpt))
