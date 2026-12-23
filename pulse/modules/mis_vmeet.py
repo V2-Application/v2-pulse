@@ -41,7 +41,8 @@ WHERE a.VISIT_DATE BETWEEN td.D AND DATEADD('day', {DAYS - 1}, td.D)"""
 # LOADED_AT is the push's current_timestamp()::timestamp_ntz = Snowflake session time (America/Los_Angeles)
 LOAD_SQL = (f"SELECT TO_VARCHAR(CONVERT_TIMEZONE('America/Los_Angeles', 'Asia/Kolkata', MAX(LOADED_AT)), 'YYYY-MM-DD HH24:MI') AS L,"
             f" CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::DATE AS TD FROM {SRC}")
-FILTERS = [("div", "DIV"), ("ptm", "PTM"), ("ptype", "PTYPE"), ("status", "STATUS")]
+# 23-Dec-2026 (user: "use filter"): Excel-style checklist filters on the page; every value list may be a|b|c; + SUB DIV
+FILTERS = [("div", "DIV"), ("sub", "SUB_DIV"), ("ptm", "PTM"), ("ptype", "PTYPE"), ("status", "STATUS")]
 
 
 def _slot_key(r):
@@ -79,11 +80,11 @@ def _iso(v):
     return v.isoformat() if hasattr(v, "isoformat") else v
 
 
-def build(div="", ptm="", ptype="", status=""):
+def build(div="", ptm="", ptype="", status="", sub=""):
     data = _load()
     td = data["td"]
     days = [td + datetime.timedelta(days=i) for i in range(DAYS)]
-    flt = _flt({"div": div, "ptm": ptm, "ptype": ptype, "status": status})
+    flt = _flt({"div": div, "sub": sub, "ptm": ptm, "ptype": ptype, "status": status})
     rows = [r for r in data["rows"] if all(r.get(c) in v for c, v in flt.items())]
 
     def counts(xs, **kw):
@@ -111,14 +112,15 @@ def build(div="", ptm="", ptype="", status=""):
            for r in rows]
     opts = {k: sorted({r.get(c) for r in data["rows"] if r.get(c)}) for k, c in FILTERS}
     return {"as_of": td.isoformat(), "loaded": data["loaded"], "days": [d.isoformat() for d in days], "grid": grid, "list": lst,
-            "filters": {"div": div, "ptm": ptm, "ptype": ptype, "status": status or "|".join(DEFAULT_ST)}, "options": opts}
+            "subs": sorted({(r["DIV"], r["SUB_DIV"]) for r in data["rows"]}),
+            "filters": {"div": div, "sub": sub, "ptm": ptm, "ptype": ptype, "status": status or "|".join(DEFAULT_ST)}, "options": opts}
 
 
 @router.get("")
-def summary(div: str = "", ptm: str = "", ptype: str = "", status: str = "", refresh: int = 0, ctx: Ctx = Depends(require("mis.view"))):
+def summary(div: str = "", ptm: str = "", ptype: str = "", status: str = "", sub: str = "", refresh: int = 0, ctx: Ctx = Depends(require("mis.view"))):
     if refresh:
         _CACHE["at"] = 0.0
-    return build(div, ptm, ptype, status)
+    return build(div, ptm, ptype, status, sub)
 
 
 def _dm(iso):
@@ -201,8 +203,8 @@ def _xlsx(rep):
 
 
 @router.get("/xlsx")
-def summary_xlsx(div: str = "", ptm: str = "", ptype: str = "", status: str = "", ctx: Ctx = Depends(require("mis.view"))):
-    rep = build(div, ptm, ptype, status)
+def summary_xlsx(div: str = "", ptm: str = "", ptype: str = "", status: str = "", sub: str = "", ctx: Ctx = Depends(require("mis.view"))):
+    rep = build(div, ptm, ptype, status, sub)
     name = f"VENDOR_MEETING_NEXT_7_DAYS_{rep['as_of']}.xlsx"
     return Response(_xlsx(rep), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})

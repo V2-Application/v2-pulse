@@ -4,12 +4,13 @@
 //   list  the meetings behind a clicked count or card only (a drill), sorted by visit date and slot
 // 23-Dec-2026 (Pinku: "same like create this in one liner and this is detailed"): this page is the folder's ONE LINER (cards + division
 // grid); the full meeting list is NEXT 7 DAYS VENDOR MEETING - DETAILED (/mis/vmeet-7d-report, explorer grid, stmj-explorer.js).
-// Filters DIV / PERSON TO MEET / TYPE / STATUS; Excel (grid + list). Server pulse/modules/mis_vmeet.py (GET /api/v1/mis/vmeet-summary,
+// Filters DIV / SUB DIV / PERSON TO MEET / TYPE / STATUS as Excel-style searchable checklists (23-Dec-2026, user: "use filter"):
+// a button per filter in the bar, ▾ on the DIV / SUB DIV grid headings, chips to remove; Excel (grid + list). Server pulse/modules/mis_vmeet.py (GET /api/v1/mis/vmeet-summary,
 // /xlsx). Shown inside its report page (?embed=1). Own class prefix vms-.
 (function () {
   "use strict";
   var M = window.MIS, el = M.el, API = "/api/v1/mis/vmeet-summary";
-  var FL = [["div", "DIV"], ["ptm", "PERSON TO MEET"], ["ptype", "TYPE"], ["status", "STATUS"]];
+  var FL = [["div", "DIV"], ["sub", "SUB DIV"], ["ptm", "PERSON TO MEET"], ["ptype", "TYPE"], ["status", "STATUS"]];
   var DEF_ST = "CONFIRMED|PENDING";
 
   function css() {
@@ -19,7 +20,13 @@
       ".vms{display:flex;flex-direction:column;gap:10px;font-family:Calibri,'Segoe UI',sans-serif}",
       ".vms-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface,#fff);border:1px solid var(--border,#dde3ea);border-radius:10px;padding:8px 10px}",
       ".vms-bar label{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:700;color:#1F3864}",
-      ".vms-bar select{min-width:110px;max-width:220px;padding:4px 6px;border:1px solid #9aa4b2;border-radius:4px;background:#fff;font:inherit;font-weight:400}",
+      ".vms-fbtn{display:inline-flex;gap:6px;align-items:center;max-width:260px;padding:4px 8px;border:1px solid #9aa4b2;border-radius:4px;background:#fff;font:inherit;font-size:12px;cursor:pointer}",
+      ".vms-fbtn b{color:#1F3864}.vms-fbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#374151}.vms-fbtn.on{border-color:#2563EB;background:#EFF6FF}.vms-fbtn.on span{color:#1d4ed8;font-weight:700}",
+      ".vms-h{display:flex;align-items:center;gap:6px;justify-content:space-between}",
+      ".vms-fb{border:1px solid #9aa4b2;background:#fff;border-radius:3px;cursor:pointer;font-size:10px;line-height:1;padding:2px 4px;color:#1F3864}.vms-fb.on{background:#2563EB;color:#fff;border-color:#2563EB}",
+      ".vms-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px;font-size:12px}",
+      ".vms-chip{display:inline-flex;gap:6px;align-items:center;background:#DBEAFE;color:#1d4ed8;border-radius:12px;padding:2px 4px 2px 10px}",
+      ".vms-chip button{border:0;background:transparent;color:#1d4ed8;cursor:pointer;font-size:14px;line-height:1}",
       ".vms-bar .sp{flex:1}.vms-bar .asof{font-size:12px;color:var(--text-2,#5c6778)}",
       ".vms-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}",
       ".vms-kpi{background:#fff;border:1px solid #dde3ea;border-left:4px solid #1F3864;border-radius:8px;padding:8px 12px;cursor:pointer}",
@@ -68,16 +75,16 @@
   M.page("vmeet-summary", {
     render: function (ctx) {
       css();
-      var st = { div: "", ptm: "", ptype: "", status: DEF_ST }, saved = M.store && M.store.get("vmeet1.state");
+      var st = { div: "", sub: "", ptm: "", ptype: "", status: DEF_ST }, saved = M.store && M.store.get("vmeet1.state");
       if (saved && typeof saved === "object") Object.keys(st).forEach(function (k) { if (typeof saved[k] === typeof st[k]) st[k] = saved[k]; });
       FL.forEach(function (x) { var v = M.qs && M.qs(x[0]); if (v) st[x[0]] = v; });
       M.setHeader({ title: "NEXT 7 DAYS VENDOR MEETING - DIVISION WISE", sub: "Vendor meetings booked in the SRM portal (Appointments) for today and the next 6 days: confirmed and pending meetings by DIV > SUB DIV and visit date.",
         actions: [], tiles: [], crumbs: [{ label: "PO COMT › VENDOR MEETING", href: "/" }, { label: "NEXT 7 DAYS VENDOR MEETING", href: "/mis/vmeet-summary" }] });
-      var data = null, pick = null, folded = {}, bar = el("div", { "class": "vms-bar" }), sel = {};
+      var data = null, pick = null, folded = {}, bar = el("div", { "class": "vms-bar" }), fbtn = {};
       FL.forEach(function (x) {
-        var s = el("select", { "aria-label": x[1] }); sel[x[0]] = s;
-        s.addEventListener("change", function () { st[x[0]] = s.value; pick = null; load(); });
-        bar.appendChild(el("label", {}, [x[1], s]));
+        var b = el("button", { type: "button", "class": "vms-fbtn", title: "Filter " + x[1] }); fbtn[x[0]] = b;
+        b.addEventListener("click", function (e) { e.stopPropagation(); if (data) pickFilter(b, x[0], x[1]); });
+        bar.appendChild(b);
       });
       var reset = el("button", { type: "button", "class": "btn sm", text: "✕ Reset" });
       var refresh = el("button", { type: "button", "class": "btn sm", text: "↻ Refresh" });
@@ -88,7 +95,7 @@
         w.location.href = inLib ? "/reports/view/vendor-meeting-7days-detailed" : "/mis/vmeet-7d-report";
       });
       var asof = el("span", { "class": "asof" });
-      reset.addEventListener("click", function () { st = { div: "", ptm: "", ptype: "", status: DEF_ST }; pick = null; load(); });
+      reset.addEventListener("click", function () { st = { div: "", sub: "", ptm: "", ptype: "", status: DEF_ST }; pick = null; load(); });
       refresh.addEventListener("click", function () { load(true); });
       xl.addEventListener("click", function () { window.location.href = API + "/xlsx?" + qs(); });
       [el("span", { "class": "sp" }), asof, reset, refresh, det, xl].forEach(function (x) { bar.appendChild(x); });
@@ -96,6 +103,51 @@
         listSec = el("details", { "class": "vms-sec", open: "open" }), note = el("div", { "class": "vms-note" });
       ctx.main.appendChild(el("div", { "class": "vms" }, [bar, kpis, gridSec, listSec, note]));
 
+      // Excel-style filter: a searchable checklist of the values; nothing ticked or all ticked = no filter (STATUS: all = "ALL")
+      function selected(k) {
+        if (k === "status") return st.status === "ALL" ? (data.options.status || []).slice() : String(st.status || DEF_ST).split("|");
+        return st[k] ? st[k].split("|") : [];
+      }
+      function setF(k, v) {
+        var all = data.options[k] || [];
+        if (k === "status") st.status = !v.length || v.length >= all.length ? "ALL" : v.join("|");
+        else st[k] = v.length && v.length < all.length ? v.join("|") : "";
+        if (k === "div") st.sub = "";
+        pick = null; load();
+      }
+      function isOn(k) { return k === "status" ? st.status !== DEF_ST : !!st[k]; }
+      function pickFilter(btn, k, label) {
+        var vals = data.options[k] || [];
+        if (k === "sub" && st.div) {   // SUB DIV values of the chosen DIVs only
+          var dv = st.div.split("|"), s = {};
+          data.subs.forEach(function (x) { if (dv.indexOf(x[0]) >= 0) s[x[1]] = 1; });
+          vals = vals.filter(function (v) { return s[v]; });
+        }
+        var cl = M.checklist([{ items: vals }], selected(k).filter(function (v) { return vals.indexOf(v) >= 0; }), { height: "260px", prettify: false, placeholder: "Search " + label });
+        var ok = el("button", { type: "button", "class": "btn primary sm", text: "Apply" }), clr = el("button", { type: "button", "class": "btn sm", text: k === "status" ? "Default" : "Clear" });
+        M.popover(btn, [el("div", { "class": "pop-h" }, [el("b", { text: label })]), el("div", { "class": "pop-b" }, [cl.el]), el("div", { "class": "pop-f" }, [clr, ok])]);
+        ok.addEventListener("click", function () { var v = cl.get(); M.closePop(); if (k === "sub" && v.length >= vals.length) v = []; setF(k, v); });
+        clr.addEventListener("click", function () { M.closePop(); if (k === "status") { st.status = DEF_ST; pick = null; load(); } else setF(k, []); });
+      }
+      function fLabel(k) {
+        if (k === "status") return st.status === "ALL" ? "All" : st.status === DEF_ST ? "Confirmed + Pending" : st.status.split("|").join(", ");
+        return st[k] ? st[k].split("|").join(", ") : "All";
+      }
+      function hth(text, k) {
+        var b = el("button", { type: "button", "class": "vms-fb" + (st[k] ? " on" : ""), text: "▾", title: "Filter " + text, "aria-label": "Filter " + text });
+        b.addEventListener("click", function (e) { e.stopPropagation(); pickFilter(b, k, text); });
+        return el("th", { rowspan: 2, "class": "l" }, el("div", { "class": "vms-h" }, [el("span", { text: text }), b]));
+      }
+      function chips() {
+        var box = el("div", { "class": "vms-chips" });
+        FL.forEach(function (x) {
+          if (!isOn(x[0])) return;
+          var rm = el("button", { type: "button", "aria-label": "Remove filter " + x[1], text: "×" });
+          rm.addEventListener("click", function () { if (x[0] === "status") { st.status = DEF_ST; pick = null; load(); } else setF(x[0], []); });
+          box.appendChild(el("span", { "class": "vms-chip" }, [x[1] + ": " + fLabel(x[0]), rm]));
+        });
+        return box.childNodes.length ? box : null;
+      }
       function qs() { return FL.map(function (x) { return x[0] + "=" + encodeURIComponent(st[x[0]] || ""); }).join("&"); }
       function save() { if (M.store) M.store.set("vmeet1.state", st); }
       function head(sec, title, count, extra) {
@@ -140,8 +192,9 @@
         var t0 = data.grid[0].t;
         head(gridSec, "Division Wise · Next 7 Days", n(t0.c) + " confirmed · " + n(t0.p) + " pending · " + dayLab(data.days[0]) + " to " + dayLab(data.days[data.days.length - 1]));
         var t = el("table", { "class": "vms-tbl" }), h1 = el("tr"), h2 = el("tr"), b = el("tbody");
-        h1.appendChild(el("th", { text: "DIV", rowspan: 2, "class": "l" }));
-        h1.appendChild(el("th", { text: "SUB DIV", rowspan: 2, "class": "l" }));
+        var ch = chips(); if (ch) gridSec.appendChild(ch);
+        h1.appendChild(hth("DIV", "div"));
+        h1.appendChild(hth("SUB DIV", "sub"));
         data.days.forEach(function (d, i) {
           h1.appendChild(el("th", { text: (i === 0 ? "TODAY · " : "") + dayLab(d), colspan: 3, "class": i === 0 ? "today" : "day" }));
           [["CONF", "cf"], ["PEND", "pd"], ["TTL", ""]].forEach(function (x) { h2.appendChild(el("th", { text: x[0], "class": x[1] })); });
@@ -197,11 +250,10 @@
       }
       function draw() {
         FL.forEach(function (x) {
-          var s = sel[x[0]]; M.clear(s);
-          if (x[0] === "status") s.appendChild(el("option", { value: DEF_ST, text: "Confirmed + Pending" }));
-          s.appendChild(el("option", { value: x[0] === "status" ? "ALL" : "", text: "All" }));
-          (data.options[x[0]] || []).forEach(function (o) { s.appendChild(el("option", { value: o, text: o })); });
-          s.value = st[x[0]] || "";
+          var b = fbtn[x[0]]; M.clear(b);
+          b.className = "vms-fbtn" + (isOn(x[0]) ? " on" : "");
+          b.appendChild(el("b", { text: x[1] })); b.appendChild(el("span", { text: fLabel(x[0]) })); b.appendChild(document.createTextNode("▾"));
+          b.title = x[1] + ": " + fLabel(x[0]);
         });
         asof.textContent = "SRM copied " + (data.loaded || "-") + " IST";
         drawKpis(); drawGrid(); drawList();
