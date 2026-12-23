@@ -197,6 +197,11 @@ try:   # the other Retail Support reports, from their MIS explorers, same design
     rs_xpack.include(app)
 except Exception as _rsx_err:  # noqa: BLE001  - must not stop the portal starting
     print("Retail Support explorer pages not loaded: %s" % _rsx_err, flush=True)
+try:   # SCM > LOG-OPS > MASTER > VEHICLE PAPER DETAILS: the vehicle paper files, opening from Cloudflare R2 (/api/v1/scm-vehicle-papers, 23-Dec-2026)
+    from .modules import scm_vehpaper
+    app.include_router(scm_vehpaper.router)
+except Exception as _svp_err:  # noqa: BLE001  - must not stop the portal starting
+    print("SCM vehicle papers not loaded: %s" % _svp_err, flush=True)
 try:   # SCM > LOG-OPS > MASTER > 01-VEHICLE MASTER: ALL VEHICLE MASTER REPORT in the Excel's format (/api/v1/scm-vehicle-master, 16-Dec-2026)
     from .modules import scm_vehicle_master
     app.include_router(scm_vehicle_master.router)
@@ -748,6 +753,18 @@ def iga_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "igg", "alc.html"))
 
 
+# SCM > LOG-OPS > MASTER > VEHICLE PAPER DETAILS (23-Dec-2026): a folder's files (?f=01..09), data from /api/v1/scm-vehicle-papers.
+@app.get("/scm-vehicle-papers", include_in_schema=False)
+def scm_vehpaper_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "vehpaper", "index.html"))
+
+
+@app.get("/scm-vehicle-papers/app.js", include_in_schema=False)
+def scm_vehpaper_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "vehpaper", "app.js"), media_type="text/javascript",
+                        headers={"Cache-Control": "no-cache"})
+
+
 # RETAIL INTERVIEW TRACKER (BGV TRACKER page): a tab per sheet of RETAIL_INTERVIEW_TRACKER.xlsx, data from /api/v1/retail-interview-tracker (itrk.py).
 @app.get("/retail-interview-tracker", include_in_schema=False)
 def itrk_page():
@@ -1060,7 +1077,7 @@ MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dash
                  "ppt-report": "ppt-detailed-report",
                  "ppt-summary": "ppt-summary-report", "ppt-dashboard": "ppt-dashboard",
                  "vgrt-report": "vgrt-detailed-report", "grt-report": "grt-detailed-report", "vgrt-summary": "vgrt-summary-report",
-                 "vgrt-dashboard": "vgrt-dashboard"}   # 22-Dec-2026: + VENDOR GRT (PO COMT > VENDOR GRT)   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
+                 "vgrt-dashboard": "vgrt-dashboard", "vmeet-summary": "vendor-meeting-7days", "vmeet-report": "vendor-meeting-detailed"}   # 22-Dec-2026: + VENDOR GRT (PO COMT > VENDOR GRT)   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
 
 
 @app.get("/mis", include_in_schema=False)

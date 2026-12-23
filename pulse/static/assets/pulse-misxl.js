@@ -53,7 +53,7 @@
       var c = cards[i]; if (c.getAttribute("data-alcx")) continue;
       var u = (c.querySelector(".break-all") || {}).textContent || "";
       // 17-Nov-2026 (user: "show the report in the V2 Retail intranet, not the MIS workspace"): + the Planning Explorer
-      var m = /\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?[^\s]*|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:\?[^\s]*)?|hr-gap\?[^\s]*|scm-summary(?:\?[^\s]*)?|(?:asn|pp)-(?:report|dashboard|summary)(?:\?[^\s]*)?|ppt-(?:report|summary|dashboard)(?:\?[^\s]*)?|vgrt-(?:report|summary|dashboard)(?:\?[^\s]*)?|grt-report(?:\?[^\s]*)?)/.exec(u); if (!m) continue;   // 16-Dec-2026 Pinku: + ASN DETAILED REPORT (PO COMT > ASN) opens inside its report page, not the MIS workspace   // 11-Dec-2026: + CURRENT MRDC DISPLAY GAP (/mis/stk-plan-dc)   // 10-Dec-2026: + Retail HR gap grids (/mis/hr-gap?rpt=)   // 10-Dec-2026: + CENTRAL SCM SUMMARY RPT (/mis/scm-summary)   // 08-Dec-2026: + STK PLAN explorer (08-Dec fix: "if (!m) continue" had slipped into this comment -> every report card was hidden, Open button gone)
+      var m = /\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?[^\s]*|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:\?[^\s]*)?|hr-gap\?[^\s]*|scm-summary(?:\?[^\s]*)?|(?:asn|pp)-(?:report|dashboard|summary)(?:\?[^\s]*)?|ppt-(?:report|summary|dashboard)(?:\?[^\s]*)?|vgrt-(?:report|summary|dashboard)(?:\?[^\s]*)?|grt-report(?:\?[^\s]*)?|vmeet-(?:summary|report)(?:\?[^\s]*)?)/.exec(u); if (!m) continue;   // 16-Dec-2026 Pinku: + ASN DETAILED REPORT (PO COMT > ASN) opens inside its report page, not the MIS workspace   // 11-Dec-2026: + CURRENT MRDC DISPLAY GAP (/mis/stk-plan-dc)   // 10-Dec-2026: + Retail HR gap grids (/mis/hr-gap?rpt=)   // 10-Dec-2026: + CENTRAL SCM SUMMARY RPT (/mis/scm-summary)   // 08-Dec-2026: + STK PLAN explorer (08-Dec fix: "if (!m) continue" had slipped into this comment -> every report card was hidden, Open button gone)
       // only once the server allows the frame (after its restart); until then the card's Open button stays
       if (FRAME_OK === null) { FRAME_OK = "?"; fetch("/mis/alc-explorer", { method: "HEAD", credentials: "same-origin" }).then(function (r) {
         FRAME_OK = /sameorigin/i.test(r.headers.get("x-frame-options") || "") ? "y" : "n"; sched(); }, function () { FRAME_OK = "n"; }); }
@@ -64,7 +64,7 @@
       // 18-Dec-2026: the PP SAMPLE DETAILED REPORT opened with ?rpt=<tab>&ppj=<slicers> (the PP dashboard's bars) - passed to the frame
       if (/\/mis\/pp-report/.test(m[0]) || /\/mis\/ppt-report/.test(m[0]) || /\/mis\/v?grt-report/.test(m[0])) { var sp0 = new URLSearchParams(location.search); ["rpt", "ppj"].forEach(function (k) { if (sp0.get(k)) src += "&" + k + "=" + encodeURIComponent(sp0.get(k)); }); }
       var f = document.createElement("iframe");
-      f.src = src; f.title = /vgrt-report/.test(m[0]) ? "VENDOR GRT DETAILED REPORT - KOLKATA DC" : /grt-report/.test(m[0]) ? "VENDOR GRT DETAILED REPORT - SHED-C DC" : /vgrt-summary/.test(m[0]) ? "VENDOR GRT SUMMARY REPORT" : /vgrt-dashboard/.test(m[0]) ? "VENDOR GRT DASHBOARD" : /ppt-report/.test(m[0]) ? "PRESENTATION DETAILED REPORT" : /ppt-summary/.test(m[0]) ? "PRESENTATION SUMMARY REPORT" : /ppt-dashboard/.test(m[0]) ? "PRESENTATION DASHBOARD" : /pp-dashboard/.test(m[0]) ? "PP SAMPLE DASHBOARD" : /pp-summary/.test(m[0]) ? "PP SAMPLE SUMMARY REPORT" : /pp-report/.test(m[0]) ? "PP SAMPLE DETAILED REPORT" : /asn-dashboard/.test(m[0]) ? "ASN DASHBOARD" : /asn-summary/.test(m[0]) ? "ASN DAILY SUMMARY REPORT" : /asn-report/.test(m[0]) ? "ASN DETAILED REPORT" : /hr-gap/.test(m[0]) ? "Retail HR gap report" : /scm-summary/.test(m[0]) ? "CENTRAL SCM SUMMARY RPT" : /(pln|stk-plan)-explorer|stk-plan-(dc|mrst-gap-\w+|mrdc-gap-\w+)/.test(m[0]) ? "Planning explorer" : "Allocation explorer"; f.className = "alcx-frame";
+      f.src = src; f.title = /vgrt-report/.test(m[0]) ? "VENDOR GRT DETAILED REPORT - KOLKATA DC" : /grt-report/.test(m[0]) ? "VENDOR GRT DETAILED REPORT - SHED-C DC" : /vgrt-summary/.test(m[0]) ? "VENDOR GRT SUMMARY REPORT" : /vgrt-dashboard/.test(m[0]) ? "VENDOR GRT DASHBOARD" : /vmeet-summary/.test(m[0]) ? "NEXT 7 DAYS VENDOR MEETING - DIVISION WISE" : /vmeet-report/.test(m[0]) ? "VENDOR MEETING DETAILED REPORT" : /ppt-report/.test(m[0]) ? "PRESENTATION DETAILED REPORT" : /ppt-summary/.test(m[0]) ? "PRESENTATION SUMMARY REPORT" : /ppt-dashboard/.test(m[0]) ? "PRESENTATION DASHBOARD" : /pp-dashboard/.test(m[0]) ? "PP SAMPLE DASHBOARD" : /pp-summary/.test(m[0]) ? "PP SAMPLE SUMMARY REPORT" : /pp-report/.test(m[0]) ? "PP SAMPLE DETAILED REPORT" : /asn-dashboard/.test(m[0]) ? "ASN DASHBOARD" : /asn-summary/.test(m[0]) ? "ASN DAILY SUMMARY REPORT" : /asn-report/.test(m[0]) ? "ASN DETAILED REPORT" : /hr-gap/.test(m[0]) ? "Retail HR gap report" : /scm-summary/.test(m[0]) ? "CENTRAL SCM SUMMARY RPT" : /(pln|stk-plan)-explorer|stk-plan-(dc|mrst-gap-\w+|mrdc-gap-\w+)/.test(m[0]) ? "Planning explorer" : "Allocation explorer"; f.className = "alcx-frame";
       f.style.cssText = "display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:10px;background:var(--surface,#fff)";
       c.parentNode.insertBefore(f, c.nextSibling);
       var fit = function () { var top = f.getBoundingClientRect().top + window.scrollY; f.style.height = Math.max(520, window.innerHeight - top - 16) + "px"; };
@@ -443,7 +443,7 @@
   var MAP={
     'b013b434-4b4b-4b44-a5ff-82e625341c08':{master:'mkt-mrst-gift-sale-vs-stock-frommis',ds:'mkt_mrst_gift_sale_vs_stock_daily_frommis',
       cols:{dt:'DT',store_code:'STORE_CODE',gen_art_desc:'GEN_ART_DESC',maj_cat:'MAJ_CAT',article_number:'ARTICLE_NUMBER'},
-      table:{title:'Store x article: Sale vs Stock detail',columns:'DT,STORE_CODE,ARTICLE_NUMBER,GEN_ART_DESC,MAJ_CAT,SALE_Q,SALE_V,GM_V,DISCOUNT_V,STOCK_Q,STOCK_V,STORE_STOCK_Q,STORE_STOCK_V,TRANSIT_STOCK_Q,TRANSIT_STOCK_V'}},
+      table:{title:'Store x article: Sale vs Stock detail',columns:'DT,STORE_CODE,RDC_CD,STATE,ST_OP_DT,ARTICLE_NUMBER,GEN_ART_DESC,MAJ_CAT,SALE_Q,SALE_V,GM_V,DISCOUNT_V,STOCK_Q,STOCK_V,STORE_STOCK_Q,STORE_STOCK_V,TRANSIT_STOCK_Q,TRANSIT_STOCK_V,STO_PEN_Q,DO_Q,DO_PEN_Q,STORE_TD_SALE_V,STORE_MTD_SALE_V,STORE_LYMTD_SALE_V,STORE_SALE_PSF,STORE_GROWTH_PCT,V04_Q'}},
     'a3c1d9d1-021b-4114-b91a-4321b49100d8':{master:'mkt-mrst-gift-stock-frommis',ds:'mkt_mrst_gift_stock_daily_frommis',
       cols:{dt:'DT',store_code:'STORE_CODE',gen_art_desc:'GEN_ART_DESC',maj_cat:'MAJ_CAT',article_number:'ARTICLE_NUMBER',kpi:'KPI',src:'SRC',stock_type:'STOCK_TYPE'},
       table:{title:'Store x article detail (day-wise)'}}
@@ -794,10 +794,11 @@
    "Bulk Excel" button in the header (next to Copy link). It downloads EVERY table on the open page with ALL its rows (the table's own
    download path: complete tables as shown, truncated tables re-fetched in full, tree tables paged) for the filters on screen, into ONE
    workbook with one sheet per table. SCM master reports (owner WAREHOUSE): the export button reads "Bulk Excel (all rows)" (it
-   already downloads every matching row, split into files above 5,00,000). Gift dashboards keep their own button. */
+   already downloads every matching row, split into files above 5,00,000). Gift dashboards keep their own button.
+   23-Dec-2026 (user: Excel download in all HR reports): also dashboards of category HR and masters of owner HR. */
 (function(){
   if(typeof document==='undefined')return;
-  var CATS=/^(SCM|SCM reports|Warehouse|Warehouse reports|Logistics)$/i,REP={},MST={},of=window.fetch;
+  var CATS=/^(SCM|SCM reports|Warehouse|Warehouse reports|Logistics|HR)$/i,REP={},MST={},of=window.fetch;
   function getJ(u){return of(u,{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(j){return j&&(j.data!==undefined?j.data:j)}).catch(function(){return null})}
   function rid(){var m=location.pathname.match(/\/reports\/dynamic\/([0-9a-f-]{36})/);return m&&m[1]}
   function mcode(){var m=location.pathname.match(/^\/masters\/view\/([^/?#]+)/);return m&&decodeURIComponent(m[1])}
@@ -863,7 +864,7 @@
       var a=document.createElement('a');a.href='#';a.className='btn btn-sm btn-primary px-scm-bulk';a.dataset.rep=id;a.style.whiteSpace='nowrap';
       a.title='Download every table on this page with ALL rows (filters on screen) as one Excel workbook, one sheet per table';
       a.innerHTML=ICON+' Bulk Excel';a.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();bulk(a)});anchor.parentNode.insertBefore(a,anchor)})}
-  function placeMaster(){var c=mcode();if(!c)return;if(!MST[c])MST[c]=getJ('/api/v1/masters/'+encodeURIComponent(c)).then(function(m){return !!m&&/^WAREHOUSE$/i.test(m.owner_dept||'')});
+  function placeMaster(){var c=mcode();if(!c)return;if(!MST[c])MST[c]=getJ('/api/v1/masters/'+encodeURIComponent(c)).then(function(m){return !!m&&/^(WAREHOUSE|HR)$/i.test(m.owner_dept||'')});
     MST[c].then(function(scm){if(!scm||mcode()!==c)return;
       document.querySelectorAll('a[href*="/masters/"][href*="/export"]').forEach(function(a){if(a.closest('.px-dash-bulk'))return;
         for(var n=a.lastChild;n;n=n.previousSibling)if(n.nodeType===3&&/Download Excel|Export CSV/.test(n.nodeValue)){n.nodeValue=n.nodeValue.replace(/Download Excel|Export CSV/,'Bulk Excel (all rows)');break}

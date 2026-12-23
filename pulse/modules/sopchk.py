@@ -1037,6 +1037,8 @@ def _hwhere(s, pick, binds):
 # 08-Dec-2026 security: CSV formula injection - a text cell starting with = + - @ (or tab / CR) that is not a plain number
 # gets a leading apostrophe, so Excel shows it as text instead of running it. Numbers (also "-5" as text) are unchanged.
 def _csv_safe(v):
+    if isinstance(v, str) and re.match(r"^[^|]{1,24}\|(\?sheet=|/[a-z])", v):   # "LABEL|link" (a page link): the label
+        v = v.split("|", 1)[0]
     if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r"):
         if v[:1] in ("+", "-") and all(ch in "0123456789.,% +-" for ch in v[1:]):
             return v   # a signed number / percentage such as -1,234.5 or +12%, or a "-" / "--" placeholder
@@ -1117,6 +1119,8 @@ def _xlsx_sheet(ws, spec, s, cols, keep, rows, h=None, w=None, g=None, fz=None, 
                     pass
             elif f == "date" and isinstance(v, str) and re.match(r"^\d{4}-\d{2}-\d{2}", v):
                 v = datetime.date(int(v[:4]), int(v[5:7]), int(v[8:10]))
+            if isinstance(v, str) and re.match(r"^[^|]{1,24}\|(\?sheet=|/[a-z])", v):   # "LABEL|link" (a page link): the label
+                v = v.split("|", 1)[0]
             cell = ws.cell(row=depth + n + 1, column=j + 1, value=v)
             if cell.data_type == "f":   # 08-Dec-2026 security: a cell value starting with "=" is written as text, never as a formula
                 cell.data_type = "s"
@@ -1224,8 +1228,8 @@ def _rollup(s, data, lv):
         for i, c in enumerate(cols):
             if _no_sum(c):
                 row[i] = n + 1
-        if st is not None:
-            row[st] = len(rs)
+        if st is not None:   # "distinct_stores": a sheet of several rows per store (STAFF DRESS STAFF WISE, 23-Dec-2026)
+            row[st] = len({str(r[st] or "").strip() for r in rs}) if s.get("distinct_stores") else len(rs)
         out.append(row)
     return tots + out
 
@@ -1656,6 +1660,10 @@ def seed(cur, rid=None):
     mis_ppt_explorers.seed(cur)
     from . import mis_vgrt_explorers   # PO COMT > VENDOR GRT > detailed / summary / dashboard, /mis/vgrt-* (22-Dec-2026)
     mis_vgrt_explorers.seed(cur)
+    from . import mis_vmeet   # PO COMT > VENDOR MEETING > NEXT 7 DAYS VENDOR MEETING, /mis/vmeet-summary (23-Dec-2026)
+    mis_vmeet.seed(cur)
+    from . import mis_vmeet_detail   # PO COMT > VENDOR MEETING > VENDOR MEETING DETAILED REPORT, /mis/vmeet-report (23-Dec-2026)
+    mis_vmeet_detail.seed(cur)
     from . import bgvx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > BGV TRACKER REPORT (15-Dec-2026)
     bgvx.seed(cur)
     from . import itrk   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW > RETAIL INTERVIEW TRACKER (22-Dec-2026)

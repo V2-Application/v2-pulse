@@ -33,6 +33,8 @@ JOBS = [  # code, name, schedule
     ("health_refresh", "V2Pulse health dashboard: refresh its 30-day summary of the query log", "every:15m"),
     # 15-Dec-2026: new Project / Project Planning share sheets -> masters in the Project tree (pulse/modules/share_auto.py);
     # 18-Dec-2026: Loss Prevention was added and taken out again the same day (raw cells hold passwords / Aadhaar)
+    # 23-Dec-2026: GREEN / YELLOW / RED of the photo links in DC Generic and T_ST_MJ_GEN_CLR (pulse/modules/mis_article_photo.py)
+    ("pic_status_refresh", "Article photos: which generic x colour has a photo (PIC URL colours and filter)", "daily:22:30"),
     ("share_auto_sync", "Project share: file new share sheets as reports in their library folders", "every:60m"),
 ]
 
@@ -67,6 +69,16 @@ def run(cur):
     kept_order = _user_order(cur)
     seed_static(cur)
     company = _ensure_skeleton(cur)
+    # 23-Dec-2026: Retail Operations folders moved to a new place (ro_layout.MOVES), before any pack files its reports. Own savepoint.
+    cur.execute("savepoint ro_moves")
+    try:
+        from .modules import ro_layout
+        ro_layout.move_folders(cur)
+        cur.execute("release savepoint ro_moves")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint ro_moves")
+        import logging
+        logging.getLogger("pulse").exception("Retail Ops folder moves skipped")
     portals.seed(cur)
     for c in contracts(s.sf_source_schema):
         cols = list(c)
@@ -221,6 +233,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "move_scm_rdcops_hr_reports.sql",   # 17-Dec-2026: the 7 RDC-OPS HR reports out of RDC-OPS > HR (now in RDC-OPS > MASTER > HR)
                      "remove_scm_logops_folders.sql",   # 17-Dec-2026: LOG-OPS > PLANNING, REPORT FORMATS, REVIEW SCORE CARD, DEPT STRUCTURE and MASTER > 08, 09, 11, 12, 14, 15, 16, 17, 19-TPT RATE removed
                      "add_scm_logops_cla_sop.sql",   # 17-Dec-2026: SCM > LOG-OPS > SOP: LOGISTICS CLA SOP (the Word document, a file report)
+                     "add_scm_vehicle_papers.sql",   # 23-Dec-2026: LOG-OPS > MASTER > VEHICLE PAPER DETAILS: 9 folders, files open from Cloudflare R2
                      # 22-Dec-2026: add_pln_lo_gnd_gap.sql (the two LAYOUT VS INSTD explorer links) no longer run: replaced by ONE
                      # report with STORE GAP / ST-FLR GAP tabs (/layout-gnd-gap, sopchk.LGG), which drops those two links
                      "add_rs_kra_reports.sql"]   # 21-Dec-2026: Retail Support > Y/N: KRA planned blocks, one report per department (/scm-master/rs-kra-*)
