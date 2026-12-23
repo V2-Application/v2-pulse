@@ -168,7 +168,28 @@ SETS = {
                      ("SCAN_QTY", "number", "SCAN QTY"), ("NOT_SCAN_QTY", "number", "NOT SCAN QTY"), ("V11_QTY", "number", "V11 QTY"),
                      ("OPEN_QTY", "number", "OPEN QTY"), ("PARTIAL_QTY", "number", "PARTIAL QTY"), ("ACH_PCT", "number", "ACH %"),
                      ("ACH_BAND", "text", "ACH BAND"), ("REFRESHED_AT", "datetime", "REFRESHED AT")])}),
+    # 23-Dec-2026 (V64150: "DO PENDING - dashboard / DO wise (full export) / DH24 / DW01, gap condition DO CREATED PICKING PENDING
+    # > 1 DAY, one-liner and detailed"; both pending types): copies of the three dashboards on the gap lines (one dataset) and the
+    # DO wise + line detail exports on the gap views. WAREHOUSE > ... > DO VS SCAN PENDING > DO PEND RPT, Gap side.
+    "do-pend": dict(
+        folder="a5c75852-0cb9-45de-920b-e214c14ef2d9",
+        sql="V_WM_DO_PEND_GAP.sql",
+        gap="Gap = DOs created more than 1 day ago (DO date 2+ days back) whose picking is still pending (picking not started or "
+            "partially picked, DO open).",
+        src_dash="e02cf15b-756f-46e5-a4a8-452f976159ef", drop_pages=set(),
+        src_ds="wm_do_pend", ds="wm_do_pend_gap", ds_view="V_WM_DO_PEND_LINES_PT_GAP",
+        ds_suffix=" - GAP (picking pending > 1 day)",
+        dash_code="WM_DO_PEND_GAP_DASHBOARD", dash_name="DO PENDING - GAP dashboard (PICKING PENDING > 1 DAY)",
+        tags=["warehouse", "do pending", "picking", "gap"],
+        details=[("scm-do-pend-do-wise", "scm-do-pend-do-wise-gap", "V_WM_DO_PEND_DO_WISE_GAP",
+                  "DO PENDING - DO wise GAP (PICKING PENDING > 1 DAY)"),
+                 ("wm-do-pend-lines", "wm-do-pend-lines-gap", "V_WM_DO_PEND_LINES_PT_GAP",
+                  "DO PENDING - line detail GAP (PICKING PENDING > 1 DAY)")]),
 }
+for _dc, _id in (("DH24", "18c4ef03-ae7d-470e-ab4f-baff767dee77"), ("DW01", "2babc04f-1d3d-4af7-bc1d-82db54a07815")):
+    SETS["do-pend-" + _dc.lower()] = dict(SETS["do-pend"], src_dash=_id, details=[],
+                                          dash_code="WM_DO_PEND_%s_GAP_DASHBOARD" % _dc,
+                                          dash_name="DO PENDING - %s GAP (PICKING PENDING > 1 DAY)" % _dc)
 
 
 def _dim(key, label, col, typ="text", group="PO", grain=None):
