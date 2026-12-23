@@ -175,10 +175,15 @@ _CODE_RE = re.compile(r"(^|_)(CD|CODE|ID|NO|NUMBER|YR|YEAR|MONTH|MON|WK|WEEK|SR|
 _RATIO_RE = re.compile(r"(^|_)(STR|PSF|PCT|PERCENT|RATIO|ACH)$")
 _STR_RE = re.compile(r"^TR_(TD|L7D|L30D|MTD)__0001_AVG_STR$")
 _PSF_RE = re.compile(r"^TR_(TD|L7D|L30D|MTD)__AVG_(GP|SALE)_PSF$")
+# the article's PSF as a % of its store x maj-cat's: the table holds 300.34 for 300.34%, so its type is "p" (already a %) -
+# as a plain number the Percentage format multiplied it by 100 again (23-Dec-2026: 30,034.0%)
+_PSF_PCT_RE = re.compile(r"^TR_(TD|L7D|L30D|MTD)__AVG_(GP|SALE)_PSF_PCT$")
+_TS_RE = re.compile(r"^TS_(TD|L7D|L30D|MTD)__AVG_(GP|SALE)_PSF$")
 # TR window -> the sale columns of that window and its days (MTD: the 1st to the day before the snapshot)
 _TR_WIN = {"TD": ("S_TD", "1"), "L7D": ("S_LAST_7DAYS", "7"), "L30D": ("S_LAST_4WEEK", "28"),
            "MTD": ("S_MTD", "DAY(DATEADD(DAY, -1, SNAPSHOT_DATE))")}
 _SQFT = "Y_SQFT"       # a row's area, see _sqft_src
+ST_MJ_AREA = "V2RETAIL.REPORTING.T_ST_MJ_TR"   # one row per store x maj-cat, with the area its PSF was divided by
 _EX: dict = {}
 _CHK: dict = {}        # name -> when its column list was last compared with Snowflake's
 COL_CHECK_S = 300
@@ -250,18 +255,65 @@ def _psf_sql(c: str, have: set):
     return f"IFF(COUNT(*) = 1, MAX({c}), IFF(SUM({_SQFT}) > 0, SUM(NVL({v}, 0) / {d}) / NULLIF(SUM({_SQFT}), 0), NULL))"
 
 
-def _sqft_src(src: str, tbl: str) -> str:
+def _ts_sql(c: str, have: set, ts: bool):
+    """TOTAL / SUB TOTAL / tree of a TS_ (store x maj-cat) GP-PSF / SALE-PSF column (23-Dec-2026, Nikhil: "fix the TS_ totals"). Every
+    article row repeats its store x maj-cat's PSF, so the average of the rows counted a maj-cat once per article. Now each
+    store x maj-cat counts by its area (see _sqft_src): PSF x area = its GM / sale, so the total is total GM / total area."""
+    m = _TS_RE.match(c)
+    if not m or not ts or not (_SQFT_NEED | _TS_NEED) <= have:
+        return None
+    w = "Y_AREA_" + m.group(1)
+    return (f"IFF(COUNT(*) = 1, MAX({c}), COALESCE(SUM({c} * {w}) / NULLIF(SUM(IFF({c} IS NULL, NULL, {w})), 0),"
+            f" SUM({c}) / NULLIF(COUNT({c}), 0)))")
+
+
+def _pct_sql(c: str, have: set, ts: bool):
+    """TOTAL / SUB TOTAL / tree of a TR_..._PSF_PCT column (23-Dec-2026, Nikhil: "fix the % totals"): the article PSF total as a % of
+    the store x maj-cat PSF total - the two totals shown beside it - not the average of the rows' %."""
+    m = _PSF_PCT_RE.match(c)
+    if not m:
+        return None
+    a, b = f"TR_{m.group(1)}__AVG_{m.group(2)}_PSF", f"TS_{m.group(1)}__AVG_{m.group(2)}_PSF"
+    if not {a, b} <= have:
+        return None
+    num, den = _psf_sql(a, have), _ts_sql(b, have, ts)
+    return f"IFF(COUNT(*) = 1, MAX({c}), 100 * ({num}) / NULLIF({den}, 0))" if num and den else None
+
+
+_TS_NEED = {"S_TD__SALE_V", "TS_TD__AVG_SALE_PSF"}
+
+
+def _ts_ready() -> bool:
+    """The area table can be read - without it the TS_ totals stay the average of the rows."""
+    try:
+        _read(f'SELECT ST_CD, MAJ_CAT, "L7D TTL-AREA", "L30D TTL-AREA", "MTD TTL-AREA" FROM {ST_MJ_AREA} LIMIT 0')
+        return True
+    except Exception:   # noqa: BLE001 - no table / no grant: the report must still open
+        return False
+
+
+def _sqft_src(src: str, tbl: str, ts: bool = False) -> str:
     """`src` with the area of each row. The table has no area column, but its rows with a sale give it: area = daily sale /
     sale PSF, pieces = STR x daily cost / cost price. Sq ft per piece is the same (+- 3%) on every row of a store x maj-cat, so a
-    row's area = its 0001 pieces x that figure (the maj-cat's, where a store sold nothing of it)."""
+    row's area = its 0001 pieces x that figure (the maj-cat's, where a store sold nothing of it).
+    ts: also Y_AREA_<window> = the store x maj-cat's own area / its number of rows, the weight of the TS_ totals (_ts_sql). The
+    TD area is not in ST_MJ_AREA: TD sale / TD sale PSF, or the 7-day area where nothing was sold that day."""
     ok = "TR_L30D__AVG_SALE_PSF > 0 AND TR_L30D__0001_AVG_STR > 0 AND K_0001__STOCK_Q > 0 AND K_0001__STOCK_V > 0"
     area = "TR_L30D__PER_AVG_SALE_V / NULLIF(TR_L30D__AVG_SALE_PSF, 0)"
     pcs = ("TR_L30D__0001_AVG_STR * TR_L30D__PER_AVG_SALE_V * (1 - TR_L30D__AVG_GP_PSF / NULLIF(TR_L30D__AVG_SALE_PSF, 0))"
            " * K_0001__STOCK_Q / NULLIF(K_0001__STOCK_V, 0)")
-    return (f"(SELECT t.*, GREATEST(NVL(t.K_0001__STOCK_Q, 0), 0) * y.Y_DEN AS {_SQFT} FROM {src} t LEFT JOIN ("
+    sel = grp = join = ""
+    if ts:
+        sel = "".join(f", (y.{a})::FLOAT / y.Y_N AS Y_AREA_{w}" for w, a in
+                      (("TD", "Y_TD"), ("L7D", "Y_L7"), ("L30D", "Y_L30"), ("MTD", "Y_MTD")))
+        grp = ", COUNT(*) AS Y_N, SUM(S_TD__SALE_V) AS Y_TDS, MAX(TS_TD__AVG_SALE_PSF) AS Y_TDP"
+        join = (f' LEFT JOIN (SELECT ST_CD AS A_ST, MAJ_CAT AS A_MC, MAX("L7D TTL-AREA") AS Y_L7, MAX("L30D TTL-AREA") AS Y_L30,'
+                f' MAX("MTD TTL-AREA") AS Y_MTD FROM {ST_MJ_AREA} GROUP BY 1, 2) a ON a.A_ST = g.Y_ST AND a.A_MC = g.Y_MC')
+    more = ", Y_N, Y_L7, Y_L30, Y_MTD, IFF(Y_TDS > 0 AND Y_TDP > 0, Y_TDS / NULLIF(Y_TDP, 0), Y_L7) AS Y_TD" if ts else ""
+    return (f"(SELECT t.*, GREATEST(NVL(t.K_0001__STOCK_Q, 0), 0) * y.Y_DEN AS {_SQFT}{sel} FROM {src} t LEFT JOIN ("
             "SELECT Y_ST, Y_MC, COALESCE(Y_A / NULLIF(Y_P, 0), SUM(Y_A) OVER (PARTITION BY Y_MC) / NULLIF(SUM(Y_P) OVER (PARTITION BY Y_MC), 0)) AS Y_DEN"
-            f" FROM (SELECT NVL(ST_CD, '') AS Y_ST, NVL(MAJ_CAT, '') AS Y_MC, SUM(IFF({ok}, {area}, NULL)) AS Y_A, SUM(IFF({ok}, {pcs}, NULL)) AS Y_P"
-            f" FROM {tbl} GROUP BY 1, 2)) y ON y.Y_ST = NVL(t.ST_CD, '') AND y.Y_MC = NVL(t.MAJ_CAT, ''))")
+            f"{more} FROM (SELECT NVL(ST_CD, '') AS Y_ST, NVL(MAJ_CAT, '') AS Y_MC, SUM(IFF({ok}, {area}, NULL)) AS Y_A, SUM(IFF({ok}, {pcs}, NULL)) AS Y_P{grp}"
+            f" FROM {tbl} GROUP BY 1, 2) g{join}) y ON y.Y_ST = NVL(t.ST_CD, '') AND y.Y_MC = NVL(t.MAJ_CAT, ''))")
 
 
 def _build(name: str, raw: tuple | None = None):
@@ -298,8 +350,9 @@ def _build(name: str, raw: tuple | None = None):
     # (STR, PSF, %, ACH, ratio) is not added up - TOTAL / SUB TOTAL / the tree show the average of its rows. Written as
     # SUM / COUNT, not AVG, so the engine can still pre-aggregate it (split_aggregates). One row: its own value.
     have = {c for c, _t, _s in cols}
-    meas_cols = [{"id": c, "label": label.get(c, c), "fmt": "num",
-                  "sql": _str_sql(c, have) or _psf_sql(c, have) or (f"SUM({c}) / NULLIF(COUNT({c}), 0)" if _RATIO_RE.search(c) else f"SUM({c})")} for c in meas]
+    ts = any(_TS_RE.match(c) for c in meas) and (_SQFT_NEED | _TS_NEED) <= have and _ts_ready()
+    meas_cols = [{"id": c, "label": label.get(c, c), "fmt": "p" if _PSF_PCT_RE.match(c) else "num",
+                  "sql": _str_sql(c, have) or _psf_sql(c, have) or _ts_sql(c, have, ts) or _pct_sql(c, have, ts) or (f"SUM({c}) / NULLIF(COUNT({c}), 0)" if _RATIO_RE.search(c) else f"SUM({c})")} for c in meas]
     groups = [{"group": "Values", "cols": meas_cols}] if meas_cols else []
     cat_base = {"groups": groups, "byId": {c["id"]: c for c in meas_cols}, "cols": [c for c, _t, _s in cols]}
     src = _q(tuple(name.split(".")))
@@ -318,8 +371,8 @@ def _build(name: str, raw: tuple | None = None):
                f" {ps_sel} FROM {src} t LEFT JOIN (SELECT GEN_ART_NUMBER_TXT AS XP_GEN, TRIM(NEW_COLOR_CODE) AS XP_NEW,"
                " MODE(NULLIF(TRIM(OLD_COLOR_CODE), '')) AS XP_OLD FROM V2RETAIL.GOLD.DIM_PRODUCT_V2 GROUP BY 1, 2) p"
                " ON p.XP_GEN = TO_VARCHAR(t.GEN_ART_NUMBER) AND p.XP_NEW = NULLIF(TRIM(t.NEW_COLOR_CODE), '')" + ps_join + ")")
-    if any(_psf_sql(c, have) for c in meas):
-        src = _sqft_src(src, _q(tuple(name.split("."))))
+    if ts or any(_psf_sql(c, have) for c in meas):
+        src = _sqft_src(src, _q(tuple(name.split("."))), ts)
     cache = {"at": 0.0, "val": None}
     lock = threading.Lock()
 
