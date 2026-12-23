@@ -3124,8 +3124,10 @@
       apply();
     }).catch(function () { CODES = { "*": 1 }; apply(); }).then(function () { loading = false; });
   }
+  var ART = /^mdm-(focus-(ref|bm|sf|final)|art360-.+|app-.+|nom-art-gap.*|nominated-article|gm-article-master.*|acg-gap|pog-acg-grid.*)$/;   /* ARTICLE MASTER folder (23-Dec user) */
   function onMaster() {
     var c = codeOf(location.pathname);
+    if (c && ART.test(c) && /^\/masters\/view\/[^/]+\/?$/.test(location.pathname)) return true;
     if (!c || !/^\/masters\/view\/[^/]+\/?$/.test(location.pathname)) return false;
     if (/^mdm-rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr)$/.test(c)) return true;   /* RNG SEG reports (23-Dec user): GM tab is in no folder */
     if (!CODES) { loadCodes(); return false; }
@@ -3159,6 +3161,7 @@
   function title() { var h = document.querySelector("h1"); if (h && h.textContent.trim()) lastTitle = h.textContent.trim(); return lastTitle; }
   function keep(el) {
     if (el.id && /^(pv-full-|pf-)/.test(el.id) || el.tagName === "SCRIPT" || el.tagName === "STYLE") return true;
+    if (el.classList.contains("mtf") && el.classList.contains("art")) return true;   /* TIME / PRODUCT HIERARCHY bar of the article reports */
     if (el.classList.contains("rsatab")) return true;   /* RNG SEG tabs MENS / LADIES / KIDS / GM stay */
     /* table options bar (search / Filter / S M L / Columns) stays (user 24-Nov) */
     if (el.classList.contains("toolbar") && el.querySelector('input[type="search"], [aria-label="Row density"]')) return true;
@@ -3246,6 +3249,31 @@
     "mdm-app-art-gap": P("ARTICLE_DATE", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY"),
     "mdm-app-art-gap-action": P("RESOLVED_ON", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY")
   };
+  /* ARTICLE MASTER folder (2026-12-23, user): TIME HIERARCHY (LD / LAST 7 DAYS / MTD / YTD / LAST 2 YEAR on the article creation date, up to
+     yesterday; YTD from 01-Apr) + PRODUCT HIERARCHY on every article report. No creation date in the master = PRODUCT HIERARCHY only.
+     FOCUSED MENU BM / SF / FINAL have no article creation date: ADDED_ON (date added on the buying portal). */
+  var PERA = [["LD", "LD"], ["LAST 7 DAYS", "LAST 7 DAYS"], ["MTD", "MTD"], ["YTD", "YTD"], ["LAST 2 YEAR", "LAST 2 YEAR"], ["9. ALL", "ALL"]];
+  function A(codes, dt, d, s, m, only) {
+    codes.split(" ").forEach(function (c) {
+      M[c] = { art: true, dt: dt, only: only || null, h: [[d, "DIV"], [s, "SUB-DIV"], [m, "MAJ CAT"]].filter(function (x) { return x[0]; }) };
+    });
+  }
+  A("mdm-rsa-all mdm-rsa-all-gap mdm-rsa-atr-all mdm-rsa-gm mdm-rsa-gm-gap mdm-rsa-gm-atr", "ART_CRTN_DT", "DIV", "SUB_DIV", "MAJ_CAT");
+  A("mdm-acg-gap mdm-pog-acg-grid mdm-pog-acg-grid-all mdm-pog-acg-grid-atr", "ART_CRTN_DT", "DIV", "SUB_DIV", "FG_MAJ_CAT");
+  A("mdm-art360-one-liner mdm-art360-summary mdm-art360-detailed mdm-art360-gap mdm-art360-gap-summary mdm-art360-gap-detailed mdm-art360-gap-atr " +
+    "mdm-art360-atr-summary mdm-art360-atr-detailed", "CRTN_DT", "DIV", "SUB_DIV", "FG_MAJ");
+  A("mdm-gm-article-master mdm-gm-article-master-new mdm-app-article-master mdm-app-art-archive mdm-app-art-archive-gap mdm-app-gencolor-master " +
+    "mdm-app-variant-master mdm-app-var-gap mdm-app-hh-h mdm-app-vv-v mdm-nominated-article mdm-nom-art-gap", "ARTICLE_DATE", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY");
+  A("mdm-nom-art-gap-atr", "ARTICLE_DATE", "DIVISION", null, "MAJOR_CATEGORY");
+  A("mdm-app-art-archive-atr mdm-app-var-gap-atr", null, "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY");
+  A("mdm-focus-bm mdm-focus-sf mdm-focus-final", "ADDED_ON", "DIV", "SUB_DIV", "MAJ_CAT");
+  A("mdm-focus-ref", null, "DIV", "SUB_DIV", "MAJ_CAT");
+  ["MENS", "LADIES", "KIDS"].forEach(function (d) {
+    var k = d.toLowerCase();
+    A("mdm-app-vert-" + k + " mdm-app-vert-gap-" + k, "ART_CRTN_DT", "DIVISION", "SUB_DIVISION", "FG_MAJ_CAT", d);
+    A("mdm-app-vert-atr-" + k, null, "DIVISION", null, "FG_MAJ_CAT", d);
+  });
+  function PL(cfg) { return cfg.art ? PERA : PER; }
   var BI = {
     "d41d3eb3-dfb5-413e-809c-1f435b10a67a": "mdm-pog-margin-high",
     "41db8161-1ef2-49ad-a310-b78f9946d1ea": "mdm-pog-margin-low",
@@ -3273,8 +3301,13 @@
   function addM(d, m) { var x = new Date(d.getFullYear(), d.getMonth() + m, 1), last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(d.getDate(), last)); return x; }
   // same windows as the Snowflake views V_MDM_POG_<KEY>_T
   function range(p, month) {
-    var t = ist(), f;
+    var t = ist(), f, y = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1);
     switch (p) {
+      case "LD": return [ymd(y), ymd(y)];
+      case "LAST 7 DAYS": return [ymd(new Date(y.getFullYear(), y.getMonth(), y.getDate() - 6)), ymd(y)];
+      case "MTD": return [ymd(new Date(y.getFullYear(), y.getMonth(), 1)), ymd(y)];
+      case "YTD": return [ymd(new Date(y.getMonth() < 3 ? y.getFullYear() - 1 : y.getFullYear(), 3, 1)), ymd(y)];
+      case "LAST 2 YEAR": f = addM(y, -24); f.setDate(f.getDate() + 1); return [ymd(f), ymd(y)];
       case "1. TD": f = t; break;
       case "2. MTD": f = new Date(t.getFullYear(), t.getMonth(), 1); break;
       case "3. LAST 1 WEEK": f = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 6); break;
@@ -3310,7 +3343,12 @@
       ".mtf .lstt label{display:flex;gap:6px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:12.5px}.mtf .lstt label:hover{background:#eff6ff}" +
       ".mtf .lst label:hover{background:#eff6ff}.mtf .ft{display:flex;justify-content:space-between;margin-top:6px}" +
       ".mtf .ft button{border:1px solid var(--border,#cbd5e1);border-radius:6px;padding:2px 10px;background:transparent;cursor:pointer;font:inherit;color:inherit}.mtf .ft button.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}" +
-      ".mtf .muted{color:var(--text-2,#64748b);font-size:11px}.mtf .clr{border:0;background:transparent;color:#1d4ed8;cursor:pointer;font:inherit;text-decoration:underline}";
+      ".mtf .muted{color:var(--text-2,#64748b);font-size:11px}.mtf .clr{border:0;background:transparent;color:#1d4ed8;cursor:pointer;font:inherit;text-decoration:underline}" +
+      ".mtf .fv{margin-left:auto;padding:5px 12px;border-radius:8px;border:1px solid var(--brand);background:var(--surface,#fff);color:var(--brand);font:600 12px/1.2 inherit;cursor:pointer}.mtf .fv:hover{background:var(--brand);color:#fff}" +
+      "body:not(.pv-full):has(.mtf.art .fv) #pv-full-btn{display:none !important}body.pv-full .mtf .fv{display:none}" +
+      "body.pv-full .mtf.art{margin:44px 6px 6px !important}body.pv-full .rsatab ~ .mtf.art{margin-top:0 !important}body.pv-full .mtf.art ~ .pv-full-tools{margin-top:6px !important}" +
+      "body.pv-full .mtf.art ~ .card .pv-full-scroll{height:calc(100vh - 200px) !important;max-height:calc(100vh - 200px) !important}" +
+      "body.pv-full .rsatab ~ .mtf.art ~ .card .pv-full-scroll{height:calc(100vh - 246px) !important;max-height:calc(100vh - 246px) !important}";
     document.head.appendChild(st);
   }
 
@@ -3326,11 +3364,24 @@
   function activeP(cfg) {
     var fl = urlF().filter(function (x) { return x.col === cfg.dt; });
     if (!fl.length) return "9. ALL";
+    if (cfg.art) {   // links of the 1_LINERs write the same period in other ways (eq, or up to today)
+      var lo = "", hi = "", odd = false, td = ymd(ist());
+      fl.forEach(function (x) { var v = String(x.value).slice(0, 10); if (x.op === "eq") lo = hi = v; else if (x.op === "gte") lo = v; else if (x.op === "lte") hi = v; else odd = true; });
+      for (var j = 0; j < PERA.length - 1 && !odd; j++) { var w = range(PERA[j][0]); if (w[0] === lo && (w[1] === hi || (j > 1 && hi === td))) return PERA[j][0]; }
+      return null;
+    }
     var k = JSON.stringify(fl);
     for (var i = 0; i < PER.length - 1; i++) if (JSON.stringify(dateFilters(cfg, PER[i][0])) === k) return PER[i][0];
     return null;
   }
-  function hval(col) { var x = urlF().filter(function (f) { return f.col === col && f.op === "eq"; }); return x.length ? String(x[0].value) : ""; }
+  function hval(col) {
+    var x = urlF().filter(function (f) { return f.col === col && (f.op === "eq" || (f.op === "in" && Array.isArray(f.value) && f.value.length === 1)); });
+    return x.length ? String(Array.isArray(x[0].value) ? x[0].value[0] : x[0].value) : "";
+  }
+  function hlabel(col) {   // article reports: also a filter this bar cannot pick (several values, contains ...)
+    var v = hval(col), x = v ? [] : urlF().filter(function (f) { return f.col === col; });
+    return v || (x.length ? (Array.isArray(x[0].value) ? x[0].value.length + " PICKED" : "OWN FILTER") : "");
+  }
   function loadVals(code, col) {
     var k = code + "|" + col;
     if (vals[k]) return vals[k] === "…" ? null : vals[k];
@@ -3369,6 +3420,7 @@
     while (prev && prev !== old && prev.classList && prev.classList.contains("mgb")) { anchor = prev; prev = anchor.previousElementSibling; }
     if (!old) {
       old = document.createElement("div"); old.className = "mtf grid";
+      old.addEventListener("click", function (e) { if (e.target.closest("[data-full]")) { var x = document.getElementById("pv-full-btn"); if (x) x.click(); } });
       old.addEventListener("click", function (e) {
         var c = M[mcode()], t = e.target.closest("[data-open],[data-p],[data-lv],[data-v],[data-clr],[data-clv],[data-done]");
         if (!c || !t) return;
@@ -3390,8 +3442,9 @@
       old.addEventListener("input", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-q")) { UI.q = e.target.value; clearTimeout(qT); qT = setTimeout(paintList, 250); } });
       document.addEventListener("mousedown", function (e) { if (UI.open && !(e.target.closest && e.target.closest(".mtf.grid"))) { UI.open = null; paint(); } });
     }
+    old.classList.toggle("art", !!cfg.art);
     if (!(old.parentNode === parent && old.nextSibling === anchor)) parent.insertBefore(old, anchor);
-    var key = location.search + "|" + (UI.open || "");
+    var key = code + "|" + location.search + "|" + (UI.open || "");
     if (old.getAttribute("data-k") === key) return;
     old.setAttribute("data-k", key);
     paint();
@@ -3400,10 +3453,13 @@
   var UI = { open: null, lv: 0, q: "" };
   // PRODUCT HIERARCHY lists come from the product master bm-product (DIV / SUB_DIV / MAJ_CAT_NM), not the slow gap views
   var PM = "bm-product", PMC = ["DIV", "SUB_DIV", "MAJ_CAT_NM"];
+  function pmc(h) { return PMC[["DIV", "SUB-DIV", "MAJ CAT"].indexOf(h[1])]; }
   function hierVals(cfg, lv, q) {
-    var par = [];
-    for (var i = 0; i < lv; i++) { var v = hval(cfg.h[i][0]); if (v) par.push({ col: PMC[i], op: "eq", value: v }); }
-    var k = "pm|" + lv + "|" + JSON.stringify(par) + "|" + (par.length ? "" : q);
+    var par = [], col = pmc(cfg.h[lv]), own = cfg.art ? mcode() : null;
+    if (cfg.only && lv === 0) return [cfg.only];
+    for (var i = 0; i < lv; i++) { var v = hval(cfg.h[i][0]) || (i === 0 && cfg.only) || ""; if (v) par.push({ col: pmc(cfg.h[i]), op: "eq", value: v }); }
+    // article reports: without a parent pick the list is the report's own values
+    var k = (own && !par.length ? own : "pm") + "|" + col + "|" + JSON.stringify(par) + "|" + (par.length ? "" : q);
     if (vals[k]) return vals[k] === "…" ? null : vals[k];
     vals[k] = "…";
     var fin = function (arr) { vals[k] = arr.filter(function (x) { return x != null && x !== ""; }).map(String).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(); paintList(); };
@@ -3413,13 +3469,13 @@
         fetch("/api/v1/masters/" + PM + "/rows?size=100&page=" + pg + "&filters=" + encodeURIComponent(JSON.stringify(par)), { credentials: "same-origin" })
           .then(function (r) { return r.json(); })
           .then(function (j) {
-            (j.data || []).forEach(function (r) { all.push(r[PMC[lv]]); });
+            (j.data || []).forEach(function (r) { all.push(r[col]); });
             var m = j.meta || {};
             if (m.pages && pg < m.pages && pg < 40) next(pg + 1); else fin(all);
           }).catch(function () { fin(all); });
       })(1);
     } else {
-      fetch("/api/v1/masters/" + PM + "/values?column=" + PMC[lv] + (q ? "&q=" + encodeURIComponent(q) : ""), { credentials: "same-origin" })
+      fetch("/api/v1/masters/" + (own || PM) + "/values?column=" + (own ? cfg.h[lv][0] : col) + (q ? "&q=" + encodeURIComponent(q) : ""), { credentials: "same-origin" })
         .then(function (r) { return r.json(); })
         .then(function (j) { fin((j.data || []).map(function (x) { return x && typeof x === "object" ? x.value : x; })); })
         .catch(function () { fin([]); });
@@ -3441,18 +3497,20 @@
   function paint() {
     var el = document.querySelector(".mtf.grid"), code = mcode(), cfg = code && M[code];
     if (!el || !cfg) return;
-    var ap = activeP(cfg), apl = ap ? PER.filter(function (p) { return p[0] === ap; })[0][1] : "OWN DATE FILTER";
-    var hs = cfg.h.map(function (h) { return hval(h[0]); }).filter(Boolean), h = [];
-    h.push('<div class="dd"><button type="button" class="dbtn' + (ap !== "9. ALL" ? " on" : "") + '" data-open="t"><span class="muted">TIME PERIOD:</span><b>' + esc(apl) + "</b> &#9662;</button>");
+    var ap = cfg.dt ? activeP(cfg) : "9. ALL", apl = ap ? PL(cfg).filter(function (p) { return p[0] === ap; })[0][1] : "OWN DATE FILTER";
+    var hs = cfg.h.map(function (h) { return cfg.art ? hlabel(h[0]) : hval(h[0]); }).filter(Boolean), h = [];
+    if (cfg.dt) {
+    h.push('<div class="dd"><button type="button" class="dbtn' + (ap !== "9. ALL" ? " on" : "") + '" data-open="t"><span class="muted">' + (cfg.art ? "TIME HIERARCHY" : "TIME PERIOD") + ':</span><b>' + esc(apl) + "</b> &#9662;</button>");
     if (UI.open === "t") {
       h.push('<div class="pop"><div class="ls" style="width:220px"><div class="lstt">');
-      PER.forEach(function (p) {
+      PL(cfg).forEach(function (p) {
         var r = range(p[0], cfg.month);
         h.push('<label class="pl" data-p="' + esc(p[0]) + '" title="' + esc(r ? cfg.dt + " " + r[0] + (r[1] ? " to " + r[1] : " onwards") : "No date filter") + '"><input type="radio"' + (ap === p[0] ? " checked" : "") + "> " + esc(p[1]) + "</label>");
       });
       h.push("</div></div></div>");
     }
     h.push("</div>");
+    }
     h.push('<div class="dd"><button type="button" class="dbtn' + (hs.length ? " on" : "") + '" data-open="h"><span class="muted">PRODUCT HIERARCHY:</span><b>' + esc(hs.length ? hs.join(" / ") : "ALL") + "</b> &#9662;</button>");
     if (UI.open === "h") {
       h.push('<div class="pop"><div class="lv"><span class="muted" style="padding:0 8px">LEVELS</span>');
@@ -3462,6 +3520,7 @@
     }
     h.push("</div>");
     h.push('<button type="button" class="clr" data-clr="1">Clear</button>');
+    if (cfg.art && !document.querySelector(".rsatab")) h.push('<button type="button" class="fv" data-full="1" title="Show only the table on the full page. EXIT FULL VIEW or Esc brings this view back.">&#x26F6; FULL VIEW</button>');
     if (cfg.month) h.push('<span class="muted">vendor x month report: period = PO months in the window</span>');
     var fo = document.activeElement && document.activeElement.hasAttribute && document.activeElement.hasAttribute("data-q");
     el.innerHTML = h.join("");
@@ -3569,6 +3628,8 @@
       return url.pathname + url.search;
     } catch (e) { return u; }
   };
+
+  window.__mdmArtTime = { periods: PERA, range: range, dt: function (c) { return M[c] && M[c].art ? M[c].dt : null; } };   /* section 22 */
 
   function mcode() { var m = RXM.exec(location.pathname); return m && M[m[1]] ? m[1] : null; }
   function tick() {
@@ -5007,6 +5068,120 @@
     history.pushState(null, "", a.getAttribute("href")); window.dispatchEvent(new PopStateEvent("popstate"));
   }, true);
   new MutationObserver(function () { if (code() || document.querySelector(".rsatab")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+/* 22. ARTICLE MASTER 1_LINERs (2026-12-23, user, MDM): TIME HIERARCHY (LD / LAST 7 DAYS / MTD / YTD / LAST 2 YEAR on the article creation date) beside the
+   dashboard's own Product hierarchy, only where the dashboard had no time filter (map DT: dashboard -> dataset, date field), and FULL VIEW on every one.
+   The pick is kept in the address (?th=MTD), added to the dashboard's own /bi/query calls and carried into the report a figure opens. */
+(function () {
+  "use strict";
+  var DT = {
+    "b141999e-ef41-45f9-bb53-9ffd17440d9f": ["mdm_app_vert", "art_date"], "289a4d66-79f6-46a3-b81c-9a6b3ebf31ee": ["mdm_app_vert", "art_date"],
+    "57e544ae-7f66-4b0f-a24e-319e287988eb": ["mdm_app_vert", "art_date"], "7a9d61f5-e714-4d99-bff5-0f3d60409539": ["mdm_app_gencolor", "article_date"],
+    "71433124-4b56-48f2-ab54-adcc99ae5235": ["mdm_nominated_article", "art_date"]
+  };
+  var ALL = ("36c730a8-e4b0-45a8-b855-8bae7703a5d7 645b8c34-9180-4c2f-9dfe-f52a6df97783 05783bdc-ed5d-415b-9b93-c1064730ba25 " +
+    "70e4abd2-b825-44b8-b726-c00fb491cbf0 7a9d61f5-e714-4d99-bff5-0f3d60409539 ca2788fc-d5c4-42ec-a2f4-7313968abf26 " +
+    "f17a5e99-34dc-4445-bda3-e45544fb3d4d 31c6b078-b9fa-46e2-88fe-3bb8fe408ee0 02a0d5a2-743a-4c5c-8457-c15a95918691 " +
+    "c90461b6-428d-46ec-9823-0536eeac4505 9e5dce37-e925-46e4-985e-754b3a96e4a3 71433124-4b56-48f2-ab54-adcc99ae5235 " +
+    "b141999e-ef41-45f9-bb53-9ffd17440d9f 289a4d66-79f6-46a3-b81c-9a6b3ebf31ee 57e544ae-7f66-4b0f-a24e-319e287988eb " +
+    "af2e629b-75e9-4445-a1bb-ebdfa0b15893 89f7d981-a14e-4a27-a937-d01f399d21e1 a77c27b6-06ff-4478-853b-1ac1e96d18c7 " +
+    "e49d53d0-82dd-4e1f-8171-34e60d0246b1 6a4d8560-51e5-42f4-8308-4378e8baf888 a4d17ed8-5aab-4627-9161-6c797f12f9e6 " +
+    "1b3db4eb-bd87-4910-ab20-3169c7e0d3fd 57934389-65de-4e83-8a40-5b9f15b56cca 4b8b84a2-107d-483a-8637-f44b800afe24 " +
+    "ef744666-3aa6-483e-8cf9-c621f8124473 db821a5f-7ebd-4d47-8077-870d0c5948e4 dc041805-f49d-4099-961a-c08394414faa " +
+    "bc6c4671-d56e-448c-a8da-1038d453cbc1 8f3825ed-f358-4a06-bb9e-6708bf5380d4 a5308c9c-9821-47e6-92aa-4704641b786c " +
+    "3be281c1-4e36-458b-b7af-138bb9b759d9 fc2f4376-8200-4409-aaae-dafe241b38dd cf4ce43f-11b2-4997-9d19-fa1baa351002 " +
+    "5f865e03-c6d2-45ac-949a-4b3392eebed9 42666d1a-5825-4216-bc79-bda0bcde2a49 76f39289-70b9-4690-bad9-d01c9c447d39 " +
+    "292fb481-52a5-4b47-a47c-4f1e4bb75588 922d9301-3f09-4f65-9aeb-df7069f21f6f").split(" ");
+  var RX = /^\/reports\/dynamic\/([0-9a-f-]{36})\/?$/, T = window.__mdmArtTime, full = false, open = false, queued = false, of = window.fetch;
+  function rid() { var m = RX.exec(location.pathname); return m && ALL.indexOf(m[1]) >= 0 ? m[1] : null; }
+  function pick() { var r = rid(), p = r && DT[r] && new URLSearchParams(location.search).get("th"); return p && p !== "9. ALL" && T.periods.some(function (x) { return x[0] === p; }) ? p : null; }
+  if (of && T) window.fetch = function (u, o) {
+    try {
+      var p = typeof u === "string" && /\/api\/v1\/bi\/query(\?|$)/.test(u) && o && typeof o.body === "string" && pick(), c = p && DT[rid()];
+      if (c) {
+        var b = JSON.parse(o.body), w = T.range(p);
+        if (b.dataset === c[0]) {
+          b.filters = (b.filters || []).concat([{ dim: c[1], op: "gte", values: [w[0]] }, { dim: c[1], op: "lte", values: [w[1]] }]);
+          o = Object.assign({}, o, { body: JSON.stringify(b) });
+        }
+      }
+    } catch (e) { /* the dashboard's own query goes out as it is */ }
+    return of.call(this, u, o);
+  };
+  var nav = window.__mdmGapNav;
+  window.__mdmGapNav = function (u) {   // figure click: the opened report gets the same period
+    if (nav) u = nav(u);
+    var p = pick(), m = p && /\/masters\/view\/([a-z0-9-]+)/.exec(u), dt = m && T.dt(m[1]);
+    if (!dt) return u;
+    try {
+      var url = new URL(u, location.origin), f = JSON.parse(url.searchParams.get("f") || "[]"), w = T.range(p);
+      if (f.some(function (x) { return x.col === dt; })) return u;
+      url.searchParams.set("f", JSON.stringify(f.concat([{ col: dt, op: "gte", value: w[0] }, { col: dt, op: "lte", value: w[1] }])));
+      return url.pathname + url.search;
+    } catch (e) { return u; }
+  };
+  function css() {
+    if (document.getElementById("ath-css")) return;
+    var s = document.createElement("style"); s.id = "ath-css";
+    s.textContent = ".ath{position:relative}.ath .pop{position:absolute;left:0;top:calc(100% + 4px);z-index:40;min-width:180px;background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.15);padding:6px}" +
+      ".ath .pop button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:5px 8px;border-radius:6px;cursor:pointer;font:inherit}.ath .pop button:hover,.ath .pop button.on{background:var(--brand-soft,#dbeafe)}" +
+      ".afv{color:var(--brand) !important;border-color:var(--brand) !important;font-weight:600}.afv.fix{position:fixed;right:78px;bottom:18px;z-index:40}" +
+      "body.pv-dfull aside.rail,body.pv-dfull header.sticky{display:none !important}body.pv-dfull main{max-width:none !important;padding-top:10px !important}";
+    document.head.appendChild(s);
+  }
+  function setFull(v) { full = v; document.body.classList.toggle("pv-dfull", v); schedule(); }
+  function go(p) {
+    var u = new URL(location.href);
+    if (p === "9. ALL") u.searchParams.delete("th"); else u.searchParams.set("th", p);
+    location.assign(u.pathname + u.search);
+  }
+  function bar() {   // the dashboard's own filter row (Product hierarchy ...)
+    var b = [].filter.call(document.querySelectorAll("main .toolbar button[aria-haspopup=dialog]"), function (x) { return /:/.test(x.textContent) && x.getClientRects().length; })[0];
+    return b ? b.closest(".toolbar") : null;
+  }
+  function paint(r, tb) {
+    var el = document.querySelector(".ath"), p = pick(), cur = p || "9. ALL", key = r + "|" + cur + "|" + open;
+    if (!DT[r] || !tb) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement("div"); el.className = "ath";
+      el.addEventListener("click", function (e) {
+        var t = e.target.closest("[data-p],[data-o]"); if (!t) return;
+        e.stopPropagation();
+        if (t.hasAttribute("data-p")) { open = false; go(t.getAttribute("data-p")); return; }
+        open = !open; schedule();
+      });
+    }
+    var first = tb.querySelector(":scope > .relative");
+    if (el.parentNode !== tb) tb.insertBefore(el, first);
+    if (el.getAttribute("data-k") === key) return;
+    el.setAttribute("data-k", key);
+    var w = p && T.range(p);
+    el.innerHTML = '<button type="button" class="btn btn-sm" data-o="1" title="' + (w ? "Article creation date " + w[0] + " to " + w[1] : "Article creation date") + '"><span class="muted">Time hierarchy:</span> <span class="font-semibold">' +
+      (p || "All") + "</span> &#9662;</button>" + (open ? '<div class="pop">' + T.periods.map(function (x) {
+        var g = T.range(x[0]);
+        return '<button type="button" data-p="' + x[0] + '" class="' + (x[0] === cur ? "on" : "") + '" title="' + (g ? g[0] + " to " + g[1] : "No date filter") + '">' + x[1] + "</button>";
+      }).join("") + "</div>" : "");
+  }
+  function tick() {
+    queued = false;
+    var r = rid(), fb = document.querySelector(".afv");
+    if (!r) { if (fb) fb.remove(); if (full) { full = false; document.body.classList.remove("pv-dfull"); } var e = document.querySelector(".ath"); if (e) e.remove(); return; }
+    if (!document.querySelector("main h1")) return;
+    css();
+    var tb = bar();
+    paint(r, tb);
+    if (!fb) { fb = document.createElement("button"); fb.type = "button"; fb.addEventListener("click", function () { setFull(!full); }); }
+    var cls = "btn btn-sm afv" + (tb ? "" : " fix"), txt = full ? "\u2715 EXIT FULL VIEW (Esc)" : "\u26F6 FULL VIEW";
+    if (fb.className !== cls) fb.className = cls;
+    if (fb.textContent !== txt) fb.textContent = txt;
+    if (fb.parentNode !== (tb || document.body)) (tb || document.body).appendChild(fb);
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(tick, 150); } }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && full) setFull(false); });
+  document.addEventListener("mousedown", function (e) { if (open && !(e.target.closest && e.target.closest(".ath"))) { open = false; schedule(); } });
+  new MutationObserver(function () { if (rid() || document.querySelector(".afv,.ath")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener("popstate", schedule);
   schedule();
 })();
