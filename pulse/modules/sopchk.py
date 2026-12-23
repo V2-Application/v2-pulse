@@ -769,7 +769,9 @@ class Pack:
             cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
                         " values (%s,%s,%s,%s,%s,'Data Platform','link',%s,%s,%s) on conflict (code) do update"
                         " set name = excluded.name, description = excluded.description, url = excluded.url, matrix = excluded.matrix returning id",
-                        (code, s.get("link_title") or s["title"], desc, "central" if self.tree == "central" else "department", self.owner, "%s?sheet=%s" % (self.page, s["key"]), [self.tag, "Excel"], matrix))
+                        (code, s.get("link_title") or s["title"], desc, "central" if self.tree == "central" else "department", self.owner,
+                         # "link_q" (23-Dec-2026, RETAIL INTERVIEW TRACKER): more of the link's query, e.g. view=one (app.js: only that tab row)
+                         "%s?sheet=%s%s" % (self.page, s["key"], "&" + s["link_q"] if s.get("link_q") else ""), [self.tag, "Excel"], matrix))
             rpt = cur.fetchone()["id"]
             placed[rpt] = fid
             cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (fid, rpt))
