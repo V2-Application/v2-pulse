@@ -92,6 +92,10 @@ _MEA_IP = [M("pics", "TOT PIC", "INSP_NO", agg="count_distinct", time_agg="sum")
            M("delay_bm_head", "B&M HEAD >02 days", "DELAY_BM_HEAD", time_agg="sum"),
            M("avg_ageing", "Avg ageing days", "AGEING_DAYS", agg="avg", fmt="num", time_agg="last"),
            M("max_level_age", "Max days at level", "LEVEL_AGE_DAYS", agg="max", fmt="num", time_agg="last")]
+# 23-Dec-2026 (user): show the actual figure (2,40,000), never 2.4K / 2.4L - format "count" is the dashboards' whole-number format
+for _m in _MEA_IP:
+    if _m.get("format") == "num":
+        _m["format"] = "count"
 DS_CODE = "pd_insp_pic"
 DATASETS = [dict(code=DS_CODE, name="PLM inspiration pictures (INSP. PIC. gap)",
                  description="PLM app inspiration pictures, live: DIV / SUB DIV / MAJ CAT / MVGR, approval status and level, ageing since"
