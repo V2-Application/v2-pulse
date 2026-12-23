@@ -873,6 +873,10 @@ def _link_extras(s):
 
 
 class Explorer:
+    # 23-Dec-2026 (MRST - BGT VS AUTO / MODEL < 70% / > 130%): column filters every request of this explorer carries, on top of
+    # the user's ([{col, op, v1}], as RowsReq.col_filters) - rows, totals' SUB TOTAL, filter lists, export, tree and rollup.
+    # Its columns must be in the rows' keys (an explorer that sets it makes sure, e.g. by always computing them)
+    force_cf = ()
     """One explorer: a spec plus the routes. Keyword arguments:
       key           cache-key prefix ("stmj")
       prefix        API prefix ("/api/v1/mis/stmj-explorer")
@@ -1263,7 +1267,8 @@ class Explorer:
         if calc:
             inner = f"SELECT *, {', '.join(q + ' AS ' + chr(34) + cid + chr(34) for cid, q in calc)} FROM ({inner})"
             keys = keys + [cid for cid, _q in calc]
-        hconds, hparams = _col_conds(req.col_filters, keys, [c for c, _l in dims] + sorted(self._tkeys(cat) & set(keys)))
+        hconds, hparams = _col_conds(list(req.col_filters or []) + list(self.force_cf), keys,
+                                     [c for c, _l in dims] + sorted(self._tkeys(cat) & set(keys)))
         outer_where = (" WHERE " + " AND ".join(hconds)) if hconds else ""
         dim_cols = [c for c, _l in dims]
         sort = req.sort if req.sort in keys or req.sort in dim_cols else self._first_sort(keys, grain[0])
@@ -1742,7 +1747,7 @@ class Explorer:
             sel = [psum_sql(t, f"GROUPING({kexpr})") for t in sel]   # share of the parent: the children's own total
             lexpr = f"ANY_VALUE({lab_col})" if lab_col else "NULL"
             sort = req.sort if req.sort in keys or req.sort == "label" else ex._first_sort(keys, "label")
-            hconds, hparams = _col_conds(req.col_filters, keys, ex._tkeys(m["cat"]) & set(keys))
+            hconds, hparams = _col_conds(list(req.col_filters or []) + list(ex.force_cf), keys, ex._tkeys(m["cat"]) & set(keys))
             having = f" WHERE G = 1 OR ({' AND '.join(hconds)})" if hconds else ""
             params = params + hparams
             order = (f"K {'DESC' if req.desc else 'ASC'}" if sort == "label"
@@ -1793,7 +1798,7 @@ class Explorer:
             lx = [f"ANY_VALUE({ex.levels[k][2]})" if ex.levels[k][2] else "NULL" for k in levels]
             lead = [c for c, _l in ex.lead_dims if c in m["cat"]["cols"]]
             n = len(levels)
-            hconds, hparams = _col_conds(req.col_filters, keys, ex._tkeys(m["cat"]) & set(keys))
+            hconds, hparams = _col_conds(list(req.col_filters or []) + list(ex.force_cf), keys, ex._tkeys(m["cat"]) & set(keys))
             src = ex.src_for(m, keys)
             csel = "".join(f', {q} AS "{cid}"' for cid, q in calc)
             # one plain GROUP BY per level + one for the grand total, run side by side (13-Nov-2026: GROUPING SETS

@@ -68,6 +68,18 @@ o AS (
 drv_by_veh AS (
   SELECT R:assigned_vehicle_id::STRING VID, LISTAGG(DISTINCT R:name::STRING, ', ') WITHIN GROUP (ORDER BY R:name::STRING) DRIVER_NAME
   FROM dr WHERE R:is_active::BOOLEAN AND R:assigned_vehicle_id::STRING IS NOT NULL GROUP BY 1),
+-- 23-Dec-2026: a driver the app has not assigned to a vehicle gets the fleet vehicle of his latest SAP gate exit (BRONZE.ZGEHD,
+-- driver name DRNAM / DRNAM1 = the app's name, last 12 months, only vehicles of this fleet list). The station is that vehicle's.
+sg AS (
+  SELECT g.NM, g.VNO FROM (
+    SELECT REGEXP_REPLACE(UPPER(TRIM(DRNAM)), '\\s+', ' ') NM, REGEXP_REPLACE(UPPER(LRNO), '[^A-Z0-9]', '') VNO, EXDATE, EXTIME
+    FROM V2RETAIL.BRONZE.ZGEHD WHERE NULLIF(TRIM(DRNAM), '') IS NOT NULL
+    UNION ALL
+    SELECT REGEXP_REPLACE(UPPER(TRIM(DRNAM1)), '\\s+', ' '), REGEXP_REPLACE(UPPER(LRNO), '[^A-Z0-9]', ''), EXDATE, EXTIME
+    FROM V2RETAIL.BRONZE.ZGEHD WHERE NULLIF(TRIM(DRNAM1), '') IS NOT NULL) g
+  JOIN (SELECT DISTINCT VNO FROM b) f ON f.VNO = g.VNO
+  WHERE g.EXDATE >= TO_CHAR(DATEADD(month, -12, CURRENT_DATE()), 'YYYYMMDD')
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY g.NM ORDER BY g.EXDATE DESC, g.EXTIME DESC) = 1),
 va AS (
   SELECT a.VNO, a.R, a.R:registration_no::STRING VEHICLE_NO, NVL(db.DRIVER_NAME, 'UNASSIGNED') DRIVER_NAME
   FROM av a LEFT JOIN drv_by_veh db ON db.VID = a.R:id::STRING
@@ -78,8 +90,10 @@ ap AS (
   UNION ALL SELECT VNO, VEHICLE_NO, DRIVER_NAME, 'FITNESS TEST', R:fitness_receipt_no::STRING, R:fitness_receipt_expiry_date::DATE FROM va
   UNION ALL SELECT VNO, VEHICLE_NO, DRIVER_NAME, 'POLLUTION CERT.', R:pollution_certificate_no::STRING, R:pollution_certificate_expiry_date::DATE FROM va
   UNION ALL
-  SELECT av2.VNO, av2.R:registration_no::STRING, d.R:name::STRING, 'DRIVER LICENSE', d.R:license_no::STRING, d.R:license_expiry_date::DATE
+  SELECT NVL(av2.VNO, sg.VNO), NVL(av2.R:registration_no::STRING, sg.VNO), d.R:name::STRING, 'DRIVER LICENSE', d.R:license_no::STRING,
+         d.R:license_expiry_date::DATE
   FROM dr d LEFT JOIN av av2 ON av2.R:id::STRING = d.R:assigned_vehicle_id::STRING
+  LEFT JOIN sg ON sg.NM = REGEXP_REPLACE(UPPER(TRIM(d.R:name::STRING)), '\\s+', ' ')
   WHERE d.R:is_active::BOOLEAN AND d.R:license_expiry_date::DATE IS NOT NULL),
 al AS (
   SELECT ap.*, DATEDIFF(day, td.T, ap.EXP_DATE) DAYS_LEFT, td.T,
