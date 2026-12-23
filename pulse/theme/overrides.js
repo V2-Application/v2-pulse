@@ -1345,7 +1345,10 @@
 //    The grid cells are only marked with data-a360 attributes; the web app's own markup is not changed.
 (function () {
   "use strict";
-  var NEXT = { "mdm-art360-one-liner": "mdm-art360-summary", "mdm-art360-summary": "mdm-art360-detailed" };
+  var NEXT = { "mdm-art360-one-liner": "mdm-art360-summary", "mdm-art360-summary": "mdm-art360-detailed",
+    /* 23-Dec-2026 (user): GAP and ATR the same way */ "mdm-art360-gap-lines": "mdm-art360-summary",
+    "mdm-art360-gap": "mdm-art360-gap-summary", "mdm-art360-gap-summary": "mdm-art360-gap-detailed",
+    "mdm-art360-gap-atr": "mdm-art360-atr-summary", "mdm-art360-atr-summary": "mdm-art360-atr-detailed" };
   var OL = "mdm-art360-one-liner";
   var RX = /^\/masters\/view\/(mdm-art360-[a-z-]+)/;
   var queued = false;
@@ -2603,11 +2606,7 @@
       meas: {"GAP COUNT (ARTICLE X GAP TYPE)": [], "GAP ARTICLES (ARTICLE COUNT)": [], "TOTAL GAP VALUE (RS PER PC)": [], "BGT VS VDR RS 50-100 (ARTICLE COUNT)": [["GAP_TYPE", "1. BGT VS VDR COST"], ["GAP_BAND", "2. RS 50-100"]], "BGT VS VDR ABOVE RS 100 (ARTICLE COUNT)": [["GAP_TYPE", "1. BGT VS VDR COST"], ["GAP_BAND", "1. ABOVE RS 100"]], "ACT VS VDR RS 50-100 (ARTICLE COUNT)": [["GAP_TYPE", "2. ACT VS VDR COST"], ["GAP_BAND", "2. RS 50-100"]], "ACT VS VDR ABOVE RS 100 (ARTICLE COUNT)": [["GAP_TYPE", "2. ACT VS VDR COST"], ["GAP_BAND", "1. ABOVE RS 100"]], "BGT VS VDR GAP (ARTICLE COUNT)": [["GAP_TYPE", "1. BGT VS VDR COST"]], "ACT VS VDR GAP (ARTICLE COUNT)": [["GAP_TYPE", "2. ACT VS VDR COST"]], "VDR COST HIGHER (GAP COUNT)": [["DIRECTION", "1. VDR HIGHER"]], "TD NEW GAPS (GAP COUNT)": [["IS_TD_FOUND", "Y"]], "MTD NEW GAPS (GAP COUNT)": [["IS_MTD_FOUND", "Y"]]},
       dims: {"GAP TYPE": "GAP_TYPE", "GAP BAND": "GAP_BAND", "DIRECTION": "DIRECTION", "PRIORITY": "PRIORITY", "DIV": "DIV", "SUB-DIV": "SUB_DIV", "FG-MAJ": "FG_MAJ", "VENDOR": "VDR_NM", "SEGMENT": "SEGMENT", "CREATION DATE": "CRTN_DT"},
       ftcol: "-" },
-    { rx: /^\/reports\/dynamic\/3be281c1-4e36-458b-b7af-138bb9b759d9(\/|$)/,
-      base: "/masters/view/mdm-art360-gap-atr?sort=RESOLVED_ON&dir=desc", always: [],
-      meas: {"GAPS RECTIFIED (GAP COUNT)": [], "TD RECTIFIED (GAP COUNT)": [["IS_TD_RES", "Y"]], "MTD RECTIFIED (GAP COUNT)": [["IS_MTD_RES", "Y"]]},
-      dims: {"DATE": "RESOLVED_ON", "GAP TYPE": "GAP_TYPE", "GAP BAND": "BAND_WHEN_FOUND", "DIV": "DIV", "ATR TYPE": "ATR_TYPE"},
-      ftcol: "-" },
+    /* ATR DASHBOARD 3be281c1: section 20 since 23-Dec-2026 (this entry ignored the page picks and the ACT-V2 filter) */
     /* ARTICLE 360 GAP NAV END */
     /* FABRIC ARTICLE GAP (2026-11-18) BEGIN - fabric_master\publish_fabric_gap.py */
     { rx: /^\/reports\/dynamic\/34acfe01-dd3e-477a-89e1-1ee22c1de703(\/|$)/,
@@ -4720,6 +4719,195 @@
   }
   window.addEventListener("click", go, true);      // before the pop-up of assets/pulse-drill.js
   window.addEventListener("auxclick", go, true);
+  new MutationObserver(function () { if (rid()) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+/* 20. ARTICLE 360 DEGREE FIGURE NAVIGATION (2026-12-23, user, MDM): "navigation with article 360 degree one liner with atr".
+   Every table / tile figure opens the main report, filtered to exactly the lines behind it (row + column + the page's own picks):
+   - ARTICLE 360 DEGREE DSHBRD (36c730a8) -> ARTICLE 360 DEGREE - 1_LINER (mdm-art360-one-liner): LD / LAST 7 / MTD = CRTN_DT up to yesterday IST.
+   - ARTICLE 360 DEGREE GAP DSHBRD (4b8b84a2) -> its gap line items (mdm-art360-gap-lines, same view as the dashboard). The GAP - 1_LINER report
+     holds only gaps above Rs 50, the dashboard counts every gap.
+   - ARTICLE 360 DEGREE GAP ATR DSHBRD (3be281c1) -> RECTIFIED = GAP ATR - 1_LINER (mdm-art360-gap-atr); OPEN GAPS of today = GAP - 1_LINER
+     (mdm-art360-gap; older days are only stored as counts, so they are not linked); FOUND = still open + rectified, in two reports:
+     a small box shows both with their counts when both have lines.
+   A pick the report has no filter for -> the figure keeps its pop-up. Ctrl / middle click = new tab. */
+(function () {
+  "use strict";
+  var REP = "36c730a8-e4b0-45a8-b855-8bae7703a5d7", GAP = "4b8b84a2-107d-483a-8637-f44b800afe24", ATR = "3be281c1-4e36-458b-b7af-138bb9b759d9";
+  var TO = { one: "mdm-art360-one-liner?sort=SORT_KEY&dir=asc", lines: "mdm-art360-gap-lines?sort=CRTN_DT&dir=desc",
+             gap: "mdm-art360-gap?sort=PRIORITY_RANK&dir=asc", atr: "mdm-art360-gap-atr?sort=RESOLVED_ON&dir=desc" };
+  var RX = /^\/reports\/dynamic\/([0-9a-f-]{36})\/?$/, ACT = ["GAP_TYPE", "eq", "2. ACT VS VDR COST"], queued = false;
+  function rid() { var m = RX.exec(location.pathname); return m && (m[1] === REP || m[1] === GAP || m[1] === ATR) ? m[1] : null; }
+  function day(n) { return new Date(Date.now() + 330 * 60000 - n * 86400000).toISOString().slice(0, 10); }
+  function since(f) { var e = day(1); return [["CRTN_DT", "gte", f], ["CRTN_DT", "lte", e]]; }
+  function month(col, v) {
+    var m = /^(\d{4})-(\d{2})/.exec(String(v)); if (!m) return null;
+    return [[col, "gte", m[0] + "-01"], [col, "lte", new Date(Date.UTC(+m[1], +m[2], 0)).toISOString().slice(0, 10)]];
+  }
+  // measure -> filters; null / missing = no link
+  function OLD(k, st) { return [["OLD_NEW", "eq", k]].concat(st ? [["STATUS", "eq", st]] : []); }
+  function measure(r, m) {
+    var e = day(1), w = { ld: [["CRTN_DT", "eq", e]], d7: since(day(7)), mtd: since(e.slice(0, 8) + "01") };
+    if (r === REP) return { ld_arts: w.ld, d7_arts: w.d7, mtd_arts: w.mtd, arts: [] }[m];
+    return { mens: [["DIV", "eq", "MENS"]], ladies: [["DIV", "eq", "LADIES"]], kids: [["DIV", "eq", "KIDS"]], gm: [["DIV", "eq", "GM"]], ttl: [],
+      opening: OLD("OPENING"), opn_closed: OLD("OPENING", "CLOSED"), opn_bal: OLD("OPENING", "OPEN"),
+      "new": OLD("NEW"), new_closed: OLD("NEW", "CLOSED"), new_bal: OLD("NEW", "OPEN"),
+      t_ld: w.ld, t_7d: w.d7, t_mtd: w.mtd,
+      t_ytd: [["CRTN_DT", "gte", (+e.slice(5, 7) >= 4 ? +e.slice(0, 4) : +e.slice(0, 4) - 1) + "-04-01"]] }[m];
+  }
+  // page picks / row values [{dim, op, values}] -> report filters; null = the report cannot show exactly that
+  var CREATED = { div: "DIV", sub_div: "SUB_DIV", fg_maj: "FG_MAJ", crtn_date: "CRTN_DT", time_period: "TIME_PERIOD", degree: "DEGREE", old_new: "OLD_NEW", status: "STATUS" };
+  var RESOLVED = { div: "DIV", gap_band: "BAND_WHEN_FOUND", atr_type: "ATR_TYPE", event_date: "RESOLVED_ON", gap_type: "GAP_TYPE" };
+  var OPENED = { div: "DIV", gap_band: "GAP_BAND", event_date: "GAP_FOUND_ON", gap_type: "GAP_TYPE" };
+  function where(flt, cols, dt) {
+    var out = [];
+    for (var i = 0; i < flt.length; i++) {
+      var p = flt[i], v = p.values || (p.value !== undefined ? [p.value] : []), c = cols[p.dim];
+      if (!v.length) continue;
+      if (p.op && p.op !== "in" && p.op !== "eq") return null;
+      if (p.dim === "crtn_month" || p.dim === "event_month") {
+        var w = v.length === 1 ? month(dt, v[0]) : null;
+        if (!w) return null;
+        out = out.concat(w); continue;
+      }
+      if (!c) return null;
+      if (v.length === 1 && (v[0] === null || v[0] === "")) out.push([c, "empty"]);
+      else out.push([c, v.length > 1 ? "in" : "eq", v.length > 1 ? v : v[0]]);
+    }
+    return out;
+  }
+  function href(to, f) {
+    var seen = {}, j = [];
+    f.forEach(function (x) { var k = JSON.stringify(x); if (!seen[k]) { seen[k] = 1; j.push({ col: x[0], op: x[1], value: x[2] }); } });
+    return "/masters/view/" + TO[to] + (j.length ? "&f=" + encodeURIComponent(JSON.stringify(j)) : "");
+  }
+  // -> [url] or [open url, rectified url]
+  function links(r, m, flt) {
+    var w;
+    if (r !== ATR) {
+      var spec = measure(r, m);
+      w = spec && where(flt, CREATED, "CRTN_DT");
+      if (!w) return null;
+      if (r === GAP && !flt.some(function (x) { return x.dim === "time_period" && (x.values || []).length; })) w.unshift(["TIME_PERIOD", "eq", "9. ALL"]);
+      return [href(r === REP ? "one" : "lines", w.concat(spec))];
+    }
+    var ev = flt.filter(function (x) { return x.dim === "event"; })[0], f = flt.filter(function (x) { return x.dim !== "event"; });
+    var res = { res: [], tdres: [["IS_TD_RES", "eq", "Y"]], mtdres: [["IS_MTD_RES", "eq", "Y"]] }[m];
+    if (res) return (w = where(f, RESOLVED, "RESOLVED_ON")) ? [href("atr", [ACT].concat(w, res))] : null;
+    if (m === "found" && !ev) {
+      if (f.some(function (x) { return x.dim === "atr_type"; })) return null;
+      var a = where(f, OPENED, "GAP_FOUND_ON"), b = where(f, ext(RESOLVED, { event_date: "GAP_FOUND_ON" }), "GAP_FOUND_ON");
+      return a && b ? [href("gap", [ACT].concat(a)), href("atr", [ACT].concat(b))] : null;
+    }
+    if (m === "open" || m === "oart") {                      // the day's snapshot: only today's lines can be listed
+      var today = f.some(function (x) { return x.dim === "event_date" && x.values.length === 1 && x.values[0] === day(0); });
+      w = today && where(f.filter(function (x) { return x.dim !== "event_date" && x.dim !== "event_month"; }), OPENED, "GAP_FOUND_ON");
+      return w ? [href("gap", [ACT].concat(w))] : null;
+    }
+    return null;
+  }
+  function ext(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
+  function txt(el) { return (el.textContent || "").replace(/[▼▲▾▸↑↓⇅]/g, "").replace(/\s+/g, " ").trim(); }
+  function fiber(el) { for (var k in el) if (k.indexOf("__reactFiber") === 0) return el[k]; return null; }
+  function up(el, n, test) { for (var f = fiber(el), i = 0; f && i < n; i++, f = f.return) { var p = f.memoizedProps; if (p && typeof p === "object" && test(p)) return p; } return null; }
+  function visual(el) { return up(el, 30, function (p) { return p.v && p.v.type && p.ds && Array.isArray(p.filters); }); }
+  function rowPath(tr) {                                      // levels of a "Rows by" row; [] = Total (as assets/pulse-drill.js treeCtxOf)
+    if (/^total$/i.test(txt(tr.cells[0]))) return { rows: [], path: [] };
+    var path = null;
+    for (var f = fiber(tr), i = 0; f && i < 12; i++, f = f.return) {
+      if (path === null && typeof f.key === "string" && f.key.charAt(0) === "[") { try { path = JSON.parse(f.key); } catch (e) { /* not a path */ } }
+      var p = f.memoizedProps;
+      if (p && p.ctx && Array.isArray(p.ctx.rows) && Array.isArray(p.path)) return Array.isArray(path) && !(p.ctx.serverF || []).length ? { rows: p.ctx.rows, path: path } : null;
+    }
+    return null;
+  }
+  function put(flt, dim, v) { return flt.filter(function (x) { return x.dim !== dim; }).concat([{ dim: dim, op: "in", values: [v] }]); }
+  function cellLinks(td) {
+    var r = rid(), tb = td.closest("table.data"), tr = td.parentNode;
+    if (!r || !tb || !td.cellIndex || !/[1-9]/.test(txt(td))) return null;
+    var p = visual(td); if (!p) return null;
+    var flt = p.filters.slice(), m;
+    if (tb.classList.contains("tree")) {
+      var cf = fiber(td), rp = rowPath(tr); m = cf && cf.return && cf.return.key;
+      if (!rp) return null;
+      rp.path.forEach(function (v, n) { flt = put(flt, rp.rows[n], v); });
+    } else {
+      var hd = tb.tHead.rows[tb.tHead.rows.length - 1].cells, key = {};
+      p.ds.dimensions.concat(p.ds.measures).forEach(function (x) { key[x.label.replace(/\s+/g, " ").trim()] = x.key; });
+      if (hd.length !== tr.cells.length) return null;
+      m = key[txt(hd[td.cellIndex])];
+      for (var i = 0; i < hd.length; i++) { var d = key[txt(hd[i])]; if ((p.v.dims || []).indexOf(d) >= 0) flt = put(flt, d, txt(tr.cells[i])); }
+    }
+    return links(r, m, flt);
+  }
+  function tileLinks(cd) {
+    var r = rid(), p = r && visual(cd.firstElementChild || cd);
+    if (!p || p.v.type !== "kpi") return null;
+    var t = cd.querySelector(".font-semibold"), v = (cd.textContent || "").replace(t ? t.textContent : "", "").split("Company")[0];
+    return /[1-9]/.test(v) ? links(r, p.v.measures[0], p.filters) : null;
+  }
+  function css() {
+    if (document.getElementById("a3n-css")) return;
+    var st = document.createElement("style"); st.id = "a3n-css";
+    st.textContent = "td[data-a3n]{cursor:pointer;color:#2563eb;text-decoration:underline}td[data-a3n]:hover{background:#eff6ff}section[data-a3n]{cursor:pointer}section[data-a3n]:hover{box-shadow:0 0 0 2px #93c5fd}" +
+      "#a3n-box{position:fixed;z-index:9999;background:var(--surface,#fff);color:var(--text,#1d2733);border:1px solid var(--border,#cbd5e1);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;font-size:12px}" +
+      "#a3n-box a{display:flex;justify-content:space-between;gap:18px;padding:6px 10px;border-radius:6px;color:#2563eb;text-decoration:none}#a3n-box a:hover{background:#eff6ff}";
+    document.head.appendChild(st);
+  }
+  function mark(el, l) {
+    var v = l ? l.join("\n") : null;
+    if (v) { if (el.getAttribute("data-a3n") !== v) { el.setAttribute("data-a3n", v); el.title = "Open the main report"; } }
+    else if (el.hasAttribute("data-a3n")) { el.removeAttribute("data-a3n"); el.removeAttribute("title"); }
+  }
+  function apply() {
+    queued = false;
+    if (!rid()) { shut(); return; }
+    css();
+    document.querySelectorAll("main table.data tbody td").forEach(function (td) { mark(td, cellLinks(td)); });
+    document.querySelectorAll("main section.card").forEach(function (cd) { if (!cd.querySelector("table")) mark(cd, tileLinks(cd)); });
+  }
+  function shut() { var b = document.getElementById("a3n-box"); if (b) b.remove(); }
+  function count(u) {
+    var q = new URL(u, location.href), code = q.pathname.split("/").pop();
+    return fetch("/api/v1/masters/" + code + "/rows?limit=1&filters=" + encodeURIComponent(q.searchParams.get("f") || "[]"), { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { var t = j.total !== undefined ? j.total : (j.data || {}).total !== undefined ? j.data.total : (j.meta || {}).total; if (t === undefined) throw new Error("no total"); return t; });
+  }
+  function open(u, tab) { if (tab) window.open(u, "_blank", "noopener"); else location.href = u; }
+  function choose(el, us, tab) {
+    var at = el.getBoundingClientRect();
+    Promise.all(us.map(count)).catch(function () { return null; }).then(function (n) {
+      if (n && !n[1]) return open(us[0], tab);
+      if (n && !n[0]) return open(us[1], tab);
+      shut();
+      var b = document.createElement("div"); b.id = "a3n-box";
+      ["STILL OPEN - GAP 1_LINER", "RECTIFIED - GAP ATR 1_LINER"].forEach(function (t, i) {
+        var a = document.createElement("a"), s = document.createElement("span"), c = document.createElement("b");
+        a.href = us[i]; s.textContent = t; c.textContent = n ? Number(n[i]).toLocaleString("en-IN") : ""; a.appendChild(s); a.appendChild(c); b.appendChild(a);
+      });
+      document.body.appendChild(b);
+      b.style.left = Math.max(8, Math.min(at.left, innerWidth - b.offsetWidth - 8)) + "px";
+      b.style.top = Math.max(8, Math.min(at.bottom + 4, innerHeight - b.offsetHeight - 8)) + "px";
+    });
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 150); } }
+  function go(e) {
+    var box = e.target.closest && e.target.closest("#a3n-box"); if (box) return;
+    shut();
+    if (!rid()) return;
+    var el = e.target.closest ? e.target.closest("[data-a3n]") : null;
+    if (!el || (e.type === "click" && e.button !== 0) || (e.type === "auxclick" && e.button !== 1)) return;
+    var l = el.tagName === "TD" ? cellLinks(el) : tileLinks(el);   // the picks as they are now
+    if (!l) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var tab = e.ctrlKey || e.metaKey || e.button === 1;
+    if (l.length > 1) choose(el, l, tab); else open(l[0], tab);
+  }
+  window.addEventListener("click", go, true);                 // before the pop-up of assets/pulse-drill.js
+  window.addEventListener("auxclick", go, true);
+  window.addEventListener("keydown", function (e) { if (e.key === "Escape") shut(); }, true);
   new MutationObserver(function () { if (rid()) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   window.addEventListener("popstate", schedule);
   schedule();

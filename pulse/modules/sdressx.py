@@ -131,7 +131,7 @@ class StaffDressPack(Pack):
 
     def __init__(self):
         self.card = {"title": TITLE, "sub": "Retail app Staff Dress module · staff wise and store summary, as the app's Excel"}
-        super().__init__("rocard-sdress", "/api/v1/ro-card/sdress", "/ro-card/sdress", _spec(), {"": "/HO/STAFF DRESS"}, [], TITLE, new_folders=True)
+        super().__init__("rocard-sdress", "/api/v1/ro-card/sdress", "/ro-card/sdress", _spec(), {"": "/HO/MASTERS/STAFF DRESS"}, [], TITLE, new_folders=True)
 
     def seed(self, cur):
         super().seed(cur)

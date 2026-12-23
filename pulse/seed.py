@@ -67,6 +67,16 @@ def run(cur):
     kept_order = _user_order(cur)
     seed_static(cur)
     company = _ensure_skeleton(cur)
+    # 23-Dec-2026: Retail Operations folders moved to a new place (ro_layout.MOVES), before any pack files its reports. Own savepoint.
+    cur.execute("savepoint ro_moves")
+    try:
+        from .modules import ro_layout
+        ro_layout.move_folders(cur)
+        cur.execute("release savepoint ro_moves")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint ro_moves")
+        import logging
+        logging.getLogger("pulse").exception("Retail Ops folder moves skipped")
     portals.seed(cur)
     for c in contracts(s.sf_source_schema):
         cols = list(c)
