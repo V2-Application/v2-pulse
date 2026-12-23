@@ -551,8 +551,8 @@
     { g: "Planning", id: "stk-plan-mrst-gap-c6", path: "/mis/stk-plan-mrst-gap-c6", label: "CURRENT MRST 6", icon: "tree" },
     { g: "Planning", id: "stk-plan-mrst-gap-c7", path: "/mis/stk-plan-mrst-gap-c7", label: "CURRENT MRST 7", icon: "tree" },
     { g: "Planning", id: "stk-plan-mrst-gap-c8", path: "/mis/stk-plan-mrst-gap-c8", label: "CURRENT MRST 8", icon: "tree" },
-    { g: "Planning", id: "stk-plan-mrst-gap-c9", path: "/mis/stk-plan-mrst-gap-c9", label: "MRDC - BGT VS AUTO (<70% / >130%)", icon: "tree" },   // 23-Dec-2026
-    { g: "Planning", id: "stk-plan-mrst-gap-c10", path: "/mis/stk-plan-mrst-gap-c10", label: "MRDC - BGT VS MODEL (<70% / >130%)", icon: "tree" },
+    { g: "Planning", id: "stk-plan-mrst-gap-c9", path: "/mis/stk-plan-mrst-gap-c9", label: "MRDC - BGT VS AUTO / MODEL < 70%", icon: "tree" },   // 23-Dec-2026
+    { g: "Planning", id: "stk-plan-mrst-gap-c10", path: "/mis/stk-plan-mrst-gap-c10", label: "MRDC - BGT VS AUTO / MODEL > 130%", icon: "tree" },
     { g: "Planning", id: "stk-plan-dc", path: "/mis/stk-plan-dc", label: "CURRENT MRDC DISPLAY GAP", icon: "tree" },   // 11-Dec-2026: CURRENT MRST format at DC level (maj-cat, all stores) from the DC Maj-cat rows, link-only
     { g: "Planning", id: "stk-plan-mrst-gap-fix", path: "/mis/stk-plan-mrst-gap-fix", label: "MRST FIXTURE GAP", icon: "tree" },   // 14-Dec-2026: one gap of CURRENT MRST as a tree, link-only
     { g: "Planning", id: "stk-plan-mrst-gap-qty", path: "/mis/stk-plan-mrst-gap-qty", label: "MRST QTY GAP", icon: "tree" },   // 14-Dec-2026: one gap of CURRENT MRST as a tree, link-only
@@ -822,7 +822,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261217adplive2-stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1-stsz1-pp1-pprcv3-ppappr2-ovag2-sfx1-mvtg1-insp1-ppnd1-pprej1-ppdisp1-pplay1-asnap2-asnav1-asnoh1-asnrj1-plnaf1-prgrd1-mvmain1-frzr1-tpl3-subp2-rfqc1-qcdn1-git1-ggrc1-tgdel2-pocr1-fabo1-fabr1-nomac1-pprej2-pptr2-plmgap1-vgrt1-hvtr1-vgrt3-cut1-stch1-prnt1-embr1-vadd1-fin1-barc1-dext1-dovr1-ovag3-mrstc2-cfx2-noco2-hier1-tplsrch2-pdims1-rolnk1-vmeet3-clrpic6-mrdc7";
+  var PAGES_V = "20261217adplive2-stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1-stsz1-pp1-pprcv3-ppappr2-ovag2-sfx1-mvtg1-insp1-ppnd1-pprej1-ppdisp1-pplay1-asnap2-asnav1-asnoh1-asnrj1-plnaf1-prgrd1-mvmain1-frzr1-tpl3-subp2-rfqc1-qcdn1-git1-ggrc1-tgdel2-pocr1-fabo1-fabr1-nomac1-pprej2-pptr2-plmgap1-vgrt1-hvtr1-vgrt3-cut1-stch1-prnt1-embr1-vadd1-fin1-barc1-dext1-dovr1-ovag3-mrstc2-cfx2-noco2-hier1-tplsrch2-pdims1-rolnk1-vmeet3-clrpic6-mrdc8";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {

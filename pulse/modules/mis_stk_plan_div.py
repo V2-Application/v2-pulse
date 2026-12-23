@@ -549,14 +549,15 @@ N_COPIES = 10
 # 23-Dec-2026: divisions left out of the rows and store totals - EXCL_DIV (CURRENT MRST and every copy), see above
 COPY_EXCL_DIV = {n: EXCL_DIV for n in range(1, N_COPIES + 1)}
 COPY_NAMES = {1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL",
-              9: "MRDC - BGT VS AUTO (<70% / >130%)", 10: "MRDC - BGT VS MODEL (<70% / >130%)"}
+              9: "MRDC - BGT VS AUTO / MODEL < 70%", 10: "MRDC - BGT VS AUTO / MODEL > 130%"}
 
 
 # 23-Dec-2026 (user: "add new report <70 and >130 ... does not change previous report, other links"; links: library reports
-# pln-current-mrst-copy-9 / -10): copies 9 / 10 = MRDC - BGT VS AUTO / MODEL (copies 3 / 4, unchanged) with GAP = BGT below
-# 70% or above 130% and the extra columns of _gap_extra. Until a MIS admin saves their own layout they open with copy 3's / 4's
-# layout plus those columns. (copy, side): side "lt" / "gt" would flag one side only.
-GAP_COPIES = {9: (3, "both"), 10: (4, "both")}
+# pln-current-mrst-copy-9 / -10; then "I want <70 1st and >130 2nd"): copy 9 = MRDC < 70% (GAP only when BGT is below 70% of
+# the other figure), copy 10 = MRDC > 130% (GAP only above 130%), both with the extra columns of _gap_extra. Copies 3 / 4 (MRDC
+# - BGT VS AUTO / MODEL) unchanged. Until a MIS admin saves their own layout they open with copy 3's layout plus those columns.
+# (layout copy, side): side "lt" / "gt" = one side only, "both" = either side.
+GAP_COPIES = {9: (3, "lt"), 10: (3, "gt")}
 
 
 def _place_extra(cfg, cm):

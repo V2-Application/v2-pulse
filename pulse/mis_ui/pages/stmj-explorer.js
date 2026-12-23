@@ -5749,9 +5749,9 @@
   // (copy 0) and CURRENT MRST 1 .. 8 (pages stk-plan-mrst-gap-c<n>, APIs /api/v1/mis/stk-plan-div-c<n>[-fl], own layouts and
   // presets, server pulse/modules/mis_stk_plan_div.py COPIES)
   // 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in mis_stk_plan_div.py COPY_NAMES)
-  // 23-Dec-2026 (user): + copies 9 / 10 = MRDC - BGT VS AUTO / MODEL with GAP below 70% / above 130% (copies 3 / 4 unchanged)
+  // 23-Dec-2026 (user): + copies 9 / 10 = MRDC with GAP only below 70% / only above 130% (copies 3 / 4 unchanged)
   var MRST_COPY_NAMES = { 1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL",
-    9: "MRDC - BGT VS AUTO (<70% / >130%)", 10: "MRDC - BGT VS MODEL (<70% / >130%)" };
+    9: "MRDC - BGT VS AUTO / MODEL < 70%", 10: "MRDC - BGT VS AUTO / MODEL > 130%" };
   function mrstPage(n) {
     var id = n ? "stk-plan-mrst-gap-c" + n : "stk-plan-explorer", TITLE = n ? (MRST_COPY_NAMES[n] || "CURRENT MRST " + n) : "CURRENT MRST DISPLAY GAP",
       DIV = "/api/v1/mis/stk-plan-div" + (n ? "-c" + n : ""), SK = n ? "stkplc" + n + ".state." : "stkpl.state.";
