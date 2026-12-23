@@ -1656,6 +1656,8 @@ def seed(cur, rid=None):
     mis_ppt_explorers.seed(cur)
     from . import mis_vgrt_explorers   # PO COMT > VENDOR GRT > detailed / summary / dashboard, /mis/vgrt-* (22-Dec-2026)
     mis_vgrt_explorers.seed(cur)
+    from . import mis_vmeet   # PO COMT > VENDOR MEETING > NEXT 7 DAYS VENDOR MEETING, /mis/vmeet-summary (23-Dec-2026)
+    mis_vmeet.seed(cur)
     from . import bgvx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > BGV TRACKER REPORT (15-Dec-2026)
     bgvx.seed(cur)
     from . import itrk   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW > RETAIL INTERVIEW TRACKER (22-Dec-2026)
