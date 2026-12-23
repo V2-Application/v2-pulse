@@ -123,7 +123,8 @@ def build(asof="", dfrom="", dto="", div="", sub="", am="", status=""):
 
     # summary: meetings done by meeting date, TD and MTD (status filter not applied - a meeting done is a meeting done)
     sflt = {c: v for c, v in flt.items() if c != "STATUS"}
-    done = [r for r in data["rows"] if r["MEETING_DONE"] and all(r.get(c) in v for c, v in sflt.items())]
+    done = [r for r in data["rows"] if r["MEETING_DONE"] and r["MEETING_DATE"] and mstart <= r["MEETING_DATE"] <= td
+            and all(r.get(c) in v for c, v in sflt.items())]   # only this month's meetings, so no all-zero DIV / SUB DIV rows
     periods = [("td", td, td), ("mtd", mstart, td)]
 
     def counts(xs, **kw):
@@ -142,7 +143,7 @@ def build(asof="", dfrom="", dto="", div="", sub="", am="", status=""):
     # rows the page needs: the detail range (by visit date) + every meeting done in the summary periods (for the clicks)
     det = [r for r in keep if r["VISIT_DATE"] and f <= r["VISIT_DATE"] <= t]
     det.sort(key=lambda r: (r["VISIT_DATE"], r["SLOT_SORT"] or 0, r["APPOINTMENT_NO"] or ""), reverse=True)
-    summ = [r for r in done if r["MEETING_DATE"] and mstart <= r["MEETING_DATE"] <= td]
+    summ = done
     opts = {k: sorted({r.get(c) for r in data["rows"] if r.get(c)}) for k, c in FILTERS}
     return {"as_of": td.isoformat(), "mstart": mstart.isoformat(), "from": f.isoformat(), "to": t.isoformat(), "loaded": data["loaded"],
             "measures": [{"k": k, "t": l} for k, l in MEASURES], "grid": grid, "list": [_row(r) for r in det],

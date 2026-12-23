@@ -38,7 +38,7 @@
       ".vmr-tbl tr.tot td{background:#FFF2CC;font-weight:700}.vmr-tbl tr.dv td{background:#EDF2F9;font-weight:700;border-top:2px solid #000}",
       ".vmr-tbl tr.dv td.l:first-child{cursor:pointer}.vmr-tbl td.z{color:#b6bdc7}",
       ".vmr-tbl tbody tr:hover td{background:#F1F4F8}",
-      ".vmr-tbl td.wrap{white-space:normal;min-width:220px;max-width:380px;text-align:left}",
+      ".vmr-tbl td.wrap{max-width:320px;overflow:hidden;text-overflow:ellipsis;text-align:left}",   // one line, full text on hover
       ".vmr-tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:700}",
       ".vmr-tag.PLANNED{background:#E2EFDA;color:#047857}.vmr-tag.ADHOC{background:#FFF2CC;color:#B45309}",
       ".vmr-tag.CONFIRMED{background:#DBEAFE;color:#1d4ed8}.vmr-tag.PENDING{background:#FFF2CC;color:#B45309}",
@@ -162,7 +162,9 @@
             var v = typeof c[1] === "function" ? c[1](m) : m[c[1]];
             if (c[2] === "tag") { tr.appendChild(el("td", { "class": "l" }, v ? el("span", { "class": "vmr-tag " + v, text: v }) : "")); return; }
             var cls = "l " + (c[2] || "") + ((c[1] === "tat" && v > 60) ? " warn" : "");
-            tr.appendChild(el("td", { "class": cls, text: v == null ? "" : String(v) }));
+            var td = el("td", { "class": cls, text: v == null ? "" : String(v) });
+            if (c[2] === "wrap" && v) td.title = String(v);
+            tr.appendChild(td);
           });
           b.appendChild(tr);
         });
