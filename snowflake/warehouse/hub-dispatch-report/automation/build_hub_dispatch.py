@@ -173,13 +173,30 @@ def main():
     log(f"HUs {sf.q('SELECT COUNT(*) FROM T_HD_HU')[0][0]:,}; live VEKP/VEPO top-up {len(missing):,} HUs, "
         f"{len(lvepo):,} items ({time.time() - t0:.0f}s)")
 
+    # 17-12-2026: packing of each hub->store delivery (VBFA 'X': delivery -> HU VENUM). Out-scanned HUs not packed on the
+    # delivery are dropped in hub_dispatch.sql. Snowflake BRONZE.VBFA first, live SAP for deliveries it does not have yet.
+    sf.cur.execute("""CREATE OR REPLACE TEMPORARY TABLE T_HD_PACK AS
+        SELECT DISTINCT b.VBELV AS DLV, LPAD(LTRIM(b.VBELN, '0'), 10, '0') AS VENUM FROM V2RETAIL.BRONZE.VBFA b
+        WHERE b.VBTYP_N = 'X' AND b.VBELV IN (SELECT DISTINCT STORE_VBELN FROM T_HD_VIA WHERE STORE_VBELN <> '')""")
+    nopack = [r[0] for r in sf.q("""SELECT DISTINCT STORE_VBELN FROM T_HD_VIA WHERE STORE_VBELN <> ''
+        AND STORE_VBELN NOT IN (SELECT DLV FROM T_HD_PACK)""")]
+    lpack = pull_in("VBFA", ["VBELV", "VBELN"], "VBELV", nopack, "VBTYP_N = 'X'", per=20) if nopack else []
+    sf.load("T_HD_LPACK", ["VBELV", "VBELN"], lpack)
+    sf.cur.execute("""INSERT INTO T_HD_PACK SELECT DISTINCT VBELV, LPAD(LTRIM(VBELN, '0'), 10, '0') FROM T_HD_LPACK
+        WHERE VBELV NOT IN (SELECT DLV FROM T_HD_PACK)""")
+    log(f"packing: {sf.q('SELECT COUNT(DISTINCT DLV) FROM T_HD_PACK')[0][0]:,} deliveries "
+        f"({len(nopack):,} looked up live, {len(lpack):,} rows) ({time.time() - t0:.0f}s)")
+
     sql = open(os.path.join(HERE, "hub_dispatch.sql")).read()
     sf.cur.execute(sql)
     n = sf.q("SELECT COUNT(*), COUNT(DISTINCT HU) FROM T_HD_OUT")[0]
+    dropped = sf.q("SELECT COUNT(DISTINCT EXIDV) FROM T_HD_VIA WHERE EXIDV NOT IN (SELECT HU FROM T_HD_OUT)")[0][0]
+    log(f"HUs out-scanned but not packed on the hub->store delivery (dropped): {dropped:,}")
 
     sf.cur.execute(f"USE ROLE {GOLD_ROLE}")
     sf.cur.execute("USE SECONDARY ROLES ALL")   # session temp tables were created under the default role
     sf.cur.execute(f"CREATE TABLE IF NOT EXISTS {TARGET} AS SELECT * FROM T_HD_OUT WHERE 1 = 0")
+    sf.cur.execute(f"ALTER TABLE {TARGET} ADD COLUMN IF NOT EXISTS VENUM VARCHAR")   # 17-12-2026, used by store GRC
     sf.cur.execute("BEGIN")
     sf.cur.execute(f"DELETE FROM {TARGET} WHERE GATE_EXIT_DATE BETWEEN '{d_from}' AND '{d_to}'")
     sf.cur.execute(f"INSERT INTO {TARGET} SELECT * FROM T_HD_OUT")

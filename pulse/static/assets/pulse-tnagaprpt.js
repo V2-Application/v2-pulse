@@ -64,7 +64,21 @@
     // tr45 (21-Dec-2026, B&M > T&A): FABRIC ORDER > 45 DAYS (server P1_GAPS "FO")
     "5c264847-9faf-4520-92b5-c870b7ce3ffc": { url: "/mis/tna-grc-explorer?embed=1&rpt=faborder45d", card: /^FABRIC ORDER > 45 DAYS$/i, page: 0, need: "FO_STD" },
     // tr46 (21-Dec-2026, B&M > T&A): FABRIC RECEIVED > 3 DAYS (server P1_GAPS "FR")
-    "7cb4aa3a-c68a-4714-a4c0-6f211003029b": { url: "/mis/tna-grc-explorer?embed=1&rpt=fabrcv3d", card: /^FABRIC RECEIVED > 3 DAYS$/i, page: 0, need: "FR_STD" }
+    "7cb4aa3a-c68a-4714-a4c0-6f211003029b": { url: "/mis/tna-grc-explorer?embed=1&rpt=fabrcv3d", card: /^FABRIC RECEIVED > 3 DAYS$/i, page: 0, need: "FR_STD" },
+    // tr47 (22-Dec-2026, B&M > T&A): CUTTING > 4 DAYS (server P1_GAPS "CT")
+    "9138fd7d-2a94-4977-92d1-707cd2ffb80f": { url: "/mis/tna-grc-explorer?embed=1&rpt=cut4d", card: /^CUTTING > 4 DAYS$/i, page: 0, need: "CT_STD" },
+    // tr48 (22-Dec-2026, B&M > T&A): STITCHING > 20 DAYS (server P1_GAPS "SD")
+    "cfdd57ae-322c-4ff4-bde6-588482364e79": { url: "/mis/tna-grc-explorer?embed=1&rpt=stitch20d", card: /^STITCHING > 20 DAYS$/i, page: 0, need: "SD_STD" },
+    // 22-Dec-2026: PRINTING > 4 DAYS (B&M > T&A)
+    "c8d4d4cd-4bc8-4869-a15b-9951a60dcad5": { url: "/mis/tna-grc-explorer?embed=1&rpt=print4d", card: /^PRINTING > 4 DAYS$/i, page: 0, need: "PT_STD" },
+    // 22-Dec-2026: EMBROIDERY > 4 DAYS (B&M > T&A)
+    "e95e8f6c-df77-44be-990c-5c0cab7d3f3c": { url: "/mis/tna-grc-explorer?embed=1&rpt=emb4d", card: /^EMBROIDERY > 4 DAYS$/i, page: 0, need: "EM_STD" },
+    // 22-Dec-2026: VALUE ADDITION > 4 DAYS (B&M > T&A)
+    "3fb598e1-acd3-441b-90a7-4a237c49d646": { url: "/mis/tna-grc-explorer?embed=1&rpt=valadd4d", card: /^VALUE ADDITION > 4 DAYS$/i, page: 0, need: "VL_STD" },
+    // 23-Dec-2026: FINISHING > 5 DAYS (B&M > T&A)
+    "33130bcc-a134-4acd-8bd5-5ecfa8a3737e": { url: "/mis/tna-grc-explorer?embed=1&rpt=fin5d", card: /^FINISHING > 5 DAYS$/i, page: 0, need: "FG_STD" },
+    // 23-Dec-2026: BARCODING > 1 DAYS (B&M > T&A)
+    "ed2a302c-2e29-4eb9-b03b-89352f59312f": { url: "/mis/tna-grc-explorer?embed=1&rpt=bar1d", card: /^BARCODING > 1 DAYS$/i, page: 0, need: "BC_STD" }
   };
   // tr8 (02-Dec-2026, Pinku: "on reload the report shows the OLD UI first"): the report draws its own fallback table
   // (~0.3 s) before the two server checks below finish (~0.8 s, longer when V2Pulse is busy). Now:

@@ -36,7 +36,8 @@ Rules (sums first, divide last, so every group / total is right):
     hierarchy (merge vendor = its VENDOR_NAME).
   - H-V: DC Maj-cat = stores per DFS H/V status (HV_L7D_L30D) as "HH n · H n · V n · VV n" + count columns; ST-ART-H-V-COUNT =
     store x maj-cat pairs in HH or H (the "hot" stores). DC Generic = the generic's own L-7D GP-ACH vs its division, banded by the
-    HV_* thresholds below; ST-ART-H-V-COUNT = the store x article rows behind the generic row.
+    HV_* thresholds below; ST-GEN-HH / H / V / VV-COUNT (22-Dec-2026) = rows of DFS's REPORTING.T_ST_MJ_GEN_CLR (store x generic
+    x colour) of the row with that TR_NOW__HV_STATUS, newest DC day only (see _hvst_sql); a click opens that table so filtered.
   - TD-TGT = month budget / days of month, PD-AUTO-SALE = DFS auto sale / days of month, MTD-PD-SALE-V = MTD / day of month,
     SALE-ACH = 100 x MTD sale / budget till date, L-7D-AVG = L-7D / 7, L-4WK-AVG = L-4WK / 30 (the gap report's conventions).
 API: /api/v1/mis/dc-mj, /api/v1/mis/dc-gen (explorer routes).
@@ -52,6 +53,8 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta
 
 from .mis_dfs_rpt_explorers import TIME_COLS, TIME_LEVELS, TIME_SQL, V_CAL
+from . import mis_article_photo as art_photo
+from . import mis_ref_tables as ref_tr
 from .mis_explorer_engine import Explorer, make_reader
 from .mis_var_explorer import IST, NOW_IST
 
@@ -528,9 +531,9 @@ def _catalogue(cols, mon, kind):
                    ("X__ART_V", "ST-MJ-V-COUNT", "q", S("HV_V_N")), ("X__ART_VV", "ST-MJ-VV-COUNT", "q", S("HV_VV_N"))]
         cnt = [("X__PAIRS", "ST-MJ pairs", "q", S("N_PAIRS")), ("X__ART_ROWS", "ST-ART rows", "q", S("N_ROWS")), ("X__ROWS", "Maj-cat rows", "q", "SUM(1)")]
     else:
-        hv = [("X__ART_HH", "ST-GEN-HH-COUNT", "q", S("N_HHART")), ("X__ART_H", "ST-GEN-H-COUNT", "q", S("N_HART")),   # 24-Nov-2026
-              ("X__ART_V", "ST-GEN-V-COUNT", "q", S("N_VART")), ("X__ART_VV", "ST-GEN-VV-COUNT", "q", S("N_VVART")),
-              ("X__ART_ROWS", "ST-ART rows", "q", S("N_ROWS"))]
+        # 22-Dec-2026: the counts are T_ST_MJ_GEN_CLR rows by TR_NOW__HV_STATUS (see _hvst_sql) - same ids, so layouts keep them
+        hv = [(f"X__ART_{b}", f"ST-GEN-{b}-COUNT", "q", S(f"TRH_{b}")) for b in HVST_BANDS]
+        hv += [("X__ART_ROWS", "ST-ART rows", "q", S("N_ROWS"))]
         hv += [(f"X__BAND_{k}", f"GEN ROWS H/V · {k}", "q", f"SUM(IFF(HV_STATUS = '{k}', 1, 0))") for k in ("HH", "H", "V", "VV", "NA")]
         cnt = [("X__STORES", "Stores (with the generic)", "q", "MAX(N_STORES)"), ("X__ROWS", "Generic rows", "q", "SUM(1)")]
     bgt = [("V__PD_TGT", "TD-TGT", "v", "SUM(BGT_V / NULLIF(DIM_N, 0))"),
@@ -586,7 +589,11 @@ def _meta_for(kind, refresh=False):
     if ready:
         tname = (T_MJ if kind == "mj" else T_GEN).split(".")[-1]
         names, _r = _read(f"SELECT * FROM {SCH}.{tname} LIMIT 0", [])
-        cat = _catalogue([str(x).upper() for x in names] + ["AS_OF_DT", "ST_OP_DT"] + TIME_COLS + (["PIC_URL"] if kind == "gen" else []), _mon(ready), kind)
+        cat = _catalogue([str(x).upper() for x in names] + ["AS_OF_DT", "ST_OP_DT"] + TIME_COLS + (["PIC_URL", "PIC_STATUS", "HV_STATUS_TR"] if kind == "gen" else []), _mon(ready), kind)
+        if kind == "gen":
+            _hvst_check()
+        if kind == "gen" and ref_tr.hv_ok(ref_tr.DC_MJ_GEN_CLR_TR, _read):
+            ref_tr.add_hv_column(cat, ref_tr.DC_MJ_GEN_CLR_TR)   # 22-Dec-2026: also a column (see add_hv_column)
     val = {"ready": ready, "latest": hist[0] if hist else None, "history": hist, "cat": cat}
     _MC.update({kind: val, "at": time.time()})
     return val
@@ -682,7 +689,7 @@ LEVELS_MJ = _co.OrderedDict([(k, (lab, col, lc)) for k, lab, col, lc in TIME_LEV
 LEVELS_GEN = _co.OrderedDict(list(LEVELS_MJ.items()) + [
     ("GEN_ART", ("Generic article", "GEN_ART", "GEN_ART_DESC")), ("COLOR", ("New colour code", "NEW_COLOR_CODE", None)),
     ("MRP", ("MRP", "MRP", None)), ("REG_SEG", ("Range segment", "REG_SEG", None)), ("VENDOR", ("Vendor (merge)", "MERGE_VENDOR_NAME", None)),
-    _HV_LV, ("ART_TYPE", ("ART_TYPE_FINAL", "ALC_ART_TYPE", None))])   # 03-Dec-2026: ARS article types of the generic x colour
+    _HV_LV, ("HV_TR", ("H/V status (TR, vs maj-cat)", "HV_STATUS_TR", None)), ("ART_TYPE", ("ART_TYPE_FINAL", "ALC_ART_TYPE", None))])   # 03-Dec-2026: ARS article types of the generic x colour
 # no store dimension: TIME_SQL's store-master columns (ZONE_RETAIL, OLD_NEW, CLUSTER, D_PUJA, ST_STATS) come out blank
 _NOSTORE = (" CROSS JOIN (SELECT NULL::VARCHAR AS ZONE_RETAIL, NULL::VARCHAR AS OLD_NEW) sm"
             " CROSS JOIN (SELECT NULL::VARCHAR AS CLUSTER, NULL::VARCHAR AS D_PUJA) ds")
@@ -693,18 +700,109 @@ _NOSTORE = (" CROSS JOIN (SELECT NULL::VARCHAR AS ZONE_RETAIL, NULL::VARCHAR AS 
 # NEW_COLOR_CODE only for rows built before OLD_CLR existed. No fallback (user).
 _PCLR = "COALESCE(NULLIF(TRIM(g.OLD_CLR), ''), NULLIF(TRIM(g.NEW_COLOR_CODE), ''))"
 PIC_SQL = (f"IFF(TRY_TO_NUMBER(g.GEN_ART) IS NOT NULL AND {_PCLR} IS NOT NULL, 'https://articlemaster.v2retail.net/'"
-           f" || TO_VARCHAR(TRY_TO_NUMBER(g.GEN_ART)) || '-' || {_PCLR} || '.jpg', NULL) AS PIC_URL")
+           f" || TO_VARCHAR(TRY_TO_NUMBER(g.GEN_ART)) || '-' || REPLACE({_PCLR}, ' ', CHR(37) || '20') || '.jpg', NULL) AS PIC_URL")
 
 
-def _source(table, extra=""):
-    return (lambda ready: f"(SELECT t.*, {TIME_SQL} FROM (SELECT g.*, g.AS_OF AS AS_OF_DT, NULL::DATE AS ST_OP_DT{extra} FROM {table} g) t"
+# ══ H/V STATUS (TR) (22-Dec-2026, Nikhil: "I hope H/V status column is there, store and DC"): TR_NOW__HV_STATUS of DFS's
+# VW_MIS_DC_MJ_GEN_CLR, the same rule - the generic x colour's GP-PSF as % of its maj-cat's (REPORTING.T_DC_MJ_GEN_CLR_TR /
+# T_DC_MJ_TR); a band only when TD, L7D and L30D are all in it, else NA. Read live from the newest snapshot (nothing built), so
+# older as-at days show today's status. NOT the same as HV_STATUS (L-7D GP-PSF vs the DIVISION, bands HV_*_MIN).
+def hv_tr_sql():
+    return ref_tr.hv_status(ref_tr.DC_MJ_GEN_CLR_TR, _read, "g", {"GEN_ART_NUMBER": "GEN_ART"}, ["DIV", "SUB_DIV", "MAJ_CAT", "SEG"])
+
+
+# ══ ST-GEN H / HH / V / VV COUNTS FROM T_ST_MJ_GEN_CLR (22-Dec-2026, Nikhil: "in report store HH VV count are there - now count
+# from this [T_ST_MJ_GEN_CLR] and on click open this filtered report [ST_GEN_CLR_TBL]"): a DC Generic row's ST-GEN-<band>-COUNT =
+# the rows of DFS's store table REPORTING.T_ST_MJ_GEN_CLR (store x generic x colour) of the row's SEG / DIV / SUB_DIV / MAJ_CAT /
+# generic / colour / MRP / range segment / vendor whose TR_NOW__HV_STATUS is that band - so the click, which opens that table
+# filtered on the same keys + the band, lists exactly the count (checked 22-Dec: all 1,628 band rows match a DC row on all 9
+# keys, one each). The table holds today's snapshot only, so the counts sit on the newest DC day; older days are blank.
+# Counted once per new snapshot (LAST_ALTERED) into the small PULSE.DC_GEN_HV_ST (~1k rows), so the report reads no more than before.
+SRC_ST_GC = "V2RETAIL.REPORTING.T_ST_MJ_GEN_CLR"
+T_HVST = f"{SCH}.DC_GEN_HV_ST"
+HVST_BANDS = ("HH", "H", "V", "VV")
+_HVST = {"ok": False, "at": 0.0, "busy": False, "src": None}
+_HVST_CHECK_S = 300
+
+
+def _hvst_refresh():
+    """Count again when T_ST_MJ_GEN_CLR changed since the last count (one INFORMATION_SCHEMA read otherwise)."""
+    try:
+        _n, r = _read("SELECT TO_VARCHAR(LAST_ALTERED) FROM V2RETAIL.INFORMATION_SCHEMA.TABLES"
+                      " WHERE TABLE_SCHEMA = 'REPORTING' AND TABLE_NAME = 'T_ST_MJ_GEN_CLR'", [])
+        src = r[0][0] if r else None
+        if not src:
+            log.warning("DC Generic: %s not readable - ST-GEN H/V counts left blank", SRC_ST_GC)
+            return
+        try:
+            _n, r = _read(f"SELECT MAX(SRC_ALTERED) FROM {T_HVST}", [])
+            have = r[0][0] if r else None
+        except Exception:  # noqa: BLE001 - not made yet
+            have = None
+        if have != src:
+            cnt = ", ".join(f"SUM(IFF(TR_NOW__HV_STATUS = '{b}', 1, 0))::FLOAT AS N_{b}" for b in HVST_BANDS)
+            conn = _connect()
+            try:
+                conn.cursor().execute(
+                    f"CREATE OR REPLACE TABLE {T_HVST} AS SELECT SEG, DIV, SUB_DIV, TRIM(MAJ_CAT) AS MAJ_CAT,"
+                    f" TO_VARCHAR(GEN_ART_NUMBER) AS GEN_ART, NEW_COLOR_CODE, MRP, REG_SEG, MERGE_VENDOR_NAME, {cnt},"
+                    f" %s AS SRC_ALTERED FROM {SRC_ST_GC}"
+                    f" WHERE TR_NOW__HV_STATUS IN ({', '.join(repr(b) for b in HVST_BANDS)}) GROUP BY ALL", (src,))
+            finally:
+                conn.close()
+            log.info("DC Generic: ST-GEN H/V counts taken from %s (%s)", SRC_ST_GC, src)
+        _HVST.update(ok=True, src=src)
+    except Exception:  # noqa: BLE001 - the report works on; the counts stay as they were
+        log.exception("DC Generic: ST-GEN H/V counts not refreshed")
+    finally:
+        _HVST["busy"] = False
+
+
+def _hvst_check():
+    """From the DC Generic meta: the first time in a process (the table may be there from another process) a quick look, then
+    the refresh in the background at most every _HVST_CHECK_S."""
+    if not _HVST["ok"] and not _HVST["at"]:
+        try:
+            _read(f"SELECT 1 FROM {T_HVST} LIMIT 0", [])
+            _HVST["ok"] = True
+        except Exception:  # noqa: BLE001 - first count still to come
+            pass
+    if _HVST["busy"] or time.time() - _HVST["at"] < _HVST_CHECK_S:
+        return
+    _HVST.update(busy=True, at=time.time())
+    threading.Thread(target=_hvst_refresh, name="dc-gen-hv-st", daemon=True).start()
+
+
+def _hvst_sql(ready):
+    """(select terms, join) for TRH_<band> on the rows of the newest DC day."""
+    try:
+        day = date.fromisoformat(str((ready or {}).get("as_of") or "")[:10]).isoformat()
+    except ValueError:
+        day = None
+    if not _HVST["ok"] or not day:
+        return ", " + ", ".join(f"NULL::FLOAT AS TRH_{b}" for b in HVST_BANDS), ""
+    on = " AND ".join(f"EQUAL_NULL(hs.{k}, g.{k})" for k in H_GEN)
+    return (", " + ", ".join(f"hs.N_{b} AS TRH_{b}" for b in HVST_BANDS),
+            f" LEFT JOIN {T_HVST} hs ON g.AS_OF = '{day}'::DATE AND {on}")
+
+
+def _source_gen(ready):
+    term, joins = hv_tr_sql()
+    hs_sel, hs_join = _hvst_sql(ready)
+    # 23-Dec-2026: PIC_STATUS (GREEN / YELLOW / RED) - what the photo popup shows, by the row's own old code (as PIC_URL)
+    ps_sel, ps_join = art_photo.status_sql("TO_VARCHAR(TRY_TO_NUMBER(g.GEN_ART))", f"COALESCE(NULLIF(TRIM(g.NEW_COLOR_CODE), ''), {_PCLR})", _PCLR)
+    return _source(T_GEN, f", {PIC_SQL}, {ps_sel}, {term}{hs_sel}", joins + hs_join + ps_join)(ready)
+
+
+def _source(table, extra="", joins=""):
+    return (lambda ready: f"(SELECT t.*, {TIME_SQL} FROM (SELECT g.*, g.AS_OF AS AS_OF_DT, NULL::DATE AS ST_OP_DT{extra} FROM {table} g{joins}) t"
                           f" LEFT JOIN {V_CAL} c ON c.CAL_DATE = t.AS_OF_DT{_NOSTORE})")
 
 
 DIMS_MJ = [("SEG", "SEG"), ("DIV", "DIV"), ("SUB_DIV", "SUB-DIV"), ("MAJ_CAT", "MAJ"), ("HV_STATUS", "H-V-STATUS"), ("SSN", "SSN")]
 DIMS_GEN = DIMS_MJ[:4] + [("GEN_ART", "GEN-ART"), ("GEN_ART_DESC", "GEN-ART-DESC"), ("NEW_COLOR_CODE", "NEW-COLOR-CODE"), ("MRP", "MRP"),
                           ("REG_SEG", "RNG-SEG"), ("MERGE_VENDOR_NAME", "MERGE-VEND-NAME"), ("HV_STATUS", "H-V-STATUS"), ("SSN", "SSN"),
-                          ("PIC_URL", "PIC-URL"), ("ALC_ART_TYPE", "ART_TYPE_FINAL")]
+                          ("PIC_URL", "PIC-URL"), ("PIC_STATUS", "PIC STATUS"), ("HV_STATUS_TR", "TR-H/V-STATUS"), ("ALC_ART_TYPE", "ART_TYPE_FINAL")]
 SRC_LABEL = "Display / Sales Gap + ST-ARTICLE (+ Day Trend) + DC stock snapshot (AKS_SILVER.SLV_DC_STOCK_LOC_SNAP)"
 
 DC_MJ = Explorer(
@@ -718,7 +816,7 @@ DC_MJ = Explorer(
     file_stem="DC_MAJ_CAT", rebuild=_rebuild, unique_grain=True, rollup=True, detail_levels=[])
 DC_GEN = Explorer(
     key="dcgen", prefix="/api/v1/mis/dc-gen", name="DC Generic", read=_read, connect=_connect, meta=lambda refresh=False: _meta_for("gen", refresh),
-    source=_source(T_GEN, ", " + PIC_SQL), source_label=SRC_LABEL, levels=LEVELS_GEN,
+    source=_source_gen, source_label=SRC_LABEL, levels=LEVELS_GEN,
     presets={"store": ["MAJ_CAT", "GEN_ART"], "product": ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART"]}, cfg_table=CFG_GEN,
     default_cols=COLS_GEN,
     tile_sql={"T_CUR": "SUM(CUR_GND)", "T_DISP": "SUM(DISP_MBQ)", "T_DC_Q": "SUM(NVL(DH24_Q, 0) + NVL(DW01_Q, 0) + NVL(DK04_Q, 0))",
@@ -889,3 +987,16 @@ def dc_gen_pic_colours(gen: str = "", ctx: _Ctx = _Dep(_req("mis.view"))):
                      " GROUP BY 1, 2 ORDER BY 4 DESC, 1, 2", [g])
     return {"gen": g, "base": "https://articlemaster.v2retail.net/",
             "colours": [{"old": r[0] or None, "new": r[1] or None, "name": r[2]} for r in rows]}
+
+
+# 23-Dec-2026: the photo links' colours for rows the nightly photo status has not reached yet (pulse/modules/mis_article_photo.py)
+class _PicReq(_BM):
+    items: list[list[str]] = []
+
+
+@DC_GEN.router.post("/pic-status")
+def dc_gen_pic_status(req: _PicReq, ctx: _Ctx = _Dep(_req("mis.view"))):
+    items = [(x[0].strip(), x[1].strip()[:60], (x[2].strip()[:60] if len(x) == 3 else "") or None) for x in req.items if len(x) in (2, 3)]
+    if len(items) != len(req.items) or len(items) > art_photo.PIC_MAX or any(not re.fullmatch(r"[0-9]{1,20}", g) or not c for g, c, _o in items):
+        raise _HE(400, f"Up to {art_photo.PIC_MAX} pairs of generic article number and colour code are needed.")
+    return {"states": art_photo.pic_states(items) if items else []}

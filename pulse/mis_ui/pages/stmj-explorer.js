@@ -160,6 +160,9 @@
       // column level only) - long text is cut with … and shows in full on hover (td.dim / .sx-name carry a title)
       "table.sx th.c{white-space:normal}table.sx th.c .nm{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}",
       "table.sx td.sx-clink{color:var(--brand,#1d4ed8);text-decoration:underline;cursor:pointer}table.sx td.sx-clink:hover{background:var(--brand-soft,#e8eefc)}" +
+      // 23-Dec-2026: photo links (P in PIC URL: DC Generic, T_ST_MJ_GEN_CLR) - this colour's photo = green, only other colours' photos = yellow (a deep one, readable on white), no photo at all = red
+      ".pic-dot{display:inline-block;flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:#9aa5b1;margin-right:2px}.pic-dot.GREEN{background:#15803d}.pic-dot.YELLOW{background:#d39e00}.pic-dot.RED{background:#d11a1a}" +
+      "table.sx td a.pic-mine{color:#15803d!important}table.sx td a.pic-none{color:#d11a1a!important}table.sx td a.pic-other{color:#d39e00!important;font-weight:600}" +
       "table.sx tr.sx-tot td{font-weight:700;background:#FFF2CC;border-bottom:1px solid #000}table.sx tr.sx-tot td.dim{color:#1F3864}" +
       // 14-Dec-2026: P.totPeach - the DAY-WISE-RXL template's peach summary rows (light theme only)
       "html[data-theme=light] table.sx.sx-peach tr.sx-tot td{background:#FCE4D6}@media (prefers-color-scheme: light){html:not([data-theme=dark]):not(.dark) table.sx.sx-peach tr.sx-tot td{background:#FCE4D6}}" +
@@ -541,6 +544,7 @@
             if (hf && hf.filters) {
               var s0 = M.store.get(P.stateKey, {}) || {};
               s0.filters = Object.assign({}, s0.filters || {}, hf.filters); s0.page = 1; s0.dirty = false;
+              if (hf.only && want) s0.cf = {};   // 23-Dec-2026: exactly the clicked rows - the preset's own column filters (SEG = APP, GM) would hide an NT row's
               M.store.set(P.stateKey, s0);
             }
           }
@@ -671,10 +675,18 @@
     // shows those (the store / product columns stay the admin's) and every request carries them, so the server works
     // them out. CFG stays the admin's set - the "for everyone" dialogs never save a preset's columns for everyone.
     // 12-Nov-2026: also a viewer's own columns without a preset ("+ Add a column" on a heading, non-admin)
-    var PCOLS_ON = !!(st.pcols && st.pcols.length), CFGV = CFG;
-    if (PCOLS_ON) { CFGV = {}; Object.keys(CFG).forEach(function (k) { if (k.indexOf("_d_") === 0) CFGV[k] = 1; }); st.pcols.forEach(function (k) { CFGV[k] = 1; }); }
-    function PCN() { return PCOLS_ON ? st.pcols : undefined; }
-    function PC(b) { if (PCOLS_ON) b.cols = st.pcols; var q = typeof CQ === "function" ? CQ() : null; if (q) b.calcs = q; return b; }
+    // 22-Dec-2026 (Nikhil: "why all columns not showing in own presets but showing on set column everyone?"): a preset may
+    // also pick its store / product columns ("_d_<col>" in st.pcols, as the admin's column set does). They only steer the
+    // Detail columns here - the server is sent the value columns only (pcVals). None picked = the admin's ones, as before.
+    function pcVals() { return (st.pcols || []).filter(function (k) { return k.indexOf("_d_") !== 0; }); }
+    var PCOLS_ON = pcVals().length > 0, CFGV = CFG;
+    if (PCOLS_ON) {
+      var pDims = st.pcols.filter(function (k) { return k.indexOf("_d_") === 0; });
+      CFGV = {}; (pDims.length ? pDims : Object.keys(CFG).filter(function (k) { return k.indexOf("_d_") === 0; })).forEach(function (k) { CFGV[k] = 1; });
+      pcVals().forEach(function (k) { CFGV[k] = 1; });
+    }
+    function PCN() { return PCOLS_ON ? pcVals() : undefined; }
+    function PC(b) { if (PCOLS_ON) b.cols = pcVals(); var q = typeof CQ === "function" ? CQ() : null; if (q) b.calcs = q; return b; }
     var NAMES = (meta.config && meta.config.labels) || {};
     if (st.names) NAMES = Object.assign({}, NAMES, st.names);   // a template's / preset's own names, over the admin's
     // SHORT NAMES on screen (planner style - TD S-V, L7D GM%, 0001 STK-Q, GA-DESC…); the full name is the heading's
@@ -744,11 +756,12 @@
     }
     function srcTitle(key) { var d = srcDay((LINKS[key] || {}).as_of); return "From " + srcName(key) + (d ? " · as of " + d : "") + srcState(key); }
     // a level's small badge ("ST×MJ figure" / "split by sale"), its heading class and its tooltip line
-    var LV_BADGE = { parent: "ST×MJ figure", alloc: "split by sale", mj: "maj-cat figure", stmj: "ST×MJ figure", stgc: "ST×GEN×CLR figure" }, LV_CLS = { parent: "sx-lkp", alloc: "sx-lka", mj: "sx-lkp", stmj: "sx-lkp", stgc: "sx-lkp" };   // mj: DC_MJ_TR, stmj: ST_MJ_TR (16-Dec-2026); stgc: ST_MJ_GEN_CLR_TR (18-Dec-2026)
+    var LV_BADGE = { parent: "ST×MJ figure", alloc: "split by sale", mj: "maj-cat figure", stmj: "ST×MJ figure", stgc: "ST×GEN×CLR figure", gc: "GEN×CLR figure" }, LV_CLS = { parent: "sx-lkp", alloc: "sx-lka", mj: "sx-lkp", stmj: "sx-lkp", stgc: "sx-lkp", gc: "sx-lkp" };   // mj: DC_MJ_TR, stmj: ST_MJ_TR (16-Dec-2026); stgc: ST_MJ_GEN_CLR_TR (18-Dec-2026); gc: DC_MJ_GEN_CLR_TR (22-Dec-2026)
     function lvBadge(lv) { return LV_BADGE[lv] ? el("span", { "class": "sx-lvb " + lv, text: LV_BADGE[lv] }) : null; }
     function lvTitle(key, lv) {
       var d = srcDay((LINKS[key] || {}).as_of), nm = srcName(key);
       if (lv === "stgc") return "Store × maj-cat × generic article × colour figure from " + nm + (d ? " · newest day " + d : "") + " - the same on every article of that generic article × colour in the store; each counted once in totals";
+      if (lv === "gc") return "Company (all stores) figure of the maj-cat × generic article × colour from " + nm + (d ? " · newest day " + d : "") + " - the same on every row of that generic article × colour; each counted once in totals";
       if (lv === "stmj") return "Store × maj-cat figure from " + nm + (d ? " · newest day (D0) " + d : "") + " - the same on every row of that store × maj-cat; each store × maj-cat counted once in totals";
       if (lv === "mj") return "Company (all stores) figure of the maj-cat from " + nm + (d ? " · newest day (D0) " + d : "") + " - the same on every row of that maj-cat; each maj-cat counted once in totals";
       if (lv === "parent") return "Store × maj-cat figure from " + nm + (d ? " · as of " + d : "") + " - the same on every article of that store × maj-cat; counted once per store × maj-cat in totals" + srcState(key);
@@ -782,7 +795,7 @@
     }
     function lkOfGroup(g) { var x = g.src && g.src.key ? linkSplit(g.group) : null; return { lk: g.src && g.src.key ? g.src.key : null, lv: g.src && g.src.key ? g.src.level || "" : "", mk: g.src && g.src.key ? (x && x.mk) || srcMk(g.src.key) : "" }; }
     var COLS = [];
-    meta.columns.forEach(function (g) { g.cols.forEach(function (c) { if (CFGV[c.id]) COLS.push({ k: c.id, l: NAMES[c.id] || shortOf(c.id, c.label), base: c.label, f: (P.fmtOver && P.fmtOver[c.id]) || c.fmt, gl: g.group, qu: P.qtyIds && P.qtyIds.indexOf(c.id) >= 0 ? 1 : 0, lk: lkOfGroup(g).lk, lv: lkOfGroup(g).lv, lmk: lkOfGroup(g).mk }); }); });   // 23-Nov-2026: lmk, not mk - m.mk is time-down's key (TDN.MK)
+    meta.columns.forEach(function (g) { g.cols.forEach(function (c) { if (CFGV[c.id]) COLS.push({ k: c.id, l: NAMES[c.id] || shortOf(c.id, c.label), base: c.label, tip: c.tip || "", f: (P.fmtOver && P.fmtOver[c.id]) || c.fmt, gl: g.group, qu: P.qtyIds && P.qtyIds.indexOf(c.id) >= 0 ? 1 : 0, lk: lkOfGroup(g).lk, lv: lkOfGroup(g).lv, lmk: lkOfGroup(g).mk }); }); });   // 23-Nov-2026: lmk, not mk - m.mk is time-down's key (TDN.MK)
     // MONTH COLUMNS (10-Nov-2026): the month-wise families (Plan Store Live, Disp vs Sale) show as TWO columns per
     // measure - M1 and M2 - each with a month picker in its heading (CM, NM, LM... from the as-of month, rolling over by
     // themselves). They are columns like any other: under a custom heading (which then names the month), sorted,
@@ -1211,12 +1224,20 @@
     }
     var PIN = "M9 3h6 M10 3v6l-3 4h10l-3-4V3 M12 13v8", GRIP = "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01";
     function isFlat() { return st.view === "detail" && st.gmode !== "drill"; }
+    // P.filterAs (opt-in, 23-Dec-2026, Nikhil: "filter pic url yellow red green"): a column whose funnel filters / sorts by another
+    // column of the row (PIC_URL -> PIC_STATUS) with its own wording (P.filterFmt); a saved list of the column's own values stays on it
+    function asCol(src, f) {
+      var to = (P.filterAs || {})[src], fm = (P.filterFmt || {})[src] || {};
+      if (!to || !(meta.dims || []).some(function (d) { return d.k === to; })) return src;
+      return !f || ((f.op === "in" || f.op === "nin") && (f.vals || []).every(function (v) { return v === null || v === "" || fm[v]; })) ? to : src;
+    }
+    function asLabel(src, v) { var fm = (P.filterFmt || {})[src]; return fm ? fm[v === null || v === undefined ? "" : v] : undefined; }
     function cfServer() {
       // a filter on a store / product column applies only in the Detail view, and only while that column is shown
       // ticked values ("in") are row values of the Detail view: in the Tree, whose rows are totals, they do not apply
       return Object.keys(st.cf).filter(function (k) { return (k.indexOf("_d_") !== 0 || (isFlat() && colByKey(k))) && (isFlat() || (st.cf[k].op !== "in" && st.cf[k].op !== "nin")); }).map(function (k) {
         var f = st.cf[k];
-        if (f.op === "in" || f.op === "nin") return { col: k.indexOf("_d_") === 0 ? k.slice(3) : realKey(k), op: f.op, vals: f.vals || [] };
+        if (f.op === "in" || f.op === "nin") return { col: k.indexOf("_d_") === 0 ? asCol(k.slice(3), f) : realKey(k), op: f.op, vals: f.vals || [] };
         return k.indexOf("_d_") === 0 ? { col: k.slice(3), op: f.op, v1: f.v1 } : { col: realKey(k), op: f.op, v1: f.r1, v2: f.r2 };
       });
     }
@@ -1234,7 +1255,7 @@
         return k.indexOf("_d_") === 0 ? { col: k.slice(3), op: f.op, v1: f.v1 } : { col: realKey(k), op: f.op, v1: f.r1, v2: f.r2 }; });
       return { filters: F(bf), col_filters: cf };
     }
-    function sortKey() { return st.sort && st.sort.indexOf("_d_") === 0 ? st.sort.slice(3) : st.sort ? realKey(st.sort) : st.sort; }
+    function sortKey() { return st.sort && st.sort.indexOf("_d_") === 0 ? asCol(st.sort.slice(3)) : st.sort ? realKey(st.sort) : st.sort; }
 
     // ── masthead ──
     var refBtn = el("button", { type: "button", "class": "btn", title: "Read the latest summary again" }, [M.icon("refresh", 15), "Refresh"]);
@@ -1728,7 +1749,7 @@
         var cols = Object.keys(CFG), had = {}; cols.forEach(function (k) { had[k] = 1; });
         var pickedDim = clean.some(function (g) { return g.cols.some(function (k) { return k.indexOf("_d_") === 0; }); });
         // store / product columns: "none picked" means all of them show - keep all of them showing when one is picked
-        if (pickedDim && !DIM_PICKED) (meta.dims || []).forEach(function (d) { if (!had["_d_" + d.k]) { cols.push("_d_" + d.k); had["_d_" + d.k] = 1; } });
+        if (pickedDim && !Object.keys(CFG).some(function (k) { return k.indexOf("_d_") === 0; })) (meta.dims || []).forEach(function (d) { if (!had["_d_" + d.k]) { cols.push("_d_" + d.k); had["_d_" + d.k] = 1; } });
         clean.forEach(function (g) { g.cols.forEach(function (k) { if (!had[k] && !(COLBY[k] && COLBY[k].slot)) { cols.push(k); had[k] = 1; } }); });
         var added = cols.length - Object.keys(CFG).length;
         M.action(save, "Saving…", function () { return M.api("PUT", API + "/config", { cols: cols, layout: { order: st.order, frozen: st.frozen, widths: st.widths, groups: clean, outline: OUT, hidden: LAY.hidden || {} } }); },
@@ -1762,8 +1783,8 @@
     function editColumns(forPreset) {
       var pick = Object.assign({}, forPreset ? CFGV : CFG), box = el("div", { "class": "sx-cb" });
       var dimGroup = { group: "Store / product", cols: (meta.dims || []).map(function (d) { return { id: "_d_" + d.k, label: d.l }; }) };
-      if (!DIM_PICKED) dimGroup.cols.forEach(function (c) { pick[c.id] = 1; });
-      var groups = (dimGroup.cols.length && !forPreset ? [dimGroup] : []).concat(meta.columns);
+      if (!Object.keys(forPreset ? CFGV : CFG).some(function (k) { return k.indexOf("_d_") === 0; })) dimGroup.cols.forEach(function (c) { pick[c.id] = 1; });
+      var groups = (dimGroup.cols.length ? [dimGroup] : []).concat(meta.columns);
       // MONTH-WISE FAMILIES (Plan Store Live, Disp vs Sale): no month list - each measure once ("every month"); the
       // grid's Month 1 / Month 2 pick which months show. A tick stands for the measure in every month of the table.
       var MONV = {}, mgrp = {}, g2 = [];
@@ -1874,7 +1895,7 @@
       box.appendChild(nav);
       box.appendChild(el("div", { "class": "main" }, [el("div", { "class": "bar" }, [find, allB, el("span", { "class": "muted", text: "|" }), clrB, cnt]), vl]));
       drawNav(); drawList();
-      var body = [el("p", { "class": "muted small", style: { margin: "0 0 6px" }, text: (forPreset ? "The value columns of the preset “" + st.preset + "” (the store / product columns stay as they are) - on screen now; Save preset › Update keeps them. " : "Everyone who opens the " + P.title + " sees only the columns ticked here. ") + "Pick a family on the left; click a sub-heading to tick all of it. % columns and cover days are worked out on each row's own totals." + (Object.keys(MONV).length ? " Month-wise families (Plan Store Live, Disp vs Sale) list each measure once - the grid's Month 1 / Month 2 pick the months." : "") +
+      var body = [el("p", { "class": "muted small", style: { margin: "0 0 6px" }, text: (forPreset ? "The columns of the preset “" + st.preset + "” - value columns and, under Store / product, which store / product columns the Detail view shows - on screen now; Save preset › Update keeps them. " : "Everyone who opens the " + P.title + " sees only the columns ticked here. ") + "Pick a family on the left; click a sub-heading to tick all of it. % columns and cover days are worked out on each row's own totals." + (Object.keys(MONV).length ? " Month-wise families (Plan Store Live, Disp vs Sale) list each measure once - the grid's Month 1 / Month 2 pick the months." : "") +
         (srcBar ? " Columns from other explorers: pick a source above the list (↗ marks them; a search looks through every source)." : "") }), srcBar, box, tot];
       if (meta.config && meta.config.updated_by) body.push(el("p", { "class": "muted tiny", style: { marginTop: "10px" }, text: "Last set by " + meta.config.updated_by + " on " + String(meta.config.updated_at || "").replace("T", " ").slice(0, 16) + " IST." }));
       var save = el("button", { type: "button", "class": "btn primary", text: "Save for everyone" }), cancel = el("button", { type: "button", "class": "btn", text: "Cancel" });
@@ -1885,7 +1906,7 @@
       if (!forPreset && PCOLS_ON && st.preset && st.pcols && st.pcols.length) {
         presetBtn = el("button", { type: "button", "class": "btn sm primary", text: "Edit the columns of “" + st.preset + "” instead" });
         body.unshift(el("div", { "class": "notice warn", style: { margin: "0 0 10px", display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" } },
-          [M.icon("info", 16), el("span", { style: { flex: "1 1 320px" }, text: "You are looking at the preset “" + st.preset + "”, which has its own " + st.pcols.length +
+          [M.icon("info", 16), el("span", { style: { flex: "1 1 320px" }, text: "You are looking at the preset “" + st.preset + "”, which has its own " + pcVals().length +
             " columns - this screen sets the default columns for everyone, and the preset will keep showing its own. To change what this view shows, edit the preset's columns (then Save preset › Update)." }), presetBtn]));
       }
       var dlg = M.modal(forPreset ? "Columns of “" + st.preset + "”" : "Columns everyone sees", body, [cancel, save], { wide: true });
@@ -1898,7 +1919,9 @@
         Object.keys(CUST).forEach(function (k) { if (pick[k]) delete st.hid[k]; else st.hid[k] = 1; });   // the custom family: shown / removed
         persist();
         if (forPreset) {
-          st.pcols = ids.filter(function (k) { return k.indexOf("_d_") !== 0; }); persist(); dlg.close();
+          // store / product columns: all ticked = no own pick (every one shows, as before); some = the preset's own
+          var dIds = ids.filter(function (k) { return k.indexOf("_d_") === 0; });
+          st.pcols = ids.filter(function (k) { return k.indexOf("_d_") !== 0; }).concat(dIds.length < dimGroup.cols.length ? dIds : []); persist(); dlg.close();
           M.toast("Columns set for “" + st.preset + "” on screen - Save preset › Update to keep them.", "ok"); M.go(location.pathname + location.search, true); return;
         }
         // 17-Nov-2026 (user: "unselect columns and save for everyone - still the old columns"): a preset with its own columns
@@ -3222,7 +3245,9 @@
       if (/[?&]embed=1(&|$)/.test(location.search)) { document.documentElement.classList.add("sx-ro-embed"); statusBox.style.display = "none"; }
       card.insertBefore(el("div", { "class": "sx-robar" }, [M.icon("info", 14), el("span", { text: "View only - opened from CENTRAL-REPORTS as its owner saved it. Filter it as you need (only for you); columns, headings and layout cannot be changed here." })]), card.firstChild);
       var lastT = 0;
-      function ok(t) { if (t && t.closest && t.closest(".sx-svb")) return false; return !!(t && t.closest && (t.closest("[data-ro-ok]") || t.closest(".sx-pg") || t.closest(".sx-robar") || t.closest(".sx-frow"))); }
+      // 22-Dec-2026 (Nikhil: "when click from readonly, read only modal popup is not opening"): the grid's links only open a view
+      // - a count's list (td.sx-clink: ST-GEN H/HH/V/VV, UNQ, L, RL ...), GEN-ART-DESC's ST-ARTICLE popup, a photo / "View" link
+      function ok(t) { if (t && t.closest && t.closest(".sx-svb")) return false; return !!(t && t.closest && (t.closest("[data-ro-ok]") || t.closest(".sx-pg") || t.closest(".sx-robar") || t.closest(".sx-frow") || t.closest("tbody td.sx-clink") || t.closest("tbody td a[href]"))); }
       ["click", "dblclick", "mousedown", "pointerdown", "contextmenu", "dragstart", "drop", "keydown", "input", "change", "submit", "wheel"].forEach(function (ev) {
         card.addEventListener(ev, function (e) {
           if (ev === "wheel") { if (e.ctrlKey) e.preventDefault(); return; }   // scrolling stays; no zoom-resize of columns
@@ -3342,7 +3367,7 @@
     var NOVAL = { blank: 1, notblank: 1, tblank: 1, tnotblank: 1 };
     function cfText(m, f) {
       if (isList(f)) {
-        var vs = (f.vals || []).map(function (v) { return v === null || v === "" ? "(blank)" : m.f === "t" ? String(v) : fmtv(m, v); });
+        var vs = (f.vals || []).map(function (v) { return m.f === "t" && asLabel(m.src, v) ? asLabel(m.src, v) : v === null || v === "" ? "(blank)" : m.f === "t" ? String(v) : fmtv(m, v); });
         return m.l + ": " + (f.op === "nin" ? "all except " : "") + (vs.length <= 3 ? vs.join(", ") : vs.slice(0, 2).join(", ") + " +" + (vs.length - 2) + " more");
       }
       // 26-Nov-2026: the chips are drawn while the page starts, before CF_OPS / TX_OPS / NOVAL below are set - a saved
@@ -3355,7 +3380,7 @@
       return m.l + " " + o + (NV2[f.op] ? "" : " " + f.v1 + (f.op === "between" ? " – " + f.v2 : "")) + (m.f === "v" && f.u && f.u !== "1" ? (f.u === "C" ? " Cr" : " L") : m.qu && f.u === "K" ? " (000)" : m.qu && f.u === "L" ? " L" : m.f === "p" ? "%" : "");
     }
     function openFilter(btn, m) {
-      var txt = m.f === "t", ops = txt ? TX_OPS : CF_OPS, cur = st.cf[m.k];
+      var txt = m.f === "t", ops = txt ? TX_OPS : CF_OPS, cur = st.cf[m.k], AS = txt && asCol(m.src) !== m.src;
       var f = cur && !isList(cur) ? cur : { op: txt ? "contains" : "gt", v1: "", v2: "" };
       // which part Apply uses: the ticked values, or the condition - whichever was touched last (Excel's way)
       var mode = cur && !isList(cur) ? "cond" : "values";
@@ -3382,7 +3407,8 @@
       // listed every small value as "0.00"; now in pieces / rupees. Dates as the grid shows them (P.dimFmt, DD-MM-YYYY)
       var rawList = !txt && (m.qu || m.f === "v") && FX.div(m) !== 1;
       function label(v) {
-        if (v === null || v === undefined || v === "") return "(blank)";
+        if ((v === null || v === undefined || v === "") && !(AS && asLabel(m.src, v))) return "(blank)";
+        if (AS && asLabel(m.src, v)) return asLabel(m.src, v);
         if (txt) return P.dimFmt && P.dimFmt[m.src] ? P.dimFmt[m.src](String(v)) : String(v);
         return rawList ? Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }) : fmtv(m, v);
       }
@@ -3468,7 +3494,7 @@
             if (cb.checked) picked[key(x.v)] = 1; else delete picked[key(x.v)];
             drawVals();
           });
-          vbox.appendChild(el("label", { title: label(x.v) }, [cb, el("span", { "class": "v", text: label(x.v) }), el("span", { "class": "n", text: M.fmt(x.n, "int") })]));
+          vbox.appendChild(el("label", { title: label(x.v) }, [cb, AS ? el("i", { "class": "pic-dot " + (x.v || "") }) : null, el("span", { "class": "v", text: label(x.v) }), el("span", { "class": "n", text: M.fmt(x.n, "int") })]));
         });
         if (!list.length) vbox.appendChild(el("div", { "class": "muted small", text: vals ? "No value matches." : "" }));
         vnote.textContent = (more ? "Showing the first 5,000 values - type to search all of them." : (vals ? M.fmt(vals.length, "int") + " values · rows each" : ""))
@@ -3476,11 +3502,12 @@
       }
       function loadVals() {
         if (!useList) return;
-        var others = cfServer().filter(function (x) { return x.col !== (m.f === "t" ? m.src : realKey(m.k)); });
+        var myCol = m.f === "t" ? asCol(m.src) : realKey(m.k);
+        var others = cfServer().filter(function (x) { return x.col !== myCol && x.col !== m.src; });
         // 16-Nov-2026 (user: "filter shows only one page's values"): a list longer than the cap is searched on the server
         var q = (more || srvQ) ? vfind.value.trim() : "";
         srvQ = q;
-        M.post(API + "/col-values", { cols: PCN(), calcs: CQ(), col: m.f === "t" ? m.src : realKey(m.k), filters: F(), col_filters: others, group_by: gbyKeys(), q: q || undefined }).then(function (r) {
+        M.post(API + "/col-values", { cols: PCN(), calcs: CQ(), col: myCol, filters: F(), col_filters: others, group_by: gbyKeys(), q: q || undefined }).then(function (r) {
           vals = r.values || []; more = !!r.more;
           // an "all except" filter being edited: everything loaded is ticked but its excluded values
           if (Object.keys(nin).length) { allOn = false; picked = {}; vals.forEach(function (x) { if (!nin[key(x.v)]) picked[key(x.v)] = 1; }); nin = {}; }
@@ -3543,6 +3570,7 @@
       var fx = mi("ƒ", (txt ? "Text Filters" : "Number Filters") + (unit ? " (" + unit + ")" : ""), function () {
         var shut = condBox.style.display === "none"; condBox.style.display = shut ? "" : "none"; fx.classList.toggle("open", shut); if (shut) { setMode("cond"); a.focus(); } });
       fx.appendChild(el("span", { "class": "ar", text: "›" }));
+      if (AS) { fx.style.display = "none"; vfind.style.display = "none"; }   // three colours: nothing to search or type
       if (!useList || mode === "cond") fx.classList.add("open");
       ok.textContent = "OK";
       var cancel = el("button", { type: "button", "class": "btn sm", text: "Cancel" });
@@ -4116,6 +4144,7 @@
       var all = dimCols().concat(COLS.filter(function (c) { return c.l || !c.blank; })).map(function (c, i) { return { c: c, i: i }; }).sort(function (x, y) {
         var a = pos[x.c.k] !== undefined ? pos[x.c.k] : (x.c.f === "t" ? -1e6 : 1e6) + x.i, b = pos[y.c.k] !== undefined ? pos[y.c.k] : (y.c.f === "t" ? -1e6 : 1e6) + y.i;
         return a - b; }).map(function (x) { return x.c; });
+      placeAfter(all);
       var frz = all.filter(function (c) { return st.frozen[c.k]; }); all = frz.concat(all.filter(function (c) { return !st.frozen[c.k]; }));
       all.forEach(function (c) { var g = groupOf(c.k); c._sh = g >= 0 ? String(GRPS[g].name) : (c.gb ? "Drill path (rows)" : "Other columns"); });
       var GBF = !!(P.gbFree && P.gbFree()), lock = function (c) { return !!c.gb && !GBF; };   // 01-Dec-2026: P.gbFree = drill columns can be hidden
@@ -4232,6 +4261,62 @@
       tries.forEach(function (x) { if (out[x[1]] || used[x[2]]) return; out[x[1]] = { ci: x[2], score: x[0] }; used[x[2]] = 1; });
       return out;
     }
+    // SEARCHABLE DROP-DOWN (22-Dec-2026, Nikhil: "required searchable dropdown" - the template mapping's report column list
+    // holds every column of the report): the <select> stays as the value (hidden, its change event as before); a box shows
+    // the picked column, a click opens a list with a search field - words match the column name or its group, arrow keys
+    // move, Enter picks, Esc closes.
+    function searchSelect(sel) {
+      sel.style.display = "none";
+      var box = el("button", { type: "button", "class": "btn sm", style: { width: "100%", maxWidth: "340px", justifyContent: "space-between", display: "flex", textAlign: "left", fontWeight: "400" } });
+      var wrap = el("div", {}, [sel, box]);
+      function txt() { var o = sel.options[sel.selectedIndex]; box.textContent = ""; box.appendChild(el("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, text: o ? o.text : "" })); box.appendChild(el("span", { "class": "muted", text: " ▾" })); }
+      txt(); sel.addEventListener("change", txt);
+      box.addEventListener("click", function () {
+        var doc = box.ownerDocument, r = box.getBoundingClientRect(), up = r.bottom + 320 > doc.documentElement.clientHeight;
+        var pop = el("div", { style: { position: "fixed", left: r.left + "px", width: Math.max(r.width, 320) + "px", zIndex: "100000", background: "#fff", border: "1px solid var(--line-2)", borderRadius: "6px", boxShadow: "0 6px 24px rgba(0,0,0,.18)", padding: "6px" } });
+        pop.style[up ? "bottom" : "top"] = (up ? doc.documentElement.clientHeight - r.top + 2 : r.bottom + 2) + "px";
+        var q = el("input", { type: "search", placeholder: "Search columns…", style: { width: "100%", boxSizing: "border-box", marginBottom: "4px" } });
+        var ul = el("div", { style: { maxHeight: "260px", overflow: "auto", fontSize: "9pt" } });
+        pop.appendChild(q); pop.appendChild(ul); doc.body.appendChild(pop);
+        var items = [], cur = -1;
+        [].forEach.call(sel.querySelectorAll("option"), function (o) { var g = o.parentNode && o.parentNode.tagName === "OPTGROUP" ? o.parentNode.label : ""; items.push({ v: o.value, t: o.text, g: g, off: o.disabled }); });
+        function draw() {
+          var words = q.value.toLowerCase().split(/\s+/).filter(Boolean), lastG = null, shown = [];
+          M.clear(ul);
+          items.forEach(function (it) {
+            if (it.off) return;
+            var hay = (it.t + " " + it.g).toLowerCase();
+            if (words.some(function (w) { return hay.indexOf(w) < 0; })) return;
+            if (it.g && it.g !== lastG) { lastG = it.g; ul.appendChild(el("div", { "class": "tiny", style: { fontWeight: "600", padding: "4px 6px 2px", color: "var(--muted)" }, text: it.g })); }
+            var row = el("div", { style: { padding: "3px 6px 3px " + (it.g ? "16px" : "6px"), cursor: "pointer", borderRadius: "4px", background: it.v === sel.value ? "var(--surface-3)" : "" }, text: it.t });
+            row.addEventListener("mousedown", function (e) { e.preventDefault(); pick(it.v); });
+            row._v = it.v; shown.push(row); ul.appendChild(row);
+          });
+          if (!shown.length) ul.appendChild(el("div", { "class": "muted tiny", style: { padding: "6px" }, text: "No column matches." }));
+          cur = shown.length ? 0 : -1; mark(shown);
+          return shown;
+        }
+        var SH = draw();
+        function mark(sh) { sh.forEach(function (x, j) { x.style.outline = j === cur ? "2px solid var(--brand)" : ""; }); if (sh[cur]) sh[cur].scrollIntoView({ block: "nearest" }); }
+        function close() { if (pop.parentNode) pop.parentNode.removeChild(pop); doc.removeEventListener("mousedown", out, true); }
+        function pick(v) { sel.value = v; sel.dispatchEvent(new Event("change")); close(); box.focus(); }
+        function out(e) { if (!pop.contains(e.target)) close(); }
+        doc.addEventListener("mousedown", out, true);
+        q.addEventListener("input", function () { SH = draw(); });
+        ["keydown", "keypress", "keyup"].forEach(function (ev) { q.addEventListener(ev, function (e) { e.stopPropagation(); }); });   // the page's and the dialog's own keys (Esc closes the dialog) stay out
+        pop.addEventListener("mousedown", function (e) { e.stopPropagation(); });
+        q.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowDown") { e.preventDefault(); if (cur < SH.length - 1) cur++; mark(SH); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); if (cur > 0) cur--; mark(SH); }
+          else if (e.key === "Enter") { e.preventDefault(); if (SH[cur]) pick(SH[cur]._v); }
+          else if (e.key === "Escape") { e.preventDefault(); close(); box.focus(); }
+        });
+        var listEl = box.closest ? box.closest("div[style*='overflow']") : null;
+        if (listEl) listEl.addEventListener("scroll", close, { once: true });
+        q.focus();
+      });
+      return wrap;
+    }
     function openTemplate() {
       var admin = !!meta.can.columns, PARSED = null, PICK = [], file = null;
       var fin = el("input", { type: "file", accept: ".xlsx,.xlsm", "aria-label": "Excel template" });
@@ -4267,6 +4352,7 @@
         T.forEach(function (t, i) {
           var sel = proto.cloneNode(true); sel.value = PICK[i];
           if (!(t.formula && t.fok)) sel.querySelector('option[value="="]').disabled = true;
+          var pickBox = searchSelect(sel);
           var stt = el("span", { "class": "tiny" }), score = MT[i] && C[MT[i].ci].id === PICK[i] ? MT[i].score : 0;
           function upd() { var s = status(t, sel.value, sel.value === PICK0 ? score : 0); stt.textContent = s[0]; stt.style.color = s[1] === "ok" ? "var(--ok)" : s[1] === "warn" ? "#b26a00" : s[1] === "bad" ? "var(--bad)" : "var(--muted)"; }
           var PICK0 = PICK[i];
@@ -4274,7 +4360,7 @@
           var s0 = status(t, PICK[i], score)[1]; if (cnt[s0] !== undefined) cnt[s0]++;
           tb.appendChild(el("tr", {}, [el("td", { "class": "tiny muted", text: t.col }), el("td", { "class": "tiny", text: t.tiers.join(" › ") }),
             el("td", { title: t.formula ? "Formula: =" + t.formula.replace(/\{@([A-Z]+)\}/g, "$1") : "" }, [el("b", { text: t.name }), t.formula ? el("span", { "class": "tiny muted", text: " fx" }) : null]),
-            el("td", {}, [sel]), el("td", {}, [stt])]));
+            el("td", {}, [pickBox]), el("td", {}, [stt])]));
         });
         list.appendChild(el("table", { "class": "tbl", style: { width: "100%", fontSize: "8pt" } }, [el("thead", {}, [el("tr", {}, ["Col", "Heading", "Template column", "Report column", ""].map(function (h) { return el("th", { text: h, style: { textAlign: "left", position: "sticky", top: "0", background: "var(--surface-3)" } }); }))]), tb]));
         info.textContent = T.length + " columns in sheet " + PARSED.sheet + " (names in row " + PARSED.nameRow + (PARSED.headRows.length ? ", headings in row " + PARSED.headRows.join(" and ") : "") + "): "
@@ -4462,7 +4548,9 @@
       // 23-Nov-2026: a linked column (from another explorer) - "↗" before its name (CSS, th.sx-lkc) and where it comes from
       // 23-Nov-2026 (coarser links): a parent column "⤓" (th.sx-lkp), an allocated one (th.sx-lka) - the marker comes from
       // the group name (data-mk, shown by CSS), the tooltip line says what the figure is
-      var nm = el("span", { "class": "nm", "data-mk": m.lk && m.lv ? m.lmk || srcMk(m.lk) : null, title: (m.lk ? lvTitle(m.lk, m.lv) + "\n" : "") + famTitle(m.gl) + " · " + m.l + (m.l !== m.base ? " (" + m.base + ")" : "") + " · click to sort" + (meta.can.columns ? " · double-click to rename" : ""), text: (P.head2 ? head2(hl) : hl) + unit + (curSort() === m.k ? (st.desc ? " ▼" : " ▲") : "") });
+      // 23-Dec-2026 (user: "hover on any column or click, I can see the formula"): a column the report gives a formula for
+      // (meta column "tip") shows it first in the heading's hover text; the fx icon among the heading's icons opens it in a box
+      var nm = el("span", { "class": "nm", "data-mk": m.lk && m.lv ? m.lmk || srcMk(m.lk) : null, title: (m.tip ? "FORMULA: " + m.tip + "\n\n" : "") + (m.lk ? lvTitle(m.lk, m.lv) + "\n" : "") + famTitle(m.gl) + " · " + m.l + (m.l !== m.base ? " (" + m.base + ")" : "") + " · click to sort" + (meta.can.columns ? " · double-click to rename" : ""), text: (P.head2 ? head2(hl) : hl) + unit + (curSort() === m.k ? (st.desc ? " ▼" : " ▲") : "") });
       // 09-Dec-2026 (Pinku: "ROUTING_IMAGES column not resizable properly"): P.head2 headings get a break chance after _ . -
       // so a one-word heading such as ROUTING_IMAGES can wrap when its column is dragged narrower (see the min-width pass)
       if (P.head2 && /[._\-]./.test(nm.textContent)) { var nmT = nm.textContent; M.clear(nm); nmT.split(/(?<=[._\-])/).forEach(function (pc, i) { if (i) nm.appendChild(document.createElement("wbr")); nm.appendChild(document.createTextNode(pc)); }); }
@@ -4504,6 +4592,17 @@
       if (P.readOnly) fb.setAttribute("data-ro-ok", "1");   // view only: the column filter still works (only for this viewer)
       // P.filterRow (27-Nov-2026): the filter lives in the row under SUB TOTAL, not in the heading's hover icons
       var icons = m.blank || P.filterRow ? [pin, grip] : [pin, grip, fb];
+      if (m.tip) {
+        var fxb = el("button", { type: "button", title: "Formula: " + m.tip, "aria-label": "Formula of " + m.l, text: "fx", style: "font:italic 700 8pt Calibri,sans-serif" });
+        fxb.setAttribute("data-ro-ok", "1");
+        fxb.addEventListener("click", function (e) {
+          e.stopPropagation();
+          M.popover(fxb, [el("div", { style: "max-width:380px;padding:8px 10px;font-size:8pt;line-height:1.45" }, [
+            el("div", { style: "font-weight:700;margin-bottom:4px", text: String(m.base || m.l).replace(/\n/g, " ") }),
+            el("div", { style: "white-space:pre-wrap", text: m.tip })])]);
+        });
+        icons.unshift(fxb);
+      }
       var addb = el("button", { type: "button", "class": "add", title: "Add a column after this, a heading over it, or move it under a heading - " + (meta.can.columns && !st.preset && !st.fmt ? "for everyone" : "for you" + (st.preset ? " (Save preset › Update keeps it)" : "")), "aria-label": "Add column or heading", text: "+" });
       addb.addEventListener("click", function (e) { e.stopPropagation(); colMenu(m, cell, addb); });
       icons.push(addb);
@@ -4717,7 +4816,7 @@
     }
     // the Detail view's store / product columns, as grid columns: same header tools as the value columns
     // an admin may pick which of them show (ids "_d_<column>"); none picked = all of them
-    var DIM_PICKED = Object.keys(CFG).some(function (k) { return k.indexOf("_d_") === 0; });
+    var DIM_PICKED = Object.keys(CFGV).some(function (k) { return k.indexOf("_d_") === 0; });
     function gbyKeys(mode) {
       var gm = mode || st.gmode;
       if (st.view !== "detail" || (gm !== "group" && gm !== "drill")) return [];
@@ -4753,10 +4852,21 @@
     function dimCols0() {
       // 12-Nov-2026: the grain columns (store, variant article) always show on plain rows - without them two rows can look identical
       var grain = meta.grain || [];
-      return (meta.dims || []).filter(function (d) { return !DIM_PICKED || CFG["_d_" + d.k] || grain.indexOf(d.k) >= 0; })
+      return (meta.dims || []).filter(function (d) { return !DIM_PICKED || CFGV["_d_" + d.k] || grain.indexOf(d.k) >= 0 || (P.dimAfter && CFGV["_d_" + P.dimAfter[d.k]]); })
         .map(function (d) { var k = "_d_" + d.k; return { k: k, src: d.k, l: NAMES[k] || (P.dimNames || {})[d.k] || dimShort(d.k), base: d.l, f: "t", gl: "Store / product", gb: grain.indexOf(d.k) >= 0 || undefined }; });
     }
     function colByKey(k) { return COLBY[k] || dimCols().filter(function (c) { return c.k === k; })[0] || null; }
+    // P.dimAfter (opt-in, 23-Dec-2026, T_ST_MJ_GEN_CLR's PIC URL): { column: the column it follows } - shown with that column, right
+    // after it, also in presets saved before it existed; once the viewer moves columns their own order holds, and × hides it
+    function placeAfter(list) {
+      Object.keys(P.dimAfter || {}).forEach(function (k) {
+        if (st.order.indexOf("_d_" + k) >= 0) return;
+        var ks = list.map(function (c) { return c.k; }), i = ks.indexOf("_d_" + k); if (i < 0 || ks.indexOf("_d_" + P.dimAfter[k]) < 0) return;
+        var c = list.splice(i, 1)[0];
+        list.splice(list.map(function (x) { return x.k; }).indexOf("_d_" + P.dimAfter[k]) + 1, 0, c);
+      });
+      return list;
+    }
     // Detail order: frozen columns first, then the viewer's order; store / product columns lead by default
     function detailCols() {
       var all = dimCols().concat(COLS).filter(passTP), pos = {};
@@ -4764,6 +4874,7 @@
       var base = all.map(function (c, i) { return { c: c, i: i }; }).sort(function (x, y) {
         var a = pos[x.c.k] !== undefined ? pos[x.c.k] : (x.c.f === "t" ? -1e6 : 1e6) + x.i, b = pos[y.c.k] !== undefined ? pos[y.c.k] : (y.c.f === "t" ? -1e6 : 1e6) + y.i;
         return a - b; }).map(function (x) { return x.c; });
+      placeAfter(base);
       return rightLast(applyGroups(base.filter(function (c) { return st.frozen[c.k]; })).concat(applyGroups(base.filter(function (c) { return !st.frozen[c.k]; }))));
     }
     function curList() { return outlineOf(st.view === "detail" ? detailCols() : shownCols()).vis; }
@@ -4919,7 +5030,7 @@
       var OL = outlineOf(detailCols()), cs = OL.vis, real = cs, TDN = st.tdown ? timeDown(cs) : null;
       if (TDN) cs = TDN.cs; else delete st.frozen._time;
       var BLK = blockStarts(cs);
-      var dwid = function (m) { return m.tcol ? (st.widths._time || 62) : st.widths[m.k] || (m.f === "t" ? (P.wideDims.indexOf(m.src) >= 0 ? 160 : 90) : COL_W); };
+      var dwid = function (m) { return m.tcol ? (st.widths._time || 62) : st.widths[m.k] || (P.dimW && P.dimW[m.src]) || (m.f === "t" ? (P.wideDims.indexOf(m.src) >= 0 ? 160 : 90) : COL_W); };
       // format mode: a # column of row numbers in front (click / drag = select rows, the corner = everything)
       var GUT = FX.gutter();
       var lefts = {}, acc = GUT, lastFrz = null;
@@ -5003,7 +5114,9 @@
           var td;
           if (m.tcol) td = el("td", { "class": "dim sx-tm", text: tt === "Month 1" ? "M1 · " + slotLabel("mA") : tt === "Month 2" ? "M2 · " + slotLabel("mB") : tt });
           else if (TDN && ti && !m.mk) td = el("td", { "class": m.f === "t" ? "dim" : "" });   // shown on the first window only
-          else if (m.f === "t") { var dv = r.d[m.src], dvs = dv != null && (P.dimFmt || {})[m.src] ? P.dimFmt[m.src](String(dv)) : dv;
+          // 23-Dec-2026 (user: "why are 2 columns empty in CONTB% GAP"): a TEXT VALUE column (no src - e.g. the GAP flags of
+          // CURRENT MRST) is in the row's values, not its store / product fields
+          else if (m.f === "t") { var dv = m.src ? r.d[m.src] : (r.v || {})[m.k], dvs = dv != null && (P.dimFmt || {})[m.src] ? P.dimFmt[m.src](String(dv)) : dv;
             td = el("td", { "class": "dim", title: dv == null ? "" : String(dv) }); FX.textCell(td, m, dvs, r.v, rk);
             // P.linkCols (opt-in, T&A GRC 19-Nov-2026): picture links as "View"
             // P.linkUrl (T&A GRC 26-Nov-2026): turns a stored value into its web link first (ART PIC's \\server\...\<art>.jpg -> photo site)
@@ -5011,7 +5124,8 @@
               if (us.length) { M.clear(td); us.forEach(function (u, ui) { td.appendChild(el("a", { href: u, target: "_blank", rel: "noopener", title: u, text: P.linkCols[m.src] === "url" ? (ui ? " " : "") + u : typeof P.linkCols[m.src] === "string" ? (ui ? " " : "") + P.linkCols[m.src] : ui ? " " + (ui + 1) : "View" }));
                 if (typeof P.linkCols[m.src] === "string" && P.linkCols[m.src] !== "url") td.style.textAlign = "center"; });
                 // 04-Dec-2026 (P.picOpen, DC Generic PIC-URL): the photo opens in a slideshow popup (this colour, then the generic's others)
-                if (P.picOpen) (function (row, u0) { td.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); P.picOpen(row.d, u0); }); }); })(r, us[0]); } }
+                if (P.picOpen) (function (row, u0) { td.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); P.picOpen(row.d, u0); });
+                  if (P.picPaint) P.picPaint(a, row.d, u0); }); })(r, us[0]); } }
             if (P.clampLines && !td.children.length && td.textContent) clampCell(td, m); }
           else {
             var rm = m.mk ? TDN.MK[m.mk][tt] : m, v = rm ? r.v[rm.k] : null; td = el("td");
@@ -5631,7 +5745,14 @@
   // Explorer's table and admin columns (server pulse/modules/mis_stk_plan_explorer.py); each tab is the Detail view grouped by
   // its levels - one row per store x division / floor x division / floor x sub-division / season / maj-cat, ratios recomputed
   // on each row's totals. ?tab=<key>; each tab keeps its own saved state. Filed in V2Pulse Reports > Planning > STK PLAN.
-  (function () {
+  // 22-Dec-2026 (user: "8 copies of the same report, numbered - CURRENT MRST 1, 2 ..."): one page builder - the original
+  // (copy 0) and CURRENT MRST 1 .. 8 (pages stk-plan-mrst-gap-c<n>, APIs /api/v1/mis/stk-plan-div-c<n>[-fl], own layouts and
+  // presets, server pulse/modules/mis_stk_plan_div.py COPIES)
+  // 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in mis_stk_plan_div.py COPY_NAMES)
+  var MRST_COPY_NAMES = { 1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL" };
+  function mrstPage(n) {
+    var id = n ? "stk-plan-mrst-gap-c" + n : "stk-plan-explorer", TITLE = n ? (MRST_COPY_NAMES[n] || "CURRENT MRST " + n) : "CURRENT MRST DISPLAY GAP",
+      DIV = "/api/v1/mis/stk-plan-div" + (n ? "-c" + n : ""), SK = n ? "stkplc" + n + ".state." : "stkpl.state.";
     // 10-Dec-2026 (user: "a ONE LINER report which covers all the tabs, before the ST DIV tab"): one line per store - the
     // store's totals in the same columns, what every other tab adds up to (store-level ST-FLR INST GND, as on ST DIV)
     var TABS = [{ k: "one-liner", t: "ONE LINER", lv: ["ST"], tip: "One line per store - the store's totals" },
@@ -5645,9 +5766,9 @@
     function tk() { var k = String(M.qs("tab") || "").toLowerCase(); return TABS.some(function (t) { return t.k === k; }) ? k : TABS[0].k; }
     function tab() { var k = tk(); return TABS.filter(function (t) { return t.k === k; })[0]; }
     var P = Object.assign({}, SHARED, {
-      api: "/api/v1/mis/stk-plan-explorer", short: "CURRENT MRST DISPLAY GAP", frozen0: "_d_ST_CD",
+      api: DIV, short: TITLE, frozen0: "_d_ST_CD", main: n ? "stk-plan-explorer" : null,
       prodH: ["SEG", "FL", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"],
-      sub: "The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
+      sub: (n ? "A copy of CURRENT MRST DISPLAY GAP with its own layout - same data and formulas. " : "") + "The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
       grain: "store x maj-cat", allName: "all stores, all maj-cats", rowLabel: "Rows",
       groupDefault: true, tabs: function () { return TABS; }, tabKey: tk,
       gbyCommon: TABS.map(function (t) { return t.lv; }), sortRe: /^S_\w+__SALE_V$/, notBuilt: BUILT_DAILY,
@@ -5674,7 +5795,7 @@
     // the tab's own grain; PRODUCT HIREARCHY shows the tab's fields (FL / DIV / SUB DIV / SSN / MAJ CAT)
     // 10-Dec-2026 (user: "ST FL DIV - only FLOOR, line items by floor, floor is the priority"): the floor tabs use the floor
     // engine - one row per store x space-plan floor, ST-FLR INST GND / INST VS BGT FIX of the floor
-    Object.defineProperty(P, "api", { get: function () { return /^st-fl-|^st-majcat$/.test(tk()) ? "/api/v1/mis/stk-plan-div-fl" : "/api/v1/mis/stk-plan-div"; } });
+    Object.defineProperty(P, "api", { get: function () { return /^st-fl-|^st-majcat$/.test(tk()) ? DIV + "-fl" : DIV; } });
     // PRODUCT HIREARCHY (Excel A:E): ST STATUS and SEG stand after the store code / name as the store level's own columns -
     // shown on every row, never added to the drill path (which stays the tab's levels)
     // (user: "enable these columns inside PRODUCT HIREARCHY"): the drill columns can be hidden / shown like any column
@@ -5683,11 +5804,12 @@
     // ONE LINER: no SEG - a store has several segments, one of them would mislead
     Object.defineProperty(P, "levelExtras", { get: function () { return tk() === "one-liner" ? { ST: [["OLD_NEW", "ST STATUS"]] } : { ST: [["OLD_NEW", "ST STATUS"], ["SEG", "SEG"]] }; } });
     // ".x4": the Excel-format columns; a tab's state saved with the old ST-MJ columns is not reused
-    Object.defineProperty(P, "stateKey", { get: function () { return "stkpl.state." + tk() + (tk() === "st-majcat" ? ".x5" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path
-    Object.defineProperty(P, "title", { get: function () { return "CURRENT MRST DISPLAY GAP"; } });
-    Object.defineProperty(P, "stem", { get: function () { return "CURRENT_MRST_DISPLAY_GAP_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
-    register("stk-plan-explorer", P);
-  })();
+    Object.defineProperty(P, "stateKey", { get: function () { return SK + tk() + (tk() === "st-majcat" ? ".x5" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path
+    Object.defineProperty(P, "title", { get: function () { return TITLE; } });
+    Object.defineProperty(P, "stem", { get: function () { return TITLE.replace(/[^A-Z0-9]+/gi, "_") + "_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
+    register(id, P);
+  }
+  for (var mrstN = 0; mrstN <= 8; mrstN++) mrstPage(mrstN);
 
   // MRST GAP reports (14-Dec-2026, user: "both reports have 3 or 4 gaps - a separate report per gap, with hierarchy, a separate
   // link for each"): one page per gap of CURRENT MRST (server pulse/modules/mis_mrst_gap_hier.py, own admin column sets), each
@@ -5915,6 +6037,44 @@
     ".pcx-th{flex:0 0 auto;width:84px;height:84px;border:2px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer;padding:2px;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:10px;color:var(--muted,#5b6675);text-align:center}",
     ".pcx-th img{max-width:100%;max-height:100%;object-fit:contain}.pcx-th.on{border-color:var(--brand,#1d4ed8)}.pcx-th.nf{border-style:dashed}"
   ].join("");
+  // 23-Dec-2026 (Nikhil: "no image in viewer - hyperlink red; no image of the colour but other images - yellow; else default"): the
+  // links are drawn at once and coloured as the server answers (POST /pic-status, PIC_N pairs a call, two calls at a time);
+  // a pair the photo site gave no answer for keeps the default colour and is asked again on the next draw
+  // Same day ("filter pic url yellow red green"): the row's PIC_STATUS (the nightly PULSE.MIS_PIC_STATUS) gives the colour at once and
+  // is what the PIC URL funnel filters by; only rows it has not reached yet are asked live. A photo of the colour = green
+  var PICF = { filterAs: { PIC_URL: "PIC_STATUS" }, filterFmt: { PIC_URL: { GREEN: "Green - photo of this colour", YELLOW: "Yellow - only other photos", RED: "Red - no photo", "": "Not checked yet / no colour" } } };
+  var PIC_OF = { GREEN: "mine", YELLOW: "other", RED: "none" };
+  var PIC_ST = {}, PIC_WAIT = {}, PIC_Q = [], PIC_BUSY = 0, PIC_T = null, PIC_N = 40;
+  function picMark(td, s) {
+    td.classList.toggle("pic-mine", s === "mine"); td.classList.toggle("pic-none", s === "none"); td.classList.toggle("pic-other", s === "other");
+    var t = td.title.split(" (")[0];
+    td.title = t + (s === "none" ? " (no photo)" : s === "other" ? " (no photo of this colour - other photos of the article)" : "");
+  }
+  function picPaint(td, j) {
+    if (PIC_OF[j.ST]) { picMark(td, PIC_OF[j.ST]); return; }
+    var x = [j.GEN_ART, j.NEW_COLOR_CODE].concat(j.OLD ? [j.OLD] : []), k = x.join("|");
+    if (PIC_ST[k]) { picMark(td, PIC_ST[k]); return; }
+    if (PIC_WAIT[k]) { PIC_WAIT[k].push(td); return; }
+    PIC_WAIT[k] = [td]; PIC_Q.push(x);
+    clearTimeout(PIC_T); PIC_T = setTimeout(picAsk, 60);
+  }
+  function picAsk() {
+    while (PIC_BUSY < 2 && PIC_Q.length) (function () {
+      var part = [];
+      while (PIC_Q.length && part.length < PIC_N) {   // pairs of a page already left are dropped
+        var x = PIC_Q.shift(), k = x.join("|");
+        if (PIC_WAIT[k].some(function (td) { return td.isConnected; })) part.push(x); else delete PIC_WAIT[k];
+      }
+      if (!part.length) return;
+      PIC_BUSY++;
+      function end(st) {
+        PIC_BUSY--;
+        part.forEach(function (x, i) { var k = x.join("|"), tds = PIC_WAIT[k] || []; delete PIC_WAIT[k]; if (st[i]) { PIC_ST[k] = st[i]; tds.forEach(function (td) { picMark(td, st[i]); }); } });
+        picAsk();
+      }
+      M.post("/api/v1/mis/dc-gen/pic-status", { items: part }).then(function (r) { end((r && r.states) || []); }, function () { end([]); });
+    })();
+  }
   function picShow(api, d, url0) {
     if (!document.getElementById("pcx-css")) document.head.appendChild(el("style", { id: "pcx-css", text: PCX_CSS }));
     var BASE = "https://articlemaster.v2retail.net/";
@@ -5926,7 +6086,7 @@
     // a slide: { title, sub, mine, cands, st: "wait" | "ok" | "none", src } - this row's colour always shows (blank when not found),
     // the generic's other colours only when their photo exists
     var mc = cands(myOld, myNew); if (url0 && mc.indexOf(url0) < 0) mc.unshift(url0);
-    var mine = { title: (myOld || myNew || "-") + (myNew && myNew !== myOld ? " / " + myNew : ""), sub: "this row's colour", mine: true, cands: mc, st: "wait" };
+    var mine = { title: (myOld || myNew || "-") + (myOld && myNew && myNew !== myOld ? " / " + myNew : ""), sub: "this row's colour", mine: true, cands: mc, st: "wait" };
     mc.forEach(function (u) { used[u] = 1; });
     var slides = [mine], idx = 0;
     var stage = el("div", { "class": "pcx-stage" }), thumbs = el("div", { "class": "pcx-thumbs" });
@@ -5970,20 +6130,21 @@
       if (e.key === "ArrowLeft") { idx--; draw(); } else if (e.key === "ArrowRight") { idx++; draw(); }
     }
     document.addEventListener("keydown", key);
-    function probe(s) {   // the first candidate address the browser can load
+    function probe(s, done) {   // the first candidate address the browser can load; done(the addresses tried)
       var i = 0;
       (function next() {
-        if (i >= s.cands.length) { s.st = "none"; draw(); return; }
+        if (i >= s.cands.length) { s.st = "none"; draw(); if (done) done(s.cands.slice()); return; }
         var u = s.cands[i++], im = new Image();
-        im.onload = function () { s.st = "ok"; s.src = u; draw(); };
+        im.onload = function () { s.st = "ok"; s.src = u; draw(); if (done) done(s.cands.slice(0, i)); };
         im.onerror = next;
         im.src = u;
       })();
     }
-    draw(); probe(mine);
+    draw(); if (url0) probe(mine);
     function more(list) {
       (list || []).forEach(function (c) {
-        var cs = cands(c.old, c.new).filter(function (u) { return !used[u]; });
+        // no url0: the row's own new code was already tried in its slide - only its other old codes are left to show
+        var cs = cands(c.old, !url0 && c.new === myNew ? null : c.new).filter(function (u) { return !used[u]; });
         if (!cs.length) return;
         cs.forEach(function (u) { used[u] = 1; });
         var s = { title: (c.old || c.new) + (c.new && c.new !== c.old ? " / " + c.new : ""), sub: c.name || "", cands: cs, st: "wait" };
@@ -5994,8 +6155,18 @@
       note.textContent = "This colour first, then the generic's other colours · ← → to move · Esc to close";
       draw();
     }
-    M.get(api + "/pic-colours?gen=" + encodeURIComponent(gen)).then(function (r) { if (dlg.el.isConnected) more(r && r.colours); },
-      function () { if (dlg.el.isConnected) more([]); });
+    // 23-Dec-2026 (Nikhil: "consider old colour, if image not then new colour code"): a report without the photo's address (only
+    // the new colour code, T_ST_MJ_GEN_CLR) takes the row's old code(s) from the product master first, then tries old, then new
+    function byNew(list) {
+      var olds = (list || []).filter(function (c) { return c.new === myNew && c.old; }).map(function (c) { return c.old; });
+      used = {}; mine.cands = [];
+      olds.concat([myNew]).forEach(function (x) { cands(x, null).forEach(function (u) { if (mine.cands.indexOf(u) < 0) mine.cands.push(u); }); });
+      if (olds.length && olds[0] !== myNew) mine.title = olds[0] + " / " + myNew;
+      draw(); probe(mine, function (tried) { tried.forEach(function (u) { used[u] = 1; }); if (dlg.el.isConnected) more(list); });
+    }
+    var then = url0 ? more : byNew;
+    M.get(api + "/pic-colours?gen=" + encodeURIComponent(gen)).then(function (r) { if (dlg.el.isConnected) then((r && r.colours) || []); },
+      function () { if (dlg.el.isConnected) then([]); });
   }
   function hvStores(id, api, title, m, r) {
     if (!document.getElementById("hvx-css")) document.head.appendChild(el("style", { id: "hvx-css", text: HVX_CSS }));
@@ -6030,6 +6201,9 @@
       ? { page: "sales-gap", label: "Sales & Stock Gap", preset: "@RTNR63:MRST MJ SALE & STOCK GAP RAM SIR" }
       // 03-Dec-2026: the Sales Gap preset "MRST MJ GEN CLR SALE & STOCK GAP NIKHIL" no longer exists (deleted by its owner) -
       // DC Generic counts open the store x generic x colour report: ST-ARTICLE preset ST-MJ-GEN-CLR-GAP (with the ALC columns)
+      // 23-Dec-2026 (Nikhil: "on hyperlink open different preset, please use this [ST_GEN_CLR_TBL]"): DC Generic's listing-type counts
+      // open T_ST_MJ_GEN_CLR like its other links; that table has no line for every store ARS lists, "Store list" has them all
+      : id === "dc-gen" ? { page: "sf-explorer", label: "ST_GEN_CLR_TBL", preset: STGC.preset, note: " · only the lines T_ST_MJ_GEN_CLR has - every store counted is in Store list" }
       : { page: "st-art-explorer", label: "ST-MJ-GEN-CLR-GAP", preset: "@RTNR63:ST-MJ-GEN-CLR-GAP" };
     var paneG = el("div", { "class": "hvx-pane" }, [el("div", { "class": "hvx-empty", html: '<span class="spin"></span> Finding the stores…' })]);
     var paneL = el("div", { "class": "hvx-pane", style: "display:none" }, [kpis, bar, wrap, note]);
@@ -6040,7 +6214,7 @@
     function showTab(g) {
       paneG.style.display = g ? "" : "none"; paneL.style.display = g ? "none" : "";
       tabG.className = g ? "on" : ""; tabL.className = g ? "" : "on";
-      foot.textContent = g ? "The " + GP.label + " report (preset " + GP.preset.replace(/^@[^:]*:/, "") + ") for these stores - view only" : "Click a column heading to sort · Esc to close";
+      foot.textContent = g ? "The " + GP.label + " report (preset " + GP.preset.replace(/^@[^:]*:/, "") + ") for " + (GP.note ? "this " + band + " count" + GP.note : "these stores - view only") : "Click a column heading to sort · Esc to close";
     }
     tabG.addEventListener("click", function () { showTab(true); });
     tabL.addEventListener("click", function () { showTab(false); });
@@ -6174,6 +6348,11 @@
           localStorage.setItem("sx.hv." + tok, JSON.stringify({ t: Date.now(), filters: hf }));
         } catch (e3) { /* private window: the report opens with the preset alone */ }
         var q2 = "ro=1&hvt=" + tok + "&preset=" + encodeURIComponent(GP.preset);
+        if (GP.page === "sf-explorer") {   // the count's own keys (it covers every MRP / range / vendor of the generic x colour) + the listing type
+          var gf = { ART_TYPE_FINAL: [band] };
+          ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART", "NEW_COLOR_CODE"].forEach(function (k) { if (keys[k] && keys[k] !== "(no article)") gf[STGC.keys[k]] = [String(keys[k]).trim()]; });
+          q2 = stGcQuery(gf);
+        }
         M.clear(paneG).appendChild(el("iframe", { "class": "hvx-frame", src: "/mis/" + GP.page + "?embed=1&" + q2, title: GP.label }));
         opn.href = "/mis/" + GP.page + "?" + q2; opn.style.display = "";
       }
@@ -6191,6 +6370,51 @@
       qin.focus({ preventScroll: true });
     }, function (e) { M.clear(wrap).appendChild(el("div", { "class": "notice bad", text: e.message })); M.clear(paneG).appendChild(el("div", { "class": "notice bad", text: e.message })); });
   }
+  // 22-Dec-2026 (Nikhil: "count from this [T_ST_MJ_GEN_CLR] and on click open this filtered report"): a DC Generic ST-GEN-<band>-COUNT
+  // opens DFS's store table REPORTING.T_ST_MJ_GEN_CLR (preset ST_GEN_CLR_TBL) on the clicked row's keys + TR_NOW__HV_STATUS = band -
+  // the same rows the server counted (mis_dc_rpt._hvst_sql), so the report's row count = the count. Own screen state (?hvt=).
+  var STGC = { t: "reporting.t_st_mj_gen_clr", preset: "@RTNR63:ST_GEN_CLR_TBL", label: "T_ST_MJ_GEN_CLR · ST_GEN_CLR_TBL",
+    band: { X__ART_HH: "HH", X__ART_H: "H", X__ART_V: "V", X__ART_VV: "VV" },
+    keys: { SEG: "SEG", DIV: "DIV", SUB_DIV: "SUB_DIV", MAJ_CAT: "MAJ_CAT", GEN_ART: "GEN_ART_NUMBER", NEW_COLOR_CODE: "NEW_COLOR_CODE",
+      MRP: "MRP", REG_SEG: "REG_SEG", MERGE_VENDOR_NAME: "MERGE_VENDOR_NAME" } };
+  // the address of that report on the given slicers only: every key is set (empty = all), so neither the preset's own slicers nor
+  // an earlier click's are left over; handed over by a token (?hvt=)
+  function stGcQuery(f0) {
+    var f = { TR_NOW__HV_STATUS: [], ART_TYPE_FINAL: [] };
+    Object.keys(STGC.keys).forEach(function (k) { f[STGC.keys[k]] = []; });
+    Object.assign(f, f0);
+    var tok = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    try {
+      for (var i = localStorage.length - 1; i >= 0; i--) {   // tokens older than a day go
+        var lk = localStorage.key(i);
+        if (lk && lk.indexOf("sx.hv.") === 0) { var o = null; try { o = JSON.parse(localStorage.getItem(lk)); } catch (e2) { o = null; } if (!o || !o.t || Date.now() - o.t > 864e5) localStorage.removeItem(lk); }
+      }
+      localStorage.setItem("sx.hv." + tok, JSON.stringify({ t: Date.now(), filters: f, only: 1 }));
+    } catch (e) { /* private window: the report opens with the preset alone */ }
+    return "t=" + encodeURIComponent(STGC.t) + "&hvt=" + tok + "&preset=" + encodeURIComponent(STGC.preset);
+  }
+  function stGcOpen(m, r) {
+    var band = STGC.band[m.k], d = (r && r.d) || {}, f = { TR_NOW__HV_STATUS: [band] }, what = [];
+    Object.keys(STGC.keys).forEach(function (k) {
+      var v = d[k], ok = v !== null && v !== undefined && v !== "" && !(k === "GEN_ART" && v === "(no article)");
+      if (ok) { f[STGC.keys[k]] = [String(k === "MAJ_CAT" ? String(v).trim() : v)]; what.push(String(v)); }
+    });
+    var shown = r && r.v ? Number(r.v[m.k]) : NaN;
+    stGcModal(stGcQuery(f), band + " · " + (what.join(" · ") || "all") + " · " + STGC.label,
+      "TR H/V-STATUS = " + band + (isFinite(shown) ? " · " + shown + " rows" : "") + " · today's T_ST_MJ_GEN_CLR snapshot · Esc to close");
+  }
+  function stGcModal(q, title, foot) {
+    if (!document.getElementById("hvx-css")) document.head.appendChild(el("style", { id: "hvx-css", text: HVX_CSS }));
+    var cl = el("button", { type: "button", "class": "btn sm", text: "Close" });
+    var opn = el("a", { "class": "btn sm hvx-open", href: "/mis/sf-explorer?" + q, target: "_blank", rel: "noopener" }, [M.icon("view", 14), el("span", { text: " Open in new tab" })]);
+    var body = [el("div", { "class": "hvx-pane" }, [el("iframe", { "class": "hvx-frame", src: "/mis/sf-explorer?embed=1&" + q, title: STGC.label })])];
+    var dlg = M.modal(title, body,
+      [el("span", { "class": "hvx-note", text: foot }),
+        el("span", { "class": "sp" }), opn, cl], { wide: true });
+    dlg.el.classList.add("hvx"); dlg.el.classList.add("hvx-full"); dlg.el.classList.add("hvx-win");
+    if (dlg.el.parentNode) dlg.el.parentNode.classList.add("hvx-win-bg");
+    cl.addEventListener("click", function () { dlg.close(); });
+  }
   function dcReport(id, api, title, stem, key, sub, prodH, attrH, rows, gby, frozen0, wide, sortRe, extra) {   // extra (11-Dec-2026): overrides, CURRENT MRDC
     register(id, Object.assign({}, SHARED, {
       api: api, title: title, short: title, stem: stem, stateKey: key, frozen0: frozen0,
@@ -6207,7 +6431,7 @@
       },
       period: { min: "2026-11-01", types: [["Month", "MON"]], rows: rows },
       noLabelCols: ["DAY", "MON"],
-      dimNames: { DAY_LBL: "DATE", SEG: "SEG", DIV: "DIV", SUB_DIV: "SUB-DIV", MAJ_CAT: "MAJ", SSN: "SSN", HV_STATUS: "H-V-STATUS",
+      dimNames: { DAY_LBL: "DATE", SEG: "SEG", DIV: "DIV", SUB_DIV: "SUB-DIV", MAJ_CAT: "MAJ", SSN: "SSN", HV_STATUS: "H-V-STATUS", HV_STATUS_TR: "TR-H/V-STATUS",
                   GEN_ART: "GEN-ART", GEN_ART_DESC: "GEN-ART-DESC", NEW_COLOR_CODE: "NEW-COLOR-CODE", MRP: "MRP", REG_SEG: "RNG-SEG",
                   MERGE_VENDOR_NAME: "MERGE-VEND-NAME", ALC_ART_TYPE: "ART_TYPE_FINAL" },   // 03-Dec-2026: ARS article types of the generic x colour
       dimFmt: { DAY_LBL: function (v) { var m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + "/" + m[2] + "/" + m[1] : v; } },
@@ -6227,29 +6451,24 @@
       rebuildAsk: ["Rebuild the " + title + " rows?", "It re-reads the Display Gap rows, the ST-ARTICLE table (+ Day Trend) and the DCs' stock snapshot of the as-at day - a few minutes of warehouse time; both DC reports are rebuilt."],
       linkCols: id === "dc-gen" ? { PIC_URL: "P" } : null,
       picOpen: id === "dc-gen" ? function (d, u) { picShow(api, d, u); } : null,   // 04-Dec-2026: PIC-URL slideshow popup   // 24-Nov-2026: the article photo (articlemaster) - link text "P" (user), full address on hover
+      picPaint: id === "dc-gen" ? function (a, d, u) {   // 23-Dec-2026: the P link red / yellow / default, as the popup will show
+        var m = String(u || "").match(/\/(\d+)-([^\/]+)\.jpg$/i), o = null;
+        if (m) { try { o = decodeURIComponent(m[2]); } catch (e) { o = m[2]; } }
+        if (m) picPaint(a, { GEN_ART: m[1], NEW_COLOR_CODE: d && d.NEW_COLOR_CODE ? String(d.NEW_COLOR_CODE).trim() : o, OLD: o, ST: d && d.PIC_STATUS });
+      } : null,
+      filterAs: id === "dc-gen" ? PICF.filterAs : null, filterFmt: id === "dc-gen" ? PICF.filterFmt : null,
       // 04-Dec-2026 (user: "hyperlink on generic art desc, in background pick gen-article number and open report [ST-ARTICLE
       // ST-MJ-GEN-CLR-GAP-FINAL] and show only those generic article"): GEN-ART-DESC opens ST-ARTICLE on that GEN_ART, new tab,
       // in its own screen state (?hvt= token, as the count popups) so the viewer's normal ST-ARTICLE screen is untouched
       jump: id !== "dc-gen" ? null : {
         of: function (src, d) { return src === "GEN_ART_DESC" && d && d.GEN_ART != null && d.GEN_ART !== "" && d.GEN_ART !== "(no article)" ? { gen: String(d.GEN_ART), desc: d.GEN_ART_DESC } : null; },
-        label: function (j) { return "ST-ARTICLE (ST-MJ-GEN-CLR-GAP-FINAL) for generic article " + j.gen; },
+        label: function (j) { return "T_ST_MJ_GEN_CLR (ST_GEN_CLR_TBL) for generic article " + j.gen; },
+        // 23-Dec-2026 (Nikhil: "on hyperlink open different preset, please use this"): ST_GEN_CLR_TBL, was ST-ARTICLE ST-MJ-GEN-CLR-GAP-FINAL
         go: function (j) {
-          var tok = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-          try { localStorage.setItem("sx.hv." + tok, JSON.stringify({ t: Date.now(), filters: { GEN_ART: [j.gen] } })); } catch (e) { /* private window */ }
-          // 04-Dec-2026 (user: "open as modal or popup"): in the count popups' full-size modal, the report in a frame
-          if (!document.getElementById("hvx-css")) document.head.appendChild(el("style", { id: "hvx-css", text: HVX_CSS }));
-          var q = "hvt=" + tok + "&preset=" + encodeURIComponent("@RTNR63:ST-MJ-GEN-CLR-GAP-FINAL");
-          var cl = el("button", { type: "button", "class": "btn sm", text: "Close" });
-          var opn = el("a", { "class": "btn sm hvx-open", href: "/mis/st-art-explorer?" + q, target: "_blank", rel: "noopener" }, [M.icon("view", 14), el("span", { text: " Open in new tab" })]);
-          var body = [el("div", { "class": "hvx-pane" }, [el("iframe", { "class": "hvx-frame", src: "/mis/st-art-explorer?embed=1&" + q, title: "ST-ARTICLE" })])];
-          var dlg = M.modal("ST-ARTICLE · ST-MJ-GEN-CLR-GAP-FINAL · " + j.gen + (j.desc ? " · " + j.desc : ""), body,
-            [el("span", { "class": "hvx-note", text: "Only generic article " + j.gen + " · Esc to close" }), el("span", { "class": "sp" }), opn, cl], { wide: true });
-          dlg.el.classList.add("hvx"); dlg.el.classList.add("hvx-full"); dlg.el.classList.add("hvx-win");
-          if (dlg.el.parentNode) dlg.el.parentNode.classList.add("hvx-win-bg");   // 07-Dec-2026: full window, no margin
-          cl.addEventListener("click", function () { dlg.close(); });
+          stGcModal(stGcQuery({ GEN_ART_NUMBER: [j.gen] }), j.gen + (j.desc ? " · " + j.desc : "") + " · " + STGC.label, "Only generic article " + j.gen + " · Esc to close");
         } },
       cellLink: { band: { X__ART_HH: "HH", X__ART_H: "H", X__ART_V: "V", X__ART_VV: "VV", X__AT_UNQ: "UNQ", X__AT_L: "L", X__AT_NL: "NL", X__AT_RL: "RL", X__AT_WRL: "WRL", X__AT_MIX: "MIX" }, what: "stores",
-        open: function (m, r) { hvStores(id, api, title, m, r); } },
+        open: function (m, r) { if (id === "dc-gen" && STGC.band[m.k]) stGcOpen(m, r); else hvStores(id, api, title, m, r); } },
       tileKeys: ["As of", "Current GND", "DC stock Q", "Sale MTD"],
       tiles: function (v, ready, name) {
         return [asOfTile(ready, "Display Gap + ST-ARTICLE of this day" + (ready && ready.dc_snapshot ? " · DC stock " + String(ready.dc_snapshot).slice(-8) : "")),
@@ -6296,7 +6515,7 @@
   });
   dcReport("dc-gen", "/api/v1/mis/dc-gen", "DC Generic", "DC_GENERIC", "dcgx.state",
     "DC GENERIC (RAM SIR FORMAT, DC-GEN-ART): per generic article × colour × MRP × range segment × vendor, all stores - the maj-cat's GND / MBQ / budget split by sale share, STR, 0001 and DC stock, GP-PSF vs its division and its H/V band, sale. \"(no article)\" = store × maj-cats with GND but no article rows.",
-    ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART"], ["COLOR", "MRP", "REG_SEG", "VENDOR", "HV", "SSN"],
+    ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART"], ["COLOR", "MRP", "REG_SEG", "VENDOR", "HV", "HV_TR", "SSN"],
     [["Generic", ["GEN_ART"]], ["Maj-cat", ["MAJ_CAT"]], ["Maj-cat × Generic", ["MAJ_CAT", "GEN_ART"]], ["Division", ["DIV"]], ["Vendor", ["VENDOR"]], ["Company", []]],
     [["GEN_ART"], ["MAJ_CAT"], ["MAJ_CAT", "GEN_ART"], ["DIV"], ["VENDOR"], ["MAJ_CAT", "VENDOR"], ["HV"], ["MRP"]], "_d_GEN_ART",
     ["GEN_ART_DESC", "MERGE_VENDOR_NAME"], /^V__SALE_MTD$/);
@@ -6310,7 +6529,7 @@
     gbyNames: { ART: "Variant article" },
     gbyCommon: [["ST"], ["MAJ_CAT"], ["ST", "MAJ_CAT"], ["GEN_ART"], ["ST", "GEN_ART"], ["ART"], ["ZONE", "ART"], ["GEN_ART", "ART"], ["VENDOR"], ["ST", "VENDOR"], ["MAJ_CAT", "VENDOR"], ["MRP"], ["SIZE"]], sortRe: /^S_\w+__SALE_V$/, notBuilt: BUILT_DAILY,
     prodH: ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MC", "GEN_ART", "ART"], wideDims: ["ST_NM", "RDC_NM", "GEN_ART_DESC", "MERGE_VENDOR_NAME", "MC_DESC"],
-    attrH: ["VENDOR", "VND", "VND_DESIGN", "MRP", "ART_DESC", "ART_STATUS", "ART_TYPE", "ALC_ART_TYPE", "ART_HV", "C_ART", "NATURE", "SUB_CAT", "MACRO_MVGR", "MAIN_MVGR", "FAB1", "FAB2", "M_FAB", "M_FAB2",   // ALC_ART_TYPE: 03-Dec-2026 (user) ART_TYPE (ALC) in the Product hierarchy pill
+    attrH: ["VENDOR", "VND", "VND_DESIGN", "MRP", "ART_DESC", "ART_STATUS", "ART_TYPE", "ALC_ART_TYPE", "ART_HV", "HV_TR", "C_ART", "NATURE", "SUB_CAT", "MACRO_MVGR", "MAIN_MVGR", "FAB1", "FAB2", "M_FAB", "M_FAB2",   // ALC_ART_TYPE: 03-Dec-2026 (user) ART_TYPE (ALC) in the Product hierarchy pill
             "SAP_CLR", "COLOR", "CLR_CODE_SAP", "CLR_CODE", "SAP_SIZE", "SIZE", "SIZE_DIM", "FIT", "PATTERN", "WEAVE1", "WEAVE2", "WEAVE3", "M_WEAVE_01", "M_WEAVE_02", "M_BODY_STYLE", "AGE_GRP", "BUY_TYPE", "REG_SEG", "SSN"],
     attrMore: /^(M_|PAK_SZ$|REF_ART$|CLR_MAP_DT$|SZ_MAP_DT$|PM_GA_DESC$|ART_CR_DT$|ART_COST$|F_GRC_DT$|L_GRC_DT$|VND_CITY$|MVND_CITY$|SUB_CAT_CODE$)/,
     trendTo: { page: "/mis/day-trend-explorer", key: "dtx.handoff",
@@ -6665,7 +6884,19 @@
       gategrc2d: ["GG", "GATE ENTRY > 2 DAYS BUT GOODS NOT GRC", "> 2"],
       pocr1d: ["PC", "PO CREATED > 1 DAYS", ">= 1"],
       faborder45d: ["FO", "FABRIC ORDER > 45 DAYS", "> 45"],
-      fabrcv3d: ["FR", "FABRIC RECEIVED > 3 DAYS", "> 3"] };   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Receive Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Order Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT PO Create Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT Gate Entry Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT In Transit Done)   // 21-Dec-2026 B&M > T&A > QC (CRNT STAT QC Pass Done)
+      fabrcv3d: ["FR", "FABRIC RECEIVED > 3 DAYS", "> 3"],
+      cut4d: ["CT", "CUTTING > 4 DAYS", "> 4"],
+      stitch20d: ["SD", "STITCHING > 20 DAYS", "> 20"],
+      print4d: ["PT", "PRINTING > 4 DAYS", "> 4"],
+      emb4d: ["EM", "EMBROIDERY > 4 DAYS", "> 4"],
+      valadd4d: ["VL", "VALUE ADDITION > 4 DAYS", "> 4"],
+      fin5d: ["FG", "FINISHING > 5 DAYS", "> 5"],
+      bar1d: ["BC", "BARCODING > 1 DAYS", "> 1"] };   // 23-Dec-2026 B&M > T&A (CRNT STAT Barcoding Done)
+        // 23-Dec-2026 B&M > T&A (CRNT STAT Finishing Done)
+        // 22-Dec-2026 B&M > T&A (CRNT STAT Value Addition Done)
+        // 22-Dec-2026 B&M > T&A (CRNT STAT Embroidery Done)
+        // 22-Dec-2026 B&M > T&A (CRNT STAT Printing Done)
+        // 22-Dec-2026 B&M > T&A (CRNT STAT Stitching Done)   // 22-Dec-2026 B&M > T&A (CRNT STAT Cutting Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Receive Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT Fabric Order Done)   // 21-Dec-2026 B&M > T&A (CRNT STAT PO Create Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT Gate Entry Done)   // 21-Dec-2026 B&M > T&A > SCM (CRNT STAT In Transit Done)   // 21-Dec-2026 B&M > T&A > QC (CRNT STAT QC Pass Done)
     Object.keys(P1V).forEach(function (k) { var g = P1V[k], f = {}; f[g[0] + "_STD"] = [g[2]]; RPT[k] = { t: g[1], f: f }; });
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "clr"; }
     function rs(v) { return "Rs " + M.compact(Number(v || 0)); }
@@ -6808,7 +7039,7 @@
     })();
     // 18-Dec-2026 (B&M > T&A > PP, user: "ADD a new column with name OVER-AGING in these 2 reports"): the server column
     // x_over_aging (report date - C STAT DATE, mis_tna_grc_explorer.py) shows only on these views, hidden on every other
-    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1 };
+    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1 };
     (function () {
       var fh0 = P.forceHid;
       P.forceHid = function () { var o = Object.assign({}, fh0 ? fh0() || {} : {}); o.x_over_aging = OVER_AGING_VIEWS[rk()] ? 0 : 1; return o; };
@@ -6825,7 +7056,7 @@
     // same grid through the server's second explorer (mis_tna_grc_explorer.py EXP_PP) - own "Save for everyone" layout,
     // which only V20888 may save; every other view keeps the shared T&A GRC layout
     // 21-Dec-2026 (user: ASN APPLY > 1 DAYS BUT ASN NOT APPROVED "format and columns like PP"): + asnapply1d on the PP layout
-    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1 };
+    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1 };
     Object.defineProperty(P, "api", { get: function () { return PP_VIEWS[rk()] ? "/api/v1/mis/tna-grc-pp-explorer" : "/api/v1/mis/tna-grc-explorer"; } });
     register("tna-grc-explorer", P);
   })();
@@ -7764,7 +7995,8 @@
   })();
 
   // ── INVENTORY SUMMARY (21-Dec-2026, V64150: "stock opening stock, purchase, sale, closing detailed report; hierarchy PLANT > SLOC >
-  // MJ_CAT > MJ_CAT DESCRIPTION > MOVEMENT IN-OUT; in Inventory REPORTS > INVENTORY SUMMARY; data in Snowflake"). Stores only, one
+  // MJ_CAT > MJ_CAT DESCRIPTION > MOVEMENT IN-OUT; in Inventory REPORTS > INVENTORY SUMMARY; data in Snowflake"). 22-Dec-2026: + DC and
+  // HUB plants, PLANT TYPE (STORE / DC / HUB) as the top level ("add dc hubs to the hierarchy level"). One
   // month at a time (the Month pick), qty + value. Server pulse/modules/mis_inv_stk_summary_explorer.py over
   // PULSE.INV_STK_SUMMARY_MONTH (snowflake/warehouse/inventory-summary/inv_stk_summary.sql). Rows in code order (no default
   // sort): movement lines 000 OPENING .. 998 STOCK DIFFERENCE .. 999 CLOSING.
@@ -7780,42 +8012,42 @@
         "html[data-invss] table.sx th.sx-blk,html[data-invss] table.sx td.sx-blk,html[data-invss] table.sx th.sx-ydiv,html[data-invss] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" }));
     if (/^\/mis\/inv-stk-summary/.test(location.pathname)) document.documentElement.setAttribute("data-invss", "1");
     var P = Object.assign({}, SHARED, {
-      api: "/api/v1/mis/inv-stk-summary", short: "Inventory summary", frozen0: "_d_PLANT",
-      dimNames: { PLANT_NAME: "PLANT NAME", SLOC_DESC: "SLOC NAME", MJ_CAT_DESC: "MJ_CAT DESCRIPTION", MOVE_CODE: "MOVE CODE", MOVEMENT: "MOVEMENT IN-OUT" },
+      api: "/api/v1/mis/inv-stk-summary", short: "Inventory summary", frozen0: "_d_PLANT_TYPE",
+      dimNames: { PLANT_TYPE: "PLANT TYPE", PLANT_NAME: "PLANT NAME", SLOC_DESC: "SLOC NAME", MJ_CAT_DESC: "MJ_CAT DESCRIPTION", MOVE_CODE: "MOVE CODE", MOVEMENT: "MOVEMENT IN-OUT" },
       stickyHScroll: true, unitNote: false, fullGrid: true, totalRows: true,
       dividerBefore: ["m_open_q", "m_pur_q", "m_sale_q", "m_oth_in_q", "m_oth_out_q", "m_diff_q", "m_close_q"],
-      storeH: ["COMPANY", "PLANT", "SLOC", "MJ_CAT", "MJ_DESC", "MOVE"], storeAttrH: [],
+      storeH: ["COMPANY", "PLANT_TYPE", "PLANT", "SLOC", "MJ_CAT", "MJ_DESC", "MOVE"], storeAttrH: [],
       prodH: ["MJ_CAT", "MJ_DESC", "MOVE"], attrH: [],
       storePill: "Plant", prodPill: "Maj-cat",
       wideDims: ["PLANT_NAME", "SLOC_DESC", "MJ_CAT_DESC", "MOVEMENT"],
-      sub: "Store stock for the month: OPENING (previous month end) + PURCHASE (101) - SALE (251 less 252) + OTHER IN - OTHER OUT + STOCK DIFFERENCE = CLOSING (month end / latest day), qty and value, from the SAP stock snapshot and material documents.",
-      grain: "store", allName: "all stores", rowLabel: "lines",
-      quickF: ["PLANT", "SLOC", "MJ_CAT", "MOVE"],
+      sub: "Store, DC and HUB stock for the month: OPENING (previous month end) + PURCHASE (101) - SALE (251 less 252) + OTHER IN - OTHER OUT + STOCK DIFFERENCE = CLOSING (month end / latest day), qty and value, from the SAP stock snapshot and material documents.",
+      grain: "store", allName: "all plants", rowLabel: "lines",
+      quickF: ["PLANT_TYPE", "PLANT", "SLOC", "MJ_CAT", "MOVE"],
       qtyUnit: false, qtyIds: [],
       sortRe: /^$/, notBuilt: "The inventory summary table is not loaded yet.",   // matches no column: rows stay in code order
-      presetLabels: { store: "PLANT › SLOC › MJ_CAT › MJ_CAT DESCRIPTION › MOVEMENT", product: "MJ_CAT › MOVEMENT" },
-      searchPh: "Jump to plant, SLOC, maj-cat, movement…",
+      presetLabels: { store: "PLANT TYPE › PLANT › SLOC › MJ_CAT › MJ_CAT DESCRIPTION › MOVEMENT", product: "MJ_CAT › MOVEMENT" },
+      searchPh: "Jump to plant type, plant, SLOC, maj-cat, movement…",
       rebuildTitle: "Refresh the current and the previous month now", rebuildAsk: ["Refresh inventory summary?", "Rebuilds the current and the previous month from SAP (a few minutes)."],
-      tileKeys: ["As of", "Stores", "Opening", "Purchase", "Sale", "Closing"],
+      tileKeys: ["As of", "Plants", "Opening", "Purchase", "Sale", "Closing"],
       tiles: function (v, ready) {
         var n = function (x) { return M.fmt(Number(x || 0), "int"); };
         var cr = function (x) { return "₹" + (Number(x || 0) / 1e7).toFixed(2) + " Cr"; };
         return [asOfTile(ready, "SAP stock"),
-          { k: "Stores", v: n(v.T_ST), s: "plants" },
+          { k: "Plants", v: n(v.T_ST), s: "stores, DCs, hubs" },
           { k: "Opening", v: cr(v.T_OPEN_V), s: n(v.T_OPEN_Q) + " qty" },
           { k: "Purchase", v: cr(v.T_PUR_V), s: n(v.T_PUR_Q) + " qty (101)" },
           { k: "Sale", v: cr(v.T_SALE_V), s: n(v.T_SALE_Q) + " qty (251 - 252)" },
           { k: "Closing", v: cr(v.T_CLOSE_V), s: n(v.T_CLOSE_Q) + " qty" }];
       },
       init: function (st, LV) {
-        st.view = "tree"; st.gmode = "filter"; st.levels = ["PLANT", "SLOC", "MJ_CAT", "MJ_DESC", "MOVE"].filter(function (k) { return LV[k]; });
+        st.view = "tree"; st.gmode = "filter"; st.levels = ["PLANT_TYPE", "PLANT", "SLOC", "MJ_CAT", "MJ_DESC", "MOVE"].filter(function (k) { return LV[k]; });
         st.fopen = true;   // the Filters row (with the Month pick) starts open
         st.sort = null; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
       }
     });
     P.olLeft = true; P.fitAlways = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.xlTitle = "INVENTORY-SUMMARY-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "invss2.state"; } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "invss3.state"; } });   // 3: + PLANT TYPE level (old saved trees reset)
     Object.defineProperty(P, "title", { get: function () { return "INVENTORY SUMMARY"; } });
     Object.defineProperty(P, "stem", { get: function () { return "INVENTORY_SUMMARY"; } });
     register("inv-stk-summary", P);
@@ -8168,6 +8400,75 @@
     };
     register("ppt-report", P);
   })();
+
+  // ── VENDOR GRT DETAILED REPORT (22-Dec-2026, Pinku: "there are 2 report file Vender grt dispatch pending and Vender grt dispatch Done
+  // create dashboard, summary report, detailed report inside vender grt under po comt"). Server pulse/modules/mis_vgrt_explorers.py over
+  // PULSE.V_DC_VENDOR_GRT (Kolkata DC vendor GRT Excel, copied 10:00 / 18:30 IST). One grid per sheet (?rpt=vgrt-pending|vgrt-done),
+  // drill path DIV > SUB DIV > MAJ CAT, one row per GRT line in Detail; same look as the PRESENTATION DETAILED REPORT.
+  // 22-Dec-2026 (Pinku: "i want to a separte link vgrt and grt"): one page per DC - vgrt-report = KOLKATA DC (?rpt=vgrt-*),
+  // grt-report = SHED-C DC (?rpt=grt-*), same builder.
+  [["vgrt-report", "vgrt", "KOLKATA DC", {}, ["DIV", "SUB_DIV", "MAJ_CAT"], "VENDOR_GRT_", "vgrtrpt1.state."],
+   ["grt-report", "grt", "SHED-C DC", { GE_DT: "DATE", HANDOVER_DT: "REC-DT (CLA)", HO_TO_CLA: "FINAL HO STATUS",
+     REMARKS: "REMARKS / CANCEL APPROVAL", STATUS_REMARK: "CLA STATUS", BILTY_NO: "LR / BILTY - TPT - VEHICLE" },
+    ["DIV", "SUB_DIV"], "VENDOR_GRT_SHEDC_", "grtrpt1.state."]].forEach(function (DC) {
+  (function () {
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    var DATES = { GE_DT: xlDate, HANDOVER_DT: xlDate, DISPATCH_DT: xlDate };
+    var RPT = {};
+    RPT[DC[1] + "-pending"] = { t: "DISPATCH PENDING", age: "Avg days pending", ageS: "since handover to CLA",
+        sub: "GRT handed over to the CLA team and not dispatched back to the vendor yet. DAYS PENDING = today minus HANDOVER DT (IST); GATE ENTRY TO TODAY = today minus G.E DATE." };
+    RPT[DC[1] + "-done"] = { t: "DISPATCH DONE", age: "Avg dispatch TAT", ageS: "handover to dispatch",
+        sub: "GRT dispatched back to the vendor. DISPATCH TAT = DISPATCH DATE minus HANDOVER DT; GATE ENTRY TO DISPATCH = DISPATCH DATE minus G.E DATE." };
+    var ALL = Object.keys(RPT), CODES = ALL;
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return ALL.indexOf(k) >= 0 ? k : CODES[0]; }
+    function R() { return RPT[rk()]; }
+    var P = Object.assign({}, SHARED, {
+      short: "GRT", dimFmt: DATES, frozen0: "_d_GRT_NO",
+      dimNames: Object.assign({ GRT_NO: "GRT NO", GE_NO: "G.E NO", GE_DT: "G.E DATE", SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT", VENDOR_CODE: "VND CD",
+        VENDOR_NM: "VND NAME", CONTACT_NO: "CONTACT NO.", GST_NO: "GST NO.", BILL_NO: "BILL NO.", PO_NO: "PO NO", GRT_REASON: "GRT REASON",
+        REASON_GRP: "REASON GROUP", PROOF_VIDEO: "PROOF VIDEO OF DEFECTS", PROOF_PIC: "PROOF OF PIC", APPROVED_BY: "APPROVED BY",
+        HO_TO_CLA: "H/O TO CLA", HANDOVER_DT: "HANDOVER DT", DISPATCH_DT: "DISPATCH DATE", BILTY_NO: "BILTY NO./PROCESS",
+        STATUS_REMARK: "STATUS", AGE_BKT: "AGE BUCKET" }, DC[3]),
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["COMPANY", "DIV", "SUB_DIV", "MAJ_CAT", "GRT"], storeAttrH: [],
+      prodH: ["VENDOR", "CITY", "REASON", "APPROVER", "HO_TO_CLA", "AGE_BKT"], attrH: [],
+      storePill: "Product", prodPill: "Vendor / Reason", wideDims: ["VENDOR_NM", "GRT_REASON", "APPROVED_BY"],
+      grain: "GRT", allName: "all GRT lines", rowLabel: "GRT lines",
+      quickF: ["DIV", "SUB_DIV", "MAJ_CAT", "VENDOR", "CITY", "REASON", "AGE_BKT"],
+      qtyUnit: false, qtyIds: [], sortRe: /^m_(age|geage|gval|gqty)$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No GRT lines in this tab (PULSE.V_DC_VENDOR_GRT).",
+      presetLabels: { store: "DIV › SUB DIV › MAJ CAT › GRT", product: "Vendor › GRT" },
+      searchPh: "Jump to GRT no, vendor, maj cat…",
+      tileKeys: ["As of", "GRT lines", "Vendors", "GRT value", "Age"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "Excel copied 10:00 / 18:30 IST"), { k: "GRT lines", v: n(v.T_N), s: "qty " + n(v.T_Q) },
+          { k: "Vendors", v: n(v.T_V), s: "distinct" }, { k: "GRT value", v: n(v.T_VAL), s: "rupees" },
+          { k: R().age, v: n(v.T_A), s: R().ageS }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = DC[4].filter(function (k) { return LV[k]; });
+        st.sort = "m_age"; st.desc = true;
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Object.defineProperty(P, "sub", { get: function () { return "VENDOR GRT - " + DC[2] + " - " + R().t + ": " + R().sub + " Data: " + DC[2] + " vendor GRT register (CLA team Excel), copied to Snowflake at 10:00 and 18:30 IST."; } });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/" + DC[0] + "/" + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return "VENDOR GRT DETAILED REPORT - " + DC[2] + " - " + R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return DC[5] + rk().split("-").pop().toUpperCase(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return DC[6] + rk(); } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return "VENDOR-GRT-" + DC[2].replace(/[^A-Z0-9]+/g, "-") + "-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;   // every tab opens as the Excel grid (Detail), whatever view was used last
+    P.tabKey = rk;
+    P.tabs = function () {
+      var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
+      return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
+    };
+    register(DC[0], P);
+  })();
+  });
 
   // ── PP SAMPLE DETAILED REPORT (16-Dec-2026, Pinku: "kindly create 2 report and 1 dashboard pp samples on v2pulse
   // https://srm.v2retail.com/operations?tab=pp, same like asn"). Server pulse/modules/mis_pp_explorers.py over
@@ -9375,13 +9676,20 @@
       return t;
     }
     function nm() { return (rk().split(".").pop() || "snowflake table").toUpperCase(); }
+    function picRow(d) { return { GEN_ART: String(d.GEN_ART_NUMBER || "").trim(), GEN_ART_DESC: d.GEN_ART_DESC, NEW_COLOR_CODE: String(d.NEW_COLOR_CODE || "").trim(), ST: d.PIC_STATUS }; }
     var P = Object.assign({}, SHARED, {
       short: "Snowflake table", wideDims: [], storeAttrH: [], storePill: "Levels", prodPill: "Levels",
       grain: "report", allName: "all rows", rowLabel: "Rows",
-      gbyNames: {}, sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""], dimNames: {},
+      gbyNames: {}, sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""], dimNames: { PIC_URL: "PIC URL", PIC_STATUS: "PIC STATUS" },
       notBuilt: "This Snowflake table / view could not be read.",
       sub: "A Snowflake table / view added in CENTRAL-REPORTS, as a MIS explorer: Detail = its rows; Tree = drill down by its text columns with subtotals of the number columns.",
       searchPh: "Jump to a value…",
+      // 23-Dec-2026 (Nikhil: "add one column after CLR, that is the pic column as in the DC report; no hyperlink on CLR"): on an added
+      // table with the generic and the new colour code the server adds PIC_URL - "P" opens the photo popup of the row's generic x
+      // colour (all its old codes, then the new one), red / yellow / default by what the popup will show
+      dimAfter: { PIC_URL: "NEW_COLOR_CODE" }, dimW: { PIC_URL: 46 }, filterAs: PICF.filterAs, filterFmt: PICF.filterFmt, linkCols: { PIC_URL: "P" },
+      picOpen: function (d) { picShow("/api/v1/mis/dc-gen", picRow(d), null); },
+      picPaint: function (a, d) { picPaint(a, picRow(d)); },
       tileKeys: ["As of", "Rows"],
       tiles: function (v, ready, name) {
         return [asOfTile(ready, "last change of the table in Snowflake"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: name }];

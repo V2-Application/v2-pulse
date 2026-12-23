@@ -135,6 +135,8 @@ def include(app):
         from . import mis_stk_plan_div
         app.include_router(mis_stk_plan_div.router)
         app.include_router(mis_stk_plan_div.router_fl)   # 10-Dec-2026: the floor tabs (ST FL DIV, ST FL SUBDIV)
+        for _r in mis_stk_plan_div.routers_copies:   # 22-Dec-2026: CURRENT MRST 1 .. 8 (own layouts)
+            app.include_router(_r)
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("STK PLAN ST DIV tab not loaded")
@@ -301,6 +303,28 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Presentation summary / dashboard not loaded")
+    # VENDOR GRT reports (22-Dec-2026, Pinku; PO COMT > VENDOR GRT): Kolkata DC vendor GRT Excel - detailed (2 tabs), summary,
+    # dashboard over PULSE.V_DC_VENDOR_GRT. Guarded.
+    try:
+        from . import mis_vgrt_explorers
+        for r in mis_vgrt_explorers.routers():
+            app.include_router(r)
+        from . import mis_vgrt_dashboard
+        app.include_router(mis_vgrt_dashboard.router)
+        app.include_router(mis_vgrt_dashboard.sum_router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Vendor GRT reports not loaded")
+    # NEXT 7 DAYS VENDOR MEETING (23-Dec-2026, Pinku; PO COMT > VENDOR MEETING): SRM portal appointments over
+    # PULSE.V_SRM_APPOINTMENTS. Guarded.
+    try:
+        from . import mis_vmeet
+        app.include_router(mis_vmeet.router)
+        from . import mis_vmeet_detail   # VENDOR MEETING DETAILED REPORT (SRM meeting reports)
+        app.include_router(mis_vmeet_detail.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Vendor meeting report not loaded")
     # PP SAMPLE reports (16-Dec-2026, Pinku; PO COMT > PP): detailed (6 tabs), summary, dashboard over BRONZE.SRM_PP_ARTICLE_STATUS. Guarded.
     try:
         from . import mis_pp_explorers

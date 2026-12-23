@@ -3,6 +3,7 @@ DC_MJ_TR ... so that in presets we can add its columns in any report", then "add
 
   DC_MJ_TR   T_DC_MJ_TR   company (all stores) per maj-cat: TD / L7D / L30D / MTD totals, averages, PSF, STR + D0..D30
   ST_MJ_TR   T_ST_MJ_TR   store x maj-cat: TD / L7D / L30D / MTD averages + D0..D30
+  ST_MJ_GEN_CLR_TR / DC_MJ_GEN_CLR_TR   per generic article x new colour: of each store / of the company
 
 D0 = the newest day, D30 = 30 days before. A snapshot job empties and refills each table. To offer another table, add a
 RefTable to TABLES at the bottom (its key columns and measures) and, for a new kind of key, a badge in pages/stmj-explorer.js.
@@ -27,7 +28,7 @@ from datetime import timedelta
 # the key columns of an explorer's table: the first of these present, else the level called so (allocation sheets: C04, C07 ...)
 KEY_COLS = {"MJ": ("MAJ_CAT", "MAJCAT", "MJ", "MAJOR_CATEGORY"), "ST": ("ST_CD", "STORE_CODE", "STORE"),
             # 18-Dec-2026: ST_MJ_GEN_CLR_TR's generic article x new colour (ST-ARTICLE / the ST-MJ-GEN-CLR tables have them)
-            "GEN": ("GEN_ART_NUMBER",), "CLR": ("NEW_COLOR_CODE",)}
+            "GEN": ("GEN_ART_NUMBER", "GEN_ART"), "CLR": ("NEW_COLOR_CODE",)}
 KEY_LABELS = {"MJ": {"MAJCAT", "MJ", "MAJ", "MAJORCATEGORY"}, "ST": {"STCD", "STORE", "STORECODE"}, "GEN": set(), "CLR": set()}
 _SRC_COL = {"MJ": "MAJ_CAT", "ST": "ST_CD", "GEN": "GEN_ART_NUMBER", "CLR": "NEW_COLOR_CODE"}   # the same keys in the snapshots
 _BIG = "1000000000000000"                              # 10^15: above any value, so k * 10^15 + x never meets another key's
@@ -60,8 +61,9 @@ class RefTable:
     """One snapshot table offered as a column family. keys: its canonical keys ("ST", "MJ"); level: the page's badge (LV_BADGE);
     settings / window / day: the measures it has, window and day ones without their "TD " / "D0 " prefix."""
 
-    def __init__(self, key, name, table, level, keys, settings, window, day, more=()):
+    def __init__(self, key, name, table, level, keys, settings, window, day, more=(), of=None):
         self.key, self.name, self.table, self.level, self.keys = key, name, table, level, tuple(keys)
+        self.of = of   # the maj-cat table its PSF is shown as a % of (see pct)
         self.id_prefix, self.px = f"K__{key.upper()}__", f"RF_{key.upper()}_"
         self.spec = (list(settings), list(window), list(day), list(more))
         self._cat = ({}, [], {})   # (parts, groups, by_id) - swapped in one step when the table's columns change
@@ -142,6 +144,8 @@ class RefTable:
             cols = []
             for m in window:
                 c = f"{w} {m}"
+                if c in done:   # already under Fixture / density (L30D AVG-FIX-PER-PC)
+                    continue
                 done.add(c)
                 if not self._has(c):
                     continue
@@ -202,9 +206,26 @@ class RefTable:
         self._cat = (self.parts, self.groups, {c["id"]: c for _g, cols in self.groups for c in cols})
         self._colsig = sig
 
-    def families(self):
+    def pct(self, on=None):
+        """{id: column} of the PSF as a % of the maj-cat's (22-Dec-2026, Nikhil: DFS added TR_<w>__AVG_SALE_PSF_PCT / _GP_PSF_PCT to
+        VW_MIS_ST_MJ_GEN_CLR / VW_MIS_DC_MJ_GEN_CLR): 100 x this table's PSF / the PSF of `of`, both as the group's own. `on`: the
+        keys of the tables attached - none without `of`. "needs" = the two columns it is worked out from (see join)."""
+        if not self.of or (on is not None and self.of.key not in on):
+            return {}
+        out, mine, base = {}, self.by_id, self.of.by_id
+        for w in WINDOWS:
+            for m in ("AVG-SALE-PSF", "AVG-GP-PSF"):
+                a, b = self.id_prefix + _cid(f"{w} {m}"), self.of.id_prefix + _cid(f"{w} {m}")
+                if a in mine and b in base:
+                    out[a + "_PCT"] = {"id": a + "_PCT", "label": f"{w} {m}-PCT", "fmt": "p", "needs": [a, b],
+                                       "sql": f"100 * ({mine[a]['sql']}) / NULLIF({base[b]['sql']}, 0)"}
+        return out
+
+    def families(self, on=None):
+        pct = list(self.pct(on).values())
         return [{"group": f"⤓ {self.name} · {self.name} · {g}", "cols": cols,
-                 "src": {"key": self.key, "name": self.name, "level": self.level}} for g, cols in self._cat[1]]
+                 "src": {"key": self.key, "name": self.name, "level": self.level}}
+                for g, cols in self._cat[1] + ([("PSF % of maj-cat", pct)] if pct else [])]
 
     # ── the newest snapshot ──
     def state(self, read, refresh=False):
@@ -286,8 +307,73 @@ ST_MJ_GEN_CLR_TR = RefTable(
     settings=["AVG_FIXTURE", "AVG_DENSITY", "PER_PC_AREA"], more=["L30D AVG-FIX-PER-PC"],
     window=["PER-AVG-SALE-Q", "PER-AVG-SALE-V", "0001-AVG-STK-Q", "0001-AVG-STK-V", "TTL-AREA", "AVG-GP-PSF", "AVG-SALE-PSF",
             "0001-AVG-STK-PSF", "0001-AVG-STR"],
-    day=())
-TABLES = [DC_MJ_TR, ST_MJ_TR, ST_MJ_GEN_CLR_TR]
+    day=(), of=ST_MJ_TR)
+# 22-Dec-2026 (Nikhil: "add this family also REPORTING.T_DC_MJ_GEN_CLR_TR"): the same measures for the company (all stores)
+DC_MJ_GEN_CLR_TR = RefTable(
+    "dcgctr", "DC_MJ_GEN_CLR_TR", "V2RETAIL.REPORTING.T_DC_MJ_GEN_CLR_TR", "gc", ["MJ", "GEN", "CLR"],
+    settings=["AVG_FIXTURE", "AVG_DENSITY", "PER_PC_AREA"], more=["L30D AVG-FIX-PER-PC"],
+    window=["PER-AVG-SALE-Q", "PER-AVG-SALE-V", "0001-AVG-STK-Q", "0001-AVG-STK-V", "TTL-AREA", "AVG-GP-PSF", "AVG-SALE-PSF",
+            "0001-AVG-STK-PSF", "0001-AVG-STR"],
+    day=(), of=DC_MJ_TR)
+TABLES = [DC_MJ_TR, ST_MJ_TR, ST_MJ_GEN_CLR_TR, DC_MJ_GEN_CLR_TR]
+
+
+# ══ H/V STATUS (TR) (22-Dec-2026, Nikhil: "H/V status column is there" in both views): TR_NOW__HV_STATUS of DFS's
+# VW_MIS_ST_MJ_GEN_CLR / VW_MIS_DC_MJ_GEN_CLR, the same rule and joins - the generic x colour's GP-PSF as % of its maj-cat's; a band
+# only when TD, L7D and L30D are all in it, else NA.
+HV_COL = "HV_STATUS_TR"
+_HV_WINS = ("TD", "L7D", "L30D")
+
+
+HV_ID = "HV_TR__STATUS"
+
+
+def add_hv_column(cat, gc):
+    """22-Dec-2026 (Nikhil: "H/V status column is not there" - looked for it in the Columns dialog): the status as a column of
+    the generic x colour family too, not only a row level. A row's own band; a group of rows with one band shows it, mixed
+    bands blank. fmt "f" = a value column holding a word."""
+    col = {"id": HV_ID, "label": "TR H/V-STATUS", "fmt": "f", "sql": f"IFF(MIN({HV_COL}) = MAX({HV_COL}), MAX({HV_COL}), NULL)"}
+    g = {"group": f"\u2913 {gc.name} \u00b7 {gc.name} \u00b7 H/V status", "cols": [col],
+         "src": {"key": gc.key, "name": gc.name, "level": gc.level}}
+    cat["groups"] = list(cat["groups"]) + [g]
+    cat["byId"] = dict(cat["byId"], **{HV_ID: col})
+    if HV_COL not in cat["cols"]:
+        cat["cols"] = list(cat["cols"]) + [HV_COL]
+
+
+def _band(p):
+    """The band of a GP-PSF % of the maj-cat's (DFS's TR_NOW__HV_STATUS): D <= 25, VV <= 50, V <= 90, N <= 125, H <= 170, HH <= 200, G above."""
+    return ("CASE " + " ".join(f"WHEN {p} <= {n} THEN '{b}'" for n, b in
+                               ((25, "D"), (50, "VV"), (90, "V"), (125, "N"), (170, "H"), (200, "HH"))) + f" WHEN {p} > 200 THEN 'G' END")
+
+
+def _agree(band):
+    """A band only when TD, L7D and L30D are all in it, else NA."""
+    return f"IFF({band['TD']} = {band['L7D']} AND {band['TD']} = {band['L30D']}, {band['TD']}, 'NA')"
+
+
+def hv_ok(gc, read):
+    return bool(gc.state(read) and gc.of.state(read) and all(t._has(f"{w} AVG-GP-PSF") for t in (gc, gc.of) for w in _HV_WINS))
+
+
+def hv_status(gc, read, a, names, mj_keys):
+    """(select term, joins) adding HV_COL to rows aliased `a`; the term NULL and no join while a snapshot cannot be read. gc: the
+    generic x colour table; names: {snapshot key: the rows' column} where they differ; mj_keys: the maj-cat table's row key."""
+    if not hv_ok(gc, read):
+        return f"NULL::VARCHAR AS {HV_COL}", ""
+
+    def snap(t, keys):
+        cols = ", ".join([f"NVL(TRIM({k}), '') AS X_{k}" for k in keys] + [f'"{w} AVG-GP-PSF" AS {w}' for w in _HV_WINS])
+        return (f"(SELECT {cols} FROM {t.table} QUALIFY ROW_NUMBER() OVER (PARTITION BY {', '.join(keys)}"
+                " ORDER BY SNAPSHOT_DATE DESC, LOAD_TS DESC) = 1)")
+
+    def on(h, keys):   # a name with a "." is already qualified (another table of the query: ST-ARTICLE's pm.NEW_COLOR_CODE)
+        ref = {k: names.get(k, k) if "." in names.get(k, k) else f"{a}.{names.get(k, k)}" for k in keys}
+        return " AND ".join(f"{h}.X_{k} = NVL(TRIM({ref[k]}), '')" for k in keys)
+    k1 = [_SRC_COL[k] for k in gc.keys] + ["SEG"]
+    band = {w: _band(f"ROUND(100 * h1.{w} / NULLIF(h2.{w}, 0), 2)") for w in _HV_WINS}
+    return (f"{_agree(band)} AS {HV_COL}",
+            f" LEFT JOIN {snap(gc, k1)} h1 ON {on('h1', k1)} LEFT JOIN {snap(gc.of, mj_keys)} h2 ON {on('h2', mj_keys)}")
 
 
 # ── what the engine calls ──
@@ -305,6 +391,8 @@ def attach(m, levels, read, refresh=False):
 
 
 def join(base, refs, ids):
+    pct = {i: c for t, _on, _st in refs or () for i, c in t.pct().items()}
+    ids = [x for i in ids for x in (pct[i]["needs"] if i in pct else [i])]   # a % needs both tables' columns
     for t, on, st in refs or ():
         base = t.join(base, on, ids, st)
     return base

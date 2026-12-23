@@ -913,7 +913,7 @@ class Explorer:
 
     def __init__(self, *, key, prefix, name, read, connect, meta, source, source_label, levels, presets, cfg_table,
                  default_cols, tile_sql, grain, first_dims, search, rank_sql, sort_re, file_stem, rebuild=None,
-                 pick=None, unique_grain=False, detail_levels=None, level_order=None, lead_dims=None,
+                 pick=None, unique_grain=False, fix_sql=None, detail_levels=None, level_order=None, lead_dims=None,
                  rollup=False, level_extras=None, link_keys=None, link_grain=None, link_rank=None, link_unique=False, link_part=None,
                  link_source=True, link_gate=(), link_parent=False, link_name=None, link_alloc=None, grain_order=None, weigh=None, sort_as=None,
                  sort_rows=None):
@@ -968,6 +968,7 @@ class Explorer:
         #   lead_dims      [(column, label)] shown before the Group by levels' columns on grouped rows (MAX per group)
         #                  and returned per child row by /nodes ("lead"); meant for columns with one value per group,
         #                  e.g. T&A's DEPT / SUB DEPT
+        self.fix_sql = fix_sql or (lambda q: q)   # 22-Dec-2026: a last rewrite of the export's SQL (its read() does the same)
         self.detail_levels, self.level_order = detail_levels, dict(level_order or {})
         # 27-Nov-2026: {column: ORDER BY expression} for the flat rows' tie-break order (e.g. a status in DFS's row order
         # instead of A-Z); opt-in per explorer, the column must be in the rows query (a grain or group-by column)
@@ -1173,9 +1174,11 @@ class Explorer:
                 return ca["val"]
             cat = m["cat"]
             groups, by_id, links = list(cat["groups"]), dict(cat["byId"]), list(m.get("links") or [])
+            got = {t.key for t, _on, _st in refs}
             for t, _on, st in refs:
-                groups += t.families()
+                groups += t.families(got)
                 by_id.update(t.by_id)
+                by_id.update(t.pct(got))
                 links.append({"src": t.key, "name": t.name, "table": t.table, "as_of": st["as_of"], "status": "ok", "level": t.level})
             m2 = dict(m, cat=dict(cat, groups=groups, byId=by_id), links=links, _ref=refs)
             m2["_xl_sig"] = f"{m.get('_xl_sig') or ''}|{sig}"   # in every cache key: a new snapshot is a new answer
@@ -1585,7 +1588,9 @@ class Explorer:
         def meta(refresh: int = 0, ctx: Ctx = Depends(require(VIEW))):
             m = ex.meta_fn(bool(refresh))
             cat = m["cat"] or {"groups": [], "cols": []}
-            strip = [dict({"group": g["group"], "cols": [{k: c[k] for k in ("id", "label", "fmt")} for c in g["cols"]]},
+            # 23-Dec-2026: + "tip" (the column's formula, shown on its heading) when the report gives one
+            strip = [dict({"group": g["group"], "cols": [dict({k: c[k] for k in ("id", "label", "fmt")}, **({"tip": c["tip"]} if c.get("tip") else {}))
+                                                         for c in g["cols"]]},
                           **({"src": g["src"]} if g.get("src") else {}))   # 23-Nov-2026: a linked family names its source
                      for g in cat["groups"]]
             return {"ready": m["ready"], "latest": m["latest"], "history": m["history"],
@@ -1936,9 +1941,16 @@ class Explorer:
             if ow:   # column filters: the rows the grid shows, by their grain (or the Group by levels)
                 gb = ex._group_by(req, cat)
                 gcols = [ex.levels[k][1] for k in gb] if gb else [g for g in ex.grain if g in cat["cols"]]
-                tup = ", ".join(gcols)
-                s_conds = s_conds + [f"({tup}) IN (SELECT {tup} FROM ({inner}){ow})"]
-                s_params = s_params + list(rparams)
+                # 23-Dec-2026 (row_filters: the added Snowflake tables, whose "grain" is just their first 4 columns): a filter on
+                # CLR / PIC URL kept every row of the matching store x division in SUB TOTAL - now the filters go on the rows
+                if getattr(ex, "row_filters", False) and not gb and all(str(f.get("col")) in cat["cols"] for f in req.col_filters or []):
+                    dcs = [c for c, _l in _dims]
+                    hc, hp = _col_conds(req.col_filters, [c for c in cat["cols"] if c not in dcs], dcs)
+                    s_conds, s_params = s_conds + hc, s_params + list(hp)
+                else:
+                    tup = ", ".join(gcols)
+                    s_conds = s_conds + [f"({tup}) IN (SELECT {tup} FROM ({inner}){ow})"]
+                    s_params = s_params + list(rparams)
             same = not ow and not any(v for k, v in (req.filters or {}).items() if k not in g_filt)
             ck = ex._ck("t", m, keys, req.model_dump())
             sids = _calc_sum_ids(req.calcs, calc)
@@ -1952,19 +1964,37 @@ class Explorer:
                 nn, rr = ex.read(q[0], q[1])
                 return {k: _num(v) for k, v in zip(nn, rr[0])} if rr else {}
 
+            # 22-Dec-2026 (Nikhil: "this report also takes a long time"): TOTAL is the whole report (only the time slicer), but
+            # it was cached together with the other slicers, so every new filter ran the company-wide query again (ST-ARTICLE:
+            # 12.8 s, 10 GB) before SUB TOTAL. TOTAL now has its own cache entry without the other slicers / column filters,
+            # and when both are needed they run at the same time.
+            gk = ex._ck("tg", m, keys, req.model_copy(update={"filters": g_filt, "col_filters": [], "page": 1}).model_dump())
+
+            def grand_run():
+                n1, r1 = ex.read(agg(g_conds), g_params)
+                g = {k: _num(v) for k, v in zip(n1, r1[0])} if r1 else {}
+                if sids:
+                    g.update(sums(g_sum))
+                return g
+
+            def sub_run():
+                n2, r2 = ex.read(agg(s_conds), s_params)
+                sb = {k: _num(v) for k, v in zip(n2, r2[0])} if r2 else {}
+                if sids:
+                    sb.update(sums(s_sum))
+                return sb
+
             def run():
                 t0 = time.time()
-                n1, r1 = ex.read(agg(g_conds), g_params)
-                grand = {k: _num(v) for k, v in zip(n1, r1[0])} if r1 else {}
-                if sids:
-                    grand.update(sums(g_sum))
                 if same:
+                    grand = dict(_cached(gk, grand_run))
                     sub = grand
                 else:
-                    n2, r2 = ex.read(agg(s_conds), s_params)
-                    sub = {k: _num(v) for k, v in zip(n2, r2[0])} if r2 else {}
-                    if sids:
-                        sub.update(sums(s_sum))
+                    from concurrent.futures import ThreadPoolExecutor
+                    with ThreadPoolExecutor(max_workers=2) as tp:
+                        fg = tp.submit(_cached, gk, grand_run)
+                        fs = tp.submit(sub_run)
+                        grand, sub = dict(fg.result()), fs.result()
                 return {"grand": grand, "sub": sub, "filtered": not same, "ms": int((time.time() - t0) * 1000)}
             return dict(_cached(ck, run))
         ex.rows_data, ex.totals_data = rows, totals   # also for an explorer's own warm-up (T&A GRC, 19-Nov-2026)
@@ -2002,6 +2032,7 @@ class Explorer:
             import xlsxwriter
             m = ex._ready()
             dims, keys, inner, ow, order, params = ex._rows_sql(req, m)
+            inner = ex.fix_sql(inner)
             cols = [c for c in req.columns if c.get("key") in keys] or [{"key": k, "label": k, "fmt": "dec"} for k in keys
                                                                        if not k.startswith("T_")]
             dl = dict(dims)
@@ -2240,7 +2271,8 @@ class Explorer:
             where = (" WHERE " + " AND ".join(conds)) if conds else ""
             kexpr = f"NVL(NULLIF(TO_VARCHAR({col}), ''), '(blank)')"
             sql = (f"SELECT {kexpr} AS K, {('ANY_VALUE(' + lab_col + ')') if lab_col else 'NULL'} AS L"
-                   f" FROM {ex.source(m['ready'])}{where} GROUP BY 1 ORDER BY"
+                   # 22-Dec-2026: no measure columns - a column-aware source can leave out what only measures need
+                   f" FROM {ex.src_for(m, [])}{where} GROUP BY 1 ORDER BY"
                    f" {ex.level_order.get(req.level) or (ex.rank_sql + ' DESC NULLS LAST, 1')} LIMIT 500")
             ck = ex._ck("v", m, req.model_dump())
             return _cached(ck, lambda: {"values": [{"value": x[0], "label": x[1]} for x in ex.read(sql, params)[1]]})
@@ -2263,7 +2295,7 @@ class Explorer:
                 cond = f"(UPPER(TO_VARCHAR({col})) LIKE %s" + (f" OR UPPER({lab}) LIKE %s)" if lab else ")")
                 params += bparams + ([like, like] if lab else [like])
                 sqls.append(f"(SELECT '{lvl}' AS LV, TO_VARCHAR({col}) AS K, {('ANY_VALUE(' + lab + ')') if lab else 'NULL'} AS L,"
-                            f" {ex.rank_sql} AS S FROM {ex.source(m['ready'])} WHERE {' AND '.join(base + [cond])}"
+                            f" {ex.rank_sql} AS S FROM {ex.src_for(m, [])} WHERE {' AND '.join(base + [cond])}"
                             f" GROUP BY 2 ORDER BY S DESC NULLS LAST LIMIT 8)")
             if not sqls:
                 return {"results": []}

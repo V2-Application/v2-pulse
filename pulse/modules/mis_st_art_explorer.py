@@ -25,6 +25,7 @@ import time
 from datetime import datetime
 
 from .. import db
+from . import mis_ref_tables as ref_tr
 from .mis_explorer_engine import Explorer, make_reader
 from .mis_stmj_explorer import ANCHOR, STORE_ATTRS, STORE_MASTER, TILE_SQL, _catalogue, dated_sql
 from .mis_stmj_explorer import T_DATA as STMJ_TABLE, T_META as STMJ_META
@@ -97,6 +98,8 @@ LEVELS = collections.OrderedDict([
     # 12-Dec-2026 (user): DFS ST-MJ-GEN-CLR's "Article H/V" family - see _hv_join
     ("ART_HV", ("ARTICLE H/V", "ARTICLE_HV", None)),
     ("C_ART", ("C-ART", "C_ART_STATUS", None)),
+    # 22-Dec-2026: TR_NOW__HV_STATUS of VW_MIS_ST_MJ_GEN_CLR (store x generic x colour vs its maj-cat) - see _hv_tr
+    ("HV_TR", ("H/V status (TR, vs maj-cat)", "HV_STATUS_TR", None)),
 ])
 
 
@@ -268,7 +271,10 @@ def _meta(refresh=False):
     ok = next((h for h in hist if h["status"] == "OK"), None)
     cat = _catalogue(TABLE) if ok else None
     if cat:
+        _HV_BUILT["on"] = ref_tr.HV_COL in cat["cols"]   # 22-Dec-2026: worked out by the build (see _hv_tr_build)
         _add_combined(cat, ok)
+        if _HV_BUILT["on"] or ref_tr.hv_ok(ref_tr.ST_MJ_GEN_CLR_TR, _read):
+            ref_tr.add_hv_column(cat, ref_tr.ST_MJ_GEN_CLR_TR)
     val = {"ready": ok, "latest": hist[0] if hist else None, "history": hist[:10], "cat": cat}
     _META_CACHE.update(at=time.time(), val=val)
     return val
@@ -326,8 +332,9 @@ def build(as_of: str | None = None, requested_by: str = "schedule") -> dict:
             log.warning("ST-ARTICLE explorer: store x maj-cat context left out (%s)", e)
         pm_sel, pm_join = _pm_join(set(vcols), set(add))
         hv_sel, hv_join = _hv_join(cur, as_of, set(vcols))   # 12-Dec-2026: ARTICLE H/V + C-ART (DFS ST-MJ-GEN-CLR)
-        pm_join += hv_join
-        pm_sel = ", ".join(x for x in (pm_sel, hv_sel) if x)
+        tr_sel, tr_join = _hv_tr_build(set(vcols), bool(pm_join))   # 22-Dec-2026: TR H/V-STATUS (after pm: its colour)
+        pm_join += hv_join + tr_join
+        pm_sel = ", ".join(x for x in (pm_sel, hv_sel, tr_sel) if x)
         cur.execute(f"CREATE OR REPLACE TABLE {T_DATA}_NEW AS SELECT {sm_sel + ', ' if add else ''}q.*{excl},"
                     f" '{as_of}'::DATE AS AS_OF_DT{jsel}{', ' + pm_sel if pm_sel else ''}"
                     f" FROM ({body}) q"
@@ -639,9 +646,63 @@ def _add_combined(cat, ok):
     _SRC["name"] = V_COMB
 
 
+# H/V STATUS (TR) (22-Dec-2026): read live from the newest trend snapshots, nothing built. Joining ~1 crore store x generic x
+# colour rows to 3.6 crore articles costs seconds, so the FROM only carries a marker (an SQL comment) and the join is put in
+# just for the queries that name the column (grouped by it or filtered on it); every other query is as fast as before.
+_HV_MARK = "/*HV_TR*/"
+# 22-Dec-2026 (Nikhil: TR H/V-STATUS "still showing blank" on the company-wide preset; the live join over all stores ran
+# minutes on the shared warehouse even read from the TR column family): the build works the status out once a day into
+# ST_ART_EXP.HV_STATUS_TR, from the same newest T_ST_MJ_GEN_CLR_TR / T_ST_MJ_TR snapshots and the same rule, so the
+# column and the row level read it like any other column, for any filter or none. The live join below is only for a table
+# built before that (until the next build).
+_HV_BUILT = {"on": False}
+
+
+def _hv_tr_build(vcols, pm):
+    """(select term, joins) adding HV_STATUS_TR to the build's rows q; nothing (logged) when the snapshots cannot be read.
+    The colour comes from the product master join pm when the view has none (see _pm_join)."""
+    if ref_tr.HV_COL in vcols:
+        return "", ""
+    if "NEW_COLOR_CODE" not in vcols and not pm:
+        log.warning("ST-ARTICLE explorer: TR H/V status left out - no new colour code")
+        return "", ""
+    try:
+        if not ref_tr.hv_ok(ref_tr.ST_MJ_GEN_CLR_TR, _read):
+            raise RuntimeError("the T_ST_MJ_GEN_CLR_TR / T_ST_MJ_TR snapshots cannot be read")
+        return ref_tr.hv_status(ref_tr.ST_MJ_GEN_CLR_TR, _read, "q",
+                                {} if "NEW_COLOR_CODE" in vcols else {"NEW_COLOR_CODE": "pm.NEW_COLOR_CODE"},
+                                ["ST_CD", "MAJ_CAT", "SEG"])
+    except Exception as e:  # noqa: BLE001 - the build goes on without the column
+        log.warning("ST-ARTICLE explorer: TR H/V status left out - %s", e)
+        return "", ""
+
+
+def _hv_tr(sql):
+    if _HV_BUILT["on"] or _HV_MARK not in sql or ref_tr.HV_COL not in sql:
+        return sql
+    term, joins = ref_tr.hv_status(ref_tr.ST_MJ_GEN_CLR_TR, _read, "v", {}, ["ST_CD", "MAJ_CAT", "SEG"])
+    return re.sub(r"(\S+) " + re.escape(_HV_MARK), lambda m: f"(SELECT v.*, {term} FROM {m.group(1)} v{joins})", sql)
+
+
+def _hv_blank(sql):
+    """The marker swapped for the source with an empty H/V column: no snapshot join."""
+    return re.sub(r"(\S+) " + re.escape(_HV_MARK), lambda m: f"(SELECT v.*, NULL::VARCHAR AS {ref_tr.HV_COL} FROM {m.group(1)} v)", sql)
+
+
+def _read_x(sql, params=None):
+    # SAFEGUARD (22-Dec-2026, Nikhil: "add the safeguard"): the H/V status over the whole company (no slicer, filter or
+    # drill value - those all come as bound values) joined 3.6 crore articles to both snapshots, read ~10 GB and held the
+    # shared X-Small warehouse for minutes, queueing every other report and the live site. Without any filter the column
+    # stays blank; with one (zone, store, division, maj-cat ...) it is worked out as before.
+    if not _HV_BUILT["on"] and _HV_MARK in sql and ref_tr.HV_COL in sql and not params:
+        log.info("ST-ARTICLE: H/V status left blank - no filter")
+        return _read(_hv_blank(sql), params)
+    return _read(_hv_tr(sql), params)
+
+
 ENGINE = Explorer(
-    key="start", prefix="/api/v1/mis/st-art-explorer", name="ST-ARTICLE Explorer", read=_read, connect=_connect, meta=_meta,
-    source=lambda ready: _SRC["name"], source_label=SRC_VIEW, levels=LEVELS, presets=PRESETS, cfg_table=T_CFG,
+    key="start", prefix="/api/v1/mis/st-art-explorer", name="ST-ARTICLE Explorer", read=_read_x, connect=_connect, meta=_meta,
+    source=lambda ready: f"{_SRC['name']} {_HV_MARK}", fix_sql=_hv_tr, detail_levels=[k for k in LEVELS if k != "HV_TR"], source_label=SRC_VIEW, levels=LEVELS, presets=PRESETS, cfg_table=T_CFG,
     default_cols=DEFAULT_COLS, tile_sql=TILE_SQL, grain=["ST_CD", "ARTICLE_NUMBER"],
     first_dims=[("ST_CD", "Store"), ("ST_NM", "Store name"), ("MAJ_CAT", "Maj-cat"), ("GEN_ART_NUMBER", "Generic article"),
                 ("ARTICLE_DESC", "Article description"), ("ART_STATUS", "Article status"),

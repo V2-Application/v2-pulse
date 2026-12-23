@@ -47,11 +47,17 @@ LAYOUT = [
             F("SEAT MASTER", ["seat-%"]),
             F("SIS RATE MASTER", ["sis-%"]),
             F("UAN MASTER", ["uan-%"]),
+            # 21-Dec-2026 STAFF DRESS (rocards / sdressx "rocard-sdress", filed by the pack itself: HO territory / zone / cluster wise + store
+            # wise, the store sheet also linked in STORE > ST-HR-OPS); 23-Dec-2026 (user): moved from HO into MASTERS
+            F("STAFF DRESS", ["rocard-sdress-%"]),
         ]),
         F("T-CODE", ["navsheet-tcode"]),
         F("MAKER/CHECKER", ["navsheet-makerchecker"]),
         F("PROJECT TRACKER", ["rprj-%", "navsheet-project", "navsheet-project-dashboard"]),
-        F("ISSUE TRACKER", ["riss-%"]),
+        F("ISSUE TRACKER", ["riss-%"], [
+            F("MERCHANDISE ISSUES", ["miss-ho"]),   # Karma All Issues of B&M SUPPORT (miss.py), 23-Dec-2026
+            F("BARCODE ISSUE", ["bci-%"]),   # retail app Barcode Issue: NBC / WBC / BILLING (bci.py); 23-Dec-2026 (user): from REPORT FORMAT
+        ]),
         F("TASK TRACKER", ["rtsk-%"]),
         F("RESOLUTION TRACKER"),
         F("SOP", ["karma-sop-summary", "karma-sop-dashboard"], [
@@ -81,9 +87,6 @@ LAYOUT = [
             F("EMP WISE YN", ["eyn-gap-%"]),
             F("HR DASHBOARD", ["hrd-gap-%"]),
         ]),
-        # 21-Dec-2026: STAFF DRESS (retail app Daily Attendance Summary dress answers; rocards.py "sdress", filed here by the pack itself:
-        # HO territory / zone / cluster wise + store wise, the store sheet also linked in STORE > ST-HR-OPS)
-        F("STAFF DRESS", ["rocard-sdress-%"]),
         F("RETAIL HIERARCHY-STRUCTURE", ["navsheet-departments"]),
         F("REVIEW SCORE CARD"),
         F("STORE REVIVAL"),
@@ -98,6 +101,7 @@ LAYOUT = [
         F("ST-ADMIN-OPS"),
         F("ST-HR-OPS", ["hrd-%", "!hrd-gap-%"]),
         F("ST-INVENTORY-OPS"),
+        F("ISSUE TRACKER", ["miss-store"]),   # MERCHANDISE ISSUES store wise (miss.py), 23-Dec-2026
     ]),
     F("FUNCTION", kids=[
         F("INVENTORY"), F("ADMIN"),
@@ -207,6 +211,40 @@ def seed(cur, rid=None):
         _tidy(cur, None)   # any folder a seed re-made outside the layout before this start
     _link_rp(cur)
     _link_store(cur)
+
+
+# 23-Dec-2026 (user): folders moved to another place of the tree, as they are (their reports, sub-folders and ids kept). Run at the start
+# of seed.run, before the packs file their reports, so a pack finds its folder at the new place and never makes a second one.
+# (folder path, new parent path)
+MOVES = [
+    (["HO", "REPORT FORMAT", "BARCODE ISSUE"], ["HO", "ISSUE TRACKER"]),
+    (["HO", "STAFF DRESS"], ["HO", "MASTERS"]),
+]
+
+
+def move_folders(cur):
+    """MOVES, idempotent: nothing at the old place = done. When the new place already has a folder of that name (a start-up with the
+    new code made it first), the old folder's items not already there go into it, then the old folder is deleted once empty."""
+    for src_path, dst_parent in MOVES:
+        src, dst = _at(cur, src_path), _at(cur, dst_parent)
+        if not src or not dst:
+            continue
+        cur.execute("select id, path from nav.folder where tree = %s and section = 'reports' and not is_archived and parent_id = %s"
+                    " and lower(name) = lower(%s) order by created_at limit 1", (TREE, dst["id"], src_path[-1]))
+        there = cur.fetchone()
+        if not there:
+            new = "%s%s/" % (dst["path"], src["id"])
+            cur.execute("update nav.folder set parent_id = %s, sort_order = (select coalesce(max(sort_order), 0) + 10 from nav.folder"
+                        " where parent_id = %s) where id = %s", (dst["id"], dst["id"], src["id"]))
+            cur.execute("update nav.folder set path = %s || substr(path, %s) where tree = %s and path like %s || '%%'",
+                        (new, len(src["path"]) + 1, TREE, src["path"]))
+            logging.getLogger("pulse").info("Retail Ops: moved folder %s under %s", " > ".join(src_path), " > ".join(dst_parent))
+            continue
+        cur.execute("update nav.item i set folder_id = %s where i.folder_id = %s and not exists (select 1 from nav.item j where"
+                    " j.folder_id = %s and j.kind = i.kind and j.report_id is not distinct from i.report_id and j.url is not distinct from i.url)",
+                    (there["id"], src["id"], there["id"]))
+        cur.execute("delete from nav.item where folder_id = %s", (src["id"],))
+        cur.execute("delete from nav.folder f where f.id = %s and not exists (select 1 from nav.folder g where g.parent_id = f.id)", (src["id"],))
 
 
 RP_TREE = "custom:retailplanning"   # the Retail Planning department (rp_dept.py)
