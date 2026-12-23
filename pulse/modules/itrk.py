@@ -6,7 +6,13 @@ workbook, in the BGV TRACKER REPORT page (pulse/bgvx/index.html: table only, no 
   ALL OVER SUMMARY          stage x PENDING / DONE / HOLD / REJECTED (the Excel's TD block)
   HR RECRUITMENT DASHBOARD  state x INT-1 / INT-2 / INT-3: interviews TD / MTD and SELECTED / REJECTED / HOLD TD / MTD
   INTERVIEW SUMMARY         day wise: handover (BGT) date x round x interviewer: NO. OF CV, PENDING, SELECTED, REJECTED, HOLD
-  PENDING                   the Excel's PENDING sheet: every candidate still in the interview rounds (user, 22-Dec-2026: active + hold)
+  PENDING                   the Excel's PENDING sheet: candidates still in the interview rounds (STATUS active; holds moved to FUTURE
+                            on 23-Dec-2026)
+  FUTURE- HOLD & NOT INT.   the same candidate columns, every candidate on hold (STATUS hold)          (23-Dec-2026)
+  REJECTED                  the same candidate columns, STATUS rejected                                 (23-Dec-2026)
+  DOCUMENTATION             the same candidate columns, handed over to documentation (STATUS handed_over) (23-Dec-2026)
+  The 4 candidate tabs split on the live STATUS, so a candidate is in exactly one of them. The Excel's Sheet1 (a draft with the
+  later PART-5..10 stages) is not a tab.
 
 DATA: live from Snowflake, nothing built or scheduled - V2RETAIL.RETAIL_HUB.IT_CANDIDATES (one row per candidate), IT_STAGES (one row
 per candidate per round: screening, int1, int2, int3, doc), read once per sheet and cached (sopchk.CACHE_SECONDS). The Excel's DOC /
@@ -16,7 +22,8 @@ name is also taken out of HR REMARKS. Columns the tables do not hold (DEPT. / DE
 SM & ASM BGT, SR.MANAGER / MANAGER) are left out.
 
 AGING (the Excel's formula): days from the current round's BGT date to its ACT date, or to today while it is open.
-Library: Reports > Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW > RETAIL INTERVIEW TRACKER (one link). Gate: reports.view."""
+Library: Reports > Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW: RETAIL INTERVIEW TRACKER (One liner, opens ALL OVER
+SUMMARY) and RETAIL INTERVIEW TRACKER - DETAILED (Detailed, opens PENDING; 23-Dec-2026). Gate: reports.view."""
 import time
 
 from fastapi import APIRouter
@@ -160,8 +167,12 @@ AGING = ("CASE c.CURRENT_STAGE WHEN 'int1' THEN DATEDIFF('day', s1.BGT_DATE, COA
          " WHEN 'int3' THEN DATEDIFF('day', s3.BGT_DATE, COALESCE(s3.ACT_DATE, CURRENT_DATE())) END")
 
 
-def _pend_spec():
-    """[(column, SQL)] in the Excel's order (contacts / resume / recording and the columns with no source left out)."""
+_STAGE_NM = "DECODE(c.CURRENT_STAGE, 'int1', 'INT-1', 'int2', 'INT-2', 'int3', 'INT-3', UPPER(c.CURRENT_STAGE))"
+
+
+def _pend_spec(stat):
+    """[(column, SQL)] in the Excel's order (contacts / resume / recording and the columns with no source left out).
+    stat = the sheet's column 19: (heading, SQL) - PENDING / documentation 'FINAL STATUS (PENDING)', the other sheets 'STATUS'."""
     T = "text"
     out = [(_c("S.NO.", cw=55, al="c"), None),
            (_c("ACCOUNTABLE", cw=95), "c.ACCOUNTABLE"), (_c("LOC.CODE", cw=75, al="c"), "c.LOC_CODE"), (_c("LOC.", cw=130), "c.LOCATION"),
@@ -172,8 +183,7 @@ def _pend_spec():
            (_c("E-CODE", T, ["", "", "REFERED BY"], [OR4, OR4, OR4], cw=75, al="c"), "c.REFERRED_BY_ECODE"),
            (_c("APPLIED FOR", T, ["", "DESGN."], [OR4, YEL], cw=85, al="c"), "UPPER(c.APPLIED_FOR)"),
            (_c("SELECTED FOR", T, ["", "DESGN."], [OR4, YEL], cw=85, al="c"), "UPPER(c.SELECTED_FOR)"),
-           (_c("FINAL STATUS (PENDING)", cw=125, al="c", rules=[["eq", "HOLD", "warn"]]),
-            "IFF(c.STATUS = 'hold', 'HOLD', DECODE(c.CURRENT_STAGE, 'int1', 'INT-1', 'int2', 'INT-2', 'int3', 'INT-3', UPPER(c.CURRENT_STAGE)))"),
+           (_c(stat[0], cw=125, al="c", rules=[["eq", "HOLD", "warn"]]), stat[1]),
            (_c("AGING", "num", cw=60, al="c"), AGING),
            (_c("HR REMARKS"), "NULLIF(TRIM(REGEXP_REPLACE(c.HR_REMARKS, ';?\\\\s*Resume file:[^;]*', '')), '')")]
     for i, lab in ((3, "P-COMPANY-3"), (2, "P-COMPANY-2"), (1, "P-COMPANY-1"), (0, "CURRENT COMPANY")):
@@ -221,19 +231,32 @@ def _pend_spec():
     return out
 
 
-def _pend_cols():
-    return _number([c for c, _x in _pend_spec()])
+# the candidate sheets (23-Dec-2026, user: "create the detailed report all tabs"): the Excel's 4 candidate sheets, one tab each,
+# split on the candidate's live STATUS so every candidate is in exactly one tab (user, 23-Dec-2026: every hold goes to FUTURE,
+# PENDING = active only). key -> (STATUS filter, column 19 heading + SQL); the Excel's sheets show the round in column 19.
+_STAT_STAGE = ("STATUS", _STAGE_NM)
+DETAIL = {
+    "PENDING": ("'active'", ("FINAL STATUS (PENDING)", _STAGE_NM)),
+    "FUTURE": ("'hold'", _STAT_STAGE),
+    "REJECTED": ("'rejected'", _STAT_STAGE),
+    "DOC": ("'handed_over'", ("FINAL STATUS (PENDING)", _STAGE_NM)),
+}
 
 
-def _pend_sql():
+def _pend_cols(key="PENDING"):
+    return _number([c for c, _x in _pend_spec(DETAIL[key][1])])
+
+
+def _pend_sql(key="PENDING"):
+    status, stat = DETAIL[key]
     st = ("(SELECT CANDIDATE_ID, STAGE, BGT_DATE, ACT_DATE, OWNER, OWNER_DESG, RESULT, DATA, COALESCE(NULLIF(TRIM(REMARKS), ''), REASON) RMK"
           " FROM %sIT_STAGES)" % RH)
     joins = " ".join("LEFT JOIN %s %s ON %s.CANDIDATE_ID = c.ID AND %s.STAGE = '%s'" % (st, a, a, a, k)
                      for a, k in (("s0", "screening"), ("s1", "int1"), ("s2", "int2"), ("s3", "int3")))
-    exprs = [x for _c2, x in _pend_spec()[1:]]
+    exprs = [x for _c2, x in _pend_spec(stat)[1:]]
     sel = ", ".join("%s AS X%d" % (x, i) for i, x in enumerate(exprs))
-    rows = ("SELECT %s, c.CREATED_ON AS O1, c.CAND_NO AS O2 FROM (SELECT * FROM %sIT_CANDIDATES WHERE STATUS IN ('active', 'hold')) c %s"
-            % (sel, RH, joins))
+    rows = ("SELECT %s, c.CREATED_ON AS O1, c.CAND_NO AS O2 FROM (SELECT * FROM %sIT_CANDIDATES WHERE STATUS IN (%s)) c %s"
+            % (sel, RH, status, joins))
     return _wrap(rows, "O1, O2", ["X%d" % i for i in range(len(exprs))], None, "pe")
 
 
@@ -242,7 +265,7 @@ SPEC = {
     "loaded_at": "",
     "sheets": [
         {"key": "SUMMARY", "sheet": "ALL OVER SUMMARY", "kind": "one", "title": "Interview tracker - all over summary (stage wise)",
-         "link_title": "RETAIL INTERVIEW TRACKER", "table": "", "depth": 2, "store_col": None, "rows": 20, "export": True,
+         "link_title": "RETAIL INTERVIEW TRACKER", "link_q": "view=one", "table": "", "depth": 2, "store_col": None, "rows": 20, "export": True,
          "columns": _sum_cols()},
         {"key": "DASH", "sheet": "HR RECRUITMENT DASHBOARD", "kind": "one", "nolink": True,
          "title": "HR recruitment dashboard - state wise interviews TD / MTD", "table": "", "depth": 4, "store_col": None, "rows": 100,
@@ -250,9 +273,21 @@ SPEC = {
         {"key": "ISUM", "sheet": "INTERVIEW SUMMARY", "kind": "one", "nolink": True,
          "title": "Interview summary - day wise handover", "table": "", "depth": 2, "store_col": None, "rows": 3000, "export": True,
          "columns": _is_cols()},
-        {"key": "PENDING", "sheet": "PENDING", "kind": "detail", "nolink": True,
-         "title": "Pending candidates (in the interview rounds: active + hold)", "table": "", "depth": 4, "store_col": None, "rows": 5000,
-         "export": True, "columns": _pend_cols()},
+        # PENDING carries the library's Detailed link (user, 23-Dec-2026: "i need detailed report in the detailed tab"): it opens the
+        # page on PENDING with every tab, one liner and detailed (user, 23-Dec-2026: "in detailed it should have all tabs"); the One
+        # liner link shows only the 3 summary tabs (view=one)
+        {"key": "PENDING", "sheet": "PENDING", "kind": "detail", "link_title": "RETAIL INTERVIEW TRACKER - DETAILED",
+         "title": "Pending candidates (active in the interview rounds)", "table": "", "depth": 4, "store_col": None, "rows": 5000,
+         "export": True, "columns": _pend_cols("PENDING")},
+        {"key": "FUTURE", "sheet": "FUTURE- HOLD & NOT INTRESTED", "kind": "detail", "nolink": True,
+         "title": "Future - hold & not interested candidates", "table": "", "depth": 4, "store_col": None, "rows": 5000,
+         "export": True, "columns": _pend_cols("FUTURE")},
+        {"key": "REJECTED", "sheet": "REJECTED", "kind": "detail", "nolink": True,
+         "title": "Rejected candidates", "table": "", "depth": 4, "store_col": None, "rows": 5000,
+         "export": True, "columns": _pend_cols("REJECTED")},
+        {"key": "DOC", "sheet": "DOCUMENTATION", "kind": "detail", "nolink": True,
+         "title": "Documentation - candidates handed over after the interviews", "table": "", "depth": 4, "store_col": None,
+         "rows": 5000, "export": True, "columns": _pend_cols("DOC")},
     ],
 }
 
@@ -273,7 +308,9 @@ class ItPack(sopchk.Pack):
         return out
 
     def _src(self, s, d):
-        return {"SUMMARY": _sum_sql, "DASH": _dash_sql, "ISUM": _is_sql, "PENDING": _pend_sql}[s["key"]]()
+        if s["key"] in DETAIL:
+            return _pend_sql(s["key"])
+        return {"SUMMARY": _sum_sql, "DASH": _dash_sql, "ISUM": _is_sql}[s["key"]]()
 
 
 try:
