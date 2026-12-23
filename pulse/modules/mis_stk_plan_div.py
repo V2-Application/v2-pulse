@@ -32,7 +32,8 @@ Excel columns -> source (current month cm = the table's as-of month, e.g. 202612
     STK QTY: MODEL MBQ (see above), <MON> BGT MBQ = L_<cm>__DISPLAY, AUTO L(7D) = D_<cm>__AUTO_DISP_Q,
              TTL STK = K_0001..K_0006 + K_0017 stock Q, 0001 / 0006 / 0017 stock Q
     CONT% = the row's share of its store's total: BGT sale V, MTD sale V, BGT disp Q, 0001 stock Q, AUTO stock (disp) Q, LYSP MBQ
-    CONTB% GAP = 0001 stock share / BGT sale share - 1 and / MTD sale share - 1 (the Excel's BA/AY-1 gave #DIV/0); GAP beyond +/-20%
+    CONTB% GAP = BGT sale share / 0001 stock share - 1 and MTD sale share / 0001 stock share - 1; GAP beyond +/-30% (23-Dec-2026,
+                 FORMAT FOR GAP (1).xlsx; was 0001 share / sale share - 1, +/-20%)
     BGT SALE-V: MTH BGT = MTH TGT = L_<cm>__SALE_BGT_V, PD SALE TGT = MTH BGT / days of the month
     SALE-V ACT: S_TD / S_MTD / S_LAST_7DAYS (AVG and total) / S_LAST_4WEEK (AVG and total) / S_QTR / S_LYSP_SSN /
                 S_LYSP_MONTH __SALE_V; SSN TILL-LM blank; PD SALE ACH% = TD / PD SALE TGT (Excel 1488 / 1734 = 0.858)
@@ -106,6 +107,7 @@ def _source(ready, keys=None):
         f" SUM(u.K_0001__STOCK_Q) OVER ({st}) AS SDH_ST_0001_Q,"
         f" SUM(u.D_{cm}__AUTO_DISP_Q) OVER ({st}) AS SDH_ST_AUTO_Q,"
         f" SUM(u.SDH_LYSP_MBQ) OVER ({st}) AS SDH_ST_LYSP_Q,"
+        f" SUM(u.S_LYSP_MONTH__SALE_Q) OVER ({st}) AS SDH_ST_LYSP_SQ,"
         # the store x floor's row count, installed fixtures and BGT fix (floor tabs: ST-FLR INST GND, INST VS BGT FIX)
         f" COUNT(*) OVER ({sf}) AS SDH_SF_N, MAX(u.SDH_FL_INST) OVER ({sf}) AS SDH_SF_INST,"
         f" SUM(u.D_{cm}__CURR_FIX) OVER ({sf}) AS SDH_SF_BGT_FIX"
@@ -134,8 +136,8 @@ def _pct(num, den):
     return f"IFF(NVL({den}, 0) = 0, 0, ({num}) / ({den}) * 100 - 100)"
 
 
-def _flag(p):
-    return f"IFF(ABS({p}) > 20, 'GAP', '')"
+def _flag(p, lim=20):
+    return f"IFF(ABS({p}) > {lim}, 'GAP', '')"
 
 
 def _share(c, tot):
@@ -174,7 +176,9 @@ def _cols(cm, floor=False):
     PG, PA = "PD-AVG-GP-PSF / ST-GP-PSF", "PD-AVG-GP-PSF / ST-ACH%"
     p_mdl, p_l7d = _pct(bgt, mdl), _pct(bgt, l7d)
     q_mdl, q_auto, q_lysp = _pct(bmbq, mmbq), _pct(bmbq, ambq), _pct(bmbq, lmbq)
-    cb_bgt, cb_mtd = _pct(sh_0001, sh_bgt), _pct(sh_0001, sh_mtd)
+    # 23-Dec-2026 (user, Excel "FORMAT FOR GAP (1)": CONTB% = CONT% SALE / CONT% 0001 STK, GAP beyond +/-30%; user chose ratio - 1):
+    # sale share / 0001 stock share - 1 (was 0001 share / sale share - 1, GAP beyond +/-20%)
+    cb_bgt, cb_mtd = _pct(sh_bgt, sh_0001), _pct(sh_mtd, sh_0001)
     return [
         ("ST-FLR INST GND", "SD_FLR_INST", "ST-FLR\nINST\nGND", "x", inst),
         (F, "SD_MDL_GND", "ST\nMDL\nGND", "x", mdl),
@@ -210,16 +214,17 @@ def _cols(cm, floor=False):
         (K, "SD_STK_0001", "0001", "q", _s("K_0001__STOCK_Q")),
         (K, "SD_STK_0006", "0006", "q", _s("K_0006__STOCK_Q")),
         (K, "SD_STK_0017", "0017", "q", _s("K_0017__STOCK_Q")),
+        (K, "SD_LYSP_SALE_Q", "LYSP\nSALE-Q", "q", _s("S_LYSP_MONTH__SALE_Q")),   # 23-Dec-2026: Excel STK QTY > LYSP SALE-Q (for CONT% LYSP SALE-Q)
         (C, "SD_CT_BGT_V", "SALE\nBGT-V", "p", sh_bgt),
         (C, "SD_CT_MTD_V", "SALE\nMTD-V", "p", sh_mtd),
         (C, "SD_CT_BGT_DISP", "BGT\nDISP-Q", "p", _share(f"L_{cm}__DISPLAY", "SDH_ST_BGT_DISP")),
         (C, "SD_CT_0001_Q", "0001\nSTK-Q", "p", sh_0001),
         (C, "SD_CT_AUTO_Q", "AUTO\nSTK-Q", "p", _share(f"D_{cm}__AUTO_DISP_Q", "SDH_ST_AUTO_Q")),
-        (C, "SD_CT_LYSP_Q", "LYSP\nSTK-Q", "p", _share("SDH_LYSP_MBQ", "SDH_ST_LYSP_Q")),
+        (C, "SD_CT_LYSP_Q", "LYSP\nSALE-Q", "p", _share("S_LYSP_MONTH__SALE_Q", "SDH_ST_LYSP_SQ")),   # 23-Dec-2026: was LYSP MBQ
         (CB, "SD_CB_BGT", "BGT SALE VS ACT\nSTK CONTB%", "p", cb_bgt),
-        (CB, "SD_CB_BGT_F", "BGT SALE VS ACT\nSTK CONTB%-GAP", "t", _flag(cb_bgt)),
+        (CB, "SD_CB_BGT_F", "BGT SALE VS ACT\nSTK CONTB%-GAP", "t", _flag(cb_bgt, 30)),
         (CB, "SD_CB_MTD", "MTD SALE VS ACT\nSTK 0001 CONTB%", "p", cb_mtd),
-        (CB, "SD_CB_MTD_F", "MTD SALE VS ACT\nSTK 0001 CONTB%-GAP", "t", _flag(cb_mtd)),
+        (CB, "SD_CB_MTD_F", "MTD SALE VS ACT\nSTK 0001 CONTB%-GAP", "t", _flag(cb_mtd, 30)),
         (B, "SD_PD_TGT", "PD\nSALE\nTGT", "v", pd_tgt),
         (B, "SD_MTH_TGT", "MTH\nTGT", "v", _s(f"L_{cm}__SALE_BGT_V")),
         (B, "SD_MTH_BGT", "MTH\nBGT", "v", _s(f"L_{cm}__SALE_BGT_V")),
@@ -250,6 +255,80 @@ def _cols(cm, floor=False):
     ]
 
 
+# 23-Dec-2026 (user: "if I hover on any column or click, I can see the formula"): the formula of each column, shown on its
+# heading (hover, or the heading's fx icon). {m} = the report month's field suffix (e.g. 202612), {mon} = its name (DEC).
+_TIPS = {
+    "SD_FLR_INST": "ST-FLR INST GND = installed gondolas of the store (one value per store, never added across its rows)\nsource: DFS MRST ST-FLR installed fix (Z_NOW__FLR_INSTALLED_FIX); floor tabs: SP Live installed fix of the floor",
+    "SD_MDL_GND": "ST MDL GND = SUM(model fixtures)\nsource: DFS Disp vs Sale MODEL_FIX (D_{m}__MODEL_FIX)",
+    "SD_BGT_FIX": "TTL BGT FIX-MTH = SUM(store BGT fixtures of {mon})\nsource: DFS Disp vs Sale CURR_FIX (D_{m}__CURR_FIX)",
+    "SD_BGT_FRESH": "FRESH GND - no source yet (blank)", "SD_BGT_CART": "C_ART GND - no source yet (blank)",
+    "SD_BGT_BSFIX": "BS_FIX GND - no source yet (blank)",
+    "SD_ALC_GND": "ALC GND = SUM(allocated gondolas)\nsource: DFS Plan Store Live GANDOLA (L_{m}__GANDOLA)",
+    "SD_AUTO_TD": "AUTO-GND TD = SUM(auto fixtures, month to date)\nsource: L_{m}__AUTO_FIX_MTD",
+    "SD_AUTO_L7D": "AUTO-GND L-7D = SUM(auto fixtures, last 7 days)\nsource: L_{m}__AUTO_FIX_L7D",
+    "SD_AUTO_L4W": "AUTO-GND L-4WK = SUM(auto fixtures, last 30 days)\nsource: L_{m}__AUTO_FIX_L30D",
+    "SD_LYSP_BGT": "LYSP-GND BGT = SUM(LYSP fixtures of {mon})\nsource: PULSE.V_RPT_DISPLAY_GAP FIX_LYSP",
+    "SD_LYSP_AUTO": "LYSP-GND AUTO - no source yet (blank)",
+    "SD_ACT_TTL": "TTL-ACT GONDOLA - no source yet (blank)", "SD_ACT_FRESH": "ACT FRESH GND - no source yet (blank)",
+    "SD_ACT_CART": "ACT C_ART GND - no source yet (blank)", "SD_ACT_BSFIX": "ACT BS_FIX GND - no source yet (blank)",
+    "SD_GAP_MDL": "BGT VS MODEL-FIX = TTL BGT FIX-MTH - ST MDL GND",
+    "SD_GAP_MDL_PCT": "BGT VS MODEL-G/D% = TTL BGT FIX-MTH / ST MDL GND - 1 (0 when ST MDL GND is 0)",
+    "SD_GAP_L7D": "BGT VS AUTO(L7D)-FIX = TTL BGT FIX-MTH - AUTO-GND L-7D",
+    "SD_GAP_L7D_PCT": "BGT VS AUTO(L7D)-G/D% = TTL BGT FIX-MTH / AUTO-GND L-7D - 1 (0 when AUTO L-7D is 0)",
+    "SD_INST_VS_BGT": "INST GONDOLA VS BGT FIX = ST-FLR INST GND - the store's total TTL BGT FIX-MTH (floor tabs: the floor's)",
+    "SD_QG_MDL": "BGT VS MODEL QTY GAP = {mon} BGT MBQ / MODEL MBQ - 1 (0 when MODEL MBQ is 0)",
+    "SD_QG_MDL_F": "GAP when BGT VS MODEL QTY GAP is above +20% or below -20%",
+    "SD_QG_AUTO": "BGT VS AUTO QTY GAP = {mon} BGT MBQ / AUTO L(7D) - 1 (0 when AUTO L(7D) is 0)",
+    "SD_QG_AUTO_F": "GAP when BGT VS AUTO QTY GAP is above +20% or below -20%",
+    "SD_QG_LYSP": "BGT VS LYSP QTY GAP = {mon} BGT MBQ / LYSP MBQ - 1 (0 when LYSP MBQ is 0)",
+    "SD_QG_LYSP_F": "GAP when BGT VS LYSP QTY GAP is above +20% or below -20%",
+    "SD_MDL_MBQ": "MODEL MBQ = SUM(model fixtures x BGT MBQ / BGT fixtures) per store x maj-cat (no model MBQ feed)",
+    "SD_BGT_MBQ": "{mon} BGT MBQ = SUM(budget display qty)\nsource: DFS Plan Store Live DISPLAY (L_{m}__DISPLAY)",
+    "SD_AUTO_MBQ": "AUTO L(7D) = SUM(auto display qty)\nsource: DFS Disp vs Sale AUTO_DISP_Q (D_{m}__AUTO_DISP_Q)",
+    "SD_TTL_STK": "TTL STK (1 TO 06+17) = SUM(stock Q of 0001 + 0002 + 0003 + 0004 + 0005 + 0006 + 0017)",
+    "SD_STK_0001": "0001 = SUM(0001 stock Q)", "SD_STK_0006": "0006 = SUM(0006 stock Q)", "SD_STK_0017": "0017 = SUM(0017 stock Q)",
+    "SD_LYSP_SALE_Q": "LYSP SALE-Q = SUM(sale Q of the same month last year)\nsource: ST-MJ S_LYSP_MONTH__SALE_Q",
+    "SD_CT_BGT_V": "CONT% SALE BGT-V = MTH BGT of the row / MTH BGT of the whole store\n(Excel: =IFERROR([MTH BGT] / SUMIFS([MTH BGT], [ST CD], this [ST CD]), 0))",
+    "SD_CT_MTD_V": "CONT% SALE MTD-V = MTD sale V of the row / MTD sale V of the whole store\n(Excel: =IFERROR([MTD] / SUMIFS([MTD], [ST CD], this [ST CD]), 0))",
+    "SD_CT_BGT_DISP": "CONT% BGT DISP-Q = {mon} BGT MBQ of the row / {mon} BGT MBQ of the whole store\n(Excel: =IFERROR([{mon} BGT MBQ] / SUMIFS([{mon} BGT MBQ], [ST CD], this [ST CD]), 0))",
+    "SD_CT_0001_Q": "CONT% 0001 STK-Q = 0001 stock Q of the row / 0001 stock Q of the whole store\n(Excel: =IFERROR([0001 STK] / SUMIFS([0001 STK], [ST CD], this [ST CD]), 0))",
+    "SD_CT_AUTO_Q": "CONT% AUTO STK-Q = AUTO L(7D) of the row / AUTO L(7D) of the whole store\n(Excel: =IFERROR([AUTO L(7D)] / SUMIFS([AUTO L(7D)], [ST CD], this [ST CD]), 0))",
+    "SD_CT_LYSP_Q": "CONT% LYSP SALE-Q = LYSP SALE-Q of the row / LYSP SALE-Q of the whole store\n(Excel: =IFERROR([LYSP SALE-Q] / SUMIFS([LYSP SALE-Q], [ST CD], this [ST CD]), 0))",
+    "SD_CB_BGT": "BGT SALE VS ACT STK CONTB% = CONT% SALE BGT-V / CONT% 0001 STK-Q - 1 (0 when CONT% 0001 STK-Q is 0)\n(Excel: =IFERROR([CONT% SALE BGT-V] / [CONT% 0001 STK-Q], 0), shown as ratio - 1)",
+    "SD_CB_BGT_F": "GAP when BGT SALE VS ACT STK CONTB% is above +30% or below -30%",
+    "SD_CB_MTD": "MTD SALE VS ACT STK 0001 CONTB% = CONT% SALE MTD-V / CONT% 0001 STK-Q - 1 (0 when CONT% 0001 STK-Q is 0)\n(Excel: =IFERROR([CONT% SALE MTD-V] / [CONT% 0001 STK-Q], 0), shown as ratio - 1)",
+    "SD_CB_MTD_F": "GAP when MTD SALE VS ACT STK 0001 CONTB% is above +30% or below -30%",
+    "SD_PD_TGT": "PD SALE TGT = MTH BGT / days in {mon}",
+    "SD_MTH_TGT": "MTH TGT = SUM(sale BGT V of {mon})\nsource: DFS Plan Store Live SALE_BGT_V (L_{m}__SALE_BGT_V)",
+    "SD_MTH_BGT": "MTH BGT = SUM(sale BGT V of {mon})\nsource: DFS Plan Store Live SALE_BGT_V (L_{m}__SALE_BGT_V)",
+    "SD_S_TD": "TD = SUM(sale V of the as-of day)", "SD_S_MTD": "MTD = SUM(sale V month to date)",
+    "SD_S_AVG_L7D": "AVG L-7D = SUM(average daily sale V of the last 7 days)",
+    "SD_S_AVG_L4W": "AVG L-4WK = SUM(average daily sale V of the last 4 weeks)",
+    "SD_S_L7D": "L-7D = SUM(sale V of the last 7 days)", "SD_S_L4W": "L-4WK = SUM(sale V of the last 4 weeks)",
+    "SD_S_QTR": "QTR TILL-DT = SUM(sale V quarter to date)", "SD_S_SSN_LM": "SSN TILL-LM - no source yet (blank)",
+    "SD_S_LYSP_SSN": "LYSP SSN = SUM(sale V of the same season last year)",
+    "SD_S_LYSP_MTH": "LYSP MTH = SUM(sale V of the same month last year)",
+    "SD_PD_ACH": "PD SALE ACH% = TD sale V / PD SALE TGT",
+    "SD_STR_TD": "TD STR = 1+6 sell-through of the day; a group = sale-weighted average of its rows' STR\nsource: DFS day trend VW_DT_ST_MJ_TR (TD 0001-AVG-STR)",
+    "SD_STR_L7D": "L-7D STR = 1+6 sell-through, last 7 days; a group = sale-weighted average\nsource: DFS day trend VW_DT_ST_MJ_TR (L7D)",
+    "SD_STR_L4W": "L-4WK STR = 1+6 sell-through, last 30 days; a group = sale-weighted average\nsource: DFS day trend VW_DT_ST_MJ_TR (L30D)",
+    "SD_GP_BGT": "BGT-GP AVG-PSF - no source yet (blank)",
+    "SD_GP_TD": "TD GP PSF = SUM(GM V) / SUM(area in sq ft), as-of day\nsource: DFS day trend VW_DT_ST_MJ_TR",
+    "SD_GP_L7D": "L-7D GP PSF = SUM(average GM V) / SUM(area), last 7 days",
+    "SD_GP_L4W": "L-4WK GP PSF = SUM(average GM V) / SUM(area), last 30 days",
+    "SD_STGP_TD": "ST-GP-PSF TD = the whole store's GM V / the whole store's area (as-of day)",
+    "SD_STGP_L7D": "ST-GP-PSF L-7D = the whole store's GM V / area, last 7 days",
+    "SD_STGP_L4W": "ST-GP-PSF L-4WK = the whole store's GM V / area, last 30 days",
+    "SD_STACH_TD": "ST-ACH% TD = TD GP PSF / ST-GP-PSF TD", "SD_STACH_L7D": "ST-ACH% L-7D = L-7D GP PSF / ST-GP-PSF L-7D",
+    "SD_STACH_L4W": "ST-ACH% L-4WK = L-4WK GP PSF / ST-GP-PSF L-4WK",
+}
+
+
+def tip_of(cid, cm):
+    t = _TIPS.get(cid)
+    return t.format(m=cm, mon=_MON[int(cm[4:]) - 1]) if t else None
+
+
 _CAT = {False: {"key": None, "val": None}, True: {"key": None, "val": None}}
 
 
@@ -265,7 +344,7 @@ def _catalogue(base, ready, floor=False):
     for band, cid, lab, fmt, sql in _cols(cm, floor):
         if not gl or gl[-1]["group"] != band:
             gl.append({"group": band, "cols": []})
-        gl[-1]["cols"].append({"id": cid, "label": lab, "fmt": fmt, "sql": sql})
+        gl[-1]["cols"].append({"id": cid, "label": lab, "fmt": fmt, "sql": sql, "tip": tip_of(cid, cm)})
     phys = list(base["cols"]) + ["STK_FLR", "STK_SSN"]
     val = {"groups": gl, "byId": {c["id"]: c for g in gl for c in g["cols"]}, "cols": phys}
     cache.update(key=(cm, id(base)), val=val)
@@ -326,7 +405,23 @@ class _StkPlanDiv(Explorer):
                     have.insert(have.index(nxt[0]) if nxt else len(have), k)
             ph["cols"] = have
             layout["groups"] = groups
-        return dict(own, labels=labels, layout=layout)
+        # 23-Dec-2026: LYSP SALE-Q (STK QTY, Excel AW) is new - a set saved before it existed gets it after 0017 (column list,
+        # order and heading block); a set saved later keeps whatever the admin chose
+        cols = list(own.get("cols") or [])
+        if str(own.get("updated_at") or "") < "2026-12-24" and "SD_LYSP_SALE_Q" not in cols and "SD_STK_0017" in cols:
+            cols.insert(cols.index("SD_STK_0017") + 1, "SD_LYSP_SALE_Q")
+            order = list(layout.get("order") or [])
+            if "SD_STK_0017" in order and "SD_LYSP_SALE_Q" not in order:
+                order.insert(order.index("SD_STK_0017") + 1, "SD_LYSP_SALE_Q")
+                layout["order"] = order
+            groups = [dict(g) for g in layout.get("groups") or []]
+            for g in groups:
+                gc = list(g.get("cols") or [])
+                if "SD_STK_0017" in gc and "SD_LYSP_SALE_Q" not in gc:
+                    gc.insert(gc.index("SD_STK_0017") + 1, "SD_LYSP_SALE_Q")
+                    g["cols"] = gc
+            layout["groups"] = groups
+        return dict(own, cols=cols, labels=labels, layout=layout)
 
 
 ENGINE = _StkPlanDiv(
