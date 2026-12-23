@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     db_pool_max: int = 20
     # Dashboard queries on the Pulse Mart copies get their own pool (db.query_pool), per API process. When all
     # of it is busy for db_query_wait_s seconds the click is answered by Snowflake instead (not counted as a
-    # mart failure). Postgres max_connections is 100: 2 API x (20 + 6) + worker (20 + 6) = 78.
+    # mart failure). 23-Dec-2026: 4 API processes (deploy\run-api.bat) x (20 + 6) + worker (20 + 6) + dev server
+    # (20 + 6) = 156 at most; production max_connections is 500 (postgresql.auto.conf).
     db_query_pool_max: int = 6
     db_query_wait_s: float = 10
 
