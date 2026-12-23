@@ -5011,7 +5011,7 @@
 (function () {
   "use strict";
   var APP = ["mdm-rsa-all", "mdm-rsa-all-gap", "mdm-rsa-atr-all"], GM = ["mdm-rsa-gm", "mdm-rsa-gm-gap", "mdm-rsa-gm-atr"];
-  var NOM = ["mdm-nominated-article"];   // NOMINATED ARTICLE REPORT (23-Dec user): MENS / LADIES / KIDS on its DIVISION column, no GM
+  var NOM = ["mdm-nominated-article", "mdm-nom-art-gap"];   // NOMINATED ARTICLE REPORT + GAP REPORT (23-Dec user): MENS / LADIES / KIDS on its DIVISION column, no GM
   var TABS = ["MENS", "LADIES", "KIDS", "GM"], queued = false, seen = null;
   function code() { var m = /^\/masters\/view\/([a-z0-9-]+)\/?$/.exec(location.pathname); return m && (APP.indexOf(m[1]) >= 0 || GM.indexOf(m[1]) >= 0 || NOM.indexOf(m[1]) >= 0) ? m[1] : null; }
   function filters() { try { var a = JSON.parse(new URLSearchParams(location.search).get("f") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
