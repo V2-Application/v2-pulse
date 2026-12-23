@@ -133,6 +133,19 @@ def _num(v):
         return None
 
 
+def _subcat(r):
+    return " ".join(str(r.get("C011") or "").split()).upper() or "(BLANK)"
+
+
+def _subcats(rows):
+    """The SUB CAT values of these issues, most issues first (the SUB CAT columns, in this order)."""
+    n = {}
+    for r in rows:
+        k = _subcat(r)
+        n[k] = n.get(k, 0) + 1
+    return sorted(n, key=lambda k: (-n[k], k))
+
+
 def _stats(rows):
     """All Issues' figures: TOTAL, PENDING, IN PROGRESS, COMPLETED, OVERAGED (>2 DAYS), DONE %, AVG AGE (OPEN)."""
     c = {"TOTAL": len(rows), "PENDING": 0, "IN PROGRESS": 0, "COMPLETED": 0, "OVERAGED": 0}
@@ -149,6 +162,11 @@ def _stats(rows):
                 if a > 2:
                     c["OVERAGED"] += 1
     c["DONE %"] = (c["COMPLETED"] / c["TOTAL"]) if c["TOTAL"] else None
+    sc = {}   # 23-Dec-2026 (user): issues per SUB CAT (C011)
+    for r in rows:
+        k = _subcat(r)
+        sc[k] = sc.get(k, 0) + 1
+    c["SC"] = sc
     c["AVG AGE (OPEN)"] = round(sum(ages) / len(ages), 1) if ages else None
     return c
 
@@ -197,6 +215,7 @@ def data(view: str = "HO", frm: str = "", to: str = "", h: str = "", lvl: str = 
     lvl = lvl.upper() if lvl.upper() in LEVELS[v] else LEVELS[v][0]
     f, t, rows = _get(frm, to, h, ctx)
     return {"view": v, "from": f.isoformat(), "to": t.isoformat(), "level": lvl, "stats": _stats(rows), "by": _by(rows, lvl),
+            "subcats": _subcats(rows),
             "rows": [[r.get(c) for _, c, _ in COLS] for r in rows]}
 
 
@@ -212,6 +231,7 @@ def export(view: str = "HO", frm: str = "", to: str = "", h: str = "", ctx: Ctx 
     wb = openpyxl.Workbook()
     bold, fill = Font(bold=True), PatternFill("solid", fgColor="E8EDF3")
     first = True
+    scs = _subcats(rows)
     for lvl in LEVELS[v]:
         ws = wb.active if first else wb.create_sheet()
         first = False
@@ -219,15 +239,15 @@ def export(view: str = "HO", frm: str = "", to: str = "", h: str = "", ctx: Ctx 
         ws.append(["MERCHANDISE ISSUES (B&M SUPPORT) - %s wise" % lvl.lower(), "%s to %s" % (f.isoformat(), t.isoformat())])
         ws.append([])
         keys = ["STORE", "STORE NAME", "TERRITORY", "ZONE", "CLUSTER"] if lvl == "STORE" else [lvl]
-        ws.append(keys + [FIG_LABEL.get(k, k) for k in FIGS])
+        ws.append(keys + [FIG_LABEL.get(k, k) for k in FIGS] + scs)
         for c in ws[3]:
             c.font, c.fill = bold, fill
         s = _stats(rows)
-        ws.append(["TOTAL"] + [""] * (len(keys) - 1) + [s[k] for k in FIGS])
+        ws.append(["TOTAL"] + [""] * (len(keys) - 1) + [s[k] for k in FIGS] + [s["SC"].get(k, 0) for k in scs])
         for c in ws[4]:
             c.font = bold
         for b in _by(rows, lvl):
-            ws.append(b["key"] + [b["stats"][k] for k in FIGS])
+            ws.append(b["key"] + [b["stats"][k] for k in FIGS] + [b["stats"]["SC"].get(k) or None for k in scs])
         ws.freeze_panes = "B4"
     ws = wb.create_sheet("ISSUES")
     ws.append([n for n, _, _ in COLS])

@@ -184,9 +184,9 @@ _MISS_F = [("T", "true"), ("PEN", "C003 = 'Pending'"), ("WIP", "C003 = 'In Progr
            ("OVA", "C003 in ('Pending', 'In Progress') and try_to_number(C019) > 2")]
 SQL["miss"] = ("upper(trim(C004))", "with m as (select max(try_to_date(C002, 'DD-Mon-YYYY')) L from " + MISS + "),"
                                     " t as (select *, try_to_date(C002, 'DD-Mon-YYYY') D from " + MISS + " where C006 = 'B&M SUPPORT')"
-                                    " select upper(trim(C004)) ST, to_varchar(max(m.L)) L, " + ", ".join(
+                                    " select upper(trim(C004)) ST, coalesce(nullif(upper(trim(C011)), ''), '(BLANK)') SC, to_varchar(max(m.L)) L, " + ", ".join(
     "count_if(D = m.L and %s) TD_%s, count_if(%s) MTD_%s" % (c, f, c, f) for f, c in _MISS_F) +
-    " from t, m where D between date_trunc('month', m.L) and m.L and %s group by 1")
+    " from t, m where D between date_trunc('month', m.L) and m.L and %s group by 1, 2")   # 23-Dec-2026: a row per store and SUB CAT (card tab)
 SQL["active"] = ("upper(trim(ST_CD))","select upper(trim(ST_CD)) ST, max(upper(trim(ST_STATUS))) S from " + STM + " where %s group by 1")
 KEYS = {"miss": "ST", "bci": "STORE_CODE", "sdress": "ST_CD", "trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
 ACCESS = {"mrst": (MRST, "MRST one liner"), "cart": (CART, "C-article report"), "trf0617": (CART, "C-article report"), "cstr": (CART, "C-article report"), "ssn": (HERO, "hero sales report"),

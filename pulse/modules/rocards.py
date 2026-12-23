@@ -350,7 +350,7 @@ CARDS = {
               "note": "Karma checklists SCORECARD FOR CM / ZM (PULSE.V_RODASH_MGR_SCORECARD), this month (IST), last month alongside. A scorecard is "
                       "placed by its store, else its cluster / zone, else its manager as the store master's CM / zonal head; one not placed counts "
                       "in TOTAL only. BGT = clusters (CM) and zones (ZM) in scope. Store wise = scorecards filed with a store code."},
-    "sdress": {"title": "STAFF DRESS", "per_store": _sdress, "src": ("sdress",), "text": _sdress_text, "folder": "/HO/STAFF DRESS",
+    "sdress": {"title": "STAFF DRESS", "per_store": _sdress, "src": ("sdress",), "text": _sdress_text, "folder": "/HO/MASTERS/STAFF DRESS",
                "text_cols": [("L_FE", "FILLED BY E-CODE"), ("L_FN", "FILLED BY NAME"), ("L_FD", "FILLED BY DESIG")],
                "cols": [_m("B", "STORES (BGT)", f="B", grp="TD"), _m("F", "STORES FILLED", f="F", grp="TD"),
                         _m("FP", "FILLED %", "pct", calc=_r("F", "B"), grp="TD"),
