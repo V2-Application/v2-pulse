@@ -224,10 +224,7 @@ def seed(cur):
     # has the page - it appears when the deployed server starts
     if (os.environ.get("PULSE_SKIP_DEPLOY_FOLDERS") or "").strip() == "1":
         return
-    cur.execute("select id from nav.folder where tree = 'custom:pocomt' and section = 'reports' and parent_id is null"
-                " and lower(name) = 'vendor meeting' and not is_archived order by created_at limit 1")
-    f = cur.fetchone()
-    if not f:
+    if not vm_folder(cur, "APPOINTMENT"):
         return
     for code, name, url, matrix, sort, desc, tags in REPORTS:
         cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
@@ -237,6 +234,41 @@ def seed(cur):
                     # server opens it to everyone
                     " matrix = excluded.matrix, audience_roles = '{}' returning id", (code, name, desc, url, tags, matrix))
         rid = cur.fetchone()["id"]
-        cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (f["id"], rid))
-        if not cur.fetchone():
-            cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s, 'report', %s, %s)", (f["id"], rid, sort))
+        file_card(cur, rid, "APPOINTMENT", sort)
+
+
+# 23-Dec-2026: PO COMT > VENDOR MEETING has two sub-folders (user): APPOINTMENT (what is booked: NEXT 7 DAYS) and MEETING
+# (what happened: the DETAILED REPORT). Each card lives only in its sub-folder; a copy left in the parent is taken out.
+SUBFOLDERS = {"APPOINTMENT": ("Vendor appointments booked in the SRM portal", 10), "MEETING": ("Vendor meetings held at HO (SRM meeting reports)", 20)}
+
+
+def vm_folder(cur, sub):
+    """The VENDOR MEETING sub-folder `sub` (made once). Returns (parent id, sub-folder id), or None when VENDOR MEETING is missing."""
+    import uuid
+    cur.execute("select id, path from nav.folder where tree = 'custom:pocomt' and section = 'reports' and parent_id is null"
+                " and lower(name) = 'vendor meeting' and not is_archived order by created_at limit 1")
+    p = cur.fetchone()
+    if not p:
+        return None
+    cur.execute("select id from nav.folder where section = 'reports' and parent_id = %s and lower(name) = lower(%s) and not is_archived"
+                " order by created_at limit 1", (p["id"], sub))
+    f = cur.fetchone()
+    if f:
+        return p["id"], f["id"]
+    desc, sort = SUBFOLDERS[sub]
+    fid = uuid.uuid4()
+    cur.execute("insert into nav.folder (id, tree, parent_id, name, description, path, sort_order) values (%s,%s,%s,%s,%s,%s,%s)",
+                (fid, "custom:pocomt", p["id"], sub, desc, "%s%s/" % (p["path"], fid), sort))
+    return p["id"], fid
+
+
+def file_card(cur, rid, sub, sort):
+    """File report `rid` in VENDOR MEETING > `sub` once, and take it out of the VENDOR MEETING folder itself."""
+    ids = vm_folder(cur, sub)
+    if not ids:
+        return
+    parent, fid = ids
+    cur.execute("delete from nav.item where folder_id = %s and report_id = %s", (parent, rid))
+    cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (fid, rid))
+    if not cur.fetchone():
+        cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s, 'report', %s, %s)", (fid, rid, sort))

@@ -23,6 +23,7 @@ from fastapi import APIRouter, Depends, Response
 from ..iam.context import Ctx
 from ..web import require
 from .mis_explorer_engine import make_reader
+from .mis_vmeet import file_card, vm_folder
 
 SRC = "V2RETAIL.PULSE.V_SRM_APPT_MEETINGS"
 API = "/api/v1/mis/vmeet-report"
@@ -258,10 +259,7 @@ def seed(cur):
     import os
     if (os.environ.get("PULSE_SKIP_DEPLOY_FOLDERS") or "").strip() == "1":
         return
-    cur.execute("select id from nav.folder where tree = 'custom:pocomt' and section = 'reports' and parent_id is null"
-                " and lower(name) = 'vendor meeting' and not is_archived order by created_at limit 1")
-    f = cur.fetchone()
-    if not f:
+    if not vm_folder(cur, "MEETING"):
         return
     for code, name, url, matrix, sort, desc, tags in REPORTS:
         cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
@@ -269,6 +267,4 @@ def seed(cur):
                     " on conflict (code) do update set name = excluded.name, description = excluded.description, url = excluded.url,"
                     " matrix = excluded.matrix, audience_roles = '{}' returning id", (code, name, desc, url, tags, matrix))
         rid = cur.fetchone()["id"]
-        cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (f["id"], rid))
-        if not cur.fetchone():
-            cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s, 'report', %s, %s)", (f["id"], rid, sort))
+        file_card(cur, rid, "MEETING", sort)
