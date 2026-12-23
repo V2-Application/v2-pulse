@@ -3273,6 +3273,8 @@
     A("mdm-app-vert-" + k + " mdm-app-vert-gap-" + k, "ART_CRTN_DT", "DIVISION", "SUB_DIVISION", "FG_MAJ_CAT", d);
     A("mdm-app-vert-atr-" + k, null, "DIVISION", null, "FG_MAJ_CAT", d);
   });
+  // the division the open tab (or the report itself) stands for: only its SUB-DIV / MAJ CAT can be picked, Clear keeps it
+  function only(cfg) { return cfg.only || (/^mdm-rsa-(all|all-gap|atr-all)$/.test(mcode() || "") ? hval("DIV") : "") || null; }
   function PL(cfg) { return cfg.art ? PERA : PER; }
   var BI = {
     "d41d3eb3-dfb5-413e-809c-1f435b10a67a": "mdm-pog-margin-high",
@@ -3345,10 +3347,10 @@
       ".mtf .ft button{border:1px solid var(--border,#cbd5e1);border-radius:6px;padding:2px 10px;background:transparent;cursor:pointer;font:inherit;color:inherit}.mtf .ft button.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}" +
       ".mtf .muted{color:var(--text-2,#64748b);font-size:11px}.mtf .clr{border:0;background:transparent;color:#1d4ed8;cursor:pointer;font:inherit;text-decoration:underline}" +
       ".mtf .fv{margin-left:auto;padding:5px 12px;border-radius:8px;border:1px solid var(--brand);background:var(--surface,#fff);color:var(--brand);font:600 12px/1.2 inherit;cursor:pointer}.mtf .fv:hover{background:var(--brand);color:#fff}" +
-      "body:not(.pv-full):has(.mtf.art .fv) #pv-full-btn{display:none !important}body.pv-full .mtf .fv,.rsatab ~ .mtf .fv{display:none}" +
-      "body.pv-full .mtf.art{margin:44px 6px 6px !important}body.pv-full .rsatab ~ .mtf.art{margin-top:0 !important}body.pv-full .mtf.art ~ .pv-full-tools{margin-top:6px !important}" +
+      "body:not(.pv-full):has(.mtf.art .fv) #pv-full-btn{display:none !important}body.pv-full .mtf .fv,.mtf:has(~ .rsatab) .fv{display:none}" +
+      "body.pv-full .mtf.art{margin:44px 6px 6px !important}body.pv-full .mtf.art ~ .rsatab{margin-top:0 !important}body.pv-full .mtf.art ~ .pv-full-tools{margin-top:6px !important}" +
       "body.pv-full .mtf.art ~ .card .pv-full-scroll{height:calc(100vh - 200px) !important;max-height:calc(100vh - 200px) !important}" +
-      "body.pv-full .rsatab ~ .mtf.art ~ .card .pv-full-scroll{height:calc(100vh - 246px) !important;max-height:calc(100vh - 246px) !important}";
+      "body.pv-full .mtf.art ~ .rsatab ~ .card .pv-full-scroll{height:calc(100vh - 246px) !important;max-height:calc(100vh - 246px) !important}";
     document.head.appendChild(st);
   }
 
@@ -3424,11 +3426,12 @@
       old.addEventListener("click", function (e) {
         var c = M[mcode()], t = e.target.closest("[data-open],[data-p],[data-lv],[data-v],[data-clr],[data-clv],[data-done]");
         if (!c || !t) return;
-        if (t.hasAttribute("data-open")) { UI.open = UI.open === t.getAttribute("data-open") ? null : t.getAttribute("data-open"); UI.q = ""; paint(); return; }
+        if (t.hasAttribute("data-open")) { UI.open = UI.open === t.getAttribute("data-open") ? null : t.getAttribute("data-open"); UI.q = ""; if (UI.open === "h") UI.lv = only(c) ? 1 : 0; paint(); return; }
         if (t.hasAttribute("data-done")) { UI.open = null; paint(); return; }
         if (t.hasAttribute("data-lv")) { UI.lv = +t.getAttribute("data-lv"); UI.q = ""; paint(); return; }
-        if (t.hasAttribute("data-clr")) { UI.open = null; go(urlF().filter(function (x) { return x.col !== c.dt && !c.h.some(function (h) { return h[0] === x.col; }); })); return; }
+        if (t.hasAttribute("data-clr")) { UI.open = null; go(urlF().filter(function (x) { return x.col !== c.dt && !c.h.some(function (h, i) { return h[0] === x.col && !(i === 0 && only(c)); }); })); return; }
         if (t.hasAttribute("data-p")) { e.preventDefault(); UI.open = null; go(dateFilters(c, t.getAttribute("data-p")).concat(urlF().filter(function (x) { return x.col !== c.dt; }))); return; }
+        if (UI.lv === 0 && only(c) && (t.hasAttribute("data-clv") || t.hasAttribute("data-v"))) { e.preventDefault(); UI.lv = 1; UI.q = ""; paint(); return; }
         if (t.hasAttribute("data-clv")) { var cc = c.h[UI.lv][0]; go(urlF().filter(function (x) { return x.col !== cc; })); return; }
         if (t.hasAttribute("data-v")) {
           e.preventDefault();
@@ -3443,6 +3446,8 @@
       document.addEventListener("mousedown", function (e) { if (UI.open && !(e.target.closest && e.target.closest(".mtf.grid"))) { UI.open = null; paint(); } });
     }
     old.classList.toggle("art", !!cfg.art);
+    var tl = cfg.art && document.querySelector('main [role="tablist"]');
+    if (tl) { anchor = tl; parent = tl.parentNode; }   // article reports: above the tabs (user 23-Dec)
     if (!(old.parentNode === parent && old.nextSibling === anchor)) parent.insertBefore(old, anchor);
     var key = code + "|" + location.search + "|" + (UI.open || "");
     if (old.getAttribute("data-k") === key) return;
@@ -3456,8 +3461,8 @@
   function pmc(h) { return PMC[["DIV", "SUB-DIV", "MAJ CAT"].indexOf(h[1])]; }
   function hierVals(cfg, lv, q) {
     var par = [], col = pmc(cfg.h[lv]), own = cfg.art ? mcode() : null;
-    if (cfg.only && lv === 0) return [cfg.only];
-    for (var i = 0; i < lv; i++) { var v = hval(cfg.h[i][0]) || (i === 0 && cfg.only) || ""; if (v) par.push({ col: pmc(cfg.h[i]), op: "eq", value: v }); }
+    if (only(cfg) && lv === 0) return [only(cfg)];
+    for (var i = 0; i < lv; i++) { var v = hval(cfg.h[i][0]) || (i === 0 && only(cfg)) || ""; if (v) par.push({ col: pmc(cfg.h[i]), op: "eq", value: v }); }
     // article reports: without a parent pick the list is the report's own values
     var k = (own && !par.length ? own : "pm") + "|" + col + "|" + JSON.stringify(par) + "|" + (par.length ? "" : q);
     if (vals[k]) return vals[k] === "…" ? null : vals[k];
@@ -3486,7 +3491,7 @@
   function paintList() {
     var el = document.querySelector(".mtf.grid .lst"), code = mcode(), c = code && M[code];
     if (!el || !c || UI.open !== "h") return;
-    var col = c.h[UI.lv][0], v = hierVals(c, UI.lv, UI.q.trim()), cur = hval(col), q = UI.q.trim().toLowerCase(), o = [];
+    var col = c.h[UI.lv][0], v = hierVals(c, UI.lv, UI.q.trim()), cur = hval(col) || (UI.lv === 0 && only(c)) || "", q = UI.q.trim().toLowerCase(), o = [];
     if (!v) o.push('<div class="muted" style="padding:6px">Loading values ...</div>');
     else v.filter(function (s) { return !q || s.toLowerCase().indexOf(q) >= 0; }).forEach(function (s) {
       o.push('<label data-v="' + esc(s) + '"><input type="radio"' + (s === cur ? " checked" : "") + ">" + esc(s) + "</label>");
