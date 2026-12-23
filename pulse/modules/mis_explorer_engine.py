@@ -1941,9 +1941,16 @@ class Explorer:
             if ow:   # column filters: the rows the grid shows, by their grain (or the Group by levels)
                 gb = ex._group_by(req, cat)
                 gcols = [ex.levels[k][1] for k in gb] if gb else [g for g in ex.grain if g in cat["cols"]]
-                tup = ", ".join(gcols)
-                s_conds = s_conds + [f"({tup}) IN (SELECT {tup} FROM ({inner}){ow})"]
-                s_params = s_params + list(rparams)
+                # 23-Dec-2026 (row_filters: the added Snowflake tables, whose "grain" is just their first 4 columns): a filter on
+                # CLR / PIC URL kept every row of the matching store x division in SUB TOTAL - now the filters go on the rows
+                if getattr(ex, "row_filters", False) and not gb and all(str(f.get("col")) in cat["cols"] for f in req.col_filters or []):
+                    dcs = [c for c, _l in _dims]
+                    hc, hp = _col_conds(req.col_filters, [c for c in cat["cols"] if c not in dcs], dcs)
+                    s_conds, s_params = s_conds + hc, s_params + list(hp)
+                else:
+                    tup = ", ".join(gcols)
+                    s_conds = s_conds + [f"({tup}) IN (SELECT {tup} FROM ({inner}){ow})"]
+                    s_params = s_params + list(rparams)
             same = not ow and not any(v for k, v in (req.filters or {}).items() if k not in g_filt)
             ck = ex._ck("t", m, keys, req.model_dump())
             sids = _calc_sum_ids(req.calcs, calc)
