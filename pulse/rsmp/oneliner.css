@@ -63,3 +63,47 @@ body.ol { margin:0; background:#f4f6f9; color:#121826; font:14px/1.45 ui-sans-se
 .ol-skel { height:84px; border-radius:10px; background:linear-gradient(90deg, #eef1f5, #f7f9fb, #eef1f5); background-size:200% 100%; animation:olsk 1.2s infinite }
 @keyframes olsk { to { background-position:-200% 0 } }
 @media (prefers-reduced-motion: reduce) { .ol-skel { animation:none } }
+
+/* dashboard charts (23-Dec-2026, V64150: "apply these dashboard format for all retail support one-liner reports"): #ol-charts,
+   between the KPI cards and the list. Drawn by oneliner.js from the summary tab, or by a page's own charts script (itrk-charts.js).
+   Outcomes wear the status colours (good / warning / serious / critical) with a legend; one measure is one series (blue). */
+#ol-charts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; margin-bottom:16px }
+#ol-charts .ic-wide { grid-column:1 / -1 }
+@media (max-width:1000px) { #ol-charts { grid-template-columns:1fr } }
+.ic { background:#fff; border:1px solid #dfe4ec; border-radius:12px; padding:14px 16px; min-width:0 }
+.ic h2 { margin:0; font-size:15px; font-weight:600; color:#121826 } .ic .ic-s { font-size:12px; color:#5c6778; margin:2px 0 10px }
+.ic-lg { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:#3f4a5c; margin-bottom:10px }
+.ic-lg i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px }
+.ic-r { display:grid; grid-template-columns:minmax(70px,150px) minmax(0,1fr) 72px; gap:10px; align-items:center; padding:4px 0; font-size:13px }
+.ic-r .n { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#121826 }
+.ic-r .v { text-align:right; font-variant-numeric:tabular-nums; color:#121826; font-weight:600; white-space:nowrap }
+.ic-bar { display:flex; gap:2px; height:16px; background:transparent }
+.ic-bar span { display:block; height:100%; min-width:2px; cursor:default }
+.ic-bar span:first-child { border-radius:4px 0 0 4px } .ic-bar span:last-child { border-radius:0 4px 4px 0 }
+.ic-bar span:only-child { border-radius:4px }
+.ic-sb { position:relative; height:16px }   /* one signed bar: from the zero line, right for + and left for - */
+.ic-sb b { position:absolute; top:0; height:100%; min-width:2px; background:#257de0; border-radius:0 4px 4px 0; cursor:default }
+.ic-sb b.m { border-radius:4px 0 0 4px }
+.ic-sb .z { position:absolute; top:-3px; bottom:-3px; width:1px; background:#8a94a6 }
+.ic-r:hover .ic-sb b, .ic-r:hover .ic-bl b { filter:brightness(.88) }
+.ic-bl { position:relative; height:16px }   /* BGT vs ACT: the BGT track (light) with the ACT bar (blue) inside it */
+.ic-bl s { position:absolute; left:0; top:0; height:100%; background:#c5daf5; border-radius:0 4px 4px 0 }
+.ic-bl b { position:absolute; left:0; top:4px; height:8px; background:#257de0; border-radius:0 4px 4px 0; min-width:2px; cursor:default }
+.ic-cols { display:flex; align-items:flex-end; gap:3px; height:180px; border-bottom:1px solid #c2c2c2; padding-top:18px; position:relative }
+.ic-cols .c { flex:1; display:flex; flex-direction:column; justify-content:flex-end; height:100%; min-width:0; cursor:default }
+.ic-cols .c b { display:block; background:#257de0; border-radius:4px 4px 0 0; min-height:2px }
+.ic-cols .c:hover b { filter:brightness(.85) }
+.ic-ax { display:flex; gap:3px; font-size:11px; color:#666; margin-top:4px; font-variant-numeric:tabular-nums }
+.ic-ax span { flex:1; text-align:center; white-space:nowrap; overflow:visible; min-width:0 }
+.ic-max { position:absolute; left:0; top:0; font-size:11px; color:#666 }
+.ic-t { width:100%; border-collapse:separate; border-spacing:0; font-size:13px; font-variant-numeric:tabular-nums }
+.ic-t th { position:sticky; top:0; text-align:left; background:#f1f4f8; color:#3f4a5c; font-weight:600; font-size:12.5px; padding:8px 10px; border-bottom:1px solid #dfe4ec; white-space:nowrap }
+.ic-t th.n, .ic-t td.n { text-align:right } .ic-t td { padding:7px 10px; border-bottom:1px solid #eef1f5; white-space:nowrap }
+.ic-t td.neg { color:#b42318; font-weight:600 }
+.ic-t tbody tr:hover td { background:#f6f8fc } .ic-t tr.tot td { background:#fcf0d4; font-weight:700 }
+.ic-tw { overflow:auto; max-height:420px; border:1px solid #e8edf3; border-radius:8px }
+.ic-na { color:#5c6778; font-size:13px; padding:12px 0 } .ic-err { color:#b42318; font-size:13px; padding:12px 0 }
+.ic-tip { position:fixed; z-index:60; pointer-events:none; background:#191919; color:#efefef; font-size:12px; line-height:1.45;
+          padding:7px 10px; border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.25); max-width:280px }
+.ic-tip b { color:#fff } .ic-tip i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:5px }
+@media (forced-colors: active) { .ic-bar span, .ic-cols .c b, .ic-sb b, .ic-bl b, .ic-bl s { forced-color-adjust:none; border:1px solid CanvasText } }

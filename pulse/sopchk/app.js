@@ -945,10 +945,6 @@
       if (s.kind === "detail" && !rows.some(function (r) { return r[0] === "detail" && r[1] === (s.group || ""); }))
         rows.push(["detail", s.group || "", "Detailed" + (s.group && s.group !== "ALL" ? " · " + s.group : "")]);
     });
-    // ?view=one | detail (23-Dec-2026, RETAIL INTERVIEW TRACKER: "one-liners will be the shorter version"): the library's One liner
-    // link shows only the one liner tabs, its Detailed link only the detail tabs. Without view every row shows, as before.
-    var onlyView = params.get("view");
-    if (onlyView === "one" || onlyView === "detail") rows = rows.filter(function (r) { return r[0] === onlyView; });
     rows.forEach(function (k) {
       html += '<div class="tabgrp ' + (k[0] === "one" ? "one" : "det") + '" data-g="' + esc(k[0] === "one" ? "" : k[1]) + '"><b>' + esc(k[2]) + "</b>";
       meta.sheets.filter(function (s) { return s.kind === k[0] && (k[0] === "one" || (s.group || "") === k[1]); }).forEach(function (s) {

@@ -927,7 +927,8 @@ def rs_recruit_page(request: Request):
 def rs_grid_asset(name: str):
     types = {"rs-grid.css": "text/css", "rs-grid.js": "text/javascript", "scm-veh-kpi.js": "text/javascript",
              "scm-master-kpi.js": "text/javascript",
-             "oneliner.js": "text/javascript", "oneliner.css": "text/css"}   # 18-Dec-2026: Retail Support one-liner layout (?view=oneliner)
+             "oneliner.js": "text/javascript", "oneliner.css": "text/css",   # 18-Dec-2026: Retail Support one-liner layout (?view=oneliner)
+             "itrk-charts.js": "text/javascript"}   # 23-Dec-2026: RETAIL INTERVIEW TRACKER one liner dashboard charts (body data-ol-charts)
     if name not in types:
         raise HTTPException(404, "Not found")
     return FileResponse(os.path.join(os.path.dirname(__file__), "rsmp", name), media_type=types[name], headers={"Cache-Control": "no-cache"})
