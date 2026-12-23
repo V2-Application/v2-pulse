@@ -4,6 +4,7 @@
   // Reads the page's own API (data-api), the one liner tabs:
   //   SUMMARY  stage x PENDING / DONE / HOLD / REJECTED              -> Candidates by stage (stacked bars)
   //   DASH     state x INT-1..3 x SELECTED / REJECTED / HOLD TD / MTD -> Interviews this month by state (stacked bars, top 10)
+  //   COMP     the same by current company                            -> Interviews this month by current company (23-Dec-2026)
   //   ISUM     handover date x round x interviewer: CV / PENDING / SELECTED / REJECTED / HOLD
   //            -> CVs handed over per day (last 30 days, columns) and Interviewer-wise this month (table)
   // Outcomes are states, so they wear the status colours (done / selected good, pending warning, hold serious, rejected critical),
@@ -73,6 +74,7 @@
   box.innerHTML =
     '<section class="ic" id="ic-stage"><h2>Candidates by stage</h2><div class="ic-s">All candidates, the result at each stage</div><div class="ic-na">Loading…</div></section>' +
     '<section class="ic" id="ic-state"><h2>Interviews this month by state</h2><div class="ic-s">Interview rounds 1-3, month to date · top 10 states</div><div class="ic-na">Loading…</div></section>' +
+    '<section class="ic ic-wide" id="ic-comp"><h2>Interviews this month by current company</h2><div class="ic-s">Interview rounds 1-3, month to date · top 10 companies</div><div class="ic-na">Loading…</div></section>' +
     '<section class="ic ic-wide" id="ic-day"><h2>CVs handed over per day</h2><div class="ic-s">Interview rounds 1-3, by handover date · last 30 days</div><div class="ic-na">Loading…</div></section>' +
     '<section class="ic ic-wide" id="ic-who"><h2>Interviewer-wise · this month</h2><div class="ic-s">CVs handed over to each interviewer this month and their result</div><div class="ic-na">Loading…</div></section>';
   function fail(id, e) { var s = document.getElementById(id); s.lastChild.outerHTML = '<div class="ic-err">' + esc(e.message || e) + "</div>"; }
@@ -100,10 +102,10 @@
     put("ic-stage", rows.length ? hbars(rows, OUT, "candidates") : '<div class="ic-na">No data</div>');
   }).catch(function (e) { fail("ic-stage", e); });
 
-  // ---- Interviews this month by state (DASH): MTD of the three rounds added up
+  // ---- Interviews this month by state (DASH) / by current company (COMP): MTD of the three rounds added up
   var RES = [["SELECTED", "Selected", C.good], ["HOLD", "Hold", C.serious], ["REJECTED", "Rejected", C.crit]];
-  all("DASH").then(function (d) {
-    var cs = d.columns, iS = col(cs, "STATE");
+  function byMtd(key, name, id) { all(key).then(function (d) {
+    var cs = d.columns, iS = col(cs, name);
     var idx = RES.map(function (o) {   // every MTD column under this result, one per round
       var out = [];
       cs.forEach(function (c, i) { var g = (c.groups || []).map(up); if (up(c.name) === "MTD" && g.indexOf(o[0]) >= 0) out.push(i); });
@@ -113,8 +115,10 @@
       return { name: r[iS], parts: idx.map(function (is) { return is.reduce(function (a, i) { return a + n(r[i]); }, 0); }) };
     }).filter(function (r) { return r.parts.some(function (v) { return v > 0; }); });
     rows.sort(function (a, b) { return b.parts.reduce(function (x, y) { return x + y; }, 0) - a.parts.reduce(function (x, y) { return x + y; }, 0); });
-    put("ic-state", rows.length ? hbars(rows.slice(0, 10), RES, "interviews") : '<div class="ic-na">No interviews this month yet</div>');
-  }).catch(function (e) { fail("ic-state", e); });
+    put(id, rows.length ? hbars(rows.slice(0, 10), RES, "interviews") : '<div class="ic-na">No interviews this month yet</div>');
+  }).catch(function (e) { fail(id, e); }); }
+  byMtd("DASH", "STATE", "ic-state");
+  byMtd("COMP", "CURRENT COMPANY", "ic-comp");   // 23-Dec-2026: the CURRENT COMPANY tab
 
   // ---- ISUM: per day (columns) and per interviewer this month (table)
   function day(s) {   // "23-Dec-2026" -> Date

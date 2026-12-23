@@ -98,6 +98,76 @@ SETS = {
                                ("DIFF_QTY", "number", "Diff qty (ACT - PO)"), ("STATUS", "text", "Status (SHORT / EXCESS)")]))],
         hide={"wm-rdc-grc-doc-po-qty-gap": ["GRC_TIME", "GRC_USER", "MAT_DOC_YEAR", "PO_DATE", "PURCH_GROUP", "VENDOR_CITY",
                                             "VEHICLE_NO", "GE_TO_GRC_DAYS", "HAS_REVERSAL", "ARTICLES", "NET_VALUE"]}),
+    # 23-Dec-2026 (V64150: "RDC GRC - Article details, I need gap report of this report, condition is DELIVERY LOCATION VARIANCE -
+    # PO VS ASN VS ACTUAL, both detailed report and one-liner"): ASN location = SRM SHIP_TO_DC; POs without an ASN left out
+    # ("a missing ASN is a different gap")
+    "rdc-grc-loc": dict(
+        folder="6cff05fc-b4b0-4104-abb6-2e70394f4861",
+        sql="V_WM_RDC_GRC_LOC_GAP.sql",
+        gap="Gap = delivery location variance: PO plant (SAP) vs ASN ship-to DC (SRM) vs actual GRC RDC differ (POs without an ASN left out).",
+        src_dash="b3e9d62b-787a-4eeb-8d18-a187e085bbe7", drop_pages=set(),
+        src_ds="wm_rdc_grc", ds="wm_rdc_grc_loc_gap", ds_view="V_WM_RDC_GRC_LOC_GAP",
+        ds_name="RDC GRC - Delivery location variance GAP (PO vs ASN vs actual)",
+        dash_code="WM_RDC_GRC_LOC_GAP_DASHBOARD", dash_name="RDC GRC DELIVERY LOCATION VARIANCE GAP Dashboard (PO vs ASN vs ACTUAL)",
+        tags=["warehouse", "rdc", "grc", "asn", "delivery location", "gap"],
+        details=[("wm-rdc-grc-detail", "wm-rdc-grc-detail-loc-gap", "V_WM_RDC_GRC_LOC_GAP",
+                  "RDC GRC - Article details GAP (DELIVERY LOCATION VARIANCE - PO vs ASN vs ACTUAL)",
+                  ("PO_TYPE", [("PO_LOCATION", "text", "PO location (SAP plant)"), ("ASN_NO", "text", "ASN no"),
+                               ("ASNS", "number", "ASNs on PO"), ("ASN_LOCATION", "text", "ASN location (ship-to DC)"),
+                               ("ACTUAL_LOCATION", "text", "Actual location (GRC RDC)"),
+                               ("LOC_VARIANCE", "text", "Location variance")]))]),
+    # 23-Dec-2026 (V64150: "Hourly Scanning Dashboard / Hourly Scanning Report, I need gap report from these, the gap condition
+    # is PRODUCTIVITY IS LESS THAN 95%, one-liner and detailed"): all dashboard pages kept
+    "scm-hourly": dict(
+        folder="4ad6bf89-7c34-45f6-ba53-54b9c482a8b4",
+        sql="V_SCM_HOURLY_SCANNING_GAP.sql",
+        gap="Gap = picker-days whose productivity (PERCENTAGE DAY = day ACT qty / benchmark) is below 95% (no benchmark left out).",
+        src_dash="9d4624bb-7521-4c74-be0d-8c4b5bce0cfa", drop_pages=set(),
+        src_ds="scm_hourly_scanning", ds="scm_hourly_scanning_gap", ds_view="V_SCM_HOURLY_SCANNING_GAP",
+        ds_suffix=" - GAP (productivity < 95%)",
+        dash_code="SCM_HOURLY_SCANNING_GAP_DASHBOARD", dash_name="Hourly Scanning GAP Dashboard (PRODUCTIVITY < 95%)",
+        tags=["warehouse", "msa", "hourly scanning", "productivity", "gap"],
+        details=[("scm-hourly-scanning", "scm-hourly-scanning-gap", "V_SCM_HOURLY_SCANNING_GAP",
+                  "Hourly Scanning GAP Report (PRODUCTIVITY < 95%)")]),
+    # 23-Dec-2026 (V64150: "DO vs Scanning - DONE DH24, gap report, condition: DO VS SCAN BIN WISE ACH LESS THAN 98%, one-liner
+    # and detailed"): the library report (not the xlsb page), ACH per bin per DO end date; a new dashboard on the bin-day view
+    "do-scan-bin": dict(
+        # SCM > RDC-OPS > REPORTS > MSA > DO VS SCANNING > DO VS SCAN DONE (SCM > RDC-OPS > DO VS SCANNING REPORT is archived)
+        folder="189702af-df93-4b40-a420-f108686df59a",
+        sql="V_MSA_DO_SCAN_DONE_DH24_GAP.sql",
+        gap="Gap = bin-days (BIN x DO end date) whose ACH (scan / net DO qty) is below 98%.",
+        src_dash="085256c4-1fee-4b31-b640-138256282b23", drop_pages=set(),
+        src_ds="msa_do_scan", ds="msa_do_scan_bin_gap", ds_view="V_MSA_DO_SCAN_DONE_DH24_BIN_GAP",
+        ds_name="DO vs Scanning DONE DH24 - bin wise ACH < 98% GAP (bin x day)",
+        dash_code="SCM_MSA_DO_SCAN_BIN_GAP_DASHBOARD", dash_name="DO vs Scanning - DONE DH24 GAP Dashboard (BIN WISE ACH < 98%)",
+        tags=["warehouse", "msa", "do vs scanning", "bin", "gap"],
+        details=[("scm-msa-do-scan-done-dh24", "scm-msa-do-scan-done-dh24-gap", "V_MSA_DO_SCAN_DONE_DH24_GAP",
+                  "DO vs Scanning - DONE DH24 GAP (BIN WISE ACH < 98%)",
+                  ("ACH_PCT", [("BIN_DAY_DO_QTY", "number", "BIN DAY NET DO QTY"), ("BIN_DAY_SCAN", "number", "BIN DAY SCAN"),
+                               ("BIN_DAY_ACH_PCT", "number", "BIN DAY ACH %")]))]),
+    # 23-Dec-2026 (V64150: "DO vs Scanning - picking dashboard, DO VS SCAN ARTICLE WISE LESS THAN 98%"): ACH per article per
+    # DO start date per DC. One-liner = copy of the picking dashboard (all 5 pages) on the gap lines; detailed = a new report,
+    # one row per gap article-day (the dashboard has no detailed report of its own to copy)
+    "do-pick-art": dict(
+        folder="189702af-df93-4b40-a420-f108686df59a",
+        sql="V_BI_MSA_DO_PICK_ART_GAP.sql",
+        gap="Gap = article-days (DC x DO start date x article) whose scan ACH (scan / net DO qty) is below 98%.",
+        src_dash="d2e1c63e-9cae-55c2-83ef-2df56bed86f1", drop_pages=set(),
+        src_ds="msa_do_pick", ds="msa_do_pick_art_gap", ds_view="V_BI_MSA_DO_PICK_ART_GAP",
+        ds_suffix=" - GAP (article wise ACH < 98%)",
+        dash_code="MSA_DO_PICK_ART_GAP_DASHBOARD", dash_name="DO vs Scanning - picking GAP Dashboard (ARTICLE WISE ACH < 98%)",
+        tags=["warehouse", "msa", "do vs scanning", "article", "gap"],
+        details=[(None, "msa-do-pick-art-gap", "V_BI_MSA_DO_PICK_ART_DAY_GAP",
+                  "DO vs Scanning - ARTICLE WISE GAP (ACH < 98%)")],
+        new_masters={"msa-do-pick-art-gap": dict(
+            meta_from="scm-msa-do-scan-done-dh24", default_sort="DO_START_DATE",
+            columns=[("DC", "text", "DC"), ("DO_START_DATE", "date", "DO START DATE"), ("ART", "text", "ARTICLE"),
+                     ("MC_DESC", "text", "MC DESC"), ("DIVISION", "text", "DIVISION"), ("SEGMENT", "text", "SEGMENT"),
+                     ("DOS", "number", "DOs"), ("STORES", "number", "STORES"), ("PICKERS", "number", "PICKERS"),
+                     ("BINS", "number", "BINS"), ("LINES", "number", "LINES"), ("NET_DO_QTY", "number", "NET DO QTY"),
+                     ("SCAN_QTY", "number", "SCAN QTY"), ("NOT_SCAN_QTY", "number", "NOT SCAN QTY"), ("V11_QTY", "number", "V11 QTY"),
+                     ("OPEN_QTY", "number", "OPEN QTY"), ("PARTIAL_QTY", "number", "PARTIAL QTY"), ("ACH_PCT", "number", "ACH %"),
+                     ("ACH_BAND", "text", "ACH BAND"), ("REFRESHED_AT", "datetime", "REFRESHED AT")])}),
 }
 
 
@@ -168,6 +238,87 @@ SETS["rdc-grc-po"]["dash_def"] = {"pages": [{
              dims=["rdc_code", "po", "po_type", "vendor_name", "status", "band"],
              measures=["docs", "po_qty", "act_qty", "diff_qty", "recv_pct"], sort={"by": "diff_qty", "dir": "asc"}, limit=200)]}]}
 
+SETS["rdc-grc-loc"]["ds_def"] = dict(
+    dimensions=[_dim("rdc_code", "Actual location (GRC RDC)", "RDC_CODE", group="Location"),
+                _dim("po_loc", "PO location (SAP plant)", "PO_LOCATION", group="Location"),
+                _dim("asn_loc", "ASN location (ship-to DC)", "ASN_LOCATION", group="Location"),
+                _dim("variance", "Location variance", "LOC_VARIANCE", group="Location"),
+                _dim("grc_type", "GRC type", "GRC_TYPE", group="GRC"), _dim("mat_doc", "GRC document", "MAT_DOC", group="GRC"),
+                _dim("grc_date", "GRC date", "GRC_DATE", group="GRC"),
+                _dim("cal_date", "DATE", "GRC_DATE_D", "date", "Time"),
+                _dim("grc_month", "GRC month", "GRC_DATE_D", "date", "Period", "month"),
+                _dim("po", "PO no", "PO_NO"), _dim("po_type", "PO type", "PO_TYPE"), _dim("asn_no", "ASN no", "ASN_NO"),
+                _dim("vendor", "Vendor code", "VENDOR_CODE"), _dim("vendor_name", "Vendor name", "VENDOR_NAME"),
+                _dim("vendor_city", "Vendor city", "VENDOR_CITY"),
+                _dim("division", "Division", "DIVISION", group="Article"), _dim("maj_cat", "Major category", "MAJ_CATEGORY", group="Article")],
+    measures=[_mes("docs", "GRC documents", "MAT_DOC", "count_distinct"), _mes("pos", "POs", "PO_NO", "count_distinct"),
+              _mes("asns", "ASNs", "ASN_NO", "count_distinct"), _mes("vendors", "Vendors", "VENDOR_CODE", "count_distinct"),
+              _mes("articles", "Articles", "ARTICLE", "count_distinct"), _mes("grc_days", "GRC days", "GRC_DATE", "count_distinct"),
+              _mes("net_qty", "Net GRC qty", "NET_QTY"), _mes("net_value", "Net GRC value", "NET_VALUE", fmt="inr")])
+_LTBL = ["docs", "pos", "asns", "vendors", "articles", "net_qty", "net_value"]
+SETS["rdc-grc-loc"]["dash_def"] = {"pages": [{
+    "id": "p1", "name": "Summary",
+    "slicers": [{"dim": d} for d in ("cal_date", "rdc_code", "variance", "asn_loc", "grc_type", "po_type", "vendor_name", "po", "asn_no",
+                                     "division")],
+    "visuals": [
+        _vis("k1", "kpi", "GRC documents", 0, 0, 2, 3, measures=["docs"]),
+        _vis("k2", "kpi", "POs", 2, 0, 2, 3, measures=["pos"]),
+        _vis("k3", "kpi", "ASNs", 4, 0, 2, 3, measures=["asns"]),
+        _vis("k4", "kpi", "Net GRC qty", 6, 0, 2, 3, measures=["net_qty"]),
+        _vis("k5", "kpi", "Net GRC value", 8, 0, 2, 3, measures=["net_value"]),
+        _vis("lastref", "table", "Last refreshed", 10, 0, 2, 3, measures=["refreshed_at"], totals=False),
+        _vis("k6", "kpi", "Vendors", 0, 3, 4, 3, measures=["vendors"]),
+        _vis("k7", "kpi", "Articles", 4, 3, 4, 3, measures=["articles"]),
+        _vis("k8", "kpi", "GRC days", 8, 3, 4, 3, measures=["grc_days"]),
+        _vis("c1", "donut", "GRC docs by ASN location", 0, 6, 4, 4, dims=["asn_loc"], measures=["docs"], limit=10),
+        _vis("c2", "donut", "GRC docs by actual location", 4, 6, 4, 4, dims=["rdc_code"], measures=["docs"], limit=10),
+        _vis("c3", "bar", "GRC docs by GRC type", 8, 6, 4, 4, dims=["grc_type"], measures=["docs"], limit=10),
+        _vis("c4", "column", "GRC docs by month", 0, 10, 12, 4, dims=["grc_month"], measures=["docs"],
+             sort={"by": "grc_month", "dir": "asc"}, limit=24),
+        _vis("t1", "table", "PO location vs ASN location vs actual location", 0, 14, 12, 4,
+             dims=["po_loc", "asn_loc", "rdc_code", "variance"], measures=_LTBL, sort={"by": "docs", "dir": "desc"}, limit=50),
+        _vis("t2", "table", "Actual location x GRC type", 0, 18, 12, 4, dims=["rdc_code", "grc_type", "variance"], measures=_LTBL,
+             sort={"by": "docs", "dir": "desc"}, limit=50),
+        _vis("t3", "table", "Vendor wise (top 100 by GRC docs)", 0, 22, 12, 7, dims=["vendor", "vendor_name", "vendor_city"],
+             measures=_LTBL, sort={"by": "docs", "dir": "desc"}, limit=100),
+        _vis("t4", "table", "GRC document wise (latest 500)", 0, 29, 12, 8,
+             dims=["grc_date", "rdc_code", "mat_doc", "po", "vendor_name", "asn_no", "po_loc", "asn_loc", "variance"],
+             measures=["articles", "net_qty", "net_value"], sort={"by": "grc_date", "dir": "desc"}, limit=500)]}]}
+
+SETS["do-scan-bin"]["ds_def"] = dict(
+    dimensions=[_dim("cal_date", "DO END DATE", "DO_END_DATE", "date", "Time"),
+                _dim("do_month", "DO end month", "DO_END_DATE", "date", "Period", "month"),
+                _dim("cycle", "Cycle", "CYCLE", group="Time"), _dim("bin", "Bin", "BIN", group="Bin"),
+                _dim("section_floor", "Section + floor", "SECTION_FLOOR", group="Bin"), _dim("section", "Section", "SECTION", group="Bin"),
+                _dim("floor", "Floor", "FLOOR", group="Bin"), _dim("band", "Bin ACH band", "ACH_BAND", group="Bin")],
+    measures=[_mes("bin_days", "Bin-days below 98%", "DO_END_DATE", "count"), _mes("bins", "Bins", "BIN", "count_distinct"),
+              _mes("days", "Days", "DO_END_DATE", "count_distinct"), _mes("lines", "Lines", "LINES"),
+              _mes("net_do", "Net DO qty", "NET_DO_QTY"), _mes("scan", "Scan qty", "SCAN"), _mes("diff", "Diff qty", "DIFF_QTY"),
+              _mes("ach", "ACH % (scan / net DO)", agg="ratio", fmt="pct", num="scan", den="net_do"),
+              dict(_mes("refreshed_at", "Last refreshed", "REFRESHED_AT", "max"), time_agg="last")])
+_DTBL = ["bin_days", "bins", "lines", "net_do", "scan", "diff", "ach"]
+SETS["do-scan-bin"]["dash_def"] = {"pages": [{
+    "id": "p1", "name": "Summary",
+    "slicers": [{"dim": d} for d in ("cal_date", "cycle", "section", "floor", "band", "bin")],
+    "visuals": [
+        _vis("k1", "kpi", "Bin-days below 98%", 0, 0, 2, 3, measures=["bin_days"]),
+        _vis("k2", "kpi", "Bins", 2, 0, 2, 3, measures=["bins"]),
+        _vis("k3", "kpi", "Net DO qty", 4, 0, 2, 3, measures=["net_do"]),
+        _vis("k4", "kpi", "Scan qty", 6, 0, 2, 3, measures=["scan"]),
+        _vis("k5", "kpi", "ACH % (scan / net DO)", 8, 0, 2, 3, measures=["ach"]),
+        _vis("lastref", "table", "Last refreshed", 10, 0, 2, 3, measures=["refreshed_at"], totals=False),
+        _vis("c1", "donut", "Bin-days by ACH band", 0, 3, 4, 4, dims=["band"], measures=["bin_days"], limit=10),
+        _vis("c2", "bar", "Bin-days by section", 4, 3, 4, 4, dims=["section"], measures=["bin_days"], limit=15),
+        _vis("c3", "bar", "Bin-days by floor", 8, 3, 4, 4, dims=["floor"], measures=["bin_days"], limit=15),
+        _vis("c4", "column", "Bin-days below 98% by day", 0, 7, 12, 4, dims=["cal_date"], measures=["bin_days"],
+             sort={"by": "cal_date", "dir": "asc"}, limit=120),
+        _vis("t1", "table", "Section + floor wise", 0, 11, 12, 5, dims=["section_floor"], measures=_DTBL,
+             sort={"by": "bin_days", "dir": "desc"}, limit=100),
+        _vis("t2", "table", "Day wise", 0, 16, 12, 5, dims=["cal_date", "cycle"], measures=_DTBL,
+             sort={"by": "cal_date", "dir": "desc"}, limit=120),
+        _vis("t3", "table", "Bin wise (top 500 by bin-days below 98%)", 0, 21, 12, 8, dims=["bin", "section_floor"],
+             measures=["bin_days", "lines", "net_do", "scan", "diff", "ach"], sort={"by": "bin_days", "dir": "desc"}, limit=500)]}]}
+
 
 def _extra_cols(cur, code, after, cols):
     """Add columns to a copied master after column `after` (once; a later edit in the library stays)."""
@@ -200,6 +351,18 @@ def stage(cur, S):
     dash = _stage_dash(cur, S) if S.get("src_dash") else None
     for d in S["details"]:   # a draft's title follows details; once live, a rename in the library stays
         src, code, view, title = d[:4]
+        if src is None:   # a new detailed report (no source report to copy): new_masters[code] gives its columns and sort,
+            nm = S["new_masters"][code]   # settings (department, audience, sensitivity...) from the meta_from report
+            cols = [{"key": False, "name": n, "type": t, "label": l, "hidden": False, "filterable": True, "searchable": t == "text"}
+                    for n, t, l in nm["columns"]]
+            cur.execute("insert into mst.master (code, name, description, layer, owner_dept, steward_name, source_object, columns,"
+                        " default_sort, scope_column, sensitivity, refresh_note, status, audience_roles, tags, cache_seconds)"
+                        " select %s, %s, %s, layer, owner_dept, steward_name, %s, %s, %s, null, sensitivity, refresh_note, 'draft',"
+                        " audience_roles, tags || '{gap}', cache_seconds from mst.master where code = %s"
+                        " on conflict (code) do update set name = excluded.name, columns = excluded.columns,"
+                        " default_sort = excluded.default_sort where mst.master.status = 'draft'",
+                        (code, title, S["gap"], "V2RETAIL.PULSE." + view, json.dumps(cols), nm["default_sort"], nm["meta_from"]))
+            continue
         cur.execute("insert into mst.master (code, name, description, layer, owner_dept, steward_name, source_object, columns,"
                     " default_sort, scope_column, sensitivity, refresh_note, status, audience_roles, tags, cache_seconds)"
                     " select %s, %s, %s || ' ' || coalesce(description, ''), layer, owner_dept, steward_name, %s, columns,"
@@ -219,7 +382,9 @@ def stage(cur, S):
 
 
 def _ds_def(cur, S):
-    """A new dataset (ds_def): its own fields and measures + the source dataset's 'Last refreshed' measure."""
+    """A new dataset (ds_def): its own fields and measures + the source dataset's 'Last refreshed' measure (unless it has its own)."""
+    if any(m["key"] == "refreshed_at" for m in S["ds_def"]["measures"]):
+        return dict(S["ds_def"])
     cur.execute("select measures from bi.dataset where code = %s", (S["src_ds"],))
     ref = next((dict(m, col="LAST_REFRESHED") for m in cur.fetchone()["measures"] if m.get("key") == "refreshed_at"), None)
     if not ref:

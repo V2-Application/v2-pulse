@@ -1340,14 +1340,20 @@
       var got = {}; v.rows.forEach(function (r) { got[r[0]] = r[1]; });
       var keys = Object.keys(cnt.by).sort(function (x, y) { return x.localeCompare(y, "en", { numeric: true }); });
       return done({
+        // 23-Dec-2026 (user): received against budget - BGT, RECEIVED and REC % for summer, winter and blazer
         tiles: [["ACTIVE STORES", ST, "n"], ["FILLED STORES", t.F || 0, "n"], ["FILLED %", dv(t.F, ST), "p"],
-                ["SUMMER RECEIVED", t.S_ACT || 0, "n"], ["WINTER RECEIVED", t.W_ACT || 0, "n"], ["BLAZER RECEIVED", t.B_ACT || 0, "n"]],
+                ["SUMMER BGT", t.S_BGT || 0, "n"], ["SUMMER RECEIVED", t.S_ACT || 0, "n"], ["SUMMER REC %", dv(t.S_ACT, t.S_BGT), "p"],
+                ["WINTER BGT", t.W_BGT || 0, "n"], ["WINTER RECEIVED", t.W_ACT || 0, "n"], ["WINTER REC %", dv(t.W_ACT, t.W_BGT), "p"],
+                ["BLAZER BGT", t.B_BGT || 0, "n"], ["BLAZER RECEIVED", t.B_ACT || 0, "n"], ["BLAZER REC %", dv(t.B_ACT, t.B_BGT), "p"]],
         ach: dv(t.F, ST),
-        head: ["STORES", "FILLED", "FILLED %", "SUMMER REC", "WINTER REC", "BLAZER REC"], kinds: ["n", "n", "p", "n", "n", "n"],
-        rows: keys.map(function (k) { var q = got[k] || {}, s = cnt.by[k] || 0; return [k, [s, q.F || 0, dv(q.F, s), q.S_ACT || 0, q.W_ACT || 0, q.B_ACT || 0]]; }),
+        head: ["STORES", "FILLED", "FILLED %", "SUMMER BGT", "SUMMER REC", "SUMMER %", "WINTER BGT", "WINTER REC", "WINTER %", "BLAZER BGT", "BLAZER REC", "BLAZER %"],
+        kinds: ["n", "n", "p", "n", "n", "p", "n", "n", "p", "n", "n", "p"],
+        rows: keys.map(function (k) { var q = got[k] || {}, s = cnt.by[k] || 0;
+          return [k, [s, q.F || 0, dv(q.F, s), q.S_BGT || 0, q.S_ACT || 0, dv(q.S_ACT, q.S_BGT), q.W_BGT || 0, q.W_ACT || 0, dv(q.W_ACT, q.W_BGT),
+                      q.B_BGT || 0, q.B_ACT || 0, dv(q.B_ACT, q.B_BGT)]]; }),
         note: "All to date, retail app Staff Dress module (copied every 2 hours" + (v.date ? ", last copy " + String(v.date).slice(0, 16) : "") + "). Active stores = the dashboard's active stores in scope; " +
               "filled stores = those where staff dress was received for any staff; summer / winter received = staff, blazer received = management (SM, ASM, FM, LP). " +
-              "Budget: summer " + (t.S_BGT || 0) + ", winter " + (t.W_BGT || 0) + ", blazer " + (t.B_BGT || 0) + "." });
+              "BGT = the app's budget (2 summer + 2 winter per staff, blazer per manager, unless the app sets another); REC % = received / BGT." });
     });
   }
   // 22-Dec-2026 BARCODE ISSUE: retail app Barcode Issue requests (copied every 2 hours) by the IST day raised - TD = today, MTD = the 1st
