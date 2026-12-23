@@ -927,7 +927,8 @@ def rs_recruit_page(request: Request):
 def rs_grid_asset(name: str):
     types = {"rs-grid.css": "text/css", "rs-grid.js": "text/javascript", "scm-veh-kpi.js": "text/javascript",
              "scm-master-kpi.js": "text/javascript",
-             "oneliner.js": "text/javascript", "oneliner.css": "text/css"}   # 18-Dec-2026: Retail Support one-liner layout (?view=oneliner)
+             "oneliner.js": "text/javascript", "oneliner.css": "text/css",   # 18-Dec-2026: Retail Support one-liner layout (?view=oneliner)
+             "itrk-charts.js": "text/javascript"}   # 23-Dec-2026: RETAIL INTERVIEW TRACKER one liner dashboard charts (body data-ol-charts)
     if name not in types:
         raise HTTPException(404, "Not found")
     return FileResponse(os.path.join(os.path.dirname(__file__), "rsmp", name), media_type=types[name], headers={"Cache-Control": "no-cache"})
@@ -1059,7 +1060,7 @@ MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dash
                  "ppt-report": "ppt-detailed-report",
                  "ppt-summary": "ppt-summary-report", "ppt-dashboard": "ppt-dashboard",
                  "vgrt-report": "vgrt-detailed-report", "grt-report": "grt-detailed-report", "vgrt-summary": "vgrt-summary-report",
-                 "vgrt-dashboard": "vgrt-dashboard"}   # 22-Dec-2026: + VENDOR GRT (PO COMT > VENDOR GRT)   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
+                 "vgrt-dashboard": "vgrt-dashboard", "vmeet-summary": "vendor-meeting-7days", "vmeet-report": "vendor-meeting-detailed"}   # 22-Dec-2026: + VENDOR GRT (PO COMT > VENDOR GRT)   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
 
 
 @app.get("/mis", include_in_schema=False)

@@ -1,4 +1,4 @@
-"""BARCODE ISSUE (22-Dec-2026): Retail Operations > HO > REPORT FORMAT > BARCODE ISSUE, the retail app's Barcode Issue module
+"""BARCODE ISSUE (22-Dec-2026): Retail Operations > HO > ISSUE TRACKER > BARCODE ISSUE, the retail app's Barcode Issue module
 (/facility/barcode-issue) in V2Pulse. Retail app (Supabase) -> Snowflake every 2 hours (KARMA_FEED.SP_BARCODE_ISSUE_SYNC,
 snowflake/barcode-issue/01_barcode_issue_sync.sql) -> PULSE.V_BARCODE_ISSUE -> this page.
 
@@ -26,7 +26,7 @@ from . import hierfilter
 VIEW = require("reports.view")
 SRC = "V2RETAIL.PULSE.V_BARCODE_ISSUE"
 PAGE, API = "/barcode-issue-report", "/api/v1/barcode-issue"
-FOLDER = ["HO", "REPORT FORMAT", "BARCODE ISSUE"]
+FOLDER = ["HO", "ISSUE TRACKER", "BARCODE ISSUE"]   # 23-Dec-2026 (user): from HO > REPORT FORMAT
 TREE = "dept:RETAIL_OPS"
 FIRST_DAY = date(2026, 10, 30)   # the step workflow started
 CACHE_SECONDS = 600
@@ -239,7 +239,7 @@ def export(tab: str = "NBC", frm: str = "", to: str = "", h: str = "", ctx: Ctx 
 
 
 def seed(cur):
-    """One library link per tab (NBC / WBC / BILLING) in Retail Operations > HO > REPORT FORMAT > BARCODE ISSUE (idempotent)."""
+    """One library link per tab (NBC / WBC / BILLING) in Retail Operations > HO > ISSUE TRACKER > BARCODE ISSUE (idempotent)."""
     f = None
     for part in FOLDER:
         cur.execute("select id, path from nav.folder where tree = %s and section = 'reports' and parent_id is not distinct from %s"

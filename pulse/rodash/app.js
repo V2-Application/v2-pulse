@@ -984,7 +984,7 @@
     })).catch(function () { SMAP = null; });
     return SMAP;
   }
-  function lkey(r, L) { return norm(L === "STATE" ? r.state : L === "CLUSTER" ? r.cluster : L === "SSN" ? r.ssn : L === "STORE" ? r.code : L === "SLAB" ? r.slab : r.zone) || "(BLANK)"; }
+  function lkey(r, L) { return norm(L === "STATE" ? r.state : L === "CLUSTER" ? r.cluster : L === "SSN" ? r.ssn : L === "STORE" ? r.code : L === "SLAB" ? r.slab : L === "SUB CAT" ? r.sc : r.zone) || "(BLANK)"; }
   function byLevel(rows, L, agg, sortKey) {
     var g = {}; rows.forEach(function (r) { var k = lkey(r, L); (g[k] = g[k] || []).push(r); });
     var out = Object.keys(g).map(function (k) { return [k, agg(g[k])]; });
@@ -1159,7 +1159,7 @@
       var d = r[0].data || {}, at = r[1], hasMap = Object.keys(at).length > 0;   // no RXL / MRST access: every store counts (no split)
       return { date: d.date, raw: (d.stores || []).map(function (s) {
         var k = upper(s.ST_CD || s.STORE_CODE || s.ST || s.PLANT), a = at[k] || {};
-        return { s: s, code: k, zone: a.zone || "", state: a.state || "", cluster: a.cluster || "", slab: a.slab || "", ssn: norm(s.SSN),
+        return { s: s, code: k, zone: a.zone || "", state: a.state || "", cluster: a.cluster || "", slab: a.slab || "", ssn: norm(s.SSN), sc: norm(s.SC),
                  known: (!hasMap || !!at[k]) && (!ACTIVE || !!ACTIVE[k]) };   // 10-Dec-2026: active stores only
       }) };
     })).catch(function () { delete SAGG[url]; });
@@ -1238,7 +1238,8 @@
       case "cctv": case "cctvm": return ["ZONE", "CLUSTER", "STATE", "STORE"];
       case "mclose": case "score": return ["ZONE", "CLUSTER", "STATE", "STORE"];
       case "sdress": return ["ZONE", "STATE", "CLUSTER", "STORE"];
-      case "bci": case "miss": return ["ZONE", "STATE", "CLUSTER", "STORE"];
+      case "bci": return ["ZONE", "STATE", "CLUSTER", "STORE"];
+      case "miss": return ["ZONE", "STATE", "CLUSTER", "STORE", "SUB CAT"];   // 23-Dec-2026 (user): SUB CAT tab after STORE
       case "v02": return ["ZONE", "STATE", "CLUSTER", "SSN", "STORE"];
       case "mgrsc": return ["ROLE", "MANAGER", "ZONE", "CLUSTER", "STATE"];
       case "pending": return [];
@@ -1372,7 +1373,7 @@
         page: "/merch-issues-report?view=" + (L === "STORE" ? "STORE" : "HO") + (frm ? "&frm=" + frm + "&to=" + day : ""),
         note: (o.per === "TD" ? "TD " + day : "MTD: the 1st of the month to " + day) + ": Karma issues raised to B&M SUPPORT (Central > KARMA > All Issues, " +
               "Karma copy daily ~04:00 IST, so TD = the copy's latest day), by their status now. OVERAGED = pending / in progress and older than 2 days. " +
-              "ACH % = completed / raised. Active stores only (issues raised by a non-store code are in the report as NON-STORE)." });
+              "ACH % = completed / raised. SUB CAT = the issue's sub-category in Karma. Active stores only (issues raised by a non-store code are in the report as NON-STORE)." });
     });
   }
   // ── 08-Dec-2026 sale cards (RXL, last year = same weekday, 364 days back)
