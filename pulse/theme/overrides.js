@@ -3124,7 +3124,7 @@
       apply();
     }).catch(function () { CODES = { "*": 1 }; apply(); }).then(function () { loading = false; });
   }
-  var ART = /^mdm-(focus-(ref|bm|sf|final)|art360-.+|app-.+|nom-art-gap.*|nominated-article|gm-article-master.*|acg-gap|pog-acg-grid.*)$/;   /* ARTICLE MASTER folder (23-Dec user) */
+  var ART = /^mdm-(focus-(ref|bm|sf|final)|art360-.+|app-.+|nom-art-gap.*|nominated-article|gm-article-master.*|acg-.+|pog-acg-grid.*)$/;   /* ARTICLE MASTER folder (23-Dec user) */
   function onMaster() {
     var c = codeOf(location.pathname);
     if (c && ART.test(c) && /^\/masters\/view\/[^/]+\/?$/.test(location.pathname)) return true;
@@ -3259,6 +3259,10 @@
     });
   }
   A("mdm-rsa-all mdm-rsa-all-gap mdm-rsa-atr-all mdm-rsa-gm mdm-rsa-gm-gap mdm-rsa-gm-atr", "ART_CRTN_DT", "DIV", "SUB_DIV", "MAJ_CAT");
+  A("mdm-acg-atr mdm-acg-grid mdm-acg-grid-atr mdm-acg-mrp-seg mdm-acg-mrp-seg-atr", "ART_CRTN_DT", "DIV", "SUB_DIV", "FG_MAJ_CAT");
+  A("mdm-app-hh-h-gap mdm-app-hh-h-gap-atr mdm-app-vv-v-gap mdm-app-vv-v-gap-atr mdm-app-hh-h-summary mdm-app-vv-v-summary", null, "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY");
+  A("mdm-art360-gap-lines", "CRTN_DT", "DIV", "SUB_DIV", "FG_MAJ");   // the lines a figure of the ART 360 GAP 1_LINER opens
+  M["mdm-art360-gap-lines"].tp = "TIME_PERIOD";   // holds every line once per TIME_PERIOD of that 1_LINER: a pick here must stay inside one of them
   A("mdm-acg-gap mdm-pog-acg-grid mdm-pog-acg-grid-all mdm-pog-acg-grid-atr", "ART_CRTN_DT", "DIV", "SUB_DIV", "FG_MAJ_CAT");
   A("mdm-art360-one-liner mdm-art360-summary mdm-art360-detailed mdm-art360-gap mdm-art360-gap-summary mdm-art360-gap-detailed mdm-art360-gap-atr " +
     "mdm-art360-atr-summary mdm-art360-atr-detailed", "CRTN_DT", "DIV", "SUB_DIV", "FG_MAJ");
@@ -3360,7 +3364,8 @@
   /* ---------------- a) detailed report (master grid) ---------------- */
   function urlF() { try { var f = new URLSearchParams(location.search).get("f"); return f ? JSON.parse(f) : []; } catch (e) { return []; } }
   function go(fl) {
-    var u = new URL(location.href);
+    var u = new URL(location.href), tp = (M[mcode()] || {}).tp;
+    if (tp && !fl.some(function (x) { return x.col === tp; })) fl = fl.concat([{ col: tp, op: "eq", value: "9. ALL" }]);
     if (fl.length) u.searchParams.set("f", JSON.stringify(fl)); else u.searchParams.delete("f");
     u.searchParams.delete("page");
     history.pushState(null, "", u.pathname + u.search);
@@ -3432,7 +3437,7 @@
         if (t.hasAttribute("data-open")) { UI.open = UI.open === t.getAttribute("data-open") ? null : t.getAttribute("data-open"); UI.q = ""; if (UI.open === "h") UI.lv = only(c) ? 1 : 0; paint(); return; }
         if (t.hasAttribute("data-done")) { UI.open = null; paint(); return; }
         if (t.hasAttribute("data-lv")) { UI.lv = +t.getAttribute("data-lv"); UI.q = ""; paint(); return; }
-        if (t.hasAttribute("data-clr")) { UI.open = null; go(urlF().filter(function (x) { return x.col !== c.dt && !c.h.some(function (h, i) { return h[0] === x.col && !(i === 0 && only(c)); }); })); return; }
+        if (t.hasAttribute("data-clr")) { UI.open = null; paint(); go(urlF().filter(function (x) { return x.col !== c.dt && !c.h.some(function (h, i) { return h[0] === x.col && !(i === 0 && only(c)); }); })); return; }
         if (t.hasAttribute("data-p")) { e.preventDefault(); UI.open = null; go(dateFilters(c, t.getAttribute("data-p")).concat(urlF().filter(function (x) { return x.col !== c.dt; }))); return; }
         if (UI.lv === 0 && only(c) && (t.hasAttribute("data-clv") || t.hasAttribute("data-v"))) { e.preventDefault(); UI.lv = 1; UI.q = ""; paint(); return; }
         if (t.hasAttribute("data-clv")) { var cc = c.h[UI.lv][0]; go(urlF().filter(function (x) { return x.col !== cc; })); return; }
@@ -3453,7 +3458,7 @@
     var tl = cfg.art && document.querySelector('main [role="tablist"]');
     // article reports (user 23-Dec): in the row of the report's own tabs, beside the last tab; no such tabs = above Data / Columns / About
     var row = cfg.art && document.querySelector("main .rsatab, main .fnav");
-    if (!row && /^mdm-(rsa-|focus-ref$)/.test(code) && tl) return;   // the tab row is on its way
+    if (!row && /^mdm-(rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr)|focus-ref)$/.test(code) && tl) return;   // the tab row is on its way
     if (row) { parent = row; anchor = row.querySelector(":scope > button"); }
     else if (tl) { anchor = tl; parent = tl.parentNode; }
     old.classList.toggle("intab", !!row);
