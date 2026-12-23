@@ -67,20 +67,42 @@ def _cm(ready):
     return time.strftime("%Y%m")
 
 
-def _source(ready, keys=None):
+def _st_inst():
+    """The store's installed gondolas (ST-FLR INST GND): DFS MRST floor figure, else (23-Dec-2026 - DFS's floor view lost it on
+    17-Dec) the store's ST_INSTALLED_FIX the ST-MJ build copies from DISP VS SALE, once the built table has that column."""
+    try:
+        have = "D__ST_INSTALLED_FIX" in ((stmj._meta(False).get("cat") or {}).get("cols") or [])
+    except Exception:  # noqa: BLE001 - meta unreadable: the floor figure only
+        have = False
+    return "COALESCE(u.Z_NOW__FLR_INSTALLED_FIX, u.D__ST_INSTALLED_FIX)" if have else "u.Z_NOW__FLR_INSTALLED_FIX"
+
+
+# 23-Dec-2026: LYSP columns read from the ST-MJ table itself (LYSP sale) - they never need the V_RPT_DISPLAY_GAP join
+_NO_DGAP = {"SD_LYSP_SALE_Q", "SD_CT_LYSP_Q", "SD_S_LYSP_SSN", "SD_S_LYSP_MTH"}
+
+
+def _source(ready, keys=None, excl_div=()):
     """`keys`: the column ids the query shows (None = not known: everything). 22-Dec-2026 (Nikhil: "why is it taking so
     long when I filter - it used to be smooth"): the LYSP join (V_RPT_DISPLAY_GAP, ~3 GB scanned and ~3 s to compile)
     was ~5 of every query's 6 s, also for reports with no LYSP column. It is joined only when a LYSP column is shown;
-    otherwise SDH_LYSP_* are empty (same names, so the rest of the SQL is unchanged)."""
+    otherwise SDH_LYSP_* are empty (same names, so the rest of the SQL is unchanged).
+    `excl_div` (23-Dec-2026, a copy's own setting - COPY_EXCL_DIV): divisions left out before anything is added up, so they are
+    also out of the store totals (CONT% / CONTB% shares, store-level columns)."""
     cm = _cm(ready)
-    lysp = keys is None or any("LYSP" in str(k).upper() for k in keys)
+    lysp = keys is None or any("LYSP" in str(k).upper() and str(k) not in _NO_DGAP for k in keys)
     t_ = stmj.T_DATA
     st = "PARTITION BY u.ST_CD"
     sf = "PARTITION BY u.ST_CD, u.STK_FLR"
     # inner: the rows + season, floor, LYSP (split over a key's rows) and model MBQ; outer: the store's totals (Snowflake
     # cannot nest one window function inside another)
     inner = (
-        "SELECT t.*, NULLIF(TRIM(sp.SP_FL), '') AS STK_FLR, sp.SP_INST AS SDH_FL_INST, NULLIF(TRIM(pm.SSN), '') AS STK_SSN,"
+        # 23-Dec-2026 (user: "fix empty floors"): a maj-cat missing from SP Live gets the floor its store's SUB-DIVISION mostly
+        # sits on in SP Live, else its DIVISION's ("NA" floors are not copied); still nothing (division not in the space plan,
+        # or a store with no SP Live) = 'NOT IN SP'. Dec-2026: plan alone 65% of rows, + fallback 91%, 1.8% of BGT fix left
+        "SELECT t.*, COALESCE(NULLIF(TRIM(sp.SP_FL), ''),"
+        " MODE(IFF(UPPER(TRIM(sp.SP_FL)) IN ('NA', ''), NULL, TRIM(sp.SP_FL))) OVER (PARTITION BY t.ST_CD, t.SUB_DIV),"
+        " MODE(IFF(UPPER(TRIM(sp.SP_FL)) IN ('NA', ''), NULL, TRIM(sp.SP_FL))) OVER (PARTITION BY t.ST_CD, t.DIV),"
+        " 'NOT IN SP') AS STK_FLR, sp.SP_INST AS SDH_FL_INST, NULLIF(TRIM(pm.SSN), '') AS STK_SSN,"
         + (" lg.FIX_LYSP / COUNT(*) OVER (PARTITION BY t.ST_CD, t.MAJ_CAT) AS SDH_LYSP_FIX,"
            " lg.MBQ_LYSP / COUNT(*) OVER (PARTITION BY t.ST_CD, t.MAJ_CAT) AS SDH_LYSP_MBQ," if lysp else
            " NULL::FLOAT AS SDH_LYSP_FIX, NULL::FLOAT AS SDH_LYSP_MBQ,") +
@@ -95,11 +117,13 @@ def _source(ready, keys=None):
         # the priority"): the floor of each store x maj-cat is DFS's accepted space plan (SP Live) of the report month - one
         # floor per store x maj-cat (0, 1, 2, -1 ...), with that floor's installed fixtures (the same on every maj-cat of it)
         f" LEFT JOIN (SELECT TRIM(ST_CD) AS SP_ST, TRIM(MAJ_CAT) AS SP_MC, MAX(TRIM(FL)) AS SP_FL, MAX(INSTALLED_FIX) AS SP_INST"
-        f" FROM {SP_VIEW} WHERE MONTH_ID = {int(cm)} GROUP BY 1, 2) sp ON sp.SP_ST = TRIM(t.ST_CD) AND sp.SP_MC = TRIM(t.MAJ_CAT)")
+        f" FROM {SP_VIEW} WHERE MONTH_ID = {int(cm)} GROUP BY 1, 2) sp ON sp.SP_ST = TRIM(t.ST_CD) AND sp.SP_MC = TRIM(t.MAJ_CAT)"
+        + (" WHERE NVL(UPPER(TRIM(t.DIV)), '') NOT IN (" + ", ".join("'" + str(d).upper().replace("'", "") + "'" for d in excl_div) + ")"
+           if excl_div else ""))
     return (
         "(SELECT u.*,"
         f" COUNT(*) OVER ({st}) AS SDH_ST_N,"
-        f" MAX(u.Z_NOW__FLR_INSTALLED_FIX) OVER ({st}) AS SDH_ST_INST,"
+        f" MAX({_st_inst()}) OVER ({st}) AS SDH_ST_INST,"
         f" SUM(u.D_{cm}__CURR_FIX) OVER ({st}) AS SDH_ST_BGT_FIX,"
         f" SUM(u.L_{cm}__SALE_BGT_V) OVER ({st}) AS SDH_ST_BGT_V,"
         f" SUM(u.S_MTD__SALE_V) OVER ({st}) AS SDH_ST_MTD_V,"
@@ -258,7 +282,7 @@ def _cols(cm, floor=False):
 # 23-Dec-2026 (user: "if I hover on any column or click, I can see the formula"): the formula of each column, shown on its
 # heading (hover, or the heading's fx icon). {m} = the report month's field suffix (e.g. 202612), {mon} = its name (DEC).
 _TIPS = {
-    "SD_FLR_INST": "ST-FLR INST GND = installed gondolas of the store (one value per store, never added across its rows)\nsource: DFS MRST ST-FLR installed fix (Z_NOW__FLR_INSTALLED_FIX); floor tabs: SP Live installed fix of the floor",
+    "SD_FLR_INST": "ST-FLR INST GND = installed gondolas of the store (one value per store, never added across its rows)\nsource: DFS MRST store installed fix (Disp vs Sale ST_INSTALLED_FIX); floor tabs: SP Live installed fix of the floor",
     "SD_MDL_GND": "ST MDL GND = SUM(model fixtures)\nsource: DFS Disp vs Sale MODEL_FIX (D_{m}__MODEL_FIX)",
     "SD_BGT_FIX": "TTL BGT FIX-MTH = SUM(store BGT fixtures of {mon})\nsource: DFS Disp vs Sale CURR_FIX (D_{m}__CURR_FIX)",
     "SD_BGT_FRESH": "FRESH GND - no source yet (blank)", "SD_BGT_CART": "C_ART GND - no source yet (blank)",
@@ -424,9 +448,20 @@ class _StkPlanDiv(Explorer):
         return dict(own, cols=cols, labels=labels, layout=layout)
 
 
+# 23-Dec-2026 (user, after checking it on MRST - BGT VS AUTO: "remove CO from all the reports"): division CO is left out
+# of CURRENT MRST DISPLAY GAP (all tabs) and its 8 copies - out of the rows and of the store totals (CONT% / CONTB% shares,
+# store-level columns). FA_CO stays. The MRST GAP hierarchy reports (mis_mrst_gap_hier.py) call _source directly: unchanged.
+EXCL_DIV = ("CO",)
+_SRC_LBL_X = f" - without division {', '.join(EXCL_DIV)}"
+
+
+def _source_x(ready, keys=None):
+    return _source(ready, keys, EXCL_DIV)
+
+
 ENGINE = _StkPlanDiv(
     key="stkdv", prefix="/api/v1/mis/stk-plan-div", name="CURRENT MRST DISPLAY GAP", read=stmj._read,
-    connect=stmj._connect, meta=_meta_fn(False), source=_source, source_label=f"{stmj.SRC_VIEW} (via {stmj.T_DATA})",
+    connect=stmj._connect, meta=_meta_fn(False), source=_source_x, source_label=f"{stmj.SRC_VIEW} (via {stmj.T_DATA})" + _SRC_LBL_X,
     levels=stk.LEVELS, presets=stk.PRESETS, cfg_table=T_CFG, default_cols=default_cols(), tile_sql=stmj.TILE_SQL,
     grain=["ST_CD", "MAJ_CAT"], first_dims=[("ST_CD", "Store"), ("ST_NM", "Store name"), ("MAJ_CAT", "Maj-cat")],
     search=["ST", "MAJ_CAT", "SUB_DIV", "DIV", "FL", "SSN", "SEG", "REG"], rank_sql="SUM(S_MTD__SALE_V)", sort_re=r"^SD_S_MTD$",
@@ -438,7 +473,7 @@ router = ENGINE.router
 # and saved column set, rows split by the space-plan floor, the two fixture columns at store x floor
 ENGINE_FL = _StkPlanDiv(
     key="stkdvf", prefix="/api/v1/mis/stk-plan-div-fl", name="CURRENT MRST DISPLAY GAP (FLOOR)", read=stmj._read,
-    connect=stmj._connect, meta=_meta_fn(True), source=_source, source_label=f"{stmj.SRC_VIEW} (via {stmj.T_DATA}) + {SP_VIEW}",
+    connect=stmj._connect, meta=_meta_fn(True), source=_source_x, source_label=f"{stmj.SRC_VIEW} (via {stmj.T_DATA}) + {SP_VIEW}" + _SRC_LBL_X,
     levels=stk.LEVELS, presets=stk.PRESETS, cfg_table=T_CFG, default_cols=default_cols(), tile_sql=stmj.TILE_SQL,
     grain=["ST_CD", "MAJ_CAT"], first_dims=[("ST_CD", "Store"), ("ST_NM", "Store name"), ("MAJ_CAT", "Maj-cat")],
     search=["ST", "MAJ_CAT", "SUB_DIV", "DIV", "FL", "SSN", "SEG", "REG"], rank_sql="SUM(S_MTD__SALE_V)", sort_re=r"^SD_S_MTD$",
@@ -457,6 +492,8 @@ router_fl = ENGINE_FL.router
 # Pages /mis/stk-plan-mrst-gap-c<n> (pages/stmj-explorer.js), library cards deploy/add_current_mrst_copies.sql.
 N_COPIES = 8
 # 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in pages/stmj-explorer.js)
+# 23-Dec-2026: divisions left out of the rows and store totals - EXCL_DIV (CURRENT MRST and every copy), see above
+COPY_EXCL_DIV = {n: EXCL_DIV for n in range(1, N_COPIES + 1)}
 COPY_NAMES = {1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL"}
 
 
@@ -473,8 +510,10 @@ def _copy(n, floor):
     return _StkPlanCopy(
         key=f"stkdvc{n}" + ("f" if floor else ""), prefix=f"/api/v1/mis/stk-plan-div-{sfx}",
         name=COPY_NAMES.get(n, f"CURRENT MRST {n}") + (" (FLOOR)" if floor else ""), read=stmj._read, connect=stmj._connect,
-        meta=_meta_fn(floor), source=_source,
-        source_label=f"{stmj.SRC_VIEW} (via {stmj.T_DATA})" + (f" + {SP_VIEW}" if floor else ""),
+        meta=_meta_fn(floor),
+        source=(lambda ready, keys=None, _x=COPY_EXCL_DIV.get(n, ()): _source(ready, keys, _x)),
+        source_label=f"{stmj.SRC_VIEW} (via {stmj.T_DATA})" + (f" + {SP_VIEW}" if floor else "")
+                     + (f" - without division {', '.join(COPY_EXCL_DIV[n])}" if COPY_EXCL_DIV.get(n) else ""),
         levels=stk.LEVELS, presets=stk.PRESETS, cfg_table=f"{SCH}.STKPLN_DIV_C{n}_CONFIG", default_cols=default_cols(),
         tile_sql=stmj.TILE_SQL, grain=["ST_CD", "MAJ_CAT"],
         first_dims=[("ST_CD", "Store"), ("ST_NM", "Store name"), ("MAJ_CAT", "Maj-cat")],

@@ -78,7 +78,11 @@
     // 23-Dec-2026: FINISHING > 5 DAYS (B&M > T&A)
     "33130bcc-a134-4acd-8bd5-5ecfa8a3737e": { url: "/mis/tna-grc-explorer?embed=1&rpt=fin5d", card: /^FINISHING > 5 DAYS$/i, page: 0, need: "FG_STD" },
     // 23-Dec-2026: BARCODING > 1 DAYS (B&M > T&A)
-    "ed2a302c-2e29-4eb9-b03b-89352f59312f": { url: "/mis/tna-grc-explorer?embed=1&rpt=bar1d", card: /^BARCODING > 1 DAYS$/i, page: 0, need: "BC_STD" }
+    "ed2a302c-2e29-4eb9-b03b-89352f59312f": { url: "/mis/tna-grc-explorer?embed=1&rpt=bar1d", card: /^BARCODING > 1 DAYS$/i, page: 0, need: "BC_STD" },
+    // 23-Dec-2026: PO DEL EXT MORE THAN 3 TIMES (B&M > T&A)
+    "36f4a206-99a8-4475-8e6d-fa44f203ce31": { url: "/mis/tna-grc-explorer?embed=1&rpt=delext3t", card: /^PO DEL EXT MORE THAN 3 TIMES$/i, page: 0, need: "DE_STD" },
+    // 23-Dec-2026: PO DELIVERY OVER AGING > 1 DAYS (B&M > T&A)
+    "764025ce-0a4d-48d0-95d6-f706ca06e036": { url: "/mis/tna-grc-explorer?embed=1&rpt=delovr1d", card: /^PO DELIVERY OVER AGING > 1 DAYS$/i, page: 0, need: "DV_STD" }
   };
   // tr8 (02-Dec-2026, Pinku: "on reload the report shows the OLD UI first"): the report draws its own fallback table
   // (~0.3 s) before the two server checks below finish (~0.8 s, longer when V2Pulse is busy). Now:

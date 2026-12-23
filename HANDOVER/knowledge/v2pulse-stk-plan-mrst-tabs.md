@@ -94,4 +94,27 @@ Excel (sheets DIV, SUB_DIV): CONT% = row / SUMIFS(store) for BGT sale V, MTD sal
 - Formulas: `_TIPS` / `tip_of` -> catalogue column "tip"; the engine's /meta now passes "tip" (mis_explorer_engine.py); the page shows it
   first in the heading's hover text and as an "fx" icon (click = box). Other reports without tips are unchanged.
 - Data trap: CO / FA_CO divisions carry most of a store's 0001 stock Q but no BGT sale (HB09: 68%), so apparel divisions' CONTB% is large
+- 23-Dec-2026 (user: "remove CO from all the reports"): division CO is left out of CURRENT MRST DISPLAY GAP (all tabs) and all 8 copies - `EXCL_DIV` / `_source_x` in mis_stk_plan_div.py, a WHERE on DIV inside `_source`, so CO is out of the rows AND the store totals (CONT% / CONTB% shares re-add to 100% without it). FA_CO stays. The MRST GAP hierarchy reports (mis_mrst_gap_hier.py) are not changed. HB09 MENS: CONT% 0001 6.96 -> 13.66, CONTB% +394% -> +152%.
   (+200..+400%) - the Excel's SUMIFS behaves the same.
+
+## 23-Dec-2026: ST-FLR INST GND empty on the store tabs (ONE LINER, ST DIV, ST-SSN)
+- Cause: it read STMJ_EXP.Z_NOW__FLR_INSTALLED_FIX, filled from DFS's floor day-trend view. DFS's 17-Dec rename of
+  SILVER.VW_DT_ST_FLR_TR dropped FLR-INSTALLED_FIX altogether (only AVG_FIXTURE left), so the column is NULL on every row.
+  The floor tabs were fine (SP Live V_PLN_LAYOUT INSTALLED_FIX per floor).
+- Fix: the ST-MJ build (mis_stmj_explorer.py, D_ pivot over AKS_GOLD.VW_MIS_DISP_VS_SALE - the same pass, no extra scan) adds
+  D__ST_INSTALLED_FIX = the store's ST_INSTALLED_FIX (MRST one-liner value, = the Excel's '00-ST-ONE-LINER'!D) on every row of
+  the store. The catalogue ignores it (no yyyymm in the name). mis_stk_plan_div `_st_inst()` = COALESCE(Z_NOW__FLR_INSTALLED_FIX,
+  D__ST_INSTALLED_FIX) once the built table has the column (checked via stmj._meta cat cols), so nothing breaks before a build.
+- SP Live floor sum vs MRST store installed: same for 445 / 507 stores (HB09 921 vs 1130) - MRST is the Excel's source.
+- ST FIX GAP (mis_pln_explorers `_stfix_build`) reads the same column from STMJ_EXP instead of V_PLN_ST_INST_FIX (2-4 min per
+  query on X-Small); the view stays the fallback until a build has made the column.
+- mis_stk_plan_div `_source(ready, keys)` (Nikhil, 22-Dec): the V_RPT_DISPLAY_GAP LYSP join runs only for shown LYSP columns;
+  `_NO_DGAP` lists the LYSP columns that come from STMJ_EXP itself (LYSP SALE-Q, CONT% LYSP SALE-Q, LYSP SSN / MTH sale).
+
+## Tab hierarchy + empty floors (23-Dec-2026)
+- User: "each tab contains the previous tabs' hierarchy, never a later tab's". Levels: ONE LINER = ST; ST DIV = ST, DIV;
+  ST FL DIV = ST, FL, DIV; ST FL SUBDIV = ST, FL, DIV, SUB DIV; ST-SSN = ST, FL, DIV, SUB DIV, SSN; ST_MAJCAT = all + MAJ CAT.
+  A tab with FL uses the floor engine (`-fl` API). ST FL SUBDIV / ST-SSN saved state key bumped to `.x6`.
+- Floor (STK_FLR) = SP Live (V_PLN_LAYOUT, report month) floor of the store x maj-cat; missing -> the floor the store's
+  sub-division mostly sits on in SP Live, else its division's ("NA" not copied); else 'NOT IN SP' (divisions not in the
+  space plan - FA, MKT_GIFT, FA_CO, SSNL - and stores with no SP Live). Dec-2026: 65% -> 91% of rows with a real floor.

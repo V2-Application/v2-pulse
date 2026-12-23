@@ -136,7 +136,7 @@
    "key": "REGION",
    "sheet": "REGION-WISE-DISC-RPT",
    "kind": "one",
-   "title": "CCTV - Region Wise",
+   "title": "CCTV - Zone Wise",
    "table": "CCTVX_REGION",
    "depth": 2,
    "store_col": null,
@@ -144,18 +144,64 @@
    "export": true,
    "columns": [
     {
-     "col": "C001",
+     "col": "H1",
      "groups": [],
-     "name": "REGION WISE",
+     "name": "TERRITORY",
      "fmt": "text",
      "bg": "#DCE6F2"
     },
     {
-     "col": "C002",
+     "col": "H2",
      "groups": [],
-     "name": "RM",
+     "name": "TERRITORY NAME",
      "fmt": "text",
      "bg": "#DCE6F2"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "omit": true
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "omit": true
+    },
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZM NAME",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "omit": true
     },
     {
      "col": "C003",
@@ -323,7 +369,11 @@
      "fmt": "pct",
      "bg": "#DCE6F2"
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "zone",
+    "col": "C001"
+   }
   },
   {
    "key": "CLUSTER",
@@ -337,23 +387,67 @@
    "export": true,
    "columns": [
     {
-     "col": "C001",
+     "col": "H1",
      "groups": [],
-     "name": "REGION",
+     "name": "TERRITORY",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
      "groups": [],
      "name": "ZONE",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
      "col": "C003",
      "groups": [],
-     "name": "ZM NAME",
+     "name": "TERRITORY HEAD",
      "fmt": "text",
      "bg": "#DBEEF4",
      "rules": [
@@ -362,21 +456,24 @@
        "VACANT",
        "bad"
       ]
-     ]
+     ],
+     "omit": true
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "RM-NAME",
+     "name": "ZM NAME",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C006",
@@ -389,7 +486,7 @@
     {
      "col": "C007",
      "groups": [],
-     "name": "CM-NAME",
+     "name": "CM NAME",
      "fmt": "text",
      "bg": "#DBEEF4",
      "rules": [
@@ -398,7 +495,8 @@
        "VACANT",
        "bad"
       ]
-     ]
+     ],
+     "omit": true
     },
     {
      "col": "C008",
@@ -570,7 +668,11 @@
      "fmt": "pct",
      "bg": "#DBEEF4"
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "cluster",
+    "col": "C005"
+   }
   },
   {
    "key": "WEEK",
@@ -591,25 +693,70 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
      "groups": [],
      "name": "ZONE",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C003",
+     "col": "H4",
      "groups": [],
-     "name": "REGION",
+     "name": "ZONE NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C004",
+     "col": "H5",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
@@ -898,7 +1045,11 @@
       ]
      ]
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C005"
+   }
   },
   {
    "key": "STORE",
@@ -919,18 +1070,62 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
      "groups": [],
-     "name": "REGION",
+     "name": "TERRITORY",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C003",
+     "col": "H2",
      "groups": [],
-     "name": "AREA",
+     "name": "TERRITORY NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
@@ -1622,7 +1817,11 @@
       ]
      ]
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C004"
+   }
   },
   {
    "key": "LOC",
@@ -1678,18 +1877,62 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
      "groups": [],
-     "name": "REGION",
+     "name": "TERRITORY",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C003",
      "groups": [],
      "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
@@ -1719,7 +1962,11 @@
      "fmt": "num",
      "bg": "#DBEEF4"
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C004"
+   }
   },
   {
    "key": "EMP",
@@ -1795,6 +2042,48 @@
      "col": "C001",
      "groups": [],
      "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
@@ -1896,7 +2185,11 @@
       ]
      ]
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C002"
+   }
   },
   {
    "key": "CRITSUM",
@@ -1913,6 +2206,48 @@
      "col": "C001",
      "groups": [],
      "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
@@ -2021,7 +2356,11 @@
       ]
      ]
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C002"
+   }
   },
   {
    "key": "CRITDISC",
@@ -2038,6 +2377,48 @@
      "col": "C001",
      "groups": [],
      "name": "S.NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
@@ -2175,7 +2556,11 @@
      "fmt": "text",
      "bg": "#DBEEF4"
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C004"
+   }
   },
   {
    "key": "CCTV",
@@ -2196,6 +2581,48 @@
      "bg": "#DBEEF4"
     },
     {
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
      "col": "C002",
      "groups": [],
      "name": "REVIEW-DT",
@@ -2205,16 +2632,18 @@
     {
      "col": "C003",
      "groups": [],
-     "name": "REGION",
+     "name": "ZONE",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
@@ -2390,7 +2819,11 @@
      "fmt": "text",
      "bg": "#DBEEF4"
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C005"
+   }
   },
   {
    "key": "PARAM",
@@ -2501,32 +2934,78 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
      "groups": [],
      "name": "ZONE",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C003",
+     "col": "H4",
      "groups": [],
-     "name": "REGION",
+     "name": "ZONE NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
      "groups": [],
-     "name": "CM-NAME",
+     "name": "CM NAME",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C006",
@@ -2638,7 +3117,11 @@
     }
    ],
    "group": "GAP",
-   "matrix": "gap"
+   "matrix": "gap",
+   "hier_join": {
+    "by": "store",
+    "col": "C006"
+   }
   },
   {
    "key": "GAP_HIGHDISC",
@@ -2659,32 +3142,78 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
      "groups": [],
      "name": "ZONE",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C003",
+     "col": "H4",
      "groups": [],
-     "name": "REGION",
+     "name": "ZONE NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
      "groups": [],
-     "name": "CM-NAME",
+     "name": "CM NAME",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C006",
@@ -2846,7 +3375,11 @@
     }
    ],
    "group": "GAP",
-   "matrix": "gap"
+   "matrix": "gap",
+   "hier_join": {
+    "by": "store",
+    "col": "C006"
+   }
   },
   {
    "key": "GAP_CGRADE",
@@ -2867,32 +3400,78 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
      "groups": [],
      "name": "ZONE",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C003",
+     "col": "H4",
      "groups": [],
-     "name": "REGION",
+     "name": "ZONE NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
      "groups": [],
-     "name": "CM-NAME",
+     "name": "CM NAME",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C006",
@@ -3106,7 +3685,11 @@
     }
    ],
    "group": "GAP",
-   "matrix": "gap"
+   "matrix": "gap",
+   "hier_join": {
+    "by": "store",
+    "col": "C006"
+   }
   },
   {
    "key": "GAP_YELLOW",
@@ -3127,32 +3710,78 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
      "groups": [],
      "name": "ZONE",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C003",
+     "col": "H4",
      "groups": [],
-     "name": "REGION",
+     "name": "ZONE NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
      "groups": [],
-     "name": "CM-NAME",
+     "name": "CM NAME",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C006",
@@ -3316,7 +3945,12 @@
     }
    ],
    "group": "GAP",
-   "matrix": "gap"
+   "matrix": "gap",
+   "hier_join": {
+    "by": "store",
+    "col": "C006"
+   }
   }
- ]
+ ],
+ "hier_src": "CCTVX_STORES"
 }
