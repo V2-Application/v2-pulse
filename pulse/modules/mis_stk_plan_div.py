@@ -28,7 +28,7 @@ Excel columns -> source (current month cm = the table's as-of month, e.g. 202612
     LYSP-GND BGT           SDH_LYSP_FIX                   LYSP-GND AUTO, ACT GND (4 columns)  blank - no source yet
     BGT VS MODEL-FIX = BGT - MODEL; G/D% = BGT / MODEL - 1 (0 when MODEL is 0); same pair against AUTO L-7D
     INST GONDOLA VS BGT FIX = store installed fixtures - the store's total BGT fix (Excel: G - SUMIF(A:A, A, J:J))
-    QTY GAP = BGT MBQ / MODEL | AUTO | LYSP MBQ - 1 (the Excel's E/D-1 divided two text cells); GAP = beyond +/-20%
+    QTY GAP = BGT MBQ / MODEL | AUTO | LYSP MBQ - 1 (the Excel's E/D-1 divided two text cells); GAP = beyond +/-20% (the < 70% / > 130% reports: +/-30%)
     STK QTY: MODEL MBQ (see above), <MON> BGT MBQ = L_<cm>__DISPLAY, AUTO L(7D) = D_<cm>__AUTO_DISP_Q,
              TTL STK = K_0001..K_0006 + K_0017 stock Q, 0001 / 0006 / 0017 stock Q
     CONT% = the row's share of its store's total: BGT sale V, MTD sale V, BGT disp Q, 0001 stock Q, AUTO stock (disp) Q, LYSP MBQ
@@ -50,7 +50,7 @@ import time
 
 from . import mis_stk_plan_explorer as stk
 from . import mis_stmj_explorer as stmj
-from .mis_explorer_engine import Explorer
+from .mis_explorer_engine import Explorer, psum_sql
 
 SCH = stmj.SCH
 T_CFG = f"{SCH}.STKPLN_DIV_CONFIG"
@@ -171,9 +171,11 @@ def _share(c, tot):
 NULLN = "CAST(NULL AS NUMBER)"
 
 
-def _cols(cm, floor=False):
+def _cols(cm, floor=False, lim=20):
     """[(band, id, label, fmt, sql)] in the Excel's order. floor=True (ST FL DIV / ST FL SUBDIV): ST-FLR INST GND and INST
     GONDOLA VS BGT FIX are the store x FLOOR's (installed fixtures of the floor, BGT fix of the floor), not the store's. fmt: x decimal, q quantity, v value, p percent (x100), t text."""
+    # lim (23-Dec-2026): the GAP flags' +/- limit - 20 (CURRENT MRST and its copies), 30 for the MRST - BGT VS AUTO / MODEL
+    # < 70% / > 130% reports (user: "the gaps should be < 70% and > 130%")
     mon = _MON[int(cm[4:]) - 1]
     inst, inst_bgt = ((_sf("SDH_SF_INST"), _sf("SDH_SF_BGT_FIX")) if floor else (_st("SDH_ST_INST"), _st("SDH_ST_BGT_FIX")))
     days = calendar.monthrange(int(cm[:4]), int(cm[4:]))[1]
@@ -222,19 +224,27 @@ def _cols(cm, floor=False):
         (FC, "SD_ACT_BSFIX", "BS_FIX\nGND", "x", NULLN),
         (G, "SD_GAP_MDL", "BGT VS\nMODEL-FIX", "x", f"{bgt} - {mdl}"),
         (G, "SD_GAP_MDL_PCT", "BGT VS\nMODEL-G/D%", "p", p_mdl),
+        (G, "SD_GAP_MDL_F", "GAP   ", "t", _flag(p_mdl, lim)),        # 23-Dec-2026: the MODEL < 70% / > 130% reports (COPY_EXTRA)
         (G, "SD_GAP_L7D", "BGT VS\nAUTO(L7D)-FIX", "x", f"{bgt} - {l7d}"),
         (G, "SD_GAP_L7D_PCT", "BGT VS\nAUTO(L7D)-G/D%", "p", p_l7d),
+        (G, "SD_GAP_L7D_F", "GAP    ", "t", _flag(p_l7d, lim)),       # 23-Dec-2026: the AUTO < 70% / > 130% reports (COPY_EXTRA)
         (G, "SD_INST_VS_BGT", "INST GONDOLA\nVS BGT FIX", "x", f"{inst} - {inst_bgt}"),
+        (Q, "SD_QD_MDL", "BGT VS MODEL\nQTY", "q", f"{bmbq} - {mmbq}"),   # 23-Dec-2026: the MODEL < 70% / > 130% reports (COPY_EXTRA)
         (Q, "SD_QG_MDL", "BGT VS MODEL\nQTY GAP", "p", q_mdl),
-        (Q, "SD_QG_MDL_F", "GAP", "t", _flag(q_mdl)),
+        (Q, "SD_QG_MDL_F", "GAP", "t", _flag(q_mdl, lim)),
+        (Q, "SD_QD_AUTO", "BGT VS AUTO\nQTY", "q", f"{bmbq} - {ambq}"),   # 23-Dec-2026: the AUTO < 70% / > 130% reports (COPY_EXTRA)
         (Q, "SD_QG_AUTO", "BGT VS AUTO\nQTY GAP", "p", q_auto),
-        (Q, "SD_QG_AUTO_F", "GAP ", "t", _flag(q_auto)),
+        (Q, "SD_QG_AUTO_F", "GAP ", "t", _flag(q_auto, lim)),
         (Q, "SD_QG_LYSP", "BGT VS LYSP\nQTY GAP", "p", q_lysp),
-        (Q, "SD_QG_LYSP_F", "GAP  ", "t", _flag(q_lysp)),
+        (Q, "SD_QG_LYSP_F", "GAP  ", "t", _flag(q_lysp, lim)),
         (K, "SD_MDL_MBQ", "MODEL\nMBQ", "q", mmbq),
         (K, "SD_BGT_MBQ", f"{mon} BGT\nMBQ", "q", bmbq),
         (K, "SD_AUTO_MBQ", "AUTO\nL(7D)", "q", ambq),
         (K, "SD_TTL_STK", "TTL STK\n(1 TO 06+17)", "q", f"SUM({ttl_stk})"),
+        # 23-Dec-2026 (user: "fetch fill rate from MRST - DIV level"): the preset library's MRST DIV SALE & STOCK GAP (Sales Gap,
+        # pulse/modules/mis_mrst_gap.py G__FILL) = (0001 + SIT) / DISP MBQ, DISP MBQ = the month's BGT MBQ; the < 70% / > 130% reports
+        (K, "SD_FILL_RATE", "FILL\nRATE %", "p",
+         f"100 * (SUM(NVL(K_0001__STOCK_Q, 0)) + SUM(NVL(\"V_PV__STORE-HUB-SIT-QTY\", 0))) / NULLIF({bmbq}, 0)"),
         (K, "SD_STK_0001", "0001", "q", _s("K_0001__STOCK_Q")),
         (K, "SD_STK_0006", "0006", "q", _s("K_0006__STOCK_Q")),
         (K, "SD_STK_0017", "0017", "q", _s("K_0017__STOCK_Q")),
@@ -301,15 +311,20 @@ _TIPS = {
     "SD_GAP_L7D_PCT": "BGT VS AUTO(L7D)-G/D% = TTL BGT FIX-MTH / AUTO-GND L-7D - 1 (0 when AUTO L-7D is 0)",
     "SD_INST_VS_BGT": "INST GONDOLA VS BGT FIX = ST-FLR INST GND - the store's total TTL BGT FIX-MTH (floor tabs: the floor's)",
     "SD_QG_MDL": "BGT VS MODEL QTY GAP = {mon} BGT MBQ / MODEL MBQ - 1 (0 when MODEL MBQ is 0)",
-    "SD_QG_MDL_F": "GAP when BGT VS MODEL QTY GAP is above +20% or below -20%",
+    "SD_QG_MDL_F": "GAP when BGT VS MODEL QTY GAP is above +{lim}% or below -{lim}% (ratio above {hi}% or below {lo}%)",
     "SD_QG_AUTO": "BGT VS AUTO QTY GAP = {mon} BGT MBQ / AUTO L(7D) - 1 (0 when AUTO L(7D) is 0)",
-    "SD_QG_AUTO_F": "GAP when BGT VS AUTO QTY GAP is above +20% or below -20%",
+    "SD_QG_AUTO_F": "GAP when BGT VS AUTO QTY GAP is above +{lim}% or below -{lim}% (ratio above {hi}% or below {lo}%)",
     "SD_QG_LYSP": "BGT VS LYSP QTY GAP = {mon} BGT MBQ / LYSP MBQ - 1 (0 when LYSP MBQ is 0)",
-    "SD_QG_LYSP_F": "GAP when BGT VS LYSP QTY GAP is above +20% or below -20%",
+    "SD_QG_LYSP_F": "GAP when BGT VS LYSP QTY GAP is above +{lim}% or below -{lim}% (ratio above {hi}% or below {lo}%)",
     "SD_MDL_MBQ": "MODEL MBQ = SUM(model fixtures x BGT MBQ / BGT fixtures) per store x maj-cat (no model MBQ feed)",
     "SD_BGT_MBQ": "{mon} BGT MBQ = SUM(budget display qty)\nsource: DFS Plan Store Live DISPLAY (L_{m}__DISPLAY)",
     "SD_AUTO_MBQ": "AUTO L(7D) = SUM(auto display qty)\nsource: DFS Disp vs Sale AUTO_DISP_Q (D_{m}__AUTO_DISP_Q)",
     "SD_TTL_STK": "TTL STK (1 TO 06+17) = SUM(stock Q of 0001 + 0002 + 0003 + 0004 + 0005 + 0006 + 0017)",
+    "SD_FILL_RATE": "FILL RATE % = (0001 STK-Q + SIT-Q) / {mon} BGT MBQ (DISP MBQ)\nsame as MRST DIV SALE & STOCK GAP (Sales Gap) FILL RATE %",
+    "SD_GAP_MDL_F": "GAP when BGT VS MODEL-G/D% is above +{lim}% or below -{lim}% (ratio above {hi}% or below {lo}%)",
+    "SD_GAP_L7D_F": "GAP when BGT VS AUTO(L7D)-G/D% is above +{lim}% or below -{lim}% (ratio above {hi}% or below {lo}%)",
+    "SD_QD_MDL": "BGT VS MODEL QTY = {mon} BGT MBQ - MODEL MBQ",
+    "SD_QD_AUTO": "BGT VS AUTO QTY = {mon} BGT MBQ - AUTO L(7D)",
     "SD_STK_0001": "0001 = SUM(0001 stock Q)", "SD_STK_0006": "0006 = SUM(0006 stock Q)", "SD_STK_0017": "0017 = SUM(0017 stock Q)",
     "SD_LYSP_SALE_Q": "LYSP SALE-Q = SUM(sale Q of the same month last year)\nsource: ST-MJ S_LYSP_MONTH__SALE_Q",
     "SD_CT_BGT_V": "CONT% SALE BGT-V = MTH BGT of the row / MTH BGT of the whole store\n(Excel: =IFERROR([MTH BGT] / SUMIFS([MTH BGT], [ST CD], this [ST CD]), 0))",
@@ -348,44 +363,49 @@ _TIPS = {
 }
 
 
-def tip_of(cid, cm):
+def tip_of(cid, cm, lim=20):
     t = _TIPS.get(cid)
-    return t.format(m=cm, mon=_MON[int(cm[4:]) - 1]) if t else None
+    return t.format(m=cm, mon=_MON[int(cm[4:]) - 1], lim=lim, lo=100 - lim, hi=100 + lim) if t else None
 
 
-_CAT = {False: {"key": None, "val": None}, True: {"key": None, "val": None}}
+_CAT = {}
 
 
-def _catalogue(base, ready, floor=False):
+def _catalogue(base, ready, floor=False, lim=20):
     """The ST DIV columns (one group per Excel heading block) + the base table's columns (levels / filters read them)."""
-    cm, cache = _cm(ready), _CAT[floor]
+    cm, cache = _cm(ready), _CAT.setdefault((floor, lim), {"key": None, "val": None})
     if cache["key"] == (cm, id(base)):
         return cache["val"]
     # 09-Dec-2026 (user: "the placement of sections should be the same as in the Excel"): the groups follow the Excel
     # left to right - a heading that comes back later (FIXTURE(GONDOLA) after BGT GND) is a new group, never merged
     # into its earlier one, so the page (which lists columns group by group) keeps the Excel's order
     gl = []
-    for band, cid, lab, fmt, sql in _cols(cm, floor):
+    for band, cid, lab, fmt, sql in _cols(cm, floor, lim):
         if not gl or gl[-1]["group"] != band:
             gl.append({"group": band, "cols": []})
-        gl[-1]["cols"].append({"id": cid, "label": lab, "fmt": fmt, "sql": sql, "tip": tip_of(cid, cm)})
+        gl[-1]["cols"].append({"id": cid, "label": lab, "fmt": fmt, "sql": sql, "tip": tip_of(cid, cm, lim)})
     phys = list(base["cols"]) + ["STK_FLR", "STK_SSN"]
     val = {"groups": gl, "byId": {c["id"]: c for g in gl for c in g["cols"]}, "cols": phys}
     cache.update(key=(cm, id(base)), val=val)
     return val
 
 
-def _meta_fn(floor):
+def _meta_fn(floor, lim=20):
     def _meta(refresh=False):
         m = stmj._meta(refresh)
         if not m.get("cat"):
             return m
-        return dict(m, cat=_catalogue(m["cat"], m.get("ready"), floor))
+        return dict(m, cat=_catalogue(m["cat"], m.get("ready"), floor, lim))
     return _meta
 
 
+# 23-Dec-2026: columns asked for the MRST - BGT VS AUTO / MODEL < 70% / > 130% reports only (COPY_EXTRA) - in every report's
+# Columns picker, never in a default column set
+_EXTRA_IDS = {"SD_GAP_MDL_F", "SD_GAP_L7D_F", "SD_QD_MDL", "SD_QD_AUTO", "SD_FILL_RATE"}
+
+
 def default_cols(cm=None):
-    return [c[1] for c in _cols(cm or time.strftime("%Y%m"))]
+    return [c[1] for c in _cols(cm or time.strftime("%Y%m")) if c[1] not in _EXTRA_IDS]
 
 
 # PRODUCT HIREARCHY (the Excel's A:E): store code / name = the ST level, ST STATUS + SEG = the ST level's extra columns
@@ -399,12 +419,14 @@ def default_layout(cm=None):
     """The Excel's heading blocks as the layout's column groups ("BLOCK / SUB-BLOCK" = two heading tiers)."""
     groups = [{"name": "PRODUCT HIREARCHY", "cols": list(DIM_LABELS)}]
     for band, cid, _l, _f, _s_ in _cols(cm or time.strftime("%Y%m")):
+        if cid in _EXTRA_IDS:
+            continue
         if groups and groups[-1]["name"] == band:
             groups[-1]["cols"].append(cid)
         else:
             groups.append({"name": band, "cols": [cid]})
     # order = the Excel's column order (the page places listed columns by it, before any group logic)
-    return {"order": [c[1] for c in _cols(cm or time.strftime("%Y%m"))], "frozen": {}, "widths": {}, "groups": groups, "outline": {}}
+    return {"order": default_cols(cm), "frozen": {}, "widths": {}, "groups": groups, "outline": {}}
 
 
 class _StkPlanDiv(Explorer):
@@ -490,27 +512,90 @@ router_fl = ENGINE_FL.router
 # layout (PULSE.STKPLN_DIV_C<n>_CONFIG, made on the first save) and its own presets (..._CONFIG_VIEWS). Until a MIS admin saves
 # a copy's own layout, it opens with CURRENT MRST's (saved or default) - a later change there then shows in the copy too.
 # Pages /mis/stk-plan-mrst-gap-c<n> (pages/stmj-explorer.js), library cards deploy/add_current_mrst_copies.sql.
-N_COPIES = 8
+N_COPIES = 22
 # 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in pages/stmj-explorer.js)
+# 23-Dec-2026 (user: "undo the changes, keep this report as it is - we will add 2 new reports, MRST BGT VS AUTO < 70% and
+# > 130%, same for the other report, with all the new changes"; rows picked by the QTY gap): MODEL = copies 11 / 12, AUTO =
+# copies 21 / 22. Copies 9, 10, 13, 14 are Pinku's MRDC - BGT VS AUTO / MODEL < 70% / > 130% (branch pinku/mrdc-gap-fill-rate)
+# - not defined here, so this branch never serves them under another name
 # 23-Dec-2026: divisions left out of the rows and store totals - EXCL_DIV (CURRENT MRST and every copy), see above
 COPY_EXCL_DIV = {n: EXCL_DIV for n in range(1, N_COPIES + 1)}
-COPY_NAMES = {1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL"}
+COPY_NAMES = {1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL",
+              11: "MRST - BGT VS MODEL < 70%", 12: "MRST - BGT VS MODEL > 130%",
+              21: "MRST - BGT VS AUTO < 70%", 22: "MRST - BGT VS AUTO > 130%"}
+COPY_NS = list(range(1, 9)) + [11, 12, 21, 22]
+# the < 70% / > 130% reports: (the report it starts from, the QTY GAP column, op, value) - a row (at the tab's grain) is shown
+# only when its BGT VS AUTO / MODEL QTY GAP (BGT MBQ / AUTO L(7D) | MODEL MBQ - 1) is below -30% (ratio < 70%) or above +30%
+# (ratio > 130%); a row whose AUTO / MODEL is 0 (gap 0) is in neither. Every GAP flag of these reports is +/-30% (COPY_LIM).
+COPY_PICK = {21: (1, "SD_QG_AUTO", "lt", -30), 22: (1, "SD_QG_AUTO", "gt", 30),
+             11: (2, "SD_QG_MDL", "lt", -30), 12: (2, "SD_QG_MDL", "gt", 30)}
+COPY_LIM = {n: 30 for n in COPY_PICK}
+
+
+# 23-Dec-2026 (user, the AUTO points; "similarly for MODEL according to model"): columns the < 70% / > 130% reports add to the
+# layout they start from - (column, placed after; "<x" = placed before x) - FILL RATE % after TTL STK, a GAP flag after the
+# fixture G/D%, the BGT VS AUTO / MODEL QTY difference before its QTY GAP %. Until a MIS admin saves the report's own layout
+# it opens with MRST - BGT VS AUTO's / MODEL's (saved or default) + these; after that the admin's set as saved.
+_X_AUTO = [("SD_FILL_RATE", "SD_TTL_STK"), ("SD_GAP_L7D_F", "SD_GAP_L7D_PCT"), ("SD_QD_AUTO", "<SD_QG_AUTO")]
+_X_MDL = [("SD_FILL_RATE", "SD_TTL_STK"), ("SD_GAP_MDL_F", "SD_GAP_MDL_PCT"), ("SD_QD_MDL", "<SD_QG_MDL")]
+COPY_EXTRA = {21: _X_AUTO, 22: _X_AUTO, 11: _X_MDL, 12: _X_MDL}
+
+
+def _add_cols(cfg, extra):
+    """cfg with each (column, anchor) of `extra` placed in its column list, order and heading block - right after the
+    anchor ("<x": just before x), when it is not there yet; an anchor that is not there: end of the column list only."""
+    cfg = dict(cfg)
+    cols = list(cfg.get("cols") or [])
+    layout = dict(cfg.get("layout") or {})
+    order = list(layout.get("order") or [])
+    groups = [dict(g, cols=list(g.get("cols") or [])) for g in layout.get("groups") or []]
+    for cid, after in extra:
+        before, a = after.startswith("<"), after.lstrip("<")
+
+        def put(lst):
+            if cid in lst or a not in lst:
+                return False
+            lst.insert(lst.index(a) + (0 if before else 1), cid)
+            return True
+        put(cols) or (cid in cols) or cols.append(cid)
+        put(order)
+        for g in groups:
+            if put(g["cols"]):
+                break
+    layout.update(order=order, groups=groups)
+    return dict(cfg, cols=cols, layout=layout)
 
 
 class _StkPlanCopy(_StkPlanDiv):
+    n = 0
+    floor = False
+
     def config(self, refresh=False):
         own = Explorer.config(self, refresh)
         if own.get("updated_by") is None and own.get("updated_at") is None:
+            pick = COPY_PICK.get(self.n)
+            if pick:   # the < 70% / > 130% reports start from MRST - BGT VS AUTO / MODEL's layout (same tab kind) + their columns
+                return _add_cols(COPIES[pick[0]][1 if self.floor else 0].config(refresh), COPY_EXTRA.get(self.n) or [])
             return ENGINE.config(refresh)
         return _StkPlanDiv.config(self, refresh)
+
+    def _measure_sql(self, cat, cols=None, raw=False):
+        """The pick's QTY GAP column is always computed (its filter needs it), shown or not."""
+        sel, keys = super()._measure_sql(cat, cols, raw)
+        for f in self.force_cf:
+            c = cat["byId"].get(f["col"])
+            if c and f["col"] not in keys:
+                sel.append(f"{c['sql'] if raw else psum_sql(c['sql'], None)} AS \"{f['col']}\"")
+                keys.append(f["col"])
+        return sel, keys
 
 
 def _copy(n, floor):
     sfx = f"c{n}" + ("-fl" if floor else "")
-    return _StkPlanCopy(
+    e = _StkPlanCopy(
         key=f"stkdvc{n}" + ("f" if floor else ""), prefix=f"/api/v1/mis/stk-plan-div-{sfx}",
         name=COPY_NAMES.get(n, f"CURRENT MRST {n}") + (" (FLOOR)" if floor else ""), read=stmj._read, connect=stmj._connect,
-        meta=_meta_fn(floor),
+        meta=_meta_fn(floor, COPY_LIM.get(n, 20)),
         source=(lambda ready, keys=None, _x=COPY_EXCL_DIV.get(n, ()): _source(ready, keys, _x)),
         source_label=f"{stmj.SRC_VIEW} (via {stmj.T_DATA})" + (f" + {SP_VIEW}" if floor else "")
                      + (f" - without division {', '.join(COPY_EXCL_DIV[n])}" if COPY_EXCL_DIV.get(n) else ""),
@@ -520,7 +605,12 @@ def _copy(n, floor):
         search=["ST", "MAJ_CAT", "SUB_DIV", "DIV", "FL", "SSN", "SEG", "REG"], rank_sql="SUM(S_MTD__SALE_V)", sort_re=r"^SD_S_MTD$",
         level_extras={"ST": [("OLD_NEW", "ST\nSTATUS"), ("SEG", "SEG")]},
         file_stem="".join(ch if ch.isalnum() else "_" for ch in COPY_NAMES.get(n, f"CURRENT MRST {n}")).replace("___", "_"), rebuild=None, link_source=False)
+    e.n, e.floor = n, floor
+    if n in COPY_PICK:   # engine hook (mis_explorer_engine.Explorer.force_cf): a column filter every request carries
+        _src, col, op, v = COPY_PICK[n]
+        e.force_cf = [{"col": col, "op": op, "v1": v}]
+    return e
 
 
-COPIES = {n: (_copy(n, False), _copy(n, True)) for n in range(1, N_COPIES + 1)}
+COPIES = {n: (_copy(n, False), _copy(n, True)) for n in COPY_NS}
 routers_copies = [e.router for pair in COPIES.values() for e in pair]
