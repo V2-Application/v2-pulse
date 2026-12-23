@@ -1,7 +1,9 @@
 // NEXT 7 DAYS VENDOR MEETING - DIVISION WISE (23-Dec-2026, Pinku: "create a report on v2pulse taking reference srm portal for next
 // 7 days meeting division wise") - PO COMT > VENDOR MEETING. SRM portal appointments (https://srm.v2retail.com/appointments):
 //   grid  DIV > SUB DIV x the next 7 visit dates, CONF / PEND per day and a total (click a DIV row to fold its sub divisions)
-//   list  the meetings behind a clicked count (or all), sorted by visit date and slot
+//   list  the meetings behind a clicked count or card only (a drill), sorted by visit date and slot
+// 23-Dec-2026 (Pinku: "same like create this in one liner and this is detailed"): this page is the folder's ONE LINER (cards + division
+// grid); the full meeting list is NEXT 7 DAYS VENDOR MEETING - DETAILED (/mis/vmeet-7d-report, explorer grid, stmj-explorer.js).
 // Filters DIV / PERSON TO MEET / TYPE / STATUS; Excel (grid + list). Server pulse/modules/mis_vmeet.py (GET /api/v1/mis/vmeet-summary,
 // /xlsx). Shown inside its report page (?embed=1). Own class prefix vms-.
 (function () {
@@ -80,11 +82,16 @@
       var reset = el("button", { type: "button", "class": "btn sm", text: "✕ Reset" });
       var refresh = el("button", { type: "button", "class": "btn sm", text: "↻ Refresh" });
       var xl = el("button", { type: "button", "class": "btn sm primary", text: "⤓ Excel" });
+      var det = el("button", { type: "button", "class": "btn sm", text: "▤ Detailed report", title: "NEXT 7 DAYS VENDOR MEETING - DETAILED: every meeting in an Excel-style grid" });
+      det.addEventListener("click", function () {
+        var w = window.top || window, inLib = /[?&]embed=1(&|$)/.test(location.search);
+        w.location.href = inLib ? "/reports/view/vendor-meeting-7days-detailed" : "/mis/vmeet-7d-report";
+      });
       var asof = el("span", { "class": "asof" });
       reset.addEventListener("click", function () { st = { div: "", ptm: "", ptype: "", status: DEF_ST }; pick = null; load(); });
       refresh.addEventListener("click", function () { load(true); });
       xl.addEventListener("click", function () { window.location.href = API + "/xlsx?" + qs(); });
-      [el("span", { "class": "sp" }), asof, reset, refresh, xl].forEach(function (x) { bar.appendChild(x); });
+      [el("span", { "class": "sp" }), asof, reset, refresh, det, xl].forEach(function (x) { bar.appendChild(x); });
       var kpis = el("div", { "class": "vms-kpis" }), gridSec = el("details", { "class": "vms-sec", open: "open" }),
         listSec = el("details", { "class": "vms-sec", open: "open" }), note = el("div", { "class": "vms-note" });
       ctx.main.appendChild(el("div", { "class": "vms" }, [bar, kpis, gridSec, listSec, note]));
@@ -160,10 +167,12 @@
         gridSec.appendChild(el("div", { "class": "vms-wrap" }, [t]));
       }
       function drawList() {
+        listSec.style.display = pick ? "" : "none";   // one liner: the list is only the drill behind a clicked count / card
+        if (!pick) { M.clear(listSec); return; }
         var ms = data.list.filter(match), what = "all meetings";
         if (pick) what = [pick.div === "Total" ? "all DIV" : pick.div, pick.sub, pick.day === "t" ? "next 7 days" : dayLab(data.days[pick.day]),
           pick.st === "c" ? "confirmed" : pick.st === "p" ? "pending" : ""].filter(Boolean).join(" · ");
-        var clr = pick ? el("button", { type: "button", "class": "btn sm clr", text: "✕ Show all" }) : null;
+        var clr = pick ? el("button", { type: "button", "class": "btn sm clr", text: "✕ Close" }) : null;
         if (clr) clr.addEventListener("click", function (e) { e.preventDefault(); pick = null; drawKpis(); drawGrid(); drawList(); });
         head(listSec, "Meeting List", n(ms.length) + " meetings · " + what, clr ? [clr] : []);
         var cols = [["VISIT DATE", function (m) { return dt(m.vd); }], ["SLOT", "slot"], ["STATUS", null], ["APPOINTMENT NO", "no"], ["DIV", "div"],
@@ -198,7 +207,8 @@
         drawKpis(); drawGrid(); drawList();
         note.innerHTML = "<b>Data</b>: SRM portal → Appointments (vendor meeting requests), copied to Snowflake at 07:30, 10:30, 13:30 and 16:30 IST - " +
           "a booking or approval made in the portal shows here after the next copy. <b>Visit date</b> = the date the vendor comes (the portal's VISIT DATE); " +
-          "<b>CONF</b> = confirmed by the person to meet, <b>PEND</b> = waiting for approval. Click a count to list those meetings; click a DIV to fold its sub divisions.";
+          "<b>CONF</b> = confirmed by the person to meet, <b>PEND</b> = waiting for approval. Click a count or a card to list those meetings; click a DIV to fold its sub divisions. " +
+          "Every meeting with all its columns: <b>▤ Detailed report</b> (NEXT 7 DAYS VENDOR MEETING - DETAILED).";
       }
       function load(fresh) {
         save();

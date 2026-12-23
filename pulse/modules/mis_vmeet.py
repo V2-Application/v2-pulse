@@ -215,6 +215,14 @@ REPORTS = [
      "pending meetings per day and in total; a click on a count lists the meetings (vendor, slot, person to meet, purpose). "
      "Excel. Data: SRM portal appointments, copied to Snowflake at 07:30 / 10:30 / 13:30 / 16:30 IST.",
      ["SRM", "Appointment", "Vendor meeting"]),
+    # 23-Dec-2026 (user: "same like create this in one liner and this is detailed"): the page above is the one liner, the meeting
+    # list is its own explorer report (pulse/modules/mis_vmeet_explorers.py, SPECS[PAGE7])
+    ("vendor-meeting-7days-detailed", "NEXT 7 DAYS VENDOR MEETING - DETAILED", "/mis/vmeet-7d-report", "report_detail", 20,
+     "Every vendor meeting booked in the SRM portal (Appointments) for today and the next 6 days, one row per appointment: visit "
+     "date, slot, status, DIV / SUB DIV / MAJ CAT, vendor, city, person to meet, type, season, samples, purpose of visit, booked "
+     "on, planned / adhoc, confirmed by. Tabs CONFIRMED + PENDING / CONFIRMED / PENDING / ALL STATUS; tree or Excel-style grid "
+     "with filters, presets and Excel. Data: SRM portal appointments, copied to Snowflake at 07:30 / 10:30 / 13:30 / 16:30 IST.",
+     ["SRM", "Appointment", "Vendor meeting"]),
 ]
 
 

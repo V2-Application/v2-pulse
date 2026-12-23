@@ -8442,6 +8442,67 @@
     register("vmeet-report", P);
   })();
 
+  // ── NEXT 7 DAYS VENDOR MEETING - DETAILED (23-Dec-2026, Pinku: NEXT 7 DAYS page screenshots "same like create this in one liner and
+  // this is detailed"). The NEXT 7 DAYS page's meeting list as an explorer; the page itself (/mis/vmeet-summary) is the one liner.
+  // Server pulse/modules/mis_vmeet_explorers.py (SPECS[PAGE7]) over PULSE.V_SRM_APPOINTMENTS, visit date today .. today + 6 (IST).
+  (function () {
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    var DATES = { VISIT_DT: xlDate, BOOKED_DT: xlDate };
+    var RPT = {
+      "vmeet7-open": { t: "CONFIRMED + PENDING", sub: "Confirmed meetings and requests still waiting for approval - the NEXT 7 DAYS page's default." },
+      "vmeet7-conf": { t: "CONFIRMED", sub: "Meetings confirmed by the person to meet." },
+      "vmeet7-pend": { t: "PENDING", sub: "Meeting requests waiting for approval." },
+      "vmeet7-all": { t: "ALL STATUS", sub: "Every appointment for the next 7 days - confirmed, pending, cancelled, rejected, sent back." }
+    };
+    var CODES = Object.keys(RPT);
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return CODES.indexOf(k) >= 0 ? k : CODES[0]; }
+    function R() { return RPT[rk()]; }
+    var P = Object.assign({}, SHARED, {
+      short: "NEXT 7 DAYS", dimFmt: DATES, frozen0: "_d_APPT_NO",
+      dimNames: { APPT_NO: "APPOINTMENT NO", VISIT_DT: "VISIT DATE", VISIT_DAY: "DAY", SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT",
+        VENDOR_CODE: "VND CD", VENDOR_NM: "VENDOR", WALK_IN: "WALK-IN", PTM: "PERSON TO MEET", PTYPE: "TYPE", SAMPLE_TYPE: "SAMPLE TYPE",
+        PURPOSE: "PURPOSE OF VISIT", BOOKED_DT: "APPOINTMENT DATE", BOOKING: "PLANNED - ADHOC", CONFIRMED_BY: "CONFIRMED BY",
+        CONFIRMED_DT: "CONFIRMED ON" },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["COMPANY", "DIV", "SUB_DIV", "DAY", "APPT"], storeAttrH: [],
+      prodH: ["STATUS", "PTM", "VENDOR", "CITY", "PTYPE", "BOOKING"], attrH: [],
+      storePill: "Product / Day", prodPill: "Vendor / Meeting", wideDims: ["VENDOR_NM", "PURPOSE", "PTM", "MAJ_CAT"],
+      grain: "APPT", allName: "all appointments", rowLabel: "appointments",
+      quickF: ["DIV", "SUB_DIV", "DAY", "STATUS", "PTM", "VENDOR", "PTYPE", "BOOKING"],
+      qtyUnit: false, qtyIds: [], sortRe: /^m_(dleft|appt|conf|pend|bdays|scnt)$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No appointments in the next 7 days in this tab (PULSE.V_SRM_APPOINTMENTS).",
+      presetLabels: { store: "DIV › SUB DIV › DAY › APPT", product: "DAY › PERSON TO MEET › APPT" },
+      searchPh: "Jump to appointment no, vendor, person to meet…",
+      tileKeys: ["As of", "Meetings next 7 days", "Vendors", "Confirmed", "Pending approval", "Today"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "SRM copied 07:30 / 10:30 / 13:30 / 16:30 IST"), { k: "Meetings next 7 days", v: n(v.T_N), s: R().t.toLowerCase() },
+          { k: "Vendors", v: n(v.T_V), s: "distinct" }, { k: "Confirmed", v: n(v.T_Q), s: "by person to meet" },
+          { k: "Pending approval", v: n(v.T_VAL), s: "waiting" }, { k: "Today", v: n(v.T_A), s: "visit today" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["DIV", "SUB_DIV"].filter(function (k) { return LV[k]; });
+        st.sort = "m_dleft"; st.desc = false;   // soonest visit first
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Object.defineProperty(P, "sub", { get: function () { return "NEXT 7 DAYS VENDOR MEETING - " + R().t + ": " + R().sub + " Visit date today and the next 6 days (IST). PLANNED = booked 1+ day before the visit, ADHOC = same day or walk-in. Data: SRM portal, copied to Snowflake at 07:30 / 10:30 / 13:30 / 16:30 IST."; } });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/vmeet-7d-report/" + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return "NEXT 7 DAYS VENDOR MEETING - DETAILED - " + R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return "NEXT7_VENDOR_MEETING_" + rk().split("-").pop().toUpperCase(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "vmeet7rpt1.state." + rk(); } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return "NEXT-7-DAYS-VENDOR-MEETING-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;
+    P.tabKey = rk;
+    P.tabs = function () {
+      var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
+      return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
+    };
+    register("vmeet-7d-report", P);
+  })();
+
   // ── PP SAMPLE DETAILED REPORT (16-Dec-2026, Pinku: "kindly create 2 report and 1 dashboard pp samples on v2pulse
   // https://srm.v2retail.com/operations?tab=pp, same like asn"). Server pulse/modules/mis_pp_explorers.py over
   // PULSE.V_SRM_PP_ARTICLE_STATUS (SRM push, 4 a day). One grid per portal tab (?rpt=pp-not-sent|pp-received|pp-approved|
