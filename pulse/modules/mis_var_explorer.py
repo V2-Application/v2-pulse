@@ -139,17 +139,46 @@ _CACHE_MAX = 3000
 _cache_lock = threading.Lock()
 
 
+_INFLIGHT = {}   # key -> [Event, result, error]: one Snowflake query per key at a time
+_INFLIGHT_WAIT_S = 900   # 15 min: longer than a heavy query takes; only a stuck one is run again
+
+
 def _cached(key, fn):
+    """The cached answer for key, else fn(). 22-Dec-2026: while fn() runs for a key, a second caller with the same key (a reload,
+    a second tab, the same report opened by a colleague) waits for that answer instead of sending the same query again - on the
+    X-Small warehouse two copies of a heavy query each took twice as long."""
     with _cache_lock:
         if key in _CACHE:
             _CACHE.move_to_end(key)
             return _CACHE[key]
-    val = fn()
-    with _cache_lock:
-        _CACHE[key] = val
-        while len(_CACHE) > _CACHE_MAX:
-            _CACHE.popitem(last=False)
-    return val
+        slot = _INFLIGHT.get(key)
+        mine = slot is None
+        if mine:
+            slot = _INFLIGHT[key] = [threading.Event(), None, None]
+    if not mine:
+        # never wait without end: if the first caller has not answered within _INFLIGHT_WAIT_S (a cancelled or stuck
+        # query), run the query ourselves as before
+        if slot[0].wait(_INFLIGHT_WAIT_S):
+            if slot[2] is not None:
+                raise slot[2]
+            return slot[1]
+        log.warning("explorer cache: waited %ss for a running query, running it again", _INFLIGHT_WAIT_S)
+        return fn()
+    try:
+        val = fn()
+        slot[1] = val
+        with _cache_lock:
+            _CACHE[key] = val
+            while len(_CACHE) > _CACHE_MAX:
+                _CACHE.popitem(last=False)
+        return val
+    except BaseException as e:
+        slot[2] = e
+        raise
+    finally:
+        with _cache_lock:
+            _INFLIGHT.pop(key, None)
+        slot[0].set()
 
 
 _META_CACHE = {"at": 0.0, "val": None}

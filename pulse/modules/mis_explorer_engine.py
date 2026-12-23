@@ -78,8 +78,16 @@ def make_reader(module_tag):
             cur.execute(sql, params or None)
             names = [c[0] for c in cur.description]
             rows = cur.fetchall()
-        except Exception:
-            _close(conn)
+        except Exception as e:  # noqa: BLE001
+            # 21-Dec-2026 (Nikhil: "why is it slow?"): an SQL error (e.g. a presets table nobody has made yet) closed a
+            # healthy connection, so the next query paid a new Snowflake sign-in (1.5-3 s). Only a dead one is closed.
+            if _dead_connection(e):
+                _close(conn)
+            else:
+                try:
+                    pool.put_nowait((conn, born))
+                except queue.Full:
+                    _close(conn)
             raise
         try:
             pool.put_nowait((conn, born))
@@ -440,6 +448,10 @@ def _clean_calcs(calcs):
             d["f"] = c.get("f") if c.get("f") in ("q", "x", "p", "v") else "x"
             if c.get("tot") in ("sum", "calc"):
                 d["tot"] = c.get("tot")
+        # 21-Dec-2026 (report template): xf = the template's own Excel formula of a column V2Pulse cannot work out (text,
+        # another sheet / row) - kept so "Download this layout as an Excel template" writes it back as it was
+        if c.get("xf") and isinstance(c.get("xf"), str):
+            d["xf"] = c["xf"][:600]
         out.append(d)
         seen.add(cid)
     return out
@@ -554,7 +566,15 @@ def _clean_layout(lay):
         cols = [str(k) for k in (g.get("cols") or []) if _ID.match(str(k))][:300]
         if name and cols:
             groups.append({"name": name, "cols": cols})
-    return {"order": order, "frozen": frozen, "widths": widths, "groups": groups, "outline": outline}
+    # HIDDEN (17-Dec-2026, user: "Save for everyone in Show / hide columns"): {column id: 1} the admin hid for everyone
+    hidden = {str(k): 1 for k, v in list((lay.get("hidden") or {}).items())[:800] if v and _ID.match(str(k))}
+    # TEMPLATE MAP (21-Dec-2026): {template column name, squashed: column id} - remembered for the next template upload
+    tplmap = {str(k)[:120]: str(v) for k, v in list((lay.get("tplmap") or {}).items())[:800]
+              if isinstance(v, str) and _ID.match(v) and re.match(r"^[A-Z0-9]{1,120}$", str(k))}
+    out = {"order": order, "frozen": frozen, "widths": widths, "groups": groups, "outline": outline, "hidden": hidden}
+    if tplmap:
+        out["tplmap"] = tplmap
+    return out
 
 
 def _tree_xlsx(req, formats):
@@ -893,11 +913,14 @@ class Explorer:
 
     def __init__(self, *, key, prefix, name, read, connect, meta, source, source_label, levels, presets, cfg_table,
                  default_cols, tile_sql, grain, first_dims, search, rank_sql, sort_re, file_stem, rebuild=None,
-                 pick=None, unique_grain=False, detail_levels=None, level_order=None, lead_dims=None,
+                 pick=None, unique_grain=False, fix_sql=None, detail_levels=None, level_order=None, lead_dims=None,
                  rollup=False, level_extras=None, link_keys=None, link_grain=None, link_rank=None, link_unique=False, link_part=None,
                  link_source=True, link_gate=(), link_parent=False, link_name=None, link_alloc=None, grain_order=None, weigh=None, sort_as=None,
                  sort_rows=None):
         self.key, self.name, self.read, self.connect, self.meta_fn, self.source = key, name, read, connect, meta, source
+        # CFG EDITORS (17-Dec-2026): employee codes that alone may save this report's view for everyone (columns, hidden
+        # columns, layout, names, formats, calculated columns); None = any MIS admin
+        self.cfg_editors = None
         # LINKED COLUMNS (23-Nov-2026): every route reads meta_fn, so wrapping it once gives them all the same catalogue
         # (the spec's own + the linked sources' families); _meta_raw is the spec's catalogue alone - what a SOURCE serves
         self._meta_raw = meta
@@ -945,6 +968,7 @@ class Explorer:
         #   lead_dims      [(column, label)] shown before the Group by levels' columns on grouped rows (MAX per group)
         #                  and returned per child row by /nodes ("lead"); meant for columns with one value per group,
         #                  e.g. T&A's DEPT / SUB DEPT
+        self.fix_sql = fix_sql or (lambda q: q)   # 22-Dec-2026: a last rewrite of the export's SQL (its read() does the same)
         self.detail_levels, self.level_order = detail_levels, dict(level_order or {})
         # 27-Nov-2026: {column: ORDER BY expression} for the flat rows' tie-break order (e.g. a status in DFS's row order
         # instead of A-Z); opt-in per explorer, the column must be in the rows query (a grain or group-by column)
@@ -967,6 +991,12 @@ class Explorer:
         self.prefix = prefix
         self._routes()
         REGISTRY.append(self)
+
+    def can_cfg(self, ctx):
+        """May this caller save the view for everyone? The report's cfg_editors when set, else a MIS admin."""
+        if self.cfg_editors:
+            return str(ctx.emp_code or "").strip().upper() in self.cfg_editors
+        return ctx.can(ADMIN)
 
     # ── config: the admin's columns, names and layout ──
     def config(self, refresh=False):
@@ -1144,9 +1174,11 @@ class Explorer:
                 return ca["val"]
             cat = m["cat"]
             groups, by_id, links = list(cat["groups"]), dict(cat["byId"]), list(m.get("links") or [])
+            got = {t.key for t, _on, _st in refs}
             for t, _on, st in refs:
-                groups += t.families()
+                groups += t.families(got)
                 by_id.update(t.by_id)
+                by_id.update(t.pct(got))
                 links.append({"src": t.key, "name": t.name, "table": t.table, "as_of": st["as_of"], "status": "ok", "level": t.level})
             m2 = dict(m, cat=dict(cat, groups=groups, byId=by_id), links=links, _ref=refs)
             m2["_xl_sig"] = f"{m.get('_xl_sig') or ''}|{sig}"   # in every cache key: a new snapshot is a new answer
@@ -1165,6 +1197,10 @@ class Explorer:
         return [self.weigh[1](t) for t in sel]
 
     def _first_sort(self, keys, fallback):
+        # 21-Dec-2026 (INVENTORY SUMMARY, opt-in): sort_re "^$" = no default measure - rows in code order (the fallback:
+        # "label" for the tree, the first grain column for flat rows), e.g. movement lines 000 opening .. 999 closing
+        if self.sort_re.pattern == "^$":
+            return fallback
         return next((k for k in keys if self.sort_re.match(k)), keys[0] if keys else fallback)
 
     def detail_dims(self, cat):
@@ -1516,6 +1552,38 @@ class Explorer:
     def _routes(self):
         r, ex = self.router, self
 
+        # REPORT TEMPLATE (21-Dec-2026): an Excel template's heading block, for the page's "Build from an Excel template"
+        # (mis_template.py). Reads only - nothing is saved here; the page saves the layout through /config or a preset.
+        try:
+            import python_multipart  # noqa: F401  (multipart uploads; without it the page says the upload is unavailable)
+            from fastapi import File, Form, UploadFile
+            _uploads = True
+        except ImportError:
+            _uploads = False
+        if _uploads:
+            @r.post("/template")
+            async def template(file: UploadFile = File(...), sheet: str = Form(""), nameRow: int = Form(0),
+                               ctx: Ctx = Depends(require(VIEW))):
+                from starlette.concurrency import run_in_threadpool
+                from . import mis_template
+                data = await file.read()
+                try:
+                    return await run_in_threadpool(mis_template.parse, data, sheet or None, nameRow or None)
+                except ValueError as e:
+                    raise HTTPException(400, str(e))
+
+        # 21-Dec-2026: the layout on screen as an Excel template (mis_template.build) - edit it in Excel, upload it back
+        @r.post("/template-xlsx")
+        def template_xlsx(spec: dict, ctx: Ctx = Depends(require(VIEW))):
+            from . import mis_template
+            try:
+                data = mis_template.build(spec)
+            except ValueError as e:
+                raise HTTPException(422, str(e))
+            name = "%s_TEMPLATE_%s.xlsx" % (ex.file_stem, datetime.now(IST).strftime("%Y%m%d"))
+            return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
         @r.get("/meta")
         def meta(refresh: int = 0, ctx: Ctx = Depends(require(VIEW))):
             m = ex.meta_fn(bool(refresh))
@@ -1531,12 +1599,16 @@ class Explorer:
                     "grain": [g for g in ex.grain if g in cat["cols"]], "gby_max": GBY_MAX,
                     "pick": ex.pick, "notices": m.get("notices") or [], "links": m.get("links") or [], "nin": True,   # 26-Nov-2026: server knows "nin"
                     "can": {"export": ctx.can(EXPORT), "rebuild": bool(ex.rebuild_fn) and ctx.can(ADMIN),
-                            "columns": ctx.can(ADMIN)}}
+                            "columns": ex.can_cfg(ctx)}}
 
         @r.put("/config")
-        def set_config(req: ConfigReq, ctx: Ctx = Depends(require(ADMIN))):
-            """Set the columns everyone sees, what they are called and how the grid is laid out (mis.admin). A field left
-            out keeps what is saved, so saving the layout does not touch the column set or the names, and the other way."""
+        def set_config(req: ConfigReq, ctx: Ctx = Depends(require(VIEW))):
+            """Set the columns everyone sees, what they are called and how the grid is laid out (mis.admin, or only the
+            report's cfg_editors). A field left out keeps what is saved, so saving the layout does not touch the column set
+            or the names, and the other way."""
+            if not ex.can_cfg(ctx):
+                raise HTTPException(403, "Only " + ", ".join(sorted(ex.cfg_editors)) + " can save this report's view for everyone."
+                                    if ex.cfg_editors else "Only a MIS admin can save the view for everyone.")
             cur_cfg = ex.config(refresh=True)
             src_cols = req.cols if req.cols is not None else cur_cfg["cols"]
             cols = [c.strip()[:80] for c in src_cols if isinstance(c, str) and _ID.match(c.strip())][:500]
@@ -1547,6 +1619,10 @@ class Explorer:
                       if (str(k) in cols or re.match(r"^_d_[A-Z0-9_]{1,40}$", str(k)) or re.match(r"^M[12]__[A-Z0-9_]{1,70}$", str(k)) or _CALC_ID.match(str(k)))
                   and isinstance(v, str) and v.strip()}   # M1__ / M2__: the page's month columns
             layout = _clean_layout(req.layout if req.layout is not None else cur_cfg.get("layout"))
+            if req.layout is not None and "tplmap" not in req.layout:   # a layout save keeps the remembered template map
+                keep = _clean_layout({"tplmap": (cur_cfg.get("layout") or {}).get("tplmap")}).get("tplmap")
+                if keep:
+                    layout["tplmap"] = keep
             formats = clean_formats(req.formats if req.formats is not None else cur_cfg.get("formats"))
             calcs = _clean_calcs(req.calcs if req.calcs is not None else cur_cfg.get("calcs"))
             conn = ex.connect(compute=False)
@@ -1590,13 +1666,27 @@ class Explorer:
                 d = json.loads(raw) if raw else {}
                 for v in d.get("views") or []:
                     out.append({"name": v.get("name"), "state": v.get("state") or {}, "saved_at": v.get("saved_at") or "",
-                                "owner": e, "owner_name": d.get("owner_name") or e})
+                                "owner": e, "owner_name": d.get("owner_name") or e, "parent": v.get("parent") or None})
             return sorted(out, key=lambda x: (str(x["owner_name"]).lower(), str(x["name"]).lower()))
 
         @r.get("/my-views")
         def my_views(ctx: Ctx = Depends(require(VIEW))):
-            views, dflt = read_views(ctx.emp_code)
-            return {"views": views, "default": dflt, "shared": shared_views(ctx.emp_code), "login": _login_tag(ctx)}
+            # 21-Dec-2026: one Snowflake query for mine + everyone else's (was two; the page waits for this before drawing)
+            try:
+                _n, rows = ex.read(f"SELECT EMP_CODE, TO_VARCHAR(VIEWS) FROM {views_table()}")
+            except Exception:   # nobody has saved a preset yet: the table is made on the first save
+                rows = []
+            views, dflt, shared = [], None, []
+            for e, raw in rows:
+                d = json.loads(raw) if raw else {}
+                if e == ctx.emp_code:
+                    views, dflt = list(d.get("views") or []), d.get("default")
+                    continue
+                for v in d.get("views") or []:
+                    shared.append({"name": v.get("name"), "state": v.get("state") or {}, "saved_at": v.get("saved_at") or "",
+                                   "owner": e, "owner_name": d.get("owner_name") or e, "parent": v.get("parent") or None})
+            shared.sort(key=lambda x: (str(x["owner_name"]).lower(), str(x["name"]).lower()))
+            return {"views": views, "default": dflt, "shared": shared, "login": _login_tag(ctx)}
 
         @r.put("/my-views")
         def set_my_views(req: ViewsReq, ctx: Ctx = Depends(require(VIEW))):
@@ -1606,7 +1696,13 @@ class Explorer:
                 state = v.get("state") if isinstance(v.get("state"), dict) else None
                 if not name or state is None or any(x["name"] == name for x in views):
                     continue
-                views.append({"name": name, "state": state, "saved_at": str(v.get("saved_at") or "")[:30]})
+                item = {"name": name, "state": state, "saved_at": str(v.get("saved_at") or "")[:30]}
+                # SUB-PRESETS (21-Dec-2026, Nikhil: "from presets save sub presets, show them in a tree"): the preset it was
+                # saved from - one of mine (its name) or someone else's ("@<emp code>:<name>")
+                par = " ".join(str(v.get("parent") or "").split())[:140]
+                if par and par != name:
+                    item["parent"] = par
+                views.append(item)
             if len(views) > MAX_VIEWS:
                 raise HTTPException(422, f"Up to {MAX_VIEWS} presets - delete one first.")
             shared = shared_views(ctx.emp_code)
@@ -1859,19 +1955,37 @@ class Explorer:
                 nn, rr = ex.read(q[0], q[1])
                 return {k: _num(v) for k, v in zip(nn, rr[0])} if rr else {}
 
+            # 22-Dec-2026 (Nikhil: "this report also takes a long time"): TOTAL is the whole report (only the time slicer), but
+            # it was cached together with the other slicers, so every new filter ran the company-wide query again (ST-ARTICLE:
+            # 12.8 s, 10 GB) before SUB TOTAL. TOTAL now has its own cache entry without the other slicers / column filters,
+            # and when both are needed they run at the same time.
+            gk = ex._ck("tg", m, keys, req.model_copy(update={"filters": g_filt, "col_filters": [], "page": 1}).model_dump())
+
+            def grand_run():
+                n1, r1 = ex.read(agg(g_conds), g_params)
+                g = {k: _num(v) for k, v in zip(n1, r1[0])} if r1 else {}
+                if sids:
+                    g.update(sums(g_sum))
+                return g
+
+            def sub_run():
+                n2, r2 = ex.read(agg(s_conds), s_params)
+                sb = {k: _num(v) for k, v in zip(n2, r2[0])} if r2 else {}
+                if sids:
+                    sb.update(sums(s_sum))
+                return sb
+
             def run():
                 t0 = time.time()
-                n1, r1 = ex.read(agg(g_conds), g_params)
-                grand = {k: _num(v) for k, v in zip(n1, r1[0])} if r1 else {}
-                if sids:
-                    grand.update(sums(g_sum))
                 if same:
+                    grand = dict(_cached(gk, grand_run))
                     sub = grand
                 else:
-                    n2, r2 = ex.read(agg(s_conds), s_params)
-                    sub = {k: _num(v) for k, v in zip(n2, r2[0])} if r2 else {}
-                    if sids:
-                        sub.update(sums(s_sum))
+                    from concurrent.futures import ThreadPoolExecutor
+                    with ThreadPoolExecutor(max_workers=2) as tp:
+                        fg = tp.submit(_cached, gk, grand_run)
+                        fs = tp.submit(sub_run)
+                        grand, sub = dict(fg.result()), fs.result()
                 return {"grand": grand, "sub": sub, "filtered": not same, "ms": int((time.time() - t0) * 1000)}
             return dict(_cached(ck, run))
         ex.rows_data, ex.totals_data = rows, totals   # also for an explorer's own warm-up (T&A GRC, 19-Nov-2026)
@@ -1909,6 +2023,7 @@ class Explorer:
             import xlsxwriter
             m = ex._ready()
             dims, keys, inner, ow, order, params = ex._rows_sql(req, m)
+            inner = ex.fix_sql(inner)
             cols = [c for c in req.columns if c.get("key") in keys] or [{"key": k, "label": k, "fmt": "dec"} for k in keys
                                                                        if not k.startswith("T_")]
             dl = dict(dims)
@@ -2147,7 +2262,8 @@ class Explorer:
             where = (" WHERE " + " AND ".join(conds)) if conds else ""
             kexpr = f"NVL(NULLIF(TO_VARCHAR({col}), ''), '(blank)')"
             sql = (f"SELECT {kexpr} AS K, {('ANY_VALUE(' + lab_col + ')') if lab_col else 'NULL'} AS L"
-                   f" FROM {ex.source(m['ready'])}{where} GROUP BY 1 ORDER BY"
+                   # 22-Dec-2026: no measure columns - a column-aware source can leave out what only measures need
+                   f" FROM {ex.src_for(m, [])}{where} GROUP BY 1 ORDER BY"
                    f" {ex.level_order.get(req.level) or (ex.rank_sql + ' DESC NULLS LAST, 1')} LIMIT 500")
             ck = ex._ck("v", m, req.model_dump())
             return _cached(ck, lambda: {"values": [{"value": x[0], "label": x[1]} for x in ex.read(sql, params)[1]]})
@@ -2170,7 +2286,7 @@ class Explorer:
                 cond = f"(UPPER(TO_VARCHAR({col})) LIKE %s" + (f" OR UPPER({lab}) LIKE %s)" if lab else ")")
                 params += bparams + ([like, like] if lab else [like])
                 sqls.append(f"(SELECT '{lvl}' AS LV, TO_VARCHAR({col}) AS K, {('ANY_VALUE(' + lab + ')') if lab else 'NULL'} AS L,"
-                            f" {ex.rank_sql} AS S FROM {ex.source(m['ready'])} WHERE {' AND '.join(base + [cond])}"
+                            f" {ex.rank_sql} AS S FROM {ex.src_for(m, [])} WHERE {' AND '.join(base + [cond])}"
                             f" GROUP BY 2 ORDER BY S DESC NULLS LAST LIMIT 8)")
             if not sqls:
                 return {"results": []}

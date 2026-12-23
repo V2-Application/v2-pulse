@@ -23,21 +23,36 @@ from .modules import gap
 from .modules import rbuilder
 from .modules import sopchk
 from .modules import krvw   # SCM > RDC-OPS > 10 COMMANDMENTS > YES/NO: NEW-KARMA REVIEW-RPT as it is, 2026-12-14
+from .modules import bdsd   # BD > MASTER > SD REPORT, territory / zone / region / store wise, 2026-12-22
+from .modules import bdstore   # BD: the store-wise BD sheets, territory / zone / region / store wise, 2026-12-22
 from .modules import bmtt   # B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR), 2026-12-16
 from .modules import dwrxlx
+from .modules import rocards   # Retail Ops Dashboard card reports (/ro-card/<card>), 2026-12-17
+from .modules import itinfra   # IT > HO IT INFRA REPORT (/it-infra), 2026-12-18
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
+from .modules import bci   # Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE (retail app Barcode Issue module), 2026-12-22
+from .modules import miss   # Retail Ops > HO / STORE > ISSUE TRACKER: MERCHANDISE ISSUES (Karma B&M SUPPORT issues), 2026-12-23
+from .modules import rxlr   # Retail Ops > HO > REPORT FORMAT > RXL: four RXL exception reports, 2026-12-22
+from .modules import fxgp
+from .modules import igg
+from .modules import gdg
 from .modules import bgvx
+from .modules import itrk
 from .modules import docgx
 from .modules import retailops_nav
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
+from .modules import hierfilter   # Territory / Zone / Cluster / Store filter of the Retail Ops pages, 17-Dec-2026
 from .modules import pdremark
+from .modules import remarks
 from .modules import ppt_cost
 from .modules import weave_photo
 from .modules import pdbody_edit
+from .modules import hw_photo
 from .modules import pdbody_photo
 from .modules import pd_style_photo
 from .modules import vendor_ppt
+from .modules import focus_one_liner   # MDM > SEMI FINAL ARTICLE: REF ART / BM / SF / FINAL 1_LINERs, 2026-12-22
 from .web import middleware, problem
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
@@ -105,6 +120,12 @@ for r in (auth_router, home.router, portals.router, reports.router, masters.rout
           analytics.router, dumps.router, simulation.router, assist.router):
     app.include_router(r)
 mis.include(app)   # MIS engine routes (copied from DFS) behind V2Pulse sign-in + mis.* permissions
+from .modules import report_presets   # noqa: E402 - 18-Dec-2026: MIS presets published into Static reports folders
+app.include_router(report_presets.mis_router)
+app.include_router(report_presets.router)
+from .modules import mis_sf_table   # noqa: E402 - 18-Dec-2026: Snowflake tables / views added as presets (each a MIS explorer)
+app.include_router(mis_sf_table.router)
+mis_sf_table.mount(app)   # the added tables' explorers: /api/v1/mis/sf-x/<schema.name>/...
 app.include_router(rxl.router)   # RXL report page API (/api/v1/rxl): sale vs budget, LYSP same day / festival / custom
 app.include_router(rhd.router)   # Retail Head Dashboard API (/api/v1/retail-head): Retail Mother Dashboard
 app.include_router(cxo.router)   # CXO dashboards API (/api/v1/cxo): CEO Command Centre snapshot
@@ -114,6 +135,7 @@ app.include_router(ceo_cockpit.router)   # CEO Cockpit API (/api/v1/ceo): CEO Of
 app.include_router(bm_cockpit.router)   # B&M Head Cockpit API (/api/v1/bm): RAG KPIs, drill-through, actions
 app.include_router(hr_cockpit.router)   # HR Head Cockpit API (/api/v1/hrck): RAG KPIs, drill-through, actions
 app.include_router(rodash.router)   # Retail Ops Dashboard (/api/v1/retail-ops-dashboard/mrst)
+app.include_router(hierfilter.router)   # /api/v1/hier-filter: the stores of the Territory / Zone / Cluster / Store filter
 app.include_router(retailops_nav.router)   # Retail Ops navigation grid (/api/v1/retail-ops-nav)
 app.include_router(sopchk.yn_router)   # Yes-No store wise workbooks (/api/v1/yes-no)
 app.include_router(sopchk.itpt_router)   # IT PROJECT TRACKER (/api/v1/it-project-tracker)
@@ -126,19 +148,33 @@ app.include_router(sopchk.mkck_router)   # Maker-Checker matrix (/api/v1/maker-c
 for _r in sopchk.karma_routers:   # Central > KARMA: Emp Report / Detailed / All Tasks / All Issues
     app.include_router(_r)
 app.include_router(sopchk.lart_router)   # L-ART TAGGING REPORT (/api/v1/lart-tagging)
+app.include_router(rocards.router)   # Retail Ops Dashboard card reports (/api/v1/ro-card/<card>)
+app.include_router(itinfra.router)   # IT > HO IT INFRA REPORT (/api/v1/it-infra)
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
+app.include_router(bci.router)   # /api/v1/barcode-issue: BARCODE ISSUE (NBC / WBC / BILLING)
+app.include_router(miss.router)   # /api/v1/merch-issues: MERCHANDISE ISSUES (B&M SUPPORT)
+for _r in rxlr.routers:   # RXL GAP REPORT / GM LESS THAN 15% / PSF BELOW 500 / GROWTH - DE-GROWTH (Retail Ops > HO > REPORT FORMAT > RXL)
+    app.include_router(_r)
+app.include_router(fxgp.router)   # PAN-INDIA INST VS BGT FIX, Retail Planning > PLANNING > LAYOUT (/api/v1/pan-india-inst-vs-bgt-fix)
+for _r in igg.routers:   # INSTALLED VS CURRENT / ALLOCATION GND GAP, store x maj-cat (/api/v1/inst-vs-curr-gnd-gap, /api/v1/inst-vs-alc-gnd-gap)
+    app.include_router(_r)
+app.include_router(gdg.router)   # GROWTH & DE-GROWTH (Retail Ops > HO > DE GROWTH STORES), live from RXL (/api/v1/growth-degrowth)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
+app.include_router(itrk.router)   # RETAIL INTERVIEW TRACKER, Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW (/api/v1/retail-interview-tracker)
 app.include_router(docgx.router)  # DOCUMENT COLLECTION TRACKER, same folder (/api/v1/document-collection-tracker)
 app.include_router(sopchk.prodx_router)   # PRODUCTIVITY REPORT (/api/v1/productivity-report)
 for _r in sopchk.ro_karma_routers:   # Retail Operations > PROJECT / TASK / ISSUE TRACKER (Karma, Retail Operations only)
     app.include_router(_r)
 app.include_router(sopchk.cctvx_router)   # CCTV MONITORING REPORT (/api/v1/cctv-monitoring)
 app.include_router(sopchk.stfx_router)   # ST FLR FIX DETAILS (/api/v1/st-flr-fix-details)
+app.include_router(sopchk.lgg_router)    # LAYOUT ACT GND VS INSTALLED GND, STORE GAP + ST-FLR GAP tabs (/api/v1/layout-gnd-gap)
 app.include_router(dwrxlx.router)   # Planning: DAY-WISE RXL TD-MTD SALES SUMMARY, the uploaded workbook as is (/api/v1/day-wise-rxl-td-mtd-sales-summary)
 app.include_router(sopchk.vvx_router)   # VV ARTICLE WORKING REPORT (/api/v1/vv-article-report)
 app.include_router(sopchk.vvm_router)   # VV MAJ CAT WORKING REPORT (/api/v1/vv-majcat-report)
 app.include_router(krvw.router)   # SCM: NEW-KARMA REVIEW-RPT as it is (/api/v1/karma-review-report)
+app.include_router(bdsd.router)   # BD > MASTER > SD REPORT, territory / zone / region / store wise (/api/v1/bd-sd-report, /api/v1/bd-sd-area-gap)
+app.include_router(bdstore.router)   # BD: the store-wise BD sheets (/api/v1/bd-report/<slug>)
 app.include_router(bmtt.router)   # B&M: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) (/api/v1/task-tracker-ram-sir)
 app.include_router(sopchk.eyn_router)   # EMP WISE YN (/api/v1/emp-wise-yn)
 app.include_router(sopchk.hrd_router)   # HR DASHBOARD ONE LINER (/api/v1/hr-dashboard)
@@ -178,12 +214,15 @@ app.include_router(sopchk.router)   # SOP Checklist xlsb sheets (/api/v1/sop-che
 app.include_router(gap.router)   # Gap Reports API (/api/v1/gap): one tab per gap data set
 app.include_router(rbuilder.router)   # Report builder saved views (/api/v1/rbuilder)
 app.include_router(pdremark.router)   # PD report editable remarks (/api/v1/pd-remarks): CRTN WIP DD03 REMARK
+app.include_router(remarks.router)    # Remarks panel on every report page (/api/v1/remarks), copied to Snowflake PULSE.REPORT_REMARKS
 app.include_router(weave_photo.router)   # WEAVE WISE REPORT photos (Article Creation weave_wise_image) + approvals (/api/v1/weave-photos)
 app.include_router(ppt_cost.router)   # PPT TO PO REPORT tab DETAILS: shared user-edited sheet (/api/v1/ppt-cost)
 app.include_router(pdbody_edit.router)   # PD body edits (/api/v1/pd-body-edits): BODY FABRIC CONSUMPTION - PD (03-12-2026)
+app.include_router(hw_photo.router)   # B&M > HO WAREHOUSE photos from the HO sampling shares (/api/v1/ho-warehouse/photo, 18-12-2026)
 app.include_router(pdbody_photo.router)   # PD body photo upload (/api/v1/pd-body-photo): PIC column (07-12-2026)
 app.include_router(pd_style_photo.router)   # PRODUCTION STYLES - APPROVED photos (/api/v1/pd-style-photo), 15-12-2026
 app.include_router(vendor_ppt.router)   # Vendor PPT photos (/api/v1/vendor-ppt/photo), 16-12-2026
+app.include_router(focus_one_liner.router)   # /api/v1/focus-one-liner/{ref|bm|sf|final}, 22-12-2026
 
 
 @app.exception_handler(HTTPException)
@@ -245,6 +284,13 @@ def channel_js():
 @app.get("/theme/assist.js", include_in_schema=False)
 def assist_js():
     return FileResponse(ASSIST_JS, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/theme/hier-filter.js", include_in_schema=False)
+def hier_filter_js():
+    # 17-Dec-2026: the Territory / Zone / Cluster / Store filter shared by the Retail Ops Dashboard and the Retail Operations reports
+    return FileResponse(os.path.join(os.path.dirname(__file__), "theme", "hier-filter.js"), media_type="text/javascript",
+                        headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/theme/assist.css", include_in_schema=False)
@@ -616,16 +662,96 @@ def lart_page():
     return with_assist(os.path.join(LART, "index.html"))
 
 
+# Retail Ops Dashboard card reports (17-Dec-2026): one page per card, the L-ART report page on /api/v1/ro-card/<card> (modules/rocards.py)
+@app.get("/ro-card/{card}", include_in_schema=False)
+def rocard_page(card: str):
+    with open(os.path.join(os.path.dirname(__file__), "rocards", "index.html"), encoding="utf-8") as fh:
+        html = rocards.page_html(card, fh.read())
+    if ASSIST_TAGS not in html and os.path.isfile(ASSIST_JS):
+        html = html.replace("</head>", ASSIST_TAGS + "\n</head>", 1)
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+
+
+# IT > HO IT INFRA REPORT (18-Dec-2026): the Retail Ops report page with a tile strip, on /api/v1/it-infra (modules/itinfra.py)
+@app.get("/it-infra", include_in_schema=False)
+def itinfra_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "itinfra", "index.html"))
+
+
 # INSTALLED FIXTURE VS BGT FIX GAP REPORT (15-Dec-2026): the same page on /api/v1/inst-fix-gap (modules/instfix.py)
 @app.get("/inst-fix-gap", include_in_schema=False)
 def instfix_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "instfix", "index.html"))
 
 
+# GROWTH & DE-GROWTH: same page as the SOP Checklist (its app.js), data from /api/v1/growth-degrowth (gdg.py, live from RXL).
+@app.get("/growth-degrowth", include_in_schema=False)
+def gdg_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "gdg", "index.html"))
+
+
+# Retail Ops > HO > REPORT FORMAT > RXL (rxlr.py, live from RXL): one page each, the SOP Checklist page (its app.js) from pulse/rxlr/index.html.
+def _rxlr_page(api, title):
+    def page():
+        r = with_assist(os.path.join(os.path.dirname(__file__), "rxlr", "index.html"))
+        t = title.replace("&", "&amp;")
+        return HTMLResponse(r.body.decode("utf-8").replace("{{API}}", api).replace("{{TITLE}}", t), headers={"Cache-Control": "no-cache"})
+    return page
+
+
+for _p, (_api, _title) in rxlr.PAGES.items():
+    app.add_api_route(_p, _rxlr_page(_api, _title), methods=["GET"], include_in_schema=False)
+
+
+# Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE (bci.py): the retail app's Barcode Issue Reports page, a tab per issue type.
+@app.get("/barcode-issue-report", include_in_schema=False)
+def bci_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "bci", "index.html"))
+
+
+@app.get("/barcode-issue-report/app.js", include_in_schema=False)
+def bci_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "bci", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# Retail Ops > HO > ISSUE TRACKER > MERCHANDISE ISSUES and STORE > ISSUE TRACKER (miss.py): Karma All Issues of B&M SUPPORT, ?view=HO|STORE.
+@app.get("/merch-issues-report", include_in_schema=False)
+def miss_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "miss", "index.html"))
+
+
+@app.get("/merch-issues-report/app.js", include_in_schema=False)
+def miss_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "miss", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
 # GND GAP REPORT (L-ART layout): same page as the SOP Checklist (its app.js), data from /api/v1/gnd-gap-report (gndgx.py).
 @app.get("/gnd-gap-report", include_in_schema=False)
 def gndgx_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "gndgx", "index.html"))
+
+
+# PAN-INDIA INST VS BGT FIX (Retail Planning > PLANNING > LAYOUT): the SOP Checklist page, data from /api/v1/pan-india-inst-vs-bgt-fix (fxgp.py).
+@app.get("/pan-india-inst-vs-bgt-fix", include_in_schema=False)
+def fxgp_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "fxgp", "index.html"))
+
+
+# INSTALLED VS CURRENT GND GAP / INSTALLED VS ALLOCATION GND GAP (igg.py): the SOP Checklist page, one HTML per report.
+@app.get("/inst-vs-curr-gnd-gap", include_in_schema=False)
+def igc_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "igg", "curr.html"))
+
+
+@app.get("/inst-vs-alc-gnd-gap", include_in_schema=False)
+def iga_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "igg", "alc.html"))
+
+
+# RETAIL INTERVIEW TRACKER (BGV TRACKER page): a tab per sheet of RETAIL_INTERVIEW_TRACKER.xlsx, data from /api/v1/retail-interview-tracker (itrk.py).
+@app.get("/retail-interview-tracker", include_in_schema=False)
+def itrk_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "itrk", "index.html"))
 
 
 # BGV TRACKER REPORT (GND GAP layout): same page as the SOP Checklist (its app.js), data from /api/v1/bgv-tracker-report (bgvx.py).
@@ -692,6 +818,32 @@ def krvw_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "krvw", "index.html"))
 
 
+# BD > MASTER > SD REPORT (bdsd.py), same page as the SOP Checklist + the dropdowns.
+@app.get("/bd-sd-report", include_in_schema=False)
+def bdsd_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "bdsd", "index.html"))
+
+
+@app.get("/bd-sd-area-gap", include_in_schema=False)
+def bdsg_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "bdsd", "gap.html"))
+
+
+@app.get("/bd-sd-report/filters.js", include_in_schema=False)
+def bdsd_filters_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "bdsd", "filters.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# BD: the store-wise BD sheets (bdstore.py), one page file for all, its title and data address filled in here.
+@app.get("/bd-report/{slug}", include_in_schema=False)
+def bdstore_page(slug: str):
+    pack = bdstore.PACKS.get(slug)
+    if not pack:
+        raise HTTPException(404, "No such report.")
+    page = with_assist(os.path.join(os.path.dirname(__file__), "bdsd", "store.html"))
+    return HTMLResponse(page.body.decode("utf-8").replace("{{TITLE}}", bdstore.PAGES[slug][1]).replace("{{SLUG}}", slug), headers={"Cache-Control": "no-cache"})
+
+
 # B&M > TASK TRACKER: TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) as it is (bmtt.py), same page as the SOP Checklist.
 @app.get("/task-tracker-ram-sir", include_in_schema=False)
 def bmtt_page():
@@ -705,6 +857,12 @@ STFX = os.path.join(os.path.dirname(__file__), "stfx")
 @app.get("/st-flr-fix-details", include_in_schema=False)
 def stfx_page():
     return with_assist(os.path.join(STFX, "index.html"))
+
+
+# LAYOUT ACT GND VS INSTALLED GND (STORE GAP / ST-FLR GAP tabs): same page as ST FLR FIX Details, data from /api/v1/layout-gnd-gap.
+@app.get("/layout-gnd-gap", include_in_schema=False)
+def lgg_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "lgg", "index.html"))
 
 
 # VV ARTICLE WORKING REPORT: same page as the SOP Checklist (its app.js), data from /api/v1/vv-article-report.
@@ -747,8 +905,10 @@ _RS_RECRUIT_TREE = {"SUMMARY": "rc-summary", "PENDING": "rc-pending", "DONE": "r
 
 
 @app.get("/hr-manpower-plan", include_in_schema=False)
-def rs_manpower_page():
+def rs_manpower_page(request: Request):
     from fastapi.responses import RedirectResponse
+    if request.query_params.get("view") == "oneliner":   # 18-Dec-2026: its ONE LINER (rs_oneliners.py) - the page, in the one-liner layout
+        return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "index.html"))
     return RedirectResponse("/mis/hr-manpower-plan", status_code=302)
 
 
@@ -756,6 +916,8 @@ def rs_manpower_page():
 @app.get("/retail-recruitment-tracker", include_in_schema=False)
 def rs_recruit_page(request: Request):
     from fastapi.responses import RedirectResponse
+    if request.query_params.get("view") == "oneliner":   # 18-Dec-2026: its ONE LINER, as the manpower plan's
+        return with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "recruit.html"))
     rpt = _RS_RECRUIT_TREE.get((request.query_params.get("sheet") or "SUMMARY").upper(), "rc-summary")
     return RedirectResponse("/mis/hr-recruit?rpt=" + rpt, status_code=302)
 
@@ -764,7 +926,8 @@ def rs_recruit_page(request: Request):
 @app.get("/rsmp/{name}", include_in_schema=False)
 def rs_grid_asset(name: str):
     types = {"rs-grid.css": "text/css", "rs-grid.js": "text/javascript", "scm-veh-kpi.js": "text/javascript",
-             "scm-master-kpi.js": "text/javascript"}
+             "scm-master-kpi.js": "text/javascript",
+             "oneliner.js": "text/javascript", "oneliner.css": "text/css"}   # 18-Dec-2026: Retail Support one-liner layout (?view=oneliner)
     if name not in types:
         raise HTTPException(404, "Not found")
     return FileResponse(os.path.join(os.path.dirname(__file__), "rsmp", name), media_type=types[name], headers={"Cache-Control": "no-cache"})
@@ -800,6 +963,7 @@ def scm_vehicle_master_page():
             .replace("Hierarchy Tracker - Manpower Plan", "All Vehicle Master Report")
             .replace("BGT vs ACT vs EXCESS per role · territory / zone / cluster / store · ", "Logistics vehicle master · V2 MASTER-RDC / V2 MASTER-HUB · ")
             .replace("custom:retailsupport|Retail Support", "dept:WAREHOUSE|SCM")
+            .replace("<body ", "<body data-colpick ", 1)   # 17-Dec-2026: the "Columns" picker (show / hide columns), as every SCM master
             .replace("/reports?tree=custom:retailsupport\">Back to Retail Support", "/reports?tree=dept:WAREHOUSE\">Back to SCM")
             .replace("</head>", "<style>.tabgrp.one>b{display:none}"   # just the Excel's 2 sheet tabs
                      ".rs-tile.xwarn{background:#FFF2CC;color:#7A5200}.rs-tile.xwarn .l{color:#7A5200}.rs-tile.sm .v{font-size:15px;padding-top:4px}"
@@ -813,6 +977,9 @@ def scm_vehicle_master_page():
 # the same Retail Ops report page, its data from /api/v1/scm-master/<code> (scm_masters.py).
 @app.get("/scm-master/{code}", include_in_schema=False)
 def scm_master_page(code: str):
+    if scm_masters is not None and scm_masters.ALIASES.get(code) in scm_masters.PACKS:   # a replaced report: its successor (21-Dec-2026)
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/scm-master/" + scm_masters.ALIASES[code], status_code=302)
     if scm_masters is None or code not in scm_masters.PACKS:
         raise HTTPException(404, "Not found")
     resp = with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "index.html"))
@@ -822,10 +989,11 @@ def scm_master_page(code: str):
 # GND GAP - DETAILED GRID -> "Installed vs Current GND Gap Report" in the NAPS BGT vs ACT design (16-Dec-2026, V64150): the library
 # entry (url /mis/gnd-gap) opens the new page. Declared before the /mis catch-all; the MIS grid's API stays.
 @app.get("/mis/gnd-gap", include_in_schema=False)
-def rs_gnd_gap_page():
+def rs_gnd_gap_page(request: Request):
     from fastapi.responses import RedirectResponse
     from .modules import rs_xpack
-    return RedirectResponse("/rs/" + rs_xpack.GND_SLUG, status_code=302)
+    q = request.url.query   # 18-Dec-2026: keeps ?sheet= (the library's Detailed entry opens STORE WISE, rs_oneliners.py)
+    return RedirectResponse("/rs/" + rs_xpack.GND_SLUG + ("?" + q if q else ""), status_code=302)
 
 
 # Retail Support > 03-RETAIL HR > Recruitment > OFFER LETTER ISSUE - GAP REPORT, same design: /api/v1/offer-letter-gap-report.
@@ -886,7 +1054,12 @@ def _mis_file(name):
 
 # 16-Dec-2026 (Pinku: "remove mis path i wan to reports", then "/mis/asn-summary remove on mis path"): the ASN reports live in
 # the report library only. Opened at their /mis address they go to their report page, which shows them in a frame (?embed=1).
-MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dashboard", "asn-summary": "asn-summary-report"}
+MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dashboard", "asn-summary": "asn-summary-report",
+                 "pp-report": "pp-sample-detailed-report", "pp-dashboard": "pp-sample-dashboard", "pp-summary": "pp-sample-summary-report",   # 16-Dec-2026: + PP SAMPLE (PO COMT > PP)
+                 "ppt-report": "ppt-detailed-report",
+                 "ppt-summary": "ppt-summary-report", "ppt-dashboard": "ppt-dashboard",
+                 "vgrt-report": "vgrt-detailed-report", "grt-report": "grt-detailed-report", "vgrt-summary": "vgrt-summary-report",
+                 "vgrt-dashboard": "vgrt-dashboard"}   # 22-Dec-2026: + VENDOR GRT (PO COMT > VENDOR GRT)   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
 
 
 @app.get("/mis", include_in_schema=False)
@@ -956,3 +1129,9 @@ def spa(path: str):
             html = html.replace("</head>", "  " + ASSIST_TAGS + "\n  </head>", 1)
         return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
     return HTMLResponse("<h1>V2Pulse API is running</h1><p>The web app has not been built yet (npm run build in web/).</p>")
+
+
+# 18-Dec-2026: dev deploys #139-#142 failed with "RecursionError ... merged_lifespan" at start-up. FastAPI wraps the start-up
+# handler once per include_router (483 routers, 962 levels deep after the SCM master reports), past Python's recursion limit.
+# None of the included routers has its own start-up / shutdown code, so the start-up is just V2Pulse's own lifespan above. Keep this at the very end of the file.
+app.router.lifespan_context = lifespan

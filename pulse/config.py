@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     # Network allowlist (LAN only in Phase 0). XFF is trusted only from these proxies.
     allowed_nets: str = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128"
     trusted_proxies: str = ""
+    # 21-Dec-2026: addresses many people sign in from (an office gateway / NAT). There the "20 failed sign-ins from
+    # one computer" block is not applied - it blocked everyone behind the address - and only each employee code's
+    # own failures count (10 in 15 minutes). Comma list of addresses or networks.
+    shared_ips: str = "192.168.151.50"
 
     # Snowflake: V2Pulse's own service identity (reads V2RETAIL.PULSE views).
     sf_account: str = "a3121383155871-hh80816"
@@ -77,6 +81,8 @@ class Settings(BaseSettings):
     mis_compute_warehouse: str = "AKS_WH_L"     # report runs, exports, loads - DFS SF_COMPUTE_WAREHOUSE
     mis_statement_timeout_s: int = 3600
     mis_template_dir: str = r"D:\V2PulseData\mis-templates"   # report Excel templates (<slug>.xlsx + .meta.json)
+    remark_dir: str = r"D:\V2PulseData\remarks"   # attachments of report remarks (modules/remarks.py), <yyyymm>\<uuid>.<ext>
+    remark_sf_table: str = "V2RETAIL.PULSE.REPORT_REMARKS"   # Snowflake copy of the remarks (worker job remarks_sync)
 
     # Dump Scheduler: scheduled CSV / Excel exports to a folder per schedule.
     dump_max_concurrency: int = 2
@@ -91,7 +97,7 @@ class Settings(BaseSettings):
     smtp_from: str = ""
     dump_fail_mail_cc: str = ""           # comma list, added to every failure mail
 
-    hr_max_deactivate_pct: float = 10.0    # HR sync refuses to mark more users as left in one run
+    hr_max_deactivate_pct: float = 2.0    # HR sync refuses to mark more users as left in one run
     bootstrap_admins: str = ""            # comma list of employee codes made PORTAL_ADMIN with company scope
     pg_bin: str = r"C:\nikhil-project\v2pulse\pgsql\bin"
     backup_dir: str = r"D:\V2PulseData\backup"

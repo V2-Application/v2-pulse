@@ -11,7 +11,7 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, Field
 from typing import Annotated
 
 from .. import audit, db
-from ..auth import passwords, sessions
+from ..auth import lockout, passwords, sessions
 from ..iam import roles as R
 from ..iam.context import Ctx
 from ..sync import hr as hr_sync
@@ -45,17 +45,21 @@ def users(q: str = "", status: str = "active", cursor: str = "", limit: int = 50
     off = int(cursor) if cursor.isdigit() else 0
     like = "%" + q.strip().lower() + "%"
     with db.tx() as cur:
+        pv = list(lockout.parivar_locks(cur))           # codes whose V2 Parivar sign-in is locked now
         cur.execute(
             "select u.*, array(select role_code from iam.user_role r where r.user_id = u.id"
-            "  and (r.valid_to is null or r.valid_to > now()) order by 1) roles from iam.users u"
-            " where (%s = '' or u.status = %s) and (%s = '%%%%' or lower(u.emp_code) like %s or lower(u.display_name) like %s"
+            "  and (r.valid_to is null or r.valid_to > now()) order by 1) roles,"
+            " (coalesce(c.locked_until > now(), false) or u.emp_code = any(%s)) locked from iam.users u"
+            " left join iam.local_credential c on c.user_id = u.id"
+            # 21-Dec-2026: status "locked" = sign-in locked after too many wrong passwords (V2Pulse or Parivar password)
+            " where (%s = '' or u.status = %s or (%s = 'locked' and (c.locked_until > now() or u.emp_code = any(%s)))) and (%s = '%%%%' or lower(u.emp_code) like %s or lower(u.display_name) like %s"
             "  or lower(coalesce(u.email,'')) like %s or lower(coalesce(u.location_code,'')) like %s)"
             " order by u.display_name offset %s limit %s",
-            (status, status, like, like, like, like, like, off, limit + 1))
+            (pv, status, status, status, pv, like, like, like, like, like, off, limit + 1))
         rows = cur.fetchall()
     nxt = str(off + limit) if len(rows) > limit else None
     keep = ("id", "emp_code", "display_name", "email", "designation", "hr_department", "location_code", "location_name",
-            "status", "roles", "last_login_at", "source")
+            "status", "roles", "last_login_at", "source", "locked")
     return envelope([{k: (str(r[k]) if k == "id" else r[k]) for k in keep} for r in rows[:limit]], next_cursor=nxt)
 
 
@@ -78,10 +82,12 @@ def user_detail(uid: str, ctx: Ctx = Depends(require("admin.users.view"))):
         sess = [{**r, "id": str(r["id"])} for r in cur.fetchall()]
         cur.execute("select 1 from iam.local_credential where user_id = %s", (uid,))
         has_pw = cur.fetchone() is not None
+        lock = lockout.lock_of(cur, uid, u["emp_code"])
         from ..iam.resolve import load_ctx
         eff = load_ctx(cur, uid) if u["status"] == "active" else None
     detail = {**_mask(u, ctx), "role_grants": roles, "scope_grants": scopes, "sessions": sess,
               "has_local_password": has_pw,
+              "lock": lock,
               "effective": {"roles": eff.roles, "permissions": sorted(eff.permissions), "scope_label": eff.scope_label,
                             "departments": eff.depts} if eff else None}
     # The user page reads these fields from the top level of the reply (it does not unwrap "data"), and crashed on
@@ -218,6 +224,22 @@ def set_password(uid: str, body: PasswordIn, request: Request, ctx: Ctx = Depend
                     (uid, passwords.hash_password(body.password), ctx.user_id))
         sessions.revoke_user(cur, uid)
         audit.action(cur, ctx, "admin.password.set", "user", u["emp_code"], req=request)
+    return {"ok": True}
+
+
+# 21-Dec-2026 (Nikhil): too many wrong passwords lock the sign-in for 15 minutes and nothing could clear it early.
+# Unlock clears both locks (auth/lockout.py): the V2Pulse-password count and lock, and - through the audit event
+# itself - the V2 Parivar count. The password, roles and sessions are not touched.
+@router.post("/users/{uid}/unlock")
+def unlock_user(uid: str, request: Request, ctx: Ctx = Depends(require("admin.users.manage"))):
+    with db.tx() as cur:
+        u = _user(cur, uid)
+        was = lockout.lock_of(cur, uid, u["emp_code"])
+        cur.execute("update iam.local_credential set failed_count = 0, locked_until = null, updated_at = now()"
+                    " where user_id = %s", (uid,))
+        audit.action(cur, ctx, "admin.login.unlock", "user", u["emp_code"],
+                     {"kind": was["kind"], "failed_count": was["failed_count"],
+                      "was_locked_until": was["locked_until"].isoformat() if was["locked_until"] else None}, req=request)
     return {"ok": True}
 
 

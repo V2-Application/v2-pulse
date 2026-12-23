@@ -46,10 +46,10 @@ begin
             {"name": "OLD_NEW",               "label": "OLD/NEW",                     "type": "text",     "key": false, "searchable": false, "filterable": true,  "hidden": false},
             {"name": "BGT_SEAT_MASTER",       "label": "BGT AS PER SEAT BGT-MASTER",  "type": "number",   "key": false, "searchable": false, "filterable": true,  "hidden": false},
             {"name": "TTL_EMP_ACT",           "label": "TTL EMP ACT.",                "type": "number",   "key": false, "searchable": false, "filterable": true,  "hidden": false},
-            {"name": "TTL_EMP_VACANT",        "label": "TTL EMP VACANT",              "type": "number",   "key": false, "searchable": false, "filterable": true,  "hidden": false},
+            {"name": "TTL_EMP_VACANT",        "label": "TTL EMP DESG VACANT",         "type": "number",   "key": false, "searchable": false, "filterable": true,  "hidden": false},
             {"name": "TTL_EXCESS_DESG_EMP",   "label": "TTL EXCESS DESG EMP",         "type": "number",   "key": false, "searchable": false, "filterable": true,  "hidden": false},
             {"name": "WRONG_DEPT_UPDATED",    "label": "WRONG DEPARTMENT UPDATED",    "type": "number",   "key": false, "searchable": false, "filterable": true,  "hidden": false},
-            {"name": "TTL_EMP_AVAILABLE",     "label": "TTL EMP AVAILABLE",           "type": "number",   "key": false, "searchable": false, "filterable": true,  "hidden": false},
+            {"name": "TTL_EMP_AVAILABLE",     "label": "TTL EMP AVAILABLE",           "type": "number",   "key": false, "searchable": false, "filterable": true,  "hidden": true},
             {"name": "TTL_MNPR_SHORT_EXCESS", "label": "TTL MNPR SHORT/EXCESS",       "type": "number",   "key": false, "searchable": false, "filterable": true,  "hidden": false},
             {"name": "LAST_REFRESHED",        "label": "LAST REFRESHED",              "type": "datetime", "key": false, "searchable": false, "filterable": false, "hidden": true}
           ]$json$::jsonb,

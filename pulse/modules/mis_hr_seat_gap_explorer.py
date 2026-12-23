@@ -29,10 +29,10 @@ MEASURES = [{"id": cid, "col": col, "label": lab, "kind": "measure", "fmt": "q",
             for cid, col, lab, sql in [
                 ("x_bgt", "BGT_SEAT_MASTER", "BGT AS PER SEAT BGT-MASTER", "SUM(BGT_SEAT_MASTER)"),
                 ("x_act", "TTL_EMP_ACT", "TTL EMP ACT.", "SUM(TTL_EMP_ACT)"),
-                ("x_vac", "TTL_EMP_VACANT", "TTL EMP VACANT", "SUM(TTL_EMP_VACANT)"),
+                ("x_vac", "TTL_EMP_VACANT", "TTL EMP DESG VACANT", "SUM(TTL_EMP_VACANT)"),   # 18-Dec-2026 (V64150): was TTL EMP VACANT
                 ("x_exc", "TTL_EXCESS_DESG_EMP", "TTL EXCESS DESG EMP", "SUM(TTL_EXCESS_DESG_EMP)"),
                 ("x_wrd", "WRONG_DEPT_UPDATED", "WRONG DEPARTMENT UPDATED", "SUM(WRONG_DEPT_UPDATED)"),
-                ("x_avl", "TTL_EMP_AVAILABLE", "TTL EMP AVAILABLE", "SUM(TTL_EMP_AVAILABLE)"),
+                # 18-Dec-2026 (V64150): TTL EMP AVAILABLE removed
                 ("x_se", "TTL_MNPR_SHORT_EXCESS", "TTL MNPR SHORT/EXCESS", "SUM(TTL_MNPR_SHORT_EXCESS)")]]
 SN = {"id": "x_sn", "col": "S_N", "label": "S.N.", "kind": "measure", "fmt": "q", "qty": False, "sql": "IFF(COUNT(*) = 1, MIN(S_N), NULL)", "shown": True}
 ALL_M = [SN] + MEASURES
@@ -68,8 +68,8 @@ def _meta(refresh=False):
                  "requested_by": None, "build_id": f"{ref}:{int(n)}"}
     val = {"ready": ready, "latest": ready, "history": [ready] if ready else [], "cat": _catalogue() if ready else None,
            "notices": [f"Store-wise seat budget vs actual manpower from V2 Parivar HRMS (NAPS included): BGT = active seats in the "
-                       f"seat budget master, ACT = active employees, VACANT / EXCESS per designation, AVAILABLE = ACT - wrong "
-                       f"department, SHORT/EXCESS = ACT - BGT. HRMS updated {ref} (07:45 and 13:45 IST)."] if n else []}
+                       f"seat budget master, ACT = active employees, VACANT / EXCESS per designation, "
+                       f"SHORT/EXCESS = ACT - BGT. HRMS updated {ref} (07:45 and 13:45 IST)."] if n else []}
     _META.update(at=time.time(), val=val)
     return val
 
@@ -112,7 +112,7 @@ NEG_RED = {"t": "cell", "op": "lt", "v1": 0, "s": {"fc": "#FF0000", "b": 1}}   #
 # the new-store opening columns and OLD/NEW; SEAT BGT VS ACT: VACANT, EXCESS, WRONG DEPARTMENT and AVAILABLE (BGT, ACT and
 # SHORT/EXCESS stay open). Each run of folded columns is its own [+].
 OUTLINE = ["_d_STORE_AREA", "_d_LOC_TYPE", "_d_ZM_NM", "_d_CM_NAME", "_d_REGION", "_d_RM", "_d_NEW_ST_OP_MONTH", "_d_NEW_ST_OP_DATE",
-           "_d_OLD_NEW", "x_vac", "x_exc", "x_wrd", "x_avl"]
+           "_d_OLD_NEW", "x_vac", "x_exc", "x_wrd"]
 
 
 def _default_formats():

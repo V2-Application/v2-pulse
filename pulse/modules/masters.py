@@ -24,6 +24,7 @@ from ..config import settings
 from ..data import gateway
 from ..iam.context import Ctx
 from ..web import envelope, require
+from . import focus_menu
 from . import masters_catalog as cat
 from .reports import _create_folder, _roles_ok, can_see_tree
 
@@ -125,6 +126,7 @@ def detail(code: str, ctx: Ctx = Depends(VIEW)):
             nm = {str(x["id"]): x["name"] for x in cur.fetchall()}
             places.append({"tree": p["tree"], "folder_id": str(p["id"]), "path_names": [nm.get(i, "?") for i in ids]})
     out = _shape(m, ctx, full=True)
+    out["columns"] = out["columns"] + focus_menu.extra_cols(m["code"])   # not in admin_list: they are never saved
     out["placements"] = places
     out["scope_label"] = ctx.scope_label if m["scope_column"] else None
     return {"data": out}
@@ -142,7 +144,8 @@ def csv_safe(v):
 
 # ---------------------------------------------------------------- query building
 def _cols(m) -> list[dict]:
-    return [c for c in m["columns"] if COL.match(c.get("name", ""))]
+    cols = [c for c in m["columns"] if COL.match(c.get("name", ""))]
+    return cols + focus_menu.extra_cols(m["code"]) if m.get("code") in focus_menu.CODES else cols
 
 
 def _qi(name: str) -> str:
@@ -261,6 +264,8 @@ GROUPED = {
 
 def _src(m) -> str:
     """What a master's queries read FROM: its view, or for a GROUPED master the view grouped by its group columns."""
+    if m.get("code") in focus_menu.CODES:   # 22-Dec-2026: the four FOCUSED MENU reports + their source group
+        return focus_menu.src(m["code"], m["source_object"])
     keys = GROUPED.get(m.get("code"))
     if not keys:
         return m["source_object"]
@@ -276,7 +281,8 @@ def _src(m) -> str:
 
 
 def _key(m, ctx, *rest):
-    return [m["source_object"] + ("#" + m["code"] if m.get("code") in GROUPED else ""),
+    return [m["source_object"] + ("#" + m["code"] if m.get("code") in GROUPED else
+                                 "#" + m["code"] + focus_menu.VERSION if m.get("code") in focus_menu.CODES else ""),
             m["updated_at"].isoformat() if m["updated_at"] else "", "ALL" if ctx.scope.all
             else sorted(ctx.scope.sites) if m["scope_column"] else "-", *rest]
 
@@ -422,6 +428,8 @@ def summary(code: str, by: str, q: str = "", filters: str = "", ctx: Ctx = Depen
 # filters; + a card of the vehicles whose Act km is zero - over the selected dates, by default month to date):
 # "td" / "tm" = the newest day / its month to date over every filter except RUN_DATE; "zero_r" / "zero_m" = vehicles
 # whose Act km sums to 0 over the filtered rows / that month to date.
+# 21-Dec-2026 (V64150: "i donot need two cards i need one card which will show the mtd as default and change with the date
+# selection"): the page shows one Avg km per vehicle card - "tm" (MTD) by default, "r" (the selected dates) with a DATE filter.
 LORRY_KPI = {"scm-lorry-running-km", "scm-lorry-running-km-dc-hub", "scm-lorry-running-km-hub-store"}
 _LORRY_MEAS = [("lorries", 'count(distinct f."LORRY_NO")'), ("lorry_days", 'sum(f."LORRY_CNT")'),
                ("running_days", 'sum(f."RUNNING_CNT")'), ("hold_days", 'sum(f."HOLD_CNT")'),

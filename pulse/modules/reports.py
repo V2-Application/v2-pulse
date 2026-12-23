@@ -100,6 +100,9 @@ CENTRAL_DEFAULT = "Central"
 # Custom trees are listed by name; these are listed right after another tree instead (15-Dec-2026, user: Retail Planning
 # "after retail support", which its name would put before).
 TREE_AFTER = {"custom:retailplanning": "custom:retailsupport"}
+# Trees pinned at a place counted from the end of the list (1 = last), applied after TREE_AFTER (18-Dec-2026, user:
+# "make loss & prevention folder in reports to third last"; dept:AUDIT is shown as "Loss & Prevention").
+TREE_FROM_END = {"reports": {"dept:AUDIT": 3}}
 
 
 def tree_names(cur, section: str) -> dict:
@@ -147,6 +150,11 @@ def _trees(ctx, section):
         if i is not None and any(e["tree"] == after for e in out):
             e = out.pop(i)
             out.insert(next(n for n, x in enumerate(out) if x["tree"] == after) + 1, e)
+    for t, k in TREE_FROM_END.get(section, {}).items():   # e.g. 3 = third last of the trees this person sees
+        i = next((n for n, e in enumerate(out) if e["tree"] == t), None)
+        if i is not None:
+            e = out.pop(i)
+            out.insert(max(1, len(out) + 1 - k), e)       # never ahead of Central
     return {"data": out}
 
 
@@ -254,6 +262,13 @@ def _load_tree(cur, tree, ctx, section="reports"):
                 continue
             extra = {"portal": {"id": str(i["p_id"]), "code": i["p_code"], "name": i["p_name"],
                                 "url": None if i["p_ph"] else pulse_url(i["p_url"]), "status": i["p_status"]}}
+        elif i["kind"] == "preset":
+            # 18-Dec-2026: an MIS preset published from the MIS workspace (modules/report_presets.py); the library opens
+            # it as a link to its view-only page, drawn by pulse-central.js
+            extra = {"url": "/reports?view=preset&item=%s" % i["id"],
+                     "preset": {"api": i.get("preset_api"), "owner": i.get("preset_owner"), "name": i.get("preset_name")},
+                     "matrix": i.get("matrix")}   # the folder column chosen when it was published (migration 0041)
+            i["title"] = i["title"] or i.get("preset_name")
         else:
             extra = {"url": pulse_url(i["url"])}  # 09-Dec-2026: stored DataCenter :8875 links -> V2Pulse path
         ref = extra.get("report") or extra.get("master") or extra.get("portal") or {}
@@ -381,6 +396,19 @@ class MoveIn(BaseModel):
     before_id: str | None = None   # place right before this sibling (wins over sort_order)
 
 
+LINK_RULE = "Links must start with http:// or https://, or with / for a page of V2Pulse itself."
+
+
+def link_ok(url) -> bool:
+    """A web link, or (21-Dec-2026) a page of this app: "/karma-all-tasks?sheet=TASKS&f=...". The live site and the dev server
+    share one database, so a link to one of the app's own pages must not name either host. "//host" (another site) and
+    backslashes are refused."""
+    u = str(url or "")
+    if u.startswith(("http://", "https://")):
+        return True
+    return u.startswith("/") and not u.startswith("//") and "\\" not in u and not any(c.isspace() for c in u)
+
+
 class ItemIn(BaseModel):
     kind: str = Field(pattern=r"^(report|portal|link|master)$")
     report_code: str | None = None
@@ -411,8 +439,8 @@ def _add_item(cur, folder, kind, ref, title, ctx):
             raise HTTPException(422, "No portal %s." % ref)
         pid = r["id"]
     else:
-        if not (ref or "").startswith(("http://", "https://")):
-            raise HTTPException(422, "Links must start with http:// or https://.")
+        if not link_ok(ref):
+            raise HTTPException(422, LINK_RULE)
         url = ref
     cur.execute("select coalesce(max(sort_order), 0) + 10 n from nav.item where folder_id = %s", (folder["id"],))
     cur.execute("insert into nav.item (folder_id, kind, report_id, portal_id, master_id, url, title, sort_order, updated_by)"
@@ -835,7 +863,9 @@ def open_report(code: str, request: Request, ctx: Ctx = Depends(VIEW)):
 
 
 @router.get("/reports/{code}/file")
-def report_file(code: str, request: Request, ctx: Ctx = Depends(VIEW)):
+def report_file(code: str, request: Request, inline: int = 0, ctx: Ctx = Depends(VIEW)):
+    """The file of a file report, as a download; inline=1 on a PDF opens it in the browser's own viewer instead (17-Dec-2026,
+    user: the SCM > LOG-OPS > SOP document "not opening, only download" - a link report points at <code>/file?inline=1)."""
     with db.tx() as cur:
         r = _report(cur, code, ctx)
     if r["kind"] != "file" or not r["file_path"]:
@@ -846,7 +876,11 @@ def report_file(code: str, request: Request, ctx: Ctx = Depends(VIEW)):
         raise HTTPException(403, "File is outside the allowed folder.")
     if not os.path.isfile(path):
         raise HTTPException(404, "The file is not there yet. It may not have been generated today.")
-    audit.action_now(ctx, "report.download", "report", code, {"file": r["file_path"], "bytes": os.path.getsize(path)}, req=request)
+    view = bool(inline) and path.lower().endswith(".pdf")
+    audit.action_now(ctx, "report.view" if view else "report.download", "report", code,
+                     {"file": r["file_path"], "bytes": os.path.getsize(path)}, req=request)
+    if view:
+        return FileResponse(path, filename=os.path.basename(path), media_type="application/pdf", content_disposition_type="inline")
     return FileResponse(path, filename=os.path.basename(path))
 
 
@@ -861,12 +895,15 @@ def report_data(code: str, request: Request, sort: str = "", dir: str = "asc", c
         qdef = cur.fetchone()
     if not qdef:
         raise HTTPException(409, "This report's query is disabled.")
-    params = {k: v for k, v in request.query_params.items() if k not in ("sort", "dir", "cursor", "limit", "format")}
+    # h = the Territory / Zone / Cluster / Store filter of the Retail Ops reports (17-Dec-2026): not a query parameter, cut below
+    params = {k: v for k, v in request.query_params.items() if k not in ("sort", "dir", "cursor", "limit", "format", "h")}
     try:
         res = gateway.run(qdef, params, ctx.scope, ctx.user_id)
     except gateway.GatewayError as e:
         raise HTTPException(e.status, str(e))
     cols, rows = res["columns"], res["rows"]
+    from . import hierfilter
+    rows, hnote = hierfilter.cut_table(cols, rows, request.query_params.get("h", ""))
     if sort and sort in cols:
         k = cols.index(sort)
         rows = sorted(rows, key=lambda x: (x[k] is None, x[k]), reverse=(dir == "desc"))
@@ -893,7 +930,8 @@ def report_data(code: str, request: Request, sort: str = "", dir: str = "asc", c
     nxt = str(off + limit) if off + limit < len(rows) else None
     return envelope([dict(zip(cols, x)) for x in page], as_of=res["as_of"],
                     freshness="ok", dataset=r["query_code"], scope=ctx.scope_label,
-                    columns=[{"name": c} for c in cols], row_count=len(rows), cache_hit=res["cache_hit"], next_cursor=nxt)
+                    columns=[{"name": c} for c in cols], row_count=len(rows), cache_hit=res["cache_hit"], next_cursor=nxt,
+                    hnote=hnote or None)
 
 
 # ---------------------------------------------------------------- admin catalog
@@ -926,8 +964,8 @@ def _validate_report(cur, b: ReportIn):
         cur.execute("select 1 from data.query_def where code = %s", (b.query_code,))
         if not cur.fetchone():
             raise HTTPException(422, "No query definition %s." % b.query_code)
-    if b.kind == "link" and not b.url.startswith(("http://", "https://")):
-        raise HTTPException(422, "Links must start with http:// or https://.")
+    if b.kind == "link" and not link_ok(b.url):
+        raise HTTPException(422, LINK_RULE)
     if b.kind == "file" and (".." in b.file_path or os.path.isabs(b.file_path)):
         raise HTTPException(422, "File path must be relative to the reports folder.")
 

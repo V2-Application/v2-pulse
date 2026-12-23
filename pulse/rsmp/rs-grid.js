@@ -42,14 +42,43 @@
     ok.focus();
   }
 
+  // 18-Dec-2026 (V64150: STORE & HUB MASTER > STORE-HUB MAPPING "not working" - the tab froze the page ~15 s): every cell was wrapped
+  // AND measured in one pass, so each scrollHeight read laid out the whole table again (200 rows x ~60 text columns = ~12,000 layouts).
+  // Now all cells are wrapped first, then measured (one layout), then marked.
+  // 18-Dec-2026 (V64150: "fix the text and col and row allignment in all reports", decided: Excel style): a short text (a name, a
+  // code, a date) stays on one line - "PANASH IMPEX" made its rows twice as tall as the rest; only long text (addresses, remarks)
+  // is held to 2 lines. Each column's heading sits as its cells do: left over text, right over numbers (alignHeads).
+  var SHORT = 30;
   function clamp() {
-    var cells = document.querySelectorAll("#wrap tbody td.t");
+    var cells = document.querySelectorAll("#wrap tbody td.t"), boxes = [];
     Array.prototype.forEach.call(cells, function (td) {
       if (td.children.length || !td.textContent.trim()) return;   // links (Open / Copy path / tab links) stay as they are
+      if (td.textContent.trim().length <= SHORT) { td.classList.add("rs-1"); return; }
       var full = td.textContent, box = document.createElement("div");
       box.className = "rs-cl"; box.textContent = full;   // no hover text (16-Dec-2026, V64150); a click on a cut cell shows it whole
       td.textContent = ""; td.appendChild(box);
-      if (box.scrollHeight > box.clientHeight + 1) td.classList.add("rs-more");
+      boxes.push(box);
+    });
+    var cut = boxes.filter(function (box) { return box.scrollHeight > box.clientHeight + 1; });
+    cut.forEach(function (box) { box.parentNode.classList.add("rs-more"); });
+    alignHeads();
+  }
+
+  // a column's heading: right when its cells are numbers (td.n / td.p), else left; the group bands above stay centred
+  function alignHeads() {
+    Array.prototype.forEach.call(document.querySelectorAll("#wrap table"), function (tbl) {
+      var rows = tbl.querySelectorAll("tbody tr"), n = Math.min(rows.length, 30);
+      Array.prototype.forEach.call(tbl.querySelectorAll("thead th[data-c]"), function (th) {
+        if (th.classList.contains("grp") || th.getAttribute("data-c") !== th.getAttribute("data-e")) return;
+        var idx = +th.getAttribute("data-c"), num = false, mid = false;
+        for (var i = 0; i < n; i++) {
+          var td = rows[i].children[idx];
+          // 22-Dec-2026 (V64150, gap pages): a column the spec centres ("al": "c" - S.NO., codes) gets a centred heading too
+          if (td && td.textContent.trim()) { num = td.classList.contains("n") || td.classList.contains("p"); mid = td.style.textAlign === "center"; break; }
+        }
+        th.classList.remove("rs-hl", "rs-hr", "rs-hc");
+        th.classList.add(mid ? "rs-hc" : num ? "rs-hr" : "rs-hl");
+      });
     });
   }
 

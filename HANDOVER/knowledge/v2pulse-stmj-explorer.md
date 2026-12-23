@@ -35,3 +35,12 @@ Related: [[v2pulse-mis-handover]]
 - 5-Nov-2026 (user chose option 1): build now fills L_/D_ cols itself (PLAN_SRC in mis_stmj_explorer.py): pivot of AKS_GOLD.VW_PLAN_STORE_LIVE / VW_MIS_DISP_VS_SALE per month, join TRIM(ST_CD)+TRIM(MAJ_CAT), only on _RN=1, COALESCE(view value first); DVS *_V x 100000 (it is in lakh; confirmed 532.75 vs 532.06 Cr). Tested generated SQL on Snowflake: rows unchanged 244,507, Nov bgt on explorer rows 519.98 Cr (of 532; rest = pairs with no sale/stock, not in view rows). Gandola only ~73% lands for same reason. Deploy script scratchpad stmj_plan/deploy_stmj_plan.sh (live file was edited 2-Nov by someone else; script refuses if live changed). Needs update.bat + Rebuild. Working copy C:\Users\NIKHIL VIG\v2pulse-git no longer exists.
 - 6-Nov-2026: plan/GND fill confirmed live (user screenshot shows ST-MDL/AUTO-GND/CURRENT GND/CM values).
 16-Nov-2026: repeated TLS/SSL drops between DataCenter (and this PC) and Snowflake - builds whose CTAS finished but whose client lost the reply stay BUILDING (ST-MJ 3801) or FAILED with 'SSL bad handshake' (DT 502). Check QUERY_HISTORY: if the CTAS succeeded and no swap followed, mark the META row FAILED by hand; the live table is untouched and the schedule retries after 60 min.
+- 22-Dec-2026 (V65022 with Claude Code, user: "1+6-STR and PD-AVG-GP-PSF blank in Current MRST", chose "option 2"): DFS renamed
+  the columns of SILVER.VW_DT_ST_MJ_TR / VW_DT_ST_FLR_TR on 17-Dec ("TD 0001-AVG-STR", "TD AVG-GP-PSF", "TD TTL-AREA", ...); DFS's
+  job still recreates BRONZE.MIS_DT_ST_MJ_TR_WIN / MIS_DT_ST_FLR_TR_WIN daily ~05:36 with the old columns ALL NULL, so every
+  W_ and Z_ column was blank (DFS's own VW_MIS_ST_MJ too). Fix: build() checks the snapshot; when it has no values it reads
+  W_VIEW (VW_DT_ST_MJ_TR, ~1-2 min) via _w_view_source and maps it to the same 40 W_ columns (W_VIEW_MAP; STR 'K' = stock
+  but no sale -> NULL; AVG_GM_V = AVG-GP-PSF x TTL-AREA so GP_PSF = AVG_GM_V / AVG_AREA holds). Goes back to the snapshot
+  by itself once DFS fills it. W_AS_OF = the view's anchor (newest 0001/0006 stock day). Tested read-only: 243,407 of
+  365,354 pairs filled. NOT done: the floor family (Z_*, incl. FLR-INSTALLED_FIX) still reads the empty floor snapshot;
+  MRST GAP (mis_mrst_gap.py WIN_T) and mis_stmj_gap read the ST-MJ snapshot directly and stay blank.

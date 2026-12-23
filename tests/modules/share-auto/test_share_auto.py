@@ -58,7 +58,11 @@ class FakeCursor:
     def execute(self, sql, params=()):
         s = " ".join(sql.split())
         if s.startswith("select * from nav.folder"):
-            self._next = self.folders.get((params[2], params[3].lower()))
+            self.trees = getattr(self, "trees", []) + [params[1]]
+            if "parent_id is null" in s:   # the wrapper top folder (Loss & Prevention)
+                self._next = self.folders.get((None, params[2].lower()))
+            else:
+                self._next = self.folders.get((params[2], params[3].lower()))
         elif s.startswith("select 1 from nav.item"):
             self._next = {"x": 1} if params[1].lower() in self.titles else None
         elif s.startswith("insert into mst.master"):
@@ -153,3 +157,56 @@ def test_tick_adds_nothing_when_column_lookup_fails(monkeypatch):
     monkeypatch.setattr(sa.masters, "_bulk_meta", lambda ms, ex=None: (None, None))
     out = sa.tick()
     assert out["added"] == 0 and out["failed"] == 1 and out["error"] == "column lookup failed"
+
+
+LP = {"sheet_id": "a1b2c3d4e5", "dept": "LOSS PREVENTION", "file_name": "SCRAP SALE RATE MASTER.xlsx", "sheet_name": "Sheet1",
+      "rel_file": "MASTER\\SCRAP SALE RATE MASTER.xlsx", "view_name": "V2RETAIL.PULSE.V_SHA_LPM_SCRAP_SALE_RATE_MASTER__SHEET1_A1B2C3",
+      "data_rows": 40}
+# A department filed into another tree, inside a top folder (the support stays; Loss Prevention itself was taken out)
+OT = {**LP, "dept": "OTHER TREE"}
+
+
+@pytest.fixture
+def other_tree(monkeypatch):
+    monkeypatch.setitem(sa.ROOTS, "OTHER TREE", [])
+    monkeypatch.setitem(sa.CODE_PREFIX, "OTHER TREE", "ota")
+    monkeypatch.setitem(sa.TREES, "OTHER TREE", "dept:AUDIT")
+    monkeypatch.setitem(sa.OWNERS, "OTHER TREE", "AUDIT")
+    monkeypatch.setitem(sa.WRAPPER, "OTHER TREE", "Loss & Prevention")
+    monkeypatch.setitem(sa.NOTES, "OTHER TREE", "From the other share.")
+
+
+@pytest.mark.unit
+def test_loss_prevention_is_never_auto_filed():
+    # 18-Dec-2026: its raw share cells hold DVR passwords and Aadhaar/PAN numbers; its reports come from cleaned V_LP_* views
+    assert "LOSS PREVENTION" not in sa.ROOTS
+    assert sa.pending([ROW, LP], set(), True) == [ROW]
+    assert sa.pending([LP], set(), {"dept:AUDIT", "custom:project"}) == []
+
+
+@pytest.mark.unit
+def test_other_tree_files_inside_its_top_folder(other_tree):
+    assert sa.folder_path("OTHER TREE", OT["rel_file"]) == ["MASTER"]
+    assert sa.master_code("OTHER TREE", OT["file_name"], "Sheet1", OT["sheet_id"]).startswith("ota-")
+    # the top folder is found, MASTER inside it is found, nothing new is made
+    cur = FakeCursor(_folders(["Loss & Prevention", "MASTER"]))
+    assert sa.add_one(cur, OT, [{"name": "ROW_NO"}]) == "added"
+    assert set(cur.trees) == {"dept:AUDIT"}
+    master, item = cur.inserted[0][1], cur.inserted[1][1]
+    assert master[1] == "SCRAP SALE RATE MASTER - Sheet1" and master[3] == "AUDIT" and "other share" in master[6]
+    assert item[1] == "f1"
+
+
+@pytest.mark.unit
+def test_other_tree_without_its_top_folder_uses_the_top_level_folder(other_tree):
+    cur = FakeCursor({(None, "master"): {"id": "top-master", "path": "/top-master/"}})
+    assert sa.add_one(cur, OT, [{"name": "ROW_NO"}]) == "added"
+    assert cur.inserted[1][1][1] == "top-master"
+
+
+@pytest.mark.unit
+def test_pending_needs_each_departments_own_tree(other_tree):
+    rows = [ROW, OT]
+    assert sa.pending(rows, set(), {"dept:AUDIT"}) == [OT]
+    assert sa.pending(rows, set(), {"custom:project"}) == [ROW]
+    assert sa.pending(rows, set(), {"custom:project", "dept:AUDIT"}) == rows
