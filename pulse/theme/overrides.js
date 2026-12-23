@@ -3127,6 +3127,7 @@
   function onMaster() {
     var c = codeOf(location.pathname);
     if (!c || !/^\/masters\/view\/[^/]+\/?$/.test(location.pathname)) return false;
+    if (/^mdm-rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr)$/.test(c)) return true;   /* RNG SEG reports (23-Dec user): GM tab is in no folder */
     if (!CODES) { loadCodes(); return false; }
     return !!(CODES[c] || CODES["*"]);
   }
@@ -3158,6 +3159,7 @@
   function title() { var h = document.querySelector("h1"); if (h && h.textContent.trim()) lastTitle = h.textContent.trim(); return lastTitle; }
   function keep(el) {
     if (el.id && /^(pv-full-|pf-)/.test(el.id) || el.tagName === "SCRIPT" || el.tagName === "STYLE") return true;
+    if (el.classList.contains("rsatab")) return true;   /* RNG SEG tabs MENS / LADIES / KIDS / GM stay */
     /* table options bar (search / Filter / S M L / Columns) stays (user 24-Nov) */
     if (el.classList.contains("toolbar") && el.querySelector('input[type="search"], [aria-label="Row density"]')) return true;
     /* never hide pop-ups: filter / columns panels, dialogs, drawers */
@@ -4522,7 +4524,7 @@
   function ext(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
   var RSA_ROW = { "DIV": "DIV", "SUB-DIV": "SUB_DIV", "MAJ CAT": "MAJ_CAT" }, RSA_PICK = { div: "DIV", sub_div: "SUB_DIV", maj_cat: "MAJ_CAT" };
   var GRD_ROW = { "DIV": "DIV", "SUB-DIV": "SUB_DIV", "MAJ CAT": "FG_MAJ_CAT" }, GRD_PICK = { div: "DIV", sub_div: "SUB_DIV", mj_cat: "FG_MAJ_CAT" };
-  var RSA_ATR = "/masters/view/mdm-rsa-atr-all?sort=OPEN_DT&dir=desc", GRD_GAP = "/masters/view/mdm-pog-acg-grid?sort=SORT_KEY&dir=asc",
+  var RSA_ATR = "/masters/view/mdm-rsa-atr-all?sort=ART_CRTN_DT&dir=desc", GRD_GAP = "/masters/view/mdm-pog-acg-grid?sort=SORT_KEY&dir=asc",
       GRD_ATR = "/masters/view/mdm-pog-acg-grid-atr?sort=ART_CRTN_DT&dir=desc";
   var OPN = ["GAP_TYPE", "eq", "OPENING (16-DEC-26)"], NEWT = ["GAP_TYPE", "eq", "NEW"], CL = ["ATR_STATUS", "eq", "CLOSED"], OP = ["ATR_STATUS", "eq", "OPEN"];
   var GOPN = ["GAP_TYPE", "in", ["OPENING (09-DEC-26)"]], GNEW = ["GAP_TYPE", "in", ["NEW", "REOPENED"]];
@@ -4544,10 +4546,10 @@
   }
   var GG = gridGap(false), GA = gridGap(true);
   var C = {
-    "cf4ce43f-11b2-4997-9d19-fa1baa351002": { ds: "mdm_rsa_all", base: "/masters/view/mdm-rsa-all?sort=DIV&dir=desc", row: RSA_ROW, pick: RSA_PICK, dt: "ART_CRTN_DT",
+    "cf4ce43f-11b2-4997-9d19-fa1baa351002": { ds: "mdm_rsa_all", base: "/masters/view/mdm-rsa-all?sort=ART_CRTN_DT&dir=desc", row: RSA_ROW, pick: RSA_PICK, dt: "ART_CRTN_DT",
       cols: { "PO ART": src("PO"), "SALE ART": src("SALE"), "NEW ART (PORTAL)": src("PORTAL"), "TTL ARTICLE CNT": [] },
       tiles: ext({ "TTL ARTICLE CNT": [] }, DIVT) },
-    "5f865e03-c6d2-45ac-949a-4b3392eebed9": { ds: "mdm_rsa_all_gap", base: "/masters/view/mdm-rsa-all-gap?sort=DIV&dir=desc", row: RSA_ROW, pick: RSA_PICK, dt: "ART_CRTN_DT",
+    "5f865e03-c6d2-45ac-949a-4b3392eebed9": { ds: "mdm_rsa_all_gap", base: "/masters/view/mdm-rsa-all-gap?sort=ART_CRTN_DT&dir=desc", row: RSA_ROW, pick: RSA_PICK, dt: "ART_CRTN_DT",
       cols: { "PO ART GAP": src("PO"), "SALE ART GAP": src("SALE"), "NEW ART GAP (PORTAL)": src("PORTAL"), "TTL SEG GAP ART CNT": [] },
       tiles: ext({ "TTL SEG GAP ART": [] }, DIVT) },
     "42666d1a-5825-4216-bc79-bda0bcde2a49": { ds: "mdm_rsa_atr_all", base: RSA_ATR, row: RSA_ROW, pick: RSA_PICK, dt: "ART_CRTN_DT",
@@ -4926,11 +4928,13 @@
 
 /* 21. RANGE SEG report tabs (2026-12-23, user, MDM): MENS / LADIES / KIDS / GM above the table of RNG SEG REPORT, GAP and GAP ATR, same look as the
    REF ART level tabs. MENS, LADIES, GM = generic articles, KIDS = variant articles. MENS / LADIES / KIDS = DIV filter on mdm-rsa-all | -all-gap | -atr-all;
-   GM has its own masters (mdm-rsa-gm | -gm-gap | -gm-atr). SOURCE and other filters are kept; SUB-DIV / MAJ CAT differ per tab, so they are cleared. */
+   GM has its own masters (mdm-rsa-gm | -gm-gap | -gm-atr). SOURCE and other filters are kept; SUB-DIV / MAJ CAT differ per tab, so they are cleared.
+   Default sort = ART CRTN DT, latest first: also when a report is opened by its old links (DIV or GAP OPEN DT, desc); a sort picked on the page is kept.
+   FULL VIEW / EXIT FULL VIEW button at the right end of the tabs (same switch as the FULL VIEW block). */
 (function () {
   "use strict";
   var APP = ["mdm-rsa-all", "mdm-rsa-all-gap", "mdm-rsa-atr-all"], GM = ["mdm-rsa-gm", "mdm-rsa-gm-gap", "mdm-rsa-gm-atr"];
-  var TABS = ["MENS", "LADIES", "KIDS", "GM"], queued = false;
+  var TABS = ["MENS", "LADIES", "KIDS", "GM"], queued = false, seen = null;
   function code() { var m = /^\/masters\/view\/([a-z0-9-]+)\/?$/.exec(location.pathname); return m && (APP.indexOf(m[1]) >= 0 || GM.indexOf(m[1]) >= 0) ? m[1] : null; }
   function filters() { try { var a = JSON.parse(new URLSearchParams(location.search).get("f") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function current(c) {   // null = no single tab (all divisions)
@@ -4945,18 +4949,35 @@
     var fl = filters().filter(function (x) { return x.col !== "DIV" && x.col !== "SUB_DIV" && x.col !== "MAJ_CAT" && (gm === to || x.col !== "GAP_TYPE"); });
     if (!to) fl.push({ col: "DIV", op: "eq", value: v });
     return "/masters/view/" + (to ? GM : APP)[i] + "?" + (fl.length ? "f=" + encodeURIComponent(JSON.stringify(fl)) + "&" : "") +
-      (p.get("q") ? "q=" + encodeURIComponent(p.get("q")) + "&" : "") + "sort=" + encodeURIComponent(p.get("sort") || "DIV") + "&dir=" + (p.get("dir") === "asc" ? "asc" : "desc");
+      (p.get("q") ? "q=" + encodeURIComponent(p.get("q")) + "&" : "") + "sort=" + encodeURIComponent(p.get("sort") || "ART_CRTN_DT") + "&dir=" + (p.get("dir") === "asc" ? "asc" : "desc");
   }
   function css() {
     if (document.getElementById("rsatab-css")) return;
     var st = document.createElement("style"); st.id = "rsatab-css";
     st.textContent = ".rsatab{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;margin:4px 0 12px;border-bottom:2px solid var(--brand)}" +
       ".rsatab a{font-weight:700;font-size:14px;text-decoration:none;padding:8px 18px;border:1px solid var(--border,#d5dbe5);border-bottom:0;border-radius:8px 8px 0 0;color:var(--text);background:var(--brand-soft)}" +
-      ".rsatab a:hover{color:var(--brand)}.rsatab a[aria-current]{background:var(--brand);border-color:var(--brand);color:#fff}";
+      ".rsatab a:hover{color:var(--brand)}.rsatab a[aria-current]{background:var(--brand);border-color:var(--brand);color:#fff}" +
+      ".rsatab button{margin:0 0 5px auto;padding:6px 12px;border-radius:8px;border:1px solid var(--brand);background:var(--surface);color:var(--brand);font:600 13px/1.2 inherit;cursor:pointer}" +
+      ".rsatab button:hover{background:var(--brand);color:#fff}" +
+      "body:not(.pv-full):has(.rsatab) #pv-full-btn{display:none !important}body.pv-full .rsatab button{display:none}" +
+      "body.pv-full .rsatab{margin:44px 6px 6px !important}body.pv-full .rsatab ~ .pv-full-tools{margin-top:6px !important}" +
+      "body.pv-full .rsatab ~ .card .pv-full-scroll{height:calc(100vh - 196px) !important;max-height:calc(100vh - 196px) !important}";
     document.head.appendChild(st);
+  }
+  function latestFirst(c) {   // true = address changed, the page reloads the rows
+    if (!c) { seen = null; return false; }
+    var first = !seen, p = new URLSearchParams(location.search), s = p.get("sort"), tab = p.get("tab");
+    if (tab && tab !== "data") return false;
+    seen = c;
+    if (s && !(first && p.get("dir") === "desc" && (s === "DIV" || s === "OPEN_DT"))) return false;
+    p.set("sort", "ART_CRTN_DT"); p.set("dir", "desc");
+    history.replaceState(history.state, "", location.pathname + "?" + p.toString() + location.hash);
+    window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+    return true;
   }
   function apply() {
     queued = false;
+    if (latestFirst(code())) return;
     var c = code(), old = document.querySelector(".rsatab"), tl = c && document.querySelector('main [role="tablist"]');
     var tab = new URLSearchParams(location.search).get("tab");
     if (!tl || (tab && tab !== "data")) { if (old) old.remove(); return; }
@@ -4972,6 +4993,10 @@
       if (cur === v) a.setAttribute("aria-current", "true");
       d.appendChild(a);
     });
+    var fb = document.createElement("button");
+    fb.type = "button"; fb.textContent = "\u26F6 FULL VIEW"; fb.title = "Show only the table on the full page. EXIT FULL VIEW or Esc brings this view back.";
+    fb.addEventListener("click", function () { var x = document.getElementById("pv-full-btn"); if (x) x.click(); });
+    d.appendChild(fb);
     tl.parentNode.insertBefore(d, tl.nextSibling);
   }
   function schedule() { if (!queued) { queued = true; setTimeout(apply, 80); } }
