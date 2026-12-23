@@ -233,7 +233,9 @@ def seed(cur):
         cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
                     " values (%s, %s, %s, 'department', 'SOURCING', 'Data Platform', 'link', %s, %s, %s)"
                     " on conflict (code) do update set name = excluded.name, description = excluded.description, url = excluded.url,"
-                    " matrix = excluded.matrix returning id", (code, name, desc, url, tags, matrix))
+                    # the card is filed before deploy for REPORT_BUILDER only (local test on the shared library); the deployed
+                    # server opens it to everyone
+                    " matrix = excluded.matrix, audience_roles = '{}' returning id", (code, name, desc, url, tags, matrix))
         rid = cur.fetchone()["id"]
         cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (f["id"], rid))
         if not cur.fetchone():
