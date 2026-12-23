@@ -160,6 +160,9 @@
       // column level only) - long text is cut with … and shows in full on hover (td.dim / .sx-name carry a title)
       "table.sx th.c{white-space:normal}table.sx th.c .nm{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}",
       "table.sx td.sx-clink{color:var(--brand,#1d4ed8);text-decoration:underline;cursor:pointer}table.sx td.sx-clink:hover{background:var(--brand-soft,#e8eefc)}" +
+      // 23-Dec-2026: photo links (P in PIC URL: DC Generic, T_ST_MJ_GEN_CLR) - this colour's photo = green, only other colours' photos = yellow (a deep one, readable on white), no photo at all = red
+      ".pic-dot{display:inline-block;flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:#9aa5b1;margin-right:2px}.pic-dot.GREEN{background:#15803d}.pic-dot.YELLOW{background:#d39e00}.pic-dot.RED{background:#d11a1a}" +
+      "table.sx td a.pic-mine{color:#15803d!important}table.sx td a.pic-none{color:#d11a1a!important}table.sx td a.pic-other{color:#d39e00!important;font-weight:600}" +
       "table.sx tr.sx-tot td{font-weight:700;background:#FFF2CC;border-bottom:1px solid #000}table.sx tr.sx-tot td.dim{color:#1F3864}" +
       // 14-Dec-2026: P.totPeach - the DAY-WISE-RXL template's peach summary rows (light theme only)
       "html[data-theme=light] table.sx.sx-peach tr.sx-tot td{background:#FCE4D6}@media (prefers-color-scheme: light){html:not([data-theme=dark]):not(.dark) table.sx.sx-peach tr.sx-tot td{background:#FCE4D6}}" +
@@ -541,6 +544,7 @@
             if (hf && hf.filters) {
               var s0 = M.store.get(P.stateKey, {}) || {};
               s0.filters = Object.assign({}, s0.filters || {}, hf.filters); s0.page = 1; s0.dirty = false;
+              if (hf.only && want) s0.cf = {};   // 23-Dec-2026: exactly the clicked rows - the preset's own column filters (SEG = APP, GM) would hide an NT row's
               M.store.set(P.stateKey, s0);
             }
           }
@@ -1220,12 +1224,20 @@
     }
     var PIN = "M9 3h6 M10 3v6l-3 4h10l-3-4V3 M12 13v8", GRIP = "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01";
     function isFlat() { return st.view === "detail" && st.gmode !== "drill"; }
+    // P.filterAs (opt-in, 23-Dec-2026, Nikhil: "filter pic url yellow red green"): a column whose funnel filters / sorts by another
+    // column of the row (PIC_URL -> PIC_STATUS) with its own wording (P.filterFmt); a saved list of the column's own values stays on it
+    function asCol(src, f) {
+      var to = (P.filterAs || {})[src], fm = (P.filterFmt || {})[src] || {};
+      if (!to || !(meta.dims || []).some(function (d) { return d.k === to; })) return src;
+      return !f || ((f.op === "in" || f.op === "nin") && (f.vals || []).every(function (v) { return v === null || v === "" || fm[v]; })) ? to : src;
+    }
+    function asLabel(src, v) { var fm = (P.filterFmt || {})[src]; return fm ? fm[v === null || v === undefined ? "" : v] : undefined; }
     function cfServer() {
       // a filter on a store / product column applies only in the Detail view, and only while that column is shown
       // ticked values ("in") are row values of the Detail view: in the Tree, whose rows are totals, they do not apply
       return Object.keys(st.cf).filter(function (k) { return (k.indexOf("_d_") !== 0 || (isFlat() && colByKey(k))) && (isFlat() || (st.cf[k].op !== "in" && st.cf[k].op !== "nin")); }).map(function (k) {
         var f = st.cf[k];
-        if (f.op === "in" || f.op === "nin") return { col: k.indexOf("_d_") === 0 ? k.slice(3) : realKey(k), op: f.op, vals: f.vals || [] };
+        if (f.op === "in" || f.op === "nin") return { col: k.indexOf("_d_") === 0 ? asCol(k.slice(3), f) : realKey(k), op: f.op, vals: f.vals || [] };
         return k.indexOf("_d_") === 0 ? { col: k.slice(3), op: f.op, v1: f.v1 } : { col: realKey(k), op: f.op, v1: f.r1, v2: f.r2 };
       });
     }
@@ -1243,7 +1255,7 @@
         return k.indexOf("_d_") === 0 ? { col: k.slice(3), op: f.op, v1: f.v1 } : { col: realKey(k), op: f.op, v1: f.r1, v2: f.r2 }; });
       return { filters: F(bf), col_filters: cf };
     }
-    function sortKey() { return st.sort && st.sort.indexOf("_d_") === 0 ? st.sort.slice(3) : st.sort ? realKey(st.sort) : st.sort; }
+    function sortKey() { return st.sort && st.sort.indexOf("_d_") === 0 ? asCol(st.sort.slice(3)) : st.sort ? realKey(st.sort) : st.sort; }
 
     // ── masthead ──
     var refBtn = el("button", { type: "button", "class": "btn", title: "Read the latest summary again" }, [M.icon("refresh", 15), "Refresh"]);
@@ -3355,7 +3367,7 @@
     var NOVAL = { blank: 1, notblank: 1, tblank: 1, tnotblank: 1 };
     function cfText(m, f) {
       if (isList(f)) {
-        var vs = (f.vals || []).map(function (v) { return v === null || v === "" ? "(blank)" : m.f === "t" ? String(v) : fmtv(m, v); });
+        var vs = (f.vals || []).map(function (v) { return m.f === "t" && asLabel(m.src, v) ? asLabel(m.src, v) : v === null || v === "" ? "(blank)" : m.f === "t" ? String(v) : fmtv(m, v); });
         return m.l + ": " + (f.op === "nin" ? "all except " : "") + (vs.length <= 3 ? vs.join(", ") : vs.slice(0, 2).join(", ") + " +" + (vs.length - 2) + " more");
       }
       // 26-Nov-2026: the chips are drawn while the page starts, before CF_OPS / TX_OPS / NOVAL below are set - a saved
@@ -3368,7 +3380,7 @@
       return m.l + " " + o + (NV2[f.op] ? "" : " " + f.v1 + (f.op === "between" ? " – " + f.v2 : "")) + (m.f === "v" && f.u && f.u !== "1" ? (f.u === "C" ? " Cr" : " L") : m.qu && f.u === "K" ? " (000)" : m.qu && f.u === "L" ? " L" : m.f === "p" ? "%" : "");
     }
     function openFilter(btn, m) {
-      var txt = m.f === "t", ops = txt ? TX_OPS : CF_OPS, cur = st.cf[m.k];
+      var txt = m.f === "t", ops = txt ? TX_OPS : CF_OPS, cur = st.cf[m.k], AS = txt && asCol(m.src) !== m.src;
       var f = cur && !isList(cur) ? cur : { op: txt ? "contains" : "gt", v1: "", v2: "" };
       // which part Apply uses: the ticked values, or the condition - whichever was touched last (Excel's way)
       var mode = cur && !isList(cur) ? "cond" : "values";
@@ -3395,7 +3407,8 @@
       // listed every small value as "0.00"; now in pieces / rupees. Dates as the grid shows them (P.dimFmt, DD-MM-YYYY)
       var rawList = !txt && (m.qu || m.f === "v") && FX.div(m) !== 1;
       function label(v) {
-        if (v === null || v === undefined || v === "") return "(blank)";
+        if ((v === null || v === undefined || v === "") && !(AS && asLabel(m.src, v))) return "(blank)";
+        if (AS && asLabel(m.src, v)) return asLabel(m.src, v);
         if (txt) return P.dimFmt && P.dimFmt[m.src] ? P.dimFmt[m.src](String(v)) : String(v);
         return rawList ? Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }) : fmtv(m, v);
       }
@@ -3481,7 +3494,7 @@
             if (cb.checked) picked[key(x.v)] = 1; else delete picked[key(x.v)];
             drawVals();
           });
-          vbox.appendChild(el("label", { title: label(x.v) }, [cb, el("span", { "class": "v", text: label(x.v) }), el("span", { "class": "n", text: M.fmt(x.n, "int") })]));
+          vbox.appendChild(el("label", { title: label(x.v) }, [cb, AS ? el("i", { "class": "pic-dot " + (x.v || "") }) : null, el("span", { "class": "v", text: label(x.v) }), el("span", { "class": "n", text: M.fmt(x.n, "int") })]));
         });
         if (!list.length) vbox.appendChild(el("div", { "class": "muted small", text: vals ? "No value matches." : "" }));
         vnote.textContent = (more ? "Showing the first 5,000 values - type to search all of them." : (vals ? M.fmt(vals.length, "int") + " values · rows each" : ""))
@@ -3489,11 +3502,12 @@
       }
       function loadVals() {
         if (!useList) return;
-        var others = cfServer().filter(function (x) { return x.col !== (m.f === "t" ? m.src : realKey(m.k)); });
+        var myCol = m.f === "t" ? asCol(m.src) : realKey(m.k);
+        var others = cfServer().filter(function (x) { return x.col !== myCol && x.col !== m.src; });
         // 16-Nov-2026 (user: "filter shows only one page's values"): a list longer than the cap is searched on the server
         var q = (more || srvQ) ? vfind.value.trim() : "";
         srvQ = q;
-        M.post(API + "/col-values", { cols: PCN(), calcs: CQ(), col: m.f === "t" ? m.src : realKey(m.k), filters: F(), col_filters: others, group_by: gbyKeys(), q: q || undefined }).then(function (r) {
+        M.post(API + "/col-values", { cols: PCN(), calcs: CQ(), col: myCol, filters: F(), col_filters: others, group_by: gbyKeys(), q: q || undefined }).then(function (r) {
           vals = r.values || []; more = !!r.more;
           // an "all except" filter being edited: everything loaded is ticked but its excluded values
           if (Object.keys(nin).length) { allOn = false; picked = {}; vals.forEach(function (x) { if (!nin[key(x.v)]) picked[key(x.v)] = 1; }); nin = {}; }
@@ -3556,6 +3570,7 @@
       var fx = mi("ƒ", (txt ? "Text Filters" : "Number Filters") + (unit ? " (" + unit + ")" : ""), function () {
         var shut = condBox.style.display === "none"; condBox.style.display = shut ? "" : "none"; fx.classList.toggle("open", shut); if (shut) { setMode("cond"); a.focus(); } });
       fx.appendChild(el("span", { "class": "ar", text: "›" }));
+      if (AS) { fx.style.display = "none"; vfind.style.display = "none"; }   // three colours: nothing to search or type
       if (!useList || mode === "cond") fx.classList.add("open");
       ok.textContent = "OK";
       var cancel = el("button", { type: "button", "class": "btn sm", text: "Cancel" });
@@ -4129,6 +4144,7 @@
       var all = dimCols().concat(COLS.filter(function (c) { return c.l || !c.blank; })).map(function (c, i) { return { c: c, i: i }; }).sort(function (x, y) {
         var a = pos[x.c.k] !== undefined ? pos[x.c.k] : (x.c.f === "t" ? -1e6 : 1e6) + x.i, b = pos[y.c.k] !== undefined ? pos[y.c.k] : (y.c.f === "t" ? -1e6 : 1e6) + y.i;
         return a - b; }).map(function (x) { return x.c; });
+      placeAfter(all);
       var frz = all.filter(function (c) { return st.frozen[c.k]; }); all = frz.concat(all.filter(function (c) { return !st.frozen[c.k]; }));
       all.forEach(function (c) { var g = groupOf(c.k); c._sh = g >= 0 ? String(GRPS[g].name) : (c.gb ? "Drill path (rows)" : "Other columns"); });
       var GBF = !!(P.gbFree && P.gbFree()), lock = function (c) { return !!c.gb && !GBF; };   // 01-Dec-2026: P.gbFree = drill columns can be hidden
@@ -4823,10 +4839,21 @@
     function dimCols0() {
       // 12-Nov-2026: the grain columns (store, variant article) always show on plain rows - without them two rows can look identical
       var grain = meta.grain || [];
-      return (meta.dims || []).filter(function (d) { return !DIM_PICKED || CFGV["_d_" + d.k] || grain.indexOf(d.k) >= 0; })
+      return (meta.dims || []).filter(function (d) { return !DIM_PICKED || CFGV["_d_" + d.k] || grain.indexOf(d.k) >= 0 || (P.dimAfter && CFGV["_d_" + P.dimAfter[d.k]]); })
         .map(function (d) { var k = "_d_" + d.k; return { k: k, src: d.k, l: NAMES[k] || (P.dimNames || {})[d.k] || dimShort(d.k), base: d.l, f: "t", gl: "Store / product", gb: grain.indexOf(d.k) >= 0 || undefined }; });
     }
     function colByKey(k) { return COLBY[k] || dimCols().filter(function (c) { return c.k === k; })[0] || null; }
+    // P.dimAfter (opt-in, 23-Dec-2026, T_ST_MJ_GEN_CLR's PIC URL): { column: the column it follows } - shown with that column, right
+    // after it, also in presets saved before it existed; once the viewer moves columns their own order holds, and × hides it
+    function placeAfter(list) {
+      Object.keys(P.dimAfter || {}).forEach(function (k) {
+        if (st.order.indexOf("_d_" + k) >= 0) return;
+        var ks = list.map(function (c) { return c.k; }), i = ks.indexOf("_d_" + k); if (i < 0 || ks.indexOf("_d_" + P.dimAfter[k]) < 0) return;
+        var c = list.splice(i, 1)[0];
+        list.splice(list.map(function (x) { return x.k; }).indexOf("_d_" + P.dimAfter[k]) + 1, 0, c);
+      });
+      return list;
+    }
     // Detail order: frozen columns first, then the viewer's order; store / product columns lead by default
     function detailCols() {
       var all = dimCols().concat(COLS).filter(passTP), pos = {};
@@ -4834,6 +4861,7 @@
       var base = all.map(function (c, i) { return { c: c, i: i }; }).sort(function (x, y) {
         var a = pos[x.c.k] !== undefined ? pos[x.c.k] : (x.c.f === "t" ? -1e6 : 1e6) + x.i, b = pos[y.c.k] !== undefined ? pos[y.c.k] : (y.c.f === "t" ? -1e6 : 1e6) + y.i;
         return a - b; }).map(function (x) { return x.c; });
+      placeAfter(base);
       return rightLast(applyGroups(base.filter(function (c) { return st.frozen[c.k]; })).concat(applyGroups(base.filter(function (c) { return !st.frozen[c.k]; }))));
     }
     function curList() { return outlineOf(st.view === "detail" ? detailCols() : shownCols()).vis; }
@@ -4989,7 +5017,7 @@
       var OL = outlineOf(detailCols()), cs = OL.vis, real = cs, TDN = st.tdown ? timeDown(cs) : null;
       if (TDN) cs = TDN.cs; else delete st.frozen._time;
       var BLK = blockStarts(cs);
-      var dwid = function (m) { return m.tcol ? (st.widths._time || 62) : st.widths[m.k] || (m.f === "t" ? (P.wideDims.indexOf(m.src) >= 0 ? 160 : 90) : COL_W); };
+      var dwid = function (m) { return m.tcol ? (st.widths._time || 62) : st.widths[m.k] || (P.dimW && P.dimW[m.src]) || (m.f === "t" ? (P.wideDims.indexOf(m.src) >= 0 ? 160 : 90) : COL_W); };
       // format mode: a # column of row numbers in front (click / drag = select rows, the corner = everything)
       var GUT = FX.gutter();
       var lefts = {}, acc = GUT, lastFrz = null;
@@ -5081,7 +5109,8 @@
               if (us.length) { M.clear(td); us.forEach(function (u, ui) { td.appendChild(el("a", { href: u, target: "_blank", rel: "noopener", title: u, text: P.linkCols[m.src] === "url" ? (ui ? " " : "") + u : typeof P.linkCols[m.src] === "string" ? (ui ? " " : "") + P.linkCols[m.src] : ui ? " " + (ui + 1) : "View" }));
                 if (typeof P.linkCols[m.src] === "string" && P.linkCols[m.src] !== "url") td.style.textAlign = "center"; });
                 // 04-Dec-2026 (P.picOpen, DC Generic PIC-URL): the photo opens in a slideshow popup (this colour, then the generic's others)
-                if (P.picOpen) (function (row, u0) { td.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); P.picOpen(row.d, u0); }); }); })(r, us[0]); } }
+                if (P.picOpen) (function (row, u0) { td.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); P.picOpen(row.d, u0); });
+                  if (P.picPaint) P.picPaint(a, row.d, u0); }); })(r, us[0]); } }
             if (P.clampLines && !td.children.length && td.textContent) clampCell(td, m); }
           else {
             var rm = m.mk ? TDN.MK[m.mk][tt] : m, v = rm ? r.v[rm.k] : null; td = el("td");
@@ -5993,6 +6022,44 @@
     ".pcx-th{flex:0 0 auto;width:84px;height:84px;border:2px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer;padding:2px;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:10px;color:var(--muted,#5b6675);text-align:center}",
     ".pcx-th img{max-width:100%;max-height:100%;object-fit:contain}.pcx-th.on{border-color:var(--brand,#1d4ed8)}.pcx-th.nf{border-style:dashed}"
   ].join("");
+  // 23-Dec-2026 (Nikhil: "no image in viewer - hyperlink red; no image of the colour but other images - yellow; else default"): the
+  // links are drawn at once and coloured as the server answers (POST /pic-status, PIC_N pairs a call, two calls at a time);
+  // a pair the photo site gave no answer for keeps the default colour and is asked again on the next draw
+  // Same day ("filter pic url yellow red green"): the row's PIC_STATUS (the nightly PULSE.MIS_PIC_STATUS) gives the colour at once and
+  // is what the PIC URL funnel filters by; only rows it has not reached yet are asked live. A photo of the colour = green
+  var PICF = { filterAs: { PIC_URL: "PIC_STATUS" }, filterFmt: { PIC_URL: { GREEN: "Green - photo of this colour", YELLOW: "Yellow - only other photos", RED: "Red - no photo", "": "Not checked yet / no colour" } } };
+  var PIC_OF = { GREEN: "mine", YELLOW: "other", RED: "none" };
+  var PIC_ST = {}, PIC_WAIT = {}, PIC_Q = [], PIC_BUSY = 0, PIC_T = null, PIC_N = 40;
+  function picMark(td, s) {
+    td.classList.toggle("pic-mine", s === "mine"); td.classList.toggle("pic-none", s === "none"); td.classList.toggle("pic-other", s === "other");
+    var t = td.title.split(" (")[0];
+    td.title = t + (s === "none" ? " (no photo)" : s === "other" ? " (no photo of this colour - other photos of the article)" : "");
+  }
+  function picPaint(td, j) {
+    if (PIC_OF[j.ST]) { picMark(td, PIC_OF[j.ST]); return; }
+    var x = [j.GEN_ART, j.NEW_COLOR_CODE].concat(j.OLD ? [j.OLD] : []), k = x.join("|");
+    if (PIC_ST[k]) { picMark(td, PIC_ST[k]); return; }
+    if (PIC_WAIT[k]) { PIC_WAIT[k].push(td); return; }
+    PIC_WAIT[k] = [td]; PIC_Q.push(x);
+    clearTimeout(PIC_T); PIC_T = setTimeout(picAsk, 60);
+  }
+  function picAsk() {
+    while (PIC_BUSY < 2 && PIC_Q.length) (function () {
+      var part = [];
+      while (PIC_Q.length && part.length < PIC_N) {   // pairs of a page already left are dropped
+        var x = PIC_Q.shift(), k = x.join("|");
+        if (PIC_WAIT[k].some(function (td) { return td.isConnected; })) part.push(x); else delete PIC_WAIT[k];
+      }
+      if (!part.length) return;
+      PIC_BUSY++;
+      function end(st) {
+        PIC_BUSY--;
+        part.forEach(function (x, i) { var k = x.join("|"), tds = PIC_WAIT[k] || []; delete PIC_WAIT[k]; if (st[i]) { PIC_ST[k] = st[i]; tds.forEach(function (td) { picMark(td, st[i]); }); } });
+        picAsk();
+      }
+      M.post("/api/v1/mis/dc-gen/pic-status", { items: part }).then(function (r) { end((r && r.states) || []); }, function () { end([]); });
+    })();
+  }
   function picShow(api, d, url0) {
     if (!document.getElementById("pcx-css")) document.head.appendChild(el("style", { id: "pcx-css", text: PCX_CSS }));
     var BASE = "https://articlemaster.v2retail.net/";
@@ -6004,7 +6071,7 @@
     // a slide: { title, sub, mine, cands, st: "wait" | "ok" | "none", src } - this row's colour always shows (blank when not found),
     // the generic's other colours only when their photo exists
     var mc = cands(myOld, myNew); if (url0 && mc.indexOf(url0) < 0) mc.unshift(url0);
-    var mine = { title: (myOld || myNew || "-") + (myNew && myNew !== myOld ? " / " + myNew : ""), sub: "this row's colour", mine: true, cands: mc, st: "wait" };
+    var mine = { title: (myOld || myNew || "-") + (myOld && myNew && myNew !== myOld ? " / " + myNew : ""), sub: "this row's colour", mine: true, cands: mc, st: "wait" };
     mc.forEach(function (u) { used[u] = 1; });
     var slides = [mine], idx = 0;
     var stage = el("div", { "class": "pcx-stage" }), thumbs = el("div", { "class": "pcx-thumbs" });
@@ -6048,20 +6115,21 @@
       if (e.key === "ArrowLeft") { idx--; draw(); } else if (e.key === "ArrowRight") { idx++; draw(); }
     }
     document.addEventListener("keydown", key);
-    function probe(s) {   // the first candidate address the browser can load
+    function probe(s, done) {   // the first candidate address the browser can load; done(the addresses tried)
       var i = 0;
       (function next() {
-        if (i >= s.cands.length) { s.st = "none"; draw(); return; }
+        if (i >= s.cands.length) { s.st = "none"; draw(); if (done) done(s.cands.slice()); return; }
         var u = s.cands[i++], im = new Image();
-        im.onload = function () { s.st = "ok"; s.src = u; draw(); };
+        im.onload = function () { s.st = "ok"; s.src = u; draw(); if (done) done(s.cands.slice(0, i)); };
         im.onerror = next;
         im.src = u;
       })();
     }
-    draw(); probe(mine);
+    draw(); if (url0) probe(mine);
     function more(list) {
       (list || []).forEach(function (c) {
-        var cs = cands(c.old, c.new).filter(function (u) { return !used[u]; });
+        // no url0: the row's own new code was already tried in its slide - only its other old codes are left to show
+        var cs = cands(c.old, !url0 && c.new === myNew ? null : c.new).filter(function (u) { return !used[u]; });
         if (!cs.length) return;
         cs.forEach(function (u) { used[u] = 1; });
         var s = { title: (c.old || c.new) + (c.new && c.new !== c.old ? " / " + c.new : ""), sub: c.name || "", cands: cs, st: "wait" };
@@ -6072,8 +6140,18 @@
       note.textContent = "This colour first, then the generic's other colours · ← → to move · Esc to close";
       draw();
     }
-    M.get(api + "/pic-colours?gen=" + encodeURIComponent(gen)).then(function (r) { if (dlg.el.isConnected) more(r && r.colours); },
-      function () { if (dlg.el.isConnected) more([]); });
+    // 23-Dec-2026 (Nikhil: "consider old colour, if image not then new colour code"): a report without the photo's address (only
+    // the new colour code, T_ST_MJ_GEN_CLR) takes the row's old code(s) from the product master first, then tries old, then new
+    function byNew(list) {
+      var olds = (list || []).filter(function (c) { return c.new === myNew && c.old; }).map(function (c) { return c.old; });
+      used = {}; mine.cands = [];
+      olds.concat([myNew]).forEach(function (x) { cands(x, null).forEach(function (u) { if (mine.cands.indexOf(u) < 0) mine.cands.push(u); }); });
+      if (olds.length && olds[0] !== myNew) mine.title = olds[0] + " / " + myNew;
+      draw(); probe(mine, function (tried) { tried.forEach(function (u) { used[u] = 1; }); if (dlg.el.isConnected) more(list); });
+    }
+    var then = url0 ? more : byNew;
+    M.get(api + "/pic-colours?gen=" + encodeURIComponent(gen)).then(function (r) { if (dlg.el.isConnected) then((r && r.colours) || []); },
+      function () { if (dlg.el.isConnected) then([]); });
   }
   function hvStores(id, api, title, m, r) {
     if (!document.getElementById("hvx-css")) document.head.appendChild(el("style", { id: "hvx-css", text: HVX_CSS }));
@@ -6108,6 +6186,9 @@
       ? { page: "sales-gap", label: "Sales & Stock Gap", preset: "@RTNR63:MRST MJ SALE & STOCK GAP RAM SIR" }
       // 03-Dec-2026: the Sales Gap preset "MRST MJ GEN CLR SALE & STOCK GAP NIKHIL" no longer exists (deleted by its owner) -
       // DC Generic counts open the store x generic x colour report: ST-ARTICLE preset ST-MJ-GEN-CLR-GAP (with the ALC columns)
+      // 23-Dec-2026 (Nikhil: "on hyperlink open different preset, please use this [ST_GEN_CLR_TBL]"): DC Generic's listing-type counts
+      // open T_ST_MJ_GEN_CLR like its other links; that table has no line for every store ARS lists, "Store list" has them all
+      : id === "dc-gen" ? { page: "sf-explorer", label: "ST_GEN_CLR_TBL", preset: STGC.preset, note: " · only the lines T_ST_MJ_GEN_CLR has - every store counted is in Store list" }
       : { page: "st-art-explorer", label: "ST-MJ-GEN-CLR-GAP", preset: "@RTNR63:ST-MJ-GEN-CLR-GAP" };
     var paneG = el("div", { "class": "hvx-pane" }, [el("div", { "class": "hvx-empty", html: '<span class="spin"></span> Finding the stores…' })]);
     var paneL = el("div", { "class": "hvx-pane", style: "display:none" }, [kpis, bar, wrap, note]);
@@ -6118,7 +6199,7 @@
     function showTab(g) {
       paneG.style.display = g ? "" : "none"; paneL.style.display = g ? "none" : "";
       tabG.className = g ? "on" : ""; tabL.className = g ? "" : "on";
-      foot.textContent = g ? "The " + GP.label + " report (preset " + GP.preset.replace(/^@[^:]*:/, "") + ") for these stores - view only" : "Click a column heading to sort · Esc to close";
+      foot.textContent = g ? "The " + GP.label + " report (preset " + GP.preset.replace(/^@[^:]*:/, "") + ") for " + (GP.note ? "this " + band + " count" + GP.note : "these stores - view only") : "Click a column heading to sort · Esc to close";
     }
     tabG.addEventListener("click", function () { showTab(true); });
     tabL.addEventListener("click", function () { showTab(false); });
@@ -6252,6 +6333,11 @@
           localStorage.setItem("sx.hv." + tok, JSON.stringify({ t: Date.now(), filters: hf }));
         } catch (e3) { /* private window: the report opens with the preset alone */ }
         var q2 = "ro=1&hvt=" + tok + "&preset=" + encodeURIComponent(GP.preset);
+        if (GP.page === "sf-explorer") {   // the count's own keys (it covers every MRP / range / vendor of the generic x colour) + the listing type
+          var gf = { ART_TYPE_FINAL: [band] };
+          ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART", "NEW_COLOR_CODE"].forEach(function (k) { if (keys[k] && keys[k] !== "(no article)") gf[STGC.keys[k]] = [String(keys[k]).trim()]; });
+          q2 = stGcQuery(gf);
+        }
         M.clear(paneG).appendChild(el("iframe", { "class": "hvx-frame", src: "/mis/" + GP.page + "?embed=1&" + q2, title: GP.label }));
         opn.href = "/mis/" + GP.page + "?" + q2; opn.style.display = "";
       }
@@ -6276,29 +6362,39 @@
     band: { X__ART_HH: "HH", X__ART_H: "H", X__ART_V: "V", X__ART_VV: "VV" },
     keys: { SEG: "SEG", DIV: "DIV", SUB_DIV: "SUB_DIV", MAJ_CAT: "MAJ_CAT", GEN_ART: "GEN_ART_NUMBER", NEW_COLOR_CODE: "NEW_COLOR_CODE",
       MRP: "MRP", REG_SEG: "REG_SEG", MERGE_VENDOR_NAME: "MERGE_VENDOR_NAME" } };
-  function stGcOpen(m, r) {
-    var band = STGC.band[m.k], d = (r && r.d) || {}, f = { TR_NOW__HV_STATUS: [band] }, what = [];
-    Object.keys(STGC.keys).forEach(function (k) {   // every key set (empty = all), so nothing of an earlier click is left over
-      var v = d[k], ok = v !== null && v !== undefined && v !== "" && !(k === "GEN_ART" && v === "(no article)");
-      f[STGC.keys[k]] = ok ? [String(k === "MAJ_CAT" ? String(v).trim() : v)] : [];
-      if (ok) what.push(String(v));
-    });
+  // the address of that report on the given slicers only: every key is set (empty = all), so neither the preset's own slicers nor
+  // an earlier click's are left over; handed over by a token (?hvt=)
+  function stGcQuery(f0) {
+    var f = { TR_NOW__HV_STATUS: [], ART_TYPE_FINAL: [] };
+    Object.keys(STGC.keys).forEach(function (k) { f[STGC.keys[k]] = []; });
+    Object.assign(f, f0);
     var tok = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     try {
       for (var i = localStorage.length - 1; i >= 0; i--) {   // tokens older than a day go
         var lk = localStorage.key(i);
         if (lk && lk.indexOf("sx.hv.") === 0) { var o = null; try { o = JSON.parse(localStorage.getItem(lk)); } catch (e2) { o = null; } if (!o || !o.t || Date.now() - o.t > 864e5) localStorage.removeItem(lk); }
       }
-      localStorage.setItem("sx.hv." + tok, JSON.stringify({ t: Date.now(), filters: f }));
+      localStorage.setItem("sx.hv." + tok, JSON.stringify({ t: Date.now(), filters: f, only: 1 }));
     } catch (e) { /* private window: the report opens with the preset alone */ }
-    if (!document.getElementById("hvx-css")) document.head.appendChild(el("style", { id: "hvx-css", text: HVX_CSS }));
-    var q = "t=" + encodeURIComponent(STGC.t) + "&hvt=" + tok + "&preset=" + encodeURIComponent(STGC.preset);
+    return "t=" + encodeURIComponent(STGC.t) + "&hvt=" + tok + "&preset=" + encodeURIComponent(STGC.preset);
+  }
+  function stGcOpen(m, r) {
+    var band = STGC.band[m.k], d = (r && r.d) || {}, f = { TR_NOW__HV_STATUS: [band] }, what = [];
+    Object.keys(STGC.keys).forEach(function (k) {
+      var v = d[k], ok = v !== null && v !== undefined && v !== "" && !(k === "GEN_ART" && v === "(no article)");
+      if (ok) { f[STGC.keys[k]] = [String(k === "MAJ_CAT" ? String(v).trim() : v)]; what.push(String(v)); }
+    });
     var shown = r && r.v ? Number(r.v[m.k]) : NaN;
+    stGcModal(stGcQuery(f), band + " · " + (what.join(" · ") || "all") + " · " + STGC.label,
+      "TR H/V-STATUS = " + band + (isFinite(shown) ? " · " + shown + " rows" : "") + " · today's T_ST_MJ_GEN_CLR snapshot · Esc to close");
+  }
+  function stGcModal(q, title, foot) {
+    if (!document.getElementById("hvx-css")) document.head.appendChild(el("style", { id: "hvx-css", text: HVX_CSS }));
     var cl = el("button", { type: "button", "class": "btn sm", text: "Close" });
     var opn = el("a", { "class": "btn sm hvx-open", href: "/mis/sf-explorer?" + q, target: "_blank", rel: "noopener" }, [M.icon("view", 14), el("span", { text: " Open in new tab" })]);
     var body = [el("div", { "class": "hvx-pane" }, [el("iframe", { "class": "hvx-frame", src: "/mis/sf-explorer?embed=1&" + q, title: STGC.label })])];
-    var dlg = M.modal(band + " · " + (what.join(" · ") || "all") + " · " + STGC.label, body,
-      [el("span", { "class": "hvx-note", text: "TR H/V-STATUS = " + band + (isFinite(shown) ? " · " + shown + " rows" : "") + " · today's T_ST_MJ_GEN_CLR snapshot · Esc to close" }),
+    var dlg = M.modal(title, body,
+      [el("span", { "class": "hvx-note", text: foot }),
         el("span", { "class": "sp" }), opn, cl], { wide: true });
     dlg.el.classList.add("hvx"); dlg.el.classList.add("hvx-full"); dlg.el.classList.add("hvx-win");
     if (dlg.el.parentNode) dlg.el.parentNode.classList.add("hvx-win-bg");
@@ -6340,26 +6436,21 @@
       rebuildAsk: ["Rebuild the " + title + " rows?", "It re-reads the Display Gap rows, the ST-ARTICLE table (+ Day Trend) and the DCs' stock snapshot of the as-at day - a few minutes of warehouse time; both DC reports are rebuilt."],
       linkCols: id === "dc-gen" ? { PIC_URL: "P" } : null,
       picOpen: id === "dc-gen" ? function (d, u) { picShow(api, d, u); } : null,   // 04-Dec-2026: PIC-URL slideshow popup   // 24-Nov-2026: the article photo (articlemaster) - link text "P" (user), full address on hover
+      picPaint: id === "dc-gen" ? function (a, d, u) {   // 23-Dec-2026: the P link red / yellow / default, as the popup will show
+        var m = String(u || "").match(/\/(\d+)-([^\/]+)\.jpg$/i), o = null;
+        if (m) { try { o = decodeURIComponent(m[2]); } catch (e) { o = m[2]; } }
+        if (m) picPaint(a, { GEN_ART: m[1], NEW_COLOR_CODE: d && d.NEW_COLOR_CODE ? String(d.NEW_COLOR_CODE).trim() : o, OLD: o, ST: d && d.PIC_STATUS });
+      } : null,
+      filterAs: id === "dc-gen" ? PICF.filterAs : null, filterFmt: id === "dc-gen" ? PICF.filterFmt : null,
       // 04-Dec-2026 (user: "hyperlink on generic art desc, in background pick gen-article number and open report [ST-ARTICLE
       // ST-MJ-GEN-CLR-GAP-FINAL] and show only those generic article"): GEN-ART-DESC opens ST-ARTICLE on that GEN_ART, new tab,
       // in its own screen state (?hvt= token, as the count popups) so the viewer's normal ST-ARTICLE screen is untouched
       jump: id !== "dc-gen" ? null : {
         of: function (src, d) { return src === "GEN_ART_DESC" && d && d.GEN_ART != null && d.GEN_ART !== "" && d.GEN_ART !== "(no article)" ? { gen: String(d.GEN_ART), desc: d.GEN_ART_DESC } : null; },
-        label: function (j) { return "ST-ARTICLE (ST-MJ-GEN-CLR-GAP-FINAL) for generic article " + j.gen; },
+        label: function (j) { return "T_ST_MJ_GEN_CLR (ST_GEN_CLR_TBL) for generic article " + j.gen; },
+        // 23-Dec-2026 (Nikhil: "on hyperlink open different preset, please use this"): ST_GEN_CLR_TBL, was ST-ARTICLE ST-MJ-GEN-CLR-GAP-FINAL
         go: function (j) {
-          var tok = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-          try { localStorage.setItem("sx.hv." + tok, JSON.stringify({ t: Date.now(), filters: { GEN_ART: [j.gen] } })); } catch (e) { /* private window */ }
-          // 04-Dec-2026 (user: "open as modal or popup"): in the count popups' full-size modal, the report in a frame
-          if (!document.getElementById("hvx-css")) document.head.appendChild(el("style", { id: "hvx-css", text: HVX_CSS }));
-          var q = "hvt=" + tok + "&preset=" + encodeURIComponent("@RTNR63:ST-MJ-GEN-CLR-GAP-FINAL");
-          var cl = el("button", { type: "button", "class": "btn sm", text: "Close" });
-          var opn = el("a", { "class": "btn sm hvx-open", href: "/mis/st-art-explorer?" + q, target: "_blank", rel: "noopener" }, [M.icon("view", 14), el("span", { text: " Open in new tab" })]);
-          var body = [el("div", { "class": "hvx-pane" }, [el("iframe", { "class": "hvx-frame", src: "/mis/st-art-explorer?embed=1&" + q, title: "ST-ARTICLE" })])];
-          var dlg = M.modal("ST-ARTICLE · ST-MJ-GEN-CLR-GAP-FINAL · " + j.gen + (j.desc ? " · " + j.desc : ""), body,
-            [el("span", { "class": "hvx-note", text: "Only generic article " + j.gen + " · Esc to close" }), el("span", { "class": "sp" }), opn, cl], { wide: true });
-          dlg.el.classList.add("hvx"); dlg.el.classList.add("hvx-full"); dlg.el.classList.add("hvx-win");
-          if (dlg.el.parentNode) dlg.el.parentNode.classList.add("hvx-win-bg");   // 07-Dec-2026: full window, no margin
-          cl.addEventListener("click", function () { dlg.close(); });
+          stGcModal(stGcQuery({ GEN_ART_NUMBER: [j.gen] }), j.gen + (j.desc ? " · " + j.desc : "") + " · " + STGC.label, "Only generic article " + j.gen + " · Esc to close");
         } },
       cellLink: { band: { X__ART_HH: "HH", X__ART_H: "H", X__ART_V: "V", X__ART_VV: "VV", X__AT_UNQ: "UNQ", X__AT_L: "L", X__AT_NL: "NL", X__AT_RL: "RL", X__AT_WRL: "WRL", X__AT_MIX: "MIX" }, what: "stores",
         open: function (m, r) { if (id === "dc-gen" && STGC.band[m.k]) stGcOpen(m, r); else hvStores(id, api, title, m, r); } },
@@ -9560,13 +9651,20 @@
       return t;
     }
     function nm() { return (rk().split(".").pop() || "snowflake table").toUpperCase(); }
+    function picRow(d) { return { GEN_ART: String(d.GEN_ART_NUMBER || "").trim(), GEN_ART_DESC: d.GEN_ART_DESC, NEW_COLOR_CODE: String(d.NEW_COLOR_CODE || "").trim(), ST: d.PIC_STATUS }; }
     var P = Object.assign({}, SHARED, {
       short: "Snowflake table", wideDims: [], storeAttrH: [], storePill: "Levels", prodPill: "Levels",
       grain: "report", allName: "all rows", rowLabel: "Rows",
-      gbyNames: {}, sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""], dimNames: {},
+      gbyNames: {}, sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""], dimNames: { PIC_URL: "PIC URL", PIC_STATUS: "PIC STATUS" },
       notBuilt: "This Snowflake table / view could not be read.",
       sub: "A Snowflake table / view added in CENTRAL-REPORTS, as a MIS explorer: Detail = its rows; Tree = drill down by its text columns with subtotals of the number columns.",
       searchPh: "Jump to a value…",
+      // 23-Dec-2026 (Nikhil: "add one column after CLR, that is the pic column as in the DC report; no hyperlink on CLR"): on an added
+      // table with the generic and the new colour code the server adds PIC_URL - "P" opens the photo popup of the row's generic x
+      // colour (all its old codes, then the new one), red / yellow / default by what the popup will show
+      dimAfter: { PIC_URL: "NEW_COLOR_CODE" }, dimW: { PIC_URL: 46 }, filterAs: PICF.filterAs, filterFmt: PICF.filterFmt, linkCols: { PIC_URL: "P" },
+      picOpen: function (d) { picShow("/api/v1/mis/dc-gen", picRow(d), null); },
+      picPaint: function (a, d) { picPaint(a, picRow(d)); },
       tileKeys: ["As of", "Rows"],
       tiles: function (v, ready, name) {
         return [asOfTile(ready, "last change of the table in Snowflake"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: name }];

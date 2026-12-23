@@ -173,6 +173,12 @@ _NUM_T = ("NUMBER", "DECIMAL", "NUMERIC", "INT", "INTEGER", "BIGINT", "SMALLINT"
 # Generic count click filters T_ST_MJ_GEN_CLR on GEN_ART_NUMBER
 _CODE_RE = re.compile(r"(^|_)(CD|CODE|ID|NO|NUMBER|YR|YEAR|MONTH|MON|WK|WEEK|SR|SNO|S_NO|SEQ|RANK)$")
 _RATIO_RE = re.compile(r"(^|_)(STR|PSF|PCT|PERCENT|RATIO|ACH)$")
+_STR_RE = re.compile(r"^TR_(TD|L7D|L30D|MTD)__0001_AVG_STR$")
+_PSF_RE = re.compile(r"^TR_(TD|L7D|L30D|MTD)__AVG_(GP|SALE)_PSF$")
+# TR window -> the sale columns of that window and its days (MTD: the 1st to the day before the snapshot)
+_TR_WIN = {"TD": ("S_TD", "1"), "L7D": ("S_LAST_7DAYS", "7"), "L30D": ("S_LAST_4WEEK", "28"),
+           "MTD": ("S_MTD", "DAY(DATEADD(DAY, -1, SNAPSHOT_DATE))")}
+_SQFT = "Y_SQFT"       # a row's area, see _sqft_src
 _EX: dict = {}
 _CHK: dict = {}        # name -> when its column list was last compared with Snowflake's
 COL_CHECK_S = 300
@@ -212,6 +218,52 @@ def _columns(name: str) -> tuple:
     return tuple((str(r[0] or ""), str(r[1] or "").upper(), r[2]) for r in rows)
 
 
+def _str_sql(c: str, have: set):
+    """TOTAL / SUB TOTAL / tree of a 0001 STR column (23-Dec-2026, Nikhil: "total and sub total showing wrong in 0001 STR" - TD
+    STR 1 day). The average of the rows left out every row with stock and no sale (its STR is blank or 0; 85% of the TD stock),
+    so a total is worked out again: 0001 stock value / average daily cost of sale (sale - GM) of the window. One row keeps
+    the table's own STR. None when the table lacks the columns."""
+    m = _STR_RE.match(c)
+    if not m:
+        return None
+    p, d = _TR_WIN[m.group(1)]
+    if not {"K_0001__STOCK_V", f"{p}__SALE_V", f"{p}__GM_V", "SNAPSHOT_DATE"} <= have:
+        return None
+    cost = f"SUM((NVL({p}__SALE_V, 0) - NVL({p}__GM_V, 0)) / {d})"
+    return f"IFF(COUNT(*) = 1, MAX({c}), IFF({cost} > 0, SUM(K_0001__STOCK_V) / NULLIF({cost}, 0), NULL))"
+
+
+_SQFT_NEED = {"ST_CD", "MAJ_CAT", "K_0001__STOCK_Q", "K_0001__STOCK_V", "TR_L30D__PER_AVG_SALE_V", "TR_L30D__AVG_SALE_PSF",
+              "TR_L30D__AVG_GP_PSF", "TR_L30D__0001_AVG_STR", "SNAPSHOT_DATE"}
+
+
+def _psf_sql(c: str, have: set):
+    """TOTAL / SUB TOTAL / tree of a GP-PSF / SALE-PSF column (23-Dec-2026, Nikhil: "correct the GP-PSF totals also"): the window's
+    daily GM (sale) / the area of the 0001 stock (_SQFT), not the average of the rows. One row keeps the table's own PSF."""
+    m = _PSF_RE.match(c)
+    if not m:
+        return None
+    p, d = _TR_WIN[m.group(1)]
+    v = f"{p}__GM_V" if m.group(2) == "GP" else f"{p}__SALE_V"
+    if not (_SQFT_NEED | {v}) <= have:
+        return None
+    return f"IFF(COUNT(*) = 1, MAX({c}), IFF(SUM({_SQFT}) > 0, SUM(NVL({v}, 0) / {d}) / NULLIF(SUM({_SQFT}), 0), NULL))"
+
+
+def _sqft_src(src: str, tbl: str) -> str:
+    """`src` with the area of each row. The table has no area column, but its rows with a sale give it: area = daily sale /
+    sale PSF, pieces = STR x daily cost / cost price. Sq ft per piece is the same (+- 3%) on every row of a store x maj-cat, so a
+    row's area = its 0001 pieces x that figure (the maj-cat's, where a store sold nothing of it)."""
+    ok = "TR_L30D__AVG_SALE_PSF > 0 AND TR_L30D__0001_AVG_STR > 0 AND K_0001__STOCK_Q > 0 AND K_0001__STOCK_V > 0"
+    area = "TR_L30D__PER_AVG_SALE_V / NULLIF(TR_L30D__AVG_SALE_PSF, 0)"
+    pcs = ("TR_L30D__0001_AVG_STR * TR_L30D__PER_AVG_SALE_V * (1 - TR_L30D__AVG_GP_PSF / NULLIF(TR_L30D__AVG_SALE_PSF, 0))"
+           " * K_0001__STOCK_Q / NULLIF(K_0001__STOCK_V, 0)")
+    return (f"(SELECT t.*, GREATEST(NVL(t.K_0001__STOCK_Q, 0), 0) * y.Y_DEN AS {_SQFT} FROM {src} t LEFT JOIN ("
+            "SELECT Y_ST, Y_MC, COALESCE(Y_A / NULLIF(Y_P, 0), SUM(Y_A) OVER (PARTITION BY Y_MC) / NULLIF(SUM(Y_P) OVER (PARTITION BY Y_MC), 0)) AS Y_DEN"
+            f" FROM (SELECT NVL(ST_CD, '') AS Y_ST, NVL(MAJ_CAT, '') AS Y_MC, SUM(IFF({ok}, {area}, NULL)) AS Y_A, SUM(IFF({ok}, {pcs}, NULL)) AS Y_P"
+            f" FROM {tbl} GROUP BY 1, 2)) y ON y.Y_ST = NVL(t.ST_CD, '') AND y.Y_MC = NVL(t.MAJ_CAT, ''))")
+
+
 def _build(name: str, raw: tuple | None = None):
     """The explorer of one added table / view, on its column list `raw` (read now when not given)."""
     from .mis_explorer_engine import Explorer
@@ -245,13 +297,29 @@ def _build(name: str, raw: tuple | None = None):
     # 22-Dec-2026 (Nikhil: T_ST_MJ_GEN_CLR in the ST-ARTICLE layout - TOTAL showed TD STR 26,04,869): a ratio column
     # (STR, PSF, %, ACH, ratio) is not added up - TOTAL / SUB TOTAL / the tree show the average of its rows. Written as
     # SUM / COUNT, not AVG, so the engine can still pre-aggregate it (split_aggregates). One row: its own value.
+    have = {c for c, _t, _s in cols}
     meas_cols = [{"id": c, "label": label.get(c, c), "fmt": "num",
-                  "sql": f"SUM({c}) / NULLIF(COUNT({c}), 0)" if _RATIO_RE.search(c) else f"SUM({c})"} for c in meas]
+                  "sql": _str_sql(c, have) or _psf_sql(c, have) or (f"SUM({c}) / NULLIF(COUNT({c}), 0)" if _RATIO_RE.search(c) else f"SUM({c})")} for c in meas]
     groups = [{"group": "Values", "cols": meas_cols}] if meas_cols else []
     cat_base = {"groups": groups, "byId": {c["id"]: c for c in meas_cols}, "cols": [c for c, _t, _s in cols]}
     src = _q(tuple(name.split(".")))
     if ren:
         src = ("(SELECT * RENAME (" + ", ".join('"%s" AS %s' % (a, b) for a, b in ren) + f") FROM {src})")
+    # PIC_URL (23-Dec-2026, Nikhil: "add one column after CLR, that is the pic column as we have done in the DC report"): a table with
+    # the generic article and the (new) colour code gets the article master photo's address as one more Detail column. The site
+    # is keyed by the OLD colour code (else the new one), read from the product master - the generic x new colour's commonest.
+    pic = {"GEN_ART_NUMBER", "NEW_COLOR_CODE"} <= set(cat_base["cols"]) and "PIC_URL" not in cat_base["cols"]
+    if pic:
+        from . import mis_article_photo as art_photo
+        cat_base["cols"] += ["PIC_URL", "PIC_STATUS"]   # PIC_STATUS: GREEN / YELLOW / RED, what the photo popup shows
+        ps_sel, ps_join = art_photo.status_sql("TO_VARCHAR(t.GEN_ART_NUMBER)", "NULLIF(TRIM(t.NEW_COLOR_CODE), '')")
+        src = ("(SELECT t.*, 'https://articlemaster.v2retail.net/' || TO_VARCHAR(t.GEN_ART_NUMBER) || '-'"
+               " || REPLACE(COALESCE(p.XP_OLD, NULLIF(TRIM(t.NEW_COLOR_CODE), '')), ' ', CHR(37) || '20') || '.jpg' AS PIC_URL,"
+               f" {ps_sel} FROM {src} t LEFT JOIN (SELECT GEN_ART_NUMBER_TXT AS XP_GEN, TRIM(NEW_COLOR_CODE) AS XP_NEW,"
+               " MODE(NULLIF(TRIM(OLD_COLOR_CODE), '')) AS XP_OLD FROM V2RETAIL.GOLD.DIM_PRODUCT_V2 GROUP BY 1, 2) p"
+               " ON p.XP_GEN = TO_VARCHAR(t.GEN_ART_NUMBER) AND p.XP_NEW = NULLIF(TRIM(t.NEW_COLOR_CODE), '')" + ps_join + ")")
+    if any(_psf_sql(c, have) for c in meas):
+        src = _sqft_src(src, _q(tuple(name.split("."))))
     cache = {"at": 0.0, "val": None}
     lock = threading.Lock()
 
@@ -274,13 +342,15 @@ def _build(name: str, raw: tuple | None = None):
 
     levels = collections.OrderedDict((d, (label.get(d, d), d, None)) for d in dims)
     lv = list(levels)
-    return Explorer(
+    ex = Explorer(
         key="sfx-" + slug(name), prefix=x_prefix(name), name=tbl, read=_read, connect=_connect, meta=meta,
         source=lambda ready: src, source_label=name, levels=levels,
         presets={"store": lv[:4], "product": lv[:4]}, cfg_table=_cfg_table(name),
-        default_cols=[c["id"] for c in meas_cols[:60]], tile_sql={}, grain=lv[:4], first_dims=[],
+        default_cols=[c["id"] for c in meas_cols[:60]], tile_sql={}, grain=lv[:4], first_dims=[("PIC_URL", "PIC URL"), ("PIC_STATUS", "PIC STATUS")] if pic else [],
         search=lv[:8], rank_sql="COUNT(*)", sort_re=r"^" + re.escape(meas[0] if meas else "N_ROWS") + r"$",
         file_stem=tbl[:40], rebuild=None, pick=None, unique_grain=True)
+    ex.row_filters = True   # a grid row = a table row, but no known key: SUB TOTAL takes the column filters row by row
+    return ex
 
 
 def explorer(key: str, must=True):
