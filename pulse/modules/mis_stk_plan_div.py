@@ -174,7 +174,7 @@ NULLN = "CAST(NULL AS NUMBER)"
 def _cols(cm, floor=False, mrdc=False):
     """[(band, id, label, fmt, sql)] in the Excel's order. floor=True (ST FL DIV / ST FL SUBDIV): ST-FLR INST GND and INST
     GONDOLA VS BGT FIX are the store x FLOOR's (installed fixtures of the floor, BGT fix of the floor), not the store's. fmt: x decimal, q quantity, v value, p percent (x100), t text.
-    mrdc=True (MRDC - BGT VS AUTO / MRDC - BGT VS MODEL, see MRDC_COPIES): GAP = BGT below 70% or above 130% of the
+    mrdc=True (MRDC - BGT VS AUTO / MODEL (<70% / >130%), see MRDC_COPIES): GAP = BGT below 70% or above 130% of the
     other figure (+/-30%) and the extra columns of _MRDC_EXTRA."""
     rows = _cols_base(cm, floor, 30 if mrdc else 20)
     if not mrdc:
@@ -188,7 +188,7 @@ def _cols(cm, floor=False, mrdc=False):
     return out
 
 
-# 23-Dec-2026 (user, on MRDC - BGT VS AUTO / MRDC - BGT VS MODEL): (anchor id, after?, band, id, label, fmt, sql)
+# 23-Dec-2026 (user, for MRDC - BGT VS AUTO / MODEL (<70% / >130%)): (anchor id, after?, band, id, label, fmt, sql)
 #   FIXTURE(GONDOLA )GAP: a GAP column next to BGT VS MODEL-G/D% and BGT VS AUTO(L7D)-G/D%
 #   QTY GAP:  BGT VS MODEL QTY = {mon} BGT MBQ - MODEL MBQ (quantity), before the BGT VS MODEL QTY GAP %
 #   STK QTY:  FILL RATE % after TTL STK - the MRST Sales Gap report's FILL RATE % (mis_mrst_gap G__FILL, preset "MRST DIV SALE &
@@ -539,23 +539,23 @@ router_fl = ENGINE_FL.router
 # layout (PULSE.STKPLN_DIV_C<n>_CONFIG, made on the first save) and its own presets (..._CONFIG_VIEWS). Until a MIS admin saves
 # a copy's own layout, it opens with CURRENT MRST's (saved or default) - a later change there then shows in the copy too.
 # Pages /mis/stk-plan-mrst-gap-c<n> (pages/stmj-explorer.js), library cards deploy/add_current_mrst_copies.sql.
-N_COPIES = 8
+N_COPIES = 10
 # 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in pages/stmj-explorer.js)
 # 23-Dec-2026: divisions left out of the rows and store totals - EXCL_DIV (CURRENT MRST and every copy), see above
 COPY_EXCL_DIV = {n: EXCL_DIV for n in range(1, N_COPIES + 1)}
-COPY_NAMES = {1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL"}
+COPY_NAMES = {1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL",
+              9: "MRDC - BGT VS AUTO (<70% / >130%)", 10: "MRDC - BGT VS MODEL (<70% / >130%)"}
 
 
-# 23-Dec-2026 (user): MRDC - BGT VS AUTO / MRDC - BGT VS MODEL - GAP = below 70% / above 130%, the extra columns of _mrdc_extra
-MRDC_COPIES = {3, 4}
-_MRDC_SINCE = "2026-12-26"   # a set saved on / after this day keeps the admin's choice (a removed new column stays removed)
+# 23-Dec-2026 (user: "add new report <70 and >130, create 2 reports same like that ... do not change previous report"): copies
+# 9 and 10 = MRDC - BGT VS AUTO / MODEL (copies 3 / 4, unchanged) with GAP = below 70% / above 130% and the extra columns of
+# _mrdc_extra. Until a MIS admin saves their own layout they open with copy 3's / 4's layout plus those columns.
+MRDC_COPIES = {9: 3, 10: 4}
 
 
 def _place_extra(cfg, cm):
-    """Put the MRDC columns into a column set made before they existed: next to their anchor in the column list, the order
+    """Put the MRDC columns into a column set made without them: next to their anchor in the column list, the order
     and the anchor's heading block. Skipped for a column the set already has or whose anchor it does not show."""
-    if str(cfg.get("updated_at") or "") >= _MRDC_SINCE:
-        return cfg
     cols, layout = list(cfg.get("cols") or []), dict(cfg.get("layout") or {})
     order, groups = list(layout.get("order") or []), [dict(g) for g in layout.get("groups") or []]
 
@@ -577,23 +577,20 @@ def _place_extra(cfg, cm):
 
 
 class _StkPlanCopy(_StkPlanDiv):
-    mrdc = False
+    base_copy = None   # MRDC_COPIES: the copy whose layout this one opens with until it has its own
 
     def config(self, refresh=False):
         own = Explorer.config(self, refresh)
         if own.get("updated_by") is None and own.get("updated_at") is None:
-            cfg = ENGINE.config(refresh)
-            if self.mrdc:   # CURRENT MRST's set is not this copy's: the extra columns always join it
-                cfg = dict(_place_extra(dict(cfg, updated_at=None), _cm(stmj._meta(False).get("ready"))),
-                           updated_at=cfg.get("updated_at"))
-            return cfg
-        cfg = _StkPlanDiv.config(self, refresh)
-        return _place_extra(cfg, _cm(stmj._meta(False).get("ready"))) if self.mrdc else cfg
+            if self.base_copy:
+                return _place_extra(COPIES[self.base_copy][0].config(refresh), _cm(stmj._meta(False).get("ready")))
+            return ENGINE.config(refresh)
+        return _StkPlanDiv.config(self, refresh)
 
 
 def _copy(n, floor):
     e = _copy_engine(n, floor)
-    e.mrdc = n in MRDC_COPIES
+    e.base_copy = MRDC_COPIES.get(n)
     return e
 
 
