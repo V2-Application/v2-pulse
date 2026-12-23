@@ -175,6 +175,19 @@
     .seg button { padding:5px 8px; font-size:11.5px }
     dialog { width:calc(100vw - 12px) } .dlg { padding:12px }
   }
+  /* 17-Dec-2026 (user): smaller cards - narrower columns, tighter padding and type; filters sized to fit one row */
+  .cards { gap:9px; grid-template-columns:repeat(auto-fill, minmax(min(270px, 100%), 1fr)) }
+  .kcard { padding:9px 10px 8px; gap:6px; border-radius:12px }
+  .kcard h3 { font-size:13px; line-height:1.25 }
+  .pill { font-size:10px; padding:2px 7px } .idx { font-size:10px }
+  .panel { padding:7px; border-radius:10px } .panels { gap:8px }
+  .panel h4 { font-size:11px; margin:0 0 6px }
+  .mets { gap:4px; max-height:140px }
+  .m { padding:4px 6px; border-radius:7px } .m .l { font-size:9px } .m .x { font-size:12.5px }
+  .mets.lst, .kpi .mets.lst { max-height:150px } .mets.lst table { font-size:11px } .mets.lst th, .mets.lst td { padding:3px 6px }
+  .kpi .mets:not(.lst) { grid-template-columns:repeat(auto-fill, minmax(min(88px, 100%), 1fr)) }
+  .kpair { gap:8px; padding:6px; border-radius:14px }
+  .sel.hf { max-width:180px }
 </style>
 </head>
 <body>
@@ -188,9 +201,11 @@
     </div>
     <div class="controls">
       <input class="search" id="q" type="search" placeholder="Search report, group or KPI" aria-label="Search report, group or KPI">
-      <label class="ctl">Date <input class="sel" id="rdate" type="date" aria-label="Report date: TD = this day, MTD = the 1st of its month to this day"></label>
-      <label class="ctl">Scope <select class="sel" id="scope" aria-label="Scope: total, territory or zone"><option value="">TOTAL (all my stores)</option></select></label>
-      <label class="ctl">Sort <select class="sel" id="ksort" aria-label="Sort the card grids"><option value="">DEFAULT</option><option value="desc">HIGHEST FIRST</option><option value="asc">LOWEST FIRST</option><option value="az">NAME A-Z</option><option value="za">NAME Z-A</option></select></label>
+      <label class="ctl">Date <input class="sel" id="rdate" type="date" aria-label="Report date: TD = this day, MTD = the 1st of its month to this day"></label><span id="rdate-hint" class="hint" role="status" style="font-size:11px;color:var(--warn, #b45309);align-self:center"></span>
+      <label class="ctl">Territory <select class="sel hf" id="fT" aria-label="Territory filter"><option value="">ALL TERRITORIES</option></select></label>
+      <label class="ctl">Zone <select class="sel hf" id="fZ" aria-label="Zone filter"><option value="">ALL ZONES</option></select></label>
+      <label class="ctl">Cluster <select class="sel hf" id="fC" aria-label="Cluster filter"><option value="">ALL CLUSTERS</option></select></label>
+      <label class="ctl">Store <select class="sel hf" id="fP" aria-label="Store filter"><option value="">ALL STORES</option></select></label>
       <div class="seg" id="gf" role="group" aria-label="Group filter">
         <button type="button" data-g="" aria-pressed="true">All groups</button><button type="button" data-g="TD" aria-pressed="false">TD</button><button type="button" data-g="MTD" aria-pressed="false">MTD</button>
       </div>
@@ -228,7 +243,8 @@
   </div>
 </dialog>
 
-<script src="/retail-ops-dashboard/app.js?v=20261215rd64"></script>
+<script src="/theme/hier-filter.js?v=20261217hf1"></script>
+<script src="/retail-ops-dashboard/app.js?v=20261223miss2"></script>
 
 </body>
 </html>

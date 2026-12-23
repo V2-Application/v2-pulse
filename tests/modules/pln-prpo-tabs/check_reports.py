@@ -44,13 +44,15 @@ assert (_pl["DC_MBQ"], _pl["DC_OP"], _pl["GRT_CONS"]) == ("DC-MBQ", "DC-OP-STK",
 assert "RDC" not in px._levels(px.VIEWS["pp-init"]), "PURCHASE shows no RDC"
 assert {m[0]: m[1] for m in px.VIEWS["pp"]["meas"]}["PUR_Q"] == "PUR-Q", "the menu's purchase plan keeps its heading"
 # 12-Dec-2026 (user: "VW_AUTO_PR_MAJ_LIVE show button after purchase ... when hover maj_cat show third option also auto pr"):
-# AUTO PR - DFS's auto PR by maj-cat (AKS_GOLD.VW_AUTO_PR_MAJ_LIVE, thousands -> pieces), month as a row level like PR-PO
+# AUTO PR - DFS's auto PR by maj-cat (thousands -> pieces), month as a row level like PR-PO
 a = px.REPORTS["pln-auto-pr"]
-assert a[0] == "auto-pr" and a[5] == ["AUTO_PR_Q"], a
-assert a[4] == ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH", "RDC", "SSN"], a[4]
+# 16-Dec-2026 (user): DFS Auto Sale Live (Ajay) > Purchase, + TTL TRF OUT / DC CL MBQ / DC CL STOCK, no SEG / DIV / SUB DIV / RDC
+assert a[0] == "auto-pr" and a[5] == ["AUTO_PR_Q", "TRF_OUT", "DC_CL_MBQ", "DC_CL_STK"], a
+assert a[4] == ["MAJ_CAT", "MONTH"], a[4]   # 16-Dec-2026 (user): "season also remove"
 v = px.VIEWS["auto-pr"]
-assert v["view"] == "V2RETAIL.AKS_GOLD.VW_AUTO_PR_MAJ_LIVE" and v["month"] is False, v["view"]
-assert "SUM(BGT_PUR_Q_INIT) * 1000" in px._sql({m[0]: m for m in v["meas"]}["AUTO_PR_Q"], lambda c: c)
+assert v["view"] == "V2RETAIL.AKS_GOLD.AUTO_SALE_AJAY_PURCHASE" and v["month"] is False, v["view"]
+assert "AUTO_SALE_AJAY_APPROVAL" in v["from"] and v["from"] in px.VIEWS["var-po-pr-po-mj"]["from"], "PR-PO AUTO-PR-Q reads the same approved plan"
+assert "BGT_PUR_Q_INIT * 1000 AS PUR_INIT_Q" in v["from"] and "PUR_INIT_Q" in px._sql({m[0]: m for m in v["meas"]}["AUTO_PR_Q"], lambda c: c)
 assert px._levels(v)["MONTH"][1] == "MONTH_YEAR"
 # 12-Dec-2026 (user: "verticle month column ... month year"): TRF IN and PURCHASE have MONTH ('JAN-2027') as a row level, as AUTO PR
 for vk, code, view in (("trf-req", "pln-trf-in-req", "V_PLN_TRF_IN_MY"), ("pp-init", "pln-pur-init", "V_PLN_PP_MY")):
@@ -82,14 +84,42 @@ w = px.VIEWS["var-po-pr-po-mj"]
 assert px.REPORTS["pln-var-po-pr-po-mj"][4] == ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "MONTH"], px.REPORTS["pln-var-po-pr-po-mj"][4]
 assert px._levels(w)["MONTH"][1] == "MONTH_YEAR" and "MONTH_YEAR" in w["add_cols"] and "AS MONTH_YEAR" in w["from"]
 assert "TO_DATE" in w["sort_as"]["MONTH_YEAR"] and "TO_DATE(K" in w["level_order"]["MONTH"], (w["sort_as"], w["level_order"])
+# 16-Dec-2026 (user): OPT-CNT from AKS_GOLD.VW_OPT_PR_MAJCAT, MIN GRC = MIN(INT-PR-Q, MAX(GRC-MTD-QTY, 0)), GRC ACH% = MIN GRC / INT-PR-Q
+_wd = px.REPORTS["pln-var-po-pr-po-mj"][5]
+assert _wd[_wd.index("GRC_MTD_VAL") + 1:][:2] == ["MIN_GRC_Q", "GRC_ACH"] and "OPT_CNT" in _wd, _wd
+assert "VW_OPT_PR_MAJCAT" in w["from"] and "LEAST(COALESCE(t.INT_PR_Q, 0), GREATEST(COALESCE(t.GRC_MTD_QTY, 0), 0)) AS MIN_GRC_Q" in w["from"]
+class _Ex:   # a list saved before the new columns gets them after GRC-MTD-VAL; one saved later is left alone
+    def __init__(self, at): self.config = lambda refresh=False: {"cols": ["G__GRC_MTD_VAL", "G__OTB_Q"], "updated_at": at}
+for _at, _want in (("2026-12-16T08:50:22", ["G__GRC_MTD_VAL", "G__MIN_GRC_Q", "G__GRC_ACH", "G__OTB_Q"]), ("2026-12-20T09:00:00", ["G__GRC_MTD_VAL", "G__OTB_Q"])):
+    _e = _Ex(_at); px._with_new_cols(_e, *px.CFG_NEW["pln-var-po-pr-po-mj"]); assert _e.config()["cols"] == _want, _e.config()
+# 16-Dec-2026 (user): MAJ_CAT OP PR / SEG OP PR after AUTO PR; PR-PO's AUTO-OPT-CNT is now OTB OPT CNT = the summary's OPT_TAGGED
+for code, vk, sfx, path in (("pln-oppr-mj", "oppr-mj", "MAJCAT", ["MAJ_CAT", "MONTH"]), ("pln-oppr-seg", "oppr-seg", "SEG", ["MAJ_CAT", "RNG_SEG", "MONTH"])):
+    assert px.REPORTS[code][0] == vk and px.REPORTS[code][4] == path and "OPT_TAGGED" in px.REPORTS[code][5], px.REPORTS[code]
+    assert px.VIEWS[vk]["view"] == "V2RETAIL.AKS_GOLD.VW_OPT_PRPO_SUMMARY_" + sfx, px.VIEWS[vk]["view"]
+assert re.search(r'\["pln-auto-pr", "AUTO PR"\],\s*\["pln-oppr-mj", "MAJ_CAT OP PR"\], \["pln-oppr-seg", "SEG OP PR"\],', js), "option buttons after AUTO PR"
+# 17-Dec-2026 (user: "add all grid tab ... after SEG OP PR tab"): ALL GRID = PR-PO by maj-cat x grid x month (the ALL-GRID Excel)
+assert re.search(r'\["pln-oppr-seg", "SEG OP PR"\],\s*\["pln-var-po-grid", "ALL GRID"\]\];', js), "ALL GRID button last, after SEG OP PR"
+g = px.REPORTS["pln-var-po-grid"]
+assert g[0] == "var-po-grid" and g[4] == ["SEG", "MAJ_CAT", "GRID_TYPE", "GRID", "MONTH"], g
+assert g[5] == ["INT_PR_Q", "DEL_PEND_PO_QTY", "GRC_MTD_QTY", "OTB_Q", "POS_OTB_Q", "NEG_OTB_Q"], g[5]
+gv = px.VIEWS["var-po-grid"]
+assert gv["view"] == "V2RETAIL.PULSE.V_PLN_VAR_PO_PR_PO_GRID" and gv["asof"] == "LOADED_AT", gv["view"]
+assert {m[0]: m[1] for m in gv["meas"]}["OTB_Q"] == "PO TO BE RAISED" and "GREATEST(g.OTB_Q, 0) AS POS_OTB_Q" in gv["from"]
+assert px._levels(gv)["MONTH"][1] == "MONTH_YEAR" and "TRY_TO_DATE(K" in gv["level_order"]["MONTH"]
+assert px.VIEWS["opt-pr-seg"]["view"] == "V2RETAIL.PULSE.V_PLN_OPT_PR_SEG" and px.REPORTS["pln-opt-pr-seg"][1].startswith("OPT PR LIVE (SEG)"), "the menu's OPT PR LIVE (SEG) is its own report"
+_top = []   # the literal's report codes as written (json.loads would silently keep only the last of two)
+json.loads(m.group(1), object_pairs_hook=lambda p: (_top.append([k for k, _v in p]), dict(p))[1])
+assert len(_top[-1]) == len(set(_top[-1])), "a report code is twice in RPT"
+assert {m[0]: m[1] for m in w["meas"]}["AUTO_OPT_CNT"] == "OTB OPT CNT" and "AUTO_OPT_CNT" in _wd
+assert "SUM(OPT_TAGGED) AS TG_N FROM V2RETAIL.AKS_GOLD.VW_OPT_PRPO_SUMMARY_MAJCAT" in w["from"]
 assert spec["pln-var-po-pr-po-mj"].get("sv") and spec["pln-trf-in-req"].get("sv"), "new default levels need a new saved-screen key"
-for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-trf-out", "pln-auto-pr", CODE):
+for code in ("pln-var-po-pr-po-mj", "pln-trf-in", "pln-trf-in-req", "pln-pur-init", "pln-trf-out", "pln-auto-pr", "pln-oppr-mj", "pln-oppr-seg", "pln-var-po-grid", "pln-opt-pr-seg", CODE):
     assert rpt.get(code) == spec[code], f"RPT[{code!r}] in stmj-explorer.js differs from page_spec()"
 print("ok: report", CODE, "and the RPT entries of the 3 button reports")
 
 if "--live" in sys.argv:
     # 12-Dec-2026 (user: "AUTO PR HAVE NO DATA"): the engine's view read must find the columns of a view outside PULSE (AKS_GOLD)
-    for vk in ("auto-pr", "pp-init", "trf-req"):
+    for vk in ("auto-pr", "pp-init", "trf-req", "oppr-mj", "oppr-seg", "opt-pr-seg", "var-po-grid"):
         m = px._vmeta(vk, refresh=True)
         assert m["cols"] and m["n"] > 0, f"{vk}: no columns / rows read from {px.VIEWS[vk]['view']}"
         assert "MAJ_CAT" in m["cols"], (vk, m["cols"][:5])

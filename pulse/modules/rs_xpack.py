@@ -22,7 +22,7 @@ from fastapi import Depends
 
 from . import rs_hier
 from .mis_explorer_engine import psum_sql
-from .rs_live import LivePack
+from .rs_live import SUMMARY, LivePack, summary_sheet, summary_sql
 from .sopchk import Pack
 
 TREE = "custom:retailsupport"
@@ -102,18 +102,83 @@ def _plain_sum(sql):
 class XPack(LivePack):
     """A LivePack whose sheets come from an MIS explorer (ex): its reader, source, meta, levels, grain and leading columns."""
 
-    def __init__(self, slug, title, ex, measures, dims=None, hier=None, sheets=None, source_note=""):
-        self.ex, self.hier, self.measures = ex, hier, measures
+    def __init__(self, slug, title, ex, measures, dims=None, hier=None, sheets=None, source_note="", tiles=None, detail_cols=None,
+                 num_dims=(), summary_by=None):
+        self.ex, self.hier, self.measures, self.tile_ids = ex, hier, measures, tiles
+        # 18-Dec-2026 (V64150: "exact excel columns only nothing else"): detail_cols = the DETAIL / STORE WISE tab shows only these
+        # columns, in this order, with no TOTAL / SUB TOTAL row; every other column (hierarchy, the counts) stays in the data, hidden
+        # ("omit": not shown or exported), so the one liner's Territory / Zone filters still apply. num_dims: of those, numbers.
+        self.detail_cols, self.num_dims = list(detail_cols or []), set(num_dims or ())
         self.dims = [(c, l) for c, l in (dims if dims is not None else ex.first_dims) if c not in _SKIP_DIMS]
         self.slug, self.tag = slug, title
         self.mcols, self.atoms = self._measure_cols()
         self.sheet_defs = sheets or self._default_sheets()
         spec = {"source": source_note or getattr(ex, "source_label", "") or title, "loaded_at": "", "xlsx": True,
                 "sheets": [self._sheet_spec(d) for d in self.sheet_defs]}
+        sqls = {d["key"]: (lambda d=d: self._build_sql(d)) for d in self.sheet_defs}
+        # 16-Dec-2026: the SUMMARY tab first (KPI tiles + Territory > Zone), where the explorer has both levels (rs_live.summary_sql)
+        lv = ex.levels
+        self.sum_tz = (lv["TERRITORY"][1], lv["ZONE"][1]) if "TERRITORY" in lv and "ZONE" in lv else None
+        if self.sum_tz:
+            spec["sheets"].insert(0, summary_sheet("%s - Summary (territory and zone)" % title, self._tiles(self.mcols, self.tile_ids)))
+            sqls[SUMMARY] = self._summary_sql
+        # 18-Dec-2026 (V64150: "one liner of these two reports", DIV / SSN WISE SPACE VS SALE CONTRIBUTION - no territory / zone in
+        # their data): summary_by = (column, heading) - the SUMMARY tab is ALL STORES: TOTAL + one row per DIV (or SSN), CONT% the
+        # share of all stores, as the Excel's ALL STORES rows. ol_detail: the tab the one liner shows under it (the first tab).
+        self.sum_by, self.ol_detail = (summary_by if not self.sum_tz else None), None
+        if self.sum_by:
+            spec["sheets"].insert(0, self._by_sheet(title))
+            sqls[SUMMARY] = self._by_sql
+            self.ol_detail = self.sheet_defs[0]["key"]
         code = "rsx" + re.sub(r"[^a-z0-9]", "", slug)[:12]
         super().__init__(code, "/api/v1/rs/" + slug, "/rs/" + slug, spec, title,
-                         lambda sql, p=None: ex.read(sql, p), {d["key"]: (lambda d=d: self._build_sql(d)) for d in self.sheet_defs},
-                         "", tree=TREE)
+                         lambda sql, p=None: ex.read(sql, p), sqls, "", tree=TREE)
+
+    # ---- SUMMARY tab ----
+    @staticmethod
+    def _tiles(mcols, ids=None):
+        """The measure columns, the headline ones marked "tile": the measure ids given (ids), else a column with no band or in
+        a TOTAL / GRAND TOTAL band, else the first 6; at most 8. A PSUM share (of a parent row) has no meaning here: left out."""
+        cols = [dict(c) for c in mcols if "PSUM(" not in c["_sql"].upper()]
+        shown = [c for c in cols if not c.get("omit") and not re.search(r"AGEING|\bAGE\b|AVG|AVERAGE|RANK", c["name"], re.I)]   # a sum of ages means nothing
+        head = [c for c in shown if not c.get("groups") or re.search(r"TOTAL|GRAND|OVERALL|SUMMARY", " ".join(c["groups"]), re.I)]
+        if ids:
+            want = ["M_" + re.sub(r"[^A-Z0-9]+", "_", i.upper()) for i in ids]
+            head = sorted([c for c in shown if c["col"] in want], key=lambda c: want.index(c["col"]))
+        picked = (head or shown[:6])[:8]
+        one = len({tuple(c.get("groups") or []) for c in picked}) == 1   # one band for all: the tiles need only the column names
+        for c in picked:
+            c["tile"] = " · ".join(([] if one else [g for g in c.get("groups") or [] if g and not re.search(r"GRAND|TOTAL", g, re.I)]) + [c["name"]])
+        return cols
+
+    def _summary_sql(self):
+        t, z = self.sum_tz
+        sel = ["%s AS %s" % (c["_sql"], c["col"]) for c in self.mcols if "PSUM(" not in c["_sql"].upper()]
+        return summary_sql("(SELECT * FROM %s) rsx_s" % self._src(), t, z, sel, terr_rows=False)
+
+    _BY_TILES = ("SPACE", "MTD SALE", "TD SALE", "SPACE CONT%", "MTD SALE CONT%", "DIFF (MTD SALE% - SPACE%)")
+
+    def _by_sheet(self, title):
+        col, lab = self.sum_by
+        cols = [{"col": "S_DIM", "groups": [], "name": lab, "fmt": "text", "bg": _DIM_BG},
+                {"col": "S_STORES", "groups": [], "name": "STORES", "fmt": "num", "dp": 0, "bg": _DIM_BG, "tile": "STORES"}]
+        for c in self.mcols:
+            if c.get("omit"):
+                continue
+            c2 = {k: v for k, v in c.items() if k not in ("sum", "calc", "nosum", "ratio") and not k.startswith("_")}
+            if c["name"] in self._BY_TILES:
+                c2["tile"] = c["name"]
+            cols.append(c2)
+        return {"key": SUMMARY, "sheet": SUMMARY, "kind": "one", "title": "%s - Summary (all stores, %s wise)" % (title, lab),
+                "depth": 2, "store_col": None, "rows": 1000, "export": True, "nosub": True, "columns": cols}
+
+    def _by_sql(self):
+        col = self.sum_by[0]
+        g = "GROUPING(%s)" % col
+        sel = ["%s AS %s" % (psum_sql(c["_sql"], g), c["col"]) for c in self.mcols if not c.get("omit")]
+        return ("SELECT * FROM (SELECT IFF({g} = 1, 'TOTAL', TO_VARCHAR({c})) AS S_DIM, {g} AS S_G, COUNT(DISTINCT ST_CD) AS S_STORES, "
+                "{sel} FROM (SELECT * FROM {src}) rsx_s GROUP BY GROUPING SETS ((), ({c}))) ORDER BY S_G DESC, S_DIM"
+                ).format(g=g, c=col, sel=", ".join(sel), src=self._src())
 
     # ---- columns ----
     def _measure_cols(self):
@@ -170,6 +235,10 @@ class XPack(LivePack):
     def _labels(self):
         return dict(self.dims)
 
+    def _excel(self, d):
+        """The row-level tab (DETAIL / STORE WISE) of a pack with the Excel's own column list."""
+        return bool(self.detail_cols) and d.get("flat") is None
+
     def _flat(self, d):
         """[(SQL, alias, heading)] of a sheet's leading columns."""
         labels = self._labels()
@@ -177,21 +246,35 @@ class XPack(LivePack):
             return [("TO_VARCHAR(%s)" % c if c in d["grp"] else "TO_VARCHAR(MAX(%s))" % c, c, labels.get(c, c.replace("_", " ")))
                     for c, _a in d["flat"]]
         out, seen = [], set()
-        for c in list(d["grp"]) + [c for c, _l in self.dims]:
+        for c in self.detail_cols + list(d["grp"]) + [c for c, _l in self.dims]:
             if c in seen:
                 continue
             seen.add(c)
-            out.append(("TO_VARCHAR(%s)" % c if c in d["grp"] else "TO_VARCHAR(MAX(%s))" % c, c, labels.get(c, c.replace("_", " "))))
-        if out and out[0][1] != "S_N" and "S_N" in seen:   # the Excel's S.N. first
+            v = c if c in d["grp"] else "MAX(%s)" % c
+            out.append((v if c in self.num_dims else "TO_VARCHAR(%s)" % v, c, labels.get(c, c.replace("_", " "))))
+        if not self.detail_cols and out and out[0][1] != "S_N" and "S_N" in seen:   # the Excel's S.N. first
             out.sort(key=lambda x: x[1] != "S_N")
         return out
 
     def _sheet_spec(self, d):
-        cols = [{"col": a, "groups": [], "name": h, "fmt": "text", "bg": _DIM_BG} for _s, a, h in self._flat(d)]
+        cols = [{"col": a, "groups": [], "name": h, "fmt": "num" if a in self.num_dims else "text", "bg": _DIM_BG}
+                for _s, a, h in self._flat(d)]
+        for c in cols:
+            if c["fmt"] == "num":
+                c["dp"] = 0
         mc = [{k: v for k, v in c.items() if not k.startswith("_")} for c in self.mcols]
-        return {"key": d["key"], "sheet": d["tab"], "kind": "one", "title": "%s - %s" % (self.tag, d["tab"].title()),
-                "depth": 2, "store_col": d.get("store") if d.get("flat") is None else None, "rows": 20000 if d.get("flat") is None else 2000,
-                "export": True, "columns": cols + mc}
+        excel = self._excel(d)
+        if excel:   # only the Excel's columns are shown
+            for c in cols:
+                if c["col"] not in self.detail_cols:
+                    c["omit"] = True
+            mc = [dict(c, omit=True) for c in mc]
+        out = {"key": d["key"], "sheet": d["tab"], "kind": "one", "title": "%s - %s" % (self.tag, d["tab"].title()),
+               "depth": 2, "store_col": d.get("store") if d.get("flat") is None else None, "rows": 20000 if d.get("flat") is None else 2000,
+               "export": True, "columns": cols + mc}
+        if d.get("flat") is not None or excel:   # 18-Dec-2026 (V64150): TERRITORY / ZONE / CLUSTER WISE - the TOTAL row only, no SUB TOTAL row
+            out["nosub"] = True
+        return out
 
     # ---- data ----
     def _ready(self):
@@ -222,6 +305,9 @@ class XPack(LivePack):
             order = ", ".join(["IFF(%s = '%s', 1, 0), %s" % (("MAX(%s)" % c) if c not in grp else c, NOT_IN, ("MAX(%s)" % c) if c not in grp else c)
                                for c in hier] + list(grp))
         body = ["ROW_NUMBER() OVER (ORDER BY %s) AS ROW_NO" % order] + ["%s AS %s" % (s, a) for s, a, _h in flat] + msel_r
+        if self._excel(d):   # the Excel's rows only: no TOTAL row
+            return ("WITH rsx_b AS (SELECT * FROM %s) SELECT %s FROM rsx_b GROUP BY %s ORDER BY ROW_NO"
+                    % (self._src(), ", ".join(body), ", ".join(grp)))
         return ("WITH rsx_b AS (SELECT * FROM %s) SELECT %s FROM rsx_b UNION ALL SELECT %s FROM rsx_b GROUP BY %s ORDER BY ROW_NO"
                 % (self._src(), ", ".join(tot), ", ".join(body), ", ".join(grp)))
 
@@ -234,7 +320,14 @@ class XPack(LivePack):
         if not by:
             return s["columns"]
         lab = {"M_" + re.sub(r"[^A-Z0-9]+", "_", k.upper()): v.get("label") for k, v in by.items()}
-        return [dict(c, name=lab.get(c["col"]) or c["name"]) for c in s["columns"]]
+        out = []
+        for c in s["columns"]:
+            new = lab.get(c["col"]) or c["name"]
+            c2 = dict(c, name=new)
+            if c.get("tile"):   # a SUMMARY tile names the column as the page does (HIGH ATTRITION: the month, not a_01)
+                c2["tile"] = c["tile"].replace(c["name"], new) if c["name"] in c["tile"] else new
+            out.append(c2)
+        return out
 
     def _meta(self, uid, d=None):
         hit = Pack._MEM.get(("meta", self.code, None))
@@ -253,6 +346,7 @@ PACKS = {}      # slug -> XPack
 REPORTS = {}    # rpt.report code -> (page, old urls)
 MASTERS = {}    # mst.master code -> page
 HR_ONLY = set()
+GND_SLUG, GND_TITLE = "installed-vs-current-gnd-gap", "Installed vs Current GND Gap Report"   # was GND GAP - DETAILED GRID (/mis/gnd-gap)
 
 
 def _add(slug, pack, reports=None, masters=None, hr=False):
@@ -287,13 +381,13 @@ def _build():
 
     def sheet(key, tab, grp):
         return {"key": key, "tab": tab, "grp": ["ST_CD"] + grp, "flat": st + [(g, g) for g in grp], "store": None}
-    for slug, title, rcode, rpt, sheets in (
+    for slug, title, rcode, rpt, sheets, by in (
             ("div-space-vs-sale", "DIV Wise Space vs Sale Contribution", "div-ssn-space-sale-gap", "div-dw",
-             [sheet("DIV", "DIV WISE", ["DIV_NM"]), sheet("SSN_DIV", "SSN DIV WISE", ["SSN", "DIV_NM"])]),
+             [sheet("DIV", "DIV WISE", ["DIV_NM"]), sheet("SSN_DIV", "SSN DIV WISE", ["SSN", "DIV_NM"])], "DIV_NM"),
             ("ssn-space-vs-sale", "SSN Wise Space vs Sale Contribution", "ssn-div-space-sale-gap", "ssn-sw",
-             [sheet("SSN", "SSN WISE", ["SSN"]), sheet("SSN_DIV", "SSN DIV WISE", ["SSN", "DIV_NM"])])):
+             [sheet("SSN", "SSN WISE", ["SSN"]), sheet("SSN_DIV", "SSN DIV WISE", ["SSN", "DIV_NM"])], "SSN")):
         p = XPack(slug, title, ss.EXP, ss.MEASURES, dims=[(c, sd.get(c, c)) for c in ("ST_CD", "ST_NM", "STATE", "SSN", "DIV_NM")],
-                  sheets=sheets)
+                  sheets=sheets, summary_by=(by, sd.get(by, by)))
         _add(slug, p, reports={rcode: ["/mis/space-sale-gap?rpt=" + rpt]})
     # the Retail HR gap masters (SEAT / NAPS / GEO / PUNCH / MANAGEMENT / NON MANAGEMENT), Retail Ops hierarchy for store rows
     for slug, title, spec, master in (
@@ -302,11 +396,25 @@ def _build():
             ("geo-attendance-gap", "Geo Facing Attendance Gap Report", "hr-gap-geo", "hr-geo-attendance"),
             ("punch-location-gap", "Based Location vs Punch Location Gap Report", "hr-gap-punch", "hr-punch-location-gap"),
             ("management-gap", "Management Gap Report", "hr-gap-mngmt", "hr-mngmt-gap-report"),
-            ("non-management-gap", "Non Management Gap Report", "hr-gap-nonmngmt", "hr-non-mngmt-gap-report")):
+            ("non-management-gap", "Non Management Gap Report", "hr-gap-nonmngmt", "hr-non-mngmt-gap-report"),
+            # 18-Dec-2026 (V64150): HRMS inactive vs last punch, > 7 days with no leave = absconding; Retail Ops store staff only
+            ("inactive-lpunch-absconding-gap", "HRMS Inactive vs Last Punch - Absconding Gap Report", "hr-gap-absc",
+             "hr-inactive-lpunch-absc-gap")):
         s = hg.SPECS[spec]
         dcols = {c for c, _l in s.dims}
         hier = {c: f for c, f in _HR_HIER.items() if c in dcols} if "ST_CD" in dcols and "TERRITORY" in dcols else None
-        _add(slug, XPack(slug, title, hg.EXPLORERS[spec], s.measures, dims=s.dims, hier=hier), masters=[master])
+        if getattr(s, "own_hier", False):   # the view already keeps only Retail Ops hierarchy stores, with their hierarchy (25 s saved)
+            hier = None
+        _add(slug, XPack(slug, title, hg.EXPLORERS[spec], s.measures, dims=s.dims, hier=hier,
+                         detail_cols=getattr(s, "detail_cols", None), num_dims=getattr(s, "num_dims", ())), masters=[master])
+    # 16-Dec-2026 (V64150: "change the structure and format of GND GAP - DETAILED GRID as the NAPS BGT vs ACT Gap Report ... name
+    # Installed vs Current GND Gap Report"): the MIS grid /mis/gnd-gap in this design. Its source already maps the Retail Ops
+    # hierarchy (rs_hier). The library entry keeps its url; app.py redirects /mis/gnd-gap here (no library write from a local run).
+    from . import mis_gnd_gap_explorer as gg
+    flag_lab = {"FLAG1": "FLAG (INST vs CUR)", "DIR2": "DIRECTION (CUR vs ALC)", "FLAG2": "FLAG (CUR vs ALC)",
+                "SE3": "SHORT / EXCESS (CUR vs BGT)", "SE4": "SHORT / EXCESS (BGT vs ALC)", "FLAG4": "FLAG (BGT vs ALC)"}
+    _add(GND_SLUG, XPack(GND_SLUG, GND_TITLE, gg.EXP, gg.MEASURES, dims=[(c, flag_lab.get(c, l)) for c, l in gg.DIMS],
+                         tiles=["m_g1", "m_g2", "m_g3", "m_g4"]))
 
 
 try:

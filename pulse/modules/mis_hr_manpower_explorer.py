@@ -115,7 +115,8 @@ EXP = Explorer(
     key="hrmanpower", prefix="/api/v1/mis/hr-manpower-plan", name="HR Manpower Plan", read=_read, connect=_connect,
     meta=_meta, source=lambda ready: RS_SRC, source_label="PULSE.V_HR_HIER_MANPOWER_PLAN (HRMS + sale, 10:45 / 16:45 IST)",
     levels=LEVELS,
-    presets={"store": ["TERRITORY", "ZONE", "CLUSTER", "ST"], "product": ["STATUS", "DISP", "OLD_NEW", "STATE"]},
+    presets={"store": ["TERRITORY", "ZONE", "STATUS", "OLD_NEW", "CLUSTER", "ST"],   # 16-Dec-2026: zone / territory split by store status
+             "product": ["STATUS", "DISP", "OLD_NEW", "STATE"]},
     cfg_table=f"{SCH}.HR_MANPOWER_EXP_CONFIG",   # made by the engine on an admin's first save
     default_cols=[c["id"] for c in MEASURES],
     tile_sql={"T_ST": "COUNT(*)", "T_BGT": "SUM(NEW_BGT)", "T_ACT": "SUM(TTL_ACT)", "T_SEAT": "SUM(SEAT_BGT)",

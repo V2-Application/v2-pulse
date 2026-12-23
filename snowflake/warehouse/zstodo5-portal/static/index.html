@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZSTODO5 Bin-wise Picklist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f9; --panel:#ffffff; --ink:#14202e; --ink2:#5a6676; --line:#e2e7ee; --line2:#eef1f5;
+  --brand:#1f3a5f; --brand2:#2f5d92; --accent:#0f7b6c; --accent-bg:#e6f4f1;
+  --warn:#a15c00; --warn-bg:#fff4e0; --err:#b42318; --err-bg:#fdecea; --info:#2f5d92; --info-bg:#eaf1fb;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,Segoe UI,sans-serif}
+header{background:var(--brand);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header .logo{width:34px;height:34px;border-radius:8px;background:#fff1;display:grid;place-items:center;font-weight:700}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sub{font-size:12px;opacity:.75}
+header .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+header .chip{background:#ffffff1a;color:#fff}
+.chip.sim{background:#ffd27a;color:#4a3000}
+main{max-width:1440px;margin:0 auto;padding:22px 28px 60px;display:grid;grid-template-columns:330px 1fr;gap:22px}
+@media(max-width:1000px){main{grid-template-columns:1fr;padding:16px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin:0 0 12px;font-weight:600}
+.drop{border:2px dashed #c3ccd8;border-radius:10px;padding:22px 14px;text-align:center;cursor:pointer;transition:.15s;background:#fafbfd}
+.drop:hover,.drop.over{border-color:var(--brand2);background:var(--info-bg)}
+.drop b{display:block;font-size:14px;margin-bottom:4px}
+.drop small{color:var(--ink2)}
+.file{margin-top:10px;font-size:13px;display:flex;gap:8px;align-items:center;word-break:break-all}
+.file .x{margin-left:auto;cursor:pointer;color:var(--ink2)}
+label.f{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin:14px 0 6px}
+.seg{display:flex;background:var(--line2);border-radius:8px;padding:3px}
+.seg button{flex:1;border:0;background:none;padding:7px 6px;border-radius:6px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink2)}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px #0002}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.toggle{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px;cursor:pointer}
+.toggle input{width:16px;height:16px;accent-color:var(--brand2)}
+.hint{font-size:12px;color:var(--ink2);margin-top:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--brand);color:#fff;width:100%;margin-top:18px;padding:12px}
+.btn.primary:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--brand2)}
+.btn.sm{padding:6px 10px;font-size:12.5px}
+.links{margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.links a{color:var(--brand2);text-decoration:none}
+.side-note{font-size:12px;color:var(--ink2);border-top:1px solid var(--line2);margin-top:16px;padding-top:12px}
+.side-note li{margin-bottom:4px}
+.empty{display:grid;place-items:center;text-align:center;min-height:420px;color:var(--ink2)}
+.empty h3{color:var(--ink);font-size:18px;margin:10px 0 6px}
+.steps{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.steps div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:12.5px}
+.steps div b{color:var(--brand2);margin-right:4px}
+.banner{border-radius:10px;padding:12px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start;font-size:13.5px}
+.banner.err{background:var(--err-bg);color:var(--err)}
+.banner.ok{background:var(--accent-bg);color:var(--accent)}
+.banner a{color:inherit;font-weight:600}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.meta .chip{background:var(--line2);color:var(--ink2)}
+.meta .sp{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .l{font-size:12px;color:var(--ink2)}
+.kpi .v{font-size:22px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--ink2)}
+.kpi.hi{border-color:var(--accent);background:var(--accent-bg)}
+.bar{height:6px;background:var(--line2);border-radius:3px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:0;flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:10px 14px;font:inherit;font-weight:500;color:var(--ink2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--brand);border-color:var(--brand);font-weight:600}
+.tabs .n{background:var(--line2);border-radius:999px;padding:1px 7px;font-size:11.5px;margin-left:5px}
+.tabs button.on .n{background:var(--info-bg);color:var(--brand2)}
+.tbar{display:flex;gap:10px;align-items:center;padding:12px 0;flex-wrap:wrap}
+.tbar input{flex:1;min-width:200px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.tbar .cnt{font-size:12px;color:var(--ink2)}
+.tw{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:62vh}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{position:sticky;top:0;background:#f7f9fc;text-align:left;font-weight:600;color:var(--ink2);font-size:12px;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+td{padding:8px 10px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.mono{font-family:var(--mono);font-size:12.5px}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#f5f8fd}
+tr.dim td{color:#98a2b0}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+.tag.ok{background:var(--accent-bg);color:var(--accent)}
+.tag.drop{background:var(--warn-bg);color:var(--warn)}
+.tag.Error{background:var(--err-bg);color:var(--err)}
+.tag.Warning{background:var(--warn-bg);color:var(--warn)}
+.tag.Info{background:var(--info-bg);color:var(--info)}
+.pager{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:10px 0;font-size:12.5px;color:var(--ink2)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,100%);background:#fff;box-shadow:-8px 0 30px #0002;transform:translateX(100%);transition:.2s;z-index:20;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer .hd{padding:18px 20px;border-bottom:1px solid var(--line)}
+.drawer .hd h3{margin:0 0 6px;font-size:17px}
+.drawer .bd{padding:0 20px 20px;overflow:auto;flex:1}
+.drawer .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.drawer .facts div{background:var(--line2);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink2)}
+.drawer .facts b{display:block;color:var(--ink);font-size:15px}
+.shade{position:fixed;inset:0;background:#0003;z-index:19;display:none}
+.shade.open{display:block}
+.modal{position:fixed;inset:0;background:#0006;z-index:40;display:none;place-items:center;padding:16px}
+.modal.open{display:grid}
+.modal .box{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:22px;box-shadow:0 20px 60px #0004}
+.modal h3{margin:0 0 4px;font-size:18px}
+.modal .sumg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.modal .sumg div{background:var(--line2);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--ink2)}
+.modal .sumg b{display:block;color:var(--ink);font-size:15px}
+.modal .chk{font-size:13px;margin:4px 0;display:flex;gap:8px}
+.modal .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.modal .res{margin-top:12px;border-radius:8px;padding:10px 12px;font-size:13px;display:none}
+.loading{position:fixed;inset:0;background:#f4f6f9cc;display:none;place-items:center;z-index:30}
+.loading.open{display:grid}
+.spin{width:40px;height:40px;border:4px solid var(--line);border-top-color:var(--brand2);border-radius:50%;animation:s 1s linear infinite;margin:0 auto 12px}
+@keyframes s{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+.uchip{display:inline-flex;align-items:center;gap:4px;background:#ffffff1a;border-radius:999px;padding:3px 4px 3px 12px;font-size:12.5px;color:#fff;white-space:nowrap}
+.uchip a{color:#fff;text-decoration:none;font-weight:600;padding:3px 9px;border-radius:999px}
+.uchip a:hover{background:#ffffff26}
+</style>
+</head>
+<body>
+<script>
+/* login: send expired sessions back to the login page + user chip in the header */
+(function () {
+  const f = window.fetch;
+  window.fetch = async (...a) => { const r = await f(...a); if (r.status === 401) location.href = '/login?next=' + encodeURIComponent(location.pathname); return r; };
+  document.addEventListener('DOMContentLoaded', async () => {
+    const el = document.getElementById('userChip'); if (!el) return;
+    const u = await (await f('/api/me')).json(); if (!u.ok) return;
+    const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    el.innerHTML = `<span title="${e(u.username)} · ${e(u.role)}">👤 ${e(u.name)}</span>` +
+      `<a href="/account">Password</a>` + (u.role === 'admin' ? `<a href="/users">Users</a>` : '') + `<a href="/logout">Logout</a>`;
+    if (u.role === 'scm') document.querySelectorAll('a[href="/putaway"],a[href="/ist"],a[href="/ist0005"]' + (u.v01pick ? '' : ',a[href="/v01pick"]') + (u.msapick ? '' : ',a[href="/msapick"]')).forEach(a => a.remove());
+  });
+})();
+</script>
+
+<header>
+  <div class="logo">PL</div>
+  <div><h1>ZSTODO5 Bin-wise Picklist</h1><div class="sub">SAP allocation file → final bin-wise picklist with ZSTODO5 logic · V2R warehouse</div></div>
+  <div class="sp"></div>
+  <a href="/putaway" class="chip" style="background:#ffffff26;color:#fff;font-weight:600;text-decoration:none">📥 MSA putaway</a>
+  <a href="/v01pick" class="chip" style="background:#ffffff26;color:#fff;font-weight:600;text-decoration:none">🏬 Store V01 picklist</a>
+  <a href="/msapick" class="chip" style="background:#ffffff26;color:#fff;font-weight:600;text-decoration:none">🗄 Store MSA (V02) picklist</a>
+  <a href="/ist" class="chip" style="background:#ffffff26;color:#fff;font-weight:600;text-decoration:none">🔁 Inter Store Transfer</a>
+  <a href="/ist0005" class="chip" style="background:#ffffff26;color:#fff;font-weight:600;text-decoration:none">📦 0005 HU Transfer</a>
+  <a href="/flow" class="chip" style="background:#fff;color:var(--brand);font-weight:600;text-decoration:none">How it works · Dashboard · History →</a>
+  <span class="chip sim">No STO / DO created · nothing posted to SAP</span>
+  <span class="chip" id="asof">Closing stock …</span>
+  <span class="uchip" id="userChip"></span>
+</header>
+
+<main>
+  <aside>
+    <div class="card">
+      <h2>1 · Allocation file</h2>
+      <div class="drop" id="drop">
+        <b>Drop the SAP ZSTODO5 upload file here</b>
+        <small>or click to browse · .xlsx, .xls, .txt, .csv</small>
+        <input type="file" id="fileIn" accept=".xlsx,.xls,.xlsm,.txt,.csv,.tsv" hidden>
+      </div>
+      <div class="file hidden" id="fileBox"><span>📄</span><span id="fileName"></span><span class="x" id="fileX" title="Remove">✕</span></div>
+
+      <h2 style="margin-top:22px">2 · Options</h2>
+      <label class="f">Bin stock</label>
+      <div class="seg" id="stock">
+        <button data-v="live" class="on">LIVE (SAP LQUA now)</button>
+        <button data-v="closing">Closing (last night)</button>
+      </div>
+      <div class="hint" id="stockHint">LIVE — reads bin stock from SAP at the moment you build (~5 s). Today's GR, putaway, picks and open TOs are included.</div>
+      <label class="toggle"><input type="checkbox" id="hub" checked> Route STO to hub (R_HUB)</label>
+      <div class="hint">Fills the STO PLANT column with the store's hub (ZWMHUB01).</div>
+
+      <label class="f">Bin order</label>
+      <div class="seg" id="order">
+        <button data-v="bin" class="on">ZIG-ZAG</button>
+        <button data-v="qty">Relevant BIN</button>
+      </div>
+      <div class="hint" id="orderHint">ZIG-ZAG (R_BIN) — bin code ascending, follows the zig-zag walk path.</div>
+
+      <div class="row2">
+        <div><label class="f">Min group qty</label><input type="number" id="pqty" value="10" min="1"></div>
+        <div><label class="f">DO group size</label><input type="number" id="pmax" value="400" min="1"></div>
+      </div>
+      <div class="hint">PRD: 10 and 400 (last chunk up to 150%).</div>
+
+      <button class="btn primary" id="runBtn" disabled>Build bin-wise picklist</button>
+
+      <div class="links">
+        <a href="/api/template">⬇ Download upload template</a>
+        <a href="#" id="demo">▶ Try with sample file (DH24, 4 stores)</a>
+      </div>
+      <ul class="side-note">
+        <li>Logic = PRD ZSTODO5 (ZMM_STO_DO_SPLIT5, TR S4DK928022).</li>
+        <li>Stock = LIVE: SAP LQUA + LAGP read at build time; Closing: Snowflake BRONZE.LQUA_SNAPSHOT (latest day). Bins of type F1 or blank, not removal-blocked (G1 not used). Live also skips blocked / special-stock quants.</li>
+        <li>Walk order inside each DO group = bin sequence master ZWM_BIN_SORTING (as HHT shows it), then bin.</li>
+        <li>MARC (article extension / avail. check) is not checked by design.</li>
+      </ul>
+    </div>
+  </aside>
+
+  <section id="out">
+    <div class="card empty" id="empty">
+      <div>
+        <div style="font-size:40px">🗂️</div>
+        <h3>Get the final bin-wise picklist without touching SAP</h3>
+        <div>Upload the same allocation file you give ZSTODO5. All ZSTODO5 rules are applied: stock cap, pack-size picking, bin order, section merge, 400-pc groups and the min-10 rule.<br>Download the picklist and upload it to SAP for STO / DO / TO.</div>
+        <div class="steps"><div><b>1</b>Upload SAP file</div><div><b>2</b>Build picklist</div><div><b>3</b>Review bins &amp; qty</div><div><b>4</b>Download for SAP upload</div></div>
+      </div>
+    </div>
+
+    <div id="res" class="hidden">
+      <div id="banner"></div>
+      <div class="meta">
+        <span class="chip" id="mFile"></span><span class="chip" id="mOpts"></span><span class="chip" id="mAsof"></span><span class="chip" id="mMap"></span>
+        <span class="sp"></span>
+        <a class="btn sm" style="background:var(--brand);color:#fff" id="plX">⬇ Bin-wise picklist (.xlsx)</a>
+        <a class="btn ghost sm" id="plT">⬇ .txt (tab)</a>
+        <a class="btn ghost sm" id="xlsx">Detailed report</a>
+        <button class="btn ghost sm" id="printAll">🖨 Print</button>
+        <button class="btn ghost sm" id="liveBtn" title="Live SAP bin x article stock vs closing stock - view only">📦 Live bin stock</button>
+        <button class="btn sm" id="pushBtn" style="background:var(--accent);color:#fff">🚀 Push to SAP</button>
+      </div>
+      <div id="liveBox" class="banner ok hidden"></div>
+      <div class="kpis" id="kpis"></div>
+      <div class="tabs" id="tabs"></div>
+      <div class="tbar"><input id="q" placeholder="Filter rows — store, article, bin, section, DO…"><span class="cnt" id="cnt"></span></div>
+      <div class="tw"><table id="tbl"></table></div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </section>
+</main>
+
+<div class="shade" id="shade"></div>
+<div class="drawer" id="drawer">
+  <div class="hd">
+    <div style="display:flex;gap:10px;align-items:center">
+      <h3 id="dTitle"></h3><span class="sp" style="flex:1"></span>
+      <button class="btn ghost sm" id="dPrint">🖨 Print picklist</button>
+      <button class="btn ghost sm" id="dClose">✕</button>
+    </div>
+    <div class="hint" id="dSub"></div>
+  </div>
+  <div class="bd">
+    <div class="facts" id="dFacts"></div>
+    <table id="dTbl"></table>
+  </div>
+</div>
+<div class="modal" id="pushModal"><div class="box">
+  <h3>🚀 Push picklist to SAP</h3>
+  <div class="hint" id="pmFile"></div>
+  <div class="sumg" id="pmSum"></div>
+  <div id="pmChecks"></div>
+  <div class="res" id="pmRes"></div>
+  <div class="acts"><button class="btn ghost" id="pmCancel">Cancel</button><button class="btn" id="pmGo" style="background:var(--accent);color:#fff">Push to SAP – create STO &amp; DO</button></div>
+</div></div>
+<div class="loading" id="loading"><div style="text-align:center"><div class="spin"></div><b>Planning…</b><div class="hint">Reading stock from Snowflake and allocating bins</div></div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => (n === '' || n === null || n === undefined || isNaN(n)) ? (n ?? '') : Number(n).toLocaleString('en-IN');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dmy = s => /^\d{8}$/.test(s) ? `${s.slice(6)}.${s.slice(4,6)}.${s.slice(0,4)}` : s;
+let FILE = null, STOCK = 'live', ORDER = 'bin', R = null, TAB = 'deliveries', PAGE = 0, SORT = null;
+const PER = 200;
+
+fetch('/api/meta').then(r => r.json()).then(j => $('#asof').textContent = j.ok ? 'Closing stock ' + j.asof : 'Snowflake not reachable');
+
+const drop = $('#drop'), fileIn = $('#fileIn');
+drop.onclick = () => fileIn.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); setFile(e.dataTransfer.files[0]); };
+fileIn.onchange = () => setFile(fileIn.files[0]);
+$('#fileX').onclick = () => setFile(null);
+$('#demo').onclick = async e => { e.preventDefault(); const b = await (await fetch('/api/sample')).blob(); setFile(new File([b], 'sample_upload.txt')); $('#runBtn').click(); };
+if (location.hash === '#demo') setTimeout(() => $('#demo').click(), 300);
+function setFile(f) {
+  FILE = f || null; fileIn.value = '';
+  $('#fileBox').classList.toggle('hidden', !FILE); drop.classList.toggle('hidden', !!FILE);
+  $('#fileName').textContent = FILE ? `${FILE.name} · ${(FILE.size/1024).toFixed(1)} KB` : '';
+  $('#runBtn').disabled = !FILE;
+}
+document.querySelectorAll('#stock button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#stock button').forEach(x => x.classList.toggle('on', x === b));
+  STOCK = b.dataset.v;
+  $('#stockHint').textContent = STOCK === 'live' ? "LIVE — reads bin stock from SAP at the moment you build (~5 s). Today's GR, putaway, picks and open TOs are included."
+    : "Closing — last night's LQUA snapshot in Snowflake. Today's movements are not included.";
+});
+document.querySelectorAll('#order button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#order button').forEach(x => x.classList.toggle('on', x === b));
+  ORDER = b.dataset.v;
+  $('#orderHint').textContent = ORDER === 'qty' ? 'Relevant BIN (R_QTY) — empties big bins first, fewest bins visited.' : 'ZIG-ZAG (R_BIN) — bin code ascending, follows the zig-zag walk path.';
+});
+
+$('#runBtn').onclick = async () => {
+  const fd = new FormData();
+  fd.append('file', FILE); fd.append('hub', $('#hub').checked ? '1' : '0'); fd.append('order', ORDER); fd.append('stock', STOCK);
+  fd.append('p_qty', $('#pqty').value); fd.append('p_max', $('#pmax').value);
+  $('#loading').classList.add('open');
+  try {
+    const res = await fetch('/api/run', {method: 'POST', body: fd});
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || 'Failed');
+    R = j; render();
+    try { localStorage.setItem('zstodo5_last_run', j.run_id); } catch (e) {}
+  } catch (e) { alert('Planning failed:\n' + e.message); }
+  finally { $('#loading').classList.remove('open'); }
+};
+
+const TABS = {
+  picks: {label: 'Bin-wise picklist', rows: () => R.picks.filter(p => !p.dropped), cols: [
+    ['do_ref','Portal DO no','mono'],['store','Store'],['alloc_n','Alloc no'],['section','DO group','mono'],['bin_seq','Bin seq','mono'],['lgpla','Storage bin','mono'],['matnr','Article','mono'],['gr_date','GR date','mono'],['pick_rule','Pick rule'],
+    ['qty','Qty','num'],['map_avail','MAP status','map'],['lgtyp','Type'],['raw_section','Section','mono'],['plant','STO plant'],['src_srno','Source Sr','num'],['pass_no','Pass','num']]},
+  deliveries: {label: 'DO list', rows: () => R.deliveries, click: true, cols: [
+    ['do_ref','Portal DO no','mono'],['store','Store'],['alloc_n','Alloc no'],['plant','STO plant'],['section','DO group','mono'],
+    ['qty','Qty','num'],['articles','Articles','num'],['bins','Bins','num'],['to_items','Bin lines','num'],['status','Status','tag']]},
+  stos: {label: 'Store summary', rows: () => R.stos, cols: [
+    ['sto_no','Group #','num'],['lifnr','DC'],['store','Store'],['plant','STO plant'],['alloc_d','Alloc date','date'],['alloc_n','Alloc no'],
+    ['sale_d','Sale/Disp'],['abatch','Batch'],['lines','Articles','num'],['sto_qty','Qty after cap','num'],['planned','On picklist','num'],['dos','DO groups','num']]},
+  short: {label: 'Not picked', rows: () => R.short, cols: [
+    ['store','Store'],['alloc_n','Alloc no'],['matnr','Article','mono'],['req_qty','Requested','num'],['sto_qty','After stock cap','num'],
+    ['planned','On picklist','num'],['short_qty','Not picked','num'],['reason','Reason']]},
+  issues: {label: 'Validation', rows: () => R.issues, cols: [
+    ['line','File line','num'],['srno','Serial','num'],['level','Level','tag'],['store','Store'],['matnr','Article','mono'],['message','Message']]},
+};
+
+function render() {
+  $('#empty').classList.add('hidden'); $('#res').classList.remove('hidden');
+  const s = R.summary, o = R.options;
+  const errs = R.issues.filter(i => i.level === 'Error').length;
+  $('#banner').innerHTML = R.sap_would_reject
+    ? `<div class="banner err">⛔ <div><b>SAP would reject this file.</b> ZSTODO5 posts nothing when any row has an error (${errs} error${errs>1?'s':''}). The picklist below covers the ${fmt(R.valid_rows)} clean rows — fix the errors before uploading to SAP. <a href="#" onclick="showTab('issues');return false">See errors</a></div></div>`
+    : `<div class="banner ok">✅ <div><b>No validation errors.</b> Picklist ready to download.</div></div>`;
+  $('#mFile').textContent = '📄 ' + R.file + ' · ' + fmt(R.rows) + ' rows' + (R.logged ? ' · ✔ saved to run log' : '');
+  $('#mOpts').textContent = `${o.hub_routing ? 'Hub routing' : 'Direct to store'} · ${o.by_bin ? 'ZIG-ZAG' : 'Relevant BIN'} · min ${o.p_qty} · DO ${o.p_max}`;
+  $('#mAsof').textContent = (R.stock_source === 'live' ? 'Stock ' : 'Closing stock ') + R.asof;
+  $('#mMap').textContent = s.map_missing ? `MAP NOT AVAILABLE: ${fmt(s.map_missing)} article${s.map_missing > 1 ? 's' : ''}` : 'MAP available for all articles';
+  $('#mMap').style.cssText = s.map_missing ? 'background:var(--warn-bg);color:var(--warn)' : 'background:var(--accent-bg);color:var(--accent)';
+  $('#xlsx').href = '/api/export/' + R.run_id;
+  clearTimeout(LIVE_T); liveShow(null); livePoll();   // last live stock check of this run, if any
+  $('#plX').href = '/api/picklist/' + R.run_id; $('#plT').href = '/api/picklist/' + R.run_id + '?fmt=txt';
+  $('#kpis').innerHTML = [
+    ['Stores', s.stores, `${s.stos} store-allocation group${s.stos!==1?'s':''}`],
+    ['DOs to create in SAP', s.deliveries, (R.do_from ? `${R.do_from} – ${R.do_to}` : '') + (s.dropped_chunks ? ` · ${s.dropped_chunks} dropped < ${o.p_qty} pcs` : '')],
+    ['Bin pick lines', s.to_items, 'rows in the picklist file'],
+    ['Qty requested', s.req_qty, `${fmt(s.sto_qty)} after stock cap`],
+    ['Qty on picklist', s.planned_qty, `${fmt(s.short_qty)} not picked`, s.fill_pct],
+  ].map(([l, v, sub, pct]) => `<div class="kpi ${pct !== undefined ? 'hi' : ''}"><div class="l">${l}</div><div class="v">${fmt(v)}${pct !== undefined ? ` <span style="font-size:14px;font-weight:600">· ${pct}%</span>` : ''}</div><div class="s">${sub}</div>${pct !== undefined ? `<div class="bar"><i style="width:${Math.min(pct,100)}%"></i></div>` : ''}</div>`).join('');
+  $('#tabs').innerHTML = Object.entries(TABS).map(([k, t]) => `<button data-k="${k}">${t.label}<span class="n">${fmt(t.rows().length)}</span></button>`).join('');
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.k));
+  showTab(R.sap_would_reject && !R.deliveries.length ? 'issues' : 'picks');
+}
+function showTab(k) { TAB = k; PAGE = 0; SORT = null; $('#q').value = ''; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); table(); }
+$('#q').oninput = () => { PAGE = 0; table(); };
+
+function cell(c, r) {
+  const [k, , t] = c; const v = r[k];
+  if (t === 'num') return `<td class="num">${fmt(v)}</td>`;
+  if (t === 'mono') return `<td class="mono">${esc(v)}</td>`;
+  if (t === 'date') return `<td>${dmy(v)}</td>`;
+  if (t === 'map') return `<td><span class="tag ${v === 'AVAILABLE' ? 'ok' : 'drop'}">${v === 'AVAILABLE' ? '✔ Available' : '✖ Not available'}</span></td>`;
+  if (t === 'tag') { const cls = k === 'status' ? (String(v).startsWith('Planned') ? 'ok' : 'drop') : v; return `<td><span class="tag ${cls}">${esc(v)}</span></td>`; }
+  return `<td>${esc(v)}</td>`;
+}
+function filtered() {
+  const t = TABS[TAB]; let rows = t.rows();
+  const q = $('#q').value.trim().toLowerCase();
+  if (q) rows = rows.filter(r => t.cols.some(c => String(r[c[0]] ?? '').toLowerCase().includes(q)));
+  if (SORT) { const [k, d] = SORT; rows = [...rows].sort((a, b) => { const x = a[k], y = b[k]; return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * d; }); }
+  return rows;
+}
+function table() {
+  const t = TABS[TAB], rows = filtered(), pages = Math.max(1, Math.ceil(rows.length / PER));
+  PAGE = Math.min(PAGE, pages - 1);
+  const slice = rows.slice(PAGE * PER, PAGE * PER + PER);
+  $('#tbl').innerHTML = `<thead><tr>${t.cols.map(c => `<th class="${c[2]==='num'?'num':''}" data-k="${c[0]}">${c[1]}${SORT && SORT[0]===c[0] ? (SORT[1]>0?' ▲':' ▼') : ''}</th>`).join('')}</tr></thead>
+    <tbody>${slice.map((r, i) => `<tr class="${t.click ? 'click' : ''} ${r.dropped || r.status?.startsWith('Dropped') ? 'dim' : ''}" data-i="${PAGE*PER+i}">${t.cols.map(c => cell(c, r)).join('')}</tr>`).join('') || `<tr><td colspan="${t.cols.length}" style="text-align:center;color:var(--ink2);padding:30px">Nothing here</td></tr>`}</tbody>`;
+  $('#cnt').textContent = `${fmt(rows.length)} row${rows.length !== 1 ? 's' : ''}`;
+  $('#pager').innerHTML = pages > 1 ? `<button class="btn ghost sm" ${PAGE===0?'disabled':''} onclick="PAGE--;table()">‹ Prev</button> Page ${PAGE+1} of ${pages} <button class="btn ghost sm" ${PAGE>=pages-1?'disabled':''} onclick="PAGE++;table()">Next ›</button>` : '';
+  document.querySelectorAll('#tbl th').forEach(th => th.onclick = () => { const k = th.dataset.k; SORT = SORT && SORT[0] === k ? [k, -SORT[1]] : [k, 1]; table(); });
+  if (t.click) document.querySelectorAll('#tbl tr.click').forEach(tr => tr.onclick = () => openDo(rows[+tr.dataset.i]));
+}
+
+let CUR = null;
+function picksOf(d) { return R.picks.filter(p => p.sto_no === d.sto_no && p.section === d.section); }
+function openDo(d) {
+  CUR = d; const ps = picksOf(d);
+  $('#dTitle').textContent = `${d.do_ref !== '-' ? d.do_ref + ' · ' : ''}${d.store} · DO group ${d.section}`;
+  $('#dSub').textContent = `${d.lifnr} → ${d.plant}${d.plant !== d.store ? ' (hub) → ' + d.store : ''} · alloc ${d.alloc_n} ${dmy(d.alloc_d)}`;
+  $('#dFacts').innerHTML = [['Qty', d.qty], ['Articles', d.articles], ['Bins', d.bins], ['Bin lines', d.to_items]].map(([l, v]) => `<div>${l}<b>${fmt(v)}</b></div>`).join('');
+  $('#dTbl').innerHTML = `<thead><tr><th>#</th><th>Seq</th><th>Source bin</th><th>Article</th><th>GR date</th><th class="num">Qty</th><th class="num">Item</th><th>Type</th></tr></thead><tbody>${ps.map((p, i) => `<tr><td>${i+1}</td><td class="mono">${esc(p.bin_seq)}</td><td class="mono">${esc(p.lgpla)}</td><td class="mono">${esc(p.matnr)}</td><td class="mono">${(p.pick_rule || '').startsWith('FIFO') ? (p.gr_date ? esc(p.gr_date) : 'no date') + ' · FIFO' : ''}</td><td class="num">${fmt(p.qty)}</td><td class="num">${p.ebelp}</td><td>${p.lgtyp}</td></tr>`).join('')}</tbody>`;
+  $('#drawer').classList.add('open'); $('#shade').classList.add('open');
+}
+const closeDo = () => { $('#drawer').classList.remove('open'); $('#shade').classList.remove('open'); };
+$('#dClose').onclick = closeDo; $('#shade').onclick = closeDo;
+document.addEventListener('keydown', e => e.key === 'Escape' && closeDo());
+$('#dPrint').onclick = () => printDos([CUR]);
+$('#pushBtn').onclick = () => { location.href = '/flow#send=' + R.run_id; };
+// ---- live bin x article stock (view only): closing stock vs SAP live stock
+let LIVE_T = null;
+function liveShow(j) {
+  const b = $('#liveBox');
+  if (!j) { b.classList.add('hidden'); return; }
+  b.classList.remove('hidden');
+  const env = (j.env || '').toUpperCase();
+  if (j.state === 'running') {
+    b.innerHTML = `⏳ <div>Reading live bin stock from <b>SAP ${env}</b>… ${j.total ? `${j.done}/${j.total} bin groups` : 'preparing'}</div>`;
+    return;
+  }
+  if (j.error) { b.className = 'banner err'; b.innerHTML = `✖ <div>Live stock check failed: ${esc(j.error)}</div>`; return; }
+  const s = j.summary || {};
+  b.className = 'banner ok';
+  b.innerHTML = `📦 <div><b>Live bin stock (SAP ${env}, read ${esc(j.finished)})</b> vs ${R.stock_source === 'live' ? 'build-time stock' : 'closing stock'} ${esc(R.asof)} — ${fmt(s.lines)} bin × article lines:
+    same ${fmt(s.same)} · live lower ${fmt(s.lower)} · live higher ${fmt(s.higher)} · live zero ${fmt(s.live_zero)}.
+    Closing ${fmt(s.closing)} pcs → live ${fmt(s.live)} pcs (difference ${fmt(s.diff)}). View only.
+    <a href="/api/livestock/${R.run_id}/file">⬇ Download comparison (.xlsx)</a></div>`;
+}
+async function livePoll() {
+  const j = (await (await fetch('/api/livestock/' + R.run_id)).json()).job;
+  liveShow(j);
+  if (j && j.state === 'running') LIVE_T = setTimeout(livePoll, 2000);
+}
+$('#liveBtn').onclick = async () => {
+  clearTimeout(LIVE_T);
+  const res = await (await fetch('/api/livestock/' + R.run_id, {method: 'POST'})).json();
+  if (!res.ok && !res.job) { $('#liveBox').className = 'banner err'; $('#liveBox').innerHTML = esc(res.message); return; }
+  livePoll();
+};
+const _oldPushDialog = () => {
+  const s = R.summary, errs = R.issues.filter(i => i.level === 'Error').length;
+  $('#pmFile').textContent = `${R.file} · ${R.stock_source === 'live' ? 'stock' : 'closing stock'} ${R.asof} · built ${R.created}`;
+  $('#pmSum').innerHTML = [['STOs to create', s.stos], ['DOs to create', s.deliveries], ['Portal DO range', R.do_from ? `${R.do_from} – ${R.do_to}` : '–'],
+    ['Bin pick lines', s.to_items], ['Pieces', s.planned_qty], ['Stores', s.stores]].map(([l, v]) => `<div>${l}<b>${typeof v === 'number' ? fmt(v) : esc(v)}</b></div>`).join('');
+  const chk = (ok, t) => `<div class="chk"><span>${ok ? '✅' : '⚠️'}</span><span>${t}</span></div>`;
+  $('#pmChecks').innerHTML = chk(!errs, errs ? `<b>${errs} validation error${errs > 1 ? 's' : ''}</b> — SAP would reject the file. Fix before pushing.` : 'No validation errors') +
+    chk(!s.map_missing, s.map_missing ? `MAP NOT AVAILABLE for <b>${s.map_missing}</b> article${s.map_missing > 1 ? 's' : ''} — maintain before pushing` : 'MAP available for all articles') +
+    (R.stock_source === 'live' ? chk(true, `Stock read live from SAP ${esc(R.asof)}`) : chk(false, `Stock is closing stock ${esc(R.asof)} — today's movements are not included`));
+  $('#pmGo').disabled = !!errs; $('#pmRes').style.display = 'none';
+  $('#pushModal').classList.add('open');
+};
+$('#pmCancel').onclick = () => $('#pushModal').classList.remove('open');
+$('#pushModal').onclick = e => { if (e.target.id === 'pushModal') $('#pushModal').classList.remove('open'); };
+$('#pmGo').onclick = async () => {
+  $('#pmGo').disabled = true; const res = $('#pmRes');
+  try {
+    const j = await (await fetch('/api/push/' + R.run_id, {method: 'POST'})).json();
+    res.style.cssText = j.ok ? 'display:block;background:var(--accent-bg);color:var(--accent)' : 'display:block;background:var(--warn-bg);color:var(--warn)';
+    res.innerHTML = (j.ok ? '✅ ' : 'ℹ️ ') + esc(j.message || (j.ok ? 'Pushed to SAP' : 'Not sent'));
+  } catch (e) { res.style.cssText = 'display:block;background:var(--err-bg);color:var(--err)'; res.textContent = 'Push failed: ' + e.message; }
+  finally { $('#pmGo').disabled = false; }
+};
+$('#printAll').onclick = () => printDos(R.deliveries.filter(d => d.status === 'Planned'));
+
+function printDos(dos) {
+  const w = window.open('', '_blank');
+  const pages = dos.map(d => {
+    const ps = picksOf(d);
+    return `<section><div class="h"><div><h1>${esc(d.do_ref)} · ${esc(d.store)} · DO group ${esc(d.section)}</h1>
+      <div>${d.lifnr} → ${esc(d.plant)}${d.plant !== d.store ? ' → ' + esc(d.store) : ''} · Alloc ${esc(d.alloc_n)} ${dmy(d.alloc_d)}</div></div>
+      <div class="r"><b>${fmt(d.qty)}</b> pcs · ${d.bins} bins · ${d.articles} articles</div></div>
+      <table><thead><tr><th>#</th><th>Seq</th><th>Bin</th><th>Article</th><th class="n">Qty</th><th class="n">Picked</th><th>✓</th></tr></thead>
+      <tbody>${ps.map((p, i) => `<tr><td>${i+1}</td><td class="m">${esc(p.bin_seq)}</td><td class="m">${esc(p.lgpla)}</td><td class="m">${esc(p.matnr)}</td><td class="n">${fmt(p.qty)}</td><td class="n"></td><td>☐</td></tr>`).join('')}</tbody></table>
+      <div class="f">BIN-WISE PICKLIST · ${R.stock_source === 'live' ? 'stock' : 'closing stock'} ${esc(R.asof)} · printed ${new Date().toLocaleString('en-IN')}</div></section>`;
+  }).join('');
+  w.document.write(`<!doctype html><html><head><title>Picklists</title><style>
+    body{font:12px Inter,Segoe UI,sans-serif;color:#111;margin:18px} section{page-break-after:always} section:last-child{page-break-after:auto}
+    .h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:6px;margin-bottom:8px}
+    h1{font-size:18px;margin:0 0 3px} .r{text-align:right;font-size:13px} table{width:100%;border-collapse:collapse}
+    th,td{border:1px solid #999;padding:5px 6px;text-align:left} th{background:#eee} .n{text-align:right} .m{font-family:Consolas,monospace;font-size:13px}
+    td:nth-child(6){width:70px} .f{margin-top:8px;font-size:10px;color:#666}</style></head><body>${pages}</body></html>`);
+  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+}
+</script>
+
+<div id="jobPill" style="display:none;position:fixed;right:18px;bottom:18px;z-index:9999;max-width:430px;background:#1F3A5F;color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px #0004;font:13px/1.45 system-ui,Segoe UI,sans-serif;cursor:pointer"></div>
+<script>
+(function () {
+  const pill = document.getElementById('jobPill');
+  const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const mm = s => s == null ? '–' : s < 60 ? s + ' s' : Math.round(s / 60) + ' min';
+  let wasRunning = false;
+  async function tick() {
+    let jobs = [];
+    try { jobs = (await (await fetch('/api/push-active')).json()).jobs || []; } catch (x) {}
+    const run = jobs.filter(j => j.state === 'running');
+    const show = run.length ? run : jobs;
+    if (!show.length) { pill.style.display = 'none'; }
+    else {
+      pill.style.display = 'block';
+      pill.innerHTML = show.map(j => {
+        const c = j.counts || {}, ok = (c.S || 0) + (c.D || 0) + (c.T || 0), pct = j.total ? Math.round(j.done / j.total * 100) : 0;
+        const head = j.state === 'running'
+          ? `⏳ <b>${j.test ? 'Simulating' : 'Posting'} to SAP ${e(j.env.toUpperCase())}</b> · ${j.lanes} lanes`
+          : `✅ <b>${j.test ? 'Simulation' : 'Posting'} finished</b> · SAP ${e(j.env.toUpperCase())} · ${e(j.finished.slice(11, 16))}`;
+        return `<div style="margin:2px 0" data-run="${e(j.run_id)}">${head}<br><span style="opacity:.85">${e(j.file)}</span>
+          <div style="height:6px;background:#ffffff33;border-radius:4px;margin:6px 0"><div style="height:6px;width:${pct}%;background:#7fd38f;border-radius:4px"></div></div>
+          ${j.done}/${j.total} DOs · <b>${ok}</b> ok${c.W ? ` · <b style="color:#ffd27f">${c.W}</b> TO failed` : ''}${c.E ? ` · <b style="color:#ff9c9c">${c.E}</b> failed` : ''}
+          · ${j.state === 'running' ? 'running ' + mm(j.elapsed) + ' · left ~' + mm(j.eta) : 'took ' + mm(j.elapsed)}</div>`;
+      }).join('<hr style="border:0;border-top:1px solid #ffffff33;margin:6px 0">');
+    }
+    if (window.onJobTick) window.onJobTick(run.length > 0, wasRunning);
+    wasRunning = run.length > 0;
+    setTimeout(tick, run.length ? 4000 : 15000);
+  }
+  pill.onclick = ev => {
+    const d = ev.target.closest('[data-run]');
+    if (d) location.href = '/flow#send=' + d.dataset.run;
+  };
+  tick();
+})();
+</script>
+</body>
+</html>

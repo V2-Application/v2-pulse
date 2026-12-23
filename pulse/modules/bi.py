@@ -431,10 +431,20 @@ def run_query(d: dict, q: Query, ctx: Ctx) -> dict:
 
 
 @router.post("/bi/query")
-def query(body: Query, ctx: Ctx = Depends(VIEW)):
+def query(body: Query, h: str = "", ctx: Ctx = Depends(VIEW)):
     with db.tx() as cur:
         d = _dataset(cur, body.dataset, ctx)
+    hnote = ""
+    if h:   # 17-Dec-2026: the Territory / Zone / Cluster / Store filter of the Retail Ops reports, on the dataset's place field
+        from . import hierfilter
+        hf, hnote = hierfilter.bi_filters(d, h)
+        if hnote == "none":
+            return envelope({"columns": [], "rows": [], "snapshot": None, "as_of": None, "cache_hit": False, "truncated": False,
+                             "hnote": "none"}, scope=ctx.scope_label if d["scope_column"] else None)
+        body = body.model_copy(update={"filters": list(body.filters) + [Filter(**f) for f in hf]})
     out = run_query(d, body, ctx)
+    if hnote:
+        out["hnote"] = hnote
     return envelope(out, scope=ctx.scope_label if d["scope_column"] else None)
 
 
@@ -742,7 +752,10 @@ def mart_status(ctx: Ctx = Depends(require("reports.design"))):
 
 class MartSettingIn(BaseModel):
     key: str = Field(pattern=r"^[a-z_]{2,40}$")
-    value: str = Field(max_length=40)
+    # 22-Dec-2026: was 40, too short for skip_codes (a comma list of dataset codes kept on Snowflake because their
+    # Postgres copy answers slower than Snowflake does), so a slow copy could only be switched off per dataset and
+    # auto_serve switched it back on after 10 matching checks.
+    value: str = Field(max_length=2000)
 
 
 @router.put("/admin/bi/mart/settings")

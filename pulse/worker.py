@@ -119,6 +119,21 @@ def _health_refresh_tick():
     return health_dashboard.refresh_tick()
 
 
+def _itinfra_tick():
+    from .modules import itinfra
+    return itinfra.pull()
+
+
+def _pic_status_tick():
+    from .modules import mis_article_photo
+    return mis_article_photo.tick()
+
+
+def _remarks_sync_tick():
+    from .modules import remarks
+    return remarks.sync()
+
+
 def _share_auto_tick():
     from .modules import share_auto
     return share_auto.tick()
@@ -191,6 +206,9 @@ def _jobs():
         "mart_sync": mart.tick,   # starts a Pulse Mart pass in a background thread
         "health_refresh": _health_refresh_tick,   # V2Pulse health dashboard summary, in a background thread (20-Nov-2026)
         "share_auto_sync": _share_auto_tick,   # new Project share sheets -> masters in the Project tree (15-Dec-2026)
+        "itinfra_pull": _itinfra_tick,   # HO IT INFRA REPORT: head-office assets from the IT Asset Management portal, 07:00 IST (18-Dec-2026)
+        "pic_status_refresh": _pic_status_tick,   # article master photo status (PULSE.MIS_PIC_STATUS), nightly in a background thread (23-Dec-2026)
+        "remarks_sync": _remarks_sync_tick,   # report remarks -> Snowflake PULSE.REPORT_REMARKS, every 5 min (21-Dec-2026)
         "refresh:": lambda code: contracts.refresh(code.split(":", 1)[1]),
     }
 

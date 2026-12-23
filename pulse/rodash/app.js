@@ -246,7 +246,7 @@
   var PARTS = { "/api/v1/retail-ops-dashboard/cart": "cart", "/api/v1/retail-ops-dashboard/ssn": "ssn", "/api/v1/retail-ops-dashboard/prd0005": "prd0005",
                 "/api/v1/retail-ops-dashboard/joined": "joined", "/api/v1/retail-ops-dashboard/stock": "stock", "/api/v1/retail-ops-dashboard/v01": "v01", "/api/v1/retail-ops-dashboard/cctv": "cctv", "/api/v1/retail-ops-dashboard/cctvm": "cctvm",
                 "/api/v1/retail-ops-dashboard/trf0617": "trf0617",
-                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts" };
+                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts", "/api/v1/retail-ops-dashboard/sdress": "sdress", "/api/v1/retail-ops-dashboard/bci": "bci", "/api/v1/retail-ops-dashboard/miss": "miss" };
   function vrows(c) {
     if (c.__rows) return c.__rows;
     setTimeout(function () { if (c.__rows) c.__rows.catch(function () { c.__rows = null; }); }, 0);
@@ -282,10 +282,17 @@
   function vlab(r, l) {
     return VLAB[l].map(function (h) { return h === "TERRITORY" ? terr(r.zone) : h === "ZONE" ? dname("ZONE", r.zone) : h === "CLUSTER" ? dname("CLUSTER", r.cluster) : h === "STATE" ? r.state : h === "ST CD" ? r.code : r.name; });
   }
-  function inScope(rows) {   // store rows of the picked territory / zone
+  function inScope(rows) {   // store rows of the picked territory / zone / cluster / store (17-Dec-2026: cluster and store added)
     var sc = st.scope, v = sc.slice(2);
-    return sc ? rows.filter(function (r) { return sc[0] === "T" ? terr(r.zone) === v : sc[0] === "S" ? up(r.state) === up(v) : norm(r.zone) === v; }) : rows;
+    return sc ? rows.filter(function (r) {
+      return sc[0] === "T" ? terr(r.zone) === v : sc[0] === "S" ? up(r.state) === up(v) : sc[0] === "C" ? norm(r.cluster) === v
+           : sc[0] === "P" ? up(r.code) === up(v) : norm(r.zone) === v;
+    }) : rows;
   }
+  // 17-Dec-2026 (user): the hierarchy levels a card still breaks down by under the picked filter - a territory shows state, zone, cluster,
+  // store; a zone shows state, cluster, store; a cluster (or a store) shows stores only. Other breakdowns (season, role ...) stay.
+  var HIDE_LV = { T: ["TERRITORY"], Z: ["TERRITORY", "ZONE"], C: ["TERRITORY", "ZONE", "CLUSTER", "STATE", "SLAB"], P: ["TERRITORY", "ZONE", "CLUSTER", "STATE", "SLAB"] };
+  function lvHidden(L) { return !!st.scope && (HIDE_LV[st.scope[0]] || []).indexOf(L) >= 0; }
   // a model like a report sheet's: label columns, then one column per measure (its group = the chip), TOTAL row first
   function vmodel(c, rows, l) {
     var defs = VDEF[c.virtual], lab = VLAB[l], groups = {}, order = [], tot = { __N: 0 };
@@ -416,6 +423,28 @@
       });
     }
     if (tz === "S:") return Promise.resolve({ row: null, label: v, none: true });   // report sheets are kept by territory / zone, not state
+    if (tz === "C:" || tz === "P:") {   // 17-Dec-2026: a cluster from the cluster sheet (else its stores summed); a store from the store sheet
+      var L2 = tz === "C:" && src(c, "CLUSTER") ? "CLUSTER" : src(c, "STORE") ? "STORE" : null;
+      if (!L2) return Promise.resolve({ row: null, label: v, none: true });
+      return Promise.all([L2 === "STORE" ? loadStoreAll(c) : load(c, L2), storeMap()]).then(function (z) {
+        var m = z[0], at = z[1] || {};
+        if (!m) return { row: null, label: v, none: true };
+        g = regroup(c, m, g);
+        if (!g) return { row: null, m: m, label: v, none: true };
+        var sc2 = -1; m.lab.forEach(function (k) { if (sc2 < 0 && SCD.test(up(norm(m.cols[k].name)))) sc2 = k; });
+        var hit = rowsOf(m, g).filter(function (r) {
+          if (isTot(m, r)) return false;
+          if (L2 === "CLUSTER") return m.cc >= 0 && norm(r[m.cc]) === v;
+          if (sc2 < 0) return false;
+          var code = up(norm(r[sc2]));
+          return tz === "P:" ? code === up(v) : m.cc >= 0 && norm(r[m.cc]) ? norm(r[m.cc]) === v : (at[code] || {}).cluster === v;
+        });
+        var lab = tz === "P:" ? sname(v) : v;
+        if (!hit.length) return { row: null, m: m, g: g, label: lab };
+        if (hit.length === 1) return { row: hit[0], m: m, g: g, label: lab };
+        return { row: aggregate(m, hit, g), m: m, g: g, label: lab, note: "≈ summed over " + hit.length + " stores" };
+      });
+    }
     var lvl = tz === "T:" ? "TERRITORY" : "ZONE";
     var has = !!src(c, lvl);
     return load(c, has ? lvl : "ZONE").then(function (m) {
@@ -462,7 +491,7 @@
       });
       return mets.length ? { key: g.key, label: g.label, split: g.split, mets: mets, all: g } : null;
     }).filter(Boolean).concat((c.__g && c.lists || []).filter(function (L) {
-      return (!re || re.test(up(L.label))) && (!q || (L.label + " " + c.title).toLowerCase().indexOf(q) >= 0);
+      return !lvHidden(L.level) && (!re || re.test(up(L.label))) && (!q || (L.label + " " + c.title).toLowerCase().indexOf(q) >= 0);
     }).map(function (L) { return { key: "LIST:" + L.label, label: L.label, list: L, mets: [] }; }));
   }
 
@@ -556,7 +585,7 @@
         var labs = res.g.mets.map(function (x) { return x.label; });
         g = { key: g.key, label: g.label, mets: g.mets.map(function (x) { var k = labs.indexOf(x.label); return k < 0 ? null : res.g.mets[k]; }).filter(Boolean) };
       }
-      if (!res.row) { box.innerHTML = '<div class="msg" style="grid-column:1/-1">' + (res.none ? "This report has no " + (st.scope[0] === "T" ? "territory" : st.scope[0] === "S" ? "state" : "zone") + " view." : "No rows for " + esc(res.label) + ".") + "</div>"; return; }
+      if (!res.row) { box.innerHTML = '<div class="msg" style="grid-column:1/-1">' + (res.none ? "This report has no " + ({ T: "territory", S: "state", C: "cluster", P: "store" }[st.scope[0]] || "zone") + " view." : "No rows for " + esc(res.label) + ".") + "</div>"; return; }
       var bar = null;
       box.innerHTML = g.mets.map(function (x) {
         var v = res.row[x.i];
@@ -742,9 +771,18 @@
     [90, "INVENTORY", "INVENTORY", "GRT", "MTD", "T2", "0005 DISPATCH HU", "TOTAL"],
     [91, "INVENTORY", "INVENTORY", "GRT", "MTD", "T2", "0005 DISPATCH HU", "ZONE WISE"],
     [92, "INVENTORY", "INVENTORY", "GRT", "MTD", "T2", "0005 DISPATCH HU", "STATE WISE"],
+    // 22-Dec-2026: BARCODE ISSUE (retail app Barcode Issue module, PULSE.V_BARCODE_ISSUE; report /barcode-issue-report), TD and MTD
+    [322, "INVENTORY", "BARCODE ISSUE", "BARCODE ISSUE", "TD", "T2", "BARCODE ISSUE", "ZONE WISE"],
+    [323, "INVENTORY", "BARCODE ISSUE", "BARCODE ISSUE", "MTD", "T2", "BARCODE ISSUE", "ZONE WISE"],
+    // 23-Dec-2026: MERCHANDISE ISSUES (Karma All Issues of B&M SUPPORT, PULSE.KISS_ISSUES; report /merch-issues-report), TD and MTD
+    [324, "INVENTORY", "MERCHANDISE ISSUES", "MERCHANDISE ISSUES", "TD", "T2", "MERCHANDISE ISSUES", "ZONE WISE"],
+    [325, "INVENTORY", "MERCHANDISE ISSUES", "MERCHANDISE ISSUES", "MTD", "T2", "MERCHANDISE ISSUES", "ZONE WISE"],
     [306, "MANPOWER & PRODUCTIVITY", "MANPOWER", "SHORTAGE", "TD", "T2", "MANPOWER SHORTAGE", "TOTAL"],
     [309, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "TD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
     [310, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "MTD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
+    // 21-Dec-2026: STAFF DRESS (retail app checklist DAILY ATTENDANCE SUMMURY dress answers, PULSE.V_STAFF_DRESS_DAY), TD and MTD
+    [320, "MANPOWER & PRODUCTIVITY", "STAFF DRESS", "STAFF DRESS", "TD", "T2", "STAFF DRESS", "ZONE WISE"],
+    [321, "MANPOWER & PRODUCTIVITY", "STAFF DRESS", "STAFF DRESS", "MTD", "T2", "STAFF DRESS", "ZONE WISE"],
     [308, "MONTH CLOSING", "SCORE CARD", "CM / ZM SCORECARD", "MTD", "T2", "CM / ZM SCORECARD STATUS", "TOTAL"],   // 08-Dec-2026 (user list); 10-Dec-2026: RM dropped (no RM hierarchy)
     [93, "MANPOWER & PRODUCTIVITY", "NON-MANAGEMENT", "VACANT", "TD", "T2", "NON-MANAGEMENT VACANT", "TOTAL"],
     [94, "MANPOWER & PRODUCTIVITY", "NON-MANAGEMENT", "VACANT", "TD", "T2", "NON-MANAGEMENT VACANT", "ZONE WISE"],
@@ -921,8 +959,15 @@
   function cardOf(id) { return KX[id] || CARDS.filter(function (c) { return c.id === id; })[0]; }
   var PENDING = {
   };
-  function scopeName() { return !st.scope ? "TOTAL" : st.scope[0] === "Z" ? dname("ZONE", st.scope.slice(2)) : st.scope[0] === "S" ? "STATE " + st.scope.slice(2) : st.scope.slice(2); }
+  function scopeName() {
+    var v = st.scope.slice(2);
+    return !st.scope ? "TOTAL" : st.scope[0] === "Z" ? dname("ZONE", v) : st.scope[0] === "S" ? "STATE " + v : st.scope[0] === "C" ? v + (NAMES.CLUSTER[up(v)] ? " · " + NAMES.CLUSTER[up(v)] : "")
+         : st.scope[0] === "P" ? sname(v) : v;
+  }
   function pathOf(c) { return (c.groups || []).map(norm).filter(Boolean).concat([norm(c.name)]).join(" / ").toUpperCase(); }
+  // 17-Dec-2026 (user: MANPOWER SHORT / EXCESS showed "columns not found"): the HR Dashboard's 13-Dec layout heads the total
+  // "TOTAL STAFF AS PER SEAT MASTER" (was TOTAL)
+  var HRTOT = "HIERARCHY BGT VS ACT / TOTAL STAFF AS PER SEAT MASTER";
   function colOf(m, p) {
     p = up(p);
     for (var i = 0; i < m.cols.length; i++) if (pathOf(m.cols[i]) === p) return i;
@@ -939,7 +984,7 @@
     })).catch(function () { SMAP = null; });
     return SMAP;
   }
-  function lkey(r, L) { return norm(L === "STATE" ? r.state : L === "CLUSTER" ? r.cluster : L === "SSN" ? r.ssn : L === "STORE" ? r.code : L === "SLAB" ? r.slab : r.zone) || "(BLANK)"; }
+  function lkey(r, L) { return norm(L === "STATE" ? r.state : L === "CLUSTER" ? r.cluster : L === "SSN" ? r.ssn : L === "STORE" ? r.code : L === "SLAB" ? r.slab : L === "SUB CAT" ? r.sc : r.zone) || "(BLANK)"; }
   function byLevel(rows, L, agg, sortKey) {
     var g = {}; rows.forEach(function (r) { var k = lkey(r, L); (g[k] = g[k] || []).push(r); });
     var out = Object.keys(g).map(function (k) { return [k, agg(g[k])]; });
@@ -949,7 +994,7 @@
   }
   // a report's figures: TOTAL / scope from its zone-wise sheet, the breakdown from its zone- or cluster-wise sheet
   // a report's figures from its store-wise sheet, each store placed by the store map (zone / state / cluster): the state scope and STATE WISE
-  var SCD = /^(ST ?[-_]? ?CD|ST ?CODE|STORE ?CODE|STORE ?CD|STOREID|STORE ID|EMP WORK LOC-CD)$/;
+  var SCD = /^(ST ?[-_]? ?CD|ST ?CODE|STORE ?CODE|STORE ?CD|STOREID|STORE ID|EMP WORK LOC-CD)$/, SCD0 = SCD;   // SCD0: the same, for functions that declare their own SCD
   // 10-Dec-2026: a report's store sheet comes 200 rows a page - every page is read (before, only the first 200 stores were summed)
   var STALL = {};
   function loadStoreAll(c) {
@@ -987,13 +1032,14 @@
   }
   function packVals(id, want, L, scope) {   // scope: overrides the picked Scope (09-Dec-2026: GRT cards = territory 2 only)
     var c = cardOf(id), lv = L === "CLUSTER" ? "CLUSTER" : "ZONE", sc0 = scope !== undefined ? scope : st.scope;
-    if ((sc0[0] === "S" || L === "STATE") && levelsOf(c).indexOf("STORE") >= 0) return packStore(c, want, L);
+    if ((sc0[0] === "S" || sc0[0] === "C" || sc0[0] === "P" || L === "STATE" || L === "STORE") && levelsOf(c).indexOf("STORE") >= 0) return packStore(c, want, L);
+    if (sc0[0] === "P") return Promise.reject(new Error("This report has no store-wise sheet: pick a cluster or zone."));
     // 10-Dec-2026 (user): active stores only - a report with a store sheet is summed from it (closed stores left out);
     // when that sheet lacks a column the zone / cluster sheet is used as before (it cannot leave out a closed store)
     if (scope === undefined && levelsOf(c).indexOf("STORE") >= 0)
       return packStore(c, want, L, true).catch(function (e) { if (e && e.fallback) return packZone(); throw e; });
     return packZone();
-    function packZone() { return Promise.all([load(c, "ZONE"), lv === "ZONE" ? null : load(c, lv)]).then(function (ms) {
+    function packZone() { return Promise.all([load(c, sc0[0] === "C" && src(c, "CLUSTER") ? "CLUSTER" : "ZONE"), lv === "ZONE" ? null : load(c, lv)]).then(function (ms) {
       var m = ms[0], mb = ms[1] || ms[0];
       if (!m) throw new Error("No zone view.");
       function cols(mm) {
@@ -1009,11 +1055,12 @@
       if (sc[0] === "S") throw new Error("State view: this report has no store-wise sheet, so it can't be cut by state. Pick TOTAL or a zone.");
       function inSc(mm, r) {
         if (!sc) return true;
+        if (sc[0] === "C") return mm.cc >= 0 && norm(r[mm.cc]) === v;
         var z = mm.zc >= 0 ? norm(r[mm.zc]) : "";
         if (!z && mm.tc >= 0 && sc[0] === "T") return norm(r[mm.tc]) === v;
         return sc[0] === "T" ? z.indexOf(v + "-") === 0 : z === v;
       }
-      var body = m.rows.filter(function (r) { return !isTot(m, r) && m.zc >= 0 && norm(r[m.zc]) && inSc(m, r); });
+      var body = m.rows.filter(function (r) { return !isTot(m, r) && (m.zc >= 0 && norm(r[m.zc]) || sc[0] === "C") && inSc(m, r); });
       var t = !sc ? (m.rows.filter(function (r) { return isTot(m, r); })[0] || m.sub) : null;
       var kc = lv === "CLUSTER" ? mb.cc : mb.zc;
       var rows = kc < 0 ? [] : mb.rows.filter(function (r) { return !isTot(mb, r) && norm(r[kc]) && inSc(mb, r); })
@@ -1112,7 +1159,7 @@
       var d = r[0].data || {}, at = r[1], hasMap = Object.keys(at).length > 0;   // no RXL / MRST access: every store counts (no split)
       return { date: d.date, raw: (d.stores || []).map(function (s) {
         var k = upper(s.ST_CD || s.STORE_CODE || s.ST || s.PLANT), a = at[k] || {};
-        return { s: s, code: k, zone: a.zone || "", state: a.state || "", cluster: a.cluster || "", slab: a.slab || "", ssn: norm(s.SSN),
+        return { s: s, code: k, zone: a.zone || "", state: a.state || "", cluster: a.cluster || "", slab: a.slab || "", ssn: norm(s.SSN), sc: norm(s.SC),
                  known: (!hasMap || !!at[k]) && (!ACTIVE || !!ACTIVE[k]) };   // 10-Dec-2026: active stores only
       }) };
     })).catch(function () { delete SAGG[url]; });
@@ -1131,6 +1178,9 @@
     var desg = (q.match(/^(SM|ASM|FM|DCH|LP) (VACANT|JOINED|SEPERATED)$/) || []);
     if (q === "GRT BGT VS ACT") return { k: "grtbgt", per: per };   // 10-Dec-2026 (user): back to SAP 0005, season S, 01-date BGT (grtbgt_prodx = the retail app version, kept)
     if (q === "0005 HU MADE VS DISPATCHED") return { k: "grt2", per: per };
+    if (q === "STAFF DRESS") return { k: "sdress", per: per };
+    if (q === "BARCODE ISSUE") return { k: "bci", per: per };
+    if (q === "MERCHANDISE ISSUES") return { k: "miss", per: per };
     var hg = /^MANPOWER (SHORT \/ EXCESS|SHORTAGE|JOINED|SEPARATED)$/.exec(q);
     if (hg) return { k: "hrgrp", what: hg[1] === "SHORT / EXCESS" ? "VACANT" : hg[1], per: per };
     if (q === "L7D-HIGH STR C-ART") return { k: "cstr", per: "L7D" };
@@ -1162,7 +1212,12 @@
       : "No source found for '" + q + "' in Snowflake, the retail app (Karma) or V2Pulse. Tell me where the team records it (app screen, checklist or sheet) and I'll trace it." };
     return { k: "pending", why: "No source mapped yet." };
   }
-  function kpiLevels(x) {
+  function kpiLevels(x) {   // 17-Dec-2026: the card's breakdowns less the levels above the picked filter; a cluster / store adds STORE
+    var lv = kpiLevels0(x).filter(function (l) { return !lvHidden(l); }), sc = st.scope[0];
+    if ((sc === "C" || sc === "P") && lv.indexOf("STORE") < 0 && kpiLevels0(x).length) lv.push("STORE");
+    return lv;
+  }
+  function kpiLevels0(x) {
     var o = kpiOf(x);
     switch (o.k) {
       case "sale": return st.month ? ST3.concat(["SLAB"]) : ST3.concat(["SSN", "SLAB"]);
@@ -1182,6 +1237,9 @@
       case "gap": return ["GAP REPORT"].concat(ST3);
       case "cctv": case "cctvm": return ["ZONE", "CLUSTER", "STATE", "STORE"];
       case "mclose": case "score": return ["ZONE", "CLUSTER", "STATE", "STORE"];
+      case "sdress": return ["ZONE", "STATE", "CLUSTER", "STORE"];
+      case "bci": return ["ZONE", "STATE", "CLUSTER", "STORE"];
+      case "miss": return ["ZONE", "STATE", "CLUSTER", "STORE", "SUB CAT"];   // 23-Dec-2026 (user): SUB CAT tab after STORE
       case "v02": return ["ZONE", "STATE", "CLUSTER", "SSN", "STORE"];
       case "mgrsc": return ["ROLE", "MANAGER", "ZONE", "CLUSTER", "STATE"];
       case "pending": return [];
@@ -1240,6 +1298,82 @@
                    rows: srt(v.rows.map(function (r) { var s = cnt.by[r[0]] || 0, q = r[1], a = q.R || 0; return [r[0], [s, a, Math.max(0, s - a), dv(a, s), q.SCN ? q.ACT_SUM / q.SCN / 100 : null]]; })),
                    page: "",
                    note: "Store wise: BGT = stores in scope; ACT = stores with the retail app checklist 'STORE SCORECARD REVIEW' done this month (" + mon + "). Ach % = ACT / BGT. Avg score = ACT score after CM review, out of 100." });
+    });
+  }
+  // 21-Dec-2026 STAFF DRESS: retail app checklist DAILY ATTENDANCE SUMMURY (store, daily) dress answers. TD = the latest day 100+ stores
+  // filled; MTD sums staff-days from the 1st. Every store of the scope is in the BGT, also those that filled nothing. Same figures as the
+  // STAFF DRESS report (/ro-card/sdress, rocards.py).
+  function kDress(o, L, done) {
+    var td = o.per === "TD", F = ["UNIF_BGT", "DRESS_AVL", "PRES", "IN_UNIF", "WO_UNIF", "MG_UNIF_BGT", "MG_UNIF_ACT", "MG_IN_UNIF"], MF = ["PRES", "IN_UNIF", "WO_UNIF", "MG_IN_UNIF"];
+    var pick = function (s) { var r = { F: n(s.TD_F) || 0, MF: n(s.MTD_F) || 0 }; F.forEach(function (f) { r["T_" + f] = n(s["TD_" + f]) || 0; }); MF.forEach(function (f) { r["M_" + f] = n(s["MTD_" + f]) || 0; }); return r; };
+    return Promise.all([storeAgg("/api/v1/retail-ops-dashboard/sdress", pick, L), storeCount(L)]).then(function (a) {
+      var v = a[0], t = v.tot, cnt = a[1], ST = cnt.tot, days = v.date ? Number(String(v.date).slice(8, 10)) : 0;
+      var got = {}; v.rows.forEach(function (r) { got[r[0]] = r[1]; });
+      var keys = Object.keys(cnt.by).sort(function (x, y) { return x.localeCompare(y, "en", { numeric: true }); });
+      var day = v.date ? String(v.date).slice(0, 10) : "-";
+      if (td) return done({
+        tiles: [["STORES FILLED", t.F || 0, "n"], ["OF STORES", ST, "n"], ["UNIFORM BGT", t.T_UNIF_BGT || 0, "n"], ["DRESS AVAILABLE", t.T_DRESS_AVL || 0, "n"],
+                ["DRESS AVL %", dv(t.T_DRESS_AVL, t.T_UNIF_BGT), "p"], ["PRESENT STAFF", t.T_PRES || 0, "n"], ["IN UNIFORM", t.T_IN_UNIF || 0, "n"],
+                ["WITHOUT UNIFORM", t.T_WO_UNIF || 0, "n"], ["IN UNIFORM %", dv(t.T_IN_UNIF, t.T_PRES), "p"]],
+        ach: dv(t.T_IN_UNIF, t.T_PRES),
+        head: ["STORES", "FILLED", "UNIF BGT", "DRESS AVL", "AVL %", "PRESENT", "IN UNIF", "W/O UNIF", "IN UNIF %"], kinds: ["n", "n", "n", "n", "p", "n", "n", "n", "p"],
+        rows: keys.map(function (k) { var q = got[k] || {}; return [k, [cnt.by[k] || 0, q.F || 0, q.T_UNIF_BGT || 0, q.T_DRESS_AVL || 0, dv(q.T_DRESS_AVL, q.T_UNIF_BGT),
+                                                                         q.T_PRES || 0, q.T_IN_UNIF || 0, q.T_WO_UNIF || 0, dv(q.T_IN_UNIF, q.T_PRES)]]; }),
+        note: "TD " + day + ": retail app checklist DAILY ATTENDANCE SUMMURY, filled by each store daily (staff dress questions from 23-Nov-2026). Uniform BGT = 2 per staff as per hierarchy; dress available = the store's count; IN UNIFORM % = staff in uniform / present staff. TD = the latest day at least 100 stores filled." });
+      var bgt = ST * days;
+      return done({
+        tiles: [["STORE-DAYS FILLED", t.MF || 0, "n"], ["OF STORE-DAYS", bgt, "n"], ["FILLED %", dv(t.MF, bgt), "p"], ["PRESENT STAFF-DAYS", t.M_PRES || 0, "n"],
+                ["IN UNIFORM STAFF-DAYS", t.M_IN_UNIF || 0, "n"], ["WITHOUT UNIFORM STAFF-DAYS", t.M_WO_UNIF || 0, "n"], ["IN UNIFORM %", dv(t.M_IN_UNIF, t.M_PRES), "p"]],
+        ach: dv(t.M_IN_UNIF, t.M_PRES),
+        head: ["STORE-DAYS", "FILLED", "FILLED %", "PRESENT", "IN UNIF", "W/O UNIF", "IN UNIF %"], kinds: ["n", "n", "p", "n", "n", "n", "p"],
+        rows: keys.map(function (k) { var q = got[k] || {}, b = (cnt.by[k] || 0) * days; return [k, [b, q.MF || 0, dv(q.MF, b), q.M_PRES || 0, q.M_IN_UNIF || 0, q.M_WO_UNIF || 0, dv(q.M_IN_UNIF, q.M_PRES)]]; }),
+        note: "MTD: the 1st of the month to " + day + ", retail app checklist DAILY ATTENDANCE SUMMURY. Store-days = stores x days; staff-days = the daily present / in-uniform counts added up. IN UNIFORM % = in-uniform staff-days / present staff-days." });
+    });
+  }
+  // 22-Dec-2026 BARCODE ISSUE: retail app Barcode Issue requests (copied every 2 hours) by the IST day raised - TD = today, MTD = the 1st
+  // to today - and the step each request is at now, as the app's Reports page tiles. Same figures as the BARCODE ISSUE report
+  // (/barcode-issue-report, bci.py) for the same dates and filter. ACH % = closed / raised.
+  function kBci(o, L, done) {
+    var P = o.per === "TD" ? "TD_" : "MTD_", F = ["T", "NBC", "WBC", "BIL", "SM", "LP", "AUD", "PAS", "INV", "CLO", "RET", "REJ"];
+    var pick = function (s) { var r = {}; F.forEach(function (f) { r[f] = n(s[P + f]) || 0; }); return r; };
+    return storeAgg("/api/v1/retail-ops-dashboard/bci", pick, L).then(function (v) {
+      var t = v.tot, day = v.date ? String(v.date).slice(0, 10) : "";
+      var frm = day ? (o.per === "TD" ? day : day.slice(0, 8) + "01") : "";
+      return done({
+        tiles: [["RAISED", t.T || 0, "n"], ["NBC", t.NBC || 0, "n"], ["WBC", t.WBC || 0, "n"], ["BILLING", t.BIL || 0, "n"],
+                ["WAITING SM/ASM", t.SM || 0, "n"], ["WAITING LP", t.LP || 0, "n"], ["WAITING AUDIT", t.AUD || 0, "n"], ["BARCODE PASTING", t.PAS || 0, "n"],
+                ["WAITING INVENTORY", t.INV || 0, "n"], ["CLOSED", t.CLO || 0, "n"], ["SENT BACK", t.RET || 0, "n"], ["REJECTED", t.REJ || 0, "n"]],
+        ach: dv(t.CLO, t.T),
+        head: ["RAISED", "NBC", "WBC", "BILLING", "WAIT SM/ASM", "WAIT AUDIT", "PASTING", "WAIT INV", "CLOSED", "REJECTED"],
+        kinds: ["n", "n", "n", "n", "n", "n", "n", "n", "n", "n"],
+        rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.T || 0, q.NBC || 0, q.WBC || 0, q.BIL || 0, q.SM || 0, q.AUD || 0, q.PAS || 0, q.INV || 0, q.CLO || 0, q.REJ || 0]]; })
+          .sort(function (a, b) { return b[1][0] - a[1][0]; }),
+        page: "/barcode-issue-report?tab=ALL" + (frm ? "&frm=" + frm + "&to=" + day : ""),
+        note: (o.per === "TD" ? "TD " + day : "MTD: the 1st of the month to " + day) + ": barcode issue requests raised in the retail app (Barcode Issue module, " +
+              "copied every 2 hours), by the step each is at now - the app's Reports page tiles. NBC = non barcode, WBC = wrong barcode, BILLING = POS not scan article. " +
+              "ACH % = closed / raised. Active stores only." });
+    });
+  }
+  // 23-Dec-2026 MERCHANDISE ISSUES: the Karma issues that went to B&M SUPPORT (Central > KARMA > All Issues, copy daily ~04:00 IST) by the
+  // day created - TD = the copy's latest day, MTD = the 1st to TD - and their status now. Same figures as the MERCHANDISE ISSUES report
+  // (/merch-issues-report, miss.py) for the same dates and filter, active stores only. ACH % = completed / raised.
+  function kMiss(o, L, done) {
+    var P = o.per === "TD" ? "TD_" : "MTD_", F = ["T", "PEN", "WIP", "DONE", "OVA"];
+    var pick = function (s) { var r = {}; F.forEach(function (f) { r[f] = n(s[P + f]) || 0; }); return r; };
+    return storeAgg("/api/v1/retail-ops-dashboard/miss", pick, L).then(function (v) {
+      var t = v.tot, day = v.date ? String(v.date).slice(0, 10) : "";
+      var frm = day ? (o.per === "TD" ? day : day.slice(0, 8) + "01") : "";
+      return done({
+        tiles: [["RAISED", t.T || 0, "n"], ["PENDING", t.PEN || 0, "n"], ["IN PROGRESS", t.WIP || 0, "n"], ["COMPLETED", t.DONE || 0, "n"],
+                ["OVERAGED (>2 DAYS)", t.OVA || 0, "n"], ["DONE %", dv(t.DONE, t.T), "p"]],
+        ach: dv(t.DONE, t.T),
+        head: ["RAISED", "PENDING", "IN PROGRESS", "COMPLETED", "OVERAGED", "DONE %"], kinds: ["n", "n", "n", "n", "n", "p"],
+        rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.T || 0, q.PEN || 0, q.WIP || 0, q.DONE || 0, q.OVA || 0, dv(q.DONE, q.T)]]; })
+          .sort(function (a, b) { return b[1][0] - a[1][0]; }),
+        page: "/merch-issues-report?view=" + (L === "STORE" ? "STORE" : "HO") + (frm ? "&frm=" + frm + "&to=" + day : ""),
+        note: (o.per === "TD" ? "TD " + day : "MTD: the 1st of the month to " + day) + ": Karma issues raised to B&M SUPPORT (Central > KARMA > All Issues, " +
+              "Karma copy daily ~04:00 IST, so TD = the copy's latest day), by their status now. OVERAGED = pending / in progress and older than 2 days. " +
+              "ACH % = completed / raised. SUB CAT = the issue's sub-category in Karma. Active stores only (issues raised by a non-store code are in the report as NON-STORE)." });
     });
   }
   // ── 08-Dec-2026 sale cards (RXL, last year = same weekday, 364 days back)
@@ -1314,10 +1448,18 @@
         note: "Stores grouped by MTD sale per sq ft per day (slabs < 20, 20-30, 30-40, 40+). STR % = MRST sell-through of the latest day (STR numerator / denominator summed). ACH % = RXL MTD achievement." });
     });
   }
+  var RCARD = { cart: "cart", v01: "v01", grt2: "prd0005", v02: "v02", v01prod: "v01prod", grtbgt: "grtbgt", score: "score", mgrsc: "mgrsc", sdress: "sdress" };
   function kpiEval(x, L) {
     var o = kpiOf(x), per = o.per, levels = kpiLevels(x);
     L = levels.indexOf(L) >= 0 ? L : defLevel(x, levels);
-    function done(r) { r.levels = levels; r.lvl = L; var nt = lvNote(x, levels); if (nt) r.note = (r.note ? r.note + " " : "") + nt; return r; }
+    function done(r) {
+      r.levels = levels; r.lvl = L; var nt = lvNote(x, levels); if (nt) r.note = (r.note ? r.note + " " : "") + nt;
+      // 17-Dec-2026: cards without a report of their own open their Retail Ops card report (/ro-card/<card>, rocards.py) at this level
+      var rc = o.k === "stock" ? "stock" + o.sloc : RCARD[o.k];
+      if (!r.page && !r.pending && rc) r.page = "/ro-card/" + rc + "?sheet=" + (o.k === "sdress" ? "STORE"   // 22-Dec-2026: STAFF DRESS DETAILS (STORE SUMMARY + STAFF WISE)
+        : ["TERRITORY", "ZONE", "CLUSTER", "STORE"].indexOf(L) >= 0 ? L : "ZONE");
+      return r;
+    }
     var ly = per === "TD" ? "LYSD" : "LYSP";
     if (o.k === "pending") return Promise.resolve(done({ pending: o.why }));
     if (o.k === "saleday" || o.k === "grow" || o.k === "psf" || o.k === "slab") return kSale2(o, L, done);
@@ -1427,7 +1569,7 @@
       });
     }
     if (o.k === "hrgrp" && o.what === "SHORTAGE") {   // 08-Dec-2026: per store BGT - ACT where short, summed (an excess elsewhere does not offset it)
-      var SD = [["SM", "SM"], ["ASM", "ASM"], ["FM", "FM"], ["DCH", "DC HEAD"], ["LP", "LP"], ["TOTAL", "TOTAL"]], sw = {};
+      var SD = [["SM", "SM"], ["ASM", "ASM"], ["FM", "FM"], ["DCH", "DC HEAD"], ["LP", "LP"], ["TOTAL", "TOTAL STAFF AS PER SEAT MASTER"]], sw = {};
       SD.forEach(function (g, i) { sw["b" + i] = "HIERARCHY BGT VS ACT / " + g[1] + " / BGT"; sw["a" + i] = "HIERARCHY BGT VS ACT / " + g[1] + " / ACT"; });
       var hc = cardOf("hrd");
       return Promise.all([load(hc, "STORE"), storeMap()]).then(function (r) {
@@ -1472,7 +1614,7 @@
     if (o.k === "hrgrp" && o.what === "VACANT") {   // one card: BGT / ACT / SHORT / EXCESS per designation (HR Dashboard hierarchy BGT vs ACT)
       // 10-Dec-2026 (user): SHORT and EXCESS shown apart (tiles + grid columns), worked out store by store: a store's short is not offset by another's excess
       var DG = [["NON-MGMT", null], ["SM", "SM"], ["ASM", "ASM"], ["FM", "FM"], ["DCH", "DC HEAD"], ["LP", "LP"]], hw = {};
-      hw.b = "HIERARCHY BGT VS ACT / TOTAL / BGT"; hw.a = "HIERARCHY BGT VS ACT / TOTAL / ACT";
+      hw.b = HRTOT + " / BGT"; hw.a = HRTOT + " / ACT";
       DG.forEach(function (g, i) { if (g[1]) { hw["b" + i] = "HIERARCHY BGT VS ACT / " + g[1] + " / BGT"; hw["a" + i] = "HIERARCHY BGT VS ACT / " + g[1] + " / ACT"; } });
       var hcard = cardOf("hrd");
       return Promise.all([loadStoreAll(hcard), storeMap(), bundle()]).then(function (r) {
@@ -1587,8 +1729,8 @@
         gw[s[1] + "B"] = b + "BGT"; gw[s[1] + "P"] = b + "TD / PLAN"; gw[s[1] + "T"] = b + "TD / ACT"; gw[s[1] + "M"] = b + "MTD / ACT"; gw[s[1] + "L"] = b + "BALANCE QTY"; gw[s[1] + "Q"] = b + "MTD / PLAN";
       });
       // 09-Dec-2026 (user): territory 2 only. TOTAL -> T2; a T1 territory / zone has nothing to show; a T2 zone stays as picked
-      var gsc = st.scope || "T:T2";
-      if ((gsc[0] === "T" && gsc !== "T:T2") || (gsc[0] === "Z" && gsc.indexOf("Z:T2-") !== 0))
+      var gsc = st.scope || "T:T2", gz = scopeZone();
+      if ((gsc[0] === "T" && gsc !== "T:T2") || ((gsc[0] === "Z" || gsc[0] === "C" || gsc[0] === "P") && gz.indexOf("T2-") !== 0))
         return Promise.reject(new Error("GRT BGT VS ACT is for territory 2 stores only: pick TOTAL, TERRITORY T2 or a T2 zone."));
       // 10-Dec-2026 (user): STORE tab = the report's store sheet (MAIN, one row per store, 200 a page), T2 stores of the scope
       function grtStores() {
@@ -1607,7 +1749,9 @@
           Object.keys(gw).forEach(function (k) { ix[k] = ci(gw[k]); });
           if (sc < 0 || tc < 0) throw new Error("Productivity report store sheet: store code or territory column not found.");
           return all.filter(function (r) {
-            return norm(r[sc]) && up(norm(r[tc])) === "T2" && (gsc[0] !== "Z" || up(norm(r[zc])) === up(gsc.slice(2)));
+            var a = HFAT[up(norm(r[sc]))] || {};
+            return norm(r[sc]) && up(norm(r[tc])) === "T2" && (gsc[0] !== "Z" || up(norm(r[zc])) === up(gsc.slice(2))) &&
+                   (gsc[0] !== "C" || a.cluster === gsc.slice(2)) && (gsc[0] !== "P" || up(norm(r[sc])) === up(gsc.slice(2)));
           }).map(function (r) {
             var o = {}; Object.keys(ix).forEach(function (k) { o[k] = ix[k] >= 0 ? n(r[ix[k]]) : null; });
             return [sname(r[sc], nc >= 0 ? r[nc] : ""), o];
@@ -1666,7 +1810,7 @@
       var D = o.d === "DCH" ? "DC HEAD" : o.d, MG = ["SM", "ASM", "FM", "LP", "DC HEAD"], want = {};
       if (D) { want.b = "HIERARCHY BGT VS ACT / " + D + " / BGT"; want.a = "HIERARCHY BGT VS ACT / " + D + " / ACT"; }
       else {
-        want.b = "HIERARCHY BGT VS ACT / TOTAL / BGT"; want.a = "HIERARCHY BGT VS ACT / TOTAL / ACT";
+        want.b = HRTOT + " / BGT"; want.a = HRTOT + " / ACT";
         MG.forEach(function (g, i) { want["b" + i] = "HIERARCHY BGT VS ACT / " + g + " / BGT"; want["a" + i] = "HIERARCHY BGT VS ACT / " + g + " / ACT"; });
       }
       var bg = function (b) { var s = b.b; if (!D) MG.forEach(function (g, i) { s -= b["b" + i] || 0; }); return s; };
@@ -1740,6 +1884,9 @@
       });
     }
     if (o.k === "mclose" || o.k === "score") return kMonth(o, L, done);
+    if (o.k === "sdress") return kDress(o, L, done);
+    if (o.k === "bci") return kBci(o, L, done);
+    if (o.k === "miss") return kMiss(o, L, done);
     if (o.k === "cctv_old") {
       if (o.month) return Promise.resolve(done({ pending: "CCTV C-grade month wise: the CCTV report keeps the current month only (weekly grades), so month-on-month counts are not available yet." }));
       return load(cardOf("cctv"), "ZONE").then(function (m) {
@@ -1911,6 +2058,12 @@
       if (hd.length >= 4) { hd[1].textContent = fyl(fy0 === null ? null : fy0 - 1) + " SALE"; hd[2].textContent = fyl(fy0 === null ? null : fy0 - 1) + " SALE (YTD)"; hd[3].textContent = fyl(fy0) + " SALE (YTD)"; }
       var lyS = String(rc.__lyTo || ""), lyTo = lyS.length >= 10 ? Number(lyS.slice(8, 10)) + "-" + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(lyS.slice(5, 7)) - 1] + "-" + lyS.slice(0, 4) : "";
       var gy = gr(s.YTD_ACTUAL, s.LFYTD_ACTUAL);
+      var ytdMon = null;   // months from the FY start (1-Apr) to the TD date, the TD month counted as days / days in month
+      if (dt.length >= 10 && fy0 !== null) {
+        var dy = Number(dt.slice(0, 4)), dm = Number(dt.slice(5, 7)), dd = Number(dt.slice(8, 10)), dim = new Date(Date.UTC(dy, dm, 0)).getUTCDate();
+        ytdMon = (dy * 12 + dm) - (fy0 * 12 + 4) + dd / dim;
+        if (!(ytdMon > 0)) ytdMon = null;
+      }
       // 14-Dec-2026 (user): last FY's sale to the same date after last FY's full year; the sq ft line under TOTAL STORES;
       // 15-Dec-2026 (user, point 9): PSF = the period's figure - MTD (YTD) sale / store sq ft, stores with a known area; not per day
       var v = [[n2, "n", "<b>OLD " + kfmt(old, "n") + "</b> · <b>NEW " + kfmt(nw, "n") + "</b>" + (nod ? " · " + nod + " no opening date" : "") + "<br>" +
@@ -1919,7 +2072,9 @@
                [s.LFYTD_ACTUAL, "m", "1-Apr-" + (fy0 === null ? "" : fy0 - 1) + " to " + esc(lyTo) + ", same dates last FY"],
                [s.YTD_ACTUAL, "m", "1-Apr to " + esc(dt) + (gy === null ? "" : ' · <b class="' + ktone(gy, "g") + '">' + kfmt(gy, "g") + "</b> vs LY same dates")],
                [dv(pm.ms, pm.a), "n", "MTD sale / sq ft (1st of the month to " + esc(dt) + ")"],
-               [dv(pm.ys, pm.a), "n", "YTD sale / sq ft (1-Apr to " + esc(dt) + ")"],
+               // 22-Dec-2026 (user: "this card display MTD data not YTD and MTD in the sense MTD avg"): YTD PSF = a month's average, comparable
+               // with MTD PSF: YTD sale / sq ft / months from 1-Apr (whole months + the TD month's days / its days in month, e.g. 8 + 21/31)
+               [ytdMon ? dv(pm.ys, pm.a * ytdMon) : null, "n", "avg per month: YTD sale / sq ft / " + (ytdMon ? (Math.round(ytdMon * 100) / 100) : "–") + " months (1-Apr to " + esc(dt) + ")"],
                [s.MTD_GM, "m", "GM " + kfmt(dv(s.MTD_GM, s.MTD_ACTUAL), "p") + " of MTD sale " + kfmt(s.MTD_ACTUAL, "m")]];
       Array.prototype.forEach.call(el.children, function (t, i) {
         t.querySelector(".v").innerHTML = v[i][0] === null || v[i][0] === undefined ? '<span class="dash">–</span>' : kfmt(v[i][1] === "n" && v[i][0] % 1 ? Math.round(v[i][0] * 100) / 100 : v[i][0], v[i][1]);
@@ -1936,7 +2091,7 @@
     vis.forEach(function (x) { vno[x[0]] = 1; });
     var tiles = [{ k: "", label: "ALL KPI", n: XL.length }].concat(KRAS.map(function (k) { return { k: k, label: k, n: XL.filter(function (x) { return x[1] === k; }).length }; }));
     var filtered = !!(kst.kra || st.q || st.g);
-    box.innerHTML = '<div class="tiles kstat" id="kstat" aria-label="Store summary">' + ["TOTAL STORES", "LAST FY SALE", "LAST FY SALE (YTD)", "THIS FY SALE", "MTD PSF", "YTD PSF", "MTD GM"].map(function (k) {
+    box.innerHTML = '<div class="tiles kstat" id="kstat" aria-label="Store summary">' + ["TOTAL STORES", "LAST FY SALE", "LAST FY SALE (YTD)", "THIS FY SALE", "MTD PSF", "YTD AVG PSF / MONTH", "MTD GM"].map(function (k) {
         return '<div class="tile"><span class="k">' + k + '</span><span class="v">…</span><span class="s">&nbsp;</span></div>'; }).join("") + "</div>" +
       '<div class="sec-h"><h2>OPS KPI · 1 PAGE</h2><span>' + vis.length + " of " + XL.length + " KPI · scope " + esc(scopeName()) + (st.month ? " · <b>" + esc(dayLab(st.month)) + "</b> (TD = that day, MTD = the 1st of its month to that day; only sale cards keep day-wise history)" : "") + "</span></div>" +
       '<div class="kbar"><div class="seg" id="kkra" role="group" aria-label="Sub department">' + tiles.map(function (t) {
@@ -2191,7 +2346,8 @@
       var bag = terr ? TS : ZS; if (!bag[v]) { bag[v] = 1; add = true; }
     });
     if (!add) return;
-    var sel = document.getElementById("scope"), cur = sel.value;
+    var sel = document.getElementById("scope"); if (!sel) return;
+    var cur = sel.value;
     function opts(bag, p, lab) {
       var ks = Object.keys(bag).sort(function (a, b) { return a.localeCompare(b, "en", { numeric: true }); });
       var one = lab === "TERRITORIES" ? "TERRITORY" : lab === "STATES" ? "STATE" : "ZONE";
@@ -2208,7 +2364,10 @@
   function openDlg(c) {
     if (!c.__g) return;
     D.c = c; D.sort = null;
-    var lv = levelsOf(c), want = st.scope.slice(0, 2) === "T:" ? "ZONE" : st.scope ? (lv.indexOf("CLUSTER") >= 0 ? "CLUSTER" : "ZONE") : baseLevel(c);
+    var lv0 = levelsOf(c), lv = lv0.filter(function (l) { return !lvHidden(l); }), sk = st.scope[0];
+    if (!lv.length) lv = lv0;
+    var want = sk === "T" ? "ZONE" : sk === "Z" ? (lv.indexOf("CLUSTER") >= 0 ? "CLUSTER" : "STORE") : sk === "C" || sk === "P" ? "STORE" : baseLevel(c);
+    if (lv.indexOf(want) < 0) want = lv[0];
     D.lvl = st.__dl || (lv.indexOf(want) >= 0 ? want : baseLevel(c));
     var gs = (c.__shown && c.__shown.length ? c.__shown : c.__g).filter(function (g) { return !g.list; });
     if (!gs.length) gs = c.__g;
@@ -2242,11 +2401,23 @@
       if (!g) { box.innerHTML = '<div class="msg">' + esc(gsel.label) + " is not on the " + esc(D.lvl.toLowerCase()) + " wise sheet. Pick another level or group.</div>"; return; }
       var mets = gsel.mets.length && gsel.all ? g.mets.filter(function (x) { return gsel.mets.some(function (y) { return y.label === x.label; }); }) : g.mets;
       var rows = rowsOf(m, g.split !== undefined ? g : null), f = null;
-      if (st.scope && !c.noscope) {   // the picked territory / zone: its rows (TOTAL kept when the sheet has the scope column)
-        var v = st.scope.slice(2), T = st.scope[0] === "T", col = T ? (m.tc >= 0 ? m.tc : m.zc) : m.zc;
-        if (col >= 0) {
-          rows = rows.filter(function (r) { var x = norm(r[col]); return isTot(m, r) || (T && col === m.zc ? x.indexOf(v + "-") === 0 : x === v); });
-          if (!(T && col === m.zc)) { f = {}; f[col] = [v]; }
+      if (st.scope && !c.noscope) {   // the picked territory / zone / cluster / store: its rows (TOTAL kept); 17-Dec-2026: cluster and store,
+        // a row placed by its own zone / cluster column, else by its store code on the store master
+        var v = st.scope.slice(2), K = st.scope[0], scc = -1;
+        m.lab.forEach(function (k) { if (scc < 0 && SCD0.test(up(norm(m.cols[k].name)))) scc = k; });
+        if (m.tc >= 0 || m.zc >= 0 || m.cc >= 0 || scc >= 0) {
+          rows = rows.filter(function (r) {
+            if (isTot(m, r)) return true;
+            var code = scc >= 0 ? up(norm(r[scc])) : "", a = code ? HFAT[code] || {} : {};
+            var z = m.zc >= 0 ? norm(r[m.zc]) : norm(a.zone), cl = m.cc >= 0 ? norm(r[m.cc]) : norm(a.cluster);
+            if (K === "T") return m.tc >= 0 ? norm(r[m.tc]) === v : z.indexOf(v + "-") === 0;
+            if (K === "Z") return z === v;
+            if (K === "C") return cl === v;
+            if (K === "P") return code === up(v);
+            return K === "S" ? up(a.state) === up(v) : true;
+          });
+          var fc = K === "T" ? m.tc : K === "Z" ? m.zc : K === "C" ? m.cc : K === "P" ? scc : -1;
+          if (fc >= 0) { f = {}; f[fc] = [v]; }
         }
       }
       var tot = rows.filter(function (r) { return isTot(m, r); }), body = rows.filter(function (r) { return !isTot(m, r); });
@@ -2314,7 +2485,29 @@
     try { localStorage.setItem("rodash-theme", t); } catch (e) { /* no storage */ }
     themeBtn();
   });
-  document.getElementById("scope").addEventListener("change", function (e) { st.scope = e.target.value; render(); });
+  // 17-Dec-2026 (user): Territory / Zone / Cluster / Store filters instead of the Scope and Sort lists. Each list holds what the one above
+  // allows (from the store master, active stores); the deepest pick is the scope every card follows.
+  var HF = { T: "", Z: "", C: "", P: "" }, HFAT = {};
+  function scopeZone() {   // the zone of the picked zone / cluster / store ("" for TOTAL or a territory)
+    var k = st.scope[0], v = st.scope.slice(2);
+    if (k === "Z") return v;
+    if (k === "C") { for (var c in HFAT) if (HFAT[c].cluster === v) return HFAT[c].zone || ""; return ""; }
+    return k === "P" ? ((HFAT[up(v)] || {}).zone || "") : "";
+  }
+  // 17-Dec-2026: the lists, cascade and auto-fill are the shared component /theme/hier-filter.js (the same on every Retail Operations
+  // report); this page keeps HFAT (its store map) for its own figures and follows the pick. The pick is remembered for the browser
+  // tab and kept in the address (?h=), so a report opened from here opens on the same Territory / Zone / Cluster / Store.
+  function hfApply(sc) {
+    var p = window.HierFilter ? HierFilter.picks() : HF;
+    HF.T = p.T; HF.Z = p.Z; HF.C = p.C; HF.P = p.P;
+    if (sc === st.scope) return;
+    st.scope = sc || ""; KLV = {}; render();
+  }
+  (function () {
+    Promise.all([storeMap(), bundle()]).then(function (r) { HFAT = r[0] || {}; }).catch(function () {});
+    if (!window.HierFilter) return;
+    HierFilter.mount(null, { ids: { T: "fT", Z: "fZ", C: "fC", P: "fP" }, onChange: hfApply }).then(hfApply);
+  })();
   (function () {   // 10-Dec-2026: Sort control - every card grid (a heading click on a card overrides it for that card)
     var ss = document.getElementById("ksort"); if (!ss) return;
     ss.addEventListener("change", function () { st.sort = ss.value; KSORT = {}; XL.forEach(function (x) { if (document.querySelector('.kpi[data-no="' + x[0] + '"]')) kfill(x); }); });
@@ -2332,8 +2525,19 @@
       Object.keys(CACHE).forEach(function (k) { if (k.indexOf("v:rxl") === 0) delete CACHE[k]; });
       render();
     }
-    inp.addEventListener("change", function () { if (!inp.value) inp.value = yday; apply(inp.value); });
-    bundle().then(function (b) { live = ((b.rxl || {}).date) || ""; apply(inp.value); }).catch(function () {});
+    var hint = document.getElementById("rdate-hint"), picked = false;
+    inp.addEventListener("change", function () { picked = true; if (hint) hint.textContent = ""; if (!inp.value) inp.value = yday; apply(inp.value); });
+    bundle().then(function (b) {
+      live = ((b.rxl || {}).date) || "";
+      // 16-Dec-2026 (user: blank page in the morning): yesterday's sale reaches Snowflake later in the day; until then the page opens on the
+      // latest day that has sale and says so (a date the user picks is kept as it is)
+      if (!picked && live && /^\d{4}-\d{2}-\d{2}$/.test(live) && live < inp.value) {
+        if (hint) hint.textContent = Number(yday.slice(8, 10)) + "-" + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(yday.slice(5, 7)) - 1] +
+          " sale not loaded yet · showing the latest day";
+        inp.value = live;
+      }
+      apply(inp.value);
+    }).catch(function () {});
   })();
   document.getElementById("gf").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-g]"); if (!b) return;

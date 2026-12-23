@@ -90,6 +90,15 @@ def _sum_columns():
     cols += [_c(n, "num", ["ALL BGV CANDIDATES"]) for n, _x in _SA]
     for i, c in enumerate(cols):
         c["col"] = "C%03d" % (i + 1)
+    # 16-Dec-2026 (V64150, Retail Support SUMMARY tabs: KPI tiles over the table - pulse/rsmp/rs-grid.js, from the TOTAL row)
+    tiles = {("BGV GAP CANDIDATES", "TOTAL GAP"): "BGV GAP", ("BGV GAP CANDIDATES", "SM"): "GAP · SM",
+             ("BGV GAP CANDIDATES", "ASM"): "GAP · ASM", ("ALL BGV CANDIDATES", "TOTAL"): "BGV CANDIDATES",
+             ("ALL BGV CANDIDATES", "APPROVED"): "APPROVED", ("ALL BGV CANDIDATES", "REJECTED"): "REJECTED",
+             ("ALL BGV CANDIDATES", "HOLD"): "HOLD", ("ALL BGV CANDIDATES", "PENDING"): "PENDING"}
+    for c in cols:
+        k = ((c["groups"] or [""])[0], c["name"])
+        if k in tiles:
+            c["tile"] = tiles[k]
     return cols
 
 

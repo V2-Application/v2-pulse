@@ -1,0 +1,9 @@
+/* Add to the end of theme/overrides.css on the V2Pulse server (injected into every page by pulse/app.py).
+   The "Last refreshed" tile on BI dashboards is a 1-cell table visual (aria-label = its title). Hide its
+   download / columns toolbar and the column filter funnel, so only the date shows. */
+section.card[aria-label="Last refreshed"] > header > :not(h3) {
+  display: none !important;
+}
+section.card[aria-label="Last refreshed"] th button[aria-label^="Filter"] {
+  display: none !important;
+}

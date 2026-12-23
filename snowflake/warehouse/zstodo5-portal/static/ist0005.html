@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0005 PRD HU Inter Store Transfer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--ink:#14202e;--ink2:#5a6676;--line:#e2e7ee;--line2:#eef1f5;--brand:#1f3a5f;--brand2:#2f5d92;--err:#b42318;--err-bg:#fdecea;--ok:#0f7b6c;--ok-bg:#e6f4f1;--warn:#8a5a00;--warn-bg:#fff4e0;--info:#2f5d92;--info-bg:#e8f0fa;--mono:Consolas,ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,Segoe UI,sans-serif}
+header{background:var(--brand);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .logo{width:34px;height:34px;border-radius:8px;background:#fff1;display:grid;place-items:center;font-weight:700}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sp{flex:1}
+header a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;background:#ffffff1a;padding:6px 12px;border-radius:999px}
+main{max-width:1500px;margin:20px auto;padding:0 16px;display:grid;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0}
+h2{margin:0 0 4px;font-size:17px} h3{margin:0 0 8px;font-size:14.5px}
+.sub{color:var(--ink2);font-size:13px}
+.rules{margin:8px 0 0;padding-left:20px;font-size:13px;color:var(--ink2)} .rules li{margin:2px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row div{display:flex;flex-direction:column;gap:5px}
+label{font-size:12px;font-weight:600;color:var(--ink2)}
+input,select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;min-width:130px}
+.btn{padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-weight:600;cursor:pointer;color:var(--ink);text-decoration:none;display:inline-block}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcfe}
+.kpi .l{font-size:12px;color:var(--ink2)} .kpi .v{font-size:21px;font-weight:700} .kpi .s{font-size:12px;color:var(--ink2)}
+.kpi.k-ok{border-left:4px solid var(--ok)} .kpi.k-info{border-left:4px solid var(--info)} .kpi.k-w{border-left:4px solid var(--warn)} .kpi.k-e{border-left:4px solid var(--err)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{border:0;background:none;font:inherit;font-weight:600;color:var(--ink2);padding:9px 14px;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--brand);border-bottom-color:var(--brand)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{text-align:left;font-size:11.5px;color:var(--ink2);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);background:#f7f9fc;position:sticky;top:0;cursor:pointer;white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums} td.m{font-family:var(--mono)}
+td.wrap{white-space:normal;min-width:240px}
+.tw{overflow:auto;max-height:64vh;border:1px solid var(--line);border-radius:10px}
+.msg{border-radius:8px;padding:10px 12px;font-size:13.5px;background:var(--err-bg);color:var(--err)}
+.note{font-size:12.5px;color:var(--ink2);margin:8px 0 0}
+.hidden{display:none!important}
+.loading{color:var(--ink2);padding:30px;text-align:center}
+.modal{position:fixed;inset:0;background:#14202e80;display:grid;place-items:center;z-index:9}
+.modal .box{background:#fff;border-radius:14px;padding:18px 20px;width:min(1200px,94vw);max-height:86vh;display:flex;flex-direction:column;gap:10px}
+a.hu{color:var(--brand2);font-weight:700;font-family:var(--mono);text-decoration:none;cursor:pointer}
+.tag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600}
+.grids{display:flex;flex-wrap:wrap;gap:8px}
+label.chk{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink);background:#fff}
+label.chk input{min-width:0;margin:0} label.chk .m{color:var(--ink2);font-weight:500;font-size:11.5px}
+label.chk.on{border-color:var(--brand2);background:var(--info-bg)} label.chk.weak .m{color:var(--warn)}
+.t-keep{background:var(--ok-bg);color:var(--ok)} .t-ks{background:var(--info-bg);color:var(--info)} .t-send{background:var(--warn-bg);color:var(--warn)} .t-rdc{background:var(--err-bg);color:var(--err)}
+</style>
+</head>
+<body>
+<header><div class="logo">HU</div><h1>0005 PRD HU — Inter Store Transfer</h1><div class="sp"></div>
+  <a href="/">Picklist builder</a><a href="/ist">🔁 Inter Store Transfer</a><a href="/putaway">📥 MSA putaway</a><a href="/flow#hist">Run history</a></header>
+<main>
+  <div class="card">
+    <h2>Store return HUs (SLoc 0005): own store first, then nearest store, else RDC</h2>
+    <ol class="rules">
+      <li><b>HU is never split</b> — every HU is kept whole or sent whole.</li>
+      <li><b>Own store first</b> — like Inter Store Transfer, the store keeps <b>MBQ + next 30 days sale</b>; if its need (MBQ + 30D sale − stock − pipeline) is <b>≥ pass % of the HU</b>, the <b>whole HU stays</b> (0005 → 0001).</li>
+      <li><b>Nearest store</b> — else the <b>whole HU</b> goes to the <b>nearest operating store</b> (within the km limit) that alone needs <b>≥ pass %</b> of it.</li>
+      <li><b>Grid check</b> — need is also checked against each <b>selected budget contribution grid</b> (size, price segment, …): grid target = category target × contribution of the article's value − stock − pipeline of that value; a piece counts only if its category and every selected grid still need it. <b>MVGR (all divisions)</b> uses the budget display-MVGR contribution of Men, Ladies, Kids and GM against the article's macro MVGR. <b>Size × MVGR combined</b> checks the exact size + MVGR cell (category target × size contribution × MVGR contribution, nearest piece; falls back to size or MVGR alone). <b>Micro MVGR (all divisions)</b>: kids micro contribution, other divisions from the budget micro MVGR display plan (qty share); Size × Micro checks the size + micro cell the same way.</li>
+      <li><b>Else RDC</b> — if neither the own store nor a nearby store needs ≥ pass %, the <b>whole HU goes to the nearest RDC</b> (DH24 / DW01).</li>
+    </ol>
+    <div class="sub" style="margin-top:6px">Receiving store short = MBQ − stock − pipeline − regular Inter Store Transfer qty. HU-packed 0005 stock only. <b>View only</b> — do the postings and transfers in SAP.
+      <span id="asof"></span></div>
+    <div class="row" style="margin-top:12px">
+      <div><label>Outcome</label><select id="f_status"><option value="">All</option><option>KEEP AT STORE</option><option>KEEP + SEND TO STORE</option><option>SEND TO STORE</option><option>SEND TO RDC</option></select></div>
+      <div><label>From store</label><input id="f_from" list="dl_st" placeholder="e.g. HC01"></div>
+      <div><label>To store</label><input id="f_to" list="dl_st" placeholder="any"></div>
+      <div><label>HU</label><input id="f_hu" placeholder="HU number"></div>
+      <div><label>RDC</label><select id="f_rdc"></select></div>
+      <div><label>From zone</label><select id="f_from_zone"></select></div>
+      <div><label>From region</label><select id="f_from_region"></select></div>
+      <div><label>Main division</label><select id="f_div"></select></div>
+      <div><label>Main major category</label><input id="f_maj_cat" list="dl_cat" placeholder="any"></div>
+      <button class="btn" id="clr">Clear</button>
+      <a class="btn pri" id="dl" href="/api/ist0005/export">⬇ Download Excel</a>
+    </div>
+    <p class="note">Tip: filter a <b>from store</b> or <b>to store</b> before downloading to get the HU × article sheet (keep / send qty per article). Click an HU number to see its split.</p>
+    <datalist id="dl_st"></datalist><datalist id="dl_cat"></datalist>
+  </div>
+  <div class="card" id="planner">
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <h2 style="margin:0">Plan shown</h2>
+      <select id="runSel" style="min-width:380px;font-weight:600"></select>
+      <button class="btn pri" id="bpOpen">⚙ Build a new plan</button>
+    </div>
+    <div class="sub" id="runSettings" style="margin-top:6px"></div>
+    <div id="bp" class="hidden" style="margin-top:14px;border-top:1px solid var(--line);padding-top:14px">
+      <h3>1. Select one or more grids to check need against</h3>
+      <div id="gridBox" class="grids"></div>
+      <p class="note">Category need (MBQ − stock − pipeline) is always checked. Each ticked grid adds a check per value of that grid; % = share of 0005 HU pieces whose value exists in the grid.</p>
+      <h3 style="margin-top:14px">2. Rules</h3>
+      <div class="row">
+        <div><label>Contribution month</label><select id="p_month"></select></div>
+        <div><label>Pass % (else whole HU to RDC)</label><input id="p_pass" type="number" min="1" max="100" step="5" style="width:120px"></div>
+        <div><label>Max km to receiving store</label><input id="p_km" type="number" min="5" max="1000" step="5" style="width:120px"></div>
+        <div><label>Min pcs to send</label><input id="p_min" type="number" min="1" max="500" step="1" style="width:110px"></div>
+        <label class="chk"><input type="checkbox" id="p_sale30"> Own store keeps next 30 days sale</label>
+        <label class="chk"><input type="checkbox" id="p_ist"> Deduct regular Inter Store Transfer</label>
+      </div>
+      <div class="row" style="margin-top:14px;align-items:center">
+        <button class="btn pri" id="bpGo">▶ Build plan</button>
+        <button class="btn" id="bpClose">Close</button>
+        <span class="sub" id="bpProg"></span>
+      </div>
+    </div>
+  </div>
+  <div id="err" class="msg hidden"></div>
+  <div class="card"><div class="kpis" id="kpis"><div class="loading">Loading HU plan…</div></div></div>
+  <div class="card">
+    <div class="tabs" id="tabs">
+      <button data-t="sum" class="on">Summary</button><button data-t="hu">HU list</button>
+      <button data-t="from">Sending stores</button><button data-t="to">Receiving stores</button><button data-t="rdc">To RDC</button><button data-t="mst">Masters</button>
+    </div>
+    <div id="view"></div>
+  </div>
+</main>
+<div class="modal hidden" id="mod"><div class="box">
+  <div style="display:flex;gap:10px;align-items:center"><h2 style="margin:0" id="mTitle"></h2><span style="flex:1"></span><button class="btn" id="mClose">Close</button></div>
+  <div class="sub" id="mInfo"></div><div id="mBody" class="tw"></div>
+</div></div>
+<script src="/static/ist_masters.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const F = {status:'STATUS', from:'FROM_ST_CD', to:'TO_ST_CD', hu:'HU', rdc:'RDC_CD', from_zone:'FROM_ZONE', from_region:'FROM_REGION', div:'MAIN_DIV', maj_cat:'MAIN_MAJ_CAT'};
+const SEL = ['status', 'rdc', 'from_zone', 'from_region', 'div'];
+const ST = {'KEEP AT STORE': 't-keep', 'KEEP + SEND TO STORE': 't-ks', 'SEND TO STORE': 't-send', 'SEND TO RDC': 't-rdc'};
+let ALL = [], TAB = 'sum', SORT = {}, TABLES = {};
+const nf = v => v == null || v === '' ? '' : Math.round(v).toLocaleString('en-IN');
+const inr = v => '₹' + (v >= 1e7 ? (v/1e7).toFixed(2) + ' Cr' : v >= 1e5 ? (v/1e5).toFixed(2) + ' L' : nf(v));
+const pct = v => v == null ? '' : (v * 100).toFixed(0) + '%';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uniq = c => [...new Set(ALL.map(r => r[c]).filter(v => v != null && v !== ''))].sort();
+const sum = (rs, f) => rs.reduce((a, r) => a + (f(r) || 0), 0);
+
+function filters() { const o = {}; for (const k in F) { const v = $('#f_' + k).value.trim(); if (v) o[k] = v; } return o; }
+function rows(anyStatus) {
+  const f = filters(), sets = {};
+  if (anyStatus) delete f.status;
+  for (const k in f) sets[F[k]] = new Set(f[k].toUpperCase().split(',').map(s => s.trim()).filter(Boolean).map(s => ['status', 'rdc'].includes(k) ? s : s.split(' ')[0]));
+  return ALL.filter(r => Object.entries(sets).every(([c, s]) => s.has(String(r[c] ?? '').toUpperCase())));
+}
+function group(rs, keys) {
+  const m = new Map();
+  for (const r of rs) {
+    const k = keys.map(c => r[c]).join('|');
+    let g = m.get(k);
+    if (!g) { g = {_k: keys.map(c => r[c]), r, hus: 0, qty: 0, keep: 0, send: 0, need: 0, rdc: 0, val: 0, km: 0, nkm: 0, fs: new Set(), ts: new Set()}; m.set(k, g); }
+    g.hus++; g.qty += r.HU_QTY; g.keep += r.KEEP_QTY || 0; g.send += r.SEND_QTY || 0; g.need += r.TO_NEED_QTY || 0; g.rdc += r.RDC_QTY || 0; g.val += r.HU_VALUE || 0;
+    if (r.KM != null) { g.km += r.KM; g.nkm++; }
+    g.fs.add(r.FROM_ST_CD); if (r.TO_ST_CD) g.ts.add(r.TO_ST_CD);
+  }
+  return [...m.values()].sort((a, b) => b.qty - a.qty);
+}
+function td(h, r) {
+  const v = h[1](r), k = h[2] || 't';
+  if (k === 'hu') return `<td><a class="hu" data-hu="${esc(v)}">${esc(v)}</a></td>`;
+  if (k === 'st') return `<td><span class="tag ${ST[v] || ''}">${esc(v)}</span></td>`;
+  return k === 'n' ? `<td class="n">${nf(v)}</td>` : k === 'i' ? `<td class="n">${inr(v || 0)}</td>` : k === 'p' ? `<td class="n">${pct(v)}</td>` : `<td class="${k}">${esc(v)}</td>`;
+}
+function T(id, head, data) {
+  TABLES[id] = head;
+  const s = SORT[id];
+  if (s) data = [...data].sort((a, b) => { const x = s.f(a) ?? '', y = s.f(b) ?? ''; return (x > y ? 1 : x < y ? -1 : 0) * s.d; });
+  const shown = data.slice(0, 1500);
+  return `<div class="tw"><table data-id="${id}"><thead><tr>${head.map((h, i) => `<th data-i="${i}">${h[0]}${s && s.i === i ? (s.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>` +
+    shown.map(r => '<tr>' + head.map(h => td(h, r)).join('') + '</tr>').join('') + '</tbody></table></div>' +
+    (data.length > shown.length ? `<p class="note">Showing ${shown.length.toLocaleString()} of ${data.length.toLocaleString()} rows — use filters or Download Excel for all.</p>` : '');
+}
+function render() {
+  const rs = rows(), base = rows(true), f = filters(), q = new URLSearchParams(f).toString();
+  $('#dl').href = '/api/ist0005/export?' + new URLSearchParams({...f, ...(RUN !== 'daily' ? {run: RUN} : {})}).toString();
+  const by = s => base.filter(r => r.STATUS === s);
+  const keep = by('KEEP AT STORE'), ks = by('KEEP + SEND TO STORE'), snd = by('SEND TO STORE'), rdc = by('SEND TO RDC');
+  const tq = sum(base, r => r.HU_QTY), keepQ = sum(base, r => r.KEEP_QTY), sendQ = sum(base, r => r.SEND_QTY), rdcQ = sum(base, r => r.RDC_QTY);
+  const kms = base.filter(r => r.KM != null).map(r => r.KM).sort((a, b) => a - b);
+  const kpi = (cls, l, v, s) => `<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s || ''}</div></div>`;
+  $('#kpis').innerHTML = kpi('', '0005 HUs', nf(base.length), nf(tq) + ' pc · ' + inr(sum(base, r => r.HU_VALUE))) +
+    kpi('k-ok', 'Keep at own store (0005 → 0001)', nf(keepQ) + ' pc', `${nf(keep.length)} HUs fully + ${nf(ks.length)} partly`) +
+    kpi('k-info', 'Send to nearest store', nf(sendQ) + ' pc', `${nf(ks.length + snd.length)} HUs · median ${kms.length ? kms[kms.length >> 1].toFixed(0) : '—'} km`) +
+    kpi('k-e', 'Send to RDC (below pass %)', nf(rdcQ) + ' pc', `${nf(rdc.length)} HUs`) +
+    kpi('', 'Stays in stores', tq ? pct((keepQ + sendQ) / tq) : '—', 'of 0005 HU pieces');
+  TABLES = {};
+  const out = [['HUs', g => g.hus, 'n'], ['HU qty', g => g.qty, 'n'], ['Keep 0005→0001', g => g.keep, 'n'], ['Send to store', g => g.send, 'n'], ['Send to RDC', g => g.rdc, 'n'], ['Value', g => g.val, 'i']];
+  if (TAB === 'mst') { $('#view').innerHTML = '<div id="mstBox"></div>'; ISTMasters.render('#mstBox', 'ist0005'); return; }
+  let h = '';
+  if (TAB === 'sum') {
+    h = `<h3>By outcome</h3>${T('st', [['Outcome', g => g._k[0], 'st'], ...out, ['Sending stores', g => g.fs.size, 'n'], ['Receiving stores', g => g.ts.size, 'n'], ['Avg km', g => g.nkm ? g.km / g.nkm : null, 'n']], group(base, ['STATUS']))}
+      <h3 style="margin-top:18px">By zone</h3>${T('zone', [['From zone', g => g._k[0]], ...out, ['Keep or send %', g => g.qty ? (g.keep + g.send) / g.qty : 0, 'p']], group(base, ['FROM_ZONE']))}
+      <h3 style="margin-top:18px">By main division</h3>${T('div', [['Division', g => g._k[0]], ...out, ['Keep or send %', g => g.qty ? (g.keep + g.send) / g.qty : 0, 'p']], group(base, ['MAIN_DIV']))}`;
+  } else if (TAB === 'hu') {
+    h = T('hu', [['#', r => r.PLAN_RANK, 'n'], ['Outcome', r => r.STATUS, 'st'], ['HU', r => r.HU, 'hu'], ['HU date', r => r.HU_DATE], ['Age (d)', r => r.AGING_DAYS, 'n'],
+      ['From store', r => r.FROM_ST_CD + ' - ' + (r.FROM_ST_NM || '')], ['HU qty', r => r.HU_QTY, 'n'], ['Keep 0005→0001', r => r.KEEP_QTY, 'n'],
+      ['Send qty', r => r.SEND_QTY, 'n'], ['To store', r => r.TO_ST_CD ? r.TO_ST_CD + ' - ' + (r.TO_ST_NM || '') : ''], ['KM', r => r.KM, 'n'],
+      ['RDC', r => r.RDC_CD], ['RDC km', r => r.RDC_KM, 'n'], ['Needed %', r => r.PASS_PCT, 'p'], ['Own 30D sale', r => r.OWN_SALE_30D, 'n'], ['Value', r => r.HU_VALUE, 'i'],
+      ['Cats', r => r.HU_CATS, 'n'], ['Main maj cat', r => r.MAIN_MAJ_CAT, 'm'], ['Note', r => r.REASON, 'wrap']], rs);
+  } else if (TAB === 'from') {
+    h = T('from', [['From store', g => g._k[0] + ' - ' + (g.r.FROM_ST_NM || '')], ['Zone', g => g.r.FROM_ZONE], ...out, ['Receiving stores', g => g.ts.size, 'n'], ['Keep or send %', g => g.qty ? (g.keep + g.send) / g.qty : 0, 'p']], group(rs, ['FROM_ST_CD']));
+  } else if (TAB === 'to') {
+    h = T('to', [['To store', g => g._k[0] + ' - ' + (g.r.TO_ST_NM || '')], ['Zone', g => g.r.TO_ZONE], ['HUs', g => g.hus, 'n'], ['Qty in', g => g.send, 'n'], ['Of which short', g => g.need, 'n'],
+      ['Sending stores', g => g.fs.size, 'n'], ['Avg km', g => g.nkm ? g.km / g.nkm : null, 'n'], ['Value', g => g.val, 'i']], group(rs.filter(r => r.TO_ST_CD), ['TO_ST_CD']));
+  } else {
+    h = T('rdc', [['RDC', g => g._k[0]], ['From store', g => g._k[1] + ' - ' + (g.r.FROM_ST_NM || '')], ['Zone', g => g.r.FROM_ZONE], ['HUs', g => g.hus, 'n'], ['HU qty', g => g.qty, 'n'],
+      ['RDC km', g => g.r.RDC_KM, 'n'], ['Value', g => g.val, 'i']], group(rs.filter(r => r.STATUS === 'SEND TO RDC'), ['RDC_CD', 'FROM_ST_CD']));
+  }
+  $('#view').innerHTML = h;
+}
+function showHu(hu) {
+  const r = ALL.find(x => x.HU === hu);
+  $('#mTitle').innerHTML = 'HU ' + esc(hu) + (r ? ` <span class="tag ${ST[r.STATUS]}">${esc(r.STATUS)}</span>` : '');
+  $('#mInfo').innerHTML = r ? `${esc(r.FROM_ST_CD)} - ${esc(r.FROM_ST_NM)} · ${nf(r.HU_QTY)} pc · keep ${nf(r.KEEP_QTY)}` +
+    (r.TO_ST_CD ? ` · send ${nf(r.SEND_QTY)} → <b>${esc(r.TO_ST_CD)} - ${esc(r.TO_ST_NM)}</b>, ${r.KM} km` : '') +
+    (r.RDC_CD ? ` · whole HU → <b>${esc(r.RDC_CD)}</b>${r.RDC_KM != null ? ', ' + nf(r.RDC_KM) + ' km' : ''}` : '') + ` · needed ${pct(r.PASS_PCT)}` : '';
+  $('#mBody').innerHTML = '<div class="loading">Loading articles…</div>';
+  $('#mod').classList.remove('hidden');
+  fetch('/api/ist0005/hu/' + encodeURIComponent(hu) + '?run=' + encodeURIComponent(RUN)).then(x => x.json()).then(d => {
+    $('#mBody').innerHTML = '<table><thead><tr><th>Destination</th><th>Maj cat</th><th>Article</th><th>Description</th><th>Color</th><th>Size</th><th>MRP</th><th>HU qty</th><th>Keep 0005→0001</th><th>Send</th></tr></thead><tbody>' +
+      d.items.map(a => `<tr><td>${esc(a.DEST_TYPE === 'OWN STORE 0001' ? 'Own store 0001' : a.DEST + (a.DEST_NM ? ' - ' + a.DEST_NM : ''))}</td><td class="m">${esc(a.MAJ_CAT)}</td><td class="m">${esc(a.ARTICLE)}</td><td>${esc(a.ARTICLE_DESC)}</td><td>${esc(a.COLOR)}</td><td>${esc(a.SIZE)}</td><td class="n">${nf(a.MRP)}</td><td class="n">${nf(a.QTY)}</td><td class="n">${nf(a.KEEP_0001_QTY)}</td><td class="n">${nf(a.SEND_QTY)}</td></tr>`).join('') + '</tbody></table>';
+  });
+}
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; TAB = b.dataset.t; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); render(); };
+$('#view').onclick = e => {
+  const a = e.target.closest('a.hu'); if (a) return showHu(a.dataset.hu);
+  const th = e.target.closest('th'); if (!th) return;
+  const id = th.closest('table').dataset.id, i = +th.dataset.i, head = TABLES[id], cur = SORT[id];
+  SORT[id] = {i, f: head[i][1], d: cur && cur.i === i ? -cur.d : (['n', 'i', 'p'].includes(head[i][2]) ? -1 : 1)};
+  render();
+};
+$('#mClose').onclick = () => $('#mod').classList.add('hidden');
+$('#mod').onclick = e => { if (e.target.id === 'mod') $('#mod').classList.add('hidden'); };
+let tmr;
+for (const k in F) $('#f_' + k).addEventListener(SEL.includes(k) ? 'change' : 'input', () => { clearTimeout(tmr); tmr = setTimeout(render, 250); });
+$('#clr').onclick = () => { for (const k in F) $('#f_' + k).value = ''; render(); };
+// ---------------------------------------------------------------- plans: daily or a custom run built with selected grids
+let RUN = new URLSearchParams(location.search).get('run') || 'daily', OPT = null, first = true;
+function loadPlan() {
+  $('#kpis').innerHTML = '<div class="loading">Loading HU plan…</div>'; $('#view').innerHTML = ''; $('#err').classList.add('hidden');
+  fetch('/api/ist0005/data?run=' + encodeURIComponent(RUN)).then(r => r.json()).then(d => {
+    if (!d.ok) throw new Error(d.error);
+    ALL = d.rows.map(r => Object.fromEntries(d.cols.map((c, i) => [c, r[i]])));
+    $('#asof').innerHTML = `<br>Data: 0005 HU closing <b>${esc(d.closing)}</b>, store stock / MBQ <b>${esc(d.as_of)}</b> · 30D sale: <b>${esc(d.sale)}</b> · ${RUN === 'daily' ? 'rebuilt daily 14:35 IST · ' : ''}loaded ${esc(d.loaded_at)}`;
+    $('#runSettings').innerHTML = `<b>${esc(d.label)}</b> — ${esc(d.settings)}`;
+    const keep = {}; for (const k of SEL) keep[k] = $('#f_' + k).value;
+    for (const k of SEL.filter(k => k !== 'status')) $('#f_' + k).innerHTML = '<option value="">All</option>' + uniq(F[k]).map(v => `<option>${esc(v)}</option>`).join('');
+    for (const k of SEL) $('#f_' + k).value = keep[k];
+    const st = new Map(); ALL.forEach(r => { st.set(r.FROM_ST_CD, r.FROM_ST_NM); if (r.TO_ST_CD) st.set(r.TO_ST_CD, r.TO_ST_NM); });
+    $('#dl_st').innerHTML = [...st].sort().map(([c, n]) => `<option value="${esc(c)}">${esc(n || '')}</option>`).join('');
+    $('#dl_cat').innerHTML = uniq('MAIN_MAJ_CAT').map(v => `<option value="${esc(v)}">`).join('');
+    if (first) { const p = new URLSearchParams(location.search); for (const k in F) if (p.get(k)) $('#f_' + k).value = p.get(k); first = false; }
+    render();
+  }).catch(e => { $('#err').textContent = 'Could not load the HU plan: ' + e.message; $('#err').classList.remove('hidden'); $('#kpis').innerHTML = ''; });
+}
+function fillRuns(runs) {
+  $('#runSel').innerHTML = '<option value="daily">Daily plan (14:35 IST · default settings)</option>' +
+    runs.map(r => `<option value="${esc(r.id)}">${esc(r.label)} · RDC ${nf(r.summary.rdc_qty)} pc · keep ${nf(r.summary.keep_qty)} pc</option>`).join('');
+  $('#runSel').value = [...$('#runSel').options].some(o => o.value === RUN) ? RUN : 'daily';
+}
+function syncChips() { document.querySelectorAll('label.chk').forEach(l => { const i = l.querySelector('input'); if (i) l.classList.toggle('on', i.checked); }); }
+function loadOptions(then) {
+  fetch('/api/ist0005/options').then(r => r.json()).then(o => {
+    OPT = o; fillRuns(o.runs);
+    const d = o.defaults;
+    $('#gridBox').innerHTML = o.grids.map(g => `<label class="chk${g.match < 0.5 ? ' weak' : ''}"><input type="checkbox" value="${esc(g.code)}"${d.grids.includes(g.code) ? ' checked' : ''}> ${esc(g.label)} <span class="m">${pct(g.match)} match${g.match < 0.5 ? ' (weak)' : ''}</span></label>`).join('');
+    $('#p_month').innerHTML = o.months.map(m => `<option value="${m.value}">${m.label}</option>`).join(''); $('#p_month').value = d.month;
+    $('#p_pass').value = Math.round(d.pass_pct * 100); $('#p_km').value = d.max_km; $('#p_min').value = d.min_qty;
+    $('#p_sale30').checked = d.sale30; $('#p_ist').checked = d.ist_deduct; syncChips();
+    if (then) then();
+  });
+}
+$('#planner').addEventListener('change', e => { if (e.target.matches('input[type=checkbox]')) syncChips(); });
+$('#runSel').onchange = () => { RUN = $('#runSel').value; const u = new URL(location); RUN === 'daily' ? u.searchParams.delete('run') : u.searchParams.set('run', RUN); history.replaceState(null, '', u); loadPlan(); };
+$('#bpOpen').onclick = () => $('#bp').classList.toggle('hidden');
+$('#bpClose').onclick = () => $('#bp').classList.add('hidden');
+$('#bpGo').onclick = () => {
+  const body = {grids: [...document.querySelectorAll('#gridBox input:checked')].map(i => i.value), month: $('#p_month').value,
+    pass_pct: +$('#p_pass').value / 100, max_km: +$('#p_km').value, min_qty: +$('#p_min').value, sale30: $('#p_sale30').checked, ist_deduct: $('#p_ist').checked};
+  $('#bpGo').disabled = true; $('#bpProg').textContent = 'Starting…';
+  fetch('/api/ist0005/plan', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(r => r.json()).then(d => {
+    if (!d.ok) throw new Error(d.error);
+    const poll = () => fetch('/api/ist0005/plan/' + d.job.id).then(r => r.json()).then(j => {
+      const job = j.job;
+      if (job.status === 'running') { $('#bpProg').textContent = '⏳ ' + (job.steps.at(-1) || 'Working…'); return setTimeout(poll, 2000); }
+      $('#bpGo').disabled = false;
+      if (job.status === 'error') { $('#bpProg').textContent = '❌ ' + job.error; return; }
+      $('#bpProg').textContent = `✅ Plan built in ${job.info.seconds} s — showing it now`;
+      RUN = job.info.id; const u = new URL(location); u.searchParams.set('run', RUN); history.replaceState(null, '', u);
+      loadOptions(loadPlan);
+    });
+    poll();
+  }).catch(e => { $('#bpGo').disabled = false; $('#bpProg').textContent = '❌ ' + e.message; });
+};
+loadOptions();
+loadPlan();
+</script>
+</body>
+</html>

@@ -76,6 +76,9 @@ def _page(prefix):
     m = re.match(r"^/api/v1/mis/dfs-x/([a-z0-9-]+)$", prefix)
     if m:
         return f"/mis/dfs-explorer?rpt={m.group(1)}"
+    m = re.match(r"^/api/v1/mis/sf-x/([a-z0-9_.]+)$", prefix)   # 18-Dec-2026: an added Snowflake table / view
+    if m:
+        return f"/mis/sf-explorer?t={m.group(1)}"
     m = re.match(r"^/api/v1/mis/alc-x/([a-z0-9-]+)$", prefix)
     if m:
         return f"/mis/alc-explorer?rpt={m.group(1)}"
@@ -85,6 +88,11 @@ def _page(prefix):
 
 def _explorers():
     out = {}
+    try:   # 18-Dec-2026: the added Snowflake tables' explorers, so their saved presets are listed too
+        from . import mis_sf_table
+        mis_sf_table.ensure_all()
+    except Exception:   # noqa: BLE001
+        pass
     for ex in getattr(eng, "REGISTRY", []):
         prefix = getattr(ex, "prefix", None)
         page = _page(prefix or "")
@@ -92,6 +100,8 @@ def _explorers():
             continue
         tbl = str(ex.cfg_table).split(".")[-1].upper() + "_VIEWS"
         out[prefix] = {"api": prefix, "title": ex.name, "page": page, "table": tbl}
+    from .mis_sf_table import SF_API, PAGE as SF_PAGE   # 18-Dec-2026: Snowflake tables / views (page per object: ?t=)
+    out[SF_API] = {"api": SF_API, "title": "Snowflake table / view", "page": SF_PAGE, "table": None}
     return out
 
 
@@ -124,6 +134,11 @@ def _all_presets(refresh=False):
                         out[(api, str(emp), nm)] = {"api": api, "owner": str(emp), "owner_name": d.get("owner_name") or emp,
                                                     "name": nm, "saved_at": str(v.get("saved_at") or ""),
                                                     "report": exs[api]["title"], "page": exs[api]["page"]}
+        try:   # 18-Dec-2026: + the Snowflake tables / views an MIS admin added (mis_sf_table) - filed like presets
+            from . import mis_sf_table
+            out.update(mis_sf_table.as_presets())
+        except Exception:   # noqa: BLE001
+            pass
         _PC.update(at=time.time(), val=out)
         return out
 
@@ -207,6 +222,8 @@ def tree(ctx: Ctx = Depends(require(VIEW))):
         if missing and owner_of[it["folder_id"]] != emp:
             continue
         e = exs.get(it["api"]) or {}
+        if e and not e.get("table"):   # 18-Dec-2026: a Snowflake table / view opens on its own page
+            e = dict(e, page=e["page"] + "?t=" + it["name"])
         out.append(dict(it, report=(p or e).get("report") or it["api"], page=(p or e).get("page"),
                         owner_name=(p or {}).get("owner_name") or it["owner"], saved_at=(p or {}).get("saved_at") or "",
                         missing=missing))
@@ -227,6 +244,10 @@ def preset(api: str, owner: str, name: str, ctx: Ctx = Depends(require(VIEW))):
     e = _explorers().get(api)
     if not e:
         raise HTTPException(404, "That report is not available.")
+    if not e["table"]:   # 18-Dec-2026: a Snowflake table / view - no saved state to preview
+        return {"name": name, "report": e["title"], "page": e["page"] + "?t=" + name, "owner": owner, "owner_name": "Snowflake",
+                "saved_at": "", "view": "Table (all columns, read only)", "levels": [], "rows_level": [], "filters": {},
+                "col_filters": 0, "own_columns": 0, "sort": None, "desc": True, "unit": None, "default": False}
     try:
         _n, rows = _read(f"SELECT TO_VARCHAR(VIEWS) FROM {SCH}.{e['table']} WHERE EMP_CODE = %s", [owner])
     except Exception:
@@ -383,7 +404,8 @@ def _filed(api, emp, name):
 def usage(api: str, name: str, ctx: Ctx = Depends(require(VIEW))):
     """Where the caller's OWN preset `name` of explorer `api` is filed in CENTRAL-REPORTS."""
     emp, _nm = _who(ctx)
-    return {"filed": _filed(api, emp, name)}
+    from . import report_presets   # 18-Dec-2026: + where it is published in the Report library's Static reports
+    return {"filed": _filed(api, emp, name) + report_presets.usage(api, emp, name, ctx)}
 
 
 @router.post("/relink")
@@ -398,6 +420,9 @@ def relink(body: LinkIn, ctx: Ctx = Depends(require(VIEW))):
         _write([(f"UPDATE {T_ITEM} SET PRESET_NAME = %s WHERE API = %s AND PRESET_OWNER = %s AND PRESET_NAME = %s",
                  (new, body.api, emp, body.name))])
         _PC["val"] = None
+    from . import report_presets   # 18-Dec-2026: the Report library's published copies follow the new name too
+    n += report_presets.relink(body.api, emp, body.name, new)
+    _PC["val"] = None
     return {"relinked": n}
 
 
@@ -411,4 +436,8 @@ def unlink(body: LinkIn, ctx: Ctx = Depends(require(VIEW))):
     if mine:
         _write([(f"DELETE FROM {T_ITEM} WHERE ID = %s", (i,)) for i in mine])
     _PC["val"] = None
-    return {"removed": len(mine), "kept_missing": [{"path": x["path"], "owner_name": x["owner_name"]} for x in f if not x["mine"]]}
+    from . import report_presets   # 18-Dec-2026: + the Report library folders the deleter published it in
+    rl_before = report_presets.usage(body.api, emp, body.name, ctx)
+    rl_kept = report_presets.unlink(body.api, emp, body.name, ctx)
+    return {"removed": len(mine) + len(rl_before) - len(rl_kept),
+            "kept_missing": [{"path": x["path"], "owner_name": x["owner_name"]} for x in f if not x["mine"]] + rl_kept}

@@ -99,6 +99,7 @@ def include(app):
         import logging
         logging.getLogger("pulse.mis").exception("Vendor performance explorer not loaded")
     app.include_router(mis_tna_grc_explorer.router)
+    app.include_router(mis_tna_grc_explorer.router_pp)   # PP gap reports, own layout (18-Dec-2026)
     from . import mis_tna_grc_dsbd   # T&A GRC Pending Dashboards, the report's grouped tabs (19-Nov-2026)
     app.include_router(mis_tna_grc_dsbd.router)
     # SRM Live GRC Tracker - T&A one liner (27-Nov-2026, Pinku). Guarded: a problem here never stops the app.
@@ -134,6 +135,8 @@ def include(app):
         from . import mis_stk_plan_div
         app.include_router(mis_stk_plan_div.router)
         app.include_router(mis_stk_plan_div.router_fl)   # 10-Dec-2026: the floor tabs (ST FL DIV, ST FL SUBDIV)
+        for _r in mis_stk_plan_div.routers_copies:   # 22-Dec-2026: CURRENT MRST 1 .. 8 (own layouts)
+            app.include_router(_r)
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("STK PLAN ST DIV tab not loaded")
@@ -257,6 +260,86 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Local staff BGV gap explorer not loaded")
+    # INVENTORY SUMMARY tree (21-Dec-2026, V64150; Inventory > REPORTS > INVENTORY SUMMARY): store opening / purchase / sale /
+    # closing per month, PLANT > SLOC > MJ_CAT > MJ_CAT DESCRIPTION > MOVEMENT. Guarded.
+    try:
+        from . import mis_inv_stk_summary_explorer
+        app.include_router(mis_inv_stk_summary_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("inventory summary explorer not loaded")
+    # ASN DETAILED REPORT (16-Dec-2026, Pinku; PO COMT > ASN): SRM ASNs, one grid per status tab. Guarded.
+    try:
+        from . import mis_asn_explorers
+        for r in mis_asn_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("ASN detailed report explorers not loaded")
+    try:   # ASN DASHBOARD (16-Dec-2026, PO COMT > ASN, One liner): KPI cards and charts, /mis/asn-dashboard
+        from . import mis_asn_dashboard
+        app.include_router(mis_asn_dashboard.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("ASN dashboard not loaded")
+    try:   # ASN DAILY SUMMARY REPORT (16-Dec-2026, PO COMT > ASN): the SRM portal's ASN Daily Report, /mis/asn-summary
+        from . import mis_asn_summary
+        app.include_router(mis_asn_summary.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("ASN daily summary report not loaded")
+    # PRESENTATION DETAILED REPORT (22-Dec-2026, Pinku; PO COMT > PRESENTATION): buying portal PPT -> PO Routing, one grid per tab. Guarded.
+    try:
+        from . import mis_ppt_explorers
+        for r in mis_ppt_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Presentation detailed report explorers not loaded")
+    try:   # PRESENTATION SUMMARY REPORT + DASHBOARD (22-Dec-2026, PO COMT > PRESENTATION): /mis/ppt-summary, /mis/ppt-dashboard
+        from . import mis_ppt_dashboard
+        app.include_router(mis_ppt_dashboard.router)
+        app.include_router(mis_ppt_dashboard.sum_router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Presentation summary / dashboard not loaded")
+    # VENDOR GRT reports (22-Dec-2026, Pinku; PO COMT > VENDOR GRT): Kolkata DC vendor GRT Excel - detailed (2 tabs), summary,
+    # dashboard over PULSE.V_DC_VENDOR_GRT. Guarded.
+    try:
+        from . import mis_vgrt_explorers
+        for r in mis_vgrt_explorers.routers():
+            app.include_router(r)
+        from . import mis_vgrt_dashboard
+        app.include_router(mis_vgrt_dashboard.router)
+        app.include_router(mis_vgrt_dashboard.sum_router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Vendor GRT reports not loaded")
+    # NEXT 7 DAYS VENDOR MEETING (23-Dec-2026, Pinku; PO COMT > VENDOR MEETING): SRM portal appointments over
+    # PULSE.V_SRM_APPOINTMENTS. Guarded.
+    try:
+        from . import mis_vmeet
+        app.include_router(mis_vmeet.router)
+        from . import mis_vmeet_detail   # VENDOR MEETING DETAILED REPORT (SRM meeting reports)
+        app.include_router(mis_vmeet_detail.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Vendor meeting report not loaded")
+    # PP SAMPLE reports (16-Dec-2026, Pinku; PO COMT > PP): detailed (6 tabs), summary, dashboard over BRONZE.SRM_PP_ARTICLE_STATUS. Guarded.
+    try:
+        from . import mis_pp_explorers
+        for r in mis_pp_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("PP sample detailed report explorers not loaded")
+    try:
+        from . import mis_pp_dashboard, mis_pp_summary
+        app.include_router(mis_pp_dashboard.router)
+        app.include_router(mis_pp_summary.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("PP sample dashboard / summary not loaded")
     # SEAT BGT VS ACT MANPOWER - GAP REPORT Excel grid, GRC PEND PO WISE look (11-Dec-2026, Pinku). HR / EXEC / PLATFORM only.
     try:
         from fastapi import Depends as _Depends

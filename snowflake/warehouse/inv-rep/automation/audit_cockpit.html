@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit Cockpit · V2Pulse</title>
+<style>
+:root{
+  --bg:#eef1f6; --panel:#ffffff; --ink:#152238; --muted:#5d6b82; --line:#dbe1ea; --soft:#f5f7fb;
+  --navy:#0f2a5c; --navy-2:#173a7a; --accent:#1f6fe0; --accent-soft:#e3edfc;
+  --good:#16834d; --good-soft:#e2f5ea; --warn:#a86f00; --warn-soft:#fdf3d9; --bad:#c62f2f; --bad-soft:#fbe4e4;
+  --t-it:#1f6fe0; --t-inv:#0e8a6a; --t-cash:#0e7490; --t-adm:#b45309; --t-sec:#7c3aed;
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1220; --panel:#131c2e; --ink:#e6ecf7; --muted:#93a1ba; --line:#24314a; --soft:#0f1829;
+  --navy:#08142c; --navy-2:#13294f; --accent:#5b9bff; --accent-soft:#18284a;
+  --good:#3cc47f; --good-soft:#123326; --warn:#f0b429; --warn-soft:#3a2f10; --bad:#ff6b6b; --bad-soft:#3d1a1d;
+  --t-it:#5b9bff; --t-inv:#34c9a0; --t-cash:#38bdd8; --t-adm:#f0a640; --t-sec:#a78bfa; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1220; --panel:#131c2e; --ink:#e6ecf7; --muted:#93a1ba; --line:#24314a; --soft:#0f1829;
+  --navy:#08142c; --navy-2:#13294f; --accent:#5b9bff; --accent-soft:#18284a;
+  --good:#3cc47f; --good-soft:#123326; --warn:#f0b429; --warn-soft:#3a2f10; --bad:#ff6b6b; --bad-soft:#3d1a1d;
+  --t-it:#5b9bff; --t-inv:#34c9a0; --t-cash:#38bdd8; --t-adm:#f0a640; --t-sec:#a78bfa; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:13px/1.4 var(--font)}
+.num{font-variant-numeric:tabular-nums}
+header{background:var(--navy);color:#fff;padding:12px max(16px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;position:sticky;top:0;z-index:5}
+header h1{margin:0;font:700 22px/1.1 var(--font);letter-spacing:.02em}
+header .sub{font-size:12px;opacity:.8;margin-top:3px}
+.ctl{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;flex-wrap:wrap;background:rgba(255,255,255,.1);border-radius:8px;padding:3px}
+.seg button{font:600 12px var(--font);color:#dbe6fb;background:none;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--navy)}
+.seg button:focus-visible,.chip:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{padding:14px max(16px,env(safe-area-inset-left)) 40px;display:flex;flex-direction:column;gap:14px;max-width:1600px;margin:0 auto}
+.note{font-size:12px;color:var(--muted)}
+.warnbar{background:var(--warn-soft);border:1px solid var(--warn);color:var(--ink);border-radius:8px;padding:8px 12px;font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;padding:10px 14px}
+.kpi .l{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font:700 22px/1.2 var(--font)}
+.kpi .s{font-size:11px;color:var(--muted)}
+section.blk{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bh{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+.bh .dot{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.bh h2{margin:0;font:700 14px var(--font);letter-spacing:.04em;text-transform:uppercase}
+.bh .tag{margin-left:auto;font-size:11px;color:var(--muted)}
+.row{display:grid;grid-template-columns:minmax(150px,210px) minmax(170px,230px) 1fr;gap:12px;padding:10px 14px;border-top:1px solid var(--line);align-items:start}
+.row:first-of-type{border-top:0}
+.pl b{display:block;font-size:13px}
+.pl small{color:var(--muted);font-size:11px}
+.pend{display:inline-block;margin-top:4px;font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--warn);background:var(--warn-soft);border-radius:4px;padding:1px 6px}
+.hl .v{font:700 20px/1.1 var(--font)}
+.hl .v.bad{color:var(--bad)} .hl .v.good{color:var(--good)} .hl .v.na{color:var(--muted)}
+.hl .s{font-size:11px;color:var(--muted);margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{appearance:none;font:inherit;color:inherit;text-align:left;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--k,var(--line));border-radius:8px;padding:6px 10px;min-width:150px;cursor:pointer}
+.chip[disabled]{cursor:default}
+.chip:not([disabled]):hover{background:var(--soft)}
+.chip .l{font-size:11px;color:var(--muted);font-weight:600}
+.chip .v{font:700 18px/1.15 var(--font)}
+.chip .s{font-size:11px;color:var(--muted)}
+.chip.bad{--k:var(--bad)} .chip.bad .v{color:var(--bad)}
+.chip.good{--k:var(--good)} .chip.good .v{color:var(--good)}
+.chip.warn{--k:var(--warn)}
+.chip.na .v{color:var(--muted)}
+.btn{font:600 12px var(--font);border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:5px 10px;cursor:pointer;text-decoration:none}
+.scrim{position:fixed;inset:0;background:rgba(5,12,28,.45);display:none;z-index:20}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:min(1100px,100vw);background:var(--panel);border-left:1px solid var(--line);display:none;flex-direction:column;z-index:21;box-shadow:-8px 0 24px rgba(0,0,0,.18)}
+.open .scrim{display:block}.open .drawer{display:flex}
+.dh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dh h3{margin:0;font:700 15px var(--font)}
+.dh .sp{margin-left:auto;display:flex;gap:8px}
+.db{overflow:auto;padding:0 0 16px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--soft);text-align:left;font-weight:600;cursor:pointer;user-select:none}
+td.n,th.n{text-align:right}
+tr:hover td{background:var(--soft)}
+details.defs{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+details.defs summary{cursor:pointer;font-weight:600}
+details.defs li{margin:3px 0;color:var(--muted)}
+@media (max-width:820px){.row{grid-template-columns:1fr}.chip{min-width:calc(50% - 4px);flex:1}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Audit Cockpit</h1><div class="sub" id="sub">Loading…</div></div>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Zone" id="zone"></div>
+    <div class="seg" role="group" aria-label="Period" id="per">
+      <button data-p="TD">TD</button><button data-p="L7D">L-7D</button><button data-p="MTD" aria-pressed="true">MTD</button><button data-p="YTD">YTD</button>
+    </div>
+  </div>
+</header>
+<main id="main"><p class="note">Loading the cockpit…</p></main>
+<div id="dr"><div class="scrim" id="scrim"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dtitle">
+    <div class="dh"><h3 id="dtitle"></h3><span class="note" id="dsub"></span>
+      <div class="sp"><a class="btn" id="dfull" target="_blank" rel="noopener">Item detail</a><button class="btn" id="dcsv">Download CSV</button><button class="btn" id="dclose">Close</button></div></div>
+    <div class="db" id="dbody"></div>
+  </aside></div>
+<script>
+window.AUD_SNAPSHOT = null; /*SNAPSHOT*/
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const num = v => v === null || v === undefined || v === '' || isNaN(+v) ? null : +v;
+  const f = (v, d = 0) => { v = num(v); return v === null ? '–' : v.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  const cr = v => { v = num(v); if (v === null) return '–'; const a = Math.abs(v); return '₹' + (a >= 1e7 ? f(v / 1e7, 2) + ' Cr' : a >= 1e5 ? f(v / 1e5, 2) + ' L' : f(v, 0)); };
+  const PL = { TD: 'TD', L7D: 'L-7D', MTD: 'MTD', YTD: 'YTD' };
+  const ITEMS = { TD: 'TD_ITEMS', L7D: 'L_7D_ITEMS', MTD: 'MTD_ITEMS', YTD: 'YTD_ITEMS', OPEN: 'OPEN_ITEMS' };
+  const VALS = { TD: 'TD_VALUE', L7D: 'L_7D_VALUE', MTD: 'MTD_VALUE', YTD: 'YTD_VALUE', OPEN: 'OPEN_VALUE' };
+  const ZONES = ['ALL', 'Z1', 'Z2', 'Z3', 'Z4', 'Z5', 'Z6', 'OTH'];
+  const ZL = { ALL: 'All', OTH: 'Others' };
+  const zoneOf = z => ZONES.includes(z) ? z : 'OTH';
+  const dmy = s => { if (!s) return ''; const m = String(s).match(/^(\d{2})-(\d{2})-(\d{4})/); const d = m ? new Date(+m[3], +m[2] - 1, +m[1]) : new Date(s); return isNaN(d) ? s : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); };
+
+  // ---- layout: the audit sheet (Desktop INV-REP INVENOTRY-COCKPIT.xlsb), block by block ---------------------------
+  // a row is one parameter (seq) or a group of parameters shown as one chip each (legs)
+  const BLOCKS = [
+    { name: 'In-transit', c: '--t-it', tag: 'HUs over the lane limit, ageing from PGI, owner = receiving plant', rows: [
+      { label: 'Up journey', sub: 'RDC → hub → store', legs: [[1, 'Hub → store > 2 days'], [2, 'RDC → store > 7 days'], [3, 'RDC → hub > 5 days']] },
+      { label: 'Down journey', sub: 'Store → hub → RDC', legs: [[4, 'Store → hub > 2 days'], [5, 'Hub → RDC > 5 days'], [6, 'Hub → hub > 7 days']] },
+    ] },
+    { name: 'Inventory', c: '--t-inv', rows: [
+      { seq: 7, label: 'V01 report' }, { seq: 8, label: 'C article (#0006 + #0017)' }, { seq: 9, label: 'Negative stock' },
+      { seq: 13, label: '#0003 short' }, { seq: 15, label: '#0005 PRD' }, { seq: 14, label: 'Physical counting (PI)' },
+      { seq: 16, label: 'Damage report' }, { seq: 20, label: 'Stock take' },
+    ] },
+    { name: 'Cash & Banking', c: '--t-cash', rows: [
+      { seq: 11, label: 'Banking' }, { seq: 12, label: 'Cashier report' }, { seq: 17, label: 'Scrap sales' },
+      { seq: 10, label: 'Customer return' }, { seq: 22, label: 'Void bill' }, { seq: 23, label: 'SIS income' },
+    ] },
+    { name: 'Admin', c: '--t-adm', rows: [
+      { label: 'Diesel consumption', legs: [[18, 'High purchase'], [19, 'High consumption']] }, { seq: 21, label: 'Blacklisted' },
+    ] },
+    { name: 'CCTV & Security', c: '--t-sec', rows: [
+      { label: 'CCTV', legs: [[24, 'Store grading'], [25, 'Non-working DVR & camera'], [26, 'Zone-wise low compliance']] },
+    ] },
+  ];
+
+  let P = 'MTD', Z = 'ALL', SUM = [], LOC = [], BUILT = '';
+  try { P = localStorage.getItem('audCockpitPeriod') || 'MTD'; Z = localStorage.getItem('audCockpitZone') || 'ALL'; } catch (e) { /* storage off */ }
+
+  // ---- data: Pulse masters aud-cockpit-summary / aud-cockpit-location (CSV export, same origin) -----------------------
+  function parseCsv(t) {
+    const rows = []; let row = [], cur = '', q = false;
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (q) { if (ch === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(cur); cur = ''; }
+      else if (ch === '\n') { row.push(cur.replace(/\r$/, '')); rows.push(row); row = []; cur = ''; }
+      else cur += ch;
+    }
+    if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+    const h = (rows.shift() || []).map(x => x.replace(/^﻿/, '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_'));
+    return rows.filter(r => r.length > 1).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]])));
+  }
+  function getCsv(code) {
+    return fetch('/api/v1/masters/' + code + '/export', { credentials: 'same-origin' }).then(r => {
+      if (r.status === 401) { location.href = '/?next=' + encodeURIComponent(location.pathname); throw new Error('Sign in'); }
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' on ' + code);
+      return r.text();
+    }).then(parseCsv);
+  }
+  function load() {
+    const src = window.AUD_SNAPSHOT ? Promise.resolve([window.AUD_SNAPSHOT.summary, window.AUD_SNAPSHOT.loc])
+      : Promise.all([getCsv('aud-cockpit-summary'), getCsv('aud-cockpit-location')]);
+    src.then(([s, l]) => {
+      SUM = s.map(r => ({ ...r, PARAM_SEQ: +r.PARAM_SEQ }));
+      LOC = l.map(r => ({ ...r, PARAM_SEQ: +r.PARAM_SEQ, ZG: zoneOf(r.ZONE) }));
+      BUILT = (SUM.find(r => r.LAST_REFRESHED) || {}).LAST_REFRESHED || '';
+      render();
+    }).catch(e => { $('main').innerHTML = `<div class="warnbar">${esc(e.message)}</div>`; $('sub').textContent = ''; });
+  }
+
+  // ---- figures --------------------------------------------------------------------------------------------------------
+  const meta = seq => SUM.find(r => r.PARAM_SEQ === seq) || {};
+  const live = seq => meta(seq).STATUS === 'LIVE';
+  const isSnap = seq => meta(seq).OPEN_NOW !== undefined && meta(seq).OPEN_NOW !== '' && meta(seq).OPEN_NOW !== null;
+  const locs = seq => LOC.filter(r => r.PARAM_SEQ === seq && (Z === 'ALL' || r.ZG === Z));
+  // one figure for a parameter + window: LOCATIONS -> no. of locations with a gap, HU / CASES -> items
+  function fig(seq, w) {
+    const m = meta(seq), rs = locs(seq).filter(r => num(r[ITEMS[w]]) > 0);
+    const items = rs.reduce((s, r) => s + (num(r[ITEMS[w]]) || 0), 0);
+    const val = rs.reduce((s, r) => s + (num(r[VALS[w]]) || 0), 0);
+    return { n: m.METRIC === 'LOCATIONS' ? rs.length : items, items, locs: rs.length, val, rows: rs };
+  }
+  const unit = seq => ({ HU: 'HUs', LOCATIONS: 'locations', CASES: 'cases' }[meta(seq).METRIC] || '');
+  const repeat = seq => locs(seq).filter(r => num(r.YTD_GAP_DAYS) >= 5);
+  function worstZone(seq) {
+    if (Z !== 'ALL') return null;
+    const by = {};
+    locs(seq).forEach(r => { if (num(r[ITEMS[P]]) > 0) by[r.ZG] = (by[r.ZG] || 0) + (meta(seq).METRIC === 'LOCATIONS' ? 1 : num(r[ITEMS[P]])); });
+    const k = Object.keys(by).sort((a, b) => by[b] - by[a])[0];
+    return k ? [k, by[k]] : null;
+  }
+
+  function chip(o) {
+    return `<button class="chip ${o.tone || ''}" ${o.drill ? '' : 'disabled'} data-drill='${o.drill ? esc(JSON.stringify(o.drill)) : ''}'>
+      <div class="l">${esc(o.l)}</div><div class="v num">${o.v}</div><div class="s num">${o.s || ''}</div></button>`;
+  }
+  const pendChip = (label, seq) => chip({ l: label, v: '–', s: esc(meta(seq).NOTE || 'source pending'), tone: 'na' });
+
+  function legRow(r) {
+    const all = r.legs.map(([s]) => s), lv = all.filter(live);
+    const open = lv.reduce((a, s) => a + fig(s, 'OPEN').n, 0), openV = lv.reduce((a, s) => a + fig(s, 'OPEN').val, 0);
+    const per = lv.reduce((a, s) => a + fig(s, P).n, 0);
+    const snap = lv.some(isSnap);
+    const head = !lv.length ? `<div class="hl"><div class="v na">–</div><div class="s">source pending</div></div>`
+      : snap ? `<div class="hl"><div class="v num ${open ? 'bad' : 'good'}">${f(open)} ${unit(lv[0])}</div><div class="s num">open now · ${cr(openV)} · ${f(per)} crossed the limit ${PL[P]}</div></div>`
+        : `<div class="hl"><div class="v num ${per ? 'bad' : 'good'}">${f(per)}</div><div class="s num">${unit(lv[0])} with a gap · ${PL[P]}</div></div>`;
+    const chips = r.legs.map(([s, label]) => {
+      if (!live(s)) return pendChip(label, s);
+      const a = fig(s, P), o = fig(s, 'OPEN');
+      return chip({ l: label, v: f(a.n) + (meta(s).METRIC === 'HU' ? ' HUs' : ''), tone: a.n ? 'bad' : 'na',
+        s: isSnap(s) ? `${PL[P]} · open ${f(o.n)} · ${cr(o.val)}` : `${PL[P]} · ${cr(a.val)}`,
+        drill: (a.n || o.n) ? { seq: s, w: a.n ? P : 'OPEN', t: label } : null });
+    }).join('');
+    return `<div class="row"><div class="pl"><b>${esc(r.label)}</b><small>${esc(r.sub || meta(all[0]).PARAMETER || '')}</small></div>${head}<div class="chips">${chips}</div></div>`;
+  }
+
+  function paramRow(r) {
+    const s = r.seq, m = meta(s);
+    const pl = `<div class="pl"><b>${esc(r.label)}</b><small>${esc(m.GAP_DEFINITION || '')}</small>${live(s) ? `<br><small>data ${dmy(m.DATA_DATE)}</small>` : '<br><span class="pend">SOURCE PENDING</span>'}</div>`;
+    if (!live(s)) return `<div class="row">${pl}<div class="hl"><div class="v na">–</div><div class="s">${esc(m.NOTE || '')}</div></div><div class="chips">${pendChip('Waiting for source', s)}</div></div>`;
+    const a = fig(s, P), o = fig(s, 'OPEN'), y = fig(s, 'YTD');
+    const head = `<div class="hl"><div class="v num ${a.n ? 'bad' : 'good'}">${f(a.n)} ${unit(s)}</div><div class="s num">${PL[P]} gap${a.val ? ' · ' + cr(a.val) : ''}${m.METRIC === 'LOCATIONS' ? ' · ' + f(a.items) + ' gap items' : ''}</div></div>`;
+    const chips = [chip({ l: `Gap ${PL[P]}`, v: f(a.n), s: `${unit(s)}${a.val ? ' · ' + cr(a.val) : ''}`, tone: a.n ? 'bad' : 'na', drill: a.n ? { seq: s, w: P, t: `${r.label} · gap ${PL[P]}` } : null })];
+    if (isSnap(s)) chips.push(chip({ l: 'Open now', v: f(o.n), s: `${unit(s)} · ${cr(o.val)}`, tone: o.n ? 'warn' : 'na', drill: o.n ? { seq: s, w: 'OPEN', t: `${r.label} · open now` } : null }));
+    else {
+      const rp = repeat(s);
+      chips.push(chip({ l: 'Repeat locations (≥ 5 gap days YTD)', v: f(rp.length), s: `of ${f(y.locs)} locations with a gap YTD`, tone: rp.length ? 'warn' : 'na', drill: rp.length ? { seq: s, w: 'YTD', rep: 1, t: `${r.label} · repeat locations` } : null }));
+    }
+    const wz = worstZone(s);
+    if (wz) chips.push(chip({ l: `Worst zone ${PL[P]}`, v: esc(ZL[wz[0]] || wz[0]), s: `${f(wz[1])} ${unit(s)}`, tone: '', drill: { seq: s, w: P, zone: wz[0], t: `${r.label} · ${ZL[wz[0]] || wz[0]} · ${PL[P]}` } }));
+    return `<div class="row">${pl}${head}<div class="chips">${chips.join('')}</div></div>`;
+  }
+
+  function kpis() {
+    const it = [1, 2, 3, 4, 5, 6].filter(live).reduce((a, s) => [a[0] + fig(s, 'OPEN').n, a[1] + fig(s, 'OPEN').val], [0, 0]);
+    const live26 = SUM.filter(r => r.STATUS === 'LIVE'), withGap = live26.filter(r => fig(r.PARAM_SEQ, P).n > 0).length;
+    const k = [
+      ['--t-it', 'In-transit overaged', f(it[0]) + ' HUs', 'open now · ' + cr(it[1])],
+      ['--t-inv', 'PRD #0005 overaged', f(fig(15, 'OPEN').n) + ' HUs', 'open now · ' + cr(fig(15, 'OPEN').val)],
+      ['--t-cash', `Cashier short ${PL[P]}`, f(fig(12, P).n) + ' cases', cr(fig(12, P).val)],
+      ['--t-cash', `Short banking ${PL[P]}`, f(fig(11, P).n) + ' stores', P === 'TD' ? cr(fig(11, 'TD').val) : 'stores with a short day'],
+      ['--t-adm', `Parameters with a gap ${PL[P]}`, `${withGap} of ${live26.length}`, `${SUM.length - live26.length} parameters waiting for source`],
+    ];
+    return `<div class="kpis">${k.map(([c, l, v, s]) => `<div class="kpi" style="--c:var(${c})"><div class="l">${esc(l)}</div><div class="v num">${v}</div><div class="s num">${s}</div></div>`).join('')}</div>`;
+  }
+
+  function render() {
+    document.querySelectorAll('#per button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === P)));
+    $('zone').innerHTML = ZONES.map(z => `<button data-z="${z}" aria-pressed="${z === Z}">${ZL[z] || z}</button>`).join('');
+    $('zone').querySelectorAll('button').forEach(b => b.onclick = () => { Z = b.dataset.z; try { localStorage.setItem('audCockpitZone', Z); } catch (e) { /* off */ } render(); });
+    $('sub').textContent = `Refreshed ${BUILT || '–'} · TD = latest data day of each source · YTD from 1 April${window.AUD_SNAPSHOT ? ' · PREVIEW (data copied ' + window.AUD_SNAPSHOT.taken + ')' : ''}`;
+    let h = kpis();
+    h += BLOCKS.map(b => `<section class="blk" style="--c:var(${b.c})"><div class="bh"><span class="dot"></span><h2>${b.name}</h2>${b.tag ? `<span class="tag">${esc(b.tag)}</span>` : ''}</div>${b.rows.map(r => r.legs ? legRow(r) : paramRow(r)).join('')}</section>`).join('');
+    h += definitions();
+    $('main').innerHTML = h;
+  }
+
+  function definitions() {
+    const pend = SUM.filter(r => r.STATUS !== 'LIVE').map(r => `${esc(r.SUB_PARAMETER)} – ${esc(r.GAP_DEFINITION)}: ${esc(r.NOTE)}`);
+    return `<details class="defs"><summary>How each figure is worked out</summary><ul>
+      <li><b>Periods.</b> TD = the latest data day of each source (cashier, banking and ET stock run to yesterday; in-transit and V01 to today). L-7D = the 7 days to it, MTD, YTD from 1 April.</li>
+      <li><b>Stock-type parameters</b> (in-transit, V01, C article, PRD #0005) — an item counts in a period on the day it crossed the limit (base date + limit + 1); <b>Open now</b> = all items over the limit today.</li>
+      <li><b>Counted as</b> — HUs for in-transit and PRD, cashier-days for cashier short, locations for the rest (each location once per period).</li>
+      <li><b>In-transit</b> — live HUs from the CO-Intransit report, ageing from PGI, owner = receiving plant. Up: hub → store > 2 d, RDC → store > 7 d, RDC → hub > 5 d. Down: store → hub > 2 d, hub → RDC > 5 d, hub → hub > 7 d.</li>
+      <li><b>V01</b> — V01 bins with GR date older than 2 days. <b>C article</b> — C-articles with stock in #0006 + #0017, more than 3 days after the C-article was created. <b>Negative</b> — store-day with at least 100 units of new negative stock in #0001 + #0006 (SAP ET stock). <b>#0003 short</b> — store-day where #0003 stock went up by more than 100 units. <b>PRD #0005</b> — store HUs older than 7 days.</li>
+      <li><b>Banking</b> — store-day where opening cash minus CMS banking minus float paid is above zero (head-cashier data); value shown for TD only, as the balance carries forward. <b>Cashier</b> — cashier-day short above ₹100. <b>Scrap sales</b> — store-day with no scrap sale booked in the last 15 days (head-cashier data from 1 June).</li>
+      <li><b>Repeat locations</b> — locations with a gap on 5 or more days this year.</li>
+      ${pend.length ? `<li><b>Waiting for source:</b> ${pend.join('; ')}.</li>` : ''}
+    </ul></details>`;
+  }
+
+  // ---- drill ---------------------------------------------------------------------------------------------------------
+  const DCOL = [['LOCATION', 'Location', 't'], ['LOCATION_NAME', 'Name', 't'], ['ZONE', 'Zone', 't'], ['REGION', 'Region', 't'], ['CLUSTER', 'Cluster', 't'],
+    ['OPEN_ITEMS', 'Open', 'n'], ['TD_ITEMS', 'TD', 'n'], ['L_7D_ITEMS', 'L-7D', 'n'], ['MTD_ITEMS', 'MTD', 'n'], ['YTD_ITEMS', 'YTD', 'n'],
+    ['YTD_GAP_DAYS', 'Gap days YTD', 'n'], ['VAL', 'Value ₹', 'r'], ['MAX_AGING_DAYS', 'Max ageing (d)', 'n'], ['LAST_GAP_DATE', 'Last gap', 't']];
+  let DROWS = [], DTITLE = '';
+  function openDrill(d) {
+    DTITLE = d.t + (Z !== 'ALL' && !d.zone ? ' · ' + (ZL[Z] || Z) : '');
+    let rs = locs(d.seq).filter(r => num(r[ITEMS[d.w]]) > 0);
+    if (d.rep) rs = rs.filter(r => num(r.YTD_GAP_DAYS) >= 5);
+    if (d.zone) rs = rs.filter(r => r.ZG === d.zone);
+    DROWS = rs.map(r => ({ ...r, VAL: num(r[VALS[d.w]]) })).sort((a, b) => (num(b[ITEMS[d.w]]) || 0) - (num(a[ITEMS[d.w]]) || 0));
+    const pl = meta(d.seq).PARAMETER_LINE || '';
+    $('dfull').href = '/masters/view/aud-cockpit-detail?q=' + encodeURIComponent(pl);
+    $('dtitle').textContent = DTITLE;
+    $('dsub').textContent = `${DROWS.length} location${DROWS.length === 1 ? '' : 's'} · value = ${d.w === 'OPEN' ? 'open now' : PL[d.w]}`;
+    drawTable();
+    $('dr').classList.add('open'); document.body.style.overflow = 'hidden';
+  }
+  function cell(r, c) { const v = r[c[0]]; return c[2] === 't' ? esc(c[0] === 'LAST_GAP_DATE' ? dmy(v) : v) : c[2] === 'r' ? f(v) : f(v); }
+  function drawTable() {
+    $('dbody').innerHTML = `<table><thead><tr>${DCOL.map((c, i) => `<th class="${c[2] !== 't' ? 'n' : ''}" data-i="${i}">${esc(c[1])}</th>`).join('')}</tr></thead>
+      <tbody>${DROWS.map(r => `<tr>${DCOL.map(c => `<td class="${c[2] !== 't' ? 'n num' : ''}">${cell(r, c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    $('dbody').querySelectorAll('th').forEach(th => th.onclick = () => {
+      const [k, , t] = DCOL[+th.dataset.i]; const dir = th.dataset.dir === 'a' ? -1 : 1;
+      DROWS.sort((a, b) => t === 't' ? dir * String(a[k] ?? '').localeCompare(String(b[k] ?? '')) : dir * ((num(a[k]) ?? -1e18) - (num(b[k]) ?? -1e18)));
+      drawTable(); $('dbody').querySelectorAll('th')[+th.dataset.i].dataset.dir = dir === 1 ? 'a' : 'd';
+    });
+  }
+  function closeDrill() { $('dr').classList.remove('open'); document.body.style.overflow = ''; }
+  function csv() {
+    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const lines = [DCOL.map(c => q(c[1])).join(',')].concat(DROWS.map(r => DCOL.map(c => q(r[c[0]])).join(',')));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' }));
+    a.download = (DTITLE || 'audit-cockpit').replace(/[^\w.-]+/g, '_') + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  document.querySelectorAll('#per button').forEach(b => b.onclick = () => {
+    P = b.dataset.p; try { localStorage.setItem('audCockpitPeriod', P); } catch (e) { /* storage off */ }
+    if (SUM.length) render();
+  });
+  $('main').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if (b && !b.disabled && b.dataset.drill) openDrill(JSON.parse(b.dataset.drill)); });
+  $('scrim').onclick = closeDrill; $('dclose').onclick = closeDrill; $('dcsv').onclick = csv;
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeDrill(); });
+  load();
+})();
+</script>
+</body>
+</html>

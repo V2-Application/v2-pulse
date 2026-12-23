@@ -80,6 +80,15 @@
     });
   }
 
+  // 17-Dec-2026: the heading's own name. pulse-asnholdtheme.js (GRC PEND PO WISE look, on this report since 17-Dec) adds
+  // its hover tools ("+" / "x") and a resize handle inside every heading cell, so textContent read "REV PR+x" and the
+  // button never saw the two columns as shown (every click asked to show them again).
+  function labelOf(c) {
+    var k = c.cloneNode(true);
+    k.querySelectorAll(".ahx-tools, .ahx-rz").forEach(function (x) { x.remove(); });
+    return up(k.textContent);
+  }
+
   var busy = false;
   function draw() {
     if (!onPage()) return;
@@ -93,7 +102,7 @@
       cells.forEach(function (th, i) {
         var span = th.colSpan || 1;
         if (i === 0 && th.rowSpan > 1) return;           // row-label heading
-        var under = labs.slice(at, at + span).map(function (c) { return up(c.textContent); });
+        var under = labs.slice(at, at + span).map(labelOf);
         at += span;
         var m = up(th.textContent).match(BAND);
         var btn = th.querySelector("button.bmprpo-btn");

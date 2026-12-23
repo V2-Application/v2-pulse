@@ -1,4 +1,11 @@
 (function () {
+  // 18-Dec-2026: a Retail Support one-liner (?view=oneliner, rs_oneliners.py) has its own layout (/rsmp/oneliner.js) over this page's API
+  if (/(^|[?&])view=oneliner(&|$)/.test(location.search.slice(1)) && document.body.getAttribute("data-api")) {
+    var ol = document.createElement("script");
+    ol.src = "/rsmp/oneliner.js";
+    document.head.appendChild(ol);
+    return;
+  }
   // SOP Checklist page (/sop-checklist). Tabs per sheet, grouped headers, search, paging, and Excel-style column filters:
   // every column name has a ▾ button that opens the column's values (with row counts, given the other filters and the
   // search) to tick, like Excel's AutoFilter. Filters are kept per sheet; the TOTAL / TTL row is never filtered out.
@@ -76,6 +83,16 @@
   function hbg(c) { return c && c.bg ? ";background:" + esc(c.bg) + ";color:" + esc(c.fg || "#000") : ""; }   // "fg" = header text colour (e.g. white on dark red)
   // "gbg" = fill of each group row above the column (Excel colours its header rows differently, e.g. ST FLR FIX); "" = no fill
   function gbg(c, i) { return c && c.gbg && i < c.gbg.length ? (c.gbg[i] ? ";background:" + esc(c.gbg[i]) + ";color:#000" : "") : hbg(c); }
+  // column layout from the spec (17-Dec-2026, SCM NAVIGATION REPORT tabs): "cw" = width in px (text wraps inside it), "al" = c / l / r.
+  // The width is the column's width, never narrower than its longest word: words are not split mid-way ("PLANNIN|G"), a heading
+  // keeps its menu button inside the cell; long text wraps on spaces (a long e-mail / path breaks only where it must).
+  function lay(c) {
+    var s = "";
+    if (c && +c.cw > 0) s += "width:" + (+c.cw) + "px;min-width:" + (+c.cw) + "px;max-width:none;white-space:normal;overflow-wrap:break-word;word-break:normal;";
+    if (c && c.al) s += "text-align:" + ({ c: "center", l: "left", r: "right" }[c.al] || "left") + ";";
+    return s;
+  }
+  function lays(c) { var s = lay(c); return s ? ' style="' + s + '"' : ""; }
   function rule(c, v) {
     if (!c || !c.rules || v === null || v === undefined || v === "") return "";
     var x = Number(v), s = String(v).trim().toUpperCase();
@@ -87,7 +104,7 @@
     return "";
   }
   // a page may add its own view of the sheet (the OPS Dashboard cards): it hears which sheet and report date are shown
-  function tell() { document.dispatchEvent(new CustomEvent("pulse:sheet", { detail: { api: API, sheet: cur, date: rdate } })); }
+  function tell() { document.dispatchEvent(new CustomEvent("pulse:sheet", { detail: { api: API, sheet: cur, date: rdate, h: hparam() } })); }
   function flt() { return filters[cur] || (filters[cur] = {}); }
   function fparam() { var f = flt(); return Object.keys(f).length ? "&f=" + encodeURIComponent(JSON.stringify(f)) : ""; }
   function sparam() { var o = sorts[cur]; return o ? "&sort=" + o[0] + ":" + o[1] : ""; }
@@ -161,7 +178,48 @@
     return h + "</tr>";
   }
   function xlW(k) { return XL && data && data.key === cur ? xl().w[k] : 0; }
-  function dparam() { return rdate ? "&d=" + encodeURIComponent(rdate) : ""; }
+  function dparam() { return (rdate ? "&d=" + encodeURIComponent(rdate) : "") + hparam() + (window.PULSE_XPARAM ? window.PULSE_XPARAM() : ""); }   // PULSE_XPARAM: a page's own filter (BD SD REPORT: &x=)
+  // 17-Dec-2026 (user): the Territory / Zone / Cluster / Store filter of the Retail Ops Dashboard on every Retail Operations report
+  // (/theme/hier-filter.js, one component): every read, value list and export carries the pick (h=), the server cuts the rows and
+  // recomputes the TOTAL; sheet tabs and View levels at or above the pick are hidden when a finer sheet exists (as the dashboard's tabs)
+  var HIER = null, placeOf = {}, PL = ["TERRITORY", "ZONE", "REGION", "CLUSTER", "STORE"];
+  function hparam() { var h = HIER && window.HierFilter ? HierFilter.scope() : ""; return h ? "&h=" + encodeURIComponent(h) : ""; }
+  function hierHide() {   // tabs / View buttons a pick makes pointless, when the same row of tabs has a finer place sheet
+    if (!HIER || !window.HierFilter) return;
+    var hid = HierFilter.hidden(), tabs = document.querySelectorAll(".tabgrp");
+    Array.prototype.forEach.call(tabs, function (g) {
+      var bs = Array.prototype.slice.call(g.querySelectorAll(".tab[data-k]"));
+      var keep = bs.some(function (b) { var p = placeOf[b.getAttribute("data-k")]; return p && hid.indexOf(p) < 0; });
+      bs.forEach(function (b) { var p = placeOf[b.getAttribute("data-k")]; b.hidden = !!(keep && p && hid.indexOf(p) >= 0); });
+      Array.prototype.forEach.call(g.querySelectorAll(".tab[data-l]"), function (b) { var l = b.getAttribute("data-l"); b.hidden = !!(l && hid.indexOf(l) >= 0); });
+    });
+    if (lvl && hid.indexOf(lvl) >= 0) { lvl = ""; Array.prototype.forEach.call(document.querySelectorAll(".tab[data-l]"), function (b) { b.setAttribute("aria-pressed", String(!b.getAttribute("data-l"))); }); }
+    var curb = document.querySelector('.tab[data-k="' + (window.CSS && CSS.escape ? CSS.escape(cur || "") : cur) + '"]');
+    if (curb && curb.hidden) {   // the open sheet is now hidden: the first shown sheet of its row
+      var nb = Array.prototype.filter.call(curb.parentNode.querySelectorAll(".tab[data-k]"), function (b) { return !b.hidden; })[0];
+      if (nb) return nb.getAttribute("data-k");
+    }
+    return null;
+  }
+  function hierInit(meta) {   // the filter bar above the tabs (Retail Ops packs only)
+    if (!meta.hier) return Promise.resolve();
+    meta.sheets.forEach(function (s) { placeOf[s.key] = s.place || ""; });
+    var box = document.createElement("div"); box.id = "hfbar";
+    var t = document.getElementById("tabs"); t.parentNode.insertBefore(box, t);
+    return new Promise(function (ok) {
+      function go() {
+        HIER = true;
+        HierFilter.mount(box, { onChange: function () {
+          closePop(); offset = 0;
+          var nk = hierHide();
+          if (nk) pick(nk); else { load(); tell(); }
+        } }).then(function () { ok(); });
+      }
+      if (window.HierFilter) return go();
+      var sc = document.createElement("script"); sc.src = "/theme/hier-filter.js"; sc.onload = go; sc.onerror = function () { ok(); };
+      document.head.appendChild(sc);
+    });
+  }
   function qparam() { var q = document.getElementById("q").value.trim(); return q ? "&q=" + encodeURIComponent(q) : ""; }
 
   // Grouped header: row i holds each column's i-th group, merged across neighbours with the same groups so far; a column's
@@ -176,7 +234,7 @@
         if (i === g.length) {
           var on = f[k] ? " on" : "", ar = o && o[0] === k ? (o[1] === "a" ? " ↑" : " ↓") : "", wd = xlW(k);
           html += '<th rowspan="' + (depth - i) + '" data-c="' + c + '" data-e="' + c + '"' + (eqw(cols[c]) ? ' class="eqw"' : cols[c].qw ? ' class="qw"' : "") +
-            ' style="top:' + top + hbg(cols[c]) + '"><span class="hd"' +
+            ' style="top:' + top + hbg(cols[c]) + (+cols[c].cw > 0 ? ";width:" + (+cols[c].cw) + "px;min-width:" + (+cols[c].cw) + "px;max-width:none;white-space:normal" : "") + '"><span class="hd"' +
             (wd ? ' style="width:' + wd + 'px;overflow:hidden;white-space:normal;overflow-wrap:anywhere"' : "") + ">" +
             esc(cols[c].name).replace(/\n/g, "<br>") + ar +
             '<button type="button" class="fb' + (on || ar ? " on" : "") + '" data-col="' + k + '" title="Sort, filter, freeze or hide ' + esc(cols[c].name) +
@@ -222,11 +280,34 @@
   function totLabel(r) { var v = String(r[0] || "").trim(); if (!v && r.length > 1) v = String(r[1] || "").trim(); return v; }
   function render(d) {
     data = d;
+    if (HIER && window.HierFilter) {   // the filter's word on this sheet (17-Dec-2026)
+      HierFilter.note(!d.h ? "" : d.hnote === "noplace" ? "This sheet is not split by store: shown for all stores." :
+        d.hnote === "nomatch" ? "This sheet names its zones / clusters its own way, so it cannot follow the filter: shown for all stores." : "");
+      if (d.hnote === "none" && d.h) {
+        document.getElementById("wrap").innerHTML = '<div class="note" style="padding:18px">This report has no ' + esc(HierFilter.level(d.h)) +
+          " view on this sheet. Open a " + esc(HierFilter.level(d.h)) + " / store wise sheet, or clear the filter.</div>";
+        document.getElementById("stat").textContent = "";
+        return;
+      }
+    }
     var h = hid(), lh = {};
     (d.hide || []).forEach(function (i) { lh[i] = 1; });
     var fo = XL ? xlFolded(d.columns) : {};
     var vis = d.columns.map(function (c, i) { return i; }).filter(function (i) { return !h[i] && !lh[i] && !fo[i] && modOk(d.columns[i]); });
     var qh = !lvl && qhdrOf[cur], QS = "", hcols = d.columns, qprev = null;
+    function qfit(a, b) {   // question lists agree: every question both have is the same (one may just stop earlier)
+      for (var n = 0; n < Math.min(a.length, b.length); n++) if (a[n] && b[n] && a[n] !== b[n]) return false;
+      return true;
+    }
+    function qlong(rs, k) {   // the longest question list of the same checklist that agrees with row k's, from row k on
+      var ck = String(rs[k][qh.ck] || ""), best = String(rs[k][qh.qs] || "").split(QS);
+      for (var n = k + 1; n < rs.length; n++) {
+        if (String(rs[n][qh.ck] || "") !== ck) continue;
+        var l = String(rs[n][qh.qs] || "").split(QS);
+        if (l.length > best.length && qfit(l, best)) best = l;
+      }
+      return best;
+    }
     if (qh) {   // ANSWERS: exactly one checklist shown (picked above the grid; the busiest one first), its questions as the headers
       var fc = flt()[qh.ck];
       if (!fc || fc.length !== 1) {
@@ -258,13 +339,40 @@
       d.rows.forEach(function (r) { var v = String(r[qh.qs] || ""); if (v) qmx = Math.max(qmx, v.split(QS).length); });
       vis = vis.filter(function (i) { return i !== qh.qs && (one === null || i !== qh.ck) && (i < qh.q0 || i < qh.q0 + qmx); });
       if (one !== null && d.rows.length) {   // the question texts become the column names, the checklist the group over them
-        var ql0 = String(d.rows[0][qh.qs] || "").split(QS);
+        if (d.__qal !== one) {   // 2026-12-21 user: one header per checklist - each answer under its own question (an entry skips some)
+          var U = [], seen = {};
+          d.rows.forEach(function (r) {
+            String(r[qh.qs] || "").split(QS).forEach(function (q) { if (q && !seen[q]) { seen[q] = 1; U.push(q); } });
+          });
+          var qn = function (q) { var m = /^([\d.]+)/.exec(q); return m ? m[1].split(".").filter(Boolean).map(Number) : null; };
+          U.sort(function (a, b) {
+            var x = qn(a), y = qn(b);
+            if (!x || !y) return (x ? -1 : y ? 1 : 0) || U.indexOf(a) - U.indexOf(b);
+            for (var n = 0; n < Math.max(x.length, y.length); n++) { var dv = (x[n] || 0) - (y[n] || 0); if (dv) return dv; }
+            return 0;
+          });
+          U = U.slice(0, d.columns.length - qh.q0);
+          var at = {}, uj = U.join(QS);
+          U.forEach(function (q, n) { at[q] = n; });
+          d.rows = d.rows.map(function (r) {
+            var ql = String(r[qh.qs] || "").split(QS), o = r.slice(0, qh.q0);
+            for (var n = qh.q0; n < r.length; n++) o[n] = "";
+            ql.forEach(function (q, n) { if (q && at[q] !== undefined) o[qh.q0 + at[q]] = r[qh.q0 + n]; });
+            o[qh.qs] = uj;
+            return o;
+          });
+          d.__qal = one;
+          qmx = U.length;
+          vis = d.columns.map(function (c, i) { return i; }).filter(function (i) { return !h[i] && !lh[i] && !fo[i] && modOk(d.columns[i]); })
+            .filter(function (i) { return i !== qh.qs && i !== qh.ck && (i < qh.q0 || i < qh.q0 + qmx); });
+        }
+        var ql0 = qlong(d.rows, 0);
         hcols = d.columns.map(function (c, i) {
           if (i < qh.q0) return c;
           var n = i - qh.q0;
           return Object.assign({}, c, { name: ql0[n] || "Q" + (n + 1), groups: [one], qw: 1 });
         });
-        qprev = String(d.rows[0][qh.ck] || "") + "" + String(d.rows[0][qh.qs] || "");
+        qprev = { ck: String(d.rows[0][qh.ck] || ""), ql: ql0 };
       }
     } else ckBar(null);
     var html = "<table><thead>" + header(hcols, d.depth, vis) + "</thead><tbody>";
@@ -279,13 +387,13 @@
     d.__rows = rows; d.__vis = vis;
     rows.forEach(function (r, ri) {
       if (qh) {   // a header row of question texts whenever the checklist (or its question list) changes
-        var qk = String(r[qh.ck] || "") + "" + String(r[qh.qs] || "");   // (the first checklist's questions are the header)
-        if (qk !== qprev) {
-          var ql = String(r[qh.qs] || "").split(QS);
+        var rck = String(r[qh.ck] || ""), rql = String(r[qh.qs] || "").split(QS);
+        if (!qprev || rck !== qprev.ck || !qfit(rql, qprev.ql)) {   // 2026-12-21 user: no repeat for an entry that stops early (LEAVE / WEEK OFF)
+          var ql = qlong(rows, ri);
           html += '<tr class="qh">' + vis.map(function (i) {
             return "<td>" + (i >= qh.q0 ? esc(ql[i - qh.q0] || "") : i === qh.ck ? esc(r[i] || "") : i === qh.ck - 1 ? "QUESTIONS →" : "") + "</td>";
           }).join("") + "</tr>";
-          qprev = qk;
+          qprev = { ck: rck, ql: ql };
         }
       }
       var tot = /^(TOTAL|TTL|SUB TOTAL)$/i.test(totLabel(r));
@@ -297,7 +405,8 @@
           return;
         }
         var x = fmt(v, d.columns[i].fmt, d.columns[i].name, d.columns[i]), wd = XL ? xl().w[i] : 0;
-        var lk = /^([^|]{1,24})\|(\?sheet=.*)$/.exec(x[0]);   // "LABEL|?sheet=..&f=..": a link to a tab of this page, filtered (e.g. HL)
+        var lk = /^([^|]{1,24})\|(\?sheet=.*|\/[a-z].*)$/.exec(x[0]);   // "LABEL|?sheet=..&f=..": a link to a tab of this page, filtered (e.g. HL)
+        if (lk && lk[2].charAt(0) === "/") { html += '<td class="t"><a href="' + esc(lk[2]) + '" target="_blank" rel="noopener">' + esc(lk[1]) + "</a></td>"; return; }   // "LABEL|/path": a V2Pulse page in a new tab (STAFF DRESS photo gallery, 23-Dec-2026)
         if (lk) { html += '<td class="t"><a href="#" class="inl" data-q="' + esc(lk[2].slice(1)) + '">' + esc(lk[1]) + "</a></td>"; return; }
         if (qh && i >= qh.q0 && /https?:\/\//.test(x[0])) {   // an answer with evidence photos: the answer + one camera link per photo
           var at = x[0].search(/https?:\/\//), us = x[0].slice(at).match(/https?:\/\/[^\s|]+/g) || [];
@@ -311,13 +420,14 @@
               : /^\\\\/.test(x[0]) ? '<a href="#" class="unc" data-path="' + esc(x[0]) + '">Copy path</a>' : esc(x[0])) + "</div></td>";
           return;
         }
+        var ly = lays(d.columns[i]);
         html += /^https?:\/\//i.test(x[0])   // a web link (e.g. the gondola photo): opens in a new tab
-          ? '<td class="t"><a href="' + esc(x[0]) + '" target="_blank" rel="noopener">Open</a></td>'
+          ? '<td class="t"' + ly + '><a href="' + esc(x[0]) + '" target="_blank" rel="noopener">' + esc(d.columns[i].linklabel || "Open") + "</a></td>"   // linklabel: e.g. "View" (STAFF DRESS PROOF, 22-Dec-2026)
           : /^\\\\/.test(x[0])   // a \\share folder or file: a web page cannot open it, so the click copies the path for File Explorer
-          ? '<td class="t"><a href="#" class="unc" data-path="' + esc(x[0]) + '" title="' + esc(x[0]) + '">Copy path</a></td>'
+          ? '<td class="t"' + ly + '><a href="#" class="unc" data-path="' + esc(x[0]) + '" title="' + esc(x[0]) + '">Copy path</a></td>'
           : /^(\?sheet=|\/[a-z])/.test(x[0])   // another tab of this page, or another V2Pulse page
-          ? '<td class="t"><a href="' + esc(x[0]) + '"' + (x[0].charAt(0) === "/" ? ' target="_blank" rel="noopener"' : "") + ">Open</a></td>"
-          : '<td class="' + x[1] + rule(d.columns[i], v) + '">' + esc(x[0]) + "</td>";
+          ? '<td class="t"' + ly + '><a href="' + esc(x[0]) + '"' + (x[0].charAt(0) === "/" ? ' target="_blank" rel="noopener"' : "") + ">Open</a></td>"
+          : '<td class="' + x[1] + rule(d.columns[i], v) + '"' + ly + '>' + esc(x[0]) + "</td>";
       });
       html += "</tr>";
     });
@@ -337,7 +447,8 @@
     document.getElementById("clear").hidden = !n;
     document.getElementById("prev").disabled = d.offset <= 0;
     document.getElementById("next").disabled = to >= d.total;
-    document.dispatchEvent(new CustomEvent("pulse:rendered"));
+    d._url = last;   // the request drawn (sheet, search, column filters): the SCM master KPI cards ask for the same (rsmp/scm-master-kpi.js)
+    document.dispatchEvent(new CustomEvent("pulse:rendered", { detail: d }));   // the drawn data: page add-ons (KPI cards) count the filtered rows
   }
   // TOTAL / SUB TOTAL rows at the top of the grid stay under the header while the rows scroll, like the header itself
   function stickTot() {
@@ -543,12 +654,14 @@
       var cp = document.createElement("div");
       cp.className = "fpop"; cp.id = "colpop"; cp.hidden = true; cp.setAttribute("role", "dialog"); cp.setAttribute("aria-label", "Show or hide columns");
       cp.innerHTML = '<div class="fh">Columns</div><div class="fbt" style="border:0;padding:0 0 6px"><button type="button" data-a="all">Show all</button>' +
-        '<button type="button" data-a="none">Hide all but first</button></div><div class="fl"></div>';
+        '<button type="button" data-a="none">Hide all but first</button><button type="button" data-a="def" hidden>Default view</button></div><div class="fl"></div>';
       document.body.appendChild(cp);
       var cb = document.getElementById("colpick");
       var fill = function () {
         if (!data) return;
         var h = hid();
+        // a sheet with a default view (spec "xhide", e.g. the SCM masters' DEFAULT_VIEW): a button back to it
+        cp.querySelector('[data-a="def"]').hidden = !data.columns.some(function (c) { return c.xhide; });
         cp.querySelector(".fl").innerHTML = data.columns.map(function (c, i) {
           return '<label class="fv"><input type="checkbox" data-i="' + i + '"' + (h[i] ? "" : " checked") + "><span>" + esc(String(c.name).replace(/\n/g, " ")) + "</span></label>";
         }).join("");
@@ -572,6 +685,7 @@
         if (!a || !data) return;
         hides[cur] = {};
         if (a === "none") data.columns.forEach(function (c, i) { if (i) hides[cur][i] = 1; });
+        if (a === "def") data.columns.forEach(function (c, i) { if (c.xhide) hides[cur][i] = 1; });
         render(data);
       });
       cp.addEventListener("change", function (e) {
@@ -881,7 +995,8 @@
       }
     } catch (x) {}
     if (!(params.get("f") && want)) applyF0(meta);
-    pick(meta.sheets.some(function (s) { return s.key === want; }) ? want : meta.start || meta.sheets[0].key);
+    var first = meta.sheets.some(function (s) { return s.key === want; }) ? want : meta.start || meta.sheets[0].key;
+    return hierInit(meta).then(function () { cur = first; var nk = hierHide(); pick(nk || first); });
   }).catch(function (e) { document.getElementById("wrap").innerHTML = '<div class="err">' + esc(e.message) + "</div>"; });
   document.getElementById("q").addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { offset = 0; load(); }, 350); });
   document.getElementById("wrap").addEventListener("click", function (e) {
@@ -937,7 +1052,7 @@
   function fetchAll(api, sheet, date) {
     var out = [], cols = null;
     function page(off) {
-      return fetch(api + "/" + encodeURIComponent(sheet) + "?offset=" + off + (date ? "&d=" + encodeURIComponent(date) : ""),
+      return fetch(api + "/" + encodeURIComponent(sheet) + "?offset=" + off + (date ? "&d=" + encodeURIComponent(date) : "") + (state.h || ""),
                    { credentials: "same-origin", headers: { Accept: "application/json" } })
         .then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.detail || "Could not load (" + r.status + ")."); }); return r.json(); })
         .then(function (d) {
@@ -969,13 +1084,16 @@
   }
   function load(d) {
     var my = ++seq;
-    state.api = d.api; state.sheet = d.sheet; state.date = d.date;
+    state.api = d.api; state.sheet = d.sheet; state.date = d.date; state.h = d.h || "";   // h: the Territory / Zone / Cluster / Store pick
     $("#blocks").innerHTML = '<div class="note">Loading…</div>'; $("#kpis").innerHTML = ""; $("#secs").innerHTML = "";
     fetchAll(d.api, d.sheet, d.date).then(function (res) {
       if (my !== seq) return;
       var cols = res.columns || [], L = labels(cols), tot = null, rows = [];
+      // a flat sheet: no column under an Excel heading band (e.g. ALLOCATION PLANNING SUMMARY): its columns make one section
+      var flat = !cols.some(function (c) { return c.groups && c.groups.length; });
       var lab = function (r, i) { var v = i === undefined ? "" : norm(r[i]); return v && v !== "(BLANK)" ? v : "—"; };
       res.rows.forEach(function (r) {
+        if (flat && !r.some(function (v) { return norm(v); })) return;   // the Excel's blank spacer rows
         var first = norm(r[0]) || norm(r[1]);   // TOTAL may sit in column 1 when column 0 (TERRITORY) is blank
         if (first === "TOTAL" || first === "TTL") { tot = tot || r; return; }
         if (first === "SUB TOTAL") return;
@@ -997,11 +1115,32 @@
       Object.keys(has).forEach(function (k) { if (has[k] !== undefined) lbl[has[k]] = 1; });
       if (L.NAME !== undefined) lbl[L.NAME] = 1;
       if (L.EMPNM !== undefined) lbl[L.EMPNM] = 1;
+      // a flat sheet with no store / zone hierarchy: its short text columns (HUB-NM, DATE, OWN-MKT ...) are what the cards rank by.
+      // Codes and numbers (ACT-HUB-CD, VEHICLE-NO, SR-NO) and near-unique columns are left out; at most 4, in the sheet's order.
+      state.T = [];
+      if (flat && !state.H.length) {
+        cols.forEach(function (c, i) {
+          if (state.T.length >= 4 || c.omit || (c.fmt !== "text" && c.fmt !== "date")) return;
+          var n = norm(c.name);
+          if (/(^|[\s\-_.])(CD|CODE|NO|NUMBER|SR|ID)$/.test(n) || /^(REMARKS?|COMMENTS?)$/.test(n)) return;
+          var vals = {}, k = 0, long = false;
+          rows.forEach(function (x) { var v = lab(x.r, i); if (v !== "—" && !vals[v]) { vals[v] = 1; k++; if (v.length > 40) long = true; } });
+          if (k < 2 || k > 60 || long || k >= rows.length) return;
+          var key = "X" + i;
+          rows.forEach(function (x) { x[key] = lab(x.r, i); });
+          state.T.push([key, String(c.name).replace(/\n/g, " "), c.fmt === "date"]);
+          lbl[i] = 1;
+        });
+        var firstText = state.T.filter(function (t) { return !t[2]; })[0] || state.T[0];   // HUB-NM before DATE by default
+        if (firstText) state.grain = firstText[0];
+      }
+      state.flat = flat;
       state.lbl = lbl;
       // sections: the top header of each measured column; a column is a number, a % or a short status
       var secs = [], by = {};
       cols.forEach(function (c, i) {
-        if (!c.groups || !c.groups.length || c.omit || state.lbl[i]) return;   // hierarchy / name columns are filters, not cards
+        if ((!flat && (!c.groups || !c.groups.length)) || c.omit || state.lbl[i]) return;   // hierarchy / name columns are filters, not cards
+        if (flat && /^(SR|S|SL)[\s.\-_]*NO\.?$/.test(norm(c.name))) return;   // a row number is not a measure
         var kind = c.fmt === "pct" ? "pct" : c.fmt === "num" ? "num" : null;
         if (c.fmt === "link") return;
         if (!kind) {
@@ -1012,7 +1151,7 @@
           kind = "txt";
         }
         // a page may name a wrapper header over all its blocks (body data-sec-skip, e.g. the VV report's NEW BGT): the sections are the headers below it
-        var g = c.groups, skip = norm(document.body.getAttribute("data-sec-skip") || "");
+        var g = flat ? [d.sheet] : c.groups, skip = norm(document.body.getAttribute("data-sec-skip") || "");
         if (skip && g.length > 1 && norm(g[0]).indexOf(skip) === 0) g = g.slice(1);
         var top = norm(g[0]) || "OTHERS";
         if (!by[top]) { by[top] = { name: top, cols: [] }; secs.push(by[top]); }
@@ -1069,7 +1208,8 @@
       return '<button type="button" aria-pressed="' + (String(o[0]) === String(cur)) + '" data-act="' + act + '" data-k="' + esc(key) + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + "</button>";
     }).join("") + "</div>";
   }
-  function levels() { return state.H.slice().reverse(); }   // fine -> coarse: Store, Cluster, Zone, Territory (what the sheet has)
+  // fine -> coarse: Store, Cluster, Zone, Territory (what the sheet has); a flat sheet without them: its text columns (HUB-NM, DATE ...)
+  function levels() { return state.H.length ? state.H.slice().reverse() : (state.T || []).map(function (t) { return [t[0], t[1]]; }); }
   function card(c, rows) {
     var LEVELS = levels(), key = state.sheet + ":" + c.i, st = B[key] || (B[key] = { lvl: state.grain, mode: "top", n: 5 });
     if (!LEVELS.some(function (l) { return l[0] === st.lvl; })) st.lvl = state.grain;
@@ -1077,7 +1217,7 @@
       var cnt = {}, all = 0;
       rows.forEach(function (x) { var v = norm(x.r[c.i]); if (v) { cnt[v] = (cnt[v] || 0) + 1; all++; } });
       var ks = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }), mx = Math.max(1, all);
-      return '<section class="card"><h2>' + esc(c.title) + '</h2><div class="total">Stores with an answer · ' + fmtN(all) + "</div>" +
+      return '<section class="card"><h2>' + esc(c.title) + '</h2><div class="total">' + (state.flat ? "Rows" : "Stores") + ' with an answer · ' + fmtN(all) + "</div>" +
         (ks.length ? ks.map(function (k) {
           var cls = /^(DONE|YES|FILLED|OK|COMPLETED)$/.test(k) ? "good" : /^(PENDING|NO|NOT FILLED|HL|NOT DONE)/.test(k) ? "bad" : "";
           return '<div class="row ' + cls + '"><span class="name">' + esc(k) + '</span><span class="meter"><i style="width:' + (cnt[k] / mx * 100).toFixed(1) +
@@ -1118,6 +1258,8 @@
       var v = all && state.tot && num(state.tot[c.i]) !== null ? num(state.tot[c.i]) : aggr(rows, c);   // pan India: the sheet's own TOTAL row
       kp.push({ l: c.title, v: fmtV(c.kind, v) });
     });
+    // a page with its own KPI cards over a flat sheet (the SCM masters' #scmm-tiles, which follow the column filters): no second row of tiles
+    if (state.flat && document.querySelector('script[src*="scm-master-kpi"]')) kp = [];
     $("#kpis").innerHTML = kp.map(function (k) { return '<div class="kpi"><div class="l" title="' + esc(k.l) + '">' + esc(k.l) + '</div><div class="v">' + esc(k.v) + "</div></div>"; }).join("");
     $("#blocks").innerHTML = sec.cols.map(function (c) { return card(c, rows); }).join("");
   }

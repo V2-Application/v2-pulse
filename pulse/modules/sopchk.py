@@ -25,6 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 
 from ..data import gateway
+from . import hierfilter
 from ..iam.context import Ctx
 from ..web import require
 
@@ -191,11 +192,12 @@ class Pack:
             d = self._asof(d)
             rep, loaded = self._meta(ctx.user_id, d)
             return dict({"source": self.spec["source"], "loaded_at": loaded, "report": rep, "date": d or "", "dates": self._dates(ctx.user_id),
-                    "xlsx": bool(self.spec.get("xlsx")), "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr")}, levels=self._levels(s))
+                    "xlsx": bool(self.spec.get("xlsx")), "hier": self.tree == TREE_CODE or self.code in HIER_PACKS, "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr")}, levels=self._levels(s),
+                                    place=_finest(s))
                                for s in self.spec["sheets"]]}, **self._extra(ctx, d))
 
         @r.get("/export-book")
-        def export_book(q: str = "", d: str = "", lvl: str = "", st: str = "", ctx: Ctx = Depends(VIEW)):
+        def export_book(q: str = "", d: str = "", lvl: str = "", st: str = "", h: str = "", ctx: Ctx = Depends(VIEW)):
             """Every exportable sheet in one .xlsx workbook (packs whose spec has "xlsx", e.g. ST FLR FIX: both sheets, in the Excel's
             order). st = {sheet key: {"f": filters, "sort": "col:a|d", "h": [hidden], "w": {col: px}, "g": {group: 1 folded / 0 open},
             "fz": frozen column, "ug": the user's own column groups [[key, first, last]], "rm": Excel groups the user ungrouped}} as each sheet was left on the page; the search and the zone / region / cluster view apply to all."""
@@ -214,7 +216,7 @@ class Pack:
                 if not s.get("export"):
                     continue
                 o = state.get(s["key"]) if isinstance(state.get(s["key"]), dict) else {}
-                cols, keep, rows = self._export_rows(s, s["key"], ctx, q, json.dumps(o["f"]) if o.get("f") else "", str(o.get("sort") or ""), d, lvl)
+                cols, keep, rows = self._export_rows(s, s["key"], ctx, q, json.dumps(o["f"]) if o.get("f") else "", str(o.get("sort") or ""), d, lvl, h)
                 _xlsx_sheet(wb.create_sheet(), self.spec, s, cols, keep, rows, o.get("h"), o.get("w"), o.get("g"), o.get("fz"), o.get("ug"), o.get("rm"))
             out = io.BytesIO()
             wb.save(out)
@@ -223,13 +225,13 @@ class Pack:
                             headers={"Content-Disposition": 'attachment; filename="%s"' % name.strip().replace('"', "")})
 
         @r.get("/{key}/export")
-        def export(key: str, q: str = "", f: str = "", sort: str = "", d: str = "", lvl: str = "", ctx: Ctx = Depends(VIEW)):
+        def export(key: str, q: str = "", f: str = "", sort: str = "", d: str = "", lvl: str = "", h: str = "", ctx: Ctx = Depends(VIEW)):
             """The sheet as a CSV for Excel, with the page's search, column filters and sort applied (up to EXPORT_ROWS rows).
             Only sheets whose spec has "export": true."""
             s, d = self.sheet(key), self._asof(d)
             if not s.get("export"):
                 raise HTTPException(404, "This sheet has no export.")
-            cols, keep, rows = self._export_rows(s, key, ctx, q, f, sort, d, lvl)
+            cols, keep, rows = self._export_rows(s, key, ctx, q, f, sort, d, lvl, h)
             buf = io.StringIO()
             w = csv.writer(buf)
             w.writerow([" - ".join(list(cols[i].get("groups") or []) + [cols[i]["name"].replace(chr(10), " ")]) for i in keep])
@@ -239,7 +241,7 @@ class Pack:
                             headers={"Content-Disposition": 'attachment; filename="%s"' % name.strip().replace('"', "")})
 
         @r.get("/{key}/values")
-        def values(key: str, col: int, q: str = "", f: str = "", d: str = "", vs: str = "", ctx: Ctx = Depends(VIEW)):
+        def values(key: str, col: int, q: str = "", f: str = "", d: str = "", vs: str = "", h: str = "", ctx: Ctx = Depends(VIEW)):
             """The values of one column (for its filter list), given the search and the OTHER columns' filters, with row counts.
             vs = the text typed in the filter's own search box: only values containing it (any case), so a value past the first
             MAX_VALUES can still be found (2026-12-11 user: EMP-CD search found only the first 2000 E-codes)."""
@@ -248,11 +250,12 @@ class Pack:
                 raise HTTPException(422, "No such column.")
             flt = _filters(f, len(s["columns"]))
             vs = vs.strip().lower()[:80]
+            pick = hierfilter.parse(h)
             if s["rows"] > BIG:
-                counts = self._sql_values(s, key, ctx, q, flt, col, d, vs)
+                counts = self._sql_values(s, key, ctx, q, flt, col, d, vs, pick)
             else:
                 counts = {}
-                for row in _apply(s, self._data(s, key, ctx, d), q, flt, skip=col):
+                for row in _hcut(s, _apply(s, self._data(s, key, ctx, d), q, flt, skip=col), pick)[0]:
                     v = "" if row[col] is None else str(row[col])
                     if vs and vs not in v.lower():
                         continue
@@ -262,7 +265,7 @@ class Pack:
 
         @r.get("/{key}")
         def sheet(key: str, request: Request, q: str = "", f: str = "", offset: int = 0, sort: str = "", d: str = "", lvl: str = "",
-                  ctx: Ctx = Depends(VIEW)):
+                  h: str = "", ctx: Ctx = Depends(VIEW)):
             s, d = self.sheet(key), self._asof(d)
             offset = max(0, offset)
             flt = _filters(f, len(s["columns"]))
@@ -271,11 +274,12 @@ class Pack:
             lv = lv if lv in LEVELS and self._levels(s) else ""
             cols, hide = _level_cols(s, lv) if lv else (self._columns(s, d, ctx.user_id), [])
             hide = sorted(set(hide) | set(_hidden(s)))   # + columns the spec hides (e.g. RM NAME while the app's Region layer is off)
+            pick, hnote = hierfilter.parse(h), ""
             if s["rows"] > BIG:
-                rows, total = self._sql_page(s, key, ctx, q, flt, offset, srt, d)
+                rows, total, hnote = self._sql_page(s, key, ctx, q, flt, offset, srt, d, pick)
             else:
-                data = _apply(s, self._data(s, key, ctx, d), q, flt)
-                sub = _subtotal(s, data) if s["kind"] == "one" else None   # of the filtered stores, at every level
+                data, hnote = _hcut(s, _apply(s, self._data(s, key, ctx, d), q, flt), pick)
+                sub = _subtotal(s, data) if (s["kind"] == "one" or s.get("sub")) and not s.get("nosub") else None   # of the filtered stores, at every level ("nosub": a Retail Support SUMMARY tab, 16-Dec-2026)
                 if lv:
                     data = _rollup(s, data, lv)
                     if sub:
@@ -292,14 +296,14 @@ class Pack:
             return {"key": key, "sheet": s["sheet"], "title": s["title"], "kind": s["kind"], "depth": s["depth"], "columns": cols,
                     "rows": rows, "total": total, "offset": offset, "page_rows": PAGE_ROWS, "level": lv, "hide": hide,
                     "source": self.spec["source"], "loaded_at": self._meta(ctx.user_id, d)[1], "date": d or "",
-                    "subtotal": sub if s["rows"] <= BIG else None}
+                    "subtotal": sub if s["rows"] <= BIG else None, "h": h if pick else "", "hnote": hnote}
 
-    def _export_rows(self, s, key, ctx, q, f, sort, d, lvl):
+    def _export_rows(self, s, key, ctx, q, f, sort, d, lvl, h=""):
         """An export's columns, the column indexes it keeps and its rows: the page's search, column filters, sort and level view applied."""
-        flt, srt = _filters(f, len(s["columns"])), _sort(sort, len(s["columns"]))
+        flt, srt, pick = _filters(f, len(s["columns"])), _sort(sort, len(s["columns"])), hierfilter.parse(h)
         if s["rows"] > BIG:
             binds = {}
-            where, parts = self._where(s, ctx, q, flt, binds, d=d)
+            where, parts = self._where(s, ctx, q, flt, binds, d=d, pick=pick)
             order = "ROW_NO"
             if srt:
                 c, dd = s["columns"][srt[0]]["col"], " desc" if srt[1] else ""
@@ -310,7 +314,7 @@ class Pack:
             idx = [names.index(c["col"]) for c in s["columns"]] if raw else []
             rows = [[r[i] for i in idx] for r in raw]
         else:
-            rows = _apply(s, self._data(s, key, ctx, d), q, flt)[:EXPORT_ROWS]
+            rows = _hcut(s, _apply(s, self._data(s, key, ctx, d), q, flt), pick)[0][:EXPORT_ROWS]
         cols, keep = self._columns(s, d, ctx.user_id), [i for i in range(len(s["columns"])) if i not in _hidden(s)]
         lv = (lvl or "").upper()
         if lv in LEVELS and self._levels(s):   # the zone / region / cluster view: its label columns and the measures
@@ -350,7 +354,15 @@ class Pack:
         return where, key
 
     def _src(self, s, d):
-        return "%s%s%s" % (DB, s["table"], "_H" if d else "")
+        t = "%s%s%s" % (DB, s["table"], "_H" if d else "")
+        if s.get("ydfill"):   # EMP WISE: YD STATUS filled from that day's attendance when the build left it blank
+            return _eyn_emp_filled(t, d)
+        if s.get("yd"):   # 2026-12-21 user: YD STATUS (attendance) on the designation sheets too, from EMP WISE by EMP-CD (same report date)
+            e = _eyn_emp_filled("%sEYN_EMP%s" % (DB, "_H" if d else ""), d)
+            on = " and y.AS_OF = t.AS_OF" if d else ""
+            return ("(select t.*, y.YDS from %s t left join (select C009 YEC%s, any_value(C013) YDS from %s where nullif(C009, '') is not null"
+                    " group by C009%s) y on y.YEC = t.C009%s) t" % (t, ", AS_OF" if d else "", e, ", AS_OF" if d else "", on))
+        return t
 
     def _asof(self, d):
         """A picked report date (YYYY-MM-DD) for a pack built in Snowflake; None = the latest build."""
@@ -605,8 +617,11 @@ class Pack:
             out[st] = " | ".join(msg)
         return out
 
-    def _where(self, s, ctx, q, flt, binds, skip=None, d=None):
+    def _where(self, s, ctx, q, flt, binds, skip=None, d=None, pick=None):
         where, ckey = self._scope(s, ctx, binds, d)
+        hw = _hwhere(s, pick, binds)   # the Territory / Zone / Cluster / Store filter (17-Dec-2026)
+        if hw is not None:
+            where.append(hw)
         q = q.strip()[:80]
         if q:
             binds["q"] = q
@@ -621,11 +636,13 @@ class Pack:
                 parts.append("%%(f%d_%d)s" % (n, i))
             conds = (["%s in (%s)" % (col, ", ".join(parts))] if parts else []) + (["%s is null" % col] if blank else [])
             where.append("(%s)" % " or ".join(conds) if conds else "1=0")
-        return where, [ckey, q, sorted((k, sorted(v)) for k, v in flt.items() if k != skip)]
+        return where, [ckey, q, sorted((k, sorted(v)) for k, v in flt.items() if k != skip), "%s:%s" % pick if pick else ""]
 
-    def _sql_page(self, s, key, ctx, q, flt, offset, srt=None, d=None):
+    def _sql_page(self, s, key, ctx, q, flt, offset, srt=None, d=None, pick=None):
         binds = {}
-        where, parts = self._where(s, ctx, q, flt, binds, d=d)
+        if pick and _hwhere(s, pick, {}) is None:   # a big sheet the filter cannot place (no store / zone / cluster column): as it is
+            return self._sql_page(s, key, ctx, q, flt, offset, srt, d)[:2] + ("noplace",)
+        where, parts = self._where(s, ctx, q, flt, binds, d=d, pick=pick)
         order = "ROW_NO"
         if srt:   # numbers by value, then text; blanks last
             c, d = s["columns"][srt[0]]["col"], " desc" if srt[1] else ""
@@ -637,11 +654,11 @@ class Pack:
         total = int(raw[0][names.index("TOTAL_ROWS")]) if raw else 0
         if not raw and offset:   # past the end: count only
             total = offset
-        return [[r[i] for i in idx] for r in raw], total
+        return [[r[i] for i in idx] for r in raw], total, ""
 
-    def _sql_values(self, s, key, ctx, q, flt, col, d=None, vs=""):
+    def _sql_values(self, s, key, ctx, q, flt, col, d=None, vs="", pick=None):
         binds = {}
-        where, parts = self._where(s, ctx, q, flt, binds, skip=col, d=d)
+        where, parts = self._where(s, ctx, q, flt, binds, skip=col, d=d, pick=pick)
         c = s["columns"][col]["col"]
         if vs:
             binds["vs"] = vs
@@ -752,7 +769,9 @@ class Pack:
             cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
                         " values (%s,%s,%s,%s,%s,'Data Platform','link',%s,%s,%s) on conflict (code) do update"
                         " set name = excluded.name, description = excluded.description, url = excluded.url, matrix = excluded.matrix returning id",
-                        (code, s.get("link_title") or s["title"], desc, "central" if self.tree == "central" else "department", self.owner, "%s?sheet=%s" % (self.page, s["key"]), [self.tag, "Excel"], matrix))
+                        (code, s.get("link_title") or s["title"], desc, "central" if self.tree == "central" else "department", self.owner,
+                         # "link_q" (23-Dec-2026, RETAIL INTERVIEW TRACKER): more of the link's query, e.g. view=one (app.js: only that tab row)
+                         "%s?sheet=%s%s" % (self.page, s["key"], "&" + s["link_q"] if s.get("link_q") else ""), [self.tag, "Excel"], matrix))
             rpt = cur.fetchone()["id"]
             placed[rpt] = fid
             cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (fid, rpt))
@@ -765,6 +784,22 @@ class Pack:
             for rpt, fid in placed.items():
                 cur.execute("delete from nav.item i using nav.folder f where f.id = i.folder_id and i.report_id = %s"
                             " and i.folder_id <> %s and f.tree = %s", (rpt, fid, tree))
+
+
+def _eyn_emp_filled(t, d):
+    """EYN_EMP (or EYN_EMP_H) with a blank YD STATUS (C013) filled from PULSE.V_EYN_ATTENDANCE for the report date.
+    2026-12-21 user: the Snowflake build counts only days that have Karma checklist rows, so when the Karma copy is late
+    every YD STATUS was blank although HRMS attendance was there. Same mapping as the build (MIS / half day = PRESENT)."""
+    day = "%(asof)s" if d else "(select max(AS_OF) from %sEYN_METAV)" % DB
+    return ("(select e.* exclude C013, coalesce(nullif(e.C013, ''), a.YS) C013 from %s e left join ("
+            "select upper(trim(\"ECode\")) AEC, case when contains(upper(\"Status\"), \'LEAVE\') then 'LEAVE'"
+            " when contains(upper(\"Status\"), \'WEEK\') or upper(trim(\"Status\")) = 'WO' then 'WEEK OFF'"
+            " when contains(upper(\"Status\"), \'ABSENT\') and not contains(upper(\"Status\"), \'HALF\') and not contains(upper(\"Status\"), \'QUARTER\') then 'ABSENT'"
+            " when nullif(trim(\"Status\"), '') is null then null else 'PRESENT' end YS"
+            " from %sV_EYN_ATTENDANCE where \"AttendanceDate\"::date = %s"
+            " qualify row_number() over (partition by upper(trim(\"ECode\")) order by iff(contains(upper(\"Status\"), \'ABSENT\')"
+            " and not contains(upper(\"Status\"), \'HALF\'), 1, 0), \"Status\") = 1"
+            ") a on a.AEC = upper(trim(e.C009)) and nullif(e.C009, '') is not null)" % (t, DB, day))
 
 
 def _is_total(r):
@@ -911,9 +946,99 @@ def _store_idx(s):
     return next((i for i, c in enumerate(s["columns"]) if c["col"] == s.get("store_col")), None)
 
 
+# ---- the Territory / Zone / Cluster / Store filter (17-Dec-2026, pulse/modules/hierfilter.py + /theme/hier-filter.js)
+_SCODE = re.compile(r"^(ST ?[-_]? ?CD|ST ?CODE|STORE ?CODE|STORE ?CD|STOREID|STORE ID|SITE|PLANT|EMP WORK LOC-CD)$")
+
+
+def _places(s):
+    """{TERRITORY / ZONE / CLUSTER / STORE: column index} of a sheet: its hierarchy columns and its store code column."""
+    h = {k: v for k, v in _hier(s).items() if k in ("TERRITORY", "ZONE", "CLUSTER")}
+    for i, c in enumerate(s["columns"]):   # also under a hierarchy heading band (Emp Wise YN SUMMARY: ZONE under "ZONE")
+        g = [" ".join(str(x).split()).upper() for x in (c.get("groups") or [])]
+        n = " ".join(str(c["name"]).split()).upper()
+        if g and g[0] in ("HIERARCHY", "ZONE", "TERRITORY", "CLUSTER", "STORE") and n in ("TERRITORY", "ZONE", "CLUSTER") and n not in h:
+            h[n] = i
+    st = _store_idx(s)
+    if st is None:
+        st = next((i for i, c in enumerate(s["columns"]) if not c.get("remark") and _SCODE.match(" ".join(str(c["name"]).split()).upper())), None)
+    if st is not None:
+        h["STORE"] = st
+    return h
+
+
+def _finest(s):
+    """The sheet's finest place level (STORE, CLUSTER, ZONE, TERRITORY) or "" for a sheet with none (e.g. ACTIVITY WISE)."""
+    p = _places(s)
+    return next((k for k in ("STORE", "CLUSTER", "ZONE", "TERRITORY") if k in p), "")
+
+
+def _hcut(s, data, pick):
+    """(rows of the pick, note): note "none" = the sheet has nothing at the pick's level (a zone-wise sheet, a cluster picked),
+    "noplace" = the sheet has no place column at all (shown as it is). The TOTAL rows are recomputed over the rows kept."""
+    if not pick:
+        return data, ""
+    p = _places(s)
+    if not p:
+        return data, "noplace"
+    st = hierfilter._all_stores()[0]
+    body, placed = [], False
+
+    def g(r, k):
+        return r[p[k]] if k in p else ""
+    for r in data:
+        if _is_total(r):
+            continue
+        ok = hierfilter.row_in(pick, g(r, "TERRITORY"), g(r, "ZONE"), g(r, "CLUSTER"), g(r, "STORE"), st)
+        if ok is None:
+            continue
+        placed = True
+        if ok:
+            body.append(r)
+    if not placed and any(not _is_total(r) for r in data):
+        vals = [(g(r, "TERRITORY"), g(r, "ZONE"), g(r, "CLUSTER"), "") for r in data if not _is_total(r)]
+        if hierfilter.foreign(vals) and not any(any(hierfilter.clean(*v)[:3]) for v in vals):
+            return data, "nomatch"   # zones / clusters all named another way (e.g. ZONE-1): shown for all stores, said so
+        return [], "none"
+    if not body:   # nothing of the pick on this sheet (e.g. GRT BGT VS ACT, territory 2 only, a T1 zone picked): no blank TOTAL row either
+        return [], ""
+    tot = [r for r in data if _is_total(r)]
+    if tot:
+        sub = _subtotal(s, body, every=True)
+        out = []
+        for t in tot:
+            t = list(t)
+            for i, c in enumerate(s["columns"]):
+                if i and c["fmt"] in ("num", "pct") and not _no_sum(c):
+                    t[i] = sub[i] if sub else None
+            out.append(t)
+        tot = out
+    return tot + body, ""
+
+
+def _hwhere(s, pick, binds):
+    """The pick as a Snowflake condition for a big sheet (paged in Snowflake); None when the sheet cannot be cut."""
+    if not pick:
+        return None
+    p, (k, v) = _places(s), pick
+    if "STORE" in p:
+        codes = sorted(hierfilter.picked_stores(pick) or [])
+        for i, c in enumerate(codes):
+            binds["hs%d" % i] = c
+        col = s["columns"][p["STORE"]]["col"]
+        return "upper(trim(to_varchar(%s))) in (%s)" % (col, ", ".join("%%(hs%d)s" % i for i in range(len(codes)))) if codes else "1=0"
+    binds["hv"], binds["hvl"] = v, v + "-%"
+    for lv in ("CLUSTER", "ZONE", "TERRITORY"):
+        if lv in p and {"T": 0, "Z": 1, "C": 2}.get(k, 9) <= ("TERRITORY", "ZONE", "CLUSTER").index(lv):
+            col = "upper(trim(to_varchar(%s)))" % s["columns"][p[lv]]["col"]
+            return "(%s = %%(hv)s or %s like %%(hvl)s)" % (col, col) if lv != {"T": "TERRITORY", "Z": "ZONE", "C": "CLUSTER"}[k] else "%s = %%(hv)s" % col
+    return None
+
+
 # 08-Dec-2026 security: CSV formula injection - a text cell starting with = + - @ (or tab / CR) that is not a plain number
 # gets a leading apostrophe, so Excel shows it as text instead of running it. Numbers (also "-5" as text) are unchanged.
 def _csv_safe(v):
+    if isinstance(v, str) and re.match(r"^[^|]{1,24}\|(\?sheet=|/[a-z])", v):   # "LABEL|link" (a page link): the label
+        v = v.split("|", 1)[0]
     if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r"):
         if v[:1] in ("+", "-") and all(ch in "0123456789.,% +-" for ch in v[1:]):
             return v   # a signed number / percentage such as -1,234.5 or +12%, or a "-" / "--" placeholder
@@ -994,6 +1119,8 @@ def _xlsx_sheet(ws, spec, s, cols, keep, rows, h=None, w=None, g=None, fz=None, 
                     pass
             elif f == "date" and isinstance(v, str) and re.match(r"^\d{4}-\d{2}-\d{2}", v):
                 v = datetime.date(int(v[:4]), int(v[5:7]), int(v[8:10]))
+            if isinstance(v, str) and re.match(r"^[^|]{1,24}\|(\?sheet=|/[a-z])", v):   # "LABEL|link" (a page link): the label
+                v = v.split("|", 1)[0]
             cell = ws.cell(row=depth + n + 1, column=j + 1, value=v)
             if cell.data_type == "f":   # 08-Dec-2026 security: a cell value starting with "=" is written as text, never as a formula
                 cell.data_type = "s"
@@ -1101,8 +1228,8 @@ def _rollup(s, data, lv):
         for i, c in enumerate(cols):
             if _no_sum(c):
                 row[i] = n + 1
-        if st is not None:
-            row[st] = len(rs)
+        if st is not None:   # "distinct_stores": a sheet of several rows per store (STAFF DRESS STAFF WISE, 23-Dec-2026)
+            row[st] = len({str(r[st] or "").strip() for r in rs}) if s.get("distinct_stores") else len(rs)
         out.append(row)
     return tots + out
 
@@ -1146,16 +1273,25 @@ def _apply(s, data, q, flt, skip=None):
     return out
 
 
+_DIGITS = re.compile(r"(\d+)")
+
+
+def _natural(v):
+    """Text in natural order (17-Dec-2026, user: ROUTE NO. filter ROUTE-1, ROUTE-2 ... ROUTE-10, not ROUTE-1, ROUTE-10, ROUTE-11 ...):
+    the digit runs compare as numbers, the rest as text (any case)."""
+    return tuple((0, int(p), "") if p.isdigit() else (1, 0, p) for p in _DIGITS.split(v.lower()) if p != "")
+
+
 def _order(num):
     def key(v):
         if v == "":
-            return (2, 0, "")
+            return (2, 0, ())
         if num:
             try:
-                return (0, float(v), "")
+                return (0, float(v), ())
             except ValueError:
                 pass
-        return (1, 0, v.lower())
+        return (1, 0, _natural(v))
     return key
 
 
@@ -1238,6 +1374,146 @@ try:   # ST FLR FIX DETAILS (ST_FLR_FIX DETAIL UPDATED.xlsx layout: 01-ST_FLR_FI
     stfx_router = STFX.router
 except FileNotFoundError:
     STFX, stfx_router = None, APIRouter()
+
+
+# LAYOUT ACT GND VS INSTALLED GND (22-Dec-2026, user: the two LAYOUT VS INSTD gap reports - STORE GAP and ST-FLR GAP - "in the
+# ST FLR FIX Details format, two reports in one report as two tabs"): the ST FLR FIX Details page (Excel-style sheet tabs,
+# Territory / Zone / Cluster / Store filter, report date, grouped headers, export) with the gap figures of the explorers
+# "lo:gnd-gap-st" / "lo:gnd-gap-flr" (mis_pln_explorers.py): LAYOUT ACT GND = ST FLR FIX Details floor sheet (PULSE.STFX_FLR_H,
+# the report date's copy), RETAIL VETTING / FINAL-ST-FLR- ACT PHYSICAL FIX block; INSTALLED GND = MRST floor installed fixtures
+# (PULSE.V_PLN_M_ST_FLOOR, the DFS store-floor master, live - no daily copy). Floors matched on store + floor (full join).
+# Live SQL, no table of its own: each sheet's "table" is a subquery (LggPack._src). One library link (STORE GAP opens first,
+# ST-FLR GAP a tab of the page) in Retail Planning > PLANNING > LAYOUT > LAYOUT VS INSTD, replacing the two explorer links.
+_LGG_ACT = [("C028", "WALL GND"), ("C029", "FLOOR GND"), ("C030", "IMP GND"), ("C031", "TTL DISC TBLE"), ("C033", "DISC QTY-1"),
+            ("C035", "DISC QTY-2"), ("C037", "DISC QTY-3"), ("C038", "TW GLS CNTR"), ("C039", "PILLAR GND")]
+# short group headings (22-Dec-2026 user: "fix the layout - columns, rows, text alignment"): the sources are in the page header
+_LGG_G_INST, _LGG_G_LAY, _LGG_G_GAP = ("MRST", "LAYOUT ACT GND", "GAP (LAYOUT - INSTALLED)")
+_LGG_STAT = ("case when HAS_LAY = 0 then 'NO LAYOUT (NOT IN ST FLR FIX)' when HAS_INST = 0 then 'NO INSTALLED (NOT IN MRST)'"
+             " when coalesce(TTL, 0) = coalesce(INST, 0) then 'MATCH' when coalesce(TTL, 0) > coalesce(INST, 0)"
+             " then 'LAYOUT MORE THAN INSTALLED' else 'LAYOUT LESS THAN INSTALLED' end")
+_LGG_BOTH = "HAS_LAY = 1 and HAS_INST = 1"
+_LGG_HEAD = [("ST CD", "text", "ST_CD"), ("ST NM", "text", "ST_NM"), ("TERRITORY", "text", "TER"), ("ZONE", "text", "ZN"),
+             ("CL", "text", "CL"), ("CM", "text", "CM"), ("ST OP DT", "date", "OPDT")]
+# sheet key -> [(name, group or None, fmt, SQL over the joined row x, summed in the TOTAL row)]
+_LGG_COLS = {
+    "ST": [(n, None, f, e, False) for n, f, e in _LGG_HEAD] + [
+        ("FLOORS", None, "num", "N_FLR", True), ("ACT STATUS", None, "text", "ACT_STATUS", False),
+        ("GAP STATUS", None, "text", _LGG_STAT, False), ("INSTALLED GND", _LGG_G_INST, "num", "INST", True),
+        ("TTL FIX", _LGG_G_LAY, "num", "TTL", True), ("DC- GND", _LGG_G_LAY, "num", "DCG", True),
+        ("DC PROCESS GND", _LGG_G_LAY, "num", "DCP", True),
+        ("TTL FIX + DC", _LGG_G_LAY, "num", "coalesce(TTL, 0) + coalesce(DCG, 0) + coalesce(DCP, 0)", True),
+        ("DIFF TTL FIX", _LGG_G_GAP, "num", "iff(%s, coalesce(TTL, 0) - coalesce(INST, 0), null)" % _LGG_BOTH, True),
+        ("DIFF TTL FIX + DC", _LGG_G_GAP, "num",
+         "iff(%s, coalesce(TTL, 0) + coalesce(DCG, 0) + coalesce(DCP, 0) - coalesce(INST, 0), null)" % _LGG_BOTH, True),
+        ("FLOORS WITH GAP", _LGG_G_GAP, "num", "N_GAP", True)],
+    "FLR": [(n, None, f, e, False) for n, f, e in _LGG_HEAD] + [
+        ("FLR", None, "text", "FL", False), ("ACT STATUS", None, "text", "ACT_STATUS", False),
+        ("GAP STATUS", None, "text", _LGG_STAT, False), ("INSTALLED GND", _LGG_G_INST, "num", "INST", True),
+        ("TTL FIX", _LGG_G_LAY, "num", "TTL", True)] + [(n, _LGG_G_LAY, "num", "A_" + c, True) for c, n in _LGG_ACT] + [
+        ("DC- GND", _LGG_G_LAY, "num", "DCG", True), ("DC PROCESS GND", _LGG_G_LAY, "num", "DCP", True),
+        ("TTL FIX + DC", _LGG_G_LAY, "num", "coalesce(TTL, 0) + coalesce(DCG, 0) + coalesce(DCP, 0)", True),
+        ("DIFF TTL FIX", _LGG_G_GAP, "num", "iff(%s, coalesce(TTL, 0) - coalesce(INST, 0), null)" % _LGG_BOTH, True),
+        ("DIFF TTL FIX + DC", _LGG_G_GAP, "num",
+         "iff(%s, coalesce(TTL, 0) + coalesce(DCG, 0) + coalesce(DCP, 0) - coalesce(INST, 0), null)" % _LGG_BOTH, True)],
+}
+
+
+# 22-Dec-2026 (user: "the format of LAYOUT ACT GND VS INSTALLED GND as the BGV TRACKER REPORT, no dashboard options, only the table"):
+# the BGV TRACKER page (no Excel outline / Group columns / Territory-Zone filter bar), S.NO first, navy headings, GAP STATUS coloured
+_LGG_HEADING = {"bg": "#1F4E78", "fg": "#FFFFFF"}
+_LGG_RULES = {"GAP STATUS": [["eq", "MATCH", "good"], ["has", "LAYOUT", "bad"], ["has", "NO ", "warn"]]}
+# column widths (px) and alignment of the BGV-format gap pages (also igg.py; user 22-Dec-2026: "fix the layout structure - columns,
+# rows and text alignment"): every column a set width so the headings stay on 1-2 lines and the rows line up; short codes centred,
+# names / statuses left, figures right (sopchk/app.js "cw" / "al")
+GAP_LAYOUT = {"S.NO.": (95, "c"), "ST CD": (85, "c"), "ST NM": (170, "l"), "RDC": (70, "c"), "TERRITORY": (90, "c"), "ZONE": (80, "c"),
+              "CL": (100, "c"), "CM": (170, "l"), "ST OP DT": (100, "c"), "FLR": (60, "c"), "ACT STATUS": (130, "l"),
+              "GAP STATUS": (230, "l"), "DIV": (70, "c"), "SUB DIV": (90, "c"), "MAJ CAT": (190, "l"), "GAP": (70, "c")}
+
+
+def gap_layout(name, fmt):
+    cw, al = GAP_LAYOUT.get(name, (100, "r" if fmt == "num" else "l"))
+    return {"cw": cw, "al": al}
+
+
+def _lgg_sheet(key, sheet, kind, title, **more):
+    cols = [dict({"name": "S.NO.", "groups": [], "fmt": "text", "col": "C001"}, **_LGG_HEADING, **gap_layout("S.NO.", "text"))]
+    cols += [dict({"name": n, "groups": [g] if g else [], "fmt": f, "col": "C%03d" % (i + 2)}, **_LGG_HEADING, **gap_layout(n, f),
+                  **({"sum": True} if t else {}), **({"rules": _LGG_RULES[n]} if n in _LGG_RULES else {}))
+             for i, (n, g, f, _e, t) in enumerate(_LGG_COLS[key])]
+    return dict({"key": key, "sheet": sheet, "kind": kind, "title": title, "table": "LGG_" + key, "depth": 2, "store_col": "C002",
+                 "rows": 3000, "export": True, "columns": cols}, **more)
+
+
+_LGG_SPEC = {
+    "source": "ST FLR FIX Details (Retail app > Retail Planning > ST FLR FIX, PULSE.STFX_FLR_H for the report date) vs MRST floor "
+              "installed fixtures (DFS store-floor master, PULSE.V_PLN_M_ST_FLOOR, live)",
+    "loaded_at": "", "meta_table": "STFX_META", "xlsx": {"tot": "#FBE4D5"},
+    "sheets": [_lgg_sheet("ST", "STORE GAP", "one", "LAYOUT ACT GND VS INSTALLED GND - store gap (store totals, DIFF = LAYOUT - INSTALLED)",
+                          link_title="LAYOUT ACT GND VS INSTALLED GND", matrix="gap", mkind="detail"),
+               _lgg_sheet("FLR", "ST-FLR GAP", "detail",
+                          "LAYOUT ACT GND VS INSTALLED GND - store floor gap (every LAYOUT GND type, DIFF = LAYOUT - INSTALLED)",
+                          nolink=True)],
+}
+
+
+def _lgg_src(key, d):
+    """The sheet as a subquery: C001.. in the spec's column order, ROW_NO (TOTAL row 0) and AS_OF (the ST FLR FIX day read)."""
+    day = "%(asof)s" if d else "(select max(AS_OF) from %sSTFX_FLR_H)" % DB
+    lay = "%sSTFX_FLR_H where AS_OF = %s and nullif(trim(C001), '') is not null and upper(trim(C001)) <> 'TOTAL'" % (DB, day)
+    acts = "".join(", sum(%s) A_%s" % (c, c) for c, _n in _LGG_ACT)
+    a = ("select trim(C001) ST_CD, trim(to_varchar(C009)) FL, sum(C027) TTL, sum(C040) DCG, sum(C041) DCP%s,"
+         " max(nullif(trim(C052), '')) ACT_STATUS from %s group by 1, 2" % (acts, lay))
+    h = ("select trim(C001) ST_CD, max(C002) ST_NM, max(C004) TER, max(C003) ZN, max(C005) CL, max(C006) CM, max(C007) OPDT"
+         " from %s group by 1" % lay)
+    i = ("select trim(ST_CD) ST_CD, trim(FL) FL, round(max(INSTALLED_FIX), 0) INST, max(UPDATE_DT) INST_UPD from %sV_PLN_M_ST_FLOOR"
+         " where nullif(trim(ST_CD), '') is not null group by 1, 2" % DB)
+    f = ("select coalesce(a.ST_CD, i.ST_CD) ST_CD, coalesce(a.FL, i.FL) FL, i.INST, i.INST_UPD, a.TTL, a.DCG, a.DCP%s, a.ACT_STATUS,"
+         " iff(a.ST_CD is null, 0, 1) HAS_LAY, iff(i.ST_CD is null, 0, 1) HAS_INST from a full join i on i.ST_CD = a.ST_CD and i.FL = a.FL"
+         % "".join(", a.A_%s" % c for c, _n in _LGG_ACT))
+    if key == "ST":   # the store's floors added up, the gap worked out on the store totals
+        g = ("select ST_CD, null FL, sum(INST) INST, max(INST_UPD) INST_UPD, sum(TTL) TTL, sum(DCG) DCG, sum(DCP) DCP,"
+             " listagg(distinct coalesce(ACT_STATUS, iff(HAS_LAY = 0, null, 'BLANK')), ' / ')"
+             " within group (order by coalesce(ACT_STATUS, iff(HAS_LAY = 0, null, 'BLANK'))) ACT_STATUS,"
+             " max(HAS_LAY) HAS_LAY, max(HAS_INST) HAS_INST, count(*) N_FLR,"
+             " sum(iff(HAS_LAY = 1 and HAS_INST = 1 and coalesce(TTL, 0) <> coalesce(INST, 0), 1, 0)) N_GAP from f group by 1")
+        status = "coalesce(nullif(g.ACT_STATUS, ''), 'NOT IN ST FLR FIX')"
+        order = "x.ST_CD"
+    else:
+        g = "select * from f"
+        status = "coalesce(g.ACT_STATUS, iff(g.HAS_LAY = 0, 'NOT IN ST FLR FIX', 'BLANK'))"
+        order = "x.ST_CD, try_to_number(x.FL) nulls last, x.FL"
+    # names / hierarchy: the ST FLR FIX sheet's own, else (a store only in MRST) the store master and the app's hierarchy
+    x = ("select g.* exclude (ACT_STATUS), %s ACT_STATUS, coalesce(h.ST_NM, s.ST_NM, g.ST_CD) ST_NM, coalesce(h.TER, v.TER) TER,"
+         " coalesce(h.ZN, v.ZN) ZN, coalesce(h.CL, v.CL) CL, h.CM, h.OPDT from g left join h on h.ST_CD = g.ST_CD"
+         " left join (select trim(ST_CD) SC, max(ST_NM) ST_NM from %sV_PLN_STORE group by 1) s on s.SC = g.ST_CD"
+         " left join (select upper(trim(STORE_CODE)) SC, max(TERRITORY_CODE) TER, max(ZONE_CODE) ZN, max(CLUSTER_CODE) CL"
+         " from %sV_STORE_HIERARCHY group by 1) v on v.SC = upper(g.ST_CD)" % (status, DB, DB))
+    cols = _LGG_COLS[key]
+    body = ", ".join("%s C%03d" % (e, n + 2) for n, (_nm, _g, _f, e, _t) in enumerate(cols))
+    tot = ", ".join(("sum(C%03d)" % (n + 2) if t else "null") + " C%03d" % (n + 2) for n, (_nm, _g, _f, _e, t) in enumerate(cols))
+    # C001 = S.NO. (TOTAL on the total row, as the BGV TRACKER REPORT)
+    return ("(with a as (%s), h as (%s), i as (%s), f as (%s), g as (%s), x as (%s),"
+            " b as (select %s, row_number() over (order by %s) ROW_NO, to_date(%s) AS_OF from x)"
+            " select to_varchar(ROW_NO) C001, b.* from b union all select 'TOTAL', %s, 0 ROW_NO, max(AS_OF) AS_OF from b) t"
+            % (a, h, i, f, g, x, body, order, day, tot))
+
+
+class LggPack(Pack):
+    def _src(self, s, d):
+        return _lgg_src(s["key"], d)
+
+    def seed(self, cur, *a, **k):
+        """Pack.seed, then the two explorer links this report replaces taken out of every LAYOUT VS INSTD folder (Pack's own "drop"
+        works on top-level folders only; this one is nested). The explorers stay in the catalog and open by their URL."""
+        super().seed(cur, *a, **k)
+        cur.execute("delete from nav.item i using nav.folder f, rpt.report r where f.id = i.folder_id and r.id = i.report_id"
+                    " and lower(f.name) = 'layout vs instd' and r.code = any(%s)", (list(self.drop),))
+
+
+LGG = LggPack("lgg", "/api/v1/layout-gnd-gap", "/layout-gnd-gap", _LGG_SPEC, {"": "/PLANNING/LAYOUT/LAYOUT VS INSTD"},
+              ["pln-lo-gnd-gap-st", "pln-lo-gnd-gap-flr"], "Layout vs Installed GND", tree="custom:retailplanning", owner="RETAIL_OPS",
+              exclusive=True)
+lgg_router = LGG.router
 
 
 try:   # VV ARTICLE WORKING REPORT (ZONE / REGION / CLUSTER / ST-WISE / SUMMARY), PULSE.VVX_* built in Snowflake from the retail app's VV article
@@ -1358,20 +1634,48 @@ ro_karma_routers = [p.router for p in RO_KARMA_PACKS]
 
 def seed(cur, rid=None):
     SOP.seed(cur)
-    for p in (YN, GND, ITPT, AUDX, OPSD, LART, PRODX, STFX, VVX, VVM, EYN, HRD, MSAX, KPRJ, TCODE, MKCK, *KARMA_PACKS, *RO_KARMA_PACKS, CCTVX):
+    for p in (YN, GND, ITPT, AUDX, OPSD, LART, PRODX, STFX, LGG, VVX, VVM, EYN, HRD, MSAX, KPRJ, TCODE, MKCK, *KARMA_PACKS, *RO_KARMA_PACKS, CCTVX):
         if p:
             p.seed(cur)
     from . import dwrxlx   # Planning > SALE PLAN > DAY-WISE RXL TD-MTD SALES SUMMARY (the uploaded workbook as is)
     dwrxlx.seed(cur)
+    from . import rocards   # Retail Operations > DASHBOARD CARD REPORTS: the Retail Ops Dashboard cards as reports (17-Dec-2026)
+    rocards.seed(cur)
+    from . import itinfra   # IT > IT INFRA REPORT (+ a link in Retail Operations > FUNCTION > IT), 18-Dec-2026
+    itinfra.seed(cur)
     from . import instfix   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > INSTALLED FIXTURE VS BGT FIX GAP REPORT (15-Dec-2026)
     if instfix.INSTFIX:
         instfix.INSTFIX.seed(cur)
     from . import gndgx   # Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (L-ART layout, 15-Dec-2026)
     gndgx.seed(cur)
+    from . import fxgp   # Retail Planning > PLANNING > LAYOUT > PAN-INDIA INST VS BGT FIX (live from MRST, 21-Dec-2026)
+    fxgp.seed(cur)
+    from . import igg   # LAYOUT > PAN-INDIA INST VS BGT FIX / INSTALLED VS ALLOCATION: installed GND vs current / allocation gaps (22-Dec-2026)
+    igg.seed(cur)
+    from . import mis_asn_explorers   # PO COMT > ASN > ASN DETAILED REPORT, the MIS grid /mis/asn-report (16-Dec-2026)
+    mis_asn_explorers.seed(cur)
+    from . import mis_pp_explorers   # PO COMT > PP > PP SAMPLE DETAILED / SUMMARY REPORT + DASHBOARD (16-Dec-2026)
+    mis_pp_explorers.seed(cur)
+    from . import mis_ppt_explorers   # PO COMT > PRESENTATION > PRESENTATION DETAILED REPORT, /mis/ppt-report (22-Dec-2026)
+    mis_ppt_explorers.seed(cur)
+    from . import mis_vgrt_explorers   # PO COMT > VENDOR GRT > detailed / summary / dashboard, /mis/vgrt-* (22-Dec-2026)
+    mis_vgrt_explorers.seed(cur)
+    from . import mis_vmeet   # PO COMT > VENDOR MEETING > NEXT 7 DAYS VENDOR MEETING, /mis/vmeet-summary (23-Dec-2026)
+    mis_vmeet.seed(cur)
+    from . import mis_vmeet_detail   # PO COMT > VENDOR MEETING > VENDOR MEETING DETAILED REPORT, /mis/vmeet-report (23-Dec-2026)
+    mis_vmeet_detail.seed(cur)
     from . import bgvx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > BGV TRACKER REPORT (15-Dec-2026)
     bgvx.seed(cur)
+    from . import itrk   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW > RETAIL INTERVIEW TRACKER (22-Dec-2026)
+    itrk.seed(cur)
     from . import docgx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > DOCUMENT COLLECTION TRACKER (15-Dec-2026)
     docgx.seed(cur)
+    from . import bdsd   # BD > MASTER > SD REPORT + SD AREA MISMATCH GAP, territory / zone / region / store wise (22-Dec-2026)
+    bdsd.seed(cur)
+    from . import bdstore   # BD > MASTER / PROJECT / ISSUE TRACKER: the store-wise BD sheets, territory / zone / region / store wise (22-Dec-2026)
+    bdstore.seed(cur)
+    from . import bmtt   # B&M > TASK TRACKER > TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) (16-Dec-2026)
+    bmtt.seed(cur)
     try:   # Audit > AUDIT-COCKPIT: link to the CEO-style Audit Cockpit page (audit_cockpit.py), after the Audit folders exist
         from . import audit_cockpit
         audit_cockpit.seed(cur)

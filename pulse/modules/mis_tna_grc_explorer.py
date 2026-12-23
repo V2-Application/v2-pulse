@@ -17,6 +17,15 @@ import time
 from .mis_explorer_engine import Explorer, make_reader
 from .mis_tna_grc_cols import COLUMNS, LEVELS as _LEVELS, DATE_MONTHS
 
+# 18-Dec-2026 (B&M > T&A > PP, user: "ADD a new column with name OVER-AGING" on PP RECEIVE / PP APPROVAL): days in the
+# current status up to the report date = AS_OF - C STAT DATE (15-Dec on 18-Dec = 3). RTNG AGING (CRNT_STAT_AGEING) is
+# the SRM portal's own number, counted to the day before (= 2) and shared by every T&A report, so it stays as it is.
+# Right after RTNG AGING; the page shows it only on the views in stmj-explorer.js OVER_AGING_VIEWS (hidden elsewhere).
+# OVER_AGING_D is made in _src(). mis_tna_grc_cols.py is generated, so the column is added here.
+COLUMNS.insert(next(i for i, c in enumerate(COLUMNS) if c["id"] == "x_crnt_stat_ageing") + 1,
+               {"id": "x_over_aging", "col": "OVER_AGING_D", "label": "OVER-AGING", "kind": "measure", "fmt": "q",
+                "qty": False, "sql": "MAX(OVER_AGING_D)", "band": "PART-B AGEING / STATUS", "shown": True})
+
 SCH = "V2RETAIL.PULSE"
 VIEW_ = f"{SCH}.V_BI_TNA_GRC_PEND_RPT"
 # the three month filters on dates (Vaibhav point 4): YYYY-MM of the date, next to the date itself
@@ -199,6 +208,95 @@ P1_GAPS = [
      [("8-15 DAYS", 15), ("16-30 DAYS", 30), ("ABOVE 30 DAYS", None)]),
     ("VC", "vndconf2d", "> 2", _P1_ST(["PO Created"]) + " AND r.CRNT_STAT_AGEING > 2", "r.CRNT_STAT_AGEING",
      [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 18-Dec-2026 (B&M > T&A > PP): PP RECEIVE AT V2 > 02 DAYS - CRNT STAT PP Receive at V2 Done and
+    # C STAT DATE 3 or more days before the report date (report 18-Dec -> 15-Dec or older; user 18-Dec: "from 3 days")
+    ("PR", "pprcv2d", ">= 3", _P1_ST(["PP Receive at V2 Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 3",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 18-Dec-2026 (B&M > T&A > PP): PP APPROVAL DONE > 1 DAY - CRNT STAT PP Approval Done and C STAT DATE
+    # 1 day before the report date (report 18-Dec -> 17-Dec or older; user 18-Dec: >= 1, was > 1)
+    ("AP", "ppappr1d", ">= 1", _P1_ST(["PP Approval Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 1",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("1-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 18-Dec-2026 (B&M > T&A > PP): PP REJECTED > 1 DAYS - same rule as PP APPROVAL DONE (C STAT DATE 1 or more days
+    # before the report date); "PP Rejected Done" too, in case SRM renames it like the other PP stages (10-Dec)
+    ("RJ", "pprej1d", ">= 1", _P1_ST(["PP Rejected", "PP Rejected Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 1",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("1-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 18-Dec-2026 (B&M > T&A > PP): PP DISPATCH BY V2 > 03 DAYS - CRNT STAT PP Send to V2 Done (user: "mapped with PP send
+    # to V2 Done") and C STAT DATE more than 3 days before the report date = from 4 days (report 18-Dec -> 14-Dec or older)
+    ("DS", "ppdisp3d", "> 3", _P1_ST(["PP Send to V2 Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 3",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("4-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > ASN): ASN APPLY > 1 DAYS BUT ASN NOT APPROVED - CRNT STAT ASN Apply Done and C STAT DATE
+    # 1 or more days before the report date (report 21-Dec -> 20-Dec or older; user 21-Dec: >= 1, like PP APPROVAL DONE)
+    ("AA", "asnapply1d", ">= 1", _P1_ST(["ASN Apply Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 1",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("1-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > ASN): ASN APPROVED > 2 DAYS BUT GOODS NOT IN TRANSIT - CRNT STAT ASN Approval Done and C STAT
+    # DATE more than 2 days before the report date = from 3 days (report 21-Dec -> 18-Dec or older; user 21-Dec: > 2)
+    ("AV", "asnappr2d", "> 2", _P1_ST(["ASN Approval Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > ASN): ASN ON HOLD > 2 DAYS - CRNT STAT ASN On Hold and C STAT DATE more than 2 days before
+    # the report date = from 3 days (report 21-Dec -> 18-Dec or older; user 21-Dec: > 2)
+    ("AH", "asnhold2d", "> 2", _P1_ST(["ASN On Hold"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > ASN): ASN REJECTED > 2 DAYS - CRNT STAT ASN Rejected and C STAT DATE more than 2 days before
+    # the report date = from 3 days (report 21-Dec -> 18-Dec or older; user 21-Dec: > 2)
+    ("AX", "asnrej2d", "> 2", _P1_ST(["ASN Rejected"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > QC): RFQC > 2 DAYS BUT GOODS NOT QC - CRNT STAT RFQC Done and C STAT DATE more than 2 days
+    # before the report date = from 3 days (report 21-Dec -> 18-Dec or older; user 21-Dec: > 2)
+    ("RQ", "rfqc2d", "> 2", _P1_ST(["RFQC Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > QC): QC DONE > 1 DAYS BUT ASN NOT APPLY - CRNT STAT QC Pass Done and C STAT DATE 1 or more
+    # days before the report date (report 21-Dec -> 20-Dec or older; user 21-Dec: >= 1, like ASN APPLY > 1 DAYS)
+    ("QD", "qcdone1d", ">= 1", _P1_ST(["QC Pass Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 1",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("1-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > SCM): GOODS IN TRANSIT > 4 DAYS BUT GOODS NOT RECEIVED - CRNT STAT In Transit Done and
+    # C STAT DATE more than 4 days before the report date (user 21-Dec: "> 4 days, from 5"); deploy/tna_gap_transit_4d.sql
+    ("IT", "transit4d", "> 4", _P1_ST(["In Transit Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 4",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("5-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A > SCM): GATE ENTRY > 2 DAYS BUT GOODS NOT GRC - CRNT STAT Gate Entry Done and C STAT DATE
+    # more than 2 days before the report date (user 21-Dec: "> 2 days, from 3"); deploy/tna_gap_gate_entry_2d.sql. Not "GE" (gate2d,
+    # the older GATE ENTRY > 2 DAYS on CRNT_STAT_AGEING)
+    ("GG", "gategrc2d", "> 2", _P1_ST(["Gate Entry Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 2",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("3-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A, gap column - where the old T&A GAP reports were): PO CREATED > 1 DAYS - CRNT STAT PO Create Done and
+    # C STAT DATE 1 or more days before the report date; deploy/tna_gap_po_created_1d.sql
+    ("PC", "pocr1d", ">= 1", _P1_ST(["PO Create Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) >= 1",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("1-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A): FABRIC ORDER > 45 DAYS - CRNT STAT Fabric Order Done and C STAT DATE more than 45 days before the
+    # report date (from 46); deploy/tna_gap_fabric_order_45d.sql
+    ("FO", "faborder45d", "> 45", _P1_ST(["Fabric Order Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 45",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("46-60 DAYS", 60), ("61-90 DAYS", 90), ("ABOVE 90 DAYS", None)]),
+    # 21-Dec-2026 (B&M > T&A): FABRIC RECEIVED > 3 DAYS - CRNT STAT Fabric Receive Done and C STAT DATE more than 3 days before the
+    # report date (user 21-Dec: "> 3 days, from 4"); deploy/tna_gap_fabric_received_3d.sql
+    ("FR", "fabrcv3d", "> 3", _P1_ST(["Fabric Receive Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 3",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("4-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 22-Dec-2026 (B&M > T&A): CUTTING > 4 DAYS - CRNT STAT Cutting Done and C STAT DATE more than 4 days before the report date
+    # (user 22-Dec: "> 4 days, from 5"); deploy/tna_gap_cutting_4d.sql
+    ("CT", "cut4d", "> 4", _P1_ST(["Cutting Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 4",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("5-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 22-Dec-2026 (B&M > T&A): STITCHING > 20 DAYS - CRNT STAT Stitching Done and C STAT DATE more than 20 days before the report
+    # date (user 22-Dec: "> 20 days, from 21"); deploy/tna_gap_stitching_20d.sql
+    ("SD", "stitch20d", "> 20", _P1_ST(["Stitching Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 20",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("21-30 DAYS", 30), ("31-45 DAYS", 45), ("ABOVE 45 DAYS", None)]),
+    # 22-Dec-2026 (B&M > T&A): PRINTING > 4 DAYS - CRNT STAT Printing Done and C STAT DATE more than 4 days before the report
+    # date (literal "> 4", from day 5); deploy/tna_gap_printing_4d.sql
+    ("PT", "print4d", "> 4", _P1_ST(["Printing Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 4",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("5-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 22-Dec-2026 (B&M > T&A): EMBROIDERY > 4 DAYS - CRNT STAT Embroidery Done and C STAT DATE more than 4 days before the report
+    # date (literal "> 4", from day 5); deploy/tna_gap_embroidery_4d.sql
+    ("EM", "emb4d", "> 4", _P1_ST(["Embroidery Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 4",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("5-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 22-Dec-2026 (B&M > T&A): VALUE ADDITION > 4 DAYS - CRNT STAT Value Addition Done and C STAT DATE more than 4 days before
+    # the report date (literal "> 4", from day 5); token VL (VA is a stage key above); deploy/tna_gap_value_addition_4d.sql
+    ("VL", "valadd4d", "> 4", _P1_ST(["Value Addition Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 4",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("5-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 23-Dec-2026 (B&M > T&A): FINISHING > 5 DAYS - CRNT STAT Finishing Done and C STAT DATE more than 5 days before the report
+    # date (literal "> 5", from day 6); token FG (FN is a stage key above); deploy/tna_gap_finishing_5d.sql
+    ("FG", "fin5d", "> 5", _P1_ST(["Finishing Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 5",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("6-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 23-Dec-2026 (B&M > T&A): BARCODING > 1 DAYS - CRNT STAT Barcoding Done and C STAT DATE more than 1 day before the report
+    # date (literal "> 1", from day 2); deploy/tna_gap_barcoding_1d.sql
+    ("BC", "bar1d", "> 1", _P1_ST(["Barcoding Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 1",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("2-3 DAYS", 3), ("4-7 DAYS", 7), ("ABOVE 7 DAYS", None)]),
 ]
 
 
@@ -213,7 +311,7 @@ GAP_DIMS = GAP_DIMS + [d for t, *_x in P1_GAPS for d in ((f"{t}_STD_DEGREE", "ST
 
 
 def _src():
-    return f"(SELECT r.*, {_MTH}, {_GAP} FROM {_USE['view']} r)"
+    return f"(SELECT r.*, {_MTH}, {_GAP}, DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) AS OVER_AGING_D FROM {_USE['view']} r)"
 
 
 TOKENS = ["M0", "M1", "M2", "M3", "M4", "M5"]   # {M0}.. in headings = the report's month labels (NOV-26, DEC-26 ..)
@@ -321,7 +419,7 @@ for _t, _k, _std, _c, _v, _r in P1_GAPS:   # T&A GAP (P1) reports (08-Dec-2026)
     LEVELS[f"{_t}_STD"] = ("STD DEGREE", f"{_t}_STD_DEGREE", None)
     _RANGE_ORDER[f"{_t}_RANGE"] = "CASE K " + " ".join(f"WHEN '{lab}' THEN {i + 1}" for i, (lab, _h) in enumerate(_r)) + " ELSE 9 END"
 
-EXP = Explorer(
+_EXP_KW = dict(
     key="tnagrc", prefix="/api/v1/mis/tna-grc-explorer", name="T&A GRC Pending Explorer", read=_read, connect=_connect,
     meta=_meta, source=lambda ready: _src(), source_label="PULSE.V_BI_TNA_GRC_PEND_HIST (T&A GRC-PEND, Excel lines)",
     levels=LEVELS,
@@ -345,7 +443,18 @@ EXP = Explorer(
     level_order=dict({k: "1" for k in LEVELS}, **_RANGE_ORDER),   # ranges in their own order (01-Dec-2026)
     search=["VENDOR", "MAJOR_CATEGORY", "SUB_DIVISION", "STATUS", "SITE"], rank_sql="COUNT(*)",
     sort_re=r"^x_s_no$", file_stem="TNA_GRC_PEND")
-_engine_config = EXP.config
+EXP = Explorer(**_EXP_KW)
+# PP GAP REPORTS (18-Dec-2026, user: "give PP reports their own layout, only V20888 saves"): the B&M > T&A > PP gap views
+# (stmj-explorer.js PP_VIEWS: PP RECEIVE / APPROVAL / REJECTED / DISPATCH) read the same grid through this second explorer -
+# same data, levels and rules, but its own "Save for everyone" layout (TNA_GRC_PP_EXP_CONFIG, started as a copy of
+# TNA_GRC_EXP_CONFIG on 18-Dec) that only V20888 may save. The main GRC PEND report and the other gap views keep EXP's.
+# 21-Dec-2026: the B&M > T&A > ASN gaps ASN APPLY > 1 DAYS BUT ASN NOT APPROVED (asnapply1d) and ASN APPROVED > 2 DAYS BUT
+# GOODS NOT IN TRANSIT (asnappr2d), ASN ON HOLD > 2 DAYS (asnhold2d),
+# ASN REJECTED > 2 DAYS (asnrej2d) and the B&M > T&A > QC gaps RFQC > 2 DAYS BUT GOODS NOT QC (rfqc2d),
+# QC DONE > 1 DAYS BUT ASN NOT APPLY (qcdone1d) use this layout too (user: "like PP").
+EXP_PP = Explorer(**dict(_EXP_KW, key="tnagrcpp", prefix="/api/v1/mis/tna-grc-pp-explorer",
+                         name="T&A GRC Pending Explorer - PP gap reports", cfg_table=f"{SCH}.TNA_GRC_PP_EXP_CONFIG"))
+EXP_PP.cfg_editors = {"V20888"}
 
 
 def _default_layout():
@@ -359,15 +468,18 @@ def _default_layout():
             "frozen": {"_d_PO_NO": 1, "_d_SITE_CD": 1, "_d_VND_DZN_NO": 1, "_d_VENDOR_NAME": 1}}
 
 
-def _config(refresh=False):
-    """Until an admin saves a layout of their own, the Excel's opening view is the layout (nothing is written)."""
-    v = _engine_config(refresh)
-    if not v.get("updated_by"):
-        v = dict(v, layout=dict(_default_layout(), **(v.get("layout") or {})))
-    return v
+def _with_default(engine_config):
+    def _config(refresh=False):
+        """Until an admin saves a layout of their own, the Excel's opening view is the layout (nothing is written)."""
+        v = engine_config(refresh)
+        if not v.get("updated_by"):
+            v = dict(v, layout=dict(_default_layout(), **(v.get("layout") or {})))
+        return v
+    return _config
 
 
-EXP.config = _config
+EXP.config = _with_default(EXP.config)
+EXP_PP.config = _with_default(EXP_PP.config)
 
 # ── WARM-UP (19-Nov-2026): the first viewer of the day would pay Snowflake's cold start (3-5 s). After each T&A build
 # (the report task runs 09:15 - 12:15 IST) the two opening views - GRC PEND CLR and REVALIDATION, page 1 sorted by PO -
@@ -410,3 +522,4 @@ def _warm_loop():
 threading.Thread(target=_warm_loop, name="tna-grc-warm", daemon=True).start()
 
 router = EXP.router
+router_pp = EXP_PP.router   # PP gap reports' own layout (18-Dec-2026)

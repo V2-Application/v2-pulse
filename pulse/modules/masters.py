@@ -24,6 +24,7 @@ from ..config import settings
 from ..data import gateway
 from ..iam.context import Ctx
 from ..web import envelope, require
+from . import focus_menu
 from . import masters_catalog as cat
 from .reports import _create_folder, _roles_ok, can_see_tree
 
@@ -125,6 +126,7 @@ def detail(code: str, ctx: Ctx = Depends(VIEW)):
             nm = {str(x["id"]): x["name"] for x in cur.fetchall()}
             places.append({"tree": p["tree"], "folder_id": str(p["id"]), "path_names": [nm.get(i, "?") for i in ids]})
     out = _shape(m, ctx, full=True)
+    out["columns"] = out["columns"] + focus_menu.extra_cols(m["code"])   # not in admin_list: they are never saved
     out["placements"] = places
     out["scope_label"] = ctx.scope_label if m["scope_column"] else None
     return {"data": out}
@@ -142,7 +144,8 @@ def csv_safe(v):
 
 # ---------------------------------------------------------------- query building
 def _cols(m) -> list[dict]:
-    return [c for c in m["columns"] if COL.match(c.get("name", ""))]
+    cols = [c for c in m["columns"] if COL.match(c.get("name", ""))]
+    return cols + focus_menu.extra_cols(m["code"]) if m.get("code") in focus_menu.CODES else cols
 
 
 def _qi(name: str) -> str:
@@ -180,7 +183,8 @@ def parse_filters(raw: str, m: dict) -> list[dict]:
     return out
 
 
-def build_where(m: dict, ctx: Ctx, q: str, filters: list[dict]) -> tuple[str, dict]:
+def build_where(m: dict, ctx: Ctx, q: str, filters: list[dict], prefix: str = "__f") -> tuple[str, dict]:
+    """prefix: name of the filter binds (__f0, __f1, ...); give another one when two WHEREs go into one statement."""
     parts, binds = [], {}
     pred, sbind = gateway.scope_sql(m["scope_column"], ctx.scope)
     if m["scope_column"]:
@@ -194,7 +198,7 @@ def build_where(m: dict, ctx: Ctx, q: str, filters: list[dict]) -> tuple[str, di
             parts.append("(" + " or ".join("lower(to_varchar(%s)) like %%(__q)s escape '\\\\'" % _qi(c["name"])
                                            for c in search) + ")")
     for i, f in enumerate(filters):
-        col, k = _qi(f["col"]), "__f%d" % i
+        col, k = _qi(f["col"]), "%s%d" % (prefix, i)
         num = f["type"] == "number"
         if f["op"] == "empty":
             parts.append("(%s is null or to_varchar(%s) = '')" % (col, col))
@@ -260,6 +264,8 @@ GROUPED = {
 
 def _src(m) -> str:
     """What a master's queries read FROM: its view, or for a GROUPED master the view grouped by its group columns."""
+    if m.get("code") in focus_menu.CODES:   # 22-Dec-2026: the four FOCUSED MENU reports + their source group
+        return focus_menu.src(m["code"], m["source_object"])
     keys = GROUPED.get(m.get("code"))
     if not keys:
         return m["source_object"]
@@ -275,7 +281,8 @@ def _src(m) -> str:
 
 
 def _key(m, ctx, *rest):
-    return [m["source_object"] + ("#" + m["code"] if m.get("code") in GROUPED else ""),
+    return [m["source_object"] + ("#" + m["code"] if m.get("code") in GROUPED else
+                                 "#" + m["code"] + focus_menu.VERSION if m.get("code") in focus_menu.CODES else ""),
             m["updated_at"].isoformat() if m["updated_at"] else "", "ALL" if ctx.scope.all
             else sorted(ctx.scope.sites) if m["scope_column"] else "-", *rest]
 
@@ -313,17 +320,22 @@ def rows(code: str, request: Request, q: str = "", filters: str = "", sort: str 
 
 
 @router.get("/masters/{code}/values")
-def values(code: str, column: str, q: str = "", filters: str = "", ctx: Ctx = Depends(VIEW)):
+def values(code: str, column: str, q: str = "", filters: str = "", search: str = "", ctx: Ctx = Depends(VIEW)):
     """Up to 100 most common values of one column (within the caller's scope), for filter pickers.
     03-Dec-2026: optional `filters` (same JSON as /rows) -> counts follow the page's other filters
-    (used by the dropdown add-on pulse-salesgap.js); without it nothing changes (same SQL, same cache key)."""
+    (used by the dropdown add-on pulse-salesgap.js); without it nothing changes (same SQL, same cache key).
+    16-Dec-2026: optional `search` = the page's search box, so the Masters column picker lists only the values left
+    under the page's search + the OTHER columns' filters (Excel-style)."""
     with db.tx() as cur:
         m = _master(cur, code, ctx)
     col = next((c for c in _cols(m) if c["name"] == column and c.get("filterable", True)), None)
     if not col:
         raise HTTPException(422, "Unknown column.")
     fl = parse_filters(filters, m)
-    where, binds = build_where(m, ctx, "", fl)
+    search = (search or "").strip()
+    where, binds = build_where(m, ctx, search, fl)
+    if search:
+        fl = fl + [{"col": "__search", "op": "eq", "value": search.lower()}]   # only in the cache key below
     if q.strip():
         binds["__vq"] = "%" + q.strip().lower().replace("%", "\\%").replace("_", "\\_") + "%"
         where += " and lower(to_varchar(%s)) like %%(__vq)s escape '\\\\'" % _qi(column)
@@ -406,6 +418,18 @@ def summary(code: str, by: str, q: str = "", filters: str = "", ctx: Ctx = Depen
 # "d" = the newest RUN_DATE left after the filters, "m" = 1st of that month to that day - the measures the unfiltered
 # cards read from the bi datasets (scm_lorry_running_km*), same keys, productivity as a fraction. Read by the Masters
 # page only while the table has a search or filter. No data change.
+# 16-Dec-2026 (user, screenshots of DATE on 13/14/15-Dec: "month to date" 29.3K -> 15.5K -> 23.8K): with a DATE filter the
+# "m" part ran over the filtered rows, i.e. that one day only. "m" now keeps every filter EXCEPT the RUN_DATE ones, so it is
+# the 1st of the month to "d" for the same lorries / search / other filters; "d" (the day cards) is unchanged.
+# 16-Dec-2026 (V64150: "if user select the date range ... show the act km [of that range], not month till date; by default
+# till date"): + "r" = every filter incl. the RUN_DATE range, over all its days, with its first / last day (r_from / r_to);
+# "ranged" says a RUN_DATE filter is on. The page's Act km card reads "r" then, else "m".
+# 16-Dec-2026 (V64150: avg km per vehicle as two cards TD / MTD that do NOT follow the date range, only the vehicle
+# filters; + a card of the vehicles whose Act km is zero - over the selected dates, by default month to date):
+# "td" / "tm" = the newest day / its month to date over every filter except RUN_DATE; "zero_r" / "zero_m" = vehicles
+# whose Act km sums to 0 over the filtered rows / that month to date.
+# 21-Dec-2026 (V64150: "i donot need two cards i need one card which will show the mtd as default and change with the date
+# selection"): the page shows one Avg km per vehicle card - "tm" (MTD) by default, "r" (the selected dates) with a DATE filter.
 LORRY_KPI = {"scm-lorry-running-km", "scm-lorry-running-km-dc-hub", "scm-lorry-running-km-hub-store"}
 _LORRY_MEAS = [("lorries", 'count(distinct f."LORRY_NO")'), ("lorry_days", 'sum(f."LORRY_CNT")'),
                ("running_days", 'sum(f."RUNNING_CNT")'), ("hold_days", 'sum(f."HOLD_CNT")'),
@@ -423,27 +447,47 @@ def lorry_kpi(code: str, q: str = "", filters: str = "", ctx: Ctx = Depends(VIEW
         m = _master(cur, code, ctx)
     fl = parse_filters(filters, m)
     where, binds = build_where(m, ctx, q, fl)
+    where_m, binds_m = build_where(m, ctx, q, [f for f in fl if f["col"] != "RUN_DATE"], prefix="__mf")
+    binds.update(binds_m)
     meas = ", ".join('%s as "%s"' % (e, k.upper()) for k, e in _LORRY_MEAS)
-    sql = ('with f as (select * from %s where %s), d as (select max("RUN_DATE") as dd from f) '
-           "select 'd' as \"K\", max(d.dd) as \"DAY\", %s from f join d on f.\"RUN_DATE\" = d.dd "
-           "union all select 'm', max(d.dd), %s from f join d on f.\"RUN_DATE\" between date_trunc('month', d.dd) and d.dd"
-           % (_src(m), where, meas, meas))
+    # a vehicle count in the LORRIES slot, the other measures null (same columns as the rows above it)
+    cnt = "count(*)" + ", null" * (len(_LORRY_MEAS) - 1)
+    zero = 'select "LORRY_NO" from %s group by 1 having coalesce(sum("ACT_KM"), 0) = 0'
+    sql = ('with f as (select * from %s where %s), g as (select * from %s where %s), d as (select max("RUN_DATE") as dd from f), '
+           't as (select max("RUN_DATE") as td from g), '
+           'gm as (select g.* from g join t on g."RUN_DATE" between date_trunc(\'month\', t.td) and t.td) '
+           "select 'd' as \"K\", max(d.dd) as \"DAY\", min(d.dd) as \"DAY0\", %s from f join d on f.\"RUN_DATE\" = d.dd "
+           "union all select 'm', max(d.dd), min(d.dd), %s from g f join d on f.\"RUN_DATE\" between date_trunc('month', d.dd) and d.dd "
+           "union all select 'r', max(f.\"RUN_DATE\"), min(f.\"RUN_DATE\"), %s from f "
+           "union all select 'td', max(t.td), min(t.td), %s from g f join t on f.\"RUN_DATE\" = t.td "
+           "union all select 'tm', max(f.\"RUN_DATE\"), min(f.\"RUN_DATE\"), %s from gm f "
+           "union all select 'zr', null, null, %s from (%s) "
+           "union all select 'zm', null, null, %s from (%s)"
+           % (_src(m), where, _src(m), where_m, meas, meas, meas, meas, meas, cnt, zero % "f", cnt, zero % "gm"))
     try:
-        res = gateway.run_sql("master:%s:lorrykpi" % code, sql, binds, _key(m, ctx, "lorrykpi", q.strip().lower(), fl),
-                              ctx.user_id, cache_seconds=max(m["cache_seconds"], 300), max_rows=2, bucket="mstv",
+        res = gateway.run_sql("master:%s:lorrykpi" % code, sql, binds, _key(m, ctx, "lorrykpi4", q.strip().lower(), fl),
+                              ctx.user_id, cache_seconds=max(m["cache_seconds"], 300), max_rows=7, bucket="mstv",
                               limit=MASTER_RATE_PER_HOUR * 2, executor=EXECUTOR)
     except gateway.GatewayError as e:
         raise HTTPException(e.status, str(e))
     cols = [c.lower() for c in res["columns"]]
     got = {str(dict(zip(cols, r)).get("k")): dict(zip(cols, r)) for r in res["rows"]}
-    day = next((str(v["day"])[:10] for v in got.values() if v.get("day") is not None), None)
+    day = None if (got.get("d") or {}).get("day") is None else str(got["d"]["day"])[:10]
     keys = [k for k, _ in _LORRY_MEAS]
 
     def part(r):
         r = r or {}
         return {"columns": [{"key": k} for k in keys],
                 "rows": [[None if r.get(k) is None else float(r[k]) for k in keys]]}
-    return {"data": {"day": day, "d": part(got.get("d")), "m": part(got.get("m"))}}
+    rr = got.get("r") or {}
+    iso = lambda v: None if v is None else str(v)[:10]   # noqa: E731
+    return {"data": {"day": day, "d": part(got.get("d")), "m": part(got.get("m")),
+                     "ranged": any(f["col"] == "RUN_DATE" for f in fl), "r": part(rr),
+                     "r_from": iso(rr.get("day0")), "r_to": iso(rr.get("day")),
+                     # vehicle cards, the date range left out: TD = the newest day, MTD = its 1st to it
+                     "td": part(got.get("td")), "tm": part(got.get("tm")), "t_day": iso((got.get("td") or {}).get("day")),
+                     # vehicles whose Act km adds up to 0: over the selected dates (zr) / month to date (zm)
+                     "zero_r": (got.get("zr") or {}).get("lorries"), "zero_m": (got.get("zm") or {}).get("lorries")}}
 
 
 def _scales(m, ctx) -> dict:

@@ -26,29 +26,29 @@ begin
   if not found then raise exception 'No top-level GAP REPORTS folder in the Planning tree (dept:MERCH)'; end if;
 
   -- the folder BGT VS AUTO SALE GAP
-  select id into top from nav.folder where tree = gr.tree and parent_id = gr.id and upper(name) = 'BGT VS AUTO SALE GAP' and not is_archived;
+  select id into top from nav.folder where tree = gr.tree and parent_id = gr.id and upper(name) in ('AUTO VS BGT SALE GAP', 'BGT VS AUTO SALE GAP') and not is_archived;
   if top is null then
     top := gen_random_uuid();
     insert into nav.folder (id, tree, parent_id, name, description, path, sort_order, section)
-    values (top, gr.tree, gr.id, 'BGT VS AUTO SALE GAP',
-            'BGT vs AUTO SALE GAP by gap condition: DIFF-(BGT-AUTO)-V / GAP-(BGT-AUTO)-Q above 130% or below 70%.',
+    values (top, gr.tree, gr.id, 'AUTO VS BGT SALE GAP',
+            'AUTO vs BGT SALE GAP by gap condition: AUTO vs BGT % - V / - Q above 130% or below 70%.',
             gr.path || top || '/', (select coalesce(max(sort_order), 0) + 10 from nav.folder where parent_id = gr.id), gr.section);
   end if;
 
   -- (folder, sort, code, name, url suffix, matrix): the folder's own two, then 2 per condition
   for x in
     select * from (values
-      (null::text, 10, 'pln-sale-auto-gap-1l', 'BGT VS AUTO SALE GAP 1_LINER', '&one=1', 'report_one',   -- 10-Dec-2026: under REPORT (move_pln_sale_gap_core_to_report.sql)
-       'Counts by SEG / DIV / SUB DIV / MAJ CAT (GAP COUNT SUMMARY) of BGT vs AUTO SALE GAP rows: >130% / <70% / 70-130% for V and Q.'),
+      (null::text, 10, 'pln-sale-auto-gap-1l', 'AUTO VS BGT SALE GAP 1_LINER', '&one=1', 'report_one',   -- 10-Dec-2026: under REPORT (move_pln_sale_gap_core_to_report.sql)
+       'Counts by SEG / DIV / SUB DIV / MAJ CAT (GAP COUNT SUMMARY) of AUTO vs BGT SALE GAP rows: >130% / <70% / 70-130% for V and Q.'),
       (null, 20, 'pln-sale-auto-gap', null, null, null, null),
-      ('DIFF GAP V (>130%)', 10, 'pln-sale-auto-gap-v-gt130-1l', 'DIFF GAP V (>130%) 1_LINER', '&gap=v-gt130&one=1', 'gap_one', 'Count of store x maj-cat rows whose DIFF-(BGT-AUTO)-V is above 130%, by SEG / DIV / SUB DIV / MAJ CAT.'),
-      ('DIFF GAP V (>130%)', 20, 'pln-sale-auto-gap-v-gt130', 'DIFF GAP V (>130%) GAP REPORT', '&gap=v-gt130', 'gap_detail', 'BGT vs AUTO SALE GAP rows whose DIFF-(BGT-AUTO)-V is above 130% (BGT VS AUTO DIFF GAP V = >130%).'),
-      ('DIFF GAP V (<70%)', 10, 'pln-sale-auto-gap-v-lt70-1l', 'DIFF GAP V (<70%) 1_LINER', '&gap=v-lt70&one=1', 'gap_one', 'Count of store x maj-cat rows whose DIFF-(BGT-AUTO)-V is below 70%, by SEG / DIV / SUB DIV / MAJ CAT.'),
-      ('DIFF GAP V (<70%)', 20, 'pln-sale-auto-gap-v-lt70', 'DIFF GAP V (<70%) GAP REPORT', '&gap=v-lt70', 'gap_detail', 'BGT vs AUTO SALE GAP rows whose DIFF-(BGT-AUTO)-V is below 70% (BGT VS AUTO DIFF GAP V = <70%).'),
-      ('DIFF GAP Q (>130%)', 10, 'pln-sale-auto-gap-q-gt130-1l', 'DIFF GAP Q (>130%) 1_LINER', '&gap=q-gt130&one=1', 'gap_one', 'Count of store x maj-cat rows whose GAP-(BGT-AUTO)-Q is above 130%, by SEG / DIV / SUB DIV / MAJ CAT.'),
-      ('DIFF GAP Q (>130%)', 20, 'pln-sale-auto-gap-q-gt130', 'DIFF GAP Q (>130%) GAP REPORT', '&gap=q-gt130', 'gap_detail', 'BGT vs AUTO SALE GAP rows whose GAP-(BGT-AUTO)-Q is above 130% (BGT VS AUTO DIFF GAP Q = >130%).'),
-      ('DIFF GAP Q (<70%)', 10, 'pln-sale-auto-gap-q-lt70-1l', 'DIFF GAP Q (<70%) 1_LINER', '&gap=q-lt70&one=1', 'gap_one', 'Count of store x maj-cat rows whose GAP-(BGT-AUTO)-Q is below 70%, by SEG / DIV / SUB DIV / MAJ CAT.'),
-      ('DIFF GAP Q (<70%)', 20, 'pln-sale-auto-gap-q-lt70', 'DIFF GAP Q (<70%) GAP REPORT', '&gap=q-lt70', 'gap_detail', 'BGT vs AUTO SALE GAP rows whose GAP-(BGT-AUTO)-Q is below 70% (BGT VS AUTO DIFF GAP Q = <70%).')
+      ('DIFF GAP V (>130%)', 10, 'pln-sale-auto-gap-v-gt130-1l', 'DIFF GAP V (>130%) 1_LINER', '&gap=v-gt130&one=1', 'gap_one', 'Count of store x maj-cat rows whose AUTO vs BGT % - V is above 130%, by SEG / DIV / SUB DIV / MAJ CAT.'),
+      ('DIFF GAP V (>130%)', 20, 'pln-sale-auto-gap-v-gt130', 'DIFF GAP V (>130%) GAP REPORT', '&gap=v-gt130', 'gap_detail', 'AUTO vs BGT SALE GAP rows whose AUTO vs BGT % - V is above 130% (AUTO VS BGT DIFF GAP V = >130%).'),
+      ('DIFF GAP V (<70%)', 10, 'pln-sale-auto-gap-v-lt70-1l', 'DIFF GAP V (<70%) 1_LINER', '&gap=v-lt70&one=1', 'gap_one', 'Count of store x maj-cat rows whose AUTO vs BGT % - V is below 70%, by SEG / DIV / SUB DIV / MAJ CAT.'),
+      ('DIFF GAP V (<70%)', 20, 'pln-sale-auto-gap-v-lt70', 'DIFF GAP V (<70%) GAP REPORT', '&gap=v-lt70', 'gap_detail', 'AUTO vs BGT SALE GAP rows whose AUTO vs BGT % - V is below 70% (AUTO VS BGT DIFF GAP V = <70%).'),
+      ('DIFF GAP Q (>130%)', 10, 'pln-sale-auto-gap-q-gt130-1l', 'DIFF GAP Q (>130%) 1_LINER', '&gap=q-gt130&one=1', 'gap_one', 'Count of store x maj-cat rows whose AUTO vs BGT % - Q is above 130%, by SEG / DIV / SUB DIV / MAJ CAT.'),
+      ('DIFF GAP Q (>130%)', 20, 'pln-sale-auto-gap-q-gt130', 'DIFF GAP Q (>130%) GAP REPORT', '&gap=q-gt130', 'gap_detail', 'AUTO vs BGT SALE GAP rows whose AUTO vs BGT % - Q is above 130% (AUTO VS BGT DIFF GAP Q = >130%).'),
+      ('DIFF GAP Q (<70%)', 10, 'pln-sale-auto-gap-q-lt70-1l', 'DIFF GAP Q (<70%) 1_LINER', '&gap=q-lt70&one=1', 'gap_one', 'Count of store x maj-cat rows whose AUTO vs BGT % - Q is below 70%, by SEG / DIV / SUB DIV / MAJ CAT.'),
+      ('DIFF GAP Q (<70%)', 20, 'pln-sale-auto-gap-q-lt70', 'DIFF GAP Q (<70%) GAP REPORT', '&gap=q-lt70', 'gap_detail', 'AUTO vs BGT SALE GAP rows whose AUTO vs BGT % - Q is below 70% (AUTO VS BGT DIFF GAP Q = <70%).')
     ) v(folder, sort, code, name, sfx, matrix, descr)
   loop
     -- where it goes
@@ -59,7 +59,7 @@ begin
       if fid is null then
         fid := gen_random_uuid();
         insert into nav.folder (id, tree, parent_id, name, description, path, sort_order, section)
-        values (fid, gr.tree, top, x.folder, 'BGT vs AUTO SALE GAP locked to ' || x.folder || ': its 1_LINER (counts) and GAP REPORT (rows).',
+        values (fid, gr.tree, top, x.folder, 'AUTO vs BGT SALE GAP locked to ' || x.folder || ': its 1_LINER (counts) and GAP REPORT (rows).',
                 gr.path || top || '/' || fid || '/',
                 case x.folder when 'DIFF GAP V (>130%)' then 10 when 'DIFF GAP V (<70%)' then 20 when 'DIFF GAP Q (>130%)' then 30 else 40 end, gr.section);
       end if;

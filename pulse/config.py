@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     db_pool_max: int = 20
     # Dashboard queries on the Pulse Mart copies get their own pool (db.query_pool), per API process. When all
     # of it is busy for db_query_wait_s seconds the click is answered by Snowflake instead (not counted as a
-    # mart failure). Postgres max_connections is 100: 2 API x (20 + 6) + worker (20 + 6) = 78.
+    # mart failure). 23-Dec-2026: 4 API processes (deploy\run-api.bat) x (20 + 6) + worker (20 + 6) + dev server
+    # (20 + 6) = 156 at most; production max_connections is 500 (postgresql.auto.conf).
     db_query_pool_max: int = 6
     db_query_wait_s: float = 10
 
@@ -55,6 +56,10 @@ class Settings(BaseSettings):
     # Network allowlist (LAN only in Phase 0). XFF is trusted only from these proxies.
     allowed_nets: str = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128"
     trusted_proxies: str = ""
+    # 21-Dec-2026: addresses many people sign in from (an office gateway / NAT). There the "20 failed sign-ins from
+    # one computer" block is not applied - it blocked everyone behind the address - and only each employee code's
+    # own failures count (10 in 15 minutes). Comma list of addresses or networks.
+    shared_ips: str = "192.168.151.50"
 
     # Snowflake: V2Pulse's own service identity (reads V2RETAIL.PULSE views).
     sf_account: str = "a3121383155871-hh80816"
@@ -77,6 +82,8 @@ class Settings(BaseSettings):
     mis_compute_warehouse: str = "AKS_WH_L"     # report runs, exports, loads - DFS SF_COMPUTE_WAREHOUSE
     mis_statement_timeout_s: int = 3600
     mis_template_dir: str = r"D:\V2PulseData\mis-templates"   # report Excel templates (<slug>.xlsx + .meta.json)
+    remark_dir: str = r"D:\V2PulseData\remarks"   # attachments of report remarks (modules/remarks.py), <yyyymm>\<uuid>.<ext>
+    remark_sf_table: str = "V2RETAIL.PULSE.REPORT_REMARKS"   # Snowflake copy of the remarks (worker job remarks_sync)
 
     # Dump Scheduler: scheduled CSV / Excel exports to a folder per schedule.
     dump_max_concurrency: int = 2

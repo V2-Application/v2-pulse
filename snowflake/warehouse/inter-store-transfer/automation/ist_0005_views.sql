@@ -1,0 +1,11 @@
+-- 0005 PRD HU Inter Store Transfer (rules 22-10-2026): HU x article picking detail. KEEP_0001_QTY = move 0005 -> 0001 at
+-- the own store, SEND_QTY = goes with the HU to DEST (nearest short store, or the nearest RDC when < 70% of the HU is needed).
+-- Built from PULSE.IST_0005_HU_ART_PLAN + PULSE.IST_0005_HU_PLAN (ist_0005_hu.py). Previous version: ist_0005_views_bak_bestfit.sql
+CREATE OR REPLACE VIEW V2RETAIL.PULSE.V_IST_0005_HU_ART AS
+SELECT a.STATUS, p.PLAN_RANK, a.HU, p.HU_DATE, p.AGING_DAYS, a.FROM_ST_CD, p.FROM_ST_NM, p.FROM_ZONE, p.FROM_REGION,
+       a.DEST_TYPE, a.DEST, IFF(a.DEST_TYPE = 'STORE', p.TO_ST_NM, NULL) AS DEST_NM, a.DEST_KM,
+       a.SEG, a.DIV, a.MAJ_CAT, a.GEN_ART, a.ARTICLE, a.ARTICLE_DESC, a.COLOR, a.SIZE, a.MRP, a.QTY, a.VALUE,
+       a.KEEP_0001_QTY, a.SEND_QTY, p.HU_QTY, p.PASS_PCT, p.CLOSING_DATE, p.AS_OF_DT
+FROM V2RETAIL.PULSE.IST_0005_HU_ART_PLAN a
+JOIN V2RETAIL.PULSE.IST_0005_HU_PLAN p ON p.HU = a.HU AND p.FROM_ST_CD = a.FROM_ST_CD;
+GRANT SELECT ON VIEW V2RETAIL.PULSE.V_IST_0005_HU_ART TO ROLE PULSE_SVC_ROLE;
