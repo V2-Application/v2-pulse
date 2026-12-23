@@ -16,6 +16,7 @@ import time
 
 from .mis_explorer_engine import Explorer, make_reader
 from .mis_tna_grc_cols import COLUMNS, LEVELS as _LEVELS, DATE_MONTHS
+from .mis_tna_routing import routing_sql
 
 # 18-Dec-2026 (B&M > T&A > PP, user: "ADD a new column with name OVER-AGING" on PP RECEIVE / PP APPROVAL): days in the
 # current status up to the report date = AS_OF - C STAT DATE (15-Dec on 18-Dec = 3). RTNG AGING (CRNT_STAT_AGEING) is
@@ -25,6 +26,15 @@ from .mis_tna_grc_cols import COLUMNS, LEVELS as _LEVELS, DATE_MONTHS
 COLUMNS.insert(next(i for i, c in enumerate(COLUMNS) if c["id"] == "x_crnt_stat_ageing") + 1,
                {"id": "x_over_aging", "col": "OVER_AGING_D", "label": "OVER-AGING", "kind": "measure", "fmt": "q",
                 "qty": False, "sql": "MAX(OVER_AGING_D)", "band": "PART-B AGEING / STATUS", "shown": True})
+# 23-Dec-2026 (Pinku, Excel TNA ROUTING FINAL_v2 sheet FINAL: "add on column according to routing ... process done and process
+# pending ... after crnt state"): PROCESS DONE / PROCESS PENDING from the line's CRNT STAT by the routing order
+# (mis_tna_routing.py), right after CRNT STAT. Made in _src(); ROUTING_IDS are put after CRNT STAT in saved layouts too.
+ROUTING_IDS = ["_d_PROCESS_DONE", "_d_PROCESS_PENDING"]
+_at = next(i for i, c in enumerate(COLUMNS) if c["id"] == "_d_STATUS") + 1
+COLUMNS[_at:_at] = [{"id": "_d_PROCESS_DONE", "col": "PROCESS_DONE", "label": "PROCESS DONE", "kind": "dim", "fmt": "text",
+                     "band": "PART-B AGEING / STATUS", "shown": True},
+                    {"id": "_d_PROCESS_PENDING", "col": "PROCESS_PENDING", "label": "PROCESS PENDING", "kind": "dim", "fmt": "text",
+                     "band": "PART-B AGEING / STATUS", "shown": True}]
 
 SCH = "V2RETAIL.PULSE"
 VIEW_ = f"{SCH}.V_BI_TNA_GRC_PEND_RPT"
@@ -314,8 +324,11 @@ _GAP = _GAP + "".join(_p1_sql(t, std, c, v, r) for t, _k, std, c, v, r in P1_GAP
 GAP_DIMS = GAP_DIMS + [d for t, *_x in P1_GAPS for d in ((f"{t}_STD_DEGREE", "STD DEGREE"), (f"{t}_DEGREE_RANGE", "DEGREE RANGE"))]
 
 
+_ROUTING = routing_sql("r.STATUS", P2_NAME)   # PROCESS_DONE, PROCESS_PENDING (23-Dec-2026)
+
+
 def _src():
-    return f"(SELECT r.*, {_MTH}, {_GAP}, DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) AS OVER_AGING_D FROM {_USE['view']} r)"
+    return f"(SELECT r.*, {_MTH}, {_GAP}, DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) AS OVER_AGING_D{_ROUTING} FROM {_USE['view']} r)"
 
 
 TOKENS = ["M0", "M1", "M2", "M3", "M4", "M5"]   # {M0}.. in headings = the report's month labels (NOV-26, DEC-26 ..)
@@ -478,8 +491,37 @@ def _with_default(engine_config):
         v = engine_config(refresh)
         if not v.get("updated_by"):
             v = dict(v, layout=dict(_default_layout(), **(v.get("layout") or {})))
-        return v
+        return _routing_after_status(v)
     return _config
+
+
+def _routing_after_status(v):
+    """23-Dec-2026: a layout saved before PROCESS DONE / PROCESS PENDING existed gets them right after CRNT STAT (order, its
+    heading group, the column list) instead of at the end. Only the served copy changes; nothing is written."""
+    lab = dict(v.get("labels") or {})
+    for c in COLUMNS:   # the heading names (the page falls back to the column name with "-" for a dim it has no name for)
+        if c["id"] in ROUTING_IDS and c["id"] not in lab:
+            lab[c["id"]] = c["label"]
+    v = dict(v, labels=lab)
+    lay = dict(v.get("layout") or {})
+    order = list(lay.get("order") or [])
+    if not order or all(c in order for c in ROUTING_IDS):
+        return v
+
+    def _put(seq):
+        seq = [c for c in seq if c not in ROUTING_IDS]
+        if "_d_STATUS" in seq:
+            i = seq.index("_d_STATUS") + 1
+            seq[i:i] = ROUTING_IDS
+        return seq
+    lay["order"] = _put(order)
+    if lay.get("groups"):
+        lay["groups"] = [dict(g, cols=_put(g.get("cols") or [])) if "_d_STATUS" in (g.get("cols") or []) else g
+                         for g in lay["groups"]]
+    out = dict(v, layout=lay)
+    if isinstance(v.get("cols"), list) and "_d_STATUS" in v["cols"]:
+        out["cols"] = _put(v["cols"])
+    return out
 
 
 EXP.config = _with_default(EXP.config)
