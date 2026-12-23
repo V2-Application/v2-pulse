@@ -63,6 +63,30 @@
     }
   };
 
+  // dr3 (23-Dec-2026, Pinku, LAST PUNCH VS. SEPERATION HIGH AGEING GAP REPORT): built-in ROW drills, report id -> visual id ->
+  // drill block, used when the visual has no "drill" of its own. Two more keys:
+  //   "rowDetail": {key, dims, measures, title, labels} - a row of the pop-up opens a detail card of that record (all the
+  //                listed fields, fetched with "<key> in [value]"), with "Back to the list".
+  //   "detailOnly": true (+ key / dims / measures / title / labels on the block itself) - the table row opens the detail
+  //                card straight away (a table that already has one row per record).
+  var SEP_ALL = ["emp", "emp_nm", "desgn", "dept", "sub_dept", "loc", "loc_nm", "loc_type", "old_new", "sep_date", "lpunch", "bucket"];
+  var SEP_DETAIL = { key: "emp", title: "{emp_nm} ({emp})", dims: SEP_ALL, measures: ["max_age"], labels: { max_age: "AGEING (DAYS)" } };
+  var ROW_DRILL = {
+    // HR > ATTENDANCE: LAST PUNCH VS. SEPERATION HIGH AGEING GAP REPORT - Dashboard (dataset hr_sep_ageing_gap)
+    "1694b645-bed4-49d7-bb24-f3f30f388ac7": {
+      // Summary > DEPT. / SUB.-DEPT. wise: a row -> its employees -> an employee -> the detail card
+      "v10": { title: "Employees separated late - {dept} › {sub_dept}", dims: ["emp", "emp_nm", "desgn", "loc", "loc_nm", "sep_date", "lpunch", "bucket"],
+               measures: ["max_age"], sort: { by: "max_age", dir: "desc" }, rowDetail: SEP_DETAIL },
+      // Employee wise: a row is one employee -> the detail card
+      "v11": Object.assign({ detailOnly: true }, SEP_DETAIL)
+    }
+  };
+  function drillOf(v) {
+    if (v && v.drill) return v.drill;
+    var r = ROW_DRILL[reportId()];
+    return (r && v && r[v.id]) || null;
+  }
+
   function onReport() { return /^\/reports\/dynamic\/[^\/]+\/?$/.test(location.pathname); }
   function reportId() { var m = /^\/reports\/dynamic\/([^\/]+)\/?$/.exec(location.pathname); return m ? m[1] : ""; }
 
@@ -81,13 +105,16 @@
       if (!res && p.res && p.res.columns && p.res.rows) { res = p.res; tbl = p.tbl || null; }
       if (p.v && p.ds && Array.isArray(p.filters)) { vis = p; break; }
     }
-    if (!res || !vis || !vis.v || vis.v.type !== "table" || !vis.v.drill) return null;
-    return { key: key, res: res, tbl: tbl, v: vis.v, ds: vis.ds, filters: vis.filters };
+    if (!res || !vis || !vis.v || vis.v.type !== "table") return null;
+    var dr = drillOf(vis.v);
+    if (!dr) return null;
+    var v = dr === vis.v.drill ? vis.v : Object.assign({}, vis.v, { drill: dr });
+    return { key: key, res: res, tbl: tbl, v: v, ds: vis.ds, filters: vis.filters };
   }
   function txt(el) { return (el.textContent || "").replace(/\s+/g, " ").trim(); }
   function same(v, cell) {
     if (v === null || v === undefined || v === "") return cell === "" || cell === "—" || cell === "-";
-    var s = String(v).trim();
+    var s = String(v).replace(/\s+/g, " ").trim();              // dr3: the cell text has its spaces collapsed ("DEEPAK  KUMAR")
     return s === cell || /^\d{4}-\d{2}-\d{2}/.test(s);          // dates are shown formatted
   }
   function rowFits(c, row, cells) {
@@ -106,7 +133,7 @@
       if (cols[k].kind !== "dim" || hidden.indexOf(cols[k].key) >= 0) continue;
       var v = row[k];
       if (v === null || v === undefined || v === "" || /^\d{4}-\d{2}-\d{2}/.test(String(v))) continue;
-      if (cells.indexOf(String(v).trim()) < 0) return false;
+      if (cells.indexOf(String(v).replace(/\s+/g, " ").trim()) < 0) return false;
     }
     return true;
   }
@@ -205,6 +232,9 @@
     ".pdr-bd th{position:sticky;top:0;z-index:1;cursor:pointer;white-space:nowrap;background:var(--surface-2,#f3f4f6)}" +
     ".pdr-bd td.num,.pdr-bd th.num{text-align:right}.pdr-bd tr.pdr-tot td{font-weight:600;position:sticky;bottom:0;background:var(--surface-2,#f3f4f6)}" +
     ".pdr-msg{padding:18px;font-size:13px}.pdr-err{color:var(--bad,#b91c1c)}" +
+    ".pdr-card{display:grid;grid-template-columns:max-content 1fr;gap:7px 22px;padding:14px 18px;margin:0;font-size:13px;border-bottom:1px solid var(--border,#e5e7eb)}" +
+    ".pdr-card dt{font-weight:600;color:var(--muted,#6b7280);white-space:nowrap}.pdr-card dd{margin:0}" +
+    ".pdr-back{padding:10px 14px 0;margin:0}.pdr-back button{font-size:12px;padding:3px 10px;border:1px solid var(--border,#d1d5db);border-radius:6px;background:transparent;color:inherit;cursor:pointer}" +
     "tr[data-pdr]{cursor:pointer}tr[data-pdr]:hover td{background:rgba(29,78,216,.07)}" +
     "td[data-pdr]{cursor:pointer;color:var(--brand,#1d4ed8);text-decoration:underline dotted}td[data-pdr]:hover{background:rgba(29,78,216,.1)}";
   document.head.appendChild(css);
@@ -273,6 +303,40 @@
     bk.querySelector(".pdr-x").addEventListener("click", close);
     document.addEventListener("keydown", onKey, true);
 
+    // dr3: the detail card of one record (rowDetail of a pop-up row, or the clicked table row itself with detailOnly)
+    function detail(val, back) {
+      var rd = dr.detailOnly ? dr : dr.rowDetail, lab = rd.labels || {};
+      var dd = (rd.dims || []).filter(function (k) { return dimsDef[k]; }), mm = (rd.measures || []).filter(function (k) { return measDef[k]; });
+      find.style.display = "none"; xl.style.display = "none"; ct.textContent = "";
+      bd.innerHTML = '<p class="pdr-msg muted">Loading the details…</p>';
+      query({ dataset: ds.code, dims: dd, measures: mm, filters: [{ dim: rd.key, op: "in", values: [String(val)] }], limit: 20 }).then(function (data) {
+        if (!st.alive) return;
+        var cols = data.columns || [], recs = (data.rows || []).map(function (r) { return asObj(cols, r); });
+        var h = back ? ['<p class="pdr-back"><button type="button" class="pdr-back-btn">← Back to the list</button></p>'] : [];
+        if (!recs.length) h.push('<p class="pdr-msg muted">No details found for ' + esc(val) + ".</p>");
+        recs.forEach(function (o) {
+          h.push('<dl class="pdr-card">');
+          cols.forEach(function (x) {
+            var d = x.kind === "dim" ? dimsDef[x.key] : measDef[x.key];
+            h.push("<dt>" + esc(lab[x.key] || (d && d.label) || x.key) + "</dt><dd>" + esc(fmt(o[x.key], d && d.format, x.kind === "dim" ? "dim" : "m")) + "</dd>");
+          });
+          h.push("</dl>");
+        });
+        if (recs.length) hd.textContent = String(rd.title || "Details").replace(/\{(\w+)\}/g, function (_, k) { var v = recs[0][k]; return v == null || v === "" ? "—" : String(v); });
+        if (recs.length > 1) ct.textContent = recs.length + " records";
+        bd.innerHTML = h.join("");
+        var b = bd.querySelector(".pdr-back-btn");
+        if (b) b.addEventListener("click", back);
+      }).catch(function (e) {
+        if (st.alive) bd.innerHTML = '<p class="pdr-msg pdr-err">Could not load the details: ' + esc(e.message || e) + "</p>";
+      });
+    }
+    if (dr.detailOnly) {
+      if (rowObj[dr.key] == null || rowObj[dr.key] === "") { close(); return; }
+      detail(rowObj[dr.key], null);
+      return;
+    }
+
     var t0 = Date.now();
     query(body).then(function (data) {
       if (!st.alive) return;
@@ -323,8 +387,11 @@
         h.push("</tr></thead><tbody>");
         var tot = meta.map(function () { return 0; }), show2 = out.length > 3000 ? out.slice(0, 3000) : out;
         out.forEach(function (r) { meta.forEach(function (m, j) { if (m.sum) tot[j] += Number(r[m.i]) || 0; }); });
+        shown = show2;
+        var rdKey = dr.rowDetail && dr.rowDetail.key in idx ? idx[dr.rowDetail.key] : -1;
         show2.forEach(function (r, n) {
-          h.push('<tr><td class="num muted">' + (n + 1) + "</td>");
+          var can = rdKey >= 0 && r[rdKey] != null && r[rdKey] !== "";
+          h.push("<tr" + (can ? ' data-pdr="1" data-ri="' + n + '" title="Click for this employee\'s details"' : "") + '><td class="num muted">' + (n + 1) + "</td>");
           meta.forEach(function (m) { h.push("<td" + (m.dim ? "" : ' class="num"') + ">" + esc(fmt(r[m.i], m.format, m.dim ? "dim" : "m")) + "</td>"); });
           h.push("</tr>");
         });
@@ -337,7 +404,22 @@
         if (show2.length < out.length) h.push('<p class="pdr-msg muted">Showing ' + nf0.format(show2.length) + " of " + nf0.format(out.length) + " lines on screen; Download Excel has all of them.</p>");
         bd.innerHTML = h.join("");
       }
+      var shown = [], listTitle = null;
+      function backToList() {
+        hd.textContent = listTitle; find.style.display = ""; xl.style.display = "";
+        draw();
+      }
       bd.addEventListener("click", function (e) {
+        var rr = e.target.closest("tr[data-ri]");
+        if (rr && dr.rowDetail) {                                   // dr3: a pop-up row -> its detail card
+          var sel = window.getSelection && String(window.getSelection() || "");
+          if (sel && sel.trim().length > 1) return;
+          var r = shown[Number(rr.getAttribute("data-ri"))];
+          if (!r) return;
+          listTitle = hd.textContent;
+          detail(r[idx[dr.rowDetail.key]], backToList);
+          return;
+        }
         var th = e.target.closest("th[data-k]");
         if (!th) return;
         var k = th.getAttribute("data-k");
