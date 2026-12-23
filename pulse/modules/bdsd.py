@@ -9,18 +9,15 @@ column, dropdowns (store type, RM, state, SD status) over the whole page, and th
            without their sign (as V_BD_SD_AREA_GAP_SUMMARY), so a plus and a minus do not cancel out.
   Cards    the sheet list also carries the SD report's cards and charts ("summary"), under the dropdowns' picks.
   Dates    PULSE.V_BD_SD_LAST_PAYMENT (snowflake/bd-sd-report/07): without it the ageing chart says so, the rest works.
-  Landlord LANDLORD WISE: vendor codes of the VENDOR CODE MASTER and the PAN INDIA RENT MASTER, names of the latter. BD gives no share per
-           landlord, so SD amounts are shown only where a site has one landlord; they are never split by a guess.
   REGION   the store master has no region yet (blank for every store): the cluster and its head are shown under REGION.
   Mapping  a site that is not in the store master (upcoming / cancelled) is "Not mapped", never dropped.
   Filters  ?x={"type": ["UPC"], "rm": [...]} on every read and export (dropdowns: bdsd/filters.js); none = all. The sheet list
            carries each dropdown's values, counted under the other dropdowns' picks.
-  Format   the 16 columns, their order and names are the Excel's (three are called DIFF); PSF RENT of a total = MOU RENT / MOU AREA.
+  Format   the columns, their order and names are the Excel's, but STATE after STORE TYPE (three are called DIFF); PSF RENT of a total = MOU RENT / MOU AREA.
   Scope    head office: all sites; a store-scoped login: its own stores, on every sheet, totals included."""
 import contextvars
 import datetime
 import json
-import re
 import time
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -47,11 +44,11 @@ FORMAT = [("PSF RENT", "PSF_RENT"), ("MOU AREA", "MOU_AREA"), ("AFTER MEASUREMEN
           ("MOU RENT", "MOU_RENT"), ("REVISE RENT", "REVISE_RENT"), ("DIFF", "RENT_DIFF"), ("SD COUNT", "SD_COUNT"), ("TTL SD PAID", "TTL_SD_PAID"),
           ("TTL SD AS PER REVISE RENT", "TTL_SD_AS_PER_REVISE_MEASUREMENT_AREA"), ("DIFF", "SD_DIFF"), ("RECOVERY SD AMOUNT", "RECOVERY_SD_AMOUNT")]
 SUMS = [("SITES", len)] + [(n, _psf if c == "PSF_RENT" else (lambda rs, c=c: _add(rs, c))) for n, c in FORMAT]
-# STORE WISE: (heading, view column, format, added up in the totals): the Excel's columns, then the view's other details
-STORE = [("STORE TYPE", "STORE_TYPE", "text", 0), ("SITE NAME", "SITE_NAME", "text", 0), ("RM NAME", "BD_MANAGER_NM", "text", 0), ("SITE CODE", "SITE_CODE", "text", 0)]
+# STORE WISE: (heading, view column, format, added up in the totals): the Excel's columns with STATE after the store type, then REMARKS (the view's DATA_NOTE) and the last payment (23-Dec-2026)
+STORE = [("STORE TYPE", "STORE_TYPE", "text", 0), ("STATE", "STATE", "text", 0), ("SITE NAME", "SITE_NAME", "text", 0), ("RM NAME", "BD_MANAGER_NM", "text", 0),
+         ("SITE CODE", "SITE_CODE", "text", 0)]
 STORE += [(n, c, "num", c != "PSF_RENT") for n, c in FORMAT]
-STORE += [("STATE", "STATE", "text", 0), ("MEASUREMENT STATUS", "MEASUREMENT_STATUS", "text", 0), ("SUPPLEMENTARY STATUS", "SUPPLEMENTARY_STATUS", "text", 0),
-          ("MGMT SIGN", "MGMT_SIGN", "text", 0), ("DATA NOTE", "DATA_NOTE", "text", 0), ("LAST PAID", "LAST_PAID", "date", 0)]
+STORE += [("REMARKS", "DATA_NOTE", "text", 0), ("LAST PAID", "LAST_PAID", "date", 0)]
 
 # the dropdowns: one spelling per RM (_full_names) / state (the cells keep BD's own text)
 STATES = {"UP": "UTTAR PRADESH", "GUJRAT": "GUJARAT", "MAHARASTRA": "MAHARASHTRA", "UTTRAKHAND": "UTTARAKHAND", "MEGHALAY": "MEGHALAYA",
@@ -88,8 +85,6 @@ F_RM = ("rm", "All RMs", "RMs", _one("RM_FULL"))
 F_STATE = ("state", "All states", "states", _one("STATE", STATES))
 SD_FILTERS = [F_TYPE, F_RM, F_STATE, ("status", "All SD status", "SD status", _sd_status)]
 AGES = [("0-30 days", 30), ("31-60 days", 60), ("61-90 days", 90), ("Over 90 days", None)]
-LANDLORD = [("SITE CODE", "text"), ("SITE NAME", "text"), ("STORE TYPE", "text"), ("RM NAME", "text"), ("VENDOR CODE", "text"), ("LANDLORD NAME", "text"),
-            ("LANDLORDS", "num"), ("SHARE", "text"), ("TTL SD PAID", "num"), ("TTL SD AS PER REVISE RENT", "num"), ("DIFF", "num")]
 GAP_FILTERS = [F_TYPE, F_RM, F_STATE, ("gap", "All gap types", "gap types", _one("GAP_TYPE"))]
 
 MOU, FINAL = "MOU AREA MISMATCH", "FINAL AREA MISMATCH"
@@ -138,11 +133,6 @@ def _spec(title, sums, store, source, gap=False):
         if gap:
             s["matrix"] = "gap"   # the Gap side of the folder's grid
         sheets.append(s)
-    if not gap:   # a store row opens its landlords
-        cols = [(p[0], "text", 0) for p in PLACE] + [(n, f, 0) for n, f in LANDLORD]
-        sheets[-1]["click"] = {"row": {"sheet": "LANDLORD", "map": {str(len(PLACE)): len(PLACE) + [c[1] for c in store].index("SITE_CODE")}}}
-        sheets.append({"key": "LANDLORD", "sheet": "LANDLORD WISE", "kind": "detail", "title": title + " - LANDLORD WISE", "table": "", "depth": 1, "store_col": None,
-                       "rows": 400, "group": "", "export": True, "nolink": True, "nosub": True, "columns": [_col(i, *c) for i, c in enumerate(cols)]})
     return {"source": source + " · REGION = cluster head for now", "loaded_at": "", "sheets": sheets}
 
 
@@ -203,18 +193,6 @@ def summary(sites, today):
             "balance": [_num(sum(d for _, d in bal if d > 0)), len(owed)], "excess": [_num(-sum(d for _, d in bal if d < 0)), len(bal) - len(owed)],
             "refund": [_add(back, "RECOVERY_SD_AMOUNT") or 0, len(back)], "rm": sorted(([k, _num(v)] for k, v in rm.items()), key=lambda x: -x[1]),
             "status": [[k, status.get(k, 0)] for k in ("FULLY PAID", "BALANCE TO PAY", "EXCESS PAID", "REVISED SD NOT WORKED OUT")], "ageing": ages}
-
-
-def landlords(sites, vendors, names):
-    """LANDLORD WISE: a row per site and vendor code; the SD amounts only where the site has one landlord."""
-    out = []
-    for r in sites:
-        vs = vendors.get(str(r["SITE_CODE"] or "").strip().upper()) or []
-        sd = [_num(r["TTL_SD_PAID"]), _num(r["TTL_SD_AS_PER_REVISE_MEASUREMENT_AREA"]), _num(r["SD_DIFF"])]
-        for v in vs or [None]:
-            out.append([p[1] for p in place(r)] + [r["SITE_CODE"], r["SITE_NAME"], r["STORE_TYPE"], r["BD_MANAGER_NM"], v or "NOT IN BD VENDOR SHEETS", names.get(v),
-                       len(vs) or None, "100%" if len(vs) == 1 else "NOT GIVEN BY BD"] + (sd if len(vs) == 1 else [None] * 3))
-    return out
 
 
 def build(key, sites, sums, store):
@@ -288,17 +266,8 @@ class SdPack(sopchk.Pack):
         return build(key, self._cut(self._mine(ctx)), self.sums, self.store)
 
 
-def _code(v):
-    v = re.sub(r"\.0+$", "", str(v if v is not None else "").strip())
-    return v if v.isdigit() else ""
-
-
 class SdReport(SdPack):
-    """The SD report: SdPack + the cards, LAST PAID and LANDLORD WISE."""
-    def __init__(self, *a, **k):
-        self._ll = (None, None)
-        super().__init__(*a, **k)
-
+    """The SD report: SdPack + the cards and LAST PAID."""
     def _opt(self, name, sql, uid):
         """Rows of a side source; none when it cannot be read, so the report itself still opens."""
         try:
@@ -315,29 +284,8 @@ class SdReport(SdPack):
                 r["LAST_PAID"] = paid.get(str(r["SITE_CODE"] or "").strip().upper()) if r["STORE_TYPE"] != "CANCELLED SITES" else None
         return rows
 
-    def _landlords(self, uid):
-        slot = int(time.time() // sopchk.META_SECONDS)
-        if self._ll[0] != slot:
-            by, names = {}, {}
-            for r in self._opt("rent", "select ST_CD, VENDOR_CODE, LANDLORD_NAME from V2RETAIL.PULSE.V_BDM_PAN_INDIA_RENT_MASTER__RENT_MASTER", uid):
-                v = _code(r["VENDOR_CODE"])
-                if v:
-                    by.setdefault(str(r["ST_CD"]).strip().upper(), set()).add(v)
-                    names[v] = names.get(v) or r["LANDLORD_NAME"]
-            for r in self._opt("vendor", "select * from V2RETAIL.PULSE.V_BDM_VENDOR_CODE_MASTER__VENDOR_CODE_MASTER", uid):
-                vs = {_code(x) for c, x in r.items() if c == "VENDOR_CODE" or re.fullmatch(r"C_?\d+", c)} - {""}   # the unnamed columns: the site's further vendor codes
-                if vs:
-                    by.setdefault(str(r["SITE_CODE"]).strip().upper(), set()).update(vs)
-            self._ll = (slot, ({k: sorted(v) for k, v in by.items()}, names))
-        return self._ll[1]
-
     def _extra(self, ctx, d):
         return dict(super()._extra(ctx, d), summary=summary(self._cut(self._mine(ctx)), datetime.date.today()))
-
-    def _data(self, s, key, ctx, d=None):
-        if key == "LANDLORD":
-            return landlords(self._cut(self._mine(ctx)), *self._landlords(ctx.user_id))
-        return super()._data(s, key, ctx, d)
 
 
 BDSD = SdReport("bdsd", "/api/v1/bd-sd-report", "/bd-sd-report", "SD Report", "SD REPORT", "V_BD_SD_REPORT_SITE", "r.SR_NO", SUMS, STORE, SD_FILTERS,
