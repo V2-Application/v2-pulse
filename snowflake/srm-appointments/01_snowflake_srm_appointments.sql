@@ -94,8 +94,7 @@ select a.APPOINTMENT_ID, a.APPOINTMENT_NO, upper(replace(a.STATUS, '_', ' ')) as
        iff(a.IS_WALK_IN, 'YES', 'NO') as WALK_IN,
        coalesce(nullif(upper(trim(a.DIVISION)), ''), 'NOT GIVEN') as DIVISION,
        coalesce(nullif(upper(trim(a.SUB_DIVISION)), ''), 'NOT GIVEN') as SUB_DIVISION,
-       (select listagg(f.value::varchar, ', ') within group (order by f.index)
-        from table(flatten(input => try_parse_json(a.MAJOR_CATEGORY))) f) as MAJOR_CATEGORY,
+       array_to_string(try_parse_json(a.MAJOR_CATEGORY)::array, ', ') as MAJOR_CATEGORY,   -- JSON array text -> "A, B"
        a.SEASON, upper(replace(a.PRESENTATION_TYPE, '_', ' ')) as PRESENTATION_TYPE,
        a.SAMPLE_TYPE, a.SAMPLE_COUNT, a.PURPOSE_OF_VISIT, a.NOTES, a.BUYER_NOTES,
        coalesce(nullif(trim(coalesce(pm.FIRST_NAME, '') || ' ' || coalesce(pm.LAST_NAME, '')), ''), 'NOT GIVEN') as PERSON_TO_MEET,
