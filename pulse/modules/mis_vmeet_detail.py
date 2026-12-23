@@ -282,10 +282,10 @@ REPORTS = [
      "on a count lists those meetings. Excel. Data: SRM portal, copied to Snowflake at 07:30 / 10:30 / 13:30 / 16:30 IST.",
      ["SRM", "Vendor meeting"]),
     ("vendor-meeting-detailed", "VENDOR MEETING DETAILED REPORT", "/mis/vmeet-report", "report_detail", 20,
-     "The SRM portal's Appointments > Approved summary: approved appointments by visit date with their meeting report (station, "
-     "account manager, person met, PPT no., articles, samples, vendor / buyer in-out, TAT, remarks), in an Excel-style grid - "
-     "filter, sort and hide any column; Excel of the filtered rows. Data: SRM portal, copied to Snowflake at 07:30 / 10:30 / "
-     "13:30 / 16:30 IST.",
+     "The SRM portal's Appointments > Approved summary as an Excel grid (tabs APPROVED / ALL STATUS): one row per appointment with "
+     "its HO meeting report - station, account manager, vendor, DIV / SUB DIV, person met, PPT no., articles, samples, vendor / "
+     "buyer in-out, TAT, remarks - with Tree / Detail, drill path, presets, filters and Excel download. Data: SRM portal, copied "
+     "to Snowflake at 07:30 / 10:30 / 13:30 / 16:30 IST.",
      ["SRM", "Appointment", "Vendor meeting"]),
 ]
 

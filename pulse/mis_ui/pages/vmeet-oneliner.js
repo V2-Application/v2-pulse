@@ -1,4 +1,6 @@
-// VENDOR MEETING reports (23-Dec-2026, Pinku) - PO COMT > VENDOR MEETING > MEETING. Two pages, one module (core.js MODULE map):
+// VENDOR MEETING SUMMARY one liner (23-Dec-2026, Pinku) - PO COMT > VENDOR MEETING > MEETING. The detailed report moved to the
+// explorer engine the same day (user: "i want to this type of theme" = the ASN / VENDOR GRT DETAILED look): stmj-explorer.js +
+// pulse/modules/mis_vmeet_explorers.py. Was:
 //   vmeet-oneliner  VENDOR MEETING SUMMARY - TIME HIERARCHY (the folder's one liner): DIV > SUB DIV x TD / MTD - TTL MEETING DONE,
 //                   PLANNED, ADHOC, MEETING TAT > 1 HR, MEETING DONE AND PPT NOT DONE. Excel-style DIV / SUB DIV header filters
 //                   (server div / sub filters, so totals and the Excel follow them); a click on a count lists those meetings in an
@@ -312,40 +314,6 @@
         M.store.set(KEY, { am: st.am, div: st.div, sub: st.sub });
         return M.get(API + "?" + qsOf(st) + (fresh ? "&refresh=1" : "")).then(function (d) {
           if (!ctx.alive()) return; data = d; bar.fill(d, st); drawSum(); drawDrill(); note(nt, "sum");
-        }).catch(function (e) { nt.textContent = "Could not load the report: " + (e && e.message || e); });
-      }
-      nt.textContent = "Loading…";
-      return load();
-    }
-  });
-
-  // ── DETAILED: VENDOR MEETING DETAILED REPORT (Excel-style grid) ─────────────────────────────────────────────────────────────
-  M.page("vmeet-report", {
-    render: function (ctx) {
-      css();
-      var KEY = "vmeetdet1.state", st = { status: "CONFIRMED", dfrom: "", dto: "" }, saved = M.store.get(KEY);
-      if (saved && typeof saved.status === "string") st.status = saved.status;
-      ["dfrom", "dto", "status"].forEach(function (k) { var v = M.qs && M.qs(k); if (v) st[k] = v; });
-      M.setHeader({ title: "VENDOR MEETING DETAILED REPORT", sub: "SRM portal Appointments > Approved summary: approved appointments with their meeting report, in an Excel-style grid.",
-        actions: [], tiles: [], crumbs: [{ label: "PO COMT › VENDOR MEETING › MEETING", href: "/" }, { label: "VENDOR MEETING DETAILED REPORT", href: "/mis/vmeet-report" }] });
-      var data = null, grid = null;
-      var bar = topBar([["dfrom", "VISIT FROM"], ["dto", "TO"]], [["status", "STATUS"]], {
-        set: function (k, v) { st[k] = v; load(); },
-        reset: function () { st = { status: "CONFIRMED", dfrom: "", dto: "" }; load(); },
-        load: function (f) { load(f); },
-        excel: function () { if (grid) excelRows(st, grid.rows()); }
-      });
-      var sec = section("Detailed · Approved Appointments & Meeting Reports"), box = el("div", { "class": "vmr-g" }), nt = el("div", { "class": "vmr-note" });
-      ctx.main.appendChild(el("div", { "class": "vmr" }, [bar.el, sec, nt]));
-      function load(fresh) {
-        M.store.set(KEY, { status: st.status });
-        return M.get(API + "?" + qsOf(st) + (fresh ? "&refresh=1" : "")).then(function (d) {
-          if (!ctx.alive()) return; data = d; bar.fill(d, st);
-          sec.head(n(d.list.length) + " · visit date " + dt(d.from) + " to " + dt(d.to) + (st.status && st.status !== "ALL" ? " · " + st.status.toLowerCase() : ""));
-          M.clear(box); sec.appendChild(box);
-          grid = localGrid(box, { id: "vmeet-detail", title: "", rows: function () { return data.list; }, sort_col: "vd", sort_dir: "desc",
-            excel: function (r) { excelRows(st, r); } });
-          note(nt, "det");
         }).catch(function (e) { nt.textContent = "Could not load the report: " + (e && e.message || e); });
       }
       nt.textContent = "Loading…";

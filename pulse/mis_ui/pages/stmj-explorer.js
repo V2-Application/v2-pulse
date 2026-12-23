@@ -8379,6 +8379,69 @@
   })();
   });
 
+  // ── VENDOR MEETING DETAILED REPORT (23-Dec-2026, Pinku: screenshot of this explorer "i want to this type of theme"). Server
+  // pulse/modules/mis_vmeet_explorers.py over PULSE.V_SRM_APPT_MEETINGS (SRM portal appointments + HO meeting reports, copied
+  // 07:30 / 10:30 / 13:30 / 16:30 IST). One grid per status set (?rpt=vmeet-approved = the portal's Approved summary | vmeet-all),
+  // one row per appointment in Detail; drill path DIV > SUB DIV; same look as the VENDOR GRT DETAILED REPORT.
+  (function () {
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    var DATES = { VISIT_DT: xlDate, BOOKED_DT: xlDate, MEETING_DT: xlDate };
+    var RPT = {
+      "vmeet-approved": { t: "APPROVED", sub: "The SRM portal's Appointments > Approved summary: confirmed appointments with the meeting report filled at HO." },
+      "vmeet-all": { t: "ALL STATUS", sub: "Every SRM appointment - confirmed, pending, cancelled, rejected, sent back - with its meeting report where there is one." }
+    };
+    var CODES = Object.keys(RPT);
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return CODES.indexOf(k) >= 0 ? k : CODES[0]; }
+    function R() { return RPT[rk()]; }
+    var P = Object.assign({}, SHARED, {
+      short: "MEETING", dimFmt: DATES, frozen0: "_d_APPT_NO",
+      dimNames: { APPT_NO: "APPT NO", VISIT_DT: "VISIT DATE", BOOKED_DT: "BOOKED ON", BOOKING: "PLANNED / ADHOC", STATION_NO: "STATION NO.",
+        AM: "ACCOUNT MANAGER", VENDOR_CODE: "VND CD", VENDOR_NM: "VND NM", SUB_DIV: "SUB DIV", PERSON_MET: "PERSON MET",
+        PERSON_SRM: "PERSON TO MEET (SRM)", MEETING_TYPE: "MEETING TYPE", CONFIRMED_BY: "CONFIRMED BY", PPT_NO: "PPT NO.",
+        PPT_TYPE: "PRESENTATION TYPE", SAMPLE_TYPE: "SAMPLE TYPE", APPROVED_BY: "APPROVAL / REJECTION BY", PPT_NOTED_BY: "PPT NOTING BY",
+        MEETING_DT: "MEETING DATE", VENDOR_IN: "VENDOR IN", BUYER_IN: "BUYER IN", BUYER_OUT: "BUYER OUT", VENDOR_OUT: "VENDOR OUT",
+        TAT_BKT: "TAT BUCKET", PURPOSE: "PURPOSE OF VISIT", BUYER_REMARKS: "BUYER REMARKS", COSTING_REMARKS: "COSTING REMARKS",
+        FINAL_REMARKS: "FINAL REMARKS", VISIT_MONTH: "VISIT MONTH" },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["COMPANY", "DIV", "SUB_DIV", "CATEGORY", "APPT"], storeAttrH: [],
+      prodH: ["VENDOR", "CITY", "AM", "PERSON", "BOOKING", "MONTH", "VISIT", "TAT_BKT", "STATUS"], attrH: [],
+      storePill: "Product", prodPill: "Vendor / Meeting", wideDims: ["VENDOR_NM", "PURPOSE", "BUYER_REMARKS", "FINAL_REMARKS", "PERSON_MET"],
+      grain: "APPT", allName: "all appointments", rowLabel: "appointments",
+      quickF: ["DIV", "SUB_DIV", "CATEGORY", "VENDOR", "AM", "BOOKING", "MONTH", "TAT_BKT"],
+      qtyUnit: false, qtyIds: [], sortRe: /^m_(vday|tat|wait|mmin|bdays|tart|appt|done)$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No appointments in this tab (PULSE.V_SRM_APPT_MEETINGS).",
+      presetLabels: { store: "DIV › SUB DIV › CATEGORY › APPT", product: "Vendor › APPT" },
+      searchPh: "Jump to appt no, vendor, account manager…",
+      tileKeys: ["As of", "Appointments", "Vendors", "Meeting done", "TAT > 1 hr", "Avg vendor TAT"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "SRM copied 07:30 / 10:30 / 13:30 / 16:30 IST"), { k: "Appointments", v: n(v.T_N), s: R().t.toLowerCase() },
+          { k: "Vendors", v: n(v.T_V), s: "distinct" }, { k: "Meeting done", v: n(v.T_Q), s: "meeting report with vendor in" },
+          { k: "TAT > 1 hr", v: n(v.T_VAL), s: "vendor in to out" }, { k: "Avg vendor TAT", v: n(v.T_A), s: "minutes" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["DIV", "SUB_DIV"].filter(function (k) { return LV[k]; });
+        st.sort = "m_vday"; st.desc = false;   // latest visit first
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Object.defineProperty(P, "sub", { get: function () { return "VENDOR MEETING - " + R().t + ": " + R().sub + " PLANNED = booked 1+ day before the visit, ADHOC = same day or walk-in; VENDOR TAT = vendor in to vendor out (IST). Data: SRM portal, copied to Snowflake at 07:30 / 10:30 / 13:30 / 16:30 IST."; } });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/vmeet-report/" + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return "VENDOR MEETING DETAILED REPORT - " + R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return "VENDOR_MEETING_" + rk().split("-").pop().toUpperCase(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "vmeetrpt1.state." + rk(); } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return "VENDOR-MEETING-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;   // every tab opens as the Excel grid (Detail), whatever view was used last
+    P.tabKey = rk;
+    P.tabs = function () {
+      var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
+      return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
+    };
+    register("vmeet-report", P);
+  })();
+
   // ── PP SAMPLE DETAILED REPORT (16-Dec-2026, Pinku: "kindly create 2 report and 1 dashboard pp samples on v2pulse
   // https://srm.v2retail.com/operations?tab=pp, same like asn"). Server pulse/modules/mis_pp_explorers.py over
   // PULSE.V_SRM_PP_ARTICLE_STATUS (SRM push, 4 a day). One grid per portal tab (?rpt=pp-not-sent|pp-received|pp-approved|
