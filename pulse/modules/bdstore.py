@@ -37,7 +37,7 @@ def _p(sheet, view, **cols):
     return sheet, "V_BDM_" + view, cols
 
 
-# slug: (folder, title, parts, STORE WISE columns after code / name / RM / state, dropdowns, what the one liners count)
+# slug: (folder, title, parts, STORE WISE columns after state / code / name / RM, dropdowns, what the one liners count)
 OWNERS = [("OWNER", "OWNER", "text"), ("CO-OWNER", "CO_OWNER", "text")]
 ACTIONS = [("PROPOSE ACTION", "PROPOSE_ACTION", "text"), ("ACTION TAKEN", "ACTION_TAKEN", "text")]
 GAPS = [("GAP POINTS", "GAP_POINTS", "text"), ("ST OP DATE", "ST_OP_DATE", "date")]
@@ -195,9 +195,10 @@ class StorePack(bdsd.SdPack):
             sums += [(n, lambda rs, c=c: bdsd._add(rs, c)) for n, c, f in cols if f == "sum"]
         elif not count or len(count[1]) > 1:
             sums += [("TOTAL", len)]
-        store = ([("SHEET", "SHEET", "text", 0)] if len(self.parts) > 1 else []) + [("STORE CODE", "SITE_CODE", "text", 0), ("STORE", "SITE_NAME", "text", 0)]
+        store = ([("SHEET", "SHEET", "text", 0)] if len(self.parts) > 1 else [])
+        store += [("STATE", "STATE", "text", 0), ("STORE CODE", "SITE_CODE", "text", 0), ("STORE", "SITE_NAME", "text", 0)]   # as the SD REPORT: the state before the store
         store += [("RM NAME", "RM", "text", 0)] if any(p[2].get("RM") for p in self.parts) else []
-        store += [("STATE", "STATE", "text", 0)] + [(n, c, "num" if f == "sum" else "text" if f == "month" else f, f == "sum") for n, c, f in cols]
+        store += [(n, c, "num" if f == "sum" else "text" if f == "month" else f, f == "sum") for n, c, f in cols]
         self.adds = any(c[3] for c in store)
         super().__init__("bdr-" + slug, "/api/v1/bd-report/" + slug, "/bd-report/" + slug, title.title(), title, "", "1", sums, store,
                          [F[f] if isinstance(f, str) else f for f in filters], "BD's Excel sheet, copied daily at 10 PM", gap=True, folder="BD/" + folder)
