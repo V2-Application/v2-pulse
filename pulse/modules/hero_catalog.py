@@ -1270,6 +1270,17 @@ def seed(cur):
         cur.execute('rollback to savepoint pd_insp_pic')
         import logging
         logging.getLogger('pulse').warning('pd_insp_pic not seeded: %s', _pip_err)
+    # 23-Dec-2026: SCM FLEET - Vehicle Online Paper Master on the Vehicle Log app's paper / licence dates + COMPLIANCE tab
+    # (scm_fleet_compliance.py). Own savepoint.
+    cur.execute('savepoint scm_fleet_compliance')
+    try:
+        from . import scm_fleet_compliance
+        scm_fleet_compliance.seed(cur)
+        cur.execute('release savepoint scm_fleet_compliance')
+    except Exception as _sfc_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint scm_fleet_compliance')
+        import logging
+        logging.getLogger('pulse').warning('scm_fleet_compliance not seeded: %s', _sfc_err)
     # 22-Dec-2026: B&M > PRODUCT DEVELOPMENT, 17 PLM gap reports of GAP REPORTS (1).xlsx (/mis/pd-*, pd_plm_gap.py). Own savepoint.
     cur.execute('savepoint pd_plm_gap')
     try:
