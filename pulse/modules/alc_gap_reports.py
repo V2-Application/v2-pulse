@@ -222,6 +222,13 @@ def _retire_merch_folder(cur, keep_tree):
     cur.execute("update nav.folder set is_archived = true, updated_at = now() where id = %s", (old["id"],))
 
 
+def filed(cur, rep):
+    """Is report `rep` filed in a live (not archived) report folder of any tree?"""
+    cur.execute("select 1 from nav.item i join nav.folder f on f.id = i.folder_id where f.section = 'reports'"
+                " and not f.is_archived and i.report_id = %s limit 1", (rep,))
+    return cur.fetchone() is not None
+
+
 def seed(cur, rid):
     """Refresh the query definitions, make sure each report exists, and file each one (and the two dashboard links)
     in the Allocation folder once. rid(r) gives a dashboard's fixed id."""
@@ -241,13 +248,18 @@ def seed(cur, rid):
                     " values (%s,%s,%s,'department','MERCH','Data Platform','link',%s,%s) on conflict (code) do update"
                     " set url = excluded.url",
                     (code, d["name"], d["description"], "/reports/dynamic/%s" % rid(d), ["Allocation", "dashboard"]))
-    fid, tree = _folder(cur)
+    # 23-Dec-2026: a report already filed in ANY live report folder is left where it is. The users moved the allocation
+    # folders (Allocation > REPORTS) into SOURCING > REPLENISHMENT; a check limited to the Allocation tree would file every
+    # report there again (and create an empty gap folder) on each start.
+    todo = []
     for code in [c for c, _ in links] + [r["code"] for r in REPORTS]:
         cur.execute("select id from rpt.report where code = %s", (code,))
         rep = cur.fetchone()["id"]
-        cur.execute("select 1 from nav.item i join nav.folder f on f.id = i.folder_id where f.section = 'reports'"
-                    " and f.tree = %s and not f.is_archived and i.report_id = %s", (tree, rep))
-        if cur.fetchone():
-            continue
+        if not filed(cur, rep):
+            todo.append(rep)
+    if not todo:
+        return
+    fid, tree = _folder(cur)
+    for rep in todo:
         cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s,'report',%s,"
                     " (select coalesce(max(sort_order), 0) + 10 from nav.item where folder_id = %s))", (fid, rep, fid))

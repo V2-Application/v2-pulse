@@ -123,14 +123,17 @@ def seed(cur, rid):
                     " values (%s,%s,%s,'department','MERCH','Data Platform','link',%s,%s) on conflict (code) do update"
                     " set url = excluded.url",
                     (code, d["name"], d["description"], "/reports/dynamic/%s" % rid(d), ["Allocation", "dashboard"]))
-    parent, tree = alc_gap_reports._folder(cur)
-    fid = _subfolder(cur, parent, tree)
+    # 23-Dec-2026: filed anywhere (any tree) = left where it is - see alc_gap_reports.seed (folders moved to REPLENISHMENT)
+    todo = []
     for r in [{"code": c} for c, _ in links] + REPORTS:
         cur.execute("select id from rpt.report where code = %s", (r["code"],))
         rep = cur.fetchone()["id"]
-        cur.execute("select 1 from nav.item i join nav.folder f on f.id = i.folder_id where f.section = 'reports'"
-                    " and f.tree = %s and not f.is_archived and i.report_id = %s", (tree, rep))
-        if cur.fetchone():
-            continue
+        if not alc_gap_reports.filed(cur, rep):
+            todo.append(rep)
+    if not todo:
+        return
+    parent, tree = alc_gap_reports._folder(cur)
+    fid = _subfolder(cur, parent, tree)
+    for rep in todo:
         cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s,'report',%s,"
                     " (select coalesce(max(sort_order), 0) + 10 from nav.item where folder_id = %s))", (fid, rep, fid))
