@@ -2638,10 +2638,10 @@
       meas: {"TOTAL NOMINATED ARTICLES": [], "FABRIC ARTICLES USED": [], "VENDORS": [], "TD CREATED": [["IS_TD", "Y"]], "LD CREATED": [["IS_LD", "Y"]], "MTD CREATED": [["IS_MTD", "Y"]], "YTD CREATED": [["IS_YTD", "Y"]], "FABRIC IN FABRIC MASTER": [["IS_FAB_IN_MASTER", "Y"]], "FABRIC NOT IN FABRIC MASTER": [["IS_FAB_IN_MASTER", "N"]]},
       dims: {"DIVISION": "DIVISION", "SUB DIVISION": "SUB_DIVISION", "MAJOR CATEGORY": "MAJOR_CATEGORY", "SEGMENT": "SEGMENT_GROUP", "VENDOR NAME": "VENDOR_NAME", "FABRIC MASTER STATUS": "FABRIC_MASTER_STATUS", "MC STATUS": "MC_STATUS", "MONTH": "ART_MONTH", "ARTICLE DATE": "ARTICLE_DATE"},
       ftcol: "-" },
-    { rx: /^\/reports\/dynamic\/e49d53d0-82dd-4e1f-8171-34e60d0246b1(\/|$)/,
+    { rx: /^\/reports\/dynamic\/e49d53d0-82dd-4e1f-8171-34e60d0246b1(\/|$)/,   /* 23-Dec user: gap = NO PO RAISED */
       base: "/masters/view/mdm-nom-art-gap?sort=PRIORITY_RANK&dir=asc", always: [],
-      meas: {"GAP COUNT": [], "GAP ARTICLES (ARTICLE COUNT)": [], "TD CREATED GAP ARTICLES": [["IS_TD", "Y"]], "MTD CREATED GAP ARTICLES": [["IS_MTD", "Y"]], "YTD CREATED GAP ARTICLES": [["IS_YTD", "Y"]], "TD NEW GAPS": [["IS_TD_FOUND", "Y"]], "FABRIC NOT IN FABRIC MASTER": [["GAP_TYPE", "FABRIC NOT IN FABRIC MASTER"]], "FABRIC ARTICLE NO. MISSING": [["GAP_TYPE", "FABRIC ARTICLE NO. MISSING"]], "IN-ACTIVE MC": [["GAP_TYPE", "IN-ACTIVE MC"]], "MC NOT IN ZMC MASTER": [["GAP_TYPE", "MC NOT IN ZMC MASTER"]], "SEGMENT MISSING": [["GAP_TYPE", "SEGMENT MISSING"]], "DESCRIPTION MISSING": [["GAP_TYPE", "DESCRIPTION MISSING"]], "VENDOR MISSING": [["GAP_TYPE", "VENDOR MISSING"]]},
-      dims: {"GAP TYPE": "GAP_TYPE", "DIVISION": "DIVISION", "MAJOR CATEGORY": "MAJOR_CATEGORY", "VENDOR NAME": "VENDOR_NAME", "FABRIC MASTER STATUS": "FABRIC_MASTER_STATUS"},
+      meas: {"NO PO ARTICLES": [], "MENS": [["DIVISION", "MENS"]], "LADIES": [["DIVISION", "LADIES"]], "KIDS": [["DIVISION", "KIDS"]], "TD CREATED": [["IS_TD", "Y"]], "MTD CREATED": [["IS_MTD", "Y"]], "YTD CREATED": [["IS_YTD", "Y"]], "0-7 DAYS": [["AGEING_BUCKET", "0-7 DAYS"]], "8-15 DAYS": [["AGEING_BUCKET", "8-15 DAYS"]], "16-30 DAYS": [["AGEING_BUCKET", "16-30 DAYS"]], "ABOVE 30 DAYS": [["AGEING_BUCKET", "ABOVE 30 DAYS"]]},
+      dims: {"GAP TYPE": "GAP_TYPE", "DIVISION": "DIVISION", "SUB DIVISION": "SUB_DIVISION", "MAJOR CATEGORY": "MAJOR_CATEGORY", "VENDOR NAME": "VENDOR_NAME", "FABRIC VDR NAME": "FABRIC_VENDOR_NAME", "AGEING": "AGEING_BUCKET"},
       ftcol: "-" },
     { rx: /^\/reports\/dynamic\/dc041805-f49d-4099-961a-c08394414faa(\/|$)/,
       base: "/masters/view/mdm-nom-art-gap-atr?sort=RESOLVED_ON&dir=desc", always: [],
@@ -4336,8 +4336,7 @@
    Layout, figures and pop-ups are unchanged; a figure now opens its detailed report, filtered to exactly the lines it counts
    (row + column + the page's DIV / SUB-DIV / MAJ CAT / TIME PERIOD picks):
    - rows 1-4 (GRID, RANGE SEG, ART 360) -> ARTICLE CREATION GAP REPORT (mdm-acg-gap)
-   - row 5 (NOMINATED): BAL figures -> NOMINATED ARTICLE GAP REPORT (open gaps), CLOSED figures -> NOMINATED ARTICLE GAP ATR.
-     Its other figures mix open + closed lines, which no single report holds, so they keep the row pop-up; so do SUB-DIV / MAJ CAT picks.
+   - row 5 (NOMINATED): keeps the row pop-up; so do SUB-DIV / MAJ CAT picks.
    COMPL %, zero figures and the text columns keep the row pop-up as well. Ctrl / middle click = new tab.
    SUB-DIV WISE tab (same day, user: "also want navigation on sub-div level"): one figure adds up several gaps, so the click first asks the
    dataset which gaps are behind it. All in one report -> that report opens; in more (nominated lines, open / closed) -> a small chooser lists
@@ -4345,8 +4344,7 @@
 (function () {
   "use strict";
   var RID = "05783bdc-ed5d-415b-9b93-c1064730ba25", DS = "mdm_acg_central";
-  var ACG = "/masters/view/mdm-acg-gap?sort=ART_CRTN_DT&dir=desc", NOM = "/masters/view/mdm-nom-art-gap?sort=ARTICLE_DATE&dir=desc",
-      NOM_ATR = "/masters/view/mdm-nom-art-gap-atr?sort=RESOLVED_ON&dir=desc", BASE = "2026-12-17";   // nominated opening date (V_ACG_CENTRAL_T)
+  var ACG = "/masters/view/mdm-acg-gap?sort=ART_CRTN_DT&dir=desc", NOM = "/masters/view/mdm-nominated-article?sort=ARTICLE_DATE&dir=desc";
   var KEYS = { "1": ["GRID"], "2": ["RSEG_GT", "RSEG_LT", "RSEG_NA"], "3": ["A360_LT_0_20", "A360_LT_21_50", "A360_LT_50"], "4": ["A360_GT_50"] };
   var OLD = ["GAP_TYPE", "in", ["OPENING (09-DEC-26)", "OPENING (17-DEC-26)"]], NEW = ["GAP_TYPE", "in", ["NEW", "REOPENED"]];
   var OPEN = ["ATR_STATUS", "eq", "OPEN"], CLOSED = ["ATR_STATUS", "eq", "CLOSED"];
@@ -4355,12 +4353,9 @@
     "TTL GAP LINE ITEM": [], "OPENING GAP LINE ITEM": [OLD], "OPENING CLOSED": [OLD, CLOSED], "OPENING BAL": [OLD, OPEN],
     "NEW": [NEW], "NEW CLOSED": [NEW, CLOSED], "NEW BAL": [NEW, OPEN]
   };
-  var NOM_GAP = [["GAP_TYPE", "eq", "FABRIC NOT IN FABRIC MASTER"], ["GAP_DETAIL", "contains", "MIX FABRIC"]];
-  var NOM_RES = [["GAP_TYPE", "eq", "FABRIC NOT IN FABRIC MASTER"], ["GAP_DETAIL_WHEN_FOUND", "contains", "MIX FABRIC"], ["RESOLVED_ON", "gte", BASE]];
-  var NOM_COLS = {
-    "OPENING BAL": [NOM, NOM_GAP.concat([["GAP_FOUND_ON", "lte", BASE]])], "NEW BAL": [NOM, NOM_GAP.concat([["GAP_FOUND_ON", "gt", BASE]])],
-    "OPENING CLOSED": [NOM_ATR, NOM_RES.concat([["GAP_FOUND_ON", "lte", BASE]])], "NEW CLOSED": [NOM_ATR, NOM_RES.concat([["GAP_FOUND_ON", "gt", BASE]])]
-  };
+  // 23-Dec (user): the NOMINATED GAP / ATR reports hold only NO PO RAISED. The MIX FAB VDR lines are therefore not in them: row 5 keeps its pop-up of lines,
+  // the SUB-DIV tab opens the NOMINATED ARTICLE REPORT on the article numbers.
+  var NOM_COLS = {};
   var picked = [], queued = false;
   function on() { return location.pathname.replace(/\/$/, "") === "/reports/dynamic/" + RID; }
   // the page's own filters = those of the main table's last query
@@ -4503,18 +4498,9 @@
       });
       var out = n ? [{ name: "ARTICLE CREATION GAP REPORT", note: names.sort().join(", "), n: n, url: href(ACG, [["GAP_KEY", "in", keys]].concat(COLS[head], where(place(c.flt), false))) }] : [];
       if (!open && !closed) return out;
-      var w = where(place(c.flt), true), x, y;
-      if (w) {
-        if (/^OPENING/.test(head)) w.push(["GAP_FOUND_ON", "lte", BASE]); else if (/^NEW/.test(head)) w.push(["GAP_FOUND_ON", "gt", BASE]);
-        else if (COLS[head].length) w = w.concat(where([{ dim: "div", values: [head] }], true));
-        x = y = w;
-      } else {                                                // SUB-DIV: the nominated reports hold no matching SUB-DIV, so their lines are picked by article number
-        var a = mine(c, d[1]), arts = function (o) { return a.filter(function (r) { return (r[1] === "OPEN") === o; }).map(function (r) { return String(r[0]); }); };
-        if (a.length > 100) throw new Error("too many articles for one link");
-        x = [["ARTICLE_NUMBER", "in", arts(true)]]; y = [["ARTICLE_NUMBER", "in", arts(false)]];
-      }
-      if (open) out.push({ name: "NOMINATED ARTICLE GAP REPORT", note: "MIX FAB VDR - open", n: open, url: href(NOM, NOM_GAP.concat(x)) });
-      if (closed) out.push({ name: "NOMINATED ARTICLE GAP ATR", note: "MIX FAB VDR - closed", n: closed, url: href(NOM_ATR, NOM_RES.concat(y)) });
+      var arts = mine(c, d[1]).map(function (r) { return String(r[0]); });
+      if (closed || !arts.length || arts.length > 200) throw new Error("keep the pop-up of lines");   // closed = may no longer be nominated
+      out.push({ name: "NOMINATED ARTICLE REPORT", note: "MIX FAB VDR - open", n: open, url: href(NOM, [["ARTICLE_NUMBER", "in", arts]]) });
       return out;
     });
   }
@@ -5111,7 +5097,7 @@
   var DT = {
     "b141999e-ef41-45f9-bb53-9ffd17440d9f": ["mdm_app_vert", "art_date"], "289a4d66-79f6-46a3-b81c-9a6b3ebf31ee": ["mdm_app_vert", "art_date"],
     "57e544ae-7f66-4b0f-a24e-319e287988eb": ["mdm_app_vert", "art_date"], "7a9d61f5-e714-4d99-bff5-0f3d60409539": ["mdm_app_gencolor", "article_date"],
-    "71433124-4b56-48f2-ab54-adcc99ae5235": ["mdm_nominated_article", "art_date"]
+    "71433124-4b56-48f2-ab54-adcc99ae5235": ["mdm_nominated_article", "art_date"], "e49d53d0-82dd-4e1f-8171-34e60d0246b1": ["mdm_nom_art_gap", "art_date"]
   };
   var ALL = ("36c730a8-e4b0-45a8-b855-8bae7703a5d7 645b8c34-9180-4c2f-9dfe-f52a6df97783 05783bdc-ed5d-415b-9b93-c1064730ba25 " +
     "70e4abd2-b825-44b8-b726-c00fb491cbf0 7a9d61f5-e714-4d99-bff5-0f3d60409539 ca2788fc-d5c4-42ec-a2f4-7313968abf26 " +
@@ -5219,7 +5205,7 @@
 })();
 
 /* 23. NOMINATED ARTICLE reports: dashboard flag filters stay hidden (2026-12-23, user, MDM). A figure of the 1_LINER / GAP DASHBOARD opens the report
-   with a flag filter (IS_TD, IS_MTD, IS_FAB_IN_MASTER ...). The filter still works and the rows are the figure's articles; only its chip is not drawn.
+   with a flag filter (IS_TD, IS_MTD, IS_FAB_IN_MASTER, AGEING_BUCKET ...). The filter still works and the rows are the figure's articles; only its chip is not drawn.
    Chips are in the order of ?f=. Filters the user sets on normal columns keep their chip. */
 (function () {
   "use strict";
@@ -5234,7 +5220,7 @@
     }
     var x = document.querySelectorAll('main button[aria-label^="Remove filter on"]'), want = [];
     if (on && x.length === f.length) {
-      for (var i = 0; i < x.length; i++) if (/^IS_/.test(f[i].col)) want.push(x[i].parentElement);
+      for (var i = 0; i < x.length; i++) if (/^(IS_|AGEING_BUCKET$|GAP_TYPE$)/.test(f[i].col)) want.push(x[i].parentElement);
       if (want.length && want.length === f.length && !p.get("q")) {   // nothing else to clear
         document.querySelectorAll("main .toolbar button").forEach(function (b) { if (b.textContent.trim() === "Clear all") want.push(b); });
       }
