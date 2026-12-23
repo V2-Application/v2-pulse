@@ -55,6 +55,10 @@
   function subRow(r) { return SUBT.test(up(r[0])) || SUBT.test(up(r[1])); }
 
   // ---- page skeleton
+  // 23-Dec-2026 (RETAIL INTERVIEW TRACKER: "its dashboard, it must contain charts"; then "apply these dashboard format for all retail
+  // support one-liner reports"): #ol-charts, between the KPI cards and the list. A page may name its own charts script (body
+  // data-ol-charts, one of the files app.py serves under /rsmp/); every other one-liner gets the charts below (drawCharts).
+  var CHARTS = document.body.getAttribute("data-ol-charts") || "";
   document.body.className = "ol";
   document.body.innerHTML =
     '<main class="ol-main">' +
@@ -66,10 +70,17 @@
     '<nav class="ol-tabs" id="ol-tabs" aria-label="Views"></nav>' +
     '<div class="ol-bar" id="ol-bar"></div>' +
     '<section id="ol-v1"><div class="ol-cards" id="ol-cards">' + new Array(5).join('<div class="ol-skel"></div>') + '</div>' +
+    '<div id="ol-charts"></div>' +
     '<div class="ol-box" id="ol-dbox"><div class="ol-na">Loading…</div></div></section>' +
     '<section id="ol-v2" hidden><div class="ol-box" id="ol-sbox"><div class="ol-na">Loading…</div></div></section>' +
     '</main>';
   var $ = function (id) { return document.getElementById(id); };
+  if (/^\/rsmp\/[\w.-]+\.js$/.test(CHARTS)) {
+    var chs = document.createElement("script");
+    chs.src = CHARTS;
+    chs.onerror = function () { CHARTS = ""; drawCharts(); };   // its script not there: the shared charts
+    document.head.appendChild(chs);
+  }
 
   var meta = null, sum = null, det = null, dims = [], cards = [], flt = {}, view = "one", sortIx = -1, sortDesc = true;
   var detRows = [], detTotal = 0, detSub = null, allCols = false, seq = 0;
@@ -126,7 +137,7 @@
     cards = t.slice(0, 8);
     var g = cards.filter(function (i) { return GAPRX.test(cols[i].name); })[0];
     sortIx = g === undefined ? (cards[0] === undefined ? -1 : cards[0]) : g;
-    drawBar(); drawSummary(); drawCards();
+    drawBar(); drawSummary(); drawCards(); drawCharts();
     return loadDetail(true);
   }).catch(function (e) {
     $("ol-cards").innerHTML = "";
@@ -170,7 +181,7 @@
     var p = dims.filter(function (k) { return flt[k]; }).map(function (k) { return flt[k]; });
     return p.length ? p.join(" · ") : "Company · all data";
   }
-  function refresh() { drawBar(); drawSummary(); drawCards(); loadDetail(true); }
+  function refresh() { drawBar(); drawSummary(); drawCards(); drawCharts(); loadDetail(true); }
 
   // ---- KPI cards: the TOTAL row; filtered, the store tab's own subtotal (ratios right), else the summary rows added up
   function cardVal(i) {
@@ -197,6 +208,227 @@
       return '<div class="ol-card' + (i === sortIx ? " hl" : "") + '"><div class="l" title="' + esc(lab(c)) + '">' + esc(lab(c)) + '</div>' +
         '<div class="v' + (neg && i !== sortIx ? " neg" : "") + '" title="' + esc(full(v, c)) + '">' + esc(short(v, c)) + '</div><div class="s" title="' + esc(sub) + '">' + esc(sub) + "</div></div>";
     }).join("");
+  }
+
+  // ---- dashboard charts (23-Dec-2026, V64150: "apply these dashboard format for all retail support one-liner reports"), for every
+  // one-liner without its own charts script. All from the summary tab and its filters (a territory picked: its zones):
+  //   1. the key measure (the gap card: SH/EX, VACANT, PENDING, GAP ...) by territory - or zone / state / owner / DIV - largest first
+  //   2. the outcome mix (approved / pending / hold / rejected ...) by the same rows, else BGT vs ACT, else the month-wise trend
+  //   3. the top 10 zones on the key measure (two-level summaries)
+  //   4. a territory-wise table of the cards' columns (two-level summaries)
+  // Outcomes wear the status colours with a legend; one measure is one series (blue); every mark has a hover tooltip.
+  var GC = { good: "#0aac23", warn: "#fbb315", serious: "#f18a59", crit: "#dc3c3d", s1: "#257de0", s1l: "#c5daf5" };
+  var STATUS = [[/^(APPROVED|DONE|JOINED|SELECTED|ACCEPTED|ON TIME|COMPLETED?)$/, "good"],
+    [/^(PENDING|TO BE JOINED|ACCEPTANCE PENDING|OFFER LETTER PENDING|IN PROGRESS)$/, "warn"],
+    [/^(HOLD|ON HOLD|LATE( \(AGING\))?)$/, "serious"], [/^(REJECTED|BACKOUT|BACK OUT|NOT JOINED)$/, "crit"]];
+  var SORDER = ["good", "warn", "serious", "crit"];
+  var KEYRX = /SH\/?EX|SHT\/EXC|SHORT|GAP|VACANT|PENDING|EXCESS|DIFF|DELAY|ABSCOND|NOT\b|MISS|BACKOUT|REJECT|LATE/i;
+  var MONRX = /^(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*[- ']?\d{2,4}$/i;
+  var tipEl = null;
+  function band(c) { return (c.groups || []).filter(Boolean).join(" › "); }
+  function numv(v) { var x = Number(v); return v === null || v === undefined || v === "" || !isFinite(x) ? null : x; }
+  function groups(gd) {   // one entry per value of column gd: the summary rows under it, filters applied
+    var low = dims[dims.length - 1], rows = sumBody().filter(keep);
+    if (dims.length > 1) {   // a row without the lower level is its territory's subtotal: left out where the zone rows are there
+      var has = {};
+      rows.forEach(function (r) { if (r[low] !== null && r[low] !== "") has[up(r[dims[0]])] = 1; });
+      rows = rows.filter(function (r) { return (r[low] !== null && r[low] !== "") || !has[up(r[dims[0]])]; });
+    }
+    var by = {}, out = [];
+    rows.forEach(function (r) {
+      var k = r[gd] == null || r[gd] === "" ? "(BLANK)" : String(r[gd]), g = by[up(k)];
+      if (!g) { g = by[up(k)] = { name: k, rows: [] }; out.push(g); }
+      g.rows.push(r);
+    });
+    return out;
+  }
+  function gval(g, i) {   // a group's value: its one row's own, else its rows added up (a % only from one row)
+    if (g.rows.length === 1) return numv(g.rows[0][i]);
+    if (sum.columns[i].fmt === "pct") return null;
+    var s = 0, n = 0;
+    g.rows.forEach(function (r) { var x = numv(r[i]); if (x !== null) { s += x; n++; } });
+    return n ? s : null;
+  }
+  var KEYT = [/\bGAP\b|SH\/?EX|SHT\/EXC|SHORT|VACANT/i, /PENDING|EXCESS|DIFF|DELAY|LATE|ABSCOND|NOT\b|MISS/i, /BACKOUT|REJECT/i];
+  function keyCol() {   // the gap: a card's by the tiers above, else a GAP / SH-EX column of the summary, the latest month, a %, the first card
+    var cols = sum.columns, k;
+    for (var t = 0; t < KEYT.length && k === undefined; t++) k = cards.filter(function (i) { return KEYT[t].test(cols[i].name); })[0];
+    if (k === undefined) k = cols.map(function (c, i) { return i; }).filter(function (i) { return isNum(cols[i]) && !cols[i].omit && KEYT[0].test(cols[i].name); })[0];
+    var mon = cards.filter(function (i) { return MONRX.test(String(cols[i].name).trim()); });
+    if (k === undefined && mon.length) k = mon[mon.length - 1];   // month-wise (attrition %): the latest month
+    if (k === undefined) k = cards.filter(function (i) { return cols[i].fmt === "pct"; })[0];   // no gap: a ratio (FEMALE %) over a count
+    return k === undefined ? (sortIx >= 0 ? sortIx : cards[0]) : k;
+  }
+  function statusSet() {   // the band with two or more outcome columns, the biggest by its TOTAL
+    var cols = sum.columns, bands = {}, tot = (sum.rows || []).filter(totalRow)[0];
+    cols.forEach(function (c, i) {
+      if (!isNum(c) || c.omit || c.fmt === "pct") return;
+      var nm = up(c.name), cls = null;
+      STATUS.forEach(function (s) { if (!cls && s[0].test(nm)) cls = s[1]; });
+      if (!cls) return;
+      var b = bands[band(c)] || (bands[band(c)] = { band: band(c), cols: [], seen: {} });
+      if (b.seen[cls]) return;
+      b.seen[cls] = 1; b.cols.push([i, cls]);
+    });
+    var best = null, bv = -1;
+    Object.keys(bands).forEach(function (k) {
+      var b = bands[k];
+      if (b.cols.length < 2) return;
+      var v = tot ? b.cols.reduce(function (s, x) { return s + (numv(tot[x[0]]) || 0); }, 0) : b.cols.length;
+      if (v > bv) { bv = v; best = b; }
+    });
+    if (best) best.cols.sort(function (a, b) { return SORDER.indexOf(a[1]) - SORDER.indexOf(b[1]); });
+    return best;
+  }
+  function bgtAct() {   // a band with a BGT and an ACT column; one with a card first
+    var cols = sum.columns, bands = {}, list = [];
+    cols.forEach(function (c, i) {
+      if (!isNum(c) || c.omit || c.fmt === "pct") return;
+      var nm = up(c.name), b = band(c), o = bands[b] || (bands[b] = { band: b, bgt: -1, act: -1 });
+      if (o.bgt < 0 && /^(NEW )?BGT\b/.test(nm)) o.bgt = i;
+      else if (o.act < 0 && /^ACT\b|\bACT\.?$|^V2 PAYROLL$/.test(nm)) o.act = i;
+      if (o.bgt >= 0 && o.act >= 0 && list.indexOf(o) < 0) list.push(o);
+    });
+    return list.filter(function (o) { return cards.indexOf(o.bgt) >= 0 || cards.indexOf(o.act) >= 0; })[0] || list[0] || null;
+  }
+  function pctPair() {   // two % cards under one band (SPACE CONT% / MTD SALE CONT%): the first as the track, the second inside it
+    var cols = sum.columns, by = {}, hit = null;
+    cards.forEach(function (i) {
+      if (hit || cols[i].fmt !== "pct" || MONRX.test(String(cols[i].name).trim()) || KEYRX.test(cols[i].name)) return;
+      var b = band(cols[i]); (by[b] = by[b] || []).push(i);
+      if (by[b].length === 2) hit = { band: b, bgt: by[b][0], act: by[b][1] };
+    });
+    return hit;
+  }
+  function monthCols() {
+    var m = cards.filter(function (i) { return MONRX.test(String(sum.columns[i].name).trim()); });
+    return m.length >= 3 ? m : null;
+  }
+  function tipH(title, parts) {
+    return "<b>" + esc(title) + "</b>" + parts.map(function (p) {
+      return "<br>" + (p[2] ? '<i style="background:' + p[2] + '"></i>' : "") + esc(p[0]) + ": <b>" + esc(p[1]) + "</b>";
+    }).join("");
+  }
+  function cardTip(g) {   // a row's tooltip: every card's value for it
+    return tipH(g.name, cards.map(function (i) { var v = gval(g, i); return [lab(sum.columns[i]), v === null ? "—" : full(v, sum.columns[i])]; }));
+  }
+  function legend(items) {
+    return '<div class="ic-lg">' + items.map(function (o) { return '<span><i style="background:' + o[1] + '"></i>' + esc(o[0]) + "</span>"; }).join("") + "</div>";
+  }
+  function rowHead(name, tip) { return '<div class="ic-r" data-tip="' + esc(tip) + '"><span class="n" title="' + esc(name) + '">' + esc(name) + "</span>"; }
+  function sbars(list, c) {   // one measure, signed: right of the zero line for +, left for -
+    var vs = list.map(function (x) { return x.v || 0; }), mx = Math.max.apply(null, vs.concat([0])), mn = Math.min.apply(null, vs.concat([0]));
+    var rg = (mx - mn) || 1, z = -mn / rg * 100;
+    return list.map(function (x) {
+      var v = x.v || 0, w = Math.abs(v) / rg * 100, l = v < 0 ? z - w : z;
+      return rowHead(x.name, x.tip) + '<div class="ic-sb">' + (mn < 0 ? '<i class="z" style="left:' + z.toFixed(2) + '%"></i>' : "") +
+        (x.v === null ? "" : '<b' + (v < 0 ? ' class="m"' : "") + ' style="left:' + l.toFixed(2) + "%;width:" + w.toFixed(2) + '%"></b>') +
+        '</div><span class="v" title="' + esc(full(x.v, c)) + '">' + esc(short(x.v, c)) + "</span></div>";
+    }).join("");
+  }
+  function panel(id, title, sub, html, wide) {
+    return '<section class="ic' + (wide ? " ic-wide" : "") + '" id="' + id + '"><h2>' + esc(title) + '</h2><div class="ic-s">' + esc(sub) + "</div>" + html + "</section>";
+  }
+  function drawCharts() {
+    var box = $("ol-charts");
+    if (!box || CHARTS || !sum) return;
+    var cols = sum.columns || [];
+    if (!dims.length || !cards.length) { box.innerHTML = ""; return; }
+    if (!tipEl) {
+      tipEl = document.createElement("div");
+      tipEl.className = "ic-tip"; tipEl.hidden = true; tipEl.setAttribute("role", "status");
+      document.body.appendChild(tipEl);
+      box.addEventListener("mousemove", function (e) {
+        var t = e.target.closest && e.target.closest("[data-tip]");
+        if (!t) { tipEl.hidden = true; return; }
+        tipEl.innerHTML = t.getAttribute("data-tip"); tipEl.hidden = false;
+        var x = e.clientX + 14, y = e.clientY + 14, w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+        if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+        if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+        tipEl.style.left = x + "px"; tipEl.style.top = y + "px";
+      });
+      box.addEventListener("mouseleave", function () { tipEl.hidden = true; });
+    }
+    var K = keyCol(), kc = cols[K], kl = (MONRX.test(String(kc.name).trim()) && band(kc) ? band(kc) + " · " : "") + lab(kc), pct = kc.fmt === "pct", top = dims[0], low = dims.length > 1 ? dims[dims.length - 1] : undefined;
+    var gd = low !== undefined && (flt[top] || pct) ? low : top;
+    var G = groups(gd), dn = String(cols[gd].name).toLowerCase(), MAXR = 12, where = scope();
+    var abs = function (v) { return Math.abs(v || 0); };
+    var charts = [], tables = [];
+    if (!G.length) { box.innerHTML = panel("ic-a", kl, where, '<div class="ic-na">No rows for this selection.</div>', true); return; }
+
+    // 1. key measure by territory / zone / ...
+    var A = G.map(function (g) { return { name: g.name, v: gval(g, K), tip: cardTip(g) }; })
+      .sort(function (a, b) { return abs(b.v) - abs(a.v) || a.name.localeCompare(b.name); });
+    charts.push(["ic-a", kl + " by " + dn, (A.length > MAXR ? "Largest " + MAXR + " of " + A.length + " · " : "Largest first · ") + where,
+      sbars(A.slice(0, MAXR), kc)]);
+
+    // 2. outcome mix, else BGT vs ACT, else the month-wise trend
+    var S = statusSet(), B = !S && bgtAct(), M = !S && !B && monthCols(), PP = !S && !B && !M && pctPair();
+    if (S) {
+      var ser = S.cols.map(function (x) { return [titleCase(cols[x[0]].name), GC[x[1]]]; });
+      var L = G.map(function (g) { var p = S.cols.map(function (x) { return gval(g, x[0]) || 0; }); return { name: g.name, p: p, t: p.reduce(function (a, b) { return a + b; }, 0) }; })
+        .sort(function (a, b) { return b.t - a.t || a.name.localeCompare(b.name); }).slice(0, MAXR);
+      var mx = Math.max.apply(null, L.map(function (x) { return x.t; }).concat([1]));
+      charts.push(["ic-b", (S.band ? S.band + " · status" : "Status") + " by " + dn, (G.length > MAXR ? "Largest " + MAXR + " of " + G.length + " · " : "") + where,
+        legend(ser) + L.map(function (x) {
+          var tp = tipH(x.name, ser.map(function (s, k) { return [s[0], full(x.p[k]) + (x.t ? " · " + Math.round(x.p[k] / x.t * 100) + "%" : ""), s[1]]; }).concat([["Total", full(x.t)]]));
+          return rowHead(x.name, tp) + '<div class="ic-bar">' + x.p.map(function (v, k) {
+            return v > 0 ? '<span style="width:' + (v / mx * 100).toFixed(2) + "%;background:" + ser[k][1] + '"></span>' : "";
+          }).join("") + '</div><span class="v">' + esc(short(x.t)) + "</span></div>";
+        }).join("")]);
+    } else if (B) {
+      var BL = G.map(function (g) { return { name: g.name, b: gval(g, B.bgt) || 0, a: gval(g, B.act) || 0 }; })
+        .sort(function (a, b) { return b.b - a.b || a.name.localeCompare(b.name); }).slice(0, MAXR);
+      var bm = Math.max.apply(null, BL.map(function (x) { return Math.max(x.b, x.a); }).concat([1]));
+      charts.push(["ic-b", (B.band ? B.band + " · " : "") + "BGT vs ACT by " + dn, "Bar = ACT inside its BGT · value = ACT ÷ BGT · " + where,
+        legend([["BGT", GC.s1l], ["ACT", GC.s1]]) + BL.map(function (x) {
+          var ach = x.b ? Math.round(x.a / x.b * 100) + "%" : "—";
+          var tp = tipH(x.name, [["BGT", full(x.b), GC.s1l], ["ACT", full(x.a), GC.s1], ["ACT - BGT", full(x.a - x.b)], ["ACT ÷ BGT", ach]]);
+          return rowHead(x.name, tp) + '<div class="ic-bl"><s style="width:' + (x.b / bm * 100).toFixed(2) + '%"></s><b style="width:' + (x.a / bm * 100).toFixed(2) +
+            '%"></b></div><span class="v">' + esc(ach) + "</span></div>";
+        }).join("")]);
+    } else if (PP) {
+      var pa = cols[PP.bgt], pb = cols[PP.act];
+      var PL = G.map(function (g) { return { name: g.name, b: gval(g, PP.bgt), a: gval(g, PP.act) }; })
+        .filter(function (x) { return x.b !== null || x.a !== null; })
+        .sort(function (a, b) { return (b.b || 0) - (a.b || 0) || a.name.localeCompare(b.name); }).slice(0, MAXR);
+      var pm = Math.max.apply(null, PL.map(function (x) { return Math.max(x.b || 0, x.a || 0); }).concat([1e-9]));
+      if (PL.length) charts.push(["ic-b", pa.name + " vs " + pb.name + " by " + dn,
+        "Light = " + pa.name + " · blue = " + pb.name + " · " + where,
+        legend([[pa.name, GC.s1l], [pb.name, GC.s1]]) + PL.map(function (x) {
+          var tp = tipH(x.name, [[pa.name, full(x.b, pa), GC.s1l], [pb.name, full(x.a, pb), GC.s1]]);
+          return rowHead(x.name, tp) + '<div class="ic-bl"><s style="width:' + (Math.max(x.b || 0, 0) / pm * 100).toFixed(2) + '%"></s><b style="width:' +
+            (Math.max(x.a || 0, 0) / pm * 100).toFixed(2) + '%"></b></div><span class="v">' + esc(short(x.a, pb)) + "</span></div>";
+        }).join("")]);
+    } else if (M) {
+      var mv = M.map(function (i) { return cardVal(i); }), mm = Math.max.apply(null, mv.map(function (v) { return Math.abs(v || 0); }).concat([1e-9]));
+      var band0 = band(cols[M[0]]);
+      charts.push(["ic-b", (band0 || "Month-wise") + " · trend", where, '<div class="ic-cols"><span class="ic-max">' + esc(short(mm, cols[M[0]])) + "</span>" +
+        M.map(function (i, k) {
+          return '<div class="c" data-tip="' + esc(tipH(cols[i].name, [[band0 || cols[i].name, mv[k] === null ? "—" : full(mv[k], cols[i]), GC.s1]])) +
+            '"><b style="height:' + (Math.abs(mv[k] || 0) / mm * 100).toFixed(2) + '%"></b></div>';
+        }).join("") + '</div><div class="ic-ax">' + M.map(function (i) { return "<span>" + esc(cols[i].name) + "</span>"; }).join("") + "</div>"]);
+    }
+
+    // 3. top zones, and 4. the territory-wise table (two-level summaries, by territory)
+    if (gd === top && low !== undefined) {
+      var Z = groups(low);
+      if (Z.length > G.length) {
+        var ZA = Z.map(function (g) { return { name: g.name, v: gval(g, K), tip: cardTip(g) }; })
+          .sort(function (a, b) { return abs(b.v) - abs(a.v) || a.name.localeCompare(b.name); });
+        charts.push(["ic-c", "Top " + Math.min(10, ZA.length) + " " + String(cols[low].name).toLowerCase() + "s · " + kl, "Largest first · " + where, sbars(ZA.slice(0, 10), kc)]);
+        var th = '<th>' + esc(cols[top].name) + "</th>" + cards.map(function (i) { return '<th class="n" title="' + esc(lab(cols[i])) + '">' + esc(lab(cols[i])) + "</th>"; }).join("");
+        var td = function (i, v) { var c = cols[i]; return '<td class="n' + (v !== null && v < 0 ? " neg" : "") + '">' + (v === null ? "—" : esc(full(v, c))) + "</td>"; };
+        tables.push(["ic-d", String(cols[top].name).charAt(0) + String(cols[top].name).slice(1).toLowerCase() + "-wise summary",
+          "The cards by " + dn + " · a % shows on one row only (— when rows are added up) · " + where,
+          '<div class="ic-tw"><table class="ic-t"><thead><tr>' + th + "</tr></thead><tbody>" +
+          '<tr class="tot"><td>TOTAL</td>' + cards.map(function (i) { return td(i, numv(cardVal(i))); }).join("") + "</tr>" +
+          G.map(function (g) { return "<tr><td>" + esc(g.name) + "</td>" + cards.map(function (i) { return td(i, gval(g, i)); }).join("") + "</tr>"; }).join("") +
+          "</tbody></table></div>"]);
+      }
+    }
+    box.innerHTML = charts.map(function (p, k) { return panel(p[0], p[1], p[2], p[3], charts.length % 2 === 1 && k === charts.length - 1); }).join("") +
+      tables.map(function (p) { return panel(p[0], p[1], p[2], p[3], true); }).join("");
   }
 
   // ---- summary tab: the summary rows (TOTAL first), filtered

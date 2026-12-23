@@ -22,8 +22,9 @@ name is also taken out of HR REMARKS. Columns the tables do not hold (DEPT. / DE
 SM & ASM BGT, SR.MANAGER / MANAGER) are left out.
 
 AGING (the Excel's formula): days from the current round's BGT date to its ACT date, or to today while it is open.
-Library: Reports > Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW: RETAIL INTERVIEW TRACKER (One liner, opens ALL OVER
-SUMMARY) and RETAIL INTERVIEW TRACKER - DETAILED (Detailed, opens PENDING; 23-Dec-2026). Gate: reports.view."""
+Library: Reports > Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW: RETAIL INTERVIEW TRACKER - ONE LINER (One liner: the
+Retail Support one-liner dashboard, ?view=oneliner) and RETAIL INTERVIEW TRACKER - DETAILED (Detailed, every tab, opens PENDING;
+23-Dec-2026). Gate: reports.view."""
 import time
 
 from fastapi import APIRouter
@@ -265,7 +266,9 @@ SPEC = {
     "loaded_at": "",
     "sheets": [
         {"key": "SUMMARY", "sheet": "ALL OVER SUMMARY", "kind": "one", "title": "Interview tracker - all over summary (stage wise)",
-         "link_title": "RETAIL INTERVIEW TRACKER", "link_q": "view=one", "table": "", "depth": 2, "store_col": None, "rows": 20, "export": True,
+         # the One liner link: the Retail Support one-liner dashboard (rsmp/oneliner.js, as RETAIL RECRUITMENT TRACKER - ONE LINER,
+         # rs_oneliners.py): KPI tiles + Stage filter on ALL OVER SUMMARY, the PENDING list under it (user, 23-Dec-2026)
+         "link_title": "RETAIL INTERVIEW TRACKER - ONE LINER", "link_q": "detail=PENDING&view=oneliner", "table": "", "depth": 2, "store_col": None, "rows": 20, "export": True,
          "columns": _sum_cols()},
         {"key": "DASH", "sheet": "HR RECRUITMENT DASHBOARD", "kind": "one", "nolink": True,
          "title": "HR recruitment dashboard - state wise interviews TD / MTD", "table": "", "depth": 4, "store_col": None, "rows": 100,
@@ -274,8 +277,7 @@ SPEC = {
          "title": "Interview summary - day wise handover", "table": "", "depth": 2, "store_col": None, "rows": 3000, "export": True,
          "columns": _is_cols()},
         # PENDING carries the library's Detailed link (user, 23-Dec-2026: "i need detailed report in the detailed tab"): it opens the
-        # page on PENDING with every tab, one liner and detailed (user, 23-Dec-2026: "in detailed it should have all tabs"); the One
-        # liner link shows only the 3 summary tabs (view=one)
+        # page on PENDING with every tab, one liner and detailed (user, 23-Dec-2026: "in detailed it should have all tabs")
         {"key": "PENDING", "sheet": "PENDING", "kind": "detail", "link_title": "RETAIL INTERVIEW TRACKER - DETAILED",
          "title": "Pending candidates (active in the interview rounds)", "table": "", "depth": 4, "store_col": None, "rows": 5000,
          "export": True, "columns": _pend_cols("PENDING")},
