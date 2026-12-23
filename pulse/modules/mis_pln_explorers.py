@@ -779,7 +779,7 @@ def _stfix_build(read):
 VIEWS.update({
     'lo:lo-stfixgap': dict(
         view=f"{SCH}.V_PLN_LO_ST_FIX_GAP", build=_stfix_build, month=False, asof="LOADED_AT", grain=['ST_CD'], products=False,
-        src='ST-MJ (MRST) explorer table PULSE.STMJ_EXP of the ST-MJ month (PURCHASE = DFS Store BGT fix D_<month>__CURR_FIX, ALLOCATION = ST-MJ gandola L_<month>__GANDOLA) + installed fixtures from DFS MRST (AKS_GOLD.VW_MIS_DISP_VS_SALE ST_INSTALLED_FIX via PULSE.V_PLN_ST_INST_FIX); refreshed with the morning ST-MJ build',
+        src='ST-MJ (MRST) explorer table PULSE.STMJ_EXP of the ST-MJ month (PURCHASE = DFS Store BGT fix D_<month>__CURR_FIX, ALLOCATION = ST-MJ gandola L_<month>__GANDOLA) + installed fixtures from DFS MRST (AKS_GOLD.VW_MIS_DISP_VS_SALE ST_INSTALLED_FIX, copied into STMJ_EXP D__ST_INSTALLED_FIX by the build); refreshed with the morning ST-MJ build',
         note='ST FIX GAP - INST VS BGT VS ALLOC: per store the installed store fixtures (ST FIX) against the ST-MJ month budget (PURCHASE = BGT fix, ALLOCATION = ST-MJ gandola, for now the same figure) and the gondola gap ST-INST VS BGT-FIX / ST-INST VS ALC-FIX (ST FIX - budget), GAP marked at 10 or more either way. Stores = those with installed or budget fixtures. Was the Excel load of 25-Nov-2026 until 22-Dec-2026.',
         extra=[('BGT_GAP', 'INST VS BGT GAP', 'INST_VS_BGT_GAP_FLAG', None), ('ALC_GAP', 'INST VS ALC GAP', 'INST_VS_ALC_GAP_FLAG', None)],
         dims=[('ST_STAT', 'ST STAT'), ('OP_DATE', 'OP_DATE'), ('INST_VS_BGT_GAP_FLAG', 'GAP'), ('INST_VS_ALC_GAP_FLAG', 'GAP ')],

@@ -5758,9 +5758,11 @@
     var TABS = [{ k: "one-liner", t: "ONE LINER", lv: ["ST"], tip: "One line per store - the store's totals" },
       { k: "st-div", t: "ST DIV", lv: ["ST", "DIV"], tip: "Store x division" },
       { k: "st-fl-div", t: "ST FL DIV", lv: ["ST", "FL", "DIV"], tip: "Store x floor x division" },
-      { k: "st-fl-subdiv", t: "ST FL SUBDIV", lv: ["ST", "FL", "SUB_DIV"], tip: "Store x floor x sub-division" },
-      { k: "st-ssn", t: "ST-SSN", lv: ["ST", "SSN"], tip: "Store x season" },
+      { k: "st-fl-subdiv", t: "ST FL SUBDIV", lv: ["ST", "FL", "DIV", "SUB_DIV"], tip: "Store x floor x division x sub-division" },
+      { k: "st-ssn", t: "ST-SSN", lv: ["ST", "FL", "DIV", "SUB_DIV", "SSN"], tip: "Store x floor x division x sub-division x season" },
       { k: "st-majcat", t: "ST_MAJCAT", lv: ["ST", "FL", "DIV", "SUB_DIV", "SSN", "MAJ_CAT"], tip: "Store x maj-cat, with its floor, division, sub-division and season" }];
+    // 23-Dec-2026 (user: "ST FL SUBDIV should contain all previous hierarchy like ST, DIV - and the rest for all tabs"): every
+    // tab carries the levels of the tabs before it - ST FL SUBDIV adds DIV, ST-SSN = store x floor x division x sub-division x season
     // 10-Dec-2026 (user: "ST_MAJCAT - all the previous tabs' fields should display"): a maj-cat has one floor, division,
     // sub-division and season, so grouping by all of them keeps one row per store x maj-cat and shows every field
     function tk() { var k = String(M.qs("tab") || "").toLowerCase(); return TABS.some(function (t) { return t.k === k; }) ? k : TABS[0].k; }
@@ -5795,7 +5797,7 @@
     // the tab's own grain; PRODUCT HIREARCHY shows the tab's fields (FL / DIV / SUB DIV / SSN / MAJ CAT)
     // 10-Dec-2026 (user: "ST FL DIV - only FLOOR, line items by floor, floor is the priority"): the floor tabs use the floor
     // engine - one row per store x space-plan floor, ST-FLR INST GND / INST VS BGT FIX of the floor
-    Object.defineProperty(P, "api", { get: function () { return /^st-fl-|^st-majcat$/.test(tk()) ? DIV + "-fl" : DIV; } });
+    Object.defineProperty(P, "api", { get: function () { return tab().lv.indexOf("FL") >= 0 ? DIV + "-fl" : DIV; } });   // a tab with a floor level uses the floor engine
     // PRODUCT HIREARCHY (Excel A:E): ST STATUS and SEG stand after the store code / name as the store level's own columns -
     // shown on every row, never added to the drill path (which stays the tab's levels)
     // (user: "enable these columns inside PRODUCT HIREARCHY"): the drill columns can be hidden / shown like any column
@@ -5804,7 +5806,7 @@
     // ONE LINER: no SEG - a store has several segments, one of them would mislead
     Object.defineProperty(P, "levelExtras", { get: function () { return tk() === "one-liner" ? { ST: [["OLD_NEW", "ST STATUS"]] } : { ST: [["OLD_NEW", "ST STATUS"], ["SEG", "SEG"]] }; } });
     // ".x4": the Excel-format columns; a tab's state saved with the old ST-MJ columns is not reused
-    Object.defineProperty(P, "stateKey", { get: function () { return SK + tk() + (tk() === "st-majcat" ? ".x5" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path
+    Object.defineProperty(P, "stateKey", { get: function () { return SK + tk() + (tk() === "st-majcat" ? ".x5" : /^st-fl-subdiv$|^st-ssn$/.test(tk()) ? ".x6" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path; .x6 (23-Dec): ST FL SUBDIV / ST-SSN's fuller drill path
     Object.defineProperty(P, "title", { get: function () { return TITLE; } });
     Object.defineProperty(P, "stem", { get: function () { return TITLE.replace(/[^A-Z0-9]+/gi, "_") + "_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
     register(id, P);
