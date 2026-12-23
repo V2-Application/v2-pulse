@@ -783,7 +783,7 @@
     }
     function lkOfGroup(g) { var x = g.src && g.src.key ? linkSplit(g.group) : null; return { lk: g.src && g.src.key ? g.src.key : null, lv: g.src && g.src.key ? g.src.level || "" : "", mk: g.src && g.src.key ? (x && x.mk) || srcMk(g.src.key) : "" }; }
     var COLS = [];
-    meta.columns.forEach(function (g) { g.cols.forEach(function (c) { if (CFGV[c.id]) COLS.push({ k: c.id, l: NAMES[c.id] || shortOf(c.id, c.label), base: c.label, f: (P.fmtOver && P.fmtOver[c.id]) || c.fmt, gl: g.group, qu: P.qtyIds && P.qtyIds.indexOf(c.id) >= 0 ? 1 : 0, lk: lkOfGroup(g).lk, lv: lkOfGroup(g).lv, lmk: lkOfGroup(g).mk }); }); });   // 23-Nov-2026: lmk, not mk - m.mk is time-down's key (TDN.MK)
+    meta.columns.forEach(function (g) { g.cols.forEach(function (c) { if (CFGV[c.id]) COLS.push({ k: c.id, l: NAMES[c.id] || shortOf(c.id, c.label), base: c.label, tip: c.tip || "", f: (P.fmtOver && P.fmtOver[c.id]) || c.fmt, gl: g.group, qu: P.qtyIds && P.qtyIds.indexOf(c.id) >= 0 ? 1 : 0, lk: lkOfGroup(g).lk, lv: lkOfGroup(g).lv, lmk: lkOfGroup(g).mk }); }); });   // 23-Nov-2026: lmk, not mk - m.mk is time-down's key (TDN.MK)
     // MONTH COLUMNS (10-Nov-2026): the month-wise families (Plan Store Live, Disp vs Sale) show as TWO columns per
     // measure - M1 and M2 - each with a month picker in its heading (CM, NM, LM... from the as-of month, rolling over by
     // themselves). They are columns like any other: under a custom heading (which then names the month), sorted,
@@ -4463,7 +4463,9 @@
       // 23-Nov-2026: a linked column (from another explorer) - "↗" before its name (CSS, th.sx-lkc) and where it comes from
       // 23-Nov-2026 (coarser links): a parent column "⤓" (th.sx-lkp), an allocated one (th.sx-lka) - the marker comes from
       // the group name (data-mk, shown by CSS), the tooltip line says what the figure is
-      var nm = el("span", { "class": "nm", "data-mk": m.lk && m.lv ? m.lmk || srcMk(m.lk) : null, title: (m.lk ? lvTitle(m.lk, m.lv) + "\n" : "") + famTitle(m.gl) + " · " + m.l + (m.l !== m.base ? " (" + m.base + ")" : "") + " · click to sort" + (meta.can.columns ? " · double-click to rename" : ""), text: (P.head2 ? head2(hl) : hl) + unit + (curSort() === m.k ? (st.desc ? " ▼" : " ▲") : "") });
+      // 23-Dec-2026 (user: "hover on any column or click, I can see the formula"): a column the report gives a formula for
+      // (meta column "tip") shows it first in the heading's hover text; the fx icon among the heading's icons opens it in a box
+      var nm = el("span", { "class": "nm", "data-mk": m.lk && m.lv ? m.lmk || srcMk(m.lk) : null, title: (m.tip ? "FORMULA: " + m.tip + "\n\n" : "") + (m.lk ? lvTitle(m.lk, m.lv) + "\n" : "") + famTitle(m.gl) + " · " + m.l + (m.l !== m.base ? " (" + m.base + ")" : "") + " · click to sort" + (meta.can.columns ? " · double-click to rename" : ""), text: (P.head2 ? head2(hl) : hl) + unit + (curSort() === m.k ? (st.desc ? " ▼" : " ▲") : "") });
       // 09-Dec-2026 (Pinku: "ROUTING_IMAGES column not resizable properly"): P.head2 headings get a break chance after _ . -
       // so a one-word heading such as ROUTING_IMAGES can wrap when its column is dragged narrower (see the min-width pass)
       if (P.head2 && /[._\-]./.test(nm.textContent)) { var nmT = nm.textContent; M.clear(nm); nmT.split(/(?<=[._\-])/).forEach(function (pc, i) { if (i) nm.appendChild(document.createElement("wbr")); nm.appendChild(document.createTextNode(pc)); }); }
@@ -4505,6 +4507,17 @@
       if (P.readOnly) fb.setAttribute("data-ro-ok", "1");   // view only: the column filter still works (only for this viewer)
       // P.filterRow (27-Nov-2026): the filter lives in the row under SUB TOTAL, not in the heading's hover icons
       var icons = m.blank || P.filterRow ? [pin, grip] : [pin, grip, fb];
+      if (m.tip) {
+        var fxb = el("button", { type: "button", title: "Formula: " + m.tip, "aria-label": "Formula of " + m.l, text: "fx", style: "font:italic 700 8pt Calibri,sans-serif" });
+        fxb.setAttribute("data-ro-ok", "1");
+        fxb.addEventListener("click", function (e) {
+          e.stopPropagation();
+          M.popover(fxb, [el("div", { style: "max-width:380px;padding:8px 10px;font-size:8pt;line-height:1.45" }, [
+            el("div", { style: "font-weight:700;margin-bottom:4px", text: String(m.base || m.l).replace(/\n/g, " ") }),
+            el("div", { style: "white-space:pre-wrap", text: m.tip })])]);
+        });
+        icons.unshift(fxb);
+      }
       var addb = el("button", { type: "button", "class": "add", title: "Add a column after this, a heading over it, or move it under a heading - " + (meta.can.columns && !st.preset && !st.fmt ? "for everyone" : "for you" + (st.preset ? " (Save preset › Update keeps it)" : "")), "aria-label": "Add column or heading", text: "+" });
       addb.addEventListener("click", function (e) { e.stopPropagation(); colMenu(m, cell, addb); });
       icons.push(addb);
@@ -5004,7 +5017,9 @@
           var td;
           if (m.tcol) td = el("td", { "class": "dim sx-tm", text: tt === "Month 1" ? "M1 · " + slotLabel("mA") : tt === "Month 2" ? "M2 · " + slotLabel("mB") : tt });
           else if (TDN && ti && !m.mk) td = el("td", { "class": m.f === "t" ? "dim" : "" });   // shown on the first window only
-          else if (m.f === "t") { var dv = r.d[m.src], dvs = dv != null && (P.dimFmt || {})[m.src] ? P.dimFmt[m.src](String(dv)) : dv;
+          // 23-Dec-2026 (user: "why are 2 columns empty in CONTB% GAP"): a TEXT VALUE column (no src - e.g. the GAP flags of
+          // CURRENT MRST) is in the row's values, not its store / product fields
+          else if (m.f === "t") { var dv = m.src ? r.d[m.src] : (r.v || {})[m.k], dvs = dv != null && (P.dimFmt || {})[m.src] ? P.dimFmt[m.src](String(dv)) : dv;
             td = el("td", { "class": "dim", title: dv == null ? "" : String(dv) }); FX.textCell(td, m, dvs, r.v, rk);
             // P.linkCols (opt-in, T&A GRC 19-Nov-2026): picture links as "View"
             // P.linkUrl (T&A GRC 26-Nov-2026): turns a stored value into its web link first (ART PIC's \\server\...\<art>.jpg -> photo site)
