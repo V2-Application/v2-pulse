@@ -1060,7 +1060,7 @@ MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dash
                  "ppt-report": "ppt-detailed-report",
                  "ppt-summary": "ppt-summary-report", "ppt-dashboard": "ppt-dashboard",
                  "vgrt-report": "vgrt-detailed-report", "grt-report": "grt-detailed-report", "vgrt-summary": "vgrt-summary-report",
-                 "vgrt-dashboard": "vgrt-dashboard", "vmeet-summary": "vendor-meeting-7days", "vmeet-report": "vendor-meeting-detailed"}   # 22-Dec-2026: + VENDOR GRT (PO COMT > VENDOR GRT)   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
+                 "vgrt-dashboard": "vgrt-dashboard", "vmeet-summary": "vendor-meeting-7days", "vmeet-report": "vendor-meeting-detailed", "vmeet-oneliner": "vendor-meeting-summary"}   # 22-Dec-2026: + VENDOR GRT (PO COMT > VENDOR GRT)   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
 
 
 @app.get("/mis", include_in_schema=False)

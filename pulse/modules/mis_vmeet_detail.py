@@ -18,7 +18,7 @@ import io
 import threading
 import time
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Body, Depends, Response
 
 from ..iam.context import Ctx
 from ..web import require
@@ -146,10 +146,16 @@ def build(asof="", dfrom="", dto="", div="", sub="", am="", status=""):
     det.sort(key=lambda r: (r["VISIT_DATE"], r["SLOT_SORT"] or 0, r["APPOINTMENT_NO"] or ""), reverse=True)
     summ = done
     opts = {k: sorted({r.get(c) for r in data["rows"] if r.get(c)}) for k, c in FILTERS}
+    # value lists for the summary's Excel-style DIV / SUB DIV header filters: this month's meetings (account manager filter
+    # only), SUB DIV within the chosen DIV - so a list never offers a value that would empty the table
+    pool = [r for r in data["rows"] if r["MEETING_DONE"] and r["MEETING_DATE"] and mstart <= r["MEETING_DATE"] <= td
+            and (not flt.get("ACCOUNT_MANAGER") or r.get("ACCOUNT_MANAGER") in flt["ACCOUNT_MANAGER"])]
+    sum_opts = {"div": sorted({r["DIV"] for r in pool if r["DIV"]}),
+                "sub": sorted({r["SUB_DIV"] for r in pool if r["SUB_DIV"] and (not flt.get("DIV") or r["DIV"] in flt["DIV"])})}
     return {"as_of": td.isoformat(), "mstart": mstart.isoformat(), "from": f.isoformat(), "to": t.isoformat(), "loaded": data["loaded"],
             "measures": [{"k": k, "t": l} for k, l in MEASURES], "grid": grid, "list": [_row(r) for r in det],
             "summ": [_row(r) for r in summ], "filters": {"div": div, "sub": sub, "am": am, "status": status or DEFAULT_STATUS},
-            "options": opts}
+            "options": opts, "sum_options": sum_opts}
 
 
 @router.get("")
@@ -170,7 +176,7 @@ COLS = [("APPT NO", "no", 20), ("VISIT DATE", "vd", 11), ("SLOT", "slot", 9), ("
         ("PURPOSE OF VISIT", "purpose", 30), ("REMARKS", "rem", 40)]
 
 
-def _xlsx(rep):
+def _xlsx(rep, view=""):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
@@ -217,6 +223,12 @@ def _xlsx(rep):
         ws.column_dimensions[get_column_letter(ci)].width = 13
     ws.freeze_panes = "C5"
 
+    if view == "summary":
+        buf = io.BytesIO()
+        wb.save(buf)
+        return buf.getvalue()
+    if view == "detail":
+        wb.remove(ws)
     ws2 = wb.create_sheet("DETAILED")
     ws2.append([f"VENDOR MEETING DETAILED REPORT - visit date {rep['from']} to {rep['to']} - status {rep['filters']['status']} - SRM copied {rep['loaded']} IST"])
     ws2.cell(1, 1).font = Font(name="Calibri", size=11, bold=True)
@@ -236,21 +248,44 @@ def _xlsx(rep):
     return buf.getvalue()
 
 
-@router.get("/xlsx")
-def report_xlsx(asof: str = "", dfrom: str = "", dto: str = "", div: str = "", sub: str = "", am: str = "", status: str = "",
-                ctx: Ctx = Depends(require("mis.view"))):
-    rep = build(asof, dfrom, dto, div, sub, am, status)
-    name = f"VENDOR_MEETING_DETAILED_{rep['from']}_{rep['to']}.xlsx"
-    return Response(_xlsx(rep), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+def _xlsx_response(rep, view):
+    name = (f"VENDOR_MEETING_SUMMARY_{rep['as_of']}.xlsx" if view == "summary"
+            else f"VENDOR_MEETING_DETAILED_{rep['from']}_{rep['to']}.xlsx")
+    return Response(_xlsx(rep, view), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
+@router.get("/xlsx")
+def report_xlsx(asof: str = "", dfrom: str = "", dto: str = "", div: str = "", sub: str = "", am: str = "", status: str = "",
+                view: str = "", ctx: Ctx = Depends(require("mis.view"))):
+    return _xlsx_response(build(asof, dfrom, dto, div, sub, am, status), view)
+
+
+@router.post("/xlsx")
+def report_xlsx_rows(body: dict = Body(...), ctx: Ctx = Depends(require("mis.view"))):
+    """The DETAILED sheet for exactly the rows the page's Excel-style grid shows (its filters and sort): body = the page's
+    parameters + nos = the appointment numbers in grid order."""
+    g = lambda k: str(body.get(k) or "")   # noqa: E731
+    rep = build(g("asof"), g("dfrom"), g("dto"), g("div"), g("sub"), g("am"), g("status"))
+    nos = [str(x) for x in (body.get("nos") or [])][:20000]
+    if nos:
+        by = {m["no"]: m for m in rep["list"] + rep["summ"]}
+        rep["list"] = [by[x] for x in nos if x in by]
+    return _xlsx_response(rep, "detail")
+
+
 REPORTS = [
+    # 23-Dec-2026 (user): the summary is the folder's one liner, the list its detailed report - two cards, two pages, one module
+    ("vendor-meeting-summary", "VENDOR MEETING SUMMARY - TIME HIERARCHY", "/mis/vmeet-oneliner", "report_one", 10,
+     "Vendor meetings held at HO from the SRM portal: DIV > SUB DIV for TD and MTD - meetings done, planned (booked 1+ day "
+     "ahead) / adhoc, meeting TAT over 1 hour, meeting done but PPT not done. Excel-style DIV / SUB DIV header filters; a click "
+     "on a count lists those meetings. Excel. Data: SRM portal, copied to Snowflake at 07:30 / 10:30 / 13:30 / 16:30 IST.",
+     ["SRM", "Vendor meeting"]),
     ("vendor-meeting-detailed", "VENDOR MEETING DETAILED REPORT", "/mis/vmeet-report", "report_detail", 20,
-     "Vendor meetings held at HO from the SRM portal (Appointments > Approved summary): DIV > SUB DIV summary for TD and MTD - "
-     "meetings done, planned / adhoc, meeting TAT over 1 hour, meeting done but PPT not done - and the detailed list of approved "
-     "appointments with their meeting report (station, account manager, person met, PPT no., articles, samples, vendor / buyer "
-     "in-out, remarks). Excel. Data: SRM portal, copied to Snowflake at 07:30 / 10:30 / 13:30 / 16:30 IST.",
+     "The SRM portal's Appointments > Approved summary: approved appointments by visit date with their meeting report (station, "
+     "account manager, person met, PPT no., articles, samples, vendor / buyer in-out, TAT, remarks), in an Excel-style grid - "
+     "filter, sort and hide any column; Excel of the filtered rows. Data: SRM portal, copied to Snowflake at 07:30 / 10:30 / "
+     "13:30 / 16:30 IST.",
      ["SRM", "Appointment", "Vendor meeting"]),
 ]
 
