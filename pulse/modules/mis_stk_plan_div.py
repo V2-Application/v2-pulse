@@ -171,9 +171,45 @@ def _share(c, tot):
 NULLN = "CAST(NULL AS NUMBER)"
 
 
-def _cols(cm, floor=False):
+def _cols(cm, floor=False, mrdc=False):
     """[(band, id, label, fmt, sql)] in the Excel's order. floor=True (ST FL DIV / ST FL SUBDIV): ST-FLR INST GND and INST
-    GONDOLA VS BGT FIX are the store x FLOOR's (installed fixtures of the floor, BGT fix of the floor), not the store's. fmt: x decimal, q quantity, v value, p percent (x100), t text."""
+    GONDOLA VS BGT FIX are the store x FLOOR's (installed fixtures of the floor, BGT fix of the floor), not the store's. fmt: x decimal, q quantity, v value, p percent (x100), t text.
+    mrdc=True (MRDC - BGT VS AUTO / MRDC - BGT VS MODEL, see MRDC_COPIES): GAP = BGT below 70% or above 130% of the
+    other figure (+/-30%) and the extra columns of _MRDC_EXTRA."""
+    rows = _cols_base(cm, floor, 30 if mrdc else 20)
+    if not mrdc:
+        return rows
+    extra = _mrdc_extra(cm)
+    out = []
+    for r in rows:
+        out += [e[2:] for e in extra if e[0] == r[1] and not e[1]]   # placed before r
+        out.append(r)
+        out += [e[2:] for e in extra if e[0] == r[1] and e[1]]       # placed after r
+    return out
+
+
+# 23-Dec-2026 (user, on MRDC - BGT VS AUTO / MRDC - BGT VS MODEL): (anchor id, after?, band, id, label, fmt, sql)
+#   FIXTURE(GONDOLA )GAP: a GAP column next to BGT VS MODEL-G/D% and BGT VS AUTO(L7D)-G/D%
+#   QTY GAP:  BGT VS MODEL QTY = {mon} BGT MBQ - MODEL MBQ (quantity), before the BGT VS MODEL QTY GAP %
+#   STK QTY:  FILL RATE % after TTL STK - the MRST Sales Gap report's FILL RATE % (mis_mrst_gap G__FILL, preset "MRST DIV SALE &
+#             STOCK GAP"): (0001 stock + store/hub SIT qty) / {mon} BGT MBQ (= DISP MBQ, L_<cm>__DISPLAY) x 100
+SIT_COL = '"V_PV__STORE-HUB-SIT-QTY"'
+
+
+def _mrdc_extra(cm):
+    bgt, mdl, l7d = _s(f"D_{cm}__CURR_FIX"), _s(f"D_{cm}__MODEL_FIX"), _s(f"L_{cm}__AUTO_FIX_L7D")
+    bmbq, mmbq = _s(f"L_{cm}__DISPLAY"), _s("SDH_MODEL_MBQ")
+    G, Q, K = "FIXTURE(GONDOLA )GAP", "QTY GAP", "STK QTY"
+    fill = f"100 * (SUM(NVL(K_0001__STOCK_Q, 0)) + SUM(NVL({SIT_COL}, 0))) / NULLIF({bmbq}, 0)"
+    return [
+        ("SD_GAP_MDL_PCT", True, G, "SD_GAP_MDL_F", "BGT VS\nMODEL-GAP", "t", _flag(_pct(bgt, mdl), 30)),
+        ("SD_GAP_L7D_PCT", True, G, "SD_GAP_L7D_F", "BGT VS\nAUTO(L7D)-GAP", "t", _flag(_pct(bgt, l7d), 30)),
+        ("SD_QG_MDL", False, Q, "SD_QG_MDL_Q", "BGT VS MODEL\nQTY", "q", f"{bmbq} - {mmbq}"),
+        ("SD_TTL_STK", True, K, "SD_FILL", "FILL\nRATE %", "p", fill),
+    ]
+
+
+def _cols_base(cm, floor, lim):
     mon = _MON[int(cm[4:]) - 1]
     inst, inst_bgt = ((_sf("SDH_SF_INST"), _sf("SDH_SF_BGT_FIX")) if floor else (_st("SDH_ST_INST"), _st("SDH_ST_BGT_FIX")))
     days = calendar.monthrange(int(cm[:4]), int(cm[4:]))[1]
@@ -226,11 +262,11 @@ def _cols(cm, floor=False):
         (G, "SD_GAP_L7D_PCT", "BGT VS\nAUTO(L7D)-G/D%", "p", p_l7d),
         (G, "SD_INST_VS_BGT", "INST GONDOLA\nVS BGT FIX", "x", f"{inst} - {inst_bgt}"),
         (Q, "SD_QG_MDL", "BGT VS MODEL\nQTY GAP", "p", q_mdl),
-        (Q, "SD_QG_MDL_F", "GAP", "t", _flag(q_mdl)),
+        (Q, "SD_QG_MDL_F", "GAP", "t", _flag(q_mdl, lim)),
         (Q, "SD_QG_AUTO", "BGT VS AUTO\nQTY GAP", "p", q_auto),
-        (Q, "SD_QG_AUTO_F", "GAP ", "t", _flag(q_auto)),
+        (Q, "SD_QG_AUTO_F", "GAP ", "t", _flag(q_auto, lim)),
         (Q, "SD_QG_LYSP", "BGT VS LYSP\nQTY GAP", "p", q_lysp),
-        (Q, "SD_QG_LYSP_F", "GAP  ", "t", _flag(q_lysp)),
+        (Q, "SD_QG_LYSP_F", "GAP  ", "t", _flag(q_lysp, lim)),
         (K, "SD_MDL_MBQ", "MODEL\nMBQ", "q", mmbq),
         (K, "SD_BGT_MBQ", f"{mon} BGT\nMBQ", "q", bmbq),
         (K, "SD_AUTO_MBQ", "AUTO\nL(7D)", "q", ambq),
@@ -348,44 +384,57 @@ _TIPS = {
 }
 
 
-def tip_of(cid, cm):
-    t = _TIPS.get(cid)
+_TIPS_MRDC = {
+    "SD_GAP_MDL_F": "GAP when TTL BGT FIX-MTH is below 70% or above 130% of ST MDL GND (BGT VS MODEL-G/D% below -30% or above +30%)",
+    "SD_GAP_L7D_F": "GAP when TTL BGT FIX-MTH is below 70% or above 130% of AUTO-GND L-7D (BGT VS AUTO(L7D)-G/D% below -30% or above +30%)",
+    "SD_QG_MDL_Q": "BGT VS MODEL QTY = {mon} BGT MBQ - MODEL MBQ",
+    "SD_FILL": "FILL RATE % = (0001 stock Q + store/hub SIT Q) / {mon} BGT MBQ x 100 (blank when BGT MBQ is 0)\n"
+               "same formula as FILL RATE % of the MRST Sales Gap report (DIV level MRST)\nsource: K_0001__STOCK_Q, V_PV__STORE-HUB-SIT-QTY, L_{m}__DISPLAY",
+}
+_GAP20 = "above +20% or below -20%"
+_GAP30 = "below 70% or above 130% of the other figure (above +30% or below -30%)"
+
+
+def tip_of(cid, cm, mrdc=False):
+    t = (_TIPS_MRDC.get(cid) if mrdc else None) or _TIPS.get(cid)
+    if t and mrdc:
+        t = t.replace(_GAP20, _GAP30)
     return t.format(m=cm, mon=_MON[int(cm[4:]) - 1]) if t else None
 
 
-_CAT = {False: {"key": None, "val": None}, True: {"key": None, "val": None}}
+_CAT = {(f, x): {"key": None, "val": None} for f in (False, True) for x in (False, True)}
 
 
-def _catalogue(base, ready, floor=False):
+def _catalogue(base, ready, floor=False, mrdc=False):
     """The ST DIV columns (one group per Excel heading block) + the base table's columns (levels / filters read them)."""
-    cm, cache = _cm(ready), _CAT[floor]
+    cm, cache = _cm(ready), _CAT[(floor, mrdc)]
     if cache["key"] == (cm, id(base)):
         return cache["val"]
     # 09-Dec-2026 (user: "the placement of sections should be the same as in the Excel"): the groups follow the Excel
     # left to right - a heading that comes back later (FIXTURE(GONDOLA) after BGT GND) is a new group, never merged
     # into its earlier one, so the page (which lists columns group by group) keeps the Excel's order
     gl = []
-    for band, cid, lab, fmt, sql in _cols(cm, floor):
+    for band, cid, lab, fmt, sql in _cols(cm, floor, mrdc):
         if not gl or gl[-1]["group"] != band:
             gl.append({"group": band, "cols": []})
-        gl[-1]["cols"].append({"id": cid, "label": lab, "fmt": fmt, "sql": sql, "tip": tip_of(cid, cm)})
+        gl[-1]["cols"].append({"id": cid, "label": lab, "fmt": fmt, "sql": sql, "tip": tip_of(cid, cm, mrdc)})
     phys = list(base["cols"]) + ["STK_FLR", "STK_SSN"]
     val = {"groups": gl, "byId": {c["id"]: c for g in gl for c in g["cols"]}, "cols": phys}
     cache.update(key=(cm, id(base)), val=val)
     return val
 
 
-def _meta_fn(floor):
+def _meta_fn(floor, mrdc=False):
     def _meta(refresh=False):
         m = stmj._meta(refresh)
         if not m.get("cat"):
             return m
-        return dict(m, cat=_catalogue(m["cat"], m.get("ready"), floor))
+        return dict(m, cat=_catalogue(m["cat"], m.get("ready"), floor, mrdc))
     return _meta
 
 
-def default_cols(cm=None):
-    return [c[1] for c in _cols(cm or time.strftime("%Y%m"))]
+def default_cols(cm=None, mrdc=False):
+    return [c[1] for c in _cols(cm or time.strftime("%Y%m"), False, mrdc)]
 
 
 # PRODUCT HIREARCHY (the Excel's A:E): store code / name = the ST level, ST STATUS + SEG = the ST level's extra columns
@@ -497,24 +546,68 @@ COPY_EXCL_DIV = {n: EXCL_DIV for n in range(1, N_COPIES + 1)}
 COPY_NAMES = {1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL"}
 
 
+# 23-Dec-2026 (user): MRDC - BGT VS AUTO / MRDC - BGT VS MODEL - GAP = below 70% / above 130%, the extra columns of _mrdc_extra
+MRDC_COPIES = {3, 4}
+_MRDC_SINCE = "2026-12-26"   # a set saved on / after this day keeps the admin's choice (a removed new column stays removed)
+
+
+def _place_extra(cfg, cm):
+    """Put the MRDC columns into a column set made before they existed: next to their anchor in the column list, the order
+    and the anchor's heading block. Skipped for a column the set already has or whose anchor it does not show."""
+    if str(cfg.get("updated_at") or "") >= _MRDC_SINCE:
+        return cfg
+    cols, layout = list(cfg.get("cols") or []), dict(cfg.get("layout") or {})
+    order, groups = list(layout.get("order") or []), [dict(g) for g in layout.get("groups") or []]
+
+    def put(lst, new, anchor, after):
+        if new not in lst and anchor in lst:
+            lst.insert(lst.index(anchor) + (1 if after else 0), new)
+
+    for anchor, after, _b, cid, *_ in _mrdc_extra(cm):
+        if cid in cols or anchor not in cols:
+            continue
+        put(cols, cid, anchor, after)
+        put(order, cid, anchor, after)
+        for g in groups:
+            gc = list(g.get("cols") or [])
+            put(gc, cid, anchor, after)
+            g["cols"] = gc
+    layout.update(order=order, groups=groups)
+    return dict(cfg, cols=cols, layout=layout)
+
+
 class _StkPlanCopy(_StkPlanDiv):
+    mrdc = False
+
     def config(self, refresh=False):
         own = Explorer.config(self, refresh)
         if own.get("updated_by") is None and own.get("updated_at") is None:
-            return ENGINE.config(refresh)
-        return _StkPlanDiv.config(self, refresh)
+            cfg = ENGINE.config(refresh)
+            if self.mrdc:   # CURRENT MRST's set is not this copy's: the extra columns always join it
+                cfg = dict(_place_extra(dict(cfg, updated_at=None), _cm(stmj._meta(False).get("ready"))),
+                           updated_at=cfg.get("updated_at"))
+            return cfg
+        cfg = _StkPlanDiv.config(self, refresh)
+        return _place_extra(cfg, _cm(stmj._meta(False).get("ready"))) if self.mrdc else cfg
 
 
 def _copy(n, floor):
+    e = _copy_engine(n, floor)
+    e.mrdc = n in MRDC_COPIES
+    return e
+
+
+def _copy_engine(n, floor):
     sfx = f"c{n}" + ("-fl" if floor else "")
+    mrdc = n in MRDC_COPIES
     return _StkPlanCopy(
         key=f"stkdvc{n}" + ("f" if floor else ""), prefix=f"/api/v1/mis/stk-plan-div-{sfx}",
         name=COPY_NAMES.get(n, f"CURRENT MRST {n}") + (" (FLOOR)" if floor else ""), read=stmj._read, connect=stmj._connect,
-        meta=_meta_fn(floor),
+        meta=_meta_fn(floor, mrdc),
         source=(lambda ready, keys=None, _x=COPY_EXCL_DIV.get(n, ()): _source(ready, keys, _x)),
         source_label=f"{stmj.SRC_VIEW} (via {stmj.T_DATA})" + (f" + {SP_VIEW}" if floor else "")
                      + (f" - without division {', '.join(COPY_EXCL_DIV[n])}" if COPY_EXCL_DIV.get(n) else ""),
-        levels=stk.LEVELS, presets=stk.PRESETS, cfg_table=f"{SCH}.STKPLN_DIV_C{n}_CONFIG", default_cols=default_cols(),
+        levels=stk.LEVELS, presets=stk.PRESETS, cfg_table=f"{SCH}.STKPLN_DIV_C{n}_CONFIG", default_cols=default_cols(None, mrdc),
         tile_sql=stmj.TILE_SQL, grain=["ST_CD", "MAJ_CAT"],
         first_dims=[("ST_CD", "Store"), ("ST_NM", "Store name"), ("MAJ_CAT", "Maj-cat")],
         search=["ST", "MAJ_CAT", "SUB_DIV", "DIV", "FL", "SSN", "SEG", "REG"], rank_sql="SUM(S_MTD__SALE_V)", sort_re=r"^SD_S_MTD$",
