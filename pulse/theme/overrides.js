@@ -4995,17 +4995,29 @@
 (function () {
   "use strict";
   var APP = ["mdm-rsa-all", "mdm-rsa-all-gap", "mdm-rsa-atr-all"], GM = ["mdm-rsa-gm", "mdm-rsa-gm-gap", "mdm-rsa-gm-atr"];
+  var NOM = ["mdm-nominated-article"];   // NOMINATED ARTICLE REPORT (23-Dec user): MENS / LADIES / KIDS on its DIVISION column, no GM
   var TABS = ["MENS", "LADIES", "KIDS", "GM"], queued = false, seen = null;
-  function code() { var m = /^\/masters\/view\/([a-z0-9-]+)\/?$/.exec(location.pathname); return m && (APP.indexOf(m[1]) >= 0 || GM.indexOf(m[1]) >= 0) ? m[1] : null; }
+  function code() { var m = /^\/masters\/view\/([a-z0-9-]+)\/?$/.exec(location.pathname); return m && (APP.indexOf(m[1]) >= 0 || GM.indexOf(m[1]) >= 0 || NOM.indexOf(m[1]) >= 0) ? m[1] : null; }
   function filters() { try { var a = JSON.parse(new URLSearchParams(location.search).get("f") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function current(c) {   // null = no single tab (all divisions)
     if (GM.indexOf(c) >= 0) return "GM";
+    if (NOM.indexOf(c) >= 0) {   // the portal holds KIDS and Kids: one tab for both
+      var n = filters().filter(function (x) { return x.col === "DIVISION"; });
+      var u = n.length === 1 && (n[0].op === "eq" || n[0].op === "in") ? [].concat(n[0].value).map(function (x) { return String(x).toUpperCase(); }) : [];
+      return u.length && TABS.indexOf(u[0]) >= 0 && u.every(function (x) { return x === u[0]; }) ? u[0] : null;
+    }
     var f = filters().filter(function (x) { return x.col === "DIV"; });
     if (f.length !== 1 || (f[0].op !== "eq" && f[0].op !== "in")) return null;
     var v = Array.isArray(f[0].value) ? (f[0].value.length === 1 ? f[0].value[0] : null) : f[0].value;
     return TABS.indexOf(v) >= 0 ? v : null;
   }
   function url(c, v) {
+    if (NOM.indexOf(c) >= 0) {
+      var q = new URLSearchParams(location.search), nf = filters().filter(function (x) { return ["DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY"].indexOf(x.col) < 0; });
+      nf.push({ col: "DIVISION", op: "in", value: v === "KIDS" ? ["KIDS", "Kids"] : [v] });
+      q.set("f", JSON.stringify(nf)); q.delete("page");
+      return "/masters/view/" + c + "?" + q.toString();
+    }
     var gm = GM.indexOf(c) >= 0, i = (gm ? GM : APP).indexOf(c), to = v === "GM", p = new URLSearchParams(location.search);
     var fl = filters().filter(function (x) { return x.col !== "DIV" && x.col !== "SUB_DIV" && x.col !== "MAJ_CAT" && (gm === to || x.col !== "GAP_TYPE"); });
     if (!to) fl.push({ col: "DIV", op: "eq", value: v });
@@ -5026,7 +5038,7 @@
     document.head.appendChild(st);
   }
   function latestFirst(c) {   // true = address changed, the page reloads the rows
-    if (!c) { seen = null; return false; }
+    if (!c || NOM.indexOf(c) >= 0) { seen = null; return false; }
     var first = !seen, p = new URLSearchParams(location.search), s = p.get("sort"), tab = p.get("tab");
     if (tab && tab !== "data") return false;
     seen = c;
@@ -5048,9 +5060,11 @@
     if (old) old.remove();
     var d = document.createElement("div"), cur = current(c);
     d.className = "rsatab"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", "Division");
+    var nom = NOM.indexOf(c) >= 0;
     TABS.forEach(function (v) {
+      if (nom && v === "GM") return;
       var a = document.createElement("a");
-      a.href = url(c, v); a.textContent = v; a.title = v + (v === "KIDS" ? " - variant articles" : " - generic articles"); a.setAttribute("data-rsatab", v);
+      a.href = url(c, v); a.textContent = v; a.title = nom ? v + " - nominated articles" : v + (v === "KIDS" ? " - variant articles" : " - generic articles"); a.setAttribute("data-rsatab", v);
       if (cur === v) a.setAttribute("aria-current", "true");
       d.appendChild(a);
     });
@@ -5182,6 +5196,36 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && full) setFull(false); });
   document.addEventListener("mousedown", function (e) { if (open && !(e.target.closest && e.target.closest(".ath"))) { open = false; schedule(); } });
   new MutationObserver(function () { if (rid() || document.querySelector(".afv,.ath")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+/* 23. NOMINATED ARTICLE reports: dashboard flag filters stay hidden (2026-12-23, user, MDM). A figure of the 1_LINER / GAP DASHBOARD opens the report
+   with a flag filter (IS_TD, IS_MTD, IS_FAB_IN_MASTER ...). The filter still works and the rows are the figure's articles; only its chip is not drawn.
+   Chips are in the order of ?f=. Filters the user sets on normal columns keep their chip. */
+(function () {
+  "use strict";
+  var RX = /^\/masters\/view\/mdm-(nominated-article|nom-art-gap|nom-art-gap-atr)\/?$/, queued = false;
+  function apply() {
+    queued = false;
+    var on = RX.test(location.pathname), f = [], p = new URLSearchParams(location.search);
+    if (on) { try { f = JSON.parse(p.get("f") || "[]"); } catch (e) { f = []; } }
+    if (!Array.isArray(f)) f = [];
+    if (!document.getElementById("nomflag-css")) {
+      var st = document.createElement("style"); st.id = "nomflag-css"; st.textContent = "[data-nomflag]{display:none !important}"; document.head.appendChild(st);
+    }
+    var x = document.querySelectorAll('main button[aria-label^="Remove filter on"]'), want = [];
+    if (on && x.length === f.length) {
+      for (var i = 0; i < x.length; i++) if (/^IS_/.test(f[i].col)) want.push(x[i].parentElement);
+      if (want.length && want.length === f.length && !p.get("q")) {   // nothing else to clear
+        document.querySelectorAll("main .toolbar button").forEach(function (b) { if (b.textContent.trim() === "Clear all") want.push(b); });
+      }
+    }
+    document.querySelectorAll("[data-nomflag]").forEach(function (e) { if (want.indexOf(e) < 0) e.removeAttribute("data-nomflag"); });
+    want.forEach(function (e) { if (!e.hasAttribute("data-nomflag")) e.setAttribute("data-nomflag", "1"); });
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 30); } }
+  new MutationObserver(function () { if (RX.test(location.pathname) || document.querySelector("[data-nomflag]")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener("popstate", schedule);
   schedule();
 })();
