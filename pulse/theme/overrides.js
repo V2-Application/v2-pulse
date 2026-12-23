@@ -3345,7 +3345,7 @@
       ".mtf .ft button{border:1px solid var(--border,#cbd5e1);border-radius:6px;padding:2px 10px;background:transparent;cursor:pointer;font:inherit;color:inherit}.mtf .ft button.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}" +
       ".mtf .muted{color:var(--text-2,#64748b);font-size:11px}.mtf .clr{border:0;background:transparent;color:#1d4ed8;cursor:pointer;font:inherit;text-decoration:underline}" +
       ".mtf .fv{margin-left:auto;padding:5px 12px;border-radius:8px;border:1px solid var(--brand);background:var(--surface,#fff);color:var(--brand);font:600 12px/1.2 inherit;cursor:pointer}.mtf .fv:hover{background:var(--brand);color:#fff}" +
-      "body:not(.pv-full):has(.mtf.art .fv) #pv-full-btn{display:none !important}body.pv-full .mtf .fv{display:none}" +
+      "body:not(.pv-full):has(.mtf.art .fv) #pv-full-btn{display:none !important}body.pv-full .mtf .fv,.rsatab ~ .mtf .fv{display:none}" +
       "body.pv-full .mtf.art{margin:44px 6px 6px !important}body.pv-full .rsatab ~ .mtf.art{margin-top:0 !important}body.pv-full .mtf.art ~ .pv-full-tools{margin-top:6px !important}" +
       "body.pv-full .mtf.art ~ .card .pv-full-scroll{height:calc(100vh - 200px) !important;max-height:calc(100vh - 200px) !important}" +
       "body.pv-full .rsatab ~ .mtf.art ~ .card .pv-full-scroll{height:calc(100vh - 246px) !important;max-height:calc(100vh - 246px) !important}";
