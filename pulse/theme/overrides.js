@@ -3162,7 +3162,7 @@
   function keep(el) {
     if (el.id && /^(pv-full-|pf-)/.test(el.id) || el.tagName === "SCRIPT" || el.tagName === "STYLE") return true;
     if (el.classList.contains("mtf") && el.classList.contains("art")) return true;   /* TIME / PRODUCT HIERARCHY bar of the article reports */
-    if (el.classList.contains("rsatab")) return true;   /* RNG SEG tabs MENS / LADIES / KIDS / GM stay */
+    if (el.classList.contains("rsatab") || el.classList.contains("fnav")) return true;   /* RNG SEG tabs MENS / LADIES / KIDS / GM stay */
     /* table options bar (search / Filter / S M L / Columns) stays (user 24-Nov) */
     if (el.classList.contains("toolbar") && el.querySelector('input[type="search"], [aria-label="Row density"]')) return true;
     /* never hide pop-ups: filter / columns panels, dialogs, drawers */
@@ -3347,10 +3347,13 @@
       ".mtf .ft button{border:1px solid var(--border,#cbd5e1);border-radius:6px;padding:2px 10px;background:transparent;cursor:pointer;font:inherit;color:inherit}.mtf .ft button.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}" +
       ".mtf .muted{color:var(--text-2,#64748b);font-size:11px}.mtf .clr{border:0;background:transparent;color:#1d4ed8;cursor:pointer;font:inherit;text-decoration:underline}" +
       ".mtf .fv{margin-left:auto;padding:5px 12px;border-radius:8px;border:1px solid var(--brand);background:var(--surface,#fff);color:var(--brand);font:600 12px/1.2 inherit;cursor:pointer}.mtf .fv:hover{background:var(--brand);color:#fff}" +
-      "body:not(.pv-full):has(.mtf.art .fv) #pv-full-btn{display:none !important}body.pv-full .mtf .fv,.mtf:has(~ .rsatab) .fv{display:none}" +
-      "body.pv-full .mtf.art{margin:44px 6px 6px !important}body.pv-full .mtf.art ~ .rsatab{margin-top:0 !important}body.pv-full .mtf.art ~ .pv-full-tools{margin-top:6px !important}" +
+      "body:not(.pv-full):has(.mtf.art .fv) #pv-full-btn{display:none !important}body.pv-full .mtf .fv,.rsatab .mtf .fv{display:none}" +
+      "body.pv-full .mtf.art:not(.intab){margin:44px 6px 6px !important}body.pv-full .mtf.art ~ .pv-full-tools{margin-top:6px !important}" +
       "body.pv-full .mtf.art ~ .card .pv-full-scroll{height:calc(100vh - 200px) !important;max-height:calc(100vh - 200px) !important}" +
-      "body.pv-full .mtf.art ~ .rsatab ~ .card .pv-full-scroll{height:calc(100vh - 246px) !important;max-height:calc(100vh - 246px) !important}";
+      ".mtf.art .dbtn{background:#dcfce7;border-color:#86efac;color:#14532d}.mtf.art .dbtn .muted{color:#166534}.mtf.art .dbtn:hover,.mtf.art .dbtn.on{background:#bbf7d0}.mtf.art .dbtn.on{border-color:#16a34a;box-shadow:0 0 0 1px #16a34a}" +
+      ".mtf.intab{flex:1;border:0;background:transparent;padding:0;margin:0 0 5px 10px}" +
+      "body.pv-full .fnav{margin:44px 6px 6px !important}body.pv-full .fnav ~ .pv-full-tools{margin-top:6px !important}" +
+      "body.pv-full .fnav ~ .card .pv-full-scroll{height:calc(100vh - 196px) !important;max-height:calc(100vh - 196px) !important}";
     document.head.appendChild(st);
   }
 
@@ -3443,11 +3446,17 @@
         }
       });
       old.addEventListener("input", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-q")) { UI.q = e.target.value; clearTimeout(qT); qT = setTimeout(paintList, 250); } });
-      document.addEventListener("mousedown", function (e) { if (UI.open && !(e.target.closest && e.target.closest(".mtf.grid"))) { UI.open = null; paint(); } });
+      if (!UI.bound) document.addEventListener("mousedown", function (e) { if (UI.open && !(e.target.closest && e.target.closest(".mtf.grid"))) { UI.open = null; paint(); } });
+      UI.bound = true;
     }
     old.classList.toggle("art", !!cfg.art);
     var tl = cfg.art && document.querySelector('main [role="tablist"]');
-    if (tl) { anchor = tl; parent = tl.parentNode; }   // article reports: above the tabs (user 23-Dec)
+    // article reports (user 23-Dec): in the row of the report's own tabs, beside the last tab; no such tabs = above Data / Columns / About
+    var row = cfg.art && document.querySelector("main .rsatab, main .fnav");
+    if (!row && /^mdm-(rsa-|focus-ref$)/.test(code) && tl) return;   // the tab row is on its way
+    if (row) { parent = row; anchor = row.querySelector(":scope > button"); }
+    else if (tl) { anchor = tl; parent = tl.parentNode; }
+    old.classList.toggle("intab", !!row);
     if (!(old.parentNode === parent && old.nextSibling === anchor)) parent.insertBefore(old, anchor);
     var key = code + "|" + location.search + "|" + (UI.open || "");
     if (old.getAttribute("data-k") === key) return;
@@ -3958,6 +3967,7 @@
     if (!tl || (tab && tab !== "data")) { if (old) old.remove(); return; }
     var sig = location.pathname + location.search;
     if (old && old.getAttribute("data-sig") === sig && old.previousElementSibling === tl) return;
+    var mtf = old && old.querySelector(".mtf");   // TIME / PRODUCT HIERARCHY (section 16) moves into the new row
     if (old) old.remove();
     var d = document.createElement("div"), cur = level();
     d.className = "fnav"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", "REF level");
@@ -3968,6 +3978,7 @@
       if (cur === v) a.setAttribute("aria-current", "true");
       d.appendChild(a);
     });
+    if (mtf) d.appendChild(mtf);
     tl.parentNode.insertBefore(d, tl.nextSibling);
   }
   function heads(tb) {
@@ -5035,9 +5046,9 @@
     st.textContent = ".rsatab{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;margin:4px 0 12px;border-bottom:2px solid var(--brand)}" +
       ".rsatab a{font-weight:700;font-size:14px;text-decoration:none;padding:8px 18px;border:1px solid var(--border,#d5dbe5);border-bottom:0;border-radius:8px 8px 0 0;color:var(--text);background:var(--brand-soft)}" +
       ".rsatab a:hover{color:var(--brand)}.rsatab a[aria-current]{background:var(--brand);border-color:var(--brand);color:#fff}" +
-      ".rsatab button{margin:0 0 5px auto;padding:6px 12px;border-radius:8px;border:1px solid var(--brand);background:var(--surface);color:var(--brand);font:600 13px/1.2 inherit;cursor:pointer}" +
-      ".rsatab button:hover{background:var(--brand);color:#fff}" +
-      "body:not(.pv-full):has(.rsatab) #pv-full-btn{display:none !important}body.pv-full .rsatab button{display:none}" +
+      ".rsatab>button{margin:0 0 5px auto;padding:6px 12px;border-radius:8px;border:1px solid var(--brand);background:var(--surface);color:var(--brand);font:600 13px/1.2 inherit;cursor:pointer}" +
+      ".rsatab>button:hover{background:var(--brand);color:#fff}" +
+      "body:not(.pv-full):has(.rsatab) #pv-full-btn{display:none !important}body.pv-full .rsatab>button{display:none}" +
       "body.pv-full .rsatab{margin:44px 6px 6px !important}body.pv-full .rsatab ~ .pv-full-tools{margin-top:6px !important}" +
       "body.pv-full .rsatab ~ .card .pv-full-scroll{height:calc(100vh - 196px) !important;max-height:calc(100vh - 196px) !important}";
     document.head.appendChild(st);
@@ -5062,6 +5073,7 @@
     css();
     var sig = location.pathname + location.search;
     if (old && old.getAttribute("data-sig") === sig && old.previousElementSibling === tl) return;
+    var mtf = old && old.querySelector(".mtf");   // TIME / PRODUCT HIERARCHY (section 16) moves into the new row
     if (old) old.remove();
     var d = document.createElement("div"), cur = current(c);
     d.className = "rsatab"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", "Division");
@@ -5073,6 +5085,7 @@
       if (cur === v) a.setAttribute("aria-current", "true");
       d.appendChild(a);
     });
+    if (mtf) d.appendChild(mtf);
     var fb = document.createElement("button");
     fb.type = "button"; fb.textContent = "\u26F6 FULL VIEW"; fb.title = "Show only the table on the full page. EXIT FULL VIEW or Esc brings this view back.";
     fb.addEventListener("click", function () { var x = document.getElementById("pv-full-btn"); if (x) x.click(); });
