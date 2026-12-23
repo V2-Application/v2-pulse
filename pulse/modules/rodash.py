@@ -165,6 +165,13 @@ SQL["sdress"] = ("ST_CD", "with m as (select max(REPORT_DATE) L from (select REP
     ", ".join("sum(coalesce(%s, 0)) MTD_%s" % (f, f) for f in ("PRES", "IN_UNIF", "WO_UNIF", "MG_IN_UNIF")) +
     ", max(iff(REPORT_DATE = m.L, FILLED_ECODE, null)) E, max(iff(REPORT_DATE = m.L, FILLED_NAME, null)) EN, max(iff(REPORT_DATE = m.L, FILLED_DESIG, null)) ED"
     " from " + SDRESS + ", m where REPORT_DATE between date_trunc('month', m.L) and m.L and %s group by ST_CD")
+# 23-Dec-2026 (user) STAFF DRESS card = one card, all to date (no TD / MTD): the retail app Staff Dress module (PULSE.V_STAFF_DRESS_LINES,
+# copied every 2 hours; the STAFF DRESS DETAILS report, sdressx.py). Per store: GOT = staff rows received anything (a store with GOT > 0 has
+# filled), received / budget summer, winter and blazer. "sdress" above (the attendance checklist dress answers) stays for the old figures.
+SQL["sdressm"] = ("upper(trim(STORE_CODE))", "select upper(trim(STORE_CODE)) ST, to_varchar(max(_LOADED_AT)) L,"
+                  " count_if(coalesce(SUMMER_ACT, 0) + coalesce(WINTER_ACT, 0) + coalesce(BLAZER_ACT, 0) > 0) GOT, " + ", ".join(
+    "sum(coalesce(%s_%s, 0)) %s_%s" % (g, k, g[0], k) for g in ("SUMMER", "WINTER", "BLAZER") for k in ("BGT", "ACT")) +
+    " from V2RETAIL.PULSE.V_STAFF_DRESS_LINES where %s group by 1")
 # 22-Dec-2026 BARCODE ISSUE card (Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE, bci.py): retail app Barcode Issue requests, PULSE.V_BARCODE_ISSUE
 # (copied every 2 hours, snowflake/barcode-issue). Requests by the IST day raised, as the app's Reports page: TD = today IST, MTD = the 1st to today.
 # Per period: T total, NBC / WBC / BIL by issue type, and the request's step now (SM / LP / AUD / PAS / INV / CLO / RET / REJ).
@@ -188,7 +195,7 @@ SQL["miss"] = ("upper(trim(C004))", "with m as (select max(try_to_date(C002, 'DD
     "count_if(D = m.L and %s) TD_%s, count_if(%s) MTD_%s" % (c, f, c, f) for f, c in _MISS_F) +
     " from t, m where D between date_trunc('month', m.L) and m.L and %s group by 1, 2")   # 23-Dec-2026: a row per store and SUB CAT (card tab)
 SQL["active"] = ("upper(trim(ST_CD))","select upper(trim(ST_CD)) ST, max(upper(trim(ST_STATUS))) S from " + STM + " where %s group by 1")
-KEYS = {"miss": "ST", "bci": "STORE_CODE", "sdress": "ST_CD", "trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
+KEYS = {"sdressm": "ST", "miss": "ST", "bci": "STORE_CODE", "sdress": "ST_CD", "trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
 ACCESS = {"mrst": (MRST, "MRST one liner"), "cart": (CART, "C-article report"), "trf0617": (CART, "C-article report"), "cstr": (CART, "C-article report"), "ssn": (HERO, "hero sales report"),
           "prd0005": (PRD5, "store 0005 PRD report"), "grts": (PRD5, "store 0005 PRD report"), "joined": (EMP, "HR employee master"), "stock": (INV, "MIS stock report"),
           "v01": (V01, "V01 pending report"), "v02": (INV, "MIS stock report"), "v02s": (INV, "MIS stock report")}
