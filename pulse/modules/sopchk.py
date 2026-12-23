@@ -355,6 +355,8 @@ class Pack:
 
     def _src(self, s, d):
         t = "%s%s%s" % (DB, s["table"], "_H" if d else "")
+        if s.get("hier_join"):
+            return _hier_join(t, s, self.spec)
         if s.get("ydfill"):   # EMP WISE: YD STATUS filled from that day's attendance when the build left it blank
             return _eyn_emp_filled(t, d)
         if s.get("yd"):   # 2026-12-21 user: YD STATUS (attendance) on the designation sheets too, from EMP WISE by EMP-CD (same report date)
@@ -784,6 +786,30 @@ class Pack:
             for rpt, fid in placed.items():
                 cur.execute("delete from nav.item i using nav.folder f where f.id = i.folder_id and i.report_id = %s"
                             " and i.folder_id <> %s and f.tree = %s", (rpt, fid, tree))
+
+
+# 23-Dec-2026 (user, CCTV MONITORING REPORT: "for hierarchy first of all display territory code, territory name, zone code, zone name,
+# cluster code, cluster name" - in all sheets): a sheet with "hier_join": {"by": "store" | "zone" | "cluster", "col": "C004"} gets
+# H1..H6 = territory code / name, zone code / name, cluster code / name from the pack's "hier_src" store view (columns ST, ZONE, ZM,
+# REGION, RM, AREA, CM: CCTVX_STORES, the Retail Ops hierarchy - there ZONE holds the territory, REGION the zone, AREA the cluster).
+# A zone-wise sheet has no cluster (H5 / H6 blank). When H1 is the sheet's first column, a TOTAL row (no place) shows its own label
+# there, so TOTAL / TTL rows are still found by their first column.
+_HIER_BY = {
+    "store": "select ST K, ZONE H1, ZM H2, REGION H3, RM H4, AREA H5, CM H6 from %s",
+    "zone": "select REGION K, any_value(ZONE) H1, any_value(ZM) H2, REGION H3, any_value(RM) H4, null H5, null H6 from %s"
+            " where REGION is not null group by REGION",
+    "cluster": "select AREA K, any_value(ZONE) H1, any_value(ZM) H2, any_value(REGION) H3, any_value(RM) H4, AREA H5, any_value(CM) H6"
+               " from %s where AREA is not null group by AREA",
+}
+
+
+def _hier_join(t, s, spec):
+    hj = s["hier_join"]
+    hs = _HIER_BY[hj["by"]] % (DB + spec["hier_src"])
+    first = s["columns"][0]["col"] == "H1"
+    h1 = ("iff(h.K is null and upper(trim(to_varchar(x.C001))) in ('TOTAL', 'TTL', 'SUB TOTAL'), x.C001, h.H1)" if first else "h.H1")
+    return ("(select x.*, %s H1, h.H2, h.H3, h.H4, h.H5, h.H6 from %s x left join (%s) h on h.K = upper(trim(to_varchar(x.%s)))) t"
+            % (h1, t, hs, hj["col"]))
 
 
 def _eyn_emp_filled(t, d):

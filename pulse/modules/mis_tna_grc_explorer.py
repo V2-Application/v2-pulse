@@ -301,6 +301,10 @@ P1_GAPS = [
     # 4 or more), any status; same rule and ranges as DX above, own token for the new report; deploy/tna_gap_po_del_ext_3t.sql
     ("DE", "delext3t", "> 3", "r.DELIVERY_COUNT > 3", "r.DELIVERY_COUNT",
      [("4-5 TIMES", 5), ("6-8 TIMES", 8), ("ABOVE 8 TIMES", None)]),
+    # 23-Dec-2026 (B&M > T&A): PO DELIVERY OVER AGING > 1 DAYS - EX-FACTORY-DEL DT more than 1 day before the report date
+    # (literal "> 1", from day 2), any status; deploy/tna_gap_po_del_over_aging_1d.sql
+    ("DV", "delovr1d", "> 1", "DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.AS_OF) > 1", "DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.AS_OF)",
+     [("2-3 DAYS", 3), ("4-7 DAYS", 7), ("ABOVE 7 DAYS", None)]),
 ]
 
 

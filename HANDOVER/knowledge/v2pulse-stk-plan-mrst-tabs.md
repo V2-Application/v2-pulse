@@ -110,3 +110,11 @@ Excel (sheets DIV, SUB_DIV): CONT% = row / SUMIFS(store) for BGT sale V, MTD sal
   query on X-Small); the view stays the fallback until a build has made the column.
 - mis_stk_plan_div `_source(ready, keys)` (Nikhil, 22-Dec): the V_RPT_DISPLAY_GAP LYSP join runs only for shown LYSP columns;
   `_NO_DGAP` lists the LYSP columns that come from STMJ_EXP itself (LYSP SALE-Q, CONT% LYSP SALE-Q, LYSP SSN / MTH sale).
+
+## Tab hierarchy + empty floors (23-Dec-2026)
+- User: "each tab contains the previous tabs' hierarchy, never a later tab's". Levels: ONE LINER = ST; ST DIV = ST, DIV;
+  ST FL DIV = ST, FL, DIV; ST FL SUBDIV = ST, FL, DIV, SUB DIV; ST-SSN = ST, FL, DIV, SUB DIV, SSN; ST_MAJCAT = all + MAJ CAT.
+  A tab with FL uses the floor engine (`-fl` API). ST FL SUBDIV / ST-SSN saved state key bumped to `.x6`.
+- Floor (STK_FLR) = SP Live (V_PLN_LAYOUT, report month) floor of the store x maj-cat; missing -> the floor the store's
+  sub-division mostly sits on in SP Live, else its division's ("NA" not copied); else 'NOT IN SP' (divisions not in the
+  space plan - FA, MKT_GIFT, FA_CO, SSNL - and stores with no SP Live). Dec-2026: 65% -> 91% of rows with a real floor.
