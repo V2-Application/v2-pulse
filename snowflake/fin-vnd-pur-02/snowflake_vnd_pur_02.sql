@@ -99,9 +99,11 @@ begin
 end;
 $$;
 
--- V2Pulse reads this (plain select; the procedure swaps the GOLD table under the name)
+-- V2Pulse reads this (plain select; the procedure swaps the GOLD table under the name).
+-- RPT_DATE (2026-12-23 fix): the one date filter of the report. V2Pulse keeps a picked filter when the viewer changes
+-- page, so a GRC DT filter from the VND pages emptied the ledger tabs. RPT_DATE = GRC DT on DW rows, PI DT on LEDGER rows.
 create or replace view V2RETAIL.PULSE.V_FIN_VND_PUR_02 copy grants as
-  select * from V2RETAIL.GOLD.MIS_VND_PUR_02;
+  select g.*, iff(g.KIND = 'LEDGER', g.PI_DT, g.GRC_DATE) as RPT_DATE from V2RETAIL.GOLD.MIS_VND_PUR_02 g;
 grant select on view V2RETAIL.PULSE.V_FIN_VND_PUR_02 to role PULSE_SVC_ROLE;
 
 create or replace task V2RETAIL.GOLD.T_PULSE_VND_PUR_02
