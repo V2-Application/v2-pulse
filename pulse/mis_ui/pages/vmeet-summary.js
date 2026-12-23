@@ -5,7 +5,7 @@
 // 23-Dec-2026 (Pinku: "same like create this in one liner and this is detailed"): this page is the folder's ONE LINER (cards + division
 // grid); the full meeting list is NEXT 7 DAYS VENDOR MEETING - DETAILED (/mis/vmeet-7d-report, explorer grid, stmj-explorer.js).
 // Filters DIV / SUB DIV / PERSON TO MEET / TYPE / STATUS as Excel-style searchable checklists (23-Dec-2026, user: "use filter"):
-// a button per filter in the bar, ▾ on the DIV / SUB DIV grid headings, chips to remove; Excel (grid + list). Server pulse/modules/mis_vmeet.py (GET /api/v1/mis/vmeet-summary,
+// a button per filter in the bar, a filter row under the grid's Total row (DIV / SUB DIV), chips to remove; Excel (grid + list). Server pulse/modules/mis_vmeet.py (GET /api/v1/mis/vmeet-summary,
 // /xlsx). Shown inside its report page (?embed=1). Own class prefix vms-.
 (function () {
   "use strict";
@@ -23,7 +23,10 @@
       ".vms-fbtn{display:inline-flex;gap:6px;align-items:center;max-width:260px;padding:4px 8px;border:1px solid #9aa4b2;border-radius:4px;background:#fff;font:inherit;font-size:12px;cursor:pointer}",
       ".vms-fbtn b{color:#1F3864}.vms-fbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#374151}.vms-fbtn.on{border-color:#2563EB;background:#EFF6FF}.vms-fbtn.on span{color:#1d4ed8;font-weight:700}",
       ".vms-h{display:flex;align-items:center;gap:6px;justify-content:space-between}",
-      ".vms-fb{border:1px solid #9aa4b2;background:#fff;border-radius:3px;cursor:pointer;font-size:10px;line-height:1;padding:2px 4px;color:#1F3864}.vms-fb.on{background:#2563EB;color:#fff;border-color:#2563EB}",
+      ".vms-tbl tr.frow td{background:#fff;padding:2px 3px}.vms-tbl tr.frow td.fz{background:#F8FAFC}",
+      ".vms-fcell{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:90px;box-sizing:border-box;border:1px solid #9aa4b2;border-radius:3px;background:#fff;padding:1px 4px;cursor:pointer;font:inherit;font-size:11px;color:#6b7280}",
+      ".vms-fcell span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px;text-align:left}",
+      ".vms-fcell.on{border-color:#2563EB;background:#EFF6FF;color:#1d4ed8;font-weight:700}",
       ".vms-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px;font-size:12px}",
       ".vms-chip{display:inline-flex;gap:6px;align-items:center;background:#DBEAFE;color:#1d4ed8;border-radius:12px;padding:2px 4px 2px 10px}",
       ".vms-chip button{border:0;background:transparent;color:#1d4ed8;cursor:pointer;font-size:14px;line-height:1}",
@@ -133,10 +136,18 @@
         if (k === "status") return st.status === "ALL" ? "All" : st.status === DEF_ST ? "Confirmed + Pending" : st.status.split("|").join(", ");
         return st[k] ? st[k].split("|").join(", ") : "All";
       }
-      function hth(text, k) {
-        var b = el("button", { type: "button", "class": "vms-fb" + (st[k] ? " on" : ""), text: "▾", title: "Filter " + text, "aria-label": "Filter " + text });
+      // filter row under the Total row (23-Dec-2026, user: "use filter below total new row"), like the explorer grids' filter row
+      function fcell(text, k) {
+        var b = el("button", { type: "button", "class": "vms-fcell" + (st[k] ? " on" : ""), title: "Filter " + text + ": " + fLabel(k), "aria-label": "Filter " + text },
+          [el("span", { text: st[k] ? fLabel(k) : "" }), el("b", { text: "▾" })]);
         b.addEventListener("click", function (e) { e.stopPropagation(); pickFilter(b, k, text); });
-        return el("th", { rowspan: 2, "class": "l" }, el("div", { "class": "vms-h" }, [el("span", { text: text }), b]));
+        return el("td", { "class": "l" }, b);
+      }
+      function filterRow() {
+        var tr = el("tr", { "class": "frow" });
+        tr.appendChild(fcell("DIV", "div")); tr.appendChild(fcell("SUB DIV", "sub"));
+        tr.appendChild(el("td", { colspan: 3 * (data.days.length + 1), "class": "fz" }));
+        return tr;
       }
       function chips() {
         var box = el("div", { "class": "vms-chips" });
@@ -193,8 +204,8 @@
         head(gridSec, "Division Wise · Next 7 Days", n(t0.c) + " confirmed · " + n(t0.p) + " pending · " + dayLab(data.days[0]) + " to " + dayLab(data.days[data.days.length - 1]));
         var t = el("table", { "class": "vms-tbl" }), h1 = el("tr"), h2 = el("tr"), b = el("tbody");
         var ch = chips(); if (ch) gridSec.appendChild(ch);
-        h1.appendChild(hth("DIV", "div"));
-        h1.appendChild(hth("SUB DIV", "sub"));
+        h1.appendChild(el("th", { text: "DIV", rowspan: 2, "class": "l" }));
+        h1.appendChild(el("th", { text: "SUB DIV", rowspan: 2, "class": "l" }));
         data.days.forEach(function (d, i) {
           h1.appendChild(el("th", { text: (i === 0 ? "TODAY · " : "") + dayLab(d), colspan: 3, "class": i === 0 ? "today" : "day" }));
           [["CONF", "cf"], ["PEND", "pd"], ["TTL", ""]].forEach(function (x) { h2.appendChild(el("th", { text: x[0], "class": x[1] })); });
@@ -214,6 +225,7 @@
           g.d.forEach(function (x, i) { tr.appendChild(cnt(x.c, gg, i, "c", "cf")); tr.appendChild(cnt(x.p, gg, i, "p", "pd")); tr.appendChild(cnt(x.n, gg, i, "n", "tt")); });
           tr.appendChild(cnt(g.t.c, gg, "t", "c", "cf")); tr.appendChild(cnt(g.t.p, gg, "t", "p", "pd")); tr.appendChild(cnt(g.t.n, gg, "t", "n", "tt"));
           b.appendChild(tr);
+          if (g.lvl === "total") b.appendChild(filterRow());
         });
         if (data.grid.length === 1) b.appendChild(el("tr", {}, el("td", { colspan: 2 + 3 * (data.days.length + 1), "class": "l z", text: "No meetings in the next 7 days for these filters." })));
         t.appendChild(b);
