@@ -544,20 +544,24 @@ router_fl = ENGINE_FL.router
 # layout (PULSE.STKPLN_DIV_C<n>_CONFIG, made on the first save) and its own presets (..._CONFIG_VIEWS). Until a MIS admin saves
 # a copy's own layout, it opens with CURRENT MRST's (saved or default) - a later change there then shows in the copy too.
 # Pages /mis/stk-plan-mrst-gap-c<n> (pages/stmj-explorer.js), library cards deploy/add_current_mrst_copies.sql.
-N_COPIES = 10
+N_COPIES = 14
+# copy numbers served: 1 .. 10, 13, 14 (11 / 12 are library cards of someone else's, not built here)
+COPY_NS = list(range(1, 11)) + [13, 14]
 # 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in pages/stmj-explorer.js)
 # 23-Dec-2026: divisions left out of the rows and store totals - EXCL_DIV (CURRENT MRST and every copy), see above
-COPY_EXCL_DIV = {n: EXCL_DIV for n in range(1, N_COPIES + 1)}
+COPY_EXCL_DIV = {n: EXCL_DIV for n in COPY_NS}
 COPY_NAMES = {1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL",
-              9: "MRDC - BGT VS AUTO / MODEL < 70%", 10: "MRDC - BGT VS AUTO / MODEL > 130%"}
+              9: "MRDC - BGT VS AUTO < 70%", 10: "MRDC - BGT VS AUTO > 130%",
+              13: "MRDC - BGT VS MODEL < 70%", 14: "MRDC - BGT VS MODEL > 130%"}
 
 
 # 23-Dec-2026 (user: "add new report <70 and >130 ... does not change previous report, other links"; links: library reports
-# pln-current-mrst-copy-9 / -10; then "I want <70 1st and >130 2nd"): copy 9 = MRDC < 70% (GAP only when BGT is below 70% of
-# the other figure), copy 10 = MRDC > 130% (GAP only above 130%), both with the extra columns of _gap_extra. Copies 3 / 4 (MRDC
-# - BGT VS AUTO / MODEL) unchanged. Until a MIS admin saves their own layout they open with copy 3's layout plus those columns.
-# (layout copy, side): side "lt" / "gt" = one side only, "both" = either side.
-GAP_COPIES = {9: (3, "lt"), 10: (3, "gt")}
+# pln-current-mrst-copy-9 / -10; then "I want 4 reports - MRDC - BGT VS AUTO < 70%, > 130%, MRDC - BGT VS MODEL < 70%, > 130%"):
+# copies 9 / 10 = MRDC - BGT VS AUTO < 70% / > 130%, copies 13 / 14 = MRDC - BGT VS MODEL < 70% / > 130% - GAP only when BGT is
+# below 70% (lt) / above 130% (gt) of the other figure, with the extra columns of _gap_extra. Copies 3 / 4 (MRDC - BGT VS AUTO /
+# MODEL) unchanged. Until a MIS admin saves their own layout they open with copy 3's (AUTO) / 4's (MODEL) layout plus those
+# columns. (layout copy, side): side "lt" / "gt" = one side only, "both" = either side.
+GAP_COPIES = {9: (3, "lt"), 10: (3, "gt"), 13: (4, "lt"), 14: (4, "gt")}
 
 
 def _place_extra(cfg, cm):
@@ -619,5 +623,5 @@ def _copy_engine(n, floor):
         file_stem="".join(ch if ch.isalnum() else "_" for ch in COPY_NAMES.get(n, f"CURRENT MRST {n}")).replace("___", "_"), rebuild=None, link_source=False)
 
 
-COPIES = {n: (_copy(n, False), _copy(n, True)) for n in range(1, N_COPIES + 1)}
+COPIES = {n: (_copy(n, False), _copy(n, True)) for n in COPY_NS}
 routers_copies = [e.router for pair in COPIES.values() for e in pair]
