@@ -96,7 +96,13 @@ def _source(ready, keys=None, excl_div=()):
     # inner: the rows + season, floor, LYSP (split over a key's rows) and model MBQ; outer: the store's totals (Snowflake
     # cannot nest one window function inside another)
     inner = (
-        "SELECT t.*, NULLIF(TRIM(sp.SP_FL), '') AS STK_FLR, sp.SP_INST AS SDH_FL_INST, NULLIF(TRIM(pm.SSN), '') AS STK_SSN,"
+        # 23-Dec-2026 (user: "fix empty floors"): a maj-cat missing from SP Live gets the floor its store's SUB-DIVISION mostly
+        # sits on in SP Live, else its DIVISION's ("NA" floors are not copied); still nothing (division not in the space plan,
+        # or a store with no SP Live) = 'NOT IN SP'. Dec-2026: plan alone 65% of rows, + fallback 91%, 1.8% of BGT fix left
+        "SELECT t.*, COALESCE(NULLIF(TRIM(sp.SP_FL), ''),"
+        " MODE(IFF(UPPER(TRIM(sp.SP_FL)) IN ('NA', ''), NULL, TRIM(sp.SP_FL))) OVER (PARTITION BY t.ST_CD, t.SUB_DIV),"
+        " MODE(IFF(UPPER(TRIM(sp.SP_FL)) IN ('NA', ''), NULL, TRIM(sp.SP_FL))) OVER (PARTITION BY t.ST_CD, t.DIV),"
+        " 'NOT IN SP') AS STK_FLR, sp.SP_INST AS SDH_FL_INST, NULLIF(TRIM(pm.SSN), '') AS STK_SSN,"
         + (" lg.FIX_LYSP / COUNT(*) OVER (PARTITION BY t.ST_CD, t.MAJ_CAT) AS SDH_LYSP_FIX,"
            " lg.MBQ_LYSP / COUNT(*) OVER (PARTITION BY t.ST_CD, t.MAJ_CAT) AS SDH_LYSP_MBQ," if lysp else
            " NULL::FLOAT AS SDH_LYSP_FIX, NULL::FLOAT AS SDH_LYSP_MBQ,") +
