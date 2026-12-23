@@ -279,7 +279,7 @@ class Pack:
                 rows, total, hnote = self._sql_page(s, key, ctx, q, flt, offset, srt, d, pick)
             else:
                 data, hnote = _hcut(s, _apply(s, self._data(s, key, ctx, d), q, flt), pick)
-                sub = _subtotal(s, data) if s["kind"] == "one" and not s.get("nosub") else None   # of the filtered stores, at every level ("nosub": a Retail Support SUMMARY tab, 16-Dec-2026)
+                sub = _subtotal(s, data) if (s["kind"] == "one" or s.get("sub")) and not s.get("nosub") else None   # of the filtered stores, at every level ("nosub": a Retail Support SUMMARY tab, 16-Dec-2026)
                 if lv:
                     data = _rollup(s, data, lv)
                     if sub:
@@ -769,7 +769,9 @@ class Pack:
             cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)"
                         " values (%s,%s,%s,%s,%s,'Data Platform','link',%s,%s,%s) on conflict (code) do update"
                         " set name = excluded.name, description = excluded.description, url = excluded.url, matrix = excluded.matrix returning id",
-                        (code, s.get("link_title") or s["title"], desc, "central" if self.tree == "central" else "department", self.owner, "%s?sheet=%s" % (self.page, s["key"]), [self.tag, "Excel"], matrix))
+                        (code, s.get("link_title") or s["title"], desc, "central" if self.tree == "central" else "department", self.owner,
+                         # "link_q" (23-Dec-2026, RETAIL INTERVIEW TRACKER): more of the link's query, e.g. view=one (app.js: only that tab row)
+                         "%s?sheet=%s%s" % (self.page, s["key"], "&" + s["link_q"] if s.get("link_q") else ""), [self.tag, "Excel"], matrix))
             rpt = cur.fetchone()["id"]
             placed[rpt] = fid
             cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (fid, rpt))
@@ -1656,8 +1658,14 @@ def seed(cur, rid=None):
     mis_vgrt_explorers.seed(cur)
     from . import bgvx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > BGV TRACKER REPORT (15-Dec-2026)
     bgvx.seed(cur)
+    from . import itrk   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW > RETAIL INTERVIEW TRACKER (22-Dec-2026)
+    itrk.seed(cur)
     from . import docgx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > DOCUMENT COLLECTION TRACKER (15-Dec-2026)
     docgx.seed(cur)
+    from . import bdsd   # BD > MASTER > SD REPORT + SD AREA MISMATCH GAP, territory / zone / region / store wise (22-Dec-2026)
+    bdsd.seed(cur)
+    from . import bdstore   # BD > MASTER / PROJECT / ISSUE TRACKER: the store-wise BD sheets, territory / zone / region / store wise (22-Dec-2026)
+    bdstore.seed(cur)
     from . import bmtt   # B&M > TASK TRACKER > TASK TRACKER - CURRENT STATUS REPORT (ASSIGNED BY RAM SIR) (16-Dec-2026)
     bmtt.seed(cur)
     try:   # Audit > AUDIT-COCKPIT: link to the CEO-style Audit Cockpit page (audit_cockpit.py), after the Audit folders exist
