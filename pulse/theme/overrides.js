@@ -2996,8 +2996,8 @@
    Link clicks open in the same tab, except photos; Ctrl / middle click = new tab. */
 (function () {
   var VERT = /^\/masters\/view\/mdm-app-vert-[a-z-]+(\/|$)/;
-  var A360 = /^\/masters\/view\/mdm-art360-one-liner(\/|$)/;
-  var NOPHOTO = /^\/masters\/view\/(mdm-gm-article-master|mdm-app-var-gap-atr|mdm-fab-art-gap-atr|mdm-nom-art-gap-atr|mdm-app-hh-h-gap-atr|mdm-app-vv-v-gap-atr|mdm-art360-gap-atr|mdm-art360-detailed)(\/|$)/;
+  var A360 = /^\/masters\/view\/mdm-art360-(one-liner|gap|gap-lines|gap-atr)(\/|$)/;   // 23-Dec-2026 (user): GAP + GAP ATR reports = same format and links as the 1_LINER
+  var NOPHOTO = /^\/masters\/view\/(mdm-gm-article-master|mdm-app-var-gap-atr|mdm-fab-art-gap-atr|mdm-nom-art-gap-atr|mdm-app-hh-h-gap-atr|mdm-app-vv-v-gap-atr|mdm-art360-detailed)(\/|$)/;
   var FAB_R2 = "https://pub-6d446c8877b540c49d306be2eedbf3b4.r2.dev/fabric_article/";
   var FG_IMG = "https://articlemaster.v2retail.net/";
   var queued = false;
