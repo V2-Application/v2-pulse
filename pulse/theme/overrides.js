@@ -217,17 +217,30 @@
                      ["/mis/ppt-oneliner", "gap_one"]];     // 17-Dec-2026 piyush: PPT TO PO - ONE LINER (B&M > PRESENTATION > PPT TO PO) on the Gap side
   // 23-Dec-2026 (user: "can we have the gap report against its report", Finance > COMMERCIAL): a gap report listed here is
   // drawn on the same row as its report (match = part of each link URL), when both are in the open folder's view.
-  // [gap, its report]. A folder with no pair in view keeps the plain column layout.
-  var GAP_PAIRS = [["/reports/dynamic/5fd00900-de12-4ded-bcaf-ee542e6af25b",    // VND-PUR GST INPUT GAP (PI PENDING / SHORT GRC / SHORT PI)
-                    "/reports/dynamic/c7f83058-5390-46b8-9bbb-3ade15209f79"]];  // 02-VND-PUR-DATE-WISE-INV-WISE-GST-INPUT
+  // [gap, its report]; a report may have several gaps (they stack in its row). A folder with no pair in view keeps the
+  // plain column layout.
+  var R = "/reports/dynamic/";
+  var GAP_PAIRS = [[R + "5fd00900-de12-4ded-bcaf-ee542e6af25b", R + "c7f83058-5390-46b8-9bbb-3ade15209f79"],   // VND-PUR GST INPUT GAP -> 02-VND-PUR-DATE-WISE-INV-WISE-GST-INPUT (COMMERCIAL)
+                   // 23-Dec-2026 (user: "pair the head cashier gap reports too"), Finance > REVENUE: the head cashier gaps beside
+                   // the report they are cut from, and each GAPS ONLY copy beside its full report
+                   [R + "49193b24-a6f7-407d-a2e0-28785d0e2a73", R + "60e0b879-c57a-41c6-987b-4013d5a7d79e"],   // AMT REC FROM CASHIER NOT POSTED -> 1.1-HEAD CASHIER
+                   [R + "0fee22e5-8b81-40f4-8b2b-0c8afb8db43c", R + "60e0b879-c57a-41c6-987b-4013d5a7d79e"],   // CLOSING BAL BGT VS COUNTED -> 1.1-HEAD CASHIER
+                   [R + "37eee43b-777b-4100-bb9f-f9444ef4d230", R + "60e0b879-c57a-41c6-987b-4013d5a7d79e"],   // SH&EX IN CASH COLLECTED -> 1.1-HEAD CASHIER
+                   [R + "f40ef96b-24c8-40d0-9812-33fb7be0145a", R + "4a38b001-7671-4fdf-8279-d157ed503ff5"],   // 1.2-CASHIER WISE-GAP RPT -> 1.2-CASHIER WISE-CASH-RPT
+                   [R + "057bea44-a69e-45b7-9536-671bb9560a2e", R + "4a38b001-7671-4fdf-8279-d157ed503ff5"],   // CASH PAID TO HC NOT POSTED -> 1.2-CASHIER WISE-CASH-RPT
+                   [R + "5975aa64-5f1f-4c6a-b83d-d3a310ea74bd", R + "4a38b001-7671-4fdf-8279-d157ed503ff5"],   // CASH SALES NOT POSTED -> 1.2-CASHIER WISE-CASH-RPT
+                   [R + "f072b675-780e-4dbe-930d-92d1d820905b", R + "a73d5d6f-0c75-42e1-b0ca-ff6416122bb4"],   // 1.5-ST-WISE-MOP-WISE-RPT - GAPS ONLY -> 1.5
+                   [R + "06a53ea8-feb9-4627-8bcd-e2d26474ce08", R + "e58f4eb1-9083-4333-abb2-95d75ed8d4ef"],   // 3.1-AXAPTA VS SAP-SALE-RPT - GAPS ONLY -> 3.1
+                   [R + "9d6425a2-8e50-4870-9bcb-faa917464c83", R + "bd429392-d7f3-40de-92f2-c6670dd1de68"]];  // 3.2-MOP VS SAP-SALE-RPT - GAPS ONLY -> 3.2
   // The plain layout as rows when a GAP_PAIRS gap report and its report are both in view: every column keeps its order
-  // packed from the top, a paired gap item moves to its report's row and the other items of its column fill the free
-  // rows. Returns one array of rows per column (null = empty cell), or null when no pair is in view.
+  // packed from the top, a paired gap item moves to its report's row (several stack there) and the other items of its
+  // column fill the rows whose cell is still empty. Returns per column one list of items per row, or null when no pair
+  // is in view.
   function pairedRows(cols) {
     var rowOf = {}, grid = cols.map(function () { return []; }), hit = false;
     [0, 1].forEach(function (n) {
       (cols[n] || []).forEach(function (x, r) {
-        grid[n][r] = x;
+        grid[n][r] = [x];
         GAP_PAIRS.forEach(function (p) { if (x.url && x.url.indexOf(p[1]) >= 0 && !(p[1] in rowOf)) rowOf[p[1]] = r; });
       });
     });
@@ -236,15 +249,16 @@
       (cols[n] || []).forEach(function (x) {
         var r = -1;
         GAP_PAIRS.forEach(function (p) { if (r < 0 && x.url && x.url.indexOf(p[0]) >= 0 && p[1] in rowOf) r = rowOf[p[1]]; });
-        if (r >= 0 && !grid[n][r]) { grid[n][r] = x; hit = true; } else rest.push(x);
+        if (r >= 0) { (grid[n][r] = grid[n][r] || []).push(x); hit = true; } else rest.push(x);
       });
       var r = 0;
-      rest.forEach(function (x) { while (grid[n][r]) r++; grid[n][r] = x; });
+      rest.forEach(function (x) { while (grid[n][r] && grid[n][r].length) r++; grid[n][r] = [x]; });
     });
     if (!hit) return null;
     var nr = Math.max.apply(null, grid.map(function (c) { return c.length; }));
-    return grid.map(function (c) { for (var r = 0; r < nr; r++) if (!c[r]) c[r] = null; return c; });
+    return grid.map(function (c) { for (var r = 0; r < nr; r++) if (!c[r]) c[r] = []; return c; });
   }
+
   function linkMatrix(it) {
     var u = String((it && it.url) || "");
     for (var k = 0; k < LINK_MATRIX.length; k++) if (u.indexOf(LINK_MATRIX[k][0]) >= 0) return MATRIX_KEYS.indexOf(LINK_MATRIX[k][1]);
@@ -588,19 +602,26 @@
       var grid = pairedRows(cols);
       if (!grid) return false;
       var last = cols.map(function () { return null; });
+      function label(text, blank) {   // a sub-folder's path above its first item, as in the plain layout
+        var lab = document.createElement("li");
+        lab.className = "pulse-mx-folder";
+        lab.textContent = blank ? "\u00A0" : text;
+        if (blank) lab.style.visibility = "hidden";   // keeps the row's first items level with a labelled cell beside
+        return lab;
+      }
       for (var r = 0; r < grid[0].length; r++) {
         var rr = document.createElement("tr");
         if (r) rr.style.borderTop = "1px dashed var(--border,#d5dce5)";
+        var labs = grid.map(function (col, n) {   // which cells start with a sub-folder label
+          return !!(col[r][0] && col[r][0].where && col[r][0].where !== last[n]);
+        });
+        var anyLab = labs.some(Boolean);
         grid.forEach(function (col, n) {
-          var td = document.createElement("td"), ul = document.createElement("ul"), x = col[r];
-          td.style.verticalAlign = "bottom";   // a sub-folder label above one item must not lift it off its row partner
-          if (x) {
-            if (x.where && x.where !== last[n]) {   // a sub-folder's reports under its path, as in the plain layout
-              var lab = document.createElement("li");
-              lab.className = "pulse-mx-folder";
-              lab.textContent = x.where;
-              ul.appendChild(lab);
-            }
+          var td = document.createElement("td"), ul = document.createElement("ul");
+          td.style.verticalAlign = "top";
+          if (anyLab && !labs[n] && col[r].length) ul.appendChild(label("", true));
+          col[r].forEach(function (x) {
+            if (x.where && x.where !== last[n]) ul.appendChild(label(x.where, false));
             last[n] = x.where;
             var item = document.createElement("li"), b = document.createElement("button");
             b.type = "button";
@@ -610,7 +631,8 @@
             b.textContent = x.title;
             item.appendChild(b);
             ul.appendChild(item);
-          } else if (!r && !cols[n].length) {
+          });
+          if (!col[r].length && !r && !cols[n].length) {
             var none = document.createElement("li");
             none.className = "pulse-mx-none";
             none.textContent = "\u2014";
