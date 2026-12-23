@@ -114,7 +114,15 @@
       Array.prototype.forEach.call(this.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); });
       $("ol-v1").hidden = view !== "one"; $("ol-v2").hidden = view !== "sum";
     };
-    return get("/" + encodeURIComponent(SUMK) + "?offset=0");
+    // every page of the summary (the API gives 200 rows a page; 23-Dec-2026, CURRENT COMPANY GAP: ~500 companies), up to 3000 rows
+    function page(acc, off) {
+      return get("/" + encodeURIComponent(SUMK) + "?offset=" + off).then(function (p) {
+        if (!acc) acc = p; else acc.rows = acc.rows.concat(p.rows || []);
+        var k = (p.rows || []).length;
+        return k && off + k < (p.total || 0) && off + k < 3000 ? page(acc, off + k) : acc;
+      });
+    }
+    return page(null, 0);
   }).then(function (d) {
     sum = d;
     var cols = d.columns || [];
