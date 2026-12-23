@@ -571,10 +571,20 @@ def build(as_of: str | None = None, requested_by: str = "schedule") -> dict:
             piv = ", ".join(f'MAX(IFF(MONTH_ID = {mo}, "{me}"'
                             f'{f" * {vscale}" if vscale != 1 and me.endswith("_V") else ""}, NULL)) AS "{c}"'
                             for c, mo, me in want)
+            # 23-Dec-2026 (user: "ST-FLR INST GND is empty in all reports"): DFS's floor day-trend view lost FLR-INSTALLED_FIX
+            # on 17-Dec, so Z_NOW__FLR_INSTALLED_FIX is blank. The store's installed gondolas (MRST one-liner, the Excel's
+            # ST-FLR INST GND) are DISP VS SALE's ST_INSTALLED_FIX - one value per store - read in this same pass of the view:
+            # D__ST_INSTALLED_FIX on every row of the store (latest month of the read)
+            if pre == "D" and "ST_INSTALLED_FIX" in meas:
+                mo_last = max(w[1] for w in want)
+                piv += (f', MAX(MAX(IFF(MONTH_ID = {mo_last}, ST_INSTALLED_FIX, NULL))) OVER (PARTITION BY TRIM(ST_CD))'
+                        ' AS "D__ST_INSTALLED_FIX"')
             wjoin += (f" LEFT JOIN (SELECT TRIM(ST_CD) AS P_ST, TRIM(MAJ_CAT) AS P_MC, {piv} FROM {pview}"
                       f" WHERE MONTH_ID IN ({', '.join(map(str, sorted({w[1] for w in want})))}) GROUP BY 1, 2) {al}"
                       f" ON {al}.P_ST = TRIM(q.ST_CD) AND {al}.P_MC = TRIM(q.MAJ_CAT)")
             psel += "".join(f', COALESCE(q."{c}", IFF(q._RN = 1, {al}."{c}", NULL))::FLOAT AS "{c}"' for c, _m, _e in want)
+            if pre == "D" and "ST_INSTALLED_FIX" in meas:
+                psel += f', {al}."D__ST_INSTALLED_FIX"::FLOAT AS "D__ST_INSTALLED_FIX"'
             drop_w += [c for c, _m, _e in want]
         # FLOOR FAMILY (19-Nov-2026, user: "add floor family in st-mj explorer and st-article explorer"): DFS's Z_ columns
         # are the store's FLOOR figures (BRONZE.MIS_DT_ST_FLR_TR_WIN joined on the floor set SLV_SP_FLOOR_DIV gives the

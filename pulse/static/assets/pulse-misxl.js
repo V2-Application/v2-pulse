@@ -443,7 +443,7 @@
   var MAP={
     'b013b434-4b4b-4b44-a5ff-82e625341c08':{master:'mkt-mrst-gift-sale-vs-stock-frommis',ds:'mkt_mrst_gift_sale_vs_stock_daily_frommis',
       cols:{dt:'DT',store_code:'STORE_CODE',gen_art_desc:'GEN_ART_DESC',maj_cat:'MAJ_CAT',article_number:'ARTICLE_NUMBER'},
-      table:{title:'Store x article: Sale vs Stock detail',columns:'DT,STORE_CODE,ARTICLE_NUMBER,GEN_ART_DESC,MAJ_CAT,SALE_Q,SALE_V,GM_V,DISCOUNT_V,STOCK_Q,STOCK_V,STORE_STOCK_Q,STORE_STOCK_V,TRANSIT_STOCK_Q,TRANSIT_STOCK_V'}},
+      table:{title:'Store x article: Sale vs Stock detail',columns:'DT,STORE_CODE,RDC_CD,STATE,ST_OP_DT,ARTICLE_NUMBER,GEN_ART_DESC,MAJ_CAT,SALE_Q,SALE_V,GM_V,DISCOUNT_V,STOCK_Q,STOCK_V,STORE_STOCK_Q,STORE_STOCK_V,TRANSIT_STOCK_Q,TRANSIT_STOCK_V,STO_PEN_Q,DO_Q,DO_PEN_Q,STORE_TD_SALE_V,STORE_MTD_SALE_V,STORE_LYMTD_SALE_V,STORE_SALE_PSF,STORE_GROWTH_PCT,V04_Q'}},
     'a3c1d9d1-021b-4114-b91a-4321b49100d8':{master:'mkt-mrst-gift-stock-frommis',ds:'mkt_mrst_gift_stock_daily_frommis',
       cols:{dt:'DT',store_code:'STORE_CODE',gen_art_desc:'GEN_ART_DESC',maj_cat:'MAJ_CAT',article_number:'ARTICLE_NUMBER',kpi:'KPI',src:'SRC',stock_type:'STOCK_TYPE'},
       table:{title:'Store x article detail (day-wise)'}}
@@ -794,10 +794,11 @@
    "Bulk Excel" button in the header (next to Copy link). It downloads EVERY table on the open page with ALL its rows (the table's own
    download path: complete tables as shown, truncated tables re-fetched in full, tree tables paged) for the filters on screen, into ONE
    workbook with one sheet per table. SCM master reports (owner WAREHOUSE): the export button reads "Bulk Excel (all rows)" (it
-   already downloads every matching row, split into files above 5,00,000). Gift dashboards keep their own button. */
+   already downloads every matching row, split into files above 5,00,000). Gift dashboards keep their own button.
+   23-Dec-2026 (user: Excel download in all HR reports): also dashboards of category HR and masters of owner HR. */
 (function(){
   if(typeof document==='undefined')return;
-  var CATS=/^(SCM|SCM reports|Warehouse|Warehouse reports|Logistics)$/i,REP={},MST={},of=window.fetch;
+  var CATS=/^(SCM|SCM reports|Warehouse|Warehouse reports|Logistics|HR)$/i,REP={},MST={},of=window.fetch;
   function getJ(u){return of(u,{credentials:'same-origin',headers:{Accept:'application/json'}}).then(function(r){return r.ok?r.json():null}).then(function(j){return j&&(j.data!==undefined?j.data:j)}).catch(function(){return null})}
   function rid(){var m=location.pathname.match(/\/reports\/dynamic\/([0-9a-f-]{36})/);return m&&m[1]}
   function mcode(){var m=location.pathname.match(/^\/masters\/view\/([^/?#]+)/);return m&&decodeURIComponent(m[1])}
@@ -863,7 +864,7 @@
       var a=document.createElement('a');a.href='#';a.className='btn btn-sm btn-primary px-scm-bulk';a.dataset.rep=id;a.style.whiteSpace='nowrap';
       a.title='Download every table on this page with ALL rows (filters on screen) as one Excel workbook, one sheet per table';
       a.innerHTML=ICON+' Bulk Excel';a.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();bulk(a)});anchor.parentNode.insertBefore(a,anchor)})}
-  function placeMaster(){var c=mcode();if(!c)return;if(!MST[c])MST[c]=getJ('/api/v1/masters/'+encodeURIComponent(c)).then(function(m){return !!m&&/^WAREHOUSE$/i.test(m.owner_dept||'')});
+  function placeMaster(){var c=mcode();if(!c)return;if(!MST[c])MST[c]=getJ('/api/v1/masters/'+encodeURIComponent(c)).then(function(m){return !!m&&/^(WAREHOUSE|HR)$/i.test(m.owner_dept||'')});
     MST[c].then(function(scm){if(!scm||mcode()!==c)return;
       document.querySelectorAll('a[href*="/masters/"][href*="/export"]').forEach(function(a){if(a.closest('.px-dash-bulk'))return;
         for(var n=a.lastChild;n;n=n.previousSibling)if(n.nodeType===3&&/Download Excel|Export CSV/.test(n.nodeValue)){n.nodeValue=n.nodeValue.replace(/Download Excel|Export CSV/,'Bulk Excel (all rows)');break}

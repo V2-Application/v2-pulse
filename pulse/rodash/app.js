@@ -246,7 +246,7 @@
   var PARTS = { "/api/v1/retail-ops-dashboard/cart": "cart", "/api/v1/retail-ops-dashboard/ssn": "ssn", "/api/v1/retail-ops-dashboard/prd0005": "prd0005",
                 "/api/v1/retail-ops-dashboard/joined": "joined", "/api/v1/retail-ops-dashboard/stock": "stock", "/api/v1/retail-ops-dashboard/v01": "v01", "/api/v1/retail-ops-dashboard/cctv": "cctv", "/api/v1/retail-ops-dashboard/cctvm": "cctvm",
                 "/api/v1/retail-ops-dashboard/trf0617": "trf0617",
-                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts", "/api/v1/retail-ops-dashboard/sdress": "sdress", "/api/v1/retail-ops-dashboard/bci": "bci", "/api/v1/retail-ops-dashboard/miss": "miss" };
+                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts", "/api/v1/retail-ops-dashboard/sdress": "sdress", "/api/v1/retail-ops-dashboard/sdressm": "sdressm", "/api/v1/retail-ops-dashboard/bci": "bci", "/api/v1/retail-ops-dashboard/miss": "miss" };
   function vrows(c) {
     if (c.__rows) return c.__rows;
     setTimeout(function () { if (c.__rows) c.__rows.catch(function () { c.__rows = null; }); }, 0);
@@ -781,8 +781,8 @@
     [309, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "TD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
     [310, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "MTD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
     // 21-Dec-2026: STAFF DRESS (retail app checklist DAILY ATTENDANCE SUMMURY dress answers, PULSE.V_STAFF_DRESS_DAY), TD and MTD
-    [320, "MANPOWER & PRODUCTIVITY", "STAFF DRESS", "STAFF DRESS", "TD", "T2", "STAFF DRESS", "ZONE WISE"],
-    [321, "MANPOWER & PRODUCTIVITY", "STAFF DRESS", "STAFF DRESS", "MTD", "T2", "STAFF DRESS", "ZONE WISE"],
+    // 23-Dec-2026 (user): one card, all to date (period "ALL", shown under TD and MTD too): the retail app Staff Dress module (rodash "sdressm")
+    [320, "MANPOWER & PRODUCTIVITY", "STAFF DRESS", "STAFF DRESS", "ALL", "T2", "STAFF DRESS", "ZONE WISE"],
     [308, "MONTH CLOSING", "SCORE CARD", "CM / ZM SCORECARD", "MTD", "T2", "CM / ZM SCORECARD STATUS", "TOTAL"],   // 08-Dec-2026 (user list); 10-Dec-2026: RM dropped (no RM hierarchy)
     [93, "MANPOWER & PRODUCTIVITY", "NON-MANAGEMENT", "VACANT", "TD", "T2", "NON-MANAGEMENT VACANT", "TOTAL"],
     [94, "MANPOWER & PRODUCTIVITY", "NON-MANAGEMENT", "VACANT", "TD", "T2", "NON-MANAGEMENT VACANT", "ZONE WISE"],
@@ -1328,6 +1328,32 @@
         head: ["STORE-DAYS", "FILLED", "FILLED %", "PRESENT", "IN UNIF", "W/O UNIF", "IN UNIF %"], kinds: ["n", "n", "p", "n", "n", "n", "p"],
         rows: keys.map(function (k) { var q = got[k] || {}, b = (cnt.by[k] || 0) * days; return [k, [b, q.MF || 0, dv(q.MF, b), q.M_PRES || 0, q.M_IN_UNIF || 0, q.M_WO_UNIF || 0, dv(q.M_IN_UNIF, q.M_PRES)]]; }),
         note: "MTD: the 1st of the month to " + day + ", retail app checklist DAILY ATTENDANCE SUMMURY. Store-days = stores x days; staff-days = the daily present / in-uniform counts added up. IN UNIFORM % = in-uniform staff-days / present staff-days." });
+    });
+  }
+  // 23-Dec-2026 (user) STAFF DRESS, one card, all to date: the retail app Staff Dress module (copied every 2 hours), the STAFF DRESS DETAILS
+  // report's figures. Every active store of the scope is in STORES; FILLED = stores where staff dress was received (any staff row).
+  function kDressAll(o, L, done) {
+    var F = ["S_BGT", "S_ACT", "W_BGT", "W_ACT", "B_BGT", "B_ACT"];
+    var pick = function (s) { var r = { F: n(s.GOT) > 0 ? 1 : 0 }; F.forEach(function (f) { r[f] = n(s[f]) || 0; }); return r; };
+    return Promise.all([storeAgg("/api/v1/retail-ops-dashboard/sdressm", pick, L), storeCount(L)]).then(function (a) {
+      var v = a[0], t = v.tot, cnt = a[1], ST = cnt.tot;
+      var got = {}; v.rows.forEach(function (r) { got[r[0]] = r[1]; });
+      var keys = Object.keys(cnt.by).sort(function (x, y) { return x.localeCompare(y, "en", { numeric: true }); });
+      return done({
+        // 23-Dec-2026 (user): received against budget - BGT, RECEIVED and REC % for summer, winter and blazer
+        tiles: [["ACTIVE STORES", ST, "n"], ["FILLED STORES", t.F || 0, "n"], ["FILLED %", dv(t.F, ST), "p"],
+                ["SUMMER BGT", t.S_BGT || 0, "n"], ["SUMMER RECEIVED", t.S_ACT || 0, "n"], ["SUMMER REC %", dv(t.S_ACT, t.S_BGT), "p"],
+                ["WINTER BGT", t.W_BGT || 0, "n"], ["WINTER RECEIVED", t.W_ACT || 0, "n"], ["WINTER REC %", dv(t.W_ACT, t.W_BGT), "p"],
+                ["BLAZER BGT", t.B_BGT || 0, "n"], ["BLAZER RECEIVED", t.B_ACT || 0, "n"], ["BLAZER REC %", dv(t.B_ACT, t.B_BGT), "p"]],
+        ach: dv(t.F, ST),
+        head: ["STORES", "FILLED", "FILLED %", "SUMMER BGT", "SUMMER REC", "SUMMER %", "WINTER BGT", "WINTER REC", "WINTER %", "BLAZER BGT", "BLAZER REC", "BLAZER %"],
+        kinds: ["n", "n", "p", "n", "n", "p", "n", "n", "p", "n", "n", "p"],
+        rows: keys.map(function (k) { var q = got[k] || {}, s = cnt.by[k] || 0;
+          return [k, [s, q.F || 0, dv(q.F, s), q.S_BGT || 0, q.S_ACT || 0, dv(q.S_ACT, q.S_BGT), q.W_BGT || 0, q.W_ACT || 0, dv(q.W_ACT, q.W_BGT),
+                      q.B_BGT || 0, q.B_ACT || 0, dv(q.B_ACT, q.B_BGT)]]; }),
+        note: "All to date, retail app Staff Dress module (copied every 2 hours" + (v.date ? ", last copy " + String(v.date).slice(0, 16) : "") + "). Active stores = the dashboard's active stores in scope; " +
+              "filled stores = those where staff dress was received for any staff; summer / winter received = staff, blazer received = management (SM, ASM, FM, LP). " +
+              "BGT = the app's budget (2 summer + 2 winter per staff, blazer per manager, unless the app sets another); REC % = received / BGT." });
     });
   }
   // 22-Dec-2026 BARCODE ISSUE: retail app Barcode Issue requests (copied every 2 hours) by the IST day raised - TD = today, MTD = the 1st
@@ -1884,7 +1910,7 @@
       });
     }
     if (o.k === "mclose" || o.k === "score") return kMonth(o, L, done);
-    if (o.k === "sdress") return kDress(o, L, done);
+    if (o.k === "sdress") return kDressAll(o, L, done);
     if (o.k === "bci") return kBci(o, L, done);
     if (o.k === "miss") return kMiss(o, L, done);
     if (o.k === "cctv_old") {
@@ -2009,8 +2035,8 @@
   function kvisible(x) {
     if (st.month && !HISTK[kpiOf(x).k]) return false;
     if (kst.kra && x[1] !== kst.kra) return false;
-    if (st.g === "TD" && !/^TD/.test(x[4])) return false;
-    if (st.g === "MTD" && !/^MTD/.test(x[4]) && x[4] !== "TD / MTD") return false;
+    if (st.g === "TD" && !/^TD/.test(x[4]) && x[4] !== "ALL") return false;   // "ALL": a card with no period (STAFF DRESS, 23-Dec-2026)
+    if (st.g === "MTD" && !/^MTD/.test(x[4]) && x[4] !== "TD / MTD" && x[4] !== "ALL") return false;
     if (st.q && (x.slice(1).join(" ") + " OPS KPI").toLowerCase().indexOf(st.q) < 0) return false;
     return true;
   }

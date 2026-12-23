@@ -2996,8 +2996,8 @@
    Link clicks open in the same tab, except photos; Ctrl / middle click = new tab. */
 (function () {
   var VERT = /^\/masters\/view\/mdm-app-vert-[a-z-]+(\/|$)/;
-  var A360 = /^\/masters\/view\/mdm-art360-one-liner(\/|$)/;
-  var NOPHOTO = /^\/masters\/view\/(mdm-gm-article-master|mdm-app-var-gap-atr|mdm-fab-art-gap-atr|mdm-nom-art-gap-atr|mdm-app-hh-h-gap-atr|mdm-app-vv-v-gap-atr|mdm-art360-gap-atr|mdm-art360-detailed)(\/|$)/;
+  var A360 = /^\/masters\/view\/mdm-art360-(one-liner|gap|gap-lines|gap-atr)(\/|$)/;   // 23-Dec-2026 (user): GAP + GAP ATR reports = same format and links as the 1_LINER
+  var NOPHOTO = /^\/masters\/view\/(mdm-gm-article-master|mdm-app-var-gap-atr|mdm-fab-art-gap-atr|mdm-nom-art-gap-atr|mdm-app-hh-h-gap-atr|mdm-app-vv-v-gap-atr|mdm-art360-detailed)(\/|$)/;
   var FAB_R2 = "https://pub-6d446c8877b540c49d306be2eedbf3b4.r2.dev/fabric_article/";
   var FG_IMG = "https://articlemaster.v2retail.net/";
   var queued = false;
@@ -4758,14 +4758,22 @@
       t_ytd: [["CRTN_DT", "gte", (+e.slice(5, 7) >= 4 ? +e.slice(0, 4) : +e.slice(0, 4) - 1) + "-04-01"]] }[m];
   }
   // page picks / row values [{dim, op, values}] -> report filters; null = the report cannot show exactly that
-  var CREATED = { div: "DIV", sub_div: "SUB_DIV", fg_maj: "FG_MAJ", crtn_date: "CRTN_DT", time_period: "TIME_PERIOD", degree: "DEGREE", old_new: "OLD_NEW", status: "STATUS" };
-  var RESOLVED = { div: "DIV", gap_band: "BAND_WHEN_FOUND", atr_type: "ATR_TYPE", event_date: "RESOLVED_ON", gap_type: "GAP_TYPE" };
-  var OPENED = { div: "DIV", gap_band: "GAP_BAND", event_date: "GAP_FOUND_ON", gap_type: "GAP_TYPE" };
+  var CREATED = { div: "DIV", sub_div: "SUB_DIV", fg_maj: "FG_MAJ", crtn_date: "CRTN_DT", time_period: "TIME_PERIOD", degree: "DEGREE", diff_degree: "DIFF_V", old_new: "OLD_NEW", status: "STATUS" };
+  var RESOLVED = { div: "DIV", gap_band: "BAND_WHEN_FOUND", atr_type: "ATR_TYPE", event_date: "RESOLVED_ON", gap_type: "GAP_TYPE", diff_degree: "DIFF_WHEN_FOUND" };
+  var OPENED = { div: "DIV", gap_band: "GAP_BAND", event_date: "GAP_FOUND_ON", gap_type: "GAP_TYPE", diff_degree: "ACT_VDR_DIFF" };
+  // DEGREE = VDR COST - ACT V2, less than (-) / greater than (+): the reports show the difference itself, so filter that column
+  var DEGREE = { 1: [["lt", "0"], ["gte", "-20"]], 2: [["lt", "-20"], ["gte", "-50"]], 3: [["lt", "-50"]], 4: [["gt", "0"], ["lte", "20"]], 5: [["gt", "20"], ["lte", "50"]], 6: [["gt", "50"]],
+                 7: [["eq", "0"]], 8: [["empty"]] };
   function where(flt, cols, dt) {
     var out = [];
     for (var i = 0; i < flt.length; i++) {
       var p = flt[i], v = p.values || (p.value !== undefined ? [p.value] : []), c = cols[p.dim];
       if (!v.length) continue;
+      if (p.dim === "diff_degree") {
+        var g = v.length === 1 && c && DEGREE[String(v[0]).charAt(0)];
+        if (!g) return null;
+        g.forEach(function (x) { out.push([c].concat(x)); }); continue;
+      }
       if (p.op && p.op !== "in" && p.op !== "eq") return null;
       if (p.dim === "crtn_month" || p.dim === "event_month") {
         var w = v.length === 1 ? month(dt, v[0]) : null;
@@ -4866,6 +4874,9 @@
     if (!rid()) { shut(); return; }
     css();
     document.querySelectorAll("main table.data tbody td").forEach(function (td) { mark(td, cellLinks(td)); });
+    if (rid() === ATR) document.querySelectorAll("main table.data tbody tr").forEach(function (tr) {   // daily open counts are stored without a degree: an all-0 row
+      var x = tr.cells[0] && txt(tr.cells[0]) === "7. DAILY OPEN COUNT (NOT SPLIT)" ? "none" : ""; if (tr.style.display !== x) tr.style.display = x;
+    });
     document.querySelectorAll("main section.card").forEach(function (cd) { if (!cd.querySelector("table")) mark(cd, tileLinks(cd)); });
   }
   function shut() { var b = document.getElementById("a3n-box"); if (b) b.remove(); }
