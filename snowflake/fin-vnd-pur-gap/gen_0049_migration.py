@@ -49,7 +49,7 @@ meas = [
 
 def T(vid, title, d, m, **extra):
     return {"id": vid, "type": "table", "title": title, "dims": d, "measures": m, "x": 0, "y": 0, "w": 12, "h": 18,
-            "limit": 5000, "totalsTop": True, **extra}
+            "limit": 5000, "totalsTop": True, "fullTotals": True, **extra}
 
 
 sl = [{"dim": "date", "mode": "range", "preset": "mtd"}, {"dim": "remarks"}, {"dim": "store"}, {"dim": "segment"},
