@@ -215,6 +215,36 @@
                      ["/reports/dynamic/92ae0cc5-738e-4725-8d5c-228830a4da55", "gap_one"],      // 04-Dec-2026: T&A GAP REPORT - PARAMETER WISE (B&M > T&A)
                      ["/mis/hr-retail", "report_detail"],   // 10-Dec-2026 V64150: HR RETAIL - STORE ONE LINER (TREE) (Retail Support > 03-RETAIL HR), opens directly
                      ["/mis/ppt-oneliner", "gap_one"]];     // 17-Dec-2026 piyush: PPT TO PO - ONE LINER (B&M > PRESENTATION > PPT TO PO) on the Gap side
+  // 23-Dec-2026 (user: "can we have the gap report against its report", Finance > COMMERCIAL): a gap report listed here is
+  // drawn on the same row as its report (match = part of each link URL), when both are in the open folder's view.
+  // [gap, its report]. A folder with no pair in view keeps the plain column layout.
+  var GAP_PAIRS = [["/reports/dynamic/5fd00900-de12-4ded-bcaf-ee542e6af25b",    // VND-PUR GST INPUT GAP (PI PENDING / SHORT GRC / SHORT PI)
+                    "/reports/dynamic/c7f83058-5390-46b8-9bbb-3ade15209f79"]];  // 02-VND-PUR-DATE-WISE-INV-WISE-GST-INPUT
+  // The plain layout as rows when a GAP_PAIRS gap report and its report are both in view: every column keeps its order
+  // packed from the top, a paired gap item moves to its report's row and the other items of its column fill the free
+  // rows. Returns one array of rows per column (null = empty cell), or null when no pair is in view.
+  function pairedRows(cols) {
+    var rowOf = {}, grid = cols.map(function () { return []; }), hit = false;
+    [0, 1].forEach(function (n) {
+      (cols[n] || []).forEach(function (x, r) {
+        grid[n][r] = x;
+        GAP_PAIRS.forEach(function (p) { if (x.url && x.url.indexOf(p[1]) >= 0 && !(p[1] in rowOf)) rowOf[p[1]] = r; });
+      });
+    });
+    [2, 3].forEach(function (n) {
+      var rest = [];
+      (cols[n] || []).forEach(function (x) {
+        var r = -1;
+        GAP_PAIRS.forEach(function (p) { if (r < 0 && x.url && x.url.indexOf(p[0]) >= 0 && p[1] in rowOf) r = rowOf[p[1]]; });
+        if (r >= 0 && !grid[n][r]) { grid[n][r] = x; hit = true; } else rest.push(x);
+      });
+      var r = 0;
+      rest.forEach(function (x) { while (grid[n][r]) r++; grid[n][r] = x; });
+    });
+    if (!hit) return null;
+    var nr = Math.max.apply(null, grid.map(function (c) { return c.length; }));
+    return grid.map(function (c) { for (var r = 0; r < nr; r++) if (!c[r]) c[r] = null; return c; });
+  }
   function linkMatrix(it) {
     var u = String((it && it.url) || "");
     for (var k = 0; k < LINK_MATRIX.length; k++) if (u.indexOf(LINK_MATRIX[k][0]) >= 0) return MATRIX_KEYS.indexOf(LINK_MATRIX[k][1]);
@@ -328,7 +358,7 @@
       if (set < 0) set = byName(t, [here].concat(e.names).join(" | "));
       if (atr && ATR_RE.test(t)) set = set % 2 === 0 ? 4 : 5;
       cols[set].push({ i: i, title: t, where: e.where,
-        meta: e.it.report ? e.it.report.code + " \u00B7 " + e.it.report.kind : e.it.kind });
+        meta: e.it.report ? e.it.report.code + " \u00B7 " + e.it.report.kind : e.it.kind, url: String(e.it.url || "") });
     });
     var sig = tree + "\u0002" + q.get("folder") + "\u0002" + cols.map(function (c) {
       return c.map(function (x) { return x.i + ":" + x.title; }).join("\u0001");
@@ -551,6 +581,46 @@
           tbody.appendChild(rr);
         });
       });
+      return true;
+    })()) {
+      /* rendered above */
+    } else if (cols.length === 4 && (function () {   /* GAP BESIDE ITS REPORT 2026-12-23 (user), see GAP_PAIRS */
+      var grid = pairedRows(cols);
+      if (!grid) return false;
+      var last = cols.map(function () { return null; });
+      for (var r = 0; r < grid[0].length; r++) {
+        var rr = document.createElement("tr");
+        if (r) rr.style.borderTop = "1px dashed var(--border,#d5dce5)";
+        grid.forEach(function (col, n) {
+          var td = document.createElement("td"), ul = document.createElement("ul"), x = col[r];
+          td.style.verticalAlign = "bottom";   // a sub-folder label above one item must not lift it off its row partner
+          if (x) {
+            if (x.where && x.where !== last[n]) {   // a sub-folder's reports under its path, as in the plain layout
+              var lab = document.createElement("li");
+              lab.className = "pulse-mx-folder";
+              lab.textContent = x.where;
+              ul.appendChild(lab);
+            }
+            last[n] = x.where;
+            var item = document.createElement("li"), b = document.createElement("button");
+            b.type = "button";
+            b.className = "pulse-mx-item";
+            b.setAttribute("data-mx", String(x.i));
+            b.title = x.meta;
+            b.textContent = x.title;
+            item.appendChild(b);
+            ul.appendChild(item);
+          } else if (!r && !cols[n].length) {
+            var none = document.createElement("li");
+            none.className = "pulse-mx-none";
+            none.textContent = "\u2014";
+            ul.appendChild(none);
+          }
+          td.appendChild(ul);
+          rr.appendChild(td);
+        });
+        tbody.appendChild(rr);
+      }
       return true;
     })()) {
       /* rendered above */
