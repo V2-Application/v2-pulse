@@ -5749,7 +5749,10 @@
   // (copy 0) and CURRENT MRST 1 .. 8 (pages stk-plan-mrst-gap-c<n>, APIs /api/v1/mis/stk-plan-div-c<n>[-fl], own layouts and
   // presets, server pulse/modules/mis_stk_plan_div.py COPIES)
   // 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in mis_stk_plan_div.py COPY_NAMES)
-  var MRST_COPY_NAMES = { 1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL" };
+  // 23-Dec-2026 (user): + copies 9 / 10 = MRDC - BGT VS AUTO < 70% / > 130%, 13 / 14 = MRDC - BGT VS MODEL < 70% / > 130%
+  // (GAP on one side only; copies 3 / 4 unchanged). 11 / 12 are not built (someone else's library cards).
+  var MRST_COPY_NAMES = { 1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL",
+    9: "MRDC - BGT VS AUTO < 70%", 10: "MRDC - BGT VS AUTO > 130%", 13: "MRDC - BGT VS MODEL < 70%", 14: "MRDC - BGT VS MODEL > 130%" };
   function mrstPage(n) {
     var id = n ? "stk-plan-mrst-gap-c" + n : "stk-plan-explorer", TITLE = n ? (MRST_COPY_NAMES[n] || "CURRENT MRST " + n) : "CURRENT MRST DISPLAY GAP",
       DIV = "/api/v1/mis/stk-plan-div" + (n ? "-c" + n : ""), SK = n ? "stkplc" + n + ".state." : "stkpl.state.";
@@ -5811,7 +5814,7 @@
     Object.defineProperty(P, "stem", { get: function () { return TITLE.replace(/[^A-Z0-9]+/gi, "_") + "_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
     register(id, P);
   }
-  for (var mrstN = 0; mrstN <= 8; mrstN++) mrstPage(mrstN);
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14].forEach(function (mrstN) { mrstPage(mrstN); });
 
   // MRST GAP reports (14-Dec-2026, user: "both reports have 3 or 4 gaps - a separate report per gap, with hierarchy, a separate
   // link for each"): one page per gap of CURRENT MRST (server pulse/modules/mis_mrst_gap_hier.py, own admin column sets), each
