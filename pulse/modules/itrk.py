@@ -5,6 +5,8 @@ workbook, in the BGV TRACKER REPORT page (pulse/bgvx/index.html: table only, no 
 
   ALL OVER SUMMARY          stage x PENDING / DONE / HOLD / REJECTED (the Excel's TD block)
   HR RECRUITMENT DASHBOARD  state x INT-1 / INT-2 / INT-3: interviews TD / MTD and SELECTED / REJECTED / HOLD TD / MTD
+  CURRENT COMPANY           the same, by the candidate's current company (name cleaned: LTD / PVT ... out) (23-Dec-2026)
+  GAP - CURRENT COMPANY     its gap: the companies with a REJECTED / HOLD interview this month; library Gap one liner (23-Dec-2026)
   INTERVIEW SUMMARY         day wise: handover (BGT) date x round x interviewer: NO. OF CV, PENDING, SELECTED, REJECTED, HOLD
   PENDING                   the Excel's PENDING sheet: candidates still in the interview rounds (STATUS active; holds moved to FUTURE
                             on 23-Dec-2026)
@@ -101,8 +103,8 @@ def _dash_parts():
     return out
 
 
-def _dash_cols():
-    cols = [_c("S.NO.", cw=60, al="c", bg=AMB), _c("STATE", cw=170, bg=AMB)]
+def _dash_cols(label="STATE", cw=170):
+    cols = [_c("S.NO.", cw=60, al="c", bg=AMB), _c(label, cw=cw, bg=AMB)]
     for lab, res, per, _x in _dash_parts():
         if res:
             cols.append(_c(per, "num", [_TOP, lab, res], [GRY, BLU, AMB], bg=AMB, cw=58, al="c"))
@@ -111,9 +113,20 @@ def _dash_cols():
     return _number(cols)
 
 
-def _dash_sql():
+# the candidate's CURRENT COMPANY (the PENDING sheet's PREVIOUS COMPANY DETAIL > CURRENT COMPANY > NAME), typed free text: the same
+# company written as "Reliance Retail Ltd." / "RELIANCE RETAIL LIMITED" / "reliance retail pvt ltd" comes together - upper case,
+# punctuation out, PVT / PRIVATE / LTD / LIMITED / LLP / INC / CO words out, spaces collapsed (23-Dec-2026)
+_COMPANY = ("COALESCE(NULLIF(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(UPPER(c.PREV_COMPANIES[0]:name::STRING),"
+            " '[^A-Z0-9& ]', ' '), '\\\\b(PVT|PRIVATE|LTD|LIMITED|LLP|INC|CO)\\\\b', ' '), '\\\\s+', ' ')), ''), '(BLANK)')")
+# the gap (user, 23-Dec-2026: "CURRENT COMPANY WISE IS A GAP" - "Rejected / hold by company"): the companies whose candidates were
+# REJECTED or put on HOLD in an interview round this month (MTD holds TD)
+_REJ_HOLD = [i for i, (_l, r, p, _x) in enumerate(_dash_parts()) if r in ("REJECTED", "HOLD") and p == "MTD"]
+
+
+def _dash_sql(group="COALESCE(NULLIF(UPPER(TRIM(c.STATE)), ''), '(BLANK)')", alias="da", gap=False):
+    """HR RECRUITMENT DASHBOARD (state wise); CURRENT COMPANY (group=_COMPANY) and its gap (gap=True)."""
     parts = _dash_parts()
-    base = ("SELECT COALESCE(NULLIF(UPPER(TRIM(c.STATE)), ''), '(BLANK)') AS STATE, s.STAGE, UPPER(s.RESULT) R,"
+    base = ("SELECT " + group + " AS G, s.STAGE, UPPER(s.RESULT) R,"
             " COALESCE(s.ACT_DATE, s.RESULT_ON) = CURRENT_DATE() AS TD,"
             " COALESCE(s.ACT_DATE, s.RESULT_ON) BETWEEN DATE_TRUNC('month', CURRENT_DATE()) AND CURRENT_DATE() AS MTD"
             " FROM %sIT_STAGES s JOIN %sIT_CANDIDATES c ON c.ID = s.CANDIDATE_ID WHERE s.STAGE IN ('int1', 'int2', 'int3')"
@@ -121,9 +134,12 @@ def _dash_sql():
     agg = ", ".join("COUNT_IF(%s) AS M%d" % (x, i) for i, (_l, _r, _p, x) in enumerate(parts))
     # states with an interview this month (each round's MTD column: 8 columns a round, MTD second)
     mtd = " + ".join("M%d" % (8 * i + 1) for i in range(len(_ROUNDS)))
-    rows = "SELECT STATE, %s FROM (%s) GROUP BY STATE HAVING %s > 0" % (agg, base, mtd)
-    return _wrap(rows, "STATE = '(BLANK)', M1 DESC, STATE", ["STATE"] + ["M%d" % i for i in range(len(parts))],
-                 [None] + ["SUM(M%d)" % i for i in range(len(parts))], "da")
+    if gap:   # only the rejected / hold ones, so the TOTAL row adds up the gap rows
+        mtd = " + ".join("M%d" % i for i in _REJ_HOLD)
+    rows = "SELECT G, %s FROM (%s) GROUP BY G HAVING %s > 0" % (agg, base, mtd)
+    order = "G = '(BLANK)', %s DESC, G" % (" + ".join("M%d" % i for i in _REJ_HOLD) if gap else "M1")
+    return _wrap(rows, order, ["G"] + ["M%d" % i for i in range(len(parts))],
+                 [None] + ["SUM(M%d)" % i for i in range(len(parts))], alias)
 
 
 # ---------------------------------------------------------------- INTERVIEW SUMMARY (day wise handover)
@@ -273,6 +289,16 @@ SPEC = {
         {"key": "DASH", "sheet": "HR RECRUITMENT DASHBOARD", "kind": "one", "nolink": True,
          "title": "HR recruitment dashboard - state wise interviews TD / MTD", "table": "", "depth": 4, "store_col": None, "rows": 100,
          "export": True, "columns": _dash_cols()},
+        # CURRENT COMPANY (user, 23-Dec-2026: "same format as HR RECRUITMENT DASHBOARD but instead of state ... current company wise")
+        {"key": "COMP", "sheet": "CURRENT COMPANY", "kind": "one", "nolink": True,
+         "title": "Current company wise interviews TD / MTD", "table": "", "depth": 4, "store_col": None, "rows": 3000,
+         "export": True, "columns": _dash_cols("CURRENT COMPANY", 230)},
+        # its gap (user: "current company wise is a gap so prepare the gap report also"; rule "Rejected / hold by company"): the
+        # companies with a REJECTED or HOLD interview this month. Library: the INTERVIEW folder's Gap one liner section.
+        {"key": "GAP_COMP", "sheet": "GAP - CURRENT COMPANY", "kind": "one", "matrix": "gap",
+         "link_title": "RETAIL INTERVIEW TRACKER - CURRENT COMPANY GAP (REJECTED / HOLD)",
+         "title": "Gap - current companies whose candidates were rejected or put on hold this month (TD / MTD)", "table": "", "depth": 4,
+         "store_col": None, "rows": 3000, "export": True, "columns": _dash_cols("CURRENT COMPANY", 230)},
         {"key": "ISUM", "sheet": "INTERVIEW SUMMARY", "kind": "one", "nolink": True,
          "title": "Interview summary - day wise handover", "table": "", "depth": 2, "store_col": None, "rows": 3000, "export": True,
          "columns": _is_cols()},
@@ -312,6 +338,8 @@ class ItPack(sopchk.Pack):
     def _src(self, s, d):
         if s["key"] in DETAIL:
             return _pend_sql(s["key"])
+        if s["key"] in ("COMP", "GAP_COMP"):
+            return _dash_sql(_COMPANY, "co", s["key"] == "GAP_COMP")
         return {"SUMMARY": _sum_sql, "DASH": _dash_sql, "ISUM": _is_sql}[s["key"]]()
 
 
