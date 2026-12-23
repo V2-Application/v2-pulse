@@ -31,6 +31,9 @@
     var q = $("q").value.trim().toLowerCase();
     return q ? list.filter(function (r) { return txt(r).toLowerCase().indexOf(q) >= 0; }) : list;
   }
+  function sc(st) {   // 23-Dec-2026 (user): issues per SUB CAT, one column each (most issues first)
+    return D.subcats.map(function (k, i) { var v = (st.SC || {})[k]; return '<td class="n"' + (i ? "" : ' style="border-left:2px solid var(--brand)"') + ">" + (v ? nf(v) : "") + "</td>"; }).join("");
+  }
   function render() {
     if (!D) return;
     var html, rows, n;
@@ -41,13 +44,14 @@
       rows = filt(D.by, function (r) { return r.key.join(" "); });
       var kh = lvl === "STORE" ? ["Store", "Store Name", "Territory", "Zone", "Cluster"] : [cap(lvl)];
       html = "<table><thead><tr>" + kh.map(function (k) { return "<th>" + k + "</th>"; }).join("") +
-        M.figures.map(function (f) { return "<th>" + esc(f.label) + "</th>"; }).join("") + "</tr></thead><tbody>";
+        M.figures.map(function (f) { return "<th>" + esc(f.label) + "</th>"; }).join("") +
+        D.subcats.map(function (k, i) { return '<th class="sc"' + (i ? "" : ' style="border-left:2px solid var(--brand)"') + ' title="SUB CAT">' + esc(k) + "</th>"; }).join("") + "</tr></thead><tbody>";
       html += '<tr class="tot"><td>TOTAL</td>' + kh.slice(1).map(function () { return "<td></td>"; }).join("") +
-        M.figures.map(function (f) { return '<td class="n">' + fig(f.key, D.stats[f.key]) + "</td>"; }).join("") + "</tr>";
+        M.figures.map(function (f) { return '<td class="n">' + fig(f.key, D.stats[f.key]) + "</td>"; }).join("") + sc(D.stats) + "</tr>";
       n = rows.length;
       rows.slice(page * PER, (page + 1) * PER).forEach(function (r) {
         html += "<tr>" + r.key.map(function (k) { return '<td class="t">' + esc(k) + "</td>"; }).join("") +
-          M.figures.map(function (f, i) { var v = r.stats[f.key]; return '<td class="n">' + (i ? (v ? fig(f.key, v) : "") : "<b>" + nf(v) + "</b>") + "</td>"; }).join("") + "</tr>";
+          M.figures.map(function (f, i) { var v = r.stats[f.key]; return '<td class="n">' + (i ? (v ? fig(f.key, v) : "") : "<b>" + nf(v) + "</b>") + "</td>"; }).join("") + sc(r.stats) + "</tr>";
       });
     } else {
       rows = filt(D.rows, function (r) { return r.slice(0, 18).join(" "); });
