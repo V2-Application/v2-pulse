@@ -51,7 +51,9 @@ LAYOUT = [
         F("T-CODE", ["navsheet-tcode"]),
         F("MAKER/CHECKER", ["navsheet-makerchecker"]),
         F("PROJECT TRACKER", ["rprj-%", "navsheet-project", "navsheet-project-dashboard"]),
-        F("ISSUE TRACKER", ["riss-%"]),
+        F("ISSUE TRACKER", ["riss-%"], [
+            F("MERCHANDISE ISSUES", ["miss-ho"]),   # Karma All Issues of B&M SUPPORT (miss.py), 23-Dec-2026
+        ]),
         F("TASK TRACKER", ["rtsk-%"]),
         F("RESOLUTION TRACKER"),
         F("SOP", ["karma-sop-summary", "karma-sop-dashboard"], [
@@ -99,6 +101,7 @@ LAYOUT = [
         F("ST-ADMIN-OPS"),
         F("ST-HR-OPS", ["hrd-%", "!hrd-gap-%"]),
         F("ST-INVENTORY-OPS"),
+        F("ISSUE TRACKER", ["miss-store"]),   # MERCHANDISE ISSUES store wise (miss.py), 23-Dec-2026
     ]),
     F("FUNCTION", kids=[
         F("INVENTORY"), F("ADMIN"),

@@ -138,6 +138,17 @@ def run(cur):
         cur.execute("rollback to savepoint bci")
         import logging
         logging.getLogger("pulse").exception("BARCODE ISSUE links not filed")
+    # 23-Dec-2026: MERCHANDISE ISSUES (miss.py) in Retail Operations > HO > ISSUE TRACKER > MERCHANDISE ISSUES and STORE > ISSUE TRACKER,
+    # before the layout. Own savepoint.
+    cur.execute("savepoint miss")
+    try:
+        from .modules import miss
+        miss.seed(cur)
+        cur.execute("release savepoint miss")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint miss")
+        import logging
+        logging.getLogger("pulse").exception("MERCHANDISE ISSUES links not filed")
     # 15-Dec-2026: Retail Operations tab in the 15 COMMANDANT layout (ro_layout.py), after every pack has filed its reports.
     # Own savepoint: a failure is logged and leaves the tree as the packs filed it.
     cur.execute("savepoint ro_layout")

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MERCHANDISE ISSUES · V2Pulse</title>
+<link rel="stylesheet" href="/theme/overrides.css">
+<style>
+  /* MERCHANDISE ISSUES (miss.py, 23-Dec-2026): the Karma All Issues rows that went to B&M SUPPORT - From / To (TD / MTD / ALL),
+     the Territory / Zone / Cluster / Store filter, All Issues' tiles, figures by place, the issues and Download Excel. */
+  :root { --bg:#f4f6f9; --surface:#fff; --surface-2:#f1f4f8; --head:#e8edf3; --fg:#121826; --muted:#5c6778; --line:#dfe4ec; --brand:#2453d3;
+    --tot:#fcf0d4; --bad:#b42318; color-scheme:light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0d1117; --surface:#151b24; --surface-2:#1b2330; --head:#222c3b;
+    --fg:#e6eaf0; --muted:#a3acb8; --line:#2a3444; --brand:#7aa2ff; --tot:#2c2612; --bad:#ff8a80; color-scheme:dark; } }
+  :root[data-theme="dark"] { --bg:#0d1117; --surface:#151b24; --surface-2:#1b2330; --head:#222c3b; --fg:#e6eaf0; --muted:#a3acb8;
+    --line:#2a3444; --brand:#7aa2ff; --tot:#2c2612; --bad:#ff8a80; color-scheme:dark; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--fg); font:13.5px/1.4 ui-sans-serif, system-ui, "Segoe UI", sans-serif }
+  header { background:var(--surface); border-bottom:1px solid var(--line); padding:14px 24px }
+  header h1 { margin:0; font-size:19px } header p { margin:3px 0 0; color:var(--muted); font-size:12.5px } header a { color:var(--brand) }
+  main { padding:12px 24px 32px }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px }
+  .tab { border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:999px; padding:5px 13px; font:inherit; font-size:12.5px; cursor:pointer }
+  .tab[aria-pressed="true"] { background:var(--brand); border-color:var(--brand); color:#fff }
+  .tab.sm { padding:3px 10px; font-size:12px }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px }
+  .bar label { display:flex; flex-direction:column; gap:3px; font-size:11.5px; color:var(--muted) }
+  .bar input[type=date], .bar input[type=search] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--fg); font:inherit }
+  .btn { border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:6px; padding:6px 11px; font:inherit; cursor:pointer }
+  .btn.pri { background:var(--brand); border-color:var(--brand); color:#fff } .btn:disabled { opacity:.45; cursor:default }
+  .sp { flex:1 }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin-bottom:12px }
+  .tile { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px }
+  .tile .k { font-size:11px; font-weight:600; text-transform:uppercase; color:var(--muted) } .tile .v { font-size:24px; font-weight:700 }
+  .tile.tot { background:var(--brand); border-color:var(--brand); color:#fff } .tile.tot .k { color:#fff; opacity:.85 }
+  .sub { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px }
+  .sub .muted { color:var(--muted); font-size:12.5px }
+  .wrap { overflow:auto; max-height:calc(100vh - 330px); min-height:200px; background:var(--surface); border:1px solid var(--line); border-radius:8px }
+  table { border-collapse:separate; border-spacing:0; font-variant-numeric:tabular-nums }
+  th, td { border-right:1px solid var(--line); border-bottom:1px solid var(--line); padding:4px 8px; white-space:nowrap }
+  thead th { background:var(--head); font-size:11.5px; font-weight:700; position:sticky; top:0; z-index:2; text-align:center }
+  td.n { text-align:right } td.t { max-width:280px; overflow:hidden; text-overflow:ellipsis }
+  tr.tot td { background:var(--tot); font-weight:700 }
+  tbody tr:hover td { background:var(--surface-2) }
+  td a { color:var(--brand) }
+  .na, .err { padding:16px; color:var(--muted) } .err { color:var(--bad) }
+  #hfbar { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end }
+  @media (max-width:640px) { header, main { padding-left:14px; padding-right:14px } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="h1">MERCHANDISE ISSUES</h1>
+  <p><span id="src">Karma issues that went to B&amp;M SUPPORT · Central › KARMA › All Issues, Karma copy daily ~04:00 IST</span> ·
+     <a href="/reports?tree=dept:RETAIL_OPS">Back to Retail Operations</a></p>
+</header>
+<main>
+  <div class="bar">
+    <div id="hfbar"></div>
+    <label>From<input type="date" id="from"></label>
+    <label>To<input type="date" id="to"></label>
+    <button type="button" class="btn" data-q="TD">TD</button>
+    <button type="button" class="btn" data-q="MTD">MTD</button>
+    <button type="button" class="btn" data-q="ALL">ALL</button>
+    <span class="sp"></span>
+    <button type="button" class="btn pri" id="xl">Download Excel</button>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="sub">
+    <button type="button" class="tab sm" data-v="by" aria-pressed="true">By place</button>
+    <button type="button" class="tab sm" data-v="rows" aria-pressed="false">Issues</button>
+    <span id="lvls"></span>
+    <input type="search" id="q" placeholder="Search" aria-label="Search" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);font:inherit">
+    <span class="muted" id="stat"></span><span class="sp"></span>
+    <button type="button" class="btn" id="prev">‹ Previous</button><button type="button" class="btn" id="next">Next ›</button>
+  </div>
+  <div class="wrap" id="wrap"><div class="na">Loading…</div></div>
+  <p style="color:var(--muted);font-size:12px">Dates are the day the issue was created in Karma; TD = the latest day in the Karma copy. Status is the issue's status now: PENDING = to do, COMPLETED = done; OVERAGED = pending / in progress and older than 2 days. Issues are placed by the raising store code; a code that is not an active store (an employee code, a closed store) shows as NON-STORE and drops out when a Territory / Zone / Cluster / Store is picked. With ALL and no filter the figures equal Central › KARMA › All Issues › CATEGORY WISE, B&amp;M SUPPORT.</p>
+</main>
+<script src="/merch-issues-report/app.js?v=20261223mi1"></script>
+</body>
+</html>
