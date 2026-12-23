@@ -662,7 +662,7 @@
     function persist() { if (!st.hidOwn && typeof LAY !== "undefined" && JSON.stringify(Object.keys(st.hid).sort()) !== JSON.stringify(Object.keys(baseHid()).sort())) st.hidOwn = true;   // the viewer changed the admin's choice
       M.store.set(P.stateKey, { pick: st.pick, levels: st.levels, unit: st.unit, qunit: st.qunit, tunit: st.tunit, tfmt: st.tfmt, heat: st.heat, filters: st.filters, sort: st.sort, desc: st.desc,
       order: st.order, widths: st.widths, frozen: st.frozen, frozenR: st.frozenR, names: st.names, tpl: st.tpl, pkey: st.pkey, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
-      dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: st.picks, tmon: st.tmon, ldOn: st.ldOn });
+      dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: st.picks, tmon: st.tmon, ldOn: st.ldOn, foldF: P.foldFirst ? 1 : undefined });
       drawSummary(); }
 
     // the columns everyone sees: the admin's list and names, in the catalogue's order, each with its group label
@@ -942,6 +942,9 @@
     var OUT = Object.assign({}, (st.pLay && saved.outline) || (Object.keys(LAY.outline || {}).length ? LAY.outline : P.outline0) || {});
     // P.oclDefault (opt-in, T&A GRC 19-Nov-2026): a viewer who never opened / folded a column group starts with all folded
     if (P.oclDefault && !saved.ocl) { var prevO = false; Object.keys(st.frozen || {}).concat(LAY.order || []).forEach(function (k) { var o = !!OUT[k]; if (o && !prevO) st.ocl[k] = 1; prevO = o; }); }
+    // P.foldFirst (opt-in, 23-Dec-2026, the three SALE GAP reports): the admin's column groups start folded, once per browser ("new" =
+    // only where the report was never opened; "once" = also where it was, as its groups are new). What the viewer opens then stays open.
+    var foldF = P.foldFirst; if (foldF && !saved.foldF && (foldF === "once" || !saved.ocl)) Object.keys(OUT).forEach(function (k) { st.ocl[k] = 1; });
     // P.dividerBefore (opt-in, T&A GRC 19-Nov-2026, point 1a): a yellow divider before these columns
     var YDIV = {}; (P.dividerBefore || []).forEach(function (k) { YDIV[k] = 1; });
     var laySave = null;
@@ -1109,7 +1112,7 @@
       });
       return { vis: vis, runs: runs, at: at, hide: hide };
     }
-    function setRuns(runs, closed) { runs.forEach(function (r) { if (closed) st.ocl[r.id] = 1; else delete st.ocl[r.id]; }); persist(); redraw(); }
+    function setRuns(runs, closed) { runs.forEach(function (r) { if (closed) st.ocl[r.id] = 1; else r.keys.forEach(function (k) { delete st.ocl[k]; }); }); persist(); redraw(); }
     // the header: the outline bar (when there are groups), the heading tiers, then the columns - each column's own cell
     // spans down to the last heading row. Sticky offsets are set once the table is on screen (fixHeadTops).
     function buildHead(cs, lefts, lastFrz, firstTh, extraCls, OL) {
@@ -9248,10 +9251,13 @@
       "q-gt130": ["G__GAP_Q_F", ">130%", "DIFF GAP Q (>130%)", "G__CNT_Q_GT"], "q-lt70": ["G__GAP_Q_F", "<70%", "DIFF GAP Q (<70%)", "G__CNT_Q_LT"] };
     function gp() { if (rk() !== "pln-sale-mth-gap") return null; var k = String(M.qs("gap") || "").toLowerCase(); return GAPC[k] ? { k: k, c: GAPC[k] } : null; }
     function oneLiner() { return rk() === "pln-sale-mth-gap" && M.qs("one") === "1"; }
-    // 14-Dec-2026 (user: "in the main report display the numbers in full"): BGT vs LYSP SALE GAP opens with values in full Rs,
-    // not Lakh (a small LYSP like -47.62 read 0.00 in Lakh). Set on every open, so a layout saved in Lakh does not win; the
+    // 23-Dec-2026 (user: "Use Lakh", to look like AUTO vs BGT SALE GAP): BGT vs LYSP SALE GAP opens with values in Lakh (14-Dec to
+    // 23-Dec-2026 it opened in full Rs). Set on every open, so a browser that kept the full-Rs choice does not win; the
     // ₹ / Lakh / Cr buttons still switch it for the visit.
-    Object.defineProperty(P, "forceUnits", { configurable: true, get: function () { return rk() === "pln-sale-mth-gap" ? { v: "1" } : undefined; } });
+    Object.defineProperty(P, "forceUnits", { configurable: true, get: function () { return rk() === "pln-sale-mth-gap" ? { v: "L" } : undefined; } });
+    // 23-Dec-2026 (user's screenshot of AUTO vs BGT SALE GAP): YEAR .. BOOKFOLD folded behind [+] when the three SALE GAP reports open
+    Object.defineProperty(P, "foldFirst", { configurable: true, get: function () { var k = rk();
+      return k === "pln-sale-mth-gap" || k === "pln-sale-act-gap" ? "once" : k === "pln-sale-auto-gap" ? "new" : undefined; } });
     Object.defineProperty(P, "baseCf", { configurable: true, get: function () {
       var g = gp(); if (!g) return undefined;
       return function () { var o = {}; o[g.c[0]] = { op: "is", v1: g.c[1], v2: "", r1: g.c[1], r2: null }; return o; }; } });

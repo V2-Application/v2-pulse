@@ -2454,6 +2454,46 @@ REPORTS["pln-cont-st-sz"] = ("cont-st-sz", "ST-SZ", "report_detail", "detail",
 EXPLORERS = {code: _make(code, spec) for code, spec in REPORTS.items()}
 adp.layout_config(EXPLORERS["pln-adp-live"], lambda: _vmeta("adp-live"))
 
+
+# ONE LOOK FOR THE THREE SALE GAP REPORTS (23-Dec-2026, user: "the other two reports should look like budget versus auto sale gap",
+# "use the saved layout on the other two reports"): AUTO vs BGT SALE GAP has a layout saved for everyone (order, widths, frozen STATUS /
+# SSN, the detail columns in one [+] / [-] group); BGT vs LYSP and BGT vs ACTUAL had none and opened in the standard one. Until a MIS
+# admin saves a layout for them, they open in AUTO's saved one. Look only: figures, columns shown and their names stay each report's own.
+# {report's column: the AUTO report's column whose width it takes}; a column not named here takes its own id's width.
+GAP_LOOK = {
+    "pln-sale-mth-gap": {"MTD_Q": "AUTO_Q", "LYSP_Q": "AUTO_Q", "MTD_V": "AUTO_V", "LYSP_V": "AUTO_V", "MTD_ACH": "DIFF_V", "MTD_ACH_Q": "GAP_Q"},
+    "pln-sale-act-gap": {"ACT_Q": "AUTO_Q", "ACT_V": "AUTO_V"},
+}
+GAP_LOOK_FOLD = {"pln-sale-mth-gap": ["_d_ST_OPEN_DATE"]}   # columns AUTO does not have, folded with its other detail columns
+
+
+def _look_of(ex, model, like, fold=()):
+    own_config = ex.config
+
+    def config(refresh=False):
+        own = own_config(refresh)
+        if any((own.get("layout") or {}).values()):
+            return own                                      # the report's own saved layout
+        try:
+            m = model.config(refresh).get("layout") or {}
+        except Exception:  # noqa: BLE001 - only the look: the report still opens, in the standard layout
+            return own
+        if not any(m.values()):
+            return own
+        dim = lambda k: k.startswith("_d_")  # noqa: E731
+        w = m.get("widths") or {}
+        widths = {k: v for k, v in w.items() if dim(k)}
+        widths.update({c: w["G__" + like.get(c[3:], c[3:])] for c in own["cols"] if "G__" + like.get(c[3:], c[3:]) in w})
+        return dict(own, layout={
+            "order": [k for k in m.get("order") or [] if dim(k)] + list(own["cols"]), "widths": widths, "groups": [], "hidden": {},
+            "frozen": {k: 1 for k in m.get("frozen") or {} if dim(k)},
+            "outline": dict({k: 1 for k in m.get("outline") or {} if dim(k)}, **{k: 1 for k in fold})})
+    ex.config = config
+
+
+for _code, _like in GAP_LOOK.items():
+    _look_of(EXPLORERS[_code], EXPLORERS["pln-sale-auto-gap"], _like, GAP_LOOK_FOLD.get(_code, ()))
+
 # New columns for a report whose column list an admin has already saved (the saved list would leave them out): shown after the given
 # column while that list is older than the date; a list saved from then on is used as it is, so an admin can still remove them.
 CFG_NEW = {"pln-var-po-pr-po-mj": ("2026-12-18", "G__GRC_MTD_VAL", ["G__MIN_GRC_Q", "G__GRC_ACH"])}   # 16-Dec-2026
