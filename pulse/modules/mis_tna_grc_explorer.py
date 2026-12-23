@@ -277,6 +277,26 @@ P1_GAPS = [
     # date (user 22-Dec: "> 20 days, from 21"); deploy/tna_gap_stitching_20d.sql
     ("SD", "stitch20d", "> 20", _P1_ST(["Stitching Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 20",
      "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("21-30 DAYS", 30), ("31-45 DAYS", 45), ("ABOVE 45 DAYS", None)]),
+    # 22-Dec-2026 (B&M > T&A): PRINTING > 4 DAYS - CRNT STAT Printing Done and C STAT DATE more than 4 days before the report
+    # date (literal "> 4", from day 5); deploy/tna_gap_printing_4d.sql
+    ("PT", "print4d", "> 4", _P1_ST(["Printing Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 4",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("5-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 22-Dec-2026 (B&M > T&A): EMBROIDERY > 4 DAYS - CRNT STAT Embroidery Done and C STAT DATE more than 4 days before the report
+    # date (literal "> 4", from day 5); deploy/tna_gap_embroidery_4d.sql
+    ("EM", "emb4d", "> 4", _P1_ST(["Embroidery Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 4",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("5-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 22-Dec-2026 (B&M > T&A): VALUE ADDITION > 4 DAYS - CRNT STAT Value Addition Done and C STAT DATE more than 4 days before
+    # the report date (literal "> 4", from day 5); token VL (VA is a stage key above); deploy/tna_gap_value_addition_4d.sql
+    ("VL", "valadd4d", "> 4", _P1_ST(["Value Addition Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 4",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("5-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 23-Dec-2026 (B&M > T&A): FINISHING > 5 DAYS - CRNT STAT Finishing Done and C STAT DATE more than 5 days before the report
+    # date (literal "> 5", from day 6); token FG (FN is a stage key above); deploy/tna_gap_finishing_5d.sql
+    ("FG", "fin5d", "> 5", _P1_ST(["Finishing Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 5",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("6-7 DAYS", 7), ("8-15 DAYS", 15), ("ABOVE 15 DAYS", None)]),
+    # 23-Dec-2026 (B&M > T&A): BARCODING > 1 DAYS - CRNT STAT Barcoding Done and C STAT DATE more than 1 day before the report
+    # date (literal "> 1", from day 2); deploy/tna_gap_barcoding_1d.sql
+    ("BC", "bar1d", "> 1", _P1_ST(["Barcoding Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 1",
+     "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("2-3 DAYS", 3), ("4-7 DAYS", 7), ("ABOVE 7 DAYS", None)]),
 ]
 
 

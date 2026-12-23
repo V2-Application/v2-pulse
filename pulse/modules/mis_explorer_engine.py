@@ -1588,7 +1588,9 @@ class Explorer:
         def meta(refresh: int = 0, ctx: Ctx = Depends(require(VIEW))):
             m = ex.meta_fn(bool(refresh))
             cat = m["cat"] or {"groups": [], "cols": []}
-            strip = [dict({"group": g["group"], "cols": [{k: c[k] for k in ("id", "label", "fmt")} for c in g["cols"]]},
+            # 23-Dec-2026: + "tip" (the column's formula, shown on its heading) when the report gives one
+            strip = [dict({"group": g["group"], "cols": [dict({k: c[k] for k in ("id", "label", "fmt")}, **({"tip": c["tip"]} if c.get("tip") else {}))
+                                                         for c in g["cols"]]},
                           **({"src": g["src"]} if g.get("src") else {}))   # 23-Nov-2026: a linked family names its source
                      for g in cat["groups"]]
             return {"ready": m["ready"], "latest": m["latest"], "history": m["history"],

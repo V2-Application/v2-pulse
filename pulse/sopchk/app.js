@@ -405,7 +405,8 @@
           return;
         }
         var x = fmt(v, d.columns[i].fmt, d.columns[i].name, d.columns[i]), wd = XL ? xl().w[i] : 0;
-        var lk = /^([^|]{1,24})\|(\?sheet=.*)$/.exec(x[0]);   // "LABEL|?sheet=..&f=..": a link to a tab of this page, filtered (e.g. HL)
+        var lk = /^([^|]{1,24})\|(\?sheet=.*|\/[a-z].*)$/.exec(x[0]);   // "LABEL|?sheet=..&f=..": a link to a tab of this page, filtered (e.g. HL)
+        if (lk && lk[2].charAt(0) === "/") { html += '<td class="t"><a href="' + esc(lk[2]) + '" target="_blank" rel="noopener">' + esc(lk[1]) + "</a></td>"; return; }   // "LABEL|/path": a V2Pulse page in a new tab (STAFF DRESS photo gallery, 23-Dec-2026)
         if (lk) { html += '<td class="t"><a href="#" class="inl" data-q="' + esc(lk[2].slice(1)) + '">' + esc(lk[1]) + "</a></td>"; return; }
         if (qh && i >= qh.q0 && /https?:\/\//.test(x[0])) {   // an answer with evidence photos: the answer + one camera link per photo
           var at = x[0].search(/https?:\/\//), us = x[0].slice(at).match(/https?:\/\/[^\s|]+/g) || [];

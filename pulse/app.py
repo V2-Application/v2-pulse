@@ -32,6 +32,7 @@ from .modules import itinfra   # IT > HO IT INFRA REPORT (/it-infra), 2026-12-18
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
 from .modules import bci   # Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE (retail app Barcode Issue module), 2026-12-22
+from .modules import miss   # Retail Ops > HO / STORE > ISSUE TRACKER: MERCHANDISE ISSUES (Karma B&M SUPPORT issues), 2026-12-23
 from .modules import rxlr   # Retail Ops > HO > REPORT FORMAT > RXL: four RXL exception reports, 2026-12-22
 from .modules import fxgp
 from .modules import igg
@@ -51,6 +52,7 @@ from .modules import hw_photo
 from .modules import pdbody_photo
 from .modules import pd_style_photo
 from .modules import vendor_ppt
+from .modules import focus_one_liner   # MDM > SEMI FINAL ARTICLE: REF ART / BM / SF / FINAL 1_LINERs, 2026-12-22
 from .web import middleware, problem
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
@@ -151,6 +153,7 @@ app.include_router(itinfra.router)   # IT > HO IT INFRA REPORT (/api/v1/it-infra
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
 app.include_router(bci.router)   # /api/v1/barcode-issue: BARCODE ISSUE (NBC / WBC / BILLING)
+app.include_router(miss.router)   # /api/v1/merch-issues: MERCHANDISE ISSUES (B&M SUPPORT)
 for _r in rxlr.routers:   # RXL GAP REPORT / GM LESS THAN 15% / PSF BELOW 500 / GROWTH - DE-GROWTH (Retail Ops > HO > REPORT FORMAT > RXL)
     app.include_router(_r)
 app.include_router(fxgp.router)   # PAN-INDIA INST VS BGT FIX, Retail Planning > PLANNING > LAYOUT (/api/v1/pan-india-inst-vs-bgt-fix)
@@ -219,6 +222,7 @@ app.include_router(hw_photo.router)   # B&M > HO WAREHOUSE photos from the HO sa
 app.include_router(pdbody_photo.router)   # PD body photo upload (/api/v1/pd-body-photo): PIC column (07-12-2026)
 app.include_router(pd_style_photo.router)   # PRODUCTION STYLES - APPROVED photos (/api/v1/pd-style-photo), 15-12-2026
 app.include_router(vendor_ppt.router)   # Vendor PPT photos (/api/v1/vendor-ppt/photo), 16-12-2026
+app.include_router(focus_one_liner.router)   # /api/v1/focus-one-liner/{ref|bm|sf|final}, 22-12-2026
 
 
 @app.exception_handler(HTTPException)
@@ -710,6 +714,17 @@ def bci_js():
     return FileResponse(os.path.join(os.path.dirname(__file__), "bci", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
+# Retail Ops > HO > ISSUE TRACKER > MERCHANDISE ISSUES and STORE > ISSUE TRACKER (miss.py): Karma All Issues of B&M SUPPORT, ?view=HO|STORE.
+@app.get("/merch-issues-report", include_in_schema=False)
+def miss_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "miss", "index.html"))
+
+
+@app.get("/merch-issues-report/app.js", include_in_schema=False)
+def miss_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "miss", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
 # GND GAP REPORT (L-ART layout): same page as the SOP Checklist (its app.js), data from /api/v1/gnd-gap-report (gndgx.py).
 @app.get("/gnd-gap-report", include_in_schema=False)
 def gndgx_page():
@@ -912,7 +927,8 @@ def rs_recruit_page(request: Request):
 def rs_grid_asset(name: str):
     types = {"rs-grid.css": "text/css", "rs-grid.js": "text/javascript", "scm-veh-kpi.js": "text/javascript",
              "scm-master-kpi.js": "text/javascript",
-             "oneliner.js": "text/javascript", "oneliner.css": "text/css"}   # 18-Dec-2026: Retail Support one-liner layout (?view=oneliner)
+             "oneliner.js": "text/javascript", "oneliner.css": "text/css",   # 18-Dec-2026: Retail Support one-liner layout (?view=oneliner)
+             "itrk-charts.js": "text/javascript"}   # 23-Dec-2026: RETAIL INTERVIEW TRACKER one liner dashboard charts (body data-ol-charts)
     if name not in types:
         raise HTTPException(404, "Not found")
     return FileResponse(os.path.join(os.path.dirname(__file__), "rsmp", name), media_type=types[name], headers={"Cache-Control": "no-cache"})
@@ -1044,7 +1060,7 @@ MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dash
                  "ppt-report": "ppt-detailed-report",
                  "ppt-summary": "ppt-summary-report", "ppt-dashboard": "ppt-dashboard",
                  "vgrt-report": "vgrt-detailed-report", "grt-report": "grt-detailed-report", "vgrt-summary": "vgrt-summary-report",
-                 "vgrt-dashboard": "vgrt-dashboard"}   # 22-Dec-2026: + VENDOR GRT (PO COMT > VENDOR GRT)   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
+                 "vgrt-dashboard": "vgrt-dashboard", "vmeet-summary": "vendor-meeting-7days", "vmeet-report": "vendor-meeting-detailed"}   # 22-Dec-2026: + VENDOR GRT (PO COMT > VENDOR GRT)   # 22-Dec-2026: + PRESENTATION DETAILED REPORT (PO COMT > PRESENTATION)
 
 
 @app.get("/mis", include_in_schema=False)

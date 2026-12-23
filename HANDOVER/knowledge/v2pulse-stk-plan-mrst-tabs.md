@@ -81,3 +81,17 @@ the move: all 7 related deploy scripts were dry-run after the move and changed n
   STK PLAN OTHER-LOC; the other 14 stay in DISPLAY. Because add_current_mrst_display_gap.sql filed CURRENT MRST in the ROLLING GAP
   card's folder (and deleted its card anywhere else), it was changed (v5) to keep the card in the folder it is already in; the
   ROLLING GAP folder is used only for the rename and when no card exists. Dry-run of all 7 scripts after that: no change.
+
+## 23-Dec-2026: CONT% / CONTB% GAP per "FORMAT FOR GAP (1).xlsx" + formula on every heading
+User: "the CONT% and CONT% GAP formulas are in this Excel, implement them in all reports; hover or click a column to see its formula".
+Excel (sheets DIV, SUB_DIV): CONT% = row / SUMIFS(store) for BGT sale V, MTD sale V, BGT disp Q, 0001 stk Q, AUTO stk Q and LYSP SALE-Q
+(new STK QTY column AW); CONTB% = CONT% sale / CONT% 0001 stk (=IFERROR(AY5/BB5,0)), GAP beyond +/-30%.
+- mis_stk_plan_div.py `_cols`: new column SD_LYSP_SALE_Q (SUM S_LYSP_MONTH__SALE_Q, after 0017); SD_CT_LYSP_Q (same id, so saved
+  layouts keep it) is now the LYSP SALE-Q share (store total SDH_ST_LYSP_SQ in `_source`; was LYSP MBQ); SD_CB_BGT / SD_CB_MTD =
+  sale share / 0001 share - 1 (user chose ratio - 1, not the Excel's bare ratio, which flags almost every row); flags at +/-30 (`_flag(p, 30)`).
+  Applies to CURRENT MRST, its 8 copies, MRST CONTB% GAP and anything else built on `div._cols`.
+- Saved column sets from before 24-Dec get SD_LYSP_SALE_Q inserted after SD_STK_0017 at read time (`_StkPlanDiv.config`).
+- Formulas: `_TIPS` / `tip_of` -> catalogue column "tip"; the engine's /meta now passes "tip" (mis_explorer_engine.py); the page shows it
+  first in the heading's hover text and as an "fx" icon (click = box). Other reports without tips are unchanged.
+- Data trap: CO / FA_CO divisions carry most of a store's 0001 stock Q but no BGT sale (HB09: 68%), so apparel divisions' CONTB% is large
+  (+200..+400%) - the Excel's SUMIFS behaves the same.

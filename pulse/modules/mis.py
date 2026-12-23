@@ -315,6 +315,16 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Vendor GRT reports not loaded")
+    # NEXT 7 DAYS VENDOR MEETING (23-Dec-2026, Pinku; PO COMT > VENDOR MEETING): SRM portal appointments over
+    # PULSE.V_SRM_APPOINTMENTS. Guarded.
+    try:
+        from . import mis_vmeet
+        app.include_router(mis_vmeet.router)
+        from . import mis_vmeet_detail   # VENDOR MEETING DETAILED REPORT (SRM meeting reports)
+        app.include_router(mis_vmeet_detail.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Vendor meeting report not loaded")
     # PP SAMPLE reports (16-Dec-2026, Pinku; PO COMT > PP): detailed (6 tabs), summary, dashboard over BRONZE.SRM_PP_ARTICLE_STATUS. Guarded.
     try:
         from . import mis_pp_explorers

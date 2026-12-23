@@ -9,6 +9,8 @@ set NSSM=C:\nikhil-project\tools\nssm\nssm.exe
 set RC=0
 %NSSM% stop V2PulseWorker
 %NSSM% stop V2Pulse
+:: 23-Dec-2026: size V2PulseDB's memory settings for this server; restarts Postgres only when they change, rolls back if it fails.
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy\pg-tune.ps1
 venv\Scripts\python.exe -m pip install -r requirements.txt -q
 if errorlevel 1 set RC=1
 if %RC%==0 (
