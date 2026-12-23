@@ -103,12 +103,11 @@ GAP_SUMS = [("SITES", _sites_in), ("MOU AREA MISMATCH SITES", lambda rs: _sites_
             ("FINAL AREA MISMATCH SITES", lambda rs: _sites_in(_of(rs, FINAL))),
             ("FINAL AREA GAP (SQ FT)", lambda rs: _add(_of(rs, FINAL), "GAP_SQFT")),
             ("MONTHLY RENT IMPACT", lambda rs: _add(rs, "MONTHLY_RENT_IMPACT"))]
-GAP_STORE = [("STORE CODE", "SITE_CODE", "text", 0), ("STORE", "SITE_NAME", "text", 0), ("TYPE", "STORE_TYPE", "text", 0),
-             ("RM NAME", "BD_MANAGER_NM", "text", 0), ("STATE", "STATE", "text", 0), ("GAP TYPE", "GAP_TYPE", "text", 0),
+GAP_STORE = [("TYPE", "STORE_TYPE", "text", 0), ("STATE", "STATE", "text", 0), ("STORE CODE", "SITE_CODE", "text", 0), ("STORE", "SITE_NAME", "text", 0),
+             ("RM NAME", "BD_MANAGER_NM", "text", 0), ("GAP TYPE", "GAP_TYPE", "text", 0),
              ("SD MASTER AREA", "SD_MASTER_AREA", "num", 0), ("MEASUREMENT MASTER AREA", "MEASUREMENT_MASTER_AREA", "num", 0),
              ("AREA DIFF", "AREA_DIFF", "num", 0), ("GAP (SQ FT)", "GAP_SQFT", "num", 1), ("PSF RENT", "PSF_RENT", "num", 0),
-             ("MONTHLY RENT IMPACT", "MONTHLY_RENT_IMPACT", "num", 1), ("MEASUREMENT SHEET", "MEASUREMENT_SHEET", "text", 0),
-             ("MEASUREMENT STATUS", "MEASUREMENT_STATUS", "text", 0), ("SUPPLEMENTARY STATUS", "SUPPLEMENTARY_STATUS", "text", 0)]
+             ("MONTHLY RENT IMPACT", "MONTHLY_RENT_IMPACT", "num", 1), ("MEASUREMENT SHEET", "MEASUREMENT_SHEET", "text", 0)]
 
 
 def _col(n, name, fmt="text", add=False):
