@@ -320,6 +320,8 @@ def include(app):
     try:
         from . import mis_vmeet
         app.include_router(mis_vmeet.router)
+        from . import mis_vmeet_detail   # VENDOR MEETING DETAILED REPORT (SRM meeting reports)
+        app.include_router(mis_vmeet_detail.router)
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Vendor meeting report not loaded")

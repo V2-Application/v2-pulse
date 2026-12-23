@@ -18,10 +18,10 @@
  * 4. Companion lanes: a call that asks for `pp` also runs appt / appt_vendors / appt_people, so the existing
  *    cron push-srm-pp-to-snowflake (jobid 1147, 07:30 / 10:30 / 13:30 / 16:30 IST) refreshes them and no
  *    cron job has to be added in the SRM database:
- *      const COMPANIONS: Record<string, string[]> = { pp: ["appt", "appt_vendors", "appt_people"] };
+ *      const COMPANIONS: Record<string, string[]> = { pp: ["appt", "appt_vendors", "appt_people", "appt_mtg"] };
  *      for (const r of [...reports]) for (const c of COMPANIONS[r] ?? []) if (!reports.includes(c)) reports.push(c);
  *
- * 5. The SPEC entries: */
+ * 5. The SPEC entries (appt_mtg added 23-Dec-2026 for the VENDOR MEETING DETAILED REPORT, edge fn v50): */
 const SPEC_APPT = {
   appt: {
     table: "SRM_APPOINTMENTS",
@@ -102,6 +102,47 @@ const SPEC_APPT = {
       ["USER_ID", "id", "varchar"],
       ["FIRST_NAME", "first_name", "varchar"],
       ["LAST_NAME", "last_name", "varchar"],
+    ],
+  },
+  appt_mtg: {
+    table: "SRM_APPT_MEETINGS",
+    rpc: "",
+    source: "vendor_meeting_reports",
+    order: "id",
+    replace: true,
+    envelope: null,
+    page: 1000,
+    base: {},
+    cols: [
+      ["MEETING_ID", "id", "varchar"],
+      ["APPOINTMENT_ID", "appointment_id", "varchar"],
+      ["VENDOR_CODE", "vendor_code", "varchar"],
+      ["VENDOR_NAME", "vendor_name", "varchar"],
+      ["CATEGORY", "department", "varchar"],
+      ["SUB_DIVISION", "sub_division", "varchar"],
+      ["SAMPLE_TYPE", "sample_type", "varchar"],
+      ["MEETING_TYPE", "meeting_type", "varchar"],
+      ["VENDOR_STATUS", "vendor_status", "varchar"],
+      ["PERSON_TO_MEET", "person_to_meet", "varchar"],
+      ["VENDOR_IN_TIME", "vendor_in_time", "timestamp_tz"],
+      ["BUYER_IN_TIME", "buyer_in_time", "timestamp_tz"],
+      ["BUYER_OUT_TIME", "buyer_out_time", "timestamp_tz"],
+      ["VENDOR_OUT_TIME", "vendor_out_time", "timestamp_tz"],
+      ["VENDOR_TAT_MINUTES", "vendor_tat_minutes", "number"],
+      ["PPT_NO", "ppt_no", "varchar"],
+      ["TOTAL_ARTICLES", "total_articles", "number"],
+      ["ARTICLES_APPROVED", "articles_approved", "number"],
+      ["ARTICLES_REJECTED", "articles_rejected", "number"],
+      ["SAMPLES_LEFT_IN_HO", "samples_left_in_ho", "number"],
+      ["APPROVAL_REJECTION_DONE_BY", "approval_rejection_done_by", "varchar"],
+      ["PPT_NOTING_DONE_BY", "ppt_noting_done_by", "varchar"],
+      ["BUYER_REMARKS", "buyer_remarks", "varchar"],
+      ["COSTING_REMARKS", "costing_remarks", "varchar"],
+      ["FINAL_REMARKS", "final_remarks", "varchar"],
+      ["STATION_NO", "station_no", "number"],
+      ["ACCOUNT_MANAGER", "account_manager", "varchar"],
+      ["CREATED_AT", "created_at", "timestamp_tz"],
+      ["UPDATED_AT", "updated_at", "timestamp_tz"],
     ],
   },
 };
