@@ -147,6 +147,12 @@ def rebuild(tries=4):
             n = cur.execute("SELECT COUNT(*) FROM V2RETAIL.GOLD.C_ARTICLE").fetchone()[0]
             log(f"OK V2RETAIL.GOLD.C_ARTICLE rebuilt: {n} rows")
             load_wrf1(cur)
+            try:   # 22-12-2026: C-article inter store transfer (GOLD.C_ARTICLE_IST); a failure keeps the old table, rest goes on
+                cur.execute("USE SCHEMA V2RETAIL.GOLD")   # COPY / temp tables need a current schema
+                import c_article_ist
+                c_article_ist.build(cur, log)
+            except Exception as e:
+                log(f"FAILED C_ARTICLE_IST (old table kept): {str(e)[:300]}")
             # 19-11-2026: day-wise C-article sale (last 30 days) + BI view
             for st in open(os.path.join(HERE, "c_article_sale_day.sql"), encoding="utf-8-sig").read().split(";\n"):
                 if st.strip():
