@@ -3141,7 +3141,7 @@
       apply();
     }).catch(function () { CODES = { "*": 1 }; apply(); }).then(function () { loading = false; });
   }
-  var ART = /^mdm-(focus-(ref|bm|sf|final)|art360-.+|app-.+|nom-art-gap.*|nominated-article|gm-article-master.*|acg-.+|pog-acg-grid.*)$|^bm-grid-(raw|compile|m-.+)$/;   /* ARTICLE MASTER folder (23-Dec user), MJ TO ALL GRID (24-Dec user) */
+  var ART = /^mdm-(focus-(ref|bm|sf|final)|art360-.+|app-.+|nom-art-gap.*|nominated-article|gm-article-master.*|acg-.+|pog-acg-grid.*)$|^bm-grid-(raw|compile|m-.+)$|^bm-product-(app|nt|gm|mkt)$/;   /* ARTICLE MASTER folder (23-Dec user), MJ TO ALL GRID (24-Dec user) */
   function onMaster() {
     var c = codeOf(location.pathname);
     if (c && ART.test(c) && /^\/masters\/view\/[^/]+\/?$/.test(location.pathname)) return true;
@@ -3300,6 +3300,7 @@
     "bm-grid-m-btm-fold bm-grid-m-neck-style bm-grid-m-blt-type bm-grid-m-body-style bm-grid-m-age-group bm-grid-m-blt-style " +
     "bm-grid-compile", null, "DIVISION", "SUB_DIVISION", "MAJCAT");
   A("bm-grid-raw", null, "DIVISION", "SUB_DIVISION", "FG_MAJ_CAT");
+  A("bm-product-app bm-product-nt bm-product-gm bm-product-mkt", null, "DIV", "SUB_DIV", "MAJ_CAT_NM");   // LOB TO MJ folders (24-Dec user)
   ["MENS", "LADIES", "KIDS"].forEach(function (d) {
     var k = d.toLowerCase();
     A("mdm-app-vert-" + k + " mdm-app-vert-gap-" + k, "ART_CRTN_DT", "DIVISION", "SUB_DIVISION", "FG_MAJ_CAT", d);
@@ -3309,7 +3310,7 @@
   function gridM() { return /^bm-grid-/.test(mcode() || ""); }   // MJ TO ALL GRID masters: MENS / LADIES / KIDS = DIVISION, GM = SEG (section 21)
   function only(cfg) {
     /* + APP ARTICLE MASTER (24-Dec user): MENS / LADIES / KIDS tabs */ if (gridM() || mcode() === "mdm-app-article-master") { var gd = hval("DIVISION"); return /^(MENS|LADIES|KIDS)$/.test(gd) && gd || null; }
-    return cfg.only || (/^mdm-rsa-(all|all-gap|atr-all)$/.test(mcode() || "") ? hval("DIV") : "") || null;
+    return cfg.only || (/^(mdm-rsa-(all|all-gap|atr-all)|bm-product-app)$/.test(mcode() || "") ? hval("DIV") : "") || null;
   }
   function PL(cfg) { return cfg.art ? PERA : PER; }
   var BI = {
@@ -3490,7 +3491,7 @@
     var tl = cfg.art && document.querySelector('main [role="tablist"]');
     // article reports (user 23-Dec): in the row of the report's own tabs, beside the last tab; no such tabs = above Data / Columns / About
     var row = cfg.art && document.querySelector("main .rsatab, main .fnav");
-    if (!row && /^(mdm-(rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr)|focus-ref|app-article-master)|bm-grid-.+)$/.test(code) && tl) return;   // the tab row is on its way
+    if (!row && /^(mdm-(rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr)|focus-ref|app-article-master)|bm-product-app|bm-grid-.+)$/.test(code) && tl) return;   // the tab row is on its way
     if (row) { parent = row; anchor = row.querySelector(":scope > button"); }
     else if (tl) { anchor = tl; parent = tl.parentNode; }
     old.classList.toggle("intab", !!row);
@@ -5038,8 +5039,9 @@
   var APM = "mdm-app-article-master";   // APP ARTICLE MASTER (24-Dec user): MENS / LADIES / KIDS as in NOMINATED, no GM
   var NOM = ["mdm-nominated-article", "mdm-nom-art-gap", APM];   // NOMINATED ARTICLE REPORT + GAP REPORT (23-Dec user): MENS / LADIES / KIDS on its DIVISION column, no GM
   var GRD = /^bm-grid-(raw|compile|m-.+)$/;   // MJ TO ALL GRID masters + COMPILE MJ GRID (24-Dec user): MENS / LADIES / KIDS = DIVISION, GM = SEG GM (all GM divisions)
+  var PRD = "bm-product-app";   // LOB TO MJ > APP PRODUCT MASTER (24-Dec user): MENS / LADIES / KIDS = DIV
   var TABS = ["MENS", "LADIES", "KIDS", "GM"], queued = false, seen = null;
-  function code() { var m = /^\/masters\/view\/([a-z0-9-]+)\/?$/.exec(location.pathname); return m && (GRD.test(m[1]) || APP.indexOf(m[1]) >= 0 || GM.indexOf(m[1]) >= 0 || NOM.indexOf(m[1]) >= 0) ? m[1] : null; }
+  function code() { var m = /^\/masters\/view\/([a-z0-9-]+)\/?$/.exec(location.pathname); return m && (GRD.test(m[1]) || m[1] === PRD || APP.indexOf(m[1]) >= 0 || GM.indexOf(m[1]) >= 0 || NOM.indexOf(m[1]) >= 0) ? m[1] : null; }
   function filters() { try { var a = JSON.parse(new URLSearchParams(location.search).get("f") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function current(c) {   // null = no single tab (all divisions)
     if (GM.indexOf(c) >= 0) return "GM";
@@ -5059,6 +5061,12 @@
     return TABS.indexOf(v) >= 0 ? v : null;
   }
   function url(c, v) {
+    if (c === PRD) {
+      var pq = new URLSearchParams(location.search), pf = filters().filter(function (x) { return ["DIV", "SUB_DIV", "MAJ_CAT_CD", "MAJ_CAT_NM"].indexOf(x.col) < 0; });
+      pf.push({ col: "DIV", op: "eq", value: v });
+      pq.set("f", JSON.stringify(pf)); pq.delete("page");
+      return "/masters/view/" + c + "?" + pq.toString();
+    }
     if (GRD.test(c)) {
       var gq = new URLSearchParams(location.search), gf = filters().filter(function (x) { return ["SEG", "DIVISION", "SUB_DIVISION", "MAJCAT", "FG_MAJ_CAT"].indexOf(x.col) < 0; });
       gf.push(v === "GM" ? { col: "SEG", op: "eq", value: "GM" } : { col: "DIVISION", op: "eq", value: v });
@@ -5091,7 +5099,7 @@
     document.head.appendChild(st);
   }
   function latestFirst(c) {   // true = address changed, the page reloads the rows
-    if (!c || NOM.indexOf(c) >= 0 || GRD.test(c)) { seen = null; return false; }
+    if (!c || NOM.indexOf(c) >= 0 || GRD.test(c) || c === PRD) { seen = null; return false; }
     var first = !seen, p = new URLSearchParams(location.search), s = p.get("sort"), tab = p.get("tab");
     if (tab && tab !== "data") return false;
     seen = c;
@@ -5116,9 +5124,9 @@
     d.className = "rsatab"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", "Division");
     var nom = NOM.indexOf(c) >= 0;
     TABS.forEach(function (v) {
-      if (nom && v === "GM") return;
+      if ((nom || c === PRD) && v === "GM") return;
       var a = document.createElement("a");
-      a.href = url(c, v); a.textContent = v; a.title = GRD.test(c) ? v + " - major category grid" : c === APM ? v + " - apparel articles" : nom ? v + " - nominated articles" : v + (v === "KIDS" ? " - variant articles" : " - generic articles"); a.setAttribute("data-rsatab", v);
+      a.href = url(c, v); a.textContent = v; a.title = GRD.test(c) ? v + " - major category grid" : c === PRD ? v + " - product master" : c === APM ? v + " - apparel articles" : nom ? v + " - nominated articles" : v + (v === "KIDS" ? " - variant articles" : " - generic articles"); a.setAttribute("data-rsatab", v);
       if (cur === v) a.setAttribute("aria-current", "true");
       d.appendChild(a);
     });
@@ -5455,6 +5463,94 @@
     ]).then(go, function () { go(); });
   }, true);
   new MutationObserver(function () { if (on() || document.querySelector("[data-gart]")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["title"] });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+/* 26. LOB TO MJ - PRODUCT MASTER 1_LINER navigation (2026-12-24, user, MDM): APP / NT / GM / MKT PRODUCT MASTER 1_LINER -> every tile and table figure
+   opens that segment's PRODUCT MASTER, filtered to the row, the measure (active / in-active) and the page's own picks. The master holds one line per MC, so
+   the MC figures match its line count; SUB DIV / MJ / SUB CAT figures open all MC lines behind them. Ctrl / middle click = new tab. */
+(function () {
+  "use strict";
+  var REP = { "7efb66d8-21ca-43ec-9763-39fb7d63b951": "app", "5039b30d-63a8-4b2d-9fb8-b3d8e3c93017": "nt", "19fd7926-48b2-4199-9ba0-4c7eb75532b2": "gm", "7fc72511-8457-4352-b2b0-ecbd01c4258d": "mkt" };
+  var A = ["MAJ_CAT_ST", "ACT"], I = ["MAJ_CAT_ST", "IN"], queued = false;
+  var MEAS = { "SEGMENTS": [], "DIVISIONS": [], "SUB DIVISIONS": [], "MAJOR CATEGORIES": [], "SUB CATEGORIES": [], "TOTAL MC": [], "ACTIVE MJ": [A], "IN-ACTIVE MJ": [I], "ACTIVE MC": [A], "IN-ACTIVE MC": [I] };
+  var DIMS = { "SEGMENT": "SEG", "DIVISION": "DIV", "SUB DIVISION": "SUB_DIV", "MAJOR CATEGORY": "MAJ_CAT_NM", "SEASON": "SSN", "MJ STATUS": "MAJ_CAT_ST" };
+  var PICK = { seg: "SEG", division: "DIV", sub_div: "SUB_DIV", maj_cat_nm: "MAJ_CAT_NM", ssn: "SSN", maj_cat_st: "MAJ_CAT_ST" };
+  function seg() { var m = /^\/reports\/dynamic\/([0-9a-f-]{36})\/?$/.exec(location.pathname); return m && REP[m[1]]; }
+  function txt(el) { return ((el && el.textContent) || "").replace(/[▼▲▾▸↑↓⇅]/g, "").replace(/\s+/g, " ").trim(); }
+  function css() {
+    if (document.getElementById("pmn-css")) return;
+    var st = document.createElement("style"); st.id = "pmn-css";
+    st.textContent = "[data-pmn]{cursor:pointer}td[data-pmn]{color:#2563eb;text-decoration:underline}td[data-pmn]:hover{color:#1d4ed8;background:#eff6ff}section[data-pmn]:hover{box-shadow:0 0 0 2px #93c5fd}";
+    document.head.appendChild(st);
+  }
+  function picks(el) {   // the page's own filters, from the visual the figure stands in; null = not known
+    for (var k in el) if (k.indexOf("__reactFiber") === 0) for (var f = el[k], i = 0; f && i < 30; i++, f = f.return) {
+      var p = f.memoizedProps; if (p && typeof p === "object" && p.v && p.v.type && p.ds && Array.isArray(p.filters)) return p.filters;
+    }
+    return null;
+  }
+  function heads(tb) { var r = tb.tHead && tb.tHead.rows; return r && r.length ? [].map.call(r[r.length - 1].cells, function (c) { return txt(c).toUpperCase(); }) : []; }
+  function href(el) {
+    var s = seg(), pk = picks(el), by = {}, meas, ok = true;
+    if (!s || !pk) return null;
+    pk.forEach(function (x) {
+      var v = x.values || (x.value !== undefined ? [x.value] : []);
+      if (!v.length) return;
+      if (!PICK[x.dim] || (x.op && x.op !== "in" && x.op !== "eq")) { ok = false; return; }
+      by[PICK[x.dim]] = v;
+    });
+    if (el.tagName === "TD") {
+      var h = heads(el.closest("table")), c = el.parentNode.cells;
+      meas = MEAS[h[el.cellIndex]];
+      if (!/^total$/i.test(txt(c[0]))) h.forEach(function (n, i) { if (DIMS[n] && c[i]) by[DIMS[n]] = [txt(c[i])]; });
+    } else meas = MEAS[txt(el.querySelector(".font-semibold")).toUpperCase()];
+    if (!ok || !meas) return null;
+    var out = [], none = false;
+    meas.forEach(function (m) { if (by[m[0]] && by[m[0]].indexOf(m[1]) < 0) none = true; by[m[0]] = [m[1]]; });
+    if (none) return null;
+    for (var col in by) {
+      var v = by[col].map(String), blank = v.filter(function (x) { return x === "BLANK" || x === "" || x === "—"; });
+      if (blank.length && v.length > 1) return null;   // blank together with values: no such filter in the report
+      out.push(blank.length ? { col: col, op: "empty" } : v.length > 1 ? { col: col, op: "in", value: v } : { col: col, op: "eq", value: v[0] });
+    }
+    return "/masters/view/bm-product-" + s + "?sort=MC_CD&dir=asc" + (out.length ? "&f=" + encodeURIComponent(JSON.stringify(out)) : "");
+  }
+  function mark(el, on) {
+    if (on === el.hasAttribute("data-pmn")) return;
+    if (on) { el.setAttribute("data-pmn", ""); el.title = "Open these lines in the PRODUCT MASTER"; } else { el.removeAttribute("data-pmn"); el.removeAttribute("title"); }
+  }
+  function apply() {
+    queued = false;
+    if (!seg()) return;
+    css();
+    document.querySelectorAll("main table.data").forEach(function (tb) {
+      var h = heads(tb);
+      [].forEach.call(tb.tBodies[0] ? tb.tBodies[0].rows : [], function (tr) {
+        [].forEach.call(tr.cells, function (td, i) { mark(td, !!MEAS[h[i]] && /[1-9]/.test(txt(td))); });
+      });
+    });
+    document.querySelectorAll("main section.card").forEach(function (s) {
+      if (s.querySelector("table")) return;
+      var l = s.querySelector(".font-semibold"), n = txt(l).toUpperCase();
+      mark(s, !!MEAS[n] && !s.querySelector("svg.recharts-surface,canvas") && /[1-9]/.test(txt(s).slice(n.length).split("Company")[0]));
+    });
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 150); } }
+  function go(e) {
+    if (!seg() || !e.target.closest) return;
+    var el = e.target.closest("[data-pmn]");
+    if (!el || e.target.closest("button,a,input") || (e.type === "click" ? e.button !== 0 : e.button !== 1)) return;
+    var u = href(el);
+    if (!u) return;   // keeps the pop-up of the dashboard
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.ctrlKey || e.metaKey || e.button === 1) window.open(u, "_blank", "noopener"); else location.href = u;
+  }
+  window.__mdmPmHref = href;   // test_pm_nav.py
+  window.addEventListener("click", go, true);
+  window.addEventListener("auxclick", go, true);
+  new MutationObserver(function () { if (seg()) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   window.addEventListener("popstate", schedule);
   schedule();
 })();
