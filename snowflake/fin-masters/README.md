@@ -23,7 +23,7 @@ python fin_masters_gold.py [--only GL,BANK] [--force] [--dry-run]
 It logs in as DHYANU_SVC / PROGRAMMER_DEV_ROLE through `sf_admin.py`, using the key file; there is no password here.
 
 Not loaded yet:
-- **Empty in finance's folder:** MOP, SCRAP, AMC, DEP, EMP, ELECTRICITY, BANKING & FINANCE.
+- **Empty in finance's folder:** MOP, SCRAP, AMC, DEP, EMP, BANKING & FINANCE. (ELECTRICITY added 24-Dec from EXPENDITURE\ELECTRICITY_MASTER.xlsx, migration 0056.)
 - **No file yet:** TAX AUTHORITY / FORUM, DEPARTMENTAL OFFICER, ASSESSMENT & SCRUTINY, NOTICES & CORRESPONDENCE.
 
-To add one: add it to the spec, run the loader with `--only KEY`, regenerate the migration under a new number, and open a PR into dev.
+To add one: add it to the spec, run the loader with `--only KEY`, write a new migration with `gen_migration.py --out db/migrations/00NN_<name>.sql --only KEY`, and open a PR into dev.

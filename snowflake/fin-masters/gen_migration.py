@@ -2,6 +2,8 @@
 #   python snowflake/fin-masters/gen_migration.py --out db/migrations/00NN_<name>.sql [--nav-only] [def_dir]
 # --out: the new migration file (never rewrite an applied one; 0054 and 0055 are applied history).
 # --nav-only: only the folder / link block (as in 0055), no datasets or reports.
+# --only KEY[,KEY]: datasets / reports for those masters only (the link block always covers every master; links already
+#   there are left alone), e.g. 0056 = --only ELECTRICITY.
 # def_dir (optional): also writes one def_<KEY>.json per master for the validator.
 import json
 import os
@@ -257,6 +259,11 @@ def main():
     i = args.index("--out")
     out = args[i + 1]
     del args[i:i + 2]
+    only = None
+    if "--only" in args:
+        i = args.index("--only")
+        only = set(args[i + 1].upper().split(","))
+        del args[i:i + 2]
     defdir = args[0] if args else None
     parts = ["""-- 24-Dec-2026 (Finance, Dhyanu): finance's masters in V2Pulse, as listed in finance's index Masters-finance.xlsx
 -- (sheets REV / EXP / Commercial / TAX; files in %s).
@@ -275,13 +282,24 @@ def main():
 """ % (ROOT, len(MASTERS))]
     if nav_only:
         parts = [NAV_ONLY_HEADER]
+    elif only:
+        pick = [m for m in MASTERS if m["key"] in only]
+        assert len(pick) == len(only), "unknown key in --only"
+        parts = ["""-- Finance masters added to V2Pulse: %s (Dhyanu; spec snowflake/fin-masters/fin_masters_spec.py).
+-- Data: fin_masters_gold.py loads V2RETAIL.GOLD.FIN_MST_<KEY> (bank account / card numbers, phones, e-mail and PAN masked),
+-- read through V2RETAIL.PULSE.V_FIN_MST_<KEY>; reloaded at 09:30 and 18:30 IST when the file has changed.
+-- 1. One dataset fin_mst_<key> and one library report per master added here (table of every column, the master's filters).
+-- 2. Linked in 00-MASTERS > the areas of finance's index, and in 00-ALL FINANCE REPORTS. The link block covers every master;
+--    a link already there is left alone. The MASTER / PROJECT clean-up of 0055 is not repeated.
+-- * Only the dept:FINANCE reports tree is written. Safe to re-run.
+""" % ", ".join("%s (%s)" % (m["title"], "\\".join(m["src"])) for m in pick)]
     links = []
     for n, m in enumerate(MASTERS):
         ds, definition = build(m)
         r = rid(m)
         for a in m["areas"]:
             links.append("    ('%s', %d, '%s')" % (AREA_FOLDER[a], 10 * (n + 1), r))
-        if nav_only:
+        if nav_only or (only and m["key"] not in only):
             continue
         name = m["title"]
         desc = ("Finance master %s from %s\\%s. Reloaded when the file changes (09:30 and 18:30 IST). Bank account and card "
