@@ -1396,8 +1396,22 @@
   function kMiss(o, L, done) {
     var P = o.per === "TD" ? "TD_" : "MTD_", F = ["T", "PEN", "WIP", "DONE", "OVA"];
     var pick = function (s) { var r = {}; F.forEach(function (f) { r[f] = n(s[P + f]) || 0; }); return r; };
-    return storeAgg("/api/v1/retail-ops-dashboard/miss", pick, L).then(function (v) {
-      var t = v.tot, day = v.date ? String(v.date).slice(0, 10) : "";
+    // 24-Dec-2026 (user): on the ZONE and CLUSTER tabs the dialog also shows a zone / cluster x SUB CAT table (issues raised) below the grid
+    var xl = L === "ZONE" || L === "CLUSTER";
+    var pickSc = function (s) { var r = {}; r["SC:" + (norm(s.SC) || "(BLANK)")] = n(s[P + "T"]) || 0; return r; };
+    return Promise.all([storeAgg("/api/v1/retail-ops-dashboard/miss", pick, L), xl ? storeAgg("/api/v1/retail-ops-dashboard/miss", pickSc, L) : null]).then(function (vv) {
+      var v = vv[0], t = v.tot, day = v.date ? String(v.date).slice(0, 10) : "", extra;
+      if (vv[1]) {
+        var sct = vv[1].tot, scs = Object.keys(sct).filter(function (k) { return sct[k] > 0; })
+          .sort(function (a, b) { return (sct[b] - sct[a]) || a.localeCompare(b); });
+        var xr = vv[1].rows.map(function (r) {
+          var q = r[1], tt = 0; scs.forEach(function (k) { tt += q[k] || 0; });
+          return [r[0], scs.map(function (k) { return q[k] || 0; }).concat([tt])];
+        }).filter(function (r) { return r[1][r[1].length - 1] > 0; }).sort(function (a, b) { return b[1][b[1].length - 1] - a[1][a[1].length - 1]; });
+        if (scs.length && xr.length) extra = { title: "ISSUES RAISED · " + L + " WISE x SUB CAT", lvl: L,
+          head: scs.map(function (k) { return k.slice(3); }).concat(["TOTAL"]), kinds: scs.map(function () { return "n"; }).concat(["n"]),
+          rows: xr.concat([["TOTAL", scs.map(function (k) { return sct[k]; }).concat([scs.reduce(function (a, k) { return a + sct[k]; }, 0)])]]) };
+      }
       var frm = day ? (o.per === "TD" ? day : day.slice(0, 8) + "01") : "";
       return done({
         tiles: [["RAISED", t.T || 0, "n"], ["PENDING", t.PEN || 0, "n"], ["IN PROGRESS", t.WIP || 0, "n"], ["COMPLETED", t.DONE || 0, "n"],
@@ -1406,6 +1420,7 @@
         head: ["RAISED", "PENDING", "IN PROGRESS", "COMPLETED", "OVERAGED", "DONE %"], kinds: ["n", "n", "n", "n", "n", "p"],
         rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.T || 0, q.PEN || 0, q.WIP || 0, q.DONE || 0, q.OVA || 0, dv(q.DONE, q.T)]]; })
           .sort(function (a, b) { return b[1][0] - a[1][0]; }),
+        extra: extra,
         page: "/merch-issues-report?view=" + (L === "STORE" ? "STORE" : "HO") + (frm ? "&frm=" + frm + "&to=" + day : ""),
         note: (o.per === "TD" ? "TD " + day : "MTD: the 1st of the month to " + day) + ": Karma issues raised to B&M SUPPORT (Central > KARMA > All Issues, " +
               "Karma copy daily ~04:00 IST, so TD = the copy's latest day), by their status now. OVERAGED = pending / in progress and older than 2 days. " +
