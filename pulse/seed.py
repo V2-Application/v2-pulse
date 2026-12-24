@@ -237,7 +237,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_scm_vehicle_papers.sql",   # 23-Dec-2026: LOG-OPS > MASTER > VEHICLE PAPER DETAILS: 9 folders, files open from Cloudflare R2
                      # 22-Dec-2026: add_pln_lo_gnd_gap.sql (the two LAYOUT VS INSTD explorer links) no longer run: replaced by ONE
                      # report with STORE GAP / ST-FLR GAP tabs (/layout-gnd-gap, sopchk.LGG), which drops those two links
-                     "add_bd_old_reports.sql",   # 24-Dec-2026: BD > OLD REPORTS: the 9 gap dashboards of BD > PLANNING (links copied, once)
+                     "add_bd_old_reports.sql",   # 24-Dec-2026: BD > OLD REPORTS: the 9 gap dashboards of BD > PLANNING (links moved)
                      "add_rs_kra_reports.sql"]   # 21-Dec-2026: Retail Support > Y/N: KRA planned blocks, one report per department (/scm-master/rs-kra-*)
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 
