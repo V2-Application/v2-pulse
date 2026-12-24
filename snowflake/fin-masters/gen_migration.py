@@ -20,10 +20,11 @@ RATE = {"TAX_PCT", "TAX_PCT_AC", "NEW_TAX_RATE", "HSN_TAX_PCT", "INTEREST_RATE",
 PLAIN = {"AREA", "SQ_FT", "NO_OF_COUNTER", "CASH_TOTAL", "CASH_ACTIVE", "CASH_INACTIVE", "PAYTM_TOTAL", "PAYTM_ACTIVE",
          "PAYTM_INACTIVE", "PINE_TOTAL", "PINE_ACTIVE", "PINE_INACTIVE"}
 
+# 0055 (history, used by --nav-only): 00-MASTERS with REVENUE / EXPENSE / COMMERCIAL / TAX folders.
 # Links: one top folder 00-MASTERS in the dept:FINANCE tree (next to 00-MOTHER DASHBOARD / 00-ALL FINANCE REPORTS),
 # with REVENUE / EXPENSE / COMMERCIAL / TAX folders. The per-area FINANCE > <area> > MASTER links of 0054 are removed,
 # and a MASTER folder that 0054 created is archived once it is empty. 00-ALL FINANCE REPORTS keeps its links.
-NAV_SQL = """
+NAV_SQL_0055 = """
 do $$
 declare
   t     constant text := 'dept:FINANCE';
@@ -108,6 +109,95 @@ begin
 end $$;
 """
 
+
+# Links (from 0056): every master once, directly in the top folder 00-MASTERS (no area folders; user, 24-Dec). The
+# REVENUE / EXPENSE / COMMERCIAL / TAX folders of 0055 inside 00-MASTERS and 00-PROJECT are emptied into their top folder
+# and archived; other sub-folders stay. 00-ALL FINANCE REPORTS keeps every master.
+NAV_SQL = """
+do $$
+declare
+  t     constant text := 'dept:FINANCE';
+  base  constant text := 'https://v2pulse.v2retail.com/reports/dynamic/';
+  tops  constant text[] := array['00-MASTERS', '00-PROJECT'];
+  k        int;
+  top_id   uuid;
+  top_path text;
+  all_id   uuid;
+  kids     uuid[];
+  cid      uuid;
+  cpath    text;
+  g        record;
+begin
+  if not exists (select 1 from nav.folder where section = 'reports' and tree = t and not is_archived) then
+    return;
+  end if;
+  create temp table fin_mst (area text, ord int, id uuid) on commit drop;
+  insert into fin_mst (area, ord, id) values
+%s;
+
+  for k in 1 .. 2 loop
+    -- top folder: 00-MASTERS right after 00-ALL FINANCE REPORTS, 00-PROJECT right after 00-MASTERS
+    top_id := null;
+    select id, path into top_id, top_path from nav.folder
+     where section = 'reports' and tree = t and parent_id is null and lower(btrim(name)) = lower(tops[k]) and not is_archived;
+    if top_id is null then
+      top_id := gen_random_uuid();
+      top_path := '/' || top_id || '/';
+      insert into nav.folder (id, section, tree, parent_id, name, description, path, sort_order)
+      values (top_id, 'reports', t, null, tops[k],
+              case k when 1 then 'Finance masters (finance''s Masters-finance.xlsx).' else 'Finance projects.' end, top_path,
+              coalesce((select min(sort_order) + 1 from nav.folder
+                         where section = 'reports' and tree = t and parent_id is null and not is_archived
+                           and lower(btrim(name)) = case k when 1 then '00-all finance reports' else lower(tops[1]) end),
+                       100));
+    end if;
+
+    if k = 1 then
+      -- every master once, straight in 00-MASTERS
+      insert into nav.item (folder_id, kind, url, title, sort_order)
+      select top_id, 'link', base || r.id, r.name, x.ord
+        from (select id, min(ord) as ord from fin_mst group by id) x join bi.report r on r.id = x.id and r.visibility = 'library'
+       where not exists (select 1 from nav.item i where i.folder_id = top_id and i.url ilike '%%/reports/dynamic/' || r.id || '%%');
+    end if;
+
+    -- the REVENUE / EXPENSE / COMMERCIAL / TAX folders of 0055 inside the top folder: empty them into it, then archive.
+    -- Only those four names, so any other sub-folder (also one moved up here) stays a folder.
+    select array_agg(id) into kids from nav.folder
+     where parent_id = top_id and not is_archived and upper(btrim(name)) in ('REVENUE', 'EXPENSE', 'COMMERCIAL', 'TAX');
+    foreach cid in array coalesce(kids, '{}'::uuid[]) loop
+      select path into cpath from nav.folder where id = cid;
+      delete from nav.item i
+       where i.folder_id = cid
+         and exists (select 1 from nav.item j where j.folder_id = top_id and j.kind = i.kind
+                        and coalesce(j.url, '') = coalesce(i.url, '')
+                        and coalesce(j.report_id::text, '') = coalesce(i.report_id::text, '')
+                        and coalesce(j.portal_id::text, '') = coalesce(i.portal_id::text, ''));
+      update nav.item set folder_id = top_id where folder_id = cid;
+      for g in select f.id, f.path, f.name from nav.folder f where f.parent_id = cid and not f.is_archived loop
+        if not exists (select 1 from nav.folder x where x.parent_id = top_id and not x.is_archived and lower(x.name) = lower(g.name)) then
+          update nav.folder set path = top_path || substr(path, length(cpath) + 1), updated_at = now()
+           where path like g.path || '%%';
+          update nav.folder set parent_id = top_id where id = g.id;
+        end if;
+      end loop;
+      update nav.folder set is_archived = true, updated_at = now()
+       where id = cid
+         and not exists (select 1 from nav.item i where i.folder_id = cid)
+         and not exists (select 1 from nav.folder f where f.parent_id = cid and not f.is_archived);
+    end loop;
+  end loop;
+
+  -- 00-ALL FINANCE REPORTS keeps every master too
+  select id into all_id from nav.folder
+   where section = 'reports' and tree = t and parent_id is null and lower(btrim(name)) = '00-all finance reports' and not is_archived;
+  if all_id is not null then
+    insert into nav.item (folder_id, kind, url, title, sort_order)
+    select all_id, 'link', base || r.id, r.name, 900 + x.ord
+      from (select id, min(ord) as ord from fin_mst group by id) x join bi.report r on r.id = x.id and r.visibility = 'library'
+     where not exists (select 1 from nav.item i where i.folder_id = all_id and i.url ilike '%%/reports/dynamic/' || r.id || '%%');
+  end if;
+end $$;
+"""
 
 # 0055 only: top folder 00-PROJECT (empty area folders), and the MASTER / PROJECT folders inside FINANCE > <area> are
 # emptied into 00-MASTERS / 00-PROJECT > <area> and archived (user, 24-Dec: one MASTER and one PROJECT folder on top).
@@ -289,8 +379,11 @@ def main():
 -- Data: fin_masters_gold.py loads V2RETAIL.GOLD.FIN_MST_<KEY> (bank account / card numbers, phones, e-mail and PAN masked),
 -- read through V2RETAIL.PULSE.V_FIN_MST_<KEY>; reloaded at 09:30 and 18:30 IST when the file has changed.
 -- 1. One dataset fin_mst_<key> and one library report per master added here (table of every column, the master's filters).
--- 2. Linked in 00-MASTERS > the areas of finance's index, and in 00-ALL FINANCE REPORTS. The link block covers every master;
---    a link already there is left alone. The MASTER / PROJECT clean-up of 0055 is not repeated.
+-- 2. Every master is linked once, directly in the top folder 00-MASTERS (no area folders), and in 00-ALL FINANCE REPORTS.
+--    The link block covers every master; a link already there is left alone.
+-- 3. The REVENUE / EXPENSE / COMMERCIAL / TAX folders of 0055 inside 00-MASTERS and 00-PROJECT are emptied into their top
+--    folder (a link the top folder already has is dropped; sub-folders move unless the name is taken) and archived
+--    (is_archived, not deleted). User, 24-Dec: all the masters under 00-MASTERS, the same for 00-PROJECT.
 -- * Only the dept:FINANCE reports tree is written. Safe to re-run.
 """ % ", ".join("%s (%s)" % (m["title"], "\\".join(m["src"])) for m in pick)]
     links = []
@@ -325,9 +418,11 @@ select '%(rid)s', 'library', $t$%(name)s$t$, $t$%(desc)s$t$, 'Finance', '%(code)
         if defdir:
             json.dump({"dataset": ds, "report": {"definition": definition}},
                       open(os.path.join(defdir, "def_%s.json" % m["key"]), "w", encoding="utf-8"))
-    parts.append(NAV_SQL % ",\n".join(links))
     if nav_only:
+        parts.append(NAV_SQL_0055 % ",\n".join(links))
         parts.append(REORG_SQL)
+    else:
+        parts.append(NAV_SQL % ",\n".join(links))
     open(out, "w", encoding="utf-8", newline="\n").write("".join(parts))
     print(out, len(MASTERS), "masters", "(links only)" if nav_only else "")
 
