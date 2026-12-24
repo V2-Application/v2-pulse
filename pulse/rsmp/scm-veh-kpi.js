@@ -42,15 +42,17 @@
     if (document.getElementById("svm-css")) return;
     var s = document.createElement("style"); s.id = "svm-css";
     s.textContent =
-      "#svm-tiles.svm{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px;align-items:flex-start}" +
-      "#svm-tiles .svm-g{display:flex;flex-direction:column;gap:2px;min-width:0}" +
-      "#svm-tiles .svm-h{font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--muted);white-space:nowrap}" +
-      "#svm-tiles .svm-r{display:flex;gap:4px}" +
-      "#svm-tiles .rs-tile{padding:3px 7px;min-width:72px;max-width:150px}" +
-      "#svm-tiles .rs-tile .l{font-size:9.5px;letter-spacing:.02em}" +
-      "#svm-tiles .rs-tile .v{font-size:15px;margin-top:0;line-height:1.25;font-weight:600}" +
-      "#svm-tiles .rs-tile.sm{max-width:none}" +
-      "#svm-tiles .rs-tile.sm .v{font-size:11.5px;font-weight:500;white-space:pre;padding-top:1px;line-height:1.35}";
+      // 24-Dec-2026 (V64150: "the cards are too small"): a bit bigger, and each line of groups stretches to the full width (a group
+      // grows by its number of cards, its cards share it equally) - still one short row per line
+      "#svm-tiles.svm{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 10px;align-items:stretch}" +
+      "#svm-tiles .svm-g{display:flex;flex-direction:column;gap:3px;min-width:0}" +
+      "#svm-tiles .svm-h{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--muted);white-space:nowrap}" +
+      "#svm-tiles .svm-r{display:flex;gap:6px;flex:1}" +
+      "#svm-tiles .rs-tile{flex:1 1 0;padding:6px 10px;min-width:0}" +
+      "#svm-tiles .rs-tile .l{font-size:11px;letter-spacing:.02em}" +
+      "#svm-tiles .rs-tile .v{font-size:19px;margin-top:2px;line-height:1.25;font-weight:600}" +
+      "#svm-tiles .rs-tile.sm{flex:1.6 1 0}" +
+      "#svm-tiles .rs-tile.sm .v{font-size:12.5px;font-weight:500;white-space:pre;padding-top:2px;line-height:1.4}";
     document.head.appendChild(s);
   }
 
@@ -146,6 +148,9 @@
     box.id = "svm-tiles"; box.className = "rs-tiles svm";
     groups.forEach(function (g) {
       var grp = document.createElement("div"); grp.className = "svm-g";
+      // its share of the line = its number of cards; a card is never under ~110 px wide (the group then goes to the next line)
+      var nc = g[1].length + g[1].filter(function (t) { return typeof t[1] === "string"; }).length * 0.6;
+      grp.style.flex = nc + " 1 " + Math.round(nc * 116) + "px";
       var h = document.createElement("div"); h.className = "svm-h"; h.textContent = g[0];
       var line = document.createElement("div"); line.className = "svm-r";
       g[1].forEach(function (t) {
