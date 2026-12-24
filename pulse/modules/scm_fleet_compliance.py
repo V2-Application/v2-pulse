@@ -32,6 +32,9 @@ NEW_DIMS = [
     D("driver_name", "DRIVER NAME", "DRIVER_NAME", group="Compliance"),
     D("doc_no", "DOCUMENT NO", "DOC_NO", group="Compliance"),
     D("expiry_date", "EXPIRY DATE", "EXPIRY_DATE", "date", group="Compliance"),
+    # 24-Dec-2026 (one insurance card: expired + due in 30 days) - columns of SOURCE, vehicle rows
+    D("ins_date", "INSURANCE DATE", "INS_DATE", "date", group="Vehicle"),
+    D("ins_status", "INSURANCE STATUS", "INS_STATUS", group="Vehicle"),
 ]
 NEW_MEAS = [
     M("a_all", "ALERTS", "A_ALL", fmt="count"),
@@ -44,7 +47,28 @@ NEW_MEAS = [
     M("a_puc", "POLLUTION CERT.", "A_PUC", fmt="count"),
     M("a_dl", "DRIVER LICENSE", "A_DL", fmt="count"),
     M("x_days_left", "DAYS LEFT", "DAYS_LEFT", agg="min", fmt="count"),
+    # 24-Dec-2026 V64150 ("add a new card which insurance is going to be expire"): vehicles whose insurance validity is 0-30 days
+    # away (column of SOURCE below)
+    M("f_ins_due30", "INSURANCE DUE IN 30 DAYS", "F_INS_DUE30", fmt="count"),
+    # same day ("add a separate insurance due card in compliance tab"): the app's INSURANCE alerts not yet expired (0+ days left)
+    M("a_ins_due", "INSURANCE DUE (NOT EXPIRED)", "A_INS_DUE", fmt="count"),
+    # same day ("change the INSURANCE DUE IN 30 DAYS card to ... already expired and both card in one card"): expired or due in 30
+    # days. f_ins_due30 / a_ins_due stay in the dataset, no card reads them.
+    M("f_ins_exp_due30", "INSURANCE EXPIRED / DUE IN 30 DAYS", "F_INS_EXP_DUE30", fmt="count"),
 ]
+
+# 24-Dec-2026: the dataset reads this view (snowflake/scm-fleet-compliance/04_insurance_due_view.sql): the daily copy as
+# PULSE.V_BI_SCM_VEHICLE_PAPER_DAILY (owner ACCOUNTADMIN, not changeable here) plus F_INS_DUE30.
+OLD_SOURCE = "V2RETAIL.PULSE.V_BI_SCM_VEHICLE_PAPER_DAILY"
+SOURCE = "V2RETAIL.PULSE.V_BI_SCM_VEHICLE_PAPER_DAILY_INS"
+
+# The INSURANCE DUE IN 30 DAYS card on the vehicle tabs (V2 MASTER, DUE IN 30 DAYS, EXPIRED, EXPIRY ALERTS, STATION WISE), after
+# PAPER EXPIRED; the 9 cards 3 to a row (they were 8, 4 to a row), the rest of each tab 2 rows lower. Once (marker MARK_INS).
+# A card click lists its vehicles with a Download Excel (the report page's card details + pulse-drill.js dr4).
+MARK_INS = "fleet_ins30"
+INS_PAGES = ("p_main", "p_due", "p_exp", "p_alert", "p_station")
+INS_TITLE = "INSURANCE DUE IN 30 DAYS"
+INS_AFTER = "f_expired"
 
 VEHICLE_ROWS = [{"dim": "row_type", "op": "in", "values": ["VEHICLE"]},
                 {"dim": "app_status", "op": "not_in", "values": ["INACTIVE", "NOT IN APP"]}]
@@ -74,7 +98,14 @@ COMP_PAGE = {
 COLORS = {"a_all": {"good": "down", "at": [0]}, "a_exp": {"good": "down", "at": [0]},
           "a_urg": {"good": "down", "at": [0]}, "a_warn": {"good": "down", "at": [0, 1000000]},
           "a_ins": {"good": "down", "at": [0]}, "a_tax": {"good": "down", "at": [0]}, "a_fit": {"good": "down", "at": [0]},
-          "a_puc": {"good": "down", "at": [0]}, "a_dl": {"good": "down", "at": [0]}}
+          "a_puc": {"good": "down", "at": [0]}, "a_dl": {"good": "down", "at": [0]},
+          "f_ins_due30": {"good": "down", "at": [0]}, "f_ins_exp_due30": {"good": "down", "at": [0]}}
+
+# One insurance card (same day): on the vehicle tabs the INSURANCE DUE IN 30 DAYS card becomes INSURANCE EXPIRED / DUE IN 30 DAYS
+# (f_ins_exp_due30); on the COMPLIANCE tab the extra card p_comp_k6 (added earlier the same day) goes - its INSURANCE card already
+# counts expired and due papers - and the 6 cards are one row again, the rest of the tab 2 rows higher. Once (marker MARK_INS_ONE).
+MARK_INS_ONE = "fleet_ins_one"
+INS_ONE_TITLE = "INSURANCE EXPIRED / DUE IN 30 DAYS"
 
 DESCRIPTION = ("Fleet vehicle papers. Online paper dates from the Vehicle Log app (transport.v2retail.net), pulled into Snowflake "
                "02:30 and 12:00 IST, daily copy 07:30 IST; rent, avg km, physical papers, tools and NP AUTH from the SCM Excel "
@@ -109,11 +140,70 @@ def merge_report(defn: dict) -> tuple[dict, bool]:
     return out, True
 
 
+def add_ins_card(defn: dict) -> tuple[dict, bool]:
+    """The INSURANCE DUE IN 30 DAYS card on the vehicle tabs, the cards re-laid 3 to a row. Once only (MARK_INS)."""
+    if defn.get(MARK_INS):
+        return defn, False
+    out = json.loads(json.dumps(defn))
+    for p in out.get("pages") or []:
+        vs = p.get("visuals") or []
+        if p.get("id") not in INS_PAGES or any("f_ins_due30" in (v.get("measures") or []) for v in vs):
+            continue
+        top = min([v.get("y", 0) for v in vs if v.get("type") != "kpi"] or [0])
+        is_card = lambda v: v.get("type") == "kpi" and v.get("y", 0) < top   # noqa: E731  (the cards above the charts / tables)
+        cards = sorted([v for v in vs if is_card(v)], key=lambda v: (v.get("y", 0), v.get("x", 0)))
+        rest = [v for v in vs if not is_card(v)]
+        if not cards:
+            continue
+        at = next((i + 1 for i, v in enumerate(cards) if INS_AFTER in (v.get("measures") or [])), len(cards))
+        cards.insert(at, V("%s_k9" % p["id"], "kpi", INS_TITLE, 0, 0, 4, 2, measures=["f_ins_due30"]))
+        for n, v in enumerate(cards):
+            v["x"], v["y"], v["w"], v["h"] = (n % 3) * 4, (n // 3) * 2, 4, 2
+        rows = (len(cards) + 2) // 3 * 2
+        for v in rest:
+            v["y"] = v.get("y", 0) - top + rows
+        p["visuals"] = cards + rest
+    out["colors"] = {**(out.get("colors") or {}), "f_ins_due30": COLORS["f_ins_due30"]}
+    out[MARK_INS] = 1
+    return out, True
+
+
+def one_ins_card(defn: dict) -> tuple[dict, bool]:
+    """One insurance card: vehicle tabs' card -> expired + due in 30 days; COMPLIANCE extra card out. Once only (MARK_INS_ONE)."""
+    if defn.get(MARK_INS_ONE):
+        return defn, False
+    out = json.loads(json.dumps(defn))
+    for p in out.get("pages") or []:
+        vs = p.get("visuals") or []
+        if p.get("id") in INS_PAGES:
+            for v in vs:
+                if v.get("type") == "kpi" and v.get("measures") == ["f_ins_due30"]:
+                    v["measures"], v["title"] = ["f_ins_exp_due30"], INS_ONE_TITLE
+        elif p.get("id") == COMP_PAGE["id"] and any(v.get("id") == "p_comp_k6" for v in vs):
+            vs = [v for v in vs if v.get("id") != "p_comp_k6"]
+            top = min([v.get("y", 0) for v in vs if v.get("type") != "kpi"] or [0])
+            is_card = lambda v: v.get("type") == "kpi" and v.get("y", 0) < top   # noqa: E731
+            cards = sorted([v for v in vs if is_card(v)], key=lambda v: (v.get("y", 0), v.get("x", 0)))
+            rest = [v for v in vs if not is_card(v)]
+            w = max(2, 12 // max(len(cards), 1))
+            for n, v in enumerate(cards):
+                v["x"], v["y"], v["w"], v["h"] = (n * w) % 12, (n * w) // 12 * 2, w, 2
+            rows = ((len(cards) * w + 11) // 12) * 2
+            for v in rest:
+                v["y"] = v.get("y", 0) - top + rows
+            p["visuals"] = cards + rest
+    out["colors"] = {**(out.get("colors") or {}), "f_ins_exp_due30": COLORS["f_ins_exp_due30"]}
+    out[MARK_INS_ONE] = 1
+    return out, True
+
+
 def seed(cur):
-    cur.execute("select dimensions, measures from bi.dataset where code = %s for update", (DS_CODE,))
+    cur.execute("select dimensions, measures, source_object from bi.dataset where code = %s for update", (DS_CODE,))
     d = cur.fetchone()
     if not d:
         return                                   # not on this database (dev / test): nothing to change
+    if d["source_object"] == OLD_SOURCE:         # 24-Dec-2026: the view with F_INS_DUE30 (04_insurance_due_view.sql)
+        cur.execute("update bi.dataset set source_object = %s, updated_at = now() where code = %s", (SOURCE, DS_CODE))
     dims, meas, changed = merge_dataset(d["dimensions"] or [], d["measures"] or [])
     if changed:
         cur.execute("update bi.dataset set dimensions = %s, measures = %s, description = %s, refresh_note = %s,"
@@ -128,6 +218,9 @@ def seed(cur):
     if not r:
         return
     defn, changed = merge_report(r["definition"] or {})
+    defn, ins = add_ins_card(defn)
+    defn, ins2 = one_ins_card(defn)
+    changed = changed or ins or ins2
     if changed:
         cur.execute("update bi.report set definition = %s, description = %s, updated_at = now() where id = %s",
                     (json.dumps(defn), DESCRIPTION, REPORT_ID))

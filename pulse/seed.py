@@ -35,6 +35,8 @@ JOBS = [  # code, name, schedule
     # 18-Dec-2026: Loss Prevention was added and taken out again the same day (raw cells hold passwords / Aadhaar)
     # 23-Dec-2026: GREEN / YELLOW / RED of the photo links in DC Generic and T_ST_MJ_GEN_CLR (pulse/modules/mis_article_photo.py)
     ("pic_status_refresh", "Article photos: which generic x colour has a photo (PIC URL colours and filter)", "daily:22:30"),
+    # 24-Dec-2026: does nothing unless PULSE_FAST_COPY names a table (pulse/modules/mis_fast_copy.py)
+    ("mis_fast_copy", "MIS fast copy: copy the tables in PULSE_FAST_COPY to this server after each load", "every:10m"),
     ("share_auto_sync", "Project share: file new share sheets as reports in their library folders", "every:60m"),
 ]
 
@@ -140,6 +142,16 @@ def run(cur):
         cur.execute("rollback to savepoint rxlr")
         import logging
         logging.getLogger("pulse").exception("RXL reports not filed")
+    # 24-Dec-2026: DISCOUNT TABLE IMPLEMENTATION (dti.py) in Retail Operations > HO > REPORT FORMAT > DISCOUNT TABLE, before the layout.
+    cur.execute("savepoint dti")
+    try:
+        from .modules import dti
+        dti.seed(cur)
+        cur.execute("release savepoint dti")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint dti")
+        import logging
+        logging.getLogger("pulse").exception("DISCOUNT TABLE link not filed")
     # 22-Dec-2026: BARCODE ISSUE (bci.py) links in Retail Operations > HO > REPORT FORMAT > BARCODE ISSUE, before the layout. Own savepoint.
     cur.execute("savepoint bci")
     try:
@@ -210,6 +222,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_auto_display_live_plan.sql",   # 17-Dec-2026: + DISPLAY > AUTO DISPLAY LIVE PLAN (pln-adp-live)
                      "add_current_mrst_copies.sql",   # 22-Dec-2026: CURRENT MRST 1 .. 8 below CURRENT MRST DISPLAY GAP
                      "add_mrst_gap_limit_reports.sql",   # 23-Dec-2026: MRST - BGT VS AUTO / MODEL < 70% / > 130%
+                     "display_section_folders.sql",   # 24-Dec-2026: Planning > DISPLAY in 7 heading sub-folders (after the scripts that file its cards)
                      "add_var_po_pr_po_mj_report.sql",
                      "add_gnd_gap_report.sql",   # 15-Dec-2026: + Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (/mis/gnd-gap)
                      "add_bm_hr_attendance_folder.sql",   # 15-Dec-2026: + B&M > HR: attendance trend / daily dashboards + LAST PUNCH VS. SEPERATION gap
@@ -239,6 +252,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      # report with STORE GAP / ST-FLR GAP tabs (/layout-gnd-gap, sopchk.LGG), which drops those two links
                      "add_bd_old_reports.sql",   # 24-Dec-2026: BD > OLD REPORTS: the 9 gap dashboards of BD > PLANNING (links moved)
                      "move_bd_sub_dept_to_old_reports.sql",   # 24-Dec-2026: BD > SUB DEPT folders into OLD REPORTS, + SUB DEPT > ROUTING (once)
+                     "add_bd_routing_gap_reports.sql",   # 24-Dec-2026: BD > SUB DEPT > ROUTING, GAP: the routing portal's 14 gap reports
                      "add_bd_routing_detail_report.sql",   # 24-Dec-2026: BD > SUB DEPT > ROUTING: BD ROUTING SUMMARY REPORT - DETAILED
                      "add_rs_kra_reports.sql"]   # 21-Dec-2026: Retail Support > Y/N: KRA planned blocks, one report per department (/scm-master/rs-kra-*)
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)

@@ -87,13 +87,24 @@ def _table_order(s):
     return order + (" DESC NULLS LAST" if desc else "")
 
 
+def _link_sql(c):
+    """A link column (spec "link", route masters' SUMMARY ROUTE DETAILS): "HL|?sheet=<tab>&f={"<col>":["ROUTE-n"]}" - the page
+    (sopchk/app.js) draws it as a link that opens that tab filtered on ROUTE NO. = ROUTE-n, n = this row's SL NO."""
+    lk = c["link"]
+    n = "TRY_TO_NUMBER(a.VALS[%d]::VARCHAR)" % int(lk["sl"])
+    # 24-Dec-2026 (V64150: "the hyperlink column rows show the full route name, I need it replaced with HL"): every link reads HL
+    return ("IFF(%s IS NULL, NULL, 'HL|?sheet=%s&f={\"%d\":[\"ROUTE-' || %s || '\"]}') AS %s"
+            % (n, lk["sheet"], int(lk["fi"]), n, c["col"]))
+
+
 def _sheet_sql(code, s):
-    if not (_SAFE.match(code) and _SAFE.match(s["key"])):
+    code, key = s.get("src") or (code, s["key"])   # a combined report's tab reads its source report's sheet (COMBINE)
+    if not (_SAFE.match(code) and _SAFE.match(key)):
         raise HTTPException(400, "Bad report.")
     if s.get("table"):   # 17-Dec-2026: a sheet loaded as its own table (load_scm_masters.py load_tables), one column per Excel column
         return "SELECT %s FROM %s%s ORDER BY %s" % (_table_sel(s), s["table"], _table_where(s), _table_order(s))
     j, join = s.get("join"), ""
-    sel = ", ".join(_calc_sql(c, j) if c.get("calc") else
+    sel = ", ".join(_link_sql(c) if c.get("link") else _calc_sql(c, j) if c.get("calc") else
                     "%s AS %s" % (float(c["const"]), c["col"]) if c.get("const") is not None else   # one value (route Mileage)
                     ("TRY_TO_DOUBLE(a.VALS[%d]::VARCHAR) AS %s" if c.get("sqlnum") else "a.VALS[%d]::VARCHAR AS %s") % (c["i"], c["col"])
                     for c in s["columns"]) or "NULL AS C001"
@@ -102,7 +113,7 @@ def _sheet_sql(code, s):
                 "TRY_TO_NUMBER(REGEXP_SUBSTR(a.VALS[%d]::VARCHAR, '[0-9]+')) AND (UPPER(a.VALS[%d]::VARCHAR) LIKE 'TOTAL (ROUND TRIP)%%' "
                 "OR UPPER(a.VALS[%d]::VARCHAR) LIKE 'TOTAL (ONE WAY)%%')"
                 % (TABLE, int(j["sl"]), int(j["route"]), int(j["loc"]), int(j["loc"])))
-    return "SELECT %s FROM %s a%s WHERE a.REPORT = '%s' AND a.SHEET = '%s' ORDER BY a.XL_ROW" % (sel, TABLE, join, code, s["key"])
+    return "SELECT %s FROM %s a%s WHERE a.REPORT = '%s' AND a.SHEET = '%s' ORDER BY a.XL_ROW" % (sel, TABLE, join, code, key)
 
 
 # Default view (17-Dec-2026, V64150: "the default view is this"): the columns a report opens with, on every sheet; the others are
@@ -160,7 +171,86 @@ COL_ORDER = {
 
 # A report replaced by another (21-Dec-2026, V64150: "FRK-CLA HIERARCHY TO CLA HIERARCHY", combined with the Kolkata team as tabs
 # DW01 / DH24): its old page opens the new one.
-ALIASES = {"scm-logops-frk-cla-hr": "scm-logops-cla-hr"}
+ALIASES = {"scm-logops-frk-cla-hr": "scm-logops-cla-hr",
+           "scm-route-master-sxl": "scm-route-master"}   # 24-Dec-2026: ROUTE MASTER, tabs MXL / SXL (COMBINE below)
+
+
+# Reports shown as one (24-Dec-2026, V64150, 02-ROUTE MASTER: "combine mxl & sxl into one report with two tabs, keep the same feature"):
+# code -> (title, [(tab, source report)]). Each source is still loaded and laid out as its own report (cards, calculated columns,
+# Mileage, ROUTE DETAILS links: _default_view of the source code); its SUMMARY becomes the tab, its other sheets (ALL ROUTES) have no tab
+# of their own ("tabof": the page keeps that tab pressed) and open from the tab's ROUTE DETAILS links. The SXL report's page opens this
+# one (ALIASES) and it is out of the library (deploy/remove_scm_logops_folders.sql).
+COMBINE = {"scm-route-master": ("ROUTE MASTER", [("MXL", "scm-route-master"), ("SXL", "scm-route-master-sxl")])}
+
+
+def _combine(code, specs):
+    """specs: source code -> its spec (as loaded). The combined spec: per tab, the source's sheets laid out as that report, keys
+    <tab> (its SUMMARY) and <tab>-<key> (the rest), each reading its source sheet ("src")."""
+    title, parts = COMBINE[code]
+    out = dict(specs[parts[0][1]], code=code, title=title, sheets=[],
+               source=" + ".join(specs[s].get("source") or s for _t, s in parts if s in specs))
+    for tab, src in parts:
+        sp = specs.get(src)
+        if not sp or not sp.get("sheets"):
+            continue
+        sp = _default_view(src, json.loads(json.dumps(sp)))
+        keys = {s["key"]: tab if s["key"] == "SUMMARY" else "%s-%s" % (tab, s["key"]) for s in sp["sheets"]}
+        for s in sp["sheets"]:
+            t = dict(s, key=keys[s["key"]], src=[src, s["key"]])
+            # the second row of tabs under MXL / SXL: SUMMARY | ALL ROUTES ("sub", sopchk/app.js subRow)
+            t["sub"] = s.get("sheet") or s["key"]
+            if s["key"] != "SUMMARY":
+                t["sheet"], t["tabof"] = "%s · %s" % (tab, t["sub"]), tab
+            else:
+                t["sheet"] = tab
+            for c in t.get("columns") or []:
+                if c.get("link"):
+                    c["link"] = dict(c["link"], sheet=keys.get(c["link"]["sheet"], c["link"]["sheet"]))
+            out["sheets"].append(t)
+    return out
+
+
+# A sheet's cards set in code (24-Dec-2026, V64150, SCM > LOG-OPS > MASTER > 02-ROUTE MASTER, both route masters' SUMMARY: "I need
+# these cards: One-Way Dist (km), Round Trip Dist (km), One-Way Toll, Round Trip Toll ... on selection of hub the cards will split and
+# show data for both DCs separately. ROUTES, DCS, HUBS keep these cards also"): replaces the loaded spec's cards for that sheet.
+# A card's option "split" / "one": when the rows shown have ONE value of the "one" column (a hub picked), the card becomes one card per
+# value of the "split" column (each DC), counted on that DC's rows.
+# 24-Dec-2026 (V64150: "after hub selection the cards are for both DCs but the card names are very big ... make the cards shorter,
+# the cards will show in one line"): short names, and a split card is ONE card with a line per DC ("FRK 906" / "KOL 2,040"), the full
+# DC names in its tooltip (_DC_SHORT).
+_HUB_SPLIT = {"split": "FROM", "one": "TO"}
+ROUTE_KPI = [["count", "ROUTES"], ["distinct", "DCS", "FROM"], ["distinct", "HUBS", "TO"],
+             ["sum", "1-WAY KM", "One-Way Dist \\(km\\)", None, _HUB_SPLIT],
+             ["sum", "RT KM", "Round Trip Dist \\(km\\)", None, _HUB_SPLIT],
+             ["sum_inr", "1-WAY TOLL", "One-Way Toll.*", None, _HUB_SPLIT],
+             ["sum_inr", "RT TOLL", "Round Trip Toll.*", None, _HUB_SPLIT],
+             # 24-Dec-2026 (V64150: "1-WAY TOLL, RT TOLL, 1-WAY EXPENSE, RT EXPENSE - these 4 cards will be in the summary and all
+             # routes tab also"): SUMMARY has no one-way cost column; the one-way expense is half the round trip's ("x"), as ALL ROUTES'
+             # TOTAL (ONE WAY) row is half its TOTAL (ROUND TRIP) row
+             ["sum_inr", "1-WAY EXPENSE", "VEHICLE TOTAL EXPENSE", None, dict(_HUB_SPLIT, x=0.5)],
+             ["sum_inr", "RT EXPENSE", "VEHICLE TOTAL EXPENSE", None, _HUB_SPLIT]]
+_DC_SHORT = {"FARRUKH NAGAR DC": "FRK", "KOLKATA DC": "KOL", "DH24": "FRK", "DW01": "KOL"}   # ALL ROUTES has the DC codes
+_DC_SEP = " : "   # a per-DC line: "FRK : 906" (24-Dec-2026, V64150: "separate the dc name and count with a separator")
+# ALL ROUTES (same day, "add 2 new cards total one-way expense and total round trip expense"; and the TOLL ONE WAY card summed the
+# Toll Cost One Way column over every row - each route's milestones, its TOTAL (ONE WAY) row and its TOTAL (ROUND TRIP) row, i.e. 4x
+# the one-way toll; MILESTONES counted the two TOTAL rows too). Option "row" = [column, regex]: only the rows whose value matches.
+_ONE_WAY, _ROUND = ["Milestone / Location", "TOTAL \\(ONE WAY\\).*"], ["Milestone / Location", "TOTAL \\(ROUND TRIP\\).*"]
+ROUTE_ALL_KPI = [["distinct", "ROUTES", "ROUTE"], ["count", "MILESTONES", None, None, {"w": "DROP POINT"}],
+                 ["nonblank", "TOLL POINTS", "Toll Code"],
+                 # 24-Dec-2026: + RT TOLL (the TOTAL (ROUND TRIP) row's toll), and all four split per DC on a hub pick, as SUMMARY
+                 ["sum_inr", "1-WAY TOLL", "Toll Cost One Way.*", None, dict(_HUB_SPLIT, row=_ONE_WAY)],
+                 ["sum_inr", "RT TOLL", "Toll Cost One Way.*", None, dict(_HUB_SPLIT, row=_ROUND)],
+                 ["sum_inr", "1-WAY EXPENSE", "VEHICLE TOTAL EXPENSE", None, dict(_HUB_SPLIT, row=_ONE_WAY)],
+                 ["sum_inr", "RT EXPENSE", "VEHICLE TOTAL EXPENSE", None, dict(_HUB_SPLIT, row=_ROUND)]]
+KPI_SET = {c: {"SUMMARY": ROUTE_KPI, "ALL-ROUTES": ROUTE_ALL_KPI} for c in ("scm-route-master", "scm-route-master-sxl")}
+ROUTE_PAGES = ("scm-route-master", "scm-route-master-sxl")   # their cards in one line (page_body)
+
+
+def _set_kpi(code, spec):
+    for s in spec.get("sheets", []):
+        if s.get("key") in KPI_SET.get(code, {}):
+            s["kpi"] = [list(k) for k in KPI_SET[code][s["key"]]]
+    return spec
 
 
 def _drop_kpi(code, spec):
@@ -192,6 +282,19 @@ _RS_KRA_LAYOUT = {   # Retail Support > Y/N KRA planned blocks (rs-kra-*, 21-Dec
     "CANDIDATE": (150, _L), "PRIORITY": (75, _C), "PLAN_DATE": (95, _C), "START_TIME": (85, _C), "END_TIME": (85, _C),
     "TITLE": (340, _L), "TASK_TYPE": (110, _C), "LOCATION": (80, _C), "SUB_DEPARTMENT": (160, _L), "KRA": (240, _L),
     "FREQUENCY": (100, _C), "FREQUENCY_DAY": (110, _C), "BUDGETED_QUANTITY": (100, _C),
+}
+_R = "r"
+_ROUTE_LAYOUT = {
+    "SL NO.": (50, _C), "FROM": (140, _L), "TO": (175, _L), "ROUTE DETAILS": (90, _C),   # its heading's "DETAILS" + menu button
+    "One-Way Dist (km)": (85, _R), "Round Trip Dist (km)": (90, _R), "One-Way Toll (₹)": (85, _R), "Round Trip Toll (₹)": (90, _R),
+    "Mileage": (70, _C), "RT Diesel (Litres)": (85, _R), "RT Diesel Cost (₹)": (100, _R), "VEHICLE RENT": (90, _R),
+    "DRIVER SALARY": (90, _R), "INT DAY": (65, _C), "PER DAY/VEH.RENT": (95, _R), "INT DAY VEH.RENT (₹)": (105, _R),
+    "PER DAY/DRV.SALY.": (95, _R), "INT DAY DRV.SALY. (₹)": (105, _R), "VEHICLE TOTAL EXPENSE": (115, _R),
+    # ALL ROUTES ("<sheet key>|<heading>": that tab only - its FROM / TO are codes, DH24 -> DL01)
+    "ALL-ROUTES|FROM": (65, _C), "ALL-ROUTES|TO": (65, _C),
+    "ROUTE NO.": (85, _C), "ROUTE": (290, _L), "DROP POINT": (65, _C), "Milestone / Location": (200, _L), "Seg Dist (km)": (80, _R),
+    "Cumul Dist (km)": (85, _R), "RT Cumul Dist (km)": (90, _R), "Toll Name (Between Milestones)": (200, _L), "Toll Code": (80, _C),
+    "Toll Cost One Way (₹)": (95, _R), "Seg Diesel (Litres)": (85, _R), "Cumul Diesel Cost (₹)": (105, _R),
 }
 LAYOUT = {
     "scm-logops-maker-checker": {
@@ -245,6 +348,10 @@ LAYOUT = {
         "S NO.": (60, _C), "DESIGNATION": (220, _L), "NAME": (180, _L), "E-CODE": (90, _C), "RESPONSIBILITY": (320, _L),
         "SHIFT": (90, _C), "IN TIME": (85, _C), "OUT TIME": (85, _C),
     },
+    # ROUTE MASTER, both tabs of MXL and SXL (24-Dec-2026, V64150: "fix allign the table fix rows and columns size, still the hl column
+    # showing big"): every column a set width, names left, codes / counts centred, km / litres / rupees right; one line per row (the
+    # cells do not wrap: ROUTE_PAGES css in page_body, the full value in the cell's tooltip). HL (ROUTE DETAILS) is a narrow link column.
+    **{code: _ROUTE_LAYOUT for code in ("scm-route-master", "scm-route-master-sxl")},
 }
 
 
@@ -349,6 +456,36 @@ def _route_layout(code, spec):
     return spec
 
 
+# Route link (24-Dec-2026, V64150, both route masters: "add a hyperlink column ... for each row in the summary ... connected with the all
+# routes tab: the user clicks the FARRUKH NAGAR DC, AHMEDABAD HUB hyperlink cell, it shows that exact route's details in the all routes
+# section"): SUMMARY column ROUTE DETAILS after TO, "VIEW ROUTE-n" opening ALL ROUTES filtered on ROUTE NO. = ROUTE-n. ALL ROUTES' FROM /
+# TO are codes (DH24 -> DL01), not SUMMARY's names, so the route number is the match (SL NO. n = ROUTE-n, as the ALL ROUTES join).
+ROUTE_LINK = ("scm-route-master", "scm-route-master-sxl")
+
+
+def _route_links(code, spec):
+    if code not in ROUTE_LINK:
+        return spec
+    sh = {s.get("key"): s for s in spec.get("sheets", [])}
+    summ, allr = sh.get("SUMMARY"), sh.get("ALL-ROUTES")
+    if not summ or not allr:
+        return spec
+    up = lambda c: _norm(c.get("name")).upper()   # noqa: E731
+    cols = summ["columns"]
+    sl = next((c for c in cols if up(c) == "SL NO."), None)
+    to = next((i for i, c in enumerate(cols) if up(c) == "TO"), None)
+    fr = next((c for c in cols if up(c) == "FROM"), None)
+    fi = next((i for i, c in enumerate(allr["columns"]) if up(c) == "ROUTE NO."), None)
+    if (sl is None or to is None or fr is None or fi is None or min(sl.get("i", -1), fr.get("i", -1), cols[to].get("i", -1)) < 0
+            or any(c.get("link") for c in cols)):
+        return spec
+    n = max(int(c["col"][1:]) for c in cols) + 1
+    cols.insert(to + 1, {"col": "C%03d" % n, "i": -1, "name": "ROUTE DETAILS", "groups": list(cols[to].get("groups") or []),
+                         "fmt": "text", "bg": cols[to].get("bg"), "fg": cols[to].get("fg"),
+                         "link": {"sl": sl["i"], "a": fr["i"], "b": cols[to]["i"], "sheet": "ALL-ROUTES", "fi": fi}})
+    return spec
+
+
 def _drop_cols(code, spec):
     for s in spec.get("sheets", []):
         gone = {(c, _norm(n).upper()) for c, n in DROP_COLS.get(code, {}).get(s.get("key"), [])}
@@ -358,29 +495,33 @@ def _drop_cols(code, spec):
 
 
 def _default_view(code, spec):
-    spec = _col_order(code, _drop_kpi(code, _route_layout(code, _calc_cols(code, _drop_cols(code, spec)))))
+    spec = _route_links(code, _col_order(code, _drop_kpi(code, _route_layout(code, _set_kpi(code, _calc_cols(code, _drop_cols(code, spec)))))))
     show = {_norm(n).upper() for n in DEFAULT_VIEW.get(code, [])}
     hide = {_norm(n).upper() for n in DEFAULT_HIDE.get(code, [])}
     lay = {_norm(k).upper(): v for k, v in LAYOUT.get(code, {}).items()}
     if not show and not hide and not lay:
         return spec
     for s in spec.get("sheets", []):
+        sk = _norm(s.get("key")).upper()
         for c in s.get("columns", []):
             n = _norm(c.get("name")).upper()
             if (show and n not in show) or n in hide:
                 c["xhide"] = True
-            if n in lay:
-                c["cw"], c["al"] = lay[n]
+            got = lay.get(sk + "|" + n) or lay.get(n)   # "<sheet key>|<heading>" first: one tab's own width (route ALL ROUTES)
+            if got:
+                c["cw"], c["al"] = got
     return spec
 
 
 class MasterPack(LivePack):
     """A Logistics master workbook: LivePack whose spec follows the latest load (PULSE.SCM_MASTER_SPEC) and with KPI cards."""
 
-    def __init__(self, spec):
+    def __init__(self, spec, specs=None):
         code = spec["code"]
         self.master = code
-        super().__init__("scmm-" + code, "%s/%s" % (API, code), "%s/%s" % (PAGE, code), _default_view(code, spec), spec["title"],
+        self.srcs = [s for _t, s in COMBINE[code][1]] if code in COMBINE else [code]   # the reports whose load this one shows
+        view = _combine(code, specs or {code: spec}) if code in COMBINE else _default_view(code, spec)
+        super().__init__("scmm-" + code, "%s/%s" % (API, code), "%s/%s" % (PAGE, code), view, view["title"],
                          lambda sql, p=None: _read(sql, p), self._sql_for, "", tree="dept:WAREHOUSE")
 
     def _sql_for(self, key):   # not used: _sql reads the current spec
@@ -417,6 +558,8 @@ class MasterPack(LivePack):
         cols = s["columns"]
         need = sorted({i for k in s.get("kpi") or [] for p in ([k[2]] if len(k) > 2 and k[2] else [])
                        + ([k[4]["w"]] if len(k) > 4 and isinstance(k[4], dict) and k[4].get("w") else [])
+                       + ([k[4]["split"], k[4]["one"]] if len(k) > 4 and isinstance(k[4], dict) and k[4].get("split") else [])
+                       + ([k[4]["row"][0]] if len(k) > 4 and isinstance(k[4], dict) and k[4].get("row") else [])
                        for i in (_date_idx(cols, p) if k[0] in ("expired", "due30") else _idx(cols, p))}) or [0]
         sql = "select %s from %s %s" % (", ".join(cols[i]["col"] for i in need), self._src(s, None),
                                          ("where " + " and ".join(where)) if where else "")
@@ -441,17 +584,23 @@ class MasterPack(LivePack):
         hit = Pack._MEM.get(("meta", self.code, None))
         if hit and time.time() - hit[0] < 300:
             return hit[1]
-        _names, raw = self._run("meta", "SELECT TO_VARCHAR(LOADED_AT, 'YYYY-MM-DD HH24:MI'), SPEC FROM %s WHERE REPORT = '%s'"
-                                % (SPEC_TABLE, self.master), {}, [], 1, uid)
-        ref = "-"
-        if raw:
-            ref = str(raw[0][0] or "-")
+        _names, raw = self._run("meta", "SELECT REPORT, TO_VARCHAR(LOADED_AT, 'YYYY-MM-DD HH24:MI'), SPEC FROM %s WHERE REPORT IN (%s)"
+                                % (SPEC_TABLE, ", ".join("'%s'" % s for s in self.srcs if _SAFE.match(s))), {}, [], len(self.srcs), uid)
+        ref = max([str(r[1]) for r in raw if r[1]] or ["-"])   # a combined report: the latest of its loads
+        specs = {}
+        for rep, _at, sp in raw:
             try:
-                spec = json.loads(raw[0][1])
-                if spec.get("sheets"):
-                    self._set_spec(spec)
+                sp = json.loads(sp)
+                if sp.get("sheets"):
+                    specs[rep] = sp
             except (TypeError, ValueError):
                 pass
+        if self.master in COMBINE:
+            if all(s in specs for s in self.srcs):
+                self.spec = _combine(self.master, specs)
+                self.by_key = {s["key"]: s for s in self.spec["sheets"]}
+        elif self.master in specs:
+            self._set_spec(specs[self.master])
         s0 = (self.spec.get("sheets") or [{}])[0]
         if s0.get("ref_col") and s0.get("table") and _OWN_TABLE.match(s0["table"]) and _SQL_COL.match(s0["ref_col"]):
             # a report on Snowflake tables as they are (ARTICLE MASTER, 21-Dec-2026): their own refresh time, not a load's
@@ -564,9 +713,31 @@ def tiles(s, rows):
         if opt.get("w"):
             wi = _idx(cols, opt["w"])
             rs = [r for r in rows if any(not _blank(r[i]) for i in wi)]
+        if opt.get("row"):   # [column, regex]: only the rows whose value in that column matches (route ALL ROUTES TOTAL rows)
+            ri, rx = _idx(cols, opt["row"][0]), re.compile(opt["row"][1], re.I)
+            rs = [r for r in rs if any(rx.fullmatch(_norm(r[i])) for i in ri)]
         ii = (_date_idx(cols, pat) if kind in ("expired", "due30") else _idx(cols, pat)) if pat else []
         if pat and not ii:
             continue   # the Excel no longer has that column
+        # 24-Dec-2026 (route masters): one value of opt["one"] shown (a hub picked) -> a card per opt["split"] value (each DC)
+        if opt.get("split"):
+            si, oi = _idx(cols, opt["split"]), _idx(cols, opt["one"])
+            if si and oi and len({_norm(r[oi[0]]).upper() for r in rs if not _blank(r[oi[0]])}) == 1:
+                parts = sorted({_norm(r[si[0]]) for r in rs if not _blank(r[si[0]])}, key=str.upper)
+                if parts:   # one card, a line per DC: "FRK : 906" / "KOL : 2,040"
+                    lines, tip = [], []
+                    rest = {a: b for a, b in opt.items() if a not in ("split", "one", "row", "w")}   # the factor "x" (rows already cut)
+                    for p in parts:
+                        sub = [r for r in rs if _norm(r[si[0]]).upper() == p.upper()]
+                        one = tiles({"columns": cols, "kpi": [[kind, label, pat, arg, rest]]}, sub)
+                        if one:
+                            short = _DC_SHORT.get(p.upper()) or re.sub(r"\s+DC$", "", p, flags=re.I)
+                            lines.append("%s%s%s" % (short, _DC_SEP, one[0]["v"]))
+                            tip.append("%s: %s" % (p, one[0]["v"]))
+                    if lines:
+                        out.append({"l": label, "v": "\n".join(lines), "c": " sm dcs",
+                                    "t": "%s per DC (one %s picked) - %s" % (label, _norm(opt["one"]), "; ".join(tip))})
+                    continue
         v, cls, tip = "", "", ""
         if kind == "count":
             v = inr(len(rs))
@@ -576,6 +747,7 @@ def tiles(s, rows):
             xs = [x for x in (_num(r[ii[0]]) for r in rs) if x is not None]
             base = kind.split("_")[0]
             x = sum(xs) if base == "sum" else (sum(xs) / len(xs) if xs else 0) if base == "avg" else (max(xs) if xs else 0)
+            x *= float(opt.get("x") or 1)   # a factor (route SUMMARY 1-WAY EXPENSE = half the round trip's)
             dp = 1 if base == "avg" and abs(x) < 1000 and x % 1 else 0
             v = ("₹ " if kind.endswith("_inr") else "") + inr(x, dp)
         elif kind == "eq":
@@ -619,7 +791,8 @@ def _load_specs():
         return {}
 
 
-PACKS = {code: MasterPack(spec) for code, spec in _load_specs().items()}
+_SPECS = _load_specs()
+PACKS = {code: MasterPack(spec, _SPECS) for code, spec in _SPECS.items()}
 routers = [p.router for p in PACKS.values()]
 
 
@@ -631,8 +804,20 @@ def page_body(body, code):
     if table_only(code):   # RDC-OPS: the table only - no Dashboard view, no Dashboard / Table switch
         body = body.replace('<body class="dash" ', '<body class="" ', 1)
         body = re.sub(r'<div class="views"[^>]*>.*?</div>', "", body, count=1, flags=re.S)
-    src = html.escape("Logistics master · %s · " % os.path.basename(p.spec.get("file") or p.spec.get("source") or ""))
+    files = [(_SPECS.get(s) or {}) for _t, s in COMBINE[code][1]] if code in COMBINE else [p.spec]
+    src = html.escape("Logistics master · %s · " % " + ".join(os.path.basename(f.get("file") or f.get("source") or "") for f in files))
     tree, back = "dept:WAREHOUSE|SCM", "/reports?tree=dept:WAREHOUSE\">Back to SCM"
+    # route masters (24-Dec-2026, V64150: "make the cards shorter, the cards will show in one line"): one row of equal cards; a
+    # per-DC card (hub picked) shows a line per DC
+    one_line = ("#scmm-tiles{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(105px,1fr);overflow-x:auto}"
+                "#scmm-tiles .rs-tile{padding:6px 8px}#scmm-tiles .rs-tile .v{font-size:17px}"
+                "#scmm-tiles .rs-tile.dcs .v{white-space:pre-line;font-size:12.5px;line-height:1.35;padding-top:2px}"
+                # 24-Dec-2026 (V64150: "fix the rows and columns size"): the table at its set widths (LAYOUT), every row one line high
+                # (width 1px: the table is the sum of its columns - stretched to the page, the spare width went to the HL column)
+                "#wrap table{table-layout:fixed;width:1px!important;min-width:0!important}"
+                "#wrap tbody td{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;height:22px;line-height:22px;"
+                "padding-top:0;padding-bottom:0}") \
+        if code in ROUTE_PAGES else ""
     if code.startswith(RS_KRA):   # Retail Support > Y/N (21-Dec-2026): its source line; the page's own Retail Support back link stays
         src = html.escape("Retail Support KRA planned blocks · Snowflake PULSE.RS_KRA_PLANNED_BLOCKS · ")
         tree, back = "custom:retailsupport|Retail Support", "/reports?tree=custom:retailsupport\">Back to Retail Support"
@@ -644,7 +829,7 @@ def page_body(body, code):
             .replace("/reports?tree=custom:retailsupport\">Back to Retail Support", back)
             .replace("</head>", "<style>.tabgrp.one>b{display:none}"   # just the Excel's sheet tabs
                      ".rs-tile.xwarn{background:#FFF2CC;color:#7A5200}.rs-tile.xwarn .l{color:#7A5200}"
-                     ".rs-tile.sm .v{font-size:14px;padding-top:4px;line-height:1.3}"
+                     ".rs-tile.sm .v{font-size:14px;padding-top:4px;line-height:1.3}" + one_line +
                      "</style></head>", 1)
             .replace('<script src="/rsmp/rs-grid.js"></script>',
                      '<script src="/rsmp/rs-grid.js"></script><script src="/rsmp/scm-master-kpi.js"></script>', 1))

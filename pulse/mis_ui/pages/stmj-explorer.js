@@ -18,6 +18,8 @@
   // (000) / totals, #4 REVISED revision-count buckets) only for viewers whose MIS name matches TNA_PV_RE; everyone else keeps
   // the live behaviour. Go-live for everyone = TNA_PV_ALL true. MIS.me is loaded before any page renders (core.js boot).
   var TNA_PV_ALL = true, TNA_PV_RE = /pinku/i;   // 04-Dec-2026 Pinku: "visible every user" -> everyone
+  // 24-Dec-2026 (Nikhil: "how would I know it is loaded from DuckDB?"): the footer names where the rows were read from
+  function fromTxt(f) { return f && f.name ? " · from " + f.name + (f.at ? " (data of " + f.at + ")" : "") : ""; }
   function tnaPv() { return TNA_PV_ALL || TNA_PV_RE.test(String((M.me && M.me.name) || "")); }
 
   function css() {
@@ -3300,7 +3302,7 @@
         if (my !== seq || !ctx.alive()) return;
         if (!offset) { node.kids = []; if (r.total && node === root) node.v = slotVals(r.total); }
         r.rows.forEach(function (x) { node.kids.push(mkNode(node, x)); });
-        node.more = r.more; node.open = true; node.loading = false; node.ms = r.ms;
+        node.more = r.more; node.open = true; node.loading = false; node.ms = r.ms; node.from = r.from;
         redraw();
       }, function (e) { node.loading = false; redraw(); M.toast(e.message, "bad"); });
     }
@@ -4769,6 +4771,9 @@
       // 07-Dec-2026 (user: report in the GEN-ART-DESC popup stayed on "Loading rows..." until a filter was touched - the server
       // had answered in 6 s): if the answer is lost (no reply in 60 s) or drawing it throws, ask again once by itself
       var dog = setTimeout(function () { if (my === dseq && D.loading && ctx.alive() && !D.retried) { D.retried = true; console.warn("[sx] rows: no answer in 60 s - asking again"); loadDetail(st.page); } }, 60000);
+      // P.totalsNow (opt-in, 24-Dec-2026): TOTAL / SUB TOTAL are asked together with the page, not after it
+      var totNow = P.totalRows && P.totalsNow ? M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() }) : null;
+      if (totNow) totNow.catch(function () { /* handled below, once the rows are in */ });
       return M.post(API + "/rows", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), sort: sortKey(), desc: st.desc, page: st.page, limit: D.limit, group_by: gbyKeys() }).then(function (r) {
         clearTimeout(dog);
         if (my !== dseq || !ctx.alive()) return;
@@ -4778,9 +4783,9 @@
         // 138 stores have no area in the store master yet)
         var lxc = []; Object.keys(P.levelExtras || {}).forEach(function (k) { (P.levelExtras[k] || []).forEach(function (x) { lxc.push(x[0]); }); });
         if (lxc.length) (r.rows || []).forEach(function (x) { lxc.forEach(function (c) { if (x.d && Number(x.d[c]) === 0) x.d[c] = null; }); });
-        D.dims = r.dims; D.rows = r.rows; D.total = r.total; D.page = r.page; D.ms = r.ms; D.loading = false; drawDetail();
+        D.dims = r.dims; D.rows = r.rows; D.total = r.total; D.page = r.page; D.ms = r.ms; D.from = r.from; D.loading = false; drawDetail();
         // TOTAL / SUB TOTAL rows (17-Nov-2026, P.totalRows): every row of the report / the rows the filters leave
-        if (P.totalRows) M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() }).then(function (tt) {
+        if (P.totalRows) (totNow || M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() })).then(function (tt) {
           if (my !== dseq || !ctx.alive()) return;
           D.tot = { grand: slotVals(tt.grand || {}), sub: slotVals(tt.sub || {}), filtered: !!tt.filtered }; drawDetail();
           // P.extraTotals (opt-in, 14-Dec-2026, DAY-WISE-RXL template: CO-LEVEL, MTD-OLD-ST, MTD-NEW-ST): more summary rows on top,
@@ -5244,7 +5249,7 @@
       // (10-Dec-2026: the "Loading rows..." line is gone - the table's own loader (core.js busy overlay) shows instead)
       var pages = Math.max(1, Math.ceil(D.total / D.limit)), a = D.total ? (D.page - 1) * D.limit + 1 : 0, b = Math.min(D.total, D.page * D.limit);
       M.clear(foot).appendChild(el("span", { text: M.fmt(a, "int") + "–" + M.fmt(b, "int") + " of " + M.fmt(D.total, "int") + " " + (gbyKeys().length ? gbyKeys().map(function (k) { return LV[k].label.toLowerCase(); }).join(" › ") : P.grain) + " rows · " + cs.length + " columns" }));
-      if (D.ms !== null) foot.appendChild(el("span", { text: "· last query " + D.ms + " ms" }));
+      if (D.ms !== null) foot.appendChild(el("span", { text: "· last query " + D.ms + " ms" + fromTxt(D.from) }));
       if (TDN) foot.appendChild(el("span", { text: "· time down: " + TDN.times.join(" / ") + " (Excel keeps time across)" }));
       foot.appendChild(el("span", { "class": "muted", text: gbyKeys().length ? "· double-click a cell to drill down" : "· double-click a store / product cell to keep only its rows" }));
       var pg = el("span", { "class": "sx-pg" });
@@ -5279,7 +5284,7 @@
         if (!offset) { node.kids = []; if (r.total && node === DR.root) node.v = r.total; }
         r.rows.forEach(function (x) { node.kids.push({ path: node.path.concat([{ level: L[node.depth], value: x.value }]), depth: node.depth + 1, level: L[node.depth],
           value: x.value, label: x.label, v: x.values, lead: x.lead || null, open: false, kids: null, more: false, parent: node }); });
-        node.more = r.more; node.open = true; node.loading = false; DR.ms = r.ms;
+        node.more = r.more; node.open = true; node.loading = false; DR.ms = r.ms; DR.from = r.from;
         if (!quiet) drawDrill();
       }, function (e) { node.loading = false; drawDrill(); M.toast(e.message, "bad"); });
     }
@@ -5367,7 +5372,7 @@
         if (my !== DR.seq || !ctx.alive()) return;
         if (r.more) return drExpand(DR.root).then(function () { return drOpenAll(my); });
         var root = DR.root, byKey = {};
-        root.v = r.total; root.kids = []; root.open = true; root.loading = false; DR.ms = r.ms; byKey[""] = root;
+        root.v = r.total; root.kids = []; root.open = true; root.loading = false; DR.ms = r.ms; DR.from = r.from; byKey[""] = root;
         (r.rows || []).forEach(function (x) {
           var par = byKey[x.keys.slice(0, x.depth - 1).join("\u0001")]; if (!par || !par.kids) return;
           var path = x.keys.map(function (v, i) { return { level: L[i], value: v }; });
@@ -5549,7 +5554,7 @@
       }
       var shown = vis.filter(function (x) { return x.node && !x.total; }).length;
       M.clear(foot).appendChild(el("span", { text: "Drill-down " + L.map(gbyName).join(" › ") + " · " + M.fmt(shown, "int") + " rows open · " + cs.length + " columns" }));
-      if (DR.ms !== null) foot.appendChild(el("span", { text: "· last query " + DR.ms + " ms" }));
+      if (DR.ms !== null) foot.appendChild(el("span", { text: "· last query " + DR.ms + " ms" + fromTxt(DR.from) }));
       foot.appendChild(el("span", { "class": "muted", text: "· + / − on a row opens it · + / − in a level heading opens or closes that whole level · right-click to slice" }));
     }
 
@@ -5620,7 +5625,7 @@
       var shown = vis.filter(function (x) { return x.node && !x.total; }).length;
       M.clear(foot).appendChild(el("span", { text: M.fmt(shown, "int") + " rows shown · " + cs.length + " columns" }));
       foot.appendChild(el("span", { text: "· " + P.short + " report (" + meta.source + ") as of " + ready.as_of + ", built " + String(ready.finished_at || "").replace("T", " ").slice(0, 16) + " IST" }));
-      if (root && root.ms !== undefined) foot.appendChild(el("span", { text: "· last query " + root.ms + " ms" }));
+      if (root && root.ms !== undefined) foot.appendChild(el("span", { text: "· last query " + root.ms + " ms" + fromTxt(root.from) }));
       if (!st.sel && root && root.v) tilesFor(root);
     }
     // the server orders by the first sale-value column when nothing is picked; show the arrow there
@@ -9705,8 +9710,8 @@
     var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return m ? Number(m[3]) + "-" + MON[Number(m[2]) - 1] + "-" + m[1].slice(2) : v; }
     var DATES = {}; ["BGT_START", "BGT_END", "ACT_START", "ACT_END", "MEASUREMENT_DATE", "PROPOSAL_DATE"].forEach(function (k) { DATES[k] = xlDate; });
-    if (/^\/mis\/bd-routing/.test(location.pathname) && !document.getElementById("bdrouting-css")) document.head.appendChild(el("style", { id: "bdrouting-css",
-      text: "table.sx thead th,table.sx tbody td{border-color:#000!important}table.sx tr.sx-tot td{background:" + R().tot + "!important;color:#000!important}" +
+    if (/^\/mis\/bd-(routing|gap)/.test(location.pathname) && !document.getElementById("bdrouting-css")) document.head.appendChild(el("style", { id: "bdrouting-css",
+      text: "table.sx thead th,table.sx tbody td{border-color:#000!important}table.sx tr.sx-tot td{background:" + (/bd-gap/.test(location.pathname) ? "#DAE3F3" : R().tot) + "!important;color:#000!important}" +
         "table.sx th.sx-ydiv,table.sx td.sx-ydiv{border-left:4px solid #A6A6A6!important}" }));
     var P = Object.assign({}, SHARED, {
       short: "BD Routing", frozen0: "m_sno", dimFmt: DATES,
@@ -9739,6 +9744,31 @@
       stateKey: function () { return "bdrouting1.state." + rk(); }, xlTitle: function () { return "BD-ROUTING-" + R().t.replace(/[^A-Za-z0-9]+/g, "-").toUpperCase() + "-"; } };
     Object.keys(G).forEach(function (k) { Object.defineProperty(P, k, { get: G[k] }); });
     register("bd-routing", P);
+    // THE 14 BD GAP REPORTS (24-Dec-2026: "gap report formats", "all in Excel view"): /mis/bd-gap?rpt=<report>-<sheet>, server
+    // pulse/modules/mis_bd_gap_explorers.py; headings, blocks and colours come with /meta (config.labels, config.bands)
+    var BANDS = {}, TITLES = {"b01-pending": "LDD GAP REPORT - PENDING", "b01-done": "LDD GAP REPORT - DONE", "b02-summary": "SUPPLEMENTARY SUMMARY - SUMMARY", "b02-pending": "SUPPLEMENTARY GAP REPORT - PENDING", "b02-done": "SUPPLEMENTARY GAP REPORT - DONE", "b03-summary": "LEASE DEED SUMMARY - SUMMARY", "b03-pending": "STORE LEASE DEED GAP REPORT - PENDING", "b03-done": "STORE LEASE DEED GAP REPORT - DONE", "b04-pending": "ELECT CONNECTION PENDING GAP REPORT - PENDING", "b04-done": "ELECT CONNECTION PENDING GAP REPORT - DONE", "b05-pending": "CANCELED SITES MASTER - PENDING", "b05-done": "CANCELED SITES MASTER - DONE", "b06-summary": "WEB PAGE SITES SUMMARY - SUMMARY", "b06-pending": "WEB PAGE RECEIVE SITES GAP - PENDING", "b06-done": "WEB PAGE RECEIVE SITES GAP - DONE", "b07-pending": "SITE CODE GAP REPORT - PENDING", "b07-done": "SITE CODE GAP REPORT - DONE", "b08-summary": "SHORTLISTED SITES GAP - SUMMARY", "b08-pending": "SHORTLISTED SITES GAP - PENDING", "b08-done": "SHORTLISTED SITES GAP - DONE", "b09-summary": "MOU SENT SUMMARY - SUMMARY", "b09-pending": "MOU DRAFT/ SHARE WITH LL GAP - PENDING", "b09-done": "MOU DRAFT/ SHARE WITH LL GAP - DONE", "b09-cancel": "REJECTED SITES - REJECTED SITES", "b10-summary": "MOU DONE SITES GAP - SUMMARY", "b10-pending": "MOU DONE SITES GAP - PENDING", "b10-done": "MOU DONE - DONE", "b11-summary": "SITE VISIT SUMMARY - SUMMARY", "b11-pending": "SITE VISIT GAP REPORT - PENDING", "b11-done": "SITE VISIT GAP REPORT - DONE", "b12-summary": "NEGOTIATION SUMMARY - SUMMARY", "b12-pending": "NEGOTIATION GAP REPORT - PENDING", "b12-done": "NEGOTIATION GAP REPORT - DONE", "b12-cancel": "NEGOTIATION GAP REPORT - CANCEL", "b13-summary": "MEASUREMENT GAP BEFORE STORE OPENING - SUMMARY", "b13-pending": "MEASUREMENT GAP BEFORE STORE OPENING - PENDING", "b13-done": "MEASUREMENT GAP BEFORE STORE OPENING - DONE", "b14-summary": "PAYMENTS SUMMARY - SUMMARY", "b14-pending": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - PENDING", "b14-done": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - DONE"};
+    ["MOU_DATE", "COMPLETION_DATE", "OPEN_DATE", "SENT_DATE", "EXPECTED_DATE", "CANCEL_DATE", "TOKEN_DATE", "SD1_DATE", "SD2_DATE", "SD3_DATE", "SD4_DATE", "RECEIVED_DATE", "REMARKS_DATE",
+      "SHORTLIST_DATE", "NOTE_DATE", "NOTE_DATE2", "MOU_SENT_DATE", "SHARED_DATE", "VISIT_DATE", "NEGO_DATE", "SD_DATE", "RENT_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    function gk() { var k = String(M.qs("rpt") || "").toLowerCase(); return TITLES[k] ? k : "b01-pending"; }
+    var sumry = /-summary$/.test(gk());
+    var Q = Object.assign({}, P, {
+      short: "BD Gap", dimNames: {}, wideDims: ["STORE_NAME", "GAP_REMARKS", "REMARKS", "OVERALL_REMARKS", "FINAL_REMARKS", "ACTION_TAKEN", "PROPOSE_ACTION"], storePill: "Site", prodPill: "Status",
+      sub: "BD routing portal gap report, in the BD team's Excel format. No Excel data.", searchPh: "Jump to RM, state, site, status…", dividerBefore: [],
+      storeH: sumry ? ["COMPANY", "RM"] : ["COMPANY", "RM", "STATE", "SITE"], prodH: sumry ? [] : ["STATUS"], quickF: sumry ? ["RM"] : ["RM", "STATE", "SITE", "STATUS"],
+      presetLabels: { store: "RM › STATUS", product: "RM" }, rowLabel: sumry ? "RMs" : "sites", grain: "site",
+      api: "/api/v1/mis/bd-gap/" + gk(), title: TITLES[gk()], stem: "BD_GAP_" + gk().toUpperCase().replace("-", "_"), stateKey: "bdgap1.state." + gk(),
+      xlTitle: TITLES[gk()].replace(/[^A-Za-z0-9]+/g, "-").toUpperCase() + "-",
+      tiles: function (v, ready) { return [asOfTile(ready, "BD routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: sumry ? "RMs" : "sites" }]; },
+      onMeta: function (m) { BANDS = (m && m.config && m.config.bands) || {}; },
+      grpStyle: function (name) { var c = BANDS[name]; return c ? { background: c[0], color: c[1] } : null; },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["RM", "SITE"].filter(function (k) { return LV[k]; });
+        st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage)$/;
+    if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage)$/;
+    register("bd-gap", Q);
   })();
 
   // SNOWFLAKE TABLE / VIEW (18-Dec-2026, Nikhil: "layout should be same as mis workspace"): a table / view an MIS admin added
@@ -9753,20 +9783,20 @@
       return t;
     }
     function nm() { return (rk().split(".").pop() || "snowflake table").toUpperCase(); }
-    function picRow(d) { return { GEN_ART: String(d.GEN_ART_NUMBER || "").trim(), GEN_ART_DESC: d.GEN_ART_DESC, NEW_COLOR_CODE: String(d.NEW_COLOR_CODE || "").trim(), ST: d.PIC_STATUS }; }
+    function picRow(d) { return { GEN_ART: String(d.GEN_ART_NUMBER || "").trim(), GEN_ART_DESC: d.GEN_ART_DESC, NEW_COLOR_CODE: String(d.NEW_COLOR_CODE || "").trim() }; }
     var P = Object.assign({}, SHARED, {
       short: "Snowflake table", wideDims: [], storeAttrH: [], storePill: "Levels", prodPill: "Levels",
       grain: "report", allName: "all rows", rowLabel: "Rows",
-      gbyNames: {}, sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""], dimNames: { PIC_URL: "PIC URL", PIC_STATUS: "PIC STATUS" },
+      gbyNames: {}, sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""], dimNames: { PIC_URL: "PIC URL", CO_HV_STATUS: "CO-H/V TD, 7D,30D" },
       notBuilt: "This Snowflake table / view could not be read.",
       sub: "A Snowflake table / view added in CENTRAL-REPORTS, as a MIS explorer: Detail = its rows; Tree = drill down by its text columns with subtotals of the number columns.",
       searchPh: "Jump to a value…",
       // 23-Dec-2026 (Nikhil: "add one column after CLR, that is the pic column as in the DC report; no hyperlink on CLR"): on an added
       // table with the generic and the new colour code the server adds PIC_URL - "P" opens the photo popup of the row's generic x
-      // colour (all its old codes, then the new one), red / yellow / default by what the popup will show
-      dimAfter: { PIC_URL: "NEW_COLOR_CODE" }, dimW: { PIC_URL: 46 }, filterAs: PICF.filterAs, filterFmt: PICF.filterFmt, linkCols: { PIC_URL: "P" },
+      // colour (all its old codes, then the new one). 24-Dec-2026 (Nikhil: "just a normal hyperlink, normal filter"): no photo colours
+      // CO_HV_STATUS (24-Dec-2026, Nikhil: DC Generic's CO-H/V "after CLR"): the company's H/V status of the row's generic x colour
+      dimAfter: { PIC_URL: "NEW_COLOR_CODE", CO_HV_STATUS: "NEW_COLOR_CODE" }, dimW: { PIC_URL: 46, CO_HV_STATUS: 52 }, linkCols: { PIC_URL: "P" }, totalsNow: true,
       picOpen: function (d) { picShow("/api/v1/mis/dc-gen", picRow(d), null); },
-      picPaint: function (a, d) { picPaint(a, picRow(d)); },
       tileKeys: ["As of", "Rows"],
       tiles: function (v, ready, name) {
         return [asOfTile(ready, "last change of the table in Snowflake"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: name }];

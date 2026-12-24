@@ -132,6 +132,8 @@ def _cid(col, kind):
 
 
 def _make(code, sp):
+    """The grid of one sheet. Also used by mis_bd_gap_explorers.py, whose sheets give the optional keys: api, key, cfg, name, stem,
+    ready_sql (as-of + rows, when an empty sheet must still open), labels (headings that change with the month), heads, bands_css."""
     rout = code == "rout"
     src = _rout_src if rout else (lambda: sp["src"])
     cache = {"at": 0.0, "val": None}
@@ -166,14 +168,14 @@ def _make(code, sp):
             return cache["val"]
         if rout:
             _rms(refresh)
-        _n, rows = _read(f"SELECT MAX(LAST_REFRESHED), COUNT(*) FROM {src()}")
+        _n, rows = _read(sp.get("ready_sql") or f"SELECT MAX(LAST_REFRESHED), COUNT(*) FROM {src()}")
         ref, n = rows[0] if rows else (None, 0)
         ref, ready = str(ref or ""), None
-        if n:
+        if n or (ref and sp.get("ready_sql")):
             ready = {"run_id": ref, "as_of": ref[:10], "status": "OK", "started_at": None, "finished_at": ref, "rows": int(n),
                      "requested_by": None, "build_id": f"{ref}:{int(n)}"}
         val = {"ready": ready, "latest": ready, "history": [ready] if ready else [], "cat": catalogue() if ready else None,
-               "notices": [f"BD routing portal data only, loaded {ref} (about 09:10, 13:10, 17:10 and 20:10 IST)."] if n else []}
+               "notices": [f"BD routing portal data only, loaded {ref} (about 09:10, 13:10, 17:10 and 20:10 IST)."] if ready else []}
         cache.update(at=time.time(), val=val)
         return val
 
@@ -181,12 +183,12 @@ def _make(code, sp):
     levels = collections.OrderedDict((k, (lab, col, name)) for k, lab, col, name in sp["levels"])
     lv = list(levels)
     ex = Explorer(
-        key="bdr" + code, prefix=f"{API}/{code}", name="BD Routing - " + sp["title"], read=_read, connect=_connect, meta=meta,
-        source=lambda ready: src(), source_label="PULSE.V_RTG_BD_ROUTING_RPT (BD routing portal)", levels=levels,
-        presets={"store": lv[:1] + lv[-1:], "product": lv[:1]}, cfg_table=f"{SCH}.BD_ROUTING_{code.upper()}_EXP_CONFIG",
+        key=sp.get("key") or "bdr" + code, prefix=f"{sp.get('api') or API}/{code}", name=sp.get("name") or "BD Routing - " + sp["title"], read=_read, connect=_connect, meta=meta,
+        source=lambda ready: src(), source_label=sp.get("source_label") or "PULSE.V_RTG_BD_ROUTING_RPT (BD routing portal)", levels=levels,
+        presets={"store": lv[:1] + lv[-1:], "product": lv[:1]}, cfg_table=sp.get("cfg") or f"{SCH}.BD_ROUTING_{code.upper()}_EXP_CONFIG",
         default_cols=["m_sno"] + [_cid(c, k) for c, _l, k in sp["cols"] if k != "t"], tile_sql={}, grain=sp["grain"], first_dims=dims,
         unique_grain=True, detail_levels=[], level_order={k: "1" for k in lv}, search=lv, rank_sql="COUNT(*)",
-        sort_re=r"^m_sno$", file_stem="BD_ROUTING_" + code.upper())
+        sort_re=r"^m_sno$", file_stem=sp.get("stem") or "BD_ROUTING_" + code.upper())
     engine_config = ex.config
 
     def default_layout():
@@ -202,7 +204,7 @@ def _make(code, sp):
         blocks = {c for _b, cs in bands() for c in cs} if rout else set()
         out = {"m_sno": {"head": dict(head), "cell": {"al": "c", "bg": WHITE, "fc": BLACK}, "num": {"dec": 0, "sep": "none"}}}
         for c, _lab, k in columns():
-            f = {"head": dict(head, bg=HEAD_BLOCK, fc=BLACK) if c in blocks else dict(head),
+            f = {"head": dict(head, bg=HEAD_BLOCK, fc=BLACK) if c in blocks else dict(head, bg=(sp.get("heads") or {}).get(c, sp["head"])),
                  "cell": {"al": "l" if c in LEFT else "c", "bg": WHITE, "fc": BLACK}}
             if k != "t":
                 f["num"] = {"dec": 0, "sep": "none"}
@@ -229,6 +231,9 @@ def _make(code, sp):
         fm = default_formats()
         for k, f in (v.get("formats") or {}).items():
             fm[k] = dict(fm.get(k) or {}, **(f or {}))
+        if sp.get("bands_css"):   # headings and block colours of the sheet, read by the page
+            names = {("m_sno" if c == sp["sno"] else _cid(c, k)): lab for c, lab, k in columns()}
+            v.update(bands=sp["bands_css"], labels=dict(names, **(sp["labels"]() if sp.get("labels") else {}), **(v.get("labels") or {})))
         return dict(v, layout=lay, formats=fm)
 
     ex.config = config

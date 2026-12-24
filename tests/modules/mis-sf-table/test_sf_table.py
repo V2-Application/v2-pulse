@@ -53,3 +53,62 @@ def test_pct_total_is_the_ratio_of_the_two_totals(monkeypatch):
 def test_only_the_psf_pct_columns_are_already_percent(monkeypatch):
     _ex, by, _src = _build(monkeypatch)
     assert by[PCT]["fmt"] == "p" and by["SALE_PCT"]["fmt"] == "num" and by[TS]["fmt"] == "num"
+
+
+def test_the_area_is_joined_only_for_psf_totals(monkeypatch):
+    ex, _by, _src = _build(monkeypatch)
+    m = {"ready": {}, "cat": ex._meta_raw()["cat"]}
+    assert sft.ST_MJ_AREA not in ex.src_for(m, ["S_TD__SALE_V"]) and sft.ST_MJ_AREA not in ex.src_for(m, [])
+    assert sft.ST_MJ_AREA in ex.src_for(m, ["S_TD__SALE_V", PCT])
+    _d, _k, inner, _w, _o, _p = ex._rows_sql(sft.eng.RowsReq(cols=[TS, PCT, "S_TD__SALE_V"]), m)
+    assert "Y_" not in inner and f'{TS} AS "{TS}"' in inner and f'{PCT} AS "{PCT}"' in inner
+
+
+def test_rowify_keeps_what_follows_a_one_row_formula():
+    r = sft.eng.Explorer._rowify
+    assert r('IFF(COUNT(*) = 1, MAX(A), SUM(B) / NULLIF(SUM(C), 0)) AS "X"') == 'A AS "X"'
+    assert "B" in r('IFF(COUNT(*) = 1, MAX(A), NULL) + SUM(B) AS "X"')
+
+
+def test_picture_link_needs_no_other_table(monkeypatch):
+    monkeypatch.setattr(sft, "_read", lambda sql, params=None: ([], []))
+    ex = sft._build(NAME, (("GEN_ART_NUMBER", "NUMBER", 0), ("NEW_COLOR_CODE", "TEXT", None), ("S_V", "NUMBER", 2)))
+    sft.eng.REGISTRY.remove(ex)
+    cat = ex._meta_raw()["cat"]
+    src = ex.src_for({"ready": {}, "cat": cat}, [])
+    assert "PIC_URL" in src and "JOIN" not in src and "PIC_STATUS" not in cat["cols"]
+
+
+KEYS = (("ST_CD", "TEXT", None), ("SEG", "TEXT", None), ("DIV", "TEXT", None), ("SUB_DIV", "TEXT", None), ("MAJ_CAT", "TEXT", None),
+        ("GEN_ART_NUMBER", "NUMBER", 0), ("NEW_COLOR_CODE", "TEXT", None), ("S_V", "NUMBER", 2))
+
+
+def _build_co(monkeypatch, ok=True, raw=KEYS):
+    asked = []
+    monkeypatch.setattr(sft, "_read", lambda sql, params=None: asked.append(sql) or ([], []))
+    monkeypatch.setattr(sft.ref_tr, "hv_ok", lambda gc, read: ok)
+    ex = sft._build(NAME, raw)
+    sft.eng.REGISTRY.remove(ex)
+    return ex, {"ready": {}, "cat": ex._meta_raw()["cat"]}, asked
+
+
+def test_company_hv_status_is_joined_only_where_it_is_used(monkeypatch):
+    ex, m, asked = _build_co(monkeypatch)
+    snap = sft.ref_tr.DC_MJ_GEN_CLR_TR.table
+    dims, _k, inner, ow, order, params = ex._rows_sql(sft.eng.RowsReq(cols=["S_V"]), m)
+    assert (sft.CO_HV, sft.CO_HV_LABEL) in dims and sft.CO_HV in ex.levels
+    ex.read(f"SELECT * FROM ({inner}){ow} ORDER BY {order} LIMIT 200 OFFSET 0", params)
+    assert snap in asked[-1]
+    ex.read(f"SELECT COUNT(*) AS _N FROM ({inner}){ow}", params)               # listed only: not needed for the count
+    assert snap not in asked[-1] and sft.CO_HV not in asked[-1]
+    ex.read(f"SELECT SUM(S_V) FROM {ex.src_for(m, ['S_V'])}")                  # TOTAL
+    assert snap not in asked[-1] and '"T_X"' in asked[-1]
+    _d, _k, inner, ow, _o, params = ex._rows_sql(sft.eng.RowsReq(cols=["S_V"], filters={sft.CO_HV: ["H"]}), m)
+    ex.read(f"SELECT COUNT(*) AS _N FROM ({inner}){ow}", params)               # filtered on it
+    assert snap in asked[-1] and params == ["H"]
+
+
+def test_company_hv_status_needs_its_keys_and_snapshots(monkeypatch):
+    for kw in ({"ok": False}, {"raw": tuple(c for c in KEYS if c[0] != "SUB_DIV")}):
+        ex, m, _asked = _build_co(monkeypatch, **kw)
+        assert sft.CO_HV not in m["cat"]["cols"] and sft.CO_HV not in ex.levels and "joined" not in ex.fast_spec
