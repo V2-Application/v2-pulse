@@ -40,6 +40,9 @@ STORE_MASTER = "V2RETAIL.AKS_SILVER.SLV_MIS_STORE_MASTER"
 JOB = "stmj_explorer_build"
 # the view's one date anchor (DFS base.MONTH_END_ANCHOR_SQL as published)
 ANCHOR = "LAST_DAY(ADD_MONTHS(CONVERT_TIMEZONE('UTC','Asia/Kolkata',CURRENT_TIMESTAMP())::DATE, -1))"
+# 24-Dec-2026: DFS republished the view on 23-Dec with the auto display plan (Q_ADP__* from AKS_GOLD.VW_ALLOC_DESP_CUR_MONTH, one
+# set of rows per MONTH_ID), filtered on today's month. The build reads the month of its as-of day instead, like the MTD columns.
+MONTH_NOW = re.compile(r"TO_CHAR\(\s*CONVERT_TIMEZONE\(\s*(?:'UTC'\s*,\s*)?'Asia/Kolkata'\s*,\s*CURRENT_TIMESTAMP\(\)\s*\)(?:::DATE)?\s*,\s*'YYYYMM'\s*\)", re.I)
 # store attributes added from the MIS store master (the view carries ST_CD / ST_NM only)
 # (ST_PART added 6-Nov-2026 for the Store attributes filter - in the table from the next build)
 STORE_ATTRS = ["ZONE", "REG", "STATE", "RDC_CD", "RDC_NM", "ST_TYP", "AREA", "OLD_NEW", "ZONE_RETAIL", "ST_STAT", "ST_PART"]
@@ -499,6 +502,7 @@ def dated_sql(ddl: str, as_of: str, view: str = SRC_VIEW) -> str:
         raise RuntimeError(f"{view} no longer dates itself on the previous month-end the way this build expects"
                            " - DFS changed how it publishes reports; pulse/modules/mis_stmj_explorer.py needs a look")
     body = body.replace(ANCHOR, f"'{as_of}'::DATE")
+    body = MONTH_NOW.sub(f"'{as_of[:4]}{as_of[5:7]}'", body)
     up = body.upper()
     if "CURRENT_TIMESTAMP" in up or "CURRENT_DATE" in up or "SYSDATE" in up:
         raise RuntimeError(f"{view} has a date expression this build does not know - left unbuilt")
@@ -739,6 +743,12 @@ def _bg_build(as_of, who):
         print("ST-MJ explorer built: %s" % r, flush=True)
     except Exception as e:  # noqa: BLE001
         print("ST-MJ explorer build FAILED: %s" % e, flush=True)
+        return
+    try:   # the MR-ST NIKHIL columns' snapshot of this build (24-Dec-2026); a failure here leaves the build as it is
+        n = _mrst_scm.snapshot(_connect, _meta(True)["ready"])
+        print("MRST-SCM snapshot: %s rows" % n, flush=True)
+    except Exception as e:  # noqa: BLE001
+        print("MRST-SCM snapshot failed: %s" % e, flush=True)
 
 
 # ══ API: the shared explorer engine (pulse/modules/mis_explorer_engine.py) ══════════════════════════════════
@@ -782,3 +792,8 @@ ENGINE = Explorer(
     link_keys={"ST": "ST_CD", "MJ": "MAJ_CAT"}, link_grain=["ST", "MJ"],
     link_rank="DIV NULLS LAST, SUB_DIV NULLS LAST, SEG NULLS LAST", link_gate=(T_META,))
 router = ENGINE.router
+
+# 24-Dec-2026 (Nikhil: preset "MR-ST NIKHIL" = the MR-ST-TTL-SCM Excel): the Excel's missing columns (MS_*), on this page only -
+# _meta / _catalogue above stay as they are for the reports built on them
+from . import mis_mrst_scm as _mrst_scm  # noqa: E402
+_mrst_scm.attach(ENGINE)

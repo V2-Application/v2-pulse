@@ -1,0 +1,2183 @@
+{
+ "source_dataset_before": {
+  "code": "wm_grc_vs_putaway",
+  "name": "GRC vs Putaway (crate x article)",
+  "description": "RDC inbound: GE/GRC crate scanning vs putaway (bin updated against crate). DH24 FRK-RDC, DW01 KOL-RDC.",
+  "source_object": "V2RETAIL.PULSE.V_WM_GRC_VS_PUTAWAY_LINES_SSN",
+  "dimensions": [
+   {
+    "col": "GRC_SCAN_DATE",
+    "key": "grc_month",
+    "type": "date",
+    "grain": "month",
+    "group": "Time",
+    "label": "GRC month"
+   },
+   {
+    "col": "GRC_SCAN_DATE",
+    "key": "grc_week",
+    "type": "date",
+    "grain": "week",
+    "group": "Time",
+    "label": "GRC week"
+   },
+   {
+    "col": "GRC_SCAN_DATE",
+    "key": "grc_date",
+    "type": "date",
+    "group": "Time",
+    "label": "GRC scan date"
+   },
+   {
+    "col": "RDC",
+    "key": "rdc",
+    "type": "text",
+    "group": "RDC",
+    "label": "RDC"
+   },
+   {
+    "col": "PLANT",
+    "key": "plant",
+    "type": "text",
+    "group": "RDC",
+    "label": "Plant"
+   },
+   {
+    "col": "CRATE_STATUS",
+    "key": "crate_status",
+    "type": "text",
+    "group": "RDC",
+    "label": "Crate status"
+   },
+   {
+    "col": "AGEING_BUCKET",
+    "key": "ageing_bucket",
+    "type": "text",
+    "group": "RDC",
+    "label": "Ageing bucket"
+   },
+   {
+    "col": "SCANNED_BY",
+    "key": "scanned_by",
+    "type": "text",
+    "group": "RDC",
+    "label": "Scanned by"
+   },
+   {
+    "col": "PO_NO",
+    "key": "po",
+    "type": "text",
+    "group": "Document",
+    "label": "PO no"
+   },
+   {
+    "col": "GE_DOC",
+    "key": "ge_doc",
+    "type": "text",
+    "group": "Document",
+    "label": "GE doc"
+   },
+   {
+    "col": "BILL_NO",
+    "key": "bill_no",
+    "type": "text",
+    "group": "Document",
+    "label": "Bill no"
+   },
+   {
+    "col": "GRC_NO",
+    "key": "grc_no",
+    "type": "text",
+    "group": "Document",
+    "label": "GRC no"
+   },
+   {
+    "col": "CRATE",
+    "key": "crate",
+    "type": "text",
+    "group": "Crate",
+    "label": "Crate"
+   },
+   {
+    "col": "ARTICLE",
+    "key": "article",
+    "type": "text",
+    "group": "Crate",
+    "label": "Article"
+   },
+   {
+    "col": "SEASON",
+    "key": "season",
+    "type": "text",
+    "group": "Crate",
+    "label": "Season"
+   },
+   {
+    "col": "SEGMENT",
+    "key": "segment",
+    "type": "text",
+    "group": "Crate",
+    "label": "Segment"
+   },
+   {
+    "col": "LAST_REFRESHED",
+    "key": "last_refreshed",
+    "type": "text",
+    "group": "Refresh",
+    "label": "Last refreshed"
+   },
+   {
+    "col": "GRC_TYPE",
+    "key": "grc_type",
+    "type": "text",
+    "group": "GRC type",
+    "label": "GRC type (Store GRT / Vendor: HU wise, without HU)"
+   },
+   {
+    "col": "VENDOR_HU",
+    "key": "vendor_hu",
+    "type": "text",
+    "group": "GRC type",
+    "label": "HU no (crate 5/7/8)"
+   },
+   {
+    "col": "GRC_DAY",
+    "key": "grc_day",
+    "type": "text",
+    "group": "GRC type",
+    "label": "GRC day (today / yesterday / earlier)"
+   },
+   {
+    "col": "GRC_POST_DATE",
+    "key": "grc_post_date",
+    "type": "date",
+    "group": "Time",
+    "label": "GRC date"
+   },
+   {
+    "col": "AGEING_BUCKET_RDC",
+    "key": "ageing_bucket_rdc",
+    "type": "text",
+    "group": "RDC",
+    "label": "Ageing bucket (0-1 / 2-3 / 4-7 / 8+)"
+   },
+   {
+    "col": "GRC_SCAN_DATE",
+    "key": "grc_date__m",
+    "type": "date",
+    "grain": "month",
+    "group": "Period",
+    "label": "MONTH"
+   },
+   {
+    "col": "GRC_SCAN_DATE",
+    "key": "grc_date__y",
+    "type": "date",
+    "grain": "year",
+    "group": "Period",
+    "label": "YEAR"
+   }
+  ],
+  "measures": [
+   {
+    "agg": "count_distinct",
+    "col": "CRATE_KEY",
+    "key": "crates",
+    "label": "Crates scanned",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "DONE_CRATE_KEY",
+    "key": "crates_done",
+    "label": "Crates putaway done",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "PENDING_CRATE_KEY",
+    "key": "crates_pend",
+    "label": "Crates pending",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "PO_NO",
+    "key": "po_count",
+    "label": "PO count",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "GRC_QTY",
+    "key": "grc_qty",
+    "label": "GRC qty",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "SCAN_QTY",
+    "key": "scan_qty",
+    "label": "Crate qty (scanned)",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "PUTAWAY_QTY",
+    "key": "put_qty",
+    "label": "Putaway qty",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "PENDING_QTY",
+    "key": "pend_qty",
+    "label": "Pending qty",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "avg",
+    "col": "AGEING_DAYS",
+    "key": "avg_age",
+    "label": "Avg ageing (days)",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "max",
+    "col": "AGEING_DAYS",
+    "key": "max_age",
+    "label": "Max ageing (days)",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "max",
+    "col": "LAST_REFRESHED",
+    "key": "refreshed_at",
+    "label": "Last refreshed",
+    "format": "num",
+    "time_agg": "last"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "GRC_PO",
+    "key": "grc_po",
+    "label": "POs GRC done",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "HU_PO",
+    "key": "hu_po",
+    "label": "POs GRC HU wise",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "NONHU_PO",
+    "key": "nonhu_po",
+    "label": "POs GRC without HU",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "HU_KEY",
+    "key": "hus",
+    "label": "HUs GRC (crate 5/7/8)",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "NONHU_CRATE_KEY",
+    "key": "nonhu_crates",
+    "label": "Crates GRC without HU (crate)",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "GRC_DONE_QTY",
+    "key": "grc_done_qty",
+    "label": "GRC done qty",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "HU_GRC_QTY",
+    "key": "hu_qty",
+    "label": "GRC qty HU wise",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "NONHU_GRC_QTY",
+    "key": "nonhu_qty",
+    "label": "GRC qty without HU",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "Y_GRC_PO",
+    "key": "y_po",
+    "label": "Yesterday POs GRC done",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "Y_HU_PO",
+    "key": "y_hu_po",
+    "label": "Yesterday POs HU wise",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "Y_NONHU_PO",
+    "key": "y_nonhu_po",
+    "label": "Yesterday POs without HU",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "Y_HU_KEY",
+    "key": "y_hus",
+    "label": "Yesterday HUs GRC",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "Y_NONHU_CRATE_KEY",
+    "key": "y_nonhu_crates",
+    "label": "Yesterday crates without HU",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "Y_GRC_QTY",
+    "key": "y_qty",
+    "label": "Yesterday GRC qty",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "Y_HU_GRC_QTY",
+    "key": "y_hu_qty",
+    "label": "Yesterday GRC qty HU wise",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "Y_NONHU_GRC_QTY",
+    "key": "y_nonhu_qty",
+    "label": "Yesterday GRC qty without HU",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "GRC_VALUE",
+    "key": "grc_val",
+    "label": "GRC value",
+    "format": "inr",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "SCAN_VALUE",
+    "key": "scan_val",
+    "label": "Crate value (scanned)",
+    "format": "inr",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "PUTAWAY_VALUE",
+    "key": "put_val",
+    "label": "Putaway value",
+    "format": "inr",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "sum",
+    "col": "PENDING_VALUE",
+    "key": "pend_val",
+    "label": "Pending value",
+    "format": "inr",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "CRATE_KEY",
+    "key": "crate_cnt",
+    "label": "Crate count",
+    "format": "num",
+    "time_agg": "sum"
+   },
+   {
+    "agg": "max",
+    "col": "GRC_TOTAL_CRATES",
+    "key": "grc_crates",
+    "label": "GRC crate count",
+    "format": "num",
+    "time_agg": "sum"
+   }
+  ],
+  "snapshot_dim": null,
+  "scope_column": null,
+  "refresh_note": "Source BRONZE.ZWM_ITEM_PUTWAY (DH24/DW01), loads ~04:30 IST. Crate with bin updated = putaway done. Snowflake copy keeps the bin as at scan day, so pending is overstated until the load re-pulls recent days.",
+  "status": "live",
+  "audience_roles": [],
+  "cache_seconds": 1800,
+  "updated_at": "2026-12-14 03:19:46.991422+00:00",
+  "updated_by": "ccaec77a-8b04-4295-8c3f-d8e7e0e0cf40"
+ },
+ "deleted": {
+  "dataset": {
+   "code": "wm_grc_vs_putaway_mblnr",
+   "name": "GRC vs Putaway (crate x article) - MBLNR not blank",
+   "description": "MBLNR not blank: only ZWM_ITEM_PUTWAY lines with a GRC no (MBLNR) of their own; a blank MBLNR is not filled from EKBE. RDC inbound: GE/GRC crate scanning vs putaway (bin updated against crate). DH24 FRK-RDC, DW01 KOL-RDC.",
+   "source_object": "V2RETAIL.PULSE.V_WM_GRC_VS_PUTAWAY_LINES_MBLNR",
+   "dimensions": [
+    {
+     "col": "GRC_SCAN_DATE",
+     "key": "grc_month",
+     "type": "date",
+     "grain": "month",
+     "group": "Time",
+     "label": "GRC month"
+    },
+    {
+     "col": "GRC_SCAN_DATE",
+     "key": "grc_week",
+     "type": "date",
+     "grain": "week",
+     "group": "Time",
+     "label": "GRC week"
+    },
+    {
+     "col": "GRC_SCAN_DATE",
+     "key": "grc_date",
+     "type": "date",
+     "group": "Time",
+     "label": "GRC scan date"
+    },
+    {
+     "col": "RDC",
+     "key": "rdc",
+     "type": "text",
+     "group": "RDC",
+     "label": "RDC"
+    },
+    {
+     "col": "PLANT",
+     "key": "plant",
+     "type": "text",
+     "group": "RDC",
+     "label": "Plant"
+    },
+    {
+     "col": "CRATE_STATUS",
+     "key": "crate_status",
+     "type": "text",
+     "group": "RDC",
+     "label": "Crate status"
+    },
+    {
+     "col": "AGEING_BUCKET",
+     "key": "ageing_bucket",
+     "type": "text",
+     "group": "RDC",
+     "label": "Ageing bucket"
+    },
+    {
+     "col": "SCANNED_BY",
+     "key": "scanned_by",
+     "type": "text",
+     "group": "RDC",
+     "label": "Scanned by"
+    },
+    {
+     "col": "PO_NO",
+     "key": "po",
+     "type": "text",
+     "group": "Document",
+     "label": "PO no"
+    },
+    {
+     "col": "GE_DOC",
+     "key": "ge_doc",
+     "type": "text",
+     "group": "Document",
+     "label": "GE doc"
+    },
+    {
+     "col": "BILL_NO",
+     "key": "bill_no",
+     "type": "text",
+     "group": "Document",
+     "label": "Bill no"
+    },
+    {
+     "col": "GRC_NO",
+     "key": "grc_no",
+     "type": "text",
+     "group": "Document",
+     "label": "GRC no"
+    },
+    {
+     "col": "CRATE",
+     "key": "crate",
+     "type": "text",
+     "group": "Crate",
+     "label": "Crate"
+    },
+    {
+     "col": "ARTICLE",
+     "key": "article",
+     "type": "text",
+     "group": "Crate",
+     "label": "Article"
+    },
+    {
+     "col": "SEASON",
+     "key": "season",
+     "type": "text",
+     "group": "Crate",
+     "label": "Season"
+    },
+    {
+     "col": "SEGMENT",
+     "key": "segment",
+     "type": "text",
+     "group": "Crate",
+     "label": "Segment"
+    },
+    {
+     "col": "LAST_REFRESHED",
+     "key": "last_refreshed",
+     "type": "text",
+     "group": "Refresh",
+     "label": "Last refreshed"
+    },
+    {
+     "col": "GRC_TYPE",
+     "key": "grc_type",
+     "type": "text",
+     "group": "GRC type",
+     "label": "GRC type (Store GRT / Vendor: HU wise, without HU)"
+    },
+    {
+     "col": "VENDOR_HU",
+     "key": "vendor_hu",
+     "type": "text",
+     "group": "GRC type",
+     "label": "HU no (crate 5/7/8)"
+    },
+    {
+     "col": "GRC_DAY",
+     "key": "grc_day",
+     "type": "text",
+     "group": "GRC type",
+     "label": "GRC day (today / yesterday / earlier)"
+    },
+    {
+     "col": "GRC_POST_DATE",
+     "key": "grc_post_date",
+     "type": "date",
+     "group": "Time",
+     "label": "GRC date"
+    },
+    {
+     "col": "AGEING_BUCKET_RDC",
+     "key": "ageing_bucket_rdc",
+     "type": "text",
+     "group": "RDC",
+     "label": "Ageing bucket (0-1 / 2-3 / 4-7 / 8+)"
+    },
+    {
+     "col": "GRC_SCAN_DATE",
+     "key": "grc_date__m",
+     "type": "date",
+     "grain": "month",
+     "group": "Period",
+     "label": "MONTH"
+    },
+    {
+     "col": "GRC_SCAN_DATE",
+     "key": "grc_date__y",
+     "type": "date",
+     "grain": "year",
+     "group": "Period",
+     "label": "YEAR"
+    }
+   ],
+   "measures": [
+    {
+     "agg": "count_distinct",
+     "col": "CRATE_KEY",
+     "key": "crates",
+     "label": "Crates scanned",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "DONE_CRATE_KEY",
+     "key": "crates_done",
+     "label": "Crates putaway done",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "PENDING_CRATE_KEY",
+     "key": "crates_pend",
+     "label": "Crates pending",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "PO_NO",
+     "key": "po_count",
+     "label": "PO count",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "GRC_QTY",
+     "key": "grc_qty",
+     "label": "GRC qty",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "SCAN_QTY",
+     "key": "scan_qty",
+     "label": "Crate qty (scanned)",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "PUTAWAY_QTY",
+     "key": "put_qty",
+     "label": "Putaway qty",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "PENDING_QTY",
+     "key": "pend_qty",
+     "label": "Pending qty",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "avg",
+     "col": "AGEING_DAYS",
+     "key": "avg_age",
+     "label": "Avg ageing (days)",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "max",
+     "col": "AGEING_DAYS",
+     "key": "max_age",
+     "label": "Max ageing (days)",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "max",
+     "col": "LAST_REFRESHED",
+     "key": "refreshed_at",
+     "label": "Last refreshed",
+     "format": "num",
+     "time_agg": "last"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "GRC_PO",
+     "key": "grc_po",
+     "label": "POs GRC done",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "HU_PO",
+     "key": "hu_po",
+     "label": "POs GRC HU wise",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "NONHU_PO",
+     "key": "nonhu_po",
+     "label": "POs GRC without HU",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "HU_KEY",
+     "key": "hus",
+     "label": "HUs GRC (crate 5/7/8)",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "NONHU_CRATE_KEY",
+     "key": "nonhu_crates",
+     "label": "Crates GRC without HU (crate)",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "GRC_DONE_QTY",
+     "key": "grc_done_qty",
+     "label": "GRC done qty",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "HU_GRC_QTY",
+     "key": "hu_qty",
+     "label": "GRC qty HU wise",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "NONHU_GRC_QTY",
+     "key": "nonhu_qty",
+     "label": "GRC qty without HU",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "Y_GRC_PO",
+     "key": "y_po",
+     "label": "Yesterday POs GRC done",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "Y_HU_PO",
+     "key": "y_hu_po",
+     "label": "Yesterday POs HU wise",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "Y_NONHU_PO",
+     "key": "y_nonhu_po",
+     "label": "Yesterday POs without HU",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "Y_HU_KEY",
+     "key": "y_hus",
+     "label": "Yesterday HUs GRC",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "Y_NONHU_CRATE_KEY",
+     "key": "y_nonhu_crates",
+     "label": "Yesterday crates without HU",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "Y_GRC_QTY",
+     "key": "y_qty",
+     "label": "Yesterday GRC qty",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "Y_HU_GRC_QTY",
+     "key": "y_hu_qty",
+     "label": "Yesterday GRC qty HU wise",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "Y_NONHU_GRC_QTY",
+     "key": "y_nonhu_qty",
+     "label": "Yesterday GRC qty without HU",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "GRC_VALUE",
+     "key": "grc_val",
+     "label": "GRC value",
+     "format": "inr",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "SCAN_VALUE",
+     "key": "scan_val",
+     "label": "Crate value (scanned)",
+     "format": "inr",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "PUTAWAY_VALUE",
+     "key": "put_val",
+     "label": "Putaway value",
+     "format": "inr",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "sum",
+     "col": "PENDING_VALUE",
+     "key": "pend_val",
+     "label": "Pending value",
+     "format": "inr",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "count_distinct",
+     "col": "CRATE_KEY",
+     "key": "crate_cnt",
+     "label": "Crate count",
+     "format": "num",
+     "time_agg": "sum"
+    },
+    {
+     "agg": "max",
+     "col": "GRC_TOTAL_CRATES",
+     "key": "grc_crates",
+     "label": "GRC crate count",
+     "format": "num",
+     "time_agg": "sum"
+    }
+   ],
+   "snapshot_dim": null,
+   "scope_column": null,
+   "refresh_note": "Source BRONZE.ZWM_ITEM_PUTWAY (DH24/DW01), loads ~04:30 IST. Crate with bin updated = putaway done. Snowflake copy keeps the bin as at scan day, so pending is overstated until the load re-pulls recent days.",
+   "status": "live",
+   "audience_roles": [],
+   "cache_seconds": 1800,
+   "updated_at": "2026-12-24 03:42:10.380245+00:00",
+   "updated_by": null
+  },
+  "dashboards": [
+   {
+    "id": "5a288996-3b59-457b-9f39-90d72bffcea7",
+    "visibility": "library",
+    "owner_id": null,
+    "name": "GRC vs Putaway Pending Dashboard",
+    "description": "MBLNR not blank: only ZWM_ITEM_PUTWAY lines with a GRC no (MBLNR) of their own; a blank MBLNR is not filled from EKBE. RDC GRC vs putaway PENDING only: crates scanned at GRC whose bin is not updated yet (putaway pending), by GRC date / week / month, RDC, ageing bucket, PO, crate. Source BRONZE.ZWM_ITEM_PUTWAY (DH24/DW01), loads ~04:30 IST. Snowflake copy keeps the bin as at scan day, so pending is overstated until the load re-pulls recent days. SC- crates excluded (crate <= \"SB~\").",
+    "category": "Warehouse",
+    "dataset_code": "wm_grc_vs_putaway_mblnr",
+    "definition": {
+     "pages": [
+      {
+       "id": "p1",
+       "name": "Summary",
+       "filters": [
+        {
+         "op": "in",
+         "dim": "crate_status",
+         "values": [
+          "PENDING"
+         ]
+        },
+        {
+         "op": "lte",
+         "dim": "crate",
+         "values": [
+          "SB~"
+         ]
+        }
+       ],
+       "slicers": [
+        {
+         "dim": "grc_date"
+        },
+        {
+         "dim": "rdc"
+        },
+        {
+         "dim": "plant"
+        },
+        {
+         "dim": "grc_type"
+        },
+        {
+         "dim": "season"
+        },
+        {
+         "dim": "segment"
+        },
+        {
+         "dim": "ageing_bucket"
+        },
+        {
+         "dim": "scanned_by"
+        },
+        {
+         "dim": "po"
+        },
+        {
+         "dim": "ge_doc"
+        },
+        {
+         "dim": "bill_no"
+        },
+        {
+         "dim": "grc_no"
+        },
+        {
+         "dim": "crate"
+        },
+        {
+         "dim": "article"
+        },
+        {
+         "dim": "last_refreshed"
+        }
+       ],
+       "visuals": [
+        {
+         "h": 3,
+         "w": 2,
+         "x": 0,
+         "y": 0,
+         "id": "sk0",
+         "dims": [],
+         "type": "kpi",
+         "title": "Crates pending",
+         "measures": [
+          "crates_pend"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 2,
+         "y": 0,
+         "id": "sk1",
+         "dims": [],
+         "type": "kpi",
+         "title": "POs with pending crates",
+         "measures": [
+          "po_count"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 4,
+         "y": 0,
+         "id": "sk2",
+         "dims": [],
+         "type": "kpi",
+         "title": "Pending qty",
+         "measures": [
+          "pend_qty"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 6,
+         "y": 0,
+         "id": "sk4",
+         "dims": [],
+         "type": "kpi",
+         "title": "Pending value",
+         "measures": [
+          "pend_val"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 8,
+         "y": 0,
+         "id": "sk3",
+         "dims": [],
+         "type": "kpi",
+         "title": "Max ageing (days)",
+         "measures": [
+          "max_age"
+         ]
+        },
+        {
+         "h": 6,
+         "w": 4,
+         "x": 0,
+         "y": 3,
+         "id": "c1",
+         "dims": [
+          "ageing_bucket"
+         ],
+         "type": "donut",
+         "limit": 10,
+         "title": "Pending crates by ageing bucket",
+         "measures": [
+          "crates_pend"
+         ]
+        },
+        {
+         "h": 6,
+         "w": 8,
+         "x": 4,
+         "y": 3,
+         "id": "c2",
+         "dims": [
+          "rdc",
+          "ageing_bucket_rdc"
+         ],
+         "type": "matrix",
+         "limit": 100,
+         "title": "RDC x ageing bucket (pending crates)",
+         "measures": [
+          "crates_pend"
+         ]
+        },
+        {
+         "h": 4,
+         "w": 12,
+         "x": 0,
+         "y": 9,
+         "id": "t1",
+         "dims": [
+          "rdc"
+         ],
+         "sort": {
+          "by": "crates_pend",
+          "dir": "desc"
+         },
+         "type": "table",
+         "limit": 10,
+         "title": "RDC wise",
+         "measures": [
+          "crates_pend",
+          "grc_qty",
+          "grc_val",
+          "scan_qty",
+          "pend_qty",
+          "pend_val",
+          "po_count",
+          "max_age"
+         ]
+        },
+        {
+         "h": 8,
+         "w": 12,
+         "x": 0,
+         "y": 21,
+         "id": "t2",
+         "dims": [
+          "grc_date",
+          "grc_post_date",
+          "rdc",
+          "grc_no"
+         ],
+         "sort": {
+          "by": "grc_date",
+          "dir": "desc",
+          "then": [
+           {
+            "by": "grc_crates",
+            "dir": "desc"
+           }
+          ]
+         },
+         "type": "table",
+         "limit": 5000,
+         "title": "Day Wise",
+         "measures": [
+          "grc_crates",
+          "crates_pend",
+          "grc_qty",
+          "grc_val",
+          "scan_qty",
+          "scan_val",
+          "pend_qty",
+          "pend_val",
+          "po_count",
+          "max_age"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 10,
+         "y": 0,
+         "id": "lastref_p1",
+         "dims": [],
+         "type": "table",
+         "title": "Last refreshed",
+         "totals": false,
+         "measures": [
+          "refreshed_at"
+         ]
+        },
+        {
+         "h": 4,
+         "w": 12,
+         "x": 0,
+         "y": 13,
+         "id": "ssn1",
+         "dims": [
+          "season"
+         ],
+         "sort": {
+          "by": "grc_qty",
+          "dir": "desc"
+         },
+         "type": "table",
+         "limit": 20,
+         "title": "Season wise",
+         "measures": [
+          "crates_pend",
+          "grc_qty",
+          "grc_val",
+          "scan_qty",
+          "pend_qty",
+          "pend_val",
+          "po_count"
+         ]
+        },
+        {
+         "h": 4,
+         "w": 12,
+         "x": 0,
+         "y": 17,
+         "id": "seg1",
+         "dims": [
+          "segment"
+         ],
+         "sort": {
+          "by": "grc_qty",
+          "dir": "desc"
+         },
+         "type": "table",
+         "limit": 20,
+         "title": "Segment wise",
+         "measures": [
+          "crates_pend",
+          "grc_qty",
+          "grc_val",
+          "scan_qty",
+          "pend_qty",
+          "pend_val",
+          "po_count"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "gall",
+       "name": "Date wise - GRC crate count",
+       "filters": [
+        {
+         "op": "lte",
+         "dim": "crate",
+         "values": [
+          "SB~"
+         ]
+        }
+       ],
+       "slicers": [
+        {
+         "dim": "grc_date"
+        },
+        {
+         "dim": "rdc"
+        },
+        {
+         "dim": "plant"
+        },
+        {
+         "dim": "grc_type"
+        },
+        {
+         "dim": "season"
+        },
+        {
+         "dim": "segment"
+        },
+        {
+         "dim": "ageing_bucket"
+        },
+        {
+         "dim": "scanned_by"
+        },
+        {
+         "dim": "po"
+        },
+        {
+         "dim": "ge_doc"
+        },
+        {
+         "dim": "bill_no"
+        },
+        {
+         "dim": "grc_no"
+        },
+        {
+         "dim": "crate"
+        },
+        {
+         "dim": "article"
+        },
+        {
+         "dim": "last_refreshed"
+        }
+       ],
+       "visuals": [
+        {
+         "h": 3,
+         "w": 3,
+         "x": 0,
+         "y": 0,
+         "id": "gk1",
+         "dims": [],
+         "type": "kpi",
+         "title": "Crate count (all)",
+         "measures": [
+          "crate_cnt"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 3,
+         "x": 3,
+         "y": 0,
+         "id": "gk2",
+         "dims": [],
+         "type": "kpi",
+         "title": "Crates putaway done",
+         "measures": [
+          "crates_done"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 3,
+         "x": 6,
+         "y": 0,
+         "id": "gk3",
+         "dims": [],
+         "type": "kpi",
+         "title": "Crates pending",
+         "measures": [
+          "crates_pend"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 3,
+         "x": 9,
+         "y": 0,
+         "id": "gk4",
+         "dims": [],
+         "type": "kpi",
+         "title": "Pending qty",
+         "measures": [
+          "pend_qty"
+         ]
+        },
+        {
+         "h": 12,
+         "w": 12,
+         "x": 0,
+         "y": 3,
+         "id": "g1",
+         "dims": [
+          "grc_date",
+          "rdc",
+          "grc_no"
+         ],
+         "sort": {
+          "by": "grc_date",
+          "dir": "desc",
+          "then": [
+           {
+            "by": "crate_cnt",
+            "dir": "desc"
+           }
+          ]
+         },
+         "type": "table",
+         "limit": 100000,
+         "title": "Date wise - GRC no wise crate count (all crates of the GRC; all rows - newest date first, then crate count)",
+         "measures": [
+          "crate_cnt",
+          "crates_done",
+          "crates_pend",
+          "grc_qty",
+          "grc_val",
+          "scan_qty",
+          "pend_qty",
+          "pend_val",
+          "po_count",
+          "max_age"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "p2",
+       "name": "PO wise - crate pending lines",
+       "filters": [
+        {
+         "op": "in",
+         "dim": "crate_status",
+         "values": [
+          "PENDING"
+         ]
+        },
+        {
+         "op": "lte",
+         "dim": "crate",
+         "values": [
+          "SB~"
+         ]
+        }
+       ],
+       "slicers": [
+        {
+         "dim": "grc_date"
+        },
+        {
+         "dim": "rdc"
+        },
+        {
+         "dim": "plant"
+        },
+        {
+         "dim": "grc_type"
+        },
+        {
+         "dim": "season"
+        },
+        {
+         "dim": "segment"
+        },
+        {
+         "dim": "ageing_bucket"
+        },
+        {
+         "dim": "scanned_by"
+        },
+        {
+         "dim": "po"
+        },
+        {
+         "dim": "ge_doc"
+        },
+        {
+         "dim": "bill_no"
+        },
+        {
+         "dim": "grc_no"
+        },
+        {
+         "dim": "crate"
+        },
+        {
+         "dim": "article"
+        },
+        {
+         "dim": "last_refreshed"
+        }
+       ],
+       "visuals": [
+        {
+         "h": 3,
+         "w": 3,
+         "x": 0,
+         "y": 0,
+         "id": "pk0",
+         "dims": [],
+         "type": "kpi",
+         "title": "Crates pending",
+         "measures": [
+          "crates_pend"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 3,
+         "x": 3,
+         "y": 0,
+         "id": "pk1",
+         "dims": [],
+         "type": "kpi",
+         "title": "POs with pending crates",
+         "measures": [
+          "po_count"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 6,
+         "y": 0,
+         "id": "pk2",
+         "dims": [],
+         "type": "kpi",
+         "title": "Pending qty",
+         "measures": [
+          "pend_qty"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 8,
+         "y": 0,
+         "id": "pk3",
+         "dims": [],
+         "type": "kpi",
+         "title": "Max ageing (days)",
+         "measures": [
+          "max_age"
+         ]
+        },
+        {
+         "h": 8,
+         "w": 12,
+         "x": 0,
+         "y": 3,
+         "id": "ps1",
+         "dims": [
+          "grc_date",
+          "rdc",
+          "po",
+          "grc_no"
+         ],
+         "sort": {
+          "by": "grc_date",
+          "dir": "asc"
+         },
+         "type": "table",
+         "limit": 5000,
+         "title": "Summary - date wise, PO wise, GRC wise crates pending",
+         "measures": [
+          "crates_pend",
+          "pend_qty",
+          "pend_val",
+          "max_age"
+         ]
+        },
+        {
+         "h": 14,
+         "w": 12,
+         "x": 0,
+         "y": 11,
+         "id": "po1",
+         "dims": [
+          "grc_date",
+          "rdc",
+          "po",
+          "ge_doc",
+          "grc_no",
+          "crate",
+          "article",
+          "scanned_by",
+          "ageing_bucket"
+         ],
+         "sort": {
+          "by": "grc_date",
+          "dir": "asc"
+         },
+         "type": "table",
+         "limit": 5000,
+         "title": "Crate pending line items (oldest 5,000 first - use RDC / date / PO filters to narrow)",
+         "measures": [
+          "grc_qty",
+          "scan_qty",
+          "pend_qty",
+          "pend_val",
+          "max_age"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 10,
+         "y": 0,
+         "id": "lastref_p2",
+         "dims": [],
+         "type": "table",
+         "title": "Last refreshed",
+         "totals": false,
+         "measures": [
+          "refreshed_at"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "sm",
+       "name": "Summary - crate pending (no article)",
+       "filters": [
+        {
+         "op": "in",
+         "dim": "crate_status",
+         "values": [
+          "PENDING"
+         ]
+        },
+        {
+         "op": "lte",
+         "dim": "crate",
+         "values": [
+          "SB~"
+         ]
+        }
+       ],
+       "slicers": [
+        {
+         "dim": "grc_date"
+        },
+        {
+         "dim": "rdc"
+        },
+        {
+         "dim": "plant"
+        },
+        {
+         "dim": "grc_type"
+        },
+        {
+         "dim": "season"
+        },
+        {
+         "dim": "segment"
+        },
+        {
+         "dim": "ageing_bucket"
+        },
+        {
+         "dim": "scanned_by"
+        },
+        {
+         "dim": "po"
+        },
+        {
+         "dim": "ge_doc"
+        },
+        {
+         "dim": "bill_no"
+        },
+        {
+         "dim": "grc_no"
+        },
+        {
+         "dim": "crate"
+        },
+        {
+         "dim": "last_refreshed"
+        }
+       ],
+       "visuals": [
+        {
+         "h": 3,
+         "w": 3,
+         "x": 0,
+         "y": 0,
+         "id": "smk0",
+         "dims": [],
+         "type": "kpi",
+         "title": "Crates pending",
+         "measures": [
+          "crates_pend"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 3,
+         "x": 3,
+         "y": 0,
+         "id": "smk1",
+         "dims": [],
+         "type": "kpi",
+         "title": "POs with pending crates",
+         "measures": [
+          "po_count"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 6,
+         "y": 0,
+         "id": "smk2",
+         "dims": [],
+         "type": "kpi",
+         "title": "Pending qty",
+         "measures": [
+          "pend_qty"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 8,
+         "y": 0,
+         "id": "smk3",
+         "dims": [],
+         "type": "kpi",
+         "title": "Pending value",
+         "measures": [
+          "pend_val"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 10,
+         "y": 0,
+         "id": "lastref_sm",
+         "dims": [],
+         "type": "table",
+         "title": "Last refreshed",
+         "totals": false,
+         "measures": [
+          "refreshed_at"
+         ]
+        },
+        {
+         "h": 6,
+         "w": 12,
+         "x": 0,
+         "y": 3,
+         "id": "sm1",
+         "dims": [
+          "rdc",
+          "ageing_bucket"
+         ],
+         "sort": {
+          "by": "rdc",
+          "dir": "asc"
+         },
+         "type": "table",
+         "limit": 200,
+         "title": "RDC x ageing - pending crates, qty and value",
+         "measures": [
+          "crates_pend",
+          "po_count",
+          "pend_qty",
+          "pend_val",
+          "max_age"
+         ]
+        },
+        {
+         "h": 14,
+         "w": 12,
+         "x": 0,
+         "y": 9,
+         "id": "sm2",
+         "dims": [
+          "grc_date",
+          "rdc",
+          "po",
+          "ge_doc",
+          "grc_no",
+          "crate",
+          "scanned_by",
+          "ageing_bucket"
+         ],
+         "sort": {
+          "by": "grc_date",
+          "dir": "desc"
+         },
+         "type": "table",
+         "limit": 5000,
+         "title": "Crate pending summary (no article) - latest 5,000 in the filter",
+         "measures": [
+          "grc_qty",
+          "scan_qty",
+          "pend_qty",
+          "pend_val",
+          "max_age"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "p3",
+       "name": "Crate detail",
+       "filters": [
+        {
+         "op": "in",
+         "dim": "crate_status",
+         "values": [
+          "PENDING"
+         ]
+        },
+        {
+         "op": "lte",
+         "dim": "crate",
+         "values": [
+          "SB~"
+         ]
+        }
+       ],
+       "slicers": [
+        {
+         "dim": "grc_date"
+        },
+        {
+         "dim": "rdc"
+        },
+        {
+         "dim": "plant"
+        },
+        {
+         "dim": "grc_type"
+        },
+        {
+         "dim": "season"
+        },
+        {
+         "dim": "segment"
+        },
+        {
+         "dim": "ageing_bucket"
+        },
+        {
+         "dim": "scanned_by"
+        },
+        {
+         "dim": "po"
+        },
+        {
+         "dim": "ge_doc"
+        },
+        {
+         "dim": "bill_no"
+        },
+        {
+         "dim": "grc_no"
+        },
+        {
+         "dim": "crate"
+        },
+        {
+         "dim": "article"
+        },
+        {
+         "dim": "last_refreshed"
+        }
+       ],
+       "visuals": [
+        {
+         "h": 3,
+         "w": 3,
+         "x": 0,
+         "y": 0,
+         "id": "ck0",
+         "dims": [],
+         "type": "kpi",
+         "title": "Crates pending",
+         "measures": [
+          "crates_pend"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 3,
+         "x": 3,
+         "y": 0,
+         "id": "ck1",
+         "dims": [],
+         "type": "kpi",
+         "title": "POs with pending crates",
+         "measures": [
+          "po_count"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 6,
+         "y": 0,
+         "id": "ck2",
+         "dims": [],
+         "type": "kpi",
+         "title": "Pending qty",
+         "measures": [
+          "pend_qty"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 8,
+         "y": 0,
+         "id": "ck3",
+         "dims": [],
+         "type": "kpi",
+         "title": "Max ageing (days)",
+         "measures": [
+          "max_age"
+         ]
+        },
+        {
+         "h": 14,
+         "w": 12,
+         "x": 0,
+         "y": 3,
+         "id": "cr1",
+         "dims": [
+          "grc_date",
+          "po",
+          "crate",
+          "crate_status"
+         ],
+         "sort": {
+          "by": "grc_date",
+          "dir": "asc"
+         },
+         "type": "table",
+         "limit": 5000,
+         "title": "Pending crate wise (oldest 5,000)",
+         "measures": [
+          "scan_qty",
+          "grc_qty",
+          "pend_qty",
+          "max_age"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 10,
+         "y": 0,
+         "id": "lastref_p3",
+         "dims": [],
+         "type": "table",
+         "title": "Last refreshed",
+         "totals": false,
+         "measures": [
+          "refreshed_at"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "hu",
+       "name": "PO GRC - HU vs Without HU",
+       "filters": [
+        {
+         "op": "in",
+         "dim": "crate_status",
+         "values": [
+          "PENDING"
+         ]
+        },
+        {
+         "op": "lte",
+         "dim": "crate",
+         "values": [
+          "SB~"
+         ]
+        }
+       ],
+       "slicers": [
+        {
+         "dim": "grc_date"
+        },
+        {
+         "dim": "grc_day"
+        },
+        {
+         "dim": "rdc"
+        },
+        {
+         "dim": "grc_type"
+        },
+        {
+         "dim": "season"
+        },
+        {
+         "dim": "segment"
+        },
+        {
+         "dim": "po"
+        }
+       ],
+       "visuals": [
+        {
+         "h": 3,
+         "w": 2,
+         "x": 0,
+         "y": 0,
+         "id": "huk0",
+         "dims": [],
+         "type": "kpi",
+         "title": "POs GRC done",
+         "measures": [
+          "grc_po"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 2,
+         "y": 0,
+         "id": "huk1",
+         "dims": [],
+         "type": "kpi",
+         "title": "POs HU wise",
+         "measures": [
+          "hu_po"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 4,
+         "y": 0,
+         "id": "huk2",
+         "dims": [],
+         "type": "kpi",
+         "title": "POs without HU",
+         "measures": [
+          "nonhu_po"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 6,
+         "y": 0,
+         "id": "huk3",
+         "dims": [],
+         "type": "kpi",
+         "title": "HUs GRC (crate 5/7/8)",
+         "measures": [
+          "hus"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 8,
+         "y": 0,
+         "id": "huk4",
+         "dims": [],
+         "type": "kpi",
+         "title": "Crates without HU",
+         "measures": [
+          "nonhu_crates"
+         ]
+        },
+        {
+         "h": 3,
+         "w": 2,
+         "x": 10,
+         "y": 0,
+         "id": "lastref_hu",
+         "dims": [],
+         "type": "table",
+         "limit": 1,
+         "title": "Last refreshed",
+         "totals": false,
+         "measures": [
+          "refreshed_at"
+         ]
+        },
+        {
+         "h": 4,
+         "w": 12,
+         "x": 0,
+         "y": 3,
+         "id": "hu1",
+         "dims": [
+          "rdc"
+         ],
+         "sort": {
+          "by": "rdc",
+          "dir": "asc"
+         },
+         "type": "table",
+         "limit": 10,
+         "title": "RDC wise PO GRC: HU wise vs without HU (selected GRC date)",
+         "totals": true,
+         "measures": [
+          "grc_po",
+          "hu_po",
+          "nonhu_po",
+          "hus",
+          "nonhu_crates",
+          "grc_done_qty",
+          "hu_qty",
+          "nonhu_qty"
+         ]
+        },
+        {
+         "h": 8,
+         "w": 12,
+         "x": 0,
+         "y": 7,
+         "id": "hu2",
+         "dims": [
+          "grc_date",
+          "rdc",
+          "po",
+          "ge_doc",
+          "grc_type"
+         ],
+         "sort": {
+          "by": "grc_done_qty",
+          "dir": "desc"
+         },
+         "type": "table",
+         "limit": 2000,
+         "title": "PO wise (selected GRC date)",
+         "totals": true,
+         "measures": [
+          "grc_done_qty",
+          "hu_qty",
+          "nonhu_qty",
+          "hus",
+          "nonhu_crates"
+         ]
+        },
+        {
+         "h": 8,
+         "w": 12,
+         "x": 0,
+         "y": 15,
+         "id": "hu3",
+         "dims": [
+          "grc_date",
+          "rdc"
+         ],
+         "sort": {
+          "by": "grc_date",
+          "dir": "desc"
+         },
+         "type": "table",
+         "limit": 2000,
+         "title": "Day wise - PO GRC HU wise vs without HU (use date / month filter)",
+         "totals": true,
+         "measures": [
+          "grc_po",
+          "hu_po",
+          "nonhu_po",
+          "hus",
+          "nonhu_crates",
+          "grc_done_qty",
+          "hu_qty",
+          "nonhu_qty"
+         ]
+        }
+       ]
+      }
+     ],
+     "filters": []
+    },
+    "status": "published",
+    "audience_roles": [],
+    "copied_from": "2d5dcb88-68b7-4289-9d78-394909d54944",
+    "created_at": "2026-12-24 03:41:22.594731+00:00",
+    "updated_at": "2026-12-24 03:57:52.372895+00:00",
+    "updated_by": "5a279ac4-a217-45f1-9ded-eb99c3c3a1d5"
+   }
+  ],
+  "rpt_report": {
+   "id": "18ead940-de9e-41ae-bba3-a6bdc8c6da77",
+   "code": "WM_GRC_VS_PUTAWAY_MBLNR_DASHBOARD",
+   "name": "GRC vs Putaway Pending Dashboard",
+   "description": "MBLNR not blank: only ZWM_ITEM_PUTWAY lines with a GRC no (MBLNR) of their own; a blank MBLNR is not filled from EKBE.",
+   "layer": "department",
+   "owner_dept": "WAREHOUSE",
+   "owner_name": null,
+   "kind": "link",
+   "query_code": null,
+   "url": "/reports/dynamic/5a288996-3b59-457b-9f39-90d72bffcea7",
+   "portal_code": null,
+   "file_path": null,
+   "ct_report_id": null,
+   "status": "live",
+   "audience_roles": [],
+   "tags": [
+    "warehouse",
+    "putaway",
+    "grc",
+    "mblnr"
+   ],
+   "created_at": "2026-12-24 03:42:10.380245+00:00",
+   "updated_at": "2026-12-24 03:57:52.372895+00:00",
+   "updated_by": null,
+   "matrix": null
+  },
+  "nav_items": [
+   {
+    "id": "75fd7503-0cce-4b0d-9266-8b6ddeeefa1b",
+    "folder_id": "9751d99c-8a81-4985-b587-fc290f660c30",
+    "kind": "report",
+    "report_id": "18ead940-de9e-41ae-bba3-a6bdc8c6da77",
+    "portal_id": null,
+    "url": null,
+    "title": null,
+    "sort_order": 15,
+    "created_at": "2026-12-24 03:42:10.380245+00:00",
+    "updated_by": null,
+    "master_id": null,
+    "preset_api": null,
+    "preset_owner": null,
+    "preset_name": null,
+    "matrix": null,
+    "tab_label": null
+   }
+  ]
+ }
+}
