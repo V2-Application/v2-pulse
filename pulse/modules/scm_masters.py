@@ -285,7 +285,7 @@ _RS_KRA_LAYOUT = {   # Retail Support > Y/N KRA planned blocks (rs-kra-*, 21-Dec
 }
 _R = "r"
 _ROUTE_LAYOUT = {
-    "SL NO.": (50, _C), "FROM": (140, _L), "TO": (175, _L), "ROUTE DETAILS": (60, _C),
+    "SL NO.": (50, _C), "FROM": (140, _L), "TO": (175, _L), "ROUTE DETAILS": (90, _C),   # its heading's "DETAILS" + menu button
     "One-Way Dist (km)": (85, _R), "Round Trip Dist (km)": (90, _R), "One-Way Toll (₹)": (85, _R), "Round Trip Toll (₹)": (90, _R),
     "Mileage": (70, _C), "RT Diesel (Litres)": (85, _R), "RT Diesel Cost (₹)": (100, _R), "VEHICLE RENT": (90, _R),
     "DRIVER SALARY": (90, _R), "INT DAY": (65, _C), "PER DAY/VEH.RENT": (95, _R), "INT DAY VEH.RENT (₹)": (105, _R),
