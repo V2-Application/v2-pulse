@@ -5314,9 +5314,16 @@
     if (!document.getElementById("pulse-cfgrey")) {
       var st = document.createElement("style");
       st.id = "pulse-cfgrey";
-      st.textContent = "table.data.xl tbody tr[data-cfgrey]>td{background:color-mix(in srgb,var(--text) 16%,var(--surface)) !important;font-weight:650}";
+      st.textContent = "table.data.xl tbody tr[data-cfgrey]>td{background:color-mix(in srgb,var(--text) 16%,var(--surface)) !important;font-weight:650}" +
+        "table.data.xl thead[data-cfblue] th{background:#1f4e9e !important;color:#fff !important}" +   // user: "Particulars row in blue color"
+        "table.data.xl thead[data-cfblue] th div,table.data.xl thead[data-cfblue] th input,table.data.xl thead[data-cfblue] th select{color:var(--text)}" +
+        "table.data.xl thead[data-cfblue] th>button[title^='Filter ']{color:#c9d8f0 !important}";
       document.head.appendChild(st);
     }
+    document.querySelectorAll("table.data.xl thead").forEach(function (h) {
+      var yes = [].some.call(h.querySelectorAll("th"), function (c) { return /^Particulars/.test(c.textContent.trim()); });
+      if (yes !== h.hasAttribute("data-cfblue")) { if (yes) h.setAttribute("data-cfblue", ""); else h.removeAttribute("data-cfblue"); }
+    });
     document.querySelectorAll("table.data.xl tbody tr").forEach(function (tr) {
       var yes = false;   // rows are reused when the table is sorted or paged, so the mark is also taken off
       for (var i = 0; i < tr.cells.length && i < 4; i++) if (GREY[tr.cells[i].textContent.trim()]) yes = true;
