@@ -76,6 +76,7 @@ LAYOUT = [
             F("VV MAJ CAT", ["vvm-%", "!vvm-gap-%"]),
             F("PRODUCTIVITY REPORT", ["prodx-%"]),
             F("RXL", ["rxlgap-%", "rxlgm-%", "rxlpsf-%", "rxlgdg-%"]),   # RXL exception reports (rxlr.py), 22-Dec-2026
+            F("DISCOUNT TABLE", ["dti-%"]),   # retail app Karma DISCOUNT TABLE IMPLEMENTATION group-wise report (dti.py), 24-Dec-2026
         ]),
         F("GAP REPORTS", ["gapstatus-%", "navsheet-gaprpt"], [
             F("SOP CHECKLIST", ["sopchk-gap-%"]),
