@@ -192,7 +192,7 @@ class Pack:
             d = self._asof(d)
             rep, loaded = self._meta(ctx.user_id, d)
             return dict({"source": self.spec["source"], "loaded_at": loaded, "report": rep, "date": d or "", "dates": self._dates(ctx.user_id),
-                    "xlsx": bool(self.spec.get("xlsx")), "hier": self.tree == TREE_CODE or self.code in HIER_PACKS, "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr", "tabof")}, levels=self._levels(s),
+                    "xlsx": bool(self.spec.get("xlsx")), "hier": self.tree == TREE_CODE or self.code in HIER_PACKS, "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr", "tabof", "sub")}, levels=self._levels(s),
                                     place=_finest(s))
                                for s in self.spec["sheets"]]}, **self._extra(ctx, d))
 

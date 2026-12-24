@@ -88,14 +88,13 @@ def _table_order(s):
 
 
 def _link_sql(c):
-    """A link column (spec "link", route masters' SUMMARY ROUTE DETAILS): "FROM → TO|?sheet=<tab>&f={"<col>":["ROUTE-n"]}" - the page
+    """A link column (spec "link", route masters' SUMMARY ROUTE DETAILS): "HL|?sheet=<tab>&f={"<col>":["ROUTE-n"]}" - the page
     (sopchk/app.js) draws it as a link that opens that tab filtered on ROUTE NO. = ROUTE-n, n = this row's SL NO."""
     lk = c["link"]
     n = "TRY_TO_NUMBER(a.VALS[%d]::VARCHAR)" % int(lk["sl"])
-    nm = lambda i: "NULLIF(TRIM(REPLACE(a.VALS[%d]::VARCHAR, '|', ' ')), '')" % int(i)   # noqa: E731  (a "|" would end the label)
-    lab = "LEFT(COALESCE(%s || ' → ' || %s, 'ROUTE-' || %s), 60)" % (nm(lk["a"]), nm(lk["b"]), n)
-    return ("IFF(%s IS NULL, NULL, %s || '|?sheet=%s&f={\"%d\":[\"ROUTE-' || %s || '\"]}') AS %s"
-            % (n, lab, lk["sheet"], int(lk["fi"]), n, c["col"]))
+    # 24-Dec-2026 (V64150: "the hyperlink column rows show the full route name, I need it replaced with HL"): every link reads HL
+    return ("IFF(%s IS NULL, NULL, 'HL|?sheet=%s&f={\"%d\":[\"ROUTE-' || %s || '\"]}') AS %s"
+            % (n, lk["sheet"], int(lk["fi"]), n, c["col"]))
 
 
 def _sheet_sql(code, s):
@@ -198,8 +197,10 @@ def _combine(code, specs):
         keys = {s["key"]: tab if s["key"] == "SUMMARY" else "%s-%s" % (tab, s["key"]) for s in sp["sheets"]}
         for s in sp["sheets"]:
             t = dict(s, key=keys[s["key"]], src=[src, s["key"]])
+            # the second row of tabs under MXL / SXL: SUMMARY | ALL ROUTES ("sub", sopchk/app.js subRow)
+            t["sub"] = s.get("sheet") or s["key"]
             if s["key"] != "SUMMARY":
-                t["sheet"], t["tabof"] = "%s · %s" % (tab, s.get("sheet") or s["key"]), tab
+                t["sheet"], t["tabof"] = "%s · %s" % (tab, t["sub"]), tab
             else:
                 t["sheet"] = tab
             for c in t.get("columns") or []:
@@ -214,13 +215,27 @@ def _combine(code, specs):
 # show data for both DCs separately. ROUTES, DCS, HUBS keep these cards also"): replaces the loaded spec's cards for that sheet.
 # A card's option "split" / "one": when the rows shown have ONE value of the "one" column (a hub picked), the card becomes one card per
 # value of the "split" column (each DC), counted on that DC's rows.
+# 24-Dec-2026 (V64150: "after hub selection the cards are for both DCs but the card names are very big ... make the cards shorter,
+# the cards will show in one line"): short names, and a split card is ONE card with a line per DC ("FRK 906" / "KOL 2,040"), the full
+# DC names in its tooltip (_DC_SHORT).
 _HUB_SPLIT = {"split": "FROM", "one": "TO"}
 ROUTE_KPI = [["count", "ROUTES"], ["distinct", "DCS", "FROM"], ["distinct", "HUBS", "TO"],
-             ["sum", "ONE-WAY DIST (KM)", "One-Way Dist \\(km\\)", None, _HUB_SPLIT],
-             ["sum", "ROUND TRIP DIST (KM)", "Round Trip Dist \\(km\\)", None, _HUB_SPLIT],
-             ["sum_inr", "ONE-WAY TOLL", "One-Way Toll.*", None, _HUB_SPLIT],
-             ["sum_inr", "ROUND TRIP TOLL", "Round Trip Toll.*", None, _HUB_SPLIT]]
-KPI_SET = {"scm-route-master": {"SUMMARY": ROUTE_KPI}, "scm-route-master-sxl": {"SUMMARY": ROUTE_KPI}}
+             ["sum", "1-WAY KM", "One-Way Dist \\(km\\)", None, _HUB_SPLIT],
+             ["sum", "RT KM", "Round Trip Dist \\(km\\)", None, _HUB_SPLIT],
+             ["sum_inr", "1-WAY TOLL", "One-Way Toll.*", None, _HUB_SPLIT],
+             ["sum_inr", "RT TOLL", "Round Trip Toll.*", None, _HUB_SPLIT]]
+_DC_SHORT = {"FARRUKH NAGAR DC": "FRK", "KOLKATA DC": "KOL"}
+# ALL ROUTES (same day, "add 2 new cards total one-way expense and total round trip expense"; and the TOLL ONE WAY card summed the
+# Toll Cost One Way column over every row - each route's milestones, its TOTAL (ONE WAY) row and its TOTAL (ROUND TRIP) row, i.e. 4x
+# the one-way toll; MILESTONES counted the two TOTAL rows too). Option "row" = [column, regex]: only the rows whose value matches.
+_ONE_WAY, _ROUND = ["Milestone / Location", "TOTAL \\(ONE WAY\\).*"], ["Milestone / Location", "TOTAL \\(ROUND TRIP\\).*"]
+ROUTE_ALL_KPI = [["distinct", "ROUTES", "ROUTE"], ["count", "MILESTONES", None, None, {"w": "DROP POINT"}],
+                 ["nonblank", "TOLL POINTS", "Toll Code"],
+                 ["sum_inr", "1-WAY TOLL", "Toll Cost One Way.*", None, {"row": _ONE_WAY}],
+                 ["sum_inr", "1-WAY EXPENSE", "VEHICLE TOTAL EXPENSE", None, {"row": _ONE_WAY}],
+                 ["sum_inr", "RT EXPENSE", "VEHICLE TOTAL EXPENSE", None, {"row": _ROUND}]]
+KPI_SET = {c: {"SUMMARY": ROUTE_KPI, "ALL-ROUTES": ROUTE_ALL_KPI} for c in ("scm-route-master", "scm-route-master-sxl")}
+ROUTE_PAGES = ("scm-route-master", "scm-route-master-sxl")   # their cards in one line (page_body)
 
 
 def _set_kpi(code, spec):
@@ -517,6 +532,7 @@ class MasterPack(LivePack):
         need = sorted({i for k in s.get("kpi") or [] for p in ([k[2]] if len(k) > 2 and k[2] else [])
                        + ([k[4]["w"]] if len(k) > 4 and isinstance(k[4], dict) and k[4].get("w") else [])
                        + ([k[4]["split"], k[4]["one"]] if len(k) > 4 and isinstance(k[4], dict) and k[4].get("split") else [])
+                       + ([k[4]["row"][0]] if len(k) > 4 and isinstance(k[4], dict) and k[4].get("row") else [])
                        for i in (_date_idx(cols, p) if k[0] in ("expired", "due30") else _idx(cols, p))}) or [0]
         sql = "select %s from %s %s" % (", ".join(cols[i]["col"] for i in need), self._src(s, None),
                                          ("where " + " and ".join(where)) if where else "")
@@ -670,6 +686,9 @@ def tiles(s, rows):
         if opt.get("w"):
             wi = _idx(cols, opt["w"])
             rs = [r for r in rows if any(not _blank(r[i]) for i in wi)]
+        if opt.get("row"):   # [column, regex]: only the rows whose value in that column matches (route ALL ROUTES TOTAL rows)
+            ri, rx = _idx(cols, opt["row"][0]), re.compile(opt["row"][1], re.I)
+            rs = [r for r in rs if any(rx.fullmatch(_norm(r[i])) for i in ri)]
         ii = (_date_idx(cols, pat) if kind in ("expired", "due30") else _idx(cols, pat)) if pat else []
         if pat and not ii:
             continue   # the Excel no longer has that column
@@ -678,13 +697,18 @@ def tiles(s, rows):
             si, oi = _idx(cols, opt["split"]), _idx(cols, opt["one"])
             if si and oi and len({_norm(r[oi[0]]).upper() for r in rs if not _blank(r[oi[0]])}) == 1:
                 parts = sorted({_norm(r[si[0]]) for r in rs if not _blank(r[si[0]])}, key=str.upper)
-                if parts:
+                if parts:   # one card, a line per DC: "FRK 906" / "KOL 2,040"
+                    lines, tip = [], []
                     for p in parts:
                         sub = [r for r in rs if _norm(r[si[0]]).upper() == p.upper()]
                         one = tiles({"columns": cols, "kpi": [[kind, label, pat, arg]]}, sub)
-                        for t in one:
-                            out.append(dict(t, l="%s · %s" % (label, p),
-                                            t="%s for %s only (one %s picked)" % (label, p, _norm(opt["one"]))))
+                        if one:
+                            short = _DC_SHORT.get(p.upper()) or re.sub(r"\s+DC$", "", p, flags=re.I)
+                            lines.append("%s %s" % (short, one[0]["v"]))
+                            tip.append("%s: %s" % (p, one[0]["v"]))
+                    if lines:
+                        out.append({"l": label, "v": "\n".join(lines), "c": " sm dcs",
+                                    "t": "%s per DC (one %s picked) - %s" % (label, _norm(opt["one"]), "; ".join(tip))})
                     continue
         v, cls, tip = "", "", ""
         if kind == "count":
@@ -754,6 +778,12 @@ def page_body(body, code):
     files = [(_SPECS.get(s) or {}) for _t, s in COMBINE[code][1]] if code in COMBINE else [p.spec]
     src = html.escape("Logistics master · %s · " % " + ".join(os.path.basename(f.get("file") or f.get("source") or "") for f in files))
     tree, back = "dept:WAREHOUSE|SCM", "/reports?tree=dept:WAREHOUSE\">Back to SCM"
+    # route masters (24-Dec-2026, V64150: "make the cards shorter, the cards will show in one line"): one row of equal cards; a
+    # per-DC card (hub picked) shows a line per DC
+    one_line = ("#scmm-tiles{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(105px,1fr);overflow-x:auto}"
+                "#scmm-tiles .rs-tile{padding:6px 8px}#scmm-tiles .rs-tile .v{font-size:17px}"
+                "#scmm-tiles .rs-tile.dcs .v{white-space:pre-line;font-size:12.5px;line-height:1.35;padding-top:2px}") \
+        if code in ROUTE_PAGES else ""
     if code.startswith(RS_KRA):   # Retail Support > Y/N (21-Dec-2026): its source line; the page's own Retail Support back link stays
         src = html.escape("Retail Support KRA planned blocks · Snowflake PULSE.RS_KRA_PLANNED_BLOCKS · ")
         tree, back = "custom:retailsupport|Retail Support", "/reports?tree=custom:retailsupport\">Back to Retail Support"
@@ -765,7 +795,7 @@ def page_body(body, code):
             .replace("/reports?tree=custom:retailsupport\">Back to Retail Support", back)
             .replace("</head>", "<style>.tabgrp.one>b{display:none}"   # just the Excel's sheet tabs
                      ".rs-tile.xwarn{background:#FFF2CC;color:#7A5200}.rs-tile.xwarn .l{color:#7A5200}"
-                     ".rs-tile.sm .v{font-size:14px;padding-top:4px;line-height:1.3}"
+                     ".rs-tile.sm .v{font-size:14px;padding-top:4px;line-height:1.3}" + one_line +
                      "</style></head>", 1)
             .replace('<script src="/rsmp/rs-grid.js"></script>',
                      '<script src="/rsmp/rs-grid.js"></script><script src="/rsmp/scm-master-kpi.js"></script>', 1))
