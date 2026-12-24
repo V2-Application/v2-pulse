@@ -11,6 +11,7 @@ PULSE_FAST_COPY_DIR = where the files are; PULSE_FAST_COPY_MEMORY / _THREADS = t
              from the table as it is now (and the area table of the PSF totals), the query reads nothing else, and every function in
              it is in _FUNCS. Anything else, and any error, goes to Snowflake as before.
 """
+import datetime
 import json
 import logging
 import os
@@ -168,9 +169,27 @@ def prime(ex, name, read):
         _live_sig(read, name, _others(ex.fast_spec))
 
 
+_TL = threading.local()
+
+
+def answered_by():
+    """Where this thread's last read came from, for the page's footer: {"name", "at" (the copy's data time, IST)}."""
+    return getattr(_TL, "by", None)
+
+
+def _ist(stamp):
+    """'2026-12-23 16:50:04.408 -0800' -> '24-Dec 06:20 IST'."""
+    try:
+        t = datetime.datetime.strptime(re.sub(r"\.\d+", "", str(stamp)), "%Y-%m-%d %H:%M:%S %z")
+        return t.astimezone(datetime.timezone(datetime.timedelta(minutes=330))).strftime("%d-%b %H:%M IST")
+    except ValueError:
+        return None
+
+
 def reader(ex, name, read):
     """The explorer's read(sql, params): from the copy when it can answer, else from Snowflake."""
     def fast(sql, params=None):
+        _TL.by = {"name": "Snowflake", "at": None}
         if enabled(name):
             try:
                 got = _answer(ex, name, read, sql, params)
@@ -178,6 +197,8 @@ def reader(ex, name, read):
                 log.warning("fast copy of %s: Snowflake answers instead (%s)", name, str(e)[:300])
                 got = None
             if got is not None:
+                cur = _OPEN.get(_slug(name)) or {}
+                _TL.by = {"name": "DuckDB", "at": _ist((cur.get("info") or {}).get("build_id"))}
                 return got
         return read(sql, params)
     return fast
@@ -229,8 +250,12 @@ def _download(cur, sql, folder, workers=6):
         tb = tb.cast(pa.schema([pa.field(f.name, typ(f.type)) for f in tb.schema]))
         pq.write_table(tb, folder / f"{i:06d}.parquet", compression="zstd")
         return tb.num_rows
+    n = 0
     with ThreadPoolExecutor(workers) as tp:
-        return sum(tp.map(one, range(len(batches))))
+        for i, k in enumerate(tp.map(one, range(len(batches))), 1):
+            n += k
+            _STATE["at"] = f"{folder.name}: {i} of {len(batches)} parts downloaded"
+    return n
 
 
 def build(ex, name, read, connect, where="", force=False):
@@ -268,6 +293,7 @@ def build(ex, name, read, connect, where="", force=False):
         if not n:
             raise RuntimeError(f"{name} is empty")
         t1 = time.time()
+        _STATE["at"] = "building the copy"
         c = _connect(d / file, False)
         try:
             c.execute(f"SET temp_directory='{(work / 'tmp').as_posix()}'")
@@ -321,11 +347,13 @@ def refresh() -> dict:
             out.append(build(sft.explorer(name), name, sft._read, sft._connect))
         except Exception as e:   # noqa: BLE001 - one table must not stop the others; Snowflake answers meanwhile
             log.exception("fast copy of %s failed", name)
-            out.append({"table": name, "error": str(e)[:300]})
+            text = re.sub(r"\?\S+", "?...", str(e))   # a download address carries its access key after the "?"
+            out.append({"table": name, "error": f"{type(e).__name__}: {text[:300]}", "stopped_at": _STATE["at"]})
     return {"copies": out}
 
 
 _RUN = threading.Lock()
+_STATE = {"at": None, "last": None}     # how far the running copy is / how the last one ended: shown in the job's history
 
 
 def tick() -> dict:
@@ -333,15 +361,22 @@ def tick() -> dict:
     if not names():
         return {"off": True}
     if not _RUN.acquire(blocking=False):
-        return {"running": True}
+        return {"running": _STATE["at"]}
+
+    last = _STATE["last"]
 
     def go():
         try:
-            log.info("fast copy: %s", refresh())
+            _STATE.update(at="starting", last=None)
+            _STATE["last"] = refresh()["copies"]
+            log.info("fast copy: %s", _STATE["last"])
+        except BaseException as e:   # noqa: BLE001
+            _STATE["last"] = f"{type(e).__name__} at {_STATE['at']}"
+            raise
         finally:
             _RUN.release()
     threading.Thread(target=go, name="fast-copy", daemon=True).start()
-    return {"started": True}
+    return {"started": True, "last": last}
 
 
 if __name__ == "__main__":

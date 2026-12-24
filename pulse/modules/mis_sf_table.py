@@ -489,6 +489,7 @@ def _build(name: str, raw: tuple | None = None):
         search=lv[:8], rank_sql="COUNT(*)", sort_re=r"^" + re.escape(meas[0] if meas else "N_ROWS") + r"$",
         file_stem=tbl[:40], rebuild=None, pick=None, unique_grain=True)
     ex.row_source = lambda ready: src   # a row shows its own value of every column: no area needed
+    ex.data_from = fast.answered_by
     ex.par_count = True   # the page and its row count run side by side
     ex.meta_fn = _quick_meta(ex, ex.meta_fn)
     # 24-Dec-2026: the table's copy on this server answers when PULSE_FAST_COPY names it (mis_fast_copy)

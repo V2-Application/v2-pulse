@@ -140,3 +140,30 @@ def test_a_joined_column_is_read_from_the_copy(on):
 
 def test_the_version_covers_every_table_the_copy_is_made_from():
     assert fc._others(dict(SPEC, area="D.R.A", more=["D.R.H"])) == ["D.R.A", "D.R.H"] and fc._others(SPEC) == []
+
+
+def test_the_page_is_told_where_the_rows_came_from(on, monkeypatch):
+    monkeypatch.setitem(fc._OPEN, "r.t", {"info": {"build_id": "2026-12-23 16:50:04.408 -0800"}})
+    ask(_ex())
+    assert fc.answered_by() == {"name": "DuckDB", "at": "24-Dec 06:20 IST"}
+    ask(_ex("v2"))
+    assert fc.answered_by() == {"name": "Snowflake", "at": None}
+
+
+def test_the_job_history_shows_how_the_last_copy_ended(monkeypatch):
+    import time
+    from pulse.modules import mis_sf_table as sft
+    monkeypatch.setattr(fc, "names", lambda: {"R.T"})
+    monkeypatch.setattr(sft, "explorer", lambda n: None)
+
+    def boom(*a, **k):
+        fc._STATE["at"] = "main: 7 of 481 parts downloaded"
+        raise OSError("GET https://x/y?sig=SECRET failed")
+    monkeypatch.setattr(fc, "build", boom)
+    assert fc.tick()["started"]
+    for _ in range(100):
+        if not fc._RUN.locked():
+            break
+        time.sleep(.02)
+    last = fc.tick()["last"][0]
+    assert last["error"] == "OSError: GET https://x/y?... failed" and last["stopped_at"] == "main: 7 of 481 parts downloaded"

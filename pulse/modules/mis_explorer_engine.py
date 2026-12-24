@@ -927,6 +927,7 @@ class Explorer:
         self.cfg_editors = None
         # 24-Dec-2026, opt-in: row_source(ready) = a lighter FROM for ungrouped rows; par_count = page and row count side by side
         self.row_source, self.par_count = None, False
+        self.data_from = None   # 24-Dec-2026, opt-in: () -> where the last read came from (page footer)
         # LINKED COLUMNS (23-Nov-2026): every route reads meta_fn, so wrapping it once gives them all the same catalogue
         # (the spec's own + the linked sources' families); _meta_raw is the spec's catalogue alone - what a SOURCE serves
         self._meta_raw = meta
@@ -1780,6 +1781,7 @@ class Explorer:
             def run():
                 t0 = time.time()
                 names, rows = ex.read(sql, params)
+                src_by = ex.data_from() if ex.data_from else None
                 recs = [dict(zip(names, x)) for x in rows]
                 total = next((x for x in recs if x["G"] == 1), None)
                 kids = [x for x in recs if x["G"] == 0]
@@ -1792,7 +1794,7 @@ class Explorer:
                         out["lead"] = {c: x.get("LD_" + c) for c in lead}
                     return out
                 return {"level": req.level, "total": pack(total)["values"] if total else None, "rows": [pack(x) for x in kids],
-                        "more": more, "offset": offset, "ms": int((time.time() - t0) * 1000)}
+                        "more": more, "offset": offset, "ms": int((time.time() - t0) * 1000), "from": src_by}
             out = dict(_cached(ck, run))
             out["asOf"] = m["ready"]["as_of"]
             return out
@@ -1919,6 +1921,7 @@ class Explorer:
                         names, rs = ex.read(sql, params)
                 else:
                     names, rs = ex.read(sql, params)
+                src_by = ex.data_from() if ex.data_from else None
                 recs = [dict(zip(names, x)) for x in rs]
                 if flat:
                     cn, cr = fc.result() if fc else ex.read(csql, params)
@@ -1934,7 +1937,7 @@ class Explorer:
                 return {"dims": [{"k": c, "l": lab} for c, lab in dims], "total": total, "page": page, "limit": limit,
                         "rows": [{"d": {c: x.get(c) for c, _l in dims}, "v": {k: _num(x.get(k)) for k in keys}} for x in recs],
                         "tiles": {k: _num(recs[0].get("_" + k)) for k in ex.tile_sql if k in keys} if recs else None,
-                        "ms": int((time.time() - t0) * 1000)}
+                        "ms": int((time.time() - t0) * 1000), "from": src_by}
             out = dict(_cached(ck, run))
             out["asOf"] = m["ready"]["as_of"]
             return out
