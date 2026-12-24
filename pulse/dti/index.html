@@ -43,6 +43,27 @@
   tbody tr:hover td { background:var(--surface-2) }
   td a { color:var(--brand) }
   .na, .err { padding:16px; color:var(--muted) } .err { color:var(--bad) }
+  /* Excel-style column filters (app.js), as the SOP / CCTV pages */
+  .hd { display:inline-flex; align-items:center; gap:4px }
+  .fb { border:1px solid var(--line); background:var(--surface); color:var(--muted); border-radius:4px; width:18px; height:18px;
+        padding:0; font-size:10px; line-height:16px; cursor:pointer; flex:none }
+  .fb:hover { color:var(--fg); border-color:var(--muted) } .fb.on { background:var(--brand); border-color:var(--brand); color:#fff }
+  .btn[hidden] { display:none }
+  .fpop { position:fixed; z-index:50; width:280px; background:var(--surface); color:var(--fg); border:1px solid var(--line);
+          border-radius:8px; box-shadow:0 8px 28px rgba(0,0,0,.25); padding:8px; font-size:13px }
+  .fpop .fh { font-weight:700; font-size:12px; margin:0 2px 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .fpop .fm { display:block; width:100%; text-align:left; border:0; background:none; color:var(--fg); font:inherit; padding:5px 6px; border-radius:4px; cursor:pointer }
+  .fpop .fm:hover { background:var(--surface-2) } .fpop .fm[aria-pressed=true] { color:var(--brand); font-weight:700 }
+  .fpop .fs { width:100%; margin-top:6px; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--surface-2); color:var(--fg); font:inherit }
+  .fpop .fa { display:block; padding:6px 4px 4px; font-weight:600; border-bottom:1px solid var(--line) }
+  .fpop .fl { max-height:240px; overflow:auto; padding:2px 0 }
+  .fpop .fv { display:flex; align-items:center; gap:6px; padding:3px 4px; border-radius:4px; cursor:pointer }
+  .fpop .fv[hidden] { display:none } .fpop .fv:hover { background:var(--surface-2) }
+  .fpop .fv span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .fpop .fv em { font-style:normal; color:var(--muted); font-size:11.5px }
+  .fpop .na { padding:8px 4px; color:var(--muted) }
+  .fpop .fbt { display:flex; gap:6px; padding-top:8px; border-top:1px solid var(--line) }
+  .fpop .fbt button { border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:6px; padding:4px 10px; font:inherit; cursor:pointer }
+  .fpop .fbt .fok { background:var(--brand); border-color:var(--brand); color:#fff } .fpop .sp { flex:1 }
   #hfbar { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end }
   @media (max-width:640px) { header, main { padding-left:14px; padding-right:14px } }
 </style>
@@ -69,13 +90,15 @@
   <div class="sub">
     <select id="st" aria-label="Status"><option value="">Filled + Not Filled</option><option value="Filled">Filled</option><option value="Not Filled">Not Filled</option></select>
     <input type="search" id="q" placeholder="Search store, name, e-code" aria-label="Search">
+    <button type="button" class="btn" id="clr" hidden>Clear grid filters</button>
     <span class="muted" id="stat"></span><span class="sp"></span>
     <button type="button" class="btn" id="prev">‹ Previous</button><button type="button" class="btn" id="next">Next ›</button>
   </div>
   <div class="wrap" id="wrap"><div class="na">Loading…</div></div>
   <p style="color:var(--muted);font-size:12px">As the retail app's Karma Reports download (Summarized Report, group-wise): one row per floor of a checklist, the
     number entered for each discount (30% / 50% / 70%) and division; Not Filled = stores the checklist is assigned to with no checklist in the period.
-    Dates are the day it was submitted (IST). The TOTAL row (page only) adds up the rows shown.</p>
+    Dates are the day it was submitted (IST). ▾ on a column heading filters or sorts by it, as in Excel; the TOTAL row (page only) and
+    Download Excel follow the grid filters.</p>
 </main>
 <script src="/discount-table-report/app.js"></script>
 </body>
