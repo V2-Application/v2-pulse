@@ -88,21 +88,31 @@
   // column layout from the spec (17-Dec-2026, SCM NAVIGATION REPORT tabs): "cw" = width in px (text wraps inside it), "al" = c / l / r.
   // The width is the column's width, never narrower than its longest word: words are not split mid-way ("PLANNIN|G"), a heading
   // keeps its menu button inside the cell; long text wraps on spaces (a long e-mail / path breaks only where it must).
-  function lay(c) {
-    var s = "";
+  // 24-Dec-2026 (KARMA REVIEW Y/N): "sep" = the Excel's thin yellow column before a block, drawn as a left border (true = #FFFF00);
+  // "scale" = an Excel colour scale, [[value, "#rrggbb"], ...] ascending: the cell's fill interpolated between the points
+  function sep(c) { return c && c.sep ? ";border-left:4px solid " + (/^#[0-9a-f]{6}$/i.test(String(c.sep)) ? c.sep : "#FFFF00") : ""; }
+  function scl(c, v) {
+    var p = c && c.scale, x = Number(v);
+    if (!p || !p.length || v === null || v === undefined || v === "" || isNaN(x)) return "";
+    var hx = function (h) { h = String(h).replace("#", ""); return [0, 2, 4].map(function (j) { return parseInt(h.substr(j, 2), 16) || 0; }); };
+    var a = p[0], b = p[p.length - 1];
+    for (var k = 0; k < p.length - 1; k++) if (x >= p[k][0] && x <= p[k + 1][0]) { a = p[k]; b = p[k + 1]; break; }
+    if (x < p[0][0]) b = a; if (x > p[p.length - 1][0]) a = b;
+    var t = b[0] === a[0] ? 0 : (x - a[0]) / (b[0] - a[0]), ca = hx(a[1]), cb = hx(b[1]);
+    return "background:rgb(" + ca.map(function (q, j) { return Math.round(q + (cb[j] - q) * t); }).join(",") + ");color:#000;";
+  }
+  function lay(c, v) {
+    var s = sep(c).slice(1) + (sep(c) ? ";" : "") + (arguments.length > 1 ? scl(c, v) : "");
     if (c && +c.cw > 0) s += "width:" + (+c.cw) + "px;min-width:" + (+c.cw) + "px;max-width:none;white-space:normal;overflow-wrap:break-word;word-break:normal;";
     if (c && c.al) s += "text-align:" + ({ c: "center", l: "left", r: "right" }[c.al] || "left") + ";";
-    return s + sep(c);
+    return s;
   }
-  // "sep" = the colour of a bar on the column's left (24-Dec-2026, PAN INDIA KARMA ISSUE TRACKER: the Excel's narrow yellow spacer
-  // columns between the blocks, drawn as a bar instead of an empty column with its own menu button)
-  function sep(c) { return c && c.sep ? "border-left:5px solid " + esc(c.sep) + ";" : ""; }
-  function lays(c) { var s = lay(c); return s ? ' style="' + s + '"' : ""; }
+  function lays(c, v) { var s = arguments.length > 1 ? lay(c, v) : lay(c); return s ? ' style="' + s + '"' : ""; }
   function rule(c, v) {
     if (!c || !c.rules || v === null || v === undefined || v === "") return "";
     var x = Number(v), s = String(v).trim().toUpperCase();
     for (var k = 0; k < c.rules.length; k++) {
-      var r = c.rules[k], ok = r[0] === "eq" ? s === String(r[1]).toUpperCase() : r[0] === "has" ? s.indexOf(String(r[1]).toUpperCase()) >= 0
+      var r = c.rules[k], hm = /^(\d{1,3}):(\d{2})$/.exec(s), ok = r[0] === "hlt" ? !!hm && (+hm[1] * 60 + +hm[2]) < r[1] : r[0] === "eq" ? s === String(r[1]).toUpperCase() : r[0] === "has" ? s.indexOf(String(r[1]).toUpperCase()) >= 0
         : isNaN(x) ? false : r[0] === "gt" ? x > r[1] : r[0] === "lt" ? x < r[1] : r[0] === "ge" ? x >= r[1] : r[0] === "le" ? x <= r[1] : false;
       if (ok) return " x" + esc(r[2]);
     }
@@ -117,7 +127,10 @@
     if (!hides[cur]) { hides[cur] = {}; if (data && data.key === cur) (data.columns || []).forEach(function (c, i) { if (c.xhide) hides[cur][i] = 1; }); }
     return hides[cur];
   }
-  function frz() { return cur in freezes ? freezes[cur] : -1; }
+  function frz() {   // 24-Dec-2026: first time on a sheet, the column the spec freezes up to ("xfz", the Excel's freeze panes)
+    if (!(cur in freezes) && data && data.key === cur) { var z = -1; (data.columns || []).forEach(function (c, i) { if (c.xfz) z = i; }); if (z >= 0) freezes[cur] = z; }
+    return cur in freezes ? freezes[cur] : -1;
+  }
   // Excel column groups (pages whose body has data-xl, e.g. ST FLR FIX): the Excel's own Data > Group runs (spec "ol" = group number,
   // "olc" = folded at first) drawn as Excel draws them: an outline bar above the header over each open group with its − over the column
   // right of it, a folded group's + over that column, and the 1 / 2 level buttons in the corner (1 = fold all, 2 = open all).
@@ -244,7 +257,7 @@
         if (i === g.length) {
           var on = f[k] ? " on" : "", ar = o && o[0] === k ? (o[1] === "a" ? " ↑" : " ↓") : "", wd = xlW(k);
           html += '<th rowspan="' + (depth - i) + '" data-c="' + c + '" data-e="' + c + '"' + (eqw(cols[c]) ? ' class="eqw"' : cols[c].qw ? ' class="qw"' : "") +
-            ' style="top:' + top + hbg(cols[c]) + (+cols[c].cw > 0 ? ";width:" + (+cols[c].cw) + "px;min-width:" + (+cols[c].cw) + "px;max-width:none;white-space:normal" : "") + ";" + sep(cols[c]) + '"><span class="hd"' +
+            ' style="top:' + top + hbg(cols[c]) + sep(cols[c]) + (+cols[c].cw > 0 ? ";width:" + (+cols[c].cw) + "px;min-width:" + (+cols[c].cw) + "px;max-width:none;white-space:normal" : "") + '"><span class="hd"' +
             (wd ? ' style="width:' + wd + 'px;overflow:hidden;white-space:normal;overflow-wrap:anywhere"' : "") + ">" +
             hdName(cols[c].name) + ar +
             '<button type="button" class="fb' + (on || ar ? " on" : "") + '" data-col="' + k + '" title="Sort, filter, freeze or hide ' + esc(cols[c].name) +
@@ -255,7 +268,7 @@
           while (c + span < cols.length && cols[c + span].groups.length > i && cols[c + span].groups.slice(0, i + 1).join("\u0001") === key) span++;
           var wr = i > 0 && i === g.length - 1 && cols.slice(c, c + span).every(eqw);   // a checklist name over its TD / MTD: wraps
           html += '<th colspan="' + span + '" data-c="' + c + '" data-e="' + (c + span - 1) + '" class="' + (g[i] ? "grp" : "empty") + (wr ? " gwr" : "") +
-            '" style="top:' + top + gbg(cols[c], i) + ";" + sep(cols[c]) + '"' + (XL ? ' title="' + esc(g[i]) + '"' : "") + ">" +
+            '" style="top:' + top + gbg(cols[c], i) + sep(cols[c]) + '"' + (XL ? ' title="' + esc(g[i]) + '"' : "") + ">" +
             (XL ? '<div class="gw">' + esc(g[i]) + "</div>" : esc(g[i])) + "</th>";
           c += span - 1;
         }
@@ -430,7 +443,7 @@
               : /^\\\\/.test(x[0]) ? '<a href="#" class="unc" data-path="' + esc(x[0]) + '">Copy path</a>' : esc(x[0])) + "</div></td>";
           return;
         }
-        var ly = lays(d.columns[i]);
+        var ly = lays(d.columns[i], v);
         html += /^https?:\/\//i.test(x[0])   // a web link (e.g. the gondola photo): opens in a new tab
           ? '<td class="t"' + ly + '><a href="' + esc(x[0]) + '" target="_blank" rel="noopener">' + esc(d.columns[i].linklabel || "Open") + "</a></td>"   // linklabel: e.g. "View" (STAFF DRESS PROOF, 22-Dec-2026)
           : /^\\\\/.test(x[0])   // a \\share folder or file: a web page cannot open it, so the click copies the path for File Explorer

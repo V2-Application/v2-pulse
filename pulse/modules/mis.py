@@ -304,6 +304,13 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Presentation detailed report explorers not loaded")
+    # PLANOGRAM - NATIONAL MODEL as an Excel grid (24-Dec-2026, V65022; Planning > PLANNOGRAM & DPN), like CURRENT MRST. Guarded.
+    try:
+        from . import mis_plng_nat_explorer
+        app.include_router(mis_plng_nat_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Planogram national model explorer not loaded")
     try:   # PRESENTATION SUMMARY REPORT + DASHBOARD (22-Dec-2026, PO COMT > PRESENTATION): /mis/ppt-summary, /mis/ppt-dashboard
         from . import mis_ppt_dashboard
         app.include_router(mis_ppt_dashboard.router)
