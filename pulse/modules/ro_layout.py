@@ -89,6 +89,7 @@ LAYOUT = [
         ]),
         F("RETAIL HIERARCHY-STRUCTURE", ["navsheet-departments"]),
         F("REVIEW SCORE CARD"),
+        F("CM VISIT", ["rocard-cmv-%"]),   # CM VISIT STORE (rocards "cmv", Karma CM VISIT CHECKLIST DAY 1 / 2): HO wise + store wise, 24-Dec-2026
         F("STORE REVIVAL"),
         F("DE GROWTH STORES", ["gdg-%"]),   # GROWTH & DE-GROWTH (gdg.py), 21-Dec-2026
     ]),
