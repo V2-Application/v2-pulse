@@ -836,6 +836,18 @@ REPORTS += [{"code": "rs-kra-" + suf, "title": title, "tree": "custom:retailsupp
              "sheets": [{"tab": "PLANNED BLOCKS", "sf_table": RS_KRA_TABLE, "skip": ["SHEET", "ROW_SEQ", "DEPARTMENT", "SRC_FILE"],
                          "where": [{"col": "SHEET", "in": [sheet]}], "kpi": RS_KRA_PERSON_KPI}]}
             for n, (suf, sheet, title) in enumerate(RS_KRA_PEOPLE)]
+# 24-Dec-2026 (V64150: "IN ONE REPORT SHOW ALL THESE REPORTS AS TABS AND THE NO DUPLICATE EMPLOYEES IN EACH, NO DUPLICATE ROWS ALSO IN
+# EACH TAB"): KRA - ALL DEPARTMENTS, a tab per department and per person, on PULSE.RS_KRA_TABS (rs_kra_tabs_view.sql: a person only
+# in their own tab with their department tasks moved in, the same task once). RETAIL OPERATIONS / RETAIL SUPPORT had only those people,
+# so they have no tab. It replaces the 14 entries in Retail Support > Y/N (deploy/add_rs_kra_reports.sql); their pages stay.
+RS_KRA_TABS_VIEW = "V2RETAIL.PULSE.RS_KRA_TABS"
+RS_KRA_ALL = ([(dept, title.replace("KRA - ", ""), RS_KRA_KPI) for _s, dept, title in RS_KRA
+               if dept not in ("RETAIL OPERATIONS", "RETAIL SUPPORT")]
+              + [(sheet, title, RS_KRA_PERSON_KPI) for _s, sheet, title in RS_KRA_PEOPLE])
+REPORTS += [{"code": "rs-kra-all", "title": "KRA - ALL DEPARTMENTS", "tree": "custom:retailsupport", "folders": ["Y/N"], "order": 5,
+             "file": "Snowflake " + RS_KRA_TABS_VIEW + " (UPDATE_KRA_DEPARTMENT_WISE_UPDATED_V3.xlsx)", "sf": True,
+             "sheets": [{"tab": tab, "sf_table": RS_KRA_TABS_VIEW, "skip": ["TAB", "ROW_SEQ", "SHEET", "DEPARTMENT"],
+                         "where": [{"col": "TAB", "in": [val]}], "kpi": kpi} for val, tab, kpi in RS_KRA_ALL]}]
 
 # ---- Excel colours: a heading's fill / font colour as #RRGGBB (theme colours with their tint, the default Office theme)
 _THEME = ["FFFFFF", "000000", "E7E6E6", "44546A", "4472C4", "ED7D31", "A5A5A5", "FFC000", "5B9BD5", "70AD47"]
