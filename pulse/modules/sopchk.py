@@ -192,7 +192,7 @@ class Pack:
             d = self._asof(d)
             rep, loaded = self._meta(ctx.user_id, d)
             return dict({"source": self.spec["source"], "loaded_at": loaded, "report": rep, "date": d or "", "dates": self._dates(ctx.user_id),
-                    "xlsx": bool(self.spec.get("xlsx")), "hier": self.tree == TREE_CODE or self.code in HIER_PACKS, "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr")}, levels=self._levels(s),
+                    "xlsx": bool(self.spec.get("xlsx")), "hier": self.tree == TREE_CODE or self.code in HIER_PACKS, "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr", "tabof")}, levels=self._levels(s),
                                     place=_finest(s))
                                for s in self.spec["sheets"]]}, **self._extra(ctx, d))
 
@@ -355,6 +355,10 @@ class Pack:
 
     def _src(self, s, d):
         t = "%s%s%s" % (DB, s["table"], "_H" if d else "")
+        if s.get("terr_roll"):
+            return _terr_roll(t, d, self.spec)
+        if s.get("hier_join"):
+            return _hier_join(t, s, self.spec)
         if s.get("ydfill"):   # EMP WISE: YD STATUS filled from that day's attendance when the build left it blank
             return _eyn_emp_filled(t, d)
         if s.get("yd"):   # 2026-12-21 user: YD STATUS (attendance) on the designation sheets too, from EMP WISE by EMP-CD (same report date)
@@ -786,6 +790,51 @@ class Pack:
                             " and i.folder_id <> %s and f.tree = %s", (rpt, fid, tree))
 
 
+# 23-Dec-2026 (user, CCTV MONITORING REPORT: "for hierarchy first of all display territory code, territory name, zone code, zone name,
+# cluster code, cluster name" - in all sheets): a sheet with "hier_join": {"by": "store" | "zone" | "cluster", "col": "C004"} gets
+# H1..H6 = territory code / name, zone code / name, cluster code / name from the pack's "hier_src" store view (columns ST, ZONE, ZM,
+# REGION, RM, AREA, CM: CCTVX_STORES, the Retail Ops hierarchy - there ZONE holds the territory, REGION the zone, AREA the cluster).
+# A zone-wise sheet has no cluster (H5 / H6 blank). When H1 is the sheet's first column, a TOTAL row (no place) shows its own label
+# there, so TOTAL / TTL rows are still found by their first column.
+_HIER_BY = {
+    "store": "select ST K, ZONE H1, ZM H2, REGION H3, RM H4, AREA H5, CM H6 from %s",
+    "zone": "select REGION K, any_value(ZONE) H1, any_value(ZM) H2, REGION H3, any_value(RM) H4, null H5, null H6 from %s"
+            " where REGION is not null group by REGION",
+    "cluster": "select AREA K, any_value(ZONE) H1, any_value(ZM) H2, any_value(REGION) H3, any_value(RM) H4, AREA H5, any_value(CM) H6"
+               " from %s where AREA is not null group by AREA",
+}
+
+
+def _hier_join(t, s, spec):
+    hj = s["hier_join"]
+    hs = _HIER_BY[hj["by"]] % (DB + spec["hier_src"])
+    first = s["columns"][0]["col"] == "H1"
+    h1 = ("iff(h.K is null and upper(trim(to_varchar(x.C001))) in ('TOTAL', 'TTL', 'SUB TOTAL'), x.C001, h.H1)" if first else "h.H1")
+    return ("(select x.*, %s H1, h.H2, h.H3, h.H4, h.H5, h.H6 from %s x left join (%s) h on h.K = upper(trim(to_varchar(x.%s)))) t"
+            % (h1, t, hs, hj["col"]))
+
+
+def _terr_roll(t, d, spec):
+    """24-Dec-2026 (user: "region is removed from the retail app hierarchy - remove REGION-WISE-DISC-RPT, add territory wise and
+    zone wise"): CCTV TERRITORY-WISE-DISC-RPT = the zone-wise sheet (CCTVX_REGION, one row per zone) summed per territory of
+    the pack's "hier_src" store view. Counts / scores / weeks summed; COMP% = MTD DISC ATR / MTD NO OF DISC; CW VS LW = (this
+    week - last week) / last week, the current week as the build's (least(5, ceil(day(AS_OF) / 7)) - 1). The TTL row stays."""
+    hs = ("select REGION K, any_value(ZONE) TER, any_value(ZM) TERN from %s%s where REGION is not null group by REGION"
+          % (DB, spec["hier_src"]))
+    sums = ", ".join("sum(try_to_double(to_varchar(x.C%03d))) C%03d" % (i, i) for i in list(range(3, 9)) + list(range(10, 15)))
+    asof = ", x.AS_OF" if d else ""
+    cw = ("least(5, ceil(day(g.AS_OF) / 7)) - 1" if d else
+          "(select least(5, ceil(day(max(AS_OF)) / 7)) - 1 from %s%s)" % (DB, spec["meta_table"]))
+    wk = "case %s when 2 then (C011 - C010) / nullif(C010, 0) when 3 then (C012 - C011) / nullif(C011, 0)" \
+         " when 4 then (C013 - C012) / nullif(C012, 0) when 5 then (C014 - C013) / nullif(C013, 0) end" % cw
+    keep = ", ".join("g.C%03d" % i for i in list(range(3, 9)) + list(range(10, 15)))
+    return ("(select row_number() over (order by iff(g.H1 = 'TTL', 0, 1), g.H1) ROW_NO%s, g.H1, g.H2, %s,"
+            " g.C007 / nullif(g.C006, 0) C009, %s C015 from ("
+            "select iff(upper(trim(to_varchar(x.C001))) in ('TOTAL', 'TTL'), 'TTL', coalesce(h.TER, 'NOT IN HIERARCHY')) H1,"
+            " any_value(h.TERN) H2%s, %s from %s x left join (%s) h on h.K = upper(trim(to_varchar(x.C001))) group by 1%s) g) t"
+            % (", g.AS_OF" if d else "", keep, wk, asof, sums, t, hs, ", x.AS_OF" if d else ""))
+
+
 def _eyn_emp_filled(t, d):
     """EYN_EMP (or EYN_EMP_H) with a blank YD STATUS (C013) filled from PULSE.V_EYN_ATTENDANCE for the report date.
     2026-12-21 user: the Snowflake build counts only days that have Karma checklist rows, so when the Karma copy is late
@@ -1037,7 +1086,7 @@ def _hwhere(s, pick, binds):
 # 08-Dec-2026 security: CSV formula injection - a text cell starting with = + - @ (or tab / CR) that is not a plain number
 # gets a leading apostrophe, so Excel shows it as text instead of running it. Numbers (also "-5" as text) are unchanged.
 def _csv_safe(v):
-    if isinstance(v, str) and re.match(r"^[^|]{1,24}\|(\?sheet=|/[a-z])", v):   # "LABEL|link" (a page link): the label
+    if isinstance(v, str) and re.match(r"^[^|]{1,60}\|(\?sheet=|/[a-z])", v):   # "LABEL|link" (a page link): the label
         v = v.split("|", 1)[0]
     if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r"):
         if v[:1] in ("+", "-") and all(ch in "0123456789.,% +-" for ch in v[1:]):
@@ -1119,7 +1168,7 @@ def _xlsx_sheet(ws, spec, s, cols, keep, rows, h=None, w=None, g=None, fz=None, 
                     pass
             elif f == "date" and isinstance(v, str) and re.match(r"^\d{4}-\d{2}-\d{2}", v):
                 v = datetime.date(int(v[:4]), int(v[5:7]), int(v[8:10]))
-            if isinstance(v, str) and re.match(r"^[^|]{1,24}\|(\?sheet=|/[a-z])", v):   # "LABEL|link" (a page link): the label
+            if isinstance(v, str) and re.match(r"^[^|]{1,60}\|(\?sheet=|/[a-z])", v):   # "LABEL|link" (a page link): the label
                 v = v.split("|", 1)[0]
             cell = ws.cell(row=depth + n + 1, column=j + 1, value=v)
             if cell.data_type == "f":   # 08-Dec-2026 security: a cell value starting with "=" is written as text, never as a formula
@@ -1668,6 +1717,8 @@ def seed(cur, rid=None):
     bgvx.seed(cur)
     from . import itrk   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW > RETAIL INTERVIEW TRACKER (22-Dec-2026)
     itrk.seed(cur)
+    from . import bfit   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > GAP REPORT > BENCH SM & ASM FITMENT GAP REPORT (23-Dec-2026)
+    bfit.seed(cur)
     from . import docgx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > DOCUMENT COLLECTION TRACKER (15-Dec-2026)
     docgx.seed(cur)
     from . import bdsd   # BD > MASTER > SD REPORT + SD AREA MISMATCH GAP, territory / zone / region / store wise (22-Dec-2026)

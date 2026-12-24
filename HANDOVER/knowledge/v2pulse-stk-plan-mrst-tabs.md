@@ -110,3 +110,27 @@ Excel (sheets DIV, SUB_DIV): CONT% = row / SUMIFS(store) for BGT sale V, MTD sal
   query on X-Small); the view stays the fallback until a build has made the column.
 - mis_stk_plan_div `_source(ready, keys)` (Nikhil, 22-Dec): the V_RPT_DISPLAY_GAP LYSP join runs only for shown LYSP columns;
   `_NO_DGAP` lists the LYSP columns that come from STMJ_EXP itself (LYSP SALE-Q, CONT% LYSP SALE-Q, LYSP SSN / MTH sale).
+
+## Tab hierarchy + empty floors (23-Dec-2026)
+- User: "each tab contains the previous tabs' hierarchy, never a later tab's". Levels: ONE LINER = ST; ST DIV = ST, DIV;
+  ST FL DIV = ST, FL, DIV; ST FL SUBDIV = ST, FL, DIV, SUB DIV; ST-SSN = ST, FL, DIV, SUB DIV, SSN; ST_MAJCAT = all + MAJ CAT.
+  A tab with FL uses the floor engine (`-fl` API). ST FL SUBDIV / ST-SSN saved state key bumped to `.x6`.
+- Floor (STK_FLR) = SP Live (V_PLN_LAYOUT, report month) floor of the store x maj-cat; missing -> the floor the store's
+  sub-division mostly sits on in SP Live, else its division's ("NA" not copied); else 'NOT IN SP' (divisions not in the
+  space plan - FA, MKT_GIFT, FA_CO, SSNL - and stores with no SP Live). Dec-2026: 65% -> 91% of rows with a real floor.
+
+## MRST - BGT VS AUTO / MODEL < 70% / > 130% reports (23-Dec-2026)
+- User first asked for +/-30% gaps + new columns on MRST - BGT VS AUTO / MODEL, then: "undo, keep this report as it is - add
+  2 new reports MRST BGT VS AUTO < 70% and > 130%, same for MODEL, with all the new changes"; rows picked by the QTY gap.
+- Copies 11, 12, 21, 22 (9, 10, 13, 14 are Pinku's MRDC < 70% / > 130%, branch pinku/mrdc-gap-fill-rate; mis_stk_plan_div.py COPY_PICK / COPY_LIM / COPY_EXTRA; pages stk-plan-mrst-gap-c11, c12, c21, c22; cards
+  deploy/add_mrst_gap_limit_reports.sql, filed after the AUTO / MODEL cards in Planning > DISPLAY):
+  c21 AUTO < 70% = SD_QG_AUTO < -30, c22 AUTO > 130% = > +30, c11 MODEL < 70% = SD_QG_MDL < -30, c12 MODEL > 130% = > +30.
+  The filter is the engine hook `Explorer.force_cf` (a column filter on every rows / totals / col-values / export / tree / rollup
+  request); `_StkPlanCopy._measure_sql` always computes the pick's column. TOTAL = all rows, SUB TOTAL = the picked rows.
+- Their GAP flags are +/-30% (`_cols(..., lim)` / `_meta_fn(floor, lim)`, catalogue cached per (floor, lim)); every other
+  MRST report keeps +/-20% (QTY) and 30% (CONTB%).
+- Their extra columns (in every report's Columns picker, never in a default set - `_EXTRA_IDS`): SD_FILL_RATE (STK QTY,
+  after TTL STK) = 100 * (0001 + SIT "V_PV__STORE-HUB-SIT-QTY") / BGT MBQ, the same as the preset library's MRST DIV SALE &
+  STOCK GAP (Sales Gap, mis_mrst_gap.py G__FILL; equal on HB09 22-Dec); SD_GAP_L7D_F / SD_GAP_MDL_F (fixture G/D% flag);
+  SD_QD_AUTO / SD_QD_MDL (BGT MBQ - AUTO L(7D) / MODEL MBQ, before the QTY GAP %). Until a MIS admin saves the report's own
+  layout it opens with MRST - BGT VS AUTO's / MODEL's + these columns.

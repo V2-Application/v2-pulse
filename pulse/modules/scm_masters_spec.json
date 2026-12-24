@@ -25640,6 +25640,440 @@
    }
   ]
  },
+ "scm-logops-ho-seat-master": {
+  "code": "scm-logops-ho-seat-master",
+  "title": "HO SEAT MASTER",
+  "folders": [
+   "HR"
+  ],
+  "order": 20,
+  "source": "Logistics Excel LOG-HO SEAT MASTER.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-LOGISTICS\\00-CENTRAL\\07-HR\\LOG-HO SEAT MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "HO",
+    "sheet": "HO",
+    "kind": "one",
+    "title": "HO SEAT MASTER - HO",
+    "depth": 2,
+    "store_col": null,
+    "rows": 8,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S NO.",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "NAME",
+      "groups": [
+       "HO LOC"
+      ],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [
+       "#DDEBF7"
+      ],
+      "sqlnum": false,
+      "sql": "HO_LOC_NAME"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "CODE",
+      "groups": [
+       "HO LOC"
+      ],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [
+       "#DDEBF7"
+      ],
+      "sqlnum": false,
+      "sql": "HO_LOC_CODE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "LEVEL",
+      "groups": [
+       "SEAT LEVEL"
+      ],
+      "fmt": "text",
+      "bg": "#E2EFDA",
+      "gbg": [
+       "#E2EFDA"
+      ],
+      "sqlnum": false,
+      "sql": "LEVEL"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "NAME",
+      "groups": [
+       "SEAT LEVEL"
+      ],
+      "fmt": "text",
+      "bg": "#E2EFDA",
+      "gbg": [
+       "#E2EFDA"
+      ],
+      "sqlnum": false,
+      "sql": "SEAT_LEVEL_NAME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "CODE",
+      "groups": [
+       "SEAT LEVEL"
+      ],
+      "fmt": "text",
+      "bg": "#E2EFDA",
+      "gbg": [
+       "#E2EFDA"
+      ],
+      "sqlnum": false,
+      "sql": "SEAT_LEVEL_CODE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "SEAT NUMBER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SEAT_NUMBER"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "SEAT NUMBER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SEAT_NUMBER_2"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "NAME",
+      "groups": [
+       "DEPARTMENT DETAILS"
+      ],
+      "fmt": "text",
+      "bg": "#FCE4D6",
+      "gbg": [
+       "#FCE4D6"
+      ],
+      "sqlnum": false,
+      "sql": "DEPARTMENT_DETAILS_NAME"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "CODE",
+      "groups": [
+       "DEPARTMENT DETAILS"
+      ],
+      "fmt": "text",
+      "bg": "#FCE4D6",
+      "gbg": [
+       "#FCE4D6"
+      ],
+      "sqlnum": false,
+      "sql": "DEPARTMENT_DETAILS_CODE"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "SEAT ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SEAT_ID"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "NAME",
+      "groups": [
+       "EMPLOYEE DETAILS"
+      ],
+      "fmt": "text",
+      "bg": "#FFF2CC",
+      "gbg": [
+       "#FFF2CC"
+      ],
+      "sqlnum": false,
+      "sql": "EMPLOYEE_DETAILS_NAME"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "E-CODE",
+      "groups": [
+       "EMPLOYEE DETAILS"
+      ],
+      "fmt": "text",
+      "bg": "#FFF2CC",
+      "gbg": [
+       "#FFF2CC"
+      ],
+      "sqlnum": false,
+      "sql": "E_CODE"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "NAME",
+      "groups": [
+       "DESIGNATION"
+      ],
+      "fmt": "text",
+      "bg": "#EDE7F6",
+      "gbg": [
+       "#EDE7F6"
+      ],
+      "sqlnum": false,
+      "sql": "DESIGNATION_NAME"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "CODE",
+      "groups": [
+       "DESIGNATION"
+      ],
+      "fmt": "text",
+      "bg": "#EDE7F6",
+      "gbg": [
+       "#EDE7F6"
+      ],
+      "sqlnum": false,
+      "sql": "DESIGNATION_CODE"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "MOBILE-NO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MOBILE_NO"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "PAYROLL",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PAYROLL"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "JD",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "JD"
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "SUB-DEP 1",
+      "groups": [
+       "SUB DEPARTMENT"
+      ],
+      "fmt": "text",
+      "bg": "#E0F7FA",
+      "gbg": [
+       "#E0F7FA"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEP_1"
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "SUB-DEP 2/ ZONAL",
+      "groups": [
+       "SUB DEPARTMENT"
+      ],
+      "fmt": "text",
+      "bg": "#E0F7FA",
+      "gbg": [
+       "#E0F7FA"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEP_2_ZONAL"
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "SUB-DEP 3/REGION",
+      "groups": [
+       "SUB DEPARTMENT"
+      ],
+      "fmt": "text",
+      "bg": "#E0F7FA",
+      "gbg": [
+       "#E0F7FA"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEP_3_REGION"
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "SUB-DEP 4/ZONAL",
+      "groups": [
+       "SUB DEPARTMENT"
+      ],
+      "fmt": "text",
+      "bg": "#E0F7FA",
+      "gbg": [
+       "#E0F7FA"
+      ],
+      "sqlnum": false,
+      "sql": "SUB_DEP_4_ZONAL"
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "NAME",
+      "groups": [
+       "REPORTING MANAGER"
+      ],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [
+       "#DDEBF7"
+      ],
+      "sqlnum": false,
+      "sql": "REPORTING_MANAGER_NAME"
+     },
+     {
+      "col": "C024",
+      "i": 23,
+      "name": "CODE",
+      "groups": [
+       "REPORTING MANAGER"
+      ],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [
+       "#DDEBF7"
+      ],
+      "sqlnum": false,
+      "sql": "REPORTING_MANAGER_CODE"
+     },
+     {
+      "col": "C025",
+      "i": 24,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C026",
+      "i": 25,
+      "name": "KPI",
+      "groups": [
+       "KPI"
+      ],
+      "fmt": "text",
+      "bg": "#E2EFDA",
+      "gbg": [
+       "#E2EFDA"
+      ],
+      "sqlnum": false,
+      "sql": "KPI"
+     },
+     {
+      "col": "C027",
+      "i": 26,
+      "name": "YES & NO ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "YES_NO_ID"
+     },
+     {
+      "col": "C028",
+      "i": 27,
+      "name": "HR OWNER",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "HR_OWNER"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "EMPLOYEES"
+     ],
+     [
+      "nonblank",
+      "SEATS ALLOTTED",
+      "SEAT ID"
+     ],
+     [
+      "distinct",
+      "SUB DEPARTMENTS",
+      "SUB DEPARTMENT>SUB-DEP 1"
+     ],
+     [
+      "top",
+      "HO LOC",
+      "HO LOC>NAME"
+     ],
+     [
+      "top",
+      "DESIGNATION",
+      "DESIGNATION>NAME"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_LOGOPS_HR_HO_SEAT_MASTER",
+    "src": "LOG-HO SEAT MASTER.xlsx"
+   }
+  ]
+ },
  "scm-rdcops-maker-checker": {
   "code": "scm-rdcops-maker-checker",
   "title": "MAKER-CHECKER (RDC-OPS)",

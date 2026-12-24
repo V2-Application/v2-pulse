@@ -5752,7 +5752,17 @@
   // (copy 0) and CURRENT MRST 1 .. 8 (pages stk-plan-mrst-gap-c<n>, APIs /api/v1/mis/stk-plan-div-c<n>[-fl], own layouts and
   // presets, server pulse/modules/mis_stk_plan_div.py COPIES)
   // 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in mis_stk_plan_div.py COPY_NAMES)
-  var MRST_COPY_NAMES = { 1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL" };
+  // 23-Dec-2026: + copies 9 / 10 = MRDC - BGT VS AUTO < 70% / > 130%, 13 / 14 = MRDC - BGT VS MODEL < 70% / > 130% (Pinku;
+  // GAP on one side only; copies 3 / 4 unchanged); 11 / 12 = MRST - BGT VS MODEL < 70% / > 130%, 21 / 22 = MRST - BGT VS AUTO
+  // < 70% / > 130% (V65022, user: "keep MRST - BGT VS AUTO as it is, add MRST BGT VS AUTO < 70% and > 130%, same for MODEL")
+  var MRST_COPY_NAMES = { 1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL",
+    9: "MRDC - BGT VS AUTO < 70%", 10: "MRDC - BGT VS AUTO > 130%", 13: "MRDC - BGT VS MODEL < 70%", 14: "MRDC - BGT VS MODEL > 130%",
+    11: "MRST - BGT VS MODEL < 70%", 12: "MRST - BGT VS MODEL > 130%", 21: "MRST - BGT VS AUTO < 70%", 22: "MRST - BGT VS AUTO > 130%" };
+  // the MRST ones show only the rows whose QTY GAP is beyond the limit (server mis_stk_plan_div.py COPY_PICK - every request carries it)
+  var MRST_PICK = { 21: "Only rows whose BGT VS AUTO QTY GAP is below -30% (BGT MBQ / AUTO L(7D) under 70%)",
+    22: "Only rows whose BGT VS AUTO QTY GAP is above +30% (BGT MBQ / AUTO L(7D) over 130%)",
+    11: "Only rows whose BGT VS MODEL QTY GAP is below -30% (BGT MBQ / MODEL MBQ under 70%)",
+    12: "Only rows whose BGT VS MODEL QTY GAP is above +30% (BGT MBQ / MODEL MBQ over 130%)" };
   function mrstPage(n) {
     var id = n ? "stk-plan-mrst-gap-c" + n : "stk-plan-explorer", TITLE = n ? (MRST_COPY_NAMES[n] || "CURRENT MRST " + n) : "CURRENT MRST DISPLAY GAP",
       DIV = "/api/v1/mis/stk-plan-div" + (n ? "-c" + n : ""), SK = n ? "stkplc" + n + ".state." : "stkpl.state.";
@@ -5761,9 +5771,11 @@
     var TABS = [{ k: "one-liner", t: "ONE LINER", lv: ["ST"], tip: "One line per store - the store's totals" },
       { k: "st-div", t: "ST DIV", lv: ["ST", "DIV"], tip: "Store x division" },
       { k: "st-fl-div", t: "ST FL DIV", lv: ["ST", "FL", "DIV"], tip: "Store x floor x division" },
-      { k: "st-fl-subdiv", t: "ST FL SUBDIV", lv: ["ST", "FL", "SUB_DIV"], tip: "Store x floor x sub-division" },
-      { k: "st-ssn", t: "ST-SSN", lv: ["ST", "SSN"], tip: "Store x season" },
+      { k: "st-fl-subdiv", t: "ST FL SUBDIV", lv: ["ST", "FL", "DIV", "SUB_DIV"], tip: "Store x floor x division x sub-division" },
+      { k: "st-ssn", t: "ST-SSN", lv: ["ST", "FL", "DIV", "SUB_DIV", "SSN"], tip: "Store x floor x division x sub-division x season" },
       { k: "st-majcat", t: "ST_MAJCAT", lv: ["ST", "FL", "DIV", "SUB_DIV", "SSN", "MAJ_CAT"], tip: "Store x maj-cat, with its floor, division, sub-division and season" }];
+    // 23-Dec-2026 (user: "ST FL SUBDIV should contain all previous hierarchy like ST, DIV - and the rest for all tabs"): every
+    // tab carries the levels of the tabs before it - ST FL SUBDIV adds DIV, ST-SSN = store x floor x division x sub-division x season
     // 10-Dec-2026 (user: "ST_MAJCAT - all the previous tabs' fields should display"): a maj-cat has one floor, division,
     // sub-division and season, so grouping by all of them keeps one row per store x maj-cat and shows every field
     function tk() { var k = String(M.qs("tab") || "").toLowerCase(); return TABS.some(function (t) { return t.k === k; }) ? k : TABS[0].k; }
@@ -5771,7 +5783,7 @@
     var P = Object.assign({}, SHARED, {
       api: DIV, short: TITLE, frozen0: "_d_ST_CD", main: n ? "stk-plan-explorer" : null,
       prodH: ["SEG", "FL", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"],
-      sub: (n ? "A copy of CURRENT MRST DISPLAY GAP with its own layout - same data and formulas. " : "") + "Division CO is left out (of the rows and the store totals). The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
+      sub: (MRST_PICK[n] ? MRST_PICK[n] + "; GAP flags at +/-30%; with FILL RATE %. " : n ? "A copy of CURRENT MRST DISPLAY GAP with its own layout - same data and formulas. " : "") + "Division CO is left out (of the rows and the store totals). The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
       grain: "store x maj-cat", allName: "all stores, all maj-cats", rowLabel: "Rows",
       groupDefault: true, tabs: function () { return TABS; }, tabKey: tk,
       gbyCommon: TABS.map(function (t) { return t.lv; }), sortRe: /^S_\w+__SALE_V$/, notBuilt: BUILT_DAILY,
@@ -5798,7 +5810,7 @@
     // the tab's own grain; PRODUCT HIREARCHY shows the tab's fields (FL / DIV / SUB DIV / SSN / MAJ CAT)
     // 10-Dec-2026 (user: "ST FL DIV - only FLOOR, line items by floor, floor is the priority"): the floor tabs use the floor
     // engine - one row per store x space-plan floor, ST-FLR INST GND / INST VS BGT FIX of the floor
-    Object.defineProperty(P, "api", { get: function () { return /^st-fl-|^st-majcat$/.test(tk()) ? DIV + "-fl" : DIV; } });
+    Object.defineProperty(P, "api", { get: function () { return tab().lv.indexOf("FL") >= 0 ? DIV + "-fl" : DIV; } });   // a tab with a floor level uses the floor engine
     // PRODUCT HIREARCHY (Excel A:E): ST STATUS and SEG stand after the store code / name as the store level's own columns -
     // shown on every row, never added to the drill path (which stays the tab's levels)
     // (user: "enable these columns inside PRODUCT HIREARCHY"): the drill columns can be hidden / shown like any column
@@ -5807,12 +5819,12 @@
     // ONE LINER: no SEG - a store has several segments, one of them would mislead
     Object.defineProperty(P, "levelExtras", { get: function () { return tk() === "one-liner" ? { ST: [["OLD_NEW", "ST STATUS"]] } : { ST: [["OLD_NEW", "ST STATUS"], ["SEG", "SEG"]] }; } });
     // ".x4": the Excel-format columns; a tab's state saved with the old ST-MJ columns is not reused
-    Object.defineProperty(P, "stateKey", { get: function () { return SK + tk() + (tk() === "st-majcat" ? ".x5" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path
+    Object.defineProperty(P, "stateKey", { get: function () { return SK + tk() + (tk() === "st-majcat" ? ".x5" : /^st-fl-subdiv$|^st-ssn$/.test(tk()) ? ".x6" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path; .x6 (23-Dec): ST FL SUBDIV / ST-SSN's fuller drill path
     Object.defineProperty(P, "title", { get: function () { return TITLE; } });
     Object.defineProperty(P, "stem", { get: function () { return TITLE.replace(/[^A-Z0-9]+/gi, "_") + "_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
     register(id, P);
   }
-  for (var mrstN = 0; mrstN <= 8; mrstN++) mrstPage(mrstN);
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 21, 22].forEach(function (mrstN) { mrstPage(mrstN); });
 
   // MRST GAP reports (14-Dec-2026, user: "both reports have 3 or 4 gaps - a separate report per gap, with hierarchy, a separate
   // link for each"): one page per gap of CURRENT MRST (server pulse/modules/mis_mrst_gap_hier.py, own admin column sets), each
@@ -6895,7 +6907,9 @@
       valadd4d: ["VL", "VALUE ADDITION > 4 DAYS", "> 4"],
       fin5d: ["FG", "FINISHING > 5 DAYS", "> 5"],
       bar1d: ["BC", "BARCODING > 1 DAYS", "> 1"],
-      delext3t: ["DE", "PO DEL EXT MORE THAN 3 TIMES", "> 3"] };   // 23-Dec-2026 B&M > T&A (DELIVERY_COUNT > 3)
+      delext3t: ["DE", "PO DEL EXT MORE THAN 3 TIMES", "> 3"],
+      delovr1d: ["DV", "PO DELIVERY OVER AGING > 1 DAYS", "> 1"] };   // 23-Dec-2026 B&M > T&A (EX-FACTORY-DEL DT > 1 day old)
+        // 23-Dec-2026 B&M > T&A (DELIVERY_COUNT > 3)
         // 23-Dec-2026 B&M > T&A (CRNT STAT Barcoding Done)
         // 23-Dec-2026 B&M > T&A (CRNT STAT Finishing Done)
         // 22-Dec-2026 B&M > T&A (CRNT STAT Value Addition Done)
@@ -7044,7 +7058,7 @@
     })();
     // 18-Dec-2026 (B&M > T&A > PP, user: "ADD a new column with name OVER-AGING in these 2 reports"): the server column
     // x_over_aging (report date - C STAT DATE, mis_tna_grc_explorer.py) shows only on these views, hidden on every other
-    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1 };
+    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1, delext3t: 1, delovr1d: 1 };
     (function () {
       var fh0 = P.forceHid;
       P.forceHid = function () { var o = Object.assign({}, fh0 ? fh0() || {} : {}); o.x_over_aging = OVER_AGING_VIEWS[rk()] ? 0 : 1; return o; };
@@ -7061,7 +7075,7 @@
     // same grid through the server's second explorer (mis_tna_grc_explorer.py EXP_PP) - own "Save for everyone" layout,
     // which only V20888 may save; every other view keeps the shared T&A GRC layout
     // 21-Dec-2026 (user: ASN APPLY > 1 DAYS BUT ASN NOT APPROVED "format and columns like PP"): + asnapply1d on the PP layout
-    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1, delext3t: 1 };
+    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1, delext3t: 1, delovr1d: 1 };
     Object.defineProperty(P, "api", { get: function () { return PP_VIEWS[rk()] ? "/api/v1/mis/tna-grc-pp-explorer" : "/api/v1/mis/tna-grc-explorer"; } });
     register("tna-grc-explorer", P);
   })();
@@ -9667,6 +9681,92 @@
       Object.defineProperty(P, k, { get: function () { return isDt() ? DT[k] : base; } });
     });
     register("dfs-explorer", P);
+  })();
+
+  // ── BD ROUTING SUMMARY REPORT - DETAILED (24-Dec-2026: "exactly like this pattern" = the GRC PEND PO WISE grid, "like
+  // this excel" = BD ROUTING SUMMARY.xlsb, "only the columns in the portal"): one grid per sheet, ?rpt=site | all | rout | lc | pend |
+  // done | wip. Server pulse/modules/mis_bd_routing_explorers.py over PULSE.V_RTG_BD_ROUTING_RPT (routing portal only). Shown in the
+  // report's tabs (BD > SUB DEPT > ROUTING) by pulse/static/assets/pulse-bdrouting.js.
+  (function () {
+    // t title, tot TOTAL / SUB TOTAL colour, band title band [fill, text], tree the opening drill path, seps the grey columns before the RM blocks
+    var B = "#000000", W = "#FFFFFF", STEP = ["RM", "FUNCTION", "SITE"], ST_H = ["RM", "ZONE", "STATE", "SITE"], ST_P = ["FUNCTION", "ROUTING", "STATUS"];
+    var RPT = {
+      site: { t: "SITE WISE -SUMMARY REPORT", band: ["#843C0B", W], tot: "#DBDBDB", tree: ["RM", "CUR_FN", "SITE"], h: ST_H, p: ["CUR_FN", "CUR_RT"], row: "sites", grain: "site" },
+      all: { t: "ALL ROUTING -DETAIL REPORT", band: ["#C55A11", W], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "routing rows", grain: "routing step" },
+      rout: { t: "ROUTING WISE -SUMMARY RPT", band: ["#203864", W], tot: "#E2F0D9", tree: ["FUNCTION", "ROUTING"], h: ["FUNCTION", "ROUTING"], p: [], row: "routings", grain: "routing" },
+      lc: { t: "L Done & C wip Summary", band: ["#C00000", W], tot: "#DBDBDB", tree: ["RM", "ROW_TYPE", "SITE"], h: ST_H, p: ["ROW_TYPE"].concat(ST_P), row: "rows", grain: "site" },
+      pend: { t: "PENDING ROUTING -DETAIL REPORT", band: ["#C55A11", W], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "open routing rows", grain: "routing step" },
+      done: { t: "HANDOVER DONE TO PROJECT-RPT", band: ["#C5E0B4", B], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "routing rows", grain: "routing step" },
+      wip: { t: "WIP SUMMARY", band: ["#843C0B", W], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "open routing rows", grain: "routing step" }
+    };
+    var GRP = { "CURRENT ROUTING": ["#FFFF00", B], "DONE -ROUTING": ["#92D050", B], "PENDING- ROUTING": ["#F4B183", B] };
+    var GRP_SITE = { "TOTAL": ["#806000", W], "DONE -ROUTING": ["#385724", W], "PENDING- ROUTING": ["#2F5597", W] };
+    var seps = [];
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "site"; }
+    function R() { return RPT[rk()]; }
+    // dates as in the Excel: 18-Jun-26 (display only - sort and filters keep the real date)
+    var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return m ? Number(m[3]) + "-" + MON[Number(m[2]) - 1] + "-" + m[1].slice(2) : v; }
+    var DATES = {}; ["BGT_START", "BGT_END", "ACT_START", "ACT_END", "MEASUREMENT_DATE", "PROPOSAL_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    if (/^\/mis\/bd-(routing|gap)/.test(location.pathname) && !document.getElementById("bdrouting-css")) document.head.appendChild(el("style", { id: "bdrouting-css",
+      text: "table.sx thead th,table.sx tbody td{border-color:#000!important}table.sx tr.sx-tot td{background:" + (/bd-gap/.test(location.pathname) ? "#DAE3F3" : R().tot) + "!important;color:#000!important}" +
+        "table.sx th.sx-ydiv,table.sx td.sx-ydiv{border-left:4px solid #A6A6A6!important}" }));
+    var P = Object.assign({}, SHARED, {
+      short: "BD Routing", frozen0: "m_sno", dimFmt: DATES,
+      dimNames: { MPRDO_NO: "MPRDO NO", STORE_CODE: "STORE CODE", SITE_NAME: "SITE NAME", RM_NAME: "RM NAME", CB_PASS: "CB PASS", SITE_TYPE: "SITE TYPE",
+        MARKET_NAME: "MARKET NAME", BGT_START: "BGT START", BGT_END: "BGT END", ACT_START: "ACT START", ACT_END: "ACT END", ON_HOLD: "HOLD", RM_ACTION: "RM ACTION",
+        VENDOR_CODE: "VENDOR CODE", MEASUREMENT_DATE: "MEASUREMENT DATE", PROPOSAL_DATE: "PROPOSAL DATE", ROW_TYPE: "ROW TYPE", CUR_ROUTING: "NAME", CUR_FUNCTION: "FUNCTION" },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false, qtyUnit: false, qtyIds: [],
+      storeAttrH: [], attrH: [], storePill: "Site", prodPill: "Routing", wideDims: ["SITE_NAME", "ROUTING_NAME", "REMARKS"],
+      sub: "BD routing portal: the columns of its Routing Summary Report in the Excel's look. No Excel data.",
+      allName: "all sites", sortRe: /^m_sno$/, notBuilt: "The BD routing data could not be read from Snowflake.",
+      searchPh: "Jump to RM, site, function, routing…", rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Rows"],
+      tiles: function (v, ready) { return [asOfTile(ready, "BD routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: R().row }]; },
+      grpStyle: function (name) {
+        var r = R(), c = name === r.t ? r.band : (rk() === "site" ? GRP_SITE[name] || GRP[name] : GRP[name] || ["#BDD7EE", B]);
+        return c ? { background: c[0], color: c[1] } : null;
+      },
+      onMeta: function (m) { seps = ((m && m.config && m.config.cols) || []).filter(function (k) { return /^m_rm_.*_td$/.test(k); }); },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = R().tree.filter(function (k) { return LV[k]; });
+        st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true; P.dateTree = true;
+    P.navBtns = true; P.fitMax = 260;
+    P.noTotRe = /^m_(cur_ageing|lot_ageing|site_pct|pct|function_pct|city_pop|ll_rate|v2_rate|routing_no|process_ageing|frontage|total_area|bsmt_prkg|ugf|lgf|ground_floor|first_floor|second_floor|mou_area|final_area|area_diff|amt_given|refund_amount)$/;
+    var G = { storeH: function () { return ["COMPANY"].concat(R().h); }, prodH: function () { return R().p; }, grain: function () { return R().grain; }, rowLabel: function () { return R().row; },
+      quickF: function () { return R().h.concat(R().p); }, presetLabels: function () { return { store: "RM › SITE", product: "RM" }; }, dividerBefore: function () { return seps; },
+      api: function () { return "/api/v1/mis/bd-routing/" + rk(); }, title: function () { return R().t; }, stem: function () { return "BD_ROUTING_" + rk().toUpperCase(); },
+      stateKey: function () { return "bdrouting1.state." + rk(); }, xlTitle: function () { return "BD-ROUTING-" + R().t.replace(/[^A-Za-z0-9]+/g, "-").toUpperCase() + "-"; } };
+    Object.keys(G).forEach(function (k) { Object.defineProperty(P, k, { get: G[k] }); });
+    register("bd-routing", P);
+    // THE 14 BD GAP REPORTS (24-Dec-2026: "gap report formats", "all in Excel view"): /mis/bd-gap?rpt=<report>-<sheet>, server
+    // pulse/modules/mis_bd_gap_explorers.py; headings, blocks and colours come with /meta (config.labels, config.bands)
+    var BANDS = {}, TITLES = {"b01-pending": "LDD GAP REPORT - PENDING", "b01-done": "LDD GAP REPORT - DONE", "b02-summary": "SUPPLEMENTARY SUMMARY - SUMMARY", "b02-pending": "SUPPLEMENTARY GAP REPORT - PENDING", "b02-done": "SUPPLEMENTARY GAP REPORT - DONE", "b03-summary": "LEASE DEED SUMMARY - SUMMARY", "b03-pending": "STORE LEASE DEED GAP REPORT - PENDING", "b03-done": "STORE LEASE DEED GAP REPORT - DONE", "b04-pending": "ELECT CONNECTION PENDING GAP REPORT - PENDING", "b04-done": "ELECT CONNECTION PENDING GAP REPORT - DONE", "b05-pending": "CANCELED SITES MASTER - PENDING", "b05-done": "CANCELED SITES MASTER - DONE", "b06-summary": "WEB PAGE SITES SUMMARY - SUMMARY", "b06-pending": "WEB PAGE RECEIVE SITES GAP - PENDING", "b06-done": "WEB PAGE RECEIVE SITES GAP - DONE", "b07-pending": "SITE CODE GAP REPORT - PENDING", "b07-done": "SITE CODE GAP REPORT - DONE", "b08-summary": "SHORTLISTED SITES GAP - SUMMARY", "b08-pending": "SHORTLISTED SITES GAP - PENDING", "b08-done": "SHORTLISTED SITES GAP - DONE", "b09-summary": "MOU SENT SUMMARY - SUMMARY", "b09-pending": "MOU DRAFT/ SHARE WITH LL GAP - PENDING", "b09-done": "MOU DRAFT/ SHARE WITH LL GAP - DONE", "b09-cancel": "REJECTED SITES - REJECTED SITES", "b10-summary": "MOU DONE SITES GAP - SUMMARY", "b10-pending": "MOU DONE SITES GAP - PENDING", "b10-done": "MOU DONE - DONE", "b11-summary": "SITE VISIT SUMMARY - SUMMARY", "b11-pending": "SITE VISIT GAP REPORT - PENDING", "b11-done": "SITE VISIT GAP REPORT - DONE", "b12-summary": "NEGOTIATION SUMMARY - SUMMARY", "b12-pending": "NEGOTIATION GAP REPORT - PENDING", "b12-done": "NEGOTIATION GAP REPORT - DONE", "b12-cancel": "NEGOTIATION GAP REPORT - CANCEL", "b13-summary": "MEASUREMENT GAP BEFORE STORE OPENING - SUMMARY", "b13-pending": "MEASUREMENT GAP BEFORE STORE OPENING - PENDING", "b13-done": "MEASUREMENT GAP BEFORE STORE OPENING - DONE", "b14-summary": "PAYMENTS SUMMARY - SUMMARY", "b14-pending": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - PENDING", "b14-done": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - DONE"};
+    ["MOU_DATE", "COMPLETION_DATE", "OPEN_DATE", "SENT_DATE", "EXPECTED_DATE", "CANCEL_DATE", "TOKEN_DATE", "SD1_DATE", "SD2_DATE", "SD3_DATE", "SD4_DATE", "RECEIVED_DATE", "REMARKS_DATE",
+      "SHORTLIST_DATE", "NOTE_DATE", "NOTE_DATE2", "MOU_SENT_DATE", "SHARED_DATE", "VISIT_DATE", "NEGO_DATE", "SD_DATE", "RENT_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    function gk() { var k = String(M.qs("rpt") || "").toLowerCase(); return TITLES[k] ? k : "b01-pending"; }
+    var sumry = /-summary$/.test(gk());
+    var Q = Object.assign({}, P, {
+      short: "BD Gap", dimNames: {}, wideDims: ["STORE_NAME", "GAP_REMARKS", "REMARKS", "OVERALL_REMARKS", "FINAL_REMARKS", "ACTION_TAKEN", "PROPOSE_ACTION"], storePill: "Site", prodPill: "Status",
+      sub: "BD routing portal gap report, in the BD team's Excel format. No Excel data.", searchPh: "Jump to RM, state, site, status…", dividerBefore: [],
+      storeH: sumry ? ["COMPANY", "RM"] : ["COMPANY", "RM", "STATE", "SITE"], prodH: sumry ? [] : ["STATUS"], quickF: sumry ? ["RM"] : ["RM", "STATE", "SITE", "STATUS"],
+      presetLabels: { store: "RM › STATUS", product: "RM" }, rowLabel: sumry ? "RMs" : "sites", grain: "site",
+      api: "/api/v1/mis/bd-gap/" + gk(), title: TITLES[gk()], stem: "BD_GAP_" + gk().toUpperCase().replace("-", "_"), stateKey: "bdgap1.state." + gk(),
+      xlTitle: TITLES[gk()].replace(/[^A-Za-z0-9]+/g, "-").toUpperCase() + "-",
+      tiles: function (v, ready) { return [asOfTile(ready, "BD routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: sumry ? "RMs" : "sites" }]; },
+      onMeta: function (m) { BANDS = (m && m.config && m.config.bands) || {}; },
+      grpStyle: function (name) { var c = BANDS[name]; return c ? { background: c[0], color: c[1] } : null; },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["RM", "SITE"].filter(function (k) { return LV[k]; });
+        st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage)$/;
+    if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage)$/;
+    register("bd-gap", Q);
   })();
 
   // SNOWFLAKE TABLE / VIEW (18-Dec-2026, Nikhil: "layout should be same as mis workspace"): a table / view an MIS admin added

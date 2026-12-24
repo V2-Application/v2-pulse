@@ -5,8 +5,12 @@ workbook, in the BGV TRACKER REPORT page (pulse/bgvx/index.html: table only, no 
 
   ALL OVER SUMMARY          stage x PENDING / DONE / HOLD / REJECTED (the Excel's TD block)
   HR RECRUITMENT DASHBOARD  state x INT-1 / INT-2 / INT-3: interviews TD / MTD and SELECTED / REJECTED / HOLD TD / MTD
-  CURRENT COMPANY           the same, by the candidate's current company (name cleaned: LTD / PVT ... out) (23-Dec-2026)
-  GAP - CURRENT COMPANY     its gap: the companies with a REJECTED / HOLD interview this month; library Gap one liner (23-Dec-2026)
+  CURRENT COMPANY           the same, by the candidate's current company under one standard name (_BRANDS) (23-Dec-2026;
+                            its first GAP tab removed the same day on the user's request)
+  CURRENT COMPANY GAP       (23-Dec-2026) companies with a REJECTED / HOLD interview this month: per round INTERVIEWS TD / MTD and
+                            SELECTED / REJECTED / HOLD as a % of them; library GAP section: "... CURRENT COMPANY GAP - ONE LINER"
+                            (one liner dashboard, its own charts in rsmp/itrk-charts.js)
+  CURRENT COMPANY GAP - DETAIL  those rejected / hold interviews, one row each; library: "... CURRENT COMPANY GAP - DETAILED"
   INTERVIEW SUMMARY         day wise: handover (BGT) date x round x interviewer: NO. OF CV, PENDING, SELECTED, REJECTED, HOLD
   PENDING                   the Excel's PENDING sheet: candidates still in the interview rounds (STATUS active; holds moved to FUTURE
                             on 23-Dec-2026)
@@ -27,6 +31,7 @@ AGING (the Excel's formula): days from the current round's BGT date to its ACT d
 Library: Reports > Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW: RETAIL INTERVIEW TRACKER - ONE LINER (One liner: the
 Retail Support one-liner dashboard, ?view=oneliner) and RETAIL INTERVIEW TRACKER - DETAILED (Detailed, every tab, opens PENDING;
 23-Dec-2026). Gate: reports.view."""
+import re
 import time
 
 from fastapi import APIRouter
@@ -113,33 +118,285 @@ def _dash_cols(label="STATE", cw=170):
     return _number(cols)
 
 
-# the candidate's CURRENT COMPANY (the PENDING sheet's PREVIOUS COMPANY DETAIL > CURRENT COMPANY > NAME), typed free text: the same
-# company written as "Reliance Retail Ltd." / "RELIANCE RETAIL LIMITED" / "reliance retail pvt ltd" comes together - upper case,
-# punctuation out, PVT / PRIVATE / LTD / LIMITED / LLP / INC / CO words out, spaces collapsed (23-Dec-2026)
-_COMPANY = ("COALESCE(NULLIF(TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(UPPER(c.PREV_COMPANIES[0]:name::STRING),"
-            " '[^A-Z0-9& ]', ' '), '\\\\b(PVT|PRIVATE|LTD|LIMITED|LLP|INC|CO)\\\\b', ' '), '\\\\s+', ' ')), ''), '(BLANK)')")
-# the gap (user, 23-Dec-2026: "CURRENT COMPANY WISE IS A GAP" - "Rejected / hold by company"): the companies whose candidates were
-# REJECTED or put on HOLD in an interview round this month (MTD holds TD)
-_REJ_HOLD = [i for i, (_l, r, p, _x) in enumerate(_dash_parts()) if r in ("REJECTED", "HOLD") and p == "MTD"]
+# ---------------------------------------------------------------- CURRENT COMPANY: one standard name per company
+# The candidate's CURRENT COMPANY (the PENDING sheet's PREVIOUS COMPANY DETAIL > CURRENT COMPANY > NAME) is typed free text. 23-Dec-2026
+# (V64150: "in company there are multiple names of one company, so group them and use the company standard name"; brand level - the
+# user's choice: Reliance Trends / Smart Bazaar / Zudio / Westside / Pantaloons stay separate brands, only one brand's spellings merge):
+#   1. cleaned: upper case, punctuation out, PVT / PRIVATE / LTD / LIMITED / LLP / INC / CO words out, spaces collapsed, and a note typed
+#      into the name cut off ("VISHAL MEGA MART ROLE LISTED THROUGH DEC 2025", "... AS STATED")
+#   2. the FIRST rule below whose pattern is found in the cleaned name gives the standard name (so a brand comes before its parent's
+#      catch-all, e.g. "PANTALOONS ADITYA BIRLA FASHION" = PANTALOONS); no rule = the cleaned name as it is.
+# Built from the 1,099 names in IT_CANDIDATES on 23-Dec-2026; a new spelling of a listed brand needs its pattern widened here.
+_BRANDS = [
+    # Vishal Mega Mart (its company was Airplaza Retail Holdings) - first: "AIRPLAZA ... SWIGGY INSTAMART BOTH LISTED"
+    (r"\bVISHAL ?M(EGA|AGA|EAG|EGHA) ?MART|\bAIR ?PLAZA\b", "VISHAL MEGA MART"),
+    # Reliance Retail brands, then Reliance Retail itself
+    (r"\bSMART POINT\b", "RELIANCE SMART POINT"),
+    (r"\bSMART BAZAA?R\b|\bRELIANCE( RETAIL)? SMART\b|\bSMART RELIANCE\b", "RELIANCE SMART BAZAAR"),
+    (r"\bTRE?NDS\b.*\bREL(IA|AI)NCE\b|\bREL(IA|AI)NCE\b.*\bTRE?NDS\b", "RELIANCE TRENDS"),
+    (r"\bRELIANCE DIGITAL\b", "RELIANCE DIGITAL"),
+    (r"\bJIO ?MART\b", "JIOMART"),
+    (r"\bRELIANCE JIO\b|^JIO$", "RELIANCE JIO"),
+    (r"\bFASHION FACTORY\b", "RELIANCE FASHION FACTORY"),
+    (r"\bRELIANCE JEWELS\b", "RELIANCE JEWELS"),
+    (r"\bAJIO\b", "AJIO"),
+    (r"\bVISION EXPRESS\b", "VISION EXPRESS"),
+    (r"\bCLOVIA\b", "CLOVIA"),
+    (r"\bAZORTE\b", "AZORTE"),
+    (r"\bGAP\b", "GAP"),
+    (r"\bMARKS & SPENCER\b", "MARKS & SPENCER"),
+    (r"\bMOTHERCARE\b", "MOTHERCARE"),
+    (r"\bJOHN PLAYERS\b", "JOHN PLAYERS"),
+    (r"\bPERFORMAX\b", "PERFORMAX"),
+    (r"^REL(IA|AI)NCE( RELIANCE)?( RETAILS?)?( INDIA| COMPANY| INDUSTRIES)?$|\b3PL OF RELIANCE RETAIL\b|^RELIANCERETAIL", "RELIANCE RETAIL"),
+    # Tata / Trent
+    (r"\bZUDIO\b", "ZUDIO"),
+    (r"\bWEST ?SIDE\b", "WESTSIDE"),
+    (r"\bCROMA\b|\bINFINITI?Y? RETAIL\b", "CROMA"),
+    (r"\b1 ?MG\b", "TATA 1MG"),
+    (r"\bCARATLANE\b", "CARATLANE"),
+    (r"\bSTARBUCKS\b", "TATA STARBUCKS"),
+    (r"\bBIG ?BASKET\b", "BIGBASKET"),
+    # Aditya Birla brands, then the companies
+    (r"\bPANTALOONS\b", "PANTALOONS"),
+    (r"\bALLEN SOLLY\b", "ALLEN SOLLY"),
+    (r"\bPETER ENGLAND\b", "PETER ENGLAND"),
+    (r"\bLOUIS PHILIPPE\b", "LOUIS PHILIPPE"),
+    (r"\bVAN HEUSEN\b", "VAN HEUSEN"),
+    (r"\bOWND\b", "OWND"),
+    (r"\bTASVA\b", "TASVA"),
+    (r"\bBEWAKOOF\b", "BEWAKOOF"),
+    (r"\bADITYA BIRLA LIFE ?STYLE BRANDS?\b", "ADITYA BIRLA LIFESTYLE BRANDS (ABLBL)"),
+    (r"\bADITYA BIRLA FASHION\b|^ABFRL$", "ADITYA BIRLA FASHION & RETAIL (ABFRL)"),
+    (r"^ADITYA BIRLA( GROUP)?$", "ADITYA BIRLA GROUP"),
+    (r"^ADITYA VISION\b", "ADITYA VISION"),
+    # quick commerce / e-commerce
+    (r"\bBLINK ?IT\b|\bBLINK E? ?COMMERCE\b", "BLINKIT"),
+    (r"\bFLIPKART MINUTES\b", "FLIPKART MINUTES"),
+    (r"\bINSTAKART\b|^FLIPKART\b", "FLIPKART"),
+    (r"\bINSTAMART\b|^SWIGGY\b", "SWIGGY INSTAMART"),
+    (r"\bFIRST ?CRY\b|\bBRAINBE+SS?\b|^DIGITAL AGE\b", "FIRSTCRY"),
+    (r"\bLENSKARTS?\b|\bDEALS ?KART\b", "LENSKART"),
+    (r"\bNYKAA\b", "NYKAA"),
+    (r"\bPAYTM\b", "PAYTM"),
+    (r"\bSHADOWFAX\b", "SHADOWFAX"),
+    # value retail / supermarkets
+    (r"^V ?MART\b|\bUNLIMITED V MART\b", "V MART"),
+    (r"^V BAZZ?AA?R\b", "V BAZAAR"),
+    (r"^V2\b", "V2 RETAIL"),
+    (r"\bSTYLE BAA?ZAA?R\b|\bBAA?ZAA?R STYLE\b|^BAA?ZAA?R RETAIL\b", "STYLE BAAZAR"),
+    (r"^BAAZAR KOLKATA\b", "BAAZAR KOLKATA"),
+    (r"\bCITY ?KART\b", "CITYKART"),
+    (r"\bMETRO RETAIL\b|\bM ?BAAZAR\b", "METRO RETAIL (M BAZAAR)"),
+    (r"\bMETRO (CASH|WHOLESALE)\b", "METRO CASH & CARRY"),
+    (r"^MORE\b", "MORE RETAIL"),
+    (r"\bD ?MART\b|\bAVENUE SUPERMARTS?\b", "DMART"),
+    (r"\bMR D ?I ?Y\b|\bDUA LIMA\b", "MR DIY"),
+    (r"\bS(H)?UBHAM K ?MART\b", "SHUBHAM K MART"),
+    (r"\bAPNA ?MART\b", "APNA MART"),
+    (r"\bMARKET ?(99|NINETY NINE)\b", "MARKET 99"),
+    (r"\bSUVIDHA SUPER ?MARKET\b", "SUVIDHA SUPERMARKET"),
+    (r"\bCOSMO BAZAAR\b", "COSMO BAZAAR"),
+    (r"\bKPN (FARM )?FRESH\b", "KPN FRESH"),
+    (r"\bYATRIKART\b", "YATRIKART"),
+    (r"\bCOCOCART\b", "COCOCART"),
+    # Landmark group
+    (r"^MAX (FASHIONS?|A UNIT|LIFESTYLE|RETAIL)\b|\bMAX RETAIL DIVISION\b", "MAX FASHION"),
+    (r"\bEASY ?BUY\b", "EASYBUY"),
+    (r"\bHOME CENTRE\b", "HOME CENTRE"),
+    (r"^LIFESTYLE\b", "LIFESTYLE"),
+    # fashion / footwear / other brands
+    (r"\bSHOPPERS? S? ?STOP\b", "SHOPPERS STOP"),
+    (r"\bGO COLOU?RS?\b|\bGO FASHION\b", "GO COLORS"),
+    (r"\bCANTABIL\b", "CANTABIL"),
+    (r"\bJOCKEY\b", "JOCKEY"),
+    (r"\bHUSH PUPPIES\b", "HUSH PUPPIES"),
+    (r"^BATA\b", "BATA INDIA"),
+    (r"\bRED ?TAPE?\b", "REDTAPE"),
+    (r"\bRELAXO\b", "RELAXO"),
+    (r"^CAMPUS\b", "CAMPUS"),
+    (r"\bMEBAZ\b", "MEBAZ"),
+    (r"\bMANA?YAVAR\b|\bVEDANT FASHIONS?\b", "MANYAVAR"),
+    (r"\bRAYMONDS?\b", "RAYMOND"),
+    (r"\bTITAN EYE\b", "TITAN EYEPLUS"),
+    (r"\bTITAN WORLD\b", "TITAN WORLD"),
+    (r"^TITAN\b", "TITAN COMPANY"),
+    (r"\bU ?S POLO\b", "US POLO ASSN"),
+    (r"\bBENETTON\b", "UNITED COLORS OF BENETTON"),
+    (r"\bSOCH\b", "SOCH"),
+    (r"^BIBA\b", "BIBA"),
+    (r"\bBLUE ?STONE\b", "BLUESTONE"),
+    (r"^KIAASA\b", "KIAASA"),
+    (r"^BEING HUMAN\b", "BEING HUMAN"),
+    (r"^BESTSELLER\b", "BESTSELLER"),
+    (r"^OCTAVE\b", "OCTAVE"),
+    (r"^SPYKAR\b", "SPYKAR"),
+    (r"^SKECHERS\b", "SKECHERS"),
+    (r"^ADIDAS\b", "ADIDAS"),
+    (r"^COLUMBIA\b", "COLUMBIA"),
+    (r"^DECATHLON\b", "DECATHLON"),
+    (r"^LEVI ?S\b", "LEVI'S"),
+    (r"^BLACKBERRYS\b", "BLACKBERRYS"),
+    (r"^MONTEIL\b", "MONTEIL"),
+    (r"^ROSSO BRUNELLO\b", "ROSSO BRUNELLO"),
+    (r"^AJANTA FOOTCARE\b", "AJANTA FOOTCARE"),
+    (r"\bMANGLA APPARELS\b", "MANGLA APPARELS"),
+    (r"^KASAM FASHION", "KASAM FASHION"),
+    (r"^TYNIMO\b", "TYNIMO"),
+    (r"^LAKSHITA\b", "LAKSHITA"),
+    (r"^GIVA\b", "GIVA"),
+    (r"^SWAROVSKI\b", "SWAROVSKI"),
+    (r"^KAMAL WATCH", "KAMAL WATCH"),
+    (r"^LOTUS\b", "LOTUS ELECTRONICS"),
+    (r"^IMAGINE APPLE STORE\b", "IMAGINE APPLE STORE"),
+    (r"^WAKEFIT\b", "WAKEFIT"),
+    (r"^DUROFLEX\b", "DUROFLEX"),
+    (r"\bOLA ELECTRIC\b", "OLA ELECTRIC"),
+    (r"\bJUBILANT\b|\bDOMINO S\b", "JUBILANT FOODWORKS"),
+    (r"^LENEXIS FOODWORKS?\b", "LENEXIS FOODWORKS"),
+    (r"^BURGER SINGH\b", "BURGER SINGH"),
+    (r"^PVR\b", "PVR INOX"),
+    (r"^DR AGARWALS?\b", "DR AGARWAL'S EYE HOSPITAL"),
+    (r"^CBM RETAILS?\b", "CBM RETAIL"),
+    (r"^LAL RETAIL VENTURES?\b", "LAL RETAIL VENTURES"),
+    (r"^MAGSON RETAIL\b", "MAGSON RETAIL"),
+    (r"^SWEET DREAMS\b", "SWEET DREAMS"),
+    (r"^AMARTEX\b", "AMARTEX"),
+    (r"^AURELIA\b", "AURELIA"),
+    (r"^ZOUK\b", "ZOUK"),
+]
+# a note typed into the name, cut off
+_NOTES = r" (AS STATED|STATED AS|LISTED|LATEST LISTED|MOST RECENT|ROLE|RESUME|PROFILE|EMPLOYMENT|CURRENT ROLE|DATES?) .*$| (AS STATED|LISTED)$"
 
 
-def _dash_sql(group="COALESCE(NULLIF(UPPER(TRIM(c.STATE)), ''), '(BLANK)')", alias="da", gap=False):
-    """HR RECRUITMENT DASHBOARD (state wise); CURRENT COMPANY (group=_COMPANY) and its gap (gap=True)."""
+def _lit(s):
+    """a Python regex / text -> a Snowflake string literal (backslashes and quotes doubled)."""
+    return "'" + s.replace("\\", "\\\\").replace("'", "''") + "'"
+
+
+def _company_cands():
+    """IT_CANDIDATES + COMPANY_STD, the candidate's current company under its standard name ((BLANK) when not given)."""
+    clean = ("TRIM(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(REGEXP_REPLACE(UPPER(c0.PREV_COMPANIES[0]:name::STRING),"
+             " '[^A-Z0-9& ]', ' '), '\\\\b(PVT|PRIVATE|LTD|LIMITED|LLP|INC|CO)\\\\b', ' '), '\\\\s+', ' '), %s, ''))" % _lit(_NOTES))
+    std = " ".join("WHEN REGEXP_INSTR(c1.CN, %s) > 0 THEN %s" % (_lit(p), _lit(n)) for p, n in _BRANDS)
+    # a name typed with no spaces that IS a standard name ("APNAMART", "RELIANCERETAIL" after LIMITED is cut) - exact only, so
+    # "SHREE LIFESTYLE" never becomes LIFESTYLE
+    glued = {}
+    for _p, n in _BRANDS:
+        glued.setdefault(re.sub(r"[^A-Z0-9]", "", n), n)
+    std += " " + " ".join("WHEN REPLACE(c1.CN, ' ', '') = %s THEN %s" % (_lit(k), _lit(n)) for k, n in glued.items())
+    return ("(SELECT c1.*, COALESCE(NULLIF(CASE %s ELSE c1.CN END, ''), '(BLANK)') AS COMPANY_STD"
+            " FROM (SELECT c0.*, %s AS CN FROM %sIT_CANDIDATES c0) c1)" % (std, clean, RH))
+
+
+def _dash_rows(group, cands=None, having=None):
+    """G + M0..M23 (the _dash_parts counts) per group; having = the rows kept (default: an interview this month)."""
     parts = _dash_parts()
     base = ("SELECT " + group + " AS G, s.STAGE, UPPER(s.RESULT) R,"
             " COALESCE(s.ACT_DATE, s.RESULT_ON) = CURRENT_DATE() AS TD,"
             " COALESCE(s.ACT_DATE, s.RESULT_ON) BETWEEN DATE_TRUNC('month', CURRENT_DATE()) AND CURRENT_DATE() AS MTD"
-            " FROM %sIT_STAGES s JOIN %sIT_CANDIDATES c ON c.ID = s.CANDIDATE_ID WHERE s.STAGE IN ('int1', 'int2', 'int3')"
-            " AND COALESCE(s.ACT_DATE, s.RESULT_ON) IS NOT NULL AND UPPER(s.RESULT) <> 'NOT REQUIRED'" % (RH, RH))   # INT-3 skipped
+            " FROM %sIT_STAGES s JOIN %s c ON c.ID = s.CANDIDATE_ID WHERE s.STAGE IN ('int1', 'int2', 'int3')"
+            " AND COALESCE(s.ACT_DATE, s.RESULT_ON) IS NOT NULL AND UPPER(s.RESULT) <> 'NOT REQUIRED'"
+            % (RH, cands or RH + "IT_CANDIDATES"))   # INT-3 skipped
     agg = ", ".join("COUNT_IF(%s) AS M%d" % (x, i) for i, (_l, _r, _p, x) in enumerate(parts))
     # states with an interview this month (each round's MTD column: 8 columns a round, MTD second)
-    mtd = " + ".join("M%d" % (8 * i + 1) for i in range(len(_ROUNDS)))
-    if gap:   # only the rejected / hold ones, so the TOTAL row adds up the gap rows
-        mtd = " + ".join("M%d" % i for i in _REJ_HOLD)
-    rows = "SELECT G, %s FROM (%s) GROUP BY G HAVING %s > 0" % (agg, base, mtd)
-    order = "G = '(BLANK)', %s DESC, G" % (" + ".join("M%d" % i for i in _REJ_HOLD) if gap else "M1")
-    return _wrap(rows, order, ["G"] + ["M%d" % i for i in range(len(parts))],
-                 [None] + ["SUM(M%d)" % i for i in range(len(parts))], alias)
+    having = having or " + ".join("M%d" % (8 * i + 1) for i in range(len(_ROUNDS))) + " > 0"
+    return "SELECT G, %s FROM (%s) GROUP BY G HAVING %s" % (agg, base, having)
+
+
+def _dash_sql(group="COALESCE(NULLIF(UPPER(TRIM(c.STATE)), ''), '(BLANK)')", alias="da", cands=None):
+    """HR RECRUITMENT DASHBOARD (state wise); CURRENT COMPANY (group c.COMPANY_STD over cands=_company_cands())."""
+    n = len(_dash_parts())
+    return _wrap(_dash_rows(group, cands), "G = '(BLANK)', M1 DESC, G", ["G"] + ["M%d" % i for i in range(n)],
+                 [None] + ["SUM(M%d)" % i for i in range(n)], alias)
+
+
+# ---------------------------------------------------------------- CURRENT COMPANY GAP (23-Dec-2026)
+# V64150: "the current company report as a gap report ... the percentage of selected, rejected, hold from total MTD and TD for
+# INT-1, 2, 3; detailed report and one-liner dashboard of gap". The gap (user's choice): a company with a REJECTED or HOLD interview
+# in any of the 3 rounds this month. Summary GAP_COMP: per round the interviews TD / MTD (the total) and SELECTED / REJECTED / HOLD
+# as a % of it; the counts behind the % are hidden columns ("omit"), so a filtered SUB TOTAL / card recomputes the % ("ratio").
+# Detail GAP_COMP_DET: those rejected / hold interviews of this month, one row each.
+_GTOP = "CURRENT COMPANY GAP · % OF TOTAL INTERVIEWS"
+_GRES = [("SELECTED", 2, None), ("REJECTED", 4, [["gt", 0, "bad"]]), ("HOLD", 6, [["gt", 0, "warn"]])]
+# the one liner's 8 cards: (round index, result or None, period)
+_GTILES = {(0, None, "MTD"): "INT-1 INTERVIEWS · MTD", (0, "SELECTED", "MTD"): "INT-1 SELECTED % · MTD",
+           (0, "REJECTED", "MTD"): "INT-1 REJECTED % · MTD", (0, "HOLD", "MTD"): "INT-1 HOLD % · MTD",
+           (1, "REJECTED", "MTD"): "INT-2 REJECTED % · MTD", (1, "HOLD", "MTD"): "INT-2 HOLD % · MTD",
+           (2, "REJECTED", "MTD"): "INT-3 REJECTED % · MTD", (2, "HOLD", "MTD"): "INT-3 HOLD % · MTD"}
+
+
+def _gap_layout():
+    """[(column, row SQL, TOTAL row SQL)]: S.NO., CURRENT COMPANY, per round INTERVIEWS TD / MTD + the 3 results' % TD / MTD, then
+    the hidden counts (M<8r+k>, k: 2/3 SELECTED, 4/5 REJECTED, 6/7 HOLD TD/MTD)."""
+    out = [(_c("S.NO.", cw=60, al="c", bg=AMB), None, None), (_c("CURRENT COMPANY", cw=230, bg=AMB), "G", None)]
+    hidden = []
+    for r, (_k, lab) in enumerate(_ROUNDS):
+        for j, per in enumerate(("TD", "MTD")):
+            t = 8 * r + j
+            kw = {"tile": _GTILES[(r, None, per)]} if (r, None, per) in _GTILES else {}
+            out.append((_c(per, "num", [_GTOP, lab, "INTERVIEWS"], [GRY, BLU, AMB], bg=AMB, cw=62, al="c", **kw),
+                        "M%d" % t, "SUM(M%d)" % t))
+        for res, k, rules in _GRES:
+            for j, per in enumerate(("TD", "MTD")):
+                m, t = 8 * r + k + j, 8 * r + j
+                kw = {"tile": _GTILES[(r, res, per)]} if (r, res, per) in _GTILES else {}
+                if rules:
+                    kw["rules"] = rules
+                pc = _c(per, "pct", [_GTOP, lab, res + " %"], [GRY, BLU, AMB], bg=AMB, cw=62, al="c", **kw)
+                cnt = _c(per, "num", [_GTOP, lab, res], [GRY, BLU, AMB], bg=AMB, cw=62, al="c", omit=True)
+                pc["_ratio"] = (cnt, out[2 + 8 * r + j][0])   # set to column codes after _number
+                out.append((pc, "M%d / NULLIF(M%d, 0)" % (m, t), "SUM(M%d) / NULLIF(SUM(M%d), 0)" % (m, t)))
+                hidden.append((cnt, "M%d" % m, "SUM(M%d)" % m))
+    out += hidden
+    _number([c for c, _x, _t in out])
+    for c, _x, _t in out:
+        if "_ratio" in c:
+            a, b = c.pop("_ratio")
+            c["ratio"] = [a["col"], b["col"]]
+    return out
+
+
+def _gap_cols():
+    return [c for c, _x, _t in _gap_layout()]
+
+
+def _gap_sql():
+    lay = _gap_layout()
+    rh = " + ".join("M%d + M%d" % (8 * r + 5, 8 * r + 7) for r in range(len(_ROUNDS)))   # rejected + hold MTD, every round
+    rows = _dash_rows("c.COMPANY_STD", _company_cands(), rh + " > 0")
+    return _wrap(rows, "G = '(BLANK)', %s DESC, G" % rh, [x for _c2, x, _t in lay[1:]], [t for _c2, _x, t in lay[1:]], "gc")
+
+
+def _gapd_spec():
+    return [(_c("S.NO.", cw=55, al="c"), None),
+            (_c("CURRENT COMPANY", cw=200), "c.COMPANY_STD"),
+            (_c("COMPANY (AS TYPED)", cw=200), "NULLIF(TRIM(c.PREV_COMPANIES[0]:name::STRING), '')"),
+            (_c("APPLICANT NM", cw=160), "UPPER(c.NAME)"),
+            (_c("STATE", cw=120), "UPPER(c.STATE)"),
+            (_c("LOC.", cw=130), "c.LOCATION"),
+            (_c("APPLIED FOR", cw=85, al="c"), "UPPER(c.APPLIED_FOR)"),
+            (_c("ROUND", cw=70, al="c"), "DECODE(s.STAGE, 'int1', 'INT-1', 'int2', 'INT-2', 'INT-3')"),
+            (_c("INTERVIEW DATE", cw=105, al="c"), _dt("COALESCE(s.ACT_DATE, s.RESULT_ON)")),
+            (_c("RESULT", cw=90, al="c", rules=DONE_RULES), "UPPER(s.RESULT)"),
+            (_c("INTERVIEWER", cw=150), "s.OWNER"),
+            (_c("INTERVIEWER DESGN.", cw=110), "s.OWNER_DESG"),
+            (_c("REMARKS", cw=260), "COALESCE(NULLIF(TRIM(s.REMARKS), ''), s.REASON)"),
+            (_c("CANDIDATE STATUS", cw=110, al="c"), "UPPER(c.STATUS)")]
+
+
+def _gapd_cols():
+    return _number([c for c, _x in _gapd_spec()])
+
+
+def _gapd_sql():
+    exprs = [x for _c2, x in _gapd_spec()[1:]]
+    sel = ", ".join("%s AS X%d" % (x, i) for i, x in enumerate(exprs))
+    rows = ("SELECT %s, c.COMPANY_STD AS O1, COALESCE(s.ACT_DATE, s.RESULT_ON) AS O2, s.STAGE AS O3 FROM %sIT_STAGES s JOIN %s c"
+            " ON c.ID = s.CANDIDATE_ID WHERE s.STAGE IN ('int1', 'int2', 'int3') AND UPPER(s.RESULT) IN ('REJECTED', 'HOLD')"
+            " AND COALESCE(s.ACT_DATE, s.RESULT_ON) BETWEEN DATE_TRUNC('month', CURRENT_DATE()) AND CURRENT_DATE()"
+            % (sel, RH, _company_cands()))
+    return _wrap(rows, "O1 = '(BLANK)', O1, O2 DESC, O3", ["X%d" % i for i in range(len(exprs))], None, "gd")
 
 
 # ---------------------------------------------------------------- INTERVIEW SUMMARY (day wise handover)
@@ -293,12 +550,17 @@ SPEC = {
         {"key": "COMP", "sheet": "CURRENT COMPANY", "kind": "one", "nolink": True,
          "title": "Current company wise interviews TD / MTD", "table": "", "depth": 4, "store_col": None, "rows": 3000,
          "export": True, "columns": _dash_cols("CURRENT COMPANY", 230)},
-        # its gap (user: "current company wise is a gap so prepare the gap report also"; rule "Rejected / hold by company"): the
-        # companies with a REJECTED or HOLD interview this month. Library: the INTERVIEW folder's Gap one liner section.
-        {"key": "GAP_COMP", "sheet": "GAP - CURRENT COMPANY", "kind": "one", "matrix": "gap",
-         "link_title": "RETAIL INTERVIEW TRACKER - CURRENT COMPANY GAP (REJECTED / HOLD)",
-         "title": "Gap - current companies whose candidates were rejected or put on hold this month (TD / MTD)", "table": "", "depth": 4,
-         "store_col": None, "rows": 3000, "export": True, "columns": _dash_cols("CURRENT COMPANY", 230)},
+        # CURRENT COMPANY GAP (23-Dec-2026): the library's GAP section - one liner dashboard (GAP_COMP + its rejected / hold list)
+        # and the detailed report (opens GAP_COMP_DET)
+        {"key": "GAP_COMP", "sheet": "CURRENT COMPANY GAP", "kind": "one", "matrix": "gap",
+         "link_title": "RETAIL INTERVIEW TRACKER - CURRENT COMPANY GAP - ONE LINER", "link_q": "detail=GAP_COMP_DET&view=oneliner",
+         "title": "Current company gap - selected / rejected / hold % of total interviews TD / MTD (companies with a rejected or hold"
+                  " interview this month)", "table": "", "depth": 4, "store_col": None, "rows": 3000, "export": True,
+         "columns": _gap_cols()},
+        {"key": "GAP_COMP_DET", "sheet": "CURRENT COMPANY GAP - DETAIL", "kind": "detail", "matrix": "gap",
+         "link_title": "RETAIL INTERVIEW TRACKER - CURRENT COMPANY GAP - DETAILED",
+         "title": "Current company gap - rejected / hold interviews (INT-1 / 2 / 3) this month", "table": "", "depth": 4,
+         "store_col": None, "rows": 5000, "export": True, "columns": _gapd_cols()},
         {"key": "ISUM", "sheet": "INTERVIEW SUMMARY", "kind": "one", "nolink": True,
          "title": "Interview summary - day wise handover", "table": "", "depth": 2, "store_col": None, "rows": 3000, "export": True,
          "columns": _is_cols()},
@@ -338,9 +600,9 @@ class ItPack(sopchk.Pack):
     def _src(self, s, d):
         if s["key"] in DETAIL:
             return _pend_sql(s["key"])
-        if s["key"] in ("COMP", "GAP_COMP"):
-            return _dash_sql(_COMPANY, "co", s["key"] == "GAP_COMP")
-        return {"SUMMARY": _sum_sql, "DASH": _dash_sql, "ISUM": _is_sql}[s["key"]]()
+        if s["key"] == "COMP":
+            return _dash_sql("c.COMPANY_STD", "co", _company_cands())
+        return {"SUMMARY": _sum_sql, "DASH": _dash_sql, "ISUM": _is_sql, "GAP_COMP": _gap_sql, "GAP_COMP_DET": _gapd_sql}[s["key"]]()
 
 
 try:

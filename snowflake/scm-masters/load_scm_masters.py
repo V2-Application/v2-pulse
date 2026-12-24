@@ -66,7 +66,8 @@ DC_KOL = r"\\10.200.0.10\dc kolkata\02-RETAIL- OPERATION"
 DC_CENTRAL_RPT = r"\\10.100.102.3\dc\01-CENTRAL\00-CENTRAL REPORTS"
 DC_SCM_HIER_XLSX = r"C:\Users\V64150\Desktop\Copy of DC SCM HIERARCHY-SEP-2026.xlsx"
 DC_SCM_HIER_KOL_XLSX = r"C:\Users\V64150\Desktop\Copy of 1- DC SCM HIERARCHY-DEC-2026_KOLKATA.xlsx"   # 21-Dec-2026: the DW01 tab
-ALLOC_DC_XLSX = r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\05- CLA\03- PRD & PLANING\02-ALLOCATION PLANNING\ALLOCATION PLANNING-DEC-2026.xlsx"
+LOG_HO_SEAT_XLSX = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-LOGISTICS\00-CENTRAL\07-HR\LOG-HO SEAT MASTER.xlsx"   # 24-Dec-2026
+ALLOC_DC_XLSX =r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\05- CLA\03- PRD & PLANING\02-ALLOCATION PLANNING\ALLOCATION PLANNING-DEC-2026.xlsx"
 ALLOC_KOL_XLSX = (r"\\10.200.0.10\dc kolkata\02-RETAIL- OPERATION\05- CLA\04-ALLOCATION PLANNING"
                   r"\01-ALLOCATION PLANNING KOL-DEC-2026.xlsx")
 
@@ -128,7 +129,12 @@ REPORTS = [
                  "kpi": [C("count", "TOTAL VEHICLES"), C("expired", "INSURANCE EXPIRED", "Insurance validity"),
                          C("due30", "DUE IN 30 DAYS", "Insurance validity"), C("distinct", "VEHICLE STATIONS", "VEHICLE STATION")]}]},
 
-    {"code": "scm-route-master", "title": "ROUTE MASTER - 20 HUBS (MXL)", "folders": ["02-ROUTE MASTER"],
+    # 24-Dec-2026 (V64150: "combine mxl & sxl into one report with two tabs, keep the same feature"): this code is now ROUTE MASTER,
+    # tabs MXL (this workbook) and SXL (scm-route-master-sxl below, still loaded as its own report) - pulse/modules/scm_masters.COMBINE
+    {"code": "scm-route-master", "title": "ROUTE MASTER", "folders": ["02-ROUTE MASTER"],
+     "desc": "The Logistics Excels ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx and ROUTE_MASTER_FOR-19-HUBS-SXL.xlsx as one report, tabs MXL / SXL: "
+             "the Excel's heading bands, ROUTE DETAILS links to each route's rows, KPI cards on top that follow the column filters "
+             "(per DC when a hub is picked), filters, freeze, sort and Excel download.",
      # 17-Dec-2026 (V64150): the workbook right in 02-ROUTE MASTER (its SUMMARY has VEHICLE RENT, DRIVER SALARY, INT DAY, PER DAY/VEH.RENT,
      # PER DAY/DRV.SALY.); the ROUTE MASTER\ sub-folder's copy is the older one (17-Nov)
      "file": SHARE + r"\02-ROUTE MASTER\ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx",
@@ -144,7 +150,9 @@ REPORTS = [
     # 17-Dec-2026 (V64150: "create a report inside ... 02-ROUTE MASTER, only two sheets as two tabs summary, all routes"): the SXL
     # workbook, laid out as the MXL one (same tabs, cards, ROUTE NO. / DROP POINT). First load from the user's Desktop copy (17-Dec);
     # the share's copy below was from 08-Sep when this was added.
-    {"code": "scm-route-master-sxl", "title": "ROUTE MASTER - 19 HUBS (SXL)", "folders": ["02-ROUTE MASTER"], "order": 15,
+    # 24-Dec-2026: shown as ROUTE MASTER's SXL tab - out of the library ("folders": [], deploy/remove_scm_logops_folders.sql), its page
+    # opens ROUTE MASTER (scm_masters.ALIASES); still loaded here, the tab reads this load
+    {"code": "scm-route-master-sxl", "title": "ROUTE MASTER - 19 HUBS (SXL)", "folders": [], "order": 15,
      # 18-Dec-2026: the Desktop copy (the share's is the 08-Sep one: no VEHICLE RENT .. PER DAY/DRV.SALY. on its SUMMARY)
      "file": r"C:\Users\V64150\Desktop\Copy of ROUTE_MASTER_FOR-19-HUBS-SXL.xlsx",
      "sheets": [{"sheet": "SUMMARY", "hdr": [3], "first": 4, "key": "Hub", "rename": dict(ROUTE_RENAME, **{"#": "SL NO."}),
@@ -407,6 +415,16 @@ REPORTS = [
                  "kpi": [C("count", "EMPLOYEES"), C("distinct", "DESIGNATIONS", "DESIGNATION"),
                          C("eq", "SHIFT-1", "SHIFT", "SHIFT-1"), C("eq", "SHIFT-2", "SHIFT", "SHIFT-2")], **extra}
                 for s, dc, extra in (("RDC-KOL", "DW01", {"file": DC_SCM_HIER_KOL_XLSX}), ("FRK-CLA HR", "DH24", {}))]},
+    # 24-Dec-2026 (V64150: "check this excel ...00-LOGISTICS\00-CENTRAL\07-HR\LOG-HO SEAT MASTER.xlsx - create a report in this folder
+    # SCM, SCM > LOG-OPS > HR - upload the excel data to snowflake then prepare report"): the HO seat master, laid out as the DC seat
+    # masters (EMPLOYE SEAT MASTER): headings rows 4-5, row 6 a "--" spacer, data from row 7. Key E-CODE, not SEAT ID: two people
+    # (BABLU, KARAN) have no seat yet. Its own table.
+    {"code": "scm-logops-ho-seat-master", "title": "HO SEAT MASTER", "parent": "", "folders": ["HR"], "file": LOG_HO_SEAT_XLSX, "order": 20,
+     "sheets": [{"sheet": "HO Seat Master-", "tab": "HO", "hdr": [4, 5], "first": 7, "key": "EMPLOYEE DETAILS>E-CODE",
+                 "table": "SCM_LOGOPS_HR_HO_SEAT_MASTER", "rename": {"-": "KPI"},   # KPI's row-5 cell is "-"
+                 "kpi": [C("count", "EMPLOYEES"), C("nonblank", "SEATS ALLOTTED", "SEAT ID"),
+                         C("distinct", "SUB DEPARTMENTS", "SUB DEPARTMENT>SUB-DEP 1"), C("top", "HO LOC", "HO LOC>NAME"),
+                         C("top", "DESIGNATION", "DESIGNATION>NAME")]}]},
     # 17-Dec-2026 (V64150: "I NEED MAKER CHECKER REPORT IN V2PULSE INSIDE THE FOLDER SCM, SCM RDC-OPS > MAKER/CHECKER"): the RDC-OPS
     # mother dashboard's MAKER-CHECKER sheet (HO, RDC-WAZ, RDC-KOL). Not in Snowflake before: PULSE.MKCK_SCM (MAKER CHECKER.xlsx) has
     # 37 of its 214 processes, in 10 columns. Headings: row 2 = the MAKER / CHECKER / FUNCTION OWNER / SUPER OWNER bands, row 3 = names.
@@ -1496,6 +1514,8 @@ def write_sql():
         tags = "array['SCM', 'LOGISTICS', 'MASTER']::text[]"
         desc = ("The Logistics Excel %s in its own format: the Excel's tabs and heading bands, KPI cards on top that follow the column "
                 "filters, filters, freeze, sort and Excel download." % os.path.basename(r["file"]).replace("*", "<latest>")).replace("'", "''")
+        if r.get("desc"):   # its own library description (ROUTE MASTER: two workbooks as tabs, 24-Dec-2026)
+            desc = r["desc"].replace("'", "''")
         if r.get("sf"):   # on Snowflake tables (build_sf)
             desc = ("%s, a tab each (%s): KPI cards on top that follow the column filters, filters, freeze, sort and Excel download."
                     % (r["file"].replace("Snowflake ", ""), ", ".join(s["tab"] for s in r["sheets"]))).replace("'", "''")
