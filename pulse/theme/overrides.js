@@ -5247,3 +5247,60 @@
   window.addEventListener("popstate", schedule);
   schedule();
 })();
+
+/* 24. HRMS CHANGE LOGS stay in Reports (24-Dec-2026, user: "why this report is landing in masters after opening"). The five reports
+   of Reports > HR > SUB DEPT > HRMS CHANGE LOGS are masters (filters, search, Excel), so the web app opens them under /masters. On those
+   pages only: the sidebar and the phone bar show Reports as the active tab, and the path reads Reports > HR > ... and leads
+   back to the Reports library. The web app reuses the same links on other masters, so everything is put back on leaving. */
+(function () {
+  "use strict";
+  var RX = /^\/masters\/view\/hrms-chg-(all|employee|attendance|rbac|role-module)\/?$/, queued = false;
+  function on() { return RX.test(location.pathname); }
+  function flag(a, name, yes) {
+    if (yes) { if (!a.hasAttribute(name)) a.setAttribute(name, ""); } else if (a.hasAttribute(name)) a.removeAttribute(name);
+  }
+  function crumbs() {
+    var h = document.querySelector("main header h1"), row = h && h.previousElementSibling;
+    return row ? Array.prototype.slice.call(row.querySelectorAll("a[href]")) : [];
+  }
+  function swap(a, from, to) {
+    var h = a.getAttribute("href");
+    if (h === from || h.indexOf(from + "?") === 0) a.setAttribute("href", to + h.slice(from.length));
+    var t = a.firstChild, F = from === "/masters" ? "Masters" : "Reports", T = to === "/reports" ? "Reports" : "Masters";
+    if (t && t.nodeType === 3 && t.nodeValue.trim() === F) t.nodeValue = T;
+  }
+  function apply() {
+    queued = false;
+    var yes = on();
+    if (!document.getElementById("rptnav-css")) {
+      var st = document.createElement("style"); st.id = "rptnav-css";
+      st.textContent = ".rail-link[data-rptnav-on]{background:var(--rail-active);color:var(--rail-text-strong);font-weight:600}" +
+        ".rail-link[data-rptnav-on]:before{content:'';background:var(--rail-accent);border-radius:0 3px 3px 0;width:3px;position:absolute;top:8px;bottom:8px;left:-8px}" +
+        ".rail-link[data-rptnav-off][aria-current=page]{background:transparent;color:var(--rail-text);font-weight:500}" +
+        ".rail-link[data-rptnav-off][aria-current=page]:hover{background:var(--rail-2);color:var(--rail-text-strong)}" +
+        ".rail-link[data-rptnav-off][aria-current=page]:before{display:none}" +
+        "nav a:not(.rail-link)[data-rptnav-on]{color:var(--brand) !important;font-weight:600 !important}" +
+        "nav a:not(.rail-link)[data-rptnav-off]{color:var(--text-2) !important;font-weight:500 !important}";
+      document.head.appendChild(st);
+    }
+    document.querySelectorAll('nav a[href="/reports"], a.rail-link[href="/reports"]').forEach(function (a) { flag(a, "data-rptnav-on", yes); });
+    document.querySelectorAll('nav a[href="/masters"], a.rail-link[href="/masters"]').forEach(function (a) { flag(a, "data-rptnav-off", yes); });
+    crumbs().forEach(function (a) {
+      if (yes) { swap(a, "/masters", "/reports"); flag(a, "data-rptnav-crumb", true); }
+      else if (a.hasAttribute("data-rptnav-crumb")) { swap(a, "/reports", "/masters"); flag(a, "data-rptnav-crumb", false); }
+    });
+  }
+  // the web app's links go to the address they were made with, not to the href: a plain click is taken over here
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-rptnav-crumb]");
+    if (!a || !on() || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); e.stopPropagation();
+    history.pushState(null, "", a.getAttribute("href"));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, true);
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 30); } }
+  new MutationObserver(function () { if (on() || document.querySelector("[data-rptnav-on],[data-rptnav-crumb]")) schedule(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
