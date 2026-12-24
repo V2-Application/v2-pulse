@@ -29,6 +29,8 @@
       case "p": return isFinite(n) ? one.format(n * 100) + "%" : esc(v);
       case "pc": return isFinite(n) ? one.format(n) + "%" : esc(v);
       case "d": return esc(String(v).slice(0, 10));
+      // 24-Dec-2026: fraud degree pill (High / Medium / Low / Data issue)
+      case "g": return '<span class="deg deg-' + esc(String(v).toLowerCase().replace(/[^a-z]+/g, "")) + '">' + esc(v) + "</span>";
       default: return esc(v);
     }
   }
@@ -712,7 +714,7 @@
                                           window.scrollX + document.documentElement.clientWidth - 300)) + "px";
     document.addEventListener("mousedown", outside, true);
     document.addEventListener("keydown", escKey, true);
-    if (c.type === "t") textFilter(pop, c); else rangeFilter(pop, c);
+    if (c.type === "t" || c.type === "g") textFilter(pop, c); else rangeFilter(pop, c);
   }
 
   function apply(key, raw) { if (raw) S.cf[key] = raw; else delete S.cf[key]; closeFilter(); run(); }

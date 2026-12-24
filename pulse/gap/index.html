@@ -121,6 +121,12 @@
   tr:last-child td { border-bottom:0 }
   td.r, th.r { text-align:right; font-variant-numeric:tabular-nums }
   .neg { color:var(--down) } .pos { color:var(--up) }
+  /* 24-Dec-2026: fraud degree pills */
+  .deg { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; border:1px solid transparent }
+  .deg-high { background:#fde2e1; color:#a4161a; border-color:#f5a3a0 } .deg-medium { background:#fff1d6; color:#8a5300; border-color:#f3c77a }
+  .deg-low { background:#e8f1fb; color:#1f4e89; border-color:#b8d0ee } .deg-dataissue { background:#eeeaf8; color:#4b3a8c; border-color:#c9bdec; border-style:dashed }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .deg-high { background:#4a1416; color:#ffb4b0; border-color:#7a2a2d } :root:not([data-theme="light"]) .deg-medium { background:#45300a; color:#ffd38a; border-color:#7a5a1c } :root:not([data-theme="light"]) .deg-low { background:#132b46; color:#a9cbf3; border-color:#2b4d75 } :root:not([data-theme="light"]) .deg-dataissue { background:#2a2346; color:#cfc3f5; border-color:#53478a } }
+  :root[data-theme="dark"] .deg-high { background:#4a1416; color:#ffb4b0; border-color:#7a2a2d } :root[data-theme="dark"] .deg-medium { background:#45300a; color:#ffd38a; border-color:#7a5a1c } :root[data-theme="dark"] .deg-low { background:#132b46; color:#a9cbf3; border-color:#2b4d75 } :root[data-theme="dark"] .deg-dataissue { background:#2a2346; color:#cfc3f5; border-color:#53478a }
   .foot { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:10px 14px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted) }
   .state { padding:36px 16px; text-align:center; color:var(--muted) }
   .state b { display:block; color:var(--fg); font-size:15px; margin-bottom:4px }
@@ -218,6 +224,6 @@
   <section id="out" aria-live="polite"><div class="state">Loading…</div></section>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="/gap/app.js?v=20261224f" defer></script>
+<script src="/gap/app.js?v=20261224g" defer></script>
 </body>
 </html>

@@ -1077,10 +1077,18 @@ TABS = [
 ]
 # 24-Dec-2026 (user): Fraud Detection is its own library (/fraud, sidebar next to Gap Reports), no longer on /gap.
 # Every frd-* tab belongs to it and is visible only to FRAUD_USERS (more people to be added later by the user).
+# 24-Dec-2026 (user): a fraud degree on every row - High / Medium / Low / Data issue - with a one-line reason, so data
+# problems (e.g. a mis-aligned HRMS bank upload) show apart from real cases. The rules live in the Snowflake views
+# PULSE.V_GAP_FRD_* (FRAUD_DEGREE, DEGREE_RANK 1-4, DEGREE_WHY); rows sort High first, tiles count each degree.
+FRAUD_DEGREES = ("High", "Medium", "Low", "Data issue")
 for _t in TABS:
     if _t["key"].startswith("frd-"):
         _t["lib"] = "fraud"
         _t["restrict"] = "fraud"
+        _t["columns"] = [("FRAUD_DEGREE", "Degree", "g"), ("DEGREE_WHY", "Why this degree", "t")] + list(_t["columns"])
+        _t["filters"] = [{"id": "deg", "label": "Degree", "col": "FRAUD_DEGREE"}] + list(_t["filters"])
+        _t["kpis"] = list(_t["kpis"]) + [(g, "count_if(FRAUD_DEGREE = '%s')" % g, "i", "FRAUD_DEGREE = '%s'" % g) for g in FRAUD_DEGREES]
+        _t["order"] = "DEGREE_RANK, " + _t["order"]
 BY_KEY = {t["key"]: t for t in TABS}
 
 # ----------------------------------------------------------------- row actions
