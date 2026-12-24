@@ -1075,6 +1075,12 @@ TABS = [
      "kpis": [("HUs", "count(*)", "i"), ("Value", "sum(AMOUNT_AT_RISK)", "i"), ("Senders", "count(distinct SENDING_PLANT)", "i")],
      "breakdown": None, "order": "AMOUNT_AT_RISK desc"},
 ]
+# 24-Dec-2026 (user): Fraud Detection is its own library (/fraud, sidebar next to Gap Reports), no longer on /gap.
+# Every frd-* tab belongs to it and is visible only to FRAUD_USERS (more people to be added later by the user).
+for _t in TABS:
+    if _t["key"].startswith("frd-"):
+        _t["lib"] = "fraud"
+        _t["restrict"] = "fraud"
 BY_KEY = {t["key"]: t for t in TABS}
 
 # ----------------------------------------------------------------- row actions
@@ -1193,6 +1199,16 @@ def _sel(c: tuple) -> str:
 HR_AUDIT_ROLES = {"HR", "AUDITOR"}
 HR_AUDIT_DEPTS = {"HR", "HUMAN RESOURCE", "HR & TRAINING", "PAYROLL", "INTERNAL AUDIT", "AUDIT", "LOSS PREVENTION"}  # L&P = Audit (user 24-Nov)
 HR_AUDIT_USERS = {"V60755"}  # report owner (CIO) - must see what HR/L&P see (user 25-Nov)
+FRAUD_USERS = {"V60755"}  # Fraud Detection library: only these employee codes (user 24-Dec; add more here)
+
+
+def _emp(ctx: Ctx) -> str:
+    return str(getattr(ctx, "emp_code", "") or (ctx.user or {}).get("emp_code") or "").strip().upper()
+
+
+def fraud_allowed(ctx: Ctx | None) -> bool:
+    """Fraud Detection library (/fraud): named employee codes only."""
+    return ctx is not None and _emp(ctx) in FRAUD_USERS
 
 
 def _allowed(t: dict, ctx: Ctx | None) -> bool:
@@ -1201,6 +1217,8 @@ def _allowed(t: dict, ctx: Ctx | None) -> bool:
         return True
     if ctx is None:
         return False
+    if r == "fraud":
+        return fraud_allowed(ctx)
     if r == "hr_audit":
         dept = str((ctx.user or {}).get("hr_department") or "").strip().upper()
         emp = str(getattr(ctx, "emp_code", "") or (ctx.user or {}).get("emp_code") or "").strip().upper()
@@ -1391,7 +1409,9 @@ def _colfilters(t: dict, request, binds: dict) -> tuple[list[str], list]:
 
 
 @router.get("/catalog")
-def catalog(ctx: Ctx = Depends(VIEW)):
+def catalog(lib: str = "", ctx: Ctx = Depends(VIEW)):
+    # lib = "" -> Gap Reports page (/gap); lib = "fraud" -> Fraud Detection page (/fraud).
+    lib = (lib or "").strip().lower()
     tabs = [{"key": t["key"], "name": t["name"], "group": t["group"], "description": t["description"], "grain": t["grain"],
              "source": DB + t["src"], "store_level": bool(t.get("store")), "has_gap_filter": bool(t["gap"]),
              "levels": list(t.get("levels", HIER_LABELS)),
@@ -1401,7 +1421,7 @@ def catalog(ctx: Ctx = Depends(VIEW)):
                           "kind": f.get("kind"), "search": bool(f.get("search"))}
                          for f in t["filters"]],
              "kpis": [{"label": k[0], "type": k[2], "link": len(k) > 3} for k in t["kpis"]],
-             "actions": t["key"] in IDENT} for t in TABS if _allowed(t, ctx)]
+             "actions": t["key"] in IDENT} for t in TABS if _allowed(t, ctx) and t.get("lib", "") == lib]
     return {"data": tabs, "user": {"name": ctx.display_name, "scope": ctx.scope_label, "can_act": ctx.can("gap.action")},
             "statuses": [{"key": k, "label": l} for k, l in STATUSES], "reopen_days": REOPEN_DAYS}
 
