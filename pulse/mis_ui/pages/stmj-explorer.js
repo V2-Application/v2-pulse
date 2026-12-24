@@ -18,6 +18,8 @@
   // (000) / totals, #4 REVISED revision-count buckets) only for viewers whose MIS name matches TNA_PV_RE; everyone else keeps
   // the live behaviour. Go-live for everyone = TNA_PV_ALL true. MIS.me is loaded before any page renders (core.js boot).
   var TNA_PV_ALL = true, TNA_PV_RE = /pinku/i;   // 04-Dec-2026 Pinku: "visible every user" -> everyone
+  // 24-Dec-2026 (Nikhil: "how would I know it is loaded from DuckDB?"): the footer names where the rows were read from
+  function fromTxt(f) { return f && f.name ? " · from " + f.name + (f.at ? " (data of " + f.at + ")" : "") : ""; }
   function tnaPv() { return TNA_PV_ALL || TNA_PV_RE.test(String((M.me && M.me.name) || "")); }
 
   function css() {
@@ -3300,7 +3302,7 @@
         if (my !== seq || !ctx.alive()) return;
         if (!offset) { node.kids = []; if (r.total && node === root) node.v = slotVals(r.total); }
         r.rows.forEach(function (x) { node.kids.push(mkNode(node, x)); });
-        node.more = r.more; node.open = true; node.loading = false; node.ms = r.ms;
+        node.more = r.more; node.open = true; node.loading = false; node.ms = r.ms; node.from = r.from;
         redraw();
       }, function (e) { node.loading = false; redraw(); M.toast(e.message, "bad"); });
     }
@@ -4781,7 +4783,7 @@
         // 138 stores have no area in the store master yet)
         var lxc = []; Object.keys(P.levelExtras || {}).forEach(function (k) { (P.levelExtras[k] || []).forEach(function (x) { lxc.push(x[0]); }); });
         if (lxc.length) (r.rows || []).forEach(function (x) { lxc.forEach(function (c) { if (x.d && Number(x.d[c]) === 0) x.d[c] = null; }); });
-        D.dims = r.dims; D.rows = r.rows; D.total = r.total; D.page = r.page; D.ms = r.ms; D.loading = false; drawDetail();
+        D.dims = r.dims; D.rows = r.rows; D.total = r.total; D.page = r.page; D.ms = r.ms; D.from = r.from; D.loading = false; drawDetail();
         // TOTAL / SUB TOTAL rows (17-Nov-2026, P.totalRows): every row of the report / the rows the filters leave
         if (P.totalRows) (totNow || M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() })).then(function (tt) {
           if (my !== dseq || !ctx.alive()) return;
@@ -5247,7 +5249,7 @@
       // (10-Dec-2026: the "Loading rows..." line is gone - the table's own loader (core.js busy overlay) shows instead)
       var pages = Math.max(1, Math.ceil(D.total / D.limit)), a = D.total ? (D.page - 1) * D.limit + 1 : 0, b = Math.min(D.total, D.page * D.limit);
       M.clear(foot).appendChild(el("span", { text: M.fmt(a, "int") + "–" + M.fmt(b, "int") + " of " + M.fmt(D.total, "int") + " " + (gbyKeys().length ? gbyKeys().map(function (k) { return LV[k].label.toLowerCase(); }).join(" › ") : P.grain) + " rows · " + cs.length + " columns" }));
-      if (D.ms !== null) foot.appendChild(el("span", { text: "· last query " + D.ms + " ms" }));
+      if (D.ms !== null) foot.appendChild(el("span", { text: "· last query " + D.ms + " ms" + fromTxt(D.from) }));
       if (TDN) foot.appendChild(el("span", { text: "· time down: " + TDN.times.join(" / ") + " (Excel keeps time across)" }));
       foot.appendChild(el("span", { "class": "muted", text: gbyKeys().length ? "· double-click a cell to drill down" : "· double-click a store / product cell to keep only its rows" }));
       var pg = el("span", { "class": "sx-pg" });
@@ -5282,7 +5284,7 @@
         if (!offset) { node.kids = []; if (r.total && node === DR.root) node.v = r.total; }
         r.rows.forEach(function (x) { node.kids.push({ path: node.path.concat([{ level: L[node.depth], value: x.value }]), depth: node.depth + 1, level: L[node.depth],
           value: x.value, label: x.label, v: x.values, lead: x.lead || null, open: false, kids: null, more: false, parent: node }); });
-        node.more = r.more; node.open = true; node.loading = false; DR.ms = r.ms;
+        node.more = r.more; node.open = true; node.loading = false; DR.ms = r.ms; DR.from = r.from;
         if (!quiet) drawDrill();
       }, function (e) { node.loading = false; drawDrill(); M.toast(e.message, "bad"); });
     }
@@ -5370,7 +5372,7 @@
         if (my !== DR.seq || !ctx.alive()) return;
         if (r.more) return drExpand(DR.root).then(function () { return drOpenAll(my); });
         var root = DR.root, byKey = {};
-        root.v = r.total; root.kids = []; root.open = true; root.loading = false; DR.ms = r.ms; byKey[""] = root;
+        root.v = r.total; root.kids = []; root.open = true; root.loading = false; DR.ms = r.ms; DR.from = r.from; byKey[""] = root;
         (r.rows || []).forEach(function (x) {
           var par = byKey[x.keys.slice(0, x.depth - 1).join("\u0001")]; if (!par || !par.kids) return;
           var path = x.keys.map(function (v, i) { return { level: L[i], value: v }; });
@@ -5552,7 +5554,7 @@
       }
       var shown = vis.filter(function (x) { return x.node && !x.total; }).length;
       M.clear(foot).appendChild(el("span", { text: "Drill-down " + L.map(gbyName).join(" › ") + " · " + M.fmt(shown, "int") + " rows open · " + cs.length + " columns" }));
-      if (DR.ms !== null) foot.appendChild(el("span", { text: "· last query " + DR.ms + " ms" }));
+      if (DR.ms !== null) foot.appendChild(el("span", { text: "· last query " + DR.ms + " ms" + fromTxt(DR.from) }));
       foot.appendChild(el("span", { "class": "muted", text: "· + / − on a row opens it · + / − in a level heading opens or closes that whole level · right-click to slice" }));
     }
 
@@ -5623,7 +5625,7 @@
       var shown = vis.filter(function (x) { return x.node && !x.total; }).length;
       M.clear(foot).appendChild(el("span", { text: M.fmt(shown, "int") + " rows shown · " + cs.length + " columns" }));
       foot.appendChild(el("span", { text: "· " + P.short + " report (" + meta.source + ") as of " + ready.as_of + ", built " + String(ready.finished_at || "").replace("T", " ").slice(0, 16) + " IST" }));
-      if (root && root.ms !== undefined) foot.appendChild(el("span", { text: "· last query " + root.ms + " ms" }));
+      if (root && root.ms !== undefined) foot.appendChild(el("span", { text: "· last query " + root.ms + " ms" + fromTxt(root.from) }));
       if (!st.sel && root && root.v) tilesFor(root);
     }
     // the server orders by the first sale-value column when nothing is picked; show the arrow there
