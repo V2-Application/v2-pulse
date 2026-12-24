@@ -44,3 +44,22 @@ def test_hier_join_sql(spec, monkeypatch):
     assert "left join (select ST K, ZONE H1" in sql and "h.K = upper(trim(to_varchar(x.C004)))" in sql
     sql = sopchk._hier_join("DB.CCTVX_REGION", sh["REGION"], spec)
     assert "group by REGION" in sql and "x.C001, h.H1) H1" in sql   # H1 first: the TTL row keeps its label there
+
+
+def test_territory_and_zone_wise_replace_region_wise(spec):
+    """24-Dec-2026: the app has no regions - TERRITORY-WISE (rolled up from the zone rows) and ZONE-WISE, no REGION-WISE tab."""
+    sh = {s["key"]: s for s in spec["sheets"]}
+    tabs = [s["sheet"] for s in spec["sheets"]]
+    assert "REGION-WISE-DISC-RPT" not in tabs
+    assert tabs.index("TERRITORY-WISE-DISC-RPT") + 1 == tabs.index("ZONE-WISE-DISC-RPT")
+    t = sh["TERRITORY"]
+    assert t["terr_roll"] and t["table"] == "CCTVX_REGION" and shown(t)[:2] == ["TERRITORY", "TERRITORY NAME"]
+    assert "ZONE" not in shown(t) and "COMP%" in shown(t)
+
+
+def test_terr_roll_sql(spec):
+    sopchk = pytest.importorskip("pulse.modules.sopchk")
+    sql = sopchk._terr_roll("DB.CCTVX_REGION", None, spec)
+    assert "group by 1)" in sql and "g.C007 / nullif(g.C006, 0) C009" in sql and "CCTVX_META" in sql
+    sql = sopchk._terr_roll("DB.CCTVX_REGION_H", "2026-12-23", spec)
+    assert "group by 1, x.AS_OF" in sql and "g.AS_OF" in sql

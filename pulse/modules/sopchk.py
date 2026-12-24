@@ -355,6 +355,8 @@ class Pack:
 
     def _src(self, s, d):
         t = "%s%s%s" % (DB, s["table"], "_H" if d else "")
+        if s.get("terr_roll"):
+            return _terr_roll(t, d, self.spec)
         if s.get("hier_join"):
             return _hier_join(t, s, self.spec)
         if s.get("ydfill"):   # EMP WISE: YD STATUS filled from that day's attendance when the build left it blank
@@ -810,6 +812,27 @@ def _hier_join(t, s, spec):
     h1 = ("iff(h.K is null and upper(trim(to_varchar(x.C001))) in ('TOTAL', 'TTL', 'SUB TOTAL'), x.C001, h.H1)" if first else "h.H1")
     return ("(select x.*, %s H1, h.H2, h.H3, h.H4, h.H5, h.H6 from %s x left join (%s) h on h.K = upper(trim(to_varchar(x.%s)))) t"
             % (h1, t, hs, hj["col"]))
+
+
+def _terr_roll(t, d, spec):
+    """24-Dec-2026 (user: "region is removed from the retail app hierarchy - remove REGION-WISE-DISC-RPT, add territory wise and
+    zone wise"): CCTV TERRITORY-WISE-DISC-RPT = the zone-wise sheet (CCTVX_REGION, one row per zone) summed per territory of
+    the pack's "hier_src" store view. Counts / scores / weeks summed; COMP% = MTD DISC ATR / MTD NO OF DISC; CW VS LW = (this
+    week - last week) / last week, the current week as the build's (least(5, ceil(day(AS_OF) / 7)) - 1). The TTL row stays."""
+    hs = ("select REGION K, any_value(ZONE) TER, any_value(ZM) TERN from %s%s where REGION is not null group by REGION"
+          % (DB, spec["hier_src"]))
+    sums = ", ".join("sum(try_to_double(to_varchar(x.C%03d))) C%03d" % (i, i) for i in list(range(3, 9)) + list(range(10, 15)))
+    asof = ", x.AS_OF" if d else ""
+    cw = ("least(5, ceil(day(g.AS_OF) / 7)) - 1" if d else
+          "(select least(5, ceil(day(max(AS_OF)) / 7)) - 1 from %s%s)" % (DB, spec["meta_table"]))
+    wk = "case %s when 2 then (C011 - C010) / nullif(C010, 0) when 3 then (C012 - C011) / nullif(C011, 0)" \
+         " when 4 then (C013 - C012) / nullif(C012, 0) when 5 then (C014 - C013) / nullif(C013, 0) end" % cw
+    keep = ", ".join("g.C%03d" % i for i in list(range(3, 9)) + list(range(10, 15)))
+    return ("(select row_number() over (order by iff(g.H1 = 'TTL', 0, 1), g.H1) ROW_NO%s, g.H1, g.H2, %s,"
+            " g.C007 / nullif(g.C006, 0) C009, %s C015 from ("
+            "select iff(upper(trim(to_varchar(x.C001))) in ('TOTAL', 'TTL'), 'TTL', coalesce(h.TER, 'NOT IN HIERARCHY')) H1,"
+            " any_value(h.TERN) H2%s, %s from %s x left join (%s) h on h.K = upper(trim(to_varchar(x.C001))) group by 1%s) g) t"
+            % (", g.AS_OF" if d else "", keep, wk, asof, sums, t, hs, ", x.AS_OF" if d else ""))
 
 
 def _eyn_emp_filled(t, d):
