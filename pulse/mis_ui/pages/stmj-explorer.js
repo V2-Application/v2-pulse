@@ -9705,8 +9705,8 @@
     var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return m ? Number(m[3]) + "-" + MON[Number(m[2]) - 1] + "-" + m[1].slice(2) : v; }
     var DATES = {}; ["BGT_START", "BGT_END", "ACT_START", "ACT_END", "MEASUREMENT_DATE", "PROPOSAL_DATE"].forEach(function (k) { DATES[k] = xlDate; });
-    if (/^\/mis\/bd-routing/.test(location.pathname) && !document.getElementById("bdrouting-css")) document.head.appendChild(el("style", { id: "bdrouting-css",
-      text: "table.sx thead th,table.sx tbody td{border-color:#000!important}table.sx tr.sx-tot td{background:" + R().tot + "!important;color:#000!important}" +
+    if (/^\/mis\/bd-(routing|gap)/.test(location.pathname) && !document.getElementById("bdrouting-css")) document.head.appendChild(el("style", { id: "bdrouting-css",
+      text: "table.sx thead th,table.sx tbody td{border-color:#000!important}table.sx tr.sx-tot td{background:" + (/bd-gap/.test(location.pathname) ? "#DAE3F3" : R().tot) + "!important;color:#000!important}" +
         "table.sx th.sx-ydiv,table.sx td.sx-ydiv{border-left:4px solid #A6A6A6!important}" }));
     var P = Object.assign({}, SHARED, {
       short: "BD Routing", frozen0: "m_sno", dimFmt: DATES,
@@ -9739,6 +9739,31 @@
       stateKey: function () { return "bdrouting1.state." + rk(); }, xlTitle: function () { return "BD-ROUTING-" + R().t.replace(/[^A-Za-z0-9]+/g, "-").toUpperCase() + "-"; } };
     Object.keys(G).forEach(function (k) { Object.defineProperty(P, k, { get: G[k] }); });
     register("bd-routing", P);
+    // THE 14 BD GAP REPORTS (24-Dec-2026: "gap report formats", "all in Excel view"): /mis/bd-gap?rpt=<report>-<sheet>, server
+    // pulse/modules/mis_bd_gap_explorers.py; headings, blocks and colours come with /meta (config.labels, config.bands)
+    var BANDS = {}, TITLES = {"b01-pending": "LDD GAP REPORT - PENDING", "b01-done": "LDD GAP REPORT - DONE", "b02-summary": "SUPPLEMENTARY SUMMARY - SUMMARY", "b02-pending": "SUPPLEMENTARY GAP REPORT - PENDING", "b02-done": "SUPPLEMENTARY GAP REPORT - DONE", "b03-summary": "LEASE DEED SUMMARY - SUMMARY", "b03-pending": "STORE LEASE DEED GAP REPORT - PENDING", "b03-done": "STORE LEASE DEED GAP REPORT - DONE", "b04-pending": "ELECT CONNECTION PENDING GAP REPORT - PENDING", "b04-done": "ELECT CONNECTION PENDING GAP REPORT - DONE", "b05-pending": "CANCELED SITES MASTER - PENDING", "b05-done": "CANCELED SITES MASTER - DONE", "b06-summary": "WEB PAGE SITES SUMMARY - SUMMARY", "b06-pending": "WEB PAGE RECEIVE SITES GAP - PENDING", "b06-done": "WEB PAGE RECEIVE SITES GAP - DONE", "b07-pending": "SITE CODE GAP REPORT - PENDING", "b07-done": "SITE CODE GAP REPORT - DONE", "b08-summary": "SHORTLISTED SITES GAP - SUMMARY", "b08-pending": "SHORTLISTED SITES GAP - PENDING", "b08-done": "SHORTLISTED SITES GAP - DONE", "b09-summary": "MOU SENT SUMMARY - SUMMARY", "b09-pending": "MOU DRAFT/ SHARE WITH LL GAP - PENDING", "b09-done": "MOU DRAFT/ SHARE WITH LL GAP - DONE", "b09-cancel": "REJECTED SITES - REJECTED SITES", "b10-summary": "MOU DONE SITES GAP - SUMMARY", "b10-pending": "MOU DONE SITES GAP - PENDING", "b10-done": "MOU DONE - DONE", "b11-summary": "SITE VISIT SUMMARY - SUMMARY", "b11-pending": "SITE VISIT GAP REPORT - PENDING", "b11-done": "SITE VISIT GAP REPORT - DONE", "b12-summary": "NEGOTIATION SUMMARY - SUMMARY", "b12-pending": "NEGOTIATION GAP REPORT - PENDING", "b12-done": "NEGOTIATION GAP REPORT - DONE", "b12-cancel": "NEGOTIATION GAP REPORT - CANCEL", "b13-summary": "MEASUREMENT GAP BEFORE STORE OPENING - SUMMARY", "b13-pending": "MEASUREMENT GAP BEFORE STORE OPENING - PENDING", "b13-done": "MEASUREMENT GAP BEFORE STORE OPENING - DONE", "b14-summary": "PAYMENTS SUMMARY - SUMMARY", "b14-pending": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - PENDING", "b14-done": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - DONE"};
+    ["MOU_DATE", "COMPLETION_DATE", "OPEN_DATE", "SENT_DATE", "EXPECTED_DATE", "CANCEL_DATE", "TOKEN_DATE", "SD1_DATE", "SD2_DATE", "SD3_DATE", "SD4_DATE", "RECEIVED_DATE", "REMARKS_DATE",
+      "SHORTLIST_DATE", "NOTE_DATE", "NOTE_DATE2", "MOU_SENT_DATE", "SHARED_DATE", "VISIT_DATE", "NEGO_DATE", "SD_DATE", "RENT_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    function gk() { var k = String(M.qs("rpt") || "").toLowerCase(); return TITLES[k] ? k : "b01-pending"; }
+    var sumry = /-summary$/.test(gk());
+    var Q = Object.assign({}, P, {
+      short: "BD Gap", dimNames: {}, wideDims: ["STORE_NAME", "GAP_REMARKS", "REMARKS", "OVERALL_REMARKS", "FINAL_REMARKS", "ACTION_TAKEN", "PROPOSE_ACTION"], storePill: "Site", prodPill: "Status",
+      sub: "BD routing portal gap report, in the BD team's Excel format. No Excel data.", searchPh: "Jump to RM, state, site, status…", dividerBefore: [],
+      storeH: sumry ? ["COMPANY", "RM"] : ["COMPANY", "RM", "STATE", "SITE"], prodH: sumry ? [] : ["STATUS"], quickF: sumry ? ["RM"] : ["RM", "STATE", "SITE", "STATUS"],
+      presetLabels: { store: "RM › STATUS", product: "RM" }, rowLabel: sumry ? "RMs" : "sites", grain: "site",
+      api: "/api/v1/mis/bd-gap/" + gk(), title: TITLES[gk()], stem: "BD_GAP_" + gk().toUpperCase().replace("-", "_"), stateKey: "bdgap1.state." + gk(),
+      xlTitle: TITLES[gk()].replace(/[^A-Za-z0-9]+/g, "-").toUpperCase() + "-",
+      tiles: function (v, ready) { return [asOfTile(ready, "BD routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: sumry ? "RMs" : "sites" }]; },
+      onMeta: function (m) { BANDS = (m && m.config && m.config.bands) || {}; },
+      grpStyle: function (name) { var c = BANDS[name]; return c ? { background: c[0], color: c[1] } : null; },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["RM", "SITE"].filter(function (k) { return LV[k]; });
+        st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage)$/;
+    if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage)$/;
+    register("bd-gap", Q);
   })();
 
   // SNOWFLAKE TABLE / VIEW (18-Dec-2026, Nikhil: "layout should be same as mis workspace"): a table / view an MIS admin added

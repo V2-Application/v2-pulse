@@ -4,25 +4,48 @@
    the grid (no MIS access) keeps the report's own table. Undo: remove the script tag in index.html. */
 (function () {
   "use strict";
-  var ID = "7c0f2f0e-3b0d-4d53-9a5e-2f6f1f6c4b59", BASE = "/mis/bd-routing", API = "/api/v1/mis/bd-routing/", SUM = "pulse.bdrouting.sum";
+  var ID = "7c0f2f0e-3b0d-4d53-9a5e-2f6f1f6c4b59", SUM = "pulse.bdrouting.sum";
+  // the 14 BD gap reports (same folder, GAP): report id -> report code; the sheet is the end of the card title ("... - PENDING")
+  var GAPS = {
+    "ae82434f-1e9d-56d6-8408-834f5e10e661": "b01",
+    "e0a67475-b5e7-56bc-bb9e-39f2cffb1336": "b02",
+    "0fd38d52-38d1-5a4d-af44-b4b199f0d6d5": "b03",
+    "c5cd9d3c-ba18-51b3-ada0-0468c9e67303": "b04",
+    "3458e83a-d52b-5719-bb6a-01bc84b2fb0f": "b05",
+    "2761cf62-4ca5-5022-8d6d-02d05a6350fc": "b06",
+    "cfe3aa28-a3c2-54d3-ba5c-67f68975eae2": "b07",
+    "2c4012b1-81c3-56b5-b524-21f40abe3f9c": "b08",
+    "dba20b35-ad2c-58ad-98a2-30545f81ef7f": "b09",
+    "3eb2a6f9-dba7-5ef6-8bc8-902b06439dfb": "b10",
+    "19c45261-b0da-5548-a239-4f7b99a61d26": "b11",
+    "9ec58cf4-b3f2-563d-86c4-7b00ce66b802": "b12",
+    "d6280c1e-e334-5ad2-9231-1bb744b36f3b": "b13",
+    "d38917a0-4000-5175-b1fa-bc02b0b35249": "b14"
+  };
   var SHEETS = [["SITE WISE - SUMMARY REPORT", "site"], ["ALL ROUTING - DETAIL REPORT", "all"], ["ROUTING WISE - SUMMARY RPT (TOTAL)", "rout"],
     ["L DONE & C WIP SUMMARY", "lc"], ["PENDING ROUTING - DETAIL REPORT", "pend"], ["HANDOVER DONE TO PROJECT - RPT", "done"], ["WIP SUMMARY (NOT HANDED OVER)", "wip"]];
-  var ok = null, raf = 0;
-  function on() { return location.pathname.indexOf("/reports/dynamic/" + ID) === 0; }
+  var OK = {}, raf = 0;
+  function rid() { var m = /^\/reports\/dynamic\/([0-9a-f-]{36})/.exec(location.pathname); return m && (m[1] === ID || GAPS[m[1]]) ? m[1] : null; }
+  function on() { return !!rid(); }
+  function kind() { return GAPS[rid()] ? "bd-gap" : "bd-routing"; }
   function later() { if (!raf) raf = requestAnimationFrame(run); }
   function set(el, k, v) { if (el.style[k] !== v) el.style[k] = v; }
   function sumOn() { try { return localStorage.getItem(SUM) !== "0"; } catch (e) { return true; } }
-  function check() {   // the server must let the page be framed, and this viewer must be allowed to read the grid
-    ok = "?";
+  function check(k) {   // the server must let the page be framed, and this viewer must be allowed to read the grid
+    OK[k] = "?";
     Promise.all([
-      fetch(BASE, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok && /sameorigin/i.test(r.headers.get("x-frame-options") || ""); }),
-      fetch(API + "site/meta", { credentials: "same-origin" }).then(function (r) { return r.ok; })
-    ]).then(function (a) { ok = a[0] && a[1] ? "y" : "n"; later(); }, function () { ok = "n"; });
+      fetch("/mis/" + k, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok && /sameorigin/i.test(r.headers.get("x-frame-options") || ""); }),
+      fetch("/api/v1/mis/" + k + (k === "bd-gap" ? "/b01-done/meta" : "/site/meta"), { credentials: "same-origin" }).then(function (r) { return r.ok; })
+    ]).then(function (a) { OK[k] = a[0] && a[1] ? "y" : "n"; later(); }, function () { OK[k] = "n"; });
   }
   function find() {   // the sheet's table card, by its title
-    var cs = document.querySelectorAll("section.card");
+    var cs = document.querySelectorAll("section.card"), gap = GAPS[rid()], m;
     for (var i = 0; i < cs.length; i++) {
       var h = cs[i].firstElementChild, t = String((cs[i].getAttribute("aria-label") || (h && h.textContent)) || "").replace(/\s+/g, " ").trim().toUpperCase();
+      if (gap) {
+        if ((m = / - (SUMMARY|PENDING|DONE|CANCEL|REJECTED SITES)\b/.exec(t))) return { card: cs[i], rpt: gap + "-" + (m[1] === "REJECTED SITES" ? "cancel" : m[1].toLowerCase()) };
+        continue;
+      }
       for (var j = 0; j < SHEETS.length; j++) if (t.indexOf(SHEETS[j][0]) === 0) return { card: cs[i], rpt: SHEETS[j][1] };
     }
     return null;
@@ -65,14 +88,14 @@
   function run() {
     raf = 0; if (!on()) return;
     var hit = find(); if (!hit) return;
-    if (ok === null) check();
-    if (ok !== "y") return;
+    var k = kind(); if (!OK[k]) check(k);
+    if (OK[k] !== "y") return;
     var card = hit.card, f = card.querySelector("iframe.bdr-frame");
     buttons(card);
     if (f && f.getAttribute("data-rpt") !== hit.rpt) { f.remove(); f = null; }   // the page reused the card for another tab
     if (!f) {
       f = document.createElement("iframe"); f.className = "bdr-frame"; f.title = hit.card.getAttribute("aria-label") || "BD routing - Excel view";
-      f.setAttribute("data-rpt", hit.rpt); f.src = BASE + "?rpt=" + hit.rpt + "&embed=1";
+      f.setAttribute("data-rpt", hit.rpt); f.src = "/mis/" + k + "?rpt=" + hit.rpt + "&embed=1";
       f.style.cssText = "display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:8px;background:#fff";
       f.addEventListener("load", later); card.appendChild(f);
     }
