@@ -223,17 +223,25 @@ ROUTE_KPI = [["count", "ROUTES"], ["distinct", "DCS", "FROM"], ["distinct", "HUB
              ["sum", "1-WAY KM", "One-Way Dist \\(km\\)", None, _HUB_SPLIT],
              ["sum", "RT KM", "Round Trip Dist \\(km\\)", None, _HUB_SPLIT],
              ["sum_inr", "1-WAY TOLL", "One-Way Toll.*", None, _HUB_SPLIT],
-             ["sum_inr", "RT TOLL", "Round Trip Toll.*", None, _HUB_SPLIT]]
-_DC_SHORT = {"FARRUKH NAGAR DC": "FRK", "KOLKATA DC": "KOL"}
+             ["sum_inr", "RT TOLL", "Round Trip Toll.*", None, _HUB_SPLIT],
+             # 24-Dec-2026 (V64150: "1-WAY TOLL, RT TOLL, 1-WAY EXPENSE, RT EXPENSE - these 4 cards will be in the summary and all
+             # routes tab also"): SUMMARY has no one-way cost column; the one-way expense is half the round trip's ("x"), as ALL ROUTES'
+             # TOTAL (ONE WAY) row is half its TOTAL (ROUND TRIP) row
+             ["sum_inr", "1-WAY EXPENSE", "VEHICLE TOTAL EXPENSE", None, dict(_HUB_SPLIT, x=0.5)],
+             ["sum_inr", "RT EXPENSE", "VEHICLE TOTAL EXPENSE", None, _HUB_SPLIT]]
+_DC_SHORT = {"FARRUKH NAGAR DC": "FRK", "KOLKATA DC": "KOL", "DH24": "FRK", "DW01": "KOL"}   # ALL ROUTES has the DC codes
+_DC_SEP = " : "   # a per-DC line: "FRK : 906" (24-Dec-2026, V64150: "separate the dc name and count with a separator")
 # ALL ROUTES (same day, "add 2 new cards total one-way expense and total round trip expense"; and the TOLL ONE WAY card summed the
 # Toll Cost One Way column over every row - each route's milestones, its TOTAL (ONE WAY) row and its TOTAL (ROUND TRIP) row, i.e. 4x
 # the one-way toll; MILESTONES counted the two TOTAL rows too). Option "row" = [column, regex]: only the rows whose value matches.
 _ONE_WAY, _ROUND = ["Milestone / Location", "TOTAL \\(ONE WAY\\).*"], ["Milestone / Location", "TOTAL \\(ROUND TRIP\\).*"]
 ROUTE_ALL_KPI = [["distinct", "ROUTES", "ROUTE"], ["count", "MILESTONES", None, None, {"w": "DROP POINT"}],
                  ["nonblank", "TOLL POINTS", "Toll Code"],
-                 ["sum_inr", "1-WAY TOLL", "Toll Cost One Way.*", None, {"row": _ONE_WAY}],
-                 ["sum_inr", "1-WAY EXPENSE", "VEHICLE TOTAL EXPENSE", None, {"row": _ONE_WAY}],
-                 ["sum_inr", "RT EXPENSE", "VEHICLE TOTAL EXPENSE", None, {"row": _ROUND}]]
+                 # 24-Dec-2026: + RT TOLL (the TOTAL (ROUND TRIP) row's toll), and all four split per DC on a hub pick, as SUMMARY
+                 ["sum_inr", "1-WAY TOLL", "Toll Cost One Way.*", None, dict(_HUB_SPLIT, row=_ONE_WAY)],
+                 ["sum_inr", "RT TOLL", "Toll Cost One Way.*", None, dict(_HUB_SPLIT, row=_ROUND)],
+                 ["sum_inr", "1-WAY EXPENSE", "VEHICLE TOTAL EXPENSE", None, dict(_HUB_SPLIT, row=_ONE_WAY)],
+                 ["sum_inr", "RT EXPENSE", "VEHICLE TOTAL EXPENSE", None, dict(_HUB_SPLIT, row=_ROUND)]]
 KPI_SET = {c: {"SUMMARY": ROUTE_KPI, "ALL-ROUTES": ROUTE_ALL_KPI} for c in ("scm-route-master", "scm-route-master-sxl")}
 ROUTE_PAGES = ("scm-route-master", "scm-route-master-sxl")   # their cards in one line (page_body)
 
@@ -274,6 +282,19 @@ _RS_KRA_LAYOUT = {   # Retail Support > Y/N KRA planned blocks (rs-kra-*, 21-Dec
     "CANDIDATE": (150, _L), "PRIORITY": (75, _C), "PLAN_DATE": (95, _C), "START_TIME": (85, _C), "END_TIME": (85, _C),
     "TITLE": (340, _L), "TASK_TYPE": (110, _C), "LOCATION": (80, _C), "SUB_DEPARTMENT": (160, _L), "KRA": (240, _L),
     "FREQUENCY": (100, _C), "FREQUENCY_DAY": (110, _C), "BUDGETED_QUANTITY": (100, _C),
+}
+_R = "r"
+_ROUTE_LAYOUT = {
+    "SL NO.": (50, _C), "FROM": (140, _L), "TO": (175, _L), "ROUTE DETAILS": (60, _C),
+    "One-Way Dist (km)": (85, _R), "Round Trip Dist (km)": (90, _R), "One-Way Toll (₹)": (85, _R), "Round Trip Toll (₹)": (90, _R),
+    "Mileage": (70, _C), "RT Diesel (Litres)": (85, _R), "RT Diesel Cost (₹)": (100, _R), "VEHICLE RENT": (90, _R),
+    "DRIVER SALARY": (90, _R), "INT DAY": (65, _C), "PER DAY/VEH.RENT": (95, _R), "INT DAY VEH.RENT (₹)": (105, _R),
+    "PER DAY/DRV.SALY.": (95, _R), "INT DAY DRV.SALY. (₹)": (105, _R), "VEHICLE TOTAL EXPENSE": (115, _R),
+    # ALL ROUTES ("<sheet key>|<heading>": that tab only - its FROM / TO are codes, DH24 -> DL01)
+    "ALL-ROUTES|FROM": (65, _C), "ALL-ROUTES|TO": (65, _C),
+    "ROUTE NO.": (85, _C), "ROUTE": (290, _L), "DROP POINT": (65, _C), "Milestone / Location": (200, _L), "Seg Dist (km)": (80, _R),
+    "Cumul Dist (km)": (85, _R), "RT Cumul Dist (km)": (90, _R), "Toll Name (Between Milestones)": (200, _L), "Toll Code": (80, _C),
+    "Toll Cost One Way (₹)": (95, _R), "Seg Diesel (Litres)": (85, _R), "Cumul Diesel Cost (₹)": (105, _R),
 }
 LAYOUT = {
     "scm-logops-maker-checker": {
@@ -327,6 +348,10 @@ LAYOUT = {
         "S NO.": (60, _C), "DESIGNATION": (220, _L), "NAME": (180, _L), "E-CODE": (90, _C), "RESPONSIBILITY": (320, _L),
         "SHIFT": (90, _C), "IN TIME": (85, _C), "OUT TIME": (85, _C),
     },
+    # ROUTE MASTER, both tabs of MXL and SXL (24-Dec-2026, V64150: "fix allign the table fix rows and columns size, still the hl column
+    # showing big"): every column a set width, names left, codes / counts centred, km / litres / rupees right; one line per row (the
+    # cells do not wrap: ROUTE_PAGES css in page_body, the full value in the cell's tooltip). HL (ROUTE DETAILS) is a narrow link column.
+    **{code: _ROUTE_LAYOUT for code in ("scm-route-master", "scm-route-master-sxl")},
 }
 
 
@@ -477,12 +502,14 @@ def _default_view(code, spec):
     if not show and not hide and not lay:
         return spec
     for s in spec.get("sheets", []):
+        sk = _norm(s.get("key")).upper()
         for c in s.get("columns", []):
             n = _norm(c.get("name")).upper()
             if (show and n not in show) or n in hide:
                 c["xhide"] = True
-            if n in lay:
-                c["cw"], c["al"] = lay[n]
+            got = lay.get(sk + "|" + n) or lay.get(n)   # "<sheet key>|<heading>" first: one tab's own width (route ALL ROUTES)
+            if got:
+                c["cw"], c["al"] = got
     return spec
 
 
@@ -697,14 +724,15 @@ def tiles(s, rows):
             si, oi = _idx(cols, opt["split"]), _idx(cols, opt["one"])
             if si and oi and len({_norm(r[oi[0]]).upper() for r in rs if not _blank(r[oi[0]])}) == 1:
                 parts = sorted({_norm(r[si[0]]) for r in rs if not _blank(r[si[0]])}, key=str.upper)
-                if parts:   # one card, a line per DC: "FRK 906" / "KOL 2,040"
+                if parts:   # one card, a line per DC: "FRK : 906" / "KOL : 2,040"
                     lines, tip = [], []
+                    rest = {a: b for a, b in opt.items() if a not in ("split", "one", "row", "w")}   # the factor "x" (rows already cut)
                     for p in parts:
                         sub = [r for r in rs if _norm(r[si[0]]).upper() == p.upper()]
-                        one = tiles({"columns": cols, "kpi": [[kind, label, pat, arg]]}, sub)
+                        one = tiles({"columns": cols, "kpi": [[kind, label, pat, arg, rest]]}, sub)
                         if one:
                             short = _DC_SHORT.get(p.upper()) or re.sub(r"\s+DC$", "", p, flags=re.I)
-                            lines.append("%s %s" % (short, one[0]["v"]))
+                            lines.append("%s%s%s" % (short, _DC_SEP, one[0]["v"]))
                             tip.append("%s: %s" % (p, one[0]["v"]))
                     if lines:
                         out.append({"l": label, "v": "\n".join(lines), "c": " sm dcs",
@@ -719,6 +747,7 @@ def tiles(s, rows):
             xs = [x for x in (_num(r[ii[0]]) for r in rs) if x is not None]
             base = kind.split("_")[0]
             x = sum(xs) if base == "sum" else (sum(xs) / len(xs) if xs else 0) if base == "avg" else (max(xs) if xs else 0)
+            x *= float(opt.get("x") or 1)   # a factor (route SUMMARY 1-WAY EXPENSE = half the round trip's)
             dp = 1 if base == "avg" and abs(x) < 1000 and x % 1 else 0
             v = ("₹ " if kind.endswith("_inr") else "") + inr(x, dp)
         elif kind == "eq":
@@ -782,7 +811,12 @@ def page_body(body, code):
     # per-DC card (hub picked) shows a line per DC
     one_line = ("#scmm-tiles{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(105px,1fr);overflow-x:auto}"
                 "#scmm-tiles .rs-tile{padding:6px 8px}#scmm-tiles .rs-tile .v{font-size:17px}"
-                "#scmm-tiles .rs-tile.dcs .v{white-space:pre-line;font-size:12.5px;line-height:1.35;padding-top:2px}") \
+                "#scmm-tiles .rs-tile.dcs .v{white-space:pre-line;font-size:12.5px;line-height:1.35;padding-top:2px}"
+                # 24-Dec-2026 (V64150: "fix the rows and columns size"): the table at its set widths (LAYOUT), every row one line high
+                # (width 1px: the table is the sum of its columns - stretched to the page, the spare width went to the HL column)
+                "#wrap table{table-layout:fixed;width:1px!important;min-width:0!important}"
+                "#wrap tbody td{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;height:22px;line-height:22px;"
+                "padding-top:0;padding-bottom:0}") \
         if code in ROUTE_PAGES else ""
     if code.startswith(RS_KRA):   # Retail Support > Y/N (21-Dec-2026): its source line; the page's own Retail Support back link stays
         src = html.escape("Retail Support KRA planned blocks · Snowflake PULSE.RS_KRA_PLANNED_BLOCKS · ")
