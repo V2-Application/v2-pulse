@@ -14,6 +14,7 @@
   var sorts = {}, hides = {}, freezes = {};   // sheet -> [column, "a"|"d"] / {column: 1} / last frozen column (-1 = none)
   var exportable = {};   // sheets with an Export button (spec "export": true)
   var tabOf = {};   // sheet -> the tab it belongs to (spec "tabof": a sheet without a tab button of its own)
+  var subOf = {};   // sheet -> its label in the second row of tabs (spec "sub")
   var groupOf = {};   // sheet -> its group (SM / ASM / FM / LOBM; ALL or "" = the combined sheets)
   var clickOf = {};   // sheet -> spec "click": {row: {sheet, map: {target col: source col}, set: {col: value}, when: {col: value}}, cols: {col: same}}
   var qhdrOf = {}, ckList = {};   // sheet -> spec "qhdr": {qs: col of the entry's questions (chr 30 separated, hidden), ck: checklist col, q0: first answer col}
@@ -492,6 +493,18 @@
       document.getElementById("wrap").innerHTML = '<div class="err">' + esc(e.message) + "</div>";
     });
   }
+  // a tab with sheets under it (spec "tabof" on them, "sub" = the label of each in this row; ROUTE MASTER: MXL / SXL, each with
+  // SUMMARY | ALL ROUTES, 24-Dec-2026): a second row of tabs under the first, for the tab that is open
+  function subRow(key) {
+    var row = document.querySelector(".tabgrp.sub");
+    var top = tabOf[key] || key, kids = Object.keys(tabOf).filter(function (k) { return tabOf[k] === top; });
+    if (!row) return;
+    if (!kids.length) { row.hidden = true; row.innerHTML = ""; return; }
+    row.hidden = false;
+    row.innerHTML = [top].concat(kids).map(function (k) {
+      return '<button type="button" class="tab" data-k="' + esc(k) + '" aria-pressed="' + (k === key) + '">' + esc(subOf[k] || k) + "</button>";
+    }).join("");
+  }
   function pick(key) {
     closePop();
     cur = key; offset = 0;
@@ -501,6 +514,7 @@
     history.replaceState(null, "", location.pathname + "?" + p.toString());
     var bs = document.querySelectorAll(".tab[data-k]");
     for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", String(bs[i].getAttribute("data-k") === (tabOf[key] || key)));
+    subRow(key);
     var lr = document.querySelector(".tabgrp.lvl"); if (lr) lr.hidden = !levelable[key];
     var g = groupOf[key] || "", rowsEl = document.querySelectorAll(".tabgrp.det");
     for (var j = 0; j < rowsEl.length; j++) {
@@ -956,7 +970,8 @@
       html += "</div>";
     });
     expBook = !!meta.xlsx;
-    meta.sheets.forEach(function (s) { groupOf[s.key] = s.group || ""; if (s.tabof) tabOf[s.key] = s.tabof; if (s.export) exportable[s.key] = 1; if (s.levels) levelable[s.key] = 1; if (s.click) clickOf[s.key] = s.click; if (s.qhdr) qhdrOf[s.key] = s.qhdr; });
+    if (meta.sheets.some(function (s) { return s.tabof; })) html += '<div class="tabgrp sub" hidden></div>';   // subRow() fills it
+    meta.sheets.forEach(function (s) { groupOf[s.key] = s.group || ""; if (s.tabof) tabOf[s.key] = s.tabof; if (s.sub) subOf[s.key] = s.sub; if (s.export) exportable[s.key] = 1; if (s.levels) levelable[s.key] = 1; if (s.click) clickOf[s.key] = s.click; if (s.qhdr) qhdrOf[s.key] = s.qhdr; });
     if (Object.keys(levelable).length) html += '<div class="tabgrp lvl" hidden><b>View</b>' + LVLS.map(function (v) {
       return '<button type="button" class="tab" data-l="' + v + '" aria-pressed="' + (v === lvl) + '">' + (v ? v + " WISE" : "STORE WISE") + "</button>";
     }).join("") + "</div>";
