@@ -987,7 +987,7 @@ def scm_vehicle_master_page():
     resp = with_assist(os.path.join(os.path.dirname(__file__), "rsmp", "index.html"))
     body = (resp.body.decode("utf-8").replace("/api/v1/hr-manpower-plan", "/api/v1/scm-vehicle-master")
             .replace("Hierarchy Tracker - Manpower Plan", "All Vehicle Master Report")
-            .replace("BGT vs ACT vs EXCESS per role · territory / zone / cluster / store · ", "Logistics vehicle master · V2 MASTER-RDC / V2 MASTER-HUB · ")
+            .replace("BGT vs ACT vs EXCESS per role · territory / zone / cluster / store · ", "Logistics vehicle master · VEHICLE ONLINE PAPER MASTER REPORT-2026 · V2 MASTER · ")
             .replace("custom:retailsupport|Retail Support", "dept:WAREHOUSE|SCM")
             .replace("<body ", "<body data-colpick ", 1)   # 17-Dec-2026: the "Columns" picker (show / hide columns), as every SCM master
             .replace("/reports?tree=custom:retailsupport\">Back to Retail Support", "/reports?tree=dept:WAREHOUSE\">Back to SCM")

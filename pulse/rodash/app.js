@@ -246,7 +246,7 @@
   var PARTS = { "/api/v1/retail-ops-dashboard/cart": "cart", "/api/v1/retail-ops-dashboard/ssn": "ssn", "/api/v1/retail-ops-dashboard/prd0005": "prd0005",
                 "/api/v1/retail-ops-dashboard/joined": "joined", "/api/v1/retail-ops-dashboard/stock": "stock", "/api/v1/retail-ops-dashboard/v01": "v01", "/api/v1/retail-ops-dashboard/cctv": "cctv", "/api/v1/retail-ops-dashboard/cctvm": "cctvm",
                 "/api/v1/retail-ops-dashboard/trf0617": "trf0617",
-                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts", "/api/v1/retail-ops-dashboard/sdress": "sdress", "/api/v1/retail-ops-dashboard/sdressm": "sdressm", "/api/v1/retail-ops-dashboard/bci": "bci", "/api/v1/retail-ops-dashboard/miss": "miss" };
+                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts", "/api/v1/retail-ops-dashboard/sdress": "sdress", "/api/v1/retail-ops-dashboard/sdressm": "sdressm", "/api/v1/retail-ops-dashboard/bci": "bci", "/api/v1/retail-ops-dashboard/miss": "miss", "/api/v1/retail-ops-dashboard/cmv": "cmv" };
   function vrows(c) {
     if (c.__rows) return c.__rows;
     setTimeout(function () { if (c.__rows) c.__rows.catch(function () { c.__rows = null; }); }, 0);
@@ -777,6 +777,9 @@
     // 23-Dec-2026: MERCHANDISE ISSUES (Karma All Issues of B&M SUPPORT, PULSE.KISS_ISSUES; report /merch-issues-report), TD and MTD
     [324, "INVENTORY", "MERCHANDISE ISSUES", "MERCHANDISE ISSUES", "TD", "T2", "MERCHANDISE ISSUES", "ZONE WISE"],
     [325, "INVENTORY", "MERCHANDISE ISSUES", "MERCHANDISE ISSUES", "MTD", "T2", "MERCHANDISE ISSUES", "ZONE WISE"],
+    // 24-Dec-2026: CM VISIT STORE (Karma CM VISIT CHECKLIST DAY 1 / DAY 2, PULSE.V_CM_VISIT; report /ro-card/cmv), TD and MTD
+    [326, "STORE VISIT", "CM VISIT", "CM VISIT STORE", "TD", "T2", "CM VISIT STORE", "ZONE WISE"],
+    [327, "STORE VISIT", "CM VISIT", "CM VISIT STORE", "MTD", "T2", "CM VISIT STORE", "ZONE WISE"],
     [306, "MANPOWER & PRODUCTIVITY", "MANPOWER", "SHORTAGE", "TD", "T2", "MANPOWER SHORTAGE", "TOTAL"],
     [309, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "TD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
     [310, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "MTD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
@@ -1181,6 +1184,7 @@
     if (q === "STAFF DRESS") return { k: "sdress", per: per };
     if (q === "BARCODE ISSUE") return { k: "bci", per: per };
     if (q === "MERCHANDISE ISSUES") return { k: "miss", per: per };
+    if (q === "CM VISIT STORE") return { k: "cmv", per: per };
     var hg = /^MANPOWER (SHORT \/ EXCESS|SHORTAGE|JOINED|SEPARATED)$/.exec(q);
     if (hg) return { k: "hrgrp", what: hg[1] === "SHORT / EXCESS" ? "VACANT" : hg[1], per: per };
     if (q === "L7D-HIGH STR C-ART") return { k: "cstr", per: "L7D" };
@@ -1239,6 +1243,7 @@
       case "mclose": case "score": return ["ZONE", "CLUSTER", "STATE", "STORE"];
       case "sdress": return ["ZONE", "STATE", "CLUSTER", "STORE"];
       case "bci": return ["ZONE", "STATE", "CLUSTER", "STORE"];
+      case "cmv": return ["ZONE", "STATE", "CLUSTER", "STORE"];
       case "miss": return ["ZONE", "STATE", "CLUSTER", "STORE", "SUB CAT"];   // 23-Dec-2026 (user): SUB CAT tab after STORE
       case "v02": return ["ZONE", "STATE", "CLUSTER", "SSN", "STORE"];
       case "mgrsc": return ["ROLE", "MANAGER", "ZONE", "CLUSTER", "STATE"];
@@ -1400,6 +1405,45 @@
         note: (o.per === "TD" ? "TD " + day : "MTD: the 1st of the month to " + day) + ": Karma issues raised to B&M SUPPORT (Central > KARMA > All Issues, " +
               "Karma copy daily ~04:00 IST, so TD = the copy's latest day), by their status now. OVERAGED = pending / in progress and older than 2 days. " +
               "ACH % = completed / raised. SUB CAT = the issue's sub-category in Karma. Active stores only (issues raised by a non-store code are in the report as NON-STORE)." });
+    });
+  }
+  // 24-Dec-2026 CM VISIT STORE: the retail app Karma checklists CM VISIT CHECKLIST DAY 1 / DAY 2 (the cluster manager at a store: DAY 1,
+  // then DAY 2 there the next day; Karma copy daily, TD = its latest day, MTD = the 1st to TD). Every active store of the scope is in STORES;
+  // VISITED = stores with a DAY 1 or DAY 2 checklist; CMS = e-codes that filled one; clusters not visited = clusters in scope with no
+  // visited store; DAY 2 DONE % = DAY 1 visits with their DAY 2 (same store, same e-code, within 2 days); score % = marks / max marks.
+  // Same figures as the CM VISIT STORE report (/ro-card/cmv, rocards.py).
+  function kCmv(o, L, done) {
+    var P = o.per === "TD" ? "TD_" : "MTD_", F = ["V", "D1", "D2", "P", "M1", "X1", "M2", "X2"];
+    var pick = function (s) {
+      var r = {}; F.forEach(function (f) { r[f] = n(s[P + f]) || 0; });
+      String(s[P + "E"] || "").split(",").forEach(function (e) { e = up(e); if (e) r["E:" + e] = 1; });
+      return r;
+    };
+    function cms(q) { return Object.keys(q || {}).filter(function (k) { return k.indexOf("E:") === 0; }).length; }
+    function sc(m, x) { return dv(m, x); }
+    return Promise.all([storeAgg("/api/v1/retail-ops-dashboard/cmv", pick, L), storeCount(L), storeAgg("/api/v1/retail-ops-dashboard/cmv", pick, "CLUSTER"), storeCount("CLUSTER")]).then(function (a) {
+      var v = a[0], t = v.tot, cnt = a[1], ST = cnt.tot, day = v.date ? String(v.date).slice(0, 10) : "";
+      var clv = a[2].rows.filter(function (r) { return (r[1].V || 0) > 0; }).length, CL = Object.keys(a[3].by).length;
+      var got = {}; v.rows.forEach(function (r) { got[r[0]] = r[1]; });
+      var keys = Object.keys(cnt.by).sort(function (x, y) { return x.localeCompare(y, "en", { numeric: true }); });
+      var rows = keys.map(function (k) { var q = got[k] || {}, s = cnt.by[k] || 0;
+        return [k, [s, q.V || 0, dv(q.V, s), q.D1 || 0, q.D2 || 0, dv(q.P, q.D1), cms(q), sc(q.M1, q.X1), sc(q.M2, q.X2)]]; });
+      if (L === "STORE") rows.sort(function (x, y) { return (y[1][1] - x[1][1]) || x[0].localeCompare(y[0], "en", { numeric: true }); });
+      return done({
+        tiles: [["ACTIVE STORES", ST, "n"], ["STORES VISITED", t.V || 0, "n"], ["VISIT %", dv(t.V, ST), "p"], ["CMS VISITING", cms(t), "n"],
+                ["CLUSTERS", CL, "n"], ["CLUSTERS NOT VISITED", Math.max(0, CL - clv), "n"],
+                ["DAY 1 CHECKLISTS", t.D1 || 0, "n"], ["DAY 2 CHECKLISTS", t.D2 || 0, "n"], ["DAY 2 DONE %", dv(t.P, t.D1), "p"],
+                ["DAY 1 SCORE %", sc(t.M1, t.X1), "p"], ["DAY 2 SCORE %", sc(t.M2, t.X2), "p"]],
+        ach: dv(t.V, ST),
+        head: ["STORES", "VISITED", "VISIT %", "DAY 1", "DAY 2", "DAY 2 DONE %", "CMS", "DAY 1 SCORE %", "DAY 2 SCORE %"],
+        kinds: ["n", "n", "p", "n", "n", "p", "n", "p", "p"],
+        rows: rows,
+        page: "/ro-card/cmv?sheet=" + (L === "STORE" ? "STORE" : L === "CLUSTER" ? "CLUSTER" : "ZONE"),
+        note: (o.per === "TD" ? "TD " + day : "MTD: the 1st of the month to " + day) + ": retail app Karma checklists CM VISIT CHECKLIST DAY 1 / DAY 2, filled by the " +
+              "cluster manager at the store visited (DAY 1, then DAY 2 there the next day); Karma copy daily, so TD = its latest day. Visited = active stores in scope " +
+              "with a DAY 1 or DAY 2 checklist (the store code typed in the checklist); CMS = e-codes that filled one; clusters not visited = clusters in scope " +
+              "with no store visited. DAY 2 DONE % = DAY 1 visits with their DAY 2 (same store, same e-code, within 2 days). Score % = marks given / max marks " +
+              "(DAY 1 out of 131, DAY 2 out of 175)." });
     });
   }
   // ── 08-Dec-2026 sale cards (RXL, last year = same weekday, 364 days back)
@@ -1913,6 +1957,7 @@
     if (o.k === "sdress") return kDressAll(o, L, done);
     if (o.k === "bci") return kBci(o, L, done);
     if (o.k === "miss") return kMiss(o, L, done);
+    if (o.k === "cmv") return kCmv(o, L, done);
     if (o.k === "cctv_old") {
       if (o.month) return Promise.resolve(done({ pending: "CCTV C-grade month wise: the CCTV report keeps the current month only (weekly grades), so month-on-month counts are not available yet." }));
       return load(cardOf("cctv"), "ZONE").then(function (m) {

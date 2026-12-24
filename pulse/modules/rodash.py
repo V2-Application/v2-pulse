@@ -194,8 +194,24 @@ SQL["miss"] = ("upper(trim(C004))", "with m as (select max(try_to_date(C002, 'DD
                                     " select upper(trim(C004)) ST, coalesce(nullif(upper(trim(C011)), ''), '(BLANK)') SC, to_varchar(max(m.L)) L, " + ", ".join(
     "count_if(D = m.L and %s) TD_%s, count_if(%s) MTD_%s" % (c, f, c, f) for f, c in _MISS_F) +
     " from t, m where D between date_trunc('month', m.L) and m.L and %s group by 1, 2")   # 23-Dec-2026: a row per store and SUB CAT (card tab)
+# 24-Dec-2026 CM VISIT STORE card (+ report rocards "cmv", HO > CM VISIT): retail app Karma checklists CM VISIT CHECKLIST DAY 1 / DAY 2
+# (the cluster manager at a store: DAY 1, then DAY 2 there the next day), PULSE.V_CM_VISIT (snowflake/cm-visit; Karma copy daily).
+# TD = the copy's latest day, MTD = the 1st to TD. Per store and period: V visited (any checklist), D1 / D2 checklists, P = DAY 1 with its
+# DAY 2, M1 / X1 and M2 / X2 = marks got / max marks of DAY 1 and DAY 2, E = the e-codes that visited (comma list, the card counts CMs).
+# LD / LE / LN = the store's last visit this month and who made it (store sheet of the report).
+CMV = "V2RETAIL.PULSE.V_CM_VISIT"
+_CMV_F = [("D1", "count_if(DAY_NO = 1%s)"), ("D2", "count_if(DAY_NO = 2%s)"), ("P", "count_if(DAY_NO = 1 and HAS_D2%s)"),
+          ("M1", "sum(iff(DAY_NO = 1%s, MARKS, 0))"), ("X1", "sum(iff(DAY_NO = 1%s, MAX_MARKS, 0))"),
+          ("M2", "sum(iff(DAY_NO = 2%s, MARKS, 0))"), ("X2", "sum(iff(DAY_NO = 2%s, MAX_MARKS, 0))")]
+SQL["cmv"] = ("ST_CD", "with m as (select max(REPORT_DATE) L from " + CMV + " where REPORT_DATE <= convert_timezone('Asia/Kolkata', current_timestamp())::date)"
+                       " select ST_CD, to_varchar(max(m.L)) L, " + ", ".join(
+    (c % " and REPORT_DATE = m.L") + " TD_" + f + ", " + (c % "") + " MTD_" + f for f, c in _CMV_F) +
+    ", iff(count_if(REPORT_DATE = m.L) > 0, 1, 0) TD_V, 1 MTD_V,"
+    " listagg(distinct iff(REPORT_DATE = m.L, ECODE, null), ',') TD_E, listagg(distinct ECODE, ',') MTD_E,"
+    " to_varchar(max(REPORT_DATE)) LD, max_by(ECODE, SUBMITTED_AT_IST) LE, max_by(EMP_NAME, SUBMITTED_AT_IST) LN"
+    " from " + CMV + ", m where ST_CD is not null and REPORT_DATE between date_trunc('month', m.L) and m.L and %s group by ST_CD")
 SQL["active"] = ("upper(trim(ST_CD))","select upper(trim(ST_CD)) ST, max(upper(trim(ST_STATUS))) S from " + STM + " where %s group by 1")
-KEYS = {"sdressm": "ST", "miss": "ST", "bci": "STORE_CODE", "sdress": "ST_CD", "trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
+KEYS = {"cmv": "ST_CD", "sdressm": "ST", "miss": "ST", "bci": "STORE_CODE", "sdress": "ST_CD", "trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
 ACCESS = {"mrst": (MRST, "MRST one liner"), "cart": (CART, "C-article report"), "trf0617": (CART, "C-article report"), "cstr": (CART, "C-article report"), "ssn": (HERO, "hero sales report"),
           "prd0005": (PRD5, "store 0005 PRD report"), "grts": (PRD5, "store 0005 PRD report"), "joined": (EMP, "HR employee master"), "stock": (INV, "MIS stock report"),
           "v01": (V01, "V01 pending report"), "v02": (INV, "MIS stock report"), "v02s": (INV, "MIS stock report")}

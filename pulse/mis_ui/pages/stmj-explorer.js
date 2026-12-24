@@ -4769,6 +4769,9 @@
       // 07-Dec-2026 (user: report in the GEN-ART-DESC popup stayed on "Loading rows..." until a filter was touched - the server
       // had answered in 6 s): if the answer is lost (no reply in 60 s) or drawing it throws, ask again once by itself
       var dog = setTimeout(function () { if (my === dseq && D.loading && ctx.alive() && !D.retried) { D.retried = true; console.warn("[sx] rows: no answer in 60 s - asking again"); loadDetail(st.page); } }, 60000);
+      // P.totalsNow (opt-in, 24-Dec-2026): TOTAL / SUB TOTAL are asked together with the page, not after it
+      var totNow = P.totalRows && P.totalsNow ? M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() }) : null;
+      if (totNow) totNow.catch(function () { /* handled below, once the rows are in */ });
       return M.post(API + "/rows", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), sort: sortKey(), desc: st.desc, page: st.page, limit: D.limit, group_by: gbyKeys() }).then(function (r) {
         clearTimeout(dog);
         if (my !== dseq || !ctx.alive()) return;
@@ -4780,7 +4783,7 @@
         if (lxc.length) (r.rows || []).forEach(function (x) { lxc.forEach(function (c) { if (x.d && Number(x.d[c]) === 0) x.d[c] = null; }); });
         D.dims = r.dims; D.rows = r.rows; D.total = r.total; D.page = r.page; D.ms = r.ms; D.loading = false; drawDetail();
         // TOTAL / SUB TOTAL rows (17-Nov-2026, P.totalRows): every row of the report / the rows the filters leave
-        if (P.totalRows) M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() }).then(function (tt) {
+        if (P.totalRows) (totNow || M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() })).then(function (tt) {
           if (my !== dseq || !ctx.alive()) return;
           D.tot = { grand: slotVals(tt.grand || {}), sub: slotVals(tt.sub || {}), filtered: !!tt.filtered }; drawDetail();
           // P.extraTotals (opt-in, 14-Dec-2026, DAY-WISE-RXL template: CO-LEVEL, MTD-OLD-ST, MTD-NEW-ST): more summary rows on top,
@@ -9778,20 +9781,20 @@
       return t;
     }
     function nm() { return (rk().split(".").pop() || "snowflake table").toUpperCase(); }
-    function picRow(d) { return { GEN_ART: String(d.GEN_ART_NUMBER || "").trim(), GEN_ART_DESC: d.GEN_ART_DESC, NEW_COLOR_CODE: String(d.NEW_COLOR_CODE || "").trim(), ST: d.PIC_STATUS }; }
+    function picRow(d) { return { GEN_ART: String(d.GEN_ART_NUMBER || "").trim(), GEN_ART_DESC: d.GEN_ART_DESC, NEW_COLOR_CODE: String(d.NEW_COLOR_CODE || "").trim() }; }
     var P = Object.assign({}, SHARED, {
       short: "Snowflake table", wideDims: [], storeAttrH: [], storePill: "Levels", prodPill: "Levels",
       grain: "report", allName: "all rows", rowLabel: "Rows",
-      gbyNames: {}, sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""], dimNames: { PIC_URL: "PIC URL", PIC_STATUS: "PIC STATUS" },
+      gbyNames: {}, sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""], dimNames: { PIC_URL: "PIC URL", CO_HV_STATUS: "CO-H/V TD, 7D,30D" },
       notBuilt: "This Snowflake table / view could not be read.",
       sub: "A Snowflake table / view added in CENTRAL-REPORTS, as a MIS explorer: Detail = its rows; Tree = drill down by its text columns with subtotals of the number columns.",
       searchPh: "Jump to a value…",
       // 23-Dec-2026 (Nikhil: "add one column after CLR, that is the pic column as in the DC report; no hyperlink on CLR"): on an added
       // table with the generic and the new colour code the server adds PIC_URL - "P" opens the photo popup of the row's generic x
-      // colour (all its old codes, then the new one), red / yellow / default by what the popup will show
-      dimAfter: { PIC_URL: "NEW_COLOR_CODE" }, dimW: { PIC_URL: 46 }, filterAs: PICF.filterAs, filterFmt: PICF.filterFmt, linkCols: { PIC_URL: "P" },
+      // colour (all its old codes, then the new one). 24-Dec-2026 (Nikhil: "just a normal hyperlink, normal filter"): no photo colours
+      // CO_HV_STATUS (24-Dec-2026, Nikhil: DC Generic's CO-H/V "after CLR"): the company's H/V status of the row's generic x colour
+      dimAfter: { PIC_URL: "NEW_COLOR_CODE", CO_HV_STATUS: "NEW_COLOR_CODE" }, dimW: { PIC_URL: 46, CO_HV_STATUS: 52 }, linkCols: { PIC_URL: "P" }, totalsNow: true,
       picOpen: function (d) { picShow("/api/v1/mis/dc-gen", picRow(d), null); },
-      picPaint: function (a, d) { picPaint(a, picRow(d)); },
       tileKeys: ["As of", "Rows"],
       tiles: function (v, ready, name) {
         return [asOfTile(ready, "last change of the table in Snowflake"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: name }];

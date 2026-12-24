@@ -35,6 +35,8 @@ JOBS = [  # code, name, schedule
     # 18-Dec-2026: Loss Prevention was added and taken out again the same day (raw cells hold passwords / Aadhaar)
     # 23-Dec-2026: GREEN / YELLOW / RED of the photo links in DC Generic and T_ST_MJ_GEN_CLR (pulse/modules/mis_article_photo.py)
     ("pic_status_refresh", "Article photos: which generic x colour has a photo (PIC URL colours and filter)", "daily:22:30"),
+    # 24-Dec-2026: does nothing unless PULSE_FAST_COPY names a table (pulse/modules/mis_fast_copy.py)
+    ("mis_fast_copy", "MIS fast copy: copy the tables in PULSE_FAST_COPY to this server after each load", "every:10m"),
     ("share_auto_sync", "Project share: file new share sheets as reports in their library folders", "every:60m"),
 ]
 
