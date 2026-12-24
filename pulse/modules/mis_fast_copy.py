@@ -1,0 +1,384 @@
+"""FAST COPY (24-Dec-2026, Nikhil: "how will we get the data instantly on page load or column filter"): a copy of an added
+Snowflake table (mis_sf_table) in a DuckDB file on the server, so a page or filter need not go to Snowflake. Trial on
+T_ST_MJ_GEN_CLR (1.83 crore rows): a store filter 0.03 - 0.05 s, was 1.2 - 2.8 s, with the same figures.
+
+OFF unless PULSE_FAST_COPY names the tables, e.g. PULSE_FAST_COPY=REPORTING.T_ST_MJ_GEN_CLR (comma separated).
+PULSE_FAST_COPY_DIR = where the files are; PULSE_FAST_COPY_MEMORY / _THREADS = the most one server process may use.
+
+  refresh()  worker job mis_fast_copy (or by hand: python -m pulse.modules.mis_fast_copy): table changed -> download, build a
+             new file, swap the pointer <table>.json. The file in use is never written to.
+  reader()   wraps the explorer's read(). The copy answers only when it is certain to give Snowflake's answer: it was made
+             from the table as it is now (and the area table of the PSF totals), the query reads nothing else, and every function in
+             it is in _FUNCS. Anything else, and any error, goes to Snowflake as before.
+"""
+import datetime
+import json
+import logging
+import os
+import pathlib
+import re
+import shutil
+import threading
+import time
+
+from ..config import settings
+
+log = logging.getLogger("pulse.fastcopy")
+CHECK_S, STALE_S = 300, 900     # the versions in Snowflake are read again after 5 min; older than 15 min = not trusted
+SETTLE_MIN = 5                  # a table changed in the last minutes may still be loading
+MIN_FREE_GB = 20
+T = "fast_t"
+_MACROS = ("iff(a, b, d) AS CASE WHEN a THEN b ELSE d END", "nvl(a, b) AS COALESCE(a, b)", "to_varchar(a) AS CAST(a AS VARCHAR)",
+           "greatest_ignore_nulls(a, b) AS GREATEST(a, b)", "least_ignore_nulls(a, b) AS LEAST(a, b)")
+# functions (and words that may stand before a bracket) with the same meaning in both; CEIL / FLOOR(x, n), GREATEST, LISTAGG,
+# DATE functions ... are not: such a query goes to Snowflake
+_FUNCS = {"IFF", "NVL", "COALESCE", "NULLIF", "TO_VARCHAR", "TRIM", "UPPER", "COUNT", "SUM", "MIN", "MAX", "AVG", "ANY_VALUE", "ABS", "ROUND",
+          "POWER", "SQRT", "MOD", "CAST", "DAY", "DATEADD", "GROUPING", "GREATEST_IGNORE_NULLS", "LEAST_IGNORE_NULLS",
+          "SELECT", "FROM", "WHERE", "IN", "AND", "OR", "NOT", "AS", "BY", "SETS", "OVER", "ON", "ALL", "THEN", "ELSE", "WHEN", "DISTINCT", "BETWEEN"}
+_LOCK = threading.Lock()
+_OPEN: dict = {}                # slug -> {"mtime", "seen", "info", "conn"}
+_SIG: dict = {}                 # slug -> {"at", "sig", "busy"}
+
+
+def names() -> set:
+    """The tables switched on, as 'SCHEMA.NAME'."""
+    return {".".join(x.strip().upper().split(".")[-2:]) for x in str(settings().fast_copy or "").split(",") if x.strip()}
+
+
+def enabled(name: str) -> bool:
+    return ".".join(name.upper().split(".")[-2:]) in names()
+
+
+def _dir() -> pathlib.Path:
+    return pathlib.Path(settings().fast_copy_dir)
+
+
+def _slug(name):
+    return ".".join(name.split(".")[-2:]).lower()
+
+
+# ── the SQL ──
+def _duck(sql):
+    """Snowflake's spelling -> DuckDB's, for the few things the explorers write differently."""
+    q = re.sub(r"::FLOAT\b", "::DOUBLE", sql)
+    return re.sub(r"DATEADD\(DAY, (-?\d+), (\w+)\)", r"(\2 + INTERVAL (\1) DAY)", q)
+
+
+def translate(sql, params, spec, info):
+    """The query on the copy, or None when it has to go to Snowflake."""
+    if spec["src"] not in sql:
+        return None
+    q = sql.replace(spec["full"], T).replace(spec["src"], T)
+    bare = re.sub(r"'(?:[^']|'')*'", "''", q)
+    if "V2RETAIL" in bare.upper() or "%" in bare.replace("%s", ""):
+        return None
+    fns = {f.upper() for f in re.findall(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(", re.sub(r'"[^"]*"', '""', bare))}
+    if fns - _FUNCS:
+        return None
+    if re.search(r"TO_VARCHAR\([^()]*,", bare) or any(re.search(r'TO_VARCHAR\("?%s"?\)' % re.escape(c), bare) for c in info["stamps"]):
+        return None             # a date format / a time as text is written differently
+    if len(re.findall("%s", q)) != len(params or []) or (re.search(r"LIKE\b", bare.upper()) and any("\\" in str(p) for p in params or [])):
+        return None
+    if spec["full"] in sql and not info.get("area"):
+        return None
+    # TRIM on a column without outer spaces only keeps DuckDB from skipping the other stores' blocks
+    trimmed = set(info["trimmed"])
+    q = re.sub(r'TRIM\(TO_VARCHAR\("(\w+)"\)\) IN \(', lambda m: f'"{m.group(1)}" IN (' if m.group(1) in trimmed else m.group(0), q)
+    return _duck(q).replace("%s", "?")
+
+
+# ── reading ──
+def _connect(path, read_only, memory=None, threads=None):
+    import duckdb
+    s = settings()
+    c = duckdb.connect(str(path), read_only=read_only)
+    c.execute(f"SET memory_limit='{memory or s.fast_copy_memory}'")
+    c.execute(f"SET threads={int(threads or s.fast_copy_threads)}")
+    return c
+
+
+def _current(name):
+    """{"info", "conn"} of the newest finished copy, or None. The pointer is looked at every 5 seconds."""
+    k, p = _slug(name), _dir() / f"{_slug(name)}.json"
+    with _LOCK:
+        cur = _OPEN.get(k)
+        if cur and time.time() - cur["seen"] < 5:
+            return cur if cur["conn"] else None
+        try:
+            mt = p.stat().st_mtime_ns
+        except OSError:
+            _OPEN[k] = {"mtime": 0, "seen": time.time(), "info": None, "conn": None}
+            return None
+        if cur and cur["mtime"] == mt:
+            cur["seen"] = time.time()
+            return cur if cur["conn"] else None
+        info, conn = None, None
+        try:
+            info = json.loads(p.read_text(encoding="utf-8"))
+            conn = _connect(_dir() / info["file"], True)
+            conn.execute("SET enable_external_access=false")
+        except Exception as e:   # noqa: BLE001 - Snowflake answers instead
+            log.warning("fast copy of %s cannot be opened: %s", name, str(e)[:300])
+            conn = None
+        _OPEN[k] = {"mtime": mt, "seen": time.time(), "info": info, "conn": conn}   # queries still running keep the old one
+        return _OPEN[k] if conn else None
+
+
+def _others(spec):
+    """The other tables a copy is made from: the area table, the snapshots of a joined column (spec "more")."""
+    return [x for x in [spec["area"], *(spec.get("more") or [])] if x]
+
+
+def signature(read, name, others=()):
+    """{table: its last change} in Snowflake + "_age" (minutes since the newest change)."""
+    tabs = [name, *others]
+    ors = " OR ".join(["(TABLE_SCHEMA = %s AND TABLE_NAME = %s)"] * len(tabs))
+    _n, rows = read("SELECT TABLE_SCHEMA || '.' || TABLE_NAME, TO_VARCHAR(LAST_ALTERED), DATEDIFF(MINUTE, LAST_ALTERED, CURRENT_TIMESTAMP())"
+                    f" FROM V2RETAIL.INFORMATION_SCHEMA.TABLES WHERE {ors}", [p for t in tabs for p in t.split(".")[-2:]])
+    if len(rows) != len(tabs):
+        raise RuntimeError("table not found: " + ", ".join(tabs))
+    return {r[0]: str(r[1]) for r in rows}, min(int(r[2]) for r in rows)
+
+
+def _live_sig(read, name, others):
+    """The versions in Snowflake as last read; read again in a thread. None until known."""
+    k = _slug(name)
+    with _LOCK:
+        s = _SIG.setdefault(k, {"at": 0.0, "sig": None, "busy": False})
+        age = time.time() - s["at"]
+        go = age > CHECK_S and not s["busy"]
+        if go:
+            s["busy"] = True
+
+    def look():
+        try:
+            s["sig"], _age = signature(read, name, others)
+            s["at"] = time.time()
+        except Exception as e:   # noqa: BLE001 - not known = not trusted
+            log.warning("fast copy: version of %s not read: %s", name, str(e)[:200])
+        finally:
+            s["busy"] = False
+    if go:
+        threading.Thread(target=look, name="fast-copy-sig", daemon=True).start()
+    return s["sig"] if age <= STALE_S else None
+
+
+def prime(ex, name, read):
+    """At start-up: open the copy and read the versions, so the first visitor already gets it."""
+    if enabled(name) and _current(name):
+        _live_sig(read, name, _others(ex.fast_spec))
+
+
+_TL = threading.local()
+
+
+def answered_by():
+    """Where this thread's last read came from, for the page's footer: {"name", "at" (the copy's data time, IST)}."""
+    return getattr(_TL, "by", None)
+
+
+def _ist(stamp):
+    """'2026-12-23 16:50:04.408 -0800' -> '24-Dec 06:20 IST'."""
+    try:
+        t = datetime.datetime.strptime(re.sub(r"\.\d+", "", str(stamp)), "%Y-%m-%d %H:%M:%S %z")
+        return t.astimezone(datetime.timezone(datetime.timedelta(minutes=330))).strftime("%d-%b %H:%M IST")
+    except ValueError:
+        return None
+
+
+def reader(ex, name, read):
+    """The explorer's read(sql, params): from the copy when it can answer, else from Snowflake."""
+    def fast(sql, params=None):
+        _TL.by = {"name": "Snowflake", "at": None}
+        if enabled(name):
+            try:
+                got = _answer(ex, name, read, sql, params)
+            except Exception as e:   # noqa: BLE001 - never a broken page because of the copy
+                log.warning("fast copy of %s: Snowflake answers instead (%s)", name, str(e)[:300])
+                got = None
+            if got is not None:
+                cur = _OPEN.get(_slug(name)) or {}
+                _TL.by = {"name": "DuckDB", "at": _ist((cur.get("info") or {}).get("build_id"))}
+                return got
+        return read(sql, params)
+    return fast
+
+
+def _answer(ex, name, read, sql, params):
+    if ex.fast_spec.get("joined"):   # the copy has the joined column itself
+        sql = sql.replace(ex.fast_spec["joined"], ex.fast_spec["src"])
+    if ex.fast_spec["src"] not in sql:
+        return None
+    cur = _current(name)
+    if not cur:
+        return None
+    info = cur["info"]
+    live = _live_sig(read, name, _others(ex.fast_spec))
+    if live != info["sig"] or str(ex.meta_fn(False)["ready"]["build_id"]) != info["build_id"]:
+        return None
+    q = translate(sql, params, ex.fast_spec, info)
+    if q is None:
+        return None
+    c = cur["conn"].cursor()
+    try:
+        c.execute("SET late_materialization_max_rows=1000")   # find a page's 200 rows first, then read their columns
+        c.execute(f"SET TimeZone='{info['tz']}'")             # times as Snowflake's session gives them
+        c.execute(q, list(params or []))
+        return [d[0] for d in c.description], c.fetchall()
+    finally:
+        c.close()
+
+
+# ── building ──
+def _download(cur, sql, folder, workers=6):
+    """The query's result as parquet files, one per result batch."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    folder.mkdir(parents=True)
+    cur.execute(sql)
+    batches = cur.get_result_batches()
+
+    def typ(t):   # a batch's number type depends on its own values: one type for all
+        return pa.int64() if pa.types.is_integer(t) else pa.float64() if pa.types.is_decimal(t) or pa.types.is_floating(t) else t
+
+    def one(i):
+        tb = batches[i].to_arrow()
+        if not tb.num_rows:
+            return 0
+        tb = tb.cast(pa.schema([pa.field(f.name, typ(f.type)) for f in tb.schema]))
+        pq.write_table(tb, folder / f"{i:06d}.parquet", compression="zstd")
+        return tb.num_rows
+    n = 0
+    with ThreadPoolExecutor(workers) as tp:
+        for i, k in enumerate(tp.map(one, range(len(batches))), 1):
+            n += k
+            _STATE["at"] = f"{folder.name}: {i} of {len(batches)} parts downloaded"
+    return n
+
+
+def build(ex, name, read, connect, where="", force=False):
+    """Download the table and make its copy, then point the servers to it. `where` is for tests only."""
+    spec, slug, d = ex.fast_spec, _slug(name), _dir()
+    sig, age = signature(read, name, _others(spec))
+    old = {}
+    try:
+        old = json.loads((d / f"{slug}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    if not force and old.get("sig") == sig and (d / str(old.get("file"))).exists():
+        return {"table": name, "up_to_date": True}
+    if not force and age < SETTLE_MIN:
+        return {"table": name, "waiting": f"changed {age} min ago"}
+    d.mkdir(parents=True, exist_ok=True)
+    free = shutil.disk_usage(d).free / 1e9
+    if free < MIN_FREE_GB:
+        raise RuntimeError(f"only {free:.0f} GB free in {d} - {MIN_FREE_GB} GB needed")
+    t0, work = time.time(), d / f"{slug}.work"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir()
+    file = f"{slug}.{time.time_ns()}.duckdb"
+    try:
+        conn = connect(compute=True)
+        try:
+            tz = conn.cursor().execute("SHOW PARAMETERS LIKE 'TIMEZONE' IN SESSION").fetchall()[0][1]
+            if not re.match(r"^[A-Za-z_/+\-0-9]+$", tz):
+                raise RuntimeError(f"unexpected time zone {tz!r}")
+            n = _download(conn.cursor(), (spec.get("main") or f"SELECT * FROM {spec['base']}") + where, work / "main")
+            if spec["area"]:
+                _download(conn.cursor(), f'SELECT ST_CD, MAJ_CAT, "L7D TTL-AREA", "L30D TTL-AREA", "MTD TTL-AREA" FROM {spec["area"]}', work / "area")
+        finally:
+            conn.close()
+        if not n:
+            raise RuntimeError(f"{name} is empty")
+        t1 = time.time()
+        _STATE["at"] = "building the copy"
+        c = _connect(d / file, False)
+        try:
+            c.execute(f"SET temp_directory='{(work / 'tmp').as_posix()}'")
+            c.execute("SET preserve_insertion_order=false")
+            for m in _MACROS:
+                c.execute("CREATE MACRO " + m)   # kept in the file: every reader's cursor sees them
+            c.execute(f"CREATE TEMP VIEW fc_main AS SELECT * FROM read_parquet('{(work / 'main').as_posix()}/*.parquet')")
+            q = spec["full"].replace(spec["base"], "fc_main")
+            if spec["area"]:
+                c.execute(f"CREATE TEMP VIEW fc_area AS SELECT * FROM read_parquet('{(work / 'area').as_posix()}/*.parquet')")
+                q = q.replace(spec["area"], "fc_area")
+            order = [x for x in ("ST_CD", "MAJ_CAT") if x in spec["cols"]]
+            c.execute(f"CREATE TABLE {T} AS SELECT * FROM {_duck(q)}" + (" ORDER BY " + ", ".join(order) if order else ""))
+            got = c.execute(f"SELECT COUNT(*) FROM {T}").fetchone()[0]
+            if got != n:
+                raise RuntimeError(f"{got} rows built from {n} downloaded")
+            types = [(r[0], str(r[1]).upper()) for r in c.execute(f"DESCRIBE {T}").fetchall()]
+            text = [x for x, t in types if t == "VARCHAR"]
+            ok = c.execute("SELECT " + ", ".join(f'COALESCE(BOOL_AND("{x}" = TRIM("{x}")), TRUE)' for x in text) + f" FROM {T}").fetchone() if text else ()
+            c.execute("CHECKPOINT")
+        finally:
+            c.close()
+        info = {"file": file, "sig": sig, "tz": tz, "build_id": sig[".".join(name.split(".")[-2:])], "rows": n, "area": spec["full"] != spec["src"],
+                "trimmed": [x for x, y in zip(text, ok) if y], "stamps": [x for x, t in types if t.startswith("TIME")],
+                "download_s": round(t1 - t0), "build_s": round(time.time() - t1), "mb": round((d / file).stat().st_size / 1e6),
+                "made_at": time.strftime("%Y-%m-%d %H:%M:%S")}
+        tmp = d / f"{slug}.json.new"
+        tmp.write_text(json.dumps(info), encoding="utf-8")
+        os.replace(tmp, d / f"{slug}.json")
+    except BaseException:
+        (d / file).unlink(missing_ok=True)
+        raise
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    for f in d.glob(f"{slug}.*.duckdb"):
+        if f.name != file:
+            try:
+                f.unlink()
+            except OSError:   # Windows: a server process still has it open - removed after the next build
+                pass
+    return {"table": name, **{k: info[k] for k in ("rows", "download_s", "build_s", "mb")}}
+
+
+def refresh() -> dict:
+    """Make the copies that are missing or older than their table."""
+    from . import mis_sf_table as sft
+    out = []
+    for n in sorted(names()):
+        name = "V2RETAIL." + n
+        try:
+            out.append(build(sft.explorer(name), name, sft._read, sft._connect))
+        except Exception as e:   # noqa: BLE001 - one table must not stop the others; Snowflake answers meanwhile
+            log.exception("fast copy of %s failed", name)
+            text = re.sub(r"\?\S+", "?...", str(e))   # a download address carries its access key after the "?"
+            out.append({"table": name, "error": f"{type(e).__name__}: {text[:300]}", "stopped_at": _STATE["at"]})
+    return {"copies": out}
+
+
+_RUN = threading.Lock()
+_STATE = {"at": None, "last": None}     # how far the running copy is / how the last one ended: shown in the job's history
+
+
+def tick() -> dict:
+    """Worker job: starts the refresh in a thread and returns at once."""
+    if not names():
+        return {"off": True}
+    if not _RUN.acquire(blocking=False):
+        return {"running": _STATE["at"]}
+
+    last = _STATE["last"]
+
+    def go():
+        try:
+            _STATE.update(at="starting", last=None)
+            _STATE["last"] = refresh()["copies"]
+            log.info("fast copy: %s", _STATE["last"])
+        except BaseException as e:   # noqa: BLE001
+            _STATE["last"] = f"{type(e).__name__} at {_STATE['at']}"
+            raise
+        finally:
+            _RUN.release()
+    threading.Thread(target=go, name="fast-copy", daemon=True).start()
+    return {"started": True, "last": last}
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    print(json.dumps(refresh(), indent=1) if names() else "PULSE_FAST_COPY is empty: nothing to copy.")

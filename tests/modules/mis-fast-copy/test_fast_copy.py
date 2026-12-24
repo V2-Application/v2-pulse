@@ -1,0 +1,169 @@
+"""Fast copy of a Snowflake table (pulse/modules/mis_fast_copy.py): which queries may use it - no database.
+Run: python -m pytest tests/modules/mis-fast-copy"""
+import json
+import pathlib
+import sys
+import types
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
+
+import pytest   # noqa: E402
+
+from pulse.modules import mis_fast_copy as fc   # noqa: E402
+
+SPEC = {"src": '(SELECT * FROM "V2RETAIL"."R"."T")', "full": '(SELECT t.*, 1 AS Y_SQFT FROM (SELECT * FROM "V2RETAIL"."R"."T") t)', "base": '"V2RETAIL"."R"."T"',
+        "cols": {"ST_CD"}, "area": None}
+INFO = {"trimmed": ["ST_CD"], "stamps": ["LOAD_TS"], "area": True, "sig": {"R.T": "v1"}, "build_id": "v1", "file": "x.duckdb", "tz": "UTC"}
+
+
+def tr(sql, params=(), info=INFO):
+    return fc.translate(sql, list(params), SPEC, info)
+
+
+def test_a_plain_query_is_translated():
+    q = tr(f'SELECT SUM(A)::FLOAT FROM {SPEC["src"]} WHERE TRIM(TO_VARCHAR("ST_CD")) IN (%s) AND TRIM(TO_VARCHAR("DIV")) IN (%s)', ["A", "B"])
+    assert q == 'SELECT SUM(A)::DOUBLE FROM fast_t WHERE "ST_CD" IN (?) AND TRIM(TO_VARCHAR("DIV")) IN (?)'
+    assert tr(f"SELECT SUM(Y_SQFT) FROM {SPEC['full']}") == "SELECT SUM(Y_SQFT) FROM fast_t"
+
+
+@pytest.mark.parametrize("sql,params", [
+    ("SELECT 1 FROM V2RETAIL.PULSE.CFG", ()),                                             # another table
+    (f"SELECT 1 FROM {SPEC['src']} t JOIN V2RETAIL.R.OTHER o ON o.A = t.A", ()),          # joined to another table
+    (f"SELECT LISTAGG(A) FROM {SPEC['src']}", ()),                                        # a function not checked
+    (f"SELECT TO_VARCHAR(D, 'YYYYMM') FROM {SPEC['src']}", ()),                           # a date format
+    (f'SELECT TO_VARCHAR("LOAD_TS") FROM {SPEC["src"]}', ()),                             # a time as text
+    (f"SELECT A FROM {SPEC['src']} WHERE A ILIKE %s", ("a\\b",)),                         # LIKE escapes differ
+    (f"SELECT A FROM {SPEC['src']} WHERE A = %s", ()),                                    # parameters do not fit
+])
+def test_anything_uncertain_goes_to_snowflake(sql, params):
+    assert tr(sql, params) is None
+
+
+def test_names_in_the_text_do_not_matter():
+    assert tr(f"SELECT 'V2RETAIL. LISTAGG(' FROM {SPEC['src']}") is not None
+
+
+def _ex(build="v1"):
+    return types.SimpleNamespace(fast_spec=SPEC, meta_fn=lambda _r: {"ready": {"build_id": build}})
+
+
+@pytest.fixture
+def on(monkeypatch):
+    cur = types.SimpleNamespace(execute=lambda q, p=None: None, description=[("N",)], fetchall=lambda: [("copy",)], close=lambda: None)
+    monkeypatch.setattr(fc, "names", lambda: {"R.T"})
+    monkeypatch.setattr(fc, "_current", lambda n: {"info": INFO, "conn": types.SimpleNamespace(cursor=lambda: cur)})
+    monkeypatch.setattr(fc, "_live_sig", lambda *a: {"R.T": "v1"})
+
+
+def ask(ex):
+    return fc.reader(ex, "V2RETAIL.R.T", lambda s, p: (["N"], [("snowflake",)]))(f"SELECT COUNT(*) FROM {SPEC['src']}")[1][0][0]
+
+
+def test_the_copy_answers_only_while_it_is_the_live_version(on, monkeypatch):
+    assert ask(_ex()) == "copy"
+    assert ask(_ex(build="v2")) == "snowflake"
+    monkeypatch.setattr(fc, "_live_sig", lambda *a: {"R.T": "v2"})
+    assert ask(_ex()) == "snowflake"
+    monkeypatch.setattr(fc, "_live_sig", lambda *a: None)
+    assert ask(_ex()) == "snowflake"
+
+
+def test_off_and_broken_mean_snowflake(on, monkeypatch):
+    def boom(n):
+        raise OSError("disk")
+    monkeypatch.setattr(fc, "_current", boom)
+    assert ask(_ex()) == "snowflake"
+    monkeypatch.setattr(fc, "names", lambda: set())
+    assert ask(_ex()) == "snowflake"
+
+
+def test_a_missing_copy_is_not_an_error(monkeypatch, tmp_path):
+    monkeypatch.setattr(fc, "_dir", lambda: tmp_path)
+    fc._OPEN.clear()
+    assert fc._current("V2RETAIL.R.T") is None
+    (tmp_path / "r.t.json").write_text(json.dumps(dict(INFO, file="gone.duckdb")))
+    fc._OPEN.clear()
+    assert fc._current("V2RETAIL.R.T") is None
+
+
+def test_build_then_read_gives_the_table_back(monkeypatch, tmp_path):
+    """The whole way with a made-up table: download (batches of different number types), build, swap, read, new version."""
+    pa = pytest.importorskip("pyarrow")
+    pytest.importorskip("duckdb")
+    import datetime as dt
+    from decimal import Decimal
+    ts = pa.array([dt.datetime(2026, 12, 24, 0, 0, tzinfo=dt.timezone.utc)], pa.timestamp("us", tz="UTC"))
+    parts = [pa.table({"ST_CD": ["B"], "A": pa.array([1], pa.int8()), "V": pa.array([Decimal("1.50")], pa.decimal128(5, 2)), "LOAD_TS": ts}),
+             pa.table({"ST_CD": ["A"], "A": pa.array([70000], pa.int32()), "V": pa.array([None], pa.decimal128(9, 2)), "LOAD_TS": ts})]
+
+    class Cur:
+        def execute(self, q, p=None):
+            return self
+
+        def fetchall(self):
+            return [("TIMEZONE", "America/Los_Angeles")]
+
+        def get_result_batches(self):
+            return [types.SimpleNamespace(to_arrow=lambda x=x: x) for x in parts]
+    connect = lambda compute=False: types.SimpleNamespace(cursor=Cur, close=lambda: None)   # noqa: E731
+    ver = {"v": "v1", "age": 60}
+
+    def read(sql, params=None):
+        return (["X"], [("R.T", ver["v"], ver["age"])]) if "INFORMATION_SCHEMA" in sql else (["N"], [("snowflake",)])
+    monkeypatch.setattr(fc, "_dir", lambda: tmp_path)
+    monkeypatch.setattr(fc, "names", lambda: {"R.T"})
+    monkeypatch.setattr(fc, "MIN_FREE_GB", 0)
+    fc._OPEN.clear(), fc._SIG.clear()
+    ex = _ex()
+    assert fc.build(ex, "V2RETAIL.R.T", read, connect)["rows"] == 2
+    assert fc.build(ex, "V2RETAIL.R.T", read, connect) == {"table": "V2RETAIL.R.T", "up_to_date": True}
+    monkeypatch.setattr(fc, "_live_sig", lambda *a: {"R.T": ver["v"]})
+    ask_ = fc.reader(ex, "V2RETAIL.R.T", read)
+    names, rows = ask_(f"SELECT ST_CD, IFF(A > %s, NVL(V, -1), V) AS V, Y_SQFT, LOAD_TS FROM {SPEC['full']} ORDER BY ST_CD", [5])
+    assert names == ["ST_CD", "V", "Y_SQFT", "LOAD_TS"] and [r[:3] for r in rows] == [("A", -1.0, 1), ("B", 1.5, 1)]
+    assert rows[0][3].isoformat() == "2026-12-23T16:00:00-08:00"
+    ver.update(v="v2", age=1)
+    assert "waiting" in fc.build(ex, "V2RETAIL.R.T", read, connect)
+    assert ask_(f"SELECT COUNT(*) FROM {SPEC['src']}")[1] == [("snowflake",)]
+    ver["age"] = 60
+    assert fc.build(ex, "V2RETAIL.R.T", read, connect)["rows"] == 2 and not list(tmp_path.glob("*.work"))
+    fc._OPEN["r.t"]["conn"].close()
+    fc._OPEN.clear()
+
+
+def test_a_joined_column_is_read_from_the_copy(on):
+    ex = _ex()
+    ex.fast_spec = dict(SPEC, joined=f"(SELECT t.*, h.X FROM {SPEC['src']} t LEFT JOIN V2RETAIL.R.H h ON 1 = 1)", more=["V2RETAIL.R.H"])
+    got = fc.reader(ex, "V2RETAIL.R.T", lambda s, p=None: (["N"], [("snowflake",)]))(f"SELECT X FROM {ex.fast_spec['joined']}")
+    assert got[1][0][0] == "copy"
+
+
+def test_the_version_covers_every_table_the_copy_is_made_from():
+    assert fc._others(dict(SPEC, area="D.R.A", more=["D.R.H"])) == ["D.R.A", "D.R.H"] and fc._others(SPEC) == []
+
+
+def test_the_page_is_told_where_the_rows_came_from(on, monkeypatch):
+    monkeypatch.setitem(fc._OPEN, "r.t", {"info": {"build_id": "2026-12-23 16:50:04.408 -0800"}})
+    ask(_ex())
+    assert fc.answered_by() == {"name": "DuckDB", "at": "24-Dec 06:20 IST"}
+    ask(_ex("v2"))
+    assert fc.answered_by() == {"name": "Snowflake", "at": None}
+
+
+def test_the_job_history_shows_how_the_last_copy_ended(monkeypatch):
+    import time
+    from pulse.modules import mis_sf_table as sft
+    monkeypatch.setattr(fc, "names", lambda: {"R.T"})
+    monkeypatch.setattr(sft, "explorer", lambda n: None)
+
+    def boom(*a, **k):
+        fc._STATE["at"] = "main: 7 of 481 parts downloaded"
+        raise OSError("GET https://x/y?sig=SECRET failed")
+    monkeypatch.setattr(fc, "build", boom)
+    assert fc.tick()["started"]
+    for _ in range(100):
+        if not fc._RUN.locked():
+            break
+        time.sleep(.02)
+    last = fc.tick()["last"][0]
+    assert last["error"] == "OSError: GET https://x/y?... failed" and last["stopped_at"] == "main: 7 of 481 parts downloaded"
