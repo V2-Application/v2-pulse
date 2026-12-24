@@ -13,6 +13,7 @@
   var filters = {};   // sheet -> {column index: [values]}
   var sorts = {}, hides = {}, freezes = {};   // sheet -> [column, "a"|"d"] / {column: 1} / last frozen column (-1 = none)
   var exportable = {};   // sheets with an Export button (spec "export": true)
+  var tabOf = {};   // sheet -> the tab it belongs to (spec "tabof": a sheet without a tab button of its own)
   var groupOf = {};   // sheet -> its group (SM / ASM / FM / LOBM; ALL or "" = the combined sheets)
   var clickOf = {};   // sheet -> spec "click": {row: {sheet, map: {target col: source col}, set: {col: value}, when: {col: value}}, cols: {col: same}}
   var qhdrOf = {}, ckList = {};   // sheet -> spec "qhdr": {qs: col of the entry's questions (chr 30 separated, hidden), ck: checklist col, q0: first answer col}
@@ -405,7 +406,7 @@
           return;
         }
         var x = fmt(v, d.columns[i].fmt, d.columns[i].name, d.columns[i]), wd = XL ? xl().w[i] : 0;
-        var lk = /^([^|]{1,24})\|(\?sheet=.*|\/[a-z].*)$/.exec(x[0]);   // "LABEL|?sheet=..&f=..": a link to a tab of this page, filtered (e.g. HL)
+        var lk = /^([^|]{1,60})\|(\?sheet=.*|\/[a-z].*)$/.exec(x[0]);   // "LABEL|?sheet=..&f=..": a link to a tab of this page, filtered (e.g. HL)
         if (lk && lk[2].charAt(0) === "/") { html += '<td class="t"><a href="' + esc(lk[2]) + '" target="_blank" rel="noopener">' + esc(lk[1]) + "</a></td>"; return; }   // "LABEL|/path": a V2Pulse page in a new tab (STAFF DRESS photo gallery, 23-Dec-2026)
         if (lk) { html += '<td class="t"><a href="#" class="inl" data-q="' + esc(lk[2].slice(1)) + '">' + esc(lk[1]) + "</a></td>"; return; }
         if (qh && i >= qh.q0 && /https?:\/\//.test(x[0])) {   // an answer with evidence photos: the answer + one camera link per photo
@@ -499,7 +500,7 @@
     if (key !== fSheet) p.delete("f");   // the URL's filter belongs to the sheet it opened
     history.replaceState(null, "", location.pathname + "?" + p.toString());
     var bs = document.querySelectorAll(".tab[data-k]");
-    for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", String(bs[i].getAttribute("data-k") === key));
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-pressed", String(bs[i].getAttribute("data-k") === (tabOf[key] || key)));
     var lr = document.querySelector(".tabgrp.lvl"); if (lr) lr.hidden = !levelable[key];
     var g = groupOf[key] || "", rowsEl = document.querySelectorAll(".tabgrp.det");
     for (var j = 0; j < rowsEl.length; j++) {
@@ -948,13 +949,14 @@
     });
     rows.forEach(function (k) {
       html += '<div class="tabgrp ' + (k[0] === "one" ? "one" : "det") + '" data-g="' + esc(k[0] === "one" ? "" : k[1]) + '"><b>' + esc(k[2]) + "</b>";
-      meta.sheets.filter(function (s) { return s.kind === k[0] && (k[0] === "one" || (s.group || "") === k[1]); }).forEach(function (s) {
+      // a sheet with "tabof" has no tab of its own: its parent tab's links open it, that tab stays pressed (route master ALL ROUTES)
+      meta.sheets.filter(function (s) { return s.kind === k[0] && !s.tabof && (k[0] === "one" || (s.group || "") === k[1]); }).forEach(function (s) {
         html += '<button type="button" class="tab" data-k="' + esc(s.key) + '" aria-pressed="false">' + esc(s.sheet) + "</button>";
       });
       html += "</div>";
     });
     expBook = !!meta.xlsx;
-    meta.sheets.forEach(function (s) { groupOf[s.key] = s.group || ""; if (s.export) exportable[s.key] = 1; if (s.levels) levelable[s.key] = 1; if (s.click) clickOf[s.key] = s.click; if (s.qhdr) qhdrOf[s.key] = s.qhdr; });
+    meta.sheets.forEach(function (s) { groupOf[s.key] = s.group || ""; if (s.tabof) tabOf[s.key] = s.tabof; if (s.export) exportable[s.key] = 1; if (s.levels) levelable[s.key] = 1; if (s.click) clickOf[s.key] = s.click; if (s.qhdr) qhdrOf[s.key] = s.qhdr; });
     if (Object.keys(levelable).length) html += '<div class="tabgrp lvl" hidden><b>View</b>' + LVLS.map(function (v) {
       return '<button type="button" class="tab" data-l="' + v + '" aria-pressed="' + (v === lvl) + '">' + (v ? v + " WISE" : "STORE WISE") + "</button>";
     }).join("") + "</div>";

@@ -192,7 +192,7 @@ class Pack:
             d = self._asof(d)
             rep, loaded = self._meta(ctx.user_id, d)
             return dict({"source": self.spec["source"], "loaded_at": loaded, "report": rep, "date": d or "", "dates": self._dates(ctx.user_id),
-                    "xlsx": bool(self.spec.get("xlsx")), "hier": self.tree == TREE_CODE or self.code in HIER_PACKS, "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr")}, levels=self._levels(s),
+                    "xlsx": bool(self.spec.get("xlsx")), "hier": self.tree == TREE_CODE or self.code in HIER_PACKS, "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr", "tabof")}, levels=self._levels(s),
                                     place=_finest(s))
                                for s in self.spec["sheets"]]}, **self._extra(ctx, d))
 
@@ -1086,7 +1086,7 @@ def _hwhere(s, pick, binds):
 # 08-Dec-2026 security: CSV formula injection - a text cell starting with = + - @ (or tab / CR) that is not a plain number
 # gets a leading apostrophe, so Excel shows it as text instead of running it. Numbers (also "-5" as text) are unchanged.
 def _csv_safe(v):
-    if isinstance(v, str) and re.match(r"^[^|]{1,24}\|(\?sheet=|/[a-z])", v):   # "LABEL|link" (a page link): the label
+    if isinstance(v, str) and re.match(r"^[^|]{1,60}\|(\?sheet=|/[a-z])", v):   # "LABEL|link" (a page link): the label
         v = v.split("|", 1)[0]
     if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r"):
         if v[:1] in ("+", "-") and all(ch in "0123456789.,% +-" for ch in v[1:]):
@@ -1168,7 +1168,7 @@ def _xlsx_sheet(ws, spec, s, cols, keep, rows, h=None, w=None, g=None, fz=None, 
                     pass
             elif f == "date" and isinstance(v, str) and re.match(r"^\d{4}-\d{2}-\d{2}", v):
                 v = datetime.date(int(v[:4]), int(v[5:7]), int(v[8:10]))
-            if isinstance(v, str) and re.match(r"^[^|]{1,24}\|(\?sheet=|/[a-z])", v):   # "LABEL|link" (a page link): the label
+            if isinstance(v, str) and re.match(r"^[^|]{1,60}\|(\?sheet=|/[a-z])", v):   # "LABEL|link" (a page link): the label
                 v = v.split("|", 1)[0]
             cell = ws.cell(row=depth + n + 1, column=j + 1, value=v)
             if cell.data_type == "f":   # 08-Dec-2026 security: a cell value starting with "=" is written as text, never as a formula
