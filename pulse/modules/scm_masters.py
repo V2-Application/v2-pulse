@@ -98,7 +98,10 @@ def _link_sql(c):
 
 
 def _sheet_sql(code, s):
-    code, key = s.get("src") or (code, s["key"])   # a combined report's tab reads its source report's sheet (COMBINE)
+    src = s.get("src")   # a combined report's tab reads its source report's sheet (COMBINE): src = [code, key]
+    # 24-Dec-2026: a Snowflake-table sheet (load_scm_masters.build_sf: KRA, ARTICLE MASTER) has "src" = its table name, a string -
+    # unpacking it failed ("too many values to unpack") and those reports showed only an error; only a pair is a COMBINE source
+    code, key = src if isinstance(src, (list, tuple)) and len(src) == 2 else (code, s["key"])
     if not (_SAFE.match(code) and _SAFE.match(key)):
         raise HTTPException(400, "Bad report.")
     if s.get("table"):   # 17-Dec-2026: a sheet loaded as its own table (load_scm_masters.py load_tables), one column per Excel column
