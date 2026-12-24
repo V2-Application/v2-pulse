@@ -349,7 +349,7 @@ SPEC = {
         _one("TER", "TERITORY WISE", "Zone wise (territory) issue details", _level_cols("TER"), 20),
         # the One liner: the Retail Support one-liner dashboard - ZONE WISE (TERITORY / ZONE filters, the cards) over ST_ONE_LINER
         _one("ZONE", "ZONE WISE", "Region wise (zone) issue details", _level_cols("ZONE"), 50,
-             link_title=TAG + " - ONE LINER", link_q="sheet=ZONE&detail=STORE&view=oneliner"),
+             link_title=TAG + " - ONE LINER", link_q="detail=STORE&view=oneliner"),   # the library adds sheet=ZONE itself
         _one("CLUSTER", "CLUSTER WISE", "Cluster wise issue details", _level_cols("CLUSTER"), 200),
         _one("STORE", "ST_ONE_LINER", "Pan India issue tracker - store wise", _level_cols("STORE"), 3000),
         _one("DEPT", "ST DEPT-WISE", "Pan India issue tracker - store x department", [c for c, _x in _dept_layout()], 3000),
