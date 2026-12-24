@@ -19,6 +19,7 @@ through the schema's future grant and needs nothing on BRONZE). seed() files the
 table reports (pl2-*), which had filters on top."""
 import json
 import logging
+import os
 import uuid
 
 TREE = "dept:MERCH"
@@ -31,6 +32,9 @@ AUDIENCE = ["EXEC", "MIS_CENTRAL", "PLATFORM", "DEPT_MIS_OWNER", "HO_STAFF", "ME
 # on a missing view would not open, and the table reports it replaces would be gone).
 VIEWS_READY = True
 OLD_TABLE_REPORTS = ["pl2-nat-model", "pl2-st-bom", "pl2-st-bom-summary", "pl2-co-bom-summary"]
+# 24-Dec-2026: masters shown as a MIS Excel grid instead (user: "in excel format like CURRENT MRST") - still defined here (the view and
+# /masters/view/<code> keep working), but their library card is the grid's (mis_plng_nat_explorer.py), so it is not filed again
+XL_REPLACED = {"planogram2-nat-model"}
 
 NM_BATCH = "(select max(BATCH_ID) from %s.PLANOGRAM2_NM_BATCH)" % BR
 ST_BATCH = "(select max(BATCH_ID) from %s.PLANOGRAM2_NM_BATCH where ST_BOM_STATUS = 'LOADED')" % BR
@@ -242,6 +246,8 @@ def _seed(cur):
                     " status = excluded.status, audience_roles = excluded.audience_roles, tags = excluded.tags, updated_at = now()"
                     " returning id", row)
         mid = cur.fetchone()["id"]
+        if v["code"] in XL_REPLACED and (os.environ.get("PULSE_SKIP_DEPLOY_FOLDERS") or "").strip() != "1":
+            continue   # the Excel grid's card stands in its place (a local run on the live DB keeps the master's card)
         cur.execute("select 1 from nav.item where folder_id = %s and master_id = %s", (f["id"], mid))
         if not cur.fetchone():
             cur.execute("insert into nav.item (id, folder_id, kind, master_id, sort_order) values (%s,%s,'master',%s,%s)",

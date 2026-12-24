@@ -34,6 +34,13 @@
 //     (saved with PUT /api/v1/admin/reports/<code>/matrix, read back from the library tree's report.matrix).
 (function () {
   "use strict";
+  // 24-Dec-2026 (V65022: "when clicking on PLANOGRAM — NATIONAL MODEL it should open the excel report"): the master's
+  // address goes to its Excel grid page (mis_plng_nat_explorer.py), from the library card, a link, search or a typed URL.
+  var XL_REDIRECT = { "/masters/view/planogram2-nat-model": "/mis/plng-nat-model" };
+  function XL_PAGE(href) {
+    try { return XL_REDIRECT[new URL(String(href), location.href).pathname.replace(/\/+$/, "")] || null; } catch (e) { return null; }
+  }
+  if (XL_PAGE(location.pathname)) { location.replace(XL_PAGE(location.pathname)); }
   var SERVER_PAGES = /^\/(analytics|manage|mis|dumps|simulation|gap|report-builder|tcode-master|maker-checker)(\/|$|\?)/;   // MIS and Dump Scheduler pages too (2026-10-17)
   var SCHED_TREE = "custom:scheduledreports";
   var HIDDEN_TREES = ["dept:PLATFORM"];
@@ -1265,7 +1272,7 @@
   // same addresses as pulse-misxl.js embed(): those stay in the report page
   // 15-Dec-2026: + the MRST / MRDC GAP pages (/mis/stk-plan-mrst-gap-*, /mis/stk-plan-mrdc-gap-*, incl. Planning > DISPLAY) -
   // pulse-misxl.js frames them since 14-Dec but they were missing here, so the report page jumped to the MIS workspace
-  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$)|(?:asn|pp)-(?:report|dashboard|summary)(?:[?#]|$)|ppt-(?:report|summary|dashboard)(?:[?#]|$)|vgrt-(?:report|summary|dashboard)(?:[?#]|$)|grt-report(?:[?#]|$)|vmeet-(?:summary|report)(?:[?#]|$))/;   // 16-Dec-2026: + ASN DETAILED REPORT (PO COMT > ASN); 22-Dec-2026: + PRESENTATION (ppt-*), else its report page reloaded without end
+  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$)|(?:asn|pp)-(?:report|dashboard|summary)(?:[?#]|$)|ppt-(?:report|summary|dashboard)(?:[?#]|$)|vgrt-(?:report|summary|dashboard)(?:[?#]|$)|grt-report(?:[?#]|$)|vmeet-(?:summary|report)(?:[?#]|$)|plng-nat-model(?:[?#]|$))/;   // 24-Dec-2026: + PLANOGRAM — NATIONAL MODEL   // 16-Dec-2026: + ASN DETAILED REPORT (PO COMT > ASN); 22-Dec-2026: + PRESENTATION (ppt-*), else its report page reloaded without end
   function ownLinkCard() {
     var m = /^\/reports\/view\/([^/?#]+)/.exec(location.pathname);
     if (!m) return;
@@ -1307,6 +1314,8 @@
     var a = e.target.closest ? e.target.closest("a[href]") : null;
     if (!a || a.target === "_blank") return;
     var href = a.getAttribute("href");
+    var xl = href && XL_PAGE(href);   // 24-Dec-2026 V65022: PLANOGRAM — NATIONAL MODEL opens its Excel grid
+    if (xl) { e.preventDefault(); e.stopPropagation(); window.location.assign(xl); return; }
     if (href && SERVER_PAGES.test(href)) {
       e.preventDefault();
       e.stopPropagation();
@@ -1321,6 +1330,8 @@
     history[fn] = function (state, title, url) {
       if (url != null) {
         var path = new URL(String(url), location.href);
+        var xl = path.origin === location.origin && XL_PAGE(path.pathname);
+        if (xl) { window.location.assign(xl); return; }
         if (path.origin === location.origin && SERVER_PAGES.test(path.pathname)) {
           window.location.assign(path.pathname + path.search);
           return;
