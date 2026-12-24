@@ -200,7 +200,62 @@ def _header(layout):
                 r3.append({"t": d, "cs": 1, "rs": 1})
     for t in TAIL:
         one(t)
-    return [r1, r2, r3]
+    rows = [r1, r2, r3]
+    # leaf cells (the ones over a single data column) get "c" = the column index and "name" = the full label, for the grid filters
+    occ, above = set(), {}
+    for r, hrow in enumerate(rows):
+        c = 0
+        for cell in hrow:
+            while (r, c) in occ:
+                c += 1
+            for rr in range(r, r + cell["rs"]):
+                for cc in range(c, c + cell["cs"]):
+                    occ.add((rr, cc))
+                    above.setdefault(cc, []).append(cell["t"])
+            if cell["cs"] == 1 and r + cell["rs"] == 3:
+                cell["c"] = c
+            c += cell["cs"]
+    for hrow in rows:
+        for cell in hrow:
+            if "c" in cell:
+                seen = []
+                for t in above[cell["c"]]:
+                    if t not in seen and t not in ("HIERARCHY", "EMPLOYEE DETAILS"):
+                        seen.append(t)
+                cell["name"] = " · ".join(seen)
+    return rows
+
+
+def _key(v):
+    """A cell's value as the grid filter compares it (as the page's JavaScript String())."""
+    if v is None or v == "":
+        return ""
+    if isinstance(v, float) and v.is_integer():
+        return str(int(v))
+    return str(v)
+
+
+def _grid(rows, links, f, s):
+    """The page's grid filters (f = JSON {column: [values]}) and sort (s = "column:a|d") applied to rows / links."""
+    try:
+        flt = {int(k): set(map(str, v)) for k, v in (json.loads(f) if f else {}).items() if isinstance(v, list)}
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(422, "Bad grid filter.")
+    pairs = [(r, u) for r, u in zip(rows, links) if all(0 <= c < len(r) and _key(r[c]) in vs for c, vs in flt.items())]
+    if s:
+        try:
+            c, d = s.split(":")
+            c = int(c)
+        except ValueError:
+            raise HTTPException(422, "Bad sort.")
+        if d in ("a", "d") and pairs and 0 <= c < len(pairs[0][0]):
+            def k(p):
+                v = p[0][c]
+                return (1, 0, "") if v in ("", None) else ((0, v, "") if isinstance(v, (int, float)) else (0, float("inf"), str(v).lower()))
+            blanks = [p for p in pairs if p[0][c] in ("", None)]
+            full = sorted([p for p in pairs if p[0][c] not in ("", None)], key=k, reverse=(d == "d"))
+            pairs = full + blanks
+    return [p[0] for p in pairs], [p[1] for p in pairs]
 
 
 def _build(ctx, frm, to, h):
@@ -259,14 +314,17 @@ def data(frm: str = "", to: str = "", h: str = "", ctx: Ctx = Depends(VIEW)):
 
 
 @router.get("/export")
-def export(frm: str = "", to: str = "", h: str = "", ctx: Ctx = Depends(VIEW)):
-    """The app's group-wise Summarized Report: one Summary sheet, three merged header rows, Proof as a gallery link."""
+def export(frm: str = "", to: str = "", h: str = "", f: str = "", s: str = "", ctx: Ctx = Depends(VIEW)):
+    """The app's group-wise Summarized Report: one Summary sheet, three merged header rows, Proof as a gallery link.
+    f / s = the page's grid filters and sort (the rows shown)."""
     import openpyxl
     from openpyxl.styles import Alignment, Font
     from openpyxl.utils import get_column_letter
+    gf, gs = f, s
     f, t, layout, rows, links, _ = _build(ctx, frm, to, h)
+    rows, links = _grid(rows, links, gf, gs)
     if not rows:
-        raise HTTPException(404, "No stores in this pick.")
+        raise HTTPException(404, "No rows to download (check the grid filters).")
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Summary"
