@@ -15,7 +15,7 @@ DATA     PULSE.V_SRM_SAMPLING_PRODUCTIVITY over BRONZE.SRM_SAMPLING_PRODUCTIVITY
          (srm.v2retail.com /presentations/sampling-productivity), pushed by edge function push-srm-reports-to-snowflake lane
          `sampling` (a `pp` companion) at 07:30 / 10:30 / 13:30 / 16:30 IST; snowflake/sampling-productivity/. The table may be
          empty (data entry goes live later): every tab then opens empty, without an error.
-LIBRARY  PO COMT > PP > "SAMPLING PRODUCTIVITY - DETAIL" (REPORTS / seed() in mis_sampling.py, with the one liner)."""
+LIBRARY  B&M > PRODUCT DEVELOPMENT (was PO COMT > PP) > "SAMPLING PRODUCTIVITY - DETAIL" (REPORTS / seed() in mis_sampling.py, with the one liner)."""
 import collections
 import datetime
 import re
