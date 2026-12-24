@@ -24,6 +24,8 @@ from .. import audit
 from ..iam.context import Ctx
 from ..web import require
 from . import mis_explorer_engine as eng
+from . import mis_fast_copy as fast
+from . import mis_ref_tables as ref_tr
 from .mis_var_explorer import NOW_IST
 
 SF_API = "/api/v1/mis/sf-table"
@@ -316,6 +318,77 @@ def _sqft_src(src: str, tbl: str, ts: bool = False) -> str:
             f" FROM {tbl} GROUP BY 1, 2) g{join}) y ON y.Y_ST = NVL(t.ST_CD, '') AND y.Y_MC = NVL(t.MAJ_CAT, ''))")
 
 
+# CO-H/V TD, 7D,30D (24-Dec-2026, Nikhil: "show this column [of DC Generic's DC-VND-GEN-CLR] in this report after CLR, basis generic
+# article, CLR"): a store row also shows the COMPANY's status of its generic x colour - DC Generic's TR H/V-STATUS, the same rule and
+# snapshots (ref_tr.hv_status), beside the store's own TR_NOW__HV_STATUS. A text column: filter, sort, drill level.
+CO_HV = "CO_HV_STATUS"
+CO_HV_LABEL = "CO-H/V TD, 7D,30D"
+_CO_NEED = {"ST_CD", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART_NUMBER", "NEW_COLOR_CODE"}
+
+
+def _co_hv(have: set):
+    """(select term, joins) of CO_HV for rows aliased t; None when the table lacks a key or a snapshot cannot be read."""
+    if not _CO_NEED <= have or CO_HV in have or not ref_tr.hv_ok(ref_tr.DC_MJ_GEN_CLR_TR, _read):
+        return None
+    term, joins = ref_tr.hv_status(ref_tr.DC_MJ_GEN_CLR_TR, _read, "t", {}, ["DIV", "SUB_DIV", "MAJ_CAT", "SEG"])
+    return (re.sub(ref_tr.HV_COL + "$", CO_HV, term), joins) if joins else None
+
+
+def _lighten(sql: str, joined: str, src: str) -> str:
+    """The query without the CO_HV join (~1 s on 1.8 crore rows) when it does not use the column. The page's row count only
+    lists it among its columns: it is taken out there. The join never adds or drops a row, so the answer is the same."""
+    if joined not in sql:
+        return sql
+    rest = sql.replace(joined, "")
+    if rest.startswith("SELECT COUNT(*) AS _N FROM (") and rest.count(CO_HV) == 1 and f", {CO_HV}" in rest:
+        return sql.replace(joined, src).replace(f", {CO_HV}", "", 1)
+    return sql if CO_HV in rest else sql.replace(joined, src)
+
+
+META_FRESH_S, META_STALE_S = 240, 900
+
+
+def _quick_meta(ex, meta_fn):
+    """24-Dec-2026 (Nikhil: "takes time to load"): the meta (table date + the TR families' snapshots and columns, ~4 s of small
+    queries one after another) was read again by whoever came after five minutes. Now an answer of 4 to 15 minutes is served
+    at once while a thread reads the new one; an older one is read first (a new load must show), its snapshots side by side."""
+    st, lock = {"at": 0.0, "val": None, "busy": False}, threading.Lock()
+
+    def load(refresh):
+        from concurrent.futures import ThreadPoolExecutor
+        cat = (ex._meta_noref(refresh) or {}).get("cat")
+        ts = [t for t in ref_tr.TABLES if cat and t.match(cat, ex.levels)]
+        if ts:
+            with ThreadPoolExecutor(max_workers=3) as tp:
+                list(tp.map(lambda t: t.state(_read, refresh), ts))   # cached there; attach() then finds them ready
+        val = meta_fn(False)
+        st.update(at=time.time(), val=val)
+        return val
+
+    def behind():
+        try:
+            load(True)
+        except Exception as e:   # noqa: BLE001 - the answer we have stays; the next caller tries again
+            print(f"{ex.name}: meta refresh failed ({str(e)[:200]})", flush=True)
+        finally:
+            st["busy"] = False
+
+    def meta(refresh=False):
+        age = time.time() - st["at"]
+        if refresh or st["val"] is None or age > META_STALE_S:
+            with lock:
+                if not refresh and st["val"] is not None and time.time() - st["at"] < META_FRESH_S:
+                    return st["val"]   # another caller has just read it
+                return load(refresh or st["val"] is not None)
+        if age > META_FRESH_S:
+            with lock:
+                go, st["busy"] = not st["busy"], True
+            if go:
+                threading.Thread(target=behind, name="sfx-meta", daemon=True).start()
+        return st["val"]
+    return meta
+
+
 def _build(name: str, raw: tuple | None = None):
     """The explorer of one added table / view, on its column list `raw` (read now when not given)."""
     from .mis_explorer_engine import Explorer
@@ -359,20 +432,33 @@ def _build(name: str, raw: tuple | None = None):
     if ren:
         src = ("(SELECT * RENAME (" + ", ".join('"%s" AS %s' % (a, b) for a, b in ren) + f") FROM {src})")
     # PIC_URL (23-Dec-2026, Nikhil: "add one column after CLR, that is the pic column as we have done in the DC report"): a table with
-    # the generic article and the (new) colour code gets the article master photo's address as one more Detail column. The site
-    # is keyed by the OLD colour code (else the new one), read from the product master - the generic x new colour's commonest.
+    # the generic article and the (new) colour code gets the article master photo's address as one more Detail column.
+    # 24-Dec-2026 (Nikhil: "old colour code not required, just a normal hyperlink; photo status not required, normal filter"): the
+    # product master and photo status joins ran over the whole table on every page / filter. The address is now built from the
+    # row alone; the photo popup still finds the photos of the old colour codes itself (by generic x new colour).
     pic = {"GEN_ART_NUMBER", "NEW_COLOR_CODE"} <= set(cat_base["cols"]) and "PIC_URL" not in cat_base["cols"]
     if pic:
-        from . import mis_article_photo as art_photo
-        cat_base["cols"] += ["PIC_URL", "PIC_STATUS"]   # PIC_STATUS: GREEN / YELLOW / RED, what the photo popup shows
-        ps_sel, ps_join = art_photo.status_sql("TO_VARCHAR(t.GEN_ART_NUMBER)", "NULLIF(TRIM(t.NEW_COLOR_CODE), '')")
+        cat_base["cols"] += ["PIC_URL"]
         src = ("(SELECT t.*, 'https://articlemaster.v2retail.net/' || TO_VARCHAR(t.GEN_ART_NUMBER) || '-'"
-               " || REPLACE(COALESCE(p.XP_OLD, NULLIF(TRIM(t.NEW_COLOR_CODE), '')), ' ', CHR(37) || '20') || '.jpg' AS PIC_URL,"
-               f" {ps_sel} FROM {src} t LEFT JOIN (SELECT GEN_ART_NUMBER_TXT AS XP_GEN, TRIM(NEW_COLOR_CODE) AS XP_NEW,"
-               " MODE(NULLIF(TRIM(OLD_COLOR_CODE), '')) AS XP_OLD FROM V2RETAIL.GOLD.DIM_PRODUCT_V2 GROUP BY 1, 2) p"
-               " ON p.XP_GEN = TO_VARCHAR(t.GEN_ART_NUMBER) AND p.XP_NEW = NULLIF(TRIM(t.NEW_COLOR_CODE), '')" + ps_join + ")")
+               " || REPLACE(NULLIF(TRIM(t.NEW_COLOR_CODE), ''), ' ', CHR(37) || '20') || '.jpg' AS PIC_URL"
+               f" FROM {src} t)")
+    co = _co_hv(have)
+    plain_src, joined = src, None
+    if co:
+        cat_base["cols"] += [CO_HV]
+        dims.append(CO_HV)
+        label[CO_HV] = CO_HV_LABEL
+        src = joined = f"(SELECT t.*, {co[0]} FROM {src} t{co[1]})"
     if ts or any(_psf_sql(c, have) for c in meas):
-        src = _sqft_src(src, _q(tuple(name.split("."))), ts)
+        full = _sqft_src(src, _q(tuple(name.split("."))), ts)
+    else:
+        full = src
+    # 24-Dec-2026: the area join only where a PSF total asks for it (not for plain rows, value lists or other totals)
+    area = {c["id"] for c in meas_cols if re.search(r"\bY_(SQFT|AREA_\w+)\b", c["sql"])}
+
+    def source(ready, keys=None):
+        return full if keys is None or area & set(keys) else src
+
     cache = {"at": 0.0, "val": None}
     lock = threading.Lock()
 
@@ -397,13 +483,48 @@ def _build(name: str, raw: tuple | None = None):
     lv = list(levels)
     ex = Explorer(
         key="sfx-" + slug(name), prefix=x_prefix(name), name=tbl, read=_read, connect=_connect, meta=meta,
-        source=lambda ready: src, source_label=name, levels=levels,
+        source=source, source_label=name, levels=levels,
         presets={"store": lv[:4], "product": lv[:4]}, cfg_table=_cfg_table(name),
-        default_cols=[c["id"] for c in meas_cols[:60]], tile_sql={}, grain=lv[:4], first_dims=[("PIC_URL", "PIC URL"), ("PIC_STATUS", "PIC STATUS")] if pic else [],
+        default_cols=[c["id"] for c in meas_cols[:60]], tile_sql={}, grain=lv[:4], first_dims=([(CO_HV, CO_HV_LABEL)] if co else []) + ([("PIC_URL", "PIC URL")] if pic else []),
         search=lv[:8], rank_sql="COUNT(*)", sort_re=r"^" + re.escape(meas[0] if meas else "N_ROWS") + r"$",
         file_stem=tbl[:40], rebuild=None, pick=None, unique_grain=True)
+    ex.row_source = lambda ready: src   # a row shows its own value of every column: no area needed
+    ex.par_count = True   # the page and its row count run side by side
+    ex.meta_fn = _quick_meta(ex, ex.meta_fn)
+    # 24-Dec-2026: the table's copy on this server answers when PULSE_FAST_COPY names it (mis_fast_copy)
+    base = _q(tuple(name.split(".")))
+    ex.fast_spec = {"src": plain_src, "full": full.replace(joined, plain_src) if joined else full, "base": base, "cols": set(cat_base["cols"]),
+                    "area": ST_MJ_AREA if ts else None}
+    ex._sfx_co = bool(co)
+    if co:   # the copy holds the column too (made with the join, and again when a status snapshot changes)
+        ex.fast_spec.update(joined=joined, main=f"SELECT t.*, {co[0]} FROM {base} t{co[1]}",
+                            more=[ref_tr.DC_MJ_GEN_CLR_TR.table, ref_tr.DC_MJ_TR.table])
+        ex.read = fast.reader(ex, name, lambda sql, params=None: _read(_lighten(sql, joined, plain_src), params))
+    else:
+        ex.read = fast.reader(ex, name, _read)
     ex.row_filters = True   # a grid row = a table row, but no known key: SUB TOTAL takes the column filters row by row
     return ex
+
+
+def _col_check(name, ex):
+    """Build the explorer again when the table's column list has changed."""
+    try:
+        raw = _columns(name)
+        # CO_HV was left out because a snapshot could not be read then: build again once it can
+        co = not getattr(ex, "_sfx_co", True) and _co_hv(ex.fast_spec["cols"]) is not None
+        if not raw or (raw == getattr(ex, "_sfx_sig", raw) and not co):
+            return
+        with _XL:
+            if _EX.get(name) is ex:
+                new = _build(name, raw)
+                new._sfx_sig = raw
+                _EX[name] = new
+                try:
+                    eng.REGISTRY.remove(ex)   # the preset library walks REGISTRY: the old one must not linger
+                except ValueError:
+                    pass
+    except Exception as e:   # noqa: BLE001 - Snowflake not answering: keep serving the explorer we have
+        print(f"{name}: column check failed ({str(e)[:200]})", flush=True)
 
 
 def explorer(key: str, must=True):
@@ -422,23 +543,10 @@ def explorer(key: str, must=True):
         # the column list used to be read once per server process, so a column DFS added later never showed until a
         # restart. Every COL_CHECK_S one INFORMATION_SCHEMA read compares it; a changed list builds the explorer again (the
         # admin's columns / names / formats and every preset live in Snowflake, keyed by column id - they carry over).
+        # 24-Dec-2026: compared in a thread (~1 s) - this caller gets the explorer there is
         _CHK[name] = time.time()
-        try:
-            raw = _columns(name)
-        except Exception:   # noqa: BLE001 - Snowflake not answering: keep serving the explorer we have
-            return ex
-        if not raw or raw == getattr(ex, "_sfx_sig", raw):
-            return ex
-        with _XL:
-            if _EX.get(name) is ex:
-                new = _build(name, raw)
-                new._sfx_sig = raw
-                _EX[name] = new
-                try:
-                    eng.REGISTRY.remove(ex)   # the preset library walks REGISTRY: the old one must not linger
-                except ValueError:
-                    pass
-            return _EX[name]
+        threading.Thread(target=_col_check, args=(name, ex), name="sfx-cols", daemon=True).start()
+        return ex
     with _XL:
         ex = _EX.get(name)
         if ex:
@@ -477,7 +585,30 @@ class _Dispatch:
         await ex.router(scope, receive, send)
 
 
+def _warm_once():
+    """24-Dec-2026: the Snowflake sign-ins (3 s each), column lists and metas before the first visitor needs them (it was ~12 s)."""
+    from concurrent.futures import ThreadPoolExecutor
+    try:
+        with ThreadPoolExecutor(max_workers=3) as tp:   # three connections: page, row count and totals run side by side
+            list(tp.map(lambda _i: _read("SELECT SYSTEM$WAIT(1)"), range(3)))
+    except Exception as e:   # noqa: BLE001 - a warm-up never breaks the pages
+        print(f"sf-table warm-up: {str(e)[:200]}", flush=True)
+        return
+    for n in list(registered()):
+        try:
+            ex = explorer(n, must=False)
+            if ex:
+                ex.meta_fn(False)
+                ex.config()
+                fast.prime(ex, n, _read)
+        except Exception as e:   # noqa: BLE001 - a dropped table must not stop the others
+            print(f"sf-table warm-up {n}: {str(e)[:200]}", flush=True)
+
+
 def mount(app):
     """Add the dispatcher route to the app (called once from app.py)."""
+    t = threading.Timer(5, _warm_once)
+    t.daemon = True
+    t.start()
     from starlette.routing import Route
     app.router.routes.append(Route(X_PREFIX + "/{slug}/{rest:path}", endpoint=_Dispatch()))

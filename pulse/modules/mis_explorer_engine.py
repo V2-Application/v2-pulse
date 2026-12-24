@@ -921,6 +921,8 @@ class Explorer:
         # CFG EDITORS (17-Dec-2026): employee codes that alone may save this report's view for everyone (columns, hidden
         # columns, layout, names, formats, calculated columns); None = any MIS admin
         self.cfg_editors = None
+        # 24-Dec-2026, opt-in: row_source(ready) = a lighter FROM for ungrouped rows; par_count = page and row count side by side
+        self.row_source, self.par_count = None, False
         # LINKED COLUMNS (23-Nov-2026): every route reads meta_fn, so wrapping it once gives them all the same catalogue
         # (the spec's own + the linked sources' families); _meta_raw is the spec's catalogue alone - what a SOURCE serves
         self._meta_raw = meta
@@ -1140,6 +1142,18 @@ class Explorer:
     def _rowify(term):
         """A column's group expression for ONE row: SUM(x) / MAX(x) / MIN(x) -> x, COUNT(x) -> 1 when x is there.
         The catalogue only builds expressions out of these, so on a single row each gives the row's own value."""
+        # 24-Dec-2026: IFF(COUNT(*) = 1, MAX(x), <group formula>) is x on one row; dropping the formula also drops the columns
+        # only it reads (the area join of the PSF totals)
+        one = re.match(r'IFF\(COUNT\(\*\) = 1, MAX\((\w+)\), ', term)
+        if one:
+            depth, end = 0, -1
+            for i, ch in enumerate(term):
+                depth += (ch == "(") - (ch == ")")
+                if ch == ")" and depth == 0:
+                    end = i
+                    break
+            if re.fullmatch(r' AS "[^"]+"', term[end + 1:]):
+                return one.group(1) + term[end + 1:]
         t = re.sub(r"\bCOUNT\(DISTINCT (?:[^()]|\([^()]*\))*\)", "1", term)   # 16-Nov-2026: one nested ( ) allowed
         t = re.sub(r"\b(SUM|MAX|MIN|AVG)\(DISTINCT ", "(", t)   # 16-Nov-2026: the PO plan's distinct-key totals
         t = re.sub(r"\bCOUNT\((\w+)\)", r"IFF(\1 IS NULL, 0, 1)", t)
@@ -1147,12 +1161,14 @@ class Explorer:
         # 27-Nov-2026: AVG too (T&A GRC ageing columns: TOTAL / SUB TOTAL = the average; one row = its own value)
         return re.sub(r"\b(SUM|MAX|MIN|AVG)\(", "(", t)
 
-    def src_for(self, m, keys=None):
+    def src_for(self, m, keys=None, flat=False):
         """The FROM for a query showing `keys` (column ids) - the spec's source(ready[, keys]); with linked columns
         among the keys (23-Nov-2026), that FROM joined to their link tables (see _link_from)."""
         keys = list(keys or [])
         own = [k for k in keys if not str(k).startswith("K__")]
         base = self.source(m["ready"], own) if self._src_keys else self.source(m["ready"])
+        if flat and self.row_source:   # opt-in: rows as they are need less than totals do
+            base = self.row_source(m["ready"])
         lk = [k for k in keys if str(k).startswith("K__")]
         if lk and self.link_keys:
             base = self._link_from(m, base, lk)
@@ -1249,7 +1265,7 @@ class Explorer:
                 inner = f"SELECT {dsel}, {', '.join(sel)} FROM {self.src_for(m, keys)}{where} GROUP BY {', '.join(grain)}"
         elif self.unique_grain:
             dsel = ", ".join(grain + [c for c, _l in dims if c not in grain])
-            inner = f"SELECT {dsel}, {', '.join(self._rowify(t) for t in sel)} FROM {self.src_for(m, keys)}{where}"
+            inner = f"SELECT {dsel}, {', '.join(self._rowify(t) for t in sel)} FROM {self.src_for(m, keys, flat=True)}{where}"
         else:
             dsel = ", ".join(grain + [f"MAX({c}) AS {c}" for c, _l in dims if c not in grain])
             # a flat row shows one maj-cat (MAX when its grain has none): a maj-cat figure is that one's
@@ -1890,10 +1906,17 @@ class Explorer:
 
             def run():
                 t0 = time.time()
-                names, rs = ex.read(sql, params)
+                fc = None
+                if flat and ex.par_count:
+                    from concurrent.futures import ThreadPoolExecutor
+                    with ThreadPoolExecutor(max_workers=1) as tp:
+                        fc = tp.submit(ex.read, csql, params)
+                        names, rs = ex.read(sql, params)
+                else:
+                    names, rs = ex.read(sql, params)
                 recs = [dict(zip(names, x)) for x in rs]
                 if flat:
-                    cn, cr = ex.read(csql, params)
+                    cn, cr = fc.result() if fc else ex.read(csql, params)
                     agg = dict(zip(cn, cr[0])) if cr else {}
                     total = int(agg.get("_N") or 0)
                     for x in recs:
