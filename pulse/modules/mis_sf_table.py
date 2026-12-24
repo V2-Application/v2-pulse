@@ -25,6 +25,8 @@ from ..iam.context import Ctx
 from ..web import require
 from . import mis_explorer_engine as eng
 from . import mis_fast_copy as fast
+from . import mis_mrdc_mj as mrdc
+from . import mis_mrst_scm_tstmj as mrst
 from . import mis_ref_tables as ref_tr
 from .mis_var_explorer import NOW_IST
 
@@ -449,6 +451,13 @@ def _build(name: str, raw: tuple | None = None):
         dims.append(CO_HV)
         label[CO_HV] = CO_HV_LABEL
         src = joined = f"(SELECT t.*, {co[0]} FROM {src} t{co[1]})"
+    # 24-Dec-2026 (Nikhil: the "MR-ST NIKHIL" layout in the reports of T_ST_MJ, _RNG_SEG, _CLR, _SZ, _FAB_MVGR1 / 2, _FIT, _MRP and _WEAVE_01 / 02): the store fields as levels, the MS_ columns below
+    scm = mrst.spec(name, have)
+    if scm:
+        cat_base["cols"] += [c for c, _l in scm]
+        dims += [c for c, _l in scm]
+        label.update(scm)
+        src = mrst.with_store(src, scm)
     if ts or any(_psf_sql(c, have) for c in meas):
         full = _sqft_src(src, _q(tuple(name.split("."))), ts)
     else:
@@ -491,6 +500,10 @@ def _build(name: str, raw: tuple | None = None):
     ex.row_source = lambda ready: src   # a row shows its own value of every column: no area needed
     ex.data_from = fast.answered_by
     ex.par_count = True   # the page and its row count run side by side
+    if scm:
+        mrst.attach(ex, _read, name)
+    if mrdc.spec(name, cat_base["cols"]):   # 24-Dec-2026 (Nikhil: the "MR-DC-MJ" Excel layout in the reports of T_DC_MJ, _RNG_SEG, _FAB_MVGR_01, _02, _SZ, _CLR, _FIT, _WEAVE_01, _WEAVE_02 and _MERGE_VND)
+        mrdc.attach(ex, _read, name)
     ex.meta_fn = _quick_meta(ex, ex.meta_fn)
     # 24-Dec-2026: the table's copy on this server answers when PULSE_FAST_COPY names it (mis_fast_copy)
     base = _q(tuple(name.split(".")))
