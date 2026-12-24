@@ -239,6 +239,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      # report with STORE GAP / ST-FLR GAP tabs (/layout-gnd-gap, sopchk.LGG), which drops those two links
                      "add_bd_old_reports.sql",   # 24-Dec-2026: BD > OLD REPORTS: the 9 gap dashboards of BD > PLANNING (links moved)
                      "move_bd_sub_dept_to_old_reports.sql",   # 24-Dec-2026: BD > SUB DEPT folders into OLD REPORTS, + SUB DEPT > ROUTING (once)
+                     "add_bd_routing_detail_report.sql",   # 24-Dec-2026: BD > SUB DEPT > ROUTING: BD ROUTING SUMMARY REPORT - DETAILED
                      "add_rs_kra_reports.sql"]   # 21-Dec-2026: Retail Support > Y/N: KRA planned blocks, one report per department (/scm-master/rs-kra-*)
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 
