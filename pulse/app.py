@@ -459,6 +459,13 @@ def gap_home():
     return with_assist(os.path.join(GAP, "index.html"))
 
 
+@app.get("/fraud", include_in_schema=False)
+def fraud_home():
+    """Fraud Detection library (24-Dec-2026): the Gap Reports page in fraud mode (app.js reads the path); the API serves
+    the frd-* tabs only to gap.FRAUD_USERS."""
+    return with_assist(os.path.join(GAP, "index.html"))
+
+
 @app.get("/gap/app.js", include_in_schema=False)
 def gap_js():
     return FileResponse(os.path.join(GAP, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})

@@ -34,6 +34,17 @@
   }
   function numeric(type) { return type === "i" || type === "n" || type === "p" || type === "pc"; }
 
+  // 24-Dec-2026: the same page serves the Fraud Detection library at /fraud (catalog ?lib=fraud, own masthead).
+  var FRAUD = /^\/fraud(\/|$)/.test(location.pathname), PAGE = FRAUD ? "/fraud" : "/gap";
+  if (FRAUD) {
+    document.title = "Fraud Detection · V2Pulse";
+    var mh = document.querySelector(".mast h1"), mc = document.querySelector(".mast .crumb"), mp = document.querySelector(".mast p");
+    if (mh) mh.textContent = "Fraud Detection";
+    if (mc) mc.innerHTML = '<a href="/reports">Library</a> › Fraud Detection';
+    if (mp) mp.textContent = "Rule-based leakage checks: every row is money or goods that left, or a control that was bypassed. Pick a report, then the filters.";
+    var tb = document.getElementById("tabs"); if (tb) tb.setAttribute("aria-label", "Fraud reports");
+  }
+
   // Pulse restarts for deploys take ~10 s; IIS answers 502 meanwhile. Retry reads for up to ~20 s before failing.
   var RETRY_STATUS = { 502: 1, 503: 1, 504: 1 }, RETRY_MAX = 7, RETRY_MS = 3000;
   function get(path, tries) {
@@ -343,7 +354,7 @@
     p.set("tab", S.tab);
     ["div", "sub", "mc"].forEach(function (k) { if (S.sel[k]) p.set(k, S.sel[k]); });
     if (S.store) p.set("store", S.store);
-    try { history.replaceState(null, "", "/gap?" + p.toString()); } catch (e) { /* ignore */ }
+    try { history.replaceState(null, "", PAGE + "?" + p.toString()); } catch (e) { /* ignore */ }
   }
 
   function showPick() {
@@ -796,8 +807,13 @@
   var p = new URLSearchParams(location.search);
   S.sel = { div: p.get("div") || "", sub: p.get("sub") || "", mc: p.get("mc") || "" };
   S.store = p.get("store") || "";
-  get("/catalog").then(function (b) {
+  get("/catalog" + (FRAUD ? "?lib=fraud" : "")).then(function (b) {
     S.tabs = b.data;
+    if (!S.tabs.length) {
+      $("out").innerHTML = '<div class="card"><div class="state"><b>No reports here for you</b><br>' +
+        (FRAUD ? "Fraud Detection is open only to named users. Ask the report owner for access." : "No gap reports are open to your role.") + "</div></div>";
+      return;
+    }
     S.statuses = b.statuses || []; S.reopenDays = b.reopen_days || 7;
     S.canAct = !!(b.user && b.user.can_act);
     $("selSt").innerHTML = '<option value="active">Open work (hide Resolved, Ignore)</option><option value="all">Everything</option>' +

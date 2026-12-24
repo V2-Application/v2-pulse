@@ -34,7 +34,7 @@
 //     (saved with PUT /api/v1/admin/reports/<code>/matrix, read back from the library tree's report.matrix).
 (function () {
   "use strict";
-  var SERVER_PAGES = /^\/(analytics|manage|mis|dumps|simulation|gap|report-builder|tcode-master|maker-checker)(\/|$|\?)/;   // MIS and Dump Scheduler pages too (2026-10-17)
+  var SERVER_PAGES = /^\/(analytics|manage|mis|dumps|simulation|gap|fraud|report-builder|tcode-master|maker-checker)(\/|$|\?)/;   // MIS and Dump Scheduler pages too (2026-10-17)
   var SCHED_TREE = "custom:scheduledreports";
   var HIDDEN_TREES = ["dept:PLATFORM"];
   var hiddenNames = [];
