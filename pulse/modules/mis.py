@@ -218,6 +218,14 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("FBCJ entry gap explorer not loaded")
+    # BD ROUTING SUMMARY REPORT - DETAILED, one Excel grid per sheet (24-Dec-2026; BD > SUB DEPT > ROUTING). Guarded.
+    try:
+        from . import mis_bd_gap_explorers, mis_bd_routing_explorers   # + the 14 BD gap reports, one grid per sheet
+        for r in mis_bd_routing_explorers.routers() + mis_bd_gap_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("BD routing explorers not loaded")
     # GND GAP REPORT Excel grid (15-Dec-2026, Pinku; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT). Guarded.
     try:
         from . import mis_gnd_gap_explorer

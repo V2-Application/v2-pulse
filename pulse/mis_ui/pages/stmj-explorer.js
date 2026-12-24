@@ -9680,6 +9680,92 @@
     register("dfs-explorer", P);
   })();
 
+  // ── BD ROUTING SUMMARY REPORT - DETAILED (24-Dec-2026: "exactly like this pattern" = the GRC PEND PO WISE grid, "like
+  // this excel" = BD ROUTING SUMMARY.xlsb, "only the columns in the portal"): one grid per sheet, ?rpt=site | all | rout | lc | pend |
+  // done | wip. Server pulse/modules/mis_bd_routing_explorers.py over PULSE.V_RTG_BD_ROUTING_RPT (routing portal only). Shown in the
+  // report's tabs (BD > SUB DEPT > ROUTING) by pulse/static/assets/pulse-bdrouting.js.
+  (function () {
+    // t title, tot TOTAL / SUB TOTAL colour, band title band [fill, text], tree the opening drill path, seps the grey columns before the RM blocks
+    var B = "#000000", W = "#FFFFFF", STEP = ["RM", "FUNCTION", "SITE"], ST_H = ["RM", "ZONE", "STATE", "SITE"], ST_P = ["FUNCTION", "ROUTING", "STATUS"];
+    var RPT = {
+      site: { t: "SITE WISE -SUMMARY REPORT", band: ["#843C0B", W], tot: "#DBDBDB", tree: ["RM", "CUR_FN", "SITE"], h: ST_H, p: ["CUR_FN", "CUR_RT"], row: "sites", grain: "site" },
+      all: { t: "ALL ROUTING -DETAIL REPORT", band: ["#C55A11", W], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "routing rows", grain: "routing step" },
+      rout: { t: "ROUTING WISE -SUMMARY RPT", band: ["#203864", W], tot: "#E2F0D9", tree: ["FUNCTION", "ROUTING"], h: ["FUNCTION", "ROUTING"], p: [], row: "routings", grain: "routing" },
+      lc: { t: "L Done & C wip Summary", band: ["#C00000", W], tot: "#DBDBDB", tree: ["RM", "ROW_TYPE", "SITE"], h: ST_H, p: ["ROW_TYPE"].concat(ST_P), row: "rows", grain: "site" },
+      pend: { t: "PENDING ROUTING -DETAIL REPORT", band: ["#C55A11", W], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "open routing rows", grain: "routing step" },
+      done: { t: "HANDOVER DONE TO PROJECT-RPT", band: ["#C5E0B4", B], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "routing rows", grain: "routing step" },
+      wip: { t: "WIP SUMMARY", band: ["#843C0B", W], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "open routing rows", grain: "routing step" }
+    };
+    var GRP = { "CURRENT ROUTING": ["#FFFF00", B], "DONE -ROUTING": ["#92D050", B], "PENDING- ROUTING": ["#F4B183", B] };
+    var GRP_SITE = { "TOTAL": ["#806000", W], "DONE -ROUTING": ["#385724", W], "PENDING- ROUTING": ["#2F5597", W] };
+    var seps = [];
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "site"; }
+    function R() { return RPT[rk()]; }
+    // dates as in the Excel: 18-Jun-26 (display only - sort and filters keep the real date)
+    var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return m ? Number(m[3]) + "-" + MON[Number(m[2]) - 1] + "-" + m[1].slice(2) : v; }
+    var DATES = {}; ["BGT_START", "BGT_END", "ACT_START", "ACT_END", "MEASUREMENT_DATE", "PROPOSAL_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    if (/^\/mis\/bd-(routing|gap)/.test(location.pathname) && !document.getElementById("bdrouting-css")) document.head.appendChild(el("style", { id: "bdrouting-css",
+      text: "table.sx thead th,table.sx tbody td{border-color:#000!important}table.sx tr.sx-tot td{background:" + (/bd-gap/.test(location.pathname) ? "#DAE3F3" : R().tot) + "!important;color:#000!important}" +
+        "table.sx th.sx-ydiv,table.sx td.sx-ydiv{border-left:4px solid #A6A6A6!important}" }));
+    var P = Object.assign({}, SHARED, {
+      short: "BD Routing", frozen0: "m_sno", dimFmt: DATES,
+      dimNames: { MPRDO_NO: "MPRDO NO", STORE_CODE: "STORE CODE", SITE_NAME: "SITE NAME", RM_NAME: "RM NAME", CB_PASS: "CB PASS", SITE_TYPE: "SITE TYPE",
+        MARKET_NAME: "MARKET NAME", BGT_START: "BGT START", BGT_END: "BGT END", ACT_START: "ACT START", ACT_END: "ACT END", ON_HOLD: "HOLD", RM_ACTION: "RM ACTION",
+        VENDOR_CODE: "VENDOR CODE", MEASUREMENT_DATE: "MEASUREMENT DATE", PROPOSAL_DATE: "PROPOSAL DATE", ROW_TYPE: "ROW TYPE", CUR_ROUTING: "NAME", CUR_FUNCTION: "FUNCTION" },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false, qtyUnit: false, qtyIds: [],
+      storeAttrH: [], attrH: [], storePill: "Site", prodPill: "Routing", wideDims: ["SITE_NAME", "ROUTING_NAME", "REMARKS"],
+      sub: "BD routing portal: the columns of its Routing Summary Report in the Excel's look. No Excel data.",
+      allName: "all sites", sortRe: /^m_sno$/, notBuilt: "The BD routing data could not be read from Snowflake.",
+      searchPh: "Jump to RM, site, function, routing…", rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Rows"],
+      tiles: function (v, ready) { return [asOfTile(ready, "BD routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: R().row }]; },
+      grpStyle: function (name) {
+        var r = R(), c = name === r.t ? r.band : (rk() === "site" ? GRP_SITE[name] || GRP[name] : GRP[name] || ["#BDD7EE", B]);
+        return c ? { background: c[0], color: c[1] } : null;
+      },
+      onMeta: function (m) { seps = ((m && m.config && m.config.cols) || []).filter(function (k) { return /^m_rm_.*_td$/.test(k); }); },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = R().tree.filter(function (k) { return LV[k]; });
+        st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true; P.dateTree = true;
+    P.navBtns = true; P.fitMax = 260;
+    P.noTotRe = /^m_(cur_ageing|lot_ageing|site_pct|pct|function_pct|city_pop|ll_rate|v2_rate|routing_no|process_ageing|frontage|total_area|bsmt_prkg|ugf|lgf|ground_floor|first_floor|second_floor|mou_area|final_area|area_diff|amt_given|refund_amount)$/;
+    var G = { storeH: function () { return ["COMPANY"].concat(R().h); }, prodH: function () { return R().p; }, grain: function () { return R().grain; }, rowLabel: function () { return R().row; },
+      quickF: function () { return R().h.concat(R().p); }, presetLabels: function () { return { store: "RM › SITE", product: "RM" }; }, dividerBefore: function () { return seps; },
+      api: function () { return "/api/v1/mis/bd-routing/" + rk(); }, title: function () { return R().t; }, stem: function () { return "BD_ROUTING_" + rk().toUpperCase(); },
+      stateKey: function () { return "bdrouting1.state." + rk(); }, xlTitle: function () { return "BD-ROUTING-" + R().t.replace(/[^A-Za-z0-9]+/g, "-").toUpperCase() + "-"; } };
+    Object.keys(G).forEach(function (k) { Object.defineProperty(P, k, { get: G[k] }); });
+    register("bd-routing", P);
+    // THE 14 BD GAP REPORTS (24-Dec-2026: "gap report formats", "all in Excel view"): /mis/bd-gap?rpt=<report>-<sheet>, server
+    // pulse/modules/mis_bd_gap_explorers.py; headings, blocks and colours come with /meta (config.labels, config.bands)
+    var BANDS = {}, TITLES = {"b01-pending": "LDD GAP REPORT - PENDING", "b01-done": "LDD GAP REPORT - DONE", "b02-summary": "SUPPLEMENTARY SUMMARY - SUMMARY", "b02-pending": "SUPPLEMENTARY GAP REPORT - PENDING", "b02-done": "SUPPLEMENTARY GAP REPORT - DONE", "b03-summary": "LEASE DEED SUMMARY - SUMMARY", "b03-pending": "STORE LEASE DEED GAP REPORT - PENDING", "b03-done": "STORE LEASE DEED GAP REPORT - DONE", "b04-pending": "ELECT CONNECTION PENDING GAP REPORT - PENDING", "b04-done": "ELECT CONNECTION PENDING GAP REPORT - DONE", "b05-pending": "CANCELED SITES MASTER - PENDING", "b05-done": "CANCELED SITES MASTER - DONE", "b06-summary": "WEB PAGE SITES SUMMARY - SUMMARY", "b06-pending": "WEB PAGE RECEIVE SITES GAP - PENDING", "b06-done": "WEB PAGE RECEIVE SITES GAP - DONE", "b07-pending": "SITE CODE GAP REPORT - PENDING", "b07-done": "SITE CODE GAP REPORT - DONE", "b08-summary": "SHORTLISTED SITES GAP - SUMMARY", "b08-pending": "SHORTLISTED SITES GAP - PENDING", "b08-done": "SHORTLISTED SITES GAP - DONE", "b09-summary": "MOU SENT SUMMARY - SUMMARY", "b09-pending": "MOU DRAFT/ SHARE WITH LL GAP - PENDING", "b09-done": "MOU DRAFT/ SHARE WITH LL GAP - DONE", "b09-cancel": "REJECTED SITES - REJECTED SITES", "b10-summary": "MOU DONE SITES GAP - SUMMARY", "b10-pending": "MOU DONE SITES GAP - PENDING", "b10-done": "MOU DONE - DONE", "b11-summary": "SITE VISIT SUMMARY - SUMMARY", "b11-pending": "SITE VISIT GAP REPORT - PENDING", "b11-done": "SITE VISIT GAP REPORT - DONE", "b12-summary": "NEGOTIATION SUMMARY - SUMMARY", "b12-pending": "NEGOTIATION GAP REPORT - PENDING", "b12-done": "NEGOTIATION GAP REPORT - DONE", "b12-cancel": "NEGOTIATION GAP REPORT - CANCEL", "b13-summary": "MEASUREMENT GAP BEFORE STORE OPENING - SUMMARY", "b13-pending": "MEASUREMENT GAP BEFORE STORE OPENING - PENDING", "b13-done": "MEASUREMENT GAP BEFORE STORE OPENING - DONE", "b14-summary": "PAYMENTS SUMMARY - SUMMARY", "b14-pending": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - PENDING", "b14-done": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - DONE"};
+    ["MOU_DATE", "COMPLETION_DATE", "OPEN_DATE", "SENT_DATE", "EXPECTED_DATE", "CANCEL_DATE", "TOKEN_DATE", "SD1_DATE", "SD2_DATE", "SD3_DATE", "SD4_DATE", "RECEIVED_DATE", "REMARKS_DATE",
+      "SHORTLIST_DATE", "NOTE_DATE", "NOTE_DATE2", "MOU_SENT_DATE", "SHARED_DATE", "VISIT_DATE", "NEGO_DATE", "SD_DATE", "RENT_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    function gk() { var k = String(M.qs("rpt") || "").toLowerCase(); return TITLES[k] ? k : "b01-pending"; }
+    var sumry = /-summary$/.test(gk());
+    var Q = Object.assign({}, P, {
+      short: "BD Gap", dimNames: {}, wideDims: ["STORE_NAME", "GAP_REMARKS", "REMARKS", "OVERALL_REMARKS", "FINAL_REMARKS", "ACTION_TAKEN", "PROPOSE_ACTION"], storePill: "Site", prodPill: "Status",
+      sub: "BD routing portal gap report, in the BD team's Excel format. No Excel data.", searchPh: "Jump to RM, state, site, status…", dividerBefore: [],
+      storeH: sumry ? ["COMPANY", "RM"] : ["COMPANY", "RM", "STATE", "SITE"], prodH: sumry ? [] : ["STATUS"], quickF: sumry ? ["RM"] : ["RM", "STATE", "SITE", "STATUS"],
+      presetLabels: { store: "RM › STATUS", product: "RM" }, rowLabel: sumry ? "RMs" : "sites", grain: "site",
+      api: "/api/v1/mis/bd-gap/" + gk(), title: TITLES[gk()], stem: "BD_GAP_" + gk().toUpperCase().replace("-", "_"), stateKey: "bdgap1.state." + gk(),
+      xlTitle: TITLES[gk()].replace(/[^A-Za-z0-9]+/g, "-").toUpperCase() + "-",
+      tiles: function (v, ready) { return [asOfTile(ready, "BD routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: sumry ? "RMs" : "sites" }]; },
+      onMeta: function (m) { BANDS = (m && m.config && m.config.bands) || {}; },
+      grpStyle: function (name) { var c = BANDS[name]; return c ? { background: c[0], color: c[1] } : null; },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["RM", "SITE"].filter(function (k) { return LV[k]; });
+        st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage)$/;
+    if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage)$/;
+    register("bd-gap", Q);
+  })();
+
   // SNOWFLAKE TABLE / VIEW (18-Dec-2026, Nikhil: "layout should be same as mis workspace"): a table / view an MIS admin added
   // in CENTRAL-REPORTS, as a full explorer - ?t=<schema.name>; server pulse/modules/mis_sf_table.py (/api/v1/mis/sf-x/<t>).
   // The drill levels / Detail columns are the table's text, date and code columns, the value columns its numbers - read

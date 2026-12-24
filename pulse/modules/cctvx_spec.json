@@ -133,8 +133,202 @@
    ]
   },
   {
+   "key": "TERRITORY",
+   "sheet": "TERRITORY-WISE-DISC-RPT",
+   "kind": "one",
+   "title": "CCTV - Territory Wise",
+   "table": "CCTVX_REGION",
+   "depth": 2,
+   "store_col": null,
+   "rows": 100,
+   "export": true,
+   "columns": [
+    {
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "TD NO OF DISC",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "TD SCORE",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "MTD SCORE",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "MTD NO OF DISC",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "MTD DISC ATR",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "PENDING",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "COMP%",
+     "fmt": "pct",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "lt",
+       0.899,
+       "bad"
+      ],
+      [
+       "gt",
+       0.9,
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-1",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-2",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-3",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-4",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-5",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "WEEK WISE COMP% - CW VS LW",
+     "fmt": "pct",
+     "bg": "#DCE6F2"
+    }
+   ],
+   "terr_roll": true
+  },
+  {
    "key": "REGION",
-   "sheet": "REGION-WISE-DISC-RPT",
+   "sheet": "ZONE-WISE-DISC-RPT",
    "kind": "one",
    "title": "CCTV - Zone Wise",
    "table": "CCTVX_REGION",

@@ -19,3 +19,14 @@ Status rules = the app's (`AdminDashboard.tsx`): days left = expiry - today (IST
 Road Tax 2/13/0, Fitness 0/0/0, Pollution 3/4/0, Driver License 17/3/3.
 
 `backup/` holds the views and SPs as they were before (no secrets).
+
+## 24-Dec-2026: GPS pull timeouts (LORRY RUNNING KM had no 23-Dec)
+
+Both pulls failed: 23-Dec 12:00 IST on `status`, 24-Dec 02:30 IST on `daily_halt`. Each time Supabase returned HTTP 500
+"canceling statement due to statement timeout": the pull uses the anon key, which gets 3 s per statement. The GPS APIs
+(Track360, iALERT) and the app's 23-Dec data were fine. A manual re-run loaded 23-Dec.
+
+| Step | Where | What |
+|---|---|---|
+| 04 | Supabase | index `idx_location_history_reg_recorded` (vehicle_registration, recorded_at desc), built concurrently. `status` export = skip scan over vehicle numbers + latest ping per vehicle: 1.7 s -> 0.24 s, same rows (md5 checked). Rest of the function unchanged (md5). |
+| - | Snowflake `SRM_OPS.SP_SCM_GPS_PULL` | on HTTP 5xx: 6 tries, waiting 30 / 60 / 90 / 120 / 150 s (was 3 tries, 5 / 10 s). Changed in place (get_ddl + replace of that block, rest checked identical). |
