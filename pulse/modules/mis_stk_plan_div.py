@@ -611,10 +611,11 @@ def _add_cols(cfg, extra):
 # MODEL) unchanged. Until a MIS admin saves their own layout they open with copy 3's (AUTO) / 4's (MODEL) layout plus those
 # columns. (layout copy, side): side "lt" / "gt" = one side only, "both" = either side.
 GAP_COPIES = {9: (3, "lt"), 10: (3, "gt"), 13: (4, "lt"), 14: (4, "gt")}
-# 24-Dec-2026 (user: "add these columns in mrdc main report" - link pln-current-mrst-copy-3): MRDC - BGT VS AUTO (copy 3) gets
-# the extra columns of _gap_extra too (BGT VS MODEL-GAP, BGT VS AUTO(L7D)-GAP, BGT VS MODEL QTY, FILL RATE %); its GAP rule
-# stays +/-20%. Its saved layout gets them next to their anchors (_place_extra), also when saved again later without them.
-MAIN_EXTRA_COPIES = {3}
+# 24-Dec-2026 (user: "add these columns in mrdc main report" - link pln-current-mrst-copy-3; then "same like add on MRDC - BGT
+# VS MODEL"): MRDC - BGT VS AUTO (copy 3) and MRDC - BGT VS MODEL (copy 4) get the extra columns of _gap_extra too (BGT VS
+# MODEL-GAP, BGT VS AUTO(L7D)-GAP, BGT VS MODEL QTY, FILL RATE %); their GAP rule stays +/-20%. Their saved layouts get them next
+# to their anchors (_place_extra), also when saved again later without them.
+MAIN_EXTRA_COPIES = {3, 4}
 
 
 _MRST_ONLY = {"SD_QG_AUTO_Q"}   # extra columns only the MRST < 70% / > 130% reports place (COPY_EXTRA)
