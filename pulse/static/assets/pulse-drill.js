@@ -699,8 +699,7 @@
                    measures: ["a_all"], when: { measure: "a_all", gt: 0 }, labels: { station: "VEHICLE STATION" },
                    order: ["paper", "alert_status", "vehicle_no", "driver_name", "expiry_date", "a_all", "station", "size"],
                    sort: { by: "expiry_date", dir: "asc" }, rowDims: [] },
-      p_comp_k1: paperCard("a_ins", "INSURANCE"),
-      p_comp_k6: Object.assign(paperCard("a_ins_due", "INSURANCE"), { title: "INSURANCE DUE IN 30 DAYS - vehicles" }),
+      p_comp_k1: insStatus(paperCard("a_ins", "INSURANCE"), "alert_status"),
       p_comp_k2: paperCard("a_tax", "ROAD TAX"),
       p_comp_k3: paperCard("a_fit", "FITNESS TEST"),
       p_comp_k4: paperCard("a_puc", "POLLUTION CERT."),
@@ -710,6 +709,21 @@
                    sort: { by: "expiry_date", dir: "asc" }, rowDims: [] }
     }
   };
+  /* dr7 (24-Dec-2026): one insurance card - expired and due in 30 days together, with a STATUS column. The vehicle tabs' card
+     (p_<tab>_k9, f_ins_exp_due30) opens this pop-up in place of the page's own card details. */
+  function insStatus(dr, statusDim) {
+    dr.dims = dr.dims.concat([statusDim]);
+    dr.order = dr.order.slice(0, 2).concat([statusDim]).concat(dr.order.slice(2));
+    dr.labels[statusDim] = "STATUS";
+    return dr;
+  }
+  ["p_main", "p_due", "p_exp", "p_alert", "p_station"].forEach(function (pg) {
+    var dr = insStatus(paperCard("f_ins_exp_due30", "INSURANCE"), "ins_status");
+    dr.title = "INSURANCE EXPIRED / DUE IN 30 DAYS - vehicles";
+    dr.dims[1] = "ins_date"; dr.order[1] = "ins_date"; dr.sort = { by: "ins_date", dir: "asc" };
+    dr.labels = { ins_date: "INSURANCE DATE", ins_status: "STATUS", f_ins_exp_due30: "INSURANCE", station: "VEHICLE STATION" };
+    KPI_DRILL["a1497f6c-b646-403d-8c69-6162f645d478"][pg + "_k9"] = dr;
+  });
   function kpiCtx(sec) {                                   // the card's {v, ds, filters} from its React props
     var f = fiberOf(sec);
     for (var i = 0; f && i < 8; i++, f = f.return) {
