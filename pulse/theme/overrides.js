@@ -5302,11 +5302,12 @@
   schedule();
 })();
 
-// Cash flow - all banks (24-Dec-2026, user: "apply the grey color for this row INFLOW"): the INFLOW row of the
-// dashboard's tables is grey. Report tables have no row colour setting, so the row is marked here, on this dashboard only.
+// Cash flow - all banks (24-Dec-2026, user: "apply the grey color for this row"): the total rows listed in GREY are grey in the
+// dashboard's tables. Report tables have no row colour setting, so the row is marked here, on this dashboard only.
 (function () {
   "use strict";
-  var PAGE = "/reports/dynamic/5ee99011-08bc-4fef-9d56-8f017c30cbe3", GREY = { "INFLOW": 1 }, queued = false;
+  var PAGE = "/reports/dynamic/5ee99011-08bc-4fef-9d56-8f017c30cbe3", queued = false;
+  var GREY = { "TTL INFLOW": 1, "TTL OUTFLOW": 1, "INFLOW": 1, "OUTFLOW": 1, "TTL BAL": 1, "BUSINESS EXPENSES": 1, "Closing Balance (A+E)": 1 };
   function mark() {
     queued = false;
     if (location.pathname !== PAGE) return;
