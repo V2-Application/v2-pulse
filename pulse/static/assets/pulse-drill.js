@@ -700,6 +700,7 @@
                    order: ["paper", "alert_status", "vehicle_no", "driver_name", "expiry_date", "a_all", "station", "size"],
                    sort: { by: "expiry_date", dir: "asc" }, rowDims: [] },
       p_comp_k1: paperCard("a_ins", "INSURANCE"),
+      p_comp_k6: Object.assign(paperCard("a_ins_due", "INSURANCE"), { title: "INSURANCE DUE IN 30 DAYS - vehicles" }),
       p_comp_k2: paperCard("a_tax", "ROAD TAX"),
       p_comp_k3: paperCard("a_fit", "FITNESS TEST"),
       p_comp_k4: paperCard("a_puc", "POLLUTION CERT."),
