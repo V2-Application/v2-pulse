@@ -5749,7 +5749,17 @@
   // (copy 0) and CURRENT MRST 1 .. 8 (pages stk-plan-mrst-gap-c<n>, APIs /api/v1/mis/stk-plan-div-c<n>[-fl], own layouts and
   // presets, server pulse/modules/mis_stk_plan_div.py COPIES)
   // 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in mis_stk_plan_div.py COPY_NAMES)
-  var MRST_COPY_NAMES = { 1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL" };
+  // 23-Dec-2026: + copies 9 / 10 = MRDC - BGT VS AUTO < 70% / > 130%, 13 / 14 = MRDC - BGT VS MODEL < 70% / > 130% (Pinku;
+  // GAP on one side only; copies 3 / 4 unchanged); 11 / 12 = MRST - BGT VS MODEL < 70% / > 130%, 21 / 22 = MRST - BGT VS AUTO
+  // < 70% / > 130% (V65022, user: "keep MRST - BGT VS AUTO as it is, add MRST BGT VS AUTO < 70% and > 130%, same for MODEL")
+  var MRST_COPY_NAMES = { 1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL",
+    9: "MRDC - BGT VS AUTO < 70%", 10: "MRDC - BGT VS AUTO > 130%", 13: "MRDC - BGT VS MODEL < 70%", 14: "MRDC - BGT VS MODEL > 130%",
+    11: "MRST - BGT VS MODEL < 70%", 12: "MRST - BGT VS MODEL > 130%", 21: "MRST - BGT VS AUTO < 70%", 22: "MRST - BGT VS AUTO > 130%" };
+  // the MRST ones show only the rows whose QTY GAP is beyond the limit (server mis_stk_plan_div.py COPY_PICK - every request carries it)
+  var MRST_PICK = { 21: "Only rows whose BGT VS AUTO QTY GAP is below -30% (BGT MBQ / AUTO L(7D) under 70%)",
+    22: "Only rows whose BGT VS AUTO QTY GAP is above +30% (BGT MBQ / AUTO L(7D) over 130%)",
+    11: "Only rows whose BGT VS MODEL QTY GAP is below -30% (BGT MBQ / MODEL MBQ under 70%)",
+    12: "Only rows whose BGT VS MODEL QTY GAP is above +30% (BGT MBQ / MODEL MBQ over 130%)" };
   function mrstPage(n) {
     var id = n ? "stk-plan-mrst-gap-c" + n : "stk-plan-explorer", TITLE = n ? (MRST_COPY_NAMES[n] || "CURRENT MRST " + n) : "CURRENT MRST DISPLAY GAP",
       DIV = "/api/v1/mis/stk-plan-div" + (n ? "-c" + n : ""), SK = n ? "stkplc" + n + ".state." : "stkpl.state.";
@@ -5770,7 +5780,7 @@
     var P = Object.assign({}, SHARED, {
       api: DIV, short: TITLE, frozen0: "_d_ST_CD", main: n ? "stk-plan-explorer" : null,
       prodH: ["SEG", "FL", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"],
-      sub: (n ? "A copy of CURRENT MRST DISPLAY GAP with its own layout - same data and formulas. " : "") + "Division CO is left out (of the rows and the store totals). The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
+      sub: (MRST_PICK[n] ? MRST_PICK[n] + "; GAP flags at +/-30%; with FILL RATE %. " : n ? "A copy of CURRENT MRST DISPLAY GAP with its own layout - same data and formulas. " : "") + "Division CO is left out (of the rows and the store totals). The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
       grain: "store x maj-cat", allName: "all stores, all maj-cats", rowLabel: "Rows",
       groupDefault: true, tabs: function () { return TABS; }, tabKey: tk,
       gbyCommon: TABS.map(function (t) { return t.lv; }), sortRe: /^S_\w+__SALE_V$/, notBuilt: BUILT_DAILY,
@@ -5811,7 +5821,7 @@
     Object.defineProperty(P, "stem", { get: function () { return TITLE.replace(/[^A-Z0-9]+/gi, "_") + "_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
     register(id, P);
   }
-  for (var mrstN = 0; mrstN <= 8; mrstN++) mrstPage(mrstN);
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 21, 22].forEach(function (mrstN) { mrstPage(mrstN); });
 
   // MRST GAP reports (14-Dec-2026, user: "both reports have 3 or 4 gaps - a separate report per gap, with hierarchy, a separate
   // link for each"): one page per gap of CURRENT MRST (server pulse/modules/mis_mrst_gap_hier.py, own admin column sets), each
