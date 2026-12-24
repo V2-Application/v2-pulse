@@ -1,5 +1,5 @@
 // SAMPLING PRODUCTIVITY - ONE LINER (24-Dec-2026, user: "SAMPLING PRODUCTIVITY REPORT IN PULSE.xlsx ... make the pulse report for this
-// and also one liner report") - PO COMT > PP, next to the PP SAMPLE reports. The workbook's ONE LINER sheet: PROCESS, MP NAME,
+// and also one liner report") - B&M > PRODUCT DEVELOPMENT (moved from PO COMT > PP, 24-Dec-2026). The workbook's ONE LINER sheet: PROCESS, MP NAME,
 // BGT MONTHLY TGT, ACT DONE QTY, EFF % (+ DAYS, STYLES DONE) and a TOTAL row; filters MONTH (default the current month, IST) and
 // PROCESS; Excel. Server pulse/modules/mis_sampling.py (GET /api/v1/mis/sampling-oneliner, /xlsx); the detail is the explorer
 // /mis/sampling-report (stmj-explorer.js). Shown inside its report page (?embed=1).
@@ -48,7 +48,7 @@
       ["month", "process"].forEach(function (k) { var v = M.qs && M.qs(k); if (v) st[k] = v; });
       var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
       M.setHeader({ title: "SAMPLING PRODUCTIVITY - ONE LINER", sub: "Sampling productivity for the month, one row per process and MP name: BGT monthly target vs ACT done qty and EFF %, with the days entered and styles done. Data: SRM portal Sampling Productivity.",
-        actions: [], tiles: [], crumbs: [{ label: "PO COMT › PP", href: "/" }, { label: "SAMPLING PRODUCTIVITY - ONE LINER", href: "/mis/sampling-oneliner" }] });
+        actions: [], tiles: [], crumbs: [{ label: "B&M › PRODUCT DEVELOPMENT", href: "/" }, { label: "SAMPLING PRODUCTIVITY - ONE LINER", href: "/mis/sampling-oneliner" }] });
       var data = null, bar = el("div", { "class": "spo-bar" });
       var selM = el("select", { "aria-label": "Month" }), selP = el("select", { "aria-label": "Process" });
       selM.addEventListener("change", function () { st.month = selM.value; load(); });

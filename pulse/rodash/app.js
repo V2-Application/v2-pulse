@@ -246,7 +246,7 @@
   var PARTS = { "/api/v1/retail-ops-dashboard/cart": "cart", "/api/v1/retail-ops-dashboard/ssn": "ssn", "/api/v1/retail-ops-dashboard/prd0005": "prd0005",
                 "/api/v1/retail-ops-dashboard/joined": "joined", "/api/v1/retail-ops-dashboard/stock": "stock", "/api/v1/retail-ops-dashboard/v01": "v01", "/api/v1/retail-ops-dashboard/cctv": "cctv", "/api/v1/retail-ops-dashboard/cctvm": "cctvm",
                 "/api/v1/retail-ops-dashboard/trf0617": "trf0617",
-                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts", "/api/v1/retail-ops-dashboard/sdress": "sdress", "/api/v1/retail-ops-dashboard/sdressm": "sdressm", "/api/v1/retail-ops-dashboard/bci": "bci", "/api/v1/retail-ops-dashboard/miss": "miss", "/api/v1/retail-ops-dashboard/cmv": "cmv" };
+                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts", "/api/v1/retail-ops-dashboard/sdress": "sdress", "/api/v1/retail-ops-dashboard/sdressm": "sdressm", "/api/v1/retail-ops-dashboard/bci": "bci", "/api/v1/retail-ops-dashboard/miss": "miss", "/api/v1/retail-ops-dashboard/cmv": "cmv", "/api/v1/retail-ops-dashboard/dti": "dti" };
   function vrows(c) {
     if (c.__rows) return c.__rows;
     setTimeout(function () { if (c.__rows) c.__rows.catch(function () { c.__rows = null; }); }, 0);
@@ -780,6 +780,9 @@
     // 24-Dec-2026: CM VISIT STORE (Karma CM VISIT CHECKLIST DAY 1 / DAY 2, PULSE.V_CM_VISIT; report /ro-card/cmv), TD and MTD
     [326, "STORE VISIT", "CM VISIT", "CM VISIT STORE", "TD", "T2", "CM VISIT STORE", "ZONE WISE"],
     [327, "STORE VISIT", "CM VISIT", "CM VISIT STORE", "MTD", "T2", "CM VISIT STORE", "ZONE WISE"],
+    // 24-Dec-2026: DISCOUNT TABLE (Karma DISCOUNT TABLE IMPLEMENTATION, PULSE.V_DISCOUNT_TABLE_*; report /discount-table-report), TD and MTD
+    [328, "PROJECTS", "DISCOUNT TABLE", "DISCOUNT TABLE IMPLEMENTATION", "TD", "T2", "DISCOUNT TABLE", "ZONE WISE"],
+    [329, "PROJECTS", "DISCOUNT TABLE", "DISCOUNT TABLE IMPLEMENTATION", "MTD", "T2", "DISCOUNT TABLE", "ZONE WISE"],
     [306, "MANPOWER & PRODUCTIVITY", "MANPOWER", "SHORTAGE", "TD", "T2", "MANPOWER SHORTAGE", "TOTAL"],
     [309, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "TD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
     [310, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "MTD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
@@ -1185,6 +1188,7 @@
     if (q === "BARCODE ISSUE") return { k: "bci", per: per };
     if (q === "MERCHANDISE ISSUES") return { k: "miss", per: per };
     if (q === "CM VISIT STORE") return { k: "cmv", per: per };
+    if (q === "DISCOUNT TABLE") return { k: "dti", per: per };
     var hg = /^MANPOWER (SHORT \/ EXCESS|SHORTAGE|JOINED|SEPARATED)$/.exec(q);
     if (hg) return { k: "hrgrp", what: hg[1] === "SHORT / EXCESS" ? "VACANT" : hg[1], per: per };
     if (q === "L7D-HIGH STR C-ART") return { k: "cstr", per: "L7D" };
@@ -1244,6 +1248,7 @@
       case "sdress": return ["ZONE", "STATE", "CLUSTER", "STORE"];
       case "bci": return ["ZONE", "STATE", "CLUSTER", "STORE"];
       case "cmv": return ["ZONE", "STATE", "CLUSTER", "STORE"];
+      case "dti": return ["ZONE", "STATE", "CLUSTER", "STORE"];
       case "miss": return ["ZONE", "STATE", "CLUSTER", "STORE", "SUB CAT"];   // 23-Dec-2026 (user): SUB CAT tab after STORE
       case "v02": return ["ZONE", "STATE", "CLUSTER", "SSN", "STORE"];
       case "mgrsc": return ["ROLE", "MANAGER", "ZONE", "CLUSTER", "STATE"];
@@ -1444,6 +1449,31 @@
               "with a DAY 1 or DAY 2 checklist (the store code typed in the checklist); CMS = e-codes that filled one; clusters not visited = clusters in scope " +
               "with no store visited. DAY 2 DONE % = DAY 1 visits with their DAY 2 (same store, same e-code, within 2 days). Score % = marks given / max marks " +
               "(DAY 1 out of 131, DAY 2 out of 175)." });
+    });
+  }
+  // 24-Dec-2026 DISCOUNT TABLE: the retail app Karma checklist DISCOUNT TABLE IMPLEMENTATION (copied every 2 hours) by the IST day submitted -
+  // TD = today, MTD = the 1st to today. ASSIGNED = active stores the checklist is assigned to; FILLED = stores with a checklist; NOT FILLED =
+  // assigned stores without one; FILLED % = assigned stores filled / assigned; TEMPORARY / PERMANENT = stores that entered temporary / permanent
+  // discount table numbers. Same figures as the DISCOUNT TABLE report (/discount-table-report, dti.py) for the same dates and active stores.
+  function kDti(o, L, done) {
+    var P = o.per === "TD" ? "TD_" : "MTD_", F = ["A", "C", "F", "NF", "TT", "PT"];
+    var pick = function (s) { var r = {}; F.forEach(function (f) { r[f] = n(s[P + f]) || 0; }); return r; };
+    return storeAgg("/api/v1/retail-ops-dashboard/dti", pick, L).then(function (v) {
+      var t = v.tot, day = v.date ? String(v.date).slice(0, 10) : "";
+      var frm = day ? (o.per === "TD" ? day : day.slice(0, 8) + "01") : "";
+      var fa = function (q) { return (q.A || 0) - (q.NF || 0); };
+      return done({
+        tiles: [["ASSIGNED STORES", t.A || 0, "n"], ["FILLED STORES", t.F || 0, "n"], ["NOT FILLED", t.NF || 0, "n"], ["FILLED %", dv(fa(t), t.A), "p"],
+                ["CHECKLISTS", t.C || 0, "n"], ["TEMPORARY TABLE STORES", t.TT || 0, "n"], ["PERMANENT TABLE STORES", t.PT || 0, "n"]],
+        ach: dv(fa(t), t.A),
+        head: ["ASSIGNED", "FILLED", "NOT FILLED", "FILLED %", "CHECKLISTS", "TEMPORARY", "PERMANENT"],
+        kinds: ["n", "n", "n", "p", "n", "n", "n"],
+        rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.A || 0, q.F || 0, q.NF || 0, dv(fa(q), q.A), q.C || 0, q.TT || 0, q.PT || 0]]; })
+          .sort(function (a, b) { return (b[1][2] - a[1][2]) || a[0].localeCompare(b[0], "en", { numeric: true }); }),
+        page: "/discount-table-report" + (frm ? "?frm=" + frm + "&to=" + day : ""),
+        note: (o.per === "TD" ? "TD " + day : "MTD: the 1st of the month to " + day) + ": retail app Karma checklist DISCOUNT TABLE IMPLEMENTATION (copied every 2 hours). " +
+              "ASSIGNED = stores the checklist is assigned to; FILLED = stores with a checklist submitted; NOT FILLED = assigned stores without one; " +
+              "FILLED % = assigned stores filled / assigned. TEMPORARY / PERMANENT = stores that entered temporary / permanent (GND) discount table numbers. Active stores only." });
     });
   }
   // ── 08-Dec-2026 sale cards (RXL, last year = same weekday, 364 days back)
@@ -1958,6 +1988,7 @@
     if (o.k === "bci") return kBci(o, L, done);
     if (o.k === "miss") return kMiss(o, L, done);
     if (o.k === "cmv") return kCmv(o, L, done);
+    if (o.k === "dti") return kDti(o, L, done);
     if (o.k === "cctv_old") {
       if (o.month) return Promise.resolve(done({ pending: "CCTV C-grade month wise: the CCTV report keeps the current month only (weekly grades), so month-on-month counts are not available yet." }));
       return load(cardOf("cctv"), "ZONE").then(function (m) {

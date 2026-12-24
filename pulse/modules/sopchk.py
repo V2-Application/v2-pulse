@@ -1719,6 +1719,8 @@ def seed(cur, rid=None):
     bgvx.seed(cur)
     from . import itrk   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW > RETAIL INTERVIEW TRACKER (22-Dec-2026)
     itrk.seed(cur)
+    from . import pkit   # Retail Support > ISSUE TRACKER > PAN INDIA KARMA ISSUE TRACKER (24-Dec-2026)
+    pkit.seed(cur)
     from . import bfit   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > GAP REPORT > BENCH SM & ASM FITMENT GAP REPORT (23-Dec-2026)
     bfit.seed(cur)
     from . import docgx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > DOCUMENT COLLECTION TRACKER (15-Dec-2026)

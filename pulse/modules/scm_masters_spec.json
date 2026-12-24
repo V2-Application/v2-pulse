@@ -54766,5 +54766,2410 @@
     "src": "V2RETAIL.PULSE.RS_KRA_PLANNED_BLOCKS"
    }
   ]
+ },
+ "rs-kra-all": {
+  "code": "rs-kra-all",
+  "title": "KRA - ALL DEPARTMENTS",
+  "folders": [
+   "Y/N"
+  ],
+  "order": 5,
+  "source": "Snowflake V2RETAIL.PULSE.RS_KRA_TABS (UPDATE_KRA_DEPARTMENT_WISE_UPDATED_V3.xlsx)",
+  "file": "Snowflake V2RETAIL.PULSE.RS_KRA_TABS (UPDATE_KRA_DEPARTMENT_WISE_UPDATED_V3.xlsx)",
+  "xlsx": true,
+  "sf": true,
+  "sheets": [
+   {
+    "key": "HR",
+    "sheet": "HR",
+    "kind": "one",
+    "title": "KRA - ALL DEPARTMENTS - HR",
+    "depth": 1,
+    "store_col": null,
+    "rows": 506,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "CANDIDATE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CANDIDATE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "PRIORITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRIORITY"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "PLAN_DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "START_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "END_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "TITLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TASK_TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SUB_DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "FREQUENCY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "FREQUENCY_DAY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY_DAY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "BUDGETED_QUANTITY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PLANNED TASKS"
+     ],
+     [
+      "distinct",
+      "PEOPLE",
+      "CANDIDATE"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "FREQUENCY",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "FREQUENCY",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MONTHLY / FORTNIGHTLY",
+      "FREQUENCY",
+      "MONTHLY|FORTNIGHTLY|QUARTERLY"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.RS_KRA_TABS",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "TAB",
+      "in": [
+       "HR"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.RS_KRA_TABS"
+   },
+   {
+    "key": "RETAIL-PLANNING",
+    "sheet": "RETAIL PLANNING",
+    "kind": "one",
+    "title": "KRA - ALL DEPARTMENTS - RETAIL PLANNING",
+    "depth": 1,
+    "store_col": null,
+    "rows": 17,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "CANDIDATE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CANDIDATE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "PRIORITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRIORITY"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "PLAN_DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "START_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "END_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "TITLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TASK_TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SUB_DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "FREQUENCY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "FREQUENCY_DAY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY_DAY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "BUDGETED_QUANTITY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PLANNED TASKS"
+     ],
+     [
+      "distinct",
+      "PEOPLE",
+      "CANDIDATE"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "FREQUENCY",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "FREQUENCY",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MONTHLY / FORTNIGHTLY",
+      "FREQUENCY",
+      "MONTHLY|FORTNIGHTLY|QUARTERLY"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.RS_KRA_TABS",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "TAB",
+      "in": [
+       "RETAIL PLANNING"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.RS_KRA_TABS"
+   },
+   {
+    "key": "RETAIL-FINANCE",
+    "sheet": "RETAIL FINANCE",
+    "kind": "one",
+    "title": "KRA - ALL DEPARTMENTS - RETAIL FINANCE",
+    "depth": 1,
+    "store_col": null,
+    "rows": 46,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "CANDIDATE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CANDIDATE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "PRIORITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRIORITY"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "PLAN_DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "START_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "END_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "TITLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TASK_TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SUB_DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "FREQUENCY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "FREQUENCY_DAY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY_DAY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "BUDGETED_QUANTITY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PLANNED TASKS"
+     ],
+     [
+      "distinct",
+      "PEOPLE",
+      "CANDIDATE"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "FREQUENCY",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "FREQUENCY",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MONTHLY / FORTNIGHTLY",
+      "FREQUENCY",
+      "MONTHLY|FORTNIGHTLY|QUARTERLY"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.RS_KRA_TABS",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "TAB",
+      "in": [
+       "RETAIL FINANCE"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.RS_KRA_TABS"
+   },
+   {
+    "key": "RETAIL-ADMIN",
+    "sheet": "RETAIL ADMIN",
+    "kind": "one",
+    "title": "KRA - ALL DEPARTMENTS - RETAIL ADMIN",
+    "depth": 1,
+    "store_col": null,
+    "rows": 55,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "CANDIDATE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CANDIDATE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "PRIORITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRIORITY"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "PLAN_DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "START_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "END_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "TITLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TASK_TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SUB_DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "FREQUENCY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "FREQUENCY_DAY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY_DAY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "BUDGETED_QUANTITY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PLANNED TASKS"
+     ],
+     [
+      "distinct",
+      "PEOPLE",
+      "CANDIDATE"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "FREQUENCY",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "FREQUENCY",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MONTHLY / FORTNIGHTLY",
+      "FREQUENCY",
+      "MONTHLY|FORTNIGHTLY|QUARTERLY"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.RS_KRA_TABS",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "TAB",
+      "in": [
+       "RETAIL ADMIN"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.RS_KRA_TABS"
+   },
+   {
+    "key": "RETAIL-I-T",
+    "sheet": "RETAIL I.T",
+    "kind": "one",
+    "title": "KRA - ALL DEPARTMENTS - RETAIL I.T",
+    "depth": 1,
+    "store_col": null,
+    "rows": 19,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "CANDIDATE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CANDIDATE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "PRIORITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRIORITY"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "PLAN_DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "START_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "END_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "TITLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TASK_TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SUB_DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "FREQUENCY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "FREQUENCY_DAY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY_DAY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "BUDGETED_QUANTITY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PLANNED TASKS"
+     ],
+     [
+      "distinct",
+      "PEOPLE",
+      "CANDIDATE"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "FREQUENCY",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "FREQUENCY",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MONTHLY / FORTNIGHTLY",
+      "FREQUENCY",
+      "MONTHLY|FORTNIGHTLY|QUARTERLY"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.RS_KRA_TABS",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "TAB",
+      "in": [
+       "RETAIL I.T"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.RS_KRA_TABS"
+   },
+   {
+    "key": "RETAIL-INVENTORY",
+    "sheet": "RETAIL INVENTORY",
+    "kind": "one",
+    "title": "KRA - ALL DEPARTMENTS - RETAIL INVENTORY",
+    "depth": 1,
+    "store_col": null,
+    "rows": 13,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "CANDIDATE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CANDIDATE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "PRIORITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRIORITY"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "PLAN_DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "START_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "END_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "TITLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TASK_TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SUB_DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "FREQUENCY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "FREQUENCY_DAY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY_DAY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "BUDGETED_QUANTITY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PLANNED TASKS"
+     ],
+     [
+      "distinct",
+      "PEOPLE",
+      "CANDIDATE"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "FREQUENCY",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "FREQUENCY",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MONTHLY / FORTNIGHTLY",
+      "FREQUENCY",
+      "MONTHLY|FORTNIGHTLY|QUARTERLY"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.RS_KRA_TABS",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "TAB",
+      "in": [
+       "RETAIL INVENTORY"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.RS_KRA_TABS"
+   },
+   {
+    "key": "RETAIL-ALLOCATION",
+    "sheet": "RETAIL ALLOCATION",
+    "kind": "one",
+    "title": "KRA - ALL DEPARTMENTS - RETAIL ALLOCATION",
+    "depth": 1,
+    "store_col": null,
+    "rows": 26,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "CANDIDATE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CANDIDATE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "PRIORITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRIORITY"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "PLAN_DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "START_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "END_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "TITLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TASK_TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SUB_DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "FREQUENCY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "FREQUENCY_DAY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY_DAY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "BUDGETED_QUANTITY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PLANNED TASKS"
+     ],
+     [
+      "distinct",
+      "PEOPLE",
+      "CANDIDATE"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "FREQUENCY",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "FREQUENCY",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MONTHLY / FORTNIGHTLY",
+      "FREQUENCY",
+      "MONTHLY|FORTNIGHTLY|QUARTERLY"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.RS_KRA_TABS",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "TAB",
+      "in": [
+       "RETAIL ALLOCATION"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.RS_KRA_TABS"
+   },
+   {
+    "key": "RETAIL-MARKETING",
+    "sheet": "RETAIL MARKETING",
+    "kind": "one",
+    "title": "KRA - ALL DEPARTMENTS - RETAIL MARKETING",
+    "depth": 1,
+    "store_col": null,
+    "rows": 12,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "CANDIDATE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CANDIDATE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "PRIORITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRIORITY"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "PLAN_DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "START_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "END_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "TITLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TASK_TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SUB_DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "FREQUENCY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "FREQUENCY_DAY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY_DAY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "BUDGETED_QUANTITY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PLANNED TASKS"
+     ],
+     [
+      "distinct",
+      "PEOPLE",
+      "CANDIDATE"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "FREQUENCY",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "FREQUENCY",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MONTHLY / FORTNIGHTLY",
+      "FREQUENCY",
+      "MONTHLY|FORTNIGHTLY|QUARTERLY"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.RS_KRA_TABS",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "TAB",
+      "in": [
+       "RETAIL MARKETING"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.RS_KRA_TABS"
+   },
+   {
+    "key": "RETAIL-LOGISTICS",
+    "sheet": "RETAIL LOGISTICS",
+    "kind": "one",
+    "title": "KRA - ALL DEPARTMENTS - RETAIL LOGISTICS",
+    "depth": 1,
+    "store_col": null,
+    "rows": 39,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "CANDIDATE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CANDIDATE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "PRIORITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRIORITY"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "PLAN_DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "START_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "END_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "TITLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TASK_TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SUB_DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "FREQUENCY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "FREQUENCY_DAY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY_DAY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "BUDGETED_QUANTITY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PLANNED TASKS"
+     ],
+     [
+      "distinct",
+      "PEOPLE",
+      "CANDIDATE"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "FREQUENCY",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "FREQUENCY",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MONTHLY / FORTNIGHTLY",
+      "FREQUENCY",
+      "MONTHLY|FORTNIGHTLY|QUARTERLY"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.RS_KRA_TABS",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "TAB",
+      "in": [
+       "RETAIL LOGISTICS"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.RS_KRA_TABS"
+   },
+   {
+    "key": "MOHIT-SINGHAL-SUPPORT-HEAD",
+    "sheet": "MOHIT SINGHAL – SUPPORT HEAD",
+    "kind": "one",
+    "title": "KRA - ALL DEPARTMENTS - MOHIT SINGHAL – SUPPORT HEAD",
+    "depth": 1,
+    "store_col": null,
+    "rows": 44,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "CANDIDATE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CANDIDATE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "PRIORITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRIORITY"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "PLAN_DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "START_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "END_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "TITLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TASK_TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SUB_DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "FREQUENCY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "FREQUENCY_DAY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY_DAY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "BUDGETED_QUANTITY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PLANNED TASKS"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "FREQUENCY",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "FREQUENCY",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MONTHLY",
+      "FREQUENCY",
+      "MONTHLY|FORTNIGHTLY|QUARTERLY"
+     ],
+     [
+      "eq",
+      "P1 TASKS",
+      "PRIORITY",
+      "P1"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.RS_KRA_TABS",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "TAB",
+      "in": [
+       "MOHIT SINGHAL SUPPORT HEAD"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.RS_KRA_TABS"
+   },
+   {
+    "key": "DINESH-PRASAD-RETAIL-SUPPORT",
+    "sheet": "DINESH PRASAD – RETAIL SUPPORT",
+    "kind": "one",
+    "title": "KRA - ALL DEPARTMENTS - DINESH PRASAD – RETAIL SUPPORT",
+    "depth": 1,
+    "store_col": null,
+    "rows": 59,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "CANDIDATE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CANDIDATE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "PRIORITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRIORITY"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "PLAN_DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "START_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "END_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "TITLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TASK_TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SUB_DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "FREQUENCY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "FREQUENCY_DAY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY_DAY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "BUDGETED_QUANTITY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PLANNED TASKS"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "FREQUENCY",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "FREQUENCY",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MONTHLY",
+      "FREQUENCY",
+      "MONTHLY|FORTNIGHTLY|QUARTERLY"
+     ],
+     [
+      "eq",
+      "P1 TASKS",
+      "PRIORITY",
+      "P1"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.RS_KRA_TABS",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "TAB",
+      "in": [
+       "DINESH PRASAD RETAIL SUPPORT"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.RS_KRA_TABS"
+   },
+   {
+    "key": "AJAY-KUMAR-ASSISTANT",
+    "sheet": "AJAY KUMAR – ASSISTANT",
+    "kind": "one",
+    "title": "KRA - ALL DEPARTMENTS - AJAY KUMAR – ASSISTANT",
+    "depth": 1,
+    "store_col": null,
+    "rows": 27,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "CANDIDATE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CANDIDATE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "PRIORITY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRIORITY"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "PLAN_DATE",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "START_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "END_TIME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "TITLE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TASK_TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "SUB_DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "FREQUENCY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "FREQUENCY_DAY",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY_DAY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "BUDGETED_QUANTITY",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "PLANNED TASKS"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "FREQUENCY",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "FREQUENCY",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MONTHLY",
+      "FREQUENCY",
+      "MONTHLY|FORTNIGHTLY|QUARTERLY"
+     ],
+     [
+      "eq",
+      "P1 TASKS",
+      "PRIORITY",
+      "P1"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.RS_KRA_TABS",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "TAB",
+      "in": [
+       "AJAY KUMAR ASSISTANT"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.RS_KRA_TABS"
+   }
+  ]
  }
 }

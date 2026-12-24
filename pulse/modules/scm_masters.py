@@ -98,7 +98,10 @@ def _link_sql(c):
 
 
 def _sheet_sql(code, s):
-    code, key = s.get("src") or (code, s["key"])   # a combined report's tab reads its source report's sheet (COMBINE)
+    src = s.get("src")   # a combined report's tab reads its source report's sheet (COMBINE): src = [code, key]
+    # 24-Dec-2026: a Snowflake-table sheet (load_scm_masters.build_sf: KRA, ARTICLE MASTER) has "src" = its table name, a string -
+    # unpacking it failed ("too many values to unpack") and those reports showed only an error; only a pair is a COMBINE source
+    code, key = src if isinstance(src, (list, tuple)) and len(src) == 2 else (code, s["key"])
     if not (_SAFE.match(code) and _SAFE.match(key)):
         raise HTTPException(400, "Bad report.")
     if s.get("table"):   # 17-Dec-2026: a sheet loaded as its own table (load_scm_masters.py load_tables), one column per Excel column
@@ -285,7 +288,7 @@ _RS_KRA_LAYOUT = {   # Retail Support > Y/N KRA planned blocks (rs-kra-*, 21-Dec
 }
 _R = "r"
 _ROUTE_LAYOUT = {
-    "SL NO.": (50, _C), "FROM": (140, _L), "TO": (175, _L), "ROUTE DETAILS": (60, _C),
+    "SL NO.": (50, _C), "FROM": (140, _L), "TO": (175, _L), "ROUTE DETAILS": (90, _C),   # its heading's "DETAILS" + menu button
     "One-Way Dist (km)": (85, _R), "Round Trip Dist (km)": (90, _R), "One-Way Toll (₹)": (85, _R), "Round Trip Toll (₹)": (90, _R),
     "Mileage": (70, _C), "RT Diesel (Litres)": (85, _R), "RT Diesel Cost (₹)": (100, _R), "VEHICLE RENT": (90, _R),
     "DRIVER SALARY": (90, _R), "INT DAY": (65, _C), "PER DAY/VEH.RENT": (95, _R), "INT DAY VEH.RENT (₹)": (105, _R),

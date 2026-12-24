@@ -1,5 +1,5 @@
 """SAMPLING PRODUCTIVITY - ONE LINER (24-Dec-2026, user: "SAMPLING PRODUCTIVITY REPORT IN PULSE.xlsx ... we will be making the pulse
-report for this and also one liner report") - PO COMT > PP, next to the PP SAMPLE reports. The workbook's ONE LINER sheet, page
+report for this and also one liner report") - B&M > PRODUCT DEVELOPMENT (24-Dec-2026: moved from PO COMT > PP). The workbook's ONE LINER sheet, page
 /mis/sampling-oneliner (mis_ui/pages/sampling-oneliner.js), shown inside its report page.
 
 GRID     one row per PROCESS x MP NAME for the month: BGT MONTHLY TGT (sum of the daily BGT), ACT DONE QTY, EFF % (ACT / BGT x 100,
@@ -9,7 +9,7 @@ DATA     PULSE.V_SRM_SAMPLING_ONE_LINER (month x process x MP over BRONZE.SRM_SA
          sampling_productivity table, pushed by edge function push-srm-reports-to-snowflake lane `sampling` at 07:30 / 10:30 /
          13:30 / 16:30 IST; snowflake/sampling-productivity/). A few hundred rows read once every 5 minutes; the filters are applied
          in memory. The table may be empty (SRM data entry goes live later): the page then shows an empty month, no error.
-LIBRARY  PO COMT > PP > "SAMPLING PRODUCTIVITY - ONE LINER" and "SAMPLING PRODUCTIVITY - DETAIL" (mis_sampling_explorers), seed() below.
+LIBRARY  B&M > PRODUCT DEVELOPMENT (was PO COMT > PP) > "SAMPLING PRODUCTIVITY - ONE LINER" and "SAMPLING PRODUCTIVITY - DETAIL" (mis_sampling_explorers), seed() below.
 """
 import datetime
 import io
@@ -147,7 +147,9 @@ def oneliner_xlsx(month: str = "", process: str = "", ctx: Ctx = Depends(require
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
-# ---- library: PO COMT > PP (the PP SAMPLE reports' folder; the workbook belongs to the sampling team) - two links
+# ---- library: B&M > PRODUCT DEVELOPMENT - two links. 24-Dec-2026 (user: "These two reports needs to be made in the bnm pd only not
+# in PO com, just move them"): first filed in PO COMT > PP; seed() now takes them out of every other folder.
+PD_FOLDER = "b8cc0b1a-f789-466d-9121-75b8d0ba3565"   # B&M (dept:SOURCING) > PRODUCT DEVELOPMENT, as pd_style_photo / pd_insp_pic
 REPORTS = [
     ("sampling-productivity-one-liner", "SAMPLING PRODUCTIVITY - ONE LINER", "/mis/sampling-oneliner", "report_one", 12,
      "Sampling productivity for the month, one row per process x MP name: BGT MONTHLY TGT, ACT DONE QTY, EFF %, days entered and "
@@ -168,9 +170,12 @@ def seed(cur):
     # server has the pages - they appear when the deployed server starts
     if (os.environ.get("PULSE_SKIP_DEPLOY_FOLDERS") or "").strip() == "1":
         return
-    cur.execute("select id from nav.folder where tree = 'custom:pocomt' and section = 'reports' and parent_id is null"
-                " and lower(name) = 'pp' and not is_archived order by created_at limit 1")
+    cur.execute("select id from nav.folder where id = %s and not is_archived", (PD_FOLDER,))
     f = cur.fetchone()
+    if not f:
+        cur.execute("select id from nav.folder where tree = 'dept:SOURCING' and section = 'reports' and parent_id is null"
+                    " and name = 'PRODUCT DEVELOPMENT' and not is_archived order by sort_order limit 1")
+        f = cur.fetchone()
     if not f:
         return
     for code, name, url, matrix, sort, desc, tags in REPORTS:
@@ -179,6 +184,10 @@ def seed(cur):
                     " on conflict (code) do update set name = excluded.name, description = excluded.description, url = excluded.url,"
                     " matrix = excluded.matrix returning id", (code, name, desc, url, tags, matrix))
         rid = cur.fetchone()["id"]
+        # B&M > PD only: the card leaves PO COMT > PP (and any other folder)
+        cur.execute("delete from nav.item where report_id = %s and folder_id <> %s", (rid, f["id"]))
         cur.execute("select 1 from nav.item where folder_id = %s and report_id = %s", (f["id"], rid))
         if not cur.fetchone():
-            cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s, 'report', %s, %s)", (f["id"], rid, sort))
+            cur.execute("select coalesce(max(sort_order), 0) + 10 as s from nav.item where folder_id = %s", (f["id"],))
+            cur.execute("insert into nav.item (folder_id, kind, report_id, sort_order) values (%s, 'report', %s, %s)",
+                        (f["id"], rid, cur.fetchone()["s"]))

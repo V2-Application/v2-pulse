@@ -210,8 +210,24 @@ SQL["cmv"] = ("ST_CD", "with m as (select max(REPORT_DATE) L from " + CMV + " wh
     " listagg(distinct iff(REPORT_DATE = m.L, ECODE, null), ',') TD_E, listagg(distinct ECODE, ',') MTD_E,"
     " to_varchar(max(REPORT_DATE)) LD, max_by(ECODE, SUBMITTED_AT_IST) LE, max_by(EMP_NAME, SUBMITTED_AT_IST) LN"
     " from " + CMV + ", m where ST_CD is not null and REPORT_DATE between date_trunc('month', m.L) and m.L and %s group by ST_CD")
+# 24-Dec-2026 DISCOUNT TABLE card (Retail Ops > HO > REPORT FORMAT > DISCOUNT TABLE, dti.py): retail app Karma checklist DISCOUNT TABLE
+# IMPLEMENTATION, PULSE.V_DISCOUNT_TABLE_SUBS / V_DISCOUNT_TABLE_STORES (copied every 2 hours, snowflake/discount-table). By the IST day
+# submitted, as the report: TD = today IST, MTD = the 1st to today. Per store: A = assigned to the checklist, C = checklists, F = filled (1/0),
+# NF = assigned and not filled, TT / PT = filled with temporary / permanent discount table numbers.
+DTI_S, DTI_A = "V2RETAIL.PULSE.V_DISCOUNT_TABLE_SUBS", "V2RETAIL.PULSE.V_DISCOUNT_TABLE_STORES"
+SQL["dti"] = ("STORE_CODE", "with m as (select convert_timezone('Asia/Kolkata', current_timestamp())::date L),"
+              " s as (select STORE_CODE, SUBMIT_DATE D, contains(coalesce(TEMP_OPTIONS, ''), '\"value\"') TT,"
+              " contains(coalesce(PERM_OPTIONS, ''), '\"value\"') PT from " + DTI_S + ", m where SUBMIT_DATE between date_trunc('month', m.L) and m.L),"
+              " k as (select STORE_CODE from " + DTI_A + " union select STORE_CODE from s),"
+              " x as (select k.STORE_CODE, iff(a.STORE_CODE is null, 0, 1) A from k left join " + DTI_A + " a on a.STORE_CODE = k.STORE_CODE)"
+              " select * from (select x.STORE_CODE, to_varchar(max(m.L)) L, max(x.A) TD_A, max(x.A) MTD_A,"
+              " count_if(s.D = m.L) TD_C, count(s.D) MTD_C, iff(count_if(s.D = m.L) > 0, 1, 0) TD_F, iff(count(s.D) > 0, 1, 0) MTD_F,"
+              " iff(max(x.A) = 1 and count_if(s.D = m.L) = 0, 1, 0) TD_NF, iff(max(x.A) = 1 and count(s.D) = 0, 1, 0) MTD_NF,"
+              " iff(count_if(s.D = m.L and s.TT) > 0, 1, 0) TD_TT, iff(count_if(s.TT) > 0, 1, 0) MTD_TT,"
+              " iff(count_if(s.D = m.L and s.PT) > 0, 1, 0) TD_PT, iff(count_if(s.PT) > 0, 1, 0) MTD_PT"
+              " from x cross join m left join s on s.STORE_CODE = x.STORE_CODE group by x.STORE_CODE) where %s")
 SQL["active"] = ("upper(trim(ST_CD))","select upper(trim(ST_CD)) ST, max(upper(trim(ST_STATUS))) S from " + STM + " where %s group by 1")
-KEYS = {"cmv": "ST_CD", "sdressm": "ST", "miss": "ST", "bci": "STORE_CODE", "sdress": "ST_CD", "trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
+KEYS = {"dti": "STORE_CODE", "cmv": "ST_CD", "sdressm": "ST", "miss": "ST", "bci": "STORE_CODE", "sdress": "ST_CD", "trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
 ACCESS = {"mrst": (MRST, "MRST one liner"), "cart": (CART, "C-article report"), "trf0617": (CART, "C-article report"), "cstr": (CART, "C-article report"), "ssn": (HERO, "hero sales report"),
           "prd0005": (PRD5, "store 0005 PRD report"), "grts": (PRD5, "store 0005 PRD report"), "joined": (EMP, "HR employee master"), "stock": (INV, "MIS stock report"),
           "v01": (V01, "V01 pending report"), "v02": (INV, "MIS stock report"), "v02s": (INV, "MIS stock report")}
