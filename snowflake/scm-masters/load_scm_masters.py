@@ -129,7 +129,12 @@ REPORTS = [
                  "kpi": [C("count", "TOTAL VEHICLES"), C("expired", "INSURANCE EXPIRED", "Insurance validity"),
                          C("due30", "DUE IN 30 DAYS", "Insurance validity"), C("distinct", "VEHICLE STATIONS", "VEHICLE STATION")]}]},
 
-    {"code": "scm-route-master", "title": "ROUTE MASTER - 20 HUBS (MXL)", "folders": ["02-ROUTE MASTER"],
+    # 24-Dec-2026 (V64150: "combine mxl & sxl into one report with two tabs, keep the same feature"): this code is now ROUTE MASTER,
+    # tabs MXL (this workbook) and SXL (scm-route-master-sxl below, still loaded as its own report) - pulse/modules/scm_masters.COMBINE
+    {"code": "scm-route-master", "title": "ROUTE MASTER", "folders": ["02-ROUTE MASTER"],
+     "desc": "The Logistics Excels ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx and ROUTE_MASTER_FOR-19-HUBS-SXL.xlsx as one report, tabs MXL / SXL: "
+             "the Excel's heading bands, ROUTE DETAILS links to each route's rows, KPI cards on top that follow the column filters "
+             "(per DC when a hub is picked), filters, freeze, sort and Excel download.",
      # 17-Dec-2026 (V64150): the workbook right in 02-ROUTE MASTER (its SUMMARY has VEHICLE RENT, DRIVER SALARY, INT DAY, PER DAY/VEH.RENT,
      # PER DAY/DRV.SALY.); the ROUTE MASTER\ sub-folder's copy is the older one (17-Nov)
      "file": SHARE + r"\02-ROUTE MASTER\ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx",
@@ -145,7 +150,9 @@ REPORTS = [
     # 17-Dec-2026 (V64150: "create a report inside ... 02-ROUTE MASTER, only two sheets as two tabs summary, all routes"): the SXL
     # workbook, laid out as the MXL one (same tabs, cards, ROUTE NO. / DROP POINT). First load from the user's Desktop copy (17-Dec);
     # the share's copy below was from 08-Sep when this was added.
-    {"code": "scm-route-master-sxl", "title": "ROUTE MASTER - 19 HUBS (SXL)", "folders": ["02-ROUTE MASTER"], "order": 15,
+    # 24-Dec-2026: shown as ROUTE MASTER's SXL tab - out of the library ("folders": [], deploy/remove_scm_logops_folders.sql), its page
+    # opens ROUTE MASTER (scm_masters.ALIASES); still loaded here, the tab reads this load
+    {"code": "scm-route-master-sxl", "title": "ROUTE MASTER - 19 HUBS (SXL)", "folders": [], "order": 15,
      # 18-Dec-2026: the Desktop copy (the share's is the 08-Sep one: no VEHICLE RENT .. PER DAY/DRV.SALY. on its SUMMARY)
      "file": r"C:\Users\V64150\Desktop\Copy of ROUTE_MASTER_FOR-19-HUBS-SXL.xlsx",
      "sheets": [{"sheet": "SUMMARY", "hdr": [3], "first": 4, "key": "Hub", "rename": dict(ROUTE_RENAME, **{"#": "SL NO."}),
@@ -1507,6 +1514,8 @@ def write_sql():
         tags = "array['SCM', 'LOGISTICS', 'MASTER']::text[]"
         desc = ("The Logistics Excel %s in its own format: the Excel's tabs and heading bands, KPI cards on top that follow the column "
                 "filters, filters, freeze, sort and Excel download." % os.path.basename(r["file"]).replace("*", "<latest>")).replace("'", "''")
+        if r.get("desc"):   # its own library description (ROUTE MASTER: two workbooks as tabs, 24-Dec-2026)
+            desc = r["desc"].replace("'", "''")
         if r.get("sf"):   # on Snowflake tables (build_sf)
             desc = ("%s, a tab each (%s): KPI cards on top that follow the column filters, filters, freeze, sort and Excel download."
                     % (r["file"].replace("Snowflake ", ""), ", ".join(s["tab"] for s in r["sheets"]))).replace("'", "''")
