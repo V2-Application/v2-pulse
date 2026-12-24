@@ -1,0 +1,30 @@
+{
+ "wm-grc-putaway-grc-crates": {
+  "code": "wm-grc-putaway-grc-crates",
+  "name": "GRC vs Putaway - Date wise GRC no wise crate count (all rows)",
+  "source_object": "V2RETAIL.PULSE.V_WM_GRC_PUTAWAY_GRC_CRATES",
+  "description": "Every row of the GRC vs Putaway dashboard table \"Date wise - GRC no wise crate count\" (the dashboard shows only the newest 5,000). One row per GRC scan date x RDC x GRC no, all crates of the GRC. Order (S.NO): GRC scan date newest first, then crate count highest first. Same source and rules as the dashboard: crate with bin updated = putaway done, else pending; crate codes up to SB. Source BRONZE.ZWM_ITEM_PUTWAY (DH24 FRK-RDC / DW01 KOL-RDC), loads ~04:30 IST.",
+  "updated_at": "2026-12-14 05:49:18.581169+00:00"
+ },
+ "wm-grc-vs-putaway-date": {
+  "code": "wm-grc-vs-putaway-date",
+  "name": "GRC vs Putaway - Date wise",
+  "source_object": "V2RETAIL.PULSE.V_WM_GRC_VS_PUTAWAY_DATE",
+  "description": "RDC GRC vs putaway per plant x GRC scan date: crates scanned / putaway done / pending, GRC, scan, putaway and pending qty. Source BRONZE.ZWM_ITEM_PUTWAY (DH24/DW01), loads ~04:30 IST. Crate with bin updated = putaway done. Snowflake copy keeps the bin as at scan day, so pending is overstated until the load re-pulls recent days.",
+  "updated_at": "2026-10-15 09:02:53.636749+00:00"
+ },
+ "wm-grc-vs-putaway-po": {
+  "code": "wm-grc-vs-putaway-po",
+  "name": "GRC vs Putaway - PO wise",
+  "source_object": "V2RETAIL.PULSE.V_WM_GRC_VS_PUTAWAY_PO_SEG",
+  "description": "RDC PO wise GRC vs putaway, date wise: per plant x GRC scan date x PO x GE doc. Source BRONZE.ZWM_ITEM_PUTWAY (DH24/DW01), loads ~04:30 IST. Crate with bin updated = putaway done. Snowflake copy keeps the bin as at scan day, so pending is overstated until the load re-pulls recent days. | 14-Dec-2026: + SEGMENT = article segment of the PO / GRC (product master; mixed shows e.g. APP, GM).",
+  "updated_at": "2026-12-14 03:20:03.477954+00:00"
+ },
+ "wm-putaway-pending-crates": {
+  "code": "wm-putaway-pending-crates",
+  "name": "Putaway Pending Crates",
+  "source_object": "V2RETAIL.PULSE.V_WM_PUTAWAY_PENDING_CRATES_SEG",
+  "description": "RDC crates with bin not updated (putaway pending) with ageing and ageing bucket. Source BRONZE.ZWM_ITEM_PUTWAY (DH24/DW01), loads ~04:30 IST. Crate with bin updated = putaway done. Snowflake copy keeps the bin as at scan day, so pending is overstated until the load re-pulls recent days. | 14-Dec-2026: + SEGMENT = article segment of the crate (product master; mixed shows e.g. APP, GM).",
+  "updated_at": "2026-12-14 03:19:48.130143+00:00"
+ }
+}

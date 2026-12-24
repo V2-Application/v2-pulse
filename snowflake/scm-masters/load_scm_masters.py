@@ -66,7 +66,8 @@ DC_KOL = r"\\10.200.0.10\dc kolkata\02-RETAIL- OPERATION"
 DC_CENTRAL_RPT = r"\\10.100.102.3\dc\01-CENTRAL\00-CENTRAL REPORTS"
 DC_SCM_HIER_XLSX = r"C:\Users\V64150\Desktop\Copy of DC SCM HIERARCHY-SEP-2026.xlsx"
 DC_SCM_HIER_KOL_XLSX = r"C:\Users\V64150\Desktop\Copy of 1- DC SCM HIERARCHY-DEC-2026_KOLKATA.xlsx"   # 21-Dec-2026: the DW01 tab
-ALLOC_DC_XLSX = r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\05- CLA\03- PRD & PLANING\02-ALLOCATION PLANNING\ALLOCATION PLANNING-DEC-2026.xlsx"
+LOG_HO_SEAT_XLSX = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-LOGISTICS\00-CENTRAL\07-HR\LOG-HO SEAT MASTER.xlsx"   # 24-Dec-2026
+ALLOC_DC_XLSX =r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\05- CLA\03- PRD & PLANING\02-ALLOCATION PLANNING\ALLOCATION PLANNING-DEC-2026.xlsx"
 ALLOC_KOL_XLSX = (r"\\10.200.0.10\dc kolkata\02-RETAIL- OPERATION\05- CLA\04-ALLOCATION PLANNING"
                   r"\01-ALLOCATION PLANNING KOL-DEC-2026.xlsx")
 
@@ -407,6 +408,16 @@ REPORTS = [
                  "kpi": [C("count", "EMPLOYEES"), C("distinct", "DESIGNATIONS", "DESIGNATION"),
                          C("eq", "SHIFT-1", "SHIFT", "SHIFT-1"), C("eq", "SHIFT-2", "SHIFT", "SHIFT-2")], **extra}
                 for s, dc, extra in (("RDC-KOL", "DW01", {"file": DC_SCM_HIER_KOL_XLSX}), ("FRK-CLA HR", "DH24", {}))]},
+    # 24-Dec-2026 (V64150: "check this excel ...00-LOGISTICS\00-CENTRAL\07-HR\LOG-HO SEAT MASTER.xlsx - create a report in this folder
+    # SCM, SCM > LOG-OPS > HR - upload the excel data to snowflake then prepare report"): the HO seat master, laid out as the DC seat
+    # masters (EMPLOYE SEAT MASTER): headings rows 4-5, row 6 a "--" spacer, data from row 7. Key E-CODE, not SEAT ID: two people
+    # (BABLU, KARAN) have no seat yet. Its own table.
+    {"code": "scm-logops-ho-seat-master", "title": "HO SEAT MASTER", "parent": "", "folders": ["HR"], "file": LOG_HO_SEAT_XLSX, "order": 20,
+     "sheets": [{"sheet": "HO Seat Master-", "tab": "HO", "hdr": [4, 5], "first": 7, "key": "EMPLOYEE DETAILS>E-CODE",
+                 "table": "SCM_LOGOPS_HR_HO_SEAT_MASTER", "rename": {"-": "KPI"},   # KPI's row-5 cell is "-"
+                 "kpi": [C("count", "EMPLOYEES"), C("nonblank", "SEATS ALLOTTED", "SEAT ID"),
+                         C("distinct", "SUB DEPARTMENTS", "SUB DEPARTMENT>SUB-DEP 1"), C("top", "HO LOC", "HO LOC>NAME"),
+                         C("top", "DESIGNATION", "DESIGNATION>NAME")]}]},
     # 17-Dec-2026 (V64150: "I NEED MAKER CHECKER REPORT IN V2PULSE INSIDE THE FOLDER SCM, SCM RDC-OPS > MAKER/CHECKER"): the RDC-OPS
     # mother dashboard's MAKER-CHECKER sheet (HO, RDC-WAZ, RDC-KOL). Not in Snowflake before: PULSE.MKCK_SCM (MAKER CHECKER.xlsx) has
     # 37 of its 214 processes, in 10 columns. Headings: row 2 = the MAKER / CHECKER / FUNCTION OWNER / SUPER OWNER bands, row 3 = names.
