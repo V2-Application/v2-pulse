@@ -5375,12 +5375,14 @@
 (function () {
   "use strict";
   var RX = /^\/masters\/view\/bm-grid-(raw|compile|m-[a-z0-9-]+)\/?$/, queued = false;
+  var DIVS = {};
   var MAP = { "M_SEG": "SEGMENT", "ARTICLE FASHION TYPE": "FASHION_TYPE" };
   function on() { return RX.exec(location.pathname); }
   function css() {
     if (document.getElementById("gart-css")) return;
     var st = document.createElement("style"); st.id = "gart-css";
-    st.textContent = "td[data-gart]{white-space:nowrap;text-align:center}td[data-gart] a{color:#2563eb;font-weight:600;text-decoration:underline;cursor:pointer}td[data-gart] a:hover{color:#1d4ed8}";
+    st.textContent = "td[data-gart],th[data-gart]{position:sticky !important;right:0;box-shadow:-1px 0 0 var(--border,#d5dbe5)}td[data-gart]{z-index:1;background:var(--surface)}th[data-gart]{z-index:3 !important}" +   // user 24-Dec: ARTICLE always in sight, no scrolling to the right
+      "td[data-gart]{white-space:nowrap;text-align:center}td[data-gart] a{color:#2563eb;font-weight:600;text-decoration:underline;cursor:pointer}td[data-gart] a:hover{color:#1d4ed8}";
     document.head.appendChild(st);
   }
   function label(th) { return (th.getAttribute("title") || "").replace(/ - drag to move.*$/, "").trim(); }
@@ -5435,7 +5437,22 @@
     if (!a) return;
     e.stopPropagation();
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;   // new tab
-    e.preventDefault(); history.pushState(null, "", a.getAttribute("href")); window.dispatchEvent(new PopStateEvent("popstate"));
+    e.preventDefault();
+    var u = a.getAttribute("href"), f = JSON.parse(new URLSearchParams(u.split("?")[1]).get("f")), from = location.href, code = location.pathname.split("/")[3];
+    var go = function (dv) {
+      if (location.href !== from) return;   // the user moved on meanwhile
+      if (dv) u = href(dv, f[0].value, f[1].col, f[1].value);
+      history.pushState(null, "", u); window.dispatchEvent(new PopStateEvent("popstate"));
+    };
+    if (f[0].col === "DIVISION") return go();
+    // DIV is hidden in the grid masters (24-Dec user): ask it for the MAJ CAT, so that the MENS / LADIES / KIDS tab opens; no answer = without the DIV
+    var mj = f[0].value;
+    if (DIVS[mj]) return go(DIVS[mj]);
+    Promise.race([
+      fetch("/api/v1/masters/" + code + "/values?column=DIVISION&filters=" + encodeURIComponent(JSON.stringify([{ col: code === "bm-grid-raw" ? "FG_MAJ_CAT" : "MAJCAT", op: "eq", value: mj }])), { credentials: "same-origin" })
+        .then(function (r) { return r.json(); }).then(function (j) { var x = j.data || []; return x.length === 1 ? (DIVS[mj] = String(x[0].value)) : ""; }),
+      new Promise(function (r) { setTimeout(r, 4000); })
+    ]).then(go, function () { go(); });
   }, true);
   new MutationObserver(function () { if (on() || document.querySelector("[data-gart]")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["title"] });
   window.addEventListener("popstate", schedule);
