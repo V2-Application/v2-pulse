@@ -5378,8 +5378,8 @@
 })();
 
 /* 25. MJ TO ALL GRID - ARTICLE column (2026-12-24, user, MDM): last column of every grid master (bm-grid-m-* | -raw | -compile). A click opens the
-   APP ARTICLE MASTER with only the articles of that row: same DIV, MAJ CAT and grid value (MENS + M_TEES_HS + M_NECK_TYPE RN). APP rows only; grids the
-   article master does not hold (MJ_SIZE, FATHER / CHILD COLOR) and GM rows show "-". On the page only, not a column of the master (not in the Excel). */
+   APP ARTICLE MASTER with only the articles of that row: same DIV, MAJ CAT and grid value (MENS + M_TEES_HS + M_NECK_TYPE RN). GM rows open the
+   GM ARTICLE MASTER (NEW; OLD when NEW has no article of that row). Grids the article masters do not hold (MJ_SIZE, FATHER / CHILD COLOR) show "-". On the page only, not a column of the master (not in the Excel). */
 (function () {
   "use strict";
   var RX = /^\/masters\/view\/bm-grid-(raw|compile|m-[a-z0-9-]+)\/?$/, queued = false;
@@ -5397,6 +5397,8 @@
   function href(dv, mj, col, v) {   // newest article first; the DIV opens the MENS / LADIES / KIDS tab
     return "/masters/view/mdm-app-article-master?f=" + encodeURIComponent(JSON.stringify((dv ? [{ col: "DIVISION", op: "eq", value: dv }] : []).concat({ col: "MAJOR_CATEGORY", op: "eq", value: mj }, { col: col, op: "eq", value: v }))) + "&sort=ARTICLE_DATE&dir=desc";
   }
+  var GMN = "mdm-gm-article-master-new", GMO = "mdm-gm-article-master";
+  function gmHref(code, f) { return "/masters/view/" + code + "?f=" + encodeURIComponent(JSON.stringify(f)) + "&sort=ARTICLE_DATE&dir=desc"; }
   function drop() { document.querySelectorAll("[data-gart]").forEach(function (x) { x.remove(); }); }
   function last(tr, tag) {   // our cell of the row, always the last one
     var c = tr.querySelector(":scope > [data-gart]");
@@ -5427,10 +5429,10 @@
       var tx = function (i) { return (c[i].getAttribute("title") || c[i].textContent || "").trim(); };
       if (!ready) tip = "Show the MAJCAT, grid and value columns to open the articles";
       else {
-        var g = own || tx(ix.grid), col = MAP[g] || (/^M_/.test(g) ? g : null), mj = tx(ix.mj), v = tx(ix.val);
-        if (ix.seg != null && tx(ix.seg) !== "APP") tip = "Apparel articles only";
+        var sg = ix.seg != null ? tx(ix.seg) : "APP", g = own || tx(ix.grid), col = MAP[g] || ((sg === "GM" ? /^GM_/ : /^M_/).test(g) ? g : null), mj = tx(ix.mj), v = tx(ix.val);
+        if (sg !== "APP" && sg !== "GM") tip = "Apparel and GM articles only";
         else if (!col) tip = g + " is not in the article master";
-        else if (mj && v) { k = href(ix.div != null ? tx(ix.div) : "", mj, col, v); tip = "Open the articles: " + mj + " / " + g + " = " + v; }
+        else if (mj && v) { k = sg === "GM" ? gmHref(GMN, [{ col: "MAJOR_CATEGORY", op: "eq", value: mj }, { col: col, op: "eq", value: v }]) : href(ix.div != null ? tx(ix.div) : "", mj, col, v); tip = "Open the articles: " + mj + " / " + g + " = " + v; }
       }
       var d = last(tr, "td");
       if (d.getAttribute("data-gart") === (k || tip)) return;
@@ -5453,6 +5455,17 @@
       history.pushState(null, "", u); window.dispatchEvent(new PopStateEvent("popstate"));
     };
     if (f[0].col === "DIVISION") return go();
+    if (u.indexOf("/" + GMN + "?") > 0) {   // no article in NEW but some in OLD -> OLD; no answer = NEW
+      var cnt = function (c) {
+        return fetch("/api/v1/masters/" + c + "/rows?size=1&filters=" + encodeURIComponent(JSON.stringify(f)), { credentials: "same-origin" })
+          .then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) { return (j.meta || {}).total || 0; });
+      };
+      Promise.race([
+        Promise.all([cnt(GMN), cnt(GMO)]).then(function (n) { if (!n[0] && n[1]) u = gmHref(GMO, f); }),
+        new Promise(function (r) { setTimeout(r, 5000); })
+      ]).then(function () { go(); }, function () { go(); });
+      return;
+    }
     // DIV is hidden in the grid masters (24-Dec user): ask it for the MAJ CAT, so that the MENS / LADIES / KIDS tab opens; no answer = without the DIV
     var mj = f[0].value;
     if (DIVS[mj]) return go(DIVS[mj]);
@@ -5553,4 +5566,47 @@
   new MutationObserver(function () { if (seg()) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   window.addEventListener("popstate", schedule);
   schedule();
+})();
+
+/* 27. DIVISION TABS - no old rows under a new tab (2026-12-24, user, MDM): "if i click in mens then only mens data should come". The page keeps the rows of
+   the previous tab until the server answers. On every report with the MENS / LADIES / KIDS tabs (section 21) those rows and their count are hidden from
+   the moment new rows are asked for, with "Loading MENS ..." in their place, until the answer (or an error) is there. */
+(function () {
+  "use strict";
+  var token = 0, of = window.fetch;
+  if (!document.getElementById("rsawait-css")) {
+    var st = document.createElement("style"); st.id = "rsawait-css";
+    st.textContent = "body.rsa-wait .rsatab ~ .card table.data tbody{visibility:hidden}body.rsa-wait [data-rsa-foot]{visibility:hidden}" +
+      ".rsa-load{margin:0 0 10px;padding:8px 12px;border-radius:8px;background:var(--brand-soft);color:var(--brand);font-weight:700}";
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function start() {
+    var bar = document.querySelector(".rsatab"), n = ++token;
+    if (!bar) return n;
+    document.querySelectorAll(".rsatab ~ .card *").forEach(function (x) { if (!x.closest("table") && !x.hasAttribute("data-rsa-foot") && x.children.length < 4 && /^[\d,]+\s*[\u2013-]\s*[\d,]+ of [\d,]+ rows/.test((x.textContent || "").trim())) x.setAttribute("data-rsa-foot", ""); });
+    document.body.classList.add("rsa-wait");
+    setTimeout(function () {   // only when it takes a moment
+      if (n !== token || !document.body.classList.contains("rsa-wait")) return;
+      var b = document.querySelector(".rsatab"), l = document.querySelector(".rsa-load"), cur = b && b.querySelector("a[aria-current]");
+      if (!b) return;
+      if (!l) { l = document.createElement("div"); l.className = "rsa-load"; l.setAttribute("role", "status"); }
+      l.textContent = "Loading " + (cur ? cur.textContent + " " : "") + "data ...";
+      if (b.nextElementSibling !== l) b.parentNode.insertBefore(l, b.nextSibling);
+    }, 300);
+    setTimeout(function () { end(n); }, 120000);   // never leave the page hidden
+    return n;
+  }
+  function end(n) {
+    if (n !== token) return;   // a newer tab is loading
+    document.body.classList.remove("rsa-wait");
+    var l = document.querySelector(".rsa-load"); if (l) l.remove();
+  }
+  window.fetch = function (u) {
+    var s = String((u && u.url) || u), m = /\/api\/v1\/masters\/([a-z0-9-]+)\/rows\?/.exec(s), p = of.apply(this, arguments);
+    // the page's own rows only (size and page in the address), not the counts other sections ask for
+    if (!m || location.pathname.split("/")[3] !== m[1] || !/[?&]page=/.test(s) || /[?&]size=1(&|$)/.test(s) || !document.querySelector(".rsatab")) return p;
+    var n = start(), done = function () { setTimeout(function () { end(n); }, 200); };   // 200 ms: the new rows are drawn
+    p.then(function (r) { return r.clone().text(); }).then(done, done);
+    return p;
+  };
 })();
