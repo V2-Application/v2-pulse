@@ -5301,3 +5301,29 @@
   window.addEventListener("popstate", schedule);
   schedule();
 })();
+
+// Cash flow - all banks (24-Dec-2026, user: "apply the grey color for this row INFLOW"): the INFLOW row of the
+// dashboard's tables is grey. Report tables have no row colour setting, so the row is marked here, on this dashboard only.
+(function () {
+  "use strict";
+  var PAGE = "/reports/dynamic/5ee99011-08bc-4fef-9d56-8f017c30cbe3", GREY = { "INFLOW": 1 }, queued = false;
+  function mark() {
+    queued = false;
+    if (location.pathname !== PAGE) return;
+    if (!document.getElementById("pulse-cfgrey")) {
+      var st = document.createElement("style");
+      st.id = "pulse-cfgrey";
+      st.textContent = "table.data.xl tbody tr[data-cfgrey]>td{background:color-mix(in srgb,var(--text) 16%,var(--surface)) !important;font-weight:650}";
+      document.head.appendChild(st);
+    }
+    document.querySelectorAll("table.data.xl tbody tr").forEach(function (tr) {
+      var yes = false;   // rows are reused when the table is sorted or paged, so the mark is also taken off
+      for (var i = 0; i < tr.cells.length && i < 4; i++) if (GREY[tr.cells[i].textContent.trim()]) yes = true;
+      if (yes !== tr.hasAttribute("data-cfgrey")) { if (yes) tr.setAttribute("data-cfgrey", ""); else tr.removeAttribute("data-cfgrey"); }
+    });
+  }
+  function schedule() { if (!queued && location.pathname === PAGE) { queued = true; requestAnimationFrame(mark); } }
+  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
