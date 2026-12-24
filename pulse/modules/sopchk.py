@@ -1705,6 +1705,8 @@ def seed(cur, rid=None):
     mis_asn_explorers.seed(cur)
     from . import mis_pp_explorers   # PO COMT > PP > PP SAMPLE DETAILED / SUMMARY REPORT + DASHBOARD (16-Dec-2026)
     mis_pp_explorers.seed(cur)
+    from . import mis_sampling   # PO COMT > PP > SAMPLING PRODUCTIVITY - ONE LINER / DETAIL, /mis/sampling-* (24-Dec-2026)
+    mis_sampling.seed(cur)
     from . import mis_ppt_explorers   # PO COMT > PRESENTATION > PRESENTATION DETAILED REPORT, /mis/ppt-report (22-Dec-2026)
     mis_ppt_explorers.seed(cur)
     from . import mis_vgrt_explorers   # PO COMT > VENDOR GRT > detailed / summary / dashboard, /mis/vgrt-* (22-Dec-2026)

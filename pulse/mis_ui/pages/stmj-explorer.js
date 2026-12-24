@@ -5125,8 +5125,9 @@
             td = el("td", { "class": "dim", title: dv == null ? "" : String(dv) }); FX.textCell(td, m, dvs, r.v, rk);
             // P.linkCols (opt-in, T&A GRC 19-Nov-2026): picture links as "View"
             // P.linkUrl (T&A GRC 26-Nov-2026): turns a stored value into its web link first (ART PIC's \\server\...\<art>.jpg -> photo site)
+            // 24-Dec-2026 (SAMPLING PRODUCTIVITY styles): P.linkCols[col] may be a function (value, url, index) -> the link text
             if (P.linkCols && P.linkCols[m.src] && dv) { var us = String(P.linkUrl ? P.linkUrl(m.src, dv) : dv).split(/[\s,;]+/).filter(function (x) { return /^https?:\/\//i.test(x); });
-              if (us.length) { M.clear(td); us.forEach(function (u, ui) { td.appendChild(el("a", { href: u, target: "_blank", rel: "noopener", title: u, text: P.linkCols[m.src] === "url" ? (ui ? " " : "") + u : typeof P.linkCols[m.src] === "string" ? (ui ? " " : "") + P.linkCols[m.src] : ui ? " " + (ui + 1) : "View" }));
+              if (us.length) { M.clear(td); us.forEach(function (u, ui) { td.appendChild(el("a", { href: u, target: "_blank", rel: "noopener", title: u, text: typeof P.linkCols[m.src] === "function" ? P.linkCols[m.src](dv, u, ui) : P.linkCols[m.src] === "url" ? (ui ? " " : "") + u : typeof P.linkCols[m.src] === "string" ? (ui ? " " : "") + P.linkCols[m.src] : ui ? " " + (ui + 1) : "View" }));
                 if (typeof P.linkCols[m.src] === "string" && P.linkCols[m.src] !== "url") td.style.textAlign = "center"; });
                 // 04-Dec-2026 (P.picOpen, DC Generic PIC-URL): the photo opens in a slideshow popup (this colour, then the generic's others)
                 if (P.picOpen) (function (row, u0) { td.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); P.picOpen(row.d, u0); });
@@ -8581,6 +8582,67 @@
       return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
     };
     register("pp-report", P);
+  })();
+
+  // ── SAMPLING PRODUCTIVITY - DETAIL (24-Dec-2026, user: "SAMPLING PRODUCTIVITY REPORT IN PULSE.xlsx ... make the pulse report for
+  // this and also one liner report"). The workbook's DETAIL SHEET (PROCESS WISE_MP WISE DAILY PRODUCTIVITY REPORT) as an explorer;
+  // the one liner is pages/sampling-oneliner.js. Server pulse/modules/mis_sampling_explorers.py over PULSE.V_SRM_SAMPLING_PRODUCTIVITY
+  // (SRM Sampling Productivity entries, 4 pushes a day). A STYLE cell is "<style no> <photo url>" when the style has a photo: the
+  // grid and Excel show the style number (dimFmt), the number opens the photo (linkCols).
+  (function () {
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    function styleNo(v) { return String(v == null ? "" : v).replace(/\s+https?:\/\/\S+$/i, ""); }
+    var FMT = { ENTRY_DATE: xlDate }, LINKS = {}, NAMES = { ENTRY_DATE: "DATE", MP_NAME: "MP NAME", REMARKS: "REMARKS OF EFF",
+      ENTERED_BY: "ENTERED BY", ENTRY_MONTH: "MONTH" };
+    for (var si = 1; si <= 25; si++) { FMT["STYLE_" + si] = styleNo; LINKS["STYLE_" + si] = styleNo; NAMES["STYLE_" + si] = "STYLE " + si; }
+    var RPT = {
+      "samp-month": { t: "THIS MONTH", sub: "Entries of the current month (IST) - the workbook's default." },
+      "samp-last": { t: "LAST MONTH", sub: "Entries of the month before." },
+      "samp-all": { t: "ALL MONTHS", sub: "Every entry; MONTH is a slicer." }
+    };
+    var CODES = Object.keys(RPT);
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return CODES.indexOf(k) >= 0 ? k : CODES[0]; }
+    function R() { return RPT[rk()]; }
+    var P = Object.assign({}, SHARED, {
+      short: "SAMPLING", dimFmt: FMT, frozen0: "_d_ENTRY_DATE", dimNames: NAMES, linkCols: LINKS,
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["MONTH", "PROCESS", "MP", "DATE", "ENTRY"], storeAttrH: [],
+      prodH: ["MP", "DATE"], attrH: [],
+      storePill: "Process / MP", prodPill: "MP / Date", wideDims: ["REMARKS", "MP_NAME", "PROCESS", "ENTERED_BY"],
+      grain: "ENTRY", allName: "all entries", rowLabel: "entries",
+      quickF: ["MONTH", "PROCESS", "MP"],
+      qtyUnit: false, qtyIds: [], sortRe: /^m_(bgt|act|eff|styles|photos)$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No sampling productivity entries in this tab yet (PULSE.V_SRM_SAMPLING_PRODUCTIVITY) - they appear after the SRM portal's entries are copied (07:30 / 10:30 / 13:30 / 16:30 IST).",
+      presetLabels: { store: "PROCESS › MP NAME › DATE › ENTRY", product: "MP NAME › DATE › ENTRY" },
+      searchPh: "Jump to process, MP name…",
+      tileKeys: ["As of", "Entries", "BGT done", "ACT done qty", "Eff %", "Styles"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); }, b = Number(v.T_B || 0), q = Number(v.T_Q || 0);
+        return [asOfTile(ready, "SRM copied 07:30 / 10:30 / 13:30 / 16:30 IST"), { k: "Entries", v: n(v.T_N), s: R().t.toLowerCase() },
+          { k: "BGT done", v: n(b), s: "qty" }, { k: "ACT done qty", v: n(q), s: "qty" },
+          { k: "Eff %", v: b ? (q * 100 / b).toFixed(2) + "%" : "-", s: "ACT / BGT" }, { k: "Styles", v: n(v.T_P), s: n(v.T_F) + " with photo" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["PROCESS", "MP"].filter(function (k) { return LV[k]; });
+        st.sort = null; st.desc = false;   // as loaded: date, process, MP
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Object.defineProperty(P, "sub", { get: function () { return "SAMPLING PRODUCTIVITY - " + R().t + ": " + R().sub + " PROCESS WISE_MP WISE DAILY PRODUCTIVITY: BGT DONE vs ACT DONE QTY per date, process and MP name, EFF % = ACT / BGT x 100, and the styles done (a style number opens its photo). Data: SRM portal Sampling Productivity, copied to Snowflake at 07:30 / 10:30 / 13:30 / 16:30 IST."; } });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/sampling-report/" + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return "SAMPLING PRODUCTIVITY - DETAIL - " + R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return "SAMPLING_PRODUCTIVITY_" + rk().slice(5).toUpperCase(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "samprpt1.state." + rk(); } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return "SAMPLING-PRODUCTIVITY-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;
+    P.tabKey = rk;
+    P.tabs = function () {
+      var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
+      return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
+    };
+    register("sampling-report", P);
   })();
 
   // ── HIGH ATTRITION STORE GAP REPORT (10-Dec-2026, Pinku: the Retail HR Excel 2.68 ATTRITION TREND REPORT in Retail Support >
