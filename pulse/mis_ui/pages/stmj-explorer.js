@@ -8423,6 +8423,43 @@
     register("ppt-report", P);
   })();
 
+  // ── PLANOGRAM — NATIONAL MODEL (24-Dec-2026, V65022: "I want this report should be in excel format like we did it in CURRRENT MRST
+  // reports"). Server pulse/modules/mis_plng_nat_explorer.py over PULSE.V_PLNG2_NAT_MODEL (the DFS Planogram > National Model upload,
+  // the same live view the master planogram2-nat-model reads). One grid row = one row of the sheet; drill SEG > DIV > SUB DIV > MAJ CAT.
+  (function () {
+    var P = Object.assign({}, SHARED, {
+      short: "PLNG", frozen0: "_d_MAJ_CAT", api: "/api/v1/mis/plng-nat-model",
+      title: "PLANOGRAM — NATIONAL MODEL", stem: "PLANOGRAM_NATIONAL_MODEL", stateKey: "plngnm1.state", xlTitle: "PLANOGRAM-NATIONAL-MODEL-",
+      sub: "PLANOGRAM — NATIONAL MODEL: one row per row of the DFS Planogram > National Model upload (sheet 03-NATIONAL-MODEL, latest batch). Data: PULSE.V_PLNG2_NAT_MODEL, live.",
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["COMPANY", "SEG", "DIV", "SUB_DIV", "MAJ_CAT"], storeAttrH: [],
+      prodH: ["STATUS", "HL", "SSN"], attrH: [],
+      storePill: "Product", prodPill: "Status / HL",
+      grain: "ROW", allName: "all rows", rowLabel: "rows",
+      quickF: ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN", "STATUS", "HL"],
+      qtyUnit: false, qtyIds: [], sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No rows in the National Model upload (PULSE.V_PLNG2_NAT_MODEL).",
+      presetLabels: { store: "SEG › DIV › SUB DIV › MAJ CAT", product: "STATUS › HL › MAJ CAT" },
+      searchPh: "Jump to maj cat, sub div, div…",
+      tileKeys: ["As of", "Rows", "Active", "BGT FIX", "DISP STK QTY"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "DFS upload, live"), { k: "Rows", v: n(v.T_N), s: "national model" },
+          { k: "Active", v: n(v.T_ACT), s: "MJ STAT = ACT" },
+          { k: "BGT FIX", v: n(v.T_FIX), s: "total" }, { k: "DISP STK QTY", v: n(v.T_QTY), s: "total" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"].filter(function (k) { return LV[k]; });
+        st.sort = null; st.desc = false;
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;
+    register("plng-nat-model", P);
+  })();
+
   // ── VENDOR GRT DETAILED REPORT (22-Dec-2026, Pinku: "there are 2 report file Vender grt dispatch pending and Vender grt dispatch Done
   // create dashboard, summary report, detailed report inside vender grt under po comt"). Server pulse/modules/mis_vgrt_explorers.py over
   // PULSE.V_DC_VENDOR_GRT (Kolkata DC vendor GRT Excel, copied 10:00 / 18:30 IST). One grid per sheet (?rpt=vgrt-pending|vgrt-done),

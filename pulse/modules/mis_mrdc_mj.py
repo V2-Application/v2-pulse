@@ -564,7 +564,8 @@ def with_helpers(src, need, have, day, name=NAME):
     use = {ex[h][1] for h in need} - {None}
     if "pp" in use:   # the plan is by maj-cat: on one row of a maj-cat that has several
         gk = (f" {_gk(pk)} AS MDH_GK,") if fk else ""
-        src = f"(SELECT y.*,{gk} ROW_NUMBER() OVER (PARTITION BY MAJ_CAT{f", NVL({pk}, '')" if fk else ''} ORDER BY K_0001__STOCK_Q DESC NULLS LAST, SUB_DIV) AS MDH_RN FROM {src} y)"
+        part = f", NVL({pk}, '')" if fk else ""   # outside the f-string below: the servers run Python 3.11, which cannot nest the same quote
+        src = f"(SELECT y.*,{gk} ROW_NUMBER() OVER (PARTITION BY MAJ_CAT{part} ORDER BY K_0001__STOCK_Q DESC NULLS LAST, SUB_DIV) AS MDH_RN FROM {src} y)"
     ys = sorted({y for h in need for y in re.findall(r"\bb\.Y_(\w+)", ex[h][0])})
     if ys:   # a row's share of its maj-cat; equal parts when no row has any
         w, al = "OVER (PARTITION BY " + ", ".join(f"NVL({k}, '')" for k in KEYS) + ")", _alias(name, day)
