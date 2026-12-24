@@ -84,13 +84,19 @@ begin
                 when nvl(g.TTL_INV, 0) >= 0 then 'VND-INV-UNCLEARED-CRD.' else 'VND-INV-UNCLEARED-ADV' end,
            try_to_date(g.GRC_DATE), ltrim(g.VENDOR_CODE, '0'), g.VENDOR_NAME, g.VND_CITY, g.VND_STATE, g.VND_GST_NO,
            g.BILL_NO, try_to_date(g.PI_DATE), try_to_date(g.POSTING_DATE), g.PI_NO, g.ST_CD, g.ST_NM, g.ST_STATE,
-           g.PO_NO, try_to_date(g.PO_DATE), try_to_date(g.PAY_DATE), g.PAY_DOC, g.DOC_TYPE, try_to_date(g.CR_NOTE_DATE),
+           g.PO_NO, try_to_date(g.PO_DATE), try_to_date(g.PAY_DATE), g.PAY_DOC,
+           iff(g.DOC_TYPE = 'On-Account' and zpa.BELNR is not null, 'Advance', g.DOC_TYPE), try_to_date(g.CR_NOTE_DATE),
            g.CR_NOTE_NO, to_varchar(g.CREDIT_DAYS), g.REMARKS, g.STATUS,
            g.PO_QTY, g.PO_VALUE, g.MM_GRC_QTY, g.MM_GRC_VAL, g.FI_PI_QTY, g.FI_PI_VAL, g.DIFF_QTY, g.DIFF_VAL,
            g.NET_PAY_AMT, g.CR_NOTE_VAL, g.DEDUCTION, g.IGST, g.CGST, g.SGST, g.ISD_CGST, g.ISD_SGST, g.ISD_IGST,
            nvl(g.ISD_CGST, 0) + nvl(g.ISD_SGST, 0) + nvl(g.ISD_IGST, 0), g.TOT_TAX, g.TTL_INV, g.TAX_PCT, g.TDS,
            to_char(convert_timezone('Asia/Kolkata', current_timestamp()), 'DD-Mon-YYYY HH24:MI') || ' IST'
-    from V2RETAIL.CRM_SILVER.V_GST_INPUT_REPORT_FOR_PULSE g;
+    from V2RETAIL.CRM_SILVER.V_GST_INPUT_REPORT_FOR_PULSE g
+    -- 2026-12-24 (user OK): an open ZP with special G/L A in BSIK is an advance, so DOC-TYPE says Advance there,
+    -- not Silver's On-Account. Only those lines change; every other row keeps Silver's DOC_TYPE.
+    left join (select distinct BELNR, ltrim(VENDOR_CODE, '0') as VND from V2RETAIL.CRM_BRONZE.VW_BSIK_OPEN
+               where DOC_TYPE = 'ZP' and SPECIAL_GL = 'A') zpa
+      on zpa.BELNR = g.PI_NO and zpa.VND = ltrim(g.VENDOR_CODE, '0');
 
   alter table V2RETAIL.GOLD.MIS_VND_PUR_02 swap with V2RETAIL.GOLD.MIS_VND_PUR_02__STG;
   drop table if exists V2RETAIL.GOLD.MIS_VND_PUR_02__STG;
