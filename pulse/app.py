@@ -461,6 +461,13 @@ def gap_home():
     return with_assist(os.path.join(GAP, "index.html"))
 
 
+@app.get("/fraud", include_in_schema=False)
+def fraud_home():
+    """Fraud Detection library (24-Dec-2026): the Gap Reports page in fraud mode (app.js reads the path); the API serves
+    the frd-* tabs only to gap.FRAUD_USERS."""
+    return with_assist(os.path.join(GAP, "index.html"))
+
+
 @app.get("/gap/app.js", include_in_schema=False)
 def gap_js():
     return FileResponse(os.path.join(GAP, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
@@ -1095,6 +1102,7 @@ def _mis_file(name):
 # the report library only. Opened at their /mis address they go to their report page, which shows them in a frame (?embed=1).
 MIS_TO_REPORT = {"asn-report": "asn-detailed-report", "asn-dashboard": "asn-dashboard", "asn-summary": "asn-summary-report",
                  "pp-report": "pp-sample-detailed-report", "pp-dashboard": "pp-sample-dashboard", "pp-summary": "pp-sample-summary-report",   # 16-Dec-2026: + PP SAMPLE (PO COMT > PP)
+                 "sampling-oneliner": "sampling-productivity-one-liner", "sampling-report": "sampling-productivity-detail",   # 24-Dec-2026: + SAMPLING PRODUCTIVITY (PO COMT > PP)
                  "ppt-report": "ppt-detailed-report",
                  "ppt-summary": "ppt-summary-report", "ppt-dashboard": "ppt-dashboard",
                  "vgrt-report": "vgrt-detailed-report", "grt-report": "grt-detailed-report", "vgrt-summary": "vgrt-summary-report",
