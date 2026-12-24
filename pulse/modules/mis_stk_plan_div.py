@@ -571,6 +571,11 @@ COPY_PICK = {21: (1, "SD_QG_AUTO", "lt", -30), 22: (1, "SD_QG_AUTO", "gt", 30),
 _X_AUTO = [("SD_FILL", "SD_TTL_STK"), ("SD_GAP_L7D_F", "SD_GAP_L7D_PCT"), ("SD_QG_AUTO_Q", "<SD_QG_AUTO")]
 _X_MDL = [("SD_FILL", "SD_TTL_STK"), ("SD_GAP_MDL_F", "SD_GAP_MDL_PCT"), ("SD_QG_MDL_Q", "<SD_QG_MDL")]
 COPY_EXTRA = {21: _X_AUTO, 22: _X_AUTO, 11: _X_MDL, 12: _X_MDL}
+# 24-Dec-2026 (user: "update the same changes in MRST - BGT VS AUTO, MRST - BGT VS MODEL but keep the gap ... 30%"): copies 1 / 2
+# get the same GAP at +/-30% on both sides (side "both") and the same extra columns as their < 70% / > 130% reports, on top of
+# their saved layout - but all rows (no COPY_PICK filter)
+COPY_SIDE = {1: "both", 2: "both"}
+COPY_EXTRA.update({1: _X_AUTO, 2: _X_MDL})
 
 
 def _add_cols(cfg, extra):
@@ -645,8 +650,12 @@ class _StkPlanCopy(_StkPlanDiv):
                 return _add_cols(COPIES[pick[0]][1 if self.floor else 0].config(refresh), COPY_EXTRA.get(self.n) or [])
             if self.base_copy:
                 return _place_extra(COPIES[self.base_copy][0].config(refresh), _cm(stmj._meta(False).get("ready")))
-            return ENGINE.config(refresh)
-        return _StkPlanDiv.config(self, refresh)
+            cfg = ENGINE.config(refresh)
+        else:
+            cfg = _StkPlanDiv.config(self, refresh)
+        if self.n in COPY_SIDE:   # MRST - BGT VS AUTO / MODEL: the extra columns on top of the saved layout
+            cfg = _add_cols(cfg, COPY_EXTRA.get(self.n) or [])
+        return cfg
 
     def _measure_sql(self, cat, cols=None, raw=False):
         """A force_cf column (COPY_PICK's QTY GAP) is always computed - its filter needs it, shown or not."""
@@ -671,7 +680,7 @@ def _copy(n, floor):
 
 def _copy_engine(n, floor):
     sfx = f"c{n}" + ("-fl" if floor else "")
-    side = (GAP_COPIES.get(n) or (None, None))[1] or ("both" if n in COPY_PICK else None)
+    side = (GAP_COPIES.get(n) or (None, None))[1] or ("both" if n in COPY_PICK else COPY_SIDE.get(n))
     return _StkPlanCopy(
         key=f"stkdvc{n}" + ("f" if floor else ""), prefix=f"/api/v1/mis/stk-plan-div-{sfx}",
         name=COPY_NAMES.get(n, f"CURRENT MRST {n}") + (" (FLOOR)" if floor else ""), read=stmj._read, connect=stmj._connect,
