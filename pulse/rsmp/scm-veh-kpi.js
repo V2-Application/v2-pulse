@@ -38,6 +38,22 @@
     return null;
   }
 
+  function css() {
+    if (document.getElementById("svm-css")) return;
+    var s = document.createElement("style"); s.id = "svm-css";
+    s.textContent =
+      "#svm-tiles.svm{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px;align-items:flex-start}" +
+      "#svm-tiles .svm-g{display:flex;flex-direction:column;gap:2px;min-width:0}" +
+      "#svm-tiles .svm-h{font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--muted);white-space:nowrap}" +
+      "#svm-tiles .svm-r{display:flex;gap:4px}" +
+      "#svm-tiles .rs-tile{padding:3px 7px;min-width:72px;max-width:150px}" +
+      "#svm-tiles .rs-tile .l{font-size:9.5px;letter-spacing:.02em}" +
+      "#svm-tiles .rs-tile .v{font-size:15px;margin-top:0;line-height:1.25;font-weight:600}" +
+      "#svm-tiles .rs-tile.sm{max-width:none}" +
+      "#svm-tiles .rs-tile.sm .v{font-size:11.5px;font-weight:500;white-space:pre;padding-top:1px;line-height:1.35}";
+    document.head.appendChild(s);
+  }
+
   function draw(e) {
     var old = document.getElementById("svm-tiles");   // its own id: rs-grid.js clears #rs-tiles off its SUMMARY tabs
     if (old) old.remove();
@@ -67,7 +83,7 @@
       if (!rows.length || nVeh > SHOW_UPTO) return distinct(i);
       var o = [];
       rows.forEach(function (r) { var v = txt(r[i]) || "-"; if (o.indexOf(v) < 0) o.push(v); });
-      return o.join(", ");
+      return o.join("\n");   // 24-Dec-2026 (V64150: "on the selection of multiple vehicle separate them line wise"): one per line
     }
     // per-value counts of a column; the tab's value list grows with every value met (first draw = no filter = all values)
     var tab = seen[d.sheet] = seen[d.sheet] || {};
@@ -111,7 +127,7 @@
         .concat(IDS.map(function (c) {
           var i = at(B_VEH, c[1]), v = i >= 0 ? ids(i) : 0;
           return [c[0], v, typeof v === "string" ? " sm" : "",
-                  typeof v === "string" ? c[1] + ": " + v : c[1] + ": distinct count (filter " + SHOW_UPTO + " vehicles or fewer to see them)", i];
+                  typeof v === "string" ? c[1] + ":\n" + v : c[1] + ": distinct count (filter " + SHOW_UPTO + " vehicles or fewer to see them)", i];
         })).filter(function (t) { return has(t[4]); })],
       ["VEH IS AT", byValue("at", I.at).map(function (x) { return [x[0], x[1], ""]; })],
       ["FUEL", byValue("fuel", I.fuel).map(function (x) { return [x[0], x[1], ""]; })],
@@ -122,22 +138,25 @@
         .concat(PAPERS.map(function (p, k) { return [p[0] + " DUE", soon[k], "", p[2] + " from today to " + DUE_DAYS + " days ahead", pi[k]]; }).filter(function (t) { return has(t[4]); }))]
     ].filter(function (g) { return g[1].length && !(g[0] === "VEH IS AT" && g[1].length < 2); });   // one VEH IS AT value = TOTAL
 
+    // 24-Dec-2026 (V64150: "shorten the card sizes ... my main highlight will the table but the table view is too down"): small
+    // cards, each group a block (its heading on top, its cards in one line) and the blocks side by side, wrapping only when the
+    // screen is full - about 3 short rows of cards instead of one row per group of big ones.
+    css();
     var box = document.createElement("div");
-    box.id = "svm-tiles"; box.className = "rs-tiles";
+    box.id = "svm-tiles"; box.className = "rs-tiles svm";
     groups.forEach(function (g) {
-      var h = document.createElement("div");
-      h.textContent = g[0];
-      h.style.cssText = "grid-column:1/-1;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--muted);margin:4px 0 -4px";
-      box.appendChild(h);
+      var grp = document.createElement("div"); grp.className = "svm-g";
+      var h = document.createElement("div"); h.className = "svm-h"; h.textContent = g[0];
+      var line = document.createElement("div"); line.className = "svm-r";
       g[1].forEach(function (t) {
         var el = document.createElement("div"); el.className = "rs-tile" + (t[2] || "");
         el.title = t[3] || t[0];
         var l = document.createElement("div"); l.className = "l"; l.textContent = t[0];
         var v = document.createElement("div"); v.className = "v";
-        v.textContent = typeof t[1] === "string" ? t[1] : inr(t[1]);   // CHASIS / ENGINE / MODEL NO of the selected vehicles
-        if (typeof t[1] === "string") v.style.cssText = "white-space:normal;word-break:break-all";
-        el.appendChild(l); el.appendChild(v); box.appendChild(el);
+        v.textContent = typeof t[1] === "string" ? t[1] : inr(t[1]);   // CHASIS / ENGINE / MODEL NO of the selected vehicles, one a line
+        el.appendChild(l); el.appendChild(v); line.appendChild(el);
       });
+      grp.appendChild(h); grp.appendChild(line); box.appendChild(grp);
     });
     var wrap = document.getElementById("wrap");
     if (wrap && wrap.parentNode) wrap.parentNode.insertBefore(box, wrap);
