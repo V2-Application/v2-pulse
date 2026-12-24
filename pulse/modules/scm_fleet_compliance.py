@@ -32,6 +32,9 @@ NEW_DIMS = [
     D("driver_name", "DRIVER NAME", "DRIVER_NAME", group="Compliance"),
     D("doc_no", "DOCUMENT NO", "DOC_NO", group="Compliance"),
     D("expiry_date", "EXPIRY DATE", "EXPIRY_DATE", "date", group="Compliance"),
+    # 24-Dec-2026 (one insurance card: expired + due in 30 days) - columns of SOURCE, vehicle rows
+    D("ins_date", "INSURANCE DATE", "INS_DATE", "date", group="Vehicle"),
+    D("ins_status", "INSURANCE STATUS", "INS_STATUS", group="Vehicle"),
 ]
 NEW_MEAS = [
     M("a_all", "ALERTS", "A_ALL", fmt="count"),
@@ -49,6 +52,9 @@ NEW_MEAS = [
     M("f_ins_due30", "INSURANCE DUE IN 30 DAYS", "F_INS_DUE30", fmt="count"),
     # same day ("add a separate insurance due card in compliance tab"): the app's INSURANCE alerts not yet expired (0+ days left)
     M("a_ins_due", "INSURANCE DUE (NOT EXPIRED)", "A_INS_DUE", fmt="count"),
+    # same day ("change the INSURANCE DUE IN 30 DAYS card to ... already expired and both card in one card"): expired or due in 30
+    # days. f_ins_due30 / a_ins_due stay in the dataset, no card reads them.
+    M("f_ins_exp_due30", "INSURANCE EXPIRED / DUE IN 30 DAYS", "F_INS_EXP_DUE30", fmt="count"),
 ]
 
 # 24-Dec-2026: the dataset reads this view (snowflake/scm-fleet-compliance/04_insurance_due_view.sql): the daily copy as
@@ -93,11 +99,13 @@ COLORS = {"a_all": {"good": "down", "at": [0]}, "a_exp": {"good": "down", "at": 
           "a_urg": {"good": "down", "at": [0]}, "a_warn": {"good": "down", "at": [0, 1000000]},
           "a_ins": {"good": "down", "at": [0]}, "a_tax": {"good": "down", "at": [0]}, "a_fit": {"good": "down", "at": [0]},
           "a_puc": {"good": "down", "at": [0]}, "a_dl": {"good": "down", "at": [0]},
-          "f_ins_due30": {"good": "down", "at": [0]}, "a_ins_due": {"good": "down", "at": [0]}}
+          "f_ins_due30": {"good": "down", "at": [0]}, "f_ins_exp_due30": {"good": "down", "at": [0]}}
 
-# The same card on the COMPLIANCE tab (alert rows: A_INS_DUE), after INSURANCE; its 7 cards 4 + 3 to a row (were 6 in one row), the
-# rest of the tab 2 rows lower. Once (marker MARK_INS_COMP).
-MARK_INS_COMP = "fleet_ins30_comp"
+# One insurance card (same day): on the vehicle tabs the INSURANCE DUE IN 30 DAYS card becomes INSURANCE EXPIRED / DUE IN 30 DAYS
+# (f_ins_exp_due30); on the COMPLIANCE tab the extra card p_comp_k6 (added earlier the same day) goes - its INSURANCE card already
+# counts expired and due papers - and the 6 cards are one row again, the rest of the tab 2 rows higher. Once (marker MARK_INS_ONE).
+MARK_INS_ONE = "fleet_ins_one"
+INS_ONE_TITLE = "INSURANCE EXPIRED / DUE IN 30 DAYS"
 
 DESCRIPTION = ("Fleet vehicle papers. Online paper dates from the Vehicle Log app (transport.v2retail.net), pulled into Snowflake "
                "02:30 and 12:00 IST, daily copy 07:30 IST; rent, avg km, physical papers, tools and NP AUTH from the SCM Excel "
@@ -160,32 +168,32 @@ def add_ins_card(defn: dict) -> tuple[dict, bool]:
     return out, True
 
 
-def add_ins_comp_card(defn: dict) -> tuple[dict, bool]:
-    """INSURANCE DUE IN 30 DAYS on the COMPLIANCE tab (a_ins_due), the cards re-laid 4 + 3. Once only (MARK_INS_COMP)."""
-    if defn.get(MARK_INS_COMP):
+def one_ins_card(defn: dict) -> tuple[dict, bool]:
+    """One insurance card: vehicle tabs' card -> expired + due in 30 days; COMPLIANCE extra card out. Once only (MARK_INS_ONE)."""
+    if defn.get(MARK_INS_ONE):
         return defn, False
     out = json.loads(json.dumps(defn))
-    p = next((x for x in out.get("pages") or [] if x.get("id") == COMP_PAGE["id"]), None)
-    vs = (p or {}).get("visuals") or []
-    if p and not any("a_ins_due" in (v.get("measures") or []) for v in vs):
-        top = min([v.get("y", 0) for v in vs if v.get("type") != "kpi"] or [0])
-        is_card = lambda v: v.get("type") == "kpi" and v.get("y", 0) < top   # noqa: E731
-        cards = sorted([v for v in vs if is_card(v)], key=lambda v: (v.get("y", 0), v.get("x", 0)))
-        rest = [v for v in vs if not is_card(v)]
-        at = next((i + 1 for i, v in enumerate(cards) if "a_ins" in (v.get("measures") or [])), len(cards))
-        cards.insert(at, V("p_comp_k6", "kpi", INS_TITLE, 0, 0, 3, 2, measures=["a_ins_due"]))
-        x = y = 0
-        for n, v in enumerate(cards):   # 4 to the first row (width 3), then 3 (width 4)
-            w = 3 if n < 4 else 4
-            if x + w > 12:
-                x, y = 0, y + 2
-            v["x"], v["y"], v["w"], v["h"] = x, y, w, 2
-            x += w
-        for v in rest:
-            v["y"] = v.get("y", 0) - top + y + 2
-        p["visuals"] = cards + rest
-    out["colors"] = {**(out.get("colors") or {}), "a_ins_due": COLORS["a_ins_due"]}
-    out[MARK_INS_COMP] = 1
+    for p in out.get("pages") or []:
+        vs = p.get("visuals") or []
+        if p.get("id") in INS_PAGES:
+            for v in vs:
+                if v.get("type") == "kpi" and v.get("measures") == ["f_ins_due30"]:
+                    v["measures"], v["title"] = ["f_ins_exp_due30"], INS_ONE_TITLE
+        elif p.get("id") == COMP_PAGE["id"] and any(v.get("id") == "p_comp_k6" for v in vs):
+            vs = [v for v in vs if v.get("id") != "p_comp_k6"]
+            top = min([v.get("y", 0) for v in vs if v.get("type") != "kpi"] or [0])
+            is_card = lambda v: v.get("type") == "kpi" and v.get("y", 0) < top   # noqa: E731
+            cards = sorted([v for v in vs if is_card(v)], key=lambda v: (v.get("y", 0), v.get("x", 0)))
+            rest = [v for v in vs if not is_card(v)]
+            w = max(2, 12 // max(len(cards), 1))
+            for n, v in enumerate(cards):
+                v["x"], v["y"], v["w"], v["h"] = (n * w) % 12, (n * w) // 12 * 2, w, 2
+            rows = ((len(cards) * w + 11) // 12) * 2
+            for v in rest:
+                v["y"] = v.get("y", 0) - top + rows
+            p["visuals"] = cards + rest
+    out["colors"] = {**(out.get("colors") or {}), "f_ins_exp_due30": COLORS["f_ins_exp_due30"]}
+    out[MARK_INS_ONE] = 1
     return out, True
 
 
@@ -211,7 +219,7 @@ def seed(cur):
         return
     defn, changed = merge_report(r["definition"] or {})
     defn, ins = add_ins_card(defn)
-    defn, ins2 = add_ins_comp_card(defn)
+    defn, ins2 = one_ins_card(defn)
     changed = changed or ins or ins2
     if changed:
         cur.execute("update bi.report set definition = %s, description = %s, updated_at = now() where id = %s",

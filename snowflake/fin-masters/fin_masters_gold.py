@@ -29,6 +29,16 @@ sys.path.insert(0, SF_ADMIN_DIR)
 
 import openpyxl  # noqa: E402
 from openpyxl.utils import column_index_from_string  # noqa: E402
+from openpyxl.worksheet import filters as _xl_filters  # noqa: E402
+
+
+def _keep_filter_value(self, instance, value):
+    # Finance sheets carry saved column filters openpyxl refuses (e.g. ELECTRICITY_MASTER: a value with no wildcard),
+    # which aborts the read at the end of the sheet. We only read cell values, so keep the filter value as it is.
+    instance.__dict__[self.name] = value
+
+
+_xl_filters.CustomFilterValueDescriptor.__set__ = _keep_filter_value
 from pyxlsb import convert_date, open_workbook  # noqa: E402
 
 from fin_masters_spec import MASTERS, ROOT, columns  # noqa: E402

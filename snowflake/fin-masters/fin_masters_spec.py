@@ -185,6 +185,15 @@ MASTERS = [
                "_8": c("ACTUAL_TEXT", label="ACTUAL (AS TYPED)"), "_9": c("ACK_NO", "code", "ACK NO"),
                "_10": c("AMOUNT", "num", "PAYMENT AMT"), "_11": c("FILING", label="FILED")},
          slicers=["ENTITY", "TAX", "MONTH", "RETURN_NAME", "STATE", "FILING"]),
+    # added 24-Dec (user): EXPENDITURE\ELECTRICITY_MASTER.xlsx, visible sheet 'Elelctricity' (the other 22 sheets are hidden
+    # working sheets). INVOICE DATE / BILL DUE DATE are days of the month (3, 10, 20), so text, never added up.
+    dict(key="ELECTRICITY", title="ELECTRICITY_MASTER", areas=EXPC, src=("EXPENDITURE", "ELECTRICITY_MASTER.xlsx"),
+         sheets=["Elelctricity"], hdr=3, key_col="ST_CD",
+         cols={"B": c("ST_CD", label="STORE CODE"), "C": c("ST_NM", label="STORE NAME"), "D": c("CATEGORY"),
+               "E": c("SR_OPEN_DT", "date", "SR OPEN DT"), "F": c("AREA", "num"), "G": c("TYPE_OF_BILL", label="TYPE OF BILL"),
+               "H": c("SANCTION_LOAD", label="SANCTION LOAD"), "I": c("INVOICE_DAY", "code", "INVOICE DATE (DAY OF MONTH)"),
+               "J": c("BILL_DUE_DAY", "code", "BILL DUE DATE (DAY OF MONTH)")},
+         slicers=["CATEGORY", "TYPE_OF_BILL", "ST_CD"]),
 ]
 
 

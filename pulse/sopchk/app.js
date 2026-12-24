@@ -243,6 +243,11 @@
   // Grouped header: row i holds each column's i-th group, merged across neighbours with the same groups so far; a column's
   // own name sits on the row after its last group and spans down to the bottom (as merged in the Excel).
   // vis = the shown column indexes (hidden ones left out); each cell carries data-c / data-e (first / last shown column) for freezing
+  // a heading's text with a line-break chance after "/", "." and "_" (24-Dec-2026, V64150, ROUTE MASTER "PER DAY/VEH.RENT": a heading
+  // without spaces could not wrap and ran into the next column); a decimal point ("2.5") is left alone
+  function hdName(n) {
+    return esc(n).replace(/([\/_]|\.(?!\d))(?=\S)/g, "$1<wbr>").replace(/\n/g, "<br>");
+  }
   function header(all, depth, vis) {
     var html = XL ? olRow(all, vis) : "", f = flt(), o = sorts[cur], cols = vis.map(function (k) { return all[k]; }), off = html ? 22 : 0;
     for (var i = 0; i < depth; i++) {
@@ -254,7 +259,7 @@
           html += '<th rowspan="' + (depth - i) + '" data-c="' + c + '" data-e="' + c + '"' + (eqw(cols[c]) ? ' class="eqw"' : cols[c].qw ? ' class="qw"' : "") +
             ' style="top:' + top + hbg(cols[c]) + sep(cols[c]) + (+cols[c].cw > 0 ? ";width:" + (+cols[c].cw) + "px;min-width:" + (+cols[c].cw) + "px;max-width:none;white-space:normal" : "") + '"><span class="hd"' +
             (wd ? ' style="width:' + wd + 'px;overflow:hidden;white-space:normal;overflow-wrap:anywhere"' : "") + ">" +
-            esc(cols[c].name).replace(/\n/g, "<br>") + ar +
+            hdName(cols[c].name) + ar +
             '<button type="button" class="fb' + (on || ar ? " on" : "") + '" data-col="' + k + '" title="Sort, filter, freeze or hide ' + esc(cols[c].name) +
             '" aria-label="Column menu ' + esc(cols[c].name) + '">' + (on ? "▼" : "▾") + "</button></span>" +
             (XL ? '<span class="rz" data-col="' + k + '" title="Drag to set the width · double-click for auto"></span>' : "") + "</th>";
@@ -433,7 +438,7 @@
           return;
         }
         if (wd) {   // a set width: only the header wraps; the data stays on one line, cut at the width (full text on hover)
-          html += '<td class="' + x[1] + rule(d.columns[i], v) + '"><div class="cw" style="width:' + wd + 'px" title="' + esc(x[0]) + '">' +
+          html += '<td class="' + x[1] + rule(d.columns[i], v) + '"' + (d.columns[i].sep ? ' style="' + sep(d.columns[i]) + '"' : "") + '><div class="cw" style="width:' + wd + 'px" title="' + esc(x[0]) + '">' +
             (/^https?:\/\//i.test(x[0]) ? '<a href="' + esc(x[0]) + '" target="_blank" rel="noopener">Open</a>'
               : /^\\\\/.test(x[0]) ? '<a href="#" class="unc" data-path="' + esc(x[0]) + '">Copy path</a>' : esc(x[0])) + "</div></td>";
           return;

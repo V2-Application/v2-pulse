@@ -355,6 +355,15 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("PP sample dashboard / summary not loaded")
+    # SAMPLING PRODUCTIVITY (24-Dec-2026; PO COMT > PP): one liner + detail explorer over PULSE.V_SRM_SAMPLING_* (SRM push). Guarded.
+    try:
+        from . import mis_sampling, mis_sampling_explorers
+        app.include_router(mis_sampling.router)
+        for r in mis_sampling_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Sampling productivity reports not loaded")
     # SEAT BGT VS ACT MANPOWER - GAP REPORT Excel grid, GRC PEND PO WISE look (11-Dec-2026, Pinku). HR / EXEC / PLATFORM only.
     try:
         from fastapi import Depends as _Depends

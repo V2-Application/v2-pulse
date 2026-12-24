@@ -41,7 +41,7 @@
     try { return XL_REDIRECT[new URL(String(href), location.href).pathname.replace(/\/+$/, "")] || null; } catch (e) { return null; }
   }
   if (XL_PAGE(location.pathname)) { location.replace(XL_PAGE(location.pathname)); }
-  var SERVER_PAGES = /^\/(analytics|manage|mis|dumps|simulation|gap|report-builder|tcode-master|maker-checker)(\/|$|\?)/;   // MIS and Dump Scheduler pages too (2026-10-17)
+  var SERVER_PAGES = /^\/(analytics|manage|mis|dumps|simulation|gap|fraud|report-builder|tcode-master|maker-checker)(\/|$|\?)/;   // MIS and Dump Scheduler pages too (2026-10-17)
   var SCHED_TREE = "custom:scheduledreports";
   var HIDDEN_TREES = ["dept:PLATFORM"];
   var hiddenNames = [];
@@ -1272,7 +1272,7 @@
   // same addresses as pulse-misxl.js embed(): those stay in the report page
   // 15-Dec-2026: + the MRST / MRDC GAP pages (/mis/stk-plan-mrst-gap-*, /mis/stk-plan-mrdc-gap-*, incl. Planning > DISPLAY) -
   // pulse-misxl.js frames them since 14-Dec but they were missing here, so the report page jumped to the MIS workspace
-  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$)|(?:asn|pp)-(?:report|dashboard|summary)(?:[?#]|$)|ppt-(?:report|summary|dashboard)(?:[?#]|$)|vgrt-(?:report|summary|dashboard)(?:[?#]|$)|grt-report(?:[?#]|$)|vmeet-(?:summary|report)(?:[?#]|$)|plng-nat-model(?:[?#]|$))/;   // 24-Dec-2026: + PLANOGRAM — NATIONAL MODEL   // 16-Dec-2026: + ASN DETAILED REPORT (PO COMT > ASN); 22-Dec-2026: + PRESENTATION (ppt-*), else its report page reloaded without end
+  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$)|(?:asn|pp)-(?:report|dashboard|summary)(?:[?#]|$)|sampling-(?:oneliner|report)(?:[?#]|$)|ppt-(?:report|summary|dashboard)(?:[?#]|$)|vgrt-(?:report|summary|dashboard)(?:[?#]|$)|grt-report(?:[?#]|$)|vmeet-(?:summary|report)(?:[?#]|$)|plng-nat-model(?:[?#]|$))/;   // 16-Dec-2026: + ASN DETAILED REPORT (PO COMT > ASN); 22-Dec-2026: + PRESENTATION (ppt-*), else its report page reloaded without end   // 24-Dec-2026: + PLANOGRAM — NATIONAL MODEL
   function ownLinkCard() {
     var m = /^\/reports\/view\/([^/?#]+)/.exec(location.pathname);
     if (!m) return;
@@ -5252,6 +5252,90 @@
   }
   function schedule() { if (!queued) { queued = true; setTimeout(apply, 30); } }
   new MutationObserver(function () { if (RX.test(location.pathname) || document.querySelector("[data-nomflag]")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+/* 24. HRMS CHANGE LOGS stay in Reports (24-Dec-2026, user: "why this report is landing in masters after opening"). The five reports
+   of Reports > HR > SUB DEPT > HRMS CHANGE LOGS are masters (filters, search, Excel), so the web app opens them under /masters. On those
+   pages only: the sidebar and the phone bar show Reports as the active tab, and the path reads Reports > HR > ... and leads
+   back to the Reports library. The web app reuses the same links on other masters, so everything is put back on leaving. */
+(function () {
+  "use strict";
+  var RX = /^\/masters\/view\/hrms-chg-(all|employee|attendance|rbac|role-module)\/?$/, queued = false;
+  function on() { return RX.test(location.pathname); }
+  function flag(a, name, yes) {
+    if (yes) { if (!a.hasAttribute(name)) a.setAttribute(name, ""); } else if (a.hasAttribute(name)) a.removeAttribute(name);
+  }
+  function crumbs() {
+    var h = document.querySelector("main header h1"), row = h && h.previousElementSibling;
+    return row ? Array.prototype.slice.call(row.querySelectorAll("a[href]")) : [];
+  }
+  function swap(a, from, to) {
+    var h = a.getAttribute("href");
+    if (h === from || h.indexOf(from + "?") === 0) a.setAttribute("href", to + h.slice(from.length));
+    var t = a.firstChild, F = from === "/masters" ? "Masters" : "Reports", T = to === "/reports" ? "Reports" : "Masters";
+    if (t && t.nodeType === 3 && t.nodeValue.trim() === F) t.nodeValue = T;
+  }
+  function apply() {
+    queued = false;
+    var yes = on();
+    if (!document.getElementById("rptnav-css")) {
+      var st = document.createElement("style"); st.id = "rptnav-css";
+      st.textContent = ".rail-link[data-rptnav-on]{background:var(--rail-active);color:var(--rail-text-strong);font-weight:600}" +
+        ".rail-link[data-rptnav-on]:before{content:'';background:var(--rail-accent);border-radius:0 3px 3px 0;width:3px;position:absolute;top:8px;bottom:8px;left:-8px}" +
+        ".rail-link[data-rptnav-off][aria-current=page]{background:transparent;color:var(--rail-text);font-weight:500}" +
+        ".rail-link[data-rptnav-off][aria-current=page]:hover{background:var(--rail-2);color:var(--rail-text-strong)}" +
+        ".rail-link[data-rptnav-off][aria-current=page]:before{display:none}" +
+        "nav a:not(.rail-link)[data-rptnav-on]{color:var(--brand) !important;font-weight:600 !important}" +
+        "nav a:not(.rail-link)[data-rptnav-off]{color:var(--text-2) !important;font-weight:500 !important}";
+      document.head.appendChild(st);
+    }
+    document.querySelectorAll('nav a[href="/reports"], a.rail-link[href="/reports"]').forEach(function (a) { flag(a, "data-rptnav-on", yes); });
+    document.querySelectorAll('nav a[href="/masters"], a.rail-link[href="/masters"]').forEach(function (a) { flag(a, "data-rptnav-off", yes); });
+    crumbs().forEach(function (a) {
+      if (yes) { swap(a, "/masters", "/reports"); flag(a, "data-rptnav-crumb", true); }
+      else if (a.hasAttribute("data-rptnav-crumb")) { swap(a, "/reports", "/masters"); flag(a, "data-rptnav-crumb", false); }
+    });
+  }
+  // the web app's links go to the address they were made with, not to the href: a plain click is taken over here
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-rptnav-crumb]");
+    if (!a || !on() || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); e.stopPropagation();
+    history.pushState(null, "", a.getAttribute("href"));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, true);
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 30); } }
+  new MutationObserver(function () { if (on() || document.querySelector("[data-rptnav-on],[data-rptnav-crumb]")) schedule(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+// Cash flow - all banks (24-Dec-2026, user: "apply the grey color for this row"): the total rows listed in GREY are grey in the
+// dashboard's tables. Report tables have no row colour setting, so the row is marked here, on this dashboard only.
+(function () {
+  "use strict";
+  var PAGE = "/reports/dynamic/5ee99011-08bc-4fef-9d56-8f017c30cbe3", queued = false;
+  var GREY = { "TTL INFLOW": 1, "TTL OUTFLOW": 1, "INFLOW": 1, "OUTFLOW": 1, "TTL BAL": 1, "BUSINESS EXPENSES": 1, "Closing Balance (A+E)": 1 };
+  function mark() {
+    queued = false;
+    if (location.pathname !== PAGE) return;
+    if (!document.getElementById("pulse-cfgrey")) {
+      var st = document.createElement("style");
+      st.id = "pulse-cfgrey";
+      st.textContent = "table.data.xl tbody tr[data-cfgrey]>td{background:color-mix(in srgb,var(--text) 16%,var(--surface)) !important;font-weight:650}";
+      document.head.appendChild(st);
+    }
+    document.querySelectorAll("table.data.xl tbody tr").forEach(function (tr) {
+      var yes = false;   // rows are reused when the table is sorted or paged, so the mark is also taken off
+      for (var i = 0; i < tr.cells.length && i < 4; i++) if (GREY[tr.cells[i].textContent.trim()]) yes = true;
+      if (yes !== tr.hasAttribute("data-cfgrey")) { if (yes) tr.setAttribute("data-cfgrey", ""); else tr.removeAttribute("data-cfgrey"); }
+    });
+  }
+  function schedule() { if (!queued && location.pathname === PAGE) { queued = true; requestAnimationFrame(mark); } }
+  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   window.addEventListener("popstate", schedule);
   schedule();
 })();
