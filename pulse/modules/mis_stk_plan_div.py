@@ -180,8 +180,9 @@ def _cols(cm, floor=False, side=None):
     """[(band, id, label, fmt, sql)] in the Excel's order. floor=True (ST FL DIV / ST FL SUBDIV): ST-FLR INST GND and INST
     GONDOLA VS BGT FIX are the store x FLOOR's (installed fixtures of the floor, BGT fix of the floor), not the store's. fmt: x decimal, q quantity, v value, p percent (x100), t text.
     side "both" (the MRDC < 70% / > 130% reports, see GAP_COPIES): GAP = BGT below 70% or above 130% of the other figure
-    (+/-30%; "lt" / "gt" = one side only), and the extra columns of _gap_extra."""
-    rows = _cols_base(cm, floor, 30 if side else 20, side)
+    (+/-30%; "lt" / "gt" = one side only), and the extra columns of _gap_extra. side "main" (MRDC - BGT VS AUTO, see
+    MAIN_EXTRA_COPIES): the extra columns only, GAP stays +/-20%."""
+    rows = _cols_base(cm, floor, _lim(side), side)
     if not side:
         return rows
     extra = _gap_extra(cm, side)
@@ -201,14 +202,19 @@ def _cols(cm, floor=False, side=None):
 SIT_COL = '"V_PV__STORE-HUB-SIT-QTY"'
 
 
+def _lim(side):
+    """GAP limit in %: +/-20 for CURRENT MRST and its copies (also "main"), 30 for the < 70% / > 130% reports."""
+    return 20 if side in (None, "main") else 30
+
+
 def _gap_extra(cm, side=None):
     bgt, mdl, l7d = _s(f"D_{cm}__CURR_FIX"), _s(f"D_{cm}__MODEL_FIX"), _s(f"L_{cm}__AUTO_FIX_L7D")
     bmbq, mmbq, ambq = _s(f"L_{cm}__DISPLAY"), _s("SDH_MODEL_MBQ"), _s(f"D_{cm}__AUTO_DISP_Q")
     G, Q, K = "FIXTURE(GONDOLA )GAP", "QTY GAP", "STK QTY"
     fill = f"100 * (SUM(NVL(K_0001__STOCK_Q, 0)) + SUM(NVL({SIT_COL}, 0))) / NULLIF({bmbq}, 0)"
     return [
-        ("SD_GAP_MDL_PCT", True, G, "SD_GAP_MDL_F", "BGT VS\nMODEL-GAP", "t", _flag(_pct(bgt, mdl), 30, side)),
-        ("SD_GAP_L7D_PCT", True, G, "SD_GAP_L7D_F", "BGT VS\nAUTO(L7D)-GAP", "t", _flag(_pct(bgt, l7d), 30, side)),
+        ("SD_GAP_MDL_PCT", True, G, "SD_GAP_MDL_F", "BGT VS\nMODEL-GAP", "t", _flag(_pct(bgt, mdl), _lim(side), side)),
+        ("SD_GAP_L7D_PCT", True, G, "SD_GAP_L7D_F", "BGT VS\nAUTO(L7D)-GAP", "t", _flag(_pct(bgt, l7d), _lim(side), side)),
         ("SD_QG_MDL", False, Q, "SD_QG_MDL_Q", "BGT VS MODEL\nQTY", "q", f"{bmbq} - {mmbq}"),
         # 23-Dec-2026 (V65022, MRST - BGT VS AUTO < 70% / > 130%): BGT VS AUTO QTY = BGT MBQ - AUTO L(7D) - only those reports
         # place it (_MRST_ONLY), the MRDC ones do not
@@ -406,12 +412,12 @@ _GAP_SIDE = {"both": "below 70% or above 130% of the other figure (below -30% or
 
 def tip_of(cid, cm, side=None):
     t = (_TIPS_GAP.get(cid) if side else None) or _TIPS.get(cid)
-    if t and side:
+    if t and side in _GAP_SIDE:
         t = t.replace(_GAP20, _GAP_SIDE[side])
     return t.format(m=cm, mon=_MON[int(cm[4:]) - 1]) if t else None
 
 
-_CAT = {(f, x): {"key": None, "val": None} for f in (False, True) for x in (None, "both", "lt", "gt")}
+_CAT = {(f, x): {"key": None, "val": None} for f in (False, True) for x in (None, "main", "both", "lt", "gt")}
 
 
 def _catalogue(base, ready, floor=False, side=None):
@@ -605,6 +611,10 @@ def _add_cols(cfg, extra):
 # MODEL) unchanged. Until a MIS admin saves their own layout they open with copy 3's (AUTO) / 4's (MODEL) layout plus those
 # columns. (layout copy, side): side "lt" / "gt" = one side only, "both" = either side.
 GAP_COPIES = {9: (3, "lt"), 10: (3, "gt"), 13: (4, "lt"), 14: (4, "gt")}
+# 24-Dec-2026 (user: "add these columns in mrdc main report" - link pln-current-mrst-copy-3): MRDC - BGT VS AUTO (copy 3) gets
+# the extra columns of _gap_extra too (BGT VS MODEL-GAP, BGT VS AUTO(L7D)-GAP, BGT VS MODEL QTY, FILL RATE %); its GAP rule
+# stays +/-20%. Its saved layout gets them next to their anchors (_place_extra), also when saved again later without them.
+MAIN_EXTRA_COPIES = {3}
 
 
 _MRST_ONLY = {"SD_QG_AUTO_Q"}   # extra columns only the MRST < 70% / > 130% reports place (COPY_EXTRA)
@@ -635,6 +645,7 @@ def _place_extra(cfg, cm):
 
 class _StkPlanCopy(_StkPlanDiv):
     base_copy = None   # GAP_COPIES: the copy whose layout this one opens with until it has its own
+    place_extra = False   # MAIN_EXTRA_COPIES: the extra columns join this copy's own layout
     n, floor = 0, False
 
     def config(self, refresh=False):
@@ -645,8 +656,10 @@ class _StkPlanCopy(_StkPlanDiv):
                 return _add_cols(COPIES[pick[0]][1 if self.floor else 0].config(refresh), COPY_EXTRA.get(self.n) or [])
             if self.base_copy:
                 return _place_extra(COPIES[self.base_copy][0].config(refresh), _cm(stmj._meta(False).get("ready")))
-            return ENGINE.config(refresh)
-        return _StkPlanDiv.config(self, refresh)
+            cfg = ENGINE.config(refresh)
+        else:
+            cfg = _StkPlanDiv.config(self, refresh)
+        return _place_extra(cfg, _cm(stmj._meta(False).get("ready"))) if self.place_extra else cfg
 
     def _measure_sql(self, cat, cols=None, raw=False):
         """A force_cf column (COPY_PICK's QTY GAP) is always computed - its filter needs it, shown or not."""
@@ -662,6 +675,7 @@ class _StkPlanCopy(_StkPlanDiv):
 def _copy(n, floor):
     e = _copy_engine(n, floor)
     e.base_copy = (GAP_COPIES.get(n) or (None,))[0]
+    e.place_extra = n in MAIN_EXTRA_COPIES
     e.n, e.floor = n, floor
     if n in COPY_PICK:   # engine hook (mis_explorer_engine.Explorer.force_cf): a column filter every request carries
         _src, col, op, v = COPY_PICK[n]
@@ -671,7 +685,7 @@ def _copy(n, floor):
 
 def _copy_engine(n, floor):
     sfx = f"c{n}" + ("-fl" if floor else "")
-    side = (GAP_COPIES.get(n) or (None, None))[1] or ("both" if n in COPY_PICK else None)
+    side = (GAP_COPIES.get(n) or (None, None))[1] or ("both" if n in COPY_PICK else None) or ("main" if n in MAIN_EXTRA_COPIES else None)
     return _StkPlanCopy(
         key=f"stkdvc{n}" + ("f" if floor else ""), prefix=f"/api/v1/mis/stk-plan-div-{sfx}",
         name=COPY_NAMES.get(n, f"CURRENT MRST {n}") + (" (FLOOR)" if floor else ""), read=stmj._read, connect=stmj._connect,
