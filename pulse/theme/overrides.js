@@ -195,7 +195,12 @@
   // use MDM's row matrix too (one band per sub-folder, its 1_LINER / GAP REPORT side by side) - GAP REPORTS and BGT VS LYSP SALE GAP
   var PLN_BAND = false;   // set while the one top heading of a Planning gap folder is drawn
   var PLN_GAP_ROWS = { "e7094994-7430-4261-9a57-95ce2b695726": 1, "6eac7e7f-4e1f-499e-b917-6b1dc4c4073f": 1,
-                       "5ae29f2d-499f-40c9-816b-f79a091edc19": 1, "1605763e-fee9-48c2-a036-755a0ffc7571": 1 };   // 10-Dec-2026: + BGT VS AUTO / ACTUAL SALE GAP
+                       "5ae29f2d-499f-40c9-816b-f79a091edc19": 1, "1605763e-fee9-48c2-a036-755a0ffc7571": 1,   // 10-Dec-2026: + BGT VS AUTO / ACTUAL SALE GAP
+                       "a4453a65-7035-43a0-9c76-c5eefda1dadb": 1 };   // 24-Dec-2026: + DISPLAY (one heading per sub-folder, see PLN_HEADS)
+  // 24-Dec-2026 (user: "divide it in section wise reports under headings ... put reports acc to headings"): the Planning folders
+  // drawn with one heading per main sub-folder (GAP REPORTS, DISPLAY - deploy/display_section_folders.sql); in DISPLAY the reports
+  // filed in the folder itself (AUTO DISPLAY LIVE PLAN) sit on top without a heading
+  var PLN_HEADS = { "e7094994-7430-4261-9a57-95ce2b695726": 1, "a4453a65-7035-43a0-9c76-c5eefda1dadb": 1 };
   var MATRIX_KEYS = ["report_one", "report_detail", "gap_one", "gap_detail"];
   var MDM_ATR_FOLDERS = ["f3461795-f179-41f7-9928-3803bd2ccf3e",    // MDM > PO RAISING (was GAP REPORT): the folders with the ATR group (14-Dec-2026)
                          "29eb557b-bead-472c-9f7b-83524f35952d",    // MDM > ARTICLE CREATION (16-Dec-2026)
@@ -479,14 +484,15 @@
         var blocks = [], bi = {};
         groups.filter(function (g) { return !g.where; }).concat(groups.filter(function (g) { return g.where; })).forEach(function (g) {
           var m = g.where ? g.where.split(SEP)[0] : "";
-          if (fid !== "e7094994-7430-4261-9a57-95ce2b695726") m = "";   // inside one gap folder: one block, no heading
-          else if (!m) m = blocks.length ? blocks[0].name : "";        // loose reports join the first block, as before
+          if (!PLN_HEADS[fid]) m = "";   // inside one gap folder: one block, no heading
+          else if (!m && fid === "e7094994-7430-4261-9a57-95ce2b695726") m = blocks.length ? blocks[0].name : "";   // GAP REPORTS: loose reports join the first block, as before
           if (!(m in bi)) { bi[m] = blocks.length; blocks.push({ name: m, pc: [[], [], [], []] }); }
           var b = blocks[bi[m]];
           g.cells.forEach(function (l, n) { b.pc[n] = b.pc[n].concat(l); });
         });
         blocks.forEach(function (b) {
-          if (b.name) { PLN_BAND = true; band(b.name, true); PLN_BAND = false; }
+          // 24-Dec-2026 (user, MDM screenshot "i want like this"): DISPLAY's headings are MDM's light "› NAME" bands
+          if (b.name) { PLN_BAND = true; band(b.name, fid !== "a4453a65-7035-43a0-9c76-c5eefda1dadb"); PLN_BAND = false; }
           var nr = Math.max(b.pc[0].length, b.pc[1].length, b.pc[2].length, b.pc[3].length);
           for (var ri = 0; ri < nr; ri++) cellsRow(b.pc.map(function (l) { return l[ri] ? [l[ri]] : []; }), ri > 0);
         });

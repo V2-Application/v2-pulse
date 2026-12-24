@@ -29,7 +29,10 @@ begin
   if not found then raise exception 'No Planning explorer report (url .../mis/pln-explorer?rpt=, Detailed) in rpt.report'; end if;
 
   -- Planning's top level = where STK PLAN (the CURRENT MRST DISPLAY GAP card) is
-  select f.* into stk from nav.folder f join nav.item i on i.folder_id = f.id join rpt.report rr on rr.id = i.report_id
+  -- 24-Dec-2026: the card's TOP-LEVEL folder (path root) - the card may sit in a sub-folder (DISPLAY > CURRENT MRST DISPLAY GAP,
+  -- deploy/display_section_folders.sql); its own folder made this script build its folders one level too deep
+  select t.* into stk from nav.folder f join nav.item i on i.folder_id = f.id join rpt.report rr on rr.id = i.report_id
+    join nav.folder t on t.id = split_part(f.path, '/', 2)::uuid
    where rr.code = 'pln-current-mrst-display-gap' and f.tree = 'dept:MERCH' and not f.is_archived limit 1;
   if not found then raise exception 'CURRENT MRST DISPLAY GAP card (Planning > STK PLAN) not found'; end if;
 
