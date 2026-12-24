@@ -1207,7 +1207,7 @@ def _sel(c: tuple) -> str:
 HR_AUDIT_ROLES = {"HR", "AUDITOR"}
 HR_AUDIT_DEPTS = {"HR", "HUMAN RESOURCE", "HR & TRAINING", "PAYROLL", "INTERNAL AUDIT", "AUDIT", "LOSS PREVENTION"}  # L&P = Audit (user 24-Nov)
 HR_AUDIT_USERS = {"V60755"}  # report owner (CIO) - must see what HR/L&P see (user 25-Nov)
-FRAUD_USERS = {"V60755", "V23375"}  # Fraud Detection library: only these employee codes (user 24-Dec; V23375 added 24-Dec)
+FRAUD_USERS = {"V60755"}  # Fraud Detection library: only this employee code (user 24-Dec: "Keep fraud detection access only with V60755, remove from all others")
 
 
 def _emp(ctx: Ctx) -> str:
