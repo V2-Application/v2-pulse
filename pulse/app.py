@@ -31,6 +31,7 @@ from .modules import rocards   # Retail Ops Dashboard card reports (/ro-card/<ca
 from .modules import itinfra   # IT > HO IT INFRA REPORT (/it-infra), 2026-12-18
 from .modules import instfix   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT), 2026-12-15
 from .modules import gndgx
+from .modules import dti   # Retail Ops > HO > REPORT FORMAT > DISCOUNT TABLE (retail app Karma DISCOUNT TABLE IMPLEMENTATION), 2026-12-24
 from .modules import bci   # Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE (retail app Barcode Issue module), 2026-12-22
 from .modules import miss   # Retail Ops > HO / STORE > ISSUE TRACKER: MERCHANDISE ISSUES (Karma B&M SUPPORT issues), 2026-12-23
 from .modules import rxlr   # Retail Ops > HO > REPORT FORMAT > RXL: four RXL exception reports, 2026-12-22
@@ -153,6 +154,7 @@ app.include_router(rocards.router)   # Retail Ops Dashboard card reports (/api/v
 app.include_router(itinfra.router)   # IT > HO IT INFRA REPORT (/api/v1/it-infra)
 app.include_router(instfix.router)   # INSTALLED FIXTURE VS BGT FIX GAP REPORT (/api/v1/inst-fix-gap)
 app.include_router(gndgx.router)   # GND GAP REPORT in the L-ART layout, Retail Support > GAP REPORT (/api/v1/gnd-gap-report)
+app.include_router(dti.router)   # /api/v1/discount-table: DISCOUNT TABLE IMPLEMENTATION
 app.include_router(bci.router)   # /api/v1/barcode-issue: BARCODE ISSUE (NBC / WBC / BILLING)
 app.include_router(miss.router)   # /api/v1/merch-issues: MERCHANDISE ISSUES (B&M SUPPORT)
 for _r in rxlr.routers:   # RXL GAP REPORT / GM LESS THAN 15% / PSF BELOW 500 / GROWTH - DE-GROWTH (Retail Ops > HO > REPORT FORMAT > RXL)
@@ -708,6 +710,17 @@ def _rxlr_page(api, title):
 
 for _p, (_api, _title) in rxlr.PAGES.items():
     app.add_api_route(_p, _rxlr_page(_api, _title), methods=["GET"], include_in_schema=False)
+
+
+# Retail Ops > HO > REPORT FORMAT > DISCOUNT TABLE (dti.py): the retail app's Karma DISCOUNT TABLE IMPLEMENTATION group-wise report.
+@app.get("/discount-table-report", include_in_schema=False)
+def dti_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "dti", "index.html"))
+
+
+@app.get("/discount-table-report/app.js", include_in_schema=False)
+def dti_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "dti", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE (bci.py): the retail app's Barcode Issue Reports page, a tab per issue type.
