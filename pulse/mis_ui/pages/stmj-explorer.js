@@ -9680,6 +9680,67 @@
     register("dfs-explorer", P);
   })();
 
+  // ── BD ROUTING SUMMARY REPORT - DETAILED (24-Dec-2026: "exactly like this pattern" = the GRC PEND PO WISE grid, "like
+  // this excel" = BD ROUTING SUMMARY.xlsb, "only the columns in the portal"): one grid per sheet, ?rpt=site | all | rout | lc | pend |
+  // done | wip. Server pulse/modules/mis_bd_routing_explorers.py over PULSE.V_RTG_BD_ROUTING_RPT (routing portal only). Shown in the
+  // report's tabs (BD > SUB DEPT > ROUTING) by pulse/static/assets/pulse-bdrouting.js.
+  (function () {
+    // t title, tot TOTAL / SUB TOTAL colour, band title band [fill, text], tree the opening drill path, seps the grey columns before the RM blocks
+    var B = "#000000", W = "#FFFFFF", STEP = ["RM", "FUNCTION", "SITE"], ST_H = ["RM", "ZONE", "STATE", "SITE"], ST_P = ["FUNCTION", "ROUTING", "STATUS"];
+    var RPT = {
+      site: { t: "SITE WISE -SUMMARY REPORT", band: ["#843C0B", W], tot: "#DBDBDB", tree: ["RM", "CUR_FN", "SITE"], h: ST_H, p: ["CUR_FN", "CUR_RT"], row: "sites", grain: "site" },
+      all: { t: "ALL ROUTING -DETAIL REPORT", band: ["#C55A11", W], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "routing rows", grain: "routing step" },
+      rout: { t: "ROUTING WISE -SUMMARY RPT", band: ["#203864", W], tot: "#E2F0D9", tree: ["FUNCTION", "ROUTING"], h: ["FUNCTION", "ROUTING"], p: [], row: "routings", grain: "routing" },
+      lc: { t: "L Done & C wip Summary", band: ["#C00000", W], tot: "#DBDBDB", tree: ["RM", "ROW_TYPE", "SITE"], h: ST_H, p: ["ROW_TYPE"].concat(ST_P), row: "rows", grain: "site" },
+      pend: { t: "PENDING ROUTING -DETAIL REPORT", band: ["#C55A11", W], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "open routing rows", grain: "routing step" },
+      done: { t: "HANDOVER DONE TO PROJECT-RPT", band: ["#C5E0B4", B], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "routing rows", grain: "routing step" },
+      wip: { t: "WIP SUMMARY", band: ["#843C0B", W], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "open routing rows", grain: "routing step" }
+    };
+    var GRP = { "CURRENT ROUTING": ["#FFFF00", B], "DONE -ROUTING": ["#92D050", B], "PENDING- ROUTING": ["#F4B183", B] };
+    var GRP_SITE = { "TOTAL": ["#806000", W], "DONE -ROUTING": ["#385724", W], "PENDING- ROUTING": ["#2F5597", W] };
+    var seps = [];
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "site"; }
+    function R() { return RPT[rk()]; }
+    // dates as in the Excel: 18-Jun-26 (display only - sort and filters keep the real date)
+    var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return m ? Number(m[3]) + "-" + MON[Number(m[2]) - 1] + "-" + m[1].slice(2) : v; }
+    var DATES = {}; ["BGT_START", "BGT_END", "ACT_START", "ACT_END", "MEASUREMENT_DATE", "PROPOSAL_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    if (/^\/mis\/bd-routing/.test(location.pathname) && !document.getElementById("bdrouting-css")) document.head.appendChild(el("style", { id: "bdrouting-css",
+      text: "table.sx thead th,table.sx tbody td{border-color:#000!important}table.sx tr.sx-tot td{background:" + R().tot + "!important;color:#000!important}" +
+        "table.sx th.sx-ydiv,table.sx td.sx-ydiv{border-left:4px solid #A6A6A6!important}" }));
+    var P = Object.assign({}, SHARED, {
+      short: "BD Routing", frozen0: "m_sno", dimFmt: DATES,
+      dimNames: { MPRDO_NO: "MPRDO NO", STORE_CODE: "STORE CODE", SITE_NAME: "SITE NAME", RM_NAME: "RM NAME", CB_PASS: "CB PASS", SITE_TYPE: "SITE TYPE",
+        MARKET_NAME: "MARKET NAME", BGT_START: "BGT START", BGT_END: "BGT END", ACT_START: "ACT START", ACT_END: "ACT END", ON_HOLD: "HOLD", RM_ACTION: "RM ACTION",
+        VENDOR_CODE: "VENDOR CODE", MEASUREMENT_DATE: "MEASUREMENT DATE", PROPOSAL_DATE: "PROPOSAL DATE", ROW_TYPE: "ROW TYPE", CUR_ROUTING: "NAME", CUR_FUNCTION: "FUNCTION" },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false, qtyUnit: false, qtyIds: [],
+      storeAttrH: [], attrH: [], storePill: "Site", prodPill: "Routing", wideDims: ["SITE_NAME", "ROUTING_NAME", "REMARKS"],
+      sub: "BD routing portal: the columns of its Routing Summary Report in the Excel's look. No Excel data.",
+      allName: "all sites", sortRe: /^m_sno$/, notBuilt: "The BD routing data could not be read from Snowflake.",
+      searchPh: "Jump to RM, site, function, routing…", rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Rows"],
+      tiles: function (v, ready) { return [asOfTile(ready, "BD routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: R().row }]; },
+      grpStyle: function (name) {
+        var r = R(), c = name === r.t ? r.band : (rk() === "site" ? GRP_SITE[name] || GRP[name] : GRP[name] || ["#BDD7EE", B]);
+        return c ? { background: c[0], color: c[1] } : null;
+      },
+      onMeta: function (m) { seps = ((m && m.config && m.config.cols) || []).filter(function (k) { return /^m_rm_.*_td$/.test(k); }); },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = R().tree.filter(function (k) { return LV[k]; });
+        st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true; P.dateTree = true;
+    P.navBtns = true; P.fitMax = 260;
+    P.noTotRe = /^m_(cur_ageing|lot_ageing|site_pct|pct|function_pct|city_pop|ll_rate|v2_rate|routing_no|process_ageing|frontage|total_area|bsmt_prkg|ugf|lgf|ground_floor|first_floor|second_floor|mou_area|final_area|area_diff|amt_given|refund_amount)$/;
+    var G = { storeH: function () { return ["COMPANY"].concat(R().h); }, prodH: function () { return R().p; }, grain: function () { return R().grain; }, rowLabel: function () { return R().row; },
+      quickF: function () { return R().h.concat(R().p); }, presetLabels: function () { return { store: "RM › SITE", product: "RM" }; }, dividerBefore: function () { return seps; },
+      api: function () { return "/api/v1/mis/bd-routing/" + rk(); }, title: function () { return R().t; }, stem: function () { return "BD_ROUTING_" + rk().toUpperCase(); },
+      stateKey: function () { return "bdrouting1.state." + rk(); }, xlTitle: function () { return "BD-ROUTING-" + R().t.replace(/[^A-Za-z0-9]+/g, "-").toUpperCase() + "-"; } };
+    Object.keys(G).forEach(function (k) { Object.defineProperty(P, k, { get: G[k] }); });
+    register("bd-routing", P);
+  })();
+
   // SNOWFLAKE TABLE / VIEW (18-Dec-2026, Nikhil: "layout should be same as mis workspace"): a table / view an MIS admin added
   // in CENTRAL-REPORTS, as a full explorer - ?t=<schema.name>; server pulse/modules/mis_sf_table.py (/api/v1/mis/sf-x/<t>).
   // The drill levels / Detail columns are the table's text, date and code columns, the value columns its numbers - read
