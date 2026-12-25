@@ -79,7 +79,7 @@ def translate(sql, params, spec, info):
         return None             # a date format / a time as text is written differently
     if len(re.findall("%s", q)) != len(params or []) or (re.search(r"LIKE\b", bare.upper()) and any("\\" in str(p) for p in params or [])):
         return None
-    if spec["full"] in sql and not info.get("area"):
+    if spec["full"] != spec["src"] and spec["full"] in sql and not info.get("area"):
         return None
     # TRIM on a column without outer spaces only keeps DuckDB from skipping the other stores' blocks
     trimmed = set(info["trimmed"])

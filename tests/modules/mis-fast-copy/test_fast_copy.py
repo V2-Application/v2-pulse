@@ -39,6 +39,13 @@ def test_anything_uncertain_goes_to_snowflake(sql, params):
     assert tr(sql, params) is None
 
 
+def test_a_table_without_an_area_table_uses_its_copy():
+    # its "full" source is the plain one: 25-Dec-2026, every such table went to Snowflake
+    spec, sql = dict(SPEC, full=SPEC["src"]), f"SELECT A FROM {SPEC['src']}"
+    assert fc.translate(sql, [], spec, dict(INFO, area=False)) == "SELECT A FROM fast_t"
+    assert tr(f"SELECT Y_SQFT FROM {SPEC['full']}", info=dict(INFO, area=False)) is None   # the area is needed and not in the copy
+
+
 def test_names_in_the_text_do_not_matter():
     assert tr(f"SELECT 'V2RETAIL. LISTAGG(' FROM {SPEC['src']}") is not None
 
