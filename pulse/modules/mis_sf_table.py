@@ -518,7 +518,9 @@ def _build(name: str, raw: tuple | None = None):
             more += [ref_tr.DC_MJ_GEN_CLR_TR.table, ref_tr.DC_MJ_TR.table]
         if scm:   # 26-Dec-2026: the store fields of T_ST_MJ and its nine finer tables
             main = mrst.with_store(main, scm)
-            more.append(mrst.scm.T_DATA)
+            sides = mrst.sides(name)   # and the small tables the layout's columns are joined from
+            more += [t for t, _c in sides]
+            ex.fast_spec["sides"] = sides
         ex.fast_spec.update(joined=added, main=f"SELECT * FROM {main}", more=more)
     if co:
         ex.read = fast.reader(ex, name, lambda sql, params=None: _read(_lighten(sql, joined, plain_src), params))

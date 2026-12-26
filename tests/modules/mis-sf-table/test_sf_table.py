@@ -125,7 +125,12 @@ def test_the_fast_copy_has_the_store_fields(monkeypatch):
     s = ex.fast_spec
     assert "V2RETAIL" not in s["full"].replace(s["base"], "fc_main")          # built here from the download alone
     assert "STMJ_EXP" in s["main"] and "ZONE" in s["main"]                    # Snowflake adds the fields to the download
-    assert fc._others(s) == ["V2RETAIL.PULSE.STMJ_EXP"]                       # made again when they change
+    assert fc._others(s) == ["V2RETAIL.PULSE.STMJ_EXP", "V2RETAIL.PULSE.STMJ_SCM_X"]   # made again when they change
+    assert [t for t, _c in s["sides"]] == fc._others(s)                       # and kept in the copy: the layout joins them
+    fine = mrst.SZ_NAME
+    ex2 = sft._build(fine, tuple((c, "TEXT" if c in ("ST_CD", "MAJ_CAT", "NEW_SIZE_DESC") else "NUMBER", 4) for c in sorted(mrst.FINE_NEED | {"NEW_SIZE_DESC"})))
+    sft.eng.REGISTRY.remove(ex2)
+    assert mrst.NAME in [t for t, _c in ex2.fast_spec["sides"]] and mrst.NAME in fc._others(ex2.fast_spec)
     monkeypatch.setattr(fc, "_current", lambda n: {"info": info, "conn": conn})
     monkeypatch.setattr(fc, "_live_sig", lambda *a: "v")
     asked = []

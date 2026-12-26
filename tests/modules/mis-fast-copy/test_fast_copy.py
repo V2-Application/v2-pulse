@@ -60,6 +60,18 @@ def test_a_table_without_an_area_table_uses_its_copy():
     assert tr(f"SELECT Y_SQFT FROM {SPEC['full']}", info=dict(INFO, area=False)) is None   # the area is needed and not in the copy
 
 
+def test_a_helper_table_in_the_copy_is_joined_there():
+    # 26-Dec-2026: the MR-ST layout joins the plan table: every view with such a column went to Snowflake
+    sql = f"SELECT SUM(x.Q) FROM {SPEC['src']} b LEFT JOIN V2RETAIL.P.X x ON x.ST_CD = b.ST_CD LEFT JOIN (SELECT ST_CD FROM V2RETAIL.R.T_ALL) j ON j.ST_CD = b.ST_CD"
+    have = dict(INFO, sides={"V2RETAIL.P.X": "fast_s0", "V2RETAIL.R.T_ALL": "fast_s1"})
+    assert tr(sql, info=have) == ("SELECT SUM(x.Q) FROM fast_t b LEFT JOIN fast_s0 x ON x.ST_CD = b.ST_CD"
+                                  " LEFT JOIN (SELECT ST_CD FROM fast_s1) j ON j.ST_CD = b.ST_CD")
+    assert tr(sql) is None                                                                  # an older copy without them
+    assert tr(sql.replace("P.X x", "P.X_Y x"), info=have) is None                            # another table with a longer name
+    assert tr(f"SELECT GREATEST(A, 0) FROM {SPEC['src']}", info=have) == "SELECT SF_GREATEST(A, 0) FROM fast_t"
+    assert tr(f"SELECT GREATEST(A, 0) FROM {SPEC['src']}") is None
+
+
 def test_names_in_the_text_do_not_matter():
     assert tr(f"SELECT 'V2RETAIL. LISTAGG(' FROM {SPEC['src']}") is not None
 
@@ -140,6 +152,7 @@ def test_build_then_read_gives_the_table_back(monkeypatch, tmp_path):
     assert fc.build(ex, "V2RETAIL.R.T", read, connect) == {"table": "V2RETAIL.R.T", "up_to_date": True}
     monkeypatch.setattr(fc, "_live_sig", lambda *a: {"R.T": ver["v"]})
     ask_ = fc.reader(ex, "V2RETAIL.R.T", read)
+    assert ask_(f"SELECT ST_CD, GREATEST(V, 0) FROM {SPEC['src']} ORDER BY 1")[1] == [("A", None), ("B", 1.5)]   # empty stays empty
     names, rows = ask_(f"SELECT ST_CD, IFF(A > %s, NVL(V, -1), V) AS V, Y_SQFT, LOAD_TS FROM {SPEC['full']} ORDER BY ST_CD", [5])
     assert names == ["ST_CD", "V", "Y_SQFT", "LOAD_TS"] and [r[:3] for r in rows] == [("A", -1.0, 1), ("B", 1.5, 1)]
     assert rows[0][3].isoformat() == "2026-12-23T16:00:00-08:00"

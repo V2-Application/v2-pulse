@@ -30,12 +30,14 @@ SETTLE_MIN = 5                  # a table changed in the last minutes may still 
 MIN_FREE_GB = 20
 T = "fast_t"
 _MACROS = ("iff(a, b, d) AS CASE WHEN a THEN b ELSE d END", "nvl(a, b) AS COALESCE(a, b)", "to_varchar(a) AS CAST(a AS VARCHAR)",
-           "greatest_ignore_nulls(a, b) AS GREATEST(a, b)", "least_ignore_nulls(a, b) AS LEAST(a, b)")
+           "greatest_ignore_nulls(a, b) AS GREATEST(a, b)", "least_ignore_nulls(a, b) AS LEAST(a, b)",
+           # with an empty value: empty in Snowflake, the other value in DuckDB (three values: no such macro, Snowflake answers)
+           "sf_greatest(a, b) AS CASE WHEN a IS NULL OR b IS NULL THEN NULL ELSE GREATEST(a, b) END")
 # functions (and words that may stand before a bracket) with the same meaning in both; CEIL / FLOOR(x, n), GREATEST, LISTAGG,
 # DATE functions ... are not: such a query goes to Snowflake
 _FUNCS = {"IFF", "NVL", "COALESCE", "NULLIF", "TO_VARCHAR", "TRIM", "UPPER", "COUNT", "SUM", "MIN", "MAX", "AVG", "ANY_VALUE", "ABS", "ROUND",
-          "POWER", "SQRT", "MOD", "CAST", "DAY", "DATEADD", "GROUPING", "GREATEST_IGNORE_NULLS", "LEAST_IGNORE_NULLS",
-          "SELECT", "FROM", "WHERE", "IN", "AND", "OR", "NOT", "AS", "BY", "SETS", "OVER", "ON", "ALL", "THEN", "ELSE", "WHEN", "DISTINCT", "BETWEEN"}
+          "POWER", "SQRT", "MOD", "CAST", "DAY", "DATEADD", "GROUPING", "GREATEST_IGNORE_NULLS", "SF_GREATEST", "LEAST_IGNORE_NULLS",
+          "SELECT", "FROM", "WHERE", "IN", "AND", "OR", "NOT", "AS", "BY", "SETS", "OVER", "ON", "ALL", "THEN", "ELSE", "WHEN", "DISTINCT", "BETWEEN", "JOIN"}
 _LOCK = threading.Lock()
 _OPEN: dict = {}                # slug -> {"mtime", "seen", "info", "conn"}
 _SIG: dict = {}                 # slug -> {"at", "sig", "busy"}
@@ -71,6 +73,10 @@ def translate(sql, params, spec, info):
     if spec["src"] not in sql:
         return None
     q = sql.replace(spec["full"], T).replace(spec["src"], T)
+    for table, mine in (info.get("sides") or {}).items():   # the small tables the layouts join, kept in the copy
+        q = re.sub(re.escape(table) + r'(?![\w$."])', mine, q)
+    if "sides" in info:   # a copy made before 26-Dec-2026 has no SF_GREATEST
+        q = re.sub(r"\bGREATEST\(", "SF_GREATEST(", q)
     bare = re.sub(r"'(?:[^']|'')*'", "''", q)
     if "V2RETAIL" in bare.upper() or "%" in bare.replace("%s", ""):
         return None
@@ -340,6 +346,7 @@ def build(ex, name, read, connect, where="", force=False):
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir()
     file = f"{slug}.{time.time_ns()}.duckdb"
+    sides = {table: f"fast_s{i}" for i, (table, _cols) in enumerate(spec.get("sides") or [])}
     try:
         conn = connect(compute=True)
         try:
@@ -349,6 +356,8 @@ def build(ex, name, read, connect, where="", force=False):
             n = _download(conn.cursor(), (spec.get("main") or f"SELECT * FROM {spec['base']}") + where, work / "main", name)
             if spec["area"]:
                 _download(conn.cursor(), f'SELECT ST_CD, MAJ_CAT, "L7D TTL-AREA", "L30D TTL-AREA", "MTD TTL-AREA" FROM {spec["area"]}', work / "area", name)
+            for i, (table, cols) in enumerate(spec.get("sides") or []):
+                _download(conn.cursor(), f"SELECT {cols} FROM {table}", work / f"helper-{i + 1}", name)
         finally:
             conn.close()
         if not n:
@@ -368,6 +377,8 @@ def build(ex, name, read, connect, where="", force=False):
                 q = q.replace(spec["area"], "fc_area")
             order = [x for x in ("ST_CD", "MAJ_CAT") if x in spec["cols"]]
             c.execute(f"CREATE TABLE {T} AS SELECT * FROM {_duck(q)}" + (" ORDER BY " + ", ".join(order) if order else ""))
+            for i, (table, mine) in enumerate(sides.items()):
+                c.execute(f"CREATE TABLE {mine} AS SELECT * FROM read_parquet('{(work / f'helper-{i + 1}').as_posix()}/*.parquet')")
             got = c.execute(f"SELECT COUNT(*) FROM {T}").fetchone()[0]
             if got != n:
                 raise RuntimeError(f"{got} rows built from {n} downloaded")
@@ -377,7 +388,7 @@ def build(ex, name, read, connect, where="", force=False):
             c.execute("CHECKPOINT")
         finally:
             c.close()
-        info = {"file": file, "sig": sig, "tz": tz, "build_id": sig[".".join(name.split(".")[-2:])], "rows": n, "area": spec["full"] != spec["src"],
+        info = {"file": file, "sig": sig, "tz": tz, "build_id": sig[".".join(name.split(".")[-2:])], "rows": n, "area": spec["full"] != spec["src"], "sides": sides,
                 "trimmed": [x for x, y in zip(text, ok) if y], "stamps": [x for x, t in types if t.startswith("TIME")],
                 "download_s": round(t1 - t0), "build_s": round(time.time() - t1), "mb": round((d / file).stat().st_size / 1e6),
                 "made_at": time.strftime("%Y-%m-%d %H:%M:%S")}
