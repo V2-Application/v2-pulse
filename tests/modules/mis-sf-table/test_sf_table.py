@@ -112,3 +112,28 @@ def test_company_hv_status_needs_its_keys_and_snapshots(monkeypatch):
     for kw in ({"ok": False}, {"raw": tuple(c for c in KEYS if c[0] != "SUB_DIV")}):
         ex, m, _asked = _build_co(monkeypatch, **kw)
         assert sft.CO_HV not in m["cat"]["cols"] and sft.CO_HV not in ex.levels and "joined" not in ex.fast_spec
+
+
+def test_the_fast_copy_has_the_store_fields(monkeypatch):
+    # 26-Dec-2026: the copy of T_ST_MJ failed - its store fields come from PULSE.STMJ_EXP, which was not downloaded
+    from pulse.modules import mis_fast_copy as fc
+    from pulse.modules import mis_mrst_scm_tstmj as mrst
+    monkeypatch.setattr(sft, "_read", lambda sql, params=None: ([], []))
+    raw = tuple((c, "TEXT" if c in ("ST_CD", "MAJ_CAT") else "NUMBER", 4) for c in sorted(mrst.NEED)) + (("V_PV__ST LAST", "TEXT", None),)
+    ex = sft._build(mrst.NAME, raw)
+    sft.eng.REGISTRY.remove(ex)
+    s = ex.fast_spec
+    assert "V2RETAIL" not in s["full"].replace(s["base"], "fc_main")          # built here from the download alone
+    assert "STMJ_EXP" in s["main"] and "ZONE" in s["main"]                    # Snowflake adds the fields to the download
+    assert fc._others(s) == ["V2RETAIL.PULSE.STMJ_EXP"]                       # made again when they change
+    monkeypatch.setattr(fc, "_current", lambda n: {"info": info, "conn": conn})
+    monkeypatch.setattr(fc, "_live_sig", lambda *a: "v")
+    asked = []
+    info = {"sig": "v", "build_id": "b", "stamps": [], "trimmed": [], "tz": "UTC", "area": s["full"] != s["src"]}
+    cur = type("Cur", (), {"execute": lambda self, q, p=None: asked.append(q), "description": [("ZONE",)], "fetchall": lambda self: [("N",)], "close": lambda self: None})
+    conn = type("Conn", (), {"cursor": lambda self: cur()})()
+    ex.meta_fn = lambda r: {"ready": {"build_id": "b"}}
+    src = mrst.with_store(s["src"], mrst.spec(mrst.NAME, {c for c, _t, _n in raw}))
+    assert src in ex.source({}, None)
+    assert fc._answer(ex, mrst.NAME, None, f"SELECT ZONE, SUM(S_MTD__SALE_V) FROM {src} GROUP BY 1", [])[1] == [("N",)]
+    assert asked[-1] == "SELECT ZONE, SUM(S_MTD__SALE_V) FROM fast_t GROUP BY 1"

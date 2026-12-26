@@ -458,6 +458,7 @@ def _build(name: str, raw: tuple | None = None):
         dims += [c for c, _l in scm]
         label.update(scm)
         src = mrst.with_store(src, scm)
+    added = src if src != plain_src else None   # the FROM with every joined column: a fast copy holds them itself
     if ts or any(_psf_sql(c, have) for c in meas):
         full = _sqft_src(src, _q(tuple(name.split("."))), ts)
     else:
@@ -507,12 +508,19 @@ def _build(name: str, raw: tuple | None = None):
     ex.meta_fn = _quick_meta(ex, ex.meta_fn)
     # 24-Dec-2026: the table's copy on this server answers when it is switched on in /mis/fast-copy (mis_fast_copy)
     base = _q(tuple(name.split(".")))
-    ex.fast_spec = {"src": plain_src, "full": full.replace(joined, plain_src) if joined else full, "base": base, "cols": set(cat_base["cols"]),
+    ex.fast_spec = {"src": plain_src, "full": full.replace(added, plain_src) if added else full, "base": base, "cols": set(cat_base["cols"]),
                     "area": ST_MJ_AREA if ts else None}
     ex._sfx_co = bool(co)
-    if co:   # the copy holds the column too (made with the join, and again when a status snapshot changes)
-        ex.fast_spec.update(joined=joined, main=f"SELECT t.*, {co[0]} FROM {base} t{co[1]}",
-                            more=[ref_tr.DC_MJ_GEN_CLR_TR.table, ref_tr.DC_MJ_TR.table])
+    if added:   # Snowflake makes the joins for the download; the copy is made again when a table they read changes
+        main, more = base, []
+        if co:
+            main = f"(SELECT t.*, {co[0]} FROM {main} t{co[1]})"
+            more += [ref_tr.DC_MJ_GEN_CLR_TR.table, ref_tr.DC_MJ_TR.table]
+        if scm:   # 26-Dec-2026: the store fields of T_ST_MJ and its nine finer tables
+            main = mrst.with_store(main, scm)
+            more.append(mrst.scm.T_DATA)
+        ex.fast_spec.update(joined=added, main=f"SELECT * FROM {main}", more=more)
+    if co:
         ex.read = fast.reader(ex, name, lambda sql, params=None: _read(_lighten(sql, joined, plain_src), params))
     else:
         ex.read = fast.reader(ex, name, _read)
