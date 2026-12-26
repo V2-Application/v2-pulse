@@ -590,11 +590,12 @@
     { g: "Masters", id: "store-master", path: "/mis/store-master", label: "Store Master", icon: "store" },
     { g: "Operations", id: "monitor", path: "/mis/monitor", label: "Monitor", icon: "monitor" },
     { g: "Operations", id: "lineage", path: "/mis/lineage", label: "Dependencies", icon: "deps" },
-    { g: "Operations", id: "dumps", path: "/mis/dumps", label: "Dump Scheduler", icon: "clock", perm: "dumps" }
+    { g: "Operations", id: "dumps", path: "/mis/dumps", label: "Dump Scheduler", icon: "clock", perm: "dumps" },
+    { g: "Operations", id: "fast-copy", path: "/mis/fast-copy", label: "Fast Copy", icon: "monitor", perm: "admin" }   // 26-Dec-2026: DuckDB copies of the added tables
   ];
   // 30-Oct-2026: the workspace shows only these pages (owner's ask); every other tab and sub-page is hidden and
   // its URL lands on the ST-MJ Explorer. Pages and APIs stay in place - add an id here to bring a tab back.
-  MIS.VISIBLE = ["preset-library", "stmj-explorer", "inv-vert-explorer", "inv-grid-explorer", "st-art-explorer", "day-trend-explorer", "dfs-explorer", "dt-rxl-summary", "po-var-explorer", "stmj-gap", "display-gap", "sales-gap", "dc-mj", "dc-gen", "pd-nomfab", "scm-summary", "alc-st-gen-clr"];   // 23-Nov-2026: + DC Maj-cat / DC Generic   // + ST-ARTICLE 6-Nov-2026
+  MIS.VISIBLE = ["preset-library", "stmj-explorer", "inv-vert-explorer", "inv-grid-explorer", "st-art-explorer", "day-trend-explorer", "dfs-explorer", "dt-rxl-summary", "po-var-explorer", "stmj-gap", "display-gap", "sales-gap", "dc-mj", "dc-gen", "pd-nomfab", "scm-summary", "alc-st-gen-clr", "fast-copy"];   // 23-Nov-2026: + DC Maj-cat / DC Generic   // + ST-ARTICLE 6-Nov-2026
   // 25-Nov-2026 piyush (Nikhil): pages that open only by their own link, with no sidebar tab - the Allocation / Planning explorers
   // (13-Nov) and the 3 T&A pages, which open from V2Pulse B&M > T&A
   MIS.LINK_ONLY = ["plng-nat-model", "bd-routing", "bd-gap", "sf-explorer", "asn-report", "asn-dashboard", "asn-summary", "ppt-report", "ppt-summary", "ppt-dashboard", "vgrt-report", "grt-report", "vgrt-summary", "vgrt-dashboard", "vmeet-summary", "vmeet-report", "pp-report", "pp-dashboard", "pp-summary", "sampling-oneliner", "sampling-report", "alc-explorer", "pln-explorer", "stk-plan-explorer", "stk-plan-mrst-gap-c1", "stk-plan-mrst-gap-c2", "stk-plan-mrst-gap-c3", "stk-plan-mrst-gap-c4", "stk-plan-mrst-gap-c5", "stk-plan-mrst-gap-c6", "stk-plan-mrst-gap-c7", "stk-plan-mrst-gap-c8", "stk-plan-mrst-gap-c11", "stk-plan-mrst-gap-c12", "stk-plan-mrst-gap-c21", "stk-plan-mrst-gap-c22", "stk-plan-dc", "stk-plan-mrst-gap-fix", "stk-plan-mrst-gap-qty", "stk-plan-mrst-gap-contb", "stk-plan-mrst-gap-c9", "stk-plan-mrst-gap-c10", "stk-plan-mrst-gap-c13", "stk-plan-mrst-gap-c14", "stk-plan-mrst-gap-dfixmdl", "stk-plan-mrst-gap-dfixmdlpct", "stk-plan-mrst-gap-dfixl7d", "stk-plan-mrst-gap-dfixl7dpct", "stk-plan-mrst-gap-dfixinst", "stk-plan-mrst-gap-dqtymdl", "stk-plan-mrst-gap-dqtyauto", "stk-plan-mrst-gap-dqtylysp", "stk-plan-mrdc-gap-gnd", "stk-plan-mrdc-gap-qty", "stk-plan-mrdc-gap-fill", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "audit-scrap-summary", "hr-retail", "hr-gap", "hr-manpower-plan", "hr-attrition-gap", "hr-seat-gap", "vendor-perf", "hr-gender-ratio", "fbcj-entry-gap", "gnd-gap", "space-sale-gap", "hr-smasm-gap", "hr-bgv-gap", "hr-local-bgv", "inv-stk-summary", "hr-salary-gap", "hr-recruit", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise", "pd-prod-styles", "vendor-ppt", "ppt-gap", "insp-pic-gap", "insp-pic-app-delay", "pd-tp-plan", "pd-tp-app-delay", "pd-fab-ident", "pd-final-samp", "pd-samp-dev", "pd-samp-app-rej", "pd-samp-rej", "pd-des-chg", "pd-fab-opt", "pd-trim-ident", "pd-samp-qc", "pd-tp-mismatch", "pd-fab-chg", "pd-handover-delay", "pd-samp-sub", "pd-tna-not-upd", "pd-no-bulk-ref"];
@@ -699,6 +700,7 @@
       var box = el("div", { "class": "side-group" }, [el("h4", { text: g })]);
       items.forEach(function (t) {
         if (t.perm === "dumps" && MIS.me && !MIS.me.can.dumps) return;
+        if (t.perm === "admin" && !(MIS.me && MIS.me.can.admin)) return;
         // 14-Dec-2026: a ?rpt= tab that matches the URL is the one lit (not also its page's own tab: Day Wise RXL Summary / (DT))
         var rptOf = function (p) { var i = p.indexOf("?"); return i > 0 ? p.slice(0, i) + "|" + (new URLSearchParams(p.slice(i)).get("rpt") || "") : null; };
         var here = location.pathname + "|" + (MIS.qs("rpt") || ""), qTab = MIS.TABS.some(function (x) { return rptOf(x.path) === here; });
@@ -833,7 +835,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261217adplive2-stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1-stsz1-pp1-pprcv3-ppappr2-ovag2-sfx1-mvtg1-insp1-ppnd1-pprej1-ppdisp1-pplay1-asnap2-asnav1-asnoh1-asnrj1-plnaf1-prgrd1-mvmain1-frzr1-tpl3-subp2-rfqc1-qcdn1-git1-ggrc1-tgdel2-pocr1-fabo1-fabr1-nomac1-pprej2-pptr2-plmgap1-vgrt1-hvtr1-vgrt3-cut1-stch1-prnt1-embr1-vadd1-fin1-barc1-dext1-dovr1-ovag3-mrstc2-cfx2-noco2-hier1-glim3-tplsrch2-pdims1-rolnk1-vmeet3-clrpic8-cohv1-mrdc9-samp1-plngnm1";
+  var PAGES_V = "20261217adplive2-stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1-stsz1-pp1-pprcv3-ppappr2-ovag2-sfx1-mvtg1-insp1-ppnd1-pprej1-ppdisp1-pplay1-asnap2-asnav1-asnoh1-asnrj1-plnaf1-prgrd1-mvmain1-frzr1-tpl3-subp2-rfqc1-qcdn1-git1-ggrc1-tgdel2-pocr1-fabo1-fabr1-nomac1-pprej2-pptr2-plmgap1-vgrt1-hvtr1-vgrt3-cut1-stch1-prnt1-embr1-vadd1-fin1-barc1-dext1-dovr1-ovag3-mrstc2-cfx2-noco2-hier1-glim3-tplsrch2-pdims1-rolnk1-vmeet3-clrpic8-cohv1-mrdc9-samp1-plngnm1-fastcp1";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {

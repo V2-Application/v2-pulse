@@ -129,6 +129,8 @@ app.include_router(report_presets.mis_router)
 app.include_router(report_presets.router)
 from .modules import mis_sf_table   # noqa: E402 - 18-Dec-2026: Snowflake tables / views added as presets (each a MIS explorer)
 app.include_router(mis_sf_table.router)
+from .modules import mis_fast_copy_admin   # noqa: E402 - 26-Dec-2026: MIS workspace > Fast Copy (which added tables have a DuckDB copy)
+app.include_router(mis_fast_copy_admin.router)
 mis_sf_table.mount(app)   # the added tables' explorers: /api/v1/mis/sf-x/<schema.name>/...
 app.include_router(rxl.router)   # RXL report page API (/api/v1/rxl): sale vs budget, LYSP same day / festival / custom
 app.include_router(rhd.router)   # Retail Head Dashboard API (/api/v1/retail-head): Retail Mother Dashboard

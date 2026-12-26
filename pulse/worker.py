@@ -213,7 +213,7 @@ def _jobs():
         "share_auto_sync": _share_auto_tick,   # new Project share sheets -> masters in the Project tree (15-Dec-2026)
         "itinfra_pull": _itinfra_tick,   # HO IT INFRA REPORT: head-office assets from the IT Asset Management portal, 07:00 IST (18-Dec-2026)
         "pic_status_refresh": _pic_status_tick,   # article master photo status (PULSE.MIS_PIC_STATUS), nightly in a background thread (23-Dec-2026)
-        "mis_fast_copy": _fast_copy_tick,   # DuckDB copies of the tables in PULSE_FAST_COPY, after each load (24-Dec-2026)
+        "mis_fast_copy": _fast_copy_tick,   # DuckDB copies of the tables switched on in /mis/fast-copy, after each load (24-Dec-2026)
         "remarks_sync": _remarks_sync_tick,   # report remarks -> Snowflake PULSE.REPORT_REMARKS, every 5 min (21-Dec-2026)
         "refresh:": lambda code: contracts.refresh(code.split(":", 1)[1]),
     }

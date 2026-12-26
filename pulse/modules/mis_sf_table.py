@@ -505,7 +505,7 @@ def _build(name: str, raw: tuple | None = None):
     if mrdc.spec(name, cat_base["cols"]):   # 24-Dec-2026 (Nikhil: the "MR-DC-MJ" Excel layout in the reports of T_DC_MJ, _RNG_SEG, _FAB_MVGR_01, _02, _SZ, _CLR, _FIT, _WEAVE_01, _WEAVE_02 and _MERGE_VND)
         mrdc.attach(ex, _read, name)
     ex.meta_fn = _quick_meta(ex, ex.meta_fn)
-    # 24-Dec-2026: the table's copy on this server answers when PULSE_FAST_COPY names it (mis_fast_copy)
+    # 24-Dec-2026: the table's copy on this server answers when it is switched on in /mis/fast-copy (mis_fast_copy)
     base = _q(tuple(name.split(".")))
     ex.fast_spec = {"src": plain_src, "full": full.replace(joined, plain_src) if joined else full, "base": base, "cols": set(cat_base["cols"]),
                     "area": ST_MJ_AREA if ts else None}
@@ -621,6 +621,7 @@ def _warm_once():
 
 def mount(app):
     """Add the dispatcher route to the app (called once from app.py)."""
+    fast.watch()
     t = threading.Timer(5, _warm_once)
     t.daemon = True
     t.start()
