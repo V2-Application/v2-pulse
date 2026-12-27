@@ -19,7 +19,45 @@ from ..links import local_result
 
 RATE_PER_HOUR = 30
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_$.\"]*$")
-VERSIONED_TTL = 12 * 3600   # a result keyed by its sources' change tokens is valid until they move
+VERSIONED_TTL = 12 * 3600   # a result keyed by its sources' change tokens is valid until they move (kept at 12 h: some views do not move their token, see rodash.LIVE)
+# 14-Dec-2026 (Snowflake cost plan: data refreshes once a day, live feeds every 2 h). A result whose sources'
+# change tokens are unknown used to live only cache_seconds (5-15 min), so busy tiles re-ran Snowflake 200-350
+# times a day. It now lives until the next refresh slot: data can only change at these IST hours. Results
+# that asked for less than SLOT_MIN_SECONDS (near-live screens) keep their own short cache.
+# Kill switch without a deploy: insert into mart.setting (key, value) values ('cache_slots', 'off').
+IST = timezone(timedelta(hours=5, minutes=30))
+SLOT_HOURS = (0, 7, 9, 11, 13, 15, 17, 19, 21)
+SLOT_MIN_SECONDS = 300
+
+
+def _slot(now: datetime | None = None) -> tuple[str, int]:
+    """The refresh slot holding `now`: its label (part of the cache key) and the seconds until the next slot."""
+    t = (now or datetime.now(timezone.utc)).astimezone(IST)
+    start = max(h for h in SLOT_HOURS if h <= t.hour)
+    later = [h for h in SLOT_HOURS if h > t.hour]
+    nxt = (t.replace(hour=later[0], minute=0, second=0, microsecond=0) if later else
+           (t + timedelta(days=1)).replace(hour=SLOT_HOURS[0], minute=0, second=0, microsecond=0))
+    return "%s@%02d" % (t.date().isoformat(), start), max(60, int((nxt - t).total_seconds()))
+
+
+def _slots_on() -> bool:
+    try:
+        from . import mart
+        return mart.setting_map().get("cache_slots", "on") == "on"
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _cache_plan(seconds: int, vers, now: datetime | None = None) -> tuple[str | None, int]:
+    """(slot label to add to the cache key or None, seconds to keep the result)."""
+    if seconds <= 0:
+        return None, seconds
+    if vers:
+        return None, max(seconds, VERSIONED_TTL)
+    if seconds >= SLOT_MIN_SECONDS and _slots_on():
+        label, left = _slot(now)
+        return label, max(seconds, left)
+    return None, seconds
 
 
 def _versions(sql: str) -> dict | None:
@@ -30,10 +68,6 @@ def _versions(sql: str) -> dict | None:
         return mart.versions_for(sql)
     except Exception:  # noqa: BLE001
         return None
-
-
-def _ttl(seconds: int, vers) -> int:
-    return max(seconds, VERSIONED_TTL) if vers and seconds > 0 else seconds
 
 
 class GatewayError(Exception):
@@ -99,8 +133,10 @@ def run(qdef: dict, params: dict, scope: Scope, user_id: str, executor=None) -> 
         raise GatewayError(500, "Query definition is scoped but has no {scope} placeholder.")
     sql = qdef["sql_template"].replace("{scope}", pred)
     vers = _versions(sql)
+    slot, ttl = _cache_plan(int(qdef.get("cache_seconds") or 300), vers)
     key_src = json.dumps([qdef["code"], {k: _jsonable(v) for k, v in bound.items()},
-                          "ALL" if scope.all else scope.sites] + ([vers] if vers else []), sort_keys=True)
+                          "ALL" if scope.all else scope.sites] + ([vers] if vers else []) + ([slot] if slot else []),
+                         sort_keys=True)
     key = hashlib.sha256(key_src.encode()).hexdigest()
     with db.tx() as cur:
         cur.execute("select result, created_at from data.query_cache where key = %s and expires_at > now()", (key,))
@@ -123,7 +159,7 @@ def run(qdef: dict, params: dict, scope: Scope, user_id: str, executor=None) -> 
         cur.execute("insert into data.query_cache (key, result, created_at, expires_at) values (%s,%s,%s,%s)"
                     " on conflict (key) do update set result = excluded.result, created_at = excluded.created_at,"
                     " expires_at = excluded.expires_at",
-                    (key, json.dumps(result), now, now + timedelta(seconds=_ttl(int(qdef.get("cache_seconds") or 300), vers))))
+                    (key, json.dumps(result), now, now + timedelta(seconds=ttl)))
     _log(user_id, qdef["code"], bound, len(rows), ms, False, qid, None)
     return {**local_result(result), "as_of": now.isoformat(), "cache_hit": False}
 
@@ -145,9 +181,9 @@ def run_sql(code: str, sql: str, binds: dict, key_parts, user_id: str, cache_sec
     cache, rate limit and query log as registered queries. key_parts must capture everything that changes
     the result, including the caller's scope."""
     vers = _versions(sql) if cache_seconds > 0 else None
-    key = hashlib.sha256(json.dumps([code, key_parts] + ([vers] if vers else []), sort_keys=True,
-                                    default=str).encode()).hexdigest()
-    cache_seconds = _ttl(cache_seconds, vers)
+    slot, cache_seconds = _cache_plan(cache_seconds, vers)
+    key = hashlib.sha256(json.dumps([code, key_parts] + ([vers] if vers else []) + ([slot] if slot else []),
+                                    sort_keys=True, default=str).encode()).hexdigest()
     with db.tx() as cur:
         cur.execute("select result, created_at from data.query_cache where key = %s and expires_at > now()", (key,))
         hit = cur.fetchone()
