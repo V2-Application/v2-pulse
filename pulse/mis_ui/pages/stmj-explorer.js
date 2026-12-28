@@ -6967,6 +6967,8 @@
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false, oclDefault: true,
       dividerBefore: ["x_pend_po_qty", "x_grid_neg_m0"],          // the MIS Excel's yellow columns (point 1a)
       linkCols: { ROUTING_IMAGES: 1, ART_PIC: "HL" },             // routing photos: "View" links; PIC HL = "HL" (as the Excel)
+      // 28-Dec-2026 (GRC-PEND MACRO xlsb 27-Dec, "same as it is"): CB ROUTING_IMAGES shows the address, CC ROUTING_IMAGES = "HL",
+      // CH ART PIC = "Art", CI PIC HL = "HL" (server columns ROUTING_HL / PIC_HL, mis_tna_grc_explorer.py)
       // 26-Nov-2026: ART PIC is stored as \192.168.151.21-picture-master\<gen-art>.jpg - the same photo is on the article
       // master site, so "HL" opens https://articlemaster.v2retail.net/<gen-art>.jpg
       linkUrl: function (src, v) { var m = src === "ART_PIC" && /([^\\/]+\.(?:jpe?g|png))\s*$/i.exec(String(v)); return m ? "https://articlemaster.v2retail.net/" + m[1] : v; },
@@ -7005,6 +7007,7 @@
     // every qty / value heading names its unit - (000) / (Rs L). PREVIEW: only viewers matching UNIT_PV_RE until approved.
     var UNIT_PV_ALL = true, UNIT_PV_RE = /pinku/i;   // 08-Dec-2026 Pinku: "make it visible every user" -> everyone
     if (UNIT_PV_ALL || UNIT_PV_RE.test(String((M.me && M.me.name) || ""))) { P.forceUnits = { q: "K", v: "L" }; P.unitHead = true; P.baseTotal = true; }
+    P.linkUrl = function (src, v) { var m = (src === "ART_PIC" || src === "PIC_HL") && /([^\\/]+\.(?:jpe?g|png))\s*$/i.exec(String(v)); return m ? "https://articlemaster.v2retail.net/" + m[1] : v; };
     P.olLeft = true;   // [+] / [-] at the start of each column group, line from it (26-Nov-2026)
     P.fitAlways = true;   // columns always fit their content (26-Nov-2026)
     P.fitData = ["_d_EX_FACTORY_DEL_DT", "_d_INT_DEL_DT", "_d_VND_DZN_NO", "_d_ROUTING_IMAGES"];   // width by value, heading wraps (26-Nov-2026)
@@ -7093,7 +7096,7 @@
       var ef = P.ensureFilters;
       P.ensureFilters = function () { var o = Object.assign({}, ef ? ef() || {} : {}), v = rng(); if (v) o[RNG_LV[rk()]] = [v]; return o; };
     })();
-    Object.defineProperty(P, "stateKey", { get: function () { var v = rng(), sd = idStd(); return "tnagrc4.state." + rk() + (sd ? ".s" + (sd === "< 5" ? "lt5" : "gt10") : "") + (v ? ".r" + v.replace(/[^0-9A-Za-z]+/g, "_") : ""); } });
+    Object.defineProperty(P, "stateKey", { get: function () { var v = rng(), sd = idStd(); return (PP_VIEWS[rk()] ? "tnagrc4" : "tnagrc5") + ".state." + rk() + (sd ? ".s" + (sd === "< 5" ? "lt5" : "gt10") : "") + (v ? ".r" + v.replace(/[^0-9A-Za-z]+/g, "_") : ""); } });
     Object.defineProperty(P, "title", { get: function () { var v = rng(), sd = idStd(); return "T&A GRC PEND PO WISE - " + RPT[rk()].t + (sd ? " (" + sd + " DAYS)" : "") + (v ? " - DEGREE RANGE " + v : ""); } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_GRC_PEND_" + rk().toUpperCase(); } });
     // 18-Dec-2026 (B&M > T&A > PP, user: "give PP reports their own layout, only V20888 saves"): the PP gap views read the
@@ -7101,6 +7104,8 @@
     // which only V20888 may save; every other view keeps the shared T&A GRC layout
     // 21-Dec-2026 (user: ASN APPLY > 1 DAYS BUT ASN NOT APPROVED "format and columns like PP"): + asnapply1d on the PP layout
     var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1, delext3t: 1, delovr1d: 1 };
+    // 28-Dec-2026 (GRC-PEND MACRO xlsb 27-Dec): the Excel's links on the GRC PEND layout only - the PP views keep "View" / "HL"
+    if (!PP_VIEWS[rk()]) P.linkCols = { ROUTING_IMAGES: "url", ROUTING_HL: "HL", ART_PIC: "Art", PIC_HL: "HL" };
     Object.defineProperty(P, "api", { get: function () { return PP_VIEWS[rk()] ? "/api/v1/mis/tna-grc-pp-explorer" : "/api/v1/mis/tna-grc-explorer"; } });
     register("tna-grc-explorer", P);
   })();
@@ -8481,6 +8486,56 @@
     P.alwaysDetail = true;
     register("plng-nat-model", P);
   })();
+
+  // ── PLANOGRAM — ST BOM / ST BOM SUMMARY / CO BOM SUMMARY (28-Dec-2026, V65022: "change the format of this like you did for
+  // PLANOGRAM — NATIONAL MODEL"). Server pulse/modules/mis_plng_bom_explorer.py over the masters' live views PULSE.V_PLNG2_ST_BOM,
+  // V_PLNG2_ST_BOM_SUMMARY, V_PLNG2_CO_BOM_SUMMARY. One grid row = one row of the sheet (x month); MONTH is a column and a drill level.
+  [{ id: "plng-st-bom", short: "STBOM", frozen0: "_d_MAJ_CAT", title: "PLANOGRAM — ST BOM", stem: "PLANOGRAM_ST_BOM", sk: "plngsb1.state",
+     sub: "PLANOGRAM — ST BOM: one row per store x MAJ CAT x month of the DFS Planogram > ST BOM (sheet 04-ST BOM, latest loaded batch). Filter MONTH for one month. Data: PULSE.V_PLNG2_ST_BOM, live.",
+     storeH: ["COMPANY", "MONTH", "RDC", "ST"], prodH: ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FL"], storePill: "Month / Store", prodPill: "Product",
+     quickF: ["MONTH", "RDC", "ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FL"], levels: ["MONTH", "ST", "DIV", "MAJ_CAT"],
+     presetLabels: { store: "MONTH › STORE › DIV › MAJ CAT", product: "MONTH › SEG › DIV › SUB DIV › MAJ CAT" }, searchPh: "Jump to store, maj cat, div…",
+     tileKeys: ["As of", "Rows", "BGT FIX", "DISP STK QTY"],
+     tiles: function (v, n) { return [{ k: "Rows", v: n(v.T_N), s: "store x maj cat x month" }, { k: "BGT FIX", v: n(v.T_FIX), s: "total" }, { k: "DISP STK QTY", v: n(v.T_QTY), s: "total" }]; } },
+   { id: "plng-st-bom-summary", short: "STBS", frozen0: "_d_ST_NM", title: "PLANOGRAM — ST BOM SUMMARY", stem: "PLANOGRAM_ST_BOM_SUMMARY", sk: "plngss1.state",
+     sub: "PLANOGRAM — ST BOM SUMMARY: one row per store x accessory item x month of the DFS Planogram > ST BOM Summary (sheet 05-ST BOM-SUMMARY, latest loaded batch). Filter MONTH for one month. Data: PULSE.V_PLNG2_ST_BOM_SUMMARY, live.",
+     storeH: ["COMPANY", "MONTH", "TAG_DC", "ST"], prodH: ["FATHER", "ITEM"], storePill: "Month / Store", prodPill: "Item",
+     quickF: ["MONTH", "TAG_DC", "ST", "FATHER", "ITEM"], levels: ["MONTH", "ST", "FATHER", "ITEM"],
+     presetLabels: { store: "MONTH › STORE › FATHER › ITEM", product: "MONTH › FATHER › ITEM" }, searchPh: "Jump to store, item, article…",
+     tileKeys: ["As of", "Rows", "BGT MBQ", "ST-STK", "SHORT"],
+     tiles: function (v, n) { return [{ k: "Rows", v: n(v.T_N), s: "store x item x month" }, { k: "BGT MBQ", v: n(v.T_MBQ), s: "total" }, { k: "ST-STK", v: n(v.T_STK), s: "total" }, { k: "SHORT", v: n(v.T_SHORT), s: "total" }]; } },
+   { id: "plng-co-bom-summary", short: "COBS", frozen0: "_d_ART_DESC", title: "PLANOGRAM — CO BOM SUMMARY", stem: "PLANOGRAM_CO_BOM_SUMMARY", sk: "plngcs1.state",
+     sub: "PLANOGRAM — CO BOM SUMMARY: one row per accessory item x month - the DFS Planogram > CO BOM Summary (sheet 06-CO-BOM SUMMARY), the ST BOM Summary summed over every store. Filter MONTH for one month. Data: PULSE.V_PLNG2_CO_BOM_SUMMARY, live.",
+     storeH: ["COMPANY", "MONTH"], prodH: ["FATHER", "ITEM"], storePill: "Month", prodPill: "Item",
+     quickF: ["MONTH", "FATHER", "ITEM"], levels: ["MONTH", "FATHER", "ITEM"],
+     presetLabels: { store: "MONTH › FATHER › ITEM", product: "FATHER › ITEM" }, searchPh: "Jump to item, article…",
+     tileKeys: ["As of", "Rows", "BGT MBQ", "ST-STK", "PR"],
+     tiles: function (v, n) { return [{ k: "Rows", v: n(v.T_N), s: "item x month" }, { k: "BGT MBQ", v: n(v.T_MBQ), s: "total" }, { k: "ST-STK", v: n(v.T_STK), s: "total" }, { k: "PR", v: n(v.T_PR), s: "total" }]; } }
+  ].forEach(function (g) {
+    var P = Object.assign({}, SHARED, {
+      short: g.short, frozen0: g.frozen0, api: "/api/v1/mis/" + g.id,
+      title: g.title, stem: g.stem, stateKey: g.sk, xlTitle: g.stem.replace(/_/g, "-") + "-",
+      sub: g.sub, stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: g.storeH, storeAttrH: [], prodH: g.prodH, attrH: [], storePill: g.storePill, prodPill: g.prodPill,
+      grain: "ROW", allName: "all rows", rowLabel: "rows", quickF: g.quickF,
+      qtyUnit: false, qtyIds: [], sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No rows in the DFS Planogram upload for " + g.title + ".",
+      presetLabels: g.presetLabels, searchPh: g.searchPh, tileKeys: g.tileKeys,
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "DFS upload, live")].concat(g.tiles(v, n));
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = g.levels.filter(function (k) { return LV[k]; });
+        st.sort = null; st.desc = false;
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;
+    register(g.id, P);
+  });
 
   // ── VENDOR GRT DETAILED REPORT (22-Dec-2026, Pinku: "there are 2 report file Vender grt dispatch pending and Vender grt dispatch Done
   // create dashboard, summary report, detailed report inside vender grt under po comt"). Server pulse/modules/mis_vgrt_explorers.py over
@@ -9870,6 +9925,13 @@
     var BANDS = {}, TITLES = {"b01-pending": "LDD GAP REPORT - PENDING", "b01-done": "LDD GAP REPORT - DONE", "b02-summary": "SUPPLEMENTARY SUMMARY - SUMMARY", "b02-pending": "SUPPLEMENTARY GAP REPORT - PENDING", "b02-done": "SUPPLEMENTARY GAP REPORT - DONE", "b03-summary": "LEASE DEED SUMMARY - SUMMARY", "b03-pending": "STORE LEASE DEED GAP REPORT - PENDING", "b03-done": "STORE LEASE DEED GAP REPORT - DONE", "b04-pending": "ELECT CONNECTION PENDING GAP REPORT - PENDING", "b04-done": "ELECT CONNECTION PENDING GAP REPORT - DONE", "b05-pending": "CANCELED SITES MASTER - PENDING", "b05-done": "CANCELED SITES MASTER - DONE", "b06-summary": "WEB PAGE SITES SUMMARY - SUMMARY", "b06-pending": "WEB PAGE RECEIVE SITES GAP - PENDING", "b06-done": "WEB PAGE RECEIVE SITES GAP - DONE", "b07-pending": "SITE CODE GAP REPORT - PENDING", "b07-done": "SITE CODE GAP REPORT - DONE", "b08-summary": "SHORTLISTED SITES GAP - SUMMARY", "b08-pending": "SHORTLISTED SITES GAP - PENDING", "b08-done": "SHORTLISTED SITES GAP - DONE", "b09-summary": "MOU SENT SUMMARY - SUMMARY", "b09-pending": "MOU DRAFT/ SHARE WITH LL GAP - PENDING", "b09-done": "MOU DRAFT/ SHARE WITH LL GAP - DONE", "b09-cancel": "REJECTED SITES - REJECTED SITES", "b10-summary": "MOU DONE SITES GAP - SUMMARY", "b10-pending": "MOU DONE SITES GAP - PENDING", "b10-done": "MOU DONE - DONE", "b11-summary": "SITE VISIT SUMMARY - SUMMARY", "b11-pending": "SITE VISIT GAP REPORT - PENDING", "b11-done": "SITE VISIT GAP REPORT - DONE", "b12-summary": "NEGOTIATION SUMMARY - SUMMARY", "b12-pending": "NEGOTIATION GAP REPORT - PENDING", "b12-done": "NEGOTIATION GAP REPORT - DONE", "b12-cancel": "NEGOTIATION GAP REPORT - CANCEL", "b13-summary": "MEASUREMENT GAP BEFORE STORE OPENING - SUMMARY", "b13-pending": "MEASUREMENT GAP BEFORE STORE OPENING - PENDING", "b13-done": "MEASUREMENT GAP BEFORE STORE OPENING - DONE", "b14-summary": "PAYMENTS SUMMARY - SUMMARY", "b14-pending": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - PENDING", "b14-done": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - DONE"};
     ["MOU_DATE", "COMPLETION_DATE", "OPEN_DATE", "SENT_DATE", "EXPECTED_DATE", "CANCEL_DATE", "TOKEN_DATE", "SD1_DATE", "SD2_DATE", "SD3_DATE", "SD4_DATE", "RECEIVED_DATE", "REMARKS_DATE",
       "SHORTLIST_DATE", "NOTE_DATE", "NOTE_DATE2", "MOU_SENT_DATE", "SHARED_DATE", "VISIT_DATE", "NEGO_DATE", "SD_DATE", "RENT_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    // 28-Dec-2026: + the 6 BD masters (BD > SUB DEPT > MASTER, bd_gap_formats.py MASTERS); without these a master opened LDD GAP REPORT
+    [["b16", "SD MASTER", "UPC STR", "OPENED STR"], ["b17", "VENDOR CODE MASTER", "VENDOR CODE PENDING", "VENDOR CODE MASTER"],
+     ["b18", "CANCELLED SITES MASTER", "REFUND PENDING", "AMOUNT RECEIVED"], ["b19", "MEASUREMENT MASTER", "UPC STR", "OPENED STR"],
+     ["b20", "LEASE AGREEMENT MASTER", "PENDING", "DONE"], ["b21", "SITE CODE MASTER REPORT", "PENDING", "SITE CODE MASTER"]].forEach(function (m) {
+      TITLES[m[0] + "-summary"] = m[1] + " SUMMARY - SUMMARY"; TITLES[m[0] + "-pending"] = m[1] + " - " + m[2]; TITLES[m[0] + "-done"] = m[1] + " - " + m[3];
+    });
+    ["MEASUREMENT_DATE", "SUPP_SENT_DATE", "MGMT_SIGN_DATE", "PAYMENT_DATE", "DONE_DATE", "SITE_RCV_DATE"].forEach(function (k) { DATES[k] = xlDate; });
     function gk() { var k = String(M.qs("rpt") || "").toLowerCase(); return TITLES[k] ? k : "b01-pending"; }
     var sumry = /-summary$/.test(gk());
     var Q = Object.assign({}, P, {
@@ -9887,8 +9949,8 @@
         st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
       }
     });
-    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage)$/;
-    if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage)$/;
+    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage|psf_rent|sd_count|supp_ageing|pay_ageing)$/;
+    if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage|s_comp_pct)$/;
     register("bd-gap", Q);
   })();
 

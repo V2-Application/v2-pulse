@@ -34,7 +34,7 @@ VIEWS_READY = True
 OLD_TABLE_REPORTS = ["pl2-nat-model", "pl2-st-bom", "pl2-st-bom-summary", "pl2-co-bom-summary"]
 # 24-Dec-2026: masters shown as a MIS Excel grid instead (user: "in excel format like CURRENT MRST") - still defined here (the view and
 # /masters/view/<code> keep working), but their library card is the grid's (mis_plng_nat_explorer.py), so it is not filed again
-XL_REPLACED = {"planogram2-nat-model"}
+XL_REPLACED = {"planogram2-nat-model", "planogram2-st-bom", "planogram2-st-bom-summary", "planogram2-co-bom-summary"}   # 28-Dec: + the 3 BOM grids (mis_plng_bom_explorer.py)
 
 NM_BATCH = "(select max(BATCH_ID) from %s.PLANOGRAM2_NM_BATCH)" % BR
 ST_BATCH = "(select max(BATCH_ID) from %s.PLANOGRAM2_NM_BATCH where ST_BOM_STATUS = 'LOADED')" % BR

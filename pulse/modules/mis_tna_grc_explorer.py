@@ -29,7 +29,8 @@ COLUMNS.insert(next(i for i, c in enumerate(COLUMNS) if c["id"] == "x_crnt_stat_
 # 23-Dec-2026 (Pinku, Excel TNA ROUTING FINAL_v2 sheet FINAL: "add on column according to routing ... process done and process
 # pending ... after crnt state"): PROCESS DONE / PROCESS PENDING from the line's CRNT STAT by the routing order
 # (mis_tna_routing.py), right after CRNT STAT. Made in _src(); put after CRNT STAT in saved layouts too (NEW_AFTER).
-_at = next(i for i, c in enumerate(COLUMNS) if c["id"] == "_d_STATUS") + 1
+# 28-Dec-2026 (user: "Process Done, Process Pending ... status ageing last columns"): after CRNT-STAT OVER AGING instead.
+_at = next(i for i, c in enumerate(COLUMNS) if c["id"] == "x_crnt_stat_over_aging") + 1
 COLUMNS[_at:_at] = [{"id": "_d_PROCESS_DONE", "col": "PROCESS_DONE", "label": "PROCESS DONE", "kind": "dim", "fmt": "text",
                      "band": "PART-B AGEING / STATUS", "shown": True},
                     {"id": "_d_PROCESS_PENDING", "col": "PROCESS_PENDING", "label": "PROCESS PENDING", "kind": "dim", "fmt": "text",
@@ -38,11 +39,26 @@ COLUMNS[_at:_at] = [{"id": "_d_PROCESS_DONE", "col": "PROCESS_DONE", "label": "P
 # Vendor master (PULSE.V_MST_READY_STOCK_VENDOR, IS_READY_STOCK = 'Y': vendors whose GRCs come within 30 days of the PO),
 # else PLAN. No SAP / SRM field holds ready vs plan (checked 23-Dec: EKKO BSART all ZMNB, SRM READY_PLANNED holds dates).
 # The view takes ~3 s, so its vendor codes are read with the meta (every 5 min) and written into the SQL (_READY_VND).
-_at = next(i for i, c in enumerate(COLUMNS) if c["id"] == "_d_PO_NO") + 1
-COLUMNS[_at:_at] = [{"id": "_d_PO_READY_PLAN", "col": "PO_READY_PLAN", "label": "PO TYPE (READY / PLAN)", "kind": "dim",
+# 28-Dec-2026 (user: "Po type - Ready/ Planned ---- in starting"): the first column, values READY / PLANNED.
+COLUMNS[0:0] = [{"id": "_d_PO_READY_PLAN", "col": "PO_READY_PLAN", "label": "PO TYPE (READY / PLANNED)", "kind": "dim",
                      "fmt": "text", "band": "PART-A PO / VENDOR", "shown": True}]
+# 28-Dec-2026 (user: GRC-PEND- REPORT-MACRO -PO WISE- 2026-12-27.xlsb, sheet GRC PEND CLR: "same as it is column and hide and
+# formula"): the Excel's three columns the grid did not have. Made in _src(); shown / hidden by the shared layout.
+#  BQ  (no heading)    = MAJ CAT & MTH & CRNT STAT, e.g. "JB_TEES_HSDECGate Entry Done" (hidden in the Excel)
+#  CC  ROUTING_IMAGES  = "HL", the link to CB's routing photo (CB itself shows the address, as the Excel)
+#  CI  PIC HL          = "HL", the link to CH ART PIC's article photo (hidden in the Excel)
+def _put_after(after_id, col):
+    COLUMNS.insert(next(i for i, c in enumerate(COLUMNS) if c["id"] == after_id) + 1, col)
+
+
+_put_after("_d_EXF_MTH2", {"id": "_d_COMB_KEY", "col": "COMB_KEY", "label": "MAJ CAT-MTH-CRNT STAT", "kind": "dim", "fmt": "text",
+                           "band": "PART-A MONTH", "shown": False})
+_put_after("_d_ROUTING_IMAGES", {"id": "_d_ROUTING_HL", "col": "ROUTING_HL", "label": "ROUTING_IMAGES", "kind": "dim", "fmt": "text",
+                                 "band": "PART-B ROUTING / DISPATCH", "shown": True})
+_put_after("_d_ART_PIC", {"id": "_d_PIC_HL", "col": "PIC_HL", "label": "PIC HL", "kind": "dim", "fmt": "text",
+                          "band": "PART-B ROUTING / DISPATCH", "shown": False})
 # {column id: the column it follows} - put there in layouts saved before it existed (_place_new_cols)
-NEW_AFTER = {"_d_PO_READY_PLAN": "_d_PO_NO", "_d_PROCESS_DONE": "_d_STATUS", "_d_PROCESS_PENDING": "_d_PROCESS_DONE"}
+NEW_AFTER = {"_d_PO_READY_PLAN": "_d_PO_NO", "_d_PROCESS_DONE": "x_crnt_stat_over_aging", "_d_PROCESS_PENDING": "_d_PROCESS_DONE"}
 _READY_VND = {"codes": None}
 
 SCH = "V2RETAIL.PULSE"
@@ -341,12 +357,12 @@ _ROUTING = routing_sql("r.STATUS", P2_NAME)   # PROCESS_DONE, PROCESS_PENDING (2
 
 
 def _ready_sql():
-    """PO_READY_PLAN: READY for a ready-stock vendor, else PLAN (blank until the vendor list has been read once)."""
+    """PO_READY_PLAN: READY for a ready-stock vendor, else PLANNED (blank until the vendor list has been read once)."""
     codes = _READY_VND["codes"]
     if codes is None:
         return ", CAST(NULL AS VARCHAR) AS PO_READY_PLAN"
     inn = ", ".join("'" + c.replace("'", "''") + "'" for c in sorted(codes)) or "''"
-    return f", IFF(LTRIM(TO_VARCHAR(r.VENDOR_CODE), '0') IN ({inn}), 'READY', 'PLAN') AS PO_READY_PLAN"
+    return f", IFF(LTRIM(TO_VARCHAR(r.VENDOR_CODE), '0') IN ({inn}), 'READY', 'PLANNED') AS PO_READY_PLAN"
 
 
 def _read_ready_vendors():
@@ -358,8 +374,13 @@ def _read_ready_vendors():
         print("tna-grc explorer: ready-stock vendors not readable:", e)
 
 
+# the Excel's BQ / CC / CI (28-Dec-2026, COLUMNS above); BQ joins as Excel's "&" does (a blank part is "", not NULL)
+_XL_EXTRA = (", COALESCE(TO_VARCHAR(r.MAJOR_CATEGORY), '') || COALESCE(TO_VARCHAR(r.EXF_MTH2), '') || COALESCE(TO_VARCHAR(r.STATUS), '')"
+             " AS COMB_KEY, r.ROUTING_IMAGES AS ROUTING_HL, r.ART_PIC AS PIC_HL")
+
+
 def _src():
-    return (f"(SELECT r.*, {_MTH}, {_GAP}, DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) AS OVER_AGING_D{_ROUTING}{_ready_sql()} "
+    return (f"(SELECT r.*, {_MTH}, {_GAP}, DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) AS OVER_AGING_D{_ROUTING}{_ready_sql()}{_XL_EXTRA} "
             f"FROM {_USE['view']} r)")
 
 

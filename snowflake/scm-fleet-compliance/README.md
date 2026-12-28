@@ -30,3 +30,16 @@ Both pulls failed: 23-Dec 12:00 IST on `status`, 24-Dec 02:30 IST on `daily_halt
 |---|---|---|
 | 04 | Supabase | index `idx_location_history_reg_recorded` (vehicle_registration, recorded_at desc), built concurrently. `status` export = skip scan over vehicle numbers + latest ping per vehicle: 1.7 s -> 0.24 s, same rows (md5 checked). Rest of the function unchanged (md5). |
 | - | Snowflake `SRM_OPS.SP_SCM_GPS_PULL` | on HTTP 5xx: 6 tries, waiting 30 / 60 / 90 / 120 / 150 s (was 3 tries, 5 / 10 s). Changed in place (get_ddl + replace of that block, rest checked identical). |
+
+## 28-Dec-2026: Permit and National Permit (as on the app's Compliance screen)
+
+The app got Permit and National Permit cards and the columns `evlog.vehicles.national_permit_no / _expiry_date / _upload_url`.
+
+| Step | Where | What |
+|---|---|---|
+| - | Supabase `public.scm_gps_export` | `vehicles` set += `national_permit_no`, `national_permit_expiry_date` (migration `scm_gps_export_vehicles_national_permit`; rest of the function unchanged, md5 checked). First in Snowflake with the next full pull. |
+| 02 | `PULSE.V_SCM_VEHICLE_PAPER_MASTER` (ACCOUNTADMIN, approved) | ALERT rows of paper PERMIT / NATIONAL PERMIT, same rules; vehicle rows' ON_NP_AUTH = app national permit date, else Excel NP AUTH. No new columns, so the daily SP and table are unchanged. |
+| 04 | `PULSE.V_BI_SCM_VEHICLE_PAPER_DAILY_INS` | + A_PER / A_NP from PAPER. |
+| seed | `pulse/modules/scm_fleet_compliance.py` | PERMIT and NATIONAL PERMIT cards after POLLUTION CERT., the 8 cards 4 to a row (marker `fleet_permit`). |
+
+28-Dec run of the daily SP: 123 vehicles + 26 alerts, 0 permit / national permit alerts (no active vehicle's permit within 30 days, as in the app).

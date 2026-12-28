@@ -31,6 +31,7 @@ LAYOUT = [
             ("score", "SCORE CARD"), ("mgrsc", "CM - ZM SCORECARD STATUS"))]),
     ]),
     F("HO", kids=[
+        F("COMMANDANT NAVIGATION REPORT", ["cmdnav-%"]),   # T1 / T2 navigation sheets (cmdnav.py), 28-Dec-2026
         F("ABP (ANNUAL BUSINESS PLAN)", kids=[
             F("ANNUAL SALES PLAN", ["annplan-%"]),
             F("ANNUAL RENT PLAN", ["rentplan-%"]),
@@ -51,7 +52,7 @@ LAYOUT = [
             # wise, the store sheet also linked in STORE > ST-HR-OPS); 23-Dec-2026 (user): moved from HO into MASTERS
             F("STAFF DRESS", ["rocard-sdress-%"]),
         ]),
-        F("T-CODE", ["navsheet-tcode"]),
+        F("T-CODE", ["cmdtcode-%"]),
         F("MAKER/CHECKER", ["navsheet-makerchecker"]),
         F("PROJECT TRACKER", ["rprj-%", "navsheet-project", "navsheet-project-dashboard"]),
         F("ISSUE TRACKER", ["riss-%"], [
@@ -93,6 +94,7 @@ LAYOUT = [
         F("CM VISIT", ["rocard-cmv-%"]),   # CM VISIT STORE (rocards "cmv", Karma CM VISIT CHECKLIST DAY 1 / 2): HO wise + store wise, 24-Dec-2026
         F("STORE REVIVAL"),
         F("DE GROWTH STORES", ["gdg-%"]),   # GROWTH & DE-GROWTH (gdg.py), 21-Dec-2026
+        F("STORE VISIT"), F("EBIDTA"),   # 28-Dec-2026: in the T1 / T2 commandant sheets, empty for now (cmdnav.NEW_FOLDERS)
     ]),
     F("STORE", kids=[
         F("ST-NAVIGATION", ["navsheet-store-nav"]),
@@ -103,6 +105,7 @@ LAYOUT = [
         F("ST-ADMIN-OPS"),
         F("ST-HR-OPS", ["hrd-%", "!hrd-gap-%"]),
         F("ST-INVENTORY-OPS"),
+        F("ST-VISIT PLAN"),   # 28-Dec-2026, empty for now
         F("ISSUE TRACKER", ["miss-store"]),   # MERCHANDISE ISSUES store wise (miss.py), 23-Dec-2026
     ]),
     F("FUNCTION", kids=[
@@ -113,7 +116,8 @@ LAYOUT = [
         F("GND TRACKER", ["gnd-%", "!gnd-gap-%"]),
     ]),
     F("NAVIGATION", kids=[
-        *[F("ZONE-%d NAVIGATION REPORT" % z) for z in range(7, 13)],
+        *[F("ZONE-%d NAVIGATION REPORT" % z) for z in range(1, 13)],   # 28-Dec-2026: + 1-6 (T1)
+        F("ZONE NAVIGATION REPORT"), F("CLUSTER NAVIGATION REPORT"),   # 28-Dec-2026 (T2), empty for now
         F("ALL RETAIL OPS NAVIGATION", ["navsheet-navigation", "navsheet-abp", "navsheet-masters"]),
     ]),
     F("DASHBOARD", kids=[

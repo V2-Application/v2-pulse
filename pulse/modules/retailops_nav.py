@@ -35,7 +35,7 @@ SUBJECTS = [
     ("PROJECT-TRACKER", [], [], ["navsheet-project"], []),
     ("SOP", ["karma-sop-summary", "karma-sop-dashboard"], [], ["karma-sop-detail", "somps-%"], []),
     ("RESOLUTION TRACKER", [], [], [], []),
-    ("T-CODE-MASTER", [], [], ["navsheet-tcode"], []),
+    ("T-CODE-MASTER", [], [], ["cmdtcode-%"], []),
     ("MAKER-CHECKER", [], [], ["navsheet-makerchecker", "navsheet-store-nav"], []),
     ("SUB-DEPT", [], [], ["navsheet-departments"], []),
     ("TASK-TRACKER", [], [], [], []),

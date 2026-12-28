@@ -36,7 +36,12 @@
   "use strict";
   // 24-Dec-2026 (V65022: "when clicking on PLANOGRAM — NATIONAL MODEL it should open the excel report"): the master's
   // address goes to its Excel grid page (mis_plng_nat_explorer.py), from the library card, a link, search or a typed URL.
-  var XL_REDIRECT = { "/masters/view/planogram2-nat-model": "/mis/plng-nat-model" };
+  var XL_REDIRECT = { "/masters/view/planogram2-nat-model": "/mis/plng-nat-model",
+                      // 28-Dec-2026 V65022: + ST BOM / ST BOM SUMMARY / CO BOM SUMMARY (mis_plng_bom_explorer.py)
+                      // they open as report pages (library path, title, the grid inside), like the NATIONAL MODEL card
+                      "/masters/view/planogram2-st-bom": "/reports/view/planogram2-st-bom-xl",
+                      "/masters/view/planogram2-st-bom-summary": "/reports/view/planogram2-st-bom-summary-xl",
+                      "/masters/view/planogram2-co-bom-summary": "/reports/view/planogram2-co-bom-summary-xl" };
   function XL_PAGE(href) {
     try { return XL_REDIRECT[new URL(String(href), location.href).pathname.replace(/\/+$/, "")] || null; } catch (e) { return null; }
   }
@@ -1272,7 +1277,7 @@
   // same addresses as pulse-misxl.js embed(): those stay in the report page
   // 15-Dec-2026: + the MRST / MRDC GAP pages (/mis/stk-plan-mrst-gap-*, /mis/stk-plan-mrdc-gap-*, incl. Planning > DISPLAY) -
   // pulse-misxl.js frames them since 14-Dec but they were missing here, so the report page jumped to the MIS workspace
-  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$)|(?:asn|pp)-(?:report|dashboard|summary)(?:[?#]|$)|sampling-(?:oneliner|report)(?:[?#]|$)|ppt-(?:report|summary|dashboard)(?:[?#]|$)|vgrt-(?:report|summary|dashboard)(?:[?#]|$)|grt-report(?:[?#]|$)|vmeet-(?:summary|report)(?:[?#]|$)|plng-nat-model(?:[?#]|$))/;   // 16-Dec-2026: + ASN DETAILED REPORT (PO COMT > ASN); 22-Dec-2026: + PRESENTATION (ppt-*), else its report page reloaded without end   // 24-Dec-2026: + PLANOGRAM — NATIONAL MODEL
+  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$)|(?:asn|pp)-(?:report|dashboard|summary)(?:[?#]|$)|sampling-(?:oneliner|report)(?:[?#]|$)|ppt-(?:report|summary|dashboard)(?:[?#]|$)|vgrt-(?:report|summary|dashboard)(?:[?#]|$)|grt-report(?:[?#]|$)|vmeet-(?:summary|report)(?:[?#]|$)|plng-(?:nat-model|st-bom|st-bom-summary|co-bom-summary)(?:[?#]|$))/;   // 16-Dec-2026: + ASN DETAILED REPORT (PO COMT > ASN); 22-Dec-2026: + PRESENTATION (ppt-*), else its report page reloaded without end   // 24-Dec-2026: + PLANOGRAM — NATIONAL MODEL
   function ownLinkCard() {
     var m = /^\/reports\/view\/([^/?#]+)/.exec(location.pathname);
     if (!m) return;

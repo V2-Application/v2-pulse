@@ -13,8 +13,8 @@
   if (window.__pulseDqGap) return;
   var answers = [];   // newest first: {columns, rows, t}
   window.__pulseDqGap = { answers: answers };
-  var RID = "63c71492-d577-4294-89ee-503685699ab6";
-  var DS = "dq_gap";
+  var RIDS = ["63c71492-d577-4294-89ee-503685699ab6", "b689aadb-718f-4a58-b71a-bd9ff92cdece"];   // v1 and v2 (Master Gap Report)
+  var DS = "dq_gap", DSS = ["dq_gap", "dq_gap2"];   // dataset of v1 / v2
   // source measure -> its gap measure
   var PAIR = {
     inv_sf_rows: "inv_g_rows", inv_sf_val: "inv_g_val", inv_sf_qty: "inv_g_qty",
@@ -23,11 +23,12 @@
     po_sf_rows: "po_g_sf_rows", po_sf_val: "po_g_sf_val", po_sf_qty: "po_g_sf_qty",
     ven_sap_rows: "ven_g_sap_rows", ven_sf_rows: "ven_g_sf_rows",
     art_sap_rows: "art_g_sap_rows", art_sf_rows: "art_g_sf_rows", art_axc_rows: "art_g_axc_rows",
-    art_sf_var: "art_g_sf_var", art_axc_var: "art_g_axc_var"
+    art_sf_var: "art_g_sf_var", art_axc_var: "art_g_axc_var",
+    ms_qty: "ms_g_qty", ms_val: "ms_g_val", ms_rows: "ms_g_rows"
   };
   var OK = "dqgap-ok", BAD = "dqgap-bad";
 
-  function on() { return location.pathname.indexOf("/reports/dynamic/" + RID) === 0; }
+  function on() { return RIDS.some(function (r) { return location.pathname.indexOf("/reports/dynamic/" + r) === 0; }); }
 
   var st = document.createElement("style");
   st.textContent =
@@ -42,7 +43,7 @@
       var url = typeof input === "string" ? input : (input && input.url) || "";
       if (on() && /\/bi\/query(\?|$)/.test(url) && init && typeof init.body === "string" && init.body.indexOf(DS) >= 0) {
         var req = JSON.parse(init.body);
-        if (req.dataset === DS) {
+        if (DSS.indexOf(req.dataset) >= 0) {
           p.then(function (r) { return r.clone().json(); }).then(function (j) {
             var d = j && j.data;
             if (!d || !d.columns || !d.rows) return;
@@ -134,8 +135,34 @@
   function run() {
     if (!on()) return;
     [].forEach.call(document.querySelectorAll("section.card"), fit);
+    [].forEach.call(document.querySelectorAll("section.card table"), function (t) { try { merge(t); } catch (e) { /* next */ } });
     if (!answers.length) return;
     [].forEach.call(document.querySelectorAll("section.card table"), function (t) { try { paint(t); } catch (e) { /* next */ } });
+  }
+  // Master Gap Report: SN and Parameter merged like the Excel - a run of rows with the same SN shows it once, in one tall
+  // cell (rowSpan on the first cell, the repeats hidden). Only tables whose first headings are SN, Parameter. Hiding keeps
+  // every cell in place, so column positions used by paint() do not move. Reset each pass, so sorting or filtering is safe.
+  function merge(table) {
+    var hr = table.querySelectorAll("thead tr"), head = null;
+    for (var i = hr.length - 1; i >= 0; i--) if (hr[i].querySelector("th")) { head = hr[i]; break; }
+    if (!head) return;
+    var ths = head.querySelectorAll("th");
+    if (ths.length < 2 || txt(ths[0]) !== "SN" || txt(ths[1]) !== "Parameter") return;
+    var rows = [].slice.call(table.querySelectorAll("tbody tr")).filter(function (r) { return r.children.length > 2; });
+    var set = function (td, span, show) {
+      if (td.rowSpan !== span) td.rowSpan = span;
+      var d = show ? "" : "none";
+      if (td.style.display !== d) td.style.display = d;
+      if (show && span > 1) { td.style.verticalAlign = "middle"; td.style.background = "var(--card, #fff)"; }
+      else if (td.style.verticalAlign) { td.style.verticalAlign = ""; td.style.background = ""; }
+    };
+    var start = 0;
+    for (var r = 0; r <= rows.length; r++) {
+      var same = r < rows.length && r > start && txt(rows[r].children[0]) === txt(rows[start].children[0]);
+      if (same) continue;
+      for (var k = start; k < r; k++) for (var c = 0; c < 2; c++) set(rows[k].children[c], k === start ? r - start : 1, k === start);
+      start = r;
+    }
   }
   // No scroll bar when there is nothing to scroll: the table's 1-2 px border overflow made a sideways bar, which then
   // took the height of the one-row summary tables and added an up/down bar too.

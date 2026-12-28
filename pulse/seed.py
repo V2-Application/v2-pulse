@@ -183,6 +183,18 @@ def run(cur):
         cur.execute("rollback to savepoint miss")
         import logging
         logging.getLogger("pulse").exception("MERCHANDISE ISSUES links not filed")
+    # 28-Dec-2026: COMMANDANT NAVIGATION REPORT T1 / T2 (cmdnav.py) in Retail Operations > HO, before the layout. Own savepoint.
+    cur.execute("savepoint cmdnav")
+    try:
+        from .modules import cmdnav
+        cmdnav.seed(cur)
+        from .modules import cmdtcode   # HO > T-CODE: T-CODE FUNCTION WISE per territory
+        cmdtcode.seed(cur)
+        cur.execute("release savepoint cmdnav")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint cmdnav")
+        import logging
+        logging.getLogger("pulse").exception("COMMANDANT NAVIGATION REPORT links not filed")
     # 15-Dec-2026: Retail Operations tab in the 15 COMMANDANT layout (ro_layout.py), after every pack has filed its reports.
     # Own savepoint: a failure is logged and leaves the tree as the packs filed it.
     cur.execute("savepoint ro_layout")
@@ -264,6 +276,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "move_bd_sub_dept_to_old_reports.sql",   # 24-Dec-2026: BD > SUB DEPT folders into OLD REPORTS, + SUB DEPT > ROUTING (once)
                      "add_bd_routing_gap_reports.sql",   # 24-Dec-2026: BD > SUB DEPT > ROUTING, GAP: the routing portal's 14 gap reports
                      "add_bd_routing_detail_report.sql",   # 24-Dec-2026: BD > SUB DEPT > ROUTING: BD ROUTING SUMMARY REPORT - DETAILED
+                     "add_bd_master_reports.sql",   # 28-Dec-2026: BD > SUB DEPT > MASTER: the routing portal's 6 BD masters (B16-B21)
                      "add_rs_kra_reports.sql"]   # 21-Dec-2026: Retail Support > Y/N: KRA planned blocks, one report per department (/scm-master/rs-kra-*)
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 

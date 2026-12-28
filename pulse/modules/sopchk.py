@@ -1725,6 +1725,8 @@ def seed(cur, rid=None):
     bfit.seed(cur)
     from . import mis_plng_nat_explorer   # Planning > PLANNOGRAM & DPN > PLANOGRAM — NATIONAL MODEL as an Excel grid (24-Dec-2026)
     mis_plng_nat_explorer.seed(cur)
+    from . import mis_plng_bom_explorer   # + ST BOM / ST BOM SUMMARY / CO BOM SUMMARY as Excel grids (28-Dec-2026)
+    mis_plng_bom_explorer.seed(cur)
     from . import krvwrs   # Retail Support > Y/N: KARMA REVIEW Y/N - DEPARTMENT / SUB-DEPT WISE, Detailed (24-Dec-2026)
     krvwrs.seed(cur)
     from . import docgx   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > DOCUMENT COLLECTION TRACKER (15-Dec-2026)
