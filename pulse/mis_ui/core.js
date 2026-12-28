@@ -766,6 +766,41 @@
     try { sessionStorage.setItem(embedKey(), JSON.stringify(MIS._embedOnce)); } catch (e) { /* private mode: shown this once */ }
     render(); window.scrollTo(0, 0);
   };
+  // ANY NUMBER OF TABS (28-Dec-2026, Nikhil: "do not set limit, just adjust the UI responsive"): each row stays one line at
+  // any width. When its tabs do not fit, it scrolls (arrows, wheel, swipe) and a list of all of them shows at its end
+  var tabsAt = {};   // where each row was scrolled to: kept when the bar is drawn again
+  function tabRow(cls, label, btns, tools) {
+    var sc = el("div", { "class": "scr", role: "tablist", "aria-label": label }, btns);
+    function arrow(ch, d, tip) {
+      var b = el("button", { type: "button", "class": "ar", title: tip, "aria-label": tip, text: ch });
+      b.addEventListener("click", function () { sc.scrollBy({ left: d * sc.clientWidth * 0.8, behavior: "smooth" }); }); return b;
+    }
+    var L = arrow("‹", -1, "Earlier " + label.toLowerCase()), R = arrow("›", 1, "More " + label.toLowerCase());
+    var all = el("select", { "class": "all", title: "Go to a tab", "aria-label": "All " + label.toLowerCase() }, [el("option", { value: "", text: "All " + btns.length })].concat(btns.map(function (b, i) {
+      return el("option", { value: String(i), text: (b.classList.contains("on") ? "✓ " : "") + b.textContent });
+    })));
+    all.addEventListener("change", function () { var b = btns[all.value]; all.value = ""; if (b) b.click(); });
+    var r = el("div", { "class": "tr " + cls }, [L, sc, R, all, tools || null]);
+    function mark() {
+      r.classList.toggle("over", sc.scrollWidth > r.clientWidth - (tools && window.innerWidth > 760 ? tools.offsetWidth + 6 : 0) + 1 || sc.scrollWidth > sc.clientWidth + 1);
+      L.disabled = sc.scrollLeft < 2; R.disabled = sc.scrollLeft + sc.clientWidth > sc.scrollWidth - 2;
+    }
+    function show() {   // the tab in view is never scrolled out of sight
+      var on = sc.querySelector(".on"); if (!on) return;
+      var a = on.getBoundingClientRect(), b = sc.getBoundingClientRect();
+      if (a.left < b.left || a.right > b.right) sc.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
+    }
+    sc.addEventListener("scroll", function () { tabsAt[label] = sc.scrollLeft; mark(); });
+    sc.addEventListener("wheel", function (ev) {
+      if (!r.classList.contains("over") || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
+      ev.preventDefault(); sc.scrollLeft += ev.deltaY;
+    }, { passive: false });
+    r.fit = function () {
+      var at = tabsAt[label] || 0; mark(); sc.scrollLeft = at; show(); mark();
+      if (window.ResizeObserver) new ResizeObserver(function () { if (r.isConnected) { mark(); show(); } }).observe(r);
+    };
+    return r;
+  }
   function drawEmbedTabs() {
     var old = document.querySelector(".emb-tabs"); if (old) old.remove();
     var e = MIS.current && MIS.current.embed, tabs = (e && e.tabs) || [];
@@ -787,9 +822,11 @@
       });
       return b;
     }));
-    var row = el("div", { "class": "emb-tabs" }, [g.length > 1 || tools ? el("div", { role: "tablist", "aria-label": "Tabs" }, g.map(function (x) { return btn(x[0], x === cur); }).concat(tools || [])) : null,
-      cur.length > 1 ? el("div", { "class": "sub", role: "tablist", "aria-label": "Sub tabs" }, cur.map(function (i) { return btn(i, i === e.ti); })) : null]);
+    var row = el("div", { "class": "emb-tabs" }, [
+      g.length > 1 || tools ? tabRow("", "Tabs", g.map(function (x) { return btn(x[0], x === cur); }), tools) : null,
+      cur.length > 1 ? tabRow("sub", "Sub tabs", cur.map(function (i) { return btn(i, i === e.ti); })) : null]);
     S.content.parentNode.insertBefore(row, S.content);
+    Array.prototype.forEach.call(row.children, function (r) { r.fit(); });
   }
   // the tabs were changed while a report is open: the bar follows, the report itself stays as it is. show: the tab now in
   // view (its key) - a view just saved as a new tab
@@ -889,7 +926,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261217adplive2-stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1-stsz1-pp1-pprcv3-ppappr2-ovag2-sfx1-mvtg1-insp1-ppnd1-pprej1-ppdisp1-pplay1-asnap2-asnav1-asnoh1-asnrj1-plnaf1-prgrd1-mvmain1-frzr1-tpl3-subp2-rfqc1-qcdn1-git1-ggrc1-tgdel2-pocr1-fabo1-fabr1-nomac1-pprej2-pptr2-plmgap1-vgrt1-hvtr1-vgrt3-cut1-stch1-prnt1-embr1-vadd1-fin1-barc1-dext1-dovr1-ovag3-mrstc2-cfx2-noco2-hier1-glim3-tplsrch2-pdims1-rolnk1-vmeet3-clrpic8-cohv1-mrdc9-samp1-plngnm1-fastcp1-nonote1-cltabs3";
+  var PAGES_V = "20261217adplive2-stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1-stsz1-pp1-pprcv3-ppappr2-ovag2-sfx1-mvtg1-insp1-ppnd1-pprej1-ppdisp1-pplay1-asnap2-asnav1-asnoh1-asnrj1-plnaf1-prgrd1-mvmain1-frzr1-tpl3-subp2-rfqc1-qcdn1-git1-ggrc1-tgdel2-pocr1-fabo1-fabr1-nomac1-pprej2-pptr2-plmgap1-vgrt1-hvtr1-vgrt3-cut1-stch1-prnt1-embr1-vadd1-fin1-barc1-dext1-dovr1-ovag3-mrstc2-cfx2-noco2-hier1-glim3-tplsrch2-pdims1-rolnk1-vmeet3-clrpic8-cohv1-mrdc9-samp1-plngnm1-fastcp1-nonote1-cltabs4";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {

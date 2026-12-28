@@ -122,13 +122,14 @@
     no.addEventListener("click", function () { m.close(); });
     var T = [], first = null, canEdit = false;
     function paint() {
+      var bx = list.closest(".modal-b"), at = bx ? bx.scrollTop : 0;   // a long list stays where it was
       M.clear(list);
       var rows = [first].concat(T);
       rows.forEach(function (t, i) {
-        var lab = el("input", { type: "text", maxlength: "40", value: t.label, "aria-label": "Tab label", style: { width: "160px" } });
+        var lab = el("input", { type: "text", maxlength: "40", value: t.label, "aria-label": "Tab label", style: { flex: "0 1 170px", width: "170px", minWidth: "110px" } });
         lab.addEventListener("input", function () { t.label = lab.value; });
-        var info = el("span", { "class": "muted small", style: { flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, text: t.name + " · " + t.report + " · " + (t.owner === myId() ? "you" : t.owner_name) + (t.missing ? " · no longer saved" : ""), title: t.name + " - " + t.report });
-        var r = el("div", { style: { display: "flex", alignItems: "center", gap: "8px", padding: "4px 0 4px " + (t.sub ? "26px" : "0"), borderBottom: "1px solid var(--line)" } }, [el("b", { text: String(i + 1), style: { width: "18px", textAlign: "right" } }), lab, info]);
+        var info = el("span", { "class": "muted small", style: { flex: "1 1 150px", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, text: t.name + " · " + t.report + " · " + (t.owner === myId() ? "you" : t.owner_name) + (t.missing ? " · no longer saved" : ""), title: t.name + " - " + t.report });
+        var r = el("div", { "class": "plib-tabrow", style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 8px", padding: "4px 0 4px " + (t.sub ? "26px" : "0"), borderBottom: "1px solid var(--line)" } }, [el("b", { text: String(i + 1), style: { minWidth: "18px", textAlign: "right" } }), lab, info]);
         if (i > 0 && canEdit) {
           var sb = el("input", { type: "checkbox", checked: t.sub ? "checked" : null });
           sb.addEventListener("change", function () { t.sub = sb.checked; paint(); });
@@ -145,6 +146,7 @@
         list.appendChild(r);
       });
       if (!T.length) list.appendChild(el("div", { "class": "muted small", style: { padding: "6px 0" }, text: "No more tabs yet - Add presets as tabs." }));
+      if (bx) bx.scrollTop = at;
     }
     // how: "sub" = under the main tab in view (o.at, its place in the list), else a main tab at the end
     function pickTabs(how) {
@@ -792,7 +794,7 @@
         var b = null;
         if (mine(F(it.folder_id))) { b = el("button", { type: "button", "class": "btn sm", style: { marginTop: "6px" } }, [M.icon("cols", 14), el("span", { text: nTabs(it) > 1 ? "Edit tabs" : "Add tabs" })]); b.addEventListener("click", function () { itemTabs(it); }); }
         return el("div", { style: { marginTop: "12px" } }, [el("h6", { text: "Tabs", style: { margin: "0 0 4px", fontSize: "11px", textTransform: "uppercase", color: "var(--muted)" } }),
-          nTabs(it) > 1 ? el("div", {}, it.tabs.map(function (t, i) { return el("div", { style: { paddingLeft: t.sub ? "16px" : "0" }, text: (t.sub ? "– " : "") + t.label + (t.missing ? " (no longer saved)" : ""), title: t.name + " · " + t.report }); })) : el("div", { "class": "muted", text: "One preset, no tabs." }), b]);
+          nTabs(it) > 1 ? el("div", { style: { maxHeight: "40vh", overflow: "auto" } }, it.tabs.map(function (t, i) { return el("div", { style: { paddingLeft: t.sub ? "16px" : "0" }, text: (t.sub ? "– " : "") + t.label + (t.missing ? " (no longer saved)" : ""), title: t.name + " · " + t.report }); })) : el("div", { "class": "muted", text: "One preset, no tabs." }), b]);
       }
       function publishedList() {
         var q2 = el("input", { type: "search", placeholder: "Search by preset, report, department or folder…", "aria-label": "Search published presets", style: { width: "100%" } });

@@ -289,7 +289,6 @@ def set_matrix(iid: str, body: MatrixIn, request: Request, ctx: Ctx = Depends(re
 # ══ TABS (18-Dec-2026, Nikhil: "when publishing, ask: with this report do you want to add more presets - if yes show
 # them as tabs, like PR-PO | TRF IN | PURCHASE"): one Report library entry, the published preset as the first tab and
 # any MIS explorer's presets as more tabs, each with a short label ═══════════════════════════════════════════════════
-MAX_TABS = 20
 
 
 class TabIn(BaseModel):
@@ -359,8 +358,6 @@ def get_tabs(iid: str, ctx: Ctx = Depends(require(plib.VIEW))):
 @mis_router.put("/rl-tabs/{iid}")
 def set_tabs(iid: str, body: TabsIn, request: Request, ctx: Ctx = Depends(require(plib.VIEW))):
     """Replace the extra tabs of a published preset (any MIS explorer's presets, each with a short label, in order)."""
-    if len(body.tabs) > MAX_TABS:
-        raise HTTPException(422, f"Up to {MAX_TABS} more tabs.")
     pre = plib._all_presets(refresh=True)
     with db.tx() as cur:
         _need_tabs(cur)
