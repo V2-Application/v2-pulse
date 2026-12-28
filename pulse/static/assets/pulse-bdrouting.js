@@ -41,12 +41,15 @@
   function later() { if (!raf) raf = requestAnimationFrame(run); }
   function set(el, k, v) { if (el.style[k] !== v) el.style[k] = v; }
   function sumOn() { try { return localStorage.getItem(SUM) !== "0"; } catch (e) { return true; } }
-  function check(k) {   // the server must let the page be framed, and this viewer must be allowed to read the grid
-    OK[k] = "?";
+  function check(k, ck) {   // the server must let the page be framed, and this viewer must be allowed to read the grid
+    // a master (ck = "bd-gap:b16" ...) asks for its own grid, so a server without it keeps the report's own table
+    var meta = ck ? "/" + ck.split(":")[1] + "-summary/meta" : (k === "bd-gap" ? "/b01-done/meta" : "/site/meta");
+    var key = ck || k;
+    OK[key] = "?";
     Promise.all([
       fetch("/mis/" + k, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok && /sameorigin/i.test(r.headers.get("x-frame-options") || ""); }),
-      fetch("/api/v1/mis/" + k + (k === "bd-gap" ? "/b01-done/meta" : "/site/meta"), { credentials: "same-origin" }).then(function (r) { return r.ok; })
-    ]).then(function (a) { OK[k] = a[0] && a[1] ? "y" : "n"; later(); }, function () { OK[k] = "n"; });
+      fetch("/api/v1/mis/" + k + meta, { credentials: "same-origin" }).then(function (r) { return r.ok; })
+    ]).then(function (a) { OK[key] = a[0] && a[1] ? "y" : "n"; later(); }, function () { OK[key] = "n"; });
   }
   function find() {   // the sheet's table card, by its title
     var cs = document.querySelectorAll("section.card"), gap = GAPS[rid()], m;
@@ -104,8 +107,9 @@
   function run() {
     raf = 0; if (!on()) return;
     var hit = find(); if (!hit) return;
-    var k = kind(); if (!OK[k]) check(k);
-    if (OK[k] !== "y") return;
+    var k = kind(), ck = MASTERS[rid()] ? k + ":" + MASTERS[rid()][0] : null;
+    if (!OK[ck || k]) check(k, ck);
+    if (OK[ck || k] !== "y") return;
     var card = hit.card, f = card.querySelector("iframe.bdr-frame");
     buttons(card);
     if (f && f.getAttribute("data-rpt") !== hit.rpt) { f.remove(); f = null; }   // the page reused the card for another tab
