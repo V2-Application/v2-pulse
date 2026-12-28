@@ -21,6 +21,7 @@ UNION ALL, and `_page` finds a page's rows before it works out their 130 columns
 """
 import collections
 import datetime
+import hashlib
 import json
 import logging
 import os
@@ -407,12 +408,21 @@ def _say(name, text, pct=None):
         store.mark(name, state="copying", note=text, pct=pct)
 
 
-def _download(cur, sql, folder, name, workers=6):
-    """The query's result as parquet files, one per result batch."""
+def _download(cur, sql, folder, name, workers=6, key=""):
+    """The query's result as parquet files, one per result batch. A download that was finished before the server restarted is used again when
+    the query and `key` (the versions of its tables) are the same; an unfinished one is not: its parts may be cut differently next time."""
     from concurrent.futures import ThreadPoolExecutor
 
     import pyarrow as pa
     import pyarrow.parquet as pq
+    done, key = folder / "done.json", hashlib.sha256((key + sql).encode()).hexdigest()
+    try:
+        old = json.loads(done.read_text(encoding="utf-8"))
+        if old["key"] == key and len(list(folder.glob("*.parquet"))) == old["files"]:
+            return old["rows"]
+    except (OSError, ValueError, KeyError):
+        pass
+    shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
     cur.execute(sql)
     batches = cur.get_result_batches()
@@ -436,6 +446,7 @@ def _download(cur, sql, folder, name, workers=6):
         except BaseException:
             tp.shutdown(wait=False, cancel_futures=True)   # not the hundreds of parts still to come
             raise
+    done.write_text(json.dumps({"key": key, "rows": n, "files": len(list(folder.glob("*.parquet")))}), encoding="utf-8")
     return n
 
 
@@ -478,8 +489,8 @@ def build(ex, name, read, connect, where="", force=False):
         raise RuntimeError(f"only {free:.0f} GB free in {d} - {MIN_FREE_GB} GB needed")
     _say(name, "asking Snowflake")
     t0, work = time.time(), d / f"{slug}.work"
-    shutil.rmtree(work, ignore_errors=True)
-    work.mkdir()
+    shutil.rmtree(work / "tmp", ignore_errors=True)
+    work.mkdir(exist_ok=True)   # a finished download of a run that a restart cut short is still here
     file = f"{slug}.{time.time_ns()}.duckdb"
     sides = {table: f"fast_s{i}" for i, (table, _cols) in enumerate(spec.get("sides") or [])}
     main, helpers, plan = spec.get("main") or f"SELECT * FROM {spec['base']}", set(), set()
@@ -489,17 +500,18 @@ def build(ex, name, read, connect, where="", force=False):
             main = f"SELECT * FROM {text}"
     plan_sig = _versions(read, spec["plan"]) if plan else {}
     build_id = str(ex.meta_fn(False)["ready"]["build_id"]) if name in VIRTUAL else None   # read again by copy_wide just now
+    key = json.dumps([sig, plan_sig], sort_keys=True)
     try:
         conn = connect(compute=True)
         try:
             tz = conn.cursor().execute("SHOW PARAMETERS LIKE 'TIMEZONE' IN SESSION").fetchall()[0][1]
             if not re.match(r"^[A-Za-z_/+\-0-9]+$", tz):
                 raise RuntimeError(f"unexpected time zone {tz!r}")
-            n = _download(conn.cursor(), main + where, work / "main", name)
+            n = _download(conn.cursor(), main + where, work / "main", name, key=key)
             if spec["area"]:
-                _download(conn.cursor(), f'SELECT ST_CD, MAJ_CAT, "L7D TTL-AREA", "L30D TTL-AREA", "MTD TTL-AREA" FROM {spec["area"]}', work / "area", name)
+                _download(conn.cursor(), f'SELECT ST_CD, MAJ_CAT, "L7D TTL-AREA", "L30D TTL-AREA", "MTD TTL-AREA" FROM {spec["area"]}', work / "area", name, key=key)
             for i, (table, cols) in enumerate(spec.get("sides") or []):
-                _download(conn.cursor(), f"SELECT {cols} FROM {table}", work / f"helper-{i + 1}", name)
+                _download(conn.cursor(), f"SELECT {cols} FROM {table}", work / f"helper-{i + 1}", name, key=key)
         finally:
             conn.close()
         if not n:
@@ -549,6 +561,8 @@ def build(ex, name, read, connect, where="", force=False):
 def _remove(slug, keep=None) -> bool:
     """Delete a table's copies (all but `keep`). False while a server process still has one open (Windows)."""
     left = False
+    if not keep:
+        shutil.rmtree(_dir() / f"{slug}.work", ignore_errors=True)
     for f in _dir().glob(f"{slug}.*.duckdb*"):   # and DuckDB's .wal
         if not keep or not f.name.startswith(keep):
             try:
@@ -586,8 +600,9 @@ def _one(name) -> dict:
     """Check one table, copy it when needed, and note how it went."""
     from . import mis_sf_table as sft
     _STATE.update(at="checking the table", said=None)
+    asked = store.requested(name)
     try:
-        got = build(sft.explorer(name), name, sft._read, sft._connect, force=store.take_request(name))
+        got = build(sft.explorer(name), name, sft._read, sft._connect, force=asked is not None)
         if got.get("waiting"):
             store.mark(name, state="waiting", note=f"the table {got['waiting']}: it may still be loading", pct=None, info=_info(name))
         else:   # copied, or up to date - then an older failure is over too
@@ -602,6 +617,9 @@ def _one(name) -> dict:
         out = {"table": name, "error": f"{type(e).__name__}: {text[:300]}", "stopped_at": _STATE["at"]}
         store.mark(name, state="failed", note=None, pct=None, error=f"{text[:300]} (at: {_STATE['at']})", info=_info(name))
         return out
+    finally:   # not reached when the server is restarted: the request is served after it
+        if asked is not None:
+            store.request_done(name, asked)
 
 
 def _late(name) -> bool:
@@ -616,6 +634,7 @@ _TRIED: dict = {}                       # table -> when it was last checked: a f
 def refresh() -> dict:
     """Make the copies that are missing or older than their table; what the page asks for meanwhile is done in the same run."""
     out, done = [], set()
+    store.unstick()
     while True:
         _deletes()
         store.forget()

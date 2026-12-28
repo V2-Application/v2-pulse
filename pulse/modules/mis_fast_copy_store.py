@@ -109,16 +109,36 @@ def deletes() -> set:
     return _names("not enabled and delete_requested_at is not null")
 
 
-def take_request(name: str) -> bool:
-    """True once for each "Refresh now"."""
+def requested(name: str):
+    """When "Refresh now" was clicked, or None. It stays until request_done(): a restart of the server in the middle of a copy
+    lost it (28-Dec-2026, two deployments within a minute of the click)."""
     try:
         with db.tx() as cur:
-            cur.execute("update ops.fast_copy_table set refresh_requested_at = null where name = %s and refresh_requested_at is not null"
-                        " returning name", (short(name),))
-            return cur.fetchone() is not None
+            cur.execute("select refresh_requested_at from ops.fast_copy_table where name = %s", (short(name),))
+            r = cur.fetchone()
+            return r["refresh_requested_at"] if r else None
     except Exception as e:   # noqa: BLE001
         log.warning("fast copy request of %s not read: %s", name, str(e)[:200])
-        return False
+        return None
+
+
+def request_done(name: str, at):
+    """The request of that time was served (or failed). A newer click stays."""
+    try:
+        with db.tx() as cur:
+            cur.execute("update ops.fast_copy_table set refresh_requested_at = null where name = %s and refresh_requested_at <= %s", (short(name), at))
+    except Exception as e:   # noqa: BLE001
+        log.warning("fast copy request of %s not cleared: %s", name, str(e)[:200])
+
+
+def unstick():
+    """At the start of a run nothing is being copied yet: a "copying" left by a restart is over."""
+    try:
+        with db.tx() as cur:
+            cur.execute("update ops.fast_copy_table set state = case when info is null then 'new' else 'ready' end, note = null, pct = null"
+                        " where state = 'copying'")
+    except Exception as e:   # noqa: BLE001
+        log.warning("fast copy states not tidied: %s", str(e)[:200])
 
 
 def deleted(name: str):

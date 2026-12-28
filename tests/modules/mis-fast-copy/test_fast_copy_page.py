@@ -94,7 +94,10 @@ def test_refresh_now_is_taken_once(admin):
     admin.put(f"{API}/tables/{T}", json={"enabled": True})
     assert admin.post(f"{API}/tables/{T}/refresh").status_code == 200 and row(admin, T)["refresh_requested"]
     assert waiting() == 1 and store.requests() == {T}
-    assert store.take_request("V2RETAIL." + T) and not store.take_request("V2RETAIL." + T)
+    at = store.requested("V2RETAIL." + T)
+    assert at and store.requested("V2RETAIL." + T) == at            # still there after a restart in the middle of the copy
+    store.request_done("V2RETAIL." + T, at)
+    assert store.requested("V2RETAIL." + T) is None
 
 
 def test_delete_only_when_off_and_not_after_switching_on_again(admin, tmp_path):
