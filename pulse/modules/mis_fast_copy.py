@@ -15,6 +15,9 @@ LAYOUT COLUMNS (28-Dec-2026, Nikhil: "storing data in duckdb still showing loadi
 and split figures over the whole table for each page. Now Snowflake works these helper columns out once, for the download
 (ex.copy_wide), and the copy holds the results: `noted` remembers which text of the FROM stands for them, `_plain` puts the table back.
 The PR/PO and purchase plan helpers change through the day: they are used while younger than the limit set on the page.
+
+ST-GRID-REPORT (28-Dec-2026, Nikhil: 57 s a page): a report of eleven tables, no table of its own (spec "virtual"). Its copy is the finished
+UNION ALL, and `_page` finds a page's rows before it works out their 130 columns.
 """
 import collections
 import datetime
@@ -76,8 +79,8 @@ def noted(ex, source, inner, need):
     def src(ready, keys=None):
         text = source(ready, keys)
         hs = set().union(*(need[k] for k in keys or [] if k in need))
-        if hs and text not in texts:
-            texts[text] = (inner(ready, keys), frozenset(hs))
+        if text not in texts and text != (base := inner(ready, keys)):
+            texts[text] = (base, frozenset(hs))
             while len(texts) > 200:
                 try:
                     texts.popitem(last=False)
@@ -207,6 +210,9 @@ def _current(name):
         return _OPEN[k] if conn else None
 
 
+VIRTUAL = {"V2RETAIL.REPORTING.ST_GRID_REPORT"}   # reports without a table of their own: their versions are those of the tables they read
+
+
 def _others(spec):
     """The other tables a copy is made from: the area table, the snapshots of a joined column (spec "more")."""
     return [x for x in [spec["area"], *(spec.get("more") or [])] if x]
@@ -214,7 +220,7 @@ def _others(spec):
 
 def signature(read, name, others=()):
     """{table: its last change} in Snowflake + "_age" (minutes since the newest change)."""
-    tabs = [name, *others]
+    tabs = [t for t in [name, *others] if t not in VIRTUAL]
     ors = " OR ".join(["(TABLE_SCHEMA = %s AND TABLE_NAME = %s)"] * len(tabs))
     _n, rows = read("SELECT TABLE_SCHEMA || '.' || TABLE_NAME, TO_VARCHAR(LAST_ALTERED), DATEDIFF(MINUTE, LAST_ALTERED, CURRENT_TIMESTAMP()), TABLE_TYPE"
                     f" FROM V2RETAIL.INFORMATION_SCHEMA.TABLES WHERE {ors}", [p for t in tabs for p in t.split(".")[-2:]])
@@ -273,7 +279,7 @@ def answered_by():
 def _ist(stamp):
     """'2026-12-23 16:50:04.408 -0800' -> '24-Dec 06:20 IST'."""
     try:
-        t = datetime.datetime.strptime(re.sub(r"\.\d+", "", str(stamp)), "%Y-%m-%d %H:%M:%S %z")
+        t = datetime.datetime.strptime(re.sub(r"\.\d+|\|.*", "", str(stamp)), "%Y-%m-%d %H:%M:%S %z")
         return t.astimezone(_IST).strftime("%d-%b %H:%M IST")
     except ValueError:
         return None
@@ -336,6 +342,34 @@ def check(ex, name, read, sql, params, wait=0):
     return cur, q, plan
 
 
+_PAGE = re.compile(r"SELECT \*(, COUNT\(\*\) OVER \(\) AS _N)? FROM \((.+)\)((?: WHERE .+?)?) ORDER BY (.+?) LIMIT (\d+) OFFSET (\d+)", re.S)
+
+
+def _page(c, q, params, spec):
+    """A page of a grouped report in two steps, as (names, rows), or None when the query is not one. First only the rows of the page (DuckDB
+    leaves out the columns nobody asked for), then all columns of those rows alone. spec["page"] = (the columns its rows are grouped by,
+    the leading ones that its shares are worked out within): those groups are read whole, so a share is that of the full report."""
+    m = _PAGE.fullmatch(q.strip())
+    if not m or not spec.get("page") or int(m[5]) > 2000:
+        return None
+    grain, part = spec["page"]
+    inner = m[2]
+    if (not inner.endswith(" GROUP BY " + ", ".join(grain)) or inner.count(T) != 1 or q.count("?") != len(params)
+            or set(re.findall(r"OVER \(([^()]*)\)", inner)) - {"PARTITION BY " + ", ".join(part)}):
+        return None
+    keys = c.execute(f"SELECT {', '.join(grain)}, COUNT(*) OVER () AS _N FROM ({inner}){m[3]} ORDER BY {m[4]} LIMIT {m[5]} OFFSET {m[6]}", params).fetchall()
+    if not keys or any(v is None for k in keys for v in k):
+        return None
+
+    def among(cols, vals):
+        text = lambda v: "'" + str(v).replace("'", "''") + "'"   # noqa: E731
+        return f"({', '.join(cols)}) IN ({', '.join('(' + ', '.join(map(text, v)) + ')' for v in sorted(vals))})"
+    some = f"(SELECT * FROM {T} WHERE {among(part[:1], {k[:1] for k in keys})} AND {among(part, {k[:len(part)] for k in keys})})"
+    c.execute(f"SELECT *{f', {keys[0][-1]}::BIGINT AS _N' if m[1] else ''} FROM ({inner.replace(T, some)}) WHERE {among(grain, {k[:-1] for k in keys})}"
+              f" ORDER BY {m[4]}", params[:inner.count("?")])
+    return [d[0] for d in c.description], c.fetchall()
+
+
 def _answer(ex, name, read, sql, params):
     try:
         cur, q, plan = check(ex, name, read, sql, params, 3)
@@ -349,6 +383,9 @@ def _answer(ex, name, read, sql, params):
     try:
         c.execute("SET late_materialization_max_rows=1000")   # find a page's 200 rows first, then read their columns
         c.execute(f"SET TimeZone='{info['tz']}'")             # times as Snowflake's session gives them
+        got = _page(c, q, list(params or []), ex.fast_spec)
+        if got:
+            return got
         c.execute(q, list(params or []))
         return [d[0] for d in c.description], c.fetchall()
     finally:
@@ -451,6 +488,7 @@ def build(ex, name, read, connect, where="", force=False):
         if helpers:
             main = f"SELECT * FROM {text}"
     plan_sig = _versions(read, spec["plan"]) if plan else {}
+    build_id = str(ex.meta_fn(False)["ready"]["build_id"]) if name in VIRTUAL else None   # read again by copy_wide just now
     try:
         conn = connect(compute=True)
         try:
@@ -479,7 +517,7 @@ def build(ex, name, read, connect, where="", force=False):
             if spec["area"]:
                 c.execute(f"CREATE TEMP VIEW fc_area AS SELECT * FROM read_parquet('{(work / 'area').as_posix()}/*.parquet')")
                 q = q.replace(spec["area"], "fc_area")
-            order = [x for x in ("ST_CD", "MAJ_CAT") if x in spec["cols"]]
+            order = spec.get("order") or [x for x in ("ST_CD", "MAJ_CAT") if x in spec["cols"]]
             c.execute(f"CREATE TABLE {T} AS SELECT * FROM {_duck(q)}" + (" ORDER BY " + ", ".join(order) if order else ""))
             for i, (table, mine) in enumerate(sides.items()):
                 c.execute(f"CREATE TABLE {mine} AS SELECT * FROM read_parquet('{(work / f'helper-{i + 1}').as_posix()}/*.parquet')")
@@ -492,7 +530,7 @@ def build(ex, name, read, connect, where="", force=False):
             c.execute("CHECKPOINT")
         finally:
             c.close()
-        info = {"file": file, "sig": sig, "tz": tz, "build_id": sig[".".join(name.split(".")[-2:])], "rows": n, "area": spec["full"] != spec["src"], "sides": sides,
+        info = {"file": file, "sig": sig, "tz": tz, "build_id": build_id or sig[".".join(name.split(".")[-2:])], "rows": n, "area": spec["full"] != spec["src"], "sides": sides,
                 "v": FORMAT if helpers or not wide else 0, "wide": sorted(helpers), "plan": sorted(plan), "plan_at": plan_at, "plan_sig": plan_sig,
                 "trimmed": [x for x, y in zip(text, ok) if y], "stamps": [x for x, t in types if t.startswith("TIME")],
                 "download_s": round(t1 - t0), "build_s": round(time.time() - t1), "mb": round((d / file).stat().st_size / 1e6),
@@ -582,7 +620,8 @@ def refresh() -> dict:
         _deletes()
         store.forget()
         on, asked = names(), store.requests()
-        todo = sorted(on & asked) or sorted(n for n in on & done if _late(n)) or sorted(on - done)
+        # a report of many tables last: they are loaded one after the other, and its copy takes long
+        todo = sorted(on & asked) or sorted(n for n in on & done if _late(n)) or sorted(on - done, key=lambda n: ("V2RETAIL." + n in VIRTUAL, n))
         if not todo:
             break
         if todo[0] in done and len(out) > 50:   # never an endless run

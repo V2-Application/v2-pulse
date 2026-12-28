@@ -367,3 +367,45 @@ def test_the_first_visitor_waits_for_the_version(monkeypatch):
     assert fc._live_sig(None, "V2RETAIL.R.T", [], 3) == {"R.T": "v1"}
     fc._SIG.clear()
     assert fc._live_sig(None, "V2RETAIL.R.T", []) is None
+
+
+# ── ST-GRID-REPORT (28-Dec-2026: 57 s a page) ──
+GSPEC = {"page": (["S", "G", "V"], ["S", "G"])}
+GQ = ("SELECT *, COUNT(*) OVER () AS _N FROM (SELECT S, G, V, SUM(Q) AS Q, 100 * SUM(Q) / SUM(SUM(Q)) OVER (PARTITION BY S, G) AS P FROM fast_t"
+      " WHERE Q > ? GROUP BY S, G, V) ORDER BY {} LIMIT 7 OFFSET {}")
+
+
+@pytest.fixture
+def grid():
+    duckdb = pytest.importorskip("duckdb")
+    c = duckdb.connect()
+    c.execute("CREATE TABLE fast_t AS SELECT 'S' || (i % 5) AS S, 'G''' || (i % 3) AS G, 'V' || (i % 11) AS V, (i * 7919 % 1000)::DOUBLE AS Q FROM range(3000) t(i)")
+    return c
+
+
+@pytest.mark.parametrize("order", ["S, G, V", "Q DESC NULLS LAST, S, G, V", "P, S, G, V"])
+@pytest.mark.parametrize("off", [0, 14, 161])
+def test_a_page_in_two_steps_is_the_page(grid, order, off):
+    q = GQ.format(order, off)
+    names, rows = fc._page(grid.cursor(), q, [100], GSPEC)
+    full = grid.execute(q, [100])
+    assert names == [d[0] for d in full.description]
+    assert rows == full.fetchall() and rows[0][-1] == 165
+
+
+def test_other_queries_are_run_as_they_are(grid):
+    q = GQ.format("S, G, V", 0)
+    c = grid.cursor()
+    assert fc._page(c, q, [100], {}) is None                                               # not such a report
+    assert fc._page(c, q.replace("PARTITION BY S, G)", "PARTITION BY S)"), [100], GSPEC) is None   # a share of more than is read
+    assert fc._page(c, q.replace("PARTITION BY S, G)", ")"), [100], GSPEC) is None
+    assert fc._page(c, q.replace("GROUP BY S, G, V", "GROUP BY S, V, G"), [100], GSPEC) is None    # other levels
+    assert fc._page(c, q.replace("LIMIT 7", "LIMIT 100000"), [100], GSPEC) is None          # an Excel
+    assert fc._page(c, GQ.format("S, G, V", 9999), [100], GSPEC) is None                    # past the end
+
+
+def test_a_report_without_a_table_goes_by_the_tables_it_reads():
+    asked = []
+    read = lambda sql, p: (asked.append(p), ([], [("R.A", "v1", 5, "BASE TABLE")]))[1]   # noqa: E731
+    assert fc.signature(read, next(iter(fc.VIRTUAL)), ["V2RETAIL.R.A"]) == ({"R.A": "v1"}, 5) and asked == [["R", "A"]]
+    assert fc._ist("2026-12-27 21:05:09.425 -0800|SIZE,CLR") == "28-Dec 10:35 IST"
