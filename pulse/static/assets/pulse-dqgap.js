@@ -13,8 +13,8 @@
   if (window.__pulseDqGap) return;
   var answers = [];   // newest first: {columns, rows, t}
   window.__pulseDqGap = { answers: answers };
-  var RID = "63c71492-d577-4294-89ee-503685699ab6";
-  var DS = "dq_gap";
+  var RIDS = ["63c71492-d577-4294-89ee-503685699ab6", "b689aadb-718f-4a58-b71a-bd9ff92cdece"];   // v1 and v2 (Master Gap Report)
+  var DS = "dq_gap", DSS = ["dq_gap", "dq_gap2"];   // dataset of v1 / v2
   // source measure -> its gap measure
   var PAIR = {
     inv_sf_rows: "inv_g_rows", inv_sf_val: "inv_g_val", inv_sf_qty: "inv_g_qty",
@@ -23,11 +23,12 @@
     po_sf_rows: "po_g_sf_rows", po_sf_val: "po_g_sf_val", po_sf_qty: "po_g_sf_qty",
     ven_sap_rows: "ven_g_sap_rows", ven_sf_rows: "ven_g_sf_rows",
     art_sap_rows: "art_g_sap_rows", art_sf_rows: "art_g_sf_rows", art_axc_rows: "art_g_axc_rows",
-    art_sf_var: "art_g_sf_var", art_axc_var: "art_g_axc_var"
+    art_sf_var: "art_g_sf_var", art_axc_var: "art_g_axc_var",
+    ms_qty: "ms_g_qty", ms_val: "ms_g_val", ms_rows: "ms_g_rows"
   };
   var OK = "dqgap-ok", BAD = "dqgap-bad";
 
-  function on() { return location.pathname.indexOf("/reports/dynamic/" + RID) === 0; }
+  function on() { return RIDS.some(function (r) { return location.pathname.indexOf("/reports/dynamic/" + r) === 0; }); }
 
   var st = document.createElement("style");
   st.textContent =
@@ -42,7 +43,7 @@
       var url = typeof input === "string" ? input : (input && input.url) || "";
       if (on() && /\/bi\/query(\?|$)/.test(url) && init && typeof init.body === "string" && init.body.indexOf(DS) >= 0) {
         var req = JSON.parse(init.body);
-        if (req.dataset === DS) {
+        if (DSS.indexOf(req.dataset) >= 0) {
           p.then(function (r) { return r.clone().json(); }).then(function (j) {
             var d = j && j.data;
             if (!d || !d.columns || !d.rows) return;
