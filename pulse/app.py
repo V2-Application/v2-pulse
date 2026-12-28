@@ -540,6 +540,17 @@ def cmdnav_js():
     return FileResponse(os.path.join(os.path.dirname(__file__), "cmdnav", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
+# the grid both commandant pages use
+@app.get("/commandant-nav/grid.js", include_in_schema=False)
+def cmdnav_grid_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "cmdnav", "grid.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/commandant-nav/grid.css", include_in_schema=False)
+def cmdnav_grid_css():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "cmdnav", "grid.css"), media_type="text/css", headers={"Cache-Control": "no-cache"})
+
+
 # Retail Ops > HO > T-CODE (cmdtcode.py): the T-CODE sheet of a territory, ?sheet=T2.
 @app.get("/commandant-tcode", include_in_schema=False)
 def cmdtcode_page():

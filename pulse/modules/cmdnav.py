@@ -6,14 +6,17 @@ navigation sheet, in cmdnav_sheets.json: change an owner there. The links are no
 the commandment's folder in the library, the four REPORT / GAP REPORT cells list the reports Pulse has for it, read from the live library
 tree on every call - a report filed later shows up with no change here. Gate: reports.view + the Retail Operations tree; a report the
 caller may not see in the library is not listed."""
+import io
 import json
 import os
 import re
 import uuid
+from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from .. import db
+from ..config import settings
 from ..iam.context import Ctx
 from ..web import require
 from . import reports as lib
@@ -112,6 +115,101 @@ def sheet_rows(sheet: str = "T1", ctx: Ctx = Depends(VIEW)):
         cur.execute("select code, kind, url from rpt.report where code = any(%s)", (codes,))
         urls = {r["code"]: lib.pulse_url(r["url"]) if r["kind"] == "link" and r["url"] else "/reports/view/%s" % r["code"] for r in cur.fetchall()}
     return {"sheet": sheet, "sheets": list(SHEETS), "title": SHEETS[sheet]["title"], "rows": build(sheet, folders, items, urls)}
+
+
+# The columns of the page (cmdnav/app.js), for the Excel file: key -> (group heading, heading, width, kind as in cmdnav/grid.js)
+XL_COLS = {"sn": ("", "S.NO.", 7, "n"), "dept": ("", "DEPT.", 9, "c"), "sub": ("", "SUB-DEPT", 13, "c"), "name": ("", "COMMANDMENTS", 38, "name"),
+           "folder": ("", "HL", 7, "f"), "report_one": ("REPORT", "ONE LINER", 12, "r"), "report_detail": ("REPORT", "DETAIL", 12, "r"),
+           "gap_one": ("GAP REPORT", "ONE LINER", 12, "r"), "gap_detail": ("GAP REPORT", "DETAIL", 12, "r"), "owner": ("", "OWNER", 26, "t"),
+           "co_owner": ("", "CO-OWNER", 26, "t"), "super_owner": ("", "SUPER OWNER", 22, "t")}
+
+
+def workbook(sheet, title, rows, cols, spec):
+    """spec: the page's columns (XL_COLS). The rows and columns shown on the page. A cell with one report links to it; with several, to its lines in the LINKS sheet."""
+    import openpyxl
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.hyperlink import Hyperlink
+    base = settings().canonical_url.rstrip("/")
+    side = Side(style="thin", color="C9D1DC")
+    box, fill, bold = Border(side, side, side, side), PatternFill("solid", fgColor="E8EDF3"), Font(bold=True)
+    link, mid = Font(color="2453D3", underline="single"), Alignment(horizontal="center", vertical="center")
+    wb = openpyxl.Workbook()
+    ws, ls = wb.active, wb.create_sheet("LINKS")
+    ws.title = sheet
+
+    def put(w, r, c, v, url=None, font=None, center=False):
+        x = w.cell(r, c, v)
+        if isinstance(v, str):
+            x.data_type = "s"   # a name that starts with = stays text
+        x.border = box
+        if url and url.startswith("#"):
+            x.hyperlink = Hyperlink(ref=x.coordinate, location=url[1:])
+        elif url:
+            x.hyperlink = base + url if url.startswith("/") else url
+        if url or font:
+            x.font = link if url else font
+        if center:
+            x.alignment = mid
+        return x
+
+    ws.cell(1, 1, "%s - %s" % (sheet, title)).font = Font(bold=True, size=14)
+    for n, k in enumerate(cols, 1):
+        group, head, width, _ = spec[k]
+        put(ws, 2, n, group or None, font=bold, center=True).fill = fill
+        put(ws, 3, n, head, font=bold, center=True).fill = fill
+        ws.column_dimensions[get_column_letter(n)].width = width
+    for g in dict.fromkeys(c[0] for c in spec.values() if c[0]):
+        at = [n for n, k in enumerate(cols, 1) if spec[k][0] == g]
+        if len(at) == 2:
+            ws.merge_cells(start_row=2, end_row=2, start_column=at[0], end_column=at[1])
+    main = next(k for k, c in spec.items() if c[3] == "name")
+    for n, (h, width) in enumerate([(spec[main][1], 45), ("COLUMN", 26), ("REPORT", 70)], 1):
+        put(ls, 1, n, h, font=bold).fill = fill
+        ls.column_dimensions[get_column_letter(n)].width = width
+    line = 2
+    for y, r in enumerate(rows, 4):
+        for n, k in enumerate(cols, 1):
+            v, kind = r[k], spec[k][3]
+            if kind == "f":
+                put(ws, y, n, "HL" if v else "-", v, center=True)
+            elif kind == "r":
+                put(ws, y, n, "HL (%d)" % len(v) if len(v) > 1 else "HL" if v else "-",
+                    "#LINKS!A%d" % line if len(v) > 1 else v[0]["url"] if v else None, center=True)
+                for x in v:
+                    put(ls, line, 1, r[main])
+                    put(ls, line, 2, " - ".join(x for x in spec[k][:2] if x))
+                    put(ls, line, 3, x["name"], x["url"])
+                    line += 1
+            else:
+                if kind == "d" and re.fullmatch(r"\d{4}-\d\d-\d\d", v or ""):
+                    v = date.fromisoformat(v)
+                x = put(ws, y, n, v, font=bold if kind == "name" else None, center=kind in ("n", "c", "d"))
+                if kind == "d":
+                    x.number_format = "dd-mm-yyyy"
+    ws.freeze_panes = ws.cell(4, cols.index(main) + 2 if main in cols else 1)
+    ws.auto_filter.ref = "A3:%s%d" % (get_column_letter(len(cols)), 3 + len(rows))
+    ls.freeze_panes = "A2"
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def export_file(data, rows, cols, spec, file):
+    """The Excel answer. data: what the page's API gives, rows: S.NO.s in the order shown, cols: the columns shown; empty = all."""
+    by = {str(r["sn"]): r for r in data["rows"]}
+    want = [by[x] for x in dict.fromkeys(rows.split(",")) if x in by] if rows else data["rows"]
+    keys = [k for k in spec if not cols or k in cols.split(",")]
+    if not want or not keys:
+        raise HTTPException(400, "Nothing to export.")
+    return Response(workbook(data["sheet"], data["title"], want, keys, spec), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": 'attachment; filename="%s_%s.xlsx"' % (data["sheet"], file)})
+
+
+@router.get("/export")
+def export(sheet: str = "T1", rows: str = "", cols: str = "", ctx: Ctx = Depends(VIEW)):
+    """Excel of the page as shown: same gate and same reports as the page."""
+    return export_file(sheet_rows(sheet, ctx), rows, cols, XL_COLS, "COMMANDANT_NAVIGATION_REPORT")
 
 
 # The commandments of the two sheets that had no folder in the library: added empty (user, 28-Dec-2026). (parent, name, right after)
