@@ -22,6 +22,16 @@
     "d6280c1e-e334-5ad2-9231-1bb744b36f3b": "b13",
     "d38917a0-4000-5175-b1fa-bc02b0b35249": "b14"
   };
+  // 28-Dec-2026: the 6 BD masters (BD > SUB DEPT > MASTER, deploy/add_bd_master_reports.sql): report id -> [code, tab label -> sheet]
+  var MASTERS = {
+    "55dd495b-90fc-5f5f-9ac7-092d2dec8885": ["b16", { "UPC STR": "pending", "OPENED STR": "done" }],
+    "c39891ae-72ad-5317-83df-1085a828501a": ["b17", { "VENDOR CODE PENDING": "pending", "VENDOR CODE MASTER": "done" }],
+    "25a23472-3fb5-52e0-b04e-ba17a5ad73fd": ["b18", { "REFUND PENDING": "pending", "AMOUNT RECEIVED": "done" }],
+    "cb501648-fc60-5785-b64f-9e33f0868435": ["b19", { "UPC STR": "pending", "OPENED STR": "done" }],
+    "8c940269-00d5-5534-a7d6-0f8abbccf301": ["b20", { "PENDING": "pending", "DONE": "done" }],
+    "c7ea830b-3fdf-554c-927b-031ab8edb038": ["b21", { "PENDING": "pending", "SITE CODE MASTER": "done" }]
+  };
+  for (var mk in MASTERS) GAPS[mk] = MASTERS[mk][0];
   var SHEETS = [["SITE WISE - SUMMARY REPORT", "site"], ["ALL ROUTING - DETAIL REPORT", "all"], ["ROUTING WISE - SUMMARY RPT (TOTAL)", "rout"],
     ["L DONE & C WIP SUMMARY", "lc"], ["PENDING ROUTING - DETAIL REPORT", "pend"], ["HANDOVER DONE TO PROJECT - RPT", "done"], ["WIP SUMMARY (NOT HANDED OVER)", "wip"]];
   var OK = {}, raf = 0;
@@ -42,8 +52,14 @@
     var cs = document.querySelectorAll("section.card"), gap = GAPS[rid()], m;
     for (var i = 0; i < cs.length; i++) {
       var h = cs[i].firstElementChild, t = String((cs[i].getAttribute("aria-label") || (h && h.textContent)) || "").replace(/\s+/g, " ").trim().toUpperCase();
+      if (gap && MASTERS[rid()]) {   // a master: the card title ends " - <portal tab label>"
+        var lb = MASTERS[rid()][1];
+        if (/ - SUMMARY$/.test(t)) return { card: cs[i], rpt: gap + "-summary" };
+        for (var l in lb) if (t.slice(-(l.length + 3)) === " - " + l) return { card: cs[i], rpt: gap + "-" + lb[l] };
+        continue;
+      }
       if (gap) {
-        if ((m = / - (SUMMARY|PENDING|DONE|CANCEL|REJECTED SITES)\b/.exec(t))) return { card: cs[i], rpt: gap + "-" + (m[1] === "REJECTED SITES" ? "cancel" : m[1].toLowerCase()) };
+        if ((m =/ - (SUMMARY|PENDING|DONE|CANCEL|REJECTED SITES)\b/.exec(t))) return { card: cs[i], rpt: gap + "-" + (m[1] === "REJECTED SITES" ? "cancel" : m[1].toLowerCase()) };
         continue;
       }
       for (var j = 0; j < SHEETS.length; j++) if (t.indexOf(SHEETS[j][0]) === 0) return { card: cs[i], rpt: SHEETS[j][1] };
