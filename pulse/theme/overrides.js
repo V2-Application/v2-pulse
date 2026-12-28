@@ -2254,7 +2254,7 @@
 (function () {
   var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final|mdm-rsa-all|mdm-rsa-all-gap|mdm-rsa-atr-all|mdm-rsa-gm|mdm-rsa-gm-gap|mdm-rsa-gm-atr)(\/|$)/, queued = false;
   var FOCUS = /^\/masters\/view\/(mdm-focus-(bm|sf|final)|mdm-rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr))(\/|$)/;   // FOCUSED MENU: the photo column is titled just "HL"
-  var VARHL = /^\/masters\/view\/mdm-pog-cmp-art-(stch|stch-old|vadd|facc)(\/|$)/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): HL = photo of the VARIANT article; no variant = generic
+  var VARHL = /^\/masters\/view\/mdm-pog-cmp-art-(stch|vadd|facc)(-old)?(\/|$)/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): HL = photo of the VARIANT article; no variant = generic
   function on() { return RX.test(location.pathname); }
   function css() {
     if (document.getElementById("fhl-css")) return;
@@ -5049,13 +5049,13 @@
   var NOM = ["mdm-nominated-article", "mdm-nom-art-gap", APM];   // NOMINATED ARTICLE REPORT + GAP REPORT (23-Dec user): MENS / LADIES / KIDS on its DIVISION column, no GM
   var GRD = /^bm-grid-(raw|compile|m-.+)$/;   // MJ TO ALL GRID masters + COMPILE MJ GRID (24-Dec user): MENS / LADIES / KIDS = DIVISION, GM = SEG GM (all GM divisions)
   var PRD = "bm-product-app";   // LOB TO MJ > APP PRODUCT MASTER (24-Dec user): MENS / LADIES / KIDS = DIV
-  var CMP = { NEW: "mdm-pog-cmp-art-stch", OLD: "mdm-pog-cmp-art-stch-old" };   // STCH ART MASTER (28-Dec user): NEW = MCs of today's SAP MC master, OLD = articles on the old MCs; one master each
-  function isCmp(c) { return c === CMP.NEW || c === CMP.OLD; }
+  var CMP = /^mdm-pog-cmp-art-(stch|vadd|facc)(-old)?$/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): NEW = MCs of today's SAP MC master, OLD = articles on the old MCs; one master each
+  function isCmp(c) { return CMP.test(c || ""); }
   var TABS = ["MENS", "LADIES", "KIDS", "GM"], queued = false, seen = null;
   function code() { var m = /^\/masters\/view\/([a-z0-9-]+)\/?$/.exec(location.pathname); return m && (GRD.test(m[1]) || isCmp(m[1]) || m[1] === PRD || APP.indexOf(m[1]) >= 0 || GM.indexOf(m[1]) >= 0 || NOM.indexOf(m[1]) >= 0) ? m[1] : null; }
   function filters() { try { var a = JSON.parse(new URLSearchParams(location.search).get("f") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function current(c) {   // null = no single tab (all divisions)
-    if (isCmp(c)) return c === CMP.OLD ? "OLD" : "NEW";
+    if (isCmp(c)) return /-old$/.test(c) ? "OLD" : "NEW";
     if (GM.indexOf(c) >= 0) return "GM";
     if (GRD.test(c)) {
       var one = function (col) { var g = filters().filter(function (x) { return x.col === col; }), w = g.length === 1 && (g[0].op === "eq" || g[0].op === "in") ? [].concat(g[0].value) : []; return w.length === 1 ? w[0] : null; };
@@ -5075,7 +5075,7 @@
   function url(c, v) {
     if (isCmp(c)) {   // same columns in both; only the SUB DIV pick is common, MJ-CAT / MC differ
       var cf = filters().filter(function (x) { return x.col === "SUB_DIV"; });
-      return "/masters/view/" + CMP[v] + (cf.length ? "?f=" + encodeURIComponent(JSON.stringify(cf)) : "");
+      return "/masters/view/" + c.replace(/-old$/, "") + (v === "OLD" ? "-old" : "") + (cf.length ? "?f=" + encodeURIComponent(JSON.stringify(cf)) : "");
     }
     if (c === PRD) {
       var pq = new URLSearchParams(location.search), pf = filters().filter(function (x) { return ["DIV", "SUB_DIV", "MAJ_CAT_CD", "MAJ_CAT_NM"].indexOf(x.col) < 0; });
