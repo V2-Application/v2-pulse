@@ -671,31 +671,34 @@ _SA_TOK = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|[A-Za-z_][A-Za-z0-9_$]
 _SA_ALIAS = re.compile(r"\bXA_[0-9A-F]{10}\b")
 
 
-def psum_sql(expr, parts):
+def psum_sql(expr, parts, fn="PSUM("):
     """14-Dec-2026 (V64150, DIV / SSN space vs sale contribution: "CONT%" = a row's share of its parent row): PSUM(x) in a
     column's SQL is the PARENT row's SUM(x), so SUM(x) / NULLIF(PSUM(x), 0) is the share of the parent. It is rewritten per
     query as the window SUM(SUM(x)) OVER (PARTITION BY <the parent's keys>): the tree's nodes query partitions by GROUPING()
     (children vs the node's own total), the rollup's level d by its first d-1 keys, everything else (detail rows, totals,
-    the grand total) over the whole query (OVER ()). parts: a list of SQL expressions, a single one, or None."""
-    if "PSUM(" not in (expr or "").upper():
+    the grand total) over the whole query (OVER ()). parts: a list of SQL expressions, a single one, or None.
+    28-Dec-2026: GPSUM(x) = the same within a smaller whole on the detail rows (Explorer._psum_row); everywhere else it is PSUM."""
+    if fn == "PSUM(":
+        expr = re.sub(r"\bGPSUM\(", "PSUM(", expr or "", flags=re.I) if expr else expr
+    if fn not in (expr or "").upper():
         return expr
     if isinstance(parts, str):
         parts = [parts]
     over = f"OVER (PARTITION BY {', '.join(parts)})" if parts else "OVER ()"
     out, i, up = [], 0, expr.upper()
     while True:
-        j = up.find("PSUM(", i)
+        j = up.find(fn, i)
         while j > 0 and (up[j - 1].isalnum() or up[j - 1] == "_"):
-            j = up.find("PSUM(", j + 1)
+            j = up.find(fn, j + 1)
         if j < 0:
             out.append(expr[i:])
             return "".join(out)
-        k, depth = j + 5, 1
+        k, depth = j + len(fn), 1
         while k < len(expr) and depth:
             depth += {"(": 1, ")": -1}.get(expr[k], 0)
             k += 1
         out.append(expr[i:j])
-        out.append(f"SUM(SUM({expr[j + 5:k - 1]})) {over}")
+        out.append(f"SUM(SUM({expr[j + len(fn):k - 1]})) {over}")
         i = k
 
 
@@ -1243,6 +1246,11 @@ class Explorer:
                 out.append(k)
         return out
 
+    def _psum_row(self, t, grain):
+        """PSUM of a detail row = within the psum_rows columns; GPSUM (28-Dec-2026, opt-in) = within the psum_inner ones."""
+        t = psum_sql(t, [c for c in getattr(self, "psum_inner", None) or self.psum_rows if c in grain], "GPSUM(")
+        return psum_sql(t, [c for c in self.psum_rows if c in grain])
+
     def _rows_sql(self, req, m):
         cat = m["cat"]
         dims = self.detail_dims(cat)
@@ -1264,7 +1272,7 @@ class Explorer:
             dims = [d for d in self.lead_dims if d[0] in cat["cols"] and d[0] not in grain] + dims
             dsel = ", ".join(grain + [f"MAX({c}) AS {c}" for c, _l in dims if c not in grain])
             if getattr(self, "psum_gby", False):   # 28-Dec-2026, opt-in (ST-GRID-REPORT): PSUM within the psum_rows columns grouped by
-                sel = [psum_sql(t, [c for c in self.psum_rows if c in grain]) for t in self._measure_sql(cat, getattr(req, "cols", None), raw=True)[0]]
+                sel = [self._psum_row(t, grain) for t in self._measure_sql(cat, getattr(req, "cols", None), raw=True)[0]]
             sel = ref_tr.one_key(sel, m, grain)
             if self.weigh:
                 inner = f"SELECT {dsel}, {', '.join(self._wsel(sel))} FROM {self._wsrc(m, keys, grain, where)} GROUP BY {', '.join(grain)}"
@@ -1279,7 +1287,7 @@ class Explorer:
             sel = ref_tr.one_key(sel, m, grain, [c for c, _l in dims])
             pr = [c for c in (getattr(self, "psum_rows", None) or []) if c in grain]
             if pr:   # PSUM on the flat rows: the share within these grain columns (e.g. the store), not the whole report
-                sel = [psum_sql(t, pr) for t in self._measure_sql(cat, getattr(req, "cols", None), raw=True)[0]]
+                sel = [self._psum_row(t, grain) for t in self._measure_sql(cat, getattr(req, "cols", None), raw=True)[0]]
                 sel = ref_tr.one_key(sel, m, grain, [c for c, _l in dims])
             inner = f"SELECT {dsel}, {', '.join(sel)} FROM {self.src_for(m, keys)}{where} GROUP BY {', '.join(grain)}"
         calc = _calc_terms(getattr(req, "calcs", None), keys)
@@ -1952,6 +1960,8 @@ class Explorer:
             m = ex._ready()
             cat = m["cat"]
             sel, keys = ex._measure_sql(cat, req.cols)
+            # 28-Dec-2026, opt-in "total_sql" of a column: its SQL on TOTAL / SUB TOTAL (ST-GRID-REPORT's CONTB%: 100% for each SEG)
+            sel = [f'{cat["byId"][k]["total_sql"]} AS "{k}"' if cat["byId"].get(k, {}).get("total_sql") else t for t, k in zip(sel, keys)]
             calc = _calc_terms(req.calcs, keys)
             src = ex.src_for(m, keys)
 

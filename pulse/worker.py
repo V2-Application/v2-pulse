@@ -276,6 +276,8 @@ def main():
     audit.access_log.start()
     with db.tx() as cur:
         seed.run(cur)
+        # 28-Dec-2026: a copy that this restart (a deployment) cut short goes on now, not at the next round ten minutes later
+        cur.execute("update ops.job set next_run_at = now() where code = 'mis_fast_copy' and enabled and schedule <> 'manual'")
     print("V2Pulse worker on %s, polling every %ds" % (HOST, settings().worker_poll_seconds), flush=True)
     while True:
         try:

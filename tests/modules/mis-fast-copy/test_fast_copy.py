@@ -26,7 +26,8 @@ def no_database(monkeypatch):
     monkeypatch.setattr(store, "heartbeat", lambda *a: None)
     monkeypatch.setattr(store, "requests", lambda: set())
     monkeypatch.setattr(store, "deletes", lambda: set())
-    monkeypatch.setattr(store, "take_request", lambda n: False)
+    monkeypatch.setattr(store, "requested", lambda n: None)
+    monkeypatch.setattr(store, "unstick", lambda: None)
     return said
 
 
@@ -393,6 +394,12 @@ def test_a_page_in_two_steps_is_the_page(grid, order, off):
     assert rows == full.fetchall() and rows[0][-1] == 165
 
 
+def test_shares_of_a_larger_and_a_smaller_whole_in_one_page(grid):
+    q = GQ.format("Q DESC, S, G, V", 7).replace("AS P FROM", "AS P, SUM(SUM(Q)) OVER (PARTITION BY S) AS W FROM")
+    assert fc._page(grid.cursor(), q, [100], {"page": (["S", "G", "V"], ["S"])})[1] == grid.execute(q, [100]).fetchall()
+    assert fc._page(grid.cursor(), q, [100], GSPEC) is None                                # W needs more than the S x G groups
+
+
 def test_other_queries_are_run_as_they_are(grid):
     q = GQ.format("S, G, V", 0)
     c = grid.cursor()
@@ -409,3 +416,64 @@ def test_a_report_without_a_table_goes_by_the_tables_it_reads():
     read = lambda sql, p: (asked.append(p), ([], [("R.A", "v1", 5, "BASE TABLE")]))[1]   # noqa: E731
     assert fc.signature(read, next(iter(fc.VIRTUAL)), ["V2RETAIL.R.A"]) == ({"R.A": "v1"}, 5) and asked == [["R", "A"]]
     assert fc._ist("2026-12-27 21:05:09.425 -0800|SIZE,CLR") == "28-Dec 10:35 IST"
+
+
+# ── a restart of the server in the middle of a copy (28-Dec-2026) ──
+class Cursor:
+    """A Snowflake cursor whose result comes in parts; `stop` = the part at which the server is restarted."""
+    def __init__(self, stop=None):
+        self.asked, self.stop = [], stop
+
+    def execute(self, sql):
+        self.asked.append(sql)
+
+    def get_result_batches(self):
+        pa = pytest.importorskip("pyarrow")
+
+        def part(i):
+            if i == self.stop:
+                raise KeyboardInterrupt
+            return types.SimpleNamespace(to_arrow=lambda: pa.table({"A": list(range(i * 10, i * 10 + 10))}))
+        return [types.SimpleNamespace(to_arrow=lambda i=i: part(i).to_arrow()) for i in range(4)]
+
+
+@pytest.fixture
+def quiet(monkeypatch):
+    monkeypatch.setattr(fc, "_say", lambda *a: None)
+
+
+def test_a_finished_download_is_used_again_after_a_restart(quiet, tmp_path):
+    f, cur = tmp_path / "main", Cursor()
+    assert fc._download(cur, "SELECT 1", f, "T", key="v1") == 40 == fc._download(cur, "SELECT 1", f, "T", key="v1") and len(cur.asked) == 1
+    fc._download(cur, "SELECT 1", f, "T", key="v2")          # the table has changed
+    fc._download(cur, "SELECT 2", f, "T", key="v2")          # other columns
+    assert len(cur.asked) == 3
+    next(f.glob("*.parquet")).unlink()                        # a part is missing
+    fc._download(cur, "SELECT 2", f, "T", key="v2")
+    assert len(cur.asked) == 4 and len(list(f.glob("*.parquet"))) == 4
+
+
+def test_an_unfinished_download_starts_again(quiet, tmp_path):
+    f, cur = tmp_path / "main", Cursor()
+    with pytest.raises(KeyboardInterrupt):
+        fc._download(Cursor(stop=2), "SELECT 1", f, "T", key="v1")
+    assert not (f / "done.json").exists()
+    assert fc._download(cur, "SELECT 1", f, "T", key="v1") == 40 and len(cur.asked) == 1 and len(list(f.glob("*.parquet"))) == 4
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_the_request_stays_until_the_copy_is_over(monkeypatch, fails):
+    from pulse.modules import mis_sf_table as sft
+    seen = []
+
+    def build(*a, force):
+        seen.append(("build", force))
+        if fails:
+            raise RuntimeError("no")
+        return {}
+    monkeypatch.setattr(sft, "explorer", lambda n: None)
+    monkeypatch.setattr(fc, "build", build)
+    monkeypatch.setattr(store, "requested", lambda n: "15:08")
+    monkeypatch.setattr(store, "request_done", lambda n, at: seen.append(("done", at)))
+    fc._one("V2RETAIL.R.T")
+    assert seen == [("build", True), ("done", "15:08")]       # a failed one too: it must not be tried without end
