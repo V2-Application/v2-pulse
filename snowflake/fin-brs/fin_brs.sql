@@ -17,58 +17,69 @@ create table if not exists V2RETAIL.GOLD.FIN_BRS_LINE (
     CLEARING_DOC varchar, BANK_DATE date, POST_TO_MAIN varchar, BANK_REF_NO varchar, LOADED_AT timestamp_ntz)
   comment = 'Dhyanu: V2Pulse BRS - lines of each BRS section (S1-S4, MEMO_IN, MEMO_OUT) per run; loaded by fin_brs_pulse.py';;
 
--- Main statement: one row per BRS line, in the BRS order.
-create or replace view V2RETAIL.PULSE.V_FIN_BRS_STATEMENT copy grants as
-select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 1 LINE_NO, 'Balance as per Bank Statement' PARTICULAR, null::number ITEMS, (BANK_BAL)::number(18,2) AMOUNT from V2RETAIL.GOLD.FIN_BRS_RUN
+-- 28-Dec-2026 (PNB added): base views over both banks; each bank's PULSE views filter one bank, so each report's
+-- latest-date default is that bank's own latest BRS. Statement labels come from the BRS file (STATEMENT lines), so each
+-- bank shows its own SAP G/L numbers (BOM 171/172/174, PNB 131/132/133).
+create or replace view V2RETAIL.GOLD.V_FIN_BRS_STATEMENT_BASE as
+select r.BANK_ACCOUNT, r.BANK_NAME, r.AS_ON, r.RUN_AT, r.REQUESTED_BY, r.LOADED_AT, l.LINE_NO, l.NAME PARTICULAR,
+       case l.LINE_NO when 2 then r.S1_CNT when 3 then r.S2_CNT when 4 then r.S3_CNT when 5 then r.S4_CNT end::number ITEMS,
+       l.AMOUNT
+  from V2RETAIL.GOLD.FIN_BRS_RUN r
+  join V2RETAIL.GOLD.FIN_BRS_LINE l on l.RUN_ID = r.RUN_ID and l.SECTION = 'STATEMENT'
 union all
-select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 2 LINE_NO, 'Less: Credit received but entry not yet done in books' PARTICULAR, S1_CNT::number ITEMS, (S1_AMT)::number(18,2) AMOUNT from V2RETAIL.GOLD.FIN_BRS_RUN
+select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 13,
+       'Memo: credited by bank, in SAP incoming G/L, not yet in main (not part of BRS)', MEMO_IN_CNT, MEMO_IN_AMT
+  from V2RETAIL.GOLD.FIN_BRS_RUN
 union all
-select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 3 LINE_NO, 'Add: Amount debited by Bank entry pending in books' PARTICULAR, S2_CNT::number ITEMS, (S2_AMT)::number(18,2) AMOUNT from V2RETAIL.GOLD.FIN_BRS_RUN
-union all
-select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 4 LINE_NO, 'Add: Cheques deposited but not yet credited by Bank' PARTICULAR, S3_CNT::number ITEMS, (S3_AMT)::number(18,2) AMOUNT from V2RETAIL.GOLD.FIN_BRS_RUN
-union all
-select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 5 LINE_NO, 'Less: Cheques Issued but not yet presented for payment' PARTICULAR, S4_CNT::number ITEMS, (S4_AMT)::number(18,2) AMOUNT from V2RETAIL.GOLD.FIN_BRS_RUN
-union all
-select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 6 LINE_NO, 'Balance as per books' PARTICULAR, null::number ITEMS, (BOOKS_BAL)::number(18,2) AMOUNT from V2RETAIL.GOLD.FIN_BRS_RUN
-union all
-select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 7 LINE_NO, 'Transactions as per SAP (In-coming)_2330000174' PARTICULAR, null::number ITEMS, (SAP_IN)::number(18,2) AMOUNT from V2RETAIL.GOLD.FIN_BRS_RUN
-union all
-select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 8 LINE_NO, 'Transactions as per SAP (Out-going)_2330000172' PARTICULAR, null::number ITEMS, (SAP_OUT)::number(18,2) AMOUNT from V2RETAIL.GOLD.FIN_BRS_RUN
-union all
-select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 9 LINE_NO, 'Transactions as per SAP (Main)_15202741/2330000171' PARTICULAR, null::number ITEMS, (SAP_MAIN)::number(18,2) AMOUNT from V2RETAIL.GOLD.FIN_BRS_RUN
-union all
-select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 10 LINE_NO, 'Net Balance as per SAP' PARTICULAR, null::number ITEMS, (SAP_NET)::number(18,2) AMOUNT from V2RETAIL.GOLD.FIN_BRS_RUN
-union all
-select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 11 LINE_NO, 'Difference (books - SAP)' PARTICULAR, null::number ITEMS, (DIFFERENCE)::number(18,2) AMOUNT from V2RETAIL.GOLD.FIN_BRS_RUN
-union all
-select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 12 LINE_NO, 'Memo: credited by bank, in SAP incoming 2330000174, not yet in main (not part of BRS)' PARTICULAR, MEMO_IN_CNT::number ITEMS, (MEMO_IN_AMT)::number(18,2) AMOUNT from V2RETAIL.GOLD.FIN_BRS_RUN
-union all
-select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 13 LINE_NO, 'Memo: debited by bank, in SAP outgoing 2330000172, not yet in main (not part of BRS)' PARTICULAR, MEMO_OUT_CNT::number ITEMS, (MEMO_OUT_AMT)::number(18,2) AMOUNT from V2RETAIL.GOLD.FIN_BRS_RUN;;
+select BANK_ACCOUNT, BANK_NAME, AS_ON, RUN_AT, REQUESTED_BY, LOADED_AT, 14,
+       'Memo: debited by bank, in SAP outgoing G/L, not yet in main (not part of BRS)', MEMO_OUT_CNT, MEMO_OUT_AMT
+  from V2RETAIL.GOLD.FIN_BRS_RUN;;
+create or replace view V2RETAIL.GOLD.V_FIN_BRS_LINE_BASE as
+select BANK_ACCOUNT, AS_ON, SECTION, LINE_NO, NAME, TXN_DATE, REF_NO, AMOUNT, REMARKS, CLEARING_DATE, DOC_NO, BANK_LINE,
+       CLEARING_DOC, datediff(day, TXN_DATE, AS_ON) AGE_DAYS,
+       case when datediff(day, TXN_DATE, AS_ON) <= 7 then '1. 0-7 DAYS' when datediff(day, TXN_DATE, AS_ON) <= 30 then '2. 8-30 DAYS'
+            when datediff(day, TXN_DATE, AS_ON) <= 90 then '3. 31-90 DAYS' else '4. ABOVE 90 DAYS' end AGE_BUCKET, LOADED_AT
+  from V2RETAIL.GOLD.FIN_BRS_LINE where SECTION in ('S1', 'S2', 'S3', 'S4');;
 
+-- BOM-7601
+create or replace view V2RETAIL.PULSE.V_FIN_BRS_STATEMENT copy grants as
+select * from V2RETAIL.GOLD.V_FIN_BRS_STATEMENT_BASE where BANK_ACCOUNT = 'BOM-7601';;
 create or replace view V2RETAIL.PULSE.V_FIN_BRS_S1 copy grants as
-select BANK_ACCOUNT, AS_ON, LINE_NO, NAME, TXN_DATE, REF_NO, AMOUNT, REMARKS, datediff(day, TXN_DATE, AS_ON) AGE_DAYS,
-       case when datediff(day, TXN_DATE, AS_ON) <= 7 then '1. 0-7 DAYS' when datediff(day, TXN_DATE, AS_ON) <= 30 then '2. 8-30 DAYS'
-            when datediff(day, TXN_DATE, AS_ON) <= 90 then '3. 31-90 DAYS' else '4. ABOVE 90 DAYS' end AGE_BUCKET, LOADED_AT
-  from V2RETAIL.GOLD.FIN_BRS_LINE where SECTION = 'S1';;
+select BANK_ACCOUNT, AS_ON, LINE_NO, NAME, TXN_DATE, REF_NO, AMOUNT, REMARKS, AGE_DAYS, AGE_BUCKET, LOADED_AT
+  from V2RETAIL.GOLD.V_FIN_BRS_LINE_BASE where BANK_ACCOUNT = 'BOM-7601' and SECTION = 'S1';;
 create or replace view V2RETAIL.PULSE.V_FIN_BRS_S2 copy grants as
-select BANK_ACCOUNT, AS_ON, LINE_NO, NAME, TXN_DATE, REF_NO, AMOUNT, REMARKS, datediff(day, TXN_DATE, AS_ON) AGE_DAYS,
-       case when datediff(day, TXN_DATE, AS_ON) <= 7 then '1. 0-7 DAYS' when datediff(day, TXN_DATE, AS_ON) <= 30 then '2. 8-30 DAYS'
-            when datediff(day, TXN_DATE, AS_ON) <= 90 then '3. 31-90 DAYS' else '4. ABOVE 90 DAYS' end AGE_BUCKET, LOADED_AT
-  from V2RETAIL.GOLD.FIN_BRS_LINE where SECTION = 'S2';;
+select BANK_ACCOUNT, AS_ON, LINE_NO, NAME, TXN_DATE, REF_NO, AMOUNT, REMARKS, AGE_DAYS, AGE_BUCKET, LOADED_AT
+  from V2RETAIL.GOLD.V_FIN_BRS_LINE_BASE where BANK_ACCOUNT = 'BOM-7601' and SECTION = 'S2';;
 create or replace view V2RETAIL.PULSE.V_FIN_BRS_S3 copy grants as
-select BANK_ACCOUNT, AS_ON, LINE_NO, NAME, TXN_DATE, REF_NO, AMOUNT, CLEARING_DATE, datediff(day, TXN_DATE, AS_ON) AGE_DAYS,
-       case when datediff(day, TXN_DATE, AS_ON) <= 7 then '1. 0-7 DAYS' when datediff(day, TXN_DATE, AS_ON) <= 30 then '2. 8-30 DAYS'
-            when datediff(day, TXN_DATE, AS_ON) <= 90 then '3. 31-90 DAYS' else '4. ABOVE 90 DAYS' end AGE_BUCKET, LOADED_AT
-  from V2RETAIL.GOLD.FIN_BRS_LINE where SECTION = 'S3';;
+select BANK_ACCOUNT, AS_ON, LINE_NO, NAME, TXN_DATE, REF_NO, AMOUNT, CLEARING_DATE, AGE_DAYS, AGE_BUCKET, LOADED_AT
+  from V2RETAIL.GOLD.V_FIN_BRS_LINE_BASE where BANK_ACCOUNT = 'BOM-7601' and SECTION = 'S3';;
 create or replace view V2RETAIL.PULSE.V_FIN_BRS_S4 copy grants as
-select BANK_ACCOUNT, AS_ON, LINE_NO, NAME, TXN_DATE, REF_NO, AMOUNT, DOC_NO, BANK_LINE, CLEARING_DOC,
-       datediff(day, TXN_DATE, AS_ON) AGE_DAYS,
-       case when datediff(day, TXN_DATE, AS_ON) <= 7 then '1. 0-7 DAYS' when datediff(day, TXN_DATE, AS_ON) <= 30 then '2. 8-30 DAYS'
-            when datediff(day, TXN_DATE, AS_ON) <= 90 then '3. 31-90 DAYS' else '4. ABOVE 90 DAYS' end AGE_BUCKET, LOADED_AT
-  from V2RETAIL.GOLD.FIN_BRS_LINE where SECTION = 'S4';;
+select BANK_ACCOUNT, AS_ON, LINE_NO, NAME, TXN_DATE, REF_NO, AMOUNT, DOC_NO, BANK_LINE, CLEARING_DOC, AGE_DAYS, AGE_BUCKET, LOADED_AT
+  from V2RETAIL.GOLD.V_FIN_BRS_LINE_BASE where BANK_ACCOUNT = 'BOM-7601' and SECTION = 'S4';;
+
+-- PNB-0252
+create or replace view V2RETAIL.PULSE.V_FIN_BRS_PNB_STATEMENT copy grants as
+select * from V2RETAIL.GOLD.V_FIN_BRS_STATEMENT_BASE where BANK_ACCOUNT = 'PNB-0252';;
+create or replace view V2RETAIL.PULSE.V_FIN_BRS_PNB_S1 copy grants as
+select BANK_ACCOUNT, AS_ON, LINE_NO, NAME, TXN_DATE, REF_NO, AMOUNT, REMARKS, AGE_DAYS, AGE_BUCKET, LOADED_AT
+  from V2RETAIL.GOLD.V_FIN_BRS_LINE_BASE where BANK_ACCOUNT = 'PNB-0252' and SECTION = 'S1';;
+create or replace view V2RETAIL.PULSE.V_FIN_BRS_PNB_S2 copy grants as
+select BANK_ACCOUNT, AS_ON, LINE_NO, NAME, TXN_DATE, REF_NO, AMOUNT, REMARKS, AGE_DAYS, AGE_BUCKET, LOADED_AT
+  from V2RETAIL.GOLD.V_FIN_BRS_LINE_BASE where BANK_ACCOUNT = 'PNB-0252' and SECTION = 'S2';;
+create or replace view V2RETAIL.PULSE.V_FIN_BRS_PNB_S3 copy grants as
+select BANK_ACCOUNT, AS_ON, LINE_NO, NAME, TXN_DATE, REF_NO, AMOUNT, CLEARING_DATE, AGE_DAYS, AGE_BUCKET, LOADED_AT
+  from V2RETAIL.GOLD.V_FIN_BRS_LINE_BASE where BANK_ACCOUNT = 'PNB-0252' and SECTION = 'S3';;
+create or replace view V2RETAIL.PULSE.V_FIN_BRS_PNB_S4 copy grants as
+select BANK_ACCOUNT, AS_ON, LINE_NO, NAME, TXN_DATE, REF_NO, AMOUNT, DOC_NO, BANK_LINE, CLEARING_DOC, AGE_DAYS, AGE_BUCKET, LOADED_AT
+  from V2RETAIL.GOLD.V_FIN_BRS_LINE_BASE where BANK_ACCOUNT = 'PNB-0252' and SECTION = 'S4';;
 
 grant select on view V2RETAIL.PULSE.V_FIN_BRS_STATEMENT to role PULSE_SVC_ROLE;;
 grant select on view V2RETAIL.PULSE.V_FIN_BRS_S1 to role PULSE_SVC_ROLE;;
 grant select on view V2RETAIL.PULSE.V_FIN_BRS_S2 to role PULSE_SVC_ROLE;;
 grant select on view V2RETAIL.PULSE.V_FIN_BRS_S3 to role PULSE_SVC_ROLE;;
-grant select on view V2RETAIL.PULSE.V_FIN_BRS_S4 to role PULSE_SVC_ROLE
+grant select on view V2RETAIL.PULSE.V_FIN_BRS_S4 to role PULSE_SVC_ROLE;;
+grant select on view V2RETAIL.PULSE.V_FIN_BRS_PNB_STATEMENT to role PULSE_SVC_ROLE;;
+grant select on view V2RETAIL.PULSE.V_FIN_BRS_PNB_S1 to role PULSE_SVC_ROLE;;
+grant select on view V2RETAIL.PULSE.V_FIN_BRS_PNB_S2 to role PULSE_SVC_ROLE;;
+grant select on view V2RETAIL.PULSE.V_FIN_BRS_PNB_S3 to role PULSE_SVC_ROLE;;
+grant select on view V2RETAIL.PULSE.V_FIN_BRS_PNB_S4 to role PULSE_SVC_ROLE

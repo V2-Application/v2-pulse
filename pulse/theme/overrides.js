@@ -248,7 +248,17 @@
                    [R + "5975aa64-5f1f-4c6a-b83d-d3a310ea74bd", R + "4a38b001-7671-4fdf-8279-d157ed503ff5"],   // CASH SALES NOT POSTED -> 1.2-CASHIER WISE-CASH-RPT
                    [R + "f072b675-780e-4dbe-930d-92d1d820905b", R + "a73d5d6f-0c75-42e1-b0ca-ff6416122bb4"],   // 1.5-ST-WISE-MOP-WISE-RPT - GAPS ONLY -> 1.5
                    [R + "06a53ea8-feb9-4627-8bcd-e2d26474ce08", R + "e58f4eb1-9083-4333-abb2-95d75ed8d4ef"],   // 3.1-AXAPTA VS SAP-SALE-RPT - GAPS ONLY -> 3.1
-                   [R + "9d6425a2-8e50-4870-9bcb-faa917464c83", R + "bd429392-d7f3-40de-92f2-c6670dd1de68"]];  // 3.2-MOP VS SAP-SALE-RPT - GAPS ONLY -> 3.2
+                   [R + "9d6425a2-8e50-4870-9bcb-faa917464c83", R + "bd429392-d7f3-40de-92f2-c6670dd1de68"],   // 3.2-MOP VS SAP-SALE-RPT - GAPS ONLY -> 3.2
+                   // 28-Dec-2026 (user: "have the brs gap report against the brs ..."), Finance > REVENUE: each bank's 4 BRS
+                   // gap reports beside its BANK RECONCILIATION STATEMENT
+                   [R + "6ef0be2c-4ae2-4505-afc1-4fb2aceb5b08", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S1 -> BRS BOM-7601
+                   [R + "5c8c0ccb-219a-40b7-a514-a7a0f849f6af", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S2 -> BRS BOM-7601
+                   [R + "1b7b2f76-8773-490c-9adb-a3837a44e40c", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S3 -> BRS BOM-7601
+                   [R + "3e720e77-18a6-4349-b9a2-7e6ae947c375", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S4 -> BRS BOM-7601
+                   [R + "25c2ac76-8f14-4eb7-9c10-7c8e02b78293", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"],   // BRS PNB-0252 GAP S1 -> BRS PNB-0252
+                   [R + "224253ad-0fef-46fe-9ce1-bbf03bd46d66", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"],   // BRS PNB-0252 GAP S2 -> BRS PNB-0252
+                   [R + "53c7a718-c9cd-44d3-874d-e4e51f46b113", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"],   // BRS PNB-0252 GAP S3 -> BRS PNB-0252
+                   [R + "d04b2a61-c974-4843-b8ed-21fdbdb4d620", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"]];  // BRS PNB-0252 GAP S4 -> BRS PNB-0252
   // The plain layout as rows when a GAP_PAIRS gap report and its report are both in view: every column keeps its order
   // packed from the top, a paired gap item moves to its report's row (several stack there) and the other items of its
   // column fill the rows whose cell is still empty. Returns per column one list of items per row, or null when no pair
@@ -2254,7 +2264,7 @@
 (function () {
   var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final|mdm-rsa-all|mdm-rsa-all-gap|mdm-rsa-atr-all|mdm-rsa-gm|mdm-rsa-gm-gap|mdm-rsa-gm-atr)(\/|$)/, queued = false;
   var FOCUS = /^\/masters\/view\/(mdm-focus-(bm|sf|final)|mdm-rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr))(\/|$)/;   // FOCUSED MENU: the photo column is titled just "HL"
-  var VARHL = /^\/masters\/view\/mdm-pog-cmp-art-(stch|vadd|facc)(\/|$)/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): HL = photo of the VARIANT article; no variant = generic
+  var VARHL = /^\/masters\/view\/mdm-pog-cmp-art-(stch|vadd|facc)(-old)?(\/|$)/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): HL = photo of the VARIANT article; no variant = generic
   function on() { return RX.test(location.pathname); }
   function css() {
     if (document.getElementById("fhl-css")) return;
@@ -5049,10 +5059,13 @@
   var NOM = ["mdm-nominated-article", "mdm-nom-art-gap", APM];   // NOMINATED ARTICLE REPORT + GAP REPORT (23-Dec user): MENS / LADIES / KIDS on its DIVISION column, no GM
   var GRD = /^bm-grid-(raw|compile|m-.+)$/;   // MJ TO ALL GRID masters + COMPILE MJ GRID (24-Dec user): MENS / LADIES / KIDS = DIVISION, GM = SEG GM (all GM divisions)
   var PRD = "bm-product-app";   // LOB TO MJ > APP PRODUCT MASTER (24-Dec user): MENS / LADIES / KIDS = DIV
+  var CMP = /^mdm-pog-cmp-art-(stch|vadd|facc)(-old)?$/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): NEW = MCs of today's SAP MC master, OLD = articles on the old MCs; one master each
+  function isCmp(c) { return CMP.test(c || ""); }
   var TABS = ["MENS", "LADIES", "KIDS", "GM"], queued = false, seen = null;
-  function code() { var m = /^\/masters\/view\/([a-z0-9-]+)\/?$/.exec(location.pathname); return m && (GRD.test(m[1]) || m[1] === PRD || APP.indexOf(m[1]) >= 0 || GM.indexOf(m[1]) >= 0 || NOM.indexOf(m[1]) >= 0) ? m[1] : null; }
+  function code() { var m = /^\/masters\/view\/([a-z0-9-]+)\/?$/.exec(location.pathname); return m && (GRD.test(m[1]) || isCmp(m[1]) || m[1] === PRD || APP.indexOf(m[1]) >= 0 || GM.indexOf(m[1]) >= 0 || NOM.indexOf(m[1]) >= 0) ? m[1] : null; }
   function filters() { try { var a = JSON.parse(new URLSearchParams(location.search).get("f") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function current(c) {   // null = no single tab (all divisions)
+    if (isCmp(c)) return /-old$/.test(c) ? "OLD" : "NEW";
     if (GM.indexOf(c) >= 0) return "GM";
     if (GRD.test(c)) {
       var one = function (col) { var g = filters().filter(function (x) { return x.col === col; }), w = g.length === 1 && (g[0].op === "eq" || g[0].op === "in") ? [].concat(g[0].value) : []; return w.length === 1 ? w[0] : null; };
@@ -5070,6 +5083,10 @@
     return TABS.indexOf(v) >= 0 ? v : null;
   }
   function url(c, v) {
+    if (isCmp(c)) {   // same columns in both; only the SUB DIV pick is common, MJ-CAT / MC differ
+      var cf = filters().filter(function (x) { return x.col === "SUB_DIV"; });
+      return "/masters/view/" + c.replace(/-old$/, "") + (v === "OLD" ? "-old" : "") + (cf.length ? "?f=" + encodeURIComponent(JSON.stringify(cf)) : "");
+    }
     if (c === PRD) {
       var pq = new URLSearchParams(location.search), pf = filters().filter(function (x) { return ["DIV", "SUB_DIV", "MAJ_CAT_CD", "MAJ_CAT_NM"].indexOf(x.col) < 0; });
       pf.push({ col: "DIV", op: "eq", value: v });
@@ -5108,7 +5125,7 @@
     document.head.appendChild(st);
   }
   function latestFirst(c) {   // true = address changed, the page reloads the rows
-    if (!c || NOM.indexOf(c) >= 0 || GRD.test(c) || c === PRD) { seen = null; return false; }
+    if (!c || NOM.indexOf(c) >= 0 || GRD.test(c) || isCmp(c) || c === PRD) { seen = null; return false; }
     var first = !seen, p = new URLSearchParams(location.search), s = p.get("sort"), tab = p.get("tab");
     if (tab && tab !== "data") return false;
     seen = c;
@@ -5130,12 +5147,12 @@
     var mtf = old && old.querySelector(".mtf");   // TIME / PRODUCT HIERARCHY (section 16) moves into the new row
     if (old) old.remove();
     var d = document.createElement("div"), cur = current(c);
-    d.className = "rsatab"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", "Division");
+    d.className = "rsatab"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", isCmp(c) ? "New / old articles" : "Division");
     var nom = NOM.indexOf(c) >= 0;
-    TABS.forEach(function (v) {
+    (isCmp(c) ? ["NEW", "OLD"] : TABS).forEach(function (v) {
       if ((nom || c === PRD) && v === "GM") return;
       var a = document.createElement("a");
-      a.href = url(c, v); a.textContent = v; a.title = GRD.test(c) ? v + " - major category grid" : c === PRD ? v + " - product master" : c === APM ? v + " - apparel articles" : nom ? v + " - nominated articles" : v + (v === "KIDS" ? " - variant articles" : " - generic articles"); a.setAttribute("data-rsatab", v);
+      a.href = url(c, v); a.textContent = v; a.title = isCmp(c) ? (v === "OLD" ? "Articles on the old MCs" : "Articles on the new MCs") : GRD.test(c) ? v + " - major category grid" : c === PRD ? v + " - product master" : c === APM ? v + " - apparel articles" : nom ? v + " - nominated articles" : v + (v === "KIDS" ? " - variant articles" : " - generic articles"); a.setAttribute("data-rsatab", v);
       if (cur === v) a.setAttribute("aria-current", "true");
       d.appendChild(a);
     });
