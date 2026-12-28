@@ -11,7 +11,7 @@
 --
 -- 1. Dataset fin_grc_pi_pending (created, or its fields refreshed).
 -- 2. Library report GRC DONE BUT PI PENDING (created once; its pages refreshed on a re-run).
--- * No folder link yet: the user names the path; a later migration adds it. Safe to re-run.
+-- 3. Linked in FINANCE > COMMERCIAL > GAP REPORTS + 00-ALL FINANCE REPORTS. Safe to re-run.
 
 insert into bi.dataset (code, name, description, source_object, dimensions, measures, snapshot_dim, scope_column,
                         refresh_note, status, audience_roles, cache_seconds)
@@ -36,3 +36,51 @@ insert into bi.report (id, visibility, name, description, category, dataset_code
 select '4d3826cc-499f-4c2f-8986-2775cb61595f', 'library', $t$GRC DONE BUT PI PENDING$t$, $t$Vendor goods receipts (GRC) not yet fully invoiced (PI) in SAP: merchandise, trading, service, subcontract POs. One line per GRC and major category with GRC qty / value and what is still pending. NO PI = nothing invoiced yet, PART PI = invoiced in part. Data as of the previous night's SAP copy; today's GRCs show tomorrow.$t$, 'Finance', 'fin_grc_pi_pending', $json${"pages": [{"name": "GRC DONE BUT PI PENDING", "slicers": [{"dim": "date", "mode": "range"}, {"dim": "vendor_code"}, {"dim": "vendor_name"}, {"dim": "po_type"}, {"dim": "pi_status"}, {"dim": "div"}], "visuals": [{"type": "table", "x": 0, "y": 0, "w": 12, "h": 22, "totalsTop": true, "fullTotals": true, "fitScreen": true, "id": "grcpi1", "title": "GRC DONE BUT PI PENDING: vendor GRCs not yet fully invoiced, oldest first (all dates; pick a GRC DONE range to narrow)", "dims": ["grc_no", "date", "div", "sub_div", "maj_cat", "po_no", "inv_no", "vendor_code", "vendor_name", "po_type", "pi_status"], "measures": ["grc_q", "grc_v", "pend_q", "pend_v", "days"], "sort": {"by": "date", "dir": "asc"}, "limit": 5000, "pageRows": 1000}]}, {"name": "VENDOR SUMMARY", "slicers": [{"dim": "date", "mode": "range"}, {"dim": "vendor_code"}, {"dim": "vendor_name"}, {"dim": "po_type"}, {"dim": "pi_status"}, {"dim": "div"}], "visuals": [{"type": "table", "x": 0, "y": 0, "w": 12, "h": 22, "totalsTop": true, "fullTotals": true, "fitScreen": true, "id": "grcpi2", "title": "VENDOR SUMMARY: GRCs pending PI per vendor, biggest pending value first", "dims": ["vendor_code", "vendor_name", "po_type"], "measures": ["grc_cnt", "grc_q", "grc_v", "pend_q", "pend_v", "days"], "sort": {"by": "pend_v", "dir": "desc"}, "limit": 5000, "pageRows": 1000}]}]}$json$,
        'published', '{EXEC,MIS_CENTRAL,PLATFORM,HO_STAFF,FINANCE}'
  where not exists (select 1 from bi.report where id = '4d3826cc-499f-4c2f-8986-2775cb61595f');
+
+-- 3. Folder link (user, 28-Dec-2026: "put them in FINANCE > GAP REPORTS"): the finance gap folder for vendor reports,
+--    FINANCE > COMMERCIAL > GAP REPORTS (next to VND-PUR GST INPUT GAP, 0049; created when missing), and 00-ALL FINANCE REPORTS. Only the dept:FINANCE reports tree is written. Safe to re-run.
+do $$
+declare
+  t     constant text := 'dept:FINANCE';
+  base  constant text := 'https://v2pulse.v2retail.com/reports/dynamic/';
+  rid   constant uuid := '4d3826cc-499f-4c2f-8986-2775cb61595f';
+  fin_id uuid;
+  com   record;
+  gap_id uuid;
+  all_id uuid;
+  rname  text;
+  ord    int;
+begin
+  select name into rname from bi.report where id = rid;
+  select id into fin_id from nav.folder
+   where section = 'reports' and tree = t and parent_id is null and lower(btrim(name)) = 'finance' and not is_archived;
+  if fin_id is null or rname is null then
+    return;
+  end if;
+  select id, path into com from nav.folder
+   where section = 'reports' and tree = t and parent_id = fin_id and upper(btrim(name)) = 'COMMERCIAL' and not is_archived;
+  if com.id is null then
+    return;
+  end if;
+  select id into gap_id from nav.folder
+   where section = 'reports' and tree = t and parent_id = com.id and lower(btrim(name)) = 'gap reports' and not is_archived;
+  if gap_id is null then   -- as 0049: just after COMMERCIAL > REPORTS (121)
+    gap_id := gen_random_uuid();
+    insert into nav.folder (id, section, tree, parent_id, name, description, path, sort_order)
+    values (gap_id, 'reports', t, com.id, 'GAP REPORTS', 'Vendor purchase gap reports (finance AP-REVIEW GAP).',
+            com.path || gap_id || '/', 121);
+  end if;
+  select coalesce(max(sort_order), 0) + 1 into ord from nav.item where folder_id = gap_id;
+  insert into nav.item (folder_id, kind, url, title, sort_order)
+  select gap_id, 'link', base || rid, rname, ord
+   where not exists (select 1 from nav.item i where i.folder_id = gap_id and i.url ilike '%/reports/dynamic/' || rid || '%');
+
+  select id into all_id from nav.folder
+   where section = 'reports' and tree = t and parent_id is null and lower(btrim(name)) = '00-all finance reports' and not is_archived;
+  if all_id is not null then
+    select coalesce(max(sort_order), 0) + 1 into ord from nav.item where folder_id = all_id;
+    insert into nav.item (folder_id, kind, url, title, sort_order)
+    select all_id, 'link', base || rid, rname, ord
+     where not exists (select 1 from nav.item i where i.folder_id = all_id and i.url ilike '%/reports/dynamic/' || rid || '%');
+  end if;
+end $$;
