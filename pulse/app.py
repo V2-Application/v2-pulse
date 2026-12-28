@@ -171,6 +171,8 @@ app.include_router(fxgp.router)   # PAN-INDIA INST VS BGT FIX, Retail Planning >
 for _r in igg.routers:   # INSTALLED VS CURRENT / ALLOCATION GND GAP, store x maj-cat (/api/v1/inst-vs-curr-gnd-gap, /api/v1/inst-vs-alc-gnd-gap)
     app.include_router(_r)
 app.include_router(gdg.router)   # GROWTH & DE-GROWTH (Retail Ops > HO > DE GROWTH STORES), live from RXL (/api/v1/growth-degrowth)
+from .modules import vtat
+app.include_router(vtat.router)   # VEHICLE TAT - ONE LINER dashboard (/api/v1/vehicle-tat)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
 app.include_router(pkit.router)   # PAN INDIA KARMA ISSUE TRACKER, Retail Support > ISSUE TRACKER (/api/v1/pan-india-karma-issue-tracker)
 app.include_router(itrk.router)   # RETAIL INTERVIEW TRACKER, Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW (/api/v1/retail-interview-tracker)
@@ -847,6 +849,17 @@ def pkit_page():
 @app.get("/bench-sm-asm-fitment", include_in_schema=False)
 def bfit_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "bfit", "index.html"))
+
+
+# VEHICLE TAT - ONE LINER (28-Dec-2026): date-wise trips, cards, charts; its data from /api/v1/vehicle-tat/trips (vtat.py).
+@app.get("/vehicle-tat-oneliner", include_in_schema=False)
+def vtat_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "vtat", "index.html"))
+
+
+@app.get("/vehicle-tat-oneliner/app.js", include_in_schema=False)
+def vtat_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "vtat", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # BGV TRACKER REPORT (GND GAP layout): same page as the SOP Checklist (its app.js), data from /api/v1/bgv-tracker-report (bgvx.py).
