@@ -29,7 +29,9 @@
     "25a23472-3fb5-52e0-b04e-ba17a5ad73fd": ["b18", { "REFUND PENDING": "pending", "AMOUNT RECEIVED": "done" }],
     "cb501648-fc60-5785-b64f-9e33f0868435": ["b19", { "UPC STR": "pending", "OPENED STR": "done" }],
     "8c940269-00d5-5534-a7d6-0f8abbccf301": ["b20", { "PENDING": "pending", "DONE": "done" }],
-    "c7ea830b-3fdf-554c-927b-031ab8edb038": ["b21", { "PENDING": "pending", "SITE CODE MASTER": "done" }]
+    "c7ea830b-3fdf-554c-927b-031ab8edb038": ["b21", { "PENDING": "pending", "SITE CODE MASTER": "done" }],
+    // 28-Dec-2026: Admin > AC > REPORT FORMATS > 1.1 AC GAP REPORT > 1.01-AC NOT WORKING GAP REPORT (deploy/add_adm_ac_nw_gap_report.sql)
+    "bda906ff-0f2b-5fd6-8561-11a99f8d3d52": ["acnw", { "PENDING & WIP": "pending", "DONE": "done" }]
   };
   for (var mk in MASTERS) GAPS[mk] = MASTERS[mk][0];
   var SHEETS = [["SITE WISE - SUMMARY REPORT", "site"], ["ALL ROUTING - DETAIL REPORT", "all"], ["ROUTING WISE - SUMMARY RPT (TOTAL)", "rout"],
