@@ -2266,7 +2266,7 @@
 (function () {
   var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-fabric-article-master-old|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final|mdm-rsa-all|mdm-rsa-all-gap|mdm-rsa-atr-all|mdm-rsa-gm|mdm-rsa-gm-gap|mdm-rsa-gm-atr)(\/|$)/, queued = false;
   var FOCUS = /^\/masters\/view\/(mdm-focus-(bm|sf|final)|mdm-rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr))(\/|$)/;   // FOCUSED MENU: the photo column is titled just "HL"
-  var VARHL = /^\/masters\/view\/mdm-pog-cmp-art-(stch|vadd|facc)(-old)?(\/|$)/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): HL = photo of the VARIANT article; no variant = generic
+  var VARHL = /^\/masters\/view\/mdm-pog-cmp-art-(stch|vadd|facc)(-old)?(\/|$)/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): HL = photo of the VARIANT article; no variant = generic; a link on fabric-accessory.v2retail.net already points to the picture that exists, so it is kept
   function on() { return RX.test(location.pathname); }
   function css() {
     if (document.getElementById("fhl-css")) return;
@@ -2293,7 +2293,7 @@
         var cells = rows[r].cells, va = iv >= 0 && cells[iv] ? (cells[iv].textContent || "").trim() : "";
         for (var j = 0; j < cells.length; j++) {
           var u = j === ix ? (cells[j].textContent || "").trim() : "";
-          if (u && /^\d{10,}$/.test(va)) u = u.replace(/[^\/]+\.jpg$/i, va + ".jpg");
+          if (u && /^\d{10,}$/.test(va) && u.indexOf("//fabric-accessory.") < 0) u = u.replace(/[^\/]+\.jpg$/i, va + ".jpg");
           var ok = /^https?:\/\//i.test(u);
           if (ok) { if (cells[j].getAttribute("data-fhl") !== u) { cells[j].setAttribute("data-fhl", u); cells[j].title = "Open photo"; } }
           else if (cells[j].hasAttribute("data-fhl")) cells[j].removeAttribute("data-fhl");
