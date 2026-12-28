@@ -9932,16 +9932,25 @@
       TITLES[m[0] + "-summary"] = m[1] + " SUMMARY - SUMMARY"; TITLES[m[0] + "-pending"] = m[1] + " - " + m[2]; TITLES[m[0] + "-done"] = m[1] + " - " + m[3];
     });
     ["MEASUREMENT_DATE", "SUPP_SENT_DATE", "MGMT_SIGN_DATE", "PAYMENT_DATE", "DONE_DATE", "SITE_RCV_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    // 28-Dec-2026: + the Admin AC NW GAP REPORT (Admin > AC > REPORT FORMATS > 1.1 AC GAP REPORT > 1.01-AC NOT WORKING GAP REPORT), Karma issues
+    TITLES["acnw-summary"] = "AC GAP REPORT - SUMMARY"; TITLES["acnw-done"] = "AC NW WORKING REPORT - DONE"; TITLES["acnw-pending"] = "AC NW GAP REPORT - PENDING & WIP";
+    ["CREATED_AT", "ST_OP_DATE", "CLOSE_DATE", "COMMENT_DATE", "REMARK_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    // 28-Dec-2026: + the Admin EQUIPMENT ISSUE gap reports (Admin > EQUIPMENT > MASTER), eq01..eq22 = bd_gap_formats.EQUIP_SUBS
+    ["AC", "AIR- CURTAIN", "BARCODE PRINTER", "CCTV", "COMPUTER", "DESKTOP SCANNER", "DOOR MAT", "ELECTRIC PANEL", "FALL CEILLING", "FIRE EXTINGUISER", "GENSET", "HALOGEN LIGHT", "HP PRINTER", "INSIDE LIGHT", "INVERTER", "MUSIC SYSTEM", "NON-TRADING REQ", "RO", "SENSOMATIC", "SERVO", "WALL FAN", "WATER COOLER"].forEach(function (n, i) {
+      var c = "eq" + (i < 9 ? "0" : "") + (i + 1); TITLES[c + "-summary"] = n + " GAP REPORT - SUMMARY"; TITLES[c + "-done"] = n + " GAP REPORT - DONE"; TITLES[c + "-pending"] = n + " GAP REPORT - WIP & PENDING";
+    });
+    DATES.CREATE_DATE = xlDate;
     function gk() { var k = String(M.qs("rpt") || "").toLowerCase(); return TITLES[k] ? k : "b01-pending"; }
     var sumry = /-summary$/.test(gk());
+    var adm = /^(acnw|eq\d\d)-/.test(gk());   // Admin: Karma issues, the admin in place of the RM
     var Q = Object.assign({}, P, {
-      short: "BD Gap", dimNames: {}, wideDims: ["STORE_NAME", "GAP_REMARKS", "REMARKS", "OVERALL_REMARKS", "FINAL_REMARKS", "ACTION_TAKEN", "PROPOSE_ACTION"], storePill: "Site", prodPill: "Status",
-      sub: "BD routing portal gap report, in the BD team's Excel format. No Excel data.", searchPh: "Jump to RM, state, site, status…", dividerBefore: [],
+      short: "BD Gap", dimNames: {}, wideDims: ["STORE_NAME", "GAP_REMARKS", "REMARKS", "OVERALL_REMARKS", "FINAL_REMARKS", "ACTION_TAKEN", "PROPOSE_ACTION", "TITLE", "DESCRIPTION", "LATEST_COMMENT", "LATEST_REMARK", "ADMIN_REMARKS"], storePill: "Site", prodPill: "Status",
+      sub: adm ? (/^eq/.test(gk()) ? "Karma ADMIN SUPPORT issues (group EQUIPMENT ISSUE), in the Admin team's NW GAP REPORT format. No Excel data." : "Karma ADMIN SUPPORT issues (group AC), in the Admin team's AC NW GAP REPORT format. No Excel data.") : "BD routing portal gap report, in the BD team's Excel format. No Excel data.", searchPh: adm ? "Jump to admin, state, store, status…" : "Jump to RM, state, site, status…", dividerBefore: [],
       storeH: sumry ? ["COMPANY", "RM"] : ["COMPANY", "RM", "STATE", "SITE"], prodH: sumry ? [] : ["STATUS"], quickF: sumry ? ["RM"] : ["RM", "STATE", "SITE", "STATUS"],
-      presetLabels: { store: "RM › STATUS", product: "RM" }, rowLabel: sumry ? "RMs" : "sites", grain: "site",
+      presetLabels: adm ? { store: "ADMIN › STATUS", product: "ADMIN" } : { store: "RM › STATUS", product: "RM" }, rowLabel: sumry ? (adm ? "admins" : "RMs") : (adm ? "issues" : "sites"), grain: "site",
       api: "/api/v1/mis/bd-gap/" + gk(), title: TITLES[gk()], stem: "BD_GAP_" + gk().toUpperCase().replace("-", "_"), stateKey: "bdgap1.state." + gk(),
       xlTitle: TITLES[gk()].replace(/[^A-Za-z0-9]+/g, "-").toUpperCase() + "-",
-      tiles: function (v, ready) { return [asOfTile(ready, "BD routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: sumry ? "RMs" : "sites" }]; },
+      tiles: function (v, ready) { return [asOfTile(ready, adm ? "Karma app" : "BD routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: sumry ? (adm ? "admins" : "RMs") : (adm ? "issues" : "sites") }]; },
       onMeta: function (m) { BANDS = (m && m.config && m.config.bands) || {}; },
       grpStyle: function (name) { var c = BANDS[name]; return c ? { background: c[0], color: c[1] } : null; },
       init: function (st, LV) {
@@ -9949,7 +9958,7 @@
         st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
       }
     });
-    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage|psf_rent|sd_count|supp_ageing|pay_ageing)$/;
+    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage|psf_rent|sd_count|supp_ageing|pay_ageing|ageing_days)$/;
     if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage|s_comp_pct)$/;
     register("bd-gap", Q);
   })();

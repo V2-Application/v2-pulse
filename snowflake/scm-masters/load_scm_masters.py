@@ -661,6 +661,13 @@ REPORTS = [
      "sheets": [{"sheet": "FAN MASTER", "tab": "DW01", "hdr": [3], "first": 5, "key": "Fan ID", "table": "SCM_RDC_CENTRAL_FAN_COOLER_MASTER_DW01",
                  "kpi": [C("count", "LINES"), C("sum", "UNITS", "QTY"), C("eq", "IN USE", "Status", "IN-USE"),
                          C("eq", "NEED REPAIR", "Remarks", "NEED REPAIR"), C("top", "TYPE", "Fan Type")]}]},
+    # 28-Dec-2026 (V64150: "add this excel data into snowflake and create report under SCM > SCM > RDC-OPS > MASTER > CENTRAL"): the scrap
+    # buyers' rate per item, all RDCs in one sheet (Kolkata, Bangalore, Farrukhnagar)
+    {"code": "scm-rdcops-scrap-rate-master", "title": "RDC SCRAP RATE MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
+     "file": r"C:\Users\V64150\Downloads\RDC SCRAP RATE MASTER.xlsx", "order": 75,
+     "sheets": [{"sheet": "Sheet1", "tab": "SCRAP RATE MASTER", "hdr": [1], "first": 2, "key": "ITEM", "table": "SCM_RDC_CENTRAL_SCRAP_RATE_MASTER",
+                 "kpi": [C("count", "RATES"), C("distinct", "RDC", "RDC"), C("distinct", "VENDORS", "VENDOR NAME"),
+                         C("distinct", "ITEMS", "ITEM")]}]},
 
     # 18-Dec-2026 (V64150, Master-RDC-OPS.xlsx, SUB-DEPT-2 GATE ENTRY / RECEIVING / QUALITY / MSA / INVENTORY / LP/ADMIN: "pick the latest
     # files and upload the excel datas to snowflake first then prepare reports inside SCM > RDC-OPS > MASTER" + the sub-dept's folder).
@@ -848,6 +855,55 @@ REPORTS += [{"code": "rs-kra-all", "title": "KRA - ALL DEPARTMENTS", "tree": "cu
              "file": "Snowflake " + RS_KRA_TABS_VIEW + " (UPDATE_KRA_DEPARTMENT_WISE_UPDATED_V3.xlsx)", "sf": True,
              "sheets": [{"tab": tab, "sf_table": RS_KRA_TABS_VIEW, "skip": ["TAB", "ROW_SEQ", "SHEET", "DEPARTMENT"],
                          "where": [{"col": "TAB", "in": [val]}], "kpi": kpi} for val, tab, kpi in RS_KRA_ALL]}]
+
+# Allocation > ALLOCATION > HR (28-Dec-2026, V64150: "create two reports from these excel data inside the Allocation > HR folder ... each sheet one
+# tab"): the replenishment team's hierarchy (.xlsb, 2 sheets) and KRA (8 sheets) Excels, loaded by load_alc_excels.py; the headings are the
+# Excel's. "hide" = the columns the Excel itself hides (E code, mail, contact ...): in the Columns picker, not open.
+ALC_HR = "V2RETAIL.PULSE.ALC_HR_"
+_ALC_KRA_NAMES = {"SN": "SN", "PLAN_DATE": "Date", "TITLE": "Title", "TASK_TYPE": "Task Type", "START_TIME": "Start Time",
+                  "END_TIME": "End Time", "ACTIVITY": "Activity", "LOCATION_MODE": "Location Mode", "LOCATION": "Location",
+                  "DEPARTMENT": "Department", "SUB_DEPARTMENT": "Sub Department", "KRA": "KRA", "FREQUENCY": "Frequency",
+                  "FREQUENCY_DAY": "Frequency Day", "BUDGETED_QUANTITY": "Budgeted Quantity", "DESCRIPTION": "Description",
+                  "REMARKS": "Remarks", "STATUS": "Status"}
+# the sheets without a Date column start with SN and have no Activity / Description / Remarks / Status
+_ALC_KRA_TABS = [("Planned Blocks", 0), ("RISHANT", 0), ("AJAY", 0), ("AKSHAY", 0), ("ADITYA", 1), ("KHANGENDRA", 1), ("VISHNU", 1),
+                 ("PANKAJ", 1)]
+_ALC_KRA_KPI = [C("count", "TASKS"), C("eq", "DAILY", "Frequency", "DAILY"), C("eq", "WEEKLY", "Frequency", "WEEKLY"),
+                C("eq", "MAKER", "Task Type", "MAKER"), C("eq", "REVIEWER / CHECKER", "Task Type", "REVIEWER|REVIEW|CHECKER")]
+REPORTS += [
+    {"code": "alc-hr-hierarchy", "title": "REPLENISHMENT TEAM HIERARCHY", "tree": "custom:allocation", "folders": ["HR"], "order": 10,
+     "file": "Snowflake " + ALC_HR + "HIERARCHY (NEW-HIERARCHY-UPDATED-08.06.2026.xlsb)", "sf": True,
+     "sheets": [{"tab": "HIERARCHY", "sf_table": ALC_HR + "HIERARCHY", "skip": ["ROW_SEQ", "SRC_FILE"],
+                 "names": {"SUB_DEPT": "SUB-DEPT", "CATEGORY_REGION": "CATAGOERY /REGION", "NO_OF_STORES_SUB_DIV": "NO. OF STORES /SUB DIV",
+                           "DESIGNATION_ROLE": "DESIGNATION (ROLE)", "E_CODE": "E CODE", "MAIL_ID": "MAIL-ID", "CONTACT_NO": "CONTACT NO",
+                           "REPORTING_TO": "REPORTING TO DIV HEAD", "FUNCTION_NAME": "FUNCTION", "MAIN_KRA_OF_DEPT": "MAIN KRA OF DEPT",
+                           "CURR_ASSIGNMENT": "CURR ASSIGNMENT", "MAIL_ID_2": "MAIL.ID"},
+                 "hide": ["DEPT", "DIV", "CATEGORY_REGION", "NO_OF_STORES_SUB_DIV", "DESIGNATION_ROLE", "E_CODE", "MAIL_ID", "CONTACT_NO",
+                          "CNT", "VACANT", "BGT", "MAIN_KRA_OF_DEPT", "MAKERS", "CHECKERS"],
+                 "kpi": [C("count", "TEAM MEMBERS"), C("sum", "CNT", "CNT"), C("sum", "VACANT", "VACANT"),
+                         C("distinct", "REPORTING HEADS", "REPORTING TO DIV HEAD"), C("distinct", "DESIGNATIONS", "DESIGNATION")]},
+                {"tab": "REP", "sf_table": ALC_HR + "HIERARCHY_REP", "skip": ["ROW_SEQ", "SRC_FILE"],
+                 "names": {"FREQ": "FREQ (DAYS)", "TIME_HR": "TIME (HR)", "TTL_TIME_HR": "TTL TIME (HR)"},
+                 "hide": ["DESG", "FREQ", "TIME_HR", "TTL_TIME_HR", "REMARKS"],
+                 "kpi": [C("count", "KRA"), C("distinct", "PEOPLE", "NAME"), C("distinct", "DEPARTMENTS", "DEPT"),
+                         C("distinct", "DESIGNATIONS", "DESG")]}]},
+    {"code": "alc-hr-team-kra", "title": "REPLENISHMENT TEAM KRA", "tree": "custom:allocation", "folders": ["HR"], "order": 20,
+     "file": "Snowflake " + ALC_HR + "TEAM_KRA (TEAMS NEW KRA.xlsx)", "sf": True,
+     "sheets": [{"tab": tab, "sf_table": ALC_HR + "TEAM_KRA", "names": _ALC_KRA_NAMES, "hide": [],
+                 "skip": ["SHEET", "ROW_SEQ", "SRC_FILE"] + (["PLAN_DATE", "ACTIVITY", "DESCRIPTION", "REMARKS", "STATUS"] if sn else ["SN"]),
+                 "where": [{"col": "SHEET", "in": [tab.upper()]}], "kpi": _ALC_KRA_KPI} for tab, sn in _ALC_KRA_TABS]},
+    # Allocation > ALLOCATION > T_CODE, same day: who owns each allocation function (its hidden sheets left out, see load_alc_excels.py)
+    {"code": "alc-tcode-function", "title": "FUNCTION-USER-SUPER USER MASTER - ALLOCATION", "tree": "custom:allocation", "folders": ["T_CODE"],
+     "order": 10, "file": "Snowflake V2RETAIL.PULSE.ALC_TCODE_FUNCTION (FUNCTION-USER-SUPER USER-MASTER - ALLOCATION.xlsx)", "sf": True,
+     "sheets": [{"tab": "FUNCTION", "sf_table": "V2RETAIL.PULSE.ALC_TCODE_FUNCTION", "skip": ["ROW_SEQ", "SRC_FILE"],
+                 "names": {"S_NO": "S.NO", "DEPT": "Dept", "SUB_DEPT": "Sub Dept", "FUNCTION_NAME": "Function Name", "SOP_HL": "SOP-HL",
+                           "PROCESS_TYPE": "Process Type", "PROCESS": "Process", "ACTIVITY": "Function (Activity)", "PATH_LOC": "PATH-LOC",
+                           "T_CODE": "T_Code", "OWNER": "Owner", "OWNER_2": "2nd Owner", "SUPER_OWNER": "Super Owner", "PENALTY": "Penalty",
+                           "PRIORITY": "Priority", "DESCRIPTION": "DESCRIPTION / GAP SCENARIO", "REMARKS": "Remarks"},
+                 "hide": ["PROCESS_TYPE", "PROCESS", "PATH_LOC"], "show": ["T_CODE"],
+                 "kpi": [C("count", "ACTIVITIES"), C("distinct", "FUNCTIONS", "Function Name"), C("distinct", "OWNERS", "Owner"),
+                         C("distinct", "SUPER OWNERS", "Super Owner"), C("eq", "IN ARS APP", "APP", "ARS-APP")]}]},
+]
 
 # ---- Excel colours: a heading's fill / font colour as #RRGGBB (theme colours with their tint, the default Office theme)
 _THEME = ["FFFFFF", "000000", "E7E6E6", "44546A", "4472C4", "ED7D31", "A5A5A5", "FFC000", "5B9BD5", "70AD47"]
@@ -1391,7 +1447,7 @@ def build_sf(rep):
             if name in skip or typ.startswith("TIMESTAMP"):   # a refresh time: the page's "loaded" time ("ref_col")
                 continue
             fmt = "date" if typ == "DATE" else "num" if typ in ("NUMBER", "FLOAT") else "text"
-            col = {"col": "C%03d" % (len(cols) + 1), "i": len(cols), "name": _SF_NAME.get(name, name), "groups": [], "fmt": fmt,
+            col = {"col": "C%03d" % (len(cols) + 1), "i": len(cols), "name": (cfg.get("names") or _SF_NAME).get(name, name), "groups": [], "fmt": fmt,
                    "bg": "#DDEBF7", "gbg": [], "sqlnum": fmt == "num", "sql": name}
             if fmt == "num":
                 col["dp"] = 0
@@ -1402,6 +1458,12 @@ def build_sf(rep):
         conds = ["UPPER(TRIM(%s)) IN (%s)" % (w["col"], ", ".join("'%s'" % v for v in w["in"])) for w in cfg.get("where") or []]
         cur.execute(f"SELECT COUNT(*) FROM {cfg['sf_table']}" + (" WHERE " + " AND ".join(conds) if conds else ""))
         n = cur.fetchone()[0]
+        if "hide" in cfg:   # 28-Dec-2026, ALLOCATION > HR: columns the Excel hides + those with no value on this tab open hidden (Columns picker)
+            cur.execute("SELECT %s FROM %s" % (", ".join("COUNT(%s)" % c["sql"] for c in cols), cfg["sf_table"])
+                        + (" WHERE " + " AND ".join(conds) if conds else ""))
+            for c, filled in zip(cols, cur.fetchone()):
+                if c["sql"] in cfg["hide"] or (not filled and c["sql"] not in cfg.get("show", ())):
+                    c["xhide"] = True
         for k in cfg.get("kpi", []):
             if len(k) > 2 and k[2] and not any(re.fullmatch(k[2], c["name"], re.I) for c in cols):
                 print("  ! %s / %s: KPI %r: no column %r" % (rep["code"], cfg["tab"], k[1], k[2]))
