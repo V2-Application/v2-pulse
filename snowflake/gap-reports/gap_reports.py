@@ -185,6 +185,19 @@ SETS = {
                   "DO PENDING - DO wise GAP (PICKING PENDING > 1 DAY)"),
                  ("wm-do-pend-lines", "wm-do-pend-lines-gap", "V_WM_DO_PEND_LINES_PT_GAP",
                   "DO PENDING - line detail GAP (PICKING PENDING > 1 DAY)")]),
+    # 28-Dec-2026 (user: "GRT PUTAWAY PENDING>1 DAY, dashboard under GAP > One liner and a gap report in Detailed"):
+    # copy of GRT Scanning & Putaway Dashboard (all 4 pages) + GRT Putaway (ZWM_GRT_PUTWAY) on the gap rows, + AGEING_DAYS
+    "grt-putaway": dict(
+        folder="dadbaeaa-03b7-489e-b0ee-7bdec10cf619",   # SCM > RDC-OPS > REPORTS > MSA > RDC-GRT-PUTAWAY-RPT
+        sql="V_WM_GRT_PUTWAY_GAP.sql",
+        gap="Gap = store-GRT crate scanned at the RDC, putaway (storage bin) still pending more than 1 day later (ageing > 1 day).",
+        src_dash="8fcda09e-c005-4a7e-ac16-2d91e4851d8e", drop_pages=set(),
+        src_ds="wm_grt_putway", ds="wm_grt_putway_gap", ds_view="V_WM_GRT_PUTWAY_BI3_GAP",
+        ds_suffix=" - GAP (putaway pending > 1 day)",
+        dash_code="WM_GRT_PUTWAY_GAP_DASHBOARD", dash_name="GRT Scanning & Putaway GAP Dashboard (PUTAWAY PENDING > 1 DAY)",
+        tags=["warehouse", "grt", "putaway", "gap"],
+        details=[("wm-grt-putway", "wm-grt-putway-gap", "V_WM_GRT_PUTWAY_GAP", "GRT Putaway GAP (PUTAWAY PENDING > 1 DAY)",
+                  ("SCAN_DATE", [("AGEING_DAYS", "number", "Ageing days")]))]),
 }
 for _dc, _id in (("DH24", "18c4ef03-ae7d-470e-ab4f-baff767dee77"), ("DW01", "2babc04f-1d3d-4af7-bc1d-82db54a07815")):
     SETS["do-pend-" + _dc.lower()] = dict(SETS["do-pend"], src_dash=_id, details=[],
