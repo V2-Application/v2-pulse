@@ -65,7 +65,7 @@ def overview(ctx: Ctx = Depends(ADMIN)):
     every = _every(job["schedule"])
     seen = s["worker_at"]
     late = seen is None or datetime.datetime.now(datetime.timezone.utc) - seen > datetime.timedelta(minutes=max(30, 3 * (every or 10)))
-    reg = {store.short(n): o for n, o in sft.registered().items()}
+    reg = {store.short(n): o for n, o in {**sft.registered(), **sft.OWN}.items()}
     live = store.config()
     out = []
     for n in sorted(set(reg) | set(rows)):
@@ -111,10 +111,10 @@ class TableIn(BaseModel):
 
 def _can_copy(n: str):
     full = "V2RETAIL." + n
-    obj = sft.registered().get(full) or sft.registered(refresh=True).get(full)
+    obj = sft.OWN.get(full) or sft.registered().get(full) or sft.registered(refresh=True).get(full)
     if not obj:
         raise HTTPException(404, f"{n} has not been added to the MIS workspace.")
-    if obj["type"] != "Table":
+    if obj["type"] not in ("Table", "Report"):   # Report = of tables only, each with its own version
         raise HTTPException(422, f"{n} is a view. Snowflake does not tell when a view's data changes, so its copy could show old figures.")
 
 
@@ -280,7 +280,7 @@ def reports(refresh: bool = False, ctx: Ctx = Depends(ADMIN)):
     """{table: [{name, owner, reason}]} of every added table; the saved presets are read again after ten minutes."""
     with _REP_L:
         if refresh or _REP["val"] is None or time.time() - _REP["at"] > REP_S:
-            full = [n for n, o in sft.registered().items() if o.get("type") == "Table"]
+            full = [n for n, o in {**sft.registered(), **sft.OWN}.items() if o.get("type") in ("Table", "Report")]
 
             def one(n):
                 try:

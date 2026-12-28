@@ -14,6 +14,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from . import mis_explorer_engine as eng
+from . import mis_fast_copy as fast
 from . import mis_mrst_scm as scm
 from . import mis_mrst_scm_tstmj as mrst
 
@@ -198,6 +199,12 @@ def build(read, connect, safe, prefix, cfg_table):
         use = set().union(*(need.get(k, set()) for k in keys or []))
         return "(" + " UNION ALL ".join(branch(g, use, st["tables"], st) for g in st["tables"]) + ")"
 
+    def wide(_src):
+        """For the fast copy (mis_fast_copy): the eleven tables under each other with every column a report can show."""
+        meta(True)   # of the tables as they are now
+        use = set().union(*need.values())
+        return "(" + " UNION ALL ".join(branch(g, use, st["tables"], st) for g in st["tables"]) + ")", use, set()
+
     day0 = datetime.date(2026, 12, 27)   # the ids are the same every month
     ids = [cid for _b, _s, cols in layout(day0) for cid, _l in cols]
     ex = eng.Explorer(
@@ -208,4 +215,10 @@ def build(read, connect, safe, prefix, cfg_table):
     ex.psum_rows, ex.psum_gby = ["ST_CD", "SEG", "GRID"], True
     ex.total_keys = ("GRID",)   # TOTAL is of the grid(s) picked, not of all eleven
     ex.par_count = True
+    # 28-Dec-2026 (Nikhil: "taking lot of time, can we use duckdb?" - 57 s): the copy answers when it is switched on in /mis/fast-copy
+    ex.source, ex.copy_wide = fast.noted(ex, source, lambda _r, _k=None: NAME, need), wide
+    more = list(dict.fromkeys([*GRIDS.values(), *(t for n in GRIDS.values() for t, _c in mrst.sides(n))]))
+    ex.fast_spec = {"src": NAME, "full": NAME, "base": NAME, "cols": {*KEYS, "GRID", "GRID_VALUE"}, "area": None, "more": more,
+                    "order": ["ST_CD", "SEG", "GRID"], "page": (GRAIN, ["ST_CD", "SEG", "GRID"])}
+    ex.read, ex.data_from = fast.reader(ex, NAME, read), fast.answered_by
     return ex
