@@ -20,7 +20,10 @@
     inv_sf_rows: "inv_g_rows", inv_sf_val: "inv_g_val", inv_sf_qty: "inv_g_qty",
     sal_sap_val: "sal_g_sap_val", sal_sf_val: "sal_g_sf_val",
     po_sap_rows: "po_g_sap_rows", po_sap_val: "po_g_sap_val", po_sap_qty: "po_g_sap_qty",
-    po_sf_rows: "po_g_sf_rows", po_sf_val: "po_g_sf_val", po_sf_qty: "po_g_sf_qty"
+    po_sf_rows: "po_g_sf_rows", po_sf_val: "po_g_sf_val", po_sf_qty: "po_g_sf_qty",
+    ven_sap_rows: "ven_g_sap_rows", ven_sf_rows: "ven_g_sf_rows",
+    art_sap_rows: "art_g_sap_rows", art_sf_rows: "art_g_sf_rows", art_axc_rows: "art_g_axc_rows",
+    art_sf_var: "art_g_sf_var", art_axc_var: "art_g_axc_var"
   };
   var OK = "dqgap-ok", BAD = "dqgap-bad";
 
@@ -70,12 +73,15 @@
     }
     return out;
   }
-  function answerFor(heads) {   // newest answer whose columns cover every visible heading, in order
+  function answerFor(heads) {   // answer whose columns cover every visible heading in order, with the fewest columns left over
+    var best = null, left = 1e9;   // (answers are newest first, so a tie keeps the newest)
     for (var i = 0; i < answers.length; i++) {
       var m = matchCols(answers[i], heads);
-      if (m && answers[i].columns.some(function (c) { return PAIR[c.key]; })) return { a: answers[i], m: m };
+      if (!m || !answers[i].columns.some(function (c) { return PAIR[c.key]; })) continue;
+      var extra = answers[i].columns.length - m.length;
+      if (extra < left) { best = { a: answers[i], m: m }; left = extra; }
     }
-    return null;
+    return best;
   }
   function norm(v) { v = v === null || v === undefined ? "" : String(v).trim(); return v === "(blank)" || v === "\u2014" || v === "-" ? "" : v; }
 
