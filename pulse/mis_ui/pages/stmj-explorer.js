@@ -9875,6 +9875,13 @@
     var BANDS = {}, TITLES = {"b01-pending": "LDD GAP REPORT - PENDING", "b01-done": "LDD GAP REPORT - DONE", "b02-summary": "SUPPLEMENTARY SUMMARY - SUMMARY", "b02-pending": "SUPPLEMENTARY GAP REPORT - PENDING", "b02-done": "SUPPLEMENTARY GAP REPORT - DONE", "b03-summary": "LEASE DEED SUMMARY - SUMMARY", "b03-pending": "STORE LEASE DEED GAP REPORT - PENDING", "b03-done": "STORE LEASE DEED GAP REPORT - DONE", "b04-pending": "ELECT CONNECTION PENDING GAP REPORT - PENDING", "b04-done": "ELECT CONNECTION PENDING GAP REPORT - DONE", "b05-pending": "CANCELED SITES MASTER - PENDING", "b05-done": "CANCELED SITES MASTER - DONE", "b06-summary": "WEB PAGE SITES SUMMARY - SUMMARY", "b06-pending": "WEB PAGE RECEIVE SITES GAP - PENDING", "b06-done": "WEB PAGE RECEIVE SITES GAP - DONE", "b07-pending": "SITE CODE GAP REPORT - PENDING", "b07-done": "SITE CODE GAP REPORT - DONE", "b08-summary": "SHORTLISTED SITES GAP - SUMMARY", "b08-pending": "SHORTLISTED SITES GAP - PENDING", "b08-done": "SHORTLISTED SITES GAP - DONE", "b09-summary": "MOU SENT SUMMARY - SUMMARY", "b09-pending": "MOU DRAFT/ SHARE WITH LL GAP - PENDING", "b09-done": "MOU DRAFT/ SHARE WITH LL GAP - DONE", "b09-cancel": "REJECTED SITES - REJECTED SITES", "b10-summary": "MOU DONE SITES GAP - SUMMARY", "b10-pending": "MOU DONE SITES GAP - PENDING", "b10-done": "MOU DONE - DONE", "b11-summary": "SITE VISIT SUMMARY - SUMMARY", "b11-pending": "SITE VISIT GAP REPORT - PENDING", "b11-done": "SITE VISIT GAP REPORT - DONE", "b12-summary": "NEGOTIATION SUMMARY - SUMMARY", "b12-pending": "NEGOTIATION GAP REPORT - PENDING", "b12-done": "NEGOTIATION GAP REPORT - DONE", "b12-cancel": "NEGOTIATION GAP REPORT - CANCEL", "b13-summary": "MEASUREMENT GAP BEFORE STORE OPENING - SUMMARY", "b13-pending": "MEASUREMENT GAP BEFORE STORE OPENING - PENDING", "b13-done": "MEASUREMENT GAP BEFORE STORE OPENING - DONE", "b14-summary": "PAYMENTS SUMMARY - SUMMARY", "b14-pending": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - PENDING", "b14-done": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - DONE"};
     ["MOU_DATE", "COMPLETION_DATE", "OPEN_DATE", "SENT_DATE", "EXPECTED_DATE", "CANCEL_DATE", "TOKEN_DATE", "SD1_DATE", "SD2_DATE", "SD3_DATE", "SD4_DATE", "RECEIVED_DATE", "REMARKS_DATE",
       "SHORTLIST_DATE", "NOTE_DATE", "NOTE_DATE2", "MOU_SENT_DATE", "SHARED_DATE", "VISIT_DATE", "NEGO_DATE", "SD_DATE", "RENT_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    // 28-Dec-2026: + the 6 BD masters (BD > SUB DEPT > MASTER, bd_gap_formats.py MASTERS); without these a master opened LDD GAP REPORT
+    [["b16", "SD MASTER", "UPC STR", "OPENED STR"], ["b17", "VENDOR CODE MASTER", "VENDOR CODE PENDING", "VENDOR CODE MASTER"],
+     ["b18", "CANCELLED SITES MASTER", "REFUND PENDING", "AMOUNT RECEIVED"], ["b19", "MEASUREMENT MASTER", "UPC STR", "OPENED STR"],
+     ["b20", "LEASE AGREEMENT MASTER", "PENDING", "DONE"], ["b21", "SITE CODE MASTER REPORT", "PENDING", "SITE CODE MASTER"]].forEach(function (m) {
+      TITLES[m[0] + "-summary"] = m[1] + " SUMMARY - SUMMARY"; TITLES[m[0] + "-pending"] = m[1] + " - " + m[2]; TITLES[m[0] + "-done"] = m[1] + " - " + m[3];
+    });
+    ["MEASUREMENT_DATE", "SUPP_SENT_DATE", "MGMT_SIGN_DATE", "PAYMENT_DATE", "DONE_DATE", "SITE_RCV_DATE"].forEach(function (k) { DATES[k] = xlDate; });
     function gk() { var k = String(M.qs("rpt") || "").toLowerCase(); return TITLES[k] ? k : "b01-pending"; }
     var sumry = /-summary$/.test(gk());
     var Q = Object.assign({}, P, {
@@ -9892,8 +9899,8 @@
         st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
       }
     });
-    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage)$/;
-    if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage)$/;
+    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage|psf_rent|sd_count|supp_ageing|pay_ageing)$/;
+    if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage|s_comp_pct)$/;
     register("bd-gap", Q);
   })();
 
