@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEHICLE TAT - One liner · V2Pulse</title>
+<link rel="stylesheet" href="/rsmp/oneliner.css">
+<style>
+  /* VEHICLE TAT - ONE LINER (28-Dec-2026): the house one-liner look (rsmp/oneliner.css); only what this page adds is here */
+  .ol-cards { grid-template-columns:repeat(6, minmax(0,1fr)) }
+  @media (max-width:1250px) { .ol-cards { grid-template-columns:repeat(4, minmax(0,1fr)) } }
+  @media (max-width:900px) { .ol-cards { grid-template-columns:repeat(2, minmax(0,1fr)) } }
+  button.ol-card { font:inherit; color:inherit; text-align:left; cursor:pointer }
+  button.ol-card:hover { border-color:#b9c3d3; border-left-color:#2453d3 }
+  button.ol-card[aria-pressed="true"] { box-shadow:0 0 0 2px #2453d3 }
+  .ol-card.bad { border-left-color:#dc3c3d } .ol-card.bad .v { color:#b42318 }
+  .ol-card.good { border-left-color:#0aac23 }
+  .ol-chip input { border:0; background:transparent; font:inherit; font-weight:600; color:#121826; max-width:150px }
+  .ol-chip input:focus-visible { outline:2px solid #2453d3; outline-offset:2px }
+  .ol-box { margin-bottom:16px } .ol-box .ol-tw { max-height:460px }
+  .day { display:flex; flex-direction:column; justify-content:flex-end; flex:1; height:100%; min-width:0; gap:2px; border:0; background:transparent; padding:0; cursor:pointer }
+  .day span { display:block; min-height:2px } .day span:first-child { border-radius:4px 4px 0 0 }
+  .day:hover span { filter:brightness(.88) } .day:focus-visible { outline:2px solid #2453d3; outline-offset:1px }
+  .ol-t td button { border:0; background:transparent; font:inherit; color:#2453d3; cursor:pointer; padding:0; font-weight:600 }
+  .st { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:6px }
+  .tabs { display:flex; gap:8px; margin:16px 0 12px }
+  .tabs button, .step { font:inherit; font-weight:600; color:#121826; background:#fff; border:1px solid #dde3ec; border-radius:8px; padding:7px 14px; cursor:pointer }
+  .tabs button[aria-pressed="true"] { background:#2453d3; border-color:#2453d3; color:#fff }
+  .step { padding:4px 10px } .step:disabled { opacity:.4; cursor:default }
+  .tabs button:focus-visible, .step:focus-visible { outline:2px solid #2453d3; outline-offset:2px }
+  .ol-t tr.cur td { background:#eef3ff }
+  .ol-t td.wide { max-width:360px }
+</style>
+</head>
+<body class="ol">
+<main class="ol-main">
+  <div class="ol-crumb"><a href="/reports">Reports</a><span>›</span>SCM<span>›</span>FLEET MANAGEMENT<span>›</span><b>VEHICLE TAT</b></div>
+  <div class="ol-head"><div><h1>VEHICLE TAT - One liner</h1><div class="ol-sub" id="sub">Loading…</div></div>
+    <div class="ol-acts"><button type="button" class="ol-btn" id="copy">Copy link</button><a class="ol-btn pri" href="/masters/view/scm-vehicle-tat">Detailed view</a></div></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="ol-bar" id="bar"></div>
+  <div class="ol-cards" id="cards"><div class="ol-skel"></div><div class="ol-skel"></div><div class="ol-skel"></div><div class="ol-skel"></div><div class="ol-skel"></div><div class="ol-skel"></div></div>
+  <div id="ol-charts"></div>
+  <div class="ol-box" id="days"></div>
+  <div class="ol-box" id="list"></div>
+</main>
+<div class="ic-tip" id="tip" role="status" hidden></div>
+<script src="/vehicle-tat-oneliner/app.js"></script>
+</body>
+</html>
