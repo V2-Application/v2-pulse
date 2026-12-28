@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from .. import db
 from ..iam.context import Ctx
 from ..web import require
-from . import navsheet_spec
+from . import cmdnav, navsheet_spec
 from . import reports as lib
 from . import ro_layout as L
 
@@ -102,6 +102,20 @@ def sheet_rows(sheet: str = "T2", ctx: Ctx = Depends(VIEW)):
         d.pop("path")
         rows.append(d)
     return {"sheet": sheet, "sheets": list(SHEETS), "title": SHEETS[sheet]["title"], "rows": rows}
+
+
+# The columns of the page (cmdtcode/app.js), for the Excel file: see cmdnav.XL_COLS
+XL_COLS = {"sn": ("", "S.NO.", 7, "n"), "dept": ("", "DEPT.", 9, "c"), "attribute": ("", "ATTRIBUTE", 12, "c"), "sub": ("", "SUB DEPT.", 20, "c"),
+           "func": ("", "FUNCTION NAME", 30, "t"), "micro": ("", "MICRO FUNCTION", 50, "name"), "links": ("", "HL", 8, "r"),
+           "owner": ("", "OWNER", 24, "t"), "co_owner": ("", "CO-OWNER", 24, "t"), "super_owner": ("", "SUPER OWNER", 22, "t"), "frq": ("", "FRQ", 12, "c"),
+           "status": ("", "REPORT STATUS", 16, "c"), "before": ("T-CODE", "BEFORE", 16, "c"), "after": ("T-CODE", "AFTER", 16, "c"),
+           "auto_date": ("", "AUTOMATION DATE", 18, "d"), "remarks": ("", "REMARKS", 40, "w")}
+
+
+@router.get("/export")
+def export(sheet: str = "T2", rows: str = "", cols: str = "", ctx: Ctx = Depends(VIEW)):
+    """Excel of the page as shown: same gate and same reports as the page."""
+    return cmdnav.export_file(sheet_rows(sheet, ctx), rows, cols, XL_COLS, "T-CODE_FUNCTION_WISE")
 
 
 def seed(cur):
