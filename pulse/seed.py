@@ -183,6 +183,18 @@ def run(cur):
         cur.execute("rollback to savepoint miss")
         import logging
         logging.getLogger("pulse").exception("MERCHANDISE ISSUES links not filed")
+    # 28-Dec-2026: COMMANDANT NAVIGATION REPORT T1 / T2 (cmdnav.py) in Retail Operations > HO, before the layout. Own savepoint.
+    cur.execute("savepoint cmdnav")
+    try:
+        from .modules import cmdnav
+        cmdnav.seed(cur)
+        from .modules import cmdtcode   # HO > T-CODE: T-CODE FUNCTION WISE per territory
+        cmdtcode.seed(cur)
+        cur.execute("release savepoint cmdnav")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint cmdnav")
+        import logging
+        logging.getLogger("pulse").exception("COMMANDANT NAVIGATION REPORT links not filed")
     # 15-Dec-2026: Retail Operations tab in the 15 COMMANDANT layout (ro_layout.py), after every pack has filed its reports.
     # Own savepoint: a failure is logged and leaves the tree as the packs filed it.
     cur.execute("savepoint ro_layout")
