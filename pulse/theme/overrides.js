@@ -238,6 +238,8 @@
   // plain column layout.
   var R = "/reports/dynamic/";
   var GAP_PAIRS = [[R + "5fd00900-de12-4ded-bcaf-ee542e6af25b", R + "c7f83058-5390-46b8-9bbb-3ade15209f79"],   // VND-PUR GST INPUT GAP -> 02-VND-PUR-DATE-WISE-INV-WISE-GST-INPUT (COMMERCIAL)
+                   // 28-Dec-2026 (user: "Vendor STO Purchase Gaps ... have this infront of the sto gap report"), COMMERCIAL
+                   [R + "cff1068b-4e59-451a-a547-6decb5ab785e", R + "b68488ea-c347-4f2d-8238-eed9b896ea9b"],   // STO-PUR GST INPUT GAP -> 05-STO-PUR-INV-WISE-GST-INPUT
                    // 23-Dec-2026 (user: "pair the head cashier gap reports too"), Finance > REVENUE: the head cashier gaps beside
                    // the report they are cut from, and each GAPS ONLY copy beside its full report
                    [R + "49193b24-a6f7-407d-a2e0-28785d0e2a73", R + "60e0b879-c57a-41c6-987b-4013d5a7d79e"],   // AMT REC FROM CASHIER NOT POSTED -> 1.1-HEAD CASHIER
