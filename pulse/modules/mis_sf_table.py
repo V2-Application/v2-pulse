@@ -83,11 +83,13 @@ def registered(refresh=False) -> dict:
         return val
 
 
+OWN = {stgrid.NAME: {"type": "Report", "added_at": ""}}   # 28-Dec-2026: ST-GRID-REPORT, a report of several tables (mis_st_grid)
+
+
 def as_presets() -> dict:
     """The added objects in the shape of mis_preset_library._all_presets: {(api, owner, name): {...}}."""
     out = {}
-    own = {stgrid.NAME: {"type": "Report", "added_at": ""}}   # 28-Dec-2026: ST-GRID-REPORT, a report of several tables (mis_st_grid)
-    for n, o in {**own, **registered()}.items():
+    for n, o in {**OWN, **registered()}.items():
         out[(SF_API, SF_OWNER, n)] = {"api": SF_API, "owner": SF_OWNER, "owner_name": "Snowflake " + (o["type"] or "table").lower(),
                                       "name": n, "saved_at": o["added_at"], "report": "Snowflake table / view", "page": page_of(n),
                                       "x_api": x_prefix(n)}
@@ -625,7 +627,7 @@ def _warm_once():
     except Exception as e:   # noqa: BLE001 - a warm-up never breaks the pages
         print(f"sf-table warm-up: {str(e)[:200]}", flush=True)
         return
-    for n in list(registered()):
+    for n in [*registered(), *OWN]:
         try:
             ex = explorer(n, must=False)
             if ex:

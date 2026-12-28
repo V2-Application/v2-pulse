@@ -41,9 +41,10 @@
     return b;
   }
 
+  function copies(t) { return t.type === "Table" || t.type === "Report"; }   // Report = of several tables (ST-GRID-REPORT)
   // [text, colour class, second line]
   function status(t, master) {
-    if (t.type !== "Table") return ["Not available for views", "off", "Snowflake does not tell when a view's data changes."];
+    if (!copies(t)) return ["Not available for views", "off", "Snowflake does not tell when a view's data changes."];
     if (t.deleting) return ["Deleting the copy…", "warn", ""];
     if (!t.enabled) return ["Off", "off", t.info ? "The old copy is still on the server." : ""];
     if (!master) return ["Paused", "off", "The main switch is off."];
@@ -142,7 +143,7 @@
         var line = function (n, text, sub, btn) { rows.push(el("div", { "class": "fc-miss" }, [el("div", {}, [el("b", { text: plural(n, "preset") + " " }), text, el("div", { "class": "fc-s", text: sub })]), btn])); };
         var names = function (k) { return tablesOf(k).map(function (n) { return n.split(".").pop(); }).join(", "); };
         if (by.off) {
-          var bOn = el("button", { type: "button", "class": "btn sm primary", text: "Switch on" }), offT = tablesOf("off").filter(function (n) { return d.tables.some(function (t) { return t.name === n && !t.enabled && t.type === "Table" && t.added; }); });
+          var bOn = el("button", { type: "button", "class": "btn sm primary", text: "Switch on" }), offT = tablesOf("off").filter(function (n) { return d.tables.some(function (t) { return t.name === n && !t.enabled && copies(t) && t.added; }); });
           bOn.disabled = !offT.length;
           bOn.addEventListener("click", function () { bulk(offT, "on", "Switch on " + plural(offT.length, "table") + "?", "The server downloads " + offT.join(", ") + ". Large tables take longer, and copies are made one after the other.", "Switch on").catch(function () {}); });
           line(by.off.length, "of tables that are off", names("off"), bOn);
@@ -197,11 +198,11 @@
           el("td", {}, [t.added ? el("a", { href: t.page, text: t.name }) : el("span", { text: t.name }), t.added ? null : el("div", { "class": "fc-s", text: "No longer in the MIS workspace" })]),
           el("td", {}, sw(t.enabled, "Fast copy of " + t.name, function (v) {
             return send("PUT", "/tables/" + t.name, { enabled: v }, v ? "Switched on. The copy is being prepared." : "Switched off. Reports read from Snowflake.");
-          }, !t.enabled && (t.type !== "Table" || !t.added))),
+          }, !t.enabled && (!copies(t) || !t.added))),
           el("td", {}, [el("div", { "class": "fc-st " + st[1], text: st[0] }), st[2] ? el("div", { "class": "fc-s", text: st[2] }) : null,
             t.enabled && t.state === "copying" && t.pct != null ? el("div", { "class": "fc-bar" }, el("i", { style: "width:" + t.pct + "%" })) : null,
             t.enabled && t.error ? el("div", { "class": "fc-s bad", text: M.fmtDate(t.error_at) + ": " + t.error }) : null]),
-          el("td", { text: t.source || "Checking…" }), el("td", {}, pb || (t.type === "Table" && !REP && !repErr ? "…" : "")),
+          el("td", { text: t.source || "Checking…" }), el("td", {}, pb || (copies(t) && !REP && !repErr ? "…" : "")),
           el("td", {}, [t.data_of || "", t.enabled && i.plan && i.plan_at && s.plan_age_min ? el("div", { "class": "fc-s", text: "PR/PO " + M.ago(new Date(i.plan_at * 1000).toISOString()) }) : null]),
           el("td", { "class": "n", text: i.rows == null ? "" : M.compact(i.rows) }), el("td", { "class": "n", text: size(i.mb) }),
           el("td", { "class": "n", text: i.download_s == null ? "" : Math.max(1, Math.round((i.download_s + (i.build_s || 0)) / 60)) + " min" }), el("td", {}, acts)]);
