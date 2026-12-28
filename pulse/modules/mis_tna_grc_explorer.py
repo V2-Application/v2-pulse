@@ -41,6 +41,21 @@ COLUMNS[_at:_at] = [{"id": "_d_PROCESS_DONE", "col": "PROCESS_DONE", "label": "P
 _at = next(i for i, c in enumerate(COLUMNS) if c["id"] == "_d_PO_NO") + 1
 COLUMNS[_at:_at] = [{"id": "_d_PO_READY_PLAN", "col": "PO_READY_PLAN", "label": "PO TYPE (READY / PLAN)", "kind": "dim",
                      "fmt": "text", "band": "PART-A PO / VENDOR", "shown": True}]
+# 28-Dec-2026 (user: GRC-PEND- REPORT-MACRO -PO WISE- 2026-12-27.xlsb, sheet GRC PEND CLR: "same as it is column and hide and
+# formula"): the Excel's three columns the grid did not have. Made in _src(); shown / hidden by the shared layout.
+#  BQ  (no heading)    = MAJ CAT & MTH & CRNT STAT, e.g. "JB_TEES_HSDECGate Entry Done" (hidden in the Excel)
+#  CC  ROUTING_IMAGES  = "HL", the link to CB's routing photo (CB itself shows the address, as the Excel)
+#  CI  PIC HL          = "HL", the link to CH ART PIC's article photo (hidden in the Excel)
+def _put_after(after_id, col):
+    COLUMNS.insert(next(i for i, c in enumerate(COLUMNS) if c["id"] == after_id) + 1, col)
+
+
+_put_after("_d_EXF_MTH2", {"id": "_d_COMB_KEY", "col": "COMB_KEY", "label": "MAJ CAT-MTH-CRNT STAT", "kind": "dim", "fmt": "text",
+                           "band": "PART-A MONTH", "shown": False})
+_put_after("_d_ROUTING_IMAGES", {"id": "_d_ROUTING_HL", "col": "ROUTING_HL", "label": "ROUTING_IMAGES", "kind": "dim", "fmt": "text",
+                                 "band": "PART-B ROUTING / DISPATCH", "shown": True})
+_put_after("_d_ART_PIC", {"id": "_d_PIC_HL", "col": "PIC_HL", "label": "PIC HL", "kind": "dim", "fmt": "text",
+                          "band": "PART-B ROUTING / DISPATCH", "shown": False})
 # {column id: the column it follows} - put there in layouts saved before it existed (_place_new_cols)
 NEW_AFTER = {"_d_PO_READY_PLAN": "_d_PO_NO", "_d_PROCESS_DONE": "_d_STATUS", "_d_PROCESS_PENDING": "_d_PROCESS_DONE"}
 _READY_VND = {"codes": None}
@@ -358,8 +373,13 @@ def _read_ready_vendors():
         print("tna-grc explorer: ready-stock vendors not readable:", e)
 
 
+# the Excel's BQ / CC / CI (28-Dec-2026, COLUMNS above); BQ joins as Excel's "&" does (a blank part is "", not NULL)
+_XL_EXTRA = (", COALESCE(TO_VARCHAR(r.MAJOR_CATEGORY), '') || COALESCE(TO_VARCHAR(r.EXF_MTH2), '') || COALESCE(TO_VARCHAR(r.STATUS), '')"
+             " AS COMB_KEY, r.ROUTING_IMAGES AS ROUTING_HL, r.ART_PIC AS PIC_HL")
+
+
 def _src():
-    return (f"(SELECT r.*, {_MTH}, {_GAP}, DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) AS OVER_AGING_D{_ROUTING}{_ready_sql()} "
+    return (f"(SELECT r.*, {_MTH}, {_GAP}, DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) AS OVER_AGING_D{_ROUTING}{_ready_sql()}{_XL_EXTRA} "
             f"FROM {_USE['view']} r)")
 
 
