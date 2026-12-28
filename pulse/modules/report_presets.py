@@ -74,6 +74,18 @@ def _has_tabs(cur) -> bool:
     return _TABS["ok"]
 
 
+_SUBS = {"ok": False}
+
+
+def _has_subs(cur) -> bool:
+    """Migration 0059 (nav.item_tab.is_sub: sub tabs) applied?"""
+    if not _SUBS["ok"]:
+        cur.execute("select 1 from information_schema.columns where table_schema = 'nav' and table_name = 'item_tab'"
+                    " and column_name = 'is_sub'")
+        _SUBS["ok"] = bool(cur.fetchone())
+    return _SUBS["ok"]
+
+
 def _need_tabs(cur):
     if not _has_tabs(cur):
         raise HTTPException(503, "Tabs need today's database update (migration 0042). Ask the V2Pulse administrator to run"
@@ -83,7 +95,8 @@ def _need_tabs(cur):
 def _tab_rows(cur, iid) -> list:
     if not _has_tabs(cur):
         return []
-    cur.execute("select id, label, preset_api, preset_owner, preset_name from nav.item_tab where item_id = %s"
+    sub = "is_sub" if _has_subs(cur) else "false"
+    cur.execute(f"select id, label, preset_api, preset_owner, preset_name, {sub} is_sub from nav.item_tab where item_id = %s"
                 " order by sort_order, created_at", (iid,))
     return cur.fetchall()
 
@@ -284,6 +297,7 @@ class TabIn(BaseModel):
     api: str = Field(min_length=1, max_length=200)
     owner: str = Field(min_length=1, max_length=40)
     name: str = Field(min_length=1, max_length=120)
+    sub: bool = False                                        # 28-Dec-2026: a sub tab of the main tab before it
 
 
 class TabsIn(BaseModel):
@@ -320,7 +334,8 @@ def _tabs_for(cur, r):
     """Every tab of a published item - the item's own preset first - with report, page and whether it is still saved."""
     first = {"id": "main", "label": (r.get("tab_label") if isinstance(r, dict) else None) or r["preset_name"],
              "api": r["preset_api"], "owner": r["preset_owner"], "name": r["preset_name"]}
-    more = [{"id": str(t["id"]), "label": t["label"], "api": t["preset_api"], "owner": t["preset_owner"], "name": t["preset_name"]}
+    more = [{"id": str(t["id"]), "label": t["label"], "api": t["preset_api"], "owner": t["preset_owner"], "name": t["preset_name"],
+             "sub": bool(t["is_sub"])}
             for t in _tab_rows(cur, r["id"])]
     exs = plib._explorers()
     try:
@@ -349,6 +364,10 @@ def set_tabs(iid: str, body: TabsIn, request: Request, ctx: Ctx = Depends(requir
     pre = plib._all_presets(refresh=True)
     with db.tx() as cur:
         _need_tabs(cur)
+        subs = _has_subs(cur)
+        if not subs and any(t.sub for t in body.tabs):
+            raise HTTPException(503, "Sub tabs in the Report library need today's database update (migration 0059). Ask the V2Pulse"
+                                     " administrator to run update.bat, then try again.")
         r = _own_item(cur, iid, ctx)
         if not _can_take_out(ctx, r):
             raise HTTPException(403, "Only whoever published it, an editor of that department's reports or an MIS admin can change its tabs.")
@@ -361,14 +380,16 @@ def set_tabs(iid: str, body: TabsIn, request: Request, ctx: Ctx = Depends(requir
             if k not in pre:
                 raise HTTPException(422, f"The preset “{t.name}” is no longer saved - its owner may have renamed or deleted it.")
             seen.add(k)
-            rows.append((" ".join(t.label.split())[:40] or t.name[:40], *k))
+            rows.append((" ".join(t.label.split())[:40] or t.name[:40], *k, t.sub))
         cur.execute("update nav.item set tab_label = %s where id = %s", ((" ".join((body.first_label or "").split()) or None), r["id"]))
         cur.execute("delete from nav.item_tab where item_id = %s", (r["id"],))
-        for n, (label, api, owner, name) in enumerate(rows):
+        for n, (label, api, owner, name, sub) in enumerate(rows):
             cur.execute("insert into nav.item_tab (item_id, sort_order, label, preset_api, preset_owner, preset_name, updated_by)"
                         " values (%s, %s, %s, %s, %s, %s, %s)", (r["id"], (n + 1) * 10, label, api, owner, name, ctx.user_id))
+            if sub:
+                cur.execute("update nav.item_tab set is_sub = true where item_id = %s and sort_order = %s", (r["id"], (n + 1) * 10))
         audit.action(cur, ctx, "reports.item.tabs", "item", str(r["id"]),
-                     {"first_label": body.first_label, "tabs": [{"label": x[0], "api": x[1], "owner": x[2], "name": x[3]} for x in rows]},
+                     {"first_label": body.first_label, "tabs": [{"label": x[0], "api": x[1], "owner": x[2], "name": x[3], "sub": x[4]} for x in rows]},
                      req=request)
     _GC.clear()
     return {"ok": True, "tabs": len(rows) + 1}

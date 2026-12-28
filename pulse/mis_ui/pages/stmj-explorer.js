@@ -13,6 +13,9 @@
 // month) with "Set columns for everyone"; the server reads only those.
 (function () {
   "use strict";
+  // a server note that warns about the data (wrong day, linked columns blank / old), not one that describes the report:
+  // "Check the sale columns: ..." (mis_mrst_scm_tstmj / mis_mrdc_mj notice), "Linked <report> ..." (mis_explorer_engine)
+  function isWarnNote(t) { return /^(Check the |Linked )/.test(String(t || "")); }
   var M = window.MIS, el = M.el;
   // 04-Dec-2026 (Pinku: "T&A all changes to appear me but not other"): T&A PREVIEW gate - new T&A behaviour (gap grid QTY
   // (000) / totals, #4 REVISED revision-count buckets) only for viewers whose MIS name matches TNA_PV_RE; everyone else keeps
@@ -1300,7 +1303,9 @@
     // into the title's hover text instead of a box above the grid
     // P.noteFor (opt-in, 11-Dec-2026): the page's own description, used instead of the server's notes (no restart needed)
     if (P.noteFor) { var nf0 = P.noteFor(); if (nf0) meta.notices = nf0; }
-    if (!P.noticeTip && !P.noticeFold) (meta.notices || []).forEach(function (t) { statusBox.appendChild(el("div", { "class": "notice" }, [M.icon("info", 16), el("span", { text: t })])); });
+    // 28-Dec-2026 (Nikhil: "only the grid is required" - on every preset): the notes that only DESCRIBE the report no longer sit
+    // above the grid, they are the hover text of the preset button; a WARNING about the data (isWarnNote) still shows
+    if (!P.noticeTip && !P.noticeFold) (meta.notices || []).filter(isWarnNote).forEach(function (t) { statusBox.appendChild(el("div", { "class": "notice" }, [M.icon("info", 16), el("span", { text: t })])); });
     // 17-Nov-2026 (user: "by default hide these, font Calibri 8"): the report's notes folded into one line, opened on click
     if (P.noticeFold && (meta.notices || []).length) statusBox.appendChild(el("details", { "class": "sx-nfold" },
       [el("summary", { text: "ⓘ About this report" })].concat(meta.notices.map(function (t) { return el("div", { text: t }); }))));
@@ -2313,7 +2318,8 @@
     // PRESETS ALWAYS IN SIGHT (12-Nov-2026, user: "another user logs in - presets not showing"): the button lived in the
     // Filters row, which is folded for a new user (and hidden with the toolbar) - so they never saw it. Now it is the
     // toolbar's first button, and a "Presets" link in the folded strip; presetBtn() only keeps its label current.
-    var prTb = el("button", { type: "button", "class": "btn sm sx-prb sx-prtb", title: "Presets - the DFS reports, everyone's shared presets, your own; save this report, pick the one that opens at login" });
+    var prTb = el("button", { type: "button", "class": "btn sm sx-prb sx-prtb", title: "Presets - the DFS reports, everyone's shared presets, your own; save this report, pick the one that opens at login" +
+      (!P.noticeFold && (meta.notices || []).length ? "\n\nAbout this report:\n" + meta.notices.join("\n\n") : "") });
     prTb.addEventListener("click", function () { openPresets(prTb); });
     var prStrip = el("button", { type: "button", "class": "sx-prstrip", title: "Presets", text: "★ Presets" });
     prStrip.addEventListener("click", function () { openPresets(prStrip); });
@@ -2565,8 +2571,22 @@
       // the preset where it is in the tree
       var curKey = st.preset ? (st.pkey && (st.pkey === st.preset || st.pkey.slice(-st.preset.length - 1) === ":" + st.preset) ? st.pkey : st.preset) : "";
       var subCb = el("input", { type: "checkbox", checked: "checked" }), subLb = el("label", { "class": "muted tiny sx-psub" }, [subCb, " save as a sub-preset of “" + st.preset + "”"]);
+      // 28-Dec-2026 (Nikhil): a preset opened from the viewer's own CENTRAL-REPORTS folder - a new name can go straight into its tabs
+      var emT = M.current && M.current.embed && M.current.embed.edit ? M.current.embed : null;
+      var tabSel = emT && el("select", { "aria-label": "Tab in this report" }, [["", "No"], ["tab", "Yes, as a tab"], ["sub", "Yes, as a sub tab of the tab in view"]].map(function (x) { return el("option", { value: x[0], text: x[1] }); }));
+      var tabLb = emT && el("label", { "class": "muted tiny sx-psub" }, ["Also show it in “" + emT.edit.name + "”: ", tabSel]);
+      function addAsTab(n, how) {
+        var url = PLIB + "/items/" + emT.edit.id + "/tabs", mineId = String((M.me && M.me.emp_code) || "");
+        return M.get(url).then(function (r) {
+          var more = r.tabs.slice(1), first = r.tabs[0], pos = more.length;
+          if (how === "sub") { pos = Math.min(M.tabGroups(emT.tabs).filter(function (g) { return g.indexOf(emT.ti) >= 0; })[0][0], more.length); while (pos < more.length && more[pos].sub) pos++; }
+          more.splice(pos, 0, { label: n.slice(0, 40), api: API, owner: mineId, name: n, sub: how === "sub" });
+          return M.api("PUT", url, { first_label: first.label === first.name ? null : first.label, tabs: more.map(function (t) { return { label: t.label.slice(0, 40), api: t.api, owner: t.owner, name: t.name, sub: !!t.sub }; }) });
+        }).then(function () { return M.reloadEmbedTabs(API + "|" + mineId + "|" + n); })
+          .catch(function (e) { M.toast("“" + n + "” is saved, but was not added as a tab: " + e.message, "bad"); });
+      }
       function nm() { return inp.value.replace(/\s+/g, " ").trim(); }
-      function label() { var had = MV.views.some(function (x) { return x.name === nm(); }); sv.textContent = had ? "Update" : "Save"; subLb.style.display = curKey && !had && nm() ? "" : "none"; }
+      function label() { var had = MV.views.some(function (x) { return x.name === nm(); }); sv.textContent = had ? "Update" : "Save"; subLb.style.display = curKey && !had && nm() ? "" : "none"; if (tabLb) tabLb.style.display = !had && nm() ? "" : "none"; }
       inp.addEventListener("input", label); label();
       function save() {
         var n = nm();
@@ -2575,14 +2595,16 @@
         var was = MV.views.filter(function (x) { return x.name === n; })[0];
         if (had && was && was.parent) item.parent = was.parent;
         else if (!had && curKey && subCb.checked && curKey !== n) item.parent = curKey;
+        var asTab = tabSel && !had ? tabSel.value : "";
         var views = had ? MV.views.map(function (x) { return x.name === n ? item : x; }) : MV.views.concat([item]);
         var dflt = cb.checked ? n : (MV.default === n ? null : MV.default);
-        saveViews(views, dflt, (had ? "Updated “" : "Saved “") + n + "”" + (dflt === n ? " - it opens at every login." : ".")).then(function () { M.closePop(); st.preset = n; st.pkey = n; st.pLay = true; st.fmt = item.state.fmt; persist(); drawSlicers(); }, function () {});
+        saveViews(views, dflt, (had ? "Updated “" : "Saved “") + n + "”" + (dflt === n ? " - it opens at every login." : ".")).then(function () { M.closePop(); st.preset = n; st.pkey = n; st.pLay = true; st.fmt = item.state.fmt; persist(); drawSlicers(); if (asTab) addAsTab(n, asTab); }, function () {});
       }
       sv.addEventListener("click", save); inp.addEventListener("keydown", function (e) { if (e.key === "Enter") save(); });
       box.appendChild(el("div", { "class": "h" }, [el("b", { text: "Save preset" }), el("span", { "class": "muted tiny", text: MV.views.length + " saved · a new name saves a new preset" })]));
       box.appendChild(el("div", { "class": "sv", style: { borderTop: "0", marginTop: "2px", paddingTop: "2px" } }, [inp, sv]));
       box.appendChild(subLb);
+      if (tabLb) box.appendChild(tabLb);
       box.appendChild(el("div", { "class": "sv2" }, [el("label", { "class": "muted tiny" }, [cb, " open at login (default)"]),
         el("span", { "class": "muted tiny", text: "Saves: view, slicers, Time / Parameter, column filters, Group by, sort, Lakh / Cr, column order, widths, frozen columns." })]));
       M.popover(anchor, [el("div", { "class": "pop-b" }, [box])]);

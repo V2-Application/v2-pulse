@@ -361,3 +361,8 @@ html.mis-phone .mast.slim .tiles, html.mis-tablet .mast.slim .tiles { display:no
 /* 20-Nov-2026: the bar = menu button + the page's buttons only */
 .mast.slim .mast-top .spacer { flex:1 1 auto }
 .mast.slim .mast-in { padding:5px 20px }
+/* 28-Dec-2026: a CENTRAL-REPORTS preset with more presets as tabs (core.js drawEmbedTabs) */
+.emb-tabs { padding:8px 12px 0 } .emb-tabs > div { display:flex; flex-wrap:wrap; gap:6px } .emb-tabs > .sub { margin-top:6px; padding-left:14px } .emb-tabs > .sub button { height:25px; font-size:12px; border-radius:6px }
+.emb-tabs button { height:28px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--fg-2); font:inherit; font-size:12.5px; cursor:pointer; white-space:nowrap }
+.emb-tabs .tools { display:inline-flex; flex-wrap:wrap; gap:6px; margin-left:6px } .emb-tabs .tools button { display:inline-flex; align-items:center; gap:4px; border-style:dashed; background:transparent; color:var(--brand) }
+.emb-tabs button:hover { border-color:var(--brand) } .emb-tabs button.on { border-color:var(--brand); color:var(--brand); background:var(--brand-soft); font-weight:600 } .emb-tabs button.miss { opacity:.55; text-decoration:line-through }

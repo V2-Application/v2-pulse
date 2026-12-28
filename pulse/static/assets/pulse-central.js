@@ -75,6 +75,7 @@
       ".v2c-frame.v2c-full{position:fixed;inset:0;width:100vw;height:100vh;z-index:9999;border-radius:0;border:0}",
       ".v2c-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 2px}.v2c-tab{height:30px;padding:0 14px;border:1px solid var(--border,#dde3ea);border-radius:16px;background:var(--surface,#fff);cursor:pointer;font:inherit;font-size:13px;color:inherit;white-space:nowrap}",
       ".v2c-tab:hover{border-color:#9db3ee}.v2c-tab.on{border-color:#2453d3;color:#2453d3;font-weight:600;box-shadow:inset 0 0 0 1px #2453d3}",
+      ".v2c-subs{padding-left:14px;margin-top:4px}.v2c-subs .v2c-tab{height:26px;border-radius:6px;font-size:12.5px}",
       ".v2c-note{padding:24px;border:1px dashed #e2c26b;border-radius:10px;background:#fff7e0;color:#7a5a00;text-align:center}",
       ".v2c-tree{position:sticky;top:72px;max-height:calc(100vh - 96px);display:flex;flex-direction:column;min-height:0}",
       ".v2c-tlist{overflow:auto;min-height:0;flex:1;margin:0 -4px;padding:0 4px}",
@@ -303,7 +304,7 @@
   }
   function presetCard(i, w) {
     return '<li class="card"><button type="button" data-open="' + esc(i.id) + '" title="Open “' + esc(i.name) + '” - ' + esc(i.report) + ' (view only)">' + svg(STAR, 22, "v2c-star") +
-      '<span class="min-w-0"><span class="t">' + esc(i.name) + '</span><span class="s muted">' + esc(i.report) + (w ? " · in " + esc(w) : "") + "</span></span></button></li>";
+      '<span class="min-w-0"><span class="t">' + esc(i.name) + '</span><span class="s muted">' + esc(i.report) + ((i.tabs || []).length > 1 ? " · " + i.tabs.length + " tabs" : "") + (w ? " · in " + esc(w) : "") + "</span></span></button></li>";
   }
   // one click handler for the whole view (folders, presets, tree arrows, Cards / List, Show more)
   function onClick(e) {
@@ -344,21 +345,25 @@
   // ── an opened preset: its own page, the report view only ──
   var FRAME_OK = {};
   function drawOpen(it) {
+    // 28-Dec-2026 (Nikhil): a preset with more presets as TABS (set in the MIS workspace) - the tab in view is &tab=<n>
+    var tabs = it.tabs || [], base = it, ti = Math.max(0, Math.min(tabs.length - 1, parseInt(qp().get("tab") || "0", 10) || 0));
+    if (tabs.length > 1) it = Object.assign({}, base, tabs[ti]);
     var fo = F(it.folder_id);
     var info = it.report + " · saved by " + (it.owner_name || it.owner) + (it.saved_at ? " · " + String(it.saved_at).slice(0, 16).replace("T", " ") : "");
     // 20-Nov-2026 (user: "do the same in V2 workspace CENTRAL-REPORTS"): ONE slim line - back, the folder path and the
     // preset (its report / owner / save time as the tooltip), View only, Full screen; the report gets the rest of the window
     host.innerHTML = '<div class="v2c-top"><button type="button" class="v2c-back" data-f="' + esc(it.folder_id) + '">‹ ' + esc(fo ? fo.name : "CENTRAL-REPORTS") + "</button>" +
       '<div class="v2c-crumbs" title="' + esc(info) + '"><a data-f="">CENTRAL-REPORTS</a>' + path(it.folder_id).map(function (f) { return '<span class="sep">›</span><a data-f="' + esc(f.id) + '">' + esc(f.name) + "</a>"; }).join("") +
-      '<span class="sep">›</span><b>' + esc(it.name) + '</b><span class="v2c-info muted">' + esc(info) + "</span></div>" +
+      '<span class="sep">›</span><b>' + esc(base.name) + '</b><span class="v2c-info muted">' + esc(info) + "</span></div>" +
       '<span class="v2c-ro">View only</span>' + fsBtn() + "</div>" +
-      '<div class="v2c-slot muted">Opening the report…</div>';
+      pubTabs(base) + '<div class="v2c-slot muted">Opening the report…</div>';
+    if (it.missing) { host.querySelector(".v2c-slot").outerHTML = '<div class="v2c-note">This preset is no longer saved - its owner may have renamed or deleted it.</div>'; return; }
     if (!it.page) { host.querySelector(".v2c-slot").outerHTML = '<div class="v2c-note">This preset\'s report is not available.</div>'; return; }
     var u = new URL(it.page, location.origin);
     u.searchParams.set("embed", "1"); u.searchParams.set("ro", "1"); u.searchParams.set("preset", "@" + it.owner + ":" + it.name);
-    var src = u.pathname + u.search, key = u.pathname, id = it.id;
+    var src = u.pathname + u.search, key = u.pathname, id = base.id, slot = host.querySelector(".v2c-slot");
     function put() {
-      var slot = host && host.querySelector(".v2c-slot"); if (!slot || qp().get("open") !== id) return;
+      if (!slot.isConnected || qp().get("open") !== id) return;
       if (FRAME_OK[key] === "y") {
         var f = document.createElement("iframe"); f.className = "v2c-frame"; f.title = it.name; f.src = src; slot.replaceWith(f); requestAnimationFrame(fit);
       } else slot.outerHTML = '<div class="v2c-note">The report opens here once the V2Pulse server has restarted with today\'s update (update.bat).</div>';
@@ -384,9 +389,15 @@
     var tabs = it.tabs || [];
     if (tabs.length < 2) return "";
     var ti = Math.max(0, Math.min(tabs.length - 1, parseInt(qp().get("tab") || "0", 10) || 0));
-    return '<div class="v2c-tabs" role="tablist">' + tabs.map(function (t, i) {
-      return '<button type="button" role="tab" class="v2c-tab' + (i === ti ? " on" : "") + '" aria-selected="' + (i === ti) + '" data-pubtab="' + i + '" title="' + esc(t.name + " · " + t.report + (t.missing ? " · no longer saved" : "")) + '">' + esc(t.label || t.name) + "</button>";
-    }).join("") + "</div>";
+    // 28-Dec-2026 (Nikhil: "readable tabs and sub tabs"): main tabs in one row, the sub tabs of the one in view below it
+    var g = []; tabs.forEach(function (t, i) { if (t.sub && g.length) g[g.length - 1].push(i); else g.push([i]); });
+    var cur = g.filter(function (x) { return x.indexOf(ti) >= 0; })[0];
+    function btn(i, on) {
+      var t = tabs[i];
+      return '<button type="button" role="tab" class="v2c-tab' + (on ? " on" : "") + '" aria-selected="' + on + '" data-pubtab="' + i + '" title="' + esc(t.name + " · " + t.report + (t.missing ? " · no longer saved" : "")) + '">' + esc(t.label || t.name) + "</button>";
+    }
+    return (g.length > 1 ? '<div class="v2c-tabs" role="tablist" aria-label="Tabs">' + g.map(function (x) { return btn(x[0], x === cur); }).join("") + "</div>" : "") +
+      (cur.length > 1 ? '<div class="v2c-tabs v2c-subs" role="tablist" aria-label="Sub tabs">' + cur.map(function (i) { return btn(i, i === ti); }).join("") + "</div>" : "");
   }
   function drawPub(it) {
     var back = "/reports?tree=" + encodeURIComponent(it.tree) + "&folder=" + encodeURIComponent(it.folder_id);
