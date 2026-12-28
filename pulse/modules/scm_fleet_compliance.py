@@ -55,6 +55,10 @@ NEW_MEAS = [
     # same day ("change the INSURANCE DUE IN 30 DAYS card to ... already expired and both card in one card"): expired or due in 30
     # days. f_ins_due30 / a_ins_due stay in the dataset, no card reads them.
     M("f_ins_exp_due30", "INSURANCE EXPIRED / DUE IN 30 DAYS", "F_INS_EXP_DUE30", fmt="count"),
+    # 28-Dec-2026 (the Vehicle Log app's Compliance screen got Permit and National Permit cards): ALERT rows of paper PERMIT /
+    # NATIONAL PERMIT (columns of SOURCE, from PAPER)
+    M("a_per", "PERMIT", "A_PER", fmt="count"),
+    M("a_np", "NATIONAL PERMIT", "A_NP", fmt="count"),
 ]
 
 # 24-Dec-2026: the dataset reads this view (snowflake/scm-fleet-compliance/04_insurance_due_view.sql): the daily copy as
@@ -99,7 +103,14 @@ COLORS = {"a_all": {"good": "down", "at": [0]}, "a_exp": {"good": "down", "at": 
           "a_urg": {"good": "down", "at": [0]}, "a_warn": {"good": "down", "at": [0, 1000000]},
           "a_ins": {"good": "down", "at": [0]}, "a_tax": {"good": "down", "at": [0]}, "a_fit": {"good": "down", "at": [0]},
           "a_puc": {"good": "down", "at": [0]}, "a_dl": {"good": "down", "at": [0]},
-          "f_ins_due30": {"good": "down", "at": [0]}, "f_ins_exp_due30": {"good": "down", "at": [0]}}
+          "f_ins_due30": {"good": "down", "at": [0]}, "f_ins_exp_due30": {"good": "down", "at": [0]},
+          "a_per": {"good": "down", "at": [0]}, "a_np": {"good": "down", "at": [0]}}
+
+# 28-Dec-2026: PERMIT and NATIONAL PERMIT cards on the COMPLIANCE tab, after POLLUTION CERT. (as in the app); the 8 cards 4 to a row,
+# the rest of the tab 2 rows lower. Once (marker MARK_PERMIT).
+MARK_PERMIT = "fleet_permit"
+PERMIT_CARDS = [("p_comp_k7", "PERMIT", "a_per"), ("p_comp_k8", "NATIONAL PERMIT", "a_np")]
+PERMIT_AFTER = "a_puc"
 
 # One insurance card (same day): on the vehicle tabs the INSURANCE DUE IN 30 DAYS card becomes INSURANCE EXPIRED / DUE IN 30 DAYS
 # (f_ins_exp_due30); on the COMPLIANCE tab the extra card p_comp_k6 (added earlier the same day) goes - its INSURANCE card already
@@ -197,6 +208,36 @@ def one_ins_card(defn: dict) -> tuple[dict, bool]:
     return out, True
 
 
+def add_permit_cards(defn: dict) -> tuple[dict, bool]:
+    """PERMIT / NATIONAL PERMIT cards on the COMPLIANCE tab, the cards re-laid 4 to a row. Once only (MARK_PERMIT)."""
+    if defn.get(MARK_PERMIT):
+        return defn, False
+    out = json.loads(json.dumps(defn))
+    for p in out.get("pages") or []:
+        vs = p.get("visuals") or []
+        if p.get("id") != COMP_PAGE["id"]:
+            continue
+        have = {m for v in vs for m in (v.get("measures") or [])}
+        top = min([v.get("y", 0) for v in vs if v.get("type") != "kpi"] or [0])
+        is_card = lambda v: v.get("type") == "kpi" and v.get("y", 0) < top   # noqa: E731
+        cards = sorted([v for v in vs if is_card(v)], key=lambda v: (v.get("y", 0), v.get("x", 0)))
+        rest = [v for v in vs if not is_card(v)]
+        add = [V(i, "kpi", t, 0, 0, 3, 2, measures=[m]) for i, t, m in PERMIT_CARDS if m not in have]
+        if not cards or not add:
+            continue
+        at = next((i + 1 for i, v in enumerate(cards) if PERMIT_AFTER in (v.get("measures") or [])), len(cards))
+        cards[at:at] = add
+        for n, v in enumerate(cards):
+            v["x"], v["y"], v["w"], v["h"] = (n % 4) * 3, (n // 4) * 2, 3, 2
+        rows = (len(cards) + 3) // 4 * 2
+        for v in rest:
+            v["y"] = v.get("y", 0) - top + rows
+        p["visuals"] = cards + rest
+    out["colors"] = {**(out.get("colors") or {}), "a_per": COLORS["a_per"], "a_np": COLORS["a_np"]}
+    out[MARK_PERMIT] = 1
+    return out, True
+
+
 def seed(cur):
     cur.execute("select dimensions, measures, source_object from bi.dataset where code = %s for update", (DS_CODE,))
     d = cur.fetchone()
@@ -220,7 +261,8 @@ def seed(cur):
     defn, changed = merge_report(r["definition"] or {})
     defn, ins = add_ins_card(defn)
     defn, ins2 = one_ins_card(defn)
-    changed = changed or ins or ins2
+    defn, per = add_permit_cards(defn)
+    changed = changed or ins or ins2 or per
     if changed:
         cur.execute("update bi.report set definition = %s, description = %s, updated_at = now() where id = %s",
                     (json.dumps(defn), DESCRIPTION, REPORT_ID))
