@@ -8460,6 +8460,56 @@
     register("plng-nat-model", P);
   })();
 
+  // ── PLANOGRAM — ST BOM / ST BOM SUMMARY / CO BOM SUMMARY (28-Dec-2026, V65022: "change the format of this like you did for
+  // PLANOGRAM — NATIONAL MODEL"). Server pulse/modules/mis_plng_bom_explorer.py over the masters' live views PULSE.V_PLNG2_ST_BOM,
+  // V_PLNG2_ST_BOM_SUMMARY, V_PLNG2_CO_BOM_SUMMARY. One grid row = one row of the sheet (x month); MONTH is a column and a drill level.
+  [{ id: "plng-st-bom", short: "STBOM", frozen0: "_d_MAJ_CAT", title: "PLANOGRAM — ST BOM", stem: "PLANOGRAM_ST_BOM", sk: "plngsb1.state",
+     sub: "PLANOGRAM — ST BOM: one row per store x MAJ CAT x month of the DFS Planogram > ST BOM (sheet 04-ST BOM, latest loaded batch). Filter MONTH for one month. Data: PULSE.V_PLNG2_ST_BOM, live.",
+     storeH: ["COMPANY", "MONTH", "RDC", "ST"], prodH: ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FL"], storePill: "Month / Store", prodPill: "Product",
+     quickF: ["MONTH", "RDC", "ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FL"], levels: ["MONTH", "ST", "DIV", "MAJ_CAT"],
+     presetLabels: { store: "MONTH › STORE › DIV › MAJ CAT", product: "MONTH › SEG › DIV › SUB DIV › MAJ CAT" }, searchPh: "Jump to store, maj cat, div…",
+     tileKeys: ["As of", "Rows", "BGT FIX", "DISP STK QTY"],
+     tiles: function (v, n) { return [{ k: "Rows", v: n(v.T_N), s: "store x maj cat x month" }, { k: "BGT FIX", v: n(v.T_FIX), s: "total" }, { k: "DISP STK QTY", v: n(v.T_QTY), s: "total" }]; } },
+   { id: "plng-st-bom-summary", short: "STBS", frozen0: "_d_ST_NM", title: "PLANOGRAM — ST BOM SUMMARY", stem: "PLANOGRAM_ST_BOM_SUMMARY", sk: "plngss1.state",
+     sub: "PLANOGRAM — ST BOM SUMMARY: one row per store x accessory item x month of the DFS Planogram > ST BOM Summary (sheet 05-ST BOM-SUMMARY, latest loaded batch). Filter MONTH for one month. Data: PULSE.V_PLNG2_ST_BOM_SUMMARY, live.",
+     storeH: ["COMPANY", "MONTH", "TAG_DC", "ST"], prodH: ["FATHER", "ITEM"], storePill: "Month / Store", prodPill: "Item",
+     quickF: ["MONTH", "TAG_DC", "ST", "FATHER", "ITEM"], levels: ["MONTH", "ST", "FATHER", "ITEM"],
+     presetLabels: { store: "MONTH › STORE › FATHER › ITEM", product: "MONTH › FATHER › ITEM" }, searchPh: "Jump to store, item, article…",
+     tileKeys: ["As of", "Rows", "BGT MBQ", "ST-STK", "SHORT"],
+     tiles: function (v, n) { return [{ k: "Rows", v: n(v.T_N), s: "store x item x month" }, { k: "BGT MBQ", v: n(v.T_MBQ), s: "total" }, { k: "ST-STK", v: n(v.T_STK), s: "total" }, { k: "SHORT", v: n(v.T_SHORT), s: "total" }]; } },
+   { id: "plng-co-bom-summary", short: "COBS", frozen0: "_d_ART_DESC", title: "PLANOGRAM — CO BOM SUMMARY", stem: "PLANOGRAM_CO_BOM_SUMMARY", sk: "plngcs1.state",
+     sub: "PLANOGRAM — CO BOM SUMMARY: one row per accessory item x month - the DFS Planogram > CO BOM Summary (sheet 06-CO-BOM SUMMARY), the ST BOM Summary summed over every store. Filter MONTH for one month. Data: PULSE.V_PLNG2_CO_BOM_SUMMARY, live.",
+     storeH: ["COMPANY", "MONTH"], prodH: ["FATHER", "ITEM"], storePill: "Month", prodPill: "Item",
+     quickF: ["MONTH", "FATHER", "ITEM"], levels: ["MONTH", "FATHER", "ITEM"],
+     presetLabels: { store: "MONTH › FATHER › ITEM", product: "FATHER › ITEM" }, searchPh: "Jump to item, article…",
+     tileKeys: ["As of", "Rows", "BGT MBQ", "ST-STK", "PR"],
+     tiles: function (v, n) { return [{ k: "Rows", v: n(v.T_N), s: "item x month" }, { k: "BGT MBQ", v: n(v.T_MBQ), s: "total" }, { k: "ST-STK", v: n(v.T_STK), s: "total" }, { k: "PR", v: n(v.T_PR), s: "total" }]; } }
+  ].forEach(function (g) {
+    var P = Object.assign({}, SHARED, {
+      short: g.short, frozen0: g.frozen0, api: "/api/v1/mis/" + g.id,
+      title: g.title, stem: g.stem, stateKey: g.sk, xlTitle: g.stem.replace(/_/g, "-") + "-",
+      sub: g.sub, stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: g.storeH, storeAttrH: [], prodH: g.prodH, attrH: [], storePill: g.storePill, prodPill: g.prodPill,
+      grain: "ROW", allName: "all rows", rowLabel: "rows", quickF: g.quickF,
+      qtyUnit: false, qtyIds: [], sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No rows in the DFS Planogram upload for " + g.title + ".",
+      presetLabels: g.presetLabels, searchPh: g.searchPh, tileKeys: g.tileKeys,
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "DFS upload, live")].concat(g.tiles(v, n));
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = g.levels.filter(function (k) { return LV[k]; });
+        st.sort = null; st.desc = false;
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;
+    register(g.id, P);
+  });
+
   // ── VENDOR GRT DETAILED REPORT (22-Dec-2026, Pinku: "there are 2 report file Vender grt dispatch pending and Vender grt dispatch Done
   // create dashboard, summary report, detailed report inside vender grt under po comt"). Server pulse/modules/mis_vgrt_explorers.py over
   // PULSE.V_DC_VENDOR_GRT (Kolkata DC vendor GRT Excel, copied 10:00 / 18:30 IST). One grid per sheet (?rpt=vgrt-pending|vgrt-done),
