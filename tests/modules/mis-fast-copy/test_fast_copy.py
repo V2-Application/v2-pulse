@@ -191,8 +191,9 @@ def test_the_version_covers_every_table_the_copy_is_made_from():
 
 
 def test_the_page_is_told_where_the_rows_came_from(on, monkeypatch):
-    monkeypatch.setitem(fc._OPEN, "r.t", {"info": {"build_id": "2026-12-23 16:50:04.408 -0800"}})
-    ask(_ex())
+    stamp, cur = "2026-12-23 16:50:04.408 -0800", fc._current("V2RETAIL.R.T")
+    monkeypatch.setattr(fc, "_current", lambda n: dict(cur, info=dict(cur["info"], build_id=stamp)))
+    ask(_ex(stamp))
     assert fc.answered_by() == {"name": "DuckDB", "at": "24-Dec 06:20 IST"}
     ask(_ex("v2"))
     assert fc.answered_by() == {"name": "Snowflake", "at": None}
@@ -272,3 +273,97 @@ def test_the_last_known_settings_stay_when_postgres_does_not_answer(monkeypatch)
     monkeypatch.setattr(store, "_load", down)
     store.forget()
     assert store.config() == good
+
+
+# ── the layouts' worked-out columns (28-Dec-2026: "storing data in duckdb still showing loading, why?") ──
+def _layout_ex():
+    """An explorer whose column M_X needs helper H_X and M_P the plan helper H_P."""
+    ex = _ex()
+    need = {"M_X": {"H_X"}, "M_P": {"H_P"}}
+    inner = lambda ready, keys=None: SPEC["src"]   # noqa: E731
+
+    def source(ready, keys=None):
+        hs = sorted(set().union(*(need[k] for k in keys or [] if k in need)))
+        return f"(SELECT b.*, {', '.join('SUM(1) OVER () AS ' + h for h in hs)} FROM {SPEC['src']} b JOIN V2RETAIL.R.PLAN p ON 1 = 1)" if hs else SPEC["src"]
+    ex.source = fc.noted(ex, source, inner, need)
+    return ex
+
+
+@pytest.fixture
+def wide(on, monkeypatch):
+    import time
+    info = dict(INFO, wide=["H_P", "H_X"], plan=["H_P"], plan_at=time.time())
+    monkeypatch.setattr(fc, "_current", lambda n: {"info": info, "conn": None})
+    conf = {"v": store.Config(plan_min=60)}
+    monkeypatch.setattr(store, "config", lambda: conf["v"])
+    return info, conf
+
+
+def why(ex, key):
+    try:
+        return fc.check(ex, "V2RETAIL.R.T", None, f"SELECT {key} FROM {ex.source({}, [key])}", [])[1:]
+    except fc.Miss as e:
+        return str(e)
+
+
+def test_the_copy_holds_the_layout_columns_ready(wide):
+    assert why(_layout_ex(), "M_X") == ("SELECT M_X FROM fast_t", False)     # no join, no window: a plain read
+
+
+def test_a_copy_without_the_columns_does_not_answer(wide):
+    wide[0]["wide"] = []
+    assert why(_layout_ex(), "M_X") == "layout" and why(_layout_ex(), "A") == ("SELECT A FROM fast_t", False)
+
+
+def test_plan_columns_only_while_young_enough(wide):
+    info, conf = wide
+    assert why(_layout_ex(), "M_P") == ("SELECT M_P FROM fast_t", True)
+    info["plan_at"] -= 3601
+    assert why(_layout_ex(), "M_P") == "plan_old" and why(_layout_ex(), "M_X")[1] is False   # the other columns are not affected
+    conf["v"] = store.Config()
+    assert why(_layout_ex(), "M_P") == "plan_off"
+
+
+def test_the_noted_texts_do_not_grow_without_end():
+    need = {f"M{i}": {f"H{i}"} for i in range(300)}
+    ex = types.SimpleNamespace()
+    src = fc.noted(ex, lambda r, k=None: "T" + k[0], lambda r, k=None: "S", need)
+    for i in range(300):
+        src({}, [f"M{i}"])
+    assert len(ex.copy_texts) == 200
+
+
+def test_plan_columns_are_taken_again_only_when_their_tables_changed(monkeypatch, tmp_path):
+    import time
+    ver = {"plan": "p1"}
+    monkeypatch.setattr(fc, "signature", lambda read, name, others=(): ({"R.T": "v1"}, 60) if name.endswith("R.T") else ({"R.PLAN": ver["plan"]}, 1))
+    monkeypatch.setattr(fc, "_dir", lambda: tmp_path)
+    monkeypatch.setattr(store, "config", lambda: store.Config(plan_min=60))
+    ex = _ex()
+    ex.fast_spec, ex.copy_wide = dict(SPEC, plan=["V2RETAIL.R.PLAN"]), lambda s: (s, {"H"}, {"H"})
+    (tmp_path / "x.duckdb").write_text("")
+    young = time.time() - 60
+    old = dict(INFO, v=fc.FORMAT, wide=["H"], plan=["H"], plan_at=young, plan_sig={"R.PLAN": "p1"})
+    put = lambda **k: (tmp_path / "r.t.json").write_text(json.dumps(dict(old, **k)))   # noqa: E731
+    get = lambda: json.loads((tmp_path / "r.t.json").read_text())["plan_at"]   # noqa: E731
+    put()
+    assert fc.build(ex, "V2RETAIL.R.T", None, None)["up_to_date"] and get() == young
+    put(plan_at=time.time() - 1900)
+    assert fc.build(ex, "V2RETAIL.R.T", None, None)["plan"] == "unchanged" and time.time() - get() < 60
+    monkeypatch.setattr(fc, "_say", lambda *a: (_ for _ in ()).throw(RuntimeError("a new copy")))
+    ver["plan"] = "p2"
+    put(plan_at=time.time() - 1900)
+    with pytest.raises(RuntimeError, match="a new copy"):
+        fc.build(ex, "V2RETAIL.R.T", None, None)
+    put(v=1, plan_at=time.time())   # made before the layout columns were kept
+    with pytest.raises(RuntimeError, match="a new copy"):
+        fc.build(ex, "V2RETAIL.R.T", None, None)
+
+
+def test_the_first_visitor_waits_for_the_version(monkeypatch):
+    import time
+    monkeypatch.setattr(fc, "signature", lambda *a: (time.sleep(.1), ({"R.T": "v1"}, 60))[1])
+    fc._SIG.clear()
+    assert fc._live_sig(None, "V2RETAIL.R.T", [], 3) == {"R.T": "v1"}
+    fc._SIG.clear()
+    assert fc._live_sig(None, "V2RETAIL.R.T", []) is None

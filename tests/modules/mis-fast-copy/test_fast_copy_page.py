@@ -143,3 +143,45 @@ def test_env_bat_is_taken_over_once(monkeypatch):
     assert start() >= {"REPORTING.T_ENV1", "REPORTING.T_ENV2"}
     sql("update ops.fast_copy_table set enabled = false where name = 'REPORTING.T_ENV1'")
     assert "REPORTING.T_ENV1" not in start()            # switched off on the page: env.bat does not bring it back
+
+
+def test_remove_switches_off_and_deletes(admin, tmp_path):
+    assert admin.post(f"{API}/tables/{T}/remove").status_code == 409     # nothing there
+    admin.put(f"{API}/tables/{T}", json={"enabled": True})
+    for f in ("reporting.t_x.json", "reporting.t_x.1.duckdb"):
+        (tmp_path / f).write_text("{}")
+    assert admin.post(f"{API}/tables/{T}/remove").status_code == 200
+    r = row(admin, T)
+    assert not r["enabled"] and r["deleting"] and not fc.enabled(T)
+    fc._deletes()
+    assert not list(tmp_path.iterdir()) and not row(admin, T)["deleting"]
+    assert admin.get(API).json()["history"][0]["action"] == "mis.fast_copy.remove"
+
+
+def test_many_tables_at_once(admin):
+    def bulk(action, *names):
+        return admin.post(f"{API}/bulk", json={"names": list(names), "action": action})
+    assert bulk("on", T, V).status_code == 422 and not fc.enabled(T)     # all or none
+    assert bulk("on", T).json()["done"] == [T] and fc.enabled(T)
+    assert bulk("on", T).json()["done"] == []                            # already on
+    assert bulk("refresh", T).json()["done"] == [T] and store.requests() == {T}
+    assert bulk("off", T).json()["done"] == [T] and not fc.enabled(T)
+    assert bulk("remove", T).json()["done"] == []                        # no copy
+    assert bulk("explode", T).status_code == 422
+
+
+def test_only_mis_admins_remove(client):
+    sign_in(client, "H0001")
+    assert client.post(f"{API}/tables/{T}/remove").status_code == 403
+    assert client.post(f"{API}/bulk", json={"names": [T], "action": "remove"}).status_code == 403
+    assert client.get(f"{API}/reports").status_code == 403
+
+
+def test_the_age_of_the_plan_columns(admin):
+    s = {"enabled": True, "memory_gb": 3, "threads": 4, "every_min": 10}
+    assert store.config().plan_min is None
+    assert admin.put(f"{API}/settings", json={**s, "plan_age_min": 60}).status_code == 200
+    assert store.config().plan_min == 60 and admin.get(API).json()["settings"]["plan_age_min"] == 60
+    assert admin.put(f"{API}/settings", json={**s, "every_min": 60, "plan_age_min": 60}).status_code == 422
+    assert admin.put(f"{API}/settings", json={**s, "plan_age_min": 7}).status_code == 422
+    assert admin.put(f"{API}/settings", json=s).status_code == 200 and store.config().plan_min is None

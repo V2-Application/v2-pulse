@@ -10,7 +10,13 @@ PULSE_FAST_COPY_DIR = where the files are.
   reader()   wraps the explorer's read(). The copy answers only when it is certain to give Snowflake's answer: it was made
              from the table as it is now (and the area table of the PSF totals), the query reads nothing else, and every function in
              it is in _FUNCS. Anything else, and any error, goes to Snowflake as before.
+
+LAYOUT COLUMNS (28-Dec-2026, Nikhil: "storing data in duckdb still showing loading, why?" - 13.6 s): the MR-ST and MR-DC-MJ layouts join
+and split figures over the whole table for each page. Now Snowflake works these helper columns out once, for the download
+(ex.copy_wide), and the copy holds the results: `noted` remembers which text of the FROM stands for them, `_plain` puts the table back.
+The PR/PO and purchase plan helpers change through the day: they are used while younger than the limit set on the page.
 """
+import collections
 import datetime
 import json
 import logging
@@ -28,6 +34,7 @@ log = logging.getLogger("pulse.fastcopy")
 CHECK_S, STALE_S = 300, 900     # the versions in Snowflake are read again after 5 min; older than 15 min = not trusted
 SETTLE_MIN = 5                  # a table changed in the last minutes may still be loading
 MIN_FREE_GB = 20
+FORMAT = 2                      # of a copy with the layout columns worked out; an older one is made again
 T = "fast_t"
 _MACROS = ("iff(a, b, d) AS CASE WHEN a THEN b ELSE d END", "nvl(a, b) AS COALESCE(a, b)", "to_varchar(a) AS CAST(a AS VARCHAR)",
            "greatest_ignore_nulls(a, b) AS GREATEST(a, b)", "least_ignore_nulls(a, b) AS LEAST(a, b)",
@@ -59,6 +66,34 @@ def _dir() -> pathlib.Path:
 
 def _slug(name):
     return ".".join(name.split(".")[-2:]).lower()
+
+
+# ── the layouts' worked-out columns ──
+def noted(ex, source, inner, need):
+    """`source`, noting each FROM it makes with helper columns: {its text: (the FROM without them, the helpers)}."""
+    texts = ex.copy_texts = collections.OrderedDict()
+
+    def src(ready, keys=None):
+        text = source(ready, keys)
+        hs = set().union(*(need[k] for k in keys or [] if k in need))
+        if hs and text not in texts:
+            texts[text] = (inner(ready, keys), frozenset(hs))
+            while len(texts) > 200:
+                try:
+                    texts.popitem(last=False)
+                except KeyError:   # another thread was first
+                    break
+        return text
+    return src
+
+
+def _plain(ex, sql):
+    """(the query on the table itself, the helper columns it needs)."""
+    hs = set()
+    for text, (base, need) in list((getattr(ex, "copy_texts", None) or {}).items()):
+        if text in sql:
+            sql, hs = sql.replace(text, base), hs | need
+    return sql, hs
 
 
 # ── the SQL ──
@@ -160,6 +195,9 @@ def _current(name):
         info, conn = None, None
         try:
             info = json.loads(p.read_text(encoding="utf-8"))
+            if cur and cur["conn"] and cur["info"]["file"] == info["file"]:   # only its times were written again
+                cur.update(mtime=mt, seen=time.time(), info=info)
+                return cur
             conn = _connect(_dir() / info["file"], True)
             conn.execute("SET enable_external_access=false")
         except Exception as e:   # noqa: BLE001 - Snowflake answers instead
@@ -188,15 +226,17 @@ def signature(read, name, others=()):
     return {r[0]: str(r[1]) for r in rows}, min(int(r[2]) for r in rows)
 
 
-def _live_sig(read, name, others):
-    """The versions in Snowflake as last read; read again in a thread. None until known."""
+def _live_sig(read, name, others, wait=0):
+    """The versions in Snowflake as last read; read again in a thread. None until known - with `wait`, up to that many seconds
+    (~0.5 s; 28-Dec-2026: after 15 quiet minutes the first visitor went to Snowflake for the whole report)."""
     k = _slug(name)
     with _LOCK:
-        s = _SIG.setdefault(k, {"at": 0.0, "sig": None, "busy": False})
+        s = _SIG.setdefault(k, {"at": 0.0, "sig": None, "busy": False, "done": threading.Event()})
         age = time.time() - s["at"]
         go = age > CHECK_S and not s["busy"]
         if go:
             s["busy"] = True
+            s["done"].clear()
 
     def look():
         try:
@@ -206,8 +246,12 @@ def _live_sig(read, name, others):
             log.warning("fast copy: version of %s not read: %s", name, str(e)[:200])
         finally:
             s["busy"] = False
+            s["done"].set()
     if go:
         threading.Thread(target=look, name="fast-copy-sig", daemon=True).start()
+    if age > STALE_S and wait:
+        s["done"].wait(wait)
+        age = time.time() - s["at"]
     return s["sig"] if age <= STALE_S else None
 
 
@@ -218,6 +262,7 @@ def prime(ex, name, read):
 
 
 _TL = threading.local()
+_IST = datetime.timezone(datetime.timedelta(minutes=330))
 
 
 def answered_by():
@@ -229,7 +274,7 @@ def _ist(stamp):
     """'2026-12-23 16:50:04.408 -0800' -> '24-Dec 06:20 IST'."""
     try:
         t = datetime.datetime.strptime(re.sub(r"\.\d+", "", str(stamp)), "%Y-%m-%d %H:%M:%S %z")
-        return t.astimezone(datetime.timezone(datetime.timedelta(minutes=330))).strftime("%d-%b %H:%M IST")
+        return t.astimezone(_IST).strftime("%d-%b %H:%M IST")
     except ValueError:
         return None
 
@@ -245,28 +290,61 @@ def reader(ex, name, read):
                 log.warning("fast copy of %s: Snowflake answers instead (%s)", name, str(e)[:300])
                 got = None
             if got is not None:
-                cur = _OPEN.get(_slug(name)) or {}
-                _TL.by = {"name": "DuckDB", "at": _ist((cur.get("info") or {}).get("build_id"))}
+                _TL.by = {"name": "DuckDB", "at": _TL.at}
                 return got
         return read(sql, params)
     return fast
 
 
-def _answer(ex, name, read, sql, params):
+WHY = {"off": "fast copy is off for this table", "none": "no copy has been made yet", "old": "the table has changed since the copy was made",
+       "layout": "the copy does not hold this layout's columns yet", "plan_off": "PR/PO and plan columns are set to read from Snowflake",
+       "plan_old": "the PR/PO and plan columns in the copy are too old", "query": "the query uses something the copy cannot answer"}
+
+
+class Miss(Exception):
+    """Snowflake has to answer; str() = the reason, a key of WHY."""
+
+
+def check(ex, name, read, sql, params, wait=0):
+    """(the open copy, the query on it, whether it uses plan columns), or Miss with the reason."""
+    if not enabled(name):
+        raise Miss("off")
+    sql, helpers = _plain(ex, sql)
     if ex.fast_spec.get("joined"):   # the copy has the joined column itself
         sql = sql.replace(ex.fast_spec["joined"], ex.fast_spec["src"])
     if ex.fast_spec["src"] not in sql:
-        return None
+        raise Miss("query")
     cur = _current(name)
     if not cur:
-        return None
+        raise Miss("none")
     info = cur["info"]
-    live = _live_sig(read, name, _others(ex.fast_spec))
+    if not helpers <= set(info.get("wide") or ()):
+        raise Miss("layout")
+    plan = bool(helpers & set(info.get("plan") or ()))
+    if plan:
+        limit = store.config().plan_min
+        if not limit:
+            raise Miss("plan_off")
+        if time.time() - info.get("plan_at", 0) > limit * 60:
+            raise Miss("plan_old")
+    live = _live_sig(read, name, _others(ex.fast_spec), wait)
     if live != info["sig"] or str(ex.meta_fn(False)["ready"]["build_id"]) != info["build_id"]:
-        return None
+        raise Miss("old")
     q = translate(sql, params, ex.fast_spec, info)
     if q is None:
+        raise Miss("query")
+    return cur, q, plan
+
+
+def _answer(ex, name, read, sql, params):
+    try:
+        cur, q, plan = check(ex, name, read, sql, params, 3)
+    except Miss:
         return None
+    info = cur["info"]
+    _TL.at = _ist(info["build_id"])
+    if plan:
+        _TL.at = f"{_TL.at}, PR/PO and plan {datetime.datetime.fromtimestamp(info['plan_at'], _IST):%H:%M} IST"
     c = cur["conn"].cursor()
     try:
         c.execute("SET late_materialization_max_rows=1000")   # find a page's 200 rows first, then read their columns
@@ -324,6 +402,21 @@ def _download(cur, sql, folder, name, workers=6):
     return n
 
 
+def _versions(read, tables):
+    return signature(read, tables[0], tables[1:])[0] if tables else {}
+
+
+def _plan_due(old, limit):
+    """The plan columns are taken again when they reach half of the age allowed (nothing is downloaded while their tables are the same)."""
+    return bool(limit) and time.time() - old.get("plan_at", 0) >= limit * 30
+
+
+def _write(slug, info):
+    tmp = _dir() / f"{slug}.json.new"
+    tmp.write_text(json.dumps(info), encoding="utf-8")
+    os.replace(tmp, _dir() / f"{slug}.json")
+
+
 def build(ex, name, read, connect, where="", force=False):
     """Download the table and make its copy, then point the servers to it. `where` is for tests only."""
     spec, slug, d = ex.fast_spec, _slug(name), _dir()
@@ -333,9 +426,14 @@ def build(ex, name, read, connect, where="", force=False):
         old = json.loads((d / f"{slug}.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         pass
-    if not force and old.get("sig") == sig and (d / str(old.get("file"))).exists():
-        return {"table": name, "up_to_date": True}
-    if not force and age < SETTLE_MIN:
+    wide, plan_at = getattr(ex, "copy_wide", None), time.time()
+    if not force and old.get("sig") == sig and (d / str(old.get("file"))).exists() and (not wide or old.get("v") == FORMAT):
+        if not (spec.get("plan") and _plan_due(old, store.config().plan_min)):
+            return {"table": name, "up_to_date": True}
+        if _versions(read, spec["plan"]) == old.get("plan_sig"):
+            _write(slug, dict(old, plan_at=plan_at))
+            return {"table": name, "up_to_date": True, "plan": "unchanged"}
+    elif not force and age < SETTLE_MIN:
         return {"table": name, "waiting": f"changed {age} min ago"}
     d.mkdir(parents=True, exist_ok=True)
     free = shutil.disk_usage(d).free / 1e9
@@ -347,13 +445,19 @@ def build(ex, name, read, connect, where="", force=False):
     work.mkdir()
     file = f"{slug}.{time.time_ns()}.duckdb"
     sides = {table: f"fast_s{i}" for i, (table, _cols) in enumerate(spec.get("sides") or [])}
+    main, helpers, plan = spec.get("main") or f"SELECT * FROM {spec['base']}", set(), set()
+    if wide:   # Snowflake works the layout's columns out, on the table as the explorer reads it (its own names, the store fields)
+        text, helpers, plan = wide(spec.get("joined") or spec["src"])
+        if helpers:
+            main = f"SELECT * FROM {text}"
+    plan_sig = _versions(read, spec["plan"]) if plan else {}
     try:
         conn = connect(compute=True)
         try:
             tz = conn.cursor().execute("SHOW PARAMETERS LIKE 'TIMEZONE' IN SESSION").fetchall()[0][1]
             if not re.match(r"^[A-Za-z_/+\-0-9]+$", tz):
                 raise RuntimeError(f"unexpected time zone {tz!r}")
-            n = _download(conn.cursor(), (spec.get("main") or f"SELECT * FROM {spec['base']}") + where, work / "main", name)
+            n = _download(conn.cursor(), main + where, work / "main", name)
             if spec["area"]:
                 _download(conn.cursor(), f'SELECT ST_CD, MAJ_CAT, "L7D TTL-AREA", "L30D TTL-AREA", "MTD TTL-AREA" FROM {spec["area"]}', work / "area", name)
             for i, (table, cols) in enumerate(spec.get("sides") or []):
@@ -371,7 +475,7 @@ def build(ex, name, read, connect, where="", force=False):
             for m in _MACROS:
                 c.execute("CREATE MACRO " + m)   # kept in the file: every reader's cursor sees them
             c.execute(f"CREATE TEMP VIEW fc_main AS SELECT * FROM read_parquet('{(work / 'main').as_posix()}/*.parquet')")
-            q = spec["full"].replace(spec["base"], "fc_main")
+            q = (spec["full"].replace(spec["src"], "fc_main") if helpers else spec["full"]).replace(spec["base"], "fc_main")
             if spec["area"]:
                 c.execute(f"CREATE TEMP VIEW fc_area AS SELECT * FROM read_parquet('{(work / 'area').as_posix()}/*.parquet')")
                 q = q.replace(spec["area"], "fc_area")
@@ -389,13 +493,12 @@ def build(ex, name, read, connect, where="", force=False):
         finally:
             c.close()
         info = {"file": file, "sig": sig, "tz": tz, "build_id": sig[".".join(name.split(".")[-2:])], "rows": n, "area": spec["full"] != spec["src"], "sides": sides,
+                "v": FORMAT if helpers or not wide else 0, "wide": sorted(helpers), "plan": sorted(plan), "plan_at": plan_at, "plan_sig": plan_sig,
                 "trimmed": [x for x, y in zip(text, ok) if y], "stamps": [x for x, t in types if t.startswith("TIME")],
                 "download_s": round(t1 - t0), "build_s": round(time.time() - t1), "mb": round((d / file).stat().st_size / 1e6),
                 "made_at": time.strftime("%Y-%m-%d %H:%M:%S")}
         _say(name, "finishing")
-        tmp = d / f"{slug}.json.new"
-        tmp.write_text(json.dumps(info), encoding="utf-8")
-        os.replace(tmp, d / f"{slug}.json")
+        _write(slug, info)
     except BaseException:
         (d / file).unlink(missing_ok=True)
         raise
@@ -436,7 +539,7 @@ def _deletes(wait=0):
 def _info(name):
     try:
         x = json.loads((_dir() / f"{_slug(name)}.json").read_text(encoding="utf-8"))
-        return {k: x.get(k) for k in ("rows", "mb", "build_id", "made_at", "download_s", "build_s", "sig")}
+        return {k: x.get(k) for k in ("rows", "mb", "build_id", "made_at", "download_s", "build_s", "sig", "plan_at", "plan")}
     except (OSError, ValueError):
         return None
 
@@ -463,6 +566,15 @@ def _one(name) -> dict:
         return out
 
 
+def _late(name) -> bool:
+    """Its plan columns are due again (while other tables were copied)."""
+    info = _info(name) or {}
+    return bool(info.get("plan")) and _plan_due(info, store.config().plan_min) and time.time() - _TRIED.get(name, 0) > 300
+
+
+_TRIED: dict = {}                       # table -> when it was last checked: a failing one must not be tried in a circle
+
+
 def refresh() -> dict:
     """Make the copies that are missing or older than their table; what the page asks for meanwhile is done in the same run."""
     out, done = [], set()
@@ -470,12 +582,13 @@ def refresh() -> dict:
         _deletes()
         store.forget()
         on, asked = names(), store.requests()
-        todo = sorted(on & asked) or sorted(on - done)
+        todo = sorted(on & asked) or sorted(n for n in on & done if _late(n)) or sorted(on - done)
         if not todo:
             break
         if todo[0] in done and len(out) > 50:   # never an endless run
             break
         done.add(todo[0])
+        _TRIED[todo[0]] = time.time()
         out.append(_one("V2RETAIL." + todo[0]))
     _deletes(wait=60)
     return {"copies": out}

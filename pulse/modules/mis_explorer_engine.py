@@ -1263,6 +1263,8 @@ class Explorer:
                 dims += [(c, lb) for c, lb in self.level_extras.get(k, []) if c in cat["cols"] and c not in [x[0] for x in dims]]
             dims = [d for d in self.lead_dims if d[0] in cat["cols"] and d[0] not in grain] + dims
             dsel = ", ".join(grain + [f"MAX({c}) AS {c}" for c, _l in dims if c not in grain])
+            if getattr(self, "psum_gby", False):   # 28-Dec-2026, opt-in (ST-GRID-REPORT): PSUM within the psum_rows columns grouped by
+                sel = [psum_sql(t, [c for c in self.psum_rows if c in grain]) for t in self._measure_sql(cat, getattr(req, "cols", None), raw=True)[0]]
             sel = ref_tr.one_key(sel, m, grain)
             if self.weigh:
                 inner = f"SELECT {dsel}, {', '.join(self._wsel(sel))} FROM {self._wsrc(m, keys, grain, where)} GROUP BY {', '.join(grain)}"
@@ -1965,7 +1967,8 @@ class Explorer:
             # Sales Gap, DC Maj-cat / Generic) keep ~10 built days; a TOTAL over "every row" added every kept day, so with two
             # days built it was twice the SUB TOTAL. TOTAL = the whole report for the chosen time; SUB TOTAL = what the other
             # slicers and column filters leave.
-            g_filt = {k: v for k, v in (req.filters or {}).items() if k in _TIME_KEYS and v}
+            # 28-Dec-2026, opt-in total_keys: slicers TOTAL keeps as well (ST-GRID-REPORT: GRID - each grid is the whole sale again)
+            g_filt = {k: v for k, v in (req.filters or {}).items() if (k in _TIME_KEYS or k in getattr(ex, "total_keys", ())) and v}
             g_conds, g_params = ex._where([], g_filt)
             s_conds, s_params = ex._where([], dict(req.filters or {}))
             _dims, _k, inner, ow, _order, rparams = ex._rows_sql(req, m)
