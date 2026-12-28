@@ -6,14 +6,15 @@
    28-Dec-2026 (user: "exact format, colour" of HUB PRD Dashboard > "Hub x aging bucket (HU)"): flat:{...} shows the pivot in that table's
    look - one heading row (0-1 days HU, 2-3 days HU ... TTL HU, then Qty, then value), one Total row, heading sorts, the buckets over
    3 days light red (px-red of pulse-misxl.js). Later (user: "only three conditions 0-1, 2-3, 4+ days, all columns wrapped"): join = pivot
-   buckets added up into one column (an HU has one age, so its buckets do not overlap); every heading on two lines. The app's own pivot stays underneath, hidden, and feeds it; Sub-Total only while filtered. */
+   buckets added up into one column (an HU has one age, so its buckets do not overlap). Later (user: "remove the qty section", side by side with DCLA status): the
+   report's pivot has HUs and Value only; the title without Qty is accepted too. Every heading on two lines. The app's own pivot stays underneath, hidden, and feeds it; Sub-Total only while filtered. */
 (function(){
-  var R=[{rep:'31231ff6-59d7-42e9-91e8-1a3dc7a01da3',title:/^RDC x aging bucket \(HUs, Qty and Value\)$/,total:'TOTAL',tip:'total of all days',
+  var R=[{rep:'31231ff6-59d7-42e9-91e8-1a3dc7a01da3',title:/^RDC x aging bucket \(HUs(, Qty)? and Value\)$/,total:'TOTAL',tip:'total of all days',
     flat:{ms:[['HU count','HU'],['Qty','Qty'],['Value','value']],join:{re:/^(4-7|8\+)/,name:'4+ days'},red:/^4\+/}}];
   var ST={},SO={},pop=null; // SO: rule index -> {key,dir} (flat view's sort)
   // ST: rule index -> {column key -> {ex:{value:1}} | {min,max}}
   var css=document.createElement('style');css.textContent=
-    'section.px-pv table:not(.px-fl){width:100%}section.px-pv table.px-fl{width:100%}section.px-pv table.px-fl th,section.px-pv table.px-fl td{padding-left:4px;padding-right:4px}section.px-pv.px-pv-flat table:not(.px-fl){display:none}'+
+    'section.px-pv table:not(.px-fl){width:100%}section.px-pv table.px-fl{width:100%}section.px-pv table.px-fl th,section.px-pv table.px-fl td{padding-left:4px !important;padding-right:4px !important}section.px-pv.px-pv-flat table:not(.px-fl){display:none}'+
     'table.px-fl th button.px-fl-s{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;text-align:inherit;cursor:pointer;white-space:inherit}table.px-fl .px-pv-f{display:flex;margin:3px 0 0 0}table.px-fl th.num .px-pv-f{margin-left:auto}'+
     'section.px-pv table:not(.px-fl) th,section.px-pv table:not(.px-fl) td{padding:5px 5px !important;font-size:11.5px !important;letter-spacing:0 !important}'+
     'section.px-pv table:not(.px-fl) th{white-space:normal !important;min-width:0 !important;line-height:1.25;vertical-align:bottom}'+
@@ -35,7 +36,7 @@
 
   /* columns of the table, left to right: {key,label,th,num} */
   function model(sec){
-    var t=sec.querySelector('table');if(!t||!t.tHead||t.tHead.rows.length<2)return null;
+    var t=sec.querySelector('table:not(.px-fl)');if(!t||!t.tHead||t.tHead.rows.length<2)return null; // never our own flat table: after a dashboard filter the app puts its new table behind it
     var hr=t.tHead.rows,g=hr[hr.length-2],m=hr[hr.length-1],first=t.tHead.querySelector('th[rowspan]');if(!first)return null;
     var cols=[{key:'row',label:own(first),th:first}],bands=[];
     [].forEach.call(g.cells,function(th){if(th===first)return;for(var i=0;i<th.colSpan;i++)bands.push(own(th))});
@@ -115,7 +116,8 @@
 
   function apply(sec,rule,ri){
     sec.classList.add('px-pv');
-    var M=model(sec);if(!M)return;var F=ST[ri]||(ST[ri]={});
+    var M=model(sec);if(!M){var ofl=sec.querySelector('table.px-fl');if(ofl)ofl.remove();return} // app is loading / no rows: do not keep old figures on screen
+    var F=ST[ri]||(ST[ri]={});
     // "Window" -> TOTAL (heading, tooltips and the clicked-cell text)
     if(own(M.last)==='Window'){setText(M.last,rule.total);M.cols.forEach(function(c){if(c.key.indexOf('Window|')===0){c.key=rule.total+c.key.slice(6);c.label=rule.total+c.label.slice(6)}})}
     M.cols.forEach(function(c){if(/total of the months$/.test(c.th.title))c.th.title=c.th.title.replace(/total of the months$/,rule.tip)});
