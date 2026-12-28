@@ -36145,6 +36145,143 @@
    }
   ]
  },
+ "scm-rdcops-scrap-rate-master": {
+  "code": "scm-rdcops-scrap-rate-master",
+  "title": "RDC SCRAP RATE MASTER",
+  "folders": [
+   "CENTRAL"
+  ],
+  "order": 75,
+  "source": "Logistics Excel RDC SCRAP RATE MASTER.xlsx",
+  "file": "C:\\Users\\V64150\\Downloads\\RDC SCRAP RATE MASTER.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "SCRAP-RATE-MASTER",
+    "sheet": "SCRAP RATE MASTER",
+    "kind": "one",
+    "title": "RDC SCRAP RATE MASTER - SCRAP RATE MASTER",
+    "depth": 1,
+    "store_col": null,
+    "rows": 26,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S NO.",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#F4B183",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "RDC",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#F4B183",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "RDC"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "VENDOR NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#F4B183",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "VENDOR_NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "GST NO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#F4B183",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "GST_NO"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "VENDOR CODE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#F4B183",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "VENDOR_CODE"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "ITEM",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#F4B183",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ITEM"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "UNIT OF MEASUREMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#F4B183",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "UNIT_OF_MEASUREMENT"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "RATE",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#F4B183",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "RATE"
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "RATES"
+     ],
+     [
+      "distinct",
+      "RDC",
+      "RDC"
+     ],
+     [
+      "distinct",
+      "VENDORS",
+      "VENDOR NAME"
+     ],
+     [
+      "distinct",
+      "ITEMS",
+      "ITEM"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.SCM_RDC_CENTRAL_SCRAP_RATE_MASTER",
+    "src": "RDC SCRAP RATE MASTER.xlsx"
+   }
+  ]
+ },
  "scm-rdcops-inward-tpt-vend-master": {
   "code": "scm-rdcops-inward-tpt-vend-master",
   "title": "INWARD TRANSPORTER VEND MASTER",
@@ -57169,6 +57306,2597 @@
      }
     ],
     "src": "V2RETAIL.PULSE.RS_KRA_TABS"
+   }
+  ]
+ },
+ "alc-hr-hierarchy": {
+  "code": "alc-hr-hierarchy",
+  "title": "REPLENISHMENT TEAM HIERARCHY",
+  "folders": [
+   "HR"
+  ],
+  "order": 10,
+  "source": "Snowflake V2RETAIL.PULSE.ALC_HR_HIERARCHY (NEW-HIERARCHY-UPDATED-08.06.2026.xlsb)",
+  "file": "Snowflake V2RETAIL.PULSE.ALC_HR_HIERARCHY (NEW-HIERARCHY-UPDATED-08.06.2026.xlsb)",
+  "xlsx": true,
+  "sf": true,
+  "sheets": [
+   {
+    "key": "HIERARCHY",
+    "sheet": "HIERARCHY",
+    "kind": "one",
+    "title": "REPLENISHMENT TEAM HIERARCHY - HIERARCHY",
+    "depth": 1,
+    "store_col": null,
+    "rows": 10,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "SN",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "SN",
+      "dp": 0
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "DEPT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPT",
+      "xhide": true
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "SUB-DEPT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPT"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "DIV",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DIV",
+      "xhide": true
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "CATAGOERY /REGION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CATEGORY_REGION",
+      "xhide": true
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "NO. OF STORES /SUB DIV",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "NO_OF_STORES_SUB_DIV",
+      "xhide": true
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "DESIGNATION (ROLE)",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DESIGNATION_ROLE",
+      "xhide": true
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "DESIGNATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DESIGNATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "E CODE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "E_CODE",
+      "xhide": true
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "NAME"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "MAIL-ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MAIL_ID",
+      "xhide": true
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "CONTACT NO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CONTACT_NO",
+      "xhide": true
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "REPORTING TO DIV HEAD",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REPORTING_TO"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "CNT",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "CNT",
+      "dp": 0,
+      "xhide": true
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "VACANT",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "VACANT",
+      "dp": 0,
+      "xhide": true
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "BGT",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BGT",
+      "dp": 0,
+      "xhide": true
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "FUNCTION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FUNCTION_NAME"
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "MAIN KRA OF DEPT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MAIN_KRA_OF_DEPT",
+      "xhide": true
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "MAKERS",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MAKERS",
+      "xhide": true
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "CHECKERS",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CHECKERS",
+      "xhide": true
+     },
+     {
+      "col": "C021",
+      "i": 20,
+      "name": "REMARKS",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS",
+      "xhide": true
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "CURR ASSIGNMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "CURR_ASSIGNMENT",
+      "xhide": true
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "MAIL.ID",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "MAIL_ID_2",
+      "xhide": true
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "TEAM MEMBERS"
+     ],
+     [
+      "sum",
+      "CNT",
+      "CNT"
+     ],
+     [
+      "sum",
+      "VACANT",
+      "VACANT"
+     ],
+     [
+      "distinct",
+      "REPORTING HEADS",
+      "REPORTING TO DIV HEAD"
+     ],
+     [
+      "distinct",
+      "DESIGNATIONS",
+      "DESIGNATION"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.ALC_HR_HIERARCHY",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [],
+    "src": "V2RETAIL.PULSE.ALC_HR_HIERARCHY"
+   },
+   {
+    "key": "REP",
+    "sheet": "REP",
+    "kind": "one",
+    "title": "REPLENISHMENT TEAM HIERARCHY - REP",
+    "depth": 1,
+    "store_col": null,
+    "rows": 39,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "DEPT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPT"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "DESG",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DESG",
+      "xhide": true
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "NAME"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "FREQ (DAYS)",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQ",
+      "xhide": true
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "TIME (HR)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "TIME_HR",
+      "dp": 0,
+      "xhide": true
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "TTL TIME (HR)",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "TTL_TIME_HR",
+      "dp": 0,
+      "xhide": true
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "REMARKS",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS",
+      "xhide": true
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "KRA"
+     ],
+     [
+      "distinct",
+      "PEOPLE",
+      "NAME"
+     ],
+     [
+      "distinct",
+      "DEPARTMENTS",
+      "DEPT"
+     ],
+     [
+      "distinct",
+      "DESIGNATIONS",
+      "DESG"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.ALC_HR_HIERARCHY_REP",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [],
+    "src": "V2RETAIL.PULSE.ALC_HR_HIERARCHY_REP"
+   }
+  ]
+ },
+ "alc-hr-team-kra": {
+  "code": "alc-hr-team-kra",
+  "title": "REPLENISHMENT TEAM KRA",
+  "folders": [
+   "HR"
+  ],
+  "order": 20,
+  "source": "Snowflake V2RETAIL.PULSE.ALC_HR_TEAM_KRA (TEAMS NEW KRA.xlsx)",
+  "file": "Snowflake V2RETAIL.PULSE.ALC_HR_TEAM_KRA (TEAMS NEW KRA.xlsx)",
+  "xlsx": true,
+  "sf": true,
+  "sheets": [
+   {
+    "key": "PLANNED-BLOCKS",
+    "sheet": "Planned Blocks",
+    "kind": "one",
+    "title": "REPLENISHMENT TEAM KRA - Planned Blocks",
+    "depth": 1,
+    "store_col": null,
+    "rows": 14,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "Date",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE"
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Title",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Task Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Start Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "End Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Activity",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ACTIVITY",
+      "xhide": true
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Location Mode",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_MODE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Sub Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Frequency Day",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "FREQUENCY_DAY",
+      "dp": 0
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Budgeted Quantity",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0,
+      "xhide": true
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "Description",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DESCRIPTION",
+      "xhide": true
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS",
+      "xhide": true
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS",
+      "xhide": true
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "TASKS"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "Frequency",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "Frequency",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MAKER",
+      "Task Type",
+      "MAKER"
+     ],
+     [
+      "eq",
+      "REVIEWER / CHECKER",
+      "Task Type",
+      "REVIEWER|REVIEW|CHECKER"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "SHEET",
+      "in": [
+       "PLANNED BLOCKS"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA"
+   },
+   {
+    "key": "RISHANT",
+    "sheet": "RISHANT",
+    "kind": "one",
+    "title": "REPLENISHMENT TEAM KRA - RISHANT",
+    "depth": 1,
+    "store_col": null,
+    "rows": 16,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "Date",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE",
+      "xhide": true
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Title",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Task Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Start Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "End Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Activity",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ACTIVITY",
+      "xhide": true
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Location Mode",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_MODE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Sub Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Frequency Day",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "FREQUENCY_DAY",
+      "dp": 0
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Budgeted Quantity",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0,
+      "xhide": true
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "Description",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DESCRIPTION",
+      "xhide": true
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS",
+      "xhide": true
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS",
+      "xhide": true
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "TASKS"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "Frequency",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "Frequency",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MAKER",
+      "Task Type",
+      "MAKER"
+     ],
+     [
+      "eq",
+      "REVIEWER / CHECKER",
+      "Task Type",
+      "REVIEWER|REVIEW|CHECKER"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "SHEET",
+      "in": [
+       "RISHANT"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA"
+   },
+   {
+    "key": "AJAY",
+    "sheet": "AJAY",
+    "kind": "one",
+    "title": "REPLENISHMENT TEAM KRA - AJAY",
+    "depth": 1,
+    "store_col": null,
+    "rows": 15,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "Date",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE",
+      "xhide": true
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Title",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Task Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Start Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "End Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Activity",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ACTIVITY",
+      "xhide": true
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Location Mode",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_MODE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Sub Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Frequency Day",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "FREQUENCY_DAY",
+      "dp": 0
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Budgeted Quantity",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0,
+      "xhide": true
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "Description",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DESCRIPTION",
+      "xhide": true
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS",
+      "xhide": true
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS",
+      "xhide": true
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "TASKS"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "Frequency",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "Frequency",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MAKER",
+      "Task Type",
+      "MAKER"
+     ],
+     [
+      "eq",
+      "REVIEWER / CHECKER",
+      "Task Type",
+      "REVIEWER|REVIEW|CHECKER"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "SHEET",
+      "in": [
+       "AJAY"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA"
+   },
+   {
+    "key": "AKSHAY",
+    "sheet": "AKSHAY",
+    "kind": "one",
+    "title": "REPLENISHMENT TEAM KRA - AKSHAY",
+    "depth": 1,
+    "store_col": null,
+    "rows": 12,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "Date",
+      "groups": [],
+      "fmt": "date",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PLAN_DATE",
+      "xhide": true
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Title",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Task Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Start Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "End Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Activity",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ACTIVITY",
+      "xhide": true
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Location Mode",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_MODE"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "Sub Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Frequency Day",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "FREQUENCY_DAY",
+      "dp": 0
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Budgeted Quantity",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0,
+      "xhide": true
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "Description",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DESCRIPTION",
+      "xhide": true
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS",
+      "xhide": true
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "Status",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "STATUS",
+      "xhide": true
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "TASKS"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "Frequency",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "Frequency",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MAKER",
+      "Task Type",
+      "MAKER"
+     ],
+     [
+      "eq",
+      "REVIEWER / CHECKER",
+      "Task Type",
+      "REVIEWER|REVIEW|CHECKER"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "SHEET",
+      "in": [
+       "AKSHAY"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA"
+   },
+   {
+    "key": "ADITYA",
+    "sheet": "ADITYA",
+    "kind": "one",
+    "title": "REPLENISHMENT TEAM KRA - ADITYA",
+    "depth": 1,
+    "store_col": null,
+    "rows": 8,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "SN",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "SN",
+      "dp": 0
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Title",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Task Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Start Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "End Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Location Mode",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_MODE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Sub Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Frequency Day",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "FREQUENCY_DAY",
+      "dp": 0,
+      "xhide": true
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Budgeted Quantity",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0,
+      "xhide": true
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "TASKS"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "Frequency",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "Frequency",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MAKER",
+      "Task Type",
+      "MAKER"
+     ],
+     [
+      "eq",
+      "REVIEWER / CHECKER",
+      "Task Type",
+      "REVIEWER|REVIEW|CHECKER"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "SHEET",
+      "in": [
+       "ADITYA"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA"
+   },
+   {
+    "key": "KHANGENDRA",
+    "sheet": "KHANGENDRA",
+    "kind": "one",
+    "title": "REPLENISHMENT TEAM KRA - KHANGENDRA",
+    "depth": 1,
+    "store_col": null,
+    "rows": 9,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "SN",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "SN",
+      "dp": 0
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Title",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Task Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Start Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "End Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Location Mode",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_MODE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Sub Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Frequency Day",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "FREQUENCY_DAY",
+      "dp": 0,
+      "xhide": true
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Budgeted Quantity",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0,
+      "xhide": true
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "TASKS"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "Frequency",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "Frequency",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MAKER",
+      "Task Type",
+      "MAKER"
+     ],
+     [
+      "eq",
+      "REVIEWER / CHECKER",
+      "Task Type",
+      "REVIEWER|REVIEW|CHECKER"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "SHEET",
+      "in": [
+       "KHANGENDRA"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA"
+   },
+   {
+    "key": "VISHNU",
+    "sheet": "VISHNU",
+    "kind": "one",
+    "title": "REPLENISHMENT TEAM KRA - VISHNU",
+    "depth": 1,
+    "store_col": null,
+    "rows": 9,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "SN",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "SN",
+      "dp": 0
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Title",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Task Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Start Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "End Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Location Mode",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_MODE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Sub Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA"
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Frequency Day",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "FREQUENCY_DAY",
+      "dp": 0
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Budgeted Quantity",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "TASKS"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "Frequency",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "Frequency",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MAKER",
+      "Task Type",
+      "MAKER"
+     ],
+     [
+      "eq",
+      "REVIEWER / CHECKER",
+      "Task Type",
+      "REVIEWER|REVIEW|CHECKER"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "SHEET",
+      "in": [
+       "VISHNU"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA"
+   },
+   {
+    "key": "PANKAJ",
+    "sheet": "PANKAJ",
+    "kind": "one",
+    "title": "REPLENISHMENT TEAM KRA - PANKAJ",
+    "depth": 1,
+    "store_col": null,
+    "rows": 7,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "SN",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "SN",
+      "dp": 0
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "Title",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TITLE"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Task Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "TASK_TYPE"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Start Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "START_TIME",
+      "xhide": true
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "End Time",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "END_TIME",
+      "xhide": true
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "Location Mode",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION_MODE"
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Location",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOCATION"
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPARTMENT"
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Sub Department",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPARTMENT"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "KRA",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "KRA",
+      "xhide": true
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "Frequency",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FREQUENCY"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "Frequency Day",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "FREQUENCY_DAY",
+      "dp": 0,
+      "xhide": true
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "Budgeted Quantity",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "BUDGETED_QUANTITY",
+      "dp": 0,
+      "xhide": true
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "TASKS"
+     ],
+     [
+      "eq",
+      "DAILY",
+      "Frequency",
+      "DAILY"
+     ],
+     [
+      "eq",
+      "WEEKLY",
+      "Frequency",
+      "WEEKLY"
+     ],
+     [
+      "eq",
+      "MAKER",
+      "Task Type",
+      "MAKER"
+     ],
+     [
+      "eq",
+      "REVIEWER / CHECKER",
+      "Task Type",
+      "REVIEWER|REVIEW|CHECKER"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [
+     {
+      "col": "SHEET",
+      "in": [
+       "PANKAJ"
+      ]
+     }
+    ],
+    "src": "V2RETAIL.PULSE.ALC_HR_TEAM_KRA"
+   }
+  ]
+ },
+ "alc-tcode-function": {
+  "code": "alc-tcode-function",
+  "title": "FUNCTION-USER-SUPER USER MASTER - ALLOCATION",
+  "folders": [
+   "T_CODE"
+  ],
+  "order": 10,
+  "source": "Snowflake V2RETAIL.PULSE.ALC_TCODE_FUNCTION (FUNCTION-USER-SUPER USER-MASTER - ALLOCATION.xlsx)",
+  "file": "Snowflake V2RETAIL.PULSE.ALC_TCODE_FUNCTION (FUNCTION-USER-SUPER USER-MASTER - ALLOCATION.xlsx)",
+  "xlsx": true,
+  "sf": true,
+  "sheets": [
+   {
+    "key": "FUNCTION",
+    "sheet": "FUNCTION",
+    "kind": "one",
+    "title": "FUNCTION-USER-SUPER USER MASTER - ALLOCATION - FUNCTION",
+    "depth": 1,
+    "store_col": null,
+    "rows": 53,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.NO",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": true,
+      "sql": "S_NO",
+      "dp": 0
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "LOC",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "LOC"
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "Dept",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DEPT"
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "Sub Dept",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUB_DEPT"
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "Function Name",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "FUNCTION_NAME"
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "SOP-HL",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SOP_HL",
+      "xhide": true
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "Process Type",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PROCESS_TYPE",
+      "xhide": true
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "Process",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PROCESS",
+      "xhide": true
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "Function (Activity)",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "ACTIVITY"
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "PATH-LOC",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PATH_LOC",
+      "xhide": true
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "HL",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "HL"
+     },
+     {
+      "col": "C012",
+      "i": 11,
+      "name": "APP",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "APP"
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "T_Code",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "T_CODE"
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "Owner",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "OWNER"
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "2nd Owner",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "OWNER_2"
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "Super Owner",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "SUPER_OWNER"
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "Penalty",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PENALTY",
+      "xhide": true
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "Priority",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "PRIORITY",
+      "xhide": true
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "DESCRIPTION / GAP SCENARIO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "DESCRIPTION",
+      "xhide": true
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "Remarks",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DDEBF7",
+      "gbg": [],
+      "sqlnum": false,
+      "sql": "REMARKS",
+      "xhide": true
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "ACTIVITIES"
+     ],
+     [
+      "distinct",
+      "FUNCTIONS",
+      "Function Name"
+     ],
+     [
+      "distinct",
+      "OWNERS",
+      "Owner"
+     ],
+     [
+      "distinct",
+      "SUPER OWNERS",
+      "Super Owner"
+     ],
+     [
+      "eq",
+      "IN ARS APP",
+      "APP",
+      "ARS-APP"
+     ]
+    ],
+    "table": "V2RETAIL.PULSE.ALC_TCODE_FUNCTION",
+    "order_col": "ROW_SEQ",
+    "order_dir": "",
+    "ref_col": "LAST_REFRESHED",
+    "where": [],
+    "src": "V2RETAIL.PULSE.ALC_TCODE_FUNCTION"
    }
   ]
  }

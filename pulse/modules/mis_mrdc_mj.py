@@ -20,6 +20,7 @@ import calendar
 import re
 import threading
 
+from . import mis_fast_copy as fast
 from . import mis_mrst_scm as scm
 from . import mis_mrst_scm_tstmj as mrst
 
@@ -70,6 +71,16 @@ def _key(name):
 
 def _st_table(name):
     return ST_FINE.get(name, mrst.NAME)
+
+
+def copy_tables(name):
+    """The tables with_helpers() reads that change with a load: a fast copy is made again when one does."""
+    return [t for t in dict.fromkeys([NAME, mrst.NAME, _st_table(name), scm.T_SNAP]) if t != name]
+
+
+# where the plan helpers come from; these change through the day
+PLAN_TABLES = ["V2RETAIL.PULSE.PLN_VAR_PO_PR_PO_MJ", "V2RETAIL.PULSE.PLN_VAR_PO_PR_PO_GRID", "V2RETAIL.AKS_GOLD.AUTO_SALE_AJAY_PURCHASE",
+               "V2RETAIL.AKS_OPS.AUTO_SALE_AJAY_APPROVAL"]
 
 
 def _alias(name, day):
@@ -571,7 +582,8 @@ def with_helpers(src, need, have, day, name=NAME):
     if "pp" in use:   # the plan is by maj-cat: on one row of a maj-cat that has several
         gk = (f" {_gk(pk)} AS MDH_GK,") if fk else ""
         part = f", NVL({pk}, '')" if fk else ""   # outside the f-string below: the servers run Python 3.11, which cannot nest the same quote
-        src = f"(SELECT y.*,{gk} ROW_NUMBER() OVER (PARTITION BY MAJ_CAT{part} ORDER BY K_0001__STOCK_Q DESC NULLS LAST, SUB_DIV) AS MDH_RN FROM {src} y)"
+        # 28-Dec-2026: the key last, so that two codes of a vendor with the same stock do not swap the plan from one query to the next
+        src = f"(SELECT y.*,{gk} ROW_NUMBER() OVER (PARTITION BY MAJ_CAT{part} ORDER BY K_0001__STOCK_Q DESC NULLS LAST, SUB_DIV{', ' + fk if fk else ''}) AS MDH_RN FROM {src} y)"
     ys = sorted({y for h in need for y in re.findall(r"\bb\.Y_(\w+)", ex[h][0])})
     if ys:   # a row's share of its maj-cat; equal parts when no row has any
         w, al = "OVER (PARTITION BY " + ", ".join(f"NVL({k}, '')" for k in KEYS) + ")", _alias(name, day)
@@ -646,5 +658,13 @@ def attach(ex, read, name=NAME):
         base = inner_src(ready, keys)
         return with_helpers(base, set().union(*(need[k] for k in shown)), st["have"], st["day"], name) if shown else base
 
-    ex.meta_fn, ex.source, ex._src_keys = meta, source, True
+    def wide(src):
+        """For the fast copy: `src` with every helper worked out, and which of them are the PR/PO and purchase plan's."""
+        meta(True)   # of the table as it is now
+        hs = set().union(*need.values()) if need else set()
+        plan = {h for h, (_e, j) in _exprs(st["have"], st["day"], name).items() if j == "pp"} if hs else set()
+        return with_helpers(src, hs, st["have"], st["day"], name), hs, plan
+
+    ex.copy_wide = wide
+    ex.meta_fn, ex.source, ex._src_keys = meta, fast.noted(ex, source, inner_src, need), True
     ex.row_source = None   # a row needs the helper columns too: its FROM is source(ready, keys)

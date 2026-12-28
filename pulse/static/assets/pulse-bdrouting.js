@@ -29,7 +29,32 @@
     "25a23472-3fb5-52e0-b04e-ba17a5ad73fd": ["b18", { "REFUND PENDING": "pending", "AMOUNT RECEIVED": "done" }],
     "cb501648-fc60-5785-b64f-9e33f0868435": ["b19", { "UPC STR": "pending", "OPENED STR": "done" }],
     "8c940269-00d5-5534-a7d6-0f8abbccf301": ["b20", { "PENDING": "pending", "DONE": "done" }],
-    "c7ea830b-3fdf-554c-927b-031ab8edb038": ["b21", { "PENDING": "pending", "SITE CODE MASTER": "done" }]
+    "c7ea830b-3fdf-554c-927b-031ab8edb038": ["b21", { "PENDING": "pending", "SITE CODE MASTER": "done" }],
+    // 28-Dec-2026: Admin > AC > REPORT FORMATS > 1.1 AC GAP REPORT > 1.01-AC NOT WORKING GAP REPORT (deploy/add_adm_ac_nw_gap_report.sql)
+    "bda906ff-0f2b-5fd6-8561-11a99f8d3d52": ["acnw", { "PENDING & WIP": "pending", "DONE": "done" }],
+    // 28-Dec-2026: Admin > EQUIPMENT > MASTER, the EQUIPMENT ISSUE gap reports (deploy/add_adm_equip_gap_reports.sql)
+    "1098c407-5980-5c5b-89a1-336200d18df2": ["eq01", { "WIP & PENDING": "pending", "DONE": "done" }],   // AC
+    "b9563474-1caa-5d97-9373-0da2e59f1d04": ["eq02", { "WIP & PENDING": "pending", "DONE": "done" }],   // AIR- CURTAIN
+    "7526d377-c7ae-5f72-b2a6-df88b93c2051": ["eq03", { "WIP & PENDING": "pending", "DONE": "done" }],   // BARCODE PRINTER
+    "39c05f90-9ff3-56f6-b636-d706098feb0e": ["eq04", { "WIP & PENDING": "pending", "DONE": "done" }],   // CCTV
+    "48c3223b-9c6f-5129-9659-4c65cd501113": ["eq05", { "WIP & PENDING": "pending", "DONE": "done" }],   // COMPUTER
+    "380e8db1-1775-5c94-af1e-627850159ff0": ["eq06", { "WIP & PENDING": "pending", "DONE": "done" }],   // DESKTOP SCANNER
+    "8c170d9d-2552-5cea-be78-86c5f1f17b5c": ["eq07", { "WIP & PENDING": "pending", "DONE": "done" }],   // DOOR MAT
+    "b00c651a-199e-5128-85b2-0e2ff7693d5d": ["eq08", { "WIP & PENDING": "pending", "DONE": "done" }],   // ELECTRIC PANEL
+    "b35be24d-2bf3-5557-b5c7-c0829a3c17be": ["eq09", { "WIP & PENDING": "pending", "DONE": "done" }],   // FALL CEILLING
+    "d060608b-3620-5554-a4ca-0aec06a5f9b1": ["eq10", { "WIP & PENDING": "pending", "DONE": "done" }],   // FIRE EXTINGUISER
+    "871c50b8-9ff0-55c1-a1e7-db24601c74f3": ["eq11", { "WIP & PENDING": "pending", "DONE": "done" }],   // GENSET
+    "1db949b9-d8b7-57b6-b606-1c70b257372c": ["eq12", { "WIP & PENDING": "pending", "DONE": "done" }],   // HALOGEN LIGHT
+    "d0b9e148-b75a-5376-9dd9-e00974c2bfed": ["eq13", { "WIP & PENDING": "pending", "DONE": "done" }],   // HP PRINTER
+    "50c7f66a-1cce-51eb-8e84-dbdcdf9f1635": ["eq14", { "WIP & PENDING": "pending", "DONE": "done" }],   // INSIDE LIGHT
+    "2aceb549-e533-574d-8572-f2a49f72ada6": ["eq15", { "WIP & PENDING": "pending", "DONE": "done" }],   // INVERTER
+    "0b250a27-b89c-564e-ae5b-320efd486152": ["eq16", { "WIP & PENDING": "pending", "DONE": "done" }],   // MUSIC SYSTEM
+    "9de87d88-218b-59e8-abe8-ff7873b7dc16": ["eq17", { "WIP & PENDING": "pending", "DONE": "done" }],   // NON-TRADING REQ
+    "8cea5863-d175-5878-8159-050e1939e99b": ["eq18", { "WIP & PENDING": "pending", "DONE": "done" }],   // RO
+    "e5411439-3d7e-5099-bc11-c2d4f9a87c43": ["eq19", { "WIP & PENDING": "pending", "DONE": "done" }],   // SENSOMATIC
+    "29b80924-f03c-51a3-8e41-d8ea4bb70f30": ["eq20", { "WIP & PENDING": "pending", "DONE": "done" }],   // SERVO
+    "293c3523-2a47-5601-84b5-6a9020cde9cc": ["eq21", { "WIP & PENDING": "pending", "DONE": "done" }],   // WALL FAN
+    "e381d540-b0b6-5771-ac38-144f040c7509": ["eq22", { "WIP & PENDING": "pending", "DONE": "done" }]    // WATER COOLER
   };
   for (var mk in MASTERS) GAPS[mk] = MASTERS[mk][0];
   var SHEETS = [["SITE WISE - SUMMARY REPORT", "site"], ["ALL ROUTING - DETAIL REPORT", "all"], ["ROUTING WISE - SUMMARY RPT (TOTAL)", "rout"],

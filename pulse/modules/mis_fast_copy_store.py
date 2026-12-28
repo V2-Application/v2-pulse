@@ -24,6 +24,7 @@ class Config:
     tables: frozenset = frozenset()     # 'SCHEMA.NAME'
     memory_gb: int = 3
     threads: int = 4
+    plan_min: int | None = None         # how old the PR/PO and plan columns may be; None = Snowflake answers
 
 
 _C = {"at": 0.0, "val": Config()}
@@ -37,10 +38,11 @@ def short(name: str) -> str:
 
 def _load() -> Config:
     with db.tx() as cur:
-        cur.execute("select enabled, memory_gb, threads from ops.fast_copy_setting where id = 1")
+        cur.execute("select * from ops.fast_copy_setting where id = 1")
         s = cur.fetchone()
         cur.execute("select name from ops.fast_copy_table where enabled")
-        return Config(s["enabled"], frozenset(r["name"] for r in cur.fetchall()), s["memory_gb"], s["threads"])
+        return Config(s["enabled"], frozenset(r["name"] for r in cur.fetchall()), s["memory_gb"], s["threads"],
+                      s.get("plan_age_min"))   # .get: this server may start before migration 0062
 
 
 def config() -> Config:
