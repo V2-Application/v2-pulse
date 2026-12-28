@@ -135,12 +135,13 @@ def main():
         loaded = {r[0] for r in cur.fetchall()}
     todo = [r for r in want.values() if reload_all or r["id"] not in loaded]
     print("BRS: %d as-on dates, %d to load" % (len(want), len(todo)))
-    bad = 0
+    bad = wait = 0
     for run in sorted(todo, key=lambda r: (r["bank_account"], r["as_on_d"])):
         S, lines, n = fetch_lines(run)
         tag = "%s %s run %s" % (run["bank_account"], run["as_on_d"], run["id"][:8])
         if not n:
             print("WAIT", tag, "no lines in bank_reco_lines yet")
+            wait += 1
             continue
         errs = check(run, S, lines)
         if errs:
@@ -178,7 +179,7 @@ def main():
         cur.execute("commit")
     if conn:
         conn.close()
-    print("BRS done: %d loaded, %d skipped on check" % (len(todo) - bad, bad))
+    print("BRS done: %d loaded, %d skipped on check, %d waiting for lines" % (len(todo) - bad - wait, bad, wait))
     return 1 if bad else 0
 
 
