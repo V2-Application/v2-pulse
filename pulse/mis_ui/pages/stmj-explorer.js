@@ -6967,6 +6967,8 @@
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false, oclDefault: true,
       dividerBefore: ["x_pend_po_qty", "x_grid_neg_m0"],          // the MIS Excel's yellow columns (point 1a)
       linkCols: { ROUTING_IMAGES: 1, ART_PIC: "HL" },             // routing photos: "View" links; PIC HL = "HL" (as the Excel)
+      // 28-Dec-2026 (GRC-PEND MACRO xlsb 27-Dec, "same as it is"): CB ROUTING_IMAGES shows the address, CC ROUTING_IMAGES = "HL",
+      // CH ART PIC = "Art", CI PIC HL = "HL" (server columns ROUTING_HL / PIC_HL, mis_tna_grc_explorer.py)
       // 26-Nov-2026: ART PIC is stored as \192.168.151.21-picture-master\<gen-art>.jpg - the same photo is on the article
       // master site, so "HL" opens https://articlemaster.v2retail.net/<gen-art>.jpg
       linkUrl: function (src, v) { var m = src === "ART_PIC" && /([^\\/]+\.(?:jpe?g|png))\s*$/i.exec(String(v)); return m ? "https://articlemaster.v2retail.net/" + m[1] : v; },
@@ -7005,6 +7007,7 @@
     // every qty / value heading names its unit - (000) / (Rs L). PREVIEW: only viewers matching UNIT_PV_RE until approved.
     var UNIT_PV_ALL = true, UNIT_PV_RE = /pinku/i;   // 08-Dec-2026 Pinku: "make it visible every user" -> everyone
     if (UNIT_PV_ALL || UNIT_PV_RE.test(String((M.me && M.me.name) || ""))) { P.forceUnits = { q: "K", v: "L" }; P.unitHead = true; P.baseTotal = true; }
+    P.linkUrl = function (src, v) { var m = (src === "ART_PIC" || src === "PIC_HL") && /([^\\/]+\.(?:jpe?g|png))\s*$/i.exec(String(v)); return m ? "https://articlemaster.v2retail.net/" + m[1] : v; };
     P.olLeft = true;   // [+] / [-] at the start of each column group, line from it (26-Nov-2026)
     P.fitAlways = true;   // columns always fit their content (26-Nov-2026)
     P.fitData = ["_d_EX_FACTORY_DEL_DT", "_d_INT_DEL_DT", "_d_VND_DZN_NO", "_d_ROUTING_IMAGES"];   // width by value, heading wraps (26-Nov-2026)
@@ -7093,7 +7096,7 @@
       var ef = P.ensureFilters;
       P.ensureFilters = function () { var o = Object.assign({}, ef ? ef() || {} : {}), v = rng(); if (v) o[RNG_LV[rk()]] = [v]; return o; };
     })();
-    Object.defineProperty(P, "stateKey", { get: function () { var v = rng(), sd = idStd(); return "tnagrc4.state." + rk() + (sd ? ".s" + (sd === "< 5" ? "lt5" : "gt10") : "") + (v ? ".r" + v.replace(/[^0-9A-Za-z]+/g, "_") : ""); } });
+    Object.defineProperty(P, "stateKey", { get: function () { var v = rng(), sd = idStd(); return (PP_VIEWS[rk()] ? "tnagrc4" : "tnagrc5") + ".state." + rk() + (sd ? ".s" + (sd === "< 5" ? "lt5" : "gt10") : "") + (v ? ".r" + v.replace(/[^0-9A-Za-z]+/g, "_") : ""); } });
     Object.defineProperty(P, "title", { get: function () { var v = rng(), sd = idStd(); return "T&A GRC PEND PO WISE - " + RPT[rk()].t + (sd ? " (" + sd + " DAYS)" : "") + (v ? " - DEGREE RANGE " + v : ""); } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_GRC_PEND_" + rk().toUpperCase(); } });
     // 18-Dec-2026 (B&M > T&A > PP, user: "give PP reports their own layout, only V20888 saves"): the PP gap views read the
@@ -7101,6 +7104,8 @@
     // which only V20888 may save; every other view keeps the shared T&A GRC layout
     // 21-Dec-2026 (user: ASN APPLY > 1 DAYS BUT ASN NOT APPROVED "format and columns like PP"): + asnapply1d on the PP layout
     var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1, delext3t: 1, delovr1d: 1 };
+    // 28-Dec-2026 (GRC-PEND MACRO xlsb 27-Dec): the Excel's links on the GRC PEND layout only - the PP views keep "View" / "HL"
+    if (!PP_VIEWS[rk()]) P.linkCols = { ROUTING_IMAGES: "url", ROUTING_HL: "HL", ART_PIC: "Art", PIC_HL: "HL" };
     Object.defineProperty(P, "api", { get: function () { return PP_VIEWS[rk()] ? "/api/v1/mis/tna-grc-pp-explorer" : "/api/v1/mis/tna-grc-explorer"; } });
     register("tna-grc-explorer", P);
   })();
