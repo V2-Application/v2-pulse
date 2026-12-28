@@ -248,7 +248,17 @@
                    [R + "5975aa64-5f1f-4c6a-b83d-d3a310ea74bd", R + "4a38b001-7671-4fdf-8279-d157ed503ff5"],   // CASH SALES NOT POSTED -> 1.2-CASHIER WISE-CASH-RPT
                    [R + "f072b675-780e-4dbe-930d-92d1d820905b", R + "a73d5d6f-0c75-42e1-b0ca-ff6416122bb4"],   // 1.5-ST-WISE-MOP-WISE-RPT - GAPS ONLY -> 1.5
                    [R + "06a53ea8-feb9-4627-8bcd-e2d26474ce08", R + "e58f4eb1-9083-4333-abb2-95d75ed8d4ef"],   // 3.1-AXAPTA VS SAP-SALE-RPT - GAPS ONLY -> 3.1
-                   [R + "9d6425a2-8e50-4870-9bcb-faa917464c83", R + "bd429392-d7f3-40de-92f2-c6670dd1de68"]];  // 3.2-MOP VS SAP-SALE-RPT - GAPS ONLY -> 3.2
+                   [R + "9d6425a2-8e50-4870-9bcb-faa917464c83", R + "bd429392-d7f3-40de-92f2-c6670dd1de68"],   // 3.2-MOP VS SAP-SALE-RPT - GAPS ONLY -> 3.2
+                   // 28-Dec-2026 (user: "have the brs gap report against the brs ..."), Finance > REVENUE: each bank's 4 BRS
+                   // gap reports beside its BANK RECONCILIATION STATEMENT
+                   [R + "6ef0be2c-4ae2-4505-afc1-4fb2aceb5b08", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S1 -> BRS BOM-7601
+                   [R + "5c8c0ccb-219a-40b7-a514-a7a0f849f6af", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S2 -> BRS BOM-7601
+                   [R + "1b7b2f76-8773-490c-9adb-a3837a44e40c", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S3 -> BRS BOM-7601
+                   [R + "3e720e77-18a6-4349-b9a2-7e6ae947c375", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S4 -> BRS BOM-7601
+                   [R + "25c2ac76-8f14-4eb7-9c10-7c8e02b78293", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"],   // BRS PNB-0252 GAP S1 -> BRS PNB-0252
+                   [R + "224253ad-0fef-46fe-9ce1-bbf03bd46d66", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"],   // BRS PNB-0252 GAP S2 -> BRS PNB-0252
+                   [R + "53c7a718-c9cd-44d3-874d-e4e51f46b113", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"],   // BRS PNB-0252 GAP S3 -> BRS PNB-0252
+                   [R + "d04b2a61-c974-4843-b8ed-21fdbdb4d620", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"]];  // BRS PNB-0252 GAP S4 -> BRS PNB-0252
   // The plain layout as rows when a GAP_PAIRS gap report and its report are both in view: every column keeps its order
   // packed from the top, a paired gap item moves to its report's row (several stack there) and the other items of its
   // column fill the rows whose cell is still empty. Returns per column one list of items per row, or null when no pair
