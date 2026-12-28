@@ -1,0 +1,178 @@
+{
+ "code": "scm_vehicle_tat",
+ "name": "SCM Vehicle TAT",
+ "status": "live",
+ "measures": [
+  {
+   "agg": "sum",
+   "col": "TRIP_CNT",
+   "key": "trips",
+   "label": "Trips",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "sum",
+   "col": "DELIVERED_CNT",
+   "key": "delivered",
+   "label": "Delivered (U/L DN)",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "sum",
+   "col": "ON_TIME_CNT",
+   "key": "on_time",
+   "label": "Delivered on time",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "sum",
+   "col": "DELIVERED_WITH_TAT_CNT",
+   "key": "delivered_with_tat",
+   "label": "Delivered (with TAT)",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "ratio",
+   "den": "delivered_with_tat",
+   "key": "on_time_pct",
+   "num": "on_time",
+   "label": "On-time delivery %",
+   "format": "pct"
+  },
+  {
+   "agg": "sum",
+   "col": "OPEN_CNT",
+   "key": "open",
+   "label": "In transit",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "sum",
+   "col": "OPEN_LATE_CNT",
+   "key": "open_late",
+   "label": "In transit - late",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "ratio",
+   "den": "open",
+   "key": "open_late_pct",
+   "num": "open_late",
+   "label": "Late % of in transit",
+   "format": "pct"
+  },
+  {
+   "agg": "sum",
+   "col": "PACKETS",
+   "key": "packets",
+   "label": "Packets",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "sum",
+   "col": "GROSS_VALUE",
+   "key": "gross_value",
+   "label": "Gross value",
+   "format": "inr",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "avg",
+   "col": "TRANSIT_HRS",
+   "key": "avg_transit_hrs",
+   "label": "Avg transit hrs",
+   "format": "num",
+   "time_agg": "sum"
+  },
+  {
+   "agg": "avg",
+   "col": "ACT_DAYS",
+   "key": "avg_act_days",
+   "label": "Avg act days",
+   "format": "num",
+   "time_agg": "sum"
+  }
+ ],
+ "dimensions": [
+  {
+   "col": "EXIT_DT",
+   "key": "exit_dt",
+   "type": "date",
+   "group": "Time",
+   "label": "Exit date"
+  },
+  {
+   "col": "MONTH_START",
+   "key": "month",
+   "type": "date",
+   "grain": "month",
+   "group": "Month",
+   "label": "Month"
+  },
+  {
+   "col": "SHIP_POINT",
+   "key": "ship_point",
+   "type": "text",
+   "group": "Trip",
+   "label": "Ship point"
+  },
+  {
+   "col": "TAT_STATUS",
+   "key": "tat_status",
+   "type": "text",
+   "group": "Trip",
+   "label": "TAT status"
+  },
+  {
+   "col": "FLEET",
+   "key": "fleet",
+   "type": "text",
+   "group": "Vehicle",
+   "label": "Own / hired"
+  },
+  {
+   "col": "TPT",
+   "key": "tpt",
+   "type": "text",
+   "group": "Vehicle",
+   "label": "Transporter"
+  },
+  {
+   "col": "VEHICLE_NO",
+   "key": "vehicle_no",
+   "type": "text",
+   "group": "Vehicle",
+   "label": "Vehicle"
+  },
+  {
+   "col": "LORRY_SIZE",
+   "key": "lorry_size",
+   "type": "text",
+   "group": "Vehicle",
+   "label": "Lorry size"
+  },
+  {
+   "col": "LATEST_TRIP",
+   "key": "latest_trip",
+   "type": "text",
+   "group": "Vehicle",
+   "label": "Latest trip of vehicle"
+  }
+ ],
+ "updated_at": "2026-11-06T05:34:58.299867+00:00",
+ "updated_by": "ed0affbc-6ea9-459c-9ad1-0d752192034c",
+ "description": "One row per trip (vehicle x RDC x SAP gate-exit date), own fleet + hired. Expected delivery = exit + half the round-trip journey TAT; delivered = SAP gate entry at every drop.",
+ "refresh_note": "Live view on SAP RDC gate exit / gate entry (GOLD.RDC_GATE_EXIT_DETAIL, refreshed every few hours) + journey TAT master + live GPS status.",
+ "scope_column": null,
+ "snapshot_dim": "exit_dt",
+ "cache_seconds": 900,
+ "source_object": "V2RETAIL.PULSE.V_SCM_VEHICLE_TAT",
+ "audience_roles": []
+}

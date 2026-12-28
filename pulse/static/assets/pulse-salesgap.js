@@ -283,20 +283,12 @@
     }).catch(function () { return r; });
   }
   window.fetch = valsFetch;
-  // sg55 (08-Dec): VEHICLE TAT page is one row per DROP since 08-Dec (trip x store/hub), so the KPI cards (built-in,
-  //   Masters chunk) count drops: their labels are reworded to say so (text only; values / clicks unchanged).
-  //   "Trips dispatched month to date" really is trips (TRIP_CNT = 1 on the first drop of each trip) and keeps its name.
+  // sg58 (28-Dec, was sg55): the VEHICLE TAT KPI cards (built-in, Masters chunk) count TRIPS on the table's own logic, so their
+  //   built-in names are right again; only the notes that describe the old rule are reworded (text only).
   var KPI_PAGE_RE = /^\/masters\/view\/scm-vehicle-tat\/?$/i;
   var KPI_TXT = [
-    ["Trips in transit now", "Drops in transit now"],
-    ["Late in transit now", "Late drops in transit now"],
-    [" of trips in transit", " of drops in transit"],
-    ["No SAP gate entry yet at every drop", "Store / hub not reached yet (SAP G.E or GPS)"],
-    ["On-time delivery % month to date", "On-time drops % month to date"],
-    ["Last drop gate entry by EXP DEL date", "Drop reached by its own EXP DEL date"],
-    ["Delivered this month (exits from 1st)", "Drops delivered this month (exits from 1st)"],
-    ["Delivered: ", "Delivered drops: "],
-    ["Avg transit: ", "Avg transit per drop: "]
+    ["No SAP gate entry yet at every drop", "Latest trip of the vehicle, not all drops unloaded"],
+    ["Last drop gate entry by EXP DEL date", "Last drop reached by EXP DEL date"]
   ];
   function kpiRelabel() {
     if (!KPI_PAGE_RE.test(location.pathname) || !document.body) return;
@@ -310,7 +302,7 @@
     while ((n = w.nextNode())) todo.push(n);
     todo.forEach(function (t) {
       var s = t.nodeValue, o = s;
-      KPI_TXT.forEach(function (p) { if (s.indexOf(p[0]) >= 0) s = s.split(p[0]).join(p[1]); });
+      KPI_TXT.forEach(function (p) { if (s.indexOf(p[0]) >= 0 && s.indexOf(p[1]) < 0) s = s.split(p[0]).join(p[1]); });
       if (s !== o) t.nodeValue = s;
     });
   }
