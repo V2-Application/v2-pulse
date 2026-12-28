@@ -156,14 +156,32 @@ _add("ACNW", "SUMMARY", "AC GAP REPORT", "PM:NAME | S_TTL_ISSUE:TTL ISSUE LOGIN 
 _add("ACNW", "DONE", "AC NW WORKING REPORT", _ACNW + "STATUS:STATUS NAME | CLOSE_DATE:ISSUE CLOSURE DATE. | " + _ACNW_END, head="#DAE3F3", band="#DAE3F3")
 _add("ACNW", "PENDING", "AC NW GAP REPORT", _ACNW + "AGEING_DAYS:AGEING DAYS | STATUS:STATUS NAME | " + _ACNW_END, head="#DAE3F3", band="#DAE3F3",
      name="PENDING & WIP")
-ADMIN = {"ACNW"}   # report codes on Admin data (their own view, "ADMIN" for the RM level)
+ADMIN = {"ACNW": ("V_ADM_AC_NW_GAP_FMT", "group AC")}   # report codes on Admin data -> (their view, Karma scope); "ADMIN" for the RM level
+
+# 28-Dec-2026: Admin > EQUIPMENT > MASTER - one gap report per sub category of the Karma group EQUIPMENT ISSUE (ADMIN SUPPORT), in the Admin
+# team's NW GAP REPORT workbook format (1.05- SERVO NW GAP REPORT\SERVO NW GAP REPORT.xlsx: WIP & PENDING, DONE; SUMMARY as its DASHBOARD
+# sheet). Rows: PULSE.V_ADM_EQUIP_GAP_FMT, REPORT_CODE EQ01..EQ22 (the order of EQUIP_SUBS). Colours: accent6 +60% headings, yellow title;
+# the summary accent2 +80% / accent1 +60%.
+EQUIP_SUBS = ["AC", "AIR- CURTAIN", "BARCODE PRINTER", "CCTV", "COMPUTER", "DESKTOP SCANNER", "DOOR MAT", "ELECTRIC PANEL", "FALL CEILLING",
+              "FIRE EXTINGUISER", "GENSET", "HALOGEN LIGHT", "HP PRINTER", "INSIDE LIGHT", "INVERTER", "MUSIC SYSTEM", "NON-TRADING REQ", "RO",
+              "SENSOMATIC", "SERVO", "WALL FAN", "WATER COOLER"]
+_EQ = "ISSUE_NO:ISSUE | ST_CODE:SITE CODE | STORE_NAME:ST_NAME | TITLE:TITLE | PM:REGIONAL ADMIN NAME | CREATE_DATE:CREATE DATE | "
+for _i, _s in enumerate(EQUIP_SUBS, 1):
+    _c = f"EQ{_i:02d}"
+    _add(_c, "SUMMARY", f"{_s} GAP REPORT", "PM:NAME | S_TTL_ISSUE:TTL ISSUE | S_DONE:DONE | S_TD_DONE:TD DONE (MTD) | S_PENDING:PENDING | S_WIP:WIP | "
+         "[AGEING] S_AGE_0_5:0-5 | S_AGE_5_20:5-20 | S_AGE_20_ABOVE:20-ABOVE", head="#FBE5D6", band="#B4C7E7")
+    _add(_c, "DONE", f"{_s} GAP REPORT", _EQ + "BUDGET_QTY:Budget Qty | STATUS:STATUS | ADMIN_REMARKS:ADMIN REMARKS | CLOSE_DATE:ISSUE CLOSE Date",
+         head="#C5E0B4", band=YELLOW)
+    _add(_c, "PENDING", f"{_s} GAP REPORT", _EQ + "AGEING_DAYS:AGEING | BUDGET_QTY:Budget Qty | STATUS:STATUS | ADMIN_REMARKS:ADMIN REMARKS",
+         head="#C5E0B4", band=YELLOW, name="WIP & PENDING")
+    ADMIN[_c] = ("V_ADM_EQUIP_GAP_FMT", f"group EQUIPMENT ISSUE, sub category {_s}")
 
 # numbers that are money (added up on TOTAL); every other number (ageing days, rates) is a value of one row only
 MONEY = {"AMT_GIVEN", "TOKEN_AMOUNT", "SD1_AMOUNT", "SD2_AMOUNT", "SD3_AMOUNT", "SD4_AMOUNT", "REFUND_AMOUNT", "DIFF_AMOUNT", "PENDING_AS_PER_FINANCE",
          # 28-Dec-2026 masters (the portal's totals_cols)
          "MOU_RENT", "FINAL_AREA", "FNL_RENT", "DIFF_AREA", "DIFF_RENT", "TTL_PAID", "PER_MONTH", "TTL_SD", "SD_DIFF", "MOU_AREA", "TTL_COST", "LL_SHARE",
          "V2_SHARE", "PENDING_FINANCE",
-         "AC_COUNT", "NW_QTY", "NW"}   # ACNW: the workbook adds these up (row 3)
+         "AC_COUNT", "NW_QTY", "NW", "BUDGET_QTY"}   # ACNW: the workbook adds these up (row 3)
 DAYS = {"AGEING_DAYS","OVERAGE", "SENT_AGEING", "LL_RATE", "V2_RATE", "SHORTLIST_AGEING", "VISIT_AGEING", "S_AVG_OVERAGE", "PSF_RENT", "SD_COUNT", "SUPP_AGEING", "PAY_AGEING"}
 # numbers kept with 2 decimals in V_RTG_BD_GAP_FMT (all others are whole numbers)
 DECIMALS = {"PSF_RENT", "SD_COUNT", "S_COMP_PCT"}
