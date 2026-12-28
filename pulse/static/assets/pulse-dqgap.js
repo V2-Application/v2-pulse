@@ -135,8 +135,34 @@
   function run() {
     if (!on()) return;
     [].forEach.call(document.querySelectorAll("section.card"), fit);
+    [].forEach.call(document.querySelectorAll("section.card table"), function (t) { try { merge(t); } catch (e) { /* next */ } });
     if (!answers.length) return;
     [].forEach.call(document.querySelectorAll("section.card table"), function (t) { try { paint(t); } catch (e) { /* next */ } });
+  }
+  // Master Gap Report: SN and Parameter merged like the Excel - a run of rows with the same SN shows it once, in one tall
+  // cell (rowSpan on the first cell, the repeats hidden). Only tables whose first headings are SN, Parameter. Hiding keeps
+  // every cell in place, so column positions used by paint() do not move. Reset each pass, so sorting or filtering is safe.
+  function merge(table) {
+    var hr = table.querySelectorAll("thead tr"), head = null;
+    for (var i = hr.length - 1; i >= 0; i--) if (hr[i].querySelector("th")) { head = hr[i]; break; }
+    if (!head) return;
+    var ths = head.querySelectorAll("th");
+    if (ths.length < 2 || txt(ths[0]) !== "SN" || txt(ths[1]) !== "Parameter") return;
+    var rows = [].slice.call(table.querySelectorAll("tbody tr")).filter(function (r) { return r.children.length > 2; });
+    var set = function (td, span, show) {
+      if (td.rowSpan !== span) td.rowSpan = span;
+      var d = show ? "" : "none";
+      if (td.style.display !== d) td.style.display = d;
+      if (show && span > 1) { td.style.verticalAlign = "middle"; td.style.background = "var(--card, #fff)"; }
+      else if (td.style.verticalAlign) { td.style.verticalAlign = ""; td.style.background = ""; }
+    };
+    var start = 0;
+    for (var r = 0; r <= rows.length; r++) {
+      var same = r < rows.length && r > start && txt(rows[r].children[0]) === txt(rows[start].children[0]);
+      if (same) continue;
+      for (var k = start; k < r; k++) for (var c = 0; c < 2; c++) set(rows[k].children[c], k === start ? r - start : 1, k === start);
+      start = r;
+    }
   }
   // No scroll bar when there is nothing to scroll: the table's 1-2 px border overflow made a sideways bar, which then
   // took the height of the one-row summary tables and added an up/down bar too.
