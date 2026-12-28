@@ -4,7 +4,9 @@ GRID x GRID VALUE - the store tables by size, colour, range segment ... under ea
 /mis/sf-explorer?t=reporting.st_grid_report - it opens like a table added in CENTRAL-REPORTS, but no such table exists: its FROM is a UNION ALL
 of REPORTING.T_ST_MJ_<grid>, each with the layout's helper columns (mis_mrst_scm_tstmj), so a figure here is that table's own report's.
 Every grid is a full split of the SAME sale and stock: a total over several grids would count it once per grid. Quantities and values are
-therefore blank on a row / total of more than one grid; pick one GRID to see them. CONTB% = the row's share of its store x SEG x GRID.
+therefore blank on a row / total of more than one grid; pick one GRID to see them.
+CONTB% = the row's share of its store x SEG over ALL grids shown (28-Dec-2026, Nikhil: "contb% basis of store and segment", chosen over
+"within each grid"): the rows of all eleven grids add up to 100% per store x SEG, so one grid is about 9%.
 """
 import collections
 import datetime
@@ -92,10 +94,10 @@ def _extra(day):
            "GR_TRF_OUT_Q": ("q", _NONE["q"], no), "GR_CF_Q": ("q", _NONE["q"], no),
            "GR_TRF_IN_Q": ("q", f'SUM("L_{cm}__TRANSFER_QTY")', "Transfer-in qty of the month's budget"),
            "GR_RVS": ("q", 'SUM("W_TD__AVG_AREA")', "The area the TD GP PSF is worked out on"),
-           "GR_ST_RVS": ("q", f'IFF({one}, PSUM("W_TD__AVG_AREA"), NULL)', "TTL-RVS AREA of all grid values of the store x SEG x GRID")}
+           "GR_ST_RVS": ("q", f'IFF({one}, GPSUM("W_TD__AVG_AREA"), NULL)', "TTL-RVS AREA of all grid values of the store x SEG x GRID")}
     for k, col, _lb, what in mrst._contb(day):
         out[f"MS_CT_{k}"] = ("p", f'100 * SUM("{col}") / NULLIF(PSUM("{col}"), 0)',
-                             f"Share of the row in the {what} of its store x SEG x GRID (of the maj-cats picked on the left, when some are)")
+                             f"Share of the row in the {what} of its store x SEG, all grids shown together (of the maj-cats and grids picked on the left, when some are)")
     return out
 
 
@@ -182,7 +184,7 @@ def build(read, connect, safe, prefix, cfg_table):
                      "rows": sum(int(r[1] or 0) for r in info.values()), "error": None, "build_id": last + "|" + ",".join(tables)}
             notes = ["GRID = the way the same sale and stock is split (" + ", ".join(tables) + "). Every grid holds all of it, so quantities and values are"
                      " blank on a total of several grids: pick one GRID to see its total."]
-            notes.append("Only SEG " + " and ".join(SEGS) + ". CONTB% = share of the store x SEG, each grid on its own.")
+            notes.append("Only SEG " + " and ".join(SEGS) + ". CONTB% = share of the store x SEG over all grids shown: they add up to 100% together. Pick one GRID for the share within it.")
             old = [f"{g} {d:%d-%b}" for g, d in days.items() if d != day]
             if old:
                 notes.append(f"Not of {day:%d-%b-%Y} yet: " + ", ".join(old) + ".")
@@ -212,13 +214,13 @@ def build(read, connect, safe, prefix, cfg_table):
         source_label="REPORTING.T_ST_MJ_<grid>, stacked", levels=LEVELS, presets={"store": GRAIN, "product": GRAIN}, cfg_table=cfg_table,
         default_cols=ids, tile_sql={}, grain=GRAIN, first_dims=[("ST_CD", "ST CD"), ("ST_NM", "ST NM")], search=list(LEVELS),
         detail_levels=["ST_CD", "SEG", "GRID", "GRID_VALUE"], rank_sql="COUNT(*)", sort_re=r"^MS_S_MTD$", file_stem="ST_GRID_REPORT")
-    ex.psum_rows, ex.psum_gby = ["ST_CD", "SEG", "GRID"], True
+    ex.psum_rows, ex.psum_inner, ex.psum_gby = ["ST_CD", "SEG"], ["ST_CD", "SEG", "GRID"], True
     ex.total_keys = ("GRID",)   # TOTAL is of the grid(s) picked, not of all eleven
     ex.par_count = True
     # 28-Dec-2026 (Nikhil: "taking lot of time, can we use duckdb?" - 57 s): the copy answers when it is switched on in /mis/fast-copy
     ex.source, ex.copy_wide = fast.noted(ex, source, lambda _r, _k=None: NAME, need), wide
     more = list(dict.fromkeys([*GRIDS.values(), *(t for n in GRIDS.values() for t, _c in mrst.sides(n))]))
     ex.fast_spec = {"src": NAME, "full": NAME, "base": NAME, "cols": {*KEYS, "GRID", "GRID_VALUE"}, "area": None, "more": more,
-                    "order": ["ST_CD", "SEG", "GRID"], "page": (GRAIN, ["ST_CD", "SEG", "GRID"])}
+                    "order": ["ST_CD", "SEG", "GRID"], "page": (GRAIN, ["ST_CD", "SEG"])}
     ex.read, ex.data_from = fast.reader(ex, NAME, read), fast.answered_by
     return ex

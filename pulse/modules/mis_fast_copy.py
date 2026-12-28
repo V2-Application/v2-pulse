@@ -356,7 +356,7 @@ def _page(c, q, params, spec):
     grain, part = spec["page"]
     inner = m[2]
     if (not inner.endswith(" GROUP BY " + ", ".join(grain)) or inner.count(T) != 1 or q.count("?") != len(params)
-            or set(re.findall(r"OVER \(([^()]*)\)", inner)) - {"PARTITION BY " + ", ".join(part)}):
+            or any(not (o + ",").startswith("PARTITION BY " + ", ".join(part) + ",") for o in re.findall(r"OVER \(([^()]*)\)", inner))):
         return None
     keys = c.execute(f"SELECT {', '.join(grain)}, COUNT(*) OVER () AS _N FROM ({inner}){m[3]} ORDER BY {m[4]} LIMIT {m[5]} OFFSET {m[6]}", params).fetchall()
     if not keys or any(v is None for k in keys for v in k):

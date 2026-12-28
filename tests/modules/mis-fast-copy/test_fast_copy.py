@@ -394,6 +394,12 @@ def test_a_page_in_two_steps_is_the_page(grid, order, off):
     assert rows == full.fetchall() and rows[0][-1] == 165
 
 
+def test_shares_of_a_larger_and_a_smaller_whole_in_one_page(grid):
+    q = GQ.format("Q DESC, S, G, V", 7).replace("AS P FROM", "AS P, SUM(SUM(Q)) OVER (PARTITION BY S) AS W FROM")
+    assert fc._page(grid.cursor(), q, [100], {"page": (["S", "G", "V"], ["S"])})[1] == grid.execute(q, [100]).fetchall()
+    assert fc._page(grid.cursor(), q, [100], GSPEC) is None                                # W needs more than the S x G groups
+
+
 def test_other_queries_are_run_as_they_are(grid):
     q = GQ.format("S, G, V", 0)
     c = grid.cursor()

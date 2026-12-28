@@ -42,7 +42,7 @@ def test_every_branch_gives_the_same_columns_and_only_text_free_names():
     assert len(heads) == 1 and set(next(iter(heads))) == use
 
 
-def test_a_quantity_is_blank_over_several_grids_and_contb_is_of_store_seg_grid():
+def test_a_quantity_is_blank_over_several_grids_and_contb_is_a_share():
     st = _st()
     by = {c["id"]: c for x in g.catalogue(DAY, st["all"])[0] for c in x["cols"]}
     assert by["MS_S_MTD"]["sql"] == "IFF(MIN(GRID) = MAX(GRID), SUM(GC_S_MTD__SALE_V), NULL)"
@@ -64,3 +64,14 @@ def test_the_hub_transit_stock_is_read_in_every_grid_whatever_its_table_calls_it
 def test_only_app_and_gm():
     st = _st()
     assert all(g.branch(x, set(), st["tables"], st).endswith(" WHERE SEG IN ('APP', 'GM')") for x in g.GRIDS)
+
+
+def test_contb_is_of_the_store_and_seg_over_all_grids_but_the_area_stays_per_grid():
+    """28-Dec-2026, Nikhil: "contb% logic basis of store and segment", all grids together = 100%."""
+    ex = g.build(None, None, _safe, "/x", "CFG")
+    by = {c["id"]: c["sql"] for x in g.catalogue(DAY, _st()["all"])[0] for c in x["cols"]}
+    share, area = ex._psum_row(by["MS_CT_MTD"], g.GRAIN), ex._psum_row(by["GR_ST_RVS"], g.GRAIN)
+    assert re.findall(r"PARTITION BY ([^)]*)", share) == ["ST_CD, SEG"]
+    assert re.findall(r"PARTITION BY ([^)]*)", area) == ["ST_CD, SEG, GRID"] and "PSUM" not in share + area
+    assert re.findall(r"PARTITION BY ([^)]*)", ex._psum_row(by["MS_CT_MTD"], ["ST_CD", "GRID"])) == ["ST_CD"]
+    assert "GPSUM" not in g.eng.psum_sql(by["GR_ST_RVS"], None) and "OVER ()" in g.eng.psum_sql(by["GR_ST_RVS"], None)
