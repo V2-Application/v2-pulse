@@ -55,48 +55,55 @@
 
   function txt(el) { return (el.textContent || "").replace(/[\u2191\u2193]/g, "").replace(/\s+/g, " ").trim(); }
 
-  // the answer that holds every visible heading of this table (labels), newest first
-  function answerFor(heads) {
-    for (var i = 0; i < answers.length; i++) {
-      var a = answers[i], labels = a.columns.map(function (c) { return c.label; });
-      if (heads.every(function (h) { return labels.indexOf(h) >= 0; })) {
-        var hasGap = a.columns.some(function (c) { return PAIR[c.key] && labels.indexOf(c.label) >= 0; });
-        if (hasGap) return a;
+  // heading -> answer column, in column order. A heading may show the label shortened to its last words
+  // (the table shows "Snowflake Rows" as "Rows" next to other Snowflake columns), so a label ending in " " + heading counts.
+  function matchCols(a, heads) {
+    var out = [], j = 0, cols = a.columns;
+    for (var h = 0; h < heads.length; h++) {
+      var hit = -1;
+      for (var k = j; k < cols.length; k++) {
+        var l = cols[k].label;
+        if (l === heads[h] || (heads[h] && l.slice(-heads[h].length - 1) === " " + heads[h])) { hit = k; break; }
       }
+      if (hit < 0) return null;
+      out.push(hit); j = hit + 1;
+    }
+    return out;
+  }
+  function answerFor(heads) {   // newest answer whose columns cover every visible heading, in order
+    for (var i = 0; i < answers.length; i++) {
+      var m = matchCols(answers[i], heads);
+      if (m && answers[i].columns.some(function (c) { return PAIR[c.key]; })) return { a: answers[i], m: m };
     }
     return null;
   }
+  function norm(v) { v = v === null || v === undefined ? "" : String(v).trim(); return v === "(blank)" || v === "\u2014" || v === "-" ? "" : v; }
 
   function paint(table) {
     var hr = table.querySelectorAll("thead tr"), headRow = null;
     for (var i = hr.length - 1; i >= 0; i--) if (hr[i].querySelector("th")) { headRow = hr[i]; break; }
     if (!headRow) return;
     var ths = [].slice.call(headRow.querySelectorAll("th")), heads = ths.map(txt);
-    var a = answerFor(heads);
-    if (!a) return;
-    var byLabel = {}, idx = {};
-    a.columns.forEach(function (c, k) { byLabel[c.label] = c; idx[c.key] = k; });
+    var found = answerFor(heads);
+    if (!found) return;
+    var a = found.a, idx = {};
+    a.columns.forEach(function (c, k) { idx[c.key] = k; });
     var dimPos = [], dimIdx = [], srcPos = [];
-    heads.forEach(function (h, p) {
-      var c = byLabel[h];
-      if (!c) return;
-      if (c.kind === "dim") { dimPos.push(p); dimIdx.push(idx[c.key]); }
+    found.m.forEach(function (k, p) {
+      var c = a.columns[k];
+      if (c.kind === "dim") { dimPos.push(p); dimIdx.push(k); }
       else if (PAIR[c.key] && idx[PAIR[c.key]] !== undefined) srcPos.push({ p: p, g: idx[PAIR[c.key]] });
     });
     if (!srcPos.length) return;
     var map = {}, tot = {};
     a.rows.forEach(function (r) {
-      map[dimIdx.map(function (k) { return r[k] === null ? "" : String(r[k]); }).join("\u0001")] = r;
+      map[dimIdx.map(function (k) { return norm(r[k]); }).join("\u0001")] = r;
       srcPos.forEach(function (s) { tot[s.g] = (tot[s.g] || 0) + (Number(r[s.g]) || 0); });
     });
     [].forEach.call(table.querySelectorAll("tbody tr"), function (tr) {
       var tds = tr.children;
-      var key = dimPos.map(function (p) { return tds[p] ? txt(tds[p]) : ""; }).join("\u0001");
+      var key = dimPos.map(function (p) { return tds[p] ? norm(txt(tds[p])) : ""; }).join("\u0001");
       var r = map[key];
-      if (!r && dimPos.length) {   // dims shown with formatting (e.g. blank as "-"): fall back to a loose match
-        var k2 = key.replace(/\u2014|-/g, "");
-        for (var kk in map) if (kk.replace(/\u2014|-/g, "") === k2) { r = map[kk]; break; }
-      }
       srcPos.forEach(function (s) {
         var td = tds[s.p];
         if (!td) return;
