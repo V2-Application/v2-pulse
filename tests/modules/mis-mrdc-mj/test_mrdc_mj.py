@@ -100,7 +100,7 @@ def _fine(monkeypatch, name):
     return ex, ex._ready()
 
 
-@pytest.mark.parametrize("name", sorted(mrdc.FINE))
+@pytest.mark.parametrize("name", sorted(set(mrdc.FINE) - mrdc.GRID_ONLY))
 def test_finer_tables_have_the_same_layout_on_their_own_budget(monkeypatch, name):
     ex, m = _fine(monkeypatch, name)
     key, _w, bt, it, grid = mrdc.FINE[name]
@@ -135,7 +135,7 @@ def test_contb_is_of_the_sub_division_and_in_a_finer_table_of_the_maj_cat(monkey
     ex, m = _build(monkeypatch)
     assert all("SUB_DIV" in m["cat"]["byId"][c]["sql"] and "MAJ_CAT" not in m["cat"]["byId"][c]["sql"] for c in cts)
     assert ex.src_for(m, cts).count("OVER (PARTITION BY NVL(b.SUB_DIV, ''))") == 8
-    for name in mrdc.FINE:
+    for name in set(mrdc.FINE) - mrdc.GRID_ONLY:
         ex, m = _fine(monkeypatch, name)
         assert all("MAJ_CAT" in m["cat"]["byId"][c]["sql"] and "SUB_DIV" not in m["cat"]["byId"][c]["sql"] for c in cts)
         src = ex.src_for(m, cts)

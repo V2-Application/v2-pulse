@@ -25,6 +25,7 @@ from ..iam.context import Ctx
 from ..web import require
 from . import mis_explorer_engine as eng
 from . import mis_fast_copy as fast
+from . import mis_dc_grid as dcgrid
 from . import mis_mrdc_mj as mrdc
 from . import mis_mrst_scm_tstmj as mrst
 from . import mis_st_grid as stgrid
@@ -83,7 +84,8 @@ def registered(refresh=False) -> dict:
         return val
 
 
-OWN = {stgrid.NAME: {"type": "Report", "added_at": ""}}   # 28-Dec-2026: ST-GRID-REPORT, a report of several tables (mis_st_grid)
+STACKED = {stgrid.NAME: stgrid, dcgrid.NAME: dcgrid}   # 28-Dec-2026: ST-GRID-REPORT and DC-GRID-REPORT, reports of several tables
+OWN = {n: {"type": "Report", "added_at": ""} for n in STACKED}
 
 
 def as_presets() -> dict:
@@ -563,10 +565,10 @@ def explorer(key: str, must=True):
         if must:
             raise
         return None
-    if name == stgrid.NAME:   # no table of its own: reads its tables' columns itself
+    if name in STACKED:   # no table of its own: reads its tables' columns itself
         with _XL:
             if name not in _EX:
-                _EX[name] = stgrid.build(_read, _connect, _safe, x_prefix(name), _cfg_table(name))
+                _EX[name] = STACKED[name].build(_read, _connect, _safe, x_prefix(name), _cfg_table(name))
             return _EX[name]
     ex = _EX.get(name)
     if ex is not None and time.time() - _CHK.get(name, 0.0) < COL_CHECK_S:
@@ -597,7 +599,7 @@ def explorer(key: str, must=True):
 
 def ensure_all():
     """Every added object's explorer in this process (the preset library lists their saved presets)."""
-    for n in [*registered(), stgrid.NAME]:
+    for n in [*registered(), *STACKED]:
         try:
             explorer(n, must=False)
         except Exception:   # noqa: BLE001 - a dropped table must not break the library

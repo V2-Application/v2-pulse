@@ -211,7 +211,7 @@ def _current(name):
         return _OPEN[k] if conn else None
 
 
-VIRTUAL = {"V2RETAIL.REPORTING.ST_GRID_REPORT"}   # reports without a table of their own: their versions are those of the tables they read
+VIRTUAL = {"V2RETAIL.REPORTING.ST_GRID_REPORT", "V2RETAIL.REPORTING.DC_GRID_REPORT"}   # reports without a table of their own: their versions are those of the tables they read
 
 
 def _others(spec):

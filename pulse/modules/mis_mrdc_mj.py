@@ -39,14 +39,17 @@ FINE = {NAME + "_RNG_SEG": ("REG_SEG", "range segment", "RNG_SEG", "SEG", "REG S
         NAME + "_FIT": ("M_FIT", "fit", "FIT", "FIT", "FIT"),
         NAME + "_WEAVE_01": ("M_WEAVE_01", "weave", None, None, "WEAVE-1"),
         NAME + "_WEAVE_02": ("M_WEAVE_02", "weave (WEAVE-2)", None, None, None),
-        NAME + "_MERGE_VND": ("MERGE_VENDOR_CODE", "vendor", "VND", "VND", "M VND")}
+        NAME + "_MERGE_VND": ("MERGE_VENDOR_CODE", "vendor", "VND", "VND", "M VND"),
+        NAME + "_MRP": ("MRP", "MRP", None, None, None),
+        NAME + "_BODY_STYLE": ("M_BODY_STYLE", "body style", None, None, None)}
+GRID_ONLY = {NAME + "_MRP", NAME + "_BODY_STYLE"}   # 28-Dec-2026: only for DC-GRID-REPORT (mis_dc_grid), their own reports stay as they are
 # the PR-PO grid knows the vendor by name; a name with two codes in a maj-cat has its plan on the code with the most stock
 GRID_KEY = {NAME + "_MERGE_VND": "MERGE_VENDOR_NAME"}
 # the same key's table by store
 ST_FINE = {NAME + "_RNG_SEG": mrst.SEG_NAME, NAME + "_FAB_MVGR_01": mrst.FAB_NAME, NAME + "_FAB_MVGR_02": mrst.FAB2_NAME, NAME + "_SZ": mrst.SZ_NAME,
            NAME + "_CLR": mrst.CLR_NAME, NAME + "_FIT": mrst.FIT_NAME,
            NAME + "_WEAVE_01": mrst.NAME + "_WEAVE_01", NAME + "_WEAVE_02": mrst.NAME + "_WEAVE_02",
-           NAME + "_MERGE_VND": mrst.NAME + "_MERGE_VND"}
+           NAME + "_MERGE_VND": mrst.NAME + "_MERGE_VND", NAME + "_MRP": mrst.MRP_NAME}   # none by body style: its short / excess is blank
 # a finer row's average sale a day is over the days IT sold, which does not add up to the maj-cat's: here over the maj-cat's days
 AVG = [(w, k) for w in ("MTD", "YTD", "LAST_7DAYS", "LAST_4WEEK", "QTR", "LAST_6MONTH", "LYSP_SSN", "LYSP_MONTH") for k in ("SALE_V", "SALE_Q", "GM_V")]
 NEED = {"MAJ_CAT", "SUB_DIV", "DIV", "SEG", "SNAPSHOT_DATE", "S_MTD__SALE_V", "K_0001__STOCK_Q", "K_MSA_DH24_F1__STOCK_Q", "TR_L7D__TTL_AREA"}
@@ -61,7 +64,7 @@ SPACER = {"G", "M", "AJ", "AZ", "BI", "CQ", "DY", "FG", "GO", "HW", "JE", "KF", 
 
 
 def spec(name, have):
-    return (name == NAME or name in FINE and FINE[name][0] in have) and NEED <= set(have)
+    return name not in GRID_ONLY and (name == NAME or name in FINE and FINE[name][0] in have) and NEED <= set(have)
 
 
 def _key(name):
@@ -450,7 +453,7 @@ def _exprs(have, day, name=NAME):
     v02, area = _rows(have)
     q = lambda n: _q(have, n)   # noqa: E731
     for h in ("MDL", "ALC", "BSH", "BSH_N", "BEX", "BEX_N", "ASH", "ASH_N", "AEX", "AEX_N", "1SH_Q", "1EX_Q", "1SH_V", "1EX_V"):
-        nxt["MDH_" + h] = (f"st.S_{h}", "st")
+        nxt["MDH_" + h] = (f"st.S_{h}", "st") if name not in FINE or name in ST_FINE else ("NULL::FLOAT", None)
     nxt["MDH_MJ_STA"] = ("sc.STA", "sc")
     for n in range(7):
         nxt[f"MDH_PNV{n}"] = (f"pp.PNV{n}", "pp")
