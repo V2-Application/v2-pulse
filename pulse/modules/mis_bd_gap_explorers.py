@@ -26,21 +26,24 @@ def _spec(code, sheet, f):
     months = {("m_" + c.lower()): int(h[1:]) for c, h, _k in cols if h.startswith("@")}
     have = {c for c, _h, _k in cols}
     where = f"REPORT_CODE = '{code}' AND SHEET = '{sheet}'"
+    adm = code in F.ADMIN
+    view = f"{SCH}.{F.ADMIN[code][0]}" if adm else VIEW   # 28-Dec-2026: Admin reports (Karma issues) have their own view
     site = "STORE_NAME" if "STORE_NAME" in have else "CITY"
-    levels = [("RM", "RM NAME", "PM", None)]
+    levels = [("RM", "ADMIN" if adm else "RM NAME", "PM", None)]
     if sheet != "SUMMARY":
         levels += [("STATE", "STATE", "STATE", None), ("SITE", "SITE", site, None), ("STATUS", "STATUS", "STATUS", None)]
     title = f["title"]
     return {
-        "title": title, "src": f"(SELECT * FROM {VIEW} WHERE {where}) bdg", "grain": ["LINE_KEY"], "sno": "SNO",
+        "title": title, "src": f"(SELECT * FROM {view} WHERE {where}) bdg", "grain": ["LINE_KEY"], "sno": "SNO",
         "sno_sql": "IFF(COUNT(*) = 1, MAX(SNO), COUNT(*))" if sheet != "SUMMARY" else _one("SNO"),
         "cols": cols, "fold": fold, "head": f["head"], "heads": f["heads"], "fg": BLACK,
         "frozen": f["frozen"] or (2 if sheet == "SUMMARY" else 1 + [c for c, _h, _k in cols].index(site) + 1),
         "levels": levels, "bands": list(blocks.items()), "bands_css": dict({b: [f["head"], BLACK] for b in blocks}, **{title: [f["band"], BLACK]}),
         "labels": (lambda: {k: _month(o) for k, o in months.items()}) if months else None,
-        "ready_sql": f"SELECT MAX(LAST_REFRESHED), COUNT_IF({where}) FROM {VIEW}",
-        "api": API, "key": f"bdg{code.lower()}{sheet.lower()}", "name": f"BD gap - {title} - {f['name']}",
-        "source_label": "PULSE.V_RTG_BD_GAP_FMT (BD routing portal)", "cfg": f"{SCH}.BD_GAP_{code}_{sheet}_EXP_CONFIG",
+        "ready_sql": f"SELECT MAX(LAST_REFRESHED), COUNT_IF({where}) FROM {view}",
+        "api": API, "key": f"bdg{code.lower()}{sheet.lower()}", "name": f"{'Admin' if adm else 'BD'} gap - {title} - {f['name']}",
+        "source_label": f"PULSE.{F.ADMIN[code][0]} (Karma ADMIN SUPPORT issues, {F.ADMIN[code][1]})" if adm else "PULSE.V_RTG_BD_GAP_FMT (BD routing portal)",
+        "notice": f"Karma app issues (ADMIN SUPPORT, {F.ADMIN[code][1]}), live; Karma data is copied to Snowflake about 04:00 IST." if adm else None, "cfg": f"{SCH}.BD_GAP_{code}_{sheet}_EXP_CONFIG",
         "stem": f"{title}_{f['name']}".replace(" ", "_").replace("/", "").replace(",", "").upper(),
     }
 

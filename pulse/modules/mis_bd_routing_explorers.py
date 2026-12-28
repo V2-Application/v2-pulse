@@ -133,7 +133,7 @@ def _cid(col, kind):
 
 def _make(code, sp):
     """The grid of one sheet. Also used by mis_bd_gap_explorers.py, whose sheets give the optional keys: api, key, cfg, name, stem,
-    ready_sql (as-of + rows, when an empty sheet must still open), labels (headings that change with the month), heads, bands_css."""
+    ready_sql (as-of + rows, when an empty sheet must still open), labels (headings that change with the month), heads, bands_css, notice (the data line under the title)."""
     rout = code == "rout"
     src = _rout_src if rout else (lambda: sp["src"])
     cache = {"at": 0.0, "val": None}
@@ -175,7 +175,7 @@ def _make(code, sp):
             ready = {"run_id": ref, "as_of": ref[:10], "status": "OK", "started_at": None, "finished_at": ref, "rows": int(n),
                      "requested_by": None, "build_id": f"{ref}:{int(n)}"}
         val = {"ready": ready, "latest": ready, "history": [ready] if ready else [], "cat": catalogue() if ready else None,
-               "notices": [f"BD routing portal data only, loaded {ref} (about 09:10, 13:10, 17:10 and 20:10 IST)."] if ready else []}
+               "notices": [sp.get("notice") or f"BD routing portal data only, loaded {ref} (about 09:10, 13:10, 17:10 and 20:10 IST)."] if ready else []}
         cache.update(at=time.time(), val=val)
         return val
 
