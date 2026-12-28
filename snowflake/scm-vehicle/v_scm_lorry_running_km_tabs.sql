@@ -38,6 +38,11 @@
 --   Checked and NOT added: rejecting 600-1000 km days with 0 motion - all 84 such rows are track360_flagged LOW with 0 motion
 --   (Track360 marks every >600 km day so), the same lorries run 500-600 km the days around them: real long-haul days.
 --   Old DDL: backup/V_SCM_LORRY_RUNNING_KM_*_20261217_before_daynotcomplete.sql.
+-- 28-Dec-2026 (V64150: "include the hold days" in the productivity): in DC_HUB / HUB_STORE a HOLD / NO GPS day now has its full
+--   budget (BGT_KM = BGT_KM_PER_DAY, was 0), so Act km / BGT km over several lorries or days counts the idle days as 0 %.
+--   GPS-problem days (DAY_STATUS 'GPS ...') stay out: BGT_KM 0. PRODUCTIVITY of the row and the B_ columns are unchanged.
+--   GPSFIX (bi dataset scm_lorry_running_km, the ONE LINER dashboard) is NOT changed: hold days excluded there.
+--   Tested on local only; NOT run in Snowflake yet. Run together with the page change (Masters-Ctfe7iZu.js card note).
 -- EDIT THIS FILE, not an old copy.
 
 create or replace view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX copy grants
@@ -106,13 +111,15 @@ from x;
 grant select on view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX to role PULSE_SVC_ROLE;
 
 create or replace view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_DC_HUB copy grants
-comment = 'LORRY RUNNING KM - DC to Hub: rows/columns of PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX from 14-Nov-2026, only vehicle size 32 FT MXL and 32 FT SXL. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
+comment = 'LORRY RUNNING KM - DC to Hub: rows/columns of PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX from 14-Nov-2026, only vehicle size 32 FT MXL and 32 FT SXL. BGT_KM includes hold days (full budget), 0 only on GPS-problem days. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
 as
-select * from V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX
+select * replace (iff(startswith(day_status, 'GPS '), 0, bgt_km_per_day) as bgt_km)
+from V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX
 where run_date >= '2026-11-14' and regexp_like(upper(trim(vehicle_size)), '^\\s*32\\s*(FT|FEET)\\s*(MXL|SXL)\\s*$');
 
 create or replace view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_HUB_STORE copy grants
-comment = 'LORRY RUNNING KM - Hub to Store: rows/columns of PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX from 14-Nov-2026, only vehicle size 20 FT and 12 FT. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
+comment = 'LORRY RUNNING KM - Hub to Store: rows/columns of PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX from 14-Nov-2026, only vehicle size 20 FT and 12 FT. BGT_KM includes hold days (full budget), 0 only on GPS-problem days. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
 as
-select * from V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX
+select * replace (iff(startswith(day_status, 'GPS '), 0, bgt_km_per_day) as bgt_km)
+from V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX
 where run_date >= '2026-11-14' and regexp_like(upper(trim(vehicle_size)), '^\\s*(20|12)\\s*(FT|FEET)\\b.*$');
