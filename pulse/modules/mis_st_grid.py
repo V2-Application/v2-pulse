@@ -7,6 +7,7 @@ Every grid is a full split of the SAME sale and stock: a total over several grid
 therefore blank on a row / total of more than one grid; pick one GRID to see them.
 CONTB% = the row's share of its store x SEG over ALL grids shown (28-Dec-2026, Nikhil: "contb% basis of store and segment", chosen over
 "within each grid"): the rows of all eleven grids add up to 100% per store x SEG, so one grid is about 9%.
+TOTAL / SUB TOTAL of CONTB% = 100% for each SEG in it, APP and GM = 200% (28-Dec-2026, Nikhil), however many stores there are.
 """
 import collections
 import datetime
@@ -111,7 +112,11 @@ def catalogue(day, have):
                 sql = f"IFF(MIN(GRID) = MAX(GRID), {sql}, NULL)"
             sql = re.sub(r'"([^"]+)"', lambda m: m.group(1) if m.group(1) in KEYS or m.group(1).startswith("MSH_") else _alias(m.group(1)), sql)
             use |= set(re.findall(r"\b(?:GC_|MSH_)\w+", sql))
-            groups.setdefault("ST-GRID " + (block or "STATUS / AREA"), []).append({"id": cid, "label": label, "fmt": fmt, "sql": sql, "tip": tip})
+            c = {"id": cid, "label": label, "fmt": fmt, "sql": sql, "tip": tip}
+            if cid.startswith("MS_CT_"):   # a SEG without any of it (no budget) does not count
+                x = re.search(r"\bPSUM\((\w+)\)", sql).group(1)
+                c["total_sql"] = "NULLIF(" + " + ".join(f"MAX(IFF(SEG = '{s}' AND {x} <> 0, 100, 0))" for s in SEGS) + ", 0)"
+            groups.setdefault("ST-GRID " + (block or "STATUS / AREA"), []).append(c)
     return [{"group": g, "cols": cs} for g, cs in groups.items()], use
 
 
@@ -184,7 +189,7 @@ def build(read, connect, safe, prefix, cfg_table):
                      "rows": sum(int(r[1] or 0) for r in info.values()), "error": None, "build_id": last + "|" + ",".join(tables)}
             notes = ["GRID = the way the same sale and stock is split (" + ", ".join(tables) + "). Every grid holds all of it, so quantities and values are"
                      " blank on a total of several grids: pick one GRID to see its total."]
-            notes.append("Only SEG " + " and ".join(SEGS) + ". CONTB% = share of the store x SEG over all grids shown: they add up to 100% together. Pick one GRID for the share within it.")
+            notes.append("Only SEG " + " and ".join(SEGS) + ". CONTB% = share of the store x SEG over all grids shown: they add up to 100% together, and a total shows 100% for each SEG (APP and GM = 200%). Pick one GRID for the share within it.")
             old = [f"{g} {d:%d-%b}" for g, d in days.items() if d != day]
             if old:
                 notes.append(f"Not of {day:%d-%b-%Y} yet: " + ", ".join(old) + ".")

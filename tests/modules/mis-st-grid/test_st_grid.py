@@ -75,3 +75,17 @@ def test_contb_is_of_the_store_and_seg_over_all_grids_but_the_area_stays_per_gri
     assert re.findall(r"PARTITION BY ([^)]*)", area) == ["ST_CD, SEG, GRID"] and "PSUM" not in share + area
     assert re.findall(r"PARTITION BY ([^)]*)", ex._psum_row(by["MS_CT_MTD"], ["ST_CD", "GRID"])) == ["ST_CD"]
     assert "GPSUM" not in g.eng.psum_sql(by["GR_ST_RVS"], None) and "OVER ()" in g.eng.psum_sql(by["GR_ST_RVS"], None)
+
+
+def test_a_total_of_contb_is_100_for_each_seg():
+    """28-Dec-2026, Nikhil: "it should show 200%, 100% of APP and 100% GM"."""
+    by = {c["id"]: c for x in g.catalogue(DAY, _st()["all"])[0] for c in x["cols"]}
+    assert {k for k, c in by.items() if c.get("total_sql")} == {"MS_CT_BGT", "MS_CT_MTD", "MS_CT_YTD", "MS_CT_DISP", "MS_CT_STK"}
+    import duckdb
+    sql = by["MS_CT_MTD"]["total_sql"].replace("IFF(", "IF(")
+
+    def total(*rows):
+        vals = ", ".join(f"('{s}', {v})" for s, v in rows)
+        return duckdb.sql(f"SELECT {sql} FROM (VALUES {vals}) t(SEG, GC_S_MTD__SALE_V)").fetchall()[0][0]
+    assert total(("APP", 5), ("APP", 7), ("GM", 1)) == 200 and total(("APP", 5)) == 100
+    assert total(("APP", 5), ("GM", 0), ("GM", "NULL")) == 100 and total(("GM", "NULL")) is None

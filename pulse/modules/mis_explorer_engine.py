@@ -1960,6 +1960,8 @@ class Explorer:
             m = ex._ready()
             cat = m["cat"]
             sel, keys = ex._measure_sql(cat, req.cols)
+            # 28-Dec-2026, opt-in "total_sql" of a column: its SQL on TOTAL / SUB TOTAL (ST-GRID-REPORT's CONTB%: 100% for each SEG)
+            sel = [f'{cat["byId"][k]["total_sql"]} AS "{k}"' if cat["byId"].get(k, {}).get("total_sql") else t for t, k in zip(sel, keys)]
             calc = _calc_terms(req.calcs, keys)
             src = ex.src_for(m, keys)
 
