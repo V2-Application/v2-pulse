@@ -58,7 +58,9 @@ def _table_report(t):
                 audience=t["audience"])
 
 
-TABLES = [_table_report(t) for t in S.TABLES]
+# replaced by one report per territory (cmdtcode.py), 28-Dec-2026 (user): not filed any more; its table stays in the function catalog dashboard
+RETIRED = ["navsheet-tcode"]
+TABLES = [_table_report(t) for t in S.TABLES if t["code"] not in RETIRED]
 
 
 # ---------------------------------------------------------------- datasets and dashboards
@@ -213,6 +215,8 @@ def _with_link(sql, rules, tree):
 
 
 def _retire_old(cur):
+    cur.execute("update rpt.report set status = 'deprecated' where code = any(%s) and status <> 'deprecated'", (RETIRED,))   # hidden in the library
+    cur.execute("delete from nav.item i using rpt.report r where r.id = i.report_id and r.code = any(%s)", (RETIRED,))
     cur.execute("select id from rpt.report where code = any(%s)", (_OLD_REPORTS,))
     ids = [r["id"] for r in cur.fetchall()]
     if ids:

@@ -45,6 +45,8 @@ from .modules import pkit   # PAN INDIA KARMA ISSUE TRACKER, Retail Support > IS
 from .modules import bfit   # BENCH SM & ASM FITMENT GAP REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR > GAP REPORT, 23-Dec-2026
 from .modules import docgx
 from .modules import retailops_nav
+from .modules import cmdtcode   # Retail Ops > HO > T-CODE: T-CODE FUNCTION WISE per territory, 2026-12-28
+from .modules import cmdnav   # Retail Ops > HO > COMMANDANT NAVIGATION REPORT (T1 / T2), 2026-12-28
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
 from .modules import hierfilter   # Territory / Zone / Cluster / Store filter of the Retail Ops pages, 17-Dec-2026
 from .modules import pdremark
@@ -143,6 +145,8 @@ app.include_router(hr_cockpit.router)   # HR Head Cockpit API (/api/v1/hrck): RA
 app.include_router(rodash.router)   # Retail Ops Dashboard (/api/v1/retail-ops-dashboard/mrst)
 app.include_router(hierfilter.router)   # /api/v1/hier-filter: the stores of the Territory / Zone / Cluster / Store filter
 app.include_router(retailops_nav.router)   # Retail Ops navigation grid (/api/v1/retail-ops-nav)
+app.include_router(cmdtcode.router)   # /api/v1/commandant-tcode
+app.include_router(cmdnav.router)   # /api/v1/commandant-nav: COMMANDANT NAVIGATION REPORT T1 / T2
 app.include_router(sopchk.yn_router)   # Yes-No store wise workbooks (/api/v1/yes-no)
 app.include_router(sopchk.itpt_router)   # IT PROJECT TRACKER (/api/v1/it-project-tracker)
 app.include_router(sopchk.audx_router)   # AUDIT REPORTS (/api/v1/audit-reports)
@@ -523,6 +527,28 @@ def rsdash_page():
 @app.get("/retail-support-dashboard/app.js", include_in_schema=False)
 def rsdash_js():
     return FileResponse(os.path.join(RSDASH, "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# Retail Ops > HO > COMMANDANT NAVIGATION REPORT (cmdnav.py): the T1 / T2 navigation sheets, ?sheet=T1|T2.
+@app.get("/commandant-nav", include_in_schema=False)
+def cmdnav_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "cmdnav", "index.html"))
+
+
+@app.get("/commandant-nav/app.js", include_in_schema=False)
+def cmdnav_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "cmdnav", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# Retail Ops > HO > T-CODE (cmdtcode.py): the T-CODE sheet of a territory, ?sheet=T2.
+@app.get("/commandant-tcode", include_in_schema=False)
+def cmdtcode_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "cmdtcode", "index.html"))
+
+
+@app.get("/commandant-tcode/app.js", include_in_schema=False)
+def cmdtcode_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "cmdtcode", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # Retail Operations navigation: the ALL DEPT NAVIGATION grid (subject x one-liner / detail x report / gap); data from /api/v1/retail-ops-nav.

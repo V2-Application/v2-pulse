@@ -308,6 +308,10 @@ def include(app):
     try:
         from . import mis_plng_nat_explorer
         app.include_router(mis_plng_nat_explorer.router)
+        # 28-Dec-2026 V65022: + PLANOGRAM - ST BOM / ST BOM SUMMARY / CO BOM SUMMARY as Excel grids, the same way
+        from . import mis_plng_bom_explorer
+        for _r in mis_plng_bom_explorer.routers:
+            app.include_router(_r)
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Planogram national model explorer not loaded")
