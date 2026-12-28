@@ -458,6 +458,7 @@ def _build(name: str, raw: tuple | None = None):
         dims += [c for c, _l in scm]
         label.update(scm)
         src = mrst.with_store(src, scm)
+    added = src if src != plain_src else None   # the FROM with every joined column: a fast copy holds them itself
     if ts or any(_psf_sql(c, have) for c in meas):
         full = _sqft_src(src, _q(tuple(name.split("."))), ts)
     else:
@@ -505,14 +506,23 @@ def _build(name: str, raw: tuple | None = None):
     if mrdc.spec(name, cat_base["cols"]):   # 24-Dec-2026 (Nikhil: the "MR-DC-MJ" Excel layout in the reports of T_DC_MJ, _RNG_SEG, _FAB_MVGR_01, _02, _SZ, _CLR, _FIT, _WEAVE_01, _WEAVE_02 and _MERGE_VND)
         mrdc.attach(ex, _read, name)
     ex.meta_fn = _quick_meta(ex, ex.meta_fn)
-    # 24-Dec-2026: the table's copy on this server answers when PULSE_FAST_COPY names it (mis_fast_copy)
+    # 24-Dec-2026: the table's copy on this server answers when it is switched on in /mis/fast-copy (mis_fast_copy)
     base = _q(tuple(name.split(".")))
-    ex.fast_spec = {"src": plain_src, "full": full.replace(joined, plain_src) if joined else full, "base": base, "cols": set(cat_base["cols"]),
+    ex.fast_spec = {"src": plain_src, "full": full.replace(added, plain_src) if added else full, "base": base, "cols": set(cat_base["cols"]),
                     "area": ST_MJ_AREA if ts else None}
     ex._sfx_co = bool(co)
-    if co:   # the copy holds the column too (made with the join, and again when a status snapshot changes)
-        ex.fast_spec.update(joined=joined, main=f"SELECT t.*, {co[0]} FROM {base} t{co[1]}",
-                            more=[ref_tr.DC_MJ_GEN_CLR_TR.table, ref_tr.DC_MJ_TR.table])
+    if added:   # Snowflake makes the joins for the download; the copy is made again when a table they read changes
+        main, more = base, []
+        if co:
+            main = f"(SELECT t.*, {co[0]} FROM {main} t{co[1]})"
+            more += [ref_tr.DC_MJ_GEN_CLR_TR.table, ref_tr.DC_MJ_TR.table]
+        if scm:   # 26-Dec-2026: the store fields of T_ST_MJ and its nine finer tables
+            main = mrst.with_store(main, scm)
+            sides = mrst.sides(name)   # and the small tables the layout's columns are joined from
+            more += [t for t, _c in sides]
+            ex.fast_spec["sides"] = sides
+        ex.fast_spec.update(joined=added, main=f"SELECT * FROM {main}", more=more)
+    if co:
         ex.read = fast.reader(ex, name, lambda sql, params=None: _read(_lighten(sql, joined, plain_src), params))
     else:
         ex.read = fast.reader(ex, name, _read)
@@ -621,6 +631,7 @@ def _warm_once():
 
 def mount(app):
     """Add the dispatcher route to the app (called once from app.py)."""
+    fast.watch()
     t = threading.Timer(5, _warm_once)
     t.daemon = True
     t.start()

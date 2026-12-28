@@ -131,12 +131,38 @@ def own(name, day, have):
     return {c: v for c, v in _own_fine(name, day, have).items() if ok(v[1])}
 
 
-def exprs(name, mine):
+def exprs(name, mine, have=(), day=None):
     """{helper: expression} that differ from the snapshot's own column."""
     out = {h: e for h, e in mine.values()}
     if name in FINE:
         out.update({h: f"x.{h} * b.Y_{y}" for h, y in _SNAP_SPLIT.items()})
+    if day:   # CONTB%: the row's figure and the store's whole
+        whole = "MAJ_CAT" if name in FINE else "SUB_DIV"
+        for k, col, _lb, _what in _contb(day):
+            e = mine[col][1] if col in mine else f"b.{col}" if col in have else None
+            if e and whole in have:
+                out[f"MSH_CC_{k}"] = f"({e})::FLOAT"
+                out[f"MSH_CT_{k}"] = f"(SUM({e}) OVER (PARTITION BY b.ST_CD, NVL(b.{whole}, '')))::FLOAT"
     return out
+
+
+def _contb(day):
+    """[(key, the column columns() asks for, heading, words)] of the CONTB% block: the DC report's (mis_mrdc_mj), less MSA and
+    purchase, which no store has."""
+    cm, m0 = scm._months(day)[0], scm.MON[day.month - 1]
+    return [("STK", "K_0001__STOCK_Q", "0001\nSTK-Q", "0001 stock qty"), ("MTD", "S_MTD__SALE_V", "SALE\nMTD-V", "MTD sale value"),
+            ("YTD", "S_YTD__SALE_V", "SALE\nYTD-V", "YTD sale value"), ("BGT", f"L_{cm}__SALE_BGT_V", "SALE\nBGT-V", f"{m0} sale budget"),
+            ("DISP", f"L_{cm}__DISPLAY", "DISP\nBGT-Q", f"{m0} display budget")]
+
+
+def _contb_cols(name, day):
+    """28-Dec-2026 (Nikhil: CONTB% "in st-mj level as we have done dc-mj level"): a finer table's row as a share of its maj-cat IN
+    ITS STORE, T_ST_MJ's maj-cat as a share of its sub-division in its store. Only when the rows are of one store and one such whole."""
+    whole, word = ("MAJ_CAT", "maj-cat") if name in FINE else ("SUB_DIV", "sub-division")
+    one = " AND ".join(f"MIN(NVL({c}, '')) = MAX(NVL({c}, ''))" for c in ("ST_CD", whole))
+    return [("", "CONTB%", f"MS_CT_{k}", lb, "p", f"100 * SUM(MSH_CC_{k}) / NULLIF(IFF({one}, MAX(MSH_CT_{k}), NULL), 0)",
+             f"Share of the row in the {what} of its {word} in the same store (blank on a total of several stores or {word}s)")
+            for k, _col, lb, what in _contb(day)]
 
 
 def spec(name, have):
@@ -154,8 +180,12 @@ def _bare(sql, mine):
 def columns(have, day, name=NAME):
     """scm.columns() for the table (its columns `have`) on `day`; a split figure says so in its tip."""
     mine = own(name, day, have)
-    ex, out = exprs(name, mine), []
-    for xl, block, cid, label, fmt, sql, tip in scm.columns(set(have) | set(mine), {"as_of": str(day)}):
+    ex, out = exprs(name, mine, have, day), []
+    cols = scm.columns(set(have) | set(mine), {"as_of": str(day)})
+    if name in FINE or "SUB_DIV" in have:
+        at = 1 + max(i for i, c in enumerate(cols) if c[1] == "GM-%")   # after GM-%, as in the DC report
+        cols[at:at] = _contb_cols(name, day)
+    for xl, block, cid, label, fmt, sql, tip in cols:
         sql = _bare(sql, mine)
         by = sorted({y for h in scm.helpers(sql) for y in re.findall(r"b\.Y_(\w+)", ex.get(h, ""))})
         if by:
@@ -205,6 +235,12 @@ def with_helpers(src, need, snap, ex=None, day=None, name=NAME):
     return f"({sql})"
 
 
+def sides(name):
+    """[(table, its columns)] that with_helpers() joins: a fast copy (mis_fast_copy) keeps them beside the table."""
+    out = [(scm.T_DATA, "ST_CD, MAJ_CAT, W_TD__AVG_AREA, W_TD__AVG_SALE_Q, D__ST_INSTALLED_FIX"), (scm.T_SNAP, "*")]
+    return out + ([(NAME, "*")] if name in FINE else [])
+
+
 def _facts(read, name):
     """What the page has to know of the data: its day, the days in its MTD sale, the helper columns there are."""
     day, mtd_days = read(f"SELECT MAX(SNAPSHOT_DATE), MAX(S_MTD__SAL_DAYS) FROM {name}")[1][0]
@@ -250,7 +286,7 @@ def attach(ex, read, name=NAME):
                 note = notice(f["day"], f["mtd_days"])
                 val = dict(m, notices=list(m.get("notices") or []) + more + ([note] if note else []),
                            cat=dict(cat, groups=list(cat["groups"]) + [{"group": g, "cols": cs} for g, cs in groups.items()], byId=by_id))
-                st.update(m=m, val=val, snap=f["snap"], day=f["day"], ex=exprs(name, own(name, f["day"], cat["cols"])))
+                st.update(m=m, val=val, snap=f["snap"], day=f["day"], ex=exprs(name, own(name, f["day"], cat["cols"]), cat["cols"], f["day"]))
                 return val
             except Exception as e:   # noqa: BLE001 - these columns never take the page down
                 print(f"{ex.name}: MRST-SCM columns left out ({str(e)[:200]})", flush=True)

@@ -11,8 +11,12 @@
 --   insurance / road tax / fitness / pollution date and every active driver's licence date with DAYS_LEFT < 30, where
 --   DAYS_LEFT = expiry - today (IST). EXPIRED < 0, URGENT 0-15, WARNING (the app's SOON) 16-29. Vehicle flags F_* = 0 on these rows.
 --   Status words chosen so they sort in the app's order (EXPIRED, URGENT, WARNING).
+-- 28-Dec-2026: the app's Compliance screen got Permit and National Permit (evlog.vehicles permit_expiry_date and the new
+--   national_permit_no / national_permit_expiry_date, exported by public.scm_gps_export 'vehicles'): ALERT rows of paper PERMIT and
+--   NATIONAL PERMIT, same rules. Vehicle rows: ON_NP_AUTH = the app's national permit date, else the Excel's NP AUTH. No new
+--   columns (the report's A_PER / A_NP come from PAPER in 04_*.sql), so the daily SP and table are unchanged.
 create or replace view V2RETAIL.PULSE.V_SCM_VEHICLE_PAPER_MASTER copy grants
-comment = 'V2Pulse SCM > LOG-OPS > FLEET MANAGEMENT: FLEET - Vehicle Online Paper Master (live view; the report reads the daily snapshot GOLD.SCM_VEHICLE_PAPER_DAILY built from it). 23-Dec-2026: online paper dates from the Vehicle Log app (BRONZE.SCM_GPS_APP_RAW vehicles, pulled 02:30 / 12:00 IST), Excel BRONZE.SCM_VEHICLE_PAPER_MASTER for rent / avg / physical papers / tools / NP AUTH. ROW_TYPE VEHICLE = one row per vehicle (APP_STATUS ACTIVE / INACTIVE / NOT IN APP); ROW_TYPE ALERT = the app Compliance screen rows (active vehicles insurance / road tax / fitness / pollution + active drivers licence, DAYS_LEFT < 30: EXPIRED < 0, URGENT 0-15, WARNING 16-29).'
+comment = 'V2Pulse SCM > LOG-OPS > FLEET MANAGEMENT: FLEET - Vehicle Online Paper Master (live view; the report reads the daily snapshot GOLD.SCM_VEHICLE_PAPER_DAILY built from it). 23-Dec-2026: online paper dates from the Vehicle Log app (BRONZE.SCM_GPS_APP_RAW vehicles, pulled 02:30 / 12:00 IST), Excel BRONZE.SCM_VEHICLE_PAPER_MASTER for rent / avg / physical papers / tools / NP AUTH. ROW_TYPE VEHICLE = one row per vehicle (APP_STATUS ACTIVE / INACTIVE / NOT IN APP); ROW_TYPE ALERT = the app Compliance screen rows (active vehicles insurance / road tax / fitness / pollution / permit / national permit + active drivers licence, DAYS_LEFT < 30: EXPIRED < 0, URGENT 0-15, WARNING 16-29). 28-Dec-2026: + PERMIT / NATIONAL PERMIT alerts, ON_NP_AUTH from the app national permit date first.'
 as
 WITH td AS (SELECT CONVERT_TIMEZONE('Asia/Kolkata', CURRENT_TIMESTAMP())::DATE AS T),
 av AS (
@@ -38,7 +42,7 @@ b AS (
          NVL(a.R:road_tax_expiry_date::DATE, TRY_TO_DATE(ex.ON_ROAD_TAX)) D_TAX,
          NVL(a.R:insurance_expiry_date::DATE, TRY_TO_DATE(ex.ON_INSURANCE)) D_INS,
          NVL(a.R:permit_expiry_date::DATE, TRY_TO_DATE(ex.ON_PERMIT)) D_PER,
-         TRY_TO_DATE(ex.ON_NP_AUTH) D_NP
+         NVL(a.R:national_permit_expiry_date::DATE, TRY_TO_DATE(ex.ON_NP_AUTH)) D_NP
   FROM ex FULL JOIN (SELECT * FROM av WHERE R:status::STRING = 'ACTIVE' OR VNO IN (SELECT VNO FROM ex)) a ON a.VNO = ex.VNO),
 d AS (SELECT b.*, td.T FROM b CROSS JOIN td),
 s AS (
@@ -89,6 +93,8 @@ ap AS (
   UNION ALL SELECT VNO, VEHICLE_NO, DRIVER_NAME, 'ROAD TAX', R:road_tax_no::STRING, R:road_tax_expiry_date::DATE FROM va
   UNION ALL SELECT VNO, VEHICLE_NO, DRIVER_NAME, 'FITNESS TEST', R:fitness_receipt_no::STRING, R:fitness_receipt_expiry_date::DATE FROM va
   UNION ALL SELECT VNO, VEHICLE_NO, DRIVER_NAME, 'POLLUTION CERT.', R:pollution_certificate_no::STRING, R:pollution_certificate_expiry_date::DATE FROM va
+  UNION ALL SELECT VNO, VEHICLE_NO, DRIVER_NAME, 'PERMIT', R:permit_no::STRING, R:permit_expiry_date::DATE FROM va
+  UNION ALL SELECT VNO, VEHICLE_NO, DRIVER_NAME, 'NATIONAL PERMIT', R:national_permit_no::STRING, R:national_permit_expiry_date::DATE FROM va
   UNION ALL
   SELECT NVL(av2.VNO, sg.VNO), NVL(av2.R:registration_no::STRING, sg.VNO), d.R:name::STRING, 'DRIVER LICENSE', d.R:license_no::STRING,
          d.R:license_expiry_date::DATE

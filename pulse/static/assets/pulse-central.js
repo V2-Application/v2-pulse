@@ -73,8 +73,10 @@
       ".v2c-back{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--border,#dde3ea);border-radius:8px;background:var(--surface,#fff);cursor:pointer;font:inherit;font-size:13.5px;color:inherit}",
       ".v2c-frame{display:block;width:100%;border:1px solid var(--border,#dde3ea);border-radius:10px;background:var(--surface,#fff);height:calc(100vh - 190px);min-height:480px}",
       ".v2c-frame.v2c-full{position:fixed;inset:0;width:100vw;height:100vh;z-index:9999;border-radius:0;border:0}",
-      ".v2c-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 2px}.v2c-tab{height:30px;padding:0 14px;border:1px solid var(--border,#dde3ea);border-radius:16px;background:var(--surface,#fff);cursor:pointer;font:inherit;font-size:13px;color:inherit;white-space:nowrap}",
+      ".v2c-tabs{display:flex;align-items:center;gap:6px;margin:2px 0 2px;min-width:0}.v2c-scr{display:flex;gap:6px;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.v2c-scr::-webkit-scrollbar{display:none}.v2c-tab{flex:none;max-width:min(320px,70vw);overflow:hidden;text-overflow:ellipsis;height:30px;padding:0 14px;border:1px solid var(--border,#dde3ea);border-radius:16px;background:var(--surface,#fff);cursor:pointer;font:inherit;font-size:13px;color:inherit;white-space:nowrap}",
       ".v2c-tab:hover{border-color:#9db3ee}.v2c-tab.on{border-color:#2453d3;color:#2453d3;font-weight:600;box-shadow:inset 0 0 0 1px #2453d3}",
+      ".v2c-subs{padding-left:14px;margin-top:4px}.v2c-subs .v2c-tab{height:26px;border-radius:6px;font-size:12.5px}",
+      ".v2c-ar,.v2c-all{display:none;flex:none;height:28px;border:1px solid var(--border,#dde3ea);border-radius:14px;background:var(--surface,#fff);color:inherit;font:inherit;font-size:12.5px;cursor:pointer}.v2c-over .v2c-ar{display:block;width:28px;padding:0;font-size:16px;line-height:1}.v2c-ar:disabled{opacity:.35;cursor:default}.v2c-over .v2c-all{display:block;width:86px;padding:0 6px 0 10px}",
       ".v2c-note{padding:24px;border:1px dashed #e2c26b;border-radius:10px;background:#fff7e0;color:#7a5a00;text-align:center}",
       ".v2c-tree{position:sticky;top:72px;max-height:calc(100vh - 96px);display:flex;flex-direction:column;min-height:0}",
       ".v2c-tlist{overflow:auto;min-height:0;flex:1;margin:0 -4px;padding:0 4px}",
@@ -303,14 +305,16 @@
   }
   function presetCard(i, w) {
     return '<li class="card"><button type="button" data-open="' + esc(i.id) + '" title="Open “' + esc(i.name) + '” - ' + esc(i.report) + ' (view only)">' + svg(STAR, 22, "v2c-star") +
-      '<span class="min-w-0"><span class="t">' + esc(i.name) + '</span><span class="s muted">' + esc(i.report) + (w ? " · in " + esc(w) : "") + "</span></span></button></li>";
+      '<span class="min-w-0"><span class="t">' + esc(i.name) + '</span><span class="s muted">' + esc(i.report) + ((i.tabs || []).length > 1 ? " · " + i.tabs.length + " tabs" : "") + (w ? " · in " + esc(w) : "") + "</span></span></button></li>";
   }
   // one click handler for the whole view (folders, presets, tree arrows, Cards / List, Show more)
   function onClick(e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t) return;
     if (t.closest("[data-lib]")) { q = ""; nav("/reports"); return; }
     var ptab = t.closest("[data-pubtab]");
-    if (ptab) { var u2 = new URL(location.href); u2.searchParams.set("tab", ptab.getAttribute("data-pubtab")); history.replaceState({}, "", u2.pathname + u2.search); drawn = ""; sched(); return; }
+    if (ptab) { goTab(ptab.getAttribute("data-pubtab")); return; }
+    var par = t.closest("[data-tabscr]");
+    if (par) { var ps = par.parentNode.querySelector(".v2c-scr"); ps.scrollBy({ left: Number(par.getAttribute("data-tabscr")) * ps.clientWidth * 0.8, behavior: "smooth" }); return; }
     var pb = t.closest("[data-pubback]");
     if (pb) { location.assign(pb.getAttribute("data-pubback")); return; }
     var fb = t.closest("[data-full]");
@@ -344,21 +348,26 @@
   // ── an opened preset: its own page, the report view only ──
   var FRAME_OK = {};
   function drawOpen(it) {
+    // 28-Dec-2026 (Nikhil): a preset with more presets as TABS (set in the MIS workspace) - the tab in view is &tab=<n>
+    var tabs = it.tabs || [], base = it, ti = Math.max(0, Math.min(tabs.length - 1, parseInt(qp().get("tab") || "0", 10) || 0));
+    if (tabs.length > 1) it = Object.assign({}, base, tabs[ti]);
     var fo = F(it.folder_id);
     var info = it.report + " · saved by " + (it.owner_name || it.owner) + (it.saved_at ? " · " + String(it.saved_at).slice(0, 16).replace("T", " ") : "");
     // 20-Nov-2026 (user: "do the same in V2 workspace CENTRAL-REPORTS"): ONE slim line - back, the folder path and the
     // preset (its report / owner / save time as the tooltip), View only, Full screen; the report gets the rest of the window
     host.innerHTML = '<div class="v2c-top"><button type="button" class="v2c-back" data-f="' + esc(it.folder_id) + '">‹ ' + esc(fo ? fo.name : "CENTRAL-REPORTS") + "</button>" +
       '<div class="v2c-crumbs" title="' + esc(info) + '"><a data-f="">CENTRAL-REPORTS</a>' + path(it.folder_id).map(function (f) { return '<span class="sep">›</span><a data-f="' + esc(f.id) + '">' + esc(f.name) + "</a>"; }).join("") +
-      '<span class="sep">›</span><b>' + esc(it.name) + '</b><span class="v2c-info muted">' + esc(info) + "</span></div>" +
+      '<span class="sep">›</span><b>' + esc(base.name) + '</b><span class="v2c-info muted">' + esc(info) + "</span></div>" +
       '<span class="v2c-ro">View only</span>' + fsBtn() + "</div>" +
-      '<div class="v2c-slot muted">Opening the report…</div>';
+      pubTabs(base) + '<div class="v2c-slot muted">Opening the report…</div>';
+    fitTabs();
+    if (it.missing) { host.querySelector(".v2c-slot").outerHTML = '<div class="v2c-note">This preset is no longer saved - its owner may have renamed or deleted it.</div>'; return; }
     if (!it.page) { host.querySelector(".v2c-slot").outerHTML = '<div class="v2c-note">This preset\'s report is not available.</div>'; return; }
     var u = new URL(it.page, location.origin);
     u.searchParams.set("embed", "1"); u.searchParams.set("ro", "1"); u.searchParams.set("preset", "@" + it.owner + ":" + it.name);
-    var src = u.pathname + u.search, key = u.pathname, id = it.id;
+    var src = u.pathname + u.search, key = u.pathname, id = base.id, slot = host.querySelector(".v2c-slot");
     function put() {
-      var slot = host && host.querySelector(".v2c-slot"); if (!slot || qp().get("open") !== id) return;
+      if (!slot.isConnected || qp().get("open") !== id) return;
       if (FRAME_OK[key] === "y") {
         var f = document.createElement("iframe"); f.className = "v2c-frame"; f.title = it.name; f.src = src; slot.replaceWith(f); requestAnimationFrame(fit);
       } else slot.outerHTML = '<div class="v2c-note">The report opens here once the V2Pulse server has restarted with today\'s update (update.bat).</div>';
@@ -380,13 +389,53 @@
       host.innerHTML = '<div class="v2c-top"><button type="button" class="v2c-back" data-lib="1">‹ Report library</button></div><div class="v2c-note">' + esc(e.message) + "</div>";
     });
   }
+  function goTab(n) { var u = new URL(location.href); u.searchParams.set("tab", n); history.replaceState({}, "", u.pathname + u.search); drawn = ""; sched(); }
+  // 28-Dec-2026 (Nikhil: "do not set limit, just adjust the UI responsive"): each row of tabs stays one line at any width;
+  // when they do not fit it scrolls (arrows, wheel, swipe) and a list of all of them shows at its end
+  var tabsAt = {};
+  function fitTabs() {
+    host.querySelectorAll(".v2c-tabs").forEach(function (r, n) {
+      var sc = r.querySelector(".v2c-scr"), all = r.querySelector(".v2c-all"), ar = r.querySelectorAll(".v2c-ar"), k = r.classList.contains("v2c-subs") ? "sub" : "main";
+      function mark() {
+        r.classList.toggle("v2c-over", sc.scrollWidth > r.clientWidth - parseFloat(getComputedStyle(r).paddingLeft) + 1);
+        ar[0].disabled = sc.scrollLeft < 2; ar[1].disabled = sc.scrollLeft + sc.clientWidth > sc.scrollWidth - 2;
+      }
+      function show() {   // the tab in view is never scrolled out of sight
+        var on = sc.querySelector(".on"); if (!on) return;
+        var a = on.getBoundingClientRect(), b = sc.getBoundingClientRect();
+        if (a.left < b.left || a.right > b.right) sc.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
+      }
+      var at = tabsAt[k] || 0; mark(); sc.scrollLeft = at; show(); mark();
+      sc.addEventListener("scroll", function () { tabsAt[k] = sc.scrollLeft; mark(); });
+      sc.addEventListener("wheel", function (e) {
+        if (!r.classList.contains("v2c-over") || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        e.preventDefault(); sc.scrollLeft += e.deltaY;
+      }, { passive: false });
+      all.addEventListener("change", function () { var v = all.value; all.value = ""; if (v) goTab(v); });
+      if (window.ResizeObserver) new ResizeObserver(function () { if (r.isConnected) { mark(); show(); } }).observe(r);
+    });
+  }
   function pubTabs(it) {
     var tabs = it.tabs || [];
     if (tabs.length < 2) return "";
     var ti = Math.max(0, Math.min(tabs.length - 1, parseInt(qp().get("tab") || "0", 10) || 0));
-    return '<div class="v2c-tabs" role="tablist">' + tabs.map(function (t, i) {
-      return '<button type="button" role="tab" class="v2c-tab' + (i === ti ? " on" : "") + '" aria-selected="' + (i === ti) + '" data-pubtab="' + i + '" title="' + esc(t.name + " · " + t.report + (t.missing ? " · no longer saved" : "")) + '">' + esc(t.label || t.name) + "</button>";
-    }).join("") + "</div>";
+    // 28-Dec-2026 (Nikhil: "readable tabs and sub tabs"): main tabs in one row, the sub tabs of the one in view below it
+    var g = []; tabs.forEach(function (t, i) { if (t.sub && g.length) g[g.length - 1].push(i); else g.push([i]); });
+    var cur = g.filter(function (x) { return x.indexOf(ti) >= 0; })[0];
+    function btn(i, on) {
+      var t = tabs[i];
+      return '<button type="button" role="tab" class="v2c-tab' + (on ? " on" : "") + '" aria-selected="' + on + '" data-pubtab="' + i + '" title="' + esc(t.name + " · " + t.report + (t.missing ? " · no longer saved" : "")) + '">' + esc(t.label || t.name) + "</button>";
+    }
+    function line(cls, label, l) {   // l: [[place in the list, in view], ...]
+      var low = label.toLowerCase();
+      return '<div class="v2c-tabs' + cls + '"><button type="button" class="v2c-ar" data-tabscr="-1" title="Earlier ' + low + '" aria-label="Earlier ' + low + '">‹</button>' +
+        '<div class="v2c-scr" role="tablist" aria-label="' + label + '">' + l.map(function (x) { return btn(x[0], x[1]); }).join("") + "</div>" +
+        '<button type="button" class="v2c-ar" data-tabscr="1" title="More ' + low + '" aria-label="More ' + low + '">›</button>' +
+        '<select class="v2c-all" title="Go to a tab" aria-label="All ' + low + '"><option value="">All ' + l.length + "</option>" +
+        l.map(function (x) { return '<option value="' + x[0] + '">' + (x[1] ? "✓ " : "") + esc(tabs[x[0]].label || tabs[x[0]].name) + "</option>"; }).join("") + "</select></div>";
+    }
+    return (g.length > 1 ? line("", "Tabs", g.map(function (x) { return [x[0], x === cur]; })) : "") +
+      (cur.length > 1 ? line(" v2c-subs", "Sub tabs", cur.map(function (i) { return [i, i === ti]; })) : "");
   }
   function drawPub(it) {
     var back = "/reports?tree=" + encodeURIComponent(it.tree) + "&folder=" + encodeURIComponent(it.folder_id);
@@ -397,6 +446,7 @@
       '<span class="sep">›</span><b>' + esc(it.title || it.name) + '</b><span class="v2c-info muted">' + esc(info) + "</span></div>" +
       '<span class="v2c-ro" title="Kept by the MIS team in the MIS workspace">View only</span>' + fsBtn() + "</div>" +
       pubTabs(it) + '<div class="v2c-slot muted">Opening the report…</div>';
+    fitTabs();
     // 18-Dec-2026 (Nikhil): a published report with more presets shows them as TABS (PR-PO | TRF IN | PURCHASE ...);
     // the tab in view is kept in the address (&tab=<n>), so Back / refresh stay on it
     var tabs = it.tabs || [], ti = Math.max(0, Math.min(tabs.length - 1, parseInt(qp().get("tab") || "0", 10) || 0));

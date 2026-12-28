@@ -128,3 +128,16 @@ def test_a_split_is_a_share_of_the_maj_cat(monkeypatch):
     src = ex.src_for(m, ["MD_CUR_GND"])
     assert "j.L_202612__GANDOLA * b.Y_P1" in src and "1 / COUNT(*) OVER (PARTITION BY NVL(MAJ_CAT, '')" in src and "GREATEST(NVL(B_202612_RNG_SEG__BGT_DISP_Q, 0), 0)" in src
     assert "MDH_GK" not in src and " j ON " not in ex.src_for(m, ["MD_SQ_0001"])
+
+
+def test_contb_is_of_the_sub_division_and_in_a_finer_table_of_the_maj_cat(monkeypatch):
+    cts = ["MD_CT_" + k for k in ("STK", "MTD", "YTD", "BGT", "DISP", "MSA", "PMTD", "PYTD")]
+    ex, m = _build(monkeypatch)
+    assert all("SUB_DIV" in m["cat"]["byId"][c]["sql"] and "MAJ_CAT" not in m["cat"]["byId"][c]["sql"] for c in cts)
+    assert ex.src_for(m, cts).count("OVER (PARTITION BY NVL(b.SUB_DIV, ''))") == 8
+    for name in mrdc.FINE:
+        ex, m = _fine(monkeypatch, name)
+        assert all("MAJ_CAT" in m["cat"]["byId"][c]["sql"] and "SUB_DIV" not in m["cat"]["byId"][c]["sql"] for c in cts)
+        src = ex.src_for(m, cts)
+        assert src.count("OVER (PARTITION BY NVL(b.MAJ_CAT, ''))") == 8 and "NVL(b.SUB_DIV, ''))" not in src
+        assert "PARTITION BY NVL(b.SUB_DIV, '')" in ex.src_for(m, ["MD_SPSF_L7D"])   # SUB-DIV-GP stays

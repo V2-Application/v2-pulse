@@ -593,11 +593,12 @@
     { g: "Masters", id: "store-master", path: "/mis/store-master", label: "Store Master", icon: "store" },
     { g: "Operations", id: "monitor", path: "/mis/monitor", label: "Monitor", icon: "monitor" },
     { g: "Operations", id: "lineage", path: "/mis/lineage", label: "Dependencies", icon: "deps" },
-    { g: "Operations", id: "dumps", path: "/mis/dumps", label: "Dump Scheduler", icon: "clock", perm: "dumps" }
+    { g: "Operations", id: "dumps", path: "/mis/dumps", label: "Dump Scheduler", icon: "clock", perm: "dumps" },
+    { g: "Operations", id: "fast-copy", path: "/mis/fast-copy", label: "Fast Copy", icon: "monitor", perm: "admin" }   // 26-Dec-2026: DuckDB copies of the added tables
   ];
   // 30-Oct-2026: the workspace shows only these pages (owner's ask); every other tab and sub-page is hidden and
   // its URL lands on the ST-MJ Explorer. Pages and APIs stay in place - add an id here to bring a tab back.
-  MIS.VISIBLE = ["preset-library", "stmj-explorer", "inv-vert-explorer", "inv-grid-explorer", "st-art-explorer", "day-trend-explorer", "dfs-explorer", "dt-rxl-summary", "po-var-explorer", "stmj-gap", "display-gap", "sales-gap", "dc-mj", "dc-gen", "pd-nomfab", "scm-summary", "alc-st-gen-clr"];   // 23-Nov-2026: + DC Maj-cat / DC Generic   // + ST-ARTICLE 6-Nov-2026
+  MIS.VISIBLE = ["preset-library", "stmj-explorer", "inv-vert-explorer", "inv-grid-explorer", "st-art-explorer", "day-trend-explorer", "dfs-explorer", "dt-rxl-summary", "po-var-explorer", "stmj-gap", "display-gap", "sales-gap", "dc-mj", "dc-gen", "pd-nomfab", "scm-summary", "alc-st-gen-clr", "fast-copy"];   // 23-Nov-2026: + DC Maj-cat / DC Generic   // + ST-ARTICLE 6-Nov-2026
   // 25-Nov-2026 piyush (Nikhil): pages that open only by their own link, with no sidebar tab - the Allocation / Planning explorers
   // (13-Nov) and the 3 T&A pages, which open from V2Pulse B&M > T&A
   MIS.LINK_ONLY = ["plng-nat-model", "plng-st-bom", "plng-st-bom-summary", "plng-co-bom-summary", "bd-routing", "bd-gap", "sf-explorer", "asn-report", "asn-dashboard", "asn-summary", "ppt-report", "ppt-summary", "ppt-dashboard", "vgrt-report", "grt-report", "vgrt-summary", "vgrt-dashboard", "vmeet-summary", "vmeet-report", "pp-report", "pp-dashboard", "pp-summary", "sampling-oneliner", "sampling-report", "alc-explorer", "pln-explorer", "stk-plan-explorer", "stk-plan-mrst-gap-c1", "stk-plan-mrst-gap-c2", "stk-plan-mrst-gap-c3", "stk-plan-mrst-gap-c4", "stk-plan-mrst-gap-c5", "stk-plan-mrst-gap-c6", "stk-plan-mrst-gap-c7", "stk-plan-mrst-gap-c8", "stk-plan-mrst-gap-c11", "stk-plan-mrst-gap-c12", "stk-plan-mrst-gap-c21", "stk-plan-mrst-gap-c22", "stk-plan-dc", "stk-plan-mrst-gap-fix", "stk-plan-mrst-gap-qty", "stk-plan-mrst-gap-contb", "stk-plan-mrst-gap-c9", "stk-plan-mrst-gap-c10", "stk-plan-mrst-gap-c13", "stk-plan-mrst-gap-c14", "stk-plan-mrst-gap-dfixmdl", "stk-plan-mrst-gap-dfixmdlpct", "stk-plan-mrst-gap-dfixl7d", "stk-plan-mrst-gap-dfixl7dpct", "stk-plan-mrst-gap-dfixinst", "stk-plan-mrst-gap-dqtymdl", "stk-plan-mrst-gap-dqtyauto", "stk-plan-mrst-gap-dqtylysp", "stk-plan-mrdc-gap-gnd", "stk-plan-mrdc-gap-qty", "stk-plan-mrdc-gap-fill", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "audit-scrap-summary", "hr-retail", "hr-gap", "hr-manpower-plan", "hr-attrition-gap", "hr-seat-gap", "vendor-perf", "hr-gender-ratio", "fbcj-entry-gap", "gnd-gap", "space-sale-gap", "hr-smasm-gap", "hr-bgv-gap", "hr-local-bgv", "inv-stk-summary", "hr-salary-gap", "hr-recruit", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise", "pd-prod-styles", "vendor-ppt", "ppt-gap", "insp-pic-gap", "insp-pic-app-delay", "pd-tp-plan", "pd-tp-app-delay", "pd-fab-ident", "pd-final-samp", "pd-samp-dev", "pd-samp-app-rej", "pd-samp-rej", "pd-des-chg", "pd-fab-opt", "pd-trim-ident", "pd-samp-qc", "pd-tp-mismatch", "pd-fab-chg", "pd-handover-delay", "pd-samp-sub", "pd-tna-not-upd", "pd-no-bulk-ref"];
@@ -702,6 +703,7 @@
       var box = el("div", { "class": "side-group" }, [el("h4", { text: g })]);
       items.forEach(function (t) {
         if (t.perm === "dumps" && MIS.me && !MIS.me.can.dumps) return;
+        if (t.perm === "admin" && !(MIS.me && MIS.me.can.admin)) return;
         // 14-Dec-2026: a ?rpt= tab that matches the URL is the one lit (not also its page's own tab: Day Wise RXL Summary / (DT))
         var rptOf = function (p) { var i = p.indexOf("?"); return i > 0 ? p.slice(0, i) + "|" + (new URLSearchParams(p.slice(i)).get("rpt") || "") : null; };
         var here = location.pathname + "|" + (MIS.qs("rpt") || ""), qTab = MIS.TABS.some(function (x) { return rptOf(x.path) === here; });
@@ -752,10 +754,101 @@
   // Kept per tab (sessionStorage) so a reload keeps it; the ‹ host button or any menu link goes back.
   function embedKey(path) { return "mis.embed:" + (path || location.pathname); }
   function readEmbed() { try { var v = sessionStorage.getItem(embedKey()); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
-  MIS.embed = function (id, label, qs) {
-    MIS._embedOnce = { id: id, label: label || id, qs: qs && typeof qs === "object" ? qs : null };
+  // tabs / ti (28-Dec-2026, CENTRAL-REPORTS presets with tabs): [{id, label, title, tip, qs, missing}] and the one in view -
+  // a row of tabs above the report, each opening its own report in place
+  MIS.presetTab = function (t, ro) {   // a preset {api, owner, name, page, label, report} as a tab of MIS.embed
+    var u = new URL(t.page || "/", location.origin), qs = {};
+    u.searchParams.forEach(function (v, k) { qs[k] = v; });
+    qs.preset = "@" + t.owner + ":" + t.name; if (ro) qs.ro = "1";
+    return { k: t.api + "|" + t.owner + "|" + t.name, id: u.pathname.replace(/^\/mis\//, ""), label: t.label, title: t.name + " · " + t.report, qs: qs, sub: !!t.sub,
+      missing: !!t.missing || !t.page, tip: t.name + " · " + t.report + (t.missing ? " · no longer saved" : "") };
+  };
+  // edit: {id, name} of the filed preset when the viewer owns its folder - the bar then has Add tab / Add sub tab / Edit tabs
+  MIS.embed = function (id, label, qs, tabs, ti, edit) {
+    MIS._embedOnce = { id: id, label: label || id, qs: qs && typeof qs === "object" ? Object.assign({}, qs) : null, tabs: tabs || null, ti: ti || 0, edit: edit || null };
     try { sessionStorage.setItem(embedKey(), JSON.stringify(MIS._embedOnce)); } catch (e) { /* private mode: shown this once */ }
     render(); window.scrollTo(0, 0);
+  };
+  // ANY NUMBER OF TABS (28-Dec-2026, Nikhil: "do not set limit, just adjust the UI responsive"): each row stays one line at
+  // any width. When its tabs do not fit, it scrolls (arrows, wheel, swipe) and a list of all of them shows at its end
+  var tabsAt = {};   // where each row was scrolled to: kept when the bar is drawn again
+  function tabRow(cls, label, btns, tools) {
+    var sc = el("div", { "class": "scr", role: "tablist", "aria-label": label }, btns);
+    function arrow(ch, d, tip) {
+      var b = el("button", { type: "button", "class": "ar", title: tip, "aria-label": tip, text: ch });
+      b.addEventListener("click", function () { sc.scrollBy({ left: d * sc.clientWidth * 0.8, behavior: "smooth" }); }); return b;
+    }
+    var L = arrow("‹", -1, "Earlier " + label.toLowerCase()), R = arrow("›", 1, "More " + label.toLowerCase());
+    var all = el("select", { "class": "all", title: "Go to a tab", "aria-label": "All " + label.toLowerCase() }, [el("option", { value: "", text: "All " + btns.length })].concat(btns.map(function (b, i) {
+      return el("option", { value: String(i), text: (b.classList.contains("on") ? "✓ " : "") + b.textContent });
+    })));
+    all.addEventListener("change", function () { var b = btns[all.value]; all.value = ""; if (b) b.click(); });
+    var r = el("div", { "class": "tr " + cls }, [L, sc, R, all, tools || null]);
+    function mark() {
+      r.classList.toggle("over", sc.scrollWidth > r.clientWidth - (tools && window.innerWidth > 760 ? tools.offsetWidth + 6 : 0) + 1 || sc.scrollWidth > sc.clientWidth + 1);
+      L.disabled = sc.scrollLeft < 2; R.disabled = sc.scrollLeft + sc.clientWidth > sc.scrollWidth - 2;
+    }
+    function show() {   // the tab in view is never scrolled out of sight
+      var on = sc.querySelector(".on"); if (!on) return;
+      var a = on.getBoundingClientRect(), b = sc.getBoundingClientRect();
+      if (a.left < b.left || a.right > b.right) sc.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
+    }
+    sc.addEventListener("scroll", function () { tabsAt[label] = sc.scrollLeft; mark(); });
+    sc.addEventListener("wheel", function (ev) {
+      if (!r.classList.contains("over") || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
+      ev.preventDefault(); sc.scrollLeft += ev.deltaY;
+    }, { passive: false });
+    r.fit = function () {
+      var at = tabsAt[label] || 0; mark(); sc.scrollLeft = at; show(); mark();
+      if (window.ResizeObserver) new ResizeObserver(function () { if (r.isConnected) { mark(); show(); } }).observe(r);
+    };
+    return r;
+  }
+  function drawEmbedTabs() {
+    var old = document.querySelector(".emb-tabs"); if (old) old.remove();
+    var e = MIS.current && MIS.current.embed, tabs = (e && e.tabs) || [];
+    if (tabs.length < 2 && !(e && e.edit && tabs.length)) return;
+    // main tabs in one row; the sub tabs (t.sub: under the main tab before them) of the main tab in view in a second row
+    var g = MIS.tabGroups(tabs), cur = g.filter(function (x) { return x.indexOf(e.ti) >= 0; })[0] || g[0];
+    function btn(i, on) {
+      var t = tabs[i], b = el("button", { type: "button", role: "tab", "class": (on ? "on" : "") + (t.missing ? " miss" : ""), "aria-selected": String(on), title: t.tip || t.label, text: t.label });
+      b.addEventListener("click", function () {
+        if (t.missing) { MIS.toast("This preset is no longer saved - its owner may have renamed or deleted it.", "bad"); return; }
+        if (i !== e.ti) MIS.embed(t.id, t.title, t.qs, tabs, i, e.edit);
+      });
+      return b;
+    }
+    var tools = !e.edit ? null : el("span", { "class": "tools" }, [["plus", "Add tab", "tab", "Show another preset as a tab here"], ["plus", "Add sub tab", "sub", "Show another preset under the tab in view"], ["edit", "Edit tabs", "", "Rename, reorder or remove tabs"]].map(function (x) {
+      var b = el("button", { type: "button", title: x[3] }, [MIS.icon(x[0], 13), el("span", { text: x[1] })]);
+      b.addEventListener("click", function () {
+        loadModule("preset-library").then(function () { MIS.editItemTabs(e.edit.id, e.edit.name, function () { MIS.reloadEmbedTabs(); }, { add: x[2], at: cur[0] }); }, function (er) { MIS.toast(er.message, "bad"); });
+      });
+      return b;
+    }));
+    var row = el("div", { "class": "emb-tabs" }, [
+      g.length > 1 || tools ? tabRow("", "Tabs", g.map(function (x) { return btn(x[0], x === cur); }), tools) : null,
+      cur.length > 1 ? tabRow("sub", "Sub tabs", cur.map(function (i) { return btn(i, i === e.ti); })) : null]);
+    S.content.parentNode.insertBefore(row, S.content);
+    Array.prototype.forEach.call(row.children, function (r) { r.fit(); });
+  }
+  // the tabs were changed while a report is open: the bar follows, the report itself stays as it is. show: the tab now in
+  // view (its key) - a view just saved as a new tab
+  MIS.reloadEmbedTabs = function (show) {
+    var e = MIS.current && MIS.current.embed; if (!e || !e.edit) return Promise.resolve();
+    return MIS.get("/api/v1/mis/preset-lib/items/" + e.edit.id + "/tabs").then(function (r) {
+      if (!MIS.current || MIS.current.embed !== e) return;
+      var key = show || (e.tabs[e.ti] || {}).k, tabs = r.tabs.map(function (t) { return MIS.presetTab(t); }), ti = tabs.findIndex(function (t) { return t.k === key; });
+      if (ti < 0) { MIS.embed(tabs[0].id, tabs[0].title, tabs[0].qs, tabs, 0, e.edit); return; }   // the tab in view was taken out
+      e.tabs = tabs; e.ti = ti;
+      [MIS._embedOnce, readEmbed()].forEach(function (o, i) {
+        if (!o) return; o.tabs = tabs; o.ti = ti;
+        if (i) try { sessionStorage.setItem(embedKey(), JSON.stringify(o)); } catch (x) { /* private mode */ }
+      });
+      drawEmbedTabs(); window.dispatchEvent(new Event("resize"));   // the grid fits the height left
+    });
+  };
+  MIS.tabGroups = function (tabs) {   // [[main, sub, sub], [main] ...] as positions in the list
+    var g = []; tabs.forEach(function (t, i) { if (t.sub && g.length) g[g.length - 1].push(i); else g.push([i]); }); return g;
   };
   // a one-time query value (?preset=) is used once: dropped from the in-place view (or the address) after it is read
   MIS.qsDrop = function (k) {
@@ -836,7 +929,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261217adplive2-stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1-stsz1-pp1-pprcv3-ppappr2-ovag2-sfx1-mvtg1-insp1-ppnd1-pprej1-ppdisp1-pplay1-asnap2-asnav1-asnoh1-asnrj1-plnaf1-prgrd1-mvmain1-frzr1-tpl3-subp2-rfqc1-qcdn1-git1-ggrc1-tgdel2-pocr1-fabo1-fabr1-nomac1-pprej2-pptr2-plmgap1-vgrt1-hvtr1-vgrt3-cut1-stch1-prnt1-embr1-vadd1-fin1-barc1-dext1-dovr1-ovag3-mrstc2-cfx2-noco2-hier1-glim3-tplsrch2-pdims1-rolnk1-vmeet3-clrpic8-cohv1-mrdc9-samp1-plngnm1-plngbom1";
+  var PAGES_V = "20261217adplive2-stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1-stsz1-pp1-pprcv3-ppappr2-ovag2-sfx1-mvtg1-insp1-ppnd1-pprej1-ppdisp1-pplay1-asnap2-asnav1-asnoh1-asnrj1-plnaf1-prgrd1-mvmain1-frzr1-tpl3-subp2-rfqc1-qcdn1-git1-ggrc1-tgdel2-pocr1-fabo1-fabr1-nomac1-pprej2-pptr2-plmgap1-vgrt1-hvtr1-vgrt3-cut1-stch1-prnt1-embr1-vadd1-fin1-barc1-dext1-dovr1-ovag3-mrstc2-cfx2-noco2-hier1-glim3-tplsrch2-pdims1-rolnk1-vmeet3-clrpic8-cohv1-mrdc9-samp1-plngnm1-fastcp1-nonote1-cltabs4-grcxl1-plngbom1";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {
@@ -872,11 +965,12 @@
     // shared with the host tab, so a report the tab views in place (DC Generic inside ST-ARTICLE) must not take over the frame
     var direct = /[?&](embed=1|hvt=)/.test(location.search);
     var emb = direct ? null : (readEmbed() || MIS._embedOnce);
+    if (emb && r.id === "preset-library" && emb.edit === undefined) { emb = null; try { sessionStorage.removeItem(embedKey()); } catch (e) { /* ignore */ } }   // kept from before the tabs bar: back to the folder
     if (emb && emb.id && emb.id !== r.id && MIS.TABS.some(function (t) { return t.id === emb.id; })) {
-      r = { id: emb.id, tab: r.tab, embed: { id: emb.id, label: emb.label, hostLabel: tab ? tab.label : "Back", qs: emb.qs || null } };
+      r = { id: emb.id, tab: r.tab, embed: { id: emb.id, label: emb.label, hostLabel: tab ? tab.label : "Back", qs: emb.qs || null, tabs: emb.tabs || null, ti: emb.ti || 0, edit: emb.edit || null } };
       MIS.current = r;
     } else MIS._embedOnce = null;
-    MIS.clear(S.content);
+    MIS.clear(S.content); drawEmbedTabs();
     if (MIS.current.id === "not-found") { S.content.appendChild(el("div", { "class": "notice bad", text: "There is no such MIS page." })); return; }
     if (tab && tab.wave) {
       S.content.appendChild(el("div", { "class": "card" }, el("div", { "class": "card-b stack" }, [el("h2", { style: "margin:0", text: tab.label + " is on its way" }),

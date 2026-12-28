@@ -10,10 +10,24 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
 import pytest   # noqa: E402
 
 from pulse.modules import mis_fast_copy as fc   # noqa: E402
+from pulse.modules import mis_fast_copy_store as store   # noqa: E402
 
 SPEC = {"src": '(SELECT * FROM "V2RETAIL"."R"."T")', "full": '(SELECT t.*, 1 AS Y_SQFT FROM (SELECT * FROM "V2RETAIL"."R"."T") t)', "base": '"V2RETAIL"."R"."T"',
         "cols": {"ST_CD"}, "area": None}
 INFO = {"trimmed": ["ST_CD"], "stamps": ["LOAD_TS"], "area": True, "sig": {"R.T": "v1"}, "build_id": "v1", "file": "x.duckdb", "tz": "UTC"}
+
+
+@pytest.fixture(autouse=True)
+def no_database(monkeypatch):
+    """What would be written about each copy; no Postgres."""
+    said = []
+    monkeypatch.setattr(store, "_load", lambda: store.Config())
+    monkeypatch.setattr(store, "mark", lambda n, **f: said.append((n, f)))
+    monkeypatch.setattr(store, "heartbeat", lambda *a: None)
+    monkeypatch.setattr(store, "requests", lambda: set())
+    monkeypatch.setattr(store, "deletes", lambda: set())
+    monkeypatch.setattr(store, "take_request", lambda n: False)
+    return said
 
 
 def tr(sql, params=(), info=INFO):
@@ -37,6 +51,25 @@ def test_a_plain_query_is_translated():
 ])
 def test_anything_uncertain_goes_to_snowflake(sql, params):
     assert tr(sql, params) is None
+
+
+def test_a_table_without_an_area_table_uses_its_copy():
+    # its "full" source is the plain one: 25-Dec-2026, every such table went to Snowflake
+    spec, sql = dict(SPEC, full=SPEC["src"]), f"SELECT A FROM {SPEC['src']}"
+    assert fc.translate(sql, [], spec, dict(INFO, area=False)) == "SELECT A FROM fast_t"
+    assert tr(f"SELECT Y_SQFT FROM {SPEC['full']}", info=dict(INFO, area=False)) is None   # the area is needed and not in the copy
+
+
+def test_a_helper_table_in_the_copy_is_joined_there():
+    # 26-Dec-2026: the MR-ST layout joins the plan table: every view with such a column went to Snowflake
+    sql = f"SELECT SUM(x.Q) FROM {SPEC['src']} b LEFT JOIN V2RETAIL.P.X x ON x.ST_CD = b.ST_CD LEFT JOIN (SELECT ST_CD FROM V2RETAIL.R.T_ALL) j ON j.ST_CD = b.ST_CD"
+    have = dict(INFO, sides={"V2RETAIL.P.X": "fast_s0", "V2RETAIL.R.T_ALL": "fast_s1"})
+    assert tr(sql, info=have) == ("SELECT SUM(x.Q) FROM fast_t b LEFT JOIN fast_s0 x ON x.ST_CD = b.ST_CD"
+                                  " LEFT JOIN (SELECT ST_CD FROM fast_s1) j ON j.ST_CD = b.ST_CD")
+    assert tr(sql) is None                                                                  # an older copy without them
+    assert tr(sql.replace("P.X x", "P.X_Y x"), info=have) is None                            # another table with a longer name
+    assert tr(f"SELECT GREATEST(A, 0) FROM {SPEC['src']}", info=have) == "SELECT SF_GREATEST(A, 0) FROM fast_t"
+    assert tr(f"SELECT GREATEST(A, 0) FROM {SPEC['src']}") is None
 
 
 def test_names_in_the_text_do_not_matter():
@@ -109,7 +142,7 @@ def test_build_then_read_gives_the_table_back(monkeypatch, tmp_path):
     ver = {"v": "v1", "age": 60}
 
     def read(sql, params=None):
-        return (["X"], [("R.T", ver["v"], ver["age"])]) if "INFORMATION_SCHEMA" in sql else (["N"], [("snowflake",)])
+        return (["X"], [("R.T", ver["v"], ver["age"], ver.get("type", "BASE TABLE"))]) if "INFORMATION_SCHEMA" in sql else (["N"], [("snowflake",)])
     monkeypatch.setattr(fc, "_dir", lambda: tmp_path)
     monkeypatch.setattr(fc, "names", lambda: {"R.T"})
     monkeypatch.setattr(fc, "MIN_FREE_GB", 0)
@@ -119,6 +152,7 @@ def test_build_then_read_gives_the_table_back(monkeypatch, tmp_path):
     assert fc.build(ex, "V2RETAIL.R.T", read, connect) == {"table": "V2RETAIL.R.T", "up_to_date": True}
     monkeypatch.setattr(fc, "_live_sig", lambda *a: {"R.T": ver["v"]})
     ask_ = fc.reader(ex, "V2RETAIL.R.T", read)
+    assert ask_(f"SELECT ST_CD, GREATEST(V, 0) FROM {SPEC['src']} ORDER BY 1")[1] == [("A", None), ("B", 1.5)]   # empty stays empty
     names, rows = ask_(f"SELECT ST_CD, IFF(A > %s, NVL(V, -1), V) AS V, Y_SQFT, LOAD_TS FROM {SPEC['full']} ORDER BY ST_CD", [5])
     assert names == ["ST_CD", "V", "Y_SQFT", "LOAD_TS"] and [r[:3] for r in rows] == [("A", -1.0, 1), ("B", 1.5, 1)]
     assert rows[0][3].isoformat() == "2026-12-23T16:00:00-08:00"
@@ -127,8 +161,22 @@ def test_build_then_read_gives_the_table_back(monkeypatch, tmp_path):
     assert ask_(f"SELECT COUNT(*) FROM {SPEC['src']}")[1] == [("snowflake",)]
     ver["age"] = 60
     assert fc.build(ex, "V2RETAIL.R.T", read, connect)["rows"] == 2 and not list(tmp_path.glob("*.work"))
-    fc._OPEN["r.t"]["conn"].close()
-    fc._OPEN.clear()
+    # a view: its "last altered" does not move with its data
+    ver.update(v="v3", type="VIEW")
+    with pytest.raises(RuntimeError, match="not a table"):
+        fc.build(ex, "V2RETAIL.R.T", read, connect)
+    # switched off while the copy is made: nothing new is put in use, nothing is left behind
+    ver.update(type="BASE TABLE")
+    before = (tmp_path / "r.t.json").read_text()
+    real = fc._say
+    monkeypatch.setattr(fc, "_say", lambda n, text, pct=None: (monkeypatch.setattr(fc, "names", set) if text == "finishing" else None, real(n, text, pct)))
+    with pytest.raises(fc.Stopped):
+        fc.build(ex, "V2RETAIL.R.T", read, connect)
+    assert (tmp_path / "r.t.json").read_text() == before and not list(tmp_path.glob("*.work"))
+    # OFF: the web process lets go of the file, so it can be deleted (Windows)
+    assert fc._OPEN["r.t"]["conn"]
+    fc.tidy()
+    assert "r.t" not in fc._OPEN and fc._remove("r.t") and not list(tmp_path.glob("*.duckdb*"))
 
 
 def test_a_joined_column_is_read_from_the_copy(on):
@@ -167,3 +215,60 @@ def test_the_job_history_shows_how_the_last_copy_ended(monkeypatch):
         time.sleep(.02)
     last = fc.tick()["last"][0]
     assert last["error"] == "OSError: GET https://x/y?... failed" and last["stopped_at"] == "main: 7 of 481 parts downloaded"
+
+
+def test_new_limits_reach_an_open_copy(monkeypatch):
+    duckdb = pytest.importorskip("duckdb")
+    c = duckdb.connect()
+    fc._OPEN.clear()
+    fc._OPEN["r.t"] = {"conn": c}
+    monkeypatch.setattr(fc, "names", lambda: {"R.T"})
+    monkeypatch.setattr(fc, "_limits", lambda: (2, 3))
+    fc.tidy()
+    assert c.execute("SELECT current_setting('threads')").fetchone()[0] == 3
+    fc._OPEN.clear()
+
+
+def test_one_run_also_does_what_is_asked_meanwhile(monkeypatch):
+    on, asked, order = {"R.A"}, set(), []
+
+    def one(name):
+        order.append(name)
+        if len(order) == 1:
+            on.add("R.B"), asked.add("R.A")   # switched on / "Refresh now" while the first table is copied
+        else:
+            asked.discard(name.split(".", 1)[1])
+        return {"table": name}
+    monkeypatch.setattr(fc, "names", lambda: set(on))
+    monkeypatch.setattr(store, "requests", lambda: set(asked))
+    monkeypatch.setattr(fc, "_one", one)
+    fc.refresh()
+    assert order == ["V2RETAIL.R.A", "V2RETAIL.R.A", "V2RETAIL.R.B"]
+
+
+def test_a_failure_is_shown_on_the_page_without_the_access_key(monkeypatch, no_database, tmp_path):
+    from pulse.modules import mis_sf_table as sft
+    monkeypatch.setattr(sft, "explorer", lambda n: None)
+    monkeypatch.setattr(fc, "_dir", lambda: tmp_path)
+
+    def boom(*a, **k):
+        raise OSError("GET https://x/y?sig=SECRET failed")
+    monkeypatch.setattr(fc, "build", boom)
+    fc._one("V2RETAIL.R.T")
+    name, f = no_database[-1]
+    assert f["state"] == "failed" and "SECRET" not in f["error"] and "https://x/y?..." in f["error"]
+
+
+def test_the_last_known_settings_stay_when_postgres_does_not_answer(monkeypatch):
+    good = store.Config(True, frozenset({"R.T"}), 3, 4)
+    monkeypatch.setattr(store, "_C", {"at": 0.0, "val": store.Config()})
+    assert not store.config().on                                  # never read: nothing is on
+    monkeypatch.setattr(store, "_load", lambda: good)
+    store.forget()
+    assert store.config() == good
+
+    def down():
+        raise OSError("no database")
+    monkeypatch.setattr(store, "_load", down)
+    store.forget()
+    assert store.config() == good

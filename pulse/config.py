@@ -81,12 +81,10 @@ class Settings(BaseSettings):
     mis_read_warehouse: str = "AKS_WH_XS"       # interactive reads (dropdowns, filter lists) - DFS SF_READ_WAREHOUSE
     mis_compute_warehouse: str = "AKS_WH_L"     # report runs, exports, loads - DFS SF_COMPUTE_WAREHOUSE
     mis_statement_timeout_s: int = 3600
-    # FAST COPY (24-Dec-2026, modules/mis_fast_copy.py): added Snowflake tables kept as a DuckDB file on this server, e.g.
-    # "REPORTING.T_ST_MJ_GEN_CLR"; empty = off. Memory / threads are per server process (4 API processes in production).
+    # FAST COPY (modules/mis_fast_copy.py): added Snowflake tables kept as a DuckDB file on this server. 26-Dec-2026: switched on
+    # and off on the page /mis/fast-copy. `fast_copy` is only taken over once from an older env.bat (mis_fast_copy_store.import_env).
     fast_copy: str = ""
     fast_copy_dir: str = r"D:\V2PulseData\fast-copy"
-    fast_copy_memory: str = "3GB"
-    fast_copy_threads: int = 4
     mis_template_dir: str = r"D:\V2PulseData\mis-templates"   # report Excel templates (<slug>.xlsx + .meta.json)
     remark_dir: str = r"D:\V2PulseData\remarks"   # attachments of report remarks (modules/remarks.py), <yyyymm>\<uuid>.<ext>
     remark_sf_table: str = "V2RETAIL.PULSE.REPORT_REMARKS"   # Snowflake copy of the remarks (worker job remarks_sync)

@@ -13,6 +13,9 @@
 // month) with "Set columns for everyone"; the server reads only those.
 (function () {
   "use strict";
+  // a server note that warns about the data (wrong day, linked columns blank / old), not one that describes the report:
+  // "Check the sale columns: ..." (mis_mrst_scm_tstmj / mis_mrdc_mj notice), "Linked <report> ..." (mis_explorer_engine)
+  function isWarnNote(t) { return /^(Check the |Linked )/.test(String(t || "")); }
   var M = window.MIS, el = M.el;
   // 04-Dec-2026 (Pinku: "T&A all changes to appear me but not other"): T&A PREVIEW gate - new T&A behaviour (gap grid QTY
   // (000) / totals, #4 REVISED revision-count buckets) only for viewers whose MIS name matches TNA_PV_RE; everyone else keeps
@@ -1300,7 +1303,9 @@
     // into the title's hover text instead of a box above the grid
     // P.noteFor (opt-in, 11-Dec-2026): the page's own description, used instead of the server's notes (no restart needed)
     if (P.noteFor) { var nf0 = P.noteFor(); if (nf0) meta.notices = nf0; }
-    if (!P.noticeTip && !P.noticeFold) (meta.notices || []).forEach(function (t) { statusBox.appendChild(el("div", { "class": "notice" }, [M.icon("info", 16), el("span", { text: t })])); });
+    // 28-Dec-2026 (Nikhil: "only the grid is required" - on every preset): the notes that only DESCRIBE the report no longer sit
+    // above the grid, they are the hover text of the preset button; a WARNING about the data (isWarnNote) still shows
+    if (!P.noticeTip && !P.noticeFold) (meta.notices || []).filter(isWarnNote).forEach(function (t) { statusBox.appendChild(el("div", { "class": "notice" }, [M.icon("info", 16), el("span", { text: t })])); });
     // 17-Nov-2026 (user: "by default hide these, font Calibri 8"): the report's notes folded into one line, opened on click
     if (P.noticeFold && (meta.notices || []).length) statusBox.appendChild(el("details", { "class": "sx-nfold" },
       [el("summary", { text: "ⓘ About this report" })].concat(meta.notices.map(function (t) { return el("div", { text: t }); }))));
@@ -2313,7 +2318,8 @@
     // PRESETS ALWAYS IN SIGHT (12-Nov-2026, user: "another user logs in - presets not showing"): the button lived in the
     // Filters row, which is folded for a new user (and hidden with the toolbar) - so they never saw it. Now it is the
     // toolbar's first button, and a "Presets" link in the folded strip; presetBtn() only keeps its label current.
-    var prTb = el("button", { type: "button", "class": "btn sm sx-prb sx-prtb", title: "Presets - the DFS reports, everyone's shared presets, your own; save this report, pick the one that opens at login" });
+    var prTb = el("button", { type: "button", "class": "btn sm sx-prb sx-prtb", title: "Presets - the DFS reports, everyone's shared presets, your own; save this report, pick the one that opens at login" +
+      (!P.noticeFold && (meta.notices || []).length ? "\n\nAbout this report:\n" + meta.notices.join("\n\n") : "") });
     prTb.addEventListener("click", function () { openPresets(prTb); });
     var prStrip = el("button", { type: "button", "class": "sx-prstrip", title: "Presets", text: "★ Presets" });
     prStrip.addEventListener("click", function () { openPresets(prStrip); });
@@ -2565,8 +2571,22 @@
       // the preset where it is in the tree
       var curKey = st.preset ? (st.pkey && (st.pkey === st.preset || st.pkey.slice(-st.preset.length - 1) === ":" + st.preset) ? st.pkey : st.preset) : "";
       var subCb = el("input", { type: "checkbox", checked: "checked" }), subLb = el("label", { "class": "muted tiny sx-psub" }, [subCb, " save as a sub-preset of “" + st.preset + "”"]);
+      // 28-Dec-2026 (Nikhil): a preset opened from the viewer's own CENTRAL-REPORTS folder - a new name can go straight into its tabs
+      var emT = M.current && M.current.embed && M.current.embed.edit ? M.current.embed : null;
+      var tabSel = emT && el("select", { "aria-label": "Tab in this report" }, [["", "No"], ["tab", "Yes, as a tab"], ["sub", "Yes, as a sub tab of the tab in view"]].map(function (x) { return el("option", { value: x[0], text: x[1] }); }));
+      var tabLb = emT && el("label", { "class": "muted tiny sx-psub" }, ["Also show it in “" + emT.edit.name + "”: ", tabSel]);
+      function addAsTab(n, how) {
+        var url = PLIB + "/items/" + emT.edit.id + "/tabs", mineId = String((M.me && M.me.emp_code) || "");
+        return M.get(url).then(function (r) {
+          var more = r.tabs.slice(1), first = r.tabs[0], pos = more.length;
+          if (how === "sub") { pos = Math.min(M.tabGroups(emT.tabs).filter(function (g) { return g.indexOf(emT.ti) >= 0; })[0][0], more.length); while (pos < more.length && more[pos].sub) pos++; }
+          more.splice(pos, 0, { label: n.slice(0, 40), api: API, owner: mineId, name: n, sub: how === "sub" });
+          return M.api("PUT", url, { first_label: first.label === first.name ? null : first.label, tabs: more.map(function (t) { return { label: t.label.slice(0, 40), api: t.api, owner: t.owner, name: t.name, sub: !!t.sub }; }) });
+        }).then(function () { return M.reloadEmbedTabs(API + "|" + mineId + "|" + n); })
+          .catch(function (e) { M.toast("“" + n + "” is saved, but was not added as a tab: " + e.message, "bad"); });
+      }
       function nm() { return inp.value.replace(/\s+/g, " ").trim(); }
-      function label() { var had = MV.views.some(function (x) { return x.name === nm(); }); sv.textContent = had ? "Update" : "Save"; subLb.style.display = curKey && !had && nm() ? "" : "none"; }
+      function label() { var had = MV.views.some(function (x) { return x.name === nm(); }); sv.textContent = had ? "Update" : "Save"; subLb.style.display = curKey && !had && nm() ? "" : "none"; if (tabLb) tabLb.style.display = !had && nm() ? "" : "none"; }
       inp.addEventListener("input", label); label();
       function save() {
         var n = nm();
@@ -2575,14 +2595,16 @@
         var was = MV.views.filter(function (x) { return x.name === n; })[0];
         if (had && was && was.parent) item.parent = was.parent;
         else if (!had && curKey && subCb.checked && curKey !== n) item.parent = curKey;
+        var asTab = tabSel && !had ? tabSel.value : "";
         var views = had ? MV.views.map(function (x) { return x.name === n ? item : x; }) : MV.views.concat([item]);
         var dflt = cb.checked ? n : (MV.default === n ? null : MV.default);
-        saveViews(views, dflt, (had ? "Updated “" : "Saved “") + n + "”" + (dflt === n ? " - it opens at every login." : ".")).then(function () { M.closePop(); st.preset = n; st.pkey = n; st.pLay = true; st.fmt = item.state.fmt; persist(); drawSlicers(); }, function () {});
+        saveViews(views, dflt, (had ? "Updated “" : "Saved “") + n + "”" + (dflt === n ? " - it opens at every login." : ".")).then(function () { M.closePop(); st.preset = n; st.pkey = n; st.pLay = true; st.fmt = item.state.fmt; persist(); drawSlicers(); if (asTab) addAsTab(n, asTab); }, function () {});
       }
       sv.addEventListener("click", save); inp.addEventListener("keydown", function (e) { if (e.key === "Enter") save(); });
       box.appendChild(el("div", { "class": "h" }, [el("b", { text: "Save preset" }), el("span", { "class": "muted tiny", text: MV.views.length + " saved · a new name saves a new preset" })]));
       box.appendChild(el("div", { "class": "sv", style: { borderTop: "0", marginTop: "2px", paddingTop: "2px" } }, [inp, sv]));
       box.appendChild(subLb);
+      if (tabLb) box.appendChild(tabLb);
       box.appendChild(el("div", { "class": "sv2" }, [el("label", { "class": "muted tiny" }, [cb, " open at login (default)"]),
         el("span", { "class": "muted tiny", text: "Saves: view, slicers, Time / Parameter, column filters, Group by, sort, Lakh / Cr, column order, widths, frozen columns." })]));
       M.popover(anchor, [el("div", { "class": "pop-b" }, [box])]);
@@ -6945,6 +6967,8 @@
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false, oclDefault: true,
       dividerBefore: ["x_pend_po_qty", "x_grid_neg_m0"],          // the MIS Excel's yellow columns (point 1a)
       linkCols: { ROUTING_IMAGES: 1, ART_PIC: "HL" },             // routing photos: "View" links; PIC HL = "HL" (as the Excel)
+      // 28-Dec-2026 (GRC-PEND MACRO xlsb 27-Dec, "same as it is"): CB ROUTING_IMAGES shows the address, CC ROUTING_IMAGES = "HL",
+      // CH ART PIC = "Art", CI PIC HL = "HL" (server columns ROUTING_HL / PIC_HL, mis_tna_grc_explorer.py)
       // 26-Nov-2026: ART PIC is stored as \192.168.151.21-picture-master\<gen-art>.jpg - the same photo is on the article
       // master site, so "HL" opens https://articlemaster.v2retail.net/<gen-art>.jpg
       linkUrl: function (src, v) { var m = src === "ART_PIC" && /([^\\/]+\.(?:jpe?g|png))\s*$/i.exec(String(v)); return m ? "https://articlemaster.v2retail.net/" + m[1] : v; },
@@ -6983,6 +7007,7 @@
     // every qty / value heading names its unit - (000) / (Rs L). PREVIEW: only viewers matching UNIT_PV_RE until approved.
     var UNIT_PV_ALL = true, UNIT_PV_RE = /pinku/i;   // 08-Dec-2026 Pinku: "make it visible every user" -> everyone
     if (UNIT_PV_ALL || UNIT_PV_RE.test(String((M.me && M.me.name) || ""))) { P.forceUnits = { q: "K", v: "L" }; P.unitHead = true; P.baseTotal = true; }
+    P.linkUrl = function (src, v) { var m = (src === "ART_PIC" || src === "PIC_HL") && /([^\\/]+\.(?:jpe?g|png))\s*$/i.exec(String(v)); return m ? "https://articlemaster.v2retail.net/" + m[1] : v; };
     P.olLeft = true;   // [+] / [-] at the start of each column group, line from it (26-Nov-2026)
     P.fitAlways = true;   // columns always fit their content (26-Nov-2026)
     P.fitData = ["_d_EX_FACTORY_DEL_DT", "_d_INT_DEL_DT", "_d_VND_DZN_NO", "_d_ROUTING_IMAGES"];   // width by value, heading wraps (26-Nov-2026)
@@ -7071,7 +7096,7 @@
       var ef = P.ensureFilters;
       P.ensureFilters = function () { var o = Object.assign({}, ef ? ef() || {} : {}), v = rng(); if (v) o[RNG_LV[rk()]] = [v]; return o; };
     })();
-    Object.defineProperty(P, "stateKey", { get: function () { var v = rng(), sd = idStd(); return "tnagrc4.state." + rk() + (sd ? ".s" + (sd === "< 5" ? "lt5" : "gt10") : "") + (v ? ".r" + v.replace(/[^0-9A-Za-z]+/g, "_") : ""); } });
+    Object.defineProperty(P, "stateKey", { get: function () { var v = rng(), sd = idStd(); return (PP_VIEWS[rk()] ? "tnagrc4" : "tnagrc5") + ".state." + rk() + (sd ? ".s" + (sd === "< 5" ? "lt5" : "gt10") : "") + (v ? ".r" + v.replace(/[^0-9A-Za-z]+/g, "_") : ""); } });
     Object.defineProperty(P, "title", { get: function () { var v = rng(), sd = idStd(); return "T&A GRC PEND PO WISE - " + RPT[rk()].t + (sd ? " (" + sd + " DAYS)" : "") + (v ? " - DEGREE RANGE " + v : ""); } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_GRC_PEND_" + rk().toUpperCase(); } });
     // 18-Dec-2026 (B&M > T&A > PP, user: "give PP reports their own layout, only V20888 saves"): the PP gap views read the
@@ -7079,6 +7104,8 @@
     // which only V20888 may save; every other view keeps the shared T&A GRC layout
     // 21-Dec-2026 (user: ASN APPLY > 1 DAYS BUT ASN NOT APPROVED "format and columns like PP"): + asnapply1d on the PP layout
     var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1, delext3t: 1, delovr1d: 1 };
+    // 28-Dec-2026 (GRC-PEND MACRO xlsb 27-Dec): the Excel's links on the GRC PEND layout only - the PP views keep "View" / "HL"
+    if (!PP_VIEWS[rk()]) P.linkCols = { ROUTING_IMAGES: "url", ROUTING_HL: "HL", ART_PIC: "Art", PIC_HL: "HL" };
     Object.defineProperty(P, "api", { get: function () { return PP_VIEWS[rk()] ? "/api/v1/mis/tna-grc-pp-explorer" : "/api/v1/mis/tna-grc-explorer"; } });
     register("tna-grc-explorer", P);
   })();

@@ -203,6 +203,9 @@ def _columns(have, day, mtd_days=None, fine=False):
     def in_sub(n):   # a figure of the whole sub-division: only when the rows are of one
         return f"IFF(MIN(NVL(SUB_DIV, '')) = MAX(NVL(SUB_DIV, '')), MAX({n}), NULL)"
 
+    def in_mj(n):   # the same for the whole maj-cat
+        return f"IFF(MIN(NVL(MAJ_CAT, '')) = MAX(NVL(MAJ_CAT, '')), MAX({n}), NULL)"
+
     def wavg(n, w):
         return f"IFF(MIN({n}) = MAX({n}), MAX({n}), SUM({n} * {w}) / NULLIF(SUM(IFF({n} IS NULL, NULL, {w})), 0))" if n in have else "CAST(NULL AS FLOAT)"
 
@@ -406,10 +409,12 @@ def _columns(have, day, mtd_days=None, fine=False):
         add("GM_V", "GM_" + w, lb, "v", s("S_" + t), f"SUM(S_{t})" + (" - the average a day, as in the Excel" if "AVG" in t else ""))
     for w in ("TD", "MTD", "YTD"):
         add("GM_%", "GMP_" + w, w, "p", pct(s(f"S_{w}__GM_V"), s(f"S_{w}__SALE_V")), f"GM_V {w} / SALE-V {w}")
-    # QE - QL: share of the sub-division
+    # QE - QL: share of the sub-division; in a finer table the share of the maj-cat (28-Dec-2026, Nikhil: the segments of a maj-cat add up to 100%)
     for k, lb, what in (("STK", "0001\nSTK-Q", "0001 stock qty"), ("MTD", "SALE\nMTD-V", "MTD sale value"), ("YTD", "SALE\nYTD-V", "YTD sale value"), ("BGT", "SALE\nBGT-V", f"{m0} INT sale budget"),
                         ("DISP", "DISP\nBGT-Q", f"{m0} display budget"), ("MSA", "MSA\nV02-Q", "MSA V02 qty"), ("PMTD", "PUR\nMTD-Q", "purchase MTD qty"), ("PYTD", "PUR\nYTD-Q", "purchase YTD qty")):
-        add("CONTB%", "CT_" + k, lb, "p", pct(f"SUM(MDH_C_{k})", in_sub("MDH_T_" + k)), f"Share of the maj-cat in its sub-division's {what} (blank on a total of several sub-divisions)")
+        add("CONTB%", "CT_" + k, lb, "p", pct(f"SUM(MDH_C_{k})", (in_mj if fine else in_sub)("MDH_T_" + k)),
+            f"Share of the row in its maj-cat's {what} (blank on a total of several maj-cats)" if fine else
+            f"Share of the maj-cat in its sub-division's {what} (blank on a total of several sub-divisions)")
     # QN - QX
     add("", "ASP_STK", "AVG STK\nPRICE", "x", f"{ttl['MD_TST_V']} / NULLIF({ttl['MD_TST_Q']}, 0)", "TTL-ST STK-V / TTL-ST STK-Q")
     add("ACP", "ACP", "MTD", "x", f"{s('MDH_GRC_MTD_V')} / NULLIF({s('MDH_GRC_MTD_Q')}, 0)", "PUR-V MTD / PUR-Q MTD")
@@ -451,13 +456,14 @@ def _exprs(have, day, name=NAME):
         nxt["MDH_SP_" + w] = (f"SUM({t} * {ar}) {by_sub} / NULLIF(SUM(IFF({t} IS NULL, NULL, {ar})) {by_sub}, 0)", None)
     share = {"STK": q("K_0001__STOCK_Q"), "MTD": q("S_MTD__SALE_V"), "YTD": q("S_YTD__SALE_V"), "BGT": q(f"L_{cm}__SALE_BGT_V"), "DISP": q(f"L_{cm}__DISPLAY"),
              "MSA": v02, "PMTD": "NVL(pp.G_MTD_Q, 0)", "PYTD": q("V_PV__GRC_YTD_QTY")}
+    whole = "OVER (PARTITION BY NVL(b.MAJ_CAT, ''))" if name in FINE else by_sub   # CONTB%: of what
     for k, e in share.items():
         e = _put(e, al)
         e, j = (e, "pp") if "pp." in e else (re.sub(r"\b([A-Z]+_\w+)\b", r"b.\1", e), None)
         for h, (x, y) in _splits(name, day).items():   # a split figure is not a column of the row: its expression
             if f"b.{h}" in e:
                 e, j = re.sub(rf"\bb\.{h}\b", f"({x} * b.Y_{y})", e), "j"
-        nxt["MDH_C_" + k], nxt["MDH_T_" + k] = (f"({e})::FLOAT", j), (f"(SUM({e}) {by_sub})::FLOAT", j)
+        nxt["MDH_C_" + k], nxt["MDH_T_" + k] = (f"({e})::FLOAT", j), (f"(SUM({e}) {whole})::FLOAT", j)
     for w, k in AVG if al else []:
         nxt[f"MDH_V_{w}_{k}"] = (f"(b.S_{w}__{k} * j.S_{w}__AVG_{k} / NULLIF(j.S_{w}__{k}, 0))::FLOAT", "j")
     for h, (e, y) in _splits(name, day).items():
@@ -564,7 +570,8 @@ def with_helpers(src, need, have, day, name=NAME):
     use = {ex[h][1] for h in need} - {None}
     if "pp" in use:   # the plan is by maj-cat: on one row of a maj-cat that has several
         gk = (f" {_gk(pk)} AS MDH_GK,") if fk else ""
-        src = f"(SELECT y.*,{gk} ROW_NUMBER() OVER (PARTITION BY MAJ_CAT{f", NVL({pk}, '')" if fk else ''} ORDER BY K_0001__STOCK_Q DESC NULLS LAST, SUB_DIV) AS MDH_RN FROM {src} y)"
+        part = f", NVL({pk}, '')" if fk else ""   # outside the f-string below: the servers run Python 3.11, which cannot nest the same quote
+        src = f"(SELECT y.*,{gk} ROW_NUMBER() OVER (PARTITION BY MAJ_CAT{part} ORDER BY K_0001__STOCK_Q DESC NULLS LAST, SUB_DIV) AS MDH_RN FROM {src} y)"
     ys = sorted({y for h in need for y in re.findall(r"\bb\.Y_(\w+)", ex[h][0])})
     if ys:   # a row's share of its maj-cat; equal parts when no row has any
         w, al = "OVER (PARTITION BY " + ", ".join(f"NVL({k}, '')" for k in KEYS) + ")", _alias(name, day)

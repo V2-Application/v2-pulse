@@ -35,8 +35,8 @@ JOBS = [  # code, name, schedule
     # 18-Dec-2026: Loss Prevention was added and taken out again the same day (raw cells hold passwords / Aadhaar)
     # 23-Dec-2026: GREEN / YELLOW / RED of the photo links in DC Generic and T_ST_MJ_GEN_CLR (pulse/modules/mis_article_photo.py)
     ("pic_status_refresh", "Article photos: which generic x colour has a photo (PIC URL colours and filter)", "daily:22:30"),
-    # 24-Dec-2026: does nothing unless PULSE_FAST_COPY names a table (pulse/modules/mis_fast_copy.py)
-    ("mis_fast_copy", "MIS fast copy: copy the tables in PULSE_FAST_COPY to this server after each load", "every:10m"),
+    # 26-Dec-2026: the tables, and the minutes between two checks, are set on /mis/fast-copy (pulse/modules/mis_fast_copy.py)
+    ("mis_fast_copy", "MIS fast copy: copy the tables switched on in MIS workspace > Fast Copy after each load", "every:10m"),
     ("share_auto_sync", "Project share: file new share sheets as reports in their library folders", "every:60m"),
 ]
 
@@ -99,6 +99,16 @@ def run(cur):
     for code, name, sched in JOBS:
         cur.execute("insert into ops.job (code, name, schedule, next_run_at) values (%s,%s,%s,now())"
                     " on conflict (code) do update set name = excluded.name", (code, name, sched))
+    # 26-Dec-2026: PULSE_FAST_COPY of env.bat, once. Own savepoint: dev runs on the same database and may be deployed before the migration
+    cur.execute("savepoint fast_copy")
+    try:
+        from .modules import mis_fast_copy_store
+        mis_fast_copy_store.import_env(cur)
+        cur.execute("release savepoint fast_copy")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint fast_copy")
+        import logging
+        logging.getLogger("pulse").exception("Fast copy settings not taken over")
     cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, kind, query_code)"
                 " values ('store-hierarchy', 'Store hierarchy', 'Every store you can see, with its zone, region, cluster and"
                 " cluster head. Opens as a table.', 'central', 'PLATFORM', 'table', 'org.store_hierarchy')"
@@ -266,6 +276,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "move_bd_sub_dept_to_old_reports.sql",   # 24-Dec-2026: BD > SUB DEPT folders into OLD REPORTS, + SUB DEPT > ROUTING (once)
                      "add_bd_routing_gap_reports.sql",   # 24-Dec-2026: BD > SUB DEPT > ROUTING, GAP: the routing portal's 14 gap reports
                      "add_bd_routing_detail_report.sql",   # 24-Dec-2026: BD > SUB DEPT > ROUTING: BD ROUTING SUMMARY REPORT - DETAILED
+                     "add_bd_master_reports.sql",   # 28-Dec-2026: BD > SUB DEPT > MASTER: the routing portal's 6 BD masters (B16-B21)
                      "add_rs_kra_reports.sql"]   # 21-Dec-2026: Retail Support > Y/N: KRA planned blocks, one report per department (/scm-master/rs-kra-*)
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 
