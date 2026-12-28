@@ -19,6 +19,9 @@ RAW = tuple((c, "TEXT", None) for c in TEXT) + (("SNAPSHOT_DATE", "DATE", None),
     (c, "NUMBER", 4) for c in sorted(mrst.NEED - set(TEXT) - {"SNAPSHOT_DATE"}))
 
 
+CTS = ["MS_CT_" + k for k in ("STK", "MTD", "YTD", "BGT", "DISP")]
+
+
 def _read(sql, params=None):
     if "MAX(S_MTD__SAL_DAYS)" in sql:
         return [], [(datetime.date(2026, 12, 24), 30)]
@@ -37,7 +40,10 @@ def _build(monkeypatch, name=mrst.NAME):
 def test_every_column_of_the_layout_in_the_same_order(monkeypatch):
     _ex, m = _build(monkeypatch)
     want = [c[2] for c in scm.columns(set(m["cat"]["cols"]), {"as_of": "2026-12-23"}) if not c[2].startswith("_d_")]
-    assert [c for c in m["cat"]["byId"] if c.startswith("MS_")] == want and len(want) > 180
+    got = [c for c in m["cat"]["byId"] if c.startswith("MS_")]
+    at = got.index("MS_CT_STK")
+    assert got[at - 1] == "MS_GP_SM_MTD" and got[at:at + 5] == CTS and got[at + 5] == "MS_ASP_STK"   # CONTB% after GM-%, as in the DC report
+    assert [c for c in got if c not in CTS] == want and len(want) > 180
     dims = {c for c, _l in _ex.detail_dims(m["cat"])}
     assert {c for c, _l in mrst.STORE} <= dims
 
@@ -117,3 +123,20 @@ def test_a_store_field_the_table_has_is_not_joined():
     add = [c for c, _l in mrst.spec(mrst.SZ_NAME, have)]
     assert "ZONE" not in add and "ST_NM" not in add and "REG" in add
     assert mrst.spec("V2RETAIL.REPORTING.T_OTHER", have) is None
+
+
+def test_contb_is_of_the_store_and_its_sub_division_or_maj_cat(monkeypatch):
+    ex, m = _build(monkeypatch)
+    src = ex.src_for(m, CTS)
+    assert "SUM(b.K_0001__STOCK_Q) OVER (PARTITION BY b.ST_CD, NVL(b.SUB_DIV, ''))" in src and "b.MAJ_CAT" not in src
+    assert "NULL::FLOAT AS MSH_CT_YTD" in src   # a column the table lacks is empty, the page stays
+    for name in mrst.FINE:
+        monkeypatch.setattr(sft, "_read", _read)
+        ex = sft._build(name, _fine_raw(name))
+        sft.eng.REGISTRY.remove(ex)
+        m = ex._ready()
+        src = ex.src_for(m, CTS)
+        assert src.count("OVER (PARTITION BY b.ST_CD, NVL(b.MAJ_CAT, ''))") == 4   # YTD is not in the test's table
+        sql = m["cat"]["byId"]["MS_CT_DISP"]["sql"]
+        assert "MIN(NVL(ST_CD, '')) = MAX(NVL(ST_CD, ''))" in sql and "MIN(NVL(MAJ_CAT, '')) = MAX(NVL(MAJ_CAT, ''))" in sql
+        assert ("split over its rows" in m["cat"]["byId"]["MS_CT_DISP"]["tip"]) is (mrst.FINE[name][2] is None)

@@ -42,7 +42,6 @@ T_FOLDER = f"{SCH}.MIS_PRESET_LIB_FOLDER"
 T_ITEM = f"{SCH}.MIS_PRESET_LIB_ITEM"
 T_TAB = f"{SCH}.MIS_PRESET_LIB_TAB"
 MAX_DEPTH = 12
-MAX_TABS = 20                   # more tabs, besides the filed preset itself
 _read, _connect = eng.make_reader("mis-preset-lib")
 router = APIRouter(prefix="/api/v1/mis/preset-lib", tags=["mis"])
 
@@ -461,8 +460,6 @@ def set_tabs(iid: str, body: TabsIn, ctx: Ctx = Depends(require(VIEW))):
     emp, _nm = _who(ctx)
     it = _item(iid)
     _own(_folders(), it["folder_id"], emp)
-    if len(body.tabs) > MAX_TABS:
-        raise HTTPException(422, f"Up to {MAX_TABS} more tabs.")
     was = {(t["api"], t["owner"], t["name"]) for t in _tabs(strict=True).get(iid, [])}
     pre = _all_presets(refresh=True)
     first = (it["api"], it["owner"], it["name"])
@@ -477,10 +474,13 @@ def set_tabs(iid: str, body: TabsIn, ctx: Ctx = Depends(require(VIEW))):
         more.append((" ".join(t.label.split()) or t.name[:40], k, t.sub))
     own = " ".join((body.first_label or "").split())
     rows = [("" if own == it["name"] else own, first, False)] + more
-    ins = (f"INSERT INTO {T_TAB} (ITEM_ID, SORT_ORDER, LABEL, API, PRESET_OWNER, PRESET_NAME, IS_SUB, UPDATED_BY, UPDATED_AT)"
-           f" SELECT %s, %s, %s, %s, %s, %s, %s, %s, {NOW_IST}")
+    # any number of tabs (28-Dec-2026, Nikhil: "do not set limit"): 100 to a statement, so a long list still saves quickly
+    ins = f"INSERT INTO {T_TAB} (ITEM_ID, SORT_ORDER, LABEL, API, PRESET_OWNER, PRESET_NAME, IS_SUB, UPDATED_BY, UPDATED_AT)"
+    one = f" SELECT %s, %s, %s, %s, %s, %s, %s, %s, {NOW_IST}"
+    vals = [(iid, n, lab, *k, sub, emp) for n, (lab, k, sub) in enumerate(rows)]
+    parts = [vals[i:i + 100] for i in range(0, len(vals), 100)]
     _write([("BEGIN", None), (f"DELETE FROM {T_TAB} WHERE ITEM_ID = %s", (iid,))]   # all or nothing
-           + [(ins, (iid, n, lab, *k, sub, emp)) for n, (lab, k, sub) in enumerate(rows)] + [("COMMIT", None)])
+           + [(ins + " UNION ALL".join([one] * len(p)), tuple(v for r in p for v in r)) for p in parts] + [("COMMIT", None)])
     return {"ok": True, "tabs": len(rows)}
 
 

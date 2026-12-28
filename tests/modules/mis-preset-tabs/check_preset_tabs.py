@@ -85,6 +85,11 @@ def main():
     assert L.relink(L.LinkIn(api=A, name="TRF", new_name="TRF2"), ME)["relinked"] == 1
     assert labels(OTHER) == want
     assert L.unlink(L.LinkIn(api=A, name="TRF2"), ME)["removed"] == 1 and len(labels(ME)) == 4
+    # no limit on the number of tabs (saved 100 to a statement): all kept, in order
+    many = [(A, "2", f"M{n:03}") for n in range(250)]
+    PRE.update({k: dict(PRE[(A, "2", "PUR")], name=k[2]) for k in many})
+    assert L.set_tabs(iid, L.TabsIn(tabs=[tab("2", k[2], "", n % 5 > 0) for n, k in enumerate(many)]), ME)["tabs"] == 251
+    assert labels(OTHER)[1:] == [(k[2], n % 5 > 0) for n, k in enumerate(many)]
     # a failed read must not look like "no tabs" in the editor
     keep = L._read
     L._read = lambda q, p: (_ for _ in ()).throw(RuntimeError("network")) if L.T_TAB in q else keep(q, p)
