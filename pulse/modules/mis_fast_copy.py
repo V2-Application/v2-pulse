@@ -398,6 +398,40 @@ def _page(c, q, params, spec):
     return [d[0] for d in c.description], c.fetchall()
 
 
+_GPAGE = re.compile(r'SELECT \*, COUNT\(\*\) OVER \(\) AS _N((?:, SUM\("\w+"\) OVER \(\) AS "\w+")*) FROM \((.+)\)((?: WHERE .+?)?)'
+                    r" ORDER BY (.+?) LIMIT (\d+) OFFSET (\d+)", re.S)
+_GROUPS = re.compile(r"^(.*) FROM " + T + r"( WHERE .+)? GROUP BY (\w+(?:, \w+)*)\)?$", re.S)
+_COUNTS = collections.OrderedDict()      # (the copy, the rows asked) -> their count and the tiles: the same for every page
+
+
+def _group_page(c, q, params, file):
+    """A page of any grouped report as (names, rows), or None when the query is not one. 29-Dec-2026 (Nikhil: Rolling Gap by store and
+    maj-cat, 28.99 lakh rows, 6.5 s a page): every page worked out all columns of all groups. Now the keys of the page's rows come
+    first (DuckDB leaves out what the sort does not need), then the columns of those rows alone; the count is kept for the next pages."""
+    m = _GPAGE.fullmatch(q.strip())
+    g = m and _GROUPS.match(m[2])
+    if not g or m[2].count(T) != 1 or " OVER " in m[2] or q.count("?") != len(params):
+        return None
+    tiles, inner, where, order, limit, offset = m.groups()
+    grain, own = g[3].split(", "), inner.count("?")
+    # the number of different values of a column grouped by is 1 (0 when it is blank); DuckDB counts them all, sorted by it or not
+    inner = re.sub(r"COUNT\(DISTINCT (\w+)\)", lambda x: f"CAST({x[1]} IS NOT NULL AS BIGINT)" if x[1] in grain else x[0], inner)
+    key = (file, tiles, inner, where, json.dumps(params, default=str))
+    n = _COUNTS.get(key)
+    if n is None:
+        n = c.execute(f"SELECT COUNT(*){tiles.replace(' OVER ()', '')} FROM ({inner}){where}", params).fetchone()
+        with _LOCK:
+            _COUNTS[key] = n
+            while len(_COUNTS) > 500:
+                _COUNTS.popitem(last=False)
+    same = " AND ".join(f"{T}.{x} IS NOT DISTINCT FROM fc_k.{x}" for x in grain)
+    some = f"(SELECT * FROM {T} SEMI JOIN fc_k ON {same})"
+    c.execute(f"WITH fc_k AS MATERIALIZED (SELECT {', '.join(grain)} FROM ({inner}){where} ORDER BY {order} LIMIT {limit} OFFSET {offset})"
+              f" SELECT * FROM ({inner.replace(T, some)}) ORDER BY {order}", params + params[:own])
+    names = [d[0] for d in c.description]
+    return names + ["_N"] + re.findall(r'AS "(\w+)"', tiles), [tuple(x) + tuple(n) for x in c.fetchall()]
+
+
 def _answer(ex, name, read, sql, params):
     try:
         cur, q, plan = check(ex, name, read, sql, params, 3)
@@ -411,7 +445,7 @@ def _answer(ex, name, read, sql, params):
     try:
         c.execute("SET late_materialization_max_rows=1000")   # find a page's 200 rows first, then read their columns
         c.execute(f"SET TimeZone='{info['tz']}'")             # times as Snowflake's session gives them
-        got = _page(c, q, list(params or []), ex.fast_spec)
+        got = _page(c, q, list(params or []), ex.fast_spec) or _group_page(c, q, list(params or []), info.get("file"))
         if got:
             return got
         c.execute(q, list(params or []))

@@ -249,7 +249,8 @@
       ".sx-htabs .tab.on{border-color:var(--brand);color:var(--brand);background:var(--brand-soft);font-weight:600}",
       ".sx-htabs .cnt{background:var(--brand);color:#fff;border-radius:999px;padding:0 6px;font-size:10.5px}",
       ".sx-hl .all{display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line-2);padding-bottom:4px;margin-bottom:2px}",
-      ".sx-pg{display:inline-flex;gap:6px;align-items:center;margin-left:auto}",
+      ".sx-pg{display:inline-flex;gap:6px;align-items:center;margin-left:auto}.sx-rsel{font:inherit;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}",
+      "table.sx tbody tr.sx-vs td{position:static!important;padding:0!important;border:0!important;background:none!important}",
       ".sx-cf{display:grid;gap:8px;min-width:240px}.sx-cf select,.sx-cf input{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}",
       ".sx-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sx-chips .chip{font-size:12px;border:1px solid var(--brand);color:var(--brand);border-radius:999px;padding:2px 4px 2px 10px;display:inline-flex;gap:4px;align-items:center}",
       ".sx-chips .chip button{border:0;background:none;color:inherit;cursor:pointer}",
@@ -1007,7 +1008,7 @@
     function layoutChanged() {
       if (st.order !== ptOrd) { ptOrd = st.order; if (st.ptabs[st.ptab]) st.ptabs[st.ptab].po = 0; }   // columns moved by hand: that order holds
       if (st.preset || st.fmt) { st.pLay = true; persist(); presetNote(); return; }   // a preset's own layout
-      if (meta.can.columns) {
+      if (meta.can.columns && !P.readOnly) {   // view only: a width dragged there is the viewer's own, never everyone's (29-Dec-2026)
         // an admin arranges the grid for everyone: saved a moment after the last change
         clearTimeout(laySave);
         laySave = setTimeout(function () {
@@ -1573,7 +1574,7 @@
     }
     function pickSlot(slot, v) {
       st[slot] = v; persist();
-      D.rows.forEach(function (x) { slotVals(x.v); });
+      Object.keys(D.ch).forEach(function (p) { D.ch[p].forEach(function (x) { slotVals(x.v); }); });
       (function walk(n) { if (!n) return; slotVals(n.v); (n.kids || []).forEach(walk); })(root);
       var sk = st.sort && COLBY[st.sort] && COLBY[st.sort].slot === slot, fk = Object.keys(st.cf).some(function (k) { return COLBY[k] && COLBY[k].slot === slot; });
       if (sk || fk) refresh(); else redraw();   // sorted / filtered on that month: the server works it out again
@@ -3460,11 +3461,12 @@
       // tiles, Refresh / Excel), the notes and the view-only bar - is hidden; V2Pulse's own page shows the name and "View only"
       // (Excel stays in the toolbar)
       if (/[?&]embed=1(&|$)/.test(location.search)) { document.documentElement.classList.add("sx-ro-embed"); statusBox.style.display = "none"; }
-      card.insertBefore(el("div", { "class": "sx-robar" }, [M.icon("info", 14), el("span", { text: "View only - opened from CENTRAL-REPORTS as its owner saved it. Filter it as you need (only for you); columns, headings and layout cannot be changed here." })]), card.firstChild);
+      card.insertBefore(el("div", { "class": "sx-robar" }, [M.icon("info", 14), el("span", { text: "View only - opened from CENTRAL-REPORTS as its owner saved it. Filter it and size its columns as you need (only for you); columns, headings and layout cannot be changed here." })]), card.firstChild);
       // 22-Dec-2026 (Nikhil: "when click from readonly, read only modal popup is not opening"): the grid's links only open a view
       // - a count's list (td.sx-clink: ST-GEN H/HH/V/VV, UNQ, L, RL ...), GEN-ART-DESC's ST-ARTICLE popup, a photo / "View" link
       // 29-Dec-2026 (Nikhil: "in view mode user can do group and ungroup"): the outline's 1 / 2 and [+] / [-] too (st.ocl, this viewer only)
-      function ok(t) { if (t && t.closest && t.closest(".sx-svb")) return false; return !!(t && t.closest && (t.closest("[data-ro-ok]") || t.closest(".sx-pg") || t.closest(".sx-robar") || t.closest(".sx-frow") || t.closest(".sx-olr button") || t.closest("tbody td.sx-clink") || t.closest("tbody td a[href]"))); }
+      // 29-Dec-2026 (Nikhil: "drag to size should also work in read only"): a column's edge - drag, or double-click to fit (this viewer only)
+      function ok(t) { if (t && t.closest && t.closest(".sx-svb")) return false; return !!(t && t.closest && (t.closest("[data-ro-ok]") || t.closest(".sx-pg") || t.closest(".sx-robar") || t.closest(".sx-frow") || t.closest(".sx-olr button") || t.closest(".sx-rz") || t.closest("tbody td.sx-clink") || t.closest("tbody td a[href]"))); }
       ["click", "dblclick", "mousedown", "pointerdown", "contextmenu", "dragstart", "drop", "keydown", "input", "change", "submit", "wheel"].forEach(function (ev) {
         card.addEventListener(ev, function (e) {
           if (ev === "wheel") { if (e.ctrlKey) e.preventDefault(); return; }   // scrolling stays; no zoom-resize of columns
@@ -4901,13 +4903,14 @@
         e.preventDefault(); e.stopPropagation();
         var x0 = e.clientX, w0 = widthOf(key), col = wrap.querySelector('col[data-k="' + key + '"]');
         rz.classList.add("on");
-        var tbl = wrap.querySelector("table.sx"), tw0 = tbl ? tbl.offsetWidth : 0;
+        var tbl = wrap.querySelector("table.sx"), tw0 = tbl ? tbl.offsetWidth : 0, moved = false;
         function mv(ev) {
+          if (!moved && ev.clientX === x0) return; moved = true;
           var w = Math.max(key === "_tree" ? 80 : 20, Math.min(3000, w0 + ev.clientX - x0)); st.widths[key] = w; if (P.fitAlways) (st.mw = st.mw || {})[key] = 1;
           if (col) col.style.width = w + "px";
           if (tbl) tbl.style.width = (tw0 + w - w0) + "px";
         }
-        function up() { document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); rz.classList.remove("on"); layoutChanged(); redraw(); }
+        function up() { document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); rz.classList.remove("on"); if (moved) { layoutChanged(); redraw(); } }   // a plain click draws nothing: the edge must still be there for the double-click (fit)
         document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
       });
       rz.addEventListener("dblclick", function (e) { e.stopPropagation(); autofit(key); });
@@ -4979,7 +4982,117 @@
     }
 
     // ── Detail view: flat store x maj-cat rows, a page at a time ──
-    var D = { dims: [], rows: [], total: 0, page: 1, limit: 200, loading: false, ms: null }, dseq = 0;
+    // 29-Dec-2026 (Nikhil: "can we change 200 rows to excel max limit"): CONTINUOUS SCROLL. The rows are kept in blocks of 200, the next
+    // ones before the viewer gets there; only the rows around the screen are drawn, the rest is an empty row above and below as tall as they
+    // are. The viewer can have pages of 200 / 500 / 1,000 instead. Pages also stay in format mode (it selects rows) and with time down.
+    // D.ch = the loaded blocks {number: rows}, D.base = the place of D.rows[0] in the whole list, D.win = the rows drawn [a, b), D.top = the
+    // first row in view.
+    var ROWS_N = (function () { try { var v = localStorage.getItem("sx.rows"); return /^(200|500|1000)$/.test(v || "") ? v : "s"; } catch (e) { return "s"; } })();
+    var D = { dims: [], rows: [], total: 0, page: 1, limit: ROWS_N === "s" ? 200 : Number(ROWS_N), loading: false, ms: null, ch: {}, asked: {}, base: 0, top: 0, win: { a: 0, b: 0 } }, dseq = 0;
+    var VS_MAX = 15e6;   // px: a browser cannot draw a taller box; a longer list moves faster under the scroll bar
+    function scrolling() { return ROWS_N === "s" && !st.tdown && !FX.mode() && D.total > D.limit; }
+    function pageOf(i) { return Math.floor(i / D.limit) + 1; }
+    function vsScale() { return Math.min(1, VS_MAX / Math.max(1, D.total * (D.rh || 22))); }
+    function vsWin(top) {   // the rows to draw around `top`: some above, some below, as far as they are loaded without a gap
+      var L = D.limit, vis = Math.ceil((wrap.clientHeight || 600) / (D.rh || 22)), p = pageOf(top), a = Math.max(0, top - 40), b = Math.min(D.total, top + vis + 60), lo = p, hi = p;
+      while (lo > pageOf(a) && D.ch[lo - 1]) lo--;
+      while (hi < pageOf(b - 1) && D.ch[hi + 1]) hi++;
+      a = Math.max(a, (lo - 1) * L); b = Math.min(b, (hi - 1) * L + (D.ch[hi] || []).length);
+      return { a: a - a % 2, b: b };   // even: striped rows keep their colour
+    }
+    function vsRows(w) { var o = []; for (var i = w.a; i < w.b; i++) o.push(D.ch[pageOf(i)][i % D.limit]); return o; }
+    function vsHead() {   // how much of the grid's top the headings (and the frozen TOTAL rows) cover
+      var t = wrap.querySelector("table.sx"), h = t && t.tHead ? t.tHead.getBoundingClientRect().height : 0;
+      if (t && TOTFRZ.on) [].forEach.call(t.querySelectorAll("tr.sx-tot,tr.sx-afr"), function (x) { h += x.getBoundingClientRect().height; });
+      return h;
+    }
+    function vsAnchor() {   // the first row in view and how far below the grid's top it is
+      if (!D.trs || !D.trs.length || !D.trs[0].isConnected || wrap.scrollTop < 2) return null;
+      var y = wrap.getBoundingClientRect().top, h = y + vsHead();
+      for (var i = 0; i < D.trs.length; i++) { var q = D.trs[i].getBoundingClientRect(); if (q.bottom > h + 1) return { i: D.trs[i].__i, off: q.top - y }; }
+      return null;
+    }
+    function vsPut(an) { var tr = an && D.trs[an.i - D.win.a]; if (!tr) return; var d = tr.getBoundingClientRect().top - wrap.getBoundingClientRect().top - an.off; if (Math.abs(d) >= 1) wrap.scrollTop += d; }
+    function vsPad() {   // the empty rows
+      var k = (D.rh || 22) * vsScale();
+      [[D.spT, D.win.a], [D.spB, D.total - D.win.b]].forEach(function (x) { var h = Math.round(x[1] * k) + "px"; x[0].firstChild.style.setProperty("height", h, "important"); x[0].style.display = x[1] ? "" : "none"; });
+    }
+    function vsSpacer(n) { return el("tr", { "class": "sx-vs", "aria-hidden": "true" }, [el("td", { colspan: String(n) })]); }
+    function vsSlide(an) {   // draw the rows around row an.i; the ones already there stay
+      var o = D.win, w = vsWin(an.i), tb = D.spB.parentNode, i, fr;
+      if (w.a === o.a && w.b === o.b) return;
+      if (w.a >= o.b || w.b <= o.a) { D.trs.forEach(function (x) { x.remove(); }); D.trs = []; o = { a: w.a, b: w.a }; }
+      while (o.a < w.a) { D.trs.shift().remove(); o.a++; }
+      while (o.b > w.b) { D.trs.pop().remove(); o.b--; }
+      function add(from, to, before) { var out = []; fr = document.createDocumentFragment(); for (i = from; i < to; i++) { var tr = D.mk(D.ch[pageOf(i)][i % D.limit], i)[0]; out.push(tr); fr.appendChild(tr); } tb.insertBefore(fr, before); return out; }
+      if (w.a < o.a) D.trs = add(w.a, o.a, D.trs[0] || D.spB).concat(D.trs);
+      if (w.b > o.b) D.trs = D.trs.concat(add(o.b, w.b, D.spB));
+      D.win = w; D.base = w.a; D.rows = vsRows(w); vsPad(); vsPut(an);
+      if (P.crosshair) xsApply(wrap.querySelector("table.sx"));
+    }
+    function vsGo(i) {   // to row i (0 = the first)
+      // the last rows: a full screen of them
+      i = Math.max(0, Math.min(D.total - Math.max(1, Math.floor((wrap.clientHeight - vsHead()) / (D.rh || 22))), Math.floor(i) || 0)); D.top = i; st.page = pageOf(i);
+      if (!D.ch[pageOf(i)]) { D.want = i; vsFoot(); clearTimeout(D.wantT); D.wantT = setTimeout(vsLoad, 120); return; }
+      D.want = null; vsSlide({ i: i, off: vsHead() });
+      if (!i) wrap.scrollTop = 0; else vsPut({ i: i, off: vsHead() });
+      vsFoot(); vsLoad();
+    }
+    function vsTick() {
+      if (st.view !== "detail" || st.gmode === "drill" || D.loading || !scrolling() || !D.trs || !D.trs.length || !D.trs[0].isConnected) return;
+      var h = wrap.getBoundingClientRect().top + vsHead(), end = wrap.getBoundingClientRect().top + wrap.clientHeight, k = (D.rh || 22) * vsScale();
+      var f = D.trs[0].getBoundingClientRect().top, l = D.trs[D.trs.length - 1].getBoundingClientRect().bottom;
+      if (f > end - 5 && D.win.a) return vsGo(Math.min(D.win.a - 1, Math.floor((h - D.spT.getBoundingClientRect().top) / k)));   // the scroll bar was pulled to rows not drawn
+      if (l < h + 5 && D.win.b < D.total) return vsGo(D.win.b + Math.floor((h - D.spB.getBoundingClientRect().top) / k));
+      D.want = null;
+      var an = vsAnchor() || { i: D.win.a, off: f - wrap.getBoundingClientRect().top };
+      D.top = an.i; st.page = pageOf(an.i);
+      if (h - f < 15 * (D.rh || 22) && D.win.a || l - end < 25 * (D.rh || 22) && D.win.b < D.total) vsSlide(an);
+      vsFoot(); vsLoad();
+    }
+    function vsLoad() {   // the next rows needed: those asked for (at once), else after and before the ones in view (one request at a time)
+      if (D.loading || !scrolling()) return;
+      // 5 blocks in one request: the server sorts the whole list for each, however few rows it sends
+      var last = pageOf(D.total - 1), p0 = pageOf(D.want == null ? D.top : D.want), of = function (p) { return Math.ceil(p / 5); }, ask = D.want != null;
+      var p = (ask ? [p0] : [p0, p0 + 1, p0 + 2, p0 + 3, p0 - 1]).filter(function (x) { return x >= 1 && x <= last && !D.ch[x]; })[0], go = D.asked;
+      if (!p || go[of(p)] || (ask ? Object.keys(go).length > 2 : Object.keys(go).length || Date.now() < (D.failed || 0))) return;
+      var my = dseq, q = of(p); go[q] = 1;
+      M.post(API + "/rows", Object.assign({}, D.body, { page: q, limit: D.limit * 5 }), { quiet: !ask }).then(function (r) {
+        delete go[q];
+        if (my !== dseq || !ctx.alive()) return;
+        if (r.total !== D.total) { loadDetail(st.page); return; }   // the data changed meanwhile
+        var rs = prepRows(r.rows); D.ms = r.ms; D.from = r.from;
+        for (var i = 0; i < 5; i++) { var n = (q - 1) * 5 + i + 1; if (!D.ch[n] && rs.length > i * D.limit) D.ch[n] = rs.slice(i * D.limit, (i + 1) * D.limit); }
+        var at = pageOf(D.want == null ? D.top : D.want), ps = Object.keys(D.ch);
+        if (ps.length > 60) ps.sort(function (x, y) { return Math.abs(y - at) - Math.abs(x - at); }).slice(0, ps.length - 60).forEach(function (x) { if (+x < pageOf(D.win.a) || +x > pageOf(D.win.b - 1)) delete D.ch[x]; });
+        if (!scrolling()) return;
+        if (D.want != null) { if (D.ch[pageOf(D.want)]) vsGo(D.want); else vsLoad(); } else vsTick();
+      }, function (e) {
+        delete go[q];
+        if (my !== dseq || !ctx.alive()) return;
+        D.failed = Date.now() + 5000;
+        if (D.want != null && of(pageOf(D.want)) === q) { D.want = null; vsGo(D.win.a); }
+        M.toast(e.message, "bad");
+      });
+    }
+    function vsFoot() {
+      if (!D.footR) return;
+      var end = wrap.getBoundingClientRect().top + wrap.clientHeight, b = D.win.a;
+      (D.trs || []).forEach(function (x) { if (x.getBoundingClientRect().top < end - 4) b = x.__i + 1; });
+      D.footR.textContent = D.want != null ? "Loading row " + M.fmt(D.want + 1, "int") + "…" : M.fmt(D.top + 1, "int") + "–" + M.fmt(Math.max(b, D.top + 1), "int");
+      if (D.footI && document.activeElement !== D.footI) D.footI.value = String((D.want == null ? D.top : D.want) + 1);
+    }
+    var vsRaf = 0;
+    wrap.style.overflowAnchor = "none";   // the place in the list is kept here (vsPut), not by the browser as well
+    wrap.addEventListener("scroll", function () { if (!vsRaf) vsRaf = requestAnimationFrame(function () { vsRaf = 0; vsTick(); }); });
+    function prepRows(rs) {
+      rs = rs || []; rs.forEach(function (x) { slotVals(x.v); });
+      // 18-Nov-2026: a level's extra columns (store area) read 0 as "not recorded" - blank, not 0 (hubs / DCs have no floor;
+      // 138 stores have no area in the store master yet)
+      var lxc = []; Object.keys(P.levelExtras || {}).forEach(function (k) { (P.levelExtras[k] || []).forEach(function (x) { lxc.push(x[0]); }); });
+      if (lxc.length) rs.forEach(function (x) { lxc.forEach(function (c) { if (x.d && Number(x.d[c]) === 0) x.d[c] = null; }); });
+      return rs;
+    }
     function loadDetail(page) {
       st.page = page || 1; D.loading = true; drawDetail();
       var my = ++dseq;
@@ -4989,16 +5102,15 @@
       // P.totalsNow (opt-in, 24-Dec-2026): TOTAL / SUB TOTAL are asked together with the page, not after it
       var totNow = P.totalRows && P.totalsNow ? M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() }) : null;
       if (totNow) totNow.catch(function () { /* handled below, once the rows are in */ });
-      return M.post(API + "/rows", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), sort: sortKey(), desc: st.desc, page: st.page, limit: D.limit, group_by: gbyKeys() }).then(function (r) {
+      D.body = { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), sort: sortKey(), desc: st.desc, page: st.page, limit: D.limit, group_by: gbyKeys() };
+      D.asked = {}; D.want = null;
+      return M.post(API + "/rows", D.body).then(function (r) {
         clearTimeout(dog);
         if (my !== dseq || !ctx.alive()) return;
         try {
-        (r.rows || []).forEach(function (x) { slotVals(x.v); });
-        // 18-Nov-2026: a level's extra columns (store area) read 0 as "not recorded" - blank, not 0 (hubs / DCs have no floor;
-        // 138 stores have no area in the store master yet)
-        var lxc = []; Object.keys(P.levelExtras || {}).forEach(function (k) { (P.levelExtras[k] || []).forEach(function (x) { lxc.push(x[0]); }); });
-        if (lxc.length) (r.rows || []).forEach(function (x) { lxc.forEach(function (c) { if (x.d && Number(x.d[c]) === 0) x.d[c] = null; }); });
-        D.dims = r.dims; D.rows = r.rows; D.total = r.total; D.page = r.page; D.ms = r.ms; D.from = r.from; D.loading = false; drawDetail();
+        D.dims = r.dims; D.rows = prepRows(r.rows); D.total = r.total; D.page = r.page; D.ms = r.ms; D.from = r.from; D.loading = false;
+        D.ch = {}; D.ch[D.page] = D.rows; D.pin = pageOf(D.top) !== D.page || D.top >= D.total; if (D.pin) D.top = (D.page - 1) * D.limit;
+        drawDetail();
         // TOTAL / SUB TOTAL rows (17-Nov-2026, P.totalRows): every row of the report / the rows the filters leave
         if (P.totalRows) (totNow || M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() })).then(function (tt) {
           if (my !== dseq || !ctx.alive()) return;
@@ -5236,6 +5348,7 @@
     }
     var FITX = { on: false };   // P.fitAlways: re-entry guard
     var XS = { k: null, rk: null };   // P.crosshair: the picked cell (column key, row key)
+    function xsKey(tr) { return tr.__i === undefined ? "t" + tr.sectionRowIndex : "r" + tr.__i + "|" + (tr.getAttribute("data-rk") || "").split("~")[1]; }
     function xsApply(t) {
       if (!t) return;
       [].forEach.call(t.querySelectorAll(".sx-xr,.sx-xc,.sx-xx"), function (x) { x.classList.remove("sx-xr", "sx-xc", "sx-xx"); });
@@ -5246,7 +5359,7 @@
       [].forEach.call(t.tBodies[0] ? t.tBodies[0].rows : [], function (tr) {
         if (tr.cells.length !== cols.length) return;
         var c = tr.cells[i]; if (c) c.classList.add("sx-xc");
-        if (String(tr.sectionRowIndex) + "|" + (D.page || 1) === XS.rk) { tr.classList.add("sx-xr"); if (c) c.classList.add("sx-xx"); }
+        if (xsKey(tr) === XS.rk) { tr.classList.add("sx-xr"); if (c) c.classList.add("sx-xx"); }
       });
     }
     function drawDetail() {
@@ -5254,7 +5367,10 @@
       drawDCrumb();
       var OL = outlineOf(detailCols()), cs = OL.vis, real = cs, TDN = st.tdown ? timeDown(cs) : null;
       if (TDN) cs = TDN.cs; else delete st.frozen._time;
-      var BLK = blockStarts(cs);
+      var BLK = blockStarts(cs), SCR = scrolling(), VAN = null;
+      if (SCR && D.ch[pageOf(D.top)]) { VAN = D.pin ? null : vsAnchor(); if (VAN && (VAN.i >= D.total || !D.ch[pageOf(VAN.i)])) VAN = null; D.win = vsWin(VAN ? VAN.i : D.top); D.rows = vsRows(D.win); D.base = D.win.a; }
+      else if (SCR) SCR = false;
+      if (!SCR && D.ch[pageOf(D.top)]) { D.page = pageOf(D.top); D.rows = D.ch[D.page]; D.base = (D.page - 1) * D.limit; }
       var dwid = function (m) { return m.tcol ? (st.widths._time || 62) : st.widths[m.k] || (P.dimW && P.dimW[m.src]) || (m.f === "t" ? (P.wideDims.indexOf(m.src) >= 0 ? 160 : 90) : COL_W); };
       // format mode: a # column of row numbers in front (click / drag = select rows, the corner = everything)
       var GUT = FX.gutter();
@@ -5266,9 +5382,10 @@
       th = buildHead(cs, lefts, lastFrz, GUT ? el("th", { "class": "sxf-gut", title: "Select everything", text: "#" }) : null, function (m) { return m.f === "t" ? " d" : ""; }, OL); t.appendChild(th);
       if (TDN) { var tth = th.querySelector('th[data-k="_time"]'); if (tth) { M.clear(tth); tth.appendChild(el("span", { "class": "nm", text: "Time", title: "The time window of the row (the Time pill picks which, ⇄ puts them back across)" })); } }
       var maxBy = {};
-      if (st.heat) D.rows.forEach(function (r) { real.forEach(function (m) { if (m.f === "t" || isRatio(m)) return; var v = Math.abs(Number(r.v[m.k]) || 0); if (v > (maxBy[m.k] || 0)) maxBy[m.k] = v; }); });
-      // the formatting's statistics (top / bottom, average, scales, bars, icons) are over this page's rows
-      var S = FX.stats(real, D.rows.map(function (r) { return r.v; }));
+      var ALLR = SCR ? Object.keys(D.ch).reduce(function (o, p) { return o.concat(D.ch[p]); }, []) : D.rows;
+      if (st.heat) ALLR.forEach(function (r) { real.forEach(function (m) { if (m.f === "t" || isRatio(m)) return; var v = Math.abs(Number(r.v[m.k]) || 0); if (v > (maxBy[m.k] || 0)) maxBy[m.k] = v; }); });
+      // the formatting's statistics (top / bottom, average, scales, bars, icons) are over this page's rows (scrolling: the rows loaded so far)
+      var S = FX.stats(real, ALLR.map(function (r) { return r.v; }));
       // TOTAL / SUB TOTAL on top (P.totalRows): each column's own figure for every row of the report / the filtered rows;
       // Freeze rows keeps them under the headings while the rows scroll
       if (P.totalRows && D.tot && !TDN && D.rows.length) t.classList.add("sx-hastot");
@@ -5329,12 +5446,13 @@
         });
         tb.appendChild(afr);
       }
-      D.rows.forEach(function (r, ri) {
+      D.mk = function (r, ri) {   // the table row(s) of one data row; ri = its place in the whole list
+       var trs = [];
        (TDN ? TDN.times : [null]).forEach(function (tt, ti) {
         var rk = detailRk(r) + (tt ? "~" + tt : ""), tr = el("tr", { "data-rk": rk, "class": TDN ? (ti === 0 ? "sx-tb1" : "sx-tbn") : null });
         // P.rowCls (opt-in, 11-Dec-2026 LOC._ABSENT): a class for the whole detail row (the Excel's red rows)
         if (P.rowCls) { var rcx = P.rowCls(r); if (rcx) tr.classList.add(rcx); }
-        if (GUT) tr.appendChild(el("td", { "class": "sxf-gut", text: TDN ? (ti === 0 ? String((D.page - 1) * D.limit + ri + 1) : "") : String((D.page - 1) * D.limit + ri + 1) }));
+        if (GUT) tr.appendChild(el("td", { "class": "sxf-gut", text: TDN ? (ti === 0 ? String(ri + 1) : "") : String(ri + 1) }));
         cs.forEach(function (m) {
           var td;
           if (m.tcol) td = el("td", { "class": "dim sx-tm", text: tt === "Month 1" ? "M1 · " + slotLabel("mA") : tt === "Month 2" ? "M2 · " + slotLabel("mB") : tt });
@@ -5384,14 +5502,26 @@
           });
           tr.appendChild(td);
         });
-        tb.appendChild(tr);
+        tr.__i = ri; trs.push(tr);
        });
-      });
+       return trs;
+      };
+      if (SCR) tb.appendChild(D.spT = vsSpacer(cs.length + (GUT ? 1 : 0)));
+      D.trs = [];
+      D.rows.forEach(function (r, i) { D.mk(r, D.base + i).forEach(function (tr) { tb.appendChild(tr); D.trs.push(tr); }); });
+      if (SCR) { tb.appendChild(D.spB = vsSpacer(cs.length + (GUT ? 1 : 0))); vsPad(); }
       var order = cs;
       if (!D.rows.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String((order.length || 1) + (GUT ? 1 : 0)), style: { textAlign: "left", padding: "16px" }, text: D.loading ? " " : "No rows match." })]));
       t.appendChild(tb);
       var keepX = wrap.scrollLeft, keepY = wrap.scrollTop;   // a re-draw (rename, width, format, a save) stays where the viewer was
       stickRight(t); M.clear(wrap).appendChild(t); wrap.scrollTop = keepY; wrap.scrollLeft = keepX; fixHeadTops(t); totTops(t); FX.afterDraw(); fitHeight(); watchTops(t, true);
+      if (SCR) {
+        D.rh = (D.trs[D.trs.length - 1].getBoundingClientRect().bottom - D.trs[0].getBoundingClientRect().top) / D.trs.length || 22; vsPad();
+        if (VAN) vsPut(VAN); else if (!D.top) wrap.scrollTop = 0; else vsPut({ i: D.top, off: vsHead() });
+      } else if (D.pin) wrap.scrollTop = 0;
+      else if (D.was) { var ptr = D.trs.filter(function (x) { return x.__i === D.top; })[0]; if (ptr && D.top) wrap.scrollTop += ptr.getBoundingClientRect().top - wrap.getBoundingClientRect().top - vsHead(); }   // from the list to a page: the same row on top
+      D.was = SCR;
+      if (!D.loading) D.pin = false;
       // P.crosshair (27-Nov-2026, Pinku: "selection - row and x and y axis"): a click on a cell tints its whole row (Y) and
       // its whole column (X), heading included, and rings the cell; click it again (or Esc) to clear. Kept across re-draws.
       if (P.crosshair) {
@@ -5402,7 +5532,7 @@
             if (e.target.closest("a,button,input,select,textarea")) return;
             var tr = td.parentNode, tb = wrap.querySelector("table.sx"), i = [].indexOf.call(tr.cells, td);
             // the row by its place in the body (row keys are not unique when the grain column is not shown, e.g. "D:")
-            var col = tb && tb.querySelectorAll("colgroup col")[i], k = col && col.getAttribute("data-k"), rk = String(tr.sectionRowIndex) + "|" + (D.page || 1);
+            var col = tb && tb.querySelectorAll("colgroup col")[i], k = col && col.getAttribute("data-k"), rk = xsKey(tr);
             if (!k || k === "_gut") return;
             if (XS.k === k && XS.rk === rk) { XS.k = XS.rk = null; } else { XS.k = k; XS.rk = rk; }
             xsApply(tb);
@@ -5469,12 +5599,29 @@
       }
       // (10-Dec-2026: the "Loading rows..." line is gone - the table's own loader (core.js busy overlay) shows instead)
       var pages = Math.max(1, Math.ceil(D.total / D.limit)), a = D.total ? (D.page - 1) * D.limit + 1 : 0, b = Math.min(D.total, D.page * D.limit);
-      M.clear(foot).appendChild(el("span", { text: M.fmt(a, "int") + "–" + M.fmt(b, "int") + " of " + M.fmt(D.total, "int") + " " + (gbyKeys().length ? gbyKeys().map(function (k) { return LV[k].label.toLowerCase(); }).join(" › ") : P.grain) + " rows · " + cs.length + " columns" }));
+      M.clear(foot).appendChild(el("span", {}, [D.footR = el("span", { text: M.fmt(a, "int") + "–" + M.fmt(b, "int") }), " of " + M.fmt(D.total, "int") + " " + (gbyKeys().length ? gbyKeys().map(function (k) { return LV[k].label.toLowerCase(); }).join(" › ") : P.grain) + " rows · " + cs.length + " columns"]));
       if (D.ms !== null) foot.appendChild(el("span", { text: "· last query " + D.ms + " ms" + fromTxt(D.from) }));
       if (TDN) foot.appendChild(el("span", { text: "· time down: " + TDN.times.join(" / ") + " (Excel keeps time across)" }));
       foot.appendChild(el("span", { "class": "muted", text: gbyKeys().length ? "· double-click a cell to drill down" : "· double-click a store / product cell to keep only its rows" }));
       var pg = el("span", { "class": "sx-pg" });
-      function pbtn(label, p, dis) { var x = el("button", { type: "button", "class": "btn sm", text: label, disabled: dis ? "disabled" : null }); x.addEventListener("click", function () { loadDetail(p); wrap.scrollTop = 0; }); return x; }
+      function pbtn(label, p, dis) { var x = el("button", { type: "button", "class": "btn sm", text: label, disabled: dis ? "disabled" : null }); x.addEventListener("click", function () { if (SCR) { vsGo(p); return; } loadDetail(p); wrap.scrollTop = 0; }); return x; }
+      if (D.total > 200) {
+        var rsel = el("select", { "class": "sx-rsel", title: "Scroll: all rows in one list, loaded while you scroll. Or a fixed number of rows on a page. This is your own choice, for every report.", "aria-label": "Rows on a page" },
+          [["s", "Scroll all rows"], ["200", "200 a page"], ["500", "500 a page"], ["1000", "1,000 a page"]].map(function (o) { return el("option", { value: o[0], text: o[1], selected: ROWS_N === o[0] ? "selected" : null }); }));
+        rsel.addEventListener("change", function () {
+          var top = D.top; ROWS_N = rsel.value; try { localStorage.setItem("sx.rows", ROWS_N); } catch (e) { /* private window */ }
+          D.limit = ROWS_N === "s" ? 200 : Number(ROWS_N); D.ch = {}; D.top = -1; loadDetail(pageOf(top));
+        });
+        pg.appendChild(rsel);
+      }
+      D.footI = null;
+      if (SCR) {
+        pg.appendChild(pbtn("« First", 0));
+        var gr = D.footI = el("input", { type: "number", min: "1", max: String(D.total), value: String(D.top + 1), style: { width: "86px" }, "aria-label": "Go to row", title: "Type a row number and press Enter" });
+        gr.addEventListener("change", function () { vsGo((Number(gr.value) || 1) - 1); });
+        pg.appendChild(el("span", {}, ["Row ", gr])); pg.appendChild(pbtn("Last »", D.total - 1));
+        foot.appendChild(pg); vsFoot(); vsTick(); return;
+      }
       pg.appendChild(pbtn("« First", 1, D.page <= 1)); pg.appendChild(pbtn("‹ Prev", D.page - 1, D.page <= 1));
       var go = el("input", { type: "number", min: "1", max: String(pages), value: String(D.page), style: { width: "64px" }, "aria-label": "Page" });
       go.addEventListener("change", function () { var p = Math.max(1, Math.min(pages, Number(go.value) || 1)); loadDetail(p); });
