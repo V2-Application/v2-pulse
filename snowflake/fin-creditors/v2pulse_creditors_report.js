@@ -198,7 +198,7 @@
         T("d1", "Open documents (CR_REPORT_O): pick a vendor or division for the full list (5,000 rows max)",
           ["bus_area", "bus_area_desc", "nature", "division", "sub_division", "vendor", "vendor_name", "doc_type", "doc_date",
            "posting_date", "gate_entry", "cr_days", "due_date", "od_days", "age_group", "vendor_inv_no", "bill_detail",
-           "line_text", "doc_no", "miro_no", "mat_doc", "gl_account"],
+           "line_text", "doc_no", "miro_no", "po_no", "adv_po", "mat_doc", "gl_account"],
           ["base_amt", "tax_amt", "tds", "payable", "advance", "net_creditors"], "net_creditors")] },
       { name: "AGEING", slicers, visuals: [...kpis("c"),
         T("g1", "Ageing by vendor (days since posting)", ["vendor", "vendor_name"],
