@@ -638,6 +638,8 @@ def _warm_once():
                 fast.prime(ex, n, _read)
         except Exception as e:   # noqa: BLE001 - a dropped table must not stop the others
             print(f"sf-table warm-up {n}: {str(e)[:200]}", flush=True)
+    for n, exs in fast.reports().items():
+        fast.prime(exs[0], n, _read)
 
 
 def mount(app):

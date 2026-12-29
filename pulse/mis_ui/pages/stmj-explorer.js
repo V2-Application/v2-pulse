@@ -213,6 +213,7 @@
       "table.sx.det tbody tr:not(.sx-totfz) td:first-child:not(.frz){position:static}table.sx.det thead tr:first-child th:first-child:not(.frz){left:auto}",
       ".card.sx-full{position:fixed;inset:0;z-index:55;margin:0;border-radius:0;overflow:auto;display:flex;flex-direction:column}",
       ".card.sx-full .sx-wrap{max-height:none;flex:1 1 auto;min-height:0}",
+      ".card.sx-full>.sx-foot{padding-right:76px}",   // room for the assistant's round button, which sat on "Last" (29-Dec-2026)
       "table.sx th.d{vertical-align:bottom;text-align:left}table.sx th.d .nm{cursor:pointer}",
       "table.sx td.dim{text-align:left}",
       // icons switched Off by the viewer: hidden, hover included (switch On to freeze / move / filter)
@@ -435,7 +436,15 @@
       "table.sx th.c.sx-lkp .nm::before{color:var(--brand)}table.sx th.c.sx-lka .nm::before{color:var(--ok)}",
       ".sx-lvb{display:inline-block;margin-left:6px;font-size:10px;font-weight:500;line-height:14px;padding:0 5px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--surface-2);white-space:nowrap;text-transform:none;letter-spacing:0;vertical-align:middle}",
       ".sx-lvb.parent{color:var(--brand);border-color:var(--brand-2)}.sx-lvb.alloc{color:var(--ok);border-color:var(--ok)}",
-      "html.mis-phone .sx-srcsw button{min-height:28px}"
+      "html.mis-phone .sx-srcsw button{min-height:28px}",
+      ".sx-path .sx-chip.go,.sx-ro .sx-pathrow .sx-chip.go{cursor:pointer}.sx-path .sx-chip.go:hover{border-color:var(--brand)}.sx-path .sx-chip.in{border-color:var(--brand-2);background:var(--brand-soft)}.sx-path .sx-chip.at{background:var(--brand);border-color:var(--brand);color:#fff}.sx-path .sx-chip.at .n,.sx-path .sx-chip.at button{color:#fff}.sx-path .sx-chip.go:focus-visible{outline:2px solid var(--brand);outline-offset:1px}",
+      // DRILL PATH TABS (29-Dec-2026)
+      ".sx-ptabs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px;padding:4px 8px 0;border-bottom:1px solid var(--line)}.sx-ptabs .t{display:inline-flex;align-items:center;margin-bottom:-1px;border:1px solid transparent;border-bottom:2px solid transparent;border-radius:6px 6px 0 0}",
+      ".sx-ptabs .t button{border:0;background:none;color:var(--fg-2);font:inherit;font-size:8.5pt;height:25px;padding:0 10px;cursor:pointer;white-space:nowrap;border-radius:5px 5px 0 0}.sx-ptabs .t:not(.on):hover{background:var(--surface-2)}",
+      ".sx-ptabs .t.on{border-color:var(--line);border-bottom-color:var(--brand);background:var(--brand-soft)}.sx-ptabs .t.on button{color:var(--brand);font-weight:600}.sx-ptabs .t .m{padding:0 7px 0 0!important}",
+      ".sx-ptabs .sx-ptplus{font-size:8pt;height:24px;min-height:24px;margin-left:4px}.sx-ptabs button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}",
+      ".sx-ptadd{max-width:420px}.sx-ptadd .l{max-height:300px;overflow:auto;margin:6px 0 8px}.sx-ptr{display:flex;gap:8px;align-items:flex-start;padding:5px 2px;cursor:pointer}.sx-ptr>span{display:flex;flex-direction:column;min-width:0}",
+      "html.mis-phone .sx-ptabs,html.mis-tablet .sx-ptabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}html.mis-phone .sx-ptabs>*,html.mis-tablet .sx-ptabs>*{flex:none}html.mis-phone .sx-ptabs .t button{height:30px}"
     ].join("\n") }));
   }
 
@@ -564,11 +573,48 @@
     });
   }
 
+  // ── DRILL PATH TABS (29-Dec-2026, Nikhil: "in this preset we have a drill path, the user wants a combination of the predefined
+  // presets in multiple tabs"): one report / preset, several drill paths, each a tab above the path. The columns, formulas,
+  // formatting and slicers are shared; a tab owns its path, the level its rows are at, its sort and its drill-down.
+  // st.ptabs = [{n: name, lv: [level keys], r: its rows when not drilled, po: 1 = path columns first, in path
+  // order, hd: the store / product columns hidden on it (null = none of its path), at: its
+  // drill-down while another tab is in view (this browser only, never saved in a preset)}], st.ptab = the one in view
+  function ptSame(a) { a = a || {}; return JSON.stringify(Object.keys(a).filter(function (k) { return a[k] && a[k].length; }).sort().map(function (k) { return [k, a[k]]; })); }
+  // the slicers without what the double-click drill-down put there (dstack = its trail, levels = the path); a slicer the
+  // viewer set while drilled stays
+  function ptUndrill(filters, dstack, levels) {
+    var now = JSON.parse(JSON.stringify(filters || {})); if (!dstack || !dstack.length) return now;
+    var was = dstack[0].filters || {}, own = {};
+    (levels || []).forEach(function (k) { own[k] = 1; });
+    dstack.forEach(function (x) { (x.dgk || []).forEach(function (k) { own[k] = 1; }); [x.gbs, x.gbp, x.gbt].forEach(function (g) { String(g || "").split(",").forEach(function (k) { if (k) own[k] = 1; }); }); });
+    Object.keys(own).forEach(function (k) { if (was[k] && was[k].length) now[k] = was[k].slice(); else delete now[k]; });
+    return now;
+  }
+  // CLICK ON A DRILL PATH LEVEL (29-Dec-2026, Nikhil: "drill up, drill down on click"): rows down to path[i]. now = the deepest level
+  // the rows are at (-1: none). Going up takes back the drill-down steps made at that level or below it; going down keeps them all
+  function ptLevel(filters, dstack, path, i, now) {
+    var k = -1;
+    if (i <= now) (dstack || []).forEach(function (x, j) { if (k < 0 && (x.dgk || []).length > i) k = j; });
+    return { dgk: path.slice(0, i + 1), filters: k < 0 ? filters : ptUndrill(filters, dstack.slice(k), path), dstack: k < 0 ? dstack || [] : dstack.slice(0, k) };
+  }
+  // saved tabs as this report can use them: known levels only, a tab left without any goes; {tabs, at: the tab in view}.
+  // One tab is no tabs
+  function ptRead(list, at, has) {
+    var out = [], cur = 0;
+    (Array.isArray(list) ? list : []).forEach(function (t, i) {
+      var lv = t && Array.isArray(t.lv) ? t.lv.filter(has) : []; if (!lv.length) return;
+      if (i === at) cur = out.length;
+      out.push({ n: String(t.n || "").slice(0, 40) || "Tab " + (out.length + 1), lv: lv, r: t.r || null, po: t.po ? 1 : 0, hd: Array.isArray(t.hd) ? t.hd : null, at: t.at || null });
+    });
+    return out.length < 2 ? { tabs: [], at: 0 } : { tabs: out, at: cur };
+  }
+  function ptSave(list) { return (list || []).map(function (t) { return { n: t.n, lv: t.lv.slice(), r: t.r || null, po: t.po ? 1 : 0, hd: t.hd || null }; }); }
+
   // a preset as the page's saved state: its grid state, its own layout, and its name (shown on the Presets button)
   // view, drill path, slicers, picks, column filters, Group by, sort, units, column order / widths / frozen / folded
   // groups, the Detail drill (rows level + trail), the Tree's drill-in and open rows, and the preset's own formatting
   var PRESET_KEYS = ["pmx", "pick", "levels", "unit", "heat", "filters", "sort", "desc", "order", "widths", "frozen", "frozenR", "cf", "view", "icons", "tsel", "psel", "ocl", "gbs", "gbp", "gbt", "gmode",
-    "dgk", "dstack", "focus", "topen", "fmt", "outline", "tdown", "mA", "mB", "rowh", "period", "pcols", "groups", "hid", "calcs", "tfmt", "names"];
+    "dgk", "dstack", "focus", "topen", "fmt", "outline", "tdown", "mA", "mB", "rowh", "period", "pcols", "groups", "hid", "calcs", "tfmt", "names", "ptabs", "ptab"];
   function presetSaved(P, v) {
     var cur = M.store.get(P.stateKey, {}) || {}, out = { fopen: cur.fopen, tbHide: cur.tbHide, frozenInit: true };
     PRESET_KEYS.forEach(function (k) { if (v.state && v.state[k] !== undefined) out[k] = v.state[k]; });
@@ -628,6 +674,8 @@
       // PRESET COLUMNS (12-Nov-2026): a preset's own value columns (the DFS saved reports' picks); null = the admin's
       pcols: Array.isArray(saved.pcols) && saved.pcols.length ? saved.pcols : null
     };
+    var pt0 = P.period ? { tabs: [], at: 0 } : ptRead(saved.ptabs, Number(saved.ptab) || 0, function (k) { return !!LV[k]; });
+    st.ptabs = pt0.tabs; st.ptab = pt0.at;
     if (Array.isArray(saved.focus)) st.focus = saved.focus.filter(function (p) { return p && LV[p.level]; });
     if (P.init && !saved.levels) P.init(st, LV, meta);   // a page's own first layout (T&A Routing: one per Excel sheet)
     // P.baseCf (opt-in, 01-Dec-2026, T&A gap reports on the GRC PEND grid): the view's own LOCKED column conditions (e.g.
@@ -669,9 +717,10 @@
     if (!st.levels.length) st.levels = meta.presets.store.filter(function (k) { return LV[k]; });
     Object.keys(st.filters).forEach(function (k) { if (!LV[k]) delete st.filters[k]; });
     function persist() { if (!st.hidOwn && typeof LAY !== "undefined" && JSON.stringify(Object.keys(st.hid).sort()) !== JSON.stringify(Object.keys(baseHid()).sort())) st.hidOwn = true;   // the viewer changed the admin's choice
+      if (st.ptabs[st.ptab]) st.ptabs[st.ptab].lv = st.levels.slice();   // the path on screen is the tab's path
       M.store.set(P.stateKey, { pick: st.pick, levels: st.levels, unit: st.unit, qunit: st.qunit, tunit: st.tunit, tfmt: st.tfmt, heat: st.heat, filters: st.filters, sort: st.sort, desc: st.desc,
       order: st.order, widths: st.widths, frozen: st.frozen, frozenR: st.frozenR, names: st.names, tpl: st.tpl, pkey: st.pkey, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
-      dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: st.picks, tmon: st.tmon, ldOn: st.ldOn });
+      dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: st.picks, tmon: st.tmon, ldOn: st.ldOn, ptabs: st.ptabs, ptab: st.ptab });
       drawSummary(); }
 
     // the columns everyone sees: the admin's list and names, in the catalogue's order, each with its group label
@@ -954,7 +1003,9 @@
     // P.dividerBefore (opt-in, T&A GRC 19-Nov-2026, point 1a): a yellow divider before these columns
     var YDIV = {}; (P.dividerBefore || []).forEach(function (k) { YDIV[k] = 1; });
     var laySave = null;
+    var ptOrd = st.order;   // the column order the tab in view was opened with
     function layoutChanged() {
+      if (st.order !== ptOrd) { ptOrd = st.order; if (st.ptabs[st.ptab]) st.ptabs[st.ptab].po = 0; }   // columns moved by hand: that order holds
       if (st.preset || st.fmt) { st.pLay = true; persist(); presetNote(); return; }   // a preset's own layout
       if (meta.can.columns) {
         // an admin arranges the grid for everyone: saved a moment after the last change
@@ -1320,13 +1371,151 @@
     // ── toolbar: drill path, units, columns ──
     var pathBox = el("div", { "class": "sx-path", role: "list", "aria-label": "Drill path" });
     var dragFrom = null;
-    function drawPath() {
+    // DRILL PATH TABS: the row of tabs above the path (see ptUndrill); no tabs = no row, "+ Tab" sits in the path
+    var ptBox = el("div", { "class": "sx-ptabs", role: "tablist", "aria-label": "Drill path tabs" }), ptN = -1;
+    function ptPath(lv) { return lv.map(gbyName).join(" › "); }
+    function ptName(lv) { return (lv.length < 3 ? ptPath(lv) : gbyName(lv[0]) + " › … › " + gbyName(lv[lv.length - 1])).slice(0, 40); }
+    function ptRows() { return { dgk: st.dgk ? st.dgk.slice() : null, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, sort: st.sort, desc: st.desc }; }
+    function isDimK(k) { return k.indexOf("_d_") === 0; }
+    function ptOpen(i) {
+      var o = st.ptabs[st.ptab], t = st.ptabs[i]; if (!t || i === st.ptab) return;
+      if (o) {   // leaving a tab: its path and rows are kept, its drill-down too, and the slicers go back to the shared ones
+        var base = ptUndrill(st.filters, st.dstack, st.levels), s0 = st.dstack[0];
+        o.lv = st.levels.slice(); o.at = null; o.r = ptRows(); o.hd = Object.keys(st.hid).filter(isDimK);
+        if (s0) {
+          o.at = Object.assign(ptRows(), { base: ptSame(base), filters: st.filters, dstack: st.dstack });
+          ["dgk", "gbs", "gbp", "gbt", "gmode"].forEach(function (k) { o.r[k] = s0[k]; });
+        }
+        st.filters = base;
+      }
+      // coming back to a drill-down: only while the shared slicers are still the ones it started from
+      var back = t.at && t.at.base === ptSame(st.filters) ? t.at : null, r = back || t.r;
+      st.ptab = i; st.levels = t.lv.slice(); st.focus = []; st.dstack = back ? back.dstack : []; if (back) st.filters = back.filters;
+      t.at = null; ptOrd = st.order;
+      // the store / product columns this tab hides; a new tab hides none of its own path (a preset may hide them on its first tab)
+      var own = {}; st.levels.forEach(function (k) { own["_d_" + LV[k].col] = 1; if (LV[k].lc) own["_d_" + LV[k].lc] = 1; });
+      var hd = t.hd || Object.keys(st.hid).filter(function (k) { return isDimK(k) && !own[k]; });
+      Object.keys(st.hid).forEach(function (k) { if (isDimK(k)) delete st.hid[k]; }); hd.forEach(function (k) { st.hid[k] = 1; });
+      if (r) { st.dgk = r.dgk || null; st.gbs = r.gbs || ""; st.gbp = r.gbp || ""; st.gbt = r.gbt || ""; st.gmode = r.gmode || "filter"; if (r.sort !== undefined) { st.sort = r.sort; st.desc = r.desc !== false; } }
+      else {   // a new tab: one row per value of its whole path
+        var g = st.levels.filter(okLv); st.dgk = g.length ? g : null; st.gbs = st.gbp = st.gbt = "";
+        st.gmode = !g.length ? "filter" : P.drill && st.gmode === "drill" ? "drill" : "group";
+      }
+      // sorted on a store / product column this path does not have: the report's own order
+      if (st.view === "detail" && st.gmode !== "filter" && st.sort && /^_(d|lv)_/.test(st.sort) && !gbyKeys().some(function (k) { return st.sort === "_lv_" + k || st.sort === "_d_" + LV[k].col || st.sort === "_d_" + LV[k].lc; })) st.sort = null;
+      st.pmode = st.gmode; st.dirty = false; st.page = 1;
+      persist(); drawPath(); drawSlicers(); drawChips(); refresh();
+    }
+    function ptEdited(msg) { persist(); drawPath(); M.toast(msg + (st.preset ? " Save preset › Update keeps it in “" + st.preset + "”." : " Save preset keeps it."), "ok"); }
+    // the ready-made paths: Store-first / Product-first and the report's usual groupings, without the ones already on a tab
+    function ptReady() {
+      var seen = {}, out = [], lab = P.presetLabels || {};
+      (st.ptabs.length ? st.ptabs : [{ lv: st.levels }]).forEach(function (t) { seen[t.lv.join(",")] = 1; }); seen[st.levels.join(",")] = 1;
+      function add(lv, n) { lv = (lv || []).filter(okLv); if (!lv.length || seen[lv.join(",")]) return; seen[lv.join(",")] = 1; out.push({ n: String(n || ptName(lv)).slice(0, 40), lv: lv }); }
+      function head(t) { var i = String(t || "").indexOf(":"); return i > 0 ? t.slice(0, i) : ""; }
+      add(meta.presets.store, head(lab.store)); add(meta.presets.product, head(lab.product));
+      (P.gbyCommon || []).forEach(function (g) { if (g.every(okLv)) add(g); });
+      return out;
+    }
+    function ptAdd(anchor) {
+      var list = ptReady(), pick = [], go = el("button", { type: "button", "class": "btn sm primary", text: "Add", disabled: "disabled" });
+      list.push({ n: ptName(st.levels) + " (copy)", lv: st.levels.slice(), copy: true });
+      function paint() { go.disabled = !pick.length; go.textContent = pick.length > 1 ? "Add " + pick.length + " tabs" : "Add tab"; }
+      var rows = list.map(function (x) {
+        var cb = el("input", { type: "checkbox" });
+        cb.addEventListener("change", function () { if (cb.checked) pick.push(x); else pick.splice(pick.indexOf(x), 1); paint(); });
+        return el("label", { "class": "sx-ptr" }, [cb, el("span", {}, [el("b", { text: x.copy ? "The path on screen, as a copy" : x.n }), el("span", { "class": "muted tiny", text: x.copy ? "Then change its levels" : ptPath(x.lv) })])]);
+      });
+      go.addEventListener("click", function () {
+        if (!pick.length) return; M.closePop();
+        if (!st.ptabs.length) { st.ptabs = [{ n: ptName(st.levels), lv: st.levels.slice(), r: null, po: 0, at: null }]; st.ptab = 0; }   // the path on screen is the first tab
+        pick.forEach(function (x) { st.ptabs.push({ n: x.n.slice(0, 40), lv: x.lv.slice(), r: null, po: 1, at: null }); });
+        ptEdited(pick.length > 1 ? pick.length + " tabs added." : "Tab “" + pick[0].n + "” added.");
+      });
+      paint();
+      M.popover(anchor, [el("div", { "class": "pop-b sx-ptadd" }, [el("b", { text: "Add drill path tabs" }),
+        el("div", { "class": "muted tiny", text: "Tick one or more. Every tab shows the same columns and filters, by its own path." }), el("div", { "class": "l" }, rows), go])]);
+    }
+    function ptRename(i) {
+      var t = st.ptabs[i], inp = el("input", { type: "text", maxlength: "40", value: t.n, "aria-label": "Tab name", style: { width: "100%" } });
+      var ok = el("button", { type: "button", "class": "btn primary", text: "Rename" }), no = el("button", { type: "button", "class": "btn", text: "Cancel" });
+      var dlg = M.modal("Rename tab", [inp], [no, ok]);
+      function done() { var n = inp.value.replace(/\s+/g, " ").trim(); if (!n) { M.toast("Give the tab a name.", "bad"); inp.focus(); return; } dlg.close(); if (n !== t.n) { t.n = n; ptEdited("Tab renamed."); } }
+      ok.addEventListener("click", done); no.addEventListener("click", function () { dlg.close(); }); inp.addEventListener("keydown", function (e) { if (e.key === "Enter") done(); });
+      inp.select();
+    }
+    function ptMove(i, d) { var t = st.ptabs.splice(i, 1)[0]; st.ptabs.splice(i + d, 0, t); st.ptab = i + d; ptEdited("Tab moved."); }
+    function ptRemove(i) {   // the tab in view: the one beside it opens; the last one left is just the report's path again
+      var n = st.ptabs[i].n, to = i ? i - 1 : 1;
+      ptOpen(to); st.ptabs.splice(i, 1); st.ptab = i ? to : 0;
+      if (st.ptabs.length < 2) { st.ptabs = []; st.ptab = 0; }
+      ptEdited("Tab “" + n + "” removed.");
+    }
+    function drawPtabs() {
+      M.clear(ptBox); ptBox.style.display = st.ptabs.length ? "" : "none";
+      st.ptabs.forEach(function (t, i) {
+        var on = i === st.ptab, b = el("button", { type: "button", role: "tab", "data-ro-ok": "1", "aria-selected": String(on), title: ptPath(on ? st.levels : t.lv), text: t.n });
+        b.addEventListener("click", function () { ptOpen(i); });
+        var kids = [b];
+        if (on && !P.readOnly) {
+          b.addEventListener("dblclick", function () { ptRename(i); });
+          var mb = el("button", { type: "button", "class": "m", title: "Rename, move or remove this tab", "aria-label": "Options of tab " + t.n, text: "▾" });
+          mb.addEventListener("click", function () {
+            M.menu(mb, [{ label: "Rename…", fn: function () { ptRename(i); } }].concat(i ? [{ label: "Move left", fn: function () { ptMove(i, -1); } }] : [],
+              i < st.ptabs.length - 1 ? [{ label: "Move right", fn: function () { ptMove(i, 1); } }] : [], ["-", { label: "Remove tab", fn: function () { ptRemove(i); } }]));
+          });
+          kids.push(mb);
+        }
+        ptBox.appendChild(el("span", { "class": "t" + (on ? " on" : ""), role: "presentation" }, kids));
+      });
+      if (st.ptabs.length && !P.readOnly) ptBox.appendChild(ptPlus());
+      if (ptN >= 0 && !ptN !== !st.ptabs.length) setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 0);   // the row came / went: the grid fits the height left
+      ptN = st.ptabs.length;
+    }
+    function ptPlus() {
+      var b = el("button", { type: "button", "class": "btn sm ghost sx-ptplus", title: "Show this report by another drill path in its own tab - same columns and filters" }, [M.icon("plus", 13), "Tab"]);
+      b.addEventListener("click", function () { ptAdd(b); });
+      return b;
+    }
+    // a click on a level (Detail): the rows go up or down to it - see ptLevel. Not on the Period pages and the classic drill-down,
+    // whose levels are all columns already
+    function lvClicks() { return st.view === "detail" && !P.period && !(P.drill && st.gmode === "drill"); }
+    function lvAt() { var g = gbyKeys(), at = -1; st.levels.filter(okLv).forEach(function (k, i) { if (g.indexOf(k) >= 0) at = i; }); return at; }
+    function lvGo(k) {
+      var path = st.levels.filter(okLv), i = path.indexOf(k); if (!lvClicks() || i < 0) return;
+      var r = ptLevel(st.filters, st.dstack, path, i, lvAt());
+      if (gbyKeys().join(",") === r.dgk.join(",") && r.dstack.length === st.dstack.length) return;   // the rows are there already
+      st.dgk = r.dgk; st.filters = r.filters; st.dstack = r.dstack; st.gmode = st.pmode = "group"; st.dirty = false; st.page = 1;
+      // the level clicked shows, also when its column was hidden
+      var ks = [LV[k].col, LV[k].lc].filter(Boolean).map(function (c) { return "_d_" + c; });
+      if (ks.every(function (c) { return st.hid[c]; })) ks.forEach(function (c) { delete st.hid[c]; });
+      persist(); drawSlicers(); drawChips(); refresh();
+    }
+    function lvChip(c, k) {
+      c.setAttribute("data-lv", k); c.setAttribute("data-ro-ok", "1");
+      c.addEventListener("click", function () { lvGo(k); });
+      c.addEventListener("keydown", function (e) { if (e.target === c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); lvGo(k); } });
+    }
+    function paintLv() {   // which levels the rows are at
+      var on = lvClicks(), at = on ? lvAt() : -1, path = st.levels.filter(okLv);
+      [].forEach.call(pathBox.querySelectorAll("[data-lv]"), function (c) {
+        var k = c.getAttribute("data-lv"), i = path.indexOf(k), go = on && i >= 0;
+        c.classList.toggle("go", go); c.classList.toggle("in", go && i <= at); c.classList.toggle("at", go && i === at);
+        if (go) c.tabIndex = 0; else c.removeAttribute("tabindex");
+        if (go && i === at) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current");
+        c.title = (!go ? "" : i === at ? "The rows are at " + gbyName(k) : (i < at ? "Click: drill up to " : "Click: drill down to ") + gbyName(k)) + (P.readOnly ? "" : (go ? " · drag to reorder" : "Drag to reorder"));
+      });
+    }
+    function drawPath() { drawPath0(); paintLv(); }
+    function drawPath0() {
+      drawPtabs();
       M.clear(pathBox);
       // VIEW ONLY (19-Nov-2026): the preset's path, read-only - no remove / reorder / + Level / Presets; ▶ Rows by and the
       // Period box still work (this viewer's own copy, never the preset)
       if (P.readOnly) {
         st.levels.forEach(function (k, i) {
-          pathBox.appendChild(el("span", { "class": "sx-chip", role: "listitem" }, [el("span", { "class": "n", text: i + 1 }), el("b", { text: LV[k].label })]));
+          var rc = el("span", { "class": "sx-chip", role: "listitem" }, [el("span", { "class": "n", text: i + 1 }), el("b", { text: LV[k].label })]);
+          lvChip(rc, k); pathBox.appendChild(rc);
           if (i < st.levels.length - 1) pathBox.appendChild(el("span", { "class": "sx-arrow", "aria-hidden": "true", text: "›" }));
         });
         if (P.period) pathBox.appendChild(periodPanel());
@@ -1345,6 +1534,7 @@
         var x = el("button", { type: "button", title: "Remove " + LV[k].label, "aria-label": "Remove " + LV[k].label, text: "×" });
         var c = el("span", { "class": "sx-chip", draggable: "true", role: "listitem", title: "Drag to reorder" }, [el("span", { "class": "n", text: i + 1 }), el("b", { text: LV[k].label }), x]);
         x.addEventListener("click", function (e) { e.stopPropagation(); if (st.levels.length < 2) { M.toast("Keep at least one level.", "bad"); return; } st.levels.splice(i, 1); changedLevels(); });
+        lvChip(c, k);
         c.addEventListener("dragstart", function (e) { dragFrom = i; c.classList.add("drag"); try { e.dataTransfer.setData("text/plain", k); e.dataTransfer.effectAllowed = "move"; } catch (er) { /* old browsers */ } });
         c.addEventListener("dragend", function () { c.classList.remove("drag"); dragFrom = null; });
         c.addEventListener("dragover", function (e) { e.preventDefault(); c.classList.add("over"); });
@@ -1365,6 +1555,7 @@
           { label: P.presetLabels.product, fn: function () { st.levels = meta.presets.product.filter(function (k) { return LV[k]; }); changedLevels(); } }]);
       });
       pathBox.appendChild(add); pathBox.appendChild(pre);
+      if (!P.period && !st.ptabs.length) pathBox.appendChild(ptPlus());
       // Day Wise Trend: the Period box sits here, always on screen (not inside the folding filter row)
       if (P.period) pathBox.appendChild(periodPanel());
       if (P.familyPick) pathBox.appendChild(familyPanel());
@@ -2297,6 +2488,7 @@
       // (made while it was open); otherwise null, so the report's formatting for everyone - and every later change to it -
       // keeps showing in the preset instead of a frozen copy of what was on screen when it was saved
       o.fmt = st.fmt && typeof st.fmt === "object" && Object.keys(st.fmt).length ? JSON.parse(JSON.stringify(st.fmt)) : null;
+      o.ptabs = ptSave(st.ptabs); if (o.ptabs[st.ptab]) o.ptabs[st.ptab].lv = st.levels.slice();
       return o;
     }
     function saveViews(views, dflt, msg) {
@@ -2903,7 +3095,7 @@
     function setFull(on) {
       card.classList.toggle("sx-full", on);
       setTimeout(fitHeight, 0);
-      fullBtn.lastChild.textContent = on ? "Exit full screen" : "Full screen";
+      fullBtn.lastChild.textContent = on ? "Exit full screen" : "Full screen"; fullBtn.title = on ? "Exit full screen (Esc)" : "Full screen (Esc to leave)";
       document.body.style.overflow = on ? "hidden" : "";
       // 17-Nov-2026 (user: full screen inside the V2Pulse report page kept the page header): embedded in a V2Pulse page,
       // ask the page to stretch this frame over the whole window (pulse-misxl.js), and shrink it back on exit
@@ -3172,6 +3364,7 @@
     function drawSummary() { if (!tpBox) return;   /* an early save (an admin adopting a layout at start) - the toolbar is not built yet */ if (tpBox.isConnected || tpBox.childNodes.length) drawHier(); paintFbtn(); }
     function foldChips() {}
     drawChips();
+    card.appendChild(ptBox);
     card.appendChild(pathF);
     var crumb = el("div", { "class": "sx-crumb" });
     card.appendChild(FX.bar);
@@ -3228,7 +3421,7 @@
     card.appendChild(wrap); if (hbar) card.appendChild(hbar); card.appendChild(foot);
     // the grid's height: down to the bottom of the window (the footer stays visible); full screen sizes it by CSS
     function fitHeight() {
-      if (!wrap.isConnected || card.classList.contains("sx-full")) { wrap.style.maxHeight = ""; return; }
+      if (!wrap.isConnected || card.classList.contains("sx-full")) { wrap.style.maxHeight = wrap.style.height = ""; return; }
       // P.fullGrid (opt-in, T&A 12-Nov-2026): the grid may be as tall as the window - scroll the page down and it fills it
       if (unitNote) unitNote.textContent = P.unitText ? P.unitText(st) : "Units: Qty in 000 (thousands of pieces) · Value in " + (st.unit === "L" ? "Lakh (1,00,000)" : st.unit === "C" ? "Crore (1,00,00,000)" : "Rs") + " · POs = number of POs · change the value unit under Filters > Values";
       if (hbar) { var hsw = wrap.scrollWidth, hcw = wrap.clientWidth; hbar.firstChild.style.width = hsw + "px"; hbar.style.width = hcw ? hcw + "px" : ""; hbar.style.display = hsw > hcw + 2 ? "" : "none"; hbar.scrollLeft = wrap.scrollLeft; }
@@ -3268,10 +3461,10 @@
       // (Excel stays in the toolbar)
       if (/[?&]embed=1(&|$)/.test(location.search)) { document.documentElement.classList.add("sx-ro-embed"); statusBox.style.display = "none"; }
       card.insertBefore(el("div", { "class": "sx-robar" }, [M.icon("info", 14), el("span", { text: "View only - opened from CENTRAL-REPORTS as its owner saved it. Filter it as you need (only for you); columns, headings and layout cannot be changed here." })]), card.firstChild);
-      var lastT = 0;
       // 22-Dec-2026 (Nikhil: "when click from readonly, read only modal popup is not opening"): the grid's links only open a view
       // - a count's list (td.sx-clink: ST-GEN H/HH/V/VV, UNQ, L, RL ...), GEN-ART-DESC's ST-ARTICLE popup, a photo / "View" link
-      function ok(t) { if (t && t.closest && t.closest(".sx-svb")) return false; return !!(t && t.closest && (t.closest("[data-ro-ok]") || t.closest(".sx-pg") || t.closest(".sx-robar") || t.closest(".sx-frow") || t.closest("tbody td.sx-clink") || t.closest("tbody td a[href]"))); }
+      // 29-Dec-2026 (Nikhil: "in view mode user can do group and ungroup"): the outline's 1 / 2 and [+] / [-] too (st.ocl, this viewer only)
+      function ok(t) { if (t && t.closest && t.closest(".sx-svb")) return false; return !!(t && t.closest && (t.closest("[data-ro-ok]") || t.closest(".sx-pg") || t.closest(".sx-robar") || t.closest(".sx-frow") || t.closest(".sx-olr button") || t.closest("tbody td.sx-clink") || t.closest("tbody td a[href]"))); }
       ["click", "dblclick", "mousedown", "pointerdown", "contextmenu", "dragstart", "drop", "keydown", "input", "change", "submit", "wheel"].forEach(function (ev) {
         card.addEventListener(ev, function (e) {
           if (ev === "wheel") { if (e.ctrlKey) e.preventDefault(); return; }   // scrolling stays; no zoom-resize of columns
@@ -3280,7 +3473,7 @@
           if (ev === "keydown" && /^(Arrow|Page|Home|End|Tab)/.test(e.key)) return;
           if (ev === "mousedown" || ev === "pointerdown") { if (e.target === wrap || (e.target.closest && e.target.closest("td"))) return; }   // text selection / scrollbars
           e.preventDefault(); e.stopPropagation();
-          if ((ev === "click" || ev === "dblclick") && Date.now() - lastT > 4000) { lastT = Date.now(); M.toast("View only - this report was opened from CENTRAL-REPORTS and cannot be changed here."); }
+          // 29-Dec-2026 (Nikhil: "not require this popup"): a locked click does nothing, with no message - the page says "View only"
         }, true);
       });
     })();
@@ -4898,11 +5091,15 @@
     function detailCols() {
       var all = dimCols().concat(COLS).filter(passTP), pos = {};
       st.order.forEach(function (k, i) { pos[k] = i; });
+      // a drill path tab: the path columns in the path's order (the saved column order - an admin's is everyone's - stays as it is)
+      // and before the frozen ones
+      var po = !!(st.ptabs[st.ptab] && st.ptabs[st.ptab].po && gbyKeys().length), lead = [];
+      if (po) { lead = all.filter(function (c) { return c.gb; }); all = all.filter(function (c) { return !c.gb; }); }
       var base = all.map(function (c, i) { return { c: c, i: i }; }).sort(function (x, y) {
         var a = pos[x.c.k] !== undefined ? pos[x.c.k] : (x.c.f === "t" ? -1e6 : 1e6) + x.i, b = pos[y.c.k] !== undefined ? pos[y.c.k] : (y.c.f === "t" ? -1e6 : 1e6) + y.i;
         return a - b; }).map(function (x) { return x.c; });
       placeAfter(base);
-      return rightLast(applyGroups(base.filter(function (c) { return st.frozen[c.k]; })).concat(applyGroups(base.filter(function (c) { return !st.frozen[c.k]; }))));
+      return rightLast(applyGroups(lead).concat(applyGroups(base.filter(function (c) { return st.frozen[c.k]; }))).concat(applyGroups(base.filter(function (c) { return !st.frozen[c.k]; }))));
     }
     function curList() { return outlineOf(st.view === "detail" ? detailCols() : shownCols()).vis; }
     // ── DOUBLE-CLICK DRILL (Detail view, 10-Nov-2026): double-click a cell of a grouped row and the report goes one level
@@ -4994,6 +5191,7 @@
       st.dstack = st.dstack.slice(0, i); st.dirty = false; st.page = 1; persist(); drawSlicers(); drawChips(); refresh();
     }
     function drawDCrumb() {
+      paintLv();
       M.clear(dcrumb);
       var on = st.view === "detail" && st.dstack.length;
       dcrumb.style.display = on ? "" : "none";

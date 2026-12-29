@@ -477,3 +477,33 @@ def test_the_request_stays_until_the_copy_is_over(monkeypatch, fails):
     monkeypatch.setattr(store, "request_done", lambda n, at: seen.append(("done", at)))
     fc._one("V2RETAIL.R.T")
     assert seen == [("build", True), ("done", "15:08")]       # a failed one too: it must not be tried without end
+
+
+def test_a_month_heading_sorts_by_its_date():
+    pytest.importorskip("duckdb")
+    import duckdb
+    q = tr(f"SELECT M FROM {SPEC['src']} ORDER BY TRY_TO_DATE(\"M\", 'MON-YY') ASC NULLS LAST")
+    c = duckdb.connect()
+    c.execute("CREATE TABLE fast_t AS SELECT * FROM (VALUES ('JAN-27'), ('x'), ('DEC-26'), ('JUN-27')) t(M)")
+    assert [r[0] for r in c.execute(q).fetchall()] == ["DEC-26", "JAN-27", "JUN-27", "x"]
+    assert tr(f"SELECT TRY_TO_DATE(M, 'YYYY') FROM {SPEC['src']}") is None      # any other date format: Snowflake
+
+
+def test_a_planning_report_uses_the_copy_of_its_view_s_table(on, monkeypatch):
+    # 29-Dec-2026: PLANNING ROLLING GAP ST-MJ reads a view of one stored table; its own build_id moves every 15 minutes
+    monkeypatch.setattr(fc, "REPORTS", {})
+    ex = types.SimpleNamespace(read=lambda s, p: (["N"], [("snowflake",)]), meta_fn=lambda _r: {"ready": {"build_id": "5@@t99"}})
+    fc.attach(ex, "V2RETAIL.R.T", "V2RETAIL.R.V_T")
+    assert fc.REPORTS == {"V2RETAIL.R.T": [ex]}
+    ask = lambda q: ex.read(q, [])[1][0][0]   # noqa: E731
+    assert ask("SELECT COUNT(*) FROM V2RETAIL.R.V_T") == "copy"
+    assert ask("SELECT 1 FROM V2RETAIL.R.V_T t JOIN V2RETAIL.R.OTHER o ON o.A = t.A") == "snowflake"
+    assert ask("SELECT CONFIG FROM V2RETAIL.R.CFG") == "snowflake"
+    monkeypatch.setattr(fc, "_live_sig", lambda *a: {"R.T": "v2"})               # the table was rebuilt
+    assert ask("SELECT COUNT(*) FROM V2RETAIL.R.V_T") == "snowflake"
+
+
+def test_the_rolling_gap_reports_share_one_copy():
+    exs = fc.reports()["V2RETAIL.PULSE.PLN_ROLLING_LYSP"]
+    assert [e.prefix.rsplit("/", 1)[-1] for e in exs] == ["pln-roll-lysp", "pln-roll-lysp-1l"]
+    assert fc.explorer("V2RETAIL.PULSE.PLN_ROLLING_LYSP") is exs[0]

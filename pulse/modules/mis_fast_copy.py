@@ -18,6 +18,9 @@ The PR/PO and purchase plan helpers change through the day: they are used while 
 
 ST-GRID-REPORT (28-Dec-2026, Nikhil: 57 s a page): a report of eleven tables, no table of its own (spec "virtual"). Its copy is the finished
 UNION ALL, and `_page` finds a page's rows before it works out their 130 columns.
+
+PLANNING REPORTS (29-Dec-2026, Nikhil: PLANNING ROLLING GAP ST-MJ "in duckdb as well"): a report on a view that is a plain SELECT of ONE stored table
+(attach). The copy is made from the view, its version is that of the table. Not for a view that works its figures out itself or by date.
 """
 import collections
 import datetime
@@ -48,7 +51,7 @@ _MACROS = ("iff(a, b, d) AS CASE WHEN a THEN b ELSE d END", "nvl(a, b) AS COALES
 # DATE functions ... are not: such a query goes to Snowflake
 _FUNCS = {"IFF", "NVL", "COALESCE", "NULLIF", "TO_VARCHAR", "TRIM", "UPPER", "COUNT", "SUM", "MIN", "MAX", "AVG", "ANY_VALUE", "ABS", "ROUND",
           "POWER", "SQRT", "MOD", "CAST", "DAY", "DATEADD", "GROUPING", "GREATEST_IGNORE_NULLS", "SF_GREATEST", "LEAST_IGNORE_NULLS",
-          "SELECT", "FROM", "WHERE", "IN", "AND", "OR", "NOT", "AS", "BY", "SETS", "OVER", "ON", "ALL", "THEN", "ELSE", "WHEN", "DISTINCT", "BETWEEN", "JOIN"}
+          "SELECT", "FROM", "WHERE", "IN", "AND", "OR", "NOT", "AS", "BY", "SETS", "OVER", "ON", "ALL", "THEN", "ELSE", "WHEN", "DISTINCT", "BETWEEN", "JOIN", "TRY_STRPTIME"}
 _LOCK = threading.Lock()
 _OPEN: dict = {}                # slug -> {"mtime", "seen", "info", "conn"}
 _SIG: dict = {}                 # slug -> {"at", "sig", "busy"}
@@ -116,6 +119,7 @@ def translate(sql, params, spec, info):
         q = re.sub(re.escape(table) + r'(?![\w$."])', mine, q)
     if "sides" in info:   # a copy made before 26-Dec-2026 has no SF_GREATEST
         q = re.sub(r"\bGREATEST\(", "SF_GREATEST(", q)
+    q = re.sub(r"TRY_TO_DATE\((\"?\w+\"?), 'MON-YY'\)", r"CAST(TRY_STRPTIME(\1, '%b-%y') AS DATE)", q)   # 'JUN-27': the month headings' sort
     bare = re.sub(r"'(?:[^']|'')*'", "''", q)
     if "V2RETAIL" in bare.upper() or "%" in bare.replace("%s", ""):
         return None
@@ -212,6 +216,29 @@ def _current(name):
 
 
 VIRTUAL = {"V2RETAIL.REPORTING.ST_GRID_REPORT", "V2RETAIL.REPORTING.DC_GRID_REPORT"}   # reports without a table of their own: their versions are those of the tables they read
+
+
+REPORTS: dict = {}              # stored table -> [the explorers of the reports on it], see attach()
+
+
+def attach(ex, table, view):
+    """`ex` reads `view`, a plain SELECT of the stored `table`: the table's copy answers it when switched on in /mis/fast-copy."""
+    ex.fast_spec = {"src": view, "full": view, "base": view, "cols": set(), "area": None, "order": ["ST_CD", "MAJ_CAT"],
+                    "own_build": True}   # its page's build_id is not the table's version: the version read from Snowflake decides alone
+    ex.read, ex.data_from = reader(ex, table, ex.read), answered_by
+    REPORTS.setdefault(table, []).append(ex)
+
+
+def reports() -> dict:
+    """REPORTS, also in a process that has not loaded the reports yet (the worker)."""
+    from . import mis_pln_explorers   # noqa: F401 - its import fills REPORTS
+    return REPORTS
+
+
+def explorer(name):
+    """The explorer whose table `name` is: a report's, else that of the added table."""
+    from . import mis_sf_table as sft
+    return reports()[name][0] if name in reports() else sft.explorer(name)
 
 
 def _others(spec):
@@ -335,7 +362,7 @@ def check(ex, name, read, sql, params, wait=0):
         if time.time() - info.get("plan_at", 0) > limit * 60:
             raise Miss("plan_old")
     live = _live_sig(read, name, _others(ex.fast_spec), wait)
-    if live != info["sig"] or str(ex.meta_fn(False)["ready"]["build_id"]) != info["build_id"]:
+    if live != info["sig"] or not ex.fast_spec.get("own_build") and str(ex.meta_fn(False)["ready"]["build_id"]) != info["build_id"]:
         raise Miss("old")
     q = translate(sql, params, ex.fast_spec, info)
     if q is None:
@@ -602,7 +629,7 @@ def _one(name) -> dict:
     _STATE.update(at="checking the table", said=None)
     asked = store.requested(name)
     try:
-        got = build(sft.explorer(name), name, sft._read, sft._connect, force=asked is not None)
+        got = build(explorer(name), name, sft._read, sft._connect, force=asked is not None)
         if got.get("waiting"):
             store.mark(name, state="waiting", note=f"the table {got['waiting']}: it may still be loading", pct=None, info=_info(name))
         else:   # copied, or up to date - then an older failure is over too
