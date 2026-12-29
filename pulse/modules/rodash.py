@@ -181,10 +181,16 @@ _BCI_F = [("T", "true"), ("NBC", "TAB = 'NBC'"), ("WBC", "TAB = 'WBC'"), ("BIL",
           ("CLO", "STAGE = 'CLOSED'"), ("RET", "STAGE = 'RETURNED'"), ("REJ", "STAGE = 'REJECTED'")]
 # 29-Dec-2026 (user: TD showed all zeros in the morning while the app had yesterday's requests): TD = yesterday IST, like the other
 # cards (was today IST, empty until stores raise requests); MTD = the 1st of yesterday's month to yesterday
-SQL["bci"] = ("STORE_CODE", "with m as (select dateadd(day, -1, convert_timezone('Asia/Kolkata', current_timestamp())::date) L)"
-                            " select STORE_CODE, to_varchar(max(m.L)) L, " + ", ".join(
-    "count_if(RAISED_DATE = m.L and %s) TD_%s, count_if(%s) MTD_%s" % (c, f, c, f) for f, c in _BCI_F) +
-    " from " + BCI + ", m where RAISED_DATE between date_trunc('month', m.L) and m.L and %s group by STORE_CODE")
+# 29-Dec-2026 (user): NBC / WBC / POS NOT SCAN ARTICLE (BILLING) cards, one per issue type, the current month only (the 1st of this month
+# to today IST, today's requests included): CM_<type>_<field>, C = today
+_BCI_CM = [(t, "TAB = '%s'" % v) for t, v in (("NBC", "NBC"), ("WBC", "WBC"), ("BIL", "BILLING"))]
+SQL["bci"] = ("STORE_CODE", "with m as (select dateadd(day, -1, convert_timezone('Asia/Kolkata', current_timestamp())::date) L,"
+                            " convert_timezone('Asia/Kolkata', current_timestamp())::date C)"
+                            " select STORE_CODE, to_varchar(max(m.L)) L, to_varchar(max(m.C)) C, " + ", ".join(
+    "count_if(RAISED_DATE = m.L and %s) TD_%s, count_if(RAISED_DATE <= m.L and %s) MTD_%s" % (c, f, c, f) for f, c in _BCI_F) + ", " + ", ".join(
+    "count_if(RAISED_DATE >= date_trunc('month', m.C) and %s and %s) CM_%s_%s" % (tc, c, t, f)
+    for t, tc in _BCI_CM for f, c in _BCI_F if f not in ("NBC", "WBC", "BIL")) +
+    " from " + BCI + ", m where RAISED_DATE between date_trunc('month', m.L) and m.C and %s group by STORE_CODE")
 # 23-Dec-2026 MERCHANDISE ISSUES card (Retail Ops > HO > ISSUE TRACKER > MERCHANDISE ISSUES, miss.py): the Karma issues that went to B&M SUPPORT
 # (PULSE.KISS_ISSUES, CATEGORY = 'B&M SUPPORT'; Karma copy daily ~04:00 IST) by the day created: TD = the copy's latest day, MTD = the 1st to TD.
 # Per period: T raised, and their status now PEN (pending = to do) / WIP (in progress) / DONE (completed), OVA = open and older than 2 days.
