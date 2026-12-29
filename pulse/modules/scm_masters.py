@@ -21,6 +21,7 @@ from collections import Counter
 from fastapi import Depends, HTTPException
 
 from ..iam.context import Ctx
+from . import scm_oneliner
 from .mis_explorer_engine import make_reader
 from .rs_live import LivePack
 from .sopchk import BIG, CACHE_SECONDS, VIEW, Pack, _apply, _filters, _is_total
@@ -149,8 +150,9 @@ DROP_COLS = {
 
 # KPI cards taken off a report (21-Dec-2026, V64150), whatever the loaded spec still lists: code -> sheet key -> card labels, "*" = all.
 # DRIVER MASTER "remove last 2 cards" (DL EXPIRED, DL DUE IN 30 DAYS - its first tab; the OCT-2026 tab has no DL cards);
-# FREIGHT RATE MASTER "remove all cards".
+# FREIGHT RATE MASTER "remove all cards". LOG-OPS MAKER-CHECKER "remove sub-department card" (29-Dec-2026): the count and the top-values one.
 KPI_DROP = {
+    "scm-logops-maker-checker": {"MAKER-CHECKER": ["SUB DEPARTMENTS", "SUB DEPARTMENT"]},
     "scm-driver-master": {"DRIVER-MASTER": ["DL EXPIRED", "DL DUE IN 30 DAYS"]},
     "scm-freight-rate-comparison": {"*": ["*"]},
 }
@@ -639,9 +641,11 @@ class MasterPack(LivePack):
         super()._routes()
 
         @self.router.get("/{key}/kpi")
-        def kpi(key: str, q: str = "", f: str = "", ctx: Ctx = Depends(VIEW)):
+        def kpi(key: str, q: str = "", f: str = "", ol: int = 0, ctx: Ctx = Depends(VIEW)):
             self._meta(ctx.user_id)
             s = self.sheet(key)
+            if ol and self.master in scm_oneliner.KPI:   # its one-liner dashboard's own cards (29-Dec-2026)
+                s = dict(s, kpi=scm_oneliner.KPI[self.master])
             rows = [r for r in self._kpi_rows(s, key, ctx, q, f) if not _is_total(r)]
             t = tiles(s, rows)
             if table_only(self.master):
@@ -831,6 +835,7 @@ def page_body(body, code):
     if table_only(code):   # RDC-OPS: the table only - no Dashboard view, no Dashboard / Table switch
         body = body.replace('<body class="dash" ', '<body class="" ', 1)
         body = re.sub(r'<div class="views"[^>]*>.*?</div>', "", body, count=1, flags=re.S)
+    body = scm_oneliner.detail_switch(body, code)   # LOG-OPS > MASTER: Dashboard opens the one-liner dashboard (29-Dec-2026)
     files = [(_SPECS.get(s) or {}) for _t, s in COMBINE[code][1]] if code in COMBINE else [p.spec]
     src = html.escape("Logistics master · %s · " % " + ".join(os.path.basename(f.get("file") or f.get("source") or "") for f in files))
     tree, back = "dept:WAREHOUSE|SCM", "/reports?tree=dept:WAREHOUSE\">Back to SCM"
