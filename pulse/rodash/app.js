@@ -774,6 +774,10 @@
     // 22-Dec-2026: BARCODE ISSUE (retail app Barcode Issue module, PULSE.V_BARCODE_ISSUE; report /barcode-issue-report), TD and MTD
     [322, "INVENTORY", "BARCODE ISSUE", "BARCODE ISSUE", "TD", "T2", "BARCODE ISSUE", "ZONE WISE"],
     [323, "INVENTORY", "BARCODE ISSUE", "BARCODE ISSUE", "MTD", "T2", "BARCODE ISSUE", "ZONE WISE"],
+    // 29-Dec-2026 (user): a card per issue type, no TD / MTD - the current month (the 1st to today IST), each with its report tab
+    [330, "INVENTORY", "BARCODE ISSUE", "NBC", "MONTHLY", "T2", "BARCODE ISSUE · NBC", "ZONE WISE"],
+    [331, "INVENTORY", "BARCODE ISSUE", "WBC", "MONTHLY", "T2", "BARCODE ISSUE · WBC", "ZONE WISE"],
+    [332, "INVENTORY", "BARCODE ISSUE", "POS NOT SCAN ARTICLE (BILLING)", "MONTHLY", "T2", "BARCODE ISSUE · POS NOT SCAN ARTICLE (BILLING)", "ZONE WISE"],
     // 23-Dec-2026: MERCHANDISE ISSUES (Karma All Issues of B&M SUPPORT, PULSE.KISS_ISSUES; report /merch-issues-report), TD and MTD
     [324, "INVENTORY", "MERCHANDISE ISSUES", "MERCHANDISE ISSUES", "TD", "T2", "MERCHANDISE ISSUES", "ZONE WISE"],
     [325, "INVENTORY", "MERCHANDISE ISSUES", "MERCHANDISE ISSUES", "MTD", "T2", "MERCHANDISE ISSUES", "ZONE WISE"],
@@ -1186,6 +1190,8 @@
     if (q === "0005 HU MADE VS DISPATCHED") return { k: "grt2", per: per };
     if (q === "STAFF DRESS") return { k: "sdress", per: per };
     if (q === "BARCODE ISSUE") return { k: "bci", per: per };
+    var bt = /^BARCODE ISSUE · (NBC|WBC|POS NOT SCAN ARTICLE \(BILLING\))$/.exec(q);
+    if (bt) return { k: "bcit", per: "CM", t: bt[1] === "NBC" || bt[1] === "WBC" ? bt[1] : "BIL", tab: bt[1] === "NBC" || bt[1] === "WBC" ? bt[1] : "BILLING", lab: bt[1] };
     if (q === "MERCHANDISE ISSUES") return { k: "miss", per: per };
     if (q === "CM VISIT STORE") return { k: "cmv", per: per };
     if (q === "DISCOUNT TABLE") return { k: "dti", per: per };
@@ -1246,7 +1252,7 @@
       case "cctv": case "cctvm": return ["ZONE", "CLUSTER", "STATE", "STORE"];
       case "mclose": case "score": return ["ZONE", "CLUSTER", "STATE", "STORE"];
       case "sdress": return ["ZONE", "STATE", "CLUSTER", "STORE"];
-      case "bci": return ["ZONE", "STATE", "CLUSTER", "STORE"];
+      case "bci": case "bcit": return ["ZONE", "STATE", "CLUSTER", "STORE"];
       case "cmv": return ["ZONE", "STATE", "CLUSTER", "STORE"];
       case "dti": return ["ZONE", "STATE", "CLUSTER", "STORE"];
       case "miss": return ["ZONE", "STATE", "CLUSTER", "STORE", "SUB CAT"];   // 23-Dec-2026 (user): SUB CAT tab after STORE
@@ -1376,18 +1382,38 @@
       var t = v.tot, day = v.date ? String(v.date).slice(0, 10) : "";
       var frm = day ? (o.per === "TD" ? day : day.slice(0, 8) + "01") : "";
       return done({
-        tiles: [["RAISED", t.T || 0, "n"], ["NBC", t.NBC || 0, "n"], ["WBC", t.WBC || 0, "n"], ["BILLING", t.BIL || 0, "n"],
-                ["WAITING SM/ASM", t.SM || 0, "n"], ["WAITING LP", t.LP || 0, "n"], ["WAITING AUDIT", t.AUD || 0, "n"], ["BARCODE PASTING", t.PAS || 0, "n"],
-                ["WAITING INVENTORY", t.INV || 0, "n"], ["CLOSED", t.CLO || 0, "n"], ["SENT BACK", t.RET || 0, "n"], ["REJECTED", t.REJ || 0, "n"]],
+        tiles: [["RAISED", t.T || 0, "n"], ["NBC", t.NBC || 0, "n"], ["WBC", t.WBC || 0, "n"], ["POS NOT SCAN ARTICLE (BILLING)", t.BIL || 0, "n"],
+                ["TO REVIEW BY SM/ASM", t.SM || 0, "n"], ["TO APPROVE AUDIT", t.AUD || 0, "n"], ["BARCODE PASTING", t.PAS || 0, "n"],
+                ["STOCK UPDATE INVENTORY", t.INV || 0, "n"], ["CLOSED", t.CLO || 0, "n"], ["SENT BACK", t.RET || 0, "n"], ["REJECTED", t.REJ || 0, "n"]],
         ach: dv(t.CLO, t.T),
-        head: ["RAISED", "NBC", "WBC", "BILLING", "WAIT SM/ASM", "WAIT AUDIT", "PASTING", "WAIT INV", "CLOSED", "REJECTED"],
+        head: ["RAISED", "NBC", "WBC", "POS NOT SCAN ARTICLE (BILLING)", "TO REVIEW BY SM/ASM", "TO APPROVE AUDIT", "PASTING", "STOCK UPDATE INVENTORY", "CLOSED", "REJECTED"],
         kinds: ["n", "n", "n", "n", "n", "n", "n", "n", "n", "n"],
         rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.T || 0, q.NBC || 0, q.WBC || 0, q.BIL || 0, q.SM || 0, q.AUD || 0, q.PAS || 0, q.INV || 0, q.CLO || 0, q.REJ || 0]]; })
           .sort(function (a, b) { return b[1][0] - a[1][0]; }),
         page: "/barcode-issue-report?tab=ALL" + (frm ? "&frm=" + frm + "&to=" + day : ""),
         note: (o.per === "TD" ? "TD " + day : "MTD: the 1st of the month to " + day) + ": barcode issue requests raised in the retail app (Barcode Issue module, " +
-              "copied every 2 hours), by the step each is at now - the app's Reports page tiles. NBC = non barcode, WBC = wrong barcode, BILLING = POS not scan article. " +
+              "copied every 2 hours), by the step each is at now - the app's Reports page tiles. NBC = non barcode, WBC = wrong barcode, POS NOT SCAN ARTICLE (BILLING) = billing issues; TO REVIEW BY SM/ASM = waiting for the SM / ASM review, TO APPROVE AUDIT = waiting for Audit approval, STOCK UPDATE INVENTORY = waiting for the inventory stock update. " +
               "ACH % = closed / raised. Active stores only." });
+    });
+  }
+  // 29-Dec-2026 (user): one issue type (NBC / WBC / POS NOT SCAN ARTICLE (BILLING)), the current month = the 1st of this month to today IST
+  // (today's requests included), by the step each is at now; the same as its tab in the Barcode Issue report for those dates
+  function kBciType(o, L, done) {
+    var P = "CM_" + o.t + "_", F = ["T", "SM", "AUD", "PAS", "INV", "CLO", "RET", "REJ"];
+    var pick = function (s) { var r = {}; F.forEach(function (f) { r[f] = n(s[P + f]) || 0; }); return r; };
+    return storeAgg("/api/v1/retail-ops-dashboard/bci", pick, L).then(function (v) {
+      var t = v.tot, now = new Date(Date.now() + 330 * 60000), day = now.toISOString().slice(0, 10), frm = day.slice(0, 8) + "01";
+      return done({
+        tiles: [["RAISED", t.T || 0, "n"], ["TO REVIEW BY SM/ASM", t.SM || 0, "n"], ["TO APPROVE AUDIT", t.AUD || 0, "n"], ["BARCODE PASTING", t.PAS || 0, "n"],
+                ["STOCK UPDATE INVENTORY", t.INV || 0, "n"], ["CLOSED", t.CLO || 0, "n"], ["SENT BACK", t.RET || 0, "n"], ["REJECTED", t.REJ || 0, "n"]],
+        ach: dv(t.CLO, t.T),
+        head: ["RAISED", "TO REVIEW BY SM/ASM", "TO APPROVE AUDIT", "PASTING", "STOCK UPDATE INVENTORY", "CLOSED", "SENT BACK", "REJECTED"],
+        kinds: ["n", "n", "n", "n", "n", "n", "n", "n"],
+        rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.T || 0, q.SM || 0, q.AUD || 0, q.PAS || 0, q.INV || 0, q.CLO || 0, q.RET || 0, q.REJ || 0]]; })
+          .filter(function (r) { return r[1][0] > 0 || L !== "STORE"; }).sort(function (a, b) { return b[1][0] - a[1][0]; }),
+        page: "/barcode-issue-report?tab=" + o.tab + "&frm=" + frm + "&to=" + day,
+        note: "This month, " + frm + " to " + day + " (today included): " + o.lab + " barcode issue requests raised in the retail app (Barcode Issue module, " +
+              "copied every 2 hours), by the step each is at now - the report's " + o.lab + " tab for these dates. ACH % = closed / raised. Active stores only." });
     });
   }
   // 23-Dec-2026 MERCHANDISE ISSUES: the Karma issues that went to B&M SUPPORT (Central > KARMA > All Issues, copy daily ~04:00 IST) by the
@@ -2001,6 +2027,7 @@
     if (o.k === "mclose" || o.k === "score") return kMonth(o, L, done);
     if (o.k === "sdress") return kDressAll(o, L, done);
     if (o.k === "bci") return kBci(o, L, done);
+    if (o.k === "bcit") return kBciType(o, L, done);
     if (o.k === "miss") return kMiss(o, L, done);
     if (o.k === "cmv") return kCmv(o, L, done);
     if (o.k === "dti") return kDti(o, L, done);

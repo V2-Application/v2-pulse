@@ -43,7 +43,9 @@ def test_every_column_of_the_layout_in_the_same_order(monkeypatch):
     got = [c for c in m["cat"]["byId"] if c.startswith("MS_")]
     at = got.index("MS_CT_STK")
     assert got[at - 1] == "MS_GP_SM_MTD" and got[at:at + 5] == CTS and got[at + 5] == "MS_ASP_STK"   # CONTB% after GM-%, as in the DC report
-    assert [c for c in got if c not in CTS] == want and len(want) > 180
+    assert [c for c in got if c not in CTS and "PGRT" not in c] == want and len(want) > 180
+    for k in "VQ":   # PRO GRT right after MSA V02
+        assert got[got.index("MS_MSA_" + k) + 1] == "MS_PGRT_" + k
     dims = {c for c, _l in _ex.detail_dims(m["cat"])}
     assert {c for c, _l in mrst.STORE} <= dims
 
@@ -62,6 +64,21 @@ def test_joins_only_for_the_columns_that_need_them(monkeypatch):
     assert scm.T_SNAP not in ex.src_for(m, ["S_MTD__SALE_V"]) and scm.T_SNAP not in ex.src_for(m, ["MS_STR_L7D"])
     assert "TR_L7D__0001_AVG_STR AS MSH_W_L7D_STR" in ex.src_for(m, ["MS_STR_L7D"])
     assert scm.T_SNAP in ex.src_for(m, ["MS_DEN"])
+
+
+def test_dc_stock_is_joined_by_maj_cat_and_key_and_a_total_counts_it_once(monkeypatch):
+    """29-Dec-2026: every store's row has the company's DC stock; two stores of one maj-cat are not twice the stock."""
+    ex, m = _build(monkeypatch)
+    assert "T_DC_MJ" not in ex.src_for(m, ["MS_MBQ"]) and f"FROM {mrst.DC_NAME} GROUP BY 1, 2) dc" in ex.src_for(m, ["MS_PGRT_Q"])
+    clr = mrst.with_helpers("T", {"MSH_DC_K"}, set(), mrst.exprs(mrst.CLR_NAME, {}), None, mrst.CLR_NAME)
+    assert f"FROM {mrst.DC_NAME}_CLR " in clr and "dc.J_FK = NVL(TRIM(b.NEW_COLOR_CODE::VARCHAR), '')" in clr
+    assert "NULL::FLOAT AS MSH_DC_K" in mrst.with_helpers("T", {"MSH_DC_K"}, set(), mrst.exprs(mrst.PAT_NAME, {}), None, mrst.PAT_NAME)
+    assert all((dc, "*") in mrst.sides(n) for n, dc in mrst.DC_OF.items())   # a fast copy is made again when the DC table is loaded
+    import duckdb
+    sql = mrst.dc_stock("MSA_V")[2].replace("IFF(", "IF(")
+    total = lambda vals: duckdb.sql(f"SELECT {sql} FROM (VALUES {vals}) t(MSH_DC_K, MSH_DC_MSA_V)").fetchall()[0][0]   # noqa: E731
+    assert total("(1::DOUBLE, 500::DOUBLE), (1, 500), (2, 500), (90000, 9000000000), (3, -7), (NULL, NULL)") == 9000000993
+    assert total("(NULL::DOUBLE, NULL::DOUBLE)") is None
 
 
 def test_missing_helper_columns_are_empty():

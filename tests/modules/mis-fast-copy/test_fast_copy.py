@@ -394,6 +394,19 @@ def test_a_page_in_two_steps_is_the_page(grid, order, off):
     assert rows == full.fetchall() and rows[0][-1] == 165
 
 
+@pytest.mark.parametrize("order", ["S, G, V", "Q DESC NULLS LAST, S, G, V"])
+def test_the_count_apart_gives_the_same_page_and_is_kept_for_the_copy(grid, monkeypatch, order):
+    monkeypatch.setattr(fc, "_COUNTS", type(fc._COUNTS)())
+    page = lambda least, off, file, **k: fc._page(grid.cursor(), GQ.format(order, off), [least], {**GSPEC, **k}, file)   # noqa: E731
+    for off in (0, 14, 161):
+        assert page(100, off, "a", count_apart=True) == page(100, off, "a")
+    assert len(fc._COUNTS) == 1
+    n = lambda *a: page(*a, count_apart=True)[1][0][-1]   # noqa: E731
+    grid.execute("DELETE FROM fast_t WHERE S = 'S0'")
+    assert n(100, 7, "a") == 165 and n(100, 0, "b") == 132 and n(100, 0, None) == 132   # another copy: counted again
+    assert n(990, 0, "a") < 165                                                          # other rows asked: counted again
+
+
 def test_shares_of_a_larger_and_a_smaller_whole_in_one_page(grid):
     q = GQ.format("Q DESC, S, G, V", 7).replace("AS P FROM", "AS P, SUM(SUM(Q)) OVER (PARTITION BY S) AS W FROM")
     assert fc._page(grid.cursor(), q, [100], {"page": (["S", "G", "V"], ["S"])})[1] == grid.execute(q, [100]).fetchall()
