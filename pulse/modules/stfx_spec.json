@@ -656,6 +656,87 @@
      "fmt": "text",
      "bg": "#B4C6E7",
      "col": "C052"
+    },
+    {
+     "name": "SUBMITTED BY",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C053"
+    },
+    {
+     "name": "SUBMITTED ON",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C054"
+    },
+    {
+     "name": "CM APPROVED BY",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C055"
+    },
+    {
+     "name": "CM APPROVED ON",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C056"
+    },
+    {
+     "name": "ZM APPROVED BY",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C057"
+    },
+    {
+     "name": "ZM APPROVED ON",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C058"
+    },
+    {
+     "name": "REJECTED LEVEL",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C059"
+    },
+    {
+     "name": "REJECTED BY",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C060"
+    },
+    {
+     "name": "REJECTED ON",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C061"
     }
    ]
   },
@@ -1288,6 +1369,147 @@
      "fmt": "text",
      "bg": "#B4C6E7",
      "col": "C049"
+    },
+    {
+     "name": "APPROVED",
+     "groups": [
+      "ACT STATUS (NO OF FLOORS)"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#C6E0B4",
+     "col": "C050"
+    },
+    {
+     "name": "CM PENDING",
+     "groups": [
+      "ACT STATUS (NO OF FLOORS)"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#C6E0B4",
+     "col": "C051"
+    },
+    {
+     "name": "ZM PENDING",
+     "groups": [
+      "ACT STATUS (NO OF FLOORS)"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#C6E0B4",
+     "col": "C052"
+    },
+    {
+     "name": "REJECTED",
+     "groups": [
+      "ACT STATUS (NO OF FLOORS)"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#C6E0B4",
+     "col": "C053"
+    },
+    {
+     "name": "NOT SUBMITTED",
+     "groups": [
+      "ACT STATUS (NO OF FLOORS)"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#C6E0B4",
+     "col": "C054"
+    },
+    {
+     "name": "TTL FLOORS",
+     "groups": [
+      "ACT STATUS (NO OF FLOORS)"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#C6E0B4",
+     "col": "C055"
+    },
+    {
+     "name": "SUBMITTED BY",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C056"
+    },
+    {
+     "name": "SUBMITTED ON",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C057"
+    },
+    {
+     "name": "CM APPROVED BY",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C058"
+    },
+    {
+     "name": "CM APPROVED ON",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C059"
+    },
+    {
+     "name": "ZM APPROVED BY",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C060"
+    },
+    {
+     "name": "ZM APPROVED ON",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C061"
+    },
+    {
+     "name": "REJECTED LEVEL",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C062"
+    },
+    {
+     "name": "REJECTED BY",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C063"
+    },
+    {
+     "name": "REJECTED ON",
+     "groups": [
+      "APPROVAL TRAIL (RETAIL APP, LATEST SUBMISSION)"
+     ],
+     "fmt": "text",
+     "bg": "#FCE4D6",
+     "col": "C064"
     }
    ]
   }

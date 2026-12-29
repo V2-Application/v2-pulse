@@ -1415,9 +1415,54 @@ except FileNotFoundError:
     PRODX, prodx_router = None, APIRouter()
 
 
+# 29-Dec-2026 (user: "add columns for ACT STATUS approved status wise"), ST FLR FIX DETAILS:
+# - 02-ST_WISE_SUMMARY: ACT STATUS (NO OF FLOORS) = the store's floors per ACT STATUS on 01-ST_FLR_FIX (same report date), TOTAL row = all
+# - both sheets: APPROVAL TRAIL = the retail app's latest ACT submission of the store (who submitted / CM approved / ZM approved /
+#   rejected, and when, IST) from PULSE.V_STFX_ACT_TRAIL (deploy/stfx_act_trail.sql, over RETAIL_HUB.RP_FLR_FIX_ACT_SUB). Shown for the
+#   latest report only (the app keeps no dated copy), blank for a picked past date and until the view is deployed.
+STFX_TRAIL = "V_STFX_ACT_TRAIL"
+STFX_STATUS = ["APPROVED", "CM PENDING", "ZM PENDING", "REJECTED", "NOT SUBMITTED"]
+STFX_TRAIL_COLS = ["SUB_BY", "SUB_ON", "CM_BY", "CM_ON", "ZM_BY", "ZM_ON", "REJ_LEVEL", "REJ_BY", "REJ_ON"]
+STFX_FIRST = {"ST": 50, "FLR": 53}   # first new C-column of each sheet (stfx_spec.json): ST counts C050-C055 then trail C056-, FLR trail C053-
+
+
+class StfxPack(Pack):
+    _TRAIL = {}   # META_SECONDS bucket -> the trail view is there (and granted)
+
+    def _trail_ok(self):
+        b = int(time.time() // META_SECONDS)
+        if b not in StfxPack._TRAIL:
+            names, raw = self._run("trail", "select count(*) N from V2RETAIL.INFORMATION_SCHEMA.VIEWS where TABLE_SCHEMA = 'PULSE'"
+                                   " and TABLE_NAME = '%s'" % STFX_TRAIL, {}, [b], 1, None)
+            StfxPack._TRAIL.clear()
+            StfxPack._TRAIL[b] = bool(raw and raw[0][0])
+        return StfxPack._TRAIL[b]
+
+    def _src(self, s, d):
+        t = Pack._src(self, s, d)
+        key = s["key"].replace("GAP_", "", 1)
+        if key not in STFX_FIRST:
+            return t
+        n = STFX_FIRST[key]
+        sel, joins = [], ""
+        if key == "ST":
+            flr = "%sSTFX_FLR%s" % (DB, "_H" if d else "")
+            cnt = ", ".join("count_if(upper(trim(C052)) = '%s') N%d" % (v, i) for i, v in enumerate(STFX_STATUS))
+            joins += (" left join (select coalesce(upper(trim(C001)), 'TOTAL') K, %s, count(*) NT from %s where nullif(trim(C001), '') is not null"
+                      " and upper(trim(C001)) <> 'TOTAL'%s group by rollup(upper(trim(C001)))) n on n.K = upper(trim(t.C001))"
+                      % (cnt, flr, " and AS_OF = %(asof)s" if d else ""))
+            sel += ["n.N%d C%03d" % (i, n + i) for i in range(len(STFX_STATUS))] + ["n.NT C%03d" % (n + len(STFX_STATUS))]
+            n += len(STFX_STATUS) + 1
+        trail = not d and self._trail_ok()
+        if trail:
+            joins += " left join %s%s tr on tr.ST_CD = upper(trim(t.C001))" % (DB, STFX_TRAIL)
+        sel += ["%s C%03d" % ("tr." + f if trail else "cast(null as varchar)", n + i) for i, f in enumerate(STFX_TRAIL_COLS)]
+        return "(select t.*, %s from %s t%s) t" % (", ".join(sel), t, joins)
+
+
 try:   # ST FLR FIX DETAILS (ST_FLR_FIX DETAIL UPDATED.xlsx layout: 01-ST_FLR_FIX floor wise + 02-ST_WISE_SUMMARY), PULSE.STFX_* built in
     # Snowflake from the retail app's Retail Planning > ST FLR FIX (build_stfx.py, TASK_V2PULSE_STFX), in Retail Planning > PLANNING
-    STFX = Pack("stfx", "/api/v1/st-flr-fix-details", "/st-flr-fix-details", "stfx_spec.json", {"": "/PLANNING/ST FLR FIX DETAILS",
+    STFX = StfxPack("stfx", "/api/v1/st-flr-fix-details", "/st-flr-fix-details", "stfx_spec.json", {"": "/PLANNING/ST FLR FIX DETAILS",
                 "GAP": "/REPORT FORMATS/GAP RPT/ST FLR FIX DETAILS"}, [],
                 "ST FLR FIX Details", tree="custom:retailplanning", owner="RETAIL_OPS", new_folders=True, exclusive=True)   # was Retail Operations > RETAIL PLANNING until 15-Dec-2026
     stfx_router = STFX.router
