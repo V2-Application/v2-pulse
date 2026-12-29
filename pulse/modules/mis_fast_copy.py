@@ -215,7 +215,7 @@ def _current(name):
         return _OPEN[k] if conn else None
 
 
-VIRTUAL = {"V2RETAIL.REPORTING.ST_GRID_REPORT", "V2RETAIL.REPORTING.DC_GRID_REPORT"}   # reports without a table of their own: their versions are those of the tables they read
+VIRTUAL = {"V2RETAIL.REPORTING.ST_GRID_REPORT", "V2RETAIL.REPORTING.ST_MJ_GRID_REPORT", "V2RETAIL.REPORTING.DC_GRID_REPORT"}   # reports without a table of their own: their versions are those of the tables they read
 
 
 REPORTS: dict = {}              # stored table -> [the explorers of the reports on it], see attach()
@@ -373,21 +373,33 @@ def check(ex, name, read, sql, params, wait=0):
 _PAGE = re.compile(r"SELECT \*(, COUNT\(\*\) OVER \(\) AS _N)? FROM \((.+)\)((?: WHERE .+?)?) ORDER BY (.+?) LIMIT (\d+) OFFSET (\d+)", re.S)
 
 
-def _page(c, q, params, spec):
+def _page(c, q, params, spec, file=None):
     """A page of a grouped report in two steps, as (names, rows), or None when the query is not one. First only the rows of the page (DuckDB
     leaves out the columns nobody asked for), then all columns of those rows alone. spec["page"] = (the columns its rows are grouped by,
-    the leading ones that its shares are worked out within): those groups are read whole, so a share is that of the full report."""
+    the leading ones that its shares are worked out within): those groups are read whole, so a share is that of the full report.
+    spec["count_apart"] (29-Dec-2026, ST-MJ-GRID-REPORT: 1.8 crore rows): the count is a query of its own, kept for the next pages of the copy `file`;
+    beside each row it took 2 - 3 times as long."""
     m = _PAGE.fullmatch(q.strip())
     if not m or not spec.get("page") or int(m[5]) > 2000:
         return None
-    grain, part = spec["page"]
+    (grain, part), apart = spec["page"], spec.get("count_apart")
     inner = m[2]
     if (not inner.endswith(" GROUP BY " + ", ".join(grain)) or inner.count(T) != 1 or q.count("?") != len(params)
             or any(not (o + ",").startswith("PARTITION BY " + ", ".join(part) + ",") for o in re.findall(r"OVER \(([^()]*)\)", inner))):
         return None
-    keys = c.execute(f"SELECT {', '.join(grain)}, COUNT(*) OVER () AS _N FROM ({inner}){m[3]} ORDER BY {m[4]} LIMIT {m[5]} OFFSET {m[6]}", params).fetchall()
+    keys = c.execute(f"SELECT {', '.join(grain)}{'' if apart else ', COUNT(*) OVER () AS _N'} FROM ({inner}){m[3]} ORDER BY {m[4]} LIMIT {m[5]} OFFSET {m[6]}", params).fetchall()
     if not keys or any(v is None for k in keys for v in k):
         return None
+    if apart:
+        key = (file, "page", inner, m[3], json.dumps(params, default=str))
+        n = _COUNTS.get(key) if file else None
+        if n is None:
+            n = c.execute(f"SELECT COUNT(*) FROM ({inner}){m[3]}", params).fetchone()
+            with _LOCK:
+                _COUNTS[key] = n
+                while len(_COUNTS) > 500:
+                    _COUNTS.popitem(last=False)
+        keys = [(*k, n[0]) for k in keys]
 
     def among(cols, vals):
         text = lambda v: "'" + str(v).replace("'", "''") + "'"   # noqa: E731
@@ -445,7 +457,7 @@ def _answer(ex, name, read, sql, params):
     try:
         c.execute("SET late_materialization_max_rows=1000")   # find a page's 200 rows first, then read their columns
         c.execute(f"SET TimeZone='{info['tz']}'")             # times as Snowflake's session gives them
-        got = _page(c, q, list(params or []), ex.fast_spec) or _group_page(c, q, list(params or []), info.get("file"))
+        got = _page(c, q, list(params or []), ex.fast_spec, info.get("file")) or _group_page(c, q, list(params or []), info.get("file"))
         if got:
             return got
         c.execute(q, list(params or []))

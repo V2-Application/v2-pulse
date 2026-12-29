@@ -626,7 +626,7 @@ def _tree_xlsx(req, formats):
         vals = r.get("values") or {}
         for j, c in enumerate(cols[1:], start=1):
             k = c.get("key")
-            x = xl.value(k, vals.get(k))
+            x = xl.value(k, vals.get(k), depth == 0 or bool(r.get("nz")))   # nz: the page leaves this row's empty figures empty
             ex_st = xl.row_style(rk, k) if rk else None
             f = xl.cell_format(k, bold=depth == 0, extra=ex_st) if ex_st else cf[k][1 if depth == 0 else 0]
             if x is None:
@@ -2133,6 +2133,12 @@ class Explorer:
                     xl.num_format = lambda k, _x=xl, _nf0=_nf0: ("General" if _x.kinds.get(k) in ("v", "q", "x", "d") and not (_x.f(k).get("num") or {}).get("dec") else _nf0(k))
                     xl.label = lambda k, label: label
                     ws.set_default_row(11.25)
+                # empty figures that stay empty: those over several grids (ST-GRID / DC-GRID, see total_keys), and those an average or a
+                # smallest / largest value is worked out from in the TOTAL rows below
+                gb_ = ex._group_by(req, m["cat"])
+                over = gb_ and any(k not in gb_ and len((req.filters or {}).get(k) or []) != 1 for k in getattr(ex, "total_keys", ()))
+                xl.keep = {fid[j] for j, c in enumerate(seq) if over or (xo.get("totals") and re.match(
+                    r"\s*(AVG|MAX|MIN)\(", str((m["cat"]["byId"].get(c["key"]) or {}).get("sql") or "")))}
                 cfmt = [xl.cell_format(fid[j]) or (xl._fmt({}) if xo.get("excel") else None) for j in range(len(seq))]
                 # a row's own key (as the page builds it) for the admin's cell / row formats
                 grain_i = [idx[g] for g in ex.grain if g in idx]
@@ -2312,7 +2318,7 @@ class Explorer:
                 wb.close()
                 name = "%s_DETAIL_%s.xlsx" % (ex.file_stem, datetime.now(IST).strftime("%Y%m%d_%H%M"))
                 if big:
-                    cols_ = [(idx[c["key"]], j, None if c["kind"] == "d" else xl.factor(fid[j]), (xl.f(fid[j]).get("num") or {}).get("blank"))
+                    cols_ = [(idx[c["key"]], j, None if c["kind"] == "d" else xl.factor(fid[j]), xl.blank(fid[j]))
                              for j, c in enumerate(seq) if c["kind"] != "b"]
                     out = xl_big.stream(buf, cur.fetch_arrow_batches(), cols_, first + 1, per, _xl_num, conn.close)
                     conn = None   # closed when the last row is sent
