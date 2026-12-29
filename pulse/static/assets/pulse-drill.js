@@ -11,7 +11,7 @@
        "rowDims": ["row_no"],                               // optional: which clicked-row fields filter the detail
        "filters": [{"dim": "x", "op": "in", "values": ["A"]}],   // optional: extra fixed filters
        "sort": {"by": "hu_val", "dir": "desc"},             // optional; the user can also click a heading
-       "limit": 5000                                        // optional, 1..5000 (server maximum)
+       "limit": 5000                                        // optional, 1..5000; reports in NO_LIMIT below load every line (dr8)
      }
 
    - Click: the filters are the ones the table itself last used (page filters, slicers, report filters, cross-filter)
@@ -48,6 +48,11 @@
   window.__pulseDrill = true;
 
   var MAX = 5000;
+  // dr8 (29-Dec-2026, request: Anupam): reports whose pop-ups load every line, whatever "limit" the drill block has saved.
+  // FULL_MAX = TABLE_MAX_ROWS of /bi/query (modules/bi.py). Largest list on 29-Dec: DK04 INTRANSIT, 63,585 lines.
+  var FULL_MAX = 100000;
+  var NO_LIMIT = { "05fa15fe-8cd7-4ee0-a1b8-50304c088719": 1 };      // Inventory Summary
+  var CHUNK = 3000;                       // table rows drawn at a time; the rest are added while scrolling
   var cache = {};                         // request body -> {t, data}
   var CACHE_MS = 60000;
 
@@ -276,7 +281,7 @@
       filters.push({ dim: k, op: "in", values: [v] });
     });
     (dr.filters || []).forEach(function (f) { if (f && dimsDef[f.dim]) filters.push(f); });
-    var limit = Math.max(1, Math.min(MAX, Number(dr.limit) || MAX));
+    var limit = NO_LIMIT[reportId()] ? FULL_MAX : Math.max(1, Math.min(MAX, Number(dr.limit) || MAX));
     var body = { dataset: ds.code, dims: qDims, measures: qMeas, filters: filters, limit: limit };
     if (dr.sort && dr.sort.by) body.sort = { by: dr.sort.by, dir: dr.sort.dir === "asc" ? "asc" : "desc" };
 
@@ -391,26 +396,44 @@
           h.push('<th scope="col" data-k="' + esc(m.key) + '"' + (m.dim ? "" : ' class="num"') + ">" + esc(m.label) + arrow + "</th>");
         });
         h.push("</tr></thead><tbody>");
-        var tot = meta.map(function () { return 0; }), show2 = out.length > 3000 ? out.slice(0, 3000) : out;
+        var tot = meta.map(function () { return 0; });
         out.forEach(function (r) { meta.forEach(function (m, j) { if (m.sum) tot[j] += Number(r[m.i]) || 0; }); });
-        shown = show2;
-        var rdKey = dr.rowDetail && dr.rowDetail.key in idx ? idx[dr.rowDetail.key] : -1;
-        show2.forEach(function (r, n) {
-          var can = rdKey >= 0 && r[rdKey] != null && r[rdKey] !== "";
-          h.push("<tr" + (can ? ' data-pdr="1" data-ri="' + n + '" title="Click for this employee\'s details"' : "") + '><td class="num muted">' + (n + 1) + "</td>");
-          meta.forEach(function (m) { h.push("<td" + (m.dim ? "" : ' class="num"') + ">" + esc(fmt(r[m.i], m.format, m.dim ? "dim" : "m")) + "</td>"); });
-          h.push("</tr>");
-        });
+        shown = out; drawn = Math.min(CHUNK, out.length);
+        h.push(rowsHtml(0, drawn));
         if (meta.some(function (m) { return m.sum; })) {
           h.push('<tr class="pdr-tot"><td></td>');
           meta.forEach(function (m, j) { h.push("<td" + (m.dim ? "" : ' class="num"') + ">" + (j === 0 && m.dim ? "Total" : m.sum ? esc(fmt(tot[j], m.format, "m")) : "") + "</td>"); });
           h.push("</tr>");
         }
         h.push("</tbody></table>");
-        if (show2.length < out.length) h.push('<p class="pdr-msg muted">Showing ' + nf0.format(show2.length) + " of " + nf0.format(out.length) + " lines on screen; Download Excel has all of them.</p>");
+        if (drawn < out.length) h.push('<p class="pdr-msg muted pdr-more"></p>');
         bd.innerHTML = h.join("");
+        moreNote();
       }
-      var shown = [], listTitle = null;
+      var shown = [], drawn = 0, listTitle = null;
+      function rowsHtml(from, to) {
+        var h = [], rdKey = dr.rowDetail && dr.rowDetail.key in idx ? idx[dr.rowDetail.key] : -1;
+        for (var n = from; n < to; n++) {
+          var r = shown[n], can = rdKey >= 0 && r[rdKey] != null && r[rdKey] !== "";
+          h.push("<tr" + (can ? ' data-pdr="1" data-ri="' + n + '" title="Click for this employee\'s details"' : "") + '><td class="num muted">' + (n + 1) + "</td>");
+          meta.forEach(function (m) { h.push("<td" + (m.dim ? "" : ' class="num"') + ">" + esc(fmt(r[m.i], m.format, m.dim ? "dim" : "m")) + "</td>"); });
+          h.push("</tr>");
+        }
+        return h.join("");
+      }
+      function moreNote() {
+        var p = bd.querySelector(".pdr-more");
+        if (!p) return;
+        if (drawn >= shown.length) p.remove();
+        else p.textContent = "Showing " + nf0.format(drawn) + " of " + nf0.format(shown.length) + " lines; scroll down for more. Total and Download Excel have all of them.";
+      }
+      bd.addEventListener("scroll", function () {                  // dr8: add the next lines near the end of the list
+        if (!bd.querySelector(".pdr-more") || bd.scrollTop + bd.clientHeight < bd.scrollHeight - 600) return;
+        var to = Math.min(drawn + CHUNK, shown.length), tb = bd.querySelector("tbody"), tr = tb.querySelector("tr.pdr-tot"), html = rowsHtml(drawn, to);
+        if (tr) tr.insertAdjacentHTML("beforebegin", html); else tb.insertAdjacentHTML("beforeend", html);
+        drawn = to;
+        moreNote();
+      });
       function backToList() {
         hd.textContent = listTitle; find.style.display = ""; xl.style.display = "";
         draw();

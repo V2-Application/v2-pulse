@@ -1,18 +1,16 @@
 """HO WAREHOUSE photos (18-Dec-2026, Udit Malik): the PHOTO column of B&M > HO WAREHOUSE reports (dataset
 bm_ho_wh_inventory, view PULSE.V_HO_WH_INVENTORY) shows the article's swatch / body photo.
 
-21-Dec-2026 (user): the photos come from https://articlecreated.v2retail.net/<folder>/<article>.jpg, the folder by
-ARTICLE SERIES: V2-PULSE-FABRIC_ARTICLE / V2-PULSE-ACCESSORIES_ARTICLE / V2-PULSE-BODY_ARTICLE. The server downloads
-the photo (kept REMOTE_HOURS in THUMB_DIR) and sends it, so the page keeps its 96 px previews and its image policy
-(web.py, img-src) needs no new site. When the article is not there, the HO sampling share below is tried as before.
+21-Dec-2026 (user): the photos come from https://articlecreated.v2retail.net/<folder>/<article>.jpg|.jpeg|.png, the
+folder by ARTICLE SERIES: V2-PULSE-FABRIC_ARTICLE / V2-PULSE-ACCESSORIES_ARTICLE / V2-PULSE-BODY_ARTICLE. The server
+downloads the photo (kept REMOTE_HOURS in THUMB_DIR) and sends it, so the page keeps its 96 px previews and its image
+policy (web.py, img-src) needs no new site.
+29-Dec-2026 (user): the website is the only source; the file-share fallback is removed.
 
-The browser cannot open \\\\file\\... from a web page, so the server reads the file and sends it:
     GET /api/v1/ho-warehouse/photo/{kind}/{article}    kind = fab | acc | body, article = digits only
-It tries <article>.jpg / .jpeg / .png, then the same for the generic article (first 10 digits) - the shares hold both
-(FABRIC SWATCH WITH PHOTO: 2111062540001.jpg and 2111002579.jpg). 404 when none is there.
+It tries the article, then the generic article (first 10 digits). 404 when neither is there.
 ?w=96 sends a small JPEG preview instead (made once with Pillow, kept in PULSE_HO_WH_THUMB_DIR or the temp folder).
-Front end: static/assets/pulse-hwphoto.js. The folders can be moved with PULSE_HO_WH_PHOTO_FAB / _ACC / _BODY.
-The account the V2Pulse service runs as needs read access to the shares.
+Front end: static/assets/pulse-hwphoto.js. The site can be moved with PULSE_HO_WH_PHOTO_URL.
 """
 import hashlib
 import os
@@ -32,14 +30,6 @@ from ..web import require
 router = APIRouter(prefix="/api/v1/ho-warehouse")
 VIEW = require("reports.view")
 
-ROOTS = {
-    "fab": os.environ.get("PULSE_HO_WH_PHOTO_FAB")
-    or r"\\file\0-V2\04-DEPARTMENT\19-PRODUCTION\11-MY-FOLDER\11-ARUN\HO SAMPLING\FABRIC SWATCH WITH PHOTO",
-    "acc": os.environ.get("PULSE_HO_WH_PHOTO_ACC")
-    or r"\\file\0-V2\04-DEPARTMENT\19-PRODUCTION\11-MY-FOLDER\11-ARUN\HO SAMPLING\ACC SWATCHES WITH PHOTO",
-    "body": os.environ.get("PULSE_HO_WH_PHOTO_BODY")
-    or r"\\file\0-V2\04-DEPARTMENT\29 -PRODUCT DEVELOPMENT\13-PROJECT-TRACKER\06- BODY CREATION\BODY MASTER PICS",
-}
 TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
 ART_RE = re.compile(r"^\d{10,18}$")   # digits only: nothing else ever reaches the path
 PREVIEW_SIZES = {96, 480}             # ?w= values allowed (pulse-hwphoto.js: 96 = thumbnail, 480 = hover preview)
@@ -60,41 +50,33 @@ def fetch_remote(kind: str, article: str):
     folder = REMOTE_DIRS.get(kind)
     if not folder or not ART_RE.match(article):
         return None
+    # 29-Dec-2026: every TYPES extension, not only .jpg - all the ACC photos on the site are .jpeg
+    tries = []
     for name in dict.fromkeys([article, article[:10]]):
-        url = "%s/%s/%s.jpg" % (REMOTE_BASE, folder, name)
-        out = os.path.join(THUMB_DIR, "remote", hashlib.sha1(url.encode()).hexdigest() + ".jpg")
+        for ext in TYPES:
+            url = "%s/%s/%s%s" % (REMOTE_BASE, folder, name, ext)
+            tries.append((url, os.path.join(THUMB_DIR, "remote", hashlib.sha1(url.encode()).hexdigest() + ext)))
+    for _, out in tries:                     # a fresh copy under any name first: no request at all
         if os.path.isfile(out) and os.path.getmtime(out) > time.time() - REMOTE_HOURS * 3600:
             return out
+    for url, out in tries:
         if _miss.get(url, 0) > time.time():
             continue
         try:
             r = _client.get(url)
-        except httpx.HTTPError:
-            r = None
-        if r is not None and r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
+        except httpx.HTTPError:              # site down: do not wait for the timeout once per name and extension
+            _miss.update((u, time.time() + MISS_SECONDS) for u, _ in tries)
+            break
+        if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
             os.makedirs(os.path.dirname(out), exist_ok=True)
             tmp = out + ".%d.tmp" % os.getpid()
             with open(tmp, "wb") as f:
                 f.write(r.content)
             os.replace(tmp, out)
             return out
-        if os.path.isfile(out):              # site down or photo gone: the last copy is better than nothing
-            return out
         _miss[url] = time.time() + MISS_SECONDS
-    return None
-
-
-def find_photo(kind: str, article: str):
-    """The photo file of an article in its share, or None."""
-    root = ROOTS.get(kind)
-    if not root or not ART_RE.match(article):
-        return None
-    for name in dict.fromkeys([article, article[:10]]):
-        for ext in TYPES:
-            p = os.path.join(root, name + ext)
-            if os.path.isfile(p):
-                return p
-    return None
+    # site down or photo gone: the last copy is better than nothing
+    return next((out for _, out in tries if os.path.isfile(out)), None)
 
 
 def preview(src: str, w: int) -> str:
@@ -117,9 +99,9 @@ def preview(src: str, w: int) -> str:
 @router.get("/photo/{kind}/{article}")
 def photo(kind: str, article: str, w: int | None = Query(None), ctx: Ctx = Depends(VIEW)):
     """The photo; with ?w= (one of PREVIEW_SIZES) a small JPEG preview of it instead."""
-    if kind not in ROOTS or not ART_RE.match(article):
+    if kind not in REMOTE_DIRS or not ART_RE.match(article):
         raise HTTPException(404, "No such photo.")
-    p = fetch_remote(kind, article) or find_photo(kind, article)
+    p = fetch_remote(kind, article)
     if not p:
         raise HTTPException(404, "No photo for this article.")
     headers = {"Cache-Control": "private, max-age=3600"}
