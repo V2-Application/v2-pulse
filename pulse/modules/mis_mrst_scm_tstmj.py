@@ -14,29 +14,32 @@ T_ST_MJ_FAB_MVGR1 / _MVGR2 ("ST-MJ-FAB-MAIN-MVGR1 / 2 report as well") one per s
 T_ST_MJ_FIT ("ST_MJ_FIT report as well") one per store x maj-cat x fit,
 T_ST_MJ_MRP ("ST_MJ_MRP report as well") one per store x maj-cat x MRP and
 T_ST_MJ_WEAVE_01 / _02 ("ST-MJ-WEAVE1 / 2 report as well") one per store x maj-cat x weave; these three have no budget and auto columns, those are split too.
+T_ST_MJ_MERGE_VND (28-Dec-2026) one per store x maj-cat x vendor. T_ST_MJ_PATTERN lacks the TR_ columns: only mis_st_grid reads it.
 Sale, stock, budget, auto sale, auto qty, STR, PSF and area are its own, by segment / colour. A figure
 that exists only by maj-cat (gondolas, model fixtures, allocation, last year's days ...) is SPLIT over the maj-cat's
 segments / colours, so that it adds up to the maj-cat: by the segments' share of the budget display (plan figures), of the auto qty (auto fixtures),
 of the 0001 stock (stock figures) or of the LYSP month sale (last year's sale). Those columns say so in their tip.
-Only these ten tables' explorers are changed (mis_sf_table._build). To undo: remove the spec() / attach() lines there and this file.
+Only these eleven tables' explorers are changed (mis_sf_table._build). To undo: remove the spec() / attach() lines there and this file.
 """
 import datetime
 import re
 import threading
 
+from . import mis_fast_copy as fast
 from . import mis_mrst_scm as scm
 
 NAME = "V2RETAIL.REPORTING.T_ST_MJ"
 STORE = [("ZONE", "Zone"), ("REG", "Region"), ("STATE", "State"), ("RDC_CD", "RDC"), ("AREA", "Area"), ("OLD_NEW", "Old / new store")]
-SEG_NAME, CLR_NAME, SZ_NAME, FAB_NAME, FAB2_NAME, FIT_NAME, MRP_NAME, WEAVE_NAME, WEAVE2_NAME = (
-    f"{NAME}_{t}" for t in ("RNG_SEG", "CLR", "SZ", "FAB_MVGR1", "FAB_MVGR2", "FIT", "MRP", "WEAVE_01", "WEAVE_02"))
+SEG_NAME, CLR_NAME, SZ_NAME, FAB_NAME, FAB2_NAME, FIT_NAME, MRP_NAME, WEAVE_NAME, WEAVE2_NAME, VND_NAME, PAT_NAME = (
+    f"{NAME}_{t}" for t in ("RNG_SEG", "CLR", "SZ", "FAB_MVGR1", "FAB_MVGR2", "FIT", "MRP", "WEAVE_01", "WEAVE_02", "MERGE_VND", "PATTERN"))
 # the tables finer than store x maj-cat: (their extra key, its word, the tag in the B_ budget columns, the tag in the I_ auto columns;
 # None = the table has no budget / auto columns: the maj-cat's are split by the MTD sale qty)
 FINE = {SEG_NAME: ("REG_SEG", "range segment", "RNG_SEG", "SEG"), CLR_NAME: ("NEW_COLOR_CODE", "colour", "CLR", "CLR"),
         SZ_NAME: ("NEW_SIZE_DESC", "size", "SZ", "SZ"), FAB_NAME: ("M_FAB_MAIN_MVGR_1", "fabric", "MVGR1", "YRN"),
         FAB2_NAME: ("M_FAB_MAIN_MVGR_2", "fabric (MVGR-2)", "MVGR2", "WVE"),
         FIT_NAME: ("M_FIT", "fit", "FIT", "FIT"), MRP_NAME: ("MRP", "MRP", None, None),
-        WEAVE_NAME: ("M_WEAVE_01", "weave", None, None), WEAVE2_NAME: ("M_WEAVE_02", "weave (WEAVE-2)", None, None)}
+        WEAVE_NAME: ("M_WEAVE_01", "weave", None, None), WEAVE2_NAME: ("M_WEAVE_02", "weave (WEAVE-2)", None, None),
+        VND_NAME: ("MERGE_VENDOR_CODE", "vendor", "VND", "VND"), PAT_NAME: ("M_PATTERN", "pattern", None, None)}
 FINE_NEED = {"ST_CD", "MAJ_CAT", "SNAPSHOT_DATE", "S_MTD__SALE_V", "K_0001__STOCK_Q", "S_LYSP_MONTH__SALE_V", "TR_TD__TTL_AREA", "TR_TD__AVG_GP_PSF"}
 NEED = {"ST_CD", "MAJ_CAT", "SNAPSHOT_DATE", "S_MTD__SALE_V", "K_0001__STOCK_Q", "TR_L7D__TTL_AREA", "TR_TD__AVG_GP_PSF"}
 _WINS = ("TD", "L7D", "L30D", "MTD")
@@ -297,5 +300,12 @@ def attach(ex, read, name=NAME):
         base = inner_src(ready, keys)
         return with_helpers(base, set().union(*(need[k] for k in shown)), st["snap"], st["ex"], st["day"], name) if shown else base
 
-    ex.meta_fn, ex.source, ex._src_keys = meta, source, True
+    def wide(src):
+        """For the fast copy: `src` with every helper worked out, so that no report has to (see mis_fast_copy)."""
+        meta(True)   # of the table as it is now
+        hs = set().union(*need.values()) if need else set()
+        return with_helpers(src, hs, st["snap"], st["ex"], st["day"], name), hs, set()
+
+    ex.copy_wide = wide
+    ex.meta_fn, ex.source, ex._src_keys = meta, fast.noted(ex, source, inner_src, need), True
     ex.row_source = None   # a row needs the helper columns too: its FROM is source(ready, keys)

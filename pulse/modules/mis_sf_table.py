@@ -25,8 +25,10 @@ from ..iam.context import Ctx
 from ..web import require
 from . import mis_explorer_engine as eng
 from . import mis_fast_copy as fast
+from . import mis_dc_grid as dcgrid
 from . import mis_mrdc_mj as mrdc
 from . import mis_mrst_scm_tstmj as mrst
+from . import mis_st_grid as stgrid
 from . import mis_ref_tables as ref_tr
 from .mis_var_explorer import NOW_IST
 
@@ -82,10 +84,14 @@ def registered(refresh=False) -> dict:
         return val
 
 
+STACKED = {stgrid.NAME: stgrid, dcgrid.NAME: dcgrid}   # 28-Dec-2026: ST-GRID-REPORT and DC-GRID-REPORT, reports of several tables
+OWN = {n: {"type": "Report", "added_at": ""} for n in STACKED}
+
+
 def as_presets() -> dict:
     """The added objects in the shape of mis_preset_library._all_presets: {(api, owner, name): {...}}."""
     out = {}
-    for n, o in registered().items():
+    for n, o in {**OWN, **registered()}.items():
         out[(SF_API, SF_OWNER, n)] = {"api": SF_API, "owner": SF_OWNER, "owner_name": "Snowflake " + (o["type"] or "table").lower(),
                                       "name": n, "saved_at": o["added_at"], "report": "Snowflake table / view", "page": page_of(n),
                                       "x_api": x_prefix(n)}
@@ -518,10 +524,10 @@ def _build(name: str, raw: tuple | None = None):
             more += [ref_tr.DC_MJ_GEN_CLR_TR.table, ref_tr.DC_MJ_TR.table]
         if scm:   # 26-Dec-2026: the store fields of T_ST_MJ and its nine finer tables
             main = mrst.with_store(main, scm)
-            sides = mrst.sides(name)   # and the small tables the layout's columns are joined from
-            more += [t for t, _c in sides]
-            ex.fast_spec["sides"] = sides
+            more += [t for t, _c in mrst.sides(name)]   # and the tables the layout's columns are worked out from
         ex.fast_spec.update(joined=added, main=f"SELECT * FROM {main}", more=more)
+    if mrdc.spec(name, cat_base["cols"]):   # 28-Dec-2026: the DC layout's columns are worked out in the copy too
+        ex.fast_spec.update(more=[*(ex.fast_spec.get("more") or []), *mrdc.copy_tables(name)], plan=mrdc.PLAN_TABLES)
     if co:
         ex.read = fast.reader(ex, name, lambda sql, params=None: _read(_lighten(sql, joined, plain_src), params))
     else:
@@ -559,6 +565,11 @@ def explorer(key: str, must=True):
         if must:
             raise
         return None
+    if name in STACKED:   # no table of its own: reads its tables' columns itself
+        with _XL:
+            if name not in _EX:
+                _EX[name] = STACKED[name].build(_read, _connect, _safe, x_prefix(name), _cfg_table(name))
+            return _EX[name]
     ex = _EX.get(name)
     if ex is not None and time.time() - _CHK.get(name, 0.0) < COL_CHECK_S:
         return ex
@@ -588,7 +599,7 @@ def explorer(key: str, must=True):
 
 def ensure_all():
     """Every added object's explorer in this process (the preset library lists their saved presets)."""
-    for n in list(registered()):
+    for n in [*registered(), *STACKED]:
         try:
             explorer(n, must=False)
         except Exception:   # noqa: BLE001 - a dropped table must not break the library
@@ -618,7 +629,7 @@ def _warm_once():
     except Exception as e:   # noqa: BLE001 - a warm-up never breaks the pages
         print(f"sf-table warm-up: {str(e)[:200]}", flush=True)
         return
-    for n in list(registered()):
+    for n in [*registered(), *OWN]:
         try:
             ex = explorer(n, must=False)
             if ex:
@@ -627,6 +638,8 @@ def _warm_once():
                 fast.prime(ex, n, _read)
         except Exception as e:   # noqa: BLE001 - a dropped table must not stop the others
             print(f"sf-table warm-up {n}: {str(e)[:200]}", flush=True)
+    for n, exs in fast.reports().items():
+        fast.prime(exs[0], n, _read)
 
 
 def mount(app):

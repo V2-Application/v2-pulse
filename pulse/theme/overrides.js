@@ -238,6 +238,8 @@
   // plain column layout.
   var R = "/reports/dynamic/";
   var GAP_PAIRS = [[R + "5fd00900-de12-4ded-bcaf-ee542e6af25b", R + "c7f83058-5390-46b8-9bbb-3ade15209f79"],   // VND-PUR GST INPUT GAP -> 02-VND-PUR-DATE-WISE-INV-WISE-GST-INPUT (COMMERCIAL)
+                   // 28-Dec-2026 (user: "Vendor STO Purchase Gaps ... have this infront of the sto gap report"), COMMERCIAL
+                   [R + "cff1068b-4e59-451a-a547-6decb5ab785e", R + "b68488ea-c347-4f2d-8238-eed9b896ea9b"],   // STO-PUR GST INPUT GAP -> 05-STO-PUR-INV-WISE-GST-INPUT
                    // 23-Dec-2026 (user: "pair the head cashier gap reports too"), Finance > REVENUE: the head cashier gaps beside
                    // the report they are cut from, and each GAPS ONLY copy beside its full report
                    [R + "49193b24-a6f7-407d-a2e0-28785d0e2a73", R + "60e0b879-c57a-41c6-987b-4013d5a7d79e"],   // AMT REC FROM CASHIER NOT POSTED -> 1.1-HEAD CASHIER
@@ -248,7 +250,17 @@
                    [R + "5975aa64-5f1f-4c6a-b83d-d3a310ea74bd", R + "4a38b001-7671-4fdf-8279-d157ed503ff5"],   // CASH SALES NOT POSTED -> 1.2-CASHIER WISE-CASH-RPT
                    [R + "f072b675-780e-4dbe-930d-92d1d820905b", R + "a73d5d6f-0c75-42e1-b0ca-ff6416122bb4"],   // 1.5-ST-WISE-MOP-WISE-RPT - GAPS ONLY -> 1.5
                    [R + "06a53ea8-feb9-4627-8bcd-e2d26474ce08", R + "e58f4eb1-9083-4333-abb2-95d75ed8d4ef"],   // 3.1-AXAPTA VS SAP-SALE-RPT - GAPS ONLY -> 3.1
-                   [R + "9d6425a2-8e50-4870-9bcb-faa917464c83", R + "bd429392-d7f3-40de-92f2-c6670dd1de68"]];  // 3.2-MOP VS SAP-SALE-RPT - GAPS ONLY -> 3.2
+                   [R + "9d6425a2-8e50-4870-9bcb-faa917464c83", R + "bd429392-d7f3-40de-92f2-c6670dd1de68"],   // 3.2-MOP VS SAP-SALE-RPT - GAPS ONLY -> 3.2
+                   // 28-Dec-2026 (user: "have the brs gap report against the brs ..."), Finance > REVENUE: each bank's 4 BRS
+                   // gap reports beside its BANK RECONCILIATION STATEMENT
+                   [R + "6ef0be2c-4ae2-4505-afc1-4fb2aceb5b08", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S1 -> BRS BOM-7601
+                   [R + "5c8c0ccb-219a-40b7-a514-a7a0f849f6af", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S2 -> BRS BOM-7601
+                   [R + "1b7b2f76-8773-490c-9adb-a3837a44e40c", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S3 -> BRS BOM-7601
+                   [R + "3e720e77-18a6-4349-b9a2-7e6ae947c375", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S4 -> BRS BOM-7601
+                   [R + "25c2ac76-8f14-4eb7-9c10-7c8e02b78293", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"],   // BRS PNB-0252 GAP S1 -> BRS PNB-0252
+                   [R + "224253ad-0fef-46fe-9ce1-bbf03bd46d66", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"],   // BRS PNB-0252 GAP S2 -> BRS PNB-0252
+                   [R + "53c7a718-c9cd-44d3-874d-e4e51f46b113", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"],   // BRS PNB-0252 GAP S3 -> BRS PNB-0252
+                   [R + "d04b2a61-c974-4843-b8ed-21fdbdb4d620", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"]];  // BRS PNB-0252 GAP S4 -> BRS PNB-0252
   // The plain layout as rows when a GAP_PAIRS gap report and its report are both in view: every column keeps its order
   // packed from the top, a paired gap item moves to its report's row (several stack there) and the other items of its
   // column fill the rows whose cell is still empty. Returns per column one list of items per row, or null when no pair
@@ -2252,8 +2264,9 @@
    cells (image URL on Cloudflare R2) show a short "HL" link; click opens the article photo in a new tab.
    Source: C:\Users\anand.singh\fabric_master\fabric_hl_addon.js */
 (function () {
-  var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final|mdm-rsa-all|mdm-rsa-all-gap|mdm-rsa-atr-all|mdm-rsa-gm|mdm-rsa-gm-gap|mdm-rsa-gm-atr)(\/|$)/, queued = false;
+  var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-fabric-article-master-old|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final|mdm-rsa-all|mdm-rsa-all-gap|mdm-rsa-atr-all|mdm-rsa-gm|mdm-rsa-gm-gap|mdm-rsa-gm-atr)(\/|$)/, queued = false;
   var FOCUS = /^\/masters\/view\/(mdm-focus-(bm|sf|final)|mdm-rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr))(\/|$)/;   // FOCUSED MENU: the photo column is titled just "HL"
+  var VARHL = /^\/masters\/view\/mdm-pog-cmp-art-(stch|vadd|facc)(-old)?(\/|$)/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): HL = photo of the VARIANT article; no variant = generic; a link on fabric-accessory.v2retail.net already points to the picture that exists, so it is kept
   function on() { return RX.test(location.pathname); }
   function css() {
     if (document.getElementById("fhl-css")) return;
@@ -2273,11 +2286,14 @@
       for (var r0 = 0; r0 < hr.length && ix < 0; r0++)
         for (var j0 = 0; j0 < hr[r0].cells.length; j0++)
           if (/photo\s*hl/i.test(hr[r0].cells[j0].textContent || "") || (FOCUS.test(location.pathname) && /^HL\b/.test((hr[r0].cells[j0].textContent || "").trim()))) { ix = j0; break; }
+      var iv = -1, hv = VARHL.test(location.pathname) && hr.length ? hr[hr.length - 1].cells : [];
+      for (var j2 = 0; j2 < hv.length; j2++) if (/^VAR[ _-]*ART/i.test((hv[j2].textContent || "").trim())) iv = j2;
       var rows = tb.tBodies[0] ? tb.tBodies[0].rows : [];
       for (var r = 0; r < rows.length; r++) {
-        var cells = rows[r].cells;
+        var cells = rows[r].cells, va = iv >= 0 && cells[iv] ? (cells[iv].textContent || "").trim() : "";
         for (var j = 0; j < cells.length; j++) {
           var u = j === ix ? (cells[j].textContent || "").trim() : "";
+          if (u && /^\d{10,}$/.test(va) && u.indexOf("//fabric-accessory.") < 0) u = u.replace(/[^\/]+\.jpg$/i, va + ".jpg");
           var ok = /^https?:\/\//i.test(u);
           if (ok) { if (cells[j].getAttribute("data-fhl") !== u) { cells[j].setAttribute("data-fhl", u); cells[j].title = "Open photo"; } }
           else if (cells[j].hasAttribute("data-fhl")) cells[j].removeAttribute("data-fhl");
@@ -5045,10 +5061,14 @@
   var NOM = ["mdm-nominated-article", "mdm-nom-art-gap", APM];   // NOMINATED ARTICLE REPORT + GAP REPORT (23-Dec user): MENS / LADIES / KIDS on its DIVISION column, no GM
   var GRD = /^bm-grid-(raw|compile|m-.+)$/;   // MJ TO ALL GRID masters + COMPILE MJ GRID (24-Dec user): MENS / LADIES / KIDS = DIVISION, GM = SEG GM (all GM divisions)
   var PRD = "bm-product-app";   // LOB TO MJ > APP PRODUCT MASTER (24-Dec user): MENS / LADIES / KIDS = DIV
+  var CMP = /^mdm-pog-cmp-art-(stch|vadd|facc)(-old)?$/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): NEW = MCs of today's SAP MC master, OLD = articles on the old MCs; one master each
+  var FABR = /^mdm-fabric-article-master(-old)?$/;   // FABRIC ARTICLE MASTER (28-Dec user): NEW = portal articles, OLD = every other SAP article 21110*; both open latest first
+  function isCmp(c) { return CMP.test(c || "") || FABR.test(c || ""); }
   var TABS = ["MENS", "LADIES", "KIDS", "GM"], queued = false, seen = null;
-  function code() { var m = /^\/masters\/view\/([a-z0-9-]+)\/?$/.exec(location.pathname); return m && (GRD.test(m[1]) || m[1] === PRD || APP.indexOf(m[1]) >= 0 || GM.indexOf(m[1]) >= 0 || NOM.indexOf(m[1]) >= 0) ? m[1] : null; }
+  function code() { var m = /^\/masters\/view\/([a-z0-9-]+)\/?$/.exec(location.pathname); return m && (GRD.test(m[1]) || isCmp(m[1]) || m[1] === PRD || APP.indexOf(m[1]) >= 0 || GM.indexOf(m[1]) >= 0 || NOM.indexOf(m[1]) >= 0) ? m[1] : null; }
   function filters() { try { var a = JSON.parse(new URLSearchParams(location.search).get("f") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function current(c) {   // null = no single tab (all divisions)
+    if (isCmp(c)) return /-old$/.test(c) ? "OLD" : "NEW";
     if (GM.indexOf(c) >= 0) return "GM";
     if (GRD.test(c)) {
       var one = function (col) { var g = filters().filter(function (x) { return x.col === col; }), w = g.length === 1 && (g[0].op === "eq" || g[0].op === "in") ? [].concat(g[0].value) : []; return w.length === 1 ? w[0] : null; };
@@ -5066,6 +5086,11 @@
     return TABS.indexOf(v) >= 0 ? v : null;
   }
   function url(c, v) {
+    if (FABR.test(c)) return "/masters/view/mdm-fabric-article-master" + (v === "OLD" ? "-old?sort=ARTICLE_DATE" : "?sort=APPROVED_AT") + "&dir=desc";   // division / MJ names differ, so filters start fresh
+    if (isCmp(c)) {   // same columns in both; only the SUB DIV pick is common, MJ-CAT / MC differ
+      var cf = filters().filter(function (x) { return x.col === "SUB_DIV"; });
+      return "/masters/view/" + c.replace(/-old$/, "") + (v === "OLD" ? "-old" : "") + (cf.length ? "?f=" + encodeURIComponent(JSON.stringify(cf)) : "");
+    }
     if (c === PRD) {
       var pq = new URLSearchParams(location.search), pf = filters().filter(function (x) { return ["DIV", "SUB_DIV", "MAJ_CAT_CD", "MAJ_CAT_NM"].indexOf(x.col) < 0; });
       pf.push({ col: "DIV", op: "eq", value: v });
@@ -5104,12 +5129,12 @@
     document.head.appendChild(st);
   }
   function latestFirst(c) {   // true = address changed, the page reloads the rows
-    if (!c || NOM.indexOf(c) >= 0 || GRD.test(c) || c === PRD) { seen = null; return false; }
+    if (!c || NOM.indexOf(c) >= 0 || GRD.test(c) || (isCmp(c) && !FABR.test(c)) || c === PRD) { seen = null; return false; }
     var first = !seen, p = new URLSearchParams(location.search), s = p.get("sort"), tab = p.get("tab");
     if (tab && tab !== "data") return false;
     seen = c;
     if (s && !(first && p.get("dir") === "desc" && (s === "DIV" || s === "OPEN_DT"))) return false;
-    p.set("sort", "ART_CRTN_DT"); p.set("dir", "desc");
+    p.set("sort", !FABR.test(c) ? "ART_CRTN_DT" : /-old$/.test(c) ? "ARTICLE_DATE" : "APPROVED_AT"); p.set("dir", "desc");
     history.replaceState(history.state, "", location.pathname + "?" + p.toString() + location.hash);
     window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
     return true;
@@ -5126,12 +5151,12 @@
     var mtf = old && old.querySelector(".mtf");   // TIME / PRODUCT HIERARCHY (section 16) moves into the new row
     if (old) old.remove();
     var d = document.createElement("div"), cur = current(c);
-    d.className = "rsatab"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", "Division");
+    d.className = "rsatab"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", isCmp(c) ? "New / old articles" : "Division");
     var nom = NOM.indexOf(c) >= 0;
-    TABS.forEach(function (v) {
+    (isCmp(c) ? ["NEW", "OLD"] : TABS).forEach(function (v) {
       if ((nom || c === PRD) && v === "GM") return;
       var a = document.createElement("a");
-      a.href = url(c, v); a.textContent = v; a.title = GRD.test(c) ? v + " - major category grid" : c === PRD ? v + " - product master" : c === APM ? v + " - apparel articles" : nom ? v + " - nominated articles" : v + (v === "KIDS" ? " - variant articles" : " - generic articles"); a.setAttribute("data-rsatab", v);
+      a.href = url(c, v); a.textContent = v; a.title = FABR.test(c) ? (v === "OLD" ? "Other SAP fabric articles starting with 21110" : "Fabric articles created on the portal") : isCmp(c) ? (v === "OLD" ? "Articles on the old MCs" : "Articles on the new MCs") : GRD.test(c) ? v + " - major category grid" : c === PRD ? v + " - product master" : c === APM ? v + " - apparel articles" : nom ? v + " - nominated articles" : v + (v === "KIDS" ? " - variant articles" : " - generic articles"); a.setAttribute("data-rsatab", v);
       if (cur === v) a.setAttribute("aria-current", "true");
       d.appendChild(a);
     });
@@ -5361,6 +5386,24 @@
   "use strict";
   var PAGE = "/reports/dynamic/5ee99011-08bc-4fef-9d56-8f017c30cbe3", queued = false;
   var GREY = { "TTL INFLOW": 1, "TTL OUTFLOW": 1, "INFLOW": 1, "OUTFLOW": 1, "TTL BAL": 1, "BUSINESS EXPENSES": 1, "Closing Balance (A+E)": 1 };
+  // 28-Dec-2026, user: "zero row logic" - a row whose figures are all 0 / blank is hidden in the Particulars tables (also for a date
+  // range and for inter-bank rows that net to 0). The total rows always stay.
+  var STAY = { "TTL CLOSING BALANCE": 1, "Sales": 1 };
+  function textCols(t) {   // number of leading text columns (#, Particulars, GL no, GL name); 0 = not a Particulars table
+    var n = 0, part = false;
+    [].forEach.call(t.tHead ? t.tHead.querySelectorAll("th") : [], function (c) {
+      var s = c.textContent.trim();
+      if (/^Particulars/.test(s)) part = true;
+      if (/^(Particulars|GL no|GL name)/.test(s)) n = Math.max(n, c.cellIndex + 1);
+    });
+    return part ? n : 0;
+  }
+  function zeroRow(tr, n) {
+    if (!n || tr.cells.length <= n) return false;
+    for (var i = 0; i < n; i++) { var s = tr.cells[i].textContent.trim(); if (GREY[s] || STAY[s]) return false; }
+    for (i = n; i < tr.cells.length; i++) if (!/^[\s\u2014\u2013\u2212+()-]*(0+([.,]0+)*)?[\s)]*$/.test(tr.cells[i].textContent)) return false;
+    return true;
+  }
   function mark() {
     queued = false;
     if (location.pathname !== PAGE) return;
@@ -5371,8 +5414,16 @@
         "table.data.xl thead[data-cfblue] th{background:#1f4e9e !important;color:#fff !important}" +   // user: "Particulars row in blue color"
         "table.data.xl thead[data-cfblue] th div,table.data.xl thead[data-cfblue] th input,table.data.xl thead[data-cfblue] th select{color:var(--text)}" +
         "table.data.xl thead[data-cfblue] th>button[title^='Filter ']{color:#c9d8f0 !important}";
+      st.textContent += "table.data.xl tbody tr[data-cfzero]{display:none}";
       document.head.appendChild(st);
     }
+    document.querySelectorAll("table.data.xl").forEach(function (t) {
+      var n = textCols(t);
+      t.querySelectorAll("tbody tr").forEach(function (tr) {
+        var z = zeroRow(tr, n);
+        if (z !== tr.hasAttribute("data-cfzero")) { if (z) tr.setAttribute("data-cfzero", ""); else tr.removeAttribute("data-cfzero"); }
+      });
+    });
     document.querySelectorAll("table.data.xl thead").forEach(function (h) {
       var yes = [].some.call(h.querySelectorAll("th"), function (c) { return /^Particulars/.test(c.textContent.trim()); });
       if (yes !== h.hasAttribute("data-cfblue")) { if (yes) h.setAttribute("data-cfblue", ""); else h.removeAttribute("data-cfblue"); }
@@ -5387,6 +5438,26 @@
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   window.addEventListener("popstate", schedule);
   schedule();
+})();
+
+// Cash flow - all banks (29-Dec-2026, user: "Bill Month - Expenses for the month"): the OUTFLOW DETAIL column "Bill month" (dim exp_month
+// of dataset fin_cash_flow_all) reads "Expenses for the month". The label is changed in the answers this dashboard loads, so the heading,
+// its filter and the Excel download agree; the dataset itself keeps its label.
+(function () {
+  "use strict";
+  var PAGE = "/reports/dynamic/5ee99011-08bc-4fef-9d56-8f017c30cbe3", of = window.fetch;
+  var RX = /\/api\/v1\/bi\/(query|datasets\/fin_cash_flow_all)(\?|$)/, LABEL = /("label"\s*:\s*)"Bill month"/g;
+  if (of) window.fetch = function (input) {
+    var p = of.apply(this, arguments), u = typeof input === "string" ? input : String((input && input.url) || input || "");
+    if (location.pathname.replace(/\/$/, "") !== PAGE || !RX.test(u)) return p;
+    return p.then(function (r) {
+      if (!r.ok) return r;
+      return r.clone().text().then(function (t) {
+        var n = t.replace(LABEL, '$1"Expenses for the month"');
+        return n === t ? r : new Response(n, { status: r.status, statusText: r.statusText, headers: r.headers });
+      }, function () { return r; });   // unreadable: the page gets the answer as it came
+    });
+  };
 })();
 
 /* 25. MJ TO ALL GRID - ARTICLE column (2026-12-24, user, MDM): last column of every grid master (bm-grid-m-* | -raw | -compile). A click opens the
@@ -5621,4 +5692,82 @@
     p.then(function (r) { return r.clone().text(); }).then(done, done);
     return p;
   };
+})();
+
+/* 28. BODY MJ TO ALL GRID - HYPERLINK column (2026-12-29, user, MDM): "HL" opens the picture of the grid value on the same page.
+   Pictures: master cmp-body-grid-pic (one row per FAT_GRID + CHILD_GRID, JPEG as base64), loaded only on click. Only this report. */
+(function () {
+  var RX = /^\/masters\/view\/cmp-body-mj-grid(\/|$)/, queued = false, asked = 0;
+  function on() { return RX.test(location.pathname); }
+  /* A column list remembered in the browser before HYPERLINK existed keeps the new column hidden: add it once (the viewer can still hide it later). */
+  try {
+    var CK = "pulse.master.cols.cmp-body-mj-grid", DK = "bgp.col.added", sv = localStorage.getItem(DK) ? null : JSON.parse(localStorage.getItem(CK) || "null");
+    if (Array.isArray(sv) && sv.indexOf("HYPERLINK") < 0) { var at = sv.indexOf("GRID_ATT"); sv.splice(at < 0 ? sv.length : at + 1, 0, "HYPERLINK"); localStorage.setItem(CK, JSON.stringify(sv)); } else sv = null;
+    localStorage.setItem(DK, "1");
+    if (sv && on()) location.reload();   // once: the page may already have read the old list
+  } catch (e) { /* storage blocked */ }
+  function css() {
+    if (document.getElementById("bgp-css")) return;
+    var st = document.createElement("style"); st.id = "bgp-css";
+    st.textContent = "td[data-bgp]{cursor:pointer;font-weight:600;color:#2563eb;text-decoration:underline}td[data-bgp]:hover{color:#1d4ed8}" +
+      "#bgp{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center}" +
+      "#bgp>div{background:#fff;color:#0f172a;border-radius:10px;padding:14px 16px;max-width:92vw;max-height:94vh;box-shadow:0 10px 40px rgba(0,0,0,.35)}" +
+      "#bgp header{display:flex;justify-content:space-between;align-items:center;gap:24px;font-weight:600;margin-bottom:10px}" +
+      "#bgp button{border:0;background:none;color:inherit;font-size:22px;line-height:1;cursor:pointer}#bgp img{display:block;margin:auto;max-width:88vw;max-height:80vh}";
+    document.head.appendChild(st);
+  }
+  function cols(tb) {
+    var o = {}, hr = tb.tHead ? tb.tHead.rows : [];
+    for (var i = 0; i < hr.length; i++) for (var j = 0; j < hr[i].cells.length; j++) {
+      var m = /^(FAT_GRID|CHILD_GRID|GRID_ATT|HYPERLINK)\b/.exec((hr[i].cells[j].textContent || "").trim());
+      if (m && !(m[1] in o)) o[m[1]] = j;
+    }
+    return o;
+  }
+  function apply() {
+    queued = false;
+    if (!on()) { close(); return; }
+    css();
+    document.querySelectorAll("main table.data").forEach(function (tb) {
+      var ix = cols(tb).HYPERLINK, rows = tb.tBodies[0] ? tb.tBodies[0].rows : [];
+      for (var r = 0; r < rows.length; r++) for (var j = 0; j < rows[r].cells.length; j++) {
+        var c = rows[r].cells[j], hl = j === ix && (c.textContent || "").trim() === "HL";
+        if (hl !== c.hasAttribute("data-bgp")) { if (hl) { c.setAttribute("data-bgp", "1"); c.title = "Open picture"; } else { c.removeAttribute("data-bgp"); c.removeAttribute("title"); } }
+      }
+    });
+  }
+  function close() { var b = document.getElementById("bgp"); asked++; if (b) b.remove(); }
+  function show(title) {
+    close();
+    var bg = document.createElement("div"), box = document.createElement("div"), hd = document.createElement("header"), t = document.createElement("span"), x = document.createElement("button"), body = document.createElement("div");
+    bg.id = "bgp"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", title); t.textContent = title; x.type = "button"; x.textContent = "\u00d7"; x.setAttribute("aria-label", "Close"); body.textContent = "Loading picture...";
+    hd.appendChild(t); hd.appendChild(x); box.appendChild(hd); box.appendChild(body); bg.appendChild(box); document.body.appendChild(bg);
+    bg.addEventListener("click", function (e) { if (e.target === bg || e.target === x) close(); });
+    x.focus();
+    return body;
+  }
+  function open(td) {
+    var tr = td.parentNode, ix = cols(tr.closest("table")), v = function (n) { return ix[n] >= 0 && tr.cells[ix[n]] ? (tr.cells[ix[n]].textContent || "").trim() : ""; };
+    var fg = v("FAT_GRID"), ch = v("CHILD_GRID"), body = show(fg + " - " + (v("GRID_ATT") || ch)), n = asked;
+    if (!fg || !ch) { body.textContent = "Show the FAT_GRID and CHILD_GRID columns to open the picture."; return; }
+    fetch("/api/v1/masters/cmp-body-grid-pic/rows?size=1&filters=" + encodeURIComponent(JSON.stringify([{ col: "FAT_GRID", op: "eq", value: fg }, { col: "CHILD_GRID", op: "eq", value: ch }])), { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        if (n !== asked) return;   // closed or another picture opened meanwhile
+        var p = j.data && j.data[0] && j.data[0].IMG_B64;
+        if (!p) { body.textContent = "No picture for this grid value."; return; }
+        var im = document.createElement("img"); im.alt = fg + " " + ch; im.src = "data:image/jpeg;base64," + p;
+        body.textContent = ""; body.appendChild(im);
+      }, function () { if (n === asked) body.textContent = "Picture could not be loaded. Please try again."; });
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 120); } }
+  document.addEventListener("click", function (e) {
+    var td = on() && e.button === 0 && e.target.closest ? e.target.closest("td[data-bgp]") : null;
+    if (!td) return;
+    e.preventDefault(); e.stopPropagation(); open(td);
+  }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.getElementById("bgp")) close(); });
+  new MutationObserver(function () { if (on() || document.getElementById("bgp")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
 })();

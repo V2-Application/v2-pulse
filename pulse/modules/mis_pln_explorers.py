@@ -25,6 +25,7 @@ import threading
 import time
 from datetime import date
 
+from . import mis_fast_copy as fast
 from .mis_explorer_engine import Explorer, make_reader
 
 SCH = "V2RETAIL.PULSE"
@@ -2471,6 +2472,34 @@ REPORTS["pln-cont-st-fmm2"] = ("cont-st-fmm2", "ST-FAB_MAIN_MVGR_2", "report_det
                                ["ST", "ST_NM", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
                                [c["key"] for c in _CONT_ST_FMM2["columns"] if c["key"] not in _CONT_LV_ST])
 
+# ── GRID CONTRIBUTION > FAB MAIN MVGR 1 > NAT-FAB_MAIN_MVGR_1 / ST-FAB_MAIN_MVGR_1 (28-Dec-2026, V65022 / Mohit Kumar, user: "add
+# a new folder MVGR 1 like MVGR 2 and create reports on ST and NAT from DFS, now it's updated on DFS"): DFS's hierarchy key MVGR1
+# (label FAB_MAIN_MVGR_1, first loaded 28-Dec 15:32, batches 48 NAT / 49 ST) - the same layout as FIT / FAB_MAIN_MVGR_2, the
+# latest LOADED MVGR1 batch via PULSE.V_PLN_CONT_NAT_FMM1 / V_PLN_CONT_ST_FMM1 (snowflake/cont-report/v_pln_cont_*_fmm1.sql).
+_FMM1 = "FAB_MAIN_MVGR_1"
+_CONT_NAT_FMM1 = _cont_relabel(_CONT_NAT, _FMM1)
+VIEWS["cont-nat-fmm1"] = dict(VIEWS["cont-nat-fmm2"],
+    view=f"{SCH}.V_PLN_CONT_NAT_FMM1",
+    src="DFS Contribution Report (Planning > Contribution % (ARS)), level National, hierarchy FAB_MAIN_MVGR_1 - the latest load, "
+        "V2RETAIL.AKS_BRONZE.CONT_REPORT_NAT via PULSE.V_PLN_CONT_NAT_FMM1",
+    note=VIEWS["cont-nat-fmm2"]["note"].replace(_FMM2, _FMM1),
+    extra=[e if e[0] != "FIT" else ("FIT", _FMM1, "FIT", None) for e in VIEWS["cont-nat-fmm2"]["extra"]],
+    meas=_cont_meas(_CONT_NAT_FMM1) + [("N_MAJCAT", "MAJCATS", "q", "cd", ("MAJ_CAT",), False)])
+REPORTS["pln-cont-nat-fmm1"] = ("cont-nat-fmm1", "NAT-FAB_MAIN_MVGR_1", "report_detail", "detail",
+                                ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
+                                [c["key"] for c in _CONT_NAT_FMM1["columns"] if c["key"] not in _CONT_LV])
+_CONT_ST_FMM1 = _cont_relabel(_CONT_ST, _FMM1)
+VIEWS["cont-st-fmm1"] = dict(VIEWS["cont-st-fmm2"],
+    view=f"{SCH}.V_PLN_CONT_ST_FMM1",
+    src="DFS Contribution Report (Planning > Contribution % (ARS)), level Store, hierarchy FAB_MAIN_MVGR_1 - the latest load, "
+        "V2RETAIL.AKS_BRONZE.CONT_REPORT_ST via PULSE.V_PLN_CONT_ST_FMM1",
+    note=VIEWS["cont-st-fmm2"]["note"].replace(_FMM2, _FMM1),
+    extra=[e if e[0] != "FIT" else ("FIT", _FMM1, "FIT", None) for e in VIEWS["cont-st-fmm2"]["extra"]],
+    meas=_cont_meas(_CONT_ST_FMM1, _CONT_LV_ST) + [("N_ROW", "ROWS", "q", "cd", ("SRC_ROW",), False)])
+REPORTS["pln-cont-st-fmm1"] = ("cont-st-fmm1", "ST-FAB_MAIN_MVGR_1", "report_detail", "detail",
+                               ["ST", "ST_NM", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FIT"],
+                               [c["key"] for c in _CONT_ST_FMM1["columns"] if c["key"] not in _CONT_LV_ST])
+
 # ── GRID CONTRIBUTION > SIZE > NAT-SZ (17-Dec-2026, V65022 / Mohit Kumar, user: "now for the size hierarchy, national first"):
 # DFS's Contribution Report for hierarchy SZ in DFS's OWN SIZE layout (config/contReportSzLayout.js levels.NAT, sheet NAT MAJ
 # SIZE; columns pulse/modules/mis_cont_report_sz_nat.json), the latest LOADED SZ batch of AKS_BRONZE.CONT_REPORT_SZ_NAT via
@@ -2649,6 +2678,10 @@ cont_export(EXPLORERS["pln-cont-st-fit"], _CONT_ST, "ST", _CONT_LV_ST, sheet="ST
 _cont_config(EXPLORERS["pln-cont-nat-fmm2"], _CONT_NAT_FMM2, "NAT", hier="WEAVE2")
 cont_export(EXPLORERS["pln-cont-nat-fmm2"], _CONT_NAT_FMM2, "NAT", _CONT_LV, hier="WEAVE2", sheet="NAT-" + _FMM2)
 _cont_config(EXPLORERS["pln-cont-st-fmm2"], _CONT_ST_FMM2, "ST", _CONT_LV_ST, hier="WEAVE2", freeze=["_d_ST_CD", "_d_ST_NM"])
+_cont_config(EXPLORERS["pln-cont-nat-fmm1"], _CONT_NAT_FMM1, "NAT", hier="MVGR1")   # 28-Dec-2026: FAB MAIN MVGR 1
+cont_export(EXPLORERS["pln-cont-nat-fmm1"], _CONT_NAT_FMM1, "NAT", _CONT_LV, hier="MVGR1", sheet="NAT-" + _FMM1)
+_cont_config(EXPLORERS["pln-cont-st-fmm1"], _CONT_ST_FMM1, "ST", _CONT_LV_ST, hier="MVGR1", freeze=["_d_ST_CD", "_d_ST_NM"])
+cont_export(EXPLORERS["pln-cont-st-fmm1"], _CONT_ST_FMM1, "ST", _CONT_LV_ST, hier="MVGR1", sheet="ST-" + _FMM1)
 # 17-Dec-2026 (user: "SAVE FOR EVERYONE only can be done by Deepak Tiwari V19258"): the view everyone sees on the four
 # Contribution reports (columns, hidden columns, layout, names, formats) is saved only by him; others change their own view
 # every GRID CONTRIBUTION report (pln-cont-*), present and future (17-Dec-2026, user: "Save for everyone in all grid contri reports")
@@ -2661,6 +2694,12 @@ cont_export(EXPLORERS["pln-cont-nat-sz"], _CONT_NAT_SZ, "NAT", _CONT_LV_SZ, hier
 _cont_config(EXPLORERS["pln-cont-st-sz"], _CONT_ST_SZ, "ST", _CONT_LV_ST_SZ, hier="SZ", freeze=["_d_ST_CD", "_d_ST_NM"])
 cont_export(EXPLORERS["pln-cont-st-sz"], _CONT_ST_SZ, "ST", _CONT_LV_ST_SZ, hier="SZ", sheet="ST-SZ",
             table="V2RETAIL.AKS_BRONZE.CONT_REPORT_SZ_ST")
+
+
+# FAST COPY (29-Dec-2026, Nikhil: "add in duckdb as well"): V_PLN_ROLLING_LYSP is SELECT * of the stored table PLN_ROLLING_LYSP (a task
+# rebuilds it when a source changed), so its DuckDB copy can answer; switched on in MIS workspace > Fast Copy
+for _c in ("pln-roll-lysp", "pln-roll-lysp-1l"):
+    fast.attach(EXPLORERS[_c], f"{SCH}.PLN_ROLLING_LYSP", VIEWS["roll-lysp"]["view"])
 
 
 def routers():

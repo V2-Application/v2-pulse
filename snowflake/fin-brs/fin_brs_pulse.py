@@ -22,9 +22,12 @@ import requests
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 HERE = os.path.dirname(os.path.abspath(__file__))
-BANKS = ("BOM-7601",)          # PNB-0252 has 2 runs only (15-Dec); add here once finance runs it daily
+BANKS = ("BOM-7601", "PNB-0252")   # PNB added 28-Dec-2026 (user: "add the pnb brs too")
+# Runs never to use (same list as BRS_RECO backfill_lines.py EXCLUDE_RUNS); dropped before the latest-per-date choice.
+EXCLUDE_RUNS = {"1c23daba-a521-41e9-b3c3-b18d99137479":
+                "BOM statement uploaded under PNB-0252 on 16-Dec-2026 (wrong account; difference Rs 30.34 Cr)"}
 FROM_AS_ON = dt.date(2026, 11, 1)   # PROD only: the July runs were QA tests, 23/27-Nov set-up tests (no SAP env)
-BANK_NAME = {"BOM-7601": "BANK OF MAHARASHTRA - A/C- 60532657601", "PNB-0252": "PUNJAB NATIONAL BANK - A/C- 00252"}
+BANK_NAME = {"BOM-7601": "BANK OF MAHARASHTRA - A/C- 60532657601", "PNB-0252": "PUNJAB NATIONAL BANK - A/C- 4615008700000252"}
 LINE_COLS = ["RUN_ID", "BANK_ACCOUNT", "AS_ON", "SECTION", "LINE_NO", "NAME", "TXN_DATE", "REF_NO", "AMOUNT", "REMARKS",
              "CLEARING_DATE", "DOC_NO", "BANK_LINE", "CLEARING_DOC", "BANK_DATE", "POST_TO_MAIN", "BANK_REF_NO"]
 
@@ -53,6 +56,9 @@ def runs():
     for r in rows:
         res = r.get("result") or {}
         if (r.get("sap_env") or res.get("sap_env")) != "PROD" or not res.get("as_on"):
+            continue
+        if r["id"] in EXCLUDE_RUNS:
+            print("SKIP", r["bank_account"], r["id"][:8], EXCLUDE_RUNS[r["id"]])
             continue
         as_on = dt.datetime.strptime(res["as_on"], "%d-%b-%Y").date()
         if as_on < FROM_AS_ON:
@@ -86,7 +92,6 @@ def fetch_lines(run):
         if x["section"] == "STATEMENT":
             if x["line_no"] in STMT:
                 S[STMT[x["line_no"]]] = amt
-            continue
         d = {k.upper(): v for k, v in x.items()}
         d["AMOUNT"] = amt
         lines.append(d)

@@ -26,7 +26,8 @@ def no_database(monkeypatch):
     monkeypatch.setattr(store, "heartbeat", lambda *a: None)
     monkeypatch.setattr(store, "requests", lambda: set())
     monkeypatch.setattr(store, "deletes", lambda: set())
-    monkeypatch.setattr(store, "take_request", lambda n: False)
+    monkeypatch.setattr(store, "requested", lambda n: None)
+    monkeypatch.setattr(store, "unstick", lambda: None)
     return said
 
 
@@ -191,8 +192,9 @@ def test_the_version_covers_every_table_the_copy_is_made_from():
 
 
 def test_the_page_is_told_where_the_rows_came_from(on, monkeypatch):
-    monkeypatch.setitem(fc._OPEN, "r.t", {"info": {"build_id": "2026-12-23 16:50:04.408 -0800"}})
-    ask(_ex())
+    stamp, cur = "2026-12-23 16:50:04.408 -0800", fc._current("V2RETAIL.R.T")
+    monkeypatch.setattr(fc, "_current", lambda n: dict(cur, info=dict(cur["info"], build_id=stamp)))
+    ask(_ex(stamp))
     assert fc.answered_by() == {"name": "DuckDB", "at": "24-Dec 06:20 IST"}
     ask(_ex("v2"))
     assert fc.answered_by() == {"name": "Snowflake", "at": None}
@@ -272,3 +274,277 @@ def test_the_last_known_settings_stay_when_postgres_does_not_answer(monkeypatch)
     monkeypatch.setattr(store, "_load", down)
     store.forget()
     assert store.config() == good
+
+
+# ── the layouts' worked-out columns (28-Dec-2026: "storing data in duckdb still showing loading, why?") ──
+def _layout_ex():
+    """An explorer whose column M_X needs helper H_X and M_P the plan helper H_P."""
+    ex = _ex()
+    need = {"M_X": {"H_X"}, "M_P": {"H_P"}}
+    inner = lambda ready, keys=None: SPEC["src"]   # noqa: E731
+
+    def source(ready, keys=None):
+        hs = sorted(set().union(*(need[k] for k in keys or [] if k in need)))
+        return f"(SELECT b.*, {', '.join('SUM(1) OVER () AS ' + h for h in hs)} FROM {SPEC['src']} b JOIN V2RETAIL.R.PLAN p ON 1 = 1)" if hs else SPEC["src"]
+    ex.source = fc.noted(ex, source, inner, need)
+    return ex
+
+
+@pytest.fixture
+def wide(on, monkeypatch):
+    import time
+    info = dict(INFO, wide=["H_P", "H_X"], plan=["H_P"], plan_at=time.time())
+    monkeypatch.setattr(fc, "_current", lambda n: {"info": info, "conn": None})
+    conf = {"v": store.Config(plan_min=60)}
+    monkeypatch.setattr(store, "config", lambda: conf["v"])
+    return info, conf
+
+
+def why(ex, key):
+    try:
+        return fc.check(ex, "V2RETAIL.R.T", None, f"SELECT {key} FROM {ex.source({}, [key])}", [])[1:]
+    except fc.Miss as e:
+        return str(e)
+
+
+def test_the_copy_holds_the_layout_columns_ready(wide):
+    assert why(_layout_ex(), "M_X") == ("SELECT M_X FROM fast_t", False)     # no join, no window: a plain read
+
+
+def test_a_copy_without_the_columns_does_not_answer(wide):
+    wide[0]["wide"] = []
+    assert why(_layout_ex(), "M_X") == "layout" and why(_layout_ex(), "A") == ("SELECT A FROM fast_t", False)
+
+
+def test_plan_columns_only_while_young_enough(wide):
+    info, conf = wide
+    assert why(_layout_ex(), "M_P") == ("SELECT M_P FROM fast_t", True)
+    info["plan_at"] -= 3601
+    assert why(_layout_ex(), "M_P") == "plan_old" and why(_layout_ex(), "M_X")[1] is False   # the other columns are not affected
+    conf["v"] = store.Config()
+    assert why(_layout_ex(), "M_P") == "plan_off"
+
+
+def test_the_noted_texts_do_not_grow_without_end():
+    need = {f"M{i}": {f"H{i}"} for i in range(300)}
+    ex = types.SimpleNamespace()
+    src = fc.noted(ex, lambda r, k=None: "T" + k[0], lambda r, k=None: "S", need)
+    for i in range(300):
+        src({}, [f"M{i}"])
+    assert len(ex.copy_texts) == 200
+
+
+def test_plan_columns_are_taken_again_only_when_their_tables_changed(monkeypatch, tmp_path):
+    import time
+    ver = {"plan": "p1"}
+    monkeypatch.setattr(fc, "signature", lambda read, name, others=(): ({"R.T": "v1"}, 60) if name.endswith("R.T") else ({"R.PLAN": ver["plan"]}, 1))
+    monkeypatch.setattr(fc, "_dir", lambda: tmp_path)
+    monkeypatch.setattr(store, "config", lambda: store.Config(plan_min=60))
+    ex = _ex()
+    ex.fast_spec, ex.copy_wide = dict(SPEC, plan=["V2RETAIL.R.PLAN"]), lambda s: (s, {"H"}, {"H"})
+    (tmp_path / "x.duckdb").write_text("")
+    young = time.time() - 60
+    old = dict(INFO, v=fc.FORMAT, wide=["H"], plan=["H"], plan_at=young, plan_sig={"R.PLAN": "p1"})
+    put = lambda **k: (tmp_path / "r.t.json").write_text(json.dumps(dict(old, **k)))   # noqa: E731
+    get = lambda: json.loads((tmp_path / "r.t.json").read_text())["plan_at"]   # noqa: E731
+    put()
+    assert fc.build(ex, "V2RETAIL.R.T", None, None)["up_to_date"] and get() == young
+    put(plan_at=time.time() - 1900)
+    assert fc.build(ex, "V2RETAIL.R.T", None, None)["plan"] == "unchanged" and time.time() - get() < 60
+    monkeypatch.setattr(fc, "_say", lambda *a: (_ for _ in ()).throw(RuntimeError("a new copy")))
+    ver["plan"] = "p2"
+    put(plan_at=time.time() - 1900)
+    with pytest.raises(RuntimeError, match="a new copy"):
+        fc.build(ex, "V2RETAIL.R.T", None, None)
+    put(v=1, plan_at=time.time())   # made before the layout columns were kept
+    with pytest.raises(RuntimeError, match="a new copy"):
+        fc.build(ex, "V2RETAIL.R.T", None, None)
+
+
+def test_the_first_visitor_waits_for_the_version(monkeypatch):
+    import time
+    monkeypatch.setattr(fc, "signature", lambda *a: (time.sleep(.1), ({"R.T": "v1"}, 60))[1])
+    fc._SIG.clear()
+    assert fc._live_sig(None, "V2RETAIL.R.T", [], 3) == {"R.T": "v1"}
+    fc._SIG.clear()
+    assert fc._live_sig(None, "V2RETAIL.R.T", []) is None
+
+
+# ── ST-GRID-REPORT (28-Dec-2026: 57 s a page) ──
+GSPEC = {"page": (["S", "G", "V"], ["S", "G"])}
+GQ = ("SELECT *, COUNT(*) OVER () AS _N FROM (SELECT S, G, V, SUM(Q) AS Q, 100 * SUM(Q) / SUM(SUM(Q)) OVER (PARTITION BY S, G) AS P FROM fast_t"
+      " WHERE Q > ? GROUP BY S, G, V) ORDER BY {} LIMIT 7 OFFSET {}")
+
+
+@pytest.fixture
+def grid():
+    duckdb = pytest.importorskip("duckdb")
+    c = duckdb.connect()
+    c.execute("CREATE TABLE fast_t AS SELECT 'S' || (i % 5) AS S, 'G''' || (i % 3) AS G, 'V' || (i % 11) AS V, (i * 7919 % 1000)::DOUBLE AS Q FROM range(3000) t(i)")
+    return c
+
+
+@pytest.mark.parametrize("order", ["S, G, V", "Q DESC NULLS LAST, S, G, V", "P, S, G, V"])
+@pytest.mark.parametrize("off", [0, 14, 161])
+def test_a_page_in_two_steps_is_the_page(grid, order, off):
+    q = GQ.format(order, off)
+    names, rows = fc._page(grid.cursor(), q, [100], GSPEC)
+    full = grid.execute(q, [100])
+    assert names == [d[0] for d in full.description]
+    assert rows == full.fetchall() and rows[0][-1] == 165
+
+
+def test_shares_of_a_larger_and_a_smaller_whole_in_one_page(grid):
+    q = GQ.format("Q DESC, S, G, V", 7).replace("AS P FROM", "AS P, SUM(SUM(Q)) OVER (PARTITION BY S) AS W FROM")
+    assert fc._page(grid.cursor(), q, [100], {"page": (["S", "G", "V"], ["S"])})[1] == grid.execute(q, [100]).fetchall()
+    assert fc._page(grid.cursor(), q, [100], GSPEC) is None                                # W needs more than the S x G groups
+
+
+def test_other_queries_are_run_as_they_are(grid):
+    q = GQ.format("S, G, V", 0)
+    c = grid.cursor()
+    assert fc._page(c, q, [100], {}) is None                                               # not such a report
+    assert fc._page(c, q.replace("PARTITION BY S, G)", "PARTITION BY S)"), [100], GSPEC) is None   # a share of more than is read
+    assert fc._page(c, q.replace("PARTITION BY S, G)", ")"), [100], GSPEC) is None
+    assert fc._page(c, q.replace("GROUP BY S, G, V", "GROUP BY S, V, G"), [100], GSPEC) is None    # other levels
+    assert fc._page(c, q.replace("LIMIT 7", "LIMIT 100000"), [100], GSPEC) is None          # an Excel
+    assert fc._page(c, GQ.format("S, G, V", 9999), [100], GSPEC) is None                    # past the end
+
+
+def test_a_report_without_a_table_goes_by_the_tables_it_reads():
+    asked = []
+    read = lambda sql, p: (asked.append(p), ([], [("R.A", "v1", 5, "BASE TABLE")]))[1]   # noqa: E731
+    assert fc.signature(read, next(iter(fc.VIRTUAL)), ["V2RETAIL.R.A"]) == ({"R.A": "v1"}, 5) and asked == [["R", "A"]]
+    assert fc._ist("2026-12-27 21:05:09.425 -0800|SIZE,CLR") == "28-Dec 10:35 IST"
+
+
+# ── a restart of the server in the middle of a copy (28-Dec-2026) ──
+class Cursor:
+    """A Snowflake cursor whose result comes in parts; `stop` = the part at which the server is restarted."""
+    def __init__(self, stop=None):
+        self.asked, self.stop = [], stop
+
+    def execute(self, sql):
+        self.asked.append(sql)
+
+    def get_result_batches(self):
+        pa = pytest.importorskip("pyarrow")
+
+        def part(i):
+            if i == self.stop:
+                raise KeyboardInterrupt
+            return types.SimpleNamespace(to_arrow=lambda: pa.table({"A": list(range(i * 10, i * 10 + 10))}))
+        return [types.SimpleNamespace(to_arrow=lambda i=i: part(i).to_arrow()) for i in range(4)]
+
+
+@pytest.fixture
+def quiet(monkeypatch):
+    monkeypatch.setattr(fc, "_say", lambda *a: None)
+
+
+def test_a_finished_download_is_used_again_after_a_restart(quiet, tmp_path):
+    f, cur = tmp_path / "main", Cursor()
+    assert fc._download(cur, "SELECT 1", f, "T", key="v1") == 40 == fc._download(cur, "SELECT 1", f, "T", key="v1") and len(cur.asked) == 1
+    fc._download(cur, "SELECT 1", f, "T", key="v2")          # the table has changed
+    fc._download(cur, "SELECT 2", f, "T", key="v2")          # other columns
+    assert len(cur.asked) == 3
+    next(f.glob("*.parquet")).unlink()                        # a part is missing
+    fc._download(cur, "SELECT 2", f, "T", key="v2")
+    assert len(cur.asked) == 4 and len(list(f.glob("*.parquet"))) == 4
+
+
+def test_an_unfinished_download_starts_again(quiet, tmp_path):
+    f, cur = tmp_path / "main", Cursor()
+    with pytest.raises(KeyboardInterrupt):
+        fc._download(Cursor(stop=2), "SELECT 1", f, "T", key="v1")
+    assert not (f / "done.json").exists()
+    assert fc._download(cur, "SELECT 1", f, "T", key="v1") == 40 and len(cur.asked) == 1 and len(list(f.glob("*.parquet"))) == 4
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_the_request_stays_until_the_copy_is_over(monkeypatch, fails):
+    from pulse.modules import mis_sf_table as sft
+    seen = []
+
+    def build(*a, force):
+        seen.append(("build", force))
+        if fails:
+            raise RuntimeError("no")
+        return {}
+    monkeypatch.setattr(sft, "explorer", lambda n: None)
+    monkeypatch.setattr(fc, "build", build)
+    monkeypatch.setattr(store, "requested", lambda n: "15:08")
+    monkeypatch.setattr(store, "request_done", lambda n, at: seen.append(("done", at)))
+    fc._one("V2RETAIL.R.T")
+    assert seen == [("build", True), ("done", "15:08")]       # a failed one too: it must not be tried without end
+
+
+def test_a_month_heading_sorts_by_its_date():
+    pytest.importorskip("duckdb")
+    import duckdb
+    q = tr(f"SELECT M FROM {SPEC['src']} ORDER BY TRY_TO_DATE(\"M\", 'MON-YY') ASC NULLS LAST")
+    c = duckdb.connect()
+    c.execute("CREATE TABLE fast_t AS SELECT * FROM (VALUES ('JAN-27'), ('x'), ('DEC-26'), ('JUN-27')) t(M)")
+    assert [r[0] for r in c.execute(q).fetchall()] == ["DEC-26", "JAN-27", "JUN-27", "x"]
+    assert tr(f"SELECT TRY_TO_DATE(M, 'YYYY') FROM {SPEC['src']}") is None      # any other date format: Snowflake
+
+
+def test_a_planning_report_uses_the_copy_of_its_view_s_table(on, monkeypatch):
+    # 29-Dec-2026: PLANNING ROLLING GAP ST-MJ reads a view of one stored table; its own build_id moves every 15 minutes
+    monkeypatch.setattr(fc, "REPORTS", {})
+    ex = types.SimpleNamespace(read=lambda s, p: (["N"], [("snowflake",)]), meta_fn=lambda _r: {"ready": {"build_id": "5@@t99"}})
+    fc.attach(ex, "V2RETAIL.R.T", "V2RETAIL.R.V_T")
+    assert fc.REPORTS == {"V2RETAIL.R.T": [ex]}
+    ask = lambda q: ex.read(q, [])[1][0][0]   # noqa: E731
+    assert ask("SELECT COUNT(*) FROM V2RETAIL.R.V_T") == "copy"
+    assert ask("SELECT 1 FROM V2RETAIL.R.V_T t JOIN V2RETAIL.R.OTHER o ON o.A = t.A") == "snowflake"
+    assert ask("SELECT CONFIG FROM V2RETAIL.R.CFG") == "snowflake"
+    monkeypatch.setattr(fc, "_live_sig", lambda *a: {"R.T": "v2"})               # the table was rebuilt
+    assert ask("SELECT COUNT(*) FROM V2RETAIL.R.V_T") == "snowflake"
+
+
+def test_the_rolling_gap_reports_share_one_copy():
+    exs = fc.reports()["V2RETAIL.PULSE.PLN_ROLLING_LYSP"]
+    assert [e.prefix.rsplit("/", 1)[-1] for e in exs] == ["pln-roll-lysp", "pln-roll-lysp-1l"]
+    assert fc.explorer("V2RETAIL.PULSE.PLN_ROLLING_LYSP") is exs[0]
+
+
+# 29-Dec-2026: a page of any grouped report in two steps (Rolling Gap by store and maj-cat: 28.99 lakh rows)
+RQ = ('SELECT *, COUNT(*) OVER () AS _N, SUM("T_MAIN") OVER () AS "_T_MAIN" FROM (SELECT S, M, MAX(Z) AS Z, SUM(A) AS "A", SUM(B) / NULLIF(COUNT(DISTINCT M), 0) AS "B1",'
+      ' COUNT(DISTINCT Z) AS "NZ", SUM(A) AS "T_MAIN" FROM fast_t WHERE A > ? GROUP BY S, M){} ORDER BY {} NULLS LAST, S, M LIMIT 7 OFFSET {}')
+
+
+@pytest.fixture
+def rolling():
+    import duckdb
+    c = duckdb.connect()
+    c.execute("CREATE TABLE fast_t AS SELECT 'S' || (i % 13) AS S, CASE WHEN i % 11 = 0 THEN NULL ELSE i % 11 END AS M, 'Z' || (i % 3) AS Z, (i * 7919) % 1000 AS A, i % 17 AS B FROM range(3000) t(i)")
+    fc._COUNTS.clear()
+    return c
+
+
+@pytest.mark.parametrize("where,extra", [("", []), (' WHERE "A" > ?', [9000])])
+@pytest.mark.parametrize("order", ['"A" DESC', '"B1" ASC', '"NZ" DESC', "M ASC"])
+@pytest.mark.parametrize("off", [0, 35])
+def test_a_grouped_page_in_two_steps_is_the_page(rolling, where, extra, order, off):
+    q = RQ.format(where, order, off)
+    r = rolling.execute(q, [5, *extra])
+    want = ([d[0] for d in r.description], r.fetchall())
+    for _ in range(2):   # the second time with the kept count
+        assert fc._group_page(rolling.cursor(), q, [5, *extra], "f") == want
+    assert want[1]
+
+
+def test_what_the_two_steps_cannot_do_is_run_as_it_is(rolling):
+    q = RQ.format("", '"A" DESC', 0)
+    assert fc._group_page(rolling, q.replace("SUM(A) AS \"A\"", "SUM(SUM(A)) OVER () AS \"A\""), [5], "f") is None
+    assert fc._group_page(rolling, "SELECT S FROM fast_t", [], "f") is None
+    assert fc._group_page(rolling, q.replace("GROUP BY S, M", "GROUP BY GROUPING SETS ((S), (M))"), [5], "f") is None
+
+
+def test_the_kept_count_belongs_to_one_copy_and_one_filter(rolling):
+    q = RQ.format("", '"A" DESC', 0)
+    n = fc._group_page(rolling, q, [5], "f")[1][0][-2]
+    rolling.execute("DELETE FROM fast_t WHERE S = 'S1'")
+    assert fc._group_page(rolling, q, [5], "new copy")[1][0][-2] < n
+    assert fc._group_page(rolling, q, [990], "new copy")[1][0][-2] < n

@@ -21,6 +21,7 @@ from collections import Counter
 from fastapi import Depends, HTTPException
 
 from ..iam.context import Ctx
+from . import scm_oneliner
 from .mis_explorer_engine import make_reader
 from .rs_live import LivePack
 from .sopchk import BIG, CACHE_SECONDS, VIEW, Pack, _apply, _filters, _is_total
@@ -54,7 +55,7 @@ def _calc_sql(c, j=None):
 
 # a sheet's own table (load_scm_masters.load_tables), or (21-Dec-2026) a Snowflake table read as it is: ARTICLE MASTER's GOLD article
 # master tables, PROJECT TRACKER's Karma projects, Retail Support's KRA planned blocks (rs-kra-*, snowflake/scm-masters/load_rs_kra.py)
-_OWN_TABLE = re.compile(r"^V2RETAIL\.(PULSE\.SCM_[A-Z0-9_]+|PULSE\.RS_KRA_[A-Z0-9_]+|GOLD\.RPT_ARTMST_[A-Z]+|KARMA\.PROJECTS_REPORT)$")
+_OWN_TABLE = re.compile(r"^V2RETAIL\.(PULSE\.SCM_[A-Z0-9_]+|PULSE\.RS_KRA_[A-Z0-9_]+|PULSE\.ALC_(?:HR|TCODE)_[A-Z0-9_]+|GOLD\.RPT_ARTMST_[A-Z]+|KARMA\.PROJECTS_REPORT)$")
 _SQL_COL = re.compile(r"^[A-Z][A-Z0-9_]*$")
 _SQL_VAL = re.compile(r"^[A-Z0-9][A-Z0-9 &/._-]*$")
 
@@ -149,8 +150,9 @@ DROP_COLS = {
 
 # KPI cards taken off a report (21-Dec-2026, V64150), whatever the loaded spec still lists: code -> sheet key -> card labels, "*" = all.
 # DRIVER MASTER "remove last 2 cards" (DL EXPIRED, DL DUE IN 30 DAYS - its first tab; the OCT-2026 tab has no DL cards);
-# FREIGHT RATE MASTER "remove all cards".
+# FREIGHT RATE MASTER "remove all cards". LOG-OPS MAKER-CHECKER "remove sub-department card" (29-Dec-2026): the count and the top-values one.
 KPI_DROP = {
+    "scm-logops-maker-checker": {"MAKER-CHECKER": ["SUB DEPARTMENTS", "SUB DEPARTMENT"]},
     "scm-driver-master": {"DRIVER-MASTER": ["DL EXPIRED", "DL DUE IN 30 DAYS"]},
     "scm-freight-rate-comparison": {"*": ["*"]},
 }
@@ -343,6 +345,27 @@ LAYOUT = {
                                                "retail-admin", "retail-it", "retail-inventory", "retail-allocation",
                                                "retail-marketing", "retail-logistics",
                                                "mohit-singhal", "dinesh-prasad", "ajay-kumar")},   # Retail Support > Y/N, 21-Dec-2026
+    # Allocation > ALLOCATION > T_CODE and HR, 28-Dec-2026 (snowflake/scm-masters/load_alc_excels.py)
+    "alc-tcode-function": {
+        "S.NO": (50, _C), "LOC": (50, _C), "Dept": (90, _C), "Sub Dept": (105, _C), "Function Name": (185, _L),
+        "Function (Activity)": (270, _L), "PATH-LOC": (420, _L), "HL": (80, _C), "APP": (140, _C), "T_Code": (80, _C),
+        "Owner": (105, _L), "2nd Owner": (95, _L), "Super Owner": (120, _L),
+    },
+    "alc-hr-hierarchy": {
+        "SN": (50, _C), "DEPT": (130, _L), "SUB-DEPT": (130, _L), "DESIGNATION (ROLE)": (230, _L), "DESIGNATION": (150, _L),
+        "E CODE": (85, _C), "NAME": (210, _L), "MAIL-ID": (220, _L), "CONTACT NO": (110, _C), "REPORTING TO DIV HEAD": (170, _L),
+        "CNT": (60, _C), "VACANT": (70, _C), "FUNCTION": (420, _L), "MAIN KRA OF DEPT": (420, _L),
+        "DESG": (180, _L), "KRA": (460, _L), "FREQ (DAYS)": (80, _C), "TIME (HR)": (80, _C), "TTL TIME (HR)": (90, _C),
+    },
+    "alc-hr-team-kra": {
+        "SN": (50, _C), "Date": (95, _C), "Title": (300, _L), "Task Type": (90, _C), "Start Time": (80, _C), "End Time": (80, _C),
+        "Location Mode": (90, _C), "Location": (100, _C), "Department": (105, _C), "Sub Department": (130, _C), "KRA": (380, _L),
+        "Frequency": (95, _C), "Frequency Day": (95, _C), "Budgeted Quantity": (95, _C),
+    },
+    "scm-rdcops-scrap-rate-master": {   # RDC-OPS > MASTER > CENTRAL, 28-Dec-2026
+        "S NO.": (60, _C), "RDC": (120, _C), "VENDOR NAME": (210, _L), "GST NO": (150, _C), "VENDOR CODE": (110, _C), "ITEM": (210, _L),
+        "UNIT OF MEASUREMENT": (130, _C), "RATE": (80, _C),
+    },
     "scm-rdcops-yes-no": {   # RDC-OPS > Y/N, same day: the DAILY KRA list
         "LOC": (140, _L), "EMP NAME": (160, _L), "E-CODE": (85, _C), "Department": (100, _C), "Sub Department": (120, _L),
         "SUB-DEPT": (90, _C), "Title": (380, _L), "Task Type": (95, _C), "Frequency": (95, _C), "DAY": (100, _C),
@@ -618,9 +641,11 @@ class MasterPack(LivePack):
         super()._routes()
 
         @self.router.get("/{key}/kpi")
-        def kpi(key: str, q: str = "", f: str = "", ctx: Ctx = Depends(VIEW)):
+        def kpi(key: str, q: str = "", f: str = "", ol: int = 0, ctx: Ctx = Depends(VIEW)):
             self._meta(ctx.user_id)
             s = self.sheet(key)
+            if ol and self.master in scm_oneliner.KPI:   # its one-liner dashboard's own cards (29-Dec-2026)
+                s = dict(s, kpi=scm_oneliner.KPI[self.master])
             rows = [r for r in self._kpi_rows(s, key, ctx, q, f) if not _is_total(r)]
             t = tiles(s, rows)
             if table_only(self.master):
@@ -639,8 +664,11 @@ MAX_TILES = 5
 RS_KRA = "rs-kra-"   # 21-Dec-2026: Retail Support > Y/N, the KRA planned blocks per department - table only, as RDC-OPS
 
 
+ALC = ("alc-hr-", "alc-tcode-")   # 28-Dec-2026: Allocation > ALLOCATION > HR / T_CODE, the team's Excels - table only too
+
+
 def table_only(code):
-    return str(code or "").startswith((RDCOPS, RS_KRA))
+    return str(code or "").startswith((RDCOPS, RS_KRA) + ALC)
 
 
 def important(out, s):
@@ -807,6 +835,7 @@ def page_body(body, code):
     if table_only(code):   # RDC-OPS: the table only - no Dashboard view, no Dashboard / Table switch
         body = body.replace('<body class="dash" ', '<body class="" ', 1)
         body = re.sub(r'<div class="views"[^>]*>.*?</div>', "", body, count=1, flags=re.S)
+    body = scm_oneliner.detail_switch(body, code)   # LOG-OPS > MASTER: Dashboard opens the one-liner dashboard (29-Dec-2026)
     files = [(_SPECS.get(s) or {}) for _t, s in COMBINE[code][1]] if code in COMBINE else [p.spec]
     src = html.escape("Logistics master · %s · " % " + ".join(os.path.basename(f.get("file") or f.get("source") or "") for f in files))
     tree, back = "dept:WAREHOUSE|SCM", "/reports?tree=dept:WAREHOUSE\">Back to SCM"
@@ -824,6 +853,9 @@ def page_body(body, code):
     if code.startswith(RS_KRA):   # Retail Support > Y/N (21-Dec-2026): its source line; the page's own Retail Support back link stays
         src = html.escape("Retail Support KRA planned blocks · Snowflake PULSE.RS_KRA_PLANNED_BLOCKS · ")
         tree, back = "custom:retailsupport|Retail Support", "/reports?tree=custom:retailsupport\">Back to Retail Support"
+    if code.startswith(ALC):   # Allocation > ALLOCATION > HR / T_CODE (28-Dec-2026)
+        src = html.escape("Allocation · %s · " % (p.spec.get("source") or ""))
+        tree, back = "custom:allocation|Allocation", "/reports?tree=custom:allocation\">Back to Allocation"
     return (body.replace("/api/v1/hr-manpower-plan", "%s/%s" % (API, code))
             .replace("Hierarchy Tracker - Manpower Plan", title)
             .replace("BGT vs ACT vs EXCESS per role · territory / zone / cluster / store · ", src)

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{NAME}} - One liner · V2Pulse</title>
+<!-- SCM > LOG-OPS > MASTER one-liner dashboards (29-Dec-2026): pulse/modules/scm_oneliner.py; the look is rsmp/oneliner.css -->
+<link rel="stylesheet" href="/rsmp/oneliner.css">
+<style>
+  .ol-tabs[hidden] { display:none }
+  .ol-cards { grid-template-columns:repeat(auto-fit, minmax(170px,1fr)) }
+  .ol-card .v.dcs { white-space:pre-line; font-size:15px; line-height:1.35 }
+  .ol-card.bad { border-left-color:#dc3c3d } .ol-card.bad .v { color:#b42318 }
+  .ol-card.warn { border-left-color:#fbb315 } .ol-card.good { border-left-color:#0aac23 }
+  .ol-chip input { border:0; background:transparent; font:inherit; color:#121826; width:170px }
+  .ol-chip input:focus-visible { outline:2px solid #2453d3; outline-offset:2px }
+  .ic-r { grid-template-columns:minmax(80px,230px) minmax(0,1fr) 84px }
+  button.ic-r { width:100%; border:0; background:transparent; font:inherit; font-size:13px; text-align:left; cursor:pointer; border-radius:6px }
+  button.ic-r:hover { background:#f6f8fc } button.ic-r:focus-visible { outline:2px solid #2453d3 }
+  button.ic-r[aria-pressed="true"] { background:#eef3ff }
+  .ol-tw { min-height:220px }
+  .ol-t th .fb { width:18px; height:18px; margin-left:6px; border:1px solid #c9d3e3; background:#fff; color:#5c6778; border-radius:4px; font-size:10px; line-height:15px; vertical-align:1px }
+  .ol-t th .fb:hover { border-color:#5c6778 } .ol-t th .fb.on { background:#2453d3; border-color:#2453d3; color:#fff }
+  .ol-t th button:focus-visible { outline:2px solid #2453d3; outline-offset:1px }
+  .fpop { position:fixed; z-index:50; width:280px; background:#fff; color:#121826; border:1px solid #dfe4ec; border-radius:10px; box-shadow:0 8px 28px rgba(0,0,0,.22); padding:10px; font-size:13px }
+  .fpop .fh { font-weight:700; margin-bottom:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .fpop .fs { width:100%; padding:6px 8px; border:1px solid #dfe4ec; border-radius:6px; font:inherit }
+  .fpop .fl { max-height:220px; overflow:auto; border-top:1px solid #eef1f5; border-bottom:1px solid #eef1f5; margin-bottom:8px }
+  .fpop .fv { display:flex; align-items:center; gap:7px; padding:4px; cursor:pointer } .fpop .fv:hover { background:#f6f8fc } .fpop .all { font-weight:600; margin-top:4px }
+  .fpop .fv span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .fpop .fv em { font-style:normal; color:#5c6778; font-size:12px }
+  .fpop .ft { display:flex; gap:6px } .fpop .fn { padding:6px 4px; color:#5c6778; font-size:12px } .fpop .ol-btn:disabled { opacity:.45; cursor:default }
+  /* 29-Dec-2026 (V64150: "add borders in the one liners"): thin black lines as the detailed report - every table cell, the cards, the chart boxes */
+  .ol-t th, .ol-t td { border-right:1px solid #000; border-bottom:1px solid #000 }
+  .ol-t th:first-child, .ol-t td:first-child { border-left:1px solid #000 }
+  .ol-tw { border-top:1px solid #000 }
+  .ol-card { border-top-color:#000; border-right-color:#000; border-bottom-color:#000 }
+  .ic, .ol-box { border-color:#000 }
+  /* 29-Dec-2026 (V64150: "bold text"): the table, cards, charts and filters in bold, as the detailed report */
+  .ol-t td, .ol-chip, .ol-chip select, .ol-chip input, .ol-n, .ol-bh .ol-n, .ol-show, .ol-sub, .ic-r .n, .ic .ic-s, .ic-lg, .fpop .fv { font-weight:700 }
+  .ol-t th, .ol-t th button, .ol-card .l, .ol-card .v, .ic h2, .ol-box h2, .ic-r .v, .ol-sub b, .ol-show b, .ol-link, .ol-tabs button { font-weight:700 }
+  .ol-card .l, .ol-t th { color:#121826 }
+  .ol-t td.wide { max-width:420px }
+  /* 29-Dec-2026 (V64150: "no rounded corners"): square boxes, buttons, filters and bars on the whole page */
+  .ol-main *, .fpop, .fpop *, .ic-tip, .ic-tip * { border-radius:0 !important }
+</style>
+</head>
+<body class="ol" data-code="{{CODE}}" data-api="{{API}}" data-detail="{{DETAIL}}" data-name="{{NAME}}">
+<main class="ol-main">
+  <div class="ol-crumb"><a href="/reports">Reports</a><span>›</span><a href="/reports?tree=dept%3AWAREHOUSE">SCM</a><span>›</span>LOG-OPS<span>›</span>MASTER<span>›</span><b>{{NAME}}</b></div>
+  <div class="ol-head"><div><h1>{{NAME}} - One liner</h1><div class="ol-sub" id="sub">Loading…</div></div>
+    <div class="ol-acts"><button type="button" class="ol-btn" id="copy">Copy link</button><a class="ol-btn pri" id="det" href="{{DETAIL}}">Detailed report</a></div></div>
+  <nav class="ol-tabs" id="tabs" aria-label="Sheets" hidden></nav>
+  <div class="ol-bar" id="bar" style="margin-top:14px"></div>
+  <div class="ol-cards" id="cards"><div class="ol-skel"></div><div class="ol-skel"></div><div class="ol-skel"></div><div class="ol-skel"></div></div>
+  <div id="ol-charts"></div>
+  <div class="ol-box" id="list"><div class="ol-na">Loading…</div></div>
+</main>
+<div class="ic-tip" id="tip" role="status" hidden></div>
+<script src="/scm-oneliner-app.js"></script>
+</body>
+</html>

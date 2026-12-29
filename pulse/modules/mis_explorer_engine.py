@@ -26,14 +26,15 @@ import time
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
 from ..iam.context import Ctx
 from ..web import require
 from .mis_var_explorer import IST, NOW_IST, ExportReq, _cached, _num
 from . import mis_ref_tables as ref_tr
-from .mis_xl_format import ColumnXL, _xl_style, clean_formats
+from . import mis_xl_big as xl_big
+from .mis_xl_format import ColumnXL, _num as _xl_num, _xl_style, clean_formats
 
 VIEW, EXPORT, ADMIN = "mis.view", "mis.export", "mis.admin"
 # 18-Nov-2026: every Explorer made, in order (the MIS Preset Library - mis_preset_library.py - reads all their presets)
@@ -671,31 +672,34 @@ _SA_TOK = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|[A-Za-z_][A-Za-z0-9_$]
 _SA_ALIAS = re.compile(r"\bXA_[0-9A-F]{10}\b")
 
 
-def psum_sql(expr, parts):
+def psum_sql(expr, parts, fn="PSUM("):
     """14-Dec-2026 (V64150, DIV / SSN space vs sale contribution: "CONT%" = a row's share of its parent row): PSUM(x) in a
     column's SQL is the PARENT row's SUM(x), so SUM(x) / NULLIF(PSUM(x), 0) is the share of the parent. It is rewritten per
     query as the window SUM(SUM(x)) OVER (PARTITION BY <the parent's keys>): the tree's nodes query partitions by GROUPING()
     (children vs the node's own total), the rollup's level d by its first d-1 keys, everything else (detail rows, totals,
-    the grand total) over the whole query (OVER ()). parts: a list of SQL expressions, a single one, or None."""
-    if "PSUM(" not in (expr or "").upper():
+    the grand total) over the whole query (OVER ()). parts: a list of SQL expressions, a single one, or None.
+    28-Dec-2026: GPSUM(x) = the same within a smaller whole on the detail rows (Explorer._psum_row); everywhere else it is PSUM."""
+    if fn == "PSUM(":
+        expr = re.sub(r"\bGPSUM\(", "PSUM(", expr or "", flags=re.I) if expr else expr
+    if fn not in (expr or "").upper():
         return expr
     if isinstance(parts, str):
         parts = [parts]
     over = f"OVER (PARTITION BY {', '.join(parts)})" if parts else "OVER ()"
     out, i, up = [], 0, expr.upper()
     while True:
-        j = up.find("PSUM(", i)
+        j = up.find(fn, i)
         while j > 0 and (up[j - 1].isalnum() or up[j - 1] == "_"):
-            j = up.find("PSUM(", j + 1)
+            j = up.find(fn, j + 1)
         if j < 0:
             out.append(expr[i:])
             return "".join(out)
-        k, depth = j + 5, 1
+        k, depth = j + len(fn), 1
         while k < len(expr) and depth:
             depth += {"(": 1, ")": -1}.get(expr[k], 0)
             k += 1
         out.append(expr[i:j])
-        out.append(f"SUM(SUM({expr[j + 5:k - 1]})) {over}")
+        out.append(f"SUM(SUM({expr[j + len(fn):k - 1]})) {over}")
         i = k
 
 
@@ -1243,6 +1247,11 @@ class Explorer:
                 out.append(k)
         return out
 
+    def _psum_row(self, t, grain):
+        """PSUM of a detail row = within the psum_rows columns; GPSUM (28-Dec-2026, opt-in) = within the psum_inner ones."""
+        t = psum_sql(t, [c for c in getattr(self, "psum_inner", None) or self.psum_rows if c in grain], "GPSUM(")
+        return psum_sql(t, [c for c in self.psum_rows if c in grain])
+
     def _rows_sql(self, req, m):
         cat = m["cat"]
         dims = self.detail_dims(cat)
@@ -1263,6 +1272,8 @@ class Explorer:
                 dims += [(c, lb) for c, lb in self.level_extras.get(k, []) if c in cat["cols"] and c not in [x[0] for x in dims]]
             dims = [d for d in self.lead_dims if d[0] in cat["cols"] and d[0] not in grain] + dims
             dsel = ", ".join(grain + [f"MAX({c}) AS {c}" for c, _l in dims if c not in grain])
+            if getattr(self, "psum_gby", False):   # 28-Dec-2026, opt-in (ST-GRID-REPORT): PSUM within the psum_rows columns grouped by
+                sel = [self._psum_row(t, grain) for t in self._measure_sql(cat, getattr(req, "cols", None), raw=True)[0]]
             sel = ref_tr.one_key(sel, m, grain)
             if self.weigh:
                 inner = f"SELECT {dsel}, {', '.join(self._wsel(sel))} FROM {self._wsrc(m, keys, grain, where)} GROUP BY {', '.join(grain)}"
@@ -1277,7 +1288,7 @@ class Explorer:
             sel = ref_tr.one_key(sel, m, grain, [c for c, _l in dims])
             pr = [c for c in (getattr(self, "psum_rows", None) or []) if c in grain]
             if pr:   # PSUM on the flat rows: the share within these grain columns (e.g. the store), not the whole report
-                sel = [psum_sql(t, pr) for t in self._measure_sql(cat, getattr(req, "cols", None), raw=True)[0]]
+                sel = [self._psum_row(t, grain) for t in self._measure_sql(cat, getattr(req, "cols", None), raw=True)[0]]
                 sel = ref_tr.one_key(sel, m, grain, [c for c, _l in dims])
             inner = f"SELECT {dsel}, {', '.join(sel)} FROM {self.src_for(m, keys)}{where} GROUP BY {', '.join(grain)}"
         calc = _calc_terms(getattr(req, "calcs", None), keys)
@@ -1950,6 +1961,8 @@ class Explorer:
             m = ex._ready()
             cat = m["cat"]
             sel, keys = ex._measure_sql(cat, req.cols)
+            # 28-Dec-2026, opt-in "total_sql" of a column: its SQL on TOTAL / SUB TOTAL (ST-GRID-REPORT's CONTB%: 100% for each SEG)
+            sel = [f'{cat["byId"][k]["total_sql"]} AS "{k}"' if cat["byId"].get(k, {}).get("total_sql") else t for t, k in zip(sel, keys)]
             calc = _calc_terms(req.calcs, keys)
             src = ex.src_for(m, keys)
 
@@ -1965,7 +1978,8 @@ class Explorer:
             # Sales Gap, DC Maj-cat / Generic) keep ~10 built days; a TOTAL over "every row" added every kept day, so with two
             # days built it was twice the SUB TOTAL. TOTAL = the whole report for the chosen time; SUB TOTAL = what the other
             # slicers and column filters leave.
-            g_filt = {k: v for k, v in (req.filters or {}).items() if k in _TIME_KEYS and v}
+            # 28-Dec-2026, opt-in total_keys: slicers TOTAL keeps as well (ST-GRID-REPORT: GRID - each grid is the whole sale again)
+            g_filt = {k: v for k, v in (req.filters or {}).items() if (k in _TIME_KEYS or k in getattr(ex, "total_keys", ())) and v}
             g_conds, g_params = ex._where([], g_filt)
             s_conds, s_params = ex._where([], dict(req.filters or {}))
             _dims, _k, inner, ow, _order, rparams = ex._rows_sql(req, m)
@@ -2074,8 +2088,12 @@ class Explorer:
                 cur = conn.cursor()
                 cur.execute(f"SELECT COUNT(*) FROM ({inner}){ow}", params)
                 n = cur.fetchone()[0]
-                if n > 1_000_000:
-                    raise HTTPException(422, f"{n:,} rows - add a slicer or a column filter first (Excel holds about 10 lakh).")
+                # 29-Dec-2026 (Nikhil: "excel max limit"): over 10 lakh rows = several sheets, written by mis_xl_big
+                big = n > xl_big.SHEET_ROWS
+                if n > (xl_big.SHEET_ROWS if req.xl else xl_big.MAX_ROWS):
+                    raise HTTPException(422, f"{n:,} rows - add a slicer or a column filter first (this download holds up to {'10' if req.xl else '50'} lakh).")
+                if big and xl_big.busy():
+                    raise HTTPException(409, "Another download of over 10 lakh rows is being made - try again in a few minutes, or add a slicer.")
                 cur.execute(f"SELECT * FROM ({inner}){ow} ORDER BY {order}", params)
                 names = [d[0] for d in cur.description]
                 buf = io.BytesIO()
@@ -2173,6 +2191,7 @@ class Explorer:
                     ws.write(depth + top, j, lab[j], hfmt[j])
                 two = depth > 0
                 first = rr = depth + top + 1
+                n_sheets, per = xl_big.sheets(n, len(seq)) if big else (1, 0)
                 # 27-Nov-2026 (xl opt-in, T&A GRC): quantity columns in the page's unit (000) and the screen's 2 decimals;
                 # dates as real Excel dates DD-MM-YYYY
                 from datetime import date as _date
@@ -2238,7 +2257,16 @@ class Explorer:
                     ws.autofilter(first, 0, first + max(n, 1), len(seq) - 1)
                     first += 1
                     rr = first
-                while True:
+                if big:   # the sample row and the other sheets, filled by xl_big.stream (formats of single cells / rows are left out)
+                    for j, c in enumerate(seq):
+                        if c["kind"] == "d":
+                            ws.write_string(rr, j, "x", cfmt[j])
+                        elif c["kind"] == "m":
+                            ws.write_number(rr, j, 1, cfmt[j])
+                    for i in range(1, n_sheets):
+                        wb.add_worksheet(f"{ex.file_stem.replace('_', '-')} detail"[:28] + f" {i + 1}")
+                    rr += per
+                while not big:
                     chunk = cur.fetchmany(20000)
                     if not chunk:
                         break
@@ -2288,9 +2316,17 @@ class Explorer:
                 fz = xo.get("freeze")
                 ws.freeze_panes(first, int(fz) if isinstance(fz, int) and 0 <= fz < len(seq) else (sum(1 for c in seq if c["kind"] == "d") and 1))
                 wb.close()
+                name = "%s_DETAIL_%s.xlsx" % (ex.file_stem, datetime.now(IST).strftime("%Y%m%d_%H%M"))
+                if big:
+                    cols_ = [(idx[c["key"]], j, None if c["kind"] == "d" else xl.factor(fid[j]), (xl.f(fid[j]).get("num") or {}).get("blank"))
+                             for j, c in enumerate(seq) if c["kind"] != "b"]
+                    out = xl_big.stream(buf, cur.fetch_arrow_batches(), cols_, first + 1, per, _xl_num, conn.close)
+                    conn = None   # closed when the last row is sent
+                    return StreamingResponse(out, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                             headers={"Content-Disposition": f'attachment; filename="{name}"'})
             finally:
-                conn.close()
-            name = "%s_DETAIL_%s.xlsx" % (ex.file_stem, datetime.now(IST).strftime("%Y%m%d_%H%M"))
+                if conn is not None:
+                    conn.close()
             return Response(buf.getvalue(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                             headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
