@@ -5699,6 +5699,13 @@
 (function () {
   var RX = /^\/masters\/view\/cmp-body-mj-grid(\/|$)/, queued = false, asked = 0;
   function on() { return RX.test(location.pathname); }
+  /* A column list remembered in the browser before HYPERLINK existed keeps the new column hidden: add it once (the viewer can still hide it later). */
+  try {
+    var CK = "pulse.master.cols.cmp-body-mj-grid", DK = "bgp.col.added", sv = localStorage.getItem(DK) ? null : JSON.parse(localStorage.getItem(CK) || "null");
+    if (Array.isArray(sv) && sv.indexOf("HYPERLINK") < 0) { var at = sv.indexOf("GRID_ATT"); sv.splice(at < 0 ? sv.length : at + 1, 0, "HYPERLINK"); localStorage.setItem(CK, JSON.stringify(sv)); } else sv = null;
+    localStorage.setItem(DK, "1");
+    if (sv && on()) location.reload();   // once: the page may already have read the old list
+  } catch (e) { /* storage blocked */ }
   function css() {
     if (document.getElementById("bgp-css")) return;
     var st = document.createElement("style"); st.id = "bgp-css";

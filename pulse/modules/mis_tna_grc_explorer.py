@@ -57,9 +57,14 @@ _put_after("_d_ROUTING_IMAGES", {"id": "_d_ROUTING_HL", "col": "ROUTING_HL", "la
                                  "band": "PART-B ROUTING / DISPATCH", "shown": True})
 _put_after("_d_ART_PIC", {"id": "_d_PIC_HL", "col": "PIC_HL", "label": "PIC HL", "kind": "dim", "fmt": "text",
                           "band": "PART-B ROUTING / DISPATCH", "shown": False})
+# 29-Dec-2026 (user: "GARMENT PHOTO HL NEED TO ADD IN V2 PULSE REPORT"): the garment's photo on the article master site,
+# https://articlemaster.v2retail.net/<GEN ART>.jpg (= the Excel's ART PIC picture-master photo, which a browser cannot open
+# from \\192.168.151.21); "HL" link (stmj-explorer.js linkCols), shown, right after the routing photo's HL
+_put_after("_d_ROUTING_HL", {"id": "_d_GARMENT_PHOTO_HL", "col": "GARMENT_PHOTO_HL", "label": "GARMENT PHOTO HL", "kind": "dim",
+                          "fmt": "text", "band": "PART-B ROUTING / DISPATCH", "shown": True})
 # {column id: the column it follows} - put there in layouts saved before it existed (_place_new_cols)
-NEW_AFTER = {"_d_PO_READY_PLAN": "_d_PO_NO", "_d_PROCESS_DONE": "x_crnt_stat_over_aging", "_d_PROCESS_PENDING": "_d_PROCESS_DONE"}
-_READY_VND = {"codes": None}
+NEW_AFTER = {"_d_PO_READY_PLAN": "_d_PO_NO", "_d_PROCESS_DONE": "x_crnt_stat_over_aging", "_d_PROCESS_PENDING": "_d_PROCESS_DONE",
+             "_d_GARMENT_PHOTO_HL": "_d_ROUTING_HL"}
 
 SCH = "V2RETAIL.PULSE"
 VIEW_ = f"{SCH}.V_BI_TNA_GRC_PEND_RPT"
@@ -356,32 +361,29 @@ GAP_DIMS = GAP_DIMS + [d for t, *_x in P1_GAPS for d in ((f"{t}_STD_DEGREE", "ST
 _ROUTING = routing_sql("r.STATUS", P2_NAME)   # PROCESS_DONE, PROCESS_PENDING (23-Dec-2026)
 
 
+# 29-Dec-2026 (user: "READY/PLAN SELECTION AT THE TIME OF PO MAKING DATA SHOWING MAJOR GAP"): PO TYPE = what was picked when
+# the PO was made - SAP PO header EKKO.UNSEZ ("Our reference"), READY or PLANNED. Was a guess from the Ready Stock Vendor
+# master (only 3 of SAP's 75 READY POs came out READY). A PO saved without the choice shows NOT SELECTED (29-Dec: 11,382 of
+# 15,914 pending POs, mostly made from Oct-2026), so the gap in feeding stays visible instead of being guessed.
+_PO_TYPE_JOIN = (" LEFT JOIN (SELECT EBELN, MAX(NULLIF(UPPER(TRIM(UNSEZ)), '')) AS PO_TYPE_SAP FROM V2RETAIL.BRONZE.EKKO"
+                 " WHERE LEFT(EBELN, 4) IN ('5100', '6100') GROUP BY 1) ek ON ek.EBELN = TO_VARCHAR(r.PO_NUMBER)")
+
+
 def _ready_sql():
-    """PO_READY_PLAN: READY for a ready-stock vendor, else PLANNED (blank until the vendor list has been read once)."""
-    codes = _READY_VND["codes"]
-    if codes is None:
-        return ", CAST(NULL AS VARCHAR) AS PO_READY_PLAN"
-    inn = ", ".join("'" + c.replace("'", "''") + "'" for c in sorted(codes)) or "''"
-    return f", IFF(LTRIM(TO_VARCHAR(r.VENDOR_CODE), '0') IN ({inn}), 'READY', 'PLANNED') AS PO_READY_PLAN"
-
-
-def _read_ready_vendors():
-    try:
-        _n, rows = _read("SELECT DISTINCT LTRIM(TO_VARCHAR(VND_CD), '0') FROM V2RETAIL.PULSE.V_MST_READY_STOCK_VENDOR "
-                         "WHERE IS_READY_STOCK = 'Y'")
-        _READY_VND["codes"] = {str(r[0]) for r in rows if r[0] is not None}
-    except Exception as e:  # noqa: BLE001 - keep the last list (or blank) if the master cannot be read
-        print("tna-grc explorer: ready-stock vendors not readable:", e)
+    return (", CASE WHEN ek.PO_TYPE_SAP IN ('READY', 'PLANNED') THEN ek.PO_TYPE_SAP WHEN ek.PO_TYPE_SAP IS NULL THEN 'NOT SELECTED'"
+            " ELSE ek.PO_TYPE_SAP END AS PO_READY_PLAN")
 
 
 # the Excel's BQ / CC / CI (28-Dec-2026, COLUMNS above); BQ joins as Excel's "&" does (a blank part is "", not NULL)
 _XL_EXTRA = (", COALESCE(TO_VARCHAR(r.MAJOR_CATEGORY), '') || COALESCE(TO_VARCHAR(r.EXF_MTH2), '') || COALESCE(TO_VARCHAR(r.STATUS), '')"
-             " AS COMB_KEY, r.ROUTING_IMAGES AS ROUTING_HL, r.ART_PIC AS PIC_HL")
+             " AS COMB_KEY, r.ROUTING_IMAGES AS ROUTING_HL, r.ART_PIC AS PIC_HL"
+             ", IFF(NULLIF(TRIM(TO_VARCHAR(r.GEN_ART)), '') IS NULL, NULL,"
+             " 'https://articlemaster.v2retail.net/' || TRIM(TO_VARCHAR(r.GEN_ART)) || '.jpg') AS GARMENT_PHOTO_HL")
 
 
 def _src():
     return (f"(SELECT r.*, {_MTH}, {_GAP}, DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) AS OVER_AGING_D{_ROUTING}{_ready_sql()}{_XL_EXTRA} "
-            f"FROM {_USE['view']} r)")
+            f"FROM {_USE['view']} r{_PO_TYPE_JOIN})")
 
 
 TOKENS = ["M0", "M1", "M2", "M3", "M4", "M5"]   # {M0}.. in headings = the report's month labels (NOV-26, DEC-26 ..)
@@ -432,7 +434,6 @@ def _meta(refresh=False):
         print("tna-grc explorer: HIST view not readable, using RPT:", e)
         _USE["view"] = VIEW_
         names, rows = _read(q + VIEW_)
-    _read_ready_vendors()   # PO TYPE (READY / PLAN), 23-Dec-2026
     as_of, n, v = rows[0][:3] if rows else (None, 0, 0)
     for t, lab in zip(TOKENS, rows[0][3:] if rows else []):
         if lab:
