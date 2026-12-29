@@ -9,6 +9,8 @@ Definitions (09-Dec-2026, first version - reconcile with Retail HR):
                 RETAIL_HUB.STORE_HIERARCHY, location type from GOLD.HR_LOCATION_TYPE_MAP.
   employee      HRMS_EMP_MASTER, not deleted; active = IsActive, not resigned, no DateOfLeft (as PULSE.V_HR_EMPLOYEE).
                 Store = the employee's HRMS location (STCode). Designation names are upper-cased and trimmed.
+                29-Dec-2026 (V64150): store login IDs (Ecode = the store code, no department / designation / DOJ; 484 active)
+                are left out - they were counted as employees, as excess and as WRONG DEPARTMENT UPDATED.
   manpower      every block except NAPS counts non-NAPS designations (NAPS has its own block, as in the Excel).
                 Budget = HRMS_BGTSEATS_MASTER seats per LOC_CODE x DESIGNATION. Vacant / excess are per designation.
   KYC AVL       non-blank field on the active employee (13 fields: DOJ, bank, A/C, IFSC, addresses, mobile, email,
@@ -131,6 +133,7 @@ emp_all as (
   left join V2RETAIL.BRONZE.HRMS_DESIGNATION_MASTER d on d."DesignationId" = e."DesignationId"
   left join V2RETAIL.BRONZE.HRMS_DEPT_MASTER dp on dp."DepartmentId" = e."DepartmentId"
   where e."Ecode" is not null and coalesce(e."IsDeleted", false) = false
+    and upper(trim(e."Ecode")) is distinct from upper(trim(l."STCode"))   -- store login IDs (Ecode = store code), not employees
 ),
 emp as (select * from emp_all where IS_ACTIVE and coalesce(DESG, '') not in (%(naps_in)s)),
 seat as (

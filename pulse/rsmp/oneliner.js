@@ -7,7 +7,8 @@
   // text columns (TERRITORY, ZONE / OWNER NAME); they filter the cards, the summary rows and the detail rows (same column names).
   var P = new URLSearchParams(location.search);
   var API = document.body.getAttribute("data-api") || "";
-  var back = ["custom:retailsupport", "Retail Support"];   // only Retail Support's one-liners open this (the HR dashboard page's own back link is Retail Ops)
+  var back = (document.body.getAttribute("data-ol-back") || "custom:retailsupport|Retail Support").split("|");   // data-ol-back: a one-liner outside Retail Support (Planning > FA)
+    // only Retail Support's one-liners open this (the HR dashboard page's own back link is Retail Ops)
   var h1 = document.querySelector("header h1");
   var NAME = (h1 ? h1.textContent : document.title.split("·")[0]).trim().replace(/\s*-?\s*one\s*liner$/i, "");
   var SUMK = P.get("sheet") || "", DETK = P.get("detail") || "";

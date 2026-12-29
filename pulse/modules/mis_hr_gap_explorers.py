@@ -99,7 +99,7 @@ SPECS = collections.OrderedDict()
 s = _Spec("hr-gap-seat", "SEAT BGT VS ACT MANPOWER - GAP REPORT", f"{SCH}.V_HR_SEAT_BGT_VS_ACT", ["ST_CD"])
 for c, lab in _STORE:
     s.col(c, lab, "STORE DETAILS")
-for c, lab in [("BGT_SEAT_MASTER", "BGT AS PER SEAT BGT-MASTER"), ("TTL_EMP_ACT", "TTL EMP ACT."), ("TTL_EMP_VACANT", "TTL EMP DESG VACANT"),
+for c, lab in [("BGT_SEAT_MASTER", "BGT AS PER SEAT BGT-MASTER"), ("TTL_EMP_ACT", "TTL EMP ACT."), ("TTL_EMP_VACANT", "TTL EMP DESG SHORT"),
                ("TTL_EXCESS_DESG_EMP", "TTL EXCESS DESG EMP"), ("WRONG_DEPT_UPDATED", "WRONG DEPARTMENT UPDATED"),
                ("TTL_MNPR_SHORT_EXCESS", "TTL MNPR SHORT/EXCESS")]:   # 18-Dec-2026: TTL EMP AVAILABLE removed
     s.num(c, lab, "MANPOWER")

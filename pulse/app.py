@@ -49,6 +49,7 @@ from .modules import cmdtcode   # Retail Ops > HO > T-CODE: T-CODE FUNCTION WISE
 from .modules import lnd   # L & D department (dept:LND) > LMS ASSESSMENT: LMS Assessment Answers, 2026-12-29
 from .modules import hrmaster   # Retail Support > MASTER > HR MASTER: HR mother dashboard, subject wise, 2026-12-29
 from .modules import hrnav   # Retail Support > NAVIGATION: HR 10 COMMANDANT NAVIGATION REPORT, 2026-12-29
+from .modules import fastk   # Planning > FA: MR-ST-MJ-FA-STK-REPORT (one liner + detailed), 2026-12-29
 from .modules import cmdnav   # Retail Ops > HO > COMMANDANT NAVIGATION REPORT (T1 / T2), 2026-12-28
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
 from .modules import hierfilter   # Territory / Zone / Cluster / Store filter of the Retail Ops pages, 17-Dec-2026
@@ -182,6 +183,7 @@ app.include_router(vtat.router)   # VEHICLE TAT - ONE LINER dashboard (/api/v1/v
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
 app.include_router(pkit.router)   # PAN INDIA KARMA ISSUE TRACKER, Retail Support > ISSUE TRACKER (/api/v1/pan-india-karma-issue-tracker)
 app.include_router(itrk.router)   # RETAIL INTERVIEW TRACKER, Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW (/api/v1/retail-interview-tracker)
+app.include_router(fastk.router)   # MR-ST-MJ-FA-STK-REPORT, Planning > FA (/api/v1/fa-stk-report)
 app.include_router(bfit.router)   # BENCH SM & ASM FITMENT GAP REPORT, 03-RETAIL HR > GAP REPORT (/api/v1/bench-sm-asm-fitment)
 app.include_router(docgx.router)  # DOCUMENT COLLECTION TRACKER, same folder (/api/v1/document-collection-tracker)
 app.include_router(sopchk.prodx_router)   # PRODUCTIVITY REPORT (/api/v1/productivity-report)
@@ -895,6 +897,12 @@ def vtat_page():
 @app.get("/vehicle-tat-oneliner/app.js", include_in_schema=False)
 def vtat_js():
     return FileResponse(os.path.join(os.path.dirname(__file__), "vtat", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# MR-ST-MJ-FA-STK-REPORT (Planning > FA): the workbook's tabs + its one-liner dashboard, data from /api/v1/fa-stk-report (fastk.py).
+@app.get("/fa-stk-report", include_in_schema=False)
+def fastk_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "fastk", "index.html"))
 
 
 # BGV TRACKER REPORT (GND GAP layout): same page as the SOP Checklist (its app.js), data from /api/v1/bgv-tracker-report (bgvx.py).
