@@ -5414,6 +5414,26 @@
   schedule();
 })();
 
+// Cash flow - all banks (29-Dec-2026, user: "Bill Month - Expenses for the month"): the OUTFLOW DETAIL column "Bill month" (dim exp_month
+// of dataset fin_cash_flow_all) reads "Expenses for the month". The label is changed in the answers this dashboard loads, so the heading,
+// its filter and the Excel download agree; the dataset itself keeps its label.
+(function () {
+  "use strict";
+  var PAGE = "/reports/dynamic/5ee99011-08bc-4fef-9d56-8f017c30cbe3", of = window.fetch;
+  var RX = /\/api\/v1\/bi\/(query|datasets\/fin_cash_flow_all)(\?|$)/, LABEL = /("label"\s*:\s*)"Bill month"/g;
+  if (of) window.fetch = function (input) {
+    var p = of.apply(this, arguments), u = typeof input === "string" ? input : String((input && input.url) || input || "");
+    if (location.pathname.replace(/\/$/, "") !== PAGE || !RX.test(u)) return p;
+    return p.then(function (r) {
+      if (!r.ok) return r;
+      return r.clone().text().then(function (t) {
+        var n = t.replace(LABEL, '$1"Expenses for the month"');
+        return n === t ? r : new Response(n, { status: r.status, statusText: r.statusText, headers: r.headers });
+      }, function () { return r; });   // unreadable: the page gets the answer as it came
+    });
+  };
+})();
+
 /* 25. MJ TO ALL GRID - ARTICLE column (2026-12-24, user, MDM): last column of every grid master (bm-grid-m-* | -raw | -compile). A click opens the
    APP ARTICLE MASTER with only the articles of that row: same DIV, MAJ CAT and grid value (MENS + M_TEES_HS + M_NECK_TYPE RN). GM rows open the
    GM ARTICLE MASTER (NEW; OLD when NEW has no article of that row). Grids the article masters do not hold (MJ_SIZE, FATHER / CHILD COLOR) show "-". On the page only, not a column of the master (not in the Excel). */
