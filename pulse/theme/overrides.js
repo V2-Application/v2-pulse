@@ -5647,3 +5647,74 @@
     return p;
   };
 })();
+
+/* 28. BODY MJ TO ALL GRID - HYPERLINK column (2026-12-29, user, MDM): "HL" opens the picture of the grid value on the same page.
+   Pictures: master cmp-body-grid-pic (one row per FAT_GRID + CHILD_GRID, JPEG as base64), loaded only on click. Only this report. */
+(function () {
+  var RX = /^\/masters\/view\/cmp-body-mj-grid(\/|$)/, queued = false, asked = 0;
+  function on() { return RX.test(location.pathname); }
+  function css() {
+    if (document.getElementById("bgp-css")) return;
+    var st = document.createElement("style"); st.id = "bgp-css";
+    st.textContent = "td[data-bgp]{cursor:pointer;font-weight:600;color:#2563eb;text-decoration:underline}td[data-bgp]:hover{color:#1d4ed8}" +
+      "#bgp{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center}" +
+      "#bgp>div{background:#fff;color:#0f172a;border-radius:10px;padding:14px 16px;max-width:92vw;max-height:94vh;box-shadow:0 10px 40px rgba(0,0,0,.35)}" +
+      "#bgp header{display:flex;justify-content:space-between;align-items:center;gap:24px;font-weight:600;margin-bottom:10px}" +
+      "#bgp button{border:0;background:none;color:inherit;font-size:22px;line-height:1;cursor:pointer}#bgp img{display:block;margin:auto;max-width:88vw;max-height:80vh}";
+    document.head.appendChild(st);
+  }
+  function cols(tb) {
+    var o = {}, hr = tb.tHead ? tb.tHead.rows : [];
+    for (var i = 0; i < hr.length; i++) for (var j = 0; j < hr[i].cells.length; j++) {
+      var m = /^(FAT_GRID|CHILD_GRID|GRID_ATT|HYPERLINK)\b/.exec((hr[i].cells[j].textContent || "").trim());
+      if (m && !(m[1] in o)) o[m[1]] = j;
+    }
+    return o;
+  }
+  function apply() {
+    queued = false;
+    if (!on()) { close(); return; }
+    css();
+    document.querySelectorAll("main table.data").forEach(function (tb) {
+      var ix = cols(tb).HYPERLINK, rows = tb.tBodies[0] ? tb.tBodies[0].rows : [];
+      for (var r = 0; r < rows.length; r++) for (var j = 0; j < rows[r].cells.length; j++) {
+        var c = rows[r].cells[j], hl = j === ix && (c.textContent || "").trim() === "HL";
+        if (hl !== c.hasAttribute("data-bgp")) { if (hl) { c.setAttribute("data-bgp", "1"); c.title = "Open picture"; } else { c.removeAttribute("data-bgp"); c.removeAttribute("title"); } }
+      }
+    });
+  }
+  function close() { var b = document.getElementById("bgp"); asked++; if (b) b.remove(); }
+  function show(title) {
+    close();
+    var bg = document.createElement("div"), box = document.createElement("div"), hd = document.createElement("header"), t = document.createElement("span"), x = document.createElement("button"), body = document.createElement("div");
+    bg.id = "bgp"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", title); t.textContent = title; x.type = "button"; x.textContent = "\u00d7"; x.setAttribute("aria-label", "Close"); body.textContent = "Loading picture...";
+    hd.appendChild(t); hd.appendChild(x); box.appendChild(hd); box.appendChild(body); bg.appendChild(box); document.body.appendChild(bg);
+    bg.addEventListener("click", function (e) { if (e.target === bg || e.target === x) close(); });
+    x.focus();
+    return body;
+  }
+  function open(td) {
+    var tr = td.parentNode, ix = cols(tr.closest("table")), v = function (n) { return ix[n] >= 0 && tr.cells[ix[n]] ? (tr.cells[ix[n]].textContent || "").trim() : ""; };
+    var fg = v("FAT_GRID"), ch = v("CHILD_GRID"), body = show(fg + " - " + (v("GRID_ATT") || ch)), n = asked;
+    if (!fg || !ch) { body.textContent = "Show the FAT_GRID and CHILD_GRID columns to open the picture."; return; }
+    fetch("/api/v1/masters/cmp-body-grid-pic/rows?size=1&filters=" + encodeURIComponent(JSON.stringify([{ col: "FAT_GRID", op: "eq", value: fg }, { col: "CHILD_GRID", op: "eq", value: ch }])), { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        if (n !== asked) return;   // closed or another picture opened meanwhile
+        var p = j.data && j.data[0] && j.data[0].IMG_B64;
+        if (!p) { body.textContent = "No picture for this grid value."; return; }
+        var im = document.createElement("img"); im.alt = fg + " " + ch; im.src = "data:image/jpeg;base64," + p;
+        body.textContent = ""; body.appendChild(im);
+      }, function () { if (n === asked) body.textContent = "Picture could not be loaded. Please try again."; });
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 120); } }
+  document.addEventListener("click", function (e) {
+    var td = on() && e.button === 0 && e.target.closest ? e.target.closest("td[data-bgp]") : null;
+    if (!td) return;
+    e.preventDefault(); e.stopPropagation(); open(td);
+  }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.getElementById("bgp")) close(); });
+  new MutationObserver(function () { if (on() || document.getElementById("bgp")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
