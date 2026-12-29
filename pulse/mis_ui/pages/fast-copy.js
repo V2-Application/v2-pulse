@@ -195,7 +195,7 @@
         }
         var tr = el("tr", {}, [
           el("td", {}, tick),
-          el("td", {}, [t.added ? el("a", { href: t.page, text: t.name }) : el("span", { text: t.name }), t.added ? null : el("div", { "class": "fc-s", text: "No longer in the MIS workspace" })]),
+          el("td", {}, [t.added ? el("a", { href: t.page, text: t.name }) : el("span", { text: t.name }), t.report ? el("div", { "class": "fc-s", text: t.report }) : null, t.added ? null : el("div", { "class": "fc-s", text: "No longer in the MIS workspace" })]),
           el("td", {}, sw(t.enabled, "Fast copy of " + t.name, function (v) {
             return send("PUT", "/tables/" + t.name, { enabled: v }, v ? "Switched on. The copy is being prepared." : "Switched off. Reports read from Snowflake.");
           }, !t.enabled && (!copies(t) || !t.added))),

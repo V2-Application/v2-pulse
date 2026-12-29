@@ -1288,6 +1288,66 @@
      "fmt": "text",
      "bg": "#B4C6E7",
      "col": "C049"
+    },
+    {
+     "name": "APPROVED",
+     "groups": [
+      "ACT STATUS (NO OF STORES)"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#C6E0B4",
+     "col": "C050"
+    },
+    {
+     "name": "CM PENDING",
+     "groups": [
+      "ACT STATUS (NO OF STORES)"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#C6E0B4",
+     "col": "C051"
+    },
+    {
+     "name": "ZM PENDING",
+     "groups": [
+      "ACT STATUS (NO OF STORES)"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#C6E0B4",
+     "col": "C052"
+    },
+    {
+     "name": "REJECTED",
+     "groups": [
+      "ACT STATUS (NO OF STORES)"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#C6E0B4",
+     "col": "C053"
+    },
+    {
+     "name": "NOT SUBMITTED",
+     "groups": [
+      "ACT STATUS (NO OF STORES)"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#C6E0B4",
+     "col": "C054"
+    },
+    {
+     "name": "TTL STORES",
+     "groups": [
+      "ACT STATUS (NO OF STORES)"
+     ],
+     "fmt": "num",
+     "sum": true,
+     "bg": "#C6E0B4",
+     "col": "C055"
     }
    ]
   }

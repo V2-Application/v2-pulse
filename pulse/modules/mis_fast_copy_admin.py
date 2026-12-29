@@ -33,11 +33,26 @@ PLAN_MINUTES = (30, 60, 120, 240)     # how old the PR/PO and plan columns may b
 log = logging.getLogger("pulse.fastcopy")
 
 
+def _objects(refresh=False) -> dict:
+    """{'V2RETAIL.S.N': {type ...}} of all that can be on the page: the added tables, the reports of several, the Planning reports' tables."""
+    return {**sft.registered(refresh), **sft.OWN, **{n: {"type": "Table", "report": " / ".join(e.name for e in exs), "page": _page_of(exs[0])}
+                                                    for n, exs in fast.reports().items()}}
+
+
+def _page_of(ex):
+    return "/mis/pln-explorer?rpt=" + ex.prefix.rsplit("/", 1)[-1]
+
+
+def _ex(name):
+    """The explorer of a table as far as this process has it."""
+    return fast.reports()[name][0] if name in fast.reports() else sft._EX.get(name)
+
+
 def _source(name, info):
     """What this server's reports read for a table that is ON: "DuckDB", "Snowflake", or None = not known yet."""
     if not fast._current(name):
         return "Snowflake"
-    ex = sft._EX.get(name)
+    ex = _ex(name)
     live = fast._live_sig(sft._read, name, fast._others(ex.fast_spec)) if ex else None
     if live is None:
         return None
@@ -65,7 +80,7 @@ def overview(ctx: Ctx = Depends(ADMIN)):
     every = _every(job["schedule"])
     seen = s["worker_at"]
     late = seen is None or datetime.datetime.now(datetime.timezone.utc) - seen > datetime.timedelta(minutes=max(30, 3 * (every or 10)))
-    reg = {store.short(n): o for n, o in {**sft.registered(), **sft.OWN}.items()}
+    reg = {store.short(n): o for n, o in _objects().items()}
     live = store.config()
     out = []
     for n in sorted(set(reg) | set(rows)):
@@ -79,7 +94,7 @@ def overview(ctx: Ctx = Depends(ADMIN)):
                     "info": info if r.get("info") else None, "data_of": fast._ist(info.get("build_id")) if r.get("info") else None,
                     "refresh_requested": r.get("refresh_requested_at") is not None, "deleting": r.get("delete_requested_at") is not None,
                     "source": _source("V2RETAIL." + n, info) if live.on and n in live.tables else "Snowflake",
-                    "page": sft.page_of("V2RETAIL." + n)})
+                    "page": o.get("page") or sft.page_of("V2RETAIL." + n), "report": o.get("report")})
     out = [t for t in out if t["added"] or t["enabled"] or t["info"] or t["deleting"]]   # taken out of the workspace and its copy removed: gone
     return {"tables": out, "history": history, "minutes": MINUTES, "plan_minutes": PLAN_MINUTES,
             "settings": {"enabled": s["enabled"], "memory_gb": s["memory_gb"], "threads": s["threads"], "every_min": every, "plan_age_min": s.get("plan_age_min"),
@@ -111,7 +126,7 @@ class TableIn(BaseModel):
 
 def _can_copy(n: str):
     full = "V2RETAIL." + n
-    obj = sft.OWN.get(full) or sft.registered().get(full) or sft.registered(refresh=True).get(full)
+    obj = _objects().get(full) or _objects(refresh=True).get(full)
     if not obj:
         raise HTTPException(404, f"{n} has not been added to the MIS workspace.")
     if obj["type"] not in ("Table", "Report"):   # Report = of tables only, each with its own version
@@ -235,9 +250,11 @@ def _queries(ex, state):
 
 
 def _presets_of(full):
-    ex = sft.explorer(full, must=False)
-    if ex is None:
-        return []
+    exs = fast.reports().get(full) or [sft.explorer(full, must=False)]
+    return [p for ex in exs if ex for p in _presets(ex, full)]
+
+
+def _presets(ex, full):
     ex.config()
     views = [("Default columns", None, {})]
     try:
@@ -250,7 +267,7 @@ def _presets_of(full):
     out = []
     for name, owner, state in views:
         try:
-            out.append({"name": name, "owner": owner, "sql": _queries(ex, state)})
+            out.append({"name": name, "owner": owner, "ex": ex, "sql": _queries(ex, state)})
         except Exception as e:   # noqa: BLE001 - one odd preset must not hide the others
             log.warning("fast copy: preset %s of %s not read: %s", name, full, str(e)[:200])
             out.append({"name": name, "owner": owner, "sql": None})
@@ -261,7 +278,7 @@ def _reason(full, p):
     """None = the copy answers; else a key of fast.WHY ("unknown" = not known yet)."""
     if p["sql"] is None:
         return "unknown"
-    ex = sft._EX.get(full)
+    ex = p["ex"]
     for sql, params in p["sql"]:
         try:
             fast.check(ex, full, sft._read, sql, params)
@@ -280,7 +297,7 @@ def reports(refresh: bool = False, ctx: Ctx = Depends(ADMIN)):
     """{table: [{name, owner, reason}]} of every added table; the saved presets are read again after ten minutes."""
     with _REP_L:
         if refresh or _REP["val"] is None or time.time() - _REP["at"] > REP_S:
-            full = [n for n, o in {**sft.registered(), **sft.OWN}.items() if o.get("type") in ("Table", "Report")]
+            full = [n for n, o in _objects().items() if o.get("type") in ("Table", "Report")]
 
             def one(n):
                 try:
