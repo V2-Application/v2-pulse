@@ -153,8 +153,9 @@ create or replace view V2RETAIL.PULSE.V_FIN_CREDITORS copy grants as
          coalesce(v.VENDOR_INV_DATE, v.KS_INV_DATE) as VENDOR_INV_DATE,
          v.KS_RE as SOURCE_RE, v.KS_RE_COUNT as SOURCE_RE_COUNT,
          iff(v.KS_RE is not null, 'SOURCE RE OF THE KA', 'SAP') as DETAIL_FROM,
-         -- 60-day sale-through of the bill GRN, trading only (GOLD.CREDITORS_BILL_ST, 40 pct line). Units and sold are
-         -- counted once per GRN per date, so the ratio measure is not doubled when two open lines share a GRN.
+         -- 60-day sale-through of the bill GRN, trading only (GOLD.CREDITORS_BILL_ST = FinanceHUB formula, 40 pct line).
+         -- Units and sold (merchandise only, KPI_*) are counted once per GRN per date, so the ratio measure is not doubled
+         -- when two open lines share a GRN; GRNs without a 60-day figure and discounting partners are left out.
          iff(v.NATURE = 'TRADING', bs.GRN_DATE, null) as ST_GRN_DATE,
          iff(v.NATURE = 'TRADING', bs.ST_DAYS, null) as ST_DAYS,
          iff(v.NATURE = 'TRADING', bs.ST_PCT_60, null) as ST_PCT_60,
@@ -167,12 +168,14 @@ create or replace view V2RETAIL.PULSE.V_FIN_CREDITORS copy grants as
               else 'NO GRN' end as ST_BAND,
          case when v.NATURE <> 'TRADING' or ltrim(v.VENDOR, '0') in ('203083', '203374', '203954', '203907', '204030', '204172') then null
               when coalesce(v.CR_DAYS, 0) < 60 then 'CR TERM UNDER 60 DAYS' else 'CR TERM 60+ DAYS' end as ST_TERM,
-         iff(v.NATURE = 'TRADING' and bs.GRN is not null
+         iff(v.NATURE = 'TRADING' and bs.KPI_SOLD_60 is not null
+             and ltrim(v.VENDOR, '0') not in ('203083', '203374', '203954', '203907', '204030', '204172')
              and row_number() over (partition by v.SNAP_DATE, bs.GRN, bs.GRN_YEAR order by v.PAYABLE desc, v.DOC_NO) = 1,
-             bs.UNITS_RECEIVED, 0) as ST_UNITS,
-         iff(v.NATURE = 'TRADING' and bs.GRN is not null
+             bs.KPI_UNITS, 0) as ST_UNITS,
+         iff(v.NATURE = 'TRADING' and bs.KPI_SOLD_60 is not null
+             and ltrim(v.VENDOR, '0') not in ('203083', '203374', '203954', '203907', '204030', '204172')
              and row_number() over (partition by v.SNAP_DATE, bs.GRN, bs.GRN_YEAR order by v.PAYABLE desc, v.DOC_NO) = 1,
-             bs.UNITS_SOLD_60, 0) as ST_SOLD_60,
+             bs.KPI_SOLD_60, 0) as ST_SOLD_60,
          iff(v.ADV_GL is not null, 'A', null) as SPL_GL,
          iff(v.ADV_GL is not null, v.ADV_TYPE, v.NATURE) as CASHFLOW_GROUP,
          iff(v.ADV_GL is not null, coalesce(v.ADV_PO_GL_NAME, v.ADV_PO_MATGRP, v.ADV_GL_NAME), v.NATURE) as CASHFLOW_HEAD,
