@@ -370,6 +370,49 @@ def check(ex, name, read, sql, params, wait=0):
     return cur, q, plan
 
 
+def _kept(key, work):
+    """work(), kept for the copy key[0] (None = not kept)."""
+    n = _COUNTS.get(key) if key[0] else None
+    if n is None:
+        n = work()
+        with _LOCK:
+            _COUNTS[key] = n
+            while len(_COUNTS) > 500:
+                _COUNTS.popitem(last=False)
+    return n
+
+
+def _lead_rows(c, inner, params, grain, file):
+    """[(value of the first column of the grain, its rows)], kept for the copy; None = not a query this can count."""
+    g = _GROUPS.match(inner)
+    if not g or "?" in g[1] or g[3] != ", ".join(grain):
+        return None
+    where = g[2] or ""
+    return _kept((file, "lead", where, g[3], json.dumps(params, default=str)), lambda: c.execute(
+        f"SELECT {grain[0]}, COUNT(DISTINCT hash({g[3]})) FROM {T}{where} GROUP BY 1 ORDER BY 1", params).fetchall())
+
+
+def _lead_page(c, inner, m, params, grain, file):
+    """A page sorted by the first column of the grain (the store), as (the query on the stores of the page alone, its params, the offset within
+    them, the number of all rows); None = another sort, or a filter on the figures. 29-Dec-2026 (Nikhil: ST-MJ-GRID-REPORT "taking loading
+    time"): only the rows of each store are counted over the whole copy, once; the page then reads a store or two of 513."""
+    lead = grain[0]
+    o = re.match(r'"?%s"? (ASC|DESC) NULLS LAST(?:,|$)' % lead, m[4])
+    each = _lead_rows(c, inner, params, grain, file) if o and not m[3] else None
+    if not each or any(x[0] is None for x in each):
+        return None
+    first, last, at, pick, before = int(m[6]), int(m[6]) + int(m[5]), 0, [], 0
+    for v, n in each if o[1] == "ASC" else reversed(each):
+        if at + n <= first:
+            before = at + n
+        elif at < last:
+            pick.append(v)
+        at += n
+    if not pick:
+        return None
+    return inner.replace(T, f"(SELECT * FROM {T} WHERE {lead} IN ({', '.join('?' * len(pick))}))"), pick + params, first - before, at
+
+
 _PAGE = re.compile(r"SELECT \*(, COUNT\(\*\) OVER \(\) AS _N)? FROM \((.+)\)((?: WHERE .+?)?) ORDER BY (.+?) LIMIT (\d+) OFFSET (\d+)", re.S)
 
 
@@ -387,19 +430,20 @@ def _page(c, q, params, spec, file=None):
     if (not inner.endswith(" GROUP BY " + ", ".join(grain)) or inner.count(T) != 1 or q.count("?") != len(params)
             or any(not (o + ",").startswith("PARTITION BY " + ", ".join(part) + ",") for o in re.findall(r"OVER \(([^()]*)\)", inner))):
         return None
-    keys = c.execute(f"SELECT {', '.join(grain)}{'' if apart else ', COUNT(*) OVER () AS _N'} FROM ({inner}){m[3]} ORDER BY {m[4]} LIMIT {m[5]} OFFSET {m[6]}", params).fetchall()
+    if apart and (got := _lead_page(c, inner, m, params, grain, file)):
+        inner_k, params_k, offset, n = got
+    else:
+        inner_k, params_k, offset, n = inner, params, m[6], None
+    keys = c.execute(f"SELECT {', '.join(grain)}{'' if apart else ', COUNT(*) OVER () AS _N'} FROM ({inner_k}){m[3]} ORDER BY {m[4]} LIMIT {m[5]} OFFSET {offset}", params_k).fetchall()
     if not keys or any(v is None for k in keys for v in k):
         return None
     if apart:
-        key = (file, "page", inner, m[3], json.dumps(params, default=str))
-        n = _COUNTS.get(key) if file else None
+        if n is None and not m[3] and (each := _lead_rows(c, inner, params, grain, file)):
+            n = sum(x[1] for x in each)
         if n is None:
-            n = c.execute(f"SELECT COUNT(*) FROM ({inner}){m[3]}", params).fetchone()
-            with _LOCK:
-                _COUNTS[key] = n
-                while len(_COUNTS) > 500:
-                    _COUNTS.popitem(last=False)
-        keys = [(*k, n[0]) for k in keys]
+            n = _kept((file, "page", inner, m[3], json.dumps(params, default=str)),
+                      lambda: c.execute(f"SELECT COUNT(*) FROM ({inner}){m[3]}", params).fetchone()[0])
+        keys = [(*k, n) for k in keys]
 
     def among(cols, vals):
         text = lambda v: "'" + str(v).replace("'", "''") + "'"   # noqa: E731
@@ -444,6 +488,36 @@ def _group_page(c, q, params, file):
     return names + ["_N"] + re.findall(r'AS "(\w+)"', tiles), [tuple(x) + tuple(n) for x in c.fetchall()]
 
 
+def _closing(q, at):
+    """The place of the bracket that closes the one at `at`."""
+    depth = 0
+    for i in range(at, len(q)):
+        depth += (q[i] == "(") - (q[i] == ")")
+        if not depth:
+            return i
+    return len(q)
+
+
+def _distinct_apart(c, q, params, columns):
+    """A total with its SUM(DISTINCT ...) worked out beforehand, or the query as it is. 29-Dec-2026 (ST-MJ-GRID-REPORT: 46 s, 8 s without them): the
+    DCs' stock columns looked for different values among all rows, once for each. Here from the one list of the different rows of `columns` (the
+    copy's own) they use, which gives the same sums."""
+    sel, _from, tail = q.partition(f" FROM {T}")
+    outer, i = "", 0
+    while i < len(tail):   # what stands outside brackets
+        i = _closing(tail, i) + 1 if tail[i] == "(" else (outer := outer + tail[i]) and i + 1
+    if "?" in sel or "'" in outer or not sel.startswith("SELECT ") or outer and not outer.startswith(" WHERE ") or re.search(r"GROUP BY|ORDER BY|LIMIT|UNION", outer):
+        return q
+    exprs = list(dict.fromkeys(sel[m.start():_closing(sel, m.start() + 3) + 1] for m in re.finditer(r"SUM\(DISTINCT ", sel)))
+    names = {x for e in exprs for x in re.findall(r"\b[A-Za-z_]\w*\b(?!\()", e)} - {"DISTINCT", "AS", "BIGINT", "IS", "NULL"}
+    if not exprs or not names <= set(columns):
+        return q
+    got = c.execute(f"SELECT {', '.join(f'({e})::VARCHAR' for e in exprs)} FROM (SELECT DISTINCT {', '.join(sorted(names))} FROM {T}{tail})", params).fetchone()
+    for e, v in zip(exprs, got):
+        sel = sel.replace(e, "NULL::HUGEINT" if v is None else f"'{v}'::HUGEINT")
+    return f"{sel} FROM {T}{tail}"
+
+
 def _answer(ex, name, read, sql, params):
     try:
         cur, q, plan = check(ex, name, read, sql, params, 3)
@@ -460,6 +534,8 @@ def _answer(ex, name, read, sql, params):
         got = _page(c, q, list(params or []), ex.fast_spec, info.get("file")) or _group_page(c, q, list(params or []), info.get("file"))
         if got:
             return got
+        if ex.fast_spec.get("count_apart") and "SUM(DISTINCT " in q:
+            q = _distinct_apart(c, q, list(params or []), info.get("wide") or ())
         c.execute(q, list(params or []))
         return [d[0] for d in c.description], c.fetchall()
     finally:
