@@ -40,3 +40,9 @@ User: "have the brs gap report against the brs and add the pnb brs too and same 
   `fin_brs_pulse.py` EXCLUDE_RUNS skips it; PNB 15-Dec = run 9457ee5d (difference -1,60,10,793.99 = the opening gap
   carried from 01-Dec). The 22-Dec PNB run 6fb1bbbf failed in FinanceHUB (no BRS), so PNB has one date until finance
   runs it again.
+
+## Gap report names (0067, 28-Dec-2026)
+User: "remove the brs pnb or brs bom account and gap sentence just keep the name of the gap".
+- The 8 gap reports are named by the gap only (e.g. "CREDIT RECEIVED BUT ENTRY NOT YET DONE IN BOOKS"). This applies to the report name, its table titles and its FINANCE folder links.
+- The bank shows from the row each gap sits on, beside its bank's statement. The two statements keep "BRS BOM-7601 - ..." / "BRS PNB-0252 - ...".
+- `gen_0061_migration.py` / `gen_0063_migration.py` still write the old names; they are history, and 0067 renames after them.
