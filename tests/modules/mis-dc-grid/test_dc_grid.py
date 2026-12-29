@@ -62,13 +62,13 @@ def test_what_adds_up_is_blank_over_several_grids():
     assert not [k for k in ("MD_FR_Q", "MD_GMP_MTD", "MD_ASP_MRP", "MD_PSF_L7D", "MD_CT_MTD") if by[k]["sql"].startswith("IFF(MIN(GRID)")]
 
 
-def test_contb_is_of_the_seg_over_all_grids_and_a_total_100_for_each_seg():
+def test_contb_is_of_the_seg_within_each_grid_and_a_total_100_for_each_seg():
     by, _u = _cat()
     assert {k for k, c in by.items() if c.get("total_sql")} == {"MD_CT_" + k for k in ("STK", "MTD", "YTD", "BGT", "DISP", "MSA", "PMTD", "PYTD")}
     c = by["MD_CT_MTD"]
     ex = g.build(None, None, str, "/x", "CFG")
-    assert re.findall(r"PARTITION BY ([^)]*)", ex._psum_row(c["sql"], g.GRAIN)) == ["SEG"]
-    assert "MTD sale value, all grids shown together" in c["tip"] and "maj-cat's MTD" not in c["tip"]
+    assert re.findall(r"PARTITION BY ([^)]*)", ex._psum_row(c["sql"], g.GRAIN)) == ["SEG, GRID"] and ex.fast_spec["page"] == (g.GRAIN, ex.psum_rows)
+    assert "MTD sale value, each grid on its own" in c["tip"] and "maj-cat's MTD" not in c["tip"]
 
     def total(*rows):
         vals = ", ".join(f"('{s}', {v})" for s, v in rows)

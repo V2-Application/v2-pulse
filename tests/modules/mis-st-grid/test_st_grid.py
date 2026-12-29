@@ -66,14 +66,15 @@ def test_only_app_and_gm():
     assert all(g.branch(x, set(), st["tables"], st).endswith(" WHERE SEG IN ('APP', 'GM')") for x in g.GRIDS)
 
 
-def test_contb_is_of_the_store_and_seg_over_all_grids_but_the_area_stays_per_grid():
-    """28-Dec-2026, Nikhil: "contb% logic basis of store and segment", all grids together = 100%."""
+def test_contb_is_of_the_store_and_seg_within_each_grid():
+    """29-Dec-2026, Nikhil: rows of 1 - 5% under a total of 200% - each grid is 100% on its own, however GRID is filtered."""
     ex = g.build(None, None, _safe, "/x", "CFG")
     by = {c["id"]: c["sql"] for x in g.catalogue(DAY, _st()["all"])[0] for c in x["cols"]}
     share, area = ex._psum_row(by["MS_CT_MTD"], g.GRAIN), ex._psum_row(by["GR_ST_RVS"], g.GRAIN)
-    assert re.findall(r"PARTITION BY ([^)]*)", share) == ["ST_CD, SEG"]
+    assert re.findall(r"PARTITION BY ([^)]*)", share) == ["ST_CD, SEG, GRID"]
     assert re.findall(r"PARTITION BY ([^)]*)", area) == ["ST_CD, SEG, GRID"] and "PSUM" not in share + area
-    assert re.findall(r"PARTITION BY ([^)]*)", ex._psum_row(by["MS_CT_MTD"], ["ST_CD", "GRID"])) == ["ST_CD"]
+    assert re.findall(r"PARTITION BY ([^)]*)", ex._psum_row(by["MS_CT_MTD"], ["ST_CD", "GRID"])) == ["ST_CD, GRID"]
+    assert ex.fast_spec["page"] == (g.GRAIN, ex.psum_rows)
     assert "GPSUM" not in g.eng.psum_sql(by["GR_ST_RVS"], None) and "OVER ()" in g.eng.psum_sql(by["GR_ST_RVS"], None)
 
 

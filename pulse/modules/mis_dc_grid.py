@@ -6,7 +6,7 @@ MR-DC-MJ layout (mis_mrdc_mj). The DC twin of ST-GRID-REPORT (mis_st_grid), with
 helper columns, so a figure here is that table's own report's.
 Every grid is a full split of the SAME sale and stock, so quantities, values, gondolas and store counts are blank on a row / total of several grids.
 What differs from the DC layout by maj-cat, because a row here holds many maj-cats:
-    CONTB%       the row's share of its SEG over ALL grids shown (they add up to 100%); a total = 100% for each SEG in it, APP and GM = 200%
+    CONTB%       the row's share of its SEG, each grid on its own (its rows add up to 100%); a total = 100% for each SEG in it, APP and GM = 200%
     SUB-DIV-GP   area-weighted over the row's sub-divisions (blank there); MAJ-ACH% and GP H/V STAT are worked out against it
 MRP and BODY-STYLE have no budget, auto sale or PR-PO plan by their key: the maj-cat's, split by the MTD sale qty. No store table has the body style
 (T_ST_MJ_PATTERN is another attribute), so its short / excess is blank.
@@ -56,7 +56,7 @@ def catalogue(day, have, mtd_days=None):
             h = "MDH_C_" + cid[6:]
             c.update(sql=f"100 * SUM({h}) / NULLIF(PSUM({h}), 0)",   # a SEG without any of it does not count in a total
                      total_sql="NULLIF(" + " + ".join(f"MAX(IFF(SEG = '{s}' AND {h} <> 0, 100, 0))" for s in SEGS) + ", 0)",
-                     tip=re.sub(r"^Share of the row in its maj-cat's (.*?) \(.*$", r"Share of the row in its SEG's \1, all grids shown together (of the maj-cats and grids picked on the left, when some are)", tip))
+                     tip=re.sub(r"^Share of the row in its maj-cat's (.*?) \(.*$", r"Share of the row in its SEG's \1, each grid on its own (of the maj-cats picked on the left, when some are)", tip))
         if (fmt in ("v", "q") or _ADDS_UP.match(cid)) and "NULL AS" not in c["sql"]:
             c["sql"] = f"IFF(MIN(GRID) = MAX(GRID), {c['sql']}, NULL)"
         use |= {n for n in _COL.findall(c["sql"]) if n.startswith("MDH_") or n in have} - set(KEYS)
@@ -133,8 +133,8 @@ def build(read, connect, safe, prefix, cfg_table):
                      "rows": sum(int(r[1] or 0) for r in info.values()), "error": None, "build_id": last + "|" + ",".join(tables)}
             notes = ["GRID = the way the same sale and stock is split (" + ", ".join(tables) + "). Every grid holds all of it, so quantities and values are"
                      " blank on a total of several grids: pick one GRID to see its total.",
-                     "Only SEG " + " and ".join(SEGS) + ". CONTB% = share of the SEG over all grids shown: they add up to 100% together, and a total shows 100% for"
-                     " each SEG (APP and GM = 200%). Pick one GRID for the share within it."]
+                     "Only SEG " + " and ".join(SEGS) + ". CONTB% = share of the SEG, each grid on its own: its rows add up to 100%, and a total shows 100% for"
+                     " each SEG (APP and GM = 200%)."]
             old = [f"{g} {d:%d-%b}" for g, d in days.items() if d != day]
             if old:
                 notes.append(f"Not of {day:%d-%b-%Y} yet: " + ", ".join(old) + ".")
@@ -184,12 +184,12 @@ def build(read, connect, safe, prefix, cfg_table):
         source_label="REPORTING.T_DC_MJ_<grid>, stacked", levels=LEVELS, presets={"store": GRAIN, "product": GRAIN}, cfg_table=cfg_table,
         default_cols=ids, tile_sql={}, grain=GRAIN, first_dims=[("SEG", "SEG")], search=list(LEVELS),
         detail_levels=GRAIN, rank_sql="COUNT(*)", sort_re=r"^MD_S_MTD_V$", file_stem="DC_GRID_REPORT")
-    ex.psum_rows, ex.psum_gby = ["SEG"], True
+    ex.psum_rows, ex.psum_gby = ["SEG", "GRID"], True
     ex.total_keys = ("GRID",)   # TOTAL is of the grid(s) picked, not of all eleven
     ex.par_count = True
     ex.source, ex.copy_wide = fast.noted(ex, source, lambda _r, _k=None: NAME, need), wide
     more = list(dict.fromkeys([*GRIDS.values(), *(t for n in GRIDS.values() for t in mrdc.copy_tables(n))]))
     ex.fast_spec = {"src": NAME, "full": NAME, "base": NAME, "cols": {*KEYS, "GRID", "GRID_VALUE"}, "area": None, "more": more,
-                    "plan": mrdc.PLAN_TABLES, "order": GRAIN, "page": (GRAIN, ["SEG"])}
+                    "plan": mrdc.PLAN_TABLES, "order": GRAIN, "page": (GRAIN, ["SEG", "GRID"])}
     ex.read, ex.data_from = fast.reader(ex, NAME, lean), fast.answered_by
     return ex
