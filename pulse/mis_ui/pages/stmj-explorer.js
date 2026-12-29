@@ -7708,7 +7708,7 @@
         return [asOfTile(ready, "SAP FBCJ, loaded 06:00 IST"),
           { k: "Stores", v: n(v.T_ST), s: "active T1 / T2 stores" },
           { k: "TD Done", v: n(a), s: pc(a, b) + " of " + n(b) + (ready && ready.as_of ? " · TD " + ready.as_of : "") },
-          { k: "TD Pending", v: n(b - a), s: "no FBCJ posting on TD" },
+          { k: "TD Pending", v: n(b - a), s: pc(b - a, b) + " of " + n(b) + " · no FBCJ posting on TD" },
           { k: "MTD Days", v: n(ma), s: pc(ma, mb) + " of " + n(mb) + " store-days" },
           { k: "TD Closing", v: "₹" + M.fmt(Math.round(Number(v.T_AMT || 0)), "int"), s: "SAP FBCJ closing balance" }];
       },
