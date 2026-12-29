@@ -183,6 +183,16 @@ def run(cur):
         cur.execute("rollback to savepoint miss")
         import logging
         logging.getLogger("pulse").exception("MERCHANDISE ISSUES links not filed")
+    # 29-Dec-2026: L & D department (dept:LND) and its LMS ASSESSMENT ANSWERS report (lnd.py). Own savepoint.
+    cur.execute("savepoint lnd")
+    try:
+        from .modules import lnd
+        lnd.seed(cur)
+        cur.execute("release savepoint lnd")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint lnd")
+        import logging
+        logging.getLogger("pulse").exception("L & D department / LMS assessment links not filed")
     # 28-Dec-2026: COMMANDANT NAVIGATION REPORT T1 / T2 (cmdnav.py) in Retail Operations > HO, before the layout. Own savepoint.
     cur.execute("savepoint cmdnav")
     try:
