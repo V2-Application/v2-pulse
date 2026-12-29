@@ -30,6 +30,12 @@
     "cb501648-fc60-5785-b64f-9e33f0868435": ["b19", { "UPC STR": "pending", "OPENED STR": "done" }],
     "8c940269-00d5-5534-a7d6-0f8abbccf301": ["b20", { "PENDING": "pending", "DONE": "done" }],
     "c7ea830b-3fdf-554c-927b-031ab8edb038": ["b21", { "PENDING": "pending", "SITE CODE MASTER": "done" }],
+    // 29-Dec-2026: 5 more BD masters (same deploy/add_bd_master_reports.sql)
+    "2cf7ceea-f3e7-577a-9ad1-a6683ced5c9f": ["b22", { "MOU DONE": "pending", "OPENED STORE": "done" }],                         // AGREEMENT MASTER
+    "997be60b-4095-517c-b307-7e5c677cc8b6": ["b23", { "PENDING": "pending", "DONE": "done" }],                                  // LDD MASTER
+    "e449d85f-ce0f-50e4-acfd-4798040a37a7": ["b24", { "PENDING": "pending", "DONE": "done" }],                                  // NEW SITES VISIT MASTER
+    "eccaa305-b16b-5d0f-92e0-ca36c291a6ce": ["b25", { "NEGOTIATION PENDING": "pending", "NEGOTIATION DONE": "done" }],         // NEGOTIATION MASTER
+    "1f145160-de65-536e-a7be-ecf59834503c": ["b26", { "ADVANCE RENT": "pending", "DONE": "done" }],                            // ADVANCE RENT MASTER
     // 28-Dec-2026: Admin > AC > REPORT FORMATS > 1.1 AC GAP REPORT > 1.01-AC NOT WORKING GAP REPORT (deploy/add_adm_ac_nw_gap_report.sql)
     "bda906ff-0f2b-5fd6-8561-11a99f8d3d52": ["acnw", { "PENDING & WIP": "pending", "DONE": "done" }],
     // 28-Dec-2026: Admin > EQUIPMENT > MASTER, the EQUIPMENT ISSUE gap reports (deploy/add_adm_equip_gap_reports.sql)

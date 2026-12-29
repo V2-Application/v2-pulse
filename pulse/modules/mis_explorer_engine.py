@@ -2145,6 +2145,12 @@ class Explorer:
                 rk_pre = "D:" + (str(ex._pick_value(req.filters)) + "|" if ex.pick else "")
                 cells_on = xl.has_cells() and len(grain_i) > 0
                 hfmt = [xl.head_format(fid[j]) for j in range(len(seq))]
+                # 29-Dec-2026 (T&A GRC, user: "a yellow column after PO RAISED DEL AGING ... in the download excel also"): a blank
+                # column with a fill (page's P.xlDivider = the grid's yellow dividers) is written filled, heading and rows
+                for j, c in enumerate(seq):
+                    if c["kind"] == "b" and _hex.match(str(c.get("fill") or "")):
+                        cfmt[j] = wb.add_format({"font_name": "Calibri", "font_size": 8, "bg_color": c["fill"], "border": 1})
+                        hfmt[j] = wb.add_format({"font_name": "Calibri", "font_size": 8, "bg_color": c["fill"], "border": 1})
                 lab = [xl.label(fid[j], c.get("label") or c["key"]) for j, c in enumerate(seq)]
                 # OUTLINE + WIDTHS first (constant-memory mode writes <cols> before any row): the page sends each
                 # column's width (px), outline level and whether this viewer had its group folded
@@ -2274,7 +2280,7 @@ class Explorer:
                         rk = (rk_pre + "|".join("" if row[i] is None else str(row[i]) for i in grain_i)) if cells_on else None
                         for j, c in enumerate(seq):
                             if c["kind"] == "b":
-                                if xo.get("excel"):
+                                if xo.get("excel") or c.get("fill"):
                                     ws.write_blank(rr, j, None, cfmt[j])
                                 continue   # a blank column: its heading only
                             v = row[idx[c["key"]]]
