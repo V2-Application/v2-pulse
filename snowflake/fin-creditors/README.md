@@ -191,3 +191,13 @@ Bands: GREEN = 40% or more after 60 days, RED = below 40%; under 60 days GREEN E
 The view shows them on trading lines only; discounting partners (M1, Kredx, ABCL, Ujjivan, SMFG) are DISCOUNTING
 PARTNER. `ST_TERM` splits credit term under / from 60 days. On 28-Dec: 453 KAs got their source RE (PO NO filled
 8,216 -> 8,669 lines); checked on all 7,718 open RE rows that the BKPF / EKBE path gives the same MIRO, PO and GRN as SAP.
+
+### On track at due date (29-Dec-2026)
+
+`GOLD.CREDITORS_BILL_ST_DAY` keeps each GRN's 60-day % for every day of its window (DAY_NO 1-60, same formula; day 60 or
+the last day loaded equals `CREDITORS_BILL_ST.ST_PCT_60` on all 18,533 GRNs with a figure). The view reads the day before
+the bill's due date (the sales known that morning) and compares it with the FinanceHUB target for that age: none under
+day 30, 15% at day 30 rising to 29% at day 44, 30% at day 45 rising to 39.33% at day 59, 40% from day 60.
+`ST_DUE_BAND`: ON TRACK / BEHIND AT DUE DATE; before the due date ON TRACK / BEHIND SO FAR (NOT DUE YET) or NOT DUE YET
+(UNDER 30 DAYS); TOO EARLY AT DUE (DUE BEFORE DAY 30); NO GRN SALE-THROUGH (SEE ST BAND); NO DUE DATE. On 60+ day terms
+a bill past its due date gets ON TRACK exactly when its ST BAND is GREEN.
