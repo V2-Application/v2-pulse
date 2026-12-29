@@ -26,14 +26,15 @@ import time
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
 from ..iam.context import Ctx
 from ..web import require
 from .mis_var_explorer import IST, NOW_IST, ExportReq, _cached, _num
 from . import mis_ref_tables as ref_tr
-from .mis_xl_format import ColumnXL, _xl_style, clean_formats
+from . import mis_xl_big as xl_big
+from .mis_xl_format import ColumnXL, _num as _xl_num, _xl_style, clean_formats
 
 VIEW, EXPORT, ADMIN = "mis.view", "mis.export", "mis.admin"
 # 18-Nov-2026: every Explorer made, in order (the MIS Preset Library - mis_preset_library.py - reads all their presets)
@@ -2087,8 +2088,12 @@ class Explorer:
                 cur = conn.cursor()
                 cur.execute(f"SELECT COUNT(*) FROM ({inner}){ow}", params)
                 n = cur.fetchone()[0]
-                if n > 1_000_000:
-                    raise HTTPException(422, f"{n:,} rows - add a slicer or a column filter first (Excel holds about 10 lakh).")
+                # 29-Dec-2026 (Nikhil: "excel max limit"): over 10 lakh rows = several sheets, written by mis_xl_big
+                big = n > xl_big.SHEET_ROWS
+                if n > (xl_big.SHEET_ROWS if req.xl else xl_big.MAX_ROWS):
+                    raise HTTPException(422, f"{n:,} rows - add a slicer or a column filter first (this download holds up to {'10' if req.xl else '50'} lakh).")
+                if big and xl_big.busy():
+                    raise HTTPException(409, "Another download of over 10 lakh rows is being made - try again in a few minutes, or add a slicer.")
                 cur.execute(f"SELECT * FROM ({inner}){ow} ORDER BY {order}", params)
                 names = [d[0] for d in cur.description]
                 buf = io.BytesIO()
@@ -2180,6 +2185,7 @@ class Explorer:
                     ws.write(depth + top, j, lab[j], hfmt[j])
                 two = depth > 0
                 first = rr = depth + top + 1
+                n_sheets, per = xl_big.sheets(n, len(seq)) if big else (1, 0)
                 # 27-Nov-2026 (xl opt-in, T&A GRC): quantity columns in the page's unit (000) and the screen's 2 decimals;
                 # dates as real Excel dates DD-MM-YYYY
                 from datetime import date as _date
@@ -2245,7 +2251,16 @@ class Explorer:
                     ws.autofilter(first, 0, first + max(n, 1), len(seq) - 1)
                     first += 1
                     rr = first
-                while True:
+                if big:   # the sample row and the other sheets, filled by xl_big.stream (formats of single cells / rows are left out)
+                    for j, c in enumerate(seq):
+                        if c["kind"] == "d":
+                            ws.write_string(rr, j, "x", cfmt[j])
+                        elif c["kind"] == "m":
+                            ws.write_number(rr, j, 1, cfmt[j])
+                    for i in range(1, n_sheets):
+                        wb.add_worksheet(f"{ex.file_stem.replace('_', '-')} detail"[:28] + f" {i + 1}")
+                    rr += per
+                while not big:
                     chunk = cur.fetchmany(20000)
                     if not chunk:
                         break
@@ -2295,9 +2310,17 @@ class Explorer:
                 fz = xo.get("freeze")
                 ws.freeze_panes(first, int(fz) if isinstance(fz, int) and 0 <= fz < len(seq) else (sum(1 for c in seq if c["kind"] == "d") and 1))
                 wb.close()
+                name = "%s_DETAIL_%s.xlsx" % (ex.file_stem, datetime.now(IST).strftime("%Y%m%d_%H%M"))
+                if big:
+                    cols_ = [(idx[c["key"]], j, None if c["kind"] == "d" else xl.factor(fid[j]), (xl.f(fid[j]).get("num") or {}).get("blank"))
+                             for j, c in enumerate(seq) if c["kind"] != "b"]
+                    out = xl_big.stream(buf, cur.fetch_arrow_batches(), cols_, first + 1, per, _xl_num, conn.close)
+                    conn = None   # closed when the last row is sent
+                    return StreamingResponse(out, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                             headers={"Content-Disposition": f'attachment; filename="{name}"'})
             finally:
-                conn.close()
-            name = "%s_DETAIL_%s.xlsx" % (ex.file_stem, datetime.now(IST).strftime("%Y%m%d_%H%M"))
+                if conn is not None:
+                    conn.close()
             return Response(buf.getvalue(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                             headers={"Content-Disposition": f'attachment; filename="{name}"'})
 

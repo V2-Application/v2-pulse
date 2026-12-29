@@ -3,7 +3,7 @@
    server returned for the tab, its search box and every column filter. The cards are counted from exactly those rows, so a filter
    (e.g. VEHICLE STATION = DC-DH24, FUEL = EV) changes them. A sheet holds at most a few hundred vehicles: one page (2000 rows) is all.
    24-Dec-2026 (V64150: "add all possible cards showing first total then on filter selection changes"): every card the sheet's columns
-   give, in groups - FLEET (vehicles, stations, brands, EMI, CHASIS / ENGINE / MODEL NO), one card per VEH IS AT / FUEL / SIZE value,
+   give, in groups - FLEET (vehicles, stations, brands, EMI, MODEL NO), one card per VEH IS AT / FUEL / SIZE value,
    and the ONLINE PAPER DETAILS (expired / due in 30 days, per paper and any paper). The first draw of a tab has no
    filter, so it shows the tab's totals; a filter then recounts every card from the filtered rows. A tab's value cards (each FUEL,
    SIZE...) stay on with 0 when a filter leaves none, so the cards do not jump. NOT REQ / _ / OK / blank paper cells are not dates:
@@ -19,7 +19,8 @@
   // paper card any more and VEHICLE OWNERS is gone.
   // "3 cards of CHASIS NUMBER / ENGINE NUMBER / MODEL NO: by default the count, on vehicle selection the names": a card shows the
   // column's distinct count; once the rows shown are SHOW_UPTO vehicles or fewer (a VEHICLE NO filter or search) it shows their values
-  var IDS = [["CHASIS NUMBER", "CHASIS NUMBER"], ["ENGINE NUMBER", "ENGINE NUMBER"], ["MODEL NO", "MODEL NO"]];
+  // 29-Dec-2026 (V64150: "remove chasis and engine card from all vehicle master report"): only MODEL NO is left
+  var IDS = [["MODEL NO", "MODEL NO"]];
   var SHOW_UPTO = 3;
   var DUE_DAYS = 30;
   var MON = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
@@ -79,7 +80,7 @@
       if (i >= 0) rows.forEach(function (r) { var v = txt(r[i]); if (v) o[v.toUpperCase()] = 1; });
       return Object.keys(o).length;
     }
-    // CHASIS / ENGINE / MODEL NO card: the distinct count, or the values themselves when SHOW_UPTO vehicles or fewer are shown
+    // MODEL NO card: the distinct count, or the values themselves when SHOW_UPTO vehicles or fewer are shown
     var nVeh = I.veh >= 0 ? distinct(I.veh) : rows.length;
     function ids(i) {
       if (!rows.length || nVeh > SHOW_UPTO) return distinct(i);
@@ -158,7 +159,7 @@
         el.title = t[3] || t[0];
         var l = document.createElement("div"); l.className = "l"; l.textContent = t[0];
         var v = document.createElement("div"); v.className = "v";
-        v.textContent = typeof t[1] === "string" ? t[1] : inr(t[1]);   // CHASIS / ENGINE / MODEL NO of the selected vehicles, one a line
+        v.textContent = typeof t[1] === "string" ? t[1] : inr(t[1]);   // MODEL NO of the selected vehicles, one a line
         el.appendChild(l); el.appendChild(v); line.appendChild(el);
       });
       grp.appendChild(h); grp.appendChild(line); box.appendChild(grp);

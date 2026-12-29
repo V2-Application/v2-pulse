@@ -507,3 +507,44 @@ def test_the_rolling_gap_reports_share_one_copy():
     exs = fc.reports()["V2RETAIL.PULSE.PLN_ROLLING_LYSP"]
     assert [e.prefix.rsplit("/", 1)[-1] for e in exs] == ["pln-roll-lysp", "pln-roll-lysp-1l"]
     assert fc.explorer("V2RETAIL.PULSE.PLN_ROLLING_LYSP") is exs[0]
+
+
+# 29-Dec-2026: a page of any grouped report in two steps (Rolling Gap by store and maj-cat: 28.99 lakh rows)
+RQ = ('SELECT *, COUNT(*) OVER () AS _N, SUM("T_MAIN") OVER () AS "_T_MAIN" FROM (SELECT S, M, MAX(Z) AS Z, SUM(A) AS "A", SUM(B) / NULLIF(COUNT(DISTINCT M), 0) AS "B1",'
+      ' COUNT(DISTINCT Z) AS "NZ", SUM(A) AS "T_MAIN" FROM fast_t WHERE A > ? GROUP BY S, M){} ORDER BY {} NULLS LAST, S, M LIMIT 7 OFFSET {}')
+
+
+@pytest.fixture
+def rolling():
+    import duckdb
+    c = duckdb.connect()
+    c.execute("CREATE TABLE fast_t AS SELECT 'S' || (i % 13) AS S, CASE WHEN i % 11 = 0 THEN NULL ELSE i % 11 END AS M, 'Z' || (i % 3) AS Z, (i * 7919) % 1000 AS A, i % 17 AS B FROM range(3000) t(i)")
+    fc._COUNTS.clear()
+    return c
+
+
+@pytest.mark.parametrize("where,extra", [("", []), (' WHERE "A" > ?', [9000])])
+@pytest.mark.parametrize("order", ['"A" DESC', '"B1" ASC', '"NZ" DESC', "M ASC"])
+@pytest.mark.parametrize("off", [0, 35])
+def test_a_grouped_page_in_two_steps_is_the_page(rolling, where, extra, order, off):
+    q = RQ.format(where, order, off)
+    r = rolling.execute(q, [5, *extra])
+    want = ([d[0] for d in r.description], r.fetchall())
+    for _ in range(2):   # the second time with the kept count
+        assert fc._group_page(rolling.cursor(), q, [5, *extra], "f") == want
+    assert want[1]
+
+
+def test_what_the_two_steps_cannot_do_is_run_as_it_is(rolling):
+    q = RQ.format("", '"A" DESC', 0)
+    assert fc._group_page(rolling, q.replace("SUM(A) AS \"A\"", "SUM(SUM(A)) OVER () AS \"A\""), [5], "f") is None
+    assert fc._group_page(rolling, "SELECT S FROM fast_t", [], "f") is None
+    assert fc._group_page(rolling, q.replace("GROUP BY S, M", "GROUP BY GROUPING SETS ((S), (M))"), [5], "f") is None
+
+
+def test_the_kept_count_belongs_to_one_copy_and_one_filter(rolling):
+    q = RQ.format("", '"A" DESC', 0)
+    n = fc._group_page(rolling, q, [5], "f")[1][0][-2]
+    rolling.execute("DELETE FROM fast_t WHERE S = 'S1'")
+    assert fc._group_page(rolling, q, [5], "new copy")[1][0][-2] < n
+    assert fc._group_page(rolling, q, [990], "new copy")[1][0][-2] < n
