@@ -176,6 +176,27 @@ create or replace view V2RETAIL.PULSE.V_FIN_CREDITORS copy grants as
              and ltrim(v.VENDOR, '0') not in ('203083', '203374', '203954', '203907', '204030', '204172')
              and row_number() over (partition by v.SNAP_DATE, bs.GRN, bs.GRN_YEAR order by v.PAYABLE desc, v.DOC_NO) = 1,
              bs.KPI_SOLD_60, 0) as ST_SOLD_60,
+         -- On track at due date (29-Dec-2026): the bill GRN 60-day percent on the day before the due date (sales known
+         -- that morning; GOLD.CREDITORS_BILL_ST_DAY), against the FinanceHUB target for that age: none under day 30 (too
+         -- early, pays on terms), 15 to 29 pct for days 30-44, 30 to 39.33 pct for days 45-59, 40 pct from day 60.
+         -- Not due yet: the percent so far against the target for today. Trading only, discounting partners not rated.
+         iff(v.NATURE = 'TRADING' and ltrim(v.VENDOR, '0') not in ('203083', '203374', '203954', '203907', '204030', '204172') and bs.GRN is not null and v.DUE_DATE is not null, iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)), null) as ST_DUE_AGE,
+         iff(v.NATURE = 'TRADING' and ltrim(v.VENDOR, '0') not in ('203083', '203374', '203954', '203907', '204030', '204172') and bs.GRN is not null and v.DUE_DATE is not null and iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)) >= 30, bd.ST_PCT, null) as ST_DUE_PCT,
+         iff(v.NATURE = 'TRADING' and ltrim(v.VENDOR, '0') not in ('203083', '203374', '203954', '203907', '204030', '204172') and bs.GRN is not null and v.DUE_DATE is not null,
+             case when iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)) < 30 then null when iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)) < 45 then round(40 * (0.375 + (iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)) - 30) * 0.025), 2)
+                   else round(40 * least(iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)), 60) / 60, 2) end, null) as ST_DUE_TARGET,
+         case when not (v.NATURE = 'TRADING' and ltrim(v.VENDOR, '0') not in ('203083', '203374', '203954', '203907', '204030', '204172')) then null
+              when bs.GRN is null then 'NO GRN SALE-THROUGH (SEE ST BAND)'
+              when v.DUE_DATE is null then 'NO DUE DATE'
+              when datediff(day, bs.GRN_DATE, v.DUE_DATE) < 30 then 'TOO EARLY AT DUE (DUE BEFORE DAY 30)'
+              when not (v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO)) and (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1) < 30 then 'NOT DUE YET (UNDER 30 DAYS)'
+              when bd.ST_PCT is null then 'NO 60-DAY DATA YET'
+              when v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO) and bd.ST_PCT >= case when iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)) < 30 then null when iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)) < 45 then round(40 * (0.375 + (iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)) - 30) * 0.025), 2)
+                   else round(40 * least(iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)), 60) / 60, 2) end then 'ON TRACK AT DUE DATE'
+              when v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO) then 'BEHIND AT DUE DATE'
+              when bd.ST_PCT >= case when iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)) < 30 then null when iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)) < 45 then round(40 * (0.375 + (iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)) - 30) * 0.025), 2)
+                   else round(40 * least(iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)), 60) / 60, 2) end then 'ON TRACK SO FAR (NOT DUE YET)'
+              else 'BEHIND SO FAR (NOT DUE YET)' end as ST_DUE_BAND,
          iff(v.ADV_GL is not null, 'A', null) as SPL_GL,
          iff(v.ADV_GL is not null, v.ADV_TYPE, v.NATURE) as CASHFLOW_GROUP,
          iff(v.ADV_GL is not null, coalesce(v.ADV_PO_GL_NAME, v.ADV_PO_MATGRP, v.ADV_GL_NAME), v.NATURE) as CASHFLOW_HEAD,
@@ -226,6 +247,8 @@ create or replace view V2RETAIL.PULSE.V_FIN_CREDITORS copy grants as
   left join V2RETAIL.GOLD.CREDITORS_BILL_ST bs
          on bs.GRN = coalesce(nullif(ltrim(trim(v.MAT_DOC), '0'), ''), v.KS_GRN)
         and bs.GRN_YEAR = iff(nullif(trim(v.MAT_DOC), '') is not null, trim(v.MAT_DOC_YEAR), v.KS_GRN_YEAR)
+  left join V2RETAIL.GOLD.CREDITORS_BILL_ST_DAY bd
+         on bd.GRN = bs.GRN and bd.GRN_YEAR = bs.GRN_YEAR and bd.DAY_NO = least(60, iff(v.DUE_DATE <= dateadd(day, 1, bs.SALES_TO), datediff(day, bs.GRN_DATE, v.DUE_DATE), (datediff(day, bs.GRN_DATE, bs.SALES_TO) + 1)))
   left join sg on sg.VENDOR = ltrim(v.VENDOR, '0')
   left join V2RETAIL.GOLD.CREDITORS_GRC_GST g on g.VENDOR = ltrim(v.VENDOR, '0');
 
