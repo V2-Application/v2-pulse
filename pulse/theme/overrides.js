@@ -5386,6 +5386,24 @@
   "use strict";
   var PAGE = "/reports/dynamic/5ee99011-08bc-4fef-9d56-8f017c30cbe3", queued = false;
   var GREY = { "TTL INFLOW": 1, "TTL OUTFLOW": 1, "INFLOW": 1, "OUTFLOW": 1, "TTL BAL": 1, "BUSINESS EXPENSES": 1, "Closing Balance (A+E)": 1 };
+  // 28-Dec-2026, user: "zero row logic" - a row whose figures are all 0 / blank is hidden in the Particulars tables (also for a date
+  // range and for inter-bank rows that net to 0). The total rows always stay.
+  var STAY = { "TTL CLOSING BALANCE": 1, "Sales": 1 };
+  function textCols(t) {   // number of leading text columns (#, Particulars, GL no, GL name); 0 = not a Particulars table
+    var n = 0, part = false;
+    [].forEach.call(t.tHead ? t.tHead.querySelectorAll("th") : [], function (c) {
+      var s = c.textContent.trim();
+      if (/^Particulars/.test(s)) part = true;
+      if (/^(Particulars|GL no|GL name)/.test(s)) n = Math.max(n, c.cellIndex + 1);
+    });
+    return part ? n : 0;
+  }
+  function zeroRow(tr, n) {
+    if (!n || tr.cells.length <= n) return false;
+    for (var i = 0; i < n; i++) { var s = tr.cells[i].textContent.trim(); if (GREY[s] || STAY[s]) return false; }
+    for (i = n; i < tr.cells.length; i++) if (!/^[\s\u2014\u2013\u2212+()-]*(0+([.,]0+)*)?[\s)]*$/.test(tr.cells[i].textContent)) return false;
+    return true;
+  }
   function mark() {
     queued = false;
     if (location.pathname !== PAGE) return;
@@ -5396,8 +5414,16 @@
         "table.data.xl thead[data-cfblue] th{background:#1f4e9e !important;color:#fff !important}" +   // user: "Particulars row in blue color"
         "table.data.xl thead[data-cfblue] th div,table.data.xl thead[data-cfblue] th input,table.data.xl thead[data-cfblue] th select{color:var(--text)}" +
         "table.data.xl thead[data-cfblue] th>button[title^='Filter ']{color:#c9d8f0 !important}";
+      st.textContent += "table.data.xl tbody tr[data-cfzero]{display:none}";
       document.head.appendChild(st);
     }
+    document.querySelectorAll("table.data.xl").forEach(function (t) {
+      var n = textCols(t);
+      t.querySelectorAll("tbody tr").forEach(function (tr) {
+        var z = zeroRow(tr, n);
+        if (z !== tr.hasAttribute("data-cfzero")) { if (z) tr.setAttribute("data-cfzero", ""); else tr.removeAttribute("data-cfzero"); }
+      });
+    });
     document.querySelectorAll("table.data.xl thead").forEach(function (h) {
       var yes = [].some.call(h.querySelectorAll("th"), function (c) { return /^Particulars/.test(c.textContent.trim()); });
       if (yes !== h.hasAttribute("data-cfblue")) { if (yes) h.setAttribute("data-cfblue", ""); else h.removeAttribute("data-cfblue"); }
