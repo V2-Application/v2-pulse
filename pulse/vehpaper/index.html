@@ -34,6 +34,7 @@
   .tag { display:inline-block; padding:1px 8px; border-radius:10px; font-size:11.5px; font-weight:600 }
   .tag.ACTIVE { background:#e3f6e6; color:#0b7a1d } .tag.OLD { background:#eef0f3; color:#5c6778 }
   a.open { color:var(--blue); font-weight:600; text-decoration:none } a.open:hover { text-decoration:underline }
+  .ol-link { float:right; padding:7px 14px; border-radius:8px; background:var(--blue); color:#fff; text-decoration:none; font-size:13px; font-weight:600 }
   .na { padding:20px; color:var(--muted) } .err { padding:20px; color:#b42318 }
   @media (max-width:900px) { .cards { grid-template-columns:repeat(2, minmax(0,1fr)) } main { padding:14px } }
 </style>
@@ -41,6 +42,7 @@
 <body data-api="/api/v1/scm-vehicle-papers">
 <main>
   <div class="crumb"><a href="/reports">Reports</a><span>›</span><a href="/reports?tree=dept%3AWAREHOUSE">SCM</a><span>›</span>LOG-OPS<span>›</span>MASTER<span>›</span><b>VEHICLE PAPER DETAILS</b></div>
+  <a id="ol-link" class="ol-link" href="/scm-oneliner/scm-vehpaper-01">Dashboard</a>
   <h1 id="ttl">VEHICLE PAPER DETAILS</h1>
   <div class="sub" id="sub">Loading…</div>
   <nav id="tabs" aria-label="Folders"></nav>

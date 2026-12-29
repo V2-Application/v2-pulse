@@ -1,4 +1,4 @@
--- RDC PRD Dashboard (dataset wm_rdc_prd): via hub fixes, 28-Dec-2026 (V64150). NOT RUN YET - waits for the go.
+-- SUPERSEDED, do not run: see hu_detail_via_hub_storage_type_20261229.sql. RDC PRD Dashboard (dataset wm_rdc_prd): via hub fixes, 28-Dec-2026 (V64150).
 -- Only the thin view over the 30-minute snapshot changes; the snapshot, its task and V_WM_RDC_PRD_HU_ART_OD4_LIVE stay as they are.
 --   1. an HU whose destination is itself a hub (DH27, DM03, DU06, DU07, DU08, DC01) showed DIRECT TO STORE -> that hub
 --   2. an ACT store with no hub in SAP (HW38 BIRBHUM, opened 26-Dec-2026) -> its hub in PULSE.HUB_MST_STORE_TAGGING; none there = stays DIRECT
