@@ -62,6 +62,7 @@ emp_all as (
   left join V2RETAIL.BRONZE.HRMS_DESIGNATION_MASTER d on d."DesignationId" = e."DesignationId"
   left join V2RETAIL.BRONZE.HRMS_DEPT_MASTER dp on dp."DepartmentId" = e."DepartmentId"
   where e."Ecode" is not null and coalesce(e."IsDeleted", false) = false
+    and upper(trim(e."Ecode")) is distinct from upper(trim(l."STCode"))   -- store login IDs (Ecode = store code), not employees
 ),
 emp as (select * from emp_all where IS_ACTIVE and coalesce(DESG, '') not in ('NAPS DC EXECUTIVE', 'NAPS TINNY/WINNY - LOBM', 'NAPS SG', 'NAPS CASHIER', 'NAPS HK', 'NAPS LOBM', 'NAPS HANDLER', 'NAPS COMMANDO-LOBM', 'NAPS COMMANDO-DC EXECUTIVE')),
 seat as (

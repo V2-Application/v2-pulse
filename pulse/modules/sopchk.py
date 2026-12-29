@@ -649,8 +649,8 @@ class Pack:
         where, parts = self._where(s, ctx, q, flt, binds, d=d, pick=pick)
         order = "ROW_NO"
         if srt:   # numbers by value, then text; blanks last
-            c, d = s["columns"][srt[0]]["col"], " desc" if srt[1] else ""
-            order = "nullif(%s, '') is null, try_to_double(%s)%s nulls last, lower(%s)%s, ROW_NO" % (c, c, d, c, d)
+            c, dd = s["columns"][srt[0]]["col"], " desc" if srt[1] else ""   # not d: that is the picked report date, used by _src below
+            order = "nullif(%s, '') is null, try_to_double(%s)%s nulls last, lower(%s)%s, ROW_NO" % (c, c, dd, c, dd)
         sql = "select %s, count(*) over () as TOTAL_ROWS from %s %s order by %s limit %d offset %d" % (
             ", ".join(c["col"] for c in s["columns"]), self._src(s, d), ("where " + " and ".join(where)) if where else "", order, PAGE_ROWS, offset)
         names, raw = self._run(key, sql, binds, [key, "page", offset, list(srt or [])] + parts, PAGE_ROWS, ctx.user_id)
