@@ -5,7 +5,7 @@ snowflake/barcode-issue/01_barcode_issue_sync.sql) -> PULSE.V_BARCODE_ISSUE -> t
 One page (/barcode-issue-report), a tab per issue type: NON BARCODE (NBC) = missing, WRONG BARCODE (WBC) = wrong,
 POS NOT SCAN ARTICLE (BILLING) = unregistered, + ALL (every issue type, as the app's Reports page totals).
 As the app's Reports page ("Status of every request, by step"): From / To on the IST date the request was raised (default the
-last 30 days), Territory / Zone / Cluster / Store filter, a tile per step (Total, Waiting SM/ASM, Waiting LP, Waiting Audit,
+last 30 days), Territory / Zone / Cluster / Store filter, a tile per step (Total, To review by SM/ASM, Waiting LP, Waiting Audit,
 Barcode pasting, Waiting Inventory, Closed, Sent back to store, Rejected) and Download Excel (the app's columns + the hours each
 step took + photo links). Below the tiles: the steps by store (or territory / zone / cluster) and the requests themselves.
 
@@ -33,7 +33,8 @@ CACHE_SECONDS = 600
 TABS = [("NBC", "missing", "NON BARCODE (NBC)"), ("WBC", "wrong", "WRONG BARCODE (WBC)"),
         ("BILLING", "unregistered", "POS NOT SCAN ARTICLE (BILLING)"), ("ALL", None, "ALL ISSUE TYPES")]
 TAB = {t[0]: t for t in TABS}
-STAGES = [("SM_PENDING", "Waiting SM/ASM"), ("LP_PENDING", "Waiting LP"), ("AUDIT_PENDING", "Waiting Audit"), ("PASTING", "Barcode pasting"),
+# 29-Dec-2026 (user): "Waiting SM/ASM" is named "To review by SM/ASM" in the report and the dashboard cards (the view's STAGE_LABEL too, below)
+STAGES = [("SM_PENDING", "To review by SM/ASM"), ("LP_PENDING", "Waiting LP"), ("AUDIT_PENDING", "Waiting Audit"), ("PASTING", "Barcode pasting"),
           ("INVENTORY_PENDING", "Waiting Inventory"), ("CLOSED", "Closed"), ("RETURNED", "Sent back to store"), ("REJECTED", "Rejected")]
 
 # (Excel / table header, view column, kind) - the app's Download Excel columns in its order, then the hours of every step, then photos
@@ -58,7 +59,7 @@ COLS = [
     ("Hours to Close", "HRS_TO_CLOSE", "hrs"),
     ("Before photos", "BEFORE_PHOTO", "photo"),
 ]
-_SEL = ", ".join(c for _, c, _ in COLS) + ", ISSUE_TYPE, STAGE, to_varchar(RAISED_DATE, 'YYYY-MM-DD') RAISED_DATE, to_varchar(AFTER_PHOTOS) AFTER_PHOTOS," \
+_SEL = ", ".join("iff(STAGE = 'SM_PENDING', 'To review by SM/ASM', STAGE_LABEL) STAGE_LABEL" if c == "STAGE_LABEL" else c for _, c, _ in COLS) + ", ISSUE_TYPE, STAGE, to_varchar(RAISED_DATE, 'YYYY-MM-DD') RAISED_DATE, to_varchar(AFTER_PHOTOS) AFTER_PHOTOS," \
     " to_varchar(_LOADED_AT, 'DD-Mon-YYYY HH24:MI') LOADED_AT"
 
 router = APIRouter(prefix=API)
