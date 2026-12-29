@@ -15,6 +15,7 @@
 
   get("").then(function (m) {
     if (!m.folders.some(function (f) { return f.key === F; })) F = m.folders.length ? m.folders[0].key : "";
+    $("ol-link").href = "/scm-oneliner/scm-vehpaper-" + encodeURIComponent(F);   // its one-liner dashboard (29-Dec-2026)
     $("tabs").innerHTML = m.folders.map(function (f) {
       return '<a href="?f=' + encodeURIComponent(f.key) + '"' + (f.key === F ? ' aria-current="page"' : "") + ">" + esc(f.name) + "<small>" + f.count + "</small></a>";
     }).join("");

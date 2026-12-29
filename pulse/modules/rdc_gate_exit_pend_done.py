@@ -6,9 +6,10 @@ The Logistics team's monthly Excel (\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\00-LOGI
 \\01-DC DISPATCH REPORT\\<MON-YYYY>) keeps one row per RDC gate exit: PENDING = no gate entry at the receiver yet, DONE = received.
 Its sheets' columns, in their order, become one table each on two new pages, with the dashboard's own data (SAP, live, every 2 hours):
 the sheets supply the layout, not the data. Their headings are the Excel's (RDC-CD, GATE-EXIT-NO, BGT-DEL-DT, TOT-HU ...): new field
-keys (x_*) on the same columns, so the other pages keep their labels. A BI table lists its group-by fields first and its figures after
-them, so the sheet's figure columns (TTL NO OF ST, TOT-HU, QTY, VAL, TAXABLE AMT, TAX AMT, BGT-INT-DAYS, INT-OVER AGING DAYS) come at
-the end. Not in SAP, so not shown: the sheet's REMARKS (typed) and GRC-TM; DISP-DT is the gate exit date in the sheet (GATE-EXIT-DT).
+keys (x_*) on the same columns, so the other pages keep their labels. A BI query returns its group-by fields first and its figures after
+them; the table's "colOrder" (29-Dec-2026, V64150: "organized sequence-wise ... same sequence as provided in the path"; read by the
+Canvas chunk) puts them in the sheet's own order, figures in their place. Not in SAP, so not shown: the sheet's typed ACT-VEH-REC-DT
+and REMARKS, and GRC-TM; DISP-DT is the gate exit date in the sheet (GATE-EXIT-DT).
 
 What it changes, at start-up, idempotent:
   bi.dataset wm_rdc_gate_exit   source V_WM_RDC_GATE_EXIT_DETAIL -> V_WM_RDC_GATE_EXIT_PEND_DONE (the same rows + the sheets' extra
@@ -64,6 +65,11 @@ SHEET = ["x_rdc_cd", "x_rdc_nm", "x_exit_dt", "x_exit_tm", "x_exit_no", "x_bgt_d
 DONE_EXTRA = ["x_ge_no", "x_ge_dt", "x_ge_tm", "x_grc_no", "x_grc_dt"]
 FIGS = ["x_bgt_days", "x_over_days", "x_ttl_st", "x_hu", "x_qty", "x_val", "x_taxable", "x_tax"]
 
+# left to right as in the Excel (PENDING ends at MOBILE-NO; DONE goes on with gate entry, then GRC-DT before GRC-NO)
+ORDER = ["x_rdc_cd", "x_rdc_nm", "x_exit_dt", "x_exit_tm", "x_exit_no", "x_bgt_days", "x_bgt_del", "x_over_days", "x_site_cd", "x_site_nm",
+         "x_ttl_st", "x_site_st", "x_inv", "x_hu", "x_qty", "x_val", "x_taxable", "x_tax", "x_gst_inv", "x_ewb", "x_ewb_exp",
+         "x_seal", "x_lr", "x_veh", "x_tpt", "x_veh_size", "x_dr", "x_mob", "x_ge_no", "x_ge_dt", "x_ge_tm", "x_grc_dt", "x_grc_no"]
+
 
 def _kpi(vid, title, m, x):
     return {"id": vid, "type": "kpi", "title": title, "dims": [], "measures": [m], "x": x, "y": 0, "w": 2, "h": 3}
@@ -86,7 +92,8 @@ def _page(pid, name, status, kpis, bucket_title, site_meas, table_title, dims, s
         _vis(p + "b2", "donut", "Gate exits by RDC", ["rdc_code"], ["exits"], 3, 3, 3, 6, 10),
         _vis(p + "b3", "table", "Receiving site wise", ["x_site_cd", "x_site_nm", "x_site_st"], site_meas, 6, 3, 6, 6, 500,
              ("exits", "desc")),
-        _vis(p + "t1", "table", table_title, dims, FIGS, 0, 9, 12, 16, 5000, sort)]
+        dict(_vis(p + "t1", "table", table_title, dims, FIGS, 0, 9, 12, 16, 5000, sort),
+             colOrder=[k for k in ORDER if k in dims or k in FIGS])]
     return {"id": pid, "name": name, "slicers": slicers, "visuals": visuals,
             # OTHER = no receiving site: scrap sold to a vendor (SCRAP, SCRAP_DC_BORA ...), never gate-entered, not in the sheets
             "filters": [{"dim": "entry_status", "op": "in", "values": [status]},

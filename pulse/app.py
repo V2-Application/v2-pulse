@@ -1085,7 +1085,24 @@ def scm_vehicle_master_page():
                      "</style></head>", 1)
             .replace('<script src="/rsmp/rs-grid.js"></script>',
                      '<script src="/rsmp/rs-grid.js"></script><script src="/rsmp/scm-veh-kpi.js"></script>', 1))   # KPI cards, follow the filters
+    from .modules import scm_oneliner
+    body = scm_oneliner.detail_switch(body, "scm-vehicle-master")   # 29-Dec-2026: Dashboard opens its one-liner dashboard
     return HTMLResponse(body, headers={"Cache-Control": "no-cache"})
+
+
+# SCM > LOG-OPS > MASTER one-liner dashboards (29-Dec-2026, V64150): one page for every report of the folder (scm_oneliner.py).
+@app.get("/scm-oneliner/{code}", include_in_schema=False)
+def scm_oneliner_page(code: str):
+    from .modules import scm_oneliner
+    if code not in scm_oneliner.REPORTS:
+        raise HTTPException(404, "No such one-liner.")
+    resp = with_assist(os.path.join(os.path.dirname(__file__), "scmol", "index.html"))
+    return HTMLResponse(scm_oneliner.page_body(resp.body.decode("utf-8"), code), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/scm-oneliner-app.js", include_in_schema=False)
+def scm_oneliner_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "scmol", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # SCM > LOG-OPS > MASTER > <folder> > each master Excel's report (16-Dec-2026, V64150: "same format structure" as the vehicle master):

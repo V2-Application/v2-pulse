@@ -1,0 +1,1404 @@
+{
+ "definition": {
+  "pages": [
+   {
+    "id": "p1",
+    "name": "Summary",
+    "slicers": [
+     {
+      "dim": "hu_date"
+     },
+     {
+      "dim": "hu_type"
+     },
+     {
+      "dim": "orig_month"
+     },
+     {
+      "dim": "orig_date"
+     },
+     {
+      "dim": "swapped_hu"
+     },
+     {
+      "dim": "aging_orig_bucket"
+     },
+     {
+      "dim": "seg"
+     },
+     {
+      "dim": "div"
+     },
+     {
+      "dim": "sub_div"
+     },
+     {
+      "dim": "maj_cat"
+     },
+     {
+      "dim": "mc_desc"
+     },
+     {
+      "dim": "article"
+     },
+     {
+      "dim": "article_desc"
+     },
+     {
+      "dim": "rdc"
+     },
+     {
+      "dim": "rdc_name"
+     },
+     {
+      "dim": "via_hub"
+     },
+     {
+      "dim": "via_hub_name"
+     },
+     {
+      "dim": "store"
+     },
+     {
+      "dim": "store_name"
+     },
+     {
+      "dim": "dcla_status"
+     },
+     {
+      "dim": "aging_bucket"
+     },
+     {
+      "dim": "sloc"
+     },
+     {
+      "dim": "delivery"
+     },
+     {
+      "dim": "hu"
+     },
+     {
+      "dim": "ext_hu"
+     },
+     {
+      "dim": "palette"
+     },
+     {
+      "dim": "cla_bin"
+     },
+     {
+      "dim": "store_status"
+     },
+     {
+      "dim": "last_refreshed"
+     }
+    ],
+    "visuals": [
+     {
+      "h": 3,
+      "w": 2,
+      "x": 0,
+      "y": 0,
+      "id": "sk0",
+      "dims": [],
+      "type": "kpi",
+      "title": "HUs",
+      "measures": [
+       "hus"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 2,
+      "y": 0,
+      "id": "sk1",
+      "dims": [],
+      "type": "kpi",
+      "title": "DCLA pending HUs",
+      "measures": [
+       "dcla_pend"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 6,
+      "y": 0,
+      "id": "sk2",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty",
+      "measures": [
+       "qty"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 8,
+      "y": 0,
+      "id": "sk3",
+      "dims": [],
+      "type": "kpi",
+      "title": "Value",
+      "measures": [
+       "value"
+      ]
+     },
+     {
+      "h": 6,
+      "w": 4,
+      "x": 0,
+      "y": 3,
+      "id": "c1",
+      "dims": [
+       "dcla_status"
+      ],
+      "type": "donut",
+      "limit": 10,
+      "title": "DCLA status (HUs)",
+      "measures": [
+       "hus"
+      ]
+     },
+     {
+      "h": 6,
+      "w": 8,
+      "x": 4,
+      "y": 3,
+      "id": "c2",
+      "dims": [
+       "rdc",
+       "aging_bucket_dtl"
+      ],
+      "type": "table",
+      "limit": 100,
+      "pivot": {
+       "col": "aging_bucket_dtl",
+       "rows": [
+        "rdc"
+       ],
+       "measures": [
+        "hus",
+        "value"
+       ],
+       "openLevels": 0
+      },
+      "title": "RDC x aging bucket (HUs and Value)",
+      "measures": [
+       "hus",
+       "value"
+      ]
+     },
+     {
+      "h": 4,
+      "w": 12,
+      "x": 0,
+      "y": 9,
+      "id": "t1",
+      "dims": [
+       "rdc",
+       "rdc_name"
+      ],
+      "sort": {
+       "by": "hus",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 10,
+      "title": "RDC wise",
+      "measures": [
+       "hus",
+       "dcla_done",
+       "dcla_pend",
+       "qty",
+       "value",
+       "max_age",
+       "max_age_orig",
+       "swapped_hus",
+       "dos",
+       "stores"
+      ]
+     },
+     {
+      "h": 7,
+      "w": 12,
+      "x": 0,
+      "y": 13,
+      "id": "t2",
+      "dims": [
+       "rdc",
+       "via_hub",
+       "via_hub_name"
+      ],
+      "sort": {
+       "by": "hus",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 500,
+      "title": "Via hub wise",
+      "measures": [
+       "hus",
+       "dcla_done",
+       "dcla_pend",
+       "qty",
+       "value",
+       "max_age",
+       "max_age_orig",
+       "swapped_hus",
+       "stores"
+      ]
+     },
+     {
+      "h": 9,
+      "w": 12,
+      "x": 0,
+      "y": 20,
+      "id": "t3",
+      "dims": [
+       "rdc",
+       "via_hub",
+       "store",
+       "store_name"
+      ],
+      "sort": {
+       "by": "hus",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 2000,
+      "title": "Store wise",
+      "measures": [
+       "hus",
+       "dcla_done",
+       "dcla_pend",
+       "qty",
+       "value",
+       "max_age",
+       "max_age_orig",
+       "swapped_hus",
+       "dos"
+      ]
+     },
+     {
+      "h": 7,
+      "w": 12,
+      "x": 0,
+      "y": 29,
+      "id": "t4",
+      "dims": [
+       "hu_date",
+       "rdc"
+      ],
+      "sort": {
+       "by": "hu_date",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 1000,
+      "title": "HU created date wise",
+      "measures": [
+       "hus",
+       "dcla_done",
+       "dcla_pend",
+       "qty",
+       "value",
+       "max_age",
+       "max_age_orig",
+       "swapped_hus"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 10,
+      "y": 0,
+      "id": "lastref_p1",
+      "dims": [],
+      "type": "table",
+      "limit": 1,
+      "title": "Last refreshed",
+      "totals": false,
+      "measures": [
+       "refreshed_at"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 4,
+      "y": 0,
+      "id": "p1_ksw",
+      "dims": [],
+      "type": "kpi",
+      "title": "Swapped HUs",
+      "measures": [
+       "swapped_hus"
+      ]
+     },
+     {
+      "h": 9,
+      "w": 12,
+      "x": 0,
+      "y": 36,
+      "id": "t5",
+      "dims": [
+       "orig_date",
+       "rdc"
+      ],
+      "sort": {
+       "by": "orig_date",
+       "dir": "asc"
+      },
+      "type": "table",
+      "limit": 500,
+      "title": "Original HU created date wise (swapped HUs counted from the old HU date)",
+      "measures": [
+       "hus",
+       "swapped_hus",
+       "dcla_pend",
+       "qty",
+       "value",
+       "max_age_orig"
+      ]
+     },
+     {
+      "h": 6,
+      "w": 12,
+      "x": 0,
+      "y": 45,
+      "id": "t6",
+      "dims": [
+       "rdc",
+       "aging_orig_bucket"
+      ],
+      "type": "matrix",
+      "title": "RDC x aging bucket from original date (HUs)",
+      "measures": [
+       "hus"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p_rows",
+    "name": "Rows by",
+    "slicers": [
+     {
+      "dim": "hu_date"
+     },
+     {
+      "dim": "hu_type"
+     },
+     {
+      "dim": "orig_month"
+     },
+     {
+      "dim": "orig_date"
+     },
+     {
+      "dim": "swapped_hu"
+     },
+     {
+      "dim": "aging_orig_bucket"
+     },
+     {
+      "dim": "seg"
+     },
+     {
+      "dim": "div"
+     },
+     {
+      "dim": "sub_div"
+     },
+     {
+      "dim": "maj_cat"
+     },
+     {
+      "dim": "mc_desc"
+     },
+     {
+      "dim": "article"
+     },
+     {
+      "dim": "article_desc"
+     },
+     {
+      "dim": "rdc"
+     },
+     {
+      "dim": "rdc_name"
+     },
+     {
+      "dim": "via_hub"
+     },
+     {
+      "dim": "via_hub_name"
+     },
+     {
+      "dim": "store"
+     },
+     {
+      "dim": "store_name"
+     },
+     {
+      "dim": "dcla_status"
+     },
+     {
+      "dim": "aging_bucket"
+     },
+     {
+      "dim": "sloc"
+     },
+     {
+      "dim": "delivery"
+     },
+     {
+      "dim": "hu"
+     },
+     {
+      "dim": "ext_hu"
+     },
+     {
+      "dim": "palette"
+     },
+     {
+      "dim": "cla_bin"
+     },
+     {
+      "dim": "store_status"
+     },
+     {
+      "dim": "last_refreshed"
+     }
+    ],
+    "visuals": [
+     {
+      "h": 14,
+      "w": 12,
+      "x": 0,
+      "y": 0,
+      "id": "tree1",
+      "dims": [
+       "maj_cat"
+      ],
+      "tree": {
+       "rows": [
+        "maj_cat"
+       ]
+      },
+      "type": "table",
+      "title": "Rows by any level (pick the levels above the table)",
+      "measures": [
+       "hus",
+       "dcla_done",
+       "dcla_pend",
+       "qty",
+       "value",
+       "max_age",
+       "dos",
+       "stores"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p2",
+    "name": "Hierarchy",
+    "slicers": [
+     {
+      "dim": "hu_date"
+     },
+     {
+      "dim": "hu_type"
+     },
+     {
+      "dim": "orig_month"
+     },
+     {
+      "dim": "orig_date"
+     },
+     {
+      "dim": "swapped_hu"
+     },
+     {
+      "dim": "aging_orig_bucket"
+     },
+     {
+      "dim": "seg"
+     },
+     {
+      "dim": "div"
+     },
+     {
+      "dim": "sub_div"
+     },
+     {
+      "dim": "maj_cat"
+     },
+     {
+      "dim": "mc_desc"
+     },
+     {
+      "dim": "article"
+     },
+     {
+      "dim": "article_desc"
+     },
+     {
+      "dim": "rdc"
+     },
+     {
+      "dim": "rdc_name"
+     },
+     {
+      "dim": "via_hub"
+     },
+     {
+      "dim": "via_hub_name"
+     },
+     {
+      "dim": "store"
+     },
+     {
+      "dim": "store_name"
+     },
+     {
+      "dim": "dcla_status"
+     },
+     {
+      "dim": "aging_bucket"
+     },
+     {
+      "dim": "sloc"
+     },
+     {
+      "dim": "delivery"
+     },
+     {
+      "dim": "hu"
+     },
+     {
+      "dim": "ext_hu"
+     },
+     {
+      "dim": "palette"
+     },
+     {
+      "dim": "cla_bin"
+     },
+     {
+      "dim": "store_status"
+     },
+     {
+      "dim": "last_refreshed"
+     }
+    ],
+    "visuals": [
+     {
+      "h": 3,
+      "w": 2,
+      "x": 0,
+      "y": 0,
+      "id": "hk0",
+      "dims": [],
+      "type": "kpi",
+      "title": "HUs",
+      "measures": [
+       "hus"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 2,
+      "y": 0,
+      "id": "hk1",
+      "dims": [],
+      "type": "kpi",
+      "title": "DCLA pending HUs",
+      "measures": [
+       "dcla_pend"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 6,
+      "y": 0,
+      "id": "hk2",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty",
+      "measures": [
+       "qty"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 8,
+      "y": 0,
+      "id": "hk3",
+      "dims": [],
+      "type": "kpi",
+      "title": "Value",
+      "measures": [
+       "value"
+      ]
+     },
+     {
+      "h": 7,
+      "w": 12,
+      "x": 0,
+      "y": 3,
+      "id": "hi1",
+      "dims": [
+       "rdc",
+       "seg",
+       "div"
+      ],
+      "sort": {
+       "by": "qty",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 500,
+      "title": "Segment / division",
+      "measures": [
+       "hus",
+       "qty",
+       "value",
+       "articles"
+      ]
+     },
+     {
+      "h": 10,
+      "w": 12,
+      "x": 0,
+      "y": 10,
+      "id": "hi2",
+      "dims": [
+       "rdc",
+       "div",
+       "sub_div",
+       "maj_cat"
+      ],
+      "sort": {
+       "by": "qty",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 2000,
+      "title": "Major category",
+      "measures": [
+       "hus",
+       "qty",
+       "value",
+       "articles"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 10,
+      "y": 0,
+      "id": "lastref_p2",
+      "dims": [],
+      "type": "table",
+      "limit": 1,
+      "title": "Last refreshed",
+      "totals": false,
+      "measures": [
+       "refreshed_at"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 4,
+      "y": 0,
+      "id": "p2_ksw",
+      "dims": [],
+      "type": "kpi",
+      "title": "Swapped HUs",
+      "measures": [
+       "swapped_hus"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p3",
+    "name": "HU detail",
+    "slicers": [
+     {
+      "dim": "hu_date"
+     },
+     {
+      "dim": "hu_type"
+     },
+     {
+      "dim": "orig_month"
+     },
+     {
+      "dim": "orig_date"
+     },
+     {
+      "dim": "swapped_hu"
+     },
+     {
+      "dim": "aging_orig_bucket"
+     },
+     {
+      "dim": "seg"
+     },
+     {
+      "dim": "div"
+     },
+     {
+      "dim": "sub_div"
+     },
+     {
+      "dim": "maj_cat"
+     },
+     {
+      "dim": "mc_desc"
+     },
+     {
+      "dim": "article"
+     },
+     {
+      "dim": "article_desc"
+     },
+     {
+      "dim": "rdc"
+     },
+     {
+      "dim": "rdc_name"
+     },
+     {
+      "dim": "via_hub"
+     },
+     {
+      "dim": "via_hub_name"
+     },
+     {
+      "dim": "store"
+     },
+     {
+      "dim": "store_name"
+     },
+     {
+      "dim": "dcla_status"
+     },
+     {
+      "dim": "aging_bucket"
+     },
+     {
+      "dim": "sloc"
+     },
+     {
+      "dim": "delivery"
+     },
+     {
+      "dim": "hu"
+     },
+     {
+      "dim": "ext_hu"
+     },
+     {
+      "dim": "palette"
+     },
+     {
+      "dim": "cla_bin"
+     },
+     {
+      "dim": "store_status"
+     },
+     {
+      "dim": "last_refreshed"
+     }
+    ],
+    "visuals": [
+     {
+      "h": 3,
+      "w": 2,
+      "x": 0,
+      "y": 0,
+      "id": "dk0",
+      "dims": [],
+      "type": "kpi",
+      "title": "HUs",
+      "measures": [
+       "hus"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 2,
+      "y": 0,
+      "id": "dk1",
+      "dims": [],
+      "type": "kpi",
+      "title": "DCLA pending HUs",
+      "measures": [
+       "dcla_pend"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 6,
+      "y": 0,
+      "id": "dk2",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty",
+      "measures": [
+       "qty"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 8,
+      "y": 0,
+      "id": "dk3",
+      "dims": [],
+      "type": "kpi",
+      "title": "Value",
+      "measures": [
+       "value"
+      ]
+     },
+     {
+      "h": 14,
+      "w": 12,
+      "x": 0,
+      "y": 3,
+      "id": "hu1",
+      "dims": [
+       "hu",
+       "rdc",
+       "store",
+       "via_hub_name",
+       "dcla_status",
+       "hu_date",
+       "orig_date",
+       "swapped_hu",
+       "old_hu"
+      ],
+      "sort": {
+       "by": "max_age",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 5000,
+      "title": "HU detail (oldest 5,000 in the filter)",
+      "measures": [
+       "qty",
+       "value",
+       "articles",
+       "max_age",
+       "max_age_orig"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 10,
+      "y": 0,
+      "id": "lastref_p3",
+      "dims": [],
+      "type": "table",
+      "limit": 1,
+      "title": "Last refreshed",
+      "totals": false,
+      "measures": [
+       "refreshed_at"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 4,
+      "y": 0,
+      "id": "p3_ksw",
+      "dims": [],
+      "type": "kpi",
+      "title": "Swapped HUs",
+      "measures": [
+       "swapped_hus"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p4",
+    "name": "HU x Article",
+    "slicers": [
+     {
+      "dim": "hu_date"
+     },
+     {
+      "dim": "hu_type"
+     },
+     {
+      "dim": "orig_month"
+     },
+     {
+      "dim": "orig_date"
+     },
+     {
+      "dim": "swapped_hu"
+     },
+     {
+      "dim": "aging_orig_bucket"
+     },
+     {
+      "dim": "seg"
+     },
+     {
+      "dim": "div"
+     },
+     {
+      "dim": "sub_div"
+     },
+     {
+      "dim": "maj_cat"
+     },
+     {
+      "dim": "mc_desc"
+     },
+     {
+      "dim": "article"
+     },
+     {
+      "dim": "article_desc"
+     },
+     {
+      "dim": "rdc"
+     },
+     {
+      "dim": "rdc_name"
+     },
+     {
+      "dim": "via_hub"
+     },
+     {
+      "dim": "via_hub_name"
+     },
+     {
+      "dim": "store"
+     },
+     {
+      "dim": "store_name"
+     },
+     {
+      "dim": "dcla_status"
+     },
+     {
+      "dim": "aging_bucket"
+     },
+     {
+      "dim": "sloc"
+     },
+     {
+      "dim": "delivery"
+     },
+     {
+      "dim": "hu"
+     },
+     {
+      "dim": "ext_hu"
+     },
+     {
+      "dim": "palette"
+     },
+     {
+      "dim": "cla_bin"
+     },
+     {
+      "dim": "store_status"
+     },
+     {
+      "dim": "last_refreshed"
+     }
+    ],
+    "visuals": [
+     {
+      "h": 3,
+      "w": 2,
+      "x": 0,
+      "y": 0,
+      "id": "ak0",
+      "dims": [],
+      "type": "kpi",
+      "title": "HUs",
+      "measures": [
+       "hus"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 2,
+      "y": 0,
+      "id": "ak1",
+      "dims": [],
+      "type": "kpi",
+      "title": "DCLA pending HUs",
+      "measures": [
+       "dcla_pend"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 6,
+      "y": 0,
+      "id": "ak2",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty",
+      "measures": [
+       "qty"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 8,
+      "y": 0,
+      "id": "ak3",
+      "dims": [],
+      "type": "kpi",
+      "title": "Value",
+      "measures": [
+       "value"
+      ]
+     },
+     {
+      "h": 14,
+      "w": 12,
+      "x": 0,
+      "y": 3,
+      "id": "ha1",
+      "dims": [
+       "hu",
+       "article",
+       "article_desc",
+       "maj_cat",
+       "hu_date",
+       "orig_date",
+       "swapped_hu"
+      ],
+      "sort": {
+       "by": "max_age",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 5000,
+      "title": "HU x article (5,000 in the filter)",
+      "measures": [
+       "qty",
+       "value",
+       "max_age"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 10,
+      "y": 0,
+      "id": "lastref_p4",
+      "dims": [],
+      "type": "table",
+      "limit": 1,
+      "title": "Last refreshed",
+      "totals": false,
+      "measures": [
+       "refreshed_at"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 4,
+      "y": 0,
+      "id": "p4_ksw",
+      "dims": [],
+      "type": "kpi",
+      "title": "Swapped HUs",
+      "measures": [
+       "swapped_hus"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "dimensions": [
+  {
+   "col": "HU_CREATED_DATE",
+   "key": "hu_month",
+   "type": "date",
+   "grain": "month",
+   "group": "Time",
+   "label": "HU created month"
+  },
+  {
+   "col": "HU_CREATED_DATE",
+   "key": "hu_week",
+   "type": "date",
+   "grain": "week",
+   "group": "Time",
+   "label": "HU created week"
+  },
+  {
+   "col": "HU_CREATED_DATE",
+   "key": "hu_date",
+   "type": "date",
+   "group": "Time",
+   "label": "HU created date"
+  },
+  {
+   "col": "DO_DATE",
+   "key": "do_date",
+   "type": "date",
+   "group": "Time",
+   "label": "DO date"
+  },
+  {
+   "col": "RDC",
+   "key": "rdc",
+   "type": "text",
+   "group": "RDC",
+   "label": "RDC"
+  },
+  {
+   "col": "RDC_NAME",
+   "key": "rdc_name",
+   "type": "text",
+   "group": "RDC",
+   "label": "RDC name"
+  },
+  {
+   "col": "VIA_HUB",
+   "key": "via_hub",
+   "type": "text",
+   "group": "RDC",
+   "label": "Via hub"
+  },
+  {
+   "col": "VIA_HUB_NAME",
+   "key": "via_hub_name",
+   "type": "text",
+   "group": "RDC",
+   "label": "Via hub name"
+  },
+  {
+   "col": "STORE",
+   "key": "store",
+   "type": "text",
+   "group": "RDC",
+   "label": "Store"
+  },
+  {
+   "col": "STORE_NAME",
+   "key": "store_name",
+   "type": "text",
+   "group": "RDC",
+   "label": "Store name"
+  },
+  {
+   "col": "DCLA_STATUS",
+   "key": "dcla_status",
+   "type": "text",
+   "group": "RDC",
+   "label": "DCLA status"
+  },
+  {
+   "col": "AGING_BUCKET",
+   "key": "aging_bucket",
+   "type": "text",
+   "group": "RDC",
+   "label": "Aging bucket"
+  },
+  {
+   "col": "SLOC",
+   "key": "sloc",
+   "type": "text",
+   "group": "RDC",
+   "label": "SLOC"
+  },
+  {
+   "col": "DELIVERY",
+   "key": "delivery",
+   "type": "text",
+   "group": "HU",
+   "label": "Delivery"
+  },
+  {
+   "col": "HU",
+   "key": "hu",
+   "type": "text",
+   "group": "HU",
+   "label": "HU"
+  },
+  {
+   "col": "EXT_HU",
+   "key": "ext_hu",
+   "type": "text",
+   "group": "HU",
+   "label": "Ext HU"
+  },
+  {
+   "col": "PALETTE",
+   "key": "palette",
+   "type": "text",
+   "group": "HU",
+   "label": "Palette"
+  },
+  {
+   "col": "CLA_BIN",
+   "key": "cla_bin",
+   "type": "text",
+   "group": "HU",
+   "label": "CLA bin"
+  },
+  {
+   "col": "SEG",
+   "key": "seg",
+   "type": "text",
+   "group": "Hierarchy",
+   "label": "Segment"
+  },
+  {
+   "col": "DIV",
+   "key": "div",
+   "type": "text",
+   "group": "Hierarchy",
+   "label": "Division"
+  },
+  {
+   "col": "SUB_DIV",
+   "key": "sub_div",
+   "type": "text",
+   "group": "Hierarchy",
+   "label": "Sub division"
+  },
+  {
+   "col": "MAJ_CAT",
+   "key": "maj_cat",
+   "type": "text",
+   "group": "Hierarchy",
+   "label": "Major category"
+  },
+  {
+   "col": "MC_DESC",
+   "key": "mc_desc",
+   "type": "text",
+   "group": "Hierarchy",
+   "label": "MC"
+  },
+  {
+   "col": "ARTICLE",
+   "key": "article",
+   "type": "text",
+   "group": "Article",
+   "label": "Article"
+  },
+  {
+   "col": "ARTICLE_DESC",
+   "key": "article_desc",
+   "type": "text",
+   "group": "Article",
+   "label": "Article desc"
+  },
+  {
+   "col": "STORE_STATUS",
+   "key": "store_status",
+   "type": "text",
+   "group": "RDC",
+   "label": "Store status"
+  },
+  {
+   "col": "LAST_REFRESHED",
+   "key": "last_refreshed",
+   "type": "text",
+   "group": "Refresh",
+   "label": "Last refreshed"
+  },
+  {
+   "col": "ORIGINAL_HU_CREATED_DATE",
+   "key": "orig_month",
+   "type": "date",
+   "grain": "month",
+   "group": "Other dates",
+   "label": "Original HU created month"
+  },
+  {
+   "col": "ORIGINAL_HU_CREATED_DATE",
+   "key": "orig_date",
+   "type": "date",
+   "group": "Other dates",
+   "label": "Original HU created date"
+  },
+  {
+   "col": "AGING_ORIGINAL_BUCKET",
+   "key": "aging_orig_bucket",
+   "type": "text",
+   "group": "RDC",
+   "label": "Aging bucket (original date)"
+  },
+  {
+   "col": "SWAPPED_HU",
+   "key": "swapped_hu",
+   "type": "text",
+   "group": "RDC",
+   "label": "Swapped HU (Y/N)"
+  },
+  {
+   "col": "OLD_HU",
+   "key": "old_hu",
+   "type": "text",
+   "group": "RDC",
+   "label": "Old HU (before swap)"
+  },
+  {
+   "col": "HU_TYPE",
+   "key": "hu_type",
+   "type": "text",
+   "group": "RDC",
+   "label": "HU Type (Fresh / GRT)"
+  },
+  {
+   "col": "AGING_BUCKET_DTL",
+   "key": "aging_bucket_dtl",
+   "type": "text",
+   "group": "RDC",
+   "label": "Aging bucket (0-1 / 2-3 / 4-7 / 8+)"
+  },
+  {
+   "col": "HU_CREATED_DATE",
+   "key": "hu_date__m",
+   "type": "date",
+   "grain": "month",
+   "group": "Period",
+   "label": "MONTH"
+  },
+  {
+   "col": "HU_CREATED_DATE",
+   "key": "hu_date__y",
+   "type": "date",
+   "grain": "year",
+   "group": "Period",
+   "label": "YEAR"
+  }
+ ]
+}
