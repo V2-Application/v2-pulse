@@ -10273,10 +10273,14 @@
     // 28-Dec-2026: + the 6 BD masters (BD > SUB DEPT > MASTER, bd_gap_formats.py MASTERS); without these a master opened LDD GAP REPORT
     [["b16", "SD MASTER", "UPC STR", "OPENED STR"], ["b17", "VENDOR CODE MASTER", "VENDOR CODE PENDING", "VENDOR CODE MASTER"],
      ["b18", "CANCELLED SITES MASTER", "REFUND PENDING", "AMOUNT RECEIVED"], ["b19", "MEASUREMENT MASTER", "UPC STR", "OPENED STR"],
-     ["b20", "LEASE AGREEMENT MASTER", "PENDING", "DONE"], ["b21", "SITE CODE MASTER REPORT", "PENDING", "SITE CODE MASTER"]].forEach(function (m) {
+     ["b20", "LEASE AGREEMENT MASTER", "PENDING", "DONE"], ["b21", "SITE CODE MASTER REPORT", "PENDING", "SITE CODE MASTER"],
+     // 29-Dec-2026: + 5 more BD masters (B22-B26, bd_gap_formats.py MASTERS)
+     ["b22", "AGREEMENT TRACKER", "MOU DONE", "OPENED STORE"], ["b23", "LDD TRACKER", "PENDING", "DONE"],
+     ["b24", "NEW SITE VISIT MASTER REPORT", "PENDING", "DONE"], ["b25", "NEGOTIATION TRACKER", "NEGOTIATION PENDING", "NEGOTIATION DONE"],
+     ["b26", "ADVANCE RENT AMOUNT REPORT", "ADVANCE RENT", "DONE"]].forEach(function (m) {
       TITLES[m[0] + "-summary"] = m[1] + " SUMMARY - SUMMARY"; TITLES[m[0] + "-pending"] = m[1] + " - " + m[2]; TITLES[m[0] + "-done"] = m[1] + " - " + m[3];
     });
-    ["MEASUREMENT_DATE", "SUPP_SENT_DATE", "MGMT_SIGN_DATE", "PAYMENT_DATE", "DONE_DATE", "SITE_RCV_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    ["MEASUREMENT_DATE", "SUPP_SENT_DATE", "MGMT_SIGN_DATE", "PAYMENT_DATE", "DONE_DATE", "SITE_RCV_DATE", "LL_HANDOVER_DATE", "EXP_LAUNCH_DATE", "LDD_DONE_DATE"].forEach(function (k) { DATES[k] = xlDate; });
     // 28-Dec-2026: + the Admin AC NW GAP REPORT (Admin > AC > REPORT FORMATS > 1.1 AC GAP REPORT > 1.01-AC NOT WORKING GAP REPORT), Karma issues
     TITLES["acnw-summary"] = "AC GAP REPORT - SUMMARY"; TITLES["acnw-done"] = "AC NW WORKING REPORT - DONE"; TITLES["acnw-pending"] = "AC NW GAP REPORT - PENDING & WIP";
     ["CREATED_AT", "ST_OP_DATE", "CLOSE_DATE", "COMMENT_DATE", "REMARK_DATE"].forEach(function (k) { DATES[k] = xlDate; });
@@ -10303,7 +10307,7 @@
         st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
       }
     });
-    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage|psf_rent|sd_count|supp_ageing|pay_ageing|ageing_days)$/;
+    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage|psf_rent|sd_count|supp_ageing|pay_ageing|ageing_days|fitout_period|project_period|nso_period|rent_psf|final_rent|no_of_month|adjusted_pct|convertability)$/;
     if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage|s_comp_pct)$/;
     register("bd-gap", Q);
   })();
