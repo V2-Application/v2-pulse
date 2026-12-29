@@ -47,6 +47,8 @@ from .modules import docgx
 from .modules import retailops_nav
 from .modules import cmdtcode   # Retail Ops > HO > T-CODE: T-CODE FUNCTION WISE per territory, 2026-12-28
 from .modules import lnd   # L & D department (dept:LND) > LMS ASSESSMENT: LMS Assessment Answers, 2026-12-29
+from .modules import hrmaster   # Retail Support > MASTER > HR MASTER: HR mother dashboard, subject wise, 2026-12-29
+from .modules import hrnav   # Retail Support > NAVIGATION: HR 10 COMMANDANT NAVIGATION REPORT, 2026-12-29
 from .modules import cmdnav   # Retail Ops > HO > COMMANDANT NAVIGATION REPORT (T1 / T2), 2026-12-28
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
 from .modules import hierfilter   # Territory / Zone / Cluster / Store filter of the Retail Ops pages, 17-Dec-2026
@@ -147,6 +149,8 @@ app.include_router(rodash.router)   # Retail Ops Dashboard (/api/v1/retail-ops-d
 app.include_router(hierfilter.router)   # /api/v1/hier-filter: the stores of the Territory / Zone / Cluster / Store filter
 app.include_router(retailops_nav.router)   # Retail Ops navigation grid (/api/v1/retail-ops-nav)
 app.include_router(cmdtcode.router)   # /api/v1/commandant-tcode
+app.include_router(hrmaster.router)   # /api/v1/hr-master
+app.include_router(hrnav.router)   # /api/v1/hr-navigation
 app.include_router(cmdnav.router)   # /api/v1/commandant-nav: COMMANDANT NAVIGATION REPORT T1 / T2
 app.include_router(sopchk.yn_router)   # Yes-No store wise workbooks (/api/v1/yes-no)
 app.include_router(sopchk.itpt_router)   # IT PROJECT TRACKER (/api/v1/it-project-tracker)
@@ -564,6 +568,28 @@ def cmdtcode_page():
 @app.get("/commandant-tcode/app.js", include_in_schema=False)
 def cmdtcode_js():
     return FileResponse(os.path.join(os.path.dirname(__file__), "cmdtcode", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# Retail Support > MASTER > HR MASTER (hrmaster.py): HR mother dashboard, subject wise.
+@app.get("/hr-master", include_in_schema=False)
+def hrmaster_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "hrmaster", "index.html"))
+
+
+@app.get("/hr-master/app.js", include_in_schema=False)
+def hrmaster_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "hrmaster", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# Retail Support > NAVIGATION (hrnav.py): HR 10 COMMANDANT NAVIGATION REPORT.
+@app.get("/hr-navigation", include_in_schema=False)
+def hrnav_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "hrnav", "index.html"))
+
+
+@app.get("/hr-navigation/app.js", include_in_schema=False)
+def hrnav_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "hrnav", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # Retail Operations navigation: the ALL DEPT NAVIGATION grid (subject x one-liner / detail x report / gap); data from /api/v1/retail-ops-nav.
