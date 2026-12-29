@@ -124,7 +124,10 @@ create or replace view V2RETAIL.PULSE.V_FIN_CREDITORS copy grants as
     left join V2RETAIL.GOLD.CREDITORS_ADV_PO ap
            on ad.ADV_GL is not null and ap.EBELN = V2RETAIL.GOLD.FN_TEXT_PO(v.LINE_TEXT) and ap.VENDOR = ltrim(v.VENDOR, '0')
     left join gl pg on pg.GL = ltrim(ap.PO_GL, '0'))
-  select v.* exclude (V_PAYABLE, V_ADVANCE),
+  select v.* exclude (V_PAYABLE, V_ADVANCE, PO_NO),
+         -- 2026-12-29: one PO column. PO_NO = the SAP PO (MIRO invoices), else the PO read from an advance text
+         -- (ADV_PO). The SAP value alone stays as SAP_PO_NO.
+         coalesce(nullif(trim(v.PO_NO), ''), v.ADV_PO) as PO_NO, v.PO_NO as SAP_PO_NO,
          iff(v.ADV_GL is not null, 'A', null) as SPL_GL,
          iff(v.ADV_GL is not null, v.ADV_TYPE, v.NATURE) as CASHFLOW_GROUP,
          iff(v.ADV_GL is not null, coalesce(v.ADV_PO_GL_NAME, v.ADV_PO_MATGRP, v.ADV_GL_NAME), v.NATURE) as CASHFLOW_HEAD,
