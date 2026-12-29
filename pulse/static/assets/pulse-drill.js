@@ -726,6 +726,8 @@
       p_comp_k2: paperCard("a_tax", "ROAD TAX"),
       p_comp_k3: paperCard("a_fit", "FITNESS TEST"),
       p_comp_k4: paperCard("a_puc", "POLLUTION CERT."),
+      p_comp_k7: insStatus(paperCard("a_per", "PERMIT"), "alert_status"),                 // 29-Dec-2026: the two cards of 28-Dec
+      p_comp_k8: insStatus(paperCard("a_np", "NATIONAL PERMIT"), "alert_status"),
       p_comp_k5: { title: "DRIVER LICENSE - drivers", dims: ["driver_name", "doc_no", "vehicle_no", "expiry_date", "station"],
                    measures: ["a_dl"], when: { measure: "a_dl", gt: 0 }, order: ["driver_name", "doc_no", "vehicle_no", "expiry_date", "a_dl", "station"],
                    labels: { expiry_date: "LICENSE EXPIRY DATE", doc_no: "LICENSE NO", station: "VEHICLE STATION" },

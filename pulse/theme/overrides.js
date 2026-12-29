@@ -3838,6 +3838,7 @@
 // replaced (the web app's own row is hidden, not removed) by the library folder that holds the report:
 // "Reports > <department> > <folder> > ...", each part a link to that folder (/reports?tree=..&folder=..), from
 // GET /api/v1/reports/placements?url=/reports/dynamic/<id>. A report filed in no library folder keeps the web app's row.
+// 29-Dec-2026: ?folder=<id> (the links of HR MASTER, hrmaster.py) = the folder it was opened from, when the report is filed in several.
 (function () {
   "use strict";
   var cache = {}, queued = false;
@@ -3848,7 +3849,7 @@
     fetch("/api/v1/reports/placements?url=" + encodeURIComponent("/reports/dynamic/" + id),
           { credentials: "same-origin", headers: { Accept: "application/json" } })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (res) { cache[id] = (res && res.data && res.data[0]) || false; schedule(); })
+      .then(function (res) { cache[id] = (res && res.data && res.data.length && res.data) || false; schedule(); })
       .catch(function () { cache[id] = false; });
   }
   function folderUrl(tree, fid) { return "/reports?tree=" + encodeURIComponent(tree) + (fid ? "&folder=" + encodeURIComponent(fid) : ""); }
@@ -3876,15 +3877,16 @@
     var old = document.querySelectorAll(".pulse-dyn-crumbs");
     if (!id) { for (var i = 0; i < old.length; i++) old[i].remove(); return; }
     load(id);
-    var p = cache[id];
+    var from = new URLSearchParams(location.search).get("folder"), all = cache[id];
+    var p = all && (all.filter(function (x) { return x.folder_id === from; })[0] || all[0]);
     var dyn = document.querySelector('main a[href="/reports?section=dynamic"]');
     var row = dyn && dyn.parentElement;
     if (!p || !row) return;
     var mine = row.previousElementSibling;
-    if (mine && mine.classList.contains("pulse-dyn-crumbs") && mine.getAttribute("data-rid") === id && row.hasAttribute("data-pulse-dyn-hidden")) return;
+    if (mine && mine.classList.contains("pulse-dyn-crumbs") && mine.getAttribute("data-rid") === id + (p.folder_id || "") && row.hasAttribute("data-pulse-dyn-hidden")) return;
     for (var j = 0; j < old.length; j++) old[j].remove();
     var nav = build(p);
-    nav.setAttribute("data-rid", id);
+    nav.setAttribute("data-rid", id + (p.folder_id || ""));
     row.setAttribute("data-pulse-dyn-hidden", "");
     row.parentElement.insertBefore(nav, row);
   }
