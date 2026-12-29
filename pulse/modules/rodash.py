@@ -173,13 +173,15 @@ SQL["sdressm"] = ("upper(trim(STORE_CODE))", "select upper(trim(STORE_CODE)) ST,
     "sum(coalesce(%s_%s, 0)) %s_%s" % (g, k, g[0], k) for g in ("SUMMER", "WINTER", "BLAZER") for k in ("BGT", "ACT")) +
     " from V2RETAIL.PULSE.V_STAFF_DRESS_LINES where %s group by 1")
 # 22-Dec-2026 BARCODE ISSUE card (Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE, bci.py): retail app Barcode Issue requests, PULSE.V_BARCODE_ISSUE
-# (copied every 2 hours, snowflake/barcode-issue). Requests by the IST day raised, as the app's Reports page: TD = today IST, MTD = the 1st to today.
+# (copied every 2 hours, snowflake/barcode-issue). Requests by the IST day raised: TD = yesterday IST (29-Dec-2026, was today), MTD = the 1st to TD.
 # Per period: T total, NBC / WBC / BIL by issue type, and the request's step now (SM / LP / AUD / PAS / INV / CLO / RET / REJ).
 BCI = "V2RETAIL.PULSE.V_BARCODE_ISSUE"
 _BCI_F = [("T", "true"), ("NBC", "TAB = 'NBC'"), ("WBC", "TAB = 'WBC'"), ("BIL", "TAB = 'BILLING'"), ("SM", "STAGE = 'SM_PENDING'"),
           ("LP", "STAGE = 'LP_PENDING'"), ("AUD", "STAGE = 'AUDIT_PENDING'"), ("PAS", "STAGE = 'PASTING'"), ("INV", "STAGE = 'INVENTORY_PENDING'"),
           ("CLO", "STAGE = 'CLOSED'"), ("RET", "STAGE = 'RETURNED'"), ("REJ", "STAGE = 'REJECTED'")]
-SQL["bci"] = ("STORE_CODE", "with m as (select convert_timezone('Asia/Kolkata', current_timestamp())::date L)"
+# 29-Dec-2026 (user: TD showed all zeros in the morning while the app had yesterday's requests): TD = yesterday IST, like the other
+# cards (was today IST, empty until stores raise requests); MTD = the 1st of yesterday's month to yesterday
+SQL["bci"] = ("STORE_CODE", "with m as (select dateadd(day, -1, convert_timezone('Asia/Kolkata', current_timestamp())::date) L)"
                             " select STORE_CODE, to_varchar(max(m.L)) L, " + ", ".join(
     "count_if(RAISED_DATE = m.L and %s) TD_%s, count_if(%s) MTD_%s" % (c, f, c, f) for f, c in _BCI_F) +
     " from " + BCI + ", m where RAISED_DATE between date_trunc('month', m.L) and m.L and %s group by STORE_CODE")
