@@ -200,8 +200,8 @@ _MISS_F = [("T", "true"), ("PEN", "C003 = 'Pending'"), ("WIP", "C003 = 'In Progr
 SQL["miss"] = ("upper(trim(C004))", "with m as (select max(try_to_date(C002, 'DD-Mon-YYYY')) L from " + MISS + "),"
                                     " t as (select *, try_to_date(C002, 'DD-Mon-YYYY') D from " + MISS + " where C006 = 'B&M SUPPORT')"
                                     " select upper(trim(C004)) ST, coalesce(nullif(upper(trim(C011)), ''), '(BLANK)') SC, to_varchar(max(m.L)) L, " + ", ".join(
-    "count_if(D = m.L and %s) TD_%s, count_if(%s) MTD_%s" % (c, f, c, f) for f, c in _MISS_F) +
-    " from t, m where D between date_trunc('month', m.L) and m.L and %s group by 1, 2")   # 23-Dec-2026: a row per store and SUB CAT (card tab)
+    "count_if(D = m.L and %s) TD_%s, count_if(D >= date_trunc('month', m.L) and %s) MTD_%s, count_if(%s) ALL_%s" % (c, f, c, f, c, f) for f, c in _MISS_F) +
+    " from t, m where D <= m.L and %s group by 1, 2")   # 29-Dec-2026 (user): ALL_ = every issue to date (MERCHANDISE ISSUES · SUB CAT card)   # 23-Dec-2026: a row per store and SUB CAT (card tab)
 # 24-Dec-2026 CM VISIT STORE card (+ report rocards "cmv", HO > CM VISIT): retail app Karma checklists CM VISIT CHECKLIST DAY 1 / DAY 2
 # (the cluster manager at a store: DAY 1, then DAY 2 there the next day), PULSE.V_CM_VISIT (snowflake/cm-visit; Karma copy daily).
 # TD = the copy's latest day, MTD = the 1st to TD. Per store and period: V visited (any checklist), D1 / D2 checklists, P = DAY 1 with its
