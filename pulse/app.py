@@ -239,7 +239,7 @@ app.include_router(remarks.router)    # Remarks panel on every report page (/api
 app.include_router(weave_photo.router)   # WEAVE WISE REPORT photos (Article Creation weave_wise_image) + approvals (/api/v1/weave-photos)
 app.include_router(ppt_cost.router)   # PPT TO PO REPORT tab DETAILS: shared user-edited sheet (/api/v1/ppt-cost)
 app.include_router(pdbody_edit.router)   # PD body edits (/api/v1/pd-body-edits): BODY FABRIC CONSUMPTION - PD (03-12-2026)
-app.include_router(hw_photo.router)   # B&M > HO WAREHOUSE photos from the HO sampling shares (/api/v1/ho-warehouse/photo, 18-12-2026)
+app.include_router(hw_photo.router)   # B&M > HO WAREHOUSE photos from articlecreated.v2retail.net (/api/v1/ho-warehouse/photo, 18-12-2026)
 app.include_router(pdbody_photo.router)   # PD body photo upload (/api/v1/pd-body-photo): PIC column (07-12-2026)
 app.include_router(pd_style_photo.router)   # PRODUCTION STYLES - APPROVED photos (/api/v1/pd-style-photo), 15-12-2026
 app.include_router(vendor_ppt.router)   # Vendor PPT photos (/api/v1/vendor-ppt/photo), 16-12-2026

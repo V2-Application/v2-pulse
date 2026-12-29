@@ -1,6 +1,6 @@
 /* pulse-hwphoto.js - 18-Dec-2026 Udit Malik (B&M > HO WAREHOUSE: "in PHOTO I have the path \\file\...\<article>.jpg in a
    shared folder, I want to display the photo"). The PHOTO column of the HO WAREHOUSE reports (PULSE.V_HO_WH_INVENTORY)
-   holds /api/v1/ho-warehouse/photo/<fab|acc|body>/<article>; the server sends that file from the share
+   holds /api/v1/ho-warehouse/photo/<fab|acc|body>/<article>; the server sends that photo from articlecreated.v2retail.net
    (pulse/modules/hw_photo.py). This add-on shows such a cell as a thumbnail (the server's 96 px preview, ?w=96), click = the big photo (Esc / click closes),
    no file = "No photo". 21-Dec-2026 (user): hovering a thumbnail shows a large preview (the server's 480 px, ?w=480)
    beside the cursor; it closes when the cursor leaves the thumbnail. Only cells whose text is that link are touched, on dynamic report pages. No data change.
