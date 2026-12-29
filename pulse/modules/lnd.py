@@ -6,8 +6,9 @@ LMS sync (~04:00 IST). Pulse's Snowflake login reads the PULSE schema only, so t
 (every answer) and PULSE.LMSA_META (the load time). Same page as the SOP Checklist (its app.js): tabs, search, column filters,
 sort, CSV download.
 
-Library: Reports > L & D > LMS ASSESSMENT, a link per tab. The tree also has the 15 standard folders, the same names and order as
-Audit / Retail Support (rs_subjects.FOLDERS; 29-Dec-2026, user: "same 15 as Audit"), with LMS ASSESSMENT after them. No store scope: whoever sees the L & D department sees every row.
+Library: the tree has the 15 standard folders, the same names and order as Audit / Retail Support (rs_subjects.FOLDERS;
+29-Dec-2026, user: "same 15 as Audit"); the report is in Reports > L & D > REPORT FORMATS > LMS ASSESSMENT, a link per tab
+(29-Dec-2026, user: "move LMS ASSESSMENT under REPORT FORMATS" - the top-level folder of the first release is moved there). No store scope: whoever sees the L & D department sees every row.
 The views are live, so there is no dated copy and no date picker."""
 import uuid
 
@@ -18,7 +19,7 @@ from .sopchk import Pack
 
 DEPT_CODE, DEPT_NAME = "LND", "L & D"
 TREE = "dept:" + DEPT_CODE
-FOLDER = "LMS ASSESSMENT"
+PARENT, FOLDER = "REPORT FORMATS", "LMS ASSESSMENT"
 PAGE = "/lms-assessment-answers"
 TAG = "LMS Assessment Answers"
 SOURCE = "LMS assessments via Snowflake (RETAIL_HUB.RPT_LMS_ASSESSMENT_ANSWERS_MV), refreshed daily ~04:00 IST"
@@ -73,8 +74,8 @@ class LmsaPack(Pack):
         return []
 
 
-LMSA = LmsaPack("lmsa", "/api/v1/lms-assessment-answers", PAGE, SPEC, {"": "/" + FOLDER}, [], TAG,
-                tree=DEPT_CODE, new_folders=True, top=STD_FOLDERS)
+LMSA = LmsaPack("lmsa", "/api/v1/lms-assessment-answers", PAGE, SPEC, {"": "/%s/%s" % (PARENT, FOLDER)}, [], TAG,
+                tree=DEPT_CODE, new_folders=True, top=STD_FOLDERS, move={FOLDER: PARENT})
 router: APIRouter = LMSA.router
 
 
@@ -90,7 +91,3 @@ def seed(cur):
         cur.execute("insert into iam.org_node (id, node_type, code, name, parent_id, path, source)"
                     " values (%s,'dept',%s,%s,%s,%s,'manual')", (did, DEPT_CODE, DEPT_NAME, root["id"], "%s%s/" % (root["path"], did)))
     LMSA.seed(cur)
-    # the report's own folder after the 15 standard ones (they are 10..150), while it is still at the top of the tree
-    cur.execute("update nav.folder set sort_order = %s where tree = %s and section = 'reports' and parent_id is null"
-                " and lower(name) = lower(%s) and not is_archived and sort_order <= %s",
-                (10 * (len(STD_FOLDERS) + 1), TREE, FOLDER, 10 * len(STD_FOLDERS)))
