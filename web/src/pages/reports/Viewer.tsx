@@ -77,6 +77,8 @@ function TableReport({ r }: { r: Report }) {
   });
   const rows = q.data?.pages.flatMap((p) => p.data) ?? [];
   const meta = q.data?.pages[0]?.meta as (Record<string, unknown> & { columns?: { name: string; type?: string }[]; row_count?: number }) | undefined;
+  // 29-Dec-2026: Loss & Prevention (AUDIT) reports show their headers in upper case
+  const upper = r.owner_dept === "AUDIT";
   const cols = meta?.columns?.length ? meta.columns : rows[0] ? Object.keys(rows[0]).map((name) => ({ name, type: typeof rows[0][name] === "number" ? "number" : "text" })) : [];
 
   const clickSort = (c: string) => setSort((s) => (s?.col === c ? (s.dir === "asc" ? { col: c, dir: "desc" } : null) : { col: c, dir: "asc" }));
@@ -143,7 +145,7 @@ function TableReport({ r }: { r: Report }) {
                 {cols.map((c) => (
                   <th key={c.name} scope="col" className={c.type === "number" ? "num" : undefined} aria-sort={sort?.col === c.name ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
                     <button style={{ background: "none", border: 0, cursor: "pointer", color: "inherit", font: "inherit", padding: 0 }} onClick={() => clickSort(c.name)}>
-                      {c.name}
+                      {upper ? c.name.replace(/_/g, " ").toUpperCase() : c.name}
                       {sort?.col === c.name ? (sort.dir === "asc" ? " ▲" : " ▼") : ""}
                     </button>
                   </th>

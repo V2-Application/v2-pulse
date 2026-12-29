@@ -198,7 +198,182 @@ SETS = {
         tags=["warehouse", "grt", "putaway", "gap"],
         details=[("wm-grt-putway", "wm-grt-putway-gap", "V_WM_GRT_PUTWAY_GAP", "GRT Putaway GAP (PUTAWAY PENDING > 1 DAY)",
                   ("SCAN_DATE", [("AGEING_DAYS", "number", "Ageing days")]))]),
+    # 29-Dec-2026 (user: "ALLOCATION VS DO, gap report with parameter ALLOCATION VS DO QTY DIFF under detailed GAP"): the DETAILED
+    # REPORT on DIFF_QTY <> 0 + GAP_TYPE, in its own sub-folder (as the source report). The SUMMARY REPORT gap made the same day was
+    # removed on request ("remove this report but create a one liner dashboard ... acc to the detailed report"): one-liner = copy of
+    # DETAILED REPORT - Dashboard (all 3 pages) on the detailed gap view, + GAP TYPE field / slicer and a Diff qty by GAP TYPE donut.
+    "alc-do-detail": dict(
+        folder="37c14c45-7bc8-4292-9279-a264c87ade61",   # ... > MSA > ALLOCATION VS DO > DETAILED REPORT
+        sql="V_SCM_ALC_DO_GAP.sql",
+        gap="Gap = allocation vs DO qty difference: DIFF QTY (ALLOC QTY - DO QTY) is not 0 (GAP TYPE: NO DO / ALLOC > DO / DO > ALLOC).",
+        src_dash="712e2c27-8825-49d6-a471-2dace2b21e29", drop_pages=set(),
+        src_ds="scm_alc_do_detail", ds="scm_alc_do_detail_gap", ds_view="V_SCM_ALC_DO_DETAIL_GAP",
+        ds_suffix=" - GAP (alloc vs DO qty diff)",
+        dash_code="SCM_ALC_DO_DETAIL_GAP_DASHBOARD", dash_name="ALLOCATION VS DO GAP Dashboard (ALLOCATION VS DO QTY DIFF)",
+        tags=["warehouse", "allocation", "do", "gap"],
+        ds_extra_dims=[{"key": "gap_type", "label": "GAP TYPE", "col": "GAP_TYPE", "type": "text", "group": "Gap"}],
+        # the donut goes in the chart row (y 8): three charts of width 4 instead of two of 6 (user: "uneven in last, place it above")
+        dash_extra={"slicer": "gap_type",
+                    "layout": {"p11": {"v8": {"w": 4}, "v9": {"x": 4, "w": 4}}},
+                    "visuals": {"p11": [{"id": "g1", "type": "donut", "title": "Diff qty by GAP TYPE", "dims": ["gap_type"],
+                                         "measures": ["diff_qty"], "limit": 10, "x": 8, "y": 8, "w": 4, "h": 6}]}},
+        details=[("scm-alc-do-detail", "scm-alc-do-detail-gap", "V_SCM_ALC_DO_DETAIL_GAP",
+                  "DETAILED REPORT GAP (ALLOCATION VS DO QTY DIFF)", ("DIFF_QTY", [("GAP_TYPE", "text", "GAP TYPE")]))]),
+    # 29-Dec-2026 (user: "DO VS PICKING QTY DIFF, same for this parameter"): same folder, DO qty (DETAILED REPORT) vs MSA picking
+    # scan qty (PULSE.MSA_DO_PICK) per DO. Dataset = copy of scm_alc_do_detail on the gap view + PICK / DIFF / GAP TYPE; the
+    # dashboard keeps the DETAILED REPORT - Dashboard layout with DO vs picking measures (dash_def below), 3rd page = no picking data.
+    "alc-do-pick": dict(
+        folder="37c14c45-7bc8-4292-9279-a264c87ade61",   # ... > MSA > ALLOCATION VS DO > DETAILED REPORT
+        sql="V_SCM_ALC_DO_PICK_GAP.sql",
+        gap="Gap = DO vs picking qty difference: DO QTY (SAP DO) - PICKING QTY (MSA picking scan qty of the DO) is not 0 "
+            "(GAP TYPE: DO > PICK / PICK > DO / NO PICKING DATA).",
+        src_dash="712e2c27-8825-49d6-a471-2dace2b21e29", drop_pages=set(),
+        src_ds="scm_alc_do_detail", ds="scm_alc_do_pick_gap", ds_view="V_SCM_ALC_DO_PICK_GAP",
+        ds_suffix=" - GAP (DO vs picking qty diff)",
+        dash_code="SCM_ALC_DO_PICK_GAP_DASHBOARD", dash_name="DO VS PICKING GAP Dashboard (DO VS PICKING QTY DIFF)",
+        tags=["warehouse", "allocation", "do", "picking", "gap"],
+        ds_extra_dims=[{"key": "gap_type", "label": "GAP TYPE", "col": "GAP_TYPE", "type": "text", "group": "Gap"}],
+        ds_extra_measures=[_m for _m in [
+            {"key": "pick_qty", "label": "Picking qty", "col": "PICK_QTY", "agg": "sum", "format": "num", "time_agg": "sum"},
+            {"key": "do_pick_diff", "label": "DO - picking diff", "col": "DO_PICK_DIFF", "agg": "sum", "format": "num",
+             "time_agg": "sum"},
+            {"key": "pick_pct", "label": "Picking % of DO", "col": None, "agg": "ratio", "format": "pct", "num": "pick_qty",
+             "den": "do_qty"}]],
+        details=[("scm-alc-do-detail", "scm-alc-do-detail-pick-gap", "V_SCM_ALC_DO_PICK_GAP",
+                  "DETAILED REPORT GAP (DO VS PICKING QTY DIFF)",
+                  ("DIFF_QTY", [("PICK_QTY", "number", "PICKING QTY"), ("DO_PICK_DIFF", "number", "DO - PICKING DIFF"),
+                                ("GAP_TYPE", "text", "GAP TYPE")]))]),
+    # 29-Dec-2026 ("MP PRODUCTIVITY LESS THAN 95%, same for this report"): MANPOWER PRODUCTIVITY SUMMARY (RDC-OPS > REPORTS >
+    # CENTRAL REPORTS). One-liner = copy of its dashboard (all 3 pages) on the gap rows; detailed = a new report (the folder
+    # has no detailed report of its own), one row per employee x day x process of the gap employee-days
+    "mp-prod": dict(
+        folder="d0fbc69d-c6cd-4090-b358-ab3f489bedaa",
+        sql="V_WM_MANPOWER_PROD_GAP.sql",
+        gap="Gap = employee-days whose productivity (done qty / BGT qty over the day's benchmark rows) is below 95% "
+            "(no benchmark left out).",
+        src_dash="0ca92915-4e81-4cb0-a520-504999bc57e4", drop_pages=set(),
+        src_ds="wm_manpower_prod", ds="wm_manpower_prod_gap", ds_view="V_WM_MANPOWER_PROD_GAP",
+        ds_suffix=" - GAP (productivity < 95%)",
+        dash_code="WM_MANPOWER_PROD_GAP_DASHBOARD", dash_name="MANPOWER PRODUCTIVITY GAP Dashboard (MP PRODUCTIVITY < 95%)",
+        tags=["warehouse", "manpower", "productivity", "gap"],
+        details=[(None, "wm-manpower-prod-gap", "V_WM_MANPOWER_PROD_GAP", "MANPOWER PRODUCTIVITY GAP Report (MP PRODUCTIVITY < 95%)")],
+        new_masters={"wm-manpower-prod-gap": dict(
+            meta_from="scm-hourly-scanning", default_sort="WORK_DATE",
+            columns=[("WORK_DATE", "date", "DATE"), ("EMP_CODE", "text", "EMP CODE"), ("EMP_NAME", "text", "EMP NAME"),
+                     ("DESIG", "text", "DESIGNATION"), ("EMP_TYPE", "text", "EMP TYPE"), ("OLD_NEW", "text", "OLD / NEW"),
+                     ("REPORTING_PERSON", "text", "REPORTING PERSON"), ("SHIFT", "text", "SHIFT"),
+                     ("DEPARTMENT", "text", "DEPARTMENT"), ("SUB_DEPARTMENT", "text", "SUB DEPARTMENT"),
+                     ("GOODS_DIV", "text", "GOODS DIV"), ("PROCESS", "text", "PROCESS"), ("SUB_PROCESS", "text", "SUB PROCESS"),
+                     ("WORK_HRS", "number", "WORK HRS"), ("BENCHMARK", "number", "BENCHMARK (QTY / 8 H)"),
+                     ("BGT_QTY", "number", "BGT QTY"), ("TD_DONE_QTY", "number", "DONE QTY"), ("GAP_QTY", "number", "DONE - BGT QTY"),
+                     ("ROW_PROD_PCT", "number", "PRODUCTIVITY %"), ("PROD_BAND", "text", "PRODUCTIVITY BAND"),
+                     ("DAY_BGT_QTY", "number", "DAY BGT QTY"), ("DAY_DONE_QTY", "number", "DAY DONE QTY"),
+                     ("DAY_PROD_PCT", "number", "DAY PRODUCTIVITY %"), ("REMARKS", "text", "REMARKS"),
+                     ("LAST_REFRESHED", "text", "LAST REFRESHED")])}),
+    # 29-Dec-2026 ("DEPT BGT VS ACT MP DIFF, same with this report, in RDC-OPS > REPORTS > HR > RDC-ATTENDENCE-RPT"): SECOND
+    # ATTENDANCE REPORT. Gap = department-days whose actual MP (ACT TTL) <> budget MP (BGT TTL). One-liner = copy of its dashboard
+    # (all 3 pages) on the gap departments' process x role rows, detailed = copy of the report on their dept / process / detail lines
+    "dc-att-dept": dict(
+        folder="8d8b57c9-80c8-4e47-86c0-71a64409c066",   # RDC-OPS > REPORTS > HR > RDC-ATTENDENCE-RPT
+        sql="V_DC_SECOND_ATT_GAP.sql",
+        gap="Gap = departments (report date x site x dept) whose actual manpower (ACT TTL) is not equal to the budget manpower "
+            "(BGT TTL) (GAP TYPE: SHORT / EXCESS / NO BUDGET).",
+        src_dash="ca8021c1-5981-46c3-8b19-3a34df012a8b", drop_pages=set(),
+        src_ds="dc_second_att", ds="dc_second_att_dept_gap", ds_view="V_DC_SECOND_ATT_ROLE_GAP",
+        ds_suffix=" - GAP (dept BGT vs ACT MP diff)",
+        dash_code="DC_SECOND_ATT_DEPT_GAP_DASHBOARD", dash_name="SECOND ATTENDANCE GAP Dashboard (DEPT BGT VS ACT MP DIFF)",
+        tags=["warehouse", "hr", "attendance", "manpower", "gap"],
+        ds_extra_dims=[{"key": "gap_type", "label": "GAP TYPE", "col": "GAP_TYPE", "type": "text", "group": "Gap"}],
+        ds_extra_measures=[{"key": "mp_diff", "label": "ACT - BGT MP diff", "col": "MP_DIFF", "agg": "sum", "format": "num",
+                            "time_agg": "last"}],
+        dash_extra={"slicer": "gap_type",
+                    "layout": {"p11": {"v10": {"dims": ["site", "dept", "gap_type"],
+                                               "measures": ["procs", "bgt_v2", "bgt_cont", "bgt", "act_v2", "act_cont", "act",
+                                                            "mp_diff", "td_v2", "td_cont", "td", "absent", "short"]}}},
+                    "visuals": {"p11": [{"id": "g1", "type": "bar", "title": "ACT - BGT MP diff by department", "dims": ["dept"],
+                                         "measures": ["mp_diff"], "sort": {"by": "mp_diff", "dir": "desc"}, "limit": 20,
+                                         "x": 0, "y": 26, "w": 12, "h": 6}]}},
+        details=[("dc-second-att-report", "dc-second-att-dept-gap", "V_DC_SECOND_ATT_GAP",
+                  "SECOND ATTENDANCE GAP REPORT (DEPT BGT VS ACT MP DIFF)",
+                  ("ACT_TTL", [("DEPT_BGT", "number", "DEPT BGT MP"), ("DEPT_ACT", "number", "DEPT ACT MP"),
+                               ("DEPT_DIFF", "number", "DEPT ACT - BGT MP DIFF"), ("GAP_TYPE", "text", "GAP TYPE")]))]),
+    # 29-Dec-2026 ("PUNCHING DONE BUT SECONDARY ATTENDANCE PENDING, same for this report in same folder"): HRMS punched employees vs
+    # DC Ops second attendance present per site x day (DC Ops has counts only, no employee codes). A new dataset + dashboard
+    # (ds_def / dash_def below) and a new detailed report, one row per gap site-day
+    "dc-att-punch": dict(
+        folder="8d8b57c9-80c8-4e47-86c0-71a64409c066",   # RDC-OPS > REPORTS > HR > RDC-ATTENDENCE-RPT
+        sql="V_DC_SECOND_ATT_PUNCH_GAP.sql",
+        gap="Gap = RDC site-days where employees with an HRMS biometric punch are more than the employees present in the DC Ops "
+            "second attendance (PENDING = punched - second attendance present).",
+        src_dash="ca8021c1-5981-46c3-8b19-3a34df012a8b", drop_pages=set(),
+        src_ds="dc_second_att", ds="dc_second_att_punch_gap", ds_view="V_DC_SECOND_ATT_PUNCH_GAP",
+        ds_name="SECOND ATTENDANCE - punching done, second attendance pending GAP (site x day)",
+        dash_code="DC_SECOND_ATT_PUNCH_GAP_DASHBOARD",
+        dash_name="SECOND ATTENDANCE GAP Dashboard (PUNCHING DONE BUT SECONDARY ATTENDANCE PENDING)",
+        tags=["warehouse", "hr", "attendance", "punch", "gap"],
+        details=[(None, "dc-second-att-punch-gap", "V_DC_SECOND_ATT_PUNCH_GAP",
+                  "SECOND ATTENDANCE GAP REPORT (PUNCHING DONE BUT SECONDARY ATTENDANCE PENDING)")],
+        new_masters={"dc-second-att-punch-gap": dict(
+            meta_from="dc-second-att-report", default_sort="REPORT_DATE",
+            columns=[("REPORT_DATE", "date", "DATE"), ("SITE", "text", "SITE"), ("HRMS_EMPS", "number", "HRMS EMPLOYEES"),
+                     ("PUNCHED", "number", "PUNCHING DONE (HRMS)"), ("MIS_PUNCH", "number", "OF WHICH MISS PUNCH"),
+                     ("SEC_PRESENT_V2", "number", "2ND ATT PRESENT V2"), ("SEC_PRESENT_CONT", "number", "2ND ATT PRESENT CONT."),
+                     ("SEC_PRESENT", "number", "2ND ATT PRESENT TTL"), ("PENDING", "number", "2ND ATTENDANCE PENDING"),
+                     ("PENDING_PCT", "number", "PENDING % OF PUNCHED"), ("SEC_ACT", "number", "2ND ATT ACT (ON A LINE)"),
+                     ("NO_SECTION_ACT", "number", "NO HOME SECTION (NOT ON A LINE)"),
+                     ("LAST_REFRESHED", "text", "LAST REFRESHED")])}),
+    # 29-Dec-2026 ("MISS PUNCH GAP REPORT, same for this report in same folder"): HRMS miss punches (MIS = 1) of the RDC
+    # employees, one row per employee-day. A new dataset + dashboard (ds_def / dash_def below) and a new detailed report
+    "dc-miss-punch": dict(
+        folder="8d8b57c9-80c8-4e47-86c0-71a64409c066",   # RDC-OPS > REPORTS > HR > RDC-ATTENDENCE-RPT
+        sql="V_DC_MISS_PUNCH_GAP.sql",
+        gap="Gap = RDC employee-days with a miss punch in HRMS (status MIS: a single punch, no punch-out).",
+        src_dash="ca8021c1-5981-46c3-8b19-3a34df012a8b", drop_pages=set(),
+        src_ds="dc_second_att", ds="dc_miss_punch_gap", ds_view="V_DC_MISS_PUNCH_GAP",
+        ds_name="RDC MISS PUNCH GAP (HRMS, employee x day)",
+        dash_code="DC_MISS_PUNCH_GAP_DASHBOARD", dash_name="MISS PUNCH GAP Dashboard (RDC HRMS MISS PUNCH)",
+        tags=["warehouse", "hr", "attendance", "miss punch", "gap"],
+        details=[(None, "dc-miss-punch-gap", "V_DC_MISS_PUNCH_GAP", "MISS PUNCH GAP REPORT (RDC HRMS MISS PUNCH)")],
+        new_masters={"dc-miss-punch-gap": dict(
+            meta_from="dc-second-att-report", default_sort="ATTENDANCE_DATE",
+            columns=[("ATTENDANCE_DATE", "date", "DATE"), ("SITE", "text", "SITE"), ("LOCATION", "text", "LOCATION"),
+                     ("E_CODE", "text", "E CODE"), ("NAME", "text", "NAME"), ("EMP_TYPE", "text", "V2 / CONTRACT"),
+                     ("DEPARTMENT", "text", "DEPARTMENT"), ("DESIGNATION", "text", "DESIGNATION"), ("SHIFT", "text", "SHIFT"),
+                     ("ATTENDANCE_STATUS", "text", "HRMS STATUS"), ("PUNCH_TIME", "text", "PUNCH TIME (ONLY PUNCH)"),
+                     ("VALID_PUNCHES", "number", "VALID PUNCHES"), ("PUNCH_SOURCE", "text", "PUNCH SOURCE"),
+                     ("MONTH_MISS_PUNCHES", "number", "MISS PUNCHES IN MONTH"), ("LAST_REFRESHED", "text", "LAST REFRESHED")])}),
 }
+_PS = [{"dim": d} for d in ("alloc_date", "rdc", "st_type", "hub", "gap_type")]
+_PS2 = _PS[:4] + [{"dim": "store"}, {"dim": "alloc_no"}, {"dim": "gap_type"}]
+_PT = ["do_qty", "pick_qty", "do_pick_diff", "pick_pct", "dos", "stores"]
+SETS["alc-do-pick"]["dash_def"] = {"pages": [
+    {"id": "p11", "name": "Summary", "slicers": _PS, "visuals": [
+        {"id": "v1", "type": "kpi", "title": "DO qty", "dims": [], "measures": ["do_qty"], "x": 0, "y": 0, "w": 2, "h": 2},
+        {"id": "v2", "type": "kpi", "title": "Picking qty", "dims": [], "measures": ["pick_qty"], "x": 2, "y": 0, "w": 2, "h": 2},
+        {"id": "v3", "type": "kpi", "title": "DO - picking diff", "dims": [], "measures": ["do_pick_diff"], "x": 4, "y": 0, "w": 2, "h": 2},
+        {"id": "v4", "type": "kpi", "title": "Picking % of DO", "dims": [], "measures": ["pick_pct"], "x": 6, "y": 0, "w": 2, "h": 2},
+        {"id": "v5", "type": "kpi", "title": "DO count", "dims": [], "measures": ["dos"], "x": 8, "y": 0, "w": 2, "h": 2},
+        {"id": "v6", "type": "kpi", "title": "Stores", "dims": [], "measures": ["stores"], "x": 10, "y": 0, "w": 2, "h": 2},
+        {"id": "v7", "type": "column", "title": "DO qty vs picking qty by allocation no", "dims": ["alloc_no"],
+         "measures": ["do_qty", "pick_qty"], "sort": {"by": "alloc_no", "dir": "asc"}, "limit": 40, "x": 0, "y": 2, "w": 12, "h": 6},
+        {"id": "v8", "type": "bar", "title": "DO - picking diff by store (top 20)", "dims": ["store_nm"], "measures": ["do_pick_diff"],
+         "sort": {"by": "do_pick_diff", "dir": "desc"}, "limit": 20, "x": 0, "y": 8, "w": 4, "h": 6},
+        {"id": "v9", "type": "donut", "title": "DO count by RDC", "dims": ["rdc_nm"], "measures": ["dos"], "limit": 5,
+         "x": 4, "y": 8, "w": 4, "h": 6},
+        {"id": "g1", "type": "donut", "title": "DO count by GAP TYPE", "dims": ["gap_type"], "measures": ["dos"], "limit": 10,
+         "x": 8, "y": 8, "w": 4, "h": 6},
+        {"id": "v10", "type": "table", "title": "Allocation wise", "dims": ["alloc_no", "rdc"], "measures": _PT,
+         "sort": {"by": "alloc_no", "dir": "desc"}, "limit": 1000, "x": 0, "y": 14, "w": 12, "h": 11}]},
+    {"id": "p13", "name": "DO wise", "slicers": _PS2, "visuals": [
+        {"id": "t1", "type": "table", "title": "DO vs picking (allocation x store x DO)",
+         "dims": ["alloc_date", "rdc", "store", "store_nm", "st_type", "hub", "alloc_no", "do_no", "gap_type"],
+         "measures": ["do_qty", "pick_qty", "do_pick_diff", "pick_pct"], "sort": {"by": "do_pick_diff", "dir": "desc"},
+         "limit": 1000, "x": 0, "y": 0, "w": 12, "h": 12}]},
+    {"id": "p15", "name": "No picking data", "slicers": _PS2[:6], "filters": [{"op": "in", "dim": "gap_type", "values": ["NO PICKING DATA"]}],
+     "visuals": [
+        {"id": "t2", "type": "table", "title": "DOs not in the MSA picking data",
+         "dims": ["alloc_date", "rdc", "store", "store_nm", "st_type", "hub", "alloc_no", "do_no", "do_date"],
+         "measures": ["do_qty"], "sort": {"by": "alloc_date", "dir": "desc"}, "limit": 1000, "x": 0, "y": 0, "w": 12, "h": 12}]}]}
 for _dc, _id in (("DH24", "18c4ef03-ae7d-470e-ab4f-baff767dee77"), ("DW01", "2babc04f-1d3d-4af7-bc1d-82db54a07815")):
     SETS["do-pend-" + _dc.lower()] = dict(SETS["do-pend"], src_dash=_id, details=[],
                                           dash_code="WM_DO_PEND_%s_GAP_DASHBOARD" % _dc,
@@ -222,6 +397,69 @@ def _mes(key, label, col=None, agg="sum", fmt="num", **kw):
 def _vis(id_, type_, title, x, y, w, h, dims=(), measures=(), **kw):
     return {"id": id_, "type": type_, "title": title, "dims": list(dims), "measures": list(measures), "x": x, "y": y, "w": w, "h": h, **kw}
 
+
+SETS["dc-att-punch"]["ds_def"] = dict(
+    dimensions=[_dim("report_date", "Date", "REPORT_DATE", "date", "Time"),
+                _dim("report_month", "Month", "REPORT_DATE", "date", "Period", "month"),
+                _dim("site", "Site", "SITE", group="Site")],
+    measures=[_mes("site_days", "Gap site-days", "SITE_DAY", "count_distinct"),
+              _mes("punched", "Punching done (HRMS)", "PUNCHED"), _mes("mis", "Of which miss punch", "MIS_PUNCH"),
+              _mes("present", "2nd att present", "SEC_PRESENT"), _mes("present_v2", "2nd att present V2", "SEC_PRESENT_V2"),
+              _mes("present_cont", "2nd att present cont.", "SEC_PRESENT_CONT"), _mes("pending", "2nd attendance pending", "PENDING"),
+              _mes("pending_pct", "Pending % of punched", agg="ratio", fmt="pct", num="pending", den="punched"),
+              _mes("no_section", "No home section (not on a line)", "NO_SECTION_ACT"),
+              {"key": "refreshed_at", "label": "Last refreshed", "col": "LAST_REFRESHED", "agg": "max", "format": "num",
+               "time_agg": "last"}])
+_PT2 = ["site_days", "punched", "present", "pending", "pending_pct", "mis", "no_section"]
+SETS["dc-att-punch"]["dash_def"] = {"pages": [{
+    "id": "p1", "name": "Summary", "slicers": [{"dim": "report_date"}, {"dim": "site"}],
+    "visuals": [
+        _vis("k1", "kpi", "Gap site-days", 0, 0, 2, 3, measures=["site_days"]),
+        _vis("k2", "kpi", "Punching done (HRMS)", 2, 0, 2, 3, measures=["punched"]),
+        _vis("k3", "kpi", "2nd att present", 4, 0, 2, 3, measures=["present"]),
+        _vis("k4", "kpi", "2nd attendance pending", 6, 0, 2, 3, measures=["pending"]),
+        _vis("k5", "kpi", "Pending % of punched", 8, 0, 2, 3, measures=["pending_pct"]),
+        _vis("lastref", "table", "Last refreshed", 10, 0, 2, 3, measures=["refreshed_at"], totals=False),
+        _vis("c1", "column", "Punching done vs 2nd att present by date", 0, 3, 12, 6, dims=["report_date"],
+             measures=["punched", "present"], sort={"by": "report_date", "dir": "asc"}, limit=62),
+        _vis("c2", "column", "2nd attendance pending by date", 0, 9, 8, 6, dims=["report_date"], measures=["pending"],
+             sort={"by": "report_date", "dir": "asc"}, limit=62),
+        _vis("c3", "donut", "2nd attendance pending by site", 8, 9, 4, 6, dims=["site"], measures=["pending"], limit=10),
+        _vis("t1", "table", "Site wise", 0, 15, 12, 4, dims=["site"], measures=_PT2, sort={"by": "pending", "dir": "desc"}, limit=20),
+        _vis("t2", "table", "Site x date", 0, 19, 12, 10, dims=["report_date", "site"],
+             measures=["punched", "mis", "present_v2", "present_cont", "present", "pending", "pending_pct", "no_section"],
+             sort={"by": "report_date", "dir": "desc"}, limit=1000)]}]}
+
+SETS["dc-miss-punch"]["ds_def"] = dict(
+    dimensions=[_dim("att_date", "Date", "ATTENDANCE_DATE", "date", "Time"),
+                _dim("att_month", "Month", "ATTENDANCE_DATE", "date", "Period", "month"),
+                _dim("site", "Site", "SITE", group="Site"), _dim("emp", "Employee (code - name)", "EMP", group="Employee"),
+                _dim("e_code", "E code", "E_CODE", group="Employee"), _dim("emp_type", "V2 / contract", "EMP_TYPE", group="Employee"),
+                _dim("dept", "Department", "DEPARTMENT", group="Employee"), _dim("desig", "Designation", "DESIGNATION", group="Employee"),
+                _dim("shift", "Shift", "SHIFT", group="Employee")],
+    measures=[_mes("miss", "Miss punches (emp x day)", "SITE_DAY", "count"), _mes("emps", "Employees", "E_CODE", "count_distinct"),
+              _mes("days", "Site-days", "SITE_DAY", "count_distinct"),
+              {"key": "refreshed_at", "label": "Last refreshed", "col": "LAST_REFRESHED", "agg": "max", "format": "num",
+               "time_agg": "last"}])
+SETS["dc-miss-punch"]["dash_def"] = {"pages": [{
+    "id": "p1", "name": "Summary",
+    "slicers": [{"dim": d} for d in ("att_date", "site", "emp_type", "dept", "desig", "shift", "emp")],
+    "visuals": [
+        _vis("k1", "kpi", "Miss punches", 0, 0, 3, 3, measures=["miss"]),
+        _vis("k2", "kpi", "Employees", 3, 0, 3, 3, measures=["emps"]),
+        _vis("k3", "kpi", "Site-days", 6, 0, 2, 3, measures=["days"]),
+        _vis("lastref", "table", "Last refreshed", 8, 0, 4, 3, measures=["refreshed_at"], totals=False),
+        _vis("c1", "column", "Miss punches by date", 0, 3, 12, 6, dims=["att_date"], measures=["miss"],
+             sort={"by": "att_date", "dir": "asc"}, limit=62),
+        _vis("c2", "donut", "Miss punches by site", 0, 9, 4, 6, dims=["site"], measures=["miss"], limit=10),
+        _vis("c3", "donut", "Miss punches by V2 / contract", 4, 9, 4, 6, dims=["emp_type"], measures=["miss"], limit=5),
+        _vis("c4", "bar", "Miss punches by designation (top 15)", 8, 9, 4, 6, dims=["desig"], measures=["miss"],
+             sort={"by": "miss", "dir": "desc"}, limit=15),
+        _vis("t1", "table", "Site x month", 0, 15, 12, 5, dims=["site", "att_month"], measures=["miss", "emps", "days"],
+             sort={"by": "att_month", "dir": "desc"}, limit=100),
+        _vis("t2", "table", "Employee wise (repeat miss punches first)", 0, 20, 12, 10,
+             dims=["site", "e_code", "emp", "emp_type", "dept", "desig"], measures=["miss"],
+             sort={"by": "miss", "dir": "desc"}, limit=500)]}]}
 
 SETS["rdc-grc-po"]["ds_def"] = dict(
     dimensions=[_dim("rdc_code", "RDC", "RDC_CODE"), _dim("rdc", "RDC name", "RDC"), _dim("po", "PO no", "PO_NO"),
@@ -449,6 +687,18 @@ def _stage_dash(cur, S):
                     " scope_column, refresh_note, 'draft', audience_roles, cache_seconds from bi.dataset where code = %s"
                     " on conflict (code) do nothing",
                     (S["ds"], S["ds_suffix"], S["gap"], "V2RETAIL.PULSE." + S["ds_view"], S["src_ds"]))
+        if S.get("ds_extra_dims"):   # fields the gap view adds (e.g. GAP_TYPE), once
+            cur.execute("select dimensions from bi.dataset where code = %s", (S["ds"],))
+            dims = cur.fetchone()["dimensions"]
+            new = [x for x in S["ds_extra_dims"] if x["key"] not in {d["key"] for d in dims}]
+            if new:
+                cur.execute("update bi.dataset set dimensions = %s, updated_at = now() where code = %s", (json.dumps(dims + new), S["ds"]))
+        if S.get("ds_extra_measures"):   # measures on the gap view's added columns, once
+            cur.execute("select measures from bi.dataset where code = %s", (S["ds"],))
+            ms = cur.fetchone()["measures"]
+            new = [x for x in S["ds_extra_measures"] if x["key"] not in {m["key"] for m in ms}]
+            if new:
+                cur.execute("update bi.dataset set measures = %s, updated_at = now() where code = %s", (json.dumps(ms + new), S["ds"]))
     cur.execute("select id, status from bi.report where name = %s and dataset_code = %s", (S["dash_name"], S["ds"]))
     row = cur.fetchone()
     if row:
@@ -460,6 +710,18 @@ def _stage_dash(cur, S):
         src = cur.fetchone()
         d = dict(S["dash_def"]) if S.get("dash_def") else dict(src["definition"])
         d["pages"] = [p for p in d["pages"] if p.get("id") not in S["drop_pages"]]
+        ex = S.get("dash_extra") or {}
+        for p in d["pages"]:   # dash_extra: a slicer on every page, `layout` moves / resizes copied visuals, extra visuals at
+                               # their own x / y / w / h, else below the page's own (12-column grid)
+            for v in p.get("visuals", []):
+                v.update((ex.get("layout") or {}).get(p.get("id"), {}).get(v.get("id"), {}))
+            if ex.get("slicer") and not any(s.get("dim") == ex["slicer"] for s in p.setdefault("slicers", [])):
+                p["slicers"].append({"dim": ex["slicer"]})
+            vis = (ex.get("visuals") or {}).get(p.get("id"), [])
+            if vis:
+                y = max((v.get("y", 0) + v.get("h", 0) for v in p.get("visuals", [])), default=0)
+                for v in vis:
+                    p.setdefault("visuals", []).append(dict({"x": 0, "y": y, "w": 6, "h": 4}, **v))
         cur.execute("insert into bi.report (visibility, owner_id, name, description, category, dataset_code, definition, status,"
                     " audience_roles, copied_from) values (%s,%s,%s,%s,%s,%s,%s,'draft',%s,%s) returning id",
                     (src["visibility"], src["owner_id"], S["dash_name"], S["gap"] + " " + (src["description"] or ""),
