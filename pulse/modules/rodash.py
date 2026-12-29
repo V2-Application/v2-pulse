@@ -181,10 +181,16 @@ _BCI_F = [("T", "true"), ("NBC", "TAB = 'NBC'"), ("WBC", "TAB = 'WBC'"), ("BIL",
           ("CLO", "STAGE = 'CLOSED'"), ("RET", "STAGE = 'RETURNED'"), ("REJ", "STAGE = 'REJECTED'")]
 # 29-Dec-2026 (user: TD showed all zeros in the morning while the app had yesterday's requests): TD = yesterday IST, like the other
 # cards (was today IST, empty until stores raise requests); MTD = the 1st of yesterday's month to yesterday
-SQL["bci"] = ("STORE_CODE", "with m as (select dateadd(day, -1, convert_timezone('Asia/Kolkata', current_timestamp())::date) L)"
-                            " select STORE_CODE, to_varchar(max(m.L)) L, " + ", ".join(
-    "count_if(RAISED_DATE = m.L and %s) TD_%s, count_if(%s) MTD_%s" % (c, f, c, f) for f, c in _BCI_F) +
-    " from " + BCI + ", m where RAISED_DATE between date_trunc('month', m.L) and m.L and %s group by STORE_CODE")
+# 29-Dec-2026 (user): NBC / WBC / POS NOT SCAN ARTICLE (BILLING) cards, one per issue type, the current month only (the 1st of this month
+# to today IST, today's requests included): CM_<type>_<field>, C = today
+_BCI_CM = [(t, "TAB = '%s'" % v) for t, v in (("NBC", "NBC"), ("WBC", "WBC"), ("BIL", "BILLING"))]
+SQL["bci"] = ("STORE_CODE", "with m as (select dateadd(day, -1, convert_timezone('Asia/Kolkata', current_timestamp())::date) L,"
+                            " convert_timezone('Asia/Kolkata', current_timestamp())::date C)"
+                            " select STORE_CODE, to_varchar(max(m.L)) L, to_varchar(max(m.C)) C, " + ", ".join(
+    "count_if(RAISED_DATE = m.L and %s) TD_%s, count_if(RAISED_DATE <= m.L and %s) MTD_%s" % (c, f, c, f) for f, c in _BCI_F) + ", " + ", ".join(
+    "count_if(RAISED_DATE >= date_trunc('month', m.C) and %s and %s) CM_%s_%s" % (tc, c, t, f)
+    for t, tc in _BCI_CM for f, c in _BCI_F if f not in ("NBC", "WBC", "BIL")) +
+    " from " + BCI + ", m where RAISED_DATE between date_trunc('month', m.L) and m.C and %s group by STORE_CODE")
 # 23-Dec-2026 MERCHANDISE ISSUES card (Retail Ops > HO > ISSUE TRACKER > MERCHANDISE ISSUES, miss.py): the Karma issues that went to B&M SUPPORT
 # (PULSE.KISS_ISSUES, CATEGORY = 'B&M SUPPORT'; Karma copy daily ~04:00 IST) by the day created: TD = the copy's latest day, MTD = the 1st to TD.
 # Per period: T raised, and their status now PEN (pending = to do) / WIP (in progress) / DONE (completed), OVA = open and older than 2 days.
@@ -194,8 +200,8 @@ _MISS_F = [("T", "true"), ("PEN", "C003 = 'Pending'"), ("WIP", "C003 = 'In Progr
 SQL["miss"] = ("upper(trim(C004))", "with m as (select max(try_to_date(C002, 'DD-Mon-YYYY')) L from " + MISS + "),"
                                     " t as (select *, try_to_date(C002, 'DD-Mon-YYYY') D from " + MISS + " where C006 = 'B&M SUPPORT')"
                                     " select upper(trim(C004)) ST, coalesce(nullif(upper(trim(C011)), ''), '(BLANK)') SC, to_varchar(max(m.L)) L, " + ", ".join(
-    "count_if(D = m.L and %s) TD_%s, count_if(%s) MTD_%s" % (c, f, c, f) for f, c in _MISS_F) +
-    " from t, m where D between date_trunc('month', m.L) and m.L and %s group by 1, 2")   # 23-Dec-2026: a row per store and SUB CAT (card tab)
+    "count_if(D = m.L and %s) TD_%s, count_if(D >= date_trunc('month', m.L) and %s) MTD_%s, count_if(%s) ALL_%s" % (c, f, c, f, c, f) for f, c in _MISS_F) +
+    " from t, m where D <= m.L and %s group by 1, 2")   # 29-Dec-2026 (user): ALL_ = every issue to date (MERCHANDISE ISSUES · SUB CAT card)   # 23-Dec-2026: a row per store and SUB CAT (card tab)
 # 24-Dec-2026 CM VISIT STORE card (+ report rocards "cmv", HO > CM VISIT): retail app Karma checklists CM VISIT CHECKLIST DAY 1 / DAY 2
 # (the cluster manager at a store: DAY 1, then DAY 2 there the next day), PULSE.V_CM_VISIT (snowflake/cm-visit; Karma copy daily).
 # TD = the copy's latest day, MTD = the 1st to TD. Per store and period: V visited (any checklist), D1 / D2 checklists, P = DAY 1 with its

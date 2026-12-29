@@ -28,7 +28,7 @@ def test_zone_and_cluster_sheets(spec):
     sh = {s["key"]: s for s in spec["sheets"]}
     assert shown(sh["REGION"])[:4] == NEW[:4] and "CLUSTER" not in shown(sh["REGION"])
     assert shown(sh["CLUSTER"])[:6] == NEW
-    assert sh["REGION"]["title"] == "CCTV - Zone Wise"
+    assert sh["REGION"]["title"] == "CCTV - ZONE WISE"
 
 
 def test_company_wide_sheets_unchanged(spec):

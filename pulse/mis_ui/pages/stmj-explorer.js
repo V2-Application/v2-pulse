@@ -450,7 +450,7 @@
   }
 
   // the Excel-style column formatting (pages/sx-format.js), loaded once for all three explorers
-  var FX_VER = "20261209gap1";
+  var FX_VER = "20261229zero1";
   function loadFX() {
     if (window.SXF) return Promise.resolve();
     return new Promise(function (res, rej) {
@@ -3490,6 +3490,13 @@
       var ks = GRAIN || Object.keys(r.d || {});
       return "D:" + (PICK ? st.pick + "|" : "") + ks.map(function (g) { var v = (r.d || {})[g]; return v === null || v === undefined ? "" : String(v); }).join("|");
     }
+    // ST-GRID / DC-GRID reports (29-Dec-2026): a figure over several grids is empty on purpose ("pick one GRID") - it must not read as 0.
+    // keys = the levels a row is of
+    function overGrids(keys) {
+      if (!LV.GRID || !LV.GRID_VALUE || keys.indexOf("GRID") >= 0) return false;
+      var g = F().GRID; return !(Array.isArray(g) && g.length === 1);
+    }
+    function overGridsN(n) { return overGrids(n.path.map(function (p) { return p.level; })); }
     function treeRk(n) { return "T:" + n.path.map(function (p) { return p.level + "=" + p.value; }).join("/"); }
 
     // ── the tree ──
@@ -5446,6 +5453,7 @@
         });
         tb.appendChild(afr);
       }
+      var gkz = gbyKeys(), noZero = gkz.length > 0 && overGrids(gkz);
       D.mk = function (r, ri) {   // the table row(s) of one data row; ri = its place in the whole list
        var trs = [];
        (TDN ? TDN.times : [null]).forEach(function (tt, ti) {
@@ -5472,8 +5480,8 @@
                   if (P.picPaint) P.picPaint(a, row.d, u0); }); })(r, us[0]); } }
             if (P.clampLines && !td.children.length && td.textContent) clampCell(td, m); }
           else {
-            var rm = m.mk ? TDN.MK[m.mk][tt] : m, v = rm ? r.v[rm.k] : null; td = el("td");
-            var fx = FX.cell(td, rm || m, v, r.v, S, false, rk);
+            var rm = m.mk ? TDN.MK[m.mk][tt] : m, v = rm ? r.v[rm.k] : undefined; td = el("td");
+            var fx = FX.cell(td, rm || m, v, r.v, S, false, rk, noZero);
             if (P.signRe && !fx.bg) signCell(td, m, v);
             // 24-Nov-2026 (P.cellLink, DC reports: "hyperlink on the count - show those stores"): a count opens the list behind it
             if (P.cellLink && P.cellLink.band[m.k] && v !== null && v !== undefined && Number(v) > 0) (function (mm, row, td0) {
@@ -5874,8 +5882,8 @@
           tr.appendChild(td);
         });
         cs.forEach(function (m) {
-          var v = n.v ? n.v[m.k] : null, td = el("td");
-          var fx = FX.cell(td, m, v, n.v, Sd[n.depth], !!x.total, rk);
+          var v = n.v ? n.v[m.k] : undefined, td = el("td");
+          var fx = FX.cell(td, m, v, n.v, Sd[n.depth], !!x.total, rk, overGridsN(n));
           if (BLK[m.k]) td.classList.add("sx-blk"); if (YDIV[m.k]) td.classList.add("sx-ydiv");
           if (P.tintRe && P.tintRe.test(m.k)) td.classList.add("sx-tint");   // P.tintRe (T&A 18-Nov-2026): Overageing in orange
           if (st.frozen[m.k]) { td.classList.add("frz"); if (m.k === lastFrz) td.classList.add("last"); td.style.left = lefts[m.k] + "px"; }
@@ -5965,8 +5973,8 @@
         FX.rowHead(nameTd, rk);
         var tr = el("tr", { "class": (x.total ? "tot" : "") + (st.sel === n ? " sel" : ""), "data-rk": rk }, [nameTd]);
         cs.forEach(function (m) {
-          var v = n.v ? n.v[m.k] : null, td = el("td");
-          var fx = FX.cell(td, m, v, n.v, Sd[n.depth], !!x.total, rk);
+          var v = n.v ? n.v[m.k] : undefined, td = el("td");
+          var fx = FX.cell(td, m, v, n.v, Sd[n.depth], !!x.total, rk, overGridsN(n));
           if (BLK[m.k]) td.classList.add("sx-blk"); if (YDIV[m.k]) td.classList.add("sx-ydiv");
           if (st.frozen[m.k]) { td.classList.add("frz"); if (m.k === lastFrz) td.classList.add("last"); td.style.left = lefts[m.k] + "px"; }
           if (st.heat && !fx.bg && !x.total && !isRatio(m) && v) {
@@ -6026,7 +6034,7 @@
         var DL = drLevels(), dcs = outlineOf(detailCols().filter(function (m) { return m.f !== "t"; })), dout = drVisible().filter(function (x) { return x.node; }).map(function (x) {
           var n = x.node, vals = {};
           dcs.vis.forEach(function (m) { var v = n.v ? n.v[m.k] : null; vals[m.k] = v === null || v === undefined || v === "" ? null : Number(v); });
-          return { depth: x.total ? 0 : n.depth, label: x.total ? "Grand total" : gbyName(n.level) + ": " + n.value + (n.label ? " · " + n.label : ""), values: vals, rk: drRk(n) };
+          return { depth: x.total ? 0 : n.depth, label: x.total ? "Grand total" : gbyName(n.level) + ": " + n.value + (n.label ? " · " + n.label : ""), values: vals, rk: drRk(n), nz: x.total || !n.v || overGridsN(n) };
         });
         var dcolumns = [{ key: "name", label: DL.map(gbyName).join(" > ") }].concat(dcs.vis.map(function (m) { var g = groupOf(m.k);
           return { key: m.k, label: (g >= 0 ? GRPS[g].name + " · " : "") + xlL(m), fmt: m.f === "p" ? "pct" : m.f === "x" || m.f === "v" ? "dec" : "int", f: m.f, level: OUT[m.k] ? 1 : 0, hidden: false, w: st.widths[m.k] || null }; }));
@@ -6043,6 +6051,21 @@
         var seq = detailCols().map(function (m) { var g = groupOf(m.k), o = { level: OUT[m.k] ? 1 : 0, hidden: !!XOL.hide[m.k], w: st.widths[m.k] || null };
           if (m.blank) return Object.assign({ key: m.k, kind: "b", label: m.l, group: g >= 0 ? GRPS[g].name : "" }, o);
           return Object.assign(m.f === "t" ? { key: m.src, kind: "d", label: m.l, group: g >= 0 ? GRPS[g].name : "" } : { key: realKey(m.k), kind: "m", label: m.slot && !P.fixedSlots ? m.l + " (" + slotLabel(m.slot) + ")" : xlL(m), group: g >= 0 ? GRPS[g].name + headSlot(g) : "", fmt: m.f === "p" ? "pct" : m.f === "x" || m.f === "v" ? "dec" : "int", f: m.f }, o); });
+        // P.xlDivider (opt-in, 29-Dec-2026, T&A GRC: "the yellow column after PO RAISED DEL AGING ... in the download excel
+        // also"): each yellow divider of the grid (P.dividerBefore) becomes a blank yellow column in the Excel, as in the MIS Excel
+        if (P.xlDivider && P.dividerBefore) {
+          var seqY = [], ny = 0, dcs = detailCols(), XD = {};
+          // P.xlDivAt {divider column: column to put it before instead, when on the sheet} - GRC: the Excel's BG sits before
+          // PO QTY (hidden), right after PO RAISED DEL AGEING, not before PEND PO QTY
+          Object.keys(YDIV).forEach(function (k) { var at = (P.xlDivAt || {})[k]; XD[at && dcs.some(function (m) { return m.k === at; }) ? at : k] = 1; });
+          dcs.forEach(function (m, i) {
+            var c = seq[i];
+            var pv = seq[i - 1] || c;   // folds with the column before it (PO RAISED DEL AGEING), not with the hidden PO QTY
+            if (XD[m.k]) { ny++; seqY.push({ key: "B_YDIV" + ny, kind: "b", label: "", group: pv.group, level: pv.level, hidden: pv.hidden, w: 18, fill: "#FFFF00" }); }
+            seqY.push(c);
+          });
+          seq = seqY;
+        }
         // P.xlSame (27-Nov-2026, T&A GRC, Pinku: "download Excel opens the same as V2Pulse, with colour"): headings 2 words a
         // line, TOTAL / SUB TOTAL rows (peach; SUB TOTAL follows Excel's filter), the filter row, frozen columns as on
         // screen, dates DD-MM-YYYY, qty in 000
@@ -6066,7 +6089,7 @@
       var out = rows.filter(function (x) { return x.node; }).map(function (x) {
         var n = x.node, vals = {};
         cs.forEach(function (m) { var v = n.v ? n.v[m.k] : null; vals[m.k] = v === null || v === undefined || v === "" ? null : Number(v); });
-        return { depth: x.total ? 0 : n.depth - st.focus.length, label: x.total ? "Total" : LV[n.level].label + ": " + n.value + (n.label ? " · " + n.label : ""), values: vals, rk: treeRk(n) };
+        return { depth: x.total ? 0 : n.depth - st.focus.length, label: x.total ? "Total" : LV[n.level].label + ": " + n.value + (n.label ? " · " + n.label : ""), values: vals, rk: treeRk(n), nz: x.total || !n.v || overGridsN(n) };
       });
       var columns = [{ key: "name", label: st.levels.map(function (k) { return LV[k].label; }).join(" > ") }].concat(cs.map(function (m) {
         var g = groupOf(m.k);
@@ -7311,7 +7334,8 @@
       // unitNote off (26-Nov-2026, Pinku: "remove this line" - the Units line above the grid)
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false, oclDefault: true,
       dividerBefore: ["x_pend_po_qty", "x_grid_neg_m0"],          // the MIS Excel's yellow columns (point 1a)
-      linkCols: { ROUTING_IMAGES: 1, ART_PIC: "HL" },             // routing photos: "View" links; PIC HL = "HL" (as the Excel)
+      xlDivider: true, xlDivAt: { x_pend_po_qty: "x_po_qty" },   // ... and in the Excel download too (29-Dec-2026)
+      linkCols: { ROUTING_IMAGES: 1, ART_PIC: "HL", GARMENT_PHOTO_HL: "HL" },             // routing photos: "View" links; PIC HL = "HL" (as the Excel)
       // 28-Dec-2026 (GRC-PEND MACRO xlsb 27-Dec, "same as it is"): CB ROUTING_IMAGES shows the address, CC ROUTING_IMAGES = "HL",
       // CH ART PIC = "Art", CI PIC HL = "HL" (server columns ROUTING_HL / PIC_HL, mis_tna_grc_explorer.py)
       // 26-Nov-2026: ART PIC is stored as \192.168.151.21-picture-master\<gen-art>.jpg - the same photo is on the article
@@ -7450,7 +7474,8 @@
     // 21-Dec-2026 (user: ASN APPLY > 1 DAYS BUT ASN NOT APPROVED "format and columns like PP"): + asnapply1d on the PP layout
     var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1, delext3t: 1, delovr1d: 1 };
     // 28-Dec-2026 (GRC-PEND MACRO xlsb 27-Dec): the Excel's links on the GRC PEND layout only - the PP views keep "View" / "HL"
-    if (!PP_VIEWS[rk()]) P.linkCols = { ROUTING_IMAGES: "url", ROUTING_HL: "HL", ART_PIC: "Art", PIC_HL: "HL" };
+    // 29-Dec-2026: GARMENT PHOTO HL = the article master photo (mis_tna_grc_explorer.py), "HL" on every view
+    if (!PP_VIEWS[rk()]) P.linkCols = { ROUTING_IMAGES: "url", ROUTING_HL: "HL", ART_PIC: "Art", PIC_HL: "HL", GARMENT_PHOTO_HL: "HL" };
     Object.defineProperty(P, "api", { get: function () { return PP_VIEWS[rk()] ? "/api/v1/mis/tna-grc-pp-explorer" : "/api/v1/mis/tna-grc-explorer"; } });
     register("tna-grc-explorer", P);
   })();
@@ -10273,10 +10298,14 @@
     // 28-Dec-2026: + the 6 BD masters (BD > SUB DEPT > MASTER, bd_gap_formats.py MASTERS); without these a master opened LDD GAP REPORT
     [["b16", "SD MASTER", "UPC STR", "OPENED STR"], ["b17", "VENDOR CODE MASTER", "VENDOR CODE PENDING", "VENDOR CODE MASTER"],
      ["b18", "CANCELLED SITES MASTER", "REFUND PENDING", "AMOUNT RECEIVED"], ["b19", "MEASUREMENT MASTER", "UPC STR", "OPENED STR"],
-     ["b20", "LEASE AGREEMENT MASTER", "PENDING", "DONE"], ["b21", "SITE CODE MASTER REPORT", "PENDING", "SITE CODE MASTER"]].forEach(function (m) {
+     ["b20", "LEASE AGREEMENT MASTER", "PENDING", "DONE"], ["b21", "SITE CODE MASTER REPORT", "PENDING", "SITE CODE MASTER"],
+     // 29-Dec-2026: + 5 more BD masters (B22-B26, bd_gap_formats.py MASTERS)
+     ["b22", "AGREEMENT TRACKER", "MOU DONE", "OPENED STORE"], ["b23", "LDD TRACKER", "PENDING", "DONE"],
+     ["b24", "NEW SITE VISIT MASTER REPORT", "PENDING", "DONE"], ["b25", "NEGOTIATION TRACKER", "NEGOTIATION PENDING", "NEGOTIATION DONE"],
+     ["b26", "ADVANCE RENT AMOUNT REPORT", "ADVANCE RENT", "DONE"]].forEach(function (m) {
       TITLES[m[0] + "-summary"] = m[1] + " SUMMARY - SUMMARY"; TITLES[m[0] + "-pending"] = m[1] + " - " + m[2]; TITLES[m[0] + "-done"] = m[1] + " - " + m[3];
     });
-    ["MEASUREMENT_DATE", "SUPP_SENT_DATE", "MGMT_SIGN_DATE", "PAYMENT_DATE", "DONE_DATE", "SITE_RCV_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    ["MEASUREMENT_DATE", "SUPP_SENT_DATE", "MGMT_SIGN_DATE", "PAYMENT_DATE", "DONE_DATE", "SITE_RCV_DATE", "LL_HANDOVER_DATE", "EXP_LAUNCH_DATE", "LDD_DONE_DATE"].forEach(function (k) { DATES[k] = xlDate; });
     // 28-Dec-2026: + the Admin AC NW GAP REPORT (Admin > AC > REPORT FORMATS > 1.1 AC GAP REPORT > 1.01-AC NOT WORKING GAP REPORT), Karma issues
     TITLES["acnw-summary"] = "AC GAP REPORT - SUMMARY"; TITLES["acnw-done"] = "AC NW WORKING REPORT - DONE"; TITLES["acnw-pending"] = "AC NW GAP REPORT - PENDING & WIP";
     ["CREATED_AT", "ST_OP_DATE", "CLOSE_DATE", "COMMENT_DATE", "REMARK_DATE"].forEach(function (k) { DATES[k] = xlDate; });
@@ -10303,7 +10332,7 @@
         st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
       }
     });
-    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage|psf_rent|sd_count|supp_ageing|pay_ageing|ageing_days)$/;
+    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage|psf_rent|sd_count|supp_ageing|pay_ageing|ageing_days|fitout_period|project_period|nso_period|rent_psf|final_rent|no_of_month|adjusted_pct|convertability)$/;
     if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage|s_comp_pct)$/;
     register("bd-gap", Q);
   })();

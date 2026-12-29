@@ -61,6 +61,16 @@ def test_the_hub_transit_stock_is_read_in_every_grid_whatever_its_table_calls_it
             assert "(NULL)::FLOAT AS GC_V_PV__STORE_HUB_SIT_QTY" not in sql
 
 
+def test_dc_stock_in_every_grid_but_pattern():
+    st = _st()
+    by = {c["id"]: c for x in g.catalogue(DAY, st["all"])[0] for c in x["cols"]}
+    for cid, h in (("MS_MSA_V", "MSA_V"), ("MS_MSA_Q", "MSA_Q"), ("GR_PG_V", "PG_V"), ("GR_PG_Q", "PG_Q")):
+        assert by[cid]["sql"] == f"IFF(MIN(GRID) = MAX(GRID), {mrst.dc_stock(h)[2]}, NULL)" and by[cid]["label"].startswith("TTL-")
+    for x, n in g.GRIDS.items():
+        sql = g.branch(x, {"MSH_DC_K", "MSH_DC_PG_Q"}, st["tables"], st)
+        assert (f"FROM {mrst.DC_OF[n]} GROUP BY" in sql) if x != "PATTERN" else ("T_DC_MJ" not in sql and "NULL::FLOAT AS MSH_DC_K" in sql)
+
+
 def test_only_app_and_gm():
     st = _st()
     assert all(g.branch(x, set(), st["tables"], st).endswith(" WHERE SEG IN ('APP', 'GM')") for x in g.GRIDS)

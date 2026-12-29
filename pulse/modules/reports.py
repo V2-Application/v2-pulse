@@ -914,7 +914,8 @@ def report_data(code: str, request: Request, sort: str = "", dir: str = "asc", c
         def gen():
             buf = io.StringIO()
             w = csv.writer(buf)
-            w.writerow(cols)
+            # 29-Dec-2026: Loss & Prevention (AUDIT) headers in upper case, as on screen
+            w.writerow([c.replace("_", " ").upper() for c in cols] if r.get("owner_dept") == "AUDIT" else cols)
             for row in rows:
                 w.writerow([_csv_safe(v) for v in row])   # 08-Dec-2026 security: CSV formula injection
                 if buf.tell() > 65536:

@@ -29,6 +29,7 @@ from . import mis_dc_grid as dcgrid
 from . import mis_mrdc_mj as mrdc
 from . import mis_mrst_scm_tstmj as mrst
 from . import mis_st_grid as stgrid
+from . import mis_st_mj_grid as stmjgrid
 from . import mis_ref_tables as ref_tr
 from .mis_var_explorer import NOW_IST
 
@@ -84,7 +85,7 @@ def registered(refresh=False) -> dict:
         return val
 
 
-STACKED = {stgrid.NAME: stgrid, dcgrid.NAME: dcgrid}   # 28-Dec-2026: ST-GRID-REPORT and DC-GRID-REPORT, reports of several tables
+STACKED = {m.NAME: m for m in (stgrid, stmjgrid, dcgrid)}   # 28-Dec-2026: ST-GRID-, ST-MJ-GRID- and DC-GRID-REPORT, reports of several tables
 OWN = {n: {"type": "Report", "added_at": ""} for n in STACKED}
 
 

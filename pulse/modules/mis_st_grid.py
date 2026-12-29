@@ -16,6 +16,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from . import mis_dc_grid as dcgrid
 from . import mis_explorer_engine as eng
 from . import mis_fast_copy as fast
 from . import mis_mrst_scm as scm
@@ -49,7 +50,7 @@ def layout(day):
         ("ST-STK-V", "", [("MS_MBV", "DISP\nMBV"), ("MS_AUTO_V", "AUTO-DISP\nSTK-V"), ("MS_TRF_V", "BGT\nTRF-IN\nSTK-V"), ("MS_CF_V", "BGT-CF\nSTK-V"),
                           ("MS_SV_0001", "0001\nACT\nSTK-V")]),
         ("ST-STK-V", "0002", [("MS_SV_V01", "V01"), ("MS_SV_V02", "V02")]),
-        ("ST-STK-V", "", [("MS_SV_0006", "0006\nACT\nSTK-V"), ("MS_SV_0017", "0017\nACT\nSTK-V"), ("MS_MSA_V", "MSA-V02"), ("GR_PG_V", "PRO\nGRT"),
+        ("ST-STK-V", "", [("MS_SV_0006", "0006\nACT\nSTK-V"), ("MS_SV_0017", "0017\nACT\nSTK-V"), ("MS_MSA_V", "TTL-MSA\nV02-VAL"), ("GR_PG_V", "TTL-PRO\nGRT-VAL"),
                           ("MS_SV_HF", "HUB\nPRD\n(FRESH)"), ("MS_SV_HG", "HUB\nPRD\n(GRT)"), ("MS_LYSP_V", "LYSP\nSTK-V"), ("MS_FR_V", "FILL\nRATE%"),
                           ("MS_SH_V", "SHORT"), ("MS_EX_V", "EXCESS"), ("MS_TTL_V", "TTL\nSTORE\nVAL")]),
         ("ST-STK-Q", "", [("MS_MMBQ", "MODEL\nMBQ"), ("MS_FIX_MBQ", f"{m0} BGT\nMBQ"), ("MS_MBQ", "DISP\nMBQ\n(PUR)"), ("MS_AQ_L7D", "AUTO\nDISP-Q"),
@@ -58,7 +59,7 @@ def layout(day):
         ("ST-STK-Q", "BGT-SH/EX", [("MS_SH_Q", "SH"), ("MS_EX_Q", "EX")]),
         ("ST-STK-Q", "AUTO-SH/EX", [("MS_ASH_Q", "SH"), ("MS_AEX_Q", "EX")]),
         ("ST-STK-Q", "0002", [("MS_SQ_V01", "V01"), ("MS_SQ_V02", "V02")]),
-        ("ST-STK-Q", "", [("MS_SQ_0006", "0006\nACT\nSTK-Q"), ("MS_SQ_0017", "0017\nACT\nSTK-Q"), ("MS_MSA_Q", "MSA-V02"), ("GR_PG_Q", "PRO\nGRT"),
+        ("ST-STK-Q", "", [("MS_SQ_0006", "0006\nACT\nSTK-Q"), ("MS_SQ_0017", "0017\nACT\nSTK-Q"), ("MS_MSA_Q", "TTL-MSA\nV02-QTY"), ("GR_PG_Q", "TTL-PRO\nGRT-QTY"),
                           ("MS_SQ_HF", "HUB\nPRD\n(FRESH)"), ("MS_SQ_HG", "HUB\nPRD\n(GRT)"), ("GR_HUB_INT", "HUB\nINT"), ("MS_LYSP_Q", "LYSP\nSTK-Q")]),
         ("ST-STK-Q", "0001-AVG-STK-Q30-DAYS", [("MS_AVS_MTD", "MTD\nAVG-STK"), ("MS_AVS_L7D", "L_7D\nAVG"), ("MS_AVS_L30D", "L_30D\nAVG")]),
         ("ST-STK-Q", "AUTO-STK-Q", [("MS_AS_TD", "TD"), ("MS_AS_MTD", "MTD"), ("MS_AS_L7D", "L-7D"), ("MS_AS_L30D", "L-30D")]),
@@ -86,25 +87,27 @@ def layout(day):
     ]
 
 
-def _extra(day):
-    """{id: (fmt, SQL, tip)} of the Excel's columns the store layout does not have, and CONTB%."""
+def _extra(day, whole="store x SEG"):
+    """{id: (fmt, SQL, tip)} of the Excel's columns the store layout does not have, and CONTB% (within `whole`, each grid on its own)."""
     cm = scm._months(day)[0]
     one = "MIN(ST_CD) = MAX(ST_CD) AND MIN(GRID) = MAX(GRID)"
     no = "No source for this figure in the store tables: empty"
-    out = {"GR_PG_V": ("v", _NONE["v"], no), "GR_PG_Q": ("q", _NONE["q"], no), "GR_HUB_INT": ("q", _NONE["q"], no),
+    out = {"GR_HUB_INT": ("q", _NONE["q"], no),
            "GR_TRF_OUT_Q": ("q", _NONE["q"], no), "GR_CF_Q": ("q", _NONE["q"], no),
            "GR_TRF_IN_Q": ("q", f'SUM("L_{cm}__TRANSFER_QTY")', "Transfer-in qty of the month's budget"),
            "GR_RVS": ("q", 'SUM("W_TD__AVG_AREA")', "The area the TD GP PSF is worked out on"),
-           "GR_ST_RVS": ("q", f'IFF({one}, GPSUM("W_TD__AVG_AREA"), NULL)', "TTL-RVS AREA of all grid values of the store x SEG x GRID")}
+           "GR_ST_RVS": ("q", f'IFF({one}, GPSUM("W_TD__AVG_AREA"), NULL)', f"TTL-RVS AREA of all grid values of the {whole} x GRID")}
+    for cid, h in (("MS_MSA_V", "MSA_V"), ("GR_PG_V", "PG_V"), ("MS_MSA_Q", "MSA_Q"), ("GR_PG_Q", "PG_Q")):
+        out[cid] = mrst.dc_stock(h)[1:]   # 29-Dec-2026, Nikhil: the DC grid report's; PATTERN has no DC table: empty
     for k, col, _lb, what in mrst._contb(day):
         out[f"MS_CT_{k}"] = ("p", f'100 * SUM("{col}") / NULLIF(PSUM("{col}"), 0)',
-                             f"Share of the row in the {what} of its store x SEG, each grid on its own (of the maj-cats picked on the left, when some are)")
+                             f"Share of the row in the {what} of its {whole}, each grid on its own (of the maj-cats picked on the left, when some are)")
     return out
 
 
-def catalogue(day, have):
+def catalogue(day, have, whole="store x SEG"):
     """(groups, {helper or column the SQL reads}) - have = every column any of the grids' tables has or can be given."""
-    std, ex, groups, use = {c[2]: c for c in scm.columns(set(have), {"as_of": str(day)})}, _extra(day), collections.OrderedDict(), set()
+    std, ex, groups, use = {c[2]: c for c in scm.columns(set(have), {"as_of": str(day)})}, _extra(day, whole), collections.OrderedDict(), set()
     for block, _sub, cols in layout(day):
         for cid, label in cols:
             fmt, sql, tip = ex[cid] if cid in ex else std[cid][4:7]
@@ -153,8 +156,11 @@ def branch(grid, use, tables, st):
     return f"SELECT {', '.join(KEYS)}, '{grid}' AS GRID, {val} AS GRID_VALUE{''.join(', ' + s for s in sel)} FROM {src} WHERE SEG IN {SEGS}"
 
 
-def build(read, connect, safe, prefix, cfg_table):
-    """The report's explorer; read / connect / safe are mis_sf_table's."""
+def build(read, connect, safe, prefix, cfg_table, full=NAME, grain=GRAIN):
+    """The report's explorer; read / connect / safe are mis_sf_table's. `grain` with MAJ_CAT = ST-MJ-GRID-REPORT (mis_st_mj_grid): the same rows,
+    not added up over the maj-cats, and shares within the store x maj-cat."""
+    mj, name = "MAJ_CAT" in grain, full.split(".")[-1].replace("_", "-")
+    whole, part = "store x maj-cat" if mj else "store x SEG", grain[:-1]
     lock, cache, need = threading.Lock(), {"at": 0.0, "val": None}, {}
     st = {"day": None, "snap": set(), "all": set(), "tables": {}}
 
@@ -181,7 +187,7 @@ def build(read, connect, safe, prefix, cfg_table):
             for g, (_src, h) in tables.items():
                 have |= h | set(mrst.own(GRIDS[g], day, h))
             st.update(day=day, snap=snap, all=have, tables=tables)
-            groups, _use = catalogue(day, have)
+            groups, _use = catalogue(day, have, whole)
             need.clear()
             need.update({c["id"]: set(re.findall(r"\b(?:GC_|MSH_)\w+", c["sql"])) for g in groups for c in g["cols"]})
             last = max(str(r[2]) for r in info.values())
@@ -189,7 +195,7 @@ def build(read, connect, safe, prefix, cfg_table):
                      "rows": sum(int(r[1] or 0) for r in info.values()), "error": None, "build_id": last + "|" + ",".join(tables)}
             notes = ["GRID = the way the same sale and stock is split (" + ", ".join(tables) + "). Every grid holds all of it, so quantities and values are"
                      " blank on a total of several grids: pick one GRID to see its total."]
-            notes.append("Only SEG " + " and ".join(SEGS) + ". CONTB% = share of the store x SEG, each grid on its own: its rows add up to 100%, and a total shows 100% for each SEG (APP and GM = 200%).")
+            notes.append("Only SEG " + " and ".join(SEGS) + ". CONTB% = share of the " + whole + ", each grid on its own: its rows add up to 100%, and a total shows 100% for each SEG (APP and GM = 200%).")
             old = [f"{g} {d:%d-%b}" for g, d in days.items() if d != day]
             if old:
                 notes.append(f"Not of {day:%d-%b-%Y} yet: " + ", ".join(old) + ".")
@@ -202,30 +208,50 @@ def build(read, connect, safe, prefix, cfg_table):
             cache.update(at=time.time(), val=val)
             return val
 
+    def stacked(use, grids=None):
+        return "(" + " UNION ALL ".join(branch(g, use, st["tables"], st) for g in st["tables"] if not grids or g in grids) + ")"
+
+    made = collections.OrderedDict()   # {a FROM: the columns it was made with}
+
     def source(_ready, keys=None):
         use = set().union(*(need.get(k, set()) for k in keys or []))
-        return "(" + " UNION ALL ".join(branch(g, use, st["tables"], st) for g in st["tables"]) + ")"
+        text = stacked(use)
+        made[text] = use
+        while len(made) > 50:
+            made.popitem(last=False)
+        return text
+
+    def lean(sql, params=None):
+        """As DC-GRID-REPORT: the grids a filter leaves out are taken out of the query, Snowflake takes seconds to compile each."""
+        grids = (dcgrid.picked(sql, params) or set()) & set(st["tables"])
+        if grids:
+            for text, use in list(made.items()):
+                if sql.count(text) == 1:
+                    return read(sql.replace(text, stacked(use, grids)), params)
+        return read(sql, params)
 
     def wide(_src):
         """For the fast copy (mis_fast_copy): the eleven tables under each other with every column a report can show."""
         meta(True)   # of the tables as they are now
         use = set().union(*need.values())
-        return "(" + " UNION ALL ".join(branch(g, use, st["tables"], st) for g in st["tables"]) + ")", use, set()
+        return stacked(use), use, set()
 
     day0 = datetime.date(2026, 12, 27)   # the ids are the same every month
     ids = [cid for _b, _s, cols in layout(day0) for cid, _l in cols]
     ex = eng.Explorer(
-        key="st-grid", prefix=prefix, name="ST-GRID-REPORT", read=read, connect=connect, meta=meta, source=source,
-        source_label="REPORTING.T_ST_MJ_<grid>, stacked", levels=LEVELS, presets={"store": GRAIN, "product": GRAIN}, cfg_table=cfg_table,
-        default_cols=ids, tile_sql={}, grain=GRAIN, first_dims=[("ST_CD", "ST CD"), ("ST_NM", "ST NM")], search=list(LEVELS),
-        detail_levels=["ST_CD", "SEG", "GRID", "GRID_VALUE"], rank_sql="COUNT(*)", sort_re=r"^MS_S_MTD$", file_stem="ST_GRID_REPORT")
-    ex.psum_rows, ex.psum_gby = ["ST_CD", "SEG", "GRID"], True
+        key="st-mj-grid" if mj else "st-grid", prefix=prefix, name=name, read=read, connect=connect, meta=meta, source=source,
+        source_label="REPORTING.T_ST_MJ_<grid>, stacked", levels=LEVELS, presets={"store": grain, "product": grain}, cfg_table=cfg_table,
+        default_cols=ids, tile_sql={}, grain=grain, first_dims=[("ST_CD", "ST CD"), ("ST_NM", "ST NM")], search=list(LEVELS),
+        detail_levels=grain, rank_sql="COUNT(*)", sort_re=r"^MS_S_MTD$", file_stem=name.replace("-", "_"))
+    ex.psum_rows, ex.psum_gby = part, True
     ex.total_keys = ("GRID",)   # TOTAL is of the grid(s) picked, not of all eleven
     ex.par_count = True
     # 28-Dec-2026 (Nikhil: "taking lot of time, can we use duckdb?" - 57 s): the copy answers when it is switched on in /mis/fast-copy
-    ex.source, ex.copy_wide = fast.noted(ex, source, lambda _r, _k=None: NAME, need), wide
+    ex.source, ex.copy_wide = fast.noted(ex, source, lambda _r, _k=None: full, need), wide
     more = list(dict.fromkeys([*GRIDS.values(), *(t for n in GRIDS.values() for t, _c in mrst.sides(n))]))
-    ex.fast_spec = {"src": NAME, "full": NAME, "base": NAME, "cols": {*KEYS, "GRID", "GRID_VALUE"}, "area": None, "more": more,
-                    "order": ["ST_CD", "SEG", "GRID"], "page": (GRAIN, ["ST_CD", "SEG", "GRID"])}
-    ex.read, ex.data_from = fast.reader(ex, NAME, read), fast.answered_by
+    ex.fast_spec = {"src": full, "full": full, "base": full, "cols": {*KEYS, "GRID", "GRID_VALUE"}, "area": None, "more": more,
+                    "order": ["ST_CD", "SEG", "GRID"], "page": (grain, part)}
+    if mj:
+        ex.fast_spec["count_apart"] = True   # 1.8 crore rows
+    ex.read, ex.data_from = fast.reader(ex, full, lean if mj else read), fast.answered_by
     return ex
