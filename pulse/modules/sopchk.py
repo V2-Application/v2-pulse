@@ -1415,9 +1415,29 @@ except FileNotFoundError:
     PRODX, prodx_router = None, APIRouter()
 
 
+# 29-Dec-2026 (user: "add columns for ACT STATUS approved status wise"; then "display properly status which are approved or not"),
+# ST FLR FIX DETAILS 02-ST_WISE_SUMMARY: ACT STATUS (NO OF STORES) - APPROVED / CM PENDING / ZM PENDING / REJECTED / NOT SUBMITTED =
+# 1 under the store's own ACT STATUS, 0 under the others; TTL STORES = 1. The TOTAL row (and the Zone / Cluster views, which add them up)
+# = the number of stores in each status - as the retail app counts approvals (per store submission, not per floor).
+STFX_STATUS = ["APPROVED", "CM PENDING", "ZM PENDING", "REJECTED", "NOT SUBMITTED"]
+STFX_FIRST = 50   # C050-C055 in stfx_spec.json
+
+
+class StfxPack(Pack):
+    def _src(self, s, d):
+        t = Pack._src(self, s, d)
+        if s["key"].replace("GAP_", "", 1) != "ST":
+            return t
+        base = "%sSTFX_ST%s" % (DB, "_H" if d else "")
+        cnt = ", ".join("count_if(upper(trim(C049)) = '%s') N%d" % (v, i) for i, v in enumerate(STFX_STATUS))
+        sel = ["n.N%d C%03d" % (i, STFX_FIRST + i) for i in range(len(STFX_STATUS))] + ["n.NT C%03d" % (STFX_FIRST + len(STFX_STATUS))]
+        return ("(select t.*, %s from %s t left join (select coalesce(upper(trim(C001)), 'TOTAL') K, %s, count(*) NT from %s"
+                " where nullif(trim(C001), '') is not null and upper(trim(C001)) <> 'TOTAL'%s group by rollup(upper(trim(C001)))) n"
+                " on n.K = upper(trim(t.C001))) t" % (", ".join(sel), t, cnt, base, " and AS_OF = %(asof)s" if d else ""))
+
 try:   # ST FLR FIX DETAILS (ST_FLR_FIX DETAIL UPDATED.xlsx layout: 01-ST_FLR_FIX floor wise + 02-ST_WISE_SUMMARY), PULSE.STFX_* built in
     # Snowflake from the retail app's Retail Planning > ST FLR FIX (build_stfx.py, TASK_V2PULSE_STFX), in Retail Planning > PLANNING
-    STFX = Pack("stfx", "/api/v1/st-flr-fix-details", "/st-flr-fix-details", "stfx_spec.json", {"": "/PLANNING/ST FLR FIX DETAILS",
+    STFX = StfxPack("stfx", "/api/v1/st-flr-fix-details", "/st-flr-fix-details", "stfx_spec.json", {"": "/PLANNING/ST FLR FIX DETAILS",
                 "GAP": "/REPORT FORMATS/GAP RPT/ST FLR FIX DETAILS"}, [],
                 "ST FLR FIX Details", tree="custom:retailplanning", owner="RETAIL_OPS", new_folders=True, exclusive=True)   # was Retail Operations > RETAIL PLANNING until 15-Dec-2026
     stfx_router = STFX.router

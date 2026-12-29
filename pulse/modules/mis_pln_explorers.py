@@ -25,6 +25,7 @@ import threading
 import time
 from datetime import date
 
+from . import mis_fast_copy as fast
 from .mis_explorer_engine import Explorer, make_reader
 
 SCH = "V2RETAIL.PULSE"
@@ -2693,6 +2694,12 @@ cont_export(EXPLORERS["pln-cont-nat-sz"], _CONT_NAT_SZ, "NAT", _CONT_LV_SZ, hier
 _cont_config(EXPLORERS["pln-cont-st-sz"], _CONT_ST_SZ, "ST", _CONT_LV_ST_SZ, hier="SZ", freeze=["_d_ST_CD", "_d_ST_NM"])
 cont_export(EXPLORERS["pln-cont-st-sz"], _CONT_ST_SZ, "ST", _CONT_LV_ST_SZ, hier="SZ", sheet="ST-SZ",
             table="V2RETAIL.AKS_BRONZE.CONT_REPORT_SZ_ST")
+
+
+# FAST COPY (29-Dec-2026, Nikhil: "add in duckdb as well"): V_PLN_ROLLING_LYSP is SELECT * of the stored table PLN_ROLLING_LYSP (a task
+# rebuilds it when a source changed), so its DuckDB copy can answer; switched on in MIS workspace > Fast Copy
+for _c in ("pln-roll-lysp", "pln-roll-lysp-1l"):
+    fast.attach(EXPLORERS[_c], f"{SCH}.PLN_ROLLING_LYSP", VIEWS["roll-lysp"]["view"])
 
 
 def routers():

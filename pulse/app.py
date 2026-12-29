@@ -46,6 +46,7 @@ from .modules import bfit   # BENCH SM & ASM FITMENT GAP REPORT, Retail Support 
 from .modules import docgx
 from .modules import retailops_nav
 from .modules import cmdtcode   # Retail Ops > HO > T-CODE: T-CODE FUNCTION WISE per territory, 2026-12-28
+from .modules import lnd   # L & D department (dept:LND) > LMS ASSESSMENT: LMS Assessment Answers, 2026-12-29
 from .modules import cmdnav   # Retail Ops > HO > COMMANDANT NAVIGATION REPORT (T1 / T2), 2026-12-28
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
 from .modules import hierfilter   # Territory / Zone / Cluster / Store filter of the Retail Ops pages, 17-Dec-2026
@@ -153,6 +154,7 @@ app.include_router(sopchk.audx_router)   # AUDIT REPORTS (/api/v1/audit-reports)
 app.include_router(sopchk.opsd_router)   # OPS DASHBOARD (/api/v1/ops-dashboard)
 app.include_router(sopchk.msax_router)   # DO VS SCANNING DONE DH24 (/api/v1/do-vs-scanning)
 app.include_router(sopchk.kprj_router)   # Karma Projects (/api/v1/karma-projects)
+app.include_router(lnd.router)   # L & D > LMS Assessment Answers (/api/v1/lms-assessment-answers)
 app.include_router(sopchk.tcode_router)   # Function wise T-code master (/api/v1/tcode-master)
 app.include_router(sopchk.mkck_router)   # Maker-Checker matrix (/api/v1/maker-checker)
 for _r in sopchk.karma_routers:   # Central > KARMA: Emp Report / Detailed / All Tasks / All Issues
@@ -239,7 +241,7 @@ app.include_router(remarks.router)    # Remarks panel on every report page (/api
 app.include_router(weave_photo.router)   # WEAVE WISE REPORT photos (Article Creation weave_wise_image) + approvals (/api/v1/weave-photos)
 app.include_router(ppt_cost.router)   # PPT TO PO REPORT tab DETAILS: shared user-edited sheet (/api/v1/ppt-cost)
 app.include_router(pdbody_edit.router)   # PD body edits (/api/v1/pd-body-edits): BODY FABRIC CONSUMPTION - PD (03-12-2026)
-app.include_router(hw_photo.router)   # B&M > HO WAREHOUSE photos from the HO sampling shares (/api/v1/ho-warehouse/photo, 18-12-2026)
+app.include_router(hw_photo.router)   # B&M > HO WAREHOUSE photos from articlecreated.v2retail.net (/api/v1/ho-warehouse/photo, 18-12-2026)
 app.include_router(pdbody_photo.router)   # PD body photo upload (/api/v1/pd-body-photo): PIC column (07-12-2026)
 app.include_router(pd_style_photo.router)   # PRODUCTION STYLES - APPROVED photos (/api/v1/pd-style-photo), 15-12-2026
 app.include_router(vendor_ppt.router)   # Vendor PPT photos (/api/v1/vendor-ppt/photo), 16-12-2026
@@ -648,6 +650,13 @@ KPRJ = os.path.join(os.path.dirname(__file__), "kprj")
 @app.get("/karma-projects", include_in_schema=False)
 def kprj_page():
     return with_assist(os.path.join(KPRJ, "index.html"))
+
+
+# L & D > LMS ASSESSMENT > LMS Assessment Answers (lnd.py), same page as the SOP Checklist (its app.js), data from
+# /api/v1/lms-assessment-answers.
+@app.get("/lms-assessment-answers", include_in_schema=False)
+def lms_assessment_answers_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "lmsa", "index.html"))
 
 
 # Function wise T-code master (Reports > TCode), same page as the SOP Checklist (its app.js), data from /api/v1/tcode-master.
