@@ -28,6 +28,10 @@
 --   6 digits or fewer after the leading zeros, non-merchandise, always 0 pct) and are what the report totals use.
 --   Band: 60 days complete -> GREEN at 40 pct or more, else RED; under 60 days -> GREEN EARLY when already 40 pct
 --   or more, else PENDING. Sales before 01-Apr-2025 are not in bronze (GRNs before: NO SALE DATA).
+-- GOLD.CREDITORS_BILL_ST_DAY - the same 60-day percent per GRN for each day of the window (DAY_NO 1 = GRN date only,
+--   60 = the full window), cut at the last sales date loaded. DAY_NO 60 or the last day loaded equals
+--   CREDITORS_BILL_ST.ST_PCT_60 (checked 29-Dec on all 18,533 GRNs with a figure). The view reads the day of the bill
+--   due date from it for ST_DUE_BAND (on track at due date, FinanceHUB target line).
 -- Task: 06:30 and 10:30 IST, after the 05:50 creditors load (CREDITORS_GOLD_DAILY) and the night bronze load.
 
 create table if not exists V2RETAIL.GOLD.CREDITORS_KA_SOURCE (
@@ -42,6 +46,9 @@ create table if not exists V2RETAIL.GOLD.CREDITORS_BILL_ST (
   REFRESHED_AT timestamp_ntz);
 alter table V2RETAIL.GOLD.CREDITORS_BILL_ST add column if not exists KPI_UNITS number(18,3);
 alter table V2RETAIL.GOLD.CREDITORS_BILL_ST add column if not exists KPI_SOLD_60 number(18,3);
+
+create table if not exists V2RETAIL.GOLD.CREDITORS_BILL_ST_DAY (
+  GRN varchar, GRN_YEAR varchar, DAY_NO number(3,0), ST_PCT number(9,2), REFRESHED_AT timestamp_ntz);
 
 create or replace procedure V2RETAIL.GOLD.SP_REFRESH_CREDITORS_KA_ST()
   returns varchar
@@ -167,8 +174,60 @@ begin
            iff(no60 = 0, kpi_units, null) as KPI_UNITS, iff(no60 = 0, kpi_sold60, null) as KPI_SOLD_60
     from t
   ;
+  insert overwrite into V2RETAIL.GOLD.CREDITORS_BILL_ST_DAY (GRN, GRN_YEAR, DAY_NO, ST_PCT, REFRESHED_AT)
+    with
+      gs as (select distinct ltrim(MAT_DOC, '0') grn, trim(MAT_DOC_YEAR) fy from V2RETAIL.GOLD.CREDITORS_OPEN_ITEM
+             where nullif(trim(MAT_DOC), '') is not null and nullif(trim(MAT_DOC_YEAR), '') is not null
+             union
+             select SRC_GRN, SRC_GRN_YEAR from V2RETAIL.GOLD.CREDITORS_KA_SOURCE where SRC_GRN is not null and SRC_GRN_YEAR is not null),
+      gl as (select ltrim(m.MBLNR, '0') grn, m.MJAHR fy, left(m.MATNR, 10) gen,
+                    min(to_date(m.BUDAT, 'YYYYMMDD')) gdt, sum(iff(m.SHKZG = 'S', 1, -1) * m.MENGE) q
+             from V2RETAIL.BRONZE.MATDOC m join gs on ltrim(m.MBLNR, '0') = gs.grn and m.MJAHR = gs.fy
+             where m.BWART in ('101', '102')
+             group by 1, 2, 3
+             having sum(iff(m.SHKZG = 'S', 1, -1) * m.MENGE) <> 0),
+      gens as (select distinct gen from gl),
+      gd as (select grn, fy, min(gdt) d0 from gl group by 1, 2),
+      gm as (select gl.gen, min(gd.d0) d0 from gl join gd on gd.grn = gl.grn and gd.fy = gl.fy group by 1),
+      rd as (select left(m.MATNR, 10) gen, to_date(m.BUDAT, 'YYYYMMDD') d, sum(iff(m.SHKZG = 'S', 1, -1) * m.MENGE) q
+             from V2RETAIL.BRONZE.MATDOC m
+             where m.BWART in ('101', '102') and m.EBELN like '51%' and m.BUDAT >= '20240101'
+               and left(m.MATNR, 10) in (select gen from gens)
+             group by 1, 2),
+      rc as (select gen, min(d) f, sum(q) rq from rd group by 1),
+      sd as (select s.GEN_ART_NUMBER gen, s.DT d, sum(s.SALE_Q) q
+             from V2RETAIL.BRONZE.DAY_WISE_ST_VAR_SALE s
+             join gm on gm.gen = s.GEN_ART_NUMBER
+             left join rc on rc.gen = gm.gen
+             where s.DT >= least(coalesce(rc.f, gm.d0), gm.d0)
+             group by 1, 2),
+      sn as (select max(DT) s from V2RETAIL.BRONZE.DAY_WISE_ST_VAR_SALE where DT >= dateadd(day, -14, current_date())),
+      k as (select row_number() over (order by seq4()) - 1 k from table(generator(rowcount => 60))),
+      sp as (select gl.grn, gl.fy, gl.gen, gl.q, gd.d0, k.k, dateadd(day, k.k, gd.d0) dd
+             from gl join gd on gd.grn = gl.grn and gd.fy = gl.fy cross join k cross join sn
+             where dateadd(day, k.k, gd.d0) <= sn.s),
+      pre as (select w0.grn, w0.fy, w0.gen,
+                     (select coalesce(sum(sd.q), 0) from sd join rc on rc.gen = sd.gen where sd.gen = w0.gen and sd.d >= rc.f and sd.d < w0.d0) sold_pre,
+                     (select coalesce(sum(rd.q), 0) from rd where rd.gen = w0.gen and rd.d < w0.d0) rq_before
+              from (select gl.grn, gl.fy, gl.gen, gd.d0 from gl join gd on gd.grn = gl.grn and gd.fy = gl.fy) w0),
+      dy as (select sp.grn, sp.fy, sp.gen, sp.q, sp.k,
+                    sum(coalesce(sd.q, 0)) over (partition by sp.grn, sp.fy, sp.gen order by sp.k) cum_s,
+                    sum(coalesce(rd.q, 0)) over (partition by sp.grn, sp.fy, sp.gen order by sp.k) cum_r
+             from sp
+             left join sd on sd.gen = sp.gen and sd.d = sp.dd
+             left join rd on rd.gen = sp.gen and rd.d = sp.dd),
+      da as (select dy.grn, dy.fy, dy.k, dy.q,
+                    greatest(pre.rq_before + dy.cum_r - pre.sold_pre, dy.cum_r) avail, dy.cum_s
+             from dy join pre on pre.grn = dy.grn and pre.fy = dy.fy and pre.gen = dy.gen)
+    select grn as GRN, fy as GRN_YEAR, k + 1 as DAY_NO,
+           iff(count_if(not (avail > 0) or avail is null) = 0,
+               round(100 * sum(q * iff(avail > 0, greatest(least(cum_s / avail, 1), 0), null)) / nullif(sum(q), 0), 2), null) as ST_PCT,
+           current_timestamp()::timestamp_ntz as REFRESHED_AT
+    from da group by grn, fy, k
+  ;
   return 'ka_source ' || (select count(*) from V2RETAIL.GOLD.CREDITORS_KA_SOURCE)
-      || ', bill_st ' || (select count(*) from V2RETAIL.GOLD.CREDITORS_BILL_ST);
+      || ', bill_st ' || (select count(*) from V2RETAIL.GOLD.CREDITORS_BILL_ST)
+      || ', bill_st_day ' || (select count(*) from V2RETAIL.GOLD.CREDITORS_BILL_ST_DAY);
 end;
 $$;
 
