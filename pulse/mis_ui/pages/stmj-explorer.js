@@ -450,7 +450,7 @@
   }
 
   // the Excel-style column formatting (pages/sx-format.js), loaded once for all three explorers
-  var FX_VER = "20261209gap1";
+  var FX_VER = "20261229zero1";
   function loadFX() {
     if (window.SXF) return Promise.resolve();
     return new Promise(function (res, rej) {
@@ -3490,6 +3490,13 @@
       var ks = GRAIN || Object.keys(r.d || {});
       return "D:" + (PICK ? st.pick + "|" : "") + ks.map(function (g) { var v = (r.d || {})[g]; return v === null || v === undefined ? "" : String(v); }).join("|");
     }
+    // ST-GRID / DC-GRID reports (29-Dec-2026): a figure over several grids is empty on purpose ("pick one GRID") - it must not read as 0.
+    // keys = the levels a row is of
+    function overGrids(keys) {
+      if (!LV.GRID || !LV.GRID_VALUE || keys.indexOf("GRID") >= 0) return false;
+      var g = F().GRID; return !(Array.isArray(g) && g.length === 1);
+    }
+    function overGridsN(n) { return overGrids(n.path.map(function (p) { return p.level; })); }
     function treeRk(n) { return "T:" + n.path.map(function (p) { return p.level + "=" + p.value; }).join("/"); }
 
     // ── the tree ──
@@ -5446,6 +5453,7 @@
         });
         tb.appendChild(afr);
       }
+      var gkz = gbyKeys(), noZero = gkz.length > 0 && overGrids(gkz);
       D.mk = function (r, ri) {   // the table row(s) of one data row; ri = its place in the whole list
        var trs = [];
        (TDN ? TDN.times : [null]).forEach(function (tt, ti) {
@@ -5472,8 +5480,8 @@
                   if (P.picPaint) P.picPaint(a, row.d, u0); }); })(r, us[0]); } }
             if (P.clampLines && !td.children.length && td.textContent) clampCell(td, m); }
           else {
-            var rm = m.mk ? TDN.MK[m.mk][tt] : m, v = rm ? r.v[rm.k] : null; td = el("td");
-            var fx = FX.cell(td, rm || m, v, r.v, S, false, rk);
+            var rm = m.mk ? TDN.MK[m.mk][tt] : m, v = rm ? r.v[rm.k] : undefined; td = el("td");
+            var fx = FX.cell(td, rm || m, v, r.v, S, false, rk, noZero);
             if (P.signRe && !fx.bg) signCell(td, m, v);
             // 24-Nov-2026 (P.cellLink, DC reports: "hyperlink on the count - show those stores"): a count opens the list behind it
             if (P.cellLink && P.cellLink.band[m.k] && v !== null && v !== undefined && Number(v) > 0) (function (mm, row, td0) {
@@ -5874,8 +5882,8 @@
           tr.appendChild(td);
         });
         cs.forEach(function (m) {
-          var v = n.v ? n.v[m.k] : null, td = el("td");
-          var fx = FX.cell(td, m, v, n.v, Sd[n.depth], !!x.total, rk);
+          var v = n.v ? n.v[m.k] : undefined, td = el("td");
+          var fx = FX.cell(td, m, v, n.v, Sd[n.depth], !!x.total, rk, overGridsN(n));
           if (BLK[m.k]) td.classList.add("sx-blk"); if (YDIV[m.k]) td.classList.add("sx-ydiv");
           if (P.tintRe && P.tintRe.test(m.k)) td.classList.add("sx-tint");   // P.tintRe (T&A 18-Nov-2026): Overageing in orange
           if (st.frozen[m.k]) { td.classList.add("frz"); if (m.k === lastFrz) td.classList.add("last"); td.style.left = lefts[m.k] + "px"; }
@@ -5965,8 +5973,8 @@
         FX.rowHead(nameTd, rk);
         var tr = el("tr", { "class": (x.total ? "tot" : "") + (st.sel === n ? " sel" : ""), "data-rk": rk }, [nameTd]);
         cs.forEach(function (m) {
-          var v = n.v ? n.v[m.k] : null, td = el("td");
-          var fx = FX.cell(td, m, v, n.v, Sd[n.depth], !!x.total, rk);
+          var v = n.v ? n.v[m.k] : undefined, td = el("td");
+          var fx = FX.cell(td, m, v, n.v, Sd[n.depth], !!x.total, rk, overGridsN(n));
           if (BLK[m.k]) td.classList.add("sx-blk"); if (YDIV[m.k]) td.classList.add("sx-ydiv");
           if (st.frozen[m.k]) { td.classList.add("frz"); if (m.k === lastFrz) td.classList.add("last"); td.style.left = lefts[m.k] + "px"; }
           if (st.heat && !fx.bg && !x.total && !isRatio(m) && v) {
@@ -6026,7 +6034,7 @@
         var DL = drLevels(), dcs = outlineOf(detailCols().filter(function (m) { return m.f !== "t"; })), dout = drVisible().filter(function (x) { return x.node; }).map(function (x) {
           var n = x.node, vals = {};
           dcs.vis.forEach(function (m) { var v = n.v ? n.v[m.k] : null; vals[m.k] = v === null || v === undefined || v === "" ? null : Number(v); });
-          return { depth: x.total ? 0 : n.depth, label: x.total ? "Grand total" : gbyName(n.level) + ": " + n.value + (n.label ? " · " + n.label : ""), values: vals, rk: drRk(n) };
+          return { depth: x.total ? 0 : n.depth, label: x.total ? "Grand total" : gbyName(n.level) + ": " + n.value + (n.label ? " · " + n.label : ""), values: vals, rk: drRk(n), nz: x.total || !n.v || overGridsN(n) };
         });
         var dcolumns = [{ key: "name", label: DL.map(gbyName).join(" > ") }].concat(dcs.vis.map(function (m) { var g = groupOf(m.k);
           return { key: m.k, label: (g >= 0 ? GRPS[g].name + " · " : "") + xlL(m), fmt: m.f === "p" ? "pct" : m.f === "x" || m.f === "v" ? "dec" : "int", f: m.f, level: OUT[m.k] ? 1 : 0, hidden: false, w: st.widths[m.k] || null }; }));
@@ -6081,7 +6089,7 @@
       var out = rows.filter(function (x) { return x.node; }).map(function (x) {
         var n = x.node, vals = {};
         cs.forEach(function (m) { var v = n.v ? n.v[m.k] : null; vals[m.k] = v === null || v === undefined || v === "" ? null : Number(v); });
-        return { depth: x.total ? 0 : n.depth - st.focus.length, label: x.total ? "Total" : LV[n.level].label + ": " + n.value + (n.label ? " · " + n.label : ""), values: vals, rk: treeRk(n) };
+        return { depth: x.total ? 0 : n.depth - st.focus.length, label: x.total ? "Total" : LV[n.level].label + ": " + n.value + (n.label ? " · " + n.label : ""), values: vals, rk: treeRk(n), nz: x.total || !n.v || overGridsN(n) };
       });
       var columns = [{ key: "name", label: st.levels.map(function (k) { return LV[k].label; }).join(" > ") }].concat(cs.map(function (m) {
         var g = groupOf(m.k);

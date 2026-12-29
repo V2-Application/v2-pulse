@@ -171,13 +171,15 @@
     function div(m) { var u = unit(m); return u === "C" ? 1e7 : u === "L" ? 1e5 : u === "K" ? 1e3 : 1; }
     function defDec(m) { if (m && m.qu) return div(m) === 1 ? 0 : 2; return m.f === "p" ? 1 : m.f === "x" ? 2 : m.f === "v" ? (div(m) === 1 ? 0 : 2) : 0; }
     function decOf(m) { var d = (F(m.k).num || {}).dec; return d === undefined || d === null ? defDec(m) : d; }
-    function fmt(m, v) {
+    // EMPTY NUMBERS (29-Dec-2026, Nikhil: "in blank cell show 0 by default ... for every report"): 0, unless the column's format says "–" or empty.
+    // Empty stays empty for text, a blank column of the user's own, a cell not loaded yet (undefined) and where the page says so (keep: totals).
+    function fmt(m, v, keep) {
       if (m.f === "t") return { t: blankV(v) ? "" : String(v) };
       // 9-Dec-2026 (BGT vs LYSP SALE GAP - GAP V / GAP Q): "f" = a value column that holds a word (a flag such as GAP), shown as it is.
       // Not "t": "t" is a store / product column, read from the row's labels.
       if (m.f === "f") return { t: blankV(v) ? "" : String(v) };
       var n = F(m.k).num || {}, cat = n.cat || "num", grp = n.sep !== "none", dec = decOf(m);
-      if (blankV(v) || !isFinite(Number(v))) { if (n.blank === "dash") return { t: "–" }; if (n.blank !== "zero") return { t: "" }; v = 0; }
+      if (blankV(v) || !isFinite(Number(v))) { if (n.blank === "dash") return { t: "–" }; if (n.blank !== "zero" && (n.blank || keep || m.blank || v === undefined)) return { t: "" }; v = 0; }
       if (cat === "txt") return { t: String(v) };
       var x, s;
       if (cat === "pct" && m.f !== "p") { x = Number(v) * 100; s = nf(dec, grp).format(Math.abs(x)) + "%"; }
@@ -276,8 +278,8 @@
     function direct(m, rk) { return Object.assign({}, F(m.k).cell || {}, rk ? rowFmt(rk) || {} : {}, rk ? cellFmt(rk, m.k) || {} : {}); }
     // one grid cell: text, number colour, direct style, the rules that hit. rk = the row's key. Returns {bg} (true = the
     // page leaves its heat colour off this cell)
-    function cell(td, m, v, row, S, isTotal, rk) {
-      var r = fmt(m, v), f = F(m.k);
+    function cell(td, m, v, row, S, isTotal, rk, keep) {   // keep: an empty figure stays empty, as on the total rows
+      var r = fmt(m, v, isTotal || keep), f = F(m.k);
       td.textContent = r.t; td._sv = v;
       if (r.sym) td.insertBefore(el("span", { "class": "sxf-sym", text: r.sym }), td.firstChild);
       td.classList.toggle("neg", !!r.red);
@@ -773,7 +775,7 @@
       h("Negative numbers");
       [["red", "-1,234 in red"], ["minus", "-1,234"], ["paren", "(1,234)"], ["redparen", "(1,234) in red"]].forEach(function (x) { item(x[1], (n0.neg || "red") === x[0], function () { setNum("neg", x[0] === "red" ? null : x[0]); }); });
       h("Empty cells");
-      [["", "Empty"], ["dash", "–"], ["zero", "0"]].forEach(function (x) { item(x[1], (n0.blank || "") === x[0], function () { setNum("blank", x[0] || null); }); });
+      [["zero", "0"], ["dash", "–"], ["empty", "Empty"]].forEach(function (x) { item(x[1], (n0.blank || "zero") === x[0], function () { setNum("blank", x[0]); }); });
       box.appendChild(el("div", { "class": "note", text: "Number formats apply to the whole column." }));
       M.popover(anchorEl, [box]);
     }
@@ -824,7 +826,7 @@
         [["red", "-1,234.10", true], ["minus", "-1,234.10", false], ["paren", "(1,234.10)", false], ["redparen", "(1,234.10)", true]].forEach(function (x) {
           var now = N.neg || (cat === "acc" ? "paren" : "red"), b2 = el("button", { type: "button", "class": x[0] === now ? "on" : "", style: { color: x[2] ? "#C00000" : "" }, text: x[1] });
           b2.addEventListener("click", function () { N.neg = x[0]; draw(); }); negList.appendChild(b2); });
-        var blank = lab("Empty cells:", sel2([["", "Leave empty"], ["dash", "– (dash)"], ["zero", "0"]], N.blank || "", function (v) { if (v) N.blank = v; else delete N.blank; draw(); }));
+        var blank = lab("Empty cells:", sel2([["zero", "0"], ["dash", "– (dash)"], ["empty", "Leave empty"]], N.blank || "zero", function (v) { N.blank = v; draw(); }));
         var sep = chk("Use 1000 separator (1,23,456)", N.sep !== "none", function (v) { if (v) delete N.sep; else N.sep = "none"; draw(); });
         var sym = lab("Symbol:", sel2(SYMS, N.sym || "₹", function (v) { N.sym = v; draw(); }));
         var desc = el("p", { "class": "muted sxfc-desc", text: CATS.filter(function (c) { return c[0] === cat; })[0][2] });
