@@ -169,3 +169,18 @@ The buckets add up exactly to the payable.
 
 SAP transport S4DK929523 (03-Dec-2026) broke `ZRFC_CREDITORS_LOVABL` with "Length error in the IMPORT statement". SAP
 fixed ZCREDITORS2 in S4DK929731, which was released to PROD on 07-Dec-2026, and the daily load runs again from 11-Dec.
+
+## KA source RE and 60-day sale-through (29-Dec-2026)
+
+`03_creditors_ka_source_st.sql` (run before `01_v_fin_creditors.sql`) builds two tables, refreshed by the task
+`GOLD.TASK_REFRESH_CREDITORS_KA_ST` at 06:30 and 10:30 IST (procedure `GOLD.SP_REFRESH_CREDITORS_KA_ST`, about 45 s):
+
+| Table | One row per | What it holds |
+|---|---|---|
+| `GOLD.CREDITORS_KA_SOURCE` | KA document in the creditors snapshots | REs the KA cleared (BSAK, through re-tagged KAs); for exactly one RE: its MIRO, PO, GRN, gate entry, vendor invoice no and date |
+| `GOLD.CREDITORS_BILL_ST` | GRN of an open item or of a KA source RE | units received, units sold within 60 days of the GRN (pooled per article), ST %, band |
+
+Bands: GREEN = 40% or more after 60 days, RED = below 40%; under 60 days GREEN EARLY (already 40% or more) or PENDING.
+The view shows them on trading lines only; discounting partners (M1, Kredx, ABCL, Ujjivan, SMFG) are DISCOUNTING
+PARTNER. `ST_TERM` splits credit term under / from 60 days. On 28-Dec: 453 KAs got their source RE (PO NO filled
+8,216 -> 8,669 lines); checked on all 7,718 open RE rows that the BKPF / EKBE path gives the same MIRO, PO and GRN as SAP.

@@ -123,11 +123,56 @@ create or replace view V2RETAIL.PULSE.V_FIN_CREDITORS copy grants as
     left join gl ag on ag.GL = ltrim(ad.ADV_GL, '0')
     left join V2RETAIL.GOLD.CREDITORS_ADV_PO ap
            on ad.ADV_GL is not null and ap.EBELN = V2RETAIL.GOLD.FN_TEXT_PO(v.LINE_TEXT) and ap.VENDOR = ltrim(v.VENDOR, '0')
-    left join gl pg on pg.GL = ltrim(ap.PO_GL, '0'))
-  select v.* exclude (V_PAYABLE, V_ADVANCE, PO_NO),
+    left join gl pg on pg.GL = ltrim(ap.PO_GL, '0')),
+  -- 2026-12-29 (2): a KA tagged against exactly one RE (GOLD.CREDITORS_KA_SOURCE, 03_creditors_ka_source_st.sql)
+  -- carries that RE details: PO, MIRO, GRN, gate entry, vendor invoice no / date. SOURCE_RE / SOURCE_RE_COUNT show it.
+  k1 as (
+    select a.*, ks.RE_COUNT as KS_RE_COUNT,
+           iff(ks.RE_COUNT = 1 and a.ADV_GL is null, ks.SRC_RE, null) as KS_RE,
+           iff(ks.RE_COUNT = 1 and a.ADV_GL is null, ks.SRC_MIRO, null) as KS_MIRO,
+           iff(ks.RE_COUNT = 1 and a.ADV_GL is null, ks.SRC_PO, null) as KS_PO,
+           iff(ks.RE_COUNT = 1 and a.ADV_GL is null, ks.SRC_GRN, null) as KS_GRN,
+           iff(ks.RE_COUNT = 1 and a.ADV_GL is null, ks.SRC_GRN_YEAR, null) as KS_GRN_YEAR,
+           iff(ks.RE_COUNT = 1 and a.ADV_GL is null, ks.SRC_GATE_ENTRY, null) as KS_GATE_ENTRY,
+           iff(ks.RE_COUNT = 1 and a.ADV_GL is null, ks.SRC_INV_NO, null) as KS_INV_NO,
+           iff(ks.RE_COUNT = 1 and a.ADV_GL is null, ks.SRC_INV_DATE, null) as KS_INV_DATE
+    from a
+    left join V2RETAIL.GOLD.CREDITORS_KA_SOURCE ks
+           on a.DOC_TYPE = 'KA' and ks.VENDOR = ltrim(a.VENDOR, '0') and ks.KA_DOC = ltrim(a.DOC_NO, '0')
+          and ks.KA_YEAR = a.FISC_YEAR::varchar)
+  select v.* exclude (V_PAYABLE, V_ADVANCE, PO_NO, MIRO_NO, MAT_DOC_YEAR, MAT_DOC, GATE_ENTRY, VENDOR_INV_NO, VENDOR_INV_DATE,
+                      KS_RE_COUNT, KS_RE, KS_MIRO, KS_PO, KS_GRN, KS_GRN_YEAR, KS_GATE_ENTRY, KS_INV_NO, KS_INV_DATE),
          -- 2026-12-29: one PO column. PO_NO = the SAP PO (MIRO invoices), else the PO read from an advance text
-         -- (ADV_PO). The SAP value alone stays as SAP_PO_NO.
-         coalesce(nullif(trim(v.PO_NO), ''), v.ADV_PO) as PO_NO, v.PO_NO as SAP_PO_NO,
+         -- (ADV_PO), else (KA) the PO of its source RE. The SAP value alone stays as SAP_PO_NO.
+         coalesce(nullif(trim(v.PO_NO), ''), v.ADV_PO, v.KS_PO) as PO_NO, v.PO_NO as SAP_PO_NO,
+         coalesce(v.KS_MIRO, v.MIRO_NO) as MIRO_NO,          -- SAP puts the document no itself here on KA lines
+         coalesce(nullif(trim(v.MAT_DOC), ''), v.KS_GRN) as MAT_DOC,
+         iff(nullif(trim(v.MAT_DOC), '') is not null, v.MAT_DOC_YEAR, v.KS_GRN_YEAR) as MAT_DOC_YEAR,
+         coalesce(nullif(trim(v.GATE_ENTRY), ''), v.KS_GATE_ENTRY) as GATE_ENTRY,
+         coalesce(nullif(trim(v.VENDOR_INV_NO), ''), v.KS_INV_NO) as VENDOR_INV_NO,
+         coalesce(v.VENDOR_INV_DATE, v.KS_INV_DATE) as VENDOR_INV_DATE,
+         v.KS_RE as SOURCE_RE, v.KS_RE_COUNT as SOURCE_RE_COUNT,
+         iff(v.KS_RE is not null, 'SOURCE RE OF THE KA', 'SAP') as DETAIL_FROM,
+         -- 60-day sale-through of the bill GRN, trading only (GOLD.CREDITORS_BILL_ST, 40 pct line). Units and sold are
+         -- counted once per GRN per date, so the ratio measure is not doubled when two open lines share a GRN.
+         iff(v.NATURE = 'TRADING', bs.GRN_DATE, null) as ST_GRN_DATE,
+         iff(v.NATURE = 'TRADING', bs.ST_DAYS, null) as ST_DAYS,
+         iff(v.NATURE = 'TRADING', bs.ST_PCT_60, null) as ST_PCT_60,
+         -- discounting partners (M1, Kredx, ABCL, Ujjivan, SMFG) hold financed bills, not goods: not rated
+         case when v.NATURE <> 'TRADING' then null
+              when ltrim(v.VENDOR, '0') in ('203083', '203374', '203954', '203907', '204030', '204172') then 'DISCOUNTING PARTNER'
+              when bs.ST_BAND is not null then bs.ST_BAND
+              when v.DOC_TYPE = 'KA' and v.KS_RE_COUNT > 1 then 'KA TAGGED TO 2+ REs'
+              when coalesce(nullif(trim(v.MAT_DOC), ''), v.KS_GRN) is not null then 'NO SALE DATA'
+              else 'NO GRN' end as ST_BAND,
+         case when v.NATURE <> 'TRADING' or ltrim(v.VENDOR, '0') in ('203083', '203374', '203954', '203907', '204030', '204172') then null
+              when coalesce(v.CR_DAYS, 0) < 60 then 'CR TERM UNDER 60 DAYS' else 'CR TERM 60+ DAYS' end as ST_TERM,
+         iff(v.NATURE = 'TRADING' and bs.GRN is not null
+             and row_number() over (partition by v.SNAP_DATE, bs.GRN, bs.GRN_YEAR order by v.PAYABLE desc, v.DOC_NO) = 1,
+             bs.UNITS_RECEIVED, 0) as ST_UNITS,
+         iff(v.NATURE = 'TRADING' and bs.GRN is not null
+             and row_number() over (partition by v.SNAP_DATE, bs.GRN, bs.GRN_YEAR order by v.PAYABLE desc, v.DOC_NO) = 1,
+             bs.UNITS_SOLD_60, 0) as ST_SOLD_60,
          iff(v.ADV_GL is not null, 'A', null) as SPL_GL,
          iff(v.ADV_GL is not null, v.ADV_TYPE, v.NATURE) as CASHFLOW_GROUP,
          iff(v.ADV_GL is not null, coalesce(v.ADV_PO_GL_NAME, v.ADV_PO_MATGRP, v.ADV_GL_NAME), v.NATURE) as CASHFLOW_HEAD,
@@ -174,7 +219,10 @@ create or replace view V2RETAIL.PULSE.V_FIN_CREDITORS copy grants as
               when g.VENDOR is null then 'NOT IN GRC CHECK'
               when g.BILL_GSTIN is null then 'NO GSTIN ON BILL'
               when g.BILL_GSTIN = sg.SAP_GSTIN then 'MATCH' else 'DIFFERENT' end as GST_STATUS
-  from a v
+  from k1 v
+  left join V2RETAIL.GOLD.CREDITORS_BILL_ST bs
+         on bs.GRN = coalesce(nullif(ltrim(trim(v.MAT_DOC), '0'), ''), v.KS_GRN)
+        and bs.GRN_YEAR = iff(nullif(trim(v.MAT_DOC), '') is not null, trim(v.MAT_DOC_YEAR), v.KS_GRN_YEAR)
   left join sg on sg.VENDOR = ltrim(v.VENDOR, '0')
   left join V2RETAIL.GOLD.CREDITORS_GRC_GST g on g.VENDOR = ltrim(v.VENDOR, '0');
 
