@@ -1377,16 +1377,16 @@
       var frm = day ? (o.per === "TD" ? day : day.slice(0, 8) + "01") : "";
       return done({
         tiles: [["RAISED", t.T || 0, "n"], ["NBC", t.NBC || 0, "n"], ["WBC", t.WBC || 0, "n"], ["POS NOT SCAN ARTICLE (BILLING)", t.BIL || 0, "n"],
-                ["TO REVIEW BY SM/ASM", t.SM || 0, "n"], ["WAITING LP", t.LP || 0, "n"], ["WAITING AUDIT", t.AUD || 0, "n"], ["BARCODE PASTING", t.PAS || 0, "n"],
-                ["WAITING INVENTORY", t.INV || 0, "n"], ["CLOSED", t.CLO || 0, "n"], ["SENT BACK", t.RET || 0, "n"], ["REJECTED", t.REJ || 0, "n"]],
+                ["TO REVIEW BY SM/ASM", t.SM || 0, "n"], ["TO APPROVE AUDIT", t.AUD || 0, "n"], ["BARCODE PASTING", t.PAS || 0, "n"],
+                ["STOCK UPDATE INVENTORY", t.INV || 0, "n"], ["CLOSED", t.CLO || 0, "n"], ["SENT BACK", t.RET || 0, "n"], ["REJECTED", t.REJ || 0, "n"]],
         ach: dv(t.CLO, t.T),
-        head: ["RAISED", "NBC", "WBC", "POS NOT SCAN ARTICLE (BILLING)", "TO REVIEW BY SM/ASM", "WAIT AUDIT", "PASTING", "WAIT INV", "CLOSED", "REJECTED"],
+        head: ["RAISED", "NBC", "WBC", "POS NOT SCAN ARTICLE (BILLING)", "TO REVIEW BY SM/ASM", "TO APPROVE AUDIT", "PASTING", "STOCK UPDATE INVENTORY", "CLOSED", "REJECTED"],
         kinds: ["n", "n", "n", "n", "n", "n", "n", "n", "n", "n"],
         rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.T || 0, q.NBC || 0, q.WBC || 0, q.BIL || 0, q.SM || 0, q.AUD || 0, q.PAS || 0, q.INV || 0, q.CLO || 0, q.REJ || 0]]; })
           .sort(function (a, b) { return b[1][0] - a[1][0]; }),
         page: "/barcode-issue-report?tab=ALL" + (frm ? "&frm=" + frm + "&to=" + day : ""),
         note: (o.per === "TD" ? "TD " + day : "MTD: the 1st of the month to " + day) + ": barcode issue requests raised in the retail app (Barcode Issue module, " +
-              "copied every 2 hours), by the step each is at now - the app's Reports page tiles. NBC = non barcode, WBC = wrong barcode, POS NOT SCAN ARTICLE (BILLING) = billing issues; TO REVIEW BY SM/ASM = waiting for the SM / ASM review. " +
+              "copied every 2 hours), by the step each is at now - the app's Reports page tiles. NBC = non barcode, WBC = wrong barcode, POS NOT SCAN ARTICLE (BILLING) = billing issues; TO REVIEW BY SM/ASM = waiting for the SM / ASM review, TO APPROVE AUDIT = waiting for Audit approval, STOCK UPDATE INVENTORY = waiting for the inventory stock update. " +
               "ACH % = closed / raised. Active stores only." });
     });
   }
