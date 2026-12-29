@@ -190,6 +190,7 @@
       // P.dateTree (27-Nov-2026): Year > Month > Day rows in the filter's value list
       ".sx-vl label.sx-dtr{display:flex;align-items:center;gap:4px}.sx-vl label.sx-dtr .v{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
       ".sx-vl .sx-dtt{flex:none;width:13px;height:13px;padding:0;border:1px solid #9a9a9a;border-radius:2px;background:var(--surface);color:var(--fg);font:700 10px/11px Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.sx-vl .sx-dtt.sx-dtl{border-color:transparent;background:none;cursor:default}",
+      ".vp-logic{font:9pt Calibri,Carlito,'Segoe UI',sans-serif;color:var(--fg-2);margin:0 0 4px;padding:2px 6px}.vp-logic summary{cursor:pointer;color:var(--brand);font-weight:600;width:max-content}.vp-lg{display:flex;flex-wrap:wrap;gap:10px 22px;margin:6px 0 4px 14px}.vp-lg-b{max-width:340px}.vp-lg-b>b{display:block;margin:4px 0 3px;color:var(--fg)}.vp-lg-b div{line-height:1.35;margin:2px 0}.vp-lg table{border-collapse:collapse;margin:3px 0 6px}.vp-lg th,.vp-lg td{border:1px solid var(--line);padding:1px 7px;text-align:left}.vp-lg th{background:rgba(127,127,127,.12)}" +
       ".sx-nfold{font:8pt Calibri,Carlito,'Segoe UI',sans-serif;color:var(--fg-2);margin:0 0 4px;padding:2px 6px}.sx-nfold summary{cursor:pointer;color:var(--brand);width:max-content}.sx-nfold div{margin:3px 0 3px 14px;line-height:1.35}",
       "table.sx th .nm{white-space:pre-line!important}textarea.sx-rnm{display:block;width:100%;min-width:60px;resize:none;font:inherit;text-align:center;line-height:1.2;padding:2px;box-sizing:border-box}",   // 16-Nov: line breaks typed in a heading
       "table.sx thead th[data-k=\"_tree\"]{white-space:normal}",
@@ -1309,6 +1310,8 @@
     // 17-Nov-2026 (user: "by default hide these, font Calibri 8"): the report's notes folded into one line, opened on click
     if (P.noticeFold && (meta.notices || []).length) statusBox.appendChild(el("details", { "class": "sx-nfold" },
       [el("summary", { text: "ⓘ About this report" })].concat(meta.notices.map(function (t) { return el("div", { text: t }); }))));
+    // P.logicFold (opt-in, 29-Dec-2026 V60755: "mention ranking & score logic somewhere on screen"): a folded line above the grid
+    if (P.logicFold) statusBox.appendChild(P.logicFold());
     if (!ready) {
       M.setHeader({ tiles: [{ k: "As of", v: "–", s: "not built yet" }] });
       ctx.main.appendChild(el("div", { "class": "card" }, el("div", { "class": "card-b stack", style: { alignItems: "center", textAlign: "center", padding: "40px" } }, [
@@ -8988,6 +8991,33 @@
         st.sort = "m_sales"; st.desc = true;
       }
     });
+    // 29-Dec-2026 V60755: the SRM scoring and ranking rules on screen (mis_vendor_perf_explorer.py _score / RANK_SQL)
+    P.logicFold = function () {
+      function tbl(head, rows) {
+        return el("table", {}, [el("tr", {}, head.map(function (h) { return el("th", { text: h }); }))].concat(rows.map(function (r) {
+          return el("tr", {}, r.map(function (c) { return el("td", { text: c }); })); })));
+      }
+      function blk(title, kids) { return el("div", { "class": "vp-lg-b" }, [el("b", { text: title })].concat(kids)); }
+      function p(t) { return el("div", { text: t }); }
+      return el("details", { "class": "vp-logic" }, [
+        el("summary", { text: "ⓘ Ranking & score logic" }),
+        el("div", { "class": "vp-lg" }, [
+          blk("Vendor score (0-100) = GP PSF ach. pts + ROI pts + HH% pts", [
+            p("Worked out from each row's own totals, so a vendor scores on its division / company totals at those levels (as SRM's vendor-wise view). Capped at 0-100."),
+            tbl(["GP PSF achievement %", "Points (max 40)"], [["250+", "40"], ["200-249", "35"], ["150-199", "30"], ["120-149", "25"], ["100-119", "20"], ["80-99", "10"], ["50-79", "0"], ["below 50", "-10"]])]),
+          blk("ROI % (annualised)", [
+            tbl(["ROI %", "Points (max 35)"], [["200+", "35"], ["150-199", "30"], ["100-149", "25"], ["50-99", "20"], ["25-49", "15"], ["0-24", "5"], ["-25 to -1", "0"], ["below -25", "-10"]])]),
+          blk("HH % (HH articles / rated articles)", [
+            tbl(["HH %", "Points (max 25)"], [["60+", "25"], ["45-59", "20"], ["30-44", "15"], ["15-29", "10"], ["5-14", "5"], ["below 5", "0"]]),
+            el("b", { text: "Score band" }),
+            tbl(["Band", "Score"], [["Excellent", "80+"], ["Good", "60-79"], ["Average", "40-59"], ["Below avg", "20-39"], ["Poor", "below 20"]])]),
+          blk("Rank value & Rank in MC", [
+            p("Rank value = Sales × GP factor × ROI multiplier × HH multiplier"),
+            tbl(["Factor", "Rule"], [["GP factor", "Ach% / 100 if achievement ≥ 100%, else half of it (Ach% / 100 × 0.5)"],
+              ["ROI multiplier", "1 + ROI% / 100, at least 0.5"], ["HH multiplier", "1 + HH% / 100"]]),
+            p("Rank in MC = the vendor's position in its major category by rank value (1 = best); Vendors in MC = how many vendors the MC has."),
+            p("Required PO = 10% / 5% / 3% of sales for HH% 70+ / 50-69 / below 50; PO shortage = required PO - open PO.")])])]);
+    };
     Object.defineProperty(P, "stateKey", { get: function () { return "vpx1.state." + rk(); } });
     Object.defineProperty(P, "title", { get: function () { return "VENDOR PERFORMANCE - " + RPT[rk()].t; } });
     Object.defineProperty(P, "stem", { get: function () { return "VENDOR_PERFORMANCE_" + rk().toUpperCase(); } });
