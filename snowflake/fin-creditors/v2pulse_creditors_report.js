@@ -160,10 +160,10 @@
     { name: "ADVANCE AGEING", slicers, visuals: [...kpis("f"),
       T("aa0", "Advances by age, division wise (open a division for its sub-divisions and vendors)", ["division", "sub_division"],
         ["advance", "adv_age_0_30", "adv_age_31_60", "adv_age_61_120", "adv_age_121_180", "adv_age_181_365", "adv_age_366_730",
-         "adv_age_over_730", "payable"], "advance", { h: 8, limit: 500, tree: { rows: ["division", "sub_division", "nature", "vendor_name"] } }),
+         "adv_age_over_730", "payable", "net_creditors"], "advance", { h: 8, limit: 500, tree: { rows: ["division", "sub_division", "nature", "vendor_name"] } }),
       T("aa1", "Advances by age (days since posting): which advances are old", ["vendor", "vendor_name", "tag_status"],
         ["advance", "adv_age_0_30", "adv_age_31_60", "adv_age_61_120", "adv_age_121_180", "adv_age_181_365", "adv_age_366_730",
-         "adv_age_over_730", "payable"], "advance", { y: 10 })] },
+         "adv_age_over_730", "payable", "net_creditors"], "advance", { y: 10 })] },
     // 2026-11-28 (user): no tagged / untagged advance columns; the last three cards show pure tagging vs tagging
     { name: "TAGGING", slicers: tagSlicers, visuals: [K("tk1", "payable", 0, "Payable"), K("tk2", "advance", 2, "Advances"),
       K("tk3", "net_creditors", 4, "Net creditors"),
