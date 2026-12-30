@@ -227,6 +227,16 @@ def run(cur):
         cur.execute("rollback to savepoint hrmaster")
         import logging
         logging.getLogger("pulse").exception("HR MASTER / HR navigation not filed in Retail Support")
+    # 30-Dec-2026: MAKER CHECKER and T-CODE MASTER (rs_mctcode.py) in Retail Support > MAKER/CHECKER and > T_CODE. Own savepoint.
+    cur.execute("savepoint rs_mctcode")
+    try:
+        from .modules import rs_mctcode
+        rs_mctcode.seed(cur)
+        cur.execute("release savepoint rs_mctcode")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint rs_mctcode")
+        import logging
+        logging.getLogger("pulse").exception("MAKER CHECKER / T-CODE MASTER not filed in Retail Support")
     # 30-Dec-2026: B&M COMMANDANT NAVIGATION REPORT (bmnav.py) in B&M > NAVIGATION. Own savepoint.
     cur.execute("savepoint bmnav")
     try:
