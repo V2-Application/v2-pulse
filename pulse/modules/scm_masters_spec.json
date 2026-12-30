@@ -26682,6 +26682,503 @@
    }
   ]
  },
+ "scm-hubops-maker-checker": {
+  "code": "scm-hubops-maker-checker",
+  "title": "MAKER-CHECKER (HUB OPS)",
+  "folders": [
+   "MAKER/CHECKER"
+  ],
+  "order": 10,
+  "source": "Logistics Excel HUB MOTHER DASHBOARD-UPDATED.xlsx",
+  "file": "\\\\file\\0-V2\\04-DEPARTMENT\\03-SCM\\03 - HUB OPREATIONS\\00-CENTRAL REPORTS\\00-MOTHER DASHBOARD\\HUB MOTHER DASHBOARD-UPDATED.xlsx",
+  "xlsx": true,
+  "sheets": [
+   {
+    "key": "MAKER-CHECKER",
+    "sheet": "MAKER-CHECKER",
+    "kind": "one",
+    "title": "MAKER-CHECKER (HUB OPS) - MAKER-CHECKER",
+    "depth": 2,
+    "store_col": null,
+    "rows": 23,
+    "export": true,
+    "nosub": true,
+    "columns": [
+     {
+      "col": "C001",
+      "i": 0,
+      "name": "S.NO",
+      "groups": [],
+      "fmt": "num",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": true
+     },
+     {
+      "col": "C002",
+      "i": 1,
+      "name": "USER ID OWNER-EMP CD LOCATION",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C003",
+      "i": 2,
+      "name": "DEPT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C004",
+      "i": 3,
+      "name": "SUB DEPARTMENT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C005",
+      "i": 4,
+      "name": "SUBJECT",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C006",
+      "i": 5,
+      "name": "PROCESS TYPE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C007",
+      "i": 6,
+      "name": "PROCESS S.NO",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C008",
+      "i": 7,
+      "name": "PROCESS NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C009",
+      "i": 8,
+      "name": "APPLICATION NAME",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C010",
+      "i": 9,
+      "name": "HL",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C011",
+      "i": 10,
+      "name": "T-CODE",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C013",
+      "i": 12,
+      "name": "USER ID LOC",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C014",
+      "i": 13,
+      "name": "USER ID OWNER-EMP CD",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C015",
+      "i": 14,
+      "name": "USER ID OWNER",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C016",
+      "i": 15,
+      "name": "USER ID",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C017",
+      "i": 16,
+      "name": "USER TYPE",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C018",
+      "i": 17,
+      "name": "T_CD CHECKLIST",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C019",
+      "i": 18,
+      "name": "MODULE",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C020",
+      "i": 19,
+      "name": "SCREEN HL",
+      "groups": [
+       "MAKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C022",
+      "i": 21,
+      "name": "USER ID OWNER-EMP CD",
+      "groups": [
+       "CHECKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C023",
+      "i": 22,
+      "name": "USER ID OWNER",
+      "groups": [
+       "CHECKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C024",
+      "i": 23,
+      "name": "USER ID",
+      "groups": [
+       "CHECKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C025",
+      "i": 24,
+      "name": "USER TYPE",
+      "groups": [
+       "CHECKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C026",
+      "i": 25,
+      "name": "T_CD CHECKLIST",
+      "groups": [
+       "CHECKER"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C028",
+      "i": 27,
+      "name": "REMARKS",
+      "groups": [],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [],
+      "sqlnum": false
+     },
+     {
+      "col": "C030",
+      "i": 29,
+      "name": "USER ID OWNER-EMP CD",
+      "groups": [
+       "REVIEWER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C031",
+      "i": 30,
+      "name": "USER ID OWNER",
+      "groups": [
+       "REVIEWER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C032",
+      "i": 31,
+      "name": "USER ID",
+      "groups": [
+       "REVIEWER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C033",
+      "i": 32,
+      "name": "USER TYPE",
+      "groups": [
+       "REVIEWER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C034",
+      "i": 33,
+      "name": "T_CD CHECKLIST",
+      "groups": [
+       "REVIEWER-1"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C036",
+      "i": 35,
+      "name": "USER ID OWNER-EMP CD",
+      "groups": [
+       "REVIEWER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C037",
+      "i": 36,
+      "name": "USER ID OWNER",
+      "groups": [
+       "REVIEWER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C038",
+      "i": 37,
+      "name": "USER ID",
+      "groups": [
+       "REVIEWER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C039",
+      "i": 38,
+      "name": "USER TYPE",
+      "groups": [
+       "REVIEWER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     },
+     {
+      "col": "C040",
+      "i": 39,
+      "name": "T_CD CHECKLIST",
+      "groups": [
+       "REVIEWER-2"
+      ],
+      "fmt": "text",
+      "bg": "#DEEBF7",
+      "gbg": [
+       "#9DC3E6"
+      ],
+      "sqlnum": false
+     }
+    ],
+    "kpi": [
+     [
+      "count",
+      "REPORTS"
+     ],
+     [
+      "distinct",
+      "SUBJECTS",
+      "SUBJECT"
+     ],
+     [
+      "eq",
+      "SAP",
+      "APPLICATION NAME",
+      "SAP"
+     ],
+     [
+      "eq",
+      "EXCEL",
+      "APPLICATION NAME",
+      "EXCEL"
+     ],
+     [
+      "eq",
+      "V2 PARIVAR",
+      "APPLICATION NAME",
+      "V2 PARIVAR"
+     ]
+    ]
+   }
+  ]
+ },
  "scm-rdcops-yes-no": {
   "code": "scm-rdcops-yes-no",
   "title": "YES-NO (RDC-OPS DAILY KRA)",

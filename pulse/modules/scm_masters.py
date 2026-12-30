@@ -133,6 +133,7 @@ DEFAULT_HIDE = {
     "scm-logops-maker-checker": ["HYPERLINK"],
     "scm-logops-tcode-master": ["HL"],   # "also in the t-code report"
     "scm-rdcops-maker-checker": ["HL", "PROCESS TYPE", "PATH", "T-CODE", "SCREEN HL"],   # HL as the LOG-OPS one; the rest hidden in the Excel
+    "scm-hubops-maker-checker": ["HL", "SCREEN HL", "USER ID", "MODULE"],   # 30-Dec-2026: HL as the other two; USER ID / MODULE are NA on every row
     "scm-rdcops-tcode-master": ["PROCESS TYPE", "PROCESS S.NO", "PROCESS NAME"],   # 21-Dec-2026: hidden in the Excel (columns G-I)
     # 21-Dec-2026: long lists / codes, in the picker; PROJECT_ID (Karma's internal id) - V64150: "HIDE PROJECT_ID COLUMN"
     "scm-rdcops-project-tracker": ["PROJECT_ID", "TASKS", "OWNER_ECODE", "CMD_SUPPORT"],
@@ -332,6 +333,13 @@ LAYOUT = {
         "T-CODE": (190, _L), "FREQUENCY": (115, _C), "USER ID LOC": (95, _C), "USER ID OWNER-EMP CD": (115, _C),
         "USER ID OWNER": (160, _L), "USER ID": (150, _L), "USER TYPE": (105, _C), "T_CD CHECKLIST": (125, _C), "MODULE": (100, _C),
         "SCREEN HL": (85, _C), "OPERATIONAL": (125, _C), "PRIORITY": (100, _C), "GROUP": (95, _C),
+    },
+    "scm-hubops-maker-checker": {   # HUB OPS > MAKER/CHECKER, 30-Dec-2026
+        "S.NO": (55, _C), "USER ID OWNER-EMP CD LOCATION": (110, _C), "DEPT": (70, _C), "SUB DEPARTMENT": (130, _L),
+        "SUBJECT": (160, _L), "PROCESS TYPE": (95, _C), "PROCESS S.NO": (85, _C), "PROCESS NAME": (250, _L),
+        "APPLICATION NAME": (120, _C), "HL": (65, _C), "T-CODE": (150, _L), "USER ID LOC": (85, _C), "USER ID OWNER-EMP CD": (105, _C),
+        "USER ID OWNER": (150, _L), "USER ID": (85, _C), "USER TYPE": (100, _C), "T_CD CHECKLIST": (125, _C), "MODULE": (85, _C),
+        "SCREEN HL": (85, _C), "REMARKS": (110, _C),
     },
     "scm-rdcops-tcode-master": {   # RDC-OPS > T_CODE, 21-Dec-2026
         "S.NO": (55, _C), "USER ID OWNER-EMP CD LOCATION": (110, _C), "DEPT": (70, _C), "SUB DEPT-1": (110, _L), "SUB DEPT-2": (120, _L),
@@ -684,6 +692,7 @@ class MasterPack(LivePack):
 # opens as the table only (no Dashboard / Table switch) and its cards are the headline ones: no "top 3 values" breakdown card, no
 # LINES row count where two other cards say more, at most 5.
 RDCOPS = "scm-rdcops-"
+HUBOPS = "scm-hubops-"   # 30-Dec-2026: HUB OPS, as RDC-OPS
 MAX_TILES = 5
 
 
@@ -694,7 +703,7 @@ ALC = ("alc-hr-", "alc-tcode-")   # 28-Dec-2026: Allocation > ALLOCATION > HR / 
 
 
 def table_only(code):
-    return str(code or "").startswith((RDCOPS, RS_KRA) + ALC)
+    return str(code or "").startswith((RDCOPS, HUBOPS, RS_KRA) + ALC)
 
 
 def important(out, s):
