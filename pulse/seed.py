@@ -193,6 +193,16 @@ def run(cur):
         cur.execute("rollback to savepoint miss")
         import logging
         logging.getLogger("pulse").exception("MERCHANDISE ISSUES links not filed")
+    # 30-Dec-2026: Retail Support is a department (its Reports tree stays custom:retailsupport, reports.DEPT_TREES). Own savepoint.
+    cur.execute("savepoint rs_dept")
+    try:
+        from .modules import rs_subjects
+        rs_subjects.ensure_department(cur)
+        cur.execute("release savepoint rs_dept")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint rs_dept")
+        import logging
+        logging.getLogger("pulse").exception("Retail Support department not created")
     # 29-Dec-2026: L & D department (dept:LND) and its LMS ASSESSMENT ANSWERS report (lnd.py). Own savepoint.
     cur.execute("savepoint lnd")
     try:
@@ -364,6 +374,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_vnd_mj_cap_report.sql",   # 30-Dec-2026: SOURCING > T&A > VENDOR MANAGEMENT (new): VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE (/mis/vnd-mj-cap)
                      "add_adm_genset_tracker_report.sql",   # 30-Dec-2026: Admin > DG > MASTER > 1.5 DG MASTER: the portal's Genset Service Tracker, all columns
                      "remove_adm_dg_service_dashboard.sql",   # 30-Dec-2026: Admin > DG > MASTER > 1.5 DG MASTER: DG SERVICE DASHBOARD (one liner) taken out on request
+                     "remove_adm_air_curtain_master.sql",      # 30-Dec-2026: Admin: AIR CURTAIN MASTER (uploaded master) taken out of the menu on request
                      "add_adm_ac_nw_gap_report.sql", "add_adm_equip_gap_reports.sql",   # 28-Dec-2026: Admin > AC > ... > 1.01-AC NOT WORKING GAP REPORT, Karma issues (old Excel links out)
                      "add_rs_kra_reports.sql"]   # 21-Dec-2026: Retail Support > Y/N: KRA planned blocks, one report per department (/scm-master/rs-kra-*)
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)

@@ -80,6 +80,12 @@
  * SAMPLING PRODUCTIVITY detail and one-liner reports. A `replace` lane and a `pp` companion like the appt lanes. It is the
  * only lane with allowEmpty: the table starts empty and an empty copy is the truth there, not a failed read. Full copy of
  * this function kept in the V2Pulse repo at snowflake/sampling-productivity/push-srm-reports-to-snowflake/.
+ *
+ * 2026-12-30 (v52): lanes `vkyc` = vendor_kyc (vendor code / name, KYC status, total and V2 capacity, machines; no contact,
+ * licence or video data) -> BRONZE.SRM_VENDOR_KYC and `vkyc_line` = vendor_kyc_line (the vendor's MAJ CATs with the 12 monthly
+ * qty / machines for Jan-Dec 2027, PLAN_QTY / PLAN_MACH as JSON array text) -> BRONZE.SRM_VENDOR_KYC_LINE, for the V2Pulse
+ * VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE report (B&M > T&A > VENDOR MANAGEMENT). Read-only `source` reads,
+ * `replace` lanes and `pp` companions like the appt lanes; nothing is created in this database.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.52.1";
 import { sfStatement } from "./sf-keypair.ts";
@@ -505,10 +511,58 @@ const SPEC: Record<string, Spec> = {
       ["UPDATED_AT", "updated_at", "timestamp_tz"],
     ],
   },
+  vkyc: {
+    table: "SRM_VENDOR_KYC",
+    rpc: "",
+    source: "vendor_kyc",
+    order: "id",
+    replace: true,
+    envelope: null,
+    page: 1000,
+    base: {},
+    cols: [
+      ["KYC_ID", "id", "varchar"],
+      ["VENDOR_CODE", "vendor_code", "varchar"],
+      ["VENDOR_NAME", "vendor_name", "varchar"],
+      ["STATUS", "status", "varchar"],
+      ["TOTAL_CAPACITY", "total_capacity", "number"],
+      ["V2_CAPACITY", "v2_capacity", "number"],
+      ["TOTAL_MACHINES", "total_machines", "number"],
+      ["V2_MACHINES", "v2_machines", "number"],
+      ["V2_MACHINES_12M", "v2_machines_12m", "number"],
+      ["QC_DONE", "qc_done", "boolean"],
+      ["SUBMITTED_AT", "submitted_at", "timestamp_tz"],
+      ["CREATED_AT", "created_at", "timestamp_tz"],
+      ["UPDATED_AT", "updated_at", "timestamp_tz"],
+    ],
+  },
+  vkyc_line: {
+    table: "SRM_VENDOR_KYC_LINE",
+    rpc: "",
+    source: "vendor_kyc_line",
+    order: "id",
+    replace: true,
+    envelope: null,
+    page: 1000,
+    base: {},
+    cols: [
+      ["LINE_ID", "id", "varchar"],
+      ["KYC_ID", "kyc_id", "varchar"],
+      ["VENDOR_CODE", "vendor_code", "varchar"],
+      ["SORT", "sort", "number"],
+      ["MAJOR_CATEGORY", "major_category", "varchar"],
+      ["VENDOR_COMMIT_QTY", "vendor_commit_qty", "number"],
+      ["MACHINES_ALLOTTED_V2", "machines_allotted_v2", "number"],
+      ["PLAN_QTY", "plan_qty", "json"],
+      ["PLAN_MACH", "plan_mach", "json"],
+      ["SUBDIV_APPROVED_AT", "subdiv_approved_at", "timestamp_tz"],
+      ["UPDATED_AT", "updated_at", "timestamp_tz"],
+    ],
+  },
 };
 
 // A call that asks for the key lane also runs these (so an existing cron job drives them).
-const COMPANIONS: Record<string, string[]> = { pp: ["appt", "appt_vendors", "appt_people", "appt_mtg", "sampling"] };
+const COMPANIONS: Record<string, string[]> = { pp: ["appt", "appt_vendors", "appt_people", "appt_mtg", "sampling", "vkyc", "vkyc_line"] };
 
 async function runSf(
   statement: string,

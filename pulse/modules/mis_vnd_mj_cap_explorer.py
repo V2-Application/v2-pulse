@@ -1,16 +1,16 @@
 """VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE as an MIS Excel grid (30-Dec-2026: "REQUIRE REPORT IN PULSE IN NEW
 FOLDER VENDOR MANAGEMENT IN T&A, same format" - the team's Excel VENDOR WISE MAJ CAT WISE REPORT.xlsx): /mis/vnd-mj-cap, in
 the T&A - GRC PEND PO WISE grid look. One row per vendor x MAJ CAT (VENDOR CODE, VENDOR NAME, DIV, SUB DIV, MAJ CAT), then a
-band per month - this month and the next 12, headed with the month (Dec-26 ...) - of the Excel's 8 columns:
-V2 CAP, V2 PLAN, V2PO, V2 PO GRC, OTB FOR VEND (= PLAN - PO), CAP VS PLAN %, PL VS PO RAISE %, V2 CAP VS PO RAISE %,
-with the Excel's yellow column between months (grid and Excel download).
+band per month - this month and the next 11 (the DFS bands CM .. CM+11), headed with the month (DEC-26 ...) - of the Excel's 8
+columns: V2 CAP, V2 PLAN, V2PO, V2 PO GRC, OTB FOR VEND, CAP VS PLAN %, PL VS PO RAISE %, V2 CAP VS PO RAISE %, with the Excel's
+yellow column between months (grid and Excel download).
 
-DATA: V2RETAIL.PULSE.V_VND_MJ_CAP_PLAN_PO (snowflake/vendor-mgmt/vnd_mj_cap_plan_po.sql, 09:15 and 15:15 IST). Sources chosen by
-the user: V2 CAP = SAP ZVEND_CAPACITY monthly capacity (per vendor, the same every month); V2 PLAN = the PR budget
-(GOLD.PRPO_OTB) split across vendors by their share of the MAJ CAT's PO qty; V2PO = 51-series PO qty by delivery month;
-V2 PO GRC = GRC qty by posting month.
-V2 CAP on a row of one vendor is that vendor's capacity; on a row adding several vendors (SUB TOTAL / TOTAL / tree) each vendor
-counts once (its capacity spread over its MAJ CATs by PO share), so capacity is never added up per MAJ CAT.
+DATA (v2, 30-Dec-2026, the user's rules): V2RETAIL.PULSE.V_VND_MJ_CAP_PLAN_PO (snowflake/vendor-mgmt/vnd_mj_cap_plan_po.sql,
+09:15 and 15:15 IST). Rows = the SRM vendor KYC lines (vendor x MAJ CAT assigned; vendor code / name from SRM); DIV / SUB DIV from
+ZMC_MASTER by MAJ CAT. V2 CAP = the KYC line's monthly V2 qty (Jan..Dec 2027); V2 PLAN = DFS vendor-wise INT PR qty
+(SILVER.VW_VAR_PO_PR_PO_MJ_VND); V2PO = DFS PO raised qty of the month; V2 PO GRC = V2PO - V2 PLAN; OTB FOR VEND = V2 PLAN - V2PO;
+CAP VS PLAN % = PLAN / CAP, PL VS PO RAISE % = PO / PLAN, V2 CAP VS PO RAISE % = PO / CAP (x 100).
+Capacity is per vendor x MAJ CAT, so TOTAL / SUB TOTAL rows add it up.
 ACCESS: like the other T&A MIS grids.
 """
 import collections
@@ -21,13 +21,12 @@ from .mis_explorer_engine import Explorer, make_reader
 
 SCH = "V2RETAIL.PULSE"
 T_DATA = f"{SCH}.V_VND_MJ_CAP_PLAN_PO"
-N_MONTHS = 13
+N_MONTHS = 12   # DFS bands CM .. CM+11
 
 _read, _connect = make_reader("mis-vnd-mj-cap")
 _META = {"at": 0.0, "val": None, "m0": None}
 
 B_VND = "VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE"
-CAP = "IFF(COUNT(DISTINCT VND_CD) = 1, MAX(CAP_VND), SUM(CAP_SH))"   # each vendor once on a row of several vendors
 
 
 def _mm(i):
@@ -37,24 +36,24 @@ def _mm(i):
 def _month_cols(i):
     """The Excel's 8 columns of month i (0 = this month)."""
     m = _mm(i)
-    plan, po, grc = f"SUM({m}_PLAN)", f"SUM({m}_PO)", f"SUM({m}_GRC)"
+    cap, plan, po = f"SUM({m}_CAP)", f"SUM({m}_PLAN)", f"SUM({m}_PO)"
     return [
-        (f"m_cap_{i:02d}", "V2 CAP", "q", CAP),
+        (f"m_cap_{i:02d}", "V2 CAP", "q", cap),
         (f"m_plan_{i:02d}", "V2 PLAN", "q", f"ROUND({plan}, 0)"),
         (f"m_po_{i:02d}", "V2PO", "q", po),
-        (f"m_grc_{i:02d}", "V2 PO GRC", "q", grc),
-        (f"m_otb_{i:02d}", "OTB FOR VEND", "q", f"ROUND(COALESCE({plan}, 0) - COALESCE({po}, 0), 0)"),
-        (f"m_cvp_{i:02d}", "CAP VS PLAN %", "p", f"100 * {plan} / NULLIF({CAP}, 0)"),
+        (f"m_grc_{i:02d}", "V2 PO GRC", "q", f"ROUND(COALESCE({po}, 0) - COALESCE({plan}, 0), 0)"),    # V2PO - V2 PLAN (user's rule)
+        (f"m_otb_{i:02d}", "OTB FOR VEND", "q", f"ROUND(COALESCE({plan}, 0) - COALESCE({po}, 0), 0)"),  # V2 PLAN - V2PO
+        (f"m_cvp_{i:02d}", "CAP VS PLAN %", "p", f"100 * {plan} / NULLIF({cap}, 0)"),
         (f"m_pvp_{i:02d}", "PL VS PO RAISE %", "p", f"100 * {po} / NULLIF({plan}, 0)"),
-        (f"m_cvpo_{i:02d}", "V2 CAP VS PO RAISE %", "p", f"100 * {po} / NULLIF({CAP}, 0)"),
+        (f"m_cvpo_{i:02d}", "V2 CAP VS PO RAISE %", "p", f"100 * {po} / NULLIF({cap}, 0)"),
     ]
 
 
 MONTHS = [_month_cols(i) for i in range(N_MONTHS)]
 SN = ("x_sn", "S.NO.", "q", "IFF(COUNT(*) = 1, MIN(S_NO), NULL)")   # the row's serial (vendor, then MAJ CAT)
 DIMS = [("VND_CD", "VENDOR CODE"), ("VND_NM", "VENDOR NAME"), ("DIVISION", "DIV"), ("SUB_DIV", "SUB DIV"), ("MAJ_CAT", "MAJ CAT")]
-BASE_COLS = sorted({"VND_CD", "VND_NM", "DIVISION", "SUB_DIV", "MAJ_CAT", "LINE_KEY", "S_NO", "CAP_VND", "CAP_SH", "LAST_REFRESHED"}
-                   | {f"{_mm(i)}_{k}" for i in range(N_MONTHS) for k in ("PLAN", "PO", "GRC")})
+BASE_COLS = sorted({"VND_CD", "VND_NM", "DIVISION", "SUB_DIV", "MAJ_CAT", "LINE_KEY", "S_NO", "KYC_STATUS", "IN_DFS", "LAST_REFRESHED"}
+                   | {f"{_mm(i)}_{k}" for i in range(N_MONTHS) for k in ("CAP", "PLAN", "PO")})
 LEVELS = collections.OrderedDict([
     ("VND", ("VENDOR", "VND_CD", "VND_NM")), ("DIV", ("DIV", "DIVISION", None)), ("SUB_DIV", ("SUB DIV", "SUB_DIV", None)),
     ("MAJ_CAT", ("MAJ CAT", "MAJ_CAT", None))])
@@ -81,8 +80,8 @@ def _catalogue():
 def _meta(refresh=False):
     if not refresh and _META["val"] is not None and time.time() - _META["at"] < 300:
         return _META["val"]
-    _n, rows = _read(f"SELECT MAX(LAST_REFRESHED), COUNT(*), MAX(M0), COUNT(DISTINCT VND_CD) FROM {T_DATA}")
-    ref, n, m0, nv = rows[0] if rows else (None, 0, None, 0)
+    _n, rows = _read(f"SELECT MAX(LAST_REFRESHED), COUNT(*), MAX(M0), COUNT(DISTINCT VND_CD), COUNT_IF(IN_DFS = 'Y') FROM {T_DATA}")
+    ref, n, m0, nv, nd = rows[0] if rows else (None, 0, None, 0, 0)
     if m0:
         _META["m0"] = m0 if isinstance(m0, datetime.date) else datetime.date.fromisoformat(str(m0)[:10])
     ref = str(ref or "")[:16]
@@ -91,23 +90,23 @@ def _meta(refresh=False):
         ready = {"run_id": ref, "as_of": ref[:10], "status": "OK", "started_at": None, "finished_at": ref, "rows": int(n),
                  "requested_by": None, "build_id": f"{ref}:{int(n)}"}
     val = {"ready": ready, "latest": ready, "history": [ready] if ready else [], "cat": _catalogue() if ready else None,
-           "notices": [f"{int(nv or 0):,} vendors x MAJ CAT, {_month_label(0)} to {_month_label(N_MONTHS - 1)}. V2 CAP = SAP vendor capacity "
-                       f"(ZVEND_CAPACITY, per vendor per month; each vendor counted once on TOTAL / SUB TOTAL rows). V2 PLAN = PR budget "
-                       f"of the MAJ CAT split by the vendor's share of its 51-series PO qty (last 12 months + these 13). V2PO = 51-series "
-                       f"PO qty by delivery month. V2 PO GRC = GRC qty by posting month. OTB = PLAN - PO. Updated {ref} (09:15 and 15:15 IST)."] if n else []}
+           "notices": [f"{int(nv or 0):,} SRM vendors, {int(n):,} vendor x MAJ CAT lines (SRM vendor KYC), {_month_label(0)} to "
+                       f"{_month_label(N_MONTHS - 1)}; {int(nd or 0):,} lines have a DFS plan / PO row. V2 CAP = KYC monthly V2 qty "
+                       f"(Jan-Dec 2027 only). V2 PLAN = DFS vendor-wise INT PR qty. V2PO = DFS PO raised qty. V2 PO GRC = V2PO - V2 PLAN. "
+                       f"OTB FOR VEND = V2 PLAN - V2PO. Updated {ref} (09:15 and 15:15 IST)."] if n else []}
     _META.update(at=time.time(), val=val)
     return val
 
 
 EXP = Explorer(
     key="vndmjcap", prefix="/api/v1/mis/vnd-mj-cap", name="Vendor wise MAJ CAT wise capacity vs plan vs PO", read=_read, connect=_connect,
-    meta=_meta, source=lambda ready: T_DATA, source_label="PULSE.V_VND_MJ_CAP_PLAN_PO (SAP + PR budget, 09:15 / 15:15 IST)",
+    meta=_meta, source=lambda ready: T_DATA, source_label="PULSE.V_VND_MJ_CAP_PLAN_PO (SRM KYC + DFS vendor plan / PO, 09:15 / 15:15 IST)",
     levels=LEVELS,
     presets={"store": ["VND", "MAJ_CAT"], "product": ["DIV", "SUB_DIV", "MAJ_CAT"]},
     cfg_table=f"{SCH}.VND_MJ_CAP_EXP_CONFIG",   # made by the engine on an admin's first save
     default_cols=[SN[0]] + [c for cols in MONTHS for c, _l, _f, _s in cols],
-    tile_sql={"T_VND": "COUNT(DISTINCT VND_CD)", "T_ROWS": "COUNT(*)", "T_CAP": "SUM(CAP_SH)",
-              "T_PLAN": "SUM(M00_PLAN)", "T_PO": "SUM(M00_PO)", "T_GRC": "SUM(M00_GRC)"},
+    tile_sql={"T_VND": "COUNT(DISTINCT VND_CD)", "T_ROWS": "COUNT(*)", "T_CAP": "SUM(M01_CAP)",
+              "T_PLAN": "SUM(M00_PLAN)", "T_PO": "SUM(M00_PO)", "T_GRC": "SUM(COALESCE(M00_PO, 0) - COALESCE(M00_PLAN, 0))"},
     grain=["LINE_KEY"],
     first_dims=DIMS,
     unique_grain=True,

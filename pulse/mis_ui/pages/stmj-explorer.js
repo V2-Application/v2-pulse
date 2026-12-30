@@ -9219,7 +9219,7 @@
 
   // ── VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE (30-Dec-2026: "REQUIRE REPORT IN PULSE IN NEW FOLDER VENDOR MANAGEMENT
   // IN T&A, same format" - VENDOR WISE MAJ CAT WISE REPORT.xlsx). Server pulse/modules/mis_vnd_mj_cap_explorer.py over
-  // PULSE.V_VND_MJ_CAP_PLAN_PO. One row per vendor x MAJ CAT, a band per month (this month + 12, headed DEC-26 ... in yellow as
+  // PULSE.V_VND_MJ_CAP_PLAN_PO (v2: SRM KYC lines x DFS vendor plan / PO). One row per vendor x MAJ CAT, a band per month (this month + 11, headed DEC-26 ... in yellow as
   // the Excel) of V2 CAP, V2 PLAN, V2PO, V2 PO GRC, OTB FOR VEND and the three %; the Excel's yellow column between months, in the
   // grid and in the Excel download. Opens as the flat list in S.NO. order (vendor, then MAJ CAT).
   (function () {
@@ -9227,7 +9227,7 @@
       text: "html[data-vndmj] table.sx th.sx-ydiv,html[data-vndmj] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" }));
     if (/^\/mis\/vnd-mj-cap/.test(location.pathname)) document.documentElement.setAttribute("data-vndmj", "1");
     var DIVS = [];
-    for (var i = 1; i < 13; i++) DIVS.push("m_cap_" + (i < 10 ? "0" : "") + i);
+    for (var i = 1; i < 12; i++) DIVS.push("m_cap_" + (i < 10 ? "0" : "") + i);
     var P = Object.assign({}, SHARED, {
       api: "/api/v1/mis/vnd-mj-cap", short: "Vendor cap vs plan vs PO", frozen0: "_d_VND_CD",
       dimNames: { VND_CD: "VENDOR CODE", VND_NM: "VENDOR NAME", DIVISION: "DIV", SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT" },
@@ -9236,7 +9236,7 @@
       storeH: ["COMPANY", "VND", "MAJ_CAT"], storeAttrH: [],
       prodH: ["DIV", "SUB_DIV", "MAJ_CAT"], attrH: [],
       storePill: "Vendor", prodPill: "MAJ CAT", wideDims: ["VND_NM"],
-      sub: "Vendor x MAJ CAT, this month and the next 12: V2 CAP (SAP vendor capacity), V2 PLAN (PR budget split by the vendor's PO share), V2PO (51-series PO qty by delivery month), V2 PO GRC (GRC qty by posting month), OTB FOR VEND = PLAN - PO, and CAP VS PLAN %, PL VS PO RAISE %, V2 CAP VS PO RAISE %.",
+      sub: "SRM vendor x MAJ CAT (vendor KYC), this month and the next 11: V2 CAP (KYC monthly V2 qty), V2 PLAN (DFS vendor-wise INT PR), V2PO (DFS PO raised qty), V2 PO GRC = V2PO - V2 PLAN, OTB FOR VEND = V2 PLAN - V2PO, and CAP VS PLAN %, PL VS PO RAISE %, V2 CAP VS PO RAISE %.",
       grain: "vendor x MAJ CAT", allName: "all vendors", rowLabel: "rows",
       quickF: ["VND", "DIV", "SUB_DIV", "MAJ_CAT"],
       qtyUnit: false, qtyIds: [],
@@ -9248,12 +9248,12 @@
       tileKeys: ["As of", "Vendors", "V2 CAP", "This month PLAN", "This month PO", "This month GRC"],
       tiles: function (v, ready) {
         var n = function (x) { return M.fmt(Number(x || 0), "int"); };
-        return [asOfTile(ready, "SAP + PR budget, 09:15 / 15:15 IST"),
+        return [asOfTile(ready, "SRM KYC + DFS, 09:15 / 15:15 IST"),
           { k: "Vendors", v: n(v.T_VND), s: n(v.T_ROWS) + " vendor x MAJ CAT rows" },
-          { k: "V2 CAP", v: n(v.T_CAP), s: "pcs / month, SAP vendor capacity" },
-          { k: "This month PLAN", v: n(v.T_PLAN), s: "PR budget, pcs" },
-          { k: "This month PO", v: n(v.T_PO), s: "51-series PO qty, pcs" },
-          { k: "This month GRC", v: n(v.T_GRC), s: "GRC qty, pcs" }];
+          { k: "V2 CAP", v: n(v.T_CAP), s: "pcs, next month, SRM KYC" },
+          { k: "This month PLAN", v: n(v.T_PLAN), s: "DFS INT PR, pcs" },
+          { k: "This month PO", v: n(v.T_PO), s: "DFS PO raised, pcs" },
+          { k: "This month GRC", v: n(v.T_GRC), s: "V2PO - V2 PLAN, pcs" }];
       },
       init: function (st, LV) {
         st.view = "detail"; st.gmode = "filter"; st.levels = [];
@@ -9262,7 +9262,7 @@
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.xlTitle = "VENDOR-WISE-MAJ-CAT-WISE-CAPACITY-VS-PLAN-VS-PO-RAISE-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "vndmjcap1.state"; } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "vndmjcap2.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE"; } });
     Object.defineProperty(P, "stem", { get: function () { return "VENDOR_WISE_MAJ_CAT_WISE_CAP_VS_PLAN_VS_PO"; } });
     register("vnd-mj-cap", P);
@@ -10368,6 +10368,11 @@
     // 30-Dec-2026: + the portal's Genset Service Tracker (Admin > DG > MASTER > 1.5 DG MASTER), one row per genset, all its columns
     TITLES["dgsv-tracker"] = "GENSET SERVICE TRACKER-PAN INDIA - SERVICE DASHBOARD";
     ["LAST_SERVICE_DATE", "CUR_READING_DATE", "AUTO_SERVICE_DATE", "BUDGET_SERVICE_DATE", "ACTUAL_SERVICE_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    // 30-Dec-2026: + the 5 BD checklist masters of the portal's Checklist Master (BD > SUB DEPT > MASTER, bd_gap_formats.py CKADV..CKHUB)
+    TITLES["ckadv-pending"] = "ADVANCE RENT MASTER - ADVANCE RENT"; TITLES["ckadv-done"] = "ADVANCE RENT MASTER - DONE";
+    TITLES["ckrfp-master"] = "RENT FREE PERIOD MASTER - RENT FREE MASTER"; TITLES["ckcls-master"] = "STORE CLOSER MASTER - DETAIL";
+    TITLES["ckdsl-master"] = "DIESEL COST MASTER - DIESEL REPORT"; TITLES["ckhub-master"] = "HUB MASTER - HUB MASTER";
+    ["ADV_05", "ADV_09", "RFP_05", "RFP_07", "RFP_08", "CLS_04", "CLS_05", "DSL_06", "DSL_11", "HUB_07"].forEach(function (k) { DATES[k] = xlDate; });
     function gk() { var k = String(M.qs("rpt") || "").toLowerCase(); return TITLES[k] ? k : "b01-pending"; }
     var sumry = /-summary$/.test(gk());
     var adm = /^(acnw|eq\d\d)-/.test(gk());   // Admin: Karma issues, the admin in place of the RM
@@ -10392,7 +10397,14 @@
       short: "Genset", sub: "Service dashboard of the routing portal's Genset Service Tracker, every column. No Excel data.", searchPh: "Jump to manager, territory, store, alert…",
       storePill: "Store", prodPill: "Alert", presetLabels: { store: "MANAGER › ALERT", product: "MANAGER" }, rowLabel: "gensets", grain: "genset", stem: "GENSET_SERVICE_TRACKER",
       tiles: function (v, ready) { return [asOfTile(ready, "Routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: "gensets" }]; },
-      noTotRe: /^m_(kva|last_meter|last_run_hours|cur_meter|run_hours|days_since|avg_hours|budget_hours|budget_days|hours_left|days_left|weeks_left|delay_days)$/ });
+      noTotRe: /^m_(kva|last_meter|last_run_hours|cur_meter|run_hours|days_since|avg_hours|budget_hours|budget_days|hours_left|days_left|weeks_left|delay_days)$/,
+      // 30-Dec-2026: the report's tiles / slicers (DG DASHBOARD tiles) filter this grid - report dim -> grid level
+      extFilters: { svc_status: "SVC", next_due: "DUE", two_dg: "TWODG", rm: "RM", territory: "STATE", alert: "STATUS", site: "SITE" } });
+    if (/^ck[a-z]{3}-/.test(gk())) Object.assign(Q, {
+      short: "BD Master", sub: "Checklist Master of the routing portal: the checklist rows, then the old stores of the 09-MASTER Excel files tagged (OLD STORE), with the master editor's cell edits.",
+      searchPh: "Jump to RM, state, site…", prodPill: "Row", presetLabels: { store: "RM › ROW", product: "RM" }, rowLabel: "sites", grain: "site",
+      tiles: function (v, ready) { return [asOfTile(ready, "Routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: "sites" }]; },
+      noTotRe: /^m_(sno|adv_07|adv_14|adv_16|rfp_06|rfp_09|rfp_11|dsl_08|dsl_12|dsl_14|dsl_16|hub_10)$/ });
     register("bd-gap", Q);
   })();
 

@@ -171,6 +171,32 @@
     });
     fit(card, f); inside(f);
   }
+  // 30-Dec-2026: GENSET SERVICE TRACKER-PAN INDIA - the report's tiles (DG DASHBOARD tiles; a click ticks a slicer, pulse-kpiclick.js) and
+  // slicers filter the Excel grid: the report's own filters on its dataset are sent into the frame (the grid's P.extFilters)
+  var DGSV = "846603a6-b505-594f-bae0-18d3c350cd8f", DGSV_DS = "adm_genset_tracker2", DGSV_F = [],
+    DGSV_DIMS = { svc_status: 1, next_due: 1, two_dg: 1, rm: 1, territory: 1, alert: 1, site: 1 };
+  function dgsvSend() {
+    if (rid() !== DGSV) return;
+    var f = document.querySelector("iframe.bdr-frame");
+    if (f && f.contentWindow) try { f.contentWindow.postMessage({ type: "sx-extf", filters: DGSV_F }, location.origin); } catch (e) { /* frame gone */ }
+  }
+  window.addEventListener("message", function (ev) {
+    if (ev.origin === location.origin && ev.data && ev.data.type === "sx-extf-ready" && /dgsv-tracker/.test(String(ev.data.api || ""))) dgsvSend();
+  });
+  var _fetch = window.fetch;
+  window.fetch = function (input, init) {
+    try {
+      var url = typeof input === "string" ? input : (input && input.url) || "";
+      if (rid() === DGSV && /\/bi\/query(\?|$)/.test(url) && init && typeof init.body === "string" && init.body.indexOf(DGSV_DS) >= 0) {
+        var req = JSON.parse(init.body);
+        if (req.dataset === DGSV_DS) {
+          var ef = (req.filters || []).filter(function (x) { return DGSV_DIMS[x.dim] && x.op === "in"; });
+          if (JSON.stringify(ef) !== JSON.stringify(DGSV_F)) { DGSV_F = ef; setTimeout(dgsvSend, 0); }
+        }
+      }
+    } catch (e) { /* not a report query */ }
+    return _fetch.apply(this, arguments);
+  };
   new MutationObserver(function () { if (on()) later(); }).observe(document.body, { childList: true, subtree: true });
   window.addEventListener("resize", later);
   later();
