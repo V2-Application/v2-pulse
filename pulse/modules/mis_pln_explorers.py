@@ -2742,6 +2742,65 @@ for _c in ("pln-roll-lysp", "pln-roll-lysp-1l"):
     fast.attach(EXPLORERS[_c], f"{SCH}.PLN_ROLLING_LYSP", VIEWS["roll-lysp"]["view"])
 
 
+# SEG OP PR · THE OPTIONS BEHIND AN OTB (30-Dec-2026, user: a click on OTB opens the options dialog of DFS OPTION PRPO > SUMMARY,
+# always from the latest DFS session). GET /api/v1/mis/pln-x/pln-oppr-seg/otb-opts?maj=&seg=&month=MAY-2027&kind=all|tobe|tagged|untagged.
+# Read only: the newest session of AKS_GOLD.OPT_PRPO_SESSION with a MAIN row (written last, so the session is complete) - the rule
+# of VW_OPT_PRPO_SUMMARY_SEG, so the dialog adds up to the clicked row. A MAJ row holds one maj-cat's JSON (long ones cut in PARTs);
+# rows[i] = [[RNG_SEG, TTL_OPT, OPT, MONTH_ID, PUR, LM_OTB, REV_PUR, TAGGED, N_GEN, OTB, STATUS, N_AVAIL], [[level, GEN-CLR, PO
+# month, qty], ...]] - DFS's positions (planning-service optPrPo.js, db-scripts/633), the view reads the same ones.
+from fastapi import Depends as _Dep, HTTPException as _HE  # noqa: E402
+
+from ..iam.context import Ctx as _Ctx  # noqa: E402
+from ..web import require as _req  # noqa: E402
+
+_OPS_OPTS_SQL = """WITH last_s AS (
+  SELECT SESSION_ID, PARSE_JSON(PAYLOAD) AS P FROM V2RETAIL.AKS_GOLD.OPT_PRPO_SESSION WHERE KIND = 'MAIN'
+ QUALIFY ROW_NUMBER() OVER (ORDER BY SESSION_ID DESC) = 1
+), js AS (
+  SELECT l.SESSION_ID, l.P:name::VARCHAR AS SESSION_NAME, l.P:takenAt::VARCHAR AS EXECUTED_AT,
+         PARSE_JSON(LISTAGG(s.PAYLOAD, '') WITHIN GROUP (ORDER BY s.PART)) AS J
+    FROM last_s l LEFT JOIN V2RETAIL.AKS_GOLD.OPT_PRPO_SESSION s ON s.SESSION_ID = l.SESSION_ID AND s.KIND = 'MAJ' AND s.MJ = %s
+   GROUP BY 1, 2, 3
+), opt AS (
+  SELECT f.VALUE[0] AS O, f.VALUE[1] AS TAGS FROM js, LATERAL FLATTEN(INPUT => js.J:rows) f
+   WHERE f.VALUE[0][0]::VARCHAR = %s AND f.VALUE[0][3]::NUMBER = %s
+), ln AS (
+  SELECT o.O[2]::VARCHAR AS OPT, o.O[4]::NUMBER AS PUR, o.O[5]::NUMBER AS LM_OTB, o.O[6]::NUMBER AS REV_PUR, o.O[7]::NUMBER AS TAGGED,
+         o.O[8]::NUMBER AS N_GEN, o.O[9]::NUMBER AS OTB, o.O[10]::VARCHAR AS STATUS,
+         t.VALUE[0]::NUMBER AS LVL, t.VALUE[1]::VARCHAR AS GEN_CLR, t.VALUE[2]::VARCHAR AS PO_MONTH, t.VALUE[3]::NUMBER AS QTY
+    FROM opt o, LATERAL FLATTEN(INPUT => o.TAGS, OUTER => TRUE) t
+)
+SELECT js.SESSION_ID, js.SESSION_NAME, js.EXECUTED_AT, ln.* FROM js LEFT JOIN ln ON TRUE
+ ORDER BY ln.OPT, ln.LVL, ln.QTY DESC"""
+_OPS_TOT = ("PUR", "LM_OTB", "REV_PUR", "TAGGED", "OTB")
+_OPS_KIND = {"all": lambda o: True, "tobe": lambda o: o["REV_PUR"] > 0, "tagged": lambda o: o["N_GEN"] > 0,
+             "untagged": lambda o: o["REV_PUR"] > 0 and not o["N_GEN"]}   # as the view's OPT_TO_BE_TAG / OPT_TAGGED / OPT_UNTAGGED
+_MON3 = ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+
+
+@EXPLORERS["pln-oppr-seg"].router.get("/otb-opts")
+def oppr_seg_otb_opts(maj: str = "", seg: str = "", month: str = "", kind: str = "all", ctx: _Ctx = _Dep(_req("mis.view"))):
+    m = re.fullmatch(r"([A-Z]{3})-(\d{4})", month.strip().upper(), re.ASCII)
+    if not maj or not seg or not m or m[1] not in _MON3:
+        raise _HE(400, "A maj-cat, a range segment and a month (MON-YYYY) are needed.")
+    if kind not in _OPS_KIND:
+        raise _HE(400, "kind must be one of: " + ", ".join(_OPS_KIND) + ".")
+    names, rows = _read(_OPS_OPTS_SQL, [maj, seg, int(m[2]) * 100 + _MON3.index(m[1]) + 1])
+    n = lambda v: int(v or 0)  # noqa: E731
+    opts, session = {}, None
+    for r in (dict(zip(names, x)) for x in rows):
+        session = session or {"id": r["SESSION_ID"], "name": r["SESSION_NAME"], "executed_at": r["EXECUTED_AT"]}
+        if r["OPT"] is None:   # the session has nothing for this maj-cat x segment x month
+            continue
+        o = opts.setdefault(r["OPT"], dict({"OPT": r["OPT"], "N_GEN": n(r["N_GEN"]), "STATUS": r["STATUS"], "tags": []},
+                                           **{k: n(r[k]) for k in _OPS_TOT}))
+        if r["GEN_CLR"] is not None:
+            o["tags"].append({"LEVEL": f"L{n(r['LVL'])}", "GEN_CLR": r["GEN_CLR"], "PO_MONTH": r["PO_MONTH"], "QTY": n(r["QTY"])})
+    out = [o for o in opts.values() if _OPS_KIND[kind](o)]
+    return {"session": session, "maj": maj, "seg": seg, "month": m[0], "kind": kind, "options": len(out),
+            "gen_clrs": sum(o["N_GEN"] for o in out), "totals": {k: sum(o[k] for o in out) for k in _OPS_TOT}, "rows": out}
+
+
 def routers():
     return [e.router for e in EXPLORERS.values()]
 
