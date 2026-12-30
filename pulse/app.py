@@ -188,6 +188,8 @@ app.include_router(ebidta.router)   # EBIDTA (Retail Ops > HO > EBIDTA): SAP ACD
 app.include_router(gdg.router)   # GROWTH & DE-GROWTH (Retail Ops > HO > DE GROWTH STORES), live from RXL (/api/v1/growth-degrowth)
 from .modules import vtat
 app.include_router(vtat.router)   # VEHICLE TAT - ONE LINER dashboard (/api/v1/vehicle-tat)
+from .modules import lorryol
+app.include_router(lorryol.router)   # LORRY RUNNING KM - ONE LINER dashboard (/api/v1/lorry-running-km)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
 app.include_router(pkit.router)   # PAN INDIA KARMA ISSUE TRACKER, Retail Support > ISSUE TRACKER (/api/v1/pan-india-karma-issue-tracker)
 app.include_router(itrk.router)   # RETAIL INTERVIEW TRACKER, Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW (/api/v1/retail-interview-tracker)
@@ -953,6 +955,17 @@ def vtat_page():
 @app.get("/vehicle-tat-oneliner/app.js", include_in_schema=False)
 def vtat_js():
     return FileResponse(os.path.join(os.path.dirname(__file__), "vtat", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# LORRY RUNNING KM - ONE LINER (30-Dec-2026): cards, charts, vehicle and date-wise tables; its data from /api/v1/lorry-running-km/days (lorryol.py).
+@app.get("/lorry-running-km-oneliner", include_in_schema=False)
+def lorryol_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "lorryol", "index.html"))
+
+
+@app.get("/lorry-running-km-oneliner/app.js", include_in_schema=False)
+def lorryol_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "lorryol", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # MR-ST-MJ-FA-STK-REPORT (Planning > FA): the workbook's tabs + its one-liner dashboard, data from /api/v1/fa-stk-report (fastk.py).

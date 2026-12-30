@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LORRY RUNNING KM - One liner · V2Pulse</title>
+<link rel="stylesheet" href="/rsmp/oneliner.css">
+<style>
+  /* LORRY RUNNING KM - ONE LINER (30-Dec-2026): the house one-liner look (rsmp/oneliner.css); only what this page adds is here */
+  button.ol-card { font:inherit; color:inherit; text-align:left; cursor:pointer }
+  button.ol-card:hover { border-color:#b9c3d3; border-left-color:#2453d3 }
+  button.ol-card[aria-pressed="true"], .band[aria-pressed="true"] { box-shadow:0 0 0 2px #2453d3 }
+  .ol-card.bad { border-left-color:#dc3c3d } .ol-card.bad .v { color:#b42318 }
+  .ol-card.good { border-left-color:#0aac23 }
+  .ol-chip input { border:0; background:transparent; font:inherit; font-weight:600; color:#121826; max-width:150px }
+  .ol-chip input:focus-visible { outline:2px solid #2453d3; outline-offset:2px }
+  .ol-box { margin-bottom:16px } .ol-box .ol-tw { max-height:460px }
+  .ol-t td button { border:0; background:transparent; font:inherit; color:#2453d3; cursor:pointer; padding:0; font-weight:600 }
+  .ol-t tr.cur td { background:#eef3ff }
+  .day { flex:1; display:flex; flex-direction:column; justify-content:flex-end; height:100%; min-width:0; border:0; background:transparent; padding:0; cursor:pointer }
+  .day span { display:block; min-height:2px; border-radius:4px 4px 0 0; background:#9dbdf2 } .day.on span { background:#2453d3 }
+  .day:hover span { filter:brightness(.88) } .day:focus-visible, .band:focus-visible { outline:2px solid #2453d3; outline-offset:1px }
+  .band { width:100%; border:0; background:transparent; font:inherit; text-align:left; cursor:pointer; border-radius:6px }
+  .band:disabled { cursor:default }
+  .tabs { display:flex; gap:8px; margin:14px 0 12px }
+  .tabs button { border:1px solid #dfe4ec; background:#fff; color:#121826; border-radius:8px; padding:7px 16px; font:inherit; font-weight:600; cursor:pointer }
+  .tabs button[aria-pressed="true"] { background:#2453d3; border-color:#2453d3; color:#fff }
+  .tabs button:focus-visible { outline:2px solid #2453d3; outline-offset:2px }
+  .ol-t th { padding-right:8px } .ol-t th .fn { margin-left:6px; padding:3px 4px; border-radius:5px; color:#8a94a6; vertical-align:-1px; line-height:0 }
+  .ol-t th .fn:hover { background:#dfe6f2; color:#2453d3 } .ol-t th .fn.on { background:#2453d3; color:#fff } .ol-t th .fn:focus-visible { outline:2px solid #2453d3 }
+  .fc { border:1px solid #2453d3; background:#eef3ff; color:#121826; border-radius:14px; padding:2px 10px; font:inherit; font-size:12px; cursor:pointer }
+  .fp { position:fixed; z-index:50; width:270px; background:#fff; border:1px solid #c9d3e3; border-radius:10px; box-shadow:0 12px 34px rgba(15,23,42,.18); padding:10px 12px; font-size:13px }
+  .fp .ph { display:flex; align-items:center; gap:4px; margin-bottom:8px } .fp .ph b { flex:1 }
+  .fp .ps, .fp .pn input { width:100%; box-sizing:border-box; border:1px solid #c9d3e3; border-radius:7px; padding:6px 8px; font:inherit }
+  .fp .ps { margin-bottom:6px } .fp .pn { display:grid; grid-template-columns:1fr 1fr; gap:10px } .fp .pn label { color:#5c6778; font-size:12px }
+  .fp .pl { max-height:240px; overflow:auto } .fp .pl label { display:flex; gap:8px; align-items:center; padding:4px 2px; cursor:pointer } .fp .pl label[hidden] { display:none }
+  .fp .pl span { flex:1 } .fp .pl i { font-style:normal; color:#5c6778; font-variant-numeric:tabular-nums }
+</style>
+</head>
+<body class="ol">
+<main class="ol-main">
+  <div class="ol-crumb"><a href="/reports">Reports</a><span>›</span>SCM<span>›</span>FLEET MANAGEMENT<span>›</span><b>LORRY RUNNING KM</b></div>
+  <div class="ol-head"><div><h1 id="h1">LORRY RUNNING KM - One liner</h1><div class="ol-sub" id="sub">Loading…</div></div>
+    <div class="ol-acts"><button type="button" class="ol-btn" id="copy">Copy link</button></div></div>
+  <nav class="dt-sw" aria-label="Dashboard or report"><a href="#" aria-current="page" id="toDash">Dashboard</a><a href="/masters/view/scm-lorry-running-km-dc-hub" id="toRep">Report</a></nav>
+  <div class="tabs" id="tabs" role="group" aria-label="Route"></div>
+  <div class="ol-bar" id="bar"></div>
+  <div class="ol-cards" id="cards"><div class="ol-skel"></div><div class="ol-skel"></div><div class="ol-skel"></div><div class="ol-skel"></div></div>
+  <div id="ol-charts"></div>
+  <div class="ol-box" id="list" hidden></div>
+  <div class="ol-box" id="days" hidden></div>
+</main>
+<div class="ic-tip" id="tip" role="status" hidden></div>
+<script src="/lorry-running-km-oneliner/app.js"></script>
+</body>
+</html>

@@ -19,6 +19,7 @@ import re
 import time
 
 from .mis_explorer_engine import Explorer, make_reader
+from .mis_row_access import only_full as _only_full
 from .mis_tna_routing import micro_routing
 
 SCH = "V2RETAIL.PULSE"
@@ -52,6 +53,10 @@ COLS = ["AS_OF", "DEPT", "SUB_DEPT", "VENDOR_NC", "MACRO_K", "MICRO_K", "MACRO",
         "S_NO", "SSN"]
 
 _read, _connect = make_reader("mis-tna-rtng-explorer")
+
+
+from fastapi import Depends as _DepF   # noqa: E402
+_Full = _DepF(_only_full)   # 30-Dec-2026: own SQL, cannot be limited to a person's stores / products
 
 
 def _measures(cond):
@@ -292,7 +297,7 @@ def _cnt(cond):
     return f"COUNT(DISTINCT IFF({cond}, PO_NUMBER, NULL))"
 
 
-@EXP.router.post("/summary")
+@EXP.router.post("/summary", dependencies=[_Full])
 def summary(req: SummaryReq, ctx: Ctx = Depends(require("mis.view"))):
     m = EXP._ready()
     conds, params = EXP._where([], req.filters or {})
@@ -349,7 +354,7 @@ class CellReq(BaseModel):
     col: str                   # the clicked column id, e.g. M_202701__O_PO or Y__TTL_Q
 
 
-@EXP.router.post("/cell-lines")
+@EXP.router.post("/cell-lines", dependencies=[_Full])
 def cell_lines(req: CellReq, ctx: Ctx = Depends(require("mis.view"))):
     m = EXP._ready()
     mt = _CELL.fullmatch(req.col or "")

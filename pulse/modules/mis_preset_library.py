@@ -5,6 +5,9 @@ change anything, just view the presets as saved").
 A file manager of folders (any depth) holding presets of every MIS explorer (ST-MJ, ST-ARTICLE, Day Trend, Vertical,
 ALL-GRID, PO Variant, T&A, Allocation and every Planning report).
 
+RIGHTS (30-Dec-2026): mis_lib_access.py - rules by role or employee code can hide a folder / preset or give and take each right below;
+without a rule the ownership described next applies.
+
 OWNERSHIP (enforced here, not only on the page): whoever creates a folder owns it. Only the owner renames, moves or
 deletes it, makes sub-folders in it and chooses which presets it holds. Everyone else only browses and opens. A
 sub-folder can only be made inside a folder you own, so a folder and everything under it always has one owner.
@@ -34,6 +37,7 @@ from pydantic import BaseModel, Field
 from ..iam.context import Ctx
 from ..web import require
 from . import mis_explorer_engine as eng
+from . import mis_lib_access as acc
 from .mis_var_explorer import NOW_IST
 
 VIEW = "mis.view"
@@ -230,14 +234,20 @@ def _write(sqls):
             cur.execute(q, p)
     finally:
         conn.close()
+        acc.forget()
 
 
-def _own(folders, fid, emp):
+def _folder(folders, fid):
     f = next((x for x in folders if x["id"] == fid), None)
     if not f:
         raise HTTPException(404, "There is no such folder (someone may have deleted it).")
-    if f["owner"] != emp:
-        raise HTTPException(403, f"Only {f['owner_name']} ({f['owner']}) can change the folder “{f['name']}” - it is view only for you.")
+    return f
+
+
+def _need(ctx, folders, key, fid, item=None):
+    """The folder, when the caller may do `key` in it (its owner, unless a rule of mis_lib_access says otherwise)."""
+    f = _folder(folders, fid)
+    acc.Access(ctx, folders).need(key, fid, item)
     return f
 
 
@@ -262,10 +272,12 @@ def _subtree(folders, fid):
 
 @router.get("/tree")
 def tree(ctx: Ctx = Depends(require(VIEW))):
-    """Every folder and filed preset. A filed preset that no longer exists is shown only to the folder's owner."""
+    """Every folder and filed preset this person may see, each with what they may do there ("can"; "deny" = the rights they do not
+    have in the opened report). A filed preset that no longer exists is shown only to whoever may take it out."""
     emp, _nm = _who(ctx)
     folders, items = _folders(), _items()
-    owner_of = {f["id"]: f["owner"] for f in folders}
+    a = acc.Access(ctx, folders)
+    seen = a.folder_seen(items)
     try:
         pre = _all_presets()
     except Exception:   # the presets could not be read: show the folders, presets as they were filed
@@ -274,28 +286,33 @@ def tree(ctx: Ctx = Depends(require(VIEW))):
     tabs = _tabs()
     out = []
     for it in items:
-        if it["folder_id"] not in owner_of:
+        fid = it["folder_id"]
+        if fid not in seen or not a.may("view", fid, it["id"]):
             continue
+        tidy = a.may("preset.remove", fid, it["id"])
         p = pre.get((it["api"], it["owner"], it["name"])) if pre is not None else None
         missing = pre is not None and p is None
-        if missing and owner_of[it["folder_id"]] != emp:
+        if missing and not tidy:
             continue
         e = exs.get(it["api"]) or {}
         if e and not e.get("table"):   # 18-Dec-2026: a Snowflake table / view opens on its own page
             e = dict(e, page=e["page"] + "?t=" + it["name"])
         out.append(dict(it, report=(p or e).get("report") or it["api"], page=(p or e).get("page"),
                         owner_name=(p or {}).get("owner_name") or it["owner"], saved_at=(p or {}).get("saved_at") or "",
-                        missing=missing))
+                        missing=missing, can=[k for k in acc.ITEM_RIGHTS if a.may(k, fid, it["id"])],
+                        deny=[k for k in acc.REPORT_RIGHTS if not a.may(k, fid, it["id"])]))
         if it["id"] in tabs:   # 28-Dec-2026: more presets as tabs; one no longer saved shows only to the folder's owner
             tl = _tabs_out(it, tabs[it["id"]], pre, exs)
-            out[-1]["tabs"] = tl if owner_of[it["folder_id"]] == emp else live_tabs(tl)
-    return {"folders": folders, "items": out, "me": emp, "max_depth": MAX_DEPTH}
+            out[-1]["tabs"] = tl if tidy else live_tabs(tl)
+    shown = [dict(f, can=[k for k in acc.FOLDER_RIGHTS if a.may(k, f["id"])], thru=not seen[f["id"]]) for f in folders if f["id"] in seen]
+    return {"folders": shown, "items": out, "me": emp, "max_depth": MAX_DEPTH, "can_top": a.may("folder.create")}
 
 
 @router.get("/presets")
 def presets(refresh: bool = False, ctx: Ctx = Depends(require(VIEW))):
     """Every saved preset of every explorer (to file into a folder): report, owner, name, saved at."""
-    rows = sorted(_all_presets(refresh).values(), key=lambda x: (x["report"].lower(), str(x["owner_name"]).lower(), x["name"].lower()))
+    hid, opens = acc.hidden(ctx), acc.openable(ctx)
+    rows = sorted((p for k, p in _all_presets(refresh).items() if k not in hid and opens(k[0], k[2])), key=lambda x: (x["report"].lower(), str(x["owner_name"]).lower(), x["name"].lower()))
     return {"presets": rows}
 
 
@@ -306,6 +323,8 @@ def preset(api: str, owner: str, name: str, ctx: Ctx = Depends(require(VIEW))):
     e = _explorers().get(api)
     if not e:
         raise HTTPException(404, "That report is not available.")
+    if (api, owner, name) in acc.hidden(ctx, api):
+        raise HTTPException(403, "You do not have access to this preset.")
     if not e["table"]:   # 18-Dec-2026: a Snowflake table / view - no saved state to preview
         return {"name": name, "report": e["title"], "page": e["page"] + "?t=" + name, "owner": owner, "owner_name": "Snowflake",
                 "saved_at": "", "view": "Table (all columns, read only)", "levels": [], "rows_level": [], "filters": {},
@@ -334,12 +353,15 @@ def create_folder(body: FolderIn, ctx: Ctx = Depends(require(VIEW))):
     name = _clean_name(body.name)
     folders = _folders()
     pid = body.parent_id or None
-    if pid:
-        _own(folders, pid, emp)
+    if pid:   # a folder and everything under it has one owner, also when somebody else was given "New folder" there
+        top = _need(ctx, folders, "folder.create", pid)
+        emp, nm = top["owner"], top["owner_name"]
         if _depth(folders, pid) >= MAX_DEPTH:
             raise HTTPException(422, f"Folders go {MAX_DEPTH} levels deep at most.")
+    else:
+        acc.Access(ctx, folders).need("folder.create")
     if any(f["parent_id"] == pid and f["name"].lower() == name.lower() and f["owner"] == emp for f in folders):
-        raise HTTPException(422, f"You already have a folder called “{name}” here.")
+        raise HTTPException(422, f"There already is a folder called “{name}” here.")
     fid = uuid.uuid4().hex
     _write([(f"INSERT INTO {T_FOLDER} (ID, PARENT_ID, NAME, OWNER_EMP, OWNER_NAME, CREATED_AT, UPDATED_AT)"
              f" SELECT %s, %s, %s, %s, %s, {NOW_IST}, {NOW_IST}", (fid, pid, name, emp, nm))])
@@ -348,16 +370,20 @@ def create_folder(body: FolderIn, ctx: Ctx = Depends(require(VIEW))):
 
 @router.put("/folders/{fid}")
 def edit_folder(fid: str, body: FolderEdit, ctx: Ctx = Depends(require(VIEW))):
-    emp, _nm = _who(ctx)
     folders = _folders()
-    f = _own(folders, fid, emp)
+    f = _folder(folders, fid)
     sql = []
     if body.name is not None:
+        _need(ctx, folders, "folder.rename", fid)
         sql.append((f"UPDATE {T_FOLDER} SET NAME = %s, UPDATED_AT = {NOW_IST} WHERE ID = %s", (_clean_name(body.name), fid)))
     if body.move:
+        _need(ctx, folders, "folder.move", fid)
         pid = body.parent_id or None
-        if pid:
-            _own(folders, pid, emp)
+        if not pid:
+            acc.Access(ctx, folders).need("folder.create")
+        else:
+            if _need(ctx, folders, "folder.create", pid)["owner"] != f["owner"]:
+                raise HTTPException(422, "The two folders have different owners - a folder moves only inside its owner's folders.")
             if pid in _subtree(folders, fid):
                 raise HTTPException(422, "A folder cannot go inside itself or one of its own sub-folders.")
             sub_depth = max(_depth(folders, x) for x in _subtree(folders, fid)) - _depth(folders, fid) + 1
@@ -372,28 +398,31 @@ def edit_folder(fid: str, body: FolderEdit, ctx: Ctx = Depends(require(VIEW))):
 @router.delete("/folders/{fid}")
 def delete_folder(fid: str, ctx: Ctx = Depends(require(VIEW))):
     """The folder, its sub-folders and the links in them (the presets themselves stay with their owners)."""
-    emp, _nm = _who(ctx)
     folders = _folders()
-    _own(folders, fid, emp)
+    owner = _need(ctx, folders, "folder.delete", fid)["owner"]
     ids = sorted(_subtree(folders, fid))
-    if any(f["owner"] != emp for f in folders if f["id"] in ids):
+    if any(f["owner"] != owner for f in folders if f["id"] in ids):
         raise HTTPException(403, "Someone else's folder is inside this one - it cannot be deleted.")
+    a, inside = acc.Access(ctx, folders), [i for i in _items() if i["folder_id"] in ids]
+    if not all(a.may("folder.delete", x) and a.may("view", x) for x in ids) or not all(a.may("view", i["folder_id"], i["id"]) for i in inside):
+        raise HTTPException(403, "A folder or preset inside this one is closed to you - it cannot be deleted.")
     ph = ", ".join(["%s"] * len(ids))
     _write([(f"DELETE FROM {T_TAB} WHERE ITEM_ID IN (SELECT ID FROM {T_ITEM} WHERE FOLDER_ID IN ({ph}))", tuple(ids)),
-            (f"DELETE FROM {T_ITEM} WHERE FOLDER_ID IN ({ph})", tuple(ids)), (f"DELETE FROM {T_FOLDER} WHERE ID IN ({ph})", tuple(ids))])
+            (f"DELETE FROM {T_ITEM} WHERE FOLDER_ID IN ({ph})", tuple(ids)), (f"DELETE FROM {T_FOLDER} WHERE ID IN ({ph})", tuple(ids))]
+           + acc.drop_places(ids + [i["id"] for i in inside]))
     return {"ok": True, "deleted": len(ids)}
 
 
 @router.post("/folders/{fid}/items")
 def add_items(fid: str, body: ItemsIn, ctx: Ctx = Depends(require(VIEW))):
     emp, _nm = _who(ctx)
-    _own(_folders(), fid, emp)
-    pre = _all_presets(refresh=True)
+    _need(ctx, _folders(), "preset.add", fid)
+    pre, hid, opens = _all_presets(refresh=True), acc.hidden(ctx), acc.openable(ctx)
     have = {(i["api"], i["owner"], i["name"]) for i in _items() if i["folder_id"] == fid}
     sql, n = [], 0
     for x in body.items[:500]:
         k = (str(x.get("api") or ""), str(x.get("owner") or ""), str(x.get("name") or ""))
-        if k not in pre or k in have:
+        if k not in pre or k in have or k in hid or not opens(k[0], k[2]):
             continue
         have.add(k)
         n += 1
@@ -407,27 +436,21 @@ def add_items(fid: str, body: ItemsIn, ctx: Ctx = Depends(require(VIEW))):
 @router.delete("/items/{iid}")
 def remove_item(iid: str, ctx: Ctx = Depends(require(VIEW))):
     """Takes the link out of the folder - the preset itself stays with its owner."""
-    emp, _nm = _who(ctx)
-    it = next((i for i in _items() if i["id"] == iid), None)
-    if not it:
-        raise HTTPException(404, "That preset is no longer in the folder.")
-    _own(_folders(), it["folder_id"], emp)
-    _write([(f"DELETE FROM {T_TAB} WHERE ITEM_ID = %s", (iid,)), (f"DELETE FROM {T_ITEM} WHERE ID = %s", (iid,))])
+    it = _item(iid)
+    _need(ctx, _folders(), "preset.remove", it["folder_id"], iid)
+    _write([(f"DELETE FROM {T_TAB} WHERE ITEM_ID = %s", (iid,)), (f"DELETE FROM {T_ITEM} WHERE ID = %s", (iid,))] + acc.drop_places([iid]))
     return {"ok": True}
 
 
 @router.put("/items/{iid}")
 def move_item(iid: str, body: FolderEdit, ctx: Ctx = Depends(require(VIEW))):
-    """Moves a filed preset to another folder of yours."""
-    emp, _nm = _who(ctx)
+    """Moves a filed preset to another folder where the caller may add presets."""
     folders = _folders()
-    it = next((i for i in _items() if i["id"] == iid), None)
-    if not it:
-        raise HTTPException(404, "That preset is no longer in the folder.")
-    _own(folders, it["folder_id"], emp)
+    it = _item(iid)
+    _need(ctx, folders, "preset.move", it["folder_id"], iid)
     if not body.parent_id:
         raise HTTPException(422, "Pick the folder to move it to.")
-    _own(folders, body.parent_id, emp)
+    _need(ctx, folders, "preset.add", body.parent_id)
     _write([(f"UPDATE {T_ITEM} SET FOLDER_ID = %s WHERE ID = %s", (body.parent_id, iid))])
     return {"ok": True}
 
@@ -442,16 +465,18 @@ def _item(iid):
 @router.get("/items/{iid}/tabs")
 def get_tabs(iid: str, ctx: Ctx = Depends(require(VIEW))):
     """The tabs of a filed preset, its own first (the tabs editor)."""
-    emp, _nm = _who(ctx)
     it = _item(iid)
-    f = next((x for x in _folders() if x["id"] == it["folder_id"]), None)
+    folders = _folders()
+    _folder(folders, it["folder_id"])
+    a = acc.Access(ctx, folders)
+    a.need("view", it["folder_id"], iid)
     rows = _tabs(strict=True).get(iid, [])
     try:
         pre = _all_presets()
     except Exception:   # noqa: BLE001 - listed without the "no longer saved" check
         pre = None
-    return {"id": iid, "title": it["name"], "can_edit": bool(f) and f["owner"] == emp, "tabs_ready": True,
-            "tabs": _tabs_out(it, rows, pre, _explorers())}
+    return {"id": iid, "title": it["name"], "can_edit": a.may("preset.tabs", it["folder_id"], iid), "tabs_ready": True,
+            "deny": [k for k in acc.REPORT_RIGHTS if not a.may(k, it["folder_id"], iid)], "tabs": _tabs_out(it, rows, pre, _explorers())}
 
 
 @router.put("/items/{iid}/tabs")
@@ -459,16 +484,16 @@ def set_tabs(iid: str, body: TabsIn, ctx: Ctx = Depends(require(VIEW))):
     """Replaces a filed preset's tabs: which presets, in what order, under what labels. Only the folder's owner."""
     emp, _nm = _who(ctx)
     it = _item(iid)
-    _own(_folders(), it["folder_id"], emp)
+    _need(ctx, _folders(), "preset.tabs", it["folder_id"], iid)
     was = {(t["api"], t["owner"], t["name"]) for t in _tabs(strict=True).get(iid, [])}
-    pre = _all_presets(refresh=True)
+    pre, hid, opens = _all_presets(refresh=True), acc.hidden(ctx), acc.openable(ctx)
     first = (it["api"], it["owner"], it["name"])
     seen, more = {first}, []
     for t in body.tabs:
         k = (t.api, t.owner, t.name)
         if k in seen:
             continue
-        if k not in pre and k not in was:   # a tab already there may have lost its preset: it stays until taken out
+        if (k not in pre or k in hid or not opens(k[0], k[2])) and k not in was:   # a tab already there may have lost its preset: it stays until taken out
             raise HTTPException(422, f"The preset “{t.name}” is no longer saved - its owner may have renamed or deleted it.")
         seen.add(k)
         more.append((" ".join(t.label.split()) or t.name[:40], k, t.sub))

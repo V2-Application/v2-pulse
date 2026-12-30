@@ -107,7 +107,7 @@
   // tabs"): the tabs editor and its presets picker; core.js opens it from the bar above an opened preset ──
   function myId() { return String((M.me && M.me.emp_code) || ""); }
   function editItemTabs(id, name, after, more) {
-    editTabs(id, name, Object.assign({ url: API + "/items/" + id + "/tabs", where: "CENTRAL-REPORTS", ro: "View only: only the folder's owner can change its tabs.", after: after,
+    editTabs(id, name, Object.assign({ url: API + "/items/" + id + "/tabs", where: "CENTRAL-REPORTS", ro: "View only: you do not have the right to change its tabs.", after: after,
       note: "The first tab is this preset itself. Add presets of any MIS report as more tabs; type in a tab's box to rename it (up to 40 characters). “Sub tab” puts a tab under the main tab above it. The presets keep their own names." }, more || {}));
   }
   M.editItemTabs = editItemTabs;
@@ -323,6 +323,10 @@
       function kids(id) { return IX.kid[id || ""] || []; }
       function itemsIn(id) { return (id && IX.its[id]) || []; }
       function mine(f) { return !VIEWER && !!f && f.owner === D.me; }   // the V2 viewer owns nothing: no command changes anything
+      // RIGHTS (30-Dec-2026): the server says what this person may do with each folder / preset (its owner, or a rule of the REPORT ACCESS page)
+      function may(x, right) { return !VIEWER && !!x && (x.can || []).indexOf(right) >= 0; }
+      function mayMove(x) { return x.f ? may(x.f, "folder.move") : may(x.i, "preset.move"); }
+      function mayDrop(x) { return x.f ? may(x.f, "folder.delete") : may(x.i, "preset.remove"); }
       function path(id) { var out = [], f = F(id), n = 0; while (f && n++ < 30) { out.unshift(f); f = F(f.parent_id); } return out; }
       function count(id, d) {
         if (IX.tot[id] !== undefined) return IX.tot[id];
@@ -346,9 +350,11 @@
         qs.preset = "@" + it.owner + ":" + it.name;
         // 18-Nov-2026 (user: "view rights only in the V2 workspace, edit and full rights in the MIS workspace"): opened here
         // the report has every right (the V2 workspace's Report library opens the same presets view only - ?ro=1)
-        if (VIEWER) qs.ro = "1";
-        if (M.embed && M.TABS.some(function (t) { return t.id === id; })) M.embed(id, it.name + " · " + it.report, qs, (nTabs(it) ? it.tabs : [Object.assign({ label: it.name }, it)]).map(function (t) { return M.presetTab(t, VIEWER); }), 0,
-          mine(F(it.folder_id)) ? { id: it.id, name: it.name } : null);
+        // nothing of the layout, design and saving allowed (30-Dec-2026) = the same view-only page; else the single rights are locked in it
+        var deny = (it.deny || []).join(","), ro = VIEWER || M.LOCK.every(function (k) { return (it.deny || []).indexOf(k) >= 0; });
+        if (ro) qs.ro = "1"; if (deny) qs.deny = deny; if (!VIEWER) qs.li = it.id;
+        if (M.embed && M.TABS.some(function (t) { return t.id === id; })) M.embed(id, it.name + " · " + it.report, qs, (nTabs(it) ? it.tabs : [Object.assign({ label: it.name }, it)]).map(function (t) { return M.presetTab(t, ro, deny, VIEWER ? "" : it.id); }), 0,
+          may(it, "preset.tabs") ? { id: it.id, name: it.name } : null);
         else M.go(it.page + (it.page.indexOf("?") >= 0 ? "&" : "?") + "preset=" + encodeURIComponent(qs.preset));
       }
       function go(id) { showN = SHOWN; cur = id || null; sel = null; checked = {}; M.store.set("plib.folder", cur); path(cur).forEach(function (f) { open[f.id] = true; }); M.store.set("plib.open", open); draw(); }
@@ -357,7 +363,7 @@
       function load() {
         return M.get(API + "/tree").then(function (r) {
           if (!ctx.alive()) return;
-          D = { folders: r.folders || [], items: r.items || [], me: String(r.me || "") }; reindex();
+          D = { folders: r.folders || [], items: r.items || [], me: String(r.me || ""), can_top: r.can_top !== false }; reindex();
           if (cur && !F(cur)) cur = null;
           draw();
         }, function (e) { M.clear(list).appendChild(el("div", { "class": "notice bad", text: "The library could not be loaded: " + e.message })); });
@@ -427,20 +433,19 @@
       }
       function drawCmd() {
         M.clear(cmd);
-        var f = F(cur), can = !VIEWER && (!cur || mine(f)), canItems = cur && mine(f) && !q;
+        var f = F(cur), can = cur ? may(f, "folder.create") : !VIEWER && D.can_top, canItems = cur && may(f, "preset.add") && !q;
         if (can) cmd.appendChild(cbtn("plus", cur ? "New sub-folder" : "New folder", function () { newFolder(); }));
         if (canItems) cmd.appendChild(cbtn("plus", "Add presets", function () { addPresets(); }, "primary"));
         cmd.appendChild(el("span", { "class": "vr" }));
         var s = selected(), one = s.length === 1 ? s[0] : null;
         if (one) cmd.appendChild(cbtn("play", "Open", function () { activate(one); }));
         // 18-Dec-2026: any MIS user publishes a preset into a Report library > Static reports folder (view only there)
-        if (one && one.i && !one.i.missing && !VIEWER) cmd.appendChild(cbtn("upload", "Publish to Report library", function () { publishRL(one.i); }));
+        if (one && one.i && !one.i.missing && may(one.i, "preset.publish")) cmd.appendChild(cbtn("upload", "Publish to Report library", function () { publishRL(one.i); }));
         // 28-Dec-2026 (Nikhil): more presets shown as tabs of this one, each tab with its own name - the folder's owner only
-        if (one && one.i && mine(F(one.i.folder_id))) cmd.appendChild(cbtn("cols", nTabs(one.i) > 1 ? "Edit tabs (" + nTabs(one.i) + ")" : "Add tabs", function () { itemTabs(one.i); }));
-        if (one && one.f && mine(one.f)) cmd.appendChild(cbtn("edit", "Rename", function () { renameFolder(one.f); }));
-        var ownSel = s.length && s.every(function (x) { return x.f ? mine(x.f) : mine(F(x.i.folder_id)); });
-        if (ownSel) {
-          cmd.appendChild(cbtn("chev", "Move", function () { moveMany(s); }));
+        if (one && one.i && may(one.i, "preset.tabs")) cmd.appendChild(cbtn("cols", nTabs(one.i) > 1 ? "Edit tabs (" + nTabs(one.i) + ")" : "Add tabs", function () { itemTabs(one.i); }));
+        if (one && one.f && may(one.f, "folder.rename")) cmd.appendChild(cbtn("edit", "Rename", function () { renameFolder(one.f); }));
+        if (s.length && s.every(mayMove)) cmd.appendChild(cbtn("chev", "Move", function () { moveMany(s); }));
+        if (s.length && s.every(mayDrop)) {
           cmd.appendChild(cbtn("trash", s.every(function (x) { return x.i; }) ? "Take out of folder" : "Delete", function () { deleteMany(s); }));
         }
         if (s.length) cmd.appendChild(el("span", { "class": "vr" }));
@@ -476,8 +481,10 @@
         var f = F(cur);
         M.clear(note); note.className = "plib-note";
         if (VIEWER) note.appendChild(el("span", { text: "View only: the central reports as the MIS team keeps them. Double-click a preset to open it; nothing here can be changed." }));
+        else if (!cur && !D.can_top) note.appendChild(el("span", { text: "Open any folder or preset you see here. What you may change shows as buttons above." }));
         else if (!cur) note.appendChild(el("span", { text: "Make your own folders and file presets in them. Folders other people made are view only for you: open their presets, nothing else." }));
-        else if (mine(f)) { note.classList.add("mine"); note.appendChild(el("span", { text: "Your folder: only you choose what it holds, rename, move or delete it. Everyone else can only open its presets." })); }
+        else if (mine(f)) { note.classList.add("mine"); note.appendChild(el("span", { text: "Your folder: you choose what it holds, rename, move or delete it. Everyone else can only open its presets, unless they were given more rights." })); }
+        else if (may(f, "folder.create") || may(f, "folder.rename") || may(f, "folder.move") || may(f, "folder.delete") || may(f, "preset.add")) { note.classList.add("mine"); note.appendChild(el("span", { text: "This folder belongs to " + f.owner_name + " (" + f.owner + "). You were given rights to change it: the buttons above are what you may do." })); }
         else { note.classList.add("ro"); note.appendChild(el("span", { text: "View only: this folder belongs to " + f.owner_name + " (" + f.owner + "). Open any preset; to keep one as your own, open it and use Presets › Copy." })); }
       }
       function layout() {
@@ -525,7 +532,7 @@
         var allRows = entries(), rows = allRows.slice(0, showN);
         if (!rows.length) {
           var msg = q ? "Nothing in the library matches “" + q + "”." : VIEWER ? (cur ? "This folder is empty." : "Nothing has been filed in CENTRAL-REPORTS yet.") : !cur ? "No folders yet. Use New folder to make one, then file presets in it."
-            : mine(F(cur)) ? "This folder is empty. Use Add presets to file presets here, or New sub-folder." : "This folder is empty.";
+            : may(F(cur), "preset.add") ? "This folder is empty. Use Add presets to file presets here, or New sub-folder." : "This folder is empty.";
           list.appendChild(el("div", { "class": "plib-empty", text: msg })); return;
         }
         var m = V.mode;
@@ -614,7 +621,7 @@
           pane.appendChild(el("h3", { text: f ? f.name : "CENTRAL-REPORTS" }));
           pane.appendChild(el("dl", {}, [el("dt", { text: "Contains" }), el("dd", { text: nf + " folder" + (nf === 1 ? "" : "s") + ", " + np + " preset" + (np === 1 ? "" : "s") }),
             el("dt", { text: "Owner" }), el("dd", { text: f ? (mine(f) ? "You" : f.owner_name + " (" + f.owner + ")") : "Everyone - top level" }),
-            el("dt", { text: "Your access" }), el("dd", { text: !f || mine(f) ? "You can change it" : "View only" })]));
+            el("dt", { text: "Your access" }), el("dd", { text: !f || (f.can || []).length && !VIEWER ? "You can change it" : "View only" })]));
           pane.appendChild(el("div", { "class": "muted", text: "Select a folder or preset to see its details." }));
           return;
         }
@@ -626,7 +633,7 @@
             el("dt", { text: "Contains" }), el("dd", { text: sf.length + " sub-folder" + (sf.length === 1 ? "" : "s") + ", " + n + " preset" + (n === 1 ? "" : "s") + " in all" }),
             el("dt", { text: "Owner" }), el("dd", { text: mine(x.f) ? "You" : x.f.owner_name + " (" + x.f.owner + ")" }),
             el("dt", { text: "Created" }), el("dd", { text: String(x.f.created_at || "").slice(0, 16) }),
-            el("dt", { text: "Your access" }), el("dd", { text: mine(x.f) ? "You can change it" : "View only" })]));
+            el("dt", { text: "Your access" }), el("dd", { text: (x.f.can || []).length && !VIEWER ? "You can change it" : "View only" })]));
           if (V.pane === "preview") {   // the folder's contents
             var lst = el("div", {});
             sf.forEach(function (k) { lst.appendChild(el("div", { style: { display: "flex", gap: "6px", alignItems: "center", padding: "2px 0" } }, [icoF(14), el("span", { text: k.name })])); });
@@ -645,8 +652,8 @@
           el("dt", { text: "Folder" }), el("dd", { text: where(it.folder_id) }), el("dt", { text: "Filed by" }), el("dd", { text: it.added_by === D.me ? "You" : String(it.added_by || "") }),
           el("dt", { text: "Filed on" }), el("dd", { text: String(it.added_at || "").slice(0, 16) })]));
         if (!it.missing) pane.appendChild(openBtn(x));
-        if (nTabs(it) > 1 || mine(F(it.folder_id))) pane.appendChild(tabsBox(it));
-        if (!VIEWER) pane.appendChild(rlBox(it));
+        if (nTabs(it) > 1 || may(it, "preset.tabs")) pane.appendChild(tabsBox(it));
+        if (may(it, "preset.publish")) pane.appendChild(rlBox(it));
         if (V.pane === "preview" && !it.missing) {   // what the preset shows
           var pv = el("div", { "class": "muted", html: '<span class="spin"></span> Reading the preset…' }), my = ++pvSeq;
           pane.appendChild(pv);
@@ -676,7 +683,7 @@
         else if ((e.key === "ArrowUp" || e.key === "ArrowLeft") && rows.length) { e.preventDefault(); sel = kOf(rows[Math.max(0, i - 1)]); checked = {}; drawList(true); drawPane(); drawCmd(); drawStatus(); }
         else if (e.key === "Backspace" && cur && !q) { e.preventDefault(); go(F(cur).parent_id || null); }
         else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") { e.preventDefault(); rows.forEach(function (x) { checked[kOf(x)] = true; }); drawList(true); drawPane(); drawCmd(); drawStatus(); }
-        else if (e.key === "Delete") { var s = selected(); if (s.length && s.every(function (x) { return x.f ? mine(x.f) : mine(F(x.i.folder_id)); })) deleteMany(s); }
+        else if (e.key === "Delete") { var s = selected(); if (s.length && s.every(mayDrop)) deleteMany(s); }
         else return;
         var n = list.querySelector('[data-k="' + sel + '"]'); if (n) n.scrollIntoView({ block: "nearest" });
       });
@@ -698,7 +705,7 @@
       function newFolder() {
         ask(cur ? "New sub-folder in “" + F(cur).name + "”" : "New folder", "Folder name", "", "Create").then(function (n) {
           if (!n) return;
-          M.api("POST", API + "/folders", { name: n, parent_id: cur }).then(function (r) { M.toast("Folder “" + n + "” made - only you can change it.", "ok"); sel = "f:" + (r && r.id); load(); }, fail);
+          M.api("POST", API + "/folders", { name: n, parent_id: cur }).then(function (r) { M.toast("Folder “" + n + "” made.", "ok"); sel = "f:" + (r && r.id); load(); }, fail);
         });
       }
       function renameFolder(f) {
@@ -707,21 +714,23 @@
           M.api("PUT", API + "/folders/" + f.id, { name: n }).then(function () { M.toast("Renamed to “" + n + "”.", "ok"); load(); }, fail);
         });
       }
-      function pickFolder(title, exclude, allowRoot) {   // one of MY folders, not inside the folders being moved
+      function pickFolder(title, exclude, allowRoot, fits) {   // a folder that takes them, not inside the folders being moved
         return new Promise(function (res) {
           var bad = {}; (exclude || []).forEach(function (id) { (function mark(x) { bad[x] = true; kids(x).forEach(function (k) { mark(k.id); }); })(id); });
           var s = el("select", { "aria-label": "Folder", style: { width: "100%" } });
           if (allowRoot) s.appendChild(el("option", { value: "", text: "CENTRAL-REPORTS (top level)" }));
-          (function walk(pid, depth) { kids(pid).forEach(function (f) { if (mine(f) && !bad[f.id]) s.appendChild(el("option", { value: f.id, text: new Array(depth + 1).join("    ") + f.name })); if (!bad[f.id]) walk(f.id, depth + 1); }); })(null, 0);
-          if (!s.options.length) { M.toast("You have no other folder to move it to - make one first.", "bad"); res(undefined); return; }
+          (function walk(pid, depth) { kids(pid).forEach(function (f) { if (fits(f) && !bad[f.id]) s.appendChild(el("option", { value: f.id, text: new Array(depth + 1).join("    ") + f.name })); if (!bad[f.id]) walk(f.id, depth + 1); }); })(null, 0);
+          if (!s.options.length) { M.toast("There is no other folder you may move it to.", "bad"); res(undefined); return; }
           var ok = el("button", { type: "button", "class": "btn primary", text: "Move" }), no = el("button", { type: "button", "class": "btn", text: "Cancel" });
-          var m = M.modal(title, [el("label", { "class": "muted small", text: "Move to (your folders)" }), s], [no, ok], { onClose: function () { res(undefined); } });
+          var m = M.modal(title, [el("label", { "class": "muted small", text: "Move to" }), s], [no, ok], { onClose: function () { res(undefined); } });
           ok.addEventListener("click", function () { res(s.value); m.close(); }); no.addEventListener("click", function () { m.close(); });
         });
       }
       function moveMany(s) {
         var fs = s.filter(function (x) { return x.f; }), is = s.filter(function (x) { return x.i; });
-        pickFolder(s.length === 1 ? "Move “" + (s[0].f ? s[0].f.name : s[0].i.name) + "”" : "Move " + s.length + " items", fs.map(function (x) { return x.f.id; }), !is.length).then(function (to) {
+        pickFolder(s.length === 1 ? "Move “" + (s[0].f ? s[0].f.name : s[0].i.name) + "”" : "Move " + s.length + " items", fs.map(function (x) { return x.f.id; }), !is.length && D.can_top, function (f) {
+          return (!is.length || may(f, "preset.add")) && (!fs.length || may(f, "folder.create") && fs.every(function (x) { return x.f.owner === f.owner; }));
+        }).then(function (to) {
           if (to === undefined || (is.length && !to)) return;
           var calls = fs.map(function (x) { return function () { return M.api("PUT", API + "/folders/" + x.f.id, { move: true, parent_id: to || null }); }; })
             .concat(is.filter(function (x) { return x.i.folder_id !== to; }).map(function (x) { return function () { return M.api("PUT", API + "/items/" + x.i.id, { parent_id: to }); }; }));
@@ -792,7 +801,7 @@
       }
       function tabsBox(it) {   // Details pane: the tabs, in order
         var b = null;
-        if (mine(F(it.folder_id))) { b = el("button", { type: "button", "class": "btn sm", style: { marginTop: "6px" } }, [M.icon("cols", 14), el("span", { text: nTabs(it) > 1 ? "Edit tabs" : "Add tabs" })]); b.addEventListener("click", function () { itemTabs(it); }); }
+        if (may(it, "preset.tabs")) { b = el("button", { type: "button", "class": "btn sm", style: { marginTop: "6px" } }, [M.icon("cols", 14), el("span", { text: nTabs(it) > 1 ? "Edit tabs" : "Add tabs" })]); b.addEventListener("click", function () { itemTabs(it); }); }
         return el("div", { style: { marginTop: "12px" } }, [el("h6", { text: "Tabs", style: { margin: "0 0 4px", fontSize: "11px", textTransform: "uppercase", color: "var(--muted)" } }),
           nTabs(it) > 1 ? el("div", { style: { maxHeight: "40vh", overflow: "auto" } }, it.tabs.map(function (t, i) { return el("div", { style: { paddingLeft: t.sub ? "16px" : "0" }, text: (t.sub ? "– " : "") + t.label + (t.missing ? " (no longer saved)" : ""), title: t.name + " · " + t.report }); })) : el("div", { "class": "muted", text: "One preset, no tabs." }), b]);
       }
@@ -837,7 +846,7 @@
       }
       // ADD PRESETS: every preset of every explorer (yours and everyone's shared ones), by report; tick and Add
       function addPresets() {
-        var f = F(cur); if (!mine(f)) return;
+        var f = F(cur); if (!may(f, "preset.add")) return;
         var pk = el("div", { "class": "plib-pick" }, el("div", { "class": "plib-empty", html: '<span class="spin"></span> Reading every explorer\'s presets…' }));
         var s = el("input", { type: "search", placeholder: "Search by preset, report or who saved it…", "aria-label": "Search presets", style: { width: "100%" } });
         var ok = el("button", { type: "button", "class": "btn primary", text: "Add" }), no = el("button", { type: "button", "class": "btn", text: "Cancel" });

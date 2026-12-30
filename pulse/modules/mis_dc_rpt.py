@@ -56,6 +56,7 @@ from .mis_dfs_rpt_explorers import TIME_COLS, TIME_LEVELS, TIME_SQL, V_CAL
 from . import mis_article_photo as art_photo
 from . import mis_ref_tables as ref_tr
 from .mis_explorer_engine import Explorer, make_reader
+from .mis_row_access import only_full as _only_full
 from .mis_var_explorer import IST, NOW_IST
 
 log = logging.getLogger("pulse.dc_rpt")
@@ -94,6 +95,10 @@ NO_ART = "(no article)"
 META_DDL = (f"CREATE TABLE IF NOT EXISTS {T_META} (AS_OF DATE, STATUS VARCHAR, STARTED_AT TIMESTAMP_NTZ, FINISHED_AT TIMESTAMP_NTZ,"
             " ROWS_MJ NUMBER, ROWS_GEN NUMBER, SECONDS NUMBER, ERROR VARCHAR, BY_WHO VARCHAR, SRC_BUILD NUMBER, GAP_SRC NUMBER,"
             " XD_AS_OF DATE, DC_SNAP VARCHAR)")
+
+
+from fastapi import Depends as _DepF   # noqa: E402
+_Full = _DepF(_only_full)   # 30-Dec-2026: own SQL, cannot be limited to a person's stores / products
 
 
 def _ddl(table, kind):
@@ -965,12 +970,12 @@ ORDER BY GR30 {'DESC' if band in ('HH', 'H') else 'ASC'} NULLS LAST, ST_CD LIMIT
             "ms": int((time.time() - t0) * 1000), "rule": f"Stores of this generic-colour whose maj-cat GP-H/V L-30D status (Sales Gap / DFS) = {band}"}
 
 
-@DC_MJ.router.post("/hv-stores")
+@DC_MJ.router.post("/hv-stores", dependencies=[_Full])
 def dc_mj_hv_stores(req: _HvReq, ctx: _Ctx = _Dep(_req("mis.view"))):
     return _hv_list("mj", req)
 
 
-@DC_GEN.router.post("/hv-stores")
+@DC_GEN.router.post("/hv-stores", dependencies=[_Full])
 def dc_gen_hv_stores(req: _HvReq, ctx: _Ctx = _Dep(_req("mis.view"))):
     return _hv_list("gen", req)
 

@@ -49,7 +49,7 @@ _MACROS = ("iff(a, b, d) AS CASE WHEN a THEN b ELSE d END", "nvl(a, b) AS COALES
            "sf_greatest(a, b) AS CASE WHEN a IS NULL OR b IS NULL THEN NULL ELSE GREATEST(a, b) END")
 # functions (and words that may stand before a bracket) with the same meaning in both; CEIL / FLOOR(x, n), GREATEST, LISTAGG,
 # DATE functions ... are not: such a query goes to Snowflake
-_FUNCS = {"IFF", "NVL", "COALESCE", "NULLIF", "TO_VARCHAR", "TRIM", "UPPER", "COUNT", "SUM", "MIN", "MAX", "AVG", "ANY_VALUE", "ABS", "ROUND",
+_FUNCS = {"IFF", "CHR", "NVL", "COALESCE", "NULLIF", "TO_VARCHAR", "TRIM", "UPPER", "COUNT", "SUM", "MIN", "MAX", "AVG", "ANY_VALUE", "ABS", "ROUND",
           "POWER", "SQRT", "MOD", "CAST", "DAY", "DATEADD", "GROUPING", "GREATEST_IGNORE_NULLS", "SF_GREATEST", "LEAST_IGNORE_NULLS",
           "SELECT", "FROM", "WHERE", "IN", "AND", "OR", "NOT", "AS", "BY", "SETS", "OVER", "ON", "ALL", "THEN", "ELSE", "WHEN", "DISTINCT", "BETWEEN", "JOIN", "TRY_STRPTIME"}
 _LOCK = threading.Lock()
@@ -215,7 +215,9 @@ def _current(name):
         return _OPEN[k] if conn else None
 
 
-VIRTUAL = {"V2RETAIL.REPORTING.ST_GRID_REPORT", "V2RETAIL.REPORTING.ST_MJ_GRID_REPORT", "V2RETAIL.REPORTING.DC_GRID_REPORT"}   # reports without a table of their own: their versions are those of the tables they read
+VIRTUAL = {"V2RETAIL.REPORTING.ST_GRID_REPORT", "V2RETAIL.REPORTING.ST_MJ_GRID_REPORT", "V2RETAIL.REPORTING.DC_GRID_REPORT",
+           "V2RETAIL.PULSE.ALC_CO_ART_REPORT", "V2RETAIL.PULSE.ALC_CO_VAR_ART_REPORT",
+           "V2RETAIL.PULSE.ALC_CO_MJ_REPORT", "V2RETAIL.PULSE.ALC_ST_ONE_REPORT"}   # reports without a table of their own: their versions are those of the tables they read
 
 
 REPORTS: dict = {}              # stored table -> [the explorers of the reports on it], see attach()
@@ -328,6 +330,28 @@ def reader(ex, name, read):
                 return got
         return read(sql, params)
     return fast
+
+
+def attach_view(ex, table, view, text):
+    """`ex` reads `view`, whose rows are `text`, a SELECT of the added `table` (written {table}) alone (30-Dec-2026, Nikhil: the allocation gap report "in fast copy as
+    well"): the table's own copy answers it, no second copy is made. Anything else goes to Snowflake, to the view itself."""
+    read = ex.read
+
+    def fast(sql, params=None):
+        _TL.by = {"name": "Snowflake", "at": None}
+        if view in sql and enabled(table):
+            try:
+                from . import mis_sf_table as sft
+                own = sft.explorer(table)
+                got = _answer(own, table, sft._read, sql.replace(view, text.replace("{table}", own.fast_spec["src"])), params)
+            except Exception as e:   # noqa: BLE001 - never a broken page because of the copy
+                log.warning("fast copy of %s: Snowflake answers %s instead (%s)", table, view, str(e)[:300])
+                got = None
+            if got is not None:
+                _TL.by = {"name": "DuckDB", "at": _TL.at}
+                return got
+        return read(sql, params)
+    ex.read, ex.data_from = fast, answered_by
 
 
 WHY = {"off": "fast copy is off for this table", "none": "no copy has been made yet", "old": "the table has changed since the copy was made",
@@ -520,7 +544,7 @@ def _distinct_apart(c, q, params, columns):
 
 def _answer(ex, name, read, sql, params):
     try:
-        cur, q, plan = check(ex, name, read, sql, params, 3)
+        cur, q, plan = check(ex, name, read, sql, params, ex.fast_spec.get("wait", 3))
     except Miss:
         return None
     info = cur["info"]

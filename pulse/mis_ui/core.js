@@ -447,6 +447,7 @@
   // ── the 19 DFS MIS tabs (same names and order as dfs.v2retail.net) ────────────────────────────────
   MIS.TABS = [
     { g: "Library", id: "preset-library", path: "/mis/preset-library", label: "CENTRAL-REPORTS", icon: "folder" },   // 18-Nov-2026: presets in folders, like a file manager (Preset Library; renamed CENTRAL-REPORTS by the user)
+    { g: "Library", id: "lib-access", path: "/mis/lib-access", label: "REPORT ACCESS", icon: "key", perm: "lib_access" },   // 30-Dec-2026: who may do what in CENTRAL-REPORTS (RTNR63 only)
     { g: "Reports", id: "reports", path: "/mis", label: "Reports", icon: "report" },
     { g: "Reports", id: "day-trend-reports", path: "/mis/day-trend-reports", label: "Day Wise Trend Reports", icon: "day" },
     { g: "Reports", id: "inv-reports", path: "/mis/inv-reports", label: "Inventory Reports", icon: "box" },
@@ -598,12 +599,12 @@
     { g: "Operations", id: "fast-copy", path: "/mis/fast-copy", label: "Fast Copy", icon: "monitor", perm: "admin" }   // 26-Dec-2026: DuckDB copies of the added tables
   ];
   // 30-Oct-2026: the workspace shows only these pages (owner's ask); every other tab and sub-page is hidden and
-  // its URL lands on the ST-MJ Explorer. Pages and APIs stay in place - add an id here to bring a tab back.
-  MIS.VISIBLE = ["preset-library", "stmj-explorer", "inv-vert-explorer", "inv-grid-explorer", "st-art-explorer", "day-trend-explorer", "dfs-explorer", "dt-rxl-summary", "po-var-explorer", "stmj-gap", "display-gap", "sales-gap", "dc-mj", "dc-gen", "pd-nomfab", "scm-summary", "alc-st-gen-clr", "fast-copy"];   // 23-Nov-2026: + DC Maj-cat / DC Generic   // + ST-ARTICLE 6-Nov-2026
+  // its URL lands on MIS.HOME. Pages and APIs stay in place - add an id here to bring a tab back.
+  MIS.VISIBLE = ["preset-library", "lib-access", "stmj-explorer", "inv-vert-explorer", "inv-grid-explorer", "st-art-explorer", "day-trend-explorer", "dfs-explorer", "dt-rxl-summary", "po-var-explorer", "stmj-gap", "display-gap", "sales-gap", "dc-mj", "dc-gen", "pd-nomfab", "scm-summary", "alc-st-gen-clr", "fast-copy"];   // 23-Nov-2026: + DC Maj-cat / DC Generic   // + ST-ARTICLE 6-Nov-2026
   // 25-Nov-2026 piyush (Nikhil): pages that open only by their own link, with no sidebar tab - the Allocation / Planning explorers
   // (13-Nov) and the 3 T&A pages, which open from V2Pulse B&M > T&A
   MIS.LINK_ONLY = ["vnd-mj-cap", "plng-nat-model", "plng-st-bom", "plng-st-bom-summary", "plng-co-bom-summary", "bd-routing", "bd-gap", "sf-explorer", "asn-report", "asn-dashboard", "asn-summary", "ppt-report", "ppt-summary", "ppt-dashboard", "vgrt-report", "grt-report", "vgrt-summary", "vgrt-dashboard", "vmeet-summary", "vmeet-report", "pp-report", "pp-dashboard", "pp-summary", "sampling-oneliner", "sampling-report", "alc-explorer", "pln-explorer", "stk-plan-explorer", "stk-plan-mrst-gap-c1", "stk-plan-mrst-gap-c2", "stk-plan-mrst-gap-c3", "stk-plan-mrst-gap-c4", "stk-plan-mrst-gap-c5", "stk-plan-mrst-gap-c6", "stk-plan-mrst-gap-c7", "stk-plan-mrst-gap-c8", "stk-plan-mrst-gap-c11", "stk-plan-mrst-gap-c12", "stk-plan-mrst-gap-c21", "stk-plan-mrst-gap-c22", "stk-plan-dc", "stk-plan-mrst-gap-fix", "stk-plan-mrst-gap-qty", "stk-plan-mrst-gap-contb", "stk-plan-mrst-gap-c9", "stk-plan-mrst-gap-c10", "stk-plan-mrst-gap-c13", "stk-plan-mrst-gap-c14", "stk-plan-mrst-gap-dfixmdl", "stk-plan-mrst-gap-dfixmdlpct", "stk-plan-mrst-gap-dfixl7d", "stk-plan-mrst-gap-dfixl7dpct", "stk-plan-mrst-gap-dfixinst", "stk-plan-mrst-gap-dqtymdl", "stk-plan-mrst-gap-dqtyauto", "stk-plan-mrst-gap-dqtylysp", "stk-plan-mrdc-gap-gnd", "stk-plan-mrdc-gap-qty", "stk-plan-mrdc-gap-fill", "tna-rtng-explorer", "tna-grc-explorer", "tna-grc-dsbd", "srm-grc-tracker", "tna-po-deletion", "audit-scrap-sale", "audit-scrap-summary", "hr-retail", "hr-gap", "hr-manpower-plan", "hr-attrition-gap", "hr-seat-gap", "vendor-perf", "hr-gender-ratio", "fbcj-entry-gap", "gnd-gap", "space-sale-gap", "hr-smasm-gap", "hr-bgv-gap", "hr-local-bgv", "inv-stk-summary", "hr-salary-gap", "hr-recruit", "tna-gap-explorer", "ppt-to-po", "ppt-oneliner", "nomfab-weave", "nomfab-div", "nomfab-subdiv", "pd-weave-wise", "pd-prod-styles", "vendor-ppt", "ppt-gap", "insp-pic-gap", "insp-pic-app-delay", "pd-tp-plan", "pd-tp-app-delay", "pd-fab-ident", "pd-final-samp", "pd-samp-dev", "pd-samp-app-rej", "pd-samp-rej", "pd-des-chg", "pd-fab-opt", "pd-trim-ident", "pd-samp-qc", "pd-tp-mismatch", "pd-fab-chg", "pd-handover-delay", "pd-samp-sub", "pd-tna-not-upd", "pd-no-bulk-ref"];
-  MIS.HOME = "/mis/stmj-explorer";
+  MIS.HOME = "/mis/preset-library";   // 30-Dec-2026 (Nikhil): "MIS workspace" opens CENTRAL-REPORTS (was the ST-MJ Explorer)
   // path -> page id (+ params). Sub-pages: /mis/r/<slug>, /mis/inv-reports/r/<slug>, /mis/day-trend-reports/r/<slug>, /mis/tna/r/<slug>.
   MIS.route = function (path) {
     var r = routeAll(path);
@@ -693,6 +694,7 @@
     MIS.clear(S.nav); var s = S.search.value.trim().toLowerCase(), cur = MIS.current && MIS.current.tab, groups = {};
     MIS.TABS.forEach(function (t) { if (MIS.VISIBLE.indexOf(t.id) >= 0) (groups[t.g] = groups[t.g] || []).push(t); });
     Object.keys(groups).forEach(function (g) {
+      if (g !== "Library" && MIS.me && MIS.me.can.menu === false) return;   // 30-Dec-2026: given some folders of CENTRAL-REPORTS only
       var items = groups[g].filter(function (t) { return !s || t.label.toLowerCase().indexOf(s) >= 0; });
       var subs = [];
       var invSubs = [];
@@ -704,6 +706,7 @@
       var box = el("div", { "class": "side-group" }, [el("h4", { text: g })]);
       items.forEach(function (t) {
         if (t.perm === "dumps" && MIS.me && !MIS.me.can.dumps) return;
+        if (t.perm === "lib_access" && !(MIS.me && MIS.me.can.lib_access)) return;
         if (t.perm === "admin" && !(MIS.me && MIS.me.can.admin)) return;
         // 14-Dec-2026: a ?rpt= tab that matches the URL is the one lit (not also its page's own tab: Day Wise RXL Summary / (DT))
         var rptOf = function (p) { var i = p.indexOf("?"); return i > 0 ? p.slice(0, i) + "|" + (new URLSearchParams(p.slice(i)).get("rpt") || "") : null; };
@@ -757,10 +760,10 @@
   function readEmbed() { try { var v = sessionStorage.getItem(embedKey()); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   // tabs / ti (28-Dec-2026, CENTRAL-REPORTS presets with tabs): [{id, label, title, tip, qs, missing}] and the one in view -
   // a row of tabs above the report, each opening its own report in place
-  MIS.presetTab = function (t, ro) {   // a preset {api, owner, name, page, label, report} as a tab of MIS.embed
+  MIS.presetTab = function (t, ro, deny, item) {   // a preset {api, owner, name, page, label, report} as a tab of MIS.embed
     var u = new URL(t.page || "/", location.origin), qs = {};
     u.searchParams.forEach(function (v, k) { qs[k] = v; });
-    qs.preset = "@" + t.owner + ":" + t.name; if (ro) qs.ro = "1";
+    qs.preset = "@" + t.owner + ":" + t.name; if (ro) qs.ro = "1"; if (deny) qs.deny = deny; if (item) qs.li = item;   // 30-Dec-2026: deny = the rights not given here (mis_lib_access), li = the filed preset they come from
     return { k: t.api + "|" + t.owner + "|" + t.name, id: u.pathname.replace(/^\/mis\//, ""), label: t.label, title: t.name + " · " + t.report, qs: qs, sub: !!t.sub,
       missing: !!t.missing || !t.page, tip: t.name + " · " + t.report + (t.missing ? " · no longer saved" : "") };
   };
@@ -838,7 +841,7 @@
     var e = MIS.current && MIS.current.embed; if (!e || !e.edit) return Promise.resolve();
     return MIS.get("/api/v1/mis/preset-lib/items/" + e.edit.id + "/tabs").then(function (r) {
       if (!MIS.current || MIS.current.embed !== e) return;
-      var key = show || (e.tabs[e.ti] || {}).k, tabs = r.tabs.map(function (t) { return MIS.presetTab(t); }), ti = tabs.findIndex(function (t) { return t.k === key; });
+      var key = show || (e.tabs[e.ti] || {}).k, tabs = r.tabs.map(function (t) { return MIS.presetTab(t, e.qs && e.qs.ro === "1", e.qs && e.qs.deny, e.qs && e.qs.li); }), ti = tabs.findIndex(function (t) { return t.k === key; });
       if (ti < 0) { MIS.embed(tabs[0].id, tabs[0].title, tabs[0].qs, tabs, 0, e.edit); return; }   // the tab in view was taken out
       e.tabs = tabs; e.ti = ti;
       [MIS._embedOnce, readEmbed()].forEach(function (o, i) {
@@ -848,6 +851,20 @@
       drawEmbedTabs(); window.dispatchEvent(new Event("resize"));   // the grid fits the height left
     });
   };
+  // RIGHTS AFTER A PAGE RELOAD (30-Dec-2026): a report kept open in place gets the rights of now, not those it was opened with
+  // (the server refuses in any case; this keeps the buttons right). Hidden or taken out meanwhile: back to the folders.
+  MIS.LOCK = ["lay.columns", "lay.size", "lay.group", "des.heading", "des.format", "des.formula", "des.template", "save.own", "save.all"];
+  function recheckEmbed() {
+    var e = MIS.current && MIS.current.embed, li = e && e.qs && e.qs.li; if (!li) return;
+    MIS.get("/api/v1/mis/preset-lib/items/" + li + "/tabs").then(function (r) {
+      if (!MIS.current || MIS.current.embed !== e || !r.deny) return;
+      var deny = r.deny.join(","), ro = MIS.LOCK.every(function (k) { return r.deny.indexOf(k) >= 0; }), edit = r.can_edit ? { id: li, name: r.title } : null;
+      if ((e.qs.deny || "") === deny && !!e.edit === !!edit) return;
+      var tabs = (e.tabs || []).map(function (t) { var q = Object.assign({}, t.qs, { deny: deny }); if (ro) q.ro = "1"; else delete q.ro; if (!deny) delete q.deny; return Object.assign({}, t, { qs: q }); });
+      var qs = Object.assign({}, e.qs, { deny: deny }); if (ro) qs.ro = "1"; else delete qs.ro; if (!deny) delete qs.deny;
+      MIS.embed(e.id, e.label, qs, tabs, e.ti, edit);
+    }, function (x) { if (x && (x.status === 403 || x.status === 404) && MIS.current && MIS.current.embed === e) { MIS.toast(x.message, "bad"); MIS.unembed(); } });
+  }
   MIS.tabGroups = function (tabs) {   // [[main, sub, sub], [main] ...] as positions in the list
     var g = []; tabs.forEach(function (t, i) { if (t.sub && g.length) g[g.length - 1].push(i); else g.push([i]); }); return g;
   };
@@ -930,7 +947,7 @@
     setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
   })();
-  var PAGES_V = "20261217adplive2-stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1-stsz1-pp1-pprcv3-ppappr2-ovag2-sfx1-mvtg1-insp1-ppnd1-pprej1-ppdisp1-pplay1-asnap2-asnav1-asnoh1-asnrj1-plnaf1-prgrd1-mvmain1-frzr1-tpl3-subp2-rfqc1-qcdn1-git1-ggrc1-tgdel2-pocr1-fabo1-fabr1-nomac1-pprej2-pptr2-plmgap1-vgrt1-hvtr1-vgrt3-cut1-stch1-prnt1-embr1-vadd1-fin1-barc1-dext1-dovr1-ovag3-mrstc2-cfx2-noco2-hier1-glim3-tplsrch2-pdims1-rolnk1-vmeet3-clrpic8-cohv1-mrdc9-samp1-plngnm1-fastcp4-nonote1-cltabs4-grcxl1-bdmst1-plngbom1-acnw1-eqgap1-fmm1b-fbcjp1-dptabC-bdm22-zero1-vndmj2-ckdg1";
+  var PAGES_V = "20261217adplive2-stmjtr1-dcmjtr1-contst1pgap3-asns3-oppr1-cname1-hidall1-natsz1-stsz1-pp1-pprcv3-ppappr2-ovag2-sfx1-mvtg1-insp1-ppnd1-pprej1-ppdisp1-pplay1-asnap2-asnav1-asnoh1-asnrj1-plnaf1-prgrd1-mvmain1-frzr1-tpl3-subp2-rfqc1-qcdn1-git1-ggrc1-tgdel2-pocr1-fabo1-fabr1-nomac1-pprej2-pptr2-plmgap1-vgrt1-hvtr1-vgrt3-cut1-stch1-prnt1-embr1-vadd1-fin1-barc1-dext1-dovr1-ovag3-mrstc2-cfx2-noco2-hier1-glim3-tplsrch2-pdims1-rolnk1-vmeet3-clrpic8-cohv1-mrdc9-samp1-plngnm1-fastcp4-nonote1-cltabs4-grcxl1-bdmst1-plngbom1-acnw1-eqgap1-fmm1b-fbcjp1-dptabC-bdm22-zero1-vndmj2-ckdg1-arspick3-gaplk2-opprotb1-libacc2";
   MIS.page = function (id, def) { MIS.pages[id] = def; };
 
   function loadModule(id) {
@@ -965,13 +982,13 @@
     // in a FRAME (?embed=1) or by a DC count popup token (?hvt=) is exactly the page its address names - sessionStorage is
     // shared with the host tab, so a report the tab views in place (DC Generic inside ST-ARTICLE) must not take over the frame
     var direct = /[?&](embed=1|hvt=)/.test(location.search);
-    var emb = direct ? null : (readEmbed() || MIS._embedOnce);
+    var reloaded = !MIS._embedOnce, emb = direct ? null : (readEmbed() || MIS._embedOnce);
     if (emb && r.id === "preset-library" && emb.edit === undefined) { emb = null; try { sessionStorage.removeItem(embedKey()); } catch (e) { /* ignore */ } }   // kept from before the tabs bar: back to the folder
     if (emb && emb.id && emb.id !== r.id && MIS.TABS.some(function (t) { return t.id === emb.id; })) {
       r = { id: emb.id, tab: r.tab, embed: { id: emb.id, label: emb.label, hostLabel: tab ? tab.label : "Back", qs: emb.qs || null, tabs: emb.tabs || null, ti: emb.ti || 0, edit: emb.edit || null } };
       MIS.current = r;
     } else MIS._embedOnce = null;
-    MIS.clear(S.content); drawEmbedTabs();
+    MIS.clear(S.content); drawEmbedTabs(); if (reloaded) recheckEmbed();
     if (MIS.current.id === "not-found") { S.content.appendChild(el("div", { "class": "notice bad", text: "There is no such MIS page." })); return; }
     if (tab && tab.wave) {
       S.content.appendChild(el("div", { "class": "card" }, el("div", { "class": "card-b stack" }, [el("h2", { style: "margin:0", text: tab.label + " is on its way" }),

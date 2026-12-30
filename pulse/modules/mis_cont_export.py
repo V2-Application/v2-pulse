@@ -35,6 +35,7 @@ from starlette.background import BackgroundTask
 from ..iam.context import Ctx
 from ..web import require
 from .mis_explorer_engine import RowsReq
+from .mis_row_access import only_full as _only_full
 from .mis_var_explorer import IST
 
 EXPORT = "mis.export"
@@ -46,6 +47,10 @@ JOBS = os.path.join(tempfile.gettempdir(), "pulse-cont-export")
 MAX_RUNNING = 3                             # exports building at once on this server (each runs for up to a few minutes)
 KEEP_S = 2 * 3600                           # a job's folder is removed after this (or once its file is downloaded)
 _JOB_RE = re.compile(r"^[0-9a-f]{32}$")
+
+
+from fastapi import Depends as _DepF   # noqa: E402
+_Full = _DepF(_only_full)   # 30-Dec-2026: own SQL, cannot be limited to a person's stores / products
 
 
 class ContExpReq(BaseModel):
@@ -476,13 +481,13 @@ def cont_export(ex, L, level, lv, hier="FIT", sheet=None, table=None):
             _save(job, st, must=True)
             print(f"[cont-export] {sheet} {st.get('label')} FAILED: {e!r}", flush=True)
 
-    @ex.router.post("/cont-export-options")
+    @ex.router.post("/cont-export-options", dependencies=[_Full])
     def options(req: ContExpReq, ctx: Ctx = Depends(require(EXPORT))):
         """What the Export menu offers (DFS /export-options): rows per SEG x DIV of the latest batch, filters applied."""
         bid, _h, _b = batch()
         return {"batchId": bid, "sheet": sheet, "partRows": PART_ROWS, "splitSeg": SPLIT_SEG, "groups": groups_of(req, bid)}
 
-    @ex.router.post("/cont-export-start")
+    @ex.router.post("/cont-export-start", dependencies=[_Full])
     def start(req: ContExpReq, ctx: Ctx = Depends(require(EXPORT))):
         """Starts building a download (All .zip, or one segment / APP division); poll cont-export-job, then get cont-export-file."""
         os.makedirs(JOBS, exist_ok=True)
