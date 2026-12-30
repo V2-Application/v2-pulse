@@ -14,6 +14,7 @@ Register: V2RETAIL.PULSE.MIS_SF_OBJECT (made on the first add).
 API: /api/v1/mis/sf-table/{search, add, list}; the explorers /api/v1/mis/sf-x/<schema.name>/...
 """
 import collections
+import datetime
 import re
 import threading
 import time
@@ -23,8 +24,12 @@ from pydantic import BaseModel, Field
 from .. import audit
 from ..iam.context import Ctx
 from ..web import require
+from . import mis_alc_template as alct
 from . import mis_explorer_engine as eng
 from . import mis_fast_copy as fast
+from . import mis_alc_co_art as coart
+from . import mis_alc_co_var_art as covar
+from . import mis_alc_rollup as rollup
 from . import mis_dc_grid as dcgrid
 from . import mis_mrdc_mj as mrdc
 from . import mis_mrst_scm_tstmj as mrst
@@ -85,7 +90,7 @@ def registered(refresh=False) -> dict:
         return val
 
 
-STACKED = {m.NAME: m for m in (stgrid, stmjgrid, dcgrid)}   # 28-Dec-2026: ST-GRID-, ST-MJ-GRID- and DC-GRID-REPORT, reports of several tables
+STACKED = {m.NAME: m for m in (stgrid, stmjgrid, dcgrid, coart, covar, *rollup.REPORTS)}   # 28-Dec-2026: ST-GRID-, ST-MJ-GRID- and DC-GRID-REPORT, reports of several tables; 30-Dec: ALC-CO-ART- and ALC-CO-VAR-ART-REPORT
 OWN = {n: {"type": "Report", "added_at": ""} for n in STACKED}
 
 
@@ -354,6 +359,32 @@ def _lighten(sql: str, joined: str, src: str) -> str:
     return sql if CO_HV in rest else sql.replace(joined, src)
 
 
+# ARS SESSION dropdown (30-Dec-2026, Nikhil: the dropdown of MR-ST-MJ-ALC-GAP-REPORT "in these presets, pick latest"): an added table
+# that keeps several ARS runs side by side opens on the newest one instead of adding them all up. The engine's PICK, as in
+# mis_alc_explorers; "follow": the page stays on the newest run as new ones arrive, until the viewer picks another.
+_SESS_COLS = ("ARS_SESSION", "SESSION_ID")
+_SESS_RE = re.compile(r"^(\d{8})_\d{6}")
+_MON = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+SESS_KEY = "PICK_SESSION"   # not the column's name: that one is a drill level / slicer of its own
+
+
+def _sess_options(rows) -> list:
+    """[(session, report date or None), ...] -> the dropdown's options, newest run first. A session without a report date in its
+    table gets the day before the run - the REPORT_DATE the allocation reports give the same session. Values that are not
+    ARS sessions (yyyymmdd_hhmmss...) are left out."""
+    out = []
+    for s, d in sorted(((str(r[0] or ""), r[1]) for r in rows), key=lambda x: x[0], reverse=True):
+        m = _SESS_RE.match(s)
+        if not m:
+            continue
+        try:
+            d = d or datetime.datetime.strptime(m.group(1), "%Y%m%d").date() - datetime.timedelta(days=1)
+        except ValueError:
+            continue
+        out.append({"value": s, "label": f"{d.day:02d}-{_MON[d.month - 1]}-{d.year} · {s}" + ("" if out else " (latest)")})
+    return out
+
+
 META_FRESH_S, META_STALE_S = 240, 900
 
 
@@ -476,6 +507,9 @@ def _build(name: str, raw: tuple | None = None):
     def source(ready, keys=None):
         return full if keys is None or area & set(keys) else src
 
+    types = {c: t for c, t, _s in cols}
+    sess = next((c for c in _SESS_COLS if c in dims and types.get(c) == "TEXT"), None)
+    rdate = "REPORT_DATE" if types.get("REPORT_DATE") == "DATE" else None
     cache = {"at": 0.0, "val": None}
     lock = threading.Lock()
 
@@ -490,6 +524,14 @@ def _build(name: str, raw: tuple | None = None):
             ready = {"run_id": None, "as_of": as_of, "status": "OK", "started_at": None, "finished_at": t[3],
                      "rows": int(t[1] or 0), "error": None, "build_id": str(t[3] or as_of)}
             kind = "view" if "VIEW" in str(t[0]).upper() else "table"
+            if sess:
+                _n3, runs = _read(f"SELECT {sess}, {f'MAX({rdate})' if rdate else 'NULL'}, COUNT(*) FROM {_q((_db, sch, tbl))}"
+                                  f" WHERE {sess} IS NOT NULL GROUP BY 1 ORDER BY 1 DESC")
+                opts = _sess_options(runs)
+                ex.pick = {"key": SESS_KEY, "col": sess, "label": "ARS session", "default": opts[0]["value"], "options": opts, "multi": True,
+                           "follow": True, "level": sess, "date": rdate} if opts else None
+                if kind == "view" and opts:   # a view's LAST_ALTERED does not move with its data: kept answers follow the runs
+                    ready["build_id"] = "|".join(f"{r[0]}:{r[2]}" for r in sorted(runs, key=lambda r: str(r[0]), reverse=True)[:15])
             val = {"ready": ready, "latest": ready, "history": [ready], "cat": dict(cat_base),
                    "notices": [f"Snowflake {kind} {name}, read as it is. Text / date / code columns are the drill levels and "
                                f"Detail columns; number columns are the value columns (summed in TOTAL, SUB TOTAL and the tree)."]}
@@ -498,11 +540,14 @@ def _build(name: str, raw: tuple | None = None):
 
     levels = collections.OrderedDict((d, (label.get(d, d), d, None)) for d in dims)
     lv = list(levels)
+    lv4 = [x for x in lv if x != sess][:4]   # the session is the dropdown's: not a step of the opening drill path
     ex = Explorer(
         key="sfx-" + slug(name), prefix=x_prefix(name), name=tbl, read=_read, connect=_connect, meta=meta,
         source=source, source_label=name, levels=levels,
-        presets={"store": lv[:4], "product": lv[:4]}, cfg_table=_cfg_table(name),
-        default_cols=[c["id"] for c in meas_cols[:60]], tile_sql={}, grain=lv[:4], first_dims=([(CO_HV, CO_HV_LABEL)] if co else []) + ([("PIC_URL", "PIC URL")] if pic else []),
+        presets={"store": lv4, "product": lv4}, cfg_table=_cfg_table(name),
+        default_cols=[c["id"] for c in meas_cols[:60]], tile_sql={},
+        grain=list(alct.KEYS[name]) if alct.spec(name, have) else lv[:4],   # those two tables' real row key
+        first_dims=([(CO_HV, CO_HV_LABEL)] if co else []) + ([("PIC_URL", "PIC URL")] if pic else []),
         search=lv[:8], rank_sql="COUNT(*)", sort_re=r"^" + re.escape(meas[0] if meas else "N_ROWS") + r"$",
         file_stem=tbl[:40], rebuild=None, pick=None, unique_grain=True)
     ex.row_source = lambda ready: src   # a row shows its own value of every column: no area needed
@@ -512,6 +557,8 @@ def _build(name: str, raw: tuple | None = None):
         mrst.attach(ex, _read, name)
     if mrdc.spec(name, cat_base["cols"]):   # 24-Dec-2026 (Nikhil: the "MR-DC-MJ" Excel layout in the reports of T_DC_MJ, _RNG_SEG, _FAB_MVGR_01, _02, _SZ, _CLR, _FIT, _WEAVE_01, _WEAVE_02 and _MERGE_VND)
         mrdc.attach(ex, _read, name)
+    if alct.spec(name, cat_base["cols"]):   # 30-Dec-2026 (Nikhil: the allocation layout TEMPLATE ST-MJ.xlsx in the reports of ALC_ARS_RUN_GRID and ALC_ST_MJ_LATEST)
+        alct.attach(ex, _read, name)
     ex.meta_fn = _quick_meta(ex, ex.meta_fn)
     # 24-Dec-2026: the table's copy on this server answers when it is switched on in /mis/fast-copy (mis_fast_copy)
     base = _q(tuple(name.split(".")))
@@ -529,6 +576,9 @@ def _build(name: str, raw: tuple | None = None):
         ex.fast_spec.update(joined=added, main=f"SELECT * FROM {main}", more=more)
     if mrdc.spec(name, cat_base["cols"]):   # 28-Dec-2026: the DC layout's columns are worked out in the copy too
         ex.fast_spec.update(more=[*(ex.fast_spec.get("more") or []), *mrdc.copy_tables(name)], plan=mrdc.PLAN_TABLES)
+    if alct.spec(name, cat_base["cols"]):   # its columns worked out in the copy; kept in the order of the session picked
+        ex.fast_spec.update(more=[*(ex.fast_spec.get("more") or []), *alct.copy_tables(name)], order=list(alct.KEYS[name]),
+                            wait=8)   # the versions of three tables take 4 - 6 s; the page itself 9 s from Snowflake
     if co:
         ex.read = fast.reader(ex, name, lambda sql, params=None: _read(_lighten(sql, joined, plain_src), params))
     else:

@@ -711,7 +711,18 @@
       st.picks = PICK.multi ? (Array.isArray(saved0.picks) ? saved0.picks : [st.pick]).filter(function (v) { return PICKOPT[v]; }) : null;
       if (PICK.multi && !st.picks.length) st.picks = [st.pick];
       if (PICK.multi) st.pick = st.picks[0];
+      // PICK.follow (30-Dec-2026, Nikhil: "pick latest" - added tables that keep several ARS runs, server mis_sf_table.py): the newest
+      // run stays picked as new ones arrive. A slicer / column filter saved on the session column itself becomes the pick; while on the
+      // newest run a saved report-date filter goes too - it belongs to one run and would leave the page empty on the next.
+      if (PICK.follow) {
+        var pLv = PICK.level, own = saved0.pick && PICKOPT[saved0.pick], was = (st.filters[pLv] || []).filter(function (v) { return PICKOPT[v] && v !== PICK.default; });
+        if (!own && was.length) { st.picks = PICK.options.map(function (o) { return o.value; }).filter(function (v) { return was.indexOf(v) >= 0; }); st.pick = st.picks[0]; }
+        delete st.filters[pLv]; delete st.cf["_d_" + pLv];
+        if (PICK.date && pickKept() === null) { delete st.filters[PICK.date]; delete st.cf["_d_" + PICK.date]; }
+      }
     }
+    // what is saved of the pick (browser and presets): null = the newest run, whichever that is when it opens
+    function pickKept() { return PICK && PICK.follow && pickVals().length === 1 && st.pick === PICK.default ? null : st.pick; }
     function pickVals() { return PICK && PICK.multi && st.picks && st.picks.length ? st.picks.slice() : [st.pick]; }
     function pickLabel() { var v = pickVals(); return v.length === 1 ? PICKOPT[v[0]] : v.length + " sessions (" + v.map(function (x) { return String(PICKOPT[x]).split(" ")[0]; }).join(", ") + ")"; }
     function F(f) { var o = Object.assign({}, f || st.filters); if (PICK) o[PICK.key] = pickVals(); return o; }
@@ -719,9 +730,9 @@
     Object.keys(st.filters).forEach(function (k) { if (!LV[k]) delete st.filters[k]; });
     function persist() { if (!st.hidOwn && typeof LAY !== "undefined" && JSON.stringify(Object.keys(st.hid).sort()) !== JSON.stringify(Object.keys(baseHid()).sort())) st.hidOwn = true;   // the viewer changed the admin's choice
       if (st.ptabs[st.ptab]) st.ptabs[st.ptab].lv = st.levels.slice();   // the path on screen is the tab's path
-      M.store.set(P.stateKey, { pick: st.pick, levels: st.levels, unit: st.unit, qunit: st.qunit, tunit: st.tunit, tfmt: st.tfmt, heat: st.heat, filters: st.filters, sort: st.sort, desc: st.desc,
+      M.store.set(P.stateKey, { pick: pickKept(), levels: st.levels, unit: st.unit, qunit: st.qunit, tunit: st.tunit, tfmt: st.tfmt, heat: st.heat, filters: st.filters, sort: st.sort, desc: st.desc,
       order: st.order, widths: st.widths, frozen: st.frozen, frozenR: st.frozenR, names: st.names, tpl: st.tpl, pkey: st.pkey, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
-      dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: st.picks, tmon: st.tmon, ldOn: st.ldOn, ptabs: st.ptabs, ptab: st.ptab });
+      dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: pickKept() === null ? null : st.picks, tmon: st.tmon, ldOn: st.ldOn, ptabs: st.ptabs, ptab: st.ptab });
       drawSummary(); }
 
     // the columns everyone sees: the admin's list and names, in the catalogue's order, each with its group label
@@ -2485,6 +2496,7 @@
     function snapshot() {
       st.topen = openList(); st.outline = OUT; if (st.groups) st.groups = JSON.parse(JSON.stringify(GRPS));
       var o = {}; PRESET_KEYS.forEach(function (k) { o[k] = JSON.parse(JSON.stringify(st[k] === undefined ? null : st[k])); });
+      o.pick = pickKept();
       // 19-Nov-2026 (user: "V00743 formatted the report but RTNR63 does not see it"): a preset keeps only ITS OWN formatting
       // (made while it was open); otherwise null, so the report's formatting for everyone - and every later change to it -
       // keeps showing in the preset instead of a frozen copy of what was on screen when it was saved
@@ -3479,7 +3491,10 @@
         }, true);
       });
     })();
-    if (!COLS.length) wrap.appendChild(el("div", { "class": "notice warn", style: { margin: "16px" } }, [M.icon("info", 16), el("span", { text: "No columns are set for this page." + (meta.can.columns ? " Use Columns › Set columns for everyone." : " Ask a MIS admin to set them.") })]));
+    // 30-Dec-2026: a table of text columns only (ALC_ARS_RUN_GRID) has no value column, yet its Detail has every column to show - it
+    // opened on "No columns are set" until a filter was changed
+    function anyCols() { return COLS.length || (st.view === "detail" && dimCols().length); }
+    if (!anyCols()) wrap.appendChild(el("div", { "class": "notice warn", style: { margin: "16px" } }, [M.icon("info", 16), el("span", { text: "No columns are set for this page." + (meta.can.columns ? " Use Columns › Set columns for everyone." : " Ask a MIS admin to set them.") })]));
 
     // ROW KEYS for the admin's cell / row formats: the row's data, not its place on screen.
     // Detail: "D:" [+ pick "|"] + the grain values ("D:HJ10|M_JEANS"); Tree: "T:" + the drill path ("T:ZONE=EAST/ST=HJ10")
@@ -6102,7 +6117,7 @@
     });
 
     drawPath(); drawSlicers(); showView();
-    return COLS.length ? refresh() : null;
+    return anyCols() ? refresh() : null;
   }
 
   // ── PAGES: what differs per explorer (the server side is one engine: pulse/modules/mis_explorer_engine.py) ──
@@ -9219,7 +9234,7 @@
 
   // ── VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE (30-Dec-2026: "REQUIRE REPORT IN PULSE IN NEW FOLDER VENDOR MANAGEMENT
   // IN T&A, same format" - VENDOR WISE MAJ CAT WISE REPORT.xlsx). Server pulse/modules/mis_vnd_mj_cap_explorer.py over
-  // PULSE.V_VND_MJ_CAP_PLAN_PO. One row per vendor x MAJ CAT, a band per month (this month + 12, headed DEC-26 ... in yellow as
+  // PULSE.V_VND_MJ_CAP_PLAN_PO (v2: SRM KYC lines x DFS vendor plan / PO). One row per vendor x MAJ CAT, a band per month (this month + 11, headed DEC-26 ... in yellow as
   // the Excel) of V2 CAP, V2 PLAN, V2PO, V2 PO GRC, OTB FOR VEND and the three %; the Excel's yellow column between months, in the
   // grid and in the Excel download. Opens as the flat list in S.NO. order (vendor, then MAJ CAT).
   (function () {
@@ -9227,7 +9242,7 @@
       text: "html[data-vndmj] table.sx th.sx-ydiv,html[data-vndmj] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" }));
     if (/^\/mis\/vnd-mj-cap/.test(location.pathname)) document.documentElement.setAttribute("data-vndmj", "1");
     var DIVS = [];
-    for (var i = 1; i < 13; i++) DIVS.push("m_cap_" + (i < 10 ? "0" : "") + i);
+    for (var i = 1; i < 12; i++) DIVS.push("m_cap_" + (i < 10 ? "0" : "") + i);
     var P = Object.assign({}, SHARED, {
       api: "/api/v1/mis/vnd-mj-cap", short: "Vendor cap vs plan vs PO", frozen0: "_d_VND_CD",
       dimNames: { VND_CD: "VENDOR CODE", VND_NM: "VENDOR NAME", DIVISION: "DIV", SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT" },
@@ -9236,7 +9251,7 @@
       storeH: ["COMPANY", "VND", "MAJ_CAT"], storeAttrH: [],
       prodH: ["DIV", "SUB_DIV", "MAJ_CAT"], attrH: [],
       storePill: "Vendor", prodPill: "MAJ CAT", wideDims: ["VND_NM"],
-      sub: "Vendor x MAJ CAT, this month and the next 12: V2 CAP (SAP vendor capacity), V2 PLAN (PR budget split by the vendor's PO share), V2PO (51-series PO qty by delivery month), V2 PO GRC (GRC qty by posting month), OTB FOR VEND = PLAN - PO, and CAP VS PLAN %, PL VS PO RAISE %, V2 CAP VS PO RAISE %.",
+      sub: "SRM vendor x MAJ CAT (vendor KYC), this month and the next 11: V2 CAP (KYC monthly V2 qty), V2 PLAN (DFS vendor-wise INT PR), V2PO (DFS PO raised qty), V2 PO GRC = V2PO - V2 PLAN, OTB FOR VEND = V2 PLAN - V2PO, and CAP VS PLAN %, PL VS PO RAISE %, V2 CAP VS PO RAISE %.",
       grain: "vendor x MAJ CAT", allName: "all vendors", rowLabel: "rows",
       quickF: ["VND", "DIV", "SUB_DIV", "MAJ_CAT"],
       qtyUnit: false, qtyIds: [],
@@ -9248,12 +9263,12 @@
       tileKeys: ["As of", "Vendors", "V2 CAP", "This month PLAN", "This month PO", "This month GRC"],
       tiles: function (v, ready) {
         var n = function (x) { return M.fmt(Number(x || 0), "int"); };
-        return [asOfTile(ready, "SAP + PR budget, 09:15 / 15:15 IST"),
+        return [asOfTile(ready, "SRM KYC + DFS, 09:15 / 15:15 IST"),
           { k: "Vendors", v: n(v.T_VND), s: n(v.T_ROWS) + " vendor x MAJ CAT rows" },
-          { k: "V2 CAP", v: n(v.T_CAP), s: "pcs / month, SAP vendor capacity" },
-          { k: "This month PLAN", v: n(v.T_PLAN), s: "PR budget, pcs" },
-          { k: "This month PO", v: n(v.T_PO), s: "51-series PO qty, pcs" },
-          { k: "This month GRC", v: n(v.T_GRC), s: "GRC qty, pcs" }];
+          { k: "V2 CAP", v: n(v.T_CAP), s: "pcs, next month, SRM KYC" },
+          { k: "This month PLAN", v: n(v.T_PLAN), s: "DFS INT PR, pcs" },
+          { k: "This month PO", v: n(v.T_PO), s: "DFS PO raised, pcs" },
+          { k: "This month GRC", v: n(v.T_GRC), s: "V2PO - V2 PLAN, pcs" }];
       },
       init: function (st, LV) {
         st.view = "detail"; st.gmode = "filter"; st.levels = [];
@@ -9262,7 +9277,7 @@
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.xlTitle = "VENDOR-WISE-MAJ-CAT-WISE-CAPACITY-VS-PLAN-VS-PO-RAISE-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "vndmjcap1.state"; } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "vndmjcap2.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE"; } });
     Object.defineProperty(P, "stem", { get: function () { return "VENDOR_WISE_MAJ_CAT_WISE_CAP_VS_PLAN_VS_PO"; } });
     register("vnd-mj-cap", P);
@@ -10420,7 +10435,7 @@
       return t;
     }
     function nm() { return (rk().split(".").pop() || "snowflake table").toUpperCase(); }
-    function picRow(d) { return { GEN_ART: String(d.GEN_ART_NUMBER || "").trim(), GEN_ART_DESC: d.GEN_ART_DESC, NEW_COLOR_CODE: String(d.NEW_COLOR_CODE || "").trim() }; }
+    function picRow(d) { return { GEN_ART: String(d.GEN_ART_NUMBER || d.GEN_ART || "").trim(), GEN_ART_DESC: d.GEN_ART_DESC || d.ART_DESC, NEW_COLOR_CODE: String(d.NEW_COLOR_CODE || d.CLR || "").trim() }; }
     var P = Object.assign({}, SHARED, {
       short: "Snowflake table", wideDims: [], storeAttrH: [], storePill: "Levels", prodPill: "Levels",
       grain: "report", allName: "all rows", rowLabel: "Rows",
@@ -10439,7 +10454,8 @@
         return [asOfTile(ready, "last change of the table in Snowflake"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: name }];
       },
       onMeta: function (m) {
-        var lv = (m && m.levels || []).map(function (l) { return l.key; }).filter(function (k) { return k !== "COMPANY"; });
+        P.gbFree = m && m.pick ? function () { return true; } : null;   // 30-Dec-2026: the row key of an ARS run table (its session) can be hidden
+        var lv = (m && m.levels || []).map(function (l) { return l.key; }).filter(function (k) { return k !== "COMPANY" && !(m.pick && k === m.pick.level); });   // the session has its own dropdown
         S.pr = lv.slice(0, 4); S.at = lv.slice(4); S.f0 = lv.length ? "_d_" + lv[0] : "";
       },
       init: function (st, LV) {

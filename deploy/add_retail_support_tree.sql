@@ -13,6 +13,7 @@ begin
   -- the section name must be unique across all Reports trees (as /manage/trees enforces)
   if exists (select 1 from nav.tree_name where section = 'reports' and tree <> t and lower(btrim(name)) = 'retail support')
      or exists (select 1 from iam.org_node where node_type = 'dept' and is_active and lower(btrim(name)) = 'retail support'
+                  and code <> 'RETAIL_SUPPORT'   -- the department this tree belongs to (30-Dec-2026)
                   and not exists (select 1 from nav.tree_name where section = 'reports' and tree = 'dept:' || code)) then
     raise exception 'Another Reports section is already called Retail Support';
   end if;

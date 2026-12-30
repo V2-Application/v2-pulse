@@ -48,6 +48,22 @@ OLD_SUBJECTS = ["GAP REPORTS", "STORE NAVIGATION", "INVENTORY", "ADMIN", "AUDIT"
                 "C ART REPORT REVIEW", "ALLOCATION REPORT REVIEW", "GRT", "BOOK FOLD", "DPN", "GND TRACKER"]
 
 
+DEPT_CODE, DEPT_NAME = "RETAIL_SUPPORT", "Retail Support"
+
+
+def ensure_department(cur):
+    """The Retail Support functional department (30-Dec-2026, user: "if this is not department please create this department"), so
+    people and scope can be assigned to it. Created once; sync/hr.py DEPARTMENTS keeps it. Which HRMS departments belong to it is
+    the admins' choice (Administration > departments), never changed here. Its Reports tree is this one (reports.DEPT_TREES)."""
+    cur.execute("select id, path from iam.org_node where node_type = 'dept_root' limit 1")
+    root = cur.fetchone()
+    if not root:
+        return
+    did = uuid.uuid4()
+    cur.execute("insert into iam.org_node (id, node_type, code, name, parent_id, path, source) values (%s,'dept',%s,%s,%s,%s,'sync')"
+                " on conflict (node_type, code) do nothing", (did, DEPT_CODE, DEPT_NAME, root["id"], "%s%s/" % (root["path"], did)))
+
+
 def _top(cur, name, sort_order):
     f = ro._child(cur, None, name, TREE)
     if f:

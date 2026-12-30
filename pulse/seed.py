@@ -193,6 +193,16 @@ def run(cur):
         cur.execute("rollback to savepoint miss")
         import logging
         logging.getLogger("pulse").exception("MERCHANDISE ISSUES links not filed")
+    # 30-Dec-2026: Retail Support is a department (its Reports tree stays custom:retailsupport, reports.DEPT_TREES). Own savepoint.
+    cur.execute("savepoint rs_dept")
+    try:
+        from .modules import rs_subjects
+        rs_subjects.ensure_department(cur)
+        cur.execute("release savepoint rs_dept")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint rs_dept")
+        import logging
+        logging.getLogger("pulse").exception("Retail Support department not created")
     # 29-Dec-2026: L & D department (dept:LND) and its LMS ASSESSMENT ANSWERS report (lnd.py). Own savepoint.
     cur.execute("savepoint lnd")
     try:
@@ -227,6 +237,16 @@ def run(cur):
         cur.execute("rollback to savepoint hrmaster")
         import logging
         logging.getLogger("pulse").exception("HR MASTER / HR navigation not filed in Retail Support")
+    # 30-Dec-2026: MAKER CHECKER and T-CODE MASTER (rs_mctcode.py) in Retail Support > MAKER/CHECKER and > T_CODE. Own savepoint.
+    cur.execute("savepoint rs_mctcode")
+    try:
+        from .modules import rs_mctcode
+        rs_mctcode.seed(cur)
+        cur.execute("release savepoint rs_mctcode")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint rs_mctcode")
+        import logging
+        logging.getLogger("pulse").exception("MAKER CHECKER / T-CODE MASTER not filed in Retail Support")
     # 30-Dec-2026: B&M COMMANDANT NAVIGATION REPORT (bmnav.py) in B&M > NAVIGATION. Own savepoint.
     cur.execute("savepoint bmnav")
     try:

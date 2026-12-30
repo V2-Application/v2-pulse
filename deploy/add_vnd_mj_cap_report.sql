@@ -1,5 +1,5 @@
 set client_encoding = 'UTF8';
--- Reports > SOURCING (tree dept:SOURCING) > T&A > VENDOR MANAGEMENT (30-Dec-2026: "REQUIRE REPORT IN PULSE IN NEW FOLDER
+-- Reports > B&M CURRENT (tree dept:SOURCING) > T&A > VENDOR MANAGEMENT (30-Dec-2026: "REQUIRE REPORT IN PULSE IN NEW FOLDER
 -- VENDOR MANAGEMENT IN T&A, same format" - the team's Excel VENDOR WISE MAJ CAT WISE REPORT.xlsx): a new sub-folder of T&A
 -- holding "VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE", which opens the MIS Excel grid /mis/vnd-mj-cap
 -- (pulse/modules/mis_vnd_mj_cap_explorer.py over Snowflake V2RETAIL.PULSE.V_VND_MJ_CAP_PLAN_PO, snowflake/vendor-mgmt/).
@@ -32,9 +32,9 @@ begin
 
   insert into rpt.report (code, name, description, layer, owner_dept, kind, url, audience_roles, tags)
   values ('vnd-mj-cap-plan-po', 'VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE',
-          'Vendor x MAJ CAT, this month and the next 12, in the team''s Excel format: V2 CAP (SAP vendor capacity), V2 PLAN (PR budget '
-          'split by the vendor''s share of the MAJ CAT''s PO qty), V2PO (51-series PO qty by delivery month), V2 PO GRC (GRC qty by '
-          'posting month), OTB FOR VEND (PLAN - PO), CAP VS PLAN %, PL VS PO RAISE %, V2 CAP VS PO RAISE %. Excel grid in the T&A GRC '
+          'SRM vendor x MAJ CAT (vendor KYC), this month and the next 11, in the team''s Excel format: V2 CAP (KYC monthly V2 qty), '
+          'V2 PLAN (DFS vendor-wise INT PR), V2PO (DFS PO raised qty), V2 PO GRC (V2PO - V2 PLAN), OTB FOR VEND (V2 PLAN - V2PO), '
+          'CAP VS PLAN %, PL VS PO RAISE %, V2 CAP VS PO RAISE %. Excel grid in the T&A GRC '
           'PEND PO WISE look: filters, sorting, freeze, TOTAL, tree Vendor > MAJ CAT, Excel download.',
           'department', 'SOURCING', 'link', '/mis/vnd-mj-cap', '{}'::text[],
           array['T&A', 'VENDOR', 'CAPACITY', 'PLAN', 'PO', 'GRC', 'OTB']::text[])

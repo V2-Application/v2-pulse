@@ -3,7 +3,9 @@ navigation folder"): Reports > B&M > NAVIGATION.
 
 The layout of the Retail Operations navigation report (cmdnav.py, same table cmdnav/grid.js): S.NO., DEPT., SUB-DEPT, COMMANDMENTS,
 HL, REPORT ONE LINER / DETAIL, GAP REPORT ONE LINER / DETAIL, OWNER, CO-OWNER, SUPER OWNER. Format only: the rows are in
-bmnav_sheet.json, empty until B&M sends its navigation Excel (user, 30-Dec-2026: "it should be blank, will upload excel later").
+bmnav_sheet.json: the sub-folders of B&M > COMMANDMENTS, FUNCTIONS and DASHBOARDS (DEPT B&M, SUB-DEPT = COMMANDMENTS / FUNCTIONS / DASHBOARDS with a line between them, user
+30-Dec-2026), HL to
+the folder, the rest blank until B&M sends its navigation Excel ("it should be blank, will upload excel later").
 A row there is {"sn", "dept", "sub", "name", "owner", "co_owner", "super_owner", "folder", "report_one", "report_detail",
 "gap_one", "gap_detail"}; the four report cells are lists of {"name", "url"}.
 
