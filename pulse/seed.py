@@ -349,6 +349,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_bd_routing_gap_reports.sql",   # 24-Dec-2026: BD > SUB DEPT > ROUTING, GAP: the routing portal's 14 gap reports
                      "add_bd_routing_detail_report.sql",   # 24-Dec-2026: BD > SUB DEPT > ROUTING: BD ROUTING SUMMARY REPORT - DETAILED
                      "add_bd_master_reports.sql",   # 28-Dec-2026: BD > SUB DEPT > MASTER: the routing portal's 6 BD masters (B16-B21)
+                     "add_bd_ck_master_reports.sql",   # 30-Dec-2026: BD > SUB DEPT > MASTER: the 5 BD checklist masters of the portal's Checklist Master (after the folder above)
                      "add_alc_excel_reports.sql",   # 28-Dec-2026: Allocation > ALLOCATION > HR: REPLENISHMENT TEAM HIERARCHY / KRA; > T_CODE: FUNCTION MASTER (/scm-master/alc-*)
                      "add_vnd_mj_cap_report.sql",   # 30-Dec-2026: SOURCING > T&A > VENDOR MANAGEMENT (new): VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE (/mis/vnd-mj-cap)
                      "add_adm_genset_tracker_report.sql",   # 30-Dec-2026: Admin > DG > MASTER > 1.5 DG MASTER: the portal's Genset Service Tracker, all columns
