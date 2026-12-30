@@ -49,6 +49,7 @@ from .modules import retailops_nav
 from .modules import cmdtcode   # Retail Ops > HO > T-CODE: T-CODE FUNCTION WISE per territory, 2026-12-28
 from .modules import lnd   # L & D department (dept:LND) > LMS ASSESSMENT: LMS Assessment Answers, 2026-12-29
 from .modules import hrmaster   # Retail Support > MASTER > HR MASTER: HR mother dashboard, subject wise, 2026-12-29
+from .modules import rs_mctcode   # Retail Support > MAKER/CHECKER and T_CODE: MAKER CHECKER, T-CODE MASTER, 2026-12-30
 from .modules import hrnav   # Retail Support > NAVIGATION: HR 10 COMMANDANT NAVIGATION REPORT, 2026-12-29
 from .modules import fastk   # Planning > FA: MR-ST-MJ-FA-STK-REPORT (one liner + detailed), 2026-12-29
 from .modules import costk   # Planning > CO: MR-ST-MJ-CO-STK-REPORT (one liner + detailed), 2026-12-30
@@ -154,6 +155,7 @@ app.include_router(hierfilter.router)   # /api/v1/hier-filter: the stores of the
 app.include_router(retailops_nav.router)   # Retail Ops navigation grid (/api/v1/retail-ops-nav)
 app.include_router(cmdtcode.router)   # /api/v1/commandant-tcode
 app.include_router(hrmaster.router)   # /api/v1/hr-master
+app.include_router(rs_mctcode.router)   # /api/v1/rs-maker-checker, /api/v1/rs-tcode-master
 app.include_router(hrnav.router)   # /api/v1/hr-navigation
 app.include_router(cmdnav.router)   # /api/v1/commandant-nav: COMMANDANT NAVIGATION REPORT T1 / T2
 app.include_router(sopchk.yn_router)   # Yes-No store wise workbooks (/api/v1/yes-no)
@@ -587,6 +589,30 @@ def hrmaster_page():
 @app.get("/hr-master/app.js", include_in_schema=False)
 def hrmaster_js():
     return FileResponse(os.path.join(os.path.dirname(__file__), "hrmaster", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# Retail Support > MAKER/CHECKER and > T_CODE (rs_mctcode.py): MAKER CHECKER and T-CODE MASTER of the Retail Support mother dashboard.
+RSMCDIR = os.path.join(os.path.dirname(__file__), "rsmctcode")
+
+
+@app.get("/rs-maker-checker", include_in_schema=False)
+def rs_maker_checker_page():
+    return with_assist(os.path.join(RSMCDIR, "makerchecker.html"))
+
+
+@app.get("/rs-maker-checker/app.js", include_in_schema=False)
+def rs_maker_checker_js():
+    return FileResponse(os.path.join(RSMCDIR, "makerchecker.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/rs-tcode-master", include_in_schema=False)
+def rs_tcode_master_page():
+    return with_assist(os.path.join(RSMCDIR, "tcode.html"))
+
+
+@app.get("/rs-tcode-master/app.js", include_in_schema=False)
+def rs_tcode_master_js():
+    return FileResponse(os.path.join(RSMCDIR, "tcode.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # Retail Support > NAVIGATION (hrnav.py): HR 10 COMMANDANT NAVIGATION REPORT.
