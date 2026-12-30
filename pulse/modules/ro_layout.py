@@ -111,7 +111,7 @@ LAYOUT = [
     F("FUNCTION", kids=[
         F("INVENTORY"), F("ADMIN"),
         F("AUDIT", kids=[F("CCTV REPORTS"), F("CCTV GAP REPORTS")]),
-        F("FINANCE"), F("SCM"), F("IT"), F("MRKT"), F("B&M"), F("REFURBISHMENT TRACKER"), F("HUB-OPS"),
+        F("FINANCE", ["ro-fbcj-entry-gap%"]), F("SCM"), F("IT"), F("MRKT"), F("B&M"), F("REFURBISHMENT TRACKER"), F("HUB-OPS"),
         F("BAY WISE VIDEO REVIEW"), F("C ART REPORT REVIEW"), F("ALLOCATION REPORT REVIEW"), F("GRT"), F("BOOK FOLD"), F("DPN"),
         F("GND TRACKER", ["gnd-%", "!gnd-gap-%"]),
     ]),
