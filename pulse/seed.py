@@ -227,6 +227,26 @@ def run(cur):
         cur.execute("rollback to savepoint fastk")
         import logging
         logging.getLogger("pulse").exception("MR-ST-MJ-FA-STK-REPORT not filed in Planning > FA")
+    # 30-Dec-2026: MR-ST-MJ-CO-STK-REPORT (costk.py), one liner + detailed, in Planning > CO. Own savepoint.
+    cur.execute("savepoint costk")
+    try:
+        from .modules import costk
+        costk.seed(cur)
+        cur.execute("release savepoint costk")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint costk")
+        import logging
+        logging.getLogger("pulse").exception("MR-ST-MJ-CO-STK-REPORT not filed in Planning > CO")
+    # 30-Dec-2026: FBCJ ENTRY GAP REPORT (ro_fbcj.py) in Retail Operations > FUNCTION > FINANCE, before the layout. Own savepoint.
+    cur.execute("savepoint ro_fbcj")
+    try:
+        from .modules import ro_fbcj
+        ro_fbcj.seed(cur)
+        cur.execute("release savepoint ro_fbcj")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint ro_fbcj")
+        import logging
+        logging.getLogger("pulse").exception("FBCJ entry gap with reason not filed")
     # 15-Dec-2026: Retail Operations tab in the 15 COMMANDANT layout (ro_layout.py), after every pack has filed its reports.
     # Own savepoint: a failure is logged and leaves the tree as the packs filed it.
     cur.execute("savepoint ro_layout")

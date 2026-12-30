@@ -1332,6 +1332,16 @@ def seed(cur):
         cur.execute('rollback to savepoint scm_geofence_vehicle_of')
         import logging
         logging.getLogger('pulse').warning('scm_geofence_vehicle_of not seeded: %s', _sgv_err)
+    # 30-Dec-2026: the same report, HUB tab - HU QTY column (scm_geofence_hu_qty.py).
+    cur.execute('savepoint scm_geofence_hu_qty')
+    try:
+        from . import scm_geofence_hu_qty
+        scm_geofence_hu_qty.seed(cur)
+        cur.execute('release savepoint scm_geofence_hu_qty')
+    except Exception as _sgh_err:  # noqa: BLE001
+        cur.execute('rollback to savepoint scm_geofence_hu_qty')
+        import logging
+        logging.getLogger('pulse').warning('scm_geofence_hu_qty not seeded: %s', _sgh_err)
     # 16-Dec-2026: B&M > PRODUCT DEVELOPMENT > PPT TO PO GAP REPORTS, the 7 PPT gap formats (ppt_gap_reports.py).
     # It keeps its own savepoint; the import is guarded so a broken pack cannot stop the seed.
     try:
