@@ -227,6 +227,16 @@ def run(cur):
         cur.execute("rollback to savepoint hrmaster")
         import logging
         logging.getLogger("pulse").exception("HR MASTER / HR navigation not filed in Retail Support")
+    # 30-Dec-2026: B&M COMMANDANT NAVIGATION REPORT (bmnav.py) in B&M > NAVIGATION. Own savepoint.
+    cur.execute("savepoint bmnav")
+    try:
+        from .modules import bmnav
+        bmnav.seed(cur)
+        cur.execute("release savepoint bmnav")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint bmnav")
+        import logging
+        logging.getLogger("pulse").exception("B&M navigation report not filed")
     # 29-Dec-2026: MR-ST-MJ-FA-STK-REPORT (fastk.py), one liner + detailed, in Planning > FA. Own savepoint.
     cur.execute("savepoint fastk")
     try:
