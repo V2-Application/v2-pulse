@@ -376,6 +376,14 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("HR seat gap explorer not loaded")
+    # VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE (30-Dec-2026; Reports > SOURCING > T&A > VENDOR MANAGEMENT): the team's
+    # Excel as an MIS grid over PULSE.V_VND_MJ_CAP_PLAN_PO. Guarded.
+    try:
+        from . import mis_vnd_mj_cap_explorer
+        app.include_router(mis_vnd_mj_cap_explorer.router)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Vendor MAJ CAT capacity vs plan vs PO explorer not loaded")
     from . import mis_day_trend_explorer   # Day Wise Trend Explorer - periods as rows (10-Nov-2026)
     app.include_router(mis_day_trend_explorer.router)
     for r in mis_inv_vert_explorer.routers():

@@ -971,7 +971,7 @@
       }).catch(function (e) { st.textContent = e.message; btn.disabled = false; });
     });
   }
-  get(rdate ? "?d=" + encodeURIComponent(rdate) : "").then(function (meta) {
+  get((rdate ? "?d=" + encodeURIComponent(rdate) : "?") + (window.PULSE_XPARAM ? window.PULSE_XPARAM() : "")).then(function (meta) {   // the page's own filter too (EBIDTA: the period in the title)
     showMeta(meta);
     datePicker(meta);
     uploader(meta);
