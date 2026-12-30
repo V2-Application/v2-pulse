@@ -2,6 +2,13 @@
 
 Built as VENDOR GAP REPORT (migration 0076); renamed CREDITOR GAP REPORT in 0077, linked right after the CREDITORS
 REPORT and above GRC DONE BUT PI PENDING (user, 30-Dec-2026). `gen_0076_migration.py` still writes 0076 as applied.
+0079 (`gen_0079_migration.py`): fitScreen on the long tables. 0080: PI NO in the detail tables (and in the CREDITORS
+REPORT SALE THROUGH bills table, field renamed PI NO (MIRO)); edited in place, so the generators no longer give the
+full live definition.
+
+PI_NO = the MIRO invoice no (51...): RE bills from the creditors MIRO_NO (tab 08 from BKPF.AWKEY, AWTYP RMRP); a KA
+tagged to one RE gets that RE's PI (GOLD.CREDITORS_KA_SOURCE.SRC_MIRO); tab 02 PART PI and tab 05 list the PI
+documents on the GRC / PO from EKBE (up to 120 characters); tab 03 as built. Tabs 01 and 09 have none.
 
 Ten vendor gap reports as tabs of one V2Pulse report (FINANCE > COMMERCIAL > GAP REPORTS and 00-ALL FINANCE REPORTS).
 Financier (bill discounting) vendors are left out of every tab: M1 203083, Kredx 203374 / 203954, ABCL 203907,
