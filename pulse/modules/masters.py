@@ -12,6 +12,8 @@ import io
 import os
 import json
 import re
+import threading
+import traceback
 import uuid
 from datetime import datetime, timezone
 
@@ -833,6 +835,33 @@ def profile_all() -> dict:
         else:
             failed.append(m["code"])
     return {"profiled": done, "failed": failed}
+
+
+_profile_run: dict = {"t": None, "last": None}
+
+
+def profile_tick() -> dict:
+    """Worker job: start profile_all() in a background thread and return at once. 30-Dec-2026: with ~6,800 masters it takes
+    1-2 hours, and in the worker's main loop it held up every other job (Fast Copy, the dumps, remarks) from 07:45 on.
+    `last` in the job's history is how the run before ended, since this worker started."""
+    t = _profile_run["t"]
+    if t is not None and t.is_alive():
+        return {"running": True}
+    last = _profile_run["last"]
+
+    def run():
+        try:
+            out = profile_all()
+            _profile_run["last"] = {"profiled": out["profiled"], "failed": len(out["failed"])}
+            print("%s masters_profile %s" % (datetime.now().isoformat(timespec="seconds"), json.dumps(out)), flush=True)
+        except Exception as e:  # noqa: BLE001
+            _profile_run["last"] = {"error": "%s: %s" % (type(e).__name__, str(e)[:300])}
+            traceback.print_exc()
+
+    t = threading.Thread(target=run, name="masters-profile", daemon=True)
+    _profile_run["t"] = t
+    t.start()
+    return {"started": True, "last": last}
 
 
 # ---------------------------------------------------------------- seed

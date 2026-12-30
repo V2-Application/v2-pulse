@@ -61,6 +61,23 @@
       "Expected ltr/hr (by KVA)": { slicer: /^Actual vs expected/i, values: /^(BELOW -20%|WITHIN 20%|ABOVE \+20%)$/i },
       "Entries":            { clear: true }
     },
+    // GENSET SERVICE TRACKER-PAN INDIA (Admin > DG > MASTER > 1.5 DG MASTER, 30-Dec-2026): the DG DASHBOARD tiles on the routing
+    // portal's tracker; a tile ticks its Parameter level and the Excel grid follows (pulse-bdrouting.js sends the filter into the frame)
+    "846603a6-b505-594f-bae0-18d3c350cd8f": {
+      "Gensets":            { clear: true },
+      "Stores":             { clear: true },
+      "Service done":       { slicer: /^Service status$/i,   values: /^SERVICE DONE$/i },
+      "Service done %":     { slicer: /^Service status$/i,   values: /^SERVICE DONE$/i },
+      "Service done - not due": { slicer: /^Next service due$/i, values: /^NOT DUE$/i },
+      "Service pending":    { slicer: /^Service status$/i,   values: /^SERVICE PENDING$/i },
+      "Landlord service":   { slicer: /^Service status$/i,   values: /^SERVICED BY LANDLORD$/i },
+      "Status blank":       { slicer: /^Service status$/i,   values: /^NOT UPDATED$/i },
+      "Overdue":            { slicer: /^Next service due$/i, values: /^OVERDUE$/i },
+      "Due soon":           { slicer: /^Next service due$/i, values: /^DUE SOON$/i },
+      "Need action":        { slicer: /^Next service due$/i, values: /^(OVERDUE|DUE SOON|SERVICE PENDING)$/i },
+      "2 DG stores":        { slicer: /^2 DG store$/i,       values: /^Y$/i },
+      "Avg running hrs/day":{ clear: true }
+    },
     // ELECTRICITY DASHBOARD
     // kc19 (25-Nov-2026): same behaviour as DG DASHBOARD - Parameter filter, one tile at a time, other tiles hold their totals
     "b6f139ad-848d-4f65-9dcb-bcc90dd26b26": {
@@ -302,7 +319,8 @@
     });
   }
   var EXCLUSIVE = { "76ee581a-8910-4b37-a471-442bb116055e": true,       // DG DASHBOARD: one tile filter at a time (kc10)
-                    "b6f139ad-848d-4f65-9dcb-bcc90dd26b26": true };     // ELECTRICITY DASHBOARD (kc19)
+                    "b6f139ad-848d-4f65-9dcb-bcc90dd26b26": true,      // ELECTRICITY DASHBOARD (kc19)
+                    "846603a6-b505-594f-bae0-18d3c350cd8f": true };    // GENSET SERVICE TRACKER-PAN INDIA (30-Dec-2026)
   async function onTileClick(ev) {
     var tile = ev.currentTarget, nv = tile.querySelector(".num");
     // kc21: read the title live - V2Pulse can reuse a tile element for another tile, so a stored title can be stale

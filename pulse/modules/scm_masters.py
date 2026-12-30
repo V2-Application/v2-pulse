@@ -158,6 +158,12 @@ KPI_DROP = {
 }
 
 
+# Cards that open into their values, each with its row count, and filter the table on the one clicked (30-Dec-2026, V64150, CLA HIERARCHY,
+# both tabs: "first total designation count then on click give each designation ... on click on any designation it will filter the
+# table"): code -> labels of "distinct" cards.
+KPI_PICK = {"scm-logops-cla-hr": ("DESIGNATIONS",)}
+
+
 # Column order (21-Dec-2026, V64150, RDC-HUB-STORE MASTER: "change the column sequence to RD.CD - HUB.ST.DS then ST CD - OP DATE"):
 # code -> sheet key -> the headings that go first, in this order; the other columns follow in the Excel's order.
 # PROJECT TRACKER (21-Dec-2026, V64150: "ARRANGE THE COLUMNS AS THE EXCEL SHEET" - the RDC-OPS mother dashboard's PROJECT-TRACKER):
@@ -601,6 +607,23 @@ class MasterPack(LivePack):
         Pack._MEM[mk] = (time.time(), rows)
         return rows
 
+    def _pick_list(self, tile, s, key, ctx, q, f):
+        """A "distinct" card's values with their row counts (KPI_PICK), for the page to list and filter on. Counted on the search and the
+        OTHER columns' filters, as a column's filter list is: picking one designation still shows the rest. pick = {col: the column's
+        index, vals: [[label, rows, [the cell values it stands for]], ...]}, the most rows first."""
+        pat = next((k[2] for k in s.get("kpi") or [] if k[0] == "distinct" and k[1] == tile["l"]), None)
+        ii = _idx(s["columns"], pat) if pat else []
+        if not ii:
+            return
+        got = {}
+        for r in _apply(s, self._data(s, key, ctx), q, _filters(f, len(s["columns"])), skip=ii[0]):
+            v = r[ii[0]]
+            label = "(BLANK)" if _blank(v) else _norm(v).upper()   # as the card counts them: any case / spacing is one value
+            n, raws = got.get(label, (0, set()))
+            got[label] = (n + 1, raws | {"" if v is None else str(v)})
+        tile["pick"] = {"col": ii[0], "vals": [[a, n, sorted(raws)] for a, (n, raws) in
+                                               sorted(got.items(), key=lambda x: (x[0] == "(BLANK)", -x[1][0], x[0]))]}
+
     def _set_spec(self, spec):
         spec = _default_view(self.master, spec)
         self.spec = spec
@@ -650,6 +673,9 @@ class MasterPack(LivePack):
             t = tiles(s, rows)
             if table_only(self.master):
                 t = important(t, s)
+            for one in t:
+                if one["l"] in KPI_PICK.get(self.master, ()) and s["rows"] <= BIG:
+                    self._pick_list(one, s, key, ctx, q, f)
             return {"key": key, "tiles": t}
 
 

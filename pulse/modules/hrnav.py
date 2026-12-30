@@ -30,7 +30,7 @@ ROWS = [
     ("YES NO", "AJAY", "DINESH", "MOHIT", ["Y/N"]),
     ("PROJECT", "RAJNISH SHARMA", "DINESH", "MOHIT", ["PROJECT"]),
     ("TASK", "VIVEK", "DINESH", "MOHIT", ["TASK TRACKER"]),
-    ("RECURITMENT STR.", "MAYANK", "DINESH", "MOHIT", None),   # the sheet links to ORG STRUCTURE.XLSX, not in Pulse
+    ("DEPT STRUCTURE", "MAYANK", "DINESH", "MOHIT", None),   # RECURITMENT STR. in the sheet, renamed with the DEPT. HR -> RETAIL SUPPORT (V64150, 30-Dec-2026); it links to ORG STRUCTURE.XLSX, not in Pulse
 ]
 
 
@@ -70,7 +70,7 @@ def sheet_rows(ctx: Ctx = Depends(VIEW)):
                 continue
             seen.add(url)
             cells[cmdnav.column((i.get("report") or {}).get("matrix") or i.get("matrix"), i["title"])].append({"name": i["title"], "url": url})
-        rows.append({"sn": n, "dept": "HR", "name": name, "owner": owner, "co_owner": co, "super_owner": sup,
+        rows.append({"sn": n, "dept": "RETAIL SUPPORT", "name": name, "owner": owner, "co_owner": co, "super_owner": sup,
                      "folder": "/reports?tree=%s&folder=%s" % (TREE, f["id"]) if f else None, **cells})
     return {"sheet": "HR", "sheets": ["HR"], "title": "10 COMMANDANT NAVIGATION REPORT", "rows": rows}
 

@@ -2,8 +2,8 @@
 DSBD sheets) as a MIS explorer (V2Pulse addition, same engine as the ST-MJ Explorer - pulse/modules/mis_explorer_engine.py).
 
 DATA: V2RETAIL.PULSE.V_BI_TNA_RTNG_DSBD over GOLD.TNA_GRC_PEND_RPT (GRC-pending PO x article lines, rebuilt every
-morning by the T&A build). Each line's current T&A status (CRNT STAT) is mapped there to the Excel's 12 macro / 40 micro
-routings. The view also repeats every line once per overdue / current delivery month (COL_KEY <> '0000') for the BI
+morning by the T&A build). Each line's current T&A status (CRNT STAT) is mapped there to the routing of TNA ROUTING FINAL_v2.xlsx
+(30-Dec-2026: 15 macro / 72 micro routings, view V_BI_TNA_RTNG_DSBD_V2; before: the Excel's 12 macro / 40 micro). The view also repeats every line once per overdue / current delivery month (COL_KEY <> '0000') for the BI
 pivot; this explorer reads only the COL_KEY = '0000' copy (one row per line) and splits the months in its columns.
 
 COLUMNS (the Excel's): YEAR TTL, then every overdue delivery month and the current month, each as Total (POs, qty in
@@ -19,23 +19,28 @@ import re
 import time
 
 from .mis_explorer_engine import Explorer, make_reader
+from .mis_tna_routing import micro_routing
 
 SCH = "V2RETAIL.PULSE"
-VIEW_ = f"{SCH}.V_BI_TNA_RTNG_DSBD"
-# The Excel's 40 micro routings (S.N order) - every one is listed, with zeros where no PO line stands at it today.
-ROUTING = "(1, 'PO', 1, 'PO CREATED'), (1, 'PO', 2, '360 FILE REC BY VND'), (1, 'PO', 3, 'PO HOLD V2'), (2, 'FAB', 4, 'FAB ORD BY VND'), (2, 'FAB', 5, 'FAB REC BY VND'), (3, 'ACCESSORIES', 6, 'ACC ORD BY VND'), (3, 'ACCESSORIES', 7, 'ACC REC BY VND'), (4, 'PP', 8, 'PP MAKING'), (4, 'PP', 9, 'PP SEND TO V2'), (4, 'PP', 10, 'PP APPROVAL'), (4, 'PP', 11, 'PP REJECTED'), (4, 'PP', 12, 'PP PACKED BY V2'), (4, 'PP', 13, 'PP DISPATCH BY V2'), (4, 'PP', 14, 'PP REC BY VND'), (5, 'CUTTING', 15, 'FAB CUTTING ST.'), (6, 'STITCHING', 16, 'STITCHING ST.'), (6, 'STITCHING', 17, 'END QC'), (7, 'VAL ADD', 18, 'PRINTING ST.'), (7, 'VAL ADD', 19, 'EMBROIDERY ST.'), (7, 'VAL ADD', 20, 'VAL. ADD. ST.'), (8, 'FINISHING', 21, 'IRONING ST.'), (8, 'FINISHING', 22, 'FINISHING ST.'), (8, 'FINISHING', 23, 'BARCODING ST.'), (8, 'FINISHING', 24, 'HU PACK ST.'), (8, 'FINISHING', 25, 'PACKAGING ST.'), (9, 'QC', 26, 'RFQC'), (9, 'QC', 27, 'QC DONE'), (9, 'QC', 28, 'QC REJECTED'), (10, 'ASN', 29, 'ASN APPLIED'), (10, 'ASN', 30, 'ASN APPROVED'), (10, 'ASN', 31, 'ASN ON HOLD'), (10, 'ASN', 32, 'ASN REJECTED'), (11, 'INTRANSIT', 33, 'INTRANSIT ST.'), (12, 'GRC', 34, 'GATE ENTRY ST.'), (12, 'GRC', 35, 'VEHICLE UNLOADING'), (12, 'GRC', 36, 'BARCODING DC'), (12, 'GRC', 37, 'SORTING ST.'), (12, 'GRC', 38, 'STAGING ST.'), (12, 'GRC', 39, 'GRC ST.'), (12, 'GRC', 40, 'PI ST.')"
+# 30-Dec-2026 (user, TNA ROUTING FINAL_v2.xlsx sheet FINAL): the FINAL routing - 15 macro / 72 micro routings, the same list
+# as the GRC report's PROCESS DONE / PENDING (mis_tna_routing.py); the view _V2 maps each CRNT STAT onto it
+# (snowflake/tna-routing/gen_view.py). The old view (12 macro / 40 micro) is left for the BI dataset tna_rtng_dsbd.
+VIEW_ = f"{SCH}.V_BI_TNA_RTNG_DSBD_V2"
+ROUTE, _STAT = micro_routing()
+# every micro routing is listed, with zeros where no PO line stands at it today
+ROUTING = ", ".join("(%d, '%s', %d, '%s')" % (m, mac.replace("'", "''"), u, mic.replace("'", "''")) for m, mac, u, mic in ROUTE)
 _REAL = ("AS_OF", "MACRO_SN_Y", "MICRO_SN_Y", "MACRO", "MICRO", "DIVISION", "SUB_DIV", "MAJ_CAT", "VND_CD", "VND_NM",
          "VENDOR", "SITE_CD", "PO_TYPE", "TA_NAME", "ZONE_HEAD", "DELIVERY_MONTH", "PO_NUMBER", "QTY_K", "VAL_L", "PO_N",
          "QTY_K_N", "VAL_L_N", "MTH_N", "PIC_PO_N", "PO_O", "QTY_K_O", "VAL_L_O", "OVR_DAYS", "PIC_PO_O", "DEL_OVR_DAYS",
          "PIC_F", "S_NO", "SSN")   # 18-Nov-2026: S_NO (the line in GOLD.TNA_GRC_PEND_RPT) + SSN, added to the view
 # the zero rows: every micro x each division / sub-div / vendor / TA / zone head that has pending lines, so the
-# Div, Sub-div and Vendor sheets list all 40 micros under each of theirs too (quantities 0, PO counts NULL = 0)
+# Div, Sub-div and Vendor sheets list all 72 micros under each of theirs too (quantities 0, PO counts NULL = 0)
 _ZERO = {"AS_OF": "NULL", "MACRO_SN_Y": "m.MSN", "MICRO_SN_Y": "m.USN", "MACRO": "m.MAC", "MICRO": "m.MIC",
          "DIVISION": "c.DIVISION", "SUB_DIV": "c.SUB_DIV", "VND_CD": "c.VND_CD", "VND_NM": "c.VND_NM",
          "VENDOR": "c.VENDOR", "TA_NAME": "c.TA_NAME", "ZONE_HEAD": "c.ZONE_HEAD", "SSN": "c.SSN",
          "QTY_K": "0", "VAL_L": "0", "QTY_K_N": "0", "VAL_L_N": "0", "QTY_K_O": "0", "VAL_L_O": "0", "DEL_OVR_DAYS": "0", "PIC_F": "0"}
 SRC = (f"(SELECT u.*, LPAD(TO_VARCHAR(u.MACRO_SN_Y), 2, '0') || ' ' || u.MACRO AS MACRO_K,"
-       f" 'B&M' AS DEPT, IFF(u.MACRO = 'GRC', 'DC', 'T&A') AS SUB_DEPT, u.VND_NM || ' : ' || u.VND_CD AS VENDOR_NC,"
+       f" 'B&M' AS DEPT, 'T&A' AS SUB_DEPT, u.VND_NM || ' : ' || u.VND_CD AS VENDOR_NC,"
        f" LPAD(TO_VARCHAR(u.MICRO_SN_Y), 2, '0') || ' ' || u.MICRO AS MICRO_K FROM ("
        f"SELECT {', '.join(_REAL)} FROM {VIEW_} WHERE COL_KEY = '0000'"
        f" UNION ALL SELECT {', '.join(_ZERO.get(c, 'NULL') + ' AS ' + c for c in _REAL)}"
@@ -272,9 +277,9 @@ from ..web import require  # noqa: E402
 from .mis_var_explorer import _cached, _num  # noqa: E402
 
 MACROS = []
-for _ms, _mac, _us, _mic in [tuple(x.strip(" '") for x in t.split(",")) for t in ROUTING.strip("()").split("), (")]:
-    if not MACROS or MACROS[-1][0] != int(_ms):
-        MACROS.append((int(_ms), _mac))
+for _ms, _mac, _us, _mic in ROUTE:
+    if not MACROS or MACROS[-1][0] != _ms:
+        MACROS.append((_ms, _mac))
 BANDS = [("B1", "1-3 days", 0, 3), ("B2", "4-7 days", 3, 7), ("B3", "8-15 days", 7, 15), ("B4", "> 15 days", 15, None)]
 
 
