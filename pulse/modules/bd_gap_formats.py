@@ -219,7 +219,9 @@ _add("DGSV", "TRACKER", "GENSET SERVICE TRACKER-PAN INDIA",
      "BUDGET_SERVICE_DATE:BUDGET SERVICE DATE | ACTUAL_SERVICE_DATE:ACTUAL SERVICE DATE | DELAY_DAYS:SERVICE DELAY DAYS | REMARKS:REMARKS", name="SERVICE DASHBOARD")
 ADMIN["DGSV"] = ("V_ADM_GENSET_TRACKER_FMT", "Genset Service Tracker")
 PORTAL = {"DGSV": {   # Admin reports on routing portal data: level key -> (label, column), decimals shown, the data line
-    "levels": {"RM": ("ADMIN MANAGER", "PM"), "STATE": ("TERRITORY", "TERRITORY"), "SITE": ("STORE", "STORE_NAME"), "STATUS": ("SERVICE ALERT", "SERVICE_ALERT")},
+    "levels": {"RM": ("ADMIN MANAGER", "PM"), "STATE": ("TERRITORY", "TERRITORY"), "SITE": ("STORE", "STORE_NAME"), "STATUS": ("SERVICE ALERT", "SERVICE_ALERT"),
+               # 30-Dec-2026: the levels the report's DG DASHBOARD tiles filter (sent in by pulse-bdrouting.js)
+               "SVC": ("SERVICE STATUS", "SVC_STATUS"), "DUE": ("NEXT SERVICE DUE", "NEXT_DUE"), "TWODG": ("2 DG STORE", "TWO_DG")},
     "dec": {"LAST_METER": 2, "LAST_RUN_HOURS": 2, "CUR_METER": 2, "RUN_HOURS": 2, "HOURS_LEFT": 2, "AVG_HOURS": 1, "WEEKS_LEFT": 1},
     "notice": "Routing portal, Admin > Genset Service Tracker; loaded about 09:10, 13:10, 17:10 and 20:10 IST. Days, dates and alerts are worked out for today."}}
 
