@@ -193,6 +193,16 @@ def run(cur):
         cur.execute("rollback to savepoint miss")
         import logging
         logging.getLogger("pulse").exception("MERCHANDISE ISSUES links not filed")
+    # 30-Dec-2026: Retail Support is a department (its Reports tree stays custom:retailsupport, reports.DEPT_TREES). Own savepoint.
+    cur.execute("savepoint rs_dept")
+    try:
+        from .modules import rs_subjects
+        rs_subjects.ensure_department(cur)
+        cur.execute("release savepoint rs_dept")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint rs_dept")
+        import logging
+        logging.getLogger("pulse").exception("Retail Support department not created")
     # 29-Dec-2026: L & D department (dept:LND) and its LMS ASSESSMENT ANSWERS report (lnd.py). Own savepoint.
     cur.execute("savepoint lnd")
     try:
