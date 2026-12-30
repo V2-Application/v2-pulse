@@ -1,4 +1,7 @@
-# VENDOR GAP REPORT (Finance, 30-Dec-2026)
+# CREDITOR GAP REPORT (Finance, 30-Dec-2026)
+
+Built as VENDOR GAP REPORT (migration 0076); renamed CREDITOR GAP REPORT in 0077, linked right after the CREDITORS
+REPORT and above GRC DONE BUT PI PENDING (user, 30-Dec-2026). `gen_0076_migration.py` still writes 0076 as applied.
 
 Ten vendor gap reports as tabs of one V2Pulse report (FINANCE > COMMERCIAL > GAP REPORTS and 00-ALL FINANCE REPORTS).
 Financier (bill discounting) vendors are left out of every tab: M1 203083, Kredx 203374 / 203954, ABCL 203907,
