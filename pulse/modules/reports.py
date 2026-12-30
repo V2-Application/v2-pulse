@@ -33,6 +33,22 @@ VIEW = require("reports.view")
 SECTIONS = ("reports", "masters")
 
 
+# A department whose report tree existed first as an admin-made section keeps that tree (30-Dec-2026, user: make Retail Support a
+# department): same folders, report links and /reports?tree= addresses, and it stays open to everyone as before. It is listed with
+# the departments, and the department's MIS owner (reports.tree.dept) may edit it, as in any other department tree.
+DEPT_TREES = {"RETAIL_SUPPORT": "custom:retailsupport"}
+
+
+def dept_tree(code: str, section: str = "reports") -> str:
+    """The folder tree of a department."""
+    return DEPT_TREES.get(code, "dept:" + code) if section == "reports" else "dept:" + code
+
+
+def _mine(ctx: Ctx, tree: str, section: str = "reports") -> bool:
+    """The tree of one of the person's own departments."""
+    return any(dept_tree(d, section) == tree for d in ctx.depts)
+
+
 def can_see_all_trees(ctx: Ctx, section: str = "reports") -> bool:
     if section == "masters":
         return ctx.can("masters.view_all") or ctx.can("masters.tree.all")
@@ -55,9 +71,8 @@ def can_edit_tree(ctx: Ctx, tree: str, section: str = "reports") -> bool:
         return True
     if tree == "central":
         return ctx.can(section + ".tree.central")
-    if tree.startswith("custom:"):
-        return False  # custom top-level trees are managed by portal admins only (section.tree.all)
-    return ctx.can(section + ".tree.dept") and ":" in tree and tree.split(":", 1)[1] in ctx.depts
+    # custom top-level trees are managed by portal admins only (section.tree.all), unless a department owns the tree (DEPT_TREES)
+    return ctx.can(section + ".tree.dept") and _mine(ctx, tree, section)
 
 
 def _q(tree: str) -> str:
@@ -136,13 +151,14 @@ def _trees(ctx, section):
     out = [{"tree": "central", **label("central", CENTRAL_DEFAULT), "can_edit": can_edit_tree(ctx, "central", section),
             **size("central")}]
     for d in depts:
-        t = "dept:" + d["code"]
+        t = dept_tree(d["code"], section)
         if can_see_tree(ctx, t, section):
             out.append({"tree": t, **label(t, d["name"]), "can_edit": can_edit_tree(ctx, t, section),
                         "mine": d["code"] in ctx.depts, **size(t)})
+    listed = {e["tree"] for e in out}
     # Admin-created top-level trees (custom:<slug>), registered by name in nav.tree_name.
     for t, r in sorted(names.items(), key=lambda kv: (kv[1]["name"] or "").lower()):
-        if t.startswith("custom:") and can_see_tree(ctx, t, section):
+        if t.startswith("custom:") and t not in listed and can_see_tree(ctx, t, section):
             out.append({"tree": t, "name": r["name"], "name_hi": r["name_hi"], "default_name": r["name"],
                         "can_edit": can_edit_tree(ctx, t, section), "custom": True, **size(t)})
     for t, after in TREE_AFTER.items():   # a tree pinned right after another one, whatever its name
@@ -174,7 +190,7 @@ def _all_tree_names(cur, section: str) -> dict:
     current = {"central": names["central"]["name"] if "central" in names else CENTRAL_DEFAULT}
     cur.execute("select code, name from iam.org_node where node_type = 'dept' and is_active and code <> 'UNASSIGNED'")
     for d in cur.fetchall():
-        t = "dept:" + d["code"]
+        t = dept_tree(d["code"], section)
         current[t] = names[t]["name"] if t in names else d["name"]
     for t, r in names.items():
         if t.startswith("custom:"):
@@ -784,7 +800,7 @@ def placements_by_url(url: str, ctx: Ctx = Depends(VIEW)):
             label = (names.get(t) or {}).get("name") or depts.get(t) or (CENTRAL_DEFAULT if t == "central" else t)
             places.append({"tree": t, "tree_name": label, "folder_id": str(p["id"]),
                            "path": [{"id": i, "name": nm.get(i, "?")} for i in ids],
-                           "mine": ":" in t and t.split(":", 1)[1] in ctx.depts})
+                           "mine": _mine(ctx, t)})
     places.sort(key=lambda x: not x["mine"])   # the user's own department first
     return {"data": places}
 
