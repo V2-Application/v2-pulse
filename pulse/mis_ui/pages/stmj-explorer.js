@@ -165,7 +165,7 @@
       // a column made narrow WRAPS its heading onto more lines; the rows stay on ONE line (2026-11-04, user: wrap at
       // column level only) - long text is cut with … and shows in full on hover (td.dim / .sx-name carry a title)
       "table.sx th.c{white-space:normal}table.sx th.c .nm{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}",
-      "table.sx td.sx-clink{color:var(--brand,#1d4ed8);text-decoration:underline;cursor:pointer}table.sx td.sx-clink:hover{background:var(--brand-soft,#e8eefc)}" +
+      "table.sx td.sx-clink{color:var(--brand,#1d4ed8);text-decoration:underline;cursor:pointer}table.sx td.sx-clink:hover{background:var(--brand-soft,#e8eefc)}table.sx td.sx-clink.neg{color:var(--bad)}" +
       // 23-Dec-2026: photo links (P in PIC URL: DC Generic, T_ST_MJ_GEN_CLR) - this colour's photo = green, only other colours' photos = yellow (a deep one, readable on white), no photo at all = red
       ".pic-dot{display:inline-block;flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:#9aa5b1;margin-right:2px}.pic-dot.GREEN{background:#15803d}.pic-dot.YELLOW{background:#d39e00}.pic-dot.RED{background:#d11a1a}" +
       "table.sx td a.pic-mine{color:#15803d!important}table.sx td a.pic-none{color:#d11a1a!important}table.sx td a.pic-other{color:#d39e00!important;font-weight:600}" +
@@ -738,7 +738,7 @@
       if (st.ptabs[st.ptab]) st.ptabs[st.ptab].lv = st.levels.slice();   // the path on screen is the tab's path
       M.store.set(P.stateKey, { pick: pickKept(), levels: st.levels, unit: st.unit, qunit: st.qunit, tunit: st.tunit, tfmt: st.tfmt, heat: st.heat, filters: st.filters, sort: st.sort, desc: st.desc,
       order: st.order, widths: st.widths, frozen: st.frozen, frozenR: st.frozenR, names: st.names, tpl: st.tpl, pkey: st.pkey, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
-      dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: pickKept() === null ? null : st.picks, tmon: st.tmon, ldOn: st.ldOn, ptabs: st.ptabs, ptab: st.ptab });
+      dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: pickKept() === null ? null : st.picks, tmon: st.tmon, ldOn: st.ldOn, ptabs: st.ptabs, ptab: st.ptab, foldF: P.foldFirst ? 1 : undefined });
       drawSummary(); }
 
     // the columns everyone sees: the admin's list and names, in the catalogue's order, each with its group label
@@ -1018,6 +1018,9 @@
     var OUT = Object.assign({}, (st.pLay && saved.outline) || (Object.keys(LAY.outline || {}).length ? LAY.outline : P.outline0) || {});
     // P.oclDefault (opt-in, T&A GRC 19-Nov-2026): a viewer who never opened / folded a column group starts with all folded
     if (P.oclDefault && !saved.ocl) { var prevO = false; Object.keys(st.frozen || {}).concat(LAY.order || []).forEach(function (k) { var o = !!OUT[k]; if (o && !prevO) st.ocl[k] = 1; prevO = o; }); }
+    // P.foldFirst (opt-in, 23-Dec-2026, the three SALE GAP reports): the admin's column groups start folded, once per browser ("new" =
+    // only where the report was never opened; "once" = also where it was, as its groups are new). What the viewer opens then stays open.
+    var foldF = P.foldFirst; if (foldF && !saved.foldF && (foldF === "once" || !saved.ocl)) Object.keys(OUT).forEach(function (k) { st.ocl[k] = 1; });
     // P.dividerBefore (opt-in, T&A GRC 19-Nov-2026, point 1a): a yellow divider before these columns
     var YDIV = {}; (P.dividerBefore || []).forEach(function (k) { YDIV[k] = 1; });
     var laySave = null;
@@ -1187,7 +1190,7 @@
       });
       return { vis: vis, runs: runs, at: at, hide: hide };
     }
-    function setRuns(runs, closed) { runs.forEach(function (r) { if (closed) st.ocl[r.id] = 1; else delete st.ocl[r.id]; }); persist(); redraw(); }
+    function setRuns(runs, closed) { runs.forEach(function (r) { if (closed) st.ocl[r.id] = 1; else r.keys.forEach(function (k) { delete st.ocl[k]; }); }); persist(); redraw(); }
     // the header: the outline bar (when there are groups), the heading tiers, then the columns - each column's own cell
     // spans down to the last heading row. Sticky offsets are set once the table is on screen (fixHeadTops).
     function buildHead(cs, lefts, lastFrz, firstTh, extraCls, OL) {
@@ -5488,7 +5491,7 @@
         });
         tb.appendChild(afr);
       }
-      var gkz = gbyKeys(), noZero = gkz.length > 0 && overGrids(gkz);
+      var gkz = gbyKeys(), noZero = gkz.length > 0 && overGrids(gkz), CLK = P.cellLink;
       D.mk = function (r, ri) {   // the table row(s) of one data row; ri = its place in the whole list
        var trs = [];
        (TDN ? TDN.times : [null]).forEach(function (tt, ti) {
@@ -5519,9 +5522,10 @@
             var fx = FX.cell(td, rm || m, v, r.v, S, false, rk, noZero);
             if (P.signRe && !fx.bg) signCell(td, m, v);
             // 24-Nov-2026 (P.cellLink, DC reports: "hyperlink on the count - show those stores"): a count opens the list behind it
-            if (P.cellLink && P.cellLink.band[m.k] && v !== null && v !== undefined && Number(v) > 0) (function (mm, row, td0) {
-              td0.classList.add("sx-clink"); td0.title = "Click: the " + P.cellLink.what + " behind this count";
-              td0.addEventListener("click", function () { if (td0.closest(".sxf-mode")) return; P.cellLink.open(mm, row); });
+            // 30-Dec-2026 (SEG OP PR): any[<column>] = a link at 0 and below too; can(row) = only the rows it says yes to
+            if (CLK && CLK.band[m.k] && v !== null && v !== undefined && (Number(v) > 0 || (CLK.any && CLK.any[m.k])) && (!CLK.can || CLK.can(r))) (function (mm, row, td0) {
+              td0.classList.add("sx-clink"); td0.title = "Click: the " + CLK.what + " behind this " + (CLK.any && CLK.any[mm.k] ? "figure" : "count");
+              td0.addEventListener("click", function () { if (td0.closest(".sxf-mode")) return; CLK.open(mm, row); });
             })(m, r, td);
             if (st.heat && rm && !fx.bg && !isRatio(m) && v && maxBy[rm.k]) td.style.backgroundColor = "color-mix(in srgb, var(--brand-2) " + Math.round(4 + 26 * Math.abs(Number(v)) / maxBy[rm.k]) + "%, transparent)";
           }
@@ -9957,6 +9961,102 @@
     };
     // Tree: right-click a MAJ_CAT row (or a DEL MONTH / BAND row under it) -> the same two
     P.nodeMenu = function (n) { var j = prpoJumpOf(rk(), "MAJ_CAT", nodeVals(n)); return j ? prpoItems(j) : []; };
+    // SEG OP PR (30-Dec-2026, user: a click on OTB opens the options dialog of DFS OPTION PRPO > SUMMARY, from the latest session):
+    // OTB = every option of the maj-cat x range segment x month, at 0 and below too; the three option counts = the options they
+    // count. Server: /otb-opts (mis_pln_explorers.py). Only rows with all three keys - not the totals, nor a grouping without one.
+    var OPPR_KIND = { G__OTB: "all", G__OPT_TO_BE_TAG: "tobe", G__OPT_TAGGED: "tagged", G__OPT_UNTAGGED: "untagged" };
+    var OPPR_LINK = { band: OPPR_KIND, any: { G__OTB: 1 }, what: "options", open: opprOpts,
+      can: function (r) { var d = r.d || {}; return !!(d.MAJ_CAT && d.RNG_SEG && d.MONTH_YEAR); } };
+    Object.defineProperty(P, "cellLink", { configurable: true, get: function () { return rk() === "pln-oppr-seg" ? OPPR_LINK : undefined; } });
+    // [key, heading, 1 = number, 1 = the option's own value (its first line only), 1 = sorts, whole options together]
+    var OPPR_COLS = [["OPT", "OPT", 0, 1, 1], ["PUR", "PUR QTY", 1, 1], ["LM_OTB", "LM OTB", 1, 1], ["REV_PUR", "REV PUR QTY", 1, 1],
+      ["TAGGED", "PEND PO QTY", 1, 1], ["N_GEN", "NO GEN CLR", 1, 1], ["OTB", "OTB", 1, 1, 1], ["STATUS", "STATUS", 0, 1],
+      ["LEVEL", "LEVEL", 0], ["GEN_CLR", "GEN-CLR", 0], ["PO_MONTH", "PO MONTH", 0], ["QTY", "QTY", 1, 0, 1]];
+    var OPPR_TOT = ["PUR", "LM_OTB", "REV_PUR", "TAGGED", "OTB"];
+    // the options the filter leaves (an OPT match keeps its every line, a GEN-CLR match the lines with it), sorted, + their totals
+    function opprShown(rows, q, sort, desc) {
+      q = String(q || "").trim().toLowerCase();
+      var out = rows.map(function (o) {
+        var all = !q || String(o.OPT).toLowerCase().indexOf(q) >= 0;
+        var tags = all ? o.tags : o.tags.filter(function (g) { return String(g.GEN_CLR).toLowerCase().indexOf(q) >= 0; });
+        return { o: o, tags: tags, on: all || tags.length > 0, QTY: tags.reduce(function (a, g) { return a + g.QTY; }, 0) };
+      }).filter(function (x) { return x.on; });
+      if (sort) out = out.map(function (x, i) { return [x, i]; }).sort(function (a, b) {
+        var x = sort === "QTY" ? a[0].QTY : a[0].o[sort], y = sort === "QTY" ? b[0].QTY : b[0].o[sort];
+        var c = sort === "OPT" ? String(x).localeCompare(String(y), "en", { numeric: true }) : x - y;
+        return (desc ? -c : c) || a[1] - b[1]; }).map(function (x) { return x[0]; });
+      var tot = { QTY: 0 }; OPPR_TOT.forEach(function (k) { tot[k] = out.reduce(function (a, x) { return a + x.o[k]; }, 0); });
+      out.forEach(function (x) { tot.QTY += x.QTY; });
+      return { groups: out, tot: tot, lines: out.reduce(function (a, x) { return a + Math.max(1, x.tags.length); }, 0) };
+    }
+    function opprCss() {
+      if (document.getElementById("oppr-css")) return;
+      document.head.appendChild(el("style", { id: "oppr-css", text:
+        ".modal.opr .modal-b{overflow:hidden;gap:8px;font-size:8pt}.modal.opr .modal-f{font-size:8pt}.modal.opr .sp{flex:1}" +
+        ".opr-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.opr-bar b{font-size:9pt}.opr-bar input{height:24px;width:200px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:inherit;font:inherit;font-size:8pt}" +
+        ".opr-wrap{--b:1.5px solid #000;overflow:auto;min-height:80px}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .opr-wrap{--b:1.5px solid #c9d1db}}:root[data-theme=dark] .opr-wrap{--b:1.5px solid #c9d1db}" +
+        "table.opr-t{border-collapse:separate;border-spacing:0;width:100%;font:8pt Calibri,Carlito,\"Segoe UI\",sans-serif;font-variant-numeric:tabular-nums}" +
+        "table.opr-t th,table.opr-t td{padding:1px 5px;border-right:var(--b);border-bottom:var(--b);white-space:nowrap;text-align:left;background:var(--surface)}" +
+        "table.opr-t th:first-child,table.opr-t td:first-child{border-left:var(--b)}" +
+        "table.opr-t th{position:sticky;top:0;z-index:2;border-top:var(--b);background:var(--surface-3);font-weight:700;white-space:normal}table.opr-t th.s{cursor:pointer;user-select:none}" +
+        "table.opr-t .r{text-align:right}table.opr-t .neg{color:var(--bad)}table.opr-t td.b{font-weight:700}" +
+        "table.opr-t tbody tr.m td.o{border-bottom-color:transparent}" +   // the option's cells run on over its GEN-CLR lines
+        "table.opr-t tfoot td{position:sticky;bottom:0;z-index:2;font-weight:700;border-top:var(--b);background:#FFF2CC;color:#1b2430}table.opr-t tfoot td.neg{color:#c00000}" }));
+    }
+    function opprOpts(m, r) {
+      opprCss();
+      var d = r.d, kind = OPPR_KIND[m.k], n0 = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }), res = null, sort = null, desc = false;
+      var name = { all: "Options · OTB", tobe: "Options · OPT TO BE TAG", tagged: "Options · NO OF OPT TAGGED", untagged: "Options · NO OF OPT UNTAGGED" }[kind];
+      var what = d.MAJ_CAT + " · " + d.RNG_SEG + " · " + d.MONTH_YEAR;
+      var sum = el("b", { text: "" }), cnt = el("span", { "class": "muted" });
+      var q = el("input", { type: "search", placeholder: "Filter OPT or GEN-CLR…", "aria-label": "Filter OPT or GEN-CLR", disabled: "disabled" });
+      var wrap = el("div", { "class": "opr-wrap", html: '<span class="spin"></span> Reading the options…' }), foot = el("span", { "class": "muted" });
+      var dl = el("button", { type: "button", "class": "btn primary sm", disabled: "disabled" }, [M.icon("down", 14), el("span", { text: " Download CSV" })]);
+      var cl = el("button", { type: "button", "class": "btn sm", text: "Close" });
+      var dlg = M.modal(name + " · " + what, [el("div", { "class": "opr-bar" }, [sum, el("span", { "class": "sp" }), cnt, q]), wrap], [foot, el("span", { "class": "sp" }), cl, dl], { wide: true });
+      dlg.el.classList.add("opr"); cl.addEventListener("click", dlg.close);
+      function shown() { return opprShown(res.rows, q.value, sort, desc); }
+      function td(c, v, cls) {
+        var neg = c[2] && Number(v) < 0;
+        return el("td", { "class": [c[2] ? "r" : "", neg ? "neg" : "", c[0] === "OTB" ? "b" : "", cls || ""].join(" ").trim() || null, text: v === null || v === undefined ? "" : c[2] ? n0.format(v) : String(v) });
+      }
+      function draw() {
+        var s = shown(), tb = el("tbody");
+        s.groups.forEach(function (x) {
+          (x.tags.length ? x.tags : [null]).forEach(function (g, i, a) {
+            tb.appendChild(el("tr", { "class": i < a.length - 1 ? "m" : null }, OPPR_COLS.map(function (c) {
+              return td(c, c[3] ? (i ? null : x.o[c[0]]) : g && g[c[0]], c[3] ? "o" : ""); })));
+          });
+        });
+        var hd = el("tr", {}, OPPR_COLS.map(function (c) {
+          var th = el("th", { "class": ((c[2] ? "r" : "") + (c[4] ? " s" : "")).trim() || null, title: c[4] ? "Click to sort (an option's lines stay together)" : null, text: c[1] + (sort === c[0] ? (desc ? " ▼" : " ▲") : "") });
+          if (c[4]) th.addEventListener("click", function () { if (sort === c[0]) desc = !desc; else { sort = c[0]; desc = !!c[2]; } draw(); });
+          return th; }));
+        var ft = el("tr", {}, OPPR_COLS.map(function (c) { return td(c, c[0] === "OPT" ? "Total · " + n0.format(s.groups.length) : s.tot[c[0]]); }));
+        M.clear(wrap).appendChild(s.groups.length ? el("table", { "class": "opr-t" }, [el("thead", {}, [hd]), tb, el("tfoot", {}, [ft])])
+          : el("div", { "class": "muted", text: res.rows.length ? "No OPT or GEN-CLR matches the filter." : "The latest DFS session has no such options for this row." }));
+        cnt.textContent = n0.format(s.lines) + " lines";
+      }
+      function csv() {   // the lines as shown, the option's values on every line; a text starting with = + - @ gets a leading '
+        var s = shown(), out = [OPPR_COLS.map(function (c) { return c[1]; })];
+        var z = function (v) { v = v === null || v === undefined ? "" : String(v); if (/^[=+\-@\t\r]/.test(v) && !/^-?\d+$/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+        s.groups.forEach(function (x) { (x.tags.length ? x.tags : [null]).forEach(function (g) {
+          out.push(OPPR_COLS.map(function (c) { var v = c[3] ? x.o[c[0]] : g && g[c[0]];
+            return c[0] === "PO_MONTH" && v ? String(v).replace(/-(\d{2})$/, "-20$1") : v; })); }); });   // "Feb-27" alone opens in Excel as 27 February
+        out.push(OPPR_COLS.map(function (c) { return c[0] === "OPT" ? "Total" : s.tot[c[0]]; }));
+        var a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + out.map(function (l) { return l.map(z).join(","); }).join("\r\n")], { type: "text/csv" })),
+          download: "SEG_OP_PR_" + (kind === "all" ? "OTB" : kind.toUpperCase()) + "_" + what.replace(/[^A-Za-z0-9]+/g, "_") + ".csv" });
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      }
+      q.addEventListener("input", function () { draw(); }); dl.addEventListener("click", csv);
+      M.get(P.api + "/otb-opts?maj=" + encodeURIComponent(d.MAJ_CAT) + "&seg=" + encodeURIComponent(d.RNG_SEG) + "&month=" + encodeURIComponent(d.MONTH_YEAR) + "&kind=" + kind).then(function (x) {
+        if (!dlg.el.isConnected) return;   // closed while it was read
+        res = x;
+        sum.textContent = n0.format(x.options) + " options · " + n0.format(x.gen_clrs) + " GEN-CLRs · PEND PO QTY " + n0.format(x.totals.TAGGED) + " · OTB " + n0.format(x.totals.OTB);
+        if (x.session) foot.textContent = "DFS session " + (x.session.name || x.session.id) + " · executed " + x.session.executed_at;
+        draw(); q.disabled = false; dl.disabled = !x.rows.length; q.focus({ preventScroll: true });
+      }, function (e) { if (dlg.el.isConnected) M.clear(wrap).appendChild(el("div", { "class": "notice bad", text: e.message })); });
+    }
     Object.defineProperty(P, "tabs", { configurable: true, get: function () {
       var k = rk(); if (!PRPO.some(function (t) { return t[0] === k; })) return undefined;
       return function () { return PRPO.map(function (t) { return { k: t[0], t: t[1], href: prpoHref(t[0]), tip: RPT[t[0]] ? RPT[t[0]].t : t[1] }; }); }; } });
@@ -9992,10 +10092,13 @@
       "q-gt130": ["G__GAP_Q_F", ">130%", "DIFF GAP Q (>130%)", "G__CNT_Q_GT"], "q-lt70": ["G__GAP_Q_F", "<70%", "DIFF GAP Q (<70%)", "G__CNT_Q_LT"] };
     function gp() { if (rk() !== "pln-sale-mth-gap") return null; var k = String(M.qs("gap") || "").toLowerCase(); return GAPC[k] ? { k: k, c: GAPC[k] } : null; }
     function oneLiner() { return rk() === "pln-sale-mth-gap" && M.qs("one") === "1"; }
-    // 14-Dec-2026 (user: "in the main report display the numbers in full"): BGT vs LYSP SALE GAP opens with values in full Rs,
-    // not Lakh (a small LYSP like -47.62 read 0.00 in Lakh). Set on every open, so a layout saved in Lakh does not win; the
+    // 23-Dec-2026 (user: "Use Lakh", to look like AUTO vs BGT SALE GAP): BGT vs LYSP SALE GAP opens with values in Lakh (14-Dec to
+    // 23-Dec-2026 it opened in full Rs). Set on every open, so a browser that kept the full-Rs choice does not win; the
     // ₹ / Lakh / Cr buttons still switch it for the visit.
-    Object.defineProperty(P, "forceUnits", { configurable: true, get: function () { return rk() === "pln-sale-mth-gap" ? { v: "1" } : undefined; } });
+    Object.defineProperty(P, "forceUnits", { configurable: true, get: function () { return rk() === "pln-sale-mth-gap" ? { v: "L" } : undefined; } });
+    // 23-Dec-2026 (user's screenshot of AUTO vs BGT SALE GAP): YEAR .. BOOKFOLD folded behind [+] when the three SALE GAP reports open
+    Object.defineProperty(P, "foldFirst", { configurable: true, get: function () { var k = rk();
+      return k === "pln-sale-mth-gap" || k === "pln-sale-act-gap" ? "once" : k === "pln-sale-auto-gap" ? "new" : undefined; } });
     Object.defineProperty(P, "baseCf", { configurable: true, get: function () {
       var g = gp(); if (!g) return undefined;
       return function () { var o = {}; o[g.c[0]] = { op: "is", v1: g.c[1], v2: "", r1: g.c[1], r2: null }; return o; }; } });

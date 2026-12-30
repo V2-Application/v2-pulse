@@ -231,7 +231,8 @@
   var LINK_MATRIX = [["/reports/dynamic/f7cb2540-0b54-4563-bb47-1a391e293e50", "report_one"],   // LIVE GRC TRACKER (B&M > T&A)
                      ["/reports/dynamic/92ae0cc5-738e-4725-8d5c-228830a4da55", "gap_one"],      // 04-Dec-2026: T&A GAP REPORT - PARAMETER WISE (B&M > T&A)
                      ["/mis/hr-retail", "report_detail"],   // 10-Dec-2026 V64150: HR RETAIL - STORE ONE LINER (TREE) (Retail Support > 03-RETAIL HR), opens directly
-                     ["/mis/ppt-oneliner", "gap_one"]];     // 17-Dec-2026 piyush: PPT TO PO - ONE LINER (B&M > PRESENTATION > PPT TO PO) on the Gap side
+                     ["/mis/ppt-oneliner", "gap_one"],      // 17-Dec-2026 piyush: PPT TO PO - ONE LINER (B&M > PRESENTATION > PPT TO PO) on the Gap side
+                     ["/reports/dynamic/846603a6-b505-594f-bae0-18d3c350cd8f", "report_one"]];   // 30-Dec-2026: GENSET SERVICE TRACKER-PAN INDIA (Admin > DG > MASTER > 1.5 DG MASTER) in One liner
   // 23-Dec-2026 (user: "can we have the gap report against its report", Finance > COMMERCIAL): a gap report listed here is
   // drawn on the same row as its report (match = part of each link URL), when both are in the open folder's view.
   // [gap, its report]; a report may have several gaps (they stack in its row). A folder with no pair in view keeps the

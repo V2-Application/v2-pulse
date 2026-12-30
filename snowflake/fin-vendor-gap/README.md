@@ -9,6 +9,9 @@ full live definition.
 gap types; the data keeps them apart), with PI NO, qty and value on every row; PART PI rows get PI_VALUE from EKBE.
 0082 (`gen_0082_migration.py`, from 0081): tab 04 ADVANCE gets the advance ageing columns Adv 0-30 ... Adv > 730
 (GOLD.FIN_VENDOR_GAP.ADV_AGE_*, from the creditors ADV_AGE_*, filled on tabs 04 / 05 / 06; they add up to the advance).
+0083 (`gen_0083_migration.py`, from 0082): PAYABLE (VENDOR) and NET CREDITORS (VENDOR) on the vendor tables of tabs
+04 / 05 / 06 (VND_PAYABLE / VND_NET_CREDITORS = the whole vendor in the creditors report, NET = ADVANCE - PAYABLE, on the
+first row of each vendor in the tab only, so totals count a vendor once). Tab 06 PAYABLE (vendor payable on every row) dropped.
 
 PI_NO = the MIRO invoice no (51...): RE bills from the creditors MIRO_NO (tab 08 from BKPF.AWKEY, AWTYP RMRP); a KA
 tagged to one RE gets that RE's PI (GOLD.CREDITORS_KA_SOURCE.SRC_MIRO); tab 02 PART PI and tab 05 list the PI
@@ -36,7 +39,7 @@ bucket set for every tab (`0 NOT DUE YET`, `1 0-30` ... `6 OVER 365`, `NA`).
 | 05 ADVANCE VS GRC ADJUSTMENT | open advance whose PO (creditors PO NO) already has a GRC. |
 | 06 PAYMENT TAGGED VS UNTAGGED | open advances with the creditors tag status; GAP = untagged part. |
 | 07 TDS PENDING / MISMATCH | open RE / KR bills: TDS from BSIK (QBSHB amount on QSSHB base) against the vendor set-up (LFBW subject types + TDS_CODE_SNAPSHOT rates). Bills whose rate matches a set-up rate are not listed. Open bills only. |
-| 08 DUPLICATE PI / INVOICE | only bills in the creditors report (user, 30-Dec-2026) that have another copy in BSIK + BSAK since 01-Apr-2025: same vendor, reference and amount in one fiscal year, net of reversals of the same amount. GAP = amount, except the first open copy when no other copy is paid yet. Copies / paid copies in DUP COUNT and REMARKS. 29-Dec: 88 rows / Rs 5,50,923.96 (was 1,422 incl. paid copies). |
+| 08 DUPLICATE PI / INVOICE | only bills in the creditors report (user, 30-Dec-2026) that have another copy in BSIK + BSAK since 01-Apr-2025: same vendor, reference and amount in one fiscal year, net of reversals of the same amount. GAP = amount, except the first open copy when no other copy is paid yet. Copies / paid copies in DUP COUNT and REMARKS. Also same vendor, reference and FY with amounts within Rs 10 (bills of Rs 500 and above; e.g. 302249 ref 720 KR 10,601.12 / RE 10,600.02), status LIKELY DUPLICATE (SAME REF, AMOUNT WITHIN RS 10). 29-Dec: 90 rows / Rs 5,61,523.98 (was 1,422 incl. paid copies). |
 | 09 VENDOR LEDGER VS CREDITORS | SAP balance on the creditors snapshot date (BSIK + BSAK cleared after it) against the creditors report net, per vendor, difference > Rs 1. |
 | 10 OVERDUE VENDOR PAYMENT | creditors report, payable past the due date, HOLD / DRS / SOR / TBC left out; STATUS = overdue group. |
 

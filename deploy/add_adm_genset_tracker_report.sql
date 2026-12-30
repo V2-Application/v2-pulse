@@ -32,6 +32,8 @@ begin
   -- move the report to this dataset whenever it is still on the old one; its layout is kept (every measure it uses is here).
   update bi.report set dataset_code = 'adm_genset_tracker2', updated_at = clock_timestamp() where id = rid and dataset_code = 'adm_genset_tracker';
   if not exists (select 1 from nav.item where folder_id = fld and url = '/reports/dynamic/' || rid) then
-    insert into nav.item (folder_id, kind, url, title, sort_order, matrix) values (fld, 'link', '/reports/dynamic/' || rid, 'GENSET SERVICE TRACKER-PAN INDIA', 5, 'report_detail');
+    insert into nav.item (folder_id, kind, url, title, sort_order, matrix) values (fld, 'link', '/reports/dynamic/' || rid, 'GENSET SERVICE TRACKER-PAN INDIA', 5, 'report_one');
   end if;
+  -- 30-Dec-2026: listed under REPORT > One liner (was Detailed), on request.
+  update nav.item set matrix = 'report_one' where folder_id = fld and url = '/reports/dynamic/' || rid and matrix is distinct from 'report_one';
 end $$;

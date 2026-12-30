@@ -29,6 +29,8 @@
 --                                SA debit side). Only the creditors report copies are listed (user, 30-Dec-2026); the
 --                                other copies are counted in DUP_COUNT / REMARKS. GAP = amount, except the first open
 --                                copy when no other copy is paid yet (one of the copies is due).
+--                                Also: same vendor, reference and FY with amounts within Rs 10 (bills of Rs 500 and above),
+--                                status LIKELY DUPLICATE (SAME REF, AMOUNT WITHIN RS 10).
 --  09 VENDOR LEDGER VS CREDITORS SAP vendor balance on the creditors snapshot date (BSIK + BSAK cleared after it)
 --                                against the creditors report net, per vendor, numeric vendor codes, difference > Rs 1.
 --  10 OVERDUE VENDOR PAYMENT     payable bills past the due date in the creditors report (holds left out);
@@ -49,7 +51,8 @@ create table if not exists V2RETAIL.GOLD.FIN_VENDOR_GAP (
   DUP_REF VARCHAR, DUP_COUNT NUMBER(9,0), DUP_SEQ NUMBER(9,0), CLEARED_BY VARCHAR,
   GAP_VALUE NUMBER(20,2), REMARKS VARCHAR, LAST_REFRESHED VARCHAR,
   ADV_AGE_0_30 NUMBER(20,2), ADV_AGE_31_60 NUMBER(20,2), ADV_AGE_61_120 NUMBER(20,2), ADV_AGE_121_180 NUMBER(20,2),
-  ADV_AGE_181_365 NUMBER(20,2), ADV_AGE_366_730 NUMBER(20,2), ADV_AGE_OVER_730 NUMBER(20,2));;
+  ADV_AGE_181_365 NUMBER(20,2), ADV_AGE_366_730 NUMBER(20,2), ADV_AGE_OVER_730 NUMBER(20,2),
+  VND_PAYABLE NUMBER(20,2), VND_NET_CREDITORS NUMBER(20,2));;
 -- 30-Dec-2026: advance ageing buckets (as the creditors ADVANCE AGEING page), for tabs 04 / 05 / 06; added to the end.
 alter table V2RETAIL.GOLD.FIN_VENDOR_GAP add column if not exists ADV_AGE_0_30 NUMBER(20,2);;
 alter table V2RETAIL.GOLD.FIN_VENDOR_GAP add column if not exists ADV_AGE_31_60 NUMBER(20,2);;
@@ -58,6 +61,10 @@ alter table V2RETAIL.GOLD.FIN_VENDOR_GAP add column if not exists ADV_AGE_121_18
 alter table V2RETAIL.GOLD.FIN_VENDOR_GAP add column if not exists ADV_AGE_181_365 NUMBER(20,2);;
 alter table V2RETAIL.GOLD.FIN_VENDOR_GAP add column if not exists ADV_AGE_366_730 NUMBER(20,2);;
 alter table V2RETAIL.GOLD.FIN_VENDOR_GAP add column if not exists ADV_AGE_OVER_730 NUMBER(20,2);;
+-- 30-Dec-2026: the vendor's creditors report PAYABLE and NET_CREDITORS (= ADVANCE - PAYABLE) on tabs 04 / 05 / 06, on the
+-- first row of each vendor in the tab only (0 on the others), so the totals add up once per vendor.
+alter table V2RETAIL.GOLD.FIN_VENDOR_GAP add column if not exists VND_PAYABLE NUMBER(20,2);;
+alter table V2RETAIL.GOLD.FIN_VENDOR_GAP add column if not exists VND_NET_CREDITORS NUMBER(20,2);;
 
 create or replace procedure V2RETAIL.GOLD.SP_REFRESH_FIN_VENDOR_GAP()
 returns varchar
@@ -90,6 +97,9 @@ begin
                where RE_COUNT = 1 and nullif(trim(SRC_MIRO), '') is not null) ks
       on c.DOC_TYPE = 'KA' and ks.VND = ltrim(c.VENDOR, '0') and ks.KA_DOC = c.DOC_NO and ks.KA_YEAR = c.FISC_YEAR
     where c.SNAP_DATE = :snap and ltrim(c.VENDOR, '0') not in (select V from TMP_VG_FIN);
+  create or replace temporary table TMP_VG_VSUM as   -- whole vendor in the creditors report
+    select ltrim(VENDOR, '0') as VND, round(sum(PAYABLE), 2) as VP, round(sum(NET_CREDITORS), 2) as VNC
+    from TMP_VG_CR group by 1;
   create or replace temporary table TMP_VG_VDIV as
     select ltrim(VENDOR, '0') as VND, mode(DIVISION) as DIVISION, mode(SUB_DIVISION) as SUB_DIVISION
     from TMP_VG_CR group by 1;
@@ -195,11 +205,13 @@ begin
   -- 04 VENDOR ADVANCE OUTSTANDING ---------------------------------------------------------------------------------
   insert into TMP_VG (SNAP_DATE, GAP_NO, GAP_TYPE, GAP_STATUS, VENDOR_CODE, VENDOR_NAME, DIVISION, SUB_DIVISION,
                       PO_NO, PI_NO, DOC_TYPE, DOC_NO, FISC_YEAR, POSTING_DATE, DUE_DATE, AGE_DAYS,
-                      ADVANCE, TAGGED_ADV, UNTAGGED_ADV, GAP_VALUE, REMARKS, ADV_AGE_0_30, ADV_AGE_31_60, ADV_AGE_61_120, ADV_AGE_121_180, ADV_AGE_181_365, ADV_AGE_366_730, ADV_AGE_OVER_730)
+                      ADVANCE, TAGGED_ADV, UNTAGGED_ADV, GAP_VALUE, REMARKS, ADV_AGE_0_30, ADV_AGE_31_60, ADV_AGE_61_120, ADV_AGE_121_180, ADV_AGE_181_365, ADV_AGE_366_730, ADV_AGE_OVER_730, VND_PAYABLE, VND_NET_CREDITORS)
     select :snap, 4, '04 VENDOR ADVANCE OUTSTANDING', coalesce(nullif(ADV_TYPE, ''), 'UNCLASSIFIED'),
            ltrim(VENDOR, '0'), VENDOR_NAME, DIVISION, SUB_DIVISION, PO_NO, PI_X, DOC_TYPE, DOC_NO, FISC_YEAR, POSTING_DATE, DUE_DATE,
-           DAYS_SINCE_POSTING, ADVANCE, TAGGED_ADV, UNTAGGED_ADV, ADVANCE, LINE_TEXT, ADV_AGE_0_30, ADV_AGE_31_60, ADV_AGE_61_120, ADV_AGE_121_180, ADV_AGE_181_365, ADV_AGE_366_730, ADV_AGE_OVER_730
-    from TMP_VG_CR where ADVANCE > 0;
+           DAYS_SINCE_POSTING, ADVANCE, TAGGED_ADV, UNTAGGED_ADV, ADVANCE, LINE_TEXT, ADV_AGE_0_30, ADV_AGE_31_60, ADV_AGE_61_120, ADV_AGE_121_180, ADV_AGE_181_365, ADV_AGE_366_730, ADV_AGE_OVER_730,
+           iff(row_number() over (partition by ltrim(VENDOR, '0') order by FISC_YEAR, DOC_NO) = 1, vs.VP, 0),
+           iff(row_number() over (partition by ltrim(VENDOR, '0') order by FISC_YEAR, DOC_NO) = 1, vs.VNC, 0)
+    from TMP_VG_CR left join TMP_VG_VSUM vs on vs.VND = ltrim(VENDOR, '0') where ADVANCE > 0;
 
   -- 05 ADVANCE VS GRC ADJUSTMENT PENDING --------------------------------------------------------------------------
   create or replace temporary table TMP_VG_PH as
@@ -214,25 +226,29 @@ begin
     group by 1;
   insert into TMP_VG (SNAP_DATE, GAP_NO, GAP_TYPE, GAP_STATUS, VENDOR_CODE, VENDOR_NAME, DIVISION, SUB_DIVISION,
                       PO_NO, GRC_NO, GRC_DATE, PI_NO, DOC_TYPE, DOC_NO, FISC_YEAR, POSTING_DATE, AGE_DAYS, GRC_QTY,
-                      GRC_VALUE, PI_VALUE, ADVANCE, TAGGED_ADV, UNTAGGED_ADV, GAP_VALUE, REMARKS, ADV_AGE_0_30, ADV_AGE_31_60, ADV_AGE_61_120, ADV_AGE_121_180, ADV_AGE_181_365, ADV_AGE_366_730, ADV_AGE_OVER_730)
+                      GRC_VALUE, PI_VALUE, ADVANCE, TAGGED_ADV, UNTAGGED_ADV, GAP_VALUE, REMARKS, ADV_AGE_0_30, ADV_AGE_31_60, ADV_AGE_61_120, ADV_AGE_121_180, ADV_AGE_181_365, ADV_AGE_366_730, ADV_AGE_OVER_730, VND_PAYABLE, VND_NET_CREDITORS)
     select :snap, 5, '05 ADVANCE VS GRC ADJUSTMENT PENDING',
            iff(h.PIV > 0, 'GRC + PI DONE, ADVANCE NOT ADJUSTED', 'GRC DONE, PI PENDING, ADVANCE NOT ADJUSTED'),
            ltrim(c.VENDOR, '0'), c.VENDOR_NAME, c.DIVISION, c.SUB_DIVISION, c.PO_NO, h.LAST_GRC, h.LAST_GR,
            nullif(h.PIS, ''), c.DOC_TYPE, c.DOC_NO, c.FISC_YEAR, c.POSTING_DATE, datediff(day, h.LAST_GR, :snap), round(h.GRQ, 3),
            round(h.GRV, 2), round(h.PIV, 2), c.ADVANCE, c.TAGGED_ADV, c.UNTAGGED_ADV, c.ADVANCE, c.LINE_TEXT,
-           c.ADV_AGE_0_30, c.ADV_AGE_31_60, c.ADV_AGE_61_120, c.ADV_AGE_121_180, c.ADV_AGE_181_365, c.ADV_AGE_366_730, c.ADV_AGE_OVER_730
-    from TMP_VG_CR c join TMP_VG_PH h on h.EBELN = c.PO_NO
+           c.ADV_AGE_0_30, c.ADV_AGE_31_60, c.ADV_AGE_61_120, c.ADV_AGE_121_180, c.ADV_AGE_181_365, c.ADV_AGE_366_730, c.ADV_AGE_OVER_730,
+           iff(row_number() over (partition by ltrim(c.VENDOR, '0') order by c.FISC_YEAR, c.DOC_NO) = 1, vs.VP, 0),
+           iff(row_number() over (partition by ltrim(c.VENDOR, '0') order by c.FISC_YEAR, c.DOC_NO) = 1, vs.VNC, 0)
+    from TMP_VG_CR c join TMP_VG_PH h on h.EBELN = c.PO_NO left join TMP_VG_VSUM vs on vs.VND = ltrim(c.VENDOR, '0')
     where c.ADVANCE > 0 and h.GRV > 0;
 
   -- 06 PAYMENT TAGGED VS UNTAGGED ---------------------------------------------------------------------------------
   insert into TMP_VG (SNAP_DATE, GAP_NO, GAP_TYPE, GAP_STATUS, VENDOR_CODE, VENDOR_NAME, DIVISION, SUB_DIVISION,
                       PO_NO, PI_NO, DOC_TYPE, DOC_NO, FISC_YEAR, POSTING_DATE, AGE_DAYS, ADVANCE, TAGGED_ADV, UNTAGGED_ADV,
-                      PAYABLE, GAP_VALUE, REMARKS, ADV_AGE_0_30, ADV_AGE_31_60, ADV_AGE_61_120, ADV_AGE_121_180, ADV_AGE_181_365, ADV_AGE_366_730, ADV_AGE_OVER_730)
+                      GAP_VALUE, REMARKS, ADV_AGE_0_30, ADV_AGE_31_60, ADV_AGE_61_120, ADV_AGE_121_180, ADV_AGE_181_365, ADV_AGE_366_730, ADV_AGE_OVER_730, VND_PAYABLE, VND_NET_CREDITORS)
     select :snap, 6, '06 PAYMENT TAGGED VS UNTAGGED', TAG_STATUS, ltrim(VENDOR, '0'), VENDOR_NAME, DIVISION, SUB_DIVISION,
            PO_NO, PI_X, DOC_TYPE, DOC_NO, FISC_YEAR, POSTING_DATE, DAYS_SINCE_POSTING, ADVANCE, TAGGED_ADV, UNTAGGED_ADV,
-           VENDOR_PAYABLE, UNTAGGED_ADV, 'Vendor payable ' || to_varchar(VENDOR_PAYABLE) || ', vendor advance ' || to_varchar(VENDOR_ADVANCE),
-           ADV_AGE_0_30, ADV_AGE_31_60, ADV_AGE_61_120, ADV_AGE_121_180, ADV_AGE_181_365, ADV_AGE_366_730, ADV_AGE_OVER_730
-    from TMP_VG_CR where ADVANCE > 0;
+           UNTAGGED_ADV, 'Vendor payable ' || to_varchar(VENDOR_PAYABLE) || ', vendor advance ' || to_varchar(VENDOR_ADVANCE),
+           ADV_AGE_0_30, ADV_AGE_31_60, ADV_AGE_61_120, ADV_AGE_121_180, ADV_AGE_181_365, ADV_AGE_366_730, ADV_AGE_OVER_730,
+           iff(row_number() over (partition by ltrim(VENDOR, '0') order by FISC_YEAR, DOC_NO) = 1, vs.VP, 0),
+           iff(row_number() over (partition by ltrim(VENDOR, '0') order by FISC_YEAR, DOC_NO) = 1, vs.VNC, 0)
+    from TMP_VG_CR left join TMP_VG_VSUM vs on vs.VND = ltrim(VENDOR, '0') where ADVANCE > 0;
 
   -- 07 TDS PENDING / MISMATCH -------------------------------------------------------------------------------------
   create or replace temporary table TMP_VG_TS as
@@ -348,6 +364,43 @@ begin
     where RN <= LIVE and d.SRC = 'OPEN'
       and exists (select 1 from TMP_VG_CR c   -- only bills in the creditors report
                   where ltrim(c.VENDOR, '0') = d.VND and c.DOC_NO = d.BELNR and c.FISC_YEAR = d.GJAHR);
+
+  -- 08b near amount: same vendor, reference and FY, amounts differ by Rs 10 or less (e.g. 302249 ref 720: KR 10,601.12 and
+  -- RE 10,600.02, both open, user 30-Dec-2026). Bills of Rs 500 and above; copies with a reversal of their amount are
+  -- left out; bills already listed above are skipped. Same GAP rule and creditors-report-only listing as above.
+  create or replace temporary table TMP_VG_DN as
+    with h as (
+      select h.* from TMP_VG_DL h
+      where h.SHKZG = 'H' and h.AMT >= 500
+        and not exists (select 1 from TMP_VG_DL r where r.SHKZG = 'S' and r.VND = h.VND and r.FY = h.FY and r.REF = h.REF
+                          and abs(r.AMT) = h.AMT)),
+    k as (select distinct a.VND, a.FY, a.REF from h a join h b
+            on b.VND = a.VND and b.FY = a.FY and b.REF = a.REF and not (b.BELNR = a.BELNR and b.GJAHR = a.GJAHR)
+           and abs(a.AMT - b.AMT) > 0 and abs(a.AMT - b.AMT) <= 10)
+    select h.*, count(*) over (partition by h.VND, h.FY, h.REF) as NCOP,
+           sum(iff(h.SRC = 'OPEN', 0, 1)) over (partition by h.VND, h.FY, h.REF) as NPAID,
+           row_number() over (partition by h.VND, h.FY, h.REF order by h.BUDAT, h.BELNR) as RN,
+           row_number() over (partition by h.VND, h.FY, h.REF, h.SRC order by h.BUDAT, h.BELNR) as SRN,
+           min(h.AMT) over (partition by h.VND, h.FY, h.REF) as AMIN, max(h.AMT) over (partition by h.VND, h.FY, h.REF) as AMAX
+    from h join k on k.VND = h.VND and k.FY = h.FY and k.REF = h.REF
+    where ltrim(h.REF, '0') <> h.VND;
+  insert into TMP_VG (SNAP_DATE, GAP_NO, GAP_TYPE, GAP_STATUS, VENDOR_CODE, VENDOR_NAME, DIVISION, SUB_DIVISION,
+                      PI_NO, DOC_TYPE, DOC_NO, FISC_YEAR, POSTING_DATE, VENDOR_INV_NO, AGE_DAYS, PI_VALUE,
+                      DUP_REF, DUP_COUNT, DUP_SEQ, CLEARED_BY, GAP_VALUE, REMARKS)
+    select :sap_on, 8, '08 DUPLICATE PI / INVOICE', 'LIKELY DUPLICATE (SAME REF, AMOUNT WITHIN RS 10)',
+           d.VND, lf.NAME1, vd.DIVISION, vd.SUB_DIVISION, bk.PI, d.BLART, d.BELNR, d.GJAHR, d.BUDAT, d.REF,
+           datediff(day, d.BUDAT, :sap_on), d.AMT, d.REF, d.NCOP, d.RN, 'OPEN (UNPAID)',
+           iff(d.NPAID > 0 or d.SRN > 1, d.AMT, 0),
+           'FY ' || d.FY || '-' || right(to_varchar(d.FY + 1), 2) || '; ' || d.NCOP || ' copies, amounts ' || to_varchar(d.AMIN)
+             || ' to ' || to_varchar(d.AMAX) || ', ' || d.NPAID || ' already paid / cleared; ' || coalesce(d.SGTXT, '')
+    from TMP_VG_DN d left join TMP_VG_LF lf on lf.VND = d.VND left join TMP_VG_VDIV vd on vd.VND = d.VND
+    left join (select BELNR, GJAHR, max(left(AWKEY, 10)) as PI from V2RETAIL.BRONZE.BKPF
+               where BUKRS = '1100' and BLART = 'RE' and AWTYP = 'RMRP' group by 1, 2) bk
+      on d.BLART = 'RE' and bk.BELNR = d.BELNR and bk.GJAHR = d.GJAHR
+    where d.SRC = 'OPEN'
+      and exists (select 1 from TMP_VG_CR c where ltrim(c.VENDOR, '0') = d.VND and c.DOC_NO = d.BELNR and c.FISC_YEAR = d.GJAHR)
+      and not exists (select 1 from TMP_VG t where t.GAP_NO = 8 and t.VENDOR_CODE = d.VND and t.DOC_NO = d.BELNR
+                        and t.FISC_YEAR = d.GJAHR);
 
   -- 09 VENDOR LEDGER VS CREDITORS ---------------------------------------------------------------------------------
   create or replace temporary table TMP_VG_SB as
