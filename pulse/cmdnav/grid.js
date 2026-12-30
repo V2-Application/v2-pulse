@@ -1,6 +1,7 @@
 /* The grid of the commandant sheets (/commandant-nav, /commandant-tcode): filter on every column, sort, show / hide and resize columns, Excel.
    CommandantGrid(cfg): id (storage prefix), sheet, cols, api, unit, search, title, file, denied, line (column with a line between its groups),
    optional (columns left out when the sheet has nothing in them), tabs (the sheets to switch between; default T1 / T2, [] = none).
+   template (true = Export Excel works with no rows too: the empty sheet, to fill in and send back).
    cols: key, heading, group heading, kind: t = text, w = text that wraps, c = centred, d = date, n = number, name = the frozen column,
    f = folder link, r = report links. */
 window.CommandantGrid = function (cfg) {
@@ -134,7 +135,7 @@ window.CommandantGrid = function (cfg) {
       return '<button type="button" class="chip" data-x="' + c[0] + '" title="Remove this filter">' + esc(label(c)) + ": " + esc(v.length === 1 ? txt(v[0], c) : v.length + " selected") + " ✕</button>";
     }).join("");
     $("clear").disabled = !fk.length && !$("q").value && !sort;
-    $("xl").disabled = !rows.length;
+    $("xl").disabled = !rows.length && !cfg.template;
     $("cols").textContent = "Columns" + (COLS.length > shownCols().length ? " (" + (COLS.length - shownCols().length) + " hidden)" : "");
     save(sessionStorage, KVIEW, { filt: filt, sort: sort, q: $("q").value });
   }
