@@ -240,6 +240,7 @@ def published_all(ctx: Ctx = Depends(require(plib.VIEW))):
 def publish(body: PublishIn, request: Request, ctx: Ctx = Depends(require(plib.VIEW))):
     """Publish one preset into a Static reports folder (a reference - the preset stays with its owner)."""
     key = (body.api, body.owner, body.name)
+    plib.acc.need_publish(ctx, key)   # 30-Dec-2026: the CENTRAL-REPORTS access rules
     if key not in plib._all_presets(refresh=True):
         raise HTTPException(422, "This preset is no longer saved - its owner may have renamed or deleted it.")
     fid = _uuid(body.folder_id)
@@ -358,7 +359,7 @@ def get_tabs(iid: str, ctx: Ctx = Depends(require(plib.VIEW))):
 @mis_router.put("/rl-tabs/{iid}")
 def set_tabs(iid: str, body: TabsIn, request: Request, ctx: Ctx = Depends(require(plib.VIEW))):
     """Replace the extra tabs of a published preset (any MIS explorer's presets, each with a short label, in order)."""
-    pre = plib._all_presets(refresh=True)
+    pre, hid = plib._all_presets(refresh=True), plib.acc.hidden(ctx)
     with db.tx() as cur:
         _need_tabs(cur)
         subs = _has_subs(cur)
@@ -374,6 +375,8 @@ def set_tabs(iid: str, body: TabsIn, request: Request, ctx: Ctx = Depends(requir
             k = (t.api, t.owner, t.name)
             if k in seen:
                 continue
+            if k in hid and not any((x["preset_api"], x["preset_owner"], x["preset_name"]) == k for x in _tab_rows(cur, r["id"])):
+                raise HTTPException(403, f"You do not have access to the preset “{t.name}”.")
             if k not in pre:
                 raise HTTPException(422, f"The preset “{t.name}” is no longer saved - its owner may have renamed or deleted it.")
             seen.add(k)

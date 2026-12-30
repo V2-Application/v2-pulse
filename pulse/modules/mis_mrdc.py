@@ -104,4 +104,4 @@ ENGINE = _Mrdc(
     detail_levels=[])
 router = ENGINE.router
 # the H/V count pop-ups (page: <api>/hv-stores) - DC Maj-cat's own route, same answer
-router.post("/hv-stores")(dc.dc_mj_hv_stores)
+router.post("/hv-stores", dependencies=[dc._Full])(dc.dc_mj_hv_stores)

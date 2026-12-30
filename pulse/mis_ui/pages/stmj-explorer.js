@@ -33,6 +33,7 @@
       // view only - the column filter sits IN its heading (Excel style), not in the hover pop-up over the TOTAL row; the drill
       // path shows read-only (its ▶ Rows by and double-click drill-down work - only for this viewer)
       ".sx-ro .sx-wrap:not(.sx-noic) table.sx th.c .ic{position:static!important;display:flex!important;justify-content:flex-end;background:none;border:0;box-shadow:none;padding:0;margin-top:2px!important}" +
+      ".no-act-filter .sx-frow,.no-act-filter thead .ic>[data-flt],.no-act-drill .sx-pathrow,.no-act-drill .sx-ptabs,.no-act-drill .sx-gm>label,.no-save-own .sx-svb,.no-lay-columns thead .ic>*:not([data-flt]):not([data-ro-ok]){display:none!important}" +
       ".sx-ro .sx-pathrow .sx-chip{cursor:default}.sx-ro .sx-svb{display:none!important}.sx-ro .sx-frow button,.sx-ro .sx-frow input,.sx-ro .sx-frow select{opacity:1;cursor:pointer}" }));
     if (document.getElementById("sx-css")) return;
     document.head.appendChild(el("style", { id: "sx-css", text: [
@@ -627,6 +628,11 @@
   function start(ctx, me, meta, P, MV) {
     MV = MV || {}; if (!Array.isArray(MV.views)) MV.views = []; if (!Array.isArray(MV.shared)) MV.shared = []; MV.default = MV.default || null;
     var API = P.api;
+    // RIGHTS (30-Dec-2026, Nikhil: CENTRAL-REPORTS access by role / employee code - pages/lib-access.js): what this person may not do in
+    // this report, from the server (meta.deny) and from the folder it was opened in (?deny=). no(key, say) = is it denied.
+    var DENY = {}; (meta.deny || []).concat(String(M.qs("deny") || "").split(",")).forEach(function (k) { if (k) DENY[k] = 1; });
+    function no(k, say) { if (DENY[k] && say) M.toast("You do not have the right to do this in this report. Ask the CENTRAL-REPORTS administrator.", "bad"); return !!DENY[k]; }
+    if (Object.keys(DENY).length) meta.can = Object.assign({}, meta.can, { export: meta.can.export && !DENY["act.export"], rebuild: meta.can.rebuild && !DENY["act.rebuild"], columns: meta.can.columns && !DENY["save.all"] });
     var PLIB = "/api/v1/mis/preset-lib";   // 24-Nov-2026: CENTRAL-REPORTS (preset library) - delete / rename prompts
     var LV = {}; meta.levels.forEach(function (l) { LV[l.key] = Object.assign({}, l); });
     var saved = M.store.get(P.stateKey, {}) || {};
@@ -1493,7 +1499,7 @@
     // whose levels are all columns already
     function lvClicks() { return st.view === "detail" && !P.period && !(P.drill && st.gmode === "drill"); }
     function lvAt() { var g = gbyKeys(), at = -1; st.levels.filter(okLv).forEach(function (k, i) { if (g.indexOf(k) >= 0) at = i; }); return at; }
-    function lvGo(k) {
+    function lvGo(k) { if (no("act.drill", 1)) return;
       var path = st.levels.filter(okLv), i = path.indexOf(k); if (!lvClicks() || i < 0) return;
       var r = ptLevel(st.filters, st.dstack, path, i, lvAt());
       if (gbyKeys().join(",") === r.dgk.join(",") && r.dstack.length === st.dstack.length) return;   // the rows are there already
@@ -1619,7 +1625,7 @@
     function totLabel() { var t = st.tfmt, bits = []; if (t.u && TUNIT[t.u]) bits.push(TUNIT[t.u][1]); if (t.d !== "" && t.d !== undefined) bits.push(t.d + " dp"); if (t.cols && Object.keys(t.cols).length) bits.push(Object.keys(t.cols).length + " col"); totSeg.textContent = (bits.length ? bits.join(" · ") : "As rows") + " ▾"; }
     totLabel();
     totSeg.addEventListener("click", function () { openTotMenu(totSeg); });
-    function openTotMenu(anchor) {
+    function openTotMenu(anchor) { if (no("des.format", 1)) return;
       function seg(label, opts, cur, set) {
         var g = el("div", { "class": "seg", role: "group", "aria-label": label });
         opts.forEach(function (o) { var b = el("button", { type: "button", "aria-pressed": String(cur === o[0]), text: o[1] });
@@ -1729,7 +1735,7 @@
       // 03-Dec-2026 Paste Special › Column widths
       widths: { get: function (k) { return st.widths[k] || null; },
                 set: function (keys, w) { keys.forEach(function (k) { if (w) st.widths[k] = w; else delete st.widths[k]; }); layoutChanged(); redraw(); } },
-      admin: !!meta.can.columns || !!st.preset, formats: st.fmt || (meta.config && meta.config.formats) || {}, card: null,
+      admin: (!!meta.can.columns || !!st.preset) && !no("des.format"), formats: st.fmt || (meta.config && meta.config.formats) || {}, card: null,
       list: function () { return curList(); }, byKey: function (k) { return colByKey(k); }, viewerUnit: function () { return st.unit; }, qtyUnit: function () { return P.qtyUnit ? (st.qunit || "1") : null; },
       redraw: function () { redraw(); },
       save: function (f) {
@@ -1739,27 +1745,28 @@
       headEl: function (k) { return wrap.querySelector('th[data-k="' + k + '"]'); },
       // OUTLINE for the Format bar: group / ungroup the selected columns (admin, saved for everyone with the layout)
       outline: { has: function (k) { return !!OUT[k]; }, set: function (keys, on) {
+        if (no("lay.group", 1)) return;
         keys.forEach(function (k) { if (on) OUT[k] = 1; else { delete OUT[k]; delete st.ocl[k]; } });
         layoutChanged(); redraw(); } } };
     var FX = window.SXF.create(FXO);
     ctx.onLeave(function () { FX.destroy(); });
     var colsBtn = el("button", { type: "button", "class": "btn sm" }, [M.icon("cols", 14), "Columns"]);
     colsBtn.addEventListener("click", function () {
-      M.menu(colsBtn, [{ label: "Build from an Excel template…", fn: openTemplate }, { label: "Download this layout as an Excel template", fn: function () { tplDownload(colsBtn); } }, "-", { label: "Show / hide columns…", fn: showHideCols },
+      M.menu(colsBtn, [no("des.template") ? null : { label: "Build from an Excel template…", fn: openTemplate }, { label: "Download this layout as an Excel template", fn: function () { tplDownload(colsBtn); } }, "-", no("lay.columns") ? null : { label: "Show / hide columns…", fn: showHideCols },
         { label: (st.heat ? "✓ " : "   ") + "Heat colours", fn: function () { st.heat = !st.heat; persist(); redraw(); } },
-        meta.can.columns ? { label: "Column headings…", fn: editHeadings } : null,
+        meta.can.columns && !no("des.heading") ? { label: "Column headings…", fn: editHeadings } : null,
         meta.can.columns
           ? { label: "Reset the layout for everyone (order, widths, frozen)", fn: function () { M.confirm("Reset the layout for everyone?", "Every user goes back to the default column order and widths, with only the store column frozen.", "Reset", true).then(function (ok) { if (!ok) return; useLayout({}); st.frozen[P.frozen0] = 1; layoutChanged(); redraw(); }); } }
           : { label: "Reset to the standard layout" + (st.myLayout ? "" : " (in use)"), fn: function () { var hadCols = PCOLS_ON && !st.preset; st.myLayout = false; st.pLay = false; useLayout(LAY); st.groups = null; GRPS = JSON.parse(JSON.stringify(LAY.groups || [])); st.hid = baseHid(); st.hidOwn = false; if (hadCols) st.pcols = null; persist(); if (hadCols) { M.go(location.pathname + location.search, true); return; } redraw(); } },
         { label: "Clear my column filters", fn: function () { st.cf = {}; persist(); drawChips(); refresh(); } },
-        Object.keys(st.hid).length ? { label: "Bring back removed columns (" + Object.keys(st.hid).length + ") - the × on a heading removes them…", fn: function () { restoreCols(colsBtn); } } : null].filter(Boolean)
-        .concat(st.preset ? ["-", { label: "Columns of this preset" + (PCOLS_ON ? " (its own)" : "") + "…", fn: function () { editColumns(true); } }] : [])
+        Object.keys(st.hid).length && !no("lay.columns") ? { label: "Bring back removed columns (" + Object.keys(st.hid).length + ") - the × on a heading removes them…", fn: function () { restoreCols(colsBtn); } } : null].filter(Boolean)
+        .concat(st.preset && !no("lay.columns") ? ["-", { label: "Columns of this preset" + (PCOLS_ON ? " (its own)" : "") + "…", fn: function () { editColumns(true); } }] : [])
         // 17-Nov-2026 (user: "selected a few columns for everyone, the preset still shows lots"): drop the preset's own list
         // so it shows the columns everyone sees (Save preset › Update keeps that in the preset)
         .concat(st.preset && PCOLS_ON && st.pcols && st.pcols.length ? [{ label: "Use the columns everyone sees in this preset (drop its own " + st.pcols.length + ")", fn: function () {
           st.pcols = null; persist();
           M.toast("“" + st.preset + "” now shows the columns everyone sees - Save preset › Update to keep it that way.", "ok"); M.go(location.pathname + location.search, true); } }] : [])
-        .concat(meta.can.columns ? ["-", { label: "Set columns for everyone…", fn: function () { editColumns(false); } }] : [])
+        .concat(meta.can.columns && !no("lay.columns") ? ["-", { label: "Set columns for everyone…", fn: function () { editColumns(false); } }] : [])
         .concat(P.calendar ? ["-", { label: meta.can.columns ? "Festival & season calendar…" : "Festival & season calendar (view)…", fn: editCalendar }] : []));
     });
     // FESTIVAL & SEASON CALENDAR (Day Wise Trend): no source has them, so an MIS admin keeps them here - a name and a
@@ -1820,7 +1827,7 @@
     }
 
     // ── admin: headings over columns ("Column headings…") - a name and the columns under it, as many as wanted ──
-    function editHeadings() {
+    function editHeadings() { if (no("des.heading", 1)) return;
       // EVERY column of the report can go under a heading - not only those on screen. Ticking one that is not shown
       // yet adds it to the columns everyone sees, under that heading.
       var cat = [{ group: "Store / product", cols: (meta.dims || []).map(function (d) { return { id: "_d_" + d.k, label: d.l }; }) }]
@@ -1990,7 +1997,7 @@
       var b = f.replace(/ \(MJ\)$/, ""), i = FAM_ORDER.indexOf(b); return (i < 0 ? 99 : i) * 2 + (b !== f ? 1 : 0);
     }
     function famTitle(gl) { var x = famOf(gl); return x.fam + (x.head ? " · " + x.head : ""); }
-    function editColumns(forPreset) {
+    function editColumns(forPreset) { if (no("lay.columns", 1)) return;
       var pick = Object.assign({}, forPreset ? CFGV : CFG), box = el("div", { "class": "sx-cb" });
       var dimGroup = { group: "Store / product", cols: (meta.dims || []).map(function (d) { return { id: "_d_" + d.k, label: d.l }; }) };
       if (!Object.keys(forPreset ? CFGV : CFG).some(function (k) { return k.indexOf("_d_") === 0; })) dimGroup.cols.forEach(function (c) { pick[c.id] = 1; });
@@ -2505,6 +2512,7 @@
       return o;
     }
     function saveViews(views, dflt, msg) {
+      if (no("save.own", 1)) return Promise.reject(new Error("No right to save presets here."));
       return M.api("PUT", API + "/my-views", { views: views, default: dflt }).then(function (r) {
         MV.views = r.views || []; MV.default = r.default || null; if (Array.isArray(r.shared)) MV.shared = r.shared; if (msg) M.toast(msg, "ok"); return r; },
         function (e) { M.toast("Presets could not be saved: " + e.message, "bad"); throw e; });
@@ -2704,7 +2712,7 @@
       function draw() {
         M.clear(box);
         var sb = el("button", { type: "button", "class": "btn sm sx-svlink" }, [M.icon("plus", 13), st.preset ? "Save / update this report…" : "Save this report as a preset…"]);
-        sb.addEventListener("click", function () { openSave(anchor); });
+        sb.addEventListener("click", function () { openSave(anchor); }); if (no("save.own")) sb.style.display = "none";
         box.appendChild(el("div", { "class": "svtop" }, [sb, el("span", { "class": "muted tiny", text: "◉ = opens at login" })]));
         // DFS REPORTS (12-Nov-2026, user: "another user does not see the presets"): the reports brought over from DFS
         // (saved_at marked "(DFS)") get their own section, first and open for EVERY user - not folded away under
@@ -2767,7 +2775,7 @@
       return b;
     }
     // SAVE: a name (the preset in use is filled in - Update keeps its name), "open at login", Save / Update
-    function openSave(anchor) {
+    function openSave(anchor) { if (no("save.own", 1)) return;
       var box = el("div", { "class": "sx-mv" });
       var inp = el("input", { type: "text", maxlength: "60", placeholder: "Name this report…", value: st.preset || "", "aria-label": "Preset name" });
       var sv = el("button", { type: "button", "class": "btn sm primary" });
@@ -3329,6 +3337,15 @@
     card.appendChild(el("div", { "class": "sx-tb" }, [prTb, viewSeg, search, xrBtn, fBtn, backBtn, clrAllBtn, el("span", { "class": "sp" }),
       el("span", { "class": "lbl", text: "Icons" }), iconSeg, fitBtn, ldBtn, shrinkBtn, rhBtn, cwBtn, FX.button, colsBtn, P.totalRows ? frzBtn : null, fullBtn, fxTb, xlTb, tbHideB].filter(Boolean)));
     tbEl = card.lastChild; card.insertBefore(tbShow, tbEl);
+    // what the denied rights leave out of the page (the functions behind them refuse too, see no())
+    (function () {
+      function hide(k, list) { if (no(k)) list.forEach(function (b) { if (b) b.style.display = "none"; }); }
+      hide("act.filter", [fBtn, search, clrAllBtn]); hide("act.drill", [viewSeg]);
+      hide("lay.size", [fitBtn, shrinkBtn, rhBtn, cwBtn]); hide("des.formula", [fxTb]); hide("des.format", [FX.button]);
+      Object.keys(DENY).forEach(function (k) { card.classList.add("no-" + k.replace(".", "-")); });
+      if (no("lay.columns")) card.addEventListener("dragstart", function (e) { if (e.target.closest && e.target.closest("thead")) { e.preventDefault(); e.stopPropagation(); } }, true);
+      if (no("act.drill")) card.addEventListener("dblclick", function (e) { if (e.target.closest && e.target.closest("tbody")) { e.preventDefault(); e.stopPropagation(); } }, true);
+    })();
     navUpd();   // P.navBtns: the first refresh ran before the toolbar existed
     FXO.card = card;
     var chipBox = el("div", { "class": "sx-chips" });
@@ -3461,6 +3478,7 @@
     FXO.wrap = wrap; applyRowH();
     ctx.main.appendChild(card);
     (function () { var tb = tplBar(); if (tb) card.insertBefore(tb, card.firstChild); })();
+    if (meta.rowNote) card.insertBefore(el("div", { "class": "sx-robar", style: { background: "var(--info-soft)" }, title: meta.rowNote }, [M.icon("info", 14), el("span", { text: "Your rows only: " + meta.rowNote })]), card.firstChild);   // 30-Dec-2026 (mis_row_access)
     if (P.readOnly) (function () {
       // only these still work: scrolling, the pages, Full screen, Freeze rows, hide toolbar, Excel (+ Refresh / Excel above)
       // 18-Nov-2026 (user: "the filter option should show - disabled is not good"): filters are viewing - the Filters button, its
@@ -3582,7 +3600,7 @@
         crumb.appendChild(up);
       } else crumb.appendChild(el("span", { "class": "muted tiny", style: { marginLeft: "auto" }, text: "Double-click a row to drill into it · click a column to sort" }));
     }
-    function drillInto(n) { if (n.depth >= st.levels.length) return; st.focus = n.path.slice(); refresh(); }
+    function drillInto(n) { if (no("act.drill", 1)) return; if (n.depth >= st.levels.length) return; st.focus = n.path.slice(); refresh(); }
 
     function visible() {
       var out = [];
@@ -3620,7 +3638,7 @@
       if (m.f === "t") return m.l + " " + o + (NV2[f.op] ? "" : " “" + f.v1 + "”");
       return m.l + " " + o + (NV2[f.op] ? "" : " " + f.v1 + (f.op === "between" ? " – " + f.v2 : "")) + (m.f === "v" && f.u && f.u !== "1" ? (f.u === "C" ? " Cr" : " L") : m.qu && f.u === "K" ? " (000)" : m.qu && f.u === "L" ? " L" : m.f === "p" ? "%" : "");
     }
-    function openFilter(btn, m) {
+    function openFilter(btn, m) { if (no("act.filter", 1)) return;
       var txt = m.f === "t", ops = txt ? TX_OPS : CF_OPS, cur = st.cf[m.k], AS = txt && asCol(m.src) !== m.src;
       var f = cur && !isList(cur) ? cur : { op: txt ? "contains" : "gt", v1: "", v2: "" };
       // which part Apply uses: the ticked values, or the condition - whichever was touched last (Excel's way)
@@ -3823,7 +3841,7 @@
       M.popover(anchor, [el("div", { "class": "pop-b sx-cf sx-xl" }, body)]);
       if (useList) { loadVals(); setTimeout(function () { vfind.focus(); }, 0); } else setTimeout(function () { a.focus(); }, 0);
     }
-    function renameCol(m, cell) {
+    function renameCol(m, cell) { if (no("des.heading", 1)) return;
       // INLINE RENAME (12-Nov-2026): the heading's name becomes a text box in place - Enter / click away saves for
       // everyone, Esc cancels; empty = back to the report's own name
       var nm = cell && cell.querySelector(".nm"); if (!nm || cell.querySelector("input.sx-rnm")) return;
@@ -3913,7 +3931,7 @@
     // headings changed by a drag: an admin (no preset in use) changes them for everyone, anyone else keeps their own
     function headingsChanged() { if (!meta.can.columns || st.preset || st.fmt) st.groups = JSON.parse(JSON.stringify(GRPS)); }
     // move column k before column "before" (before null: after the last column of heading tg), under heading tg (-1 = none)
-    function moveCol(k, before, tg) {
+    function moveCol(k, before, tg) { if (no("lay.columns", 1)) return;
       var shown = curList().map(function (c) { return c.k; }), cur = shown.concat(st.order.filter(function (x) { return shown.indexOf(x) < 0; }));
       var from = cur.indexOf(k); if (from < 0 || (before !== null && cur.indexOf(before) < 0)) return;
       var fg = groupOf(k), fname = grpName(fg), tgRef = tg >= 0 ? GRPS[tg] : null;
@@ -3972,7 +3990,7 @@
     function hParts(n) { return String(n || "").split(" / ").map(function (x) { return x.trim(); }).filter(Boolean); }
     function isSub(k, path) { var g = groupOf(k), t = g < 0 ? [] : hParts(GRPS[g].name); return t.length > 1 && topKey(t[0]) === topKey(path[0]) && topKey(t[1]) === topKey(path[1]); }
     // a heading / sub-heading's columns move to column k: after it when dragged to the right, before it from the left
-    function moveHeadTo(src, k) {
+    function moveHeadTo(src, k) { if (no("lay.columns", 1)) return;
       var shown = curList().map(function (c) { return c.k; }), cur = shown.concat(st.order.filter(function (x) { return shown.indexOf(x) < 0; }));
       var moved = cur.filter(function (x) { if (src.length === 2) return isSub(x, src); var g = groupOf(x); return g >= 0 && topKey(hParts(GRPS[g].name)[0]) === topKey(src[0]); });
       if (!moved.length || moved.indexOf(k) >= 0 || cur.indexOf(k) < 0) return;
@@ -3985,7 +4003,7 @@
       M.toast("“" + src.join(" › ") + "” moved " + (right ? "after" : "before") + " “" + colName(k) + "”" + (forAll() ? " for everyone." : " (for you)."), "ok");
     }
     // sub-heading src moves to where sibling dst stands: before it when coming from the right, after it from the left
-    function reorderSub(src, dst) {
+    function reorderSub(src, dst) { if (no("lay.columns", 1)) return;
       var shown = curList().map(function (c) { return c.k; }), cur = shown.concat(st.order.filter(function (x) { return shown.indexOf(x) < 0; }));
       var moved = cur.filter(function (k) { return isSub(k, src); }), tg = cur.filter(function (k) { return isSub(k, dst); });
       if (!moved.length || !tg.length) return;
@@ -3999,7 +4017,7 @@
     }
     // a sub-heading [TOP, SUB] back to a heading of its own; its columns stand before column beforeK, or (null) right
     // after the heading it came out of. Its name stays, unless a heading is already called that: "SUB (TOP)"
-    function promoteHeading(src, beforeK) {
+    function promoteHeading(src, beforeK) { if (no("lay.columns", 1)) return;
       var top = src[0], sub = src[1], moved = [];
       var name = GRPS.some(function (g) { return topKey(hParts(g.name)[0]) === topKey(sub); }) ? sub + " (" + top + ")" : sub;
       GRPS.forEach(function (g) {
@@ -4019,7 +4037,7 @@
       headingsChanged(); layoutChanged(); redraw();
       M.toast("“" + sub + "” taken out of “" + top + "” - now a heading of its own" + (name !== sub ? " (“" + name + "”, as a “" + sub + "” heading already exists)" : "") + (forAll() ? " for everyone." : " (for you)."), "ok");
     }
-    function nestHeading(src, dst) {
+    function nestHeading(src, dst) { if (no("lay.columns", 1)) return;
       var srcKey = src.join(" / "), moved = [], dstEntry = {};
       GRPS.forEach(function (g) { var t = String(g.name).split(" / ").map(function (x) { return x.trim(); }).filter(Boolean); if (topKey(t[0]) === topKey(dst)) { dst = t[0]; if (t[1]) dstEntry[topKey(t[1])] = g; } });
       var out = [];
@@ -4052,6 +4070,7 @@
     // saves, Esc cancels. "BLOCK / SUB-BLOCK" headings: the tier double-clicked is renamed in every heading under it.
     // An admin (no preset in use) renames it for everyone, anyone else for themselves / their preset.
     function headEdit(th, path) {
+      if (no("des.heading")) return;
       onDouble(th, function (e) {
         if (e.cancelable) e.preventDefault(); e.stopPropagation();
         if (th.querySelector("input")) return;
@@ -4088,7 +4107,7 @@
     // heading or out of one (the tap way to do what dragging does - phones cannot drag). An admin with no preset in
     // use changes it for everyone; anyone else for themselves (own columns / own headings, kept with a preset) ──
     function forAll() { return meta.can.columns && !st.preset && !st.fmt; }
-    function colMenu(m, cell, btn) {
+    function colMenu(m, cell, btn) { if (no("lay.columns", 1)) return;
       var g = groupOf(m.k), items = [{ label: "Add a column after this…", icon: "plus", fn: function () { addColPicker(m, cell); } },
         { label: "Add a calculated column (formula)…", fn: function () { calcEditor(null, m.k); } },
         { label: "Add a blank column", fn: function () { saveCalc({ id: "B_" + Date.now().toString(36).toUpperCase(), name: "" }, m.k, false); } }];
@@ -4134,7 +4153,7 @@
     // FORMULA BAR (12-Nov-2026, user: "edit formula column"): Excel's bar above the grid - room for a long formula,
     // the "[" name list shown in full, works in Format mode too. Opens from the heading's fx line or the + menu.
     var fxBar = null;
-    function fxInline(m) {
+    function fxInline(m) { if (no("des.formula", 1)) return;
       if (st.hid[m.k]) { delete st.hid[m.k]; persist(); redraw(); M.toast("“" + m.l + "” is back on the grid - edit its formula above.", "ok"); }
       if (!fxBar) fxBar = el("div", { "class": "sx-fxbar" });
       if (!fxBar.parentNode && wrap && wrap.parentNode) wrap.parentNode.insertBefore(fxBar, wrap);
@@ -4215,7 +4234,7 @@
       fxBar.scrollIntoView({ block: "nearest" });
     }
     // ── CALCULATED COLUMN EDITOR: name, formula (columns picked from a list, + − × ÷ ( ) buttons), format, live check ──
-    function calcEditor(def, afterK) {
+    function calcEditor(def, afterK) { if (no("des.formula", 1)) return;
       var name = el("input", { type: "text", maxlength: "60", placeholder: "Column name, e.g. GM % MTD", value: def ? def.name || "" : "" });
       var fx = el("textarea", { rows: "3", spellcheck: "false", placeholder: "e.g. IF( {S_TD__SALE_Q} = 0, 0, ROUND( {S_TD__SALE_V} / {S_TD__SALE_Q}, 1 ) ) - pick columns from the list, functions from the buttons", style: { fontFamily: "Consolas, monospace", fontSize: "8pt", width: "100%" } });
       fx.value = def ? def.expr || "" : "";
@@ -4266,7 +4285,7 @@
       setTimeout(function () { (def ? fx : name).focus(); }, 0);
     }
     // add / change / delete one calculated or blank column - for everyone (admin, no preset) or for this viewer
-    function saveCalc(d, afterK, del) {
+    function saveCalc(d, afterK, del) { if (no("des.formula", 1)) return;
       if (afterK && !del) {   // a new one goes right after the column the "+" was on, under its heading if it has one
         var shown = curList().map(function (c) { return c.k; }), cur = shown.concat(st.order.filter(function (k) { return shown.indexOf(k) < 0; }));
         cur = cur.filter(function (k) { return k !== d.id; }); var at = cur.indexOf(afterK); cur.splice(at < 0 ? cur.length : at + 1, 0, d.id);
@@ -4292,7 +4311,7 @@
       M.go(location.pathname + location.search, true);
     }
     // top given: a new SUB-heading under that heading (13-Nov-2026)
-    function newHeading(m, top) {
+    function newHeading(m, top) { if (no("des.heading", 1)) return;
       var base = top ? "New sub-heading" : "New heading", n = base, i = 2;
       function full(x) { return top ? top + " / " + x : x; }
       while (GRPS.some(function (x) { return x.name === full(n); })) n = base + " " + (i++);
@@ -4306,7 +4325,7 @@
         if (th) th.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
       }, 60);
     }
-    function addColPicker(m, cell) {
+    function addColPicker(m, cell) { if (no("lay.columns", 1)) return;
       var shownK = {}; curList().forEach(function (c) { shownK[c.k] = 1; });
       var cand = [];
       meta.columns.forEach(function (gr) {
@@ -4346,7 +4365,7 @@
       M.popover(cell, [el("div", { "class": "pop-b sx-acp" }, [el("b", { text: "Add a column after “" + m.l + "”" }), srcBar, find, list, note])]);
       if (!(M.isPhone && M.isPhone())) setTimeout(function () { find.focus(); }, 0);
     }
-    function addCol(id, afterK) {
+    function addCol(id, afterK) { if (no("lay.columns", 1)) return;
       delete st.hid[id];
       // place it right after the column the "+" was on
       var shown = curList().map(function (c) { return c.k; }), cur = shown.concat(st.order.filter(function (k) { return shown.indexOf(k) < 0; }));
@@ -4370,7 +4389,7 @@
       M.go(location.pathname + location.search, true);
     }
     // REMOVE A COLUMN (12-Nov-2026, Icons On): the viewer's own - kept with their layout / preset; Columns menu brings it back
-    function removeCol(m) {
+    function removeCol(m) { if (no("lay.columns", 1)) return;
       st.hid[m.k] = 1; if (st.sort === m.k) st.sort = null; delete st.cf[m.k];
       persist(); redraw();
       M.toast("“" + m.l + "” removed - Columns › Bring back removed columns shows it again.", "ok");
@@ -4378,7 +4397,7 @@
     // SHOW / HIDE COLUMNS (17-Nov-2026, user: "in the excel layout give an option to show or hide the columns"): a ticked list
     // of every column on this report, by heading, for every viewer. Unticked = hidden for this viewer only (same as the x on a
     // heading - kept with their layout / preset); "Set columns for everyone" stays the admin's.
-    function showHideCols() {
+    function showHideCols() { if (no("lay.columns", 1)) return;
       // 17-Nov-2026 (user: "not coming correct"): the list follows the GRID - its headings (custom headings / column groups),
       // its order and every column on it; drill-path columns are listed but locked (remove them from the Drill path instead)
       var pos = {}; st.order.forEach(function (k, i) { pos[k] = i; });
@@ -4558,7 +4577,7 @@
       });
       return wrap;
     }
-    function openTemplate() {
+    function openTemplate() { if (no("des.template", 1)) return;
       var admin = !!meta.can.columns, PARSED = null, PICK = [], file = null;
       var fin = el("input", { type: "file", accept: ".xlsx,.xlsm", "aria-label": "Excel template" });
       var sheetSel = el("select", { "aria-label": "Sheet", disabled: "disabled" }), rowIn = el("input", { type: "number", min: "1", max: "60", style: { width: "56px" }, "aria-label": "Column-name row", disabled: "disabled" });
@@ -4751,7 +4770,7 @@
       [all, mine, drop].forEach(function (b) { if (b) bar.appendChild(b); });
       return bar;
     }
-    function restoreCols(anchor) {
+    function restoreCols(anchor) { if (no("lay.columns", 1)) return;
       var box = el("div", { "class": "pop-b", style: { maxHeight: "320px", overflow: "auto", minWidth: "240px" } }, [el("b", { text: "Removed columns" })]);
       Object.keys(st.hid).forEach(function (k) {
         var b = el("button", { type: "button", "class": "btn sm ghost", style: { display: "block", width: "100%", textAlign: "left" }, text: "+ " + colName(k) });
@@ -4829,7 +4848,7 @@
       });
       var grip = el("button", { type: "button", "class": "grip", draggable: "true", title: "Drag onto another column to move it", "aria-label": "Move " + m.l }, [svg(GRIP)]);
       var fb = el("button", { type: "button", "class": st.cf[m.k] ? "on" : null, title: st.cf[m.k] ? "Filter: " + cfText(m, st.cf[m.k]) : "Filter rows on this column", "aria-label": "Filter " + m.l }, [M.icon("filter", 12)]);
-      fb.addEventListener("click", function (e) { e.stopPropagation(); openFilter(fb, m); });
+      fb.addEventListener("click", function (e) { e.stopPropagation(); openFilter(fb, m); }); fb.setAttribute("data-flt", "1");
       if (P.readOnly) fb.setAttribute("data-ro-ok", "1");   // view only: the column filter still works (only for this viewer)
       // P.filterRow (27-Nov-2026): the filter lives in the row under SUB TOTAL, not in the heading's hover icons
       var icons = m.blank || P.filterRow ? [pin, grip] : [pin, grip, fb];
@@ -4920,6 +4939,7 @@
       return cell;
     }
     function resizer(rz, key) {
+      if (no("lay.size")) { rz.style.display = "none"; return; }
       rz.addEventListener("click", function (e) { e.stopPropagation(); });
       rz.addEventListener("mousedown", function (e) {
         e.preventDefault(); e.stopPropagation();
@@ -5245,7 +5265,7 @@
     function pillOf(k) { return STORE_H.indexOf(k) >= 0 || SATTR_H.indexOf(k) >= 0 ? "gbs" : TIME_H.indexOf(k) >= 0 || TATTR_H.indexOf(k) >= 0 ? "gbt" : "gbp"; }
     function okLv(k) { return LV[k] && LV[k].col && LV[k].col.charAt(0) !== "'"; }
     function cellVal(v) { return v === null || v === undefined || v === "" ? "(blank)" : String(v); }
-    function drillCell(r, m) {
+    function drillCell(r, m) { if (no("act.drill", 1)) return;
       if (FX.mode() || D.loading) return;
       // DRILL UP BY DOUBLE-CLICK (12-Nov-2026): a store / product column whose value a step of the trail fixed (DIV after
       // "Division MENS") goes back to that step - the same as clicking it in the trail; other cells drill down as before
@@ -5311,7 +5331,7 @@
       }
       st.dirty = false; st.page = 1; persist(); drawSlicers(); drawChips(); refresh();
     }
-    function drillTo(i) {
+    function drillTo(i) { if (no("act.drill", 1)) return;
       // back to the state before step i (i = 0: before the first drill)
       var s0 = st.dstack[i]; if (!s0) return;
       st.filters = s0.filters || {}; st.gbs = s0.gbs || ""; st.gbp = s0.gbp || ""; st.gbt = s0.gbt || ""; st.gmode = st.pmode = s0.gmode || "filter"; st.dgk = s0.dgk || null;
