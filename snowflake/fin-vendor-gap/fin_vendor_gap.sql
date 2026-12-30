@@ -126,18 +126,23 @@ begin
 
   -- 02 GRC VS PI PENDING ------------------------------------------------------------------------------------------
   insert into TMP_VG (SNAP_DATE, GAP_NO, GAP_TYPE, GAP_STATUS, VENDOR_CODE, VENDOR_NAME, DIVISION, SUB_DIVISION, MAJ_CAT,
-                      PO_NO, PO_TYPE, GRC_NO, GRC_DATE, PI_NO, VENDOR_INV_NO, AGE_DAYS, GRC_QTY, GRC_VALUE, PI_QTY, PENDING_QTY,
-                      GAP_VALUE, REMARKS)
-    with pi as (   -- PART PI: the PI documents already booked against the GRC (EKBE invoice rows point to it via LFBNR)
-      select EBELN, LFBNR, LFGJA, left(listagg(distinct BELNR, ', ') within group (order by BELNR), 120) as PIS
+                      PO_NO, PO_TYPE, GRC_NO, GRC_DATE, PI_NO, VENDOR_INV_NO, AGE_DAYS, GRC_QTY, GRC_VALUE, PI_QTY, PI_VALUE,
+                      PENDING_QTY, GAP_VALUE, REMARKS)
+    with pi as (   -- PART PI: the PI documents and value already booked against the GRC line (EKBE invoice rows point
+                   -- to it via LFBNR; item numbers compared without leading zeros)
+      select EBELN, ltrim(to_varchar(EBELP), '0') as ITEM, LFBNR, LFGJA,
+             left(listagg(distinct BELNR, ', ') within group (order by BELNR), 120) as PIS,
+             round(sum(iff(SHKZG = 'S', 1, -1) * DMBTR), 2) as PIV
       from V2RETAIL.BRONZE.EKBE
       where VGABE = '2' and EBELN in (select PO_NO from V2RETAIL.GOLD.FIN_GRC_PI_PENDING where PI_STATUS = 'PART PI')
-      group by 1, 2, 3)
+      group by 1, 2, 3, 4)
     select :sap_on, 2, '02 GRC VS PI PENDING', g.PI_STATUS, g.VENDOR_CODE, g.VENDOR_NAME, g.DIV, g.SUB_DIV, g.MAJ_CAT,
            g.PO_NO, left(g.PO_TYPE, 4), g.GRC_NO, g.GRC_DATE, pi.PIS, g.INV_NO, g.DAYS_PENDING, g.GRC_QTY, g.GRC_VAL,
-           g.PI_QTY, g.PENDING_QTY, g.PENDING_VAL, 'GRC item ' || g.GRC_ITEM || ', site ' || coalesce(g.SITE, '')
+           g.PI_QTY, coalesce(pi.PIV, 0), g.PENDING_QTY, g.PENDING_VAL,
+           'GRC item ' || g.GRC_ITEM || ', site ' || coalesce(g.SITE, '')
     from V2RETAIL.GOLD.FIN_GRC_PI_PENDING g
-    left join pi on g.PI_STATUS = 'PART PI' and pi.EBELN = g.PO_NO and pi.LFBNR = g.GRC_NO and pi.LFGJA = g.GRC_YEAR
+    left join pi on g.PI_STATUS = 'PART PI' and pi.EBELN = g.PO_NO and pi.ITEM = ltrim(g.PO_ITEM, '0')
+                and pi.LFBNR = g.GRC_NO and pi.LFGJA = g.GRC_YEAR
     where g.VENDOR_CODE not in (select V from TMP_VG_FIN);
 
   -- 03 GRC VS PI VALUE MISMATCH -----------------------------------------------------------------------------------
