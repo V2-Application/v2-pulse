@@ -5,6 +5,8 @@ REPORT and above GRC DONE BUT PI PENDING (user, 30-Dec-2026). `gen_0076_migratio
 0079 (`gen_0079_migration.py`): fitScreen on the long tables. 0080: PI NO in the detail tables (and in the CREDITORS
 REPORT SALE THROUGH bills table, field renamed PI NO (MIRO)); edited in place, so the generators no longer give the
 full live definition.
+0081 (`gen_0081_migration.py`, from 0079 + 0080's edit): tabs 02 and 03 merged into one tab 02 GRC VS PI (filter on both
+gap types; the data keeps them apart), with PI NO, qty and value on every row; PART PI rows get PI_VALUE from EKBE.
 
 PI_NO = the MIRO invoice no (51...): RE bills from the creditors MIRO_NO (tab 08 from BKPF.AWKEY, AWTYP RMRP); a KA
 tagged to one RE gets that RE's PI (GOLD.CREDITORS_KA_SOURCE.SRC_MIRO); tab 02 PART PI and tab 05 list the PI
