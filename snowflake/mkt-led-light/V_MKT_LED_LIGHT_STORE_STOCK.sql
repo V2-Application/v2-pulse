@@ -5,6 +5,9 @@
 --   IN-TRANSIT = SLOC 0099 at stores + packed at DC / hub for the store (MIS Total Store Stock members), not SLOC 0013
 --     (0013 is the write-off location; these articles never had stock there)
 --   DO QTY = DOs created in the last 120 days (the report has no date column), so DO PENDING QTY is always a part of it
+--   0014 / 0016 / CAPITALISED (marketing, 30-Dec-2026): 0014 and 0016 = closing stock of that SLOC, same day as STORE STOCK; not part of
+--     STORE STOCK or TOTAL STOCK. CAPITALISED = goods issue to asset, movement 241 less reversal 242, all dates, any SLOC: marketing
+--     named SLOC 0015, but SAP has no 0015 stock or movement; all 241 of these articles is posted from 0014
 create or replace view V2RETAIL.PULSE.V_MKT_LED_LIGHT_STORE_STOCK copy grants
 comment = 'V2Pulse Marketing LED LIGHT: store x article, 5 LED light articles, latest day. Built by snowflake/mkt-led-light (30-Dec-2026, V64150).'
 as
@@ -31,10 +34,20 @@ stk as (
     sum(iff(KPI in ('0001','0002','0004','0005','0006','0008','0009','0017'), STOCK_Q, 0)) ST_Q,
     sum(iff(KPI in ('0001','0002','0004','0005','0006','0008','0009','0017'), STOCK_V, 0)) ST_V,
     sum(iff(KPI in ('0099','DH24_PRD','DW01_PRD','F_HUBPRD','G_HUBPRD','LQB_TRANSIT'), STOCK_Q, 0)) TR_Q,
-    sum(iff(KPI in ('0099','DH24_PRD','DW01_PRD','F_HUBPRD','G_HUBPRD','LQB_TRANSIT'), STOCK_V, 0)) TR_V
+    sum(iff(KPI in ('0099','DH24_PRD','DW01_PRD','F_HUBPRD','G_HUBPRD','LQB_TRANSIT'), STOCK_V, 0)) TR_V,
+    sum(iff(KPI = '0014', STOCK_Q, 0)) S14_Q, sum(iff(KPI = '0014', STOCK_V, 0)) S14_V,
+    sum(iff(KPI = '0016', STOCK_Q, 0)) S16_Q, sum(iff(KPI = '0016', STOCK_V, 0)) S16_V
   from V2RETAIL.BRONZE.DAY_WISE_ST_VAR_STOCK
   where DT = (select max(DT) from V2RETAIL.BRONZE.DAY_WISE_ST_VAR_STOCK where DT >= dateadd(day, -7, current_date) and KPI = '0001')
     and ARTICLE_NUMBER in (1510040321, 1510040862, 1510041196, 1510041362, 1510044283)
+  group by 1, 2),
+cap as (   -- capitalised: 241 = GI for asset, 242 = its reversal
+  select trim(WERKS) ST_CD, try_to_number(ltrim(MATNR, '0')) ARTICLE, sum(iff(BWART = '241', MENGE, -MENGE)) CAP_Q,
+    sum(iff(BWART = '241', DMBTR, -DMBTR)) CAP_V
+  from V2RETAIL.BRONZE.MATDOC
+  where BWART in ('241', '242')
+    and MATNR in ('000000001510040321', '000000001510040862', '000000001510041196', '000000001510041362', '000000001510044283',
+      '1510040321', '1510040862', '1510041196', '1510041362', '1510044283')   -- zero-padded up to Mar-2026, plain after
   group by 1, 2),
 doz as (
   select ltrim(VBELN, '0') VBELN, max(ZPLANT) ZPLANT from V2RETAIL.BRONZE.ZSTODO_DATA where nullif(trim(ZPLANT), '') is not null group by 1),
@@ -72,11 +85,17 @@ select s.ST_CD STORE_CODE, s.ST_NM, a.ARTICLE, a.MAJ_CAT,
   coalesce(v.V04_Q, 0) V04_LOCATION_QTY, coalesce(d.DO_Q, 0) DO_QTY, coalesce(d.DO_PEN_Q, 0) DO_PENDING_QTY,
   -- for the ONE LINER dashboard only (not in the 17-column report)
   a.ARTICLE_DESC, s.ST_STAT STORE_STATUS, iff(coalesce(k.ST_Q, 0) + coalesce(k.TR_Q, 0) > 0, s.ST_CD, null) STOCK_STORE,
-  iff(coalesce(d.DO_PEN_Q, 0) > 0, s.ST_CD, null) DO_PEND_STORE
+  iff(coalesce(d.DO_PEN_Q, 0) > 0, s.ST_CD, null) DO_PEND_STORE,
+  -- in both, at the end so the older columns keep their place
+  coalesce(k.S14_Q, 0) SLOC_0014_QTY, round(coalesce(k.S14_V, 0), 2) SLOC_0014_VALUE,
+  coalesce(c.CAP_Q, 0) CAPITALISED_QTY, round(coalesce(c.CAP_V, 0), 2) CAPITALISED_VALUE,
+  coalesce(k.S16_Q, 0) SLOC_0016_QTY, round(coalesce(k.S16_V, 0), 2) SLOC_0016_VALUE
 from st s cross join art a
 left join stk k on k.ST_CD = s.ST_CD and k.ARTICLE = a.ARTICLE
+left join cap c on c.ST_CD = s.ST_CD and c.ARTICLE = a.ARTICLE
 left join sto t on t.ST_CD = s.ST_CD and t.ARTICLE = a.ARTICLE
 left join v04 v on v.ST_CD = s.ST_CD and v.ARTICLE = a.ARTICLE
 left join dox d on d.ST_CD = s.ST_CD and d.ARTICLE = a.ARTICLE
 where s.ST_STAT = 'ACT' or coalesce(k.ST_Q, 0) <> 0 or coalesce(k.TR_Q, 0) <> 0 or coalesce(t.STO_Q, 0) <> 0
    or coalesce(v.V04_Q, 0) <> 0 or coalesce(d.DO_Q, 0) <> 0
+   or coalesce(k.S14_Q, 0) <> 0 or coalesce(k.S16_Q, 0) <> 0 or coalesce(c.CAP_Q, 0) <> 0
