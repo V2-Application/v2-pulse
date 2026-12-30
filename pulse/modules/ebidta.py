@@ -152,13 +152,13 @@ SHEETS = [
     ("GL", "GL ACCOUNT", "GL ACCOUNT WISE  |  {PER}  |  click a row for the GL at every location", "detail",
      [_lbl("P&L HEAD"), _lbl("GROUP GL"), _lbl("GL CD"), _lbl("GL NM")], 1000, "EBIDTA - GL account wise"),
     ("TERRITORY", "TERRITORY WISE", "TERRITORY WISE P&L  |  {PER}  |  click a row for its zones", "one",
-     [_lbl("TERRITORY"), _lbl("P&L HEAD")], 50, "EBIDTA - Territory wise"),
+     [_lbl("TERRITORY"), _lbl("TERRITORY NAME"), _lbl("P&L HEAD")], 50, "EBIDTA - Territory wise"),
     ("ZONE", "ZONE WISE", "ZONE WISE P&L  |  {PER}  |  click a row for its clusters", "one",
-     [_lbl("TERRITORY"), _lbl("ZONE"), _lbl("P&L HEAD")], 400, "EBIDTA - Zone wise"),
+     [_lbl("TERRITORY"), _lbl("TERRITORY NAME"), _lbl("ZONE"), _lbl("ZONE NAME"), _lbl("P&L HEAD")], 400, "EBIDTA - Zone wise"),
     ("CLUSTER", "CLUSTER WISE", "CLUSTER WISE P&L  |  {PER}  |  click a row for its stores", "one",
-     [_lbl("TERRITORY"), _lbl("ZONE"), _lbl("CLUSTER"), _lbl("P&L HEAD")], 2000, "EBIDTA - Cluster wise"),
+     [_lbl("TERRITORY"), _lbl("TERRITORY NAME"), _lbl("ZONE"), _lbl("ZONE NAME"), _lbl("CLUSTER"), _lbl("CLUSTER NAME"), _lbl("P&L HEAD")], 2000, "EBIDTA - Cluster wise"),
     ("STORE", "STORE ONE-LINER", "STORE WISE P&L (STORE-ONR-LINER)  |  {PER}  |  click a row for the store's GLs", "one",
-     [_lbl("TERRITORY"), _lbl("ZONE"), _lbl("CLUSTER"), _lbl("ST_CD"), _lbl("ST_NM"), _lbl("STATE"), _lbl("P&L HEAD")], 6000,
+     [_lbl("TERRITORY"), _lbl("TERRITORY NAME"), _lbl("ZONE"), _lbl("ZONE NAME"), _lbl("CLUSTER"), _lbl("CLUSTER NAME"), _lbl("ST_CD"), _lbl("ST_NM"), _lbl("STATE"), _lbl("P&L HEAD")], 6000,
      "EBIDTA - Store one-liner"),
     ("STATE", "STATE WISE", "STATE WISE P&L  |  {PER}  |  click a row for its stores", "one",
      [_lbl("STATE"), _lbl("P&L HEAD")], 400, "EBIDTA - State wise"),
@@ -430,6 +430,18 @@ class EbidtaPack(sopchk.Pack):
             out[(r[0], r[1], r[2], r[3], r[4] or "")] = {k: _f(v) for k, v in zip(keys, r[5:])}
         return out
 
+    def _heads(self, uid):
+        """{territory / zone / cluster code: head name} from the store master (PULSE.OPSD_STORE), as the filter's lists show them."""
+        _n, raw = self._run("heads", "select TERRITORY, TERRITORY_NAME, ZONE_LABEL, ZH, CLUSTER_CODE, CLUSTER_MANAGER from V2RETAIL.PULSE.OPSD_STORE",
+                            {}, [int(time.time() // 3600)], 20000, uid)
+        out = {}
+        for r in raw:
+            for code, name in ((r[0], r[1]), (r[2], r[3]), (r[4], r[5])):
+                c, n = hierfilter._n(code), hierfilter._n(name)
+                if c and n:
+                    out.setdefault(c, n)
+        return out
+
     def _stores(self, mdl, ctx):
         """(the stores of the request: the FY's list, the caller's scope, the pick; their hierarchy)."""
         allst, _ = hierfilter._all_stores()
@@ -495,6 +507,7 @@ class EbidtaPack(sopchk.Pack):
             groups = {}
             for s in stores:
                 groups.setdefault(lvl(s), []).append(s)
+            heads = self._heads(ctx.user_id) if key in _OWN_PLACES else {}
             out = []
             for g in sorted(groups, key=lambda t: tuple("~" if x == "NOT IN HIERARCHY" else x for x in t)):
                 ss = groups[g]
@@ -504,7 +517,7 @@ class EbidtaPack(sopchk.Pack):
                         for ln, x in per[s][k].items():
                             agg[k][ln] += x
                 ap, ay = mdl.area_of(ss, ms), mdl.area_of(ss, yt)
-                labs = {}
+                labs, hd = {}, heads
                 if key == "TERRITORY":
                     labs = {"TERRITORY": g[0]}
                 elif key == "ZONE":
@@ -517,6 +530,9 @@ class EbidtaPack(sopchk.Pack):
                             "ST_NM": a.get("name") or mdl.names.get(g[3], ("",))[0], "STATE": a.get("state") or ""}
                 elif key == "STATE":
                     labs = {"STATE": g[0] or "NOT IN HIERARCHY"}
+                for lv in ("TERRITORY", "ZONE", "CLUSTER"):
+                    if lv in labs:
+                        labs[lv + " NAME"] = hd.get(labs[lv], "")
                 for ln in LINES:
                     vals = {k: agg[k][ln] for k in agg}
                     if key != "PNL" and not any(abs(x) > 1e-9 for x in vals.values()):

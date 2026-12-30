@@ -102,3 +102,29 @@ def routing_sql(status_expr, p2_name=None):
         whens = " ".join(f"WHEN {_q(k)} THEN {_q(v[i])}" for k, v in m.items() if v[i])
         out += f", CASE {key} {whens} END AS {col}"
     return out
+
+
+# ── T&A ROUTING DASHBOARD (30-Dec-2026, user: "change the routing according to this file ... both on macro and micro level",
+# TNA ROUTING FINAL_v2.xlsx sheet FINAL). The routing explorer (/mis/tna-rtng-explorer, view PULSE.V_BI_TNA_RTNG_DSBD_V2)
+# lists the 72 micro routings above under their macro routings, numbered in the sheet's order; a line's CRNT STAT is put on
+# the step of that name, an older SRM name on the step it became (ALIAS, the GRC report's P2_NAME, then RTNG_EXTRA).
+RTNG_EXTRA = {"YARDAGE RECEIVED": "FABRIC RECEIVE DONE", "FABRIC_RECEIVED": "FABRIC RECEIVE DONE", "PP_MAKING": "PP MAKING DONE",
+              "PP PACKED BY V2": "PP APPROVAL DONE", "PP_DISPATCH_BY_V2": "PP DISPATCH TO VENDOR DONE",
+              "END QC": "STITCHING DONE", "END LINE QC": "STITCHING DONE", "IRONING": "FINISHING DONE",
+              "PACKING START": "PACKING THROUGH HU PENDING", "DISPATCH DONE": "DISPATCH TO V2 DONE", "REC. DONE": "REC. BY V2 DONE",
+              "STAGING": "STAGING DONE", "ASN APPLY": "ASN APPLY DONE", "ASN RE-APPLIED": "ASN RE-APPLY DONE", "PI": "GRC DONE"}
+
+
+def micro_routing(p2_name=None):
+    """([(macro no, MACRO, micro no, MICRO)] in the sheet's order, {CRNT STAT: micro no}) for the routing dashboard."""
+    route, mac_no = [], {}
+    for i, (mac, mic) in enumerate(ROUTING, 1):
+        mac_no.setdefault(mac, len(mac_no) + 1)
+        route.append((mac_no[mac], mac, i, mic))
+    no = {mic: i for _m, _mac, i, mic in route}
+    stat = dict(no)
+    for al in (ALIAS, p2_name or {}, RTNG_EXTRA):
+        for old, new in al.items():
+            if old not in stat and new in no:
+                stat[old] = no[new]
+    return route, stat

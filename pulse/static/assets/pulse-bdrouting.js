@@ -62,8 +62,16 @@
     "293c3523-2a47-5601-84b5-6a9020cde9cc": ["eq21", { "WIP & PENDING": "pending", "DONE": "done" }],   // WALL FAN
     "e381d540-b0b6-5771-ac38-144f040c7509": ["eq22", { "WIP & PENDING": "pending", "DONE": "done" }],   // WATER COOLER
     // 30-Dec-2026: Admin > DG > MASTER > 1.5 DG MASTER, GENSET SERVICE TRACKER (deploy/add_adm_genset_tracker_report.sql); one sheet, no summary
-    "846603a6-b505-594f-bae0-18d3c350cd8f": ["dgsv", { "SERVICE DASHBOARD": "tracker" }]
+    "846603a6-b505-594f-bae0-18d3c350cd8f": ["dgsv", { "SERVICE DASHBOARD": "tracker" }],
+    // 30-Dec-2026: BD > SUB DEPT > MASTER, the 5 BD checklist masters of the portal's Checklist Master (deploy/add_bd_ck_master_reports.sql); no summary
+    "32962d47-4cd0-5d7a-bfc9-91359cd4f721": ["ckadv", { "ADVANCE RENT": "pending", "DONE": "done" }],   // ADVANCE RENT MASTER
+    "29489358-033f-5ba1-bc75-b60dfa97cf78": ["ckrfp", { "RENT FREE MASTER": "master" }],   // RENT FREE PERIOD MASTER
+    "fb6f0386-95cf-51c1-a2c0-9a1cf533319f": ["ckcls", { "DETAIL": "master" }],   // STORE CLOSER MASTER
+    "d22fa0a3-9fff-55a8-993f-d7eab315c9fd": ["ckdsl", { "DIESEL REPORT": "master" }],   // DIESEL COST MASTER
+    "76c9adc8-23f3-5094-b720-85cfe86c02aa": ["ckhub", { "HUB MASTER": "master" }]    // HUB MASTER
   };
+  // masters without a SUMMARY sheet: the grid asked for to see whether this viewer may read it
+  var FIRST = { dgsv: "tracker", ckadv: "pending", ckrfp: "master", ckcls: "master", ckdsl: "master", ckhub: "master" };
   for (var mk in MASTERS) GAPS[mk] = MASTERS[mk][0];
   var SHEETS = [["SITE WISE - SUMMARY REPORT", "site"], ["ALL ROUTING - DETAIL REPORT", "all"], ["ROUTING WISE - SUMMARY RPT (TOTAL)", "rout"],
     ["L DONE & C WIP SUMMARY", "lc"], ["PENDING ROUTING - DETAIL REPORT", "pend"], ["HANDOVER DONE TO PROJECT - RPT", "done"], ["WIP SUMMARY (NOT HANDED OVER)", "wip"]];
@@ -76,7 +84,7 @@
   function sumOn() { try { return localStorage.getItem(SUM) !== "0"; } catch (e) { return true; } }
   function check(k, ck) {   // the server must let the page be framed, and this viewer must be allowed to read the grid
     // a master (ck = "bd-gap:b16" ...) asks for its own grid, so a server without it keeps the report's own table
-    var meta = ck ? "/" + ck.split(":")[1] + (/:dgsv$/.test(ck) ? "-tracker/meta" : "-summary/meta") : (k === "bd-gap" ? "/b01-done/meta" : "/site/meta");
+    var meta = ck ? "/" + ck.split(":")[1] + "-" + (FIRST[ck.split(":")[1]] || "summary") + "/meta" : (k === "bd-gap" ? "/b01-done/meta" : "/site/meta");
     var key = ck || k;
     OK[key] = "?";
     Promise.all([
