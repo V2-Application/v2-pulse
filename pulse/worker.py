@@ -198,7 +198,7 @@ def _jobs():
         "hr_sync": hr.run,
         "ct_refresh": control_tower.refresh,
         "portal_health": portals.check_all,
-        "masters_profile": masters.profile_all,
+        "masters_profile": masters.profile_tick,   # in a background thread: it takes 1-2 hours (30-Dec-2026)
         "bi_prewarm": bi.prewarm_tick,   # starts the pre-warm in a background thread
         "audit_partitions": partitions,
         "housekeeping": housekeeping,
