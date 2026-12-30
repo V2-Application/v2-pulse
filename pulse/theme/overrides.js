@@ -2264,8 +2264,8 @@
    cells (image URL on Cloudflare R2) show a short "HL" link; click opens the article photo in a new tab.
    Source: C:\Users\anand.singh\fabric_master\fabric_hl_addon.js */
 (function () {
-  var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-fabric-article-master-old|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-big-size|mdm-big-size-gap|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final|mdm-rsa-all|mdm-rsa-all-gap|mdm-rsa-atr-all|mdm-rsa-gm|mdm-rsa-gm-gap|mdm-rsa-gm-atr)(\/|$)/, queued = false;
-  var FOCUS = /^\/masters\/view\/(mdm-big-size|mdm-big-size-gap|mdm-focus-(bm|sf|final)|mdm-rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr))(\/|$)/;   // FOCUSED MENU: the photo column is titled just "HL"
+  var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-fabric-article-master-old|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-big-size|mdm-big-size-gap|mdm-big-size-atr|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final|mdm-rsa-all|mdm-rsa-all-gap|mdm-rsa-atr-all|mdm-rsa-gm|mdm-rsa-gm-gap|mdm-rsa-gm-atr)(\/|$)/, queued = false;
+  var FOCUS = /^\/masters\/view\/(mdm-big-size|mdm-big-size-gap|mdm-big-size-atr|mdm-focus-(bm|sf|final)|mdm-rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr))(\/|$)/;   // FOCUSED MENU: the photo column is titled just "HL"
   var VARHL = /^\/masters\/view\/mdm-pog-cmp-art-(stch|vadd|facc)(-old)?(\/|$)/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): HL = photo of the VARIANT article; no variant = generic; a link on fabric-accessory.v2retail.net already points to the picture that exists, so it is kept
   function on() { return RX.test(location.pathname); }
   function css() {
@@ -3170,7 +3170,7 @@
       apply();
     }).catch(function () { CODES = { "*": 1 }; apply(); }).then(function () { loading = false; });
   }
-  var ART = /^mdm-(focus-(ref|bm|sf|final)|art360-.+|app-.+|nom-art-gap.*|nominated-article|gm-article-master.*|acg-.+|pog-acg-grid.*)$|^bm-grid-(raw|compile|m-.+)$|^bm-product-(app|nt|gm|mkt)$/;   /* ARTICLE MASTER folder (23-Dec user), MJ TO ALL GRID (24-Dec user) */
+  var ART = /^mdm-(focus-(ref|bm|sf|final)|art360-.+|app-.+|nom-art-gap.*|nominated-article|big-size(-gap|-atr)?|gm-article-master.*|acg-.+|pog-acg-grid.*)$|^bm-grid-(raw|compile|m-.+)$|^bm-product-(app|nt|gm|mkt)$/;   /* ARTICLE MASTER folder (23-Dec user), MJ TO ALL GRID (24-Dec user) */
   function onMaster() {
     var c = codeOf(location.pathname);
     if (c && ART.test(c) && /^\/masters\/view\/[^/]+\/?$/.test(location.pathname)) return true;
@@ -3315,7 +3315,7 @@
   A("mdm-gm-article-master mdm-gm-article-master-new mdm-app-article-master mdm-app-art-archive mdm-app-art-archive-gap mdm-app-gencolor-master " +
     "mdm-app-variant-master mdm-app-var-gap mdm-app-hh-h mdm-app-vv-v mdm-nominated-article mdm-nom-art-gap", "ARTICLE_DATE", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY");
   // BIG SIZE (30-Dec): REPORT = all big size articles, GAP = the same rows locked to STATUS = GAP (fix); the gap link opens on IS_LD = Y (ld), shown and changed here as TIME HIERARCHY LD
-  A("mdm-big-size mdm-big-size-gap", "ARTICLE_DATE", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY");
+  A("mdm-big-size mdm-big-size-gap mdm-big-size-atr", "ARTICLE_DATE", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY");
   M["mdm-big-size-gap"].ld = "IS_LD"; M["mdm-big-size-gap"].fix = { col: "STATUS", op: "eq", value: "GAP" };
   A("mdm-nom-art-gap-atr", "ARTICLE_DATE", "DIVISION", null, "MAJOR_CATEGORY");
   A("mdm-app-art-archive-atr mdm-app-var-gap-atr", null, "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY");
@@ -3341,7 +3341,7 @@
   // the division the open tab (or the report itself) stands for: only its SUB-DIV / MAJ CAT can be picked, Clear keeps it
   function gridM() { return /^bm-grid-/.test(mcode() || ""); }   // MJ TO ALL GRID masters: MENS / LADIES / KIDS = DIVISION, GM = SEG (section 21)
   function only(cfg) {
-    /* + APP ARTICLE MASTER (24-Dec user): MENS / LADIES / KIDS tabs */ if (gridM() || mcode() === "mdm-app-article-master") { var gd = hval("DIVISION"); return /^(MENS|LADIES|KIDS)$/.test(gd) && gd || null; }
+    /* + APP ARTICLE MASTER (24-Dec user): MENS / LADIES / KIDS tabs */ if (gridM() || /^mdm-(app-article-master|big-size(-gap|-atr)?)$/.test(mcode() || "")) { var gd = hval("DIVISION"); return /^(MENS|LADIES|KIDS)$/.test(gd) && gd || null; }
     return cfg.only || (/^(mdm-rsa-(all|all-gap|atr-all)|bm-product-app)$/.test(mcode() || "") ? hval("DIV") : "") || null;
   }
   function PL(cfg) { return cfg.art ? PERA : PER; }
@@ -5083,7 +5083,8 @@
   "use strict";
   var APP = ["mdm-rsa-all", "mdm-rsa-all-gap", "mdm-rsa-atr-all"], GM = ["mdm-rsa-gm", "mdm-rsa-gm-gap", "mdm-rsa-gm-atr"];
   var APM = "mdm-app-article-master";   // APP ARTICLE MASTER (24-Dec user): MENS / LADIES / KIDS as in NOMINATED, no GM
-  var NOM = ["mdm-nominated-article", "mdm-nom-art-gap", APM];   // NOMINATED ARTICLE REPORT + GAP REPORT (23-Dec user): MENS / LADIES / KIDS on its DIVISION column, no GM
+  var BIG = /^mdm-big-size(-gap|-atr)?$/;   // BIG SIZE REPORT / GAP / ATR (30-Dec user): MENS / LADIES as in NOMINATED, no KIDS, no GM
+  var NOM = ["mdm-nominated-article", "mdm-nom-art-gap", APM, "mdm-big-size", "mdm-big-size-gap", "mdm-big-size-atr"];   // NOMINATED ARTICLE REPORT + GAP REPORT (23-Dec user): MENS / LADIES / KIDS on its DIVISION column, no GM
   var GRD = /^bm-grid-(raw|compile|m-.+)$/;   // MJ TO ALL GRID masters + COMPILE MJ GRID (24-Dec user): MENS / LADIES / KIDS = DIVISION, GM = SEG GM (all GM divisions)
   var PRD = "bm-product-app";   // LOB TO MJ > APP PRODUCT MASTER (24-Dec user): MENS / LADIES / KIDS = DIV
   var CMP = /^mdm-pog-cmp-art-(stch|vadd|facc)(-old)?$/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): NEW = MCs of today's SAP MC master, OLD = articles on the old MCs; one master each
@@ -5130,7 +5131,7 @@
     }
     if (NOM.indexOf(c) >= 0) {
       var q = new URLSearchParams(location.search), nf = filters().filter(function (x) { return ["DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY"].indexOf(x.col) < 0; });
-      nf.push(c === APM ? { col: "DIVISION", op: "eq", value: v } : { col: "DIVISION", op: "in", value: v === "KIDS" ? ["KIDS", "Kids"] : [v] });
+      nf.push(c === APM || BIG.test(c) ? { col: "DIVISION", op: "eq", value: v } : { col: "DIVISION", op: "in", value: v === "KIDS" ? ["KIDS", "Kids"] : [v] });
       q.set("f", JSON.stringify(nf)); q.delete("page");
       return "/masters/view/" + c + "?" + q.toString();
     }
@@ -5179,9 +5180,9 @@
     d.className = "rsatab"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", isCmp(c) ? "New / old articles" : "Division");
     var nom = NOM.indexOf(c) >= 0;
     (isCmp(c) ? ["NEW", "OLD"] : TABS).forEach(function (v) {
-      if ((nom || c === PRD) && v === "GM") return;
+      if ((nom || c === PRD) && v === "GM" || BIG.test(c) && v === "KIDS") return;
       var a = document.createElement("a");
-      a.href = url(c, v); a.textContent = v; a.title = FABR.test(c) ? (v === "OLD" ? "Other SAP fabric articles starting with 21110" : "Fabric articles created on the portal") : isCmp(c) ? (v === "OLD" ? "Articles on the old MCs" : "Articles on the new MCs") : GRD.test(c) ? v + " - major category grid" : c === PRD ? v + " - product master" : c === APM ? v + " - apparel articles" : nom ? v + " - nominated articles" : v + (v === "KIDS" ? " - variant articles" : " - generic articles"); a.setAttribute("data-rsatab", v);
+      a.href = url(c, v); a.textContent = v; a.title = FABR.test(c) ? (v === "OLD" ? "Other SAP fabric articles starting with 21110" : "Fabric articles created on the portal") : isCmp(c) ? (v === "OLD" ? "Articles on the old MCs" : "Articles on the new MCs") : GRD.test(c) ? v + " - major category grid" : c === PRD ? v + " - product master" : c === APM ? v + " - apparel articles" : BIG.test(c) ? v + " - big size articles" : nom ? v + " - nominated articles" : v + (v === "KIDS" ? " - variant articles" : " - generic articles"); a.setAttribute("data-rsatab", v);
       if (cur === v) a.setAttribute("aria-current", "true");
       d.appendChild(a);
     });
