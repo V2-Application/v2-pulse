@@ -726,6 +726,8 @@
       p_comp_k2: paperCard("a_tax", "ROAD TAX"),
       p_comp_k3: paperCard("a_fit", "FITNESS TEST"),
       p_comp_k4: paperCard("a_puc", "POLLUTION CERT."),
+      p_comp_k7: insStatus(paperCard("a_per", "PERMIT"), "alert_status"),                 // 29-Dec-2026: the two cards of 28-Dec
+      p_comp_k8: insStatus(paperCard("a_np", "NATIONAL PERMIT"), "alert_status"),
       p_comp_k5: { title: "DRIVER LICENSE - drivers", dims: ["driver_name", "doc_no", "vehicle_no", "expiry_date", "station"],
                    measures: ["a_dl"], when: { measure: "a_dl", gt: 0 }, order: ["driver_name", "doc_no", "vehicle_no", "expiry_date", "a_dl", "station"],
                    labels: { expiry_date: "LICENSE EXPIRY DATE", doc_no: "LICENSE NO", station: "VEHICLE STATION" },
@@ -747,14 +749,131 @@
     dr.labels = { ins_date: "INSURANCE DATE", ins_status: "STATUS", f_ins_exp_due30: "INSURANCE", station: "VEHICLE STATION" };
     KPI_DRILL["a1497f6c-b646-403d-8c69-6162f645d478"][pg + "_k9"] = dr;
   });
-  function kpiCtx(sec) {                                   // the card's {v, ds, filters} from its React props
+  function kpiCtx(sec) { var p = visCtx(sec); return p && p.v.type === "kpi" ? p : null; }
+  function visCtx(sec) {                                   // the card's {v, ds, filters} from its React props
     var f = fiberOf(sec);
     for (var i = 0; f && i < 8; i++, f = f.return) {
       var p = f.memoizedProps;
-      if (p && p.v && p.ds && Array.isArray(p.filters)) return p.v.type === "kpi" ? p : null;
+      if (p && p.v && p.ds && Array.isArray(p.filters)) return p;
     }
     return null;
   }
+  /* ---------- dr10 (30-Dec-2026, V64150): EXPIRY TRACKER cards as the Vehicle Log app's Compliance screen ----------
+     "transport.v2retail.net/?view=compliance: as the card, I need in my report also": each paper's card has its total and three
+     boxes, EXPIRED / URGENT (0-15 days) / SOON (16-29 days); the header blue, the rest the report's plain card. One query (paper x status) with the cards' own filters feeds
+     them all. A box opens the card's list with only that status; the rest of the card opens the whole list, as before. Until the
+     counts are in, or if they cannot be read, the page's own card stays. */
+  var APP_REPORT = "a1497f6c-b646-403d-8c69-6162f645d478";
+  var APP_CARDS = {   // visual id -> [paper in the data (null = all), heading]
+    p_comp_k0: [null, "TOTAL ALERTS"], p_comp_k1: ["INSURANCE", "INSURANCE"], p_comp_k2: ["ROAD TAX", "ROAD TAX"],
+    p_comp_k3: ["FITNESS TEST", "FITNESS TEST"], p_comp_k4: ["POLLUTION CERT.", "POLLUTION CERT."], p_comp_k7: ["PERMIT", "PERMIT"],
+    p_comp_k8: ["NATIONAL PERMIT", "NATIONAL PERMIT"], p_comp_k5: ["DRIVER LICENSE", "DRIVER LICENSE"]
+  };
+  var APP_ST = [["EXPIRED", "Expired", "past the expiry date"], ["URGENT", "Urgent", "0-15 days left"], ["WARNING", "Soon", "16-29 days left"]];
+  css.textContent +=
+    "main div:has(>section[data-pcapp]){grid-auto-rows:auto!important}" +
+    "section[data-pcapp]{padding:0!important;overflow:hidden;border:1px solid var(--border,#d9dee7)!important;background:var(--surface,#fff)!important}" +
+    "section[data-pcapp]>:not(.pca){display:none!important}" +
+    ".pca-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;font-size:12.5px;font-weight:600;background:#2453d3;color:#fff}" +
+    ".pca-h b{font-size:18px;line-height:1.2;color:#fff;font-variant-numeric:tabular-nums}" +
+    ".pca-b{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px}" +
+    ".pca-b button{font:inherit;color:inherit;background:transparent;text-align:left;padding:4px 8px;border:1px solid var(--border,#d9dee7);border-radius:8px;cursor:pointer;min-width:0}" +
+    ".pca-b button:disabled{cursor:default}.pca-b button:not(:disabled):hover{border-color:var(--brand,#1d4ed8)}" +
+    ".pca-b button:focus-visible{outline:2px solid var(--brand,#1d4ed8);outline-offset:1px}" +
+    ".pca-b b{display:block;font-size:16px;line-height:1.3;font-variant-numeric:tabular-nums}" +
+    ".pca-b span{display:block;font-size:10.5px;color:var(--muted,#5c6778);text-transform:uppercase}";
+
+  function appCounts(rows, iP, iS, iN, paper) {   // {EXPIRED: {n, vals: [status values as in the data]}, ...}
+    var out = {};
+    APP_ST.forEach(function (s) { out[s[0]] = { n: 0, vals: [] }; });
+    rows.forEach(function (r) {
+      if (paper && String(r[iP]).trim().toUpperCase() !== paper) return;
+      var st = String(r[iS] || "").trim().toUpperCase();
+      APP_ST.forEach(function (s) {
+        if (st.indexOf(s[0]) !== 0) return;
+        out[s[0]].n += Number(r[iN]) || 0;
+        if (out[s[0]].vals.indexOf(r[iS]) < 0) out[s[0]].vals.push(r[iS]);
+      });
+    });
+    return out;
+  }
+  function appCard(sec, def, cnt, key) {
+    var old = sec.querySelector(":scope > .pca"), total = 0;
+    if (old) old.remove();
+    APP_ST.forEach(function (s) { total += cnt[s[0]].n; });
+    var box = document.createElement("div");
+    box.className = "pca"; box.setAttribute("data-key", key);
+    box.innerHTML = '<div class="pca-h"><span>' + esc(def[1]) + "</span><b>" + esc(fmt(total, "count", "m")) + "</b></div>" +
+      '<div class="pca-b">' + APP_ST.map(function (s) {
+        var c = cnt[s[0]];
+        return '<button type="button" class="' + s[0] + '" data-vals="' + esc(JSON.stringify(c.vals)) + '" data-st="' + s[1] + '"' + (c.n ? "" : " disabled") +
+          ' title="' + esc(def[1] + " - " + s[1] + ": " + s[2] + (c.n ? ". Click for the list" : "")) + '"><b>' + esc(fmt(c.n, "count", "m")) + "</b><span>" + s[1] + "</span></button>";
+      }).join("") + "</div>";
+    sec.appendChild(box);
+    sec.setAttribute("data-pcapp", "1");
+  }
+  function appCards() {
+    if (reportId() !== APP_REPORT) return;
+    [].forEach.call(document.querySelectorAll("main section.card"), function (sec) {
+      var ui = sec.querySelector(":scope > .pca"), p = kpiCtx(sec), def = p && APP_CARDS[p.v.id];
+      if (!def) {                                          // the page used this box for another card (another tab)
+        if (ui) { ui.remove(); sec.removeAttribute("data-pcapp"); }
+        return;
+      }
+      var body = { dataset: p.ds.code, dims: ["paper", "alert_status"], measures: ["a_all"], filters: p.filters, limit: 500 };
+      var key = p.v.id + JSON.stringify(p.filters);
+      if ((ui && ui.getAttribute("data-key") === key) || sec.__pcaKey === key) return;
+      sec.__pcaKey = key;                                  // asked for; a later answer for older filters is dropped
+      appQuery(body).then(function (data) {
+        if (sec.__pcaKey !== key || !sec.isConnected) return;
+        var at = {}; (data.columns || []).forEach(function (x, i) { at[x.key] = i; });
+        if (!("paper" in at && "alert_status" in at && "a_all" in at)) throw new Error("fields");
+        appCard(sec, def, appCounts(data.rows || [], at.paper, at.alert_status, at.a_all, def[0]), key);
+      }).catch(function () {
+        if (sec.__pcaKey !== key) return;
+        var x = sec.querySelector(":scope > .pca"); if (x) x.remove();
+        sec.removeAttribute("data-pcapp");
+      });
+    });
+  }
+  var appWait = {};                                        // the cards ask together: one request
+  function appQuery(body) {
+    var k = JSON.stringify(body);
+    if (!appWait[k]) {
+      appWait[k] = query(body);
+      var done = function () { delete appWait[k]; };
+      appWait[k].then(done, done);
+    }
+    return appWait[k];
+  }
+
+  /* dr13 (30-Dec-2026, V64150: "PAPER x STATUS ... on click opens data on any cell"): a number of that grid opens the vehicles behind it,
+     with the columns of the paper's card; the paper's name or its Total: every status. Empty cells have nothing to open. */
+  function gridTarget(e) {
+    if (reportId() !== APP_REPORT || !e.target || !e.target.closest) return null;
+    var td = e.target.closest("main section.card tbody td"), sec = td && td.closest("section.card"), p = sec && visCtx(sec);
+    if (!p || p.v.id !== "p_comp_m1" || !txt(td)) return null;
+    var paper = txt(td.parentNode.children[0]), head = sec.querySelectorAll("thead tr:last-child th")[td.cellIndex];
+    var st = td.cellIndex === 0 || !head || /^total$/i.test(txt(head)) ? "" : txt(head);
+    if (!paper || /^total$/i.test(paper)) return null;
+    var id = Object.keys(APP_CARDS).filter(function (k) { return APP_CARDS[k][0] === paper.toUpperCase(); })[0];
+    var dr = KPI_DRILL[APP_REPORT][id || "p_comp_k0"], fl = [{ dim: "paper", op: "in", values: [paper] }];
+    if (st) fl.push({ dim: "alert_status", op: "in", values: [st] });
+    return { td: td, p: p, dr: Object.assign({}, dr, { title: (id ? dr.title : paper) + (st ? " - " + st : ""), filters: (dr.filters || []).concat(fl) }) };
+  }
+  document.addEventListener("click", function (e) {
+    var g = e.button === 0 ? gridTarget(e) : null;
+    if (!g) return;
+    var sel = window.getSelection && String(window.getSelection() || "");
+    if (sel && sel.trim().length > 1) return;              // selecting text, not opening
+    e.stopPropagation(); e.preventDefault();
+    show({ v: { title: g.p.v.title, drill: g.dr }, ds: g.p.ds, filters: g.p.filters, res: { columns: [], rows: [] } }, {}, "");
+  }, true);
+  document.addEventListener("mouseover", function (e) {
+    var g = gridTarget(e);
+    if (g && !g.td.hasAttribute("data-pdr")) { g.td.setAttribute("data-pdr", "1"); g.td.title = "Click for the list"; }
+  }, true);
+
   document.addEventListener("click", function (e) {
     var blocks = KPI_DRILL[reportId()];
     if (!blocks || e.button !== 0 || !e.target || !e.target.closest) return;
@@ -763,12 +882,16 @@
     var p = kpiCtx(sec), dr = p && blocks[p.v.id];
     if (!dr) return;
     e.stopPropagation(); e.preventDefault();
+    var b = e.target.closest(".pca-b button");               // dr10: one status of the card
+    if (b && b.disabled) return;
+    if (b) dr = Object.assign({}, dr, { title: (dr.title || p.v.title) + " - " + b.getAttribute("data-st").toUpperCase(),
+      filters: (dr.filters || []).concat([{ dim: "alert_status", op: "in", values: JSON.parse(b.getAttribute("data-vals")) }]) });
     show({ v: { title: p.v.title, drill: dr }, ds: p.ds, filters: p.filters, res: { columns: [], rows: [] } }, {}, p.v.title || "");
   }, true);
 
   var pdT = 0;
   new MutationObserver(function () {
     if (pdT || !panelPage()) return;
-    pdT = setTimeout(function () { pdT = 0; try { addPanelButtons(); } catch (e) { /* never break the page */ } }, 150);
+    pdT = setTimeout(function () { pdT = 0; try { addPanelButtons(); } catch (e) { /* never break the page */ } try { appCards(); } catch (e) { /* same */ } }, 150);
   }).observe(document.documentElement, { childList: true, subtree: true });
 })();

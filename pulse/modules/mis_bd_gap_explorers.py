@@ -32,6 +32,9 @@ def _spec(code, sheet, f):
     levels = [("RM", "ADMIN" if adm else "RM NAME", "PM", None)]
     if sheet != "SUMMARY":
         levels += [("STATE", "STATE", "STATE", None), ("SITE", "SITE", site, None), ("STATUS", "STATUS", "STATUS", None)]
+    po = F.PORTAL.get(code)   # 30-Dec-2026: an Admin report on routing portal data
+    if po:
+        levels = [(k, lab, col, None) for k, (lab, col) in po["levels"].items()]
     title = f["title"]
     return {
         "title": title, "src": f"(SELECT * FROM {view} WHERE {where}) bdg", "grain": ["LINE_KEY"], "sno": "SNO",
@@ -41,9 +44,10 @@ def _spec(code, sheet, f):
         "levels": levels, "bands": list(blocks.items()), "bands_css": dict({b: [f["head"], BLACK] for b in blocks}, **{title: [f["band"], BLACK]}),
         "labels": (lambda: {k: _month(o) for k, o in months.items()}) if months else None,
         "ready_sql": f"SELECT MAX(LAST_REFRESHED), COUNT_IF({where}) FROM {view}",
-        "api": API, "key": f"bdg{code.lower()}{sheet.lower()}", "name": f"{'Admin' if adm else 'BD'} gap - {title} - {f['name']}",
-        "source_label": f"PULSE.{F.ADMIN[code][0]} (Karma ADMIN SUPPORT issues, {F.ADMIN[code][1]})" if adm else "PULSE.V_RTG_BD_GAP_FMT (BD routing portal)",
-        "notice": f"Karma app issues (ADMIN SUPPORT, {F.ADMIN[code][1]}), live; Karma data is copied to Snowflake about 04:00 IST." if adm else None, "cfg": f"{SCH}.BD_GAP_{code}_{sheet}_EXP_CONFIG",
+        "api": API, "key": f"bdg{code.lower()}{sheet.lower()}", "dec": po["dec"] if po else {},
+        "name": f"{(po or {}).get('dept', 'Admin') if adm else 'BD'}{'' if po else ' gap'} - {title} - {f['name']}",   # 30-Dec-2026: dept of a portal report
+        "source_label": f"PULSE.{F.ADMIN[code][0]} (routing portal, {F.ADMIN[code][1]})" if po else f"PULSE.{F.ADMIN[code][0]} (Karma ADMIN SUPPORT issues, {F.ADMIN[code][1]})" if adm else "PULSE.V_RTG_BD_GAP_FMT (BD routing portal)",
+        "notice": po["notice"] if po else f"Karma app issues (ADMIN SUPPORT, {F.ADMIN[code][1]}), live; Karma data is copied to Snowflake about 04:00 IST." if adm else None, "cfg": f"{SCH}.BD_GAP_{code}_{sheet}_EXP_CONFIG",
         "stem": f"{title}_{f['name']}".replace(" ", "_").replace("/", "").replace(",", "").upper(),
     }
 

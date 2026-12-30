@@ -34,6 +34,7 @@
 
 /* long text: 2 lines then "...", the whole text on click (rs-grid.js); words are not split mid-way */
 #wrap td .rs-cl { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:break-word; word-break:normal; white-space:normal }
+#wrap td.rs-full .rs-cl { display:block; -webkit-line-clamp:none !important; overflow:visible }   /* a "wrapall" column (FBCJ REASON, 30-Dec-2026): never cut */
 #wrap td.rs-more { cursor:zoom-in }
 #wrap td.rs-more:hover .rs-cl { color:var(--brand) }
 
@@ -99,3 +100,7 @@ header p, .note, .total, .asof { font-size:12px }
 .rs-pop .f { display:flex; justify-content:flex-end; gap:6px; margin-top:10px }
 .rs-pop button { border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:6px; padding:4px 10px; font:inherit; font-size:12.5px; cursor:pointer }
 .rs-pop button.pri { background:var(--brand); border-color:var(--brand); color:#fff }
+/* 30-Dec-2026: Dashboard | Table switch of a stock report (body data-ol-tab: CO / FA STK REPORT); the same rule in oneliner.css */
+.dt-sw { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--surface); margin:0 0 10px }
+.dt-sw a { padding:6px 18px; font-size:13px; font-weight:600; color:var(--fg); text-decoration:none }
+.dt-sw a[aria-current="page"] { background:var(--brand); color:#fff }
