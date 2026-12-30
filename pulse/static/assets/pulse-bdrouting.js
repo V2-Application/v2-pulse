@@ -60,7 +60,9 @@
     "e5411439-3d7e-5099-bc11-c2d4f9a87c43": ["eq19", { "WIP & PENDING": "pending", "DONE": "done" }],   // SENSOMATIC
     "29b80924-f03c-51a3-8e41-d8ea4bb70f30": ["eq20", { "WIP & PENDING": "pending", "DONE": "done" }],   // SERVO
     "293c3523-2a47-5601-84b5-6a9020cde9cc": ["eq21", { "WIP & PENDING": "pending", "DONE": "done" }],   // WALL FAN
-    "e381d540-b0b6-5771-ac38-144f040c7509": ["eq22", { "WIP & PENDING": "pending", "DONE": "done" }]    // WATER COOLER
+    "e381d540-b0b6-5771-ac38-144f040c7509": ["eq22", { "WIP & PENDING": "pending", "DONE": "done" }],   // WATER COOLER
+    // 30-Dec-2026: Admin > DG > MASTER > 1.5 DG MASTER, GENSET SERVICE TRACKER (deploy/add_adm_genset_tracker_report.sql); one sheet, no summary
+    "846603a6-b505-594f-bae0-18d3c350cd8f": ["dgsv", { "SERVICE DASHBOARD": "tracker" }]
   };
   for (var mk in MASTERS) GAPS[mk] = MASTERS[mk][0];
   var SHEETS = [["SITE WISE - SUMMARY REPORT", "site"], ["ALL ROUTING - DETAIL REPORT", "all"], ["ROUTING WISE - SUMMARY RPT (TOTAL)", "rout"],
@@ -74,7 +76,7 @@
   function sumOn() { try { return localStorage.getItem(SUM) !== "0"; } catch (e) { return true; } }
   function check(k, ck) {   // the server must let the page be framed, and this viewer must be allowed to read the grid
     // a master (ck = "bd-gap:b16" ...) asks for its own grid, so a server without it keeps the report's own table
-    var meta = ck ? "/" + ck.split(":")[1] + "-summary/meta" : (k === "bd-gap" ? "/b01-done/meta" : "/site/meta");
+    var meta = ck ? "/" + ck.split(":")[1] + (/:dgsv$/.test(ck) ? "-tracker/meta" : "-summary/meta") : (k === "bd-gap" ? "/b01-done/meta" : "/site/meta");
     var key = ck || k;
     OK[key] = "?";
     Promise.all([

@@ -10365,6 +10365,9 @@
       var c = "eq" + (i < 9 ? "0" : "") + (i + 1); TITLES[c + "-summary"] = n + " GAP REPORT - SUMMARY"; TITLES[c + "-done"] = n + " GAP REPORT - DONE"; TITLES[c + "-pending"] = n + " GAP REPORT - WIP & PENDING";
     });
     DATES.CREATE_DATE = xlDate;
+    // 30-Dec-2026: + the portal's Genset Service Tracker (Admin > DG > MASTER > 1.5 DG MASTER), one row per genset, all its columns
+    TITLES["dgsv-tracker"] = "GENSET SERVICE TRACKER-PAN INDIA - SERVICE DASHBOARD";
+    ["LAST_SERVICE_DATE", "CUR_READING_DATE", "AUTO_SERVICE_DATE", "BUDGET_SERVICE_DATE", "ACTUAL_SERVICE_DATE"].forEach(function (k) { DATES[k] = xlDate; });
     function gk() { var k = String(M.qs("rpt") || "").toLowerCase(); return TITLES[k] ? k : "b01-pending"; }
     var sumry = /-summary$/.test(gk());
     var adm = /^(acnw|eq\d\d)-/.test(gk());   // Admin: Karma issues, the admin in place of the RM
@@ -10385,6 +10388,11 @@
     });
     Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage|psf_rent|sd_count|supp_ageing|pay_ageing|ageing_days|fitout_period|project_period|nso_period|rent_psf|final_rent|no_of_month|adjusted_pct|convertability)$/;
     if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage|s_comp_pct)$/;
+    if (/^dgsv-/.test(gk())) Object.assign(Q, {
+      short: "Genset", sub: "Service dashboard of the routing portal's Genset Service Tracker, every column. No Excel data.", searchPh: "Jump to manager, territory, store, alert…",
+      storePill: "Store", prodPill: "Alert", presetLabels: { store: "MANAGER › ALERT", product: "MANAGER" }, rowLabel: "gensets", grain: "genset", stem: "GENSET_SERVICE_TRACKER",
+      tiles: function (v, ready) { return [asOfTile(ready, "Routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: "gensets" }]; },
+      noTotRe: /^m_(kva|last_meter|last_run_hours|cur_meter|run_hours|days_since|avg_hours|budget_hours|budget_days|hours_left|days_left|weeks_left|delay_days)$/ });
     register("bd-gap", Q);
   })();
 
