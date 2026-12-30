@@ -66,7 +66,8 @@ DC_KOL = r"\\10.200.0.10\dc kolkata\02-RETAIL- OPERATION"
 DC_CENTRAL_RPT = r"\\10.100.102.3\dc\01-CENTRAL\00-CENTRAL REPORTS"
 DC_SCM_HIER_XLSX = r"C:\Users\V64150\Desktop\Copy of DC SCM HIERARCHY-SEP-2026.xlsx"
 DC_SCM_HIER_KOL_XLSX = r"C:\Users\V64150\Desktop\Copy of 1- DC SCM HIERARCHY-DEC-2026_KOLKATA.xlsx"   # 21-Dec-2026: the DW01 tab
-ALLOC_DC_XLSX = r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\05- CLA\03- PRD & PLANING\02-ALLOCATION PLANNING\ALLOCATION PLANNING-DEC-2026.xlsx"
+LOG_HO_SEAT_XLSX = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-LOGISTICS\00-CENTRAL\07-HR\LOG-HO SEAT MASTER.xlsx"   # 24-Dec-2026
+ALLOC_DC_XLSX =r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\05- CLA\03- PRD & PLANING\02-ALLOCATION PLANNING\ALLOCATION PLANNING-DEC-2026.xlsx"
 ALLOC_KOL_XLSX = (r"\\10.200.0.10\dc kolkata\02-RETAIL- OPERATION\05- CLA\04-ALLOCATION PLANNING"
                   r"\01-ALLOCATION PLANNING KOL-DEC-2026.xlsx")
 
@@ -128,7 +129,12 @@ REPORTS = [
                  "kpi": [C("count", "TOTAL VEHICLES"), C("expired", "INSURANCE EXPIRED", "Insurance validity"),
                          C("due30", "DUE IN 30 DAYS", "Insurance validity"), C("distinct", "VEHICLE STATIONS", "VEHICLE STATION")]}]},
 
-    {"code": "scm-route-master", "title": "ROUTE MASTER - 20 HUBS (MXL)", "folders": ["02-ROUTE MASTER"],
+    # 24-Dec-2026 (V64150: "combine mxl & sxl into one report with two tabs, keep the same feature"): this code is now ROUTE MASTER,
+    # tabs MXL (this workbook) and SXL (scm-route-master-sxl below, still loaded as its own report) - pulse/modules/scm_masters.COMBINE
+    {"code": "scm-route-master", "title": "ROUTE MASTER", "folders": ["02-ROUTE MASTER"],
+     "desc": "The Logistics Excels ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx and ROUTE_MASTER_FOR-19-HUBS-SXL.xlsx as one report, tabs MXL / SXL: "
+             "the Excel's heading bands, ROUTE DETAILS links to each route's rows, KPI cards on top that follow the column filters "
+             "(per DC when a hub is picked), filters, freeze, sort and Excel download.",
      # 17-Dec-2026 (V64150): the workbook right in 02-ROUTE MASTER (its SUMMARY has VEHICLE RENT, DRIVER SALARY, INT DAY, PER DAY/VEH.RENT,
      # PER DAY/DRV.SALY.); the ROUTE MASTER\ sub-folder's copy is the older one (17-Nov)
      "file": SHARE + r"\02-ROUTE MASTER\ROUTE_MASTER_FOR-20-HUBS-MXL.xlsx",
@@ -144,7 +150,9 @@ REPORTS = [
     # 17-Dec-2026 (V64150: "create a report inside ... 02-ROUTE MASTER, only two sheets as two tabs summary, all routes"): the SXL
     # workbook, laid out as the MXL one (same tabs, cards, ROUTE NO. / DROP POINT). First load from the user's Desktop copy (17-Dec);
     # the share's copy below was from 08-Sep when this was added.
-    {"code": "scm-route-master-sxl", "title": "ROUTE MASTER - 19 HUBS (SXL)", "folders": ["02-ROUTE MASTER"], "order": 15,
+    # 24-Dec-2026: shown as ROUTE MASTER's SXL tab - out of the library ("folders": [], deploy/remove_scm_logops_folders.sql), its page
+    # opens ROUTE MASTER (scm_masters.ALIASES); still loaded here, the tab reads this load
+    {"code": "scm-route-master-sxl", "title": "ROUTE MASTER - 19 HUBS (SXL)", "folders": [], "order": 15,
      # 18-Dec-2026: the Desktop copy (the share's is the 08-Sep one: no VEHICLE RENT .. PER DAY/DRV.SALY. on its SUMMARY)
      "file": r"C:\Users\V64150\Desktop\Copy of ROUTE_MASTER_FOR-19-HUBS-SXL.xlsx",
      "sheets": [{"sheet": "SUMMARY", "hdr": [3], "first": 4, "key": "Hub", "rename": dict(ROUTE_RENAME, **{"#": "SL NO."}),
@@ -407,6 +415,16 @@ REPORTS = [
                  "kpi": [C("count", "EMPLOYEES"), C("distinct", "DESIGNATIONS", "DESIGNATION"),
                          C("eq", "SHIFT-1", "SHIFT", "SHIFT-1"), C("eq", "SHIFT-2", "SHIFT", "SHIFT-2")], **extra}
                 for s, dc, extra in (("RDC-KOL", "DW01", {"file": DC_SCM_HIER_KOL_XLSX}), ("FRK-CLA HR", "DH24", {}))]},
+    # 24-Dec-2026 (V64150: "check this excel ...00-LOGISTICS\00-CENTRAL\07-HR\LOG-HO SEAT MASTER.xlsx - create a report in this folder
+    # SCM, SCM > LOG-OPS > HR - upload the excel data to snowflake then prepare report"): the HO seat master, laid out as the DC seat
+    # masters (EMPLOYE SEAT MASTER): headings rows 4-5, row 6 a "--" spacer, data from row 7. Key E-CODE, not SEAT ID: two people
+    # (BABLU, KARAN) have no seat yet. Its own table.
+    {"code": "scm-logops-ho-seat-master", "title": "HO SEAT MASTER", "parent": "", "folders": ["HR"], "file": LOG_HO_SEAT_XLSX, "order": 20,
+     "sheets": [{"sheet": "HO Seat Master-", "tab": "HO", "hdr": [4, 5], "first": 7, "key": "EMPLOYEE DETAILS>E-CODE",
+                 "table": "SCM_LOGOPS_HR_HO_SEAT_MASTER", "rename": {"-": "KPI"},   # KPI's row-5 cell is "-"
+                 "kpi": [C("count", "EMPLOYEES"), C("nonblank", "SEATS ALLOTTED", "SEAT ID"),
+                         C("distinct", "SUB DEPARTMENTS", "SUB DEPARTMENT>SUB-DEP 1"), C("top", "HO LOC", "HO LOC>NAME"),
+                         C("top", "DESIGNATION", "DESIGNATION>NAME")]}]},
     # 17-Dec-2026 (V64150: "I NEED MAKER CHECKER REPORT IN V2PULSE INSIDE THE FOLDER SCM, SCM RDC-OPS > MAKER/CHECKER"): the RDC-OPS
     # mother dashboard's MAKER-CHECKER sheet (HO, RDC-WAZ, RDC-KOL). Not in Snowflake before: PULSE.MKCK_SCM (MAKER CHECKER.xlsx) has
     # 37 of its 214 processes, in 10 columns. Headings: row 2 = the MAKER / CHECKER / FUNCTION OWNER / SUPER OWNER bands, row 3 = names.
@@ -643,6 +661,13 @@ REPORTS = [
      "sheets": [{"sheet": "FAN MASTER", "tab": "DW01", "hdr": [3], "first": 5, "key": "Fan ID", "table": "SCM_RDC_CENTRAL_FAN_COOLER_MASTER_DW01",
                  "kpi": [C("count", "LINES"), C("sum", "UNITS", "QTY"), C("eq", "IN USE", "Status", "IN-USE"),
                          C("eq", "NEED REPAIR", "Remarks", "NEED REPAIR"), C("top", "TYPE", "Fan Type")]}]},
+    # 28-Dec-2026 (V64150: "add this excel data into snowflake and create report under SCM > SCM > RDC-OPS > MASTER > CENTRAL"): the scrap
+    # buyers' rate per item, all RDCs in one sheet (Kolkata, Bangalore, Farrukhnagar)
+    {"code": "scm-rdcops-scrap-rate-master", "title": "RDC SCRAP RATE MASTER", "area": "RDC-OPS", "parent": "MASTER", "folders": ["CENTRAL"],
+     "file": r"C:\Users\V64150\Downloads\RDC SCRAP RATE MASTER.xlsx", "order": 75,
+     "sheets": [{"sheet": "Sheet1", "tab": "SCRAP RATE MASTER", "hdr": [1], "first": 2, "key": "ITEM", "table": "SCM_RDC_CENTRAL_SCRAP_RATE_MASTER",
+                 "kpi": [C("count", "RATES"), C("distinct", "RDC", "RDC"), C("distinct", "VENDORS", "VENDOR NAME"),
+                         C("distinct", "ITEMS", "ITEM")]}]},
 
     # 18-Dec-2026 (V64150, Master-RDC-OPS.xlsx, SUB-DEPT-2 GATE ENTRY / RECEIVING / QUALITY / MSA / INVENTORY / LP/ADMIN: "pick the latest
     # files and upload the excel datas to snowflake first then prepare reports inside SCM > RDC-OPS > MASTER" + the sub-dept's folder).
@@ -818,6 +843,67 @@ REPORTS += [{"code": "rs-kra-" + suf, "title": title, "tree": "custom:retailsupp
              "sheets": [{"tab": "PLANNED BLOCKS", "sf_table": RS_KRA_TABLE, "skip": ["SHEET", "ROW_SEQ", "DEPARTMENT", "SRC_FILE"],
                          "where": [{"col": "SHEET", "in": [sheet]}], "kpi": RS_KRA_PERSON_KPI}]}
             for n, (suf, sheet, title) in enumerate(RS_KRA_PEOPLE)]
+# 24-Dec-2026 (V64150: "IN ONE REPORT SHOW ALL THESE REPORTS AS TABS AND THE NO DUPLICATE EMPLOYEES IN EACH, NO DUPLICATE ROWS ALSO IN
+# EACH TAB"): KRA - ALL DEPARTMENTS, a tab per department and per person, on PULSE.RS_KRA_TABS (rs_kra_tabs_view.sql: a person only
+# in their own tab with their department tasks moved in, the same task once). RETAIL OPERATIONS / RETAIL SUPPORT had only those people,
+# so they have no tab. It replaces the 14 entries in Retail Support > Y/N (deploy/add_rs_kra_reports.sql); their pages stay.
+RS_KRA_TABS_VIEW = "V2RETAIL.PULSE.RS_KRA_TABS"
+RS_KRA_ALL = ([(dept, title.replace("KRA - ", ""), RS_KRA_KPI) for _s, dept, title in RS_KRA
+               if dept not in ("RETAIL OPERATIONS", "RETAIL SUPPORT")]
+              + [(sheet, title, RS_KRA_PERSON_KPI) for _s, sheet, title in RS_KRA_PEOPLE])
+REPORTS += [{"code": "rs-kra-all", "title": "KRA - ALL DEPARTMENTS", "tree": "custom:retailsupport", "folders": ["Y/N"], "order": 5,
+             "file": "Snowflake " + RS_KRA_TABS_VIEW + " (UPDATE_KRA_DEPARTMENT_WISE_UPDATED_V3.xlsx)", "sf": True,
+             "sheets": [{"tab": tab, "sf_table": RS_KRA_TABS_VIEW, "skip": ["TAB", "ROW_SEQ", "SHEET", "DEPARTMENT"],
+                         "where": [{"col": "TAB", "in": [val]}], "kpi": kpi} for val, tab, kpi in RS_KRA_ALL]}]
+
+# Allocation > ALLOCATION > HR (28-Dec-2026, V64150: "create two reports from these excel data inside the Allocation > HR folder ... each sheet one
+# tab"): the replenishment team's hierarchy (.xlsb, 2 sheets) and KRA (8 sheets) Excels, loaded by load_alc_excels.py; the headings are the
+# Excel's. "hide" = the columns the Excel itself hides (E code, mail, contact ...): in the Columns picker, not open.
+ALC_HR = "V2RETAIL.PULSE.ALC_HR_"
+_ALC_KRA_NAMES = {"SN": "SN", "PLAN_DATE": "Date", "TITLE": "Title", "TASK_TYPE": "Task Type", "START_TIME": "Start Time",
+                  "END_TIME": "End Time", "ACTIVITY": "Activity", "LOCATION_MODE": "Location Mode", "LOCATION": "Location",
+                  "DEPARTMENT": "Department", "SUB_DEPARTMENT": "Sub Department", "KRA": "KRA", "FREQUENCY": "Frequency",
+                  "FREQUENCY_DAY": "Frequency Day", "BUDGETED_QUANTITY": "Budgeted Quantity", "DESCRIPTION": "Description",
+                  "REMARKS": "Remarks", "STATUS": "Status"}
+# the sheets without a Date column start with SN and have no Activity / Description / Remarks / Status
+_ALC_KRA_TABS = [("Planned Blocks", 0), ("RISHANT", 0), ("AJAY", 0), ("AKSHAY", 0), ("ADITYA", 1), ("KHANGENDRA", 1), ("VISHNU", 1),
+                 ("PANKAJ", 1)]
+_ALC_KRA_KPI = [C("count", "TASKS"), C("eq", "DAILY", "Frequency", "DAILY"), C("eq", "WEEKLY", "Frequency", "WEEKLY"),
+                C("eq", "MAKER", "Task Type", "MAKER"), C("eq", "REVIEWER / CHECKER", "Task Type", "REVIEWER|REVIEW|CHECKER")]
+REPORTS += [
+    {"code": "alc-hr-hierarchy", "title": "REPLENISHMENT TEAM HIERARCHY", "tree": "custom:allocation", "folders": ["HR"], "order": 10,
+     "file": "Snowflake " + ALC_HR + "HIERARCHY (NEW-HIERARCHY-UPDATED-08.06.2026.xlsb)", "sf": True,
+     "sheets": [{"tab": "HIERARCHY", "sf_table": ALC_HR + "HIERARCHY", "skip": ["ROW_SEQ", "SRC_FILE"],
+                 "names": {"SUB_DEPT": "SUB-DEPT", "CATEGORY_REGION": "CATAGOERY /REGION", "NO_OF_STORES_SUB_DIV": "NO. OF STORES /SUB DIV",
+                           "DESIGNATION_ROLE": "DESIGNATION (ROLE)", "E_CODE": "E CODE", "MAIL_ID": "MAIL-ID", "CONTACT_NO": "CONTACT NO",
+                           "REPORTING_TO": "REPORTING TO DIV HEAD", "FUNCTION_NAME": "FUNCTION", "MAIN_KRA_OF_DEPT": "MAIN KRA OF DEPT",
+                           "CURR_ASSIGNMENT": "CURR ASSIGNMENT", "MAIL_ID_2": "MAIL.ID"},
+                 "hide": ["DEPT", "DIV", "CATEGORY_REGION", "NO_OF_STORES_SUB_DIV", "DESIGNATION_ROLE", "E_CODE", "MAIL_ID", "CONTACT_NO",
+                          "CNT", "VACANT", "BGT", "MAIN_KRA_OF_DEPT", "MAKERS", "CHECKERS"],
+                 "kpi": [C("count", "TEAM MEMBERS"), C("sum", "CNT", "CNT"), C("sum", "VACANT", "VACANT"),
+                         C("distinct", "REPORTING HEADS", "REPORTING TO DIV HEAD"), C("distinct", "DESIGNATIONS", "DESIGNATION")]},
+                {"tab": "REP", "sf_table": ALC_HR + "HIERARCHY_REP", "skip": ["ROW_SEQ", "SRC_FILE"],
+                 "names": {"FREQ": "FREQ (DAYS)", "TIME_HR": "TIME (HR)", "TTL_TIME_HR": "TTL TIME (HR)"},
+                 "hide": ["DESG", "FREQ", "TIME_HR", "TTL_TIME_HR", "REMARKS"],
+                 "kpi": [C("count", "KRA"), C("distinct", "PEOPLE", "NAME"), C("distinct", "DEPARTMENTS", "DEPT"),
+                         C("distinct", "DESIGNATIONS", "DESG")]}]},
+    {"code": "alc-hr-team-kra", "title": "REPLENISHMENT TEAM KRA", "tree": "custom:allocation", "folders": ["HR"], "order": 20,
+     "file": "Snowflake " + ALC_HR + "TEAM_KRA (TEAMS NEW KRA.xlsx)", "sf": True,
+     "sheets": [{"tab": tab, "sf_table": ALC_HR + "TEAM_KRA", "names": _ALC_KRA_NAMES, "hide": [],
+                 "skip": ["SHEET", "ROW_SEQ", "SRC_FILE"] + (["PLAN_DATE", "ACTIVITY", "DESCRIPTION", "REMARKS", "STATUS"] if sn else ["SN"]),
+                 "where": [{"col": "SHEET", "in": [tab.upper()]}], "kpi": _ALC_KRA_KPI} for tab, sn in _ALC_KRA_TABS]},
+    # Allocation > ALLOCATION > T_CODE, same day: who owns each allocation function (its hidden sheets left out, see load_alc_excels.py)
+    {"code": "alc-tcode-function", "title": "FUNCTION-USER-SUPER USER MASTER - ALLOCATION", "tree": "custom:allocation", "folders": ["T_CODE"],
+     "order": 10, "file": "Snowflake V2RETAIL.PULSE.ALC_TCODE_FUNCTION (FUNCTION-USER-SUPER USER-MASTER - ALLOCATION.xlsx)", "sf": True,
+     "sheets": [{"tab": "FUNCTION", "sf_table": "V2RETAIL.PULSE.ALC_TCODE_FUNCTION", "skip": ["ROW_SEQ", "SRC_FILE"],
+                 "names": {"S_NO": "S.NO", "DEPT": "Dept", "SUB_DEPT": "Sub Dept", "FUNCTION_NAME": "Function Name", "SOP_HL": "SOP-HL",
+                           "PROCESS_TYPE": "Process Type", "PROCESS": "Process", "ACTIVITY": "Function (Activity)", "PATH_LOC": "PATH-LOC",
+                           "T_CODE": "T_Code", "OWNER": "Owner", "OWNER_2": "2nd Owner", "SUPER_OWNER": "Super Owner", "PENALTY": "Penalty",
+                           "PRIORITY": "Priority", "DESCRIPTION": "DESCRIPTION / GAP SCENARIO", "REMARKS": "Remarks"},
+                 "hide": ["PROCESS_TYPE", "PROCESS", "PATH_LOC"], "show": ["T_CODE"],
+                 "kpi": [C("count", "ACTIVITIES"), C("distinct", "FUNCTIONS", "Function Name"), C("distinct", "OWNERS", "Owner"),
+                         C("distinct", "SUPER OWNERS", "Super Owner"), C("eq", "IN ARS APP", "APP", "ARS-APP")]}]},
+]
 
 # ---- Excel colours: a heading's fill / font colour as #RRGGBB (theme colours with their tint, the default Office theme)
 _THEME = ["FFFFFF", "000000", "E7E6E6", "44546A", "4472C4", "ED7D31", "A5A5A5", "FFC000", "5B9BD5", "70AD47"]
@@ -1361,7 +1447,7 @@ def build_sf(rep):
             if name in skip or typ.startswith("TIMESTAMP"):   # a refresh time: the page's "loaded" time ("ref_col")
                 continue
             fmt = "date" if typ == "DATE" else "num" if typ in ("NUMBER", "FLOAT") else "text"
-            col = {"col": "C%03d" % (len(cols) + 1), "i": len(cols), "name": _SF_NAME.get(name, name), "groups": [], "fmt": fmt,
+            col = {"col": "C%03d" % (len(cols) + 1), "i": len(cols), "name": (cfg.get("names") or _SF_NAME).get(name, name), "groups": [], "fmt": fmt,
                    "bg": "#DDEBF7", "gbg": [], "sqlnum": fmt == "num", "sql": name}
             if fmt == "num":
                 col["dp"] = 0
@@ -1372,6 +1458,12 @@ def build_sf(rep):
         conds = ["UPPER(TRIM(%s)) IN (%s)" % (w["col"], ", ".join("'%s'" % v for v in w["in"])) for w in cfg.get("where") or []]
         cur.execute(f"SELECT COUNT(*) FROM {cfg['sf_table']}" + (" WHERE " + " AND ".join(conds) if conds else ""))
         n = cur.fetchone()[0]
+        if "hide" in cfg:   # 28-Dec-2026, ALLOCATION > HR: columns the Excel hides + those with no value on this tab open hidden (Columns picker)
+            cur.execute("SELECT %s FROM %s" % (", ".join("COUNT(%s)" % c["sql"] for c in cols), cfg["sf_table"])
+                        + (" WHERE " + " AND ".join(conds) if conds else ""))
+            for c, filled in zip(cols, cur.fetchone()):
+                if c["sql"] in cfg["hide"] or (not filled and c["sql"] not in cfg.get("show", ())):
+                    c["xhide"] = True
         for k in cfg.get("kpi", []):
             if len(k) > 2 and k[2] and not any(re.fullmatch(k[2], c["name"], re.I) for c in cols):
                 print("  ! %s / %s: KPI %r: no column %r" % (rep["code"], cfg["tab"], k[1], k[2]))
@@ -1496,6 +1588,8 @@ def write_sql():
         tags = "array['SCM', 'LOGISTICS', 'MASTER']::text[]"
         desc = ("The Logistics Excel %s in its own format: the Excel's tabs and heading bands, KPI cards on top that follow the column "
                 "filters, filters, freeze, sort and Excel download." % os.path.basename(r["file"]).replace("*", "<latest>")).replace("'", "''")
+        if r.get("desc"):   # its own library description (ROUTE MASTER: two workbooks as tabs, 24-Dec-2026)
+            desc = r["desc"].replace("'", "''")
         if r.get("sf"):   # on Snowflake tables (build_sf)
             desc = ("%s, a tab each (%s): KPI cards on top that follow the column filters, filters, freeze, sort and Excel download."
                     % (r["file"].replace("Snowflake ", ""), ", ".join(s["tab"] for s in r["sheets"]))).replace("'", "''")

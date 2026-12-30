@@ -33,6 +33,10 @@ JOBS = [  # code, name, schedule
     ("health_refresh", "V2Pulse health dashboard: refresh its 30-day summary of the query log", "every:15m"),
     # 15-Dec-2026: new Project / Project Planning share sheets -> masters in the Project tree (pulse/modules/share_auto.py);
     # 18-Dec-2026: Loss Prevention was added and taken out again the same day (raw cells hold passwords / Aadhaar)
+    # 23-Dec-2026: GREEN / YELLOW / RED of the photo links in DC Generic and T_ST_MJ_GEN_CLR (pulse/modules/mis_article_photo.py)
+    ("pic_status_refresh", "Article photos: which generic x colour has a photo (PIC URL colours and filter)", "daily:22:30"),
+    # 26-Dec-2026: the tables, and the minutes between two checks, are set on /mis/fast-copy (pulse/modules/mis_fast_copy.py)
+    ("mis_fast_copy", "MIS fast copy: copy the tables switched on in MIS workspace > Fast Copy after each load", "every:10m"),
     ("share_auto_sync", "Project share: file new share sheets as reports in their library folders", "every:60m"),
 ]
 
@@ -95,6 +99,16 @@ def run(cur):
     for code, name, sched in JOBS:
         cur.execute("insert into ops.job (code, name, schedule, next_run_at) values (%s,%s,%s,now())"
                     " on conflict (code) do update set name = excluded.name", (code, name, sched))
+    # 26-Dec-2026: PULSE_FAST_COPY of env.bat, once. Own savepoint: dev runs on the same database and may be deployed before the migration
+    cur.execute("savepoint fast_copy")
+    try:
+        from .modules import mis_fast_copy_store
+        mis_fast_copy_store.import_env(cur)
+        cur.execute("release savepoint fast_copy")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint fast_copy")
+        import logging
+        logging.getLogger("pulse").exception("Fast copy settings not taken over")
     cur.execute("insert into rpt.report (code, name, description, layer, owner_dept, kind, query_code)"
                 " values ('store-hierarchy', 'Store hierarchy', 'Every store you can see, with its zone, region, cluster and"
                 " cluster head. Opens as a table.', 'central', 'PLATFORM', 'table', 'org.store_hierarchy')"
@@ -138,6 +152,16 @@ def run(cur):
         cur.execute("rollback to savepoint rxlr")
         import logging
         logging.getLogger("pulse").exception("RXL reports not filed")
+    # 24-Dec-2026: DISCOUNT TABLE IMPLEMENTATION (dti.py) in Retail Operations > HO > REPORT FORMAT > DISCOUNT TABLE, before the layout.
+    cur.execute("savepoint dti")
+    try:
+        from .modules import dti
+        dti.seed(cur)
+        cur.execute("release savepoint dti")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint dti")
+        import logging
+        logging.getLogger("pulse").exception("DISCOUNT TABLE link not filed")
     # 22-Dec-2026: BARCODE ISSUE (bci.py) links in Retail Operations > HO > REPORT FORMAT > BARCODE ISSUE, before the layout. Own savepoint.
     cur.execute("savepoint bci")
     try:
@@ -159,6 +183,50 @@ def run(cur):
         cur.execute("rollback to savepoint miss")
         import logging
         logging.getLogger("pulse").exception("MERCHANDISE ISSUES links not filed")
+    # 29-Dec-2026: L & D department (dept:LND) and its LMS ASSESSMENT ANSWERS report (lnd.py). Own savepoint.
+    cur.execute("savepoint lnd")
+    try:
+        from .modules import lnd
+        lnd.seed(cur)
+        cur.execute("release savepoint lnd")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint lnd")
+        import logging
+        logging.getLogger("pulse").exception("L & D department / LMS assessment links not filed")
+    # 28-Dec-2026: COMMANDANT NAVIGATION REPORT T1 / T2 (cmdnav.py) in Retail Operations > HO, before the layout. Own savepoint.
+    cur.execute("savepoint cmdnav")
+    try:
+        from .modules import cmdnav
+        cmdnav.seed(cur)
+        from .modules import cmdtcode   # HO > T-CODE: T-CODE FUNCTION WISE per territory
+        cmdtcode.seed(cur)
+        cur.execute("release savepoint cmdnav")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint cmdnav")
+        import logging
+        logging.getLogger("pulse").exception("COMMANDANT NAVIGATION REPORT links not filed")
+    # 29-Dec-2026: HR MASTER (hrmaster.py) in Retail Support > MASTER, HR navigation (hrnav.py) in > NAVIGATION. Own savepoint.
+    cur.execute("savepoint hrmaster")
+    try:
+        from .modules import hrmaster
+        hrmaster.seed(cur)
+        from .modules import hrnav
+        hrnav.seed(cur)
+        cur.execute("release savepoint hrmaster")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint hrmaster")
+        import logging
+        logging.getLogger("pulse").exception("HR MASTER / HR navigation not filed in Retail Support")
+    # 29-Dec-2026: MR-ST-MJ-FA-STK-REPORT (fastk.py), one liner + detailed, in Planning > FA. Own savepoint.
+    cur.execute("savepoint fastk")
+    try:
+        from .modules import fastk
+        fastk.seed(cur)
+        cur.execute("release savepoint fastk")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint fastk")
+        import logging
+        logging.getLogger("pulse").exception("MR-ST-MJ-FA-STK-REPORT not filed in Planning > FA")
     # 15-Dec-2026: Retail Operations tab in the 15 COMMANDANT layout (ro_layout.py), after every pack has filed its reports.
     # Own savepoint: a failure is logged and leaves the tree as the packs filed it.
     cur.execute("savepoint ro_layout")
@@ -207,6 +275,8 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_stk_plan_display_folder.sql",   # 15-Dec-2026: STK PLAN > DISPLAY > FIXTURE (GONDOLA) GAP (5) / STK QTY GAP (3)
                      "add_auto_display_live_plan.sql",   # 17-Dec-2026: + DISPLAY > AUTO DISPLAY LIVE PLAN (pln-adp-live)
                      "add_current_mrst_copies.sql",   # 22-Dec-2026: CURRENT MRST 1 .. 8 below CURRENT MRST DISPLAY GAP
+                     "add_mrst_gap_limit_reports.sql",   # 23-Dec-2026: MRST - BGT VS AUTO / MODEL < 70% / > 130%
+                     "display_section_folders.sql",   # 24-Dec-2026: Planning > DISPLAY in 7 heading sub-folders (after the scripts that file its cards)
                      "add_var_po_pr_po_mj_report.sql",
                      "add_gnd_gap_report.sql",   # 15-Dec-2026: + Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT > GND GAP REPORT (/mis/gnd-gap)
                      "add_bm_hr_attendance_folder.sql",   # 15-Dec-2026: + B&M > HR: attendance trend / daily dashboards + LAST PUNCH VS. SEPERATION gap
@@ -231,8 +301,16 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "move_scm_rdcops_hr_reports.sql",   # 17-Dec-2026: the 7 RDC-OPS HR reports out of RDC-OPS > HR (now in RDC-OPS > MASTER > HR)
                      "remove_scm_logops_folders.sql",   # 17-Dec-2026: LOG-OPS > PLANNING, REPORT FORMATS, REVIEW SCORE CARD, DEPT STRUCTURE and MASTER > 08, 09, 11, 12, 14, 15, 16, 17, 19-TPT RATE removed
                      "add_scm_logops_cla_sop.sql",   # 17-Dec-2026: SCM > LOG-OPS > SOP: LOGISTICS CLA SOP (the Word document, a file report)
+                     "add_scm_vehicle_papers.sql",   # 23-Dec-2026: LOG-OPS > MASTER > VEHICLE PAPER DETAILS: 9 folders, files open from Cloudflare R2
                      # 22-Dec-2026: add_pln_lo_gnd_gap.sql (the two LAYOUT VS INSTD explorer links) no longer run: replaced by ONE
                      # report with STORE GAP / ST-FLR GAP tabs (/layout-gnd-gap, sopchk.LGG), which drops those two links
+                     "add_bd_old_reports.sql",   # 24-Dec-2026: BD > OLD REPORTS: the 9 gap dashboards of BD > PLANNING (links moved)
+                     "move_bd_sub_dept_to_old_reports.sql",   # 24-Dec-2026: BD > SUB DEPT folders into OLD REPORTS, + SUB DEPT > ROUTING (once)
+                     "add_bd_routing_gap_reports.sql",   # 24-Dec-2026: BD > SUB DEPT > ROUTING, GAP: the routing portal's 14 gap reports
+                     "add_bd_routing_detail_report.sql",   # 24-Dec-2026: BD > SUB DEPT > ROUTING: BD ROUTING SUMMARY REPORT - DETAILED
+                     "add_bd_master_reports.sql",   # 28-Dec-2026: BD > SUB DEPT > MASTER: the routing portal's 6 BD masters (B16-B21)
+                     "add_alc_excel_reports.sql",   # 28-Dec-2026: Allocation > ALLOCATION > HR: REPLENISHMENT TEAM HIERARCHY / KRA; > T_CODE: FUNCTION MASTER (/scm-master/alc-*)
+                     "add_adm_ac_nw_gap_report.sql", "add_adm_equip_gap_reports.sql",   # 28-Dec-2026: Admin > AC > ... > 1.01-AC NOT WORKING GAP REPORT, Karma issues (old Excel links out)
                      "add_rs_kra_reports.sql"]   # 21-Dec-2026: Retail Support > Y/N: KRA planned blocks, one report per department (/scm-master/rs-kra-*)
                        # 11-Dec-2026: + CURRENT MRDC DISPLAY GAP; + B&M > PO RAISING > PR vs PO vs GRC vs OTB · MAJ-CAT (pln-var-po-pr-po-mj)   # 08-Dec-2026: Planning > STK PLAN Current MRST Display Gap + Rolling GAP rename   # 25-Nov-2026: OPT PR folder + link were made by hand in the library (add_opt_pr_folder.sql not needed)
 

@@ -218,6 +218,14 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("FBCJ entry gap explorer not loaded")
+    # BD ROUTING SUMMARY REPORT - DETAILED, one Excel grid per sheet (24-Dec-2026; BD > SUB DEPT > ROUTING). Guarded.
+    try:
+        from . import mis_bd_gap_explorers, mis_bd_routing_explorers   # + the 14 BD gap reports, one grid per sheet
+        for r in mis_bd_routing_explorers.routers() + mis_bd_gap_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("BD routing explorers not loaded")
     # GND GAP REPORT Excel grid (15-Dec-2026, Pinku; Retail Support > 01-PAN INDIA SUPPORT > GAP REPORT). Guarded.
     try:
         from . import mis_gnd_gap_explorer
@@ -296,6 +304,17 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Presentation detailed report explorers not loaded")
+    # PLANOGRAM - NATIONAL MODEL as an Excel grid (24-Dec-2026, V65022; Planning > PLANNOGRAM & DPN), like CURRENT MRST. Guarded.
+    try:
+        from . import mis_plng_nat_explorer
+        app.include_router(mis_plng_nat_explorer.router)
+        # 28-Dec-2026 V65022: + PLANOGRAM - ST BOM / ST BOM SUMMARY / CO BOM SUMMARY as Excel grids, the same way
+        from . import mis_plng_bom_explorer
+        for _r in mis_plng_bom_explorer.routers:
+            app.include_router(_r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Planogram national model explorer not loaded")
     try:   # PRESENTATION SUMMARY REPORT + DASHBOARD (22-Dec-2026, PO COMT > PRESENTATION): /mis/ppt-summary, /mis/ppt-dashboard
         from . import mis_ppt_dashboard
         app.include_router(mis_ppt_dashboard.router)
@@ -340,6 +359,15 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("PP sample dashboard / summary not loaded")
+    # SAMPLING PRODUCTIVITY (24-Dec-2026; PO COMT > PP): one liner + detail explorer over PULSE.V_SRM_SAMPLING_* (SRM push). Guarded.
+    try:
+        from . import mis_sampling, mis_sampling_explorers
+        app.include_router(mis_sampling.router)
+        for r in mis_sampling_explorers.routers():
+            app.include_router(r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Sampling productivity reports not loaded")
     # SEAT BGT VS ACT MANPOWER - GAP REPORT Excel grid, GRC PEND PO WISE look (11-Dec-2026, Pinku). HR / EXEC / PLATFORM only.
     try:
         from fastapi import Depends as _Depends

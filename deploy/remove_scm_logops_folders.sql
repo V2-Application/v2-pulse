@@ -18,7 +18,9 @@ set client_encoding = 'UTF8';
 -- and (18-Dec-2026, V64150: "remove this report") ALL VEHICLE ONLINE PAPER MASTER REPORT-JAN 2026 (scm-vehicle-online-paper-jan26)
 -- out of every folder it is in (01-VEHICLE MASTER); and (21-Dec-2026, V64150: "FRK-CLA HIERARCHY TO CLA HIERARCHY") FRK-CLA HIERARCHY
 -- (scm-logops-frk-cla-hr) out of LOG-OPS > HR - CLA HIERARCHY (scm-logops-cla-hr, tabs DW01 / DH24) takes its place there
--- (add_scm_master_reports.sql) and its old page opens the new one (scm_masters.ALIASES).
+-- (add_scm_master_reports.sql) and its old page opens the new one (scm_masters.ALIASES); and (24-Dec-2026, V64150: "combine mxl & sxl
+-- into one report with two tabs") ROUTE MASTER - 19 HUBS (SXL) (scm-route-master-sxl) out of LOG-OPS > MASTER > 02-ROUTE MASTER -
+-- ROUTE MASTER (scm-route-master, tabs MXL / SXL) takes its place and its old page opens that one.
 -- The reports (rpt.report scm-*) and their pages /scm-master/<code> stay; they are only no longer in the library. They are no longer
 -- made or filed by add_scm_logops_masters.sql / add_scm_master_reports.sql ("folders": [] in snowflake/scm-masters/load_scm_masters.py).
 -- Idempotent (an archived folder is not found again); run at start-up after those two (seed.DEPLOY_FOLDER_SQL).
@@ -48,6 +50,14 @@ begin
      where r.id = i.report_id and r.code = 'scm-logops-frk-cla-hr';
     get diagnostics n = row_count;
     if n > 0 then raise notice 'Removed % placement(s) of FRK-CLA HIERARCHY', n; end if;
+  end if;
+
+  -- 24-Dec-2026: ROUTE MASTER (scm-route-master) has the SXL route master as its SXL tab
+  if exists (select 1 from nav.item i join rpt.report r on r.id = i.report_id where r.code = 'scm-route-master') then
+    delete from nav.item i using rpt.report r
+     where r.id = i.report_id and r.code = 'scm-route-master-sxl';
+    get diagnostics n = row_count;
+    if n > 0 then raise notice 'Removed % placement(s) of ROUTE MASTER - 19 HUBS (SXL)', n; end if;
   end if;
 
   select coalesce(array_agg(id), '{}') into ids from nav.folder

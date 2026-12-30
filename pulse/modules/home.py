@@ -25,6 +25,8 @@ NAV = [  # key, label, path, icon, any-of permissions, sidebar group
     # /simulation is the Simulation page (pulse/simulation), served outside the web app, like Analytics.
     ("simulation", "Simulation", "/simulation", "bolt", ["simulation.view"], "Libraries"),
     ("gap-reports", "Gap Reports", "/gap", "table", ["gap.view"], "Libraries"),
+    # 24-Dec-2026 (user): Fraud Detection library, own page; shown only to gap.FRAUD_USERS (see _nav_ok).
+    ("fraud", "Fraud Detection", "/fraud", "shield", ["gap.view"], "Libraries"),
     ("stores", "Stores", "/stores", "store", ["org.stores.view"], "Operations"),
     ("control-tower", "Control Tower", "/control-tower", "activity", ["ct.view", "ct.view_all"], "Operations"),
     ("data", "Data", "/data", "database", ["data.view"], "Operations"),
@@ -38,6 +40,14 @@ NAV = [  # key, label, path, icon, any-of permissions, sidebar group
 ]
 
 
+def _nav_ok(key: str, ctx: Ctx) -> bool:
+    """Per-user sidebar entries on top of the permission check."""
+    if key == "fraud":
+        from .gap import fraud_allowed
+        return fraud_allowed(ctx)
+    return True
+
+
 @router.get("/me")
 def me(ctx: Ctx = Depends(current)):
     u = ctx.user
@@ -47,7 +57,7 @@ def me(ctx: Ctx = Depends(current)):
             "roles": ctx.roles, "permissions": sorted(ctx.permissions), "departments": ctx.depts,
             "scope": {"all": ctx.scope.all, "label": ctx.scope_label, "store_count": ctx.store_count, "nodes": ctx.scope_nodes},
             "nav": [{"key": k, "label": lb, "path": p, "icon": ic, "group": g} for k, lb, p, ic, perms, g in NAV
-                    if any(ctx.can(x) for x in perms)],
+                    if any(ctx.can(x) for x in perms) and _nav_ok(k, ctx)],
             "lang": (u.get("prefs") or {}).get("lang", "en"), "provider": ctx.provider}
 
 

@@ -1,5 +1,5 @@
 {
- "source": "Karma app Detailed via Snowflake (KARMA.YES_NO_REPORT), refreshed daily ~04:00 IST",
+ "source": "Karma app Detailed via Snowflake (KARMA.YES_NO_REPORT), full reload nightly from 04:00 IST (about 30 min)",
  "loaded_at": "",
  "meta_table": "KYND_META",
  "sheets": [

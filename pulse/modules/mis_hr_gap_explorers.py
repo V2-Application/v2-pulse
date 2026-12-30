@@ -99,7 +99,7 @@ SPECS = collections.OrderedDict()
 s = _Spec("hr-gap-seat", "SEAT BGT VS ACT MANPOWER - GAP REPORT", f"{SCH}.V_HR_SEAT_BGT_VS_ACT", ["ST_CD"])
 for c, lab in _STORE:
     s.col(c, lab, "STORE DETAILS")
-for c, lab in [("BGT_SEAT_MASTER", "BGT AS PER SEAT BGT-MASTER"), ("TTL_EMP_ACT", "TTL EMP ACT."), ("TTL_EMP_VACANT", "TTL EMP DESG VACANT"),
+for c, lab in [("BGT_SEAT_MASTER", "BGT AS PER SEAT BGT-MASTER"), ("TTL_EMP_ACT", "TTL EMP ACT."), ("TTL_EMP_VACANT", "TTL EMP DESG SHORT"),
                ("TTL_EXCESS_DESG_EMP", "TTL EXCESS DESG EMP"), ("WRONG_DEPT_UPDATED", "WRONG DEPARTMENT UPDATED"),
                ("TTL_MNPR_SHORT_EXCESS", "TTL MNPR SHORT/EXCESS")]:   # 18-Dec-2026: TTL EMP AVAILABLE removed
     s.num(c, lab, "MANPOWER")
@@ -182,7 +182,9 @@ SPECS[s.code] = s
 # ── HRMS INACTIVE VS LAST PUNCH - ABSCONDING (one row per employee; 18-Dec-2026, V64150: inactive in HRMS more than 7 days after
 # the last Savior punch with no leave applied = ABSCONDING; then "exact excel columns only nothing else, only retail operation
 # store level data, no NOT IN HIERARCHY stores"). The DETAIL tab = the Excel LOC._EMP._ABSCONDING GAP-REPORT (sheet ABSCONDONG)
-# columns only (detail_cols, rs_xpack); the hierarchy and the counts are kept, hidden, for the summary tabs and the one liner. ──
+# columns only (detail_cols, rs_xpack); the hierarchy and the counts are kept, hidden, for the summary tabs and the one liner.
+# 24-Dec-2026 (V64150): rule now "ID ACTIVE but no punch for the last 7 days" (the view's header), so everyone listed is still
+# active in HRMS: the NOT MARKED ABSCONDING IN HRMS count always equalled ABSCONDING EMPLOYEES and is dropped. ──
 s = _Spec("hr-gap-absc", "HRMS INACTIVE VS LAST PUNCH - ABSCONDING GAP REPORT", f"{SCH}.V_HR_INACTIVE_LPUNCH_ABSC_GAP", ["EMP_CODE"])
 _ABSC_XL = [("ST_CD", "LOC CD"), ("ST_NM", "LOC NM"), ("LOC_TYPE", "LOC TYPE"), ("ST_STATUS", "STATS (ACTIVE/UPC)"),
             ("EMP_CODE", "EMP CODE"), ("EMP_NM", "EMP NM"), ("DEPT", "DEPT."), ("DESGN", "DESGN."), ("LAST_PUNCH_DT", "LAST PUNCHING DT"),
@@ -190,7 +192,6 @@ _ABSC_XL = [("ST_CD", "LOC CD"), ("ST_NM", "LOC NM"), ("LOC_TYPE", "LOC TYPE"), 
 for c, lab in _ABSC_XL + [("S_N", "S.NO."), ("TERRITORY", "TERRITORY"), ("ZONE", "ZONE"), ("ZM_NM", "ZM NM"), ("CLUSTER", "CLUSTER")]:
     s.col(c, lab, None)
 s.num("ABSCONDING", "ABSCONDING EMPLOYEES", None)
-s.num("NOT_MARKED_ABSC", "NOT MARKED ABSCONDING IN HRMS", None)
 s.num("ST_CD", "STORES", None, sql="COUNT(DISTINCT ST_CD)")
 s.num("PRESENT_AGEING", "AVG PRESENT AGEING", None, sql="ROUND(AVG(PRESENT_AGEING), 0)")
 s.col("LAST_REFRESHED", "LAST REFRESHED", None)
@@ -202,7 +203,7 @@ s.levels = collections.OrderedDict([
     ("ST", ("STORE", "ST_CD", "ST_NM")), ("STATUS", ("STATS (ACTIVE/UPC)", "ST_STATUS", None)), ("DEPT", ("DEPT.", "DEPT", None)),
     ("DESIG", ("DESGN.", "DESGN", None)), ("EMP", ("EMPLOYEE", "EMP_CODE", "EMP_NM"))])
 s.frozen = {"_d_ST_CD": 1, "_d_ST_NM": 1}
-s.tiles = {"T_ST": "COUNT(*)", "T_GAP": "SUM(ABSCONDING)", "T_ACT": "SUM(NOT_MARKED_ABSC)", "T_BGT": "COUNT(DISTINCT ST_CD)"}
+s.tiles = {"T_ST": "COUNT(*)", "T_GAP": "SUM(ABSCONDING)", "T_ACT": "SUM(ABSCONDING)", "T_BGT": "COUNT(DISTINCT ST_CD)"}
 SPECS[s.code] = s
 
 # ── MANAGEMENT / NON MANAGEMENT GAP REPORT (11-Dec-2026, Pinku: "MANAGEMENT GAP REPORT same like" the SEAT BGT VS ACT grid -

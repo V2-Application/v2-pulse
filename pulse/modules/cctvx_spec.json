@@ -7,7 +7,7 @@
    "key": "SUMMARY",
    "sheet": "SUMMARY-1",
    "kind": "one",
-   "title": "CCTV - Pan India Summary",
+   "title": "CCTV - PAN INDIA SUMMARY",
    "table": "CCTVX_SUMMARY",
    "depth": 2,
    "store_col": null,
@@ -133,27 +133,27 @@
    ]
   },
   {
-   "key": "REGION",
-   "sheet": "REGION-WISE-DISC-RPT",
+   "key": "TERRITORY",
+   "sheet": "TERRITORY-WISE-DISC-RPT",
    "kind": "one",
-   "title": "CCTV - Region Wise",
+   "title": "CCTV - TERRITORY WISE",
    "table": "CCTVX_REGION",
    "depth": 2,
    "store_col": null,
-   "rows": 3000,
+   "rows": 100,
    "export": true,
    "columns": [
     {
-     "col": "C001",
+     "col": "H1",
      "groups": [],
-     "name": "REGION WISE",
+     "name": "TERRITORY",
      "fmt": "text",
      "bg": "#DCE6F2"
     },
     {
-     "col": "C002",
+     "col": "H2",
      "groups": [],
-     "name": "RM",
+     "name": "TERRITORY NAME",
      "fmt": "text",
      "bg": "#DCE6F2"
     },
@@ -323,13 +323,257 @@
      "fmt": "pct",
      "bg": "#DCE6F2"
     }
-   ]
+   ],
+   "terr_roll": true
+  },
+  {
+   "key": "REGION",
+   "sheet": "ZONE-WISE-DISC-RPT",
+   "kind": "one",
+   "title": "CCTV - ZONE WISE",
+   "table": "CCTVX_REGION",
+   "depth": 2,
+   "store_col": null,
+   "rows": 3000,
+   "export": true,
+   "columns": [
+    {
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DCE6F2"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "omit": true
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "omit": true
+    },
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZM NAME",
+     "fmt": "text",
+     "bg": "#DCE6F2",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "TD NO OF DISC",
+     "fmt": "num",
+     "bg": "#DBEEF4",
+     "sum": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "TD SCORE",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C005",
+     "groups": [],
+     "name": "MTD SCORE",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C006",
+     "groups": [],
+     "name": "MTD NO OF DISC",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C007",
+     "groups": [],
+     "name": "MTD DISC ATR",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "sum": true
+    },
+    {
+     "col": "C008",
+     "groups": [],
+     "name": "PENDING",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C009",
+     "groups": [],
+     "name": "COMP%",
+     "fmt": "pct",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "lt",
+       0.899,
+       "bad"
+      ],
+      [
+       "gt",
+       0.9,
+       "good"
+      ]
+     ]
+    },
+    {
+     "col": "C010",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-1",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C011",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-2",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C012",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-3",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C013",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-4",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C014",
+     "groups": [
+      "WEEK WISE"
+     ],
+     "name": "WEEK-5",
+     "fmt": "num",
+     "bg": "#DCE6F2",
+     "rules": [
+      [
+       "gt",
+       200,
+       "bad"
+      ]
+     ],
+     "sum": true
+    },
+    {
+     "col": "C015",
+     "groups": [],
+     "name": "WEEK WISE COMP% - CW VS LW",
+     "fmt": "pct",
+     "bg": "#DCE6F2"
+    }
+   ],
+   "hier_join": {
+    "by": "zone",
+    "col": "C001"
+   }
   },
   {
    "key": "CLUSTER",
    "sheet": "CLUSTER-WISE-DISC-RPT",
    "kind": "one",
-   "title": "CCTV - Cluster Wise",
+   "title": "CCTV - CLUSTER WISE",
    "table": "CCTVX_CLUSTER",
    "depth": 2,
    "store_col": null,
@@ -337,23 +581,67 @@
    "export": true,
    "columns": [
     {
-     "col": "C001",
+     "col": "H1",
      "groups": [],
-     "name": "REGION",
+     "name": "TERRITORY",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
      "groups": [],
      "name": "ZONE",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C001",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
      "col": "C003",
      "groups": [],
-     "name": "ZM NAME",
+     "name": "TERRITORY HEAD",
      "fmt": "text",
      "bg": "#DBEEF4",
      "rules": [
@@ -362,21 +650,24 @@
        "VACANT",
        "bad"
       ]
-     ]
+     ],
+     "omit": true
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "RM-NAME",
+     "name": "ZM NAME",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C006",
@@ -389,7 +680,7 @@
     {
      "col": "C007",
      "groups": [],
-     "name": "CM-NAME",
+     "name": "CM NAME",
      "fmt": "text",
      "bg": "#DBEEF4",
      "rules": [
@@ -398,7 +689,8 @@
        "VACANT",
        "bad"
       ]
-     ]
+     ],
+     "omit": true
     },
     {
      "col": "C008",
@@ -570,13 +862,17 @@
      "fmt": "pct",
      "bg": "#DBEEF4"
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "cluster",
+    "col": "C005"
+   }
   },
   {
    "key": "WEEK",
    "sheet": "WEEK WISE PERFROMANCE",
    "kind": "detail",
-   "title": "CCTV - Week Wise Performance",
+   "title": "CCTV - WEEK WISE PERFORMANCE",
    "table": "CCTVX_WEEK",
    "depth": 2,
    "store_col": null,
@@ -591,25 +887,70 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
      "groups": [],
      "name": "ZONE",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C003",
+     "col": "H4",
      "groups": [],
-     "name": "REGION",
+     "name": "ZONE NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C004",
+     "col": "H5",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C004",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
@@ -898,13 +1239,17 @@
       ]
      ]
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C005"
+   }
   },
   {
    "key": "STORE",
    "sheet": "STORE-WISE-DISC RPT",
    "kind": "detail",
-   "title": "CCTV - Store Wise Disc",
+   "title": "CCTV - STORE WISE DISC",
    "table": "CCTVX_STORE",
    "depth": 2,
    "store_col": null,
@@ -919,18 +1264,62 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
      "groups": [],
-     "name": "REGION",
+     "name": "TERRITORY",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C003",
+     "col": "H2",
      "groups": [],
-     "name": "AREA",
+     "name": "TERRITORY NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
@@ -1622,13 +2011,17 @@
       ]
      ]
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C004"
+   }
   },
   {
    "key": "LOC",
    "sheet": "PAN INDIA LOC-WISE -DISC",
    "kind": "one",
-   "title": "CCTV - Pan India Location Wise",
+   "title": "CCTV - PAN INDIA LOCATION WISE",
    "table": "CCTVX_LOC",
    "depth": 1,
    "store_col": null,
@@ -1663,7 +2056,7 @@
    "key": "STLOC",
    "sheet": "ST-LOC WISE DISC RPT",
    "kind": "detail",
-   "title": "CCTV - Store x Location",
+   "title": "CCTV - STORE X LOCATION",
    "table": "CCTVX_STLOC",
    "depth": 1,
    "store_col": null,
@@ -1678,18 +2071,62 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
      "groups": [],
-     "name": "REGION",
+     "name": "TERRITORY",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C003",
      "groups": [],
      "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
@@ -1719,13 +2156,17 @@
      "fmt": "num",
      "bg": "#DBEEF4"
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C004"
+   }
   },
   {
    "key": "EMP",
    "sheet": "EMP WISE SUMMARY",
    "kind": "one",
-   "title": "CCTV - Emp Wise Summary",
+   "title": "CCTV - EMP WISE SUMMARY",
    "table": "CCTVX_EMP",
    "depth": 1,
    "store_col": null,
@@ -1784,7 +2225,7 @@
    "key": "YELLOW",
    "sheet": "YELLOW CARD",
    "kind": "detail",
-   "title": "CCTV - Yellow Card",
+   "title": "CCTV - YELLOW CARD",
    "table": "CCTVX_YELLOW",
    "depth": 1,
    "store_col": null,
@@ -1795,6 +2236,48 @@
      "col": "C001",
      "groups": [],
      "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
@@ -1896,13 +2379,17 @@
       ]
      ]
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C002"
+   }
   },
   {
    "key": "CRITSUM",
    "sheet": "CRITICAL SUMMERY",
    "kind": "detail",
-   "title": "CCTV - Critical Summary",
+   "title": "CCTV - CRITICAL SUMMARY",
    "table": "CCTVX_CRITSUM",
    "depth": 1,
    "store_col": null,
@@ -1913,6 +2400,48 @@
      "col": "C001",
      "groups": [],
      "name": "SR NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
@@ -2021,13 +2550,17 @@
       ]
      ]
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C002"
+   }
   },
   {
    "key": "CRITDISC",
    "sheet": "CRTICAL DISC POINT",
    "kind": "detail",
-   "title": "CCTV - Critical Disc Points",
+   "title": "CCTV - CRITICAL DISC POINTS",
    "table": "CCTVX_CRITDISC",
    "depth": 2,
    "store_col": null,
@@ -2038,6 +2571,48 @@
      "col": "C001",
      "groups": [],
      "name": "S.NO",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
@@ -2175,13 +2750,17 @@
      "fmt": "text",
      "bg": "#DBEEF4"
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C004"
+   }
   },
   {
    "key": "CCTV",
    "sheet": "CCTV REPORT",
    "kind": "detail",
-   "title": "CCTV - CCTV Report (all discrepancies)",
+   "title": "CCTV - CCTV REPORT (ALL DISCREPANCIES)",
    "table": "CCTVX_CCTV",
    "depth": 2,
    "store_col": null,
@@ -2196,6 +2775,48 @@
      "bg": "#DBEEF4"
     },
     {
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H4",
+     "groups": [],
+     "name": "ZONE NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
      "col": "C002",
      "groups": [],
      "name": "REVIEW-DT",
@@ -2205,16 +2826,18 @@
     {
      "col": "C003",
      "groups": [],
-     "name": "REGION",
+     "name": "ZONE",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
@@ -2390,13 +3013,17 @@
      "fmt": "text",
      "bg": "#DBEEF4"
     }
-   ]
+   ],
+   "hier_join": {
+    "by": "store",
+    "col": "C005"
+   }
   },
   {
    "key": "PARAM",
    "sheet": "REVIEW PARAMETER",
    "kind": "detail",
-   "title": "CCTV - Review Parameters",
+   "title": "CCTV - REVIEW PARAMETERS",
    "table": "CCTVX_PARAM",
    "depth": 1,
    "store_col": null,
@@ -2486,7 +3113,7 @@
    "key": "GAP_LOWOBS",
    "sheet": "LOWEST OBSERVATION STORES",
    "kind": "detail",
-   "title": "CCTV Gap - Lowest Observation Stores (bottom 10% by MTD observations)",
+   "title": "CCTV GAP - LOWEST OBSERVATION STORES (BOTTOM 10% BY MTD OBSERVATIONS)",
    "table": "CCTVX_GAP_LOWOBS",
    "depth": 2,
    "store_col": null,
@@ -2501,32 +3128,78 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
      "groups": [],
      "name": "ZONE",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C003",
+     "col": "H4",
      "groups": [],
-     "name": "REGION",
+     "name": "ZONE NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
      "groups": [],
-     "name": "CM-NAME",
+     "name": "CM NAME",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C006",
@@ -2638,13 +3311,17 @@
     }
    ],
    "group": "GAP",
-   "matrix": "gap"
+   "matrix": "gap",
+   "hier_join": {
+    "by": "store",
+    "col": "C006"
+   }
   },
   {
    "key": "GAP_HIGHDISC",
    "sheet": "HIGH DISCREPANCY STORES",
    "kind": "detail",
-   "title": "CCTV Gap - High Discrepancy Stores (top 10% by MTD score)",
+   "title": "CCTV GAP - HIGH DISCREPANCY STORES (TOP 10% BY MTD SCORE)",
    "table": "CCTVX_GAP_HIGHDISC",
    "depth": 2,
    "store_col": null,
@@ -2659,32 +3336,78 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
      "groups": [],
      "name": "ZONE",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C003",
+     "col": "H4",
      "groups": [],
-     "name": "REGION",
+     "name": "ZONE NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
      "groups": [],
-     "name": "CM-NAME",
+     "name": "CM NAME",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C006",
@@ -2846,13 +3569,17 @@
     }
    ],
    "group": "GAP",
-   "matrix": "gap"
+   "matrix": "gap",
+   "hier_join": {
+    "by": "store",
+    "col": "C006"
+   }
   },
   {
    "key": "GAP_CGRADE",
    "sheet": "C GRADE STORES",
    "kind": "detail",
-   "title": "CCTV Gap - C Grade Stores (MTD grade C)",
+   "title": "CCTV GAP - C GRADE STORES (MTD GRADE C)",
    "table": "CCTVX_GAP_CGRADE",
    "depth": 2,
    "store_col": null,
@@ -2867,32 +3594,78 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
      "groups": [],
      "name": "ZONE",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C003",
+     "col": "H4",
      "groups": [],
-     "name": "REGION",
+     "name": "ZONE NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
      "groups": [],
-     "name": "CM-NAME",
+     "name": "CM NAME",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C006",
@@ -3106,13 +3879,17 @@
     }
    ],
    "group": "GAP",
-   "matrix": "gap"
+   "matrix": "gap",
+   "hier_join": {
+    "by": "store",
+    "col": "C006"
+   }
   },
   {
    "key": "GAP_YELLOW",
    "sheet": "YELLOW CARD ISSUED STORES",
    "kind": "detail",
-   "title": "CCTV Gap - Yellow Card Issued Stores (critical discrepancies MTD)",
+   "title": "CCTV GAP - YELLOW CARD ISSUED STORES (CRITICAL DISCREPANCIES MTD)",
    "table": "CCTVX_GAP_YELLOW",
    "depth": 2,
    "store_col": null,
@@ -3127,32 +3904,78 @@
      "bg": "#DBEEF4"
     },
     {
-     "col": "C002",
+     "col": "H1",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H2",
+     "groups": [],
+     "name": "TERRITORY NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H3",
      "groups": [],
      "name": "ZONE",
      "fmt": "text",
      "bg": "#DBEEF4"
     },
     {
-     "col": "C003",
+     "col": "H4",
      "groups": [],
-     "name": "REGION",
+     "name": "ZONE NAME",
      "fmt": "text",
      "bg": "#DBEEF4"
+    },
+    {
+     "col": "H5",
+     "groups": [],
+     "name": "CLUSTER",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "H6",
+     "groups": [],
+     "name": "CLUSTER NAME",
+     "fmt": "text",
+     "bg": "#DBEEF4"
+    },
+    {
+     "col": "C002",
+     "groups": [],
+     "name": "TERRITORY",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
+    },
+    {
+     "col": "C003",
+     "groups": [],
+     "name": "ZONE",
+     "fmt": "text",
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "AREA",
+     "name": "CLUSTER",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C005",
      "groups": [],
-     "name": "CM-NAME",
+     "name": "CM NAME",
      "fmt": "text",
-     "bg": "#DBEEF4"
+     "bg": "#DBEEF4",
+     "omit": true
     },
     {
      "col": "C006",
@@ -3316,7 +4139,12 @@
     }
    ],
    "group": "GAP",
-   "matrix": "gap"
+   "matrix": "gap",
+   "hier_join": {
+    "by": "store",
+    "col": "C006"
+   }
   }
- ]
+ ],
+ "hier_src": "CCTVX_STORES"
 }

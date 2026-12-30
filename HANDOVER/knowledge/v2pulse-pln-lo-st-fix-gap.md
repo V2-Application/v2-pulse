@@ -28,4 +28,14 @@ hook (_stfix_build) makes the query for the ST-MJ month (STMJ_EXP_META latest OK
 
 TRAP: ST-MJ's own Z_NOW__FLR_INSTALLED_FIX (from BRONZE.MIS_DT_ST_FLR_TR_WIN.NOW__FLR_INSTALLED_FIX) is EMPTY (22-Dec), so
 reports reading it (GND GAP REPORT ST-INST GND, ST DIV tab ST-FLR INST GND) show no installed fixtures.
-The sister report pln-lo-stflfixgap (ST FL FIX GAP, per floor) is still the 25-Nov Excel load.
+**Sister report pln-lo-stflfixgap (ST FL FIX GAP, per store x floor), switched 24-Dec-2026** (user: "same do this report, get
+data from MRST"): `build` hook _stflfix_build, live from STMJ_EXP of the ST-MJ month + DFS SP Live PULSE.V_PLN_LAYOUT (same month):
+- FL / ST FL FIX = the store's SP Live floors and MAX(INSTALLED_FIX) per floor ('NA' floors dropped). Matches the Excel exactly
+  (HD22 548 / 570, HH18 731, HK04 455 / 626); total 2,56,726.
+- PURCHASE / ALLOCATION = SUM(D_<m>__CURR_FIX) / SUM(L_<m>__GANDOLA) of the maj-cats on that floor; a maj-cat's floor = its SP
+  Live floor, else MODE floor of its store's sub-division, then division (same rule as the CURRENT MRST floor tabs), else
+  'NOT IN SP' (24-Dec: 157 rows, 5,393 BGT fix; no gap on those rows).
+- The per-floor budget does NOT match the 25-Nov Excel (e.g. HD22 Excel 548 / 545, live 464 / 654): the Excel split came from an
+  older plan. Totals: 1,380 store-floor rows, 522 stores, PURCHASE = ALLOCATION = 2,30,440, gap +4,940, 853 GAP rows.
+- Gap blank for a store with no ST-MJ budget at all (HH18, HC05 = upcoming).
+- TRAP: STMJ_EXP.Z__FLR is the store's floor LIST ("0,1,2"), not a per-row floor; Z_NOW__FLR_INSTALLED_FIX is empty.

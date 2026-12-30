@@ -103,7 +103,7 @@ ROLES = {
     "HR": ("HR", "Human resources", HO + ["ct.view", "admin.users.view"]),
     "FINANCE": ("Finance", "Finance and accounts", HO + ["ct.view"]),
     "MERCH": ("Merchandising", "Merchandising and planning", HO + ["ct.view"]),
-    "SOURCING": ("Sourcing", "Buying and sourcing", HO + ["ct.view"]),
+    "SOURCING": ("Sourcing", "Buying and sourcing", HO + ["ct.view", "masters.export"]),   # export: 23-Dec-2026 (V60755), db 0053
     "IT_ADMIN": ("IT / admin", "IT and facilities", HO + ["ct.view"]),
 }
 

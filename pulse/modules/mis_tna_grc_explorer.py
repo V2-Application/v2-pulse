@@ -16,6 +16,7 @@ import time
 
 from .mis_explorer_engine import Explorer, make_reader
 from .mis_tna_grc_cols import COLUMNS, LEVELS as _LEVELS, DATE_MONTHS
+from .mis_tna_routing import routing_sql
 
 # 18-Dec-2026 (B&M > T&A > PP, user: "ADD a new column with name OVER-AGING" on PP RECEIVE / PP APPROVAL): days in the
 # current status up to the report date = AS_OF - C STAT DATE (15-Dec on 18-Dec = 3). RTNG AGING (CRNT_STAT_AGEING) is
@@ -25,6 +26,45 @@ from .mis_tna_grc_cols import COLUMNS, LEVELS as _LEVELS, DATE_MONTHS
 COLUMNS.insert(next(i for i, c in enumerate(COLUMNS) if c["id"] == "x_crnt_stat_ageing") + 1,
                {"id": "x_over_aging", "col": "OVER_AGING_D", "label": "OVER-AGING", "kind": "measure", "fmt": "q",
                 "qty": False, "sql": "MAX(OVER_AGING_D)", "band": "PART-B AGEING / STATUS", "shown": True})
+# 23-Dec-2026 (Pinku, Excel TNA ROUTING FINAL_v2 sheet FINAL: "add on column according to routing ... process done and process
+# pending ... after crnt state"): PROCESS DONE / PROCESS PENDING from the line's CRNT STAT by the routing order
+# (mis_tna_routing.py), right after CRNT STAT. Made in _src(); put after CRNT STAT in saved layouts too (NEW_AFTER).
+# 28-Dec-2026 (user: "Process Done, Process Pending ... status ageing last columns"): after CRNT-STAT OVER AGING instead.
+_at = next(i for i, c in enumerate(COLUMNS) if c["id"] == "x_crnt_stat_over_aging") + 1
+COLUMNS[_at:_at] = [{"id": "_d_PROCESS_DONE", "col": "PROCESS_DONE", "label": "PROCESS DONE", "kind": "dim", "fmt": "text",
+                     "band": "PART-B AGEING / STATUS", "shown": True},
+                    {"id": "_d_PROCESS_PENDING", "col": "PROCESS_PENDING", "label": "PROCESS PENDING", "kind": "dim", "fmt": "text",
+                     "band": "PART-B AGEING / STATUS", "shown": True}]
+# 23-Dec-2026 (Pinku: "add on column po type (ready / plan) after po no"): READY when the PO's vendor is in the Ready Stock
+# Vendor master (PULSE.V_MST_READY_STOCK_VENDOR, IS_READY_STOCK = 'Y': vendors whose GRCs come within 30 days of the PO),
+# else PLAN. No SAP / SRM field holds ready vs plan (checked 23-Dec: EKKO BSART all ZMNB, SRM READY_PLANNED holds dates).
+# The view takes ~3 s, so its vendor codes are read with the meta (every 5 min) and written into the SQL (_READY_VND).
+# 28-Dec-2026 (user: "Po type - Ready/ Planned ---- in starting"): the first column, values READY / PLANNED.
+COLUMNS[0:0] = [{"id": "_d_PO_READY_PLAN", "col": "PO_READY_PLAN", "label": "PO TYPE (READY / PLANNED)", "kind": "dim",
+                     "fmt": "text", "band": "PART-A PO / VENDOR", "shown": True}]
+# 28-Dec-2026 (user: GRC-PEND- REPORT-MACRO -PO WISE- 2026-12-27.xlsb, sheet GRC PEND CLR: "same as it is column and hide and
+# formula"): the Excel's three columns the grid did not have. Made in _src(); shown / hidden by the shared layout.
+#  BQ  (no heading)    = MAJ CAT & MTH & CRNT STAT, e.g. "JB_TEES_HSDECGate Entry Done" (hidden in the Excel)
+#  CC  ROUTING_IMAGES  = "HL", the link to CB's routing photo (CB itself shows the address, as the Excel)
+#  CI  PIC HL          = "HL", the link to CH ART PIC's article photo (hidden in the Excel)
+def _put_after(after_id, col):
+    COLUMNS.insert(next(i for i, c in enumerate(COLUMNS) if c["id"] == after_id) + 1, col)
+
+
+_put_after("_d_EXF_MTH2", {"id": "_d_COMB_KEY", "col": "COMB_KEY", "label": "MAJ CAT-MTH-CRNT STAT", "kind": "dim", "fmt": "text",
+                           "band": "PART-A MONTH", "shown": False})
+_put_after("_d_ROUTING_IMAGES", {"id": "_d_ROUTING_HL", "col": "ROUTING_HL", "label": "ROUTING_IMAGES", "kind": "dim", "fmt": "text",
+                                 "band": "PART-B ROUTING / DISPATCH", "shown": True})
+_put_after("_d_ART_PIC", {"id": "_d_PIC_HL", "col": "PIC_HL", "label": "PIC HL", "kind": "dim", "fmt": "text",
+                          "band": "PART-B ROUTING / DISPATCH", "shown": False})
+# 29-Dec-2026 (user: "GARMENT PHOTO HL NEED TO ADD IN V2 PULSE REPORT"): the garment's photo on the article master site,
+# https://articlemaster.v2retail.net/<GEN ART>.jpg (= the Excel's ART PIC picture-master photo, which a browser cannot open
+# from \\192.168.151.21); "HL" link (stmj-explorer.js linkCols), shown, right after the routing photo's HL
+_put_after("_d_ROUTING_HL", {"id": "_d_GARMENT_PHOTO_HL", "col": "GARMENT_PHOTO_HL", "label": "GARMENT PHOTO HL", "kind": "dim",
+                          "fmt": "text", "band": "PART-B ROUTING / DISPATCH", "shown": True})
+# {column id: the column it follows} - put there in layouts saved before it existed (_place_new_cols)
+NEW_AFTER = {"_d_PO_READY_PLAN": "_d_PO_NO", "_d_PROCESS_DONE": "x_crnt_stat_over_aging", "_d_PROCESS_PENDING": "_d_PROCESS_DONE",
+             "_d_GARMENT_PHOTO_HL": "_d_ROUTING_HL"}
 
 SCH = "V2RETAIL.PULSE"
 VIEW_ = f"{SCH}.V_BI_TNA_GRC_PEND_RPT"
@@ -297,6 +337,14 @@ P1_GAPS = [
     # date (literal "> 1", from day 2); deploy/tna_gap_barcoding_1d.sql
     ("BC", "bar1d", "> 1", _P1_ST(["Barcoding Done"]) + " AND DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) > 1",
      "DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF)", [("2-3 DAYS", 3), ("4-7 DAYS", 7), ("ABOVE 7 DAYS", None)]),
+    # 23-Dec-2026 (B&M > T&A): PO DEL EXT MORE THAN 3 TIMES - delivery date extended more than 3 times (DELIVERY_COUNT > 3,
+    # 4 or more), any status; same rule and ranges as DX above, own token for the new report; deploy/tna_gap_po_del_ext_3t.sql
+    ("DE", "delext3t", "> 3", "r.DELIVERY_COUNT > 3", "r.DELIVERY_COUNT",
+     [("4-5 TIMES", 5), ("6-8 TIMES", 8), ("ABOVE 8 TIMES", None)]),
+    # 23-Dec-2026 (B&M > T&A): PO DELIVERY OVER AGING > 1 DAYS - EX-FACTORY-DEL DT more than 1 day before the report date
+    # (literal "> 1", from day 2), any status; deploy/tna_gap_po_del_over_aging_1d.sql
+    ("DV", "delovr1d", "> 1", "DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.AS_OF) > 1", "DATEDIFF(DAY, r.EX_FACTORY_DEL_DT, r.AS_OF)",
+     [("2-3 DAYS", 3), ("4-7 DAYS", 7), ("ABOVE 7 DAYS", None)]),
 ]
 
 
@@ -310,8 +358,32 @@ _GAP = _GAP + "".join(_p1_sql(t, std, c, v, r) for t, _k, std, c, v, r in P1_GAP
 GAP_DIMS = GAP_DIMS + [d for t, *_x in P1_GAPS for d in ((f"{t}_STD_DEGREE", "STD DEGREE"), (f"{t}_DEGREE_RANGE", "DEGREE RANGE"))]
 
 
+_ROUTING = routing_sql("r.STATUS", P2_NAME)   # PROCESS_DONE, PROCESS_PENDING (23-Dec-2026)
+
+
+# 29-Dec-2026 (user: "READY/PLAN SELECTION AT THE TIME OF PO MAKING DATA SHOWING MAJOR GAP"): PO TYPE = what was picked when
+# the PO was made - SAP PO header EKKO.UNSEZ ("Our reference"), READY or PLANNED. Was a guess from the Ready Stock Vendor
+# master (only 3 of SAP's 75 READY POs came out READY). A PO saved without the choice shows NOT SELECTED (29-Dec: 11,382 of
+# 15,914 pending POs, mostly made from Oct-2026), so the gap in feeding stays visible instead of being guessed.
+_PO_TYPE_JOIN = (" LEFT JOIN (SELECT EBELN, MAX(NULLIF(UPPER(TRIM(UNSEZ)), '')) AS PO_TYPE_SAP FROM V2RETAIL.BRONZE.EKKO"
+                 " WHERE LEFT(EBELN, 4) IN ('5100', '6100') GROUP BY 1) ek ON ek.EBELN = TO_VARCHAR(r.PO_NUMBER)")
+
+
+def _ready_sql():
+    return (", CASE WHEN ek.PO_TYPE_SAP IN ('READY', 'PLANNED') THEN ek.PO_TYPE_SAP WHEN ek.PO_TYPE_SAP IS NULL THEN 'NOT SELECTED'"
+            " ELSE ek.PO_TYPE_SAP END AS PO_READY_PLAN")
+
+
+# the Excel's BQ / CC / CI (28-Dec-2026, COLUMNS above); BQ joins as Excel's "&" does (a blank part is "", not NULL)
+_XL_EXTRA = (", COALESCE(TO_VARCHAR(r.MAJOR_CATEGORY), '') || COALESCE(TO_VARCHAR(r.EXF_MTH2), '') || COALESCE(TO_VARCHAR(r.STATUS), '')"
+             " AS COMB_KEY, r.ROUTING_IMAGES AS ROUTING_HL, r.ART_PIC AS PIC_HL"
+             ", IFF(NULLIF(TRIM(TO_VARCHAR(r.GEN_ART)), '') IS NULL, NULL,"
+             " 'https://articlemaster.v2retail.net/' || TRIM(TO_VARCHAR(r.GEN_ART)) || '.jpg') AS GARMENT_PHOTO_HL")
+
+
 def _src():
-    return f"(SELECT r.*, {_MTH}, {_GAP}, DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) AS OVER_AGING_D FROM {_USE['view']} r)"
+    return (f"(SELECT r.*, {_MTH}, {_GAP}, DATEDIFF(DAY, r.C_STAT_DATE, r.AS_OF) AS OVER_AGING_D{_ROUTING}{_ready_sql()}{_XL_EXTRA} "
+            f"FROM {_USE['view']} r{_PO_TYPE_JOIN})")
 
 
 TOKENS = ["M0", "M1", "M2", "M3", "M4", "M5"]   # {M0}.. in headings = the report's month labels (NOV-26, DEC-26 ..)
@@ -474,8 +546,45 @@ def _with_default(engine_config):
         v = engine_config(refresh)
         if not v.get("updated_by"):
             v = dict(v, layout=dict(_default_layout(), **(v.get("layout") or {})))
-        return v
+        return _place_new_cols(v)
     return _config
+
+
+def _place_new_cols(v):
+    """23-Dec-2026: a layout saved before the NEW_AFTER columns existed (PO TYPE (READY / PLAN), PROCESS DONE / PENDING) gets
+    each right after its column (order, that column's heading group, the column list, frozen with it) instead of at the end,
+    with its heading name. Only the served copy changes; nothing is written."""
+    lab = dict(v.get("labels") or {})
+    for c in COLUMNS:   # the heading names (the page falls back to the column name with "-" for a dim it has no name for)
+        if c["id"] in NEW_AFTER and c["id"] not in lab:
+            lab[c["id"]] = c["label"]
+    v = dict(v, labels=lab)
+    lay = dict(v.get("layout") or {})
+    order = list(lay.get("order") or [])
+    missing = [k for k in NEW_AFTER if k not in order]
+    if not order or not missing:
+        return v
+
+    def _put(seq):
+        seq = [c for c in seq if c not in missing]
+        for k in missing:   # NEW_AFTER is in order, so a column that follows another new one finds it already placed
+            if NEW_AFTER[k] in seq:
+                i = seq.index(NEW_AFTER[k]) + 1
+                seq[i:i] = [k]
+        return seq
+
+    def _has_anchor(seq):
+        return any(NEW_AFTER[k] in seq for k in missing)
+    lay["order"] = _put(order)
+    if lay.get("groups"):
+        lay["groups"] = [dict(g, cols=_put(g.get("cols") or [])) if _has_anchor(g.get("cols") or []) else g
+                         for g in lay["groups"]]
+    if isinstance(lay.get("frozen"), dict):
+        lay["frozen"] = dict(lay["frozen"], **{k: 1 for k in missing if lay["frozen"].get(NEW_AFTER[k])})
+    out = dict(v, layout=lay)
+    if isinstance(v.get("cols"), list) and _has_anchor(v["cols"]):
+        out["cols"] = _put(v["cols"])
+    return out
 
 
 EXP.config = _with_default(EXP.config)

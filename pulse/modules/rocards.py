@@ -230,6 +230,42 @@ def _sdress_text(B):
     return {_up(s.get("ST_CD")): {"L_FE": s.get("E") or "", "L_FN": s.get("EN") or "", "L_FD": s.get("ED") or ""} for s in _rows(B, "sdress")}
 
 
+_CMV_F = ("V", "D1", "D2", "P", "M1", "X1", "M2", "X2")
+
+
+def _cmv(B, st):
+    """CM VISIT STORE (24-Dec-2026): Karma CM VISIT CHECKLIST DAY 1 / DAY 2 per store (rodash "cmv"), TD and MTD. Every active store is in
+    the budget (B = 1). TCL / MCL = 1 on the first visited store of each cluster (clusters visited; __C1 = clusters in scope)."""
+    out, seen = {}, {"TD_": set(), "MTD_": set()}
+    for s in sorted(_rows(B, "cmv"), key=lambda r: _natkey(r.get("ST_CD"))):
+        code = _up(s.get("ST_CD"))
+        f = {p[0] + "_" + k: s.get(p + k) for p in ("TD_", "MTD_") for k in _CMV_F}
+        cl = (st.get(code) or {}).get("cluster")
+        for p in ("TD_", "MTD_"):
+            if cl and _num(s.get(p + "V")) > 0 and cl not in seen[p]:
+                seen[p].add(cl)
+                f[p[0] + "_CL"] = 1
+        _add(out, code, f)
+    for code in st:
+        _add(out, code, {"B": 1})
+    return out
+
+
+def _cmv_text(B):
+    return {_up(s.get("ST_CD")): {"L_LD": str(s.get("LD") or "")[:10], "L_LE": s.get("LE") or "", "L_LN": s.get("LN") or ""} for s in _rows(B, "cmv")}
+
+
+def _cmv_cols():
+    cols = [_m("B", "ACTIVE STORES", f="B", omit=True)] + [_m(p + x, p + x, f=p + "_" + x, omit=True) for p in ("T", "M") for x in ("M1", "X1", "M2", "X2")]
+    for p, g in (("T", "TD"), ("M", "MTD")):
+        cols += [_m(p + "V", "STORES VISITED", f=p + "_V", grp=g), _m(p + "VP", "VISIT %", "pct", calc=_r(p + "V", "B"), grp=g),
+                 _m(p + "CLV", "CLUSTERS VISITED", f=p + "_CL", grp=g), _m(p + "CLN", "CLUSTERS NOT VISITED", calc="max(0, CLS - %sCLV)" % p, grp=g),
+                 _m(p + "D1", "DAY 1 CHECKLISTS", f=p + "_D1", grp=g), _m(p + "D2", "DAY 2 CHECKLISTS", f=p + "_D2", grp=g),
+                 _m(p + "P", "DAY 1 WITH DAY 2", f=p + "_P", grp=g), _m(p + "PP", "DAY 2 DONE %", "pct", calc=_r(p + "P", p + "D1"), grp=g),
+                 _m(p + "S1", "DAY 1 SCORE %", "pct", calc=_r(p + "M1", p + "X1"), grp=g), _m(p + "S2", "DAY 2 SCORE %", "pct", calc=_r(p + "M2", p + "X2"), grp=g)]
+    return [_m("CLS", "CLUSTERS", f="__C1")] + cols
+
+
 def _m(a, name, fmt="num", f=None, calc=None, grp=None, rules=None, omit=False):
     c = {"col": a, "groups": [grp] if grp else [], "name": name, "fmt": fmt}
     if f:
@@ -370,6 +406,15 @@ CARDS = {
                        "23-Nov-2026), PULSE.V_STAFF_DRESS_DAY. TD = the latest day at least 100 stores filled; MTD = the 1st of the month to TD. "
                        "Uniform BGT = 2 per staff as per hierarchy; dress available = the store's count; in uniform % = staff in uniform / present "
                        "staff. MTD sums staff-days. BGT = active stores (store-days = stores x days to TD). Store wise: who filled the TD checklist."},
+    "cmv": {"title": "CM VISIT STORE", "per_store": _cmv, "src": ("cmv",), "text": _cmv_text, "folder": "/HO/CM VISIT",
+            "text_cols": [("L_LD", "LAST VISIT (MTD)"), ("L_LE", "LAST VISIT BY E-CODE"), ("L_LN", "LAST VISIT BY NAME")],
+            "cols": _cmv_cols(),
+            "note": "Retail app Karma checklists CM VISIT CHECKLIST DAY 1 / DAY 2, filled by the cluster manager at the store visited (DAY 1, then "
+                    "DAY 2 there the next day), PULSE.V_CM_VISIT; Karma copy daily, so TD = its latest day, MTD = the 1st of the month to TD. "
+                    "Stores visited = active stores with a DAY 1 or DAY 2 checklist (the store code typed in the checklist); clusters visited = "
+                    "clusters with a store visited (CLUSTERS = clusters in scope; the cluster sheet's CM NAME is the store master's). DAY 2 DONE % = "
+                    "DAY 1 visits with their DAY 2 (same store, same e-code, within 2 days). Score % = marks given / max marks (DAY 1 out of 131, "
+                    "DAY 2 out of 175). Store wise: the store's last visit this month and who made it."},
 }
 for _c in ("BA", "AA"):
     next(x for x in CARDS["mgrsc"]["cols"] if x["col"] == _c)["dp"] = 1

@@ -53,6 +53,7 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta
 
 from .mis_dfs_rpt_explorers import TIME_COLS, TIME_LEVELS, TIME_SQL, V_CAL
+from . import mis_article_photo as art_photo
 from . import mis_ref_tables as ref_tr
 from .mis_explorer_engine import Explorer, make_reader
 from .mis_var_explorer import IST, NOW_IST
@@ -588,7 +589,7 @@ def _meta_for(kind, refresh=False):
     if ready:
         tname = (T_MJ if kind == "mj" else T_GEN).split(".")[-1]
         names, _r = _read(f"SELECT * FROM {SCH}.{tname} LIMIT 0", [])
-        cat = _catalogue([str(x).upper() for x in names] + ["AS_OF_DT", "ST_OP_DT"] + TIME_COLS + (["PIC_URL", "HV_STATUS_TR"] if kind == "gen" else []), _mon(ready), kind)
+        cat = _catalogue([str(x).upper() for x in names] + ["AS_OF_DT", "ST_OP_DT"] + TIME_COLS + (["PIC_URL", "PIC_STATUS", "HV_STATUS_TR"] if kind == "gen" else []), _mon(ready), kind)
         if kind == "gen":
             _hvst_check()
         if kind == "gen" and ref_tr.hv_ok(ref_tr.DC_MJ_GEN_CLR_TR, _read):
@@ -699,7 +700,7 @@ _NOSTORE = (" CROSS JOIN (SELECT NULL::VARCHAR AS ZONE_RETAIL, NULL::VARCHAR AS 
 # NEW_COLOR_CODE only for rows built before OLD_CLR existed. No fallback (user).
 _PCLR = "COALESCE(NULLIF(TRIM(g.OLD_CLR), ''), NULLIF(TRIM(g.NEW_COLOR_CODE), ''))"
 PIC_SQL = (f"IFF(TRY_TO_NUMBER(g.GEN_ART) IS NOT NULL AND {_PCLR} IS NOT NULL, 'https://articlemaster.v2retail.net/'"
-           f" || TO_VARCHAR(TRY_TO_NUMBER(g.GEN_ART)) || '-' || {_PCLR} || '.jpg', NULL) AS PIC_URL")
+           f" || TO_VARCHAR(TRY_TO_NUMBER(g.GEN_ART)) || '-' || REPLACE({_PCLR}, ' ', CHR(37) || '20') || '.jpg', NULL) AS PIC_URL")
 
 
 # ══ H/V STATUS (TR) (22-Dec-2026, Nikhil: "I hope H/V status column is there, store and DC"): TR_NOW__HV_STATUS of DFS's
@@ -788,7 +789,9 @@ def _hvst_sql(ready):
 def _source_gen(ready):
     term, joins = hv_tr_sql()
     hs_sel, hs_join = _hvst_sql(ready)
-    return _source(T_GEN, f", {PIC_SQL}, {term}{hs_sel}", joins + hs_join)(ready)
+    # 23-Dec-2026: PIC_STATUS (GREEN / YELLOW / RED) - what the photo popup shows, by the row's own old code (as PIC_URL)
+    ps_sel, ps_join = art_photo.status_sql("TO_VARCHAR(TRY_TO_NUMBER(g.GEN_ART))", f"COALESCE(NULLIF(TRIM(g.NEW_COLOR_CODE), ''), {_PCLR})", _PCLR)
+    return _source(T_GEN, f", {PIC_SQL}, {ps_sel}, {term}{hs_sel}", joins + hs_join + ps_join)(ready)
 
 
 def _source(table, extra="", joins=""):
@@ -799,7 +802,7 @@ def _source(table, extra="", joins=""):
 DIMS_MJ = [("SEG", "SEG"), ("DIV", "DIV"), ("SUB_DIV", "SUB-DIV"), ("MAJ_CAT", "MAJ"), ("HV_STATUS", "H-V-STATUS"), ("SSN", "SSN")]
 DIMS_GEN = DIMS_MJ[:4] + [("GEN_ART", "GEN-ART"), ("GEN_ART_DESC", "GEN-ART-DESC"), ("NEW_COLOR_CODE", "NEW-COLOR-CODE"), ("MRP", "MRP"),
                           ("REG_SEG", "RNG-SEG"), ("MERGE_VENDOR_NAME", "MERGE-VEND-NAME"), ("HV_STATUS", "H-V-STATUS"), ("SSN", "SSN"),
-                          ("PIC_URL", "PIC-URL"), ("HV_STATUS_TR", "TR-H/V-STATUS"), ("ALC_ART_TYPE", "ART_TYPE_FINAL")]
+                          ("PIC_URL", "PIC-URL"), ("PIC_STATUS", "PIC STATUS"), ("HV_STATUS_TR", "TR-H/V-STATUS"), ("ALC_ART_TYPE", "ART_TYPE_FINAL")]
 SRC_LABEL = "Display / Sales Gap + ST-ARTICLE (+ Day Trend) + DC stock snapshot (AKS_SILVER.SLV_DC_STOCK_LOC_SNAP)"
 
 DC_MJ = Explorer(
@@ -984,3 +987,16 @@ def dc_gen_pic_colours(gen: str = "", ctx: _Ctx = _Dep(_req("mis.view"))):
                      " GROUP BY 1, 2 ORDER BY 4 DESC, 1, 2", [g])
     return {"gen": g, "base": "https://articlemaster.v2retail.net/",
             "colours": [{"old": r[0] or None, "new": r[1] or None, "name": r[2]} for r in rows]}
+
+
+# 23-Dec-2026: the photo links' colours for rows the nightly photo status has not reached yet (pulse/modules/mis_article_photo.py)
+class _PicReq(_BM):
+    items: list[list[str]] = []
+
+
+@DC_GEN.router.post("/pic-status")
+def dc_gen_pic_status(req: _PicReq, ctx: _Ctx = _Dep(_req("mis.view"))):
+    items = [(x[0].strip(), x[1].strip()[:60], (x[2].strip()[:60] if len(x) == 3 else "") or None) for x in req.items if len(x) in (2, 3)]
+    if len(items) != len(req.items) or len(items) > art_photo.PIC_MAX or any(not re.fullmatch(r"[0-9]{1,20}", g) or not c for g, c, _o in items):
+        raise _HE(400, f"Up to {art_photo.PIC_MAX} pairs of generic article number and colour code are needed.")
+    return {"states": art_photo.pic_states(items) if items else []}

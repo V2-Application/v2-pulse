@@ -26,14 +26,15 @@ import time
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
 from ..iam.context import Ctx
 from ..web import require
 from .mis_var_explorer import IST, NOW_IST, ExportReq, _cached, _num
 from . import mis_ref_tables as ref_tr
-from .mis_xl_format import ColumnXL, _xl_style, clean_formats
+from . import mis_xl_big as xl_big
+from .mis_xl_format import ColumnXL, _num as _xl_num, _xl_style, clean_formats
 
 VIEW, EXPORT, ADMIN = "mis.view", "mis.export", "mis.admin"
 # 18-Nov-2026: every Explorer made, in order (the MIS Preset Library - mis_preset_library.py - reads all their presets)
@@ -625,7 +626,7 @@ def _tree_xlsx(req, formats):
         vals = r.get("values") or {}
         for j, c in enumerate(cols[1:], start=1):
             k = c.get("key")
-            x = xl.value(k, vals.get(k))
+            x = xl.value(k, vals.get(k), depth == 0 or bool(r.get("nz")))   # nz: the page leaves this row's empty figures empty
             ex_st = xl.row_style(rk, k) if rk else None
             f = xl.cell_format(k, bold=depth == 0, extra=ex_st) if ex_st else cf[k][1 if depth == 0 else 0]
             if x is None:
@@ -671,31 +672,34 @@ _SA_TOK = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|[A-Za-z_][A-Za-z0-9_$]
 _SA_ALIAS = re.compile(r"\bXA_[0-9A-F]{10}\b")
 
 
-def psum_sql(expr, parts):
+def psum_sql(expr, parts, fn="PSUM("):
     """14-Dec-2026 (V64150, DIV / SSN space vs sale contribution: "CONT%" = a row's share of its parent row): PSUM(x) in a
     column's SQL is the PARENT row's SUM(x), so SUM(x) / NULLIF(PSUM(x), 0) is the share of the parent. It is rewritten per
     query as the window SUM(SUM(x)) OVER (PARTITION BY <the parent's keys>): the tree's nodes query partitions by GROUPING()
     (children vs the node's own total), the rollup's level d by its first d-1 keys, everything else (detail rows, totals,
-    the grand total) over the whole query (OVER ()). parts: a list of SQL expressions, a single one, or None."""
-    if "PSUM(" not in (expr or "").upper():
+    the grand total) over the whole query (OVER ()). parts: a list of SQL expressions, a single one, or None.
+    28-Dec-2026: GPSUM(x) = the same within a smaller whole on the detail rows (Explorer._psum_row); everywhere else it is PSUM."""
+    if fn == "PSUM(":
+        expr = re.sub(r"\bGPSUM\(", "PSUM(", expr or "", flags=re.I) if expr else expr
+    if fn not in (expr or "").upper():
         return expr
     if isinstance(parts, str):
         parts = [parts]
     over = f"OVER (PARTITION BY {', '.join(parts)})" if parts else "OVER ()"
     out, i, up = [], 0, expr.upper()
     while True:
-        j = up.find("PSUM(", i)
+        j = up.find(fn, i)
         while j > 0 and (up[j - 1].isalnum() or up[j - 1] == "_"):
-            j = up.find("PSUM(", j + 1)
+            j = up.find(fn, j + 1)
         if j < 0:
             out.append(expr[i:])
             return "".join(out)
-        k, depth = j + 5, 1
+        k, depth = j + len(fn), 1
         while k < len(expr) and depth:
             depth += {"(": 1, ")": -1}.get(expr[k], 0)
             k += 1
         out.append(expr[i:j])
-        out.append(f"SUM(SUM({expr[j + 5:k - 1]})) {over}")
+        out.append(f"SUM(SUM({expr[j + len(fn):k - 1]})) {over}")
         i = k
 
 
@@ -873,6 +877,10 @@ def _link_extras(s):
 
 
 class Explorer:
+    # 23-Dec-2026 (MRST - BGT VS AUTO / MODEL < 70% / > 130%): column filters every request of this explorer carries, on top of
+    # the user's ([{col, op, v1}], as RowsReq.col_filters) - rows, totals' SUB TOTAL, filter lists, export, tree and rollup.
+    # Its columns must be in the rows' keys (an explorer that sets it makes sure, e.g. by always computing them)
+    force_cf = ()
     """One explorer: a spec plus the routes. Keyword arguments:
       key           cache-key prefix ("stmj")
       prefix        API prefix ("/api/v1/mis/stmj-explorer")
@@ -921,6 +929,9 @@ class Explorer:
         # CFG EDITORS (17-Dec-2026): employee codes that alone may save this report's view for everyone (columns, hidden
         # columns, layout, names, formats, calculated columns); None = any MIS admin
         self.cfg_editors = None
+        # 24-Dec-2026, opt-in: row_source(ready) = a lighter FROM for ungrouped rows; par_count = page and row count side by side
+        self.row_source, self.par_count = None, False
+        self.data_from = None   # 24-Dec-2026, opt-in: () -> where the last read came from (page footer)
         # LINKED COLUMNS (23-Nov-2026): every route reads meta_fn, so wrapping it once gives them all the same catalogue
         # (the spec's own + the linked sources' families); _meta_raw is the spec's catalogue alone - what a SOURCE serves
         self._meta_raw = meta
@@ -1140,6 +1151,18 @@ class Explorer:
     def _rowify(term):
         """A column's group expression for ONE row: SUM(x) / MAX(x) / MIN(x) -> x, COUNT(x) -> 1 when x is there.
         The catalogue only builds expressions out of these, so on a single row each gives the row's own value."""
+        # 24-Dec-2026: IFF(COUNT(*) = 1, MAX(x), <group formula>) is x on one row; dropping the formula also drops the columns
+        # only it reads (the area join of the PSF totals)
+        one = re.match(r'IFF\(COUNT\(\*\) = 1, MAX\((\w+)\), ', term)
+        if one:
+            depth, end = 0, -1
+            for i, ch in enumerate(term):
+                depth += (ch == "(") - (ch == ")")
+                if ch == ")" and depth == 0:
+                    end = i
+                    break
+            if re.fullmatch(r' AS "[^"]+"', term[end + 1:]):
+                return one.group(1) + term[end + 1:]
         t = re.sub(r"\bCOUNT\(DISTINCT (?:[^()]|\([^()]*\))*\)", "1", term)   # 16-Nov-2026: one nested ( ) allowed
         t = re.sub(r"\b(SUM|MAX|MIN|AVG)\(DISTINCT ", "(", t)   # 16-Nov-2026: the PO plan's distinct-key totals
         t = re.sub(r"\bCOUNT\((\w+)\)", r"IFF(\1 IS NULL, 0, 1)", t)
@@ -1147,12 +1170,14 @@ class Explorer:
         # 27-Nov-2026: AVG too (T&A GRC ageing columns: TOTAL / SUB TOTAL = the average; one row = its own value)
         return re.sub(r"\b(SUM|MAX|MIN|AVG)\(", "(", t)
 
-    def src_for(self, m, keys=None):
+    def src_for(self, m, keys=None, flat=False):
         """The FROM for a query showing `keys` (column ids) - the spec's source(ready[, keys]); with linked columns
         among the keys (23-Nov-2026), that FROM joined to their link tables (see _link_from)."""
         keys = list(keys or [])
         own = [k for k in keys if not str(k).startswith("K__")]
         base = self.source(m["ready"], own) if self._src_keys else self.source(m["ready"])
+        if flat and self.row_source:   # opt-in: rows as they are need less than totals do
+            base = self.row_source(m["ready"])
         lk = [k for k in keys if str(k).startswith("K__")]
         if lk and self.link_keys:
             base = self._link_from(m, base, lk)
@@ -1222,6 +1247,11 @@ class Explorer:
                 out.append(k)
         return out
 
+    def _psum_row(self, t, grain):
+        """PSUM of a detail row = within the psum_rows columns; GPSUM (28-Dec-2026, opt-in) = within the psum_inner ones."""
+        t = psum_sql(t, [c for c in getattr(self, "psum_inner", None) or self.psum_rows if c in grain], "GPSUM(")
+        return psum_sql(t, [c for c in self.psum_rows if c in grain])
+
     def _rows_sql(self, req, m):
         cat = m["cat"]
         dims = self.detail_dims(cat)
@@ -1242,6 +1272,8 @@ class Explorer:
                 dims += [(c, lb) for c, lb in self.level_extras.get(k, []) if c in cat["cols"] and c not in [x[0] for x in dims]]
             dims = [d for d in self.lead_dims if d[0] in cat["cols"] and d[0] not in grain] + dims
             dsel = ", ".join(grain + [f"MAX({c}) AS {c}" for c, _l in dims if c not in grain])
+            if getattr(self, "psum_gby", False):   # 28-Dec-2026, opt-in (ST-GRID-REPORT): PSUM within the psum_rows columns grouped by
+                sel = [self._psum_row(t, grain) for t in self._measure_sql(cat, getattr(req, "cols", None), raw=True)[0]]
             sel = ref_tr.one_key(sel, m, grain)
             if self.weigh:
                 inner = f"SELECT {dsel}, {', '.join(self._wsel(sel))} FROM {self._wsrc(m, keys, grain, where)} GROUP BY {', '.join(grain)}"
@@ -1249,21 +1281,22 @@ class Explorer:
                 inner = f"SELECT {dsel}, {', '.join(sel)} FROM {self.src_for(m, keys)}{where} GROUP BY {', '.join(grain)}"
         elif self.unique_grain:
             dsel = ", ".join(grain + [c for c, _l in dims if c not in grain])
-            inner = f"SELECT {dsel}, {', '.join(self._rowify(t) for t in sel)} FROM {self.src_for(m, keys)}{where}"
+            inner = f"SELECT {dsel}, {', '.join(self._rowify(t) for t in sel)} FROM {self.src_for(m, keys, flat=True)}{where}"
         else:
             dsel = ", ".join(grain + [f"MAX({c}) AS {c}" for c, _l in dims if c not in grain])
             # a flat row shows one maj-cat (MAX when its grain has none): a maj-cat figure is that one's
             sel = ref_tr.one_key(sel, m, grain, [c for c, _l in dims])
             pr = [c for c in (getattr(self, "psum_rows", None) or []) if c in grain]
             if pr:   # PSUM on the flat rows: the share within these grain columns (e.g. the store), not the whole report
-                sel = [psum_sql(t, pr) for t in self._measure_sql(cat, getattr(req, "cols", None), raw=True)[0]]
+                sel = [self._psum_row(t, grain) for t in self._measure_sql(cat, getattr(req, "cols", None), raw=True)[0]]
                 sel = ref_tr.one_key(sel, m, grain, [c for c, _l in dims])
             inner = f"SELECT {dsel}, {', '.join(sel)} FROM {self.src_for(m, keys)}{where} GROUP BY {', '.join(grain)}"
         calc = _calc_terms(getattr(req, "calcs", None), keys)
         if calc:
             inner = f"SELECT *, {', '.join(q + ' AS ' + chr(34) + cid + chr(34) for cid, q in calc)} FROM ({inner})"
             keys = keys + [cid for cid, _q in calc]
-        hconds, hparams = _col_conds(req.col_filters, keys, [c for c, _l in dims] + sorted(self._tkeys(cat) & set(keys)))
+        hconds, hparams = _col_conds(list(req.col_filters or []) + list(self.force_cf), keys,
+                                     [c for c, _l in dims] + sorted(self._tkeys(cat) & set(keys)))
         outer_where = (" WHERE " + " AND ".join(hconds)) if hconds else ""
         dim_cols = [c for c, _l in dims]
         sort = req.sort if req.sort in keys or req.sort in dim_cols else self._first_sort(keys, grain[0])
@@ -1742,7 +1775,7 @@ class Explorer:
             sel = [psum_sql(t, f"GROUPING({kexpr})") for t in sel]   # share of the parent: the children's own total
             lexpr = f"ANY_VALUE({lab_col})" if lab_col else "NULL"
             sort = req.sort if req.sort in keys or req.sort == "label" else ex._first_sort(keys, "label")
-            hconds, hparams = _col_conds(req.col_filters, keys, ex._tkeys(m["cat"]) & set(keys))
+            hconds, hparams = _col_conds(list(req.col_filters or []) + list(ex.force_cf), keys, ex._tkeys(m["cat"]) & set(keys))
             having = f" WHERE G = 1 OR ({' AND '.join(hconds)})" if hconds else ""
             params = params + hparams
             order = (f"K {'DESC' if req.desc else 'ASC'}" if sort == "label"
@@ -1759,6 +1792,7 @@ class Explorer:
             def run():
                 t0 = time.time()
                 names, rows = ex.read(sql, params)
+                src_by = ex.data_from() if ex.data_from else None
                 recs = [dict(zip(names, x)) for x in rows]
                 total = next((x for x in recs if x["G"] == 1), None)
                 kids = [x for x in recs if x["G"] == 0]
@@ -1771,7 +1805,7 @@ class Explorer:
                         out["lead"] = {c: x.get("LD_" + c) for c in lead}
                     return out
                 return {"level": req.level, "total": pack(total)["values"] if total else None, "rows": [pack(x) for x in kids],
-                        "more": more, "offset": offset, "ms": int((time.time() - t0) * 1000)}
+                        "more": more, "offset": offset, "ms": int((time.time() - t0) * 1000), "from": src_by}
             out = dict(_cached(ck, run))
             out["asOf"] = m["ready"]["as_of"]
             return out
@@ -1793,7 +1827,7 @@ class Explorer:
             lx = [f"ANY_VALUE({ex.levels[k][2]})" if ex.levels[k][2] else "NULL" for k in levels]
             lead = [c for c, _l in ex.lead_dims if c in m["cat"]["cols"]]
             n = len(levels)
-            hconds, hparams = _col_conds(req.col_filters, keys, ex._tkeys(m["cat"]) & set(keys))
+            hconds, hparams = _col_conds(list(req.col_filters or []) + list(ex.force_cf), keys, ex._tkeys(m["cat"]) & set(keys))
             src = ex.src_for(m, keys)
             csel = "".join(f', {q} AS "{cid}"' for cid, q in calc)
             # one plain GROUP BY per level + one for the grand total, run side by side (13-Nov-2026: GROUPING SETS
@@ -1890,10 +1924,18 @@ class Explorer:
 
             def run():
                 t0 = time.time()
-                names, rs = ex.read(sql, params)
+                fc = None
+                if flat and ex.par_count:
+                    from concurrent.futures import ThreadPoolExecutor
+                    with ThreadPoolExecutor(max_workers=1) as tp:
+                        fc = tp.submit(ex.read, csql, params)
+                        names, rs = ex.read(sql, params)
+                else:
+                    names, rs = ex.read(sql, params)
+                src_by = ex.data_from() if ex.data_from else None
                 recs = [dict(zip(names, x)) for x in rs]
                 if flat:
-                    cn, cr = ex.read(csql, params)
+                    cn, cr = fc.result() if fc else ex.read(csql, params)
                     agg = dict(zip(cn, cr[0])) if cr else {}
                     total = int(agg.get("_N") or 0)
                     for x in recs:
@@ -1906,7 +1948,7 @@ class Explorer:
                 return {"dims": [{"k": c, "l": lab} for c, lab in dims], "total": total, "page": page, "limit": limit,
                         "rows": [{"d": {c: x.get(c) for c, _l in dims}, "v": {k: _num(x.get(k)) for k in keys}} for x in recs],
                         "tiles": {k: _num(recs[0].get("_" + k)) for k in ex.tile_sql if k in keys} if recs else None,
-                        "ms": int((time.time() - t0) * 1000)}
+                        "ms": int((time.time() - t0) * 1000), "from": src_by}
             out = dict(_cached(ck, run))
             out["asOf"] = m["ready"]["as_of"]
             return out
@@ -1919,6 +1961,8 @@ class Explorer:
             m = ex._ready()
             cat = m["cat"]
             sel, keys = ex._measure_sql(cat, req.cols)
+            # 28-Dec-2026, opt-in "total_sql" of a column: its SQL on TOTAL / SUB TOTAL (ST-GRID-REPORT's CONTB%: 100% for each SEG)
+            sel = [f'{cat["byId"][k]["total_sql"]} AS "{k}"' if cat["byId"].get(k, {}).get("total_sql") else t for t, k in zip(sel, keys)]
             calc = _calc_terms(req.calcs, keys)
             src = ex.src_for(m, keys)
 
@@ -1934,16 +1978,24 @@ class Explorer:
             # Sales Gap, DC Maj-cat / Generic) keep ~10 built days; a TOTAL over "every row" added every kept day, so with two
             # days built it was twice the SUB TOTAL. TOTAL = the whole report for the chosen time; SUB TOTAL = what the other
             # slicers and column filters leave.
-            g_filt = {k: v for k, v in (req.filters or {}).items() if k in _TIME_KEYS and v}
+            # 28-Dec-2026, opt-in total_keys: slicers TOTAL keeps as well (ST-GRID-REPORT: GRID - each grid is the whole sale again)
+            g_filt = {k: v for k, v in (req.filters or {}).items() if (k in _TIME_KEYS or k in getattr(ex, "total_keys", ())) and v}
             g_conds, g_params = ex._where([], g_filt)
             s_conds, s_params = ex._where([], dict(req.filters or {}))
             _dims, _k, inner, ow, _order, rparams = ex._rows_sql(req, m)
             if ow:   # column filters: the rows the grid shows, by their grain (or the Group by levels)
                 gb = ex._group_by(req, cat)
                 gcols = [ex.levels[k][1] for k in gb] if gb else [g for g in ex.grain if g in cat["cols"]]
-                tup = ", ".join(gcols)
-                s_conds = s_conds + [f"({tup}) IN (SELECT {tup} FROM ({inner}){ow})"]
-                s_params = s_params + list(rparams)
+                # 23-Dec-2026 (row_filters: the added Snowflake tables, whose "grain" is just their first 4 columns): a filter on
+                # CLR / PIC URL kept every row of the matching store x division in SUB TOTAL - now the filters go on the rows
+                if getattr(ex, "row_filters", False) and not gb and all(str(f.get("col")) in cat["cols"] for f in req.col_filters or []):
+                    dcs = [c for c, _l in _dims]
+                    hc, hp = _col_conds(req.col_filters, [c for c in cat["cols"] if c not in dcs], dcs)
+                    s_conds, s_params = s_conds + hc, s_params + list(hp)
+                else:
+                    tup = ", ".join(gcols)
+                    s_conds = s_conds + [f"({tup}) IN (SELECT {tup} FROM ({inner}){ow})"]
+                    s_params = s_params + list(rparams)
             same = not ow and not any(v for k, v in (req.filters or {}).items() if k not in g_filt)
             ck = ex._ck("t", m, keys, req.model_dump())
             sids = _calc_sum_ids(req.calcs, calc)
@@ -2036,8 +2088,12 @@ class Explorer:
                 cur = conn.cursor()
                 cur.execute(f"SELECT COUNT(*) FROM ({inner}){ow}", params)
                 n = cur.fetchone()[0]
-                if n > 1_000_000:
-                    raise HTTPException(422, f"{n:,} rows - add a slicer or a column filter first (Excel holds about 10 lakh).")
+                # 29-Dec-2026 (Nikhil: "excel max limit"): over 10 lakh rows = several sheets, written by mis_xl_big
+                big = n > xl_big.SHEET_ROWS
+                if n > (xl_big.SHEET_ROWS if req.xl else xl_big.MAX_ROWS):
+                    raise HTTPException(422, f"{n:,} rows - add a slicer or a column filter first (this download holds up to {'10' if req.xl else '50'} lakh).")
+                if big and xl_big.busy():
+                    raise HTTPException(409, "Another download of over 10 lakh rows is being made - try again in a few minutes, or add a slicer.")
                 cur.execute(f"SELECT * FROM ({inner}){ow} ORDER BY {order}", params)
                 names = [d[0] for d in cur.description]
                 buf = io.BytesIO()
@@ -2077,12 +2133,24 @@ class Explorer:
                     xl.num_format = lambda k, _x=xl, _nf0=_nf0: ("General" if _x.kinds.get(k) in ("v", "q", "x", "d") and not (_x.f(k).get("num") or {}).get("dec") else _nf0(k))
                     xl.label = lambda k, label: label
                     ws.set_default_row(11.25)
+                # empty figures that stay empty: those over several grids (ST-GRID / DC-GRID, see total_keys), and those an average or a
+                # smallest / largest value is worked out from in the TOTAL rows below
+                gb_ = ex._group_by(req, m["cat"])
+                over = gb_ and any(k not in gb_ and len((req.filters or {}).get(k) or []) != 1 for k in getattr(ex, "total_keys", ()))
+                xl.keep = {fid[j] for j, c in enumerate(seq) if over or (xo.get("totals") and re.match(
+                    r"\s*(AVG|MAX|MIN)\(", str((m["cat"]["byId"].get(c["key"]) or {}).get("sql") or "")))}
                 cfmt = [xl.cell_format(fid[j]) or (xl._fmt({}) if xo.get("excel") else None) for j in range(len(seq))]
                 # a row's own key (as the page builds it) for the admin's cell / row formats
                 grain_i = [idx[g] for g in ex.grain if g in idx]
                 rk_pre = "D:" + (str(ex._pick_value(req.filters)) + "|" if ex.pick else "")
                 cells_on = xl.has_cells() and len(grain_i) > 0
                 hfmt = [xl.head_format(fid[j]) for j in range(len(seq))]
+                # 29-Dec-2026 (T&A GRC, user: "a yellow column after PO RAISED DEL AGING ... in the download excel also"): a blank
+                # column with a fill (page's P.xlDivider = the grid's yellow dividers) is written filled, heading and rows
+                for j, c in enumerate(seq):
+                    if c["kind"] == "b" and _hex.match(str(c.get("fill") or "")):
+                        cfmt[j] = wb.add_format({"font_name": "Calibri", "font_size": 8, "bg_color": c["fill"], "border": 1})
+                        hfmt[j] = wb.add_format({"font_name": "Calibri", "font_size": 8, "bg_color": c["fill"], "border": 1})
                 lab = [xl.label(fid[j], c.get("label") or c["key"]) for j, c in enumerate(seq)]
                 # OUTLINE + WIDTHS first (constant-memory mode writes <cols> before any row): the page sends each
                 # column's width (px), outline level and whether this viewer had its group folded
@@ -2129,6 +2197,7 @@ class Explorer:
                     ws.write(depth + top, j, lab[j], hfmt[j])
                 two = depth > 0
                 first = rr = depth + top + 1
+                n_sheets, per = xl_big.sheets(n, len(seq)) if big else (1, 0)
                 # 27-Nov-2026 (xl opt-in, T&A GRC): quantity columns in the page's unit (000) and the screen's 2 decimals;
                 # dates as real Excel dates DD-MM-YYYY
                 from datetime import date as _date
@@ -2194,7 +2263,16 @@ class Explorer:
                     ws.autofilter(first, 0, first + max(n, 1), len(seq) - 1)
                     first += 1
                     rr = first
-                while True:
+                if big:   # the sample row and the other sheets, filled by xl_big.stream (formats of single cells / rows are left out)
+                    for j, c in enumerate(seq):
+                        if c["kind"] == "d":
+                            ws.write_string(rr, j, "x", cfmt[j])
+                        elif c["kind"] == "m":
+                            ws.write_number(rr, j, 1, cfmt[j])
+                    for i in range(1, n_sheets):
+                        wb.add_worksheet(f"{ex.file_stem.replace('_', '-')} detail"[:28] + f" {i + 1}")
+                    rr += per
+                while not big:
                     chunk = cur.fetchmany(20000)
                     if not chunk:
                         break
@@ -2202,7 +2280,7 @@ class Explorer:
                         rk = (rk_pre + "|".join("" if row[i] is None else str(row[i]) for i in grain_i)) if cells_on else None
                         for j, c in enumerate(seq):
                             if c["kind"] == "b":
-                                if xo.get("excel"):
+                                if xo.get("excel") or c.get("fill"):
                                     ws.write_blank(rr, j, None, cfmt[j])
                                 continue   # a blank column: its heading only
                             v = row[idx[c["key"]]]
@@ -2244,9 +2322,17 @@ class Explorer:
                 fz = xo.get("freeze")
                 ws.freeze_panes(first, int(fz) if isinstance(fz, int) and 0 <= fz < len(seq) else (sum(1 for c in seq if c["kind"] == "d") and 1))
                 wb.close()
+                name = "%s_DETAIL_%s.xlsx" % (ex.file_stem, datetime.now(IST).strftime("%Y%m%d_%H%M"))
+                if big:
+                    cols_ = [(idx[c["key"]], j, None if c["kind"] == "d" else xl.factor(fid[j]), xl.blank(fid[j]))
+                             for j, c in enumerate(seq) if c["kind"] != "b"]
+                    out = xl_big.stream(buf, cur.fetch_arrow_batches(), cols_, first + 1, per, _xl_num, conn.close)
+                    conn = None   # closed when the last row is sent
+                    return StreamingResponse(out, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                             headers={"Content-Disposition": f'attachment; filename="{name}"'})
             finally:
-                conn.close()
-            name = "%s_DETAIL_%s.xlsx" % (ex.file_stem, datetime.now(IST).strftime("%Y%m%d_%H%M"))
+                if conn is not None:
+                    conn.close()
             return Response(buf.getvalue(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                             headers={"Content-Disposition": f'attachment; filename="{name}"'})
 

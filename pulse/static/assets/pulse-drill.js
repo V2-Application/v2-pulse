@@ -11,7 +11,7 @@
        "rowDims": ["row_no"],                               // optional: which clicked-row fields filter the detail
        "filters": [{"dim": "x", "op": "in", "values": ["A"]}],   // optional: extra fixed filters
        "sort": {"by": "hu_val", "dir": "desc"},             // optional; the user can also click a heading
-       "limit": 5000                                        // optional, 1..5000 (server maximum)
+       "limit": 5000                                        // optional, 1..5000; reports in NO_LIMIT below load every line (dr8)
      }
 
    - Click: the filters are the ones the table itself last used (page filters, slicers, report filters, cross-filter)
@@ -26,6 +26,8 @@
      Esc / x / click outside to close. Clicks on the table's own buttons, inputs and links are left alone, as is
      a row click while text is being selected. The table's own row click (cross-filter) is replaced on drill tables.
    Plain tables only (the Total row and "Rows by" tree tables are skipped). Designer (/edit) is left alone.
+   dr4 (24-Dec-2026): "Download Excel" on the card details panels of LORRY RUNNING KM and FLEET - Vehicle Online Paper Master
+   (PANEL_DL, at the end).
    Loaded from index.html: <script defer src="/assets/pulse-drill.js?v=20261203dr1"></script>. Undo: remove the tag.
 
    dr2 (16-Dec-2026): CLICK A NUMBER IN A "ROWS BY" TREE TABLE -> POP-UP OF THE LINES BEHIND IT (request: Sourcing >
@@ -46,6 +48,11 @@
   window.__pulseDrill = true;
 
   var MAX = 5000;
+  // dr8 (29-Dec-2026, request: Anupam): reports whose pop-ups load every line, whatever "limit" the drill block has saved.
+  // FULL_MAX = TABLE_MAX_ROWS of /bi/query (modules/bi.py). Largest list on 29-Dec: DK04 INTRANSIT, 63,585 lines.
+  var FULL_MAX = 100000;
+  var NO_LIMIT = { "05fa15fe-8cd7-4ee0-a1b8-50304c088719": 1 };      // Inventory Summary
+  var CHUNK = 3000;                       // table rows drawn at a time; the rest are added while scrolling
   var cache = {};                         // request body -> {t, data}
   var CACHE_MS = 60000;
 
@@ -62,6 +69,30 @@
       }
     }
   };
+
+  // dr3 (23-Dec-2026, Pinku, LAST PUNCH VS. SEPERATION HIGH AGEING GAP REPORT): built-in ROW drills, report id -> visual id ->
+  // drill block, used when the visual has no "drill" of its own. Two more keys:
+  //   "rowDetail": {key, dims, measures, title, labels} - a row of the pop-up opens a detail card of that record (all the
+  //                listed fields, fetched with "<key> in [value]"), with "Back to the list".
+  //   "detailOnly": true (+ key / dims / measures / title / labels on the block itself) - the table row opens the detail
+  //                card straight away (a table that already has one row per record).
+  var SEP_ALL = ["emp", "emp_nm", "desgn", "dept", "sub_dept", "loc", "loc_nm", "loc_type", "old_new", "sep_date", "lpunch", "bucket"];
+  var SEP_DETAIL = { key: "emp", title: "{emp_nm} ({emp})", dims: SEP_ALL, measures: ["max_age"], labels: { max_age: "AGEING (DAYS)" } };
+  var ROW_DRILL = {
+    // HR > ATTENDANCE: LAST PUNCH VS. SEPERATION HIGH AGEING GAP REPORT - Dashboard (dataset hr_sep_ageing_gap)
+    "1694b645-bed4-49d7-bb24-f3f30f388ac7": {
+      // Summary > DEPT. / SUB.-DEPT. wise: a row -> its employees -> an employee -> the detail card
+      "v10": { title: "Employees separated late - {dept} › {sub_dept}", dims: ["emp", "emp_nm", "desgn", "loc", "loc_nm", "sep_date", "lpunch", "bucket"],
+               measures: ["max_age"], sort: { by: "max_age", dir: "desc" }, rowDetail: SEP_DETAIL },
+      // Employee wise: a row is one employee -> the detail card
+      "v11": Object.assign({ detailOnly: true }, SEP_DETAIL)
+    }
+  };
+  function drillOf(v) {
+    if (v && v.drill) return v.drill;
+    var r = ROW_DRILL[reportId()];
+    return (r && v && r[v.id]) || null;
+  }
 
   function onReport() { return /^\/reports\/dynamic\/[^\/]+\/?$/.test(location.pathname); }
   function reportId() { var m = /^\/reports\/dynamic\/([^\/]+)\/?$/.exec(location.pathname); return m ? m[1] : ""; }
@@ -81,13 +112,16 @@
       if (!res && p.res && p.res.columns && p.res.rows) { res = p.res; tbl = p.tbl || null; }
       if (p.v && p.ds && Array.isArray(p.filters)) { vis = p; break; }
     }
-    if (!res || !vis || !vis.v || vis.v.type !== "table" || !vis.v.drill) return null;
-    return { key: key, res: res, tbl: tbl, v: vis.v, ds: vis.ds, filters: vis.filters };
+    if (!res || !vis || !vis.v || vis.v.type !== "table") return null;
+    var dr = drillOf(vis.v);
+    if (!dr) return null;
+    var v = dr === vis.v.drill ? vis.v : Object.assign({}, vis.v, { drill: dr });
+    return { key: key, res: res, tbl: tbl, v: v, ds: vis.ds, filters: vis.filters };
   }
   function txt(el) { return (el.textContent || "").replace(/\s+/g, " ").trim(); }
   function same(v, cell) {
     if (v === null || v === undefined || v === "") return cell === "" || cell === "—" || cell === "-";
-    var s = String(v).trim();
+    var s = String(v).replace(/\s+/g, " ").trim();              // dr3: the cell text has its spaces collapsed ("DEEPAK  KUMAR")
     return s === cell || /^\d{4}-\d{2}-\d{2}/.test(s);          // dates are shown formatted
   }
   function rowFits(c, row, cells) {
@@ -106,7 +140,7 @@
       if (cols[k].kind !== "dim" || hidden.indexOf(cols[k].key) >= 0) continue;
       var v = row[k];
       if (v === null || v === undefined || v === "" || /^\d{4}-\d{2}-\d{2}/.test(String(v))) continue;
-      if (cells.indexOf(String(v).trim()) < 0) return false;
+      if (cells.indexOf(String(v).replace(/\s+/g, " ").trim()) < 0) return false;
     }
     return true;
   }
@@ -205,6 +239,9 @@
     ".pdr-bd th{position:sticky;top:0;z-index:1;cursor:pointer;white-space:nowrap;background:var(--surface-2,#f3f4f6)}" +
     ".pdr-bd td.num,.pdr-bd th.num{text-align:right}.pdr-bd tr.pdr-tot td{font-weight:600;position:sticky;bottom:0;background:var(--surface-2,#f3f4f6)}" +
     ".pdr-msg{padding:18px;font-size:13px}.pdr-err{color:var(--bad,#b91c1c)}" +
+    ".pdr-card{display:grid;grid-template-columns:max-content 1fr;gap:7px 22px;padding:14px 18px;margin:0;font-size:13px;border-bottom:1px solid var(--border,#e5e7eb)}" +
+    ".pdr-card dt{font-weight:600;color:var(--muted,#6b7280);white-space:nowrap}.pdr-card dd{margin:0}" +
+    ".pdr-back{padding:10px 14px 0;margin:0}.pdr-back button{font-size:12px;padding:3px 10px;border:1px solid var(--border,#d1d5db);border-radius:6px;background:transparent;color:inherit;cursor:pointer}" +
     "tr[data-pdr]{cursor:pointer}tr[data-pdr]:hover td{background:rgba(29,78,216,.07)}" +
     "td[data-pdr]{cursor:pointer;color:var(--brand,#1d4ed8);text-decoration:underline dotted}td[data-pdr]:hover{background:rgba(29,78,216,.1)}";
   document.head.appendChild(css);
@@ -244,7 +281,7 @@
       filters.push({ dim: k, op: "in", values: [v] });
     });
     (dr.filters || []).forEach(function (f) { if (f && dimsDef[f.dim]) filters.push(f); });
-    var limit = Math.max(1, Math.min(MAX, Number(dr.limit) || MAX));
+    var limit = NO_LIMIT[reportId()] ? FULL_MAX : Math.max(1, Math.min(MAX, Number(dr.limit) || MAX));
     var body = { dataset: ds.code, dims: qDims, measures: qMeas, filters: filters, limit: limit };
     if (dr.sort && dr.sort.by) body.sort = { by: dr.sort.by, dir: dr.sort.dir === "asc" ? "asc" : "desc" };
 
@@ -273,6 +310,40 @@
     bk.querySelector(".pdr-x").addEventListener("click", close);
     document.addEventListener("keydown", onKey, true);
 
+    // dr3: the detail card of one record (rowDetail of a pop-up row, or the clicked table row itself with detailOnly)
+    function detail(val, back) {
+      var rd = dr.detailOnly ? dr : dr.rowDetail, lab = rd.labels || {};
+      var dd = (rd.dims || []).filter(function (k) { return dimsDef[k]; }), mm = (rd.measures || []).filter(function (k) { return measDef[k]; });
+      find.style.display = "none"; xl.style.display = "none"; ct.textContent = "";
+      bd.innerHTML = '<p class="pdr-msg muted">Loading the details…</p>';
+      query({ dataset: ds.code, dims: dd, measures: mm, filters: [{ dim: rd.key, op: "in", values: [String(val)] }], limit: 20 }).then(function (data) {
+        if (!st.alive) return;
+        var cols = data.columns || [], recs = (data.rows || []).map(function (r) { return asObj(cols, r); });
+        var h = back ? ['<p class="pdr-back"><button type="button" class="pdr-back-btn">← Back to the list</button></p>'] : [];
+        if (!recs.length) h.push('<p class="pdr-msg muted">No details found for ' + esc(val) + ".</p>");
+        recs.forEach(function (o) {
+          h.push('<dl class="pdr-card">');
+          cols.forEach(function (x) {
+            var d = x.kind === "dim" ? dimsDef[x.key] : measDef[x.key];
+            h.push("<dt>" + esc(lab[x.key] || (d && d.label) || x.key) + "</dt><dd>" + esc(fmt(o[x.key], d && d.format, x.kind === "dim" ? "dim" : "m")) + "</dd>");
+          });
+          h.push("</dl>");
+        });
+        if (recs.length) hd.textContent = String(rd.title || "Details").replace(/\{(\w+)\}/g, function (_, k) { var v = recs[0][k]; return v == null || v === "" ? "—" : String(v); });
+        if (recs.length > 1) ct.textContent = recs.length + " records";
+        bd.innerHTML = h.join("");
+        var b = bd.querySelector(".pdr-back-btn");
+        if (b) b.addEventListener("click", back);
+      }).catch(function (e) {
+        if (st.alive) bd.innerHTML = '<p class="pdr-msg pdr-err">Could not load the details: ' + esc(e.message || e) + "</p>";
+      });
+    }
+    if (dr.detailOnly) {
+      if (rowObj[dr.key] == null || rowObj[dr.key] === "") { close(); return; }
+      detail(rowObj[dr.key], null);
+      return;
+    }
+
     var t0 = Date.now();
     query(body).then(function (data) {
       if (!st.alive) return;
@@ -287,9 +358,13 @@
       var show = cols.filter(function (x) { return extra.indexOf(x.key) < 0; });
       var meta = show.map(function (x) {
         var d = x.kind === "dim" ? dimsDef[x.key] : measDef[x.key];
-        return { key: x.key, i: idx[x.key], dim: x.kind === "dim", label: (d && d.label) || x.key, format: d && d.format,
+        return { key: x.key, i: idx[x.key], dim: x.kind === "dim", label: (dr.labels || {})[x.key] || (d && d.label) || x.key, format: d && d.format,
           sum: x.kind !== "dim" && d && /^(sum|count)$/i.test(d.agg || "sum") };
       });
+      if (Array.isArray(dr.order)) {                     // dr5: the columns in this order (dims and measures mixed)
+        var pos = function (m) { var p = dr.order.indexOf(m.key); return p < 0 ? 999 : p; };
+        meta.sort(function (a, b) { return pos(a) - pos(b); });
+      }
       var sort = body.sort ? { by: body.sort.by, dir: body.sort.dir } : null, q = "";
       function view() {
         var out = rows;
@@ -321,23 +396,59 @@
           h.push('<th scope="col" data-k="' + esc(m.key) + '"' + (m.dim ? "" : ' class="num"') + ">" + esc(m.label) + arrow + "</th>");
         });
         h.push("</tr></thead><tbody>");
-        var tot = meta.map(function () { return 0; }), show2 = out.length > 3000 ? out.slice(0, 3000) : out;
+        var tot = meta.map(function () { return 0; });
         out.forEach(function (r) { meta.forEach(function (m, j) { if (m.sum) tot[j] += Number(r[m.i]) || 0; }); });
-        show2.forEach(function (r, n) {
-          h.push('<tr><td class="num muted">' + (n + 1) + "</td>");
-          meta.forEach(function (m) { h.push("<td" + (m.dim ? "" : ' class="num"') + ">" + esc(fmt(r[m.i], m.format, m.dim ? "dim" : "m")) + "</td>"); });
-          h.push("</tr>");
-        });
+        shown = out; drawn = Math.min(CHUNK, out.length);
+        h.push(rowsHtml(0, drawn));
         if (meta.some(function (m) { return m.sum; })) {
           h.push('<tr class="pdr-tot"><td></td>');
           meta.forEach(function (m, j) { h.push("<td" + (m.dim ? "" : ' class="num"') + ">" + (j === 0 && m.dim ? "Total" : m.sum ? esc(fmt(tot[j], m.format, "m")) : "") + "</td>"); });
           h.push("</tr>");
         }
         h.push("</tbody></table>");
-        if (show2.length < out.length) h.push('<p class="pdr-msg muted">Showing ' + nf0.format(show2.length) + " of " + nf0.format(out.length) + " lines on screen; Download Excel has all of them.</p>");
+        if (drawn < out.length) h.push('<p class="pdr-msg muted pdr-more"></p>');
         bd.innerHTML = h.join("");
+        moreNote();
+      }
+      var shown = [], drawn = 0, listTitle = null;
+      function rowsHtml(from, to) {
+        var h = [], rdKey = dr.rowDetail && dr.rowDetail.key in idx ? idx[dr.rowDetail.key] : -1;
+        for (var n = from; n < to; n++) {
+          var r = shown[n], can = rdKey >= 0 && r[rdKey] != null && r[rdKey] !== "";
+          h.push("<tr" + (can ? ' data-pdr="1" data-ri="' + n + '" title="Click for this employee\'s details"' : "") + '><td class="num muted">' + (n + 1) + "</td>");
+          meta.forEach(function (m) { h.push("<td" + (m.dim ? "" : ' class="num"') + ">" + esc(fmt(r[m.i], m.format, m.dim ? "dim" : "m")) + "</td>"); });
+          h.push("</tr>");
+        }
+        return h.join("");
+      }
+      function moreNote() {
+        var p = bd.querySelector(".pdr-more");
+        if (!p) return;
+        if (drawn >= shown.length) p.remove();
+        else p.textContent = "Showing " + nf0.format(drawn) + " of " + nf0.format(shown.length) + " lines; scroll down for more. Total and Download Excel have all of them.";
+      }
+      bd.addEventListener("scroll", function () {                  // dr8: add the next lines near the end of the list
+        if (!bd.querySelector(".pdr-more") || bd.scrollTop + bd.clientHeight < bd.scrollHeight - 600) return;
+        var to = Math.min(drawn + CHUNK, shown.length), tb = bd.querySelector("tbody"), tr = tb.querySelector("tr.pdr-tot"), html = rowsHtml(drawn, to);
+        if (tr) tr.insertAdjacentHTML("beforebegin", html); else tb.insertAdjacentHTML("beforeend", html);
+        drawn = to;
+        moreNote();
+      });
+      function backToList() {
+        hd.textContent = listTitle; find.style.display = ""; xl.style.display = "";
+        draw();
       }
       bd.addEventListener("click", function (e) {
+        var rr = e.target.closest("tr[data-ri]");
+        if (rr && dr.rowDetail) {                                   // dr3: a pop-up row -> its detail card
+          var sel = window.getSelection && String(window.getSelection() || "");
+          if (sel && sel.trim().length > 1) return;
+          var r = shown[Number(rr.getAttribute("data-ri"))];
+          if (!r) return;
+          listTitle = hd.textContent;
+          detail(r[idx[dr.rowDetail.key]], backToList);
+          return;
+        }
         var th = e.target.closest("th[data-k]");
         if (!th) return;
         var k = th.getAttribute("data-k");
@@ -530,4 +641,136 @@
     if (h) { tr.setAttribute("data-pdr", "1"); tr.title = "Click for detail"; }
     else if (tr.hasAttribute("data-pdr")) { tr.removeAttribute("data-pdr"); tr.removeAttribute("title"); }
   }, true);
+
+  /* ---------- dr4 (24-Dec-2026, V64150): "Download Excel" on a card's details panel ----------
+     "LORRY RUNNING KM: if the user clicks on any card, give an option to save that table data" and "FLEET - Vehicle Online Paper
+     Master ... same download for all cards". A card click already opens a details panel under the cards (Masters page: the lorry
+     cards; dynamic report: the vehicle cards); this puts a "Download Excel" button next to its close button - the panel's table as
+     shown (the card's rows after the page's search / filters, the panel's tab), one .xlsx sheet with the panel's title on top.
+     Pages in PANEL_DL only. */
+  var PANEL_DL = [/^\/masters\/view\/scm-lorry-running-km/,                                   // LORRY RUNNING KM DC TO HUB / HUB TO STORE
+                  /^\/reports\/dynamic\/a1497f6c-b646-403d-8c69-6162f645d478\/?$/];          // FLEET - Vehicle Online Paper Master
+  function panelPage() { return PANEL_DL.some(function (r) { return r.test(location.pathname); }); }
+  var NUM = /^-?(?:₹\s*)?\d{1,3}(?:,\d{2,3})*(?:\.\d+)?%?$|^-?(?:₹\s*)?\d+(?:\.\d+)?%?$/;
+  function cellVal(s) { return s === "—" || s === "-" ? "" : s; }
+  function panelXlsx(sec) {
+    var tbl = sec.querySelector("table.data");
+    if (!tbl) return null;
+    var heads = [].map.call(tbl.querySelectorAll("thead th"), txt);
+    var body = [].map.call(tbl.querySelectorAll("tbody tr"), function (tr) { return [].map.call(tr.children, function (td) { return cellVal(txt(td)); }); });
+    var keep = heads.map(function (h, i) { return i; }).filter(function (i) { return heads[i] !== "#"; });   // the row numbers stay out
+    var meta = keep.map(function (i, j) {
+      var vals = body.map(function (r) { return r[i]; }).filter(function (v) { return v !== "" && v != null; });
+      var num = vals.length > 0 && vals.every(function (v) { return NUM.test(v) && !/^0\d/.test(v); });
+      var pct = num && vals.every(function (v) { return /%$/.test(v); });
+      return { i: j, dim: !num, label: heads[i], format: pct ? "pct" : null };
+    });
+    var rows = body.map(function (r) {
+      return keep.map(function (i, j) {
+        var v = r[i];
+        if (meta[j].dim || v === "") return v;
+        var n = Number(v.replace(/[₹,%\s]/g, ""));
+        return meta[j].format === "pct" ? n / 100 : n;
+      });
+    });
+    var title = txt(sec.querySelector("strong") || sec);
+    var note = sec.querySelector("strong + span.muted");
+    return { blob: xlsx(title + (note && txt(note) ? " (" + txt(note) + ")" : ""), meta, rows), title: title, n: rows.length };
+  }
+  function addPanelButtons() {
+    if (!panelPage()) return;
+    [].forEach.call(document.querySelectorAll('main section.card button[aria-label="Close details"]'), function (x) {
+      var sec = x.closest("section.card");
+      if (!sec || sec.querySelector(".pdr-pxl")) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-sm pdr-pxl";
+      b.textContent = "⬇ Download Excel";
+      b.title = "Save this card's table as an Excel file (.xlsx), as shown here";
+      if (x.classList.contains("ml-auto")) { b.style.marginLeft = "auto"; x.style.marginLeft = "6px"; }   // the report's panel: the close button sat on the right
+      x.parentNode.insertBefore(b, x);
+      b.addEventListener("click", function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var out = panelXlsx(sec);
+        if (!out || !out.n) { b.textContent = "No rows to save"; setTimeout(function () { b.textContent = "⬇ Download Excel"; }, 1500); return; }
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(out.blob);
+        a.download = out.title.replace(/[\\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 100) + ".xlsx";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      });
+    });
+    [].forEach.call(document.querySelectorAll("main section.card .pdr-pxl"), function (b) {   // no table yet (loading) -> wait
+      var t = b.closest("section.card").querySelector("table.data tbody tr");
+      b.disabled = !t;
+    });
+  }
+  /* ---------- dr5 (24-Dec-2026, V64150): KPI card -> pop-up of exactly the rows it counts ----------
+     FLEET - Vehicle Online Paper Master, COMPLIANCE tab: "on click INSURANCE it should show those 5 vehicles' insurance details ...
+     simple VEHICLE NO, INSURANCE DATE, INSURANCE, VEHICLE STATION, SIZE". The page's own card details listed every vehicle with
+     the vehicle columns (they are made for the vehicle tabs); these cards open the pop-up above instead: the card's filters (tab,
+     slicers), only the rows the card counts ("when"), the columns given in "order", Download Excel. Report id -> visual id -> block
+     (the keys of "drill" in the header, plus "labels" {key: heading} and "order" [keys]). */
+  function paperCard(meas, paper) {
+    return { title: paper + " - vehicles", dims: ["vehicle_no", "expiry_date", "station", "size"], measures: [meas],
+             when: { measure: meas, gt: 0 }, order: ["vehicle_no", "expiry_date", meas, "station", "size"],
+             labels: { expiry_date: paper + " DATE", station: "VEHICLE STATION" }, sort: { by: "expiry_date", dir: "asc" }, rowDims: [] };
+  }
+  var KPI_DRILL = {
+    "a1497f6c-b646-403d-8c69-6162f645d478": {
+      p_comp_k0: { title: "ALL ALERTS", dims: ["paper", "alert_status", "vehicle_no", "driver_name", "expiry_date", "station", "size"],
+                   measures: ["a_all"], when: { measure: "a_all", gt: 0 }, labels: { station: "VEHICLE STATION" },
+                   order: ["paper", "alert_status", "vehicle_no", "driver_name", "expiry_date", "a_all", "station", "size"],
+                   sort: { by: "expiry_date", dir: "asc" }, rowDims: [] },
+      p_comp_k1: insStatus(paperCard("a_ins", "INSURANCE"), "alert_status"),
+      p_comp_k2: paperCard("a_tax", "ROAD TAX"),
+      p_comp_k3: paperCard("a_fit", "FITNESS TEST"),
+      p_comp_k4: paperCard("a_puc", "POLLUTION CERT."),
+      p_comp_k7: insStatus(paperCard("a_per", "PERMIT"), "alert_status"),                 // 29-Dec-2026: the two cards of 28-Dec
+      p_comp_k8: insStatus(paperCard("a_np", "NATIONAL PERMIT"), "alert_status"),
+      p_comp_k5: { title: "DRIVER LICENSE - drivers", dims: ["driver_name", "doc_no", "vehicle_no", "expiry_date", "station"],
+                   measures: ["a_dl"], when: { measure: "a_dl", gt: 0 }, order: ["driver_name", "doc_no", "vehicle_no", "expiry_date", "a_dl", "station"],
+                   labels: { expiry_date: "LICENSE EXPIRY DATE", doc_no: "LICENSE NO", station: "VEHICLE STATION" },
+                   sort: { by: "expiry_date", dir: "asc" }, rowDims: [] }
+    }
+  };
+  /* dr7 (24-Dec-2026): one insurance card - expired and due in 30 days together, with a STATUS column. The vehicle tabs' card
+     (p_<tab>_k9, f_ins_exp_due30) opens this pop-up in place of the page's own card details. */
+  function insStatus(dr, statusDim) {
+    dr.dims = dr.dims.concat([statusDim]);
+    dr.order = dr.order.slice(0, 2).concat([statusDim]).concat(dr.order.slice(2));
+    dr.labels[statusDim] = "STATUS";
+    return dr;
+  }
+  ["p_main", "p_due", "p_exp", "p_alert", "p_station"].forEach(function (pg) {
+    var dr = insStatus(paperCard("f_ins_exp_due30", "INSURANCE"), "ins_status");
+    dr.title = "INSURANCE EXPIRED / DUE IN 30 DAYS - vehicles";
+    dr.dims[1] = "ins_date"; dr.order[1] = "ins_date"; dr.sort = { by: "ins_date", dir: "asc" };
+    dr.labels = { ins_date: "INSURANCE DATE", ins_status: "STATUS", f_ins_exp_due30: "INSURANCE", station: "VEHICLE STATION" };
+    KPI_DRILL["a1497f6c-b646-403d-8c69-6162f645d478"][pg + "_k9"] = dr;
+  });
+  function kpiCtx(sec) {                                   // the card's {v, ds, filters} from its React props
+    var f = fiberOf(sec);
+    for (var i = 0; f && i < 8; i++, f = f.return) {
+      var p = f.memoizedProps;
+      if (p && p.v && p.ds && Array.isArray(p.filters)) return p.v.type === "kpi" ? p : null;
+    }
+    return null;
+  }
+  document.addEventListener("click", function (e) {
+    var blocks = KPI_DRILL[reportId()];
+    if (!blocks || e.button !== 0 || !e.target || !e.target.closest) return;
+    var sec = e.target.closest("main section.card");
+    if (!sec || sec.querySelector("header h3")) return;
+    var p = kpiCtx(sec), dr = p && blocks[p.v.id];
+    if (!dr) return;
+    e.stopPropagation(); e.preventDefault();
+    show({ v: { title: p.v.title, drill: dr }, ds: p.ds, filters: p.filters, res: { columns: [], rows: [] } }, {}, p.v.title || "");
+  }, true);
+
+  var pdT = 0;
+  new MutationObserver(function () {
+    if (pdT || !panelPage()) return;
+    pdT = setTimeout(function () { pdT = 0; try { addPanelButtons(); } catch (e) { /* never break the page */ } }, 150);
+  }).observe(document.documentElement, { childList: true, subtree: true });
 })();

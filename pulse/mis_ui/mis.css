@@ -361,3 +361,12 @@ html.mis-phone .mast.slim .tiles, html.mis-tablet .mast.slim .tiles { display:no
 /* 20-Nov-2026: the bar = menu button + the page's buttons only */
 .mast.slim .mast-top .spacer { flex:1 1 auto }
 .mast.slim .mast-in { padding:5px 20px }
+/* 28-Dec-2026: a CENTRAL-REPORTS preset with more presets as tabs (core.js drawEmbedTabs) */
+.emb-tabs { padding:8px 12px 0; min-width:0 } .emb-tabs .tr { display:flex; align-items:center; gap:6px; min-width:0 } .emb-tabs .tr.sub { margin-top:6px; padding-left:14px }
+.emb-tabs .scr { display:flex; gap:6px; flex:0 1 auto; min-width:0; overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain } .emb-tabs .scr::-webkit-scrollbar { display:none } .emb-tabs .scr button { flex:none; max-width:min(320px, 70vw); overflow:hidden; text-overflow:ellipsis }
+.emb-tabs button, .emb-tabs .all { height:28px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--fg-2); font:inherit; font-size:12.5px; cursor:pointer; white-space:nowrap }
+.emb-tabs .sub button, .emb-tabs .sub .all { height:25px; font-size:12px; border-radius:6px } .emb-tabs button:focus-visible { outline-offset:-2px }
+.emb-tabs .ar, .emb-tabs .all { display:none; flex:none } .emb-tabs .over .ar { display:block; width:28px; padding:0; font-size:16px; line-height:1 } .emb-tabs .ar:disabled { opacity:.35; cursor:default } .emb-tabs .over .all { display:block; width:86px; padding:0 6px 0 10px }
+.emb-tabs .tools { display:inline-flex; flex:none; gap:6px } .emb-tabs .tools button { display:inline-flex; align-items:center; gap:4px; border-style:dashed; background:transparent; color:var(--brand) }
+@media (max-width:760px) { .emb-tabs .tr { flex-wrap:wrap } .emb-tabs .scr { flex:1 1 0 } .emb-tabs .tools { flex:1 0 100%; overflow-x:auto } .emb-tabs .tools button { padding:0 10px } }
+.emb-tabs button:hover { border-color:var(--brand) } .emb-tabs button.on { border-color:var(--brand); color:var(--brand); background:var(--brand-soft); font-weight:600 } .emb-tabs button.miss { opacity:.55; text-decoration:line-through }

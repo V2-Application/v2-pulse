@@ -5,7 +5,7 @@ the explorer's Format bar (pages/sx-format.js). It is kept in the explorer's con
 layout, as  config.formats = {column id: {cell, head, num, rules}}:
 
   cell / head   {b, i, u: 1, fc / bg: "#RRGGBB", al: "l"|"c"|"r"}         font, fill, alignment of the cells / heading
-  num           {dec: 0-6, sep: "in"|"none", unit: "1"|"L"|"C", neg: "red"|"minus"|"paren"|"redparen", blank: "dash"|"zero"}
+  num           {dec: 0-6, sep: "in"|"none", unit: "1"|"L"|"C", neg: "red"|"minus"|"paren"|"redparen", blank: "dash"|"zero"|"empty"}   (none = 0, 29-Dec-2026)
   rules         conditional formatting, in priority order (first wins on a clash, stop = stop if true):
                 {t: "cell", op: gt|gte|lt|lte|eq|ne|between|nbetween|blank|notblank, v1, v2, s: style}
                 {t: "cmp", op: gt|gte|lt|lte|eq|ne, col: other column id, s}     compare with another column, same row
@@ -186,7 +186,7 @@ def clean_formats(fm):
             num["unit"] = n["unit"]
         if n.get("neg") in ("red", "minus", "paren", "redparen"):
             num["neg"] = n["neg"]
-        if n.get("blank") in ("dash", "zero"):
+        if n.get("blank") in ("dash", "zero", "empty"):
             num["blank"] = n["blank"]
         if n.get("cat") in CATS:
             num["cat"] = n["cat"]
@@ -252,6 +252,7 @@ class ColumnXL:
     def __init__(self, wb, formats, kinds, unit, hdr_props):
         self.wb, self.fm, self.kinds, self.unit, self.hdr_props = wb, formats or {}, kinds, unit or "1", hdr_props
         self._cache = {}
+        self.keep = set()   # columns whose empty cells stay empty (an average is worked out over them)
 
     def _fmt(self, props):
         key = repr(sorted(props.items()))
@@ -291,11 +292,20 @@ class ColumnXL:
         u = self.col_unit(k)
         return label + (" (Cr)" if u == "C" else " (L)" if u == "L" else "")
 
-    def value(self, k, v):
-        """The number to write, or None (leave the cell empty), or "–" (blank shown as a dash)."""
+    def blank(self, k, keep=False):
+        """How an empty number is written, as on screen (sx-format.js fmt): "zero" (the default, 29-Dec-2026, Nikhil), "dash", or None = left empty."""
+        b = (self.f(k).get("num") or {}).get("blank")
+        if b in ("zero", "dash"):
+            return b
+        return None if b or keep or k in self.keep or self.kinds.get(k) not in ("v", "q", "p", "x", "d") else "zero"
+
+    def value(self, k, v, keep=False):
+        """The number to write, or None (leave the cell empty), or "–" (blank shown as a dash). keep = an empty figure stays empty (a total)."""
         x = _num(v)
-        blank = (self.f(k).get("num") or {}).get("blank")
         if x is None:
+            blank = self.blank(k, keep)
+            if blank == "zero" and v is not None and not isinstance(v, float) and str(v).strip():
+                return None   # a word in a number column is not 0
             return 0.0 if blank == "zero" else ("–" if blank == "dash" else None)
         return x / self.factor(k)
 

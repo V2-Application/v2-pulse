@@ -165,17 +165,32 @@ SQL["sdress"] = ("ST_CD", "with m as (select max(REPORT_DATE) L from (select REP
     ", ".join("sum(coalesce(%s, 0)) MTD_%s" % (f, f) for f in ("PRES", "IN_UNIF", "WO_UNIF", "MG_IN_UNIF")) +
     ", max(iff(REPORT_DATE = m.L, FILLED_ECODE, null)) E, max(iff(REPORT_DATE = m.L, FILLED_NAME, null)) EN, max(iff(REPORT_DATE = m.L, FILLED_DESIG, null)) ED"
     " from " + SDRESS + ", m where REPORT_DATE between date_trunc('month', m.L) and m.L and %s group by ST_CD")
+# 23-Dec-2026 (user) STAFF DRESS card = one card, all to date (no TD / MTD): the retail app Staff Dress module (PULSE.V_STAFF_DRESS_LINES,
+# copied every 2 hours; the STAFF DRESS DETAILS report, sdressx.py). Per store: GOT = staff rows received anything (a store with GOT > 0 has
+# filled), received / budget summer, winter and blazer. "sdress" above (the attendance checklist dress answers) stays for the old figures.
+SQL["sdressm"] = ("upper(trim(STORE_CODE))", "select upper(trim(STORE_CODE)) ST, to_varchar(max(_LOADED_AT)) L,"
+                  " count_if(coalesce(SUMMER_ACT, 0) + coalesce(WINTER_ACT, 0) + coalesce(BLAZER_ACT, 0) > 0) GOT, " + ", ".join(
+    "sum(coalesce(%s_%s, 0)) %s_%s" % (g, k, g[0], k) for g in ("SUMMER", "WINTER", "BLAZER") for k in ("BGT", "ACT")) +
+    " from V2RETAIL.PULSE.V_STAFF_DRESS_LINES where %s group by 1")
 # 22-Dec-2026 BARCODE ISSUE card (Retail Ops > HO > REPORT FORMAT > BARCODE ISSUE, bci.py): retail app Barcode Issue requests, PULSE.V_BARCODE_ISSUE
-# (copied every 2 hours, snowflake/barcode-issue). Requests by the IST day raised, as the app's Reports page: TD = today IST, MTD = the 1st to today.
+# (copied every 2 hours, snowflake/barcode-issue). Requests by the IST day raised: TD = yesterday IST (29-Dec-2026, was today), MTD = the 1st to TD.
 # Per period: T total, NBC / WBC / BIL by issue type, and the request's step now (SM / LP / AUD / PAS / INV / CLO / RET / REJ).
 BCI = "V2RETAIL.PULSE.V_BARCODE_ISSUE"
 _BCI_F = [("T", "true"), ("NBC", "TAB = 'NBC'"), ("WBC", "TAB = 'WBC'"), ("BIL", "TAB = 'BILLING'"), ("SM", "STAGE = 'SM_PENDING'"),
           ("LP", "STAGE = 'LP_PENDING'"), ("AUD", "STAGE = 'AUDIT_PENDING'"), ("PAS", "STAGE = 'PASTING'"), ("INV", "STAGE = 'INVENTORY_PENDING'"),
           ("CLO", "STAGE = 'CLOSED'"), ("RET", "STAGE = 'RETURNED'"), ("REJ", "STAGE = 'REJECTED'")]
-SQL["bci"] = ("STORE_CODE", "with m as (select convert_timezone('Asia/Kolkata', current_timestamp())::date L)"
-                            " select STORE_CODE, to_varchar(max(m.L)) L, " + ", ".join(
-    "count_if(RAISED_DATE = m.L and %s) TD_%s, count_if(%s) MTD_%s" % (c, f, c, f) for f, c in _BCI_F) +
-    " from " + BCI + ", m where RAISED_DATE between date_trunc('month', m.L) and m.L and %s group by STORE_CODE")
+# 29-Dec-2026 (user: TD showed all zeros in the morning while the app had yesterday's requests): TD = yesterday IST, like the other
+# cards (was today IST, empty until stores raise requests); MTD = the 1st of yesterday's month to yesterday
+# 29-Dec-2026 (user): NBC / WBC / POS NOT SCAN ARTICLE (BILLING) cards, one per issue type, the current month only (the 1st of this month
+# to today IST, today's requests included): CM_<type>_<field>, C = today
+_BCI_CM = [(t, "TAB = '%s'" % v) for t, v in (("NBC", "NBC"), ("WBC", "WBC"), ("BIL", "BILLING"))]
+SQL["bci"] = ("STORE_CODE", "with m as (select dateadd(day, -1, convert_timezone('Asia/Kolkata', current_timestamp())::date) L,"
+                            " convert_timezone('Asia/Kolkata', current_timestamp())::date C)"
+                            " select STORE_CODE, to_varchar(max(m.L)) L, to_varchar(max(m.C)) C, " + ", ".join(
+    "count_if(RAISED_DATE = m.L and %s) TD_%s, count_if(RAISED_DATE <= m.L and %s) MTD_%s" % (c, f, c, f) for f, c in _BCI_F) + ", " + ", ".join(
+    "count_if(RAISED_DATE >= date_trunc('month', m.C) and %s and %s) CM_%s_%s" % (tc, c, t, f)
+    for t, tc in _BCI_CM for f, c in _BCI_F if f not in ("NBC", "WBC", "BIL")) +
+    " from " + BCI + ", m where RAISED_DATE between date_trunc('month', m.L) and m.C and %s group by STORE_CODE")
 # 23-Dec-2026 MERCHANDISE ISSUES card (Retail Ops > HO > ISSUE TRACKER > MERCHANDISE ISSUES, miss.py): the Karma issues that went to B&M SUPPORT
 # (PULSE.KISS_ISSUES, CATEGORY = 'B&M SUPPORT'; Karma copy daily ~04:00 IST) by the day created: TD = the copy's latest day, MTD = the 1st to TD.
 # Per period: T raised, and their status now PEN (pending = to do) / WIP (in progress) / DONE (completed), OVA = open and older than 2 days.
@@ -185,10 +200,42 @@ _MISS_F = [("T", "true"), ("PEN", "C003 = 'Pending'"), ("WIP", "C003 = 'In Progr
 SQL["miss"] = ("upper(trim(C004))", "with m as (select max(try_to_date(C002, 'DD-Mon-YYYY')) L from " + MISS + "),"
                                     " t as (select *, try_to_date(C002, 'DD-Mon-YYYY') D from " + MISS + " where C006 = 'B&M SUPPORT')"
                                     " select upper(trim(C004)) ST, coalesce(nullif(upper(trim(C011)), ''), '(BLANK)') SC, to_varchar(max(m.L)) L, " + ", ".join(
-    "count_if(D = m.L and %s) TD_%s, count_if(%s) MTD_%s" % (c, f, c, f) for f, c in _MISS_F) +
-    " from t, m where D between date_trunc('month', m.L) and m.L and %s group by 1, 2")   # 23-Dec-2026: a row per store and SUB CAT (card tab)
+    "count_if(D = m.L and %s) TD_%s, count_if(D >= date_trunc('month', m.L) and %s) MTD_%s, count_if(%s) ALL_%s" % (c, f, c, f, c, f) for f, c in _MISS_F) +
+    " from t, m where D <= m.L and %s group by 1, 2")   # 29-Dec-2026 (user): ALL_ = every issue to date (MERCHANDISE ISSUES · SUB CAT card)   # 23-Dec-2026: a row per store and SUB CAT (card tab)
+# 24-Dec-2026 CM VISIT STORE card (+ report rocards "cmv", HO > CM VISIT): retail app Karma checklists CM VISIT CHECKLIST DAY 1 / DAY 2
+# (the cluster manager at a store: DAY 1, then DAY 2 there the next day), PULSE.V_CM_VISIT (snowflake/cm-visit; Karma copy daily).
+# TD = the copy's latest day, MTD = the 1st to TD. Per store and period: V visited (any checklist), D1 / D2 checklists, P = DAY 1 with its
+# DAY 2, M1 / X1 and M2 / X2 = marks got / max marks of DAY 1 and DAY 2, E = the e-codes that visited (comma list, the card counts CMs).
+# LD / LE / LN = the store's last visit this month and who made it (store sheet of the report).
+CMV = "V2RETAIL.PULSE.V_CM_VISIT"
+_CMV_F = [("D1", "count_if(DAY_NO = 1%s)"), ("D2", "count_if(DAY_NO = 2%s)"), ("P", "count_if(DAY_NO = 1 and HAS_D2%s)"),
+          ("M1", "sum(iff(DAY_NO = 1%s, MARKS, 0))"), ("X1", "sum(iff(DAY_NO = 1%s, MAX_MARKS, 0))"),
+          ("M2", "sum(iff(DAY_NO = 2%s, MARKS, 0))"), ("X2", "sum(iff(DAY_NO = 2%s, MAX_MARKS, 0))")]
+SQL["cmv"] = ("ST_CD", "with m as (select max(REPORT_DATE) L from " + CMV + " where REPORT_DATE <= convert_timezone('Asia/Kolkata', current_timestamp())::date)"
+                       " select ST_CD, to_varchar(max(m.L)) L, " + ", ".join(
+    (c % " and REPORT_DATE = m.L") + " TD_" + f + ", " + (c % "") + " MTD_" + f for f, c in _CMV_F) +
+    ", iff(count_if(REPORT_DATE = m.L) > 0, 1, 0) TD_V, 1 MTD_V,"
+    " listagg(distinct iff(REPORT_DATE = m.L, ECODE, null), ',') TD_E, listagg(distinct ECODE, ',') MTD_E,"
+    " to_varchar(max(REPORT_DATE)) LD, max_by(ECODE, SUBMITTED_AT_IST) LE, max_by(EMP_NAME, SUBMITTED_AT_IST) LN"
+    " from " + CMV + ", m where ST_CD is not null and REPORT_DATE between date_trunc('month', m.L) and m.L and %s group by ST_CD")
+# 24-Dec-2026 DISCOUNT TABLE card (Retail Ops > HO > REPORT FORMAT > DISCOUNT TABLE, dti.py): retail app Karma checklist DISCOUNT TABLE
+# IMPLEMENTATION, PULSE.V_DISCOUNT_TABLE_SUBS / V_DISCOUNT_TABLE_STORES (copied every 2 hours, snowflake/discount-table). By the IST day
+# submitted, as the report: TD = today IST, MTD = the 1st to today. Per store: A = assigned to the checklist, C = checklists, F = filled (1/0),
+# NF = assigned and not filled, TT / PT = filled with temporary / permanent discount table numbers.
+DTI_S, DTI_A = "V2RETAIL.PULSE.V_DISCOUNT_TABLE_SUBS", "V2RETAIL.PULSE.V_DISCOUNT_TABLE_STORES"
+SQL["dti"] = ("STORE_CODE", "with m as (select convert_timezone('Asia/Kolkata', current_timestamp())::date L),"
+              " s as (select STORE_CODE, SUBMIT_DATE D, contains(coalesce(TEMP_OPTIONS, ''), '\"value\"') TT,"
+              " contains(coalesce(PERM_OPTIONS, ''), '\"value\"') PT from " + DTI_S + ", m where SUBMIT_DATE between date_trunc('month', m.L) and m.L),"
+              " k as (select STORE_CODE from " + DTI_A + " union select STORE_CODE from s),"
+              " x as (select k.STORE_CODE, iff(a.STORE_CODE is null, 0, 1) A from k left join " + DTI_A + " a on a.STORE_CODE = k.STORE_CODE)"
+              " select * from (select x.STORE_CODE, to_varchar(max(m.L)) L, max(x.A) TD_A, max(x.A) MTD_A,"
+              " count_if(s.D = m.L) TD_C, count(s.D) MTD_C, iff(count_if(s.D = m.L) > 0, 1, 0) TD_F, iff(count(s.D) > 0, 1, 0) MTD_F,"
+              " iff(max(x.A) = 1 and count_if(s.D = m.L) = 0, 1, 0) TD_NF, iff(max(x.A) = 1 and count(s.D) = 0, 1, 0) MTD_NF,"
+              " iff(count_if(s.D = m.L and s.TT) > 0, 1, 0) TD_TT, iff(count_if(s.TT) > 0, 1, 0) MTD_TT,"
+              " iff(count_if(s.D = m.L and s.PT) > 0, 1, 0) TD_PT, iff(count_if(s.PT) > 0, 1, 0) MTD_PT"
+              " from x cross join m left join s on s.STORE_CODE = x.STORE_CODE group by x.STORE_CODE) where %s")
 SQL["active"] = ("upper(trim(ST_CD))","select upper(trim(ST_CD)) ST, max(upper(trim(ST_STATUS))) S from " + STM + " where %s group by 1")
-KEYS = {"miss": "ST", "bci": "STORE_CODE", "sdress": "ST_CD", "trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
+KEYS = {"dti": "STORE_CODE", "cmv": "ST_CD", "sdressm": "ST", "miss": "ST", "bci": "STORE_CODE", "sdress": "ST_CD", "trf0617": "PLANT", "active": "ST", "grts": "STORE_CODE", "v02s": "ST_CD", "mgrsc": "ST", "cstr": "PLANT", "rxld": "STORE_CODE", "cartly": "PLANT", "names": None, "cctv": "ST", "cctvm": "ST", "mclose": "ST", "score": "ST", "stock": "STORE_CODE", "v01": "ST_CD", "v02": "ST_CD", "rxl": "STORE_CODE", "mrst": "ST_CD", "cart": "PLANT", "ssn": "ST_CD", "prd0005": "STORE_CODE", "joined": "ST_CD", "gaprel": "ST_CD"}
 ACCESS = {"mrst": (MRST, "MRST one liner"), "cart": (CART, "C-article report"), "trf0617": (CART, "C-article report"), "cstr": (CART, "C-article report"), "ssn": (HERO, "hero sales report"),
           "prd0005": (PRD5, "store 0005 PRD report"), "grts": (PRD5, "store 0005 PRD report"), "joined": (EMP, "HR employee master"), "stock": (INV, "MIS stock report"),
           "v01": (V01, "V01 pending report"), "v02": (INV, "MIS stock report"), "v02s": (INV, "MIS stock report")}

@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     db_pool_max: int = 20
     # Dashboard queries on the Pulse Mart copies get their own pool (db.query_pool), per API process. When all
     # of it is busy for db_query_wait_s seconds the click is answered by Snowflake instead (not counted as a
-    # mart failure). Postgres max_connections is 100: 2 API x (20 + 6) + worker (20 + 6) = 78.
+    # mart failure). 23-Dec-2026: 4 API processes (deploy\run-api.bat) x (20 + 6) + worker (20 + 6) + dev server
+    # (20 + 6) = 156 at most; production max_connections is 500 (postgresql.auto.conf).
     db_query_pool_max: int = 6
     db_query_wait_s: float = 10
 
@@ -80,6 +81,10 @@ class Settings(BaseSettings):
     mis_read_warehouse: str = "AKS_WH_XS"       # interactive reads (dropdowns, filter lists) - DFS SF_READ_WAREHOUSE
     mis_compute_warehouse: str = "AKS_WH_L"     # report runs, exports, loads - DFS SF_COMPUTE_WAREHOUSE
     mis_statement_timeout_s: int = 3600
+    # FAST COPY (modules/mis_fast_copy.py): added Snowflake tables kept as a DuckDB file on this server. 26-Dec-2026: switched on
+    # and off on the page /mis/fast-copy. `fast_copy` is only taken over once from an older env.bat (mis_fast_copy_store.import_env).
+    fast_copy: str = ""
+    fast_copy_dir: str = r"D:\V2PulseData\fast-copy"
     mis_template_dir: str = r"D:\V2PulseData\mis-templates"   # report Excel templates (<slug>.xlsx + .meta.json)
     remark_dir: str = r"D:\V2PulseData\remarks"   # attachments of report remarks (modules/remarks.py), <yyyymm>\<uuid>.<ext>
     remark_sf_table: str = "V2RETAIL.PULSE.REPORT_REMARKS"   # Snowflake copy of the remarks (worker job remarks_sync)

@@ -16,7 +16,11 @@ A filed preset its owner has since deleted or renamed is hidden from viewers and
 
 Storage: V2RETAIL.PULSE.MIS_PRESET_LIB_FOLDER / MIS_PRESET_LIB_ITEM (made on the first write). Presets themselves stay
 where the explorers keep them (<explorer config table>_VIEWS), read here across every explorer the engine has made.
-API: /api/v1/mis/preset-lib/{tree, presets, folders, folders/{id}, folders/{id}/items, items/{id}}.
+API: /api/v1/mis/preset-lib/{tree, presets, folders, folders/{id}, folders/{id}/items, items/{id}, items/{id}/tabs}.
+
+TABS (28-Dec-2026, Nikhil: "like Publish to Report library - in the presets an Add button, show presets as other tabs, rename
+tab"): a filed preset can show more presets as tabs, each with its own label; the filed preset is the first tab. Only the
+folder's owner changes them. A tab can be a SUB TAB of the main tab before it (IS_SUB). MIS_PRESET_LIB_TAB: one row per tab, SORT_ORDER 0 = the filed preset's own label.
 """
 import json
 import re
@@ -25,7 +29,7 @@ import time
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..iam.context import Ctx
 from ..web import require
@@ -36,6 +40,7 @@ VIEW = "mis.view"
 SCH = "V2RETAIL.PULSE"
 T_FOLDER = f"{SCH}.MIS_PRESET_LIB_FOLDER"
 T_ITEM = f"{SCH}.MIS_PRESET_LIB_ITEM"
+T_TAB = f"{SCH}.MIS_PRESET_LIB_TAB"
 MAX_DEPTH = 12
 _read, _connect = eng.make_reader("mis-preset-lib")
 router = APIRouter(prefix="/api/v1/mis/preset-lib", tags=["mis"])
@@ -54,6 +59,19 @@ class FolderEdit(BaseModel):
 
 class ItemsIn(BaseModel):
     items: list[dict] = []         # [{api, owner, name}]
+
+
+class TabIn(BaseModel):
+    label: str = Field("", max_length=40)
+    api: str = Field(min_length=1, max_length=200)
+    owner: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=200)
+    sub: bool = False              # a sub tab of the main tab before it
+
+
+class TabsIn(BaseModel):
+    first_label: str | None = Field(None, max_length=40)   # the filed preset's own tab (empty = its name)
+    tabs: list[TabIn] = []                                 # the other tabs, in order
 
 
 def _clean_name(s, n=80):
@@ -160,6 +178,44 @@ def _items():
     return [{"id": r[0], "folder_id": r[1], "api": r[2], "owner": str(r[3]), "name": r[4], "added_by": r[5], "added_at": r[6]} for r in rows]
 
 
+def _tabs(strict=False):
+    """{item id: [tab rows, in order]}. strict: a failed read is an error, not "no tabs" (the editor saves the whole list, so
+    an empty answer would wipe the tabs)."""
+    try:
+        _n, rows = _read(f"SELECT ITEM_ID, SORT_ORDER, LABEL, API, PRESET_OWNER, PRESET_NAME, IS_SUB FROM {T_TAB} ORDER BY ITEM_ID, SORT_ORDER", [])
+    except Exception as e:   # nobody has added a tab yet: the table is made on the first one
+        if strict and "does not exist" not in str(e).lower():
+            raise HTTPException(503, "The tabs could not be read just now - try again in a minute.") from e
+        return {}
+    out = {}
+    for r in rows:
+        out.setdefault(r[0], []).append({"n": int(r[1]), "label": r[2] or "", "api": r[3], "owner": str(r[4]), "name": r[5], "sub": bool(r[6])})
+    return out
+
+
+def live_tabs(tabs):
+    """The tabs whose preset is still saved. Sub tabs of a main tab that is gone move up, never under another main tab."""
+    out, orphan = [], False
+    for t in tabs:
+        if not t.get("sub"):
+            orphan = t["missing"]
+        if t["missing"]:
+            continue
+        if t.get("sub") and orphan:
+            t, orphan = dict(t, sub=False), False
+        out.append(t)
+    return out
+
+
+def _tabs_out(it, rows, pre, exs):
+    """Every tab of a filed preset, the preset itself first, each with its report, page and whether it is still saved."""
+    from .report_presets import _tab_out   # the Report library's tabs have the same shape
+    own = next((t["label"] for t in rows if t["n"] == 0), "")
+    first = {"label": own or it["name"], "api": it["api"], "owner": it["owner"], "name": it["name"], "sub": False}
+    return [_tab_out(t, pre, exs) for t in
+            [first] + [{k: t[k] for k in ("label", "api", "owner", "name", "sub")} for t in rows if t["n"] > 0]]
+
+
 def _write(sqls):
     conn = _connect(compute=False)
     try:
@@ -168,6 +224,8 @@ def _write(sqls):
                     f" OWNER_NAME VARCHAR, CREATED_AT TIMESTAMP_NTZ, UPDATED_AT TIMESTAMP_NTZ)")
         cur.execute(f"CREATE TABLE IF NOT EXISTS {T_ITEM} (ID VARCHAR, FOLDER_ID VARCHAR, API VARCHAR, PRESET_OWNER VARCHAR,"
                     f" PRESET_NAME VARCHAR, ADDED_BY VARCHAR, ADDED_AT TIMESTAMP_NTZ)")
+        cur.execute(f"CREATE TABLE IF NOT EXISTS {T_TAB} (ITEM_ID VARCHAR, SORT_ORDER NUMBER, LABEL VARCHAR, API VARCHAR,"
+                    f" PRESET_OWNER VARCHAR, PRESET_NAME VARCHAR, IS_SUB BOOLEAN, UPDATED_BY VARCHAR, UPDATED_AT TIMESTAMP_NTZ)")
         for q, p in sqls:
             cur.execute(q, p)
     finally:
@@ -213,6 +271,7 @@ def tree(ctx: Ctx = Depends(require(VIEW))):
     except Exception:   # the presets could not be read: show the folders, presets as they were filed
         pre = None
     exs = _explorers()
+    tabs = _tabs()
     out = []
     for it in items:
         if it["folder_id"] not in owner_of:
@@ -227,6 +286,9 @@ def tree(ctx: Ctx = Depends(require(VIEW))):
         out.append(dict(it, report=(p or e).get("report") or it["api"], page=(p or e).get("page"),
                         owner_name=(p or {}).get("owner_name") or it["owner"], saved_at=(p or {}).get("saved_at") or "",
                         missing=missing))
+        if it["id"] in tabs:   # 28-Dec-2026: more presets as tabs; one no longer saved shows only to the folder's owner
+            tl = _tabs_out(it, tabs[it["id"]], pre, exs)
+            out[-1]["tabs"] = tl if owner_of[it["folder_id"]] == emp else live_tabs(tl)
     return {"folders": folders, "items": out, "me": emp, "max_depth": MAX_DEPTH}
 
 
@@ -317,7 +379,8 @@ def delete_folder(fid: str, ctx: Ctx = Depends(require(VIEW))):
     if any(f["owner"] != emp for f in folders if f["id"] in ids):
         raise HTTPException(403, "Someone else's folder is inside this one - it cannot be deleted.")
     ph = ", ".join(["%s"] * len(ids))
-    _write([(f"DELETE FROM {T_ITEM} WHERE FOLDER_ID IN ({ph})", tuple(ids)), (f"DELETE FROM {T_FOLDER} WHERE ID IN ({ph})", tuple(ids))])
+    _write([(f"DELETE FROM {T_TAB} WHERE ITEM_ID IN (SELECT ID FROM {T_ITEM} WHERE FOLDER_ID IN ({ph}))", tuple(ids)),
+            (f"DELETE FROM {T_ITEM} WHERE FOLDER_ID IN ({ph})", tuple(ids)), (f"DELETE FROM {T_FOLDER} WHERE ID IN ({ph})", tuple(ids))])
     return {"ok": True, "deleted": len(ids)}
 
 
@@ -349,7 +412,7 @@ def remove_item(iid: str, ctx: Ctx = Depends(require(VIEW))):
     if not it:
         raise HTTPException(404, "That preset is no longer in the folder.")
     _own(_folders(), it["folder_id"], emp)
-    _write([(f"DELETE FROM {T_ITEM} WHERE ID = %s", (iid,))])
+    _write([(f"DELETE FROM {T_TAB} WHERE ITEM_ID = %s", (iid,)), (f"DELETE FROM {T_ITEM} WHERE ID = %s", (iid,))])
     return {"ok": True}
 
 
@@ -367,6 +430,58 @@ def move_item(iid: str, body: FolderEdit, ctx: Ctx = Depends(require(VIEW))):
     _own(folders, body.parent_id, emp)
     _write([(f"UPDATE {T_ITEM} SET FOLDER_ID = %s WHERE ID = %s", (body.parent_id, iid))])
     return {"ok": True}
+
+
+def _item(iid):
+    it = next((i for i in _items() if i["id"] == iid), None)
+    if not it:
+        raise HTTPException(404, "That preset is no longer in the folder.")
+    return it
+
+
+@router.get("/items/{iid}/tabs")
+def get_tabs(iid: str, ctx: Ctx = Depends(require(VIEW))):
+    """The tabs of a filed preset, its own first (the tabs editor)."""
+    emp, _nm = _who(ctx)
+    it = _item(iid)
+    f = next((x for x in _folders() if x["id"] == it["folder_id"]), None)
+    rows = _tabs(strict=True).get(iid, [])
+    try:
+        pre = _all_presets()
+    except Exception:   # noqa: BLE001 - listed without the "no longer saved" check
+        pre = None
+    return {"id": iid, "title": it["name"], "can_edit": bool(f) and f["owner"] == emp, "tabs_ready": True,
+            "tabs": _tabs_out(it, rows, pre, _explorers())}
+
+
+@router.put("/items/{iid}/tabs")
+def set_tabs(iid: str, body: TabsIn, ctx: Ctx = Depends(require(VIEW))):
+    """Replaces a filed preset's tabs: which presets, in what order, under what labels. Only the folder's owner."""
+    emp, _nm = _who(ctx)
+    it = _item(iid)
+    _own(_folders(), it["folder_id"], emp)
+    was = {(t["api"], t["owner"], t["name"]) for t in _tabs(strict=True).get(iid, [])}
+    pre = _all_presets(refresh=True)
+    first = (it["api"], it["owner"], it["name"])
+    seen, more = {first}, []
+    for t in body.tabs:
+        k = (t.api, t.owner, t.name)
+        if k in seen:
+            continue
+        if k not in pre and k not in was:   # a tab already there may have lost its preset: it stays until taken out
+            raise HTTPException(422, f"The preset “{t.name}” is no longer saved - its owner may have renamed or deleted it.")
+        seen.add(k)
+        more.append((" ".join(t.label.split()) or t.name[:40], k, t.sub))
+    own = " ".join((body.first_label or "").split())
+    rows = [("" if own == it["name"] else own, first, False)] + more
+    # any number of tabs (28-Dec-2026, Nikhil: "do not set limit"): 100 to a statement, so a long list still saves quickly
+    ins = f"INSERT INTO {T_TAB} (ITEM_ID, SORT_ORDER, LABEL, API, PRESET_OWNER, PRESET_NAME, IS_SUB, UPDATED_BY, UPDATED_AT)"
+    one = f" SELECT %s, %s, %s, %s, %s, %s, %s, %s, {NOW_IST}"
+    vals = [(iid, n, lab, *k, sub, emp) for n, (lab, k, sub) in enumerate(rows)]
+    parts = [vals[i:i + 100] for i in range(0, len(vals), 100)]
+    _write([("BEGIN", None), (f"DELETE FROM {T_TAB} WHERE ITEM_ID = %s", (iid,))]   # all or nothing
+           + [(ins + " UNION ALL".join([one] * len(p)), tuple(v for r in p for v in r)) for p in parts] + [("COMMIT", None)])
+    return {"ok": True, "tabs": len(rows)}
 
 
 # ══ THE EXPLORER'S DELETE / RENAME PROMPTS (24-Nov-2026, user: "presets added in CENTRAL-REPORTS - when a preset is
@@ -400,12 +515,27 @@ def _filed(api, emp, name):
             for i in _items() if i["api"] == api and i["owner"] == emp and i["name"] == name and i["folder_id"] in by]
 
 
+def _filed_tabs(api, emp, name):
+    """Where the caller's own preset shows as a TAB of another filed preset, in the shape of _filed."""
+    hit = {iid: t for iid, rows in _tabs().items() for t in rows
+           if t["n"] > 0 and (t["api"], t["owner"], t["name"]) == (api, emp, name)}
+    if not hit:
+        return []
+    folders = _folders()
+    by = {f["id"]: f for f in folders}
+    return [{"item": i["id"], "folder": i["folder_id"],
+             "path": "CENTRAL-REPORTS › " + _path(folders, i["folder_id"]) + f" › {i['name']} (tab {hit[i['id']]['label'] or name})",
+             "owner": by[i["folder_id"]]["owner"], "owner_name": by[i["folder_id"]]["owner_name"] or by[i["folder_id"]]["owner"],
+             "mine": by[i["folder_id"]]["owner"] == emp}
+            for i in _items() if i["id"] in hit and i["folder_id"] in by]
+
+
 @router.get("/usage")
 def usage(api: str, name: str, ctx: Ctx = Depends(require(VIEW))):
     """Where the caller's OWN preset `name` of explorer `api` is filed in CENTRAL-REPORTS."""
     emp, _nm = _who(ctx)
     from . import report_presets   # 18-Dec-2026: + where it is published in the Report library's Static reports
-    return {"filed": _filed(api, emp, name) + report_presets.usage(api, emp, name, ctx)}
+    return {"filed": _filed(api, emp, name) + _filed_tabs(api, emp, name) + report_presets.usage(api, emp, name, ctx)}
 
 
 @router.post("/relink")
@@ -415,10 +545,10 @@ def relink(body: LinkIn, ctx: Ctx = Depends(require(VIEW))):
     new = (body.new_name or "").strip()
     if not new:
         raise HTTPException(422, "The new name is missing.")
-    n = len(_filed(body.api, emp, body.name))
+    n = len(_filed(body.api, emp, body.name)) + len(_filed_tabs(body.api, emp, body.name))
     if n:
-        _write([(f"UPDATE {T_ITEM} SET PRESET_NAME = %s WHERE API = %s AND PRESET_OWNER = %s AND PRESET_NAME = %s",
-                 (new, body.api, emp, body.name))])
+        _write([(f"UPDATE {t} SET PRESET_NAME = %s WHERE API = %s AND PRESET_OWNER = %s AND PRESET_NAME = %s",
+                 (new, body.api, emp, body.name)) for t in (T_ITEM, T_TAB)])
         _PC["val"] = None
     from . import report_presets   # 18-Dec-2026: the Report library's published copies follow the new name too
     n += report_presets.relink(body.api, emp, body.name, new)
@@ -432,12 +562,16 @@ def unlink(body: LinkIn, ctx: Ctx = Depends(require(VIEW))):
     "missing" (shown to that folder's owner only) so they can see what went and tidy up."""
     emp, _nm = _who(ctx)
     f = _filed(body.api, emp, body.name)
+    ft = _filed_tabs(body.api, emp, body.name)
     mine = [x["item"] for x in f if x["mine"]]
-    if mine:
-        _write([(f"DELETE FROM {T_ITEM} WHERE ID = %s", (i,)) for i in mine])
+    mine_t = [x["item"] for x in ft if x["mine"]]
+    if mine or mine_t:
+        _write([(f"DELETE FROM {t} WHERE {c} = %s", (i,)) for i in mine for t, c in ((T_TAB, "ITEM_ID"), (T_ITEM, "ID"))]
+               + [(f"DELETE FROM {T_TAB} WHERE ITEM_ID = %s AND SORT_ORDER > 0 AND API = %s AND PRESET_OWNER = %s AND PRESET_NAME = %s",
+                   (i, body.api, emp, body.name)) for i in mine_t])
     _PC["val"] = None
     from . import report_presets   # 18-Dec-2026: + the Report library folders the deleter published it in
     rl_before = report_presets.usage(body.api, emp, body.name, ctx)
     rl_kept = report_presets.unlink(body.api, emp, body.name, ctx)
-    return {"removed": len(mine) + len(rl_before) - len(rl_kept),
-            "kept_missing": [{"path": x["path"], "owner_name": x["owner_name"]} for x in f if not x["mine"]] + rl_kept}
+    return {"removed": len(mine) + len(mine_t) + len(rl_before) - len(rl_kept),
+            "kept_missing": [{"path": x["path"], "owner_name": x["owner_name"]} for x in f + ft if not x["mine"]] + rl_kept}

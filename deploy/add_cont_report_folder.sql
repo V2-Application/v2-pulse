@@ -7,6 +7,8 @@ set client_encoding = 'UTF8';
 --   GRID CONTRIBUTION > FIT   ST-FIT    /mis/pln-explorer?rpt=pln-cont-st-fit   (store level, 16-Dec)
 --   GRID CONTRIBUTION > FAB MAIN MVGR 2   NAT-FAB_MAIN_MVGR_2   /mis/pln-explorer?rpt=pln-cont-nat-fmm2   (16-Dec)
 --   GRID CONTRIBUTION > FAB MAIN MVGR 2   ST-FAB_MAIN_MVGR_2    /mis/pln-explorer?rpt=pln-cont-st-fmm2    (16-Dec)
+--   GRID CONTRIBUTION > FAB MAIN MVGR 1   NAT-FAB_MAIN_MVGR_1   /mis/pln-explorer?rpt=pln-cont-nat-fmm1   (28-Dec, DFS key MVGR1)
+--   GRID CONTRIBUTION > FAB MAIN MVGR 1   ST-FAB_MAIN_MVGR_1    /mis/pln-explorer?rpt=pln-cont-st-fmm1    (28-Dec)
 --   GRID CONTRIBUTION > SIZE              NAT-SZ                /mis/pln-explorer?rpt=pln-cont-nat-sz     (17-Dec, DFS's SIZE layout)
 --   GRID CONTRIBUTION > SIZE              ST-SZ                 /mis/pln-explorer?rpt=pln-cont-st-sz      (17-Dec, store level)
 -- Page / API: pulse/modules/mis_pln_explorers.py (pln-cont-nat-fit) over PULSE.V_PLN_CONT_NAT_FIT (snowflake/cont-report/).
@@ -19,6 +21,7 @@ declare
   gc   nav.folder%rowtype;
   fit  nav.folder%rowtype;
   fmm  nav.folder%rowtype;
+  fm1  nav.folder%rowtype;
   szf  nav.folder%rowtype;
   fid  uuid;
   rid  uuid;
@@ -29,7 +32,10 @@ begin
   if not found then raise exception 'No Planning explorer report (url .../mis/pln-explorer?rpt=, Detailed) in rpt.report'; end if;
 
   -- Planning's top level = where STK PLAN (the CURRENT MRST DISPLAY GAP card) is
-  select f.* into stk from nav.folder f join nav.item i on i.folder_id = f.id join rpt.report rr on rr.id = i.report_id
+  -- 24-Dec-2026: the card's TOP-LEVEL folder (path root) - the card may sit in a sub-folder (DISPLAY > CURRENT MRST DISPLAY GAP,
+  -- deploy/display_section_folders.sql); its own folder made this script build its folders one level too deep
+  select t.* into stk from nav.folder f join nav.item i on i.folder_id = f.id join rpt.report rr on rr.id = i.report_id
+    join nav.folder t on t.id = split_part(f.path, '/', 2)::uuid
    where rr.code = 'pln-current-mrst-display-gap' and f.tree = 'dept:MERCH' and not f.is_archived limit 1;
   if not found then raise exception 'CURRENT MRST DISPLAY GAP card (Planning > STK PLAN) not found'; end if;
 
@@ -54,6 +60,13 @@ begin
     fid := gen_random_uuid();
     insert into nav.folder (id, tree, section, parent_id, name, path, sort_order)
     values (fid, gc.tree, gc.section, gc.id, 'FAB MAIN MVGR 2', gc.path || fid || '/', 20) returning * into fmm;
+  end if;
+  -- 28-Dec-2026 (user: "add a new folder MVGR 1 like MVGR 2"): between FIT (10) and FAB MAIN MVGR 2 (20)
+  select * into fm1 from nav.folder where tree = gc.tree and parent_id = gc.id and upper(trim(name)) = 'FAB MAIN MVGR 1' and not is_archived limit 1;
+  if not found then
+    fid := gen_random_uuid();
+    insert into nav.folder (id, tree, section, parent_id, name, path, sort_order)
+    values (fid, gc.tree, gc.section, gc.id, 'FAB MAIN MVGR 1', gc.path || fid || '/', 15) returning * into fm1;
   end if;
   select * into szf from nav.folder where tree = gc.tree and parent_id = gc.id and upper(trim(name)) = 'SIZE' and not is_archived limit 1;
   if not found then
@@ -103,6 +116,28 @@ begin
             src.layer, src.owner_dept, src.owner_name, src.kind, 'https://v2pulse.v2retail.com/mis/pln-explorer?rpt=pln-cont-st-fmm2', src.tags, 'report_detail')
     returning id into rid;
     insert into nav.item (folder_id, kind, report_id, sort_order) values (fmm.id, 'report', rid, 20);
+  end if;
+
+  rid := null;
+  select id into rid from rpt.report where code = 'pln-cont-nat-fmm1';
+  if rid is null then
+    insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)
+    values ('pln-cont-nat-fmm1', 'NAT-FAB_MAIN_MVGR_1',
+            'DFS Contribution Report (Planning > Contribution % (ARS)), national level, hierarchy FAB_MAIN_MVGR_1: one row per MAJCAT x FAB_MAIN_MVGR_1 in DFS''s format - the same columns, order and heading bands as NAT-FIT. DFS''s own numbers, its latest FAB_MAIN_MVGR_1 load.',
+            src.layer, src.owner_dept, src.owner_name, src.kind, 'https://v2pulse.v2retail.com/mis/pln-explorer?rpt=pln-cont-nat-fmm1', src.tags, 'report_detail')
+    returning id into rid;
+    insert into nav.item (folder_id, kind, report_id, sort_order) values (fm1.id, 'report', rid, 10);
+  end if;
+
+  rid := null;
+  select id into rid from rpt.report where code = 'pln-cont-st-fmm1';
+  if rid is null then
+    insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, tags, matrix)
+    values ('pln-cont-st-fmm1', 'ST-FAB_MAIN_MVGR_1',
+            'DFS Contribution Report (Planning > Contribution % (ARS)), store level, hierarchy FAB_MAIN_MVGR_1: one row per store x MAJCAT x FAB_MAIN_MVGR_1 in DFS''s format - the same columns, order and heading bands as ST-FIT. DFS''s own numbers, its latest FAB_MAIN_MVGR_1 load.',
+            src.layer, src.owner_dept, src.owner_name, src.kind, 'https://v2pulse.v2retail.com/mis/pln-explorer?rpt=pln-cont-st-fmm1', src.tags, 'report_detail')
+    returning id into rid;
+    insert into nav.item (folder_id, kind, report_id, sort_order) values (fm1.id, 'report', rid, 20);
   end if;
 
   rid := null;

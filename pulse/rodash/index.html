@@ -188,6 +188,8 @@
   .kpi .mets:not(.lst) { grid-template-columns:repeat(auto-fill, minmax(min(88px, 100%), 1fr)) }
   .kpair { gap:8px; padding:6px; border-radius:14px }
   .sel.hf { max-width:180px }
+  /* 29-Dec-2026: small tiles (MERCHANDISE ISSUES · SUB CAT) show their whole name */
+  .mets.small .m .l { white-space:normal; overflow-wrap:anywhere; line-height:1.15 }
 </style>
 </head>
 <body>
@@ -244,7 +246,7 @@
 </dialog>
 
 <script src="/theme/hier-filter.js?v=20261217hf1"></script>
-<script src="/retail-ops-dashboard/app.js?v=20261223miss2"></script>
+<script src="/retail-ops-dashboard/app.js?v=20261229bm2"></script>
 
 </body>
 </html>

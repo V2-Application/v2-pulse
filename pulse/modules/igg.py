@@ -13,6 +13,10 @@ Data (user's picks, 22-Dec-2026), live, no table of its own:
 - ALLOCATION GND = BGT GND of the same allocation data, SAME REPORT_DATE (its ALC GND column is empty on every date)
 - CURRENT GND    = MRST ST-MJ PULSE.STMJ_EXP D_<report month>__CURR_FIX (latest build only - MRST keeps no daily copy), ACT stores
 The report date (date picker) = the allocation REPORT_DATE, so installed and allocation always come from the same day.
+29-Dec-2026 (user: "i need store floor tab" on INSTALLED VS CURRENT): tab ST-FLR on that report only. FLOOR = the maj-cat's floor in the
+accepted space plan (PULSE.V_PLN_LAYOUT, the MRST report month; one floor per store x maj-cat), as CURRENT MRST DISPLAY GAP does: a
+maj-cat without a floor there (missing or "NA") takes the floor most of its sub division sits on in that store, else its division's,
+else NOT IN SP. Both GNDs are the same store x maj-cat figures as on the other tabs, so a store's floors add up to its ST row.
 Store names / DIV / SUB DIV from the allocation data, else MRST; TERRITORY / ZONE / CLUSTER from PULSE.V_STORE_HIERARCHY."""
 import time
 
@@ -36,7 +40,13 @@ REPORTS = {
 # level tabs: key, tab label, kind, grain columns, size class (> sopchk.BIG = paged in Snowflake)
 LEVELS = [("ST", "ST", "one", [], 600), ("DIV", "ST-DIV", "detail", ["DIVN"], 8000),
           ("SD", "ST-SUB DIV", "detail", ["DIVN", "SUBD"], 40000), ("MJ", "ST-MAJ CAT", "detail", ["DIVN", "SUBD", "MJ"], 300000)]
-_NAMES = {"DIVN": "DIV", "SUBD": "SUB DIV", "MJ": "MAJ CAT"}
+FLOOR_LAYOUT = {"cw": 90, "al": "c"}
+FLR_LEVEL = ("FLR", "ST-FLR", "detail", ["FLR"], 3000)   # INSTALLED VS CURRENT only (29-Dec-2026), after ST
+_NAMES = {"FLR": "FLOOR", "DIVN": "DIV", "SUBD": "SUB DIV", "MJ": "MAJ CAT"}
+
+
+def _levels(code):
+    return LEVELS[:1] + [FLR_LEVEL] + LEVELS[1:] if code == "igc" else LEVELS
 
 
 def _cols(code, grain):
@@ -61,9 +71,9 @@ RULES = {"GAP": [["eq", "GAP", "bad"]], "MAJ CATS IN GAP": [["gt", 0, "bad"]]}
 
 def _spec(code):
     sheets = []
-    for key, tab, kind, grain, rows in LEVELS:
+    for key, tab, kind, grain, rows in _levels(code):
         cols = [dict({"name": "S.NO.", "groups": [], "fmt": "text", "col": "C001"}, **HEADING, **sopchk.gap_layout("S.NO.", "text"))]
-        cols += [dict({"name": n, "groups": [g] if g else [], "fmt": f, "col": "C%03d" % (i + 2)}, **HEADING, **sopchk.gap_layout(n, f),
+        cols += [dict({"name": n, "groups": [g] if g else [], "fmt": f, "col": "C%03d" % (i + 2)}, **HEADING, **(FLOOR_LAYOUT if n == "FLOOR" else sopchk.gap_layout(n, f)),
                       **({"sum": True} if t else {}), **({"rules": RULES[n]} if n in RULES else {}))
                  for i, (n, g, f, _e, t) in enumerate(_cols(code, grain))]
         title = "%s - %s level, DIFF and GAP on the %s totals (GAP = DIFF beyond +/-%d)" % (REPORTS[code][3], tab, tab, LIMIT)
@@ -75,7 +85,8 @@ def _spec(code):
             s["nolink"] = True
         sheets.append(s)
     src = ("Allocation MRST data (PULSE.ALC_ST_MJ_LATEST: INSTALLED = ACT GND" + (", ALLOCATION = BGT GND" if not REPORTS[code][5] else "")
-           + ", the report date's copy)" + (" vs MRST ST-MJ CURR FIX (PULSE.STMJ_EXP, latest build)" if REPORTS[code][5] else "") + ", live")
+           + ", the report date's copy)" + (" vs MRST ST-MJ CURR FIX (PULSE.STMJ_EXP, latest build)" if REPORTS[code][5] else "")
+           + ("; ST-FLR: floor of each maj cat = space plan (PULSE.V_PLN_LAYOUT)" if code == "igc" else "") + ", live")
     return {"source": src, "loaded_at": "", "sheets": sheets}
 
 
@@ -93,8 +104,13 @@ def _src(code, key, d, cm):
              " SUM(D_%s__CURR_FIX) C FROM %sSTMJ_EXP WHERE ST_STAT = 'ACT' GROUP BY 1, 2) e ON e.ST_CD = a.ST_CD AND e.MJ = a.MJ" % (cm, SCH))
     else:                  # INSTALLED vs ALLOCATION: both from the same allocation row
         j = "SELECT ST_CD, MJ, ST_NM, RDC, DIVN, SUBD, COALESCE(IV, 0) IV, COALESCE(OV, 0) OV FROM a"
+    grain = next(g for k, _t, _kd, g, _r in _levels(code) if k == key)
+    if "FLR" in grain:     # the maj-cat's floor in the space plan, else its sub division's / division's main floor in the store
+        j = ("SELECT q.*, COALESCE(p.FL, MODE(p.FL) OVER (PARTITION BY q.ST_CD, q.SUBD), MODE(p.FL) OVER (PARTITION BY q.ST_CD, q.DIVN),"
+             " 'NOT IN SP') FLR FROM (%s) q LEFT JOIN (SELECT UPPER(TRIM(ST_CD)) SC, UPPER(TRIM(MAJ_CAT)) MC,"
+             " MAX(IFF(UPPER(TRIM(FL)) IN ('NA', ''), NULL, TRIM(FL))) FL FROM %sV_PLN_LAYOUT WHERE MONTH_ID = %d GROUP BY 1, 2) p"
+             " ON p.SC = q.ST_CD AND p.MC = UPPER(q.MJ)" % (j, SCH, int(cm)))
     j = "SELECT * FROM (%s) WHERE IV <> 0 OR OV <> 0" % j
-    grain = next(g for k, _t, _kd, g, _r in LEVELS if k == key)
     by = ["ST_CD"] + grain
     lvl = ("SELECT %s, MAX(ST_NM) ST_NM, MAX(RDC) RDC, SUM(IV) IV, SUM(OV) OV, COUNT(*) NMJ, SUM(IFF(ABS(IV - OV) > %d, 1, 0)) NGAP FROM j GROUP BY %s"
            % (", ".join(by), LIMIT, ", ".join(by)))

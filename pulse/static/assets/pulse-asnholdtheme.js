@@ -32,6 +32,8 @@
     "3fb598e1-acd3-441b-90a7-4a237c49d646",    // 22-Dec-2026: VALUE ADDITION > 4 DAYS (B&M > T&A)
     "33130bcc-a134-4acd-8bd5-5ecfa8a3737e",    // 23-Dec-2026: FINISHING > 5 DAYS (B&M > T&A)
     "ed2a302c-2e29-4eb9-b03b-89352f59312f",    // 23-Dec-2026: BARCODING > 1 DAYS (B&M > T&A)
+    "36f4a206-99a8-4475-8e6d-fa44f203ce31",    // 23-Dec-2026: PO DEL EXT MORE THAN 3 TIMES (B&M > T&A)
+    "764025ce-0a4d-48d0-95d6-f706ca06e036",    // 23-Dec-2026: PO DELIVERY OVER AGING > 1 DAYS (B&M > T&A)
     "9138fd7d-2a94-4977-92d1-707cd2ffb80f",    // 22-Dec-2026: CUTTING > 4 DAYS (B&M > T&A)
     "7cb4aa3a-c68a-4714-a4c0-6f211003029b",    // 21-Dec-2026: FABRIC RECEIVED > 3 DAYS (B&M > T&A)
     "5c264847-9faf-4520-92b5-c870b7ce3ffc",    // 21-Dec-2026: FABRIC ORDER > 45 DAYS (B&M > T&A)

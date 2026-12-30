@@ -436,7 +436,10 @@ _LORRY_MEAS = [("lorries", 'count(distinct f."LORRY_NO")'), ("lorry_days", 'sum(
                ("bgt_km", 'sum(f."BGT_KM")'), ("act_km", 'sum(f."ACT_KM")'),
                ("productivity", 'sum(f."ACT_KM") / nullif(sum(f."BGT_KM"), 0)'),
                ("b_zero", 'sum(f."B_ZERO")'), ("b_lt25", 'sum(f."B_LT25")'), ("b_25_49", 'sum(f."B_25_49")'),
-               ("b_50_74", 'sum(f."B_50_74")'), ("b_75_94", 'sum(f."B_75_94")'), ("b_ge95", 'sum(f."B_GE95")')]
+               ("b_50_74", 'sum(f."B_50_74")'), ("b_75_94", 'sum(f."B_75_94")'), ("b_ge95", 'sum(f."B_GE95")'),
+               # 23-Dec-2026 (V64150: the DASHBOARD sheet of 01-LORRY RUNNING KM REPORT -DEC-2026.xlsx on DC TO HUB):
+               # its TOTAL HOLD VEHICLE = lorries whose Act km on the day is under 50 (COUNTIF "<50")
+               ("lt50", 'count(distinct case when coalesce(f."ACT_KM", 0) < 50 then f."LORRY_NO" end)')]
 
 
 @router.get("/masters/{code}/lorrykpi")
@@ -465,7 +468,7 @@ def lorry_kpi(code: str, q: str = "", filters: str = "", ctx: Ctx = Depends(VIEW
            "union all select 'zm', null, null, %s from (%s)"
            % (_src(m), where, _src(m), where_m, meas, meas, meas, meas, meas, cnt, zero % "f", cnt, zero % "gm"))
     try:
-        res = gateway.run_sql("master:%s:lorrykpi" % code, sql, binds, _key(m, ctx, "lorrykpi4", q.strip().lower(), fl),
+        res = gateway.run_sql("master:%s:lorrykpi" % code, sql, binds, _key(m, ctx, "lorrykpi5", q.strip().lower(), fl),
                               ctx.user_id, cache_seconds=max(m["cache_seconds"], 300), max_rows=7, bucket="mstv",
                               limit=MASTER_RATE_PER_HOUR * 2, executor=EXECUTOR)
     except gateway.GatewayError as e:

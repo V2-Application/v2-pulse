@@ -13,11 +13,16 @@
 // month) with "Set columns for everyone"; the server reads only those.
 (function () {
   "use strict";
+  // a server note that warns about the data (wrong day, linked columns blank / old), not one that describes the report:
+  // "Check the sale columns: ..." (mis_mrst_scm_tstmj / mis_mrdc_mj notice), "Linked <report> ..." (mis_explorer_engine)
+  function isWarnNote(t) { return /^(Check the |Linked )/.test(String(t || "")); }
   var M = window.MIS, el = M.el;
   // 04-Dec-2026 (Pinku: "T&A all changes to appear me but not other"): T&A PREVIEW gate - new T&A behaviour (gap grid QTY
   // (000) / totals, #4 REVISED revision-count buckets) only for viewers whose MIS name matches TNA_PV_RE; everyone else keeps
   // the live behaviour. Go-live for everyone = TNA_PV_ALL true. MIS.me is loaded before any page renders (core.js boot).
   var TNA_PV_ALL = true, TNA_PV_RE = /pinku/i;   // 04-Dec-2026 Pinku: "visible every user" -> everyone
+  // 24-Dec-2026 (Nikhil: "how would I know it is loaded from DuckDB?"): the footer names where the rows were read from
+  function fromTxt(f) { return f && f.name ? " · from " + f.name + (f.at ? " (data of " + f.at + ")" : "") : ""; }
   function tnaPv() { return TNA_PV_ALL || TNA_PV_RE.test(String((M.me && M.me.name) || "")); }
 
   function css() {
@@ -160,6 +165,9 @@
       // column level only) - long text is cut with … and shows in full on hover (td.dim / .sx-name carry a title)
       "table.sx th.c{white-space:normal}table.sx th.c .nm{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}",
       "table.sx td.sx-clink{color:var(--brand,#1d4ed8);text-decoration:underline;cursor:pointer}table.sx td.sx-clink:hover{background:var(--brand-soft,#e8eefc)}" +
+      // 23-Dec-2026: photo links (P in PIC URL: DC Generic, T_ST_MJ_GEN_CLR) - this colour's photo = green, only other colours' photos = yellow (a deep one, readable on white), no photo at all = red
+      ".pic-dot{display:inline-block;flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:#9aa5b1;margin-right:2px}.pic-dot.GREEN{background:#15803d}.pic-dot.YELLOW{background:#d39e00}.pic-dot.RED{background:#d11a1a}" +
+      "table.sx td a.pic-mine{color:#15803d!important}table.sx td a.pic-none{color:#d11a1a!important}table.sx td a.pic-other{color:#d39e00!important;font-weight:600}" +
       "table.sx tr.sx-tot td{font-weight:700;background:#FFF2CC;border-bottom:1px solid #000}table.sx tr.sx-tot td.dim{color:#1F3864}" +
       // 14-Dec-2026: P.totPeach - the DAY-WISE-RXL template's peach summary rows (light theme only)
       "html[data-theme=light] table.sx.sx-peach tr.sx-tot td{background:#FCE4D6}@media (prefers-color-scheme: light){html:not([data-theme=dark]):not(.dark) table.sx.sx-peach tr.sx-tot td{background:#FCE4D6}}" +
@@ -205,6 +213,7 @@
       "table.sx.det tbody tr:not(.sx-totfz) td:first-child:not(.frz){position:static}table.sx.det thead tr:first-child th:first-child:not(.frz){left:auto}",
       ".card.sx-full{position:fixed;inset:0;z-index:55;margin:0;border-radius:0;overflow:auto;display:flex;flex-direction:column}",
       ".card.sx-full .sx-wrap{max-height:none;flex:1 1 auto;min-height:0}",
+      ".card.sx-full>.sx-foot{padding-right:76px}",   // room for the assistant's round button, which sat on "Last" (29-Dec-2026)
       "table.sx th.d{vertical-align:bottom;text-align:left}table.sx th.d .nm{cursor:pointer}",
       "table.sx td.dim{text-align:left}",
       // icons switched Off by the viewer: hidden, hover included (switch On to freeze / move / filter)
@@ -240,7 +249,8 @@
       ".sx-htabs .tab.on{border-color:var(--brand);color:var(--brand);background:var(--brand-soft);font-weight:600}",
       ".sx-htabs .cnt{background:var(--brand);color:#fff;border-radius:999px;padding:0 6px;font-size:10.5px}",
       ".sx-hl .all{display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line-2);padding-bottom:4px;margin-bottom:2px}",
-      ".sx-pg{display:inline-flex;gap:6px;align-items:center;margin-left:auto}",
+      ".sx-pg{display:inline-flex;gap:6px;align-items:center;margin-left:auto}.sx-rsel{font:inherit;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}",
+      "table.sx tbody tr.sx-vs td{position:static!important;padding:0!important;border:0!important;background:none!important}",
       ".sx-cf{display:grid;gap:8px;min-width:240px}.sx-cf select,.sx-cf input{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}",
       ".sx-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sx-chips .chip{font-size:12px;border:1px solid var(--brand);color:var(--brand);border-radius:999px;padding:2px 4px 2px 10px;display:inline-flex;gap:4px;align-items:center}",
       ".sx-chips .chip button{border:0;background:none;color:inherit;cursor:pointer}",
@@ -427,12 +437,20 @@
       "table.sx th.c.sx-lkp .nm::before{color:var(--brand)}table.sx th.c.sx-lka .nm::before{color:var(--ok)}",
       ".sx-lvb{display:inline-block;margin-left:6px;font-size:10px;font-weight:500;line-height:14px;padding:0 5px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--surface-2);white-space:nowrap;text-transform:none;letter-spacing:0;vertical-align:middle}",
       ".sx-lvb.parent{color:var(--brand);border-color:var(--brand-2)}.sx-lvb.alloc{color:var(--ok);border-color:var(--ok)}",
-      "html.mis-phone .sx-srcsw button{min-height:28px}"
+      "html.mis-phone .sx-srcsw button{min-height:28px}",
+      ".sx-path .sx-chip.go,.sx-ro .sx-pathrow .sx-chip.go{cursor:pointer}.sx-path .sx-chip.go:hover{border-color:var(--brand)}.sx-path .sx-chip.in{border-color:var(--brand-2);background:var(--brand-soft)}.sx-path .sx-chip.at{background:var(--brand);border-color:var(--brand);color:#fff}.sx-path .sx-chip.at .n,.sx-path .sx-chip.at button{color:#fff}.sx-path .sx-chip.go:focus-visible{outline:2px solid var(--brand);outline-offset:1px}",
+      // DRILL PATH TABS (29-Dec-2026)
+      ".sx-ptabs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px;padding:4px 8px 0;border-bottom:1px solid var(--line)}.sx-ptabs .t{display:inline-flex;align-items:center;margin-bottom:-1px;border:1px solid transparent;border-bottom:2px solid transparent;border-radius:6px 6px 0 0}",
+      ".sx-ptabs .t button{border:0;background:none;color:var(--fg-2);font:inherit;font-size:8.5pt;height:25px;padding:0 10px;cursor:pointer;white-space:nowrap;border-radius:5px 5px 0 0}.sx-ptabs .t:not(.on):hover{background:var(--surface-2)}",
+      ".sx-ptabs .t.on{border-color:var(--line);border-bottom-color:var(--brand);background:var(--brand-soft)}.sx-ptabs .t.on button{color:var(--brand);font-weight:600}.sx-ptabs .t .m{padding:0 7px 0 0!important}",
+      ".sx-ptabs .sx-ptplus{font-size:8pt;height:24px;min-height:24px;margin-left:4px}.sx-ptabs button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}",
+      ".sx-ptadd{max-width:420px}.sx-ptadd .l{max-height:300px;overflow:auto;margin:6px 0 8px}.sx-ptr{display:flex;gap:8px;align-items:flex-start;padding:5px 2px;cursor:pointer}.sx-ptr>span{display:flex;flex-direction:column;min-width:0}",
+      "html.mis-phone .sx-ptabs,html.mis-tablet .sx-ptabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}html.mis-phone .sx-ptabs>*,html.mis-tablet .sx-ptabs>*{flex:none}html.mis-phone .sx-ptabs .t button{height:30px}"
     ].join("\n") }));
   }
 
   // the Excel-style column formatting (pages/sx-format.js), loaded once for all three explorers
-  var FX_VER = "20261209gap1";
+  var FX_VER = "20261229zero1";
   function loadFX() {
     if (window.SXF) return Promise.resolve();
     return new Promise(function (res, rej) {
@@ -541,6 +559,7 @@
             if (hf && hf.filters) {
               var s0 = M.store.get(P.stateKey, {}) || {};
               s0.filters = Object.assign({}, s0.filters || {}, hf.filters); s0.page = 1; s0.dirty = false;
+              if (hf.only && want) s0.cf = {};   // 23-Dec-2026: exactly the clicked rows - the preset's own column filters (SEG = APP, GM) would hide an NT row's
               M.store.set(P.stateKey, s0);
             }
           }
@@ -555,11 +574,48 @@
     });
   }
 
+  // ── DRILL PATH TABS (29-Dec-2026, Nikhil: "in this preset we have a drill path, the user wants a combination of the predefined
+  // presets in multiple tabs"): one report / preset, several drill paths, each a tab above the path. The columns, formulas,
+  // formatting and slicers are shared; a tab owns its path, the level its rows are at, its sort and its drill-down.
+  // st.ptabs = [{n: name, lv: [level keys], r: its rows when not drilled, po: 1 = path columns first, in path
+  // order, hd: the store / product columns hidden on it (null = none of its path), at: its
+  // drill-down while another tab is in view (this browser only, never saved in a preset)}], st.ptab = the one in view
+  function ptSame(a) { a = a || {}; return JSON.stringify(Object.keys(a).filter(function (k) { return a[k] && a[k].length; }).sort().map(function (k) { return [k, a[k]]; })); }
+  // the slicers without what the double-click drill-down put there (dstack = its trail, levels = the path); a slicer the
+  // viewer set while drilled stays
+  function ptUndrill(filters, dstack, levels) {
+    var now = JSON.parse(JSON.stringify(filters || {})); if (!dstack || !dstack.length) return now;
+    var was = dstack[0].filters || {}, own = {};
+    (levels || []).forEach(function (k) { own[k] = 1; });
+    dstack.forEach(function (x) { (x.dgk || []).forEach(function (k) { own[k] = 1; }); [x.gbs, x.gbp, x.gbt].forEach(function (g) { String(g || "").split(",").forEach(function (k) { if (k) own[k] = 1; }); }); });
+    Object.keys(own).forEach(function (k) { if (was[k] && was[k].length) now[k] = was[k].slice(); else delete now[k]; });
+    return now;
+  }
+  // CLICK ON A DRILL PATH LEVEL (29-Dec-2026, Nikhil: "drill up, drill down on click"): rows down to path[i]. now = the deepest level
+  // the rows are at (-1: none). Going up takes back the drill-down steps made at that level or below it; going down keeps them all
+  function ptLevel(filters, dstack, path, i, now) {
+    var k = -1;
+    if (i <= now) (dstack || []).forEach(function (x, j) { if (k < 0 && (x.dgk || []).length > i) k = j; });
+    return { dgk: path.slice(0, i + 1), filters: k < 0 ? filters : ptUndrill(filters, dstack.slice(k), path), dstack: k < 0 ? dstack || [] : dstack.slice(0, k) };
+  }
+  // saved tabs as this report can use them: known levels only, a tab left without any goes; {tabs, at: the tab in view}.
+  // One tab is no tabs
+  function ptRead(list, at, has) {
+    var out = [], cur = 0;
+    (Array.isArray(list) ? list : []).forEach(function (t, i) {
+      var lv = t && Array.isArray(t.lv) ? t.lv.filter(has) : []; if (!lv.length) return;
+      if (i === at) cur = out.length;
+      out.push({ n: String(t.n || "").slice(0, 40) || "Tab " + (out.length + 1), lv: lv, r: t.r || null, po: t.po ? 1 : 0, hd: Array.isArray(t.hd) ? t.hd : null, at: t.at || null });
+    });
+    return out.length < 2 ? { tabs: [], at: 0 } : { tabs: out, at: cur };
+  }
+  function ptSave(list) { return (list || []).map(function (t) { return { n: t.n, lv: t.lv.slice(), r: t.r || null, po: t.po ? 1 : 0, hd: t.hd || null }; }); }
+
   // a preset as the page's saved state: its grid state, its own layout, and its name (shown on the Presets button)
   // view, drill path, slicers, picks, column filters, Group by, sort, units, column order / widths / frozen / folded
   // groups, the Detail drill (rows level + trail), the Tree's drill-in and open rows, and the preset's own formatting
   var PRESET_KEYS = ["pmx", "pick", "levels", "unit", "heat", "filters", "sort", "desc", "order", "widths", "frozen", "frozenR", "cf", "view", "icons", "tsel", "psel", "ocl", "gbs", "gbp", "gbt", "gmode",
-    "dgk", "dstack", "focus", "topen", "fmt", "outline", "tdown", "mA", "mB", "rowh", "period", "pcols", "groups", "hid", "calcs", "tfmt", "names"];
+    "dgk", "dstack", "focus", "topen", "fmt", "outline", "tdown", "mA", "mB", "rowh", "period", "pcols", "groups", "hid", "calcs", "tfmt", "names", "ptabs", "ptab"];
   function presetSaved(P, v) {
     var cur = M.store.get(P.stateKey, {}) || {}, out = { fopen: cur.fopen, tbHide: cur.tbHide, frozenInit: true };
     PRESET_KEYS.forEach(function (k) { if (v.state && v.state[k] !== undefined) out[k] = v.state[k]; });
@@ -619,6 +675,8 @@
       // PRESET COLUMNS (12-Nov-2026): a preset's own value columns (the DFS saved reports' picks); null = the admin's
       pcols: Array.isArray(saved.pcols) && saved.pcols.length ? saved.pcols : null
     };
+    var pt0 = P.period ? { tabs: [], at: 0 } : ptRead(saved.ptabs, Number(saved.ptab) || 0, function (k) { return !!LV[k]; });
+    st.ptabs = pt0.tabs; st.ptab = pt0.at;
     if (Array.isArray(saved.focus)) st.focus = saved.focus.filter(function (p) { return p && LV[p.level]; });
     if (P.init && !saved.levels) P.init(st, LV, meta);   // a page's own first layout (T&A Routing: one per Excel sheet)
     // P.baseCf (opt-in, 01-Dec-2026, T&A gap reports on the GRC PEND grid): the view's own LOCKED column conditions (e.g.
@@ -660,9 +718,10 @@
     if (!st.levels.length) st.levels = meta.presets.store.filter(function (k) { return LV[k]; });
     Object.keys(st.filters).forEach(function (k) { if (!LV[k]) delete st.filters[k]; });
     function persist() { if (!st.hidOwn && typeof LAY !== "undefined" && JSON.stringify(Object.keys(st.hid).sort()) !== JSON.stringify(Object.keys(baseHid()).sort())) st.hidOwn = true;   // the viewer changed the admin's choice
+      if (st.ptabs[st.ptab]) st.ptabs[st.ptab].lv = st.levels.slice();   // the path on screen is the tab's path
       M.store.set(P.stateKey, { pick: st.pick, levels: st.levels, unit: st.unit, qunit: st.qunit, tunit: st.tunit, tfmt: st.tfmt, heat: st.heat, filters: st.filters, sort: st.sort, desc: st.desc,
       order: st.order, widths: st.widths, frozen: st.frozen, frozenR: st.frozenR, names: st.names, tpl: st.tpl, pkey: st.pkey, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
-      dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: st.picks, tmon: st.tmon, ldOn: st.ldOn, foldF: P.foldFirst ? 1 : undefined });
+      dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: st.picks, tmon: st.tmon, ldOn: st.ldOn, ptabs: st.ptabs, ptab: st.ptab, foldF: P.foldFirst ? 1 : undefined });
       drawSummary(); }
 
     // the columns everyone sees: the admin's list and names, in the catalogue's order, each with its group label
@@ -948,9 +1007,11 @@
     // P.dividerBefore (opt-in, T&A GRC 19-Nov-2026, point 1a): a yellow divider before these columns
     var YDIV = {}; (P.dividerBefore || []).forEach(function (k) { YDIV[k] = 1; });
     var laySave = null;
+    var ptOrd = st.order;   // the column order the tab in view was opened with
     function layoutChanged() {
+      if (st.order !== ptOrd) { ptOrd = st.order; if (st.ptabs[st.ptab]) st.ptabs[st.ptab].po = 0; }   // columns moved by hand: that order holds
       if (st.preset || st.fmt) { st.pLay = true; persist(); presetNote(); return; }   // a preset's own layout
-      if (meta.can.columns) {
+      if (meta.can.columns && !P.readOnly) {   // view only: a width dragged there is the viewer's own, never everyone's (29-Dec-2026)
         // an admin arranges the grid for everyone: saved a moment after the last change
         clearTimeout(laySave);
         laySave = setTimeout(function () {
@@ -1223,12 +1284,20 @@
     }
     var PIN = "M9 3h6 M10 3v6l-3 4h10l-3-4V3 M12 13v8", GRIP = "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01";
     function isFlat() { return st.view === "detail" && st.gmode !== "drill"; }
+    // P.filterAs (opt-in, 23-Dec-2026, Nikhil: "filter pic url yellow red green"): a column whose funnel filters / sorts by another
+    // column of the row (PIC_URL -> PIC_STATUS) with its own wording (P.filterFmt); a saved list of the column's own values stays on it
+    function asCol(src, f) {
+      var to = (P.filterAs || {})[src], fm = (P.filterFmt || {})[src] || {};
+      if (!to || !(meta.dims || []).some(function (d) { return d.k === to; })) return src;
+      return !f || ((f.op === "in" || f.op === "nin") && (f.vals || []).every(function (v) { return v === null || v === "" || fm[v]; })) ? to : src;
+    }
+    function asLabel(src, v) { var fm = (P.filterFmt || {})[src]; return fm ? fm[v === null || v === undefined ? "" : v] : undefined; }
     function cfServer() {
       // a filter on a store / product column applies only in the Detail view, and only while that column is shown
       // ticked values ("in") are row values of the Detail view: in the Tree, whose rows are totals, they do not apply
       return Object.keys(st.cf).filter(function (k) { return (k.indexOf("_d_") !== 0 || (isFlat() && colByKey(k))) && (isFlat() || (st.cf[k].op !== "in" && st.cf[k].op !== "nin")); }).map(function (k) {
         var f = st.cf[k];
-        if (f.op === "in" || f.op === "nin") return { col: k.indexOf("_d_") === 0 ? k.slice(3) : realKey(k), op: f.op, vals: f.vals || [] };
+        if (f.op === "in" || f.op === "nin") return { col: k.indexOf("_d_") === 0 ? asCol(k.slice(3), f) : realKey(k), op: f.op, vals: f.vals || [] };
         return k.indexOf("_d_") === 0 ? { col: k.slice(3), op: f.op, v1: f.v1 } : { col: realKey(k), op: f.op, v1: f.r1, v2: f.r2 };
       });
     }
@@ -1246,7 +1315,7 @@
         return k.indexOf("_d_") === 0 ? { col: k.slice(3), op: f.op, v1: f.v1 } : { col: realKey(k), op: f.op, v1: f.r1, v2: f.r2 }; });
       return { filters: F(bf), col_filters: cf };
     }
-    function sortKey() { return st.sort && st.sort.indexOf("_d_") === 0 ? st.sort.slice(3) : st.sort ? realKey(st.sort) : st.sort; }
+    function sortKey() { return st.sort && st.sort.indexOf("_d_") === 0 ? asCol(st.sort.slice(3)) : st.sort ? realKey(st.sort) : st.sort; }
 
     // ── masthead ──
     var refBtn = el("button", { type: "button", "class": "btn", title: "Read the latest summary again" }, [M.icon("refresh", 15), "Refresh"]);
@@ -1289,7 +1358,9 @@
     // into the title's hover text instead of a box above the grid
     // P.noteFor (opt-in, 11-Dec-2026): the page's own description, used instead of the server's notes (no restart needed)
     if (P.noteFor) { var nf0 = P.noteFor(); if (nf0) meta.notices = nf0; }
-    if (!P.noticeTip && !P.noticeFold) (meta.notices || []).forEach(function (t) { statusBox.appendChild(el("div", { "class": "notice" }, [M.icon("info", 16), el("span", { text: t })])); });
+    // 28-Dec-2026 (Nikhil: "only the grid is required" - on every preset): the notes that only DESCRIBE the report no longer sit
+    // above the grid, they are the hover text of the preset button; a WARNING about the data (isWarnNote) still shows
+    if (!P.noticeTip && !P.noticeFold) (meta.notices || []).filter(isWarnNote).forEach(function (t) { statusBox.appendChild(el("div", { "class": "notice" }, [M.icon("info", 16), el("span", { text: t })])); });
     // 17-Nov-2026 (user: "by default hide these, font Calibri 8"): the report's notes folded into one line, opened on click
     if (P.noticeFold && (meta.notices || []).length) statusBox.appendChild(el("details", { "class": "sx-nfold" },
       [el("summary", { text: "ⓘ About this report" })].concat(meta.notices.map(function (t) { return el("div", { text: t }); }))));
@@ -1304,13 +1375,151 @@
     // ── toolbar: drill path, units, columns ──
     var pathBox = el("div", { "class": "sx-path", role: "list", "aria-label": "Drill path" });
     var dragFrom = null;
-    function drawPath() {
+    // DRILL PATH TABS: the row of tabs above the path (see ptUndrill); no tabs = no row, "+ Tab" sits in the path
+    var ptBox = el("div", { "class": "sx-ptabs", role: "tablist", "aria-label": "Drill path tabs" }), ptN = -1;
+    function ptPath(lv) { return lv.map(gbyName).join(" › "); }
+    function ptName(lv) { return (lv.length < 3 ? ptPath(lv) : gbyName(lv[0]) + " › … › " + gbyName(lv[lv.length - 1])).slice(0, 40); }
+    function ptRows() { return { dgk: st.dgk ? st.dgk.slice() : null, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, sort: st.sort, desc: st.desc }; }
+    function isDimK(k) { return k.indexOf("_d_") === 0; }
+    function ptOpen(i) {
+      var o = st.ptabs[st.ptab], t = st.ptabs[i]; if (!t || i === st.ptab) return;
+      if (o) {   // leaving a tab: its path and rows are kept, its drill-down too, and the slicers go back to the shared ones
+        var base = ptUndrill(st.filters, st.dstack, st.levels), s0 = st.dstack[0];
+        o.lv = st.levels.slice(); o.at = null; o.r = ptRows(); o.hd = Object.keys(st.hid).filter(isDimK);
+        if (s0) {
+          o.at = Object.assign(ptRows(), { base: ptSame(base), filters: st.filters, dstack: st.dstack });
+          ["dgk", "gbs", "gbp", "gbt", "gmode"].forEach(function (k) { o.r[k] = s0[k]; });
+        }
+        st.filters = base;
+      }
+      // coming back to a drill-down: only while the shared slicers are still the ones it started from
+      var back = t.at && t.at.base === ptSame(st.filters) ? t.at : null, r = back || t.r;
+      st.ptab = i; st.levels = t.lv.slice(); st.focus = []; st.dstack = back ? back.dstack : []; if (back) st.filters = back.filters;
+      t.at = null; ptOrd = st.order;
+      // the store / product columns this tab hides; a new tab hides none of its own path (a preset may hide them on its first tab)
+      var own = {}; st.levels.forEach(function (k) { own["_d_" + LV[k].col] = 1; if (LV[k].lc) own["_d_" + LV[k].lc] = 1; });
+      var hd = t.hd || Object.keys(st.hid).filter(function (k) { return isDimK(k) && !own[k]; });
+      Object.keys(st.hid).forEach(function (k) { if (isDimK(k)) delete st.hid[k]; }); hd.forEach(function (k) { st.hid[k] = 1; });
+      if (r) { st.dgk = r.dgk || null; st.gbs = r.gbs || ""; st.gbp = r.gbp || ""; st.gbt = r.gbt || ""; st.gmode = r.gmode || "filter"; if (r.sort !== undefined) { st.sort = r.sort; st.desc = r.desc !== false; } }
+      else {   // a new tab: one row per value of its whole path
+        var g = st.levels.filter(okLv); st.dgk = g.length ? g : null; st.gbs = st.gbp = st.gbt = "";
+        st.gmode = !g.length ? "filter" : P.drill && st.gmode === "drill" ? "drill" : "group";
+      }
+      // sorted on a store / product column this path does not have: the report's own order
+      if (st.view === "detail" && st.gmode !== "filter" && st.sort && /^_(d|lv)_/.test(st.sort) && !gbyKeys().some(function (k) { return st.sort === "_lv_" + k || st.sort === "_d_" + LV[k].col || st.sort === "_d_" + LV[k].lc; })) st.sort = null;
+      st.pmode = st.gmode; st.dirty = false; st.page = 1;
+      persist(); drawPath(); drawSlicers(); drawChips(); refresh();
+    }
+    function ptEdited(msg) { persist(); drawPath(); M.toast(msg + (st.preset ? " Save preset › Update keeps it in “" + st.preset + "”." : " Save preset keeps it."), "ok"); }
+    // the ready-made paths: Store-first / Product-first and the report's usual groupings, without the ones already on a tab
+    function ptReady() {
+      var seen = {}, out = [], lab = P.presetLabels || {};
+      (st.ptabs.length ? st.ptabs : [{ lv: st.levels }]).forEach(function (t) { seen[t.lv.join(",")] = 1; }); seen[st.levels.join(",")] = 1;
+      function add(lv, n) { lv = (lv || []).filter(okLv); if (!lv.length || seen[lv.join(",")]) return; seen[lv.join(",")] = 1; out.push({ n: String(n || ptName(lv)).slice(0, 40), lv: lv }); }
+      function head(t) { var i = String(t || "").indexOf(":"); return i > 0 ? t.slice(0, i) : ""; }
+      add(meta.presets.store, head(lab.store)); add(meta.presets.product, head(lab.product));
+      (P.gbyCommon || []).forEach(function (g) { if (g.every(okLv)) add(g); });
+      return out;
+    }
+    function ptAdd(anchor) {
+      var list = ptReady(), pick = [], go = el("button", { type: "button", "class": "btn sm primary", text: "Add", disabled: "disabled" });
+      list.push({ n: ptName(st.levels) + " (copy)", lv: st.levels.slice(), copy: true });
+      function paint() { go.disabled = !pick.length; go.textContent = pick.length > 1 ? "Add " + pick.length + " tabs" : "Add tab"; }
+      var rows = list.map(function (x) {
+        var cb = el("input", { type: "checkbox" });
+        cb.addEventListener("change", function () { if (cb.checked) pick.push(x); else pick.splice(pick.indexOf(x), 1); paint(); });
+        return el("label", { "class": "sx-ptr" }, [cb, el("span", {}, [el("b", { text: x.copy ? "The path on screen, as a copy" : x.n }), el("span", { "class": "muted tiny", text: x.copy ? "Then change its levels" : ptPath(x.lv) })])]);
+      });
+      go.addEventListener("click", function () {
+        if (!pick.length) return; M.closePop();
+        if (!st.ptabs.length) { st.ptabs = [{ n: ptName(st.levels), lv: st.levels.slice(), r: null, po: 0, at: null }]; st.ptab = 0; }   // the path on screen is the first tab
+        pick.forEach(function (x) { st.ptabs.push({ n: x.n.slice(0, 40), lv: x.lv.slice(), r: null, po: 1, at: null }); });
+        ptEdited(pick.length > 1 ? pick.length + " tabs added." : "Tab “" + pick[0].n + "” added.");
+      });
+      paint();
+      M.popover(anchor, [el("div", { "class": "pop-b sx-ptadd" }, [el("b", { text: "Add drill path tabs" }),
+        el("div", { "class": "muted tiny", text: "Tick one or more. Every tab shows the same columns and filters, by its own path." }), el("div", { "class": "l" }, rows), go])]);
+    }
+    function ptRename(i) {
+      var t = st.ptabs[i], inp = el("input", { type: "text", maxlength: "40", value: t.n, "aria-label": "Tab name", style: { width: "100%" } });
+      var ok = el("button", { type: "button", "class": "btn primary", text: "Rename" }), no = el("button", { type: "button", "class": "btn", text: "Cancel" });
+      var dlg = M.modal("Rename tab", [inp], [no, ok]);
+      function done() { var n = inp.value.replace(/\s+/g, " ").trim(); if (!n) { M.toast("Give the tab a name.", "bad"); inp.focus(); return; } dlg.close(); if (n !== t.n) { t.n = n; ptEdited("Tab renamed."); } }
+      ok.addEventListener("click", done); no.addEventListener("click", function () { dlg.close(); }); inp.addEventListener("keydown", function (e) { if (e.key === "Enter") done(); });
+      inp.select();
+    }
+    function ptMove(i, d) { var t = st.ptabs.splice(i, 1)[0]; st.ptabs.splice(i + d, 0, t); st.ptab = i + d; ptEdited("Tab moved."); }
+    function ptRemove(i) {   // the tab in view: the one beside it opens; the last one left is just the report's path again
+      var n = st.ptabs[i].n, to = i ? i - 1 : 1;
+      ptOpen(to); st.ptabs.splice(i, 1); st.ptab = i ? to : 0;
+      if (st.ptabs.length < 2) { st.ptabs = []; st.ptab = 0; }
+      ptEdited("Tab “" + n + "” removed.");
+    }
+    function drawPtabs() {
+      M.clear(ptBox); ptBox.style.display = st.ptabs.length ? "" : "none";
+      st.ptabs.forEach(function (t, i) {
+        var on = i === st.ptab, b = el("button", { type: "button", role: "tab", "data-ro-ok": "1", "aria-selected": String(on), title: ptPath(on ? st.levels : t.lv), text: t.n });
+        b.addEventListener("click", function () { ptOpen(i); });
+        var kids = [b];
+        if (on && !P.readOnly) {
+          b.addEventListener("dblclick", function () { ptRename(i); });
+          var mb = el("button", { type: "button", "class": "m", title: "Rename, move or remove this tab", "aria-label": "Options of tab " + t.n, text: "▾" });
+          mb.addEventListener("click", function () {
+            M.menu(mb, [{ label: "Rename…", fn: function () { ptRename(i); } }].concat(i ? [{ label: "Move left", fn: function () { ptMove(i, -1); } }] : [],
+              i < st.ptabs.length - 1 ? [{ label: "Move right", fn: function () { ptMove(i, 1); } }] : [], ["-", { label: "Remove tab", fn: function () { ptRemove(i); } }]));
+          });
+          kids.push(mb);
+        }
+        ptBox.appendChild(el("span", { "class": "t" + (on ? " on" : ""), role: "presentation" }, kids));
+      });
+      if (st.ptabs.length && !P.readOnly) ptBox.appendChild(ptPlus());
+      if (ptN >= 0 && !ptN !== !st.ptabs.length) setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 0);   // the row came / went: the grid fits the height left
+      ptN = st.ptabs.length;
+    }
+    function ptPlus() {
+      var b = el("button", { type: "button", "class": "btn sm ghost sx-ptplus", title: "Show this report by another drill path in its own tab - same columns and filters" }, [M.icon("plus", 13), "Tab"]);
+      b.addEventListener("click", function () { ptAdd(b); });
+      return b;
+    }
+    // a click on a level (Detail): the rows go up or down to it - see ptLevel. Not on the Period pages and the classic drill-down,
+    // whose levels are all columns already
+    function lvClicks() { return st.view === "detail" && !P.period && !(P.drill && st.gmode === "drill"); }
+    function lvAt() { var g = gbyKeys(), at = -1; st.levels.filter(okLv).forEach(function (k, i) { if (g.indexOf(k) >= 0) at = i; }); return at; }
+    function lvGo(k) {
+      var path = st.levels.filter(okLv), i = path.indexOf(k); if (!lvClicks() || i < 0) return;
+      var r = ptLevel(st.filters, st.dstack, path, i, lvAt());
+      if (gbyKeys().join(",") === r.dgk.join(",") && r.dstack.length === st.dstack.length) return;   // the rows are there already
+      st.dgk = r.dgk; st.filters = r.filters; st.dstack = r.dstack; st.gmode = st.pmode = "group"; st.dirty = false; st.page = 1;
+      // the level clicked shows, also when its column was hidden
+      var ks = [LV[k].col, LV[k].lc].filter(Boolean).map(function (c) { return "_d_" + c; });
+      if (ks.every(function (c) { return st.hid[c]; })) ks.forEach(function (c) { delete st.hid[c]; });
+      persist(); drawSlicers(); drawChips(); refresh();
+    }
+    function lvChip(c, k) {
+      c.setAttribute("data-lv", k); c.setAttribute("data-ro-ok", "1");
+      c.addEventListener("click", function () { lvGo(k); });
+      c.addEventListener("keydown", function (e) { if (e.target === c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); lvGo(k); } });
+    }
+    function paintLv() {   // which levels the rows are at
+      var on = lvClicks(), at = on ? lvAt() : -1, path = st.levels.filter(okLv);
+      [].forEach.call(pathBox.querySelectorAll("[data-lv]"), function (c) {
+        var k = c.getAttribute("data-lv"), i = path.indexOf(k), go = on && i >= 0;
+        c.classList.toggle("go", go); c.classList.toggle("in", go && i <= at); c.classList.toggle("at", go && i === at);
+        if (go) c.tabIndex = 0; else c.removeAttribute("tabindex");
+        if (go && i === at) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current");
+        c.title = (!go ? "" : i === at ? "The rows are at " + gbyName(k) : (i < at ? "Click: drill up to " : "Click: drill down to ") + gbyName(k)) + (P.readOnly ? "" : (go ? " · drag to reorder" : "Drag to reorder"));
+      });
+    }
+    function drawPath() { drawPath0(); paintLv(); }
+    function drawPath0() {
+      drawPtabs();
       M.clear(pathBox);
       // VIEW ONLY (19-Nov-2026): the preset's path, read-only - no remove / reorder / + Level / Presets; ▶ Rows by and the
       // Period box still work (this viewer's own copy, never the preset)
       if (P.readOnly) {
         st.levels.forEach(function (k, i) {
-          pathBox.appendChild(el("span", { "class": "sx-chip", role: "listitem" }, [el("span", { "class": "n", text: i + 1 }), el("b", { text: LV[k].label })]));
+          var rc = el("span", { "class": "sx-chip", role: "listitem" }, [el("span", { "class": "n", text: i + 1 }), el("b", { text: LV[k].label })]);
+          lvChip(rc, k); pathBox.appendChild(rc);
           if (i < st.levels.length - 1) pathBox.appendChild(el("span", { "class": "sx-arrow", "aria-hidden": "true", text: "›" }));
         });
         if (P.period) pathBox.appendChild(periodPanel());
@@ -1329,6 +1538,7 @@
         var x = el("button", { type: "button", title: "Remove " + LV[k].label, "aria-label": "Remove " + LV[k].label, text: "×" });
         var c = el("span", { "class": "sx-chip", draggable: "true", role: "listitem", title: "Drag to reorder" }, [el("span", { "class": "n", text: i + 1 }), el("b", { text: LV[k].label }), x]);
         x.addEventListener("click", function (e) { e.stopPropagation(); if (st.levels.length < 2) { M.toast("Keep at least one level.", "bad"); return; } st.levels.splice(i, 1); changedLevels(); });
+        lvChip(c, k);
         c.addEventListener("dragstart", function (e) { dragFrom = i; c.classList.add("drag"); try { e.dataTransfer.setData("text/plain", k); e.dataTransfer.effectAllowed = "move"; } catch (er) { /* old browsers */ } });
         c.addEventListener("dragend", function () { c.classList.remove("drag"); dragFrom = null; });
         c.addEventListener("dragover", function (e) { e.preventDefault(); c.classList.add("over"); });
@@ -1349,6 +1559,7 @@
           { label: P.presetLabels.product, fn: function () { st.levels = meta.presets.product.filter(function (k) { return LV[k]; }); changedLevels(); } }]);
       });
       pathBox.appendChild(add); pathBox.appendChild(pre);
+      if (!P.period && !st.ptabs.length) pathBox.appendChild(ptPlus());
       // Day Wise Trend: the Period box sits here, always on screen (not inside the folding filter row)
       if (P.period) pathBox.appendChild(periodPanel());
       if (P.familyPick) pathBox.appendChild(familyPanel());
@@ -1366,7 +1577,7 @@
     }
     function pickSlot(slot, v) {
       st[slot] = v; persist();
-      D.rows.forEach(function (x) { slotVals(x.v); });
+      Object.keys(D.ch).forEach(function (p) { D.ch[p].forEach(function (x) { slotVals(x.v); }); });
       (function walk(n) { if (!n) return; slotVals(n.v); (n.kids || []).forEach(walk); })(root);
       var sk = st.sort && COLBY[st.sort] && COLBY[st.sort].slot === slot, fk = Object.keys(st.cf).some(function (k) { return COLBY[k] && COLBY[k].slot === slot; });
       if (sk || fk) refresh(); else redraw();   // sorted / filtered on that month: the server works it out again
@@ -2281,6 +2492,7 @@
       // (made while it was open); otherwise null, so the report's formatting for everyone - and every later change to it -
       // keeps showing in the preset instead of a frozen copy of what was on screen when it was saved
       o.fmt = st.fmt && typeof st.fmt === "object" && Object.keys(st.fmt).length ? JSON.parse(JSON.stringify(st.fmt)) : null;
+      o.ptabs = ptSave(st.ptabs); if (o.ptabs[st.ptab]) o.ptabs[st.ptab].lv = st.levels.slice();
       return o;
     }
     function saveViews(views, dflt, msg) {
@@ -2302,7 +2514,8 @@
     // PRESETS ALWAYS IN SIGHT (12-Nov-2026, user: "another user logs in - presets not showing"): the button lived in the
     // Filters row, which is folded for a new user (and hidden with the toolbar) - so they never saw it. Now it is the
     // toolbar's first button, and a "Presets" link in the folded strip; presetBtn() only keeps its label current.
-    var prTb = el("button", { type: "button", "class": "btn sm sx-prb sx-prtb", title: "Presets - the DFS reports, everyone's shared presets, your own; save this report, pick the one that opens at login" });
+    var prTb = el("button", { type: "button", "class": "btn sm sx-prb sx-prtb", title: "Presets - the DFS reports, everyone's shared presets, your own; save this report, pick the one that opens at login" +
+      (!P.noticeFold && (meta.notices || []).length ? "\n\nAbout this report:\n" + meta.notices.join("\n\n") : "") });
     prTb.addEventListener("click", function () { openPresets(prTb); });
     var prStrip = el("button", { type: "button", "class": "sx-prstrip", title: "Presets", text: "★ Presets" });
     prStrip.addEventListener("click", function () { openPresets(prStrip); });
@@ -2554,8 +2767,22 @@
       // the preset where it is in the tree
       var curKey = st.preset ? (st.pkey && (st.pkey === st.preset || st.pkey.slice(-st.preset.length - 1) === ":" + st.preset) ? st.pkey : st.preset) : "";
       var subCb = el("input", { type: "checkbox", checked: "checked" }), subLb = el("label", { "class": "muted tiny sx-psub" }, [subCb, " save as a sub-preset of “" + st.preset + "”"]);
+      // 28-Dec-2026 (Nikhil): a preset opened from the viewer's own CENTRAL-REPORTS folder - a new name can go straight into its tabs
+      var emT = M.current && M.current.embed && M.current.embed.edit ? M.current.embed : null;
+      var tabSel = emT && el("select", { "aria-label": "Tab in this report" }, [["", "No"], ["tab", "Yes, as a tab"], ["sub", "Yes, as a sub tab of the tab in view"]].map(function (x) { return el("option", { value: x[0], text: x[1] }); }));
+      var tabLb = emT && el("label", { "class": "muted tiny sx-psub" }, ["Also show it in “" + emT.edit.name + "”: ", tabSel]);
+      function addAsTab(n, how) {
+        var url = PLIB + "/items/" + emT.edit.id + "/tabs", mineId = String((M.me && M.me.emp_code) || "");
+        return M.get(url).then(function (r) {
+          var more = r.tabs.slice(1), first = r.tabs[0], pos = more.length;
+          if (how === "sub") { pos = Math.min(M.tabGroups(emT.tabs).filter(function (g) { return g.indexOf(emT.ti) >= 0; })[0][0], more.length); while (pos < more.length && more[pos].sub) pos++; }
+          more.splice(pos, 0, { label: n.slice(0, 40), api: API, owner: mineId, name: n, sub: how === "sub" });
+          return M.api("PUT", url, { first_label: first.label === first.name ? null : first.label, tabs: more.map(function (t) { return { label: t.label.slice(0, 40), api: t.api, owner: t.owner, name: t.name, sub: !!t.sub }; }) });
+        }).then(function () { return M.reloadEmbedTabs(API + "|" + mineId + "|" + n); })
+          .catch(function (e) { M.toast("“" + n + "” is saved, but was not added as a tab: " + e.message, "bad"); });
+      }
       function nm() { return inp.value.replace(/\s+/g, " ").trim(); }
-      function label() { var had = MV.views.some(function (x) { return x.name === nm(); }); sv.textContent = had ? "Update" : "Save"; subLb.style.display = curKey && !had && nm() ? "" : "none"; }
+      function label() { var had = MV.views.some(function (x) { return x.name === nm(); }); sv.textContent = had ? "Update" : "Save"; subLb.style.display = curKey && !had && nm() ? "" : "none"; if (tabLb) tabLb.style.display = !had && nm() ? "" : "none"; }
       inp.addEventListener("input", label); label();
       function save() {
         var n = nm();
@@ -2564,14 +2791,16 @@
         var was = MV.views.filter(function (x) { return x.name === n; })[0];
         if (had && was && was.parent) item.parent = was.parent;
         else if (!had && curKey && subCb.checked && curKey !== n) item.parent = curKey;
+        var asTab = tabSel && !had ? tabSel.value : "";
         var views = had ? MV.views.map(function (x) { return x.name === n ? item : x; }) : MV.views.concat([item]);
         var dflt = cb.checked ? n : (MV.default === n ? null : MV.default);
-        saveViews(views, dflt, (had ? "Updated “" : "Saved “") + n + "”" + (dflt === n ? " - it opens at every login." : ".")).then(function () { M.closePop(); st.preset = n; st.pkey = n; st.pLay = true; st.fmt = item.state.fmt; persist(); drawSlicers(); }, function () {});
+        saveViews(views, dflt, (had ? "Updated “" : "Saved “") + n + "”" + (dflt === n ? " - it opens at every login." : ".")).then(function () { M.closePop(); st.preset = n; st.pkey = n; st.pLay = true; st.fmt = item.state.fmt; persist(); drawSlicers(); if (asTab) addAsTab(n, asTab); }, function () {});
       }
       sv.addEventListener("click", save); inp.addEventListener("keydown", function (e) { if (e.key === "Enter") save(); });
       box.appendChild(el("div", { "class": "h" }, [el("b", { text: "Save preset" }), el("span", { "class": "muted tiny", text: MV.views.length + " saved · a new name saves a new preset" })]));
       box.appendChild(el("div", { "class": "sv", style: { borderTop: "0", marginTop: "2px", paddingTop: "2px" } }, [inp, sv]));
       box.appendChild(subLb);
+      if (tabLb) box.appendChild(tabLb);
       box.appendChild(el("div", { "class": "sv2" }, [el("label", { "class": "muted tiny" }, [cb, " open at login (default)"]),
         el("span", { "class": "muted tiny", text: "Saves: view, slicers, Time / Parameter, column filters, Group by, sort, Lakh / Cr, column order, widths, frozen columns." })]));
       M.popover(anchor, [el("div", { "class": "pop-b" }, [box])]);
@@ -2870,7 +3099,7 @@
     function setFull(on) {
       card.classList.toggle("sx-full", on);
       setTimeout(fitHeight, 0);
-      fullBtn.lastChild.textContent = on ? "Exit full screen" : "Full screen";
+      fullBtn.lastChild.textContent = on ? "Exit full screen" : "Full screen"; fullBtn.title = on ? "Exit full screen (Esc)" : "Full screen (Esc to leave)";
       document.body.style.overflow = on ? "hidden" : "";
       // 17-Nov-2026 (user: full screen inside the V2Pulse report page kept the page header): embedded in a V2Pulse page,
       // ask the page to stretch this frame over the whole window (pulse-misxl.js), and shrink it back on exit
@@ -3139,6 +3368,7 @@
     function drawSummary() { if (!tpBox) return;   /* an early save (an admin adopting a layout at start) - the toolbar is not built yet */ if (tpBox.isConnected || tpBox.childNodes.length) drawHier(); paintFbtn(); }
     function foldChips() {}
     drawChips();
+    card.appendChild(ptBox);
     card.appendChild(pathF);
     var crumb = el("div", { "class": "sx-crumb" });
     card.appendChild(FX.bar);
@@ -3195,7 +3425,7 @@
     card.appendChild(wrap); if (hbar) card.appendChild(hbar); card.appendChild(foot);
     // the grid's height: down to the bottom of the window (the footer stays visible); full screen sizes it by CSS
     function fitHeight() {
-      if (!wrap.isConnected || card.classList.contains("sx-full")) { wrap.style.maxHeight = ""; return; }
+      if (!wrap.isConnected || card.classList.contains("sx-full")) { wrap.style.maxHeight = wrap.style.height = ""; return; }
       // P.fullGrid (opt-in, T&A 12-Nov-2026): the grid may be as tall as the window - scroll the page down and it fills it
       if (unitNote) unitNote.textContent = P.unitText ? P.unitText(st) : "Units: Qty in 000 (thousands of pieces) · Value in " + (st.unit === "L" ? "Lakh (1,00,000)" : st.unit === "C" ? "Crore (1,00,00,000)" : "Rs") + " · POs = number of POs · change the value unit under Filters > Values";
       if (hbar) { var hsw = wrap.scrollWidth, hcw = wrap.clientWidth; hbar.firstChild.style.width = hsw + "px"; hbar.style.width = hcw ? hcw + "px" : ""; hbar.style.display = hsw > hcw + 2 ? "" : "none"; hbar.scrollLeft = wrap.scrollLeft; }
@@ -3234,11 +3464,12 @@
       // tiles, Refresh / Excel), the notes and the view-only bar - is hidden; V2Pulse's own page shows the name and "View only"
       // (Excel stays in the toolbar)
       if (/[?&]embed=1(&|$)/.test(location.search)) { document.documentElement.classList.add("sx-ro-embed"); statusBox.style.display = "none"; }
-      card.insertBefore(el("div", { "class": "sx-robar" }, [M.icon("info", 14), el("span", { text: "View only - opened from CENTRAL-REPORTS as its owner saved it. Filter it as you need (only for you); columns, headings and layout cannot be changed here." })]), card.firstChild);
-      var lastT = 0;
+      card.insertBefore(el("div", { "class": "sx-robar" }, [M.icon("info", 14), el("span", { text: "View only - opened from CENTRAL-REPORTS as its owner saved it. Filter it and size its columns as you need (only for you); columns, headings and layout cannot be changed here." })]), card.firstChild);
       // 22-Dec-2026 (Nikhil: "when click from readonly, read only modal popup is not opening"): the grid's links only open a view
       // - a count's list (td.sx-clink: ST-GEN H/HH/V/VV, UNQ, L, RL ...), GEN-ART-DESC's ST-ARTICLE popup, a photo / "View" link
-      function ok(t) { if (t && t.closest && t.closest(".sx-svb")) return false; return !!(t && t.closest && (t.closest("[data-ro-ok]") || t.closest(".sx-pg") || t.closest(".sx-robar") || t.closest(".sx-frow") || t.closest("tbody td.sx-clink") || t.closest("tbody td a[href]"))); }
+      // 29-Dec-2026 (Nikhil: "in view mode user can do group and ungroup"): the outline's 1 / 2 and [+] / [-] too (st.ocl, this viewer only)
+      // 29-Dec-2026 (Nikhil: "drag to size should also work in read only"): a column's edge - drag, or double-click to fit (this viewer only)
+      function ok(t) { if (t && t.closest && t.closest(".sx-svb")) return false; return !!(t && t.closest && (t.closest("[data-ro-ok]") || t.closest(".sx-pg") || t.closest(".sx-robar") || t.closest(".sx-frow") || t.closest(".sx-olr button") || t.closest(".sx-rz") || t.closest("tbody td.sx-clink") || t.closest("tbody td a[href]"))); }
       ["click", "dblclick", "mousedown", "pointerdown", "contextmenu", "dragstart", "drop", "keydown", "input", "change", "submit", "wheel"].forEach(function (ev) {
         card.addEventListener(ev, function (e) {
           if (ev === "wheel") { if (e.ctrlKey) e.preventDefault(); return; }   // scrolling stays; no zoom-resize of columns
@@ -3247,7 +3478,7 @@
           if (ev === "keydown" && /^(Arrow|Page|Home|End|Tab)/.test(e.key)) return;
           if (ev === "mousedown" || ev === "pointerdown") { if (e.target === wrap || (e.target.closest && e.target.closest("td"))) return; }   // text selection / scrollbars
           e.preventDefault(); e.stopPropagation();
-          if ((ev === "click" || ev === "dblclick") && Date.now() - lastT > 4000) { lastT = Date.now(); M.toast("View only - this report was opened from CENTRAL-REPORTS and cannot be changed here."); }
+          // 29-Dec-2026 (Nikhil: "not require this popup"): a locked click does nothing, with no message - the page says "View only"
         }, true);
       });
     })();
@@ -3262,6 +3493,13 @@
       var ks = GRAIN || Object.keys(r.d || {});
       return "D:" + (PICK ? st.pick + "|" : "") + ks.map(function (g) { var v = (r.d || {})[g]; return v === null || v === undefined ? "" : String(v); }).join("|");
     }
+    // ST-GRID / DC-GRID reports (29-Dec-2026): a figure over several grids is empty on purpose ("pick one GRID") - it must not read as 0.
+    // keys = the levels a row is of
+    function overGrids(keys) {
+      if (!LV.GRID || !LV.GRID_VALUE || keys.indexOf("GRID") >= 0) return false;
+      var g = F().GRID; return !(Array.isArray(g) && g.length === 1);
+    }
+    function overGridsN(n) { return overGrids(n.path.map(function (p) { return p.level; })); }
     function treeRk(n) { return "T:" + n.path.map(function (p) { return p.level + "=" + p.value; }).join("/"); }
 
     // ── the tree ──
@@ -3291,7 +3529,7 @@
         if (my !== seq || !ctx.alive()) return;
         if (!offset) { node.kids = []; if (r.total && node === root) node.v = slotVals(r.total); }
         r.rows.forEach(function (x) { node.kids.push(mkNode(node, x)); });
-        node.more = r.more; node.open = true; node.loading = false; node.ms = r.ms;
+        node.more = r.more; node.open = true; node.loading = false; node.ms = r.ms; node.from = r.from;
         redraw();
       }, function (e) { node.loading = false; redraw(); M.toast(e.message, "bad"); });
     }
@@ -3358,7 +3596,7 @@
     var NOVAL = { blank: 1, notblank: 1, tblank: 1, tnotblank: 1 };
     function cfText(m, f) {
       if (isList(f)) {
-        var vs = (f.vals || []).map(function (v) { return v === null || v === "" ? "(blank)" : m.f === "t" ? String(v) : fmtv(m, v); });
+        var vs = (f.vals || []).map(function (v) { return m.f === "t" && asLabel(m.src, v) ? asLabel(m.src, v) : v === null || v === "" ? "(blank)" : m.f === "t" ? String(v) : fmtv(m, v); });
         return m.l + ": " + (f.op === "nin" ? "all except " : "") + (vs.length <= 3 ? vs.join(", ") : vs.slice(0, 2).join(", ") + " +" + (vs.length - 2) + " more");
       }
       // 26-Nov-2026: the chips are drawn while the page starts, before CF_OPS / TX_OPS / NOVAL below are set - a saved
@@ -3371,7 +3609,7 @@
       return m.l + " " + o + (NV2[f.op] ? "" : " " + f.v1 + (f.op === "between" ? " – " + f.v2 : "")) + (m.f === "v" && f.u && f.u !== "1" ? (f.u === "C" ? " Cr" : " L") : m.qu && f.u === "K" ? " (000)" : m.qu && f.u === "L" ? " L" : m.f === "p" ? "%" : "");
     }
     function openFilter(btn, m) {
-      var txt = m.f === "t", ops = txt ? TX_OPS : CF_OPS, cur = st.cf[m.k];
+      var txt = m.f === "t", ops = txt ? TX_OPS : CF_OPS, cur = st.cf[m.k], AS = txt && asCol(m.src) !== m.src;
       var f = cur && !isList(cur) ? cur : { op: txt ? "contains" : "gt", v1: "", v2: "" };
       // which part Apply uses: the ticked values, or the condition - whichever was touched last (Excel's way)
       var mode = cur && !isList(cur) ? "cond" : "values";
@@ -3398,7 +3636,8 @@
       // listed every small value as "0.00"; now in pieces / rupees. Dates as the grid shows them (P.dimFmt, DD-MM-YYYY)
       var rawList = !txt && (m.qu || m.f === "v") && FX.div(m) !== 1;
       function label(v) {
-        if (v === null || v === undefined || v === "") return "(blank)";
+        if ((v === null || v === undefined || v === "") && !(AS && asLabel(m.src, v))) return "(blank)";
+        if (AS && asLabel(m.src, v)) return asLabel(m.src, v);
         if (txt) return P.dimFmt && P.dimFmt[m.src] ? P.dimFmt[m.src](String(v)) : String(v);
         return rawList ? Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 }) : fmtv(m, v);
       }
@@ -3484,7 +3723,7 @@
             if (cb.checked) picked[key(x.v)] = 1; else delete picked[key(x.v)];
             drawVals();
           });
-          vbox.appendChild(el("label", { title: label(x.v) }, [cb, el("span", { "class": "v", text: label(x.v) }), el("span", { "class": "n", text: M.fmt(x.n, "int") })]));
+          vbox.appendChild(el("label", { title: label(x.v) }, [cb, AS ? el("i", { "class": "pic-dot " + (x.v || "") }) : null, el("span", { "class": "v", text: label(x.v) }), el("span", { "class": "n", text: M.fmt(x.n, "int") })]));
         });
         if (!list.length) vbox.appendChild(el("div", { "class": "muted small", text: vals ? "No value matches." : "" }));
         vnote.textContent = (more ? "Showing the first 5,000 values - type to search all of them." : (vals ? M.fmt(vals.length, "int") + " values · rows each" : ""))
@@ -3492,11 +3731,12 @@
       }
       function loadVals() {
         if (!useList) return;
-        var others = cfServer().filter(function (x) { return x.col !== (m.f === "t" ? m.src : realKey(m.k)); });
+        var myCol = m.f === "t" ? asCol(m.src) : realKey(m.k);
+        var others = cfServer().filter(function (x) { return x.col !== myCol && x.col !== m.src; });
         // 16-Nov-2026 (user: "filter shows only one page's values"): a list longer than the cap is searched on the server
         var q = (more || srvQ) ? vfind.value.trim() : "";
         srvQ = q;
-        M.post(API + "/col-values", { cols: PCN(), calcs: CQ(), col: m.f === "t" ? m.src : realKey(m.k), filters: F(), col_filters: others, group_by: gbyKeys(), q: q || undefined }).then(function (r) {
+        M.post(API + "/col-values", { cols: PCN(), calcs: CQ(), col: myCol, filters: F(), col_filters: others, group_by: gbyKeys(), q: q || undefined }).then(function (r) {
           vals = r.values || []; more = !!r.more;
           // an "all except" filter being edited: everything loaded is ticked but its excluded values
           if (Object.keys(nin).length) { allOn = false; picked = {}; vals.forEach(function (x) { if (!nin[key(x.v)]) picked[key(x.v)] = 1; }); nin = {}; }
@@ -3559,6 +3799,7 @@
       var fx = mi("ƒ", (txt ? "Text Filters" : "Number Filters") + (unit ? " (" + unit + ")" : ""), function () {
         var shut = condBox.style.display === "none"; condBox.style.display = shut ? "" : "none"; fx.classList.toggle("open", shut); if (shut) { setMode("cond"); a.focus(); } });
       fx.appendChild(el("span", { "class": "ar", text: "›" }));
+      if (AS) { fx.style.display = "none"; vfind.style.display = "none"; }   // three colours: nothing to search or type
       if (!useList || mode === "cond") fx.classList.add("open");
       ok.textContent = "OK";
       var cancel = el("button", { type: "button", "class": "btn sm", text: "Cancel" });
@@ -4132,6 +4373,7 @@
       var all = dimCols().concat(COLS.filter(function (c) { return c.l || !c.blank; })).map(function (c, i) { return { c: c, i: i }; }).sort(function (x, y) {
         var a = pos[x.c.k] !== undefined ? pos[x.c.k] : (x.c.f === "t" ? -1e6 : 1e6) + x.i, b = pos[y.c.k] !== undefined ? pos[y.c.k] : (y.c.f === "t" ? -1e6 : 1e6) + y.i;
         return a - b; }).map(function (x) { return x.c; });
+      placeAfter(all);
       var frz = all.filter(function (c) { return st.frozen[c.k]; }); all = frz.concat(all.filter(function (c) { return !st.frozen[c.k]; }));
       all.forEach(function (c) { var g = groupOf(c.k); c._sh = g >= 0 ? String(GRPS[g].name) : (c.gb ? "Drill path (rows)" : "Other columns"); });
       var GBF = !!(P.gbFree && P.gbFree()), lock = function (c) { return !!c.gb && !GBF; };   // 01-Dec-2026: P.gbFree = drill columns can be hidden
@@ -4671,13 +4913,14 @@
         e.preventDefault(); e.stopPropagation();
         var x0 = e.clientX, w0 = widthOf(key), col = wrap.querySelector('col[data-k="' + key + '"]');
         rz.classList.add("on");
-        var tbl = wrap.querySelector("table.sx"), tw0 = tbl ? tbl.offsetWidth : 0;
+        var tbl = wrap.querySelector("table.sx"), tw0 = tbl ? tbl.offsetWidth : 0, moved = false;
         function mv(ev) {
+          if (!moved && ev.clientX === x0) return; moved = true;
           var w = Math.max(key === "_tree" ? 80 : 20, Math.min(3000, w0 + ev.clientX - x0)); st.widths[key] = w; if (P.fitAlways) (st.mw = st.mw || {})[key] = 1;
           if (col) col.style.width = w + "px";
           if (tbl) tbl.style.width = (tw0 + w - w0) + "px";
         }
-        function up() { document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); rz.classList.remove("on"); layoutChanged(); redraw(); }
+        function up() { document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); rz.classList.remove("on"); if (moved) { layoutChanged(); redraw(); } }   // a plain click draws nothing: the edge must still be there for the double-click (fit)
         document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up);
       });
       rz.addEventListener("dblclick", function (e) { e.stopPropagation(); autofit(key); });
@@ -4749,25 +4992,137 @@
     }
 
     // ── Detail view: flat store x maj-cat rows, a page at a time ──
-    var D = { dims: [], rows: [], total: 0, page: 1, limit: 200, loading: false, ms: null }, dseq = 0;
+    // 29-Dec-2026 (Nikhil: "can we change 200 rows to excel max limit"): CONTINUOUS SCROLL. The rows are kept in blocks of 200, the next
+    // ones before the viewer gets there; only the rows around the screen are drawn, the rest is an empty row above and below as tall as they
+    // are. The viewer can have pages of 200 / 500 / 1,000 instead. Pages also stay in format mode (it selects rows) and with time down.
+    // D.ch = the loaded blocks {number: rows}, D.base = the place of D.rows[0] in the whole list, D.win = the rows drawn [a, b), D.top = the
+    // first row in view.
+    var ROWS_N = (function () { try { var v = localStorage.getItem("sx.rows"); return /^(200|500|1000)$/.test(v || "") ? v : "s"; } catch (e) { return "s"; } })();
+    var D = { dims: [], rows: [], total: 0, page: 1, limit: ROWS_N === "s" ? 200 : Number(ROWS_N), loading: false, ms: null, ch: {}, asked: {}, base: 0, top: 0, win: { a: 0, b: 0 } }, dseq = 0;
+    var VS_MAX = 15e6;   // px: a browser cannot draw a taller box; a longer list moves faster under the scroll bar
+    function scrolling() { return ROWS_N === "s" && !st.tdown && !FX.mode() && D.total > D.limit; }
+    function pageOf(i) { return Math.floor(i / D.limit) + 1; }
+    function vsScale() { return Math.min(1, VS_MAX / Math.max(1, D.total * (D.rh || 22))); }
+    function vsWin(top) {   // the rows to draw around `top`: some above, some below, as far as they are loaded without a gap
+      var L = D.limit, vis = Math.ceil((wrap.clientHeight || 600) / (D.rh || 22)), p = pageOf(top), a = Math.max(0, top - 40), b = Math.min(D.total, top + vis + 60), lo = p, hi = p;
+      while (lo > pageOf(a) && D.ch[lo - 1]) lo--;
+      while (hi < pageOf(b - 1) && D.ch[hi + 1]) hi++;
+      a = Math.max(a, (lo - 1) * L); b = Math.min(b, (hi - 1) * L + (D.ch[hi] || []).length);
+      return { a: a - a % 2, b: b };   // even: striped rows keep their colour
+    }
+    function vsRows(w) { var o = []; for (var i = w.a; i < w.b; i++) o.push(D.ch[pageOf(i)][i % D.limit]); return o; }
+    function vsHead() {   // how much of the grid's top the headings (and the frozen TOTAL rows) cover
+      var t = wrap.querySelector("table.sx"), h = t && t.tHead ? t.tHead.getBoundingClientRect().height : 0;
+      if (t && TOTFRZ.on) [].forEach.call(t.querySelectorAll("tr.sx-tot,tr.sx-afr"), function (x) { h += x.getBoundingClientRect().height; });
+      return h;
+    }
+    function vsAnchor() {   // the first row in view and how far below the grid's top it is
+      if (!D.trs || !D.trs.length || !D.trs[0].isConnected || wrap.scrollTop < 2) return null;
+      var y = wrap.getBoundingClientRect().top, h = y + vsHead();
+      for (var i = 0; i < D.trs.length; i++) { var q = D.trs[i].getBoundingClientRect(); if (q.bottom > h + 1) return { i: D.trs[i].__i, off: q.top - y }; }
+      return null;
+    }
+    function vsPut(an) { var tr = an && D.trs[an.i - D.win.a]; if (!tr) return; var d = tr.getBoundingClientRect().top - wrap.getBoundingClientRect().top - an.off; if (Math.abs(d) >= 1) wrap.scrollTop += d; }
+    function vsPad() {   // the empty rows
+      var k = (D.rh || 22) * vsScale();
+      [[D.spT, D.win.a], [D.spB, D.total - D.win.b]].forEach(function (x) { var h = Math.round(x[1] * k) + "px"; x[0].firstChild.style.setProperty("height", h, "important"); x[0].style.display = x[1] ? "" : "none"; });
+    }
+    function vsSpacer(n) { return el("tr", { "class": "sx-vs", "aria-hidden": "true" }, [el("td", { colspan: String(n) })]); }
+    function vsSlide(an) {   // draw the rows around row an.i; the ones already there stay
+      var o = D.win, w = vsWin(an.i), tb = D.spB.parentNode, i, fr;
+      if (w.a === o.a && w.b === o.b) return;
+      if (w.a >= o.b || w.b <= o.a) { D.trs.forEach(function (x) { x.remove(); }); D.trs = []; o = { a: w.a, b: w.a }; }
+      while (o.a < w.a) { D.trs.shift().remove(); o.a++; }
+      while (o.b > w.b) { D.trs.pop().remove(); o.b--; }
+      function add(from, to, before) { var out = []; fr = document.createDocumentFragment(); for (i = from; i < to; i++) { var tr = D.mk(D.ch[pageOf(i)][i % D.limit], i)[0]; out.push(tr); fr.appendChild(tr); } tb.insertBefore(fr, before); return out; }
+      if (w.a < o.a) D.trs = add(w.a, o.a, D.trs[0] || D.spB).concat(D.trs);
+      if (w.b > o.b) D.trs = D.trs.concat(add(o.b, w.b, D.spB));
+      D.win = w; D.base = w.a; D.rows = vsRows(w); vsPad(); vsPut(an);
+      if (P.crosshair) xsApply(wrap.querySelector("table.sx"));
+    }
+    function vsGo(i) {   // to row i (0 = the first)
+      // the last rows: a full screen of them
+      i = Math.max(0, Math.min(D.total - Math.max(1, Math.floor((wrap.clientHeight - vsHead()) / (D.rh || 22))), Math.floor(i) || 0)); D.top = i; st.page = pageOf(i);
+      if (!D.ch[pageOf(i)]) { D.want = i; vsFoot(); clearTimeout(D.wantT); D.wantT = setTimeout(vsLoad, 120); return; }
+      D.want = null; vsSlide({ i: i, off: vsHead() });
+      if (!i) wrap.scrollTop = 0; else vsPut({ i: i, off: vsHead() });
+      vsFoot(); vsLoad();
+    }
+    function vsTick() {
+      if (st.view !== "detail" || st.gmode === "drill" || D.loading || !scrolling() || !D.trs || !D.trs.length || !D.trs[0].isConnected) return;
+      var h = wrap.getBoundingClientRect().top + vsHead(), end = wrap.getBoundingClientRect().top + wrap.clientHeight, k = (D.rh || 22) * vsScale();
+      var f = D.trs[0].getBoundingClientRect().top, l = D.trs[D.trs.length - 1].getBoundingClientRect().bottom;
+      if (f > end - 5 && D.win.a) return vsGo(Math.min(D.win.a - 1, Math.floor((h - D.spT.getBoundingClientRect().top) / k)));   // the scroll bar was pulled to rows not drawn
+      if (l < h + 5 && D.win.b < D.total) return vsGo(D.win.b + Math.floor((h - D.spB.getBoundingClientRect().top) / k));
+      D.want = null;
+      var an = vsAnchor() || { i: D.win.a, off: f - wrap.getBoundingClientRect().top };
+      D.top = an.i; st.page = pageOf(an.i);
+      if (h - f < 15 * (D.rh || 22) && D.win.a || l - end < 25 * (D.rh || 22) && D.win.b < D.total) vsSlide(an);
+      vsFoot(); vsLoad();
+    }
+    function vsLoad() {   // the next rows needed: those asked for (at once), else after and before the ones in view (one request at a time)
+      if (D.loading || !scrolling()) return;
+      // 5 blocks in one request: the server sorts the whole list for each, however few rows it sends
+      var last = pageOf(D.total - 1), p0 = pageOf(D.want == null ? D.top : D.want), of = function (p) { return Math.ceil(p / 5); }, ask = D.want != null;
+      var p = (ask ? [p0] : [p0, p0 + 1, p0 + 2, p0 + 3, p0 - 1]).filter(function (x) { return x >= 1 && x <= last && !D.ch[x]; })[0], go = D.asked;
+      if (!p || go[of(p)] || (ask ? Object.keys(go).length > 2 : Object.keys(go).length || Date.now() < (D.failed || 0))) return;
+      var my = dseq, q = of(p); go[q] = 1;
+      M.post(API + "/rows", Object.assign({}, D.body, { page: q, limit: D.limit * 5 }), { quiet: !ask }).then(function (r) {
+        delete go[q];
+        if (my !== dseq || !ctx.alive()) return;
+        if (r.total !== D.total) { loadDetail(st.page); return; }   // the data changed meanwhile
+        var rs = prepRows(r.rows); D.ms = r.ms; D.from = r.from;
+        for (var i = 0; i < 5; i++) { var n = (q - 1) * 5 + i + 1; if (!D.ch[n] && rs.length > i * D.limit) D.ch[n] = rs.slice(i * D.limit, (i + 1) * D.limit); }
+        var at = pageOf(D.want == null ? D.top : D.want), ps = Object.keys(D.ch);
+        if (ps.length > 60) ps.sort(function (x, y) { return Math.abs(y - at) - Math.abs(x - at); }).slice(0, ps.length - 60).forEach(function (x) { if (+x < pageOf(D.win.a) || +x > pageOf(D.win.b - 1)) delete D.ch[x]; });
+        if (!scrolling()) return;
+        if (D.want != null) { if (D.ch[pageOf(D.want)]) vsGo(D.want); else vsLoad(); } else vsTick();
+      }, function (e) {
+        delete go[q];
+        if (my !== dseq || !ctx.alive()) return;
+        D.failed = Date.now() + 5000;
+        if (D.want != null && of(pageOf(D.want)) === q) { D.want = null; vsGo(D.win.a); }
+        M.toast(e.message, "bad");
+      });
+    }
+    function vsFoot() {
+      if (!D.footR) return;
+      var end = wrap.getBoundingClientRect().top + wrap.clientHeight, b = D.win.a;
+      (D.trs || []).forEach(function (x) { if (x.getBoundingClientRect().top < end - 4) b = x.__i + 1; });
+      D.footR.textContent = D.want != null ? "Loading row " + M.fmt(D.want + 1, "int") + "…" : M.fmt(D.top + 1, "int") + "–" + M.fmt(Math.max(b, D.top + 1), "int");
+      if (D.footI && document.activeElement !== D.footI) D.footI.value = String((D.want == null ? D.top : D.want) + 1);
+    }
+    var vsRaf = 0;
+    wrap.style.overflowAnchor = "none";   // the place in the list is kept here (vsPut), not by the browser as well
+    wrap.addEventListener("scroll", function () { if (!vsRaf) vsRaf = requestAnimationFrame(function () { vsRaf = 0; vsTick(); }); });
+    function prepRows(rs) {
+      rs = rs || []; rs.forEach(function (x) { slotVals(x.v); });
+      // 18-Nov-2026: a level's extra columns (store area) read 0 as "not recorded" - blank, not 0 (hubs / DCs have no floor;
+      // 138 stores have no area in the store master yet)
+      var lxc = []; Object.keys(P.levelExtras || {}).forEach(function (k) { (P.levelExtras[k] || []).forEach(function (x) { lxc.push(x[0]); }); });
+      if (lxc.length) rs.forEach(function (x) { lxc.forEach(function (c) { if (x.d && Number(x.d[c]) === 0) x.d[c] = null; }); });
+      return rs;
+    }
     function loadDetail(page) {
       st.page = page || 1; D.loading = true; drawDetail();
       var my = ++dseq;
       // 07-Dec-2026 (user: report in the GEN-ART-DESC popup stayed on "Loading rows..." until a filter was touched - the server
       // had answered in 6 s): if the answer is lost (no reply in 60 s) or drawing it throws, ask again once by itself
       var dog = setTimeout(function () { if (my === dseq && D.loading && ctx.alive() && !D.retried) { D.retried = true; console.warn("[sx] rows: no answer in 60 s - asking again"); loadDetail(st.page); } }, 60000);
-      return M.post(API + "/rows", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), sort: sortKey(), desc: st.desc, page: st.page, limit: D.limit, group_by: gbyKeys() }).then(function (r) {
+      // P.totalsNow (opt-in, 24-Dec-2026): TOTAL / SUB TOTAL are asked together with the page, not after it
+      var totNow = P.totalRows && P.totalsNow ? M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() }) : null;
+      if (totNow) totNow.catch(function () { /* handled below, once the rows are in */ });
+      D.body = { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), sort: sortKey(), desc: st.desc, page: st.page, limit: D.limit, group_by: gbyKeys() };
+      D.asked = {}; D.want = null;
+      return M.post(API + "/rows", D.body).then(function (r) {
         clearTimeout(dog);
         if (my !== dseq || !ctx.alive()) return;
         try {
-        (r.rows || []).forEach(function (x) { slotVals(x.v); });
-        // 18-Nov-2026: a level's extra columns (store area) read 0 as "not recorded" - blank, not 0 (hubs / DCs have no floor;
-        // 138 stores have no area in the store master yet)
-        var lxc = []; Object.keys(P.levelExtras || {}).forEach(function (k) { (P.levelExtras[k] || []).forEach(function (x) { lxc.push(x[0]); }); });
-        if (lxc.length) (r.rows || []).forEach(function (x) { lxc.forEach(function (c) { if (x.d && Number(x.d[c]) === 0) x.d[c] = null; }); });
-        D.dims = r.dims; D.rows = r.rows; D.total = r.total; D.page = r.page; D.ms = r.ms; D.loading = false; drawDetail();
+        D.dims = r.dims; D.rows = prepRows(r.rows); D.total = r.total; D.page = r.page; D.ms = r.ms; D.from = r.from; D.loading = false;
+        D.ch = {}; D.ch[D.page] = D.rows; D.pin = pageOf(D.top) !== D.page || D.top >= D.total; if (D.pin) D.top = (D.page - 1) * D.limit;
+        drawDetail();
         // TOTAL / SUB TOTAL rows (17-Nov-2026, P.totalRows): every row of the report / the rows the filters leave
-        if (P.totalRows) M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() }).then(function (tt) {
+        if (P.totalRows) (totNow || M.post(API + "/totals", { cols: PCN(), calcs: CQ(), filters: F(), col_filters: cfServer(), group_by: gbyKeys() })).then(function (tt) {
           if (my !== dseq || !ctx.alive()) return;
           D.tot = { grand: slotVals(tt.grand || {}), sub: slotVals(tt.sub || {}), filtered: !!tt.filtered }; drawDetail();
           // P.extraTotals (opt-in, 14-Dec-2026, DAY-WISE-RXL template: CO-LEVEL, MTD-OLD-ST, MTD-NEW-ST): more summary rows on top,
@@ -4839,18 +5194,34 @@
     function dimCols0() {
       // 12-Nov-2026: the grain columns (store, variant article) always show on plain rows - without them two rows can look identical
       var grain = meta.grain || [];
-      return (meta.dims || []).filter(function (d) { return !DIM_PICKED || CFGV["_d_" + d.k] || grain.indexOf(d.k) >= 0; })
+      return (meta.dims || []).filter(function (d) { return !DIM_PICKED || CFGV["_d_" + d.k] || grain.indexOf(d.k) >= 0 || (P.dimAfter && CFGV["_d_" + P.dimAfter[d.k]]); })
         .map(function (d) { var k = "_d_" + d.k; return { k: k, src: d.k, l: NAMES[k] || (P.dimNames || {})[d.k] || dimShort(d.k), base: d.l, f: "t", gl: "Store / product", gb: grain.indexOf(d.k) >= 0 || undefined }; });
     }
     function colByKey(k) { return COLBY[k] || dimCols().filter(function (c) { return c.k === k; })[0] || null; }
+    // P.dimAfter (opt-in, 23-Dec-2026, T_ST_MJ_GEN_CLR's PIC URL): { column: the column it follows } - shown with that column, right
+    // after it, also in presets saved before it existed; once the viewer moves columns their own order holds, and × hides it
+    function placeAfter(list) {
+      Object.keys(P.dimAfter || {}).forEach(function (k) {
+        if (st.order.indexOf("_d_" + k) >= 0) return;
+        var ks = list.map(function (c) { return c.k; }), i = ks.indexOf("_d_" + k); if (i < 0 || ks.indexOf("_d_" + P.dimAfter[k]) < 0) return;
+        var c = list.splice(i, 1)[0];
+        list.splice(list.map(function (x) { return x.k; }).indexOf("_d_" + P.dimAfter[k]) + 1, 0, c);
+      });
+      return list;
+    }
     // Detail order: frozen columns first, then the viewer's order; store / product columns lead by default
     function detailCols() {
       var all = dimCols().concat(COLS).filter(passTP), pos = {};
       st.order.forEach(function (k, i) { pos[k] = i; });
+      // a drill path tab: the path columns in the path's order (the saved column order - an admin's is everyone's - stays as it is)
+      // and before the frozen ones
+      var po = !!(st.ptabs[st.ptab] && st.ptabs[st.ptab].po && gbyKeys().length), lead = [];
+      if (po) { lead = all.filter(function (c) { return c.gb; }); all = all.filter(function (c) { return !c.gb; }); }
       var base = all.map(function (c, i) { return { c: c, i: i }; }).sort(function (x, y) {
         var a = pos[x.c.k] !== undefined ? pos[x.c.k] : (x.c.f === "t" ? -1e6 : 1e6) + x.i, b = pos[y.c.k] !== undefined ? pos[y.c.k] : (y.c.f === "t" ? -1e6 : 1e6) + y.i;
         return a - b; }).map(function (x) { return x.c; });
-      return rightLast(applyGroups(base.filter(function (c) { return st.frozen[c.k]; })).concat(applyGroups(base.filter(function (c) { return !st.frozen[c.k]; }))));
+      placeAfter(base);
+      return rightLast(applyGroups(lead).concat(applyGroups(base.filter(function (c) { return st.frozen[c.k]; }))).concat(applyGroups(base.filter(function (c) { return !st.frozen[c.k]; }))));
     }
     function curList() { return outlineOf(st.view === "detail" ? detailCols() : shownCols()).vis; }
     // ── DOUBLE-CLICK DRILL (Detail view, 10-Nov-2026): double-click a cell of a grouped row and the report goes one level
@@ -4942,6 +5313,7 @@
       st.dstack = st.dstack.slice(0, i); st.dirty = false; st.page = 1; persist(); drawSlicers(); drawChips(); refresh();
     }
     function drawDCrumb() {
+      paintLv();
       M.clear(dcrumb);
       var on = st.view === "detail" && st.dstack.length;
       dcrumb.style.display = on ? "" : "none";
@@ -4986,6 +5358,7 @@
     }
     var FITX = { on: false };   // P.fitAlways: re-entry guard
     var XS = { k: null, rk: null };   // P.crosshair: the picked cell (column key, row key)
+    function xsKey(tr) { return tr.__i === undefined ? "t" + tr.sectionRowIndex : "r" + tr.__i + "|" + (tr.getAttribute("data-rk") || "").split("~")[1]; }
     function xsApply(t) {
       if (!t) return;
       [].forEach.call(t.querySelectorAll(".sx-xr,.sx-xc,.sx-xx"), function (x) { x.classList.remove("sx-xr", "sx-xc", "sx-xx"); });
@@ -4996,7 +5369,7 @@
       [].forEach.call(t.tBodies[0] ? t.tBodies[0].rows : [], function (tr) {
         if (tr.cells.length !== cols.length) return;
         var c = tr.cells[i]; if (c) c.classList.add("sx-xc");
-        if (String(tr.sectionRowIndex) + "|" + (D.page || 1) === XS.rk) { tr.classList.add("sx-xr"); if (c) c.classList.add("sx-xx"); }
+        if (xsKey(tr) === XS.rk) { tr.classList.add("sx-xr"); if (c) c.classList.add("sx-xx"); }
       });
     }
     function drawDetail() {
@@ -5004,8 +5377,11 @@
       drawDCrumb();
       var OL = outlineOf(detailCols()), cs = OL.vis, real = cs, TDN = st.tdown ? timeDown(cs) : null;
       if (TDN) cs = TDN.cs; else delete st.frozen._time;
-      var BLK = blockStarts(cs);
-      var dwid = function (m) { return m.tcol ? (st.widths._time || 62) : st.widths[m.k] || (m.f === "t" ? (P.wideDims.indexOf(m.src) >= 0 ? 160 : 90) : COL_W); };
+      var BLK = blockStarts(cs), SCR = scrolling(), VAN = null;
+      if (SCR && D.ch[pageOf(D.top)]) { VAN = D.pin ? null : vsAnchor(); if (VAN && (VAN.i >= D.total || !D.ch[pageOf(VAN.i)])) VAN = null; D.win = vsWin(VAN ? VAN.i : D.top); D.rows = vsRows(D.win); D.base = D.win.a; }
+      else if (SCR) SCR = false;
+      if (!SCR && D.ch[pageOf(D.top)]) { D.page = pageOf(D.top); D.rows = D.ch[D.page]; D.base = (D.page - 1) * D.limit; }
+      var dwid = function (m) { return m.tcol ? (st.widths._time || 62) : st.widths[m.k] || (P.dimW && P.dimW[m.src]) || (m.f === "t" ? (P.wideDims.indexOf(m.src) >= 0 ? 160 : 90) : COL_W); };
       // format mode: a # column of row numbers in front (click / drag = select rows, the corner = everything)
       var GUT = FX.gutter();
       var lefts = {}, acc = GUT, lastFrz = null;
@@ -5016,9 +5392,10 @@
       th = buildHead(cs, lefts, lastFrz, GUT ? el("th", { "class": "sxf-gut", title: "Select everything", text: "#" }) : null, function (m) { return m.f === "t" ? " d" : ""; }, OL); t.appendChild(th);
       if (TDN) { var tth = th.querySelector('th[data-k="_time"]'); if (tth) { M.clear(tth); tth.appendChild(el("span", { "class": "nm", text: "Time", title: "The time window of the row (the Time pill picks which, ⇄ puts them back across)" })); } }
       var maxBy = {};
-      if (st.heat) D.rows.forEach(function (r) { real.forEach(function (m) { if (m.f === "t" || isRatio(m)) return; var v = Math.abs(Number(r.v[m.k]) || 0); if (v > (maxBy[m.k] || 0)) maxBy[m.k] = v; }); });
-      // the formatting's statistics (top / bottom, average, scales, bars, icons) are over this page's rows
-      var S = FX.stats(real, D.rows.map(function (r) { return r.v; }));
+      var ALLR = SCR ? Object.keys(D.ch).reduce(function (o, p) { return o.concat(D.ch[p]); }, []) : D.rows;
+      if (st.heat) ALLR.forEach(function (r) { real.forEach(function (m) { if (m.f === "t" || isRatio(m)) return; var v = Math.abs(Number(r.v[m.k]) || 0); if (v > (maxBy[m.k] || 0)) maxBy[m.k] = v; }); });
+      // the formatting's statistics (top / bottom, average, scales, bars, icons) are over this page's rows (scrolling: the rows loaded so far)
+      var S = FX.stats(real, ALLR.map(function (r) { return r.v; }));
       // TOTAL / SUB TOTAL on top (P.totalRows): each column's own figure for every row of the report / the filtered rows;
       // Freeze rows keeps them under the headings while the rows scroll
       if (P.totalRows && D.tot && !TDN && D.rows.length) t.classList.add("sx-hastot");
@@ -5079,12 +5456,14 @@
         });
         tb.appendChild(afr);
       }
-      D.rows.forEach(function (r, ri) {
+      var gkz = gbyKeys(), noZero = gkz.length > 0 && overGrids(gkz);
+      D.mk = function (r, ri) {   // the table row(s) of one data row; ri = its place in the whole list
+       var trs = [];
        (TDN ? TDN.times : [null]).forEach(function (tt, ti) {
         var rk = detailRk(r) + (tt ? "~" + tt : ""), tr = el("tr", { "data-rk": rk, "class": TDN ? (ti === 0 ? "sx-tb1" : "sx-tbn") : null });
         // P.rowCls (opt-in, 11-Dec-2026 LOC._ABSENT): a class for the whole detail row (the Excel's red rows)
         if (P.rowCls) { var rcx = P.rowCls(r); if (rcx) tr.classList.add(rcx); }
-        if (GUT) tr.appendChild(el("td", { "class": "sxf-gut", text: TDN ? (ti === 0 ? String((D.page - 1) * D.limit + ri + 1) : "") : String((D.page - 1) * D.limit + ri + 1) }));
+        if (GUT) tr.appendChild(el("td", { "class": "sxf-gut", text: TDN ? (ti === 0 ? String(ri + 1) : "") : String(ri + 1) }));
         cs.forEach(function (m) {
           var td;
           if (m.tcol) td = el("td", { "class": "dim sx-tm", text: tt === "Month 1" ? "M1 · " + slotLabel("mA") : tt === "Month 2" ? "M2 · " + slotLabel("mB") : tt });
@@ -5095,15 +5474,17 @@
             td = el("td", { "class": "dim", title: dv == null ? "" : String(dv) }); FX.textCell(td, m, dvs, r.v, rk);
             // P.linkCols (opt-in, T&A GRC 19-Nov-2026): picture links as "View"
             // P.linkUrl (T&A GRC 26-Nov-2026): turns a stored value into its web link first (ART PIC's \\server\...\<art>.jpg -> photo site)
+            // 24-Dec-2026 (SAMPLING PRODUCTIVITY styles): P.linkCols[col] may be a function (value, url, index) -> the link text
             if (P.linkCols && P.linkCols[m.src] && dv) { var us = String(P.linkUrl ? P.linkUrl(m.src, dv) : dv).split(/[\s,;]+/).filter(function (x) { return /^https?:\/\//i.test(x); });
-              if (us.length) { M.clear(td); us.forEach(function (u, ui) { td.appendChild(el("a", { href: u, target: "_blank", rel: "noopener", title: u, text: P.linkCols[m.src] === "url" ? (ui ? " " : "") + u : typeof P.linkCols[m.src] === "string" ? (ui ? " " : "") + P.linkCols[m.src] : ui ? " " + (ui + 1) : "View" }));
+              if (us.length) { M.clear(td); us.forEach(function (u, ui) { td.appendChild(el("a", { href: u, target: "_blank", rel: "noopener", title: u, text: typeof P.linkCols[m.src] === "function" ? P.linkCols[m.src](dv, u, ui) : P.linkCols[m.src] === "url" ? (ui ? " " : "") + u : typeof P.linkCols[m.src] === "string" ? (ui ? " " : "") + P.linkCols[m.src] : ui ? " " + (ui + 1) : "View" }));
                 if (typeof P.linkCols[m.src] === "string" && P.linkCols[m.src] !== "url") td.style.textAlign = "center"; });
                 // 04-Dec-2026 (P.picOpen, DC Generic PIC-URL): the photo opens in a slideshow popup (this colour, then the generic's others)
-                if (P.picOpen) (function (row, u0) { td.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); P.picOpen(row.d, u0); }); }); })(r, us[0]); } }
+                if (P.picOpen) (function (row, u0) { td.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function (e) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); P.picOpen(row.d, u0); });
+                  if (P.picPaint) P.picPaint(a, row.d, u0); }); })(r, us[0]); } }
             if (P.clampLines && !td.children.length && td.textContent) clampCell(td, m); }
           else {
-            var rm = m.mk ? TDN.MK[m.mk][tt] : m, v = rm ? r.v[rm.k] : null; td = el("td");
-            var fx = FX.cell(td, rm || m, v, r.v, S, false, rk);
+            var rm = m.mk ? TDN.MK[m.mk][tt] : m, v = rm ? r.v[rm.k] : undefined; td = el("td");
+            var fx = FX.cell(td, rm || m, v, r.v, S, false, rk, noZero);
             if (P.signRe && !fx.bg) signCell(td, m, v);
             // 24-Nov-2026 (P.cellLink, DC reports: "hyperlink on the count - show those stores"): a count opens the list behind it
             if (P.cellLink && P.cellLink.band[m.k] && v !== null && v !== undefined && Number(v) > 0) (function (mm, row, td0) {
@@ -5132,14 +5513,26 @@
           });
           tr.appendChild(td);
         });
-        tb.appendChild(tr);
+        tr.__i = ri; trs.push(tr);
        });
-      });
+       return trs;
+      };
+      if (SCR) tb.appendChild(D.spT = vsSpacer(cs.length + (GUT ? 1 : 0)));
+      D.trs = [];
+      D.rows.forEach(function (r, i) { D.mk(r, D.base + i).forEach(function (tr) { tb.appendChild(tr); D.trs.push(tr); }); });
+      if (SCR) { tb.appendChild(D.spB = vsSpacer(cs.length + (GUT ? 1 : 0))); vsPad(); }
       var order = cs;
       if (!D.rows.length) tb.appendChild(el("tr", {}, [el("td", { colspan: String((order.length || 1) + (GUT ? 1 : 0)), style: { textAlign: "left", padding: "16px" }, text: D.loading ? " " : "No rows match." })]));
       t.appendChild(tb);
       var keepX = wrap.scrollLeft, keepY = wrap.scrollTop;   // a re-draw (rename, width, format, a save) stays where the viewer was
       stickRight(t); M.clear(wrap).appendChild(t); wrap.scrollTop = keepY; wrap.scrollLeft = keepX; fixHeadTops(t); totTops(t); FX.afterDraw(); fitHeight(); watchTops(t, true);
+      if (SCR) {
+        D.rh = (D.trs[D.trs.length - 1].getBoundingClientRect().bottom - D.trs[0].getBoundingClientRect().top) / D.trs.length || 22; vsPad();
+        if (VAN) vsPut(VAN); else if (!D.top) wrap.scrollTop = 0; else vsPut({ i: D.top, off: vsHead() });
+      } else if (D.pin) wrap.scrollTop = 0;
+      else if (D.was) { var ptr = D.trs.filter(function (x) { return x.__i === D.top; })[0]; if (ptr && D.top) wrap.scrollTop += ptr.getBoundingClientRect().top - wrap.getBoundingClientRect().top - vsHead(); }   // from the list to a page: the same row on top
+      D.was = SCR;
+      if (!D.loading) D.pin = false;
       // P.crosshair (27-Nov-2026, Pinku: "selection - row and x and y axis"): a click on a cell tints its whole row (Y) and
       // its whole column (X), heading included, and rings the cell; click it again (or Esc) to clear. Kept across re-draws.
       if (P.crosshair) {
@@ -5150,7 +5543,7 @@
             if (e.target.closest("a,button,input,select,textarea")) return;
             var tr = td.parentNode, tb = wrap.querySelector("table.sx"), i = [].indexOf.call(tr.cells, td);
             // the row by its place in the body (row keys are not unique when the grain column is not shown, e.g. "D:")
-            var col = tb && tb.querySelectorAll("colgroup col")[i], k = col && col.getAttribute("data-k"), rk = String(tr.sectionRowIndex) + "|" + (D.page || 1);
+            var col = tb && tb.querySelectorAll("colgroup col")[i], k = col && col.getAttribute("data-k"), rk = xsKey(tr);
             if (!k || k === "_gut") return;
             if (XS.k === k && XS.rk === rk) { XS.k = XS.rk = null; } else { XS.k = k; XS.rk = rk; }
             xsApply(tb);
@@ -5217,12 +5610,29 @@
       }
       // (10-Dec-2026: the "Loading rows..." line is gone - the table's own loader (core.js busy overlay) shows instead)
       var pages = Math.max(1, Math.ceil(D.total / D.limit)), a = D.total ? (D.page - 1) * D.limit + 1 : 0, b = Math.min(D.total, D.page * D.limit);
-      M.clear(foot).appendChild(el("span", { text: M.fmt(a, "int") + "–" + M.fmt(b, "int") + " of " + M.fmt(D.total, "int") + " " + (gbyKeys().length ? gbyKeys().map(function (k) { return LV[k].label.toLowerCase(); }).join(" › ") : P.grain) + " rows · " + cs.length + " columns" }));
-      if (D.ms !== null) foot.appendChild(el("span", { text: "· last query " + D.ms + " ms" }));
+      M.clear(foot).appendChild(el("span", {}, [D.footR = el("span", { text: M.fmt(a, "int") + "–" + M.fmt(b, "int") }), " of " + M.fmt(D.total, "int") + " " + (gbyKeys().length ? gbyKeys().map(function (k) { return LV[k].label.toLowerCase(); }).join(" › ") : P.grain) + " rows · " + cs.length + " columns"]));
+      if (D.ms !== null) foot.appendChild(el("span", { text: "· last query " + D.ms + " ms" + fromTxt(D.from) }));
       if (TDN) foot.appendChild(el("span", { text: "· time down: " + TDN.times.join(" / ") + " (Excel keeps time across)" }));
       foot.appendChild(el("span", { "class": "muted", text: gbyKeys().length ? "· double-click a cell to drill down" : "· double-click a store / product cell to keep only its rows" }));
       var pg = el("span", { "class": "sx-pg" });
-      function pbtn(label, p, dis) { var x = el("button", { type: "button", "class": "btn sm", text: label, disabled: dis ? "disabled" : null }); x.addEventListener("click", function () { loadDetail(p); wrap.scrollTop = 0; }); return x; }
+      function pbtn(label, p, dis) { var x = el("button", { type: "button", "class": "btn sm", text: label, disabled: dis ? "disabled" : null }); x.addEventListener("click", function () { if (SCR) { vsGo(p); return; } loadDetail(p); wrap.scrollTop = 0; }); return x; }
+      if (D.total > 200) {
+        var rsel = el("select", { "class": "sx-rsel", title: "Scroll: all rows in one list, loaded while you scroll. Or a fixed number of rows on a page. This is your own choice, for every report.", "aria-label": "Rows on a page" },
+          [["s", "Scroll all rows"], ["200", "200 a page"], ["500", "500 a page"], ["1000", "1,000 a page"]].map(function (o) { return el("option", { value: o[0], text: o[1], selected: ROWS_N === o[0] ? "selected" : null }); }));
+        rsel.addEventListener("change", function () {
+          var top = D.top; ROWS_N = rsel.value; try { localStorage.setItem("sx.rows", ROWS_N); } catch (e) { /* private window */ }
+          D.limit = ROWS_N === "s" ? 200 : Number(ROWS_N); D.ch = {}; D.top = -1; loadDetail(pageOf(top));
+        });
+        pg.appendChild(rsel);
+      }
+      D.footI = null;
+      if (SCR) {
+        pg.appendChild(pbtn("« First", 0));
+        var gr = D.footI = el("input", { type: "number", min: "1", max: String(D.total), value: String(D.top + 1), style: { width: "86px" }, "aria-label": "Go to row", title: "Type a row number and press Enter" });
+        gr.addEventListener("change", function () { vsGo((Number(gr.value) || 1) - 1); });
+        pg.appendChild(el("span", {}, ["Row ", gr])); pg.appendChild(pbtn("Last »", D.total - 1));
+        foot.appendChild(pg); vsFoot(); vsTick(); return;
+      }
       pg.appendChild(pbtn("« First", 1, D.page <= 1)); pg.appendChild(pbtn("‹ Prev", D.page - 1, D.page <= 1));
       var go = el("input", { type: "number", min: "1", max: String(pages), value: String(D.page), style: { width: "64px" }, "aria-label": "Page" });
       go.addEventListener("change", function () { var p = Math.max(1, Math.min(pages, Number(go.value) || 1)); loadDetail(p); });
@@ -5253,7 +5663,7 @@
         if (!offset) { node.kids = []; if (r.total && node === DR.root) node.v = r.total; }
         r.rows.forEach(function (x) { node.kids.push({ path: node.path.concat([{ level: L[node.depth], value: x.value }]), depth: node.depth + 1, level: L[node.depth],
           value: x.value, label: x.label, v: x.values, lead: x.lead || null, open: false, kids: null, more: false, parent: node }); });
-        node.more = r.more; node.open = true; node.loading = false; DR.ms = r.ms;
+        node.more = r.more; node.open = true; node.loading = false; DR.ms = r.ms; DR.from = r.from;
         if (!quiet) drawDrill();
       }, function (e) { node.loading = false; drawDrill(); M.toast(e.message, "bad"); });
     }
@@ -5341,7 +5751,7 @@
         if (my !== DR.seq || !ctx.alive()) return;
         if (r.more) return drExpand(DR.root).then(function () { return drOpenAll(my); });
         var root = DR.root, byKey = {};
-        root.v = r.total; root.kids = []; root.open = true; root.loading = false; DR.ms = r.ms; byKey[""] = root;
+        root.v = r.total; root.kids = []; root.open = true; root.loading = false; DR.ms = r.ms; DR.from = r.from; byKey[""] = root;
         (r.rows || []).forEach(function (x) {
           var par = byKey[x.keys.slice(0, x.depth - 1).join("\u0001")]; if (!par || !par.kids) return;
           var path = x.keys.map(function (v, i) { return { level: L[i], value: v }; });
@@ -5475,8 +5885,8 @@
           tr.appendChild(td);
         });
         cs.forEach(function (m) {
-          var v = n.v ? n.v[m.k] : null, td = el("td");
-          var fx = FX.cell(td, m, v, n.v, Sd[n.depth], !!x.total, rk);
+          var v = n.v ? n.v[m.k] : undefined, td = el("td");
+          var fx = FX.cell(td, m, v, n.v, Sd[n.depth], !!x.total, rk, overGridsN(n));
           if (BLK[m.k]) td.classList.add("sx-blk"); if (YDIV[m.k]) td.classList.add("sx-ydiv");
           if (P.tintRe && P.tintRe.test(m.k)) td.classList.add("sx-tint");   // P.tintRe (T&A 18-Nov-2026): Overageing in orange
           if (st.frozen[m.k]) { td.classList.add("frz"); if (m.k === lastFrz) td.classList.add("last"); td.style.left = lefts[m.k] + "px"; }
@@ -5523,7 +5933,7 @@
       }
       var shown = vis.filter(function (x) { return x.node && !x.total; }).length;
       M.clear(foot).appendChild(el("span", { text: "Drill-down " + L.map(gbyName).join(" › ") + " · " + M.fmt(shown, "int") + " rows open · " + cs.length + " columns" }));
-      if (DR.ms !== null) foot.appendChild(el("span", { text: "· last query " + DR.ms + " ms" }));
+      if (DR.ms !== null) foot.appendChild(el("span", { text: "· last query " + DR.ms + " ms" + fromTxt(DR.from) }));
       foot.appendChild(el("span", { "class": "muted", text: "· + / − on a row opens it · + / − in a level heading opens or closes that whole level · right-click to slice" }));
     }
 
@@ -5566,8 +5976,8 @@
         FX.rowHead(nameTd, rk);
         var tr = el("tr", { "class": (x.total ? "tot" : "") + (st.sel === n ? " sel" : ""), "data-rk": rk }, [nameTd]);
         cs.forEach(function (m) {
-          var v = n.v ? n.v[m.k] : null, td = el("td");
-          var fx = FX.cell(td, m, v, n.v, Sd[n.depth], !!x.total, rk);
+          var v = n.v ? n.v[m.k] : undefined, td = el("td");
+          var fx = FX.cell(td, m, v, n.v, Sd[n.depth], !!x.total, rk, overGridsN(n));
           if (BLK[m.k]) td.classList.add("sx-blk"); if (YDIV[m.k]) td.classList.add("sx-ydiv");
           if (st.frozen[m.k]) { td.classList.add("frz"); if (m.k === lastFrz) td.classList.add("last"); td.style.left = lefts[m.k] + "px"; }
           if (st.heat && !fx.bg && !x.total && !isRatio(m) && v) {
@@ -5594,7 +6004,7 @@
       var shown = vis.filter(function (x) { return x.node && !x.total; }).length;
       M.clear(foot).appendChild(el("span", { text: M.fmt(shown, "int") + " rows shown · " + cs.length + " columns" }));
       foot.appendChild(el("span", { text: "· " + P.short + " report (" + meta.source + ") as of " + ready.as_of + ", built " + String(ready.finished_at || "").replace("T", " ").slice(0, 16) + " IST" }));
-      if (root && root.ms !== undefined) foot.appendChild(el("span", { text: "· last query " + root.ms + " ms" }));
+      if (root && root.ms !== undefined) foot.appendChild(el("span", { text: "· last query " + root.ms + " ms" + fromTxt(root.from) }));
       if (!st.sel && root && root.v) tilesFor(root);
     }
     // the server orders by the first sale-value column when nothing is picked; show the arrow there
@@ -5627,7 +6037,7 @@
         var DL = drLevels(), dcs = outlineOf(detailCols().filter(function (m) { return m.f !== "t"; })), dout = drVisible().filter(function (x) { return x.node; }).map(function (x) {
           var n = x.node, vals = {};
           dcs.vis.forEach(function (m) { var v = n.v ? n.v[m.k] : null; vals[m.k] = v === null || v === undefined || v === "" ? null : Number(v); });
-          return { depth: x.total ? 0 : n.depth, label: x.total ? "Grand total" : gbyName(n.level) + ": " + n.value + (n.label ? " · " + n.label : ""), values: vals, rk: drRk(n) };
+          return { depth: x.total ? 0 : n.depth, label: x.total ? "Grand total" : gbyName(n.level) + ": " + n.value + (n.label ? " · " + n.label : ""), values: vals, rk: drRk(n), nz: x.total || !n.v || overGridsN(n) };
         });
         var dcolumns = [{ key: "name", label: DL.map(gbyName).join(" > ") }].concat(dcs.vis.map(function (m) { var g = groupOf(m.k);
           return { key: m.k, label: (g >= 0 ? GRPS[g].name + " · " : "") + xlL(m), fmt: m.f === "p" ? "pct" : m.f === "x" || m.f === "v" ? "dec" : "int", f: m.f, level: OUT[m.k] ? 1 : 0, hidden: false, w: st.widths[m.k] || null }; }));
@@ -5644,6 +6054,21 @@
         var seq = detailCols().map(function (m) { var g = groupOf(m.k), o = { level: OUT[m.k] ? 1 : 0, hidden: !!XOL.hide[m.k], w: st.widths[m.k] || null };
           if (m.blank) return Object.assign({ key: m.k, kind: "b", label: m.l, group: g >= 0 ? GRPS[g].name : "" }, o);
           return Object.assign(m.f === "t" ? { key: m.src, kind: "d", label: m.l, group: g >= 0 ? GRPS[g].name : "" } : { key: realKey(m.k), kind: "m", label: m.slot && !P.fixedSlots ? m.l + " (" + slotLabel(m.slot) + ")" : xlL(m), group: g >= 0 ? GRPS[g].name + headSlot(g) : "", fmt: m.f === "p" ? "pct" : m.f === "x" || m.f === "v" ? "dec" : "int", f: m.f }, o); });
+        // P.xlDivider (opt-in, 29-Dec-2026, T&A GRC: "the yellow column after PO RAISED DEL AGING ... in the download excel
+        // also"): each yellow divider of the grid (P.dividerBefore) becomes a blank yellow column in the Excel, as in the MIS Excel
+        if (P.xlDivider && P.dividerBefore) {
+          var seqY = [], ny = 0, dcs = detailCols(), XD = {};
+          // P.xlDivAt {divider column: column to put it before instead, when on the sheet} - GRC: the Excel's BG sits before
+          // PO QTY (hidden), right after PO RAISED DEL AGEING, not before PEND PO QTY
+          Object.keys(YDIV).forEach(function (k) { var at = (P.xlDivAt || {})[k]; XD[at && dcs.some(function (m) { return m.k === at; }) ? at : k] = 1; });
+          dcs.forEach(function (m, i) {
+            var c = seq[i];
+            var pv = seq[i - 1] || c;   // folds with the column before it (PO RAISED DEL AGEING), not with the hidden PO QTY
+            if (XD[m.k]) { ny++; seqY.push({ key: "B_YDIV" + ny, kind: "b", label: "", group: pv.group, level: pv.level, hidden: pv.hidden, w: 18, fill: "#FFFF00" }); }
+            seqY.push(c);
+          });
+          seq = seqY;
+        }
         // P.xlSame (27-Nov-2026, T&A GRC, Pinku: "download Excel opens the same as V2Pulse, with colour"): headings 2 words a
         // line, TOTAL / SUB TOTAL rows (peach; SUB TOTAL follows Excel's filter), the filter row, frozen columns as on
         // screen, dates DD-MM-YYYY, qty in 000
@@ -5667,7 +6092,7 @@
       var out = rows.filter(function (x) { return x.node; }).map(function (x) {
         var n = x.node, vals = {};
         cs.forEach(function (m) { var v = n.v ? n.v[m.k] : null; vals[m.k] = v === null || v === undefined || v === "" ? null : Number(v); });
-        return { depth: x.total ? 0 : n.depth - st.focus.length, label: x.total ? "Total" : LV[n.level].label + ": " + n.value + (n.label ? " · " + n.label : ""), values: vals, rk: treeRk(n) };
+        return { depth: x.total ? 0 : n.depth - st.focus.length, label: x.total ? "Total" : LV[n.level].label + ": " + n.value + (n.label ? " · " + n.label : ""), values: vals, rk: treeRk(n), nz: x.total || !n.v || overGridsN(n) };
       });
       var columns = [{ key: "name", label: st.levels.map(function (k) { return LV[k].label; }).join(" > ") }].concat(cs.map(function (m) {
         var g = groupOf(m.k);
@@ -5723,7 +6148,17 @@
   // (copy 0) and CURRENT MRST 1 .. 8 (pages stk-plan-mrst-gap-c<n>, APIs /api/v1/mis/stk-plan-div-c<n>[-fl], own layouts and
   // presets, server pulse/modules/mis_stk_plan_div.py COPIES)
   // 22-Dec-2026 (user): copies 1-4 renamed; the rest keep "CURRENT MRST <n>" (same list in mis_stk_plan_div.py COPY_NAMES)
-  var MRST_COPY_NAMES = { 1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL" };
+  // 23-Dec-2026: + copies 9 / 10 = MRDC - BGT VS AUTO < 70% / > 130%, 13 / 14 = MRDC - BGT VS MODEL < 70% / > 130% (Pinku;
+  // GAP on one side only; copies 3 / 4 unchanged); 11 / 12 = MRST - BGT VS MODEL < 70% / > 130%, 21 / 22 = MRST - BGT VS AUTO
+  // < 70% / > 130% (V65022, user: "keep MRST - BGT VS AUTO as it is, add MRST BGT VS AUTO < 70% and > 130%, same for MODEL")
+  var MRST_COPY_NAMES = { 1: "MRST - BGT VS AUTO", 2: "MRST - BGT VS MODEL", 3: "MRDC - BGT VS AUTO", 4: "MRDC - BGT VS MODEL",
+    9: "MRDC - BGT VS AUTO < 70%", 10: "MRDC - BGT VS AUTO > 130%", 13: "MRDC - BGT VS MODEL < 70%", 14: "MRDC - BGT VS MODEL > 130%",
+    11: "MRST - BGT VS MODEL < 70%", 12: "MRST - BGT VS MODEL > 130%", 21: "MRST - BGT VS AUTO < 70%", 22: "MRST - BGT VS AUTO > 130%" };
+  // the MRST ones show only the rows whose QTY GAP is beyond the limit (server mis_stk_plan_div.py COPY_PICK - every request carries it)
+  var MRST_PICK = { 21: "Only rows whose BGT VS AUTO QTY GAP is below -30% (BGT MBQ / AUTO L(7D) under 70%)",
+    22: "Only rows whose BGT VS AUTO QTY GAP is above +30% (BGT MBQ / AUTO L(7D) over 130%)",
+    11: "Only rows whose BGT VS MODEL QTY GAP is below -30% (BGT MBQ / MODEL MBQ under 70%)",
+    12: "Only rows whose BGT VS MODEL QTY GAP is above +30% (BGT MBQ / MODEL MBQ over 130%)" };
   function mrstPage(n) {
     var id = n ? "stk-plan-mrst-gap-c" + n : "stk-plan-explorer", TITLE = n ? (MRST_COPY_NAMES[n] || "CURRENT MRST " + n) : "CURRENT MRST DISPLAY GAP",
       DIV = "/api/v1/mis/stk-plan-div" + (n ? "-c" + n : ""), SK = n ? "stkplc" + n + ".state." : "stkpl.state.";
@@ -5732,9 +6167,11 @@
     var TABS = [{ k: "one-liner", t: "ONE LINER", lv: ["ST"], tip: "One line per store - the store's totals" },
       { k: "st-div", t: "ST DIV", lv: ["ST", "DIV"], tip: "Store x division" },
       { k: "st-fl-div", t: "ST FL DIV", lv: ["ST", "FL", "DIV"], tip: "Store x floor x division" },
-      { k: "st-fl-subdiv", t: "ST FL SUBDIV", lv: ["ST", "FL", "SUB_DIV"], tip: "Store x floor x sub-division" },
-      { k: "st-ssn", t: "ST-SSN", lv: ["ST", "SSN"], tip: "Store x season" },
+      { k: "st-fl-subdiv", t: "ST FL SUBDIV", lv: ["ST", "FL", "DIV", "SUB_DIV"], tip: "Store x floor x division x sub-division" },
+      { k: "st-ssn", t: "ST-SSN", lv: ["ST", "FL", "DIV", "SUB_DIV", "SSN"], tip: "Store x floor x division x sub-division x season" },
       { k: "st-majcat", t: "ST_MAJCAT", lv: ["ST", "FL", "DIV", "SUB_DIV", "SSN", "MAJ_CAT"], tip: "Store x maj-cat, with its floor, division, sub-division and season" }];
+    // 23-Dec-2026 (user: "ST FL SUBDIV should contain all previous hierarchy like ST, DIV - and the rest for all tabs"): every
+    // tab carries the levels of the tabs before it - ST FL SUBDIV adds DIV, ST-SSN = store x floor x division x sub-division x season
     // 10-Dec-2026 (user: "ST_MAJCAT - all the previous tabs' fields should display"): a maj-cat has one floor, division,
     // sub-division and season, so grouping by all of them keeps one row per store x maj-cat and shows every field
     function tk() { var k = String(M.qs("tab") || "").toLowerCase(); return TABS.some(function (t) { return t.k === k; }) ? k : TABS[0].k; }
@@ -5742,7 +6179,7 @@
     var P = Object.assign({}, SHARED, {
       api: DIV, short: TITLE, frozen0: "_d_ST_CD", main: n ? "stk-plan-explorer" : null,
       prodH: ["SEG", "FL", "DIV", "SUB_DIV", "MAJ_CAT", "SSN"],
-      sub: (n ? "A copy of CURRENT MRST DISPLAY GAP with its own layout - same data and formulas. " : "") + "The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
+      sub: (MRST_PICK[n] ? MRST_PICK[n] + "; GAP flags at +/-30%; with FILL RATE %. " : n ? "A copy of CURRENT MRST DISPLAY GAP with its own layout - same data and formulas. " : "") + "Division CO is left out (of the rows and the store totals). The MRST (ST-MJ) report rolled up to the tab's grain: ST DIV, ST FL DIV, ST FL SUBDIV, ST-SSN, ST_MAJCAT. Same numbers and columns as the ST-MJ Explorer, rebuilt every morning; floor from DFS's space plan floor set, season from DFS's product master.",
       grain: "store x maj-cat", allName: "all stores, all maj-cats", rowLabel: "Rows",
       groupDefault: true, tabs: function () { return TABS; }, tabKey: tk,
       gbyCommon: TABS.map(function (t) { return t.lv; }), sortRe: /^S_\w+__SALE_V$/, notBuilt: BUILT_DAILY,
@@ -5769,7 +6206,7 @@
     // the tab's own grain; PRODUCT HIREARCHY shows the tab's fields (FL / DIV / SUB DIV / SSN / MAJ CAT)
     // 10-Dec-2026 (user: "ST FL DIV - only FLOOR, line items by floor, floor is the priority"): the floor tabs use the floor
     // engine - one row per store x space-plan floor, ST-FLR INST GND / INST VS BGT FIX of the floor
-    Object.defineProperty(P, "api", { get: function () { return /^st-fl-|^st-majcat$/.test(tk()) ? DIV + "-fl" : DIV; } });
+    Object.defineProperty(P, "api", { get: function () { return tab().lv.indexOf("FL") >= 0 ? DIV + "-fl" : DIV; } });   // a tab with a floor level uses the floor engine
     // PRODUCT HIREARCHY (Excel A:E): ST STATUS and SEG stand after the store code / name as the store level's own columns -
     // shown on every row, never added to the drill path (which stays the tab's levels)
     // (user: "enable these columns inside PRODUCT HIREARCHY"): the drill columns can be hidden / shown like any column
@@ -5778,12 +6215,12 @@
     // ONE LINER: no SEG - a store has several segments, one of them would mislead
     Object.defineProperty(P, "levelExtras", { get: function () { return tk() === "one-liner" ? { ST: [["OLD_NEW", "ST STATUS"]] } : { ST: [["OLD_NEW", "ST STATUS"], ["SEG", "SEG"]] }; } });
     // ".x4": the Excel-format columns; a tab's state saved with the old ST-MJ columns is not reused
-    Object.defineProperty(P, "stateKey", { get: function () { return SK + tk() + (tk() === "st-majcat" ? ".x5" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path
+    Object.defineProperty(P, "stateKey", { get: function () { return SK + tk() + (tk() === "st-majcat" ? ".x5" : /^st-fl-subdiv$|^st-ssn$/.test(tk()) ? ".x6" : ".x4"); } });   // .x5: ST_MAJCAT's new drill path; .x6 (23-Dec): ST FL SUBDIV / ST-SSN's fuller drill path
     Object.defineProperty(P, "title", { get: function () { return TITLE; } });
     Object.defineProperty(P, "stem", { get: function () { return TITLE.replace(/[^A-Z0-9]+/gi, "_") + "_" + tab().t.replace(/[^A-Z0-9]+/gi, "_").toUpperCase(); } });
     register(id, P);
   }
-  for (var mrstN = 0; mrstN <= 8; mrstN++) mrstPage(mrstN);
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 21, 22].forEach(function (mrstN) { mrstPage(mrstN); });
 
   // MRST GAP reports (14-Dec-2026, user: "both reports have 3 or 4 gaps - a separate report per gap, with hierarchy, a separate
   // link for each"): one page per gap of CURRENT MRST (server pulse/modules/mis_mrst_gap_hier.py, own admin column sets), each
@@ -6011,6 +6448,44 @@
     ".pcx-th{flex:0 0 auto;width:84px;height:84px;border:2px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer;padding:2px;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:10px;color:var(--muted,#5b6675);text-align:center}",
     ".pcx-th img{max-width:100%;max-height:100%;object-fit:contain}.pcx-th.on{border-color:var(--brand,#1d4ed8)}.pcx-th.nf{border-style:dashed}"
   ].join("");
+  // 23-Dec-2026 (Nikhil: "no image in viewer - hyperlink red; no image of the colour but other images - yellow; else default"): the
+  // links are drawn at once and coloured as the server answers (POST /pic-status, PIC_N pairs a call, two calls at a time);
+  // a pair the photo site gave no answer for keeps the default colour and is asked again on the next draw
+  // Same day ("filter pic url yellow red green"): the row's PIC_STATUS (the nightly PULSE.MIS_PIC_STATUS) gives the colour at once and
+  // is what the PIC URL funnel filters by; only rows it has not reached yet are asked live. A photo of the colour = green
+  var PICF = { filterAs: { PIC_URL: "PIC_STATUS" }, filterFmt: { PIC_URL: { GREEN: "Green - photo of this colour", YELLOW: "Yellow - only other photos", RED: "Red - no photo", "": "Not checked yet / no colour" } } };
+  var PIC_OF = { GREEN: "mine", YELLOW: "other", RED: "none" };
+  var PIC_ST = {}, PIC_WAIT = {}, PIC_Q = [], PIC_BUSY = 0, PIC_T = null, PIC_N = 40;
+  function picMark(td, s) {
+    td.classList.toggle("pic-mine", s === "mine"); td.classList.toggle("pic-none", s === "none"); td.classList.toggle("pic-other", s === "other");
+    var t = td.title.split(" (")[0];
+    td.title = t + (s === "none" ? " (no photo)" : s === "other" ? " (no photo of this colour - other photos of the article)" : "");
+  }
+  function picPaint(td, j) {
+    if (PIC_OF[j.ST]) { picMark(td, PIC_OF[j.ST]); return; }
+    var x = [j.GEN_ART, j.NEW_COLOR_CODE].concat(j.OLD ? [j.OLD] : []), k = x.join("|");
+    if (PIC_ST[k]) { picMark(td, PIC_ST[k]); return; }
+    if (PIC_WAIT[k]) { PIC_WAIT[k].push(td); return; }
+    PIC_WAIT[k] = [td]; PIC_Q.push(x);
+    clearTimeout(PIC_T); PIC_T = setTimeout(picAsk, 60);
+  }
+  function picAsk() {
+    while (PIC_BUSY < 2 && PIC_Q.length) (function () {
+      var part = [];
+      while (PIC_Q.length && part.length < PIC_N) {   // pairs of a page already left are dropped
+        var x = PIC_Q.shift(), k = x.join("|");
+        if (PIC_WAIT[k].some(function (td) { return td.isConnected; })) part.push(x); else delete PIC_WAIT[k];
+      }
+      if (!part.length) return;
+      PIC_BUSY++;
+      function end(st) {
+        PIC_BUSY--;
+        part.forEach(function (x, i) { var k = x.join("|"), tds = PIC_WAIT[k] || []; delete PIC_WAIT[k]; if (st[i]) { PIC_ST[k] = st[i]; tds.forEach(function (td) { picMark(td, st[i]); }); } });
+        picAsk();
+      }
+      M.post("/api/v1/mis/dc-gen/pic-status", { items: part }).then(function (r) { end((r && r.states) || []); }, function () { end([]); });
+    })();
+  }
   function picShow(api, d, url0) {
     if (!document.getElementById("pcx-css")) document.head.appendChild(el("style", { id: "pcx-css", text: PCX_CSS }));
     var BASE = "https://articlemaster.v2retail.net/";
@@ -6022,7 +6497,7 @@
     // a slide: { title, sub, mine, cands, st: "wait" | "ok" | "none", src } - this row's colour always shows (blank when not found),
     // the generic's other colours only when their photo exists
     var mc = cands(myOld, myNew); if (url0 && mc.indexOf(url0) < 0) mc.unshift(url0);
-    var mine = { title: (myOld || myNew || "-") + (myNew && myNew !== myOld ? " / " + myNew : ""), sub: "this row's colour", mine: true, cands: mc, st: "wait" };
+    var mine = { title: (myOld || myNew || "-") + (myOld && myNew && myNew !== myOld ? " / " + myNew : ""), sub: "this row's colour", mine: true, cands: mc, st: "wait" };
     mc.forEach(function (u) { used[u] = 1; });
     var slides = [mine], idx = 0;
     var stage = el("div", { "class": "pcx-stage" }), thumbs = el("div", { "class": "pcx-thumbs" });
@@ -6066,20 +6541,21 @@
       if (e.key === "ArrowLeft") { idx--; draw(); } else if (e.key === "ArrowRight") { idx++; draw(); }
     }
     document.addEventListener("keydown", key);
-    function probe(s) {   // the first candidate address the browser can load
+    function probe(s, done) {   // the first candidate address the browser can load; done(the addresses tried)
       var i = 0;
       (function next() {
-        if (i >= s.cands.length) { s.st = "none"; draw(); return; }
+        if (i >= s.cands.length) { s.st = "none"; draw(); if (done) done(s.cands.slice()); return; }
         var u = s.cands[i++], im = new Image();
-        im.onload = function () { s.st = "ok"; s.src = u; draw(); };
+        im.onload = function () { s.st = "ok"; s.src = u; draw(); if (done) done(s.cands.slice(0, i)); };
         im.onerror = next;
         im.src = u;
       })();
     }
-    draw(); probe(mine);
+    draw(); if (url0) probe(mine);
     function more(list) {
       (list || []).forEach(function (c) {
-        var cs = cands(c.old, c.new).filter(function (u) { return !used[u]; });
+        // no url0: the row's own new code was already tried in its slide - only its other old codes are left to show
+        var cs = cands(c.old, !url0 && c.new === myNew ? null : c.new).filter(function (u) { return !used[u]; });
         if (!cs.length) return;
         cs.forEach(function (u) { used[u] = 1; });
         var s = { title: (c.old || c.new) + (c.new && c.new !== c.old ? " / " + c.new : ""), sub: c.name || "", cands: cs, st: "wait" };
@@ -6090,8 +6566,18 @@
       note.textContent = "This colour first, then the generic's other colours · ← → to move · Esc to close";
       draw();
     }
-    M.get(api + "/pic-colours?gen=" + encodeURIComponent(gen)).then(function (r) { if (dlg.el.isConnected) more(r && r.colours); },
-      function () { if (dlg.el.isConnected) more([]); });
+    // 23-Dec-2026 (Nikhil: "consider old colour, if image not then new colour code"): a report without the photo's address (only
+    // the new colour code, T_ST_MJ_GEN_CLR) takes the row's old code(s) from the product master first, then tries old, then new
+    function byNew(list) {
+      var olds = (list || []).filter(function (c) { return c.new === myNew && c.old; }).map(function (c) { return c.old; });
+      used = {}; mine.cands = [];
+      olds.concat([myNew]).forEach(function (x) { cands(x, null).forEach(function (u) { if (mine.cands.indexOf(u) < 0) mine.cands.push(u); }); });
+      if (olds.length && olds[0] !== myNew) mine.title = olds[0] + " / " + myNew;
+      draw(); probe(mine, function (tried) { tried.forEach(function (u) { used[u] = 1; }); if (dlg.el.isConnected) more(list); });
+    }
+    var then = url0 ? more : byNew;
+    M.get(api + "/pic-colours?gen=" + encodeURIComponent(gen)).then(function (r) { if (dlg.el.isConnected) then((r && r.colours) || []); },
+      function () { if (dlg.el.isConnected) then([]); });
   }
   function hvStores(id, api, title, m, r) {
     if (!document.getElementById("hvx-css")) document.head.appendChild(el("style", { id: "hvx-css", text: HVX_CSS }));
@@ -6126,6 +6612,9 @@
       ? { page: "sales-gap", label: "Sales & Stock Gap", preset: "@RTNR63:MRST MJ SALE & STOCK GAP RAM SIR" }
       // 03-Dec-2026: the Sales Gap preset "MRST MJ GEN CLR SALE & STOCK GAP NIKHIL" no longer exists (deleted by its owner) -
       // DC Generic counts open the store x generic x colour report: ST-ARTICLE preset ST-MJ-GEN-CLR-GAP (with the ALC columns)
+      // 23-Dec-2026 (Nikhil: "on hyperlink open different preset, please use this [ST_GEN_CLR_TBL]"): DC Generic's listing-type counts
+      // open T_ST_MJ_GEN_CLR like its other links; that table has no line for every store ARS lists, "Store list" has them all
+      : id === "dc-gen" ? { page: "sf-explorer", label: "ST_GEN_CLR_TBL", preset: STGC.preset, note: " · only the lines T_ST_MJ_GEN_CLR has - every store counted is in Store list" }
       : { page: "st-art-explorer", label: "ST-MJ-GEN-CLR-GAP", preset: "@RTNR63:ST-MJ-GEN-CLR-GAP" };
     var paneG = el("div", { "class": "hvx-pane" }, [el("div", { "class": "hvx-empty", html: '<span class="spin"></span> Finding the stores…' })]);
     var paneL = el("div", { "class": "hvx-pane", style: "display:none" }, [kpis, bar, wrap, note]);
@@ -6136,7 +6625,7 @@
     function showTab(g) {
       paneG.style.display = g ? "" : "none"; paneL.style.display = g ? "none" : "";
       tabG.className = g ? "on" : ""; tabL.className = g ? "" : "on";
-      foot.textContent = g ? "The " + GP.label + " report (preset " + GP.preset.replace(/^@[^:]*:/, "") + ") for these stores - view only" : "Click a column heading to sort · Esc to close";
+      foot.textContent = g ? "The " + GP.label + " report (preset " + GP.preset.replace(/^@[^:]*:/, "") + ") for " + (GP.note ? "this " + band + " count" + GP.note : "these stores - view only") : "Click a column heading to sort · Esc to close";
     }
     tabG.addEventListener("click", function () { showTab(true); });
     tabL.addEventListener("click", function () { showTab(false); });
@@ -6270,6 +6759,11 @@
           localStorage.setItem("sx.hv." + tok, JSON.stringify({ t: Date.now(), filters: hf }));
         } catch (e3) { /* private window: the report opens with the preset alone */ }
         var q2 = "ro=1&hvt=" + tok + "&preset=" + encodeURIComponent(GP.preset);
+        if (GP.page === "sf-explorer") {   // the count's own keys (it covers every MRP / range / vendor of the generic x colour) + the listing type
+          var gf = { ART_TYPE_FINAL: [band] };
+          ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "GEN_ART", "NEW_COLOR_CODE"].forEach(function (k) { if (keys[k] && keys[k] !== "(no article)") gf[STGC.keys[k]] = [String(keys[k]).trim()]; });
+          q2 = stGcQuery(gf);
+        }
         M.clear(paneG).appendChild(el("iframe", { "class": "hvx-frame", src: "/mis/" + GP.page + "?embed=1&" + q2, title: GP.label }));
         opn.href = "/mis/" + GP.page + "?" + q2; opn.style.display = "";
       }
@@ -6294,29 +6788,39 @@
     band: { X__ART_HH: "HH", X__ART_H: "H", X__ART_V: "V", X__ART_VV: "VV" },
     keys: { SEG: "SEG", DIV: "DIV", SUB_DIV: "SUB_DIV", MAJ_CAT: "MAJ_CAT", GEN_ART: "GEN_ART_NUMBER", NEW_COLOR_CODE: "NEW_COLOR_CODE",
       MRP: "MRP", REG_SEG: "REG_SEG", MERGE_VENDOR_NAME: "MERGE_VENDOR_NAME" } };
-  function stGcOpen(m, r) {
-    var band = STGC.band[m.k], d = (r && r.d) || {}, f = { TR_NOW__HV_STATUS: [band] }, what = [];
-    Object.keys(STGC.keys).forEach(function (k) {   // every key set (empty = all), so nothing of an earlier click is left over
-      var v = d[k], ok = v !== null && v !== undefined && v !== "" && !(k === "GEN_ART" && v === "(no article)");
-      f[STGC.keys[k]] = ok ? [String(k === "MAJ_CAT" ? String(v).trim() : v)] : [];
-      if (ok) what.push(String(v));
-    });
+  // the address of that report on the given slicers only: every key is set (empty = all), so neither the preset's own slicers nor
+  // an earlier click's are left over; handed over by a token (?hvt=)
+  function stGcQuery(f0) {
+    var f = { TR_NOW__HV_STATUS: [], ART_TYPE_FINAL: [] };
+    Object.keys(STGC.keys).forEach(function (k) { f[STGC.keys[k]] = []; });
+    Object.assign(f, f0);
     var tok = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     try {
       for (var i = localStorage.length - 1; i >= 0; i--) {   // tokens older than a day go
         var lk = localStorage.key(i);
         if (lk && lk.indexOf("sx.hv.") === 0) { var o = null; try { o = JSON.parse(localStorage.getItem(lk)); } catch (e2) { o = null; } if (!o || !o.t || Date.now() - o.t > 864e5) localStorage.removeItem(lk); }
       }
-      localStorage.setItem("sx.hv." + tok, JSON.stringify({ t: Date.now(), filters: f }));
+      localStorage.setItem("sx.hv." + tok, JSON.stringify({ t: Date.now(), filters: f, only: 1 }));
     } catch (e) { /* private window: the report opens with the preset alone */ }
-    if (!document.getElementById("hvx-css")) document.head.appendChild(el("style", { id: "hvx-css", text: HVX_CSS }));
-    var q = "t=" + encodeURIComponent(STGC.t) + "&hvt=" + tok + "&preset=" + encodeURIComponent(STGC.preset);
+    return "t=" + encodeURIComponent(STGC.t) + "&hvt=" + tok + "&preset=" + encodeURIComponent(STGC.preset);
+  }
+  function stGcOpen(m, r) {
+    var band = STGC.band[m.k], d = (r && r.d) || {}, f = { TR_NOW__HV_STATUS: [band] }, what = [];
+    Object.keys(STGC.keys).forEach(function (k) {
+      var v = d[k], ok = v !== null && v !== undefined && v !== "" && !(k === "GEN_ART" && v === "(no article)");
+      if (ok) { f[STGC.keys[k]] = [String(k === "MAJ_CAT" ? String(v).trim() : v)]; what.push(String(v)); }
+    });
     var shown = r && r.v ? Number(r.v[m.k]) : NaN;
+    stGcModal(stGcQuery(f), band + " · " + (what.join(" · ") || "all") + " · " + STGC.label,
+      "TR H/V-STATUS = " + band + (isFinite(shown) ? " · " + shown + " rows" : "") + " · today's T_ST_MJ_GEN_CLR snapshot · Esc to close");
+  }
+  function stGcModal(q, title, foot) {
+    if (!document.getElementById("hvx-css")) document.head.appendChild(el("style", { id: "hvx-css", text: HVX_CSS }));
     var cl = el("button", { type: "button", "class": "btn sm", text: "Close" });
     var opn = el("a", { "class": "btn sm hvx-open", href: "/mis/sf-explorer?" + q, target: "_blank", rel: "noopener" }, [M.icon("view", 14), el("span", { text: " Open in new tab" })]);
     var body = [el("div", { "class": "hvx-pane" }, [el("iframe", { "class": "hvx-frame", src: "/mis/sf-explorer?embed=1&" + q, title: STGC.label })])];
-    var dlg = M.modal(band + " · " + (what.join(" · ") || "all") + " · " + STGC.label, body,
-      [el("span", { "class": "hvx-note", text: "TR H/V-STATUS = " + band + (isFinite(shown) ? " · " + shown + " rows" : "") + " · today's T_ST_MJ_GEN_CLR snapshot · Esc to close" }),
+    var dlg = M.modal(title, body,
+      [el("span", { "class": "hvx-note", text: foot }),
         el("span", { "class": "sp" }), opn, cl], { wide: true });
     dlg.el.classList.add("hvx"); dlg.el.classList.add("hvx-full"); dlg.el.classList.add("hvx-win");
     if (dlg.el.parentNode) dlg.el.parentNode.classList.add("hvx-win-bg");
@@ -6358,26 +6862,21 @@
       rebuildAsk: ["Rebuild the " + title + " rows?", "It re-reads the Display Gap rows, the ST-ARTICLE table (+ Day Trend) and the DCs' stock snapshot of the as-at day - a few minutes of warehouse time; both DC reports are rebuilt."],
       linkCols: id === "dc-gen" ? { PIC_URL: "P" } : null,
       picOpen: id === "dc-gen" ? function (d, u) { picShow(api, d, u); } : null,   // 04-Dec-2026: PIC-URL slideshow popup   // 24-Nov-2026: the article photo (articlemaster) - link text "P" (user), full address on hover
+      picPaint: id === "dc-gen" ? function (a, d, u) {   // 23-Dec-2026: the P link red / yellow / default, as the popup will show
+        var m = String(u || "").match(/\/(\d+)-([^\/]+)\.jpg$/i), o = null;
+        if (m) { try { o = decodeURIComponent(m[2]); } catch (e) { o = m[2]; } }
+        if (m) picPaint(a, { GEN_ART: m[1], NEW_COLOR_CODE: d && d.NEW_COLOR_CODE ? String(d.NEW_COLOR_CODE).trim() : o, OLD: o, ST: d && d.PIC_STATUS });
+      } : null,
+      filterAs: id === "dc-gen" ? PICF.filterAs : null, filterFmt: id === "dc-gen" ? PICF.filterFmt : null,
       // 04-Dec-2026 (user: "hyperlink on generic art desc, in background pick gen-article number and open report [ST-ARTICLE
       // ST-MJ-GEN-CLR-GAP-FINAL] and show only those generic article"): GEN-ART-DESC opens ST-ARTICLE on that GEN_ART, new tab,
       // in its own screen state (?hvt= token, as the count popups) so the viewer's normal ST-ARTICLE screen is untouched
       jump: id !== "dc-gen" ? null : {
         of: function (src, d) { return src === "GEN_ART_DESC" && d && d.GEN_ART != null && d.GEN_ART !== "" && d.GEN_ART !== "(no article)" ? { gen: String(d.GEN_ART), desc: d.GEN_ART_DESC } : null; },
-        label: function (j) { return "ST-ARTICLE (ST-MJ-GEN-CLR-GAP-FINAL) for generic article " + j.gen; },
+        label: function (j) { return "T_ST_MJ_GEN_CLR (ST_GEN_CLR_TBL) for generic article " + j.gen; },
+        // 23-Dec-2026 (Nikhil: "on hyperlink open different preset, please use this"): ST_GEN_CLR_TBL, was ST-ARTICLE ST-MJ-GEN-CLR-GAP-FINAL
         go: function (j) {
-          var tok = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-          try { localStorage.setItem("sx.hv." + tok, JSON.stringify({ t: Date.now(), filters: { GEN_ART: [j.gen] } })); } catch (e) { /* private window */ }
-          // 04-Dec-2026 (user: "open as modal or popup"): in the count popups' full-size modal, the report in a frame
-          if (!document.getElementById("hvx-css")) document.head.appendChild(el("style", { id: "hvx-css", text: HVX_CSS }));
-          var q = "hvt=" + tok + "&preset=" + encodeURIComponent("@RTNR63:ST-MJ-GEN-CLR-GAP-FINAL");
-          var cl = el("button", { type: "button", "class": "btn sm", text: "Close" });
-          var opn = el("a", { "class": "btn sm hvx-open", href: "/mis/st-art-explorer?" + q, target: "_blank", rel: "noopener" }, [M.icon("view", 14), el("span", { text: " Open in new tab" })]);
-          var body = [el("div", { "class": "hvx-pane" }, [el("iframe", { "class": "hvx-frame", src: "/mis/st-art-explorer?embed=1&" + q, title: "ST-ARTICLE" })])];
-          var dlg = M.modal("ST-ARTICLE · ST-MJ-GEN-CLR-GAP-FINAL · " + j.gen + (j.desc ? " · " + j.desc : ""), body,
-            [el("span", { "class": "hvx-note", text: "Only generic article " + j.gen + " · Esc to close" }), el("span", { "class": "sp" }), opn, cl], { wide: true });
-          dlg.el.classList.add("hvx"); dlg.el.classList.add("hvx-full"); dlg.el.classList.add("hvx-win");
-          if (dlg.el.parentNode) dlg.el.parentNode.classList.add("hvx-win-bg");   // 07-Dec-2026: full window, no margin
-          cl.addEventListener("click", function () { dlg.close(); });
+          stGcModal(stGcQuery({ GEN_ART_NUMBER: [j.gen] }), j.gen + (j.desc ? " · " + j.desc : "") + " · " + STGC.label, "Only generic article " + j.gen + " · Esc to close");
         } },
       cellLink: { band: { X__ART_HH: "HH", X__ART_H: "H", X__ART_V: "V", X__ART_VV: "VV", X__AT_UNQ: "UNQ", X__AT_L: "L", X__AT_NL: "NL", X__AT_RL: "RL", X__AT_WRL: "WRL", X__AT_MIX: "MIX" }, what: "stores",
         open: function (m, r) { if (id === "dc-gen" && STGC.band[m.k]) stGcOpen(m, r); else hvStores(id, api, title, m, r); } },
@@ -6803,7 +7302,11 @@
       emb4d: ["EM", "EMBROIDERY > 4 DAYS", "> 4"],
       valadd4d: ["VL", "VALUE ADDITION > 4 DAYS", "> 4"],
       fin5d: ["FG", "FINISHING > 5 DAYS", "> 5"],
-      bar1d: ["BC", "BARCODING > 1 DAYS", "> 1"] };   // 23-Dec-2026 B&M > T&A (CRNT STAT Barcoding Done)
+      bar1d: ["BC", "BARCODING > 1 DAYS", "> 1"],
+      delext3t: ["DE", "PO DEL EXT MORE THAN 3 TIMES", "> 3"],
+      delovr1d: ["DV", "PO DELIVERY OVER AGING > 1 DAYS", "> 1"] };   // 23-Dec-2026 B&M > T&A (EX-FACTORY-DEL DT > 1 day old)
+        // 23-Dec-2026 B&M > T&A (DELIVERY_COUNT > 3)
+        // 23-Dec-2026 B&M > T&A (CRNT STAT Barcoding Done)
         // 23-Dec-2026 B&M > T&A (CRNT STAT Finishing Done)
         // 22-Dec-2026 B&M > T&A (CRNT STAT Value Addition Done)
         // 22-Dec-2026 B&M > T&A (CRNT STAT Embroidery Done)
@@ -6834,7 +7337,10 @@
       // unitNote off (26-Nov-2026, Pinku: "remove this line" - the Units line above the grid)
       stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false, oclDefault: true,
       dividerBefore: ["x_pend_po_qty", "x_grid_neg_m0"],          // the MIS Excel's yellow columns (point 1a)
-      linkCols: { ROUTING_IMAGES: 1, ART_PIC: "HL" },             // routing photos: "View" links; PIC HL = "HL" (as the Excel)
+      xlDivider: true, xlDivAt: { x_pend_po_qty: "x_po_qty" },   // ... and in the Excel download too (29-Dec-2026)
+      linkCols: { ROUTING_IMAGES: 1, ART_PIC: "HL", GARMENT_PHOTO_HL: "HL" },             // routing photos: "View" links; PIC HL = "HL" (as the Excel)
+      // 28-Dec-2026 (GRC-PEND MACRO xlsb 27-Dec, "same as it is"): CB ROUTING_IMAGES shows the address, CC ROUTING_IMAGES = "HL",
+      // CH ART PIC = "Art", CI PIC HL = "HL" (server columns ROUTING_HL / PIC_HL, mis_tna_grc_explorer.py)
       // 26-Nov-2026: ART PIC is stored as \192.168.151.21-picture-master\<gen-art>.jpg - the same photo is on the article
       // master site, so "HL" opens https://articlemaster.v2retail.net/<gen-art>.jpg
       linkUrl: function (src, v) { var m = src === "ART_PIC" && /([^\\/]+\.(?:jpe?g|png))\s*$/i.exec(String(v)); return m ? "https://articlemaster.v2retail.net/" + m[1] : v; },
@@ -6873,6 +7379,7 @@
     // every qty / value heading names its unit - (000) / (Rs L). PREVIEW: only viewers matching UNIT_PV_RE until approved.
     var UNIT_PV_ALL = true, UNIT_PV_RE = /pinku/i;   // 08-Dec-2026 Pinku: "make it visible every user" -> everyone
     if (UNIT_PV_ALL || UNIT_PV_RE.test(String((M.me && M.me.name) || ""))) { P.forceUnits = { q: "K", v: "L" }; P.unitHead = true; P.baseTotal = true; }
+    P.linkUrl = function (src, v) { var m = (src === "ART_PIC" || src === "PIC_HL") && /([^\\/]+\.(?:jpe?g|png))\s*$/i.exec(String(v)); return m ? "https://articlemaster.v2retail.net/" + m[1] : v; };
     P.olLeft = true;   // [+] / [-] at the start of each column group, line from it (26-Nov-2026)
     P.fitAlways = true;   // columns always fit their content (26-Nov-2026)
     P.fitData = ["_d_EX_FACTORY_DEL_DT", "_d_INT_DEL_DT", "_d_VND_DZN_NO", "_d_ROUTING_IMAGES"];   // width by value, heading wraps (26-Nov-2026)
@@ -6951,7 +7458,7 @@
     })();
     // 18-Dec-2026 (B&M > T&A > PP, user: "ADD a new column with name OVER-AGING in these 2 reports"): the server column
     // x_over_aging (report date - C STAT DATE, mis_tna_grc_explorer.py) shows only on these views, hidden on every other
-    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1 };
+    var OVER_AGING_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1, delext3t: 1, delovr1d: 1 };
     (function () {
       var fh0 = P.forceHid;
       P.forceHid = function () { var o = Object.assign({}, fh0 ? fh0() || {} : {}); o.x_over_aging = OVER_AGING_VIEWS[rk()] ? 0 : 1; return o; };
@@ -6961,14 +7468,17 @@
       var ef = P.ensureFilters;
       P.ensureFilters = function () { var o = Object.assign({}, ef ? ef() || {} : {}), v = rng(); if (v) o[RNG_LV[rk()]] = [v]; return o; };
     })();
-    Object.defineProperty(P, "stateKey", { get: function () { var v = rng(), sd = idStd(); return "tnagrc4.state." + rk() + (sd ? ".s" + (sd === "< 5" ? "lt5" : "gt10") : "") + (v ? ".r" + v.replace(/[^0-9A-Za-z]+/g, "_") : ""); } });
+    Object.defineProperty(P, "stateKey", { get: function () { var v = rng(), sd = idStd(); return (PP_VIEWS[rk()] ? "tnagrc4" : "tnagrc5") + ".state." + rk() + (sd ? ".s" + (sd === "< 5" ? "lt5" : "gt10") : "") + (v ? ".r" + v.replace(/[^0-9A-Za-z]+/g, "_") : ""); } });
     Object.defineProperty(P, "title", { get: function () { var v = rng(), sd = idStd(); return "T&A GRC PEND PO WISE - " + RPT[rk()].t + (sd ? " (" + sd + " DAYS)" : "") + (v ? " - DEGREE RANGE " + v : ""); } });
     Object.defineProperty(P, "stem", { get: function () { return "TNA_GRC_PEND_" + rk().toUpperCase(); } });
     // 18-Dec-2026 (B&M > T&A > PP, user: "give PP reports their own layout, only V20888 saves"): the PP gap views read the
     // same grid through the server's second explorer (mis_tna_grc_explorer.py EXP_PP) - own "Save for everyone" layout,
     // which only V20888 may save; every other view keeps the shared T&A GRC layout
     // 21-Dec-2026 (user: ASN APPLY > 1 DAYS BUT ASN NOT APPROVED "format and columns like PP"): + asnapply1d on the PP layout
-    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1 };
+    var PP_VIEWS = { pprcv2d: 1, ppappr1d: 1, pprej1d: 1, ppdisp3d: 1, asnapply1d: 1, asnappr2d: 1, asnhold2d: 1, asnrej2d: 1, rfqc2d: 1, qcdone1d: 1, transit4d: 1, gategrc2d: 1, pocr1d: 1, faborder45d: 1, fabrcv3d: 1, cut4d: 1, stitch20d: 1, print4d: 1, emb4d: 1, valadd4d: 1, fin5d: 1, bar1d: 1, delext3t: 1, delovr1d: 1 };
+    // 28-Dec-2026 (GRC-PEND MACRO xlsb 27-Dec): the Excel's links on the GRC PEND layout only - the PP views keep "View" / "HL"
+    // 29-Dec-2026: GARMENT PHOTO HL = the article master photo (mis_tna_grc_explorer.py), "HL" on every view
+    if (!PP_VIEWS[rk()]) P.linkCols = { ROUTING_IMAGES: "url", ROUTING_HL: "HL", ART_PIC: "Art", PIC_HL: "HL", GARMENT_PHOTO_HL: "HL" };
     Object.defineProperty(P, "api", { get: function () { return PP_VIEWS[rk()] ? "/api/v1/mis/tna-grc-pp-explorer" : "/api/v1/mis/tna-grc-explorer"; } });
     register("tna-grc-explorer", P);
   })();
@@ -7571,7 +8081,7 @@
         return [asOfTile(ready, "SAP FBCJ, loaded 06:00 IST"),
           { k: "Stores", v: n(v.T_ST), s: "active T1 / T2 stores" },
           { k: "TD Done", v: n(a), s: pc(a, b) + " of " + n(b) + (ready && ready.as_of ? " · TD " + ready.as_of : "") },
-          { k: "TD Pending", v: n(b - a), s: "no FBCJ posting on TD" },
+          { k: "TD Pending", v: n(b - a), s: pc(b - a, b) + " of " + n(b) + " · no FBCJ posting on TD" },
           { k: "MTD Days", v: n(ma), s: pc(ma, mb) + " of " + n(mb) + " store-days" },
           { k: "TD Closing", v: "₹" + M.fmt(Math.round(Number(v.T_AMT || 0)), "int"), s: "SAP FBCJ closing balance" }];
       },
@@ -8313,6 +8823,93 @@
     register("ppt-report", P);
   })();
 
+  // ── PLANOGRAM — NATIONAL MODEL (24-Dec-2026, V65022: "I want this report should be in excel format like we did it in CURRRENT MRST
+  // reports"). Server pulse/modules/mis_plng_nat_explorer.py over PULSE.V_PLNG2_NAT_MODEL (the DFS Planogram > National Model upload,
+  // the same live view the master planogram2-nat-model reads). One grid row = one row of the sheet; drill SEG > DIV > SUB DIV > MAJ CAT.
+  (function () {
+    var P = Object.assign({}, SHARED, {
+      short: "PLNG", frozen0: "_d_MAJ_CAT", api: "/api/v1/mis/plng-nat-model",
+      title: "PLANOGRAM — NATIONAL MODEL", stem: "PLANOGRAM_NATIONAL_MODEL", stateKey: "plngnm1.state", xlTitle: "PLANOGRAM-NATIONAL-MODEL-",
+      sub: "PLANOGRAM — NATIONAL MODEL: one row per row of the DFS Planogram > National Model upload (sheet 03-NATIONAL-MODEL, latest batch). Data: PULSE.V_PLNG2_NAT_MODEL, live.",
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["COMPANY", "SEG", "DIV", "SUB_DIV", "MAJ_CAT"], storeAttrH: [],
+      prodH: ["STATUS", "HL", "SSN"], attrH: [],
+      storePill: "Product", prodPill: "Status / HL",
+      grain: "ROW", allName: "all rows", rowLabel: "rows",
+      quickF: ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "SSN", "STATUS", "HL"],
+      qtyUnit: false, qtyIds: [], sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No rows in the National Model upload (PULSE.V_PLNG2_NAT_MODEL).",
+      presetLabels: { store: "SEG › DIV › SUB DIV › MAJ CAT", product: "STATUS › HL › MAJ CAT" },
+      searchPh: "Jump to maj cat, sub div, div…",
+      tileKeys: ["As of", "Rows", "Active", "BGT FIX", "DISP STK QTY"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "DFS upload, live"), { k: "Rows", v: n(v.T_N), s: "national model" },
+          { k: "Active", v: n(v.T_ACT), s: "MJ STAT = ACT" },
+          { k: "BGT FIX", v: n(v.T_FIX), s: "total" }, { k: "DISP STK QTY", v: n(v.T_QTY), s: "total" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["SEG", "DIV", "SUB_DIV", "MAJ_CAT"].filter(function (k) { return LV[k]; });
+        st.sort = null; st.desc = false;
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;
+    register("plng-nat-model", P);
+  })();
+
+  // ── PLANOGRAM — ST BOM / ST BOM SUMMARY / CO BOM SUMMARY (28-Dec-2026, V65022: "change the format of this like you did for
+  // PLANOGRAM — NATIONAL MODEL"). Server pulse/modules/mis_plng_bom_explorer.py over the masters' live views PULSE.V_PLNG2_ST_BOM,
+  // V_PLNG2_ST_BOM_SUMMARY, V_PLNG2_CO_BOM_SUMMARY. One grid row = one row of the sheet (x month); MONTH is a column and a drill level.
+  [{ id: "plng-st-bom", short: "STBOM", frozen0: "_d_MAJ_CAT", title: "PLANOGRAM — ST BOM", stem: "PLANOGRAM_ST_BOM", sk: "plngsb1.state",
+     sub: "PLANOGRAM — ST BOM: one row per store x MAJ CAT x month of the DFS Planogram > ST BOM (sheet 04-ST BOM, latest loaded batch). Filter MONTH for one month. Data: PULSE.V_PLNG2_ST_BOM, live.",
+     storeH: ["COMPANY", "MONTH", "RDC", "ST"], prodH: ["SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FL"], storePill: "Month / Store", prodPill: "Product",
+     quickF: ["MONTH", "RDC", "ST", "SEG", "DIV", "SUB_DIV", "MAJ_CAT", "FL"], levels: ["MONTH", "ST", "DIV", "MAJ_CAT"],
+     presetLabels: { store: "MONTH › STORE › DIV › MAJ CAT", product: "MONTH › SEG › DIV › SUB DIV › MAJ CAT" }, searchPh: "Jump to store, maj cat, div…",
+     tileKeys: ["As of", "Rows", "BGT FIX", "DISP STK QTY"],
+     tiles: function (v, n) { return [{ k: "Rows", v: n(v.T_N), s: "store x maj cat x month" }, { k: "BGT FIX", v: n(v.T_FIX), s: "total" }, { k: "DISP STK QTY", v: n(v.T_QTY), s: "total" }]; } },
+   { id: "plng-st-bom-summary", short: "STBS", frozen0: "_d_ST_NM", title: "PLANOGRAM — ST BOM SUMMARY", stem: "PLANOGRAM_ST_BOM_SUMMARY", sk: "plngss1.state",
+     sub: "PLANOGRAM — ST BOM SUMMARY: one row per store x accessory item x month of the DFS Planogram > ST BOM Summary (sheet 05-ST BOM-SUMMARY, latest loaded batch). Filter MONTH for one month. Data: PULSE.V_PLNG2_ST_BOM_SUMMARY, live.",
+     storeH: ["COMPANY", "MONTH", "TAG_DC", "ST"], prodH: ["FATHER", "ITEM"], storePill: "Month / Store", prodPill: "Item",
+     quickF: ["MONTH", "TAG_DC", "ST", "FATHER", "ITEM"], levels: ["MONTH", "ST", "FATHER", "ITEM"],
+     presetLabels: { store: "MONTH › STORE › FATHER › ITEM", product: "MONTH › FATHER › ITEM" }, searchPh: "Jump to store, item, article…",
+     tileKeys: ["As of", "Rows", "BGT MBQ", "ST-STK", "SHORT"],
+     tiles: function (v, n) { return [{ k: "Rows", v: n(v.T_N), s: "store x item x month" }, { k: "BGT MBQ", v: n(v.T_MBQ), s: "total" }, { k: "ST-STK", v: n(v.T_STK), s: "total" }, { k: "SHORT", v: n(v.T_SHORT), s: "total" }]; } },
+   { id: "plng-co-bom-summary", short: "COBS", frozen0: "_d_ART_DESC", title: "PLANOGRAM — CO BOM SUMMARY", stem: "PLANOGRAM_CO_BOM_SUMMARY", sk: "plngcs1.state",
+     sub: "PLANOGRAM — CO BOM SUMMARY: one row per accessory item x month - the DFS Planogram > CO BOM Summary (sheet 06-CO-BOM SUMMARY), the ST BOM Summary summed over every store. Filter MONTH for one month. Data: PULSE.V_PLNG2_CO_BOM_SUMMARY, live.",
+     storeH: ["COMPANY", "MONTH"], prodH: ["FATHER", "ITEM"], storePill: "Month", prodPill: "Item",
+     quickF: ["MONTH", "FATHER", "ITEM"], levels: ["MONTH", "FATHER", "ITEM"],
+     presetLabels: { store: "MONTH › FATHER › ITEM", product: "FATHER › ITEM" }, searchPh: "Jump to item, article…",
+     tileKeys: ["As of", "Rows", "BGT MBQ", "ST-STK", "PR"],
+     tiles: function (v, n) { return [{ k: "Rows", v: n(v.T_N), s: "item x month" }, { k: "BGT MBQ", v: n(v.T_MBQ), s: "total" }, { k: "ST-STK", v: n(v.T_STK), s: "total" }, { k: "PR", v: n(v.T_PR), s: "total" }]; } }
+  ].forEach(function (g) {
+    var P = Object.assign({}, SHARED, {
+      short: g.short, frozen0: g.frozen0, api: "/api/v1/mis/" + g.id,
+      title: g.title, stem: g.stem, stateKey: g.sk, xlTitle: g.stem.replace(/_/g, "-") + "-",
+      sub: g.sub, stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: g.storeH, storeAttrH: [], prodH: g.prodH, attrH: [], storePill: g.storePill, prodPill: g.prodPill,
+      grain: "ROW", allName: "all rows", rowLabel: "rows", quickF: g.quickF,
+      qtyUnit: false, qtyIds: [], sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No rows in the DFS Planogram upload for " + g.title + ".",
+      presetLabels: g.presetLabels, searchPh: g.searchPh, tileKeys: g.tileKeys,
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "DFS upload, live")].concat(g.tiles(v, n));
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = g.levels.filter(function (k) { return LV[k]; });
+        st.sort = null; st.desc = false;
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;
+    register(g.id, P);
+  });
+
   // ── VENDOR GRT DETAILED REPORT (22-Dec-2026, Pinku: "there are 2 report file Vender grt dispatch pending and Vender grt dispatch Done
   // create dashboard, summary report, detailed report inside vender grt under po comt"). Server pulse/modules/mis_vgrt_explorers.py over
   // PULSE.V_DC_VENDOR_GRT (Kolkata DC vendor GRT Excel, copied 10:00 / 18:30 IST). One grid per sheet (?rpt=vgrt-pending|vgrt-done),
@@ -8472,6 +9069,67 @@
       return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
     };
     register("pp-report", P);
+  })();
+
+  // ── SAMPLING PRODUCTIVITY - DETAIL (24-Dec-2026, user: "SAMPLING PRODUCTIVITY REPORT IN PULSE.xlsx ... make the pulse report for
+  // this and also one liner report"). The workbook's DETAIL SHEET (PROCESS WISE_MP WISE DAILY PRODUCTIVITY REPORT) as an explorer;
+  // the one liner is pages/sampling-oneliner.js. Server pulse/modules/mis_sampling_explorers.py over PULSE.V_SRM_SAMPLING_PRODUCTIVITY
+  // (SRM Sampling Productivity entries, 4 pushes a day). A STYLE cell is "<style no> <photo url>" when the style has a photo: the
+  // grid and Excel show the style number (dimFmt), the number opens the photo (linkCols).
+  (function () {
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : v; }
+    function styleNo(v) { return String(v == null ? "" : v).replace(/\s+https?:\/\/\S+$/i, ""); }
+    var FMT = { ENTRY_DATE: xlDate }, LINKS = {}, NAMES = { ENTRY_DATE: "DATE", MP_NAME: "MP NAME", REMARKS: "REMARKS OF EFF",
+      ENTERED_BY: "ENTERED BY", ENTRY_MONTH: "MONTH" };
+    for (var si = 1; si <= 25; si++) { FMT["STYLE_" + si] = styleNo; LINKS["STYLE_" + si] = styleNo; NAMES["STYLE_" + si] = "STYLE " + si; }
+    var RPT = {
+      "samp-month": { t: "THIS MONTH", sub: "Entries of the current month (IST) - the workbook's default." },
+      "samp-last": { t: "LAST MONTH", sub: "Entries of the month before." },
+      "samp-all": { t: "ALL MONTHS", sub: "Every entry; MONTH is a slicer." }
+    };
+    var CODES = Object.keys(RPT);
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return CODES.indexOf(k) >= 0 ? k : CODES[0]; }
+    function R() { return RPT[rk()]; }
+    var P = Object.assign({}, SHARED, {
+      short: "SAMPLING", dimFmt: FMT, frozen0: "_d_ENTRY_DATE", dimNames: NAMES, linkCols: LINKS,
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false,
+      storeH: ["MONTH", "PROCESS", "MP", "DATE", "ENTRY"], storeAttrH: [],
+      prodH: ["MP", "DATE"], attrH: [],
+      storePill: "Process / MP", prodPill: "MP / Date", wideDims: ["REMARKS", "MP_NAME", "PROCESS", "ENTERED_BY"],
+      grain: "ENTRY", allName: "all entries", rowLabel: "entries",
+      quickF: ["MONTH", "PROCESS", "MP"],
+      qtyUnit: false, qtyIds: [], sortRe: /^m_(bgt|act|eff|styles|photos)$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No sampling productivity entries in this tab yet (PULSE.V_SRM_SAMPLING_PRODUCTIVITY) - they appear after the SRM portal's entries are copied (07:30 / 10:30 / 13:30 / 16:30 IST).",
+      presetLabels: { store: "PROCESS › MP NAME › DATE › ENTRY", product: "MP NAME › DATE › ENTRY" },
+      searchPh: "Jump to process, MP name…",
+      tileKeys: ["As of", "Entries", "BGT done", "ACT done qty", "Eff %", "Styles"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); }, b = Number(v.T_B || 0), q = Number(v.T_Q || 0);
+        return [asOfTile(ready, "SRM copied 07:30 / 10:30 / 13:30 / 16:30 IST"), { k: "Entries", v: n(v.T_N), s: R().t.toLowerCase() },
+          { k: "BGT done", v: n(b), s: "qty" }, { k: "ACT done qty", v: n(q), s: "qty" },
+          { k: "Eff %", v: b ? (q * 100 / b).toFixed(2) + "%" : "-", s: "ACT / BGT" }, { k: "Styles", v: n(v.T_P), s: n(v.T_F) + " with photo" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["PROCESS", "MP"].filter(function (k) { return LV[k]; });
+        st.sort = null; st.desc = false;   // as loaded: date, process, MP
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Object.defineProperty(P, "sub", { get: function () { return "SAMPLING PRODUCTIVITY - " + R().t + ": " + R().sub + " PROCESS WISE_MP WISE DAILY PRODUCTIVITY: BGT DONE vs ACT DONE QTY per date, process and MP name, EFF % = ACT / BGT x 100, and the styles done (a style number opens its photo). Data: SRM portal Sampling Productivity, copied to Snowflake at 07:30 / 10:30 / 13:30 / 16:30 IST."; } });
+    Object.defineProperty(P, "api", { get: function () { return "/api/v1/mis/sampling-report/" + rk(); } });
+    Object.defineProperty(P, "title", { get: function () { return "SAMPLING PRODUCTIVITY - DETAIL - " + R().t; } });
+    Object.defineProperty(P, "stem", { get: function () { return "SAMPLING_PRODUCTIVITY_" + rk().slice(5).toUpperCase(); } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "samprpt1.state." + rk(); } });
+    Object.defineProperty(P, "xlTitle", { get: function () { return "SAMPLING-PRODUCTIVITY-" + R().t.replace(/[^A-Z0-9]+/g, "-") + "-"; } });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 220; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true;
+    P.tabKey = rk;
+    P.tabs = function () {
+      var emb = /[?&]embed=1(&|$)/.test(location.search) ? "&embed=1" : "";
+      return CODES.map(function (k) { return { k: k, t: RPT[k].t, href: location.pathname + "?rpt=" + k + emb }; });
+    };
+    register("sampling-report", P);
   })();
 
   // ── HIGH ATTRITION STORE GAP REPORT (10-Dec-2026, Pinku: the Retail HR Excel 2.68 ATTRITION TREND REPORT in Retail Support >
@@ -9116,7 +9774,7 @@
       document.head.appendChild(el("style", { text: "html.mis-embed .side,html.mis-embed .mast-top,html.mis-embed #pa-root,html.mis-embed .title-row .sub{display:none!important}" +
         "html.mis-embed .app{grid-template-columns:minmax(0,1fr)!important}html.mis-embed .mast-in{padding-top:8px!important;padding-bottom:8px!important}html.mis-embed .content{padding:8px 10px 16px!important}" }));
     }
-    var RPT = {"pln-sale-plan-1l":{"t":"SALE PLAN · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FY":"Financial year"},"tl":"Sale plan (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-sale-plan":{"t":"MR-ST-MJ SALE PLAN (APPROVED)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FY":"Financial year"},"tl":"Sale plan (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-sale-ach-1l":{"t":"SALE vs PLAN · ONE LINER (TD / MTD)","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"MTD gap to plan","mx":"gap_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-sale-ach":{"t":"SALE vs PLAN GAP · ST-MJ (TD / MTD)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"MTD gap to plan","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-trf-in-1l":{"t":"TRANSFER IN PLAN · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-trf-in":{"t":"MR-ST-MJ TRANSFER IN PLAN (APPROVED)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-trf-gap-1l":{"t":"STORE EXCESS STOCK vs MBQ · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"gap_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-trf-gap":{"t":"STORE EXCESS STOCK vs MBQ · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-stk-plan-1l":{"t":"STOCK PLAN · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-stk-plan":{"t":"MR-ST-MJ STOCK PLAN (OPENING → CLOSING)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-cf-plan-1l":{"t":"CARRY FORWARD PLAN · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-cf-plan":{"t":"MR-ST-MJ CARRY FORWARD PLAN","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-pur-plan-1l":{"t":"PURCHASE PLAN · ONE LINER","m":"tree","p":["SEG","DIV","SUB_DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":[],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Purchase plan (all months)","mx":"report_one","cm":false,"f0":"_d_SEG","tf":"q"},"pln-pur-plan":{"t":"RDC-MJ PURCHASE PLAN (APPROVED)","m":"detail","p":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":[],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Purchase plan (all months)","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q"},"pln-pur-gap":{"t":"DC / CO EXCESS STOCK vs MBQ · RDC-MJ","m":"detail","p":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":[],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Purchase plan (all months)","mx":"gap_detail","cm":false,"f0":"_d_SEG","tf":"q"},"pln-trf-out-1l":{"t":"TRANSFER OUT PLAN · ONE LINER","m":"tree","p":["SEG","DIV","SUB_DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":[],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Purchase plan (all months)","mx":"report_one","cm":false,"f0":"_d_SEG","tf":"q"},"pln-trf-out":{"t":"TRF OUT · MAJ-CAT (APPROVED)","m":"detail","p":["MAJ_CAT","MONTH"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH"],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"MONTH"},"tl":"TRF OUT (all months)","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q","sv":"m1"},"pln-pur-cf":{"t":"RDC-MJ CARRY FORWARD (DC)","m":"detail","p":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":[],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Purchase plan (all months)","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q"},"pln-sale-stk-1l":{"t":"SALES & STOCK PLAN · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Sale budget (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-sale-stk":{"t":"MR-ST-MJ SALES & STOCK PLAN (PLAN STORE LIVE)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Sale budget (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-layout-1l":{"t":"LAYOUT / SPACE PLAN · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FL":"Floor"},"tl":"Planned fixtures","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"d"},"pln-layout":{"t":"MR-ST-FLR-MJ LAYOUT (SPACE PLAN LIVE)","m":"detail","p":["ST","FL","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FL":"Floor"},"tl":"Planned fixtures","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"d"},"pln-layout-gap":{"t":"FIXTURE CHANGE (INSTALLED vs PLANNED) · ST-FLR-MJ","m":"detail","p":["ST","FL","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FL":"Floor"},"tl":"Planned fixtures","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"d"},"pln-rxl-tgt":{"t":"STORE RXL TARGET (MONTH-WISE)","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store"},"tl":"RXL target (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"d"},"pln-rxl":{"t":"MR-ST-MJ RXL PLAN vs TARGET (RXL SUMMARY)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FL":"Floor"},"tl":"Plan (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-rxl-gap":{"t":"RXL PLAN GAPS (MODEL / BGT / LYSP) · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FL":"Floor"},"tl":"Plan (all months)","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-ssn-1l":{"t":"SSN PLAN · ONE LINER (PERIOD › SEASON)","m":"tree","p":["PERIOD","SSN","STATE"],"st":["STATE"],"pr":["SSN"],"at":["PERIOD","FIX_SOURCE"],"dn":{"PERIOD":"Plan period","STATE":"State","SSN":"Season","FIX_SOURCE":"Auto / manual"},"tl":"State-season fixtures","mx":"report_one","cm":false,"f0":"_d_PERIOD","tf":"d"},"pln-ssn":{"t":"STATE-SEASON FIXTURE PLAN (NAT MODEL)","m":"detail","p":["PERIOD","STATE","SSN"],"st":["STATE"],"pr":["SSN"],"at":["PERIOD","FIX_SOURCE"],"dn":{"PERIOD":"Plan period","STATE":"State","SSN":"Season","FIX_SOURCE":"Auto / manual"},"tl":"State-season fixtures","mx":"report_detail","cm":false,"f0":"_d_PERIOD","tf":"d"},"pln-fest":{"t":"FESTIVAL PLAN · STORE x FESTIVAL","m":"detail","p":["ST","FESTIVAL"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FESTIVAL","APPLICABLE","PUJA_STAT","WINTER_GROUP"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FESTIVAL":"Festival","APPLICABLE":"Applicable (Y / N)","PUJA_STAT":"Puja status","WINTER_GROUP":"Winter group"},"tl":"Store-festivals (Y)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-fest-1l":{"t":"FESTIVAL PLAN · ONE LINER (FESTIVAL › ZONE)","m":"tree","p":["FESTIVAL","ZONE","REG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FESTIVAL","APPLICABLE","PUJA_STAT","WINTER_GROUP"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FESTIVAL":"Festival","APPLICABLE":"Applicable (Y / N)","PUJA_STAT":"Puja status","WINTER_GROUP":"Winter group"},"tl":"Store-festivals (Y)","mx":"report_one","cm":false,"f0":"_d_FESTIVAL","tf":"q"},"pln-cal":{"t":"PLANNING CALENDAR (STORE x DAY, LY MAPPING)","m":"detail","p":["ST","CAL_DATE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","FY_WK","CAL_MONTH","CAL_DATE","LYS_DATE","LYSM_DATE","LY_FY_WK"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","FY_WK":"FY week","CAL_MONTH":"Month","CAL_DATE":"Date","LYS_DATE":"LYS date","LYSM_DATE":"LYSM date","LY_FY_WK":"LY FY week"},"tl":"Store-days","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-cal-1l":{"t":"PLANNING CALENDAR · ONE LINER (FY › WEEK)","m":"tree","p":["FY","FY_WK","CAL_DATE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","FY_WK","CAL_MONTH","CAL_DATE","LYS_DATE","LYSM_DATE","LY_FY_WK"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","FY_WK":"FY week","CAL_MONTH":"Month","CAL_DATE":"Date","LYS_DATE":"LYS date","LYSM_DATE":"LYSM date","LY_FY_WK":"LY FY week"},"tl":"Store-days","mx":"report_one","cm":false,"f0":"_d_FY","tf":"q"},"pln-st-master":{"t":"PLANNING STORE MASTER","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","AREA_NM","HUB","PLN_STATUS","BK_FLD","PUJA_STAT","WINTER_GROUP","REF_ST","PLANT_TYPE","ST_OP_DT"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","AREA_NM":"Area","HUB":"Hub","PLN_STATUS":"Planning status","BK_FLD":"Book-fold status","PUJA_STAT":"Puja status","WINTER_GROUP":"Winter group","REF_ST":"Reference store","PLANT_TYPE":"Plant type","ST_OP_DT":"Opening date"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-st-master-1l":{"t":"STORE MASTER · ONE LINER (ZONE › REGION)","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","AREA_NM","HUB","PLN_STATUS","BK_FLD","PUJA_STAT","WINTER_GROUP","REF_ST","PLANT_TYPE","ST_OP_DT"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","AREA_NM":"Area","HUB":"Hub","PLN_STATUS":"Planning status","BK_FLD":"Book-fold status","PUJA_STAT":"Puja status","WINTER_GROUP":"Winter group","REF_ST":"Reference store","PLANT_TYPE":"Plant type","ST_OP_DT":"Opening date"},"tl":"Stores","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-st-cl-type":{"t":"STORE CLASS / TYPE (TYPE › STATUS › OLD-NEW)","m":"tree","p":["ST_TYP","ST_STAT","OLD_NEW","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","AREA_NM","HUB","PLN_STATUS","BK_FLD","PUJA_STAT","WINTER_GROUP","REF_ST","PLANT_TYPE","ST_OP_DT"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","AREA_NM":"Area","HUB":"Hub","PLN_STATUS":"Planning status","BK_FLD":"Book-fold status","PUJA_STAT":"Puja status","WINTER_GROUP":"Winter group","REF_ST":"Reference store","PLANT_TYPE":"Plant type","ST_OP_DT":"Opening date"},"tl":"Stores","mx":"report_one","cm":false,"f0":"_d_ST_TYP","tf":"q"},"pln-st-cluster":{"t":"STORE CLUSTERING (CLUSTER › STORE)","m":"tree","p":["CLUSTER","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","AREA_NM","HUB","PLN_STATUS","BK_FLD","PUJA_STAT","WINTER_GROUP","REF_ST","PLANT_TYPE","ST_OP_DT"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","AREA_NM":"Area","HUB":"Hub","PLN_STATUS":"Planning status","BK_FLD":"Book-fold status","PUJA_STAT":"Puja status","WINTER_GROUP":"Winter group","REF_ST":"Reference store","PLANT_TYPE":"Plant type","ST_OP_DT":"Opening date"},"tl":"Stores","mx":"report_one","cm":false,"f0":"_d_CLUSTER","tf":"q"},"pln-auto-1l":{"t":"AUTO SALE PLAN · ONE LINER","m":"detail","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Final auto plan (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-auto":{"t":"MR-ST-MJ AUTO SALE PLAN (APPROVED)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Final auto plan (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-auto-ajay":{"t":"AUTO SALE LIVE (AJAY)","m":"detail","p":["MONTH","ST","SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","RUN_ID","STAT","ALGO_SSN","REF_USED","NEW_REF","REV_STS","OP_DATE","APPROVED_BY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","RUN_ID":"RUN_ID","STAT":"STAT","ALGO_SSN":"ALGO_SSN","REF_USED":"REF_USED","NEW_REF":"NEW_REF","REV_STS":"REV_STS","OP_DATE":"OP_DATE","APPROVED_BY":"APPROVED_BY"},"tl":"FINAL_V (all months)","mx":"report_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-auto-ajay-grid":{"t":"AUTO SALE LIVE (AJAY) · GRID","m":"detail","p":["GRID_LEVEL","MONTH","SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VALUE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["GRID_LEVEL","GRID_VALUE","ST_TYP","ST_STAT","OLD_NEW","MONTH","RUN_ID","STAT","ALGO_SSN","REF_USED","NEW_REF","REV_STS","OP_DATE","APPROVED_BY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","RUN_ID":"RUN_ID","STAT":"STAT","ALGO_SSN":"ALGO_SSN","REF_USED":"REF_USED","NEW_REF":"NEW_REF","REV_STS":"REV_STS","OP_DATE":"OP_DATE","APPROVED_BY":"APPROVED_BY","GRID_LEVEL":"GRID_LEVEL","GRID_VALUE":"GRID_VALUE"},"tl":"FINAL_V (all months)","mx":"report_detail","cm":false,"f0":"_d_GRID_LEVEL","tf":"v"},"pln-auto-genclr":{"t":"AUTO SALE GEN-ART COLOUR LIVE","m":"detail","p":["MONTH","ST","SEG","DIV","SUB_DIV","MAJ_CAT","GEN_ART","CLR"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","GEN_ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","MC","GEN_ART","CLR","MRP","RNG_SEG","MVGR","VND","RUN_ID","RUN_DATE","STAT","REV_STS","GROWTH_SRC","OP_DATE","APPROVED_BY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","MC":"MC_CODE","GEN_ART":"GEN_ART_NUMBER","CLR":"CLR","MRP":"MRP","RNG_SEG":"RNG_SEG","MVGR":"MVGR","VND":"M_VND_CD","RUN_ID":"RUN_ID","RUN_DATE":"RUN_DATE","STAT":"STAT","REV_STS":"REV_STS","GROWTH_SRC":"GROWTH_SRC","OP_DATE":"OP_DATE","APPROVED_BY":"APPROVED_BY"},"tl":"AUTO_SALE_QTY (all months)","mx":"report_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"q"},"pln-auto-gap-1l":{"t":"AUTO SALE vs BGT GAP · ONE LINER (MTD / PROJECTED)","m":"detail","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Final auto plan (all months)","mx":"gap_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-auto-gap":{"t":"AUTO SALE vs BGT GAP · ST-MJ (MTD / PROJECTED)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Final auto plan (all months)","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-day-1l":{"t":"DAY-WISE SALE PLAN vs ACTUAL · ONE LINER (DATE › ZONE)","m":"detail","p":["CAL_DATE","ZONE","REG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS","FESTIVAL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future","FESTIVAL":"Festival"},"tl":"Actual sale (filtered days)","mx":"report_one","cm":true,"f0":"_d_CAL_DATE","tf":"v"},"pln-day-st":{"t":"ST x DAY SALE PLAN vs ACTUAL (DAY-WISE PLAN LIVE)","m":"detail","p":["ST","CAL_DATE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS","FESTIVAL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future","FESTIVAL":"Festival"},"tl":"Actual sale (filtered days)","mx":"report_detail","cm":true,"f0":"_d_ST_CD","tf":"v"},"pln-wk-1l":{"t":"WEEK-WISE SALE PLAN vs ACTUAL · ONE LINER (FY WEEK › ZONE)","m":"detail","p":["FY_WEEK","ZONE","REG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS","FESTIVAL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future","FESTIVAL":"Festival"},"tl":"Actual sale (filtered days)","mx":"report_one","cm":true,"f0":"_d_FY_WEEK","tf":"v"},"pln-day-gap-1l":{"t":"DAY-WISE SALE GAP · ONE LINER (DATE › ZONE › REGION)","m":"detail","p":["CAL_DATE","ZONE","REG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS","FESTIVAL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future","FESTIVAL":"Festival"},"tl":"Actual sale (filtered days)","mx":"gap_one","cm":true,"f0":"_d_CAL_DATE","tf":"v"},"pln-day-gap":{"t":"DAY-WISE SALE GAP · STORE x DAY","m":"detail","p":["ST","CAL_DATE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS","FESTIVAL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future","FESTIVAL":"Festival"},"tl":"Actual sale (filtered days)","mx":"gap_detail","cm":true,"f0":"_d_ST_CD","tf":"v"},"pln-day-mj":{"t":"MR-ST-MJ DAY-WISE SALE PLAN vs ACTUAL","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT","CAL_DATE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future"},"tl":"Actual sale (filtered days)","mx":"report_detail","cm":true,"f0":"_d_ST_CD","tf":"v"},"pln-day-mj-gap":{"t":"DAY-WISE SALE GAP · ST-MJ x DAY","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT","CAL_DATE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future"},"tl":"Actual sale (filtered days)","mx":"gap_detail","cm":true,"f0":"_d_ST_CD","tf":"v"},"pln-art-1l":{"t":"STORE-ARTICLE PLAN vs ACTUAL · ONE LINER (MAJ-CAT › ZONE › REGION)","m":"detail","p":["MAJ_CAT","ZONE","REG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"report_one","cm":true,"f0":"_d_MAJ_CAT","tf":"q"},"pln-art-st":{"t":"ST x GEN-ART x COLOUR SALE PLAN vs ACTUAL & STOCK","m":"detail","p":["ST","MAJ_CAT","ART","CLR"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"report_detail","cm":true,"f0":"_d_ST_CD","tf":"q"},"pln-art-nat":{"t":"GEN-ART x COLOUR PLAN vs ACTUAL · ALL STORES (ARTICLE VIEW)","m":"detail","p":["MAJ_CAT","ART","CLR"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"report_one","cm":true,"f0":"_d_MAJ_CAT","tf":"q"},"pln-art-vnd":{"t":"VENDOR x GEN-ART PLAN vs ACTUAL & STOCK","m":"detail","p":["VND","ART"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"report_one","cm":true,"f0":"_d_M_VND_CD","tf":"q"},"pln-art-gap-1l":{"t":"STORE-ARTICLE GAP · ONE LINER (STATUS › ZONE › REGION)","m":"detail","p":["PLAN_STATUS","ZONE","REG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"gap_one","cm":true,"f0":"_d_PLAN_STATUS","tf":"q"},"pln-art-gap":{"t":"STORE-ARTICLE GAP · NO STOCK / BROKEN / EXCESS (ST x GEN-ART x COLOUR)","m":"detail","p":["PLAN_STATUS","ST","ART","CLR"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"gap_detail","cm":true,"f0":"_d_PLAN_STATUS","tf":"q"},"pln-art-plan":{"t":"GEN-ART x COLOUR AUTO PLAN · MONTH-WISE (ALL APPROVED MONTHS)","m":"detail","p":["CAL_MONTH","MAJ_CAT","ART","CLR"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"report_detail","cm":false,"f0":"_d_CAL_MONTH","tf":"q"},"pln-fa-1l":{"t":"FA (FIXED ASSET) · ONE LINER - MBQ vs STOCK","m":"detail","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"FA stock value","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-fa":{"t":"ST-ART FA (FIXED ASSET) MBQ vs STOCK","m":"detail","p":["ST","SUB_DIV","MC","ART"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"FA stock value","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-fa-gap-1l":{"t":"FA SHORT / EXCESS · ONE LINER (FAMILY)","m":"detail","p":["FACO_DIV","SUB_DIV","MC"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"FA stock value","mx":"gap_one","cm":false,"f0":"_d_FACO_DIV","tf":"v"},"pln-fa-gap":{"t":"FA SHORT / EXCESS vs MBQ · ST-ART","m":"detail","p":["ST","SUB_DIV","MC","ART"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"FA stock value","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-co-1l":{"t":"CO (CONSUMABLES) · ONE LINER - MBQ vs STOCK","m":"detail","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"CO stock value","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-co":{"t":"ST-ART CO (CONSUMABLES) MBQ vs STOCK","m":"detail","p":["ST","SUB_DIV","MC","ART"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"CO stock value","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-co-gap-1l":{"t":"CO SHORT / EXCESS · ONE LINER (FAMILY)","m":"detail","p":["FACO_DIV","SUB_DIV","MC"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"CO stock value","mx":"gap_one","cm":false,"f0":"_d_FACO_DIV","tf":"v"},"pln-co-gap":{"t":"CO SHORT / EXCESS vs MBQ · ST-ART","m":"detail","p":["ST","SUB_DIV","MC","ART"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"CO stock value","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-algo-1l":{"t":"ALGO MASTER · ONE LINER (PLAN AREA › PLAN › SECTION)","m":"detail","p":["PLAN_AREA","PLAN","SECTION"],"st":[],"pr":["PLAN_AREA","PLAN","SECTION","ITEM"],"at":[],"dn":{"PLAN_AREA":"Plan area","PLAN":"Plan","SECTION":"Section","ITEM":"Step / column / parameter"},"tl":"Algorithm items","mx":"report_one","cm":false,"f0":"_d_PLAN_AREA","tf":"q"},"pln-algo":{"t":"ALGO MASTER · DFS PLAN ALGORITHMS, FORMULAS & PARAMETERS","m":"detail","p":["PLAN_AREA","PLAN","SECTION","ITEM"],"st":[],"pr":["PLAN_AREA","PLAN","SECTION","ITEM"],"at":[],"dn":{"PLAN_AREA":"Plan area","PLAN":"Plan","SECTION":"Section","ITEM":"Step / column / parameter"},"tl":"Algorithm items","mx":"report_detail","cm":false,"f0":"_d_PLAN_AREA","tf":"q"},"pln-prod-master":{"t":"PLANNING PRODUCT MASTER (MAJ-CAT)","m":"detail","p":["SEG","DIV","SUB_DIV","MAJ_CAT"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MAJ_CAT_ST","BOOK_FOLD"],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MAJ_CAT_ST":"Maj-cat status","BOOK_FOLD":"Book-fold category"},"tl":"Maj-cats","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q"},"pln-m-st-floor":{"t":"STORE FLOOR MASTER (SPACE PLAN)","m":"detail","p":["ST_CD","FL","UPDATE_DT"],"st":["ZONE","REG"],"pr":[],"at":["ST_CD","FL","UPDATE_DT"],"dn":{"ST_CD":"ST CD","FL":"FL","UPDATE_DT":"UPDATE DT","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-sp-floor-div":{"t":"STORE FLOOR x DIVISION MASTER","m":"detail","p":["ST_CD","FL","DIV"],"st":["ZONE","REG"],"pr":["DIV"],"at":["ST_CD","FL","UPDATE_DT"],"dn":{"ST_CD":"ST CD","FL":"FL","DIV":"DIV","UPDATE_DT":"UPDATE DT","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-sp-min-max":{"t":"MAJ-CAT FIXTURE MIN-MAX MASTER","m":"detail","p":["DIV","SUB_DIV","MAJ_CAT"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["REMARKS","UPDATE_DT","GM_LISTING","NAT_MODEL","DIMAPUR_MODEL","NAT_NEW_MODEL","PERIOD","MAJ_STAT"],"dn":{"DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ CAT","SSN":"SSN","REMARKS":"REMARKS","UPDATE_DT":"UPDATE DT","GM_LISTING":"GM LISTING","NAT_MODEL":"NAT MODEL","DIMAPUR_MODEL":"DIMAPUR MODEL","NAT_NEW_MODEL":"NAT NEW MODEL","PERIOD":"PERIOD","MAJ_STAT":"MAJ STAT","SEG":"SEG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_DIV","tf":"q"},"pln-m-sp-gm-min-max":{"t":"GM FIXTURE MIN-MAX MASTER","m":"detail","p":["MAJ_CAT","MONTH_DT","SEG"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH_DT"],"dn":{"MAJ_CAT":"MAJ CAT","MONTH_DT":"MONTH DT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","SSN":"SSN"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q"},"pln-m-sp-model-cons":{"t":"SPACE PLAN MODEL CONS MASTER","m":"detail","p":["ST_CD","SSN","UPDATE_DT"],"st":["ZONE","REG"],"pr":["SSN"],"at":["ST_CD","UPDATE_DT"],"dn":{"ST_CD":"ST CD","SSN":"SSN","UPDATE_DT":"UPDATE DT","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-sp-nat-model":{"t":"NATIONAL MODEL MASTER (SPACE PLAN)","m":"detail","p":["COMB","PERIOD","DIM_TYPE"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["COMB","PERIOD","DIM_TYPE","DIM_KEY"],"dn":{"COMB":"COMB","PERIOD":"PERIOD","DIM_TYPE":"DIM TYPE","DIM_KEY":"DIM KEY","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ CAT","SSN":"SSN","SEG":"SEG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_COMB","tf":"q"},"pln-m-sp-dimapur":{"t":"DIMAPUR MODEL MASTER","m":"detail","p":["MAJ_CAT","SSN","FY"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["FY","FY_MONTH","LOAD_ID","SRC_FILE"],"dn":{"MAJ_CAT":"MAJ CAT","SSN":"SSN","FY":"FY","FY_MONTH":"FY MONTH","LOAD_ID":"LOAD ID","SRC_FILE":"SRC FILE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q"},"pln-m-sp-st-model":{"t":"STORE MODEL STATUS (STORE CAT) MASTER","m":"detail","p":["ST_CD","MODEL_STATUS","PERIOD"],"st":["ZONE","REG"],"pr":[],"at":["ST_CD","MODEL_STATUS","PERIOD"],"dn":{"ST_CD":"ST CD","MODEL_STATUS":"MODEL STATUS","PERIOD":"PERIOD","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-st-month-disp":{"t":"STORE MONTH DISPLAY MASTER (BGT DISPLAY)","m":"detail","p":["ST_CD","MAJCAT","MONTH_YEAR"],"st":["ZONE","REG"],"pr":[],"at":["ST_CD","MAJCAT","MONTH_YEAR","MONTH_DATE"],"dn":{"ST_CD":"ST CD","MAJCAT":"MAJCAT","MONTH_YEAR":"MONTH YEAR","MONTH_DATE":"MONTH DATE","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-mtf-calendar":{"t":"TRF / PP MONTH CALENDAR","m":"detail","p":["MONTH_NM","MN_ST_DT","MN_END_DT"],"st":[],"pr":[],"at":["MONTH_NM","MN_ST_DT","MN_END_DT"],"dn":{"MONTH_NM":"MONTH NM","MN_ST_DT":"MN ST DT","MN_END_DT":"MN END DT"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_MONTH_NM","tf":"q"},"pln-m-mtf-grt-cont":{"t":"GRT CONTRIBUTION MASTER","m":"detail","p":["SSN","MONTH_YEAR","MONTH_DATE"],"st":[],"pr":["SSN"],"at":["MONTH_YEAR","MONTH_DATE"],"dn":{"SSN":"SSN","MONTH_YEAR":"MONTH YEAR","MONTH_DATE":"MONTH DATE"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_SSN","tf":"q"},"pln-m-mtf-cover-days":{"t":"STORE COVER DAYS MASTER","m":"detail","p":["ST_CD","ST_NM","MONTH_YEAR"],"st":["ZONE","REG"],"pr":[],"at":["ST_CD","ST_NM","MONTH_YEAR","MONTH_DATE"],"dn":{"ST_CD":"ST CD","ST_NM":"ST NM","MONTH_YEAR":"MONTH YEAR","MONTH_DATE":"MONTH DATE","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-mtf-density":{"t":"MAJ-CAT DENSITY MASTER","m":"detail","p":["MAJ_CAT","SEG","DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":[],"dn":{"MAJ_CAT":"MAJ CAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q"},"pln-m-mtf-bin-cap":{"t":"DC BIN CAPACITY MASTER","m":"detail","p":["MAJ_CAT","SEG","DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":[],"dn":{"MAJ_CAT":"MAJ CAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q"},"pln-m-mtf-del-pend":{"t":"DELIVERY PENDING INPUT (TRF / PP)","m":"detail","p":["RDC_CD","MAJ_CAT","MONTH_YEAR"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RDC_CD","MONTH_YEAR","MONTH_DATE","SNAP_DATE"],"dn":{"RDC_CD":"RDC CD","MAJ_CAT":"MAJ CAT","MONTH_YEAR":"MONTH YEAR","MONTH_DATE":"MONTH DATE","SNAP_DATE":"SNAP DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_RDC_CD","tf":"q"},"pln-m-mtf-dc-stock":{"t":"DC STOCK INPUT (TRF / PP)","m":"detail","p":["RDC_CD","MAJ_CAT","SNAP_DATE"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RDC_CD","SNAP_DATE"],"dn":{"RDC_CD":"RDC CD","MAJ_CAT":"MAJ CAT","SNAP_DATE":"SNAP DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_RDC_CD","tf":"q"},"pln-m-festival-impact":{"t":"FESTIVAL IMPACT MASTER","m":"detail","p":["ST_CD","ST_NM","STATE"],"st":["ZONE","REG","STATE"],"pr":[],"at":["ST_CD","ST_NM","FESTIVAL","FY","CY_FEST_DT","CY_ST_DT","CY_END_DT","LY_FEST_DT","LY_ST_DT","LY_END_DT","SRC_MTH","SRC_YEAR","LABEL_OK","LOAD_ID","SRC_FILE"],"dn":{"ST_CD":"ST CD","ST_NM":"ST NM","STATE":"STATE","FESTIVAL":"FESTIVAL","FY":"FY","CY_FEST_DT":"CY FEST DT","CY_ST_DT":"CY ST DT","CY_END_DT":"CY END DT","LY_FEST_DT":"LY FEST DT","LY_ST_DT":"LY ST DT","LY_END_DT":"LY END DT","SRC_MTH":"SRC MTH","SRC_YEAR":"SRC YEAR","LABEL_OK":"LABEL OK","LOAD_ID":"LOAD ID","SRC_FILE":"SRC FILE","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-season-group":{"t":"SEASON GROUP MASTER","m":"detail","p":["SSN","SSN_DESC","IS_SEASONAL"],"st":[],"pr":["SSN"],"at":["SSN_DESC","IS_SEASONAL","IS_DISP_CAPPED"],"dn":{"SSN":"SSN","SSN_DESC":"SSN DESC","IS_SEASONAL":"IS SEASONAL","IS_DISP_CAPPED":"IS DISP CAPPED"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_SSN","tf":"q"},"pln-m-ssn-period":{"t":"STATE-SEASON PERIOD MASTER","m":"detail","p":["PERIOD","FY_YEAR","PERIOD_LABEL"],"st":[],"pr":[],"at":["PERIOD","FY_YEAR","PERIOD_LABEL","FY_MONTHS","IS_ACTIVE"],"dn":{"PERIOD":"PERIOD","FY_YEAR":"FY YEAR","PERIOD_LABEL":"PERIOD LABEL","FY_MONTHS":"FY MONTHS","IS_ACTIVE":"IS ACTIVE"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_PERIOD","tf":"q"},"pln-m-temperature":{"t":"TEMPERATURE MASTER","m":"detail","p":["STCD","MONTH","TEMP_MIN"],"st":[],"pr":[],"at":["STCD","MONTH","TEMP_MIN","GRP_NM"],"dn":{"STCD":"STCD","MONTH":"MONTH","TEMP_MIN":"TEMP MIN","GRP_NM":"GRP NM"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_STCD","tf":"q"},"pln-m-month-ref-config":{"t":"MONTH PLAN REFERENCE CONFIG","m":"detail","p":["FY","BASE1","BASE2"],"st":[],"pr":[],"at":["FY","BASE1","BASE2","BASE3","BASE4","MIN_RXL_GR","MIN_LYSP","LW","B1_GR","B2_GR","B3_GR","B4_GR"],"dn":{"FY":"FY","BASE1":"BASE1","BASE2":"BASE2","BASE3":"BASE3","BASE4":"BASE4","MIN_RXL_GR":"MIN RXL GR","MIN_LYSP":"MIN LYSP","LW":"LW","B1_GR":"B1 GR","B2_GR":"B2 GR","B3_GR":"B3 GR","B4_GR":"B4 GR"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"q"},"pln-m-week-ref-config":{"t":"WEEK PLAN REFERENCE CONFIG","m":"detail","p":["FY","BASE1","BASE2"],"st":[],"pr":[],"at":["FY","BASE1","BASE2","BASE3","BASE4","RXL_GR","LYSP","LW"],"dn":{"FY":"FY","BASE1":"BASE1","BASE2":"BASE2","BASE3":"BASE3","BASE4":"BASE4","RXL_GR":"RXL GR","LYSP":"LYSP","LW":"LW"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"q"},"pln-m-sale-algo-params":{"t":"SALE PLAN ALGO PARAMETERS","m":"detail","p":["PARAMS_JSON"],"st":[],"pr":[],"at":["PARAMS_JSON"],"dn":{"PARAMS_JSON":"PARAMS JSON"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_PARAMS_JSON","tf":"q"},"pln-m-opt-grt-cons":{"t":"OPT PR GRT CONSIDERATION MASTER","m":"detail","p":["RDC_CD","SEG","DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["RDC_CD","COMB","MONTH_YEAR","MONTH_DATE","RNG_SEG"],"dn":{"RDC_CD":"RDC CD","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ CAT","SSN":"SSN","COMB":"COMB","MONTH_YEAR":"MONTH YEAR","MONTH_DATE":"MONTH DATE","RNG_SEG":"RNG SEG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_RDC_CD","tf":"q"},"pln-m-high-roi":{"t":"HIGH-ROI CATEGORY MASTER","m":"detail","p":["MAJ_CAT","HIGH_ROI_CAT","SEG"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["HIGH_ROI_CAT"],"dn":{"MAJ_CAT":"MAJ CAT","HIGH_ROI_CAT":"HIGH ROI CAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q"},"pln-m-cont-store-grp":{"t":"CONTRIBUTION STORE GROUP MASTER","m":"detail","p":["ST_CD","ST_GRP","REMARKS"],"st":["ZONE","REG"],"pr":[],"at":["ST_CD","ST_GRP","REMARKS","SRC_FILE"],"dn":{"ST_CD":"ST CD","ST_GRP":"ST GRP","REMARKS":"REMARKS","SRC_FILE":"SRC FILE","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-cont-min":{"t":"CONTRIBUTION MIN MASTER","m":"detail","p":["DIM_COL","DIV","SUB_DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["DIM_COL","SUB_VALUE","SIZE_GRP","ACT_INACT","SRC_FILE"],"dn":{"DIM_COL":"DIM COL","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ CAT","SUB_VALUE":"SUB VALUE","SIZE_GRP":"SIZE GRP","ACT_INACT":"ACT INACT","SRC_FILE":"SRC FILE","SEG":"SEG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_DIM_COL","tf":"q"},"pln-m-state-alias":{"t":"STATE ALIAS MASTER","m":"detail","p":["STATE_RAW","STATE_CANON","SOURCE"],"st":[],"pr":[],"at":["STATE_RAW","STATE_CANON","SOURCE","NOTE","IS_ACTIVE"],"dn":{"STATE_RAW":"STATE RAW","STATE_CANON":"STATE CANON","SOURCE":"SOURCE","NOTE":"NOTE","IS_ACTIVE":"IS ACTIVE"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_STATE_RAW","tf":"q"},"pln-m-majcat-alias":{"t":"MAJ-CAT ALIAS MASTER","m":"detail","p":["SRC_MAJ_CAT","MAJ_CAT","NOTE"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["SRC_MAJ_CAT","NOTE"],"dn":{"SRC_MAJ_CAT":"SRC MAJ CAT","MAJ_CAT":"MAJ CAT","NOTE":"NOTE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_SRC_MAJ_CAT","tf":"q"},"pln-dgap-1l":{"t":"DISPLAY GAP · ONE LINER (ZONE › REGION › STORE)","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","HUB","PLN_ST_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","HUB":"Hub","PLN_ST_STATUS":"ST status (plan)"},"tl":"Stores","mx":"gap_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-dgap-fix":{"t":"DISPLAY-FIXTURE GAP · ALL · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","HUB","PLN_ST_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","HUB":"Hub","PLN_ST_STATUS":"ST status (plan)"},"tl":"Stores","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-dgap-fix-prv":{"t":"DISPLAY-FIXTURE GAP · CURRENT vs LAST MONTH · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","HUB","PLN_ST_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","HUB":"Hub","PLN_ST_STATUS":"ST status (plan)"},"tl":"Stores","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-dgap-fix-lysp":{"t":"DISPLAY-FIXTURE GAP · CURRENT vs LYSP · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","HUB","PLN_ST_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","HUB":"Hub","PLN_ST_STATUS":"ST status (plan)"},"tl":"Stores","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-dgap-fix-auto":{"t":"DISPLAY-FIXTURE GAP · CURRENT vs LYSP AUTO · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","HUB","PLN_ST_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","HUB":"Hub","PLN_ST_STATUS":"ST status (plan)"},"tl":"Stores","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-dgap-qty":{"t":"DISPLAY-QUANTITY GAP · CURRENT vs LYSP · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","HUB","PLN_ST_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","HUB":"Hub","PLN_ST_STATUS":"ST status (plan)"},"tl":"Stores","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-instd-1l":{"t":"LAYOUT VS INSTD · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FL","CM","FILLED","GAP"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FL":"Floor","CM":"CM","FILLED":"Filled","GAP":"Remarks (GAP)"},"tl":"ST-FLR lines","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-lo-instd":{"t":"LAYOUT VS INSTD · ST-FLR-FIX DETAIL","m":"detail","p":["ST","FL"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FL","CM","FILLED","GAP"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FL":"Floor","CM":"CM","FILLED":"Filled","GAP":"Remarks (GAP)"},"tl":"ST-FLR lines","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-blank-1l":{"t":"LAYOUT-BLANK · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CM"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CM":"CM"},"tl":"Stores","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-lo-blank":{"t":"LAYOUT-BLANK · BLANK LAYOUT ATTACHMENT DETAIL","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CM"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CM":"CM"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-num-1l":{"t":"LAYOUT-NUMBERING · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CM"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CM":"CM"},"tl":"Current vetted fixtures","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"d"},"pln-lo-num":{"t":"LAYOUT-NUMBERING · NUMBERING LAYOUT FROM STORES DETAIL","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CM"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CM":"CM"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-flrfix-1l":{"t":"PAN-INDIA FLR FIX · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FL","CM","FILLED"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FL":"Floor","CM":"CM","FILLED":"Filled"},"tl":"ST-FLR lines","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-lo-flrfix":{"t":"PAN-INDIA FLR FIX · ST-FLR-FIX DETAIL","m":"detail","p":["ST","FL"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FL","CM","FILLED"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FL":"Floor","CM":"CM","FILLED":"Filled"},"tl":"ST-FLR lines","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-bgt-1l":{"t":"PAN-INDIA INST VS BGT FIX · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","MONTH":"Month"},"tl":"Stores","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-lo-bgt":{"t":"PAN-INDIA INST VS BGT FIX · STORE DETAIL","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","MONTH":"Month"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-alloc-1l":{"t":"INSTALLED VS ALLOCATION · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store"},"tl":"Stores","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-lo-alloc":{"t":"INSTALLED VS ALLOCATION · STORE DETAIL","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-opt-pr-seg":{"t":"OPT PR LIVE (SEG) · RDC-MJ-MONTH-OPTION","m":"detail","p":["RDC","SEG","DIV","SUB_DIV","MAJ_CAT","MONTH","RNG_SEG","OPT"],"st":["RDC"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["MONTH","RNG_SEG","OPT"],"dn":{"RDC":"RDC","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","MONTH":"MONTH","RNG_SEG":"RNG SEG","OPT":"OPT NO"},"tl":"PUR OP-QTY (approved months)","mx":"report_detail","cm":false,"f0":"_d_RDC_CD","tf":"q"},"pln-mrst-c-art-09":{"ocl":1,"tbg":"#FDE9D9","sv":"xl1","t":"MRST C-ARTICLE · 09-ST-MJ-SLAB (EXCEL VIEW)","m":"detail","p":["ST","FL","SEG","DIV","SUB_DIV","MAJ_CAT","SSN","SLAB"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FL","SLAB"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FL":"ST FLR","SLAB":"SLAB WISE DISC"},"tl":"MTD sale (Rs lakh)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"d"},"pln-lo-stfixgap":{"t":"ST FIX GAP · INST VS BGT VS ALLOC · STORE DETAIL","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","BGT_GAP","ALC_GAP"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","BGT_GAP":"INST VS BGT GAP","ALC_GAP":"INST VS ALC GAP"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-stflfixgap":{"t":"ST FL FIX GAP · INST VS BGT VS ALLOC · ST-FLR DETAIL","m":"detail","p":["ST","FL"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FL","BGT_GAP","ALC_GAP"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FL":"Floor","BGT_GAP":"INST VS BGT GAP","ALC_GAP":"INST VS ALC GAP"},"tl":"ST-FLR lines","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-kids-sum":{"t":"PAN-INDIA ST_FLR_FIX (KIDS) · ST WISE SUMMARY","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FILLED"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FILLED":"Filled"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-kids-flr":{"t":"PAN-INDIA ST_FLR_FIX (KIDS) · ST-FLR DETAIL","m":"detail","p":["ST","FL"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FL":"Floor"},"tl":"ST-FLR lines","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-gap-lysp-1l":{"t":"BGT SALE vs LYSP GAP · ONE LINER","m":"tree","p":["MONTH","ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","FY":"Financial year"},"tl":"BGT vs LYSP gap (all months)","mx":"gap_one","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-gap-lysp":{"t":"BGT SALE vs LYSP GAP · ST-MJ","m":"detail","p":["MONTH","ST","SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","FY":"Financial year"},"tl":"BGT vs LYSP gap (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-gap-auto-1l":{"t":"BGT SALE vs AUTO SALE GAP · ONE LINER","m":"tree","p":["MONTH","ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","FY":"Financial year"},"tl":"Auto vs BGT gap (all months)","mx":"gap_one","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-gap-auto":{"t":"BGT SALE vs AUTO SALE GAP · ST-MJ","m":"detail","p":["MONTH","ST","SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","FY":"Financial year"},"tl":"Auto vs BGT gap (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-gap-ssn":{"t":"SALE BGT SSN vs LYSP SSN GAP (FY › SEASON › ZONE)","m":"tree","p":["FY","SSN","MONTH","ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"FY","SSN":"Season","MONTH":"Month"},"tl":"Season BGT vs LYSP gap","mx":"gap_one","cm":false,"f0":"_d_FY","tf":"v"},"pln-gap-ssn-gr":{"t":"BGT SALE SSN MONTH GR / DGR · ST-SSN","m":"detail","p":["MONTH","ST","SSN"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","MONTH":"Month","FY":"Financial year","SSN":"Season"},"tl":"BGT sale (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-fest-split":{"t":"DAY WISE FESTIVAL SPLIT · ST-MJ","m":"detail","p":["MONTH","ST","SEG","DIV","SUB_DIV","MAJ_CAT","STATUS","FESTIVAL","SSN","SSN_PERIOD"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FY","STATUS","FESTIVAL","SSN_PERIOD"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","MONTH":"Month","FY":"Financial year","STATUS":"Status","FESTIVAL":"Festival","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","SSN_PERIOD":"SSN period"},"tl":"BGT STR SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-grid-rng-seg":{"t":"GRID BGT SALE + DISP PLAN · RNG SEG","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","RNG_SEG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH","RNG_SEG"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","RNG_SEG":"Range segment"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-mvgr1":{"t":"GRID BGT SALE + DISP PLAN · FAB MVGR-1","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","MVGR1"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH","MVGR1"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MVGR1":"Fab MVGR-1"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-mvgr2":{"t":"GRID BGT SALE + DISP PLAN · FAB MVGR-2","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","MVGR2"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH","MVGR2"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MVGR2":"Fab MVGR-2"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-sz":{"t":"GRID BGT SALE + DISP PLAN · SIZE","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","SZ"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH","SZ"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","SZ":"Size"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-fit":{"t":"GRID BGT SALE + DISP PLAN · FIT","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","FIT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH","FIT"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FIT":"Fit"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-clr":{"t":"GRID BGT SALE + DISP PLAN · COLOUR","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","CLR"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CLR":"Colour"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-vnd":{"t":"GRID BGT SALE + DISP PLAN · VENDOR","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","VND"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","VND":"Vendor"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-maj-stk-vw":{"t":"VW_GRID_SALE_DISP_STK_PLAN","m":"detail","p":["FY","MONTH_YEAR","MONTH_DATE","ST_CD","ST_NM","STATE","RDC_CD","DIV","SUB_DIV","MAJ_CAT"],"st":["STATE"],"pr":["DIV","SUB_DIV","MAJ_CAT"],"at":["FY","MONTH_YEAR","MONTH_DATE","ST_CD","ST_NM","RDC_CD"],"dn":{"FY":"FY","MONTH_YEAR":"MONTH_YEAR","MONTH_DATE":"MONTH_DATE","ST_CD":"ST_CD","ST_NM":"ST_NM","STATE":"STATE","RDC_CD":"RDC_CD","DIV":"DIV","SUB_DIV":"SUB_DIV","MAJ_CAT":"MAJ_CAT"},"tl":"BGT_SALE_V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-avg-gap-dtl":{"t":"GRID PLAN MONTH VS AVG · DETAIL","m":"detail","p":["LEVEL","FY","MONTH_YEAR","ST_CD","ST_NM","STATE","RDC_CD","DIV","SUB_DIV","MAJ_CAT"],"st":["STATE"],"pr":["DIV","SUB_DIV","MAJ_CAT"],"at":["LEVEL","FY","MONTH_YEAR","ST_CD","ST_NM","RDC_CD"],"dn":{"LEVEL":"LEVEL","FY":"FY","MONTH_YEAR":"MONTH_YEAR","ST_CD":"ST_CD","ST_NM":"ST_NM","STATE":"STATE","RDC_CD":"RDC_CD","DIV":"DIV","SUB_DIV":"SUB_DIV","MAJ_CAT":"MAJ_CAT"},"tl":"SALE_V (all months)","mx":"report_detail","cm":false,"f0":"_d_LEVEL","tf":"v"},"pln-var-po-pr-po-mj":{"t":"PR vs PO vs GRC vs OTB · MAJ-CAT (DEL MONTH)","m":"detail","p":["SEG","DIV","SUB_DIV","MAJ_CAT","MONTH"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["MONTH","DEL_MONTH","BAND"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","MONTH":"MONTH","DEL_MONTH":"DEL MONTH","BAND":"BAND"},"tl":"TOTAL PO RAISED VAL","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"v","sv":"m1"},"pln-mrdc-mj-grid":{"t":"MRDC MJ GRID-WISE REPORT","m":"detail","p":["FY","MONTH_YEAR","SEG","DIV","SUB_DIV","MAJ_CAT","SSN","FATHER_GRID","CHILD_GRID","ALL_GRID"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["FY","MONTH_YEAR","FATHER_GRID","CHILD_GRID","ALL_GRID"],"dn":{"FY":"FY","MONTH_YEAR":"MONTH YEAR","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ CAT","SSN":"SSN","FATHER_GRID":"FATHER GRID","CHILD_GRID":"CHILD GRID","ALL_GRID":"ALL GRID"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-roll-lysp-1l":{"t":"ROLLING GAP · ONE LINER","m":"tree","p":["MONTH","ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_CODE","ST_TYP","ST_STAT","OLD_NEW","MONTH","SSN_PLAN","MJ_ST"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_CODE":"Store code","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Product SSN","MONTH":"Month","SSN_PLAN":"Season (1-4)","MJ_ST":"Category status"},"tl":"Rolling FIX (all months)","mx":"gap_one","cm":false,"f0":"_d_MONTH_DATE","tf":"d"},"pln-roll-lysp":{"t":"PLANNING ROLLING GAP ST-MJ","m":"detail","p":["MONTH","ST","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_CODE","ST_TYP","ST_STAT","OLD_NEW","MONTH","SSN_PLAN","MJ_ST"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_CODE":"Store code","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Product SSN","MONTH":"Month","SSN_PLAN":"Season (1-4)","MJ_ST":"Category status"},"tl":"Rolling FIX (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"d"},"pln-dgap-div-contb":{"t":"DIV-MODEL CONTB% VS BGT CONTB% · ST-DIV","m":"detail","p":["MONTH","ST","DIV"],"st":["ZONE","REG","STATE","RDC","ST"],"pr":["DIV"],"at":["MONTH","HUB","ST_STAT","GAP_TYPE"],"dn":{"MONTH":"Month","ZONE":"Zone","REG":"Region","STATE":"State","RDC":"RDC","ST":"Store","HUB":"Hub","ST_STAT":"Store status","DIV":"Division","GAP_TYPE":"Gap type"},"tl":"Stores","mx":"gap_detail","cm":false,"f0":"_d_MONTH_DT","tf":"q"},"pln-sale-mth-gap":{"t":"BGT vs LYSP SALE GAP","m":"detail","p":["MONTH","YEAR","ST","STATE","OLD_NEW","OPEN_DT","SEG","DIV","SUB_DIV","MAJ_CAT","SSN","BOOKFOLD"],"st":["STATE","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH","YEAR","OLD_NEW","OPEN_DT","BOOKFOLD"],"dn":{"MONTH":"Month","YEAR":"Year","ST":"Store","STATE":"State","OLD_NEW":"Status (old / new)","OPEN_DT":"Store opening date","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","BOOKFOLD":"Bookfold status"},"tl":"BGT sale V (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"v"},"pln-sale-auto-gap":{"t":"AUTO vs BGT SALE GAP","m":"detail","p":["MONTH","YEAR","ST","STATE","OLD_NEW","SEG","DIV","SUB_DIV","MAJ_CAT","SSN","BOOKFOLD"],"st":["STATE","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH","YEAR","OLD_NEW","BOOKFOLD"],"dn":{"MONTH":"Month","YEAR":"Year","ST":"Store","STATE":"State","OLD_NEW":"Status (old / new)","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","BOOKFOLD":"Bookfold status"},"tl":"AUTO sale V (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"v"},"pln-sale-act-gap":{"t":"BGT vs ACTUAL SALE GAP","m":"detail","p":["MONTH","YEAR","ST","STATE","OLD_NEW","SEG","DIV","SUB_DIV","MAJ_CAT","SSN","BOOKFOLD"],"st":["STATE","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH","YEAR","OLD_NEW","BOOKFOLD"],"dn":{"MONTH":"Month","YEAR":"Year","ST":"Store","STATE":"State","OLD_NEW":"Status (old / new)","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","BOOKFOLD":"Bookfold status"},"tl":"ACT sale V (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"v"},"pln-sale-gap-cnt-seg":{"t":"BGT vs LYSP GAP COUNT - SEG","m":"detail","p":["MONTH","YEAR","SEG"],"st":[],"pr":["SEG"],"at":["MONTH","YEAR"],"dn":{"MONTH":"Month","YEAR":"Year","SEG":"Segment"},"tl":"V >130% (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"q"},"pln-sale-gap-cnt-div":{"t":"BGT vs LYSP GAP COUNT - DIV","m":"detail","p":["MONTH","YEAR","SEG","DIV"],"st":[],"pr":["SEG","DIV"],"at":["MONTH","YEAR"],"dn":{"MONTH":"Month","YEAR":"Year","SEG":"Segment","DIV":"Division"},"tl":"V >130% (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"q"},"pln-sale-gap-cnt-subdiv":{"t":"BGT vs LYSP GAP COUNT - SUB DIV","m":"detail","p":["MONTH","YEAR","SEG","DIV","SUB_DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV"],"at":["MONTH","YEAR"],"dn":{"MONTH":"Month","YEAR":"Year","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division"},"tl":"V >130% (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"q"},"pln-sale-gap-cnt-majcat":{"t":"BGT vs LYSP GAP COUNT - MAJ CAT","m":"detail","p":["MONTH","YEAR","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["MONTH","YEAR"],"dn":{"MONTH":"Month","YEAR":"Year","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat"},"tl":"V >130% (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"q"},"pln-trf-req-out":{"t":"TRF IN REQ vs TRF OUT · RDC-MJ","m":"detail","p":["RDC","SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":["RDC"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":[],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","RDC":"RDC"},"tl":"CM TRF OUT (all months)","mx":"report_detail","cm":false,"f0":"_d_RDC_CD","tf":"q"},"pln-trf-in-req":{"t":"TRF IN REQ · ST-MJ (APPROVED)","m":"detail","p":["ST_NM","MAJ_CAT","MONTH"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","ST_NM","MONTH"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","ST_NM":"ST-NM","MONTH":"MONTH"},"tl":"TRF IN REQ (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_NM","tf":"q","sv":"m2"},"pln-pur-init":{"t":"BGT INIT PURCHASE · RDC-MJ (APPROVED)","m":"detail","p":["MAJ_CAT","MONTH"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH"],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"MONTH"},"tl":"BGT INIT PUR (all months)","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q"},"pln-auto-pr":{"t":"AUTO PR · MAJ-CAT (LIVE)","m":"detail","p":["MAJ_CAT","MONTH"],"st":["RDC"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH"],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"MONTH","RDC":"RDC"},"tl":"AUTO PR (all months)","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q","sv":"m2"},"pln-oppr-mj":{"t":"MAJ_CAT OP PR · OPTION SUMMARY","m":"detail","p":["MAJ_CAT","MONTH"],"st":[],"pr":["MAJ_CAT"],"at":["MONTH"],"dn":{"MAJ_CAT":"Maj-cat","MONTH":"MONTH"},"tl":"NO OF OPT TAGGED (all months)","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"d"},"pln-oppr-seg":{"t":"SEG OP PR · OPTION SUMMARY","m":"detail","p":["MAJ_CAT","RNG_SEG","MONTH"],"st":[],"pr":["MAJ_CAT"],"at":["RNG_SEG","MONTH"],"dn":{"MAJ_CAT":"Maj-cat","RNG_SEG":"RNG SEG","MONTH":"MONTH"},"tl":"NO OF OPT TAGGED (all months)","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"d"},"pln-var-po-grid":{"t":"PR vs PO vs GRC vs OTB · ALL GRID (DEL MONTH)","m":"detail","p":["SEG","MAJ_CAT","GRID_TYPE","GRID","MONTH"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["GRID_TYPE","GRID","MONTH","DEL_MONTH","BAND"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_TYPE":"GRID-TYPE","GRID":"GRID","MONTH":"MONTH","DEL_MONTH":"DEL MONTH","BAND":"BAND"},"tl":"PO TO BE RAISED (all rows)","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q"},"pln-cont-nat-fit":{"t":"NAT-FIT","m":"detail","p":["SEG"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["FIT"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","FIT":"FIT"},"tl":"Maj-cats","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q","so":"_d_DIV","nt":true,"fr":true,"sv":"v3"},"pln-cont-st-fit":{"t":"ST-FIT","m":"detail","p":["ST"],"st":["ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["ST_NM","FIT"],"dn":{"ST":"ST-CD","ST_NM":"ST-NM","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","FIT":"FIT"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q","so":"_d_ST_CD","nt":true,"fr":true,"sv":"v1"},"pln-cont-nat-sz":{"t":"NAT-SZ","m":"detail","p":["SEG"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["SZ"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","SZ":"SIZE"},"tl":"Maj-cats","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q","so":"_d_DIV","nt":true,"fr":true,"sv":"v1"},"pln-cont-st-sz":{"t":"ST-SZ","m":"detail","p":["ST"],"st":["ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["ST_NM","SZ"],"dn":{"ST":"ST-CD","ST_NM":"ST-NM","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","SZ":"SIZE"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q","so":"_d_ST_CD","nt":true,"fr":true,"sv":"v1"},"pln-cont-nat-fmm2":{"t":"NAT-FAB_MAIN_MVGR_2","m":"detail","p":["SEG"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["FIT"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","FIT":"FAB_MAIN_MVGR_2"},"tl":"Maj-cats","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q","so":"_d_DIV","nt":true,"fr":true,"sv":"v1"},"pln-cont-st-fmm2":{"t":"ST-FAB_MAIN_MVGR_2","m":"detail","p":["ST"],"st":["ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["ST_NM","FIT"],"dn":{"ST":"ST-CD","ST_NM":"ST-NM","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","FIT":"FAB_MAIN_MVGR_2"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q","so":"_d_ST_CD","nt":true,"fr":true,"sv":"v1"},"pln-adp-live":{"t":"AUTO DISPLAY LIVE PLAN","m":"detail","p":["MONTH","ST","FL","SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FL","REV_DIV","REV_SUB_DIV","STAT","ST_OP_DATE","MAJ_CAT_ST","BOOK_FOLD_CAT","HIGH_ROI_CAT","DIMAPUR_MODEL_ST","APPROVED_BY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","FL":"Floor","REV_DIV":"REV DIV","REV_SUB_DIV":"REV SUB-DIV","STAT":"STAT","ST_OP_DATE":"Store opening date","MAJ_CAT_ST":"MAJ_CAT_ST","BOOK_FOLD_CAT":"BOOK_FOLD_CAT","HIGH_ROI_CAT":"HIGH_ROI_CAT","DIMAPUR_MODEL_ST":"DIMAPUR_MODEL_ST","APPROVED_BY":"APPROVED_BY"},"tl":"Final auto fix (all months)","mx":"report_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"d","sv":"g1","ocl":1}};
+    var RPT = {"pln-sale-plan-1l":{"t":"SALE PLAN · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FY":"Financial year"},"tl":"Sale plan (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-sale-plan":{"t":"MR-ST-MJ SALE PLAN (APPROVED)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FY":"Financial year"},"tl":"Sale plan (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-sale-ach-1l":{"t":"SALE vs PLAN · ONE LINER (TD / MTD)","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"MTD gap to plan","mx":"gap_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-sale-ach":{"t":"SALE vs PLAN GAP · ST-MJ (TD / MTD)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"MTD gap to plan","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-trf-in-1l":{"t":"TRANSFER IN PLAN · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-trf-in":{"t":"MR-ST-MJ TRANSFER IN PLAN (APPROVED)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-trf-gap-1l":{"t":"STORE EXCESS STOCK vs MBQ · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"gap_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-trf-gap":{"t":"STORE EXCESS STOCK vs MBQ · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-stk-plan-1l":{"t":"STOCK PLAN · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-stk-plan":{"t":"MR-ST-MJ STOCK PLAN (OPENING → CLOSING)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-cf-plan-1l":{"t":"CARRY FORWARD PLAN · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-cf-plan":{"t":"MR-ST-MJ CARRY FORWARD PLAN","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Transfer-in plan (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-pur-plan-1l":{"t":"PURCHASE PLAN · ONE LINER","m":"tree","p":["SEG","DIV","SUB_DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":[],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Purchase plan (all months)","mx":"report_one","cm":false,"f0":"_d_SEG","tf":"q"},"pln-pur-plan":{"t":"RDC-MJ PURCHASE PLAN (APPROVED)","m":"detail","p":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":[],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Purchase plan (all months)","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q"},"pln-pur-gap":{"t":"DC / CO EXCESS STOCK vs MBQ · RDC-MJ","m":"detail","p":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":[],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Purchase plan (all months)","mx":"gap_detail","cm":false,"f0":"_d_SEG","tf":"q"},"pln-trf-out-1l":{"t":"TRANSFER OUT PLAN · ONE LINER","m":"tree","p":["SEG","DIV","SUB_DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":[],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Purchase plan (all months)","mx":"report_one","cm":false,"f0":"_d_SEG","tf":"q"},"pln-trf-out":{"t":"TRF OUT · MAJ-CAT (APPROVED)","m":"detail","p":["MAJ_CAT","MONTH"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH"],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"MONTH"},"tl":"TRF OUT (all months)","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q","sv":"m1"},"pln-pur-cf":{"t":"RDC-MJ CARRY FORWARD (DC)","m":"detail","p":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":[],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Purchase plan (all months)","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q"},"pln-sale-stk-1l":{"t":"SALES & STOCK PLAN · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Sale budget (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-sale-stk":{"t":"MR-ST-MJ SALES & STOCK PLAN (PLAN STORE LIVE)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Sale budget (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-layout-1l":{"t":"LAYOUT / SPACE PLAN · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FL":"Floor"},"tl":"Planned fixtures","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"d"},"pln-layout":{"t":"MR-ST-FLR-MJ LAYOUT (SPACE PLAN LIVE)","m":"detail","p":["ST","FL","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FL":"Floor"},"tl":"Planned fixtures","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"d"},"pln-layout-gap":{"t":"FIXTURE CHANGE (INSTALLED vs PLANNED) · ST-FLR-MJ","m":"detail","p":["ST","FL","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FL":"Floor"},"tl":"Planned fixtures","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"d"},"pln-rxl-tgt":{"t":"STORE RXL TARGET (MONTH-WISE)","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store"},"tl":"RXL target (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"d"},"pln-rxl":{"t":"MR-ST-MJ RXL PLAN vs TARGET (RXL SUMMARY)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FL":"Floor"},"tl":"Plan (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-rxl-gap":{"t":"RXL PLAN GAPS (MODEL / BGT / LYSP) · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FL":"Floor"},"tl":"Plan (all months)","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-ssn-1l":{"t":"SSN PLAN · ONE LINER (PERIOD › SEASON)","m":"tree","p":["PERIOD","SSN","STATE"],"st":["STATE"],"pr":["SSN"],"at":["PERIOD","FIX_SOURCE"],"dn":{"PERIOD":"Plan period","STATE":"State","SSN":"Season","FIX_SOURCE":"Auto / manual"},"tl":"State-season fixtures","mx":"report_one","cm":false,"f0":"_d_PERIOD","tf":"d"},"pln-ssn":{"t":"STATE-SEASON FIXTURE PLAN (NAT MODEL)","m":"detail","p":["PERIOD","STATE","SSN"],"st":["STATE"],"pr":["SSN"],"at":["PERIOD","FIX_SOURCE"],"dn":{"PERIOD":"Plan period","STATE":"State","SSN":"Season","FIX_SOURCE":"Auto / manual"},"tl":"State-season fixtures","mx":"report_detail","cm":false,"f0":"_d_PERIOD","tf":"d"},"pln-fest":{"t":"FESTIVAL PLAN · STORE x FESTIVAL","m":"detail","p":["ST","FESTIVAL"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FESTIVAL","APPLICABLE","PUJA_STAT","WINTER_GROUP"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FESTIVAL":"Festival","APPLICABLE":"Applicable (Y / N)","PUJA_STAT":"Puja status","WINTER_GROUP":"Winter group"},"tl":"Store-festivals (Y)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-fest-1l":{"t":"FESTIVAL PLAN · ONE LINER (FESTIVAL › ZONE)","m":"tree","p":["FESTIVAL","ZONE","REG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FESTIVAL","APPLICABLE","PUJA_STAT","WINTER_GROUP"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FESTIVAL":"Festival","APPLICABLE":"Applicable (Y / N)","PUJA_STAT":"Puja status","WINTER_GROUP":"Winter group"},"tl":"Store-festivals (Y)","mx":"report_one","cm":false,"f0":"_d_FESTIVAL","tf":"q"},"pln-cal":{"t":"PLANNING CALENDAR (STORE x DAY, LY MAPPING)","m":"detail","p":["ST","CAL_DATE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","FY_WK","CAL_MONTH","CAL_DATE","LYS_DATE","LYSM_DATE","LY_FY_WK"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","FY_WK":"FY week","CAL_MONTH":"Month","CAL_DATE":"Date","LYS_DATE":"LYS date","LYSM_DATE":"LYSM date","LY_FY_WK":"LY FY week"},"tl":"Store-days","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-cal-1l":{"t":"PLANNING CALENDAR · ONE LINER (FY › WEEK)","m":"tree","p":["FY","FY_WK","CAL_DATE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","FY_WK","CAL_MONTH","CAL_DATE","LYS_DATE","LYSM_DATE","LY_FY_WK"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","FY_WK":"FY week","CAL_MONTH":"Month","CAL_DATE":"Date","LYS_DATE":"LYS date","LYSM_DATE":"LYSM date","LY_FY_WK":"LY FY week"},"tl":"Store-days","mx":"report_one","cm":false,"f0":"_d_FY","tf":"q"},"pln-st-master":{"t":"PLANNING STORE MASTER","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","AREA_NM","HUB","PLN_STATUS","BK_FLD","PUJA_STAT","WINTER_GROUP","REF_ST","PLANT_TYPE","ST_OP_DT"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","AREA_NM":"Area","HUB":"Hub","PLN_STATUS":"Planning status","BK_FLD":"Book-fold status","PUJA_STAT":"Puja status","WINTER_GROUP":"Winter group","REF_ST":"Reference store","PLANT_TYPE":"Plant type","ST_OP_DT":"Opening date"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-st-master-1l":{"t":"STORE MASTER · ONE LINER (ZONE › REGION)","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","AREA_NM","HUB","PLN_STATUS","BK_FLD","PUJA_STAT","WINTER_GROUP","REF_ST","PLANT_TYPE","ST_OP_DT"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","AREA_NM":"Area","HUB":"Hub","PLN_STATUS":"Planning status","BK_FLD":"Book-fold status","PUJA_STAT":"Puja status","WINTER_GROUP":"Winter group","REF_ST":"Reference store","PLANT_TYPE":"Plant type","ST_OP_DT":"Opening date"},"tl":"Stores","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-st-cl-type":{"t":"STORE CLASS / TYPE (TYPE › STATUS › OLD-NEW)","m":"tree","p":["ST_TYP","ST_STAT","OLD_NEW","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","AREA_NM","HUB","PLN_STATUS","BK_FLD","PUJA_STAT","WINTER_GROUP","REF_ST","PLANT_TYPE","ST_OP_DT"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","AREA_NM":"Area","HUB":"Hub","PLN_STATUS":"Planning status","BK_FLD":"Book-fold status","PUJA_STAT":"Puja status","WINTER_GROUP":"Winter group","REF_ST":"Reference store","PLANT_TYPE":"Plant type","ST_OP_DT":"Opening date"},"tl":"Stores","mx":"report_one","cm":false,"f0":"_d_ST_TYP","tf":"q"},"pln-st-cluster":{"t":"STORE CLUSTERING (CLUSTER › STORE)","m":"tree","p":["CLUSTER","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","AREA_NM","HUB","PLN_STATUS","BK_FLD","PUJA_STAT","WINTER_GROUP","REF_ST","PLANT_TYPE","ST_OP_DT"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","AREA_NM":"Area","HUB":"Hub","PLN_STATUS":"Planning status","BK_FLD":"Book-fold status","PUJA_STAT":"Puja status","WINTER_GROUP":"Winter group","REF_ST":"Reference store","PLANT_TYPE":"Plant type","ST_OP_DT":"Opening date"},"tl":"Stores","mx":"report_one","cm":false,"f0":"_d_CLUSTER","tf":"q"},"pln-auto-1l":{"t":"AUTO SALE PLAN · ONE LINER","m":"detail","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Final auto plan (all months)","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-auto":{"t":"MR-ST-MJ AUTO SALE PLAN (APPROVED)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Final auto plan (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-auto-ajay":{"t":"AUTO SALE LIVE (AJAY)","m":"detail","p":["MONTH","ST","SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","RUN_ID","STAT","ALGO_SSN","REF_USED","NEW_REF","REV_STS","OP_DATE","APPROVED_BY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","RUN_ID":"RUN_ID","STAT":"STAT","ALGO_SSN":"ALGO_SSN","REF_USED":"REF_USED","NEW_REF":"NEW_REF","REV_STS":"REV_STS","OP_DATE":"OP_DATE","APPROVED_BY":"APPROVED_BY"},"tl":"FINAL_V (all months)","mx":"report_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-auto-ajay-grid":{"t":"AUTO SALE LIVE (AJAY) · GRID","m":"detail","p":["GRID_LEVEL","MONTH","SEG","DIV","SUB_DIV","MAJ_CAT","GRID_VALUE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["GRID_LEVEL","GRID_VALUE","ST_TYP","ST_STAT","OLD_NEW","MONTH","RUN_ID","STAT","ALGO_SSN","REF_USED","NEW_REF","REV_STS","OP_DATE","APPROVED_BY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","RUN_ID":"RUN_ID","STAT":"STAT","ALGO_SSN":"ALGO_SSN","REF_USED":"REF_USED","NEW_REF":"NEW_REF","REV_STS":"REV_STS","OP_DATE":"OP_DATE","APPROVED_BY":"APPROVED_BY","GRID_LEVEL":"GRID_LEVEL","GRID_VALUE":"GRID_VALUE"},"tl":"FINAL_V (all months)","mx":"report_detail","cm":false,"f0":"_d_GRID_LEVEL","tf":"v"},"pln-auto-genclr":{"t":"AUTO SALE GEN-ART COLOUR LIVE","m":"detail","p":["MONTH","ST","SEG","DIV","SUB_DIV","MAJ_CAT","GEN_ART","CLR"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","GEN_ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","MC","GEN_ART","CLR","MRP","RNG_SEG","MVGR","VND","RUN_ID","RUN_DATE","STAT","REV_STS","GROWTH_SRC","OP_DATE","APPROVED_BY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","MC":"MC_CODE","GEN_ART":"GEN_ART_NUMBER","CLR":"CLR","MRP":"MRP","RNG_SEG":"RNG_SEG","MVGR":"MVGR","VND":"M_VND_CD","RUN_ID":"RUN_ID","RUN_DATE":"RUN_DATE","STAT":"STAT","REV_STS":"REV_STS","GROWTH_SRC":"GROWTH_SRC","OP_DATE":"OP_DATE","APPROVED_BY":"APPROVED_BY"},"tl":"AUTO_SALE_QTY (all months)","mx":"report_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"q"},"pln-auto-gap-1l":{"t":"AUTO SALE vs BGT GAP · ONE LINER (MTD / PROJECTED)","m":"detail","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Final auto plan (all months)","mx":"gap_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-auto-gap":{"t":"AUTO SALE vs BGT GAP · ST-MJ (MTD / PROJECTED)","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season"},"tl":"Final auto plan (all months)","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-day-1l":{"t":"DAY-WISE SALE PLAN vs ACTUAL · ONE LINER (DATE › ZONE)","m":"detail","p":["CAL_DATE","ZONE","REG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS","FESTIVAL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future","FESTIVAL":"Festival"},"tl":"Actual sale (filtered days)","mx":"report_one","cm":true,"f0":"_d_CAL_DATE","tf":"v"},"pln-day-st":{"t":"ST x DAY SALE PLAN vs ACTUAL (DAY-WISE PLAN LIVE)","m":"detail","p":["ST","CAL_DATE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS","FESTIVAL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future","FESTIVAL":"Festival"},"tl":"Actual sale (filtered days)","mx":"report_detail","cm":true,"f0":"_d_ST_CD","tf":"v"},"pln-wk-1l":{"t":"WEEK-WISE SALE PLAN vs ACTUAL · ONE LINER (FY WEEK › ZONE)","m":"detail","p":["FY_WEEK","ZONE","REG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS","FESTIVAL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future","FESTIVAL":"Festival"},"tl":"Actual sale (filtered days)","mx":"report_one","cm":true,"f0":"_d_FY_WEEK","tf":"v"},"pln-day-gap-1l":{"t":"DAY-WISE SALE GAP · ONE LINER (DATE › ZONE › REGION)","m":"detail","p":["CAL_DATE","ZONE","REG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS","FESTIVAL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future","FESTIVAL":"Festival"},"tl":"Actual sale (filtered days)","mx":"gap_one","cm":true,"f0":"_d_CAL_DATE","tf":"v"},"pln-day-gap":{"t":"DAY-WISE SALE GAP · STORE x DAY","m":"detail","p":["ST","CAL_DATE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS","FESTIVAL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future","FESTIVAL":"Festival"},"tl":"Actual sale (filtered days)","mx":"gap_detail","cm":true,"f0":"_d_ST_CD","tf":"v"},"pln-day-mj":{"t":"MR-ST-MJ DAY-WISE SALE PLAN vs ACTUAL","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT","CAL_DATE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future"},"tl":"Actual sale (filtered days)","mx":"report_detail","cm":true,"f0":"_d_ST_CD","tf":"v"},"pln-day-mj-gap":{"t":"DAY-WISE SALE GAP · ST-MJ x DAY","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT","CAL_DATE"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","FY_WEEK","CAL_DATE","DAY_NAME","DAY_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","FY_WEEK":"FY week","CAL_DATE":"Date","DAY_NAME":"Day","DAY_STATUS":"Actual / future"},"tl":"Actual sale (filtered days)","mx":"gap_detail","cm":true,"f0":"_d_ST_CD","tf":"v"},"pln-art-1l":{"t":"STORE-ARTICLE PLAN vs ACTUAL · ONE LINER (MAJ-CAT › ZONE › REGION)","m":"detail","p":["MAJ_CAT","ZONE","REG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"report_one","cm":true,"f0":"_d_MAJ_CAT","tf":"q"},"pln-art-st":{"t":"ST x GEN-ART x COLOUR SALE PLAN vs ACTUAL & STOCK","m":"detail","p":["ST","MAJ_CAT","ART","CLR"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"report_detail","cm":true,"f0":"_d_ST_CD","tf":"q"},"pln-art-nat":{"t":"GEN-ART x COLOUR PLAN vs ACTUAL · ALL STORES (ARTICLE VIEW)","m":"detail","p":["MAJ_CAT","ART","CLR"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"report_one","cm":true,"f0":"_d_MAJ_CAT","tf":"q"},"pln-art-vnd":{"t":"VENDOR x GEN-ART PLAN vs ACTUAL & STOCK","m":"detail","p":["VND","ART"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"report_one","cm":true,"f0":"_d_M_VND_CD","tf":"q"},"pln-art-gap-1l":{"t":"STORE-ARTICLE GAP · ONE LINER (STATUS › ZONE › REGION)","m":"detail","p":["PLAN_STATUS","ZONE","REG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"gap_one","cm":true,"f0":"_d_PLAN_STATUS","tf":"q"},"pln-art-gap":{"t":"STORE-ARTICLE GAP · NO STOCK / BROKEN / EXCESS (ST x GEN-ART x COLOUR)","m":"detail","p":["PLAN_STATUS","ST","ART","CLR"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"gap_detail","cm":true,"f0":"_d_PLAN_STATUS","tf":"q"},"pln-art-plan":{"t":"GEN-ART x COLOUR AUTO PLAN · MONTH-WISE (ALL APPROVED MONTHS)","m":"detail","p":["CAL_MONTH","MAJ_CAT","ART","CLR"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN","MC","ART","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","CAL_MONTH","MONTH_STATUS","PLAN_STATUS","MRP","RNG_SEG","MVGR","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CAL_MONTH":"Month","MONTH_STATUS":"Month status","MC":"MC","ART":"Gen-article","CLR":"Colour","PLAN_STATUS":"Plan / stock status","MRP":"MRP","RNG_SEG":"Range segment","MVGR":"MVGR","VND":"Vendor"},"tl":"Actual MTD sale-Q","mx":"report_detail","cm":false,"f0":"_d_CAL_MONTH","tf":"q"},"pln-fa-1l":{"t":"FA (FIXED ASSET) · ONE LINER - MBQ vs STOCK","m":"detail","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"FA stock value","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-fa":{"t":"ST-ART FA (FIXED ASSET) MBQ vs STOCK","m":"detail","p":["ST","SUB_DIV","MC","ART"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"FA stock value","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-fa-gap-1l":{"t":"FA SHORT / EXCESS · ONE LINER (FAMILY)","m":"detail","p":["FACO_DIV","SUB_DIV","MC"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"FA stock value","mx":"gap_one","cm":false,"f0":"_d_FACO_DIV","tf":"v"},"pln-fa-gap":{"t":"FA SHORT / EXCESS vs MBQ · ST-ART","m":"detail","p":["ST","SUB_DIV","MC","ART"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"FA stock value","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-co-1l":{"t":"CO (CONSUMABLES) · ONE LINER - MBQ vs STOCK","m":"detail","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"CO stock value","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"v"},"pln-co":{"t":"ST-ART CO (CONSUMABLES) MBQ vs STOCK","m":"detail","p":["ST","SUB_DIV","MC","ART"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"CO stock value","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-co-gap-1l":{"t":"CO SHORT / EXCESS · ONE LINER (FAMILY)","m":"detail","p":["FACO_DIV","SUB_DIV","MC"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"CO stock value","mx":"gap_one","cm":false,"f0":"_d_FACO_DIV","tf":"v"},"pln-co-gap":{"t":"CO SHORT / EXCESS vs MBQ · ST-ART","m":"detail","p":["ST","SUB_DIV","MC","ART"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SUB_DIV","FACO_DIV","MC","ART"],"at":["ST_TYP","ST_STAT","OLD_NEW","PUR_TYPE","MBQ_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FACO_DIV":"FA / CO division","SUB_DIV":"Family (sub-division)","MC":"MC","ART":"Article","PUR_TYPE":"Purchase type","MBQ_STATUS":"MBQ given"},"tl":"CO stock value","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"v"},"pln-algo-1l":{"t":"ALGO MASTER · ONE LINER (PLAN AREA › PLAN › SECTION)","m":"detail","p":["PLAN_AREA","PLAN","SECTION"],"st":[],"pr":["PLAN_AREA","PLAN","SECTION","ITEM"],"at":[],"dn":{"PLAN_AREA":"Plan area","PLAN":"Plan","SECTION":"Section","ITEM":"Step / column / parameter"},"tl":"Algorithm items","mx":"report_one","cm":false,"f0":"_d_PLAN_AREA","tf":"q"},"pln-algo":{"t":"ALGO MASTER · DFS PLAN ALGORITHMS, FORMULAS & PARAMETERS","m":"detail","p":["PLAN_AREA","PLAN","SECTION","ITEM"],"st":[],"pr":["PLAN_AREA","PLAN","SECTION","ITEM"],"at":[],"dn":{"PLAN_AREA":"Plan area","PLAN":"Plan","SECTION":"Section","ITEM":"Step / column / parameter"},"tl":"Algorithm items","mx":"report_detail","cm":false,"f0":"_d_PLAN_AREA","tf":"q"},"pln-prod-master":{"t":"PLANNING PRODUCT MASTER (MAJ-CAT)","m":"detail","p":["SEG","DIV","SUB_DIV","MAJ_CAT"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MAJ_CAT_ST","BOOK_FOLD"],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MAJ_CAT_ST":"Maj-cat status","BOOK_FOLD":"Book-fold category"},"tl":"Maj-cats","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q"},"pln-m-st-floor":{"t":"STORE FLOOR MASTER (SPACE PLAN)","m":"detail","p":["ST_CD","FL","UPDATE_DT"],"st":["ZONE","REG"],"pr":[],"at":["ST_CD","FL","UPDATE_DT"],"dn":{"ST_CD":"ST CD","FL":"FL","UPDATE_DT":"UPDATE DT","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-sp-floor-div":{"t":"STORE FLOOR x DIVISION MASTER","m":"detail","p":["ST_CD","FL","DIV"],"st":["ZONE","REG"],"pr":["DIV"],"at":["ST_CD","FL","UPDATE_DT"],"dn":{"ST_CD":"ST CD","FL":"FL","DIV":"DIV","UPDATE_DT":"UPDATE DT","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-sp-min-max":{"t":"MAJ-CAT FIXTURE MIN-MAX MASTER","m":"detail","p":["DIV","SUB_DIV","MAJ_CAT"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["REMARKS","UPDATE_DT","GM_LISTING","NAT_MODEL","DIMAPUR_MODEL","NAT_NEW_MODEL","PERIOD","MAJ_STAT"],"dn":{"DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ CAT","SSN":"SSN","REMARKS":"REMARKS","UPDATE_DT":"UPDATE DT","GM_LISTING":"GM LISTING","NAT_MODEL":"NAT MODEL","DIMAPUR_MODEL":"DIMAPUR MODEL","NAT_NEW_MODEL":"NAT NEW MODEL","PERIOD":"PERIOD","MAJ_STAT":"MAJ STAT","SEG":"SEG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_DIV","tf":"q"},"pln-m-sp-gm-min-max":{"t":"GM FIXTURE MIN-MAX MASTER","m":"detail","p":["MAJ_CAT","MONTH_DT","SEG"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH_DT"],"dn":{"MAJ_CAT":"MAJ CAT","MONTH_DT":"MONTH DT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","SSN":"SSN"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q"},"pln-m-sp-model-cons":{"t":"SPACE PLAN MODEL CONS MASTER","m":"detail","p":["ST_CD","SSN","UPDATE_DT"],"st":["ZONE","REG"],"pr":["SSN"],"at":["ST_CD","UPDATE_DT"],"dn":{"ST_CD":"ST CD","SSN":"SSN","UPDATE_DT":"UPDATE DT","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-sp-nat-model":{"t":"NATIONAL MODEL MASTER (SPACE PLAN)","m":"detail","p":["COMB","PERIOD","DIM_TYPE"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["COMB","PERIOD","DIM_TYPE","DIM_KEY"],"dn":{"COMB":"COMB","PERIOD":"PERIOD","DIM_TYPE":"DIM TYPE","DIM_KEY":"DIM KEY","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ CAT","SSN":"SSN","SEG":"SEG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_COMB","tf":"q"},"pln-m-sp-dimapur":{"t":"DIMAPUR MODEL MASTER","m":"detail","p":["MAJ_CAT","SSN","FY"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["FY","FY_MONTH","LOAD_ID","SRC_FILE"],"dn":{"MAJ_CAT":"MAJ CAT","SSN":"SSN","FY":"FY","FY_MONTH":"FY MONTH","LOAD_ID":"LOAD ID","SRC_FILE":"SRC FILE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q"},"pln-m-sp-st-model":{"t":"STORE MODEL STATUS (STORE CAT) MASTER","m":"detail","p":["ST_CD","MODEL_STATUS","PERIOD"],"st":["ZONE","REG"],"pr":[],"at":["ST_CD","MODEL_STATUS","PERIOD"],"dn":{"ST_CD":"ST CD","MODEL_STATUS":"MODEL STATUS","PERIOD":"PERIOD","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-st-month-disp":{"t":"STORE MONTH DISPLAY MASTER (BGT DISPLAY)","m":"detail","p":["ST_CD","MAJCAT","MONTH_YEAR"],"st":["ZONE","REG"],"pr":[],"at":["ST_CD","MAJCAT","MONTH_YEAR","MONTH_DATE"],"dn":{"ST_CD":"ST CD","MAJCAT":"MAJCAT","MONTH_YEAR":"MONTH YEAR","MONTH_DATE":"MONTH DATE","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-mtf-calendar":{"t":"TRF / PP MONTH CALENDAR","m":"detail","p":["MONTH_NM","MN_ST_DT","MN_END_DT"],"st":[],"pr":[],"at":["MONTH_NM","MN_ST_DT","MN_END_DT"],"dn":{"MONTH_NM":"MONTH NM","MN_ST_DT":"MN ST DT","MN_END_DT":"MN END DT"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_MONTH_NM","tf":"q"},"pln-m-mtf-grt-cont":{"t":"GRT CONTRIBUTION MASTER","m":"detail","p":["SSN","MONTH_YEAR","MONTH_DATE"],"st":[],"pr":["SSN"],"at":["MONTH_YEAR","MONTH_DATE"],"dn":{"SSN":"SSN","MONTH_YEAR":"MONTH YEAR","MONTH_DATE":"MONTH DATE"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_SSN","tf":"q"},"pln-m-mtf-cover-days":{"t":"STORE COVER DAYS MASTER","m":"detail","p":["ST_CD","ST_NM","MONTH_YEAR"],"st":["ZONE","REG"],"pr":[],"at":["ST_CD","ST_NM","MONTH_YEAR","MONTH_DATE"],"dn":{"ST_CD":"ST CD","ST_NM":"ST NM","MONTH_YEAR":"MONTH YEAR","MONTH_DATE":"MONTH DATE","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-mtf-density":{"t":"MAJ-CAT DENSITY MASTER","m":"detail","p":["MAJ_CAT","SEG","DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":[],"dn":{"MAJ_CAT":"MAJ CAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q"},"pln-m-mtf-bin-cap":{"t":"DC BIN CAPACITY MASTER","m":"detail","p":["MAJ_CAT","SEG","DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":[],"dn":{"MAJ_CAT":"MAJ CAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q"},"pln-m-mtf-del-pend":{"t":"DELIVERY PENDING INPUT (TRF / PP)","m":"detail","p":["RDC_CD","MAJ_CAT","MONTH_YEAR"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RDC_CD","MONTH_YEAR","MONTH_DATE","SNAP_DATE"],"dn":{"RDC_CD":"RDC CD","MAJ_CAT":"MAJ CAT","MONTH_YEAR":"MONTH YEAR","MONTH_DATE":"MONTH DATE","SNAP_DATE":"SNAP DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_RDC_CD","tf":"q"},"pln-m-mtf-dc-stock":{"t":"DC STOCK INPUT (TRF / PP)","m":"detail","p":["RDC_CD","MAJ_CAT","SNAP_DATE"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["RDC_CD","SNAP_DATE"],"dn":{"RDC_CD":"RDC CD","MAJ_CAT":"MAJ CAT","SNAP_DATE":"SNAP DATE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_RDC_CD","tf":"q"},"pln-m-festival-impact":{"t":"FESTIVAL IMPACT MASTER","m":"detail","p":["ST_CD","ST_NM","STATE"],"st":["ZONE","REG","STATE"],"pr":[],"at":["ST_CD","ST_NM","FESTIVAL","FY","CY_FEST_DT","CY_ST_DT","CY_END_DT","LY_FEST_DT","LY_ST_DT","LY_END_DT","SRC_MTH","SRC_YEAR","LABEL_OK","LOAD_ID","SRC_FILE"],"dn":{"ST_CD":"ST CD","ST_NM":"ST NM","STATE":"STATE","FESTIVAL":"FESTIVAL","FY":"FY","CY_FEST_DT":"CY FEST DT","CY_ST_DT":"CY ST DT","CY_END_DT":"CY END DT","LY_FEST_DT":"LY FEST DT","LY_ST_DT":"LY ST DT","LY_END_DT":"LY END DT","SRC_MTH":"SRC MTH","SRC_YEAR":"SRC YEAR","LABEL_OK":"LABEL OK","LOAD_ID":"LOAD ID","SRC_FILE":"SRC FILE","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-season-group":{"t":"SEASON GROUP MASTER","m":"detail","p":["SSN","SSN_DESC","IS_SEASONAL"],"st":[],"pr":["SSN"],"at":["SSN_DESC","IS_SEASONAL","IS_DISP_CAPPED"],"dn":{"SSN":"SSN","SSN_DESC":"SSN DESC","IS_SEASONAL":"IS SEASONAL","IS_DISP_CAPPED":"IS DISP CAPPED"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_SSN","tf":"q"},"pln-m-ssn-period":{"t":"STATE-SEASON PERIOD MASTER","m":"detail","p":["PERIOD","FY_YEAR","PERIOD_LABEL"],"st":[],"pr":[],"at":["PERIOD","FY_YEAR","PERIOD_LABEL","FY_MONTHS","IS_ACTIVE"],"dn":{"PERIOD":"PERIOD","FY_YEAR":"FY YEAR","PERIOD_LABEL":"PERIOD LABEL","FY_MONTHS":"FY MONTHS","IS_ACTIVE":"IS ACTIVE"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_PERIOD","tf":"q"},"pln-m-temperature":{"t":"TEMPERATURE MASTER","m":"detail","p":["STCD","MONTH","TEMP_MIN"],"st":[],"pr":[],"at":["STCD","MONTH","TEMP_MIN","GRP_NM"],"dn":{"STCD":"STCD","MONTH":"MONTH","TEMP_MIN":"TEMP MIN","GRP_NM":"GRP NM"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_STCD","tf":"q"},"pln-m-month-ref-config":{"t":"MONTH PLAN REFERENCE CONFIG","m":"detail","p":["FY","BASE1","BASE2"],"st":[],"pr":[],"at":["FY","BASE1","BASE2","BASE3","BASE4","MIN_RXL_GR","MIN_LYSP","LW","B1_GR","B2_GR","B3_GR","B4_GR"],"dn":{"FY":"FY","BASE1":"BASE1","BASE2":"BASE2","BASE3":"BASE3","BASE4":"BASE4","MIN_RXL_GR":"MIN RXL GR","MIN_LYSP":"MIN LYSP","LW":"LW","B1_GR":"B1 GR","B2_GR":"B2 GR","B3_GR":"B3 GR","B4_GR":"B4 GR"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"q"},"pln-m-week-ref-config":{"t":"WEEK PLAN REFERENCE CONFIG","m":"detail","p":["FY","BASE1","BASE2"],"st":[],"pr":[],"at":["FY","BASE1","BASE2","BASE3","BASE4","RXL_GR","LYSP","LW"],"dn":{"FY":"FY","BASE1":"BASE1","BASE2":"BASE2","BASE3":"BASE3","BASE4":"BASE4","RXL_GR":"RXL GR","LYSP":"LYSP","LW":"LW"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"q"},"pln-m-sale-algo-params":{"t":"SALE PLAN ALGO PARAMETERS","m":"detail","p":["PARAMS_JSON"],"st":[],"pr":[],"at":["PARAMS_JSON"],"dn":{"PARAMS_JSON":"PARAMS JSON"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_PARAMS_JSON","tf":"q"},"pln-m-opt-grt-cons":{"t":"OPT PR GRT CONSIDERATION MASTER","m":"detail","p":["RDC_CD","SEG","DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["RDC_CD","COMB","MONTH_YEAR","MONTH_DATE","RNG_SEG"],"dn":{"RDC_CD":"RDC CD","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ CAT","SSN":"SSN","COMB":"COMB","MONTH_YEAR":"MONTH YEAR","MONTH_DATE":"MONTH DATE","RNG_SEG":"RNG SEG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_RDC_CD","tf":"q"},"pln-m-high-roi":{"t":"HIGH-ROI CATEGORY MASTER","m":"detail","p":["MAJ_CAT","HIGH_ROI_CAT","SEG"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["HIGH_ROI_CAT"],"dn":{"MAJ_CAT":"MAJ CAT","HIGH_ROI_CAT":"HIGH ROI CAT","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q"},"pln-m-cont-store-grp":{"t":"CONTRIBUTION STORE GROUP MASTER","m":"detail","p":["ST_CD","ST_GRP","REMARKS"],"st":["ZONE","REG"],"pr":[],"at":["ST_CD","ST_GRP","REMARKS","SRC_FILE"],"dn":{"ST_CD":"ST CD","ST_GRP":"ST GRP","REMARKS":"REMARKS","SRC_FILE":"SRC FILE","ZONE":"ZONE","REG":"REG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-m-cont-min":{"t":"CONTRIBUTION MIN MASTER","m":"detail","p":["DIM_COL","DIV","SUB_DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["DIM_COL","SUB_VALUE","SIZE_GRP","ACT_INACT","SRC_FILE"],"dn":{"DIM_COL":"DIM COL","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ CAT","SUB_VALUE":"SUB VALUE","SIZE_GRP":"SIZE GRP","ACT_INACT":"ACT INACT","SRC_FILE":"SRC FILE","SEG":"SEG"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_DIM_COL","tf":"q"},"pln-m-state-alias":{"t":"STATE ALIAS MASTER","m":"detail","p":["STATE_RAW","STATE_CANON","SOURCE"],"st":[],"pr":[],"at":["STATE_RAW","STATE_CANON","SOURCE","NOTE","IS_ACTIVE"],"dn":{"STATE_RAW":"STATE RAW","STATE_CANON":"STATE CANON","SOURCE":"SOURCE","NOTE":"NOTE","IS_ACTIVE":"IS ACTIVE"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_STATE_RAW","tf":"q"},"pln-m-majcat-alias":{"t":"MAJ-CAT ALIAS MASTER","m":"detail","p":["SRC_MAJ_CAT","MAJ_CAT","NOTE"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["SRC_MAJ_CAT","NOTE"],"dn":{"SRC_MAJ_CAT":"SRC MAJ CAT","MAJ_CAT":"MAJ CAT","NOTE":"NOTE","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_SRC_MAJ_CAT","tf":"q"},"pln-dgap-1l":{"t":"DISPLAY GAP · ONE LINER (ZONE › REGION › STORE)","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","HUB","PLN_ST_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","HUB":"Hub","PLN_ST_STATUS":"ST status (plan)"},"tl":"Stores","mx":"gap_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-dgap-fix":{"t":"DISPLAY-FIXTURE GAP · ALL · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","HUB","PLN_ST_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","HUB":"Hub","PLN_ST_STATUS":"ST status (plan)"},"tl":"Stores","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-dgap-fix-prv":{"t":"DISPLAY-FIXTURE GAP · CURRENT vs LAST MONTH · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","HUB","PLN_ST_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","HUB":"Hub","PLN_ST_STATUS":"ST status (plan)"},"tl":"Stores","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-dgap-fix-lysp":{"t":"DISPLAY-FIXTURE GAP · CURRENT vs LYSP · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","HUB","PLN_ST_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","HUB":"Hub","PLN_ST_STATUS":"ST status (plan)"},"tl":"Stores","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-dgap-fix-auto":{"t":"DISPLAY-FIXTURE GAP · CURRENT vs LYSP AUTO · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","HUB","PLN_ST_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","HUB":"Hub","PLN_ST_STATUS":"ST status (plan)"},"tl":"Stores","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-dgap-qty":{"t":"DISPLAY-QUANTITY GAP · CURRENT vs LYSP · ST-MJ","m":"detail","p":["ST","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","HUB","PLN_ST_STATUS"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","HUB":"Hub","PLN_ST_STATUS":"ST status (plan)"},"tl":"Stores","mx":"gap_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-instd-1l":{"t":"LAYOUT VS INSTD · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FL","CM","FILLED","GAP"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FL":"Floor","CM":"CM","FILLED":"Filled","GAP":"Remarks (GAP)"},"tl":"ST-FLR lines","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-lo-instd":{"t":"LAYOUT VS INSTD · ST-FLR-FIX DETAIL","m":"detail","p":["ST","FL"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FL","CM","FILLED","GAP"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FL":"Floor","CM":"CM","FILLED":"Filled","GAP":"Remarks (GAP)"},"tl":"ST-FLR lines","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-blank-1l":{"t":"LAYOUT-BLANK · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CM"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CM":"CM"},"tl":"Stores","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-lo-blank":{"t":"LAYOUT-BLANK · BLANK LAYOUT ATTACHMENT DETAIL","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CM"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CM":"CM"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-num-1l":{"t":"LAYOUT-NUMBERING · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CM"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CM":"CM"},"tl":"Current vetted fixtures","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"d"},"pln-lo-num":{"t":"LAYOUT-NUMBERING · NUMBERING LAYOUT FROM STORES DETAIL","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","CM"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","CM":"CM"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-flrfix-1l":{"t":"PAN-INDIA FLR FIX · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FL","CM","FILLED"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FL":"Floor","CM":"CM","FILLED":"Filled"},"tl":"ST-FLR lines","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-lo-flrfix":{"t":"PAN-INDIA FLR FIX · ST-FLR-FIX DETAIL","m":"detail","p":["ST","FL"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FL","CM","FILLED"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FL":"Floor","CM":"CM","FILLED":"Filled"},"tl":"ST-FLR lines","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-bgt-1l":{"t":"PAN-INDIA INST VS BGT FIX · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","MONTH":"Month"},"tl":"Stores","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-lo-bgt":{"t":"PAN-INDIA INST VS BGT FIX · STORE DETAIL","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","MONTH":"Month"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-alloc-1l":{"t":"INSTALLED VS ALLOCATION · ONE LINER","m":"tree","p":["ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store"},"tl":"Stores","mx":"report_one","cm":false,"f0":"_d_ZONE","tf":"q"},"pln-lo-alloc":{"t":"INSTALLED VS ALLOCATION · STORE DETAIL","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-opt-pr-seg":{"t":"OPT PR LIVE (SEG) · RDC-MJ-MONTH-OPTION","m":"detail","p":["RDC","SEG","DIV","SUB_DIV","MAJ_CAT","MONTH","RNG_SEG","OPT"],"st":["RDC"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["MONTH","RNG_SEG","OPT"],"dn":{"RDC":"RDC","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","MONTH":"MONTH","RNG_SEG":"RNG SEG","OPT":"OPT NO"},"tl":"PUR OP-QTY (approved months)","mx":"report_detail","cm":false,"f0":"_d_RDC_CD","tf":"q"},"pln-mrst-c-art-09":{"ocl":1,"tbg":"#FDE9D9","sv":"xl1","t":"MRST C-ARTICLE · 09-ST-MJ-SLAB (EXCEL VIEW)","m":"detail","p":["ST","FL","SEG","DIV","SUB_DIV","MAJ_CAT","SSN","SLAB"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FL","SLAB"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FL":"ST FLR","SLAB":"SLAB WISE DISC"},"tl":"MTD sale (Rs lakh)","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"d"},"pln-lo-stfixgap":{"t":"ST FIX GAP · INST VS BGT VS ALLOC · STORE DETAIL","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","BGT_GAP","ALC_GAP"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","BGT_GAP":"INST VS BGT GAP","ALC_GAP":"INST VS ALC GAP"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-stflfixgap":{"t":"ST FL FIX GAP · INST VS BGT VS ALLOC · ST-FLR DETAIL","m":"detail","p":["ST","FL"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FL","BGT_GAP","ALC_GAP"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FL":"Floor","BGT_GAP":"INST VS BGT GAP","ALC_GAP":"INST VS ALC GAP"},"tl":"ST-FLR lines","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-kids-sum":{"t":"PAN-INDIA ST_FLR_FIX (KIDS) · ST WISE SUMMARY","m":"detail","p":["ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FILLED"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FILLED":"Filled"},"tl":"Stores","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-lo-kids-flr":{"t":"PAN-INDIA ST_FLR_FIX (KIDS) · ST-FLR DETAIL","m":"detail","p":["ST","FL"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":[],"at":["ST_TYP","ST_STAT","OLD_NEW","FL"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FL":"Floor"},"tl":"ST-FLR lines","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q"},"pln-gap-lysp-1l":{"t":"BGT SALE vs LYSP GAP · ONE LINER","m":"tree","p":["MONTH","ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","FY":"Financial year"},"tl":"BGT vs LYSP gap (all months)","mx":"gap_one","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-gap-lysp":{"t":"BGT SALE vs LYSP GAP · ST-MJ","m":"detail","p":["MONTH","ST","SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","FY":"Financial year"},"tl":"BGT vs LYSP gap (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-gap-auto-1l":{"t":"BGT SALE vs AUTO SALE GAP · ONE LINER","m":"tree","p":["MONTH","ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","FY":"Financial year"},"tl":"Auto vs BGT gap (all months)","mx":"gap_one","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-gap-auto":{"t":"BGT SALE vs AUTO SALE GAP · ST-MJ","m":"detail","p":["MONTH","ST","SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","FY":"Financial year"},"tl":"Auto vs BGT gap (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-gap-ssn":{"t":"SALE BGT SSN vs LYSP SSN GAP (FY › SEASON › ZONE)","m":"tree","p":["FY","SSN","MONTH","ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"FY","SSN":"Season","MONTH":"Month"},"tl":"Season BGT vs LYSP gap","mx":"gap_one","cm":false,"f0":"_d_FY","tf":"v"},"pln-gap-ssn-gr":{"t":"BGT SALE SSN MONTH GR / DGR · ST-SSN","m":"detail","p":["MONTH","ST","SSN"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","MONTH":"Month","FY":"Financial year","SSN":"Season"},"tl":"BGT sale (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-fest-split":{"t":"DAY WISE FESTIVAL SPLIT · ST-MJ","m":"detail","p":["MONTH","ST","SEG","DIV","SUB_DIV","MAJ_CAT","STATUS","FESTIVAL","SSN","SSN_PERIOD"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FY","STATUS","FESTIVAL","SSN_PERIOD"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","MONTH":"Month","FY":"Financial year","STATUS":"Status","FESTIVAL":"Festival","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","SSN_PERIOD":"SSN period"},"tl":"BGT STR SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"v"},"pln-grid-rng-seg":{"t":"GRID BGT SALE + DISP PLAN · RNG SEG","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","RNG_SEG"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH","RNG_SEG"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","RNG_SEG":"Range segment"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-mvgr1":{"t":"GRID BGT SALE + DISP PLAN · FAB MVGR-1","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","MVGR1"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH","MVGR1"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MVGR1":"Fab MVGR-1"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-mvgr2":{"t":"GRID BGT SALE + DISP PLAN · FAB MVGR-2","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","MVGR2"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH","MVGR2"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MVGR2":"Fab MVGR-2"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-sz":{"t":"GRID BGT SALE + DISP PLAN · SIZE","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","SZ"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH","SZ"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","SZ":"Size"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-fit":{"t":"GRID BGT SALE + DISP PLAN · FIT","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","FIT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH","FIT"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","FIT":"Fit"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-clr":{"t":"GRID BGT SALE + DISP PLAN · COLOUR","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","CLR"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN","CLR"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","CLR":"Colour"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-vnd":{"t":"GRID BGT SALE + DISP PLAN · VENDOR","m":"tree","p":["FY","MONTH","STATE","RDC","ST","DIV","SUB_DIV","MAJ_CAT","SSN","VND"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","FY","MONTH","VND"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","FY":"Financial year","MONTH":"Month","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","VND":"Vendor"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-maj-stk-vw":{"t":"VW_GRID_SALE_DISP_STK_PLAN","m":"detail","p":["FY","MONTH_YEAR","MONTH_DATE","ST_CD","ST_NM","STATE","RDC_CD","DIV","SUB_DIV","MAJ_CAT"],"st":["STATE"],"pr":["DIV","SUB_DIV","MAJ_CAT"],"at":["FY","MONTH_YEAR","MONTH_DATE","ST_CD","ST_NM","RDC_CD"],"dn":{"FY":"FY","MONTH_YEAR":"MONTH_YEAR","MONTH_DATE":"MONTH_DATE","ST_CD":"ST_CD","ST_NM":"ST_NM","STATE":"STATE","RDC_CD":"RDC_CD","DIV":"DIV","SUB_DIV":"SUB_DIV","MAJ_CAT":"MAJ_CAT"},"tl":"BGT_SALE_V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-grid-avg-gap-dtl":{"t":"GRID PLAN MONTH VS AVG · DETAIL","m":"detail","p":["LEVEL","FY","MONTH_YEAR","ST_CD","ST_NM","STATE","RDC_CD","DIV","SUB_DIV","MAJ_CAT"],"st":["STATE"],"pr":["DIV","SUB_DIV","MAJ_CAT"],"at":["LEVEL","FY","MONTH_YEAR","ST_CD","ST_NM","RDC_CD"],"dn":{"LEVEL":"LEVEL","FY":"FY","MONTH_YEAR":"MONTH_YEAR","ST_CD":"ST_CD","ST_NM":"ST_NM","STATE":"STATE","RDC_CD":"RDC_CD","DIV":"DIV","SUB_DIV":"SUB_DIV","MAJ_CAT":"MAJ_CAT"},"tl":"SALE_V (all months)","mx":"report_detail","cm":false,"f0":"_d_LEVEL","tf":"v"},"pln-var-po-pr-po-mj":{"t":"PR vs PO vs GRC vs OTB · MAJ-CAT (DEL MONTH)","m":"detail","p":["SEG","DIV","SUB_DIV","MAJ_CAT","MONTH"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["MONTH","DEL_MONTH","BAND"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","MONTH":"MONTH","DEL_MONTH":"DEL MONTH","BAND":"BAND"},"tl":"TOTAL PO RAISED VAL","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"v","sv":"m1"},"pln-mrdc-mj-grid":{"t":"MRDC MJ GRID-WISE REPORT","m":"detail","p":["FY","MONTH_YEAR","SEG","DIV","SUB_DIV","MAJ_CAT","SSN","FATHER_GRID","CHILD_GRID","ALL_GRID"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["FY","MONTH_YEAR","FATHER_GRID","CHILD_GRID","ALL_GRID"],"dn":{"FY":"FY","MONTH_YEAR":"MONTH YEAR","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ CAT","SSN":"SSN","FATHER_GRID":"FATHER GRID","CHILD_GRID":"CHILD GRID","ALL_GRID":"ALL GRID"},"tl":"BGT SALE V (all months)","mx":"report_detail","cm":false,"f0":"_d_FY","tf":"v"},"pln-roll-lysp-1l":{"t":"ROLLING GAP · ONE LINER","m":"tree","p":["MONTH","ZONE","REG","ST"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_CODE","ST_TYP","ST_STAT","OLD_NEW","MONTH","SSN_PLAN","MJ_ST"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_CODE":"Store code","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Product SSN","MONTH":"Month","SSN_PLAN":"Season (1-4)","MJ_ST":"Category status"},"tl":"Rolling FIX (all months)","mx":"gap_one","cm":false,"f0":"_d_MONTH_DATE","tf":"d"},"pln-roll-lysp":{"t":"PLANNING ROLLING GAP ST-MJ","m":"detail","p":["MONTH","ST","MAJ_CAT"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_CODE","ST_TYP","ST_STAT","OLD_NEW","MONTH","SSN_PLAN","MJ_ST"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_CODE":"Store code","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Product SSN","MONTH":"Month","SSN_PLAN":"Season (1-4)","MJ_ST":"Category status"},"tl":"Rolling FIX (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"d"},"pln-dgap-div-contb":{"t":"DIV-MODEL CONTB% VS BGT CONTB% · ST-DIV","m":"detail","p":["MONTH","ST","DIV"],"st":["ZONE","REG","STATE","RDC","ST"],"pr":["DIV"],"at":["MONTH","HUB","ST_STAT","GAP_TYPE"],"dn":{"MONTH":"Month","ZONE":"Zone","REG":"Region","STATE":"State","RDC":"RDC","ST":"Store","HUB":"Hub","ST_STAT":"Store status","DIV":"Division","GAP_TYPE":"Gap type"},"tl":"Stores","mx":"gap_detail","cm":false,"f0":"_d_MONTH_DT","tf":"q"},"pln-sale-mth-gap":{"t":"BGT vs LYSP SALE GAP","m":"detail","p":["MONTH","YEAR","ST","STATE","OLD_NEW","OPEN_DT","SEG","DIV","SUB_DIV","MAJ_CAT","SSN","BOOKFOLD"],"st":["STATE","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH","YEAR","OLD_NEW","OPEN_DT","BOOKFOLD"],"dn":{"MONTH":"Month","YEAR":"Year","ST":"Store","STATE":"State","OLD_NEW":"Status (old / new)","OPEN_DT":"Store opening date","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","BOOKFOLD":"Bookfold status"},"tl":"BGT sale V (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"v"},"pln-sale-auto-gap":{"t":"AUTO vs BGT SALE GAP","m":"detail","p":["MONTH","YEAR","ST","STATE","OLD_NEW","SEG","DIV","SUB_DIV","MAJ_CAT","SSN","BOOKFOLD"],"st":["STATE","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH","YEAR","OLD_NEW","BOOKFOLD"],"dn":{"MONTH":"Month","YEAR":"Year","ST":"Store","STATE":"State","OLD_NEW":"Status (old / new)","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","BOOKFOLD":"Bookfold status"},"tl":"AUTO sale V (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"v"},"pln-sale-act-gap":{"t":"BGT vs ACTUAL SALE GAP","m":"detail","p":["MONTH","YEAR","ST","STATE","OLD_NEW","SEG","DIV","SUB_DIV","MAJ_CAT","SSN","BOOKFOLD"],"st":["STATE","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH","YEAR","OLD_NEW","BOOKFOLD"],"dn":{"MONTH":"Month","YEAR":"Year","ST":"Store","STATE":"State","OLD_NEW":"Status (old / new)","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","BOOKFOLD":"Bookfold status"},"tl":"ACT sale V (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"v"},"pln-sale-gap-cnt-seg":{"t":"BGT vs LYSP GAP COUNT - SEG","m":"detail","p":["MONTH","YEAR","SEG"],"st":[],"pr":["SEG"],"at":["MONTH","YEAR"],"dn":{"MONTH":"Month","YEAR":"Year","SEG":"Segment"},"tl":"V >130% (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"q"},"pln-sale-gap-cnt-div":{"t":"BGT vs LYSP GAP COUNT - DIV","m":"detail","p":["MONTH","YEAR","SEG","DIV"],"st":[],"pr":["SEG","DIV"],"at":["MONTH","YEAR"],"dn":{"MONTH":"Month","YEAR":"Year","SEG":"Segment","DIV":"Division"},"tl":"V >130% (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"q"},"pln-sale-gap-cnt-subdiv":{"t":"BGT vs LYSP GAP COUNT - SUB DIV","m":"detail","p":["MONTH","YEAR","SEG","DIV","SUB_DIV"],"st":[],"pr":["SEG","DIV","SUB_DIV"],"at":["MONTH","YEAR"],"dn":{"MONTH":"Month","YEAR":"Year","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division"},"tl":"V >130% (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"q"},"pln-sale-gap-cnt-majcat":{"t":"BGT vs LYSP GAP COUNT - MAJ CAT","m":"detail","p":["MONTH","YEAR","SEG","DIV","SUB_DIV","MAJ_CAT"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["MONTH","YEAR"],"dn":{"MONTH":"Month","YEAR":"Year","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat"},"tl":"V >130% (all months)","mx":"gap_detail","cm":false,"f0":"_d_MONTH","tf":"q"},"pln-trf-req-out":{"t":"TRF IN REQ vs TRF OUT · RDC-MJ","m":"detail","p":["RDC","SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":["RDC"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":[],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","RDC":"RDC"},"tl":"CM TRF OUT (all months)","mx":"report_detail","cm":false,"f0":"_d_RDC_CD","tf":"q"},"pln-trf-in-req":{"t":"TRF IN REQ · ST-MJ (APPROVED)","m":"detail","p":["ST_NM","MAJ_CAT","MONTH"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","ST_NM","MONTH"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","ST_NM":"ST-NM","MONTH":"MONTH"},"tl":"TRF IN REQ (all months)","mx":"report_detail","cm":false,"f0":"_d_ST_NM","tf":"q","sv":"m2"},"pln-pur-init":{"t":"BGT INIT PURCHASE · RDC-MJ (APPROVED)","m":"detail","p":["MAJ_CAT","MONTH"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH"],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"MONTH"},"tl":"BGT INIT PUR (all months)","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q"},"pln-auto-pr":{"t":"AUTO PR · MAJ-CAT (LIVE)","m":"detail","p":["MAJ_CAT","MONTH"],"st":["RDC"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["MONTH"],"dn":{"SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"MONTH","RDC":"RDC"},"tl":"AUTO PR (all months)","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"q","sv":"m2"},"pln-oppr-mj":{"t":"MAJ_CAT OP PR · OPTION SUMMARY","m":"detail","p":["MAJ_CAT","MONTH"],"st":[],"pr":["MAJ_CAT"],"at":["MONTH"],"dn":{"MAJ_CAT":"Maj-cat","MONTH":"MONTH"},"tl":"NO OF OPT TAGGED (all months)","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"d"},"pln-oppr-seg":{"t":"SEG OP PR · OPTION SUMMARY","m":"detail","p":["MAJ_CAT","RNG_SEG","MONTH"],"st":[],"pr":["MAJ_CAT"],"at":["RNG_SEG","MONTH"],"dn":{"MAJ_CAT":"Maj-cat","RNG_SEG":"RNG SEG","MONTH":"MONTH"},"tl":"NO OF OPT TAGGED (all months)","mx":"report_detail","cm":false,"f0":"_d_MAJ_CAT","tf":"d"},"pln-var-po-grid":{"t":"PR vs PO vs GRC vs OTB · ALL GRID (DEL MONTH)","m":"detail","p":["SEG","MAJ_CAT","GRID_TYPE","GRID","MONTH"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["GRID_TYPE","GRID","MONTH","DEL_MONTH","BAND"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJ-CAT","GRID_TYPE":"GRID-TYPE","GRID":"GRID","MONTH":"MONTH","DEL_MONTH":"DEL MONTH","BAND":"BAND"},"tl":"PO TO BE RAISED (all rows)","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q"},"pln-cont-nat-fit":{"t":"NAT-FIT","m":"detail","p":["SEG"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["FIT"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","FIT":"FIT"},"tl":"Maj-cats","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q","so":"_d_DIV","nt":true,"fr":true,"sv":"v3"},"pln-cont-st-fit":{"t":"ST-FIT","m":"detail","p":["ST"],"st":["ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["ST_NM","FIT"],"dn":{"ST":"ST-CD","ST_NM":"ST-NM","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","FIT":"FIT"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q","so":"_d_ST_CD","nt":true,"fr":true,"sv":"v1"},"pln-cont-nat-sz":{"t":"NAT-SZ","m":"detail","p":["SEG"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["SZ"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","SZ":"SIZE"},"tl":"Maj-cats","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q","so":"_d_DIV","nt":true,"fr":true,"sv":"v1"},"pln-cont-st-sz":{"t":"ST-SZ","m":"detail","p":["ST"],"st":["ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["ST_NM","SZ"],"dn":{"ST":"ST-CD","ST_NM":"ST-NM","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","SZ":"SIZE"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q","so":"_d_ST_CD","nt":true,"fr":true,"sv":"v1"},"pln-cont-nat-fmm2":{"t":"NAT-FAB_MAIN_MVGR_2","m":"detail","p":["SEG"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["FIT"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","FIT":"FAB_MAIN_MVGR_2"},"tl":"Maj-cats","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q","so":"_d_DIV","nt":true,"fr":true,"sv":"v1"},"pln-cont-nat-fmm1":{"t":"NAT-FAB_MAIN_MVGR_1","m":"detail","p":["SEG"],"st":[],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["FIT"],"dn":{"SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","FIT":"FAB_MAIN_MVGR_1"},"tl":"Maj-cats","mx":"report_detail","cm":false,"f0":"_d_SEG","tf":"q","so":"_d_DIV","nt":true,"fr":true,"sv":"v1"},"pln-cont-st-fmm2":{"t":"ST-FAB_MAIN_MVGR_2","m":"detail","p":["ST"],"st":["ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["ST_NM","FIT"],"dn":{"ST":"ST-CD","ST_NM":"ST-NM","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","FIT":"FAB_MAIN_MVGR_2"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q","so":"_d_ST_CD","nt":true,"fr":true,"sv":"v1"},"pln-cont-st-fmm1":{"t":"ST-FAB_MAIN_MVGR_1","m":"detail","p":["ST"],"st":["ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT"],"at":["ST_NM","FIT"],"dn":{"ST":"ST-CD","ST_NM":"ST-NM","SEG":"SEG","DIV":"DIV","SUB_DIV":"SUB DIV","MAJ_CAT":"MAJCAT","FIT":"FAB_MAIN_MVGR_1"},"tl":"Rows","mx":"report_detail","cm":false,"f0":"_d_ST_CD","tf":"q","so":"_d_ST_CD","nt":true,"fr":true,"sv":"v1"},"pln-adp-live":{"t":"AUTO DISPLAY LIVE PLAN","m":"detail","p":["MONTH","ST","FL","SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"st":["ZONE","REG","STATE","CLUSTER","RDC","ST"],"pr":["SEG","DIV","SUB_DIV","MAJ_CAT","SSN"],"at":["ST_TYP","ST_STAT","OLD_NEW","MONTH","FL","REV_DIV","REV_SUB_DIV","STAT","ST_OP_DATE","MAJ_CAT_ST","BOOK_FOLD_CAT","HIGH_ROI_CAT","DIMAPUR_MODEL_ST","APPROVED_BY"],"dn":{"ZONE":"Zone","REG":"Region","STATE":"State","CLUSTER":"Cluster","RDC":"RDC","ST":"Store","ST_TYP":"Store type","ST_STAT":"Store status","OLD_NEW":"Old / new store","SEG":"Segment","DIV":"Division","SUB_DIV":"Sub-division","MAJ_CAT":"Maj-cat","SSN":"Season","MONTH":"Month","FL":"Floor","REV_DIV":"REV DIV","REV_SUB_DIV":"REV SUB-DIV","STAT":"STAT","ST_OP_DATE":"Store opening date","MAJ_CAT_ST":"MAJ_CAT_ST","BOOK_FOLD_CAT":"BOOK_FOLD_CAT","HIGH_ROI_CAT":"HIGH_ROI_CAT","DIMAPUR_MODEL_ST":"DIMAPUR_MODEL_ST","APPROVED_BY":"APPROVED_BY"},"tl":"Final auto fix (all months)","mx":"report_detail","cm":false,"f0":"_d_MONTH_DATE","tf":"d","sv":"g1","ocl":1}};
     var CODES = Object.keys(RPT);
     function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : CODES[0]; }
     function R() { return RPT[rk()]; }
@@ -9365,7 +10023,7 @@
       draw();
     }
     Object.defineProperty(P, "summary", { get: function () { return rk() === "pln-sale-mth-gap" ? gapCountSummary : null; } });
-    P.gbFree = function () { return rk() === "pln-roll-lysp" || rk() === "pln-cont-nat-fit" || rk() === "pln-cont-st-fit" || rk() === "pln-cont-nat-fmm2" || rk() === "pln-cont-st-fmm2" || rk() === "pln-cont-nat-sz" || rk() === "pln-cont-st-sz"; };   // 16-Dec-2026: + CONTRIBUTION REPORT (user: "enable drill path columns")
+    P.gbFree = function () { return rk() === "pln-roll-lysp" || rk() === "pln-cont-nat-fit" || rk() === "pln-cont-st-fit" || rk() === "pln-cont-nat-fmm2" || rk() === "pln-cont-st-fmm2" || rk() === "pln-cont-nat-fmm1" || rk() === "pln-cont-st-fmm1" || rk() === "pln-cont-nat-sz" || rk() === "pln-cont-st-sz"; };   // 16-Dec-2026: + CONTRIBUTION REPORT (user: "enable drill path columns")
     // 16-Dec-2026: nt = no TOTAL / SUB TOTAL rows (CONTRIBUTION REPORT · NAT-FIT: "exactly the same as DFS", which has none)
     Object.defineProperty(P, "totalRows", { get: function () { return !R().nt; } });
     // 16-Dec-2026: fr = opens in Filter rows (every row, as DFS), not grouped by the drill path (CONTRIBUTION REPORT · NAT-FIT)
@@ -9579,6 +10237,112 @@
     register("dfs-explorer", P);
   })();
 
+  // ── BD ROUTING SUMMARY REPORT - DETAILED (24-Dec-2026: "exactly like this pattern" = the GRC PEND PO WISE grid, "like
+  // this excel" = BD ROUTING SUMMARY.xlsb, "only the columns in the portal"): one grid per sheet, ?rpt=site | all | rout | lc | pend |
+  // done | wip. Server pulse/modules/mis_bd_routing_explorers.py over PULSE.V_RTG_BD_ROUTING_RPT (routing portal only). Shown in the
+  // report's tabs (BD > SUB DEPT > ROUTING) by pulse/static/assets/pulse-bdrouting.js.
+  (function () {
+    // t title, tot TOTAL / SUB TOTAL colour, band title band [fill, text], tree the opening drill path, seps the grey columns before the RM blocks
+    var B = "#000000", W = "#FFFFFF", STEP = ["RM", "FUNCTION", "SITE"], ST_H = ["RM", "ZONE", "STATE", "SITE"], ST_P = ["FUNCTION", "ROUTING", "STATUS"];
+    var RPT = {
+      site: { t: "SITE WISE -SUMMARY REPORT", band: ["#843C0B", W], tot: "#DBDBDB", tree: ["RM", "CUR_FN", "SITE"], h: ST_H, p: ["CUR_FN", "CUR_RT"], row: "sites", grain: "site" },
+      all: { t: "ALL ROUTING -DETAIL REPORT", band: ["#C55A11", W], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "routing rows", grain: "routing step" },
+      rout: { t: "ROUTING WISE -SUMMARY RPT", band: ["#203864", W], tot: "#E2F0D9", tree: ["FUNCTION", "ROUTING"], h: ["FUNCTION", "ROUTING"], p: [], row: "routings", grain: "routing" },
+      lc: { t: "L Done & C wip Summary", band: ["#C00000", W], tot: "#DBDBDB", tree: ["RM", "ROW_TYPE", "SITE"], h: ST_H, p: ["ROW_TYPE"].concat(ST_P), row: "rows", grain: "site" },
+      pend: { t: "PENDING ROUTING -DETAIL REPORT", band: ["#C55A11", W], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "open routing rows", grain: "routing step" },
+      done: { t: "HANDOVER DONE TO PROJECT-RPT", band: ["#C5E0B4", B], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "routing rows", grain: "routing step" },
+      wip: { t: "WIP SUMMARY", band: ["#843C0B", W], tot: "#DBDBDB", tree: STEP, h: ST_H, p: ST_P, row: "open routing rows", grain: "routing step" }
+    };
+    var GRP = { "CURRENT ROUTING": ["#FFFF00", B], "DONE -ROUTING": ["#92D050", B], "PENDING- ROUTING": ["#F4B183", B] };
+    var GRP_SITE = { "TOTAL": ["#806000", W], "DONE -ROUTING": ["#385724", W], "PENDING- ROUTING": ["#2F5597", W] };
+    var seps = [];
+    function rk() { var k = String(M.qs("rpt") || "").toLowerCase(); return RPT[k] ? k : "site"; }
+    function R() { return RPT[rk()]; }
+    // dates as in the Excel: 18-Jun-26 (display only - sort and filters keep the real date)
+    var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    function xlDate(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return m ? Number(m[3]) + "-" + MON[Number(m[2]) - 1] + "-" + m[1].slice(2) : v; }
+    var DATES = {}; ["BGT_START", "BGT_END", "ACT_START", "ACT_END", "MEASUREMENT_DATE", "PROPOSAL_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    if (/^\/mis\/bd-(routing|gap)/.test(location.pathname) && !document.getElementById("bdrouting-css")) document.head.appendChild(el("style", { id: "bdrouting-css",
+      text: "table.sx thead th,table.sx tbody td{border-color:#000!important}table.sx tr.sx-tot td{background:" + (/bd-gap/.test(location.pathname) ? "#DAE3F3" : R().tot) + "!important;color:#000!important}" +
+        "table.sx th.sx-ydiv,table.sx td.sx-ydiv{border-left:4px solid #A6A6A6!important}" }));
+    var P = Object.assign({}, SHARED, {
+      short: "BD Routing", frozen0: "m_sno", dimFmt: DATES,
+      dimNames: { MPRDO_NO: "MPRDO NO", STORE_CODE: "STORE CODE", SITE_NAME: "SITE NAME", RM_NAME: "RM NAME", CB_PASS: "CB PASS", SITE_TYPE: "SITE TYPE",
+        MARKET_NAME: "MARKET NAME", BGT_START: "BGT START", BGT_END: "BGT END", ACT_START: "ACT START", ACT_END: "ACT END", ON_HOLD: "HOLD", RM_ACTION: "RM ACTION",
+        VENDOR_CODE: "VENDOR CODE", MEASUREMENT_DATE: "MEASUREMENT DATE", PROPOSAL_DATE: "PROPOSAL DATE", ROW_TYPE: "ROW TYPE", CUR_ROUTING: "NAME", CUR_FUNCTION: "FUNCTION" },
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: true, unitNote: false, qtyUnit: false, qtyIds: [],
+      storeAttrH: [], attrH: [], storePill: "Site", prodPill: "Routing", wideDims: ["SITE_NAME", "ROUTING_NAME", "REMARKS"],
+      sub: "BD routing portal: the columns of its Routing Summary Report in the Excel's look. No Excel data.",
+      allName: "all sites", sortRe: /^m_sno$/, notBuilt: "The BD routing data could not be read from Snowflake.",
+      searchPh: "Jump to RM, site, function, routing…", rebuildTitle: "", rebuildAsk: ["", ""],
+      tileKeys: ["As of", "Rows"],
+      tiles: function (v, ready) { return [asOfTile(ready, "BD routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: R().row }]; },
+      grpStyle: function (name) {
+        var r = R(), c = name === r.t ? r.band : (rk() === "site" ? GRP_SITE[name] || GRP[name] : GRP[name] || ["#BDD7EE", B]);
+        return c ? { background: c[0], color: c[1] } : null;
+      },
+      onMeta: function (m) { seps = ((m && m.config && m.config.cols) || []).filter(function (k) { return /^m_rm_.*_td$/.test(k); }); },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = R().tree.filter(function (k) { return LV[k]; });
+        st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true; P.dateTree = true;
+    P.navBtns = true; P.fitMax = 260;
+    P.noTotRe = /^m_(cur_ageing|lot_ageing|site_pct|pct|function_pct|city_pop|ll_rate|v2_rate|routing_no|process_ageing|frontage|total_area|bsmt_prkg|ugf|lgf|ground_floor|first_floor|second_floor|mou_area|final_area|area_diff|amt_given|refund_amount)$/;
+    var G = { storeH: function () { return ["COMPANY"].concat(R().h); }, prodH: function () { return R().p; }, grain: function () { return R().grain; }, rowLabel: function () { return R().row; },
+      quickF: function () { return R().h.concat(R().p); }, presetLabels: function () { return { store: "RM › SITE", product: "RM" }; }, dividerBefore: function () { return seps; },
+      api: function () { return "/api/v1/mis/bd-routing/" + rk(); }, title: function () { return R().t; }, stem: function () { return "BD_ROUTING_" + rk().toUpperCase(); },
+      stateKey: function () { return "bdrouting1.state." + rk(); }, xlTitle: function () { return "BD-ROUTING-" + R().t.replace(/[^A-Za-z0-9]+/g, "-").toUpperCase() + "-"; } };
+    Object.keys(G).forEach(function (k) { Object.defineProperty(P, k, { get: G[k] }); });
+    register("bd-routing", P);
+    // THE 14 BD GAP REPORTS (24-Dec-2026: "gap report formats", "all in Excel view"): /mis/bd-gap?rpt=<report>-<sheet>, server
+    // pulse/modules/mis_bd_gap_explorers.py; headings, blocks and colours come with /meta (config.labels, config.bands)
+    var BANDS = {}, TITLES = {"b01-pending": "LDD GAP REPORT - PENDING", "b01-done": "LDD GAP REPORT - DONE", "b02-summary": "SUPPLEMENTARY SUMMARY - SUMMARY", "b02-pending": "SUPPLEMENTARY GAP REPORT - PENDING", "b02-done": "SUPPLEMENTARY GAP REPORT - DONE", "b03-summary": "LEASE DEED SUMMARY - SUMMARY", "b03-pending": "STORE LEASE DEED GAP REPORT - PENDING", "b03-done": "STORE LEASE DEED GAP REPORT - DONE", "b04-pending": "ELECT CONNECTION PENDING GAP REPORT - PENDING", "b04-done": "ELECT CONNECTION PENDING GAP REPORT - DONE", "b05-pending": "CANCELED SITES MASTER - PENDING", "b05-done": "CANCELED SITES MASTER - DONE", "b06-summary": "WEB PAGE SITES SUMMARY - SUMMARY", "b06-pending": "WEB PAGE RECEIVE SITES GAP - PENDING", "b06-done": "WEB PAGE RECEIVE SITES GAP - DONE", "b07-pending": "SITE CODE GAP REPORT - PENDING", "b07-done": "SITE CODE GAP REPORT - DONE", "b08-summary": "SHORTLISTED SITES GAP - SUMMARY", "b08-pending": "SHORTLISTED SITES GAP - PENDING", "b08-done": "SHORTLISTED SITES GAP - DONE", "b09-summary": "MOU SENT SUMMARY - SUMMARY", "b09-pending": "MOU DRAFT/ SHARE WITH LL GAP - PENDING", "b09-done": "MOU DRAFT/ SHARE WITH LL GAP - DONE", "b09-cancel": "REJECTED SITES - REJECTED SITES", "b10-summary": "MOU DONE SITES GAP - SUMMARY", "b10-pending": "MOU DONE SITES GAP - PENDING", "b10-done": "MOU DONE - DONE", "b11-summary": "SITE VISIT SUMMARY - SUMMARY", "b11-pending": "SITE VISIT GAP REPORT - PENDING", "b11-done": "SITE VISIT GAP REPORT - DONE", "b12-summary": "NEGOTIATION SUMMARY - SUMMARY", "b12-pending": "NEGOTIATION GAP REPORT - PENDING", "b12-done": "NEGOTIATION GAP REPORT - DONE", "b12-cancel": "NEGOTIATION GAP REPORT - CANCEL", "b13-summary": "MEASUREMENT GAP BEFORE STORE OPENING - SUMMARY", "b13-pending": "MEASUREMENT GAP BEFORE STORE OPENING - PENDING", "b13-done": "MEASUREMENT GAP BEFORE STORE OPENING - DONE", "b14-summary": "PAYMENTS SUMMARY - SUMMARY", "b14-pending": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - PENDING", "b14-done": "PAYMENTS - SD, RENT, ADVANCE, CIVIL, DIESEL - DONE"};
+    ["MOU_DATE", "COMPLETION_DATE", "OPEN_DATE", "SENT_DATE", "EXPECTED_DATE", "CANCEL_DATE", "TOKEN_DATE", "SD1_DATE", "SD2_DATE", "SD3_DATE", "SD4_DATE", "RECEIVED_DATE", "REMARKS_DATE",
+      "SHORTLIST_DATE", "NOTE_DATE", "NOTE_DATE2", "MOU_SENT_DATE", "SHARED_DATE", "VISIT_DATE", "NEGO_DATE", "SD_DATE", "RENT_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    // 28-Dec-2026: + the 6 BD masters (BD > SUB DEPT > MASTER, bd_gap_formats.py MASTERS); without these a master opened LDD GAP REPORT
+    [["b16", "SD MASTER", "UPC STR", "OPENED STR"], ["b17", "VENDOR CODE MASTER", "VENDOR CODE PENDING", "VENDOR CODE MASTER"],
+     ["b18", "CANCELLED SITES MASTER", "REFUND PENDING", "AMOUNT RECEIVED"], ["b19", "MEASUREMENT MASTER", "UPC STR", "OPENED STR"],
+     ["b20", "LEASE AGREEMENT MASTER", "PENDING", "DONE"], ["b21", "SITE CODE MASTER REPORT", "PENDING", "SITE CODE MASTER"],
+     // 29-Dec-2026: + 5 more BD masters (B22-B26, bd_gap_formats.py MASTERS)
+     ["b22", "AGREEMENT TRACKER", "MOU DONE", "OPENED STORE"], ["b23", "LDD TRACKER", "PENDING", "DONE"],
+     ["b24", "NEW SITE VISIT MASTER REPORT", "PENDING", "DONE"], ["b25", "NEGOTIATION TRACKER", "NEGOTIATION PENDING", "NEGOTIATION DONE"],
+     ["b26", "ADVANCE RENT AMOUNT REPORT", "ADVANCE RENT", "DONE"]].forEach(function (m) {
+      TITLES[m[0] + "-summary"] = m[1] + " SUMMARY - SUMMARY"; TITLES[m[0] + "-pending"] = m[1] + " - " + m[2]; TITLES[m[0] + "-done"] = m[1] + " - " + m[3];
+    });
+    ["MEASUREMENT_DATE", "SUPP_SENT_DATE", "MGMT_SIGN_DATE", "PAYMENT_DATE", "DONE_DATE", "SITE_RCV_DATE", "LL_HANDOVER_DATE", "EXP_LAUNCH_DATE", "LDD_DONE_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    // 28-Dec-2026: + the Admin AC NW GAP REPORT (Admin > AC > REPORT FORMATS > 1.1 AC GAP REPORT > 1.01-AC NOT WORKING GAP REPORT), Karma issues
+    TITLES["acnw-summary"] = "AC GAP REPORT - SUMMARY"; TITLES["acnw-done"] = "AC NW WORKING REPORT - DONE"; TITLES["acnw-pending"] = "AC NW GAP REPORT - PENDING & WIP";
+    ["CREATED_AT", "ST_OP_DATE", "CLOSE_DATE", "COMMENT_DATE", "REMARK_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    // 28-Dec-2026: + the Admin EQUIPMENT ISSUE gap reports (Admin > EQUIPMENT > MASTER), eq01..eq22 = bd_gap_formats.EQUIP_SUBS
+    ["AC", "AIR- CURTAIN", "BARCODE PRINTER", "CCTV", "COMPUTER", "DESKTOP SCANNER", "DOOR MAT", "ELECTRIC PANEL", "FALL CEILLING", "FIRE EXTINGUISER", "GENSET", "HALOGEN LIGHT", "HP PRINTER", "INSIDE LIGHT", "INVERTER", "MUSIC SYSTEM", "NON-TRADING REQ", "RO", "SENSOMATIC", "SERVO", "WALL FAN", "WATER COOLER"].forEach(function (n, i) {
+      var c = "eq" + (i < 9 ? "0" : "") + (i + 1); TITLES[c + "-summary"] = n + " GAP REPORT - SUMMARY"; TITLES[c + "-done"] = n + " GAP REPORT - DONE"; TITLES[c + "-pending"] = n + " GAP REPORT - WIP & PENDING";
+    });
+    DATES.CREATE_DATE = xlDate;
+    function gk() { var k = String(M.qs("rpt") || "").toLowerCase(); return TITLES[k] ? k : "b01-pending"; }
+    var sumry = /-summary$/.test(gk());
+    var adm = /^(acnw|eq\d\d)-/.test(gk());   // Admin: Karma issues, the admin in place of the RM
+    var Q = Object.assign({}, P, {
+      short: "BD Gap", dimNames: {}, wideDims: ["STORE_NAME", "GAP_REMARKS", "REMARKS", "OVERALL_REMARKS", "FINAL_REMARKS", "ACTION_TAKEN", "PROPOSE_ACTION", "TITLE", "DESCRIPTION", "LATEST_COMMENT", "LATEST_REMARK", "ADMIN_REMARKS"], storePill: "Site", prodPill: "Status",
+      sub: adm ? (/^eq/.test(gk()) ? "Karma ADMIN SUPPORT issues (group EQUIPMENT ISSUE), in the Admin team's NW GAP REPORT format. No Excel data." : "Karma ADMIN SUPPORT issues (group AC), in the Admin team's AC NW GAP REPORT format. No Excel data.") : "BD routing portal gap report, in the BD team's Excel format. No Excel data.", searchPh: adm ? "Jump to admin, state, store, status…" : "Jump to RM, state, site, status…", dividerBefore: [],
+      storeH: sumry ? ["COMPANY", "RM"] : ["COMPANY", "RM", "STATE", "SITE"], prodH: sumry ? [] : ["STATUS"], quickF: sumry ? ["RM"] : ["RM", "STATE", "SITE", "STATUS"],
+      presetLabels: adm ? { store: "ADMIN › STATUS", product: "ADMIN" } : { store: "RM › STATUS", product: "RM" }, rowLabel: sumry ? (adm ? "admins" : "RMs") : (adm ? "issues" : "sites"), grain: "site",
+      api: "/api/v1/mis/bd-gap/" + gk(), title: TITLES[gk()], stem: "BD_GAP_" + gk().toUpperCase().replace("-", "_"), stateKey: "bdgap1.state." + gk(),
+      xlTitle: TITLES[gk()].replace(/[^A-Za-z0-9]+/g, "-").toUpperCase() + "-",
+      tiles: function (v, ready) { return [asOfTile(ready, adm ? "Karma app" : "BD routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: sumry ? (adm ? "admins" : "RMs") : (adm ? "issues" : "sites") }]; },
+      onMeta: function (m) { BANDS = (m && m.config && m.config.bands) || {}; },
+      grpStyle: function (name) { var c = BANDS[name]; return c ? { background: c[0], color: c[1] } : null; },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["RM", "SITE"].filter(function (k) { return LV[k]; });
+        st.sort = "m_sno"; st.desc = false; st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage|psf_rent|sd_count|supp_ageing|pay_ageing|ageing_days|fitout_period|project_period|nso_period|rent_psf|final_rent|no_of_month|adjusted_pct|convertability)$/;
+    if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage|s_comp_pct)$/;
+    register("bd-gap", Q);
+  })();
+
   // SNOWFLAKE TABLE / VIEW (18-Dec-2026, Nikhil: "layout should be same as mis workspace"): a table / view an MIS admin added
   // in CENTRAL-REPORTS, as a full explorer - ?t=<schema.name>; server pulse/modules/mis_sf_table.py (/api/v1/mis/sf-x/<t>).
   // The drill levels / Detail columns are the table's text, date and code columns, the value columns its numbers - read
@@ -9591,13 +10355,20 @@
       return t;
     }
     function nm() { return (rk().split(".").pop() || "snowflake table").toUpperCase(); }
+    function picRow(d) { return { GEN_ART: String(d.GEN_ART_NUMBER || "").trim(), GEN_ART_DESC: d.GEN_ART_DESC, NEW_COLOR_CODE: String(d.NEW_COLOR_CODE || "").trim() }; }
     var P = Object.assign({}, SHARED, {
       short: "Snowflake table", wideDims: [], storeAttrH: [], storePill: "Levels", prodPill: "Levels",
       grain: "report", allName: "all rows", rowLabel: "Rows",
-      gbyNames: {}, sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""], dimNames: {},
+      gbyNames: {}, sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""], dimNames: { PIC_URL: "PIC URL", CO_HV_STATUS: "CO-H/V TD, 7D,30D" },
       notBuilt: "This Snowflake table / view could not be read.",
       sub: "A Snowflake table / view added in CENTRAL-REPORTS, as a MIS explorer: Detail = its rows; Tree = drill down by its text columns with subtotals of the number columns.",
       searchPh: "Jump to a value…",
+      // 23-Dec-2026 (Nikhil: "add one column after CLR, that is the pic column as in the DC report; no hyperlink on CLR"): on an added
+      // table with the generic and the new colour code the server adds PIC_URL - "P" opens the photo popup of the row's generic x
+      // colour (all its old codes, then the new one). 24-Dec-2026 (Nikhil: "just a normal hyperlink, normal filter"): no photo colours
+      // CO_HV_STATUS (24-Dec-2026, Nikhil: DC Generic's CO-H/V "after CLR"): the company's H/V status of the row's generic x colour
+      dimAfter: { PIC_URL: "NEW_COLOR_CODE", CO_HV_STATUS: "NEW_COLOR_CODE" }, dimW: { PIC_URL: 46, CO_HV_STATUS: 52 }, linkCols: { PIC_URL: "P" }, totalsNow: true,
+      picOpen: function (d) { picShow("/api/v1/mis/dc-gen", picRow(d), null); },
       tileKeys: ["As of", "Rows"],
       tiles: function (v, ready, name) {
         return [asOfTile(ready, "last change of the table in Snowflake"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: name }];

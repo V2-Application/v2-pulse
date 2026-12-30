@@ -124,6 +124,16 @@ def _itinfra_tick():
     return itinfra.pull()
 
 
+def _pic_status_tick():
+    from .modules import mis_article_photo
+    return mis_article_photo.tick()
+
+
+def _fast_copy_tick():
+    from .modules import mis_fast_copy
+    return mis_fast_copy.tick()
+
+
 def _remarks_sync_tick():
     from .modules import remarks
     return remarks.sync()
@@ -202,6 +212,8 @@ def _jobs():
         "health_refresh": _health_refresh_tick,   # V2Pulse health dashboard summary, in a background thread (20-Nov-2026)
         "share_auto_sync": _share_auto_tick,   # new Project share sheets -> masters in the Project tree (15-Dec-2026)
         "itinfra_pull": _itinfra_tick,   # HO IT INFRA REPORT: head-office assets from the IT Asset Management portal, 07:00 IST (18-Dec-2026)
+        "pic_status_refresh": _pic_status_tick,   # article master photo status (PULSE.MIS_PIC_STATUS), nightly in a background thread (23-Dec-2026)
+        "mis_fast_copy": _fast_copy_tick,   # DuckDB copies of the tables switched on in /mis/fast-copy, after each load (24-Dec-2026)
         "remarks_sync": _remarks_sync_tick,   # report remarks -> Snowflake PULSE.REPORT_REMARKS, every 5 min (21-Dec-2026)
         "refresh:": lambda code: contracts.refresh(code.split(":", 1)[1]),
     }
@@ -264,6 +276,8 @@ def main():
     audit.access_log.start()
     with db.tx() as cur:
         seed.run(cur)
+        # 28-Dec-2026: a copy that this restart (a deployment) cut short goes on now, not at the next round ten minutes later
+        cur.execute("update ops.job set next_run_at = now() where code = 'mis_fast_copy' and enabled and schedule <> 'manual'")
     print("V2Pulse worker on %s, polling every %ds" % (HOST, settings().worker_poll_seconds), flush=True)
     while True:
         try:

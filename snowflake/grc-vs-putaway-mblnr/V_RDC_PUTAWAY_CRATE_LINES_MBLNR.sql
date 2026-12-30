@@ -1,0 +1,72 @@
+-- 24-Dec-2026 (V64150): "make my own version [of GRC vs Putaway Pending Dashboard] with MBLNR not blank".
+-- Copy of the live V2RETAIL.GOLD.V_RDC_PUTAWAY_CRATE_LINES (GET_DDL 24-Dec-2026; Anupam's view, not changed) with one
+-- difference: the GRC no is ZWM_ITEM_PUTWAY.MBLNR only. The source fills a blank MBLNR from BRONZE.EKBE (first GR 101 on/after
+-- the scan date); here a line whose MBLNR is blank is left out. Everything else (live SAP + bronze lines, dedup, pending list,
+-- LTAP fallback, HU rule) is the same.
+create or replace view V2RETAIL.PULSE.V_RDC_PUTAWAY_CRATE_LINES_MBLNR
+  COMMENT='GRC vs Putaway (MBLNR not blank): copy of GOLD.V_RDC_PUTAWAY_CRATE_LINES keeping only ZWM_ITEM_PUTWAY lines whose MBLNR (GRC no) is not blank; no EKBE fill of a blank MBLNR. Lines: live SAP ZWM_ITEM_PUTWAY (GOLD.PUTWAY_SAP_LIVE_LINES) + BRONZE.ZWM_ITEM_PUTWAY before that. Putaway: pending only if in GOLD.PUTWAY_SAP_PENDING; LTAP fallback from GOLD.PUTWAY_LTAP_CONFIRMED.'
+as
+WITH live AS (
+    SELECT WERKS, SCDAT, EDOCNO, POSNR, EBELN, XBLNR, CRATE, MATNR, MENGE, GR_MENGE, MBLNR, LGPLA, ERNAM_RFC, VND_HU,
+           CURRENT_DATE() + 1 EXTRACT_DATE
+    FROM V2RETAIL.GOLD.PUTWAY_SAP_LIVE_LINES
+),
+src AS (
+    SELECT * FROM live
+    UNION ALL
+    SELECT WERKS, SCDAT, EDOCNO, POSNR, EBELN, XBLNR, CRATE, MATNR, MENGE, GR_MENGE, MBLNR, LGPLA, ERNAM_RFC, VND_HU,
+           EXTRACT_DATE
+    FROM V2RETAIL.BRONZE.ZWM_ITEM_PUTWAY
+    WHERE SCDAT < (SELECT MIN(SCDAT) FROM live)
+),
+l AS (
+    SELECT WERKS, SCDAT, TRY_TO_DATE(SCDAT,'YYYYMMDD') SCAN_DATE, EDOCNO, POSNR, LTRIM(EBELN,'0') PO, XBLNR,
+           CRATE, MATNR, LTRIM(MATNR,'0') ART, TRY_TO_DECIMAL(MENGE,18,3) SCAN_QTY,
+           TRY_TO_DECIMAL(GR_MENGE,18,3) GRC_QTY, NULLIF(LTRIM(MBLNR,'0'),'') GRC_NO,
+           NULLIF(TRIM(LGPLA),'') SF_BIN, ERNAM_RFC, NULLIF(LTRIM(TRIM(VND_HU),'0'),'') VND_HU
+    FROM src
+    WHERE WERKS IN ('DH24','DW01') AND NULLIF(TRIM(CRATE),'') IS NOT NULL
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY EDOCNO, POSNR, CRATE, MATNR
+                               ORDER BY EXTRACT_DATE DESC, NULLIF(TRIM(LGPLA),'') DESC NULLS LAST) = 1
+),
+p AS (
+    SELECT DISTINCT WERKS, EDOCNO, POSNR, CRATE, MATNR FROM V2RETAIL.GOLD.PUTWAY_SAP_PENDING
+),
+x0 AS (
+    SELECT l.WERKS, l.SCDAT, l.SCAN_DATE, l.EDOCNO, l.POSNR, l.PO, l.XBLNR, l.CRATE, l.ART, l.SCAN_QTY, l.GRC_QTY,
+           l.GRC_NO, l.ERNAM_RFC,
+           IFF(p.CRATE IS NULL, COALESCE(l.SF_BIN, 'SAP-BIN-UPDATED'), NULL) BIN0, l.VND_HU
+    FROM l
+    LEFT JOIN p ON p.WERKS = l.WERKS AND p.EDOCNO = l.EDOCNO AND p.POSNR = l.POSNR
+               AND p.CRATE = l.CRATE AND p.MATNR = l.MATNR
+    WHERE l.GRC_NO IS NOT NULL   -- MBLNR not blank (no EKBE fill)
+),
+x1 AS (
+    -- LTAP fallback: LTAP qty left after the lines already done is given to pending lines FIFO by crate
+    SELECT x0.*, t.LTAP_QTY, t.LTAP_BIN,
+           SUM(IFF(x0.BIN0 IS NOT NULL, x0.SCAN_QTY, 0))
+               OVER (PARTITION BY x0.WERKS, x0.PO, x0.GRC_NO, x0.ART) DONE_QTY,
+           SUM(IFF(x0.BIN0 IS NULL, x0.SCAN_QTY, 0))
+               OVER (PARTITION BY x0.WERKS, x0.PO, x0.GRC_NO, x0.ART
+                     ORDER BY IFF(x0.BIN0 IS NULL, 0, 1), x0.SCDAT, x0.CRATE, x0.EDOCNO, x0.POSNR
+                     ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) CUM_PEND_QTY
+    FROM x0
+    LEFT JOIN V2RETAIL.GOLD.PUTWAY_LTAP_CONFIRMED t
+           ON t.WERKS = x0.WERKS AND t.PO = x0.PO AND t.GRC_NO = x0.GRC_NO AND t.ART = x0.ART
+),
+x AS (
+    SELECT x1.*,
+           x1.BIN0 IS NULL AND x1.LTAP_QTY IS NOT NULL
+               AND x1.LTAP_QTY - x1.DONE_QTY >= x1.CUM_PEND_QTY AS LTAP_DONE,
+           COALESCE(x1.BIN0, IFF(LTAP_DONE, x1.LTAP_BIN, NULL)) BIN
+    FROM x1
+)
+SELECT x.WERKS, x.SCDAT, x.SCAN_DATE, x.EDOCNO, x.PO, x.XBLNR, x.CRATE, x.ART, x.SCAN_QTY, x.GRC_QTY, x.GRC_NO,
+       x.ERNAM_RFC, x.BIN,
+       IFF(x.WERKS='DH24','FRK-RDC','KOL-RDC') RDC,
+       MIN(IFF(x.BIN IS NULL,0,1)) OVER (PARTITION BY x.WERKS, x.EDOCNO, x.CRATE) = 1 AS CRATE_DONE,
+       IFF(LEFT(TRIM(x.CRATE),1) IN ('5','7','8'), TRIM(x.CRATE), NULL) VND_HU,
+       IFF(LEFT(TRIM(x.CRATE),1) IN ('5','7','8'), 'HU WISE', 'WITHOUT HU (CRATE)') GRC_TYPE,
+       x.VND_HU SAP_VND_HU,
+       CASE WHEN x.BIN0 IS NOT NULL THEN 'ITEM_PUTWAY' WHEN x.LTAP_DONE THEN 'LTAP-FALLBACK' END PUTAWAY_SRC
+FROM x;

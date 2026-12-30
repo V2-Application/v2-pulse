@@ -389,7 +389,25 @@ def _run_local(d: dict, sql: str, binds: dict, key: list, ctx: Ctx) -> dict:
         raise HTTPException(502, "This report could not be read: %s" % str(e)[:200])
 
 
+# 23-Dec-2026 (Pinku, LAST PUNCH VS. SEPERATION HIGH AGEING GAP REPORT): per-user row limits on a dataset - dataset code ->
+# employee code -> {field key: allowed values}. Everyone not listed sees every row. The limit is added to the query's
+# filters (so the cache key carries it) for every reader of the dataset: dashboard visuals, slicer values, drill pop-ups,
+# Excel, assist. Employee codes are compared upper-case.
+USER_ROWS = {
+    "hr_sep_ageing_gap": {"V00128": {"dept": ["B&M"]}},     # V00128 sees the B&M department only
+}
+
+
+def user_row_filters(d: dict, ctx) -> list:
+    rule = (USER_ROWS.get(d.get("code")) or {}).get(str(getattr(ctx, "emp_code", "") or "").strip().upper())
+    dims = {x["key"] for x in d.get("dimensions") or []}
+    return [Filter(dim=k, op="in", values=list(v)) for k, v in (rule or {}).items() if k in dims]
+
+
 def run_query(d: dict, q: Query, ctx: Ctx) -> dict:
+    extra = user_row_filters(d, ctx)
+    if extra:
+        q = q.model_copy(update={"filters": list(q.filters) + extra})
     key = [d["code"], d["updated_at"].isoformat() if d.get("updated_at") else "", q.model_dump(),
            "ALL" if ctx.scope.all else sorted(ctx.scope.sites) if d["scope_column"] else "-"]
     local = is_local(d)

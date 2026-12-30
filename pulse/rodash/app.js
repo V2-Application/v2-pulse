@@ -246,7 +246,7 @@
   var PARTS = { "/api/v1/retail-ops-dashboard/cart": "cart", "/api/v1/retail-ops-dashboard/ssn": "ssn", "/api/v1/retail-ops-dashboard/prd0005": "prd0005",
                 "/api/v1/retail-ops-dashboard/joined": "joined", "/api/v1/retail-ops-dashboard/stock": "stock", "/api/v1/retail-ops-dashboard/v01": "v01", "/api/v1/retail-ops-dashboard/cctv": "cctv", "/api/v1/retail-ops-dashboard/cctvm": "cctvm",
                 "/api/v1/retail-ops-dashboard/trf0617": "trf0617",
-                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts", "/api/v1/retail-ops-dashboard/sdress": "sdress", "/api/v1/retail-ops-dashboard/bci": "bci", "/api/v1/retail-ops-dashboard/miss": "miss" };
+                "/api/v1/retail-ops-dashboard/mclose": "mclose", "/api/v1/retail-ops-dashboard/score": "score", "/api/v1/retail-ops-dashboard/gaprel": "gaprel", "/api/v1/retail-ops-dashboard/mrst": "mrst", "/api/v1/retail-ops-dashboard/v02": "v02", "/api/v1/retail-ops-dashboard/cstr": "cstr", "/api/v1/retail-ops-dashboard/v02s": "v02s", "/api/v1/retail-ops-dashboard/mgrsc": "mgrsc", "/api/v1/retail-ops-dashboard/grts": "grts", "/api/v1/retail-ops-dashboard/sdress": "sdress", "/api/v1/retail-ops-dashboard/sdressm": "sdressm", "/api/v1/retail-ops-dashboard/bci": "bci", "/api/v1/retail-ops-dashboard/miss": "miss", "/api/v1/retail-ops-dashboard/cmv": "cmv", "/api/v1/retail-ops-dashboard/dti": "dti" };
   function vrows(c) {
     if (c.__rows) return c.__rows;
     setTimeout(function () { if (c.__rows) c.__rows.catch(function () { c.__rows = null; }); }, 0);
@@ -774,15 +774,27 @@
     // 22-Dec-2026: BARCODE ISSUE (retail app Barcode Issue module, PULSE.V_BARCODE_ISSUE; report /barcode-issue-report), TD and MTD
     [322, "INVENTORY", "BARCODE ISSUE", "BARCODE ISSUE", "TD", "T2", "BARCODE ISSUE", "ZONE WISE"],
     [323, "INVENTORY", "BARCODE ISSUE", "BARCODE ISSUE", "MTD", "T2", "BARCODE ISSUE", "ZONE WISE"],
+    // 29-Dec-2026 (user): a card per issue type, no TD / MTD - the current month (the 1st to today IST), each with its report tab
+    [330, "INVENTORY", "BARCODE ISSUE", "NBC", "MONTHLY", "T2", "BARCODE ISSUE · NBC", "ZONE WISE"],
+    [331, "INVENTORY", "BARCODE ISSUE", "WBC", "MONTHLY", "T2", "BARCODE ISSUE · WBC", "ZONE WISE"],
+    [332, "INVENTORY", "BARCODE ISSUE", "POS NOT SCAN ARTICLE (BILLING)", "MONTHLY", "T2", "BARCODE ISSUE · POS NOT SCAN ARTICLE (BILLING)", "ZONE WISE"],
     // 23-Dec-2026: MERCHANDISE ISSUES (Karma All Issues of B&M SUPPORT, PULSE.KISS_ISSUES; report /merch-issues-report), TD and MTD
-    [324, "INVENTORY", "MERCHANDISE ISSUES", "MERCHANDISE ISSUES", "TD", "T2", "MERCHANDISE ISSUES", "ZONE WISE"],
-    [325, "INVENTORY", "MERCHANDISE ISSUES", "MERCHANDISE ISSUES", "MTD", "T2", "MERCHANDISE ISSUES", "ZONE WISE"],
+    // 29-Dec-2026 (user): in their own section B&M (was INVENTORY), with a SUB CAT card - every issue to date (period ALL, no TD / MTD)
+    [324, "B&M", "MERCHANDISE ISSUES", "MERCHANDISE ISSUES", "TD", "T2", "MERCHANDISE ISSUES", "ZONE WISE"],
+    [325, "B&M", "MERCHANDISE ISSUES", "MERCHANDISE ISSUES", "MTD", "T2", "MERCHANDISE ISSUES", "ZONE WISE"],
+    [333, "B&M", "MERCHANDISE ISSUES", "SUB CAT WISE", "ALL", "T2", "MERCHANDISE ISSUES · SUB CAT", "ZONE WISE"],
+    // 24-Dec-2026: CM VISIT STORE (Karma CM VISIT CHECKLIST DAY 1 / DAY 2, PULSE.V_CM_VISIT; report /ro-card/cmv), TD and MTD
+    [326, "STORE VISIT", "CM VISIT", "CM VISIT STORE", "TD", "T2", "CM VISIT STORE", "ZONE WISE"],
+    [327, "STORE VISIT", "CM VISIT", "CM VISIT STORE", "MTD", "T2", "CM VISIT STORE", "ZONE WISE"],
+    // 24-Dec-2026: DISCOUNT TABLE (Karma DISCOUNT TABLE IMPLEMENTATION, PULSE.V_DISCOUNT_TABLE_*; report /discount-table-report), TD and MTD
+    [328, "PROJECTS", "DISCOUNT TABLE", "DISCOUNT TABLE IMPLEMENTATION", "TD", "T2", "DISCOUNT TABLE", "ZONE WISE"],
+    [329, "PROJECTS", "DISCOUNT TABLE", "DISCOUNT TABLE IMPLEMENTATION", "MTD", "T2", "DISCOUNT TABLE", "ZONE WISE"],
     [306, "MANPOWER & PRODUCTIVITY", "MANPOWER", "SHORTAGE", "TD", "T2", "MANPOWER SHORTAGE", "TOTAL"],
     [309, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "TD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
     [310, "MANPOWER & PRODUCTIVITY", "GRT", "GRT BGT VS ACT", "MTD", "T2", "GRT BGT VS ACT", "ZONE WISE"],
     // 21-Dec-2026: STAFF DRESS (retail app checklist DAILY ATTENDANCE SUMMURY dress answers, PULSE.V_STAFF_DRESS_DAY), TD and MTD
-    [320, "MANPOWER & PRODUCTIVITY", "STAFF DRESS", "STAFF DRESS", "TD", "T2", "STAFF DRESS", "ZONE WISE"],
-    [321, "MANPOWER & PRODUCTIVITY", "STAFF DRESS", "STAFF DRESS", "MTD", "T2", "STAFF DRESS", "ZONE WISE"],
+    // 23-Dec-2026 (user): one card, all to date (period "ALL", shown under TD and MTD too): the retail app Staff Dress module (rodash "sdressm")
+    [320, "MANPOWER & PRODUCTIVITY", "STAFF DRESS", "STAFF DRESS", "ALL", "T2", "STAFF DRESS", "ZONE WISE"],
     [308, "MONTH CLOSING", "SCORE CARD", "CM / ZM SCORECARD", "MTD", "T2", "CM / ZM SCORECARD STATUS", "TOTAL"],   // 08-Dec-2026 (user list); 10-Dec-2026: RM dropped (no RM hierarchy)
     [93, "MANPOWER & PRODUCTIVITY", "NON-MANAGEMENT", "VACANT", "TD", "T2", "NON-MANAGEMENT VACANT", "TOTAL"],
     [94, "MANPOWER & PRODUCTIVITY", "NON-MANAGEMENT", "VACANT", "TD", "T2", "NON-MANAGEMENT VACANT", "ZONE WISE"],
@@ -1180,7 +1192,12 @@
     if (q === "0005 HU MADE VS DISPATCHED") return { k: "grt2", per: per };
     if (q === "STAFF DRESS") return { k: "sdress", per: per };
     if (q === "BARCODE ISSUE") return { k: "bci", per: per };
+    var bt = /^BARCODE ISSUE · (NBC|WBC|POS NOT SCAN ARTICLE \(BILLING\))$/.exec(q);
+    if (bt) return { k: "bcit", per: "CM", t: bt[1] === "NBC" || bt[1] === "WBC" ? bt[1] : "BIL", tab: bt[1] === "NBC" || bt[1] === "WBC" ? bt[1] : "BILLING", lab: bt[1] };
     if (q === "MERCHANDISE ISSUES") return { k: "miss", per: per };
+    if (q === "MERCHANDISE ISSUES · SUB CAT") return { k: "missc", per: "ALL" };
+    if (q === "CM VISIT STORE") return { k: "cmv", per: per };
+    if (q === "DISCOUNT TABLE") return { k: "dti", per: per };
     var hg = /^MANPOWER (SHORT \/ EXCESS|SHORTAGE|JOINED|SEPARATED)$/.exec(q);
     if (hg) return { k: "hrgrp", what: hg[1] === "SHORT / EXCESS" ? "VACANT" : hg[1], per: per };
     if (q === "L7D-HIGH STR C-ART") return { k: "cstr", per: "L7D" };
@@ -1238,7 +1255,10 @@
       case "cctv": case "cctvm": return ["ZONE", "CLUSTER", "STATE", "STORE"];
       case "mclose": case "score": return ["ZONE", "CLUSTER", "STATE", "STORE"];
       case "sdress": return ["ZONE", "STATE", "CLUSTER", "STORE"];
-      case "bci": return ["ZONE", "STATE", "CLUSTER", "STORE"];
+      case "bci": case "bcit": return ["ZONE", "STATE", "CLUSTER", "STORE"];
+      case "cmv": return ["ZONE", "STATE", "CLUSTER", "STORE"];
+      case "dti": return ["ZONE", "STATE", "CLUSTER", "STORE"];
+      case "missc": return ["SUB CAT", "ZONE", "STATE", "CLUSTER", "STORE"];
       case "miss": return ["ZONE", "STATE", "CLUSTER", "STORE", "SUB CAT"];   // 23-Dec-2026 (user): SUB CAT tab after STORE
       case "v02": return ["ZONE", "STATE", "CLUSTER", "SSN", "STORE"];
       case "mgrsc": return ["ROLE", "MANAGER", "ZONE", "CLUSTER", "STATE"];
@@ -1251,6 +1271,7 @@
     if (kpiOf(x).k === "hrgrp") return "DESIGNATION";
     if (kpiOf(x).k === "cstr") return "ZONE";
     if (kpiOf(x).k === "mgrsc") return "ROLE";
+    if (kpiOf(x).k === "missc") return "SUB CAT";
     var want = (x[8] || []).map(function (t) { return TYPELV[t]; }).filter(function (l) { return l && levels.indexOf(l) >= 0; })[0];   // the Excel's first breakdown
     return want || levels[0];
   }
@@ -1330,6 +1351,32 @@
         note: "MTD: the 1st of the month to " + day + ", retail app checklist DAILY ATTENDANCE SUMMURY. Store-days = stores x days; staff-days = the daily present / in-uniform counts added up. IN UNIFORM % = in-uniform staff-days / present staff-days." });
     });
   }
+  // 23-Dec-2026 (user) STAFF DRESS, one card, all to date: the retail app Staff Dress module (copied every 2 hours), the STAFF DRESS DETAILS
+  // report's figures. Every active store of the scope is in STORES; FILLED = stores where staff dress was received (any staff row).
+  function kDressAll(o, L, done) {
+    var F = ["S_BGT", "S_ACT", "W_BGT", "W_ACT", "B_BGT", "B_ACT"];
+    var pick = function (s) { var r = { F: n(s.GOT) > 0 ? 1 : 0 }; F.forEach(function (f) { r[f] = n(s[f]) || 0; }); return r; };
+    return Promise.all([storeAgg("/api/v1/retail-ops-dashboard/sdressm", pick, L), storeCount(L)]).then(function (a) {
+      var v = a[0], t = v.tot, cnt = a[1], ST = cnt.tot;
+      var got = {}; v.rows.forEach(function (r) { got[r[0]] = r[1]; });
+      var keys = Object.keys(cnt.by).sort(function (x, y) { return x.localeCompare(y, "en", { numeric: true }); });
+      return done({
+        // 23-Dec-2026 (user): received against budget - BGT, RECEIVED and REC % for summer, winter and blazer
+        tiles: [["ACTIVE STORES", ST, "n"], ["FILLED STORES", t.F || 0, "n"], ["FILLED %", dv(t.F, ST), "p"],
+                ["SUMMER BGT", t.S_BGT || 0, "n"], ["SUMMER RECEIVED", t.S_ACT || 0, "n"], ["SUMMER REC %", dv(t.S_ACT, t.S_BGT), "p"],
+                ["WINTER BGT", t.W_BGT || 0, "n"], ["WINTER RECEIVED", t.W_ACT || 0, "n"], ["WINTER REC %", dv(t.W_ACT, t.W_BGT), "p"],
+                ["BLAZER BGT", t.B_BGT || 0, "n"], ["BLAZER RECEIVED", t.B_ACT || 0, "n"], ["BLAZER REC %", dv(t.B_ACT, t.B_BGT), "p"]],
+        ach: dv(t.F, ST),
+        head: ["STORES", "FILLED", "FILLED %", "SUMMER BGT", "SUMMER REC", "SUMMER %", "WINTER BGT", "WINTER REC", "WINTER %", "BLAZER BGT", "BLAZER REC", "BLAZER %"],
+        kinds: ["n", "n", "p", "n", "n", "p", "n", "n", "p", "n", "n", "p"],
+        rows: keys.map(function (k) { var q = got[k] || {}, s = cnt.by[k] || 0;
+          return [k, [s, q.F || 0, dv(q.F, s), q.S_BGT || 0, q.S_ACT || 0, dv(q.S_ACT, q.S_BGT), q.W_BGT || 0, q.W_ACT || 0, dv(q.W_ACT, q.W_BGT),
+                      q.B_BGT || 0, q.B_ACT || 0, dv(q.B_ACT, q.B_BGT)]]; }),
+        note: "All to date, retail app Staff Dress module (copied every 2 hours" + (v.date ? ", last copy " + String(v.date).slice(0, 16) : "") + "). Active stores = the dashboard's active stores in scope; " +
+              "filled stores = those where staff dress was received for any staff; summer / winter received = staff, blazer received = management (SM, ASM, FM, LP). " +
+              "BGT = the app's budget (2 summer + 2 winter per staff, blazer per manager, unless the app sets another); REC % = received / BGT." });
+    });
+  }
   // 22-Dec-2026 BARCODE ISSUE: retail app Barcode Issue requests (copied every 2 hours) by the IST day raised - TD = today, MTD = the 1st
   // to today - and the step each request is at now, as the app's Reports page tiles. Same figures as the BARCODE ISSUE report
   // (/barcode-issue-report, bci.py) for the same dates and filter. ACH % = closed / raised.
@@ -1340,18 +1387,38 @@
       var t = v.tot, day = v.date ? String(v.date).slice(0, 10) : "";
       var frm = day ? (o.per === "TD" ? day : day.slice(0, 8) + "01") : "";
       return done({
-        tiles: [["RAISED", t.T || 0, "n"], ["NBC", t.NBC || 0, "n"], ["WBC", t.WBC || 0, "n"], ["BILLING", t.BIL || 0, "n"],
-                ["WAITING SM/ASM", t.SM || 0, "n"], ["WAITING LP", t.LP || 0, "n"], ["WAITING AUDIT", t.AUD || 0, "n"], ["BARCODE PASTING", t.PAS || 0, "n"],
-                ["WAITING INVENTORY", t.INV || 0, "n"], ["CLOSED", t.CLO || 0, "n"], ["SENT BACK", t.RET || 0, "n"], ["REJECTED", t.REJ || 0, "n"]],
+        tiles: [["RAISED", t.T || 0, "n"], ["NBC", t.NBC || 0, "n"], ["WBC", t.WBC || 0, "n"], ["POS NOT SCAN ARTICLE (BILLING)", t.BIL || 0, "n"],
+                ["TO REVIEW BY SM/ASM", t.SM || 0, "n"], ["TO APPROVE AUDIT", t.AUD || 0, "n"], ["BARCODE PASTING", t.PAS || 0, "n"],
+                ["STOCK UPDATE INVENTORY", t.INV || 0, "n"], ["CLOSED", t.CLO || 0, "n"], ["SENT BACK", t.RET || 0, "n"], ["REJECTED", t.REJ || 0, "n"]],
         ach: dv(t.CLO, t.T),
-        head: ["RAISED", "NBC", "WBC", "BILLING", "WAIT SM/ASM", "WAIT AUDIT", "PASTING", "WAIT INV", "CLOSED", "REJECTED"],
+        head: ["RAISED", "NBC", "WBC", "POS NOT SCAN ARTICLE (BILLING)", "TO REVIEW BY SM/ASM", "TO APPROVE AUDIT", "PASTING", "STOCK UPDATE INVENTORY", "CLOSED", "REJECTED"],
         kinds: ["n", "n", "n", "n", "n", "n", "n", "n", "n", "n"],
         rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.T || 0, q.NBC || 0, q.WBC || 0, q.BIL || 0, q.SM || 0, q.AUD || 0, q.PAS || 0, q.INV || 0, q.CLO || 0, q.REJ || 0]]; })
           .sort(function (a, b) { return b[1][0] - a[1][0]; }),
         page: "/barcode-issue-report?tab=ALL" + (frm ? "&frm=" + frm + "&to=" + day : ""),
         note: (o.per === "TD" ? "TD " + day : "MTD: the 1st of the month to " + day) + ": barcode issue requests raised in the retail app (Barcode Issue module, " +
-              "copied every 2 hours), by the step each is at now - the app's Reports page tiles. NBC = non barcode, WBC = wrong barcode, BILLING = POS not scan article. " +
+              "copied every 2 hours), by the step each is at now - the app's Reports page tiles. NBC = non barcode, WBC = wrong barcode, POS NOT SCAN ARTICLE (BILLING) = billing issues; TO REVIEW BY SM/ASM = waiting for the SM / ASM review, TO APPROVE AUDIT = waiting for Audit approval, STOCK UPDATE INVENTORY = waiting for the inventory stock update. " +
               "ACH % = closed / raised. Active stores only." });
+    });
+  }
+  // 29-Dec-2026 (user): one issue type (NBC / WBC / POS NOT SCAN ARTICLE (BILLING)), the current month = the 1st of this month to today IST
+  // (today's requests included), by the step each is at now; the same as its tab in the Barcode Issue report for those dates
+  function kBciType(o, L, done) {
+    var P = "CM_" + o.t + "_", F = ["T", "SM", "AUD", "PAS", "INV", "CLO", "RET", "REJ"];
+    var pick = function (s) { var r = {}; F.forEach(function (f) { r[f] = n(s[P + f]) || 0; }); return r; };
+    return storeAgg("/api/v1/retail-ops-dashboard/bci", pick, L).then(function (v) {
+      var t = v.tot, now = new Date(Date.now() + 330 * 60000), day = now.toISOString().slice(0, 10), frm = day.slice(0, 8) + "01";
+      return done({
+        tiles: [["RAISED", t.T || 0, "n"], ["TO REVIEW BY SM/ASM", t.SM || 0, "n"], ["TO APPROVE AUDIT", t.AUD || 0, "n"], ["BARCODE PASTING", t.PAS || 0, "n"],
+                ["STOCK UPDATE INVENTORY", t.INV || 0, "n"], ["CLOSED", t.CLO || 0, "n"], ["SENT BACK", t.RET || 0, "n"], ["REJECTED", t.REJ || 0, "n"]],
+        ach: dv(t.CLO, t.T),
+        head: ["RAISED", "TO REVIEW BY SM/ASM", "TO APPROVE AUDIT", "PASTING", "STOCK UPDATE INVENTORY", "CLOSED", "SENT BACK", "REJECTED"],
+        kinds: ["n", "n", "n", "n", "n", "n", "n", "n"],
+        rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.T || 0, q.SM || 0, q.AUD || 0, q.PAS || 0, q.INV || 0, q.CLO || 0, q.RET || 0, q.REJ || 0]]; })
+          .filter(function (r) { return r[1][0] > 0 || L !== "STORE"; }).sort(function (a, b) { return b[1][0] - a[1][0]; }),
+        page: "/barcode-issue-report?tab=" + o.tab + "&frm=" + frm + "&to=" + day,
+        note: "This month, " + frm + " to " + day + " (today included): " + o.lab + " barcode issue requests raised in the retail app (Barcode Issue module, " +
+              "copied every 2 hours), by the step each is at now - the report's " + o.lab + " tab for these dates. ACH % = closed / raised. Active stores only." });
     });
   }
   // 23-Dec-2026 MERCHANDISE ISSUES: the Karma issues that went to B&M SUPPORT (Central > KARMA > All Issues, copy daily ~04:00 IST) by the
@@ -1360,8 +1427,22 @@
   function kMiss(o, L, done) {
     var P = o.per === "TD" ? "TD_" : "MTD_", F = ["T", "PEN", "WIP", "DONE", "OVA"];
     var pick = function (s) { var r = {}; F.forEach(function (f) { r[f] = n(s[P + f]) || 0; }); return r; };
-    return storeAgg("/api/v1/retail-ops-dashboard/miss", pick, L).then(function (v) {
-      var t = v.tot, day = v.date ? String(v.date).slice(0, 10) : "";
+    // 24-Dec-2026 (user): on the ZONE and CLUSTER tabs the dialog also shows a zone / cluster x SUB CAT table (issues raised) below the grid
+    var xl = L === "ZONE" || L === "CLUSTER";
+    var pickSc = function (s) { var r = {}; r["SC:" + (norm(s.SC) || "(BLANK)")] = n(s[P + "T"]) || 0; return r; };
+    return Promise.all([storeAgg("/api/v1/retail-ops-dashboard/miss", pick, L), xl ? storeAgg("/api/v1/retail-ops-dashboard/miss", pickSc, L) : null]).then(function (vv) {
+      var v = vv[0], t = v.tot, day = v.date ? String(v.date).slice(0, 10) : "", extra;
+      if (vv[1]) {
+        var sct = vv[1].tot, scs = Object.keys(sct).filter(function (k) { return sct[k] > 0; })
+          .sort(function (a, b) { return (sct[b] - sct[a]) || a.localeCompare(b); });
+        var xr = vv[1].rows.map(function (r) {
+          var q = r[1], tt = 0; scs.forEach(function (k) { tt += q[k] || 0; });
+          return [r[0], scs.map(function (k) { return q[k] || 0; }).concat([tt])];
+        }).filter(function (r) { return r[1][r[1].length - 1] > 0; }).sort(function (a, b) { return b[1][b[1].length - 1] - a[1][a[1].length - 1]; });
+        if (scs.length && xr.length) extra = { title: "ISSUES RAISED · " + L + " WISE x SUB CAT", lvl: L,
+          head: scs.map(function (k) { return k.slice(3); }).concat(["TOTAL"]), kinds: scs.map(function () { return "n"; }).concat(["n"]),
+          rows: xr.concat([["TOTAL", scs.map(function (k) { return sct[k]; }).concat([scs.reduce(function (a, k) { return a + sct[k]; }, 0)])]]) };
+      }
       var frm = day ? (o.per === "TD" ? day : day.slice(0, 8) + "01") : "";
       return done({
         tiles: [["RAISED", t.T || 0, "n"], ["PENDING", t.PEN || 0, "n"], ["IN PROGRESS", t.WIP || 0, "n"], ["COMPLETED", t.DONE || 0, "n"],
@@ -1370,10 +1451,100 @@
         head: ["RAISED", "PENDING", "IN PROGRESS", "COMPLETED", "OVERAGED", "DONE %"], kinds: ["n", "n", "n", "n", "n", "p"],
         rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.T || 0, q.PEN || 0, q.WIP || 0, q.DONE || 0, q.OVA || 0, dv(q.DONE, q.T)]]; })
           .sort(function (a, b) { return b[1][0] - a[1][0]; }),
+        extra: extra,
         page: "/merch-issues-report?view=" + (L === "STORE" ? "STORE" : "HO") + (frm ? "&frm=" + frm + "&to=" + day : ""),
         note: (o.per === "TD" ? "TD " + day : "MTD: the 1st of the month to " + day) + ": Karma issues raised to B&M SUPPORT (Central > KARMA > All Issues, " +
               "Karma copy daily ~04:00 IST, so TD = the copy's latest day), by their status now. OVERAGED = pending / in progress and older than 2 days. " +
               "ACH % = completed / raised. SUB CAT = the issue's sub-category in Karma. Active stores only (issues raised by a non-store code are in the report as NON-STORE)." });
+    });
+  }
+  // 29-Dec-2026 (user): MERCHANDISE ISSUES · SUB CAT - every B&M SUPPORT issue to date (no TD / MTD): a small tile per sub-category
+  // (issues raised); SUB CAT tab = each sub-category's raised / status; ZONE / STATE / CLUSTER / STORE tabs = the place x sub-category
+  function kMissSc(o, L, done) {
+    var F = ["T", "PEN", "WIP", "DONE", "OVA"];
+    var pick = function (s) { var r = {}; F.forEach(function (f) { r[f] = n(s["ALL_" + f]) || 0; }); return r; };
+    var pickSc = function (s) { var r = {}; r["SC:" + (norm(s.SC) || "(BLANK)")] = n(s.ALL_T) || 0; return r; };
+    return Promise.all([storeAgg("/api/v1/retail-ops-dashboard/miss", pick, "SUB CAT"), storeAgg("/api/v1/retail-ops-dashboard/miss", pickSc, L === "SUB CAT" ? null : L)]).then(function (vv) {
+      var sub = vv[0], t = sub.tot, day = sub.date ? String(sub.date).slice(0, 10) : "";
+      var scs = sub.rows.filter(function (r) { return (r[1].T || 0) > 0; }).sort(function (a, b) { return (b[1].T - a[1].T) || a[0].localeCompare(b[0]); });
+      var res = { small: true, tiles: [["ALL SUB CAT", t.T || 0, "n"]].concat(scs.map(function (r) { return [r[0], r[1].T, "n"]; })), ach: dv(t.DONE, t.T),
+        page: "/merch-issues-report?view=HO",
+        note: "All to date" + (day ? " (to " + day + ")" : "") + ": every Karma issue raised to B&M SUPPORT (Central > KARMA > All Issues, Karma copy daily ~04:00 IST), " +
+              "by sub-category; status now. OVERAGED = pending / in progress and older than 2 days. ACH % = completed / raised. Active stores only." };
+      if (L === "SUB CAT") {
+        res.head = ["RAISED", "PENDING", "IN PROGRESS", "COMPLETED", "OVERAGED", "DONE %"]; res.kinds = ["n", "n", "n", "n", "n", "p"];
+        res.rows = scs.map(function (r) { var q = r[1]; return [r[0], [q.T || 0, q.PEN || 0, q.WIP || 0, q.DONE || 0, q.OVA || 0, dv(q.DONE, q.T)]]; });
+      } else {
+        var keys = scs.map(function (r) { return "SC:" + r[0]; });
+        res.head = scs.map(function (r) { return r[0]; }).concat(["TOTAL"]); res.kinds = keys.map(function () { return "n"; }).concat(["n"]);
+        res.rows = vv[1].rows.map(function (r) { var q = r[1], tt = 0; keys.forEach(function (k) { tt += q[k] || 0; }); return [r[0], keys.map(function (k) { return q[k] || 0; }).concat([tt])]; })
+          .filter(function (r) { return r[1][r[1].length - 1] > 0; }).sort(function (a, b) { return b[1][b[1].length - 1] - a[1][a[1].length - 1]; });
+      }
+      return done(res);
+    });
+  }
+  // 24-Dec-2026 CM VISIT STORE: the retail app Karma checklists CM VISIT CHECKLIST DAY 1 / DAY 2 (the cluster manager at a store: DAY 1,
+  // then DAY 2 there the next day; Karma copy daily, TD = its latest day, MTD = the 1st to TD). Every active store of the scope is in STORES;
+  // VISITED = stores with a DAY 1 or DAY 2 checklist; CMS = e-codes that filled one; clusters not visited = clusters in scope with no
+  // visited store; DAY 2 DONE % = DAY 1 visits with their DAY 2 (same store, same e-code, within 2 days); score % = marks / max marks.
+  // Same figures as the CM VISIT STORE report (/ro-card/cmv, rocards.py).
+  function kCmv(o, L, done) {
+    var P = o.per === "TD" ? "TD_" : "MTD_", F = ["V", "D1", "D2", "P", "M1", "X1", "M2", "X2"];
+    var pick = function (s) {
+      var r = {}; F.forEach(function (f) { r[f] = n(s[P + f]) || 0; });
+      String(s[P + "E"] || "").split(",").forEach(function (e) { e = up(e); if (e) r["E:" + e] = 1; });
+      return r;
+    };
+    function cms(q) { return Object.keys(q || {}).filter(function (k) { return k.indexOf("E:") === 0; }).length; }
+    function sc(m, x) { return dv(m, x); }
+    return Promise.all([storeAgg("/api/v1/retail-ops-dashboard/cmv", pick, L), storeCount(L), storeAgg("/api/v1/retail-ops-dashboard/cmv", pick, "CLUSTER"), storeCount("CLUSTER")]).then(function (a) {
+      var v = a[0], t = v.tot, cnt = a[1], ST = cnt.tot, day = v.date ? String(v.date).slice(0, 10) : "";
+      var clv = a[2].rows.filter(function (r) { return (r[1].V || 0) > 0; }).length, CL = Object.keys(a[3].by).length;
+      var got = {}; v.rows.forEach(function (r) { got[r[0]] = r[1]; });
+      var keys = Object.keys(cnt.by).sort(function (x, y) { return x.localeCompare(y, "en", { numeric: true }); });
+      var rows = keys.map(function (k) { var q = got[k] || {}, s = cnt.by[k] || 0;
+        return [k, [s, q.V || 0, dv(q.V, s), q.D1 || 0, q.D2 || 0, dv(q.P, q.D1), cms(q), sc(q.M1, q.X1), sc(q.M2, q.X2)]]; });
+      if (L === "STORE") rows.sort(function (x, y) { return (y[1][1] - x[1][1]) || x[0].localeCompare(y[0], "en", { numeric: true }); });
+      return done({
+        tiles: [["ACTIVE STORES", ST, "n"], ["STORES VISITED", t.V || 0, "n"], ["VISIT %", dv(t.V, ST), "p"], ["CMS VISITING", cms(t), "n"],
+                ["CLUSTERS", CL, "n"], ["CLUSTERS NOT VISITED", Math.max(0, CL - clv), "n"],
+                ["DAY 1 CHECKLISTS", t.D1 || 0, "n"], ["DAY 2 CHECKLISTS", t.D2 || 0, "n"], ["DAY 2 DONE %", dv(t.P, t.D1), "p"],
+                ["DAY 1 SCORE %", sc(t.M1, t.X1), "p"], ["DAY 2 SCORE %", sc(t.M2, t.X2), "p"]],
+        ach: dv(t.V, ST),
+        head: ["STORES", "VISITED", "VISIT %", "DAY 1", "DAY 2", "DAY 2 DONE %", "CMS", "DAY 1 SCORE %", "DAY 2 SCORE %"],
+        kinds: ["n", "n", "p", "n", "n", "p", "n", "p", "p"],
+        rows: rows,
+        page: "/ro-card/cmv?sheet=" + (L === "STORE" ? "STORE" : L === "CLUSTER" ? "CLUSTER" : "ZONE"),
+        note: (o.per === "TD" ? "TD " + day : "MTD: the 1st of the month to " + day) + ": retail app Karma checklists CM VISIT CHECKLIST DAY 1 / DAY 2, filled by the " +
+              "cluster manager at the store visited (DAY 1, then DAY 2 there the next day); Karma copy daily, so TD = its latest day. Visited = active stores in scope " +
+              "with a DAY 1 or DAY 2 checklist (the store code typed in the checklist); CMS = e-codes that filled one; clusters not visited = clusters in scope " +
+              "with no store visited. DAY 2 DONE % = DAY 1 visits with their DAY 2 (same store, same e-code, within 2 days). Score % = marks given / max marks " +
+              "(DAY 1 out of 131, DAY 2 out of 175)." });
+    });
+  }
+  // 24-Dec-2026 DISCOUNT TABLE: the retail app Karma checklist DISCOUNT TABLE IMPLEMENTATION (copied every 2 hours) by the IST day submitted -
+  // TD = today, MTD = the 1st to today. ASSIGNED = active stores the checklist is assigned to; FILLED = stores with a checklist; NOT FILLED =
+  // assigned stores without one; FILLED % = assigned stores filled / assigned; TEMPORARY / PERMANENT = stores that entered temporary / permanent
+  // discount table numbers. Same figures as the DISCOUNT TABLE report (/discount-table-report, dti.py) for the same dates and active stores.
+  function kDti(o, L, done) {
+    var P = o.per === "TD" ? "TD_" : "MTD_", F = ["A", "C", "F", "NF", "TT", "PT"];
+    var pick = function (s) { var r = {}; F.forEach(function (f) { r[f] = n(s[P + f]) || 0; }); return r; };
+    return storeAgg("/api/v1/retail-ops-dashboard/dti", pick, L).then(function (v) {
+      var t = v.tot, day = v.date ? String(v.date).slice(0, 10) : "";
+      var frm = day ? (o.per === "TD" ? day : day.slice(0, 8) + "01") : "";
+      var fa = function (q) { return (q.A || 0) - (q.NF || 0); };
+      return done({
+        tiles: [["ASSIGNED STORES", t.A || 0, "n"], ["FILLED STORES", t.F || 0, "n"], ["NOT FILLED", t.NF || 0, "n"], ["FILLED %", dv(fa(t), t.A), "p"],
+                ["CHECKLISTS", t.C || 0, "n"], ["TEMPORARY TABLE STORES", t.TT || 0, "n"], ["PERMANENT TABLE STORES", t.PT || 0, "n"]],
+        ach: dv(fa(t), t.A),
+        head: ["ASSIGNED", "FILLED", "NOT FILLED", "FILLED %", "CHECKLISTS", "TEMPORARY", "PERMANENT"],
+        kinds: ["n", "n", "n", "p", "n", "n", "n"],
+        rows: v.rows.map(function (r) { var q = r[1]; return [r[0], [q.A || 0, q.F || 0, q.NF || 0, dv(fa(q), q.A), q.C || 0, q.TT || 0, q.PT || 0]]; })
+          .sort(function (a, b) { return (b[1][2] - a[1][2]) || a[0].localeCompare(b[0], "en", { numeric: true }); }),
+        page: "/discount-table-report" + (frm ? "?frm=" + frm + "&to=" + day : ""),
+        note: (o.per === "TD" ? "TD " + day : "MTD: the 1st of the month to " + day) + ": retail app Karma checklist DISCOUNT TABLE IMPLEMENTATION (copied every 2 hours). " +
+              "ASSIGNED = stores the checklist is assigned to; FILLED = stores with a checklist submitted; NOT FILLED = assigned stores without one; " +
+              "FILLED % = assigned stores filled / assigned. TEMPORARY / PERMANENT = stores that entered temporary / permanent (GND) discount table numbers. Active stores only." });
     });
   }
   // ── 08-Dec-2026 sale cards (RXL, last year = same weekday, 364 days back)
@@ -1884,9 +2055,13 @@
       });
     }
     if (o.k === "mclose" || o.k === "score") return kMonth(o, L, done);
-    if (o.k === "sdress") return kDress(o, L, done);
+    if (o.k === "sdress") return kDressAll(o, L, done);
     if (o.k === "bci") return kBci(o, L, done);
+    if (o.k === "bcit") return kBciType(o, L, done);
     if (o.k === "miss") return kMiss(o, L, done);
+    if (o.k === "missc") return kMissSc(o, L, done);
+    if (o.k === "cmv") return kCmv(o, L, done);
+    if (o.k === "dti") return kDti(o, L, done);
     if (o.k === "cctv_old") {
       if (o.month) return Promise.resolve(done({ pending: "CCTV C-grade month wise: the CCTV report keeps the current month only (weekly grades), so month-on-month counts are not available yet." }));
       return load(cardOf("cctv"), "ZONE").then(function (m) {
@@ -2009,8 +2184,8 @@
   function kvisible(x) {
     if (st.month && !HISTK[kpiOf(x).k]) return false;
     if (kst.kra && x[1] !== kst.kra) return false;
-    if (st.g === "TD" && !/^TD/.test(x[4])) return false;
-    if (st.g === "MTD" && !/^MTD/.test(x[4]) && x[4] !== "TD / MTD") return false;
+    if (st.g === "TD" && !/^TD/.test(x[4]) && x[4] !== "ALL") return false;   // "ALL": a card with no period (STAFF DRESS, 23-Dec-2026)
+    if (st.g === "MTD" && !/^MTD/.test(x[4]) && x[4] !== "TD / MTD" && x[4] !== "ALL") return false;
     if (st.q && (x.slice(1).join(" ") + " OPS KPI").toLowerCase().indexOf(st.q) < 0) return false;
     return true;
   }
@@ -2166,7 +2341,7 @@
   function kbody(r, full, no) {
     var h = "";
     if (r.tiles) h += '<div class="mets' + (full ? " big" : "") + (r.small ? " small" : "") + '">' + r.tiles.map(function (t) {
-      return '<div class="m"><div class="l">' + esc(t[0]) + '</div><div class="x ' + ktone(t[1], t[2]) + '">' + kfmt(t[1], t[2]) + "</div></div>";
+      return '<div class="m"><div class="l" title="' + esc(t[0]) + '">' + esc(t[0]) + '</div><div class="x ' + ktone(t[1], t[2]) + '">' + kfmt(t[1], t[2]) + "</div></div>";
     }).join("") + "</div>";
     if (!r.pending && (r.growth !== undefined || r.ach !== undefined)) {
       h += '<div class="kfoot">' + (r.growth !== undefined ? '<span>Growth <b class="' + ktone(r.growth, "g") + '">' + kfmt(r.growth, "g") + "</b></span>" : "<span></span>") +

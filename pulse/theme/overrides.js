@@ -34,7 +34,19 @@
 //     (saved with PUT /api/v1/admin/reports/<code>/matrix, read back from the library tree's report.matrix).
 (function () {
   "use strict";
-  var SERVER_PAGES = /^\/(analytics|manage|mis|dumps|simulation|gap|report-builder|tcode-master|maker-checker)(\/|$|\?)/;   // MIS and Dump Scheduler pages too (2026-10-17)
+  // 24-Dec-2026 (V65022: "when clicking on PLANOGRAM — NATIONAL MODEL it should open the excel report"): the master's
+  // address goes to its Excel grid page (mis_plng_nat_explorer.py), from the library card, a link, search or a typed URL.
+  var XL_REDIRECT = { "/masters/view/planogram2-nat-model": "/mis/plng-nat-model",
+                      // 28-Dec-2026 V65022: + ST BOM / ST BOM SUMMARY / CO BOM SUMMARY (mis_plng_bom_explorer.py)
+                      // they open as report pages (library path, title, the grid inside), like the NATIONAL MODEL card
+                      "/masters/view/planogram2-st-bom": "/reports/view/planogram2-st-bom-xl",
+                      "/masters/view/planogram2-st-bom-summary": "/reports/view/planogram2-st-bom-summary-xl",
+                      "/masters/view/planogram2-co-bom-summary": "/reports/view/planogram2-co-bom-summary-xl" };
+  function XL_PAGE(href) {
+    try { return XL_REDIRECT[new URL(String(href), location.href).pathname.replace(/\/+$/, "")] || null; } catch (e) { return null; }
+  }
+  if (XL_PAGE(location.pathname)) { location.replace(XL_PAGE(location.pathname)); }
+  var SERVER_PAGES = /^\/(analytics|manage|mis|dumps|simulation|gap|fraud|report-builder|tcode-master|maker-checker)(\/|$|\?)/;   // MIS and Dump Scheduler pages too (2026-10-17)
   var SCHED_TREE = "custom:scheduledreports";
   var HIDDEN_TREES = ["dept:PLATFORM"];
   var hiddenNames = [];
@@ -195,7 +207,12 @@
   // use MDM's row matrix too (one band per sub-folder, its 1_LINER / GAP REPORT side by side) - GAP REPORTS and BGT VS LYSP SALE GAP
   var PLN_BAND = false;   // set while the one top heading of a Planning gap folder is drawn
   var PLN_GAP_ROWS = { "e7094994-7430-4261-9a57-95ce2b695726": 1, "6eac7e7f-4e1f-499e-b917-6b1dc4c4073f": 1,
-                       "5ae29f2d-499f-40c9-816b-f79a091edc19": 1, "1605763e-fee9-48c2-a036-755a0ffc7571": 1 };   // 10-Dec-2026: + BGT VS AUTO / ACTUAL SALE GAP
+                       "5ae29f2d-499f-40c9-816b-f79a091edc19": 1, "1605763e-fee9-48c2-a036-755a0ffc7571": 1,   // 10-Dec-2026: + BGT VS AUTO / ACTUAL SALE GAP
+                       "a4453a65-7035-43a0-9c76-c5eefda1dadb": 1 };   // 24-Dec-2026: + DISPLAY (one heading per sub-folder, see PLN_HEADS)
+  // 24-Dec-2026 (user: "divide it in section wise reports under headings ... put reports acc to headings"): the Planning folders
+  // drawn with one heading per main sub-folder (GAP REPORTS, DISPLAY - deploy/display_section_folders.sql); in DISPLAY the reports
+  // filed in the folder itself (AUTO DISPLAY LIVE PLAN) sit on top without a heading
+  var PLN_HEADS = { "e7094994-7430-4261-9a57-95ce2b695726": 1, "a4453a65-7035-43a0-9c76-c5eefda1dadb": 1 };
   var MATRIX_KEYS = ["report_one", "report_detail", "gap_one", "gap_detail"];
   var MDM_ATR_FOLDERS = ["f3461795-f179-41f7-9928-3803bd2ccf3e",    // MDM > PO RAISING (was GAP REPORT): the folders with the ATR group (14-Dec-2026)
                          "29eb557b-bead-472c-9f7b-83524f35952d",    // MDM > ARTICLE CREATION (16-Dec-2026)
@@ -221,6 +238,8 @@
   // plain column layout.
   var R = "/reports/dynamic/";
   var GAP_PAIRS = [[R + "5fd00900-de12-4ded-bcaf-ee542e6af25b", R + "c7f83058-5390-46b8-9bbb-3ade15209f79"],   // VND-PUR GST INPUT GAP -> 02-VND-PUR-DATE-WISE-INV-WISE-GST-INPUT (COMMERCIAL)
+                   // 28-Dec-2026 (user: "Vendor STO Purchase Gaps ... have this infront of the sto gap report"), COMMERCIAL
+                   [R + "cff1068b-4e59-451a-a547-6decb5ab785e", R + "b68488ea-c347-4f2d-8238-eed9b896ea9b"],   // STO-PUR GST INPUT GAP -> 05-STO-PUR-INV-WISE-GST-INPUT
                    // 23-Dec-2026 (user: "pair the head cashier gap reports too"), Finance > REVENUE: the head cashier gaps beside
                    // the report they are cut from, and each GAPS ONLY copy beside its full report
                    [R + "49193b24-a6f7-407d-a2e0-28785d0e2a73", R + "60e0b879-c57a-41c6-987b-4013d5a7d79e"],   // AMT REC FROM CASHIER NOT POSTED -> 1.1-HEAD CASHIER
@@ -231,7 +250,17 @@
                    [R + "5975aa64-5f1f-4c6a-b83d-d3a310ea74bd", R + "4a38b001-7671-4fdf-8279-d157ed503ff5"],   // CASH SALES NOT POSTED -> 1.2-CASHIER WISE-CASH-RPT
                    [R + "f072b675-780e-4dbe-930d-92d1d820905b", R + "a73d5d6f-0c75-42e1-b0ca-ff6416122bb4"],   // 1.5-ST-WISE-MOP-WISE-RPT - GAPS ONLY -> 1.5
                    [R + "06a53ea8-feb9-4627-8bcd-e2d26474ce08", R + "e58f4eb1-9083-4333-abb2-95d75ed8d4ef"],   // 3.1-AXAPTA VS SAP-SALE-RPT - GAPS ONLY -> 3.1
-                   [R + "9d6425a2-8e50-4870-9bcb-faa917464c83", R + "bd429392-d7f3-40de-92f2-c6670dd1de68"]];  // 3.2-MOP VS SAP-SALE-RPT - GAPS ONLY -> 3.2
+                   [R + "9d6425a2-8e50-4870-9bcb-faa917464c83", R + "bd429392-d7f3-40de-92f2-c6670dd1de68"],   // 3.2-MOP VS SAP-SALE-RPT - GAPS ONLY -> 3.2
+                   // 28-Dec-2026 (user: "have the brs gap report against the brs ..."), Finance > REVENUE: each bank's 4 BRS
+                   // gap reports beside its BANK RECONCILIATION STATEMENT
+                   [R + "6ef0be2c-4ae2-4505-afc1-4fb2aceb5b08", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S1 -> BRS BOM-7601
+                   [R + "5c8c0ccb-219a-40b7-a514-a7a0f849f6af", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S2 -> BRS BOM-7601
+                   [R + "1b7b2f76-8773-490c-9adb-a3837a44e40c", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S3 -> BRS BOM-7601
+                   [R + "3e720e77-18a6-4349-b9a2-7e6ae947c375", R + "e101050e-be65-4981-af4b-4361be288697"],   // BRS BOM-7601 GAP S4 -> BRS BOM-7601
+                   [R + "25c2ac76-8f14-4eb7-9c10-7c8e02b78293", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"],   // BRS PNB-0252 GAP S1 -> BRS PNB-0252
+                   [R + "224253ad-0fef-46fe-9ce1-bbf03bd46d66", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"],   // BRS PNB-0252 GAP S2 -> BRS PNB-0252
+                   [R + "53c7a718-c9cd-44d3-874d-e4e51f46b113", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"],   // BRS PNB-0252 GAP S3 -> BRS PNB-0252
+                   [R + "d04b2a61-c974-4843-b8ed-21fdbdb4d620", R + "d3f33412-8f54-468f-8e6b-2f66c34f376b"]];  // BRS PNB-0252 GAP S4 -> BRS PNB-0252
   // The plain layout as rows when a GAP_PAIRS gap report and its report are both in view: every column keeps its order
   // packed from the top, a paired gap item moves to its report's row (several stack there) and the other items of its
   // column fill the rows whose cell is still empty. Returns per column one list of items per row, or null when no pair
@@ -479,14 +508,15 @@
         var blocks = [], bi = {};
         groups.filter(function (g) { return !g.where; }).concat(groups.filter(function (g) { return g.where; })).forEach(function (g) {
           var m = g.where ? g.where.split(SEP)[0] : "";
-          if (fid !== "e7094994-7430-4261-9a57-95ce2b695726") m = "";   // inside one gap folder: one block, no heading
-          else if (!m) m = blocks.length ? blocks[0].name : "";        // loose reports join the first block, as before
+          if (!PLN_HEADS[fid]) m = "";   // inside one gap folder: one block, no heading
+          else if (!m && fid === "e7094994-7430-4261-9a57-95ce2b695726") m = blocks.length ? blocks[0].name : "";   // GAP REPORTS: loose reports join the first block, as before
           if (!(m in bi)) { bi[m] = blocks.length; blocks.push({ name: m, pc: [[], [], [], []] }); }
           var b = blocks[bi[m]];
           g.cells.forEach(function (l, n) { b.pc[n] = b.pc[n].concat(l); });
         });
         blocks.forEach(function (b) {
-          if (b.name) { PLN_BAND = true; band(b.name, true); PLN_BAND = false; }
+          // 24-Dec-2026 (user, MDM screenshot "i want like this"): DISPLAY's headings are MDM's light "› NAME" bands
+          if (b.name) { PLN_BAND = true; band(b.name, fid !== "a4453a65-7035-43a0-9c76-c5eefda1dadb"); PLN_BAND = false; }
           var nr = Math.max(b.pc[0].length, b.pc[1].length, b.pc[2].length, b.pc[3].length);
           for (var ri = 0; ri < nr; ri++) cellsRow(b.pc.map(function (l) { return l[ri] ? [l[ri]] : []; }), ri > 0);
         });
@@ -1259,7 +1289,7 @@
   // same addresses as pulse-misxl.js embed(): those stay in the report page
   // 15-Dec-2026: + the MRST / MRDC GAP pages (/mis/stk-plan-mrst-gap-*, /mis/stk-plan-mrdc-gap-*, incl. Planning > DISPLAY) -
   // pulse-misxl.js frames them since 14-Dec but they were missing here, so the report page jumped to the MIS workspace
-  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$)|(?:asn|pp)-(?:report|dashboard|summary)(?:[?#]|$)|ppt-(?:report|summary|dashboard)(?:[?#]|$)|vgrt-(?:report|summary|dashboard)(?:[?#]|$)|grt-report(?:[?#]|$)|vmeet-(?:summary|report)(?:[?#]|$))/;   // 16-Dec-2026: + ASN DETAILED REPORT (PO COMT > ASN); 22-Dec-2026: + PRESENTATION (ppt-*), else its report page reloaded without end
+  var EMBEDDED = /^\/mis\/(?:(?:alc|pln|stk-plan)-explorer\?|stk-plan-(?:dc|mrst-gap-\w+|mrdc-gap-\w+)(?:[?#]|$)|hr-gap\?|scm-summary(?:[?#]|$)|(?:asn|pp)-(?:report|dashboard|summary)(?:[?#]|$)|sampling-(?:oneliner|report)(?:[?#]|$)|ppt-(?:report|summary|dashboard)(?:[?#]|$)|vgrt-(?:report|summary|dashboard)(?:[?#]|$)|grt-report(?:[?#]|$)|vmeet-(?:summary|report)(?:[?#]|$)|plng-(?:nat-model|st-bom|st-bom-summary|co-bom-summary)(?:[?#]|$))/;   // 16-Dec-2026: + ASN DETAILED REPORT (PO COMT > ASN); 22-Dec-2026: + PRESENTATION (ppt-*), else its report page reloaded without end   // 24-Dec-2026: + PLANOGRAM — NATIONAL MODEL
   function ownLinkCard() {
     var m = /^\/reports\/view\/([^/?#]+)/.exec(location.pathname);
     if (!m) return;
@@ -1301,6 +1331,8 @@
     var a = e.target.closest ? e.target.closest("a[href]") : null;
     if (!a || a.target === "_blank") return;
     var href = a.getAttribute("href");
+    var xl = href && XL_PAGE(href);   // 24-Dec-2026 V65022: PLANOGRAM — NATIONAL MODEL opens its Excel grid
+    if (xl) { e.preventDefault(); e.stopPropagation(); window.location.assign(xl); return; }
     if (href && SERVER_PAGES.test(href)) {
       e.preventDefault();
       e.stopPropagation();
@@ -1315,6 +1347,8 @@
     history[fn] = function (state, title, url) {
       if (url != null) {
         var path = new URL(String(url), location.href);
+        var xl = path.origin === location.origin && XL_PAGE(path.pathname);
+        if (xl) { window.location.assign(xl); return; }
         if (path.origin === location.origin && SERVER_PAGES.test(path.pathname)) {
           window.location.assign(path.pathname + path.search);
           return;
@@ -1345,7 +1379,10 @@
 //    The grid cells are only marked with data-a360 attributes; the web app's own markup is not changed.
 (function () {
   "use strict";
-  var NEXT = { "mdm-art360-one-liner": "mdm-art360-summary", "mdm-art360-summary": "mdm-art360-detailed" };
+  var NEXT = { "mdm-art360-one-liner": "mdm-art360-summary", "mdm-art360-summary": "mdm-art360-detailed",
+    /* 23-Dec-2026 (user): GAP and ATR the same way */ "mdm-art360-gap-lines": "mdm-art360-summary",
+    "mdm-art360-gap": "mdm-art360-gap-summary", "mdm-art360-gap-summary": "mdm-art360-gap-detailed",
+    "mdm-art360-gap-atr": "mdm-art360-atr-summary", "mdm-art360-atr-summary": "mdm-art360-atr-detailed" };
   var OL = "mdm-art360-one-liner";
   var RX = /^\/masters\/view\/(mdm-art360-[a-z-]+)/;
   var queued = false;
@@ -2227,8 +2264,9 @@
    cells (image URL on Cloudflare R2) show a short "HL" link; click opens the article photo in a new tab.
    Source: C:\Users\anand.singh\fabric_master\fabric_hl_addon.js */
 (function () {
-  var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final)(\/|$)/, queued = false;
-  var FOCUS = /^\/masters\/view\/mdm-focus-(bm|sf|final)(\/|$)/;   // FOCUSED MENU: the photo column is titled just "HL"
+  var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-fabric-article-master-old|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final|mdm-rsa-all|mdm-rsa-all-gap|mdm-rsa-atr-all|mdm-rsa-gm|mdm-rsa-gm-gap|mdm-rsa-gm-atr)(\/|$)/, queued = false;
+  var FOCUS = /^\/masters\/view\/(mdm-focus-(bm|sf|final)|mdm-rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr))(\/|$)/;   // FOCUSED MENU: the photo column is titled just "HL"
+  var VARHL = /^\/masters\/view\/mdm-pog-cmp-art-(stch|vadd|facc)(-old)?(\/|$)/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): HL = photo of the VARIANT article; no variant = generic; a link on fabric-accessory.v2retail.net already points to the picture that exists, so it is kept
   function on() { return RX.test(location.pathname); }
   function css() {
     if (document.getElementById("fhl-css")) return;
@@ -2248,11 +2286,14 @@
       for (var r0 = 0; r0 < hr.length && ix < 0; r0++)
         for (var j0 = 0; j0 < hr[r0].cells.length; j0++)
           if (/photo\s*hl/i.test(hr[r0].cells[j0].textContent || "") || (FOCUS.test(location.pathname) && /^HL\b/.test((hr[r0].cells[j0].textContent || "").trim()))) { ix = j0; break; }
+      var iv = -1, hv = VARHL.test(location.pathname) && hr.length ? hr[hr.length - 1].cells : [];
+      for (var j2 = 0; j2 < hv.length; j2++) if (/^VAR[ _-]*ART/i.test((hv[j2].textContent || "").trim())) iv = j2;
       var rows = tb.tBodies[0] ? tb.tBodies[0].rows : [];
       for (var r = 0; r < rows.length; r++) {
-        var cells = rows[r].cells;
+        var cells = rows[r].cells, va = iv >= 0 && cells[iv] ? (cells[iv].textContent || "").trim() : "";
         for (var j = 0; j < cells.length; j++) {
           var u = j === ix ? (cells[j].textContent || "").trim() : "";
+          if (u && /^\d{10,}$/.test(va) && u.indexOf("//fabric-accessory.") < 0) u = u.replace(/[^\/]+\.jpg$/i, va + ".jpg");
           var ok = /^https?:\/\//i.test(u);
           if (ok) { if (cells[j].getAttribute("data-fhl") !== u) { cells[j].setAttribute("data-fhl", u); cells[j].title = "Open photo"; } }
           else if (cells[j].hasAttribute("data-fhl")) cells[j].removeAttribute("data-fhl");
@@ -2603,11 +2644,7 @@
       meas: {"GAP COUNT (ARTICLE X GAP TYPE)": [], "GAP ARTICLES (ARTICLE COUNT)": [], "TOTAL GAP VALUE (RS PER PC)": [], "BGT VS VDR RS 50-100 (ARTICLE COUNT)": [["GAP_TYPE", "1. BGT VS VDR COST"], ["GAP_BAND", "2. RS 50-100"]], "BGT VS VDR ABOVE RS 100 (ARTICLE COUNT)": [["GAP_TYPE", "1. BGT VS VDR COST"], ["GAP_BAND", "1. ABOVE RS 100"]], "ACT VS VDR RS 50-100 (ARTICLE COUNT)": [["GAP_TYPE", "2. ACT VS VDR COST"], ["GAP_BAND", "2. RS 50-100"]], "ACT VS VDR ABOVE RS 100 (ARTICLE COUNT)": [["GAP_TYPE", "2. ACT VS VDR COST"], ["GAP_BAND", "1. ABOVE RS 100"]], "BGT VS VDR GAP (ARTICLE COUNT)": [["GAP_TYPE", "1. BGT VS VDR COST"]], "ACT VS VDR GAP (ARTICLE COUNT)": [["GAP_TYPE", "2. ACT VS VDR COST"]], "VDR COST HIGHER (GAP COUNT)": [["DIRECTION", "1. VDR HIGHER"]], "TD NEW GAPS (GAP COUNT)": [["IS_TD_FOUND", "Y"]], "MTD NEW GAPS (GAP COUNT)": [["IS_MTD_FOUND", "Y"]]},
       dims: {"GAP TYPE": "GAP_TYPE", "GAP BAND": "GAP_BAND", "DIRECTION": "DIRECTION", "PRIORITY": "PRIORITY", "DIV": "DIV", "SUB-DIV": "SUB_DIV", "FG-MAJ": "FG_MAJ", "VENDOR": "VDR_NM", "SEGMENT": "SEGMENT", "CREATION DATE": "CRTN_DT"},
       ftcol: "-" },
-    { rx: /^\/reports\/dynamic\/3be281c1-4e36-458b-b7af-138bb9b759d9(\/|$)/,
-      base: "/masters/view/mdm-art360-gap-atr?sort=RESOLVED_ON&dir=desc", always: [],
-      meas: {"GAPS RECTIFIED (GAP COUNT)": [], "TD RECTIFIED (GAP COUNT)": [["IS_TD_RES", "Y"]], "MTD RECTIFIED (GAP COUNT)": [["IS_MTD_RES", "Y"]]},
-      dims: {"DATE": "RESOLVED_ON", "GAP TYPE": "GAP_TYPE", "GAP BAND": "BAND_WHEN_FOUND", "DIV": "DIV", "ATR TYPE": "ATR_TYPE"},
-      ftcol: "-" },
+    /* ATR DASHBOARD 3be281c1: section 20 since 23-Dec-2026 (this entry ignored the page picks and the ACT-V2 filter) */
     /* ARTICLE 360 GAP NAV END */
     /* FABRIC ARTICLE GAP (2026-11-18) BEGIN - fabric_master\publish_fabric_gap.py */
     { rx: /^\/reports\/dynamic\/34acfe01-dd3e-477a-89e1-1ee22c1de703(\/|$)/,
@@ -2639,10 +2676,10 @@
       meas: {"TOTAL NOMINATED ARTICLES": [], "FABRIC ARTICLES USED": [], "VENDORS": [], "TD CREATED": [["IS_TD", "Y"]], "LD CREATED": [["IS_LD", "Y"]], "MTD CREATED": [["IS_MTD", "Y"]], "YTD CREATED": [["IS_YTD", "Y"]], "FABRIC IN FABRIC MASTER": [["IS_FAB_IN_MASTER", "Y"]], "FABRIC NOT IN FABRIC MASTER": [["IS_FAB_IN_MASTER", "N"]]},
       dims: {"DIVISION": "DIVISION", "SUB DIVISION": "SUB_DIVISION", "MAJOR CATEGORY": "MAJOR_CATEGORY", "SEGMENT": "SEGMENT_GROUP", "VENDOR NAME": "VENDOR_NAME", "FABRIC MASTER STATUS": "FABRIC_MASTER_STATUS", "MC STATUS": "MC_STATUS", "MONTH": "ART_MONTH", "ARTICLE DATE": "ARTICLE_DATE"},
       ftcol: "-" },
-    { rx: /^\/reports\/dynamic\/e49d53d0-82dd-4e1f-8171-34e60d0246b1(\/|$)/,
+    { rx: /^\/reports\/dynamic\/e49d53d0-82dd-4e1f-8171-34e60d0246b1(\/|$)/,   /* 23-Dec user: gap = NO PO RAISED */
       base: "/masters/view/mdm-nom-art-gap?sort=PRIORITY_RANK&dir=asc", always: [],
-      meas: {"GAP COUNT": [], "GAP ARTICLES (ARTICLE COUNT)": [], "TD CREATED GAP ARTICLES": [["IS_TD", "Y"]], "MTD CREATED GAP ARTICLES": [["IS_MTD", "Y"]], "YTD CREATED GAP ARTICLES": [["IS_YTD", "Y"]], "TD NEW GAPS": [["IS_TD_FOUND", "Y"]], "FABRIC NOT IN FABRIC MASTER": [["GAP_TYPE", "FABRIC NOT IN FABRIC MASTER"]], "FABRIC ARTICLE NO. MISSING": [["GAP_TYPE", "FABRIC ARTICLE NO. MISSING"]], "IN-ACTIVE MC": [["GAP_TYPE", "IN-ACTIVE MC"]], "MC NOT IN ZMC MASTER": [["GAP_TYPE", "MC NOT IN ZMC MASTER"]], "SEGMENT MISSING": [["GAP_TYPE", "SEGMENT MISSING"]], "DESCRIPTION MISSING": [["GAP_TYPE", "DESCRIPTION MISSING"]], "VENDOR MISSING": [["GAP_TYPE", "VENDOR MISSING"]]},
-      dims: {"GAP TYPE": "GAP_TYPE", "DIVISION": "DIVISION", "MAJOR CATEGORY": "MAJOR_CATEGORY", "VENDOR NAME": "VENDOR_NAME", "FABRIC MASTER STATUS": "FABRIC_MASTER_STATUS"},
+      meas: {"NO PO ARTICLES": [], "MENS": [["DIVISION", "MENS"]], "LADIES": [["DIVISION", "LADIES"]], "KIDS": [["DIVISION", "KIDS"]], "TD CREATED": [["IS_TD", "Y"]], "MTD CREATED": [["IS_MTD", "Y"]], "YTD CREATED": [["IS_YTD", "Y"]], "0-7 DAYS": [["AGEING_BUCKET", "0-7 DAYS"]], "8-15 DAYS": [["AGEING_BUCKET", "8-15 DAYS"]], "16-30 DAYS": [["AGEING_BUCKET", "16-30 DAYS"]], "ABOVE 30 DAYS": [["AGEING_BUCKET", "ABOVE 30 DAYS"]]},
+      dims: {"GAP TYPE": "GAP_TYPE", "DIVISION": "DIVISION", "SUB DIVISION": "SUB_DIVISION", "MAJOR CATEGORY": "MAJOR_CATEGORY", "VENDOR NAME": "VENDOR_NAME", "FABRIC VDR NAME": "FABRIC_VENDOR_NAME", "AGEING": "AGEING_BUCKET"},
       ftcol: "-" },
     { rx: /^\/reports\/dynamic\/dc041805-f49d-4099-961a-c08394414faa(\/|$)/,
       base: "/masters/view/mdm-nom-art-gap-atr?sort=RESOLVED_ON&dir=desc", always: [],
@@ -2997,8 +3034,8 @@
    Link clicks open in the same tab, except photos; Ctrl / middle click = new tab. */
 (function () {
   var VERT = /^\/masters\/view\/mdm-app-vert-[a-z-]+(\/|$)/;
-  var A360 = /^\/masters\/view\/mdm-art360-one-liner(\/|$)/;
-  var NOPHOTO = /^\/masters\/view\/(mdm-gm-article-master|mdm-app-var-gap-atr|mdm-fab-art-gap-atr|mdm-nom-art-gap-atr|mdm-app-hh-h-gap-atr|mdm-app-vv-v-gap-atr|mdm-art360-gap-atr|mdm-art360-detailed)(\/|$)/;
+  var A360 = /^\/masters\/view\/mdm-art360-(one-liner|gap|gap-lines|gap-atr)(\/|$)/;   // 23-Dec-2026 (user): GAP + GAP ATR reports = same format and links as the 1_LINER
+  var NOPHOTO = /^\/masters\/view\/(mdm-gm-article-master|mdm-app-var-gap-atr|mdm-fab-art-gap-atr|mdm-nom-art-gap-atr|mdm-app-hh-h-gap-atr|mdm-app-vv-v-gap-atr|mdm-art360-detailed)(\/|$)/;
   var FAB_R2 = "https://pub-6d446c8877b540c49d306be2eedbf3b4.r2.dev/fabric_article/";
   var FG_IMG = "https://articlemaster.v2retail.net/";
   var queued = false;
@@ -3125,9 +3162,12 @@
       apply();
     }).catch(function () { CODES = { "*": 1 }; apply(); }).then(function () { loading = false; });
   }
+  var ART = /^mdm-(focus-(ref|bm|sf|final)|art360-.+|app-.+|nom-art-gap.*|nominated-article|gm-article-master.*|acg-.+|pog-acg-grid.*)$|^bm-grid-(raw|compile|m-.+)$|^bm-product-(app|nt|gm|mkt)$/;   /* ARTICLE MASTER folder (23-Dec user), MJ TO ALL GRID (24-Dec user) */
   function onMaster() {
     var c = codeOf(location.pathname);
+    if (c && ART.test(c) && /^\/masters\/view\/[^/]+\/?$/.test(location.pathname)) return true;
     if (!c || !/^\/masters\/view\/[^/]+\/?$/.test(location.pathname)) return false;
+    if (/^mdm-rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr)$/.test(c)) return true;   /* RNG SEG reports (23-Dec user): GM tab is in no folder */
     if (!CODES) { loadCodes(); return false; }
     return !!(CODES[c] || CODES["*"]);
   }
@@ -3159,6 +3199,8 @@
   function title() { var h = document.querySelector("h1"); if (h && h.textContent.trim()) lastTitle = h.textContent.trim(); return lastTitle; }
   function keep(el) {
     if (el.id && /^(pv-full-|pf-)/.test(el.id) || el.tagName === "SCRIPT" || el.tagName === "STYLE") return true;
+    if (el.classList.contains("mtf") && el.classList.contains("art")) return true;   /* TIME / PRODUCT HIERARCHY bar of the article reports */
+    if (el.classList.contains("rsatab") || el.classList.contains("fnav")) return true;   /* RNG SEG tabs MENS / LADIES / KIDS / GM stay */
     /* table options bar (search / Filter / S M L / Columns) stays (user 24-Nov) */
     if (el.classList.contains("toolbar") && el.querySelector('input[type="search"], [aria-label="Row density"]')) return true;
     /* never hide pop-ups: filter / columns panels, dialogs, drawers */
@@ -3245,6 +3287,53 @@
     "mdm-app-art-gap": P("ARTICLE_DATE", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY"),
     "mdm-app-art-gap-action": P("RESOLVED_ON", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY")
   };
+  /* ARTICLE MASTER folder (2026-12-23, user): TIME HIERARCHY (LD / LAST 7 DAYS / MTD / YTD / LAST 2 YEAR on the article creation date, up to
+     yesterday; YTD from 01-Apr) + PRODUCT HIERARCHY on every article report. No creation date in the master = PRODUCT HIERARCHY only.
+     FOCUSED MENU BM / SF / FINAL have no article creation date: ADDED_ON (date added on the buying portal). */
+  var PERA = [["LD", "LD"], ["LAST 7 DAYS", "LAST 7 DAYS"], ["MTD", "MTD"], ["YTD", "YTD"], ["LAST 2 YEAR", "LAST 2 YEAR"], ["9. ALL", "ALL"]];
+  function A(codes, dt, d, s, m, only) {
+    codes.split(" ").forEach(function (c) {
+      M[c] = { art: true, dt: dt, only: only || null, h: [[d, "DIV"], [s, "SUB-DIV"], [m, "MAJ CAT"]].filter(function (x) { return x[0]; }) };
+    });
+  }
+  A("mdm-rsa-all mdm-rsa-all-gap mdm-rsa-atr-all mdm-rsa-gm mdm-rsa-gm-gap mdm-rsa-gm-atr", "ART_CRTN_DT", "DIV", "SUB_DIV", "MAJ_CAT");
+  A("mdm-acg-atr mdm-acg-grid mdm-acg-grid-atr mdm-acg-mrp-seg mdm-acg-mrp-seg-atr", "ART_CRTN_DT", "DIV", "SUB_DIV", "FG_MAJ_CAT");
+  A("mdm-app-hh-h-gap mdm-app-hh-h-gap-atr mdm-app-vv-v-gap mdm-app-vv-v-gap-atr mdm-app-hh-h-summary mdm-app-vv-v-summary", null, "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY");
+  A("mdm-art360-gap-lines", "CRTN_DT", "DIV", "SUB_DIV", "FG_MAJ");   // the lines a figure of the ART 360 GAP 1_LINER opens
+  M["mdm-art360-gap-lines"].tp = "TIME_PERIOD";   // holds every line once per TIME_PERIOD of that 1_LINER: a pick here must stay inside one of them
+  A("mdm-acg-gap mdm-pog-acg-grid mdm-pog-acg-grid-all mdm-pog-acg-grid-atr", "ART_CRTN_DT", "DIV", "SUB_DIV", "FG_MAJ_CAT");
+  A("mdm-art360-one-liner mdm-art360-summary mdm-art360-detailed mdm-art360-gap mdm-art360-gap-summary mdm-art360-gap-detailed mdm-art360-gap-atr " +
+    "mdm-art360-atr-summary mdm-art360-atr-detailed", "CRTN_DT", "DIV", "SUB_DIV", "FG_MAJ");
+  A("mdm-gm-article-master mdm-gm-article-master-new mdm-app-article-master mdm-app-art-archive mdm-app-art-archive-gap mdm-app-gencolor-master " +
+    "mdm-app-variant-master mdm-app-var-gap mdm-app-hh-h mdm-app-vv-v mdm-nominated-article mdm-nom-art-gap", "ARTICLE_DATE", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY");
+  A("mdm-nom-art-gap-atr", "ARTICLE_DATE", "DIVISION", null, "MAJOR_CATEGORY");
+  A("mdm-app-art-archive-atr mdm-app-var-gap-atr", null, "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY");
+  A("mdm-focus-bm mdm-focus-sf mdm-focus-final", "ADDED_ON", "DIV", "SUB_DIV", "MAJ_CAT");
+  A("mdm-focus-ref", null, "DIV", "SUB_DIV", "MAJ_CAT");
+  // MJ TO ALL GRID (2026-12-24, user): every grid master + COMPILE MJ GRID; no article date in them = PRODUCT HIERARCHY only
+  A("bm-grid-m-zip-type bm-grid-m-zip-col bm-grid-m-yarn bm-grid-m-width bm-grid-m-weave-02 bm-grid-m-weave-01 bm-grid-m-wash " +
+    "bm-grid-m-sleeve-fold bm-grid-m-sleeves-main-style bm-grid-m-print-type bm-grid-m-print-style bm-grid-m-print-placement " +
+    "bm-grid-m-pocket bm-grid-m-patch-style bm-grid-m-placket bm-grid-m-patche-type bm-grid-m-ounz bm-grid-m-no-of-pocket " +
+    "bm-grid-m-neck-type bm-grid-m-lycra bm-grid-m-length bm-grid-m-imp-atbt bm-grid-m-htrf-type bm-grid-m-htrf-style bm-grid-m-gsm " +
+    "bm-grid-m-fit bm-grid-m-finish bm-grid-m-fab-main-mvgr-2 bm-grid-m-fab-main-mvgr-1 bm-grid-m-fab-div bm-grid-m-extra-pocket " +
+    "bm-grid-m-emb-type bm-grid-m-emb-placement bm-grid-m-embroidery-style bm-grid-m-dc-style bm-grid-m-dc-shape bm-grid-m-count " +
+    "bm-grid-m-construction bm-grid-m-composition bm-grid-m-collar-type bm-grid-m-btn-type bm-grid-m-btn-clr bm-grid-m-collar-style " +
+    "bm-grid-m-btm-fold bm-grid-m-neck-style bm-grid-m-blt-type bm-grid-m-body-style bm-grid-m-age-group bm-grid-m-blt-style " +
+    "bm-grid-compile", null, "DIVISION", "SUB_DIVISION", "MAJCAT");
+  A("bm-grid-raw", null, "DIVISION", "SUB_DIVISION", "FG_MAJ_CAT");
+  A("bm-product-app bm-product-nt bm-product-gm bm-product-mkt", null, "DIV", "SUB_DIV", "MAJ_CAT_NM");   // LOB TO MJ folders (24-Dec user)
+  ["MENS", "LADIES", "KIDS"].forEach(function (d) {
+    var k = d.toLowerCase();
+    A("mdm-app-vert-" + k + " mdm-app-vert-gap-" + k, "ART_CRTN_DT", "DIVISION", "SUB_DIVISION", "FG_MAJ_CAT", d);
+    A("mdm-app-vert-atr-" + k, null, "DIVISION", null, "FG_MAJ_CAT", d);
+  });
+  // the division the open tab (or the report itself) stands for: only its SUB-DIV / MAJ CAT can be picked, Clear keeps it
+  function gridM() { return /^bm-grid-/.test(mcode() || ""); }   // MJ TO ALL GRID masters: MENS / LADIES / KIDS = DIVISION, GM = SEG (section 21)
+  function only(cfg) {
+    /* + APP ARTICLE MASTER (24-Dec user): MENS / LADIES / KIDS tabs */ if (gridM() || mcode() === "mdm-app-article-master") { var gd = hval("DIVISION"); return /^(MENS|LADIES|KIDS)$/.test(gd) && gd || null; }
+    return cfg.only || (/^(mdm-rsa-(all|all-gap|atr-all)|bm-product-app)$/.test(mcode() || "") ? hval("DIV") : "") || null;
+  }
+  function PL(cfg) { return cfg.art ? PERA : PER; }
   var BI = {
     "d41d3eb3-dfb5-413e-809c-1f435b10a67a": "mdm-pog-margin-high",
     "41db8161-1ef2-49ad-a310-b78f9946d1ea": "mdm-pog-margin-low",
@@ -3272,8 +3361,13 @@
   function addM(d, m) { var x = new Date(d.getFullYear(), d.getMonth() + m, 1), last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(d.getDate(), last)); return x; }
   // same windows as the Snowflake views V_MDM_POG_<KEY>_T
   function range(p, month) {
-    var t = ist(), f;
+    var t = ist(), f, y = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1);
     switch (p) {
+      case "LD": return [ymd(y), ymd(y)];
+      case "LAST 7 DAYS": return [ymd(new Date(y.getFullYear(), y.getMonth(), y.getDate() - 6)), ymd(y)];
+      case "MTD": return [ymd(new Date(y.getFullYear(), y.getMonth(), 1)), ymd(y)];
+      case "YTD": return [ymd(new Date(y.getMonth() < 3 ? y.getFullYear() - 1 : y.getFullYear(), 3, 1)), ymd(y)];
+      case "LAST 2 YEAR": f = addM(y, -24); f.setDate(f.getDate() + 1); return [ymd(f), ymd(y)];
       case "1. TD": f = t; break;
       case "2. MTD": f = new Date(t.getFullYear(), t.getMonth(), 1); break;
       case "3. LAST 1 WEEK": f = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 6); break;
@@ -3309,14 +3403,23 @@
       ".mtf .lstt label{display:flex;gap:6px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:12.5px}.mtf .lstt label:hover{background:#eff6ff}" +
       ".mtf .lst label:hover{background:#eff6ff}.mtf .ft{display:flex;justify-content:space-between;margin-top:6px}" +
       ".mtf .ft button{border:1px solid var(--border,#cbd5e1);border-radius:6px;padding:2px 10px;background:transparent;cursor:pointer;font:inherit;color:inherit}.mtf .ft button.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}" +
-      ".mtf .muted{color:var(--text-2,#64748b);font-size:11px}.mtf .clr{border:0;background:transparent;color:#1d4ed8;cursor:pointer;font:inherit;text-decoration:underline}";
+      ".mtf .muted{color:var(--text-2,#64748b);font-size:11px}.mtf .clr{border:0;background:transparent;color:#1d4ed8;cursor:pointer;font:inherit;text-decoration:underline}" +
+      ".mtf .fv{margin-left:auto;padding:5px 12px;border-radius:8px;border:1px solid var(--brand);background:var(--surface,#fff);color:var(--brand);font:600 12px/1.2 inherit;cursor:pointer}.mtf .fv:hover{background:var(--brand);color:#fff}" +
+      "body:not(.pv-full):has(.mtf.art .fv) #pv-full-btn{display:none !important}body.pv-full .mtf .fv,.rsatab .mtf .fv{display:none}" +
+      "body.pv-full .mtf.art:not(.intab){margin:44px 6px 6px !important}body.pv-full .mtf.art ~ .pv-full-tools{margin-top:6px !important}" +
+      "body.pv-full .mtf.art ~ .card .pv-full-scroll{height:calc(100vh - 200px) !important;max-height:calc(100vh - 200px) !important}" +
+      ".mtf.art .dbtn{background:#dcfce7;border-color:#86efac;color:#14532d}.mtf.art .dbtn .muted{color:#166534}.mtf.art .dbtn:hover,.mtf.art .dbtn.on{background:#bbf7d0}.mtf.art .dbtn.on{border-color:#16a34a;box-shadow:0 0 0 1px #16a34a}" +
+      ".mtf.intab{flex:1;border:0;background:transparent;padding:0;margin:0 0 5px 10px}" +
+      "body.pv-full .fnav{margin:44px 6px 6px !important}body.pv-full .fnav ~ .pv-full-tools{margin-top:6px !important}" +
+      "body.pv-full .fnav ~ .card .pv-full-scroll{height:calc(100vh - 196px) !important;max-height:calc(100vh - 196px) !important}";
     document.head.appendChild(st);
   }
 
   /* ---------------- a) detailed report (master grid) ---------------- */
   function urlF() { try { var f = new URLSearchParams(location.search).get("f"); return f ? JSON.parse(f) : []; } catch (e) { return []; } }
   function go(fl) {
-    var u = new URL(location.href);
+    var u = new URL(location.href), tp = (M[mcode()] || {}).tp;
+    if (tp && !fl.some(function (x) { return x.col === tp; })) fl = fl.concat([{ col: tp, op: "eq", value: "9. ALL" }]);
     if (fl.length) u.searchParams.set("f", JSON.stringify(fl)); else u.searchParams.delete("f");
     u.searchParams.delete("page");
     history.pushState(null, "", u.pathname + u.search);
@@ -3325,11 +3428,24 @@
   function activeP(cfg) {
     var fl = urlF().filter(function (x) { return x.col === cfg.dt; });
     if (!fl.length) return "9. ALL";
+    if (cfg.art) {   // links of the 1_LINERs write the same period in other ways (eq, or up to today)
+      var lo = "", hi = "", odd = false, td = ymd(ist());
+      fl.forEach(function (x) { var v = String(x.value).slice(0, 10); if (x.op === "eq") lo = hi = v; else if (x.op === "gte") lo = v; else if (x.op === "lte") hi = v; else odd = true; });
+      for (var j = 0; j < PERA.length - 1 && !odd; j++) { var w = range(PERA[j][0]); if (w[0] === lo && (w[1] === hi || (j > 1 && hi === td))) return PERA[j][0]; }
+      return null;
+    }
     var k = JSON.stringify(fl);
     for (var i = 0; i < PER.length - 1; i++) if (JSON.stringify(dateFilters(cfg, PER[i][0])) === k) return PER[i][0];
     return null;
   }
-  function hval(col) { var x = urlF().filter(function (f) { return f.col === col && f.op === "eq"; }); return x.length ? String(x[0].value) : ""; }
+  function hval(col) {
+    var x = urlF().filter(function (f) { return f.col === col && (f.op === "eq" || (f.op === "in" && Array.isArray(f.value) && f.value.length === 1)); });
+    return x.length ? String(Array.isArray(x[0].value) ? x[0].value[0] : x[0].value) : "";
+  }
+  function hlabel(col) {   // article reports: also a filter this bar cannot pick (several values, contains ...)
+    var v = hval(col), x = v ? [] : urlF().filter(function (f) { return f.col === col; });
+    return v || (x.length ? (Array.isArray(x[0].value) ? x[0].value.length + " PICKED" : "OWN FILTER") : "");
+  }
   function loadVals(code, col) {
     var k = code + "|" + col;
     if (vals[k]) return vals[k] === "…" ? null : vals[k];
@@ -3368,14 +3484,16 @@
     while (prev && prev !== old && prev.classList && prev.classList.contains("mgb")) { anchor = prev; prev = anchor.previousElementSibling; }
     if (!old) {
       old = document.createElement("div"); old.className = "mtf grid";
+      old.addEventListener("click", function (e) { if (e.target.closest("[data-full]")) { var x = document.getElementById("pv-full-btn"); if (x) x.click(); } });
       old.addEventListener("click", function (e) {
         var c = M[mcode()], t = e.target.closest("[data-open],[data-p],[data-lv],[data-v],[data-clr],[data-clv],[data-done]");
         if (!c || !t) return;
-        if (t.hasAttribute("data-open")) { UI.open = UI.open === t.getAttribute("data-open") ? null : t.getAttribute("data-open"); UI.q = ""; paint(); return; }
+        if (t.hasAttribute("data-open")) { UI.open = UI.open === t.getAttribute("data-open") ? null : t.getAttribute("data-open"); UI.q = ""; if (UI.open === "h") UI.lv = only(c) ? 1 : 0; paint(); return; }
         if (t.hasAttribute("data-done")) { UI.open = null; paint(); return; }
         if (t.hasAttribute("data-lv")) { UI.lv = +t.getAttribute("data-lv"); UI.q = ""; paint(); return; }
-        if (t.hasAttribute("data-clr")) { UI.open = null; go(urlF().filter(function (x) { return x.col !== c.dt && !c.h.some(function (h) { return h[0] === x.col; }); })); return; }
+        if (t.hasAttribute("data-clr")) { UI.open = null; paint(); go(urlF().filter(function (x) { return x.col !== c.dt && !c.h.some(function (h, i) { return h[0] === x.col && !(i === 0 && only(c)); }); })); return; }
         if (t.hasAttribute("data-p")) { e.preventDefault(); UI.open = null; go(dateFilters(c, t.getAttribute("data-p")).concat(urlF().filter(function (x) { return x.col !== c.dt; }))); return; }
+        if (UI.lv === 0 && only(c) && (t.hasAttribute("data-clv") || t.hasAttribute("data-v"))) { e.preventDefault(); UI.lv = 1; UI.q = ""; paint(); return; }
         if (t.hasAttribute("data-clv")) { var cc = c.h[UI.lv][0]; go(urlF().filter(function (x) { return x.col !== cc; })); return; }
         if (t.hasAttribute("data-v")) {
           e.preventDefault();
@@ -3387,10 +3505,19 @@
         }
       });
       old.addEventListener("input", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-q")) { UI.q = e.target.value; clearTimeout(qT); qT = setTimeout(paintList, 250); } });
-      document.addEventListener("mousedown", function (e) { if (UI.open && !(e.target.closest && e.target.closest(".mtf.grid"))) { UI.open = null; paint(); } });
+      if (!UI.bound) document.addEventListener("mousedown", function (e) { if (UI.open && !(e.target.closest && e.target.closest(".mtf.grid"))) { UI.open = null; paint(); } });
+      UI.bound = true;
     }
+    old.classList.toggle("art", !!cfg.art);
+    var tl = cfg.art && document.querySelector('main [role="tablist"]');
+    // article reports (user 23-Dec): in the row of the report's own tabs, beside the last tab; no such tabs = above Data / Columns / About
+    var row = cfg.art && document.querySelector("main .rsatab, main .fnav");
+    if (!row && /^(mdm-(rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr)|focus-ref|app-article-master)|bm-product-app|bm-grid-.+)$/.test(code) && tl) return;   // the tab row is on its way
+    if (row) { parent = row; anchor = row.querySelector(":scope > button"); }
+    else if (tl) { anchor = tl; parent = tl.parentNode; }
+    old.classList.toggle("intab", !!row);
     if (!(old.parentNode === parent && old.nextSibling === anchor)) parent.insertBefore(old, anchor);
-    var key = location.search + "|" + (UI.open || "");
+    var key = code + "|" + location.search + "|" + (UI.open || "");
     if (old.getAttribute("data-k") === key) return;
     old.setAttribute("data-k", key);
     paint();
@@ -3399,10 +3526,14 @@
   var UI = { open: null, lv: 0, q: "" };
   // PRODUCT HIERARCHY lists come from the product master bm-product (DIV / SUB_DIV / MAJ_CAT_NM), not the slow gap views
   var PM = "bm-product", PMC = ["DIV", "SUB_DIV", "MAJ_CAT_NM"];
+  function pmc(h) { return PMC[["DIV", "SUB-DIV", "MAJ CAT"].indexOf(h[1])]; }
   function hierVals(cfg, lv, q) {
-    var par = [];
-    for (var i = 0; i < lv; i++) { var v = hval(cfg.h[i][0]); if (v) par.push({ col: PMC[i], op: "eq", value: v }); }
-    var k = "pm|" + lv + "|" + JSON.stringify(par) + "|" + (par.length ? "" : q);
+    var par = [], col = pmc(cfg.h[lv]), own = cfg.art ? mcode() : null;
+    if (only(cfg) && lv === 0) return [only(cfg)];
+    for (var i = 0; i < lv; i++) { var v = hval(cfg.h[i][0]) || (i === 0 && only(cfg)) || ""; if (v) par.push({ col: pmc(cfg.h[i]), op: "eq", value: v }); }
+    // article reports: without a parent pick the list is the report's own values
+    var seg = gridM() && hval("SEG") ? "&filters=" + encodeURIComponent(JSON.stringify([{ col: "SEG", op: "eq", value: hval("SEG") }])) : "";   // GM tab: GM values only
+    var k = (own && !par.length ? own + seg : "pm") + "|" + col + "|" + JSON.stringify(par) + "|" + (par.length ? "" : q);
     if (vals[k]) return vals[k] === "…" ? null : vals[k];
     vals[k] = "…";
     var fin = function (arr) { vals[k] = arr.filter(function (x) { return x != null && x !== ""; }).map(String).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(); paintList(); };
@@ -3412,13 +3543,13 @@
         fetch("/api/v1/masters/" + PM + "/rows?size=100&page=" + pg + "&filters=" + encodeURIComponent(JSON.stringify(par)), { credentials: "same-origin" })
           .then(function (r) { return r.json(); })
           .then(function (j) {
-            (j.data || []).forEach(function (r) { all.push(r[PMC[lv]]); });
+            (j.data || []).forEach(function (r) { all.push(r[col]); });
             var m = j.meta || {};
             if (m.pages && pg < m.pages && pg < 40) next(pg + 1); else fin(all);
           }).catch(function () { fin(all); });
       })(1);
     } else {
-      fetch("/api/v1/masters/" + PM + "/values?column=" + PMC[lv] + (q ? "&q=" + encodeURIComponent(q) : ""), { credentials: "same-origin" })
+      fetch("/api/v1/masters/" + (own || PM) + "/values?column=" + (own ? cfg.h[lv][0] : col) + seg + (q ? "&q=" + encodeURIComponent(q) : ""), { credentials: "same-origin" })
         .then(function (r) { return r.json(); })
         .then(function (j) { fin((j.data || []).map(function (x) { return x && typeof x === "object" ? x.value : x; })); })
         .catch(function () { fin([]); });
@@ -3429,7 +3560,7 @@
   function paintList() {
     var el = document.querySelector(".mtf.grid .lst"), code = mcode(), c = code && M[code];
     if (!el || !c || UI.open !== "h") return;
-    var col = c.h[UI.lv][0], v = hierVals(c, UI.lv, UI.q.trim()), cur = hval(col), q = UI.q.trim().toLowerCase(), o = [];
+    var col = c.h[UI.lv][0], v = hierVals(c, UI.lv, UI.q.trim()), cur = hval(col) || (UI.lv === 0 && only(c)) || "", q = UI.q.trim().toLowerCase(), o = [];
     if (!v) o.push('<div class="muted" style="padding:6px">Loading values ...</div>');
     else v.filter(function (s) { return !q || s.toLowerCase().indexOf(q) >= 0; }).forEach(function (s) {
       o.push('<label data-v="' + esc(s) + '"><input type="radio"' + (s === cur ? " checked" : "") + ">" + esc(s) + "</label>");
@@ -3440,18 +3571,20 @@
   function paint() {
     var el = document.querySelector(".mtf.grid"), code = mcode(), cfg = code && M[code];
     if (!el || !cfg) return;
-    var ap = activeP(cfg), apl = ap ? PER.filter(function (p) { return p[0] === ap; })[0][1] : "OWN DATE FILTER";
-    var hs = cfg.h.map(function (h) { return hval(h[0]); }).filter(Boolean), h = [];
-    h.push('<div class="dd"><button type="button" class="dbtn' + (ap !== "9. ALL" ? " on" : "") + '" data-open="t"><span class="muted">TIME PERIOD:</span><b>' + esc(apl) + "</b> &#9662;</button>");
+    var ap = cfg.dt ? activeP(cfg) : "9. ALL", apl = ap ? PL(cfg).filter(function (p) { return p[0] === ap; })[0][1] : "OWN DATE FILTER";
+    var hs = cfg.h.map(function (h) { return cfg.art ? hlabel(h[0]) : hval(h[0]); }).filter(Boolean), h = [];
+    if (cfg.dt) {
+    h.push('<div class="dd"><button type="button" class="dbtn' + (ap !== "9. ALL" ? " on" : "") + '" data-open="t"><span class="muted">' + (cfg.art ? "TIME HIERARCHY" : "TIME PERIOD") + ':</span><b>' + esc(apl) + "</b> &#9662;</button>");
     if (UI.open === "t") {
       h.push('<div class="pop"><div class="ls" style="width:220px"><div class="lstt">');
-      PER.forEach(function (p) {
+      PL(cfg).forEach(function (p) {
         var r = range(p[0], cfg.month);
         h.push('<label class="pl" data-p="' + esc(p[0]) + '" title="' + esc(r ? cfg.dt + " " + r[0] + (r[1] ? " to " + r[1] : " onwards") : "No date filter") + '"><input type="radio"' + (ap === p[0] ? " checked" : "") + "> " + esc(p[1]) + "</label>");
       });
       h.push("</div></div></div>");
     }
     h.push("</div>");
+    }
     h.push('<div class="dd"><button type="button" class="dbtn' + (hs.length ? " on" : "") + '" data-open="h"><span class="muted">PRODUCT HIERARCHY:</span><b>' + esc(hs.length ? hs.join(" / ") : "ALL") + "</b> &#9662;</button>");
     if (UI.open === "h") {
       h.push('<div class="pop"><div class="lv"><span class="muted" style="padding:0 8px">LEVELS</span>');
@@ -3461,6 +3594,7 @@
     }
     h.push("</div>");
     h.push('<button type="button" class="clr" data-clr="1">Clear</button>');
+    if (cfg.art && !document.querySelector(".rsatab")) h.push('<button type="button" class="fv" data-full="1" title="Show only the table on the full page. EXIT FULL VIEW or Esc brings this view back.">&#x26F6; FULL VIEW</button>');
     if (cfg.month) h.push('<span class="muted">vendor x month report: period = PO months in the window</span>');
     var fo = document.activeElement && document.activeElement.hasAttribute && document.activeElement.hasAttribute("data-q");
     el.innerHTML = h.join("");
@@ -3568,6 +3702,8 @@
       return url.pathname + url.search;
     } catch (e) { return u; }
   };
+
+  window.__mdmArtTime = { periods: PERA, range: range, dt: function (c) { return M[c] && M[c].art ? M[c].dt : null; } };   /* section 22 */
 
   function mcode() { var m = RXM.exec(location.pathname); return m && M[m[1]] ? m[1] : null; }
   function tick() {
@@ -3702,6 +3838,7 @@
 // replaced (the web app's own row is hidden, not removed) by the library folder that holds the report:
 // "Reports > <department> > <folder> > ...", each part a link to that folder (/reports?tree=..&folder=..), from
 // GET /api/v1/reports/placements?url=/reports/dynamic/<id>. A report filed in no library folder keeps the web app's row.
+// 29-Dec-2026: ?folder=<id> (the links of HR MASTER, hrmaster.py) = the folder it was opened from, when the report is filed in several.
 (function () {
   "use strict";
   var cache = {}, queued = false;
@@ -3712,7 +3849,7 @@
     fetch("/api/v1/reports/placements?url=" + encodeURIComponent("/reports/dynamic/" + id),
           { credentials: "same-origin", headers: { Accept: "application/json" } })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (res) { cache[id] = (res && res.data && res.data[0]) || false; schedule(); })
+      .then(function (res) { cache[id] = (res && res.data && res.data.length && res.data) || false; schedule(); })
       .catch(function () { cache[id] = false; });
   }
   function folderUrl(tree, fid) { return "/reports?tree=" + encodeURIComponent(tree) + (fid ? "&folder=" + encodeURIComponent(fid) : ""); }
@@ -3740,15 +3877,16 @@
     var old = document.querySelectorAll(".pulse-dyn-crumbs");
     if (!id) { for (var i = 0; i < old.length; i++) old[i].remove(); return; }
     load(id);
-    var p = cache[id];
+    var from = new URLSearchParams(location.search).get("folder"), all = cache[id];
+    var p = all && (all.filter(function (x) { return x.folder_id === from; })[0] || all[0]);
     var dyn = document.querySelector('main a[href="/reports?section=dynamic"]');
     var row = dyn && dyn.parentElement;
     if (!p || !row) return;
     var mine = row.previousElementSibling;
-    if (mine && mine.classList.contains("pulse-dyn-crumbs") && mine.getAttribute("data-rid") === id && row.hasAttribute("data-pulse-dyn-hidden")) return;
+    if (mine && mine.classList.contains("pulse-dyn-crumbs") && mine.getAttribute("data-rid") === id + (p.folder_id || "") && row.hasAttribute("data-pulse-dyn-hidden")) return;
     for (var j = 0; j < old.length; j++) old[j].remove();
     var nav = build(p);
-    nav.setAttribute("data-rid", id);
+    nav.setAttribute("data-rid", id + (p.folder_id || ""));
     row.setAttribute("data-pulse-dyn-hidden", "");
     row.parentElement.insertBefore(nav, row);
   }
@@ -3891,6 +4029,7 @@
     if (!tl || (tab && tab !== "data")) { if (old) old.remove(); return; }
     var sig = location.pathname + location.search;
     if (old && old.getAttribute("data-sig") === sig && old.previousElementSibling === tl) return;
+    var mtf = old && old.querySelector(".mtf");   // TIME / PRODUCT HIERARCHY (section 16) moves into the new row
     if (old) old.remove();
     var d = document.createElement("div"), cur = level();
     d.className = "fnav"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", "REF level");
@@ -3901,6 +4040,7 @@
       if (cur === v) a.setAttribute("aria-current", "true");
       d.appendChild(a);
     });
+    if (mtf) d.appendChild(mtf);
     tl.parentNode.insertBefore(d, tl.nextSibling);
   }
   function heads(tb) {
@@ -4258,8 +4398,7 @@
    Layout, figures and pop-ups are unchanged; a figure now opens its detailed report, filtered to exactly the lines it counts
    (row + column + the page's DIV / SUB-DIV / MAJ CAT / TIME PERIOD picks):
    - rows 1-4 (GRID, RANGE SEG, ART 360) -> ARTICLE CREATION GAP REPORT (mdm-acg-gap)
-   - row 5 (NOMINATED): BAL figures -> NOMINATED ARTICLE GAP REPORT (open gaps), CLOSED figures -> NOMINATED ARTICLE GAP ATR.
-     Its other figures mix open + closed lines, which no single report holds, so they keep the row pop-up; so do SUB-DIV / MAJ CAT picks.
+   - row 5 (NOMINATED): keeps the row pop-up; so do SUB-DIV / MAJ CAT picks.
    COMPL %, zero figures and the text columns keep the row pop-up as well. Ctrl / middle click = new tab.
    SUB-DIV WISE tab (same day, user: "also want navigation on sub-div level"): one figure adds up several gaps, so the click first asks the
    dataset which gaps are behind it. All in one report -> that report opens; in more (nominated lines, open / closed) -> a small chooser lists
@@ -4267,8 +4406,7 @@
 (function () {
   "use strict";
   var RID = "05783bdc-ed5d-415b-9b93-c1064730ba25", DS = "mdm_acg_central";
-  var ACG = "/masters/view/mdm-acg-gap?sort=ART_CRTN_DT&dir=desc", NOM = "/masters/view/mdm-nom-art-gap?sort=ARTICLE_DATE&dir=desc",
-      NOM_ATR = "/masters/view/mdm-nom-art-gap-atr?sort=RESOLVED_ON&dir=desc", BASE = "2026-12-17";   // nominated opening date (V_ACG_CENTRAL_T)
+  var ACG = "/masters/view/mdm-acg-gap?sort=ART_CRTN_DT&dir=desc", NOM = "/masters/view/mdm-nominated-article?sort=ARTICLE_DATE&dir=desc";
   var KEYS = { "1": ["GRID"], "2": ["RSEG_GT", "RSEG_LT", "RSEG_NA"], "3": ["A360_LT_0_20", "A360_LT_21_50", "A360_LT_50"], "4": ["A360_GT_50"] };
   var OLD = ["GAP_TYPE", "in", ["OPENING (09-DEC-26)", "OPENING (17-DEC-26)"]], NEW = ["GAP_TYPE", "in", ["NEW", "REOPENED"]];
   var OPEN = ["ATR_STATUS", "eq", "OPEN"], CLOSED = ["ATR_STATUS", "eq", "CLOSED"];
@@ -4277,12 +4415,9 @@
     "TTL GAP LINE ITEM": [], "OPENING GAP LINE ITEM": [OLD], "OPENING CLOSED": [OLD, CLOSED], "OPENING BAL": [OLD, OPEN],
     "NEW": [NEW], "NEW CLOSED": [NEW, CLOSED], "NEW BAL": [NEW, OPEN]
   };
-  var NOM_GAP = [["GAP_TYPE", "eq", "FABRIC NOT IN FABRIC MASTER"], ["GAP_DETAIL", "contains", "MIX FABRIC"]];
-  var NOM_RES = [["GAP_TYPE", "eq", "FABRIC NOT IN FABRIC MASTER"], ["GAP_DETAIL_WHEN_FOUND", "contains", "MIX FABRIC"], ["RESOLVED_ON", "gte", BASE]];
-  var NOM_COLS = {
-    "OPENING BAL": [NOM, NOM_GAP.concat([["GAP_FOUND_ON", "lte", BASE]])], "NEW BAL": [NOM, NOM_GAP.concat([["GAP_FOUND_ON", "gt", BASE]])],
-    "OPENING CLOSED": [NOM_ATR, NOM_RES.concat([["GAP_FOUND_ON", "lte", BASE]])], "NEW CLOSED": [NOM_ATR, NOM_RES.concat([["GAP_FOUND_ON", "gt", BASE]])]
-  };
+  // 23-Dec (user): the NOMINATED GAP / ATR reports hold only NO PO RAISED. The MIX FAB VDR lines are therefore not in them: row 5 keeps its pop-up of lines,
+  // the SUB-DIV tab opens the NOMINATED ARTICLE REPORT on the article numbers.
+  var NOM_COLS = {};
   var picked = [], queued = false;
   function on() { return location.pathname.replace(/\/$/, "") === "/reports/dynamic/" + RID; }
   // the page's own filters = those of the main table's last query
@@ -4425,18 +4560,9 @@
       });
       var out = n ? [{ name: "ARTICLE CREATION GAP REPORT", note: names.sort().join(", "), n: n, url: href(ACG, [["GAP_KEY", "in", keys]].concat(COLS[head], where(place(c.flt), false))) }] : [];
       if (!open && !closed) return out;
-      var w = where(place(c.flt), true), x, y;
-      if (w) {
-        if (/^OPENING/.test(head)) w.push(["GAP_FOUND_ON", "lte", BASE]); else if (/^NEW/.test(head)) w.push(["GAP_FOUND_ON", "gt", BASE]);
-        else if (COLS[head].length) w = w.concat(where([{ dim: "div", values: [head] }], true));
-        x = y = w;
-      } else {                                                // SUB-DIV: the nominated reports hold no matching SUB-DIV, so their lines are picked by article number
-        var a = mine(c, d[1]), arts = function (o) { return a.filter(function (r) { return (r[1] === "OPEN") === o; }).map(function (r) { return String(r[0]); }); };
-        if (a.length > 100) throw new Error("too many articles for one link");
-        x = [["ARTICLE_NUMBER", "in", arts(true)]]; y = [["ARTICLE_NUMBER", "in", arts(false)]];
-      }
-      if (open) out.push({ name: "NOMINATED ARTICLE GAP REPORT", note: "MIX FAB VDR - open", n: open, url: href(NOM, NOM_GAP.concat(x)) });
-      if (closed) out.push({ name: "NOMINATED ARTICLE GAP ATR", note: "MIX FAB VDR - closed", n: closed, url: href(NOM_ATR, NOM_RES.concat(y)) });
+      var arts = mine(c, d[1]).map(function (r) { return String(r[0]); });
+      if (closed || !arts.length || arts.length > 200) throw new Error("keep the pop-up of lines");   // closed = may no longer be nominated
+      out.push({ name: "NOMINATED ARTICLE REPORT", note: "MIX FAB VDR - open", n: open, url: href(NOM, [["ARTICLE_NUMBER", "in", arts]]) });
       return out;
     });
   }
@@ -4523,7 +4649,7 @@
   function ext(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
   var RSA_ROW = { "DIV": "DIV", "SUB-DIV": "SUB_DIV", "MAJ CAT": "MAJ_CAT" }, RSA_PICK = { div: "DIV", sub_div: "SUB_DIV", maj_cat: "MAJ_CAT" };
   var GRD_ROW = { "DIV": "DIV", "SUB-DIV": "SUB_DIV", "MAJ CAT": "FG_MAJ_CAT" }, GRD_PICK = { div: "DIV", sub_div: "SUB_DIV", mj_cat: "FG_MAJ_CAT" };
-  var RSA_ATR = "/masters/view/mdm-rsa-atr-all?sort=OPEN_DT&dir=desc", GRD_GAP = "/masters/view/mdm-pog-acg-grid?sort=SORT_KEY&dir=asc",
+  var RSA_ATR = "/masters/view/mdm-rsa-atr-all?sort=ART_CRTN_DT&dir=desc", GRD_GAP = "/masters/view/mdm-pog-acg-grid?sort=SORT_KEY&dir=asc",
       GRD_ATR = "/masters/view/mdm-pog-acg-grid-atr?sort=ART_CRTN_DT&dir=desc";
   var OPN = ["GAP_TYPE", "eq", "OPENING (16-DEC-26)"], NEWT = ["GAP_TYPE", "eq", "NEW"], CL = ["ATR_STATUS", "eq", "CLOSED"], OP = ["ATR_STATUS", "eq", "OPEN"];
   var GOPN = ["GAP_TYPE", "in", ["OPENING (09-DEC-26)"]], GNEW = ["GAP_TYPE", "in", ["NEW", "REOPENED"]];
@@ -4545,10 +4671,10 @@
   }
   var GG = gridGap(false), GA = gridGap(true);
   var C = {
-    "cf4ce43f-11b2-4997-9d19-fa1baa351002": { ds: "mdm_rsa_all", base: "/masters/view/mdm-rsa-all?sort=DIV&dir=desc", row: RSA_ROW, pick: RSA_PICK, dt: "ART_CRTN_DT",
+    "cf4ce43f-11b2-4997-9d19-fa1baa351002": { ds: "mdm_rsa_all", base: "/masters/view/mdm-rsa-all?sort=ART_CRTN_DT&dir=desc", row: RSA_ROW, pick: RSA_PICK, dt: "ART_CRTN_DT",
       cols: { "PO ART": src("PO"), "SALE ART": src("SALE"), "NEW ART (PORTAL)": src("PORTAL"), "TTL ARTICLE CNT": [] },
       tiles: ext({ "TTL ARTICLE CNT": [] }, DIVT) },
-    "5f865e03-c6d2-45ac-949a-4b3392eebed9": { ds: "mdm_rsa_all_gap", base: "/masters/view/mdm-rsa-all-gap?sort=DIV&dir=desc", row: RSA_ROW, pick: RSA_PICK, dt: "ART_CRTN_DT",
+    "5f865e03-c6d2-45ac-949a-4b3392eebed9": { ds: "mdm_rsa_all_gap", base: "/masters/view/mdm-rsa-all-gap?sort=ART_CRTN_DT&dir=desc", row: RSA_ROW, pick: RSA_PICK, dt: "ART_CRTN_DT",
       cols: { "PO ART GAP": src("PO"), "SALE ART GAP": src("SALE"), "NEW ART GAP (PORTAL)": src("PORTAL"), "TTL SEG GAP ART CNT": [] },
       tiles: ext({ "TTL SEG GAP ART": [] }, DIVT) },
     "42666d1a-5825-4216-bc79-bda0bcde2a49": { ds: "mdm_rsa_atr_all", base: RSA_ATR, row: RSA_ROW, pick: RSA_PICK, dt: "ART_CRTN_DT",
@@ -4721,6 +4847,929 @@
   window.addEventListener("click", go, true);      // before the pop-up of assets/pulse-drill.js
   window.addEventListener("auxclick", go, true);
   new MutationObserver(function () { if (rid()) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+/* 20. ARTICLE 360 DEGREE FIGURE NAVIGATION (2026-12-23, user, MDM): "navigation with article 360 degree one liner with atr".
+   Every table / tile figure opens the main report, filtered to exactly the lines behind it (row + column + the page's own picks):
+   - ARTICLE 360 DEGREE DSHBRD (36c730a8) -> ARTICLE 360 DEGREE - 1_LINER (mdm-art360-one-liner): LD / LAST 7 / MTD = CRTN_DT up to yesterday IST.
+   - ARTICLE 360 DEGREE GAP DSHBRD (4b8b84a2) -> its gap line items (mdm-art360-gap-lines, same view as the dashboard). The GAP - 1_LINER report
+     holds only gaps above Rs 50, the dashboard counts every gap.
+   - ARTICLE 360 DEGREE GAP ATR DSHBRD (3be281c1) -> RECTIFIED = GAP ATR - 1_LINER (mdm-art360-gap-atr); OPEN GAPS of today = GAP - 1_LINER
+     (mdm-art360-gap; older days are only stored as counts, so they are not linked); FOUND = still open + rectified, in two reports:
+     a small box shows both with their counts when both have lines.
+   A pick the report has no filter for -> the figure keeps its pop-up. Ctrl / middle click = new tab. */
+(function () {
+  "use strict";
+  var REP = "36c730a8-e4b0-45a8-b855-8bae7703a5d7", GAP = "4b8b84a2-107d-483a-8637-f44b800afe24", ATR = "3be281c1-4e36-458b-b7af-138bb9b759d9";
+  var TO = { one: "mdm-art360-one-liner?sort=SORT_KEY&dir=asc", lines: "mdm-art360-gap-lines?sort=CRTN_DT&dir=desc",
+             gap: "mdm-art360-gap?sort=PRIORITY_RANK&dir=asc", atr: "mdm-art360-gap-atr?sort=RESOLVED_ON&dir=desc" };
+  var RX = /^\/reports\/dynamic\/([0-9a-f-]{36})\/?$/, ACT = ["GAP_TYPE", "eq", "2. ACT VS VDR COST"], queued = false;
+  function rid() { var m = RX.exec(location.pathname); return m && (m[1] === REP || m[1] === GAP || m[1] === ATR) ? m[1] : null; }
+  function day(n) { return new Date(Date.now() + 330 * 60000 - n * 86400000).toISOString().slice(0, 10); }
+  function since(f) { var e = day(1); return [["CRTN_DT", "gte", f], ["CRTN_DT", "lte", e]]; }
+  function month(col, v) {
+    var m = /^(\d{4})-(\d{2})/.exec(String(v)); if (!m) return null;
+    return [[col, "gte", m[0] + "-01"], [col, "lte", new Date(Date.UTC(+m[1], +m[2], 0)).toISOString().slice(0, 10)]];
+  }
+  // measure -> filters; null / missing = no link
+  function OLD(k, st) { return [["OLD_NEW", "eq", k]].concat(st ? [["STATUS", "eq", st]] : []); }
+  function measure(r, m) {
+    var e = day(1), w = { ld: [["CRTN_DT", "eq", e]], d7: since(day(7)), mtd: since(e.slice(0, 8) + "01") };
+    if (r === REP) return { ld_arts: w.ld, d7_arts: w.d7, mtd_arts: w.mtd, arts: [] }[m];
+    return { mens: [["DIV", "eq", "MENS"]], ladies: [["DIV", "eq", "LADIES"]], kids: [["DIV", "eq", "KIDS"]], gm: [["DIV", "eq", "GM"]], ttl: [],
+      opening: OLD("OPENING"), opn_closed: OLD("OPENING", "CLOSED"), opn_bal: OLD("OPENING", "OPEN"),
+      "new": OLD("NEW"), new_closed: OLD("NEW", "CLOSED"), new_bal: OLD("NEW", "OPEN"),
+      t_ld: w.ld, t_7d: w.d7, t_mtd: w.mtd,
+      t_ytd: [["CRTN_DT", "gte", (+e.slice(5, 7) >= 4 ? +e.slice(0, 4) : +e.slice(0, 4) - 1) + "-04-01"]] }[m];
+  }
+  // page picks / row values [{dim, op, values}] -> report filters; null = the report cannot show exactly that
+  var CREATED = { div: "DIV", sub_div: "SUB_DIV", fg_maj: "FG_MAJ", crtn_date: "CRTN_DT", time_period: "TIME_PERIOD", degree: "DEGREE", diff_degree: "DIFF_V", old_new: "OLD_NEW", status: "STATUS" };
+  var RESOLVED = { div: "DIV", gap_band: "BAND_WHEN_FOUND", atr_type: "ATR_TYPE", event_date: "RESOLVED_ON", gap_type: "GAP_TYPE", diff_degree: "DIFF_WHEN_FOUND" };
+  var OPENED = { div: "DIV", gap_band: "GAP_BAND", event_date: "GAP_FOUND_ON", gap_type: "GAP_TYPE", diff_degree: "ACT_VDR_DIFF" };
+  // DEGREE = VDR COST - ACT V2, less than (-) / greater than (+): the reports show the difference itself, so filter that column
+  var DEGREE = { 1: [["lt", "0"], ["gte", "-20"]], 2: [["lt", "-20"], ["gte", "-50"]], 3: [["lt", "-50"]], 4: [["gt", "0"], ["lte", "20"]], 5: [["gt", "20"], ["lte", "50"]], 6: [["gt", "50"]],
+                 7: [["eq", "0"]], 8: [["empty"]] };
+  function where(flt, cols, dt) {
+    var out = [];
+    for (var i = 0; i < flt.length; i++) {
+      var p = flt[i], v = p.values || (p.value !== undefined ? [p.value] : []), c = cols[p.dim];
+      if (!v.length) continue;
+      if (p.dim === "diff_degree") {
+        var g = v.length === 1 && c && DEGREE[String(v[0]).charAt(0)];
+        if (!g) return null;
+        g.forEach(function (x) { out.push([c].concat(x)); }); continue;
+      }
+      if (p.op && p.op !== "in" && p.op !== "eq") return null;
+      if (p.dim === "crtn_month" || p.dim === "event_month") {
+        var w = v.length === 1 ? month(dt, v[0]) : null;
+        if (!w) return null;
+        out = out.concat(w); continue;
+      }
+      if (!c) return null;
+      if (v.length === 1 && (v[0] === null || v[0] === "")) out.push([c, "empty"]);
+      else out.push([c, v.length > 1 ? "in" : "eq", v.length > 1 ? v : v[0]]);
+    }
+    return out;
+  }
+  function href(to, f) {
+    var seen = {}, j = [];
+    f.forEach(function (x) { var k = JSON.stringify(x); if (!seen[k]) { seen[k] = 1; j.push({ col: x[0], op: x[1], value: x[2] }); } });
+    return "/masters/view/" + TO[to] + (j.length ? "&f=" + encodeURIComponent(JSON.stringify(j)) : "");
+  }
+  // -> [url] or [open url, rectified url]
+  function links(r, m, flt) {
+    var w;
+    if (r !== ATR) {
+      var spec = measure(r, m);
+      w = spec && where(flt, CREATED, "CRTN_DT");
+      if (!w) return null;
+      if (r === GAP && !flt.some(function (x) { return x.dim === "time_period" && (x.values || []).length; })) w.unshift(["TIME_PERIOD", "eq", "9. ALL"]);
+      return [href(r === REP ? "one" : "lines", w.concat(spec))];
+    }
+    var ev = flt.filter(function (x) { return x.dim === "event"; })[0], f = flt.filter(function (x) { return x.dim !== "event"; });
+    var res = { res: [], tdres: [["IS_TD_RES", "eq", "Y"]], mtdres: [["IS_MTD_RES", "eq", "Y"]] }[m];
+    if (res) return (w = where(f, RESOLVED, "RESOLVED_ON")) ? [href("atr", [ACT].concat(w, res))] : null;
+    if (m === "found" && !ev) {
+      if (f.some(function (x) { return x.dim === "atr_type"; })) return null;
+      var a = where(f, OPENED, "GAP_FOUND_ON"), b = where(f, ext(RESOLVED, { event_date: "GAP_FOUND_ON" }), "GAP_FOUND_ON");
+      return a && b ? [href("gap", [ACT].concat(a)), href("atr", [ACT].concat(b))] : null;
+    }
+    if (m === "open" || m === "oart") {                      // the day's snapshot: only today's lines can be listed
+      var today = f.some(function (x) { return x.dim === "event_date" && x.values.length === 1 && x.values[0] === day(0); });
+      w = today && where(f.filter(function (x) { return x.dim !== "event_date" && x.dim !== "event_month"; }), OPENED, "GAP_FOUND_ON");
+      return w ? [href("gap", [ACT].concat(w))] : null;
+    }
+    return null;
+  }
+  function ext(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
+  function txt(el) { return (el.textContent || "").replace(/[▼▲▾▸↑↓⇅]/g, "").replace(/\s+/g, " ").trim(); }
+  function fiber(el) { for (var k in el) if (k.indexOf("__reactFiber") === 0) return el[k]; return null; }
+  function up(el, n, test) { for (var f = fiber(el), i = 0; f && i < n; i++, f = f.return) { var p = f.memoizedProps; if (p && typeof p === "object" && test(p)) return p; } return null; }
+  function visual(el) { return up(el, 30, function (p) { return p.v && p.v.type && p.ds && Array.isArray(p.filters); }); }
+  function rowPath(tr) {                                      // levels of a "Rows by" row; [] = Total (as assets/pulse-drill.js treeCtxOf)
+    if (/^total$/i.test(txt(tr.cells[0]))) return { rows: [], path: [] };
+    var path = null;
+    for (var f = fiber(tr), i = 0; f && i < 12; i++, f = f.return) {
+      if (path === null && typeof f.key === "string" && f.key.charAt(0) === "[") { try { path = JSON.parse(f.key); } catch (e) { /* not a path */ } }
+      var p = f.memoizedProps;
+      if (p && p.ctx && Array.isArray(p.ctx.rows) && Array.isArray(p.path)) return Array.isArray(path) && !(p.ctx.serverF || []).length ? { rows: p.ctx.rows, path: path } : null;
+    }
+    return null;
+  }
+  function put(flt, dim, v) { return flt.filter(function (x) { return x.dim !== dim; }).concat([{ dim: dim, op: "in", values: [v] }]); }
+  function cellLinks(td) {
+    var r = rid(), tb = td.closest("table.data"), tr = td.parentNode;
+    if (!r || !tb || !td.cellIndex || !/[1-9]/.test(txt(td))) return null;
+    var p = visual(td); if (!p) return null;
+    var flt = p.filters.slice(), m;
+    if (tb.classList.contains("tree")) {
+      var cf = fiber(td), rp = rowPath(tr); m = cf && cf.return && cf.return.key;
+      if (!rp) return null;
+      rp.path.forEach(function (v, n) { flt = put(flt, rp.rows[n], v); });
+    } else {
+      var hd = tb.tHead.rows[tb.tHead.rows.length - 1].cells, key = {};
+      p.ds.dimensions.concat(p.ds.measures).forEach(function (x) { key[x.label.replace(/\s+/g, " ").trim()] = x.key; });
+      if (hd.length !== tr.cells.length) return null;
+      m = key[txt(hd[td.cellIndex])];
+      for (var i = 0; i < hd.length; i++) { var d = key[txt(hd[i])]; if ((p.v.dims || []).indexOf(d) >= 0) flt = put(flt, d, txt(tr.cells[i])); }
+    }
+    return links(r, m, flt);
+  }
+  function tileLinks(cd) {
+    var r = rid(), p = r && visual(cd.firstElementChild || cd);
+    if (!p || p.v.type !== "kpi") return null;
+    var t = cd.querySelector(".font-semibold"), v = (cd.textContent || "").replace(t ? t.textContent : "", "").split("Company")[0];
+    return /[1-9]/.test(v) ? links(r, p.v.measures[0], p.filters) : null;
+  }
+  function css() {
+    if (document.getElementById("a3n-css")) return;
+    var st = document.createElement("style"); st.id = "a3n-css";
+    st.textContent = "td[data-a3n]{cursor:pointer;color:#2563eb;text-decoration:underline}td[data-a3n]:hover{background:#eff6ff}section[data-a3n]{cursor:pointer}section[data-a3n]:hover{box-shadow:0 0 0 2px #93c5fd}" +
+      "#a3n-box{position:fixed;z-index:9999;background:var(--surface,#fff);color:var(--text,#1d2733);border:1px solid var(--border,#cbd5e1);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;font-size:12px}" +
+      "#a3n-box a{display:flex;justify-content:space-between;gap:18px;padding:6px 10px;border-radius:6px;color:#2563eb;text-decoration:none}#a3n-box a:hover{background:#eff6ff}";
+    document.head.appendChild(st);
+  }
+  function mark(el, l) {
+    var v = l ? l.join("\n") : null;
+    if (v) { if (el.getAttribute("data-a3n") !== v) { el.setAttribute("data-a3n", v); el.title = "Open the main report"; } }
+    else if (el.hasAttribute("data-a3n")) { el.removeAttribute("data-a3n"); el.removeAttribute("title"); }
+  }
+  function apply() {
+    queued = false;
+    if (!rid()) { shut(); return; }
+    css();
+    document.querySelectorAll("main table.data tbody td").forEach(function (td) { mark(td, cellLinks(td)); });
+    if (rid() === ATR) document.querySelectorAll("main table.data tbody tr").forEach(function (tr) {   // daily open counts are stored without a degree: an all-0 row
+      var x = tr.cells[0] && txt(tr.cells[0]) === "7. DAILY OPEN COUNT (NOT SPLIT)" ? "none" : ""; if (tr.style.display !== x) tr.style.display = x;
+    });
+    document.querySelectorAll("main section.card").forEach(function (cd) { if (!cd.querySelector("table")) mark(cd, tileLinks(cd)); });
+  }
+  function shut() { var b = document.getElementById("a3n-box"); if (b) b.remove(); }
+  function count(u) {
+    var q = new URL(u, location.href), code = q.pathname.split("/").pop();
+    return fetch("/api/v1/masters/" + code + "/rows?limit=1&filters=" + encodeURIComponent(q.searchParams.get("f") || "[]"), { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { var t = j.total !== undefined ? j.total : (j.data || {}).total !== undefined ? j.data.total : (j.meta || {}).total; if (t === undefined) throw new Error("no total"); return t; });
+  }
+  function open(u, tab) { if (tab) window.open(u, "_blank", "noopener"); else location.href = u; }
+  function choose(el, us, tab) {
+    var at = el.getBoundingClientRect();
+    Promise.all(us.map(count)).catch(function () { return null; }).then(function (n) {
+      if (n && !n[1]) return open(us[0], tab);
+      if (n && !n[0]) return open(us[1], tab);
+      shut();
+      var b = document.createElement("div"); b.id = "a3n-box";
+      ["STILL OPEN - GAP 1_LINER", "RECTIFIED - GAP ATR 1_LINER"].forEach(function (t, i) {
+        var a = document.createElement("a"), s = document.createElement("span"), c = document.createElement("b");
+        a.href = us[i]; s.textContent = t; c.textContent = n ? Number(n[i]).toLocaleString("en-IN") : ""; a.appendChild(s); a.appendChild(c); b.appendChild(a);
+      });
+      document.body.appendChild(b);
+      b.style.left = Math.max(8, Math.min(at.left, innerWidth - b.offsetWidth - 8)) + "px";
+      b.style.top = Math.max(8, Math.min(at.bottom + 4, innerHeight - b.offsetHeight - 8)) + "px";
+    });
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 150); } }
+  function go(e) {
+    var box = e.target.closest && e.target.closest("#a3n-box"); if (box) return;
+    shut();
+    if (!rid()) return;
+    var el = e.target.closest ? e.target.closest("[data-a3n]") : null;
+    if (!el || (e.type === "click" && e.button !== 0) || (e.type === "auxclick" && e.button !== 1)) return;
+    var l = el.tagName === "TD" ? cellLinks(el) : tileLinks(el);   // the picks as they are now
+    if (!l) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var tab = e.ctrlKey || e.metaKey || e.button === 1;
+    if (l.length > 1) choose(el, l, tab); else open(l[0], tab);
+  }
+  window.addEventListener("click", go, true);                 // before the pop-up of assets/pulse-drill.js
+  window.addEventListener("auxclick", go, true);
+  window.addEventListener("keydown", function (e) { if (e.key === "Escape") shut(); }, true);
+  new MutationObserver(function () { if (rid()) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+/* 21. RANGE SEG report tabs (2026-12-23, user, MDM): MENS / LADIES / KIDS / GM above the table of RNG SEG REPORT, GAP and GAP ATR, same look as the
+   REF ART level tabs. MENS, LADIES, GM = generic articles, KIDS = variant articles. MENS / LADIES / KIDS = DIV filter on mdm-rsa-all | -all-gap | -atr-all;
+   GM has its own masters (mdm-rsa-gm | -gm-gap | -gm-atr). SOURCE and other filters are kept; SUB-DIV / MAJ CAT differ per tab, so they are cleared.
+   Default sort = ART CRTN DT, latest first: also when a report is opened by its old links (DIV or GAP OPEN DT, desc); a sort picked on the page is kept.
+   FULL VIEW / EXIT FULL VIEW button at the right end of the tabs (same switch as the FULL VIEW block). */
+(function () {
+  "use strict";
+  var APP = ["mdm-rsa-all", "mdm-rsa-all-gap", "mdm-rsa-atr-all"], GM = ["mdm-rsa-gm", "mdm-rsa-gm-gap", "mdm-rsa-gm-atr"];
+  var APM = "mdm-app-article-master";   // APP ARTICLE MASTER (24-Dec user): MENS / LADIES / KIDS as in NOMINATED, no GM
+  var NOM = ["mdm-nominated-article", "mdm-nom-art-gap", APM];   // NOMINATED ARTICLE REPORT + GAP REPORT (23-Dec user): MENS / LADIES / KIDS on its DIVISION column, no GM
+  var GRD = /^bm-grid-(raw|compile|m-.+)$/;   // MJ TO ALL GRID masters + COMPILE MJ GRID (24-Dec user): MENS / LADIES / KIDS = DIVISION, GM = SEG GM (all GM divisions)
+  var PRD = "bm-product-app";   // LOB TO MJ > APP PRODUCT MASTER (24-Dec user): MENS / LADIES / KIDS = DIV
+  var CMP = /^mdm-pog-cmp-art-(stch|vadd|facc)(-old)?$/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): NEW = MCs of today's SAP MC master, OLD = articles on the old MCs; one master each
+  var FABR = /^mdm-fabric-article-master(-old)?$/;   // FABRIC ARTICLE MASTER (28-Dec user): NEW = portal articles, OLD = every other SAP article 21110*; both open latest first
+  function isCmp(c) { return CMP.test(c || "") || FABR.test(c || ""); }
+  var TABS = ["MENS", "LADIES", "KIDS", "GM"], queued = false, seen = null;
+  function code() { var m = /^\/masters\/view\/([a-z0-9-]+)\/?$/.exec(location.pathname); return m && (GRD.test(m[1]) || isCmp(m[1]) || m[1] === PRD || APP.indexOf(m[1]) >= 0 || GM.indexOf(m[1]) >= 0 || NOM.indexOf(m[1]) >= 0) ? m[1] : null; }
+  function filters() { try { var a = JSON.parse(new URLSearchParams(location.search).get("f") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function current(c) {   // null = no single tab (all divisions)
+    if (isCmp(c)) return /-old$/.test(c) ? "OLD" : "NEW";
+    if (GM.indexOf(c) >= 0) return "GM";
+    if (GRD.test(c)) {
+      var one = function (col) { var g = filters().filter(function (x) { return x.col === col; }), w = g.length === 1 && (g[0].op === "eq" || g[0].op === "in") ? [].concat(g[0].value) : []; return w.length === 1 ? w[0] : null; };
+      var gv = one("DIVISION");
+      return one("SEG") === "GM" ? "GM" : gv !== "GM" && TABS.indexOf(gv) >= 0 ? gv : null;
+    }
+    if (NOM.indexOf(c) >= 0) {   // the portal holds KIDS and Kids: one tab for both
+      var n = filters().filter(function (x) { return x.col === "DIVISION"; });
+      var u = n.length === 1 && (n[0].op === "eq" || n[0].op === "in") ? [].concat(n[0].value).map(function (x) { return String(x).toUpperCase(); }) : [];
+      return u.length && TABS.indexOf(u[0]) >= 0 && u.every(function (x) { return x === u[0]; }) ? u[0] : null;
+    }
+    var f = filters().filter(function (x) { return x.col === "DIV"; });
+    if (f.length !== 1 || (f[0].op !== "eq" && f[0].op !== "in")) return null;
+    var v = Array.isArray(f[0].value) ? (f[0].value.length === 1 ? f[0].value[0] : null) : f[0].value;
+    return TABS.indexOf(v) >= 0 ? v : null;
+  }
+  function url(c, v) {
+    if (FABR.test(c)) return "/masters/view/mdm-fabric-article-master" + (v === "OLD" ? "-old?sort=ARTICLE_DATE" : "?sort=APPROVED_AT") + "&dir=desc";   // division / MJ names differ, so filters start fresh
+    if (isCmp(c)) {   // same columns in both; only the SUB DIV pick is common, MJ-CAT / MC differ
+      var cf = filters().filter(function (x) { return x.col === "SUB_DIV"; });
+      return "/masters/view/" + c.replace(/-old$/, "") + (v === "OLD" ? "-old" : "") + (cf.length ? "?f=" + encodeURIComponent(JSON.stringify(cf)) : "");
+    }
+    if (c === PRD) {
+      var pq = new URLSearchParams(location.search), pf = filters().filter(function (x) { return ["DIV", "SUB_DIV", "MAJ_CAT_CD", "MAJ_CAT_NM"].indexOf(x.col) < 0; });
+      pf.push({ col: "DIV", op: "eq", value: v });
+      pq.set("f", JSON.stringify(pf)); pq.delete("page");
+      return "/masters/view/" + c + "?" + pq.toString();
+    }
+    if (GRD.test(c)) {
+      var gq = new URLSearchParams(location.search), gf = filters().filter(function (x) { return ["SEG", "DIVISION", "SUB_DIVISION", "MAJCAT", "FG_MAJ_CAT"].indexOf(x.col) < 0; });
+      gf.push(v === "GM" ? { col: "SEG", op: "eq", value: "GM" } : { col: "DIVISION", op: "eq", value: v });
+      gq.set("f", JSON.stringify(gf)); gq.delete("page");
+      return "/masters/view/" + c + "?" + gq.toString();
+    }
+    if (NOM.indexOf(c) >= 0) {
+      var q = new URLSearchParams(location.search), nf = filters().filter(function (x) { return ["DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY"].indexOf(x.col) < 0; });
+      nf.push(c === APM ? { col: "DIVISION", op: "eq", value: v } : { col: "DIVISION", op: "in", value: v === "KIDS" ? ["KIDS", "Kids"] : [v] });
+      q.set("f", JSON.stringify(nf)); q.delete("page");
+      return "/masters/view/" + c + "?" + q.toString();
+    }
+    var gm = GM.indexOf(c) >= 0, i = (gm ? GM : APP).indexOf(c), to = v === "GM", p = new URLSearchParams(location.search);
+    var fl = filters().filter(function (x) { return x.col !== "DIV" && x.col !== "SUB_DIV" && x.col !== "MAJ_CAT" && (gm === to || x.col !== "GAP_TYPE"); });
+    if (!to) fl.push({ col: "DIV", op: "eq", value: v });
+    return "/masters/view/" + (to ? GM : APP)[i] + "?" + (fl.length ? "f=" + encodeURIComponent(JSON.stringify(fl)) + "&" : "") +
+      (p.get("q") ? "q=" + encodeURIComponent(p.get("q")) + "&" : "") + "sort=" + encodeURIComponent(p.get("sort") || "ART_CRTN_DT") + "&dir=" + (p.get("dir") === "asc" ? "asc" : "desc");
+  }
+  function css() {
+    if (document.getElementById("rsatab-css")) return;
+    var st = document.createElement("style"); st.id = "rsatab-css";
+    st.textContent = ".rsatab{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;margin:4px 0 12px;border-bottom:2px solid var(--brand)}" +
+      ".rsatab a{font-weight:700;font-size:14px;text-decoration:none;padding:8px 18px;border:1px solid var(--border,#d5dbe5);border-bottom:0;border-radius:8px 8px 0 0;color:var(--text);background:var(--brand-soft)}" +
+      ".rsatab a:hover{color:var(--brand)}.rsatab a[aria-current]{background:var(--brand);border-color:var(--brand);color:#fff}" +
+      ".rsatab>button{margin:0 0 5px auto;padding:6px 12px;border-radius:8px;border:1px solid var(--brand);background:var(--surface);color:var(--brand);font:600 13px/1.2 inherit;cursor:pointer}" +
+      ".rsatab>button:hover{background:var(--brand);color:#fff}" +
+      "body:not(.pv-full):has(.rsatab) #pv-full-btn{display:none !important}body.pv-full .rsatab>button{display:none}" +
+      "body.pv-full .rsatab{margin:44px 6px 6px !important}body.pv-full .rsatab ~ .pv-full-tools{margin-top:6px !important}" +
+      "body.pv-full .rsatab ~ .card .pv-full-scroll{height:calc(100vh - 196px) !important;max-height:calc(100vh - 196px) !important}";
+    document.head.appendChild(st);
+  }
+  function latestFirst(c) {   // true = address changed, the page reloads the rows
+    if (!c || NOM.indexOf(c) >= 0 || GRD.test(c) || (isCmp(c) && !FABR.test(c)) || c === PRD) { seen = null; return false; }
+    var first = !seen, p = new URLSearchParams(location.search), s = p.get("sort"), tab = p.get("tab");
+    if (tab && tab !== "data") return false;
+    seen = c;
+    if (s && !(first && p.get("dir") === "desc" && (s === "DIV" || s === "OPEN_DT"))) return false;
+    p.set("sort", !FABR.test(c) ? "ART_CRTN_DT" : /-old$/.test(c) ? "ARTICLE_DATE" : "APPROVED_AT"); p.set("dir", "desc");
+    history.replaceState(history.state, "", location.pathname + "?" + p.toString() + location.hash);
+    window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+    return true;
+  }
+  function apply() {
+    queued = false;
+    if (latestFirst(code())) return;
+    var c = code(), old = document.querySelector(".rsatab"), tl = c && document.querySelector('main [role="tablist"]');
+    var tab = new URLSearchParams(location.search).get("tab");
+    if (!tl || (tab && tab !== "data")) { if (old) old.remove(); return; }
+    css();
+    var sig = location.pathname + location.search;
+    if (old && old.getAttribute("data-sig") === sig && old.previousElementSibling === tl) return;
+    var mtf = old && old.querySelector(".mtf");   // TIME / PRODUCT HIERARCHY (section 16) moves into the new row
+    if (old) old.remove();
+    var d = document.createElement("div"), cur = current(c);
+    d.className = "rsatab"; d.setAttribute("data-sig", sig); d.setAttribute("role", "group"); d.setAttribute("aria-label", isCmp(c) ? "New / old articles" : "Division");
+    var nom = NOM.indexOf(c) >= 0;
+    (isCmp(c) ? ["NEW", "OLD"] : TABS).forEach(function (v) {
+      if ((nom || c === PRD) && v === "GM") return;
+      var a = document.createElement("a");
+      a.href = url(c, v); a.textContent = v; a.title = FABR.test(c) ? (v === "OLD" ? "Other SAP fabric articles starting with 21110" : "Fabric articles created on the portal") : isCmp(c) ? (v === "OLD" ? "Articles on the old MCs" : "Articles on the new MCs") : GRD.test(c) ? v + " - major category grid" : c === PRD ? v + " - product master" : c === APM ? v + " - apparel articles" : nom ? v + " - nominated articles" : v + (v === "KIDS" ? " - variant articles" : " - generic articles"); a.setAttribute("data-rsatab", v);
+      if (cur === v) a.setAttribute("aria-current", "true");
+      d.appendChild(a);
+    });
+    if (mtf) d.appendChild(mtf);
+    var fb = document.createElement("button");
+    fb.type = "button"; fb.textContent = "\u26F6 FULL VIEW"; fb.title = "Show only the table on the full page. EXIT FULL VIEW or Esc brings this view back.";
+    fb.addEventListener("click", function () { var x = document.getElementById("pv-full-btn"); if (x) x.click(); });
+    d.appendChild(fb);
+    tl.parentNode.insertBefore(d, tl.nextSibling);
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 80); } }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest("a[data-rsatab]") : null;
+    if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); e.stopPropagation();
+    history.pushState(null, "", a.getAttribute("href")); window.dispatchEvent(new PopStateEvent("popstate"));
+  }, true);
+  new MutationObserver(function () { if (code() || document.querySelector(".rsatab")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+/* 22. ARTICLE MASTER 1_LINERs (2026-12-23, user, MDM): TIME HIERARCHY (LD / LAST 7 DAYS / MTD / YTD / LAST 2 YEAR on the article creation date) beside the
+   dashboard's own Product hierarchy, only where the dashboard had no time filter (map DT: dashboard -> dataset, date field), and FULL VIEW on every one.
+   The pick is kept in the address (?th=MTD), added to the dashboard's own /bi/query calls and carried into the report a figure opens. */
+(function () {
+  "use strict";
+  var DT = {
+    "b141999e-ef41-45f9-bb53-9ffd17440d9f": ["mdm_app_vert", "art_date"], "289a4d66-79f6-46a3-b81c-9a6b3ebf31ee": ["mdm_app_vert", "art_date"],
+    "57e544ae-7f66-4b0f-a24e-319e287988eb": ["mdm_app_vert", "art_date"], "7a9d61f5-e714-4d99-bff5-0f3d60409539": ["mdm_app_gencolor", "article_date"],
+    "71433124-4b56-48f2-ab54-adcc99ae5235": ["mdm_nominated_article", "art_date"], "e49d53d0-82dd-4e1f-8171-34e60d0246b1": ["mdm_nom_art_gap", "art_date"]
+  };
+  var ALL = ("36c730a8-e4b0-45a8-b855-8bae7703a5d7 645b8c34-9180-4c2f-9dfe-f52a6df97783 05783bdc-ed5d-415b-9b93-c1064730ba25 " +
+    "70e4abd2-b825-44b8-b726-c00fb491cbf0 7a9d61f5-e714-4d99-bff5-0f3d60409539 ca2788fc-d5c4-42ec-a2f4-7313968abf26 " +
+    "f17a5e99-34dc-4445-bda3-e45544fb3d4d 31c6b078-b9fa-46e2-88fe-3bb8fe408ee0 02a0d5a2-743a-4c5c-8457-c15a95918691 " +
+    "c90461b6-428d-46ec-9823-0536eeac4505 9e5dce37-e925-46e4-985e-754b3a96e4a3 71433124-4b56-48f2-ab54-adcc99ae5235 " +
+    "b141999e-ef41-45f9-bb53-9ffd17440d9f 289a4d66-79f6-46a3-b81c-9a6b3ebf31ee 57e544ae-7f66-4b0f-a24e-319e287988eb " +
+    "af2e629b-75e9-4445-a1bb-ebdfa0b15893 89f7d981-a14e-4a27-a937-d01f399d21e1 a77c27b6-06ff-4478-853b-1ac1e96d18c7 " +
+    "e49d53d0-82dd-4e1f-8171-34e60d0246b1 6a4d8560-51e5-42f4-8308-4378e8baf888 a4d17ed8-5aab-4627-9161-6c797f12f9e6 " +
+    "1b3db4eb-bd87-4910-ab20-3169c7e0d3fd 57934389-65de-4e83-8a40-5b9f15b56cca 4b8b84a2-107d-483a-8637-f44b800afe24 " +
+    "ef744666-3aa6-483e-8cf9-c621f8124473 db821a5f-7ebd-4d47-8077-870d0c5948e4 dc041805-f49d-4099-961a-c08394414faa " +
+    "bc6c4671-d56e-448c-a8da-1038d453cbc1 8f3825ed-f358-4a06-bb9e-6708bf5380d4 a5308c9c-9821-47e6-92aa-4704641b786c " +
+    "3be281c1-4e36-458b-b7af-138bb9b759d9 fc2f4376-8200-4409-aaae-dafe241b38dd cf4ce43f-11b2-4997-9d19-fa1baa351002 " +
+    "5f865e03-c6d2-45ac-949a-4b3392eebed9 42666d1a-5825-4216-bc79-bda0bcde2a49 76f39289-70b9-4690-bad9-d01c9c447d39 " +
+    "292fb481-52a5-4b47-a47c-4f1e4bb75588 922d9301-3f09-4f65-9aeb-df7069f21f6f").split(" ");
+  var RX = /^\/reports\/dynamic\/([0-9a-f-]{36})\/?$/, T = window.__mdmArtTime, full = false, open = false, queued = false, of = window.fetch;
+  function rid() { var m = RX.exec(location.pathname); return m && ALL.indexOf(m[1]) >= 0 ? m[1] : null; }
+  function pick() { var r = rid(), p = r && DT[r] && new URLSearchParams(location.search).get("th"); return p && p !== "9. ALL" && T.periods.some(function (x) { return x[0] === p; }) ? p : null; }
+  if (of && T) window.fetch = function (u, o) {
+    try {
+      var p = typeof u === "string" && /\/api\/v1\/bi\/query(\?|$)/.test(u) && o && typeof o.body === "string" && pick(), c = p && DT[rid()];
+      if (c) {
+        var b = JSON.parse(o.body), w = T.range(p);
+        if (b.dataset === c[0]) {
+          b.filters = (b.filters || []).concat([{ dim: c[1], op: "gte", values: [w[0]] }, { dim: c[1], op: "lte", values: [w[1]] }]);
+          o = Object.assign({}, o, { body: JSON.stringify(b) });
+        }
+      }
+    } catch (e) { /* the dashboard's own query goes out as it is */ }
+    return of.call(this, u, o);
+  };
+  var nav = window.__mdmGapNav;
+  window.__mdmGapNav = function (u) {   // figure click: the opened report gets the same period
+    if (nav) u = nav(u);
+    var p = pick(), m = p && /\/masters\/view\/([a-z0-9-]+)/.exec(u), dt = m && T.dt(m[1]);
+    if (!dt) return u;
+    try {
+      var url = new URL(u, location.origin), f = JSON.parse(url.searchParams.get("f") || "[]"), w = T.range(p);
+      if (f.some(function (x) { return x.col === dt; })) return u;
+      url.searchParams.set("f", JSON.stringify(f.concat([{ col: dt, op: "gte", value: w[0] }, { col: dt, op: "lte", value: w[1] }])));
+      return url.pathname + url.search;
+    } catch (e) { return u; }
+  };
+  function css() {
+    if (document.getElementById("ath-css")) return;
+    var s = document.createElement("style"); s.id = "ath-css";
+    s.textContent = ".ath{position:relative}.ath .pop{position:absolute;left:0;top:calc(100% + 4px);z-index:40;min-width:180px;background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.15);padding:6px}" +
+      ".ath .pop button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:5px 8px;border-radius:6px;cursor:pointer;font:inherit}.ath .pop button:hover,.ath .pop button.on{background:var(--brand-soft,#dbeafe)}" +
+      ".afv{color:var(--brand) !important;border-color:var(--brand) !important;font-weight:600}.afv.fix{position:fixed;right:78px;bottom:18px;z-index:40}" +
+      "body.pv-dfull aside.rail,body.pv-dfull header.sticky{display:none !important}body.pv-dfull main{max-width:none !important;padding-top:10px !important}";
+    document.head.appendChild(s);
+  }
+  function setFull(v) { full = v; document.body.classList.toggle("pv-dfull", v); schedule(); }
+  function go(p) {
+    var u = new URL(location.href);
+    if (p === "9. ALL") u.searchParams.delete("th"); else u.searchParams.set("th", p);
+    location.assign(u.pathname + u.search);
+  }
+  function bar() {   // the dashboard's own filter row (Product hierarchy ...)
+    var b = [].filter.call(document.querySelectorAll("main .toolbar button[aria-haspopup=dialog]"), function (x) { return /:/.test(x.textContent) && x.getClientRects().length; })[0];
+    return b ? b.closest(".toolbar") : null;
+  }
+  function paint(r, tb) {
+    var el = document.querySelector(".ath"), p = pick(), cur = p || "9. ALL", key = r + "|" + cur + "|" + open;
+    if (!DT[r] || !tb) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement("div"); el.className = "ath";
+      el.addEventListener("click", function (e) {
+        var t = e.target.closest("[data-p],[data-o]"); if (!t) return;
+        e.stopPropagation();
+        if (t.hasAttribute("data-p")) { open = false; go(t.getAttribute("data-p")); return; }
+        open = !open; schedule();
+      });
+    }
+    var first = tb.querySelector(":scope > .relative");
+    if (el.parentNode !== tb) tb.insertBefore(el, first);
+    if (el.getAttribute("data-k") === key) return;
+    el.setAttribute("data-k", key);
+    var w = p && T.range(p);
+    el.innerHTML = '<button type="button" class="btn btn-sm" data-o="1" title="' + (w ? "Article creation date " + w[0] + " to " + w[1] : "Article creation date") + '"><span class="muted">Time hierarchy:</span> <span class="font-semibold">' +
+      (p || "All") + "</span> &#9662;</button>" + (open ? '<div class="pop">' + T.periods.map(function (x) {
+        var g = T.range(x[0]);
+        return '<button type="button" data-p="' + x[0] + '" class="' + (x[0] === cur ? "on" : "") + '" title="' + (g ? g[0] + " to " + g[1] : "No date filter") + '">' + x[1] + "</button>";
+      }).join("") + "</div>" : "");
+  }
+  function tick() {
+    queued = false;
+    var r = rid(), fb = document.querySelector(".afv");
+    if (!r) { if (fb) fb.remove(); if (full) { full = false; document.body.classList.remove("pv-dfull"); } var e = document.querySelector(".ath"); if (e) e.remove(); return; }
+    if (!document.querySelector("main h1")) return;
+    css();
+    var tb = bar();
+    paint(r, tb);
+    if (!fb) { fb = document.createElement("button"); fb.type = "button"; fb.addEventListener("click", function () { setFull(!full); }); }
+    var cls = "btn btn-sm afv" + (tb ? "" : " fix"), txt = full ? "\u2715 EXIT FULL VIEW (Esc)" : "\u26F6 FULL VIEW";
+    if (fb.className !== cls) fb.className = cls;
+    if (fb.textContent !== txt) fb.textContent = txt;
+    if (fb.parentNode !== (tb || document.body)) (tb || document.body).appendChild(fb);
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(tick, 150); } }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && full) setFull(false); });
+  document.addEventListener("mousedown", function (e) { if (open && !(e.target.closest && e.target.closest(".ath"))) { open = false; schedule(); } });
+  new MutationObserver(function () { if (rid() || document.querySelector(".afv,.ath")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+/* 23. NOMINATED ARTICLE reports: dashboard flag filters stay hidden (2026-12-23, user, MDM). A figure of the 1_LINER / GAP DASHBOARD opens the report
+   with a flag filter (IS_TD, IS_MTD, IS_FAB_IN_MASTER, AGEING_BUCKET ...). The filter still works and the rows are the figure's articles; only its chip is not drawn.
+   Chips are in the order of ?f=. Filters the user sets on normal columns keep their chip. */
+(function () {
+  "use strict";
+  var RX = /^\/masters\/view\/mdm-(nominated-article|nom-art-gap|nom-art-gap-atr)\/?$/, queued = false;
+  function apply() {
+    queued = false;
+    var on = RX.test(location.pathname), f = [], p = new URLSearchParams(location.search);
+    if (on) { try { f = JSON.parse(p.get("f") || "[]"); } catch (e) { f = []; } }
+    if (!Array.isArray(f)) f = [];
+    if (!document.getElementById("nomflag-css")) {
+      var st = document.createElement("style"); st.id = "nomflag-css"; st.textContent = "[data-nomflag]{display:none !important}"; document.head.appendChild(st);
+    }
+    var x = document.querySelectorAll('main button[aria-label^="Remove filter on"]'), want = [];
+    if (on && x.length === f.length) {
+      for (var i = 0; i < x.length; i++) if (/^(IS_|AGEING_BUCKET$|GAP_TYPE$)/.test(f[i].col)) want.push(x[i].parentElement);
+      if (want.length && want.length === f.length && !p.get("q")) {   // nothing else to clear
+        document.querySelectorAll("main .toolbar button").forEach(function (b) { if (b.textContent.trim() === "Clear all") want.push(b); });
+      }
+    }
+    document.querySelectorAll("[data-nomflag]").forEach(function (e) { if (want.indexOf(e) < 0) e.removeAttribute("data-nomflag"); });
+    want.forEach(function (e) { if (!e.hasAttribute("data-nomflag")) e.setAttribute("data-nomflag", "1"); });
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 30); } }
+  new MutationObserver(function () { if (RX.test(location.pathname) || document.querySelector("[data-nomflag]")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+/* 24. HRMS CHANGE LOGS stay in Reports (24-Dec-2026, user: "why this report is landing in masters after opening"). The five reports
+   of Reports > HR > SUB DEPT > HRMS CHANGE LOGS are masters (filters, search, Excel), so the web app opens them under /masters. On those
+   pages only: the sidebar and the phone bar show Reports as the active tab, and the path reads Reports > HR > ... and leads
+   back to the Reports library. The web app reuses the same links on other masters, so everything is put back on leaving. */
+(function () {
+  "use strict";
+  var RX = /^\/masters\/view\/hrms-chg-(all|employee|attendance|rbac|role-module)\/?$/, queued = false;
+  function on() { return RX.test(location.pathname); }
+  function flag(a, name, yes) {
+    if (yes) { if (!a.hasAttribute(name)) a.setAttribute(name, ""); } else if (a.hasAttribute(name)) a.removeAttribute(name);
+  }
+  function crumbs() {
+    var h = document.querySelector("main header h1"), row = h && h.previousElementSibling;
+    return row ? Array.prototype.slice.call(row.querySelectorAll("a[href]")) : [];
+  }
+  function swap(a, from, to) {
+    var h = a.getAttribute("href");
+    if (h === from || h.indexOf(from + "?") === 0) a.setAttribute("href", to + h.slice(from.length));
+    var t = a.firstChild, F = from === "/masters" ? "Masters" : "Reports", T = to === "/reports" ? "Reports" : "Masters";
+    if (t && t.nodeType === 3 && t.nodeValue.trim() === F) t.nodeValue = T;
+  }
+  function apply() {
+    queued = false;
+    var yes = on();
+    if (!document.getElementById("rptnav-css")) {
+      var st = document.createElement("style"); st.id = "rptnav-css";
+      st.textContent = ".rail-link[data-rptnav-on]{background:var(--rail-active);color:var(--rail-text-strong);font-weight:600}" +
+        ".rail-link[data-rptnav-on]:before{content:'';background:var(--rail-accent);border-radius:0 3px 3px 0;width:3px;position:absolute;top:8px;bottom:8px;left:-8px}" +
+        ".rail-link[data-rptnav-off][aria-current=page]{background:transparent;color:var(--rail-text);font-weight:500}" +
+        ".rail-link[data-rptnav-off][aria-current=page]:hover{background:var(--rail-2);color:var(--rail-text-strong)}" +
+        ".rail-link[data-rptnav-off][aria-current=page]:before{display:none}" +
+        "nav a:not(.rail-link)[data-rptnav-on]{color:var(--brand) !important;font-weight:600 !important}" +
+        "nav a:not(.rail-link)[data-rptnav-off]{color:var(--text-2) !important;font-weight:500 !important}";
+      document.head.appendChild(st);
+    }
+    document.querySelectorAll('nav a[href="/reports"], a.rail-link[href="/reports"]').forEach(function (a) { flag(a, "data-rptnav-on", yes); });
+    document.querySelectorAll('nav a[href="/masters"], a.rail-link[href="/masters"]').forEach(function (a) { flag(a, "data-rptnav-off", yes); });
+    crumbs().forEach(function (a) {
+      if (yes) { swap(a, "/masters", "/reports"); flag(a, "data-rptnav-crumb", true); }
+      else if (a.hasAttribute("data-rptnav-crumb")) { swap(a, "/reports", "/masters"); flag(a, "data-rptnav-crumb", false); }
+    });
+  }
+  // the web app's links go to the address they were made with, not to the href: a plain click is taken over here
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-rptnav-crumb]");
+    if (!a || !on() || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); e.stopPropagation();
+    history.pushState(null, "", a.getAttribute("href"));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, true);
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 30); } }
+  new MutationObserver(function () { if (on() || document.querySelector("[data-rptnav-on],[data-rptnav-crumb]")) schedule(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+// Cash flow - all banks (24-Dec-2026, user: "apply the grey color for this row"): the total rows listed in GREY are grey in the
+// dashboard's tables. Report tables have no row colour setting, so the row is marked here, on this dashboard only.
+(function () {
+  "use strict";
+  var PAGE = "/reports/dynamic/5ee99011-08bc-4fef-9d56-8f017c30cbe3", queued = false;
+  var GREY = { "TTL INFLOW": 1, "TTL OUTFLOW": 1, "INFLOW": 1, "OUTFLOW": 1, "TTL BAL": 1, "BUSINESS EXPENSES": 1, "Closing Balance (A+E)": 1 };
+  // 28-Dec-2026, user: "zero row logic" - a row whose figures are all 0 / blank is hidden in the Particulars tables (also for a date
+  // range and for inter-bank rows that net to 0). The total rows always stay.
+  var STAY = { "TTL CLOSING BALANCE": 1, "Sales": 1 };
+  function textCols(t) {   // number of leading text columns (#, Particulars, GL no, GL name); 0 = not a Particulars table
+    var n = 0, part = false;
+    [].forEach.call(t.tHead ? t.tHead.querySelectorAll("th") : [], function (c) {
+      var s = c.textContent.trim();
+      if (/^Particulars/.test(s)) part = true;
+      if (/^(Particulars|GL no|GL name)/.test(s)) n = Math.max(n, c.cellIndex + 1);
+    });
+    return part ? n : 0;
+  }
+  function zeroRow(tr, n) {
+    if (!n || tr.cells.length <= n) return false;
+    for (var i = 0; i < n; i++) { var s = tr.cells[i].textContent.trim(); if (GREY[s] || STAY[s]) return false; }
+    for (i = n; i < tr.cells.length; i++) if (!/^[\s\u2014\u2013\u2212+()-]*(0+([.,]0+)*)?[\s)]*$/.test(tr.cells[i].textContent)) return false;
+    return true;
+  }
+  function mark() {
+    queued = false;
+    if (location.pathname !== PAGE) return;
+    if (!document.getElementById("pulse-cfgrey")) {
+      var st = document.createElement("style");
+      st.id = "pulse-cfgrey";
+      st.textContent = "table.data.xl tbody tr[data-cfgrey]>td{background:color-mix(in srgb,var(--text) 16%,var(--surface)) !important;font-weight:650}" +
+        "table.data.xl thead[data-cfblue] th{background:#1f4e9e !important;color:#fff !important}" +   // user: "Particulars row in blue color"
+        "table.data.xl thead[data-cfblue] th div,table.data.xl thead[data-cfblue] th input,table.data.xl thead[data-cfblue] th select{color:var(--text)}" +
+        "table.data.xl thead[data-cfblue] th>button[title^='Filter ']{color:#c9d8f0 !important}";
+      st.textContent += "table.data.xl tbody tr[data-cfzero]{display:none}";
+      document.head.appendChild(st);
+    }
+    document.querySelectorAll("table.data.xl").forEach(function (t) {
+      var n = textCols(t);
+      t.querySelectorAll("tbody tr").forEach(function (tr) {
+        var z = zeroRow(tr, n);
+        if (z !== tr.hasAttribute("data-cfzero")) { if (z) tr.setAttribute("data-cfzero", ""); else tr.removeAttribute("data-cfzero"); }
+      });
+    });
+    document.querySelectorAll("table.data.xl thead").forEach(function (h) {
+      var yes = [].some.call(h.querySelectorAll("th"), function (c) { return /^Particulars/.test(c.textContent.trim()); });
+      if (yes !== h.hasAttribute("data-cfblue")) { if (yes) h.setAttribute("data-cfblue", ""); else h.removeAttribute("data-cfblue"); }
+    });
+    document.querySelectorAll("table.data.xl tbody tr").forEach(function (tr) {
+      var yes = false;   // rows are reused when the table is sorted or paged, so the mark is also taken off
+      for (var i = 0; i < tr.cells.length && i < 4; i++) if (GREY[tr.cells[i].textContent.trim()]) yes = true;
+      if (yes !== tr.hasAttribute("data-cfgrey")) { if (yes) tr.setAttribute("data-cfgrey", ""); else tr.removeAttribute("data-cfgrey"); }
+    });
+  }
+  function schedule() { if (!queued && location.pathname === PAGE) { queued = true; requestAnimationFrame(mark); } }
+  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+// Cash flow - all banks (29-Dec-2026, user: "Bill Month - Expenses for the month"): the OUTFLOW DETAIL column "Bill month" (dim exp_month
+// of dataset fin_cash_flow_all) reads "Expenses for the month". The label is changed in the answers this dashboard loads, so the heading,
+// its filter and the Excel download agree; the dataset itself keeps its label.
+(function () {
+  "use strict";
+  var PAGE = "/reports/dynamic/5ee99011-08bc-4fef-9d56-8f017c30cbe3", of = window.fetch;
+  var RX = /\/api\/v1\/bi\/(query|datasets\/fin_cash_flow_all)(\?|$)/, LABEL = /("label"\s*:\s*)"Bill month"/g;
+  if (of) window.fetch = function (input) {
+    var p = of.apply(this, arguments), u = typeof input === "string" ? input : String((input && input.url) || input || "");
+    if (location.pathname.replace(/\/$/, "") !== PAGE || !RX.test(u)) return p;
+    return p.then(function (r) {
+      if (!r.ok) return r;
+      return r.clone().text().then(function (t) {
+        var n = t.replace(LABEL, '$1"Expenses for the month"');
+        return n === t ? r : new Response(n, { status: r.status, statusText: r.statusText, headers: r.headers });
+      }, function () { return r; });   // unreadable: the page gets the answer as it came
+    });
+  };
+})();
+
+/* 25. MJ TO ALL GRID - ARTICLE column (2026-12-24, user, MDM): last column of every grid master (bm-grid-m-* | -raw | -compile). A click opens the
+   APP ARTICLE MASTER with only the articles of that row: same DIV, MAJ CAT and grid value (MENS + M_TEES_HS + M_NECK_TYPE RN). GM rows open the
+   GM ARTICLE MASTER (NEW; OLD when NEW has no article of that row). Grids the article masters do not hold (MJ_SIZE, FATHER / CHILD COLOR) show "-". On the page only, not a column of the master (not in the Excel). */
+(function () {
+  "use strict";
+  var RX = /^\/masters\/view\/bm-grid-(raw|compile|m-[a-z0-9-]+)\/?$/, queued = false;
+  var DIVS = {};
+  var MAP = { "M_SEG": "SEGMENT", "ARTICLE FASHION TYPE": "FASHION_TYPE" };
+  function on() { return RX.exec(location.pathname); }
+  function css() {
+    if (document.getElementById("gart-css")) return;
+    var st = document.createElement("style"); st.id = "gart-css";
+    st.textContent = "td[data-gart],th[data-gart]{position:sticky !important;right:0;box-shadow:-1px 0 0 var(--border,#d5dbe5)}td[data-gart]{z-index:1;background:var(--surface)}th[data-gart]{z-index:3 !important}" +   // user 24-Dec: ARTICLE always in sight, no scrolling to the right
+      "td[data-gart]{white-space:nowrap;text-align:center}td[data-gart] a{color:#2563eb;font-weight:600;text-decoration:underline;cursor:pointer}td[data-gart] a:hover{color:#1d4ed8}";
+    document.head.appendChild(st);
+  }
+  function label(th) { return (th.getAttribute("title") || "").replace(/ - drag to move.*$/, "").trim(); }
+  function href(dv, mj, col, v) {   // newest article first; the DIV opens the MENS / LADIES / KIDS tab
+    return "/masters/view/mdm-app-article-master?f=" + encodeURIComponent(JSON.stringify((dv ? [{ col: "DIVISION", op: "eq", value: dv }] : []).concat({ col: "MAJOR_CATEGORY", op: "eq", value: mj }, { col: col, op: "eq", value: v }))) + "&sort=ARTICLE_DATE&dir=desc";
+  }
+  var GMN = "mdm-gm-article-master-new", GMO = "mdm-gm-article-master";
+  function gmHref(code, f) { return "/masters/view/" + code + "?f=" + encodeURIComponent(JSON.stringify(f)) + "&sort=ARTICLE_DATE&dir=desc"; }
+  function drop() { document.querySelectorAll("[data-gart]").forEach(function (x) { x.remove(); }); }
+  function last(tr, tag) {   // our cell of the row, always the last one
+    var c = tr.querySelector(":scope > [data-gart]");
+    if (!c) { c = document.createElement(tag); c.setAttribute("data-gart", ""); }
+    if (tr.lastElementChild !== c) tr.appendChild(c);
+    return c;
+  }
+  function apply() {
+    queued = false;
+    var m = on(), tb = m && document.querySelector("main table.data"), hr = tb && tb.tHead && tb.tHead.rows[0];
+    if (!hr) { if (!m) drop(); return; }
+    css();
+    var multi = m[1] === "raw" || m[1] === "compile", own = multi ? null : m[1].toUpperCase().replace(/-/g, "_"), ix = {};
+    [].forEach.call(hr.cells, function (th, i) {
+      var l = label(th), n = l.replace(/[ _]+/g, "_");
+      if (l === "SEG") ix.seg = i;
+      else if (l === "DIV") ix.div = i;
+      else if (l === "MAJCAT" || l === "FG_MAJ_CAT") ix.mj = i;
+      else if (multi && (l === "GRID" || l === "FATHER COMP MAJ_CAT")) ix.grid = i;
+      else if (multi ? l === "GRID VALUE" || l === "MAIN MVGR" : n === own) ix.val = i;
+    });
+    var h = last(hr, "th");
+    if (h.textContent !== "ARTICLE") { h.textContent = "ARTICLE"; h.scope = "col"; h.title = "Opens the articles of the row's MAJ CAT and grid value"; }
+    var ready = ix.mj != null && ix.val != null && (!multi || ix.grid != null);
+    [].forEach.call(tb.tBodies[0] ? tb.tBodies[0].rows : [], function (tr) {
+      var c = tr.cells, k = "", tip = "";
+      if (c.length < 2 || c[0].colSpan > 1) return;   // loading / no data row
+      var tx = function (i) { return (c[i].getAttribute("title") || c[i].textContent || "").trim(); };
+      if (!ready) tip = "Show the MAJCAT, grid and value columns to open the articles";
+      else {
+        var sg = ix.seg != null ? tx(ix.seg) : "APP", g = own || tx(ix.grid), col = MAP[g] || ((sg === "GM" ? /^GM_/ : /^M_/).test(g) ? g : null), mj = tx(ix.mj), v = tx(ix.val);
+        if (sg !== "APP" && sg !== "GM") tip = "Apparel and GM articles only";
+        else if (!col) tip = g + " is not in the article master";
+        else if (mj && v) { k = sg === "GM" ? gmHref(GMN, [{ col: "MAJOR_CATEGORY", op: "eq", value: mj }, { col: col, op: "eq", value: v }]) : href(ix.div != null ? tx(ix.div) : "", mj, col, v); tip = "Open the articles: " + mj + " / " + g + " = " + v; }
+      }
+      var d = last(tr, "td");
+      if (d.getAttribute("data-gart") === (k || tip)) return;
+      d.setAttribute("data-gart", k || tip); d.title = tip; d.textContent = "";
+      if (!k) { d.textContent = "-"; return; }
+      var a = document.createElement("a"); a.href = k; a.textContent = "ARTICLE"; d.appendChild(a);
+    });
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 80); } }
+  window.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest("td[data-gart] a") : null;
+    if (!a) return;
+    e.stopPropagation();
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;   // new tab
+    e.preventDefault();
+    var u = a.getAttribute("href"), f = JSON.parse(new URLSearchParams(u.split("?")[1]).get("f")), from = location.href, code = location.pathname.split("/")[3];
+    var go = function (dv) {
+      if (location.href !== from) return;   // the user moved on meanwhile
+      if (dv) u = href(dv, f[0].value, f[1].col, f[1].value);
+      history.pushState(null, "", u); window.dispatchEvent(new PopStateEvent("popstate"));
+    };
+    if (f[0].col === "DIVISION") return go();
+    if (u.indexOf("/" + GMN + "?") > 0) {   // no article in NEW but some in OLD -> OLD; no answer = NEW
+      var cnt = function (c) {
+        return fetch("/api/v1/masters/" + c + "/rows?size=1&filters=" + encodeURIComponent(JSON.stringify(f)), { credentials: "same-origin" })
+          .then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) { return (j.meta || {}).total || 0; });
+      };
+      Promise.race([
+        Promise.all([cnt(GMN), cnt(GMO)]).then(function (n) { if (!n[0] && n[1]) u = gmHref(GMO, f); }),
+        new Promise(function (r) { setTimeout(r, 5000); })
+      ]).then(function () { go(); }, function () { go(); });
+      return;
+    }
+    // DIV is hidden in the grid masters (24-Dec user): ask it for the MAJ CAT, so that the MENS / LADIES / KIDS tab opens; no answer = without the DIV
+    var mj = f[0].value;
+    if (DIVS[mj]) return go(DIVS[mj]);
+    Promise.race([
+      fetch("/api/v1/masters/" + code + "/values?column=DIVISION&filters=" + encodeURIComponent(JSON.stringify([{ col: code === "bm-grid-raw" ? "FG_MAJ_CAT" : "MAJCAT", op: "eq", value: mj }])), { credentials: "same-origin" })
+        .then(function (r) { return r.json(); }).then(function (j) { var x = j.data || []; return x.length === 1 ? (DIVS[mj] = String(x[0].value)) : ""; }),
+      new Promise(function (r) { setTimeout(r, 4000); })
+    ]).then(go, function () { go(); });
+  }, true);
+  new MutationObserver(function () { if (on() || document.querySelector("[data-gart]")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["title"] });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+/* 26. LOB TO MJ - PRODUCT MASTER 1_LINER navigation (2026-12-24, user, MDM): APP / NT / GM / MKT PRODUCT MASTER 1_LINER -> every tile and table figure
+   opens that segment's PRODUCT MASTER, filtered to the row, the measure (active / in-active) and the page's own picks. The master holds one line per MC, so
+   the MC figures match its line count; SUB DIV / MJ / SUB CAT figures open all MC lines behind them. Ctrl / middle click = new tab. */
+(function () {
+  "use strict";
+  var REP = { "7efb66d8-21ca-43ec-9763-39fb7d63b951": "app", "5039b30d-63a8-4b2d-9fb8-b3d8e3c93017": "nt", "19fd7926-48b2-4199-9ba0-4c7eb75532b2": "gm", "7fc72511-8457-4352-b2b0-ecbd01c4258d": "mkt" };
+  var A = ["MAJ_CAT_ST", "ACT"], I = ["MAJ_CAT_ST", "IN"], queued = false;
+  var MEAS = { "SEGMENTS": [], "DIVISIONS": [], "SUB DIVISIONS": [], "MAJOR CATEGORIES": [], "SUB CATEGORIES": [], "TOTAL MC": [], "ACTIVE MJ": [A], "IN-ACTIVE MJ": [I], "ACTIVE MC": [A], "IN-ACTIVE MC": [I] };
+  var DIMS = { "SEGMENT": "SEG", "DIVISION": "DIV", "SUB DIVISION": "SUB_DIV", "MAJOR CATEGORY": "MAJ_CAT_NM", "SEASON": "SSN", "MJ STATUS": "MAJ_CAT_ST" };
+  var PICK = { seg: "SEG", division: "DIV", sub_div: "SUB_DIV", maj_cat_nm: "MAJ_CAT_NM", ssn: "SSN", maj_cat_st: "MAJ_CAT_ST" };
+  function seg() { var m = /^\/reports\/dynamic\/([0-9a-f-]{36})\/?$/.exec(location.pathname); return m && REP[m[1]]; }
+  function txt(el) { return ((el && el.textContent) || "").replace(/[▼▲▾▸↑↓⇅]/g, "").replace(/\s+/g, " ").trim(); }
+  function css() {
+    if (document.getElementById("pmn-css")) return;
+    var st = document.createElement("style"); st.id = "pmn-css";
+    st.textContent = "[data-pmn]{cursor:pointer}td[data-pmn]{color:#2563eb;text-decoration:underline}td[data-pmn]:hover{color:#1d4ed8;background:#eff6ff}section[data-pmn]:hover{box-shadow:0 0 0 2px #93c5fd}";
+    document.head.appendChild(st);
+  }
+  function picks(el) {   // the page's own filters, from the visual the figure stands in; null = not known
+    for (var k in el) if (k.indexOf("__reactFiber") === 0) for (var f = el[k], i = 0; f && i < 30; i++, f = f.return) {
+      var p = f.memoizedProps; if (p && typeof p === "object" && p.v && p.v.type && p.ds && Array.isArray(p.filters)) return p.filters;
+    }
+    return null;
+  }
+  function heads(tb) { var r = tb.tHead && tb.tHead.rows; return r && r.length ? [].map.call(r[r.length - 1].cells, function (c) { return txt(c).toUpperCase(); }) : []; }
+  function href(el) {
+    var s = seg(), pk = picks(el), by = {}, meas, ok = true;
+    if (!s || !pk) return null;
+    pk.forEach(function (x) {
+      var v = x.values || (x.value !== undefined ? [x.value] : []);
+      if (!v.length) return;
+      if (!PICK[x.dim] || (x.op && x.op !== "in" && x.op !== "eq")) { ok = false; return; }
+      by[PICK[x.dim]] = v;
+    });
+    if (el.tagName === "TD") {
+      var h = heads(el.closest("table")), c = el.parentNode.cells;
+      meas = MEAS[h[el.cellIndex]];
+      if (!/^total$/i.test(txt(c[0]))) h.forEach(function (n, i) { if (DIMS[n] && c[i]) by[DIMS[n]] = [txt(c[i])]; });
+    } else meas = MEAS[txt(el.querySelector(".font-semibold")).toUpperCase()];
+    if (!ok || !meas) return null;
+    var out = [], none = false;
+    meas.forEach(function (m) { if (by[m[0]] && by[m[0]].indexOf(m[1]) < 0) none = true; by[m[0]] = [m[1]]; });
+    if (none) return null;
+    for (var col in by) {
+      var v = by[col].map(String), blank = v.filter(function (x) { return x === "BLANK" || x === "" || x === "—"; });
+      if (blank.length && v.length > 1) return null;   // blank together with values: no such filter in the report
+      out.push(blank.length ? { col: col, op: "empty" } : v.length > 1 ? { col: col, op: "in", value: v } : { col: col, op: "eq", value: v[0] });
+    }
+    return "/masters/view/bm-product-" + s + "?sort=MC_CD&dir=asc" + (out.length ? "&f=" + encodeURIComponent(JSON.stringify(out)) : "");
+  }
+  function mark(el, on) {
+    if (on === el.hasAttribute("data-pmn")) return;
+    if (on) { el.setAttribute("data-pmn", ""); el.title = "Open these lines in the PRODUCT MASTER"; } else { el.removeAttribute("data-pmn"); el.removeAttribute("title"); }
+  }
+  function apply() {
+    queued = false;
+    if (!seg()) return;
+    css();
+    document.querySelectorAll("main table.data").forEach(function (tb) {
+      var h = heads(tb);
+      [].forEach.call(tb.tBodies[0] ? tb.tBodies[0].rows : [], function (tr) {
+        [].forEach.call(tr.cells, function (td, i) { mark(td, !!MEAS[h[i]] && /[1-9]/.test(txt(td))); });
+      });
+    });
+    document.querySelectorAll("main section.card").forEach(function (s) {
+      if (s.querySelector("table")) return;
+      var l = s.querySelector(".font-semibold"), n = txt(l).toUpperCase();
+      mark(s, !!MEAS[n] && !s.querySelector("svg.recharts-surface,canvas") && /[1-9]/.test(txt(s).slice(n.length).split("Company")[0]));
+    });
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 150); } }
+  function go(e) {
+    if (!seg() || !e.target.closest) return;
+    var el = e.target.closest("[data-pmn]");
+    if (!el || e.target.closest("button,a,input") || (e.type === "click" ? e.button !== 0 : e.button !== 1)) return;
+    var u = href(el);
+    if (!u) return;   // keeps the pop-up of the dashboard
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.ctrlKey || e.metaKey || e.button === 1) window.open(u, "_blank", "noopener"); else location.href = u;
+  }
+  window.__mdmPmHref = href;   // test_pm_nav.py
+  window.addEventListener("click", go, true);
+  window.addEventListener("auxclick", go, true);
+  new MutationObserver(function () { if (seg()) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+/* 27. DIVISION TABS - no old rows under a new tab (2026-12-24, user, MDM): "if i click in mens then only mens data should come". The page keeps the rows of
+   the previous tab until the server answers. On every report with the MENS / LADIES / KIDS tabs (section 21) those rows and their count are hidden from
+   the moment new rows are asked for, with "Loading MENS ..." in their place, until the answer (or an error) is there. */
+(function () {
+  "use strict";
+  var token = 0, of = window.fetch;
+  if (!document.getElementById("rsawait-css")) {
+    var st = document.createElement("style"); st.id = "rsawait-css";
+    st.textContent = "body.rsa-wait .rsatab ~ .card table.data tbody{visibility:hidden}body.rsa-wait [data-rsa-foot]{visibility:hidden}" +
+      ".rsa-load{margin:0 0 10px;padding:8px 12px;border-radius:8px;background:var(--brand-soft);color:var(--brand);font-weight:700}";
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function start() {
+    var bar = document.querySelector(".rsatab"), n = ++token;
+    if (!bar) return n;
+    document.querySelectorAll(".rsatab ~ .card *").forEach(function (x) { if (!x.closest("table") && !x.hasAttribute("data-rsa-foot") && x.children.length < 4 && /^[\d,]+\s*[\u2013-]\s*[\d,]+ of [\d,]+ rows/.test((x.textContent || "").trim())) x.setAttribute("data-rsa-foot", ""); });
+    document.body.classList.add("rsa-wait");
+    setTimeout(function () {   // only when it takes a moment
+      if (n !== token || !document.body.classList.contains("rsa-wait")) return;
+      var b = document.querySelector(".rsatab"), l = document.querySelector(".rsa-load"), cur = b && b.querySelector("a[aria-current]");
+      if (!b) return;
+      if (!l) { l = document.createElement("div"); l.className = "rsa-load"; l.setAttribute("role", "status"); }
+      l.textContent = "Loading " + (cur ? cur.textContent + " " : "") + "data ...";
+      if (b.nextElementSibling !== l) b.parentNode.insertBefore(l, b.nextSibling);
+    }, 300);
+    setTimeout(function () { end(n); }, 120000);   // never leave the page hidden
+    return n;
+  }
+  function end(n) {
+    if (n !== token) return;   // a newer tab is loading
+    document.body.classList.remove("rsa-wait");
+    var l = document.querySelector(".rsa-load"); if (l) l.remove();
+  }
+  window.fetch = function (u) {
+    var s = String((u && u.url) || u), m = /\/api\/v1\/masters\/([a-z0-9-]+)\/rows\?/.exec(s), p = of.apply(this, arguments);
+    // the page's own rows only (size and page in the address), not the counts other sections ask for
+    if (!m || location.pathname.split("/")[3] !== m[1] || !/[?&]page=/.test(s) || /[?&]size=1(&|$)/.test(s) || !document.querySelector(".rsatab")) return p;
+    var n = start(), done = function () { setTimeout(function () { end(n); }, 200); };   // 200 ms: the new rows are drawn
+    p.then(function (r) { return r.clone().text(); }).then(done, done);
+    return p;
+  };
+})();
+
+/* 28. BODY MJ TO ALL GRID - HYPERLINK column (2026-12-29, user, MDM): "HL" opens the picture of the grid value on the same page.
+   Pictures: master cmp-body-grid-pic (one row per FAT_GRID + CHILD_GRID, JPEG as base64), loaded only on click. Only this report. */
+(function () {
+  var RX = /^\/masters\/view\/cmp-body-mj-grid(\/|$)/, queued = false, asked = 0;
+  function on() { return RX.test(location.pathname); }
+  /* A column list remembered in the browser before HYPERLINK existed keeps the new column hidden: add it once (the viewer can still hide it later). */
+  try {
+    var CK = "pulse.master.cols.cmp-body-mj-grid", DK = "bgp.col.added", sv = localStorage.getItem(DK) ? null : JSON.parse(localStorage.getItem(CK) || "null");
+    if (Array.isArray(sv) && sv.indexOf("HYPERLINK") < 0) { var at = sv.indexOf("GRID_ATT"); sv.splice(at < 0 ? sv.length : at + 1, 0, "HYPERLINK"); localStorage.setItem(CK, JSON.stringify(sv)); } else sv = null;
+    localStorage.setItem(DK, "1");
+    if (sv && on()) location.reload();   // once: the page may already have read the old list
+  } catch (e) { /* storage blocked */ }
+  function css() {
+    if (document.getElementById("bgp-css")) return;
+    var st = document.createElement("style"); st.id = "bgp-css";
+    st.textContent = "td[data-bgp]{cursor:pointer;font-weight:600;color:#2563eb;text-decoration:underline}td[data-bgp]:hover{color:#1d4ed8}" +
+      "#bgp{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center}" +
+      "#bgp>div{background:#fff;color:#0f172a;border-radius:10px;padding:14px 16px;max-width:92vw;max-height:94vh;box-shadow:0 10px 40px rgba(0,0,0,.35)}" +
+      "#bgp header{display:flex;justify-content:space-between;align-items:center;gap:24px;font-weight:600;margin-bottom:10px}" +
+      "#bgp button{border:0;background:none;color:inherit;font-size:22px;line-height:1;cursor:pointer}#bgp img{display:block;margin:auto;max-width:88vw;max-height:80vh}";
+    document.head.appendChild(st);
+  }
+  function cols(tb) {
+    var o = {}, hr = tb.tHead ? tb.tHead.rows : [];
+    for (var i = 0; i < hr.length; i++) for (var j = 0; j < hr[i].cells.length; j++) {
+      var m = /^(FAT_GRID|CHILD_GRID|GRID_ATT|HYPERLINK)\b/.exec((hr[i].cells[j].textContent || "").trim());
+      if (m && !(m[1] in o)) o[m[1]] = j;
+    }
+    return o;
+  }
+  function apply() {
+    queued = false;
+    if (!on()) { close(); return; }
+    css();
+    document.querySelectorAll("main table.data").forEach(function (tb) {
+      var ix = cols(tb).HYPERLINK, rows = tb.tBodies[0] ? tb.tBodies[0].rows : [];
+      for (var r = 0; r < rows.length; r++) for (var j = 0; j < rows[r].cells.length; j++) {
+        var c = rows[r].cells[j], hl = j === ix && (c.textContent || "").trim() === "HL";
+        if (hl !== c.hasAttribute("data-bgp")) { if (hl) { c.setAttribute("data-bgp", "1"); c.title = "Open picture"; } else { c.removeAttribute("data-bgp"); c.removeAttribute("title"); } }
+      }
+    });
+  }
+  function close() { var b = document.getElementById("bgp"); asked++; if (b) b.remove(); }
+  function show(title) {
+    close();
+    var bg = document.createElement("div"), box = document.createElement("div"), hd = document.createElement("header"), t = document.createElement("span"), x = document.createElement("button"), body = document.createElement("div");
+    bg.id = "bgp"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", title); t.textContent = title; x.type = "button"; x.textContent = "\u00d7"; x.setAttribute("aria-label", "Close"); body.textContent = "Loading picture...";
+    hd.appendChild(t); hd.appendChild(x); box.appendChild(hd); box.appendChild(body); bg.appendChild(box); document.body.appendChild(bg);
+    bg.addEventListener("click", function (e) { if (e.target === bg || e.target === x) close(); });
+    x.focus();
+    return body;
+  }
+  function open(td) {
+    var tr = td.parentNode, ix = cols(tr.closest("table")), v = function (n) { return ix[n] >= 0 && tr.cells[ix[n]] ? (tr.cells[ix[n]].textContent || "").trim() : ""; };
+    var fg = v("FAT_GRID"), ch = v("CHILD_GRID"), body = show(fg + " - " + (v("GRID_ATT") || ch)), n = asked;
+    if (!fg || !ch) { body.textContent = "Show the FAT_GRID and CHILD_GRID columns to open the picture."; return; }
+    fetch("/api/v1/masters/cmp-body-grid-pic/rows?size=1&filters=" + encodeURIComponent(JSON.stringify([{ col: "FAT_GRID", op: "eq", value: fg }, { col: "CHILD_GRID", op: "eq", value: ch }])), { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        if (n !== asked) return;   // closed or another picture opened meanwhile
+        var p = j.data && j.data[0] && j.data[0].IMG_B64;
+        if (!p) { body.textContent = "No picture for this grid value."; return; }
+        var im = document.createElement("img"); im.alt = fg + " " + ch; im.src = "data:image/jpeg;base64," + p;
+        body.textContent = ""; body.appendChild(im);
+      }, function () { if (n === asked) body.textContent = "Picture could not be loaded. Please try again."; });
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 120); } }
+  document.addEventListener("click", function (e) {
+    var td = on() && e.button === 0 && e.target.closest ? e.target.closest("td[data-bgp]") : null;
+    if (!td) return;
+    e.preventDefault(); e.stopPropagation(); open(td);
+  }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.getElementById("bgp")) close(); });
+  new MutationObserver(function () { if (on() || document.getElementById("bgp")) schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   window.addEventListener("popstate", schedule);
   schedule();
 })();

@@ -55,8 +55,23 @@
       D("gate_entry", "Gate entry", "GATE_ENTRY", "Document"),
       D("miro_no", "MIRO number", "MIRO_NO", "Document"),
       D("mat_doc", "Material document", "MAT_DOC", "Document"),
-      D("po_no", "PO number", "PO_NO", "Document"),
+      D("po_no", "PO number", "PO_NO", "Document"),   // SAP PO, else the PO in an advance text (view, 29-Dec)
       D("gl_account", "GL account", "GL_ACCOUNT", "Document"),
+      // 2026-12-29 (0073): a KA tagged to exactly one RE carries that RE PO / MIRO / GRN / gate entry / invoice
+      D("source_re", "Source RE (KA tagged to one RE)", "SOURCE_RE", "Document"),
+      D("source_re_count", "REs the KA is tagged to", "SOURCE_RE_COUNT", "Document", "number"),
+      D("detail_from", "Details from", "DETAIL_FROM", "Document"),
+      // 2026-12-29 (0073): 60-day sale-through of the bill GRN, line 40% (GOLD.CREDITORS_BILL_ST)
+      D("st_band", "Sale-through band (60 days, 40%)", "ST_BAND", "Sale-through"),
+      D("st_term", "Credit term vs 60 days", "ST_TERM", "Sale-through"),
+      D("st_pct_60", "Sale-through % of the bill (60 days)", "ST_PCT_60", "Sale-through", "number"),
+      D("st_days", "Days counted (max 60)", "ST_DAYS", "Sale-through", "number"),
+      D("st_grn_date", "GRN date", "ST_GRN_DATE", "Sale-through", "date"),
+      // 2026-12-29 (0074): on track at due date - sale-through on the due date vs the FinanceHUB target for that age
+      D("st_due_band", "On track at due date", "ST_DUE_BAND", "Sale-through"),
+      D("st_due_pct", "Sale-through % at due date (so far if not due)", "ST_DUE_PCT", "Sale-through", "number"),
+      D("st_due_target", "Target % at that age (FinanceHUB line)", "ST_DUE_TARGET", "Sale-through", "number"),
+      D("st_due_age", "Bill age at due date (today if not due)", "ST_DUE_AGE", "Sale-through", "number"),
       // 2026-11-28 (user: "advances ageing, tagging and pure tagging, GST nos from the GRC bill check and the SAP")
       D("tag_status", "Tagging", "TAG_STATUS", "Tagging"),
       D("gst_status", "GST check", "GST_STATUS", "GST"),
@@ -121,6 +136,10 @@
       { key: "bills_gst_diff", label: "Bills GST different", col: "BILLS_GST_DIFFERENT", agg: "max", format: "num", time_agg: "last" },
       { key: "bills_gst_missing", label: "Bills without GSTIN", col: "BILLS_GST_MISSING", agg: "max", format: "num", time_agg: "last" },
       { key: "bills_gst_manual", label: "Bills to check by hand", col: "BILLS_GST_CHECK_MANUALLY", agg: "max", format: "num", time_agg: "last" },
+      // sale-through (0073): units counted once per GRN per date; ST % = sold / received
+      { key: "st_units", label: "Units received", col: "ST_UNITS", agg: "sum", format: "num", time_agg: "last" },
+      { key: "st_sold_60", label: "Units sold in 60 days", col: "ST_SOLD_60", agg: "sum", format: "num", time_agg: "last" },
+      { key: "st_pct", label: "Sale-through % (60 days)", agg: "ratio", num: "st_sold_60", den: "st_units", format: "pct" },
     ],
     snapshot_dim: "date",
     scope_column: null,
@@ -140,7 +159,8 @@
   ];
   const K = (id, m, x, title) => ({ id, type: "kpi", title, dims: [], measures: [m], x, y: 0, w: 2, h: 2 });
   const T = (id, title, dims, measures, absSort, extra = {}) =>
-    ({ id, type: "table", title, dims, measures, x: 0, y: 2, w: 12, h: 14, limit: 5000, totalsTop: true, absSort, ...extra });
+    ({ id, type: "table", title, dims, measures, x: 0, y: 2, w: 12, h: 14, limit: 5000, totalsTop: true, absSort,
+       ...(extra.tree || extra.pivot ? {} : { fullTotals: true }), ...extra });   // 0072: Total over all rows (tree tables have their own)
   const kpis = (p) => [K(p + "k1", "payable", 0, "Payable"), K(p + "k2", "advance", 2, "Advances"),
     K(p + "k3", "net_creditors", 4, "Net creditors"), K(p + "k4", "vendors", 6, "Vendors"), K(p + "k5", "docs", 8, "Open documents"),
     K(p + "k6", "age_over_730", 10, "Older than 730 days")];
@@ -160,10 +180,10 @@
     { name: "ADVANCE AGEING", slicers, visuals: [...kpis("f"),
       T("aa0", "Advances by age, division wise (open a division for its sub-divisions and vendors)", ["division", "sub_division"],
         ["advance", "adv_age_0_30", "adv_age_31_60", "adv_age_61_120", "adv_age_121_180", "adv_age_181_365", "adv_age_366_730",
-         "adv_age_over_730", "payable"], "advance", { h: 8, limit: 500, tree: { rows: ["division", "sub_division", "nature", "vendor_name"] } }),
+         "adv_age_over_730", "payable", "net_creditors"], "advance", { h: 8, limit: 500, tree: { rows: ["division", "sub_division", "nature", "vendor_name"] } }),
       T("aa1", "Advances by age (days since posting): which advances are old", ["vendor", "vendor_name", "tag_status"],
         ["advance", "adv_age_0_30", "adv_age_31_60", "adv_age_61_120", "adv_age_121_180", "adv_age_181_365", "adv_age_366_730",
-         "adv_age_over_730", "payable"], "advance", { y: 10 })] },
+         "adv_age_over_730", "payable", "net_creditors"], "advance", { y: 10 })] },
     // 2026-11-28 (user): no tagged / untagged advance columns; the last three cards show pure tagging vs tagging
     { name: "TAGGING", slicers: tagSlicers, visuals: [K("tk1", "payable", 0, "Payable"), K("tk2", "advance", 2, "Advances"),
       K("tk3", "net_creditors", 4, "Net creditors"),
@@ -190,16 +210,34 @@
         "payable")] },
   ];
   const definition = {
+    colors: { st_pct: { good: "up", at: [0.4] } },   // 0073: ST % red below 40%, green from 40%
     pages: [
       { name: "01-SUMMARY ON VENDORS", slicers, visuals: [...kpis("a"),
         T("v1", "Summary on vendors (same as finance's sheet): Payable, Advances, Net creditors", ["vendor", "vendor_name"],
           ["payable", "advance", "net_creditors", "docs"], "net_creditors")] },
       { name: "02-DETAIL", slicers, visuals: [...kpis("b"),
-        T("d1", "Open documents (CR_REPORT_O): pick a vendor or division for the full list (5,000 rows max)",
+        T("d1", "Open documents (CR_REPORT_O): pick a vendor or division for the full list (1,000 rows max)",
           ["bus_area", "bus_area_desc", "nature", "division", "sub_division", "vendor", "vendor_name", "doc_type", "doc_date",
            "posting_date", "gate_entry", "cr_days", "due_date", "od_days", "age_group", "vendor_inv_no", "bill_detail",
-           "line_text", "doc_no", "miro_no", "mat_doc", "gl_account"],
-          ["base_amt", "tax_amt", "tds", "payable", "advance", "net_creditors"], "net_creditors")] },
+           "line_text", "doc_no", "source_re", "miro_no", "po_no", "mat_doc", "gl_account", "st_band"],
+          ["base_amt", "tax_amt", "tds", "payable", "advance", "net_creditors", "st_pct"], "net_creditors", { limit: 1000, fullTotals: true })] },
+      // 2026-12-29 (0073): sale-through of open trading bills, 60 days after the GRN, line 40%
+      { name: "SALE THROUGH", slicers: [slicers[0], { dim: "division" }, { dim: "sub_division" }, { dim: "st_band" }, { dim: "st_term" },
+          { dim: "st_due_band" }, { dim: "vendor_name" }, { dim: "doc_type" }],
+        filters: [{ dim: "st_term", op: "in", values: ["CR TERM UNDER 60 DAYS", "CR TERM 60+ DAYS"] }],   // trading, not discounting partners
+        visuals: [K("sk1", "payable", 0, "Payable (trading)"), K("sk2", "st_pct", 2, "Sale-through % (60 days)"),
+          K("sk3", "st_units", 4, "Units received"), K("sk4", "st_sold_60", 6, "Units sold in 60 days"),
+          K("sk5", "vendors", 8, "Vendors"), K("sk6", "docs", 10, "Open documents"),
+          T("st0", "Open trading bills by sale-through band: units sold within 60 days of the GRN, line 40% (discounting partners not rated)",
+            ["st_band", "st_term"], ["payable", "docs", "vendors", "st_units", "st_sold_60", "st_pct"], "payable", { h: 7, limit: 50 }),
+          T("st3", "On track at due date: sale-through on the due date against the FinanceHUB target (none under day 30, 15% at day 30, 30% at day 45, 40% from day 60); not due yet = so far",
+            ["st_term", "st_due_band"], ["payable", "docs", "vendors"], "payable", { y: 9, h: 7, limit: 50 }),
+          T("st1", "Vendors: sale-through of their open bills (60 days, 40% line)", ["vendor", "vendor_name", "division"],
+            ["payable", "docs", "st_units", "st_sold_60", "st_pct"], "payable", { y: 16, h: 12, limit: 1000 }),
+          T("st2", "Bills (1,000 rows max): pick a vendor or a band. A KA tagged to one RE shows that RE, its PO and GRN",
+            ["vendor", "vendor_name", "doc_type", "doc_no", "source_re", "po_no", "mat_doc", "st_grn_date", "st_days", "cr_days",
+             "due_date", "st_term", "st_band", "st_pct_60", "st_due_age", "st_due_pct", "st_due_target", "st_due_band"],
+            ["payable", "st_units", "st_sold_60", "st_pct"], "payable", { y: 28, h: 14, limit: 1000 })] },
       { name: "AGEING", slicers, visuals: [...kpis("c"),
         T("g1", "Ageing by vendor (days since posting)", ["vendor", "vendor_name"],
           ["net_creditors", "age_0_30", "age_31_60", "age_61_120", "age_121_180", "age_181_365", "age_366_730", "age_over_730"],

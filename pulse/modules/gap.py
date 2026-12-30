@@ -1075,6 +1075,20 @@ TABS = [
      "kpis": [("HUs", "count(*)", "i"), ("Value", "sum(AMOUNT_AT_RISK)", "i"), ("Senders", "count(distinct SENDING_PLANT)", "i")],
      "breakdown": None, "order": "AMOUNT_AT_RISK desc"},
 ]
+# 24-Dec-2026 (user): Fraud Detection is its own library (/fraud, sidebar next to Gap Reports), no longer on /gap.
+# Every frd-* tab belongs to it and is visible only to FRAUD_USERS (more people to be added later by the user).
+# 24-Dec-2026 (user): a fraud degree on every row - High / Medium / Low / Data issue - with a one-line reason, so data
+# problems (e.g. a mis-aligned HRMS bank upload) show apart from real cases. The rules live in the Snowflake views
+# PULSE.V_GAP_FRD_* (FRAUD_DEGREE, DEGREE_RANK 1-4, DEGREE_WHY); rows sort High first, tiles count each degree.
+FRAUD_DEGREES = ("High", "Medium", "Low", "Data issue")
+for _t in TABS:
+    if _t["key"].startswith("frd-"):
+        _t["lib"] = "fraud"
+        _t["restrict"] = "fraud"
+        _t["columns"] = [("FRAUD_DEGREE", "Degree", "g"), ("DEGREE_WHY", "Why this degree", "t")] + list(_t["columns"])
+        _t["filters"] = [{"id": "deg", "label": "Degree", "col": "FRAUD_DEGREE"}] + list(_t["filters"])
+        _t["kpis"] = list(_t["kpis"]) + [(g, "count_if(FRAUD_DEGREE = '%s')" % g, "i", "FRAUD_DEGREE = '%s'" % g) for g in FRAUD_DEGREES]
+        _t["order"] = "DEGREE_RANK, " + _t["order"]
 BY_KEY = {t["key"]: t for t in TABS}
 
 # ----------------------------------------------------------------- row actions
@@ -1193,6 +1207,16 @@ def _sel(c: tuple) -> str:
 HR_AUDIT_ROLES = {"HR", "AUDITOR"}
 HR_AUDIT_DEPTS = {"HR", "HUMAN RESOURCE", "HR & TRAINING", "PAYROLL", "INTERNAL AUDIT", "AUDIT", "LOSS PREVENTION"}  # L&P = Audit (user 24-Nov)
 HR_AUDIT_USERS = {"V60755"}  # report owner (CIO) - must see what HR/L&P see (user 25-Nov)
+FRAUD_USERS = {"V60755"}  # Fraud Detection library: only this employee code (user 24-Dec: "Keep fraud detection access only with V60755, remove from all others")
+
+
+def _emp(ctx: Ctx) -> str:
+    return str(getattr(ctx, "emp_code", "") or (ctx.user or {}).get("emp_code") or "").strip().upper()
+
+
+def fraud_allowed(ctx: Ctx | None) -> bool:
+    """Fraud Detection library (/fraud): named employee codes only."""
+    return ctx is not None and _emp(ctx) in FRAUD_USERS
 
 
 def _allowed(t: dict, ctx: Ctx | None) -> bool:
@@ -1201,6 +1225,8 @@ def _allowed(t: dict, ctx: Ctx | None) -> bool:
         return True
     if ctx is None:
         return False
+    if r == "fraud":
+        return fraud_allowed(ctx)
     if r == "hr_audit":
         dept = str((ctx.user or {}).get("hr_department") or "").strip().upper()
         emp = str(getattr(ctx, "emp_code", "") or (ctx.user or {}).get("emp_code") or "").strip().upper()
@@ -1391,7 +1417,9 @@ def _colfilters(t: dict, request, binds: dict) -> tuple[list[str], list]:
 
 
 @router.get("/catalog")
-def catalog(ctx: Ctx = Depends(VIEW)):
+def catalog(lib: str = "", ctx: Ctx = Depends(VIEW)):
+    # lib = "" -> Gap Reports page (/gap); lib = "fraud" -> Fraud Detection page (/fraud).
+    lib = (lib or "").strip().lower()
     tabs = [{"key": t["key"], "name": t["name"], "group": t["group"], "description": t["description"], "grain": t["grain"],
              "source": DB + t["src"], "store_level": bool(t.get("store")), "has_gap_filter": bool(t["gap"]),
              "levels": list(t.get("levels", HIER_LABELS)),
@@ -1401,7 +1429,7 @@ def catalog(ctx: Ctx = Depends(VIEW)):
                           "kind": f.get("kind"), "search": bool(f.get("search"))}
                          for f in t["filters"]],
              "kpis": [{"label": k[0], "type": k[2], "link": len(k) > 3} for k in t["kpis"]],
-             "actions": t["key"] in IDENT} for t in TABS if _allowed(t, ctx)]
+             "actions": t["key"] in IDENT} for t in TABS if _allowed(t, ctx) and t.get("lib", "") == lib]
     return {"data": tabs, "user": {"name": ctx.display_name, "scope": ctx.scope_label, "can_act": ctx.can("gap.action")},
             "statuses": [{"key": k, "label": l} for k, l in STATUSES], "reopen_days": REOPEN_DAYS}
 

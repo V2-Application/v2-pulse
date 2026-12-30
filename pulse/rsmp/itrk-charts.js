@@ -4,8 +4,10 @@
   // Reads the page's own API (data-api), the one liner tabs:
   //   SUMMARY  stage x PENDING / DONE / HOLD / REJECTED              -> Candidates by stage (stacked bars)
   //   DASH     state x INT-1..3 x SELECTED / REJECTED / HOLD TD / MTD -> Interviews this month by state (stacked bars, top 10)
+  //   COMP     the same by current company                            -> Interviews this month by current company (23-Dec-2026)
   //   ISUM     handover date x round x interviewer: CV / PENDING / SELECTED / REJECTED / HOLD
   //            -> CVs handed over per day (last 30 days, columns) and Interviewer-wise this month (table)
+  // The CURRENT COMPANY GAP one liner (?sheet=GAP_COMP) draws its own two charts instead (gapCharts).
   // Outcomes are states, so they wear the status colours (done / selected good, pending warning, hold serious, rejected critical),
   // always with a legend and the numbers in the tooltips and the table; counts over time are one series (blue).
   var API = document.body.getAttribute("data-api") || "";
@@ -70,9 +72,60 @@
   });
   box.addEventListener("mouseleave", function () { tip.hidden = true; });
 
+  // ---- CURRENT COMPANY GAP one liner (?sheet=GAP_COMP, 23-Dec-2026): its own charts, from GAP_COMP's rows (the hidden counts
+  // behind the %), following the page's CURRENT COMPANY filter
+  if (new URLSearchParams(location.search).get("sheet") === "GAP_COMP") { gapCharts(); return; }
+  function gapCharts() {
+    var RND = ["INT-1", "INT-2", "INT-3"], GS = [["SELECTED", "Selected", C.good], ["HOLD", "Hold", C.serious], ["REJECTED", "Rejected", C.crit],
+      ["OTHER", "Other result (pending, shortlisted …)", "#c3c2b7"]];
+    box.innerHTML =
+      '<section class="ic" id="ig-rnd"><h2>Interview results by round · MTD</h2><div class="ic-s" id="ig-rnd-s">All companies in the gap</div><div class="ic-na">Loading…</div></section>' +
+      '<section class="ic" id="ig-co"><h2>Rejected + hold by current company · MTD</h2><div class="ic-s">Rounds 1-3 added up · top 15 companies</div><div class="ic-na">Loading…</div></section>';
+    var data = null;
+    function g(cs, round, name, per) {   // a column under INT-n and its result (INTERVIEWS = the total)
+      for (var i = 0; i < cs.length; i++) {
+        var gr = (cs[i].groups || []).map(up);
+        if (up(cs[i].name) === per && gr.indexOf(round) >= 0 && gr.indexOf(name) >= 0) return i;
+      }
+      return -1;
+    }
+    function draw(pick) {
+      var cs = data.columns, iC = col(cs, "CURRENT COMPANY"), rows = body(data.rows);
+      var tot = data.rows.filter(function (r) { return up(r[0]) === "TOTAL"; })[0];
+      var src = pick ? rows.filter(function (r) { return up(r[iC]) === up(pick); }) : (tot ? [tot] : rows);
+      document.getElementById("ig-rnd-s").textContent = pick ? pick : "All companies in the gap";
+      var byR = RND.map(function (rd) {
+        var t = 0, v = [0, 0, 0];
+        src.forEach(function (r) {
+          t += n(r[g(cs, rd, "INTERVIEWS", "MTD")]);
+          GS.slice(0, 3).forEach(function (s, k) { v[k] += n(r[g(cs, rd, s[0], "MTD")]); });
+        });
+        return { name: rd, parts: v.concat([Math.max(t - v[0] - v[1] - v[2], 0)]) };
+      });
+      put("ig-rnd", byR.some(function (r) { return r.parts.some(function (x) { return x > 0; }); }) ? hbars(byR, GS, "interviews") : '<div class="ic-na">No interviews this month</div>');
+      var co = rows.filter(function (r) { return !pick || up(r[iC]) === up(pick); }).map(function (r) {
+        var p = [0, 0, 0];
+        RND.forEach(function (rd) { GS.slice(0, 3).forEach(function (s, k) { p[k] += n(r[g(cs, rd, s[0], "MTD")]); }); });
+        return { name: r[iC], parts: p };
+      }).sort(function (a, b) { return (b.parts[1] + b.parts[2]) - (a.parts[1] + a.parts[2]); }).slice(0, 15);
+      put("ig-co", co.length ? hbars(co, GS.slice(0, 3), "interviews") : '<div class="ic-na">No company in the gap</div>');
+    }
+    function put(id, html) {   // the panel's body (the last child) replaced, redrawn on a filter change
+      document.getElementById(id).lastChild.outerHTML = "<div>" + html + "</div>";
+    }
+    all("GAP_COMP").then(function (d) {
+      data = d; draw("");
+      document.addEventListener("change", function (e) {   // the one liner's CURRENT COMPANY filter (#ol-bar)
+        var t = e.target;
+        if (t && t.tagName === "SELECT" && t.closest && t.closest("#ol-bar")) draw(t.value || "");
+      });
+    }).catch(function (e) { ["ig-rnd", "ig-co"].forEach(function (id) { document.getElementById(id).lastChild.outerHTML = '<div class="ic-err">' + esc(e.message || e) + "</div>"; }); });
+  }
+
   box.innerHTML =
     '<section class="ic" id="ic-stage"><h2>Candidates by stage</h2><div class="ic-s">All candidates, the result at each stage</div><div class="ic-na">Loading…</div></section>' +
     '<section class="ic" id="ic-state"><h2>Interviews this month by state</h2><div class="ic-s">Interview rounds 1-3, month to date · top 10 states</div><div class="ic-na">Loading…</div></section>' +
+    '<section class="ic ic-wide" id="ic-comp"><h2>Interviews this month by current company</h2><div class="ic-s">Interview rounds 1-3, month to date · top 10 companies</div><div class="ic-na">Loading…</div></section>' +
     '<section class="ic ic-wide" id="ic-day"><h2>CVs handed over per day</h2><div class="ic-s">Interview rounds 1-3, by handover date · last 30 days</div><div class="ic-na">Loading…</div></section>' +
     '<section class="ic ic-wide" id="ic-who"><h2>Interviewer-wise · this month</h2><div class="ic-s">CVs handed over to each interviewer this month and their result</div><div class="ic-na">Loading…</div></section>';
   function fail(id, e) { var s = document.getElementById(id); s.lastChild.outerHTML = '<div class="ic-err">' + esc(e.message || e) + "</div>"; }
@@ -100,10 +153,10 @@
     put("ic-stage", rows.length ? hbars(rows, OUT, "candidates") : '<div class="ic-na">No data</div>');
   }).catch(function (e) { fail("ic-stage", e); });
 
-  // ---- Interviews this month by state (DASH): MTD of the three rounds added up
+  // ---- Interviews this month by state (DASH) / by current company (COMP): MTD of the three rounds added up
   var RES = [["SELECTED", "Selected", C.good], ["HOLD", "Hold", C.serious], ["REJECTED", "Rejected", C.crit]];
-  all("DASH").then(function (d) {
-    var cs = d.columns, iS = col(cs, "STATE");
+  function byMtd(key, name, id) { all(key).then(function (d) {
+    var cs = d.columns, iS = col(cs, name);
     var idx = RES.map(function (o) {   // every MTD column under this result, one per round
       var out = [];
       cs.forEach(function (c, i) { var g = (c.groups || []).map(up); if (up(c.name) === "MTD" && g.indexOf(o[0]) >= 0) out.push(i); });
@@ -113,8 +166,10 @@
       return { name: r[iS], parts: idx.map(function (is) { return is.reduce(function (a, i) { return a + n(r[i]); }, 0); }) };
     }).filter(function (r) { return r.parts.some(function (v) { return v > 0; }); });
     rows.sort(function (a, b) { return b.parts.reduce(function (x, y) { return x + y; }, 0) - a.parts.reduce(function (x, y) { return x + y; }, 0); });
-    put("ic-state", rows.length ? hbars(rows.slice(0, 10), RES, "interviews") : '<div class="ic-na">No interviews this month yet</div>');
-  }).catch(function (e) { fail("ic-state", e); });
+    put(id, rows.length ? hbars(rows.slice(0, 10), RES, "interviews") : '<div class="ic-na">No interviews this month yet</div>');
+  }).catch(function (e) { fail(id, e); }); }
+  byMtd("DASH", "STATE", "ic-state");
+  byMtd("COMP", "CURRENT COMPANY", "ic-comp");   // 23-Dec-2026: the CURRENT COMPANY tab
 
   // ---- ISUM: per day (columns) and per interviewer this month (table)
   function day(s) {   // "23-Dec-2026" -> Date

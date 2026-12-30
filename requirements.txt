@@ -17,3 +17,6 @@ openpyxl==3.1.5      # 16-11-2026: master Export downloads .xlsx in the departme
 pyxlsb==1.0.10       # 13-Dec-2026: Planning DAY-WISE RXL upload reads the .xlsb workbook (dwrxlx.py)
 python-multipart==0.0.34   # 08-Dec-2026: FastAPI Form/File routes need it (the server venv has it; a fresh install did not start without it)
 pillow==13.0.0       # 18-Dec-2026: B&M > HO WAREHOUSE photo thumbnails (hw_photo.py makes small previews)
+duckdb==2.0.1        # 24-Dec-2026: fast local copy of big Snowflake tables (modules/mis_fast_copy.py), used only when PULSE_FAST_COPY is set
+pyarrow==27.0.0      # 24-Dec-2026: downloads that copy from Snowflake
+pandas==2.3.3        # 24-Dec-2026: the Snowflake connector refuses to download arrow batches without it (the fast copy above)
