@@ -29,6 +29,8 @@
 --                                SA debit side). Only the creditors report copies are listed (user, 30-Dec-2026); the
 --                                other copies are counted in DUP_COUNT / REMARKS. GAP = amount, except the first open
 --                                copy when no other copy is paid yet (one of the copies is due).
+--                                Also: same vendor, reference and FY with amounts within Rs 10 (bills of Rs 500 and above),
+--                                status LIKELY DUPLICATE (SAME REF, AMOUNT WITHIN RS 10).
 --  09 VENDOR LEDGER VS CREDITORS SAP vendor balance on the creditors snapshot date (BSIK + BSAK cleared after it)
 --                                against the creditors report net, per vendor, numeric vendor codes, difference > Rs 1.
 --  10 OVERDUE VENDOR PAYMENT     payable bills past the due date in the creditors report (holds left out);
@@ -362,6 +364,43 @@ begin
     where RN <= LIVE and d.SRC = 'OPEN'
       and exists (select 1 from TMP_VG_CR c   -- only bills in the creditors report
                   where ltrim(c.VENDOR, '0') = d.VND and c.DOC_NO = d.BELNR and c.FISC_YEAR = d.GJAHR);
+
+  -- 08b near amount: same vendor, reference and FY, amounts differ by Rs 10 or less (e.g. 302249 ref 720: KR 10,601.12 and
+  -- RE 10,600.02, both open, user 30-Dec-2026). Bills of Rs 500 and above; copies with a reversal of their amount are
+  -- left out; bills already listed above are skipped. Same GAP rule and creditors-report-only listing as above.
+  create or replace temporary table TMP_VG_DN as
+    with h as (
+      select h.* from TMP_VG_DL h
+      where h.SHKZG = 'H' and h.AMT >= 500
+        and not exists (select 1 from TMP_VG_DL r where r.SHKZG = 'S' and r.VND = h.VND and r.FY = h.FY and r.REF = h.REF
+                          and abs(r.AMT) = h.AMT)),
+    k as (select distinct a.VND, a.FY, a.REF from h a join h b
+            on b.VND = a.VND and b.FY = a.FY and b.REF = a.REF and not (b.BELNR = a.BELNR and b.GJAHR = a.GJAHR)
+           and abs(a.AMT - b.AMT) > 0 and abs(a.AMT - b.AMT) <= 10)
+    select h.*, count(*) over (partition by h.VND, h.FY, h.REF) as NCOP,
+           sum(iff(h.SRC = 'OPEN', 0, 1)) over (partition by h.VND, h.FY, h.REF) as NPAID,
+           row_number() over (partition by h.VND, h.FY, h.REF order by h.BUDAT, h.BELNR) as RN,
+           row_number() over (partition by h.VND, h.FY, h.REF, h.SRC order by h.BUDAT, h.BELNR) as SRN,
+           min(h.AMT) over (partition by h.VND, h.FY, h.REF) as AMIN, max(h.AMT) over (partition by h.VND, h.FY, h.REF) as AMAX
+    from h join k on k.VND = h.VND and k.FY = h.FY and k.REF = h.REF
+    where ltrim(h.REF, '0') <> h.VND;
+  insert into TMP_VG (SNAP_DATE, GAP_NO, GAP_TYPE, GAP_STATUS, VENDOR_CODE, VENDOR_NAME, DIVISION, SUB_DIVISION,
+                      PI_NO, DOC_TYPE, DOC_NO, FISC_YEAR, POSTING_DATE, VENDOR_INV_NO, AGE_DAYS, PI_VALUE,
+                      DUP_REF, DUP_COUNT, DUP_SEQ, CLEARED_BY, GAP_VALUE, REMARKS)
+    select :sap_on, 8, '08 DUPLICATE PI / INVOICE', 'LIKELY DUPLICATE (SAME REF, AMOUNT WITHIN RS 10)',
+           d.VND, lf.NAME1, vd.DIVISION, vd.SUB_DIVISION, bk.PI, d.BLART, d.BELNR, d.GJAHR, d.BUDAT, d.REF,
+           datediff(day, d.BUDAT, :sap_on), d.AMT, d.REF, d.NCOP, d.RN, 'OPEN (UNPAID)',
+           iff(d.NPAID > 0 or d.SRN > 1, d.AMT, 0),
+           'FY ' || d.FY || '-' || right(to_varchar(d.FY + 1), 2) || '; ' || d.NCOP || ' copies, amounts ' || to_varchar(d.AMIN)
+             || ' to ' || to_varchar(d.AMAX) || ', ' || d.NPAID || ' already paid / cleared; ' || coalesce(d.SGTXT, '')
+    from TMP_VG_DN d left join TMP_VG_LF lf on lf.VND = d.VND left join TMP_VG_VDIV vd on vd.VND = d.VND
+    left join (select BELNR, GJAHR, max(left(AWKEY, 10)) as PI from V2RETAIL.BRONZE.BKPF
+               where BUKRS = '1100' and BLART = 'RE' and AWTYP = 'RMRP' group by 1, 2) bk
+      on d.BLART = 'RE' and bk.BELNR = d.BELNR and bk.GJAHR = d.GJAHR
+    where d.SRC = 'OPEN'
+      and exists (select 1 from TMP_VG_CR c where ltrim(c.VENDOR, '0') = d.VND and c.DOC_NO = d.BELNR and c.FISC_YEAR = d.GJAHR)
+      and not exists (select 1 from TMP_VG t where t.GAP_NO = 8 and t.VENDOR_CODE = d.VND and t.DOC_NO = d.BELNR
+                        and t.FISC_YEAR = d.GJAHR);
 
   -- 09 VENDOR LEDGER VS CREDITORS ---------------------------------------------------------------------------------
   create or replace temporary table TMP_VG_SB as
