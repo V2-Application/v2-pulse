@@ -94,7 +94,7 @@ LAYOUT = [
         F("CM VISIT", ["rocard-cmv-%"]),   # CM VISIT STORE (rocards "cmv", Karma CM VISIT CHECKLIST DAY 1 / 2): HO wise + store wise, 24-Dec-2026
         F("STORE REVIVAL"),
         F("DE GROWTH STORES", ["gdg-%"]),   # GROWTH & DE-GROWTH (gdg.py), 21-Dec-2026
-        F("STORE VISIT"), F("EBIDTA"),   # 28-Dec-2026: in the T1 / T2 commandant sheets, empty for now (cmdnav.NEW_FOLDERS)
+        F("STORE VISIT"), F("EBIDTA", ["ebidta-%"]),   # EBIDTA (ebidta.py), 30-Dec-2026; 28-Dec-2026: in the T1 / T2 commandant sheets, empty for now (cmdnav.NEW_FOLDERS)
     ]),
     F("STORE", kids=[
         F("ST-NAVIGATION", ["navsheet-store-nav"]),

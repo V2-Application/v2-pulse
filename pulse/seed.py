@@ -132,6 +132,16 @@ def run(cur):
         import logging
         cur.execute("rollback to savepoint rs_oneliners")
         logging.getLogger("pulse").exception("rs_oneliners not seeded")
+    # 30-Dec-2026: EBIDTA (ebidta.py) links in Retail Operations > HO > EBIDTA, before the layout. Own savepoint.
+    cur.execute("savepoint ebidta")
+    try:
+        from .modules import ebidta
+        ebidta.seed(cur)
+        cur.execute("release savepoint ebidta")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint ebidta")
+        import logging
+        logging.getLogger("pulse").exception("EBIDTA links not filed")
     # 21-Dec-2026: GROWTH & DE-GROWTH (gdg.py) links in Retail Operations > HO > DE GROWTH STORES, before the layout. Own savepoint.
     cur.execute("savepoint gdg")
     try:

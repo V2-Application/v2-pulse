@@ -39,6 +39,7 @@ from .modules import rxlr   # Retail Ops > HO > REPORT FORMAT > RXL: four RXL ex
 from .modules import fxgp
 from .modules import igg
 from .modules import gdg
+from .modules import ebidta
 from .modules import bgvx
 from .modules import itrk
 from .modules import pkit   # PAN INDIA KARMA ISSUE TRACKER, Retail Support > ISSUE TRACKER, 24-Dec-2026
@@ -177,6 +178,7 @@ for _r in rxlr.routers:   # RXL GAP REPORT / GM LESS THAN 15% / PSF BELOW 500 / 
 app.include_router(fxgp.router)   # PAN-INDIA INST VS BGT FIX, Retail Planning > PLANNING > LAYOUT (/api/v1/pan-india-inst-vs-bgt-fix)
 for _r in igg.routers:   # INSTALLED VS CURRENT / ALLOCATION GND GAP, store x maj-cat (/api/v1/inst-vs-curr-gnd-gap, /api/v1/inst-vs-alc-gnd-gap)
     app.include_router(_r)
+app.include_router(ebidta.router)   # EBIDTA (Retail Ops > HO > EBIDTA): SAP ACDOCA P&L + finance budget (/api/v1/ebidta)
 app.include_router(gdg.router)   # GROWTH & DE-GROWTH (Retail Ops > HO > DE GROWTH STORES), live from RXL (/api/v1/growth-degrowth)
 from .modules import vtat
 app.include_router(vtat.router)   # VEHICLE TAT - ONE LINER dashboard (/api/v1/vehicle-tat)
@@ -780,6 +782,17 @@ def itinfra_page():
 @app.get("/inst-fix-gap", include_in_schema=False)
 def instfix_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "instfix", "index.html"))
+
+
+# EBIDTA: same page as the SOP Checklist (its app.js) + a period picker, data from /api/v1/ebidta (ebidta.py).
+@app.get("/ebidta", include_in_schema=False)
+def ebidta_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "ebidta", "index.html"))
+
+
+@app.get("/ebidta/period.js", include_in_schema=False)
+def ebidta_period_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "ebidta", "period.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # GROWTH & DE-GROWTH: same page as the SOP Checklist (its app.js), data from /api/v1/growth-degrowth (gdg.py, live from RXL).
