@@ -1,6 +1,10 @@
 -- 23-Dec-2026 (Dhyanu): SP_REFRESH_MIS_GAP as live after appending AX_LOYALTY_MTD, SAP_LOYALTY_MTD, DIFF_LOYALTY_MTD
 -- (last columns of GOLD.MIS_GAP_AXAPTA_VS_SAP), then PULSE.V_MIS_AXAPTA_VS_SAP re-created with them. Run as PROGRAMMER_DEV_ROLE.
 -- Applied 23-Dec-2026 about 11:40 IST; the procedure ran (197,387 rows) and the view kept its grants.
+-- 30-Dec-2026 (Dhyanu, user: "fix the pulse"): 01 AXAPTA VS SAP takes the SAP billing copy instead of the hourly audit for a
+-- store-day whose billing has documents created after the audit last measured that day. HX10 27-Nov-2026 showed MATCHED
+-- (audit of 04-Dec) while the legacy SALE_POST feed billed the day again on 24-Dec (Rs 2,10,936.68, 32 docs).
+-- MIS_SAP_BILL_TMP gains LAST_CREATED (VBRK ERDAT + ERZET, IST like MEASURED_AT). No output column changes.
 
 CREATE OR REPLACE PROCEDURE V2RETAIL.GOLD.SP_REFRESH_MIS_GAP()
 RETURNS VARCHAR
@@ -144,12 +148,13 @@ begin
   create or replace temporary table V2RETAIL.GOLD.MIS_SAP_BILL_TMP as
     with v as (
       select try_to_date(FKDAT, ''YYYYMMDD'') as D, upper(trim(KUNAG)) as ST, FKART,
+             try_to_timestamp_ntz(ERDAT || ERZET, ''YYYYMMDDHH24MISS'') as CREATED_AT,
              try_to_double(iff(right(trim(NETWR), 1) = ''-'', ''-'' || rtrim(trim(NETWR), ''-''), trim(NETWR)))
            + nvl(try_to_double(iff(right(trim(MWSBK), 1) = ''-'', ''-'' || rtrim(trim(MWSBK), ''-''), trim(MWSBK))), 0) as G
       from V2RETAIL.BRONZE.VBRK
       where FKART in (''FP'', ''CFP'') and nvl(FKSTO, '''') <> ''X'' and FKDAT >= ''20250401''),
     ok as (select D from v where FKART = ''FP'' group by 1 having count(*) >= 1000)
-    select D, ST, round(sum(G), 2) as SAP_BILL
+    select D, ST, round(sum(G), 2) as SAP_BILL, max(CREATED_AT) as LAST_CREATED
     from v where D in (select D from ok) group by 1, 2;
 
   -- 01 AXAPTA VS SAP = SALES: till sale against SAP billed sale.
@@ -215,10 +220,11 @@ begin
            round(nvl(mlv.GAP, 0), 2) as MPOS_GAP,
            -- copy basis: the article view compares the Axapta till with ALL SAP billing (MPOS''s included), so
            -- an MPOS store''s true gap on that basis is the copy gap plus its MPOS till
-           round(case when ld.BASIS = ''LIVE'' then TILL_TOTAL - nvl(lv.GAP, 0) - MPOS_GAP
+           -- (2026-12-30) a store-day billed after the audit measured it uses the billing copy (BILL), not the audit
+           round(case when iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS) = ''LIVE'' then TILL_TOTAL - nvl(lv.GAP, 0) - MPOS_GAP
                       -- (2026-10-19) otherwise SAP''s billed sale itself, finance''s own SAP column (see MIS_SAP_BILL_TMP)
                       when bd.D is not null then nvl(sb.SAP_BILL, 0)
-                      when ld.BASIS = ''COPY'' or sd.BIZ_DATE is not null then TILL_TOTAL - nvl(sg.GAP, 0) - MPOS
+                      when iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS) = ''COPY'' or sd.BIZ_DATE is not null then TILL_TOTAL - nvl(sg.GAP, 0) - MPOS
                       -- a day with no billing copy (19-22 Jun 2026): SAP''s FI tender posting for the store-day
                       when j.SAP_SALE is not null then j.SAP_SALE - j.AX_LOY end, 2) as SAP,
            round(TILL_TOTAL - SAP, 2) as AX_VS_SAP,
@@ -244,15 +250,18 @@ begin
            -- one-word selector for the dashboards'' GAP filter
            case when SAP is null then ''NO SAP BASIS'' when abs(AX_VS_SAP) >= 1 then ''GAP'' else ''MATCHED'' end as GAP_FLAG,
            -- line count only when the overnight lines are the basis; the overnight copy can lag SAP by a day
-           case when ld.BASIS = ''LIVE'' then iff(lv.USED_SG = 1, sg.LINES, null)
+           case when iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS) = ''LIVE'' then iff(lv.USED_SG = 1, sg.LINES, null)
                 else iff(abs(AX_VS_SAP) >= 1, nvl(sg.LINES, 0), 0) end as GAP_LINES,
-           case when ld.BASIS = ''LIVE'' then ''Live SAP (hourly audit '' || to_char(ld.AS_OF, ''DD-Mon HH24:MI'') || '')''
+           case when iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS) = ''LIVE'' then ''Live SAP (hourly audit '' || to_char(ld.AS_OF, ''DD-Mon HH24:MI'') || '')''
+                -- (2026-12-30) billed after the audit measured the day: the billing copy is newer
+                when iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS) = ''BILL''
+                then ''SAP billing (FP + CFP), billed after the hourly audit of '' || to_char(ld.AS_OF, ''DD-Mon HH24:MI'')
                 when bd.D is not null then ''SAP billing (FP + CFP, overnight copy)''
                 when sd.BIZ_DATE is not null then ''SAP copy as of '' || to_char(sd.COPY_AT, ''DD-Mon HH24:MI'')
                 when j.SAP_SALE is not null then ''SAP FI tender posting (billing copy missing)'' end as SAP_SOURCE,
-           case when nvl(ld.BASIS, '''') <> ''LIVE'' and (bd.D is not null or sd.BIZ_DATE is null)
+           case when nvl(iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS), '''') <> ''LIVE'' and (bd.D is not null or sd.BIZ_DATE is null)
                 then iff(abs(AX_VS_SAP) >= 1, ''STORE-DAY TOTAL'', null)
-                when ld.BASIS <> ''LIVE'' then iff(abs(AX_VS_SAP) >= 1, nvl(lv.GAP_TYPE, ''ARTICLE LINES''), null)
+                when iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS) <> ''LIVE'' then iff(abs(AX_VS_SAP) >= 1, nvl(lv.GAP_TYPE, ''ARTICLE LINES''), null)
                 when MPOS_GAP <> 0 and abs(nvl(lv.GAP, 0)) < 0.01 then ''MPOS_NOT_BILLED''
                 when MPOS_GAP <> 0 then lv.GAP_TYPE || '' + MPOS_NOT_BILLED'' else lv.GAP_TYPE end as GAP_TYPE,
            to_char(max(j.LOADED_AT) over (), ''DD-Mon-YYYY HH24:MI'') || '' IST'' as LAST_REFRESHED,
