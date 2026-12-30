@@ -205,6 +205,28 @@ def run(cur):
         cur.execute("rollback to savepoint cmdnav")
         import logging
         logging.getLogger("pulse").exception("COMMANDANT NAVIGATION REPORT links not filed")
+    # 29-Dec-2026: HR MASTER (hrmaster.py) in Retail Support > MASTER, HR navigation (hrnav.py) in > NAVIGATION. Own savepoint.
+    cur.execute("savepoint hrmaster")
+    try:
+        from .modules import hrmaster
+        hrmaster.seed(cur)
+        from .modules import hrnav
+        hrnav.seed(cur)
+        cur.execute("release savepoint hrmaster")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint hrmaster")
+        import logging
+        logging.getLogger("pulse").exception("HR MASTER / HR navigation not filed in Retail Support")
+    # 29-Dec-2026: MR-ST-MJ-FA-STK-REPORT (fastk.py), one liner + detailed, in Planning > FA. Own savepoint.
+    cur.execute("savepoint fastk")
+    try:
+        from .modules import fastk
+        fastk.seed(cur)
+        cur.execute("release savepoint fastk")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint fastk")
+        import logging
+        logging.getLogger("pulse").exception("MR-ST-MJ-FA-STK-REPORT not filed in Planning > FA")
     # 15-Dec-2026: Retail Operations tab in the 15 COMMANDANT layout (ro_layout.py), after every pack has filed its reports.
     # Own savepoint: a failure is logged and leaves the tree as the packs filed it.
     cur.execute("savepoint ro_layout")
