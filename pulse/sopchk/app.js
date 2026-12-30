@@ -450,7 +450,7 @@
           ? '<td class="t"' + ly + '><a href="#" class="unc" data-path="' + esc(x[0]) + '" title="' + esc(x[0]) + '">Copy path</a></td>'
           : /^(\?sheet=|\/[a-z])/.test(x[0])   // another tab of this page, or another V2Pulse page
           ? '<td class="t"' + ly + '><a href="' + esc(x[0]) + '"' + (x[0].charAt(0) === "/" ? ' target="_blank" rel="noopener"' : "") + ">Open</a></td>"
-          : '<td class="' + x[1] + rule(d.columns[i], v) + '"' + ly + '>' + esc(x[0]) + "</td>";
+          : '<td class="' + x[1] + rule(d.columns[i], v) + (d.columns[i].wrapall ? " rs-full" : "") + '"' + ly + '>' + esc(x[0]) + "</td>";   // wrapall: the whole text, on as many lines as it needs (FBCJ REASON, 30-Dec-2026)
       });
       html += "</tr>";
     });
@@ -1001,6 +1001,9 @@
       return '<button type="button" class="tab" data-m="' + esc(m) + '" aria-pressed="' + (m === mod) + '">' + esc(m || "ALL") + "</button>";
     }).join("") + "</div>";
     tabs.innerHTML = html;
+    var olTab = document.body.getAttribute("data-ol-tab");   // 30-Dec-2026: the page's one-liner dashboard, in a Dashboard | Table switch above (CO / FA STK REPORT)
+    if (olTab) document.querySelector("main").insertAdjacentHTML("afterbegin", '<div><nav class="dt-sw" aria-label="View"><a href="' + esc(olTab) +
+      '">Dashboard</a><a href="' + esc(location.pathname + location.search) + '" aria-current="page">Table</a></nav></div>');
     tabs.addEventListener("click", function (e) {
       var m = e.target.closest(".tab[data-m]");
       if (m) {
@@ -1057,6 +1060,13 @@
     goSheet("sheet=" + encodeURIComponent(c.sheet) + "&f=" + encodeURIComponent(JSON.stringify(f)));
   });
   document.getElementById("clear").addEventListener("click", function () { filters[cur] = {}; offset = 0; load(); });
+  // 30-Dec-2026: a KPI card's value list (rsmp/scm-master-kpi.js) sets a column's filter, as its ▾ list does; no values = filter off
+  document.addEventListener("pulse:filter", function (e) {
+    var x = e.detail || {};
+    if (!data || data.key !== cur || !data.columns[x.col]) return;
+    if (x.values && x.values.length) flt()[x.col] = x.values.map(String); else delete flt()[x.col];
+    closePop(); offset = 0; load();
+  });
   document.getElementById("prev").addEventListener("click", function () { offset = Math.max(0, offset - 200); load(); });
   document.getElementById("next").addEventListener("click", function () { offset += 200; load(); });
 })();

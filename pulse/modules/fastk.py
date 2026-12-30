@@ -124,8 +124,12 @@ def _day(d):
     return "'%s'::date" % d if d else "(SELECT MAX(AS_OF_DATE) FROM %s)" % LOG
 
 
-def _base(d):
-    """a = one row per store + article + SLOC, with its names (02-ST-ART-VERT)."""
+def _drop(arts):
+    return " AND LTRIM(TRIM(ART), '0') NOT IN (%s)" % ", ".join("'%s'" % a for a in arts) if arts else ""
+
+
+def _base(d, divs, drop=()):
+    """divs = the report's divisions, e.g. ("FA", "FA_CO"); drop = articles its workbook leaves out. a = one row per store + article + SLOC, with its names (02-ST-ART-VERT)."""
     z = "NULLIF(LTRIM(TRIM(%s), '0'), '')"
     return f"""
 p AS (
@@ -139,7 +143,7 @@ v AS (
   SELECT ST_CD, SEG, DIV, SUB_DIV, MJ, {z % 'ART'} AS ART, COALESCE(TO_VARCHAR(TRY_TO_NUMBER(SLOC)), SLOC) AS SL,
          COALESCE(SUM(OP_Q), 0) AS OP_Q, COALESCE(SUM(CL_Q), 0) AS CL_Q, COALESCE(SUM(OP_V), 0) AS OP_V, COALESCE(SUM(CL_V), 0) AS CL_V,
          COALESCE(SUM(NEG_Q), 0) AS NEG_Q, COALESCE(SUM(NEG_V), 0) AS NEG_V
-  FROM {STOCK} WHERE AS_OF_DATE = {_day(d)} AND SEG = 'NT' AND DIV IN ('FA', 'FA_CO') GROUP BY 1, 2, 3, 4, 5, 6, 7),
+  FROM {STOCK} WHERE AS_OF_DATE = {_day(d)} AND SEG = 'NT' AND DIV IN ({", ".join("'%s'" % x for x in divs)}){_drop(drop)} GROUP BY 1, 2, 3, 4, 5, 6, 7),
 a AS (
   SELECT v.*, {_case_sloc()} AS SL_DESC, COALESCE(s.ST_NM, 'NA') AS ST_NM, COALESCE(s.OP_DT, 'NA') AS OP_DT,
          COALESCE(s.ST_STAT, 'NA') AS ST_STAT, COALESCE(s.SITE, 'NA') AS SITE, p.ART_DESC, p.REF, COALESCE(r.ART_DESC, 'NA') AS REF_DESC,
@@ -148,12 +152,12 @@ a AS (
   WHERE COALESCE(s.ST_STAT, '') <> 'IN-ACT')"""
 
 
-def _rows(key, d):
+def _rows(key, d, divs, drop=()):
     """WITH ... giving g: the tab's rows with their sums, MBQ (the Excel's, on every SLOC but 13) and MBQ1 (counted once)."""
     if key == "ARTVERT":
-        return _base(d) + ", g AS (SELECT a.*, 0 AS MBQ, 0 AS MBQ1 FROM a)"
+        return _base(d, divs, drop) + ", g AS (SELECT a.*, 0 AS MBQ, 0 AS MBQ1 FROM a)"
     ref = _STK + _KEYS["REFART"] + ["SL", "SL_DESC"]
-    sql = _base(d) + f""",
+    sql = _base(d, divs, drop) + f""",
 m AS (SELECT TRIM("ST-CD") AS ST_CD, TO_VARCHAR("ART-CD"::NUMBER(18, 0)) AS REF, SUM(ST_MBQ) AS Q FROM {MBQ} WHERE "ART-CD" IS NOT NULL GROUP BY 1, 2),
 f0 AS (SELECT {", ".join(ref)}, {_SUMS}, IFF(COUNT(DISTINCT COALESCE(VND, '')) > 1, 'MIX', ANY_VALUE(VND)) AS RVND,
               IFF(COUNT(DISTINCT COALESCE(VND, '')) > 1, 'MIX VENDOR', ANY_VALUE(VND_NM)) AS RVND_NM FROM a GROUP BY {", ".join(ref)}),
@@ -168,7 +172,7 @@ f AS (
     return sql + ", g AS (SELECT %s, %s, SUM(MBQ) AS MBQ, SUM(MBQ1) AS MBQ1 FROM f GROUP BY %s)" % (", ".join(by), _SUMS, ", ".join(by))
 
 
-def _sheet_sql(key, d):
+def _sheet_sql(key, d, divs=("FA", "FA_CO"), drop=()):
     """The Pack's subquery ROW_NO, C001.. of a tab. The big tabs' figures are text (the Pack sorts and filters them as text / number)
     and carry the TOTAL row; the small tab's TOTAL is added in _data, over the user's own stores."""
     txt, kl, _o, _m = LAYOUT[key]
@@ -192,7 +196,7 @@ def _sheet_sql(key, d):
                 x = "(%s)/%s" % (x, "100000" if "_V" in x else "1000")
             tot.append(num(x))
         q += " UNION ALL SELECT 0, 'TOTAL', %s FROM (%s)" % (", ".join(tot), sums)
-    return "(WITH %s %s) fa" % (_rows(key, d), q)
+    return "(WITH %s %s) fa" % (_rows(key, d, divs, drop), q)
 
 
 # ---------------------------------------------------------------- SUMMARY (one liner): added up from 00-ST-ALL-SLOC, in pcs / Rs
@@ -221,25 +225,31 @@ def _sheet(key, sheet, title, rows, **kw):
                  "export": True, "nolink": True, "columns": _cols(key)}, **kw)
 
 
-SPEC = {
-    "source": "Stock BRONZE.MIS_VERT_INV_ART (NT, FA / FA_CO), store and product masters, MBQ BRONZE.BUDGET_STORE_NT_BGT_ST_MBQ via Snowflake, live",
-    "loaded_at": "",
-    "sheets": [
-        {"key": "SUMMARY", "sheet": "SUMMARY", "kind": "one", "link_title": NAME + " - ONE LINER", "link_q": "detail=ALLSLOC&view=oneliner",
-         "title": "FA stock by site type and SLOC - day opening, day closing, MBQ, short / excess (qty in pcs, value in Rs)", "table": "",
-         "depth": 1, "store_col": None, "rows": 100, "export": True, "nosub": True, "columns": _sum_cols()},
-        # rows > sopchk.BIG: paged, searched and filtered in Snowflake
-        _sheet("ALLSLOC", "00-ST-ALL-SLOC", "FA stock store x SLOC (qty in thousands, value in lakh)", 5000, sub=True, nolink=False,
-               link_title=NAME),
-        _sheet("MJ", "01-ST-MJ-VERTICAL", "FA stock store x MAJ_CAT x SLOC (qty in thousands, value in lakh)", 68000),
-        _sheet("REFART", "02-ST-REF-ART", "FA stock store x reference article x SLOC (pcs / Rs; TOTAL and SUB TOTAL in thousands / lakh)", 90000),
-        _sheet("ARTVERT", "02-ST-ART-VERT", "FA stock store x article x SLOC (pcs / Rs; TOTAL and SUB TOTAL in thousands / lakh)", 105000),
-    ],
-}
+def spec(name, fam, divs, sizes):
+    """The Pack spec of one of these workbooks: fam = "FA" / "CO" in the titles, sizes = about how many rows the three big tabs have."""
+    return {
+        "source": "Stock BRONZE.MIS_VERT_INV_ART (NT, %s), store and product masters, MBQ BRONZE.BUDGET_STORE_NT_BGT_ST_MBQ via Snowflake, live" % " / ".join(divs),
+        "loaded_at": "",
+        "sheets": [
+            {"key": "SUMMARY", "sheet": "SUMMARY", "kind": "one", "link_title": name + " - ONE LINER", "link_q": "detail=ALLSLOC&view=oneliner",
+             "title": fam + " stock by site type and SLOC - day opening, day closing, MBQ, short / excess (qty in pcs, value in Rs)", "table": "",
+             "depth": 1, "store_col": None, "rows": 100, "export": True, "nosub": True, "columns": _sum_cols()},
+            # rows > sopchk.BIG: paged, searched and filtered in Snowflake
+            _sheet("ALLSLOC", "00-ST-ALL-SLOC", fam + " stock store x SLOC (qty in thousands, value in lakh)", 5000, sub=True, nolink=False,
+                   link_title=name),
+            _sheet("MJ", "01-ST-MJ-VERTICAL", fam + " stock store x MAJ_CAT x SLOC (qty in thousands, value in lakh)", sizes[0]),
+            _sheet("REFART", "02-ST-REF-ART", fam + " stock store x reference article x SLOC (pcs / Rs; TOTAL and SUB TOTAL in thousands / lakh)", sizes[1]),
+            _sheet("ARTVERT", "02-ST-ART-VERT", fam + " stock store x article x SLOC (pcs / Rs; TOTAL and SUB TOTAL in thousands / lakh)", sizes[2]),
+        ],
+    }
+
+
+SPEC = spec(NAME, "FA", ("FA", "FA_CO"), (68000, 90000, 105000))
 
 
 class FaPack(sopchk.Pack):
     """sopchk.Pack over live queries (no PULSE tables), with the feed's days in the date picker."""
+    divs, drop_arts = ("FA", "FA_CO"), ()   # costk.py (CO) has its own
 
     def _asof(self, d):
         d = (d or "").strip()
@@ -274,7 +284,7 @@ class FaPack(sopchk.Pack):
         return where, key + ([d] if d else [])
 
     def _src(self, s, d):
-        return _sheet_sql(s["key"], d)
+        return _sheet_sql(s["key"], d, self.divs, self.drop_arts)
 
     def _data(self, s, key, ctx, d=None):
         """The small tabs: the TOTAL row over the rows this user may see; SUMMARY added up from the same 00-ST-ALL-SLOC rows."""
