@@ -21,7 +21,7 @@ from collections import Counter
 from fastapi import Depends, HTTPException
 
 from ..iam.context import Ctx
-from . import scm_oneliner
+from . import rs_kra_tracker, scm_oneliner
 from .mis_explorer_engine import make_reader
 from .rs_live import LivePack
 from .sopchk import BIG, CACHE_SECONDS, VIEW, Pack, _apply, _filters, _is_total
@@ -858,7 +858,25 @@ def _load_specs():
 
 
 _SPECS = _load_specs()
-PACKS = {code: MasterPack(spec, _SPECS) for code, spec in _SPECS.items()}
+
+
+class KraAllPack(MasterPack):
+    """KRA - ALL DEPARTMENTS: its department tabs are the sub activity tracker Excel (30-Dec-2026, rs_kra_tracker.py)."""
+
+    def __init__(self, spec, specs=None):
+        super().__init__(rs_kra_tracker.apply(spec), specs)
+
+    def _set_spec(self, spec):
+        super()._set_spec(rs_kra_tracker.apply(spec))
+
+    def _meta(self, uid, d=None):
+        return super()._meta(uid, d)[0], rs_kra_tracker.AS_OF
+
+    def _data(self, s, key, ctx, d=None):   # not cached: the links are the ones this user may open
+        return rs_kra_tracker.rows(s, ctx) if s.get("tracker") else super()._data(s, key, ctx, d)
+
+
+PACKS = {code: (KraAllPack if code == rs_kra_tracker.CODE else MasterPack)(spec, _SPECS) for code, spec in _SPECS.items()}
 routers = [p.router for p in PACKS.values()]
 
 
@@ -887,6 +905,8 @@ def page_body(body, code):
         if code in ROUTE_PAGES else ""
     if code.startswith(RS_KRA):   # Retail Support > Y/N (21-Dec-2026): its source line; the page's own Retail Support back link stays
         src = html.escape("Retail Support KRA planned blocks · Snowflake PULSE.RS_KRA_PLANNED_BLOCKS · ")
+        if code == rs_kra_tracker.CODE:
+            src = html.escape("Sub activity tracker · %s · person tabs: Snowflake PULSE.RS_KRA_TABS · " % rs_kra_tracker.FILE)
         tree, back = "custom:retailsupport|Retail Support", "/reports?tree=custom:retailsupport\">Back to Retail Support"
     if code.startswith(ALC):   # Allocation > ALLOCATION > HR / T_CODE (28-Dec-2026)
         src = html.escape("Allocation · %s · " % (p.spec.get("source") or ""))
