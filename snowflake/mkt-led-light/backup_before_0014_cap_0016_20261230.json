@@ -1,0 +1,645 @@
+{
+ "master": {
+  "id": "9a612c04-ca54-428b-a47e-d8dcf10a9a9e",
+  "code": "mkt-led-light-store-stock",
+  "name": "LED LIGHT - STORE x ARTICLE STOCK",
+  "description": "LED LIGHT articles 1510040321, 1510040862, 1510041196, 1510041362, 1510044283: one row per store x article, latest closing day, all active stores (0 = none) + upcoming / closed stores that have a figure. TOTAL STOCK = STORE STOCK + IN-TRANSIT. STORE STOCK = SLOC 0001, 0002, 0004, 0005, 0006, 0008, 0009, 0017. IN-TRANSIT = SLOC 0099 at the store + stock packed for it at DC / hub. STO PEN QTY = STO picking pending. V04 LOCATION QTY = in the RDC's V04 bins for the store. DO QTY = DOs from DH24 / DW01 / DK04 in the last 120 days; DO PENDING QTY = the part of it not yet dispatched (no goods issue).",
+  "layer": "department",
+  "owner_dept": "MARKETING",
+  "steward_name": "Marketing / Data Platform",
+  "source_object": "V2RETAIL.PULSE.V_MKT_LED_LIGHT_STORE_STOCK",
+  "columns": [
+   {
+    "key": false,
+    "name": "STORE_CODE",
+    "type": "text",
+    "label": "STORE CODE",
+    "hidden": false,
+    "filterable": true,
+    "searchable": true
+   },
+   {
+    "key": false,
+    "name": "ST_NM",
+    "type": "text",
+    "label": "ST-NM",
+    "hidden": false,
+    "filterable": true,
+    "searchable": true
+   },
+   {
+    "key": false,
+    "name": "ARTICLE",
+    "type": "text",
+    "label": "ARTICLE",
+    "hidden": false,
+    "filterable": true,
+    "searchable": true
+   },
+   {
+    "key": false,
+    "name": "MAJ_CAT",
+    "type": "text",
+    "label": "MAJ CAT",
+    "hidden": false,
+    "filterable": true,
+    "searchable": true
+   },
+   {
+    "key": false,
+    "name": "TOTAL_STOCK_QTY",
+    "type": "number",
+    "label": "TOTAL STOCK QTY",
+    "hidden": false,
+    "filterable": true,
+    "searchable": false
+   },
+   {
+    "key": false,
+    "name": "TOTAL_STOCK_VALUE",
+    "type": "number",
+    "label": "TOTAL STOCK VALUE",
+    "hidden": false,
+    "filterable": true,
+    "searchable": false
+   },
+   {
+    "key": false,
+    "name": "STORE_STOCK_QTY",
+    "type": "number",
+    "label": "STORE STOCK QTY",
+    "hidden": false,
+    "filterable": true,
+    "searchable": false
+   },
+   {
+    "key": false,
+    "name": "STORE_STOCK_VALUE",
+    "type": "number",
+    "label": "STORE STOCK VALUE",
+    "hidden": false,
+    "filterable": true,
+    "searchable": false
+   },
+   {
+    "key": false,
+    "name": "IN_TRANSIT_QTY",
+    "type": "number",
+    "label": "IN-TRANSIT QTY",
+    "hidden": false,
+    "filterable": true,
+    "searchable": false
+   },
+   {
+    "key": false,
+    "name": "IN_TRANSIT_VALUE",
+    "type": "number",
+    "label": "IN-TRANSIT VALUE",
+    "hidden": false,
+    "filterable": true,
+    "searchable": false
+   },
+   {
+    "key": false,
+    "name": "STO_PEN_QTY",
+    "type": "number",
+    "label": "STO PEN QTY",
+    "hidden": false,
+    "filterable": true,
+    "searchable": false
+   },
+   {
+    "key": false,
+    "name": "STORE_OPENING_DATE",
+    "type": "date",
+    "label": "STORE OPENING DATE",
+    "hidden": false,
+    "filterable": true,
+    "searchable": false
+   },
+   {
+    "key": false,
+    "name": "STORE_LINKED_RDC",
+    "type": "text",
+    "label": "STORE LINKED RDC",
+    "hidden": false,
+    "filterable": true,
+    "searchable": true
+   },
+   {
+    "key": false,
+    "name": "STORE_STATE",
+    "type": "text",
+    "label": "STORE STATE",
+    "hidden": false,
+    "filterable": true,
+    "searchable": true
+   },
+   {
+    "key": false,
+    "name": "V04_LOCATION_QTY",
+    "type": "number",
+    "label": "V04 LOCATION QTY",
+    "hidden": false,
+    "filterable": true,
+    "searchable": false
+   },
+   {
+    "key": false,
+    "name": "DO_QTY",
+    "type": "number",
+    "label": "DO QTY",
+    "hidden": false,
+    "filterable": true,
+    "searchable": false
+   },
+   {
+    "key": false,
+    "name": "DO_PENDING_QTY",
+    "type": "number",
+    "label": "DO PENDING QTY",
+    "hidden": false,
+    "filterable": true,
+    "searchable": false
+   }
+  ],
+  "default_sort": "STORE_CODE",
+  "scope_column": null,
+  "sensitivity": "internal",
+  "refresh_note": "Live view on Snowflake; stock = latest daily closing.",
+  "status": "live",
+  "audience_roles": [],
+  "tags": [
+   "MARKETING",
+   "LED LIGHT",
+   "snowflake"
+  ],
+  "cache_seconds": 300,
+  "row_count": null,
+  "profiled_at": null,
+  "profile_error": null,
+  "created_at": "2026-12-30 05:06:51.797716+00:00",
+  "updated_at": "2026-12-30 05:15:29.340204+00:00",
+  "updated_by": "5a279ac4-a217-45f1-9ded-eb99c3c3a1d5"
+ },
+ "dataset": {
+  "code": "mkt_led_light_store_stock",
+  "name": "LED LIGHT - STORE x ARTICLE STOCK",
+  "description": "LED LIGHT articles 1510040321, 1510040862, 1510041196, 1510041362, 1510044283: one row per store x article, latest closing day, all active stores (0 = none) + upcoming / closed stores that have a figure. TOTAL STOCK = STORE STOCK + IN-TRANSIT. STORE STOCK = SLOC 0001, 0002, 0004, 0005, 0006, 0008, 0009, 0017. IN-TRANSIT = SLOC 0099 at the store + stock packed for it at DC / hub. STO PEN QTY = STO picking pending. V04 LOCATION QTY = in the RDC's V04 bins for the store. DO QTY = DOs from DH24 / DW01 / DK04 in the last 120 days; DO PENDING QTY = the part of it not yet dispatched (no goods issue).",
+  "source_object": "V2RETAIL.PULSE.V_MKT_LED_LIGHT_STORE_STOCK",
+  "dimensions": [
+   {
+    "col": "ARTICLE",
+    "key": "article",
+    "type": "text",
+    "group": "Article",
+    "label": "ARTICLE"
+   },
+   {
+    "col": "ARTICLE_DESC",
+    "key": "article_desc",
+    "type": "text",
+    "group": "Article",
+    "label": "ARTICLE DESC"
+   },
+   {
+    "col": "MAJ_CAT",
+    "key": "maj_cat",
+    "type": "text",
+    "group": "Article",
+    "label": "MAJ CAT"
+   },
+   {
+    "col": "STORE_CODE",
+    "key": "store_code",
+    "type": "text",
+    "group": "Store",
+    "label": "STORE CODE"
+   },
+   {
+    "col": "ST_NM",
+    "key": "st_nm",
+    "type": "text",
+    "group": "Store",
+    "label": "ST-NM"
+   },
+   {
+    "col": "STORE_LINKED_RDC",
+    "key": "rdc",
+    "type": "text",
+    "group": "Store",
+    "label": "STORE LINKED RDC"
+   },
+   {
+    "col": "STORE_STATE",
+    "key": "state",
+    "type": "text",
+    "group": "Store",
+    "label": "STORE STATE"
+   },
+   {
+    "col": "STORE_STATUS",
+    "key": "store_status",
+    "type": "text",
+    "group": "Store",
+    "label": "STORE STATUS"
+   }
+  ],
+  "measures": [
+   {
+    "agg": "count_distinct",
+    "col": "STORE_CODE",
+    "key": "stores",
+    "label": "STORES",
+    "format": "num",
+    "time_agg": "last"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "STOCK_STORE",
+    "key": "stock_stores",
+    "label": "STORES WITH STOCK",
+    "format": "num",
+    "time_agg": "last"
+   },
+   {
+    "agg": "count_distinct",
+    "col": "DO_PEND_STORE",
+    "key": "pend_stores",
+    "label": "STORES WITH DO PENDING",
+    "format": "num",
+    "time_agg": "last"
+   },
+   {
+    "agg": "sum",
+    "col": "TOTAL_STOCK_QTY",
+    "key": "total_q",
+    "label": "TOTAL STOCK QTY",
+    "format": "num",
+    "time_agg": "last"
+   },
+   {
+    "agg": "sum",
+    "col": "TOTAL_STOCK_VALUE",
+    "key": "total_v",
+    "label": "TOTAL STOCK VALUE",
+    "format": "inr",
+    "time_agg": "last"
+   },
+   {
+    "agg": "sum",
+    "col": "STORE_STOCK_QTY",
+    "key": "store_q",
+    "label": "STORE STOCK QTY",
+    "format": "num",
+    "time_agg": "last"
+   },
+   {
+    "agg": "sum",
+    "col": "STORE_STOCK_VALUE",
+    "key": "store_v",
+    "label": "STORE STOCK VALUE",
+    "format": "inr",
+    "time_agg": "last"
+   },
+   {
+    "agg": "sum",
+    "col": "IN_TRANSIT_QTY",
+    "key": "transit_q",
+    "label": "IN-TRANSIT QTY",
+    "format": "num",
+    "time_agg": "last"
+   },
+   {
+    "agg": "sum",
+    "col": "IN_TRANSIT_VALUE",
+    "key": "transit_v",
+    "label": "IN-TRANSIT VALUE",
+    "format": "inr",
+    "time_agg": "last"
+   },
+   {
+    "agg": "sum",
+    "col": "STO_PEN_QTY",
+    "key": "sto_q",
+    "label": "STO PEN QTY",
+    "format": "num",
+    "time_agg": "last"
+   },
+   {
+    "agg": "sum",
+    "col": "V04_LOCATION_QTY",
+    "key": "v04_q",
+    "label": "V04 LOCATION QTY",
+    "format": "num",
+    "time_agg": "last"
+   },
+   {
+    "agg": "sum",
+    "col": "DO_QTY",
+    "key": "do_q",
+    "label": "DO QTY",
+    "format": "num",
+    "time_agg": "last"
+   },
+   {
+    "agg": "sum",
+    "col": "DO_PENDING_QTY",
+    "key": "do_pen_q",
+    "label": "DO PENDING QTY",
+    "format": "num",
+    "time_agg": "last"
+   }
+  ],
+  "snapshot_dim": null,
+  "scope_column": null,
+  "refresh_note": "Stock = latest daily closing.",
+  "status": "live",
+  "audience_roles": [],
+  "cache_seconds": 900,
+  "updated_at": "2026-12-30 06:09:19.441621+00:00",
+  "updated_by": "5a279ac4-a217-45f1-9ded-eb99c3c3a1d5"
+ },
+ "reports": [
+  {
+   "id": "6bbfcc7d-e0ba-4437-b380-231cb154b67d",
+   "visibility": "library",
+   "owner_id": null,
+   "name": "LED LIGHT - ONE LINER",
+   "description": "One-liner of LED LIGHT - STORE x ARTICLE STOCK (same view, same figures): totals, then article, RDC, state and store wise. LED LIGHT articles 1510040321, 1510040862, 1510041196, 1510041362, 1510044283: one row per store x article, latest closing day, all active stores (0 = none) + upcoming / closed stores that have a figure. TOTAL STOCK = STORE STOCK + IN-TRANSIT. STORE STOCK = SLOC 0001, 0002, 0004, 0005, 0006, 0008, 0009, 0017. IN-TRANSIT = SLOC 0099 at the store + stock packed for it at DC / hub. STO PEN QTY = STO picking pending. V04 LOCATION QTY = in the RDC's V04 bins for the store. DO QTY = DOs from DH24 / DW01 / DK04 in the last 120 days; DO PENDING QTY = the part of it not yet dispatched (no goods issue).",
+   "category": "MARKETING",
+   "dataset_code": "mkt_led_light_store_stock",
+   "definition": {
+    "pages": [
+     {
+      "id": "p1",
+      "name": "ONE LINER",
+      "slicers": [
+       {
+        "dim": "article"
+       },
+       {
+        "dim": "rdc"
+       },
+       {
+        "dim": "state"
+       },
+       {
+        "dim": "store_code"
+       },
+       {
+        "dim": "store_status"
+       }
+      ],
+      "visuals": [
+       {
+        "h": 2,
+        "w": 3,
+        "x": 0,
+        "y": 0,
+        "id": "k1",
+        "dims": [],
+        "type": "kpi",
+        "title": "STORES",
+        "measures": [
+         "stores"
+        ]
+       },
+       {
+        "h": 2,
+        "w": 3,
+        "x": 3,
+        "y": 0,
+        "id": "k2",
+        "dims": [],
+        "type": "kpi",
+        "title": "STORES WITH STOCK",
+        "measures": [
+         "stock_stores"
+        ]
+       },
+       {
+        "h": 2,
+        "w": 3,
+        "x": 6,
+        "y": 0,
+        "id": "k3",
+        "dims": [],
+        "type": "kpi",
+        "title": "TOTAL STOCK QTY",
+        "measures": [
+         "total_q"
+        ]
+       },
+       {
+        "h": 2,
+        "w": 3,
+        "x": 9,
+        "y": 0,
+        "id": "k4",
+        "dims": [],
+        "type": "kpi",
+        "title": "TOTAL STOCK VALUE",
+        "measures": [
+         "total_v"
+        ]
+       },
+       {
+        "h": 2,
+        "w": 3,
+        "x": 0,
+        "y": 2,
+        "id": "k5",
+        "dims": [],
+        "type": "kpi",
+        "title": "IN-TRANSIT QTY",
+        "measures": [
+         "transit_q"
+        ]
+       },
+       {
+        "h": 2,
+        "w": 3,
+        "x": 3,
+        "y": 2,
+        "id": "k6",
+        "dims": [],
+        "type": "kpi",
+        "title": "STO PEN QTY",
+        "measures": [
+         "sto_q"
+        ]
+       },
+       {
+        "h": 2,
+        "w": 3,
+        "x": 6,
+        "y": 2,
+        "id": "k7",
+        "dims": [],
+        "type": "kpi",
+        "title": "DO PENDING QTY",
+        "measures": [
+         "do_pen_q"
+        ]
+       },
+       {
+        "h": 2,
+        "w": 3,
+        "x": 9,
+        "y": 2,
+        "id": "k8",
+        "dims": [],
+        "type": "kpi",
+        "title": "STORES WITH DO PENDING",
+        "measures": [
+         "pend_stores"
+        ]
+       },
+       {
+        "h": 5,
+        "w": 12,
+        "x": 0,
+        "y": 4,
+        "id": "t1",
+        "dims": [
+         "article",
+         "article_desc"
+        ],
+        "sort": {
+         "by": "total_q",
+         "dir": "desc"
+        },
+        "type": "table",
+        "limit": 500,
+        "title": "ARTICLE WISE - ONE LINER",
+        "totals": true,
+        "measures": [
+         "stores",
+         "stock_stores",
+         "total_q",
+         "total_v",
+         "store_q",
+         "store_v",
+         "transit_q",
+         "transit_v",
+         "sto_q",
+         "v04_q",
+         "do_q",
+         "do_pen_q"
+        ]
+       },
+       {
+        "h": 4,
+        "w": 12,
+        "x": 0,
+        "y": 9,
+        "id": "t2",
+        "dims": [
+         "rdc"
+        ],
+        "sort": {
+         "by": "total_q",
+         "dir": "desc"
+        },
+        "type": "table",
+        "limit": 500,
+        "title": "RDC WISE - ONE LINER",
+        "totals": true,
+        "measures": [
+         "stores",
+         "stock_stores",
+         "total_q",
+         "total_v",
+         "store_q",
+         "store_v",
+         "transit_q",
+         "transit_v",
+         "sto_q",
+         "v04_q",
+         "do_q",
+         "do_pen_q"
+        ]
+       },
+       {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13,
+        "id": "t3",
+        "dims": [
+         "state"
+        ],
+        "sort": {
+         "by": "total_q",
+         "dir": "desc"
+        },
+        "type": "table",
+        "limit": 500,
+        "title": "STATE WISE - ONE LINER",
+        "totals": true,
+        "measures": [
+         "stores",
+         "stock_stores",
+         "total_q",
+         "total_v",
+         "store_q",
+         "store_v",
+         "transit_q",
+         "transit_v",
+         "sto_q",
+         "v04_q",
+         "do_q",
+         "do_pen_q"
+        ]
+       },
+       {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 21,
+        "id": "t4",
+        "dims": [
+         "store_code",
+         "st_nm",
+         "state",
+         "rdc",
+         "store_status"
+        ],
+        "sort": {
+         "by": "total_q",
+         "dir": "desc"
+        },
+        "type": "table",
+        "limit": 5000,
+        "title": "STORE WISE - ONE LINER",
+        "totals": true,
+        "measures": [
+         "total_q",
+         "total_v",
+         "store_q",
+         "store_v",
+         "transit_q",
+         "transit_v",
+         "sto_q",
+         "v04_q",
+         "do_q",
+         "do_pen_q"
+        ]
+       }
+      ]
+     }
+    ],
+    "filters": [],
+    "version": 1
+   },
+   "status": "published",
+   "audience_roles": [],
+   "copied_from": null,
+   "created_at": "2026-12-30 05:17:15.595321+00:00",
+   "updated_at": "2026-12-30 06:09:19.441621+00:00",
+   "updated_by": "5a279ac4-a217-45f1-9ded-eb99c3c3a1d5"
+  }
+ ],
+ "view_ddl": "create or replace view V2RETAIL.PULSE.V_MKT_LED_LIGHT_STORE_STOCK(\n\tSTORE_CODE,\n\tST_NM,\n\tARTICLE,\n\tMAJ_CAT,\n\tTOTAL_STOCK_QTY,\n\tTOTAL_STOCK_VALUE,\n\tSTORE_STOCK_QTY,\n\tSTORE_STOCK_VALUE,\n\tIN_TRANSIT_QTY,\n\tIN_TRANSIT_VALUE,\n\tSTO_PEN_QTY,\n\tSTORE_OPENING_DATE,\n\tSTORE_LINKED_RDC,\n\tSTORE_STATE,\n\tV04_LOCATION_QTY,\n\tDO_QTY,\n\tDO_PENDING_QTY,\n\tARTICLE_DESC,\n\tSTORE_STATUS,\n\tSTOCK_STORE,\n\tDO_PEND_STORE\n) COMMENT='V2Pulse Marketing LED LIGHT: store x article, 5 LED light articles, latest day. Built by snowflake/mkt-led-light (30-Dec-2026, V64150).'\n as\nwith art as (\n  select a.column1::number ARTICLE, p.MAJOR_CATEGORY_DESCRIPTION MAJ_CAT, p.ARTICLE_DESCRIPTION ARTICLE_DESC\n  from values (1510040321), (1510040862), (1510041196), (1510041362), (1510044283) a\n  left join V2RETAIL.AKS_SILVER.SLV_PRODUCT_MASTER_SNAP p on p.ARTICLE_NUMBER = a.column1::varchar\n  qualify row_number() over (partition by a.column1 order by p.ARTICLE_CREATION_DATE desc nulls last) = 1),\nstm as (\n  select trim(ST_CD) ST_CD, ST_NM, ST_OP_DT, nullif(RDC_CD, 'NA') RDC_CD,\n    upper(trim(STATE)) STATE /* the master has both 'Punjab' and 'PUNJAB' */, ST_STAT\n  from V2RETAIL.AKS_SILVER.SLV_MIS_STORE_MASTER where ST_TYP = 'STORE'\n  qualify row_number() over (partition by trim(ST_CD) order by UPDATED_AT desc nulls last) = 1),\nrgn as (   -- SAP region -> state, from the stores the master has\n  select w.REGIO, mode(m.STATE) STATE from V2RETAIL.BRONZE.T001W w join stm m on m.ST_CD = w.WERKS where w.REGIO <> '' group by 1),\nst as (\n  select * from stm\n  union all   -- new store codes SAP has and the store master does not yet (e.g. HY07 NIRMAL): shown only when they have a figure\n  select w.WERKS, w.NAME1, null, null, r.STATE, 'NOT IN MASTER' from V2RETAIL.BRONZE.T001W w left join rgn r on r.REGIO = w.REGIO\n  where w.VLFKZ = 'A' and regexp_like(w.WERKS, '(H[A-Z]|U[0-9])[0-9]{2}')\n    and w.WERKS not in (select trim(ST_CD) from V2RETAIL.AKS_SILVER.SLV_MIS_STORE_MASTER where ST_CD is not null)),\nstk as (\n  select trim(ST_CD) ST_CD, ARTICLE_NUMBER ARTICLE,\n    sum(iff(KPI in ('0001','0002','0004','0005','0006','0008','0009','0017'), STOCK_Q, 0)) ST_Q,\n    sum(iff(KPI in ('0001','0002','0004','0005','0006','0008','0009','0017'), STOCK_V, 0)) ST_V,\n    sum(iff(KPI in ('0099','DH24_PRD','DW01_PRD','F_HUBPRD','G_HUBPRD','LQB_TRANSIT'), STOCK_Q, 0)) TR_Q,\n    sum(iff(KPI in ('0099','DH24_PRD','DW01_PRD','F_HUBPRD','G_HUBPRD','LQB_TRANSIT'), STOCK_V, 0)) TR_V\n  from V2RETAIL.BRONZE.DAY_WISE_ST_VAR_STOCK\n  where DT = (select max(DT) from V2RETAIL.BRONZE.DAY_WISE_ST_VAR_STOCK where DT >= dateadd(day, -7, current_date) and KPI = '0001')\n    and ARTICLE_NUMBER in (1510040321, 1510040862, 1510041196, 1510041362, 1510044283)\n  group by 1, 2),\ndoz as (\n  select ltrim(VBELN, '0') VBELN, max(ZPLANT) ZPLANT from V2RETAIL.BRONZE.ZSTODO_DATA where nullif(trim(ZPLANT), '') is not null group by 1),\ndlv as (   -- delivery -> store (the final store when the DO goes via a hub)\n  select ltrim(k.VBELN, '0') VBELN, max(coalesce(z.ZPLANT, ltrim(k.KUNNR, '0')))::varchar(20) ST_CD, max(k.VSTEL) VSTEL, max(k.LFART) LFART,\n    max(coalesce(try_to_date(k.ERDAT::varchar, 'YYYYMMDD'), try_to_date(left(k.ERDAT::varchar, 10)))) DO_DT,\n    max(coalesce(try_to_date(k.WADAT_IST::varchar, 'YYYYMMDD'), try_to_date(left(k.WADAT_IST::varchar, 10)))) GI_DT\n  from V2RETAIL.BRONZE.LIKP k left join doz z on z.VBELN = ltrim(k.VBELN, '0') group by 1),\nsto as (\n  select coalesce(nullif(trim(p.STORE), ''), d.ST_CD)::varchar(20) ST_CD, try_to_number(ltrim(p.MATERIAL, '0')) ARTICLE, sum(p.PEN_QTY) STO_Q\n  from V2RETAIL.BRONZE.ZWM_PICKING_PEN_PRD_RFC_SF p left join dlv d on d.VBELN = ltrim(p.DEST_BIN, '0')\n  where try_to_number(ltrim(p.MATERIAL, '0')) in (select ARTICLE from art)\n    and p.PUR_DATE = (select max(PUR_DATE) from V2RETAIL.BRONZE.ZWM_PICKING_PEN_PRD_RFC_SF)\n  group by 1, 2),\nv04 as (\n  select d.ST_CD, try_to_number(ltrim(l.MATNR, '0')) ARTICLE, sum(l.GESME) V04_Q\n  from V2RETAIL.BRONZE.LQUA_SNAPSHOT l join dlv d on d.VBELN = ltrim(l.LGPLA, '0')\n  where l.LGNUM = 'V2R' and l.LGTYP = 'V04' and l.WERKS in ('DH24', 'DW01', 'DK04')\n    and l.SNAP_DATE = (select max(SNAP_DATE) from V2RETAIL.BRONZE.LQUA_SNAPSHOT)\n    and try_to_number(ltrim(l.MATNR, '0')) in (select ARTICLE from art)\n  group by 1, 2),\ndox as (\n  select d.ST_CD, try_to_number(ltrim(p.MATNR, '0')) ARTICLE, sum(try_to_number(p.LFIMG::varchar, 18, 3)) DO_Q,\n    sum(iff(d.GI_DT is null, try_to_number(p.LFIMG::varchar, 18, 3), 0)) DO_PEN_Q\n  from V2RETAIL.BRONZE.LIPS p join dlv d on d.VBELN = ltrim(p.VBELN, '0')\n  where d.VSTEL in ('DH24', 'DW01', 'DK04') and d.LFART in ('ZGST', 'ZUB1') and ltrim(coalesce(p.UECHA, ''), '0') = ''\n    and d.DO_DT > dateadd(day, -120, current_date)\n    and try_to_number(ltrim(p.MATNR, '0')) in (select ARTICLE from art)\n  group by 1, 2)\nselect s.ST_CD STORE_CODE, s.ST_NM, a.ARTICLE, a.MAJ_CAT,\n  coalesce(k.ST_Q, 0) + coalesce(k.TR_Q, 0) TOTAL_STOCK_QTY, round(coalesce(k.ST_V, 0) + coalesce(k.TR_V, 0), 2) TOTAL_STOCK_VALUE,\n  coalesce(k.ST_Q, 0) STORE_STOCK_QTY, round(coalesce(k.ST_V, 0), 2) STORE_STOCK_VALUE,\n  coalesce(k.TR_Q, 0) IN_TRANSIT_QTY, round(coalesce(k.TR_V, 0), 2) IN_TRANSIT_VALUE,\n  coalesce(t.STO_Q, 0) STO_PEN_QTY, s.ST_OP_DT STORE_OPENING_DATE, s.RDC_CD STORE_LINKED_RDC, s.STATE STORE_STATE,\n  coalesce(v.V04_Q, 0) V04_LOCATION_QTY, coalesce(d.DO_Q, 0) DO_QTY, coalesce(d.DO_PEN_Q, 0) DO_PENDING_QTY,\n  -- for the ONE LINER dashboard only (not in the 17-column report)\n  a.ARTICLE_DESC, s.ST_STAT STORE_STATUS, iff(coalesce(k.ST_Q, 0) + coalesce(k.TR_Q, 0) > 0, s.ST_CD, null) STOCK_STORE,\n  iff(coalesce(d.DO_PEN_Q, 0) > 0, s.ST_CD, null) DO_PEND_STORE\nfrom st s cross join art a\nleft join stk k on k.ST_CD = s.ST_CD and k.ARTICLE = a.ARTICLE\nleft join sto t on t.ST_CD = s.ST_CD and t.ARTICLE = a.ARTICLE\nleft join v04 v on v.ST_CD = s.ST_CD and v.ARTICLE = a.ARTICLE\nleft join dox d on d.ST_CD = s.ST_CD and d.ARTICLE = a.ARTICLE\nwhere s.ST_STAT = 'ACT' or coalesce(k.ST_Q, 0) <> 0 or coalesce(k.TR_Q, 0) <> 0 or coalesce(t.STO_Q, 0) <> 0\n   or coalesce(v.V04_Q, 0) <> 0 or coalesce(d.DO_Q, 0) <> 0;"
+}

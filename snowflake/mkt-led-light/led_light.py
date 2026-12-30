@@ -1,6 +1,7 @@
 r"""LED LIGHT - store x article stock (30-Dec-2026, V64150). Marketing > DASHBOARDS > PLANNING > LED LIGHT.
 
-Same 17 columns, names and order as the Excel "LED LIGHT.xlsx" (LADI LIGHT FORMAT), 5 LED light articles.
+The 17 columns of the Excel "LED LIGHT.xlsx" (LADI LIGHT FORMAT), 5 LED light articles, + 6 marketing asked for on 30-Dec-2026
+(0014 SEST, CAPITALISED, 0016: qty and value) after STORE STOCK VALUE.
 Source: V2RETAIL.PULSE.V_MKT_LED_LIGHT_STORE_STOCK (V_MKT_LED_LIGHT_STORE_STOCK.sql, column rules in its header).
 
 env.bat's DB is the LIVE one:
@@ -26,13 +27,17 @@ FOLDER = "475661aa-1453-46d8-b35e-fd524869b4a5"   # dept:MARKETING, DASHBOARDS >
 OWNER_EMP = "V64150"
 DESC = ("LED LIGHT articles 1510040321, 1510040862, 1510041196, 1510041362, 1510044283: one row per store x article, latest closing "
         "day, all active stores (0 = none) + upcoming / closed stores that have a figure. TOTAL STOCK = STORE STOCK + IN-TRANSIT. STORE STOCK = SLOC 0001, 0002, 0004, 0005, 0006, "
-        "0008, 0009, 0017. IN-TRANSIT = SLOC 0099 at the store + stock packed for it at DC / hub. STO PEN QTY = STO picking pending. "
+        "0008, 0009, 0017. 0014 SEST and 0016 = closing stock of that SLOC, not part of TOTAL STOCK. CAPITALISED = issued to asset "
+        "(movement 241 less 242), all dates. IN-TRANSIT = SLOC 0099 at the store + stock packed for it at DC / hub. STO PEN QTY = STO picking pending. "
         "V04 LOCATION QTY = in the RDC's V04 bins for the store. DO QTY = DOs from DH24 / DW01 / DK04 in the last 120 days; "
         "DO PENDING QTY = the part of it not yet dispatched (no goods issue).")
 # (view column, Excel heading, type)
 COLS = [("STORE_CODE", "STORE CODE", "text"), ("ST_NM", "ST-NM", "text"), ("ARTICLE", "ARTICLE", "text"), ("MAJ_CAT", "MAJ CAT", "text"),
         ("TOTAL_STOCK_QTY", "TOTAL STOCK QTY", "number"), ("TOTAL_STOCK_VALUE", "TOTAL STOCK VALUE", "number"),
         ("STORE_STOCK_QTY", "STORE STOCK QTY", "number"), ("STORE_STOCK_VALUE", "STORE STOCK VALUE", "number"),
+        ("SLOC_0014_QTY", "0014 SEST QTY", "number"), ("SLOC_0014_VALUE", "0014 SEST VALUE", "number"),
+        ("CAPITALISED_QTY", "CAPITALISED QTY", "number"), ("CAPITALISED_VALUE", "CAPITALISED VALUE", "number"),
+        ("SLOC_0016_QTY", "0016 QTY", "number"), ("SLOC_0016_VALUE", "0016 VALUE", "number"),
         ("IN_TRANSIT_QTY", "IN-TRANSIT QTY", "number"), ("IN_TRANSIT_VALUE", "IN-TRANSIT VALUE", "number"),
         ("STO_PEN_QTY", "STO PEN QTY", "number"), ("STORE_OPENING_DATE", "STORE OPENING DATE", "date"),
         ("STORE_LINKED_RDC", "STORE LINKED RDC", "text"), ("STORE_STATE", "STORE STATE", "text"),
@@ -106,10 +111,14 @@ MEAS = [{"key": k, "col": c, "label": lab, "agg": "count_distinct", "format": "n
             ("pend_stores", "DO_PEND_STORE", "STORES WITH DO PENDING"))] + [
         _sum("total_q", "TOTAL_STOCK_QTY", "TOTAL STOCK QTY"), _sum("total_v", "TOTAL_STOCK_VALUE", "TOTAL STOCK VALUE", "inr"),
         _sum("store_q", "STORE_STOCK_QTY", "STORE STOCK QTY"), _sum("store_v", "STORE_STOCK_VALUE", "STORE STOCK VALUE", "inr"),
+        _sum("s14_q", "SLOC_0014_QTY", "0014 SEST QTY"), _sum("s14_v", "SLOC_0014_VALUE", "0014 SEST VALUE", "inr"),
+        _sum("cap_q", "CAPITALISED_QTY", "CAPITALISED QTY"), _sum("cap_v", "CAPITALISED_VALUE", "CAPITALISED VALUE", "inr"),
+        _sum("s16_q", "SLOC_0016_QTY", "0016 QTY"), _sum("s16_v", "SLOC_0016_VALUE", "0016 VALUE", "inr"),
         _sum("transit_q", "IN_TRANSIT_QTY", "IN-TRANSIT QTY"), _sum("transit_v", "IN_TRANSIT_VALUE", "IN-TRANSIT VALUE", "inr"),
         _sum("sto_q", "STO_PEN_QTY", "STO PEN QTY"), _sum("v04_q", "V04_LOCATION_QTY", "V04 LOCATION QTY"),
         _sum("do_q", "DO_QTY", "DO QTY"), _sum("do_pen_q", "DO_PENDING_QTY", "DO PENDING QTY")]
-QTY = ["total_q", "total_v", "store_q", "store_v", "transit_q", "transit_v", "sto_q", "v04_q", "do_q", "do_pen_q"]
+QTY = ["total_q", "total_v", "store_q", "store_v", "s14_q", "s14_v", "cap_q", "cap_v", "s16_q", "s16_v",
+       "transit_q", "transit_v", "sto_q", "v04_q", "do_q", "do_pen_q"]
 
 
 def definition():
