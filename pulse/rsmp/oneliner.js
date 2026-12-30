@@ -68,6 +68,8 @@
     '<div class="ol-head"><div><h1>' + esc(NAME) + ' - One liner <span class="ol-i" id="ol-i" title="">i</span></h1>' +
     '<div class="ol-sub" id="ol-sub"></div></div>' +
     '<div class="ol-acts"><button type="button" class="ol-btn" id="ol-copy">Copy link</button><a class="ol-btn pri" id="ol-det" href="#">Detailed view</a></div></div>' +
+    (document.body.getAttribute("data-ol-tab") ? '<nav class="dt-sw" aria-label="View"><a href="' + esc(location.pathname + location.search) +
+      '" aria-current="page">Dashboard</a><a id="ol-table" href="' + esc(location.pathname + "?sheet=" + encodeURIComponent(DETK)) + '">Table</a></nav>' : "") +   // 30-Dec-2026: as in app.js
     '<nav class="ol-tabs" id="ol-tabs" aria-label="Views"></nav>' +
     '<div class="ol-bar" id="ol-bar"></div>' +
     '<section id="ol-v1"><div class="ol-cards" id="ol-cards">' + new Array(5).join('<div class="ol-skel"></div>') + '</div>' +
@@ -103,6 +105,7 @@
     var ds = (m.sheets || []).filter(function (s) { return s.key === DETK; })[0] || {};
     var ss = (m.sheets || []).filter(function (s) { return s.key === SUMK; })[0] || {};
     $("ol-det").href = location.pathname + "?sheet=" + encodeURIComponent(DETK);
+    if ($("ol-table")) $("ol-table").href = $("ol-det").href;
     $("ol-det").textContent = "Detailed view · " + (ds.sheet || DETK);
     $("ol-i").title = (m.source || "") + (m.loaded_at ? " · loaded " + m.loaded_at : "");
     var src = String(m.source || "-"), cut = src.length > 90 ? src.slice(0, 88).replace(/[\s,;.(-]+\S*$/, "") + "…" : src;
@@ -506,7 +509,7 @@
     var named = {};   // the cards' columns here: same band and name (matchCol), so one role's ACT is not every role's ACT
     cards.forEach(function (i) { var j = matchCol(cols, sum.columns[i]); if (j >= 0) named[j] = 1; });
     var all = cols.map(function (c, i) { return i; }).filter(function (i) { return !hide[i] && !cols[i].omit && !cols[i].xhide; });
-    var compact = all.filter(function (i) { return (KEYCOLS.test(up(cols[i].name)) && !isNum(cols[i])) || named[i]; });
+    var compact = all.filter(function (i) { return (KEYCOLS.test(up(cols[i].name)) && !isNum(cols[i])) || named[i] || cols[i].wrapall; });
     // the short set (hierarchy / store + the cards' measures) only where the tab has those measures (store tabs); candidate lists: all
     var useC = !EMP && compact.length >= 3 && compact.some(function (i) { return isNum(cols[i]); });
     var show = allCols || !useC ? all : compact;
@@ -545,7 +548,7 @@
     rows.forEach(function (r) {
       h += "<tr" + (totalRow(r) ? ' class="tot"' : "") + ">";
       show.forEach(function (i) {
-        var c = cols[i], v = r[i], cls = isNum(c) ? "n" : "";
+        var c = cols[i], v = r[i], cls = isNum(c) ? "n" : c.wrapall ? "wr" : "";
         if (isNum(c) && c.rules && v !== null && v !== "" && isFinite(Number(v))) cls += Number(v) < 0 ? " neg" : Number(v) > 0 ? " pos" : "";
         var s = isNum(c) ? full(v, c) : (v == null ? "" : String(v));
         if (!isNum(c) && /^https?:\/\//i.test(s)) h += '<td><a href="' + esc(s) + '" target="_blank" rel="noopener">Open</a></td>';
