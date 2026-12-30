@@ -26,8 +26,8 @@ NAME = "LED LIGHT - STORE x ARTICLE STOCK"
 FOLDER = "475661aa-1453-46d8-b35e-fd524869b4a5"   # dept:MARKETING, DASHBOARDS > PLANNING > LED LIGHT
 OWNER_EMP = "V64150"
 DESC = ("LED LIGHT articles 1510040321, 1510040862, 1510041196, 1510041362, 1510044283: one row per store x article, latest closing "
-        "day, all active stores (0 = none) + upcoming / closed stores that have a figure. TOTAL STOCK = STORE STOCK + IN-TRANSIT. STORE STOCK = SLOC 0001, 0002, 0004, 0005, 0006, "
-        "0008, 0009, 0017. 0014 SEST and 0016 = closing stock of that SLOC, not part of TOTAL STOCK. CAPITALISED = issued to asset "
+        "day, all active stores (0 = none) + upcoming / closed stores that have a figure. TOTAL STOCK = STORE STOCK + 0014 SEST + CAPITALISED + 0016 + IN-TRANSIT. STORE STOCK = SLOC 0001, 0002, 0004, 0005, 0006, "
+        "0008, 0009, 0017. 0014 SEST and 0016 = closing stock of that SLOC. CAPITALISED = issued to asset "
         "(movement 241 less 242), all dates. IN-TRANSIT = SLOC 0099 at the store + stock packed for it at DC / hub. STO PEN QTY = STO picking pending. "
         "V04 LOCATION QTY = in the RDC's V04 bins for the store. DO QTY = DOs from DH24 / DW01 / DK04 in the last 120 days; "
         "DO PENDING QTY = the part of it not yet dispatched (no goods issue).")

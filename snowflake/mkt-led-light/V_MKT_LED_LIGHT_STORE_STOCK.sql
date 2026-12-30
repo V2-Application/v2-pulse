@@ -5,9 +5,10 @@
 --   IN-TRANSIT = SLOC 0099 at stores + packed at DC / hub for the store (MIS Total Store Stock members), not SLOC 0013
 --     (0013 is the write-off location; these articles never had stock there)
 --   DO QTY = DOs created in the last 120 days (the report has no date column), so DO PENDING QTY is always a part of it
---   0014 / 0016 / CAPITALISED (marketing, 30-Dec-2026): 0014 and 0016 = closing stock of that SLOC, same day as STORE STOCK; not part of
---     STORE STOCK or TOTAL STOCK. CAPITALISED = goods issue to asset, movement 241 less reversal 242, all dates, any SLOC: marketing
+--   0014 / 0016 / CAPITALISED (marketing, 30-Dec-2026): 0014 and 0016 = closing stock of that SLOC, same day as STORE STOCK, not part of
+--     STORE STOCK. CAPITALISED = goods issue to asset, movement 241 less reversal 242, all dates, any SLOC: marketing
 --     named SLOC 0015, but SAP has no 0015 stock or movement; all 241 of these articles is posted from 0014
+--   TOTAL STOCK = STORE STOCK + 0014 + CAPITALISED + 0016 + IN-TRANSIT, qty and value (V64150, 30-Dec-2026)
 create or replace view V2RETAIL.PULSE.V_MKT_LED_LIGHT_STORE_STOCK copy grants
 comment = 'V2Pulse Marketing LED LIGHT: store x article, 5 LED light articles, latest day. Built by snowflake/mkt-led-light (30-Dec-2026, V64150).'
 as
@@ -78,13 +79,15 @@ dox as (
     and try_to_number(ltrim(p.MATNR, '0')) in (select ARTICLE from art)
   group by 1, 2)
 select s.ST_CD STORE_CODE, s.ST_NM, a.ARTICLE, a.MAJ_CAT,
-  coalesce(k.ST_Q, 0) + coalesce(k.TR_Q, 0) TOTAL_STOCK_QTY, round(coalesce(k.ST_V, 0) + coalesce(k.TR_V, 0), 2) TOTAL_STOCK_VALUE,
+  coalesce(k.ST_Q, 0) + coalesce(k.S14_Q, 0) + coalesce(c.CAP_Q, 0) + coalesce(k.S16_Q, 0) + coalesce(k.TR_Q, 0) TOTAL_STOCK_QTY,
+  round(coalesce(k.ST_V, 0), 2) + round(coalesce(k.S14_V, 0), 2) + round(coalesce(c.CAP_V, 0), 2) + round(coalesce(k.S16_V, 0), 2)
+    + round(coalesce(k.TR_V, 0), 2) TOTAL_STOCK_VALUE,
   coalesce(k.ST_Q, 0) STORE_STOCK_QTY, round(coalesce(k.ST_V, 0), 2) STORE_STOCK_VALUE,
   coalesce(k.TR_Q, 0) IN_TRANSIT_QTY, round(coalesce(k.TR_V, 0), 2) IN_TRANSIT_VALUE,
   coalesce(t.STO_Q, 0) STO_PEN_QTY, s.ST_OP_DT STORE_OPENING_DATE, s.RDC_CD STORE_LINKED_RDC, s.STATE STORE_STATE,
   coalesce(v.V04_Q, 0) V04_LOCATION_QTY, coalesce(d.DO_Q, 0) DO_QTY, coalesce(d.DO_PEN_Q, 0) DO_PENDING_QTY,
   -- for the ONE LINER dashboard only (not in the 17-column report)
-  a.ARTICLE_DESC, s.ST_STAT STORE_STATUS, iff(coalesce(k.ST_Q, 0) + coalesce(k.TR_Q, 0) > 0, s.ST_CD, null) STOCK_STORE,
+  a.ARTICLE_DESC, s.ST_STAT STORE_STATUS, iff(TOTAL_STOCK_QTY > 0, s.ST_CD, null) STOCK_STORE,
   iff(coalesce(d.DO_PEN_Q, 0) > 0, s.ST_CD, null) DO_PEND_STORE,
   -- in both, at the end so the older columns keep their place
   coalesce(k.S14_Q, 0) SLOC_0014_QTY, round(coalesce(k.S14_V, 0), 2) SLOC_0014_VALUE,
