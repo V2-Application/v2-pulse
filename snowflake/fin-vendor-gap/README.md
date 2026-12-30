@@ -9,6 +9,9 @@ full live definition.
 gap types; the data keeps them apart), with PI NO, qty and value on every row; PART PI rows get PI_VALUE from EKBE.
 0082 (`gen_0082_migration.py`, from 0081): tab 04 ADVANCE gets the advance ageing columns Adv 0-30 ... Adv > 730
 (GOLD.FIN_VENDOR_GAP.ADV_AGE_*, from the creditors ADV_AGE_*, filled on tabs 04 / 05 / 06; they add up to the advance).
+0083 (`gen_0083_migration.py`, from 0082): PAYABLE (VENDOR) and NET CREDITORS (VENDOR) on the vendor tables of tabs
+04 / 05 / 06 (VND_PAYABLE / VND_NET_CREDITORS = the whole vendor in the creditors report, NET = ADVANCE - PAYABLE, on the
+first row of each vendor in the tab only, so totals count a vendor once). Tab 06 PAYABLE (vendor payable on every row) dropped.
 
 PI_NO = the MIRO invoice no (51...): RE bills from the creditors MIRO_NO (tab 08 from BKPF.AWKEY, AWTYP RMRP); a KA
 tagged to one RE gets that RE's PI (GOLD.CREDITORS_KA_SOURCE.SRC_MIRO); tab 02 PART PI and tab 05 list the PI
