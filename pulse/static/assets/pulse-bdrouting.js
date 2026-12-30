@@ -173,7 +173,7 @@
   }
   // 30-Dec-2026: GENSET SERVICE TRACKER-PAN INDIA - the report's tiles (DG DASHBOARD tiles; a click ticks a slicer, pulse-kpiclick.js) and
   // slicers filter the Excel grid: the report's own filters on its dataset are sent into the frame (the grid's P.extFilters)
-  var DGSV = "846603a6-b505-594f-bae0-18d3c350cd8f", DGSV_DS = "adm_genset_tracker", DGSV_F = [],
+  var DGSV = "846603a6-b505-594f-bae0-18d3c350cd8f", DGSV_DS = "adm_genset_tracker2", DGSV_F = [],
     DGSV_DIMS = { svc_status: 1, next_due: 1, two_dg: 1, rm: 1, territory: 1, alert: 1, site: 1 };
   function dgsvSend() {
     if (rid() !== DGSV) return;
