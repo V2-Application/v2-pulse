@@ -394,6 +394,56 @@ def test_a_page_in_two_steps_is_the_page(grid, order, off):
     assert rows == full.fetchall() and rows[0][-1] == 165
 
 
+@pytest.mark.parametrize("order", ["S, G, V", "Q DESC NULLS LAST, S, G, V"])
+def test_the_count_apart_gives_the_same_page_and_is_kept_for_the_copy(grid, monkeypatch, order):
+    monkeypatch.setattr(fc, "_COUNTS", type(fc._COUNTS)())
+    page = lambda least, off, file, **k: fc._page(grid.cursor(), GQ.format(order, off), [least], {**GSPEC, **k}, file)   # noqa: E731
+    for off in (0, 14, 161):
+        assert page(100, off, "a", count_apart=True) == page(100, off, "a")
+    assert len(fc._COUNTS) == 1
+    n = lambda *a: page(*a, count_apart=True)[1][0][-1]   # noqa: E731
+    grid.execute("DELETE FROM fast_t WHERE S = 'S0'")
+    assert n(100, 7, "a") == 165 and n(100, 0, "b") == 132 and n(100, 0, None) == 132   # another copy: counted again
+    assert n(990, 0, "a") < 165                                                          # other rows asked: counted again
+
+
+def test_a_page_by_store_reads_the_stores_of_the_page_alone(grid, monkeypatch):
+    """29-Dec-2026: sorted by the first column, any page from either end, filtered or not, is the page of the whole report."""
+    monkeypatch.setattr(fc, "_COUNTS", type(fc._COUNTS)())
+    read, lead = [], fc._lead_page
+    monkeypatch.setattr(fc, "_lead_page", lambda *a: read.append(lead(*a)) or read[-1])
+    spec = {**GSPEC, "count_apart": True}
+    for least in (100, 900):
+        for way in ("ASC", "DESC"):
+            for off in range(0, 200, 7):
+                q = GQ.format(f'"S" {way} NULLS LAST, S, G, V', off)
+                want, got = grid.execute(q, [least]).fetchall(), fc._page(grid.cursor(), q, [least], spec, "f")
+                assert (got[1] if got else []) == want
+    assert len(fc._COUNTS) == 2 and any(r and len(r[1]) == 2 for r in read) and any(r and len(r[1]) == 3 for r in read)   # one store, two at a border
+    read.clear()
+    q = GQ.format("Q DESC NULLS LAST, S, G, V", 0)
+    assert fc._page(grid.cursor(), q, [100], spec, "f")[1] == grid.execute(q, [100]).fetchall() and read == [None]
+    q = GQ.format('"S" ASC NULLS LAST, S, G, V', 0).replace(" ORDER BY", " WHERE Q > 2000 ORDER BY")   # a filter on a figure: other rows count
+    assert fc._page(grid.cursor(), q, [100], spec, "f")[1] == grid.execute(q, [100]).fetchall() and read[-1] is None
+
+
+def test_distinct_sums_of_a_total_from_the_different_rows():
+    c = pytest.importorskip("duckdb").connect()
+    c.execute("CREATE TABLE fast_t AS SELECT 'S' || (i % 9) AS S, (i % 50)::DOUBLE AS K, CASE WHEN i % 50 % 7 = 0 THEN NULL ELSE (i % 50 % 11 * 1000)::DOUBLE END AS M,"
+              " (i % 13)::DOUBLE AS Q FROM range(5000) t(i)")
+    c.execute("CREATE MACRO iff(a, b, d) AS CASE WHEN a THEN b ELSE d END")
+    k = "CAST(K AS BIGINT) * 100000000000"
+    d = f"SUM(DISTINCT {k} + CAST(M AS BIGINT)) - SUM(DISTINCT IFF(M IS NULL, NULL, {k}))"
+    sel = f'SELECT SUM(Q) AS "Q", {d} AS "M", COUNT(*) AS "N" FROM fast_t'
+    for tail, p in (("", []), (" WHERE S IN (?, ?)", ["S1", "S2"]), (" WHERE S = ?", ["none"]), (" WHERE (S) IN (SELECT S FROM (SELECT S, SUM(Q) AS X FROM fast_t GROUP BY S) WHERE X > ?)", [3300])):
+        q = fc._distinct_apart(c, sel + tail, p, {"K", "M"})
+        assert "DISTINCT" not in q and c.execute(q, p).fetchall() == c.execute(sel + tail, p).fetchall()
+    q = sel.replace("SUM(Q)", "SUM(SUM(Q)) OVER ()")   # the one row of a total: a share's whole is the total itself
+    assert "DISTINCT" not in (r := fc._distinct_apart(c, q, [], {"K", "M"})) and c.execute(r).fetchall() == c.execute(q).fetchall()
+    assert fc._distinct_apart(c, sel + " GROUP BY S", [], {"K", "M"}) == sel + " GROUP BY S"
+    assert fc._distinct_apart(c, sel, [], {"K"}) == sel   # not a column of the copy's own
+
+
 def test_shares_of_a_larger_and_a_smaller_whole_in_one_page(grid):
     q = GQ.format("Q DESC, S, G, V", 7).replace("AS P FROM", "AS P, SUM(SUM(Q)) OVER (PARTITION BY S) AS W FROM")
     assert fc._page(grid.cursor(), q, [100], {"page": (["S", "G", "V"], ["S"])})[1] == grid.execute(q, [100]).fetchall()

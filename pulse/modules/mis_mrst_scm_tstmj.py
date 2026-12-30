@@ -43,6 +43,13 @@ FINE = {SEG_NAME: ("REG_SEG", "range segment", "RNG_SEG", "SEG"), CLR_NAME: ("NE
 FINE_NEED = {"ST_CD", "MAJ_CAT", "SNAPSHOT_DATE", "S_MTD__SALE_V", "K_0001__STOCK_Q", "S_LYSP_MONTH__SALE_V", "TR_TD__TTL_AREA", "TR_TD__AVG_GP_PSF"}
 NEED = {"ST_CD", "MAJ_CAT", "SNAPSHOT_DATE", "S_MTD__SALE_V", "K_0001__STOCK_Q", "TR_L7D__TTL_AREA", "TR_TD__AVG_GP_PSF"}
 _WINS = ("TD", "L7D", "L30D", "MTD")
+# 29-Dec-2026 (Nikhil: "add these columns in st-mj and store grid level reports"): the DC report's TTL-MSA V02 and TTL-PRO GRT, by maj-cat (x the
+# finer key, which the DC tables call the same). No DC table has the pattern: empty there.
+DC_NAME = "V2RETAIL.REPORTING.T_DC_MJ"
+DC_OF = {NAME: DC_NAME, SEG_NAME: DC_NAME + "_RNG_SEG", CLR_NAME: DC_NAME + "_CLR", SZ_NAME: DC_NAME + "_SZ", FAB_NAME: DC_NAME + "_FAB_MVGR_01",
+         FAB2_NAME: DC_NAME + "_FAB_MVGR_02", FIT_NAME: DC_NAME + "_FIT", MRP_NAME: DC_NAME + "_MRP", WEAVE_NAME: DC_NAME + "_WEAVE_01",
+         WEAVE2_NAME: DC_NAME + "_WEAVE_02", VND_NAME: DC_NAME + "_MERGE_VND"}
+DC_STK = {f"{h}_{k}": " + ".join(f"NVL(K_MSA_{p}_{b}__STOCK_{k}, 0)" for p in ("DH24", "DW01", "DK04")) for h, b in (("MSA", "F1"), ("PG", "G1")) for k in ("V", "Q")}
 
 
 def _own():
@@ -139,6 +146,8 @@ def exprs(name, mine, have=(), day=None):
     out = {h: e for h, e in mine.values()}
     if name in FINE:
         out.update({h: f"x.{h} * b.Y_{y}" for h, y in _SNAP_SPLIT.items()})
+    if name in DC_OF:
+        out.update({f"MSH_DC_{h}": f"dc.{h}" for h in ("K", *DC_STK)})
     if day:   # CONTB%: the row's figure and the store's whole
         whole = "MAJ_CAT" if name in FINE else "SUB_DIV"
         for k, col, _lb, _what in _contb(day):
@@ -168,6 +177,26 @@ def _contb_cols(name, day):
             for k, _col, lb, what in _contb(day)]
 
 
+def dc_stock(h):
+    """(heading, fmt, SQL, tip) of a DC stock column. Every store's row carries the same company figure, so a total takes each maj-cat (x key) once:
+    SUM(DISTINCT key number and figure in one whole number) less the key numbers. Whole numbers: exact in Snowflake and in the fast copy."""
+    k, v = "CAST(MSH_DC_K AS BIGINT) * 100000000000", f"MSH_DC_{h}"
+    what, lb = ("MSA V02", "TTL-MSA\nV02-") if h[:3] == "MSA" else ("Processed GRT", "TTL-PRO\nGRT-")
+    unit = "QTY" if h[-1] == "Q" else "VAL"
+    return (lb + unit, h[-1].lower(), f"SUM(DISTINCT {k} + CAST({v} AS BIGINT)) - SUM(DISTINCT IFF({v} IS NULL, NULL, {k}))",
+            f"{what} {unit.lower()} of the DCs FRK + KOL + BGLR, as in the DC-MJ report. It is the company's stock, not the store's: every store shows"
+            " the same figure, and a total counts it once, not once per store")
+
+
+def _dc_cols():
+    """{id: its row} of the four, for columns()."""
+    out = {}
+    for cid, h in (("MS_MSA_V", "MSA_V"), ("MS_PGRT_V", "PG_V"), ("MS_MSA_Q", "MSA_Q"), ("MS_PGRT_Q", "PG_Q")):
+        lb, fmt, sql, tip = dc_stock(h)
+        out[cid] = ("", "ST-STK-" + h[-1], cid, lb, fmt, sql, tip)
+    return out
+
+
 def spec(name, have):
     """The store fields to add to this table's explorer, or None when the layout is not for it."""
     if not (name == NAME and NEED <= have or name in FINE and FINE_NEED | {FINE[name][0]} <= have):
@@ -188,6 +217,8 @@ def columns(have, day, name=NAME):
     if name in FINE or "SUB_DIV" in have:
         at = 1 + max(i for i, c in enumerate(cols) if c[1] == "GM-%")   # after GM-%, as in the DC report
         cols[at:at] = _contb_cols(name, day)
+    dc = _dc_cols()
+    cols = [x for c in cols for x in ([(c[0], *dc[c[2]][1:]), dc[c[2].replace("MSA", "PGRT")]] if c[2] in dc else [c])]
     for xl, block, cid, label, fmt, sql, tip in cols:
         sql = _bare(sql, mine)
         by = sorted({y for h in scm.helpers(sql) for y in re.findall(r"b\.Y_(\w+)", ex.get(h, ""))})
@@ -233,6 +264,11 @@ def with_helpers(src, need, snap, ex=None, day=None, name=NAME):
     if "e." in uses:
         sql += (f" LEFT JOIN (SELECT ST_CD AS J_ST, MAJ_CAT AS J_MC, MAX(W_TD__AVG_AREA) AS TD_AREA, MAX(W_TD__AVG_SALE_Q) AS TD_Q"
                 f" FROM {scm.T_DATA} GROUP BY 1, 2) e ON e.J_ST = b.ST_CD AND e.J_MC = b.MAJ_CAT")
+    if "dc." in uses:   # one row per maj-cat (x key): no row is added
+        fk = f"NVL(TRIM({FINE[name][0]}::VARCHAR), '')" if name in FINE else "''"
+        sql += (f" LEFT JOIN (SELECT MAJ_CAT AS J_MC, {fk} AS J_FK, ROW_NUMBER() OVER (ORDER BY MAJ_CAT, {fk}) AS K,"
+                f" {', '.join(f'ROUND(SUM({e})) AS {h}' for h, e in DC_STK.items())} FROM {DC_OF[name]} GROUP BY 1, 2) dc"
+                f" ON dc.J_MC = b.MAJ_CAT AND dc.J_FK = {fk.replace('TRIM(', 'TRIM(b.') if name in FINE else fk}")
     if "s." in uses:
         sql += f" LEFT JOIN (SELECT ST_CD AS J_ST, MAX(D__ST_INSTALLED_FIX) AS INST FROM {scm.T_DATA} GROUP BY 1) s ON s.J_ST = b.ST_CD"
     return f"({sql})"
@@ -241,7 +277,7 @@ def with_helpers(src, need, snap, ex=None, day=None, name=NAME):
 def sides(name):
     """[(table, its columns)] that with_helpers() joins: a fast copy (mis_fast_copy) keeps them beside the table."""
     out = [(scm.T_DATA, "ST_CD, MAJ_CAT, W_TD__AVG_AREA, W_TD__AVG_SALE_Q, D__ST_INSTALLED_FIX"), (scm.T_SNAP, "*")]
-    return out + ([(NAME, "*")] if name in FINE else [])
+    return out + ([(NAME, "*")] if name in FINE else []) + ([(DC_OF[name], "*")] if name in DC_OF else [])
 
 
 def _facts(read, name):

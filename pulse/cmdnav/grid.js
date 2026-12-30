@@ -1,6 +1,6 @@
 /* The grid of the commandant sheets (/commandant-nav, /commandant-tcode): filter on every column, sort, show / hide and resize columns, Excel.
    CommandantGrid(cfg): id (storage prefix), sheet, cols, api, unit, search, title, file, denied, line (column with a line between its groups),
-   optional (columns left out when the sheet has nothing in them).
+   optional (columns left out when the sheet has nothing in them), tabs (the sheets to switch between; default T1 / T2, [] = none).
    cols: key, heading, group heading, kind: t = text, w = text that wraps, c = centred, d = date, n = number, name = the frozen column,
    f = folder link, r = report links. */
 window.CommandantGrid = function (cfg) {
@@ -83,7 +83,7 @@ window.CommandantGrid = function (cfg) {
     if (c[3] === "f") return r.folder ? '<td class="c"><a href="' + esc(safeUrl(r.folder)) + '" title="Open the folder in Pulse">HL</a></td>' : none;
     if (c[3] !== "r") return '<td class="' + ({ name: "name", t: "o", w: "w" }[c[3]] || "c") + '">' + esc(txt(r[k], c)) + "</td>";
     if (!r[k].length) return none;
-    if (r[k].length === 1) return '<td class="c"><a href="' + esc(safeUrl(r[k][0].url)) + '" title="' + esc(r[k][0].name) + '">HL</a></td>';
+    if (r[k].length === 1) return '<td class="c"><a href="' + esc(safeUrl(r[k][0].url)) + '" title="' + esc(r[k][0].name + (r[k][0].folder ? " · " + r[k][0].folder : "")) + '">HL</a></td>';
     return '<td class="c"><button type="button" class="pick" data-r="' + r.sn + '" data-k="' + k + '" aria-haspopup="dialog">HL (' + r[k].length + ")</button></td>";
   }
   function widths() {
@@ -264,13 +264,13 @@ window.CommandantGrid = function (cfg) {
     if (!b) return;
     var r = data.filter(function (x) { return x.sn === +b.dataset.r; })[0], c = col(b.dataset.k);
     $("dt").textContent = r[COLS.filter(function (x) { return x[3] === "name"; })[0][0]] + " · " + label(c);
-    $("dl").innerHTML = r[c[0]].map(function (x) { return '<li><a href="' + esc(safeUrl(x.url)) + '">' + esc(x.name) + "</a></li>"; }).join("");
+    $("dl").innerHTML = r[c[0]].map(function (x) { return '<li><a href="' + esc(safeUrl(x.url)) + '">' + esc(x.name) + "</a>" + (x.folder ? '<div class="muted">' + esc(x.folder) + "</div>" : "") + "</li>"; }).join("");
     $("dlg").showModal();
   });
   $("dx").addEventListener("click", function () { $("dlg").close(); });
   $("dlg").addEventListener("click", function (e) { if (e.target === this) this.close(); });
   $("q").addEventListener("input", render);
-  $("tabs").innerHTML = ["T1", "T2"].map(function (s) { return '<a class="tab" href="?sheet=' + s + '"' + (s === sheet ? ' aria-current="page"' : "") + ">" + s + "</a> "; }).join("");
+  $("tabs").innerHTML = (cfg.tabs || ["T1", "T2"]).map(function (s) { return '<a class="tab" href="?sheet=' + s + '"' + (s === sheet ? ' aria-current="page"' : "") + ">" + s + "</a> "; }).join("");
   head();
   fetch(cfg.api + "?sheet=" + sheet, { credentials: "same-origin", headers: { Accept: "application/json" } }).then(function (r) {
     if (r.status === 401) throw new Error("Your session has ended. Sign in to V2Pulse again, then reload this page.");

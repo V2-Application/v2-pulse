@@ -15,7 +15,7 @@ main { padding:12px 24px 32px }
 .bar input { padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--fg); font:inherit; width:280px; max-width:100% }
 .btn { border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:6px; padding:6px 12px; font:inherit; font-size:12.5px; cursor:pointer }
 .btn:hover:not(:disabled) { background:var(--surface-2) } .btn:disabled { opacity:.5; cursor:default }
-.btn.main { background:var(--brand); border-color:var(--brand); color:var(--surface); font-weight:600 }
+.btn.main { background:var(--brand); border-color:var(--brand); color:var(--surface); font-weight:600 } .btn.main:hover:not(:disabled) { background:var(--brand); filter:brightness(.9) }
 .chips { display:flex; flex-wrap:wrap; gap:6px } .chips:not(:empty) { margin-bottom:10px }
 .chip { border:1px solid var(--brand); background:var(--surface); color:var(--brand); border-radius:999px; padding:3px 10px; font:inherit; font-size:12px; cursor:pointer }
 .hc { display:flex; align-items:center; justify-content:center; gap:4px }

@@ -7,7 +7,7 @@
    "key": "STK_PIVOT",
    "sheet": "PIVOT",
    "kind": "one",
-   "title": "0003 SYS STK — Pivot",
+   "title": "0003 SYS STK — PIVOT",
    "table": "AUDX_STK_PIVOT",
    "depth": 1,
    "store_col": "C001",
@@ -17,25 +17,25 @@
     {
      "col": "C001",
      "groups": [],
-     "name": "Plnt",
+     "name": "PLNT",
      "fmt": "text"
     },
     {
      "col": "C002",
      "groups": [],
-     "name": "Name 1",
+     "name": "NAME 1",
      "fmt": "text"
     },
     {
      "col": "C003",
      "groups": [],
-     "name": "Sum of QTY",
+     "name": "SUM OF QTY",
      "fmt": "num"
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "Sum of VAL",
+     "name": "SUM OF VAL",
      "fmt": "num"
     }
    ],
@@ -45,7 +45,7 @@
    "key": "STK_DETAIL",
    "sheet": "0003 SYS STK",
    "kind": "detail",
-   "title": "0003 SYS STK — Detail",
+   "title": "0003 SYS STK — DETAIL",
    "table": "AUDX_STK_DETAIL",
    "depth": 1,
    "store_col": "C001",
@@ -55,37 +55,37 @@
     {
      "col": "C001",
      "groups": [],
-     "name": "Plnt",
+     "name": "PLNT",
      "fmt": "text"
     },
     {
      "col": "C002",
      "groups": [],
-     "name": "Name 1",
+     "name": "NAME 1",
      "fmt": "text"
     },
     {
      "col": "C003",
      "groups": [],
-     "name": "Matl Group",
+     "name": "MATL GROUP",
      "fmt": "text"
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "Material",
+     "name": "MATERIAL",
      "fmt": "text"
     },
     {
      "col": "C005",
      "groups": [],
-     "name": "Material Description",
+     "name": "MATERIAL DESCRIPTION",
      "fmt": "text"
     },
     {
      "col": "C006",
      "groups": [],
-     "name": "SLoc",
+     "name": "SLOC",
      "fmt": "text"
     },
     {
@@ -107,7 +107,7 @@
    "key": "PRD_SUMMARY",
    "sheet": "SUMMARY",
    "kind": "one",
-   "title": "0005 PRD — Stores GRT summary",
+   "title": "0005 PRD — STORES GRT SUMMARY",
    "table": "AUDX_PRD_SUMMARY",
    "depth": 2,
    "store_col": "C002",
@@ -185,7 +185,7 @@
      "groups": [
       "TRADING (TRD)"
      ],
-     "name": "TTL Value",
+     "name": "TTL VALUE",
      "fmt": "num"
     },
     {
@@ -225,7 +225,7 @@
      "groups": [
       "NOT TRADING (NT)"
      ],
-     "name": "TTL Value",
+     "name": "TTL VALUE",
      "fmt": "num"
     },
     {
@@ -249,7 +249,7 @@
    "key": "PRD_DETAILS",
    "sheet": "DETAILS",
    "kind": "detail",
-   "title": "0005 PRD — Store PRD details",
+   "title": "0005 PRD — STORE PRD DETAILS",
    "table": "AUDX_PRD_DETAILS",
    "depth": 1,
    "store_col": "C002",
@@ -265,25 +265,25 @@
     {
      "col": "C002",
      "groups": [],
-     "name": "Ship. Point",
+     "name": "SHIP. POINT",
      "fmt": "text"
     },
     {
      "col": "C003",
      "groups": [],
-     "name": "Ship. Party",
+     "name": "SHIP. PARTY",
      "fmt": "text"
     },
     {
      "col": "C004",
      "groups": [],
-     "name": "S.Loc Desc.",
+     "name": "S.LOC DESC.",
      "fmt": "text"
     },
     {
      "col": "C005",
      "groups": [],
-     "name": "Storage Loc",
+     "name": "STORAGE LOC",
      "fmt": "text"
     },
     {
@@ -295,13 +295,13 @@
     {
      "col": "C007",
      "groups": [],
-     "name": "Store",
+     "name": "STORE",
      "fmt": "text"
     },
     {
      "col": "C008",
      "groups": [],
-     "name": "Ship to Party",
+     "name": "SHIP TO PARTY",
      "fmt": "text"
     },
     {
@@ -319,43 +319,43 @@
     {
      "col": "C011",
      "groups": [],
-     "name": "Created Date",
+     "name": "CREATED DATE",
      "fmt": "date"
     },
     {
      "col": "C012",
      "groups": [],
-     "name": "HU No",
+     "name": "HU NO",
      "fmt": "text"
     },
     {
      "col": "C013",
      "groups": [],
-     "name": "Count",
+     "name": "COUNT",
      "fmt": "num"
     },
     {
      "col": "C014",
      "groups": [],
-     "name": "Pre Pack Net Qty",
+     "name": "PRE PACK NET QTY",
      "fmt": "num"
     },
     {
      "col": "C015",
      "groups": [],
-     "name": "Value",
+     "name": "VALUE",
      "fmt": "num"
     },
     {
      "col": "C016",
      "groups": [],
-     "name": "Ageing",
+     "name": "AGEING",
      "fmt": "num"
     },
     {
      "col": "C017",
      "groups": [],
-     "name": "Ageing Status",
+     "name": "AGEING STATUS",
      "fmt": "text"
     },
     {
@@ -377,7 +377,7 @@
    "key": "CSE_SITE",
    "sheet": "04-SITE-SUB-GL",
    "kind": "one",
-   "title": "Cash short excess — Site wise (Rs. lakh)",
+   "title": "CASH SHORT EXCESS — SITE WISE (RS. LAKH)",
    "table": "AUDX_CSE_SITE",
    "depth": 2,
    "store_col": "C001",
@@ -441,7 +441,7 @@
     {
      "col": "C010",
      "groups": [],
-     "name": "Area",
+     "name": "AREA",
      "fmt": "num"
     },
     {
@@ -497,7 +497,7 @@
      "groups": [
       "TD"
      ],
-     "name": "BGT Vs ACT\nDIFF",
+     "name": "BGT VS ACT\nDIFF",
      "fmt": "num"
     },
     {
@@ -561,7 +561,7 @@
      "groups": [
       "MTD"
      ],
-     "name": "BGT Vs ACT\nDIFF",
+     "name": "BGT VS ACT\nDIFF",
      "fmt": "num"
     },
     {
@@ -579,7 +579,7 @@
    "key": "CSE_DETAIL",
    "sheet": "DETAIL",
    "kind": "detail",
-   "title": "Cash short excess — Posting detail",
+   "title": "CASH SHORT EXCESS — POSTING DETAIL",
    "table": "AUDX_CSE_DETAIL",
    "depth": 1,
    "store_col": "C001",
@@ -637,37 +637,37 @@
     {
      "col": "C009",
      "groups": [],
-     "name": "Document Number",
+     "name": "DOCUMENT NUMBER",
      "fmt": "text"
     },
     {
      "col": "C010",
      "groups": [],
-     "name": "Document Type",
+     "name": "DOCUMENT TYPE",
      "fmt": "text"
     },
     {
      "col": "C011",
      "groups": [],
-     "name": "Document Date",
+     "name": "DOCUMENT DATE",
      "fmt": "date"
     },
     {
      "col": "C012",
      "groups": [],
-     "name": "Posting Date",
+     "name": "POSTING DATE",
      "fmt": "date"
     },
     {
      "col": "C013",
      "groups": [],
-     "name": "Text",
+     "name": "TEXT",
      "fmt": "text"
     },
     {
      "col": "C014",
      "groups": [],
-     "name": "Created by",
+     "name": "CREATED BY",
      "fmt": "text"
     },
     {
@@ -679,7 +679,7 @@
     {
      "col": "C016",
      "groups": [],
-     "name": "VALUE (Rs.)",
+     "name": "VALUE (RS.)",
      "fmt": "num"
     },
     {
@@ -695,7 +695,7 @@
    "key": "CSE_CASHIER",
    "sheet": "CASHIER",
    "kind": "detail",
-   "title": "Cash short excess — Cashier wise",
+   "title": "CASH SHORT EXCESS — CASHIER WISE",
    "table": "AUDX_CSE_CASHIER",
    "depth": 1,
    "store_col": "C005",
@@ -805,7 +805,7 @@
    "key": "MJC_SUM_APPS",
    "sheet": "SUMMERY(APPS)",
    "kind": "one",
-   "title": "MAJ CAT counting — Store summary (Apparel)",
+   "title": "MAJ CAT COUNTING — STORE SUMMARY (APPAREL)",
    "table": "AUDX_MJC_SUM_APPS",
    "depth": 2,
    "store_col": "C005",
@@ -969,7 +969,7 @@
    "key": "MJC_GRP_APPS",
    "sheet": "MJ CAT-GRP(APPS)",
    "kind": "one",
-   "title": "MAJ CAT counting — Group wise (Apparel)",
+   "title": "MAJ CAT COUNTING — GROUP WISE (APPAREL)",
    "table": "AUDX_MJC_GRP_APPS",
    "depth": 2,
    "store_col": "C004",
@@ -1177,7 +1177,7 @@
    "key": "MJC_PIVOT",
    "sheet": "PIVOT (MAJ CAT)",
    "kind": "one",
-   "title": "MAJ CAT counting — Pivot (store x group)",
+   "title": "MAJ CAT COUNTING — PIVOT (STORE X GROUP)",
    "table": "AUDX_MJC_PIVOT",
    "depth": 2,
    "store_col": "C002",
@@ -1227,7 +1227,7 @@
    "key": "MJC_WISE",
    "sheet": "MAJ CAT WISE",
    "kind": "one",
-   "title": "MAJ CAT counting — Maj cat wise",
+   "title": "MAJ CAT COUNTING — MAJ CAT WISE",
    "table": "AUDX_MJC_WISE",
    "depth": 2,
    "store_col": "C004",
@@ -1459,7 +1459,7 @@
    "key": "MJC_GRP_LS",
    "sheet": "MJ CAT-GRP(LS)",
    "kind": "one",
-   "title": "MAJ CAT counting — Group wise (LS)",
+   "title": "MAJ CAT COUNTING — GROUP WISE (LS)",
    "table": "AUDX_MJC_GRP_LS",
    "depth": 2,
    "store_col": "C004",
@@ -1667,7 +1667,7 @@
    "key": "MJC_SUM_LS",
    "sheet": "SUMMERY(LS)",
    "kind": "one",
-   "title": "MAJ CAT counting — Store summary (LS)",
+   "title": "MAJ CAT COUNTING — STORE SUMMARY (LS)",
    "table": "AUDX_MJC_SUM_LS",
    "depth": 2,
    "store_col": "C005",
@@ -1831,7 +1831,7 @@
    "key": "MJC_EXEC",
    "sheet": "EXECUTION",
    "kind": "one",
-   "title": "MAJ CAT counting — Re-counting execution (app)",
+   "title": "MAJ CAT COUNTING — RE-COUNTING EXECUTION (APP)",
    "table": "AUDX_MJC_EXEC",
    "depth": 2,
    "store_col": "C006",
@@ -2001,7 +2001,7 @@
    "key": "MJC_SCHED",
    "sheet": "SCHEDULE",
    "kind": "one",
-   "title": "MAJ CAT counting — Schedule (maj cats counted per day)",
+   "title": "MAJ CAT COUNTING — SCHEDULE (MAJ CATS COUNTED PER DAY)",
    "table": "AUDX_MJC_SCHED",
    "depth": 2,
    "rows": 0,
@@ -2092,7 +2092,7 @@
    "key": "MJC_GAP",
    "sheet": "GAP REPORT (ALL)",
    "kind": "one",
-   "title": "MAJ CAT gap report — All (SOP v1.0)",
+   "title": "MAJ CAT GAP REPORT — ALL (SOP V1.0)",
    "table": "AUDX_MJC_GAP",
    "depth": 2,
    "store_col": "C004",
@@ -2326,7 +2326,7 @@
    "key": "MJC_GAP_APPS",
    "sheet": "GAP REPORT (APPS)",
    "kind": "one",
-   "title": "MAJ CAT gap report — Apparel (SOP v1.0)",
+   "title": "MAJ CAT GAP REPORT — APPAREL (SOP V1.0)",
    "table": "AUDX_MJC_GAP_APPS",
    "depth": 2,
    "store_col": "C004",
@@ -2560,7 +2560,7 @@
    "key": "MJC_GAP_LS",
    "sheet": "GAP REPORT (LS)",
    "kind": "one",
-   "title": "MAJ CAT gap report — Lifestyle (SOP v1.0)",
+   "title": "MAJ CAT GAP REPORT — LIFESTYLE (SOP V1.0)",
    "table": "AUDX_MJC_GAP_LS",
    "depth": 2,
    "store_col": "C004",
