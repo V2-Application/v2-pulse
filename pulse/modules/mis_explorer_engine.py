@@ -1726,9 +1726,18 @@ class Explorer:
             for e, raw in rows:
                 d = json.loads(raw) if raw else {}
                 for v in d.get("views") or []:
-                    out.append({"name": v.get("name"), "state": v.get("state") or {}, "saved_at": v.get("saved_at") or "",
+                    out.append({"name": v.get("name"), "state": v.get("state") or {}, "saved_at": v.get("saved_at") or "", "by_name": v.get("by_name"),
                                 "owner": e, "owner_name": d.get("owner_name") or e, "parent": v.get("parent") or None})
             return sorted(out, key=lambda x: (str(x["owner_name"]).lower(), str(x["name"]).lower()))
+
+        def mark_editable(ctx, shared):
+            """31-Dec-2026: other people's presets this person may update in place (mis_lib_access.editable)."""
+            from .mis_lib_access import editable
+            ed = editable(ctx, ex.prefix)
+            for v in shared if ed else []:
+                if (str(v["owner"]), v["name"]) in ed:
+                    v["edit"] = True
+            return shared
 
         @r.get("/my-views")
         def my_views(ctx: Ctx = Depends(require(VIEW))):
@@ -1748,15 +1757,16 @@ class Explorer:
                 for v in d.get("views") or []:
                     if (str(e), v.get("name")) in hid:
                         continue
-                    shared.append({"name": v.get("name"), "state": v.get("state") or {}, "saved_at": v.get("saved_at") or "",
+                    shared.append({"name": v.get("name"), "state": v.get("state") or {}, "saved_at": v.get("saved_at") or "", "by_name": v.get("by_name"),
                                    "owner": e, "owner_name": d.get("owner_name") or e, "parent": v.get("parent") or None})
             shared.sort(key=lambda x: (str(x["owner_name"]).lower(), str(x["name"]).lower()))
-            return {"views": views, "default": dflt, "shared": shared, "login": _login_tag(ctx)}
+            return {"views": views, "default": dflt, "shared": mark_editable(ctx, shared), "login": _login_tag(ctx)}
 
         @r.put("/my-views")
         def set_my_views(req: ViewsReq, ctx: Ctx = Depends(require(VIEW))):
             rights(ctx, "save.own")
             views = []
+            kept = {x.get("name"): x for x in read_views(ctx.emp_code)[0]}
             for v in req.views:
                 name = " ".join(str((v or {}).get("name") or "").split())[:60]
                 state = v.get("state") if isinstance(v.get("state"), dict) else None
@@ -1768,12 +1778,21 @@ class Explorer:
                 par = " ".join(str(v.get("parent") or "").split())[:140]
                 if par and par != name:
                     item["parent"] = par
+                # 31-Dec-2026: another owner updated this preset ("by"). The page sends the whole list, so one opened before that
+                # would put the old version back: refused. was = the version an update started from, was_name = before a rename
+                old = kept.get(v.get("was_name") or name) or {}
+                if old.get("by"):
+                    if str(v.get("was", item["saved_at"]) or "") != str(old.get("saved_at") or ""):
+                        raise HTTPException(409, f"“{name}” was updated by {old.get('by_name') or old['by']} since you opened it. Reload the page and "
+                                                 "open the preset again, then make your change.")
+                    if "was" not in v:
+                        item.update(by=old["by"], by_name=old.get("by_name"))
                 views.append(item)
             if len(views) > MAX_VIEWS:
                 raise HTTPException(422, f"Up to {MAX_VIEWS} presets - delete one first.")
             from .mis_lib_access import hidden
             hid = {(o, n) for _a, o, n in hidden(ctx, ex.prefix)}
-            shared = [v for v in shared_views(ctx.emp_code) if (str(v["owner"]), v["name"]) not in hid]
+            shared = mark_editable(ctx, [v for v in shared_views(ctx.emp_code) if (str(v["owner"]), v["name"]) not in hid])
             dflt = req.default if (any(x["name"] == req.default for x in views)
                                    or any(f"@{x['owner']}:{x['name']}" == req.default for x in shared)) else None
             blob = json.dumps({"views": views, "default": dflt, "owner_name": getattr(ctx, "display_name", None) or ctx.emp_code})

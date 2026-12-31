@@ -620,7 +620,7 @@
   function presetSaved(P, v) {
     var cur = M.store.get(P.stateKey, {}) || {}, out = { fopen: cur.fopen, tbHide: cur.tbHide, frozenInit: true };
     PRESET_KEYS.forEach(function (k) { if (v.state && v.state[k] !== undefined) out[k] = v.state[k]; });
-    out.pLay = !!(v.state && v.state.order); out.myLayout = out.pLay; out.preset = v.name; out.pkey = v.owner ? "@" + v.owner + ":" + v.name : v.name;
+    out.pLay = !!(v.state && v.state.order); out.myLayout = out.pLay; out.preset = v.name; out.pkey = v.owner ? "@" + v.owner + ":" + v.name : v.name; out.pat = v.saved_at || "";   // pat = the version opened
     out.hidOwn = !!(v.state && v.state.hid && Object.keys(v.state.hid).length);   // 17-Dec-2026: else the admin's hidden columns
     return out;
   }
@@ -653,7 +653,7 @@
       // ROWS LEVEL (Detail view): the radio picked in the Store / Product hierarchy pill ("" = COM / all products)
       gbs: saved.gbs || "", gbp: saved.gbp || "", gbt: saved.gbt || "",
       gmode: saved.gmode === "drill" && P.drill ? "drill" : saved.gmode === "group" || saved.gmode === "drill" ? "group" : "filter", dirty: false, dstack: Array.isArray(saved.dstack) ? saved.dstack : [],
-      preset: saved.preset || "", pkey: saved.pkey || "", pLay: !!saved.pLay,
+      preset: saved.preset || "", pkey: saved.pkey || "", pat: saved.pat || "", pLay: !!saved.pLay,
       // 12-Nov-2026: the viewer's own headings (a column dragged into / out of a heading; null = the admin's) and the
       // columns the viewer removed from the grid (x on the heading, Icons On)
       calcs: Array.isArray(saved.calcs) ? saved.calcs : null,   // own calculated / blank columns (12-Nov-2026)
@@ -737,7 +737,7 @@
     function persist() { if (!st.hidOwn && typeof LAY !== "undefined" && JSON.stringify(Object.keys(st.hid).sort()) !== JSON.stringify(Object.keys(baseHid()).sort())) st.hidOwn = true;   // the viewer changed the admin's choice
       if (st.ptabs[st.ptab]) st.ptabs[st.ptab].lv = st.levels.slice();   // the path on screen is the tab's path
       M.store.set(P.stateKey, { pick: pickKept(), levels: st.levels, unit: st.unit, qunit: st.qunit, tunit: st.tunit, tfmt: st.tfmt, heat: st.heat, filters: st.filters, sort: st.sort, desc: st.desc,
-      order: st.order, widths: st.widths, frozen: st.frozen, frozenR: st.frozenR, names: st.names, tpl: st.tpl, pkey: st.pkey, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
+      order: st.order, widths: st.widths, frozen: st.frozen, frozenR: st.frozenR, names: st.names, tpl: st.tpl, pkey: st.pkey, pat: st.pat, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
       dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: pickKept() === null ? null : st.picks, tmon: st.tmon, ldOn: st.ldOn, ptabs: st.ptabs, ptab: st.ptab, foldF: P.foldFirst ? 1 : undefined });
       drawSummary(); }
 
@@ -2742,7 +2742,7 @@
             function done() {
               var n = inp.value.replace(/\s+/g, " ").trim(); if (!n || n === v.name) { draw(); return; }
               if (MV.views.some(function (x) { return x.name === n; })) { M.toast("There is already a preset called “" + n + "”.", "bad"); return; }
-              var old = v.name, views = MV.views.map(function (x) { return x.name === old ? Object.assign({}, x, { name: n }) : x.parent === old ? Object.assign({}, x, { parent: n }) : x; });
+              var old = v.name, views = MV.views.map(function (x) { return x.name === old ? Object.assign({}, x, { name: n, was_name: old }) : x.parent === old ? Object.assign({}, x, { parent: n }) : x; });
               saveViews(views, MV.default === old ? n : MV.default, "Renamed to “" + n + "”.").then(function () {
                 if (st.preset === old) { st.preset = n; persist(); drawSlicers(); } draw();
                 // 24-Nov-2026: CENTRAL-REPORTS links follow the new name (a filed preset is a link by name)
@@ -2923,27 +2923,49 @@
         }).then(function () { return M.reloadEmbedTabs(API + "|" + mineId + "|" + n); })
           .catch(function (e) { M.toast("“" + n + "” is saved, but was not added as a tab: " + e.message, "bad"); });
       }
+      // MORE OWNERS (31-Dec-2026, Nikhil: "one report owner can be multiple"): a preset opened from someone else. With the right "Update the
+      // preset itself" it can be saved into (server: preset-lib PUT /preset), else Save makes a copy - said here, as nobody noticed
+      var src = /^@/.test(curKey) ? MV.shared.filter(function (v) { return "@" + v.owner + ":" + v.name === curKey; })[0] : null, srcBy = src && (src.owner_name || src.owner);
+      var toSel = src && src.edit ? el("select", { "aria-label": "Save to" }, [el("option", { value: "all", text: "The report itself - everyone who opens it" }), el("option", { value: "own", text: "A copy of my own" })]) : null;
+      var toLb = src ? el("label", { "class": "muted tiny sx-psub" }, toSel ? ["Save to: ", toSel] : ["“" + src.name + "” belongs to " + srcBy + ". Saving here makes your own copy - the folder keeps showing " + srcBy + "'s. To change it for everyone, ask for the right “Update the preset itself” (REPORT ACCESS)."]) : null;
+      function toAll() { return !!toSel && toSel.value === "all"; }
+      if (toSel) toSel.addEventListener("change", function () { label(); });
+      function saveAll() {
+        var state = snapshot();
+        M.api("PUT", PLIB + "/preset", { api: API, owner: src.owner, name: src.name, state: state, was: st.pat || "" }).then(function (r) {
+          src.state = state; src.saved_at = r.saved_at; src.by_name = (M.me && M.me.display_name) || null;
+          M.closePop(); st.pat = r.saved_at; st.pLay = true; st.fmt = state.fmt; persist(); drawSlicers();
+          M.toast("Updated “" + src.name + "” - everyone who opens it now gets this version.", "ok");
+        }, function (e) { M.toast("Not saved: " + e.message, "bad"); });
+      }
       function nm() { return inp.value.replace(/\s+/g, " ").trim(); }
-      function label() { var had = MV.views.some(function (x) { return x.name === nm(); }); sv.textContent = had ? "Update" : "Save"; subLb.style.display = curKey && !had && nm() ? "" : "none"; if (tabLb) tabLb.style.display = !had && nm() ? "" : "none"; }
+      function label() {
+        inp.disabled = toAll(); dfLb.style.display = toAll() ? "none" : "";
+        if (toAll()) { inp.value = src.name; sv.textContent = "Update for everyone"; subLb.style.display = "none"; if (tabLb) tabLb.style.display = "none"; return; }
+        var had = MV.views.some(function (x) { return x.name === nm(); }); sv.textContent = had ? "Update" : "Save"; subLb.style.display = curKey && !had && nm() ? "" : "none"; if (tabLb) tabLb.style.display = !had && nm() ? "" : "none"; }
+      var dfLb = el("label", { "class": "muted tiny" }, [cb, " open at login (default)"]);
       inp.addEventListener("input", label); label();
       function save() {
+        if (toAll()) { saveAll(); return; }
         var n = nm();
         if (!n) { M.toast("Give the preset a name.", "bad"); inp.focus(); return; }
         var item = { name: n, state: snapshot(), saved_at: new Date().toISOString().slice(0, 16).replace("T", " ") }, had = MV.views.some(function (x) { return x.name === n; });
         var was = MV.views.filter(function (x) { return x.name === n; })[0];
         if (had && was && was.parent) item.parent = was.parent;
         else if (!had && curKey && subCb.checked && curKey !== n) item.parent = curKey;
+        if (had && was) item.was = st.pkey === n || (st.preset === n && !src) ? st.pat || "" : was.saved_at || "";   // the version this update started from
         var asTab = tabSel && !had ? tabSel.value : "";
         var views = had ? MV.views.map(function (x) { return x.name === n ? item : x; }) : MV.views.concat([item]);
         var dflt = cb.checked ? n : (MV.default === n ? null : MV.default);
-        saveViews(views, dflt, (had ? "Updated “" : "Saved “") + n + "”" + (dflt === n ? " - it opens at every login." : ".")).then(function () { M.closePop(); st.preset = n; st.pkey = n; st.pLay = true; st.fmt = item.state.fmt; persist(); drawSlicers(); if (asTab) addAsTab(n, asTab); }, function () {});
+        saveViews(views, dflt, (had ? "Updated “" : "Saved “") + n + "”" + (dflt === n ? " - it opens at every login." : ".")).then(function () { M.closePop(); st.preset = n; st.pkey = n; st.pat = item.saved_at; st.pLay = true; st.fmt = item.state.fmt; persist(); drawSlicers(); if (asTab) addAsTab(n, asTab); }, function () {});
       }
       sv.addEventListener("click", save); inp.addEventListener("keydown", function (e) { if (e.key === "Enter") save(); });
       box.appendChild(el("div", { "class": "h" }, [el("b", { text: "Save preset" }), el("span", { "class": "muted tiny", text: MV.views.length + " saved · a new name saves a new preset" })]));
       box.appendChild(el("div", { "class": "sv", style: { borderTop: "0", marginTop: "2px", paddingTop: "2px" } }, [inp, sv]));
+      if (toLb) box.appendChild(toLb);
       box.appendChild(subLb);
       if (tabLb) box.appendChild(tabLb);
-      box.appendChild(el("div", { "class": "sv2" }, [el("label", { "class": "muted tiny" }, [cb, " open at login (default)"]),
+      box.appendChild(el("div", { "class": "sv2" }, [dfLb,
         el("span", { "class": "muted tiny", text: "Saves: view, slicers, Time / Parameter, column filters, Group by, sort, Lakh / Cr, column order, widths, frozen columns." })]));
       M.popover(anchor, [el("div", { "class": "pop-b" }, [box])]);
       setTimeout(function () { inp.focus(); inp.select(); }, 0);
