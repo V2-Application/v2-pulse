@@ -868,7 +868,8 @@
   function placeMaster(){var c=mcode();if(!c)return;if(!MST[c])MST[c]=getJ('/api/v1/masters/'+encodeURIComponent(c)).then(function(m){return !!m&&/^(WAREHOUSE|HR)$/i.test(m.owner_dept||'')});
     MST[c].then(function(scm){if(!scm||mcode()!==c)return;
       document.querySelectorAll('a[href*="/masters/"][href*="/export"]').forEach(function(a){if(a.closest('.px-dash-bulk'))return;
-        for(var n=a.lastChild;n;n=n.previousSibling)if(n.nodeType===3&&/Download Excel|Export CSV/.test(n.nodeValue)){n.nodeValue=n.nodeValue.replace(/Download Excel|Export CSV/,'Bulk Excel (all rows)');break}
+        var nm=/^scm-lorry-running-km/.test(c)?'Export Excel':'Bulk Excel (all rows)',re=/Download Excel|Export CSV|Bulk Excel \(all rows\)|Export Excel/;   // 30-Dec-2026 (V64150): "Export Excel" on LORRY RUNNING KM
+        for(var n=a.lastChild;n;n=n.previousSibling)if(n.nodeType===3&&re.test(n.nodeValue)){if(n.nodeValue.indexOf(nm)<0)n.nodeValue=n.nodeValue.replace(re,nm);break}
         a.title='Download ALL rows that match your search and filters as Excel (several files above 5,00,000 rows)'})})}
   var pend=0;new MutationObserver(function(){if(pend)return;pend=1;setTimeout(function(){pend=0;placeDash();placeMaster()},300)}).observe(document.documentElement,{childList:true,subtree:true});
 })();

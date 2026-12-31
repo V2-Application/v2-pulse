@@ -42,7 +42,14 @@
 --   budget (BGT_KM = BGT_KM_PER_DAY, was 0), so Act km / BGT km over several lorries or days counts the idle days as 0 %.
 --   GPS-problem days (DAY_STATUS 'GPS ...') stay out: BGT_KM 0. PRODUCTIVITY of the row and the B_ columns are unchanged.
 --   GPSFIX (bi dataset scm_lorry_running_km, the ONE LINER dashboard) is NOT changed: hold days excluded there.
---   Tested on local only; NOT run in Snowflake yet. Run together with the page change (Masters-Ctfe7iZu.js card note).
+--   Run in Snowflake 30-Dec-2026, with the columns below. Old DDL: backup/V_SCM_LORRY_RUNNING_KM_*_20261230_before_halting.sql.
+-- 30-Dec-2026 (V64150: "add the halting hour, halting location column"): three columns at the end of DC_HUB / HUB_STORE, from
+--   V_SCM_LORRY_HALT_DAY (v_scm_lorry_halt_day.sql, run it first):
+--   * HALTING_HRS  = the longer of the GPS halt time (CONT_HALT_HRS) and the time inside our DC / hub / store circles
+--   * RUNNING_HRS  = 24 - HALTING_HRS (an estimate: GPS sends no usable motion hours, 0 on most running days)
+--   * HALTING_LOCATION = each place with hours and in-out time of that day; the rest = ON ROAD / OTHER PLACE
+--   Hours are blank when GPS sent no halt time (null or 0; HR55AQ4333 always 0) and the lorry was not at a known place for 23 h,
+--   on a day still running, and when the km would need an average of more than 80 km/h in the running hours left.
 -- EDIT THIS FILE, not an old copy.
 
 create or replace view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX copy grants
@@ -113,13 +120,51 @@ grant select on view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX to role PULSE_
 create or replace view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_DC_HUB copy grants
 comment = 'LORRY RUNNING KM - DC to Hub: rows/columns of PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX from 14-Nov-2026, only vehicle size 32 FT MXL and 32 FT SXL. BGT_KM includes hold days (full budget), 0 only on GPS-problem days. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
 as
-select * replace (iff(startswith(day_status, 'GPS '), 0, bgt_km_per_day) as bgt_km)
-from V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX
-where run_date >= '2026-11-14' and regexp_like(upper(trim(vehicle_size)), '^\\s*32\\s*(FT|FEET)\\s*(MXL|SXL)\\s*$');
+with g as (
+    select g.*, h.places,
+           coalesce(greatest(nullif(g.cont_halt_hrs, 0), coalesce(round(h.place_min / 60, 1), 0)),   -- 0 = GPS sent no halt time
+                    iff(h.place_min >= 1380, round(h.place_min / 60, 1), null)) as halt_h,
+           round(h.place_min / 60, 1) as place_h
+    from V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX g
+    left join V2RETAIL.PULSE.V_SCM_LORRY_HALT_DAY h on h.run_date = g.run_date
+        and h.vkey = regexp_replace(regexp_replace(upper(g.lorry_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3')
+    where g.run_date >= '2026-11-14' and regexp_like(upper(trim(vehicle_size)), '^\\s*32\\s*(FT|FEET)\\s*(MXL|SXL)\\s*$')
+),
+k as (
+    select g.*, iff(halt_h > 24 or day_status = 'GPS DAY NOT COMPLETE' or act_km > 80 * (24 - halt_h + 0.5), null, halt_h) as halting
+    from g
+)
+select * exclude (places, halt_h, place_h, halting) replace (iff(startswith(day_status, 'GPS '), 0, bgt_km_per_day) as bgt_km),
+       halting::number(5, 1)        as halting_hrs,
+       (24 - halting)::number(5, 1) as running_hrs,
+       nullif(array_to_string(array_construct_compact(
+           coalesce(places, iff(hold_location like 'ON ROAD%', null, hold_location)),
+           iff(halting - coalesce(place_h, 0) >= 0.5 and (places is not null or coalesce(hold_location, 'ON ROAD') like 'ON ROAD%'),
+               'ON ROAD / OTHER PLACE ' || to_char(halting - coalesce(place_h, 0), 'FM990.0') || ' h', null)), ' | '), '') as halting_location
+from k;
 
 create or replace view V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_HUB_STORE copy grants
 comment = 'LORRY RUNNING KM - Hub to Store: rows/columns of PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX from 14-Nov-2026, only vehicle size 20 FT and 12 FT. BGT_KM includes hold days (full budget), 0 only on GPS-problem days. Repo snowflake/scm-vehicle/v_scm_lorry_running_km_tabs.sql.'
 as
-select * replace (iff(startswith(day_status, 'GPS '), 0, bgt_km_per_day) as bgt_km)
-from V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX
-where run_date >= '2026-11-14' and regexp_like(upper(trim(vehicle_size)), '^\\s*(20|12)\\s*(FT|FEET)\\b.*$');
+with g as (
+    select g.*, h.places,
+           coalesce(greatest(nullif(g.cont_halt_hrs, 0), coalesce(round(h.place_min / 60, 1), 0)),   -- 0 = GPS sent no halt time
+                    iff(h.place_min >= 1380, round(h.place_min / 60, 1), null)) as halt_h,
+           round(h.place_min / 60, 1) as place_h
+    from V2RETAIL.PULSE.V_SCM_LORRY_RUNNING_KM_GPSFIX g
+    left join V2RETAIL.PULSE.V_SCM_LORRY_HALT_DAY h on h.run_date = g.run_date
+        and h.vkey = regexp_replace(regexp_replace(upper(g.lorry_no), '[^A-Z0-9]', ''), '^([A-Z]{2})([0-9])([A-Z])', '\\10\\2\\3')
+    where g.run_date >= '2026-11-14' and regexp_like(upper(trim(vehicle_size)), '^\\s*(20|12)\\s*(FT|FEET)\\b.*$')
+),
+k as (
+    select g.*, iff(halt_h > 24 or day_status = 'GPS DAY NOT COMPLETE' or act_km > 80 * (24 - halt_h + 0.5), null, halt_h) as halting
+    from g
+)
+select * exclude (places, halt_h, place_h, halting) replace (iff(startswith(day_status, 'GPS '), 0, bgt_km_per_day) as bgt_km),
+       halting::number(5, 1)        as halting_hrs,
+       (24 - halting)::number(5, 1) as running_hrs,
+       nullif(array_to_string(array_construct_compact(
+           coalesce(places, iff(hold_location like 'ON ROAD%', null, hold_location)),
+           iff(halting - coalesce(place_h, 0) >= 0.5 and (places is not null or coalesce(hold_location, 'ON ROAD') like 'ON ROAD%'),
+               'ON ROAD / OTHER PLACE ' || to_char(halting - coalesce(place_h, 0), 'FM990.0') || ' h', null)), ' | '), '') as halting_location
+from k;

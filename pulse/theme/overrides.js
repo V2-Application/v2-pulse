@@ -2268,7 +2268,8 @@
   var RX = /^\/masters\/view\/(mdm-pog-[a-z0-9-]+|bm-body-master|mdm-fabric-article-master|mdm-fabric-article-master-old|mdm-gm-article-master-new|mdm-app-article-master|mdm-app-art-gap|mdm-app-art-gap-action|mdm-app-art-archive|mdm-app-art-archive-atr|mdm-app-hh-h|mdm-app-vv-v|mdm-app-gencolor-master|mdm-app-variant-master|mdm-fab-art-gap|mdm-app-vv-v-gap|mdm-app-hh-h-gap|mdm-app-art-archive-gap|mdm-app-var-gap|mdm-nominated-article|mdm-nom-art-gap|mdm-focus-bm|mdm-focus-sf|mdm-focus-final|mdm-rsa-all|mdm-rsa-all-gap|mdm-rsa-atr-all|mdm-rsa-gm|mdm-rsa-gm-gap|mdm-rsa-gm-atr)(\/|$)/, queued = false;
   var FOCUS = /^\/masters\/view\/(mdm-focus-(bm|sf|final)|mdm-rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr))(\/|$)/;   // FOCUSED MENU: the photo column is titled just "HL"
   var VARHL = /^\/masters\/view\/mdm-pog-cmp-art-(stch|vadd|facc)(-old)?(\/|$)/;   // COMPONENT STCH / V.ADD / F-ACC ART MASTER (28-Dec user): HL = photo of the VARIANT article; no variant = generic; a link on fabric-accessory.v2retail.net already points to the picture that exists, so it is kept
-  function on() { return RX.test(location.pathname); }
+  function on() { return RX.test(location.pathname) || KIDS.test(location.pathname); }
+  var KIDS = /^\/masters\/view\/mdm-kids-var(-gap|-atr)?(\/|$)/;   // KIDS VAR REPORT / GAP / ATR (31-Dec user)
   function css() {
     if (document.getElementById("fhl-css")) return;
     var st = document.createElement("style"); st.id = "fhl-css";
@@ -2286,7 +2287,7 @@
       var tb = tables[k], ix = -1, hr = tb.tHead ? tb.tHead.rows : [];
       for (var r0 = 0; r0 < hr.length && ix < 0; r0++)
         for (var j0 = 0; j0 < hr[r0].cells.length; j0++)
-          if (/photo\s*hl/i.test(hr[r0].cells[j0].textContent || "") || (FOCUS.test(location.pathname) && /^HL\b/.test((hr[r0].cells[j0].textContent || "").trim()))) { ix = j0; break; }
+          if (/photo\s*hl/i.test(hr[r0].cells[j0].textContent || "") || ((FOCUS.test(location.pathname) || KIDS.test(location.pathname)) && /^HL\b/.test((hr[r0].cells[j0].textContent || "").trim()))) { ix = j0; break; }
       var iv = -1, hv = VARHL.test(location.pathname) && hr.length ? hr[hr.length - 1].cells : [];
       for (var j2 = 0; j2 < hv.length; j2++) if (/^VAR[ _-]*ART/i.test((hv[j2].textContent || "").trim())) iv = j2;
       var rows = tb.tBodies[0] ? tb.tBodies[0].rows : [];
@@ -2328,6 +2329,16 @@
   function ext(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
   var FT_TXT = { "CORE": "C", "FASHION": "F", "REGULAR FASHION": "RF", "REGULAR CORE": "RC" };
   var CFGS = [
+    /* KIDS VAR ARTICLES 1_LINERs (2026-12-31) */
+    { rx: /^\/reports\/dynamic\/e492f770-bbb2-4c73-94c3-265403d8ba28(\/|$)/, base: "/masters/view/mdm-kids-var?sort=ARTICLE_DATE&dir=desc", always: [], kdate: "ARTICLE_DATE",
+      meas: {"KIDS VARIANTS": [], "OK": [["STATUS", "OK"]], "GAP": [["STATUS", "GAP"]], "KIDS VARIANTS (VAR ART)": [], "OK (VAR ART)": [["STATUS", "OK"]], "GAP (VAR ART)": [["STATUS", "GAP"]]},
+      dims: {"SUB DIVISION": "SUB_DIVISION", "MAJOR CATEGORY": "MAJOR_CATEGORY", "SIZE": "SIZE", "VENDOR NAME": "VENDOR_NAME", "GAP TYPE": "REMARKS", "ARTICLE DATE": "ARTICLE_DATE"}, ftcol: "-" },
+    { rx: /^\/reports\/dynamic\/fcfa5dfb-318a-47a9-99da-4818aefb9f37(\/|$)/, base: "/masters/view/mdm-kids-var-gap?sort=ARTICLE_DATE&dir=desc", always: [], kdate: "ARTICLE_DATE",
+      meas: {"GAP": [], "OPEN GAP": [], "GAP (VAR ART)": [], "OPEN GAP (VAR ART)": []},
+      dims: {"SUB DIVISION": "SUB_DIVISION", "MAJOR CATEGORY": "MAJOR_CATEGORY", "SIZE": "SIZE", "VENDOR NAME": "VENDOR_NAME", "GAP TYPE": "REMARKS", "ARTICLE DATE": "ARTICLE_DATE"}, ftcol: "-" },
+    { rx: /^\/reports\/dynamic\/73a079fd-b3d1-472c-8450-7ea9aba4d384(\/|$)/, base: "/masters/view/mdm-kids-var-atr?sort=ARTICLE_DATE&dir=desc", always: [], kdate: "ARTICLE_DATE",
+      meas: {"TTL GAP": [], "CLOSED": [["STATUS", "CLOSED"]], "OPEN": [["STATUS", "OPEN"]], "OPENING": [["OLD_NEW", "OLD"]], "OLD - OPENING GAP": [["OLD_NEW", "OLD"]], "OPENING CLOSED": [["OLD_NEW", "OLD"], ["STATUS", "CLOSED"]], "OLD - CLOSED": [["OLD_NEW", "OLD"], ["STATUS", "CLOSED"]], "OPENING OPEN": [["OLD_NEW", "OLD"], ["STATUS", "OPEN"]], "OLD - OPEN": [["OLD_NEW", "OLD"], ["STATUS", "OPEN"]], "NEW": [["OLD_NEW", "NEW"]], "NEW GAP": [["OLD_NEW", "NEW"]], "NEW CLOSED": [["OLD_NEW", "NEW"], ["STATUS", "CLOSED"]], "NEW - CLOSED": [["OLD_NEW", "NEW"], ["STATUS", "CLOSED"]], "NEW OPEN": [["OLD_NEW", "NEW"], ["STATUS", "OPEN"]], "NEW - OPEN": [["OLD_NEW", "NEW"], ["STATUS", "OPEN"]], "TTL GAP (VAR ART)": [], "CLOSED (VAR ART)": [["STATUS", "CLOSED"]], "OPEN (VAR ART)": [["STATUS", "OPEN"]], "OPENING (VAR ART)": [["OLD_NEW", "OLD"]], "OLD - OPENING GAP (VAR ART)": [["OLD_NEW", "OLD"]], "OPENING CLOSED (VAR ART)": [["OLD_NEW", "OLD"], ["STATUS", "CLOSED"]], "OLD - CLOSED (VAR ART)": [["OLD_NEW", "OLD"], ["STATUS", "CLOSED"]], "OPENING OPEN (VAR ART)": [["OLD_NEW", "OLD"], ["STATUS", "OPEN"]], "OLD - OPEN (VAR ART)": [["OLD_NEW", "OLD"], ["STATUS", "OPEN"]], "NEW (VAR ART)": [["OLD_NEW", "NEW"]], "NEW GAP (VAR ART)": [["OLD_NEW", "NEW"]], "NEW CLOSED (VAR ART)": [["OLD_NEW", "NEW"], ["STATUS", "CLOSED"]], "NEW - CLOSED (VAR ART)": [["OLD_NEW", "NEW"], ["STATUS", "CLOSED"]], "NEW OPEN (VAR ART)": [["OLD_NEW", "NEW"], ["STATUS", "OPEN"]], "NEW - OPEN (VAR ART)": [["OLD_NEW", "NEW"], ["STATUS", "OPEN"]]},
+      dims: {"SUB DIVISION": "SUB_DIVISION", "MAJOR CATEGORY": "MAJOR_CATEGORY", "SIZE": "SIZE", "VENDOR NAME": "VENDOR_NAME", "GAP TYPE": "GAP_REASON", "REMARKS": "REMARKS"}, ftcol: "-" },
     /* MDM PO RAISING GAP ATR (2026-12-08) BEGIN - mdm_po_gap\patch_atr_nav.py */
     { rx: /^\/reports\/dynamic\/57de95f2-0643-467c-91fc-bdfa4431cdbd(\/|$)/,
       base: "/masters/view/mdm-pog-atr?sort=PO_DATE&dir=desc", always: [],
@@ -2893,7 +2904,11 @@
   function baseUrl(c) { return /c90461b6-428d-46ec-9823-0536eeac4505/.test(location.pathname) ? c.base.replace("mdm-gm-article-master?", "mdm-gm-article-master-new?") : c.base; }
   function link(c, m, dimPairs) {
     var f = Array.isArray(m) ? m : m.f, pairs = (Array.isArray(m) || !m.noAlways ? c.always : []).concat(f, dimPairs);
-    var j = pairs.map(function (p) { return { col: p[0], op: "eq", value: p[1] }; });
+    var j = pairs.map(function (p) {
+      if (c.kdate && (p[1] === "" || p[1] === "\u2014")) return { col: p[0], op: "empty", value: "" };
+      var dm = c.kdate === p[0] && /^(\d{2})-([A-Za-z]{3})-(\d{4})$/.exec(p[1]);   // shown 24-Dec-2026, stored 2026-12-24
+      return { col: p[0], op: "eq", value: dm ? dm[3] + "-" + ("0" + ("JanFebMarAprMayJunJulAugSepOctNovDec".indexOf(dm[2]) / 3 + 1)).slice(-2) + "-" + dm[1] : p[1] };
+    });
     return baseUrl(c) + (j.length ? "&f=" + encodeURIComponent(JSON.stringify(j)) : "");
   }
   function isZero(t) { return !/[1-9]/.test(t || ""); }
@@ -3166,7 +3181,7 @@
   var ART = /^mdm-(focus-(ref|bm|sf|final)|art360-.+|app-.+|nom-art-gap.*|nominated-article|gm-article-master.*|acg-.+|pog-acg-grid.*)$|^bm-grid-(raw|compile|m-.+)$|^bm-product-(app|nt|gm|mkt)$/;   /* ARTICLE MASTER folder (23-Dec user), MJ TO ALL GRID (24-Dec user) */
   function onMaster() {
     var c = codeOf(location.pathname);
-    if (c && ART.test(c) && /^\/masters\/view\/[^/]+\/?$/.test(location.pathname)) return true;
+    if (c && (ART.test(c) || /^mdm-kids-var(-gap|-atr)?$/.test(c)) && /^\/masters\/view\/[^/]+\/?$/.test(location.pathname)) return true;
     if (!c || !/^\/masters\/view\/[^/]+\/?$/.test(location.pathname)) return false;
     if (/^mdm-rsa-(all|all-gap|atr-all|gm|gm-gap|gm-atr)$/.test(c)) return true;   /* RNG SEG reports (23-Dec user): GM tab is in no folder */
     if (!CODES) { loadCodes(); return false; }
@@ -3311,6 +3326,7 @@
   A("mdm-app-art-archive-atr mdm-app-var-gap-atr", null, "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY");
   A("mdm-focus-bm mdm-focus-sf mdm-focus-final", "ADDED_ON", "DIV", "SUB_DIV", "MAJ_CAT");
   A("mdm-focus-ref", null, "DIV", "SUB_DIV", "MAJ_CAT");
+  A("mdm-kids-var mdm-kids-var-gap mdm-kids-var-atr", "ARTICLE_DATE", "DIVISION", "SUB_DIVISION", "MAJOR_CATEGORY", "KIDS");   // KIDS VAR ARTICLES (31-Dec user)
   // MJ TO ALL GRID (2026-12-24, user): every grid master + COMPILE MJ GRID; no article date in them = PRODUCT HIERARCHY only
   A("bm-grid-m-zip-type bm-grid-m-zip-col bm-grid-m-yarn bm-grid-m-width bm-grid-m-weave-02 bm-grid-m-weave-01 bm-grid-m-wash " +
     "bm-grid-m-sleeve-fold bm-grid-m-sleeves-main-style bm-grid-m-print-type bm-grid-m-print-style bm-grid-m-print-placement " +
@@ -5205,6 +5221,9 @@
     "5f865e03-c6d2-45ac-949a-4b3392eebed9 42666d1a-5825-4216-bc79-bda0bcde2a49 76f39289-70b9-4690-bad9-d01c9c447d39 " +
     "292fb481-52a5-4b47-a47c-4f1e4bb75588 922d9301-3f09-4f65-9aeb-df7069f21f6f").split(" ");
   var RX = /^\/reports\/dynamic\/([0-9a-f-]{36})\/?$/, T = window.__mdmArtTime, full = false, open = false, queued = false, of = window.fetch;
+  /* KIDS VAR ARTICLES (31-Dec user): report + gap 1_LINER get TIME HIERARCHY, the ATR 1_LINER keeps its own TIME PERIOD filter */
+  DT["e492f770-bbb2-4c73-94c3-265403d8ba28"] = ["mdm_kids_var", "article_date"]; DT["fcfa5dfb-318a-47a9-99da-4818aefb9f37"] = ["mdm_kids_var_gap", "article_date"];
+  ALL.push("e492f770-bbb2-4c73-94c3-265403d8ba28", "fcfa5dfb-318a-47a9-99da-4818aefb9f37", "73a079fd-b3d1-472c-8450-7ea9aba4d384");
   function rid() { var m = RX.exec(location.pathname); return m && ALL.indexOf(m[1]) >= 0 ? m[1] : null; }
   function pick() { var r = rid(), p = r && DT[r] && new URLSearchParams(location.search).get("th"); return p && p !== "9. ALL" && T.periods.some(function (x) { return x[0] === p; }) ? p : null; }
   if (of && T) window.fetch = function (u, o) {
@@ -5220,9 +5239,18 @@
     } catch (e) { /* the dashboard's own query goes out as it is */ }
     return of.call(this, u, o);
   };
+  function kidsAtr(u) {   // KIDS VAR ATR 1_LINER: its picked TIME PERIOD -> the same article dates in the ATR report
+    var b = [].filter.call(document.querySelectorAll("main .toolbar button"), function (x) { return /^\s*TIME PERIOD\s*:/i.test(x.textContent); })[0];
+    var k = b && { "1": "LD", "2": "LAST 7 DAYS", "3": "MTD", "4": "YTD", "5": "LAST 2 YEAR" }[(/:\s*(\d)\./.exec(b.textContent) || [])[1]], w = k && T.range(k);
+    if (!w) return u;
+    var url = new URL(u, location.origin), f = JSON.parse(url.searchParams.get("f") || "[]");
+    url.searchParams.set("f", JSON.stringify(f.concat([{ col: "ARTICLE_DATE", op: "gte", value: w[0] }, { col: "ARTICLE_DATE", op: "lte", value: w[1] }])));
+    return url.pathname + url.search;
+  }
   var nav = window.__mdmGapNav;
   window.__mdmGapNav = function (u) {   // figure click: the opened report gets the same period
     if (nav) u = nav(u);
+    if (location.pathname.indexOf("73a079fd-b3d1-472c-8450-7ea9aba4d384") > 0) u = kidsAtr(u);
     var p = pick(), m = p && /\/masters\/view\/([a-z0-9-]+)/.exec(u), dt = m && T.dt(m[1]);
     if (!dt) return u;
     try {

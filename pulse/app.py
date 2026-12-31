@@ -52,6 +52,7 @@ from .modules import hrmaster   # Retail Support > MASTER > HR MASTER: HR mother
 from .modules import rs_mctcode   # Retail Support > MAKER/CHECKER and T_CODE: MAKER CHECKER, T-CODE MASTER, 2026-12-30
 from .modules import hrnav   # Retail Support > NAVIGATION: HR 10 COMMANDANT NAVIGATION REPORT, 2026-12-29
 from .modules import bmnav   # B&M > NAVIGATION: B&M COMMANDANT NAVIGATION REPORT, 2026-12-30
+from .modules import lpnav   # Loss & Prevention > NAVIGATION: its COMMANDANT NAVIGATION REPORT, 2026-12-31
 from .modules import fastk   # Planning > FA: MR-ST-MJ-FA-STK-REPORT (one liner + detailed), 2026-12-29
 from .modules import costk   # Planning > CO: MR-ST-MJ-CO-STK-REPORT (one liner + detailed), 2026-12-30
 from .modules import ro_fbcj   # Retail Operations > FUNCTION > FINANCE: FBCJ ENTRY GAP REPORT with root cause, 2026-12-30
@@ -59,6 +60,7 @@ from .modules import cmdnav   # Retail Ops > HO > COMMANDANT NAVIGATION REPORT (
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
 from .modules import hierfilter   # Territory / Zone / Cluster / Store filter of the Retail Ops pages, 17-Dec-2026
 from .modules import pdremark
+from .modules import kidsatr
 from .modules import remarks
 from .modules import ppt_cost
 from .modules import weave_photo
@@ -159,6 +161,7 @@ app.include_router(hrmaster.router)   # /api/v1/hr-master
 app.include_router(rs_mctcode.router)   # /api/v1/rs-maker-checker, /api/v1/rs-tcode-master
 app.include_router(hrnav.router)   # /api/v1/hr-navigation
 app.include_router(bmnav.router)   # /api/v1/bm-navigation
+app.include_router(lpnav.router)   # /api/v1/lp-navigation
 app.include_router(cmdnav.router)   # /api/v1/commandant-nav: COMMANDANT NAVIGATION REPORT T1 / T2
 app.include_router(sopchk.yn_router)   # Yes-No store wise workbooks (/api/v1/yes-no)
 app.include_router(sopchk.itpt_router)   # IT PROJECT TRACKER (/api/v1/it-project-tracker)
@@ -188,6 +191,8 @@ app.include_router(ebidta.router)   # EBIDTA (Retail Ops > HO > EBIDTA): SAP ACD
 app.include_router(gdg.router)   # GROWTH & DE-GROWTH (Retail Ops > HO > DE GROWTH STORES), live from RXL (/api/v1/growth-degrowth)
 from .modules import vtat
 app.include_router(vtat.router)   # VEHICLE TAT - ONE LINER dashboard (/api/v1/vehicle-tat)
+from .modules import lorryol
+app.include_router(lorryol.router)   # LORRY RUNNING KM - ONE LINER dashboard (/api/v1/lorry-running-km)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
 app.include_router(pkit.router)   # PAN INDIA KARMA ISSUE TRACKER, Retail Support > ISSUE TRACKER (/api/v1/pan-india-karma-issue-tracker)
 app.include_router(itrk.router)   # RETAIL INTERVIEW TRACKER, Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW (/api/v1/retail-interview-tracker)
@@ -253,6 +258,7 @@ app.include_router(sopchk.router)   # SOP Checklist xlsb sheets (/api/v1/sop-che
 app.include_router(gap.router)   # Gap Reports API (/api/v1/gap): one tab per gap data set
 app.include_router(rbuilder.router)   # Report builder saved views (/api/v1/rbuilder)
 app.include_router(pdremark.router)   # PD report editable remarks (/api/v1/pd-remarks): CRTN WIP DD03 REMARK
+app.include_router(kidsatr.router)   # KIDS VAR ATR REPORT typed STATUS / REMARKS (/api/v1/kids-var-atr, 31-12-2026)
 app.include_router(remarks.router)    # Remarks panel on every report page (/api/v1/remarks), copied to Snowflake PULSE.REPORT_REMARKS
 app.include_router(weave_photo.router)   # WEAVE WISE REPORT photos (Article Creation weave_wise_image) + approvals (/api/v1/weave-photos)
 app.include_router(ppt_cost.router)   # PPT TO PO REPORT tab DETAILS: shared user-edited sheet (/api/v1/ppt-cost)
@@ -639,6 +645,17 @@ def bmnav_js():
     return FileResponse(os.path.join(os.path.dirname(__file__), "bmnav", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
+# Loss & Prevention > NAVIGATION (lpnav.py): its COMMANDANT NAVIGATION REPORT, layout of the B&M one (cmdnav/grid.js).
+@app.get("/lp-navigation", include_in_schema=False)
+def lpnav_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "lpnav", "index.html"))
+
+
+@app.get("/lp-navigation/app.js", include_in_schema=False)
+def lpnav_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "lpnav", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
 # Retail Operations navigation: the ALL DEPT NAVIGATION grid (subject x one-liner / detail x report / gap); data from /api/v1/retail-ops-nav.
 RONAV = os.path.join(os.path.dirname(__file__), "retailops_nav")
 
@@ -953,6 +970,17 @@ def vtat_page():
 @app.get("/vehicle-tat-oneliner/app.js", include_in_schema=False)
 def vtat_js():
     return FileResponse(os.path.join(os.path.dirname(__file__), "vtat", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# LORRY RUNNING KM - ONE LINER (30-Dec-2026): cards, charts, vehicle and date-wise tables; its data from /api/v1/lorry-running-km/days (lorryol.py).
+@app.get("/lorry-running-km-oneliner", include_in_schema=False)
+def lorryol_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "lorryol", "index.html"))
+
+
+@app.get("/lorry-running-km-oneliner/app.js", include_in_schema=False)
+def lorryol_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "lorryol", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # MR-ST-MJ-FA-STK-REPORT (Planning > FA): the workbook's tabs + its one-liner dashboard, data from /api/v1/fa-stk-report (fastk.py).
