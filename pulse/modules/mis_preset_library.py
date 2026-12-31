@@ -14,7 +14,8 @@ sub-folder can only be made inside a folder you own, so a folder and everything 
 
 A filed preset is a LINK (explorer + the preset's owner + its name), not a copy: the folder shows the preset as its owner
 saved it, and keeps up when the owner updates it. Opening it loads it into the viewer's own screen
-(/mis/<explorer>?preset=@<owner>:<name>), as opening a shared preset always has, so the owner's preset is never changed.
+(/mis/<explorer>?preset=@<owner>:<name>), as opening a shared preset always has, so the owner's preset is never changed - except by
+people given the right "Update the preset itself" (31-Dec-2026, update_preset): they are owners of the report too.
 A filed preset its owner has since deleted or renamed is hidden from viewers and shown to the folder's owner as missing.
 
 Storage: V2RETAIL.PULSE.MIS_PRESET_LIB_FOLDER / MIS_PRESET_LIB_ITEM (made on the first write). Presets themselves stay
@@ -31,9 +32,10 @@ import threading
 import time
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from .. import audit
 from ..iam.context import Ctx
 from ..web import require
 from . import mis_explorer_engine as eng
@@ -63,6 +65,14 @@ class FolderEdit(BaseModel):
 
 class ItemsIn(BaseModel):
     items: list[dict] = []         # [{api, owner, name}]
+
+
+class PresetStateIn(BaseModel):
+    api: str = Field(min_length=1, max_length=200)
+    owner: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=200)
+    state: dict
+    was: str = Field("", max_length=30)     # saved_at of the version the person started from
 
 
 class TabIn(BaseModel):
@@ -314,6 +324,45 @@ def presets(refresh: bool = False, ctx: Ctx = Depends(require(VIEW))):
     hid, opens = acc.hidden(ctx), acc.openable(ctx)
     rows = sorted((p for k, p in _all_presets(refresh).items() if k not in hid and opens(k[0], k[2])), key=lambda x: (x["report"].lower(), str(x["owner_name"]).lower(), x["name"].lower()))
     return {"presets": rows}
+
+
+@router.put("/preset")
+def update_preset(body: PresetStateIn, request: Request, ctx: Ctx = Depends(require(VIEW))):
+    """MORE OWNERS OF ONE REPORT (31-Dec-2026): someone with the right "preset.update" saves into the preset itself, not into a copy of
+    their own. Refused when it was changed since they opened it, so two owners never undo each other's work unseen."""
+    e = _explorers().get(body.api)
+    if not e or not e["table"]:
+        raise HTTPException(404, "That report is not available.")
+    acc.need_report(ctx, body.api, "save.own")
+    if (body.owner, body.name) not in acc.editable(ctx, body.api):
+        raise HTTPException(403, "You may not update this preset - save it as your own instead.")
+    emp, nm = _who(ctx)
+    changed = HTTPException(409, f"“{body.name}” was changed by someone else since you opened it. Open it again and make your change on the new version.")
+    conn = _connect(compute=False)
+    try:
+        cur = conn.cursor()
+        cur.execute(f"SELECT TO_VARCHAR(VIEWS), TO_VARCHAR(UPDATED_AT) FROM {SCH}.{e['table']} WHERE EMP_CODE = %s", (body.owner,))
+        row = cur.fetchone()
+        d = json.loads(row[0]) if row and row[0] else {}
+        v = next((x for x in d.get("views") or [] if x.get("name") == body.name), None)
+        if not v:
+            raise HTTPException(404, "This preset is no longer saved - its owner may have renamed or deleted it.")
+        if str(v.get("saved_at") or "") != body.was:
+            raise changed
+        at = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())      # UTC, as the page writes it
+        v.update(state=body.state, saved_at=at, by=emp, by_name=nm)
+        blob = json.dumps(d)
+        if len(blob) > 4_000_000:
+            raise HTTPException(422, "The presets are too big to save.")
+        cur.execute(f"UPDATE {SCH}.{e['table']} SET VIEWS = PARSE_JSON(%s), UPDATED_AT = {NOW_IST}"
+                    f" WHERE EMP_CODE = %s AND TO_VARCHAR(UPDATED_AT) = %s", (blob, body.owner, row[1]))
+        if cur.rowcount != 1:       # saved by somebody between the two statements
+            raise changed
+    finally:
+        conn.close()
+    _PC["at"] = 0.0
+    audit.action_now(ctx, "mis.preset.update", "preset", f"{body.api}|{body.owner}|{body.name}", {"was": body.was, "now": at}, req=request)
+    return {"ok": True, "saved_at": at}
 
 
 @router.get("/preset")
