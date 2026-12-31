@@ -2641,7 +2641,7 @@
     /* ARCHIVE / KILL GAP NAV END */
     /* ARTICLE 360 GAP (2026-11-18) BEGIN - art_360_gap\pulse\publish_art360_gap.py */
     { rx: /^\/reports\/dynamic\/1a117a58-c367-40c8-80c0-e6400d36d91a(\/|$)/,
-      base: "/masters/view/mdm-art360-gap?sort=PRIORITY_RANK&dir=asc", always: [],
+      base: "/masters/view/mdm-art360-gap?sort=CRTN_DT&dir=desc", always: [],
       meas: {"GAP COUNT (ARTICLE X GAP TYPE)": [], "GAP ARTICLES (ARTICLE COUNT)": [], "TOTAL GAP VALUE (RS PER PC)": [], "BGT VS VDR RS 50-100 (ARTICLE COUNT)": [["GAP_TYPE", "1. BGT VS VDR COST"], ["GAP_BAND", "2. RS 50-100"]], "BGT VS VDR ABOVE RS 100 (ARTICLE COUNT)": [["GAP_TYPE", "1. BGT VS VDR COST"], ["GAP_BAND", "1. ABOVE RS 100"]], "ACT VS VDR RS 50-100 (ARTICLE COUNT)": [["GAP_TYPE", "2. ACT VS VDR COST"], ["GAP_BAND", "2. RS 50-100"]], "ACT VS VDR ABOVE RS 100 (ARTICLE COUNT)": [["GAP_TYPE", "2. ACT VS VDR COST"], ["GAP_BAND", "1. ABOVE RS 100"]], "BGT VS VDR GAP (ARTICLE COUNT)": [["GAP_TYPE", "1. BGT VS VDR COST"]], "ACT VS VDR GAP (ARTICLE COUNT)": [["GAP_TYPE", "2. ACT VS VDR COST"]], "VDR COST HIGHER (GAP COUNT)": [["DIRECTION", "1. VDR HIGHER"]], "TD NEW GAPS (GAP COUNT)": [["IS_TD_FOUND", "Y"]], "MTD NEW GAPS (GAP COUNT)": [["IS_MTD_FOUND", "Y"]]},
       dims: {"GAP TYPE": "GAP_TYPE", "GAP BAND": "GAP_BAND", "DIRECTION": "DIRECTION", "PRIORITY": "PRIORITY", "DIV": "DIV", "SUB-DIV": "SUB_DIV", "FG-MAJ": "FG_MAJ", "VENDOR": "VDR_NM", "SEGMENT": "SEGMENT", "CREATION DATE": "CRTN_DT"},
       ftcol: "-" },
@@ -4865,7 +4865,7 @@
   "use strict";
   var REP = "36c730a8-e4b0-45a8-b855-8bae7703a5d7", GAP = "4b8b84a2-107d-483a-8637-f44b800afe24", ATR = "3be281c1-4e36-458b-b7af-138bb9b759d9";
   var TO = { one: "mdm-art360-one-liner?sort=SORT_KEY&dir=asc", lines: "mdm-art360-gap-lines?sort=CRTN_DT&dir=desc",
-             gap: "mdm-art360-gap?sort=PRIORITY_RANK&dir=asc", atr: "mdm-art360-gap-atr?sort=RESOLVED_ON&dir=desc" };
+             gap: "mdm-art360-gap?sort=CRTN_DT&dir=desc", atr: "mdm-art360-gap-atr?sort=CRTN_DT&dir=desc" };
   var RX = /^\/reports\/dynamic\/([0-9a-f-]{36})\/?$/, ACT = ["GAP_TYPE", "eq", "2. ACT VS VDR COST"], queued = false;
   function rid() { var m = RX.exec(location.pathname); return m && (m[1] === REP || m[1] === GAP || m[1] === ATR) ? m[1] : null; }
   function day(n) { return new Date(Date.now() + 330 * 60000 - n * 86400000).toISOString().slice(0, 10); }
