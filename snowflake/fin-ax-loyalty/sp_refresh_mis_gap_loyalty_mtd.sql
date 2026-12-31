@@ -5,6 +5,11 @@
 -- store-day whose billing has documents created after the audit last measured that day. HX10 27-Nov-2026 showed MATCHED
 -- (audit of 04-Dec) while the legacy SALE_POST feed billed the day again on 24-Dec (Rs 2,10,936.68, 32 docs).
 -- MIS_SAP_BILL_TMP gains LAST_CREATED (VBRK ERDAT + ERZET, IST like MEASURED_AT). No output column changes.
+-- 31-Dec-2026 (Dhyanu, Finance mail from Ram Kishan, user: "fix it"): 01 AXAPTA VS SAP SAP column = SAP billing (FP + CFP) for
+-- every store-day older than yesterday (IST) whose billing copy is complete; the hourly audit is used only for yesterday.
+-- The audit compares quantities, so on its days SAP was the till value less its open gap and a value-only difference
+-- showed as matched (1-27 Dec: SAP column 4,05,86,18,663.32 vs T-code / VBRK FP+CFP 4,05,85,91,964.21; HB15 daily,
+-- HR26 / HM42 / HM52 Rs 2,000). New basis CLOSED shares the billing branch; no output column changes.
 
 CREATE OR REPLACE PROCEDURE V2RETAIL.GOLD.SP_REFRESH_MIS_GAP()
 RETURNS VARCHAR
@@ -221,10 +226,10 @@ begin
            -- copy basis: the article view compares the Axapta till with ALL SAP billing (MPOS''s included), so
            -- an MPOS store''s true gap on that basis is the copy gap plus its MPOS till
            -- (2026-12-30) a store-day billed after the audit measured it uses the billing copy (BILL), not the audit
-           round(case when iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS) = ''LIVE'' then TILL_TOTAL - nvl(lv.GAP, 0) - MPOS_GAP
+           round(case when case when bd.D is not null and j.TRANSDATE < convert_timezone(''Asia/Kolkata'', current_timestamp())::date - 1 then ''CLOSED'' when ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF then ''BILL'' else ld.BASIS end = ''LIVE'' then TILL_TOTAL - nvl(lv.GAP, 0) - MPOS_GAP
                       -- (2026-10-19) otherwise SAP''s billed sale itself, finance''s own SAP column (see MIS_SAP_BILL_TMP)
                       when bd.D is not null then nvl(sb.SAP_BILL, 0)
-                      when iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS) = ''COPY'' or sd.BIZ_DATE is not null then TILL_TOTAL - nvl(sg.GAP, 0) - MPOS
+                      when case when bd.D is not null and j.TRANSDATE < convert_timezone(''Asia/Kolkata'', current_timestamp())::date - 1 then ''CLOSED'' when ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF then ''BILL'' else ld.BASIS end = ''COPY'' or sd.BIZ_DATE is not null then TILL_TOTAL - nvl(sg.GAP, 0) - MPOS
                       -- a day with no billing copy (19-22 Jun 2026): SAP''s FI tender posting for the store-day
                       when j.SAP_SALE is not null then j.SAP_SALE - j.AX_LOY end, 2) as SAP,
            round(TILL_TOTAL - SAP, 2) as AX_VS_SAP,
@@ -250,18 +255,18 @@ begin
            -- one-word selector for the dashboards'' GAP filter
            case when SAP is null then ''NO SAP BASIS'' when abs(AX_VS_SAP) >= 1 then ''GAP'' else ''MATCHED'' end as GAP_FLAG,
            -- line count only when the overnight lines are the basis; the overnight copy can lag SAP by a day
-           case when iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS) = ''LIVE'' then iff(lv.USED_SG = 1, sg.LINES, null)
+           case when case when bd.D is not null and j.TRANSDATE < convert_timezone(''Asia/Kolkata'', current_timestamp())::date - 1 then ''CLOSED'' when ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF then ''BILL'' else ld.BASIS end = ''LIVE'' then iff(lv.USED_SG = 1, sg.LINES, null)
                 else iff(abs(AX_VS_SAP) >= 1, nvl(sg.LINES, 0), 0) end as GAP_LINES,
-           case when iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS) = ''LIVE'' then ''Live SAP (hourly audit '' || to_char(ld.AS_OF, ''DD-Mon HH24:MI'') || '')''
+           case when case when bd.D is not null and j.TRANSDATE < convert_timezone(''Asia/Kolkata'', current_timestamp())::date - 1 then ''CLOSED'' when ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF then ''BILL'' else ld.BASIS end = ''LIVE'' then ''Live SAP (hourly audit '' || to_char(ld.AS_OF, ''DD-Mon HH24:MI'') || '')''
                 -- (2026-12-30) billed after the audit measured the day: the billing copy is newer
-                when iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS) = ''BILL''
+                when case when bd.D is not null and j.TRANSDATE < convert_timezone(''Asia/Kolkata'', current_timestamp())::date - 1 then ''CLOSED'' when ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF then ''BILL'' else ld.BASIS end = ''BILL''
                 then ''SAP billing (FP + CFP), billed after the hourly audit of '' || to_char(ld.AS_OF, ''DD-Mon HH24:MI'')
                 when bd.D is not null then ''SAP billing (FP + CFP, overnight copy)''
                 when sd.BIZ_DATE is not null then ''SAP copy as of '' || to_char(sd.COPY_AT, ''DD-Mon HH24:MI'')
                 when j.SAP_SALE is not null then ''SAP FI tender posting (billing copy missing)'' end as SAP_SOURCE,
-           case when nvl(iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS), '''') <> ''LIVE'' and (bd.D is not null or sd.BIZ_DATE is null)
+           case when nvl(case when bd.D is not null and j.TRANSDATE < convert_timezone(''Asia/Kolkata'', current_timestamp())::date - 1 then ''CLOSED'' when ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF then ''BILL'' else ld.BASIS end, '''') <> ''LIVE'' and (bd.D is not null or sd.BIZ_DATE is null)
                 then iff(abs(AX_VS_SAP) >= 1, ''STORE-DAY TOTAL'', null)
-                when iff(ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF, ''BILL'', ld.BASIS) <> ''LIVE'' then iff(abs(AX_VS_SAP) >= 1, nvl(lv.GAP_TYPE, ''ARTICLE LINES''), null)
+                when case when bd.D is not null and j.TRANSDATE < convert_timezone(''Asia/Kolkata'', current_timestamp())::date - 1 then ''CLOSED'' when ld.BASIS = ''LIVE'' and sb.LAST_CREATED > ld.AS_OF then ''BILL'' else ld.BASIS end <> ''LIVE'' then iff(abs(AX_VS_SAP) >= 1, nvl(lv.GAP_TYPE, ''ARTICLE LINES''), null)
                 when MPOS_GAP <> 0 and abs(nvl(lv.GAP, 0)) < 0.01 then ''MPOS_NOT_BILLED''
                 when MPOS_GAP <> 0 then lv.GAP_TYPE || '' + MPOS_NOT_BILLED'' else lv.GAP_TYPE end as GAP_TYPE,
            to_char(max(j.LOADED_AT) over (), ''DD-Mon-YYYY HH24:MI'') || '' IST'' as LAST_REFRESHED,
