@@ -471,7 +471,7 @@
     if (dims.length > 1 && !xrows) {   // a row without the lower level is its territory's subtotal: left out where the zone rows are there
       var has = {};
       rows.forEach(function (r) { if (r[low] !== null && r[low] !== "") has[up(r[dims[0]])] = 1; });
-      rows = rows.filter(function (r) { return (r[low] !== null && r[low] !== "") || !has[up(r[dims[0]])]; });
+      rows = rows.filter(function (r) { return (r[low] !== null && r[low] !== "") || !has[up(r[dims[0]])] || (RS && !up(r[dims[0]])); });   // no territory and no zone: a row of its own
     }
     var by = {}, out = [];
     rows.forEach(function (r) {
@@ -701,7 +701,10 @@
   }
 
   // ---- the detail rows (One liner tab): the summary's filters on the same-named columns, sorted on the gap column
-  function nm(s) { return up(s).replace(/^TERR?I+O?TORY$/, "TERRITORY"); }   // the Excels' spellings: TERITORY, TERRIOTORY
+  function nm(s) {   // the Excels' spellings: TERITORY, TERRIOTORY; the Karma tracker's store tab says IN_PROGRESS for WIP, MYD for MTD
+    s = up(s).replace(/^TERR?I+O?TORY$/, "TERRITORY");
+    return RS ? s.replace(/^ST_(?=OVERAGED)/, "").replace(/^IN_PROGRESS$/, "WIP").replace(/^MYD (?=RAISED|CLOSED|PENDING)/, "MTD ") : s;
+  }
   function matchCol(cols, c, seen) {   // seen: a column on the page only
     var n = nm(c.name), g = up((c.groups || []).join(">")), best = -1, ol = !seen && (cols || []).some(function (x) { return x.ol; });
     for (var j = 0; ol && j < cols.length; j++) if (cols[j].ol && nm(cols[j].name) === n && up((cols[j].groups || []).join(">")) === g) return j;
