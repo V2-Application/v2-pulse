@@ -12,6 +12,7 @@ from .audit import access_log
 from .auth.routes import router as auth_router
 from .modules import admin, analytics, assist, bi, control_tower, dumps, home, masters, mis, portals, reports, simulation, workspace
 from .modules import cxo
+from .modules import bigsizeatr
 from .modules import rhd
 from .modules import rxl
 from .modules import ceo_cockpit
@@ -262,6 +263,7 @@ app.include_router(pdbody_photo.router)   # PD body photo upload (/api/v1/pd-bod
 app.include_router(pd_style_photo.router)   # PRODUCTION STYLES - APPROVED photos (/api/v1/pd-style-photo), 15-12-2026
 app.include_router(vendor_ppt.router)   # Vendor PPT photos (/api/v1/vendor-ppt/photo), 16-12-2026
 app.include_router(focus_one_liner.router)   # /api/v1/focus-one-liner/{ref|bm|sf|final}, 22-12-2026
+app.include_router(bigsizeatr.router)   # BIG SIZE ATR REPORT typed GAP STATUS / GAP REMARKS (/api/v1/big-size-atr, 31-12-2026)
 
 
 @app.exception_handler(HTTPException)

@@ -2836,6 +2836,10 @@
     { rx: /^\/reports\/dynamic\/fef56903-253d-40b7-93e6-b7e86e0b2ccc(\/|$)/, base: "/masters/view/mdm-big-size-gap?sort=ARTICLE_DATE&dir=desc", always: [["STATUS", "GAP"]],
       meas: { "GAP": [] },
       dims: { "DIVISION": "DIVISION", "SUB DIVISION": "SUB_DIVISION", "MAJOR CATEGORY": "MAJOR_CATEGORY", "SIZE": "SIZE", "VENDOR NAME": "VENDOR_NAME", "ARTICLE DATE": "ARTICLE_DATE" }, dcol: "ARTICLE_DATE", ftcol: "-" },
+    /* BIG SIZE ATR 1_LINER -> mdm-big-size-atr (2026-12-31) */
+    { rx: /^\/reports\/dynamic\/f05b9e61-4bd4-491d-80da-feaa5a2e4a26(\/|$)/, base: "/masters/view/mdm-big-size-atr?sort=ARTICLE_DATE&dir=desc", always: [],
+      meas: { "TTL GAP": [], "OPEN": [["GAP_STATUS", "OPEN"]], "CLOSED": [["GAP_STATUS", "CLOSED"]] },
+      dims: { "DIVISION": "DIVISION", "SUB DIVISION": "SUB_DIVISION", "MAJOR CATEGORY": "MAJOR_CATEGORY", "SIZE": "SIZE", "VENDOR NAME": "VENDOR_NAME", "ARTICLE DATE": "ARTICLE_DATE" }, dcol: "ARTICLE_DATE", ftcol: "-" },
     /* VARIANT ARTICLE ONE LINER (SIZE WISE) (2026-11-18) -> mdm-app-variant-master */
     { rx: /^\/reports\/dynamic\/922d9301-3f09-4f65-9aeb-df7069f21f6f(\/|$)/,
       base: "/masters/view/mdm-app-variant-master?sort=ARTICLE_DATE&dir=desc", always: [],
@@ -5213,7 +5217,8 @@
     "b141999e-ef41-45f9-bb53-9ffd17440d9f": ["mdm_app_vert", "art_date"], "289a4d66-79f6-46a3-b81c-9a6b3ebf31ee": ["mdm_app_vert", "art_date"],
     "57e544ae-7f66-4b0f-a24e-319e287988eb": ["mdm_app_vert", "art_date"], "7a9d61f5-e714-4d99-bff5-0f3d60409539": ["mdm_app_gencolor", "article_date"],
     "71433124-4b56-48f2-ab54-adcc99ae5235": ["mdm_nominated_article", "art_date"], "e49d53d0-82dd-4e1f-8171-34e60d0246b1": ["mdm_nom_art_gap", "art_date"],
-    "efe16fa5-db00-4cba-bd90-ddd4fc67f64e": ["mdm_big_size", "article_date"], "fef56903-253d-40b7-93e6-b7e86e0b2ccc": ["mdm_big_size", "article_date"]
+    "efe16fa5-db00-4cba-bd90-ddd4fc67f64e": ["mdm_big_size", "article_date"], "fef56903-253d-40b7-93e6-b7e86e0b2ccc": ["mdm_big_size", "article_date"],
+    "f05b9e61-4bd4-491d-80da-feaa5a2e4a26": ["mdm_big_size_atr", "article_date"]
   };
   var ALL = ("36c730a8-e4b0-45a8-b855-8bae7703a5d7 645b8c34-9180-4c2f-9dfe-f52a6df97783 05783bdc-ed5d-415b-9b93-c1064730ba25 " +
     "70e4abd2-b825-44b8-b726-c00fb491cbf0 7a9d61f5-e714-4d99-bff5-0f3d60409539 ca2788fc-d5c4-42ec-a2f4-7313968abf26 " +
@@ -5228,7 +5233,7 @@
     "3be281c1-4e36-458b-b7af-138bb9b759d9 fc2f4376-8200-4409-aaae-dafe241b38dd cf4ce43f-11b2-4997-9d19-fa1baa351002 " +
     "5f865e03-c6d2-45ac-949a-4b3392eebed9 42666d1a-5825-4216-bc79-bda0bcde2a49 76f39289-70b9-4690-bad9-d01c9c447d39 " +
     "292fb481-52a5-4b47-a47c-4f1e4bb75588 922d9301-3f09-4f65-9aeb-df7069f21f6f " +
-    "efe16fa5-db00-4cba-bd90-ddd4fc67f64e fef56903-253d-40b7-93e6-b7e86e0b2ccc").split(" ");
+    "efe16fa5-db00-4cba-bd90-ddd4fc67f64e fef56903-253d-40b7-93e6-b7e86e0b2ccc f05b9e61-4bd4-491d-80da-feaa5a2e4a26").split(" ");
   var RX = /^\/reports\/dynamic\/([0-9a-f-]{36})\/?$/, T = window.__mdmArtTime, full = false, open = false, queued = false, of = window.fetch;
   function rid() { var m = RX.exec(location.pathname); return m && ALL.indexOf(m[1]) >= 0 ? m[1] : null; }
   function pick() { var r = rid(), p = r && DT[r] && new URLSearchParams(location.search).get("th"); return p && p !== "9. ALL" && T.periods.some(function (x) { return x[0] === p; }) ? p : null; }
