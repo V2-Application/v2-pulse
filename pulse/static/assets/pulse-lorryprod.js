@@ -13,6 +13,11 @@
    2. Clear borders on the cards, bands and table cells of these pages.
    3. Full screen icon beside the Columns button: only the table (its rows and page buttons) on the whole screen, browser full screen
       too. Esc or the icon again = back.
+   4. 30-Dec-2026: double-click on a LORRY NO cell = that vehicle's halting hours, running hours and halting locations, day by day:
+      the dates of the page's DATE filter, without one the newest day's month to date, like the cards (the day of the double-clicked row is marked). Other cells
+      still open the full row. Running hours = 24 - halting hours (view V_SCM_LORRY_RUNNING_KM_DC_HUB / _HUB_STORE).
+   5. 30-Dec-2026: Dashboard | Report tabs above the route tabs: Dashboard = the one-liner (/lorry-running-km-oneliner, pulse/lorryol) with the
+      same route, dates, use type, size, transporter and lorry; its Report tab comes back the same way.
    Reads /lorrykpi, /rows and /summary of the master. No data change. */
 (function () {
   var CODES = ['scm-lorry-running-km-dc-hub', 'scm-lorry-running-km-hub-store'];
@@ -65,7 +70,13 @@
   function bucket(p) { return B.filter(function (b) { return p >= b[2] && p < b[3]; })[0][0]; }
   function kind(s) { return s === 'RUNNING' ? 'R' : s === 'HOLD' || s === 'NO GPS' ? 'H' : 'X'; }   // X = GPS problem, not counted
   async function load(c, a) {
-    var k = await get(c, 'lorrykpi', { q: a.q, filters: a.f.length ? JSON.stringify(a.f) : '' });
+    var k, sums = null, J = a.f.length ? JSON.stringify(a.f) : '';
+    if (a.f.some(function (x) { return x.col === 'RUN_DATE'; })) {     // dates chosen: two light queries, not the slow card query
+      sums = get(c, 'summary', { by: 'LORRY_NO,DAY_STATUS', q: a.q, filters: J });
+      sums.catch(function () { /* reported where it is awaited */ });
+      var D = (await get(c, 'summary', { by: 'RUN_DATE', q: a.q, filters: J })).map(function (x) { return String(x.RUN_DATE).slice(0, 10); }).sort();
+      k = { ranged: true, r_from: D[0], r_to: D[D.length - 1], day: D[D.length - 1] };
+    } else k = await get(c, 'lorrykpi', { q: a.q, filters: J });
     if (!k.day) return { txt: 'no rows', V: [] };
     var V = [], range = k.ranged && k.r_from !== k.r_to;
     if (!range) {
@@ -77,7 +88,7 @@
       V = V.map(function (v) { return { LORRY_NO: v.LORRY_NO, K: kind(v.DAY_STATUS), P: n(v.PRODUCTIVITY) }; });
     } else {
       var by = {};
-      (await get(c, 'summary', { by: 'LORRY_NO,DAY_STATUS', q: a.q, filters: JSON.stringify(a.f) })).forEach(function (x) {
+      (await (sums || get(c, 'summary', { by: 'LORRY_NO,DAY_STATUS', q: a.q, filters: J }))).forEach(function (x) {
         var v = by[x.LORRY_NO];
         if (!v) { v = by[x.LORRY_NO] = { LORRY_NO: x.LORRY_NO, R: 0, H: 0, X: 0, b: 0, a: 0 }; V.push(v); }
         v[kind(x.DAY_STATUS)] += n(x.__ROWS); v.b += n(x.BGT_KM); v.a += n(x.ACT_KM);
@@ -112,6 +123,10 @@
       'html[data-lpfull] .px-lp-grid>.overflow-auto{flex:1 1 auto;min-height:0!important;max-height:none!important}html[data-lpfull] .px-lp-grid>:not(.overflow-auto){flex:none}' +
       '.px-lp-bar{display:none}html[data-lpfull] .px-lp-bar{display:flex;position:fixed;left:0;right:0;top:0;height:38px;z-index:40;align-items:center;justify-content:space-between;padding:0 8px 0 12px;background:var(--surface);font-size:14px;font-weight:600}' +
       'html[data-lpfull] .prm-btn,html[data-lpfull] #pa-root{display:none!important}' +
+      '.px-lp-sw{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface);margin:4px 0 8px}.px-lp-sw a{padding:6px 18px;font-size:13px;font-weight:600;color:inherit;text-decoration:none}' +
+      '.px-lp-sw a[aria-current="page"]{background:var(--brand);color:#fff}.px-lp-sw a:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}' +
+      // the header's export button: only the download sign; its text shows while a download runs (pulse-misxl.js sets pointer-events then)
+      'html[data-lp] a.btn[href*="/masters/"][href*="/export"]:not([style*="pointer-events: none"]){font-size:0;gap:0;padding-left:10px;padding-right:10px}html[data-lp] a.btn[href*="/masters/"][href*="/export"] svg{width:16px;height:16px}' +
       '@media(max-width:900px){.px-lp{float:none;width:auto;margin:0 0 12px}}';
     document.head.appendChild(s);
   }
@@ -183,6 +198,140 @@
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && ROOT.hasAttribute('data-lpfull')) full(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ROOT.hasAttribute('data-lpfull') && !document.fullscreenElement) full(false); });
 
+  /* ---------- halting details of one vehicle (double-click on its number) ---------- */
+  var hd = null;                                                      // the open box
+  function hcss() {
+    if (document.getElementById('px-hd-css')) return;
+    var s = el('style'); s.id = 'px-hd-css';
+    s.textContent = '.px-hd{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:20px}' +
+      '.px-hd>div{background:var(--surface);color:inherit;border:1px solid var(--border);border-radius:12px;width:min(1040px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(15,23,42,.3)}' +
+      '.px-hd header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}.px-hd header strong{font-size:16px;display:block}' +
+      '.px-hd header span,.px-hd small{font-size:12px;color:var(--muted,#64748b)}.px-hd section{overflow:auto;padding:14px 16px}' +
+      '.px-hd-t{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}.px-hd-t>div{border:1px solid var(--border);border-radius:10px;padding:8px 12px}' +
+      '.px-hd-t b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.px-hd-t small{display:block}' +
+      '.px-hd h3{font-size:13px;font-weight:600;margin:12px 0 6px}.px-hd table{width:100%;border-collapse:collapse;font-size:13px}' +
+      '.px-hd th,.px-hd td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}.px-hd th{background:var(--surface-2);font-size:12px;white-space:nowrap}' +
+      '.px-hd .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.px-hd td.d{white-space:nowrap}.px-hd tr.on td{background:rgba(37,99,235,.12)}' +
+      '.px-hd p{margin:8px 0 0;font-size:12px;color:var(--muted,#64748b)}';
+    document.head.appendChild(s);
+  }
+  function h1(v) { return v == null ? '-' : n(v).toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+  function table(head, rows, num) {                                   // rows: {c: [cells], on: marked}
+    var t = el('table'), tr = el('tr'), b = el('tbody'), th = el('thead');
+    head.forEach(function (x, i) { tr.appendChild(el('th', num.indexOf(i) >= 0 ? 'n' : '', x)); }); th.appendChild(tr); t.appendChild(th);
+    rows.forEach(function (x) {
+      var r = el('tr', x.on ? 'on' : '');
+      x.c.forEach(function (v, i) {
+        var td = el('td', num.indexOf(i) >= 0 ? 'n' : i === 0 ? 'd' : '');
+        (Array.isArray(v) ? v : [v]).forEach(function (line) { td.appendChild(el('div', '', line)); });
+        r.appendChild(td);
+      });
+      b.appendChild(r);
+    });
+    t.appendChild(b); return t;
+  }
+  function closeHd() { if (hd) { hd.box.remove(); if (hd.back && hd.back.focus) hd.back.focus(); hd = null; } }
+  function places(v) { return v.HALTING_LOCATION ? String(v.HALTING_LOCATION).split(' | ') : []; }
+  function paintHd(sec, R, day) {
+    sec.textContent = '';
+    if (!R.length) { sec.appendChild(el('p', '', 'No rows for these dates.')); return; }
+    var T = { h: 0, r: 0, km: 0, run: 0, hold: 0, bad: 0, blank: 0 }, by = {}, P = [];
+    R.forEach(function (v) {
+      if (v.HALTING_HRS == null) T.blank++; else { T.h += n(v.HALTING_HRS); T.r += n(v.RUNNING_HRS); }
+      T.km += n(v.ACT_KM); var k = kind(v.DAY_STATUS); if (k === 'R') T.run++; else if (k === 'H') T.hold++; else T.bad++;
+      places(v).forEach(function (x) {
+        var m = /^(.*) ([\d.]+) h(?: \(.*\))?$/.exec(x); if (!m) return;
+        if (!by[m[1]]) { by[m[1]] = { name: m[1], h: 0, d: {} }; P.push(by[m[1]]); }
+        by[m[1]].h += +m[2]; by[m[1]].d[v.RUN_DATE] = 1;
+      });
+    });
+    var ok = R.length - T.blank, tiles = el('div', 'px-hd-t');
+    function avg(t) { return !ok ? 'GPS sent no halt time' : 'Avg ' + h1(t / ok) + ' h a day' + (T.blank ? ' \u00b7 only ' + ok + ' of ' + R.length + ' days known' : ''); }
+    [['Halting hours', ok ? h1(T.h) : '-', avg(T.h)],
+     ['Running hours', ok ? h1(T.r) : '-', avg(T.r)],
+     ['Act running km', h1(T.km), 'Avg ' + h1(T.km / R.length) + ' km a day'],
+     ['Days', String(R.length), 'Running: ' + T.run + ' \u00b7 Hold: ' + T.hold + (T.bad ? ' \u00b7 GPS problem: ' + T.bad : '')]].forEach(function (x) {
+      var d = el('div'); d.appendChild(el('small', '', x[0])); d.appendChild(el('b', '', x[1])); d.appendChild(el('small', '', x[2])); tiles.appendChild(d);
+    });
+    sec.appendChild(tiles);
+    if (P.length) {
+      P.sort(function (a, b) { return b.h - a.h; });
+      sec.appendChild(el('h3', '', 'Halting location'));
+      sec.appendChild(table(['Location', 'Days', 'Halting hours'], P.map(function (x) { return { c: [x.name, String(Object.keys(x.d).length), h1(x.h)] }; }), [1, 2]));
+    }
+    sec.appendChild(el('h3', '', 'Day by day'));
+    sec.appendChild(table(['Date', 'Status', 'Act km', 'Halting hours', 'Running hours', 'Halting location (in - out)'], R.map(function (v) {
+      var d = String(v.RUN_DATE).slice(0, 10), L = places(v);
+      return { on: d === day, c: [dt(d), v.DAY_STATUS || '-', h1(v.ACT_KM), h1(v.HALTING_HRS), h1(v.RUNNING_HRS), L.length ? L : ['-']] };
+    }), [2, 3, 4]));
+    sec.appendChild(el('p', '', 'Running hours = 24 - halting hours. A dash means GPS sent no usable halt time for that day. Places are our DCs, hubs and stores (2 km GPS circle, stops of 15 minutes or more); every other stop is under On road / other place.'));
+  }
+  function openHd(c, lorry, day) {
+    closeHd(); hcss();
+    var F = ask().f.filter(function (x) { return x.col === 'RUN_DATE'; });
+    var hit = cache[st.key], ready = F.length || !hit ? Promise.resolve(null) : hit.p.catch(function () { return null; });   // the box may still be loading
+    var box = el('div', 'px-hd'), card = el('div'), head = el('header'), t = el('div'), sub = el('span', '', 'Loading\u2026'), x = el('button', 'btn btn-sm', 'Close'), sec = el('section');
+    card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', 'Halting details of ' + lorry);
+    t.appendChild(el('strong', '', lorry + ' - halting and running hours')); t.appendChild(sub); x.type = 'button'; x.addEventListener('click', closeHd);
+    head.appendChild(t); head.appendChild(x); card.appendChild(head); card.appendChild(sec); box.appendChild(card);
+    box.addEventListener('mousedown', function (e) { if (e.target === box) closeHd(); });
+    var me = hd = { box: box, back: document.activeElement }; document.body.appendChild(box); x.focus();
+    ready.then(function (d) {
+      var to = !F.length && ((d && d.day) || day);                    // no dates chosen: the newest day's month to date
+      if (to) F = [{ col: 'RUN_DATE', op: 'gte', value: to.slice(0, 8) + '01' }, { col: 'RUN_DATE', op: 'lte', value: to }];
+      return get(c, 'rows', { filters: JSON.stringify([{ col: 'LORRY_NO', op: 'eq', value: lorry }].concat(F)), sort: 'RUN_DATE', dir: 'desc', page: 1, size: 500 });
+    }).then(function (R) {
+      if (hd !== me) return;
+      var d = R.map(function (v) { return String(v.RUN_DATE).slice(0, 10); });
+      sub.textContent = !d.length ? '' : d.length === 1 ? dt(d[0]) : dt(d[d.length - 1]) + ' to ' + dt(d[0]);
+      paintHd(sec, R, day);
+    }).catch(function (e) { if (hd === me) { sub.textContent = ''; sec.appendChild(el('p', '', 'Could not load: ' + String(e && e.message || e))); } });
+  }
+  function iso(s) {                                                   // the DATE cell, 29-Dec-2026
+    var m = /(\d{1,2})-([A-Za-z]{3})-(\d{4})/.exec(s || ''), i = m ? MON.indexOf(m[2]) : -1;
+    return i < 0 ? null : m[3] + '-' + ('0' + (i + 1)).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  }
+  function lorryCell(e) {                                             // the LORRY NO cell under the mouse
+    var td = e.target.closest && e.target.closest('main table.data tbody td'), g = td && code() && grid();
+    if (!g || !g.contains(td)) return null;
+    var H = Array.prototype.map.call(td.closest('table').querySelectorAll('thead th'), function (h) { return h.textContent.replace(/\s+/g, ' ').trim().toUpperCase(); });
+    var no = td.textContent.trim();
+    if (!/^LORRY NO\b/.test(H[td.cellIndex] || '') || !no) return null;
+    var i = H.findIndex(function (h) { return /^DATE\b/.test(h); });
+    return { td: td, no: no, day: i < 0 ? null : iso(td.parentNode.cells[i].textContent) };
+  }
+  document.addEventListener('dblclick', function (e) {
+    var x = lorryCell(e); if (!x) return;
+    e.preventDefault(); e.stopPropagation();                          // not the full-row panel as well
+    openHd(code(), x.no, x.day);
+  }, true);
+  document.addEventListener('mouseover', function (e) {
+    var x = lorryCell(e); if (x && !x.td.title) x.td.title = 'Double-click for halting hours, running hours and halting locations';
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && hd) { e.stopPropagation(); closeHd(); } }, true);
+
+  /* ---------- Dashboard | Report ---------- */
+  function dashUrl(c) {
+    var u = new URLSearchParams(), a = ask(); if (/hub-store$/.test(c)) u.set('route', 'hub-store');
+    a.f.forEach(function (x) {
+      var one = Array.isArray(x.value) ? x.value.length === 1 ? x.value[0] : null : x.value; if (one == null) return;
+      if (x.col === 'RUN_DATE') { if (x.op === 'eq' || x.op === 'in' || x.op === 'gte') u.set('from', one); if (x.op === 'eq' || x.op === 'in' || x.op === 'lte') u.set('to', one); }
+      else if (/^(USE_TYPE|VEHICLE_SIZE|TPT)$/.test(x.col) && (x.op === 'eq' || x.op === 'in')) u.set(x.col, one);
+      else if (x.col === 'LORRY_NO' && /^(eq|in|contains)$/.test(x.op)) u.set('q', one);
+    });
+    return '/lorry-running-km-oneliner' + (u.toString() ? '?' + u : '');
+  }
+  function dashTabs(c) {
+    var old = document.querySelector('.px-lp-sw'), t = c && document.querySelector('main [role="tablist"][aria-label="Route"]');
+    if (!t) { if (old) old.remove(); return; }
+    if (!old) {
+      old = el('nav', 'px-lp-sw'); old.setAttribute('aria-label', 'Dashboard or report'); old.appendChild(el('a', '', 'Dashboard'));
+      var r = el('a', '', 'Report'); r.setAttribute('aria-current', 'page'); r.href = '#'; r.addEventListener('click', function (e) { e.preventDefault(); }); old.appendChild(r);
+    }
+    if (old.nextElementSibling !== t) t.parentNode.insertBefore(old, t);
+    var h = dashUrl(c); if (old.firstChild.getAttribute('href') !== h) old.firstChild.setAttribute('href', h);
+  }
+
   /* ---------- keep in step with the page ---------- */
   function sync(a) {                                                  // the band's filters in the address against what they should be
     if (!a.mine.length) { st.sync = false; return; }
@@ -193,9 +342,10 @@
   }
   function check() {
     var c = code(), g = c && grid();
-    ROOT.toggleAttribute('data-lp', !!c);
+    ROOT.toggleAttribute('data-lp', !!c); if (c) css();
+    dashTabs(c);
     if (!c) {
-      drop(); st.key = null; document.querySelectorAll('.px-lp-full,.px-lp-bar').forEach(function (e) { e.remove(); });
+      closeHd(); drop(); st.key = null; document.querySelectorAll('.px-lp-full,.px-lp-bar').forEach(function (e) { e.remove(); });
       if (ROOT.hasAttribute('data-lpfull')) full(false);
       return;
     }

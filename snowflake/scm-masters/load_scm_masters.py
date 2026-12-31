@@ -45,6 +45,8 @@ FUEL_XLSX = (r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\15-ACCOUNT\02-REP
              r"\Fuel recosilation report December-2026.xlsx")
 NAV_XLSM = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-LOGISTICS\00-CENTRAL\01-MOTHER-GAP-DASHBOARD\NAVIGATION REPORT.xlsm"
 RDC_MOTHER_XLSX = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\00-CENTRAL\01-MOTHER DASHBOARD\UPDATED RDC-OPS MOTHERDASHBOARD.xlsx"
+HUB_MOTHER_XLSX = (r"\\file\0-V2\04-DEPARTMENT\03-SCM\03 - HUB OPREATIONS\00-CENTRAL REPORTS\00-MOTHER DASHBOARD"
+                   r"\HUB MOTHER DASHBOARD-UPDATED.xlsx")   # 30-Dec-2026
 SEAT_DIR = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\00-CENTRAL\05-HR\01-SEAT MASTER"
 WAZ_HR = r"\\file\0-V2\04-DEPARTMENT\03-SCM\00-DC-OPS\01-WAZIRPUR\07-MASTER\01-HR"
 DC_HR_JUL26 = r"\\10.100.102.3\dc\02-SHED-C\01-RETAIL-OPERATION\07-HR\01-REPORTS\03-MONTHLY\01-MOTHER DASHBOARD\07-JULY-2026\01-HR"
@@ -433,6 +435,14 @@ REPORTS = [
      "sheets": [{"sheet": "MAKER-CHECKER", "hdr": [2, 3], "first": 5, "key": "SUBJECT",
                  "kpi": [C("count", "PROCESSES"), C("distinct", "SUBJECTS", "SUBJECT"), C("eq", "DONE", "STATUS", "DONE"),
                          C("eq", "PENDING", "STATUS", "PENDING"), C("top", "LOCATION", "USER ID OWNER.*LOCATION")]}]},
+    # 30-Dec-2026 (V64150: "i need the maker checker sheet in v2pulse inside this folder SCM > SCM > HUB OPS > MAKER/CHECKER"): the hub
+    # mother dashboard's sheet, 23 reports, laid out as the RDC-OPS one. Row 2 = the MAKER / CHECKER / REVIEWER-1 / REVIEWER-2 bands,
+    # row 3 = names, row 4 a spacer, data from row 5.
+    {"code": "scm-hubops-maker-checker", "title": "MAKER-CHECKER (HUB OPS)", "area": "HUB OPS", "parent": "", "folders": ["MAKER/CHECKER"],
+     "file": HUB_MOTHER_XLSX,
+     "sheets": [{"sheet": "MAKER - CHECKER - REVIEWER -Y&N", "tab": "MAKER-CHECKER", "hdr": [2, 3], "first": 5, "key": "PROCESS NAME",
+                 "kpi": [C("count", "REPORTS"), C("distinct", "SUBJECTS", "SUBJECT"), C("eq", "SAP", "APPLICATION NAME", "SAP"),
+                         C("eq", "EXCEL", "APPLICATION NAME", "EXCEL"), C("eq", "V2 PARIVAR", "APPLICATION NAME", "V2 PARIVAR")]}]},
     # 17-Dec-2026 (V64150: "in this excel ... i need yes-no report inside the SCM, SCM RDC-OPS > Y/N folder"): the same workbook's
     # YES-NO sheet = the DAILY KRA list (LOC / EMP NAME / E-CODE / dept / task / frequency / day), 366 tasks of the Farrukh Nagar, Kolkata
     # and HO teams. Row 1 = "DAILY KRA", row 3 = headings, data from row 5. EMPLOYEES counts names: one E-CODE is on two people in the Excel

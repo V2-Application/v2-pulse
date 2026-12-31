@@ -257,6 +257,26 @@ def run(cur):
         cur.execute("rollback to savepoint bmnav")
         import logging
         logging.getLogger("pulse").exception("B&M navigation report not filed")
+    # 31-Dec-2026: LOSS & PREVENTION COMMANDANT NAVIGATION REPORT (lpnav.py) in Loss & Prevention > NAVIGATION. Own savepoint.
+    cur.execute("savepoint lpnav")
+    try:
+        from .modules import lpnav
+        lpnav.seed(cur)
+        cur.execute("release savepoint lpnav")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint lpnav")
+        import logging
+        logging.getLogger("pulse").exception("Loss & Prevention navigation report not filed")
+    # 31-Dec-2026: FINANCE COMMANDANT NAVIGATION REPORT (finnav.py) in Finance > NAVIGATION. Own savepoint.
+    cur.execute("savepoint finnav")
+    try:
+        from .modules import finnav
+        finnav.seed(cur)
+        cur.execute("release savepoint finnav")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint finnav")
+        import logging
+        logging.getLogger("pulse").exception("Finance navigation report not filed")
     # 29-Dec-2026: MR-ST-MJ-FA-STK-REPORT (fastk.py), one liner + detailed, in Planning > FA. Own savepoint.
     cur.execute("savepoint fastk")
     try:
@@ -360,6 +380,7 @@ DEPLOY_FOLDER_SQL = ["add_current_mrst_display_gap.sql",
                      "add_scm_master_reports.sql",   # 16-Dec-2026: the other LOG-OPS > MASTER folders' Excel reports, same format (/scm-master/<code>)
                      "move_scm_rdcops_hr_reports.sql",   # 17-Dec-2026: the 7 RDC-OPS HR reports out of RDC-OPS > HR (now in RDC-OPS > MASTER > HR)
                      "remove_scm_logops_folders.sql",   # 17-Dec-2026: LOG-OPS > PLANNING, REPORT FORMATS, REVIEW SCORE CARD, DEPT STRUCTURE and MASTER > 08, 09, 11, 12, 14, 15, 16, 17, 19-TPT RATE removed
+                     "add_scm_lorry_oneliner.sql",   # 30-Dec-2026: FLEET MANAGEMENT: LORRY RUNNING KM - ONE LINER (/lorry-running-km-oneliner)
                      "add_scm_logops_cla_sop.sql",   # 17-Dec-2026: SCM > LOG-OPS > SOP: LOGISTICS CLA SOP (the Word document, a file report)
                      "add_scm_vehicle_papers.sql",   # 23-Dec-2026: LOG-OPS > MASTER > VEHICLE PAPER DETAILS: 9 folders, files open from Cloudflare R2
                      # 22-Dec-2026: add_pln_lo_gnd_gap.sql (the two LAYOUT VS INSTD explorer links) no longer run: replaced by ONE
