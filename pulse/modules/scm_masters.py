@@ -21,7 +21,7 @@ from collections import Counter
 from fastapi import Depends, HTTPException
 
 from ..iam.context import Ctx
-from . import scm_oneliner
+from . import rs_kra_tracker, scm_oneliner
 from .mis_explorer_engine import make_reader
 from .rs_live import LivePack
 from .sopchk import BIG, CACHE_SECONDS, VIEW, Pack, _apply, _filters, _is_total
@@ -133,6 +133,7 @@ DEFAULT_HIDE = {
     "scm-logops-maker-checker": ["HYPERLINK"],
     "scm-logops-tcode-master": ["HL"],   # "also in the t-code report"
     "scm-rdcops-maker-checker": ["HL", "PROCESS TYPE", "PATH", "T-CODE", "SCREEN HL"],   # HL as the LOG-OPS one; the rest hidden in the Excel
+    "scm-hubops-maker-checker": ["HL", "SCREEN HL", "USER ID", "MODULE"],   # 30-Dec-2026: HL as the other two; USER ID / MODULE are NA on every row
     "scm-rdcops-tcode-master": ["PROCESS TYPE", "PROCESS S.NO", "PROCESS NAME"],   # 21-Dec-2026: hidden in the Excel (columns G-I)
     # 21-Dec-2026: long lists / codes, in the picker; PROJECT_ID (Karma's internal id) - V64150: "HIDE PROJECT_ID COLUMN"
     "scm-rdcops-project-tracker": ["PROJECT_ID", "TASKS", "OWNER_ECODE", "CMD_SUPPORT"],
@@ -156,6 +157,12 @@ KPI_DROP = {
     "scm-driver-master": {"DRIVER-MASTER": ["DL EXPIRED", "DL DUE IN 30 DAYS"]},
     "scm-freight-rate-comparison": {"*": ["*"]},
 }
+
+
+# Cards that open into their values, each with its row count, and filter the table on the one clicked (30-Dec-2026, V64150, CLA HIERARCHY,
+# both tabs: "first total designation count then on click give each designation ... on click on any designation it will filter the
+# table"): code -> labels of "distinct" cards.
+KPI_PICK = {"scm-logops-cla-hr": ("DESIGNATIONS",)}
 
 
 # Column order (21-Dec-2026, V64150, RDC-HUB-STORE MASTER: "change the column sequence to RD.CD - HUB.ST.DS then ST CD - OP DATE"):
@@ -326,6 +333,13 @@ LAYOUT = {
         "T-CODE": (190, _L), "FREQUENCY": (115, _C), "USER ID LOC": (95, _C), "USER ID OWNER-EMP CD": (115, _C),
         "USER ID OWNER": (160, _L), "USER ID": (150, _L), "USER TYPE": (105, _C), "T_CD CHECKLIST": (125, _C), "MODULE": (100, _C),
         "SCREEN HL": (85, _C), "OPERATIONAL": (125, _C), "PRIORITY": (100, _C), "GROUP": (95, _C),
+    },
+    "scm-hubops-maker-checker": {   # HUB OPS > MAKER/CHECKER, 30-Dec-2026
+        "S.NO": (55, _C), "USER ID OWNER-EMP CD LOCATION": (110, _C), "DEPT": (70, _C), "SUB DEPARTMENT": (130, _L),
+        "SUBJECT": (160, _L), "PROCESS TYPE": (95, _C), "PROCESS S.NO": (85, _C), "PROCESS NAME": (250, _L),
+        "APPLICATION NAME": (120, _C), "HL": (65, _C), "T-CODE": (150, _L), "USER ID LOC": (85, _C), "USER ID OWNER-EMP CD": (105, _C),
+        "USER ID OWNER": (150, _L), "USER ID": (85, _C), "USER TYPE": (100, _C), "T_CD CHECKLIST": (125, _C), "MODULE": (85, _C),
+        "SCREEN HL": (85, _C), "REMARKS": (110, _C),
     },
     "scm-rdcops-tcode-master": {   # RDC-OPS > T_CODE, 21-Dec-2026
         "S.NO": (55, _C), "USER ID OWNER-EMP CD LOCATION": (110, _C), "DEPT": (70, _C), "SUB DEPT-1": (110, _L), "SUB DEPT-2": (120, _L),
@@ -601,6 +615,23 @@ class MasterPack(LivePack):
         Pack._MEM[mk] = (time.time(), rows)
         return rows
 
+    def _pick_list(self, tile, s, key, ctx, q, f):
+        """A "distinct" card's values with their row counts (KPI_PICK), for the page to list and filter on. Counted on the search and the
+        OTHER columns' filters, as a column's filter list is: picking one designation still shows the rest. pick = {col: the column's
+        index, vals: [[label, rows, [the cell values it stands for]], ...]}, the most rows first."""
+        pat = next((k[2] for k in s.get("kpi") or [] if k[0] == "distinct" and k[1] == tile["l"]), None)
+        ii = _idx(s["columns"], pat) if pat else []
+        if not ii:
+            return
+        got = {}
+        for r in _apply(s, self._data(s, key, ctx), q, _filters(f, len(s["columns"])), skip=ii[0]):
+            v = r[ii[0]]
+            label = "(BLANK)" if _blank(v) else _norm(v).upper()   # as the card counts them: any case / spacing is one value
+            n, raws = got.get(label, (0, set()))
+            got[label] = (n + 1, raws | {"" if v is None else str(v)})
+        tile["pick"] = {"col": ii[0], "vals": [[a, n, sorted(raws)] for a, (n, raws) in
+                                               sorted(got.items(), key=lambda x: (x[0] == "(BLANK)", -x[1][0], x[0]))]}
+
     def _set_spec(self, spec):
         spec = _default_view(self.master, spec)
         self.spec = spec
@@ -650,6 +681,9 @@ class MasterPack(LivePack):
             t = tiles(s, rows)
             if table_only(self.master):
                 t = important(t, s)
+            for one in t:
+                if one["l"] in KPI_PICK.get(self.master, ()) and s["rows"] <= BIG:
+                    self._pick_list(one, s, key, ctx, q, f)
             return {"key": key, "tiles": t}
 
 
@@ -658,6 +692,7 @@ class MasterPack(LivePack):
 # opens as the table only (no Dashboard / Table switch) and its cards are the headline ones: no "top 3 values" breakdown card, no
 # LINES row count where two other cards say more, at most 5.
 RDCOPS = "scm-rdcops-"
+HUBOPS = "scm-hubops-"   # 30-Dec-2026: HUB OPS, as RDC-OPS
 MAX_TILES = 5
 
 
@@ -668,7 +703,7 @@ ALC = ("alc-hr-", "alc-tcode-")   # 28-Dec-2026: Allocation > ALLOCATION > HR / 
 
 
 def table_only(code):
-    return str(code or "").startswith((RDCOPS, RS_KRA) + ALC)
+    return str(code or "").startswith((RDCOPS, HUBOPS, RS_KRA) + ALC)
 
 
 def important(out, s):
@@ -823,7 +858,25 @@ def _load_specs():
 
 
 _SPECS = _load_specs()
-PACKS = {code: MasterPack(spec, _SPECS) for code, spec in _SPECS.items()}
+
+
+class KraAllPack(MasterPack):
+    """KRA - ALL DEPARTMENTS: its department tabs are the sub activity tracker Excel (30-Dec-2026, rs_kra_tracker.py)."""
+
+    def __init__(self, spec, specs=None):
+        super().__init__(rs_kra_tracker.apply(spec), specs)
+
+    def _set_spec(self, spec):
+        super()._set_spec(rs_kra_tracker.apply(spec))
+
+    def _meta(self, uid, d=None):
+        return super()._meta(uid, d)[0], rs_kra_tracker.AS_OF
+
+    def _data(self, s, key, ctx, d=None):   # not cached: the links are the ones this user may open
+        return rs_kra_tracker.rows(s, ctx) if s.get("tracker") else super()._data(s, key, ctx, d)
+
+
+PACKS = {code: (KraAllPack if code == rs_kra_tracker.CODE else MasterPack)(spec, _SPECS) for code, spec in _SPECS.items()}
 routers = [p.router for p in PACKS.values()]
 
 
@@ -852,6 +905,8 @@ def page_body(body, code):
         if code in ROUTE_PAGES else ""
     if code.startswith(RS_KRA):   # Retail Support > Y/N (21-Dec-2026): its source line; the page's own Retail Support back link stays
         src = html.escape("Retail Support KRA planned blocks · Snowflake PULSE.RS_KRA_PLANNED_BLOCKS · ")
+        if code == rs_kra_tracker.CODE:
+            src = html.escape("Sub activity tracker · %s · person tabs: Snowflake PULSE.RS_KRA_TABS · " % rs_kra_tracker.FILE)
         tree, back = "custom:retailsupport|Retail Support", "/reports?tree=custom:retailsupport\">Back to Retail Support"
     if code.startswith(ALC):   # Allocation > ALLOCATION > HR / T_CODE (28-Dec-2026)
         src = html.escape("Allocation · %s · " % (p.spec.get("source") or ""))

@@ -32,6 +32,7 @@ from pydantic import BaseModel
 from ..iam.context import Ctx
 from ..web import require
 from .mis_var_explorer import IST, NOW_IST, ExportReq, _cached, _num
+from . import mis_row_access as row_access
 from . import mis_ref_tables as ref_tr
 from . import mis_xl_big as xl_big
 from .mis_xl_format import ColumnXL, _num as _xl_num, _xl_style, clean_formats
@@ -1062,6 +1063,10 @@ class Explorer:
 
     def _where(self, path, filters):
         conds, params = [], []
+        own = row_access.NOW.get()     # 30-Dec-2026: the rows this person may see, in every query (mis_row_access)
+        if own:
+            conds.append(own[0])
+            params.extend(own[1])
         filters = dict(filters or {})
         if self.pick:
             pvs = self._pick_values(filters)
@@ -1312,6 +1317,9 @@ class Explorer:
     def _ck(self, kind, m, *rest):
         # 23-Nov-2026: + the link tables' state - a linked column's answer changes when its link table gets a new day
         xs = [m["_xl_sig"]] if m.get("_xl_sig") else []
+        own = row_access.NOW.get()
+        if own:
+            xs.append("rows:" + own[2])     # never another person's answer
         return json.dumps([f"{self.key}-{kind}", m["ready"]["build_id"], *xs, *rest], sort_keys=True, default=str)
 
     # ── LINKED COLUMNS (23-Nov-2026) ──
@@ -1600,6 +1608,7 @@ class Explorer:
                                ctx: Ctx = Depends(require(VIEW))):
                 from starlette.concurrency import run_in_threadpool
                 from . import mis_template
+                await run_in_threadpool(rights, ctx, "des.template")
                 data = await file.read()
                 try:
                     return await run_in_threadpool(mis_template.parse, data, sheet or None, nameRow or None)
@@ -1618,8 +1627,19 @@ class Explorer:
             return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                             headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
+        def rights(ctx, key=None):
+            """30-Dec-2026: the CENTRAL-REPORTS access rules (mis_lib_access) - None key = may this person read the rows."""
+            from . import mis_lib_access as acc
+            if key:
+                acc.need_report(ctx, ex.prefix, key)
+            else:
+                acc.need_open(ctx, ex.prefix)
+                row_access.bind(ctx, ex)      # the stores / products this person may see: _where and _ck read it
+
         @r.get("/meta")
         def meta(refresh: int = 0, ctx: Ctx = Depends(require(VIEW))):
+            rights(ctx)
+            from .mis_lib_access import denied
             m = ex.meta_fn(bool(refresh))
             cat = m["cat"] or {"groups": [], "cols": []}
             # 23-Dec-2026: + "tip" (the column's formula, shown on its heading) when the report gives one
@@ -1634,6 +1654,7 @@ class Explorer:
                     "dims": [{"k": c, "l": lab} for c, lab in ex.detail_dims(cat)] if m["cat"] else [],
                     "grain": [g for g in ex.grain if g in cat["cols"]], "gby_max": GBY_MAX,
                     "pick": ex.pick, "notices": m.get("notices") or [], "links": m.get("links") or [], "nin": True,   # 26-Nov-2026: server knows "nin"
+                    "deny": denied(ctx, ex.prefix), "rowNote": row_access.note(ctx),
                     "can": {"export": ctx.can(EXPORT), "rebuild": bool(ex.rebuild_fn) and ctx.can(ADMIN),
                             "columns": ex.can_cfg(ctx),
                             # 31-Dec-2026: a report fed by an uploaded workbook (PLANNING PROJECT TRACKER, ex.upload_url): the page's
@@ -1648,6 +1669,7 @@ class Explorer:
             if not ex.can_cfg(ctx):
                 raise HTTPException(403, "Only " + ", ".join(sorted(ex.cfg_editors)) + " can save this report's view for everyone."
                                     if ex.cfg_editors else "Only a MIS admin can save the view for everyone.")
+            rights(ctx, "save.all")
             cur_cfg = ex.config(refresh=True)
             src_cols = req.cols if req.cols is not None else cur_cfg["cols"]
             cols = [c.strip()[:80] for c in src_cols if isinstance(c, str) and _ID.match(c.strip())][:500]
@@ -1715,6 +1737,8 @@ class Explorer:
                 _n, rows = ex.read(f"SELECT EMP_CODE, TO_VARCHAR(VIEWS) FROM {views_table()}")
             except Exception:   # nobody has saved a preset yet: the table is made on the first save
                 rows = []
+            from .mis_lib_access import hidden
+            hid = {(o, n) for _a, o, n in hidden(ctx, ex.prefix)}
             views, dflt, shared = [], None, []
             for e, raw in rows:
                 d = json.loads(raw) if raw else {}
@@ -1722,6 +1746,8 @@ class Explorer:
                     views, dflt = list(d.get("views") or []), d.get("default")
                     continue
                 for v in d.get("views") or []:
+                    if (str(e), v.get("name")) in hid:
+                        continue
                     shared.append({"name": v.get("name"), "state": v.get("state") or {}, "saved_at": v.get("saved_at") or "",
                                    "owner": e, "owner_name": d.get("owner_name") or e, "parent": v.get("parent") or None})
             shared.sort(key=lambda x: (str(x["owner_name"]).lower(), str(x["name"]).lower()))
@@ -1729,6 +1755,7 @@ class Explorer:
 
         @r.put("/my-views")
         def set_my_views(req: ViewsReq, ctx: Ctx = Depends(require(VIEW))):
+            rights(ctx, "save.own")
             views = []
             for v in req.views:
                 name = " ".join(str((v or {}).get("name") or "").split())[:60]
@@ -1744,7 +1771,9 @@ class Explorer:
                 views.append(item)
             if len(views) > MAX_VIEWS:
                 raise HTTPException(422, f"Up to {MAX_VIEWS} presets - delete one first.")
-            shared = shared_views(ctx.emp_code)
+            from .mis_lib_access import hidden
+            hid = {(o, n) for _a, o, n in hidden(ctx, ex.prefix)}
+            shared = [v for v in shared_views(ctx.emp_code) if (str(v["owner"]), v["name"]) not in hid]
             dflt = req.default if (any(x["name"] == req.default for x in views)
                                    or any(f"@{x['owner']}:{x['name']}" == req.default for x in shared)) else None
             blob = json.dumps({"views": views, "default": dflt, "owner_name": getattr(ctx, "display_name", None) or ctx.emp_code})
@@ -1766,6 +1795,7 @@ class Explorer:
         @r.post("/nodes")
         def nodes(req: NodesReq, ctx: Ctx = Depends(require(VIEW))):
             """The children of one node at `level`, plus the node's own total (GROUPING SETS: one query)."""
+            rights(ctx)
             m = ex._ready()
             _lab, col, lab_col = ex._col(req.level)
             conds, params = ex._where(req.path, req.filters)
@@ -1902,6 +1932,7 @@ class Explorer:
 
         @r.post("/rollup")
         def rollup(req: RollupReq, ctx: Ctx = Depends(require(VIEW))):
+            rights(ctx)
             if not ex.rollup:
                 raise HTTPException(404, "Not available for this explorer.")
             return _rollup_data(req)
@@ -1909,6 +1940,7 @@ class Explorer:
         @r.post("/rows")
         def rows(req: RowsReq, ctx: Ctx = Depends(require(VIEW))):
             """One page of the flat rows, with the admin's columns, slicers, column filters and sort."""
+            rights(ctx)
             m = ex._ready()
             dims, keys, inner, ow, order, params = ex._rows_sql(req, m)
             flat = ex.unique_grain and not ex._group_by(req, m["cat"])   # one row per table row: no GROUP BY to pay for
@@ -1962,6 +1994,7 @@ class Explorer:
             """17-Nov-2026 (user: "in the top row show total and sub total"): the Detail grid's TOTAL (every row of the
             report - the pick only) and SUB TOTAL (the rows the slicers and column filters leave). Each column is its own
             SQL over the source rows, so a ratio (GR%, ACH%, fill %) is the group's ratio, not a sum of the rows' ratios."""
+            rights(ctx)
             m = ex._ready()
             cat = m["cat"]
             sel, keys = ex._measure_sql(cat, req.cols)
@@ -2052,6 +2085,7 @@ class Explorer:
         def col_values(req: ColValuesReq, ctx: Ctx = Depends(require(VIEW))):
             """Excel-style filter list: the distinct values of one column over the rows the other filters leave, with
             how many rows have each (up to 1,000; a search narrows it)."""
+            rights(ctx)
             m = ex._ready()
             rr = RowsReq(filters=req.filters, col_filters=[f for f in req.col_filters if f.get("col") != req.col], group_by=req.group_by,
                          cols=req.cols, calcs=req.calcs)
@@ -2078,6 +2112,8 @@ class Explorer:
         @r.post("/rows-export")
         def rows_export(req: RowsExportReq, ctx: Ctx = Depends(require(EXPORT))):
             """Every row of the Detail view (not just the page) as an Excel sheet, in the order and names on screen."""
+            rights(ctx, "act.export")
+            rights(ctx)
             import xlsxwriter
             m = ex._ready()
             dims, keys, inner, ow, order, params = ex._rows_sql(req, m)
@@ -2343,6 +2379,7 @@ class Explorer:
         @r.post("/values")
         def values(req: ValuesReq, ctx: Ctx = Depends(require(VIEW))):
             """Slicer values for one level, narrowed by the other slicers (largest first by the spec's rank)."""
+            rights(ctx)
             m = ex._ready()
             _lab, col, lab_col = ex._col(req.level)
             others = {k: v for k, v in (req.filters or {}).items() if k != req.level}
@@ -2363,6 +2400,7 @@ class Explorer:
         @r.post("/search")
         def search(req: SearchReq, ctx: Ctx = Depends(require(VIEW))):
             """Jump-to: values of the spec's search levels matching the text (up to 30)."""
+            rights(ctx)
             m = ex._ready()
             q = (req.q or "").strip().upper()
             if len(q) < 2:
@@ -2389,6 +2427,8 @@ class Explorer:
 
         @r.post("/rebuild")
         def rebuild(ctx: Ctx = Depends(require(ADMIN))):
+            rights(ctx, "act.rebuild")
+            rights(ctx)
             if not ex.rebuild_fn:
                 raise HTTPException(404, "This explorer has no rebuild.")
             return ex.rebuild_fn(ctx)
@@ -2396,6 +2436,8 @@ class Explorer:
         @r.post("/export")
         def export(req: TreeExportReq, ctx: Ctx = Depends(require(EXPORT))):
             """The tree as on screen, as an Excel outline (the Variant Explorer's export, own file name)."""
+            rights(ctx, "act.export")
+            rights(ctx)
             buf = _tree_xlsx(req, clean_formats(req.formats) if req.formats is not None else ex.config().get("formats"))
             name = "%s_EXPLORER_%s.xlsx" % (ex.file_stem, datetime.now(IST).strftime("%Y%m%d_%H%M"))
             return Response(buf, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

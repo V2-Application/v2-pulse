@@ -33,6 +33,7 @@
       // view only - the column filter sits IN its heading (Excel style), not in the hover pop-up over the TOTAL row; the drill
       // path shows read-only (its ▶ Rows by and double-click drill-down work - only for this viewer)
       ".sx-ro .sx-wrap:not(.sx-noic) table.sx th.c .ic{position:static!important;display:flex!important;justify-content:flex-end;background:none;border:0;box-shadow:none;padding:0;margin-top:2px!important}" +
+      ".no-act-filter .sx-frow,.no-act-filter thead .ic>[data-flt],.no-act-drill .sx-pathrow,.no-act-drill .sx-ptabs,.no-act-drill .sx-gm>label,.no-save-own .sx-svb,.no-lay-columns thead .ic>*:not([data-flt]):not([data-ro-ok]){display:none!important}" +
       ".sx-ro .sx-pathrow .sx-chip{cursor:default}.sx-ro .sx-svb{display:none!important}.sx-ro .sx-frow button,.sx-ro .sx-frow input,.sx-ro .sx-frow select{opacity:1;cursor:pointer}" }));
     if (document.getElementById("sx-css")) return;
     document.head.appendChild(el("style", { id: "sx-css", text: [
@@ -164,7 +165,7 @@
       // a column made narrow WRAPS its heading onto more lines; the rows stay on ONE line (2026-11-04, user: wrap at
       // column level only) - long text is cut with … and shows in full on hover (td.dim / .sx-name carry a title)
       "table.sx th.c{white-space:normal}table.sx th.c .nm{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}",
-      "table.sx td.sx-clink{color:var(--brand,#1d4ed8);text-decoration:underline;cursor:pointer}table.sx td.sx-clink:hover{background:var(--brand-soft,#e8eefc)}" +
+      "table.sx td.sx-clink{color:var(--brand,#1d4ed8);text-decoration:underline;cursor:pointer}table.sx td.sx-clink:hover{background:var(--brand-soft,#e8eefc)}table.sx td.sx-clink.neg{color:var(--bad)}" +
       // 23-Dec-2026: photo links (P in PIC URL: DC Generic, T_ST_MJ_GEN_CLR) - this colour's photo = green, only other colours' photos = yellow (a deep one, readable on white), no photo at all = red
       ".pic-dot{display:inline-block;flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:#9aa5b1;margin-right:2px}.pic-dot.GREEN{background:#15803d}.pic-dot.YELLOW{background:#d39e00}.pic-dot.RED{background:#d11a1a}" +
       "table.sx td a.pic-mine{color:#15803d!important}table.sx td a.pic-none{color:#d11a1a!important}table.sx td a.pic-other{color:#d39e00!important;font-weight:600}" +
@@ -627,6 +628,11 @@
   function start(ctx, me, meta, P, MV) {
     MV = MV || {}; if (!Array.isArray(MV.views)) MV.views = []; if (!Array.isArray(MV.shared)) MV.shared = []; MV.default = MV.default || null;
     var API = P.api;
+    // RIGHTS (30-Dec-2026, Nikhil: CENTRAL-REPORTS access by role / employee code - pages/lib-access.js): what this person may not do in
+    // this report, from the server (meta.deny) and from the folder it was opened in (?deny=). no(key, say) = is it denied.
+    var DENY = {}; (meta.deny || []).concat(String(M.qs("deny") || "").split(",")).forEach(function (k) { if (k) DENY[k] = 1; });
+    function no(k, say) { if (DENY[k] && say) M.toast("You do not have the right to do this in this report. Ask the CENTRAL-REPORTS administrator.", "bad"); return !!DENY[k]; }
+    if (Object.keys(DENY).length) meta.can = Object.assign({}, meta.can, { export: meta.can.export && !DENY["act.export"], rebuild: meta.can.rebuild && !DENY["act.rebuild"], columns: meta.can.columns && !DENY["save.all"] });
     var PLIB = "/api/v1/mis/preset-lib";   // 24-Nov-2026: CENTRAL-REPORTS (preset library) - delete / rename prompts
     var LV = {}; meta.levels.forEach(function (l) { LV[l.key] = Object.assign({}, l); });
     var saved = M.store.get(P.stateKey, {}) || {};
@@ -711,7 +717,18 @@
       st.picks = PICK.multi ? (Array.isArray(saved0.picks) ? saved0.picks : [st.pick]).filter(function (v) { return PICKOPT[v]; }) : null;
       if (PICK.multi && !st.picks.length) st.picks = [st.pick];
       if (PICK.multi) st.pick = st.picks[0];
+      // PICK.follow (30-Dec-2026, Nikhil: "pick latest" - added tables that keep several ARS runs, server mis_sf_table.py): the newest
+      // run stays picked as new ones arrive. A slicer / column filter saved on the session column itself becomes the pick; while on the
+      // newest run a saved report-date filter goes too - it belongs to one run and would leave the page empty on the next.
+      if (PICK.follow) {
+        var pLv = PICK.level, own = saved0.pick && PICKOPT[saved0.pick], was = (st.filters[pLv] || []).filter(function (v) { return PICKOPT[v] && v !== PICK.default; });
+        if (!own && was.length) { st.picks = PICK.options.map(function (o) { return o.value; }).filter(function (v) { return was.indexOf(v) >= 0; }); st.pick = st.picks[0]; }
+        delete st.filters[pLv]; delete st.cf["_d_" + pLv];
+        if (PICK.date && pickKept() === null) { delete st.filters[PICK.date]; delete st.cf["_d_" + PICK.date]; }
+      }
     }
+    // what is saved of the pick (browser and presets): null = the newest run, whichever that is when it opens
+    function pickKept() { return PICK && PICK.follow && pickVals().length === 1 && st.pick === PICK.default ? null : st.pick; }
     function pickVals() { return PICK && PICK.multi && st.picks && st.picks.length ? st.picks.slice() : [st.pick]; }
     function pickLabel() { var v = pickVals(); return v.length === 1 ? PICKOPT[v[0]] : v.length + " sessions (" + v.map(function (x) { return String(PICKOPT[x]).split(" ")[0]; }).join(", ") + ")"; }
     function F(f) { var o = Object.assign({}, f || st.filters); if (PICK) o[PICK.key] = pickVals(); return o; }
@@ -719,9 +736,9 @@
     Object.keys(st.filters).forEach(function (k) { if (!LV[k]) delete st.filters[k]; });
     function persist() { if (!st.hidOwn && typeof LAY !== "undefined" && JSON.stringify(Object.keys(st.hid).sort()) !== JSON.stringify(Object.keys(baseHid()).sort())) st.hidOwn = true;   // the viewer changed the admin's choice
       if (st.ptabs[st.ptab]) st.ptabs[st.ptab].lv = st.levels.slice();   // the path on screen is the tab's path
-      M.store.set(P.stateKey, { pick: st.pick, levels: st.levels, unit: st.unit, qunit: st.qunit, tunit: st.tunit, tfmt: st.tfmt, heat: st.heat, filters: st.filters, sort: st.sort, desc: st.desc,
+      M.store.set(P.stateKey, { pick: pickKept(), levels: st.levels, unit: st.unit, qunit: st.qunit, tunit: st.tunit, tfmt: st.tfmt, heat: st.heat, filters: st.filters, sort: st.sort, desc: st.desc,
       order: st.order, widths: st.widths, frozen: st.frozen, frozenR: st.frozenR, names: st.names, tpl: st.tpl, pkey: st.pkey, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
-      dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: st.picks, tmon: st.tmon, ldOn: st.ldOn, ptabs: st.ptabs, ptab: st.ptab });
+      dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: pickKept() === null ? null : st.picks, tmon: st.tmon, ldOn: st.ldOn, ptabs: st.ptabs, ptab: st.ptab, foldF: P.foldFirst ? 1 : undefined });
       drawSummary(); }
 
     // the columns everyone sees: the admin's list and names, in the catalogue's order, each with its group label
@@ -1010,6 +1027,9 @@
     var OUT = Object.assign({}, (st.pLay && saved.outline) || (Object.keys(LAY.outline || {}).length ? LAY.outline : P.outline0) || {});
     // P.oclDefault (opt-in, T&A GRC 19-Nov-2026): a viewer who never opened / folded a column group starts with all folded
     if (P.oclDefault && !saved.ocl) { var prevO = false; Object.keys(st.frozen || {}).concat(LAY.order || []).forEach(function (k) { var o = !!OUT[k]; if (o && !prevO) st.ocl[k] = 1; prevO = o; }); }
+    // P.foldFirst (opt-in, 23-Dec-2026, the three SALE GAP reports): the admin's column groups start folded, once per browser ("new" =
+    // only where the report was never opened; "once" = also where it was, as its groups are new). What the viewer opens then stays open.
+    var foldF = P.foldFirst; if (foldF && !saved.foldF && (foldF === "once" || !saved.ocl)) Object.keys(OUT).forEach(function (k) { st.ocl[k] = 1; });
     // P.dividerBefore (opt-in, T&A GRC 19-Nov-2026, point 1a): a yellow divider before these columns
     var YDIV = {}; (P.dividerBefore || []).forEach(function (k) { YDIV[k] = 1; });
     var laySave = null;
@@ -1179,7 +1199,7 @@
       });
       return { vis: vis, runs: runs, at: at, hide: hide };
     }
-    function setRuns(runs, closed) { runs.forEach(function (r) { if (closed) st.ocl[r.id] = 1; else delete st.ocl[r.id]; }); persist(); redraw(); }
+    function setRuns(runs, closed) { runs.forEach(function (r) { if (closed) st.ocl[r.id] = 1; else r.keys.forEach(function (k) { delete st.ocl[k]; }); }); persist(); redraw(); }
     // the header: the outline bar (when there are groups), the heading tiers, then the columns - each column's own cell
     // spans down to the last heading row. Sticky offsets are set once the table is on screen (fixHeadTops).
     function buildHead(cs, lefts, lastFrz, firstTh, extraCls, OL) {
@@ -1604,7 +1624,7 @@
     // whose levels are all columns already
     function lvClicks() { return st.view === "detail" && !P.period && !(P.drill && st.gmode === "drill"); }
     function lvAt() { var g = gbyKeys(), at = -1; st.levels.filter(okLv).forEach(function (k, i) { if (g.indexOf(k) >= 0) at = i; }); return at; }
-    function lvGo(k) {
+    function lvGo(k) { if (no("act.drill", 1)) return;
       var path = st.levels.filter(okLv), i = path.indexOf(k); if (!lvClicks() || i < 0) return;
       var r = ptLevel(st.filters, st.dstack, path, i, lvAt());
       if (gbyKeys().join(",") === r.dgk.join(",") && r.dstack.length === st.dstack.length) return;   // the rows are there already
@@ -1730,7 +1750,7 @@
     function totLabel() { var t = st.tfmt, bits = []; if (t.u && TUNIT[t.u]) bits.push(TUNIT[t.u][1]); if (t.d !== "" && t.d !== undefined) bits.push(t.d + " dp"); if (t.cols && Object.keys(t.cols).length) bits.push(Object.keys(t.cols).length + " col"); totSeg.textContent = (bits.length ? bits.join(" · ") : "As rows") + " ▾"; }
     totLabel();
     totSeg.addEventListener("click", function () { openTotMenu(totSeg); });
-    function openTotMenu(anchor) {
+    function openTotMenu(anchor) { if (no("des.format", 1)) return;
       function seg(label, opts, cur, set) {
         var g = el("div", { "class": "seg", role: "group", "aria-label": label });
         opts.forEach(function (o) { var b = el("button", { type: "button", "aria-pressed": String(cur === o[0]), text: o[1] });
@@ -1840,7 +1860,7 @@
       // 03-Dec-2026 Paste Special › Column widths
       widths: { get: function (k) { return st.widths[k] || null; },
                 set: function (keys, w) { keys.forEach(function (k) { if (w) st.widths[k] = w; else delete st.widths[k]; }); layoutChanged(); redraw(); } },
-      admin: !!meta.can.columns || !!st.preset, formats: st.fmt || (meta.config && meta.config.formats) || {}, card: null,
+      admin: (!!meta.can.columns || !!st.preset) && !no("des.format"), formats: st.fmt || (meta.config && meta.config.formats) || {}, card: null,
       list: function () { return curList(); }, byKey: function (k) { return colByKey(k); }, viewerUnit: function () { return st.unit; }, qtyUnit: function () { return P.qtyUnit ? (st.qunit || "1") : null; },
       redraw: function () { redraw(); },
       save: function (f) {
@@ -1850,27 +1870,28 @@
       headEl: function (k) { return wrap.querySelector('th[data-k="' + k + '"]'); },
       // OUTLINE for the Format bar: group / ungroup the selected columns (admin, saved for everyone with the layout)
       outline: { has: function (k) { return !!OUT[k]; }, set: function (keys, on) {
+        if (no("lay.group", 1)) return;
         keys.forEach(function (k) { if (on) OUT[k] = 1; else { delete OUT[k]; delete st.ocl[k]; } });
         layoutChanged(); redraw(); } } };
     var FX = window.SXF.create(FXO);
     ctx.onLeave(function () { FX.destroy(); });
     var colsBtn = el("button", { type: "button", "class": "btn sm" }, [M.icon("cols", 14), "Columns"]);
     colsBtn.addEventListener("click", function () {
-      M.menu(colsBtn, [{ label: "Build from an Excel template…", fn: openTemplate }, { label: "Download this layout as an Excel template", fn: function () { tplDownload(colsBtn); } }, "-", { label: "Show / hide columns…", fn: showHideCols },
+      M.menu(colsBtn, [no("des.template") ? null : { label: "Build from an Excel template…", fn: openTemplate }, { label: "Download this layout as an Excel template", fn: function () { tplDownload(colsBtn); } }, "-", no("lay.columns") ? null : { label: "Show / hide columns…", fn: showHideCols },
         { label: (st.heat ? "✓ " : "   ") + "Heat colours", fn: function () { st.heat = !st.heat; persist(); redraw(); } },
-        meta.can.columns ? { label: "Column headings…", fn: editHeadings } : null,
+        meta.can.columns && !no("des.heading") ? { label: "Column headings…", fn: editHeadings } : null,
         meta.can.columns
           ? { label: "Reset the layout for everyone (order, widths, frozen)", fn: function () { M.confirm("Reset the layout for everyone?", "Every user goes back to the default column order and widths, with only the store column frozen.", "Reset", true).then(function (ok) { if (!ok) return; useLayout({}); st.frozen[P.frozen0] = 1; layoutChanged(); redraw(); }); } }
           : { label: "Reset to the standard layout" + (st.myLayout ? "" : " (in use)"), fn: function () { var hadCols = PCOLS_ON && !st.preset; st.myLayout = false; st.pLay = false; useLayout(LAY); st.groups = null; GRPS = JSON.parse(JSON.stringify(LAY.groups || [])); st.hid = baseHid(); st.hidOwn = false; if (hadCols) st.pcols = null; persist(); if (hadCols) { M.go(location.pathname + location.search, true); return; } redraw(); } },
         { label: "Clear my column filters", fn: function () { st.cf = {}; persist(); drawChips(); refresh(); } },
-        Object.keys(st.hid).length ? { label: "Bring back removed columns (" + Object.keys(st.hid).length + ") - the × on a heading removes them…", fn: function () { restoreCols(colsBtn); } } : null].filter(Boolean)
-        .concat(st.preset ? ["-", { label: "Columns of this preset" + (PCOLS_ON ? " (its own)" : "") + "…", fn: function () { editColumns(true); } }] : [])
+        Object.keys(st.hid).length && !no("lay.columns") ? { label: "Bring back removed columns (" + Object.keys(st.hid).length + ") - the × on a heading removes them…", fn: function () { restoreCols(colsBtn); } } : null].filter(Boolean)
+        .concat(st.preset && !no("lay.columns") ? ["-", { label: "Columns of this preset" + (PCOLS_ON ? " (its own)" : "") + "…", fn: function () { editColumns(true); } }] : [])
         // 17-Nov-2026 (user: "selected a few columns for everyone, the preset still shows lots"): drop the preset's own list
         // so it shows the columns everyone sees (Save preset › Update keeps that in the preset)
         .concat(st.preset && PCOLS_ON && st.pcols && st.pcols.length ? [{ label: "Use the columns everyone sees in this preset (drop its own " + st.pcols.length + ")", fn: function () {
           st.pcols = null; persist();
           M.toast("“" + st.preset + "” now shows the columns everyone sees - Save preset › Update to keep it that way.", "ok"); M.go(location.pathname + location.search, true); } }] : [])
-        .concat(meta.can.columns ? ["-", { label: "Set columns for everyone…", fn: function () { editColumns(false); } }] : [])
+        .concat(meta.can.columns && !no("lay.columns") ? ["-", { label: "Set columns for everyone…", fn: function () { editColumns(false); } }] : [])
         .concat(P.calendar ? ["-", { label: meta.can.columns ? "Festival & season calendar…" : "Festival & season calendar (view)…", fn: editCalendar }] : []));
     });
     // FESTIVAL & SEASON CALENDAR (Day Wise Trend): no source has them, so an MIS admin keeps them here - a name and a
@@ -1931,7 +1952,7 @@
     }
 
     // ── admin: headings over columns ("Column headings…") - a name and the columns under it, as many as wanted ──
-    function editHeadings() {
+    function editHeadings() { if (no("des.heading", 1)) return;
       // EVERY column of the report can go under a heading - not only those on screen. Ticking one that is not shown
       // yet adds it to the columns everyone sees, under that heading.
       var cat = [{ group: "Store / product", cols: (meta.dims || []).map(function (d) { return { id: "_d_" + d.k, label: d.l }; }) }]
@@ -2101,7 +2122,7 @@
       var b = f.replace(/ \(MJ\)$/, ""), i = FAM_ORDER.indexOf(b); return (i < 0 ? 99 : i) * 2 + (b !== f ? 1 : 0);
     }
     function famTitle(gl) { var x = famOf(gl); return x.fam + (x.head ? " · " + x.head : ""); }
-    function editColumns(forPreset) {
+    function editColumns(forPreset) { if (no("lay.columns", 1)) return;
       var pick = Object.assign({}, forPreset ? CFGV : CFG), box = el("div", { "class": "sx-cb" });
       var dimGroup = { group: "Store / product", cols: (meta.dims || []).map(function (d) { return { id: "_d_" + d.k, label: d.l }; }) };
       if (!Object.keys(forPreset ? CFGV : CFG).some(function (k) { return k.indexOf("_d_") === 0; })) dimGroup.cols.forEach(function (c) { pick[c.id] = 1; });
@@ -2607,6 +2628,7 @@
     function snapshot() {
       st.topen = openList(); st.outline = OUT; if (st.groups) st.groups = JSON.parse(JSON.stringify(GRPS));
       var o = {}; PRESET_KEYS.forEach(function (k) { o[k] = JSON.parse(JSON.stringify(st[k] === undefined ? null : st[k])); });
+      o.pick = pickKept();
       // 19-Nov-2026 (user: "V00743 formatted the report but RTNR63 does not see it"): a preset keeps only ITS OWN formatting
       // (made while it was open); otherwise null, so the report's formatting for everyone - and every later change to it -
       // keeps showing in the preset instead of a frozen copy of what was on screen when it was saved
@@ -2615,6 +2637,7 @@
       return o;
     }
     function saveViews(views, dflt, msg) {
+      if (no("save.own", 1)) return Promise.reject(new Error("No right to save presets here."));
       return M.api("PUT", API + "/my-views", { views: views, default: dflt }).then(function (r) {
         MV.views = r.views || []; MV.default = r.default || null; if (Array.isArray(r.shared)) MV.shared = r.shared; if (msg) M.toast(msg, "ok"); return r; },
         function (e) { M.toast("Presets could not be saved: " + e.message, "bad"); throw e; });
@@ -2814,7 +2837,7 @@
       function draw() {
         M.clear(box);
         var sb = el("button", { type: "button", "class": "btn sm sx-svlink" }, [M.icon("plus", 13), st.preset ? "Save / update this report…" : "Save this report as a preset…"]);
-        sb.addEventListener("click", function () { openSave(anchor); });
+        sb.addEventListener("click", function () { openSave(anchor); }); if (no("save.own")) sb.style.display = "none";
         box.appendChild(el("div", { "class": "svtop" }, [sb, el("span", { "class": "muted tiny", text: "◉ = opens at login" })]));
         // DFS REPORTS (12-Nov-2026, user: "another user does not see the presets"): the reports brought over from DFS
         // (saved_at marked "(DFS)") get their own section, first and open for EVERY user - not folded away under
@@ -2877,7 +2900,7 @@
       return b;
     }
     // SAVE: a name (the preset in use is filled in - Update keeps its name), "open at login", Save / Update
-    function openSave(anchor) {
+    function openSave(anchor) { if (no("save.own", 1)) return;
       var box = el("div", { "class": "sx-mv" });
       var inp = el("input", { type: "text", maxlength: "60", placeholder: "Name this report…", value: st.preset || "", "aria-label": "Preset name" });
       var sv = el("button", { type: "button", "class": "btn sm primary" });
@@ -3443,6 +3466,15 @@
     card.appendChild(el("div", { "class": "sx-tb" }, [prTb, viewSeg, search, xrBtn, fBtn, backBtn, clrAllBtn, el("span", { "class": "sp" }),
       el("span", { "class": "lbl", text: "Icons" }), iconSeg, fitBtn, ldBtn, shrinkBtn, rhBtn, cwBtn, FX.button, colsBtn, P.totalRows ? frzBtn : null, fullBtn, fxTb, xlTb, uplTb, tbHideB].filter(Boolean)));
     tbEl = card.lastChild; card.insertBefore(tbShow, tbEl);
+    // what the denied rights leave out of the page (the functions behind them refuse too, see no())
+    (function () {
+      function hide(k, list) { if (no(k)) list.forEach(function (b) { if (b) b.style.display = "none"; }); }
+      hide("act.filter", [fBtn, search, clrAllBtn]); hide("act.drill", [viewSeg]);
+      hide("lay.size", [fitBtn, shrinkBtn, rhBtn, cwBtn]); hide("des.formula", [fxTb]); hide("des.format", [FX.button]);
+      Object.keys(DENY).forEach(function (k) { card.classList.add("no-" + k.replace(".", "-")); });
+      if (no("lay.columns")) card.addEventListener("dragstart", function (e) { if (e.target.closest && e.target.closest("thead")) { e.preventDefault(); e.stopPropagation(); } }, true);
+      if (no("act.drill")) card.addEventListener("dblclick", function (e) { if (e.target.closest && e.target.closest("tbody")) { e.preventDefault(); e.stopPropagation(); } }, true);
+    })();
     navUpd();   // P.navBtns: the first refresh ran before the toolbar existed
     FXO.card = card;
     var chipBox = el("div", { "class": "sx-chips" });
@@ -3575,6 +3607,7 @@
     FXO.wrap = wrap; applyRowH();
     ctx.main.appendChild(card);
     (function () { var tb = tplBar(); if (tb) card.insertBefore(tb, card.firstChild); })();
+    if (meta.rowNote) card.insertBefore(el("div", { "class": "sx-robar", style: { background: "var(--info-soft)" }, title: meta.rowNote }, [M.icon("info", 14), el("span", { text: "Your rows only: " + meta.rowNote })]), card.firstChild);   // 30-Dec-2026 (mis_row_access)
     if (P.readOnly) (function () {
       // only these still work: scrolling, the pages, Full screen, Freeze rows, hide toolbar, Excel (+ Refresh / Excel above)
       // 18-Nov-2026 (user: "the filter option should show - disabled is not good"): filters are viewing - the Filters button, its
@@ -3605,7 +3638,10 @@
         }, true);
       });
     })();
-    if (!COLS.length) wrap.appendChild(el("div", { "class": "notice warn", style: { margin: "16px" } }, [M.icon("info", 16), el("span", { text: "No columns are set for this page." + (meta.can.columns ? " Use Columns › Set columns for everyone." : " Ask a MIS admin to set them.") })]));
+    // 30-Dec-2026: a table of text columns only (ALC_ARS_RUN_GRID) has no value column, yet its Detail has every column to show - it
+    // opened on "No columns are set" until a filter was changed
+    function anyCols() { return COLS.length || (st.view === "detail" && dimCols().length); }
+    if (!anyCols()) wrap.appendChild(el("div", { "class": "notice warn", style: { margin: "16px" } }, [M.icon("info", 16), el("span", { text: "No columns are set for this page." + (meta.can.columns ? " Use Columns › Set columns for everyone." : " Ask a MIS admin to set them.") })]));
 
     // ROW KEYS for the admin's cell / row formats: the row's data, not its place on screen.
     // Detail: "D:" [+ pick "|"] + the grain values ("D:HJ10|M_JEANS"); Tree: "T:" + the drill path ("T:ZONE=EAST/ST=HJ10")
@@ -3693,7 +3729,7 @@
         crumb.appendChild(up);
       } else crumb.appendChild(el("span", { "class": "muted tiny", style: { marginLeft: "auto" }, text: "Double-click a row to drill into it · click a column to sort" }));
     }
-    function drillInto(n) { if (n.depth >= st.levels.length) return; st.focus = n.path.slice(); refresh(); }
+    function drillInto(n) { if (no("act.drill", 1)) return; if (n.depth >= st.levels.length) return; st.focus = n.path.slice(); refresh(); }
 
     function visible() {
       var out = [];
@@ -3731,7 +3767,7 @@
       if (m.f === "t") return m.l + " " + o + (NV2[f.op] ? "" : " “" + f.v1 + "”");
       return m.l + " " + o + (NV2[f.op] ? "" : " " + f.v1 + (f.op === "between" ? " – " + f.v2 : "")) + (m.f === "v" && f.u && f.u !== "1" ? (f.u === "C" ? " Cr" : " L") : m.qu && f.u === "K" ? " (000)" : m.qu && f.u === "L" ? " L" : m.f === "p" ? "%" : "");
     }
-    function openFilter(btn, m) {
+    function openFilter(btn, m) { if (no("act.filter", 1)) return;
       var txt = m.f === "t", ops = txt ? TX_OPS : CF_OPS, cur = st.cf[m.k], AS = txt && asCol(m.src) !== m.src;
       var f = cur && !isList(cur) ? cur : { op: txt ? "contains" : "gt", v1: "", v2: "" };
       // which part Apply uses: the ticked values, or the condition - whichever was touched last (Excel's way)
@@ -3934,7 +3970,7 @@
       M.popover(anchor, [el("div", { "class": "pop-b sx-cf sx-xl" }, body)]);
       if (useList) { loadVals(); setTimeout(function () { vfind.focus(); }, 0); } else setTimeout(function () { a.focus(); }, 0);
     }
-    function renameCol(m, cell) {
+    function renameCol(m, cell) { if (no("des.heading", 1)) return;
       // INLINE RENAME (12-Nov-2026): the heading's name becomes a text box in place - Enter / click away saves for
       // everyone, Esc cancels; empty = back to the report's own name
       var nm = cell && cell.querySelector(".nm"); if (!nm || cell.querySelector("input.sx-rnm")) return;
@@ -4024,7 +4060,7 @@
     // headings changed by a drag: an admin (no preset in use) changes them for everyone, anyone else keeps their own
     function headingsChanged() { if (!meta.can.columns || st.preset || st.fmt) st.groups = JSON.parse(JSON.stringify(GRPS)); }
     // move column k before column "before" (before null: after the last column of heading tg), under heading tg (-1 = none)
-    function moveCol(k, before, tg) {
+    function moveCol(k, before, tg) { if (no("lay.columns", 1)) return;
       var shown = curList().map(function (c) { return c.k; }), cur = shown.concat(st.order.filter(function (x) { return shown.indexOf(x) < 0; }));
       var from = cur.indexOf(k); if (from < 0 || (before !== null && cur.indexOf(before) < 0)) return;
       var fg = groupOf(k), fname = grpName(fg), tgRef = tg >= 0 ? GRPS[tg] : null;
@@ -4083,7 +4119,7 @@
     function hParts(n) { return String(n || "").split(" / ").map(function (x) { return x.trim(); }).filter(Boolean); }
     function isSub(k, path) { var g = groupOf(k), t = g < 0 ? [] : hParts(GRPS[g].name); return t.length > 1 && topKey(t[0]) === topKey(path[0]) && topKey(t[1]) === topKey(path[1]); }
     // a heading / sub-heading's columns move to column k: after it when dragged to the right, before it from the left
-    function moveHeadTo(src, k) {
+    function moveHeadTo(src, k) { if (no("lay.columns", 1)) return;
       var shown = curList().map(function (c) { return c.k; }), cur = shown.concat(st.order.filter(function (x) { return shown.indexOf(x) < 0; }));
       var moved = cur.filter(function (x) { if (src.length === 2) return isSub(x, src); var g = groupOf(x); return g >= 0 && topKey(hParts(GRPS[g].name)[0]) === topKey(src[0]); });
       if (!moved.length || moved.indexOf(k) >= 0 || cur.indexOf(k) < 0) return;
@@ -4096,7 +4132,7 @@
       M.toast("“" + src.join(" › ") + "” moved " + (right ? "after" : "before") + " “" + colName(k) + "”" + (forAll() ? " for everyone." : " (for you)."), "ok");
     }
     // sub-heading src moves to where sibling dst stands: before it when coming from the right, after it from the left
-    function reorderSub(src, dst) {
+    function reorderSub(src, dst) { if (no("lay.columns", 1)) return;
       var shown = curList().map(function (c) { return c.k; }), cur = shown.concat(st.order.filter(function (x) { return shown.indexOf(x) < 0; }));
       var moved = cur.filter(function (k) { return isSub(k, src); }), tg = cur.filter(function (k) { return isSub(k, dst); });
       if (!moved.length || !tg.length) return;
@@ -4110,7 +4146,7 @@
     }
     // a sub-heading [TOP, SUB] back to a heading of its own; its columns stand before column beforeK, or (null) right
     // after the heading it came out of. Its name stays, unless a heading is already called that: "SUB (TOP)"
-    function promoteHeading(src, beforeK) {
+    function promoteHeading(src, beforeK) { if (no("lay.columns", 1)) return;
       var top = src[0], sub = src[1], moved = [];
       var name = GRPS.some(function (g) { return topKey(hParts(g.name)[0]) === topKey(sub); }) ? sub + " (" + top + ")" : sub;
       GRPS.forEach(function (g) {
@@ -4130,7 +4166,7 @@
       headingsChanged(); layoutChanged(); redraw();
       M.toast("“" + sub + "” taken out of “" + top + "” - now a heading of its own" + (name !== sub ? " (“" + name + "”, as a “" + sub + "” heading already exists)" : "") + (forAll() ? " for everyone." : " (for you)."), "ok");
     }
-    function nestHeading(src, dst) {
+    function nestHeading(src, dst) { if (no("lay.columns", 1)) return;
       var srcKey = src.join(" / "), moved = [], dstEntry = {};
       GRPS.forEach(function (g) { var t = String(g.name).split(" / ").map(function (x) { return x.trim(); }).filter(Boolean); if (topKey(t[0]) === topKey(dst)) { dst = t[0]; if (t[1]) dstEntry[topKey(t[1])] = g; } });
       var out = [];
@@ -4163,6 +4199,7 @@
     // saves, Esc cancels. "BLOCK / SUB-BLOCK" headings: the tier double-clicked is renamed in every heading under it.
     // An admin (no preset in use) renames it for everyone, anyone else for themselves / their preset.
     function headEdit(th, path) {
+      if (no("des.heading")) return;
       onDouble(th, function (e) {
         if (e.cancelable) e.preventDefault(); e.stopPropagation();
         if (th.querySelector("input")) return;
@@ -4199,7 +4236,7 @@
     // heading or out of one (the tap way to do what dragging does - phones cannot drag). An admin with no preset in
     // use changes it for everyone; anyone else for themselves (own columns / own headings, kept with a preset) ──
     function forAll() { return meta.can.columns && !st.preset && !st.fmt; }
-    function colMenu(m, cell, btn) {
+    function colMenu(m, cell, btn) { if (no("lay.columns", 1)) return;
       var g = groupOf(m.k), items = [{ label: "Add a column after this…", icon: "plus", fn: function () { addColPicker(m, cell); } },
         { label: "Add a calculated column (formula)…", fn: function () { calcEditor(null, m.k); } },
         { label: "Add a blank column", fn: function () { saveCalc({ id: "B_" + Date.now().toString(36).toUpperCase(), name: "" }, m.k, false); } }];
@@ -4245,7 +4282,7 @@
     // FORMULA BAR (12-Nov-2026, user: "edit formula column"): Excel's bar above the grid - room for a long formula,
     // the "[" name list shown in full, works in Format mode too. Opens from the heading's fx line or the + menu.
     var fxBar = null;
-    function fxInline(m) {
+    function fxInline(m) { if (no("des.formula", 1)) return;
       if (st.hid[m.k]) { delete st.hid[m.k]; persist(); redraw(); M.toast("“" + m.l + "” is back on the grid - edit its formula above.", "ok"); }
       if (!fxBar) fxBar = el("div", { "class": "sx-fxbar" });
       if (!fxBar.parentNode && wrap && wrap.parentNode) wrap.parentNode.insertBefore(fxBar, wrap);
@@ -4326,7 +4363,7 @@
       fxBar.scrollIntoView({ block: "nearest" });
     }
     // ── CALCULATED COLUMN EDITOR: name, formula (columns picked from a list, + − × ÷ ( ) buttons), format, live check ──
-    function calcEditor(def, afterK) {
+    function calcEditor(def, afterK) { if (no("des.formula", 1)) return;
       var name = el("input", { type: "text", maxlength: "60", placeholder: "Column name, e.g. GM % MTD", value: def ? def.name || "" : "" });
       var fx = el("textarea", { rows: "3", spellcheck: "false", placeholder: "e.g. IF( {S_TD__SALE_Q} = 0, 0, ROUND( {S_TD__SALE_V} / {S_TD__SALE_Q}, 1 ) ) - pick columns from the list, functions from the buttons", style: { fontFamily: "Consolas, monospace", fontSize: "8pt", width: "100%" } });
       fx.value = def ? def.expr || "" : "";
@@ -4377,7 +4414,7 @@
       setTimeout(function () { (def ? fx : name).focus(); }, 0);
     }
     // add / change / delete one calculated or blank column - for everyone (admin, no preset) or for this viewer
-    function saveCalc(d, afterK, del) {
+    function saveCalc(d, afterK, del) { if (no("des.formula", 1)) return;
       if (afterK && !del) {   // a new one goes right after the column the "+" was on, under its heading if it has one
         var shown = curList().map(function (c) { return c.k; }), cur = shown.concat(st.order.filter(function (k) { return shown.indexOf(k) < 0; }));
         cur = cur.filter(function (k) { return k !== d.id; }); var at = cur.indexOf(afterK); cur.splice(at < 0 ? cur.length : at + 1, 0, d.id);
@@ -4403,7 +4440,7 @@
       M.go(location.pathname + location.search, true);
     }
     // top given: a new SUB-heading under that heading (13-Nov-2026)
-    function newHeading(m, top) {
+    function newHeading(m, top) { if (no("des.heading", 1)) return;
       var base = top ? "New sub-heading" : "New heading", n = base, i = 2;
       function full(x) { return top ? top + " / " + x : x; }
       while (GRPS.some(function (x) { return x.name === full(n); })) n = base + " " + (i++);
@@ -4417,7 +4454,7 @@
         if (th) th.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
       }, 60);
     }
-    function addColPicker(m, cell) {
+    function addColPicker(m, cell) { if (no("lay.columns", 1)) return;
       var shownK = {}; curList().forEach(function (c) { shownK[c.k] = 1; });
       var cand = [];
       meta.columns.forEach(function (gr) {
@@ -4457,7 +4494,7 @@
       M.popover(cell, [el("div", { "class": "pop-b sx-acp" }, [el("b", { text: "Add a column after “" + m.l + "”" }), srcBar, find, list, note])]);
       if (!(M.isPhone && M.isPhone())) setTimeout(function () { find.focus(); }, 0);
     }
-    function addCol(id, afterK) {
+    function addCol(id, afterK) { if (no("lay.columns", 1)) return;
       delete st.hid[id];
       // place it right after the column the "+" was on
       var shown = curList().map(function (c) { return c.k; }), cur = shown.concat(st.order.filter(function (k) { return shown.indexOf(k) < 0; }));
@@ -4481,7 +4518,7 @@
       M.go(location.pathname + location.search, true);
     }
     // REMOVE A COLUMN (12-Nov-2026, Icons On): the viewer's own - kept with their layout / preset; Columns menu brings it back
-    function removeCol(m) {
+    function removeCol(m) { if (no("lay.columns", 1)) return;
       st.hid[m.k] = 1; if (st.sort === m.k) st.sort = null; delete st.cf[m.k];
       persist(); redraw();
       M.toast("“" + m.l + "” removed - Columns › Bring back removed columns shows it again.", "ok");
@@ -4489,7 +4526,7 @@
     // SHOW / HIDE COLUMNS (17-Nov-2026, user: "in the excel layout give an option to show or hide the columns"): a ticked list
     // of every column on this report, by heading, for every viewer. Unticked = hidden for this viewer only (same as the x on a
     // heading - kept with their layout / preset); "Set columns for everyone" stays the admin's.
-    function showHideCols() {
+    function showHideCols() { if (no("lay.columns", 1)) return;
       // 17-Nov-2026 (user: "not coming correct"): the list follows the GRID - its headings (custom headings / column groups),
       // its order and every column on it; drill-path columns are listed but locked (remove them from the Drill path instead)
       var pos = {}; st.order.forEach(function (k, i) { pos[k] = i; });
@@ -4669,7 +4706,7 @@
       });
       return wrap;
     }
-    function openTemplate() {
+    function openTemplate() { if (no("des.template", 1)) return;
       var admin = !!meta.can.columns, PARSED = null, PICK = [], file = null;
       var fin = el("input", { type: "file", accept: ".xlsx,.xlsm", "aria-label": "Excel template" });
       var sheetSel = el("select", { "aria-label": "Sheet", disabled: "disabled" }), rowIn = el("input", { type: "number", min: "1", max: "60", style: { width: "56px" }, "aria-label": "Column-name row", disabled: "disabled" });
@@ -4862,7 +4899,7 @@
       [all, mine, drop].forEach(function (b) { if (b) bar.appendChild(b); });
       return bar;
     }
-    function restoreCols(anchor) {
+    function restoreCols(anchor) { if (no("lay.columns", 1)) return;
       var box = el("div", { "class": "pop-b", style: { maxHeight: "320px", overflow: "auto", minWidth: "240px" } }, [el("b", { text: "Removed columns" })]);
       Object.keys(st.hid).forEach(function (k) {
         var b = el("button", { type: "button", "class": "btn sm ghost", style: { display: "block", width: "100%", textAlign: "left" }, text: "+ " + colName(k) });
@@ -4940,7 +4977,7 @@
       });
       var grip = el("button", { type: "button", "class": "grip", draggable: "true", title: "Drag onto another column to move it", "aria-label": "Move " + m.l }, [svg(GRIP)]);
       var fb = el("button", { type: "button", "class": st.cf[m.k] ? "on" : null, title: st.cf[m.k] ? "Filter: " + cfText(m, st.cf[m.k]) : "Filter rows on this column", "aria-label": "Filter " + m.l }, [M.icon("filter", 12)]);
-      fb.addEventListener("click", function (e) { e.stopPropagation(); openFilter(fb, m); });
+      fb.addEventListener("click", function (e) { e.stopPropagation(); openFilter(fb, m); }); fb.setAttribute("data-flt", "1");
       if (P.readOnly) fb.setAttribute("data-ro-ok", "1");   // view only: the column filter still works (only for this viewer)
       // P.filterRow (27-Nov-2026): the filter lives in the row under SUB TOTAL, not in the heading's hover icons
       var icons = m.blank || P.filterRow ? [pin, grip] : [pin, grip, fb];
@@ -5031,6 +5068,7 @@
       return cell;
     }
     function resizer(rz, key) {
+      if (no("lay.size")) { rz.style.display = "none"; return; }
       rz.addEventListener("click", function (e) { e.stopPropagation(); });
       rz.addEventListener("mousedown", function (e) {
         e.preventDefault(); e.stopPropagation();
@@ -5356,7 +5394,7 @@
     function pillOf(k) { return STORE_H.indexOf(k) >= 0 || SATTR_H.indexOf(k) >= 0 ? "gbs" : TIME_H.indexOf(k) >= 0 || TATTR_H.indexOf(k) >= 0 ? "gbt" : "gbp"; }
     function okLv(k) { return LV[k] && LV[k].col && LV[k].col.charAt(0) !== "'"; }
     function cellVal(v) { return v === null || v === undefined || v === "" ? "(blank)" : String(v); }
-    function drillCell(r, m) {
+    function drillCell(r, m) { if (no("act.drill", 1)) return;
       if (FX.mode() || D.loading) return;
       // DRILL UP BY DOUBLE-CLICK (12-Nov-2026): a store / product column whose value a step of the trail fixed (DIV after
       // "Division MENS") goes back to that step - the same as clicking it in the trail; other cells drill down as before
@@ -5422,7 +5460,7 @@
       }
       st.dirty = false; st.page = 1; persist(); drawSlicers(); drawChips(); refresh();
     }
-    function drillTo(i) {
+    function drillTo(i) { if (no("act.drill", 1)) return;
       // back to the state before step i (i = 0: before the first drill)
       var s0 = st.dstack[i]; if (!s0) return;
       st.filters = s0.filters || {}; st.gbs = s0.gbs || ""; st.gbp = s0.gbp || ""; st.gbt = s0.gbt || ""; st.gmode = st.pmode = s0.gmode || "filter"; st.dgk = s0.dgk || null;
@@ -5579,7 +5617,7 @@
         });
         tb.appendChild(afr);
       }
-      var gkz = gbyKeys(), noZero = gkz.length > 0 && overGrids(gkz);
+      var gkz = gbyKeys(), noZero = gkz.length > 0 && overGrids(gkz), CLK = P.cellLink;
       D.mk = function (r, ri) {   // the table row(s) of one data row; ri = its place in the whole list
        var trs = [];
        (TDN ? TDN.times : [null]).forEach(function (tt, ti) {
@@ -5610,9 +5648,10 @@
             var fx = FX.cell(td, rm || m, v, r.v, S, false, rk, noZero);
             if (P.signRe && !fx.bg) signCell(td, m, v);
             // 24-Nov-2026 (P.cellLink, DC reports: "hyperlink on the count - show those stores"): a count opens the list behind it
-            if (P.cellLink && P.cellLink.band[m.k] && v !== null && v !== undefined && Number(v) > 0) (function (mm, row, td0) {
-              td0.classList.add("sx-clink"); td0.title = "Click: the " + P.cellLink.what + " behind this count";
-              td0.addEventListener("click", function () { if (td0.closest(".sxf-mode")) return; P.cellLink.open(mm, row); });
+            // 30-Dec-2026 (SEG OP PR): any[<column>] = a link at 0 and below too; can(row) = only the rows it says yes to
+            if (CLK && CLK.band[m.k] && v !== null && v !== undefined && (Number(v) > 0 || (CLK.any && CLK.any[m.k])) && (!CLK.can || CLK.can(r))) (function (mm, row, td0) {
+              td0.classList.add("sx-clink"); td0.title = "Click: the " + CLK.what + " behind this " + (CLK.any && CLK.any[mm.k] ? "figure" : "count");
+              td0.addEventListener("click", function () { if (td0.closest(".sxf-mode")) return; CLK.open(mm, row); });
             })(m, r, td);
             if (st.heat && rm && !fx.bg && !isRatio(m) && v && maxBy[rm.k]) td.style.backgroundColor = "color-mix(in srgb, var(--brand-2) " + Math.round(4 + 26 * Math.abs(Number(v)) / maxBy[rm.k]) + "%, transparent)";
           }
@@ -6228,7 +6267,7 @@
     });
 
     drawPath(); drawSlicers(); showView();
-    return COLS.length ? refresh() : null;
+    return anyCols() ? refresh() : null;
   }
 
   // ── PAGES: what differs per explorer (the server side is one engine: pulse/modules/mis_explorer_engine.py) ──
@@ -9385,7 +9424,7 @@
 
   // ── VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE (30-Dec-2026: "REQUIRE REPORT IN PULSE IN NEW FOLDER VENDOR MANAGEMENT
   // IN T&A, same format" - VENDOR WISE MAJ CAT WISE REPORT.xlsx). Server pulse/modules/mis_vnd_mj_cap_explorer.py over
-  // PULSE.V_VND_MJ_CAP_PLAN_PO. One row per vendor x MAJ CAT, a band per month (this month + 12, headed DEC-26 ... in yellow as
+  // PULSE.V_VND_MJ_CAP_PLAN_PO (v2: SRM KYC lines x DFS vendor plan / PO). One row per vendor x MAJ CAT, a band per month (this month + 11, headed DEC-26 ... in yellow as
   // the Excel) of V2 CAP, V2 PLAN, V2PO, V2 PO GRC, OTB FOR VEND and the three %; the Excel's yellow column between months, in the
   // grid and in the Excel download. Opens as the flat list in S.NO. order (vendor, then MAJ CAT).
   (function () {
@@ -9393,7 +9432,7 @@
       text: "html[data-vndmj] table.sx th.sx-ydiv,html[data-vndmj] table.sx td.sx-ydiv{border-left:6px solid #FFFF00!important}" }));
     if (/^\/mis\/vnd-mj-cap/.test(location.pathname)) document.documentElement.setAttribute("data-vndmj", "1");
     var DIVS = [];
-    for (var i = 1; i < 13; i++) DIVS.push("m_cap_" + (i < 10 ? "0" : "") + i);
+    for (var i = 1; i < 12; i++) DIVS.push("m_cap_" + (i < 10 ? "0" : "") + i);
     var P = Object.assign({}, SHARED, {
       api: "/api/v1/mis/vnd-mj-cap", short: "Vendor cap vs plan vs PO", frozen0: "_d_VND_CD",
       dimNames: { VND_CD: "VENDOR CODE", VND_NM: "VENDOR NAME", DIVISION: "DIV", SUB_DIV: "SUB DIV", MAJ_CAT: "MAJ CAT" },
@@ -9402,7 +9441,7 @@
       storeH: ["COMPANY", "VND", "MAJ_CAT"], storeAttrH: [],
       prodH: ["DIV", "SUB_DIV", "MAJ_CAT"], attrH: [],
       storePill: "Vendor", prodPill: "MAJ CAT", wideDims: ["VND_NM"],
-      sub: "Vendor x MAJ CAT, this month and the next 12: V2 CAP (SAP vendor capacity), V2 PLAN (PR budget split by the vendor's PO share), V2PO (51-series PO qty by delivery month), V2 PO GRC (GRC qty by posting month), OTB FOR VEND = PLAN - PO, and CAP VS PLAN %, PL VS PO RAISE %, V2 CAP VS PO RAISE %.",
+      sub: "SRM vendor x MAJ CAT (vendor KYC), this month and the next 11: V2 CAP (KYC monthly V2 qty), V2 PLAN (DFS vendor-wise INT PR), V2PO (DFS PO raised qty), V2 PO GRC = V2PO - V2 PLAN, OTB FOR VEND = V2 PLAN - V2PO, and CAP VS PLAN %, PL VS PO RAISE %, V2 CAP VS PO RAISE %.",
       grain: "vendor x MAJ CAT", allName: "all vendors", rowLabel: "rows",
       quickF: ["VND", "DIV", "SUB_DIV", "MAJ_CAT"],
       qtyUnit: false, qtyIds: [],
@@ -9414,12 +9453,12 @@
       tileKeys: ["As of", "Vendors", "V2 CAP", "This month PLAN", "This month PO", "This month GRC"],
       tiles: function (v, ready) {
         var n = function (x) { return M.fmt(Number(x || 0), "int"); };
-        return [asOfTile(ready, "SAP + PR budget, 09:15 / 15:15 IST"),
+        return [asOfTile(ready, "SRM KYC + DFS, 09:15 / 15:15 IST"),
           { k: "Vendors", v: n(v.T_VND), s: n(v.T_ROWS) + " vendor x MAJ CAT rows" },
-          { k: "V2 CAP", v: n(v.T_CAP), s: "pcs / month, SAP vendor capacity" },
-          { k: "This month PLAN", v: n(v.T_PLAN), s: "PR budget, pcs" },
-          { k: "This month PO", v: n(v.T_PO), s: "51-series PO qty, pcs" },
-          { k: "This month GRC", v: n(v.T_GRC), s: "GRC qty, pcs" }];
+          { k: "V2 CAP", v: n(v.T_CAP), s: "pcs, next month, SRM KYC" },
+          { k: "This month PLAN", v: n(v.T_PLAN), s: "DFS INT PR, pcs" },
+          { k: "This month PO", v: n(v.T_PO), s: "DFS PO raised, pcs" },
+          { k: "This month GRC", v: n(v.T_GRC), s: "V2PO - V2 PLAN, pcs" }];
       },
       init: function (st, LV) {
         st.view = "detail"; st.gmode = "filter"; st.levels = [];
@@ -9428,7 +9467,7 @@
     });
     P.olLeft = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.xlTitle = "VENDOR-WISE-MAJ-CAT-WISE-CAPACITY-VS-PLAN-VS-PO-RAISE-";
-    Object.defineProperty(P, "stateKey", { get: function () { return "vndmjcap1.state"; } });
+    Object.defineProperty(P, "stateKey", { get: function () { return "vndmjcap2.state"; } });
     Object.defineProperty(P, "title", { get: function () { return "VENDOR WISE MAJ CAT WISE CAPACITY VS PLAN VS PO RAISE"; } });
     Object.defineProperty(P, "stem", { get: function () { return "VENDOR_WISE_MAJ_CAT_WISE_CAP_VS_PLAN_VS_PO"; } });
     register("vnd-mj-cap", P);
@@ -10088,6 +10127,102 @@
     };
     // Tree: right-click a MAJ_CAT row (or a DEL MONTH / BAND row under it) -> the same two
     P.nodeMenu = function (n) { var j = prpoJumpOf(rk(), "MAJ_CAT", nodeVals(n)); return j ? prpoItems(j) : []; };
+    // SEG OP PR (30-Dec-2026, user: a click on OTB opens the options dialog of DFS OPTION PRPO > SUMMARY, from the latest session):
+    // OTB = every option of the maj-cat x range segment x month, at 0 and below too; the three option counts = the options they
+    // count. Server: /otb-opts (mis_pln_explorers.py). Only rows with all three keys - not the totals, nor a grouping without one.
+    var OPPR_KIND = { G__OTB: "all", G__OPT_TO_BE_TAG: "tobe", G__OPT_TAGGED: "tagged", G__OPT_UNTAGGED: "untagged" };
+    var OPPR_LINK = { band: OPPR_KIND, any: { G__OTB: 1 }, what: "options", open: opprOpts,
+      can: function (r) { var d = r.d || {}; return !!(d.MAJ_CAT && d.RNG_SEG && d.MONTH_YEAR); } };
+    Object.defineProperty(P, "cellLink", { configurable: true, get: function () { return rk() === "pln-oppr-seg" ? OPPR_LINK : undefined; } });
+    // [key, heading, 1 = number, 1 = the option's own value (its first line only), 1 = sorts, whole options together]
+    var OPPR_COLS = [["OPT", "OPT", 0, 1, 1], ["PUR", "PUR QTY", 1, 1], ["LM_OTB", "LM OTB", 1, 1], ["REV_PUR", "REV PUR QTY", 1, 1],
+      ["TAGGED", "PEND PO QTY", 1, 1], ["N_GEN", "NO GEN CLR", 1, 1], ["OTB", "OTB", 1, 1, 1], ["STATUS", "STATUS", 0, 1],
+      ["LEVEL", "LEVEL", 0], ["GEN_CLR", "GEN-CLR", 0], ["PO_MONTH", "PO MONTH", 0], ["QTY", "QTY", 1, 0, 1]];
+    var OPPR_TOT = ["PUR", "LM_OTB", "REV_PUR", "TAGGED", "OTB"];
+    // the options the filter leaves (an OPT match keeps its every line, a GEN-CLR match the lines with it), sorted, + their totals
+    function opprShown(rows, q, sort, desc) {
+      q = String(q || "").trim().toLowerCase();
+      var out = rows.map(function (o) {
+        var all = !q || String(o.OPT).toLowerCase().indexOf(q) >= 0;
+        var tags = all ? o.tags : o.tags.filter(function (g) { return String(g.GEN_CLR).toLowerCase().indexOf(q) >= 0; });
+        return { o: o, tags: tags, on: all || tags.length > 0, QTY: tags.reduce(function (a, g) { return a + g.QTY; }, 0) };
+      }).filter(function (x) { return x.on; });
+      if (sort) out = out.map(function (x, i) { return [x, i]; }).sort(function (a, b) {
+        var x = sort === "QTY" ? a[0].QTY : a[0].o[sort], y = sort === "QTY" ? b[0].QTY : b[0].o[sort];
+        var c = sort === "OPT" ? String(x).localeCompare(String(y), "en", { numeric: true }) : x - y;
+        return (desc ? -c : c) || a[1] - b[1]; }).map(function (x) { return x[0]; });
+      var tot = { QTY: 0 }; OPPR_TOT.forEach(function (k) { tot[k] = out.reduce(function (a, x) { return a + x.o[k]; }, 0); });
+      out.forEach(function (x) { tot.QTY += x.QTY; });
+      return { groups: out, tot: tot, lines: out.reduce(function (a, x) { return a + Math.max(1, x.tags.length); }, 0) };
+    }
+    function opprCss() {
+      if (document.getElementById("oppr-css")) return;
+      document.head.appendChild(el("style", { id: "oppr-css", text:
+        ".modal.opr .modal-b{overflow:hidden;gap:8px;font-size:8pt}.modal.opr .modal-f{font-size:8pt}.modal.opr .sp{flex:1}" +
+        ".opr-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.opr-bar b{font-size:9pt}.opr-bar input{height:24px;width:200px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:inherit;font:inherit;font-size:8pt}" +
+        ".opr-wrap{--b:1.5px solid #000;overflow:auto;min-height:80px}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .opr-wrap{--b:1.5px solid #c9d1db}}:root[data-theme=dark] .opr-wrap{--b:1.5px solid #c9d1db}" +
+        "table.opr-t{border-collapse:separate;border-spacing:0;width:100%;font:8pt Calibri,Carlito,\"Segoe UI\",sans-serif;font-variant-numeric:tabular-nums}" +
+        "table.opr-t th,table.opr-t td{padding:1px 5px;border-right:var(--b);border-bottom:var(--b);white-space:nowrap;text-align:left;background:var(--surface)}" +
+        "table.opr-t th:first-child,table.opr-t td:first-child{border-left:var(--b)}" +
+        "table.opr-t th{position:sticky;top:0;z-index:2;border-top:var(--b);background:var(--surface-3);font-weight:700;white-space:normal}table.opr-t th.s{cursor:pointer;user-select:none}" +
+        "table.opr-t .r{text-align:right}table.opr-t .neg{color:var(--bad)}table.opr-t td.b{font-weight:700}" +
+        "table.opr-t tbody tr.m td.o{border-bottom-color:transparent}" +   // the option's cells run on over its GEN-CLR lines
+        "table.opr-t tfoot td{position:sticky;bottom:0;z-index:2;font-weight:700;border-top:var(--b);background:#FFF2CC;color:#1b2430}table.opr-t tfoot td.neg{color:#c00000}" }));
+    }
+    function opprOpts(m, r) {
+      opprCss();
+      var d = r.d, kind = OPPR_KIND[m.k], n0 = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }), res = null, sort = null, desc = false;
+      var name = { all: "Options · OTB", tobe: "Options · OPT TO BE TAG", tagged: "Options · NO OF OPT TAGGED", untagged: "Options · NO OF OPT UNTAGGED" }[kind];
+      var what = d.MAJ_CAT + " · " + d.RNG_SEG + " · " + d.MONTH_YEAR;
+      var sum = el("b", { text: "" }), cnt = el("span", { "class": "muted" });
+      var q = el("input", { type: "search", placeholder: "Filter OPT or GEN-CLR…", "aria-label": "Filter OPT or GEN-CLR", disabled: "disabled" });
+      var wrap = el("div", { "class": "opr-wrap", html: '<span class="spin"></span> Reading the options…' }), foot = el("span", { "class": "muted" });
+      var dl = el("button", { type: "button", "class": "btn primary sm", disabled: "disabled" }, [M.icon("down", 14), el("span", { text: " Download CSV" })]);
+      var cl = el("button", { type: "button", "class": "btn sm", text: "Close" });
+      var dlg = M.modal(name + " · " + what, [el("div", { "class": "opr-bar" }, [sum, el("span", { "class": "sp" }), cnt, q]), wrap], [foot, el("span", { "class": "sp" }), cl, dl], { wide: true });
+      dlg.el.classList.add("opr"); cl.addEventListener("click", dlg.close);
+      function shown() { return opprShown(res.rows, q.value, sort, desc); }
+      function td(c, v, cls) {
+        var neg = c[2] && Number(v) < 0;
+        return el("td", { "class": [c[2] ? "r" : "", neg ? "neg" : "", c[0] === "OTB" ? "b" : "", cls || ""].join(" ").trim() || null, text: v === null || v === undefined ? "" : c[2] ? n0.format(v) : String(v) });
+      }
+      function draw() {
+        var s = shown(), tb = el("tbody");
+        s.groups.forEach(function (x) {
+          (x.tags.length ? x.tags : [null]).forEach(function (g, i, a) {
+            tb.appendChild(el("tr", { "class": i < a.length - 1 ? "m" : null }, OPPR_COLS.map(function (c) {
+              return td(c, c[3] ? (i ? null : x.o[c[0]]) : g && g[c[0]], c[3] ? "o" : ""); })));
+          });
+        });
+        var hd = el("tr", {}, OPPR_COLS.map(function (c) {
+          var th = el("th", { "class": ((c[2] ? "r" : "") + (c[4] ? " s" : "")).trim() || null, title: c[4] ? "Click to sort (an option's lines stay together)" : null, text: c[1] + (sort === c[0] ? (desc ? " ▼" : " ▲") : "") });
+          if (c[4]) th.addEventListener("click", function () { if (sort === c[0]) desc = !desc; else { sort = c[0]; desc = !!c[2]; } draw(); });
+          return th; }));
+        var ft = el("tr", {}, OPPR_COLS.map(function (c) { return td(c, c[0] === "OPT" ? "Total · " + n0.format(s.groups.length) : s.tot[c[0]]); }));
+        M.clear(wrap).appendChild(s.groups.length ? el("table", { "class": "opr-t" }, [el("thead", {}, [hd]), tb, el("tfoot", {}, [ft])])
+          : el("div", { "class": "muted", text: res.rows.length ? "No OPT or GEN-CLR matches the filter." : "The latest DFS session has no such options for this row." }));
+        cnt.textContent = n0.format(s.lines) + " lines";
+      }
+      function csv() {   // the lines as shown, the option's values on every line; a text starting with = + - @ gets a leading '
+        var s = shown(), out = [OPPR_COLS.map(function (c) { return c[1]; })];
+        var z = function (v) { v = v === null || v === undefined ? "" : String(v); if (/^[=+\-@\t\r]/.test(v) && !/^-?\d+$/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+        s.groups.forEach(function (x) { (x.tags.length ? x.tags : [null]).forEach(function (g) {
+          out.push(OPPR_COLS.map(function (c) { var v = c[3] ? x.o[c[0]] : g && g[c[0]];
+            return c[0] === "PO_MONTH" && v ? String(v).replace(/-(\d{2})$/, "-20$1") : v; })); }); });   // "Feb-27" alone opens in Excel as 27 February
+        out.push(OPPR_COLS.map(function (c) { return c[0] === "OPT" ? "Total" : s.tot[c[0]]; }));
+        var a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + out.map(function (l) { return l.map(z).join(","); }).join("\r\n")], { type: "text/csv" })),
+          download: "SEG_OP_PR_" + (kind === "all" ? "OTB" : kind.toUpperCase()) + "_" + what.replace(/[^A-Za-z0-9]+/g, "_") + ".csv" });
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      }
+      q.addEventListener("input", function () { draw(); }); dl.addEventListener("click", csv);
+      M.get(P.api + "/otb-opts?maj=" + encodeURIComponent(d.MAJ_CAT) + "&seg=" + encodeURIComponent(d.RNG_SEG) + "&month=" + encodeURIComponent(d.MONTH_YEAR) + "&kind=" + kind).then(function (x) {
+        if (!dlg.el.isConnected) return;   // closed while it was read
+        res = x;
+        sum.textContent = n0.format(x.options) + " options · " + n0.format(x.gen_clrs) + " GEN-CLRs · PEND PO QTY " + n0.format(x.totals.TAGGED) + " · OTB " + n0.format(x.totals.OTB);
+        if (x.session) foot.textContent = "DFS session " + (x.session.name || x.session.id) + " · executed " + x.session.executed_at;
+        draw(); q.disabled = false; dl.disabled = !x.rows.length; q.focus({ preventScroll: true });
+      }, function (e) { if (dlg.el.isConnected) M.clear(wrap).appendChild(el("div", { "class": "notice bad", text: e.message })); });
+    }
     Object.defineProperty(P, "tabs", { configurable: true, get: function () {
       var k = rk(); if (!PRPO.some(function (t) { return t[0] === k; })) return undefined;
       return function () { return PRPO.map(function (t) { return { k: t[0], t: t[1], href: prpoHref(t[0]), tip: RPT[t[0]] ? RPT[t[0]].t : t[1] }; }); }; } });
@@ -10123,10 +10258,13 @@
       "q-gt130": ["G__GAP_Q_F", ">130%", "DIFF GAP Q (>130%)", "G__CNT_Q_GT"], "q-lt70": ["G__GAP_Q_F", "<70%", "DIFF GAP Q (<70%)", "G__CNT_Q_LT"] };
     function gp() { if (rk() !== "pln-sale-mth-gap") return null; var k = String(M.qs("gap") || "").toLowerCase(); return GAPC[k] ? { k: k, c: GAPC[k] } : null; }
     function oneLiner() { return rk() === "pln-sale-mth-gap" && M.qs("one") === "1"; }
-    // 14-Dec-2026 (user: "in the main report display the numbers in full"): BGT vs LYSP SALE GAP opens with values in full Rs,
-    // not Lakh (a small LYSP like -47.62 read 0.00 in Lakh). Set on every open, so a layout saved in Lakh does not win; the
+    // 23-Dec-2026 (user: "Use Lakh", to look like AUTO vs BGT SALE GAP): BGT vs LYSP SALE GAP opens with values in Lakh (14-Dec to
+    // 23-Dec-2026 it opened in full Rs). Set on every open, so a browser that kept the full-Rs choice does not win; the
     // ₹ / Lakh / Cr buttons still switch it for the visit.
-    Object.defineProperty(P, "forceUnits", { configurable: true, get: function () { return rk() === "pln-sale-mth-gap" ? { v: "1" } : undefined; } });
+    Object.defineProperty(P, "forceUnits", { configurable: true, get: function () { return rk() === "pln-sale-mth-gap" ? { v: "L" } : undefined; } });
+    // 23-Dec-2026 (user's screenshot of AUTO vs BGT SALE GAP): YEAR .. BOOKFOLD folded behind [+] when the three SALE GAP reports open
+    Object.defineProperty(P, "foldFirst", { configurable: true, get: function () { var k = rk();
+      return k === "pln-sale-mth-gap" || k === "pln-sale-act-gap" ? "once" : k === "pln-sale-auto-gap" ? "new" : undefined; } });
     Object.defineProperty(P, "baseCf", { configurable: true, get: function () {
       var g = gp(); if (!g) return undefined;
       return function () { var o = {}; o[g.c[0]] = { op: "is", v1: g.c[1], v2: "", r1: g.c[1], r2: null }; return o; }; } });
@@ -10531,6 +10669,14 @@
       var c = "eq" + (i < 9 ? "0" : "") + (i + 1); TITLES[c + "-summary"] = n + " GAP REPORT - SUMMARY"; TITLES[c + "-done"] = n + " GAP REPORT - DONE"; TITLES[c + "-pending"] = n + " GAP REPORT - WIP & PENDING";
     });
     DATES.CREATE_DATE = xlDate;
+    // 30-Dec-2026: + the portal's Genset Service Tracker (Admin > DG > MASTER > 1.5 DG MASTER), one row per genset, all its columns
+    TITLES["dgsv-tracker"] = "GENSET SERVICE TRACKER-PAN INDIA - SERVICE DASHBOARD";
+    ["LAST_SERVICE_DATE", "CUR_READING_DATE", "AUTO_SERVICE_DATE", "BUDGET_SERVICE_DATE", "ACTUAL_SERVICE_DATE"].forEach(function (k) { DATES[k] = xlDate; });
+    // 30-Dec-2026: + the 5 BD checklist masters of the portal's Checklist Master (BD > SUB DEPT > MASTER, bd_gap_formats.py CKADV..CKHUB)
+    TITLES["ckadv-pending"] = "ADVANCE RENT MASTER - ADVANCE RENT"; TITLES["ckadv-done"] = "ADVANCE RENT MASTER - DONE";
+    TITLES["ckrfp-master"] = "RENT FREE PERIOD MASTER - RENT FREE MASTER"; TITLES["ckcls-master"] = "STORE CLOSER MASTER - DETAIL";
+    TITLES["ckdsl-master"] = "DIESEL COST MASTER - DIESEL REPORT"; TITLES["ckhub-master"] = "HUB MASTER - HUB MASTER";
+    ["ADV_05", "ADV_09", "RFP_05", "RFP_07", "RFP_08", "CLS_04", "CLS_05", "DSL_06", "DSL_11", "HUB_07"].forEach(function (k) { DATES[k] = xlDate; });
     function gk() { var k = String(M.qs("rpt") || "").toLowerCase(); return TITLES[k] ? k : "b01-pending"; }
     var sumry = /-summary$/.test(gk());
     var adm = /^(acnw|eq\d\d)-/.test(gk());   // Admin: Karma issues, the admin in place of the RM
@@ -10551,6 +10697,18 @@
     });
     Q.noTotRe = /^m_(overage|sent_ageing|ll_rate|v2_rate|shortlist_ageing|visit_ageing|s_avg_overage|psf_rent|sd_count|supp_ageing|pay_ageing|ageing_days|fitout_period|project_period|nso_period|rent_psf|final_rent|no_of_month|adjusted_pct|convertability)$/;
     if (sumry) Q.noTotRe = /^m_(sno|s_avg_overage|s_comp_pct)$/;
+    if (/^dgsv-/.test(gk())) Object.assign(Q, {
+      short: "Genset", sub: "Service dashboard of the routing portal's Genset Service Tracker, every column. No Excel data.", searchPh: "Jump to manager, territory, store, alert…",
+      storePill: "Store", prodPill: "Alert", presetLabels: { store: "MANAGER › ALERT", product: "MANAGER" }, rowLabel: "gensets", grain: "genset", stem: "GENSET_SERVICE_TRACKER",
+      tiles: function (v, ready) { return [asOfTile(ready, "Routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: "gensets" }]; },
+      noTotRe: /^m_(kva|last_meter|last_run_hours|cur_meter|run_hours|days_since|avg_hours|budget_hours|budget_days|hours_left|days_left|weeks_left|delay_days)$/,
+      // 30-Dec-2026: the report's tiles / slicers (DG DASHBOARD tiles) filter this grid - report dim -> grid level
+      extFilters: { svc_status: "SVC", next_due: "DUE", two_dg: "TWODG", rm: "RM", territory: "STATE", alert: "STATUS", site: "SITE" } });
+    if (/^ck[a-z]{3}-/.test(gk())) Object.assign(Q, {
+      short: "BD Master", sub: "Checklist Master of the routing portal: the checklist rows, then the old stores of the 09-MASTER Excel files tagged (OLD STORE), with the master editor's cell edits.",
+      searchPh: "Jump to RM, state, site…", prodPill: "Row", presetLabels: { store: "RM › ROW", product: "RM" }, rowLabel: "sites", grain: "site",
+      tiles: function (v, ready) { return [asOfTile(ready, "Routing portal"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: "sites" }]; },
+      noTotRe: /^m_(sno|adv_07|adv_14|adv_16|rfp_06|rfp_09|rfp_11|dsl_08|dsl_12|dsl_14|dsl_16|hub_10)$/ });
     register("bd-gap", Q);
   })();
 
@@ -10566,7 +10724,7 @@
       return t;
     }
     function nm() { return (rk().split(".").pop() || "snowflake table").toUpperCase(); }
-    function picRow(d) { return { GEN_ART: String(d.GEN_ART_NUMBER || "").trim(), GEN_ART_DESC: d.GEN_ART_DESC, NEW_COLOR_CODE: String(d.NEW_COLOR_CODE || "").trim() }; }
+    function picRow(d) { return { GEN_ART: String(d.GEN_ART_NUMBER || d.GEN_ART || "").trim(), GEN_ART_DESC: d.GEN_ART_DESC || d.ART_DESC, NEW_COLOR_CODE: String(d.NEW_COLOR_CODE || d.CLR || "").trim() }; }
     var P = Object.assign({}, SHARED, {
       short: "Snowflake table", wideDims: [], storeAttrH: [], storePill: "Levels", prodPill: "Levels",
       grain: "report", allName: "all rows", rowLabel: "Rows",
@@ -10585,7 +10743,8 @@
         return [asOfTile(ready, "last change of the table in Snowflake"), { k: "Rows", v: M.fmt(v.N_ROWS, "int"), s: name }];
       },
       onMeta: function (m) {
-        var lv = (m && m.levels || []).map(function (l) { return l.key; }).filter(function (k) { return k !== "COMPANY"; });
+        P.gbFree = m && m.pick ? function () { return true; } : null;   // 30-Dec-2026: the row key of an ARS run table (its session) can be hidden
+        var lv = (m && m.levels || []).map(function (l) { return l.key; }).filter(function (k) { return k !== "COMPANY" && !(m.pick && k === m.pick.level); });   // the session has its own dropdown
         S.pr = lv.slice(0, 4); S.at = lv.slice(4); S.f0 = lv.length ? "_d_" + lv[0] : "";
       },
       init: function (st, LV) {

@@ -67,5 +67,5 @@ for _k, (_name, _stem, _blocks) in GAPS.items():
         cfg_table=f"{SCH}.MRDC_GAP_{_k.upper()}_CFG", default_cols=_cols, tile_sql=dc.DC_MJ.tile_sql, grain=dc.DC_MJ.grain,
         first_dims=dc.DC_MJ.first_dims, search=dc.DC_MJ.search_levels, rank_sql=dc.DC_MJ.rank_sql,
         sort_re=f"^{_cols[0]}$|^V__CUR_GND$", file_stem=_stem, rebuild=dc._rebuild, unique_grain=True, rollup=True, detail_levels=[])
-    ENGINES[_k].router.post("/hv-stores")(dc.dc_mj_hv_stores)   # the H/V count pop-ups if an admin adds those columns
+    ENGINES[_k].router.post("/hv-stores", dependencies=[dc._Full])(dc.dc_mj_hv_stores)   # the H/V count pop-ups if an admin adds those columns
 routers = [e.router for e in ENGINES.values()]

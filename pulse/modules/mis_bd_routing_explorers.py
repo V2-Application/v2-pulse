@@ -133,7 +133,7 @@ def _cid(col, kind):
 
 def _make(code, sp):
     """The grid of one sheet. Also used by mis_bd_gap_explorers.py, whose sheets give the optional keys: api, key, cfg, name, stem,
-    ready_sql (as-of + rows, when an empty sheet must still open), labels (headings that change with the month), heads, bands_css, notice (the data line under the title)."""
+    ready_sql (as-of + rows, when an empty sheet must still open), labels (headings that change with the month), heads, bands_css, dec (decimals of a number column), notice (the data line under the title)."""
     rout = code == "rout"
     src = _rout_src if rout else (lambda: sp["src"])
     cache = {"at": 0.0, "val": None}
@@ -207,7 +207,7 @@ def _make(code, sp):
             f = {"head": dict(head, bg=HEAD_BLOCK, fc=BLACK) if c in blocks else dict(head, bg=(sp.get("heads") or {}).get(c, sp["head"])),
                  "cell": {"al": "l" if c in LEFT else "c", "bg": WHITE, "fc": BLACK}}
             if k != "t":
-                f["num"] = {"dec": 0, "sep": "none"}
+                f["num"] = {"dec": (sp.get("dec") or {}).get(c, 0), "sep": "none"}
             out[_cid(c, k)] = f
         return out
 

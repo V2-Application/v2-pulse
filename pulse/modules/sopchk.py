@@ -213,14 +213,14 @@ class Pack:
             wb = Workbook()
             wb.remove(wb.active)
             for s in self.spec["sheets"]:
-                if not s.get("export"):
+                if not s.get("export") or s.get("book") is False:   # "book": false = its own Export only (EBIDTA GL-WISE)
                     continue
                 o = state.get(s["key"]) if isinstance(state.get(s["key"]), dict) else {}
                 cols, keep, rows = self._export_rows(s, s["key"], ctx, q, json.dumps(o["f"]) if o.get("f") else "", str(o.get("sort") or ""), d, lvl, h)
                 _xlsx_sheet(wb.create_sheet(), self.spec, s, cols, keep, rows, o.get("h"), o.get("w"), o.get("g"), o.get("fz"), o.get("ug"), o.get("rm"))
             out = io.BytesIO()
             wb.save(out)
-            name = "%s %s.xlsx" % (self.tag, d or self._meta(ctx.user_id)[0].get("td", ""))
+            name = "%s %s.xlsx" % (self.tag, d or _fname(self._meta(ctx.user_id)[0]))
             return Response(out.getvalue(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                             headers={"Content-Disposition": 'attachment; filename="%s"' % name.strip().replace('"', "")})
 
@@ -236,7 +236,7 @@ class Pack:
             w = csv.writer(buf)
             w.writerow([" - ".join(list(cols[i].get("groups") or []) + [cols[i]["name"].replace(chr(10), " ")]) for i in keep])
             w.writerows([["" if r[i] is None else _csv_safe(r[i]) for i in keep] for r in rows])   # 08-Dec-2026 security: CSV formula injection
-            name = "%s %s %s.csv" % (self.tag, s["sheet"], d or self._meta(ctx.user_id)[0].get("td", ""))
+            name = "%s %s %s.csv" % (self.tag, s["sheet"], d or _fname(self._meta(ctx.user_id)[0]))
             return Response(chr(0xFEFF) + buf.getvalue(), media_type="text/csv; charset=utf-8",
                             headers={"Content-Disposition": 'attachment; filename="%s"' % name.strip().replace('"', "")})
 
@@ -1093,6 +1093,11 @@ def _csv_safe(v):
             return v   # a signed number / percentage such as -1,234.5 or +12%, or a "-" / "--" placeholder
         return "'" + v
     return v
+
+
+def _fname(rep):
+    """The date / period part of an export's file name: the pack's own "fname" (EBIDTA: the period picked), else its report date."""
+    return rep.get("fname") or rep.get("td", "")
 
 
 def _xlsx_sheet(ws, spec, s, cols, keep, rows, h=None, w=None, g=None, fz=None, ug=None, rm=None):

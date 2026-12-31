@@ -124,6 +124,13 @@ MARK_TABS = "fleet_tabs"
 TAB_NAMES = {"p_main": ("V2 MASTER", "PAPER MASTER"), "p_comp": ("COMPLIANCE (VEHICLE LOG APP)", "EXPIRY TRACKER")}
 TAB_FIRST = ["p_main", "p_comp"]
 
+# Cards taken off a tab, tab id -> (marker, card ids): only the cards, their numbers stay in the tab's grids, bars and lists. The cards
+# left are 4 to a row, the last row's widened to fill it. Each tab once (its marker).
+# 30-Dec-2026 (V64150): "in the expiry tab hide the DRIVER LICENSE card"; "in paper master tab hide PHYSICAL PAPER ISSUE, TOOLS NOT
+# FILLED card" (the other vehicle tabs keep theirs).
+HIDE_CARDS = {"p_comp": ("fleet_no_dl_card", ("p_comp_k5",)),
+              "p_main": ("fleet_no_phys_tool_cards", ("p_main_k5", "p_main_k6"))}
+
 DESCRIPTION = ("Fleet vehicle papers. Online paper dates from the Vehicle Log app (transport.v2retail.net), pulled into Snowflake "
                "02:30 and 12:00 IST, daily copy 07:30 IST; rent, avg km, physical papers, tools and NP AUTH from the SCM Excel "
                "V2 MASTER. EXPIRY TRACKER tab = the app's Compliance screen (active vehicles and drivers): EXPIRED, URGENT 0-15 days, "
@@ -259,6 +266,33 @@ def name_tabs(defn: dict) -> tuple[dict, bool]:
     return out, True
 
 
+def hide_cards(defn: dict) -> tuple[dict, bool]:
+    """HIDE_CARDS off their tabs, the cards left re-laid 4 to a row. Once per tab (its marker)."""
+    if all(defn.get(mark) for mark, _ids in HIDE_CARDS.values()):
+        return defn, False
+    out = json.loads(json.dumps(defn))
+    for p in out.get("pages") or []:
+        mark, ids = HIDE_CARDS.get(p.get("id"), (None, ()))
+        vs = p.get("visuals") or []
+        if not mark or out.get(mark) or not any(v.get("id") in ids for v in vs):
+            continue
+        top = min([v.get("y", 0) for v in vs if v.get("type") != "kpi"] or [0])
+        is_card = lambda v: v.get("type") == "kpi" and v.get("y", 0) < top   # noqa: E731
+        cards = sorted([v for v in vs if is_card(v) and v.get("id") not in ids], key=lambda v: (v.get("y", 0), v.get("x", 0)))
+        rest = [v for v in vs if not is_card(v)]
+        for n, v in enumerate(cards):
+            row = n // 4
+            w = 12 // min(4, len(cards) - row * 4)
+            v["x"], v["y"], v["w"], v["h"] = (n % 4) * w, row * 2, w, 2
+        rows = (len(cards) + 3) // 4 * 2
+        for v in rest:
+            v["y"] = v.get("y", 0) - top + rows
+        p["visuals"] = cards + rest
+    for mark, _ids in HIDE_CARDS.values():
+        out[mark] = 1
+    return out, True
+
+
 def seed(cur):
     cur.execute("select dimensions, measures, source_object from bi.dataset where code = %s for update", (DS_CODE,))
     d = cur.fetchone()
@@ -284,7 +318,8 @@ def seed(cur):
     defn, ins2 = one_ins_card(defn)
     defn, per = add_permit_cards(defn)
     defn, named = name_tabs(defn)
-    changed = changed or ins or ins2 or per or named
+    defn, hid = hide_cards(defn)
+    changed = changed or ins or ins2 or per or named or hid
     if changed:
         cur.execute("update bi.report set definition = %s, description = %s, updated_at = now() where id = %s",
                     (json.dumps(defn), DESCRIPTION, REPORT_ID))

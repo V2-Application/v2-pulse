@@ -25,10 +25,12 @@ DEPARTMENTS = [  # functional departments; codes match the Report Portal's DEPAR
     ("MERCH", "Merchandising & Planning"), ("FINANCE", "Finance & Inventory"), ("RETAIL_OPS", "Retail Operations"),
     ("CRM", "CRM & Customer"), ("MARKETING", "Marketing"), ("NSO", "NSO"), ("IT_ADMIN", "IT & Admin"),
     ("PLATFORM", "Data Platform"), ("UNASSIGNED", "Unassigned"),
+    ("RETAIL_SUPPORT", "Retail Support"),   # 30-Dec-2026: its Reports tree is custom:retailsupport (reports.DEPT_TREES)
 ]
 
 # First-time suggestion for mapping HRMS departments to functional ones; admins correct it after.
 DEPT_KEYWORDS = [
+    ("RETAIL_SUPPORT", r"RETAIL\s*-?\s*SUPPORT"),   # before RETAIL_OPS, whose RETAIL matches it too
     ("HR", r"\bHR\b|HUMAN|PAYROLL|TRAINING|RECRUIT|TALENT"),
     ("FINANCE", r"FINANCE|ACCOUNT|AUDIT|TAX|TREASURY"),
     ("SOURCING", r"SOURCING|PURCHASE|PROCUREMENT|VENDOR|BUYING|QUALITY|QC\b|DESIGN|PRODUCTION"),

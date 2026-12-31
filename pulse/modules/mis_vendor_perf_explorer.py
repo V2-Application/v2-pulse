@@ -26,6 +26,7 @@ import collections
 import time
 
 from .mis_explorer_engine import Explorer, make_reader
+from .mis_row_access import only_full as _only_full
 
 SCH = "V2RETAIL.PULSE"
 VIEW_ = f"{SCH}.V_BI_SRM_VENDOR_PERF_T"
@@ -36,6 +37,10 @@ _read, _connect = make_reader("mis-vendor-perf")
 ACH = "COALESCE(SUM(GP_PSF_ACH_WEIGHTED_SUM) / NULLIF(SUM(ROI_AREA_SQFT), 0), 0)"
 ROI = "COALESCE(SUM(ROI_EBITDA_SUM) / NULLIF(SUM(ROI_INVESTMENT_SUM), 0) * 1200, 0)"
 HHP = "COALESCE(SUM(HH_COUNT) * 100 / NULLIF(SUM(RATED_ART), 0), 0)"
+
+
+from fastapi import Depends as _DepF   # noqa: E402
+_Full = _DepF(_only_full)   # 30-Dec-2026: own SQL, cannot be limited to a person's stores / products
 
 
 def _score(ach, roi, hhp):
@@ -237,7 +242,7 @@ class SummaryReq(BaseModel):
     filters: dict = {}
 
 
-@EXP.router.post("/summary")
+@EXP.router.post("/summary", dependencies=[_Full])
 def summary(req: SummaryReq, ctx: Ctx = Depends(require("mis.view"))):
     m = EXP._ready()
     conds, params = EXP._where([], req.filters or {})

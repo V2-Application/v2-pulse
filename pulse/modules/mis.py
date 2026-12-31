@@ -75,17 +75,20 @@ ENGINE = [("report", sf_mis_report.router), ("trend", sf_mis_trend.router), ("da
           ("scm", sf_scm.router)]
 
 
+from .mis_row_access import only_full   # noqa: E402 - pages that cannot be limited to a person's stores / products
+
+
 def include(app):
     for section, r in ENGINE:
         app.include_router(r, prefix=f"{PREFIX}/{section}", tags=["mis"],
-                           dependencies=[Depends(_guard(section)), Depends(_bind_user)])
+                           dependencies=[Depends(_guard(section)), Depends(_bind_user), Depends(only_full)])
     app.include_router(router)
     from . import (mis_inv_vert_explorer, mis_plan360, mis_saved_reports, mis_st_art_explorer, mis_stmj_explorer,
                    mis_store_master, mis_var_explorer)
-    app.include_router(mis_store_master.router)
-    app.include_router(mis_plan360.router)
+    app.include_router(mis_store_master.router, dependencies=[Depends(only_full)])
+    app.include_router(mis_plan360.router, dependencies=[Depends(only_full)])
     app.include_router(mis_saved_reports.router)
-    app.include_router(mis_var_explorer.router)
+    app.include_router(mis_var_explorer.router, dependencies=[Depends(only_full)])
     app.include_router(mis_stmj_explorer.router)
     app.include_router(mis_st_art_explorer.router)
     from . import mis_tna_rtng_explorer   # T&A Routing Explorer (10-Nov-2026)
@@ -286,13 +289,13 @@ def include(app):
         logging.getLogger("pulse.mis").exception("ASN detailed report explorers not loaded")
     try:   # ASN DASHBOARD (16-Dec-2026, PO COMT > ASN, One liner): KPI cards and charts, /mis/asn-dashboard
         from . import mis_asn_dashboard
-        app.include_router(mis_asn_dashboard.router)
+        app.include_router(mis_asn_dashboard.router, dependencies=[Depends(only_full)])
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("ASN dashboard not loaded")
     try:   # ASN DAILY SUMMARY REPORT (16-Dec-2026, PO COMT > ASN): the SRM portal's ASN Daily Report, /mis/asn-summary
         from . import mis_asn_summary
-        app.include_router(mis_asn_summary.router)
+        app.include_router(mis_asn_summary.router, dependencies=[Depends(only_full)])
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("ASN daily summary report not loaded")
@@ -324,8 +327,8 @@ def include(app):
         logging.getLogger("pulse.mis").exception("Planning project tracker explorer not loaded")
     try:   # PRESENTATION SUMMARY REPORT + DASHBOARD (22-Dec-2026, PO COMT > PRESENTATION): /mis/ppt-summary, /mis/ppt-dashboard
         from . import mis_ppt_dashboard
-        app.include_router(mis_ppt_dashboard.router)
-        app.include_router(mis_ppt_dashboard.sum_router)
+        app.include_router(mis_ppt_dashboard.router, dependencies=[Depends(only_full)])
+        app.include_router(mis_ppt_dashboard.sum_router, dependencies=[Depends(only_full)])
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Presentation summary / dashboard not loaded")
@@ -336,8 +339,8 @@ def include(app):
         for r in mis_vgrt_explorers.routers():
             app.include_router(r)
         from . import mis_vgrt_dashboard
-        app.include_router(mis_vgrt_dashboard.router)
-        app.include_router(mis_vgrt_dashboard.sum_router)
+        app.include_router(mis_vgrt_dashboard.router, dependencies=[Depends(only_full)])
+        app.include_router(mis_vgrt_dashboard.sum_router, dependencies=[Depends(only_full)])
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Vendor GRT reports not loaded")
@@ -345,9 +348,9 @@ def include(app):
     # PULSE.V_SRM_APPOINTMENTS. Guarded.
     try:
         from . import mis_vmeet
-        app.include_router(mis_vmeet.router)
+        app.include_router(mis_vmeet.router, dependencies=[Depends(only_full)])
         from . import mis_vmeet_detail   # VENDOR MEETING DETAILED REPORT (SRM meeting reports)
-        app.include_router(mis_vmeet_detail.router)
+        app.include_router(mis_vmeet_detail.router, dependencies=[Depends(only_full)])
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Vendor meeting report not loaded")
@@ -361,15 +364,15 @@ def include(app):
         logging.getLogger("pulse.mis").exception("PP sample detailed report explorers not loaded")
     try:
         from . import mis_pp_dashboard, mis_pp_summary
-        app.include_router(mis_pp_dashboard.router)
-        app.include_router(mis_pp_summary.router)
+        app.include_router(mis_pp_dashboard.router, dependencies=[Depends(only_full)])
+        app.include_router(mis_pp_summary.router, dependencies=[Depends(only_full)])
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("PP sample dashboard / summary not loaded")
     # SAMPLING PRODUCTIVITY (24-Dec-2026; PO COMT > PP): one liner + detail explorer over PULSE.V_SRM_SAMPLING_* (SRM push). Guarded.
     try:
         from . import mis_sampling, mis_sampling_explorers
-        app.include_router(mis_sampling.router)
+        app.include_router(mis_sampling.router, dependencies=[Depends(only_full)])
         for r in mis_sampling_explorers.routers():
             app.include_router(r)
     except Exception:  # noqa: BLE001
@@ -419,13 +422,16 @@ def include(app):
     try:
         from . import mis_preset_library
         app.include_router(mis_preset_library.router)
+        from . import mis_row_access
+        app.include_router(mis_row_access.router)   # which rows (stores, products) a person sees
+        app.include_router(mis_preset_library.acc.router)   # 30-Dec-2026: who may do what in it (/api/v1/mis/lib-access)
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("preset library not loaded")
     # ST-MJ Gap Dashboard (19-Nov-2026): DFS /sf-stmj-gap - /api/v1/mis/stmj-gap
     try:
         from . import mis_stmj_gap
-        app.include_router(mis_stmj_gap.router)
+        app.include_router(mis_stmj_gap.router, dependencies=[Depends(only_full)])
         app.include_router(mis_stmj_gap.EXPLORER.router)   # the explorer (/api/v1/mis/stmj-gap)
     except Exception:  # noqa: BLE001
         import logging
@@ -520,7 +526,7 @@ def _xlsx(buf: bytes, filename: str):
                     headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
-@router.post("/report/export-xlsx")
+@router.post("/report/export-xlsx", dependencies=[Depends(only_full)])
 def export_xlsx(body: dict, request: Request, ctx: Ctx = Depends(require(EXPORT))):
     req = _run_req(body)
     CURRENT_USER.set(ctx.emp_code)
@@ -546,7 +552,7 @@ class Book(BaseModel):
     sheets: list[BookSheet]
 
 
-@router.post("/book")
+@router.post("/book", dependencies=[Depends(only_full)])
 def book(body: Book, request: Request, ctx: Ctx = Depends(require(EXPORT))):
     """Several saved reports, one sheet each, in one workbook (DFS 'multi-report workbook')."""
     if not body.sheets or len(body.sheets) > 30:
@@ -669,7 +675,7 @@ if _UPLOADS:
     router.post("/template/{slug}")(template_upload)
 
 
-@router.post("/template-export")
+@router.post("/template-export", dependencies=[Depends(only_full)])
 def template_export(body: dict, request: Request, ctx: Ctx = Depends(require(EXPORT))):
     req = _run_req(body)
     slug = _slug(req.slug or "")
@@ -726,9 +732,24 @@ def views_delete(page: str, vid: int, ctx: Ctx = Depends(require(VIEW))):
     return {"ok": True}
 
 
+def _menu(ctx) -> bool:
+    """30-Dec-2026: does the left menu show the reports outside CENTRAL-REPORTS (their endpoints check for themselves)?"""
+    from .mis_lib_access import menu
+    try:
+        return menu(ctx)
+    except HTTPException:
+        return True
+
+
+def _lib_access(ctx) -> bool:
+    """30-Dec-2026: the CENTRAL-REPORTS Access page shows only to the people it belongs to."""
+    from .mis_lib_access import is_panel_user
+    return is_panel_user(ctx)
+
+
 @router.get("/me")
 def me(ctx: Ctx = Depends(require(VIEW))):
     """What the MIS pages may show for this user."""
     return {"emp_code": ctx.emp_code, "name": ctx.display_name,
             "can": {"export": ctx.can(EXPORT), "manage": ctx.can(MANAGE), "admin": ctx.can(ADMIN),
-                    "dumps": ctx.can("dumps.view")}}
+                    "dumps": ctx.can("dumps.view"), "lib_access": _lib_access(ctx), "menu": _menu(ctx)}}

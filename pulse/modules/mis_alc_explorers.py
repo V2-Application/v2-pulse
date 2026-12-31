@@ -22,6 +22,7 @@ import re
 import threading
 import time
 
+from . import mis_fast_copy as fast
 from .mis_explorer_engine import Explorer, make_reader
 
 SCH = "V2RETAIL.PULSE"
@@ -125,6 +126,10 @@ def collections_groups(meas):
 
 
 EXPLORERS = {code: _make(code, s) for code, s in SPEC.items()}
+# 30-Dec-2026: MR-ST-MJ-ALC-GAP-REPORT reads the fast copy of its table; the view = the table + LATEST_SESSION (the newest report date)
+_ST_MJ = "V2RETAIL.PULSE.ALC_ST_MJ_LATEST"
+fast.attach_view(EXPLORERS["alc-st-mj-latest"], _ST_MJ, "V2RETAIL.PULSE.V_RPT_ALC_ST_MJ_LATEST",
+                 "(SELECT v.*, IFF(v.REPORT_DATE = (SELECT MAX(REPORT_DATE) FROM {table}), 'Y', 'N') AS LATEST_SESSION FROM {table} v)")
 
 
 def routers():

@@ -142,3 +142,31 @@ def test_the_fast_copy_has_the_store_fields(monkeypatch):
     assert src in ex.source({}, None)
     assert fc._answer(ex, mrst.NAME, None, f"SELECT ZONE, SUM(S_MTD__SALE_V) FROM {src} GROUP BY 1", [])[1] == [("N",)]
     assert asked[-1] == "SELECT ZONE, SUM(S_MTD__SALE_V) FROM fast_t GROUP BY 1"
+
+# ── ARS session dropdown (30-Dec-2026) ──
+def _runs(monkeypatch, raw, rows):
+    def read(sql, params=None):
+        return [], rows if "GROUP BY 1 ORDER BY 1 DESC" in sql else []
+    monkeypatch.setattr(sft, "_read", read)
+    ex = sft._build(NAME, raw)
+    try:
+        ex.meta_fn(False)
+        return ex
+    finally:
+        sft.eng.REGISTRY.remove(ex)
+
+
+def test_session_dropdown_opens_on_the_newest_run(monkeypatch):
+    raw = (("SESSION_ID", "TEXT", None), ("ST_CD", "TEXT", None), ("QTY", "NUMBER", 0))
+    ex = _runs(monkeypatch, raw, [("20261228_181502_467", None, 5), ("20261229_193139_474", None, 7), ("not a run", None, 1)])
+    assert [o["label"] for o in ex.pick["options"]] == ["28-Dec-2026 \u00b7 20261229_193139_474 (latest)", "27-Dec-2026 \u00b7 20261228_181502_467"]
+    assert ex._where([], {}) == (["SESSION_ID = %s"], ["20261229_193139_474"])
+    both = {sft.SESS_KEY: ["20261228_181502_467", "20261229_193139_474"]}
+    assert ex._where([], both) == (["SESSION_ID IN (%s, %s)"], ["20261229_193139_474", "20261228_181502_467"])
+    assert ex.presets["store"] == ["ST_CD"] and "SESSION_ID" in ex.levels
+
+
+def test_session_dropdown_only_for_ars_runs(monkeypatch):
+    raw = (("SESSION_ID", "TEXT", None), ("ST_CD", "TEXT", None), ("QTY", "NUMBER", 0))
+    assert _runs(monkeypatch, raw, [("abc", None, 1)]).pick is None
+    assert _runs(monkeypatch, raw[1:], []).pick is None
