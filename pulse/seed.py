@@ -267,6 +267,16 @@ def run(cur):
         cur.execute("rollback to savepoint lpnav")
         import logging
         logging.getLogger("pulse").exception("Loss & Prevention navigation report not filed")
+    # 31-Dec-2026: FINANCE COMMANDANT NAVIGATION REPORT (finnav.py) in Finance > NAVIGATION. Own savepoint.
+    cur.execute("savepoint finnav")
+    try:
+        from .modules import finnav
+        finnav.seed(cur)
+        cur.execute("release savepoint finnav")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint finnav")
+        import logging
+        logging.getLogger("pulse").exception("Finance navigation report not filed")
     # 29-Dec-2026: MR-ST-MJ-FA-STK-REPORT (fastk.py), one liner + detailed, in Planning > FA. Own savepoint.
     cur.execute("savepoint fastk")
     try:
