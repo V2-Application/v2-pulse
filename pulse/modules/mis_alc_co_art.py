@@ -244,12 +244,13 @@ def columns(_name=NAME):
 
 
 def picked(sql, params):
-    """The sessions a query is filtered to, or None. The engine writes a filter as one AND term: TO_VARCHAR(ARS_SESSION) IN (%s, ...)."""
-    hits = list(re.finditer(r"(?:TO_VARCHAR\()?\bARS_SESSION\b\)? IN \((%s(?:, ?%s)*)\)", sql))
-    if len(hits) != 1 or re.search(r"\bOR\b|\bNOT\b", sql[max(0, hits[0].start() - 40):hits[0].end() + 4]):
+    """The sessions a query is filtered to, or None. The engine writes a filter as one AND term: TO_VARCHAR(ARS_SESSION) IN (%s, ...),
+    or ARS_SESSION = %s for one session."""
+    hits = list(re.finditer(r"(?:TO_VARCHAR\()?\bARS_SESSION\b\)? (?:IN \((%s(?:, ?%s)*)\)|= (%s))", sql))
+    if len(hits) != 1 or re.search(r"\bOR\b|\bNOT\b", sql[max(0, hits[0].start() - 40):hits[0].start()]) or re.match(r"[\s)]*OR\b", sql[hits[0].end():]):
         return None
     at = sql[:hits[0].start()].count("%s")
-    got = [str(x) for x in (params or [])[at:at + hits[0][1].count("%s")]]
+    got = [str(x) for x in (params or [])[at:at + (hits[0][1] or hits[0][2]).count("%s")]]
     return got if got and all(_SESS.match(x) for x in got) else None
 
 
@@ -266,8 +267,10 @@ def build(read, connect, _safe, prefix, cfg_table):
 
 
 def make(read, connect, prefix, cfg_table, name, cols, hx, from_sql, levels, grain, more, notes, label, block="CO-ART",
-         drill=("SEG", "DIV", "SUB_DIV", "MAJ_CAT"), search=None, wait=8):
-    """The explorer of this report, of its twin by variant article (mis_alc_co_var_art) or of a roll-up (mis_alc_rollup)."""
+         drill=("SEG", "DIV", "SUB_DIV", "MAJ_CAT"), search=None, wait=8,
+         runs=None, unpicked=None):
+    """The explorer of this report, of its twin by variant article (mis_alc_co_var_art) or of a roll-up (mis_alc_rollup).
+    runs = the query of its sessions; unpicked = the sessions read when none is picked. A report with `unpicked` is copied for its newest session only (mis_alc_st_art)."""
     lock, cache = threading.Lock(), {"at": 0.0, "val": None}
     title = name.split(".")[-1]
     groups, need = collections.OrderedDict(), {}
@@ -282,15 +285,15 @@ def make(read, connect, prefix, cfg_table, name, cols, hx, from_sql, levels, gra
             if not refresh and cache["val"] is not None and time.time() - cache["at"] < 300:
                 return cache["val"]
             from .mis_sf_table import SESS_KEY, _sess_options
-            runs = read(f"SELECT ARS_SESSION, MAX(REPORT_DATE), COUNT(*) FROM {SHEET} GROUP BY 1 ORDER BY 1 DESC")[1]
+            got = read(runs or f"SELECT ARS_SESSION, MAX(REPORT_DATE), COUNT(*) FROM {SHEET} GROUP BY 1 ORDER BY 1 DESC")[1]
             t = read("SELECT TO_VARCHAR(LAST_ALTERED) FROM V2RETAIL.INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA || '.' || TABLE_NAME IN (" + ", ".join(["%s"] * len(more)) + ")"
                      " ORDER BY LAST_ALTERED DESC", [".".join(x.split(".")[1:]) for x in more])[1]
-            opts = _sess_options(runs)
+            opts = _sess_options(got)
             ex.pick = {"key": SESS_KEY, "col": "ARS_SESSION", "label": "ARS session", "default": opts[0]["value"], "options": opts, "multi": True,
                        "follow": True, "level": "ARS_SESSION", "date": "REPORT_DATE"} if opts else None
             last = str(t[0][0]) if t else time.strftime("%Y-%m-%d")
-            ready = {"run_id": None, "as_of": max((str(r[1]) for r in runs if r[1]), default=last[:10]), "status": "OK", "started_at": None, "finished_at": last,
-                     "rows": sum(int(r[2]) for r in runs), "error": None, "build_id": "|".join(str(x[0]) for x in t)}
+            ready = {"run_id": None, "as_of": max((str(r[1]) for r in got if r[1]), default=last[:10]), "status": "OK", "started_at": None, "finished_at": last,
+                     "rows": sum(int(r[2]) for r in got), "error": None, "build_id": "|".join(str(x[0]) for x in t)}
             val = {"ready": ready, "latest": ready, "history": [ready],
                    "cat": {"groups": groups, "byId": {c["id"]: c for g in groups for c in g["cols"]}, "cols": list(levels)},
                    "notices": list(notes)}
@@ -303,13 +306,13 @@ def make(read, connect, prefix, cfg_table, name, cols, hx, from_sql, levels, gra
     def lean(sql, params=None):
         """The session(s) picked go into every part of the FROM: the run tables hold months of sessions."""
         got = picked(sql, params)
-        return read(sql.replace(ALL_SESSIONS, ", ".join(f"'{x}'" for x in got)) if got else sql, params)
+        return read(sql.replace(unpicked or ALL_SESSIONS, ", ".join(f"'{x}'" for x in got)) if got else sql, params)
 
     def wide(_src):
         """For the fast copy: every helper column worked out."""
         meta(True)
         hs = set().union(*need.values())
-        return from_sql(hs, hx), hs, set()
+        return from_sql(hs, hx, f"'{ex.pick['default']}'") if unpicked and ex.pick else from_sql(hs, hx), hs, set()
 
     ids = [c["id"] for g in groups for c in g["cols"]]
     ex = eng.Explorer(
@@ -321,5 +324,8 @@ def make(read, connect, prefix, cfg_table, name, cols, hx, from_sql, levels, gra
     ex.par_count = True
     ex.source, ex.copy_wide = fast.noted(ex, source, lambda _r, _k=None: name, need), wide
     ex.fast_spec = {"src": name, "full": name, "base": name, "cols": set(levels), "area": None, "more": more, "order": grain, "wait": wait}
+    if unpicked:
+        ex.total_keys = ("PICK_SESSION",)   # TOTAL = the session(s) picked, as SUB TOTAL without another filter: one query, not the same one twice
+        ex.fast_spec.update(picked=picked, apart=set(re.findall(r"CAST\((CAH_\w+) AS BIGINT\) \* 1000000000", " ".join(c[5] for c in cols))))
     ex.read, ex.data_from = fast.reader(ex, name, lean), fast.answered_by
     return ex

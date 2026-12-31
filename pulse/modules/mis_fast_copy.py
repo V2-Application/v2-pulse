@@ -217,7 +217,8 @@ def _current(name):
 
 VIRTUAL = {"V2RETAIL.REPORTING.ST_GRID_REPORT", "V2RETAIL.REPORTING.ST_MJ_GRID_REPORT", "V2RETAIL.REPORTING.DC_GRID_REPORT",
            "V2RETAIL.PULSE.ALC_CO_ART_REPORT", "V2RETAIL.PULSE.ALC_CO_VAR_ART_REPORT",
-           "V2RETAIL.PULSE.ALC_CO_MJ_REPORT", "V2RETAIL.PULSE.ALC_ST_ONE_REPORT"}   # reports without a table of their own: their versions are those of the tables they read
+           "V2RETAIL.PULSE.ALC_CO_MJ_REPORT", "V2RETAIL.PULSE.ALC_ST_ONE_REPORT",
+           "V2RETAIL.PULSE.ALC_ST_GEN_CLR_REPORT", "V2RETAIL.PULSE.ALC_ST_VAR_ART_REPORT"}   # reports without a table of their own: their versions are those of the tables they read
 
 
 REPORTS: dict = {}              # stored table -> [the explorers of the reports on it], see attach()
@@ -356,7 +357,7 @@ def attach_view(ex, table, view, text):
 
 WHY = {"off": "fast copy is off for this table", "none": "no copy has been made yet", "old": "the table has changed since the copy was made",
        "layout": "the copy does not hold this layout's columns yet", "plan_off": "PR/PO and plan columns are set to read from Snowflake",
-       "plan_old": "the PR/PO and plan columns in the copy are too old", "query": "the query uses something the copy cannot answer"}
+       "plan_old": "the PR/PO and plan columns in the copy are too old", "query": "the query uses something the copy cannot answer", "session": "the copy holds the newest ARS session only"}
 
 
 class Miss(Exception):
@@ -376,6 +377,9 @@ def check(ex, name, read, sql, params, wait=0):
     if not cur:
         raise Miss("none")
     info = cur["info"]
+    asked = ex.fast_spec["picked"](sql, params) if ex.fast_spec.get("picked") else None   # a copy of the newest session (mis_alc_st_art)
+    if asked and not set(asked) <= _kept((info.get("file"), "sessions"), lambda: {r[0] for r in cur["conn"].cursor().execute(f"SELECT DISTINCT ARS_SESSION FROM {T}").fetchall()}):
+        raise Miss("session")
     if not helpers <= set(info.get("wide") or ()):
         raise Miss("layout")
     plan = bool(helpers & set(info.get("plan") or ()))
@@ -541,6 +545,95 @@ def _distinct_apart(c, q, params, columns):
         sel = sel.replace(e, "NULL::HUGEINT" if v is None else f"'{v}'::HUGEINT")
     return f"{sel} FROM {T}{tail}"
 
+_AGG = re.compile(r"\b(?:SUM|MAX|MIN|COUNT|AVG|ANY_VALUE|GROUPING)\(", re.I)
+_WORD = re.compile(r"(?<![\w.\"'])[A-Za-z_]\w*(?!\w*\()")
+
+
+def _outside(q, start, words):
+    """[(place, word)] of the `words` in q from `start` on that stand outside brackets and quotes, up to the bracket that closes the part."""
+    out, i, pat = [], start, re.compile("|".join(words))
+    while i < len(q) and q[i] != ")":
+        if q[i] == "(":
+            i = _closing(q, i) + 1
+        elif q[i] == "'":
+            i = q.index("'", i + 1) + 1
+        elif m := pat.match(q, i):
+            out.append((i, m[0]))
+            i = m.end()
+        else:
+            i += 1
+    return out, i
+
+
+def _apart(q, params, columns, ids=()):
+    """(query, params) with the same answer as q, its SUM(DISTINCT ...) worked out apart. 31-Dec-2026 (ALC-ST-GEN-CLR-REPORT: 120 of them on 1.25 crore rows, by segment:
+    out of memory): figures that share columns (a maj-cat's, a range segment's ...) are added up from the list of their own different rows, which is short,
+    and joined to the other figures by the columns grouped by. ids = the columns that number what is counted: such a number decides the figures beside it, so
+    it alone is looked at, not every figure. Works for a total, a GROUP BY and GROUPING SETS ((x), ()); anything else stays as it is."""
+    at = q.find(f" FROM {T}")
+    head = [m for m in re.finditer(r"SELECT ", q[:at]) if q.count("(", m.end(), at) == q.count(")", m.end(), at)] if at > 0 else []
+    if not head:
+        return q, params
+    start = head[-1].start()
+    sel, after = q[start + 7:at], at + len(f" FROM {T}")
+    marks, end = _outside(q, after, (" GROUP BY ", " ORDER BY ", " LIMIT ", " UNION ", " HAVING ", " QUALIFY ", " JOIN ", ","))
+    group = [p for p, w in marks if w == " GROUP BY "]
+    end = min([p for p, w in marks if w in (" ORDER BY ", " LIMIT ")] + [end])
+    where = q[after:group[0] if group else end]
+    if "SUM(DISTINCT " not in sel or "?" in sel or "OVER (" in sel or {w for _p, w in marks} & {" UNION ", " HAVING ", " QUALIFY ", " JOIN "} or where and not where.startswith(" WHERE "):
+        return q, params
+    by, keys, sets = q[group[0] + 10:end] if group else "", [], False
+    if by:
+        if m := re.fullmatch(r"GROUPING SETS \(\((.+)\), \(\)\)", by):
+            keys, sets = [m[1]], True
+        else:
+            cuts = [group[0] + 10] + [p for p, w in marks if w == "," and p > group[0] and p < end] + [end]
+            keys = [q[x:y].strip(" ,") for x, y in zip(cuts, cuts[1:])]
+    plain = {k for k in keys if re.fullmatch(r"\w+", k)}
+    names_in = lambda text: {x for x in _WORD.findall(re.sub(r"'[^']*'", "''", text))} & set(columns)   # noqa: E731
+    base = set().union(*map(names_in, keys)) if keys else set()
+    if any(k.isdigit() for k in keys) or any(not names_in(k) for k in keys):
+        return q, params
+    out, i, mine, sums = "", 0, [], []      # the SELECT list with each aggregate replaced by its place below
+    while m := _AGG.search(sel, i):
+        e = sel[m.start():_closing(sel, m.end() - 1) + 1]
+        box = sums if e.startswith("SUM(DISTINCT ") else mine
+        if e not in box:
+            box.append(e)
+        out += sel[i:m.start()] + f"\x00{'x' if box is sums else 'a'}{box.index(e)}\x00"
+        i = m.start() + len(e)
+    out += sel[i:]
+    for n, k in enumerate(keys):
+        if k not in plain:
+            out = out.replace(k, f"fc_m.J{n}")
+    if names_in(re.sub(r" AS \w+", "", out)) - plain:
+        return q, params
+    packs = []      # [(columns, places in sums)]: figures without a common column apart
+    for n, e in enumerate(sums):
+        names, places = names_in(e), [n]
+        if not names:
+            return q, params
+        for other in [x for x in packs if x[0] & names]:
+            packs.remove(other)
+            names, places = names | other[0], other[1] + places
+        packs.append((names, places))
+    ks = [f"{k} AS J{n}" for n, k in enumerate(keys)] + ([f"GROUPING({keys[0]}) AS JG"] if sets else [])
+    tail = f" GROUP BY {by}" if by else ""
+    joins = [f"J{n}" for n in range(len(keys))] + (["JG"] if sets else [])
+    sql = f"(SELECT {', '.join(ks + sorted(plain) + [f'{e} AS A{n}' for n, e in enumerate(mine)] or ['1'])} FROM {T}{where}{tail}) fc_m"
+    for p, (names, places) in enumerate(packs):
+        one = names & set(ids)
+        rows = (f"SELECT {', '.join([*sorted(base | one), *(f'ANY_VALUE({x}) AS {x}' for x in sorted(names - one - base))])} FROM {T}{where} GROUP BY {', '.join(sorted(base | one))}"
+                if len(one) == 1 else f"SELECT DISTINCT {', '.join(sorted(names | base))} FROM {T}{where}")
+        sql += (f" LEFT JOIN (SELECT {', '.join(ks + [f'{sums[n]} AS X{n}' for n in places])} FROM ({rows}){tail}) fc_{p}"
+                f" ON {' AND '.join(f'fc_m.{j} IS NOT DISTINCT FROM fc_{p}.{j}' for j in joins) or 'TRUE'}")
+        for n in places:
+            out = out.replace(f"\x00x{n}\x00", f"fc_{p}.X{n}")
+    out = re.sub(r"\x00a(\d+)\x00", r"fc_m.A\1", out)
+    lead, own = q[:start].count("?"), where.count("?")
+    params = params[:lead] + params[lead:lead + own] * (1 + len(packs)) + params[lead + own:]
+    return f"{q[:start]}SELECT {out} FROM {sql}{q[end:]}", params
+
 
 def _answer(ex, name, read, sql, params):
     try:
@@ -555,6 +648,8 @@ def _answer(ex, name, read, sql, params):
     try:
         c.execute("SET late_materialization_max_rows=1000")   # find a page's 200 rows first, then read their columns
         c.execute(f"SET TimeZone='{info['tz']}'")             # times as Snowflake's session gives them
+        if ex.fast_spec.get("apart") and "SUM(DISTINCT " in q:
+            q, params = _apart(q, list(params or []), [r[0] for r in _kept((info.get("file"), "columns"), lambda: c.execute(f"DESCRIBE {T}").fetchall())], ex.fast_spec["apart"])
         got = _page(c, q, list(params or []), ex.fast_spec, info.get("file")) or _group_page(c, q, list(params or []), info.get("file"))
         if got:
             return got
