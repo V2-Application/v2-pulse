@@ -76,6 +76,9 @@ LEVELS = _lv(("TYPE", "TYPE SAP/NON-SAP", "B"), ("PRIO", "PRIORITY", "C"), ("PLE
              ("PM", "PROJ MANAGER", "U"), ("BO", "BUSINESS OWNER", "V"), ("PRJ", "PROJECT", "G"))
 
 
+VIEW_REV = "v2"   # bump when snowflake/plnprj/v_plnprj_prj.sql changes: cached grids go stale with it (v2 = S.NO numbered 1, 2, 3 ...)
+
+
 def _build():
     dims = [(cid, name) for cid, name, _b, _c in COLS]
     st = _CID["L"]
@@ -94,7 +97,7 @@ def _build():
                         f" FILE_NAME, LOADED_BY FROM {SCH}.PLNPRJ_META")
         n, asof, at, fname, by = rows[0] if rows else (0, None, None, None, None)
         ready = {"run_id": asof, "as_of": asof, "status": "OK", "started_at": at, "finished_at": at, "rows": int(n or 0),
-                 "requested_by": by, "build_id": f"{asof}:{at}:{int(n or 0)}"} if asof else None
+                 "requested_by": by, "build_id": f"{asof}:{at}:{int(n or 0)}:{VIEW_REV}"} if asof else None
         notes = [NOTE] + (["Latest upload: %s on %s by %s." % (fname, at, by)] if asof else [])
         val = {"ready": ready, "latest": ready, "history": [ready] if ready else [], "cat": catalogue() if ready else None, "notices": notes}
         cache.update(at=time.time(), val=val)

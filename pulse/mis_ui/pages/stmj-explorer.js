@@ -4533,6 +4533,7 @@
       var all = dimCols().concat(COLS.filter(function (c) { return c.l || !c.blank; })).map(function (c, i) { return { c: c, i: i }; }).sort(function (x, y) {
         var a = pos[x.c.k] !== undefined ? pos[x.c.k] : (x.c.f === "t" ? -1e6 : 1e6) + x.i, b = pos[y.c.k] !== undefined ? pos[y.c.k] : (y.c.f === "t" ? -1e6 : 1e6) + y.i;
         return a - b; }).map(function (x) { return x.c; });
+      if (P.forceHid) { var fhx = P.forceHid() || {}; all = all.filter(function (c) { return !fhx[c.k]; }); }   // 31-Dec-2026: a column the report always hides is not offered
       placeAfter(all);
       var frz = all.filter(function (c) { return st.frozen[c.k]; }); all = frz.concat(all.filter(function (c) { return !st.frozen[c.k]; }));
       all.forEach(function (c) { var g = groupOf(c.k); c._sh = g >= 0 ? String(GRPS[g].name) : (c.gb ? "Drill path (rows)" : "Other columns"); });
@@ -4577,7 +4578,8 @@
       if (everyone) ok.className = "btn";
       cancel.addEventListener("click", function () { dlg.close(); });
       function applyVis() {
-        if (!COLS.some(function (c) { return vis[c.k]; })) { M.toast("Keep at least one value column ticked.", "bad"); return -1; }
+        // 31-Dec-2026 (PROJECT TRACKER: "when i selecting s no column and apply, why this error"): P.noValues = a text-only sheet with no value column - any one column will do
+        if (P.noValues ? !all.some(function (c) { return vis[c.k]; }) : !COLS.some(function (c) { return vis[c.k]; })) { M.toast(P.noValues ? "Keep at least one column ticked." : "Keep at least one value column ticked.", "bad"); return -1; }
         var n = 0;
         all.forEach(function (c) { if (lock(c)) return; if (vis[c.k]) delete st.hid[c.k]; else { st.hid[c.k] = 1; n++; if (st.sort === c.k) st.sort = null; delete st.cf[c.k]; } });
         return n;
@@ -9109,6 +9111,7 @@
     P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
     P.navBtns = true; P.fitMax = 360; P.headLines = 3; P.clampLines = 2;
     P.alwaysDetail = true; P.dimLabels = true;
+    P.noValues = true; P.forceHid = function () { return { m_N: 1 }; };   // the sheet has no value column: the ROWS count (1 a row) stays hidden
     register("pln-prj-tracker", P);
   })();
 

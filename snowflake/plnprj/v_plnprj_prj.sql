@@ -7,7 +7,7 @@ COMMENT = 'PLANNING - PROJECT TRACKER 2026-27 (sheet PROJECTS -FINAL, latest upl
 AS
 SELECT
   ROW_NO,
-  C002 AS A_S_NO,
+  TO_VARCHAR(ROW_NUMBER() OVER (ORDER BY ROW_NO)) AS A_S_NO,   -- 31-Dec-2026 (user: "fix numbering in s no"): 1, 2, 3 ... in sheet order; the sheet's own S.NO repeats
   C003 AS B_TYPE_SAP_NON_SAP,
   C004 AS C_PRIO_RITY,
   C005 AS D_PRIORITY_LEVEL,
