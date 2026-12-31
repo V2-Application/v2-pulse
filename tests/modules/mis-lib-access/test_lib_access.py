@@ -252,3 +252,83 @@ def test_given_folder_with_all_open_keeps_the_rest(monkeypatch):
     w = world(monkeypatch)
     A._C.update(val={("USER", "V27807"): {A.ALL: {"view": True}, ("FOLDER", w.sub): {"view": True}}}, at=time.time())
     assert len(L.tree(V)["folders"]) == 3 and A.menu(V)
+
+
+# ── more owners of one report (31-Dec-2026, "Update the preset itself") ──
+def views_db(monkeypatch, saved_at="t1", **extra):
+    """Employee 1's saved presets of the report X, behind a cursor that counts rows."""
+    dbx = sqlite3.connect(":memory:", isolation_level=None)
+    dbx.create_function("PARSE_JSON", 1, lambda s: s)
+    dbx.execute("CREATE TABLE T (EMP_CODE, VIEWS, UPDATED_AT)")
+    dbx.execute("INSERT INTO T VALUES ('1', ?, 'u1')", (json.dumps({"default": "P1", "owner_name": "One", "views": [
+        {"name": n, "state": {"hid": {}}, "saved_at": saved_at, **extra} for n in ("P1", "P2", "P4")]}),))
+
+    class Cur:
+        def execute(self, q, p=None):
+            q = re.sub(r"TO_VARCHAR\((\w+)\)", r"\1", q.replace("V2RETAIL.PULSE.", "").replace(L.NOW_IST, "'u2'").replace("%s", "?"))
+            self.c = dbx.execute(q, p or ())
+            self.rowcount = self.c.rowcount
+
+        def fetchone(self):
+            return self.c.fetchone()
+    monkeypatch.setattr(L, "_connect", lambda compute=False: NS(cursor=Cur, close=lambda: None))
+    monkeypatch.setattr(L.audit, "action_now", lambda *a, **k: LOG.append(a))
+    return lambda: json.loads(dbx.execute("SELECT VIEWS FROM T").fetchone()[0])
+
+
+def put(ctx, name="P1", was="t1", owner="1", state=None):
+    return L.update_preset(L.PresetStateIn(api=X, owner=owner, name=name, state=state or {"hid": {"_d_ST_NM": 1}}, was=was), None, ctx)
+
+
+def test_several_people_may_own_one_report(monkeypatch):
+    w = world(monkeypatch)
+    now = views_db(monkeypatch)
+    assert A.editable(V, X) == set() and A.editable(OTHER, X) == set()
+    denied(lambda: put(V))                                                          # as before: nobody but its owner
+    rule("V27807", w.sub, {"preset.update": True, "view": True})
+    rule("V9", ("PRESET", w.P2), {"preset.update": True})
+    assert A.editable(V, X) == A.editable(OTHER, X) == {("1", "P2"), ("1", "P4")}   # the preset and its tab, for both
+    denied(lambda: put(V))                                                          # P1 is in another folder
+    r = put(V, "P2")
+    v = {x["name"]: x for x in now()["views"]}
+    assert v["P2"]["state"] == {"hid": {"_d_ST_NM": 1}} and v["P2"]["by"] == "V27807" and v["P2"]["saved_at"] == r["saved_at"]
+    assert v["P1"] == {"name": "P1", "state": {"hid": {}}, "saved_at": "t1"} and now()["default"] == "P1"   # the rest is untouched
+    assert LOG[-1][1] == "mis.preset.update"
+    denied(lambda: put(OTHER, "P2"), 409)                                           # V9 still has the version from before
+    assert put(OTHER, "P2", was=r["saved_at"])["ok"]
+    rule("V9", ("PRESET", w.P2), {"preset.update": True, "save.own": False})
+    rule("V9", A.ALL, {"save.own": False})
+    denied(lambda: put(OTHER, "P4"))
+
+
+def test_updating_by_role_and_never_a_preset_of_a_third_person(monkeypatch):
+    w = world(monkeypatch)
+    views_db(monkeypatch)
+    rule("MERCH", w.top, {"preset.update": True}, "ROLE")
+    assert ("1", "P1") in A.editable(V, X) and A.editable(OTHER, X) == set()
+    monkeypatch.setitem(PRE, (X, "77", "Z"), dict(PRE[(X, "1", "P1")], owner="77", name="Z"))
+    L.add_items(w.top, L.ItemsIn(items=[{"api": X, "owner": "77", "name": "Z"}]), OWNER)
+    assert ("77", "Z") not in A.editable(V, X)                                      # filing it does not open it for changes
+    assert A.why({}, "1", [], "preset.update", [A.ALL], owner=True)[0] is False
+
+
+def test_an_old_page_of_the_owner_does_not_undo_another_owner(monkeypatch):
+    from pulse.modules import mis_explorer_engine as E, mis_stmj_explorer   # noqa: F401
+    ex = next(e for e in E.REGISTRY if e.prefix == X)
+    save = next(r.endpoint for r in ex.router.routes if r.path.endswith("/my-views") and "PUT" in r.methods)
+    world(monkeypatch)
+    old = [{"name": "P1", "state": {"new": 1}, "saved_at": "t2", "by": "V27807", "by_name": "V"}, {"name": "P2", "state": {}, "saved_at": "t1"}]
+    wrote = []
+    monkeypatch.setattr(ex, "read", lambda q, p=None: ([], [[json.dumps({"views": old})]] if "= %s" in q else []))
+    monkeypatch.setattr(ex, "connect", lambda compute=False: NS(cursor=lambda: NS(execute=lambda q, p=None: wrote.append(p)), close=lambda: None))
+
+    def go(*views):
+        return save(E.ViewsReq(views=list(views)), OWNER)["views"]
+    p2 = {"name": "P2", "state": {"x": 1}, "saved_at": "t9", "was": "t0"}
+    denied(lambda: go({"name": "P1", "state": {}, "saved_at": "t1"}, p2), 409)                      # opened before, saves P2
+    denied(lambda: go({"name": "P1", "state": {}, "saved_at": "t9", "was": "t1"}), 409)             # opened before, saves P1
+    denied(lambda: go({"name": "PX", "was_name": "P1", "state": {}, "saved_at": "t1"}), 409)        # renames it
+    assert not wrote
+    a, b = go({"name": "P1", "state": {"new": 1}, "saved_at": "t2"}, p2)
+    assert a["by"] == "V27807" and b == {"name": "P2", "state": {"x": 1}, "saved_at": "t9"}         # no guard on what only they changed
+    assert "by" not in go({"name": "P1", "state": {"z": 1}, "saved_at": "t9", "was": "t2"})[0]

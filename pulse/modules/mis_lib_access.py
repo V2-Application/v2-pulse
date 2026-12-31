@@ -41,7 +41,7 @@ ONLY = ("ONLY", "")                      # "decided by": given some places only,
 FRESH_S, STALE_S = 30, 300              # rules older than 30 s are read again behind the request, older than 5 min before it
 router = APIRouter(prefix="/api/v1/mis/lib-access", tags=["mis"])
 
-# key, label, what it covers. "own" = a folder's owner has it without a rule, "all" = everyone has it without a rule
+# key, label, what it covers. "own" = a folder's owner has it without a rule, "all" = everyone has it without a rule, "rule" = only by a rule
 GROUPS = [
     ("See", [("view", "See and open", "The folder or preset is listed and opens. Denied: it is hidden.", "all"),
         ("menu", "Reports in the MIS menu", "The report pages of the menu on the left. Not set: as “See and open” of all CENTRAL-REPORTS;"
@@ -56,6 +56,8 @@ GROUPS = [
         ("preset.move", "Move preset", "To another folder where the person may add presets.", "own"),
         ("preset.remove", "Take out of folder", "The preset itself stays with whoever saved it.", "own"),
         ("preset.tabs", "Tabs and sub tabs", "Add, rename, order and remove the tabs of a preset.", "own"),
+        ("preset.update", "Update the preset itself", "One more owner of the report: Save preset changes the folder owner's preset for everyone who opens it"
+                                                      " (else it only makes a copy of their own). For presets saved by the folder's owner.", "rule"),
         ("preset.publish", "Publish to Report library", "", "all")]),
     ("Actions in the report", [
         ("act.filter", "Filter", "Filters button, slicers, column filters, Jump to.", "all"),
@@ -181,7 +183,7 @@ def why(rl: dict, emp: str, roles, key: str, chain: list, owner=False):
             return d[0], r, d[1]
     if RIGHTS[key]["base"] == "all":
         return True, "", None
-    return (True, "owner", None) if owner else (False, "", None)
+    return (True, "owner", None) if owner and RIGHTS[key]["base"] == "own" else (False, "", None)
 
 
 class Access:
@@ -340,6 +342,20 @@ def hidden(ctx, api=None) -> set:
             raw.setdefault((x, o, n), set()).add((r, o, n))
     out = out - seen - _published() if out else out
     return out.union(*(raw[k] for k in out)) if out else out
+
+
+def editable(ctx, api) -> set:
+    """MORE OWNERS OF ONE REPORT (31-Dec-2026, Nikhil: "one report owner can be multiple"): {(preset owner, name)} of other people's presets
+    of the report `api` this person may update in place ("preset.update"). Only presets saved by the owner of the folder they are filed
+    in: else whoever may add presets to a folder could file anybody's preset there and then change it."""
+    rl = rules()
+    mine = [rl.get(("USER", _emp(ctx)))] + [rl.get(("ROLE", r)) for r in getattr(ctx, "roles", None) or []]
+    if not is_panel_user(ctx) and not any(r.get("preset.update") for m in mine if m for r in m.values()):
+        return set()
+    folders, filed = _library()
+    a = Access(ctx, folders, rl)
+    return {(o, n) for x, o, n, f, i, r in filed if api in (x, r) and f in a.by and o.upper() == a.by[f]["owner"].upper() != a.emp
+            and a.may("view", f, i) and a.may("preset.update", f, i)}
 
 
 def need_publish(ctx, key):

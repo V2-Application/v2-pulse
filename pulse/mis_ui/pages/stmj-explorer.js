@@ -620,7 +620,7 @@
   function presetSaved(P, v) {
     var cur = M.store.get(P.stateKey, {}) || {}, out = { fopen: cur.fopen, tbHide: cur.tbHide, frozenInit: true };
     PRESET_KEYS.forEach(function (k) { if (v.state && v.state[k] !== undefined) out[k] = v.state[k]; });
-    out.pLay = !!(v.state && v.state.order); out.myLayout = out.pLay; out.preset = v.name; out.pkey = v.owner ? "@" + v.owner + ":" + v.name : v.name;
+    out.pLay = !!(v.state && v.state.order); out.myLayout = out.pLay; out.preset = v.name; out.pkey = v.owner ? "@" + v.owner + ":" + v.name : v.name; out.pat = v.saved_at || "";   // pat = the version opened
     out.hidOwn = !!(v.state && v.state.hid && Object.keys(v.state.hid).length);   // 17-Dec-2026: else the admin's hidden columns
     return out;
   }
@@ -653,7 +653,7 @@
       // ROWS LEVEL (Detail view): the radio picked in the Store / Product hierarchy pill ("" = COM / all products)
       gbs: saved.gbs || "", gbp: saved.gbp || "", gbt: saved.gbt || "",
       gmode: saved.gmode === "drill" && P.drill ? "drill" : saved.gmode === "group" || saved.gmode === "drill" ? "group" : "filter", dirty: false, dstack: Array.isArray(saved.dstack) ? saved.dstack : [],
-      preset: saved.preset || "", pkey: saved.pkey || "", pLay: !!saved.pLay,
+      preset: saved.preset || "", pkey: saved.pkey || "", pat: saved.pat || "", pLay: !!saved.pLay,
       // 12-Nov-2026: the viewer's own headings (a column dragged into / out of a heading; null = the admin's) and the
       // columns the viewer removed from the grid (x on the heading, Icons On)
       calcs: Array.isArray(saved.calcs) ? saved.calcs : null,   // own calculated / blank columns (12-Nov-2026)
@@ -737,7 +737,7 @@
     function persist() { if (!st.hidOwn && typeof LAY !== "undefined" && JSON.stringify(Object.keys(st.hid).sort()) !== JSON.stringify(Object.keys(baseHid()).sort())) st.hidOwn = true;   // the viewer changed the admin's choice
       if (st.ptabs[st.ptab]) st.ptabs[st.ptab].lv = st.levels.slice();   // the path on screen is the tab's path
       M.store.set(P.stateKey, { pick: pickKept(), levels: st.levels, unit: st.unit, qunit: st.qunit, tunit: st.tunit, tfmt: st.tfmt, heat: st.heat, filters: st.filters, sort: st.sort, desc: st.desc,
-      order: st.order, widths: st.widths, frozen: st.frozen, frozenR: st.frozenR, names: st.names, tpl: st.tpl, pkey: st.pkey, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
+      order: st.order, widths: st.widths, frozen: st.frozen, frozenR: st.frozenR, names: st.names, tpl: st.tpl, pkey: st.pkey, pat: st.pat, cf: st.cf, mw: st.mw, fm: st.fm, view: st.view, frozenInit: true, icons: st.icons, myLayout: st.myLayout, tsel: st.tsel, psel: st.psel, fopen: st.fopen, tbHide: st.tbHide, ocl: st.ocl, gbs: st.gbs, gbp: st.gbp, gbt: st.gbt, gmode: st.gmode, preset: st.preset, pLay: st.pLay, dstack: st.dstack,
       dgk: st.dgk, focus: st.focus, topen: openList(), fmt: st.fmt, outline: st.pLay && OUT ? OUT : undefined, tdown: st.tdown, mA: st.mA, mB: st.mB, pmx: st.pmx, rowh: st.rowh, period: st.period, pcols: st.pcols, groups: st.groups, hid: st.hid, hidOwn: st.hidOwn, calcs: st.calcs, picks: pickKept() === null ? null : st.picks, tmon: st.tmon, ldOn: st.ldOn, ptabs: st.ptabs, ptab: st.ptab, foldF: P.foldFirst ? 1 : undefined });
       drawSummary(); }
 
@@ -793,7 +793,16 @@
       ARTICLE_NUMBER: "ART", ARTICLE_DESC: "ART-DESC", NEW_COLOR_DESC: "NEW-CLR", NEW_SIZE_DESC: "NEW-SZ", COLOR: "CLR", SIZE_1: "SZ", SAP_COLOR: "CLR", SAP_SIZE: "SZ", COLOR_CODE: "CLR-CD", NEW_COLOR_CODE: "NEW-CLR-CD", MERGE_VENDOR_NAME: "VENDOR",
       MERGE_VENDOR_CODE: "VND-CD", ART_STATUS: "ART-ST", RDC_CD: "RDC", RDC_NM: "RDC-NM", ZONE_RETAIL: "ZONE-R", MC_CODE: "MC", MC_DESC: "MC-DESC",
       M_FAB_MAIN_MVGR_1: "FAB-1", M_FAB_MAIN_MVGR_2: "FAB-2", SLOC_DESC: "SLOC-NM", GRID_VAL: "GRID", LEG: "SRC-NM" };
-    function dimShort(k) { return DIM_S[k] || dash(String(k).replace(/^M_/, "")); }
+    // 31-Dec-2026 (V65022: "remove the alphabets you added in the column headings from the Excel reference"): P.dimLabels = a store /
+    // product column is headed by its own label from /meta (PLANNING PROJECT TRACKER: "PROJECT NAME", not "G-PROJECT NAME" from its id)
+    var DIM_L = null;
+    function dimShort(k) {
+      if (P.dimLabels) {
+        if (!DIM_L) { DIM_L = {}; (meta.dims || []).forEach(function (d) { if (d.l) DIM_L[d.k] = d.l; }); }
+        if (DIM_L[k]) return DIM_L[k];
+      }
+      return DIM_S[k] || dash(String(k).replace(/^M_/, ""));
+    }
     // LINKED COLUMNS (23-Nov-2026): columns of OTHER explorers offered here. /meta appends their groups after the report's
     // own, each with src {key, name} and the group name "↗ <Source name> · <family>"; their ids start K__<SRCKEY>__.
     // meta.links: [{src, name, as_of, status}] - how fresh each source is. The ids behave like any other column id; only
@@ -1338,7 +1347,120 @@
     var refBtn = el("button", { type: "button", "class": "btn", title: "Read the latest summary again" }, [M.icon("refresh", 15), "Refresh"]);
     var rebuildBtn = meta.can.rebuild && !P.readOnly ? el("button", { type: "button", "class": "btn", title: P.rebuildTitle }, [M.icon("gear", 15), "Rebuild"]) : null;
     var exportBtn = meta.can.export ? el("button", { type: "button", "class": "btn" }, [M.icon("down", 15), "Excel"]) : null;
-    M.setHeader({ actions: [refBtn, rebuildBtn, exportBtn] });
+    // P.upload (opt-in, 31-Dec-2026, PLANNING PROJECT TRACKER: "an excel uploader, the excel uploads daily and it will update the
+    // data"): Upload workbook for MIS admins (meta.can.upload) - POST <api>/upload?check=1 says what would load, the user confirms,
+    // POST check=0 loads it, then the grid reads the new upload
+    var uplBtn = P.upload && meta.can.upload && !P.readOnly ? el("button", { type: "button", "class": "btn", title: "Upload the day's workbook (MIS admin)" }, [M.icon("upload", 15), "Upload workbook"]) : null;
+    M.setHeader({ actions: [refBtn, uplBtn, rebuildBtn, exportBtn] });
+    if (uplBtn) {
+      // 31-Dec-2026 (user: "when I upload it should show uploading status, and if wrong excel then it should display a warning
+      // or alert"): one dialog walks the upload - pick / drop the file -> Uploading n% (bar) -> Checking the workbook -> what it
+      // loads (confirm) -> Loading -> Loaded. A wrong file (not .xlsb / .xlsx, over 60 MB, another workbook, changed headings,
+      // no rows) stops with a red warning saying why; nothing is loaded. A file name unlike the workbook's is only a yellow note.
+      uplBtn.addEventListener("click", function () { uplDialog(); });
+    }
+    function uplDialog() {
+      var U = P.upload, acc = (U.accept || ".xlsb,.xlsx").split(","), busy = false, file = null, xhr = null;
+      var fin = el("input", { type: "file", accept: acc.join(","), hidden: "" });
+      var pick = el("button", { type: "button", "class": "btn primary" }, [M.icon("upload", 15), "Choose file"]);
+      var drop = el("div", { style: "border:2px dashed var(--line);border-radius:12px;padding:22px 14px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center" }, [
+        el("div", { style: "font-weight:600", text: "Drop the " + (U.book || "workbook") + " here" }),
+        el("div", { "class": "muted", style: "font-size:12.5px", text: "or" }), pick,
+        el("div", { "class": "muted", style: "font-size:12px", text: acc.join(" / ") + " · up to 60 MB · sheet " + (U.sheet || "") })]);
+      var stat = el("div", { style: "display:none;flex-direction:column;gap:8px" });
+      var msg = el("div", { style: "display:none;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.45;white-space:pre-wrap" });
+      var cancel = el("button", { type: "button", "class": "btn", text: "Cancel" });
+      var load = el("button", { type: "button", "class": "btn primary", text: "Load", style: "display:none" });
+      var again = el("button", { type: "button", "class": "btn", text: "Choose another file", style: "display:none" });
+      var done = false;
+      var m = M.modal("Upload workbook", [fin, drop, stat, msg], [again, cancel, load], { onClose: function () {
+        if (xhr && busy) xhr.abort();
+        fin.remove();
+        if (done) M.get(API + "/meta?refresh=1").then(function () { M.go(location.pathname + location.search, true); }, function () { M.go(location.pathname + location.search, true); });
+      } });
+      function note(kind, text) {
+        var c = { bad: ["#FDECEC", "#B42318", "#F5C2C0"], warn: ["#FFF6E0", "#8A5A00", "#F2D48A"], ok: ["#E9F7EF", "#106B3A", "#B7E1C6"] }[kind];
+        msg.style.display = text ? "block" : "none"; msg.textContent = text || "";
+        if (c) { msg.style.background = c[0]; msg.style.color = c[1]; msg.style.border = "1px solid " + c[2]; }
+      }
+      function steps(label, pct, sub) {   // pct: a number = the bar at that %, null = a moving (unknown length) bar
+        stat.style.display = "flex";
+        var bar = el("div", { style: "height:8px;border-radius:6px;background:var(--line-2,#e6e9ef);overflow:hidden;position:relative" }, [
+          el("div", { "class": pct == null ? "upl-run" : "", style: "height:100%;border-radius:6px;background:var(--accent,#2563eb);transition:width .2s;width:" + (pct == null ? "35%" : pct + "%") })]);
+        M.clear(stat).appendChild(el("div", { style: "display:flex;gap:8px;align-items:center;font-size:13px" }, [
+          el("span", { "class": "spin" }), el("b", { text: label }), el("span", { "class": "spacer" }), el("span", { "class": "muted", text: pct == null ? "" : pct + "%" })]));
+        stat.appendChild(bar);
+        if (sub) stat.appendChild(el("div", { "class": "muted", style: "font-size:12px", text: sub }));
+        if (!document.getElementById("upl-css")) document.head.appendChild(el("style", { id: "upl-css", text: "@keyframes uplrun{0%{margin-left:-35%}100%{margin-left:100%}}.upl-run{animation:uplrun 1.1s linear infinite}" }));
+      }
+      function idle() { busy = false; stat.style.display = "none"; drop.style.display = "flex"; load.style.display = "none"; again.style.display = "none"; cancel.textContent = "Cancel"; }
+      function fail(text) {
+        busy = false; stat.style.display = "none"; drop.style.display = "none"; load.style.display = "none";
+        again.style.display = ""; cancel.textContent = "Close";
+        note("bad", "⚠ " + text);
+      }
+      function send(check) {   // XHR, not fetch: the upload's progress feeds the bar
+        return new Promise(function (res, rej) {
+          var fd = new FormData(); fd.append("file", file);
+          xhr = new XMLHttpRequest(); xhr.open("POST", API + "/upload?check=" + (check ? 1 : 0));
+          xhr.setRequestHeader("X-CSRF-Token", M.csrf()); xhr.setRequestHeader("Accept", "application/json");
+          var what = check ? "Uploading " + file.name : "Sending " + file.name;
+          xhr.upload.onprogress = function (e) {
+            if (!e.lengthComputable) return;
+            var p = Math.min(100, Math.round(e.loaded * 100 / e.total));
+            if (p < 100) steps(what, p, M.fmt(e.loaded / 1048576, "dec") + " of " + M.fmt(e.total / 1048576, "dec") + " MB");
+            else steps(check ? "Checking the workbook…" : "Loading into the report…", null,
+                       check ? "Reading sheet " + (U.sheet || "") + " and comparing its headings with the report" : "Replacing the data everyone sees");
+          };
+          xhr.onload = function () {
+            var d = null; try { d = JSON.parse(xhr.responseText || "null"); } catch (e) { d = null; }
+            if (xhr.status >= 200 && xhr.status < 300) return res(d);
+            if (xhr.status === 401) { setTimeout(M.toLogin, 0); return rej(new Error("Your V2Pulse session has ended - sign in again and retry.")); }
+            var t = d && (typeof d.detail === "string" ? d.detail : Array.isArray(d.detail) ? d.detail.map(function (x) { return x.msg; }).join("; ") : d.error);
+            rej(new Error(t || (xhr.status === 403 ? "Only MIS admins can upload this workbook." : "The upload failed (error " + xhr.status + ").")));
+          };
+          xhr.onerror = function () { rej(new Error("The upload did not reach V2Pulse - check the network and try again.")); };
+          xhr.onabort = function () { rej(new Error("Upload cancelled.")); };
+          steps(what, 0); xhr.send(fd);
+        });
+      }
+      function take(f) {
+        if (!f || busy) return;
+        file = f; note(null); drop.style.display = "none"; again.style.display = "none";
+        var ext = (/\.[^.]+$/.exec(f.name) || [""])[0].toLowerCase();
+        if (acc.indexOf(ext) < 0) return fail("\"" + f.name + "\" is not an Excel workbook. Upload the " + (U.book || "workbook") + " as " + acc.join(" or ") + ".");
+        if (f.size > 60 * 1048576) return fail("\"" + f.name + "\" is " + M.fmt(f.size / 1048576, "dec") + " MB - the limit is 60 MB.");
+        if (f.size === 0) return fail("\"" + f.name + "\" is empty.");
+        var looks = !U.nameHint || U.nameHint.test(f.name);
+        busy = true; cancel.textContent = "Cancel";
+        send(true).then(function (c) {
+          busy = false; stat.style.display = "none";
+          var n = Object.keys(c.rows || {}).reduce(function (a, k) { return a + Number(c.rows[k] || 0); }, 0);
+          var d = String(c.as_of || "").split("-").reverse().join("-");
+          note(looks ? "ok" : "warn", (looks ? "✔ " : "⚠ The file name does not look like the " + (U.book || "workbook") + " - its sheet and headings match, so it can load.\n") +
+            "\"" + c.file + "\" is the right workbook: " + M.fmt(n, "int") + " " + (U.what || "row") + " rows found.\n" +
+            "Loading makes it the " + (U.what || "report") + " of " + d + (c.exists ? " - the upload already made on " + d + " is REPLACED." : ".") +
+            " Everyone sees it at once.");
+          load.style.display = ""; again.style.display = "";
+        }, function (e) { if (m.el.isConnected) fail(e.message); });
+      }
+      pick.addEventListener("click", function () { fin.value = ""; fin.click(); });
+      again.addEventListener("click", function () { if (busy) return; idle(); note(null); fin.value = ""; fin.click(); });
+      fin.addEventListener("change", function () { take(fin.files && fin.files[0]); });
+      drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.style.borderColor = "var(--accent,#2563eb)"; });
+      drop.addEventListener("dragleave", function () { drop.style.borderColor = ""; });
+      drop.addEventListener("drop", function (e) { e.preventDefault(); drop.style.borderColor = ""; take(e.dataTransfer.files && e.dataTransfer.files[0]); });
+      cancel.addEventListener("click", function () { m.close(); });
+      load.addEventListener("click", function () {
+        if (busy) return;
+        busy = true; load.style.display = "none"; again.style.display = "none"; note(null);
+        send(false).then(function (r) {
+          busy = false; done = true; stat.style.display = "none"; cancel.textContent = "Close";
+          note("ok", "✔ " + (r && r.message || "Loaded.") + "\nThe grid shows it when this box closes.");
+          M.toast(r && r.message || "Loaded.", "ok");
+        }, function (e) { if (m.el.isConnected) fail(e.message + (/cancel/i.test(e.message) ? "" : "\nNothing was loaded.")); });
+      });
+    }
     refBtn.addEventListener("click", function () {
       M.action(refBtn, "Reading…", function () { return M.get(API + "/meta?refresh=1").then(function () { M.go(location.pathname + location.search, true); }); }).catch(function () { /* toasted */ });
     });
@@ -2620,7 +2742,7 @@
             function done() {
               var n = inp.value.replace(/\s+/g, " ").trim(); if (!n || n === v.name) { draw(); return; }
               if (MV.views.some(function (x) { return x.name === n; })) { M.toast("There is already a preset called “" + n + "”.", "bad"); return; }
-              var old = v.name, views = MV.views.map(function (x) { return x.name === old ? Object.assign({}, x, { name: n }) : x.parent === old ? Object.assign({}, x, { parent: n }) : x; });
+              var old = v.name, views = MV.views.map(function (x) { return x.name === old ? Object.assign({}, x, { name: n, was_name: old }) : x.parent === old ? Object.assign({}, x, { parent: n }) : x; });
               saveViews(views, MV.default === old ? n : MV.default, "Renamed to “" + n + "”.").then(function () {
                 if (st.preset === old) { st.preset = n; persist(); drawSlicers(); } draw();
                 // 24-Nov-2026: CENTRAL-REPORTS links follow the new name (a filed preset is a link by name)
@@ -2801,27 +2923,49 @@
         }).then(function () { return M.reloadEmbedTabs(API + "|" + mineId + "|" + n); })
           .catch(function (e) { M.toast("“" + n + "” is saved, but was not added as a tab: " + e.message, "bad"); });
       }
+      // MORE OWNERS (31-Dec-2026, Nikhil: "one report owner can be multiple"): a preset opened from someone else. With the right "Update the
+      // preset itself" it can be saved into (server: preset-lib PUT /preset), else Save makes a copy - said here, as nobody noticed
+      var src = /^@/.test(curKey) ? MV.shared.filter(function (v) { return "@" + v.owner + ":" + v.name === curKey; })[0] : null, srcBy = src && (src.owner_name || src.owner);
+      var toSel = src && src.edit ? el("select", { "aria-label": "Save to" }, [el("option", { value: "all", text: "The report itself - everyone who opens it" }), el("option", { value: "own", text: "A copy of my own" })]) : null;
+      var toLb = src ? el("label", { "class": "muted tiny sx-psub" }, toSel ? ["Save to: ", toSel] : ["“" + src.name + "” belongs to " + srcBy + ". Saving here makes your own copy - the folder keeps showing " + srcBy + "'s. To change it for everyone, ask for the right “Update the preset itself” (REPORT ACCESS)."]) : null;
+      function toAll() { return !!toSel && toSel.value === "all"; }
+      if (toSel) toSel.addEventListener("change", function () { label(); });
+      function saveAll() {
+        var state = snapshot();
+        M.api("PUT", PLIB + "/preset", { api: API, owner: src.owner, name: src.name, state: state, was: st.pat || "" }).then(function (r) {
+          src.state = state; src.saved_at = r.saved_at; src.by_name = (M.me && M.me.display_name) || null;
+          M.closePop(); st.pat = r.saved_at; st.pLay = true; st.fmt = state.fmt; persist(); drawSlicers();
+          M.toast("Updated “" + src.name + "” - everyone who opens it now gets this version.", "ok");
+        }, function (e) { M.toast("Not saved: " + e.message, "bad"); });
+      }
       function nm() { return inp.value.replace(/\s+/g, " ").trim(); }
-      function label() { var had = MV.views.some(function (x) { return x.name === nm(); }); sv.textContent = had ? "Update" : "Save"; subLb.style.display = curKey && !had && nm() ? "" : "none"; if (tabLb) tabLb.style.display = !had && nm() ? "" : "none"; }
+      function label() {
+        inp.disabled = toAll(); dfLb.style.display = toAll() ? "none" : "";
+        if (toAll()) { inp.value = src.name; sv.textContent = "Update for everyone"; subLb.style.display = "none"; if (tabLb) tabLb.style.display = "none"; return; }
+        var had = MV.views.some(function (x) { return x.name === nm(); }); sv.textContent = had ? "Update" : "Save"; subLb.style.display = curKey && !had && nm() ? "" : "none"; if (tabLb) tabLb.style.display = !had && nm() ? "" : "none"; }
+      var dfLb = el("label", { "class": "muted tiny" }, [cb, " open at login (default)"]);
       inp.addEventListener("input", label); label();
       function save() {
+        if (toAll()) { saveAll(); return; }
         var n = nm();
         if (!n) { M.toast("Give the preset a name.", "bad"); inp.focus(); return; }
         var item = { name: n, state: snapshot(), saved_at: new Date().toISOString().slice(0, 16).replace("T", " ") }, had = MV.views.some(function (x) { return x.name === n; });
         var was = MV.views.filter(function (x) { return x.name === n; })[0];
         if (had && was && was.parent) item.parent = was.parent;
         else if (!had && curKey && subCb.checked && curKey !== n) item.parent = curKey;
+        if (had && was) item.was = st.pkey === n || (st.preset === n && !src) ? st.pat || "" : was.saved_at || "";   // the version this update started from
         var asTab = tabSel && !had ? tabSel.value : "";
         var views = had ? MV.views.map(function (x) { return x.name === n ? item : x; }) : MV.views.concat([item]);
         var dflt = cb.checked ? n : (MV.default === n ? null : MV.default);
-        saveViews(views, dflt, (had ? "Updated “" : "Saved “") + n + "”" + (dflt === n ? " - it opens at every login." : ".")).then(function () { M.closePop(); st.preset = n; st.pkey = n; st.pLay = true; st.fmt = item.state.fmt; persist(); drawSlicers(); if (asTab) addAsTab(n, asTab); }, function () {});
+        saveViews(views, dflt, (had ? "Updated “" : "Saved “") + n + "”" + (dflt === n ? " - it opens at every login." : ".")).then(function () { M.closePop(); st.preset = n; st.pkey = n; st.pat = item.saved_at; st.pLay = true; st.fmt = item.state.fmt; persist(); drawSlicers(); if (asTab) addAsTab(n, asTab); }, function () {});
       }
       sv.addEventListener("click", save); inp.addEventListener("keydown", function (e) { if (e.key === "Enter") save(); });
       box.appendChild(el("div", { "class": "h" }, [el("b", { text: "Save preset" }), el("span", { "class": "muted tiny", text: MV.views.length + " saved · a new name saves a new preset" })]));
       box.appendChild(el("div", { "class": "sv", style: { borderTop: "0", marginTop: "2px", paddingTop: "2px" } }, [inp, sv]));
+      if (toLb) box.appendChild(toLb);
       box.appendChild(subLb);
       if (tabLb) box.appendChild(tabLb);
-      box.appendChild(el("div", { "class": "sv2" }, [el("label", { "class": "muted tiny" }, [cb, " open at login (default)"]),
+      box.appendChild(el("div", { "class": "sv2" }, [dfLb,
         el("span", { "class": "muted tiny", text: "Saves: view, slicers, Time / Parameter, column filters, Group by, sort, Lakh / Cr, column order, widths, frozen columns." })]));
       M.popover(anchor, [el("div", { "class": "pop-b" }, [box])]);
       setTimeout(function () { inp.focus(); inp.select(); }, 0);
@@ -3315,6 +3459,10 @@
       M.menu(fxTb, its);
     });
     var xlTb = exportBtn ? xlBtn("btn sm sx-xlb") : null, xlStrip = exportBtn ? xlBtn("sx-xlb") : null;
+    // 31-Dec-2026 (V65022: "where is uploader?"): inside a V2Pulse report page (?embed=1) the masthead with Upload workbook is
+    // hidden - the same upload in the toolbar, labelled, beside the Excel icon (MIS admin only, as the masthead's)
+    var uplTb = uplBtn ? el("button", { type: "button", "class": "btn sm primary sx-upltb", title: "Upload the day's workbook (MIS admin)" }, [M.icon("upload", 14), "Upload workbook"]) : null;
+    if (uplTb) uplTb.addEventListener("click", function (e) { e.stopPropagation(); uplDialog(); });
     if (xlStrip) tbShow.insertBefore(xlStrip, tbShowB);
     tbShow.insertBefore(prStrip, tbShow.firstChild);
     tbHideB.addEventListener("click", function () { st.tbHide = true; persist(); paintFbtn(); });
@@ -3338,7 +3486,7 @@
       })));
     }
     card.appendChild(el("div", { "class": "sx-tb" }, [prTb, viewSeg, search, xrBtn, fBtn, backBtn, clrAllBtn, el("span", { "class": "sp" }),
-      el("span", { "class": "lbl", text: "Icons" }), iconSeg, fitBtn, ldBtn, shrinkBtn, rhBtn, cwBtn, FX.button, colsBtn, P.totalRows ? frzBtn : null, fullBtn, fxTb, xlTb, tbHideB].filter(Boolean)));
+      el("span", { "class": "lbl", text: "Icons" }), iconSeg, fitBtn, ldBtn, shrinkBtn, rhBtn, cwBtn, FX.button, colsBtn, P.totalRows ? frzBtn : null, fullBtn, fxTb, xlTb, uplTb, tbHideB].filter(Boolean)));
     tbEl = card.lastChild; card.insertBefore(tbShow, tbEl);
     // what the denied rights leave out of the page (the functions behind them refuse too, see no())
     (function () {
@@ -8945,6 +9093,46 @@
     P.alwaysDetail = true;
     register(g.id, P);
   });
+
+  // ── PLANNING - PROJECT TRACKER 2026-27 (31-Dec-2026, V65022: the planning team's PLANNING- PROJECT TRACKER- 2026-27 workbook, sheet
+  // PROJECTS -FINAL, "in the same format like the earlier reports in planning (like in display)", with an Excel uploader). Server
+  // pulse/modules/mis_plnprj_explorer.py over PULSE.V_PLNPRJ_PRJ (the latest upload). One grid row = one row of the sheet, its own
+  // headings, colours, widths and hidden columns (M:O); the workbook's yellow spacer columns are the yellow dividers below.
+  (function () {
+    var P = Object.assign({}, SHARED, {
+      short: "PRJ TRACKER", frozen0: "_d_G_PROJECT_NAME", api: "/api/v1/mis/pln-prj-tracker",
+      title: "PLANNING - PROJECT TRACKER 2026-27", stem: "PLANNING_PROJECT_TRACKER", stateKey: "plnprj1.state", xlTitle: "PLANNING-PROJECT-TRACKER-",
+      sub: "PLANNING - PROJECT TRACKER 2026-27: sheet PROJECTS -FINAL of the planning team's workbook, as uploaded (Upload workbook, MIS admin) - the latest upload. Data: PULSE.V_PLNPRJ_PRJ.",
+      stickyHScroll: true, autoFit: true, fullGrid: true, noticeTip: true, totalRows: false, unitNote: false,
+      upload: { accept: ".xlsb,.xlsx", what: "tracker", book: "PLANNING- PROJECT TRACKER- 2026-27", sheet: "PROJECTS -FINAL", nameHint: /PROJECT\s*TRACKER/i },
+      dividerBefore: ["_d_I_MACRO_MICRO", "_d_L_PROJ_STATUS", "_d_Q_ASSIGNED_BY_DATE", "_d_X_STEP_1_DEC", "_d_AJ_STEP_2_DEC",
+        "_d_AV_STEP_3_DEC", "_d_BH_STEP_4_DEC", "_d_BT_BGT_DATE_ST"],
+      storeH: ["COMPANY", "TYPE", "PRIO", "PLEVEL", "KIND", "MACRO", "STATUS", "PRJ"], storeAttrH: [],
+      prodH: ["BY", "OWNER", "PM", "BO"], attrH: [],
+      storePill: "Project", prodPill: "People",
+      grain: "ROW", allName: "all rows", rowLabel: "rows",
+      quickF: ["TYPE", "PRIO", "PLEVEL", "KIND", "STATUS", "OWNER", "PM", "BO"],
+      qtyUnit: false, qtyIds: [], sortRe: /^$/, rebuildTitle: "", rebuildAsk: ["", ""],
+      notBuilt: "No workbook uploaded yet - a MIS admin uploads PLANNING- PROJECT TRACKER- 2026-27 with Upload workbook above.",
+      presetLabels: { store: "TYPE › PROJ STATUS › PROJECT", product: "OWNER -1 › PROJ STATUS › PROJECT" },
+      searchPh: "Jump to project, owner, manager, status…",
+      tileKeys: ["As of", "Projects", "WIP", "Done", "High priority"],
+      tiles: function (v, ready) {
+        var n = function (x) { return M.fmt(Number(x || 0), "int"); };
+        return [asOfTile(ready, "uploaded workbook"), { k: "Projects", v: n(v.T_N), s: "rows with an S.NO" },
+          { k: "WIP", v: n(v.T_WIP), s: "PROJ STATUS" }, { k: "Done", v: n(v.T_DONE), s: "PROJ STATUS" }, { k: "High priority", v: n(v.T_HIGH), s: "PRIORITY = HIGH" }];
+      },
+      init: function (st, LV) {
+        st.view = "detail"; st.gmode = "filter"; st.levels = ["TYPE", "STATUS", "PRJ"].filter(function (k) { return LV[k]; });
+        st.sort = null; st.desc = false;
+        st.qunit = "1"; st.unit = "1"; st.tfmt = { u: "", d: "", all: false }; st.heat = false;
+      }
+    });
+    P.olLeft = true; P.oclDefault = true; P.fitAlways = true; P.head2 = true; P.crosshair = true; P.filterRow = true; P.xlSame = true;
+    P.navBtns = true; P.fitMax = 360; P.headLines = 3; P.clampLines = 2;
+    P.alwaysDetail = true; P.dimLabels = true;
+    register("pln-prj-tracker", P);
+  })();
 
   // ── VENDOR GRT DETAILED REPORT (22-Dec-2026, Pinku: "there are 2 report file Vender grt dispatch pending and Vender grt dispatch Done
   // create dashboard, summary report, detailed report inside vender grt under po comt"). Server pulse/modules/mis_vgrt_explorers.py over
