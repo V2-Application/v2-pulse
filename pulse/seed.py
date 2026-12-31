@@ -257,6 +257,36 @@ def run(cur):
         cur.execute("rollback to savepoint bmnav")
         import logging
         logging.getLogger("pulse").exception("B&M navigation report not filed")
+    # 31-Dec-2026: LOSS & PREVENTION COMMANDANT NAVIGATION REPORT (lpnav.py) in Loss & Prevention > NAVIGATION. Own savepoint.
+    cur.execute("savepoint lpnav")
+    try:
+        from .modules import lpnav
+        lpnav.seed(cur)
+        cur.execute("release savepoint lpnav")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint lpnav")
+        import logging
+        logging.getLogger("pulse").exception("Loss & Prevention navigation report not filed")
+    # 31-Dec-2026: FINANCE COMMANDANT NAVIGATION REPORT (finnav.py) in Finance > NAVIGATION. Own savepoint.
+    cur.execute("savepoint finnav")
+    try:
+        from .modules import finnav
+        finnav.seed(cur)
+        cur.execute("release savepoint finnav")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint finnav")
+        import logging
+        logging.getLogger("pulse").exception("Finance navigation report not filed")
+    # 31-Dec-2026: BD / NSO / PROJECT / ADMIN COMMANDANT NAVIGATION REPORTS (deptnav.py) in each library's NAVIGATION. Own savepoint.
+    cur.execute("savepoint deptnav")
+    try:
+        from .modules import deptnav
+        deptnav.seed(cur)
+        cur.execute("release savepoint deptnav")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint deptnav")
+        import logging
+        logging.getLogger("pulse").exception("BD / NSO / Project / Admin navigation reports not filed")
     # 29-Dec-2026: MR-ST-MJ-FA-STK-REPORT (fastk.py), one liner + detailed, in Planning > FA. Own savepoint.
     cur.execute("savepoint fastk")
     try:

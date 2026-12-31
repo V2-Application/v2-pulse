@@ -318,6 +318,13 @@ def include(app):
     except Exception:  # noqa: BLE001
         import logging
         logging.getLogger("pulse.mis").exception("Planogram national model explorer not loaded")
+    try:   # PLANNING - PROJECT TRACKER 2026-27 as an Excel grid + Upload workbook (31-Dec-2026, V65022; Planning > PROJECT/TASK TRACKER)
+        from . import mis_plnprj_explorer
+        for _r in mis_plnprj_explorer.routers:
+            app.include_router(_r)
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("pulse.mis").exception("Planning project tracker explorer not loaded")
     try:   # PRESENTATION SUMMARY REPORT + DASHBOARD (22-Dec-2026, PO COMT > PRESENTATION): /mis/ppt-summary, /mis/ppt-dashboard
         from . import mis_ppt_dashboard
         app.include_router(mis_ppt_dashboard.router, dependencies=[Depends(only_full)])

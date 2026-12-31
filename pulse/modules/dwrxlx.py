@@ -36,28 +36,42 @@ EPOCH = dt.datetime(1899, 12, 30)
 
 
 # ---- reading the workbook (the cached values, never the formulas)
-def _grid(data, name):
-    """{sheet name: {excel row: {excel col: value}}}; .xlsb through pyxlsb, .xlsx through openpyxl."""
+def _grid(data, name, only=None, gap=None):
+    """{sheet name: {excel row: {excel col: value}}}; .xlsb through pyxlsb, .xlsx through openpyxl. only = the sheets to read (others
+    skipped); gap = stop a sheet after that many rows with no value (31-Dec-2026, PLANNING PROJECT TRACKER: formatting runs to row
+    1,048,386 and a hidden sheet to column XDX)."""
     out = {}
     if name.lower().endswith(".xlsb"):
         from pyxlsb import open_workbook
         with open_workbook(io.BytesIO(data)) as wb:
             for sn in wb.sheets:
-                g = out.setdefault(sn, {})
+                if only and sn not in only:
+                    continue
+                g, last = out.setdefault(sn, {}), 0
                 with wb.get_sheet(sn) as sh:
                     for row in sh.rows(sparse=True):
+                        if not row:
+                            continue
                         cells = {c.c + 1: c.v for c in row if c.v not in (None, "")}
                         if cells:
                             g[row[0].r + 1] = cells
+                            last = row[0].r + 1
+                        elif gap and row[0].r + 1 - last > gap:
+                            break
     elif name.lower().endswith((".xlsx", ".xlsm")):
         import openpyxl
         wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         for ws in wb.worksheets:
-            g = out.setdefault(ws.title, {})
+            if only and ws.title not in only:
+                continue
+            g, last = out.setdefault(ws.title, {}), 0
             for r, row in enumerate(ws.iter_rows(values_only=True), start=1):
                 cells = {c: v for c, v in enumerate(row, start=1) if v not in (None, "")}
                 if cells:
                     g[r] = cells
+                    last = r
+                elif gap and r - last > gap:
+                    break
         wb.close()
     else:
         raise HTTPException(400, "Upload the workbook as .xlsb or .xlsx.")
@@ -146,15 +160,18 @@ def _norm(t):
 def parse(data, name, spec):
     """(report date, {sheet key: [[group..., name] per column]}, {sheet key: [(ROW_NO, [C001..])]}) of an uploaded workbook, checked
     against the template layout: every sheet present, every column heading where the template has it (dates may differ)."""
-    grid = _grid(data, name)
+    grid = _grid(data, name, {s["sheet"] for s in spec["sheets"]}, spec.get("stop_gap"))
     miss = [s["sheet"] for s in spec["sheets"] if s["sheet"] not in grid]
     if miss:
-        raise HTTPException(400, "Upload rejected - this is not the DAY-WISE-RXL-TD-MTD-SALES-SUMMARY workbook: sheet(s) %s missing. "
-                                 "Nothing was loaded." % ", ".join(miss))
-    rs, rr, rc = spec["report_cell"]
-    asof = _as_date(grid[rs].get(rr, {}).get(rc))
-    if not asof:
-        raise HTTPException(400, "Upload rejected - cell A1 of %s holds no report date. Nothing was loaded." % rs)
+        raise HTTPException(400, "Upload rejected - this is not the %s workbook: sheet(s) %s missing. "
+                                 "Nothing was loaded." % (spec.get("book", "DAY-WISE-RXL-TD-MTD-SALES-SUMMARY"), ", ".join(miss)))
+    if spec.get("report_cell"):
+        rs, rr, rc = spec["report_cell"]
+        asof = _as_date(grid[rs].get(rr, {}).get(rc))
+        if not asof:
+            raise HTTPException(400, "Upload rejected - cell A1 of %s holds no report date. Nothing was loaded." % rs)
+    else:   # a workbook with no report date in it (PLANNING PROJECT TRACKER): the day it is uploaded (IST), a 2nd upload replaces it
+        asof = dt.datetime.utcnow() + dt.timedelta(hours=5, minutes=30)
     hdr, rows, bad = {}, {}, []
     for s in spec["sheets"]:
         g, cols = grid[s["sheet"]], s["columns"]
@@ -279,9 +296,10 @@ class DwrxlPack(sopchk.Pack):
 
     def _extra(self, ctx, d):
         asof = self._hdr(d, ctx.user_id)[0]
-        main = self.by_key[MAIN]
-        return {"upload": ctx.can("mis.admin"), "start": MAIN, "accept": ".xlsb,.xlsx",
-                "f0": {MAIN: {str(main["dcol"]): [asof]}} if asof else {}}
+        mk = self.spec.get("main", MAIN)
+        main = self.by_key[mk]
+        return {"upload": ctx.can("mis.admin"), "start": mk, "accept": ".xlsb,.xlsx",
+                "f0": {mk: {str(main["dcol"]): [asof]}} if asof and "dcol" in main else {}}
 
     def _routes(self):
         super()._routes()
@@ -299,7 +317,7 @@ class DwrxlPack(sopchk.Pack):
             if not check:
                 DwrxlPack._ver = time.time()
                 sopchk.Pack._MEM.clear()
-                audit.action_now(ctx, "planning.dwrxl.upload", "report", self.code,
+                audit.action_now(ctx, self.spec.get("audit", "planning.dwrxl.upload"), "report", self.code,
                                  {"file": name, "as_of": out["as_of"], "rows": out["rows"]}, req=request)
             return out
 

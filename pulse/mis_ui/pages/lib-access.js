@@ -206,7 +206,7 @@
     function effect(k, p, x) {
       var d = decide(k, p, x.k), own = d && d.at === p, from = d && d.at === "ONLY|" ? " (only the places given are seen)" : d && !own ? " (set on “" + placeName(d.at) + "”)" : "";
       if (d) return el("div", { "class": "e " + (d.ok ? "y" : "n"), text: (d.ok ? "Allowed" : "Denied") + from });
-      return el("div", { "class": "e q", text: (k.indexOf("USER|") === 0 ? "Not set for this person: their roles count, else " : "Not set: ") + (x.base === "all" ? "everyone may" : x.k === "folder.create" && p === "ALL|" ? "everyone may make a folder of their own at the top" : "only the folder's owner may") });
+      return el("div", { "class": "e q", text: (k.indexOf("USER|") === 0 ? "Not set for this person: their roles count, else " : "Not set: ") + (x.base === "all" ? "everyone may" : x.k === "folder.create" && p === "ALL|" ? "everyone may make a folder of their own at the top" : x.base === "rule" ? "only whoever is given it here may" : "only the folder's owner may") });
     }
     function rightsCol() {
       var c = el("div", { "class": "card la-col" }, el("h3", { text: "3. Rights" }));
