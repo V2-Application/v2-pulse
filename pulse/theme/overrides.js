@@ -206,6 +206,9 @@
   // 2026-12-10 (user: "make them look like mdm again", Planning > GAP REPORTS > BGT VS LYSP SALE GAP): these Planning gap folders
   // use MDM's row matrix too (one band per sub-folder, its 1_LINER / GAP REPORT side by side) - GAP REPORTS and BGT VS LYSP SALE GAP
   var PLN_BAND = false;   // set while the one top heading of a Planning gap folder is drawn
+  // 31-Dec-2026 (user: "in master folder click reports are not showing"): Retail Support > MASTER lists its department folders' masters, one band each
+  var ALL_ROWS = { "7744ab98-23c7-4f45-aa34-48354f18c5f2": 1,
+    "d7aa53dc-c621-4779-8b91-27507ff998a5": 1 };   // + DEPT STRUCTURE (user, same day: "blank why ?")
   var PLN_GAP_ROWS = { "e7094994-7430-4261-9a57-95ce2b695726": 1, "6eac7e7f-4e1f-499e-b917-6b1dc4c4073f": 1,
                        "5ae29f2d-499f-40c9-816b-f79a091edc19": 1, "1605763e-fee9-48c2-a036-755a0ffc7571": 1,   // 10-Dec-2026: + BGT VS AUTO / ACTUAL SALE GAP
                        "a4453a65-7035-43a0-9c76-c5eefda1dadb": 1 };   // 24-Dec-2026: + DISPLAY (one heading per sub-folder, see PLN_HEADS)
@@ -387,7 +390,7 @@
     // on the left for those); deeper folders still include their sub-folders. Not for the row layouts built to show
     // sub-folders side by side: MDM (custom:mdm) and Planning GAP REPORTS (PLN_GAP_ROWS).
     var fsel = q.get("folder"), frec = fsel ? data.folders.filter(function (f) { return String(f.id) === String(fsel); })[0] : null;
-    var ownOnly = !!(frec && !frec.parent_id && tree !== "custom:mdm" && !(tree === "dept:MERCH" && PLN_GAP_ROWS[String(fsel)]));
+    var ownOnly = !!(frec && !frec.parent_id && !ALL_ROWS[String(fsel)] && tree !== "custom:mdm" && !(tree === "dept:MERCH" && PLN_GAP_ROWS[String(fsel)]));
     var entries = fsel ? matrixEntries(data, fsel, ownOnly) : [];
     var crumbs = crumbParts(root) || [];
     var here = crumbs.length > 1 ? crumbs[crumbs.length - 1].text : "";   // the open folder's name, for the Gap rule
@@ -440,7 +443,7 @@
       td0.textContent = "Select a folder on the left to see its reports and gap reports.";
       hint.appendChild(td0);
       tbody.appendChild(hint);
-    } else if ((tree === "custom:mdm" || (tree === "dept:MERCH" && PLN_GAP_ROWS[String(q.get("folder"))])) && entries.some(function (e) { return e.where; })) {   /* MDM ROW MATRIX 2026-11-18 */
+    } else if ((tree === "custom:mdm" || ALL_ROWS[String(q.get("folder"))] || (tree === "dept:MERCH" && PLN_GAP_ROWS[String(q.get("folder"))])) && entries.some(function (e) { return e.where; })) {   /* MDM ROW MATRIX 2026-11-18 */
       // MDM (user 18-Nov-2026): one row per sub-folder, its four columns side by side, so each folder's one liner /
       // detailed / gap dashboard / gap report sit in one straight row (easy to trace). Folder name as a band above the row.
       var groups = [], gi = {};
@@ -3946,6 +3949,35 @@
   function schedule() { if (!queued) { queued = true; setTimeout(apply, 60); } }
   new MutationObserver(function () { if (location.pathname.indexOf("/reports/view/") === 0) schedule(); })
     .observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("popstate", schedule);
+  schedule();
+})();
+
+// Path of the Retail Support copies of masters (31-Dec-2026, V64150; /masters/view/rs-..., deploy/add_hr_master_report_copies.sql): they are filed
+// in a folder of the Reports library, which the web app labels "custom:retailsupport" and links to the Masters library, where it is empty.
+(function () {
+  "use strict";
+  var T = "custom:retailsupport", queued = false;
+  function on() { return location.pathname.indexOf("/masters/view/rs-") === 0; }
+  function mine(a) { return a && new URLSearchParams((a.getAttribute("href") || "").split("?")[1] || "").get("tree") === T; }
+  function apply() {
+    queued = false;
+    if (!on()) return;
+    var links = document.querySelectorAll('main a[href^="/masters?tree="]');
+    for (var i = 0; i < links.length; i++) {
+      var t = links[i].firstChild;
+      if (mine(links[i]) && t && t.nodeType === 3 && t.nodeValue === T) t.nodeValue = "Retail Support";
+    }
+  }
+  function schedule() { if (!queued) { queued = true; setTimeout(apply, 60); } }
+  document.addEventListener("click", function (e) {
+    var a = on() && e.target.closest ? e.target.closest('main a[href^="/masters?tree="]') : null;
+    if (!mine(a) || e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    var u = a.getAttribute("href").replace("/masters?", "/reports?");
+    if (e.ctrlKey || e.metaKey || e.shiftKey) window.open(u, "_blank", "noopener"); else location.href = u;
+  }, true);
+  new MutationObserver(function () { if (on()) schedule(); }).observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener("popstate", schedule);
   schedule();
 })();

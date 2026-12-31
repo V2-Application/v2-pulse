@@ -1,4 +1,4 @@
-CommandantGrid({
+CommandantGrid({ filterButton: true,
   id: "rsmakerchecker", api: "/api/v1/rs-maker-checker", title: "RETAIL SUPPORT", file: "RETAIL_SUPPORT", unit: "subjects", sheet: "MAKER CHECKER", tabs: [],
   search: "Search subject, name, emp code or report", denied: "You do not have access to this report.",
   cols: [["sn", "S.NO", "", "n"], ["dept", "DEPT", "", "c"], ["sub", "SUB DEPARTMENT", "", "c"], ["func", "MICRO FUNCTION", "", "c"], ["subject", "SUBJECT", "", "name"],

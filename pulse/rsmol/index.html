@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One liner · V2Pulse</title>
+<!-- Retail Support > MASTER one-liners (31-Dec-2026): pulse/modules/rs_master_oneliner.py; the look is rsmp/oneliner.css, as scmol/ -->
+<link rel="stylesheet" href="/rsmp/oneliner.css">
+<style>
+  .ol-cards { grid-template-columns:repeat(auto-fit, minmax(170px,1fr)) }
+  .ic-r { grid-template-columns:minmax(80px,230px) minmax(0,1fr) 84px }
+  button.ic-r { width:100%; border:0; background:transparent; font:inherit; font-size:13px; text-align:left; cursor:pointer }
+  button.ic-r:hover { background:#f6f8fc } button.ic-r:focus-visible, .ol-t th button:focus-visible { outline:2px solid #2453d3 }
+  .ol-t tr.go { cursor:pointer }
+  .ol-tabs { margin:0 16px 12px }
+  .ol-t th, .ol-t td { border-right:1px solid #000; border-bottom:1px solid #000; font-weight:700; color:#121826 }
+  .ol-t th:first-child, .ol-t td:first-child { border-left:1px solid #000 }
+  .ol-tw { border-top:1px solid #000; min-height:120px }
+  .ol-card { border-top-color:#000; border-right-color:#000; border-bottom-color:#000 }
+  .ic, .ol-box { border-color:#000 }
+  .ol-chip, .ol-chip select, .ol-n, .ol-show, .ol-sub, .ol-sub b, .ol-show b, .ic-r .n, .ic-r .v, .ic .ic-s, .ic h2, .ol-box h2, .ol-card .l, .ol-card .v { font-weight:700 }
+  .ol-main * { border-radius:0 !important }
+</style>
+</head>
+<body class="ol">
+<main class="ol-main">
+  <div class="ol-crumb"><a href="/reports">Reports</a><span>›</span><a href="/reports?tree=custom%3Aretailsupport">Retail Support</a><span>›</span><a href="/reports?tree=custom%3Aretailsupport&amp;folder=7744ab98-23c7-4f45-aa34-48354f18c5f2">MASTER</a><span>›</span><a id="cf" hidden></a><span id="cs" hidden>›</span><b id="cr"></b></div>
+  <div class="ol-head"><div><h1 id="h1">One liner</h1><div class="ol-sub" id="sub">Loading…</div></div>
+    <div class="ol-acts"><button type="button" class="ol-btn" id="copy">Copy link</button><button type="button" class="ol-btn" id="csv">Download</button><a class="ol-btn pri" id="det" hidden>Detailed report</a></div></div>
+  <div class="ol-bar" id="bar" style="margin-top:14px"></div>
+  <div class="ol-cards" id="cards"><div class="ol-skel"></div><div class="ol-skel"></div><div class="ol-skel"></div><div class="ol-skel"></div></div>
+  <div id="ol-charts"></div>
+  <div class="ol-box" id="list"><div class="ol-na">Loading…</div></div>
+</main>
+<script src="/rsmp/rs-filter.js"></script>
+<script src="/rs-master-oneliner-app.js"></script>
+</body>
+</html>

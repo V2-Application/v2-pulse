@@ -6,8 +6,9 @@ Opened from Reports > Retail Support > 01-PAN INDIA SUPPORT (KHUSHAL KUMAR) > Ga
 
 DATA: V2RETAIL.PULSE.V_HR_GENDER_RATIO (snowflake/hr-seat-gap/05_v_hr_gender_ratio.sql), per store:
   BGT / ACT       HRMS Seat Master (PULSE.HR_SEAT_MASTER): seats minus EXCESS / seats minus VACANT, as the Excel's COUNTIFS
-  MALE / FEMALE   active HRMS employees (BRONZE.HRMS_EMP_MASTER) at their LAST PUNCH LOCATION, as the Excel's COUNTIFS on the
-                  emp master's "Last Punch Location Code" and Sex
+  MALE / FEMALE   employees with STATUS ACTIVE in the employee master (PULSE.V_HR_EMPLOYEE_MASTER) at their employee master location
+                  (LOC_CD), punched or not. 31-Dec-2026, V64150: "pick only by active status, the punching doesn't matter" - until
+                  then the view's MALE / FEMALE, at the last punch location as the Excel. MALE + FEMALE now = ACT.
 joined to PULSE.HR_RETAIL_EXP for the store hierarchy columns (same as HR RETAIL - STORE ONE LINER). Daily (HRMS sync).
 RATIO AGAINST BGT: FEMALE% = MAX(MIN(FEMALE / BGT, 100% - MALE%), 0), MALE% = MALE / BGT; RATIO AGAINST ACT: FEMALE / ACT,
 MALE / ACT - the Excel's formulas, recomputed on each tree row's totals. Counts only, no names.
@@ -24,6 +25,7 @@ from .mis_hr_retail_explorer import hr_only  # noqa: F401  (re-exported for mis.
 SCH = "V2RETAIL.PULSE"
 T_HIER = f"{SCH}.HR_RETAIL_EXP"
 T_GENDER = f"{SCH}.V_HR_GENDER_RATIO"
+T_EMP = f"{SCH}.V_HR_EMPLOYEE_MASTER"
 
 _read, _connect = make_reader("mis-hr-gender")
 _META = {"at": 0.0, "val": None}
@@ -36,8 +38,10 @@ DIMS = [("ST_CD", "ST-CD"), ("ST_NAME", "ST-NAME"), ("STATE", "STATE"), ("STORE_
         ("ST_STATUS", "STATUS")]
 _HIER_COLS = ", ".join(f"e.{d}" for d, _l in DIMS if d != "STORE_AREA")
 SOURCE = (f"(SELECT {_HIER_COLS}, COALESCE(TRY_TO_NUMBER(TO_VARCHAR(e.STORE_AREA)), g.STORE_AREA) AS STORE_AREA, "
-          f"COALESCE(g.BGT, 0) AS GR_BGT, COALESCE(g.ACT, 0) AS GR_ACT, COALESCE(g.MALE, 0) AS GR_MALE, "
-          f"COALESCE(g.FEMALE, 0) AS GR_FEMALE FROM {T_HIER} e LEFT JOIN {T_GENDER} g ON g.ST_CD = e.ST_CD "
+          f"COALESCE(g.BGT, 0) AS GR_BGT, COALESCE(g.ACT, 0) AS GR_ACT, COALESCE(m.MALE, 0) AS GR_MALE, "
+          f"COALESCE(m.FEMALE, 0) AS GR_FEMALE FROM {T_HIER} e LEFT JOIN {T_GENDER} g ON g.ST_CD = e.ST_CD "
+          f"LEFT JOIN (SELECT UPPER(TRIM(LOC_CD)) AS ST_CD, COUNT_IF(LEFT(UPPER(TRIM(GENDER)), 1) = 'M') AS MALE, "
+          f"COUNT_IF(LEFT(UPPER(TRIM(GENDER)), 1) = 'F') AS FEMALE FROM {T_EMP} WHERE STATUS = 'ACTIVE' GROUP BY 1) m ON m.ST_CD = e.ST_CD "
           f"WHERE e.LOC_TYPE = 'STORE')")
 
 MEASURES = []
@@ -89,7 +93,7 @@ def _meta(refresh=False):
                  "rows": int(n), "requested_by": None, "build_id": f"{ref}:{int(n)}"}
     val = {"ready": ready, "latest": ready, "history": [ready] if ready else [], "cat": _catalogue() if ready else None,
            "notices": ["GENDER RATIO GAP REPORT from V2 Parivar HRMS, daily. BGT / ACT = HRMS Seat Master (seats minus excess / seats "
-                       "minus vacant); MALE / FEMALE = active employees at their last punch location (employee master). "
+                       "minus vacant); MALE / FEMALE = employees with status ACTIVE in the employee master, at their location there. "
                        "FEMALE% against BGT = MAX(MIN(FEMALE / BGT, 100% - MALE%), 0), as in the Excel."]}
     _META.update(at=time.time(), val=val)
     return val
@@ -103,7 +107,7 @@ RS_SRC = rs_hier.over(SOURCE, {"TERRITORY": "TERRITORY", "TERRITORY_NM": "TERRIT
 EXP = Explorer(
     key="hrgender", prefix="/api/v1/mis/hr-gender-ratio", name="HR Gender Ratio", read=_read, connect=_connect,
     meta=_meta, source=lambda ready: RS_SRC,
-    source_label="PULSE.V_HR_GENDER_RATIO (HRMS seat master + employee master, daily) + PULSE.HR_RETAIL_EXP (hierarchy)",
+    source_label="PULSE.V_HR_GENDER_RATIO (HRMS seat master) + PULSE.V_HR_EMPLOYEE_MASTER (status ACTIVE), daily + PULSE.HR_RETAIL_EXP (hierarchy)",
     levels=LEVELS,
     presets={"store": ["TERRITORY", "ZONE", "CLUSTER", "ST"], "product": ["STATUS", "OLD_NEW", "REGION", "STATE"]},
     cfg_table=f"{SCH}.HR_GENDER_EXP_CONFIG",   # made by the engine on an admin's first save

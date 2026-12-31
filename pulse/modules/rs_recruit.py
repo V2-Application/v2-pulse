@@ -18,7 +18,7 @@ ACCESS: HR, EXEC and PLATFORM only (candidate CTCs; app.py includes the router w
 import re
 
 from . import mis_hr_recruit_explorers as rc
-from .rs_live import LivePack, nat
+from .rs_live import LivePack, nat, ol_col, with_ol
 
 PAGE = "/retail-recruitment-tracker"
 API = "/api/v1/retail-recruitment-tracker"
@@ -118,6 +118,12 @@ SPEC = _spec()
 _SQL = {"SUMMARY": _summary_sql}
 for _k, _c in DETAIL:
     _SQL[_k] = (lambda c=_c, k=_k: _detail_sql(c, next(s for s in SPEC["sheets"] if s["key"] == k)["columns"]))
+
+
+# 31-Dec-2026: the SUMMARY-RPT columns on each pending candidate, hidden (rs_live.with_ol)
+_SQL["PENDING"] = with_ol(next(s for s in SPEC["sheets"] if s["key"] == "PENDING"), _SQL["PENDING"], [
+    (ol_col("OL_P", "PARTICULAR"), "FINAL_STATUS"), (ol_col("OL_N", "PENDING", "num"), "CANDS"),
+    (ol_col("OL_M0", "{M0}", "num", ["TO BE JOINED"]), "JOIN_M0"), (ol_col("OL_M1", "{M1}", "num", ["TO BE JOINED"]), "JOIN_M1")])
 
 
 class RecruitPack(LivePack):

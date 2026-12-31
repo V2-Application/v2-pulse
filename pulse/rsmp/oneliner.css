@@ -108,6 +108,11 @@ body.ol { margin:0; background:#f4f6f9; color:#121826; font:14px/1.45 ui-sans-se
           padding:7px 10px; border-radius:6px; box-shadow:0 6px 20px rgba(0,0,0,.25); max-width:280px }
 .ic-tip b { color:#fff } .ic-tip i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:5px }
 @media (forced-colors: active) { .ic-bar span, .ic-cols .c b, .ic-sb b, .ic-bl b, .ic-bl s { forced-color-adjust:none; border:1px solid CanvasText } }
+/* 31-Dec-2026: a chart mark, a figure or a card that opens its details (Retail Support); the chips of the Filter panel's columns */
+.ic-r[role=button], .ic-cols .c[role=button], .ic-t td[role=button], .ol-card[role=button], [role=button] .ic-bar span, [role=button] .ic-sb b, [role=button] .ic-bl b, .ic-r [data-i] { cursor:pointer }
+.ic-r[role=button]:hover { background:#f6f8fc } .ic-bar span[data-i]:hover { filter:brightness(.85) } .ic-t td[role=button]:hover { text-decoration:underline }
+.ol-card[role=button]:hover { border-color:#2453d3 } .ol [role=button]:focus-visible, .ol-btn:focus-visible { outline:2px solid #2453d3; outline-offset:1px }
+.ol-btn:disabled { opacity:.55; cursor:default } .ol-chip b { color:#121826 } .ol-xc { border:0; background:transparent; font:inherit; cursor:pointer; padding:0 4px; color:#5c6778 }
 /* 30-Dec-2026: Dashboard | Table switch of a stock report (body data-ol-tab: CO / FA STK REPORT); the same rule in rs-grid.css */
 .dt-sw { display:inline-flex; border:1px solid #dfe4ec; border-radius:8px; overflow:hidden; background:#fff; margin:14px 0 0 }
 .dt-sw a { padding:6px 18px; font-size:13px; font-weight:600; color:#3f4a5c; text-decoration:none }

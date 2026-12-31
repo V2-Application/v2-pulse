@@ -1063,6 +1063,10 @@
   // 30-Dec-2026: a KPI card's value list (rsmp/scm-master-kpi.js) sets a column's filter, as its ▾ list does; no values = filter off
   document.addEventListener("pulse:filter", function (e) {
     var x = e.detail || {};
+    if (x.all && data && data.key === cur) {   // 31-Dec-2026: the Filter panel (rsmp/rs-filter.js) sets every column at once
+      filters[cur] = {}; Object.keys(x.all).forEach(function (k) { if (data.columns[k] && x.all[k].length) filters[cur][k] = x.all[k].map(String); });
+      closePop(); offset = 0; load(); return;
+    }
     if (!data || data.key !== cur || !data.columns[x.col]) return;
     if (x.values && x.values.length) flt()[x.col] = x.values.map(String); else delete flt()[x.col];
     closePop(); offset = 0; load();

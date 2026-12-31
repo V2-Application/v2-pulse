@@ -14,6 +14,11 @@ One page /karma-review-yn, a tab per view, both only DEPT = RETAIL SUPPORT.
                      MAKER/CHECKER    BGT / ACT summed, ACH% = ACT / BGT
                      Effective Days   L7D (hidden, as in the Excel) and FILL COUNT summed, FILL RATE = FILL COUNT / L7D
                      PENDING / Task Raised / Task Completed / Delegated Task  summed
+  DETAILED         31-Dec-2026 (V64150: "add the detailed tab of this yes no data pick from karma employee wise"): every Yes/No line of the
+                   day, KARMA.YES_NO_REPORT (the Karma sync, ~04:00 IST; ACT_DATE = the report date), one grand TOTAL, no employee subtotals; an
+                   employee of the list with no line that day has one row, ACT SUBJECT = ON LEAVE / NOT FILLED. Karma sends only
+                   filled lines, so a planned task nobody filled is not here. Read with the MIS reader (as kkra.py: the portal's
+                   own role reads the PULSE schema only). A tab of the page, no library link of its own.
   Data    live from Snowflake PULSE.V_BI_KARMA_REVIEW (one row per employee per REPORT_DATE), read once per sheet and cached
           (sopchk.CACHE_SECONDS); nothing built or scheduled. The date picker lists the view's dates.
   Seed    the folder's name holds a "/" ("Y/N"), which sopchk.Pack.seed reads as a path, so this pack files its links itself (as krvw.py).
@@ -24,6 +29,8 @@ import time
 from fastapi import APIRouter, HTTPException
 
 from . import sopchk
+from .mis_explorer_engine import make_reader
+from .rs_live import _cell
 
 PAGE = "/karma-review-yn"
 API = "/api/v1/karma-review-yn"
@@ -150,6 +157,66 @@ def _sub_sql(d):
             % (base, emp, grp, tot, cs))
 
 
+# ---------------------------------------------------------------- DETAILED: every Yes/No line, employee wise
+LINES = "V2RETAIL.KARMA.YES_NO_REPORT"
+_read, _connect = make_reader("karma-review-yn")
+
+
+def _dash(x):
+    return "nullif(trim(%s), '-')" % x     # Karma writes '-' for none (a line that was not planned)
+
+
+def _qty(x):
+    return "try_to_number(%s, 18, 2)" % x
+
+
+CLIP = ["has", "", "clip"]              # one line, the full text on hover (td.xclip in pulse/krvwrs/index.html)
+_P, _A, _Q = ["PLANNED (BGT)"], ["FILLED (ACT)"], ["QTY"]
+# (column, a line's value, the grand total); v = V_BI_KARMA_REVIEW, y = the line
+_DET = [
+    (_col("E-CODE", cw=65), "E_CODE", "'TOTAL'"),
+    (_col("Emp Name", cw=190, rules=[["has", SUBT, "subt"]]), "EMP_NAME", 
+     "'GRAND%s' || count(ITEM_ID) || ' LINES)'" % SUBT),
+    (_col("DEPT", cw=95), "DEPT", "'%s'" % DEPT), (_col("SUB-DEPT-1", cw=130), "SUB_DEPT_1", "null"),
+    (_col("SUB-DEPT-2", cw=120, xhide=True), "SUB_DEPT_2", "null"), (_col("SUB-DEPT-3", cw=120, xhide=True), "SUB_DEPT_3", "null"),
+    (_col("LOC", cw=60, xhide=True), "LOC", "null"), (_col("DESG", cw=110), "DESG", "null"),
+    (_col("RPT-MANAGER", cw=140), "RPT_MANAGER", "null"),
+    (_col("DATE", cw=85, al="c"), "to_varchar(REPORT_DATE, 'DD-Mon-YYYY')", "to_varchar(max(REPORT_DATE), 'DD-Mon-YYYY')"),
+    (_col("FREQ", cw=65, al="c"), "FREQ", "null"),
+    (_col("SUBJECT", "text", _P, cw=230, sep=True, rules=[CLIP]), "BGT_SUBJECT", "null"), (_col("FROM", "text", _P, cw=55, al="c"), "BGT_ST", "null"),
+    (_col("TO", "text", _P, cw=55, al="c"), "BGT_EN", "null"), (_col("TAT", "text", _P, cw=65, al="c"), "BGT_TAT", "null"),
+    (_col("SUBJECT", "text", _A, cw=260, sep=True, rules=[["eq", "NOT FILLED", "bad"], ["eq", "ON LEAVE", "warn"], CLIP]),
+     "coalesce(ACT_SUBJECT, iff(ITEM_ID is null, iff(ON_LEAVE = 1, 'ON LEAVE', 'NOT FILLED'), null))", "null"),
+    (_col("FROM", "text", _A, cw=55, al="c"), "ACT_ST", "null"), (_col("TO", "text", _A, cw=55, al="c"), "ACT_EN", "null"),
+    (_col("TAT DIFF", "text", _A, cw=70, al="c"), "TAT_DIFF", "null"),
+    (_col("HRS", "text", _A, cw=60, al="c"), _hm("TTL_HRS"), _hm("sum(TTL_HRS)", False)),
+    (_col("BGT", "num", _Q, cw=55, sep=True), "BQ", "sum(BQ)"), (_col("ACT", "num", _Q, cw=55), "AQ", "sum(AQ)"),
+    (_col("ACH%", cw=60, al="c", groups=_Q), "ACH", "null"),
+    (_col("REMARKS", cw=340, sep=True, rules=[CLIP]), "RMK", "null"), (_col("KRA", cw=200, xhide=True), "KRA", "null"),
+    (_col("LINKED TASKS", "num", cw=65, xhide=True), "LINKED_TASKS", "sum(LINKED_TASKS)"),
+    (_col("TD CLOSED TASKS", "num", cw=70, xhide=True), "TD_CLOSED_TASKS", "sum(TD_CLOSED_TASKS)"),
+]
+_DET_COLS = [dict(c, col="C%03d" % (i + 1)) for i, (c, *_x) in enumerate(_DET)]
+
+
+def _det_sql(d):
+    """AS_OF, ROW_NO (0 = the grand TOTAL), C001..: then every employee's lines of the day by time, no employee subtotals (V64150, 31-Dec-2026) (d bound as %(asof)s)."""
+    pick = lambda k: ", ".join("%s as C%03d" % (x[k], i + 1) for i, x in enumerate(_DET))
+    base = ("select v.REPORT_DATE, v.E_CODE, v.EMP_NAME, v.DEPT, v.SUB_DEPT_1, v.SUB_DEPT_2, v.SUB_DEPT_3, v.LOC, v.DESG, v.RPT_MANAGER, v.ON_LEAVE,"
+            " y.ITEM_ID, %s as FREQ, %s as BGT_SUBJECT, %s as BGT_ST, %s as BGT_EN, %s as BGT_TAT, %s as ACT_SUBJECT, %s as ACT_ST, %s as ACT_EN, %s as TAT_DIFF,"
+            " coalesce(iff(try_to_time(y.ACT_END_TIME) >= try_to_time(y.ACT_ST_TIME), datediff('minute', try_to_time(y.ACT_ST_TIME), try_to_time(y.ACT_END_TIME)) / 60, null), y.TTL_HRS) as TTL_HRS,"   # to the minute (Karma rounds 25 min to 0.42 h)
+            " %s as BQ, %s as AQ, %s as ACH, %s as RMK, %s as KRA, y.LINKED_TASKS, y.TD_CLOSED_TASKS"
+            " from (select * from %s where REPORT_DATE = %s and %s) v"
+            " left join %s y on upper(trim(y.EMP_ID)) = upper(trim(v.E_CODE)) and y.ACT_DATE = v.REPORT_DATE"
+            % (tuple(_dash("y." + x) for x in ("FREQ", "BGT_SUBJECT", "BGT_ST_TIME", "BGT_END_TIME", "BGT_TAT", "ACT_SUBJECT", "ACT_ST_TIME", "ACT_END_TIME", "TAT_DIFF"))
+               + (_qty("y.BGT_QTY"), _qty("y.ACT_QTY"), _dash("y.ACH_PCT"), _dash("y.REMARKS"), _dash("y.KRA"), SRC, _day(d), WHERE, LINES)))
+    return ("(with b as (%s), u as ("
+            " select REPORT_DATE as AS_OF, SUB_DEPT_1 as SD, EMP_NAME as N, E_CODE as E, 1 as K, ACT_ST as T, ITEM_ID as I, %s from b"
+            " union all select max(REPORT_DATE), null, null, null, -1, null, null, %s from b)"
+            " select AS_OF, iff(K = -1, 0, row_number() over (order by iff(K = -1, 0, 1), lower(SD), N, E, K, T, I)) as ROW_NO, %s from u) kr"
+            % (base, pick(1), pick(2), ", ".join(c["col"] for c in _DET_COLS)))
+
+
 SPEC = {
     "source": "Karma app via Snowflake (PULSE.V_BI_KARMA_REVIEW, the NEW-KARMA REVIEW-RPT employee list, DEPT = RETAIL SUPPORT), live",
     "loaded_at": "",
@@ -162,13 +229,26 @@ SPEC = {
          "title": "RETAIL SUPPORT Y/N PRODUCTIVITY SUMMARY - sub-dept wise (every employee under their SUB-DEPT-1, a total row per group)",
          "link_title": "KARMA REVIEW Y/N - SUB-DEPT WISE", "table": "", "depth": 3, "store_col": None, "rows": 500, "group": "",
          "export": True, "columns": _SUB_COLS},
+        {"key": "DETAILED", "sheet": "DETAILED", "kind": "detail", "nolink": True,
+         "title": "RETAIL SUPPORT Y/N DETAILED - employee wise, every Yes/No line filled in Karma that day", "table": "", "depth": 2, "store_col": None,
+         "rows": 5000, "group": "", "export": True, "columns": _DET_COLS},
     ],
 }
-_SQL = {"DEPT": _emp_sql, "SUBDEPT": _sub_sql}
+_SQL = {"DEPT": _emp_sql, "SUBDEPT": _sub_sql, "DETAILED": _det_sql}
 
 
 class KrPack(sopchk.Pack):
     """sopchk.Pack over a live roll-up of V_BI_KARMA_REVIEW: any of its report dates can be picked."""
+
+    def _run(self, key, sql, binds, parts, max_rows, uid):
+        if LINES not in sql:
+            return super()._run(key, sql, binds, parts, max_rows, uid)
+        try:   # DETAILED: the Karma schema, cached by sopchk.Pack._data
+            names, rows = _read(sql, binds or None)
+        except Exception as e:  # noqa: BLE001
+            logging.getLogger("pulse").warning("karma-review-yn: %s", str(e)[:300])
+            raise HTTPException(502, "The Karma data could not be read from Snowflake.") from e
+        return [str(n).upper() for n in names], [[_cell(v) for v in r] for r in rows[:max_rows]]
 
     def _asof(self, d):
         d = (d or "").strip()
@@ -212,6 +292,8 @@ class KrPack(sopchk.Pack):
         if not f:
             return
         for n, s in enumerate(self.spec["sheets"]):
+            if s.get("nolink"):
+                continue
             code = "krvwrs-%s" % s["key"].lower()
             desc = ("%s of NEW-KARMA REVIEW-RPT's Employee Report for RETAIL SUPPORT: the same column blocks, headings and colours as the "
                     "Excel; %s." % (s["sheet"].title(), self.spec["source"]))

@@ -69,8 +69,9 @@ _COLS = [("ACCOUNTABLE", "ACCOUNTABLE", "text", {}, None), ("LOC.", "LOCATION", 
          ("CANDIDATE STATUS", "CAND_STATUS", "text", {}, None), ("REMARK", "DOC_REMARKS", "text", {}, None)]
 
 
-def _columns():
+def _columns(ol=()):
     cols = [_c("S.NO.")] + [_c(n, f, [g] if g else [], **kw) for n, _x, f, kw, g in _COLS]
+    cols += [_c(n, f, g, omit=True, ol=True, **kw) for n, _x, f, g, kw in ol]
     for i, c in enumerate(cols):
         c["col"] = "C%03d" % (i + 1)
     return cols
@@ -92,6 +93,22 @@ _SS = [("TOTAL", "TRUE", None), ("DONE", "RESULT = 'RECEIVED'", None), ("PENDING
 _SD = [("TD DONE", "RESULT = 'RECEIVED' AND ACT_DATE = CURRENT_DATE()"),
        ("MTD DONE", "RESULT = 'RECEIVED' AND ACT_DATE >= DATE_TRUNC('month', CURRENT_DATE())")]
 _SP = "RESULT = 'PENDING' AND DATEDIFF('day', BGT_DATE, CURRENT_DATE()) > TAT"
+
+
+# 31-Dec-2026: the SUMMARY counts every DOC stage, the GAP tab only the candidates still at it - so the one liner's chart clicks and
+# filters read this hidden sheet: every DOC stage, the GAP tab's columns + the summary's owner and counts
+_OL = ([("OWNER NAME", "COALESCE(OWNER, '(NO OWNER)')", "text", [], {})] +
+       [(n, "IFF(%s, 1, 0)" % x, "num", ["DOC STATUS"], {}) for n, x, _r in _SS] +
+       [(n, "IFF(%s, 1, 0)" % x, "num", ["DONE TD / MTD"], {}) for n, x in _SD] +
+       [("PENDING > 7 DAYS", "IFF(%s, 1, 0)" % _SP, "num", ["DOC GAP"], {}),
+        ("DONE %", "IFF(RESULT = 'RECEIVED', 1, 0)", "pct", [], {"agg": "avg"})])
+
+
+def _stage_sql():
+    base = _BASE.replace("RC_CANDIDATES c JOIN ", "RC_CANDIDATES c RIGHT JOIN ").replace(" WHERE LOWER(c.CURRENT_STAGE) = 'doc'", " WHERE s.STAGE = 'doc'")
+    sel = ", ".join("%s AS C%03d" % (x, i + 2) for i, x in enumerate([c[1] for c in _COLS] + [c[1] for c in _OL]))
+    return ("(WITH r AS (%s) SELECT ROW_NUMBER() OVER (ORDER BY BGT_DATE DESC NULLS LAST, NAME) AS ROW_NO, TO_VARCHAR(ROW_NO) AS C001, %s FROM r) ds"
+            % (_ROWS.replace(_BASE, base), sel))
 
 
 def _sum_columns():
@@ -128,10 +145,12 @@ SPEC = {
     "sheets": [
         {"key": "SUMMARY", "sheet": "SUMMARY", "kind": "one", "title": "Document Collection Tracker - Summary (owner wise)",
          "link_title": "DOCUMENT COLLECTION TRACKER", "matrix": "gap", "mkind": "detail", "table": "", "depth": 2,
-         "store_col": None, "rows": 500, "export": True, "columns": _sum_columns()},
+         "store_col": None, "rows": 500, "export": True, "drill": "STAGES", "columns": _sum_columns()},
         {"key": "GAP", "sheet": "DOC GAP REPORT", "kind": "detail", "nolink": True,
          "title": "DOC GAP Report - candidates at the DOC stage (GAP = documents PENDING or beyond 7 days)", "table": "", "depth": 2,
          "store_col": None, "rows": 5000, "export": True, "columns": _columns()},
+        {"key": "STAGES", "sheet": "DOC STAGES", "kind": "detail", "nolink": True, "hidden": True, "book": False, "title": "Every DOC stage", "table": "",
+         "depth": 2, "store_col": None, "rows": 20000, "export": True, "columns": _columns(_OL)},
     ],
 }
 
@@ -152,7 +171,7 @@ class DocPack(sopchk.Pack):
         return out
 
     def _src(self, s, d):
-        return _sum_sql() if s["key"] == "SUMMARY" else _sql()
+        return {"SUMMARY": _sum_sql, "STAGES": _stage_sql}.get(s["key"], _sql)()
 
 
 try:

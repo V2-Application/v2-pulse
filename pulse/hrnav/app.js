@@ -1,4 +1,4 @@
-CommandantGrid({
+CommandantGrid({ filterButton: true,
   id: "hrnav", api: "/api/v1/hr-navigation", title: "COMMANDANT NAVIGATION REPORT", file: "COMMANDANT_NAVIGATION_REPORT", unit: "commandments",
   search: "Search commandment, owner or report", denied: "You do not have access to this report.", sheet: "HR", tabs: [],
   cols: [["sn", "S.NO.", "", "n"], ["dept", "DEPT.", "", "c"], ["name", "COMMANDMENTS", "", "name"], ["folder", "HL", "", "f"],

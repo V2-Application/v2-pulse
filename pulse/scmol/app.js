@@ -68,6 +68,11 @@
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], BLANK = "(Blanks)", MAXBARS = 12;
   var GOOD = "#0aac23", WARN = "#fbb315", CRIT = "#dc3c3d";
 
+  // 31-Dec-2026 (V64150: Retail Support one-liners: a Filter button, and a click on a chart or a card opens its rows): the report that is in
+  // Retail Support > MASTER too. Shares rsmp/rs-filter.js; the other reports of this page keep the click that filters
+  var RSX = CODE === "scm-rdc-hub-st-master";
+  if (RSX) { var fjs = document.createElement("script"); fjs.src = "/rsmp/rs-filter.js"; document.head.appendChild(fjs); }
+
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function norm(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); }
   function up(s) { return norm(s).toUpperCase(); }
@@ -169,7 +174,8 @@
     return out;
   }
   function bar() {
-    var h = '<span class="fi" aria-hidden="true">▽</span>';
+    var nf = Object.keys(flt).length;
+    var h = RSX ? '<button type="button" class="ol-btn pri" id="flt"><span aria-hidden="true">▽</span> Filter' + (nf ? " (" + nf + ")" : "") + "</button>" : '<span class="fi" aria-hidden="true">▽</span>';
     dims().forEach(function (i) {
       var m = counts(rows(i), i), on = flt[i] !== undefined;
       var one = on && flt[i].length === 1 ? flt[i][0] : null;   // several values ticked in the table's column filter: "3 selected"
@@ -194,7 +200,29 @@
     var v = e.target.value; clearTimeout(tm);
     tm = setTimeout(function () { q = v; refresh(); var n = $("q"); n.focus(); n.setSelectionRange(v.length, v.length); }, 350);
   });
-  $("bar").addEventListener("click", function (e) { if (e.target.id === "clr") { clearTimeout(tm); flt = {}; q = ""; refresh(); } });
+  // the values of any column under the other picks, and the rows behind a bar or a card
+  function filterPanel() {
+    var hide = {}; (data.hide || []).forEach(function (i) { hide[i] = 1; });
+    RSF.panel({ cols: data.columns.map(function (c, i) { return { id: String(i), name: norm(c.name), group: (c.groups || []).filter(Boolean).join(" › "), c: c }; }).filter(function (c) { return !hide[c.id] && !c.c.xhide; }), sel: flt,
+      values: function (id, rest) {
+        var keep = flt, m; flt = rest || {}; try { m = counts(rows(+id), +id); } finally { flt = keep; }
+        var n = isNum(data.columns[id]);
+        return Promise.resolve({ values: Object.keys(m).sort(function (a, z) { return !a - !z || (n ? (num(a) || 0) - (num(z) || 0) : a.localeCompare(z, "en", { numeric: true })); }).map(function (v) { return [v, m[v]]; }) });
+      },
+      apply: function (s) { flt = s; refresh(); } });
+  }
+  function details(i, v) {
+    var rs = rows(); if (i !== undefined) rs = rs.filter(function (r) { return raw(r[i]) === v; });
+    var p = qs(), f = {}; Object.keys(flt).forEach(function (k) { f[k] = flt[k]; }); if (i !== undefined) f[i] = [v];
+    if (Object.keys(f).length) p.set("f", JSON.stringify(f));
+    RSF.details({ title: i === undefined ? "ALL ROWS" : norm(data.columns[i].name) + " · " + (v || BLANK), sub: B.getAttribute("data-name") + " · " + (Object.keys(flt).length || q ? "filtered" : "all data"), stats: [["ROWS", fmt(rs.length)]],
+      get: function (off) { return Promise.resolve({ columns: data.columns, hide: data.hide || [], rows: rs.slice(off, off + 200), total: rs.length }); },
+      filter: i === undefined ? null : function () { flt[i] = [v]; refresh(); scrollTo(0, 0); },
+      download: API + "/" + encodeURIComponent(key) + "/export?" + p, report: { href: $("det").href, text: "Open detailed report" } });
+  }
+  if (RSX) $("cards").addEventListener("click", function (e) { if (data && window.RSF && e.target.closest(".ol-card")) details(); });
+  if (RSX) $("cards").addEventListener("keydown", function (e) { if (data && window.RSF && (e.key === "Enter" || e.key === " ") && e.target.closest(".ol-card")) { e.preventDefault(); details(); } });
+  $("bar").addEventListener("click", function (e) { if (RSX && window.RSF && e.target.closest("#flt")) return filterPanel(); if (e.target.id === "clr") { clearTimeout(tm); flt = {}; q = ""; refresh(); } });
   function refresh() { shut(); shown = 50; bar(); var rs = rows(); cards(rs); charts(rs); list(rs); }
   function qs() {
     var p = new URLSearchParams(), f = {};
@@ -208,7 +236,7 @@
   function drawCards(ts) {
     $("cards").innerHTML = ts.map(function (t) {
       var c = t.c || "", k = /xbad/.test(c) ? " bad" : /xwarn/.test(c) ? " warn" : /xgood/.test(c) ? " good" : "";
-      return '<div class="ol-card' + k + '" title="' + esc(t.t || t.l) + '"><div class="l">' + esc(t.l) + '</div><div class="v' + (/dcs/.test(c) ? " dcs" : "") + '">' + esc(t.v) + "</div></div>";
+      return '<div class="ol-card' + k + '"' + (RSX ? ' role="button" tabindex="0"' : "") + ' title="' + esc(t.t || t.l) + '"><div class="l">' + esc(t.l) + '</div><div class="v' + (/dcs/.test(c) ? " dcs" : "") + '">' + esc(t.v) + "</div></div>";
     }).join("");
   }
   function cards(rs) {
@@ -289,6 +317,7 @@
   $("ol-charts").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-i]"); if (!b) return;
     var i = b.getAttribute("data-i"), v = b.getAttribute("data-v");
+    if (RSX && window.RSF) return details(+i, v);
     if (flt[i] && flt[i].length === 1 && flt[i][0] === v) delete flt[i]; else flt[i] = [v];
     refresh();
   });

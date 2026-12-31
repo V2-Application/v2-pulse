@@ -2,6 +2,11 @@
    shared /sop-checklist/app.js draws a table it sends "pulse:rendered"; every text cell is then held to 2 lines ("..." after), with
    the whole text on hover, and a click on a cut cell opens it in a box with Copy. Only the pages in pulse/rsmp load this file. */
 (function () {
+  // 31-Dec-2026: the Filter button of the Retail Support pages (rsmp/rs-filter.js)
+  if (/custom:retailsupport/.test(document.body.getAttribute("data-back") || "") || document.body.getAttribute("data-api") === "/api/v1/inst-vs-alc-gnd-gap") {
+    document.addEventListener("pulse:rendered", function (e) { window.__rsDrawn = e.detail; });
+    var fl = document.createElement("script"); fl.src = "/rsmp/rs-filter.js"; document.head.appendChild(fl);
+  }
   var pop = null;
   function close() { if (pop) { pop.remove(); pop = null; } }
 

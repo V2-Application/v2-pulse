@@ -75,6 +75,8 @@
   #wrap thead th { font-size:11.5px; color:#000 }
   td.xgrey { background:#D0CECE!important; color:#000!important }
   td.xwarn, td.xbad { text-align:center }
+  /* DETAILED: subjects and remarks on one line, the full text on hover */
+  td.xclip, td.xclip .cw { white-space:nowrap!important; overflow:hidden; text-overflow:ellipsis; max-width:340px!important }
   /* SUB-DEPT WISE: each SUB-DEPT-1's total row (Emp Name "... TOTAL (n EMP)") bold on light blue, above its employees */
   tr:has(td.xsubt) td { font-weight:700; border-top:2px solid #9BC2E6 }
   tr:has(td.xsubt) td:not(.xgrey):not(.xwarn):not(.xbad) { background:#DDEBF7 }
@@ -89,12 +91,19 @@
   <div class="asof" id="asof" hidden></div>
   <nav class="tabs" id="tabs" aria-label="Sheets"></nav>
   <div class="bar">
-    <input id="q" type="search" placeholder="Search departments, sub-departments" aria-label="Search">
+    <input id="q" type="search" placeholder="Search employees, sub-departments, tasks" aria-label="Search">
     <span class="muted" id="stat"></span><button type="button" id="clear" hidden>✕ Clear filters</button><span class="sp"></span>
     <button type="button" id="prev">‹ Previous</button><button type="button" id="next">Next ›</button>
   </div>
   <div class="wrap" id="wrap"><div class="na">Loading…</div></div>
 </main>
-<script src="/sop-checklist/app.js"></script>
+<script src="/sop-checklist/app.js"></script><script src="/rsmp/rs-filter.js"></script>
+<script>
+/* DETAILED: a cut subject or remark shows its full text on hover */
+document.addEventListener("mouseover", function (e) {
+  var c = e.target.closest && e.target.closest("td.xclip");
+  if (c && !c.title) c.title = c.textContent;
+});
+</script>
 </body>
 </html>

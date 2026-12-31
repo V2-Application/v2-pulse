@@ -90,7 +90,7 @@ def seed(cur, rid=None):
             _take(cur, src, name, planning)
     # the ST FLR FIX gap reports
     gap = _sub(cur, top["REPORT FORMATS"], "GAP RPT")
-    for path in (["REPORT FORMATS", "GAP RPT", "ST FLR FIX DETAILS"], ["GAP REPORTS", "ST FLR FIX DETAILS"]):
-        src = ro._at(cur, path, RS_TREE if path[0] == "REPORT FORMATS" else RO_TREE)
+    for path in (["REPORTS", "GAP RPT", "ST FLR FIX DETAILS"], ["GAP REPORTS", "ST FLR FIX DETAILS"]):
+        src = ro._at(cur, path, RS_TREE if path[0] == "REPORTS" else RO_TREE)
         if src:
             _take(cur, src, "ST FLR FIX DETAILS", gap)
