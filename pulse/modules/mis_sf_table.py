@@ -36,6 +36,7 @@ from . import mis_mrst_scm_tstmj as mrst
 from . import mis_st_grid as stgrid
 from . import mis_st_mj_grid as stmjgrid
 from . import mis_ref_tables as ref_tr
+from . import mis_sf_meta as meta
 from .mis_var_explorer import NOW_IST
 
 SF_API = "/api/v1/mis/sf-table"
@@ -233,10 +234,17 @@ def _safe(c: str) -> str:
 def _columns(name: str) -> tuple:
     """((column, type, scale), ...) of an added object, in Snowflake's order - also its signature: a column added to
     (or dropped from) the table / view changes it, and the explorer is built again (see explorer())."""
-    _db, sch, tbl = name.split(".")
-    _n, rows = _read(f"SELECT COLUMN_NAME, DATA_TYPE, NUMERIC_SCALE FROM {DB}.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = %s"
-                     f" AND TABLE_NAME = %s ORDER BY ORDINAL_POSITION", [sch, tbl])
-    return tuple((str(r[0] or ""), str(r[1] or "").upper(), r[2]) for r in rows)
+    return _columns_at(name)[0]
+
+
+def _columns_at(name: str) -> tuple:
+    """(_columns(), when Snowflake said so) - asked once for all server processes (mis_sf_meta, 31-Dec-2026)."""
+    key = fast.store.short(name)
+    try:
+        cols, age = meta.columns(key, COL_CHECK_S, _read, fast.STALE_S)
+    except meta.Unshared:
+        cols, age = meta.read_columns(_read, key), 0.0
+    return tuple(tuple(c) for c in cols), time.time() - age
 
 
 def _str_sql(c: str, have: set):
@@ -590,7 +598,7 @@ def _build(name: str, raw: tuple | None = None):
 def _col_check(name, ex):
     """Build the explorer again when the table's column list has changed."""
     try:
-        raw = _columns(name)
+        raw, _CHK[name] = _columns_at(name)
         # CO_HV was left out because a snapshot could not be read then: build again once it can
         co = not getattr(ex, "_sfx_co", True) and _co_hv(ex.fast_spec["cols"]) is not None
         if not raw or (raw == getattr(ex, "_sfx_sig", raw) and not co):
@@ -641,10 +649,10 @@ def explorer(key: str, must=True):
             if must:
                 raise HTTPException(404, f"{name} has not been added by an MIS admin.")
             return None
-        raw = _columns(name)
+        raw, at = _columns_at(name)
         ex = _EX[name] = _build(name, raw)
         ex._sfx_sig = raw
-        _CHK[name] = time.time()
+        _CHK[name] = at
         return ex
 
 
