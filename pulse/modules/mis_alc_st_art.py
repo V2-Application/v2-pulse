@@ -12,6 +12,10 @@ only in its MBQ / OPT REQ / I-ROD; its ALC-Q is on both. The row with the highes
 repeated up to 125 times. Kept once, ALC-Q is 1,58,922 as in ALC_ST_MJ_LATEST (the raw rows add up to 1,67,490).
 The figures of the maj-cat / segment / fabric / fit, and those of the DC's article (MSA, ALC TTL), are repeated on every row of theirs: a total counts each once (_once).
 
+EXTRA MSA-Q is the run's own ledger of the DC's stock (ARS_MSA_OP_CL_*: REM_MSA_Q), not the EXTRA_MSA_QTY of these two tables (31-Dec-2026, a user: "showing wrong
+value"). Theirs is OP MSA-Q less what the stores OF THAT DC got; but a DC short of an article is served from the other one: article 1240061686 had 0 in DW01 and 44,935 in
+DH24, DW01's stores got 156 of DH24's: the tables say -156 and 44,911, the ledger 0 and 44,755. OP MSA-Q is the same in both (all 1,39,566 DC x article colours).
+
 One session is up to 1.8 crore rows: the fast copy holds the newest session only (make(newest=True)); Snowflake answers the older ones.
 To undo: remove the starts lines of mis_sf_table, the two names in mis_fast_copy.VIRTUAL, and this file.
 """
@@ -23,6 +27,7 @@ from . import mis_alc_co_art as coart
 GEN_CLR, VAR_ART = "V2RETAIL.PULSE.ALC_ST_GEN_CLR_REPORT", "V2RETAIL.PULSE.ALC_ST_VAR_ART_REPORT"   # the pages' keys, not tables
 GEN, VAR, STORE = "V2RETAIL.BRONZE.ARS_ST_GEN_CLR", "V2RETAIL.BRONZE.ARS_ST_VAR_ART", "V2RETAIL.BRONZE.ALC_GAP_MST_STORE"
 BASE = {GEN_CLR: GEN, VAR_ART: VAR}
+LEDGER = {GEN_CLR: coart.MSA, VAR_ART: coart.MSV}   # opening and remaining MSA of each DC in the run
 KEYS = {GEN_CLR: ["ARS_SESSION", "ST_CD", "MAJ_CAT", "GEN_ART", "CLR", "RNG_SEG"], VAR_ART: ["ARS_SESSION", "ST_CD", "VAR_ART"]}
 NEWEST = {n: f"SELECT MAX(SESSION_ID) FROM {t}" for n, t in BASE.items()}   # no session picked = the newest; make() puts the picked ones here
 
@@ -92,6 +97,12 @@ def _num(c, a="b"):
     return f"NVL({_n(a + '.' + c)}, 0)"
 
 
+def _extra(a="b"):
+    """MSA left in the DC. No ledger row = the DC had none; a session without a ledger (one: 20261002_162404_169) keeps the run table's figure, not below 0."""
+    src = _n("b.EXTRA_MSA_QTY") if a == "b" else a + ".EXTRA"
+    return f"NVL(l.R, GREATEST({src}, 0))"
+
+
 def exprs(name):
     """{helper: its SQL on one row}."""
     if name == GEN_CLR:
@@ -101,7 +112,7 @@ def exprs(name):
             SZB="BGT_SZ_COUNT", SZM="SZ_COUNT_WITH_MSA", SZR="SZ_COUNT_AFTER_ALC").items()}
         mbq, bef, alc = (_num(c) for c in ("OPT_MBQ", "BEFORE_ST_TTL", "ALLOC_Q_MACHINE"))
         final = _final("b.ART_TYPE", alc, bef, f"({bef} + {alc})", mbq, _num("OP_MSA_QTY"))
-        e.update(ATTL="ka.ATTL", OP="ka.OP", EXTRA="ka.EXTRA", FHTTL="ka.FHTTL", KA="ka.K", HALL="kh.H", KH="kh.K",
+        e.update(ATTL="ka.ATTL", OP="ka.OP", EXTRA=_extra("ka"), FHTTL="ka.FHTTL", KA="ka.K", HALL="kh.H", KH="kh.K",
                  GHOLD=f"IFF(({final}) = 'NL' AND {_num('HOLD_MBQ_BU')} > 0, {_num('HOLD_MBQ_BU')} - {_num('HOLD_QTY')}, 0)",
                  GEXC=f"IFF({bef} + {alc} - {mbq} > {mbq} * 0.1, LEAST(GREATEST({bef} + {alc} - {mbq}, 0), {alc}), 0)")
         for a, *_x in BLOCKS:
@@ -113,7 +124,7 @@ def exprs(name):
     else:
         e = {h: _n("b." + c) for h, c in dict(PAK="PAK_SZ", MAXI="MAX_I_ROD", ALCI="ALC_I_ROD", MBQ="OPT_MBQ_VAR_ART", CONT="CONT", BEF="STK_BFR_ALC", PD="BGT_PD_SALE_Q", ALC="ALC_Q",
                                                HOLD="HOLD_Q").items()}
-        e.update(MRP="x.MRP", GMBQ="kc.M", KC="kc.K", OP="ka.OP", EXTRA="ka.EXTRA", KA="ka.K", HALL="kh.H", KH="kh.K")
+        e.update(MRP="x.MRP", GMBQ="kc.M", KC="kc.K", OP="ka.OP", EXTRA=_extra("ka"), KA="ka.K", HALL="kh.H", KH="kh.K")
         mbq, bef, alc = (_num(c) for c in ("OPT_MBQ_VAR_ART", "STK_BFR_ALC", "ALC_Q"))
     e["AFT"] = f"{bef} + {alc}"
     e["SHB"], e["SHA"] = f"GREATEST({mbq} - {bef}, 0)", f"GREATEST({mbq} - ({bef} + {alc}), 0)"
@@ -126,7 +137,7 @@ def _gen_dims():
     mbq, alc, req = n("OPT_MBQ"), n("ALLOC_Q_MACHINE"), n("REQ_REM_Q")
     aft = f"({n('BEFORE_ST_TTL')} + {alc})"
     final = _final("b.ART_TYPE", alc, n("BEFORE_ST_TTL"), aft, mbq, n("OP_MSA_QTY"))
-    hold, hm, extra, short = n("HOLD_QTY"), n("HOLD_MBQ_BU"), n("EXTRA_MSA_QTY"), n("VAR_SHORT_BU")
+    hold, hm, extra, short = n("HOLD_QTY"), n("HOLD_MBQ_BU"), f"NVL({_extra()}, 0)", n("VAR_SHORT_BU")
     on = lambda word, c: f"(NOT CONTAINS(NVL(b.ALC_GRID, ''), '{word}') OR {n(c)} > {mbq} * 0.5)"   # noqa: E731
     listing = " AND ".join([f"{extra} > 50", on("SEG", "ST_RNG_SEG_REQ_REM_Q"), on("SEG", "ST_MERGE_RNG_SEG_REQ_REM_Q"), on("YARN", "ST_MVGR_1_REQ_REM_Q"), on("FIT", "ST_FIT_REQ_REM_Q"),
                             f"{req} > {mbq} * 0.5", f"{n('SZ_COUNT_AFTER_ALC')} > 2", f"{mbq} > {aft}", f"{short} > 0"])
@@ -155,11 +166,18 @@ def from_sql(name, need, ex=None, sessions=None):
         return (f" LEFT JOIN (SELECT SESSION_ID AS J_S, {k}, ROW_NUMBER() OVER (ORDER BY SESSION_ID, {', '.join(keys)}) AS K, {', '.join(cols)} FROM {table} WHERE SESSION_ID {of}"
                 f" GROUP BY SESSION_ID, {', '.join(keys)}) {a} ON {a}.J_S = b.SESSION_ID AND " + " AND ".join(f"{a}.J{i} = b.{c}" for i, c in enumerate(keys)))
 
+    def ledger(keys, of_row):
+        """LEFT JOIN of the MSA left as l.R: some variants have several rows there."""
+        k = ", ".join(f"{c} AS J{i}" for i, c in enumerate(keys))
+        return (f" LEFT JOIN (SELECT SESSION_ID AS J_S, {k}, SUM({_n('REM_MSA_Q')}) AS R FROM {LEDGER[name]} WHERE SESSION_ID {of} GROUP BY SESSION_ID, {', '.join(keys)}) l"
+                " ON l.J_S = b.SESSION_ID AND " + " AND ".join(f"l.J{i} = b.{c}" for i, c in enumerate(of_row)))
+
     top = lambda c, as_: f"MAX({_n(c)}) AS {as_}"   # noqa: E731
     if name == GEN_CLR:
         key = "SESSION_ID, ST_CD, MAJ_CAT, GEN_ART, CLR, NVL(NULLIF(TRIM(RNG_SEG), ''), 'NA')"
         order = ", ".join(f"{_n(c)} DESC NULLS LAST" for c in ("OPT_MBQ", "OPT_MBQ_WH", "BEFORE_ST_TTL", "AFTER_ALC_RNG_SEG_STK_Q"))
-        sql = (f"SELECT {', '.join(_gen_dims() + sel)} FROM (SELECT * FROM {GEN} WHERE SESSION_ID {of} QUALIFY ROW_NUMBER() OVER (PARTITION BY {key} ORDER BY {order}) = 1) b" + _STORE)
+        sql = (f"SELECT {', '.join(_gen_dims() + sel)} FROM (SELECT * FROM {GEN} WHERE SESSION_ID {of} QUALIFY ROW_NUMBER() OVER (PARTITION BY {key} ORDER BY {order}) = 1) b" + _STORE
+               + ledger(["RDC", "MAJ_CAT", "GEN_ART_NUMBER", "CLR"], ["RDC", "MAJ_CAT", "GEN_ART", "CLR"]))
         for a, _h, by, _c, cols, _w in BLOCKS:
             if on(a):   # a MIX row (GEN-ART 0) can carry another segment's figure: the articles' one counts. No article = nothing allocated: the lowest
                 sql += join(a, ["ST_CD", "MAJ_CAT"] + ([by] if by else []),
@@ -174,9 +192,9 @@ def from_sql(name, need, ex=None, sessions=None):
     dims = ["b.SESSION_ID AS ARS_SESSION", _DAY.format("b") + " AS REPORT_DATE", "b.ST_CD", "s.ST_STAT", "s.ST_NM", "b.RDC_CD AS RDC", _RDC_NM.format("b.RDC_CD") + " AS RDC_NM",
             *(f"{_t('b.' + c)} AS {c}" for c in ("SEG", "DIV", "SUB_DIV")), "b.MAJ_CAT", f"{_t('b.SSN')} AS SSN", "b.GEN_ART", f"{_t('b.GEN_DESC')} AS GEN_DESC", "b.CLR", "x.RNG_SEG",
             _MERGE.format("x.RNG_SEG") + " AS RNG_MERGE", "x.M1 AS FAB_MVGR_1", "x.M2 AS FAB_MVGR_2", f"{_t('b.ART_TYP__LISTING')} AS ART_TYPE",
-            _final("b.ART_TYP__LISTING", alc, bef, f"({bef} + {alc})", mbq, _num("EXTRA_MSA_QTY")) + " AS ART_TYPE_F", "b.VAR_ART",
+            _final("b.ART_TYP__LISTING", alc, bef, f"({bef} + {alc})", mbq, f"NVL({_extra()}, 0)") + " AS ART_TYPE_F", "b.VAR_ART",
             *(f"{_t('b.' + c)} AS {c}" for c in ("VAR_DESC", "SZ", "ALLOC_WAVE", "ALLOC_ROUND", "ALLOC_STATUS", "ALLOC_REMARKS", "SKIP_REASON"))]
-    sql = (f"SELECT {', '.join(dims + sel)} FROM (SELECT * FROM {VAR} WHERE SESSION_ID {of}) b" + _STORE
+    sql = (f"SELECT {', '.join(dims + sel)} FROM (SELECT * FROM {VAR} WHERE SESSION_ID {of}) b" + _STORE + ledger(["RDC", "ARTICLE_NUMBER"], ["RDC_CD", "VAR_ART"])
            + f" LEFT JOIN (SELECT SESSION_ID AS J_S, MAJ_CAT AS J_M, GEN_ART AS J_G, MAX({_n('MRP')}) AS MRP, MAX({_t('RNG_SEG')}) AS RNG_SEG, MAX({_t('FAB_MAIN_MVGR_1')}) AS M1,"
              f" MAX({_t('FAB_MAIN_MVGR_2')}) AS M2 FROM {GEN} WHERE SESSION_ID {of} AND GEN_ART <> '0' GROUP BY 1, 2, 3) x ON x.J_S = b.SESSION_ID AND x.J_M = b.MAJ_CAT AND x.J_G = b.GEN_ART")
     if on("kc"):
@@ -259,7 +277,7 @@ def columns(name):
     every = "SUM(hold qty of all stores in the maj-cat)\nthe same on all its rows: a total counts it once"
     if name == VAR_ART:
         q("AQ", "", "HOLD", "HOLD\nQTY", "SUM(hold qty)"); add("AR", "", "HALL", "ALL-ST\nHOLD\nQTY", "q", once("HALL", "KH"), every)
-        add("AS", "", "EXTRA", "EXTRA\nMSA-Q", "q", once("EXTRA", "KA"), "MSA stock left after the allocation" + dc); add("AT", "", "OP", "OP\nMSA-Q", "q", once("OP", "KA"), "MSA stock before the allocation" + dc)
+        add("AS", "", "EXTRA", "EXTRA\nMSA-Q", "q", once("EXTRA", "KA"), "MSA stock left in the store's DC after the allocation, as in the run's MSA table\nstock sent to stores of the other DC is taken off too" + dc); add("AT", "", "OP", "OP\nMSA-Q", "q", once("OP", "KA"), "MSA stock of the store's DC before the allocation\n0 with an allocation = served from the other DC" + dc)
         none("AU", "", "SZB", "BGT-SZ\nCOUNT"); none("AV", "", "SZM", "SZ\nCOUNT\n(WITH-MSA)")
         for col, c in (("AX", "WAVE"), ("AY", "ROUND"), ("AZ", "STATUS"), ("BA", "REMARKS")):
             dim(col, "ALLOC_" + c, "ALLOC\n" + c)
@@ -267,8 +285,8 @@ def columns(name):
         return sorted(out, key=lambda c: at(c[0]))
     add("AX", "", "ATTL", "ALC\nTTL", "q", once("ATTL", "KA"), "Allocated to all stores of the DC" + dc); q("AY", "", "HOLD", "HOLD\nQTY", "SUM(hold qty)"); q("AZ", "", "FHOLD", "FROM HOLD\nQTY", "SUM(allocated from hold)")
     add("BA", "", "FHTTL", "FROM HOLD\nTTL", "q", once("FHTTL", "KA"), "Allocated from hold to all stores of the DC" + dc); add("BB", "", "HALL", "ALL-ST\nHOLD\nQTY", "q", once("HALL", "KH"), every)
-    add("BC", "", "EXTRA", "EXTRA\nMSA-Q", "q", once("EXTRA", "KA"), "OP MSA-Q less what was allocated, as the run gives it\nthe Excel's formula takes away size counts instead (BD - (BE + BG))" + dc)
-    add("BD", "", "OP", "OP\nMSA-Q", "q", once("OP", "KA"), "MSA stock before the allocation" + dc)
+    add("BC", "", "EXTRA", "EXTRA\nMSA-Q", "q", once("EXTRA", "KA"), "MSA stock left in the store's DC after the allocation, as in the run's MSA table\nstock sent to stores of the other DC is taken off too" + dc)
+    add("BD", "", "OP", "OP\nMSA-Q", "q", once("OP", "KA"), "MSA stock of the store's DC before the allocation\n0 with an allocation = served from the other DC" + dc)
     b = "SIZE-COUNT"
     row("BE", b, "SZB", "BGT\nMJ-SZ", "Budgeted sizes"); none("BF", b, "SZC", "COL-GEN\nSZ"); row("BG", b, "SZM", "MSA\nBEFOR ALC", "Sizes with MSA stock before the allocation"); row("BH", b, "SZR", "REM-MSA\nAFTER ALC", "Sizes with MSA stock left")
     for a, head, _by, first, _cols, what in BLOCKS:
@@ -312,7 +330,7 @@ class _Report:
     def build(self, read, connect, _safe, prefix, cfg_table):
         n, two = self.NAME, self.NAME == VAR_ART
         make_from = lambda need, ex=None, sessions=None: from_sql(n, need, ex, sessions)   # noqa: E731
-        return coart.make(read, connect, prefix, cfg_table, n, columns(n), exprs(n), make_from, self.LEVELS, self.GRAIN, [GEN, VAR, STORE] if two else [GEN, STORE], NOTES[n],
+        return coart.make(read, connect, prefix, cfg_table, n, columns(n), exprs(n), make_from, self.LEVELS, self.GRAIN, [GEN, VAR, STORE, LEDGER[n]] if two else [GEN, STORE, LEDGER[n]], NOTES[n],
                           BASE[n].replace("V2RETAIL.", "") + " (the allocation run)", block="VAR-ART" if two else "GEN-CLR", drill=("SEG", "DIV", "MAJ_CAT", "ST_CD"),
                           search=(["VAR_ART"] if two else []) + ["GEN_ART", "ST_CD", "MAJ_CAT", "CLR", "GEN_DESC", "ST_NM", "SUB_DIV"],
                           runs=f"SELECT SESSION_ID, NULL, COUNT(*) FROM {BASE[n]} GROUP BY 1 ORDER BY 1 DESC", unpicked=NEWEST[n])

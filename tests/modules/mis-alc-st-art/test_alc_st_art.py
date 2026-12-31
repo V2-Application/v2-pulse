@@ -152,3 +152,15 @@ def test_the_picked_session_is_found_in_every_query_of_the_page():
 @BOTH
 def test_registered(name):
     assert sft.STACKED[name].NAME == name and name in fast.VIRTUAL and sft.OWN[name]["type"] == "Report"
+
+
+@BOTH
+def test_extra_msa_is_the_ledgers_remaining_stock(name):
+    """A DC short of an article is served from the other one: OP less the DC's own stores' allocation went below 0 (31-Dec-2026)."""
+    sql = a.from_sql(name, need(name))
+    assert a.LEDGER[name] in sql and "REM_MSA_Q" in sql
+    assert a.exprs(name)["CAH_EXTRA"] == "(NVL(l.R, GREATEST(ka.EXTRA, 0)))::FLOAT"
+    raw = sql.count(a._n("b.EXTRA_MSA_QTY"))
+    assert raw and raw == sql.count(f"NVL(l.R, GREATEST({a._n('b.EXTRA_MSA_QTY')}, 0))")   # the run table's figure only as the fallback
+    asked = []
+    assert a.LEDGER[name] in explorer(name, asked).fast_spec["more"]   # a new ledger = a new copy
