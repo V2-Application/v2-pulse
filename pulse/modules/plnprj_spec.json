@@ -1,0 +1,1455 @@
+{
+ "source": "PLANNING- PROJECT TRACKER- 2026-27 workbook (uploaded as is)",
+ "book": "PLANNING- PROJECT TRACKER- 2026-27",
+ "loaded_at": "",
+ "meta_table": "PLNPRJ_META",
+ "main": "PRJ",
+ "audit": "planning.prj_tracker.upload",
+ "stop_gap": 3000,
+ "xlsx": {
+  "tot": "#FCE4D6"
+ },
+ "sheets": [
+  {
+   "key": "PRJ",
+   "sheet": "PROJECTS -FINAL",
+   "kind": "detail",
+   "title": "PLANNING - PROJECT TRACKER 2026-27",
+   "table": "PLNPRJ_PRJ",
+   "depth": 2,
+   "rows": 2000,
+   "export": true,
+   "asis": true,
+   "nosub": true,
+   "hrows": [
+    4,
+    5
+   ],
+   "top_rows": [],
+   "data_from": 6,
+   "ncols": 81,
+   "freeze": "",
+   "template_rows": 14,
+   "columns": [
+    {
+     "col": "C001",
+     "name": "ROW",
+     "groups": [],
+     "fmt": "text",
+     "omit": true
+    },
+    {
+     "col": "C002",
+     "name": "S.\nNO",
+     "groups": [],
+     "fmt": "num",
+     "x": "A",
+     "h": [
+      [
+       4,
+       1
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#EDEDED"
+    },
+    {
+     "col": "C003",
+     "name": "TYPE\nSAP/NON-SAP",
+     "groups": [],
+     "fmt": "text",
+     "x": "B",
+     "h": [
+      [
+       4,
+       2
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#EDEDED",
+     "db": true
+    },
+    {
+     "col": "C004",
+     "name": "PRIO\nRITY",
+     "groups": [],
+     "fmt": "text",
+     "x": "C",
+     "h": [
+      [
+       4,
+       3
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#AFABAB"
+    },
+    {
+     "col": "C005",
+     "name": "PRIORITY\nLEVEL",
+     "groups": [],
+     "fmt": "text",
+     "x": "D",
+     "h": [
+      [
+       4,
+       4
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#EDEDED"
+    },
+    {
+     "col": "C006",
+     "name": "ASSIGN DATE",
+     "groups": [],
+     "fmt": "date",
+     "x": "E",
+     "h": [
+      [
+       4,
+       5
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#EDEDED"
+    },
+    {
+     "col": "C007",
+     "name": "PROJ/\nTASK/SOP",
+     "groups": [],
+     "fmt": "text",
+     "x": "F",
+     "h": [
+      [
+       4,
+       6
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "db": true
+    },
+    {
+     "col": "C008",
+     "name": "PROJECT NAME",
+     "groups": [],
+     "fmt": "text",
+     "x": "G",
+     "h": [
+      [
+       4,
+       7
+      ]
+     ],
+     "cw": 349,
+     "bg": "#C9C9C9",
+     "fg": "#203864"
+    },
+    {
+     "col": "C009",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "H",
+     "h": [
+      [
+       4,
+       8
+      ]
+     ],
+     "xhide": true,
+     "bg": "#FFFF00",
+     "fg": "#203864"
+    },
+    {
+     "col": "C010",
+     "name": "MACRO/MICRO",
+     "groups": [],
+     "fmt": "text",
+     "x": "I",
+     "h": [
+      [
+       4,
+       9
+      ]
+     ],
+     "sep": "#FFFF00",
+     "bg": "#C9C9C9",
+     "fg": "#203864"
+    },
+    {
+     "col": "C011",
+     "name": "PROOF",
+     "groups": [],
+     "fmt": "text",
+     "x": "J",
+     "h": [
+      [
+       4,
+       10
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#EDEDED",
+     "dfg": "#0563C1"
+    },
+    {
+     "col": "C012",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "K",
+     "h": [
+      [
+       4,
+       11
+      ]
+     ],
+     "xhide": true,
+     "bg": "#FFFF00",
+     "fg": "#203864",
+     "dfg": "#203864",
+     "db": true
+    },
+    {
+     "col": "C013",
+     "name": "PROJ\nSTATUS",
+     "groups": [],
+     "fmt": "text",
+     "x": "L",
+     "h": [
+      [
+       4,
+       12
+      ]
+     ],
+     "sep": "#FFFF00",
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#EDEDED",
+     "db": true
+    },
+    {
+     "col": "C014",
+     "name": "PROJ\nAGEING\nDAYS",
+     "groups": [],
+     "fmt": "num",
+     "x": "M",
+     "h": [
+      [
+       4,
+       13
+      ]
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#E2F0D9",
+     "dfg": "#203864"
+    },
+    {
+     "col": "C015",
+     "name": "OVER\nAGEING\nDAYS",
+     "groups": [],
+     "fmt": "num",
+     "x": "N",
+     "h": [
+      [
+       4,
+       14
+      ]
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#E2F0D9",
+     "dfg": "#203864"
+    },
+    {
+     "col": "C016",
+     "name": "OVER \nAGEING\nSTATUS",
+     "groups": [],
+     "fmt": "text",
+     "x": "O",
+     "h": [
+      [
+       4,
+       15
+      ]
+     ],
+     "xhide": true,
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#E2F0D9",
+     "dfg": "#203864"
+    },
+    {
+     "col": "C017",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "P",
+     "h": [
+      [
+       4,
+       16
+      ]
+     ],
+     "xhide": true,
+     "bg": "#FFFF00",
+     "fg": "#203864",
+     "dfg": "#203864"
+    },
+    {
+     "col": "C018",
+     "name": "DATE",
+     "groups": [
+      "ASSIGNED BY"
+     ],
+     "fmt": "date",
+     "x": "Q",
+     "h": [
+      [
+       4,
+       17
+      ],
+      [
+       5,
+       17
+      ]
+     ],
+     "sep": "#FFFF00",
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "gbg": [
+      "#C9C9C9"
+     ]
+    },
+    {
+     "col": "C019",
+     "name": "DEPT",
+     "groups": [
+      "ASSIGNED BY"
+     ],
+     "fmt": "text",
+     "x": "R",
+     "h": [
+      [
+       4,
+       17
+      ],
+      [
+       5,
+       18
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "gbg": [
+      "#C9C9C9"
+     ],
+     "dbg": "#EDEDED"
+    },
+    {
+     "col": "C020",
+     "name": "NAME",
+     "groups": [
+      "ASSIGNED BY"
+     ],
+     "fmt": "text",
+     "x": "S",
+     "h": [
+      [
+       4,
+       17
+      ],
+      [
+       5,
+       19
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "gbg": [
+      "#C9C9C9"
+     ],
+     "dbg": "#EDEDED"
+    },
+    {
+     "col": "C021",
+     "name": "OWNER -1",
+     "groups": [],
+     "fmt": "text",
+     "x": "T",
+     "h": [
+      [
+       4,
+       20
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#EDEDED"
+    },
+    {
+     "col": "C022",
+     "name": "PROJ\nMANAGER",
+     "groups": [],
+     "fmt": "text",
+     "x": "U",
+     "h": [
+      [
+       4,
+       21
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#EDEDED"
+    },
+    {
+     "col": "C023",
+     "name": "BUSINESS\nOWNER",
+     "groups": [],
+     "fmt": "text",
+     "x": "V",
+     "h": [
+      [
+       4,
+       22
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#EDEDED"
+    },
+    {
+     "col": "C024",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "W",
+     "h": [
+      [
+       4,
+       23
+      ]
+     ],
+     "xhide": true,
+     "bg": "#FFFF00",
+     "fg": "#203864"
+    },
+    {
+     "col": "C025",
+     "name": "STEP -1 DEC-",
+     "groups": [],
+     "fmt": "text",
+     "x": "X",
+     "h": [
+      [
+       4,
+       24
+      ]
+     ],
+     "sep": "#FFFF00",
+     "bg": "#FBE5D6",
+     "fg": "#203864"
+    },
+    {
+     "col": "C026",
+     "name": "RESPONSIBLE",
+     "groups": [
+      "ASSIGN TO"
+     ],
+     "fmt": "text",
+     "x": "Y",
+     "h": [
+      [
+       4,
+       25
+      ],
+      [
+       5,
+       25
+      ]
+     ],
+     "bg": "#9DC3E6",
+     "gbg": [
+      "#9DC3E6"
+     ]
+    },
+    {
+     "col": "C027",
+     "name": "ACCOUNTABLE",
+     "groups": [
+      "ASSIGN TO"
+     ],
+     "fmt": "text",
+     "x": "Z",
+     "h": [
+      [
+       4,
+       25
+      ],
+      [
+       5,
+       26
+      ]
+     ],
+     "bg": "#9DC3E6",
+     "gbg": [
+      "#9DC3E6"
+     ]
+    },
+    {
+     "col": "C028",
+     "name": "HL",
+     "groups": [],
+     "fmt": "text",
+     "x": "AA",
+     "h": [
+      [
+       4,
+       27
+      ]
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C029",
+     "name": "BGT_ST_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "AB",
+     "h": [
+      [
+       4,
+       28
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C030",
+     "name": "ACT_ST_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "AC",
+     "h": [
+      [
+       4,
+       29
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C031",
+     "name": "BGT_CL_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "AD",
+     "h": [
+      [
+       4,
+       30
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C032",
+     "name": "ACT_CL_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "AE",
+     "h": [
+      [
+       4,
+       31
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C033",
+     "name": "WORK %",
+     "groups": [],
+     "fmt": "pct",
+     "x": "AF",
+     "h": [
+      [
+       4,
+       32
+      ]
+     ],
+     "dp": 0,
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C034",
+     "name": "STATUS",
+     "groups": [],
+     "fmt": "text",
+     "x": "AG",
+     "h": [
+      [
+       4,
+       33
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C035",
+     "name": "REMARKS",
+     "groups": [],
+     "fmt": "text",
+     "x": "AH",
+     "h": [
+      [
+       4,
+       34
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C036",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "AI",
+     "h": [
+      [
+       4,
+       35
+      ]
+     ],
+     "xhide": true,
+     "bg": "#FFFF00",
+     "fg": "#203864"
+    },
+    {
+     "col": "C037",
+     "name": "STEP -2 DEC-",
+     "groups": [],
+     "fmt": "text",
+     "x": "AJ",
+     "h": [
+      [
+       4,
+       36
+      ]
+     ],
+     "sep": "#FFFF00",
+     "bg": "#FBE5D6",
+     "fg": "#203864"
+    },
+    {
+     "col": "C038",
+     "name": "RESPONSIBLE",
+     "groups": [
+      "ASSIGN TO"
+     ],
+     "fmt": "text",
+     "x": "AK",
+     "h": [
+      [
+       4,
+       37
+      ],
+      [
+       5,
+       37
+      ]
+     ],
+     "bg": "#9DC3E6",
+     "gbg": [
+      "#9DC3E6"
+     ]
+    },
+    {
+     "col": "C039",
+     "name": "ACCOUNTABLE",
+     "groups": [
+      "ASSIGN TO"
+     ],
+     "fmt": "text",
+     "x": "AL",
+     "h": [
+      [
+       4,
+       37
+      ],
+      [
+       5,
+       38
+      ]
+     ],
+     "bg": "#9DC3E6",
+     "gbg": [
+      "#9DC3E6"
+     ]
+    },
+    {
+     "col": "C040",
+     "name": "HL",
+     "groups": [],
+     "fmt": "text",
+     "x": "AM",
+     "h": [
+      [
+       4,
+       39
+      ]
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C041",
+     "name": "BGT_ST_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "AN",
+     "h": [
+      [
+       4,
+       40
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C042",
+     "name": "ACT_ST_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "AO",
+     "h": [
+      [
+       4,
+       41
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C043",
+     "name": "BGT_CL_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "AP",
+     "h": [
+      [
+       4,
+       42
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C044",
+     "name": "ACT_CL_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "AQ",
+     "h": [
+      [
+       4,
+       43
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C045",
+     "name": "WORK %",
+     "groups": [],
+     "fmt": "pct",
+     "x": "AR",
+     "h": [
+      [
+       4,
+       44
+      ]
+     ],
+     "dp": 0,
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C046",
+     "name": "STATUS",
+     "groups": [],
+     "fmt": "text",
+     "x": "AS",
+     "h": [
+      [
+       4,
+       45
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C047",
+     "name": "REMARKS",
+     "groups": [],
+     "fmt": "text",
+     "x": "AT",
+     "h": [
+      [
+       4,
+       46
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C048",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "AU",
+     "h": [
+      [
+       4,
+       47
+      ]
+     ],
+     "xhide": true,
+     "bg": "#FFFF00",
+     "fg": "#203864"
+    },
+    {
+     "col": "C049",
+     "name": "STEP -3 DEC-",
+     "groups": [],
+     "fmt": "text",
+     "x": "AV",
+     "h": [
+      [
+       4,
+       48
+      ]
+     ],
+     "sep": "#FFFF00",
+     "bg": "#FBE5D6",
+     "fg": "#203864"
+    },
+    {
+     "col": "C050",
+     "name": "RESPONSIBLE",
+     "groups": [
+      "ASSIGN TO"
+     ],
+     "fmt": "text",
+     "x": "AW",
+     "h": [
+      [
+       4,
+       49
+      ],
+      [
+       5,
+       49
+      ]
+     ],
+     "bg": "#9DC3E6",
+     "gbg": [
+      "#9DC3E6"
+     ]
+    },
+    {
+     "col": "C051",
+     "name": "ACCOUNTABLE",
+     "groups": [
+      "ASSIGN TO"
+     ],
+     "fmt": "text",
+     "x": "AX",
+     "h": [
+      [
+       4,
+       49
+      ],
+      [
+       5,
+       50
+      ]
+     ],
+     "bg": "#9DC3E6",
+     "gbg": [
+      "#9DC3E6"
+     ]
+    },
+    {
+     "col": "C052",
+     "name": "HL",
+     "groups": [],
+     "fmt": "text",
+     "x": "AY",
+     "h": [
+      [
+       4,
+       51
+      ]
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C053",
+     "name": "BGT_ST_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "AZ",
+     "h": [
+      [
+       4,
+       52
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C054",
+     "name": "ACT_ST_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "BA",
+     "h": [
+      [
+       4,
+       53
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C055",
+     "name": "BGT_CL_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "BB",
+     "h": [
+      [
+       4,
+       54
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C056",
+     "name": "ACT_CL_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "BC",
+     "h": [
+      [
+       4,
+       55
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C057",
+     "name": "WORK %",
+     "groups": [],
+     "fmt": "pct",
+     "x": "BD",
+     "h": [
+      [
+       4,
+       56
+      ]
+     ],
+     "dp": 0,
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C058",
+     "name": "STATUS",
+     "groups": [],
+     "fmt": "text",
+     "x": "BE",
+     "h": [
+      [
+       4,
+       57
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C059",
+     "name": "REMARKS",
+     "groups": [],
+     "fmt": "text",
+     "x": "BF",
+     "h": [
+      [
+       4,
+       58
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C060",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "BG",
+     "h": [
+      [
+       4,
+       59
+      ]
+     ],
+     "xhide": true,
+     "bg": "#FFFF00",
+     "fg": "#203864"
+    },
+    {
+     "col": "C061",
+     "name": "STEP -4 DEC-",
+     "groups": [],
+     "fmt": "text",
+     "x": "BH",
+     "h": [
+      [
+       4,
+       60
+      ]
+     ],
+     "sep": "#FFFF00",
+     "bg": "#FBE5D6",
+     "fg": "#203864"
+    },
+    {
+     "col": "C062",
+     "name": "RESPONSIBLE",
+     "groups": [
+      "ASSIGN TO"
+     ],
+     "fmt": "text",
+     "x": "BI",
+     "h": [
+      [
+       4,
+       61
+      ],
+      [
+       5,
+       61
+      ]
+     ],
+     "bg": "#9DC3E6",
+     "gbg": [
+      "#9DC3E6"
+     ]
+    },
+    {
+     "col": "C063",
+     "name": "ACCOUNTABLE",
+     "groups": [
+      "ASSIGN TO"
+     ],
+     "fmt": "text",
+     "x": "BJ",
+     "h": [
+      [
+       4,
+       61
+      ],
+      [
+       5,
+       62
+      ]
+     ],
+     "bg": "#9DC3E6",
+     "gbg": [
+      "#9DC3E6"
+     ]
+    },
+    {
+     "col": "C064",
+     "name": "HL",
+     "groups": [],
+     "fmt": "text",
+     "x": "BK",
+     "h": [
+      [
+       4,
+       63
+      ]
+     ],
+     "bg": "#9DC3E6"
+    },
+    {
+     "col": "C065",
+     "name": "BGT_ST_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "BL",
+     "h": [
+      [
+       4,
+       64
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C066",
+     "name": "ACT_ST_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "BM",
+     "h": [
+      [
+       4,
+       65
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C067",
+     "name": "BGT_CL_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "BN",
+     "h": [
+      [
+       4,
+       66
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C068",
+     "name": "ACT_CL_DT",
+     "groups": [],
+     "fmt": "date",
+     "x": "BO",
+     "h": [
+      [
+       4,
+       67
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C069",
+     "name": "WORK %",
+     "groups": [],
+     "fmt": "pct",
+     "x": "BP",
+     "h": [
+      [
+       4,
+       68
+      ]
+     ],
+     "dp": 0,
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C070",
+     "name": "STATUS",
+     "groups": [],
+     "fmt": "text",
+     "x": "BQ",
+     "h": [
+      [
+       4,
+       69
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C071",
+     "name": "REMARKS",
+     "groups": [],
+     "fmt": "text",
+     "x": "BR",
+     "h": [
+      [
+       4,
+       70
+      ]
+     ],
+     "bg": "#FBE5D6"
+    },
+    {
+     "col": "C072",
+     "name": "",
+     "groups": [],
+     "fmt": "text",
+     "x": "BS",
+     "h": [
+      [
+       4,
+       71
+      ]
+     ],
+     "xhide": true,
+     "bg": "#FFFF00",
+     "fg": "#203864"
+    },
+    {
+     "col": "C073",
+     "name": "ST",
+     "groups": [
+      "BGT DATE"
+     ],
+     "fmt": "date",
+     "x": "BT",
+     "h": [
+      [
+       4,
+       72
+      ],
+      [
+       5,
+       72
+      ]
+     ],
+     "sep": "#FFFF00",
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "gbg": [
+      "#C9C9C9"
+     ],
+     "dbg": "#EDEDED"
+    },
+    {
+     "col": "C074",
+     "name": "CL",
+     "groups": [
+      "BGT DATE"
+     ],
+     "fmt": "date",
+     "x": "BU",
+     "h": [
+      [
+       4,
+       72
+      ],
+      [
+       5,
+       73
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "gbg": [
+      "#C9C9C9"
+     ],
+     "dbg": "#EDEDED"
+    },
+    {
+     "col": "C075",
+     "name": "TAT",
+     "groups": [
+      "BGT DATE"
+     ],
+     "fmt": "num",
+     "x": "BV",
+     "h": [
+      [
+       4,
+       72
+      ],
+      [
+       5,
+       74
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "gbg": [
+      "#C9C9C9"
+     ],
+     "dbg": "#E2F0D9",
+     "dfg": "#203864"
+    },
+    {
+     "col": "C076",
+     "name": "ST",
+     "groups": [
+      "ACT DATE"
+     ],
+     "fmt": "date",
+     "x": "BW",
+     "h": [
+      [
+       4,
+       75
+      ],
+      [
+       5,
+       75
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "gbg": [
+      "#C9C9C9"
+     ],
+     "dbg": "#EDEDED"
+    },
+    {
+     "col": "C077",
+     "name": "CL",
+     "groups": [
+      "ACT DATE"
+     ],
+     "fmt": "text",
+     "x": "BX",
+     "h": [
+      [
+       4,
+       75
+      ],
+      [
+       5,
+       76
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "gbg": [
+      "#C9C9C9"
+     ],
+     "dbg": "#EDEDED"
+    },
+    {
+     "col": "C078",
+     "name": "TAT",
+     "groups": [
+      "ACT DATE"
+     ],
+     "fmt": "num",
+     "x": "BY",
+     "h": [
+      [
+       4,
+       75
+      ],
+      [
+       5,
+       77
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "gbg": [
+      "#C9C9C9"
+     ],
+     "dbg": "#E2F0D9",
+     "dfg": "#203864"
+    },
+    {
+     "col": "C079",
+     "name": "TAT\nDIFF",
+     "groups": [],
+     "fmt": "text",
+     "x": "BZ",
+     "h": [
+      [
+       4,
+       78
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#E2F0D9",
+     "dfg": "#203864"
+    },
+    {
+     "col": "C080",
+     "name": "PROJ\nAGEING",
+     "groups": [],
+     "fmt": "num",
+     "x": "CA",
+     "h": [
+      [
+       4,
+       79
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "dbg": "#E2F0D9",
+     "dfg": "#203864"
+    },
+    {
+     "col": "C081",
+     "name": "DATE",
+     "groups": [
+      "REMARKS"
+     ],
+     "fmt": "text",
+     "x": "CB",
+     "h": [
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       80
+      ]
+     ],
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "gbg": [
+      "#C9C9C9"
+     ],
+     "dbg": "#EDEDED"
+    },
+    {
+     "col": "C082",
+     "name": "COMMENT",
+     "groups": [
+      "REMARKS"
+     ],
+     "fmt": "text",
+     "x": "CC",
+     "h": [
+      [
+       4,
+       80
+      ],
+      [
+       5,
+       81
+      ]
+     ],
+     "cw": 235,
+     "bg": "#C9C9C9",
+     "fg": "#203864",
+     "gbg": [
+      "#C9C9C9"
+     ],
+     "dbg": "#EDEDED"
+    }
+   ],
+   "link_title": "PLANNING - PROJECT TRACKER 2026-27"
+  }
+ ]
+}

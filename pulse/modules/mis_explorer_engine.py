@@ -881,6 +881,7 @@ class Explorer:
     # the user's ([{col, op, v1}], as RowsReq.col_filters) - rows, totals' SUB TOTAL, filter lists, export, tree and rollup.
     # Its columns must be in the rows' keys (an explorer that sets it makes sure, e.g. by always computing them)
     force_cf = ()
+    upload_url = None   # an uploaded-workbook report's upload route (meta.can.upload; mis_plnprj_explorer.py)
     """One explorer: a spec plus the routes. Keyword arguments:
       key           cache-key prefix ("stmj")
       prefix        API prefix ("/api/v1/mis/stmj-explorer")
@@ -1634,7 +1635,10 @@ class Explorer:
                     "grain": [g for g in ex.grain if g in cat["cols"]], "gby_max": GBY_MAX,
                     "pick": ex.pick, "notices": m.get("notices") or [], "links": m.get("links") or [], "nin": True,   # 26-Nov-2026: server knows "nin"
                     "can": {"export": ctx.can(EXPORT), "rebuild": bool(ex.rebuild_fn) and ctx.can(ADMIN),
-                            "columns": ex.can_cfg(ctx)}}
+                            "columns": ex.can_cfg(ctx),
+                            # 31-Dec-2026: a report fed by an uploaded workbook (PLANNING PROJECT TRACKER, ex.upload_url): the page's
+                            # Upload workbook button, MIS admins only (the upload route checks mis.admin again)
+                            "upload": bool(ex.upload_url) and ctx.can(ADMIN)}}
 
         @r.put("/config")
         def set_config(req: ConfigReq, ctx: Ctx = Depends(require(VIEW))):

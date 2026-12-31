@@ -1708,6 +1708,8 @@ def seed(cur, rid=None):
             p.seed(cur)
     from . import dwrxlx   # Planning > SALE PLAN > DAY-WISE RXL TD-MTD SALES SUMMARY (the uploaded workbook as is)
     dwrxlx.seed(cur)
+    from . import mis_plnprj_explorer   # Planning > PROJECT/TASK TRACKER > PLANNING - PROJECT TRACKER 2026-27 (31-Dec-2026, Excel grid + upload)
+    mis_plnprj_explorer.seed(cur)
     from . import rocards   # Retail Operations > DASHBOARD CARD REPORTS: the Retail Ops Dashboard cards as reports (17-Dec-2026)
     rocards.seed(cur)
     from . import itinfra   # IT > IT INFRA REPORT (+ a link in Retail Operations > FUNCTION > IT), 18-Dec-2026
