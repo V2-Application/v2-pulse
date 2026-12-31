@@ -11,6 +11,7 @@ import pytest   # noqa: E402
 
 from pulse.modules import mis_fast_copy as fc   # noqa: E402
 from pulse.modules import mis_fast_copy_store as store   # noqa: E402
+from pulse.modules import mis_sf_meta as meta   # noqa: E402
 
 SPEC = {"src": '(SELECT * FROM "V2RETAIL"."R"."T")', "full": '(SELECT t.*, 1 AS Y_SQFT FROM (SELECT * FROM "V2RETAIL"."R"."T") t)', "base": '"V2RETAIL"."R"."T"',
         "cols": {"ST_CD"}, "area": None}
@@ -28,6 +29,7 @@ def no_database(monkeypatch):
     monkeypatch.setattr(store, "deletes", lambda: set())
     monkeypatch.setattr(store, "requested", lambda n: None)
     monkeypatch.setattr(store, "unstick", lambda: None)
+    monkeypatch.setattr(meta, "_pg", lambda *a: (_ for _ in ()).throw(meta.Unshared("no Postgres")))
     return said
 
 

@@ -36,9 +36,11 @@ import time
 
 from ..config import settings
 from . import mis_fast_copy_store as store
+from . import mis_sf_meta as meta
 
 log = logging.getLogger("pulse.fastcopy")
 CHECK_S, STALE_S = 300, 900     # the versions in Snowflake are read again after 5 min; older than 15 min = not trusted
+WORKER_S = 60                   # the worker's checks of one run share one answer
 SETTLE_MIN = 5                  # a table changed in the last minutes may still be loading
 MIN_FREE_GB = 20
 FORMAT = 2                      # of a copy with the layout columns worked out; an older one is made again
@@ -248,18 +250,37 @@ def _others(spec):
     return [x for x in [spec["area"], *(spec.get("more") or [])] if x]
 
 
-def signature(read, name, others=()):
-    """{table: its last change} in Snowflake + "_age" (minutes since the newest change)."""
-    tabs = [t for t in [name, *others] if t not in VIRTUAL]
-    ors = " OR ".join(["(TABLE_SCHEMA = %s AND TABLE_NAME = %s)"] * len(tabs))
-    _n, rows = read("SELECT TABLE_SCHEMA || '.' || TABLE_NAME, TO_VARCHAR(LAST_ALTERED), DATEDIFF(MINUTE, LAST_ALTERED, CURRENT_TIMESTAMP()), TABLE_TYPE"
-                    f" FROM V2RETAIL.INFORMATION_SCHEMA.TABLES WHERE {ors}", [p for t in tabs for p in t.split(".")[-2:]])
-    if len(rows) != len(tabs):
+def _sig_of(tabs, got):
+    """{table: its last change} of mis_sf_meta's answer. An error when one of the tables cannot be trusted."""
+    if any(got.get(t) is None for t in tabs):
         raise RuntimeError("table not found: " + ", ".join(tabs))
-    odd = [r[0] for r in rows if str(r[3]).upper() != "BASE TABLE"]
+    odd = [t for t in tabs if got[t][1] != "BASE TABLE"]
     if odd:   # LAST_ALTERED of a view does not move with its data: old figures would pass as new
         raise RuntimeError("not a table, so a copy cannot be trusted: " + ", ".join(odd))
-    return {r[0]: str(r[1]) for r in rows}, min(int(r[2]) for r in rows)
+    return {t: got[t][0] for t in tabs}
+
+
+def _sig_tabs(name, others):
+    return [store.short(t) for t in [name, *others] if t not in VIRTUAL]
+
+
+def signature(read, name, others=()):
+    """{table: its last change} in Snowflake + minutes since the newest change. Always asks Snowflake: a copy is made on this."""
+    tabs, at = _sig_tabs(name, others), meta.now()
+    got = meta.read_changed(read, tabs)
+    meta.put(got, at)   # the web processes see the new version at once
+    return _sig_of(tabs, got), min(got[t][2] for t in tabs)
+
+
+def _shared_sig(read, name, others, max_age, stale=None):
+    """({table: its last change}, how many seconds ago Snowflake said so) - asked once for all server processes (mis_sf_meta)."""
+    tabs = _sig_tabs(name, others)
+    try:
+        got, age = meta.changed(tabs, max_age, read, stale)
+    except meta.Unshared as e:
+        log.info("fast copy: version of %s asked directly: %s", name, e)
+        return signature(read, name, others)[0], 0.0
+    return _sig_of(tabs, got), age
 
 
 def _live_sig(read, name, others, wait=0):
@@ -276,8 +297,8 @@ def _live_sig(read, name, others, wait=0):
 
     def look():
         try:
-            s["sig"], _age = signature(read, name, others)
-            s["at"] = time.time()
+            s["sig"], old = _shared_sig(read, name, others, CHECK_S, STALE_S)
+            s["at"] = time.time() - old   # when Snowflake said so, not when this process heard it
         except Exception as e:   # noqa: BLE001 - not known = not trusted
             log.warning("fast copy: version of %s not read: %s", name, str(e)[:200])
         finally:
@@ -641,13 +662,18 @@ def _write(slug, info):
 def build(ex, name, read, connect, where="", force=False):
     """Download the table and make its copy, then point the servers to it. `where` is for tests only."""
     spec, slug, d = ex.fast_spec, _slug(name), _dir()
-    sig, age = signature(read, name, _others(spec))
     old = {}
     try:
         old = json.loads((d / f"{slug}.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         pass
     wide, plan_at = getattr(ex, "copy_wide", None), time.time()
+    # nothing to do for most tables at most checks: that is seen on the shared answer. Anything else asks Snowflake itself
+    idle = (not force and (d / str(old.get("file"))).exists() and (not wide or old.get("v") == FORMAT)
+            and not (spec.get("plan") and _plan_due(old, store.config().plan_min)))
+    if idle and _shared_sig(read, name, _others(spec), WORKER_S)[0] == old.get("sig"):
+        return {"table": name, "up_to_date": True}
+    sig, age = signature(read, name, _others(spec))
     if not force and old.get("sig") == sig and (d / str(old.get("file"))).exists() and (not wide or old.get("v") == FORMAT):
         if not (spec.get("plan") and _plan_due(old, store.config().plan_min)):
             return {"table": name, "up_to_date": True}
