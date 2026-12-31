@@ -52,6 +52,7 @@ from .modules import hrmaster   # Retail Support > MASTER > HR MASTER: HR mother
 from .modules import rs_mctcode   # Retail Support > MAKER/CHECKER and T_CODE: MAKER CHECKER, T-CODE MASTER, 2026-12-30
 from .modules import hrnav   # Retail Support > NAVIGATION: HR 10 COMMANDANT NAVIGATION REPORT, 2026-12-29
 from .modules import bmnav   # B&M > NAVIGATION: B&M COMMANDANT NAVIGATION REPORT, 2026-12-30
+from .modules import lpnav   # Loss & Prevention > NAVIGATION: its COMMANDANT NAVIGATION REPORT, 2026-12-31
 from .modules import fastk   # Planning > FA: MR-ST-MJ-FA-STK-REPORT (one liner + detailed), 2026-12-29
 from .modules import costk   # Planning > CO: MR-ST-MJ-CO-STK-REPORT (one liner + detailed), 2026-12-30
 from .modules import ro_fbcj   # Retail Operations > FUNCTION > FINANCE: FBCJ ENTRY GAP REPORT with root cause, 2026-12-30
@@ -159,6 +160,7 @@ app.include_router(hrmaster.router)   # /api/v1/hr-master
 app.include_router(rs_mctcode.router)   # /api/v1/rs-maker-checker, /api/v1/rs-tcode-master
 app.include_router(hrnav.router)   # /api/v1/hr-navigation
 app.include_router(bmnav.router)   # /api/v1/bm-navigation
+app.include_router(lpnav.router)   # /api/v1/lp-navigation
 app.include_router(cmdnav.router)   # /api/v1/commandant-nav: COMMANDANT NAVIGATION REPORT T1 / T2
 app.include_router(sopchk.yn_router)   # Yes-No store wise workbooks (/api/v1/yes-no)
 app.include_router(sopchk.itpt_router)   # IT PROJECT TRACKER (/api/v1/it-project-tracker)
@@ -639,6 +641,17 @@ def bmnav_page():
 @app.get("/bm-navigation/app.js", include_in_schema=False)
 def bmnav_js():
     return FileResponse(os.path.join(os.path.dirname(__file__), "bmnav", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# Loss & Prevention > NAVIGATION (lpnav.py): its COMMANDANT NAVIGATION REPORT, layout of the B&M one (cmdnav/grid.js).
+@app.get("/lp-navigation", include_in_schema=False)
+def lpnav_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "lpnav", "index.html"))
+
+
+@app.get("/lp-navigation/app.js", include_in_schema=False)
+def lpnav_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "lpnav", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 # Retail Operations navigation: the ALL DEPT NAVIGATION grid (subject x one-liner / detail x report / gap); data from /api/v1/retail-ops-nav.
