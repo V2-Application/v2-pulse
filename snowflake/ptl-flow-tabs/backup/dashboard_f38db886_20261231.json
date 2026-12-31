@@ -1,0 +1,1296 @@
+{
+ "id": "f38db886-971a-48ad-8b92-a70f37aee8ad",
+ "visibility": "library",
+ "owner_id": null,
+ "name": "DO vs Scanning - picking dashboard - PTL",
+ "description": "PTL picking status from Snowflake, refreshed 06:30 / 12:30. PTL-FRESH / PTL-GRT = SAP ZWM_WAVE_ZONE (ETYPE PTL / GRT, open waves; DONE = picked with TO or GRT bin-close DC_BINC). PTL-BIN TO BIN: DONE = picked ZGRT_BINPICK lines at the source bin; PENDING = LQUA storage type V06 stock (VERME) whose bin = picklist / TO no in ZGRT_BINPICK (shown as storage type V06, bin = picklist no). Location = bin prefix. Filter by wave year / month / date for recent work.",
+ "category": "Warehouse",
+ "dataset_code": "wm_ptl_wave_status",
+ "definition": {
+  "pages": [
+   {
+    "id": "p1",
+    "name": "Storage type summary",
+    "filters": [
+     {
+      "op": "in",
+      "dim": "row_src",
+      "values": [
+       "STATUS"
+      ]
+     }
+    ],
+    "slicers": [
+     {
+      "dim": "ptl_type"
+     },
+     {
+      "dim": "dc"
+     },
+     {
+      "dim": "stype"
+     },
+     {
+      "dim": "loc"
+     },
+     {
+      "dim": "zone"
+     },
+     {
+      "dim": "status"
+     },
+     {
+      "dim": "wave_year"
+     },
+     {
+      "dim": "wave_month"
+     },
+     {
+      "dim": "wave_day"
+     }
+    ],
+    "visuals": [
+     {
+      "h": 3,
+      "w": 2,
+      "x": 0,
+      "y": 0,
+      "id": "ak0",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty BGT",
+      "measures": [
+       "bgt"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 2,
+      "y": 0,
+      "id": "ak1",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty DONE",
+      "measures": [
+       "done"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 4,
+      "y": 0,
+      "id": "ak2",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty PENDING",
+      "measures": [
+       "pend"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 6,
+      "y": 0,
+      "id": "ak3",
+      "dims": [],
+      "type": "kpi",
+      "title": "DONE %",
+      "measures": [
+       "donep"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 8,
+      "y": 0,
+      "id": "ak4",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty SHORT",
+      "measures": [
+       "sht"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 10,
+      "y": 0,
+      "id": "lastref_p1",
+      "dims": [],
+      "type": "table",
+      "title": "Last refreshed",
+      "totals": false,
+      "measures": [
+       "refreshed_at"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 3,
+      "x": 0,
+      "y": 1,
+      "id": "akbd",
+      "dims": [],
+      "type": "kpi",
+      "title": "No. of bins DONE",
+      "measures": [
+       "bins_done"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 3,
+      "x": 3,
+      "y": 1,
+      "id": "akbp",
+      "dims": [],
+      "type": "kpi",
+      "title": "No. of bins PENDING",
+      "measures": [
+       "bins_pend"
+      ]
+     },
+     {
+      "h": 4,
+      "w": 12,
+      "x": 0,
+      "y": 4,
+      "id": "atype",
+      "dims": [
+       "ptl_type",
+       "dc",
+       "stype"
+      ],
+      "sort": {
+       "by": "ptl_type",
+       "dir": "asc"
+      },
+      "type": "table",
+      "limit": 50,
+      "title": "PTL type x storage type wise",
+      "measures": [
+       "bgt",
+       "done",
+       "pend",
+       "bins_done",
+       "bins_pend",
+       "sht",
+       "donep",
+       "pendp",
+       "bins",
+       "waves"
+      ]
+     },
+     {
+      "h": 8,
+      "w": 7,
+      "x": 0,
+      "y": 8,
+      "id": "aloc",
+      "dims": [
+       "ptl_type",
+       "dc",
+       "stype",
+       "loc"
+      ],
+      "sort": {
+       "by": "pend",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 1000,
+      "title": "Location wise (pending first)",
+      "measures": [
+       "bgt",
+       "done",
+       "pend",
+       "bins_done",
+       "bins_pend",
+       "sht",
+       "donep",
+       "pendp",
+       "bins"
+      ]
+     },
+     {
+      "h": 8,
+      "w": 5,
+      "x": 7,
+      "y": 8,
+      "id": "azone",
+      "dims": [
+       "ptl_type",
+       "dc",
+       "zone"
+      ],
+      "sort": {
+       "by": "pend",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 200,
+      "title": "Zone wise",
+      "measures": [
+       "bgt",
+       "done",
+       "pend",
+       "bins_done",
+       "bins_pend",
+       "sht",
+       "donep",
+       "pendp"
+      ]
+     },
+     {
+      "h": 5,
+      "w": 12,
+      "x": 0,
+      "y": 16,
+      "id": "aday",
+      "dims": [
+       "wave_day",
+       "ptl_type",
+       "dc"
+      ],
+      "sort": {
+       "by": "wave_day",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 500,
+      "title": "Wave date wise",
+      "measures": [
+       "bgt",
+       "done",
+       "pend",
+       "bins_done",
+       "bins_pend",
+       "sht",
+       "donep",
+       "pendp",
+       "waves"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p2",
+    "name": "Location wise",
+    "filters": [
+     {
+      "op": "in",
+      "dim": "row_src",
+      "values": [
+       "STATUS"
+      ]
+     }
+    ],
+    "slicers": [
+     {
+      "dim": "ptl_type"
+     },
+     {
+      "dim": "dc"
+     },
+     {
+      "dim": "stype"
+     },
+     {
+      "dim": "loc"
+     },
+     {
+      "dim": "zone"
+     },
+     {
+      "dim": "status"
+     },
+     {
+      "dim": "wave_year"
+     },
+     {
+      "dim": "wave_month"
+     },
+     {
+      "dim": "wave_day"
+     }
+    ],
+    "visuals": [
+     {
+      "h": 3,
+      "w": 2,
+      "x": 0,
+      "y": 0,
+      "id": "bk0",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty BGT",
+      "measures": [
+       "bgt"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 2,
+      "y": 0,
+      "id": "bk1",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty DONE",
+      "measures": [
+       "done"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 4,
+      "y": 0,
+      "id": "bk2",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty PENDING",
+      "measures": [
+       "pend"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 6,
+      "y": 0,
+      "id": "bk3",
+      "dims": [],
+      "type": "kpi",
+      "title": "DONE %",
+      "measures": [
+       "donep"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 8,
+      "y": 0,
+      "id": "bk4",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty SHORT",
+      "measures": [
+       "sht"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 10,
+      "y": 0,
+      "id": "lastref_p2",
+      "dims": [],
+      "type": "table",
+      "title": "Last refreshed",
+      "totals": false,
+      "measures": [
+       "refreshed_at"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 3,
+      "x": 0,
+      "y": 1,
+      "id": "bkbd",
+      "dims": [],
+      "type": "kpi",
+      "title": "No. of bins DONE",
+      "measures": [
+       "bins_done"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 3,
+      "x": 3,
+      "y": 1,
+      "id": "bkbp",
+      "dims": [],
+      "type": "kpi",
+      "title": "No. of bins PENDING",
+      "measures": [
+       "bins_pend"
+      ]
+     },
+     {
+      "h": 12,
+      "w": 12,
+      "x": 0,
+      "y": 4,
+      "id": "bloc",
+      "dims": [
+       "ptl_type",
+       "dc",
+       "stype",
+       "loc",
+       "zone"
+      ],
+      "sort": {
+       "by": "pend",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 5000,
+      "title": "Storage type x location x zone wise",
+      "measures": [
+       "bgt",
+       "done",
+       "pend",
+       "bins_done",
+       "bins_pend",
+       "sht",
+       "donep",
+       "pendp",
+       "bins"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p3",
+    "name": "Bin wise (pending)",
+    "filters": [
+     {
+      "op": "in",
+      "dim": "status",
+      "values": [
+       "PENDING"
+      ]
+     },
+     {
+      "op": "in",
+      "dim": "row_src",
+      "values": [
+       "STATUS"
+      ]
+     }
+    ],
+    "slicers": [
+     {
+      "dim": "ptl_type"
+     },
+     {
+      "dim": "dc"
+     },
+     {
+      "dim": "stype"
+     },
+     {
+      "dim": "loc"
+     },
+     {
+      "dim": "zone"
+     },
+     {
+      "dim": "wave_year"
+     },
+     {
+      "dim": "wave_month"
+     },
+     {
+      "dim": "wave_day"
+     }
+    ],
+    "visuals": [
+     {
+      "h": 3,
+      "w": 2,
+      "x": 0,
+      "y": 0,
+      "id": "ck0",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty BGT",
+      "measures": [
+       "bgt"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 3,
+      "x": 2,
+      "y": 0,
+      "id": "ck2",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty PENDING",
+      "measures": [
+       "pend"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 5,
+      "y": 0,
+      "id": "ck4",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty SHORT",
+      "measures": [
+       "sht"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 3,
+      "x": 7,
+      "y": 0,
+      "id": "ckbp",
+      "dims": [],
+      "type": "kpi",
+      "title": "No. of bins PENDING",
+      "measures": [
+       "bins_pend"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 10,
+      "y": 0,
+      "id": "lastref_p3",
+      "dims": [],
+      "type": "table",
+      "title": "Last refreshed",
+      "totals": false,
+      "measures": [
+       "refreshed_at"
+      ]
+     },
+     {
+      "h": 14,
+      "w": 12,
+      "x": 0,
+      "y": 1,
+      "id": "cbin",
+      "dims": [
+       "ptl_type",
+       "dc",
+       "stype_cd",
+       "bin",
+       "crate",
+       "final_dest",
+       "status"
+      ],
+      "sort": {
+       "by": "pend_age",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 50000,
+      "title": "Bin wise - PENDING bins only (all rows)",
+      "measures": [
+       "pend_age",
+       "bgt",
+       "pend",
+       "sht",
+       "arts"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p4",
+    "name": "Wave / picklist wise",
+    "filters": [
+     {
+      "op": "in",
+      "dim": "row_src",
+      "values": [
+       "STATUS"
+      ]
+     }
+    ],
+    "slicers": [
+     {
+      "dim": "ptl_type"
+     },
+     {
+      "dim": "dc"
+     },
+     {
+      "dim": "stype"
+     },
+     {
+      "dim": "loc"
+     },
+     {
+      "dim": "zone"
+     },
+     {
+      "dim": "status"
+     },
+     {
+      "dim": "wave_year"
+     },
+     {
+      "dim": "wave_month"
+     },
+     {
+      "dim": "wave_day"
+     }
+    ],
+    "visuals": [
+     {
+      "h": 3,
+      "w": 2,
+      "x": 0,
+      "y": 0,
+      "id": "dk0",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty BGT",
+      "measures": [
+       "bgt"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 2,
+      "y": 0,
+      "id": "dk1",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty DONE",
+      "measures": [
+       "done"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 4,
+      "y": 0,
+      "id": "dk2",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty PENDING",
+      "measures": [
+       "pend"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 6,
+      "y": 0,
+      "id": "dk3",
+      "dims": [],
+      "type": "kpi",
+      "title": "DONE %",
+      "measures": [
+       "donep"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 8,
+      "y": 0,
+      "id": "dk4",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty SHORT",
+      "measures": [
+       "sht"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 10,
+      "y": 0,
+      "id": "lastref_p4",
+      "dims": [],
+      "type": "table",
+      "title": "Last refreshed",
+      "totals": false,
+      "measures": [
+       "refreshed_at"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 3,
+      "x": 0,
+      "y": 1,
+      "id": "dkbd",
+      "dims": [],
+      "type": "kpi",
+      "title": "No. of bins DONE",
+      "measures": [
+       "bins_done"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 3,
+      "x": 3,
+      "y": 1,
+      "id": "dkbp",
+      "dims": [],
+      "type": "kpi",
+      "title": "No. of bins PENDING",
+      "measures": [
+       "bins_pend"
+      ]
+     },
+     {
+      "h": 12,
+      "w": 12,
+      "x": 0,
+      "y": 4,
+      "id": "dwave",
+      "dims": [
+       "wave_day",
+       "wave",
+       "ptl_type",
+       "dc",
+       "zone"
+      ],
+      "sort": {
+       "by": "pend",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 5000,
+      "title": "Wave / picklist wise",
+      "measures": [
+       "bgt",
+       "done",
+       "pend",
+       "bins_done",
+       "bins_pend",
+       "sht",
+       "donep",
+       "pendp",
+       "bins"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p5",
+    "name": "PTL FRESH process flow",
+    "filters": [
+     {
+      "op": "in",
+      "dim": "row_src",
+      "values": [
+       "FLOW"
+      ]
+     },
+     {
+      "op": "in",
+      "dim": "flow_type",
+      "values": [
+       "PTL-FRESH"
+      ]
+     }
+    ],
+    "slicers": [
+     {
+      "dim": "dc"
+     },
+     {
+      "dim": "flow_step"
+     },
+     {
+      "dim": "flow_age_bucket"
+     }
+    ],
+    "visuals": [
+     {
+      "h": 3,
+      "w": 5,
+      "x": 0,
+      "y": 0,
+      "id": "fk0",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty to process (all steps)",
+      "measures": [
+       "flow_qty"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 5,
+      "x": 5,
+      "y": 0,
+      "id": "fk1",
+      "dims": [],
+      "type": "kpi",
+      "title": "Bins / HU holding stock",
+      "measures": [
+       "flow_bins"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 10,
+      "y": 0,
+      "id": "lastref_p5",
+      "dims": [],
+      "type": "table",
+      "title": "Last refreshed",
+      "totals": false,
+      "measures": [
+       "refreshed_at"
+      ]
+     },
+     {
+      "h": 6,
+      "w": 12,
+      "x": 0,
+      "y": 1,
+      "id": "fseq",
+      "dims": [
+       "flow_step",
+       "flow_next"
+      ],
+      "sort": {
+       "by": "flow_step",
+       "dir": "asc"
+      },
+      "type": "table",
+      "limit": 20,
+      "title": "Process sequence - storage type wise qty to process (MSA > V05 > V06 > V09 > V10 > V12 > V18 > V25 > V07)",
+      "measures": [
+       "flow_qty",
+       "flow_bins",
+       "flow_age_avg",
+       "flow_age_max"
+      ]
+     },
+     {
+      "h": 9,
+      "w": 12,
+      "x": 0,
+      "y": 2,
+      "id": "fage",
+      "dims": [
+       "flow_step",
+       "flow_age_bucket"
+      ],
+      "sort": {
+       "by": "flow_step",
+       "dir": "asc"
+      },
+      "type": "table",
+      "limit": 200,
+      "title": "Aging - process step x aging bucket (days since LQUA last movement)",
+      "measures": [
+       "flow_qty",
+       "flow_bins"
+      ]
+     },
+     {
+      "h": 9,
+      "w": 12,
+      "x": 0,
+      "y": 3,
+      "id": "fdc",
+      "dims": [
+       "flow_step",
+       "dc"
+      ],
+      "sort": {
+       "by": "flow_step",
+       "dir": "asc"
+      },
+      "type": "table",
+      "limit": 50,
+      "title": "RDC x process step",
+      "measures": [
+       "flow_qty",
+       "flow_bins",
+       "flow_age_avg",
+       "flow_age_max"
+      ]
+     },
+     {
+      "h": 12,
+      "w": 12,
+      "x": 0,
+      "y": 4,
+      "id": "fbin",
+      "dims": [
+       "dc",
+       "flow_step",
+       "bin"
+      ],
+      "sort": {
+       "by": "flow_qty",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 5000,
+      "title": "Bin / HU wise stock in process",
+      "measures": [
+       "flow_qty",
+       "flow_age_avg",
+       "flow_age_max"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p6",
+    "name": "PTL GRT process flow",
+    "filters": [
+     {
+      "op": "in",
+      "dim": "row_src",
+      "values": [
+       "FLOW"
+      ]
+     },
+     {
+      "op": "in",
+      "dim": "flow_type",
+      "values": [
+       "PTL-GRT"
+      ]
+     }
+    ],
+    "slicers": [
+     {
+      "dim": "dc"
+     },
+     {
+      "dim": "flow_step"
+     },
+     {
+      "dim": "flow_age_bucket"
+     }
+    ],
+    "visuals": [
+     {
+      "h": 3,
+      "w": 5,
+      "x": 0,
+      "y": 0,
+      "id": "fk0g",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty to process (all steps)",
+      "measures": [
+       "flow_qty"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 5,
+      "x": 5,
+      "y": 0,
+      "id": "fk1g",
+      "dims": [],
+      "type": "kpi",
+      "title": "Bins / HU holding stock",
+      "measures": [
+       "flow_bins"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 10,
+      "y": 0,
+      "id": "lastrefg_p6",
+      "dims": [],
+      "type": "table",
+      "title": "Last refreshed",
+      "totals": false,
+      "measures": [
+       "refreshed_at"
+      ]
+     },
+     {
+      "h": 6,
+      "w": 12,
+      "x": 0,
+      "y": 1,
+      "id": "fseqg",
+      "dims": [
+       "flow_step",
+       "flow_next"
+      ],
+      "sort": {
+       "by": "flow_step",
+       "dir": "asc"
+      },
+      "type": "table",
+      "limit": 20,
+      "title": "PTL-GRT process sequence - storage type wise qty to process (V05 > V06 > V09 > V19 > V23 > V24 > V26 > V10 > V18 > V25 > V07 > V08 > V15 > V16)",
+      "measures": [
+       "flow_qty",
+       "flow_bins",
+       "flow_age_avg",
+       "flow_age_max"
+      ]
+     },
+     {
+      "h": 9,
+      "w": 12,
+      "x": 0,
+      "y": 2,
+      "id": "fageg",
+      "dims": [
+       "flow_step",
+       "flow_age_bucket"
+      ],
+      "sort": {
+       "by": "flow_step",
+       "dir": "asc"
+      },
+      "type": "table",
+      "limit": 200,
+      "title": "Aging - process step x aging bucket (days since LQUA last movement)",
+      "measures": [
+       "flow_qty",
+       "flow_bins"
+      ]
+     },
+     {
+      "h": 9,
+      "w": 12,
+      "x": 0,
+      "y": 3,
+      "id": "fdcg",
+      "dims": [
+       "flow_step",
+       "dc"
+      ],
+      "sort": {
+       "by": "flow_step",
+       "dir": "asc"
+      },
+      "type": "table",
+      "limit": 50,
+      "title": "RDC x process step",
+      "measures": [
+       "flow_qty",
+       "flow_bins",
+       "flow_age_avg",
+       "flow_age_max"
+      ]
+     },
+     {
+      "h": 12,
+      "w": 12,
+      "x": 0,
+      "y": 4,
+      "id": "fbing",
+      "dims": [
+       "dc",
+       "flow_step",
+       "bin"
+      ],
+      "sort": {
+       "by": "flow_qty",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 5000,
+      "title": "Bin / HU wise stock in process",
+      "measures": [
+       "flow_qty",
+       "flow_age_avg",
+       "flow_age_max"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p7",
+    "name": "PTL BIN TO BIN process flow",
+    "filters": [
+     {
+      "op": "in",
+      "dim": "row_src",
+      "values": [
+       "FLOW"
+      ]
+     },
+     {
+      "op": "in",
+      "dim": "flow_type",
+      "values": [
+       "PTL-BIN TO BIN"
+      ]
+     }
+    ],
+    "slicers": [
+     {
+      "dim": "dc"
+     },
+     {
+      "dim": "flow_step"
+     },
+     {
+      "dim": "flow_age_bucket"
+     }
+    ],
+    "visuals": [
+     {
+      "h": 3,
+      "w": 5,
+      "x": 0,
+      "y": 0,
+      "id": "fk0b",
+      "dims": [],
+      "type": "kpi",
+      "title": "Qty to process (all steps)",
+      "measures": [
+       "flow_qty"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 5,
+      "x": 5,
+      "y": 0,
+      "id": "fk1b",
+      "dims": [],
+      "type": "kpi",
+      "title": "Bins / HU holding stock",
+      "measures": [
+       "flow_bins"
+      ]
+     },
+     {
+      "h": 3,
+      "w": 2,
+      "x": 10,
+      "y": 0,
+      "id": "lastrefb_p7",
+      "dims": [],
+      "type": "table",
+      "title": "Last refreshed",
+      "totals": false,
+      "measures": [
+       "refreshed_at"
+      ]
+     },
+     {
+      "h": 6,
+      "w": 12,
+      "x": 0,
+      "y": 1,
+      "id": "fseqb",
+      "dims": [
+       "flow_step",
+       "flow_next"
+      ],
+      "sort": {
+       "by": "flow_step",
+       "dir": "asc"
+      },
+      "type": "table",
+      "limit": 20,
+      "title": "PTL-BIN TO BIN process sequence - storage type wise qty to process (MSA > V05 > V06 > V09 > V10 > V12 > V18 > V25 > V07)",
+      "measures": [
+       "flow_qty",
+       "flow_bins",
+       "flow_age_avg",
+       "flow_age_max"
+      ]
+     },
+     {
+      "h": 9,
+      "w": 12,
+      "x": 0,
+      "y": 2,
+      "id": "fageb",
+      "dims": [
+       "flow_step",
+       "flow_age_bucket"
+      ],
+      "sort": {
+       "by": "flow_step",
+       "dir": "asc"
+      },
+      "type": "table",
+      "limit": 200,
+      "title": "Aging - process step x aging bucket (days since LQUA last movement)",
+      "measures": [
+       "flow_qty",
+       "flow_bins"
+      ]
+     },
+     {
+      "h": 9,
+      "w": 12,
+      "x": 0,
+      "y": 3,
+      "id": "fdcb",
+      "dims": [
+       "flow_step",
+       "dc"
+      ],
+      "sort": {
+       "by": "flow_step",
+       "dir": "asc"
+      },
+      "type": "table",
+      "limit": 50,
+      "title": "RDC x process step",
+      "measures": [
+       "flow_qty",
+       "flow_bins",
+       "flow_age_avg",
+       "flow_age_max"
+      ]
+     },
+     {
+      "h": 12,
+      "w": 12,
+      "x": 0,
+      "y": 4,
+      "id": "fbinb",
+      "dims": [
+       "dc",
+       "flow_step",
+       "bin"
+      ],
+      "sort": {
+       "by": "flow_qty",
+       "dir": "desc"
+      },
+      "type": "table",
+      "limit": 5000,
+      "title": "Bin / HU wise stock in process",
+      "measures": [
+       "flow_qty",
+       "flow_age_avg",
+       "flow_age_max"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "status": "published",
+ "audience_roles": [],
+ "copied_from": null,
+ "created_at": "2026-11-30 06:02:20.757322+00:00",
+ "updated_at": "2026-12-31 04:51:09.845024+00:00",
+ "updated_by": "c2afc248-5475-4f60-ac5e-6f18d40e605c"
+}
