@@ -2331,7 +2331,7 @@
   var CFGS = [
     /* KIDS VAR ARTICLES 1_LINERs (2026-12-31) */
     { rx: /^\/reports\/dynamic\/e492f770-bbb2-4c73-94c3-265403d8ba28(\/|$)/, base: "/masters/view/mdm-kids-var?sort=ARTICLE_DATE&dir=desc", always: [], kdate: "ARTICLE_DATE",
-      meas: {"KIDS VARIANTS": [], "OK": [["STATUS", "OK"]], "GAP": [["STATUS", "GAP"]], "KIDS VARIANTS (VAR ART)": [], "OK (VAR ART)": [["STATUS", "OK"]], "GAP (VAR ART)": [["STATUS", "GAP"]]},
+      meas: {"KIDS VARIANTS": [], "OK": [["STATUS", "OK"]], "GAP": [["STATUS", "GAP"]], "MJ NOT IN MASTER": [["STATUS", "NOT IN MASTER"]], "MJ NOT IN MASTER (VAR ART)": [["STATUS", "NOT IN MASTER"]], "KIDS VARIANTS (VAR ART)": [], "OK (VAR ART)": [["STATUS", "OK"]], "GAP (VAR ART)": [["STATUS", "GAP"]]},
       dims: {"SUB DIVISION": "SUB_DIVISION", "MAJOR CATEGORY": "MAJOR_CATEGORY", "SIZE": "SIZE", "VENDOR NAME": "VENDOR_NAME", "GAP TYPE": "REMARKS", "ARTICLE DATE": "ARTICLE_DATE"}, ftcol: "-" },
     { rx: /^\/reports\/dynamic\/fcfa5dfb-318a-47a9-99da-4818aefb9f37(\/|$)/, base: "/masters/view/mdm-kids-var-gap?sort=ARTICLE_DATE&dir=desc", always: [], kdate: "ARTICLE_DATE",
       meas: {"GAP": [], "OPEN GAP": [], "GAP (VAR ART)": [], "OPEN GAP (VAR ART)": []},
