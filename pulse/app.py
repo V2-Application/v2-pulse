@@ -54,6 +54,7 @@ from .modules import hrnav   # Retail Support > NAVIGATION: HR 10 COMMANDANT NAV
 from .modules import bmnav   # B&M > NAVIGATION: B&M COMMANDANT NAVIGATION REPORT, 2026-12-30
 from .modules import lpnav   # Loss & Prevention > NAVIGATION: its COMMANDANT NAVIGATION REPORT, 2026-12-31
 from .modules import finnav   # Finance > NAVIGATION: FINANCE COMMANDANT NAVIGATION REPORT (F&A-NAVIGATION sheet), 2026-12-31
+from .modules import deptnav   # BD / NSO / Project / Admin > NAVIGATION: their COMMANDANT NAVIGATION REPORTS, 2026-12-31
 from .modules import fastk   # Planning > FA: MR-ST-MJ-FA-STK-REPORT (one liner + detailed), 2026-12-29
 from .modules import costk   # Planning > CO: MR-ST-MJ-CO-STK-REPORT (one liner + detailed), 2026-12-30
 from .modules import ro_fbcj   # Retail Operations > FUNCTION > FINANCE: FBCJ ENTRY GAP REPORT with root cause, 2026-12-30
@@ -163,6 +164,7 @@ app.include_router(hrnav.router)   # /api/v1/hr-navigation
 app.include_router(bmnav.router)   # /api/v1/bm-navigation
 app.include_router(lpnav.router)   # /api/v1/lp-navigation
 app.include_router(finnav.router)   # /api/v1/fin-navigation
+app.include_router(deptnav.router)   # /api/v1/dept-navigation/<bd|nso|project|admin>
 app.include_router(cmdnav.router)   # /api/v1/commandant-nav: COMMANDANT NAVIGATION REPORT T1 / T2
 app.include_router(sopchk.yn_router)   # Yes-No store wise workbooks (/api/v1/yes-no)
 app.include_router(sopchk.itpt_router)   # IT PROJECT TRACKER (/api/v1/it-project-tracker)
@@ -665,6 +667,20 @@ def finnav_page():
 @app.get("/fin-navigation/app.js", include_in_schema=False)
 def finnav_js():
     return FileResponse(os.path.join(os.path.dirname(__file__), "finnav", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+# BD / NSO / Project / Admin > NAVIGATION (deptnav.py): their COMMANDANT NAVIGATION REPORTS, layout of the B&M one (cmdnav/grid.js).
+@app.get("/dept-navigation/app.js", include_in_schema=False)
+def deptnav_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "deptnav", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/dept-navigation/{key}", include_in_schema=False)
+def deptnav_page(key: str):
+    html = deptnav.page_html(key)
+    if ASSIST_TAGS not in html and os.path.isfile(ASSIST_JS):
+        html = html.replace("</head>", ASSIST_TAGS + "\n</head>", 1)
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
 # Retail Operations navigation: the ALL DEPT NAVIGATION grid (subject x one-liner / detail x report / gap); data from /api/v1/retail-ops-nav.

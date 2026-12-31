@@ -277,6 +277,16 @@ def run(cur):
         cur.execute("rollback to savepoint finnav")
         import logging
         logging.getLogger("pulse").exception("Finance navigation report not filed")
+    # 31-Dec-2026: BD / NSO / PROJECT / ADMIN COMMANDANT NAVIGATION REPORTS (deptnav.py) in each library's NAVIGATION. Own savepoint.
+    cur.execute("savepoint deptnav")
+    try:
+        from .modules import deptnav
+        deptnav.seed(cur)
+        cur.execute("release savepoint deptnav")
+    except Exception:  # noqa: BLE001 - never block the start-up
+        cur.execute("rollback to savepoint deptnav")
+        import logging
+        logging.getLogger("pulse").exception("BD / NSO / Project / Admin navigation reports not filed")
     # 29-Dec-2026: MR-ST-MJ-FA-STK-REPORT (fastk.py), one liner + detailed, in Planning > FA. Own savepoint.
     cur.execute("savepoint fastk")
     try:
