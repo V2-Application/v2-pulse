@@ -121,6 +121,7 @@ _STORE = [("ST-CD", "g.ST_CD", 70, "c"), ("ST-NAME", "g.ST_NAME", 170, None), ("
 _REM = ("COALESCE(NULLIF(ARRAY_TO_STRING(ARRAY_CONSTRUCT_COMPACT(%s), ', '), ''), '-')"
         % ", ".join("IFF(g.A_{k} < g.B_{k}, '{d} SHORT ' || (g.B_{k} - g.A_{k}), NULL), IFF(g.A_{k} > g.B_{k}, '{d} EXCESS ' || (g.A_{k} - g.B_{k}), NULL)"
                     .format(k=k, d=d) for d, k, _l in ROLES))
+_FITS = [("FIT: NORMAL SM/ASM", "N"), ("FIT: BENCH SEAT", "B"), ("BENCH SUGGEST (NO SEAT)", "S")]
 _ANYS = " OR ".join("g.A_%s < g.B_%s" % (k, k) for _d, k, _l in ROLES)
 _ANYX = " OR ".join("g.A_%s > g.B_%s" % (k, k) for _d, k, _l in ROLES)
 _STATUS = ("CASE WHEN g.STS = 'CLOSED' THEN 'CLOSED' WHEN (%s) AND (%s) THEN 'SHORT & EXCESS' WHEN %s THEN 'SHORT' WHEN %s THEN 'EXCESS'"
@@ -134,22 +135,32 @@ def _fit_cols():
                  _h("SH/EX", "num", [lab], cw=55, al="c", rules=SHEX_RULES)]
     cols += [_h("HR REMARKS GAP", "text", ["GAP REMARK"], cw=230), _h("STATUS", "text", ["GAP REMARK"], cw=110, al="c", rules=STATUS_RULES),
              _h("FITMENT (SAME STATE)", "text", ["PURPOSAL FITMENT"], cw=520)]
+    cols += [_h(n, f, g, omit=True, ol=True) for n, _x, f, g in _ol()]
     return _number(cols)
+
+
+def _ol():
+    """31-Dec-2026: the STATE SUMMARY's state, SHORT / EXCESS and fitment counts on each gap store, hidden: the one liner's chart
+    clicks and filters count these rows (BGT / ACT are not here: the summary's cover the stores without a gap too)."""
+    out = [("STATE", "COALESCE(NULLIF(g.STATE, ''), '(BLANK)')", "text", [])]
+    for _d, k, lab in ROLES:
+        out += [("SHORT", "GREATEST(g.B_%s - g.A_%s, 0)" % (k, k), "num", [lab]), ("EXCESS", "GREATEST(g.A_%s - g.B_%s, 0)" % (k, k), "num", [lab])]
+    return out + [(n, "COALESCE(f.F_%s, 0)" % k, "num", []) for n, k in _FITS]
 
 
 def _fit_sql():
     exprs = [x for _n2, x, _w, _a in _STORE]
     for _d, k, _l in ROLES:
         exprs += [_n("g.B_%s" % k), _n("g.A_%s" % k), _n("g.A_%s - g.B_%s" % (k, k))]
-    rows = ("WITH %s, f AS (SELECT FST, LISTAGG(T, '; ') WITHIN GROUP (ORDER BY O, T) AS FT FROM fit GROUP BY FST)"
-            " SELECT %s, %s AS REM, %s AS STATUS, COALESCE(f.FT, '-') AS FT, g.ROW_SEQ FROM g LEFT JOIN f ON f.FST = g.ST_CD"
+    rows = ("WITH %s, f AS (SELECT FST, LISTAGG(T, '; ') WITHIN GROUP (ORDER BY O, T) AS FT, %s FROM fit GROUP BY FST)"
+            " SELECT %s, %s AS REM, %s AS STATUS, COALESCE(f.FT, '-') AS FT, %s, g.ROW_SEQ FROM g LEFT JOIN f ON f.FST = g.ST_CD"
             " WHERE (%s) <> 'OK' AND g.STS <> 'CLOSED'"
-            % (_base_sql(), ", ".join("%s AS X%d" % (x, i) for i, x in enumerate(exprs)), _REM, _STATUS, _STATUS))
-    return _wrap(rows, "ROW_SEQ, X0", ["X%d" % i for i in range(len(exprs))] + ["REM", "STATUS", "FT"], None, "bf")
+            % (_base_sql(), ", ".join("COUNT_IF(KIND = '%s') AS F_%s" % (k, k) for _n2, k in _FITS), ", ".join("%s AS X%d" % (x, i) for i, x in enumerate(exprs)),
+               _REM, _STATUS, ", ".join("%s AS OL%d" % (o[1], i) for i, o in enumerate(_ol())), _STATUS))
+    return _wrap(rows, "ROW_SEQ, X0", ["X%d" % i for i in range(len(exprs))] + ["REM", "STATUS", "FT"] + ["OL%d" % i for i in range(len(_ol()))], None, "bf")
 
 
 # ---------------------------------------------------------------- STATE SUMMARY
-_FITS = [("FIT: NORMAL SM/ASM", "N"), ("FIT: BENCH SEAT", "B"), ("BENCH SUGGEST (NO SEAT)", "S")]
 
 
 def _sum_cols():
@@ -158,7 +169,7 @@ def _sum_cols():
         for n in ("BGT", "ACT", "SHORT", "EXCESS"):
             kw = {"rules": [["gt", 0, "bad" if n == "SHORT" else "warn"]]} if n in ("SHORT", "EXCESS") else {}
             if n == "SHORT" or (n == "EXCESS" and lab in ("SM", "ASM")):   # 8 cards: the shorts, SM / ASM excess, 2 fitments
-                kw["tile"] = "%s Â· %s" % (lab, n)
+                kw["tile"] = "%s · %s" % (lab, n)
             cols.append(_h(n, "num", [lab], cw=55, al="c", **kw))
     cols += [_h(n, "num", cw=95, al="c", **({"tile": n} if k != "S" else {})) for n, k in _FITS]
     return _number(cols)
@@ -207,7 +218,7 @@ class BfPack(sopchk.Pack):
                " from V2RETAIL.PULSE.V_HR_EMPLOYEE_MASTER")
         names, raw = self._run("meta", sql, {}, [int(time.time() // sopchk.META_SECONDS)], 1, uid)
         r = dict(zip(names, raw[0])) if raw else {}
-        out = ({"title": "%s â€” %s" % (self.tag, r.get("TD") or ""), "td": r.get("TD") or ""}, r.get("BUILT") or "")
+        out = ({"title": "%s — %s" % (self.tag, r.get("TD") or ""), "td": r.get("TD") or ""}, r.get("BUILT") or "")
         sopchk.Pack._MEM[("meta", self.code, None)] = (time.time(), out)
         return out
 

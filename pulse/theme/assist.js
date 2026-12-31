@@ -317,3 +317,35 @@
     })
     .catch(function () { /* signed out: no panel */ });
 })();
+
+// Library path on a separate report page (31-Dec-2026): a page opened with ?folder=<library folder id> (the Retail Support copies of
+// deploy/add_hr_master_report_copies.sql) shows "Reports > Retail Support > ..." on top, each part a link to that folder. Web app pages have their own path.
+(function () {
+  "use strict";
+  var id = new URLSearchParams(location.search).get("folder");
+  if (window.__pulseFolderPath || window.top !== window || !/^[0-9a-f-]{36}$/i.test(id || "") || /^\/(reports|masters)(\/|$)/.test(location.pathname)) return;
+  window.__pulseFolderPath = true;
+  function show(p) {
+    var nav = document.createElement("nav");
+    nav.setAttribute("aria-label", "Library path");
+    nav.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;padding:6px 16px;font:13px/1.4 system-ui,'Segoe UI',sans-serif;background:#fff;color:#667";
+    function add(text, tree, folder) {
+      if (nav.childNodes.length) nav.appendChild(document.createElement("span")).textContent = "\u203a";
+      var a = nav.appendChild(document.createElement("a"));
+      a.textContent = text; a.style.cssText = "color:#1d4ed8;text-decoration:none";
+      a.href = "/reports" + (tree ? "?tree=" + encodeURIComponent(tree) + (folder ? "&folder=" + encodeURIComponent(folder) : "") : "");
+    }
+    add("Reports"); add(p.tree_name, p.tree);
+    p.path.forEach(function (f) { add(f.name, p.tree, f.id); });
+    var own = document.querySelector(".ol-crumb");   // the one liner pages have a shorter path of their own
+    if (own) { nav.style.padding = "0 0 6px"; nav.style.background = "none"; own.parentNode.replaceChild(nav, own); }
+    else document.body.insertBefore(nav, document.body.firstChild);
+  }
+  fetch("/api/v1/reports/placements?url=" + encodeURIComponent(location.pathname), { credentials: "same-origin", headers: { Accept: "application/json" } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) {
+      var p = ((j && j.data) || []).filter(function (x) { return x.folder_id === id.toLowerCase(); })[0];
+      if (p) show(p);
+    })
+    .catch(function () { /* no path shown */ });
+})();

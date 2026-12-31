@@ -399,6 +399,66 @@ def _gapd_sql():
     return _wrap(rows, "O1 = '(BLANK)', O1, O2 DESC, O3", ["X%d" % i for i in range(len(exprs))], None, "gd")
 
 
+# ---------------------------------------------------------------- the one liners' own lists (31-Dec-2026, V64150: a filter button, and a click
+# on a chart "should show the details of that"). Two sheets with no tab ("hidden"), one row per candidate and stage:
+#   STAGES   every stage row the ALL OVER SUMMARY counts, with the flags its charts count by (interview TD / MTD, handover date)
+#   GAP_INT  every interview TD / MTD of the companies in the gap, with CURRENT COMPANY GAP's own columns hidden on each
+_ACT = "COALESCE(s.ACT_DATE, s.RESULT_ON)"
+_STG = "DECODE(s.STAGE, %s)" % ", ".join("'%s', '%s'" % (k, nm) for k, nm, _o in _STAGES)
+_RGRP = "CASE %s END" % " ".join("WHEN %s THEN '%s'" % (x.replace("R ", "UPPER(s.RESULT) ", 1), n) for n, x in _RES)
+
+
+def _stg_spec():
+    return [(_c("S.NO.", cw=55, al="c"), None),
+            (_c("STAGE", cw=90, al="c", ol=True), _STG), (_c("RESULT", cw=90, al="c", rules=DONE_RULES), "UPPER(s.RESULT)"),
+            (_c("APPLICANT NM", cw=160), "UPPER(c.NAME)"), (_c("CURRENT COMPANY", cw=200), "c.COMPANY_STD"),
+            (_c("STATE", cw=120), "COALESCE(NULLIF(UPPER(TRIM(c.STATE)), ''), '(BLANK)')"), (_c("LOC.", cw=130), "c.LOCATION"),
+            (_c("ACCOUNTABLE", cw=95), "c.ACCOUNTABLE"), (_c("SOURCE", cw=130), "UPPER(c.SOURCE)"),
+            (_c("APPLIED FOR", cw=85, al="c"), "UPPER(c.APPLIED_FOR)"),
+            (_c("HANDOVER DATE", cw=105, al="c"), _dt("s.BGT_DATE")), (_c("INTERVIEW DATE", cw=105, al="c"), _dt(_ACT)),
+            (_c("HANDOVER TO", cw=150), "COALESCE(NULLIF(UPPER(TRIM(s.OWNER)), ''), 'NOT ASSIGNED YET')"),
+            (_c("REMARKS", cw=260), "COALESCE(NULLIF(TRIM(s.REMARKS), ''), s.REASON)"),
+            (_c("CANDIDATE STATUS", cw=110, al="c"), "UPPER(c.STATUS)"),
+            (_c("ROUND", omit=True), "DECODE(s.STAGE, 'int1', 'INT-1', 'int2', 'INT-2', 'int3', 'INT-3')"),
+            (_c("GROUP", omit=True), _RGRP),
+            (_c("INT_MTD", omit=True), "IFF(s.STAGE IN ('int1', 'int2', 'int3') AND UPPER(s.RESULT) <> 'NOT REQUIRED' AND %s BETWEEN"
+                                       " DATE_TRUNC('month', CURRENT_DATE()) AND CURRENT_DATE(), 'Y', 'N')" % _ACT)] + \
+           [(_c(n, "num", ["TD"], omit=True, ol=True), "IFF(%s = '%s', 1, 0)" % (_RGRP, n)) for n, _x in _RES]
+
+
+def _stg_sql():
+    spec = _stg_spec()[1:]
+    rows = ("SELECT %s, s.BGT_DATE AS O1, s.STAGE AS O2 FROM %sIT_STAGES s LEFT JOIN %s c ON c.ID = s.CANDIDATE_ID WHERE s.STAGE IN (%s)"
+            % (", ".join("%s AS X%d" % (x, i) for i, (_c2, x) in enumerate(spec)), RH, _company_cands(),
+               ", ".join("'%s'" % k for k, _n, _o in _STAGES)))
+    return _wrap(rows, "O1 DESC NULLS LAST, X2, O2", ["X%d" % i for i in range(len(spec))], None, "st")
+
+
+def _gint_spec():
+    """The interview's own columns, then CURRENT COMPANY GAP's: a count = 1 / 0, a % = 1 / 0 on the interviews it is taken of (avg)."""
+    out = [(c, x) for c, x in _gapd_spec()]
+    out.append((_c("CURRENT COMPANY", omit=True, ol=True), "c.COMPANY_STD"))
+    part = ["s.STAGE = '%s' AND %s" % (k, "%s = CURRENT_DATE()" % _ACT if per == "TD" else "TRUE") for k, _l in _ROUNDS for per in ("TD", "MTD")]
+    for c, x, _t in _gap_layout()[2:]:
+        r = [lab for _k, lab in _ROUNDS].index(c["groups"][1])
+        base, res = part[2 * r + (c["name"] == "MTD")], c["groups"][2].replace(" %", "")
+        cond = base if res == "INTERVIEWS" else "%s AND UPPER(s.RESULT) = '%s'" % (base, res)
+        kw = {"agg": "avg"} if c["fmt"] == "pct" else {}
+        out.append((_c(c["name"], c["fmt"], c["groups"], omit=True, ol=True, **kw),
+                    "IFF(%s, IFF(%s, 1, 0), NULL)" % (base, cond) if kw else "IFF(%s, 1, 0)" % cond))
+    return out
+
+
+def _gint_sql():
+    spec = _gint_spec()[1:]
+    rows = ("SELECT %s, c.COMPANY_STD AS O1, %s AS O2, s.STAGE AS O3 FROM %sIT_STAGES s JOIN %s c ON c.ID = s.CANDIDATE_ID"
+            " WHERE s.STAGE IN ('int1', 'int2', 'int3') AND UPPER(s.RESULT) <> 'NOT REQUIRED'"
+            " AND %s BETWEEN DATE_TRUNC('month', CURRENT_DATE()) AND CURRENT_DATE()"
+            " QUALIFY MAX(IFF(UPPER(s.RESULT) IN ('REJECTED', 'HOLD'), 1, 0)) OVER (PARTITION BY c.COMPANY_STD) = 1"
+            % (", ".join("%s AS X%d" % (x, i) for i, (_c2, x) in enumerate(spec)), _ACT, RH, _company_cands(), _ACT))
+    return _wrap(rows, "O1 = '(BLANK)', O1, O2 DESC, O3", ["X%d" % i for i in range(len(spec))], None, "gi")
+
+
 # ---------------------------------------------------------------- INTERVIEW SUMMARY (day wise handover)
 _IS = [("NO. OF CV", "COUNT(*)"), ("INTERVIEW PENDING", "COUNT_IF(R = 'PENDING')"), ("SELECTED", "COUNT_IF(R = 'SELECTED')"),
        ("REJECTED", "COUNT_IF(R = 'REJECTED')"), ("HOLD", "COUNT_IF(R = 'HOLD')")]
@@ -541,7 +601,7 @@ SPEC = {
         {"key": "SUMMARY", "sheet": "ALL OVER SUMMARY", "kind": "one", "title": "Interview tracker - all over summary (stage wise)",
          # the One liner link: the Retail Support one-liner dashboard (rsmp/oneliner.js, as RETAIL RECRUITMENT TRACKER - ONE LINER,
          # rs_oneliners.py): KPI tiles + Stage filter on ALL OVER SUMMARY, the PENDING list under it (user, 23-Dec-2026)
-         "link_title": "RETAIL INTERVIEW TRACKER - ONE LINER", "link_q": "detail=PENDING&view=oneliner", "table": "", "depth": 2, "store_col": None, "rows": 20, "export": True,
+         "link_title": "RETAIL INTERVIEW TRACKER - ONE LINER", "link_q": "detail=PENDING&view=oneliner", "drill": "STAGES", "table": "", "depth": 2, "store_col": None, "rows": 20, "export": True,
          "columns": _sum_cols()},
         {"key": "DASH", "sheet": "HR RECRUITMENT DASHBOARD", "kind": "one", "nolink": True,
          "title": "HR recruitment dashboard - state wise interviews TD / MTD", "table": "", "depth": 4, "store_col": None, "rows": 100,
@@ -553,7 +613,7 @@ SPEC = {
         # CURRENT COMPANY GAP (23-Dec-2026): the library's GAP section - one liner dashboard (GAP_COMP + its rejected / hold list)
         # and the detailed report (opens GAP_COMP_DET)
         {"key": "GAP_COMP", "sheet": "CURRENT COMPANY GAP", "kind": "one", "matrix": "gap",
-         "link_title": "RETAIL INTERVIEW TRACKER - CURRENT COMPANY GAP - ONE LINER", "link_q": "detail=GAP_COMP_DET&view=oneliner",
+         "link_title": "RETAIL INTERVIEW TRACKER - CURRENT COMPANY GAP - ONE LINER", "link_q": "detail=GAP_COMP_DET&view=oneliner", "drill": "GAP_INT",
          "title": "Current company gap - selected / rejected / hold % of total interviews TD / MTD (companies with a rejected or hold"
                   " interview this month)", "table": "", "depth": 4, "store_col": None, "rows": 3000, "export": True,
          "columns": _gap_cols()},
@@ -578,6 +638,11 @@ SPEC = {
         {"key": "DOC", "sheet": "DOCUMENTATION", "kind": "detail", "nolink": True,
          "title": "Documentation - candidates handed over after the interviews", "table": "", "depth": 4, "store_col": None,
          "rows": 5000, "export": True, "columns": _pend_cols("DOC")},
+        {"key": "STAGES", "sheet": "CANDIDATE STAGES", "kind": "detail", "nolink": True, "hidden": True, "book": False, "title": "Every candidate and stage",
+         "table": "", "depth": 4, "store_col": None, "rows": 40000, "export": True, "columns": _number([c for c, _x in _stg_spec()])},
+        {"key": "GAP_INT", "sheet": "INTERVIEWS OF THE COMPANIES IN THE GAP", "kind": "detail", "nolink": True, "hidden": True, "book": False,
+         "title": "Interviews this month of the companies in the gap", "table": "", "depth": 4, "store_col": None, "rows": 20000, "export": True,
+         "columns": _number([c for c, _x in _gint_spec()])},
     ],
 }
 
@@ -602,7 +667,8 @@ class ItPack(sopchk.Pack):
             return _pend_sql(s["key"])
         if s["key"] == "COMP":
             return _dash_sql("c.COMPANY_STD", "co", _company_cands())
-        return {"SUMMARY": _sum_sql, "DASH": _dash_sql, "ISUM": _is_sql, "GAP_COMP": _gap_sql, "GAP_COMP_DET": _gapd_sql}[s["key"]]()
+        return {"SUMMARY": _sum_sql, "DASH": _dash_sql, "ISUM": _is_sql, "GAP_COMP": _gap_sql, "GAP_COMP_DET": _gapd_sql,
+                "STAGES": _stg_sql, "GAP_INT": _gint_sql}[s["key"]]()
 
 
 try:

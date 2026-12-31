@@ -22,7 +22,7 @@ begin
     select * from (values
       -- 24-Dec-2026 (V64150: "IN ONE REPORT SHOW ALL THESE REPORTS AS TABS ..." - "replace them"): the one report, a tab per
       -- department and per person (load_scm_masters.py RS_KRA_ALL); the 14 below stay as reports but leave the folder (end of block)
-      ('rs-kra-all',               'KRA - ALL DEPARTMENTS',   'ALL DEPARTMENTS (a tab each, and a tab per person)', 5),
+      ('rs-kra-all',               'KRA - ALL DEPARTMENTS',   'ALL DEPARTMENTS (a tab each)', 5),
       ('rs-kra-retail-operations', 'KRA - RETAIL OPERATIONS', 'RETAIL OPERATIONS', 10),
       ('rs-kra-hr',                'KRA - HR',                'HR',                20),
       ('rs-kra-retail-support',    'KRA - RETAIL SUPPORT',    'RETAIL SUPPORT',    30),
@@ -44,10 +44,9 @@ begin
     insert into rpt.report (code, name, description, layer, owner_dept, owner_name, kind, url, audience_roles, tags, matrix)
     values (r.code, r.name,
             case when r.code = 'rs-kra-all' then
-              'All the KRA planned blocks in one report: a tab per department and a tab per person (Mohit Singhal, Dinesh Prasad, Ajay Kumar - '
-              || 'each person in their own tab only, with their department tasks, the same task once). Who, when, task, task type, KRA, '
-              || 'frequency, budgeted quantity from UPDATE_KRA_DEPARTMENT_WISE_UPDATED_V3.xlsx: KPI cards that follow the column filters, '
-              || 'filters, freeze, sort and Excel download.' else
+              'The Retail Support sub activity tracker, a tab per department (HR, Planning, Finance, Admin, I.T, Inventory, Allocation, '
+              || 'Marketing, Logistics): SAP T-code, master report, gap report status and report link of every sub activity, with its frequency '
+              || 'and owners. KPI cards that follow the column filters, filters, freeze, sort and Excel download.' else
             'The ' || r.dept || ' KRA planned blocks (who, when, task, task type, KRA, frequency, budgeted quantity) from the KRA '
             || 'department-wise planner (UPDATE_KRA_DEPARTMENT_WISE_UPDATED_V3.xlsx): KPI cards that follow the column filters, filters, freeze, sort and Excel download.' end,
             'department', 'RETAIL_OPS', 'Retail Support', 'link', '/scm-master/' || r.code, '{}'::text[],

@@ -192,9 +192,9 @@ class Pack:
             d = self._asof(d)
             rep, loaded = self._meta(ctx.user_id, d)
             return dict({"source": self.spec["source"], "loaded_at": loaded, "report": rep, "date": d or "", "dates": self._dates(ctx.user_id),
-                    "xlsx": bool(self.spec.get("xlsx")), "hier": self.tree == TREE_CODE or self.code in HIER_PACKS, "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr", "tabof", "sub")}, levels=self._levels(s),
+                    "xlsx": bool(self.spec.get("xlsx")), "hier": self.tree == TREE_CODE or self.code in HIER_PACKS, "sheets": [dict({k: s.get(k, "") for k in ("key", "sheet", "kind", "title", "rows", "group", "export", "click", "qhdr", "tabof", "sub", "drill")}, levels=self._levels(s),
                                     place=_finest(s))
-                               for s in self.spec["sheets"]]}, **self._extra(ctx, d))
+                               for s in self.spec["sheets"] if not s.get("hidden")]}, **self._extra(ctx, d))
 
         @r.get("/export-book")
         def export_book(q: str = "", d: str = "", lvl: str = "", st: str = "", h: str = "", ctx: Ctx = Depends(VIEW)):
@@ -225,13 +225,14 @@ class Pack:
                             headers={"Content-Disposition": 'attachment; filename="%s"' % name.strip().replace('"', "")})
 
         @r.get("/{key}/export")
-        def export(key: str, q: str = "", f: str = "", sort: str = "", d: str = "", lvl: str = "", h: str = "", ctx: Ctx = Depends(VIEW)):
+        def export(key: str, q: str = "", f: str = "", sort: str = "", d: str = "", lvl: str = "", h: str = "", nz: int = -1, ctx: Ctx = Depends(VIEW)):
             """The sheet as a CSV for Excel, with the page's search, column filters and sort applied (up to EXPORT_ROWS rows).
             Only sheets whose spec has "export": true."""
             s, d = self.sheet(key), self._asof(d)
             if not s.get("export"):
                 raise HTTPException(404, "This sheet has no export.")
             cols, keep, rows = self._export_rows(s, key, ctx, q, f, sort, d, lvl, h)
+            rows = _nonzero(s, rows, nz)
             buf = io.StringIO()
             w = csv.writer(buf)
             w.writerow([" - ".join(list(cols[i].get("groups") or []) + [cols[i]["name"].replace(chr(10), " ")]) for i in keep])
@@ -265,7 +266,7 @@ class Pack:
 
         @r.get("/{key}")
         def sheet(key: str, request: Request, q: str = "", f: str = "", offset: int = 0, sort: str = "", d: str = "", lvl: str = "",
-                  h: str = "", ctx: Ctx = Depends(VIEW)):
+                  h: str = "", n: int = 0, nz: int = -1, ctx: Ctx = Depends(VIEW)):
             s, d = self.sheet(key), self._asof(d)
             offset = max(0, offset)
             flt = _filters(f, len(s["columns"]))
@@ -279,6 +280,7 @@ class Pack:
                 rows, total, hnote = self._sql_page(s, key, ctx, q, flt, offset, srt, d, pick)
             else:
                 data, hnote = _hcut(s, _apply(s, self._data(s, key, ctx, d), q, flt), pick)
+                data = _nonzero(s, data, nz)
                 sub = _subtotal(s, data) if (s["kind"] == "one" or s.get("sub")) and not s.get("nosub") else None   # of the filtered stores, at every level ("nosub": a Retail Support SUMMARY tab, 16-Dec-2026)
                 if lv:
                     data = _rollup(s, data, lv)
@@ -291,7 +293,8 @@ class Pack:
                     full = [r for r in body if r[col] not in (None, "")]
                     full.sort(key=lambda r: _order(True)(str(r[col])), reverse=desc)
                     data = tot + full + [r for r in body if r[col] in (None, "")]
-                rows, total = data[offset:offset + PAGE_ROWS], len(data)
+                size = max(PAGE_ROWS, min(n, 2500))   # n: a bigger page, for a one liner that recounts its cards from the filtered rows (31-Dec-2026)
+                rows, total = data[offset:offset + size], len(data)
             rows, sub = _show_total_label(s, rows, hide), (_show_total_label(s, [sub], hide)[0] if sub else sub)
             return {"key": key, "sheet": s["sheet"], "title": s["title"], "kind": s["kind"], "depth": s["depth"], "columns": cols,
                     "rows": rows, "total": total, "offset": offset, "page_rows": PAGE_ROWS, "level": lv, "hide": hide,
@@ -1288,6 +1291,21 @@ def _rollup(s, data, lv):
     return tots + out
 
 
+def _nonzero(s, rows, nz):
+    """nz = a column's index: only the rows that make up its figure (a number other than 0; a %: any value), the TOTAL rows out -
+    what a one liner lists when a chart is clicked (31-Dec-2026). Otherwise the rows as they are."""
+    if not 0 <= nz < len(s["columns"]):
+        return rows
+    pct = s["columns"][nz]["fmt"] == "pct"
+
+    def has(v):
+        try:
+            return v not in (None, "") and (pct or float(v) != 0)
+        except (TypeError, ValueError):
+            return True
+    return [r for r in rows if not _is_total(r) and has(r[nz])]
+
+
 def _filters(f: str, ncols: int) -> dict:
     """f = JSON {"<column index>": [values]} as sent by the page's Excel-style column filters ("" = (Blanks))."""
     if not f:
@@ -1619,7 +1637,25 @@ except FileNotFoundError:
 
 try:   # HR DASHBOARD ONE LINER (HR DASHBOARD / CLUSTER / REG / ZONE WISE, ST SEAT WISE RAW, EMP MASTER, PUNCH DETAIL), PULSE.HRD_* built in Snowflake from HRMS
     # (employee view, seat master, attendance) + Karma uniform checklists (snowflake/hr-dashboard/build_hrd_sql.py, TASK_V2PULSE_HRD), in Retail Operations > HR
-    HRD = Pack("hrd", "/api/v1/hr-dashboard", "/hr-dashboard", "hrd_spec.json", {"": "/HR"}, [], "HR Dashboard One Liner",
+    # 31-Dec-2026 the one-liner's Filter button and chart clicks (rsmp/oneliner.js "drill"): the active stores behind the ZONE tab, with
+    # the ZONE and ZM NM the tab is built by (OPSD_STORE) - a hidden sheet, so the DASH tab and its export stay as they are
+    class HrdPack(Pack):
+        def _src(self, s, d):
+            t = super()._src(s, d)
+            if s["key"] not in ("DASH", "ZONE_ST"):
+                return t
+            return ("(select t.*, o.OLZ, o.OLM from %s t left join (select upper(STORE_CODE) OST, any_value(ZONE_LABEL) OLZ, any_value(ZH) OLM"
+                    " from %sOPSD_STORE group by 1) o on o.OST = upper(t.C001) and t.C005 = 'ACTIVE'%s) t"
+                    % (t, DB, " where t.C005 = 'ACTIVE'" if s["key"] == "ZONE_ST" else ""))
+
+    _hrd = _load_spec("hrd_spec.json")
+    _dash = next(s for s in _hrd["sheets"] if s["key"] == "DASH")
+    next(s for s in _hrd["sheets"] if s["key"] == "ZONE")["drill"] = "ZONE_ST"
+    _hrd["sheets"].append(dict(copy.deepcopy(_dash), key="ZONE_ST", sheet="ACTIVE STORES", title="HR Dashboard One Liner - Active Stores",
+                               nolink=True, hidden=True, book=False))
+    _hrd["sheets"][-1]["columns"] += [{"col": "OLZ", "groups": [], "name": "ZONE", "fmt": "text"}, {"col": "OLM", "groups": [], "name": "ZM NM", "fmt": "text"}]
+    _dash["columns"] += [dict(c, omit=True) for c in _hrd["sheets"][-1]["columns"][-2:]]   # the DASH tab: for the zone filter only, not shown or exported
+    HRD = HrdPack("hrd", "/api/v1/hr-dashboard", "/hr-dashboard", _hrd, {"": "/HR"}, [], "HR Dashboard One Liner",
                new_folders=True, exclusive=True)
     hrd_router = HRD.router
 except FileNotFoundError:
@@ -1744,10 +1780,14 @@ def seed(cur, rid=None):
     bgvx.seed(cur)
     from . import itrk   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW > RETAIL INTERVIEW TRACKER (22-Dec-2026)
     itrk.seed(cur)
+    from . import kkra   # Central > KARMA > KRA > KRA - PLANNED VS FILLED TASKS (31-Dec-2026)
+    kkra.seed(cur)
     from . import pkit   # Retail Support > ISSUE TRACKER > PAN INDIA KARMA ISSUE TRACKER (24-Dec-2026)
     pkit.seed(cur)
     from . import bfit   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > GAP REPORT > BENCH SM & ASM FITMENT GAP REPORT (23-Dec-2026)
     bfit.seed(cur)
+    from . import hralign   # Retail Support > DEPT STRUCTURE > 03-RETAIL HR > GAP REPORT > 4 ALIGNMENT gap reports (31-Dec-2026)
+    hralign.seed(cur)
     from . import mis_plng_nat_explorer   # Planning > PLANNOGRAM & DPN > PLANOGRAM — NATIONAL MODEL as an Excel grid (24-Dec-2026)
     mis_plng_nat_explorer.seed(cur)
     from . import mis_plng_bom_explorer   # + ST BOM / ST BOM SUMMARY / CO BOM SUMMARY as Excel grids (28-Dec-2026)

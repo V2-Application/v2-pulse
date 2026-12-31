@@ -15,6 +15,7 @@ yellow separators) are left out.
 DATA (BASE): the tracker's source (mis_hr_recruit_explorers.SRC: V2RETAIL.RETAIL_HUB.RC_CANDIDATES + RC_STAGES, live) +
   contact no. / e-mail  BRONZE.HRMS_EMP_MASTER by the joining e-code (the recruitment app keeps no contact details: blank until joined)
   ZONE                  the store hierarchy's zone (rs_hier.HIER) most of that state's stores are in (the app has no store code)
+                        (two zones with as many stores: the first by code - MODE() took either, so the zone figures moved between refreshes)
   salaries              monthly gross: SAL-NEG stage current / offered CTC, else the candidate's CURRENT CTC (LPA under 100 -> monthly)
   month                 the candidate's month = INTERVIEW-2 ACT date, else INT-1, else the date the candidate was entered
 Summary counts (candidates): DOCUMENTATION BGT = has a documents stage, RECEIVED / PENDING / CANDIDATE REJECTED / HOLD = its result;
@@ -24,7 +25,7 @@ offer done and still active. SM / ASM = selected for (else applied for) SM / ASM
 ACCESS: HR, EXEC and PLATFORM only (candidate CTCs and contacts; app.py includes the routers with hr_only)."""
 from . import mis_hr_recruit_explorers as rc
 from . import rs_hier
-from .rs_live import SUMMARY, LivePack, nat, summary_sheet, summary_sql
+from .rs_live import SUMMARY, LivePack, nat, ol_col, ol_measures, summary_sheet, summary_sql, with_ol
 
 _V = "COALESCE(SAL_CURRENT, CURRENT_CTC)"   # entered as LPA (< 100), annual (>= 1 lakh) or monthly -> monthly gross
 _PREV = "IFF(%s < 100, ROUND(%s * 100000 / 12), IFF(%s >= 100000, ROUND(%s / 12), %s))" % (_V, _V, _V, _V, _V)
@@ -40,7 +41,8 @@ LEFT JOIN (SELECT UPPER(TRIM("Ecode")) AS EC, REGEXP_REPLACE(TRIM("MOBILE"::STRI
                   NULLIF(TRIM("EMAIL ADDRESS"::STRING), '') AS EM
            FROM V2RETAIL.BRONZE.HRMS_EMP_MASTER WHERE NULLIF(TRIM("Ecode"), '') IS NOT NULL
            QUALIFY ROW_NUMBER() OVER (PARTITION BY UPPER(TRIM("Ecode")) ORDER BY "MOBILE" DESC NULLS LAST) = 1) h ON h.EC = {_ECODE}
-LEFT JOIN (SELECT STATE, MODE(ZONE) AS ZONE FROM {rs_hier.HIER} x WHERE STATE IS NOT NULL GROUP BY STATE) z ON z.STATE = rc.STATE
+LEFT JOIN (SELECT STATE, ZONE FROM {rs_hier.HIER} x WHERE STATE IS NOT NULL AND ZONE IS NOT NULL GROUP BY STATE, ZONE
+           QUALIFY ROW_NUMBER() OVER (PARTITION BY STATE ORDER BY COUNT(*) DESC, ZONE) = 1) z ON z.STATE = rc.STATE
 ) b"""
 
 _BLUE, _NAVY, _DIM, _BLUE4 = "#DDEBF7", "#1F4E78", "#FFF2CC", "#4472C4"
@@ -81,9 +83,16 @@ def summary(title, where, meas):
     return sheet, (lambda: summary_sql(src, "S_T", "S_Z", ["%s AS %s" % (sql, col) for col, _n, sql, _f in meas]))
 
 
+def ol_extra(meas):
+    """The SUMMARY's territory, zone and measures for the list under it (rs_live.with_ol); the same candidates (where)."""
+    return [(ol_col("S_T", "TERRITORY"), _S_TERR), (ol_col("S_Z", "ZONE"), "COALESCE(ZONE_CD, 'NOT GIVEN')")] + ol_measures(meas)
+
+
 def _pack(code, page, tag, source, sheets, sql, summ=None):
     """summ: (where, measures) of its SUMMARY tab, put first."""
     if summ:
+        k = sheets[0]["key"]
+        sql = dict(sql, **{k: with_ol(sheets[0], sql[k], ol_extra(summ[1]))})
         sheet, fn = summary(tag, *summ)
         sheets, sql = [sheet] + list(sheets), dict({SUMMARY: fn}, **sql)
     spec = {"source": source, "loaded_at": "", "xlsx": True, "sheets": sheets}
@@ -378,18 +387,24 @@ _HOLD = [
     ("FINAL", "FINAL STATUS OFFER LETTER", "text", (), "IFF(%s, 'OFFER LETTER ISSUED', UPPER(OFFER_STATUS))" % _OFFERED),
 ]
 
+# the SUMMARY's zone and its SM & ASM block (the cards and charts) on every candidate of RECURITMENT TRACKER, hidden
+_TRK_OL = [(ol_col("S_Z", "ZONE"), "COALESCE(ZONE_CD, 'NOT GIVEN')")] + [
+    (ol_col(col, nm, "num", (who, blk)), "IFF(%s, 1, 0)" % cond) for col, who, blk, nm, cond in _MEAS if col[0] == "A"]
+_TRK_SHEET = _sheet("TRACKER", "RECURITMENT TRACKER", "detail", "Recruitment Tracker (every candidate, recruitment app)",
+                    [_col(c, n, f, g) for c, n, f, g, _s in _TRK])
+_trk_sql = with_ol(_TRK_SHEET, lambda: _detail_sql([(c, s) for c, _n, _f, _g, s in _TRK], None, "SNO"), _TRK_OL)
+
 NOTJOIN = _pack(
     "hronj", "/offer-not-join-gap-report", "Offer or Not Join Candidates Gap Report",
     _SRC_NOTE + ". Summary counts = candidates; SM / ASM = selected for (else applied for); month = interview-2 date",
     [_sheet("SUMMARY", "SUMMARY", "one", "Recruitment Tracker Summary Sheet - zone wise", _sum_cols(False), 100),
      _sheet("MONTH", "MONTH WISE SUMMARY", "one", "Recruitment Tracker Summary Sheet - zone and month wise", _sum_cols(True), 500),
      _sheet("BACKOUT", "BACKOUT & REJECTED SUMMARY", "one", "Backout & Rejected Summary - current company wise", _bk_cols(), 1000),
-     _sheet("TRACKER", "RECURITMENT TRACKER", "detail", "Recruitment Tracker (every candidate, recruitment app)",
-            [_col(c, n, f, g) for c, n, f, g, _s in _TRK]),
+     _TRK_SHEET,
      _sheet("HOLD", "HOLD", "detail", "Retail Recruitment Report - salary negotiation and approval",
             [_col(c, n, f, g) for c, n, f, g, _s in _HOLD])],
     {"SUMMARY": lambda: _sum_sql(False), "MONTH": lambda: _sum_sql(True), "BACKOUT": _bk_sql,
-     "TRACKER": lambda: _detail_sql([(c, s) for c, _n, _f, _g, s in _TRK], None, "SNO"),
+     "TRACKER": _trk_sql,
      "HOLD": lambda: _detail_sql([(c, s) for c, _n, _f, _g, s in _HOLD], "SALARY_STATUS IS NOT NULL", "SNO")})
 
 # =================================================================================== OFFERED SALARY STRUCTURE GAP

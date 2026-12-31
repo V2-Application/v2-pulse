@@ -61,6 +61,77 @@ def summary_sheet(title, measures):
             "store_col": None, "rows": 1000, "export": True, "nosub": True, "columns": cols}
 
 
+# ---- 31-Dec-2026 (V64150: one liners "should have the filter button ... on click on only charts field it should show the details of
+# that"): the candidate list under a SUMMARY carries the summary's own label and measure columns, hidden ("omit": not shown or
+# exported; "ol": for the one liner). So a click on a chart lists exactly the rows it counts, and a filter on any column of the list
+# recounts the cards and charts from those rows. agg "avg": a % or an average (the mean of the rows that have a value), else a sum.
+def _inside(s, fn):
+    """The text inside fn( ... ) when the call is the start of s, and what follows it."""
+    if not s.upper().startswith(fn + "("):
+        return None, s
+    depth, quote = 0, False
+    for i, ch in enumerate(s):
+        if ch == "'":
+            quote = not quote
+        elif not quote and ch in "()":
+            depth += 1 if ch == "(" else -1
+            if not depth:
+                return s[len(fn) + 1:i], s[i + 1:].strip()
+    return None, s
+
+
+def row_expr(sql):
+    """A summary measure's SQL aggregate -> (the same per row, "sum" / "avg"), or None."""
+    s = " ".join(sql.split())
+    a, rest = _inside(s, "ROUND")
+    if a is not None and not rest:
+        s = re.sub(r"\)\s*,\s*\d+$", ")", a)
+    if s.upper() == "COUNT(*)":
+        return "1", "sum"
+    a, rest = _inside(s, "AVG")
+    if a is not None and not rest:
+        return a, "avg"
+    a, rest = _inside(s, "COUNT_IF")
+    if a is None:
+        return None
+    if not rest:
+        return "IFF(%s, 1, 0)" % a, "sum"
+    if rest.startswith("/"):
+        b, more = _inside(rest[1:].strip(), "NULLIF")
+        if b is not None and not more and b.endswith(", 0"):
+            b = b[:-3].strip()
+            if b.upper() == "COUNT(*)":
+                return "IFF(%s, 1, 0)" % a, "avg"
+            c, more = _inside(b, "COUNT_IF")
+            if c is not None and not more:
+                return "IFF(%s, IFF(%s, 1, 0), NULL)" % (c, a), "avg"
+    return None
+
+
+def ol_col(col, name, fmt="text", groups=(), agg=None, **kw):
+    c = dict({"col": col, "groups": list(groups), "name": name, "fmt": fmt, "omit": True, "ol": True}, **kw)
+    if agg == "avg":
+        c["agg"] = "avg"
+    return c
+
+
+def with_ol(sheet, sql, extra):
+    """sheet (a list's spec) + the hidden columns extra = [(ol_col, SQL)]; sql: its "SELECT ..." maker -> the new maker."""
+    sheet["columns"] = list(sheet["columns"]) + [c for c, _x in extra]
+    sel = ", ".join("%s AS %s" % (x, c["col"]) for c, x in extra)
+    return lambda: sql().replace("SELECT ", "SELECT %s, " % sel, 1)
+
+
+def ol_measures(meas):
+    """[(col, name, SQL aggregate, fmt)] -> with_ol's extra."""
+    out = []
+    for col, name, sql, fmt in meas:
+        r = row_expr(sql)
+        if r:
+            out.append((ol_col(col, name, fmt, (), r[1]), r[0]))
+    return out
+
+
 def _cell(v):
     if isinstance(v, datetime.datetime):
         return v.strftime("%Y-%m-%d %H:%M")

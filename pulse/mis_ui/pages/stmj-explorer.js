@@ -8029,7 +8029,7 @@
 
   // ── GAP-GENDER RATIO tree (10-Dec-2026, V64150: "the tree format report of this inside the PAN INDIA SUPPORT detailed gap
   // section"): the Retail HR Excel GAP GENDER RATIO.xlsx - Territory > Zone > Cluster > Store, seat-master BGT / ACT, active
-  // employees by gender at their last punch location, female / male % against BGT and against ACT. Server
+  // employees (status ACTIVE) by gender at their employee master location, female / male % against BGT and against ACT. Server
   // pulse/modules/mis_hr_gender_explorer.py over PULSE.V_HR_GENDER_RATIO + HR_RETAIL_EXP (HRMS, daily). Opened from
   // Reports > Retail Support > 01-PAN INDIA SUPPORT > Gap · Detailed.
   (function () {
@@ -8045,7 +8045,7 @@
       storeH: ["COMPANY", "TERRITORY", "ZONE", "REGION", "CLUSTER", "STATE", "ST"], storeAttrH: [],
       prodH: ["STATUS", "OLD_NEW"], attrH: [],
       storePill: "Store", prodPill: "Status", wideDims: ["ST_NAME", "ZM_NM", "CM_NAME", "TERRITORY_NM", "RM"],
-      sub: "GENDER RATIO GAP REPORT from V2 Parivar HRMS: seat-master BGT / ACT, active employees by gender at their last punch location, female / male % against BGT and against ACT. Expand Territory > Zone > Cluster > Store.",
+      sub: "GENDER RATIO GAP REPORT from V2 Parivar HRMS: seat-master BGT / ACT, employees with status ACTIVE in the employee master by gender, female / male % against BGT and against ACT. Expand Territory > Zone > Cluster > Store.",
       grain: "store", allName: "all stores", rowLabel: "stores",
       quickF: ["TERRITORY", "ZONE", "CLUSTER", "ST", "STATUS", "OLD_NEW"],
       qtyUnit: false, qtyIds: [],
@@ -9775,7 +9775,9 @@
     // 08-Dec-2026 (user): CM10 (alc-gap-cm10-latest) taken out of X2V - it stays on the MIS workspace page.
     var X2V = {"scm-central-summary-all":"scm-central-summary-all-rpt","alc-st-mj-latest":"alc-st-mj-latest-rpt","alc-allvar-gm":"alc-allvar-gm-rpt","alc-mrst-div-summary-latest":"alc-mrst-div-summary-latest-rpt","alc-genclr-gm":"alc-genclr-gm-rpt","alc-gap-st03-latest":"alc-st03","wm-zstodo5-to-pick":"WM_ZSTODO5_TO_PICK_LINES","alc-comj-zero-alc":"alc-comj-zero-alc-rpt","alc-gap-sm03-latest":"alc-sm03","alc-mrst-st-cmd-latest":"alc-mrst-st-cmd-latest-rpt","wm-zstodo5-do":"WM_ZSTODO5_DO_LIST","alc-gap-sm04-latest":"alc-sm04","wm-zstodo5-gap":"WM_ZSTODO5_GAP_LINES","alc-comj-low-msa":"alc-comj-low-msa-rpt","alc-gap-sm05-latest":"alc-sm05","alc-mrst-st-one-latest":"alc-mrst-st-one-latest-rpt","wm-zstodo5-batch-bin":"WM_ZSTODO5_BATCH_BIN","wm-zstodo5-do-art":"WM_ZSTODO5_DO_ART_LIST","alc-comj-msa-vs-co-short":"alc-comj-msa-vs-co-short-rpt","alc-gap-cm11-latest":"alc-cm11","alc-mrst-co-mj-latest":"alc-mrst-co-mj-latest-rpt","alc-gap-st01-latest":"alc-st01","alc-mrst-co-art-latest":"alc-mrst-co-art-latest-rpt","alc-gap-st02-latest":"alc-st02","alc-st-one-linear-gap":"alc-st-one-linear-gap-rpt","alc-gap-st04-latest":"alc-st04","alc-co-mj-option-gap":"alc-co-mj-option-gap-rpt","alc-aging-gap":"alc-aging-gap-rpt","alc-gap-sm01-latest":"alc-sm01","alc-st-mj-option-gap":"alc-st-mj-option-gap-rpt","alc-gap-sm02-latest":"alc-sm02","alc-st-stk-vs-mis-st-stk":"alc-st-stk-vs-mis-st-stk-rpt","alc-gap-cm01-latest":"alc-cm01","alc-gap-cm02-latest":"alc-cm02","alc-gap-cm03-latest":"alc-cm03","alc-gap-cm04-latest":"alc-cm04","alc-gap-cm05-latest":"alc-cm05","alc-gap-cm06-latest":"alc-cm06","alc-gap-cm07-latest":"alc-cm07","alc-gap-cm08-latest":"alc-cm08","alc-gap-cm09-latest":"alc-cm09","alc-gap-gc01-latest":"alc-gc01","alc-gap-gc02-latest":"alc-gc02"};
     if (window.top === window && !/\bembed=1\b/.test(location.search) && !/[?&]mis=1\b/.test(location.search) && X2V[rk()]) {
-      location.replace("/reports/view/" + encodeURIComponent(X2V[rk()]));
+      // 31-Dec-2026: opened from its Retail Support copy (?folder=, deploy/add_hr_master_report_copies.sql) = the copy's page
+      var rsCopy = /[?&]folder=/.test(location.search) && ["alc-cm05", "alc-st01", "alc-st-stk-vs-mis-st-stk-rpt"].indexOf(X2V[rk()]) >= 0;
+      location.replace("/reports/view/" + (rsCopy ? "rs-" : "") + encodeURIComponent(X2V[rk()]));
       return;
     }
     // CLICK-THROUGH (25-Nov-2026, user: "click a store in the 01-ST-ONE-LINER gap -> that store's 02-ST-MJ rows; click a

@@ -65,13 +65,14 @@ def _det_columns():
     cols = [_c(n) for n, _x in _DET_COLS]
     cols += [_c(n, f, ["BGV"], **kw) for n, _x, f, kw in _BGV_COLS]
     cols += [_c(n, f, [g] if g else [], **kw) for n, _x, f, kw, g in _END_COLS]
+    cols += [_c(n, f, g, omit=True, ol=True) for n, _x, f, g in _OL_COLS]
     for i, c in enumerate(cols):
         c["col"] = "C%03d" % (i + 1)
     return cols
 
 
 def _det_sql(gap=False):
-    exprs = [x for _n, x in _DET_COLS[1:]] + [x for _n, x, _f, _k in _BGV_COLS] + [x for _n, x, _f, _k, _g in _END_COLS]
+    exprs = [x for _n, x in _DET_COLS[1:]] + [x for _n, x, _f, _k in _BGV_COLS] + [x for _n, x, _f, _k, _g in _END_COLS] + [x for _n, x, _f, _g in _OL_COLS]
     sel = ", ".join("%s AS C%03d" % (x, i + 2) for i, x in enumerate(exprs))
     return ("(WITH r AS (%s), q AS (SELECT * FROM r%s) SELECT ROW_NUMBER() OVER (ORDER BY STATE NULLS LAST, BGT_DATE, NAME) AS ROW_NO,"
             " TO_VARCHAR(ROW_NUMBER() OVER (ORDER BY STATE NULLS LAST, BGT_DATE, NAME)) AS C001, %s FROM q) bd"
@@ -82,6 +83,12 @@ _SG = [("SM", "FLAG = 'GAP' AND SELECTED_FOR = 'SM'"), ("ASM", "FLAG = 'GAP' AND
        ("OTHER", "FLAG = 'GAP' AND COALESCE(SELECTED_FOR, '') NOT IN ('SM', 'ASM')"), ("TOTAL GAP", "FLAG = 'GAP'")]
 _SA = [("TOTAL", "TRUE"), ("APPROVED", "RESULT IN ('APPROVED', 'EXCEPTION APPROVED')"), ("REJECTED", "RESULT = 'REJECTED'"),
        ("HOLD", "RESULT = 'HOLD'"), ("PENDING", "RESULT = 'PENDING'")]
+
+
+# 31-Dec-2026: the SUMMARY's state and counts on each candidate, hidden: the one liner's chart clicks and filters count these rows
+_OL_COLS = ([("STATE", "COALESCE(STATE, '(BLANK)')", "text", [])] +
+            [(n, "IFF(%s, 1, 0)" % x, "num", ["BGV GAP CANDIDATES"]) for n, x in _SG] +
+            [(n, "IFF(%s, 1, 0)" % x, "num", ["ALL BGV CANDIDATES"]) for n, x in _SA])
 
 
 def _sum_columns():

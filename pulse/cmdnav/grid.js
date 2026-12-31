@@ -22,6 +22,7 @@ window.CommandantGrid = function (cfg) {
 
   $("grid").innerHTML =
     '<div class="bar"><span id="tabs"></span><input id="q" type="search" placeholder="' + esc(cfg.search) + '" aria-label="Search">' +
+    (cfg.filterButton ? '<button type="button" class="btn" id="flt" disabled>▽ Filter</button>' : "") +
     '<button type="button" class="btn" id="cols" aria-haspopup="dialog" aria-expanded="false">Columns</button><button type="button" class="btn" id="clear" disabled title="Remove every filter, the search and the sort">Clear filters</button>' +
     '<button type="button" class="btn" id="xl" disabled title="The rows and columns shown, with their links">Export Excel</button><span class="muted" id="stat" role="status"></span><span class="err" id="xerr" role="alert"></span></div>' +
     '<div class="chips" id="chips"></div>' +
@@ -85,6 +86,7 @@ window.CommandantGrid = function (cfg) {
     if (c[3] !== "r") return '<td class="' + ({ name: "name", t: "o", w: "w" }[c[3]] || "c") + '">' + esc(txt(r[k], c)) + "</td>";
     if (!r[k].length) return none;
     if (r[k].length === 1) return '<td class="c"><a href="' + esc(safeUrl(r[k][0].url)) + '" title="' + esc(r[k][0].name + (r[k][0].folder ? " · " + r[k][0].folder : "")) + '">HL</a></td>';
+    if (r[k + "_folder"]) return '<td class="c"><a href="' + esc(safeUrl(r[k + "_folder"])) + '" title="' + esc("Open the folder of these reports: " + r[k].map(function (x) { return x.name; }).join(", ")) + '">HL (' + r[k].length + ")</a></td>";   // HR MASTER: the folder, no list
     return '<td class="c"><button type="button" class="pick" data-r="' + r.sn + '" data-k="' + k + '" aria-haspopup="dialog">HL (' + r[k].length + ")</button></td>";
   }
   function widths() {
@@ -130,6 +132,7 @@ window.CommandantGrid = function (cfg) {
     }).join("") || '<tr><td colspan="' + cs.length + '" class="msg">Nothing matches. Use Clear filters to see all ' + esc(cfg.unit) + '.</td></tr>';
     $("stat").textContent = rows.length + (rows.length === data.length ? "" : " of " + data.length) + " " + cfg.unit;
     var fk = COLS.filter(function (c) { return filt[c[0]]; });
+    if ($("flt")) $("flt").textContent = "▽ Filter" + (fk.length ? " (" + fk.length + ")" : "");
     $("chips").innerHTML = fk.map(function (c) {
       var v = filt[c[0]];
       return '<button type="button" class="chip" data-x="' + c[0] + '" title="Remove this filter">' + esc(label(c)) + ": " + esc(v.length === 1 ? txt(v[0], c) : v.length + " selected") + " ✕</button>";
@@ -228,6 +231,22 @@ window.CommandantGrid = function (cfg) {
     }).join("");
   }
   function setHidden(h) { hidden = h; save(localStorage, KCOLS, hidden); render(); }
+  // 31-Dec-2026 (V64150: a Filter button on the Retail Support detailed reports): every column's values in one panel (rsmp/rs-filter.js),
+  // the same filters as the headings'
+  if (cfg.filterButton) {
+    var fjs = document.createElement("script"); fjs.src = "/rsmp/rs-filter.js";
+    fjs.onload = function () { $("flt").disabled = false; }; document.head.appendChild(fjs);
+    $("flt").addEventListener("click", function () {
+      closePops();
+      window.RSF.panel({ cols: COLS.map(function (c) { return { id: c[0], name: c[3] === "f" ? "HL (FOLDER)" : c[1], group: c[2].trim() }; }), sel: filt,
+        values: function (k, rest) {
+          var keep = filt, n = {}, c = col(k); filt = rest || {};
+          try { data.forEach(function (r) { if (hit(r, k)) n[val(r, c)] = (n[val(r, c)] || 0) + 1; }); } finally { filt = keep; }
+          return Promise.resolve({ values: Object.keys(n).sort(function (a, b) { return (a === BLANK) - (b === BLANK) || cmp(a, b); }).map(function (v) { return [v, n[v]]; }) });
+        },
+        apply: function (s) { filt = s; render(); } });
+    });
+  }
   $("cols").addEventListener("click", function () {
     var was = $("cp").hidden; closePops();
     if (was) { colList(); place($("cp"), this); this.setAttribute("aria-expanded", "true"); }

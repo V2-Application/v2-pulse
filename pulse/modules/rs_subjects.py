@@ -6,9 +6,9 @@
   Retail Planning (rp_dept.py, 15-Dec-2026), which also takes it from this tab's PLANNING where an earlier version put it.
 - The earlier layout of this tab (the Retail Operations subjects, rs_subjects of 15-Dec-2026 morning) is folded in: FOLD maps an old
   top-level folder to the new one it goes into (its reports and sub-folders; same-named sub-folders merged); the numbered team folders
-  (01-PAN INDIA SUPPORT ... 12-RETAIL LOGISTICS) go under DEPT STRUCTURE; any other old subject folder goes under REPORT FORMATS with
+  (01-PAN INDIA SUPPORT ... 12-RETAIL LOGISTICS) go under DEPT STRUCTURE; any other old subject folder goes under REPORTS with
   its contents, or is deleted when nothing is in it. Folders not listed here (added later by an admin) are left alone.
-- Gap reports are filed in REPORT FORMATS > GAP RPT, as Audit files them.
+- Gap reports are filed in REPORTS > GAP RPT, as Audit files them.
 - The Retail Support Dashboard link (/retail-support-dashboard) sits in REVIEW SCORE CARD, as the Audit Cockpit does in Audit.
 
 Runs at every start after the Retail Operations seeds (ro_subjects), before rp_dept and the packs; idempotent. Does nothing until
@@ -22,7 +22,8 @@ FOLDERS = ["MASTER", "PLANNING", "PROJECT", "TASK TRACKER", "ISSUE TRACKER", "HR
            "RESOLUTION TRACKER", "REPORT FORMATS", "REVIEW SCORE CARD", "SUB DEPT", "DEPT STRUCTURE"]
 DASH_IN, DASH_PAGE, DASH_TITLE = "REVIEW SCORE CARD", "/retail-support-dashboard", "Retail Support Dashboard"
 TEAMS_IN = "DEPT STRUCTURE"
-OTHERS_IN, GAP_IN, RO_GAPS = "REPORT FORMATS", "GAP RPT", "GAP REPORTS"
+# 31-Dec-2026 (V64150): REPORT FORMATS is called REPORTS in this tab only (Audit, L & D and Retail Planning keep the standard name, FOLDERS)
+OLD_NAME, OTHERS_IN, GAP_IN, RO_GAPS = "REPORT FORMATS", "REPORTS", "GAP RPT", "GAP REPORTS"
 # old top-level folder of this tab -> new folder it is folded into
 FOLD = {
     "RETAIL SUPPORT DASHBOARD": "REVIEW SCORE CARD",
@@ -30,7 +31,7 @@ FOLD = {
     "RETAIL PLANNING": "PLANNING",
     "MASTERS": "MASTER",
     "T-CODE": "T_CODE",
-    "REPORTS": "REPORT FORMATS",
+    "REPORT FORMATS": "REPORTS",
     "YES/NO": "Y/N",
     "PROJECT TRACKER": "PROJECT",
     "SCORE-CARD": "REVIEW SCORE CARD",
@@ -104,8 +105,11 @@ def seed(cur, rid=None):
     cur.execute("select 1 from nav.tree_name where section = 'reports' and tree = %s", (TREE,))
     if not cur.fetchone():
         return
-    top = {name: _top(cur, name, n + 1) for n, name in enumerate(FOLDERS)}
-    gap = _sub(cur, top[OTHERS_IN], GAP_IN)
+    was = ro._child(cur, None, OLD_NAME, TREE)
+    if was and not ro._child(cur, None, OTHERS_IN, TREE):   # renamed in place: same folder, same links to it
+        cur.execute("update nav.folder set name = %s, updated_at = now() where id = %s", (OTHERS_IN, was["id"]))
+    names = [OTHERS_IN if name == OLD_NAME else name for name in FOLDERS]
+    top = {name: _top(cur, name, n + 1) for n, name in enumerate(names)}
     for old, new in FOLD.items():
         src = ro._child(cur, None, old, TREE)
         if src and src["id"] != top[new]["id"]:
@@ -124,7 +128,7 @@ def seed(cur, rid=None):
         if not src:
             continue
         if name == RO_GAPS:
-            ro._merge(cur, src, gap, TREE)   # gap reports with the others in REPORT FORMATS > GAP RPT, as Audit files them
+            ro._merge(cur, src, _sub(cur, top[OTHERS_IN], GAP_IN), TREE)   # gap reports with the others in REPORTS > GAP RPT, as Audit files them
         elif _has_items(cur, src):
             _into(cur, src, name, top[OTHERS_IN])
         else:

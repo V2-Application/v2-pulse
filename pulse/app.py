@@ -42,12 +42,15 @@ from .modules import gdg
 from .modules import ebidta
 from .modules import bgvx
 from .modules import itrk
+from .modules import kkra   # KRA - PLANNED VS FILLED TASKS, Central > KARMA > KRA, 31-Dec-2026
 from .modules import pkit   # PAN INDIA KARMA ISSUE TRACKER, Retail Support > ISSUE TRACKER, 24-Dec-2026
 from .modules import bfit   # BENCH SM & ASM FITMENT GAP REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR > GAP REPORT, 23-Dec-2026
+from .modules import hralign   # 4 RETAIL HR ALIGNMENT GAP REPORTS, Retail Support > DEPT STRUCTURE > 03-RETAIL HR > GAP REPORT, 31-Dec-2026
 from .modules import docgx
 from .modules import retailops_nav
 from .modules import cmdtcode   # Retail Ops > HO > T-CODE: T-CODE FUNCTION WISE per territory, 2026-12-28
 from .modules import lnd   # L & D department (dept:LND) > LMS ASSESSMENT: LMS Assessment Answers, 2026-12-29
+from .modules import rs_master_oneliner   # Retail Support > MASTER: the one-liner of every master, 2026-12-31
 from .modules import hrmaster   # Retail Support > MASTER > HR MASTER: HR mother dashboard, subject wise, 2026-12-29
 from .modules import rs_mctcode   # Retail Support > MAKER/CHECKER and T_CODE: MAKER CHECKER, T-CODE MASTER, 2026-12-30
 from .modules import hrnav   # Retail Support > NAVIGATION: HR 10 COMMANDANT NAVIGATION REPORT, 2026-12-29
@@ -155,6 +158,7 @@ app.include_router(rodash.router)   # Retail Ops Dashboard (/api/v1/retail-ops-d
 app.include_router(hierfilter.router)   # /api/v1/hier-filter: the stores of the Territory / Zone / Cluster / Store filter
 app.include_router(retailops_nav.router)   # Retail Ops navigation grid (/api/v1/retail-ops-nav)
 app.include_router(cmdtcode.router)   # /api/v1/commandant-tcode
+app.include_router(rs_master_oneliner.router)   # /api/v1/rs-master-oneliner/<master code>
 app.include_router(hrmaster.router)   # /api/v1/hr-master
 app.include_router(rs_mctcode.router)   # /api/v1/rs-maker-checker, /api/v1/rs-tcode-master
 app.include_router(hrnav.router)   # /api/v1/hr-navigation
@@ -191,6 +195,7 @@ app.include_router(vtat.router)   # VEHICLE TAT - ONE LINER dashboard (/api/v1/v
 from .modules import lorryol
 app.include_router(lorryol.router)   # LORRY RUNNING KM - ONE LINER dashboard (/api/v1/lorry-running-km)
 app.include_router(bgvx.router)   # BGV TRACKER REPORT, Retail Support > DEPT STRUCTURE > 03-RETAIL HR (/api/v1/bgv-tracker-report)
+app.include_router(kkra.router)   # KRA - PLANNED VS FILLED TASKS, Central > KARMA > KRA (/api/v1/karma-kra)
 app.include_router(pkit.router)   # PAN INDIA KARMA ISSUE TRACKER, Retail Support > ISSUE TRACKER (/api/v1/pan-india-karma-issue-tracker)
 app.include_router(itrk.router)   # RETAIL INTERVIEW TRACKER, Retail Support > DEPT STRUCTURE > 03-RETAIL HR > INTERVIEW (/api/v1/retail-interview-tracker)
 app.include_router(fastk.router)   # MR-ST-MJ-FA-STK-REPORT, Planning > FA (/api/v1/fa-stk-report)
@@ -218,6 +223,7 @@ try:   # Retail Support > HIERARCHY TRACKER - MANPOWER PLAN in the Retail Ops de
     from fastapi import Depends
     from .modules import rs_manpower
     app.include_router(rs_manpower.router, dependencies=[Depends(rs_manpower.hr_only)])
+    app.include_router(hralign.router, dependencies=[Depends(rs_manpower.hr_only)])   # RETAIL HR ALIGNMENT GAP REPORTS (/api/v1/hr-align/<slug>)
     from .modules import rs_recruit   # RETAIL RECRUITMENT TRACKER, same design (/api/v1/retail-recruitment-tracker)
     app.include_router(rs_recruit.router, dependencies=[Depends(rs_recruit.hr_only)])
     app.include_router(rs_recruit.dash_router, dependencies=[Depends(rs_recruit.hr_only)])   # HR RECRUITMENT DASHBOARD, its own report (16-Dec-2026)
@@ -584,6 +590,19 @@ def cmdtcode_js():
     return FileResponse(os.path.join(os.path.dirname(__file__), "cmdtcode", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
+# Retail Support > MASTER one-liners (rs_master_oneliner.py): one page for every master of the folder.
+@app.get("/rs-master-oneliner/{code}", include_in_schema=False)
+def rs_master_oneliner_page(code: str):
+    if code not in rs_master_oneliner.CFG:
+        raise HTTPException(404, "No such one-liner.")
+    return with_assist(os.path.join(os.path.dirname(__file__), "rsmol", "index.html"))
+
+
+@app.get("/rs-master-oneliner-app.js", include_in_schema=False)
+def rs_master_oneliner_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "rsmol", "app.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
 # Retail Support > MASTER > HR MASTER (hrmaster.py): HR mother dashboard, subject wise.
 @app.get("/hr-master", include_in_schema=False)
 def hrmaster_page():
@@ -623,6 +642,17 @@ def rs_tcode_master_js():
 @app.get("/hr-navigation", include_in_schema=False)
 def hrnav_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "hrnav", "index.html"))
+
+
+# every report / gap report of Retail Support, folder by folder: the HL of the REPORT and GAP REPORT rows (31-Dec-2026)
+@app.get("/hr-navigation/reports", include_in_schema=False)
+def hrnav_reports_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "hrnav", "reports.html"))
+
+
+@app.get("/hr-navigation/reports.js", include_in_schema=False)
+def hrnav_reports_js():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "hrnav", "reports.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/hr-navigation/app.js", include_in_schema=False)
@@ -763,6 +793,11 @@ def karma_emp_report_page():
 @app.get("/karma-detailed", include_in_schema=False)
 def karma_detailed_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "kynd", "index.html"))
+
+
+@app.get("/karma-kra", include_in_schema=False)   # KARMA > KRA: planned vs filled tasks (kkra.py)
+def karma_kra_page():
+    return with_assist(os.path.join(os.path.dirname(__file__), "kkra", "index.html"))
 
 
 @app.get("/karma-all-tasks", include_in_schema=False)
@@ -944,6 +979,15 @@ def pkit_page():
 @app.get("/bench-sm-asm-fitment", include_in_schema=False)
 def bfit_page():
     return with_assist(os.path.join(os.path.dirname(__file__), "bfit", "index.html"))
+
+
+# RETAIL HR ALIGNMENT GAP REPORTS (hralign.py): one page file for the four, title and data address filled in here.
+@app.get("/hr-align/{slug}", include_in_schema=False)
+def hralign_page(slug: str):
+    if slug not in hralign.PACKS:
+        raise HTTPException(404, "No such report.")
+    page = with_assist(os.path.join(os.path.dirname(__file__), "hralign", "index.html"))
+    return HTMLResponse(hralign.page_html(page.body.decode("utf-8"), slug), headers={"Cache-Control": "no-cache"})
 
 
 # VEHICLE TAT - ONE LINER (28-Dec-2026): date-wise trips, cards, charts; its data from /api/v1/vehicle-tat/trips (vtat.py).
@@ -1166,6 +1210,7 @@ def rs_grid_asset(name: str):
     types = {"rs-grid.css": "text/css", "rs-grid.js": "text/javascript", "scm-veh-kpi.js": "text/javascript",
              "scm-master-kpi.js": "text/javascript",
              "oneliner.js": "text/javascript", "oneliner.css": "text/css",   # 18-Dec-2026: Retail Support one-liner layout (?view=oneliner)
+             "rs-filter.js": "text/javascript",   # 31-Dec-2026: the Filter button + the details a chart click opens (Retail Support)
              "itrk-charts.js": "text/javascript"}   # 23-Dec-2026: RETAIL INTERVIEW TRACKER one liner dashboard charts (body data-ol-charts)
     if name not in types:
         raise HTTPException(404, "Not found")

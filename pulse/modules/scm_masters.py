@@ -906,7 +906,7 @@ def page_body(body, code):
     if code.startswith(RS_KRA):   # Retail Support > Y/N (21-Dec-2026): its source line; the page's own Retail Support back link stays
         src = html.escape("Retail Support KRA planned blocks · Snowflake PULSE.RS_KRA_PLANNED_BLOCKS · ")
         if code == rs_kra_tracker.CODE:
-            src = html.escape("Sub activity tracker · %s · person tabs: Snowflake PULSE.RS_KRA_TABS · " % rs_kra_tracker.FILE)
+            src = html.escape("Sub activity tracker · %s · " % rs_kra_tracker.FILE)
         tree, back = "custom:retailsupport|Retail Support", "/reports?tree=custom:retailsupport\">Back to Retail Support"
     if code.startswith(ALC):   # Allocation > ALLOCATION > HR / T_CODE (28-Dec-2026)
         src = html.escape("Allocation · %s · " % (p.spec.get("source") or ""))

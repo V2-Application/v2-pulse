@@ -81,18 +81,20 @@ SPEC = {"source": "Recruitment app (RETAIL_HUB.RC_CANDIDATES / RC_STAGES), live:
                     "rows": 5000, "export": True, "columns": _columns()}]}
 
 # 16-Dec-2026 (V64150: "for all gap reports add a summary tab"): SUMMARY first - KPI tiles + TOTAL / territory / zone of the issued offers
-from .rs_offer_reports import _GROWTH, summary as _summary
-from .rs_live import SUMMARY as _SUM
-_S_SHEET, _S_SQL = _summary(TAG, _ROWS, [
+from .rs_offer_reports import _GROWTH, ol_extra as _ol_extra, summary as _summary
+from .rs_live import SUMMARY as _SUM, with_ol as _with_ol
+_S_MEAS = [
     ("S_OFF", "OFFERS ISSUED", "COUNT(*)", "num"),
     ("S_JN", "JOINED", "COUNT_IF(STATUS = 'joined')", "num"),
     ("S_TBJ", "TO BE JOINED", "COUNT_IF(STATUS = 'active')", "num"),
     ("S_BK", "BACKOUT", "COUNT_IF(STATUS = 'backout')", "num"),
     ("S_NOC", "NO CONTACT NO. (GAP)", "COUNT_IF(HR_MOBILE IS NULL)", "num"),
-    ("S_AVG", "AVG GROWTH %", "AVG(%s)" % _GROWTH, "pct")])
+    ("S_AVG", "AVG GROWTH %", "AVG(%s)" % _GROWTH, "pct")]
+_S_SHEET, _S_SQL = _summary(TAG, _ROWS, _S_MEAS)
+_GAP_SQL = _with_ol(SPEC["sheets"][0], _sql, _ol_extra(_S_MEAS))   # 31-Dec-2026: the summary's columns on each offer, hidden
 SPEC["sheets"].insert(0, _S_SHEET)
 
-PACK = LivePack("hrofg", API, PAGE, SPEC, TAG, lambda sql, p=None: rc._read(sql, p), {_SUM: _S_SQL, "GAP": _sql},
+PACK = LivePack("hrofg", API, PAGE, SPEC, TAG, lambda sql, p=None: rc._read(sql, p), {_SUM: _S_SQL, "GAP": _GAP_SQL},
                 "SELECT TO_VARCHAR(MAX(UPDATED_AT), 'DD-Mon-YYYY HH24:MI') FROM %s.RC_CANDIDATES" % rc.HUB)
 router = PACK.router
 hr_only = rc.hr_only

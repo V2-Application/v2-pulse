@@ -1332,7 +1332,7 @@ def seed(cur):
         cur.execute('rollback to savepoint scm_geofence_vehicle_of')
         import logging
         logging.getLogger('pulse').warning('scm_geofence_vehicle_of not seeded: %s', _sgv_err)
-    # 30-Dec-2026: the same report, HUB tab - HU QTY column (scm_geofence_hu_qty.py).
+    # 30-Dec-2026: the same report - HU QTY columns, HU OUT on the DC tab (scm_geofence_hu_qty.py).
     cur.execute('savepoint scm_geofence_hu_qty')
     try:
         from . import scm_geofence_hu_qty
