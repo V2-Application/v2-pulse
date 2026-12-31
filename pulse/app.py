@@ -60,6 +60,7 @@ from .modules import cmdnav   # Retail Ops > HO > COMMANDANT NAVIGATION REPORT (
 from .modules import rodash   # Retail Ops Dashboard data (MRST one liner), 2026-12-04
 from .modules import hierfilter   # Territory / Zone / Cluster / Store filter of the Retail Ops pages, 17-Dec-2026
 from .modules import pdremark
+from .modules import kidsatr
 from .modules import remarks
 from .modules import ppt_cost
 from .modules import weave_photo
@@ -257,6 +258,7 @@ app.include_router(sopchk.router)   # SOP Checklist xlsb sheets (/api/v1/sop-che
 app.include_router(gap.router)   # Gap Reports API (/api/v1/gap): one tab per gap data set
 app.include_router(rbuilder.router)   # Report builder saved views (/api/v1/rbuilder)
 app.include_router(pdremark.router)   # PD report editable remarks (/api/v1/pd-remarks): CRTN WIP DD03 REMARK
+app.include_router(kidsatr.router)   # KIDS VAR ATR REPORT typed STATUS / REMARKS (/api/v1/kids-var-atr, 31-12-2026)
 app.include_router(remarks.router)    # Remarks panel on every report page (/api/v1/remarks), copied to Snowflake PULSE.REPORT_REMARKS
 app.include_router(weave_photo.router)   # WEAVE WISE REPORT photos (Article Creation weave_wise_image) + approvals (/api/v1/weave-photos)
 app.include_router(ppt_cost.router)   # PPT TO PO REPORT tab DETAILS: shared user-edited sheet (/api/v1/ppt-cost)
