@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} · V2Pulse</title>
+<link rel="stylesheet" href="/theme/overrides.css">
+<link rel="stylesheet" href="/commandant-nav/grid.css">
+<style>td.name { font-weight:600 }</style>
+</head>
+<body>
+<!-- BD / NSO / PROJECT / ADMIN COMMANDANT NAVIGATION REPORT (deptnav.py, 31-Dec-2026): layout of the B&M one. The table, filters, columns and export are /commandant-nav/grid.js. -->
+<header>
+  <h1 id="h1">{{TITLE}}</h1>
+  <p>HL opens the folder or report in Pulse, the number of reports is in brackets · click a heading to sort, the funnel to filter, drag a heading's right edge to change its width · <a href="/reports?tree={{TREE}}">Back to {{NAME}}</a></p>
+</header>
+<main id="grid" data-key="{{KEY}}" data-dept="{{DEPT}}" data-name="{{NAME}}"></main>
+<script src="/commandant-nav/grid.js?v=bm3"></script>
+<script src="/dept-navigation/app.js?v=dn1"></script>
+</body>
+</html>
