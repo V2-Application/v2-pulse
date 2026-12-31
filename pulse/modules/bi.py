@@ -27,7 +27,7 @@ VIEW = require("reports.view")
 COL = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 KEY = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
 AGGS = {"sum", "avg", "min", "max", "count", "count_distinct", "ratio", "growth"}
-VISUALS = {"kpi", "column", "bar", "line", "area", "donut", "table", "matrix"}
+VISUALS = {"kpi", "column", "bar", "line", "area", "donut", "table", "matrix", "orgchart"}   # orgchart (31-Dec-2026): flow chart of people, dims = id, name, designation, reports-to id, dept, ...
 # contains (14-Dec-2026): text search, case-insensitive - a column filter whose list stops at MAX_ROWS values asks for
 # the values that contain what was typed (GRC vs Putaway: 21k GRC numbers, the 5,000 loaded did not have the one searched).
 OPS = {"in", "not_in", "between", "gte", "lte", "last_days", "contains"}
@@ -506,7 +506,7 @@ def validate_definition(defn: dict, d: dict) -> dict:
                     raise HTTPException(422, "Visual '%s' uses unknown measure %s." % (v.get("title") or v["id"], k))
             if v["type"] != "kpi" and v["type"] != "table" and not v.get("dims"):
                 raise HTTPException(422, "Visual '%s' needs a field to group by." % (v.get("title") or v["id"]))
-            max_dims = {"table": 25, "matrix": 2, "kpi": 0}.get(v["type"], 1)
+            max_dims = {"table": 25, "matrix": 2, "kpi": 0, "orgchart": 8}.get(v["type"], 1)
             if len(v.get("dims") or []) > max_dims:
                 raise HTTPException(422, "Visual '%s' can group by at most %d field(s)." % (v.get("title") or v["id"], max_dims))
             if not v.get("measures"):
@@ -796,7 +796,7 @@ def visual_query(d: dict, v: dict, report_filters: list[dict]) -> Query:
     is_time = bool(first) and first in dims and (bool(dims[first].get("grain")) or first == d["snapshot_dim"])
     sort = v.get("sort") or ({"by": first, "dir": "asc"} if is_time else
                              {"by": v["measures"][0], "dir": "desc"} if v.get("measures") else None)
-    limit = v.get("limit") or (500 if v["type"] == "table" else 1 if v["type"] == "kpi" else 50)
+    limit = v.get("limit") or (500 if v["type"] in ("table", "orgchart") else 1 if v["type"] == "kpi" else 50)
     return Query(dataset=d["code"], dims=[] if v["type"] == "kpi" else (v.get("dims") or []), measures=v.get("measures") or [],
                  filters=[Filter(dim=f["dim"], op=f.get("op", "in"), values=f["values"]) for f in report_filters if f.get("values")],
                  sort=sort, limit=limit)
